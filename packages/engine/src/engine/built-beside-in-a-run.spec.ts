@@ -7,7 +7,7 @@ import { heroOf } from '../services/heroes.ts'
 import { livingMaps } from '../services/scene-life.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
 import { EngineEvent } from '../types/index.ts'
-import { SLICE_MS } from '../utils/in-slices.ts'
+import { LONGEST_TURN_MS, SLICE_MS } from '../utils/in-slices.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import type { ProjectLoader } from './project-loader.ts'
 import { later, play, SECOND } from './seated-rig.ts'
@@ -53,10 +53,15 @@ async function leaving(more: readonly string[] = []) {
         .length,
     /**
      * SECOND goes, and `meanwhile` is what happens in frame `when` of those the map takes. Answers how many it took.
-     * Every bit takes a whole slice here, so each of them is a frame of its own.
+     * Every bit takes a whole slice here, so each of them is a frame of its own. No turn ends without
+     * a frame, as it does after {@link LONGEST_TURN_MS} where nobody looks at the page: a computer that
+     * stands still for `longMs` takes as many.
      */
-    async go(meanwhile: () => void = () => {}, when = 0) {
+    async go(meanwhile: () => void = () => {}, when = 0, longMs = 0) {
       const { now } = performance
+      const { setTimeout: soon } = globalThis
+      globalThis.setTimeout = ((then: () => void, ms?: number) =>
+        soon(ms === LONGEST_TURN_MS ? () => {} : then, ms)) as typeof setTimeout
       let time = now.call(performance)
       performance.now = () => {
         time += SLICE_MS
@@ -66,6 +71,7 @@ async function leaving(more: readonly string[] = []) {
       const going = loader.playElsewhere('cave', [SECOND], AT).finally(() => {
         isOver = true
         performance.now = now
+        globalThis.setTimeout = soon
       })
       let frames = 0
       await later()
@@ -76,6 +82,7 @@ async function leaving(more: readonly string[] = []) {
         if (!isThere && frames < when) expect(heroOf(room, SECOND) === null).toBe(false)
         expect(livingMaps(excalibur).length).toBe(cave ? 2 : 1)
         if (frames++ === when) meanwhile()
+        if (longMs > 0 && frames === 3) await new Promise((resolve) => soon(resolve, longMs))
         excalibur.emit('postframe', {} as never)
         await later()
       }
@@ -124,6 +131,24 @@ export default async () => {
         const crate = cave()?.world.entities.find((entity) => entity.get(PlacementIdComponent)?.id === 'crate')
         expect(crate?.get(EntityStatesComponent)?.activeStateId).toBe('open')
       })
+    })
+
+    await it('has who belongs there from its second step on, when the run changed the moment they came', async () => {
+      const { go, things, engine, frame } = await leaving()
+      await go()
+      expect(things()).toStrictEqual(['crate', 'guard'])
+      engine.mapEvents?.emit(EngineEvent.FLAG_SET, { flag: 'met', value: true })
+      // In the first one the heroes are put down, as on every map.
+      frame(2)
+      expect(things()).toStrictEqual(['crate', 'ghost'])
+    })
+
+    await it('takes as many frames on a computer that stands still for a moment', async () => {
+      const { frames } = await (await leaving()).go()
+      const { go, things, engine } = await leaving()
+      const change = () => void engine.mapEvents?.emit(EngineEvent.FLAG_SET, { flag: 'met', value: true })
+      expect((await go(change, frames - 1, 2 * LONGEST_TURN_MS)).frames).toBe(frames)
+      expect(things()).toStrictEqual(['crate', 'ghost'])
     })
 
     await it('leaves nothing behind when the run ends meanwhile', async () => {

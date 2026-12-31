@@ -36,7 +36,7 @@ const hurt: Place = {
   hearts: { hp: 0, maxHp: 4 },
   blinkMs: 120,
   restMs: 6400,
-  carries: { key: 0, isInReach: false },
+  carries: { key: 0, isInReach: false, canBeThrown: false },
 }
 const still: Place = {
   key: 0,
@@ -143,6 +143,19 @@ export default async () => {
       const word = { scene, atMs, map: { id: 'm', mark: 'x' }, homes: ['n'], byDoor: true }
       expect(sceneWordIn(over(word))).toStrictEqual(word)
       expect(sceneWordIn(over({ ...word, map: null }))?.map).toBe(null)
+    })
+
+    await it('says who plays on another map, and leaves out whoever cannot be read', async () => {
+      const ben = { playerId: 'player-2', number: 2, mapId: 'cave', name: 'Ben', hearts: { hp: 0, maxHp: 5 } }
+      const mia = { playerId: 'local', number: 1, mapId: 'cave' }
+      const read = (elsewhere: unknown) => {
+        const { scene, atMs, cast } = whole
+        return stepIn(over({ scene, atMs, cast: { ...cast, elsewhere } }))?.cast
+      }
+      expect(read([mia, ben])?.elsewhere).toStrictEqual([mia, ben])
+      const broken = [{ ...ben, number: 9 }, { ...ben, mapId: 3 }, { ...ben, name: 7 }, null, 'x']
+      expect(read([...broken.slice(0, 3), mia])?.elsewhere).toStrictEqual([mia])
+      for (const one of [broken, 'x', 5, null, []]) expect(read(one)).toStrictEqual(whole.cast)
     })
 
     await it('says whose turn it is, or nothing of it', async () => {

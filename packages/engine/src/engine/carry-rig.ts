@@ -1,6 +1,6 @@
 /** A field with things that can be carried away, for the specs about it. */
 
-import type { Actor } from 'excalibur'
+import { type Actor, Buttons, Keys } from 'excalibur'
 import {
   GameSaveStateComponent,
   HudStateComponent,
@@ -18,12 +18,24 @@ import type { Facing } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { play } from './seated-rig.ts'
-import type { Field, Tile } from './two-heroes-rig.ts'
+import { type Field, ME, type Tile } from './two-heroes-rig.ts'
 
 export const stone = (id: string, at: Tile, ...more: readonly unknown[]) => ({
   id,
   at,
   components: [{ type: 'collision' }, { type: 'trigger', on: 'action-button' }, { type: 'carriable' }, ...more],
+})
+
+/** One that breaks when it is thrown, with an apple in it. */
+export const pot = (id: string, at: Tile, ...more: readonly { readonly type: string }[]) => ({
+  id,
+  at,
+  components: [
+    { type: 'collision' },
+    { type: 'trigger', on: 'action-button' },
+    { type: 'carriable', breaks: true, dropItemId: 'apple' },
+    ...more,
+  ],
 })
 
 /** What a device shows of the things that can be carried, whether it leads or not. */
@@ -82,6 +94,15 @@ export async function carryField(others: string[] = [], ground: Partial<Field> =
         tileY: lastTileY ?? 0,
         facing,
       })
+      game.frame(2)
+    },
+    /** `playerId` presses the other button, which puts it down gently. */
+    putDown(playerId: string) {
+      if (playerId === ME) game.holdKeys([Keys.X])
+      else game.press(playerId, [Buttons.Face3])
+      game.frame(2)
+      if (playerId === ME) game.holdKeys([])
+      else game.press(playerId, [])
       game.frame(2)
     },
     /** Where the save record has it, `null` = where the map does. */

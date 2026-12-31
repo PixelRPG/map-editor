@@ -9,12 +9,15 @@ import { run } from '@gjsify/unit'
 
 import applicationSuite from './application.gjs.spec.js'
 import drawingToolsSuite from './assistant/drawing-tools.gjs.spec.js'
+import gameOnDiskSuite from './assistant/game-on-disk.gjs.spec.js'
+import gameHoldsSuite from './services/game-holds.gjs.spec.js'
 import oldFirstHeroSuite from './services/old-first-hero.gjs.spec.js'
 import oldGamesSuite from './services/old-games.gjs.spec.js'
 import newMapPaintingSuite from './services/new-map-painting.gjs.spec.js'
 import actionAskerSuite from './services/action-asker.gjs.spec.js'
 import animationChangesSuite from './services/animation-changes.gjs.spec.js'
 import drawingsCrossSuite from './services/drawings-cross.gjs.spec.js'
+import pictureEditsSuite from './services/picture-edits.gjs.spec.js'
 import arrivalFlowSuite from './services/arrival-flow.gjs.spec.js'
 import allGamesSuite from './services/all-games.gjs.spec.js'
 import gameShelfSuite from './services/game-shelf.gjs.spec.js'
@@ -24,7 +27,6 @@ import mapMessagesProbeSuite from './services/map-messages.probe.spec.js'
 import toastFocusSuite from './services/toast-focus.gjs.spec.js'
 import mapPlacesSuite from './services/map-places.gjs.spec.js'
 import nameAskerSuite from './services/name-asker.gjs.spec.js'
-import runDoorSuite from './services/run-door.gjs.spec.js'
 import runNamesSuite from './services/run-names.gjs.spec.js'
 import playOnQuestionSuite from './widgets/play-on-question.gjs.spec.js'
 import runGuestSentencesSuite from './services/run-guest-sentences.gjs.spec.js'
@@ -91,7 +93,8 @@ import tileWordsProbeSuite from './widgets/tile-words.probe.spec.js'
 import pieceMarkingProbeSuite from './widgets/tiles/piece-marking.probe.spec.js'
 import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
 import largeGameProbeSuite from './widgets/large-game.probe.spec.js'
-import largeTextProbeSuite from './widgets/large-text.probe.spec.js'
+import largeTextInGermanSuite from './widgets/large-text-de.probe.spec.js'
+import largeTextInEnglishSuite from './widgets/large-text-en.probe.spec.js'
 import goToProbeSuite from './widgets/go-to.probe.spec.js'
 import namesProbeSuite from './widgets/names.probe.spec.js'
 import earlierDaysProbeSuite from './widgets/earlier-days.probe.spec.js'
@@ -112,8 +115,9 @@ import mapSidebarProbeSuite from './widgets/world/map-sidebar.probe.spec.js'
 // minutes on a busy machine. No suite may count on what another one left behind.
 // Move suites when one part gets much slower; the slowest is first, or it runs alone at the end.
 const PARTS = {
-  // In German, so in a process of its own.
-  largeText: { largeTextProbeSuite },
+  // Each in a language of its own, so in a process of its own.
+  largeTextInGerman: { largeTextInGermanSuite },
+  largeTextInEnglish: { largeTextInEnglishSuite },
   names: {
     namesProbeSuite,
     deletedPartsProbeSuite,
@@ -123,9 +127,9 @@ const PARTS = {
     drawPictureProbeSuite,
     newThingPlaceProbeSuite,
   },
-  window: {
-    applicationSuite,
-    applicationWindowProbeSuite,
+  window: { applicationSuite, applicationWindowProbeSuite },
+  // Not behind the suites of `window`: after them a whole game took five times as long to open.
+  wholeGame: {
     libraryPagesProbeSuite,
     largeGameProbeSuite,
     listHeadProbeSuite,
@@ -177,6 +181,9 @@ const PARTS = {
     animationChangesSuite,
     drawingsCrossSuite,
     drawingToolsSuite,
+    gameOnDiskSuite,
+    gameHoldsSuite,
+    pictureEditsSuite,
     arrivalFlowSuite,
     partRemovalSuite,
     manyAtOnceSuite,
@@ -187,7 +194,6 @@ const PARTS = {
     toastFocusSuite,
     mapPlacesSuite,
     nameAskerSuite,
-    runDoorSuite,
     runNamesSuite,
     playOnQuestionSuite,
     runGuestSentencesSuite,

@@ -11,6 +11,7 @@ import {
   type FlagValue,
   findArrivals,
   type MapData,
+  NEAR_TILES,
   type HasGoldCondition,
   type PlayersCondition,
   waysInto,
@@ -266,7 +267,8 @@ class Walker {
 
   /** Does everything the hero can do with `thing`, if they get to it. */
   visit(thing: ReachThing): void {
-    if (!this._isNear(thing, false)) return
+    const parts = [...thing.base, ...thing.states.flatMap((state) => state.components)]
+    if (!this._isNear(thing, Math.max(1, nearTiles(parts)))) return
     const { base, states, presence, place } = thing
     const teller = { thing, place }
     if (presence && !this._can(presence, teller, { kind: 'presence' })) return
@@ -274,7 +276,7 @@ class Walker {
     const components = [...base, ...active.flatMap((state) => state.components)]
     const modes = components.flatMap(({ type, on }) => (type === 'trigger' ? [on] : []))
     if (modes.length > 0 && modes.every((mode) => mode === 'none')) return
-    if (!this._isNear(thing, isSteppedOn(components, modes))) return
+    if (!this._isNear(thing, isSteppedOn(components, modes) ? 0 : nearTiles(components) || 1)) return
     this._add(this._met, thing)
     this._add(this._talkedTo, place.owner.id)
     for (const component of components) this._use(component, thing)
@@ -324,8 +326,8 @@ class Walker {
     this._news++
   }
 
-  /** Whether the hero can be on its tile, or (unless `onTheTile`) right beside it. */
-  private _isNear(thing: ReachThing, onTheTile: boolean): boolean {
+  /** Whether the hero can be `within` so many tiles of it: 0 is on it, 1 right beside it. */
+  private _isNear(thing: ReachThing, within: number): boolean {
     const { place, tileX, tileY } = thing
     if (place.mapId === null) return true
     const reached = this._maps.get(place.mapId)
@@ -335,9 +337,8 @@ class Walker {
       if (thing.startsAlone) return false
     } else if (thing.roams || this._moved.has(thing) || thing.startsAlone) return true
     const isReached = (x: number, y: number) => reached[cellOf(map.data, x, y)] === 1
-    if (onTheTile) return isReached(tileX, tileY)
-    for (let y = tileY - 1; y <= tileY + 1; y++) {
-      for (let x = tileX - 1; x <= tileX + 1; x++) if (isReached(x, y)) return true
+    for (let y = tileY - within; y <= tileY + within; y++) {
+      for (let x = tileX - within; x <= tileX + within; x++) if (isReached(x, y)) return true
     }
     return false
   }
@@ -562,6 +563,16 @@ class Walker {
     }
     return false
   }
+}
+
+/** From how many tiles away it waits for a hero to come near; 0 when it does not. */
+function nearTiles(components: readonly ComponentData[]): number {
+  return Math.max(
+    0,
+    ...components.flatMap(({ type, on, tiles }) =>
+      type === 'trigger' && on === 'near' ? [typeof tiles === 'number' ? tiles : NEAR_TILES] : [],
+    ),
+  )
 }
 
 /** Whether something happens there only once the hero stands on it. Onto one that is in the way nobody steps. */

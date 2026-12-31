@@ -6,32 +6,43 @@ import {
   type DeviceLine,
   type DeviceRoom,
   type Engine,
+  formatError,
   type GameProjectResource,
   hostDevices,
   JoinError,
+  type OpenDoor,
   RETURN_MS,
   SENT_AWAY_KIND,
 } from '@pixelrpg/engine'
-import { type BrowserDoor, type GameFiles, GameGiver, LaidOutGame } from '@pixelrpg/home-line'
-import { gettext as _ } from 'gettext'
-
-import { scopedLogger } from './collab-log.ts'
-import { homeDoor } from './home-door.ts'
-import { LanSessionBackend } from './lan-session-backend.ts'
-import { gameForBrowsers, sourceOf } from './open-game.ts'
-import type { BrokenRun, KeptFriend, KeptRun, RunKeeper } from './run-keeper.ts'
-import { cannotConnectSentence } from './session-sentences.ts'
-import type { SessionBackend } from './session-service.ts'
-
-const log = scopedLogger('run-door')
+import type { BrowserDoor } from './browser-door.ts'
+import type { GameFiles } from './game-files.ts'
+import { GameGiver, type GameSource } from './game-over-line.ts'
+import type { BrokenRun, KeptFriend, KeptRun } from './kept-run.ts'
+import { LaidOutGame } from './laid-out-game.ts'
 
 /** So many can have a device of their own: a game is for four at the most. */
 const MAX_DEVICES = 3
 
-/** What a run needs of the window to let other devices in. */
+/** Why a door stays shut: nobody said what they are called, this device lacks what a line needs, or anything else. */
+export type ShutWhy = 'nameless' | 'unsupported' | 'other'
+
+/** What devices nearby are told of a run. */
+export interface RunNearby {
+  /** Asked every time it is announced. */
+  gameName(): string
+  readonly hostDisplayName: string
+  /** `false`: only the code finds it. */
+  readonly publishLocally: boolean
+}
+
+/** What a run needs of the app to let other devices in. */
 export interface RunDoorContext {
   engine(): Pick<Engine, 'together' | 'releaseMap' | 'wishSave'> | null
   project(): GameProjectResource | null
+  /** The game as it is now, for an app that plays along. */
+  sourceOf(project: GameProjectResource): GameSource
+  /** The same file by file, as a browser asks for it. */
+  gameForBrowsers(project: GameProjectResource): Promise<GameFiles>
   gameName(): string
   /** What the person here is called. */
   displayName(): string
@@ -45,8 +56,19 @@ export interface RunDoorContext {
   waiting(players: readonly WaitingPlayer[]): void
   /** The game does not open at the device of somebody who was in the run before. */
   cannotCome(name: string | null): void
-  /** Has what is needed to go on if the app goes away in the middle of a run with others. */
-  readonly keeper: Pick<RunKeeper, 'keep' | 'forget'>
+  /** What the person here reads when the door stays shut, in their language. */
+  shutWords(why: ShutWhy): string
+  /** Has what is needed to go on if the app goes away in the middle of a run with others, or while they wait for the next. */
+  readonly keeper: RunKeeping
+}
+
+export interface RunKeeping {
+  /** From now on; `look` says who is in. Called again it only looks anew. */
+  keep(look: () => KeptRun | null): void
+  /** The run is over. Resolves when nothing is left of it. */
+  forget(): Promise<void>
+  /** The app has to go, and the run may go on in the next one. Resolves when that is written down. */
+  breakOff(): Promise<void>
 }
 
 /** Somebody who was in the last run and would like to be in the next one. */
@@ -99,7 +121,8 @@ export class RunDoor {
     private readonly ctx: RunDoorContext,
     /** For whoever has no app: they get the page of this one. */
     private readonly browsers: Pick<BrowserDoor, 'open' | 'wayWith' | 'give' | 'takeBack' | 'tells'>,
-    private readonly backend: Pick<SessionBackend, 'startHosting'> = new LanSessionBackend(),
+    /** For apps in the same network. */
+    private readonly appDoor: (run: RunNearby) => OpenDoor,
     private readonly open: typeof hostDevices = hostDevices,
     private readonly canReachApps: () => boolean = hasLineToApps,
   ) {}
@@ -189,6 +212,22 @@ export class RunDoor {
     await Promise.all([...[...this.lines].map((line) => line.leave()), this.ctx.keeper.forget()])
   }
 
+  /**
+   * The system ends the app. Nobody hears a goodbye: as after a crash the others look for this
+   * device, and the run can go on. Resolves when the app may go.
+   */
+  async breakOff(): Promise<void> {
+    // It looks once more who is in, so it goes first.
+    const isKept = this.ctx.keeper.breakOff()
+    this.isOn = false
+    this.run++
+    this.room = null
+    this.guests.clear()
+    // Nothing that is taken down after this has a line left to say it on.
+    this.lines.clear()
+    await isKept
+  }
+
   /** Who waits for the next run. */
   get waiting(): readonly WaitingPlayer[] {
     if (this.isOn) return []
@@ -216,14 +255,14 @@ export class RunDoor {
     const kept = before && Date.now() - before.aliveAt < RETURN_MS ? before.friends : []
     try {
       if (!(await ctx.askName())) {
-        if (run === this.run) together.doorIs({ at: 'failed', why: _('First you need a name. Go back and try again.') })
+        if (run === this.run) together.doorIs({ at: 'failed', why: ctx.shutWords('nameless') })
         return
       }
       if (run !== this.run) return
       const giver = new GameGiver(this.sourceOf(project))
       const laidOut = new LaidOutGame(() => {
         this.takeBackMaps(project)
-        return gameForBrowsers(project)
+        return ctx.gameForBrowsers(project)
       })
       Object.assign(this, { giver, laidOut })
       const reachesApps = this.canReachApps()
@@ -234,7 +273,7 @@ export class RunDoor {
         session: 'play',
         name: ctx.displayName(),
         iceServers: [],
-        door: anyDoor(...(reachesApps ? [homeDoor(this.backend, who)] : []), this.browsers.open),
+        door: anyDoor(...(reachesApps ? [this.appDoor(who)] : []), this.browsers.open),
         guests: MAX_DEVICES,
         ...(before && { code: before.code, kept }),
         onKnock: (knock) => ctx.engine()?.together.knock(knock),
@@ -243,7 +282,7 @@ export class RunDoor {
           if (this.isOn) ctx.engine()?.together.doorKeeps(guests)
           this.forgetWhoIsGone()
         },
-        onFailed: (error) => log.info(`somebody did not come in: ${error.problem}`),
+        onFailed: (error) => console.log(`[run-door] somebody did not come in: ${error.problem}`),
       })
       if (run !== this.run) {
         room.close()
@@ -256,9 +295,9 @@ export class RunDoor {
       if (kept.length > 0) this.hasCome = true
       this.showCode(room)
     } catch (error) {
-      log.warn('the door did not open', error)
+      console.warn(`[run-door] the door did not open: ${formatError(error)}`)
       const lacks = (error instanceof JoinError && error.problem === 'unsupported') || !this.canReachApps()
-      const why = lacks ? cannotConnectSentence() : _('That did not work. Go back and try again.')
+      const why = ctx.shutWords(lacks ? 'unsupported' : 'other')
       if (run === this.run) together.doorIs({ at: 'failed', why })
     }
   }
@@ -347,9 +386,9 @@ export class RunDoor {
     else void this.ctx.keeper.forget()
   }
 
-  /** Somebody was in, so this run is worth keeping until it ends. */
+  /** Somebody was in, so this run is worth keeping until it ends, and after that for as long as anybody waits for the next. */
   private get isWithOthers(): boolean {
-    return this.isOn && (this.hasCome || this.goesOnFrom !== null)
+    return this.isOn ? this.hasCome || this.goesOnFrom !== null : this.guests.size > 0
   }
 
   private readonly look = (): KeptRun | null => {
@@ -358,21 +397,20 @@ export class RunDoor {
     const code = room?.code ?? goesOnFrom?.code
     if (!project || code === undefined) return null
     const friends = room ? this.friendsAt(room) : (goesOnFrom?.friends ?? [])
-    return { gamePath: project.path, projectId: project.data.id, gameName: ctx.gameName(), code, friends }
+    const { id: projectId } = project.data
+    return { gamePath: project.path, projectId, gameName: ctx.gameName(), code, friends, isBuilding: !this.isOn }
   }
 
   private friendsAt({ tickets }: DeviceRoom): KeptFriend[] {
     const { together } = this.ctx.engine() ?? {}
-    return tickets.map(({ seat, ticket }) => ({
-      seat,
-      ticket,
-      name: this.guests.get(seat)?.name ?? null,
-      playerId: together?.playerAt(seat) ?? null,
-    }))
+    return tickets.map(({ seat, ticket }) => {
+      const { name = null, was = null } = this.guests.get(seat) ?? {}
+      return { seat, ticket, name, playerId: this.isOn ? (together?.playerAt(seat) ?? null) : was }
+    })
   }
 
   private sourceOf(project: GameProjectResource) {
-    const source = sourceOf(project)
+    const source = this.ctx.sourceOf(project)
     return {
       ...source,
       pack: () => {

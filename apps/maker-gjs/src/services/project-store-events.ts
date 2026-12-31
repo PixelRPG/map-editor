@@ -93,6 +93,12 @@ export interface ProjectStoreEvents {
    */
   'sprite-sets-changed': { spriteSetId?: string }
   /**
+   * Somebody drew on a picture of a sheet: the same sheet with the same
+   * pictures, and one of them looks different. Its own event, because it comes
+   * with every stroke, and nobody has to put anything down for it.
+   */
+  'picture-changed': { spriteSetId: string }
+  /**
    * A sprite-set descriptor's tile properties changed — a local Solid /
    * Surface edit or an inbound peer descriptor update — so the host can
    * refresh live engine collision when a scene is open.

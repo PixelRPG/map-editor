@@ -7,7 +7,9 @@ import { steerOverLine } from '../services/line-hands.ts'
 import { setLineSeatAway } from '../services/line-seats.ts'
 import { livingMaps } from '../services/scene-life.ts'
 import { seatPlayers } from '../services/seats.ts'
+import { applyGameSystemsSet } from '../sync/project-operations.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
+import type { RoutineDefinition } from '../types/data/routines.ts'
 import { EngineEvent } from '../types/index.ts'
 import { combatSession } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -35,12 +37,17 @@ export interface Apart {
   readonly tells?: string
   /** More things in the cave. */
   readonly things?: Field['things']
+  /** What there is in the room. */
+  readonly inRoom?: Field['things']
   readonly figures?: Field['figures']
   readonly tasks?: Field['tasks']
   /** Things of the game beside its own. */
   readonly items?: readonly ItemDefinition[]
+  readonly routines?: readonly RoutineDefinition[]
   /** Things can be carried away. */
   readonly canCarry?: Field['canCarry']
+  /** With what a game for several has beside the heroes: who plays, and the news about them. */
+  readonly isForSeveral?: boolean
 }
 
 /** I am in the room, and `others` in the cave, each at a device of their own. */
@@ -50,14 +57,18 @@ export async function apart({
   slimeAt,
   tells,
   things = [],
+  inRoom,
   figures,
   tasks,
   items = [],
+  routines = [],
   canCarry,
+  isForSeveral = false,
 }: Apart = {}) {
   const everybody = [...others, ...here]
   const game = await play(everybody, {
     figures: { slime: SLIME, ...figures, ...Object.fromEntries(things.map((one) => [one.id, one.components])) },
+    things: inRoom,
     tasks,
     getsUp: false,
     canCarry,
@@ -65,6 +76,7 @@ export async function apart({
   const { engine, maps } = game
   engine.setRuntimeMode(false)
   game.data.items?.push(...items)
+  game.data.routines = [...routines]
   const [tileX, tileY] = slimeAt ?? []
   const put = (id: string, x?: number, y?: number) =>
     ({ id, defId: id, layerId: 'ground', tileX: x, tileY: y }) as never
@@ -76,6 +88,11 @@ export async function apart({
   // A third map, which nobody has seen yet.
   maps.cellar = { ...structuredClone(maps.cave), id: 'cellar', name: 'cellar', objectPlacements: [] }
   game.data.maps.push({ id: 'cellar', name: 'Cellar', path: 'maps/cellar.json', type: 'map' } as never)
+  if (isForSeveral) {
+    const several = { 'game-ui': { enabled: true, config: { players: 4 } } }
+    applyGameSystemsSet(game.data, { ...game.data.gameSystems, ...several })
+    engine.projectChanged()
+  }
   await engine.loadMap('room')
   engine.setRuntimeMode(true)
   const sit = (...playerIds: string[]) => {

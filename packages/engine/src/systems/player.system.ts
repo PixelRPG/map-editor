@@ -28,7 +28,7 @@ import { rememberStanding, whose } from '../services/hero-arrival.ts'
 import { arriveTogether } from '../services/come-in.ts'
 import { type HeroStart, heroStart, makeRoomWhereSaved } from '../services/hero-start.ts'
 import { holdInPicture } from '../services/group-edge.ts'
-import { hasHeroInRun, heroesIn, heroOf, isHeroOf, sitsOut } from '../services/heroes.ts'
+import { hasHeroInRun, heroesIn, isHeroOf, sitsOut } from '../services/heroes.ts'
 import { showHero } from '../services/hero-picture.ts'
 import { holdInsideEdge } from '../services/tile-entry.ts'
 import { isRoomFor, tilesInTheWay, tilesUnder } from '../services/foot-room.ts'
@@ -39,7 +39,7 @@ import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { actorTile, FOOT_COLLIDER_HEIGHT, type FootPoint, type TileCoord } from '../services/actor-tile.ts'
 import { looksOn } from '../services/looks-on.ts'
-import { whoseEyes } from '../services/whose-eyes.ts'
+import { heroToFilm, whoseEyes } from '../services/whose-eyes.ts'
 
 /** For the many ticks in which nothing holds anybody. */
 const NO_TILES: readonly TileCoord[] = []
@@ -194,7 +194,7 @@ export class PlayerSystem extends System {
 
   private handCameraOver(scene: Scene, session: PlayerSessionComponent, inRuntime: boolean): void {
     if (!inRuntime && !session.films) return
-    const hero = heroOf(scene, whoseEyes(scene, this.localPlayerId))
+    const hero = heroToFilm(scene, this.localPlayerId)
     if (!hero || (inRuntime && session.films === hero)) return
     if (inRuntime) {
       // From one hero to the next: the camera follows whoever took it last.

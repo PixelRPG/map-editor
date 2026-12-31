@@ -42,6 +42,7 @@ const EN = {
   nobodyWasLost: 'Are you still in the same Wi-Fi?',
   again: 'Try again',
   knockAgain: 'Knock again',
+  here: 'Play here',
   font: 'Font',
 }
 
@@ -81,6 +82,7 @@ const DE: GuestWords = {
   nobodyWasLost: 'Seid ihr noch im selben WLAN?',
   again: 'Noch einmal versuchen',
   knockAgain: 'Noch einmal anklopfen',
+  here: 'Hier spielen',
   font: 'Schrift',
 }
 
@@ -96,6 +98,7 @@ const ENDS_EN: Record<VisitEnd, EndWords> = {
   left: ['You have stopped.', 'It was nice that you were there!'],
   'they-left': ['The game is over there.', 'It was nice that you were there!'],
   'sent-away': ['You are not in the game any more.', KNOCK_EN],
+  elsewhere: ['You are playing in another window now.'],
   'too-late': ['That took too long.', KNOCK_EN],
   'turned-away': ['Not right now.', KNOCK_EN],
   'not-answered': ['Nobody has answered yet.', KNOCK_EN],
@@ -116,6 +119,7 @@ const ENDS_DE: Record<VisitEnd, EndWords> = {
   left: ['Du hast aufgehört.', 'Schön, dass du dabei warst!'],
   'they-left': ['Dort ist das Spiel zu Ende.', 'Schön, dass du dabei warst!'],
   'sent-away': ['Du bist gerade nicht mehr dabei.', KNOCK_DE],
+  elsewhere: ['Du spielst jetzt in einem anderen Fenster.'],
   'too-late': ['Das hat zu lange gedauert.', KNOCK_DE],
   'turned-away': ['Gerade nicht.', KNOCK_DE],
   'not-answered': ['Noch hat niemand geantwortet.', KNOCK_DE],

@@ -578,6 +578,11 @@ msgid_plural "%n pictures"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Translators: the name of a picture of clothes: the item, and in brackets who it was drawn for. "Hat (Child)".
+#, javascript-format
+msgid "%s (%s)"
+msgstr ""
+
 #, javascript-format
 msgid "%s (you)"
 msgstr ""
@@ -1298,6 +1303,9 @@ msgstr ""
 msgid "An area with its own music keeps it"
 msgstr ""
 
+msgid "An assistant is changing this game just now. Try again in a moment."
+msgstr ""
+
 msgid "An item is something the player can pick up. Give it a name."
 msgstr ""
 
@@ -1420,6 +1428,11 @@ msgstr ""
 msgid "Axe axes"
 msgstr ""
 
+msgid "Back"
+msgstr ""
+
+#. Translators: what a picture of clothes shows, on a small button: somebody seen from behind.
+msgctxt "side of a figure"
 msgid "Back"
 msgstr ""
 
@@ -1574,6 +1587,9 @@ msgid "Bowl bowls soup"
 msgstr ""
 
 msgid "Boy with a flute"
+msgstr ""
+
+msgid "Breaks when it is thrown"
 msgstr ""
 
 msgid "Bridge bridges"
@@ -2067,6 +2083,9 @@ msgstr ""
 msgid "Close inspector"
 msgstr ""
 
+msgid "Clothes"
+msgstr ""
+
 msgid "Clothes and armour"
 msgstr ""
 
@@ -2432,6 +2451,9 @@ msgid "Displays"
 msgstr ""
 
 msgid "Displays as they were at first"
+msgstr ""
+
+msgid "Distance for “Your hero comes near”"
 msgstr ""
 
 msgid "Do something"
@@ -2887,6 +2909,9 @@ msgstr ""
 msgid "From dot to dot"
 msgstr ""
 
+msgid "From how many tiles away"
+msgstr ""
+
 msgid "From map to map"
 msgstr ""
 
@@ -2901,6 +2926,11 @@ msgstr ""
 
 #. Translators: shown above the list of a thing's states.
 msgid "From top to bottom: what is true first counts."
+msgstr ""
+
+#. Translators: what a picture of clothes shows, on a small button: somebody seen from the front.
+msgctxt "side of a figure"
+msgid "Front"
 msgstr ""
 
 msgid "Fruit apple apples vegetables"
@@ -3443,6 +3473,13 @@ msgid "Is"
 msgstr ""
 
 msgid "Is done"
+msgstr ""
+
+msgid "Is in it"
+msgstr ""
+
+#, javascript-format
+msgid "Is in it, on %s"
 msgstr ""
 
 msgid "Is this one picture?"
@@ -6154,6 +6191,11 @@ msgstr ""
 msgid "Shutters shutter"
 msgstr ""
 
+#. Translators: what a picture of clothes shows, on a small button: somebody seen from the side.
+msgctxt "side of a figure"
+msgid "Side"
+msgstr ""
+
 msgid "Sign"
 msgstr ""
 
@@ -6284,10 +6326,16 @@ msgstr ""
 msgid "Something in your game brings the hero there. Change that first."
 msgstr ""
 
+msgid "Something is in it"
+msgstr ""
+
 msgid "Something small that brings luck"
 msgstr ""
 
 msgid "Something stands behind the step that takes the hero away or ends the game."
+msgstr ""
+
+msgid "Something to break"
 msgstr ""
 
 msgid "Something to carry"
@@ -7291,6 +7339,12 @@ msgstr ""
 msgid "This happens when it is defeated."
 msgstr ""
 
+msgid "This happens when your hero comes near, and again when they come back."
+msgstr ""
+
+msgid "This happens when your hero comes near, once per visit."
+msgstr ""
+
 msgid "This is a bridge"
 msgstr ""
 
@@ -7978,6 +8032,9 @@ msgstr ""
 msgid "What happens when you use it"
 msgstr ""
 
+msgid "What is in it"
+msgstr ""
+
 #. A list of its own: among the items the search would put it last.
 msgid "What is inside?"
 msgstr ""
@@ -8609,6 +8666,9 @@ msgstr ""
 msgid "Your hero cannot walk on this yet."
 msgstr ""
 
+msgid "Your hero comes near"
+msgstr ""
+
 #, javascript-format
 msgid "Your hero gets %1$s× %2$s"
 msgstr ""
@@ -8626,13 +8686,13 @@ msgstr ""
 msgid "Your hero goes through it to another place."
 msgstr ""
 
-msgid "Your hero lifts it and puts it down somewhere else."
+msgid "Your hero lifts it with the button, and throws it with the next press."
 msgstr ""
 
-msgid "Your hero lifts it with the button and puts it down somewhere else."
+msgid "Your hero lifts it, carries it and throws it."
 msgstr ""
 
-msgid "Your hero lifts things and carries them"
+msgid "Your hero lifts things, carries and throws them"
 msgstr ""
 
 msgid "Your hero opens it and finds something inside."
@@ -8654,6 +8714,9 @@ msgid "Your hero reads what you wrote on it."
 msgstr ""
 
 msgid "Your hero stands at it and presses the button"
+msgstr ""
+
+msgid "Your hero throws it, and it breaks. Something can be in it."
 msgstr ""
 
 msgid "Your hero uses only one of them. Delete the other one."
@@ -8976,6 +9039,10 @@ msgstr ""
 #. Translators: %1$s is the name of a game, %2$s when it was saved, like "today, 14:32".
 #, javascript-format
 msgid "“%1$s” closed in the middle of playing. It goes on from where it was saved last: %2$s."
+msgstr ""
+
+#, javascript-format
+msgid "“%1$s” closed while you were building. What you built is still there. You all go on playing from where it was saved last: %2$s."
 msgstr ""
 
 #. Translators: first the name of a door, then of the map behind it.

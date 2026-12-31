@@ -7,7 +7,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { Scene } from 'excalibur'
 
-import { EntityStatesComponent, PlacementIdComponent } from '../components/index.ts'
+import { EntityStatesComponent, type GameSaveRecord, PlacementIdComponent } from '../components/index.ts'
 import { twoDevices } from '../play-line/two-devices.fixture.ts'
 import { bakeTheCake, GAME, type Game, mendTheBridge, PLANKS, seekAndFind } from '../utils/harvest-game.fixture.ts'
 import { DOM_AVAILABLE, open, playthrough, read } from '../utils/shipped-game.fixture.ts'
@@ -38,6 +38,16 @@ function planksSeen(scene: Scene): number | null {
   const sheet = components.find(({ type }) => type === 'visual')?.spriteSetId
   return ['beetle', 'beetle-one-plank', 'beetle-two-planks', 'beetle-three-planks'].indexOf(String(sheet))
 }
+
+/** The numbers of the lamps on the way that burn in the picture. */
+const burning = (scene?: Scene) =>
+  (scene?.world.entities ?? [])
+    .flatMap((one) => {
+      const number = /^p-lamp-(\d)$/.exec(one.get(PlacementIdComponent)?.id ?? '')?.[1]
+      return number && one.get(EntityStatesComponent)?.activeStateId === 'burns' ? [number] : []
+    })
+    .sort()
+    .join('')
 
 /** Everything the gate asks for, and through it: a save to begin a test of the forest with. */
 async function wayIn() {
@@ -276,12 +286,6 @@ export default async () => {
       const rig = await twoDevices(GAME, structuredClone(start))
       const early = rig.device()
       early.join()
-      const burning = (scene?: Scene) =>
-        scene?.world.entities
-          .map((one) => /^p-lamp-(\d)$/.exec(one.get(PlacementIdComponent)?.id ?? '')?.[1])
-          .filter((id) => id !== undefined)
-          .sort()
-          .join('')
       const { played } = rig
       rig.rest()
       expect([burning(rig.scene), burning(early.stage?.scene)]).toStrictEqual(['', ''])
@@ -305,7 +309,7 @@ export default async () => {
     await it('has every lamp of the way burn at the end of it, whichever half of it one walks on', async () => {
       const game = await enter()
       await mendTheBridge(game)
-      const lit = () => [1, 2, 3, 4, 5, 6, 7, 8].filter((n) => game.here.isThere(`p-lamp-${n}`)).length
+      const lit = () => burning(game.here.scene).length
       game.here.remember({ 'forest-lamps': 0 })
       for (const [x, y] of [
         [16, 14],
@@ -320,6 +324,22 @@ export default async () => {
       expect([lit(), game.flag('forest-lamps')]).toStrictEqual([8, 8])
       await game.saveAndLoad()
       expect(lit()).toBe(8)
+      game.here.dispose()
+    })
+
+    await it('keeps the lamps of a game saved before they lit by themselves, and lights the next ones', async () => {
+      const record = read<GameSaveRecord>('../fixtures/old-saves/harvest-2026-12-31.json')
+      const game = await playthrough(GAME, { record, mapId: 'forest', at: { x: 11, y: 15 } })
+      game.here.settle()
+      expect([game.here.tileOfThing('p-lamp-3'), burning(game.here.scene), game.flag('forest-lamps')]).toStrictEqual([
+        [10, 12],
+        '123',
+        3,
+      ])
+      await game.walkOnto(16, 14)
+      expect([burning(game.here.scene), game.flag('forest-lamps')]).toStrictEqual(['1234', 4])
+      await game.saveAndLoad()
+      expect(burning(game.here.scene)).toBe('1234')
       game.here.dispose()
     })
 

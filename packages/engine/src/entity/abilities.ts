@@ -20,6 +20,10 @@ export function defaultComponentData(
   const data: ComponentData = { type }
   // Left out and not `undefined`: absent is how everything else spells "never set".
   for (const field of fields) if (field.default !== undefined) data[field.key] = field.default
+  // Nor one that means nothing beside what was chosen, like how near is near for what is walked onto.
+  for (const { key, labelIf } of fields) {
+    if (labelIf?.elseHidden && !labelIf.is.includes(String(data[labelIf.key]))) delete data[key]
+  }
   return { ...data, ...startsAs?.(beside) }
 }
 

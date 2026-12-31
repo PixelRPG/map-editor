@@ -8,10 +8,13 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { BrokenThingsComponent } from '../components/broken-things.component.ts'
 import { CarriableComponent } from '../components/carriable.component.ts'
 import { CarriesComponent } from '../components/carries.component.ts'
+import { FliesComponent } from '../components/flies.component.ts'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
+import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SitsOutComponent } from '../components/sits-out.component.ts'
@@ -20,7 +23,8 @@ import { TriggerComponent } from '../components/trigger.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actionTargets, type Stance } from '../services/action-target.ts'
 import { actionWord, isLiftable } from '../services/action-word.ts'
-import { lift, moveAside, notePlace, putDown } from '../services/carrying.ts'
+import { breakApart, type BreakingWorld } from '../services/breaking.ts'
+import { carriedBy, lift, moveAside, notePlace, putDown, throwAhead } from '../services/carrying.ts'
 import { whoGoes } from '../services/door-taken.ts'
 import { heroesIn, heroOf, standingHeroes, tileStoodOn } from '../services/heroes.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
@@ -30,11 +34,15 @@ import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /**
- * Lifts a thing, and puts it down again.
+ * Lifts a thing, throws it, and puts it down again.
  *
  * A press of the action button at a {@link CarriableComponent} lifts it, if nothing on that tile has
- * another word for the button. The next press puts it down, unless somebody or something in
- * front has a word; so does the attack button, for there is no swing meanwhile.
+ * another word for the button. The next press throws it, unless somebody or something in
+ * front has a word, and puts it down where there is no room for that. The attack button always
+ * puts it down gently, for there is no swing meanwhile.
+ *
+ * **A thrown thing is where it lands at once** (`throwGoal`); that it flies is only seen, and that
+ * nobody can lift it meanwhile (`FliesComponent`). One that breaks does so when it is down (`breakApart`).
  *
  * **It is put down by itself** before a door, on the shore before the first stroke, after a hit, when its hero
  * sits out, stops playing or is taken off the map. It stays over the head in a talk, a menu and a
@@ -51,17 +59,20 @@ export class CarrySystem extends System {
   private scene: Scene | null = null
   private carriers: Query<typeof PlayerComponent | typeof CarriesComponent> | null = null
   private triggers: Query<typeof TriggerComponent | typeof TileTransformComponent> | null = null
+  private flying: Query<typeof FliesComponent> | null = null
   /** Whose press the thing in front of them has answered already. */
   private answered: string | null = null
   private isStale = false
   private hasArrived = true
   private seenRevision = -1
 
-  constructor(
-    private readonly mapResource: MapResource,
-    private readonly events: EventEmitter<EngineEventMap>,
-  ) {
+  private readonly mapResource: MapResource
+  private readonly events: EventEmitter<EngineEventMap>
+
+  constructor(private readonly game: BreakingWorld) {
     super()
+    this.mapResource = game.mapResource
+    this.events = game.events
   }
 
   public onInitialize(world: World, scene: Scene): void {
@@ -70,6 +81,7 @@ export class CarrySystem extends System {
     const { queryManager } = world
     this.carriers = queryManager.createQuery([PlayerComponent, CarriesComponent])
     this.triggers = queryManager.createQuery([TriggerComponent, TileTransformComponent])
+    this.flying = queryManager.createQuery([FliesComponent])
     const resting = queryManager.createQuery([CarriesComponent, SitsOutComponent])
     const drop = (hero: Entity) => putDown(this.mapResource, hero as Actor)
     // Their hero goes off the map, and the thing stays.
@@ -90,7 +102,7 @@ export class CarrySystem extends System {
       this.events.on(EngineEvent.PLAYER_ACTION_PRESSED, (press) => {
         const isAnswered = this.answered === press.playerId
         this.answered = null
-        if (!isAnswered) this.putDownByButton(scene, press)
+        if (!isAnswered) this.useCarried(scene, press)
       }),
       this.events.on(EngineEvent.DAMAGE_DEALT, ({ target, amount }) => {
         const hero = 'playerId' in target && amount > 0 ? heroOf(scene, target.playerId) : null
@@ -114,8 +126,10 @@ export class CarrySystem extends System {
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
         this.hasArrived = true
-        // The map is built anew, and what somebody had over the head with it.
-        if (!running) for (const hero of heroesIn(scene)) hero.removeComponent(CarriesComponent, true)
+        if (running) return
+        // The map is built anew, and what somebody had over the head or broke with it.
+        for (const hero of heroesIn(scene)) hero.removeComponent(CarriesComponent, true)
+        SessionState.unset(scene, BrokenThingsComponent)
       }),
     )
   }
@@ -125,12 +139,14 @@ export class CarrySystem extends System {
     this.scene = null
     this.carriers = null
     this.triggers = null
+    this.flying = null
   }
 
-  public onUpdate(): void {
+  public onUpdate(elapsedMs: number): void {
     const { scene } = this
     this.answered = null
     if (!scene || !isRuntimeModeActive(scene)) return
+    this.land(scene, elapsedMs)
     if (this.hasArrived) this.makeRoomForArrivals(scene)
     const carriers = this.carriers?.entities
     if (!carriers?.length) return
@@ -153,12 +169,28 @@ export class CarrySystem extends System {
     if (hero) lift(scene, this.mapResource, hero, thing)
   }
 
-  private putDownByButton(scene: Scene, { playerId, ...stance }: Stance & { playerId: string }): void {
+  private land(scene: Scene, elapsedMs: number): void {
+    for (const thing of this.flying?.entities.slice() ?? []) {
+      const flies = thing.get(FliesComponent)
+      flies.leftMs -= elapsedMs
+      if (flies.leftMs > 0) continue
+      thing.removeComponent(FliesComponent, true)
+      if (!thing.get(CarriableComponent)?.breaks) continue
+      breakApart(scene, this.game, thing as Actor)
+      this.isStale = true
+    }
+  }
+
+  private useCarried(scene: Scene, { playerId, ...stance }: Stance & { playerId: string }): void {
     const hero = heroOf(scene, playerId)
-    if (!hero?.has(CarriesComponent)) return
+    const thing = carriedBy(hero)
+    if (!hero || !thing) return
     // Somebody in front has a word for it, though a list of another player keeps it from being heard now.
     if (actionTargets(this.triggers?.entities ?? [], stance, true).some((thing) => actionWord(thing))) return
-    this.putDownInReach(scene, hero)
+    const steps = throwAhead(scene, this.mapResource, hero)
+    const placementId = thing.get(PlacementIdComponent)?.id
+    if (steps === 0) this.putDownInReach(scene, hero)
+    else if (placementId) this.events.emit(EngineEvent.THING_THROWN, { playerId, placementId, steps })
   }
 
   private putDownInReach(scene: Scene, hero: Actor): void {

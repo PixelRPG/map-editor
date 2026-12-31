@@ -6,6 +6,7 @@
 
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
+import { type BusNames, GameHolds } from './game-holds.ts'
 import { makeOwnCopy } from './own-copy.ts'
 import { ProjectLifecycle, type ProjectLifecycleContext } from './project-lifecycle.ts'
 import { TEMPLATES_ROOT } from './templates.ts'
@@ -13,13 +14,34 @@ import { TEMPLATES_ROOT } from './templates.ts'
 const EXAMPLE = 'blank-starter'
 const GAME = `${TEMPLATES_ROOT}/${EXAMPLE}/game-project.json`
 
+/** Notes which games are held, and lets go of them. */
+function nobodyWrites() {
+  const held: string[] = []
+  return {
+    held,
+    open: async (path: string): Promise<(() => void) | null> => {
+      held.push(path)
+      return () => void held.splice(held.indexOf(path), 1)
+    },
+  }
+}
+
+const otherGame = () =>
+  `${makeOwnCopy(`${TEMPLATES_ROOT}/${EXAMPLE}`, GLib.dir_make_tmp('pixelrpg-held-XXXXXX'), 'Game')}/game-project.json`
+
 /** An open game that lost `losses` in turn, one per save; the last one stays. */
-function openGame(losses: (string | null)[], answer: boolean, hasDays = false) {
+function openGame(
+  losses: (string | null)[],
+  answer: boolean,
+  hasDays = false,
+  holds: Pick<GameHolds, 'open'> = nobodyWrites(),
+) {
   const documents = GLib.dir_make_tmp('pixelrpg-leave-XXXXXX')
   const asked: string[] = []
   const done: string[] = []
   const notices: string[] = []
   const offers: string[] = []
+  const toasts = new Set<string>()
   let saves = 0
   const noted = (name: string) => () => void done.push(name)
   const ctx: ProjectLifecycleContext = {
@@ -31,7 +53,10 @@ function openGame(losses: (string | null)[], answer: boolean, hasDays = false) {
     getWindow: () => {
       throw new Error('no window here')
     },
-    showToast: () => () => {},
+    showToast: (message) => {
+      toasts.add(message)
+      return () => void toasts.delete(message)
+    },
     showNotice: (message) => void notices.push(message),
     offerStartFresh: () => () => {},
     offerEarlier: (message, path) => {
@@ -57,9 +82,10 @@ function openGame(losses: (string | null)[], answer: boolean, hasDays = false) {
     () => documents,
     () => 'en',
     () => {},
+    holds,
   )
   const written = () => GLib.file_test(`${documents}/PixelRPG`, GLib.FileTest.EXISTS)
-  return { lifecycle, asked, done, written, notices, offers }
+  return { lifecycle, asked, done, written, notices, offers, toasts }
 }
 
 const WAYS: Record<string, (lifecycle: ProjectLifecycle) => Promise<unknown>> = {
@@ -133,6 +159,76 @@ export default async () => {
         const { lifecycle, asked } = openGame(['Shop'], true)
         expect(await lifecycle.leave('other-game', () => lifecycle.loadSandbox(GAME))).toBe(true)
         expect(asked).toHaveLength(1)
+      })
+    })
+
+    await describe('a game other programs may write to', async () => {
+      await it('is held while it is open, and only then', async () => {
+        const holds = nobodyWrites()
+        const { lifecycle } = openGame([null], true, false, holds)
+        const other = otherGame()
+        await lifecycle.load(GAME)
+        expect(holds.held).toStrictEqual([GAME])
+        expect(await lifecycle.load('/nowhere/game-project.json')).toBe('failed')
+        expect(holds.held).toStrictEqual([GAME])
+        await lifecycle.load(other)
+        expect(holds.held).toStrictEqual([other])
+        await lifecycle.close()
+        expect(holds.held).toStrictEqual([])
+      })
+
+      await it('is held once when it is opened twice at the same time', async () => {
+        const holds = nobodyWrites()
+        const { lifecycle, done, toasts } = openGame([null], true, false, holds)
+        expect(await Promise.all([lifecycle.load(GAME), lifecycle.load(GAME)])).toStrictEqual(['stayed', 'opened'])
+        expect(done.filter((step) => step === 'setProject')).toHaveLength(1)
+        expect(holds.held).toStrictEqual([GAME])
+        expect([...toasts]).toStrictEqual([])
+        await lifecycle.close()
+        expect(holds.held).toStrictEqual([])
+      })
+
+      await it('gives way to a game somebody chose while it waited', async () => {
+        const holds = nobodyWrites()
+        const written = Promise.withResolvers<void>()
+        const { lifecycle, done } = openGame([null], true, false, {
+          open: async (path) => {
+            if (path === GAME) await written.promise
+            return holds.open(path)
+          },
+        })
+        const other = otherGame()
+        const waiting = lifecycle.load(GAME)
+        expect(await lifecycle.load(other)).toBe('opened')
+        written.resolve()
+        expect(await waiting).toBe('stayed')
+        expect(done.filter((step) => step === 'setProject')).toHaveLength(1)
+        expect(holds.held).toStrictEqual([other])
+      })
+
+      await it('opens, is replaced and closes on a bus that fails', async () => {
+        const fails = () => {
+          throw new Error('Timeout was reached')
+        }
+        const names: BusNames = { own: fails, release: fails, isTakenByOther: fails }
+        const { lifecycle, done, toasts } = openGame([null], true, false, new GameHolds(() => names))
+        expect(await lifecycle.load(GAME)).toBe('opened')
+        expect(await lifecycle.load(otherGame())).toBe('opened')
+        expect(await lifecycle.load('/nowhere/game-project.json')).toBe('failed')
+        await lifecycle.close()
+        expect(done.at(-1)).toBe('showWelcome')
+        expect([...toasts].filter((message) => message.startsWith('Loading'))).toStrictEqual([])
+      })
+
+      await it('does not open while one of them writes, and says so', async () => {
+        const { lifecycle, done, notices, toasts } = openGame([null], true, false, {
+          ...nobodyWrites(),
+          open: async () => null,
+        })
+        expect(await lifecycle.load(GAME)).toBe('stayed')
+        expect(done).toStrictEqual([])
+        expect(notices).toHaveLength(1)
+        expect([...toasts]).toStrictEqual([])
       })
     })
 

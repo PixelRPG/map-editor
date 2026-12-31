@@ -23,11 +23,11 @@ const SLOW_FRAME_MS = 90
 const WORD_FRAMES = 2
 
 /** The same page for a driver whose questions are answered late. */
-const farAway = (page: PlayedPage): PlayedPage => ({
+const farAway = (page: PlayedPage, late = WORD_FRAMES): PlayedPage => ({
   ...page,
   async evaluate(expression) {
     const said = await page.evaluate(expression)
-    await frames(page, WORD_FRAMES)
+    await frames(page, late)
     return said
   },
 })
@@ -98,6 +98,38 @@ export default async () => {
         )
         expect(mapOf(run)).toBe('forest')
         expect(isOver()).toBe(false)
+      },
+      PATIENT,
+    )
+    await it(
+      'is past the tile before a door on a slow device, and does not step back from the door',
+      async () => {
+        let deliver = () => {}
+        const time = pageTime(() => deliver())
+        const line = madeUpLine(() => time.now(), { delayMs: 30 })
+        deliver = line.deliver
+        const leader = await harvestPage(2, { time, frameMs: SLOW_FRAME_MS })
+        const guest = await harvestPage(2, { time, me: SECOND, frameMs: SLOW_FRAME_MS })
+        leader.engine.together.lead(line.host)
+        const along = guest.engine.together.playAlong(line.guest)
+        while (!along.isLooking || !guest.find(SECOND)) await leader.page.clock?.wait(100)
+        await (await child(leader.page, nothing)).settle()
+        const pressed: string[] = []
+        const far = farAway(guest.page, 1)
+        const keyDown = async (code: string) => {
+          const run = await look(guest.page)
+          if (mapOf(run) === 'garden' && Number(run?.playerTile?.y) < 10) pressed.push(code)
+          await guest.page.keyDown(code)
+        }
+        const ben = await child(far, nothing, keyboard({ ...far, keyDown }))
+        for (let turn = 0; turn < 3; turn++) {
+          // The way of eight tiles ends on the tile before the door, which is at 7, 8.
+          await ben.walkOnto(7, 17)
+          pressed.length = 0
+          await ben.go('kitchen')
+          expect(pressed.includes('ArrowDown')).toBe(false)
+          await ben.go('garden')
+        }
       },
       PATIENT,
     )

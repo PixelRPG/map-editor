@@ -1,9 +1,9 @@
 /** The question whether a run goes on that broke off, and the way there. */
 
 import { describe, expect, it } from '@gjsify/unit'
+import type { BrokenRun } from '@pixelrpg/home-line'
 
 import { PlayOn, type PlayOnContext } from './play-on.ts'
-import type { BrokenRun } from './run-keeper.ts'
 
 const RUN = {
   id: 'r1',

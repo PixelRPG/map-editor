@@ -183,6 +183,8 @@ function makeIo(behaviour: 'ok' | 'fail' | 'throw' = 'ok'): ProjectStoreIo & {
       return behaviour === 'ok'
     },
     regrownSheet: () => null,
+    readPicture: () => null,
+    editedPicture: () => null,
     remove: (path: string) => {
       removes.push(path)
       return behaviour === 'ok'

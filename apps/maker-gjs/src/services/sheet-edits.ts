@@ -4,7 +4,7 @@ import {
   receivedFile,
   CollisionPreset,
   type GameProjectResource,
-  type NewSheetPicture,
+  type SpriteSetUpdateOp,
   type PictureTurn,
   type SpriteSetData,
   type SheetPiece,
@@ -42,6 +42,8 @@ export interface SheetEditsHost {
   out(): ProjectOpSender | null
   /** Which numbers new pictures get here; `null` alone. */
   pictureTurn(): PictureTurn | null
+  /** These places of a sheet have new pictures. */
+  replaced(id: string, pictures: readonly number[]): void
 }
 
 /** Where the picture of a sheet is kept. */
@@ -454,7 +456,8 @@ export class SheetEdits {
    * `file`: where that picture is, if the sheet is deleted and only remembered.
    */
   takeTheirPictures(
-    { pictures = [] }: { pictures?: readonly NewSheetPicture[] },
+    // The project's name for the sheet: the one in its file can be another.
+    { data: { id }, pictures = [] }: Pick<SpriteSetUpdateOp['payload'], 'data' | 'pictures'>,
     now: unknown,
     next: unknown,
     file?: PictureFile,
@@ -464,16 +467,16 @@ export class SheetEdits {
     const isSameGrid = from.rows === to.rows && from.spriteWidth === to.spriteWidth
     if (pictures.length === 0 && isSameGrid) return null
     const places = new Set(to.sprites.map(({ id }) => id))
-    const added = pictures.flatMap(({ id, imageBase64 }) => {
-      const png = places.has(id) ? receivedFile('picture.png', 'picture', imageBase64) : null
-      return png ? [{ id, png }] : []
+    const added = pictures.flatMap((picture) => {
+      const png = places.has(picture.id) ? receivedFile('picture.png', 'picture', picture.imageBase64) : null
+      return png ? [{ id: picture.id, png }] : []
     })
-    const old = this._regrow(from.id, from, to, added, file)
+    const old = this._regrow(id, from, to, added, file)
     if (!old || added.length < pictures.length) {
-      this._events.emit('notice', { kind: 'files-left-out', names: [from.name || from.id] })
+      this._events.emit('notice', { kind: 'files-left-out', names: [from.name || id] })
     }
     // One that cannot be read must not shift the others: the cells may be wider now.
-    return old ?? this._regrow(from.id, from, to, [], file)
+    return old ?? this._regrow(id, from, to, [], file)
   }
 
   /** Write the picture of a sheet anew, for the cells of `to` and with `pictures` in it. Answers what it was, `null` when nothing was written. */
@@ -482,14 +485,21 @@ export class SheetEdits {
     from: SpriteSetData,
     to: SpriteSetData,
     pictures: readonly NewPicture[],
-    file = this._pictureFile(id),
+    file = this.pictureFile(id),
   ): Uint8Array | null {
     const image = file?.read()
     const grown = image && this.io.regrownSheet(image, from, to, pictures)
-    return grown && file?.write(grown) ? image : null
+    if (!grown || !file?.write(grown)) return null
+    // The number of a picture that was undone is given out again.
+    this.host.replaced(
+      id,
+      pictures.map((picture) => picture.id),
+    )
+    return image
   }
 
-  private _pictureFile(id: string): PictureFile | null {
+  /** Where the picture of a sheet of this game is, `null` for an id that is no plain name. */
+  pictureFile(id: string): PictureFile | null {
     const paths = this.host.paths(id)
     return (
       paths && {
@@ -507,14 +517,41 @@ export class SheetEdits {
 
   /** The file of a sheet has more pictures: read it again, and tell everybody who draws from it. */
   async reloadPictures(id: string): Promise<void> {
+    if (await this._readAgain(id)) this._events.emit('sprite-sets-changed', { spriteSetId: id })
+  }
+
+  /** Sheets somebody draws on, and whether there is more since they were read. */
+  private readonly _reading = new Map<string, { isOld: boolean }>()
+
+  /**
+   * Somebody drew on a picture of the sheet. A stroke can come before the last
+   * one has been read, so all that came meanwhile are read together.
+   */
+  async rereadPicture(id: string): Promise<void> {
+    const reading = this._reading.get(id)
+    if (reading) {
+      reading.isOld = true
+      return
+    }
+    const now = { isOld: true }
+    this._reading.set(id, now)
+    while (now.isOld) {
+      now.isOld = false
+      if (await this._readAgain(id)) this._events.emit('picture-changed', { spriteSetId: id })
+    }
+    this._reading.delete(id)
+  }
+
+  /** Read the picture of a sheet anew. `false` when there is no such sheet. */
+  private async _readAgain(id: string): Promise<boolean> {
     const sheet = this.resource?.spriteSets.get(id)
-    if (!sheet?.data) return
+    if (!sheet?.data) return false
     try {
       await sheet.takePictures(sheet.data)
     } catch (error) {
       console.warn('[ProjectStore] The picture of a sheet cannot be read again:', error)
     }
-    this._events.emit('sprite-sets-changed', { spriteSetId: id })
+    return true
   }
 
   /**

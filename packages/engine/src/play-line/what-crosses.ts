@@ -251,6 +251,22 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
       return playerId === null || !sound ? null : { playerId, ...sound }
     },
   },
+  [EngineEvent.THING_THROWN]: {
+    crosses: true,
+    there: 'shows it in the air; where it lands is state',
+    read: (raw) => {
+      const [playerId, placementId, steps] = [nameIn(raw.playerId), nameIn(raw.placementId), countIn(raw.steps)]
+      return playerId === null || placementId === null || steps === null ? null : { playerId, placementId, steps }
+    },
+  },
+  [EngineEvent.THING_BROKE]: {
+    crosses: true,
+    there: 'shows the pieces; that it is gone, and what was in it, is state',
+    read: (raw) => {
+      const placementId = nameIn(raw.placementId)
+      return placementId === null ? null : { placementId }
+    },
+  },
   [EngineEvent.DAMAGE_DEALT]: {
     crosses: true,
     there: 'blinks, shows the hearts of an enemy and sounds; takes none away',

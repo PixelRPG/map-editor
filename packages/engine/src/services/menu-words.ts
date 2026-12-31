@@ -266,12 +266,12 @@ export function saveNewsWords(news: 'saved' | SaveFailure): LocalizedText {
 /** Where the hero stands after a load, when it is not where they were. */
 export const ARRIVED_ELSEWHERE: Readonly<Record<Exclude<SavePlace, SavePlace.Saved>, LocalizedText>> = {
   [SavePlace.SpawnPoint]: {
-    en: 'The spot where you saved has changed, so you start at the beginning of this map.',
-    de: 'Dort, wo du gespeichert hast, ist jetzt etwas anders, darum beginnst du am Anfang dieser Karte.',
+    en: 'The spot where you were has changed, so you go on from the beginning of this map.',
+    de: 'Dort, wo du warst, ist jetzt etwas anders. Darum geht es am Anfang dieser Karte weiter.',
   },
   [SavePlace.StartMap]: {
-    en: 'The map where you saved is gone, so you start on the first one.',
-    de: 'Die Karte, auf der du gespeichert hast, gibt es nicht mehr, darum beginnst du auf der ersten.',
+    en: 'The map you were on is gone, so you go on from the first one.',
+    de: 'Die Karte, auf der du warst, gibt es nicht mehr. Darum geht es auf der ersten weiter.',
   },
 }
 

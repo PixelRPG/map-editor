@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 2,
+  "world": {
+    "flags": {
+      "cake-begun": true,
+      "plum-riddle": true,
+      "cake-dough": true,
+      "feast-cake-done": true,
+      "hide-and-seek-begun": true,
+      "carrots-found": 4,
+      "carrot-tree": true,
+      "carrot-barrel": true,
+      "carrot-house": true,
+      "carrot-tub": true,
+      "barrel-open": true,
+      "tub-open": true,
+      "hide-and-seek-done": true,
+      "forest-gate-open": true,
+      "forest-begun": false,
+      "planks-found": 0,
+      "plank-log": false,
+      "plank-hollow": false,
+      "plank-islet": false,
+      "bridge-whole": false,
+      "owl-seen": false,
+      "ring-danced": false,
+      "purse-found": false,
+      "forest-done": false,
+      "glass-gate-open": false,
+      "can-found": false,
+      "second-can-found": false,
+      "chilli-awake": false,
+      "water-way": 0,
+      "onion-smelled": false,
+      "onion-awake": false,
+      "chilli-2-awake": false,
+      "lamp-west": false,
+      "lamp-east": false,
+      "cabbage-awake": false,
+      "tiny-pot-found": false,
+      "water-stopped": false,
+      "king-door-open": false,
+      "king-met": false,
+      "king-splashed": false,
+      "pea-1": false,
+      "pea-2": false,
+      "pea-3": false,
+      "peas-awake": false,
+      "king-fell": false,
+      "king-joined": false,
+      "king-sings": false,
+      "king-cuts": false,
+      "crown-given": false,
+      "big-shadow": false,
+      "island-chest": false,
+      "feast-on": false,
+      "feast-seen": false,
+      "secrets-found": 0,
+      "chest-open": false,
+      "apron-given": false,
+      "potato-awake": false,
+      "clock-awake": false,
+      "bridge-planks": 0,
+      "flour-steps": 0,
+      "white-steps": false,
+      "bread-ready": false,
+      "shadow-on-wall": 0,
+      "crumbs-swept": 0,
+      "forest-lamps": 3,
+      "apple-bed": 0,
+      "apple-well": 0,
+      "apple-square": 0,
+      "wishes": 0
+    },
+    "things": {
+      "p-flour-chest": {
+        "chest-open": true
+      }
+    },
+    "removedThings": ["p-spoon"],
+    "components": {},
+    "doneOnce": ["p-granny/t-feast", "p-granny/t-ran", "p-first-look"],
+    "mapMood": {
+      "village": "evening"
+    }
+  },
+  "players": {
+    "me": {
+      "mapId": "forest",
+      "tileX": 11,
+      "tileY": 15,
+      "facing": "right",
+      "bag": {
+        "lantern": 1,
+        "candle": 1
+      },
+      "gold": 5,
+      "equipped": {},
+      "components": {
+        "stats": {
+          "hp": 3,
+          "level": 1,
+          "exp": 0
+        }
+      },
+      "wentOff": [],
+      "answers": {
+        "thing/granny/q-help": "yes",
+        "thing/plum/q-riddle": "carrot"
+      },
+      "talkedTo": [
+        "granny",
+        "plum",
+        "p-first-look-def",
+        "carrot",
+        "carrot-barrel",
+        "carrot-tub",
+        "mayor",
+        "stall-merchant",
+        "p-gate-def"
+      ],
+      "doneTasks": [
+        "cake-spoon",
+        "cake-sugar",
+        "cake-flour",
+        "feast-cake",
+        "carrot-tree",
+        "carrot-barrel",
+        "carrot-house",
+        "carrot-tub",
+        "hide-and-seek"
+      ]
+    }
+  }
+}

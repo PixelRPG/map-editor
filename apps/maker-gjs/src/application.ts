@@ -160,7 +160,7 @@ export class Application extends Adw.Application {
     // There is nobody to ask any more, so what cannot be saved is lost, as with "Close anyway".
     onEndSignal(GLibUnix?.signal_add, () => {
       this.saveAll()
-      void this.quitForGood()
+      void this.quitForGood(false)
     })
     // One Gio.Settings for every key; `null` (schema not found) makes
     // all three services fall back to in-memory values with a warning.
@@ -241,9 +241,10 @@ export class Application extends Adw.Application {
     for (const window of this.get_windows()) if (window instanceof ApplicationWindow) window.saveOrTell()
   }
 
-  /** Quit once nothing speaks against it any more; ends a shared session, so ask before and not after. */
-  private async quitForGood(): Promise<void> {
-    await Promise.all(this.get_windows().map((window) => window instanceof ApplicationWindow && window.goodbye()))
+  /** Quit once nothing speaks against it any more; ends a shared session, so ask before and not after. `isWanted`: by the person here. */
+  private async quitForGood(isWanted = true): Promise<void> {
+    const windows = this.get_windows().filter((window) => window instanceof ApplicationWindow)
+    await Promise.all(windows.map((window) => window.goodbye(isWanted)))
     this.quit()
   }
 

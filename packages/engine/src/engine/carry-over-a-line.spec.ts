@@ -8,7 +8,14 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import type { Actor, Scene } from 'excalibur'
-import { CarriesComponent, LedBodyComponent, PlacementIdComponent, PlayerActorComponent } from '../components/index.ts'
+import {
+  CarriesComponent,
+  FigureLayersComponent,
+  GameSaveStateComponent,
+  LedBodyComponent,
+  PlacementIdComponent,
+  PlayerActorComponent,
+} from '../components/index.ts'
 import { dice, type Weather } from '../play-line/made-up-line.fixture.ts'
 import { sceneInWords } from '../play-line/two-devices.fixture.ts'
 import { moveAside } from '../services/carrying.ts'
@@ -18,8 +25,9 @@ import { heroOf } from '../services/heroes.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
 import type { InputIntent } from '../utils/player-input.ts'
-import { stone, thingsOf } from './carry-rig.ts'
+import { pot, stone, thingsOf } from './carry-rig.ts'
 import { together } from './over-a-line-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { SECOND, THIRD } from './seated-rig.ts'
@@ -77,6 +85,13 @@ async function carriedOverLine(guests: number, ground: Partial<Field>, weather?:
       Object.assign(wish, IDLE)
       await run.pass()
     },
+    /** The one who leads presses the other button. */
+    async putDown() {
+      Object.assign(run.mine, { attackHeld: true })
+      await run.pass(64)
+      Object.assign(run.mine, IDLE)
+      await run.pass()
+    },
     /** What is over whose head, by each device; the one that leads is the first. */
     heads: () => [led(), ...run.devices.map(({ game }) => game.scene())].map(overHeads),
     /** What a device shows otherwise than the one that leads. */
@@ -122,7 +137,7 @@ async function playAtRandom(seed: number, guests: number) {
   const run = await carriedOverLine(
     guests,
     {
-      things: STONES.map((at, i) => stone(`stone-${i}`, at)),
+      things: STONES.map((at, i) => (i > 1 ? pot : stone)(`stone-${i}`, at)),
       walls: [
         [4, 4],
         [4, 3],
@@ -142,7 +157,7 @@ async function playAtRandom(seed: number, guests: number) {
       await deeds.use(playerId)
     },
     use: (playerId) => (playerId === ME ? run.use(ME) : run.press(playerId)),
-    strike: (playerId) => (playerId === ME ? run.use(ME) : run.press(playerId, 'attackHeld')),
+    strike: (playerId) => (playerId === ME ? run.putDown() : run.press(playerId, 'attackHeld')),
     walk: async (playerId) => {
       const [moveX, moveY] = one(WAYS)
       const wish = playerId === ME ? run.mine : run.device(playerId).wish
@@ -219,8 +234,7 @@ export default async () => {
       const guest = thingsOf(run.devices[0].game.scene())
       expect([guest.tileOfThing('stone'), guest.isSolid([6, 5])]).toStrictEqual([null, false])
       await run.stand(ME, [3, 3], 'down')
-      run.use(ME)
-      await run.pass()
+      await run.putDown()
       expect(run.heads()).toStrictEqual([[], []])
       expect([guest.tileOfThing('stone'), guest.isSolid([3, 4])]).toStrictEqual([[3, 4], true])
       expect(run.differences()).toStrictEqual([])
@@ -232,8 +246,8 @@ export default async () => {
       const mine = thingsOf(run.devices[0].game.scene())
       expect(mine.word()).toBe('Lift')
       await run.press(SECOND)
-      expect([run.heads(), mine.word()]).toStrictEqual([[[`${SECOND} stone`], [`${SECOND} stone`]], 'Put down'])
-      await run.press(SECOND)
+      expect([run.heads(), mine.word()]).toStrictEqual([[[`${SECOND} stone`], [`${SECOND} stone`]], 'Throw'])
+      await run.press(SECOND, 'attackHeld')
       expect([mine.tileOfThing('stone'), mine.word()]).toStrictEqual([[6, 5], 'Lift'])
       await run.press(SECOND)
       await run.press(SECOND, 'attackHeld')
@@ -264,7 +278,62 @@ export default async () => {
       await run.press(SECOND)
       expect(mine.carried(SECOND)).toBe('stone')
       await run.stand(SECOND, [1, 8], 'right')
+      expect(mine.word()).toBe('Throw')
+      // At the edge there is only room beside them.
+      await run.stand(SECOND, [1, 8], 'left')
+      expect(mine.word()).toBe('Throw')
+      await run.stand(SECOND, [0, 8], 'left')
       expect(mine.word()).toBe('Put down')
+    })
+
+    await it('fly at every device when somebody throws them, and lie on the same tile', async () => {
+      for (const who of [ME, SECOND]) {
+        const run = await carriedOverLine(1, { things: [stone('stone', [2, 5])] })
+        await run.stand(who, [1, 5], 'right')
+        if (who === ME) run.use(ME)
+        else await run.press(SECOND)
+        await run.pass(600)
+        const there = thingsOf(run.devices[0].game.scene())
+        let isSeenBetween = false
+        let hadShadow = false
+        const look = async () => {
+          for (let i = 0; i < 40; i++) {
+            await run.pass(16)
+            const seen = there.thing('stone')?.get(FigureLayersComponent)
+            if (seen?.layers.shadow) hadShadow = true
+            const away = seen?.move?.x ?? 0
+            if (away > -40 && away < -8) isSeenBetween = true
+          }
+        }
+        if (who === ME) run.use(ME)
+        else Object.assign(run.devices[0].wish, { actionHeld: true })
+        await look()
+        Object.assign(run.devices[0].wish, IDLE)
+        await run.pass(600)
+        expect([who, hadShadow, isSeenBetween]).toStrictEqual([who, true, true])
+        expect(there.tileOfThing('stone')).toStrictEqual([4, 5])
+        expect(run.differences()).toStrictEqual([])
+      }
+    })
+
+    await it('go to pieces at every device, and a guest takes what was in it', async () => {
+      const run = await carriedOverLine(1, { start: [9, 8], things: [pot('pot', [2, 5])] })
+      const heard: string[] = []
+      run.devices[0].game.engine.events.on(EngineEvent.THING_BROKE, ({ placementId }) => void heard.push(placementId))
+      await run.stand(SECOND, [1, 5], 'right')
+      await run.press(SECOND)
+      await run.press(SECOND)
+      await run.pass(600)
+      const there = thingsOf(run.devices[0].game.scene())
+      expect([heard, there.thing('pot'), there.tileOfThing('drop:pot')]).toStrictEqual([['pot'], null, [4, 5]])
+      expect(run.differences()).toStrictEqual([])
+      Object.assign(run.devices[0].wish, { moveX: 1 })
+      await run.pass(900)
+      Object.assign(run.devices[0].wish, IDLE)
+      await run.pass(600)
+      const record = SessionState.get(run.leader.scene(), GameSaveStateComponent)
+      expect([record?.players[SECOND]?.bag.apple, there.thing('drop:pot')]).toStrictEqual([1, null])
+      expect(run.differences()).toStrictEqual([])
     })
 
     await it('are for one of two who grab at once, and everybody sees which', async () => {
@@ -287,7 +356,7 @@ export default async () => {
       await run.stand(ME, [2, 3], 'right')
       run.use(ME)
       await run.stand(ME, [2, 7], 'right')
-      run.use(ME)
+      await run.putDown()
       await run.comes({ place: 2 })
       expect(run.heads()[2]).toStrictEqual([`${SECOND} one`])
       expect(thingsOf(run.devices[1].game.scene()).tileOfThing('two')).toStrictEqual([3, 7])

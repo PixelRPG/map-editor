@@ -163,6 +163,7 @@ import itemPictureSuite from './services/item-picture.spec.js'
 import itemWordsSuite from './services/item-words.spec.js'
 import itemsEditSuite from './services/items-edit.spec.js'
 import clothesSuite from './services/clothes.spec.js'
+import clothesDrawingSuite from './services/clothes-drawing.spec.js'
 import routinesEditSuite from './services/routines-edit.spec.js'
 import gameItemsModelSuite from './services/game-items.model.spec.js'
 import gameRoutinesModelSuite from './services/game-routines.model.spec.js'
@@ -257,6 +258,7 @@ import broughtSystemsSuite from './services/brought-systems.spec.js'
 import gateKeyReminderSuite from './services/gate-key-reminder.spec.js'
 import removedPartsSuite from './services/removed-parts.spec.js'
 import undoToastsSuite from './services/undo-toasts.spec.js'
+import whenCalmSuite from './services/when-calm.spec.js'
 import mattersSuite from './services/matters.spec.js'
 import viewModeMapSuite from './services/view-mode-map.spec.js'
 import welcomeModelSuite from './services/welcome-model.spec.js'
@@ -395,6 +397,7 @@ const PARTS = {
     itemWordsSuite,
     itemsEditSuite,
     clothesSuite,
+    clothesDrawingSuite,
     routinesEditSuite,
     gameItemsModelSuite,
     gameRoutinesModelSuite,
@@ -524,6 +527,7 @@ const PARTS = {
     broughtSystemsSuite,
     removedPartsSuite,
     undoToastsSuite,
+    whenCalmSuite,
     mattersSuite,
     gateKeyReminderSuite,
   },

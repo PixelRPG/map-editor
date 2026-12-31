@@ -1,12 +1,13 @@
 /** What one sees of a thing that is carried: over the head, on its way there and back, and as it gives way. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Actor, GraphicsGroup, Scene, type Sprite, vec } from 'excalibur'
+import { Actor, EventEmitter, GraphicsGroup, Scene, type Sprite, vec } from 'excalibur'
 import {
   CarriableComponent,
   CarriesComponent,
   FigureLayersComponent,
   PlayerActorComponent,
+  PlacementIdComponent,
   PlayerComponent,
   RuntimeModeComponent,
   TileTransformComponent,
@@ -17,6 +18,7 @@ import { cellOf, figureSheet, roleOf } from '../services/figure-sheet.fixture.ts
 import { showHero, standHero } from '../services/hero-picture.ts'
 import type { CharacterDefinition } from '../types/data/index.ts'
 import { buildCharacterAnimations } from '../utils/character.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { CarriedLookSystem } from './carried-look.system.ts'
 
@@ -47,7 +49,7 @@ function drawnCarrying(hero: Actor): PlayerActorComponent {
   return pc
 }
 
-function rig({ rows = FULL, reducedMotion = false } = {}) {
+function rig({ rows = FULL, reducedMotion = false, afterFrame = () => {} } = {}) {
   const scene = new Scene()
   SessionState.set(scene, new RuntimeModeComponent())
   const hero = new Actor({ x: 40, y: 40, width: 16, height: 16 })
@@ -60,9 +62,14 @@ function rig({ rows = FULL, reducedMotion = false } = {}) {
   thing.addComponent(new TileTransformComponent(3, 2, 'ground'))
   scene.add(hero)
   scene.add(thing)
-  const system = new CarriedLookSystem(() => reducedMotion)
+  thing.addComponent(new PlacementIdComponent('stone'))
+  const events = new EventEmitter<EngineEventMap>()
+  const system = new CarriedLookSystem(events, () => reducedMotion)
   system.onInitialize(scene.world, scene)
-  const frame = (ms = 0) => system.onUpdate(ms)
+  const frame = (ms = 0) => {
+    system.onUpdate(ms)
+    afterFrame()
+  }
   frame()
   return {
     hero,
@@ -78,6 +85,25 @@ function rig({ rows = FULL, reducedMotion = false } = {}) {
       thing.addComponent(new TileTransformComponent(3, 2, 'ground'))
       frame()
     },
+    /** It is thrown three tiles to the right; `isLate`: one hears of it after one sees it there. */
+    throws(isLate = false) {
+      const say = () => events.emit(EngineEvent.THING_THROWN, { playerId: 'local', placementId: 'stone', steps: 3 })
+      hero.removeComponent(CarriesComponent, true)
+      thing.pos.x = 88
+      thing.addComponent(new TileTransformComponent(5, 2, 'ground'))
+      if (!isLate) say()
+      frame()
+      if (isLate) say()
+      frame()
+    },
+    /** Where its shadow is on the map, from the tile of the hero to the one it lands on. */
+    shadow() {
+      const { layers, move } = thing.get(FigureLayersComponent) ?? {}
+      const at = layers?.shadow
+      return at
+        ? [Math.round(thing.pos.x + (move?.x ?? 0) + at.x), Math.round(thing.pos.y + (move?.y ?? 0) + at.y)]
+        : null
+    },
     /** Where it is drawn over the hero, from their middle. */
     over() {
       const layer = hero.get(FigureLayersComponent)?.layers.carried
@@ -91,6 +117,8 @@ function rig({ rows = FULL, reducedMotion = false } = {}) {
     },
   }
 }
+
+type Rig = ReturnType<typeof rig>
 
 export default async () => {
   await describe('what one sees of a carried thing', async () => {
@@ -135,15 +163,29 @@ export default async () => {
     })
 
     await it('raises the arms in the frame in which the hands take hold, and lowers them in the one in which they let go', async () => {
-      const { hero, frame, lift, putDown } = rig()
-      drawnCarrying(hero)
-      const now = () => [cellOf(hero), hero.get(FigureLayersComponent)?.layers.hands !== undefined]
-      lift()
-      expect(now()).toStrictEqual(['0', false])
-      frame(300)
-      expect(now()).toStrictEqual(['2', true])
-      putDown()
-      expect(now()).toStrictEqual(['0', false])
+      const ways = [(it: Rig) => it.putDown(), (it: Rig) => it.throws(), (it: Rig) => it.throws(true)]
+      for (const letGo of ways) {
+        const frames: unknown[] = []
+        let look = (): unknown => null
+        const all = rig({ afterFrame: () => frames.push(look()) })
+        const { hero, thing, frame, lift } = all
+        drawnCarrying(hero)
+        look = () => [
+          cellOf(hero),
+          hero.get(FigureLayersComponent)?.layers.hands !== undefined,
+          thing.graphics.isVisible,
+        ]
+        frames.length = 0
+        lift()
+        frame(300)
+        letGo(all)
+        expect(frames.slice(0, 3)).toStrictEqual([
+          ['0', false, false],
+          ['2', true, false],
+          ['0', false, true],
+        ])
+        expect(look()).toStrictEqual(['0', false, true])
+      }
     })
 
     await it('moves with the head where nobody drew the steps, and leaves whoever has fallen by then as they lie', async () => {
@@ -164,6 +206,35 @@ export default async () => {
       moveFigure(hero, { x: 0, y: 3, turn: 1 })
       putDown()
       expect(move()?.y).toBe(3)
+    })
+
+    await it('flies in a bow when it is thrown, and its shadow goes along the ground', async () => {
+      for (const isLate of [false, true]) {
+        const { thing, frame, lift, throws, away, shadow } = rig()
+        lift()
+        frame(300)
+        throws(isLate)
+        // None on the hero themselves.
+        expect([away(), shadow()]).toStrictEqual([[-48, -15], null])
+        frame(150)
+        const [x, y] = away() ?? []
+        expect([x > -40 && x < -8, y < -14]).toStrictEqual([true, true])
+        const [along, ground] = shadow() ?? []
+        expect([along > 48 && along < 80, ground > 40 && ground <= 47]).toStrictEqual([true, true])
+        frame(300)
+        expect([away(), shadow(), thing.get(FigureLayersComponent)]).toStrictEqual([null, null, undefined])
+      }
+    })
+
+    await it('goes straight down when it is thrown for somebody who wants less motion', async () => {
+      const { frame, lift, throws, away } = rig({ reducedMotion: true })
+      lift()
+      frame(300)
+      throws()
+      for (let i = 0; i < 7; i++) {
+        frame(45)
+        expect((away() ?? [0, 0])[1] >= -15).toBe(true)
+      }
     })
 
     await it('is held up past a hat, also one that is put on meanwhile', async () => {

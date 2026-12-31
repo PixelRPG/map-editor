@@ -3,8 +3,9 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { emptySaveRecord, SAVE_RECORD_VERSION, type SaveFile } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
+import type { BrokenRun, KeptRun } from '@pixelrpg/home-line'
 
-import { type BrokenRun, DAY_MS, type KeptRun, RunKeeper } from './run-keeper.ts'
+import { DAY_MS, RunKeeper } from './run-keeper.ts'
 
 const save = (mapName: string): SaveFile => ({
   projectId: 'garden',
@@ -22,6 +23,7 @@ const RUN: KeptRun = {
   gameName: 'Garden',
   code: 'k7m2p9qr',
   friends: [FOX],
+  isBuilding: false,
 }
 
 /** A disk and a bus, and the apps that use them. */
@@ -86,6 +88,8 @@ function machine() {
   return { disk, names, games, clock, start }
 }
 
+const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+
 const seen = (run: BrokenRun | null) => run && [run.gameName, run.save.mapName, run.friends.map(({ name }) => name)]
 
 export default async () => {
@@ -116,6 +120,63 @@ export default async () => {
       expect([disk.size, names.size]).toStrictEqual([0, 0])
     })
 
+    await it('stays with its last save while they build and somebody waits, until nobody does', async () => {
+      const { disk, start } = machine()
+      const [app, now] = [start(), { ...RUN }]
+      await app.plays(now)
+      // Saved a moment before the run ends, which is told at once.
+      app.keeper.saved(JSON.stringify(save('forest')))
+      app.keeper.saved(null)
+      Object.assign(now, { isBuilding: true })
+      app.keeper.keep(() => now)
+      await until(() => [...disk.values()][0]?.get('run.json')?.includes('"isBuilding":true') ?? false)
+      app.crash()
+      const next = start()
+      const found = await next.keeper.find()
+      expect([found?.isBuilding, seen(found)]).toStrictEqual([true, ['Garden', 'forest', ['Fox']]])
+
+      if (!found) throw new Error('there is no run')
+      await next.keeper.take(found)
+      next.keeper.keep(() => now)
+      await next.keeper.forget()
+      expect(disk.size).toBe(0)
+    })
+
+    await it('is there for the next app when the system ends this one, whatever is taken down after that', async () => {
+      const { clock, disk, start } = machine()
+      const app = start()
+      let isThere = true
+      app.keeper.saved(JSON.stringify(save('meadow')))
+      app.keeper.keep(() => (isThere ? RUN : null))
+      await until(() => [...disk.values()].some((one) => one.has('run.json')))
+      app.keeper.saved(JSON.stringify(save('forest')))
+      await until(() => [...disk.values()].some((one) => one.get('save.json')?.includes('forest')))
+      await settled()
+      clock.now += 5000
+      const isKept = app.keeper.breakOff()
+      isThere = false
+      await isKept
+      expect([...disk.values()][0]?.get('run.json')?.includes(`"aliveAt":${clock.now}`)).toBe(true)
+      app.keeper.saved(null)
+      app.keeper.saved(JSON.stringify(save('nowhere')))
+      app.keeper.keep(() => ({ ...RUN, friends: [] }))
+      await app.keeper.forget()
+      app.crash()
+      expect(seen(await start().keeper.find())).toStrictEqual(['Garden', 'forest', ['Fox']])
+    })
+
+    await it('leaves nothing when the system ends an app where none was kept', async () => {
+      const { disk, start } = machine()
+      const app = start()
+      app.keeper.saved(JSON.stringify(save('forest')))
+      await app.keeper.breakOff()
+      expect(disk.size).toBe(0)
+      // Somebody who comes in at this very moment begins nothing any more.
+      app.keeper.keep(() => RUN)
+      await app.keeper.breakOff()
+      expect(disk.size).toBe(0)
+    })
+
     await it('is written down again and again while it is on, and not after that', async () => {
       const { setInterval: begin, clearInterval: end } = globalThis
       const timers = new Set<unknown>()
@@ -133,8 +194,11 @@ export default async () => {
         const app = start()
         await app.plays()
         clock.now += 10_000
+        const { writes } = app.state
         tick()
         for (let i = 0; i < 20; i++) await Promise.resolve()
+        // Only that it is still there: the save is on the disk already.
+        expect(app.state.writes).toBe(writes + 1)
         expect([...disk.values()][0]?.get('run.json')?.includes(`"aliveAt":${clock.now}`)).toBe(true)
         await app.keeper.forget()
         expect(timers.size).toBe(0)

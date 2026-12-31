@@ -503,7 +503,7 @@ export default async () => {
       await arrive()
       await run()
       const [{ file }, ...more] = game.written
-      expect([more.length, file.mapName, file.record.players.local.wentOff]).toStrictEqual([
+      expect([more.length, file.mapName, file.record.world.wentOff?.cave]).toStrictEqual([
         0,
         'Cave',
         ['intro', 'again'],

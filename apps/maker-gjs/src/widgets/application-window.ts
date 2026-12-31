@@ -90,7 +90,7 @@ import {
   stateRowName,
   TileSheet,
 } from '@pixelrpg/gjs'
-import { BrowserDoor, readPage } from '@pixelrpg/home-line'
+import { BrowserDoor, readPage, RunDoor } from '@pixelrpg/home-line'
 import { gettext as _, ngettext } from 'gettext'
 import { installWindowAccels } from '../actions/accels.ts'
 import { installBackActions } from '../actions/back-actions.ts'
@@ -213,8 +213,11 @@ import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
 import { GameNameQuestion } from '../services/game-name-question.ts'
 import { NameAsker } from '../services/name-asker.ts'
 import { askWayBack, notConnected } from './way-back-dialog.ts'
+import { homeDoor } from '../services/home-door.ts'
+import { LanSessionBackend } from '../services/lan-session-backend.ts'
+import { gameForBrowsers, sourceOf } from '../services/open-game.ts'
+import { doorShutSentence } from '../services/session-sentences.ts'
 import { PlayedGames } from '../services/played-games.ts'
-import { RunDoor } from '../services/run-door.ts'
 import { KeptPlaceFile } from '../services/kept-place.ts'
 import { PlayOn } from '../services/play-on.ts'
 import { gameAt, newRunId, RunFilesOnDisk, RunNamesOnBus } from '../services/run-files.ts'
@@ -288,6 +291,7 @@ import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import { pictureSizes } from '../services/picture-sizes.ts'
 import { spriteSetLabel } from '../services/figures.ts'
+import { whenCalm } from '../services/when-calm.ts'
 
 // Force registration so the `$PixelRpgLibraryView` / `$PixelRpgGameView`
 // references in the blueprint resolve at parse time.
@@ -1744,6 +1748,15 @@ export class ApplicationWindow
       const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
       if (project && mapId) void this._scene_editor_view.refreshTilesets(project, mapId)
     })
+    const refreshBrushes = whenCalm(() => {
+      const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
+      if (project && mapId) void this._scene_editor_view.refreshTilesets(project, mapId)
+    })
+    // The map follows each stroke; what is in the hand stays there.
+    this._projectStore.on('picture-changed', ({ spriteSetId }) => {
+      this._engineCtl.engine?.pictureChanged(spriteSetId)
+      refreshBrushes()
+    })
     // Whatever an Undo in a toast would write over, whoever changed it.
     for (const event of [
       'entity-library-changed',
@@ -2372,13 +2385,15 @@ export class ApplicationWindow
    * End a shared session because this window goes for good. Only once that is
    * decided: whoever stays in the app stays in the session. The app lives on
    * until the other person was told, at most {@link GOODBYE_LIMIT_MS}.
+   *
+   * @param isWanted `false`: the system ends the app. A run with others then breaks off as in a crash, and can go on.
    */
-  async goodbye(): Promise<void> {
+  async goodbye(isWanted = true): Promise<void> {
     this._sounds.stopListening()
     const app = this.get_application()
     app?.hold()
     this._guest.suspend()
-    const goodbyes = [this._session.goodbye(), this._runDoor.close()]
+    const goodbyes = [this._session.goodbye(), isWanted ? this._runDoor.close() : this._runDoor.breakOff()]
     const told = Promise.all(goodbyes).catch((err) => console.warn('[ApplicationWindow] goodbye failed:', err))
     await Promise.race([told, new Promise((resolve) => setTimeout(resolve, GOODBYE_LIMIT_MS))])
     app?.release()
@@ -4194,10 +4209,15 @@ export class ApplicationWindow
     await told
   }
 
+  /** Says on the network that a game is played here. Building has one of its own. */
+  private readonly _playedNearby = new LanSessionBackend()
+
   private readonly _runDoor = new RunDoor(
     {
       engine: () => this._engineCtl.engine?.excalibur ?? null,
       project: () => this._projectStore.resource,
+      sourceOf,
+      gameForBrowsers,
       gameName: () => (this._loadedProject ? gameName(this._loadedProject) : ''),
       displayName: () => this._collabIdentity.displayName,
       askName: () => this._nameAsker.ask(this, this._collabIdentity),
@@ -4214,9 +4234,11 @@ export class ApplicationWindow
         this._session.refreshTogether()
       },
       cannotCome: (name) => this._toasts.showRunToast(cannotComeWords(name), (words) => this._toasts.showNotice(words)),
+      shutWords: doorShutSentence,
       keeper: this._runKeeper,
     },
     new BrowserDoor({ readPage: () => readPage(APP_FILES.guestPage) }),
+    (run) => homeDoor(this._playedNearby, run),
   )
 
   /** Once, when a run ends. From then on it is only their faces at the top. */

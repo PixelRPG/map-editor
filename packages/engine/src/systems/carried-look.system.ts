@@ -1,25 +1,24 @@
-import {
-  type Actor,
-  type Graphic,
-  GraphicsGroup,
-  type Query,
-  type Scene,
-  System,
-  SystemType,
-  type World,
-} from 'excalibur'
+import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { CarriableComponent } from '../components/carriable.component.ts'
 import { CarriesComponent } from '../components/carries.component.ts'
 import { type FigureMove, FigureLayersComponent } from '../components/figure-layers.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
-import type { FootPoint } from '../services/actor-tile.ts'
+import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
+import { bodyOf } from '../services/body-name.ts'
 import { hatOver, moveFigure, restsOnHead, setFigureLayer } from '../services/figure-layers.ts'
 import { figurePoints } from '../services/figure-points.ts'
 import { carriedStep, showHero } from '../services/hero-picture.ts'
+import { GroundShadowGraphic } from '../services/ground-shadow.ts'
+import { heroOf } from '../services/heroes.ts'
+import { inkOf } from '../services/picture-ink.ts'
+import { insideOf, middleOf } from '../services/placed-picture.ts'
 import { raisedHands } from '../services/raised-hands.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { flightMs } from '../services/throw-way.ts'
 import type { Facing } from '../types/data/index.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 const LIFT_MS = 260
 const PUT_DOWN_MS = 180
@@ -27,6 +26,15 @@ const PUT_DOWN_MS = 180
 const SLIDE_MS = 220
 /** So high it goes on its way up and down, in px. */
 const HOP_PX = 5
+/** A thrown thing goes that much higher than over the head, and hops so high once it is there. */
+const ARC_PX = 8
+const BOUNCE_PX = 2
+/** So wide its shadow is, as a part of itself. */
+const SHADOW_SHARE = 0.8
+/** So far from whoever throws one sees it, in px: before that it would lie on them. */
+const SHADOW_FROM_PX = 10
+/** This much of its time a thrown thing flies, the rest it hops. */
+const FLIES = 0.8
 
 /** A thing on its way from where it was seen last. */
 interface Way {
@@ -34,6 +42,8 @@ interface Way {
   readonly fromY: number
   readonly ms: number
   readonly hop: number
+  /** Only of a thrown thing: from where its shadow goes, and the shadow. */
+  readonly flight: { readonly from: FootPoint; readonly shadow: GroundShadowGraphic } | null
   ageMs: number
 }
 
@@ -50,7 +60,8 @@ interface Held {
 
 /**
  * Shows what is carried: over the head, with two small hands, and on its way up and
- * down. A thing that gives way slides there. All of it follows from where things are, so each device works it out for itself.
+ * down. A thing that gives way slides there, and a thrown one flies, with its shadow below it. All of
+ * it follows from where things are and that one was thrown, so each device works it out for itself.
  */
 export class CarriedLookSystem extends System {
   public readonly systemType = SystemType.Update
@@ -64,9 +75,15 @@ export class CarriedLookSystem extends System {
   private stood = new WeakMap<Actor, FootPoint>()
   private readonly ways = new Map<Actor, Way>()
 
+  /** Thrown, and still seen over the head it was thrown from: which hero, and how far. */
+  private readonly thrown = new Map<Actor, number>()
+  private readonly subscriptions = new SubscriptionScope()
   private frame = 0
 
-  constructor(private readonly reducedMotion: () => boolean = () => false) {
+  constructor(
+    private readonly events: EventEmitter<EngineEventMap>,
+    private readonly reducedMotion: () => boolean = () => false,
+  ) {
     super()
   }
 
@@ -75,9 +92,20 @@ export class CarriedLookSystem extends System {
     this.scene = scene
     this.carriers = world.queryManager.createQuery([PlayerComponent, CarriesComponent])
     this.lying = world.queryManager.createQuery([CarriableComponent, TileTransformComponent])
+    this.subscriptions.add(
+      this.events.on(EngineEvent.THING_THROWN, ({ playerId, placementId, steps }) => {
+        const hero = heroOf(scene, playerId)
+        const thing = bodyOf(scene, { placementId }) as Actor | null
+        if (!hero || !thing) return
+        if (this.held.get(hero)?.thing === thing) this.thrown.set(hero, steps)
+        // Another device may hear of the throw after it has seen the thing on its new tile.
+        else this.throwFrom(hero, thing, steps)
+      }),
+    )
   }
 
   public dispose(): void {
+    this.subscriptions.closeAll()
     this.clear()
     this.scene = null
     this.carriers = null
@@ -164,6 +192,21 @@ export class CarriedLookSystem extends System {
     held.thing.graphics.isVisible = held.wasVisible
     this.ways.set(held.thing, this.wayFrom(held.seen, PUT_DOWN_MS, HOP_PX))
     this.stood.set(held.thing, { x: held.thing.pos.x, y: held.thing.pos.y })
+    const steps = this.thrown.get(hero)
+    this.thrown.delete(hero)
+    if (steps !== undefined) this.throwFrom(hero, held.thing, steps)
+  }
+
+  /** Turns the way down of `thing` into a flight over `steps` tiles. */
+  private throwFrom(hero: Actor, thing: Actor, steps: number): void {
+    const way = this.ways.get(thing)
+    if (!way || way.flight) return
+    const { current, localBounds } = thing.graphics
+    const width = (current ? inkOf(current).width : 1) * localBounds.width
+    const shadow = new GroundShadowGraphic(width * SHADOW_SHARE)
+    const from = actorFoot(hero)
+    const hop = this.reducedMotion() ? 0 : ARC_PX
+    this.ways.set(thing, { ...way, ms: flightMs(steps), hop, flight: { from, shadow }, ageMs: way.ageMs })
   }
 
   private showLying(thing: Actor, elapsedMs: number): void {
@@ -180,23 +223,55 @@ export class CarriedLookSystem extends System {
     const way = this.ways.get(thing)
     if (!way) return
     way.ageMs += elapsedMs
+    if (way.flight) {
+      this.showFlying(thing, way, at)
+      return
+    }
     const { left, up } = leftOf(way)
     if (left === 0) this.stop(thing)
     else moveFigure(thing, { x: (way.fromX - at.x) * left, y: (way.fromY - at.y) * left - up })
   }
 
+  private showFlying(thing: Actor, { fromX, fromY, ms, hop, flight, ageMs }: Way, at: FootPoint): void {
+    const done = ageMs / ms
+    if (done >= 1 || !flight) {
+      this.stop(thing)
+      return
+    }
+    const flown = Math.min(1, done / FLIES)
+    const left = 1 - flown
+    const bounce = hop > 0 ? Math.sin((Math.PI * (done - FLIES)) / (1 - FLIES)) * BOUNCE_PX : 0
+    const up = flown < 1 ? Math.sin(Math.PI * flown) * hop : bounce
+    const move = { x: (fromX - at.x) * left, y: (fromY - at.y) * left - up }
+    moveFigure(thing, move)
+    const { from, shadow } = flight
+    const ground = { x: at.x + (from.x - at.x) * left, y: groundOf(thing) + (from.y - groundOf(thing)) * left }
+    if (Math.hypot(ground.x - from.x, ground.y - from.y) < SHADOW_FROM_PX) return
+    setFigureLayer(thing, 'shadow', {
+      picture: shadow,
+      at: 'middle',
+      // It stays on the ground, whatever the thing does.
+      x: ground.x - thing.pos.x - move.x,
+      y: ground.y - thing.pos.y - move.y,
+      isBehind: true,
+    })
+  }
+
   private wayFrom({ x, y }: FootPoint, ms: number, hop: number): Way {
-    return { fromX: x, fromY: y, ms, hop: this.reducedMotion() ? 0 : hop, ageMs: 0 }
+    return { fromX: x, fromY: y, ms, hop: this.reducedMotion() ? 0 : hop, flight: null, ageMs: 0 }
   }
 
   private stop(thing: Actor): void {
-    if (this.ways.delete(thing)) moveFigure(thing, null)
+    if (!this.ways.delete(thing)) return
+    moveFigure(thing, null)
+    setFigureLayer(thing, 'shadow', null)
   }
 
   private clear(): void {
     for (const hero of [...this.held.keys()]) this.letGo(hero)
     for (const thing of [...this.ways.keys()]) this.stop(thing)
     this.stood = new WeakMap()
+    this.thrown.clear()
   }
 }
 
@@ -214,15 +289,9 @@ function leftOf({ ageMs, ms, hop }: Way): { left: number; up: number } {
   return { left: (1 - done) ** 2, up: Math.sin(Math.PI * done) * hop }
 }
 
-/** The picture itself: a thing has it in a group, into which nobody can look for where something is drawn. */
-function insideOf({ graphics: { current } }: Actor): Graphic | null {
-  const members = current instanceof GraphicsGroup ? current.members : []
-  if (members.length !== 1) return current ?? null
-  return 'graphic' in members[0] ? members[0].graphic : members[0]
-}
-
-/** The middle of the picture of a thing that stands. */
-function middleOf({ pos, graphics }: Actor): FootPoint {
-  const { left, right, top, bottom } = graphics.localBounds
-  return { x: pos.x + (left + right) / 2, y: pos.y + (top + bottom) / 2 }
+/** How far down the picture of a thing that stands goes: there its shadow is. */
+function groundOf({ pos, graphics }: Actor): number {
+  const { current, localBounds } = graphics
+  const ink = current ? inkOf(current) : { y: 0, height: 1 }
+  return pos.y + localBounds.top + (ink.y + ink.height) * localBounds.height - 1
 }

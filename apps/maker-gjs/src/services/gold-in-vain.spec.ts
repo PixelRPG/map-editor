@@ -84,6 +84,9 @@ export default async () => {
       expect(found([[sells()], lies('pie'), lies('key')])).toStrictEqual(['Thing 0'])
       expect(found([[INN], [sells(0)]])).toStrictEqual([])
       expect(found([[sells()], [{ type: 'hostile', dropItemId: 'potion' }]])).toStrictEqual([])
+      const pot = (breaks: boolean) => [{ type: 'carriable', breaks, dropItemId: 'potion' }]
+      expect(found([[sells()], pot(true)])).toStrictEqual([])
+      expect(found([[sells()], pot(false)])).toStrictEqual(['Thing 0'])
     })
   })
 

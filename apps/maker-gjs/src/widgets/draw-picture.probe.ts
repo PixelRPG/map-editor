@@ -7,7 +7,7 @@ import { until } from '@pixelrpg/engine/until'
 import { PicturePage } from '@pixelrpg/gjs'
 
 import { drawPicture } from '../services/draw-picture.ts'
-import type { ItemDraft } from '../services/items-edit.ts'
+import type { ItemDraft, ItemForm } from '../services/items-edit.ts'
 import { openGame, settle } from './every-page.probe.ts'
 
 export { hasDisplay } from './display.probe.ts'
@@ -40,13 +40,14 @@ export interface WayWords {
 }
 const ENGLISH: WayWords = { picture: 'Picture', draw: 'Draw it yourself' }
 
-/** The game with the form of a new item open, and the way from there to the drawing page. */
-export async function openItemForm(size?: { width: number; height: number }, words = ENGLISH) {
+/** The game with the form of an item open, a new one without `itemId`, and the way from there to the drawing page. */
+export async function openItemForm(size?: { width: number; height: number }, words = ENGLISH, itemId?: string) {
   const game = await openGame(size, undefined, false)
   const { window, parts } = game
   game.act('mode', 'game')
   game.act('game-section', 'items')
-  parts._game_view._editItem(null)
+  if (itemId) parts._game_view.editItem(itemId)
+  else parts._game_view._editItem(null)
   settle()
   const form = window.get_visible_dialog() as Adw.Dialog
   const store = parts._projectStore
@@ -167,6 +168,145 @@ export async function dress() {
   const isGone = again.changedPictures.every((picture) => !picture)
   way.close()
   return { isAsked, areBootsEmpty, kept, isGone }
+}
+
+const HERO = 'people-child'
+
+/** The form of the apron, with the row of the first hero in it and the way from there to the drawing page and back. */
+async function openApron() {
+  const way = await openItemForm(undefined, ENGLISH, 'apron')
+  const { store } = way
+  const form = () => way.visible() as Adw.Dialog
+  const row = () => {
+    const group = find(form(), (w): w is Adw.PreferencesGroup => 'title' in w && w.title === 'Seen on the figures')
+    return group && find(group, (w): w is Adw.ActionRow => 'subtitle' in w && 'activate' in w)
+  }
+  const button = (icon: string) => {
+    const hero = row()
+    return hero && find(hero, (w): w is Gtk.Button => w instanceof Gtk.Button && w.iconName === icon)
+  }
+  const openPage = async () => {
+    row()?.activate()
+    await until(() => !!find(form(), isPage))
+    settle()
+    return find(form(), isPage) as PicturePage
+  }
+  const leave = async (page: PicturePage) => {
+    press(page, 'done')
+    await until(() => !find(form(), isPage))
+    settle()
+  }
+  const worn = () => way.draft().sheets.find(({ figure }) => figure === HERO)?.spriteSetId ?? null
+  const drawLine = async (line: number) => {
+    const page = await openPage()
+    draw(page, [3, line], [12, line])
+    await leave(page)
+    return worn()
+  }
+  const sheets = () => [...(store.resource?.spriteSets.keys() ?? [])]
+  return { ...way, row, button, openPage, leave, worn, drawLine, sheets }
+}
+
+/** The apron of the game, drawn anew for the first hero: from the front and from behind, then once more, then wiped. */
+export async function drawApron() {
+  const way = await openApron()
+  const others = () => way.draft().sheets.filter(({ figure }) => figure !== HERO)
+  const othersBefore = others()
+  const sheets = way.store.resource?.spriteSets
+  const rolesOf = (id: string | null) => (id ? sheets?.get(id)?.data.characterAnimations?.map((one) => one.id) : null)
+  const wornBefore = way.worn()
+
+  way.button('user-trash-symbolic')?.emit('clicked')
+  settle()
+  const offer = way.row()?.subtitle
+  const page = await way.openPage()
+  const name = page.title
+  draw(page, [3, 12], [12, 12])
+  page.goTo(2)
+  draw(page, [5, 14], [9, 14])
+  await way.leave(page)
+  const first = way.worn()
+  const data = first ? sheets?.get(first)?.data : undefined
+
+  // Going on: the front is there, and what is not touched stays.
+  const again = await way.openPage()
+  const isThere = !again.isClear
+  again.goTo(1)
+  const isSideEmpty = again.isClear
+  draw(again, [2, 2], [4, 2])
+  await way.leave(again)
+  const second = way.worn()
+
+  const last = await way.openPage()
+  for (const at of [0, 1, 2]) {
+    last.goTo(at)
+    press(last, 'clear')
+  }
+  await way.leave(last)
+  const result = {
+    wornBefore,
+    others: othersBefore.length,
+    offer,
+    name,
+    sheet: { kind: data?.kind, name: data?.name, size: [data?.spriteWidth, data?.spriteHeight] },
+    isThere,
+    isSideEmpty,
+    roles: [rolesOf(first), rolesOf(second)],
+    isNewEachTime: first !== second,
+    afterWiping: way.worn(),
+    areOthersLeftAlone: JSON.stringify(others()) === JSON.stringify(othersBefore),
+  }
+  way.close()
+  return result
+}
+
+/** Draw the apron twice in one form and close it: what of the two is in the game then, and what can come back. */
+export async function closeAfterDrawing(how: 'cancel' | 'save' | 'map') {
+  const way = await openApron()
+  const before = way.sheets()
+  const deleted = () => way.store.sheetsToBringBack().map(({ sheet }) => sheet.id)
+  // The game was opened here before, and what was deleted then is kept beside it.
+  const deletedBefore = deleted()
+  const first = await way.drawLine(12)
+  const second = await way.drawLine(13)
+  const areBothThere = way.sheets().length === before.length + 2
+  const nameOf = (id: string) => (id === first ? 'first' : id === second ? 'second' : id)
+  const added = () =>
+    way
+      .sheets()
+      .filter((id) => !before.includes(id))
+      .map(nameOf)
+  let whileOnTheMap: string[] | null = null
+  if (how === 'map') {
+    const view = way.parts._game_view as unknown as ItemFormHost
+    view.askOnMap = (home, ask) => {
+      ask.leave()
+      settle()
+      whileOnTheMap = added()
+      view._showItemForm(home)
+    }
+    view._itemRefOptions('apron', way.draft()).askOnMap?.({ leave() {} } as never)
+    settle()
+  }
+  const form = way.visible() as Adw.Dialog
+  if (how === 'save') (form.get_default_widget() as Gtk.Button).emit('clicked')
+  else form.close()
+  await until(() => way.visible() !== form)
+  settle()
+  const item = way.store.items().find(({ id }) => id === 'apron')
+  const isWorn = item?.look?.sheets?.some(({ spriteSetId }) => spriteSetId === second) ?? false
+  const canComeBack = deleted()
+    .filter((id) => !deletedBefore.includes(id))
+    .map(nameOf)
+  const result = { areBothThere, whileOnTheMap, left: added(), isWorn, canComeBack }
+  way.close()
+  return result
+}
+
+interface ItemFormHost {
+  askOnMap: (home: ItemForm, ask: { leave(): void }) => void
+  _showItemForm(form: ItemForm): void
+  _itemRefOptions(id: string, opened: ItemDraft): { askOnMap?(ask: never): void }
 }
 
 /** Leave with nothing drawn, then go away in the middle of drawing, and come back twice. */

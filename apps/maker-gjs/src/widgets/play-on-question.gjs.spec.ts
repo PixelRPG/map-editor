@@ -9,9 +9,10 @@ import { hasDisplay } from './display.probe.ts'
 import { askToPlayOn, buildPlayOnDialog, type RunToGoOnWith } from './play-on-question.ts'
 
 const names = (...friends: Array<string | null>) => friends.map((name) => ({ name }))
-const run = (agoMs: number, friends = names('Ben')): RunToGoOnWith => {
+const run = (agoMs: number, friends = names('Ben'), isBuilding = false): RunToGoOnWith => {
   const aliveAt = Date.now() - agoMs
-  return { gameName: '$& Garden', friends, aliveAt, save: { savedAt: new Date(aliveAt).toISOString() } }
+  const save = { savedAt: new Date(aliveAt).toISOString() }
+  return { gameName: '$& Garden', friends, aliveAt, isBuilding, save }
 }
 const said = (one: RunToGoOnWith) => buildPlayOnDialog(one).get_body().split('\n\n')
 
@@ -33,6 +34,13 @@ export default async () => {
       expect(dialog.get_body().startsWith('“$& Garden” closed in the middle of playing.')).toBe(true)
       expect([dialog.get_close_response(), dialog.get_default_response()]).toStrictEqual(['no', 'yes'])
       dialog.force_close()
+    })
+
+    await it('says that what was built is there when it happened while they built', async () => {
+      const [what, who] = said(run(1000, names('Ben'), true))
+      expect(what?.startsWith('“$& Garden” closed while you were building. What you built is still there.')).toBe(true)
+      expect(what?.includes('%')).toBe(false)
+      expect(who).toBe('Ben is looking for you and comes back without knocking.')
     })
 
     await it('says how whoever was in comes back', async () => {

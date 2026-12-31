@@ -7,6 +7,7 @@ import type { SheetUsers } from './sheet-users.ts'
 import type { TileChange } from './tile-change.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import { spriteSetLabel } from './figures.ts'
+import { whenCalm } from './when-calm.ts'
 
 /** The window's side of deleting a sheet: a toast with the way back. */
 export interface DeleteHost {
@@ -91,6 +92,10 @@ export class TilesController {
     store.on('sprite-sets-changed', () => {
       void this.view.setProject(this.store.resource)
     })
+    store.on(
+      'picture-changed',
+      whenCalm(() => void this.view.setProject(this.store.resource)),
+    )
     store.on('maps-changed', ({ added, removed }) => {
       if (added || removed) this.view.refreshMapUsage(this.store.resource)
     })

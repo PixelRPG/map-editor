@@ -18,6 +18,7 @@ import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
+import { moveAside } from '../services/carrying.ts'
 import { standFigure, turnFigure, walkFigure } from '../services/figure-picture.ts'
 import { rememberHome } from '../services/home-tile.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
@@ -82,7 +83,8 @@ const BLOCKED_SKIPS_WAYPOINT = 4
  * stands a moment for it, once, and goes on.
  *
  * A person never enters a wall (any plane), a tile another solid thing
- * holds, or the one a player is on. One that chooses its own way (`wander`,
+ * holds, or the one a player is on. What can be carried away goes aside for
+ * somebody on a round who finds no way past it. One that chooses its own way (`wander`,
  * `follow`) stays out of water too (`keepsAshore`). A hostile is left to `HostileAiSystem`,
  * and anyone carrying a {@link MoveRouteComponent} to `MoveRouteSystem`;
  * when that route is over the person carries on from the tile it stands on.
@@ -341,7 +343,9 @@ export class NpcMovementSystem extends System {
         return -1
       }
     }
-    const dir = stepToward(goal.tileX - at.tileX, goal.tileY - at.tileY, at.tileX, at.tileY, this.mayEnter)
+    const toGoal = () => stepToward(goal.tileX - at.tileX, goal.tileY - at.tileY, at.tileX, at.tileY, this.mayEnter)
+    let dir = toGoal()
+    if (dir < 0 && this.pushAside(at, goal)) dir = toGoal()
     if (dir >= 0) return dir
     // Boxed in on the way: wait, and after a few tries give this waypoint up.
     if (++walk.blocked >= BLOCKED_SKIPS_WAYPOINT) {
@@ -350,6 +354,18 @@ export class NpcMovementSystem extends System {
     }
     walk.waitMs = BLOCKED_RETRY_MS
     return -1
+  }
+
+  /** What can be carried goes aside for a person on their round, off all of the straight way to `goal`. */
+  private pushAside(at: TileCoord, goal: TileCoord): boolean {
+    const [dx, dy] = [goal.tileX - at.tileX, goal.tileY - at.tileY]
+    const dir = directionToward(dx, dy, false)
+    if (!this.scene || dir < 0) return false
+    const way = Array.from({ length: Math.max(Math.abs(dx), Math.abs(dy)) }, (_, i) => ({
+      tileX: at.tileX + DIR_DX[dir] * (i + 1),
+      tileY: at.tileY + DIR_DY[dir] * (i + 1),
+    }))
+    return moveAside(this.scene, this.mapResource, way[0], way)
   }
 
   private pickFollow(walk: NpcWalkComponent, at: TileTransformComponent): number {

@@ -206,7 +206,6 @@ export default async () => {
         gold: 0,
         equipped: { hand: 'axe' },
         components: {},
-        wentOff: [],
       }
       SessionState.set(scene, new GameSaveStateComponent(record))
       const hero = new Entity()

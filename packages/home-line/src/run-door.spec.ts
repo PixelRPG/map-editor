@@ -1,4 +1,4 @@
-/** The leader's end of a run on several devices. GJS only: the door says its words in the language of the app. */
+/** The leader's end of a run on several devices. */
 
 import { describe, expect, it } from '@gjsify/unit'
 import {
@@ -19,13 +19,17 @@ import {
 import { DOM_AVAILABLE, open as openGame } from '@pixelrpg/engine/played-project'
 import { until } from '@pixelrpg/engine/until'
 
-import { RunDoor, type RunDoorContext } from './run-door.ts'
-import type { BrokenRun, KeptRun } from './run-keeper.ts'
+import type { BrokenRun, KeptRun } from './kept-run.ts'
+import { RunDoor, type RunDoorContext, type ShutWhy, type WaitingPlayer } from './run-door.ts'
 
 /** What the engine has to let somebody go on with the run on another map; no door does it yet. */
 interface Elsewhere {
   playElsewhere(mapId: string, playerIds: string[], at: { tileX: number; tileY: number }): Promise<boolean>
   mapElsewhere(mapId: string): MapScene | undefined
+}
+
+const nowhere = (): never => {
+  throw new Error('nowhere')
 }
 
 const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
@@ -101,22 +105,30 @@ function person({
         path: '/nowhere/game-project.json',
         data: { id: 'garden-1', maps: plays?.gameProjectResource?.data.maps ?? [{ id: 'garden' }] },
       }) as unknown as GameProjectResource,
+    // There is no such game here.
+    sourceOf: () => ({ pack: async () => nowhere(), read: () => null }),
+    gameForBrowsers: async () => nowhere(),
     gameName: () => 'Garden',
     displayName: () => 'Mia',
     askName: async () => named,
     isVisibleNearby: () => true,
     keepAwake: (isNeeded: boolean) => seen.push(isNeeded ? 'awake' : 'may sleep'),
-    waiting: (players) => {
+    waiting: (players: readonly WaitingPlayer[]) => {
       const now = players.map(({ seat, name, isHere }) => `${seat} ${name}${isHere ? '' : ' away'}`).join()
       if (now !== (waits.at(-1) ?? '')) waits.push(now)
     },
-    cannotCome: (name) => lost.push(name),
+    cannotCome: (name: string | null) => lost.push(name),
+    shutWords: (why: ShutWhy) => why,
     keeper: {
       keep: (now: () => KeptRun | null) => {
         look = now
       },
       forget: async () => {
         look = null
+        await forgets?.promise
+      },
+      breakOff: async () => {
+        seen.push(`kept for the next app: ${look?.()?.friends.map(({ name }) => name)}`)
         await forgets?.promise
       },
     },
@@ -131,7 +143,6 @@ function person({
     takeBack: () => takenBack++,
     tells: (sign: () => unknown) => signs.push(sign),
   } as unknown as ConstructorParameters<typeof RunDoor>[1]
-  const backend = { startHosting: async () => Promise.reject(new Error('unused')) }
   const open = async (options: HostDevicesOptions) => {
     room = options
     await opened?.promise
@@ -152,7 +163,13 @@ function person({
       close: () => seen.push('closed'),
     } as unknown as DeviceRoom
   }
-  const door = new RunDoor(ctx, browsers, backend, open, () => reachesApps)
+  const door = new RunDoor(
+    ctx,
+    browsers,
+    () => async () => nowhere(),
+    open,
+    () => reachesApps,
+  )
   const nowAtDoor = (guests: GuestSeat[]) => {
     atDoor = guests
     room?.onGuests?.(guests)
@@ -224,7 +241,7 @@ export default async () => {
   await describe('a run that is kept in case the app goes away', async () => {
     const FOX = { seat: 1, ticket: 'ticket-1', name: 'Fox', playerId: 'player-2' }
 
-    await it('begins with the first who comes in, and ends with the run', async () => {
+    await it('begins with the first who comes in, and ends when nobody waits for the next run any more', async () => {
       const { door, pick, comes, kept, wishes } = person()
       door.runBegan()
       await pick()
@@ -236,18 +253,25 @@ export default async () => {
         gameName: 'Garden',
         code: 'k7m2p9qr',
         friends: [FOX],
+        isBuilding: false,
       })
       // So that they are in the save as well.
       expect(wishes()).toBe(1)
       fox.breaks()
       expect(kept()?.friends).toStrictEqual([FOX])
       door.runEnded()
+      // They wait for the next one, as who they were.
+      expect([kept()?.isBuilding, kept()?.friends]).toStrictEqual([true, [FOX]])
+      door.letGo(1)
       expect(kept()).toBe(null)
-      // They wait for the next one, which is kept from its beginning.
       door.runBegan()
-      expect([kept()?.friends, wishes()]).toStrictEqual([[FOX], 2])
+      await pick()
+      comes('Fox')
+      door.runEnded()
       door.runBegan()
-      expect(wishes()).toBe(3)
+      expect([kept()?.isBuilding, kept()?.friends, wishes()]).toStrictEqual([false, [FOX], 3])
+      door.runBegan()
+      expect(wishes()).toBe(4)
       await door.close()
       expect(kept()).toBe(null)
     })
@@ -264,6 +288,32 @@ export default async () => {
       expect(isClosed).toBe(false)
       isDone()
       await closing
+    })
+
+    await it('breaks off without a word when the system ends the app, in a run and while they build', async () => {
+      for (const isBuilding of [false, true]) {
+        const { door, pick, comes, kept, seen, slowToForget } = person()
+        door.runBegan()
+        await pick()
+        const fox = comes('Fox')
+        if (isBuilding) door.runEnded()
+        seen.length = 0
+        const isWritten = slowToForget()
+        let isDone = false
+        const going = door.breakOff().then(() => {
+          isDone = true
+        })
+        await settled()
+        expect(isDone).toBe(false)
+        isWritten()
+        await going
+        // The window takes its run and its game down on the way out.
+        door.runEnded()
+        await door.close()
+        fox.goes()
+        expect(seen.filter((one) => one !== 'may sleep')).toStrictEqual(['kept for the next app: Fox'])
+        expect(kept()).toBe(null)
+      }
     })
 
     await it('stays when whoever was in says goodbye, for the run goes on', async () => {
@@ -336,6 +386,7 @@ export default async () => {
         gameName: 'Garden',
         code: 'abcd2345',
         friends: [FOX, OWL],
+        isBuilding: false,
       })
       opens()
       await going
@@ -758,11 +809,11 @@ export default async () => {
         await pick()
         return seen.at(-1)
       }
-      expect(await words({ named: false })).toBe('failed: First you need a name. Go back and try again.')
-      expect(await words({ fails: new Error('no port') })).toBe('failed: That did not work. Go back and try again.')
-      expect(await words({ fails: new JoinError('unsupported') })).toContain('GStreamer')
+      expect(await words({ named: false })).toBe('failed: nameless')
+      expect(await words({ fails: new Error('no port') })).toBe('failed: other')
+      expect(await words({ fails: new JoinError('unsupported') })).toBe('failed: unsupported')
       // Neither a browser nor an app: what an app lacks is what one can do something about.
-      expect(await words({ fails: new Error('no port'), reachesApps: false })).toContain('cannot connect')
+      expect(await words({ fails: new Error('no port'), reachesApps: false })).toBe('failed: unsupported')
     })
   })
 }
