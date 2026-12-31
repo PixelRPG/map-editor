@@ -1,5 +1,5 @@
 /**
- * The MapPreview bake cache + cache-key logic. Kept GTK-free (no `gi://`
+ * The cache of finished pictures of `MapPreview`. Kept GTK-free (no `gi://`
  * import) so it unit-tests under the node target — the `MapPreview` widget
  * itself subclasses `Gtk.Widget` and can't run headlessly.
  */
@@ -35,17 +35,4 @@ export class BakeCache<V> {
   get size(): number {
     return this.map.size
   }
-}
-
-/**
- * Build a bake's cache key from its stable base (`path:<project>` or
- * `map:<project>:<id>:<fingerprint>`). A `null` base means "not
- * cacheable" → `null`.
- *
- * A bake covers the whole map at a capped edge length, so the content
- * fingerprint in the base is the whole key: the size a host happens to
- * draw it at never changes what was rasterised.
- */
-export function buildCacheKey(base: string | null): string | null {
-  return base || null
 }

@@ -17,6 +17,7 @@ import {
   isTap,
   nearestFreePlace,
   scrollClearOfBottom,
+  seenPart,
   separateCardRects,
   snapToGrid,
   survivingSelection,
@@ -55,6 +56,9 @@ GObject.type_ensure(MapPreview.$gtype)
  * see {@link surfacePadding}.
  */
 const MIN_SURFACE_PADDING = 180
+
+/** Maps are drawn fine this far beyond the edge of the window, so that a slow drag never shows a coarse one. */
+const SEEN_AHEAD = 96
 
 /** How long a card takes to come out from under a bar. */
 const LIFT_MS = 200
@@ -1085,7 +1089,12 @@ export class AtlasCanvas extends Adw.Bin {
 
   /** Hand the overlay the visible region, in the coords it draws in. */
   private _pushViewport(): void {
-    this._teleports.setViewport(this.viewportRect())
+    const view = this.viewportRect()
+    this._teleports.setViewport(view)
+    for (const [id, body] of this._drawn) {
+      const preview = this._cards.get(id)?.previewWidget
+      if (preview instanceof MapPreview) preview.setSeen(seenPart(body, view, SEEN_AHEAD))
+    }
   }
 
   private _onScroll(controller: Gtk.EventControllerScroll, dy: number): boolean {
@@ -1184,11 +1193,10 @@ export class AtlasCanvas extends Adw.Bin {
   /**
    * For real projects (where the host passed us a `GameProjectResource`),
    * swap the card's default mini-map placeholder for a `MapPreview` that
-   * paints the scene's actual tile data. The preview runs in FIT mode —
-   * it scales the WHOLE map into whatever size the camera gave the card
-   * — so it needs no size request and no pan wiring of its own. Falls
-   * through to the default placeholder if the resource has no matching
-   * map.
+   * paints the scene's actual tile data, the whole map in whatever size the
+   * camera gave the card; {@link _pushViewport} tells it what of that is
+   * seen. Falls through to the default placeholder if the resource has no
+   * matching map.
    */
   private _injectPreviewIfAvailable(card: SceneCard, scene: SampleScene): void {
     if (!this._projectResource?.maps.get(scene.id)) {

@@ -2,8 +2,10 @@
 
 import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
+import type { GameProjectResource } from '@pixelrpg/engine'
 import type { SceneRect } from './atlas-canvas.geometry.ts'
 import { AtlasCanvas } from './atlas-canvas.ts'
+import { MapPreview } from './map-preview.ts'
 import { loadPackageStyles } from './phone-chrome.probe.ts'
 import { pumpUntil } from './pixel-probe.ts'
 import { SceneCard } from './scene-card.ts'
@@ -54,6 +56,42 @@ export function fitOfThirtyMaps(): { fits: boolean; keepsRows: boolean } {
   const answer = { fits: right <= h.page_size && down <= v.page_size, keepsRows }
   window.destroy()
   return answer
+}
+
+/** How much of each of two maps the canvas says is seen: from afar, and close up at the left one, which is larger than the window then. */
+export function seenOfTwoMaps(): { afar: (number | null)[]; closeUp: (number | null)[] } {
+  loadPackageStyles()
+  const mapData = { id: 'a', columns: 120, rows: 90, tileWidth: 16, tileHeight: 16, layers: [] }
+  const resource = { maps: new Map(['a', 'b'].map((id) => [id, { mapData: { ...mapData, id } }])) }
+  const canvas = new AtlasCanvas()
+  const seen = new Map<unknown, number | null>()
+  const real = MapPreview.prototype.setSeen
+  MapPreview.prototype.setSeen = function (this: MapPreview, part) {
+    seen.set(this, part && part.w * part.h)
+    real.call(this, part)
+  }
+  const scene = { rows: [], cols: 120, previewRows: 90, tilePx: 2, events: 0, placed: true, y: 0 }
+  const scenes = [
+    { ...scene, id: 'a', name: 'A', x: 0 },
+    { ...scene, id: 'b', name: 'B', x: 900 },
+  ]
+  canvas.setWorld(scenes, [], resource as unknown as GameProjectResource)
+  const window = new Adw.Window({ content: canvas, defaultWidth: 600, defaultHeight: 400 })
+  window.present()
+  const { h } = canvas.adjustments
+  pumpUntil(() => h.page_size > 1, 'the view')
+  try {
+    canvas.fit()
+    pumpUntil(() => seen.size === 2, 'the maps')
+    const afar = [...seen.values()]
+    canvas.setZoom(4)
+    canvas.focusScene('a')
+    pumpUntil(() => (seen.values().next().value ?? 0) > 0 && [...seen.values()][1] === null, 'the left map')
+    return { afar, closeUp: [...seen.values()] }
+  } finally {
+    MapPreview.prototype.setSeen = real
+    window.destroy()
+  }
 }
 
 /** How far below the upper edge the first card of a world lies that is far too high for its window. */

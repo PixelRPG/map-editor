@@ -1,17 +1,12 @@
 /**
- * The MapPreview bake cache + cache-key builder.
- *
- * Two correctness contracts are pinned here:
- *  - the cache is least-recently-STORED (not -read): `set` refreshes order,
- *    `get` does not — so a read can't save an entry from eviction; and
- *  - the cache key rounds the viewport centre to the nearest pixel, so a
- *    tiny pan re-uses the cached bake instead of forcing a redundant
- *    re-render.
+ * The cache of finished pictures is least-recently-STORED (not -read): `set`
+ * refreshes the order, `get` does not, so a read can't save an entry from
+ * eviction.
  */
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { BakeCache, buildCacheKey } from './bake-cache.ts'
+import { BakeCache } from './bake-cache.ts'
 
 export default async () => {
   await describe('BakeCache', async () => {
@@ -75,24 +70,6 @@ export default async () => {
       expect(cache.get('b')).toBe(undefined)
       expect(cache.get('a')).toBe(11)
       expect(cache.get('c')).toBe(3)
-    })
-  })
-
-  await describe('buildCacheKey', async () => {
-    await it('returns null for a null base (not cacheable)', async () => {
-      expect(buildCacheKey(null)).toBe(null)
-    })
-
-    await it('keys on the base verbatim', async () => {
-      expect(buildCacheKey('path:/p')).toBe('path:/p')
-      expect(buildCacheKey('map:/p:m1:fp')).toBe('map:/p:m1:fp')
-    })
-
-    await it('treats an empty base as not cacheable', async () => {
-      // A base is built by string interpolation, so "" is the shape an
-      // unresolved project path takes — caching every such preview under
-      // one key would cross-serve thumbnails between projects.
-      expect(buildCacheKey('')).toBe(null)
     })
   })
 }

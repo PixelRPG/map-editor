@@ -225,3 +225,17 @@ export function neighbourOf(
   }
   return nearest?.id ?? null
 }
+
+/** The part of `rect` that `view` shows, and `ahead` px around it, in parts of 1 of `rect`; `null` for none of it. */
+export function seenPart(rect: SceneRect, view: SceneRect, ahead = 0): SceneRect | null {
+  const [left, top] = [Math.max(rect.x, view.x - ahead), Math.max(rect.y, view.y - ahead)]
+  const right = Math.min(rect.x + rect.w, view.x + view.w + ahead)
+  const bottom = Math.min(rect.y + rect.h, view.y + view.h + ahead)
+  if (right <= left || bottom <= top) return null
+  return {
+    x: (left - rect.x) / rect.w,
+    y: (top - rect.y) / rect.h,
+    w: (right - left) / rect.w,
+    h: (bottom - top) / rect.h,
+  }
+}
