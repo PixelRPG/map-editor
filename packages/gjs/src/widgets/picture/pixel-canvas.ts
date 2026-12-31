@@ -3,16 +3,20 @@ import GObject from '@girs/gobject-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
-import type { Picture, Place } from '@pixelrpg/drawing'
+import { colourAt, type Picture, type Place } from '@pixelrpg/drawing'
 import { clampZoom } from '@pixelrpg/engine'
 
 import { signalsOf } from '../../utils/discard.ts'
 import { textureOf } from '../cast/drawing-picture.ts'
 import { attachMultiFingerTap } from '../engine/multi-finger-tap.ts'
 import { attachPinchZoom } from '../engine/pinch-zoom.ts'
+import { colour, DARK_RIM, frame, LIGHT_RIM, rect } from './canvas-paint.ts'
+import { FingerLens } from './finger-lens.ts'
 import {
   type CanvasView,
+  FINGERTIP,
   heldInside,
+  lensFor,
   MAX_PIXEL,
   movedBy,
   placeAt,
@@ -25,8 +29,6 @@ const PAPER = colour('#ffffff')
 const CHEQUER = colour('#e4e4ea')
 const LINE = colour('rgba(40,40,60,0.16)')
 const EIGHTH_LINE = colour('rgba(40,40,60,0.42)')
-const DARK_RIM = colour('rgba(0,0,0,0.75)')
-const LIGHT_RIM = colour('#ffffff')
 /** From this size of a pixel on lines between them help; below they would hide the picture. */
 const LINES_FROM = 8
 const SMALLEST = 200
@@ -86,6 +88,8 @@ export class PixelCanvas extends Gtk.Widget {
   private _cursor: Place | null = null
   /** Where the pointer is. */
   private _hover: Place | null = null
+  private readonly _lens: FingerLens
+  private _canTake = true
 
   static {
     GObject.registerClass(
@@ -119,6 +123,11 @@ export class PixelCanvas extends Gtk.Widget {
       cursor: Gdk.Cursor.new_from_name('crosshair', null),
       ...params,
     })
+    this._lens = new FingerLens(this, {
+      lensFor: (x, y) => lensFor(placeAt(this._view, x, y), x, y, this._room),
+      drawPicture: (snapshot, view) => this._drawPicture(snapshot, view),
+      takeColour: (x, y) => this._takeColour(placeAt(this._view, x, y)),
+    })
     this._countFingers()
     this._listenToDrag()
     this._listenToPointer()
@@ -138,6 +147,11 @@ export class PixelCanvas extends Gtk.Widget {
   setMirrored(isMirrored: boolean): void {
     this._isMirrored = isMirrored
     this.queue_draw()
+  }
+
+  /** Whether a finger that stays takes the colour below it. */
+  setTakesColour(canTake: boolean): void {
+    this._canTake = canTake
   }
 
   /** The pixel the keys are on; `null` before the first one. */
@@ -174,6 +188,11 @@ export class PixelCanvas extends Gtk.Widget {
     return [SMALLEST, SMALLEST, -1, -1]
   }
 
+  vfunc_unmap(): void {
+    this._lens.drop()
+    super.vfunc_unmap()
+  }
+
   vfunc_size_allocate(width: number, height: number, baseline: number): void {
     super.vfunc_size_allocate(width, height, baseline)
     this._lookAtAll()
@@ -183,16 +202,23 @@ export class PixelCanvas extends Gtk.Widget {
     if (!this._picture || !this._texture) return
     const { zoom, x, y } = this._view
     const [width, height] = [this._picture.width * zoom, this._picture.height * zoom]
-    this._drawPaper(snapshot, this._picture)
-    snapshot.append_scaled_texture(this._texture, Gsk.ScalingFilter.NEAREST, rect(x, y, width, height))
-    if (zoom >= LINES_FROM) this._drawLines(snapshot, this._picture)
+    this._drawPicture(snapshot, this._view)
     if (this._isMirrored) this._drawMirrorLine(snapshot, x + width / 2, y, height)
     this._drawFrame(snapshot)
+    this._lens.snapshot(snapshot)
+  }
+
+  private _drawPicture(snapshot: Gtk.Snapshot, view: CanvasView): void {
+    if (!this._picture || !this._texture) return
+    const { width, height } = this._picture
+    this._drawPaper(snapshot, view, this._picture)
+    const area = rect(view.x, view.y, width * view.zoom, height * view.zoom)
+    snapshot.append_scaled_texture(this._texture, Gsk.ScalingFilter.NEAREST, area)
+    if (view.zoom >= LINES_FROM) this._drawLines(snapshot, view, this._picture)
   }
 
   /** Where nothing is drawn one sees a chequer of half pixels, so nobody takes it for a colour. */
-  private _drawPaper(snapshot: Gtk.Snapshot, { width, height }: Picture): void {
-    const { zoom, x, y } = this._view
+  private _drawPaper(snapshot: Gtk.Snapshot, { zoom, x, y }: CanvasView, { width, height }: Picture): void {
     const half = zoom / 2
     const paper = rect(x, y, width * zoom, height * zoom)
     snapshot.append_color(PAPER, paper)
@@ -202,8 +228,7 @@ export class PixelCanvas extends Gtk.Widget {
     snapshot.pop()
   }
 
-  private _drawLines(snapshot: Gtk.Snapshot, { width, height }: Picture): void {
-    const { zoom, x, y } = this._view
+  private _drawLines(snapshot: Gtk.Snapshot, { zoom, x, y }: CanvasView, { width, height }: Picture): void {
     const kind = (at: number) => (at % 8 === 0 ? EIGHTH_LINE : LINE)
     for (let column = 0; column <= width; column++) {
       snapshot.append_color(kind(column), rect(Math.round(x + column * zoom), y, 1, height * zoom))
@@ -296,17 +321,40 @@ export class PixelCanvas extends Gtk.Widget {
       drag.set_state(Gtk.EventSequenceState.CLAIMED)
       from = [x, y]
       this.grab_focus()
-      this._begin(placeAt(this._view, x, y))
+      this._touch(x, y)
     })
     signals.connect(drag, 'drag-update', (_drag: unknown, dx: number, dy: number) => {
-      if (!this._isDown) return
-      const { row, column } = placeAt(this._view, from[0] + dx, from[1] + dy)
-      this._hover = this._fingers > 0 ? null : { row, column }
-      this.emit('stroke-moved', column, row)
+      this._slide(from[0] + dx, from[1] + dy)
     })
     signals.connect(drag, 'drag-end', () => this._end())
     signals.connect(drag, 'cancel', () => this._dropStroke())
     this.add_controller(drag)
+  }
+
+  /** The dot it began with goes again, for no dot was meant. */
+  private _takeColour({ column, row }: Place): void {
+    this._isDown = false
+    this.emit('stroke-dropped')
+    this.emit('colour-picked', column, row)
+  }
+
+  /** The hand comes down on this point. */
+  private _touch(x: number, y: number): void {
+    const place = placeAt(this._view, x, y)
+    const below = this._picture && this._isInside(place) ? colourAt(this._picture, place.column, place.row) : null
+    this._begin(place)
+    // A pen and a mouse hide nothing.
+    if (this._fingers !== 1) return
+    const isCovered = this._picture && below && colourAt(this._picture, place.column, place.row) !== below
+    this._lens.begin(x, y, this._canTake && isCovered ? below : null, this._view.zoom < FINGERTIP)
+  }
+
+  private _slide(x: number, y: number): void {
+    if (!this._isDown) return
+    const { row, column } = placeAt(this._view, x, y)
+    this._hover = this._fingers > 0 ? null : { row, column }
+    this._lens.move(x, y)
+    this.emit('stroke-moved', column, row)
   }
 
   private _begin({ row, column }: Place): void {
@@ -316,12 +364,14 @@ export class PixelCanvas extends Gtk.Widget {
   }
 
   private _end(): void {
+    this._lens.drop()
     if (!this._isDown) return
     this._isDown = false
     this.emit('stroke-ended')
   }
 
   private _dropStroke(): void {
+    this._lens.drop()
     if (!this._isDown) return
     this._isDown = false
     this.emit('stroke-dropped')
@@ -462,20 +512,4 @@ GObject.type_ensure(PixelCanvas.$gtype)
 function zoomStep(zoom: number, direction: number): number {
   const next = direction > 0 ? Math.max(zoom + 1, zoom * 1.25) : Math.min(zoom - 1, zoom / 1.25)
   return Math.max(1, Math.round(next))
-}
-
-function colour(text: string): Gdk.RGBA {
-  const rgba = new Gdk.RGBA()
-  rgba.parse(text)
-  return rgba
-}
-
-function rect(x: number, y: number, width: number, height: number): Graphene.Rect {
-  return new Graphene.Rect().init(x, y, width, height)
-}
-
-function frame(snapshot: Gtk.Snapshot, at: Graphene.Rect, line: Gdk.RGBA, width: number): void {
-  const outline = new Gsk.RoundedRect()
-  outline.init_from_rect(at, 0)
-  snapshot.append_border(outline, [width, width, width, width], [line, line, line, line])
 }

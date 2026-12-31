@@ -49,7 +49,8 @@ export function buildCharacterAnimations(
   return { animations, spriteWidth: shown?.width, spriteHeight: shown?.height }
 }
 
-const FACINGS: readonly Facing[] = ['up', 'down', 'left', 'right']
+/** Every way somebody can look. */
+export const FACINGS: readonly Facing[] = ['up', 'down', 'left', 'right']
 
 /**
  * The pictures a placed person or enemy walks with, or `null` when the sheet
@@ -79,6 +80,15 @@ export function buildFigureRoles(
     any = true
   }
   return any ? roles : null
+}
+
+/** The sides a sheet has pictures of its own for. By its data, so it holds before an image has loaded and where none does. */
+export function sidesOf(source: readonly CharacterAnimation[]): readonly Facing[] {
+  const has = (role: string) => source.some(({ id, frames }) => id === role && frames.length > 0)
+  return FACINGS.filter(
+    (facing) =>
+      !isOnlyImported(source, facing) && (has(roleFromState(facing, false)) || has(roleFromState(facing, true))),
+  )
 }
 
 /** The roles `source` has pictures for; everything else in it is left out. */

@@ -71,7 +71,7 @@ async function openGame(projectFile: string, onQuit: () => void): Promise<VisitG
     stop() {
       isOver = true
       sayNothingMore()
-      void engine.stop()
+      return engine.stop()
     },
   }
 }

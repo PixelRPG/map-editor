@@ -1,16 +1,17 @@
 # The drawing page
 
 > Status: active (2026-12-30), the first of several steps. Implementation:
-> `packages/gjs/src/widgets/picture/` (page, canvas, colours),
+> `packages/gjs/src/widgets/picture/` (page, canvas),
 > `apps/maker-gjs/src/services/{draw-picture,own-drawings,unfinished-drawing}.ts` (the way into the game),
-> on top of `packages/drawing` (pictures, changes, places of a shape).
+> on top of `packages/drawing` (pictures, changes, places of a shape, tools, strokes, colours).
 
 Where a person draws a picture of the game, pixel by pixel. For a child who never used a paint program,
 and still quick for somebody who draws every day. The words a child reads say "dot", not "pixel".
 
 There is one core for people and for language models, `packages/drawing`: what a picture is, what a
-change to it is (single pixels, before and after), which places a line or a fill covers. The page adds
-hands and eyes to it and has no arithmetic of its own for these.
+change to it is (single pixels, before and after), which places a line or a fill covers, what each tool
+reaches (`drawing-tool.ts`), what one step back is (`strokes.ts`), which colours fit a game
+(`colour-ramps.ts`). The page adds hands and eyes to it and has no arithmetic of its own for these.
 
 ## The way in, and the way out
 
@@ -59,6 +60,15 @@ nothing new. A picture is as large as a tile of the start map, 64 px at most.
 - **Fingers**: one draws; two move and zoom (`attachPinchZoom`, shared with the map) and take back what
   the first had drawn meanwhile; a tap of two undoes, of three redoes, as on a map. The canvas claims the
   drag, or a phone would pull the dialog down.
+- **What a finger hides is shown above it** (`finger-lens.ts`): five by five pixels in a round lens, the one
+  it draws on framed in the middle; beside the finger where there is no room above. It comes after 120 ms, so
+  a tap does not make it flicker, and not at all once a pixel is as large as a fingertip. A pen and a mouse hide
+  nothing and get none. Zooming alone was looked at as well: a pixel as large as a fingertip leaves half of
+  the picture outside, and a child would have to move it with two fingers before the first stroke.
+- **A finger that stays takes the colour below it**, with the pencil and on something drawn. Between 0.4 and
+  1 second a ring in that colour closes around the lens, so one sees it coming; whoever only presses slowly
+  lifts the finger, and the dot stays. The dot it began with goes again and is no step to undo. With
+  animations switched off the ring closes in three steps.
 - **An empty page has one line of invitation.** It goes with the first stroke. There is no tour.
 - **A screen reader** hears row, column and colour of the pixel the keys are on.
 

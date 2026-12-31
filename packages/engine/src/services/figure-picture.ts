@@ -9,11 +9,12 @@
 import { type Actor, Animation, type Graphic, vec } from 'excalibur'
 import { FigureComponent, type FigurePictures } from '../components/figure.component.ts'
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
+import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { SpriteRefComponent } from '../components/sprite-ref.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
-import { type Facing, REQUIRED_ROLES } from '../types/data/index.ts'
-import { buildFigureRoles } from '../utils/character.ts'
+import { type CharacterAnimation, type Facing, REQUIRED_ROLES } from '../types/data/index.ts'
+import { buildFigureRoles, FACINGS, sidesOf } from '../utils/character.ts'
 import { roleFromState } from '../utils/player-input.ts'
 import { sunkAnimation } from './sunk-animation.ts'
 
@@ -43,6 +44,28 @@ export function turnFigure(actor: Actor, mapResource: MapResource, facing: Facin
   figure.moving = false
   figure.facing = facing
   show(actor, figure, false)
+}
+
+/** Whether `actor` can look about: its sheet has pictures for more than one side, and it wears no pose of its own that a turn would end. */
+export function canTurn(actor: Actor, mapResource: MapResource): boolean {
+  const look = actor.get(SpriteRefComponent)
+  const sheet = look && mapResource.getSpriteSetResource(look.spriteSetId)
+  if (!look || !sheet || isPose(look, sheet)) return false
+  return sidesOf(sheet.data?.characterAnimations ?? []).length > 1
+}
+
+/** The way `actor` looks now, also before they first walked or turned. `null` for a picture that is of no side. */
+export function facingOf(actor: Actor, mapResource: MapResource): Facing | null {
+  const turned = actor.get(FigureComponent)?.facing
+  if (turned) return turned
+  const look = actor.get(SpriteRefComponent)
+  const sheet = (look && mapResource.getSpriteSetResource(look.spriteSetId)?.data?.characterAnimations) ?? []
+  const made = actor.get(NpcRouteComponent)?.facing
+  if (made && sidesOf(sheet).includes(made)) return made
+  const isShown = ({ id, frames }: CharacterAnimation) =>
+    look?.animationId ? id === look.animationId : frames.some(({ spriteId }) => spriteId === look?.spriteId)
+  const shown = sheet.filter(({ id }) => (REQUIRED_ROLES as readonly string[]).includes(id)).find(isShown)
+  return FACINGS.find((side) => shown?.id.endsWith(`-${side}`)) ?? null
 }
 
 /** `actor` was given another picture: what it walked with is gone, and it goes on the way it looked. */

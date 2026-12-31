@@ -66,6 +66,10 @@ export default async () => {
       const types = (figure: typeof person) => figure.components.map(({ type }) => type)
       expect(types(person).includes('dialogue')).toBe(true)
       expect(types(pet)).toStrictEqual(['visual', 'movement', 'npc-route', 'actions', 'trigger'])
+      // New people look at whoever comes near. A game made before says nothing, and there nobody does.
+      for (const { components } of [person, pet]) {
+        expect(components.find(({ type }) => type === 'npc-route')?.looksUp).toBe(true)
+      }
       const actions = pet.components.find(({ type }) => type === 'actions')?.actions as { type: string }[]
       expect(actions.map(({ type }) => type)).toStrictEqual(['friend-join'])
     })

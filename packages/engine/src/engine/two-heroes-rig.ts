@@ -67,10 +67,13 @@ export interface Pair {
   readonly getsUp?: boolean
   /** Things can be carried away. */
   readonly canCarry?: boolean
+  /** Sheets the things wear, by id. */
+  readonly sheets?: Readonly<Record<string, SpriteSetResource>>
 }
 
 /** Where heroes are put: a field of 12 by 12 tiles in both maps, if a spec wants no other size, with what it wants on the first. */
-export interface Field extends Pick<Pair, 'things' | 'walls' | 'waterFrom' | 'isDeep' | 'getsUp' | 'canCarry'> {
+export interface Field
+  extends Pick<Pair, 'things' | 'walls' | 'waterFrom' | 'isDeep' | 'getsUp' | 'canCarry' | 'sheets'> {
   readonly start: Tile
   /** Columns and rows of both maps. */
   readonly size?: Tile
@@ -97,6 +100,7 @@ export async function field({
   getsUp = true,
   canCarry = false,
   areSorted = false,
+  sheets = {},
 }: Field) {
   Logger.getInstance().clearAppenders()
   const ground = (solid: readonly Tile[]) =>
@@ -133,6 +137,7 @@ export async function field({
     animations: {},
   } as unknown as SpriteSetResource
   loader.resource.spriteSetResources.set('tiles', tiles)
+  for (const [id, sheet] of Object.entries(sheets)) loader.resource.spriteSetResources.set(id, sheet)
   // A map knows its walls by a list of its own, which it fills as it opens.
   for (const map of loader.resource.maps.values()) {
     map.getAllSpriteSetResources().set('tiles', tiles)

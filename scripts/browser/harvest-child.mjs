@@ -55,7 +55,12 @@ const speakersOf = (part) => {
   const names = typeof speaker === 'object' ? Object.values(speaker ?? {}) : [speaker]
   return [...names.filter(Boolean), ...speakersOf(Object.values(rest))]
 }
-const walksAbout = (thing) => partsOf(thing).some(({ type }) => type === 'npc-route')
+/** The same part says that somebody stands and looks up, so not everybody who has it walks. */
+const walksAbout = (thing) =>
+  partsOf(thing).some(
+    ({ type, behavior = 'still', waypoints = [] }) =>
+      type === 'npc-route' && (behavior !== 'still' || waypoints.length > 0),
+  )
 const isLoose = (parts) => parts.some(({ type }) => type === 'item')
 /** Whoever walks around it: something solid, or somebody to talk to. */
 const isInTheWay = (thing) => {

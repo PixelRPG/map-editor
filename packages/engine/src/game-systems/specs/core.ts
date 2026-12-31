@@ -23,6 +23,7 @@ import { GatherHeroesSystem } from '../../systems/gather-heroes.system.ts'
 import { HudSystem } from '../../systems/hud.system.ts'
 import { HeroMarkSystem } from '../../systems/hero-mark.system.ts'
 import { InputSystem } from '../../systems/input.system.ts'
+import { LookUpSystem } from '../../systems/look-up.system.ts'
 import { MoveRouteSystem } from '../../systems/move-route.system.ts'
 import { NpcMovementSystem } from '../../systems/npc-movement.system.ts'
 import { PlayerSystem } from '../../systems/player.system.ts'
@@ -164,6 +165,8 @@ export const coreGameSystem: GameSystemSpec = {
     new GatherHeroesSystem(ctx),
     // People walk on arrival-driven decisions; after the hero so it reads his tile.
     new NpcMovementSystem(ctx.mapResource, ctx.events),
+    // After who moves them, so they look from where they stand. Before the sequencer, whose list may turn them again.
+    new LookUpSystem(ctx.mapResource, ctx.events),
     new DepthSortSystem(ctx.mapResource),
     // Here and not beside those who use it: a figure has one place to draw from, whatever is switched on.
     new FigureLayersSystem(),

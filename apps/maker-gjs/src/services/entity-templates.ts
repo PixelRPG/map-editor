@@ -91,7 +91,7 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
     components: [
       { type: 'visual', spriteSetId: '', spriteId: 0 },
       { type: 'movement', tilesPerSec: 3 },
-      { type: 'npc-route', behavior: 'still' },
+      { type: 'npc-route', behavior: 'still', looksUp: true },
       // Plain text belongs to the game's own language, whichever that is.
       { type: 'dialogue', lines: [''] },
       { type: 'trigger', on: 'action-button' },

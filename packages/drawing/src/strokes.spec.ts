@@ -1,6 +1,7 @@
-import { clearDrawing, colourAt, drawing, type Picture, pictureOf } from '@pixelrpg/drawing'
 import { describe, expect, it } from '@gjsify/unit'
 
+import { clearDrawing, drawing } from './drawing.ts'
+import { colourAt, type Picture, pictureOf } from './picture.ts'
 import { Strokes } from './strokes.ts'
 
 const at = (row: number, column: number) => ({ row, column })

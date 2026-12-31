@@ -6,6 +6,7 @@ import { isBuiltinSoundPath } from '../types/data/SoundEntry.ts'
 import { resolveBuiltinSoundFile } from './builtin-sounds.ts'
 import { AUDIO_SETTING_DEFAULTS, type AudioSettingsValues, type MixLevels, mixLevels } from './audio-mix.ts'
 import type { AudioSettings } from './audio-settings.ts'
+import { endStream } from './end-stream.ts'
 
 /**
  * The mixer channels. Music streams through two decks, `music` and `music-b`,
@@ -102,6 +103,8 @@ export class AudioService implements AudioPlayer {
   private held = false
   private pending: Promise<void> | null = null
   private ready = false
+  /** Music that is silent already and still has to be let go. */
+  private readonly ending = new Set<Promise<void>>()
 
   private levels: MixLevels = mixLevels(AUDIO_SETTING_DEFAULTS)
   private stopListening: (() => void) | null = null
@@ -344,22 +347,18 @@ export class AudioService implements AudioPlayer {
     } catch {
       // Already disconnected.
     }
-    // Dropping the source ends the host pipeline (`playbin` in GJS).
-    if (typeof audio.removeAttribute === 'function') {
-      audio.removeAttribute('src')
-      audio.load()
-    } else {
-      audio.src = ''
-    }
+    const ending = endStream(audio).finally(() => this.ending.delete(ending))
+    this.ending.add(ending)
   }
 
   /**
    * End the service: every track stops, the decks let go, and the audio context
    * closes (in GJS that stops every pipeline the registry still holds). Excalibur
    * keeps its context in a singleton, so it is cleared here — a closed context
-   * can never serve the next project.
+   * can never serve the next project. Silent at once; the promise is kept when
+   * all music is let go, which a page waits for before it goes.
    */
-  dispose(): void {
+  async dispose(): Promise<void> {
     this.stopListening?.()
     this.stopListening = null
     this.stopMusic(0)
@@ -368,5 +367,6 @@ export class AudioService implements AudioPlayer {
     const context = this.manager.getChannel('music').audioContext
     void context.close()
     ;(AudioContextFactory as unknown as { _INSTANCE?: AudioContext })._INSTANCE = undefined
+    await Promise.all(this.ending)
   }
 }

@@ -172,6 +172,7 @@ import partingSaveStoreSuite from './services/parting-save-store.spec.js'
 import saveStoreSuite from './services/save-store.spec.js'
 import saveSnapshotSuite from './services/save-snapshot.spec.js'
 import audioServiceSuite from './services/audio-service.spec.js'
+import endStreamSuite from './services/end-stream.spec.js'
 import audioMixSuite from './services/audio-mix.spec.js'
 import playerOptionsSuite from './services/player-options.spec.js'
 import soundCueSuite from './services/sound-cue.spec.js'
@@ -370,6 +371,7 @@ import harvestForSeveralSuite from './systems/harvest-for-several.spec.js'
 import harvestForestSuite from './systems/harvest-forest.spec.js'
 import harvestGlasshouseSuite from './systems/harvest-glasshouse.spec.js'
 import harvestRoomsSuite from './systems/harvest-rooms.spec.js'
+import harvestPeopleSuite from './systems/harvest-people.spec.js'
 import harvestShowsSuite from './systems/harvest-shows.spec.js'
 import looksOnSuite from './systems/looks-on.spec.js'
 import outOfSightSuite from './systems/out-of-sight.spec.js'
@@ -459,6 +461,7 @@ import swimmingInARunSuite from './engine/swimming-in-a-run.spec.js'
 import drawingARoundSuite from './engine/drawing-a-round.spec.js'
 import drawingAWaySuite from './engine/drawing-a-way.spec.js'
 import figuresInARunSuite from './engine/figures-in-a-run.spec.js'
+import lookUpInARunSuite from './engine/look-up-in-a-run.spec.js'
 import gaitSuite from './utils/gait.spec.js'
 import gateInARunSuite from './engine/gate-in-a-run.spec.js'
 import runRecordSuite from './utils/run-record.spec.js'
@@ -722,6 +725,7 @@ const PARTS = {
     harvestForestSuite,
     harvestGlasshouseSuite,
     harvestRoomsSuite,
+    harvestPeopleSuite,
     looksOnSuite,
     outOfSightSuite,
     wordsInEveryLanguageSuite,
@@ -756,6 +760,7 @@ const PARTS = {
     savedOnAHomeInARunSuite,
     swimmingInARunSuite,
     figuresInARunSuite,
+    lookUpInARunSuite,
     depthSortSystemSuite,
     textLayoutSuite,
     pixelTextSuite,
@@ -929,6 +934,7 @@ const PARTS = {
     saveRefusalSuite,
     sceneUnderWaySuite,
     audioServiceSuite,
+    endStreamSuite,
     audioMixSuite,
     playerOptionsSuite,
     moodGraphicSuite,

@@ -1,8 +1,11 @@
 /** Drawing on the page by keys and by fingers. Needs GTK and a display, so it skips under headless runners. */
 
 import { describe, expect, it } from '@gjsify/unit'
+import { until } from '@pixelrpg/engine/until'
 
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export default async () => {
   await describe('the page to draw a picture on', async () => {
@@ -80,6 +83,68 @@ export default async () => {
         }
       })
     }
+
+    await it('shows what a finger hides, but not for a tap, and not once a pixel is as large as its tip', async () => {
+      const page = openPage(16)
+      await page.isReady()
+      page.finger.down(3, 3)
+      expect(page.hasLens()).toBe(false)
+      await until(page.hasLens)
+      page.finger.slideTo(3, 6)
+      expect(page.hasLens()).toBe(true)
+      page.finger.up()
+      expect(page.hasLens()).toBe(false)
+      page.zoomIn()
+      page.finger.down(9, 9)
+      // Well after the lens would have come: that nothing happens cannot be waited for.
+      await pause(300)
+      expect(page.hasLens()).toBe(false)
+      page.close()
+    })
+
+    await it('takes the colour below a finger that stays, and leaves no dot', async () => {
+      for (const isZoomed of [false, true]) {
+        const page = openPage(16)
+        await page.isReady()
+        if (isZoomed) page.zoomIn()
+        page.finger.down(8, 8)
+        page.finger.up()
+        expect(page.seen()[8][8]).toBe('a')
+        page.keys('5')
+        page.finger.down(8, 8)
+        expect(page.seen()[8][8]).toBe('b')
+        await until(() => page.colour() === usual(0, 2))
+        expect([page.seen()[8][8], page.isDrawing(), page.hasLens()]).toStrictEqual(['a', false, true])
+        page.finger.up()
+        expect([page.hasLens(), page.drawn()]).toStrictEqual([false, 1])
+        page.close()
+      }
+    })
+
+    await it('leaves the dot of a finger that goes early, moves on, or rubs out', async () => {
+      const page = openPage(16)
+      await page.isReady()
+      page.finger.down(8, 8)
+      page.finger.slideTo(8, 10)
+      page.finger.up()
+      expect(page.seen()[8].slice(8, 11)).toBe('aaa')
+      page.keys('5')
+      page.finger.down(8, 8)
+      await until(page.hasLens)
+      page.finger.up()
+      page.finger.down(8, 9)
+      page.finger.slideTo(9, 9)
+      // Longer than it takes to take a colour.
+      await pause(1200)
+      page.finger.up()
+      expect([page.seen()[8].slice(8, 11), page.colour()]).toStrictEqual(['bba', usual(0, 4)])
+      page.keys('e')
+      page.finger.down(8, 8)
+      await pause(1200)
+      page.finger.up()
+      expect([page.seen()[8].slice(8, 11), page.colour()]).toStrictEqual(['.ba', usual(0, 4)])
+      page.close()
+    })
 
     await it('has one line for an empty picture, until the first stroke', async () => {
       const page = openPage()

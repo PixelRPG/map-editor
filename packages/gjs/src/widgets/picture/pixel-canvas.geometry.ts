@@ -56,6 +56,47 @@ export function withPlaceInView(view: CanvasView, { row, column }: Place, room: 
   return movedBy(view, shift(view.x + column * view.zoom, room.width), shift(view.y + row * view.zoom, room.height))
 }
 
+/** About as much of the canvas as a fingertip hides; a pixel as large as this is seen beside it. */
+export const FINGERTIP = 44
+/** So many pixels the lens shows each way, the one under the finger in the middle. */
+const LENS_PIXELS = 5
+const LENS_PIXEL = 24
+export const LENS_SIZE = LENS_PIXELS * LENS_PIXEL
+/** Room around it for the ring in the colour that is taken. */
+export const LENS_RING = 8
+/** From the middle of the fingertip to the edge of the lens. */
+const LENS_GAP = 40
+
+export interface Lens {
+  /** Its upper left corner on the canvas. */
+  readonly x: number
+  readonly y: number
+  /** How the picture lies on the canvas for what is seen in it. */
+  readonly view: CanvasView
+}
+
+/**
+ * Where to show what the finger at this point hides: above it, for the hand is below.
+ * With no room there beside it, on the left first, as most draw with the right hand.
+ */
+export function lensFor(place: Place, pointX: number, pointY: number, room: Size): Lens {
+  const held = (at: number, space: number) =>
+    Math.round(Math.max(LENS_RING, Math.min(space - LENS_SIZE - LENS_RING, at)))
+  const above = pointY - LENS_GAP - LENS_SIZE
+  const left = pointX - LENS_GAP - LENS_SIZE
+  // It may come nearer than the gap, as long as the fingertip hides none of it.
+  const isRoomLeft = left + LENS_GAP - FINGERTIP / 2 >= LENS_RING
+  const beside = isRoomLeft ? left : pointX + LENS_GAP
+  const x = held(above >= LENS_RING ? pointX - LENS_SIZE / 2 : beside, room.width)
+  const y = held(above, room.height)
+  const before = Math.floor(LENS_PIXELS / 2)
+  return {
+    x,
+    y,
+    view: { zoom: LENS_PIXEL, x: x - (place.column - before) * LENS_PIXEL, y: y - (place.row - before) * LENS_PIXEL },
+  }
+}
+
 function inTheMiddle(zoom: number, picture: Size, room: Size): CanvasView {
   return heldInside({ zoom, x: 0, y: 0 }, picture, room)
 }
