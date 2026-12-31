@@ -123,6 +123,22 @@ export default async () => {
       expect(game.where('p-thing')).toStrictEqual([[3, 1]])
     })
 
+    await it('at once beside a hero who touches its tile, so nobody walks through a lamp that is lit', async () => {
+      const game = await room([{ type: 'collision' }, when(false)], [awayThing('p-ann')])
+      game.define('lit', [{ type: 'collision' }, when()])
+      game.maps.room.objectPlacements?.push(at('p-lit', 3, 1, 'lit') as ObjectPlacement)
+      game.engine.projectChanged()
+      await game.engine.loadMap('room')
+      game.start()
+      game.talk()
+      game.steer('right', 2)
+      expect(game.heroAt()).toStrictEqual([2, 1])
+      set(game)
+      expect([game.where('p-thing'), game.where('p-lit')]).toStrictEqual([[], [[3, 1]]])
+      game.steer('right', 2)
+      expect(game.heroAt()).toStrictEqual([2, 1])
+    })
+
     await it('but at once under their feet when it takes no room', async () => {
       const game = await room([when()], [awayThing('p-ann')])
       game.talk()

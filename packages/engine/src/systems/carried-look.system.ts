@@ -193,7 +193,7 @@ export class CarriedLookSystem extends System {
   }
 
   private take(hero: Actor, thing: Actor): Held {
-    const from = middleOf(thing)
+    const from = this.seenAt(thing)
     this.stop(thing)
     const held: Held = {
       thing,
@@ -205,6 +205,15 @@ export class CarriedLookSystem extends System {
     }
     this.held.set(hero, held)
     return held
+  }
+
+  /** Where the middle of `thing` was seen last: over another head, in the air, or where it stood. */
+  private seenAt(thing: Actor): FootPoint {
+    const way = this.ways.get(thing)
+    if (way) return { ...way.seen }
+    const { x, y } = middleOf(thing)
+    const stood = this.stood.get(thing) ?? thing.pos
+    return { x: x + stood.x - thing.pos.x, y: y + stood.y - thing.pos.y }
   }
 
   private letGo(hero: Actor): void {

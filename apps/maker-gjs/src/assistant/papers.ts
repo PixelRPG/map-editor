@@ -1,5 +1,6 @@
 import GLib from '@girs/glib-2.0'
 import { type Drawing, drawing } from '@pixelrpg/drawing'
+import type { SheetPoints } from '@pixelrpg/engine'
 
 import { fileExists, readBinaryFile, writeJsonFile } from '../services/file-io.ts'
 import { Refusal } from './tool.ts'
@@ -13,20 +14,26 @@ export type Views = Readonly<Record<string, Drawing>>
 /** The name of the view of a paper that has only one. */
 export const ONLY_VIEW = 'picture'
 
+/** What a step changes. */
+export interface PaperState {
+  readonly views: Views
+  /** Of a figure: where somebody said its hand and head are. */
+  readonly points?: SheetPoints
+}
+
 /**
  * A picture somebody works on, with one or several views of the same thing. It is
  * not in the game until it is kept.
  */
-export interface Paper {
+export interface Paper extends PaperState {
   readonly name: string
   readonly kind: PaperKind
-  readonly views: Views
   /** Counts the steps. Whoever saw another one sees that somebody else drew. */
   readonly revision: number
   /** What lies underneath, as a name: for clothes, or the next step. */
   readonly under?: string
-  /** The views before each step, the latest last. */
-  readonly before: readonly Views[]
+  /** How it was before each step, the latest last. */
+  readonly before: readonly PaperState[]
 }
 
 /** So many steps can be taken back. */
@@ -45,7 +52,7 @@ export class Papers {
     try {
       const paper = JSON.parse(new TextDecoder().decode(bytes)) as Paper
       const views = Object.entries(paper.views).map(([view, { rows, colours }]) => [view, drawing(rows, colours)])
-      return { ...paper, views: Object.fromEntries(views) as Views }
+      return { ...paper, views: Object.fromEntries(views) as Views, before: paper.before.map(stateOf) }
     } catch (error) {
       console.warn(`[Papers] Cannot read the paper "${name}":`, error)
       return null
@@ -63,19 +70,20 @@ export class Papers {
   }
 
   /** What a paper is after one more step, or a new one. Not stored yet. */
-  next(paper: Pick<Paper, 'name' | 'kind' | 'views' | 'under'>, last: Paper | null): Paper {
+  next(paper: Pick<Paper, 'name' | 'kind' | 'views' | 'under' | 'points'>, last: Paper | null): Paper {
     this.fileOf(paper.name)
-    const before = last ? [...last.before, last.views].slice(-STEPS_BACK) : []
+    const before = last ? [...last.before, { views: last.views, points: last.points }].slice(-STEPS_BACK) : []
     return { ...paper, revision: (last?.revision ?? 0) + 1, before }
   }
 
   /** The state so many steps ago. */
   back(paper: Paper, steps: number): Paper {
-    const views = paper.before.at(-steps)
-    if (steps < 1 || !views) {
+    const state = paper.before.at(-steps)
+    if (steps < 1 || !state) {
       throw new Refusal(`"${paper.name}" can go back by 1 to ${paper.before.length} steps, not ${steps}.`)
     }
-    return this.put({ ...paper, views, revision: paper.revision + 1, before: paper.before.slice(0, -steps) })
+    const { views, points } = state
+    return this.put({ ...paper, views, points, revision: paper.revision + 1, before: paper.before.slice(0, -steps) })
   }
 
   put(paper: Paper): Paper {
@@ -92,3 +100,7 @@ export class Papers {
     return folder && GLib.build_filenamev([folder, `${name}.json`])
   }
 }
+
+/** Papers of before there were points kept the views alone. */
+const stateOf = (before: PaperState | Views): PaperState =>
+  'views' in before && !('rows' in before.views) ? (before as PaperState) : { views: before as Views }

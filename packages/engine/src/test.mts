@@ -25,6 +25,7 @@ import carryInARunSuite from './engine/carry-in-a-run.spec.js'
 import throwAtAnEnemySuite from './engine/throw-at-an-enemy.spec.js'
 import carryAtRandomSuite from './engine/carry-at-random.spec.js'
 import carryOverALineSuite from './engine/carry-over-a-line.spec.js'
+import ownLoadSuite from './engine/own-load.spec.js'
 import seenStarsSuite from './systems/seen-stars.system.spec.js'
 import carriedLookSuite from './systems/carried-look.system.spec.js'
 import brokenLookSuite from './systems/broken-look.system.spec.js'
@@ -1075,7 +1076,7 @@ const PARTS = {
   // Each plays a whole game, or much of it.
   forTwo: { harvestForTwoSuite, harvestShowsSuite, harvestToLiftSuite },
   atRandom: { harvestAtRandomSuite },
-  carried: { carryAtRandomSuite, carryOverALineSuite },
+  carried: { carryAtRandomSuite, carryOverALineSuite, ownLoadSuite },
   overALine: { harvestChildSuite, harvestOverALineSuite, madeUpLineSuite, pageTimeSuite },
 }
 
