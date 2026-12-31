@@ -3,6 +3,8 @@ import GLib from '@girs/glib-2.0'
 import type { GameProjectData, MapData } from '@pixelrpg/engine'
 import { describe, expect, it, on } from '@gjsify/unit'
 
+import { DeletedParts } from '../../services/deleted-parts.ts'
+import { deletedPartsDisk } from '../../services/deleted-parts.disk.ts'
 import { FolderDigest } from '../../services/folder-digest.ts'
 import { benchAt, harvestCopy } from '../bench.fixture.ts'
 import { callTool } from '../tool-list.ts'
@@ -29,6 +31,13 @@ async function refused(bench: Workbench, ...changes: object[]): Promise<string> 
 async function undone(bench: Workbench, undo: string): Promise<void> {
   const { text, isRefused } = await callTool(bench, 'build', { undo })
   expect(isRefused ? text : '').toBe('')
+}
+
+/** The maps the maker offers to bring back when it opens the game. */
+function deletedIn(folder: string) {
+  const parts = new DeletedParts(deletedPartsDisk())
+  parts.open(`${folder}/game-project.json`)
+  return parts.list('map')
 }
 
 /** A map as it is, whatever the order its tiles and things are written in. */
@@ -236,6 +245,50 @@ export default async () => {
           expect(projectIn(folder)).toStrictEqual(project)
           expect(mapIn(folder, 'garden')).toStrictEqual(garden)
           expect(mapIn(folder, 'mill')).toStrictEqual(mill)
+        },
+        PATIENT,
+      )
+
+      await it(
+        'keeps a map it takes away among the deleted ones of the maker, until it is back',
+        async () => {
+          const folder = harvestCopy()
+          const bench = await benchAt(folder)
+          await built(bench, MILL, WAY, MILLER)
+          const mill = mapIn(folder, 'mill')
+          await callTool(bench, 'build', {
+            why: 'a map',
+            changes: [{ remove: 'Mill', with_all: true }],
+            only_try: true,
+          })
+          expect(deletedIn(folder)).toStrictEqual([])
+
+          expect(await built(bench, { remove: 'Mill', with_all: true })).toContain('under "Deleted maps"')
+          const [kept, ...others] = deletedIn(folder)
+          expect(others).toStrictEqual([])
+          expect(kept.mapData).toStrictEqual(mill)
+          expect(kept.reference.name).toBe('Mill')
+          // The door went with it, so the maker has to say that nothing leads there.
+          expect(kept.wasLedTo).toBe(true)
+
+          await undone(bench, 'b2')
+          expect(deletedIn(folder)).toStrictEqual([])
+          // The undo of an undo takes away what was there before, and that is a map somebody had.
+          await undone(bench, 'b3')
+          expect(deletedIn(folder).map(({ reference }) => reference.id)).toStrictEqual(['mill'])
+        },
+        PATIENT,
+      )
+
+      await it(
+        'keeps no map that is gone only because the call that made it is taken back',
+        async () => {
+          const folder = harvestCopy()
+          const bench = await benchAt(folder)
+          await built(bench, MILL, WAY, MILLER)
+          await undone(bench, 'b1')
+          expect(isMapThere(folder, 'mill')).toBe(false)
+          expect(deletedIn(folder)).toStrictEqual([])
         },
         PATIENT,
       )

@@ -1554,8 +1554,9 @@ export class ProjectStore {
    * are before confirming, and with the way back they lead there again.
    * `null` when nothing was deleted. It can come back for a month, see
    * {@link bringMapBack}; `isUndo`: it was never more than a step that is undone now.
+   * `wasLedTo`: whether something led to it, for a caller who took that away before.
    */
-  removeMap(mapId: string, { isUndo = false } = {}): UndoOffer | null {
+  removeMap(mapId: string, { isUndo = false, wasLedTo = this.mapsLeadingTo(mapId).length > 0 } = {}): UndoOffer | null {
     const data = this.data
     if (!data?.maps || data.maps.length <= 1) return null
     const index = data.maps.findIndex(({ id }) => id === mapId)
@@ -1563,7 +1564,7 @@ export class ProjectStore {
     const followedBy = data.maps.slice(index + 1).map(({ id }) => id)
     const mapData = this.mapDatas().find(({ id }) => id === mapId)
     const wasStart = this.startMapId() === mapId
-    if (!this._applyMapRemoval(mapId)) return null
+    if (!this._applyMapRemoval(mapId, { wasLedTo })) return null
     if (isUndo) this.deleted.drop('map', mapId)
     broadcastMapRemove(this._out, mapId)
     const startSince = this.startMapId()
@@ -1700,7 +1701,11 @@ export class ProjectStore {
       this._files.take(op, from)
     } else if (op.kind === MAP_REMOVE_KIND) {
       const renamed = this._lines.order(from).renamedUnder(op)
-      const isRemoved = this._applyMapRemoval(op.payload.mapId, true, () => this._lines.passOn(op, from))
+      const isRemoved = this._applyMapRemoval(op.payload.mapId, {
+        wasLedTo: this.mapsLeadingTo(op.payload.mapId).length > 0,
+        byPeer: true,
+        passOn: () => this._lines.passOn(op, from),
+      })
       if (isRemoved && renamed) this._sayRemoved(renamed)
     }
   }
@@ -2801,6 +2806,7 @@ export class ProjectStore {
     this._persistProject()
     broadcastMapCreate(this._session, reference, mapData)
     this._takeNewMap(mapData)
+    this.deleted.drop('map', reference.id)
     this._events.emit('maps-changed', { added: reference.id })
     return true
   }
@@ -2820,12 +2826,15 @@ export class ProjectStore {
    * paths leave exactly the same state behind. Returns whether anything
    * was removed; does NOT broadcast (the local caller does).
    */
-  private _applyMapRemoval(mapId: string, byPeer = false, passOn = () => {}): boolean {
+  private _applyMapRemoval(
+    mapId: string,
+    { wasLedTo, byPeer = false, passOn = () => {} }: { wasLedTo: boolean; byPeer?: boolean; passOn?: () => void },
+  ): boolean {
     const data = this.data
     // The reference that names the file goes with the map.
     const paths = this._mapPaths(mapId)
     const wasStart = this.startMapId() === mapId
-    const kept = this._asDeleted(mapId)
+    const kept = this._asDeleted(mapId, wasLedTo)
     if (!data || !applyMapRemove(data, mapId)) return false
     if (kept) this.deleted.keep(kept)
     if (paths) deleteMapFile(this.io, paths)
@@ -2840,7 +2849,7 @@ export class ProjectStore {
     return true
   }
 
-  private _asDeleted(mapId: string): PartToKeep | null {
+  private _asDeleted(mapId: string, wasLedTo: boolean): PartToKeep | null {
     const maps = this.data?.maps ?? []
     const index = maps.findIndex(({ id }) => id === mapId)
     // A friend can delete the map that is open here, with a stroke that is in no file yet.
@@ -2848,7 +2857,7 @@ export class ProjectStore {
     const mapData = this.mapDatas().find(({ id }) => id === mapId)
     if (index < 0 || !mapData) return null
     const followedBy = maps.slice(index + 1).map(({ id }) => id)
-    return { kind: 'map', reference: maps[index], mapData, followedBy, wasLedTo: this.mapsLeadingTo(mapId).length > 0 }
+    return { kind: 'map', reference: maps[index], mapData, followedBy, wasLedTo }
   }
 
   /**

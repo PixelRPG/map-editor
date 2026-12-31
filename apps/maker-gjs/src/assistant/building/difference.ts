@@ -148,9 +148,17 @@ function changes<T extends { id: string }>(before: readonly T[] = [], after: rea
 export const isNothing = ({ systems, start, ...lists }: Difference): boolean =>
   !systems && !start && Object.values(lists).every((list) => list.length === 0)
 
-/** Does it to the game with the operations a click sends, so friends and undo know each of them. */
-export function changeGame(store: ProjectStore, difference: Difference): void {
+/**
+ * Does it to the game with the operations a click sends, so friends and undo know each of them.
+ * A map that goes is among the deleted ones of the maker then. With `isUnmade` it
+ * is not: the call that made it is taken back, and nobody deleted anything.
+ */
+export function changeGame(store: ProjectStore, difference: Difference, { isUnmade = false } = {}): void {
   const { records, maps, places, painted, systems, start, sizes = [], names = [] } = difference
+  // Now, for the doors go first.
+  const ledTo = new Set(
+    maps.filter(({ after }) => !after).flatMap(({ id }) => (store.mapsLeadingTo(id).length > 0 ? id : [])),
+  )
   // Before the things: a friend must know the system when they arrive.
   if (systems) store.setGameSystems(systems.after ?? {}, systems.before ?? undefined)
   for (const size of sizes) makeRoom(store, size)
@@ -169,7 +177,7 @@ export function changeGame(store: ProjectStore, difference: Difference): void {
   for (const change of names) rename(store, change)
   // On a new map it begins once that is there, and off one that goes before it does.
   if (start?.after) store.setStartMap(start.after)
-  for (const { id, after } of maps) if (!after) store.removeMap(id, { isUndo: true })
+  for (const { id, after } of maps) if (!after) store.removeMap(id, { isUndo: isUnmade, wasLedTo: ledTo.has(id) })
   // What named them is gone by now, and nothing goes that is still named.
   for (const { list, id, after } of records.toReversed()) if (!after) handsOf(list).take(store, id)
 }

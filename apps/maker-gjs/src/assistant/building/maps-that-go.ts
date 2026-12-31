@@ -11,8 +11,10 @@ import {
 } from '@pixelrpg/engine'
 import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
 
+import { KEPT_DAYS } from '../../services/deleted-parts.ts'
 import { cutCheck } from '../../services/map-size.ts'
 import type { GameFacts } from '../game-facts.ts'
+import type { Difference } from './difference.ts'
 import type { Draft, GoingLast } from './draft.ts'
 import { Faults, refuse } from './faults.ts'
 import { resize } from './sizes.ts'
@@ -72,6 +74,14 @@ function takeMap(mapId: string, draft: Draft): void {
   const left = new Set(gone.objectPlacements?.flatMap(({ defId }) => (defId && !stands.has(defId) ? [defId] : [])))
   const names = (data.entityLibrary ?? []).filter(({ id }) => left.has(id)).map(({ name }) => name)
   if (names.length > 0) notes.push(`On no map now, and still in the library: ${names.join(', ')}.`)
+}
+
+/** Where a person finds the maps that went. An installed maker has a data folder of its own. */
+export function keptMaps({ maps }: Difference): string[] {
+  if (maps.every(({ after }) => after)) return []
+  return [
+    `The maker of this workspace can bring the map back for ${KEPT_DAYS} days, under "Deleted maps". An installed one does not list it.`,
+  ]
 }
 
 function cutMap({ mapId, at, withAll }: GoingLast, to: MapBounds, { names, sheets }: Work): void {

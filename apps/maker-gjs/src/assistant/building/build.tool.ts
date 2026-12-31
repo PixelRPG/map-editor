@@ -21,6 +21,7 @@ import { Draft } from './draft.ts'
 import { newlyHalfUsed } from './half-used.ts'
 import { newlyInTheWay, newlyInWalls, walkedThrough } from './in-the-way.ts'
 import type { Sheets } from './map-canvas.ts'
+import { keptMaps } from './maps-that-go.ts'
 import { Names } from './names.ts'
 import { nextStep } from './next-step.ts'
 import { paintedWords } from './painted-words.ts'
@@ -62,9 +63,9 @@ export const buildTool: Tool = {
     const before: GameFacts = { data: bench.store.data, maps: bench.store.mapDatas() }
     const draft = new Draft(before, bench.store.idMark(), bench.store.takenMapIds())
     if (undo !== undefined) {
-      const { why, difference } = bench.pieces.find(undo)
+      const { why, difference, isUndo: wasUndo = false } = bench.pieces.find(undo)
       takeBack(draft, difference, undo, bench.store.resource?.spriteSets ?? new Map())
-      return done(bench, { why: `Taken back: ${why}`, before, draft, isTry, isUndo: true })
+      return done(bench, { why: `Taken back: ${why}`, before, draft, isTry, isUndo: true, isUnmade: !wasUndo })
     }
     const why = asked.neededText('why')
     const changes = asked.list('changes') ?? asked.refuse('changes', 'is missing')
@@ -81,10 +82,13 @@ interface Worked {
   readonly draft: Draft
   readonly isTry: boolean
   readonly isUndo?: boolean
+  /** The maps that go are new ones of a call that is taken back. */
+  readonly isUnmade?: boolean
 }
 
 /** Checks the copy as a whole, does to the game what makes it the same, and says what is there now. */
-async function done(bench: Workbench, { why, before: now, draft, isTry, isUndo = false }: Worked): Promise<Answer> {
+async function done(bench: Workbench, worked: Worked): Promise<Answer> {
+  const { why, before: now, draft, isTry, isUndo = false, isUnmade = false } = worked
   // The game itself changes below, and the answer needs both.
   const before: GameFacts = { data: structuredClone(now.data), maps: structuredClone(now.maps) }
   switchOnWhatIsUsed(before, draft)
@@ -94,9 +98,9 @@ async function done(bench: Workbench, { why, before: now, draft, isTry, isUndo =
   const wrong = [...stillUsed(before, draft, difference), ...notToBeSaved(difference)]
   if (wrong.length > 0) throw new Refusal(wrong.join('\n'))
   const rowsBefore = await checkupNow(bench.store)
-  const kept = isTry ? null : bench.pieces.keep({ why, difference })
+  const kept = isTry ? null : bench.pieces.keep({ why, difference, ...(isUndo && { isUndo }) })
   const answer = async () => {
-    changeGame(bench.store, difference)
+    changeGame(bench.store, difference, { isUnmade })
     const after: GameFacts = { data: bench.store.data, maps: bench.store.mapDatas() }
     const news = newRows([before, rowsBefore], [after, await checkupNow(bench.store)])
     const { words, pictures } = await wherePlaced(bench, after, difference)
@@ -107,6 +111,7 @@ async function done(bench: Workbench, { why, before: now, draft, isTry, isUndo =
       ...differenceWords(before, after, difference),
       ...paintedWords(before, after, difference.painted, sheets),
       ...draft.notes,
+      ...(kept && !isUnmade ? keptMaps(difference) : []),
       ...newlyInTheWay(before, after),
       ...newlyInWalls(before, after, difference.painted, sheets),
       ...(through ? [through] : []),
