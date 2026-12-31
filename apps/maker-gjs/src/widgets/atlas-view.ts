@@ -352,28 +352,28 @@ export class AtlasView extends ResponsiveEditorView {
    * The same for a map somebody comes back from (REDESIGN.md § 3.4, step 5):
    * they saw `spot` there, see {@link AtlasCanvas.comeBack}.
    */
-  comeBack(id: string, spot: MapSpot | null): void {
+  comeBack(id: string, spot: MapSpot | null, zoomedOut = false): void {
     if (!this._scenes.some((scene) => scene.id === id)) return
     this._atlas.selectedId = id
     this._refreshSelectedScene(id)
-    this._atlas.comeBack(id, spot)
+    this._atlas.comeBack(id, spot, zoomedOut)
   }
 
   /**
    * Step the atlas camera zoom (the window routes `win.zoom-in/out`
-   * here while the atlas is the visible view).
-   *
-   * The delta is applied as a RATIO, not an offset: the camera spans
-   * 1 %–400 %, so the engine editor's flat ±0.2 would be one click from
-   * end to end down at the bottom and a rounding error at the top.
+   * here while the atlas is the visible view), by the steps of an open map.
    */
-  stepZoom(delta: number): void {
-    this._atlas.stepZoom(Math.sign(delta), 1 + Math.abs(delta))
+  stepZoom(steps: number, held: boolean): void {
+    this._atlas.stepZoom(steps, held)
   }
 
   /** The maps in their own size, 100 % (`win.zoom-reset` in the atlas). */
   resetZoom(): void {
     this._atlas.showOwnSize()
+  }
+
+  get canvas(): AtlasCanvas {
+    return this._atlas
   }
 
   /** Which spot of a map somebody looks into here, to open it there. */

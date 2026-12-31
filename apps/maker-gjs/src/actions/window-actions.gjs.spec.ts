@@ -101,6 +101,7 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
   installZoomActions(group, {
     targetsAtlas: () => false,
     sheet: () => null,
+    isKeyHeld: () => false,
     stepAtlasZoom: noop,
     resetAtlasZoom: noop,
     fitAtlas: noop,

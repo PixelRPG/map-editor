@@ -25,7 +25,8 @@ import { EngineEvent, type MapCursorAsk } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { wholeMapZoom } from '../utils/play-camera.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { clampZoom, openingZoom } from '../utils/zoom.ts'
+import { type AtBorder, borderOutOf, stepToBorder, WheelToBorder } from '../utils/zoom-border.ts'
+import { clampZoom, openingZoom, type ZoomRange } from '../utils/zoom.ts'
 
 /** A spot of the map in px of it, how large to show it, and where on the canvas. */
 export interface CanvasSpot {
@@ -34,6 +35,16 @@ export interface CanvasSpot {
   readonly zoom: number
   readonly at: Point2
 }
+
+/** A host with a page around the map, where zooming out leads. */
+export interface WayOut {
+  /** Whether one may go there now; else the zoom goes on as if there were no such page. */
+  mayLeave(): boolean
+  /** The hand came to the border, or over it. */
+  came(at: Exclude<AtBorder, null>): void
+}
+
+const ZOOM_RANGE: ZoomRange = { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM }
 
 /** Empty border per side, as a fraction of the view, that {@link EditorCamera.frameMap} leaves around the map. */
 const FRAME_MARGIN = 0.1
@@ -49,10 +60,49 @@ export class EditorCamera {
 
   private glide: CameraGlide | null = null
 
+  private wayOut: WayOut | null = null
+
+  private readonly wheel = new WheelToBorder(ZOOM_RANGE, -1)
+
   constructor(
     private readonly excalibur: Pick<ExcaliburEngine, 'screen'>,
     private readonly activeScene: () => MapScene | null,
+    /** A run has a zoom of its own, and no page around it. */
+    private readonly isWorldAlive: () => boolean = () => false,
   ) {}
+
+  setWayOut(way: WayOut | null): void {
+    this.wayOut = way
+  }
+
+  /** The zoom beyond which one leaves the open map, `null` while zooming out leads nowhere. */
+  borderOut(): number | null {
+    const mapData = this.activeScene()?.mapResource.mapData
+    if (!mapData || !this.wayOut?.mayLeave() || this.isWorldAlive()) return null
+    const { width, height } = this.excalibur.screen.resolution
+    return borderOutOf(mapPixelRect(mapData), { width, height: height - this.inset.top - this.inset.bottom })
+  }
+
+  /** The zoom after `notches` more of the wheel, which stops where the map ends. */
+  byWheel(zoom: number, notches: number): number {
+    const step = this.wheel.turned(zoom, notches, this.borderOut(), performance.now())
+    if (step.at) this.wayOut?.came(step.at)
+    return step.zoom
+  }
+
+  /** The turn of the wheel that led to this map goes on, and is not meant for it. */
+  swallowWheel(): void {
+    this.wheel.swallow(1)
+  }
+
+  /** So many steps nearer, or farther below 0; `held` is a key that repeats itself. The middle stays. */
+  stepZoom(steps: number, held: boolean): void {
+    const camera = this.activeScene()?.camera
+    if (!camera) return
+    const step = stepToBorder(camera.zoom, { steps, held }, ZOOM_RANGE, this.borderOut(), -1)
+    camera.zoom = step.zoom
+    if (step.at) this.wayOut?.came(step.at)
+  }
 
   /**
    * Lead somebody to a thing of the open map: it is marked for a moment, and the
@@ -120,19 +170,28 @@ export class EditorCamera {
    * Show a spot of the map that just opened, in px of the map, as large as asked
    * and `at` this place of the canvas, so that it does not move for somebody who
    * saw it there on another page. Where that shows more beside the map than there
-   * has to be, the camera glides away from it. `false` without a map.
+   * has to be, the camera glides away from it, once nothing `covers` the map any more: under a page
+   * that still fades away one would see it twice. `false` without a map.
    */
-  openAtSpot({ x, y, zoom, at }: CanvasSpot, reducedMotion: boolean): boolean {
+  openAtSpot(spot: CanvasSpot, reducedMotion: boolean, covers?: () => boolean): boolean {
+    const scene = this.activeScene()
+    if (!scene || !this.lookAtSpot(spot)) return false
+    const { camera } = scene
+    const { left, top, ...seen } = uncoveredView(this.view(scene))
+    const to = this.aimAt({ x: left + seen.width / 2, y: top + seen.height / 2 })
+    if (reducedMotion) camera.pos = new Vector(to.x, to.y)
+    else this.glide = new CameraGlide(camera, to, covers)
+    return true
+  }
+
+  /** The same without the glide, for a map that is drawn before it is shown. */
+  lookAtSpot({ x, y, zoom, at }: CanvasSpot): boolean {
     const scene = this.activeScene()
     if (!scene?.mapResource.mapData) return false
     const { camera } = scene
     const { width, height } = this.excalibur.screen.resolution
-    camera.zoom = clampZoom(zoom, { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM })
+    camera.zoom = clampZoom(zoom, ZOOM_RANGE)
     camera.pos = new Vector(x - (at.x - width / 2) / camera.zoom, y - (at.y - height / 2) / camera.zoom)
-    const { left, top, ...seen } = uncoveredView(this.view(scene))
-    const to = this.aimAt({ x: left + seen.width / 2, y: top + seen.height / 2 })
-    if (reducedMotion) camera.pos = new Vector(to.x, to.y)
-    else this.glide = new CameraGlide(camera, to)
     return true
   }
 
@@ -219,7 +278,7 @@ export class EditorCamera {
     const res = this.excalibur.screen.resolution
     const availH = Math.max(1, res.height - this.inset.bottom - this.inset.top)
     const fit = wholeMapZoom({ width: res.width, height: availH }, map, FRAME_MARGIN)
-    const zoom = clampZoom(fit, { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM })
+    const zoom = clampZoom(fit, ZOOM_RANGE)
     scene.camera.zoom = zoom
     const target = insetCameraTarget({ x: map.left + map.width / 2, y: map.top + map.height / 2 }, this.inset, zoom)
     scene.camera.pos = new Vector(target.x, target.y)
@@ -237,6 +296,7 @@ export class EditorCamera {
 
   /** Before each frame: glide on, and see {@link keepMapInReach}. */
   beforeFrame(elapsedMs: number): void {
+    this.wheel.arrived(performance.now())
     const scene = this.activeScene()
     if (scene && this.glide?.goOn(scene.camera, elapsedMs)) return
     this.glide = null

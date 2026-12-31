@@ -37,6 +37,7 @@ import {
   type TileStamp,
   type UiRect,
   type ViewportInset,
+  type WayOut,
 } from '@pixelrpg/engine'
 import { Color, EventEmitter, type Subscription, Vector } from 'excalibur'
 import { gettext as _ } from 'gettext'
@@ -104,6 +105,12 @@ export interface EngineSignals extends Adw.Bin.SignalSignatures {
   [EngineEvent.PROJECT_LOADED]: (payload: string) => void
   [EngineEvent.MAP_LOADED]: (payload: string) => void
   [EngineEvent.ERROR]: (detail: string) => void
+}
+
+/** The page around the map, where zooming out leads. */
+export interface MapWayOut extends Pick<WayOut, 'mayLeave'> {
+  /** The hand came to the border or over it; a pinch with the `fingers` around this point of the window. */
+  came(at: 'reached' | 'through', fingers: { x: number; y: number } | null): void
 }
 
 /** The pointer over a thing the mouse can move, and while it moves one. */
@@ -359,11 +366,63 @@ export class Engine extends Adw.Bin {
     return this._excalibur?.openAtPlacement(placementId) ?? false
   }
 
-  /** Show a spot of the map that just opened in its place in the window; `false` while the engine is not up. */
-  public openAtSpot(spot: MapSpot): boolean {
+  /**
+   * Show a spot of the map that just opened in its place in the window; `false` while the engine is not up.
+   * `covers`: whether another page still fades away over it.
+   */
+  public openAtSpot(spot: MapSpot, covers?: () => boolean): boolean {
     const root = this.get_root() as Gtk.Widget | null
     const at = root && this._widget && pointIn(root, this._widget, spot.at)
-    return (at && this._excalibur?.openAtSpot({ ...spot, at })) ?? false
+    return (at && this._excalibur?.openAtSpot({ ...spot, at }, covers)) ?? false
+  }
+
+  /** Look at a spot of the map while another page still covers it; `false` while the engine is not up. */
+  public lookAtSpot(spot: MapSpot): boolean {
+    const root = this.get_root() as Gtk.Widget | null
+    const at = root && this._widget && pointIn(root, this._widget, spot.at)
+    const isDone = (at && this._excalibur?.lookAtSpot({ ...spot, at })) ?? false
+    if (isDone) this._rest?.wake()
+    return isDone
+  }
+
+  /** Forward to `Engine.isMapDrawn`. */
+  public isMapDrawn(): boolean {
+    return this._excalibur?.isMapDrawn() ?? false
+  }
+
+  /** Call `cb` after every frame, until the answer is called; `null` while the engine is not up. */
+  public onFrame(cb: () => void): (() => void) | null {
+    const frames = this._excalibur?.excalibur.on('postframe', cb)
+    return frames ? () => frames.close() : null
+  }
+
+  private _wayOut: MapWayOut | null = null
+
+  /** Forward to `Engine.setWayOut`; kept here because the engine is created lazily. */
+  public setWayOut(way: MapWayOut | null): void {
+    this._wayOut = way
+    this._excalibur?.setWayOut(way && { mayLeave: () => way.mayLeave(), came: (at) => way.came(at, null) })
+  }
+
+  /** {@link PinchZoomHost.borderOut}. */
+  public borderOut(): number | null {
+    return this._excalibur?.borderOut() ?? null
+  }
+
+  /** {@link PinchZoomHost.cameToBorder}. */
+  public cameToBorder(at: 'reached' | 'through', x: number, y: number): void {
+    const root = this.get_root() as Gtk.Widget | null
+    this._wayOut?.came(at, root && this._widget && pointIn(this._widget, root, { x, y }))
+  }
+
+  /** Forward to `Engine.stepZoom`; in a run one step of its own. */
+  public stepZoom(steps: number, held = false): void {
+    if (!this.stepPlayZoom(steps)) this._excalibur?.stepZoom(steps, held)
+  }
+
+  /** Forward to `Engine.swallowWheel`. */
+  public swallowWheel(): void {
+    this._excalibur?.swallowWheel()
   }
 
   /** What lies in the middle of the canvas, for the page one goes back to; `null` without a map. */
@@ -1122,6 +1181,7 @@ export class Engine extends Adw.Bin {
         engine.setPlayerOptions(this._playerOptions)
         if (this._editHistories) engine.setEditHistories(this._editHistories)
         engine.setSaveStore(this._openSaveStore)
+        this.setWayOut(this._wayOut)
         this._followAnimationSetting()
         this._pushInsets()
         this._tellHand()

@@ -9689,8 +9689,14 @@ msgstr "Zoom"
 msgid "Zoom in"
 msgstr "Vergrößern"
 
+msgid "Zoom on to build here"
+msgstr "Zoome weiter, um hier zu bauen"
+
 msgid "Zoom out"
 msgstr "Verkleinern"
+
+msgid "Zoom out to World"
+msgstr "Zoome weiter heraus zur Welt"
 
 msgid "a forest"
 msgstr "ein Wald"

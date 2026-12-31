@@ -102,6 +102,37 @@ template $ApplicationWindow : Adw.ApplicationWindow {
       }
     }
 
+    // Where zooming in World ends, or zooming out on a map: what comes next.
+    [overlay]
+    Gtk.Revealer border_hint {
+      halign: center;
+      valign: start;
+      margin-top: 96;
+      can-target: false;
+      transition-type: crossfade;
+      transition-duration: 150;
+
+      child: Gtk.Label {
+        styles ["osd", "border-hint"]
+      };
+    }
+
+    child: Gtk.Overlay {
+    // The map editor lies below the pages for the app's lifetime — never
+    // reparented. The engine tears its Excalibur instance down in
+    // `vfunc_unroot`, and a stray unroot kills the loop for good (REDESIGN.md
+    // § 10, risk 4). There it can draw a map while World still covers it, and
+    // zooming in goes from one to the other (`map-passage.ts`). `WorldAndMap`
+    // puts it below: the pages have to be the child here, because an overlay gives
+    // anything else the width it asks for, also where that is not there.
+    [overlay]
+    $SceneEditorView scene_editor_view {
+      visible: false;
+      layout {
+        measure: true;
+      }
+    }
+
     // Two levels, not one flat stack: the project shell owns the view
     // switcher, the map editor deliberately has no shell navigation
     // (REDESIGN.md § 3.2). `Gtk.Stack` rather than `Adw.ViewStack`
@@ -131,6 +162,8 @@ template $ApplicationWindow : Adw.ApplicationWindow {
         title: _("Project");
 
         child: Adw.ToolbarView shell {
+          styles ["covers-map"]
+
           // The view switcher stays up on phone at all times: it is the
           // way out of World. The map selection bar floats over the
           // canvas above it instead of replacing it.
@@ -195,14 +228,11 @@ template $ApplicationWindow : Adw.ApplicationWindow {
         };
       }
 
-      // A permanent child of `root_stack` for the app's lifetime —
-      // never reparented. The engine tears its Excalibur instance
-      // down in `vfunc_unroot`, and a stray unroot kills the loop for
-      // good (REDESIGN.md § 10, risk 4).
+      // Nothing of its own: it lets one see and touch `scene_editor_view` below.
       Gtk.StackPage {
         name: "map";
         title: _("Map editor");
-        child: $SceneEditorView scene_editor_view {};
+        child: Adw.Bin {};
       }
 
       Gtk.StackPage {
@@ -210,6 +240,7 @@ template $ApplicationWindow : Adw.ApplicationWindow {
         title: _("Playing together");
         child: $GuestView guest_view {};
       }
+    };
     };
    };
    };

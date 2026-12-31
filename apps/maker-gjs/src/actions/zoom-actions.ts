@@ -2,32 +2,32 @@ import Gio from '@girs/gio-2.0'
 import type { SheetZoom } from '@pixelrpg/gjs'
 import { addAction } from './action-registry.ts'
 
-/** One click of the zoom pill. */
-const ZOOM_STEP = 0.2
-
 /** What the zoom actions need from the window. */
 export interface ZoomActionsContext {
   /** The atlas reuses the scene editor's zoom pill for its card previews. */
   targetsAtlas(): boolean
-  stepAtlasZoom(delta: number): void
+  /** Whether the key that asks for a step repeats itself. */
+  isKeyHeld(): boolean
+  stepAtlasZoom(steps: number, held: boolean): void
   resetAtlasZoom(): void
   fitAtlas(): void
   /** The sheet of tiles the keys mean; `null` for the map. */
   sheet(): Pick<SheetZoom, 'step' | 'reset' | 'showAll'> | null
-  stepEngineZoom(delta: number): void
+  stepEngineZoom(steps: number, held: boolean): void
   resetEngineZoom(): void
 }
 
 /**
- * View-contextual zoom: on the atlas these drive the global card-preview
- * zoom, on a sheet of tiles its factor, everywhere else the engine camera.
+ * View-contextual zoom: on the atlas these drive its camera, on a
+ * sheet of tiles its factor, everywhere else the engine camera. World and a
+ * map have the same steps, which lead from one into the other.
  */
 export function installZoomActions(group: Gio.SimpleActionGroup, ctx: ZoomActionsContext): void {
   const step = (direction: 1 | -1) => {
     const sheet = ctx.sheet()
     if (sheet) sheet.step(direction)
-    else if (ctx.targetsAtlas()) ctx.stepAtlasZoom(direction * ZOOM_STEP)
-    else ctx.stepEngineZoom(direction * ZOOM_STEP)
+    else if (ctx.targetsAtlas()) ctx.stepAtlasZoom(direction, ctx.isKeyHeld())
+    else ctx.stepEngineZoom(direction, ctx.isKeyHeld())
   }
   const zoomIn = new Gio.SimpleAction({ name: 'zoom-in' })
   zoomIn.connect('activate', () => step(1))

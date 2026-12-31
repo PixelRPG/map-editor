@@ -16,6 +16,7 @@ export default async () => {
         projectPath: () => null,
         activeLayerId: () => null,
         following: () => true,
+        isFading: () => false,
       })
       places.show({ resource: { data: {}, maps: new Map() } } as unknown as LoadedProject, 'cave')
       expect(framed).toBe(1)
@@ -26,13 +27,14 @@ export default async () => {
       const engine = {
         currentMapId: 'cave',
         frameMap: () => seen.push('all of it'),
-        openAtSpot: (spot: unknown) => seen.push(spot) > 0,
+        openAtSpot: (spot: unknown, covers: () => boolean) => seen.push(spot, covers()) > 0,
       } as unknown as Engine
       const places = new MapPlaces({
         engine: () => engine,
         projectPath: () => null,
         activeLayerId: () => null,
         following: () => false,
+        isFading: () => true,
       })
       const project = { resource: { data: {}, maps: new Map() } } as unknown as LoadedProject
       const spot = { x: 40, y: 56, zoom: 2, at: { x: 300, y: 200 } }
@@ -41,7 +43,7 @@ export default async () => {
       places.ask('cave', spot)
       places.show(project, 'cave')
       places.show(project, 'cave')
-      expect(seen).toStrictEqual(['all of it', spot, 'all of it'])
+      expect(seen).toStrictEqual(['all of it', spot, true, 'all of it'])
     })
   })
 }

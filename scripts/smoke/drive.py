@@ -41,8 +41,8 @@ every other check here would score as a pass.
 
 `enterleave` additionally asserts `sceneEditorRooted` on BOTH sides of
 every switch. The editor's two stacks only change which page is visible,
-so SceneEditorView must stay parented by `root_stack` for the process's
-lifetime: the gjs Engine tears Excalibur down in `vfunc_unroot` and
+so SceneEditorView must stay below `root_stack`, in the same overlay, for the
+process's lifetime: the gjs Engine tears Excalibur down in `vfunc_unroot` and
 nothing rebuilds it, so one stray unroot kills the map editor for good
 (REDESIGN.md § 10, risk 4). `engineReady` alone would not catch it — it
 reports the CURRENT entry, and the teardown is only visible on the next.
@@ -239,8 +239,8 @@ def require_rooted(st: dict | None, where: str) -> None:
     """Fail the run unless SceneEditorView is still where it was built.
 
     Read from GetStatus rather than inferred: `sceneEditorRooted` is the
-    window comparing the live widget's parent against `root_stack` and its
-    root against itself. A missing key is a failure too — the field going
+    window comparing the live widget's parent against that of `root_stack`
+    and its root against itself. A missing key is a failure too — the field going
     away would otherwise turn this assertion into a silent pass.
     """
     if st is None:

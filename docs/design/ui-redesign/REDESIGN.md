@@ -205,21 +205,23 @@ it would take ~200 px from the atlas to show three rows.
 
 ```
 Adw.ToastOverlay
-└─ Gtk.Stack root_stack            (crossfade; hhomogeneous/vhomogeneous: false)
-   ├─ "welcome"   WelcomeView
-   ├─ "shell"     Adw.ToolbarView shell
-   │     [bottom] Adw.ViewSwitcherBar   stack: shell_stack; reveal: bind compact
-   │     content: Adw.ViewStack shell_stack
-   │        ├─ "world"    AtlasView       icon map-symbolic
-   │        ├─ "library"  LibraryView     icon library-symbolic
-   │        └─ "game"     GameView        icon applications-games-symbolic
-   │              Adw.NavigationSplitView: sidebar = ShellSidebarHeader + section list
-   │              (Start · Rules · Checkup · About), content = the open section's page
-   └─ "map"       SceneEditorView   (child of root_stack for the app's life — never reparented)
+└─ Gtk.Overlay
+   ├─ SceneEditorView   (in this overlay for the app's life — never reparented)
+   └─ Gtk.Stack root_stack            (above it; crossfade; hhomogeneous/vhomogeneous: false)
+      ├─ "welcome"   WelcomeView
+      ├─ "shell"     Adw.ToolbarView shell
+      │     [bottom] Adw.ViewSwitcherBar   stack: shell_stack; reveal: bind compact
+      │     content: Adw.ViewStack shell_stack
+      │        ├─ "world"    AtlasView       icon map-symbolic
+      │        ├─ "library"  LibraryView     icon library-symbolic
+      │        └─ "game"     GameView        icon applications-games-symbolic
+      │              Adw.NavigationSplitView: sidebar = ShellSidebarHeader + section list
+      │              (Start · Rules · Checkup · About), content = the open section's page
+      └─ "map"       empty: SceneEditorView is seen through it
 ```
 
-- The scene editor stays a permanent child of a stack, as today, so the engine's
-  `vfunc_unroot` teardown rule holds.
+- The scene editor stays where it is, below the pages, so the engine's
+  `vfunc_unroot` teardown rule holds, and a map can be drawn while World still covers it.
 - `Adw.ViewSwitcherBar` and the wide `Adw.ViewSwitcher` bind to the same `shell_stack`. This is
   libadwaita's standard adaptive pair and gives keyboard and screen-reader navigation for free.
 - `check-mode-routes.mjs` keeps its job; `VIEW_FOR_MODE` gains the two-level route
@@ -1211,8 +1213,8 @@ overlays.
    three fronts: `DebugStatus.sceneEditorRooted` reports the live parent/root pair,
    `scripts/smoke/drive.py`'s `enterleave` scenario calls `require_rooted()` on both sides of
    every map ↔ World switch (and `scripts/smoke-open-map.mjs` asserts it after each open), and
-   `check:mode-routes` check 11 statically forbids the view from being anything but a direct
-   `root_stack` page. The switch itself does tear the Excalibur instance down by design —
+   `check:mode-routes` check 11 statically forbids the view from being anywhere but in the
+   overlay around `root_stack`. The switch itself does tear the Excalibur instance down by design —
    `EngineController` disposes on leave and builds a fresh engine on the next open — the widget
    is what must never be reparented.
 5. **`Adw.ViewSwitcher` inside an OSD pill** on the atlas: check contrast and that the pill's

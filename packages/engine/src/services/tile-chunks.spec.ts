@@ -5,7 +5,9 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
+import { Entity, Scene } from 'excalibur'
 import { BakedChunksComponent } from '../components/baked-chunks.component.ts'
+import { isMapDrawn } from './baked-chunks.ts'
 import {
   boxDownscale,
   CHUNK_TILES,
@@ -143,6 +145,20 @@ export default async () => {
       expect(baked.hasLevel(0)).toBe(true)
       expect(baked.dirty[1].size).toBe(9)
       expect(baked.dirty[0].size).toBe(0)
+    })
+  })
+
+  await describe('isMapDrawn', async () => {
+    await it('waits for the first frame, and for the last flat colour in sight to go', async () => {
+      const scene = new Scene()
+      expect(isMapDrawn(scene)).toBe(false)
+      const planes = [1, 2].map(() => new BakedChunksComponent(makeChunkGrid({ columns: 40, rows: 40 })))
+      for (const plane of planes) scene.world.entityManager.addEntity(new Entity([plane]))
+      expect(isMapDrawn(scene)).toBe(false)
+      planes[0].isUnfinished = false
+      expect(isMapDrawn(scene)).toBe(false)
+      planes[1].isUnfinished = false
+      expect(isMapDrawn(scene)).toBe(true)
     })
   })
 

@@ -133,6 +133,7 @@ import onItsSideInEnglishSuite from './widgets/phone-on-its-side-en.probe.spec.j
 import goToProbeSuite from './widgets/go-to.probe.spec.js'
 import mapKeepsItsPlaceProbeSuite from './widgets/map-keeps-its-place.probe.spec.js'
 import stopKeepsThePlaceProbeSuite from './widgets/stop-keeps-the-place.probe.spec.js'
+import zoomIntoTheMapProbeSuite from './widgets/zoom-into-the-map.probe.spec.js'
 import namesProbeSuite from './widgets/names.probe.spec.js'
 import earlierDaysProbeSuite from './widgets/earlier-days.probe.spec.js'
 import carriedThingsProbeSuite from './widgets/carried-things.probe.spec.js'
@@ -297,7 +298,7 @@ const PARTS = {
     zonesPageProbeSuite,
   },
   // A game that is really played: a screen with GL (`scripts/with-display.sh`).
-  gl: { mapKeepsItsPlaceProbeSuite, stopKeepsThePlaceProbeSuite },
+  gl: { mapKeepsItsPlaceProbeSuite, stopKeepsThePlaceProbeSuite, zoomIntoTheMapProbeSuite },
 }
 
 // Unset, every part runs in this one process.

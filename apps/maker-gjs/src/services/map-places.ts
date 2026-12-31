@@ -15,6 +15,8 @@ export interface MapPlacesContext {
   /** `null` while the person has chosen none. */
   activeLayerId(): string | null
   following(): boolean
+  /** Whether the page before still fades away over the map. */
+  isFading(): boolean
 }
 
 /** Opens each map where the person left it, and remembers that on this device. */
@@ -80,7 +82,7 @@ export class MapPlaces {
     if (!engine || engine.currentMapId !== mapId) return
     const asked = this._asked
     this._asked = null
-    if (asked?.mapId === mapId && engine.openAtSpot(asked.spot)) return
+    if (asked?.mapId === mapId && engine.openAtSpot(asked.spot, () => this.ctx.isFading())) return
     const place = this.remembered(mapId)
     if (place) {
       engine.setCameraView(place)

@@ -203,8 +203,9 @@ export interface GoneFromHand {
  *
  * One `Adw.OverlaySplitView` with the {@link SceneEditor} content on the
  * left and the {@link RightInspector} on the right. No shell navigation:
- * the map editor is its own `root_stack` page, reached from a map card
- * and left through the back affordance (REDESIGN.md § 3.4).
+ * the map editor lies below `root_stack` and is seen on its page `map`,
+ * reached from a map card or by zooming in, and left through the back
+ * affordance (REDESIGN.md § 3.4) or by zooming out.
  *
  * This view OWNS the three pages (Brush · Layers · Selected) as a single
  * {@link EditorPages} set and hosts them in whichever container the

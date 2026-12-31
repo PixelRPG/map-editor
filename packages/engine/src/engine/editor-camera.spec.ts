@@ -6,7 +6,7 @@ import type { MapScene } from '../scenes/map.scene.ts'
 import { EditorCamera } from './editor-camera.ts'
 
 /** A map of 40 × 40 tiles, seen through a window of 10 × 10, looking at its middle. */
-function rig(tileX: number, tileY: number) {
+function rig(tileX: number, tileY: number, isWorldAlive = false) {
   const moves: { x: number; y: number }[] = []
   const camera = {
     zoom: 1,
@@ -18,7 +18,11 @@ function rig(tileX: number, tileY: number) {
   const engine = { screen: { resolution: { width: 160, height: 160 } } }
   const world = { entityManager: { entities: [] } }
   const scene = { engine, camera, mapResource: { mapData }, actors: [], entities: [], world }
-  const editor = new EditorCamera(engine as unknown as ExcaliburEngine, () => scene as unknown as MapScene)
+  const editor = new EditorCamera(
+    engine as unknown as ExcaliburEngine,
+    () => scene as unknown as MapScene,
+    () => isWorldAlive,
+  )
   const moveTo = (x: number, y: number) => {
     camera.pos = new Vector(x, y)
   }
@@ -85,7 +89,6 @@ export default async () => {
       const { editor, at } = rig(1, 1)
       const edge = { x: 0, y: 640, zoom: 1, at: middle }
       editor.openAtSpot(edge, false)
-      expect(at()).toStrictEqual({ x: 0, y: 640 })
       editor.beforeFrame(50)
       const { x, y } = at()
       expect([x > 0 && x < 80, y > 560 && y < 640]).toStrictEqual([true, true])
@@ -95,14 +98,105 @@ export default async () => {
       expect(at()).toStrictEqual({ x: 80, y: 560 })
     })
 
+    await it('lies still for as long as another page fades away over it', async () => {
+      const { editor, at } = rig(1, 1)
+      let covers = true
+      editor.openAtSpot({ x: 0, y: 640, zoom: 1, at: middle }, false, () => covers)
+      for (let frame = 0; frame < 5; frame += 1) editor.beforeFrame(200)
+      expect(at()).toStrictEqual({ x: 0, y: 640 })
+      covers = false
+      editor.beforeFrame(50)
+      expect(at().x > 0 && at().x < 80).toBe(true)
+      editor.beforeFrame(150)
+      expect(at()).toStrictEqual({ x: 80, y: 560 })
+    })
+
+    await it('stays there without a glide as long as nobody sees it', async () => {
+      const { editor, at } = rig(1, 1)
+      expect(editor.lookAtSpot({ x: 0, y: 640, zoom: 1, at: middle })).toBe(true)
+      expect(at()).toStrictEqual({ x: 0, y: 640 })
+    })
+
     await it('stops gliding for whoever moves the map', async () => {
       const { editor, at, moveTo } = rig(1, 1)
-      editor.openAtSpot({ x: 0, y: 640, zoom: 1, at: middle }, false)
-      editor.beforeFrame(50)
-      moveTo(300, 200)
-      editor.beforeFrame(50)
-      editor.beforeFrame(50)
-      expect(at()).toStrictEqual({ x: 300, y: 200 })
+      for (const isCovered of [false, true]) {
+        let covers = isCovered
+        editor.openAtSpot({ x: 0, y: 640, zoom: 1, at: middle }, false, () => covers)
+        editor.beforeFrame(50)
+        moveTo(300, 200)
+        covers = false
+        editor.beforeFrame(50)
+        editor.beforeFrame(50)
+        expect(at()).toStrictEqual({ x: 300, y: 200 })
+      }
+    })
+  })
+
+  await describe('the way out of a map by zooming', async () => {
+    /** The map is 640 px wide and high, the window 160: all of it is seen at a quarter of its size. */
+    const withWayOut = (isFree = true) => {
+      const all = rig(1, 1)
+      const came: string[] = []
+      all.editor.setWayOut({ mayLeave: () => isFree, came: (at) => void came.push(at) })
+      return { ...all, came }
+    }
+
+    await it('begins where all of the map is seen, beside what the host covers', async () => {
+      const { editor } = withWayOut()
+      expect(editor.borderOut()).toBe(0.25)
+      editor.setInset({ top: 32 })
+      expect(editor.borderOut()).toBe(0.2)
+      expect(withWayOut(false).editor.borderOut()).toBe(null)
+      expect(rig(1, 1).editor.borderOut()).toBe(null)
+    })
+
+    await it('is not there while the world is alive, and the zoom ends as on a map without one', async () => {
+      const { editor, zoom } = rig(1, 1, true)
+      const came: string[] = []
+      editor.setWayOut({ mayLeave: () => true, came: (at) => void came.push(at) })
+      const plain = rig(1, 1)
+      expect(editor.borderOut()).toBe(null)
+      for (let turn = 0; turn < 30; turn += 1) for (const one of [editor, plain.editor]) one.stepZoom(-1, false)
+      expect([zoom() === plain.zoom(), zoom() < 0.25, came]).toStrictEqual([true, true, []])
+      expect(editor.byWheel(0.26, -1)).toBe(plain.editor.byWheel(0.26, -1))
+    })
+
+    await it('stops the wheel there, and swallows what is left of the turn that led in', async () => {
+      const { editor, came } = withWayOut()
+      expect(editor.byWheel(0.26, -1)).toBe(0.25)
+      expect(editor.byWheel(0.25, -1)).toBe(0.25)
+      expect(came).toStrictEqual(['reached'])
+      editor.swallowWheel()
+      expect(editor.byWheel(2, 1)).toBe(2)
+      expect(editor.byWheel(2, -1)).toBe(1)
+    })
+
+    await it('listens to the wheel again once the map is seen and the wheel lay still', async () => {
+      const { editor } = withWayOut()
+      editor.swallowWheel()
+      // Longer than a wheel has to lie still, which counts only from the first picture on.
+      await new Promise((resolve) => setTimeout(resolve, 260))
+      expect(editor.byWheel(2, 1)).toBe(2)
+      editor.beforeFrame(16)
+      editor.beforeFrame(16)
+      await new Promise((resolve) => setTimeout(resolve, 260))
+      expect(editor.byWheel(2, 1)).toBe(3)
+    })
+
+    await it('takes one press to get there and the next to leave, by the steps of the wheel', async () => {
+      const { editor, zoom, at, came } = withWayOut()
+      editor.stepZoom(1, false)
+      expect([zoom(), at()]).toStrictEqual([2, { x: 320, y: 320 }])
+      for (let press = 0; press < 12; press += 1) editor.stepZoom(-1, true)
+      expect([zoom(), came]).toStrictEqual([0.25, ['reached']])
+      editor.stepZoom(-1, false)
+      expect([zoom(), came]).toStrictEqual([0.25, ['reached', 'through']])
+    })
+
+    await it('leads nowhere without a page around the map', async () => {
+      const { editor, zoom } = rig(1, 1)
+      for (let press = 0; press < 30; press += 1) editor.stepZoom(-1, false)
+      expect(zoom()).toBe(0.1)
     })
   })
 

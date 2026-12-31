@@ -12,7 +12,7 @@ import {
 import type { HistoryStep } from './commands/types.ts'
 import { CommandHistory } from './engine/command-history.ts'
 import { EditOperations } from './engine/edit-operations.ts'
-import { type CanvasSpot, EditorCamera } from './engine/editor-camera.ts'
+import { type CanvasSpot, EditorCamera, type WayOut } from './engine/editor-camera.ts'
 import { EditorSession } from './engine/editor-session.ts'
 import type { PlacementOverrides } from './entity/placement-overrides.ts'
 import { LayerOperations } from './engine/layer-operations.ts'
@@ -47,6 +47,7 @@ import type { SaveFile } from './format/save-file.ts'
 import type { SaveLoadFailure } from './services/save-load.ts'
 import type { OpenSaveStore, SaveSlotId, SaveStore } from './services/save-store.ts'
 import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
+import { isMapDrawn } from './services/baked-chunks.ts'
 import { missedStopsOf } from './services/route-overlay.ts'
 import { findPlacementActor } from './services/selection-highlight.ts'
 import { wishSave } from './services/save-session.ts'
@@ -266,7 +267,7 @@ export class Engine {
     // `this` to reach the engine.
     const self = this
 
-    this.camera = new EditorCamera(this.excalibur, activeScene)
+    this.camera = new EditorCamera(this.excalibur, activeScene, () => this.isWorldAlive())
 
     // The assistant-presence subsystem reads the active scene + camera from
     // the engine and builds its cursor renderer bound to this engine.
@@ -293,6 +294,7 @@ export class Engine {
       localPlayerId: () => this._localPlayerId,
       soundAssetRoot: () => this._soundAssetRoot,
       reducedMotion: () => this._reducedMotion,
+      byWheel: (zoom, notches) => this.camera.byWheel(zoom, notches),
       audioSettings: () => playerOptions(this.excalibur),
       saveStore: () => this.saveStore,
       isGuest: () => this._isGuest,
@@ -705,8 +707,39 @@ export class Engine {
   }
 
   /** Look at a spot of the map that just opened, see {@link EditorCamera.openAtSpot}. */
-  openAtSpot(spot: CanvasSpot): boolean {
-    return this.camera.openAtSpot(spot, this._reducedMotion)
+  openAtSpot(spot: CanvasSpot, covers?: () => boolean): boolean {
+    return this.camera.openAtSpot(spot, this._reducedMotion, covers)
+  }
+
+  /** Look at a spot of the map before anybody sees it, see {@link EditorCamera.lookAtSpot}. */
+  lookAtSpot(spot: CanvasSpot): boolean {
+    return this.camera.lookAtSpot(spot)
+  }
+
+  /** Whether the last frame showed the open map as it is, see {@link isMapDrawn}. */
+  isMapDrawn(): boolean {
+    const scene = this.activeMapScene()
+    return scene !== null && isMapDrawn(scene)
+  }
+
+  /** The page around the map, see {@link EditorCamera.setWayOut}. */
+  setWayOut(way: WayOut | null): void {
+    this.camera.setWayOut(way)
+  }
+
+  /** See {@link EditorCamera.borderOut}. */
+  borderOut(): number | null {
+    return this.camera.borderOut()
+  }
+
+  /** So many steps nearer, or farther below 0, see {@link EditorCamera.stepZoom}. */
+  stepZoom(steps: number, held = false): void {
+    this.camera.stepZoom(steps, held)
+  }
+
+  /** See {@link EditorCamera.swallowWheel}. */
+  swallowWheel(): void {
+    this.camera.swallowWheel()
   }
 
   /** Bring a placement out from behind the chrome, see {@link EditorCamera.uncover}. */

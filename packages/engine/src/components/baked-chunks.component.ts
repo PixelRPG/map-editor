@@ -47,6 +47,8 @@ export class BakedChunksComponent extends Component {
   public readonly scratchDistance: Float64Array
   /** How long one draw may bake, in ms; what is left shows its flat colour until the next one. */
   public budgetMs = 12
+  /** Whether the last draw showed a flat colour somewhere instead of the tiles; also before the first. */
+  public isUnfinished = true
   /** Grows with every change of what the tiles show. */
   public revision = 0
 

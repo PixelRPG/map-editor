@@ -411,6 +411,70 @@ export default async function () {
     })
   })
 
+  await describe('EngineController.warmUp', async () => {
+    await it('brings a map up that nobody hears of', async () => {
+      const fake = makeFakeEngine({ startupMapId: 'forest' })
+      const controller = makeController(fake)
+      const phases: string[] = []
+      controller.on('phase-changed', (phase) => void phases.push(phase))
+      const engine = await controller.warmUp('/project.json', 'forest')
+      expect([engine !== null, engine === controller.ahead, controller.engine]).toStrictEqual([true, true, null])
+      expect([phases, fake.widgetHooks, fake.emitterHookCount]).toStrictEqual([[], '', 0])
+    })
+
+    await it('hands it to whoever opens the map, with all there is to hear', async () => {
+      const fake = makeFakeEngine({ startupMapId: 'forest' })
+      const controller = makeController(fake)
+      const phases: string[] = []
+      controller.on('phase-changed', (phase) => void phases.push(phase))
+      await controller.warmUp('/project.json', 'forest')
+      await controller.ensureForMap('/project.json', 'forest')
+      expect([controller.engine !== null, controller.ahead]).toStrictEqual([true, null])
+      expect([fake.loadedProjects.length, phases]).toStrictEqual([1, ['coming', 'up']])
+      expect(fake.widgetHooks).toBe(WIDGET_OWNED_HOOKS)
+      // From here it is the open map's, and no other page may let it go.
+      controller.letGo()
+      expect(controller.engine !== null).toBe(true)
+      expect(await controller.warmUp('/project.json', 'village')).toBe(null)
+    })
+
+    await it('is taken over also while it still comes up', async () => {
+      let release!: () => void
+      const holdProjectLoad = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      const fake = makeFakeEngine({ startupMapId: 'forest', holdProjectLoad })
+      const controller = makeController(fake)
+      const warm = controller.warmUp('/project.json', 'forest')
+      await fake.projectLoadStarted
+      const open = controller.ensureForMap('/project.json', 'village')
+      release()
+      await Promise.all([warm, open])
+      expect([fake.loadedProjects.length, controller.engine?.currentMapId]).toStrictEqual([1, 'village'])
+      expect(await warm).toBe(null)
+    })
+
+    await it('is given up in the middle, and the next one is a new one', async () => {
+      const [first, second] = [
+        makeFakeEngine({ holdProjectLoad: new Promise<void>(() => {}) }),
+        makeFakeEngine({ startupMapId: 'forest' }),
+      ]
+      const controller = makeController(first, second)
+      const given = controller.warmUp('/project.json', 'forest')
+      await first.projectLoadStarted
+      controller.letGo()
+      expect([await given, controller.ahead, controller.isWarm]).toStrictEqual([null, null, false])
+      await controller.ensureForMap('/project.json', 'forest')
+      expect([second.loadedProjects.length, second.widgetHooks]).toStrictEqual([1, WIDGET_OWNED_HOOKS])
+    })
+
+    await it('leaves nothing behind when the map does not load', async () => {
+      const controller = makeController(makeFakeEngine({ failOnMap: true }))
+      expect(await controller.warmUp('/project.json', 'forest')).toBe(null)
+      expect([controller.ahead, controller.engine]).toStrictEqual([null, null])
+    })
+  })
+
   await describe('EngineController.dispose', async () => {
     await it('forgets every hook, so a replacement engine is fully wired', async () => {
       const first = makeFakeEngine()

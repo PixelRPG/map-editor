@@ -10,7 +10,7 @@ import {
 import type { Engine } from '@pixelrpg/gjs'
 import { SerialQueue } from './serial-queue.ts'
 import { TypedEmitter } from './typed-emitter.ts'
-import { calculateNextZoom, ZoomReport } from './zoom-math.ts'
+import { ZoomReport } from './zoom-math.ts'
 
 type TilePickedPayload = EngineEventMap[EngineEvent.TILE_PICKED]
 type PieceTakenPayload = EngineEventMap[EngineEvent.PIECE_TAKEN]
@@ -276,6 +276,8 @@ export class EngineController {
   private _engine: Engine | null = null
   private _projectPath: string | null = null
   private _phase: EnginePhase = 'none'
+  /** Whether the engine only comes up for a map one zooms towards, see {@link warmUp}. */
+  private _isAhead = false
   private readonly _zoomReport = new ZoomReport()
   /**
    * Which of {@link ENGINE_HOOKS} are live on the CURRENT engine — the
@@ -328,9 +330,44 @@ export class EngineController {
     private readonly editHistories: () => EditHistories | undefined,
   ) {}
 
-  /** The currently-active engine, or `null` if disposed. */
+  /** The currently-active engine, or `null` if disposed. One that is only ahead is nobody's yet. */
   get engine(): Engine | null {
-    return this._engine
+    return this._isAhead ? null : this._engine
+  }
+
+  /** The engine of {@link warmUp}, until a map is opened with it. */
+  get ahead(): Engine | null {
+    return this._isAhead ? this._engine : null
+  }
+
+  /** Whether an engine is there or coming up for nobody yet. */
+  get isWarm(): boolean {
+    return this._isAhead
+  }
+
+  /**
+   * Bring `mapId` up behind the page that is shown, so that it is there when
+   * somebody zooms into it. Nobody hears of this engine, and no edit reaches it:
+   * whoever changes the project has to {@link letGo} of it. Opening a map takes
+   * it over. Answers `null` when that came first, or it did not come up.
+   */
+  async warmUp(projectPath: string, mapId: string): Promise<Engine | null> {
+    if (this.engine) return null
+    this._isAhead = true
+    try {
+      await this._queue.run(async () => {
+        if (this._isAhead) await this._bringUp(projectPath, mapId)
+      })
+    } catch (error) {
+      console.warn('[EngineController] No map ahead:', error)
+      this.letGo()
+    }
+    return this.ahead?.currentMapId === mapId ? this.ahead : null
+  }
+
+  /** Give the engine of {@link warmUp} up; one with an open map stays. */
+  letGo(): void {
+    if (this._isAhead) this.dispose()
   }
 
   get phase(): EnginePhase {
@@ -370,6 +407,10 @@ export class EngineController {
    * what makes the cache checks below mean anything.
    */
   ensureForMap(projectPath: string, mapId: string): Promise<void> {
+    if (this._isAhead) {
+      this._isAhead = false
+      if (this._engine) this._setPhase('coming')
+    }
     return this._queue.run(() => this._bringUp(projectPath, mapId))
   }
 
@@ -393,7 +434,7 @@ export class EngineController {
       if (!engine) {
         engine = this.createEngine()
         this._engine = engine
-        this._setPhase('coming')
+        if (!this._isAhead) this._setPhase('coming')
         this.slot(engine)
         await engine.initialize()
       }
@@ -404,12 +445,13 @@ export class EngineController {
         await engine.loadProject(projectPath, {
           projectData: this.projectData(),
           mapData: this.projectMapData,
+          initialMapId: mapId,
           startMapMayFail: true,
         })
         this._projectPath = projectPath
       }
-      // Ask the engine which map is up, never remember it here: loading a
-      // project opens its start map, and a door in a run opens another one.
+      // Ask the engine which map is up, never remember it here: loading the
+      // project may have failed to open it, and a door in a run opens another one.
       if (engine.currentMapId !== mapId) await this._changeMap(engine, mapId)
     } catch (error) {
       // `dispose()` landed mid-bring-up — the user left the map editor
@@ -423,9 +465,11 @@ export class EngineController {
       // Hook attachment does NOT ride on the load succeeding: a failed one
       // leaves a live engine behind until the host lets go of it, and one
       // without its bridges looks completely normal.
-      this._attachHooks()
-      // After the hooks: what waited for this engine goes in now, and is to be heard.
-      if (this._engine) this._setPhase(this._engine.excalibur ? 'up' : 'none')
+      if (!this._isAhead) {
+        this._attachHooks()
+        // After the hooks: what waited for this engine goes in now, and is to be heard.
+        if (this._engine) this._setPhase(this._engine.excalibur ? 'up' : 'none')
+      }
     }
 
     // Active tool / tile / layer are pushed by the host
@@ -497,6 +541,7 @@ export class EngineController {
 
   /** Tear the engine down. Idempotent. */
   dispose(): void {
+    this._isAhead = false
     if (!this._engine) return
     this._setPhase('none')
     // Tear the Excalibur engine + bridge subscriptions down BEFORE
@@ -525,25 +570,19 @@ export class EngineController {
 
   /** Read the current camera zoom (1 = 100%) or `null` if no engine. */
   getCameraZoom(): number | null {
-    return this._engine?.getCameraZoom() ?? null
+    return this.engine?.getCameraZoom() ?? null
   }
 
   /** Apply an absolute zoom value to the camera. Returns `false` (untouched) if no engine. */
   applyZoom(zoom: number): boolean {
-    if (this._engine?.getCameraZoom() == null) return false
-    this._engine.setCameraZoom(zoom)
+    if (this.engine?.getCameraZoom() == null) return false
+    this.engine.setCameraZoom(zoom)
     return true
   }
 
-  /**
-   * Bump the camera zoom by `delta` (0.2 = +20%), see
-   * {@link calculateNextZoom}. In a run: one whole step.
-   */
-  stepZoom(delta: number): void {
-    if (this._engine?.stepPlayZoom(delta)) return
-    const current = this.getCameraZoom()
-    if (current == null) return
-    this.applyZoom(calculateNextZoom(current, delta))
+  /** So many steps nearer, or farther below 0, as World has them. `held` is a key that repeats itself. */
+  stepZoom(steps: number, held: boolean): void {
+    this.engine?.stepZoom(steps, held)
   }
 
   private _attachZoomHook(): void {

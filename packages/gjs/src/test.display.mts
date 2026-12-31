@@ -83,6 +83,7 @@ import releaseGesturesProbeSuite from './utils/release-gestures.probe.spec.js'
 import revealWordsProbeSuite from './utils/reveal-words.probe.spec.js'
 import swipePastFieldsProbeSuite from './utils/swipe-past-fields.probe.spec.js'
 import inputKindSuite from './utils/input-kind.gjs.spec.js'
+import keyRepeatSuite from './utils/key-repeat.gjs.spec.js'
 import lastFolderSuite from './utils/last-folder.gjs.spec.js'
 import signalScopeSuite from './utils/signal-scope.spec.js'
 
@@ -166,6 +167,7 @@ const PARTS = {
     engineHandSuite,
     signalScopeSuite,
     inputKindSuite,
+    keyRepeatSuite,
     lastFolderSuite,
   },
   // A map in a window: a screen with GL, and alone, because the canvas sets the clock of its process anew.
