@@ -30,7 +30,7 @@ export default async () => {
           expect(around).toStrictEqual(['map', 'The inn', 'inn'])
           expect([tool, selection]).toStrictEqual(['eraser', []])
           const [, view] = views[0] as [string, { zoom: number }]
-          expect(nearer).toBe(Math.round((view.zoom + 0.2) * 10) / 10)
+          expect(nearer).toBe(Math.floor(view.zoom) + 1)
         }
       },
       PATIENT,

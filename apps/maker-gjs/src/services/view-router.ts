@@ -7,6 +7,8 @@ import { modeForView, routeForView, type ViewName } from './view-mode-map.ts'
 export interface ViewRouterContext {
   /** The window's outer `Gtk.Stack`: welcome / shell / map / guest. */
   getRootStack(): Gtk.Stack
+  /** Show one of its pages without the fade. */
+  cutTo(page: string): void
   /** The project shell's `Adw.ViewStack`: world / library / game. */
   getShellStack(): Adw.ViewStack
   /** Current `win.mode` state, or `null` before the action is installed. */
@@ -37,15 +39,16 @@ export class ViewRouter {
     return (this.ctx.getShellStack().get_visible_child_name() as ViewName | null) ?? null
   }
 
-  setView(name: ViewName): void {
+  /** `atOnce`: the new page looks like the one before it, and nothing fades. */
+  setView(name: ViewName, atOnce = false): void {
     // The gjs Engine widget nulls out its Excalibur instance in
     // `vfunc_unmap` (so an off-screen map editor doesn't hold a GL
     // context), which leaves a cached reference pointing at a dead
     // wrapper. Forcing a fresh engine on re-entry sidesteps that.
     //
-    // `SceneEditorView` itself stays a child of `root_stack` throughout —
-    // only its mapped state changes, never its parent (REDESIGN.md § 10,
-    // risk 4).
+    // `SceneEditorView` itself stays where it is throughout, below
+    // `root_stack` — only its mapped state changes, never its parent
+    // (REDESIGN.md § 10, risk 4).
     if (this.currentView === 'map' && name !== 'map') {
       this.ctx.onLeaveSceneEditor()
     }
@@ -55,7 +58,8 @@ export class ViewRouter {
     // old page for a frame.
     const route = routeForView(name)
     if (route.shell) this.ctx.getShellStack().set_visible_child_name(route.shell)
-    this.ctx.getRootStack().set_visible_child_name(route.root)
+    if (atOnce) this.ctx.cutTo(route.root)
+    else this.ctx.getRootStack().set_visible_child_name(route.root)
 
     const targetMode = modeForView(name)
     if (!targetMode) return

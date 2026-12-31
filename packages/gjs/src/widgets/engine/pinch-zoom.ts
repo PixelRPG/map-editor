@@ -1,5 +1,5 @@
 import Gtk from '@girs/gtk-4.0'
-import { EDITOR_CONSTANTS, snapZoomToWholePixel, type ZoomRange } from '@pixelrpg/engine'
+import { EDITOR_CONSTANTS, PinchToBorder, restInside, type ZoomRange } from '@pixelrpg/engine'
 
 import { type ControlTouchHost, fingersOf } from './control-touch.ts'
 import { beginTwoFinger, pinchStep, stepTwoFinger, twoFingerDidMove, type TwoFingerState } from './touch-gesture.ts'
@@ -18,6 +18,10 @@ export interface PinchZoomHost extends ControlTouchHost {
   panCameraBy(screenDeltaX: number, screenDeltaY: number): void
   /** How far one may zoom, where it is not as on a map. */
   zoomRange?(): ZoomRange
+  /** The zoom beyond which a pinch leads to another page, `null` for none. */
+  borderOut?(): number | null
+  /** A pinch pulls at that border, or is over it, with the fingers around this point. */
+  cameToBorder?(at: 'reached' | 'through', x: number, y: number): void
 }
 
 const ZOOM_RANGE: ZoomRange = { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM }
@@ -52,6 +56,8 @@ export function attachPinchZoom(widget: Gtk.Widget, host: PinchZoomHost): Gtk.Ge
   const gesture = new Gtk.GestureZoom()
   let state: TwoFingerState | null = null
   let travel = 0
+  let border = new PinchToBorder(1, null, -1)
+  let isAtBorder = false
   /** The gesture's scale when a run was last asked to step; `null` for an editor's gesture. */
   let steppedAt: number | null = null
 
@@ -78,6 +84,8 @@ export function attachPinchZoom(widget: Gtk.Widget, host: PinchZoomHost): Gtk.Ge
     const [centreX, centreY] = centreOf()
     state = beginTwoFinger(host.getCameraZoom() ?? 1, centreX, centreY)
     travel = 0
+    border = new PinchToBorder(state.zoomAtBegin, host.borderOut?.() ?? null, -1)
+    isAtBorder = false
     steppedAt = host.isPlaying() ? 1 : null
     // Keeps the swipes of the widgets around the canvas off both fingers. It
     // does not end the engine's one-finger drag: the event bridge reads the
@@ -99,11 +107,16 @@ export function attachPinchZoom(widget: Gtk.Widget, host: PinchZoomHost): Gtk.Ge
     const [centreX, centreY] = centreOf()
     const step = stepTwoFinger(state, gesture.get_scale_delta(), centreX, centreY, range())
     state = step.state
-    host.zoomAboutPoint(step.zoom, step.anchorX, step.anchorY)
+    const { zoom, at } = border.to(step.zoom, host.borderOut?.() ?? null)
+    host.zoomAboutPoint(zoom, step.anchorX, step.anchorY)
     if (step.panX !== 0 || step.panY !== 0) {
       travel += Math.hypot(step.panX, step.panY)
       host.panCameraBy(step.panX, step.panY)
     }
+    const isNews = at === 'through' || (at === 'reached' && !isAtBorder)
+    isAtBorder = at !== null
+    if (at === 'through') state = null
+    if (at && isNews) host.cameToBorder?.(at, centreX, centreY)
   })
 
   // Spring to a whole-pixel scale once the fingers are gone. A pinch
@@ -122,8 +135,10 @@ export function attachPinchZoom(widget: Gtk.Widget, host: PinchZoomHost): Gtk.Ge
     travel = 0
     const zoom = host.getCameraZoom()
     if (zoom === null || began === null || steppedAt !== null) return
-    if (!twoFingerDidMove(travelled, began.zoomAtBegin, zoom)) return
-    const snapped = snapZoomToWholePixel(zoom, range())
+    const out = host.borderOut?.() ?? null
+    const isPulling = out !== null && zoom < out
+    if (!isPulling && !twoFingerDidMove(travelled, began.zoomAtBegin, zoom)) return
+    const snapped = restInside(zoom, out, range())
     if (snapped === zoom) return
     const [centreX, centreY] = centreOf()
     host.zoomAboutPoint(snapped, centreX, centreY)

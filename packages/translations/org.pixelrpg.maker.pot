@@ -9708,7 +9708,13 @@ msgstr ""
 msgid "Zoom in"
 msgstr ""
 
+msgid "Zoom on to build here"
+msgstr ""
+
 msgid "Zoom out"
+msgstr ""
+
+msgid "Zoom out to World"
 msgstr ""
 
 msgid "a forest"

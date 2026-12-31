@@ -1140,6 +1140,8 @@ the editor and do nothing in a run.
 
 In a run a pinch only asks for the next whole zoom step
 ([`runtime-modes.md`](runtime-modes.md#the-zoom-of-a-run)); the rest is the editor's.
+Out of a map it leads to World
+([`editor-architecture.md`](editor-architecture.md#where-world-draws-the-maps)).
 On release the zoom springs to the nearest whole-pixel level (the
 integers, and `1/n` below 1), measured in log space because zoom is
 multiplicative. A pinch otherwise lands on an arbitrary fraction, and
@@ -1313,8 +1315,8 @@ together statically and fails on a step with no performer.
 Three shapes of this are easy to get wrong:
 
 - **`sheetOpen` and `hasSelection` are gated on `inMap`, `running` is
-  not.** `shell_stack` and `root_stack` keep the scene editor's page
-  alive across a switch, so an expanded sheet on a *hidden* editor
+  not.** The scene editor lies below `root_stack` and stays alive
+  across a switch, so an expanded sheet on a *hidden* editor
   would otherwise swallow World's back. A run, by contrast, owns the
   whole window while it lasts — back stops it from anywhere.
 - **No key a text field uses is in `WINDOW_ACCELS`.** An application

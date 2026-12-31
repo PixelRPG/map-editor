@@ -65,6 +65,7 @@ import {
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { ProjectLoadInProgressError } from './project-load-in-progress.error.ts'
 import { ProjectScreenLoader } from './project-screen-loader.ts'
+import type { ZoomByWheel } from '../systems/camera-control.system.ts'
 import { type EngineBus, mapEventsOf } from '../utils/engine-bus.ts'
 import { formatError } from '../utils/format-error.ts'
 import { RunRecord } from '../utils/run-record.ts'
@@ -157,6 +158,8 @@ export interface ProjectLoaderHost {
   soundAssetRoot?(): string | undefined
   /** True when the person wants no animation; a music crossfade is then a cut. */
   reducedMotion?(): boolean
+  /** How the wheel zooms in the editor, see `EditorCamera.byWheel`. */
+  byWheel?: ZoomByWheel
   /** The person's volume, mute and caption wishes (device config); absent = the defaults. */
   audioSettings?(): AudioSettings | undefined
   /** The saves of the loaded project; absent or `null` = this host cannot save. */
@@ -1100,6 +1103,7 @@ export class ProjectLoader {
       credits: projectData ? shownCredits(projectData, this.loadedPictures()) : undefined,
       audio: this.audioForwarder,
       reducedMotion: () => this.host.reducedMotion?.() ?? false,
+      byWheel: this.host.byWheel,
       hud: () => this.resource?.data.ui?.hud,
     }
   }
@@ -1221,7 +1225,7 @@ export class ProjectLoader {
     this.resource?.debugInfo()
     this.host.events.emit(EngineEvent.PROJECT_LOADED, { projectPath, options })
 
-    const initialMapId = this.resource?.data.startup.initialMapId
+    const initialMapId = options?.initialMapId ?? this.resource?.data.startup.initialMapId
     if (initialMapId) {
       try {
         await this.loadMap(initialMapId, { leavesThings: options?.playsAtOnce })

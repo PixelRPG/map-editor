@@ -27,6 +27,14 @@ import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { notchesOf, WheelZoom } from '../utils/zoom.ts'
 
+/** The zoom after `notches` more of the wheel, in for a number above 0. */
+export type ZoomByWheel = (zoom: number, notches: number) => number
+
+function freely(): ZoomByWheel {
+  const wheel = new WheelZoom({ min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM })
+  return (zoom, notches) => wheel.turned(zoom, notches)
+}
+
 /** A wheel tells of lines, three for each notch. */
 const NOTCH_LINES = 3
 
@@ -69,8 +77,6 @@ export class CameraControlSystem extends System {
 
   private readonly subscriptions = new SubscriptionScope()
 
-  private readonly wheel = new WheelZoom({ min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM })
-
   private scene: Scene | null = null
 
   constructor(
@@ -78,6 +84,8 @@ export class CameraControlSystem extends System {
     private readonly mapResource: Pick<MapResource, 'mapData'>,
     /** Whether the person wants no animation; a change of step is then a cut. */
     private readonly reducedMotion: () => boolean = () => false,
+    /** The zoom of the editor after so many notches more; by default there is no page around the map. */
+    private readonly byWheel: ZoomByWheel = freely(),
   ) {
     super()
   }
@@ -129,7 +137,7 @@ export class CameraControlSystem extends System {
   private zoomByWheel(camera: Camera, { width, height }: Resolution, event: WheelEvent): void {
     const { deltaY, deltaMode, screenX, screenY } = event
     const notches = deltaMode === WheelDeltaMode.Pixel ? notchesOf(deltaY) : deltaY / NOTCH_LINES
-    const zoom = this.wheel.turned(camera.zoom, -notches)
+    const zoom = this.byWheel(camera.zoom, -notches)
     if (zoom === camera.zoom) return
     const nearer = 1 / camera.zoom - 1 / zoom
     camera.zoom = zoom

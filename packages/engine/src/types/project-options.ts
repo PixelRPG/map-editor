@@ -15,7 +15,7 @@ export interface ProjectLoadOptions {
    * the start map are built once, by that run, and not before for an editor nobody sees.
    */
   playsAtOnce?: boolean
-  /** Initial map ID to load */
+  /** The map to open first; absent = the one the game starts on. */
   initialMapId?: string
   /**
    * The project the host already holds, used as it is instead of a second

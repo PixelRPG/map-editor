@@ -36,11 +36,12 @@ export declare const InternalChildren: [
   "way_back_label",
   "way_back_button",
   "view_switcher_bar",
-  "scene_editor_view",
   "guest_view",
+  "scene_editor_view",
   "top_overlay",
   "connection_chip",
   "connection_label",
+  "border_hint",
   "narrow",
 ];
 
@@ -59,10 +60,11 @@ export interface Children {
   _way_back_label: Gtk.Label;
   _way_back_button: Gtk.Button;
   _view_switcher_bar: Adw.ViewSwitcherBar;
-  _scene_editor_view: GObject.Object;
   _guest_view: GObject.Object;
+  _scene_editor_view: GObject.Object;
   _top_overlay: Adw.ToastOverlay;
   _connection_chip: Gtk.Box;
   _connection_label: Gtk.Label;
+  _border_hint: Gtk.Revealer;
   _narrow: Adw.Breakpoint;
 }

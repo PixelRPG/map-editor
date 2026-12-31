@@ -1,50 +1,13 @@
 /**
- * Pure camera-zoom math used by `EngineController.stepZoom` (button/key
- * zoom) and its `onCameraZoomChanged` filter (OSD-label de-spam), pinned
- * independently of the gi-bound engine widget.
+ * What the readout says of the camera (`EngineController`'s
+ * `onCameraZoomChanged` filter), pinned independently of the gi-bound engine widget.
  */
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { ZOOM_MAX, ZOOM_MIN, calculateNextZoom, shouldReportZoomChange, ZoomReport } from './zoom-math.ts'
+import { shouldReportZoomChange, ZoomReport } from './zoom-math.ts'
 
 export default async () => {
-  await describe('calculateNextZoom', async () => {
-    await it('steps up by delta, rounded to one decimal', async () => {
-      expect(calculateNextZoom(1, 0.2)).toBe(1.2)
-      expect(calculateNextZoom(2, 0.2)).toBe(2.2)
-    })
-
-    await it('quantises to tenths (rounds independently each step)', async () => {
-      expect(calculateNextZoom(1.05, 0.001)).toBe(1.1)
-      expect(calculateNextZoom(1.234, 0.567)).toBe(1.8)
-      // 0.05 + 0.1 rounds to 0.2 — repeated steps != initial + Σdeltas.
-      expect(calculateNextZoom(0.05, 0.1)).toBe(0.2)
-    })
-
-    await it('clamps to the max bound', async () => {
-      expect(calculateNextZoom(7.9, 0.2)).toBe(ZOOM_MAX)
-      expect(calculateNextZoom(7.95, 0.1)).toBe(ZOOM_MAX)
-      expect(calculateNextZoom(10, 0)).toBe(ZOOM_MAX)
-    })
-
-    await it('goes on from every zoom a run can end with', async () => {
-      for (const zoom of [4, 5, 6]) {
-        expect([calculateNextZoom(zoom, 0.2), calculateNextZoom(zoom, -0.2)]).toStrictEqual([zoom + 0.2, zoom - 0.2])
-      }
-    })
-
-    await it('clamps to the min bound', async () => {
-      expect(calculateNextZoom(0.1, -0.05)).toBe(ZOOM_MIN)
-      expect(calculateNextZoom(0.2, -1)).toBe(ZOOM_MIN)
-      expect(calculateNextZoom(0, 0)).toBe(ZOOM_MIN)
-    })
-
-    await it('is a no-op for a zero delta on an in-range value', async () => {
-      expect(calculateNextZoom(1, 0)).toBe(1)
-    })
-  })
-
   await describe('shouldReportZoomChange', async () => {
     await it('reports only what the percent label shows', async () => {
       expect(shouldReportZoomChange(1, 1)).toBe(false)

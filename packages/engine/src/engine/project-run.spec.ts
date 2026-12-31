@@ -60,6 +60,11 @@ export default async () => {
       expect(game.engine.currentMapId).toBe('cave')
     })
 
+    await it('opens the map a host asks for first, and not the start map before it', async () => {
+      const game = await open((maps) => void delete maps.room, { initialMapId: 'cave' })
+      expect(game.engine.currentMapId).toBe('cave')
+    })
+
     await it('has every kind of edit in the next run, with the map left open', async () => {
       const game = await open()
       game.editAll()

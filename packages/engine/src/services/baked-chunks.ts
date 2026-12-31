@@ -1,7 +1,7 @@
 import { context2d } from './canvas-2d.ts'
 import { pixelsOf, type SheetPixels } from './sheet-pixels.ts'
-import { Color, type ExcaliburGraphicsContext, Sprite, vec, type Tile, type TileMap } from 'excalibur'
-import type { BakedChunksComponent, ChunkSlot } from '../components/baked-chunks.component.ts'
+import { Color, type ExcaliburGraphicsContext, type Scene, Sprite, vec, type Tile, type TileMap } from 'excalibur'
+import { BakedChunksComponent, type ChunkSlot } from '../components/baked-chunks.component.ts'
 import {
   chunkRangeOfRect,
   boxDownscale,
@@ -472,6 +472,7 @@ export function drawBakedChunks(
   )
 
   baked.liveInSight.length = 0
+  baked.isUnfinished = false
   for (let cy = view.y0; cy < view.y1; cy++) {
     for (let cx = view.x0; cx < view.x1; cx++) {
       const index = cy * grid.chunkColumns + cx
@@ -483,7 +484,10 @@ export function drawBakedChunks(
       const worldH = slot.height << shown
       const x = mapX + cx * chunkW
       const y = mapY + cy * chunkH
-      if (!slot.canvas && slot.placeholder) ctx.drawRectangle(vec(x, y), worldW, worldH, slot.placeholder)
+      if (!slot.canvas && slot.placeholder) {
+        ctx.drawRectangle(vec(x, y), worldW, worldH, slot.placeholder)
+        baked.isUnfinished = true
+      }
       if (slot.canvas) ctx.drawImage(slot.canvas, 0, 0, slot.width, slot.height, x, y, worldW, worldH)
       if (slot.live.length > 0) baked.liveInSight.push(slot)
       for (let i = 0; i < slot.live.length; i++) drawTileLive(map, slot.live[i], ctx, elapsed, overlap)
@@ -493,4 +497,10 @@ export function drawBakedChunks(
   for (let l = 0; l < LOD_LEVELS; l++) {
     if (l !== level && baked.hasLevel(l) && now - baked.lastUsed[l] > EVICT_AFTER_MS) baked.evictLevel(l)
   }
+}
+
+/** Whether the last frame showed the tiles in sight themselves, and no flat colour in their place. */
+export function isMapDrawn(scene: Scene): boolean {
+  const planes = scene.world.entities.flatMap((entity) => entity.get(BakedChunksComponent) ?? [])
+  return planes.length > 0 && planes.every(({ isUnfinished }) => !isUnfinished)
 }

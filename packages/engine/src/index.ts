@@ -1,6 +1,7 @@
 export * from './commands/index.ts'
 export * from './components/index.ts'
 export * from './engine.ts'
+export type { WayOut } from './engine/editor-camera.ts'
 export * from './entity/index.ts'
 export * from './format/index.ts'
 export * from './game-systems/index.ts'

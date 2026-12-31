@@ -308,10 +308,17 @@ export interface SeenMap {
  * Which spot of a map somebody looks into: what they `tapped`, or the middle of
  * what they see of it, with its place `at` in the space of the view. `null` when they do not see it, or as a whole: World shows
  * a small map as large as this by itself, so its zoom says nothing about a wish.
+ * Whoever `zoomedThere` had one.
  */
-export function spotLookedAt(map: SeenMap, view: SceneRect, zoom: number, tapped: Point | null): MapSpot | null {
+export function spotLookedAt(
+  map: SeenMap,
+  view: SceneRect,
+  zoom: number,
+  tapped: Point | null,
+  zoomedThere = false,
+): MapSpot | null {
   const { body, laid, corner } = map
-  if (!isDrawn(body) || (body.w <= view.w && body.h <= view.h)) return null
+  if (!isDrawn(body) || (!zoomedThere && body.w <= view.w && body.h <= view.h)) return null
   const [left, right] = [Math.max(body.x, view.x), Math.min(body.x + body.w, view.x + view.w)]
   const [top, bottom] = [Math.max(body.y, view.y), Math.min(body.y + body.h, view.y + view.h)]
   if (right <= left || bottom <= top) return null

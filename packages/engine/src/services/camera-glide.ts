@@ -15,6 +15,7 @@ export class CameraGlide {
   constructor(
     camera: Pick<Camera, 'pos' | 'zoom'>,
     private readonly to: Point2,
+    private readonly waits: () => boolean = () => false,
   ) {
     this.from = { x: camera.pos.x, y: camera.pos.y }
     this.last = { ...this.from, zoom: camera.zoom }
@@ -24,6 +25,7 @@ export class CameraGlide {
   goOn(camera: Pick<Camera, 'pos' | 'zoom'>, elapsedMs: number): boolean {
     const { from, to, last } = this
     if (camera.pos.x !== last.x || camera.pos.y !== last.y || camera.zoom !== last.zoom) return false
+    if (this.elapsed === 0 && this.waits()) return true
     this.elapsed += elapsedMs
     const left = Math.max(0, 1 - this.elapsed / GLIDE_MS) ** 3
     camera.pos = new Vector(to.x + (from.x - to.x) * left, to.y + (from.y - to.y) * left)

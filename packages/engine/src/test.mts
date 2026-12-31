@@ -554,6 +554,7 @@ import playerInputSuite from './utils/player-input.spec.js'
 import spriteSetUtilsSuite from './utils/sprite-set.utils.spec.js'
 import subscriptionRegistrySuite from './utils/subscription-registry.spec.js'
 import zoomSuite from './utils/zoom.spec.js'
+import zoomBorderSuite from './utils/zoom-border.spec.js'
 
 const PARTS = {
   first: {
@@ -683,6 +684,7 @@ const PARTS = {
     pieceRowSuite,
     playerInputSuite,
     zoomSuite,
+    zoomBorderSuite,
     routeOverlaySystemSuite,
   },
   second: {

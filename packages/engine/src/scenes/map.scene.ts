@@ -57,6 +57,7 @@ import {
   RouteOverlaySystem,
   SelectionHighlightSystem,
   TileEditorSystem,
+  type ZoomByWheel,
 } from '../systems/index.ts'
 import type {
   CharacterDefinition,
@@ -170,6 +171,8 @@ export interface MapSceneOptions {
   audio?: AudioPlayer
   /** True when the person wants no animation. */
   reducedMotion?: () => boolean
+  /** How the wheel zooms in the editor, where the host has a page around the map. */
+  byWheel?: ZoomByWheel
   /** The project's `ui.hud` as it is now; the one setting a run does not keep from its start. */
   hud?: () => UiHud | undefined
   /** Per-system settings (`GameProjectData.gameSystems[id].config`). */
@@ -341,7 +344,7 @@ export class MapScene extends Scene {
       // `POINTER_DRAG_*`. First, so its `onInitialize` registers the producers
       // ahead of the tile-editor / camera consumers.
       new PointerGestureSystem(events),
-      new CameraControlSystem(events, mapResource, options.reducedMotion),
+      new CameraControlSystem(events, mapResource, options.reducedMotion, options.byWheel),
       new PictureBorderSystem(),
       new MapEdgeSystem(mapResource),
       new TileEditorSystem(events),

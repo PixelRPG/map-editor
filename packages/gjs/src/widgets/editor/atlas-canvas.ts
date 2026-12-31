@@ -4,7 +4,16 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
-import { type GameProjectResource, notchesOf, WheelZoom } from '@pixelrpg/engine'
+import {
+  type AtBorder,
+  beyondBorder,
+  borderInto,
+  type GameProjectResource,
+  notchesOf,
+  PinchToBorder,
+  stepToBorder,
+  WheelToBorder,
+} from '@pixelrpg/engine'
 import type { SampleScene, SampleTeleport } from '../../__demo__/world-sample'
 import { discard, signalsOf } from '../../utils/discard.ts'
 import { pointIn } from '../../utils/point-in.ts'
@@ -24,6 +33,7 @@ import {
 import Template from './atlas-canvas.blp'
 import {
   ATLAS_OWN_SIZE,
+  ATLAS_ZOOM_MAX,
   ATLAS_ZOOM_RANGE,
   boundsOf,
   clampAtlasZoom,
@@ -85,6 +95,25 @@ export interface AtlasCamera {
   x: number
   y: number
 }
+
+/** What lies behind a map that fills the page, where zooming in leads. */
+export interface MapWayIn {
+  /** Whether one may go there now; else the zoom goes on as if there were nothing. */
+  mayEnter(): boolean
+  /** The hand came to the border of a map, or over it with the wheel, a key or a pinch. */
+  came(at: Exclude<AtBorder, null>, mapId: string): void
+}
+
+/** A map one zooms towards, and the zoom beyond which one is in it. */
+interface MapAhead {
+  readonly id: string
+  readonly border: number
+}
+
+/** How far before that border a map counts as {@link AtlasCanvas.mapAhead}. */
+const AHEAD = 0.5
+
+const now = () => GLib.get_monotonic_time() / 1000
 
 /** What the camera shows by itself: the whole world, or the map the game starts on and what lies around it. */
 type Frame = 'all' | 'start'
@@ -222,7 +251,16 @@ export class AtlasCanvas extends Adw.Bin {
   private _pinchAt: { x: number; y: number } | undefined
   /** The zoom coming to rest after a pinch. */
   private _resting: Adw.TimedAnimation | null = null
-  private readonly _wheel = new WheelZoom(ATLAS_ZOOM_RANGE)
+  private readonly _wheel = new WheelToBorder(ATLAS_ZOOM_RANGE, 1)
+  private _pinch = new PinchToBorder(1, null, 1)
+  /** What the pinch that is on came to; over the border it has nothing more to say. */
+  private _pinchCame: AtBorder = null
+  /** Where one zoomed last, in the viewport; `undefined` is its middle. */
+  private _zoomedAt: { x: number; y: number } | undefined
+  /** Whether the last zoom by hand was nearer. */
+  private _isGoingIn = false
+  /** Where zooming in leads, for a host that has the maps themselves. */
+  wayIn: MapWayIn | null = null
   /** The map a double tap is opening, and where on it that was. */
   private _tapped: { sceneId: string; x: number; y: number } | null = null
   /** Scroll offsets captured at pan start, so the drag delta is absolute. */
@@ -462,13 +500,69 @@ export class AtlasCanvas extends Adw.Bin {
    * world smaller than the window stays in its middle instead.
    */
   setZoom(zoom: number, anchor?: { x: number; y: number }): void {
+    this._isGoingIn = false
     this._stopResting()
     this._zoomTo(zoom, anchor)
   }
 
-  /** So many steps nearer, or farther below 0; beyond a map's own size each is a whole one. */
-  stepZoom(steps: number, factor: number, anchor?: { x: number; y: number }): void {
-    this.setZoom(steppedZoom(this._zoom, steps, factor), anchor)
+  /**
+   * So many steps nearer, or farther below 0; beyond a map's own size each is a
+   * whole one. `held` is a key that repeats itself.
+   */
+  stepZoom(steps: number, held = false): void {
+    const ahead = this._mapAt()
+    const zoom = this._zoom / ATLAS_OWN_SIZE
+    const step = stepToBorder(zoom, { steps, held }, ATLAS_ZOOM_RANGE, ahead?.border ?? null, 1)
+    this._zoomByHand(step.zoom * ATLAS_OWN_SIZE)
+    if (ahead && step.at) this.wayIn?.came(step.at, ahead.id)
+  }
+
+  /** The map under `anchor`, or in the middle of the view, if zooming in leads into it. */
+  private _mapAt(anchor?: { x: number; y: number }): MapAhead | null {
+    if (!this.wayIn?.mayEnter() || !this._hasPage || [...this._cards.values()].some((card) => card.isDragging))
+      return null
+    const { x, y, w, h } = this.viewportRect()
+    const at = { x: x + (anchor?.x ?? w / 2), y: y + (anchor?.y ?? h / 2) }
+    for (const [id, body] of this._drawn) {
+      const laid = this._laid.get(id)
+      if (!laid || at.x < body.x || at.y < body.y || at.x >= body.x + body.w || at.y >= body.y + body.h) continue
+      const map = { width: laid.w * ATLAS_OWN_SIZE, height: laid.h * ATLAS_OWN_SIZE }
+      return { id, border: borderInto(map, { width: w, height: h }) }
+    }
+    return null
+  }
+
+  /** The map one is about to zoom into, `null` while that is some way off. */
+  get mapAhead(): string | null {
+    if (!this._isGoingIn) return null
+    const ahead = this._mapAt(this._zoomedAt)
+    const zoom = this._zoom / ATLAS_OWN_SIZE
+    return ahead && zoom >= Math.max(1, ahead.border * AHEAD) ? ahead.id : null
+  }
+
+  /** Whether a pinch comes to rest right now. */
+  get isEasing(): boolean {
+    return this._resting?.state === Adw.AnimationState.PLAYING
+  }
+
+  /** Whether one still looks into this map; whoever turned back or went elsewhere does not want it any more. */
+  isStillAt(mapId: string): boolean {
+    const ahead = this._mapAt(this._zoomedAt)
+    return ahead?.id === mapId && this._zoom / ATLAS_OWN_SIZE >= ahead.border - 1e-6
+  }
+
+  /** The turn of the wheel that led back here goes on, and is not meant for World. */
+  swallowWheel(): void {
+    this._wheel.swallow(-1)
+    this.add_tick_callback(() => this._wheel.arrived(now()))
+  }
+
+  /** Go on to `zoom`, in own sizes of a map, about the point of the window `at`. */
+  easeTo(zoom: number, at: { x: number; y: number } | null): void {
+    this._whenAllocated(() => {
+      const root = this.get_root() as Gtk.Widget | null
+      this._easeTo(zoom * ATLAS_OWN_SIZE, (at && root && pointIn(root, this._scroller, at)) || undefined)
+    })
   }
 
   /**
@@ -487,11 +581,17 @@ export class AtlasCanvas extends Adw.Bin {
 
   /** Beyond a map's own size a pinch ends at whole px. */
   private _restZoom(): void {
-    const [from, to] = [this._zoom, restingZoom(this._zoom)]
-    if (from === to) return
-    const anchor = this._pinchAt
+    if (this._pinchCame === 'through') return
+    const border = this._pinchCame && this._mapAt(this._pinchAt)?.border
+    const most = border ? Math.max(border * ATLAS_OWN_SIZE, this._pinchBase) : ATLAS_ZOOM_MAX
+    this._easeTo(restingZoom(Math.min(this._zoom, most)), this._pinchAt)
+  }
+
+  private _easeTo(to: number, anchor?: { x: number; y: number }): void {
+    const from = this._zoom
     this._stopResting()
-    const target = Adw.CallbackAnimationTarget.new((value) => this._zoomTo(value, anchor))
+    if (from === to) return
+    const target = Adw.CallbackAnimationTarget.new((value) => this._zoomTo(value, anchor, Number.POSITIVE_INFINITY))
     this._resting = Adw.TimedAnimation.new(this, from, to, REST_ZOOM_MS, target) as Adw.TimedAnimation
     this._resting.play()
   }
@@ -502,8 +602,9 @@ export class AtlasCanvas extends Adw.Bin {
     resting?.pause()
   }
 
-  private _zoomTo(zoom: number, anchor?: { x: number; y: number }): void {
-    const clamped = clampAtlasZoom(zoom)
+  /** `most`: only what leads into a map goes beyond the usual limit. */
+  private _zoomTo(zoom: number, anchor?: { x: number; y: number }, most = ATLAS_ZOOM_MAX): void {
+    const clamped = zoom > ATLAS_ZOOM_MAX ? Math.min(most, zoom) : clampAtlasZoom(zoom)
     if (clamped === this._zoom) return
     const { w, h } = this._seen
     const view = zoomedView(this._view, anchor ?? { x: w / 2, y: h / 2 }, this._zoom, clamped)
@@ -575,14 +676,14 @@ export class AtlasCanvas extends Adw.Bin {
   /**
    * Which spot of a map somebody looks into, to open it there; `null` when they
    * look at it as a whole, or elsewhere. While a double tap opens a map it is
-   * what was tapped.
+   * what was tapped. Whoever `zoomedThere` always looks at a spot.
    */
-  spotOf(sceneId: string): MapSpot | null {
+  spotOf(sceneId: string, zoomedThere = false): MapSpot | null {
     const map = this._seenMap(sceneId)
     const root = this.get_root() as Gtk.Widget | null
     if (!map || !root || !this.get_mapped()) return null
     const tapped = this._tapped?.sceneId === sceneId ? this._tapped : null
-    const spot = spotLookedAt(map, this._clearView(), this._zoom, tapped)
+    const spot = spotLookedAt(map, this._clearView(), this._zoom, tapped, zoomedThere)
     if (!spot) return null
     const { x, y } = this.viewportRect()
     const at = pointIn(this._scroller, root, { x: spot.at.x - x, y: spot.at.y - y })
@@ -592,9 +693,16 @@ export class AtlasCanvas extends Adw.Bin {
   /**
    * Somebody comes back from the map, where they saw `spot`. World keeps its
    * zoom; where the map was shown in the same size, it also stays in its place.
+   * Whoever `zoomedOut` of it finds it as large and in the same place.
    */
-  comeBack(sceneId: string, spot: MapSpot | null): void {
+  comeBack(sceneId: string, spot: MapSpot | null, zoomedOut = false): void {
+    this._isGoingIn = false
     this._whenAllocated(() => {
+      if (spot && zoomedOut) {
+        this._stopResting()
+        this._zoomTo(spot.zoom * ATLAS_OWN_SIZE)
+        this._frame = null
+      }
       const root = this.get_root() as Gtk.Widget | null
       const map = this._seenMap(sceneId)
       const isSameSize = spot && Math.abs(spot.zoom * ATLAS_OWN_SIZE - this._zoom) < 1e-6
@@ -606,7 +714,7 @@ export class AtlasCanvas extends Adw.Bin {
       this._frame = null
       const { x, y, ...page } = viewWithSpot(map, spot, place, this._page)
       const view = { x: x - this._origin.x, y: y - this._origin.y, ...page }
-      this._relayout((cards) => settled(view, [...cards.values()]))
+      this._relayout((cards) => (zoomedOut ? view : settled(view, [...cards.values()])))
       this.emit('camera-changed')
     })
   }
@@ -845,12 +953,16 @@ export class AtlasCanvas extends Adw.Bin {
     this._signals.connect(pinch, 'begin', () => {
       this._stopResting()
       this._pinchBase = this._zoom
+      this._pinchCame = null
+      this._pinch = new PinchToBorder(
+        this._zoom / ATLAS_OWN_SIZE,
+        this._mapAt(this._pinchAnchor(pinch))?.border ?? null,
+        1,
+      )
     })
     this._signals.connect(pinch, 'end', () => this._restZoom())
     this._signals.connect(pinch, 'scale-changed', (gesture: Gtk.GestureZoom, scale: number) => {
-      this._noteMove()
-      this._pinchAt = this._pinchAnchor(gesture)
-      this.setZoom(this._pinchBase * scale, this._pinchAt)
+      this._pinchTo(scale, this._pinchAnchor(gesture))
     })
 
     const scroll = this._ensureScrollController()
@@ -1310,7 +1422,35 @@ export class AtlasCanvas extends Adw.Bin {
   }
 
   private _zoomByWheel(notches: number, anchor?: { x: number; y: number }): void {
-    this.setZoom(this._wheel.turned(this._zoom / ATLAS_OWN_SIZE, notches) * ATLAS_OWN_SIZE, anchor)
+    const ahead = this._mapAt(anchor)
+    const { zoom, at } = this._wheel.turned(this._zoom / ATLAS_OWN_SIZE, notches, ahead?.border ?? null, now())
+    this._zoomByHand(zoom * ATLAS_OWN_SIZE, anchor)
+    if (ahead && at) this.wayIn?.came(at, ahead.id)
+  }
+
+  private _zoomByHand(zoom: number, anchor?: { x: number; y: number }, most?: number): void {
+    // At the border it is nearer that one wants, though nothing moves.
+    if (zoom !== this._zoom) this._isGoingIn = zoom > this._zoom
+    this._zoomedAt = anchor
+    this._stopResting()
+    this._zoomTo(zoom, anchor, most)
+  }
+
+  private _pinchTo(scale: number, anchor?: { x: number; y: number }): void {
+    if (this._pinchCame === 'through') return
+    this._noteMove()
+    this._pinchAt = anchor
+    const ahead = this._mapAt(anchor)
+    const wanted = (this._pinchBase * scale) / ATLAS_OWN_SIZE
+    const { zoom, at } = this._pinch.to(wanted, ahead?.border ?? null)
+    this._zoomByHand(zoom * ATLAS_OWN_SIZE, anchor, at ? Number.POSITIVE_INFINITY : undefined)
+    const isNews = at !== this._pinchCame
+    this._pinchCame = at
+    if (!ahead || !at || !isNews) return
+    if (at === 'through') {
+      this._easeTo(beyondBorder(Math.max(ahead.border, this._pinchBase / ATLAS_OWN_SIZE), 1) * ATLAS_OWN_SIZE, anchor)
+    }
+    this.wayIn?.came(at, ahead.id)
   }
 
   /** The pinch centre, already in the scroller's (viewport) coordinates. */

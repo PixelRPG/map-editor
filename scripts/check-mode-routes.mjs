@@ -260,7 +260,7 @@ function stackPages(source, stack, type) {
       hasTitle: /\btitle:\s*(?:_\()?"/.test(clean),
       hasIcon: /\bicon-name:\s*"/.test(clean),
       childId: clean.match(/\bchild:\s*\$\w+\s+(\w+)\s*\{/)?.[1] ?? null,
-      childType: clean.match(/\bchild:\s*(\$\w+)/)?.[1] ?? null,
+      body: clean,
     })
   }
   return pages
@@ -496,19 +496,24 @@ for (const page of shellPages) {
     )
 }
 
-// 11. The map editor is a permanent `root_stack` child. The engine tears
-//     its Excalibur instance down in `vfunc_unroot`, so moving the view
-//     between stacks — or nesting it where a parent can be replaced —
-//     kills the loop for good (REDESIGN.md § 10, risk 4).
+// 11. The map editor lies below `root_stack` for good, in the same overlay.
+//     The engine tears its Excalibur instance down in `vfunc_unroot`, so
+//     moving the view — or nesting it where a parent can be replaced —
+//     kills the loop for good (REDESIGN.md § 10, risk 4). Its page of the
+//     stack is empty: anything on it would cover the map and take its taps.
 const mapPage = rootPages.find((p) => p.name === 'map')
 if (!mapPage) {
-  fail(`${WINDOW_BLP}: no Gtk.StackPage named "map" — the scene editor must be a direct root_stack page`)
-} else if (mapPage.childType !== '$SceneEditorView') {
-  fail(
-    `${WINDOW_BLP}: root_stack page "map" has child ${mapPage.childType ?? '(none)'} rather than $SceneEditorView — ` +
-      "the scene editor must be rooted there for the app's lifetime, never reparented.",
-  )
+  fail(`${WINDOW_BLP}: no Gtk.StackPage named "map" — nothing would let the scene editor below root_stack be seen`)
+} else if (!/\bchild:\s*Adw\.Bin\s*\{\s*\}\s*;/.test(mapPage.body)) {
+  fail(`${WINDOW_BLP}: root_stack page "map" must be an empty Adw.Bin — it covers the scene editor below the stack`)
 }
+const editorBelowPages =
+  /\bGtk\.Overlay\s*\{\s*\[overlay\]\s*\$SceneEditorView\s+scene_editor_view\s*\{(?:[^{}]|\{[^{}]*\})*\}\s*child:\s*Gtk\.Stack\s+root_stack\s*\{/
+if (!editorBelowPages.test(stripComments(windowBlp)))
+  fail(
+    `${WINDOW_BLP}: $SceneEditorView is not an overlay child of the Gtk.Overlay around root_stack — ` +
+      "it must be rooted there for the app's lifetime, never reparented.",
+  )
 
 // 12. Every shell destination carries the roster chip at its header end.
 //     "Who else is here" is a property of the session, not of the map, so

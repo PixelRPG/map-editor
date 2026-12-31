@@ -119,3 +119,13 @@ toastoverlay.messages > toast.see-through {
   padding: 6px 12px;
   border-radius: 10px;
 }
+
+/* A map may be drawn below World already; the pages of a game have no ground of their own. */
+.covers-map {
+  background-color: var(--window-bg-color);
+}
+
+.border-hint {
+  padding: 6px 14px;
+  border-radius: 99px;
+}

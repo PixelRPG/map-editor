@@ -77,7 +77,7 @@ One vocabulary, chosen for the child (the interaction concept's §7); code keeps
 
 | UI word | Code term |
 |---|---|
-| **World** (switcher destination) | the atlas (`AtlasView`, the `world` page of `shell_stack`, every `MapData` as a card) plus the scene editor (`SceneEditorView`, the `map` page of `root_stack`) — one destination, two pages, both `modeForView(...) === 'world'` |
+| **World** (switcher destination) | the atlas (`AtlasView`, the `world` page of `shell_stack`, every `MapData` as a card) plus the scene editor (`SceneEditorView`, below `root_stack` and seen on its `map` page) — one destination, two pages, both `modeForView(...) === 'world'` |
 | **Map** | `MapData`, `maps/*.json`, and everything the code still calls a *scene* (`win.open-scene`, `SceneNavigator`, `currentSceneId`) |
 | **Library** (switcher destination) | `LibraryView`: three chip pages over the entity library + the sprite sets — reached by `win.mode('library')` + `win.library-chip` |
 | **Characters** (Library chip) | `CastView` / `CastController`: the `character`-template subset of `entityLibrary`, as `CharacterDefinition` view models |

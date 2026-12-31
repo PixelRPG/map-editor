@@ -71,7 +71,6 @@ import { booleanState, type StatefulWindowActions, stringState } from '../action
 import { installTileActions } from '../actions/tile-actions.ts'
 import { installViewActions } from '../actions/view-actions.ts'
 import { presentShortcutsDialog } from './shortcuts-dialog.ts'
-import { installZoomActions } from '../actions/zoom-actions.ts'
 import { type ActionDescriptor, describeActions, requireActionGroup } from '../services/action-inspector.ts'
 import { AssistantStateService } from '../services/assistant-state.service.ts'
 import { pushedPageFor } from '../services/back-order.ts'
@@ -231,6 +230,7 @@ import { doForFigure, type FigureDeed, type FigureOutcome } from '../services/fi
 import { type KeptStep, stepNow, takeFromFigure } from '../services/figure-pictures.ts'
 import { spriteSetLabel } from '../services/figures.ts'
 import { whenCalm } from '../services/when-calm.ts'
+import { WorldAndMap } from '../services/world-and-map.ts'
 
 // Force registration so the `$PixelRpgLibraryView` / `$PixelRpgGameView`
 // references in the blueprint resolve at parse time.
@@ -262,8 +262,8 @@ export interface DebugStatus {
   /** Whether the window is currently mapped (visible). */
   mapped: boolean
   /**
-   * Whether `SceneEditorView` still sits where it was built: parented by
-   * `root_stack` and rooted in this window.
+   * Whether `SceneEditorView` still sits where it was built: below
+   * `root_stack` in the same overlay and rooted in this window.
    *
    * It is the one widget in the tree that must NEVER be reparented. The
    * gjs `Engine` tears its Excalibur instance down in `vfunc_unroot`, and
@@ -396,6 +396,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   declare _guest_view: GuestView
   declare _game_view: GameView
   declare _root_stack: Gtk.Stack
+  declare _border_hint: Gtk.Revealer
   declare _view_switcher_bar: Adw.ViewSwitcherBar
   declare _shell_stack: Adw.ViewStack
   declare _toast_overlay: Adw.ToastOverlay
@@ -515,6 +516,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       // unlike the options it never has to be re-applied later.
       engine.setLocalPlayerId(this._playerId)
       engine.setCanQuit(true)
+      this._worldAndMap.wire(engine)
       return engine
     },
     () => this._loadedProject?.resource.data,
@@ -609,6 +611,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   })
   private readonly _router = new ViewRouter({
     getRootStack: () => this._root_stack,
+    cutTo: (page) => this._root_stack.set_visible_child_full(page, Gtk.StackTransitionType.NONE),
     getShellStack: () => this._shell_stack,
     getMode: () => (this._actions ? stringState(this._actions.mode) : null),
     // set_state (not change_state) so the change-state handler doesn't
@@ -648,6 +651,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     projectPath: () => this._loadedProject?.projectPath ?? null,
     activeLayerId: () => this._scene_editor_view.chosenLayerId,
     following: () => this._collabPresenceCtl.followedPeerId != null,
+    isFading: () => this._worldAndMap.isFading,
   })
   /** How this person likes the long lists; nobody else sees it. */
   private readonly _listMemory: ListMemory = storedListMemory(() => this._loadedProject?.projectPath ?? null)
@@ -726,7 +730,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     mapView: () => this._scene_editor_view,
     page: () => this._router.currentView,
     friend: () => this._friendNow(),
-    leaveMap: () => this._leaveMap(),
+    leaveMap: () => this._worldAndMap.leaveMap(),
     worldShown: () => this._deletedPages.refresh(),
     listShown: () => this._mapSettings.say(),
     mapsChanged: ({ added }) => {
@@ -734,6 +738,22 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       // Whoever made it is on it already.
       if (added) this._collabPresenceCtl.catchUp()
     },
+  })
+  private readonly _worldAndMap: WorldAndMap = new WorldAndMap({
+    window: this,
+    engines: this._engineCtl,
+    router: this._router,
+    scenes: this._scenes,
+    places: this._places,
+    parts: () => ({
+      pages: this._root_stack,
+      shell: this._shell_stack,
+      editor: this._scene_editor_view,
+      atlas: this._atlas_view,
+      hint: this._border_hint,
+    }),
+    projectPath: () => this._loadedProject?.projectPath ?? null,
+    isTestRunOn: () => this._isTestRunOn(),
   })
   private readonly _mapVerbs: MapVerbs = new MapVerbs({
     window: this,
@@ -1049,7 +1069,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._showGames()
       this._router.setView('welcome')
     },
-    invalidateEngine: () => this._engineCtl.invalidateCache(),
+    invalidateEngine: () => {
+      this._worldAndMap.projectChanged()
+      this._engineCtl.invalidateCache()
+    },
     disposeEngine: () => this._disposeEngine(),
     leaveSession: () => this._session.leave(),
     detachCollab: () => this._projectStore.setCollabSession(null),
@@ -1088,6 +1111,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
           'guest_view',
           'game_view',
           'root_stack',
+          'border_hint',
           'view_switcher_bar',
           'shell_stack',
           'toast_overlay',
@@ -1159,6 +1183,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     private readonly _playerOptions: PlayerOptionsService,
   ) {
     super({ application })
+    this._worldAndMap.putBelow()
     rememberLastFocus(this)
     quitOverDialogs(this, () => application.activate_action('quit', null))
     speakInDialogs(this, () => this._toasts.dialogChanged())
@@ -1468,6 +1493,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     // The map follows each stroke; what is in the hand stays there.
     this._projectStore.on('picture-changed', ({ spriteSetId }) => {
       this._engineCtl.engine?.pictureChanged(spriteSetId)
+      this._worldAndMap.projectChanged()
       refreshBrushes()
     })
     // Whatever an Undo in a toast would write over, whoever changed it.
@@ -1683,6 +1709,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this.signals.connect(this, 'notify::low', () => this._fitWindowButtons())
     this._fitWindowButtons()
     this._places.start()
+    this._worldAndMap.start(this.signals)
     this._toasts.followMap(this.signals)
     keepFocusOutOfToasts(this, () => this._top_overlay.get_parent(), this.signals)
 
@@ -1720,7 +1747,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this._showGames()
 
     this.signals.connect(this._atlas_view, 'scene-opened', (_v: AtlasView, id: string) => {
-      this._openFromWorld(id)
+      this._worldAndMap.openFromWorld(id)
     })
     this.signals.connect(this._atlas_view, 'scene-selected', (_v: AtlasView, id: string) => {
       this._mapVerbs.picked(id)
@@ -1932,6 +1959,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this._liveRefresh.stop()
     this.saveEdits()
     this._places.stop()
+    this._worldAndMap.stop()
     if (this._placeTimer) clearTimeout(this._placeTimer)
     this._placeTimer = null
     if (this._tidyTimer) clearInterval(this._tidyTimer)
@@ -1962,13 +1990,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   /** The map, the names of the pages above the one that is open, or the start page itself. */
   private _keyboardHome(): Gtk.Widget | null {
     if (this._router.currentView === 'map') return this._engineCtl.engine
-    const page = this._shownPage()
+    const page = this._worldAndMap.shownPage
     return (page && shownSwitcher(page)) ?? shownSwitcher(this._view_switcher_bar) ?? page
-  }
-
-  private _shownPage(): Gtk.Widget | null {
-    const page = this._root_stack.get_visible_child()
-    return this._root_stack.get_visible_child_name() === 'shell' ? this._shell_stack.get_visible_child() : page
   }
 
   /**
@@ -2167,7 +2190,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       setLibraryChip: (chip) => this._landOnChip(chip),
       setGameSection: (section) => this._game_view.openSection(section),
       selectedSceneId: () => this._scenes.selectedAtlasSceneId,
-      openScene: (sceneId) => this._openFromWorld(sceneId),
+      openScene: (sceneId) => this._worldAndMap.openFromWorld(sceneId),
       selectScene: (sceneId) => this._mapVerbs.select(sceneId),
       showInWorld: (sceneId) => {
         this._router.setView('world')
@@ -2182,7 +2205,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         this._scene_editor_view.focusFirstSteps()
       },
       leaveMap: () => {
-        if (this._router.currentView !== 'map' || !this._find.goBack()) this._leaveMap()
+        if (this._router.currentView !== 'map' || !this._find.goBack()) this._worldAndMap.leaveMap()
       },
       find: () => {
         if (this._isTestRunOn()) this._toasts.showToast(_('Stop the game first.'))
@@ -2215,22 +2238,11 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       sayGone: (name, words, byPeer) => this._toasts.sayGone(name, words, byPeer),
     })
 
-    installZoomActions(group, {
-      targetsAtlas: () => this._router.currentView === 'world',
-      sheet: () => {
-        if (this._router.currentView === 'library') return this._library_view.tilesView.sheetZoom
-        // Beside a map the keys are the map's, unless somebody went to the tiles by keys.
-        const focus = this.get_focus()
-        return focus instanceof TileSheet ? focus.zoom : null
-      },
-      stepAtlasZoom: (delta) => this._atlas_view.stepZoom(delta),
-      resetAtlasZoom: () => this._atlas_view.resetZoom(),
-      fitAtlas: () => this._atlas_view.fitAtlas(),
-      stepEngineZoom: (delta) => this._stepZoom(delta),
-      resetEngineZoom: () => {
-        this._engineCtl.engine?.resetZoom()
-        this._scene_editor_view.setZoom(this._engineCtl.getCameraZoom() ?? 1)
-      },
+    this._worldAndMap.installZoom(group, () => {
+      if (this._router.currentView === 'library') return this._library_view.tilesView.sheetZoom
+      // Beside a map the keys are the map's, unless somebody went to the tiles by keys.
+      const focus = this.get_focus()
+      return focus instanceof TileSheet ? focus.zoom : null
     })
 
     const { tool, undo, redo } = installEditingActions(group, {
@@ -2332,7 +2344,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         if (this._router.currentView === 'game') this._game_view.popPage()
         else this._library_view.popPage()
       },
-      leaveMap: () => this._leaveMap(),
+      leaveMap: () => this._worldAndMap.leaveMap(),
       closeSidebar: () => this._atlas_view.closeSidebarOverlay(),
     })
 
@@ -2498,7 +2510,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       running: () => this._isTestRunOn() || this._guest_view.game !== null,
     })
     keepKeyboardPlace(this, {
-      page: () => this._shownPage(),
+      page: () => this._worldAndMap.shownPage,
       home: () => this._keyboardHome(),
       running: () => this._isTestRunOn() || this._guest_view.game !== null,
     })
@@ -2651,31 +2663,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     const toggled = !!engine && (engine.excalibur?.pauseRun() || engine.excalibur?.resumeRun() || false)
     if (toggled) engine.grab_focus()
     return toggled
-  }
-
-  /**
-   * Back to World from the map editor, with the atlas on the map just
-   * left (REDESIGN.md § 3.4 step 5). Both gestures route here —
-   * `win.back-to-atlas` (the editor's own back buttons, the MCP bridge,
-   * `scripts/smoke/drive.py`) and `win.back` — so the header button and
-   * `Esc` cannot land in different places.
-   *
-   * World keeps the zoom the user chose there; where the map has the same,
-   * it does not move either.
-   */
-  private _leaveMap(): void {
-    this._scene_editor_view.finishRound()
-    const sceneId = this._scenes.currentSceneId
-    // The engine goes with the page.
-    const spot = this._engineCtl.engine?.currentMapId === sceneId ? this._engineCtl.engine.getSpot() : null
-    this._router.setView('world')
-    if (sceneId) this._atlas_view.comeBack(sceneId, spot)
-  }
-
-  /** Open a map at the spot of it somebody looks into in World, else where it was left. */
-  private _openFromWorld(sceneId: string): void {
-    this._places.ask(sceneId, this._atlas_view.spotOf(sceneId))
-    this._scenes.open(sceneId)
   }
 
   /** The first screen's list: what was opened last, and the way to all the others. */
@@ -3299,6 +3286,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
 
   /** An Undo may not fit any more, and a part of the game may have lost what needed it. */
   private _somethingChanged(): void {
+    this._worldAndMap.projectChanged()
     this._toasts.somethingChanged()
     this._brought.refresh()
   }
@@ -3482,13 +3470,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     )
   }
 
-  /** Bump the engine camera zoom and mirror the new value into the OSD. */
-  private _stepZoom(delta: number): void {
-    this._engineCtl.stepZoom(delta)
-    const next = this._engineCtl.getCameraZoom()
-    if (next != null) this._scene_editor_view.setZoom(next)
-  }
-
   /**
    * Set the engine camera to an absolute zoom value and mirror into the
    * OSD. Returns `false` when there is no live engine (nothing changed) —
@@ -3525,7 +3506,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       coachMark: this._scene_editor_view.coachMarkId,
       mapped: this.get_mapped(),
       sceneEditorRooted:
-        this._scene_editor_view.get_parent() === this._root_stack &&
+        this._scene_editor_view.get_next_sibling() === this._root_stack &&
         (this._scene_editor_view.get_root() as unknown as ApplicationWindow) === this,
       activeTool: ex?.getActiveTool() ?? null,
       activeTile: ex?.getActiveTile() ?? null,
