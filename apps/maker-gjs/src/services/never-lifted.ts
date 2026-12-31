@@ -10,7 +10,7 @@ import type { Lacking } from './mend-library.ts'
 
 /**
  * What stands on a map, has "Can be carried" and is never lifted, for the button always does
- * something else there: a sign is read, a person talks.
+ * something else there: a person talks, a chest opens.
  */
 export function neverLifted(
   project: Pick<GameProjectData, 'entityLibrary' | 'gameSystems'>,

@@ -7,6 +7,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import {
   CarriesComponent,
   ControlLockComponent,
+  DialogueStateComponent,
   FigureLayersComponent,
   GameSaveStateComponent,
 } from '../components/index.ts'
@@ -21,8 +22,9 @@ import { AudioSystem } from '../systems/audio.system.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { stone, thingsOf } from './carry-rig.ts'
+import { note, stone, thingsOf } from './carry-rig.ts'
 import { carriedOverLine, IDLE, watchThings } from './carry-over-a-line-rig.ts'
+import { leftBehindOn } from './left-behind-rig.ts'
 import { FRAME_MS } from './over-a-line-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { SECOND, THIRD } from './seated-rig.ts'
@@ -58,8 +60,8 @@ function watchTheWay(scene: MapScene) {
 }
 
 /** Everybody beside a stone on (6, 5), over a line of 300 ms there and back: THIRD on its other side. */
-async function beside(guests = 1, weather = FAR) {
-  const run = await carriedOverLine(guests, { start: [9, 8], things: [stone('stone', [6, 5])] }, weather)
+async function beside(guests = 1, weather = FAR, thing = stone('stone', [6, 5])) {
+  const run = await carriedOverLine(guests, { start: [9, 8], things: [thing] }, weather)
   await run.stand(SECOND, [5, 5], 'right', 1000)
   if (guests > 1) await run.stand(THIRD, [7, 5], 'left', 1000)
   const scenes = [run.leader.scene(), ...run.devices.map(({ game }) => game.scene())]
@@ -117,6 +119,28 @@ export default async () => {
       const sounds = ['chest', 'open', 'chest']
       expect(run.heard).toStrictEqual([sounds, sounds])
       expect([run.faults(), run.differences()]).toStrictEqual([[], []])
+    })
+
+    await it('is read or lifted, whichever button they press, and the hole is there with the lift', async () => {
+      const run = await beside(1, FAR, note('stone', [6, 5]))
+      const [led, seen] = [run.leader.scene(), run.devices[0].game.scene()]
+      await run.press('attackHeld')
+      expect([run.mine.carried(SECOND), thingsOf(led).carried(SECOND)]).toStrictEqual(['stone', null])
+      expect([leftBehindOn(seen), leftBehindOn(led)]).toStrictEqual([['stone 6,5'], []])
+      await run.pass(1500)
+      expect(run.differences()).toStrictEqual([])
+      await run.press('attackHeld')
+      expect([run.mine.tileOfThing('stone'), leftBehindOn(seen), leftBehindOn(led)]).toStrictEqual([
+        [6, 5],
+        [],
+        ['stone 6,5'],
+      ])
+      await run.pass(1500)
+      expect([run.faults(), run.differences()]).toStrictEqual([[], []])
+      await run.press()
+      await run.pass(1500)
+      expect(run.mine.carried(SECOND)).toBe(null)
+      for (const scene of [led, seen]) expect(SessionState.get(scene, DialogueStateComponent) !== null).toBe(true)
     })
 
     await it('follows one press after the other, before an answer to the first', async () => {

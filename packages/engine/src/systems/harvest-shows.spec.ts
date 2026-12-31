@@ -129,6 +129,13 @@ const NOT_SHOWN: readonly (readonly [why: string, ...names: string[]])[] = [
   ],
   ['whatever one throws at an enemy there does something', 'field carriable.hit=nothing'],
   [
+    'what is loose there stands on the ground, and nothing that is stuck in it can be lifted yet',
+    'field carriable.leaves=hole',
+    'field carriable.leaves=picture',
+    'field carriable.spriteId',
+    'field carriable.spriteSetId',
+  ],
+  [
     'sounds right without a choice of its own',
     'sound of hit',
     'sound of step',

@@ -129,6 +129,8 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   MoveRouteComponent: self('the place of a body shows how it is walked'),
 
   CarriableComponent: AUTHORED,
+  LeftBehindComponent: DRAWN,
+  ArmedComponent: self('follows from what a hero has in the hand, which crosses'),
   FliesComponent: DECIDING,
   SeesStarsComponent: DECIDING,
   BrokenThingsComponent: DECIDING,

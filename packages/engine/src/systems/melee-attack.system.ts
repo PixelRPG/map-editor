@@ -2,6 +2,7 @@ import { sayHit } from '../services/body-name.ts'
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { heroesIn, heroOf } from '../services/heroes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
+import { ArmedComponent } from '../components/armed.component.ts'
 import { CarriesComponent } from '../components/carries.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
@@ -14,6 +15,7 @@ import type { WeaponComponent } from '../components/weapon.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { looksOn } from '../services/looks-on.ts'
+import { liftedByOther } from '../services/other-button.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { offerTouchVerb } from '../services/scene-touch.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
@@ -88,11 +90,16 @@ export class MeleeAttackSystem extends System {
     const { nowMs } = combatSession(scene)
     const mine = heroOf(scene, whoPlaysHere(scene, this.localPlayerId))
     if (mine) offerTouchVerb(scene, 'attack', weaponAtHand(mine) !== null)
-    for (const hero of heroesIn(scene)) this.swing(hero, nowMs)
+    for (const hero of heroesIn(scene)) {
+      const isArmed = weaponAtHand(hero) !== null
+      if (isArmed && !hero.has(ArmedComponent)) hero.addComponent(new ArmedComponent())
+      else if (!isArmed) hero.removeComponent(ArmedComponent, true)
+      this.swing(scene, hero, nowMs)
+    }
   }
 
   /** Strike when the player of `hero` has just pressed the button and the last swing is over. */
-  private swing(hero: Actor, nowMs: number): void {
+  private swing(scene: Scene, hero: Actor, nowMs: number): void {
     const input = hero.get(InputSourceComponent)
     if (!input) return
     const fight = heroFight(hero)
@@ -101,7 +108,8 @@ export class MeleeAttackSystem extends System {
     // With a thing over the head there is no hand to strike with.
     if (!pressed || nowMs < fight.nextSwingAtMs || hero.has(CarriesComponent)) return
     const weapon = weaponAtHand(hero)
-    if (!weapon) return
+    // It lifts what they stand before, and no enemy is near.
+    if (!weapon || liftedByOther(scene, this.mapResource, hero)) return
 
     // What is held decides reach and time; the weapon stays the licence to swing and the damage.
     const reachTiles = swingReach(hero, weapon)

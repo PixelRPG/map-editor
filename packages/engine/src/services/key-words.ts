@@ -21,6 +21,9 @@ export const KEYS_BY_PART: Readonly<Record<KeyboardPart, Readonly<Record<TouchVe
   right: { action: { en: 'Enter', de: 'Eingabetaste' }, attack: { en: 'L', de: 'L' } },
 }
 
+/** The attack button of a gamepad, by its place: every maker gives it another name. */
+export const PAD_BUTTON: LocalizedText = { en: 'Left button', de: 'Linker Knopf' }
+
 export const KEY_WORDS = {
   walk: { en: 'Walk', de: 'Gehen' },
   walkKeys: { en: 'Arrow keys or W A S D', de: 'Pfeiltasten oder W A S D' },

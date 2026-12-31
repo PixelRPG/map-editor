@@ -76,6 +76,9 @@ export default async () => {
           .displays.map(({ id }) => id)
       expect(ids({})).toStrictEqual(['health', 'gains', 'save-news', 'prompt', 'walk-hint'])
       expect(ids({ gameSystems: FULL })).toStrictEqual(['health', 'gains', 'save-news', 'gold', 'prompt', 'walk-hint'])
+      expect(ids({ gameSystems: { carrying: { enabled: true } } })).toStrictEqual([
+        ...['health', 'gains', 'save-news', 'prompt', 'walk-hint', 'other-prompt'],
+      ])
       expect(ids({ ui: { hud: { gold: { anchor: 'top' } } } })).toStrictEqual([
         'health',
         'gains',

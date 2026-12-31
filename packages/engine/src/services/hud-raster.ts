@@ -111,7 +111,8 @@ export function rasterHudSlot(
     return slot.kind === 'counter' || slot.kind === 'prompt'
       ? rasterLines(drawn, slot.icon, [{ text: String(value), players: [] }], k, room)
       : null
-  if ('lines' in value) return slot.kind === 'prompt' ? rasterLines(drawn, slot.icon, value.lines, k, room) : null
+  if ('lines' in value)
+    return slot.kind === 'prompt' ? rasterLines(drawn, value.icon ?? slot.icon, value.lines, k, room) : null
   if ('text' in value) return slot.kind === 'line' ? rasterWords(drawn, value, k, room) : null
   if ('count' in value) return slot.kind === 'counter' ? rasterCount(drawn, slot.icon, value, k, room) : null
   if (slot.kind !== 'pips') return null

@@ -32,6 +32,8 @@ const DISPLAY_NAMES: Readonly<Record<string, () => string>> = {
   'player-news': () => _('News about players'),
   'attack-hint': () => _('Fighting hint'),
   'walk-hint': () => _('Walking hint'),
+  // Translators: what the game says beside a sign that the hero can also pull out and carry.
+  'other-prompt': () => _('Lifting hint'),
   together: () => _('Hints for several players'),
 }
 

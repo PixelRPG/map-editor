@@ -1,4 +1,5 @@
 import {
+  type Actor,
   type Entity,
   type EventEmitter,
   type Query,
@@ -8,6 +9,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { ArmedComponent } from '../components/armed.component.ts'
 import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { sitsOut } from '../services/heroes.ts'
 import { type HintedPlayer, hintedPlayers } from '../services/hinted-players.ts'
@@ -24,12 +26,16 @@ import { TileTransformComponent } from '../components/tile-transform.component.t
 import { TriggerComponent } from '../components/trigger.component.ts'
 import { actionTargets, followsHero, isBusy } from '../services/action-target.ts'
 import { ACTION_WORDS, actionWord } from '../services/action-word.ts'
-import { KEYS_BY_PART } from '../services/key-words.ts'
+import { KEYS_BY_PART, PAD_BUTTON } from '../services/key-words.ts'
 import { keyboardInUse } from '../services/keyboard-seen.ts'
+import { isForABlow, readAhead } from '../services/other-button.ts'
+import type { TouchVerb } from '../services/touch-layout.ts'
+import type { MapResource } from '../resource/MapResource.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { touchInUse } from '../services/scene-touch.ts'
 import { seatsOf } from '../services/seats.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
+import type { SkinIcon } from '../services/skin-sheet.ts'
 import { adjacentTile, triggerAt } from '../services/trigger-at.ts'
 import { whoseEyes } from '../services/whose-eyes.ts'
 import { slotOfPlayer } from '../game-systems/hud-slot-spec.ts'
@@ -41,11 +47,20 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /** The HUD slot this system writes the action in reach to. */
 export const ACTION_PROMPT_SLOT = 'prompt'
+/** The slot beside it for what the attack button does there: it lifts what the action button reads out. */
+export const OTHER_PROMPT_SLOT = 'other-prompt'
 
 /** What is said about one thing, and on whom and what on the map. */
 interface Prompt {
   readonly value: HudSlotValue
   readonly about: readonly Entity[]
+}
+
+/** What one player is told, and with which icon if it is not that of the slot. */
+interface Said {
+  readonly word: string
+  readonly thing: Entity
+  readonly icon?: SkinIcon
 }
 
 type PromptLine = HudLines['lines'][number]
@@ -58,6 +73,9 @@ type PromptLine = HudLines['lines'][number]
  * they are always beside the hero.
  *
  * Somebody at a keyboard who has no button on the screen reads the key with it.
+ *
+ * Before a thing that is read and can be lifted, what the attack button does stands beside it
+ * ({@link OTHER_PROMPT_SLOT}), but not while a blow goes first.
  *
  * Where several play here each has a word of their own, with their number and
  * their key ({@link slotOfPlayer}). Those who are at the same thing share one
@@ -84,6 +102,9 @@ export class ActionPromptSystem extends System {
   private figures: Query<typeof FigureLayersComponent> | null = null
   private stale = true
   private seats: readonly Seat[] = []
+  /** Heroes before a thing the other button could lift, and those of them whose blow goes first. */
+  private readers: readonly Actor[] = []
+  private forABlow: readonly Actor[] = []
   /** The friends who are busy with an enemy. One who begins from where they stand changes no tile. */
   private busy: readonly Entity[] = []
 
@@ -94,6 +115,8 @@ export class ActionPromptSystem extends System {
     /** The project's maps: a door to any other has nothing to enter. */
     private readonly mapIds?: readonly string[],
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
+    /** Without it nobody is told of the other button. */
+    private readonly mapResource?: MapResource,
   ) {
     super()
   }
@@ -113,6 +136,7 @@ export class ActionPromptSystem extends System {
     this.figures = queryManager.createQuery([FigureLayersComponent])
     const resting = queryManager.createQuery([PlayerComponent, SitsOutComponent])
     const carrying = queryManager.createQuery([PlayerComponent, CarriesComponent])
+    const armed = queryManager.createQuery([PlayerComponent, ArmedComponent])
     // A state that swaps a thing's list takes the old one off and puts the new one on.
     const lists = queryManager.createQuery([TriggerComponent, EventActionsComponent])
 
@@ -122,7 +146,7 @@ export class ActionPromptSystem extends System {
     const lookForMine = ({ playerId }: { playerId: string }) => {
       if (this.players(scene).some((player) => player.playerId === playerId)) this.stale = true
     }
-    for (const { entityAdded$, entityRemoved$ } of [this.things, this.walkedHeroes, resting, carrying, lists]) {
+    for (const { entityAdded$, entityRemoved$ } of [this.things, this.walkedHeroes, resting, carrying, armed, lists]) {
       entityAdded$.subscribe(look)
       entityRemoved$.subscribe(look)
       this.subscriptions.add(
@@ -145,7 +169,8 @@ export class ActionPromptSystem extends System {
 
   public dispose(): void {
     this.subscriptions.closeAll()
-    if (this.scene) this.show(this.scene, [])
+    if (this.scene) this.show(this.scene, ACTION_PROMPT_SLOT, [])
+    if (this.scene) this.show(this.scene, OTHER_PROMPT_SLOT, [])
     this.scene = null
     this.things = null
     this.walkedHeroes = null
@@ -155,19 +180,47 @@ export class ActionPromptSystem extends System {
   public onUpdate(_elapsedMs: number): void {
     if (!this.scene) return
     this.lookForBusy()
+    this.lookForBlows(this.scene)
     // Somebody else has the other half of the keyboard now, or all of it again.
     const seats = seatsOf(this.scene.engine)
     if (seats !== this.seats) this.stale = true
     this.seats = seats
     if (!this.stale) return
     this.stale = false
-    this.show(this.scene, this.promptsNow(this.scene))
+    const isQuiet = !isRuntimeModeActive(this.scene) || SessionState.get(this.scene, ControlLockComponent) !== null
+    const players = isQuiet ? [] : this.players(this.scene)
+    this.readers = this.mapResource ? players.map(({ hero }) => hero).filter((hero) => this.isBeforeWords(hero)) : []
+    this.lookForBlows(this.scene)
+    this.show(
+      this.scene,
+      ACTION_PROMPT_SLOT,
+      this.promptsFor(players, (player) => this.wordInReach(player)),
+    )
+    this.show(
+      this.scene,
+      OTHER_PROMPT_SLOT,
+      this.promptsFor(players, (player) => this.wordOfOther(player)),
+    )
+    this.stale = false
   }
 
-  private show(scene: Scene, prompts: readonly (Prompt | undefined)[]): void {
+  private show(scene: Scene, slot: string, prompts: readonly (Prompt | undefined)[]): void {
     for (let i = 0; i < MAX_SEATS; i++) {
-      setHudSlot(scene, slotOfPlayer(ACTION_PROMPT_SLOT, i + 1), prompts[i]?.value ?? null, prompts[i]?.about)
+      setHudSlot(scene, slotOfPlayer(slot, i + 1), prompts[i]?.value ?? null, prompts[i]?.about)
     }
+  }
+
+  private isBeforeWords(hero: Actor): boolean {
+    return this.scene !== null && readAhead(this.scene, hero) !== null
+  }
+
+  /** An enemy who comes near or goes changes no tile, so it is asked in every frame, but only before such a thing. */
+  private lookForBlows(scene: Scene): void {
+    const { mapResource, readers } = this
+    if (!mapResource || readers.length + this.forABlow.length === 0) return
+    const now = readers.filter((hero) => isForABlow(scene, mapResource, hero))
+    if (now.length !== this.forABlow.length || now.some((hero, i) => this.forABlow[i] !== hero)) this.stale = true
+    this.forABlow = now
   }
 
   private players(scene: Scene): HintedPlayer[] {
@@ -183,31 +236,38 @@ export class ActionPromptSystem extends System {
   }
 
   /** By the number of whoever it is for, from 0. */
-  private promptsNow(scene: Scene): readonly (Prompt | undefined)[] {
-    if (!isRuntimeModeActive(scene) || SessionState.get(scene, ControlLockComponent)) return []
-    const players = this.players(scene)
+  private promptsFor(
+    players: readonly HintedPlayer[],
+    wordOf: (player: HintedPlayer) => Said | null,
+  ): readonly (Prompt | undefined)[] {
     const heroes = players.map(({ hero }) => hero)
     const dazed = this.figures?.entities.filter((one) => one.get(FigureLayersComponent).layers.stars) ?? []
     const prompts: (Prompt | undefined)[] = []
     const linesAt = new Map<Entity, PromptLine[]>()
     for (const player of players) {
-      const found = this.wordInReach(player)
+      const found = wordOf(player)
       if (!found) continue
-      const { thing, word } = found
+      const { thing, word, icon } = found
       const { number } = player
-      if (number === undefined) return [{ value: word, about: [thing, player.hero, ...dazed] }]
+      if (number === undefined)
+        return [
+          {
+            value: icon ? { icon, lines: [{ text: word, players: [] }] } : word,
+            about: [thing, player.hero, ...dazed],
+          },
+        ]
       const lines = linesAt.get(thing)
       if (lines) addLine(lines, word, number)
       else {
         const first: PromptLine[] = [{ text: word, players: [number] }]
         linesAt.set(thing, first)
-        prompts[number - 1] = { value: { lines: first }, about: [thing, ...heroes, ...dazed] }
+        prompts[number - 1] = { value: { lines: first, ...(icon && { icon }) }, about: [thing, ...heroes, ...dazed] }
       }
     }
     return prompts
   }
 
-  private wordInReach(player: HintedPlayer): { word: string; thing: Entity } | null {
+  private wordInReach(player: HintedPlayer): Said | null {
     const { hero } = player
     if (hero.has(MoveRouteComponent) || sitsOut(hero)) return null
     const at = hero.get(PlayerActorComponent)
@@ -227,13 +287,29 @@ export class ActionPromptSystem extends System {
     return carries && word ? { word, thing: carries.thing } : null
   }
 
-  private phrase(word: LocalizedText | null, { isFirst, hand, part }: HintedPlayer): string | null {
+  private wordOfOther(player: HintedPlayer): Said | null {
+    const { hero } = player
+    if (!this.scene || !this.readers.includes(hero) || this.forABlow.includes(hero)) return null
+    const thing = readAhead(this.scene, hero)
+    const word = thing && this.phrase(ACTION_WORDS.lift, player, 'attack')
+    if (!thing || !word) return null
+    // The sword is on the button then, also on a screen one touches. Whoever has none has never seen it.
+    return { word, thing, ...(hero.has(ArmedComponent) && { icon: 'attack' }) }
+  }
+
+  private phrase(
+    word: LocalizedText | null,
+    { isFirst, hand, part }: HintedPlayer,
+    verb: TouchVerb = 'action',
+  ): string | null {
     if (!word || !this.scene) return null
     const say = (text: LocalizedText): string => playedText(text, this.languages, this.locale)
     const { engine } = this.scene
     // With a finger in play the button on the screen carries the name of its key. The screen is the first player's.
     const hasKey = isFirst ? keyboardInUse(engine) && !touchInUse(engine) : hand === 'keys'
-    return hasKey ? `${say(KEYS_BY_PART[part].action)}: ${say(word)}` : say(word)
+    if (hasKey) return `${say(KEYS_BY_PART[part][verb])}: ${say(word)}`
+    // There are four of them, and the first one tried is not this one.
+    return hand === 'pad' && verb === 'attack' ? `${say(PAD_BUTTON)}: ${say(word)}` : say(word)
   }
 }
 

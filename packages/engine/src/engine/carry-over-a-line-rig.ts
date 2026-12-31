@@ -16,6 +16,7 @@ import { heroesIn, heroOf } from '../services/heroes.ts'
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import type { InputIntent } from '../utils/player-input.ts'
+import { leftBehindOn } from './left-behind-rig.ts'
 import { together } from './over-a-line-rig.ts'
 import { SECOND, THIRD } from './seated-rig.ts'
 import { type Field, ME, type Tile } from './two-heroes-rig.ts'
@@ -89,14 +90,14 @@ export const overHeads = (scene: Scene): string[] =>
     return id ? [`${playerId} ${id}`] : []
   })
 
-/** With the tiles that stop somebody, which nobody sees in a body. */
+/** With the tiles that stop somebody, which nobody sees in a body, and what stays behind. */
 const inWords = (scene: MapScene): string[] => {
   const { columns, rows } = scene.mapResource.mapData
   const ground = scene.mapResource.getTileMapForPlane('ground')
   const solid = Array.from({ length: columns * rows }, (_, i) => [i % columns, Math.floor(i / columns)]).filter(
     ([x, y]) => ground?.getTile(x, y)?.isSolid,
   )
-  return [...sceneInWords(scene), `solid ${solid.join(' ')}`]
+  return [...sceneInWords(scene), `solid ${solid.join(' ')}`, `left ${leftBehindOn(scene).join(' and ')}`]
 }
 
 /**

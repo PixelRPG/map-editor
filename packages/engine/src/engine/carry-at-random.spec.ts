@@ -2,7 +2,8 @@
  * Two or three who lift, carry, throw and put down whatever comes to their mind, between walls, water, doors,
  * hits, saves and people who walk about. **Nothing may ever be lost**: after every step each
  * thing is in one pair of hands or on a tile one can walk to, and the save record says so. A pot that
- * broke leaves what was in it where one can walk to, and that comes out of it only once.
+ * broke leaves what was in it where one can walk to, and that comes out of it only once. Where a thing leaves
+ * a hole, there is one exactly as long as nothing stands there.
  *
  * The same seeds each time, so that nobody's change is red by chance; `PIXELRPG_SEEDS=100-106`
  * takes others, and `PIXELRPG_AT_RANDOM=carryThree` only that case (`scripts/random-games.mjs`).
@@ -22,7 +23,8 @@ import { EngineEvent } from '../types/index.ts'
 import { isBroken } from '../services/breaking.ts'
 import { tilePropertiesAt } from '../services/tile-surface.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { carryField, pot, stone } from './carry-rig.ts'
+import { carryField, note, pot, stone } from './carry-rig.ts'
+import { leftBehindOn } from './left-behind-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { door, plate, SECOND, THIRD } from './seated-rig.ts'
 import { say } from './talk-rig.ts'
@@ -37,15 +39,15 @@ type Case = keyof typeof CASES
 type Game = Awaited<ReturnType<typeof carryField>>
 
 const TURNS = 120
-/** `#` a wall, `o` a thing to carry, `b` one that breaks and has something in it, `D` a door, `S` a sign, `G` a gate that comes and goes, `P` somebody who walks about, `W` an enemy who comes after whoever is near, `_` a plate, `~` water. The room at the lower left is walled up: nothing may get in there. */
+/** `#` a wall, `o` a thing to carry, `r` one that is read, too, and leaves a hole, `b` one that breaks and has something in it, `D` a door, `S` a sign, `G` a gate that comes and goes, `P` somebody who walks about, `W` an enemy who comes after whoever is near, `_` a plate, `~` water. The room at the lower left is walled up: nothing may get in there. */
 const PLAN = [
-  '..o.#...b.~~~',
+  '..r.#...b.~~~',
   '....#.o.S.~~~',
   '.D..o...._~~~',
   '....#...D.~~~',
   '###.#..P.W~~~',
   '..#.#.b...~~~',
-  '..#...o...~~~',
+  '..#...r...~~~',
   '..####.##.~~~',
   '..#..o..#o~~~',
   '..#.b...G.~~~',
@@ -56,8 +58,10 @@ const START: Tile = [6, 4]
 const STONES = [
   ...at('o').map((tile, i) => stone(`stone-${i}`, tile)),
   ...at('b').map((tile, i) => pot(`pot-${i}`, tile)),
+  ...at('r').map((tile, i) => note(`note-${i}`, tile)),
 ]
 const POTS = at('b').map((_, i) => `pot-${i}`)
+const NOTES = at('r').map((_, i) => `note-${i}`)
 const isPot = (id: string) => id.startsWith('pot-')
 const HOME = new Map(STONES.map(({ id, at: tile }) => [id, tile]))
 const TOWARD = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as const
@@ -209,6 +213,11 @@ function faultsOf(game: Game, isNewVisit: boolean): string[] {
     if (tilePropertiesAt(game.scene().mapResource, kept[0], kept[1]).surface === 'water')
       faults.push(`${id} is in the water`)
   }
+  const covered = new Set(STONES.map(({ id }) => game.tileOfThing(id)?.join()))
+  const away = NOTES.filter((id) => !covered.has(HOME.get(id)?.join()))
+  const holes = leftBehindOn(game.scene())
+  if (holes.join() !== away.map((id) => `${id} ${HOME.get(id)}`).join())
+    faults.push(`nothing where ${away} was, and holes: ${holes}`)
   for (const playerId of players) {
     const pc = game.heroOf(playerId).get(PlayerActorComponent)
     // Of who has arrived this very moment nobody knows yet.
@@ -222,7 +231,7 @@ async function play(seed: number, name: Case) {
   const others: readonly string[] = CASES[name]
   const game = await begin(others)
   const log: string[] = []
-  const count = { lifts: 0, throws: 0, hits: 0, breaks: 0, finds: 0, putDowns: 0, doors: 0, loads: 0 }
+  const count = { lifts: 0, pulls: 0, throws: 0, hits: 0, breaks: 0, finds: 0, putDowns: 0, doors: 0, loads: 0 }
   game.engine.events.on(EngineEvent.THING_THROWN, () => count.throws++)
   game.engine.events.on(EngineEvent.THING_HIT, () => count.hits++)
   game.engine.events.on(EngineEvent.THING_BROKE, () => count.breaks++)
@@ -240,6 +249,11 @@ async function play(seed: number, name: Case) {
   }
   const isSomebodyOn = (x: number, y: number) =>
     ['walker', 'wolf'].some((id) => game.tileOfThing(id)?.join() === `${x},${y}`)
+  const standBefore = (playerId: string, id: string) => {
+    const [side, thing] = [one(SIDES), game.tileOfThing(id)]
+    const [x, y] = [(thing?.[0] ?? 0) - TOWARD[side][0], (thing?.[1] ?? 0) - TOWARD[side][1]]
+    if (thing && !isSomebodyOn(x, y) && '.or'.includes(PLAN[y]?.[x] ?? '#')) game.stand(playerId, [x, y], side)
+  }
   const deeds: Record<string, (playerId: string) => unknown> = {
     walk: (playerId) => game.walk(playerId, [...one(WAYS)], 4 + below(40)),
     use: (playerId) => {
@@ -250,10 +264,15 @@ async function play(seed: number, name: Case) {
     },
     // By chance alone one seldom comes to stand before a thing.
     fetch: (playerId) => {
-      const [side, thing] = [one(SIDES), game.tileOfThing(one(STONES).id)]
-      const [x, y] = [(thing?.[0] ?? 0) - TOWARD[side][0], (thing?.[1] ?? 0) - TOWARD[side][1]]
-      if (thing && !isSomebodyOn(x, y) && '.o'.includes(PLAN[y]?.[x] ?? '#')) game.stand(playerId, [x, y], side)
+      standBefore(playerId, one(STONES).id)
       return deeds.use(playerId)
+    },
+    // What is read out they lift with the other button.
+    pull: (playerId) => {
+      if (game.carried(playerId)) return deeds.strike(playerId)
+      standBefore(playerId, one(NOTES))
+      tap(playerId, 'attack')
+      if (game.carried(playerId)) count.pulls++
     },
     // They throw what they have at the enemy, from two or three tiles away.
     aim: (playerId) => {
@@ -313,6 +332,7 @@ async function play(seed: number, name: Case) {
     'walk',
     'fetch',
     'fetch',
+    'pull',
     'use',
     'use',
     'aim',
@@ -374,7 +394,7 @@ export default async () => {
     }
     const asked = process.env.PIXELRPG_AT_RANDOM ?? ''
     for (const name of casesOf(asked)) {
-      const sum = { lifts: 0, throws: 0, hits: 0, breaks: 0, finds: 0, putDowns: 0, doors: 0, loads: 0 }
+      const sum = { lifts: 0, pulls: 0, throws: 0, hits: 0, breaks: 0, finds: 0, putDowns: 0, doors: 0, loads: 0 }
       const deeds = Object.keys(sum) as (keyof typeof sum)[]
       const playAndCount = async (seed: number) => {
         const { faults, log, count } = await play(seed, name)

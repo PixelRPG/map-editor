@@ -263,7 +263,10 @@ export default async () => {
       const stone = (...more: ComponentData[]) => ({ L: { components: [body, hand, { type: 'carriable' }, ...more] } })
       const carrying = { gameSystems: { carrying: { enabled: true } } }
       expect(short(why({ one: ['S.LLE'] }, { things: stone(), ...carrying }))).toBe(null)
-      const says = stone(does({ type: 'show-text', text: 'So heavy!' }))
+      // What is only read the other button lifts.
+      const read = stone(does({ type: 'show-text', text: 'Mind the geese' }))
+      expect(short(why({ one: ['S.L.E'] }, { things: read, ...carrying }))).toBe(null)
+      const says = stone(does({ type: 'show-text', text: 'So heavy!', speaker: 'Mia' }))
       expect(short(why({ one: ['S.L.E'] }, { things: says, ...carrying }))).toBe('wall one:E')
     })
 

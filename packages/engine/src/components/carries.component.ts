@@ -14,8 +14,6 @@ export class CarriesComponent extends Component {
   public isInReach = true
   /** There is room to throw it, which is what the action button does then. */
   public canBeThrown = false
-  /** The attack button puts it down, too: held since before the lift, it does not count. */
-  public attackWasHeld = true
 
   /** Thrown at this device, and the leader did not let it go: nobody has lifted it anew. */
   public isGivenBack = false

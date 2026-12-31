@@ -208,7 +208,7 @@ export const coreGameSystem: GameSystemSpec = {
     new WalkOnTileSystem(ctx.mapResource, ctx.events),
     new TraceSystem(ctx),
     // Lower priority like the drawer after it, so it names what this frame left in reach.
-    new ActionPromptSystem(ctx.events, ctx.languages, ctx.locale, ctx.mapIds, ctx.localPlayerId),
+    new ActionPromptSystem(ctx.events, ctx.languages, ctx.locale, ctx.mapIds, ctx.localPlayerId, ctx.mapResource),
     // Here because any system may declare a slot and `core` is the one that is
     // always on. Its priority runs it after all of them.
     new HudSystem(ctx.hudSlots, ctx.hud, ctx.localPlayerId),

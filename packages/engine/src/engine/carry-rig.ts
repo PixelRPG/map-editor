@@ -38,6 +38,18 @@ export const pot = (id: string, at: Tile, ...more: readonly { readonly type: str
   ],
 })
 
+/** One that is read, lifted with the other button, and leaves a hole. */
+export const note = (id: string, at: Tile) => ({
+  id,
+  at,
+  components: [
+    { type: 'collision' },
+    { type: 'trigger', on: 'action-button' },
+    { type: 'dialogue', lines: ['Mind the geese'] },
+    { type: 'carriable', leaves: 'hole' },
+  ],
+})
+
 /** What a device shows of the things that can be carried, whether it leads or not. */
 export function thingsOf(scene: MapScene) {
   const thing = (placementId: string): Actor | null => bodyOf(scene, { placementId })

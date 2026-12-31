@@ -22,6 +22,8 @@ import stepsOfAMapSuite from './engine/steps-of-a-map.spec.js'
 import sceneToItsEndInARunSuite from './engine/scene-to-its-end-in-a-run.spec.js'
 import thingsInARunSuite from './engine/things-in-a-run.spec.js'
 import carryInARunSuite from './engine/carry-in-a-run.spec.js'
+import readAndLiftSuite from './engine/read-and-lift.spec.js'
+import leftBehindInARunSuite from './engine/left-behind-in-a-run.spec.js'
 import throwAtAnEnemySuite from './engine/throw-at-an-enemy.spec.js'
 import carryAtRandomSuite from './engine/carry-at-random.spec.js'
 import carryOverALineSuite from './engine/carry-over-a-line.spec.js'
@@ -553,6 +555,8 @@ const PARTS = {
     sceneToItsEndInARunSuite,
     thingsInARunSuite,
     carryInARunSuite,
+    readAndLiftSuite,
+    leftBehindInARunSuite,
     throwAtAnEnemySuite,
     raisedHandsSuite,
     carriedLookSuite,

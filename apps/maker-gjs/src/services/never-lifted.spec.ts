@@ -22,13 +22,15 @@ export default async () => {
     await it('is what has another word for the button', async () => {
       expect(effectiveGameSystems({ gameSystems: ON }).some(({ id }) => id === 'carrying')).toBe(true)
       expect(found([], ON)).toStrictEqual([])
-      expect(found([{ type: 'dialogue', lines: ['Hello'] }], ON)).toStrictEqual(['wood p One'])
+      expect(found([{ type: 'dialogue', lines: ['Hello'], speaker: 'Mia' }], ON)).toStrictEqual(['wood p One'])
+      // Read with the one button, and lifted with the other.
+      expect(found([{ type: 'dialogue', lines: ['Hello'] }], ON)).toStrictEqual([])
       expect(found([{ type: 'dialogue', lines: [''] }], ON)).toStrictEqual([])
     })
 
     await it('is not what can be lifted once it has said everything, nor what a switched off part does', async () => {
       const done = [{ id: 'done', when: { flag: 'f' }, components: [{ type: 'actions', actions: [] }] }]
-      const talk = { type: 'actions', actions: [{ id: 'a', type: 'show-text', text: 'Hi' }] }
+      const talk = { type: 'actions', actions: [{ id: 'a', type: 'show-text', text: 'Hi', speaker: 'Mia' }] }
       expect([found([talk], ON, done), found([talk], ON)]).toStrictEqual([[], ['wood p One']])
       const shop = { type: 'shop', stock: [] }
       expect(found([shop], ON)).toStrictEqual([])
@@ -36,7 +38,7 @@ export default async () => {
     })
 
     await it('is nothing while nothing can be lifted at all', async () => {
-      expect(found([{ type: 'dialogue', lines: ['Hello'] }], {})).toStrictEqual([])
+      expect(found([{ type: 'dialogue', lines: ['Hello'], speaker: 'Mia' }], {})).toStrictEqual([])
     })
   })
 }

@@ -1029,6 +1029,9 @@ msgstr ""
 msgid "A ground brush paints a whole area. You draw where it goes, and the edges and corners pick themselves."
 msgstr ""
 
+msgid "A hole"
+msgstr ""
+
 msgid "A key"
 msgstr ""
 
@@ -1066,6 +1069,9 @@ msgid "A number"
 msgstr ""
 
 msgid "A person who talks to your hero and can walk around."
+msgstr ""
+
+msgid "A picture of your own"
 msgstr ""
 
 msgid "A piece cannot be bigger than this."
@@ -4123,6 +4129,14 @@ msgstr ""
 msgid "Lies there to pick up, on %s"
 msgstr ""
 
+#. Translators: the word of the game beside a thing the hero can pick up and carry.
+msgid "Lift"
+msgstr ""
+
+#. Translators: what the game says beside a sign that the hero can also pull out and carry.
+msgid "Lifting hint"
+msgstr ""
+
 msgid "Light"
 msgstr ""
 
@@ -5067,6 +5081,9 @@ msgid "Note (only you see it)"
 msgstr ""
 
 msgid "Note for the player"
+msgstr ""
+
+msgid "Nothing"
 msgstr ""
 
 msgid "Nothing after this happens"
@@ -8682,6 +8699,9 @@ msgstr ""
 msgid "What should we call you?"
 msgstr ""
 
+msgid "What stays behind"
+msgstr ""
+
 msgid "What the hero got"
 msgstr ""
 
@@ -8926,6 +8946,9 @@ msgid "Where your hero starts on a map."
 msgstr ""
 
 msgid "Which item is it?"
+msgstr ""
+
+msgid "Which picture"
 msgstr ""
 
 msgid "White archway"
@@ -9328,7 +9351,7 @@ msgstr ""
 msgid "Your hero goes through it to another place."
 msgstr ""
 
-msgid "Your hero lifts it with the button, and throws it with the next press."
+msgid "Your hero lifts it with the button, and throws it with the next press. What can be read is lifted with the other button."
 msgstr ""
 
 msgid "Your hero lifts it, carries it and throws it."
