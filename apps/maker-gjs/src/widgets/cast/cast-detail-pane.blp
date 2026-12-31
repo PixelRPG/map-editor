@@ -121,9 +121,28 @@ template $PixelRpgCastDetailPane : Adw.Bin {
                 orientation: horizontal;
                 spacing: 24;
 
-                $PixelRpgCharacterPreview preview {
-                  frame-size: 180;
+                Gtk.Overlay {
                   valign: start;
+                  halign: center;
+
+                  child: $PixelRpgCharacterPreview preview {
+                    frame-size: 180;
+                  };
+
+                  // At the corner of the picture, beside whoever walks in it.
+                  [overlay]
+                  Gtk.Button draw_button {
+                    icon-name: "pencil-symbolic";
+                    tooltip-text: _("Draw on this figure");
+                    halign: end;
+                    valign: start;
+                    margin-top: 4;
+                    margin-end: 4;
+                    width-request: 44;
+                    height-request: 44;
+                    visible: false;
+                    styles ["circular", "osd"]
+                  }
                 }
 
                 Gtk.Box {

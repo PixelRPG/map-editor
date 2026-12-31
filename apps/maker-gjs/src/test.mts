@@ -116,6 +116,7 @@ import fileFormSuite from './services/file-form.spec.js'
 import fileIoSuite from './services/file-io.gjs.spec.js'
 import crossedSheetsSuite from './services/crossed-sheets.spec.js'
 import aSheetThatComesBackSuite from './services/a-sheet-that-comes-back.gjs.spec.js'
+import deletedSheetsSuite from './services/deleted-sheets.gjs.spec.js'
 import sheetComesBackSuite from './services/sheet-comes-back.gjs.spec.js'
 import staysInTheFolderSuite from './services/stays-in-the-folder.gjs.spec.js'
 import nothingBehindALinkGoesOutSuite from './services/nothing-behind-a-link-goes-out.gjs.spec.js'
@@ -171,6 +172,7 @@ import itemWordsSuite from './services/item-words.spec.js'
 import itemsEditSuite from './services/items-edit.spec.js'
 import clothesSuite from './services/clothes.spec.js'
 import clothesDrawingSuite from './services/clothes-drawing.spec.js'
+import figureWaysSuite from './services/figure-ways.spec.js'
 import routinesEditSuite from './services/routines-edit.spec.js'
 import gameItemsModelSuite from './services/game-items.model.spec.js'
 import gameRoutinesModelSuite from './services/game-routines.model.spec.js'
@@ -297,6 +299,7 @@ const PARTS = {
   crossedSheets: {
     aSheetThatComesBackSuite,
     crossedSheetsSuite,
+    deletedSheetsSuite,
   },
   // How a shared session is found, started and ended.
   session: {
@@ -422,6 +425,7 @@ const PARTS = {
     itemsEditSuite,
     clothesSuite,
     clothesDrawingSuite,
+    figureWaysSuite,
     routinesEditSuite,
     gameItemsModelSuite,
     gameRoutinesModelSuite,

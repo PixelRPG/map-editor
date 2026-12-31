@@ -1516,7 +1516,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#. Translators: what a picture of clothes shows, on a small button: somebody seen from behind.
+#. Translators: what a picture shows, on a small button: somebody seen from behind.
 msgctxt "side of a figure"
 msgid "Back"
 msgstr ""
@@ -2747,6 +2747,9 @@ msgstr ""
 msgid "Draw on the whole picture"
 msgstr ""
 
+msgid "Draw on this figure"
+msgstr ""
+
 msgid "Draw on this picture"
 msgstr ""
 
@@ -3190,7 +3193,7 @@ msgstr ""
 msgid "From top to bottom: what is true first counts."
 msgstr ""
 
-#. Translators: what a picture of clothes shows, on a small button: somebody seen from the front.
+#. Translators: what a picture shows, on a small button: somebody seen from the front.
 msgctxt "side of a figure"
 msgid "Front"
 msgstr ""
@@ -4149,6 +4152,11 @@ msgstr ""
 msgid "Leaves"
 msgstr ""
 
+msgid "Left"
+msgstr ""
+
+#. Translators: what a picture shows, on a small button: somebody who looks to the left.
+msgctxt "side of a figure"
 msgid "Left"
 msgstr ""
 
@@ -6429,6 +6437,11 @@ msgstr ""
 msgid "Right"
 msgstr ""
 
+#. Translators: what a picture shows, on a small button: somebody who looks to the right.
+msgctxt "side of a figure"
+msgid "Right"
+msgstr ""
+
 msgid "Right half blocks"
 msgstr ""
 
@@ -6600,7 +6613,7 @@ msgstr ""
 msgid "Seen on the head"
 msgstr ""
 
-#. Translators: who wears the clothes one is about to change: "Seen on: Child, Robin".
+#. Translators: who wears the clothes or has the look one is about to change: "Seen on: Child, Robin".
 #, javascript-format
 msgid "Seen on: %s"
 msgstr ""
@@ -6758,7 +6771,7 @@ msgstr ""
 msgid "Shutters shutter"
 msgstr ""
 
-#. Translators: what a picture of clothes shows, on a small button: somebody seen from the side.
+#. Translators: what a picture shows, on a small button: somebody seen from the side.
 msgctxt "side of a figure"
 msgid "Side"
 msgstr ""
@@ -6985,7 +6998,16 @@ msgstr ""
 msgid "Stall market shop"
 msgstr ""
 
+#. Translators: a picture of somebody who stands still, on a small button beside "Step 1" and "Step 2".
+msgctxt "picture of a figure"
+msgid "Stand"
+msgstr ""
+
 msgid "Standing mirror"
+msgstr ""
+
+#. Translators: a screen reader says it of the choice between a figure that stands and its steps.
+msgid "Standing or walking"
 msgstr ""
 
 #, javascript-format
@@ -7064,6 +7086,12 @@ msgstr ""
 msgid "Steady"
 msgstr ""
 
+#. Translators: a picture of somebody who walks, on a small button. %d is 1 for one foot, 2 for the other.
+#, javascript-format
+msgctxt "picture of a figure"
+msgid "Step %d"
+msgstr ""
+
 msgid "Step by step"
 msgstr ""
 
@@ -7111,6 +7139,9 @@ msgid "Stop sharing"
 msgstr ""
 
 msgid "Stop the game first."
+msgstr ""
+
+msgid "Stop the game for everyone"
 msgstr ""
 
 msgid "Stop the playtest"
@@ -7787,6 +7818,9 @@ msgid "The small King with a paper crown"
 msgstr ""
 
 msgid "The sound of steps, and which tiles are water."
+msgstr ""
+
+msgid "The steps have no room up there."
 msgstr ""
 
 #. Translators: a task is something there is to do in the game; %s is its title.
@@ -9132,6 +9166,10 @@ msgstr ""
 msgid "Where should it go?"
 msgstr ""
 
+#. Translators: a screen reader says it of the choice between a figure seen from the front, the side and the back.
+msgid "Where the figure looks"
+msgstr ""
+
 msgid "Where things are held and a hat sits."
 msgstr ""
 
@@ -9455,10 +9493,16 @@ msgstr ""
 msgid "Your friends are looking for you and come back by themselves."
 msgstr ""
 
+msgid "Your friends are still playing. Only the ground can change now."
+msgstr ""
+
 msgid "Your friends are waiting. Press Play and it goes on for everybody."
 msgstr ""
 
 msgid "Your friends can knock again then."
+msgstr ""
+
+msgid "Your friends keep playing. You can paint the ground."
 msgstr ""
 
 msgid "Your game can remember things, like “The king is awake”. They stand here once you use one."

@@ -9,6 +9,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import {
+  builtInRun,
   type ChromeLayout,
   type ChromeStage,
   CHROME_STAGES,
@@ -269,6 +270,38 @@ export default async () => {
       expect(stageForCanvasWidth(1071)).toBe('normal-2')
       expect(stageForCanvasWidth(360)).toBe('tight')
       expect(stageForCanvasWidth(1300)).toBe('roomy')
+    })
+  })
+
+  await describe('builtInRun: the tools in a run that goes on for friends', async () => {
+    await it('keeps all of the editing chrome, at every stage of both layouts', async () => {
+      for (const stage of CHROME_STAGES) {
+        for (const layout of LAYOUTS) {
+          const editing = chromeFlags(stage, layout, false)
+          const { stopForAllButton: _, runBorder: __, ...rest } = builtInRun(editing, layout)
+          const { stopForAllButton: ___, runBorder: ____, ...before } = editing
+          expect(rest).toStrictEqual(before)
+          expect([rest.editingPill, rest.playFab, rest.closeButton]).toStrictEqual([true, true, true])
+        }
+      }
+    })
+
+    await it('says that a run is on: the frame where a screen is wide, and the stop for all on both', async () => {
+      const wide = builtInRun(chromeFlags('roomy', 'wide', false), 'wide')
+      const phone = builtInRun(chromeFlags('tight', 'phone', false), 'phone')
+      expect([wide.stopForAllButton, wide.runBorder]).toStrictEqual([true, true])
+      expect([phone.stopForAllButton, phone.runBorder]).toStrictEqual([true, false])
+      // The stop of somebody who plays is another one: it would bring the tools, which are here.
+      expect([wide.stopButton, phone.stopButton, wide.restartButton, phone.memoryButton]).toStrictEqual(
+        Array(4).fill(false),
+      )
+    })
+
+    await it('is no part of any chrome by itself', async () => {
+      for (const { stage, layout, playing } of everyState()) {
+        expect(chromeFlags(stage, layout, playing).stopForAllButton).toBe(false)
+        expect(chromeFlags(stage, layout, false, true).stopForAllButton).toBe(false)
+      }
     })
   })
 }

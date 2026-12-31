@@ -48,6 +48,7 @@ export declare const InternalChildren: [
   "context_pill",
   "roster_slot",
   "stop_button",
+  "stop_for_all_button",
   "memory_button",
   "restart_button",
   "overflow_button",
@@ -118,6 +119,7 @@ export interface Children {
   _context_pill: Gtk.Box;
   _roster_slot: Adw.Bin;
   _stop_button: Gtk.Button;
+  _stop_for_all_button: Gtk.Button;
   _memory_button: Gtk.Button;
   _restart_button: Gtk.Button;
   _overflow_button: Gtk.MenuButton;

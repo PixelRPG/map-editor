@@ -231,7 +231,6 @@
         { "x": 5, "y": 3, "spriteId": 57, "spriteSetId": "kitchen" },
         { "x": 4, "y": 4, "spriteId": 72, "spriteSetId": "kitchen" },
         { "x": 5, "y": 4, "spriteId": 73, "spriteSetId": "kitchen" },
-        { "x": 6, "y": 4, "spriteId": 88, "spriteSetId": "kitchen" },
         { "x": 9, "y": 3, "spriteId": 58, "spriteSetId": "kitchen" },
         { "x": 10, "y": 3, "spriteId": 59, "spriteSetId": "kitchen" },
         { "x": 9, "y": 4, "spriteId": 74, "spriteSetId": "kitchen" },
@@ -881,7 +880,8 @@
           "template": "decoration"
         }
       }
-    }
+    },
+    { "id": "p-chair-1", "layerId": "layer_things", "tileX": 6, "tileY": 4, "defId": "chair" }
   ],
   "editorData": {
     "atlasX": 576,

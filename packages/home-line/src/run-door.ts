@@ -54,6 +54,8 @@ export interface RunDoorContext {
   keepAwake(isNeeded: boolean): void
   /** Who waits for the next run, whenever that changes. Nobody while one is on. */
   waiting(players: readonly WaitingPlayer[]): void
+  /** Somebody came or went, or a run began or ended: {@link RunDoor.hasFriendsIn} may say another thing now. */
+  friendsChanged?(): void
   /** The game does not open at the device of somebody who was in the run before. */
   cannotCome(name: string | null): void
   /** What the person here reads when the door stays shut, in their language. */
@@ -228,6 +230,14 @@ export class RunDoor {
     await isKept
   }
 
+  /**
+   * Whether somebody of another device is in the run that is on, their place kept while
+   * their line is away. For them the run goes on when the person here takes the tools.
+   */
+  get hasFriendsIn(): boolean {
+    return this.isOn && this.guests.size > 0
+  }
+
   /** Who waits for the next run. */
   get waiting(): readonly WaitingPlayer[] {
     if (this.isOn) return []
@@ -382,6 +392,7 @@ export class RunDoor {
     if (isNeeded !== this.isAwake) this.ctx.keepAwake(isNeeded)
     this.isAwake = isNeeded
     this.ctx.waiting(this.waiting)
+    this.ctx.friendsChanged?.()
     if (this.isWithOthers) this.ctx.keeper.keep(this.look)
     else void this.ctx.keeper.forget()
   }

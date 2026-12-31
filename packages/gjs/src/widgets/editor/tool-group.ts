@@ -45,6 +45,9 @@ const TOOLS: readonly ToolEntry[] = [
  */
 const PHONE_TOOLS: readonly EditorTool[] = ['select', 'pencil', 'fill', 'eraser'] as const
 
+/** The tools that make a thing and do nothing to the ground. Select stays: it also moves the view. */
+const THING_TOOLS: readonly EditorTool[] = ['object'] as const
+
 /**
  * The tool chooser: one `Adw.ToggleGroup` that lives in the wide
  * layout's editing pill and, unchanged, in the phone bar's first row.
@@ -66,6 +69,7 @@ export class ToolGroup extends Adw.Bin {
   private _showLabels = false
   private _activeTool: EditorTool = 'select'
   private _echo = false
+  private _groundOnly = false
 
   static {
     GObject.registerClass(
@@ -134,6 +138,17 @@ export class ToolGroup extends Adw.Bin {
     this.notify('show-labels')
   }
 
+  /** Only the tools of the ground can be taken: somebody builds in a run, where a thing is a body that walks. */
+  get groundOnly(): boolean {
+    return this._groundOnly
+  }
+
+  set groundOnly(value: boolean) {
+    if (this._groundOnly === value) return
+    this._groundOnly = value
+    this._applyGroundOnly()
+  }
+
   /** The toggle of `tool`, for a tip to point at; the whole group while it has none. */
   toggleFor(tool: EditorTool): Gtk.Widget {
     const toggles: Gtk.Widget[] = []
@@ -192,7 +207,12 @@ export class ToolGroup extends Adw.Bin {
       if (this._showLabels) toggle.set_label(entry.label())
       this._group.add(toggle)
     }
+    this._applyGroundOnly()
     this.setActiveTool(this._activeTool)
+  }
+
+  private _applyGroundOnly(): void {
+    for (const tool of THING_TOOLS) this._group.get_toggle_by_name(tool)?.set_enabled(!this._groundOnly)
   }
 
   private _applyLabels(): void {

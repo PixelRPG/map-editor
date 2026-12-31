@@ -30,6 +30,8 @@ export interface KeyboardHands extends Hands {
 }
 
 export function keyboard(page: PlayedPage, half?: 'left' | 'right'): KeyboardHands
+/** The page as this player sees it: `look` tells of their own hero. */
+export function pageOf(page: PlayedPage, playerId: string): PlayedPage
 export function look(page: PlayedPage): Promise<RuntimeSnapshot | null>
 /** The map the hero of that page is on. */
 export function mapOf(run: RuntimeSnapshot | null): string | undefined

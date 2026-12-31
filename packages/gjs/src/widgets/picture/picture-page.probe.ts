@@ -7,6 +7,7 @@ import Gtk from '@girs/gtk-4.0'
 import { type Area, colourAt, type Picture, type PictureInGame, rampsOf, withChange } from '@pixelrpg/drawing'
 import { until } from '@pixelrpg/engine/until'
 
+import { pixelsOf } from '../cast/drawing-picture.ts'
 import { type PaperStart, PicturePage } from './picture-page.ts'
 
 const RAMPS = rampsOf(new Map())
@@ -24,6 +25,7 @@ interface CanvasInternals {
   _end(): void
   readonly _view: { zoom: number; x: number; y: number }
   readonly _lens: { isShown: boolean }
+  readonly _below: Gdk.Texture | null
 }
 interface PageInternals {
   _onKey(key: number, held: Gdk.ModifierType): boolean
@@ -32,10 +34,10 @@ interface PageInternals {
   _shape: string
   _shapes_button: Gtk.ToggleButton
   _shapeChoice: Gtk.Popover
-  _hint: Gtk.Widget
+  _hint: Gtk.Label
   _part_buttons: Gtk.Widget
   _mirror_button: Gtk.ToggleButton
-  _picture_row: Gtk.Widget
+  _picture_row: Gtk.Widget & Record<'_sides' | '_steps', Gtk.Widget & { _group: Adw.ToggleGroup }>
 }
 
 /** A picture of one colour. */
@@ -69,6 +71,19 @@ export const SIDES: readonly PaperStart[] = ['Front', 'Side', 'Back'].map((name,
   name,
   below: plain(16, 40 * at),
 }))
+
+/** A picture without a free pixel would be a ground. */
+const withCorner = (picture: Picture) => withChange(picture, { cells: [[15, 15, null]] })
+
+/** A figure from its sides, each standing and in two steps. */
+export const figureOf = (...sides: string[]): PaperStart[] =>
+  sides.flatMap((name, side) =>
+    ['Stand', 'Step 1', 'Step 2'].map((step, at) => ({
+      name,
+      step,
+      start: withCorner(plain(16, 30 * side + 10 * at)),
+    })),
+  )
 
 /** One paper for each size of a new picture. */
 export const SIZES: readonly PaperStart[] = [
@@ -243,6 +258,22 @@ export function openPage(size = SIZE, papers: readonly PaperStart[] = [{}], [wid
       page.changedPictures.map((one) => one?.data.filter((value, at) => at % 4 === 3 && value).length ?? null),
     hasRow: () => inside._picture_row.get_visible(),
     hasHint: () => inside._hint.get_visible(),
+    hint: () => (inside._hint.get_visible() ? inside._hint.label : null),
+    /** The buttons for the pictures: which one is marked in each group, and what the second group is called. */
+    rows: () => {
+      const { _sides: sides, _steps: steps } = inside._picture_row
+      const names = Array.from(
+        { length: steps._group.get_n_toggles() },
+        (_, at) => steps._group.get_toggle(at)?.tooltip,
+      )
+      return { side: sides._group.active, step: steps._group.active, steps: steps.get_visible() ? names : null }
+    },
+    press: (group: 'side' | 'step', at: number) => {
+      const { _sides, _steps } = inside._picture_row
+      ;(group === 'side' ? _sides : _steps)._group.set_active(at)
+    },
+    /** The colour that lies faintly below the first pixel of the canvas. */
+    below: () => canvas._below && colourAt(pixelsOf(canvas._below), 0, 0),
     drawn: () => drawn,
     close: () => window.destroy(),
   }

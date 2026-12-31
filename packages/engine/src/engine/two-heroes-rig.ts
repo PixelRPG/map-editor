@@ -84,6 +84,8 @@ export interface Field
   readonly areSorted?: boolean
   /** More of the library, by id. */
   readonly figures?: Readonly<Record<string, readonly unknown[]>>
+  /** Both maps name their sheet, so a tile can be painted by its number: 1 is ground, 4 a wall. */
+  readonly canPaint?: boolean
 }
 
 /** The project of a field, not open on any map yet. */
@@ -100,6 +102,7 @@ export async function field({
   getsUp = true,
   canCarry = false,
   areSorted = false,
+  canPaint = false,
   sheets = {},
 }: Field) {
   Logger.getInstance().clearAppenders()
@@ -118,6 +121,8 @@ export async function field({
     room.layers[0].sprites = ground(walls)
     cave.layers[0].sprites = ground(caveWalls)
     cave.objectPlacements = []
+    if (canPaint)
+      room.spriteSets = cave.spriteSets = [{ id: 'tiles', type: 'spriteset', firstGid: 1, path: 'tiles.json' }]
     if (areSorted) room.layers.push({ id: 'things', name: 'Things', visible: true, plane: 'hero', sprites: [] })
   })
   const { engine, data, maps } = game
@@ -131,10 +136,13 @@ export async function field({
         { id: 0, tileProperties: { walkable: true } },
         { id: 1, tileProperties: { walkable: true, surface: 'water' } },
         { id: 2, solid: true, tileProperties: { walkable: false, swimmable: true, surface: 'water' } },
+        { id: 3, solid: true, tileProperties: { walkable: false } },
       ],
     },
     sprites: {},
     animations: {},
+    // Asked of a sheet a tile is painted from.
+    hasHoles: () => false,
   } as unknown as SpriteSetResource
   loader.resource.spriteSetResources.set('tiles', tiles)
   for (const [id, sheet] of Object.entries(sheets)) loader.resource.spriteSetResources.set(id, sheet)

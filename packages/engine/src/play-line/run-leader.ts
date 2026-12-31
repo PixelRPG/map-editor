@@ -18,6 +18,8 @@ import {
   BAG_KIND,
   type BagWord,
   bagWordIn,
+  EDIT_KIND,
+  type EditWord,
   GAME_KIND,
   type GameWord,
   LOOK_ON_KIND,
@@ -55,6 +57,8 @@ export interface LeadHost {
   gameMark(): string
   /** `mapMark` of one of its maps. */
   mapMark(mapId: string): string
+  /** The maps that were changed since the game was given, each as it is now ({@link WHOLE_MAP}). Absent = none ever is. */
+  changedMaps?(): readonly EditWord[]
   /** Who can play along; absent = everybody only looks on. */
   readonly seats?: GuestSeats
 }
@@ -297,6 +301,17 @@ export class RunLeader {
     this.guests.clear()
   }
 
+  /**
+   * A map was changed while the run goes on. To everybody, whatever map they see: each has a
+   * copy of every map, and comes to this one sooner or later. At once and on the sure
+   * channel, so it is there before the step of this frame.
+   */
+  tellEdit(word: EditWord): void {
+    // Whoever comes to that map next is told the mark it has now.
+    for (const run of this.runs) if (run.mapId === word.mapId) this.words.delete(run)
+    for (const guest of this.guests) if (guest.isTold) this.say(guest, EDIT_KIND, word)
+  }
+
   tick(nowMs = this.now()): void {
     this.lookAtMaps(nowMs)
     this.follow(nowMs)
@@ -488,6 +503,8 @@ export class RunLeader {
       Object.assign(guest, { isAsking: false, isTold: true, readyFor: null })
       const word: GameWord = { ...game, plays: this.seat(guest) }
       this.say(guest, GAME_KIND, word)
+      // Their game may be older than an edit, and they heard of none.
+      for (const map of this.host.changedMaps?.() ?? []) this.say(guest, EDIT_KIND, map)
       this.show(guest, this.runOf(guest))
     }
   }

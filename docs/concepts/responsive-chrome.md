@@ -903,12 +903,18 @@ back at Stop, resizing the engine for a decoration. It is the one
 full-size layer the "no chrome layer over the canvas" rule allows,
 because it has nothing to click.
 
-§4.6's wide *Live* Run — the edit-while-playing move, where the tools stay
-because both markers are present — needs a second entry point and an
-engine that adds the runtime marker instead of swapping it. Neither
-exists yet; `TileEditorSystem.isEditingLive()` is already written for
-it, and a pill whose tools the engine has switched off would be the
-worse half of the two (tracked in `TODO.md`).
+**Somebody who builds in a run has the editing chrome, and two things of
+the run** (`builtInRun(flags, layout)`, applied by
+`SceneEditor.setBuiltInRun`): the accent frame on a wide screen, and a ■
+in the context pill that ends the run for everybody
+(`stopForAllButton`, `win.stop-for-all`). The Play FAB is Play there,
+because it puts the tools away again. The stop of a phone run is another
+button on purpose: that one brings the tools, which are here already.
+The tool for things is off (`ToolGroup.groundOnly`), since only the
+ground changes while friends play on
+([`runtime-modes.md`](runtime-modes.md#building-while-friends-play-on)).
+A run that begins with the tools in it (§4.6's "Play here") has no entry
+point yet (`TODO.md`).
 
 ### `picking` — the third chrome stage
 
@@ -1494,7 +1500,8 @@ on the scene the load then replaces and vanishes silently.
 | An explicit drag handle on a layer row — reorder stays a row-wide drag (REDESIGN § 6.3) | deferred, tracked in `TODO.md` |
 | On-screen joystick and buttons of a run, drawn by the engine ([`runtime-modes.md`](runtime-modes.md#on-screen-controls)); a run on phone also collapses the sheet, so nothing rests over the thumb | **landed** |
 | A run clears the editing affordances in the wide layout as well and frames the canvas in accent (`stopButton` / `restartButton` / `runBorder`, REDESIGN § 4.6 / § 9 step 4.2); `TileEditorSystem` gates its pointer handlers on `areToolsHere`, so a focus-seeking click during a run can no longer paint | **landed** |
-| A wide *Live* Run that keeps the tools while the hero walks (REDESIGN § 4.6) — needs a second entry point and an engine holding both markers | deferred, tracked in `TODO.md` |
+| The tools in a run that goes on for friends at other devices: the editing chrome with the frame of the run and a ■ for everybody (`builtInRun`, `stopForAllButton`) | **landed** |
+| A run that begins with the tools in it, where the hero of the author walks while they paint (REDESIGN § 4.6 "Play here") | deferred, tracked in `TODO.md` |
 | The world view has no sidebar at any width: `SceneInspector` is deleted and a selection reveals `MapSelectionBar` instead, today only where the column of the maps is a drawer (REDESIGN § 5.4 / § 9 step 5.4) | **landed** |
 | Atlas connections: the overlay draws (`can_target = false`) and the canvas feeds it hover, viewport and zoom; an edge chip is the tap target that pans to an off-screen map (REDESIGN § 6.2 / § 9 step 5.6) | **landed** |
 | A press on a connection opens a popover naming both ends, with *Go to the door* per end, *Remove* and — on a broken one — the same `Goes to…` the scene editor's placement menu carries; the items are window actions with targets (`win.unlink-door` as `a(ss)` clears both ends of a pair, `win.fix-door`, and the existing `win.focus-placement`), so the canvas needs no wide signal (REDESIGN § 6.2 / § 9 step 5.7) | **landed** |

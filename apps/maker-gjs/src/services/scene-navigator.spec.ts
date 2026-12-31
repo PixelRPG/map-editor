@@ -23,7 +23,7 @@ interface Calls {
  * once a project is there, while `followEngineMap` is reached by an
  * engine that already has the map up.
  */
-const harness = (project: LoadedProject | null = null, broken = new Set<string>()) => {
+const harness = (project: LoadedProject | null = null, broken = new Set<string>(), mayOpenAnother = () => true) => {
   const calls: Calls = {
     setScene: [],
     followScene: [],
@@ -40,6 +40,7 @@ const harness = (project: LoadedProject | null = null, broken = new Set<string>(
       calls.mapMissing += 1
     },
     leaveUnopenedMap: ({ id }) => void calls.unopened.push(id),
+    mayOpenAnother,
     showSceneEditorPage: () => {
       calls.showSceneEditorPage += 1
     },
@@ -87,6 +88,21 @@ export default async () => {
       navigator.open('hall')
       await settled()
       expect([navigator.currentSceneId, calls.unopened.length]).toStrictEqual(['hall', 0])
+    })
+  })
+
+  await describe('another map while friends play on the open one', async () => {
+    await it('does not come, and the open one may be opened once more', async () => {
+      let isBuiltInRun = false
+      const { navigator, calls } = harness(null, new Set(), () => !isBuiltInRun)
+      navigator.open('hall')
+      isBuiltInRun = true
+      navigator.open('cellar')
+      navigator.open('hall')
+      expect([calls.setScene, navigator.currentSceneId]).toStrictEqual([['hall', 'hall'], 'hall'])
+      isBuiltInRun = false
+      navigator.open('cellar')
+      expect(navigator.currentSceneId).toBe('cellar')
     })
   })
 

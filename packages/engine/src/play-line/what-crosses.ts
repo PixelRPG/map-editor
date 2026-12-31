@@ -69,6 +69,9 @@ type EventAnswer<E extends EngineEvent> = EngineEventMap[E] extends { entityId: 
 const stays = (because: string): Stays => ({ crosses: false, because })
 
 const EDITING = stays('editing: a run that is played has no editor')
+const EDIT = stays(
+  'an edit: of the ground the leader says it in words of its own (`play/edit`), anything else waits for the end of the run',
+)
 const HAND = stays('the pointer of this device')
 const OWN_ENGINE = stays('about the engine of this device')
 const LEADER_ACTS = stays('asks a system that decides; what comes of it is in the save record or the state')
@@ -109,10 +112,11 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
   [EngineEvent.ARRIVAL_PICK_REQUESTED]: EDITING,
   [EngineEvent.ROUND_STOP_REQUESTED]: EDITING,
   [EngineEvent.WAY_TILE_REQUESTED]: EDITING,
-  [EngineEvent.COMMAND_EXECUTED]: EDITING,
-  [EngineEvent.COMMAND_REVERTED]: EDITING,
+  [EngineEvent.COMMAND_EXECUTED]: EDIT,
+  [EngineEvent.COMMAND_REVERTED]: EDIT,
   [EngineEvent.EDITS_SETTLED]: EDITING,
-  [EngineEvent.REMOTE_COMMAND_APPLIED]: EDITING,
+  [EngineEvent.EDIT_WAITS]: stays('an edit that was not done, said to whoever tried it'),
+  [EngineEvent.REMOTE_COMMAND_APPLIED]: EDIT,
   [EngineEvent.LAYER_FLAG_CHANGED]: EDITING,
   [EngineEvent.LAYER_LIST_CHANGED]: EDITING,
   [EngineEvent.PLACEMENTS_CHANGED]: EDITING,

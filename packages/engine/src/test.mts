@@ -410,6 +410,7 @@ import backOnTheirOwnMapSuite from './engine/back-on-their-own-map.spec.js'
 import twoHereAfterACrashSuite from './engine/two-here-after-a-crash.spec.js'
 import runGoesOnSuite from './engine/run-goes-on.spec.js'
 import waitingForTheNextRunSuite from './engine/waiting-for-the-next-run.spec.js'
+import buildingInARunSuite from './engine/building-in-a-run.spec.js'
 import talkingAlongInARunSuite from './engine/talking-along-in-a-run.spec.js'
 import lookedOnInARunSuite from './engine/looked-on-in-a-run.spec.js'
 import whoseEyesSuite from './services/whose-eyes.spec.js'
@@ -419,6 +420,8 @@ import twoMapsAliveSuite from './play-line/two-maps-alive.spec.js'
 import aLedPictureSuite from './play-line/a-led-picture.spec.js'
 import glideSuite from './play-line/glide.spec.js'
 import goneAgainSuite from './play-line/gone-again.spec.js'
+import editsInOrderSuite from './play-line/edits-in-order.spec.js'
+import ledEditSuite from './play-line/led-edit.spec.js'
 import handsSuite from './play-line/hands.spec.js'
 import handsOverALineSuite from './play-line/hands-over-a-line.spec.js'
 import joiningInATalkSuite from './play-line/joining-in-a-talk.spec.js'
@@ -1054,8 +1057,11 @@ const PARTS = {
     runGoesOnSuite,
     backOnTheirOwnMapSuite,
     waitingForTheNextRunSuite,
+    buildingInARunSuite,
     looksOnSuite,
     goneAgainSuite,
+    editsInOrderSuite,
+    ledEditSuite,
     openMomentsSuite,
   },
   // Two devices and one run: who plays along.

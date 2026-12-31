@@ -16,13 +16,25 @@ const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefine
 function install(canReach: boolean, place: PlayPlace | null = null) {
   const calls: string[] = []
   let onMap = false
+  /** As the engine has it: a run is on, and whether the tools are in it. Who is in is the door's to say. */
+  const run = { isOn: false, isBuilt: false, friends: 0 }
   const group = new Gio.SimpleActionGroup()
   const context = {
     saveEdits: () => {},
-    setRuntimeMode: (playing: boolean, asSeveral: boolean) =>
-      void calls.push(playing ? (asSeveral ? 'run as several' : 'run') : 'stop'),
+    setRuntimeMode: (playing: boolean, asSeveral: boolean) => {
+      Object.assign(run, { isOn: playing, isBuilt: false })
+      // A run on the open map: that is one a new game can begin on.
+      onMap ||= playing
+      calls.push(playing ? (asSeveral ? 'run as several' : 'run') : 'stop')
+    },
+    friendsAreIn: () => run.friends > 0,
+    isBuilding: () => run.isOn && run.isBuilt,
+    setBuilding: (isBuilding: boolean) => {
+      if (run.isOn) run.isBuilt = isBuilding
+      calls.push(isBuilding ? 'tools' : 'no tools')
+    },
     playPlace: () => place,
-    togglePause: () => {},
+    togglePause: () => void calls.push('pause'),
     setViewPlaying: (playing: boolean) => void calls.push(playing ? 'playing' : 'stopped'),
     reachStartMap: async () => {
       calls.push('reach')
@@ -31,17 +43,26 @@ function install(canReach: boolean, place: PlayPlace | null = null) {
     },
     newGame: async (asSeveral: boolean) => {
       calls.push(asSeveral ? 'new as several' : 'new')
+      if (onMap) Object.assign(run, { isOn: true, isBuilt: false })
       return onMap
     },
   } satisfies PlaytestActionsContext
-  const { play, playAsSeveral, begin } = installPlaytestActions(group, context)
+  const playtest = installPlaytestActions(group, context)
+  const { play, playAsSeveral, begin } = playtest
+  /** So many are in from other devices. */
+  const friends = (count: number) => {
+    run.friends = count
+    playtest.friendsChanged()
+  }
+  const canStopForAll = () => group.get_action_enabled('stop-for-all')
   const start = async (action = 'play-from-start') => {
     group.activate_action(action, null)
     for (let i = 0; i < 10; i++) await Promise.resolve()
   }
   const setState = (on: boolean) => play.change_state(GLib.Variant.new_boolean(on))
   const forSeveral = () => playAsSeveral.set_enabled(true)
-  return { calls, start, begin, setState, forSeveral, running: () => play.get_state()?.get_boolean() }
+  const running = () => play.get_state()?.get_boolean()
+  return { calls, start, begin, setState, forSeveral, running, playtest, friends, canStopForAll }
 }
 
 export default async () => {
@@ -140,6 +161,86 @@ export default async () => {
       await window.start('play')
       window.setState(true)
       expect([window.calls, window.running()]).toStrictEqual([[], false])
+    })
+  })
+
+  await describe('Stop in a run with friends from other devices in it', async () => {
+    if (!isGjs) return
+
+    /** A run on the open map with one friend in it, and nothing said so far. */
+    const withFriend = async () => {
+      const window = install(true, 'here')
+      await window.start('play')
+      window.friends(1)
+      window.calls.length = 0
+      return window
+    }
+
+    await it('brings the tools and ends nothing, and Play puts them away again', async () => {
+      const window = await withFriend()
+      await window.start('play')
+      expect([window.calls, window.running(), window.playtest.isPlayedHere()]).toStrictEqual([['tools'], true, false])
+      await window.start('play')
+      expect([window.calls, window.running(), window.playtest.isPlayedHere()]).toStrictEqual([
+        ['tools', 'no tools'],
+        true,
+        true,
+      ])
+    })
+
+    await it('ends the run for everybody by the action for it, which is there only while one builds in it', async () => {
+      const window = await withFriend()
+      expect(window.canStopForAll()).toBe(false)
+      await window.start('play')
+      expect(window.canStopForAll()).toBe(true)
+      await window.start('stop-for-all')
+      // The tools are not taken away, they are the editor's: only what said that a run is on goes.
+      expect([window.calls, window.running(), window.canStopForAll()]).toStrictEqual([
+        ['tools', 'stop', 'no tools', 'stopped'],
+        false,
+        false,
+      ])
+    })
+
+    await it('ends a run that is built in when the last friend left, and leaves one that is played alone', async () => {
+      const window = await withFriend()
+      window.friends(0)
+      expect([window.calls, window.running()]).toStrictEqual([[], true])
+      window.friends(2)
+      await window.start('play')
+      window.friends(1)
+      expect(window.running()).toBe(true)
+      window.friends(0)
+      expect([window.calls, window.running()]).toStrictEqual([['tools', 'stop', 'no tools', 'stopped'], false])
+    })
+
+    await it('means the same by a key or the menu of the game, and nothing for whoever builds already', async () => {
+      const window = await withFriend()
+      window.playtest.leaveRun()
+      expect(window.calls).toStrictEqual(['tools'])
+      window.playtest.leaveRun()
+      await window.start('pause')
+      expect([window.calls, window.running()]).toStrictEqual([['tools'], true])
+      await window.start('play')
+      await window.start('pause')
+      expect(window.calls).toStrictEqual(['tools', 'no tools', 'pause'])
+    })
+
+    await it('ends a run alone as it always did', async () => {
+      const window = install(true, 'here')
+      await window.start('play')
+      window.playtest.leaveRun()
+      expect([window.calls, window.running()]).toStrictEqual([['run', 'playing', 'stop', 'stopped'], false])
+    })
+
+    await it('gives whoever builds a hero again in a new game', async () => {
+      const window = await withFriend()
+      await window.start('play')
+      await window.start('restart')
+      expect([window.calls, window.playtest.isPlayedHere()]).toStrictEqual([
+        ['tools', 'no tools', 'new', 'playing'],
+        true,
+      ])
     })
   })
 }
