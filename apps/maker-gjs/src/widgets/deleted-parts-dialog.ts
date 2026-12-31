@@ -109,10 +109,12 @@ export function notReturnedWords({ mapsGone, placesTaken, hasNoPicture, lacksSom
 
 /** It is back, but not all of it. A dialog and no toast: this is said nowhere else. */
 export function tellWhatIsMissing(parent: Gtk.Widget, name: string, sentences: readonly string[]): void {
-  const dialog = new Adw.AlertDialog({
-    heading: _('“%s” is back').replace('%s', () => name),
-    body: sentences.join('\n'),
-  })
+  const dialog = discardWhenClosed(
+    new Adw.AlertDialog({
+      heading: _('“%s” is back').replace('%s', () => name),
+      body: sentences.join('\n'),
+    }),
+  )
   dialog.add_response('close', _('OK'))
   dialog.present(parent)
 }

@@ -3,6 +3,7 @@ import {
   type FlagKind,
   type FlagValue,
   flagKindOfValue,
+  gameNamed,
   isPerson,
   type LocalizedText,
   type Named,
@@ -21,6 +22,7 @@ const KINDS = {
   thing: 'Things',
   task: 'Tasks',
   map: 'Maps',
+  game: 'The game',
   sound: 'Sounds',
   scene: 'Scenes',
   memory: 'The game remembers',
@@ -46,9 +48,12 @@ const plain = (words: string) => words.trim().toLowerCase()
 export class Names {
   /** The ids of what the game remembered before the call. */
   private readonly known: ReadonlySet<string>
+  /** The maps as they were called then: a call that gives one another name may still use the old one. */
+  private readonly oldMaps: readonly Listed[]
 
   constructor(readonly draft: Draft) {
     this.known = new Set(draft.data.flags?.map(({ id }) => id))
+    this.oldMaps = draft.data.maps.map(byName)
   }
 
   /** The id of what is called `name`, in any language and whatever the case. An id is a name as well. */
@@ -134,8 +139,8 @@ export class Names {
     const listed = this.listed(kind)
     const byId = listed.find(({ id }) => id === name)
     if (byId) return [byId]
-    const exact = listed.filter(({ called }) => called.includes(name))
-    return exact.length > 0 ? exact : listed.filter(({ called }) => called.some((one) => plain(one) === plain(name)))
+    const found = calledIn(listed, name)
+    return found.length > 0 || kind !== 'map' ? found : calledIn(this.oldMaps, name)
   }
 
   private listed(kind: NamedKind): Listed[] {
@@ -154,12 +159,19 @@ export class Names {
         return (data.routines ?? []).map(byName)
       case 'map':
         return data.maps.map(byName)
+      case 'game':
+        return [byName({ ...gameNamed(data), id: 'game' })]
       case 'person':
         return library.filter(isPerson).map(byName)
       case 'thing':
         return library.filter((one) => !isPerson(one)).map(byName)
     }
   }
+}
+
+function calledIn(listed: readonly Listed[], name: string): Listed[] {
+  const exact = listed.filter(({ called }) => called.includes(name))
+  return exact.length > 0 ? exact : listed.filter(({ called }) => called.some((one) => plain(one) === plain(name)))
 }
 
 function newMemory(flags: readonly FlagData[], name: string, kind: FlagKind, mark?: string): FlagData {

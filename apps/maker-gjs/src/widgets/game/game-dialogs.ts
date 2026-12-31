@@ -225,10 +225,12 @@ export function presentLanguagePicker(
 
 /** Removing a language that has words asks once, saying out loud that they stay in the game's files. */
 export function confirmLanguageRemoval(parent: Gtk.Widget, label: string, onConfirmed: () => void): void {
-  const dialog = new Adw.AlertDialog({
-    heading: _('Remove %s?').replace('%s', label),
-    body: _('Words written in it stay in your game files. Players only see them where nothing else is written.'),
-  })
+  const dialog = discardWhenClosed(
+    new Adw.AlertDialog({
+      heading: _('Remove %s?').replace('%s', label),
+      body: _('Words written in it stay in your game files. Players only see them where nothing else is written.'),
+    }),
+  )
   dialog.add_response('cancel', _('Cancel'))
   dialog.add_response('remove', _('Remove'))
   dialog.set_response_appearance('remove', Adw.ResponseAppearance.DESTRUCTIVE)
@@ -254,10 +256,12 @@ export function confirmRuleSwitchOff(
   rule: GameRuleRow,
   onDecided: (confirmed: boolean) => void,
 ): void {
-  const dialog = new Adw.AlertDialog({
-    heading: _('Turn off %s?').replace('%s', _(rule.label)),
-    body: `${_('Used by: %s.').replace('%s', describeUsage(rule.stops))} ${_('Nothing is deleted — their settings stay, and start working again the moment you turn this back on.')}`,
-  })
+  const dialog = discardWhenClosed(
+    new Adw.AlertDialog({
+      heading: _('Turn off %s?').replace('%s', _(rule.label)),
+      body: `${_('Used by: %s.').replace('%s', describeUsage(rule.stops))} ${_('Nothing is deleted — their settings stay, and start working again the moment you turn this back on.')}`,
+    }),
+  )
   dialog.add_response('cancel', _('Cancel'))
   dialog.add_response('turn-off', _('Turn off'))
   dialog.set_default_response('cancel')

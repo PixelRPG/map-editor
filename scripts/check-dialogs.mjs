@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Guard: every dialog the apps make goes through `discardWhenClosed` (or `enterPressesBlue`, which does it), or a widget in
 // it can write into freed memory later (`packages/gjs/src/utils/last-focus.ts`): every `Adw.Dialog` has breakpoints inside.
-// The call stands around the `new …(...)`, or takes the name it was given, or `this` in the class itself.
+// The call stands around the `new …(...)`, or takes the name it was given before that name is given again, or `this` in
+// the class itself.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -29,6 +30,12 @@ for (const text of texts.values()) {
   }
 }
 
+/** Whether `name` is discarded in `text` before it is given to the next dialog. */
+function isDiscarded(name, text) {
+  const [its] = text.split(new RegExp(`\\b${name}(?::[^=\\n]*)?\\s*=(?!=)`))
+  return new RegExp(`${DISCARD}${name}\\b`).test(its)
+}
+
 const problems = []
 const made = new RegExp(`new (${[...dialogs].join('|')})\\(|(Adw\\.\\w*Dialog)\\.new\\w*\\(`, 'g')
 for (const [file, text] of texts) {
@@ -36,7 +43,7 @@ for (const [file, text] of texts) {
     const before = text.slice(0, match.index)
     const name = /([\w.]+)(?::[^=\n]*)?\s*=\s*$/.exec(before)?.[1]
     const isWrapped = new RegExp(`${DISCARD}$`).test(before)
-    if (!isWrapped && !(name && new RegExp(`${DISCARD}${name.replaceAll('.', '\\.')}\\b`).test(text)))
+    if (!isWrapped && !(name && isDiscarded(name.replaceAll('.', '\\.'), text.slice(match.index))))
       problems.push(
         `${file}:${before.split('\n').length}: ${match[1] ?? match[2]} does not go through discardWhenClosed`,
       )

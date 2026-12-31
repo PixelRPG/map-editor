@@ -4,6 +4,7 @@ import type { Asked } from '../asked.ts'
 import { refuse } from './faults.ts'
 import { ITEM } from './items.ts'
 import { PERSON } from './people.ts'
+import { changeWhole, MAP_FIELDS } from './map-edits.ts'
 import { placeAsked } from './places.ts'
 import { TASK } from './tasks.ts'
 import { THING } from './things.ts'
@@ -16,28 +17,39 @@ const OWN = {
   name: 'a new name',
   at: 'only the one that stands there, ["map", column, row]; without it everywhere',
   talk: 'all of the talk anew, or only some rows by their number: {"1": {…}, "before 0": {…}, "3": null}',
-  kind: 'person, thing, item or task, where two share the name',
+  ...MAP_FIELDS,
+  kind: 'person, thing, item, task, map or game, where two share the name',
 }
 const ALWAYS = ['change', 'name', 'at', 'kind']
+const MEANT: readonly Meanable[] = ['somebody', 'item', 'task', 'map', 'game']
 
 const FIELDS: Readonly<Partial<Record<Meanable, readonly string[]>>> = {
   somebody: [...Object.keys(PERSON), ...Object.keys(THING)],
   item: Object.keys(ITEM),
   task: Object.keys(TASK),
+  map: Object.keys(MAP_FIELDS),
 }
 
-/** Somebody or something there is, changed. */
+/** Somebody or something there is, changed; or a map, or the game itself. */
 export const change: ChangeKind = {
   fields: OWN,
   takes: ['person', 'thing', 'item', 'task'],
+  about: ['{"change": "game", "name": …} gives the game itself another name. A map takes "name" and "size".'],
   example: { change: 'Baker', talk: { 'before 0': { when: { with: 'Beetle' }, say: 'What a big beetle!' } } },
   begin(asked, work) {
     const { draft } = work.names
     const name = asked.neededText('change')
+    const fits = (kind: Meanable) => asked.written().every((key) => ALWAYS.includes(key) || FIELDS[kind]?.includes(key))
+    const meant = () => kindMeant(asked, 'change', work.names, { kinds: MEANT, fits })
+    if (work.names.isCalled('map', name) || work.names.isCalled('game', name)) {
+      const kind = meant()
+      if (kind === 'map' || kind === 'game') {
+        changeWhole(kind, name, asked, work)
+        return () => {}
+      }
+    }
     return () => {
-      const fits = (kind: Meanable) =>
-        asked.written().every((key) => ALWAYS.includes(key) || FIELDS[kind]?.includes(key))
-      const kind = kindMeant(asked, 'change', work.names, { kinds: ['somebody', 'item', 'task'], fits })
+      const kind = meant()
       if (kind === 'somebody') return changeSomebody(name, asked, work)
       if (asked.has('at')) asked.refuse('at', `is for people and things; "${name}" is an ${kind}`)
       const id = work.names.get(kind === 'item' ? 'item' : 'task', name, asked.nameOf('change'))

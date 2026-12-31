@@ -75,6 +75,11 @@ export class RecentProjectsDialog extends Adw.Dialog {
   declare connect_after: GObject.SignalMethods<this, RecentProjectsDialogSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, RecentProjectsDialogSignals>['emit']
 
+  constructor() {
+    super()
+    discardWhenClosed(this)
+  }
+
   vfunc_map(): void {
     super.vfunc_map()
     const way = this._scroller.get_vadjustment()
@@ -134,7 +139,6 @@ export class RecentProjectsDialog extends Adw.Dialog {
       if (entry.get_text().trim()) first?.activate()
     })
     this._view.add_top_bar(new Adw.Clamp({ child: entry, marginStart: 12, marginEnd: 12, marginBottom: 6 }))
-    discardWhenClosed(this)
     // For a finger the list comes first: the field would raise the keyboard over it.
     this.set_focus(usesFinger(this) ? (this._rows[0] ?? null) : entry)
   }

@@ -5,6 +5,8 @@ import type { Difference } from './difference.ts'
 export interface Piece {
   readonly why: string
   readonly difference: Difference
+  /** It took another one back. Absent in what an older app kept. */
+  readonly isUndo?: boolean
 }
 
 /** The last things the assistant built into a game, beside the game. */

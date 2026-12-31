@@ -23,8 +23,10 @@ export function kindMeant(asked: Asked, key: string, names: Names, { kinds, fits
   const said = asked.oneOf('kind', words)
   if (said) return said === 'person' || said === 'thing' ? 'somebody' : (said as Meanable)
   if (asked.has('at')) return 'somebody'
+  // The doors to a map are mostly called as it is, and "at" says that one of them is meant.
+  const map = kinds.includes('map') ? names.find('map', name) : undefined
   const called = kinds.filter((kind) =>
-    kind === 'somebody' ? isAnybodyCalled(name, names) : names.isCalled(kind, name),
+    kind === 'somebody' ? isAnybodyCalled(name, names, map) : names.isCalled(kind, name),
   )
   const fitting = called.filter(fits)
   const [only, ...others] = fitting.length > 0 ? fitting : called

@@ -46,15 +46,17 @@ export const move: ChangeKind = {
   },
 }
 
-const REMOVABLE: readonly Meanable[] = ['somebody', 'item', 'task', 'memory', 'scene']
+const REMOVABLE: readonly Meanable[] = ['somebody', 'item', 'task', 'memory', 'scene', 'map']
 const LISTS = { item: 'items', task: 'tasks', memory: 'flags', scene: 'routines' } as const
 
 /** Somebody or something there is, gone. What still needs it is told, and then nothing goes. */
 export const remove: ChangeKind = {
   fields: {
     at: 'only the one that stands there, ["map", column, row]; without it everywhere, and from the library',
-    kind: 'person, thing, item, task, memory or scene, where two share the name',
+    with_all: 'of a map: true where all that is on it, and the doors to it, may go along',
+    kind: 'person, thing, item, task, memory, scene or map, where two share the name',
   },
+  about: ['Without "with_all" you hear what is on a map and how one gets there, and nothing goes.'],
   example: { remove: 'Boy with a flute', at: ['village', 14, 12] },
   begin(asked, work) {
     const { names } = work
@@ -62,6 +64,12 @@ export const remove: ChangeKind = {
     const name = asked.neededText('remove')
     return () => {
       const kind = kindMeant(asked, 'remove', names, { kinds: REMOVABLE })
+      if (asked.has('with_all') && kind !== 'map') asked.refuse('with_all', 'is for a map')
+      if (kind === 'map') {
+        const mapId = names.get('map', name, asked.nameOf('remove'))
+        draft.goingLast.push({ mapId, withAll: asked.flag('with_all'), at: asked.nameOf('remove') })
+        return
+      }
       if (kind !== 'somebody' && kind in LISTS) {
         return removeEntry(kind as keyof typeof LISTS, names.get(kind, name, asked.nameOf('remove')), draft)
       }

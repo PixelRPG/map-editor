@@ -3,6 +3,7 @@ import {
   type EntityDefinition,
   type FlagData,
   type GameProjectData,
+  isInBounds,
   type ItemDefinition,
   type MapData,
   type MapReference,
@@ -14,7 +15,10 @@ import {
 
 import type { ProjectStore } from '../../services/project-store.ts'
 import type { GameFacts } from '../game-facts.ts'
+import type { Sheets } from './map-canvas.ts'
+import { type NameChange, namesBetween, rename } from './names-changed.ts'
 import { type PaintChange, paintMap, paintedBetween } from './painted.ts'
+import { cut, makeRoom, sizeBetween, type SizeChange } from './sizes.ts'
 
 /** The lists of the project a call can change. What another names comes before it. */
 interface Lists {
@@ -51,6 +55,9 @@ export interface Difference {
   readonly systems?: Changed<NonNullable<GameProjectData['gameSystems']>>
   /** The map the game begins on, by its id. */
   readonly start?: Changed<string>
+  /** Absent in what an older app kept. */
+  readonly sizes?: readonly SizeChange[]
+  readonly names?: readonly NameChange[]
 }
 
 /** How an entry comes into a list of the game and goes out of it. */
@@ -85,8 +92,8 @@ const LIST_NAMES = Object.keys(LISTS) as ListName[]
 /** For what is the same in every list; that an entry fits its list is held by {@link RecordChange}. */
 const handsOf = (list: ListName) => LISTS[list] as unknown as Hands<{ id: string }>
 
-/** What was done to `before` to get `after`. */
-export function differenceBetween(before: GameFacts, after: GameFacts): Difference {
+/** What was done to `before` to get `after`. The ground of new room comes from the `sheets`. */
+export function differenceBetween(before: GameFacts, after: GameFacts, sheets: Sheets): Difference {
   const records = LIST_NAMES.flatMap((list) =>
     changes<{ id: string }>(before.data[list], after.data[list]).map((change) => ({ list, ...change }) as RecordChange),
   )
@@ -94,15 +101,19 @@ export function differenceBetween(before: GameFacts, after: GameFacts): Differen
   const maps = [...new Set([...had.keys(), ...has.keys()])]
     .filter((id) => !had.has(id) || !has.has(id))
     .map((id) => ({ id, before: had.get(id) ?? null, after: has.get(id) ?? null }))
-  const places = after.maps
-    .filter(({ id }) => had.has(id))
-    .flatMap(({ id: mapId, objectPlacements }) =>
-      changes(had.get(mapId)?.data.objectPlacements, objectPlacements).map((change) => ({ mapId, ...change })),
-    )
-  const painted = after.maps.flatMap((map) => {
+  const kept = after.maps.flatMap((map) => {
     const was = had.get(map.id)?.data
-    return (was && paintedBetween(was, map)) ?? []
+    return was ? [{ map, ...sizeBetween(was, map, sheets) }] : []
   })
+  const places = kept.flatMap(({ map, roomy }) =>
+    changes(roomy.objectPlacements, map.objectPlacements)
+      // What the cut takes is no change of its own.
+      .filter((one) => one.after || isInBounds(map, one.before?.tileX ?? 0, one.before?.tileY ?? 0))
+      .map((change) => ({ mapId: map.id, ...change })),
+  )
+  const painted = kept.flatMap(({ map, roomy }) => paintedBetween(roomy, map) ?? [])
+  const sizes = kept.flatMap(({ size }) => size ?? [])
+  const names = namesBetween(before, after)
   const systems = { before: before.data.gameSystems ?? {}, after: after.data.gameSystems ?? {} }
   const start = { before: startOf(before), after: startOf(after) }
   return {
@@ -110,6 +121,8 @@ export function differenceBetween(before: GameFacts, after: GameFacts): Differen
     maps,
     places,
     painted,
+    ...(sizes.length > 0 ? { sizes } : {}),
+    ...(names.length > 0 ? { names } : {}),
     ...(sameJsonValue(systems.before, systems.after) ? {} : { systems }),
     ...(start.before === start.after ? {} : { start }),
   }
@@ -132,13 +145,23 @@ function changes<T extends { id: string }>(before: readonly T[] = [], after: rea
     .filter((change) => !sameJsonValue(change.before, change.after))
 }
 
-export const isNothing = ({ records, maps, places, painted, systems, start }: Difference): boolean =>
-  records.length === 0 && maps.length === 0 && places.length === 0 && painted.length === 0 && !systems && !start
+export const isNothing = ({ systems, start, ...lists }: Difference): boolean =>
+  !systems && !start && Object.values(lists).every((list) => list.length === 0)
 
-/** Does it to the game with the operations a click sends, so friends and undo know each of them. */
-export function changeGame(store: ProjectStore, { records, maps, places, painted, systems, start }: Difference): void {
+/**
+ * Does it to the game with the operations a click sends, so friends and undo know each of them.
+ * A map that goes is among the deleted ones of the maker then. With `isUnmade` it
+ * is not: the call that made it is taken back, and nobody deleted anything.
+ */
+export function changeGame(store: ProjectStore, difference: Difference, { isUnmade = false } = {}): void {
+  const { records, maps, places, painted, systems, start, sizes = [], names = [] } = difference
+  // Now, for the doors go first.
+  const ledTo = new Set(
+    maps.filter(({ after }) => !after).flatMap(({ id }) => (store.mapsLeadingTo(id).length > 0 ? id : [])),
+  )
   // Before the things: a friend must know the system when they arrive.
   if (systems) store.setGameSystems(systems.after ?? {}, systems.before ?? undefined)
+  for (const size of sizes) makeRoom(store, size)
   for (const change of painted) paintMap(store, change)
   for (const { list, before, after } of records) if (after) handsOf(list).send(store, after, before ?? undefined)
   // After who and what stands on them, and before the doors that lead there.
@@ -149,9 +172,12 @@ export function changeGame(store: ProjectStore, { records, maps, places, painted
     else if (before) store.changePlacement(mapId, id, (now) => editedLike(now, before, after))
     else store.putOnMaps([{ mapId, placement: after }])
   }
+  // Whoever walks off a part that goes has done so by now.
+  for (const size of sizes) cut(store, size)
+  for (const change of names) rename(store, change)
   // On a new map it begins once that is there, and off one that goes before it does.
   if (start?.after) store.setStartMap(start.after)
-  for (const { id, after } of maps) if (!after) store.removeMap(id, { isUndo: true })
+  for (const { id, after } of maps) if (!after) store.removeMap(id, { isUndo: isUnmade, wasLedTo: ledTo.has(id) })
   // What named them is gone by now, and nothing goes that is still named.
   for (const { list, id, after } of records.toReversed()) if (!after) handsOf(list).take(store, id)
 }
