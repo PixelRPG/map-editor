@@ -2,7 +2,7 @@
 
 > Status: active (2026-12-31), several steps are landed. Implementation:
 > `packages/gjs/src/widgets/picture/` (page, canvas),
-> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,own-drawings,own-pieces,whole-picture,draw-to-paint,unfinished-drawing,draw-clothes}.ts`
+> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,own-drawings,own-pieces,whole-picture,draw-to-paint,unfinished-drawing,draw-clothes,draw-figure,figure-ways}.ts`
 > (the way into the game),
 > on top of `packages/drawing` (pictures, changes, places of a shape, tools, shapes, a part in the hand, strokes, colours, a picture of several tiles).
 
@@ -133,8 +133,8 @@ it. The form of a thing opens the one tile it shows.
   phone of 360, one of 96 has 3: fingers bring it nearer, and the lens shows what one draws on. A larger one opens
   tile by tile.
 
-There is no pencil for a figure: one of its pictures is one step of a walk, and changed alone the hero would have a
-hat in every fourth step only. Nor for pictures of more than 64 px.
+There is no pencil for pictures of more than 64 px. A figure has one on its own page, for all its pictures together:
+[a stroke on a figure](#a-stroke-on-a-figure).
 
 **A picture from a starter pack** is the game's own as soon as the pack is in the game: `addStarterPack` copies the
 sheet. So drawing changes this game alone, not the pack in the app and no other game. The line in the credits stays
@@ -234,6 +234,16 @@ on a phone on its side it is cut off, whatever the page does.
 
 ## A stroke on a figure
 
+The pencil on the picture of a figure in the Library opens it (`draw-figure.ts`). The row of pictures is two groups then
+(`paper-rows.ts`): where the figure looks, and standing or a step there. `figureWays` says which pictures these are.
+
+- **The other side has no picture of its own in the row**, unless it is really another one: then it is Left and Right.
+- **The picture before lies faintly below a step**, as it is now, so one sees what moves.
+- **Everybody with that look changes**, and "Seen on: …" below the name says who, if there are several.
+- **A stroke in the top row stays on the standing picture**, where a step has no room for it. One line says so, once
+  each time the page is opened.
+- Words stand beside the small pictures only on a desk with room for them; a screen reader says them everywhere.
+
 Nobody draws twelve pictures. What somebody draws on the standing one goes along into its steps, and from the side
 into the other side: `alongBetween` finds how the other picture shows the figure (a step is the same a pixel higher),
 `changeAlong` says what a stroke is there. Both are in `packages/drawing` and know neither the page nor a sheet.
@@ -266,8 +276,10 @@ small that each of its pixels is a decision.
 | Select and move | **landed** |
 | A pen's other end; a rough stroke that becomes a clean shape | planned |
 | Clothes for a figure, from the front, the side and the back | **landed** |
-| What is drawn on a standing figure goes along into its steps (`goes-along.ts`, `FigurePlace`) | **landed**, no page uses it yet |
-| Figures: directions and steps, the step before shown pale, the walk plays beside it | planned |
+| What is drawn on a standing figure goes along into its steps (`goes-along.ts`, `FigurePlace`) | **landed** |
+| A figure that is there: its sides and steps, the step before shown pale | **landed** |
+| The walk plays beside it | planned |
+| A new figure drawn by hand | planned |
 | Friends at one picture: their cursor and their strokes as they grow | planned |
 | The assistant proposes beside the picture, and nothing of a person's changes without their yes; earlier versions | planned |
 | Asking the assistant for something different, with a mark and a few words | planned |

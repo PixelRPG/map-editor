@@ -2,12 +2,10 @@ import { type ColourRamp, coloursIn, rampsOf, type Size } from '@pixelrpg/drawin
 import { EDITOR_CONSTANTS, floorSpriteIdOf } from '@pixelrpg/engine'
 import { type GameAround, type GdkSpriteSetResource, pixelsOf } from '@pixelrpg/gjs'
 
+import { LARGEST_DRAWING } from './drawing-sizes.ts'
 import { pictureSizes } from './picture-sizes.ts'
 import type { ProjectStore } from './project-store.ts'
 import { sheetNow } from './sheet-now.ts'
-
-/** Larger ones are no pictures to draw pixel by pixel. */
-export const LARGEST_DRAWING = 64
 
 /** What of the open game the drawing page shows around a picture, and the colours it has. */
 export async function drawingAround(store: ProjectStore): Promise<{

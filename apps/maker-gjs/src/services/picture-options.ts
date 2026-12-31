@@ -1,9 +1,11 @@
 import { type ComponentRefOptions, firstSpriteId, loadPictureSheet, mapPicture } from '@pixelrpg/gjs'
 
 import { presentOwnPicture } from '../widgets/tiles/tiles-dialogs.ts'
+import { drawFigure } from './draw-figure.ts'
 import { canDrawOn, drawOnPicture } from './draw-on-picture.ts'
 import { drawPicture } from './draw-picture.ts'
 import { figurePoints } from './figure-points.ts'
+import { canDrawFigure } from './figure-ways.ts'
 import { pictureSizes } from './picture-sizes.ts'
 import type { ProjectStore } from './project-store.ts'
 import { searchedPictures } from './starter-names.ts'
@@ -18,6 +20,7 @@ type PictureOptions = Required<
     | 'importPicture'
     | 'drawPicture'
     | 'drawOnPicture'
+    | 'drawFigure'
     | 'mapPicture'
   >
 >
@@ -36,6 +39,10 @@ export function pictureOptions(store: ProjectStore): PictureOptions {
     drawOnPicture: {
       fits: canDrawOn,
       open: (parent, picture, from) => void drawOnPicture(store, parent, picture, from),
+    },
+    drawFigure: {
+      fits: canDrawFigure,
+      open: (parent, figure) => void drawFigure(store, parent, figure),
     },
     importPicture(parent, onImported) {
       const data = store.data

@@ -80,9 +80,11 @@ export interface PictureRowSignals extends Adw.Bin.SignalSignatures {
 export class PictureRow extends Adw.Bin {
   private readonly _group = new Adw.ToggleGroup({ homogeneous: true, cssClasses: ['drawing-pictures'] })
   private _small: readonly SmallPicture[] = []
-  private _names: readonly string[] = []
   private _isNamesOnly = false
+  private _isPicturesOnly = false
   private _isOfSizes = false
+  private _isFilling = false
+  private _words: readonly Gtk.Label[] = []
 
   static {
     GObject.registerClass(
@@ -106,7 +108,9 @@ export class PictureRow extends Adw.Bin {
     super(params)
     this._group.update_property([Gtk.AccessibleProperty.LABEL], [_('Pictures')])
     this.set_child(this._group)
-    signalsOf(this).connect(this._group, 'notify::active', () => this.emit('chosen', this._group.get_active()))
+    signalsOf(this).connect(this._group, 'notify::active', () => {
+      if (!this._isFilling) this.emit('chosen', this._group.get_active())
+    })
   }
 
   get namesOnly(): boolean {
@@ -120,9 +124,23 @@ export class PictureRow extends Adw.Bin {
     this.notify('names-only')
   }
 
+  /** Without names beside them: a tooltip has them, and a screen reader says them. */
+  set picturesOnly(isPicturesOnly: boolean) {
+    this._isPicturesOnly = isPicturesOnly
+    for (const word of this._words) word.set_visible(!isPicturesOnly)
+    if (isPicturesOnly) this._group.add_css_class('alone')
+    else this._group.remove_css_class('alone')
+  }
+
+  /** What a screen reader says of the whole row. */
+  set label(label: string) {
+    this._group.update_property([Gtk.AccessibleProperty.LABEL], [label])
+  }
+
   /** Those with `tiles` are the same picture in several sizes: the drawing says more than a name would. */
   setPictures(pictures: readonly { readonly name: string; readonly tiles?: TileCount }[]): void {
-    this._names = pictures.map(({ name }) => name)
+    this._isFilling = true
+    this._group.remove_all()
     this._isOfSizes = pictures.some(({ tiles }) => tiles)
     if (this._isOfSizes) {
       // Translators: a screen reader says it of the choice between a picture of one tile, of two and of four.
@@ -130,17 +148,17 @@ export class PictureRow extends Adw.Bin {
       this._group.set_halign(Gtk.Align.CENTER)
     }
     this._small = pictures.map(({ tiles }) => new SmallPicture(tiles, { visible: !this._isNamesOnly || !!tiles }))
+    this._words = pictures.map(({ name }) => {
+      return new Gtk.Label({ label: name, ellipsize: Pango.EllipsizeMode.END, visible: !this._isPicturesOnly })
+    })
     pictures.forEach(({ name, tiles }, at) => {
       const box = new Gtk.Box({ spacing: 6, halign: Gtk.Align.CENTER, heightRequest: FINGERTIP })
       box.append(this._small[at])
       if (tiles) box.set_size_request(FINGERTIP, FINGERTIP)
-      else box.append(new Gtk.Label({ label: name, ellipsize: Pango.EllipsizeMode.END }))
+      else box.append(this._words[at])
       this._group.add(new Adw.Toggle({ child: box, tooltip: name }))
     })
-  }
-
-  nameAt(at: number): string {
-    return this._names[at] ?? ''
+    this._isFilling = false
   }
 
   setPicture(at: number, picture: Picture, below: Picture | null): void {

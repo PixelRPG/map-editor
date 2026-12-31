@@ -1515,7 +1515,7 @@ msgstr "Axt Äxte Beil"
 msgid "Back"
 msgstr "Zurück"
 
-#. Translators: what a picture of clothes shows, on a small button: somebody seen from behind.
+#. Translators: what a picture shows, on a small button: somebody seen from behind.
 msgctxt "side of a figure"
 msgid "Back"
 msgstr "Hinten"
@@ -2746,6 +2746,9 @@ msgstr "Nur auf dieser Kachel malen"
 msgid "Draw on the whole picture"
 msgstr "Auf dem ganzen Bild malen"
 
+msgid "Draw on this figure"
+msgstr "An dieser Figur malen"
+
 msgid "Draw on this picture"
 msgstr "An diesem Bild weitermalen"
 
@@ -3190,7 +3193,7 @@ msgstr "Von Kachel zu Kachel"
 msgid "From top to bottom: what is true first counts."
 msgstr "Von oben nach unten: Was zuerst stimmt, gilt."
 
-#. Translators: what a picture of clothes shows, on a small button: somebody seen from the front.
+#. Translators: what a picture shows, on a small button: somebody seen from the front.
 msgctxt "side of a figure"
 msgid "Front"
 msgstr "Vorne"
@@ -4149,6 +4152,11 @@ msgstr "Weglassen"
 msgid "Leaves"
 msgstr "Blätter Laub Blatt"
 
+msgid "Left"
+msgstr "Links"
+
+#. Translators: what a picture shows, on a small button: somebody who looks to the left.
+msgctxt "side of a figure"
 msgid "Left"
 msgstr "Links"
 
@@ -6430,6 +6438,11 @@ msgstr "Von vorn beginnen"
 msgid "Right"
 msgstr "Rechts"
 
+#. Translators: what a picture shows, on a small button: somebody who looks to the right.
+msgctxt "side of a figure"
+msgid "Right"
+msgstr "Rechts"
+
 msgid "Right half blocks"
 msgstr "Rechte Halbblöcke"
 
@@ -6601,7 +6614,7 @@ msgstr "So sieht man es an den Figuren"
 msgid "Seen on the head"
 msgstr "Auf dem Kopf zu sehen"
 
-#. Translators: who wears the clothes one is about to change: "Seen on: Child, Robin".
+#. Translators: who wears the clothes or has the look one is about to change: "Seen on: Child, Robin".
 #, javascript-format
 msgid "Seen on: %s"
 msgstr "Zu sehen an: %s"
@@ -6759,7 +6772,7 @@ msgstr "Erscheint, wenn"
 msgid "Shutters shutter"
 msgstr "Fensterladen Fensterläden"
 
-#. Translators: what a picture of clothes shows, on a small button: somebody seen from the side.
+#. Translators: what a picture shows, on a small button: somebody seen from the side.
 msgctxt "side of a figure"
 msgid "Side"
 msgstr "Seite"
@@ -6986,8 +6999,17 @@ msgstr "Treppe Treppen Stufen Stufe"
 msgid "Stall market shop"
 msgstr "Marktstand Markt Laden Stand Geschäft"
 
+#. Translators: a picture of somebody who stands still, on a small button beside "Step 1" and "Step 2".
+msgctxt "picture of a figure"
+msgid "Stand"
+msgstr "Stehen"
+
 msgid "Standing mirror"
 msgstr "Standspiegel"
+
+#. Translators: a screen reader says it of the choice between a figure that stands and its steps.
+msgid "Standing or walking"
+msgstr "Stehen oder Gehen"
 
 #, javascript-format
 msgid "Stands in %d place"
@@ -7064,6 +7086,12 @@ msgstr "Bleibt stehen"
 
 msgid "Steady"
 msgstr "Gleichmäßig"
+
+#. Translators: a picture of somebody who walks, on a small button. %d is 1 for one foot, 2 for the other.
+#, javascript-format
+msgctxt "picture of a figure"
+msgid "Step %d"
+msgstr "Schritt %d"
 
 msgid "Step by step"
 msgstr "Schritt für Schritt"
@@ -7792,6 +7820,9 @@ msgstr "Der kleine König mit Papierkrone"
 
 msgid "The sound of steps, and which tiles are water."
 msgstr "Schrittgeräusch, und was Wasser ist."
+
+msgid "The steps have no room up there."
+msgstr "Die Schritte haben da oben keinen Platz."
 
 #. Translators: a task is something there is to do in the game; %s is its title.
 #, javascript-format
@@ -9135,6 +9166,10 @@ msgstr "Wo auf der Karte"
 
 msgid "Where should it go?"
 msgstr "Wo soll es hin?"
+
+#. Translators: a screen reader says it of the choice between a figure seen from the front, the side and the back.
+msgid "Where the figure looks"
+msgstr "Wohin die Figur schaut"
 
 msgid "Where things are held and a hat sits."
 msgstr "Wo Dinge gehalten werden und ein Hut sitzt."
