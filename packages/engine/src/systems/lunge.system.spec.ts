@@ -6,6 +6,7 @@ import { Actor, EventEmitter, type ExcaliburGraphicsContext, Graphic, Scene } fr
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { LungeComponent } from '../components/lunge.component.ts'
+import { OutfitComponent } from '../components/outfit.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { WeaponComponent } from '../components/weapon.component.ts'
@@ -164,6 +165,18 @@ export default async () => {
         game.step(SWING_MS)
         expect([game.hero.graphics.onPreDraw ?? null, game.hero.graphics.onPostDraw]).toStrictEqual([null, null])
       }
+    })
+
+    await it('has in the hand of an enemy what their author gave them, on the side they hit to', async () => {
+      const game = rig()
+      game.enemy.addComponent(new OutfitComponent({ hand: 'can' }))
+      game.hit(game.enemy, game.hero)
+      game.step(OUT_MS)
+      // The hero is above the enemy, so it is behind them.
+      drawn(game.enemy)
+      expect([game.can.drawn, game.enemy.get(LungeComponent)?.facing]).toStrictEqual([1, 'up'])
+      game.step(LUNGE_MS)
+      expect(game.enemy.graphics.onPreDraw ?? null).toBeNull()
     })
 
     await it('turns a long thing with its far end away from them', async () => {

@@ -15,6 +15,7 @@ import { whoseEyes } from '../services/whose-eyes.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { type HeldThing, LungeComponent } from '../components/lunge.component.ts'
+import { OutfitComponent } from '../components/outfit.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { WeaponComponent } from '../components/weapon.component.ts'
@@ -39,7 +40,7 @@ const HAND_LOW = 0.1
 /**
  * Whoever hits moves: they draw back a little, push ahead toward the one they
  * hit, and come back. The hero with each swing, a friend and an enemy with each
- * hit. What a hero holds is seen in their hand meanwhile, and swings with it.
+ * hit. What somebody holds is seen in their hand meanwhile, and swings with it.
  *
  * Only the picture moves (`moveFigure`). The feet stay where they are,
  * so no rule about tiles, touch or reach notices it.
@@ -92,7 +93,8 @@ export class LungeSystem extends System {
         const target = bodyOf(scene, hit)
         // The hero has moved with the swing.
         if (!source || !target || source.has(PlayerActorComponent)) return
-        this.begin(scene, source, facingToward(source, target))
+        const held = this.thing(source.get(OutfitComponent)?.itemIds.hand)
+        this.begin(scene, source, facingToward(source, target), LUNGE_MS, held)
       }),
       this.events.on(EngineEvent.GAME_OVER, () => {
         // Everybody else sits out by then: it ends with the last who stood.

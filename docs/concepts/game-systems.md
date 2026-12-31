@@ -738,8 +738,7 @@ at most 0.7 of the height of the hero, once per item (`heldPicture`, `services/h
 colour that fills most of it and no mixture: it stays pixel art. A long thing is held by its near end. Everything else hangs
 from its top, by the side it does not point to: held by the middle, all one sees of a can from the side is a strip. It
 points away from the body and is never lower than the feet. A swing shows the whole picture, and the small one is back
-in the frame after. Whoever swims, lies on the ground or carries something shows nothing in the hand. Enemies and friends have no bag, so nothing
-of theirs is seen yet.
+in the frame after. Whoever swims, lies on the ground or carries something shows nothing in the hand.
 
 **A hat is seen on the head**, whatever somebody holds and also while they swim or lie on the ground: the picture of the item, a
 little narrower than the head seen from the front, the same from all sides, with its lower edge in the hair (`hatLayer`,
@@ -763,7 +762,15 @@ neither painted with nor worn as a look. Three pictures are enough: front, side 
 `wornFrame` (`services/worn-picture.ts`) chooses by role and step, never by the cell: the side nobody drew is the other one in a
 mirror, and in a step without a picture of its own the standing one goes up and down with the head. It is chosen while the figure
 is drawn (`FigureLayer.ofStep`), so an apron is never a frame behind the legs, and it is cut at the waterline. A hat with a sheet
-for the figure is that sheet; without one it stays its small picture. Heroes only, as with the hat and the hand.
+for the figure is that sheet; without one it stays its small picture.
+
+**Friends and enemies wear and hold things, too**, and only to look at. They have no bag and no slots, so their author says it with the
+ability "Wears and holds" (`outfit`, of `inventory`): one item for each place. `OutfitComponent` carries it, `GearLookSystem` draws it
+with the same rules as on a hero, and `LungeSystem` swings what is in the hand with each hit that lands. Nothing else reads it: no strength, no
+reach, nothing to take away. So nothing of it crosses a line or is saved; each device has it from the project. Whoever has a picture of
+their own, like one asleep, keeps the hat and has no clothes on, for those are drawn for standing and walking. On the map in the
+editor they are dressed as well (`MapScene.refreshOutfits`); the small pictures of maps, lists and the cast show them bare. In the form each place
+offers only items for it. It says so when the game has none yet, and when nobody sees the chosen one on this figure.
 
 **Drawing them.** A tap on a figure in the form of the item opens [the drawing page](drawing-page.md) with that figure faintly
 below, from the front, the side and the back (`services/draw-clothes.ts`, `clothes-drawing.ts`); what it wears already is there to

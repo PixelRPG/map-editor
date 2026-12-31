@@ -1,5 +1,6 @@
 import type { Component, Entity } from 'excalibur'
 import type { ComponentData } from '../types/data/EntityDefinition.ts'
+import type { SlotId } from '../types/data/slots.ts'
 
 /**
  * Component spec — the engine-side description of one component type:
@@ -89,6 +90,8 @@ export interface FieldDescriptor {
   step?: number
   /** Every number field (int/float) says what it counts; `entity/registry.spec.ts` holds it. */
   unit?: FieldUnit
+  /** For an `item`: only things for this place on somebody are offered. */
+  slot?: SlotId
   /** Choices for a `select` field. */
   options?: readonly FieldOption[]
   /**
@@ -127,6 +130,8 @@ export interface ComponentEditorMeta {
   label: string
   /** Symbolic icon name for the component + the library card. */
   icon: string
+  /** A gettext msgid above the settings, for what nobody can see from them. */
+  about?: string
   /** A gettext msgid saying what the component does, shown when it has no setting to show. */
   note?: string
   /**

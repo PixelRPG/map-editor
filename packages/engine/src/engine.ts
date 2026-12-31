@@ -1213,7 +1213,10 @@ export class Engine {
       const resized = isGrown
         ? await sheet.takePictures(() => latest() ?? sheet.data)
         : sheet?.takeSize(changed?.worldHeight)
-      if ((!synced && !resized) || resource !== this.gameProjectResource) return
+      // Asked once more: a hand can have been put right while the picture was read.
+      const now = latest()
+      const hasOtherPoints = now && sheet ? sheet.takePoints(now.points) : false
+      if ((!synced && !resized && !hasOtherPoints) || resource !== this.gameProjectResource) return
       this.redrawPictures(resource)
     })
     return this.syncingSheets
@@ -1348,9 +1351,9 @@ export class Engine {
     this._openSaveStore = open
   }
 
-  /** Whether a friend is here whose app keeps our work when they undo; ours does the same for them then. */
-  setFriendKeepsWork(keeps: boolean): void {
-    this.history.isWatched = keeps
+  /** Whether a friend builds along: an undo then says what it saw, so that their work stays. */
+  setWatched(isWatched: boolean): void {
+    this.history.isWatched = isWatched
   }
 
   private _isGuest = false

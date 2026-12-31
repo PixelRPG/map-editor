@@ -43,6 +43,7 @@ const CASES = {
 } as const
 type Case = keyof typeof CASES
 const TURNS = 15
+const TILE = 16
 const WEATHER: Weather = { delayMs: 80, jitterMs: 60, loss: 0.1, losesSure: true }
 const IDLE: InputIntent = { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false }
 const WAYS = [
@@ -263,6 +264,25 @@ export default async () => {
         [6, 5],
       ])
       expect(run.differences()).toStrictEqual([])
+    })
+
+    await it('are lifted by a tap of whoever plays along, whichever way they look', async () => {
+      const run = await carriedOverLine(1, { start: [9, 8], things: [stone('stone', [6, 5])] })
+      const { game } = run.device(SECOND)
+      Object.assign(game.engine.excalibur.screen, { screenToWorldCoordinates: (at: { x: number; y: number }) => at })
+      for (const [at, facing] of [
+        [[5, 5], 'left'],
+        [[6, 4], 'right'],
+        [[7, 5], 'down'],
+        [[6, 6], 'down'],
+      ] as [Tile, Facing][]) {
+        await run.stand(SECOND, at, facing, 1000)
+        game.engine.mapEvents?.emit(EngineEvent.POINTER_TAP, { screenPos: { x: 6.5 * TILE, y: 5.5 * TILE } })
+        await run.pass(1000)
+        expect([facing, run.heads()]).toStrictEqual([facing, [[`${SECOND} stone`], [`${SECOND} stone`]]])
+        await run.press(SECOND, 'attackHeld')
+        expect(run.heads()).toStrictEqual([[], []])
+      }
     })
 
     await it('have no word where there is no room', async () => {

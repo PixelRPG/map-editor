@@ -531,8 +531,6 @@ export default async () => {
           edits[pick(edits.length)]()
         }
         const { rig } = await together('host')
-        // Beside an older app, which takes back whatever an undo says.
-        if (start > 32 && start < 100) for (const side of [rig.host, rig.guest]) side.engine?.setFriendKeepsWork(false)
         for (let round = 0; round < 40; round++) {
           const slow = pick(3) === 0 ? rig.hold(pick(2) ? 'host' : 'guest') : null
           for (let i = 0; i < 6; i++) {

@@ -266,9 +266,9 @@ export function dressingFigures() {
   window.present()
   const wardrobe: Wardrobe = {
     wearers: [
-      { figure: 'child', name: 'Nia', isHero: true },
-      { figure: 'owl', name: 'Owl', isHero: true },
-      { figure: 'granny', name: 'Granny', isHero: false },
+      { figure: 'child', name: 'Nia', isHero: true, outfit: [] },
+      { figure: 'owl', name: 'Owl', isHero: true, outfit: [] },
+      { figure: 'granny', name: 'Granny', isHero: false, outfit: [] },
     ],
     fitting: (figure) => (figure === 'owl' ? [] : [{ id: 'apron', name: 'Apron' }]),
     canDraw: () => false,

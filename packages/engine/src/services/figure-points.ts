@@ -1,9 +1,10 @@
-import { type Actor, Animation, type Graphic, Sprite } from 'excalibur'
+import { type Actor, Animation, type Entity, type Graphic, GraphicsComponent, Sprite } from 'excalibur'
 import { FigureComponent } from '../components/figure.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
-import type { Facing } from '../types/data/index.ts'
+import type { Facing, SheetPoints } from '../types/data/index.ts'
 import { roleFromState } from '../utils/player-input.ts'
 import { FAINT, inkIn, inkOf } from './picture-ink.ts'
+import { areaOf, insideOf } from './placed-picture.ts'
 import { withSetPoints } from './set-points.ts'
 import { pixelsOf, type SheetPixels } from './sheet-pixels.ts'
 import type { UiRect } from './ui-anchor.ts'
@@ -83,19 +84,20 @@ function edgeAt(
  * guess. The middle of the picture for all of them where nobody can look into it. `facing`: as if it
  * looked that way.
  */
-export function figurePoints(actor: Actor, facing: Facing = facingOf(actor)): FigurePoints {
-  const { current, localBounds } = actor.graphics
+export function figurePoints(actor: Actor, facing: Facing = shownFacing(actor)): FigurePoints {
+  const current = insideOf(actor)
   const stands = standing(actor, facing) ?? current
   const picture = stands instanceof Animation ? stands.frames[0]?.graphic : stands
   const guess = picture instanceof Sprite ? pointsOfSprite(picture, facing) : null
   if (!current || !guess) return { ...NOWHERE, isHandBehind: facing === 'up' }
   const { sourceView, flipHorizontal: isMirrored } = picture as Sprite
   const { width } = sourceView
-  const points = withSetPoints(guess, actor.get(PlayerActorComponent)?.points, { facing, width, isMirrored })
-  const px = localBounds.width / width
-  const top = localBounds.top + inkOf(current).y * localBounds.height
+  const points = withSetPoints(guess, pointsPutRight(actor), { facing, width, isMirrored })
+  const area = areaOf(actor)
+  const px = area.width / width
+  const top = area.y + inkOf(current).y * area.height
   // The highest thing drawn goes up and down with the steps, also where the head was put somewhere else.
-  const from = ({ x, y }: Point): Point => ({ x: localBounds.left + x * px, y: top + (y - guess.head.y) * px })
+  const from = ({ x, y }: Point): Point => ({ x: area.x + x * px, y: top + (y - guess.head.y) * px })
   return {
     head: from(points.head),
     hand: from(points.hand),
@@ -105,16 +107,32 @@ export function figurePoints(actor: Actor, facing: Facing = facingOf(actor)): Fi
   }
 }
 
-const facingOf = (actor: Actor): Facing =>
-  actor.get(PlayerActorComponent)?.facing ?? actor.get(FigureComponent)?.facing ?? 'down'
+/** The way `actor` looks, also before they first turned. From the front for a picture that is of no side. */
+export function shownFacing(actor: Actor): Facing {
+  const { facing, sheet } = actor.get(FigureComponent) ?? {}
+  return actor.get(PlayerActorComponent)?.facing ?? facing ?? sheet?.authoredFacing ?? 'down'
+}
+
+const pointsPutRight = (actor: Actor): SheetPoints | null | undefined =>
+  actor.get(PlayerActorComponent)?.points ?? actor.get(FigureComponent)?.sheet?.points
 
 const MIDDLE: Point = { x: 0, y: 0 }
 const NOWHERE = { head: MIDDLE, hand: MIDDLE, feet: MIDDLE, headWidth: 0 }
 
-/** How `actor` stands when it looks that way; `undefined` for one that never walked or has no such picture. */
+/** How `actor` stands when it looks that way; `undefined` for one that has no such picture, or shows one of its own like somebody asleep. */
 export function standing(actor: Actor, facing: Facing): Graphic | undefined {
   const role = roleFromState(facing, false)
-  return actor.get(PlayerActorComponent)?.animationsByRole[role] ?? actor.get(FigureComponent)?.pictures?.byRole[role]
+  const hero = actor.get(PlayerActorComponent)
+  if (hero) return hero.animationsByRole[role]
+  return isPosed(actor) ? undefined : actor.get(FigureComponent)?.pictures?.byRole[role]
+}
+
+/** Whether `actor` shows the picture the author gave it, and that one is none of those it walks with. */
+export function isPosed(actor: Entity): boolean {
+  const { pictures, moving, sunk } = actor.get(FigureComponent) ?? {}
+  if (!pictures?.hasPose || moving) return false
+  const current = actor.get(GraphicsComponent)?.current
+  return current === pictures.authored || current === sunk?.get(pictures.authored)?.animation
 }
 
 function pointsOfSprite({ image, sourceView, flipHorizontal }: Sprite, facing: Facing): FigurePoints | null {

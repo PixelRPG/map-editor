@@ -89,6 +89,20 @@ export default async () => {
     })
   })
 
+  await describe('points put right on a sheet', async () => {
+    await it('are taken along, also when the last one goes, and the same ones change nothing', async () => {
+      const set = setWithFile({ good: true })
+      await set.load()
+      const points = { down: { hand: { x: 3, y: 9 } } }
+      const seen = [points, structuredClone(points), undefined].map((now) => [set.takePoints(now), set.data.points])
+      expect(seen).toStrictEqual([
+        [true, points],
+        [false, points],
+        [true, undefined],
+      ])
+    })
+  })
+
   await describe('more pictures on a sheet', async () => {
     const more = { ...DATA, rows: 2, sprites: [...DATA.sprites, { id: 2, col: 0, row: 1 }] }
 

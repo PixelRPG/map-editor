@@ -42,6 +42,19 @@ export default async () => {
       })
     }
 
+    await it('have nothing that is there only at times and stays in the way for good', async () => {
+      const looked = IDS.flatMap((id) => {
+        const world = atOnce(readWorld(read(id)))
+        if (!world) throw new Error('the game cannot be read')
+        const { open } = atOnce(walk(world, { goesOn: true }))
+        return world.things
+          .filter((thing) => thing.presence && thing.isInTheWay)
+          .map((thing) => ({ at: `${id} ${thing.place.mapId}/${thing.place.placementId}`, isOpen: open.has(thing) }))
+      })
+      expect(looked.length > 0).toBe(true)
+      expect(looked.filter(({ isOpen }) => !isOpen).map(({ at }) => at)).toStrictEqual([])
+    })
+
     await it('are walked through to the end', async () => {
       const world = atOnce(readWorld(read('harvest')))
       expect(world && atOnce(walk(world)).ended).toBe(true)

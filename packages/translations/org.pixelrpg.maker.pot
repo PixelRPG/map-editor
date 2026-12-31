@@ -2564,6 +2564,9 @@ msgstr ""
 msgid "Draw a shape…"
 msgstr ""
 
+msgid "Draw it for them"
+msgstr ""
+
 msgid "Draw it yourself"
 msgstr ""
 
@@ -3064,6 +3067,9 @@ msgstr ""
 msgid "Give each a map to lead to."
 msgstr ""
 
+msgid "Give it a name."
+msgstr ""
+
 msgid "Give the boxes a colour."
 msgstr ""
 
@@ -3503,6 +3509,9 @@ msgstr ""
 
 #. Translators: below the words “It is locked.” of a gate; the game adds which key opens it.
 msgid "In the game it also says what is missing, like the key."
+msgstr ""
+
+msgid "In the hand"
 msgstr ""
 
 msgid "Initial facing"
@@ -4011,6 +4020,9 @@ msgstr ""
 msgid "Looks like the hero"
 msgstr ""
 
+msgid "Lucky charm"
+msgstr ""
+
 msgid "Made a gate and its key"
 msgstr ""
 
@@ -4031,6 +4043,9 @@ msgstr ""
 msgid "Make a hero you play, and people to meet."
 msgstr ""
 
+msgid "Make a lucky charm first"
+msgstr ""
+
 msgid "Make a map first"
 msgstr ""
 
@@ -4041,6 +4056,9 @@ msgid "Make a new thing in the Library"
 msgstr ""
 
 msgid "Make a room inside"
+msgstr ""
+
+msgid "Make clothes first"
 msgstr ""
 
 msgid "Make default"
@@ -4059,6 +4077,12 @@ msgid "Make right from left"
 msgstr ""
 
 msgid "Make someone walk"
+msgstr ""
+
+msgid "Make something for the hand first"
+msgstr ""
+
+msgid "Make something for the head first"
 msgstr ""
 
 msgid "Make the things your game gives out"
@@ -4349,10 +4373,22 @@ msgstr ""
 msgid "Name of the script"
 msgstr ""
 
+msgid "Name, like “Cape”"
+msgstr ""
+
 msgid "Name, like “Has the key”"
 msgstr ""
 
+msgid "Name, like “Hat”"
+msgstr ""
+
+msgid "Name, like “Lantern”"
+msgstr ""
+
 msgid "Name, like “Red potion”"
+msgstr ""
+
+msgid "Name, like “Ring”"
 msgstr ""
 
 msgid "Name, like “Say hello”"
@@ -4395,6 +4431,9 @@ msgstr ""
 msgid "New character"
 msgstr ""
 
+msgid "New clothes"
+msgstr ""
+
 msgid "New enemy"
 msgstr ""
 
@@ -4416,6 +4455,9 @@ msgid "New item…"
 msgstr ""
 
 msgid "New layer"
+msgstr ""
+
+msgid "New lucky charm"
 msgstr ""
 
 #. The first door of a game is made before the house it leads to.
@@ -4712,6 +4754,9 @@ msgid "Nobody on your maps can walk yet. Put a person on a map first."
 msgstr ""
 
 msgid "Nobody on your maps says anything yet. Give somebody a text first."
+msgstr ""
+
+msgid "Nobody sees it on this figure yet. Draw it for them."
 msgstr ""
 
 msgid "Nobody sees it. Your hero steps on it and comes out somewhere else."
@@ -5200,6 +5245,9 @@ msgid "Only a hero who has it can open the gate. The gate keeps it."
 msgstr ""
 
 msgid "Only for player 1."
+msgstr ""
+
+msgid "Only for the look: it makes nobody stronger, and nobody can take it away."
 msgstr ""
 
 msgid "Only for trying things out. They are gone when the test run ends."
@@ -6459,6 +6507,12 @@ msgid "Something else"
 msgstr ""
 
 msgid "Something else opens it"
+msgstr ""
+
+msgid "Something for the hand"
+msgstr ""
+
+msgid "Something for the head"
 msgstr ""
 
 msgid "Something in it is still to be chosen. The game skips that part."
@@ -7853,6 +7907,9 @@ msgstr ""
 msgid "Twice as large"
 msgstr ""
 
+msgid "Twig twigs stick branch wood"
+msgstr ""
+
 msgid "Type the code or paste the link that a friend sent you."
 msgstr ""
 
@@ -8153,6 +8210,16 @@ msgid "Wear it too"
 msgstr ""
 
 msgid "Wearing"
+msgstr ""
+
+msgid "Wears and holds"
+msgstr ""
+
+msgid "Wears or holds it"
+msgstr ""
+
+#, javascript-format
+msgid "Wears or holds it, on %s"
 msgstr ""
 
 msgid "Weathervane rooster"

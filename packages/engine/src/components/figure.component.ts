@@ -1,6 +1,6 @@
 import { Component, type Graphic } from 'excalibur'
 import type { SunkAnimation } from '../services/sunk-animation.ts'
-import type { CharacterAnimationRole, Facing } from '../types/data/index.ts'
+import type { CharacterAnimationRole, Facing, SheetPoints } from '../types/data/index.ts'
 
 /** What a figure can show while it walks and after it. */
 export interface FigurePictures {
@@ -12,9 +12,19 @@ export interface FigurePictures {
   readonly hasPose: boolean
 }
 
+/** What of a figure is the same however it stands. */
+export interface FigureSheet {
+  readonly sheetId: string
+  /** What somebody put right on the sheet (`services/set-points.ts`). */
+  readonly points: SheetPoints | undefined
+  /** The way the picture looks that the author gave it; `null` for one that is of no side. */
+  readonly authoredFacing: Facing | null
+}
+
 /**
  * Which way a placed figure looks and whether its feet move, on somebody who
- * has walked or turned in this run (`services/figure-picture.ts`). The hero
+ * has walked or turned in this run (`services/figure-picture.ts`), or who
+ * holds or wears something. The hero
  * has {@link PlayerActorComponent} instead.
  *
  * Runtime only. A figure that gets another picture gets a new one of these.
@@ -29,7 +39,10 @@ export class FigureComponent extends Component {
   public readonly sunk = new Map<Graphic, SunkAnimation>()
 
   /** @param pictures `null` for a figure whose sheet has no pictures to walk with. */
-  constructor(public readonly pictures: FigurePictures | null) {
+  constructor(
+    public readonly pictures: FigurePictures | null,
+    public readonly sheet: FigureSheet | null = null,
+  ) {
     super()
   }
 }

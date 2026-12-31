@@ -24,6 +24,7 @@ import {
   TriggerFiredComponent,
 } from '../components/index.ts'
 import type { MapData } from '../types/data/index.ts'
+import { isPosed } from '../services/figure-points.ts'
 import { topMenuPage } from '../services/menu-state.ts'
 import { KNOCK_PAGE } from '../services/other-devices-menu.ts'
 import { seatsOf } from '../services/seats.ts'
@@ -247,7 +248,7 @@ function placeOf(body: Actor, key: number, fightMs: number): Omit<Place, 'carrie
     y: body.pos.y,
     facing: hero?.facing ?? figure?.facing ?? null,
     walks: hero ? hero.currentRole.startsWith('walk') : (figure?.moving ?? false),
-    posed: !hero && !figure?.moving && (figure?.pictures?.hasPose ?? false) && isAsAuthored(body, figure),
+    posed: !hero && isPosed(body),
     onFoot: body.has(NpcWalkComponent) || body.has(CompanionComponent) || body.has(MoveRouteComponent),
     tileX: hero?.lastTileX ?? at?.tileX ?? 0,
     tileY: hero?.lastTileY ?? at?.tileY ?? 0,
@@ -255,10 +256,4 @@ function placeOf(body: Actor, key: number, fightMs: number): Omit<Place, 'carrie
     blinkMs: until?.isShown ? Math.max(0, until.untilMs - fightMs) : 0,
     restMs: Math.max(0, body.get(SitsOutComponent)?.leftMs ?? 0),
   }
-}
-
-function isAsAuthored({ graphics }: Actor, figure: FigureComponent | undefined): boolean {
-  const { pictures, sunk } = figure ?? {}
-  if (!pictures) return false
-  return graphics.current === pictures.authored || graphics.current === sunk?.get(pictures.authored)?.animation
 }

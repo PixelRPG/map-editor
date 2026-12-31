@@ -27,9 +27,9 @@ import { thingTakenBack } from '../utils/placement-edit.ts'
 export type CarefulStep = { readonly command: Command } | { readonly kept: FriendsWork }
 
 /**
- * `isWatched`: a friend is here whose app does the same, so the step says what
- * it saw. Should an edit of the friend cross it, both sides then leave alone
- * what the friend worked on.
+ * `isWatched`: a friend builds along, so the step says what it saw. Should an
+ * edit of the friend cross it, both sides then leave alone what the friend
+ * worked on.
  */
 export function carefulStep(
   scene: MapScene,
@@ -45,7 +45,7 @@ export function carefulStep(
   if (command instanceof PlaceObjectCommand && !command.payload.replaced) {
     const { placement } = command.payload
     const now = placementById(map, placement.id)
-    // An older app would put it there as it was at first.
+    // It would come as it was at first.
     if (direction === 'redo') return now ? { kept: 'thing-changed' } : { command }
     if (isFriendsThing(map, placement)) return { kept: 'thing-changed' }
     return { command: isWatched && now ? new PlaceObjectCommand({ placement, ifLike: likeness(now) }) : command }

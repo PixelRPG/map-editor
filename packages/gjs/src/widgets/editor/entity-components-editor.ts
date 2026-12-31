@@ -897,7 +897,9 @@ export class EntityComponentsEditor extends Adw.Bin {
     // Words and actions have just said their own; nobody else says anything here.
     for (const [index, editor] of this._editors) {
       if (!['dialogue', 'actions'].includes(this._components[index]?.type)) {
-        editor.set_description(this._ownOnMapsNote(this._components[index]?.type ?? ''))
+        const type = this._components[index]?.type ?? ''
+        const about = this._registry[type]?.editor.about
+        editor.set_description(this._ownOnMapsNote(type) ?? (about ? _(about) : null))
       }
     }
     if (!added?.labels.length) return
@@ -1078,6 +1080,10 @@ export class EntityComponentsEditor extends Adw.Bin {
     inspector.setHiddenFields(this._hiddenKeysOf(spec.type))
     inspector.setPresentTypes(this._presentTypes())
     inspector.setIsWeapon(this._entity.editorData?.template === WEAPON_TEMPLATE)
+    inspector.setFigure(() => {
+      const sheet = this._components.find(({ type }) => type === 'visual')?.spriteSetId
+      return typeof sheet === 'string' ? sheet : undefined
+    })
     inspector.setSpec(spec)
     signalsOf(inspector).connect(inspector, 'question-requested', () => this._addStep('ask'))
     signalsOf(inspector).connect(inspector, 'other-words-requested', () => this._sayOtherWords())

@@ -4,6 +4,7 @@ import {
   effectiveLanguages,
   findArrivals,
   heroIds,
+  ITEM_SLOTS,
 } from '@pixelrpg/engine'
 import { ThingRole } from '@pixelrpg/engine/stage'
 
@@ -80,7 +81,13 @@ function namesTold(title: string, things: readonly ThingThere[]): string[] {
 export function thingWords(facts: GameFacts, mapId: string | null): string {
   const things = thingsThere(facts).filter((thing) => (mapId === null ? isTold(thing) : thing.map.id === mapId))
   const alike = Map.groupBy(things, ({ definition, name, role, when }) =>
-    JSON.stringify([name, role, breakingWords(definition), when ? conditionWords(when) : null]),
+    JSON.stringify([
+      name,
+      role,
+      breakingWords(definition),
+      outfitWords(definition),
+      when ? conditionWords(when) : null,
+    ]),
   )
   const lines = [...alike.values()].map((some) => {
     const [{ definition, name, role, when }] = some
@@ -88,13 +95,20 @@ export function thingWords(facts: GameFacts, mapId: string | null): string {
     const at = [...Map.groupBy(some, ({ map }) => map.id)].map(
       ([map, there]) => `${map} ${there.map(({ x, y }) => `${x},${y}`).join(' ')}`,
     )
-    return `${isOne ? called({ id: definition.id, name }) : name}, ${ROLES[role]}${breakingWords(definition)}: ${at.join('; ')}${when ? `. Only while ${conditionWords(when)}` : ''}`
+    return `${isOne ? called({ id: definition.id, name }) : name}, ${ROLES[role]}${breakingWords(definition)}${outfitWords(definition)}: ${at.join('; ')}${when ? `. Only while ${conditionWords(when)}` : ''}`
   })
   const title =
     mapId === null
       ? 'Whom one meets and what one can take, in the whole game. "of" with a map tells all of it.'
       : `All that was put on ${mapCalled(facts, mapId)}.`
   return [`${title} Places are column,row.`, ...lines].join('\n')
+}
+
+/** What one sees on them. */
+function outfitWords({ components }: EntityDefinition): string {
+  const outfit = components.find(({ type }) => type === 'outfit')
+  const worn = ITEM_SLOTS.flatMap((slot) => (outfit?.[slot] ? [`${outfit[slot]} (${slot})`] : []))
+  return worn.length > 0 ? `, seen with ${worn.join(', ')}` : ''
 }
 
 /** What a throw does to it, and what lies there then. */

@@ -576,6 +576,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "outfit", "body": "apron" },
         { "type": "npc-route", "behavior": "still", "looksUp": true },
         {
           "type": "collision"
@@ -6259,6 +6260,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "outfit", "hand": "twig" },
         {
           "type": "collision"
         },
@@ -6307,6 +6309,7 @@
           "spriteId": 3,
           "animationId": "idle-down"
         },
+        { "type": "outfit", "hand": "twig" },
         {
           "type": "movement",
           "tilesPerSec": 2
@@ -6749,6 +6752,15 @@
       "modifiers": {
         "maxHp": 1
       }
+    },
+    {
+      "id": "twig",
+      "name": { "en": "Twig", "de": "Zweig" },
+      "kind": "gear",
+      "stack": 1,
+      "icon": { "spriteSetId": "extras", "spriteId": 24 },
+      "slot": "hand",
+      "swing": "quick"
     },
     {
       "id": "clock-key",

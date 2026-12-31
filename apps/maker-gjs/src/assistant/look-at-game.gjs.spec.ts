@@ -66,10 +66,39 @@ export default async () => {
       await it('tells of a map all that was put there, with where and when', async () => {
         const text = await look({ part: 'things', of: "granny's kitchen" })
         expect(text).toContain('\nFire in the oven, scenery: kitchen 1,2 2,2 1,3 2,3. Only while cake-begun')
-        expect(text).toContain('\ngranny, talks: kitchen 3,5. Only while cake-begun and not feast-on')
+        expect(text).toContain(
+          '\ngranny, talks, seen with apron (body): kitchen 3,5. Only while cake-begun and not feast-on',
+        )
         const whole = await look({ part: 'things' })
-        expect(whole).toContain('\ngranny, talks: kitchen 3,5. ')
+        expect(whole).toContain('\ngranny, talks, seen with apron (body): kitchen 3,5. ')
         expect(whole).not.toContain('Fire in the oven')
+      })
+
+      await it('tells who says something, and of one of them each row and when it is said', async () => {
+        const all = await look({ part: 'talks' })
+        expect(lineOf(all, 'Everywhere the same: ')).toContain('Granny (2) · ')
+        // Three of them are called the same.
+        expect(lineOf(all, 'Everywhere the same: ')).toContain('guard-pea-1 · guard-pea-2 · guard-pea-3')
+        expect(lineOf(all, '- garden: ')).toContain(' · Carrot 13,8 (2) 14,8 (2) 16,8 (2) 17,8 (2) · ')
+        expect(lineOf(all, 'Scenes: ')).toContain('A carrot is found')
+
+        const owl = await look({ part: 'talks', of: 'Owl' })
+        expect(owl.split('\n')[0]).toBe('What owl says and does, row by row:')
+        expect(owl).toContain('\n0 {"when":')
+        expect(await look({ part: 'talks', of: 'Carrot at garden 13,8' })).not.toBe(
+          await look({ part: 'talks', of: 'Carrot' }),
+        )
+        expect(await look({ part: 'talks', of: 'A carrot is found' })).toContain(
+          'The scene carrot-found (A carrot is found)',
+        )
+        expect(await look({ part: 'talks', of: 'Grany' })).toContain('called "Grany". There are: Granny, ')
+        expect(await look({ part: 'talks', of: 'Grumpy pea' })).toContain(
+          'Say which by its id, guard-pea-1, guard-pea-2, ',
+        )
+        // Two on one tile: the clock, and what one does behind it.
+        const clocks = await look({ part: 'talks', of: 'Big clock at town-hall 5,3' })
+        const [clock] = clocks.split('Say which by its id: ')[1].split(', ')
+        expect(await look({ part: 'talks', of: clock })).toContain('says and does, row by row:')
       })
 
       await it('tells who makes something come true and who asks for it', async () => {
@@ -119,7 +148,9 @@ export default async () => {
 
       await it('refuses what the game does not have', async () => {
         expect(await look({ part: 'flags', of: 'cake' })).toContain('The game has no flag "cake". It has: cake-begun (')
-        expect(await look({ part: 'people' })).toContain('part has to be one of things, flags, items, tasks, words')
+        expect(await look({ part: 'people' })).toContain(
+          'part has to be one of things, talks, flags, items, tasks, words',
+        )
         expect(await look({ of: 'Baker' })).toContain('of needs a "part": one of ')
       })
 

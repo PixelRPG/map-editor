@@ -1,0 +1,204 @@
+import {
+  type ActionData,
+  BLOCK_MAX_DEPTH,
+  blockBodies,
+  type LocalizedText,
+  nameText,
+  sameJsonValue,
+} from '@pixelrpg/engine'
+import { describe, expect, it } from '@gjsify/unit'
+
+import { ownLists } from '../../services/own-lists.ts'
+import { Refusal } from '../tool.ts'
+import { Draft } from './draft.ts'
+import { harvestFacts } from './harvest.fixture.ts'
+import { Names } from './names.ts'
+import { withStepIds } from './step-ids.ts'
+import { readPlacedRows, readRows, withRowsChanged, writeRows } from './talk-rows.ts'
+
+const facts = harvestFacts()
+const namesNow = () => new Names(new Draft(facts))
+
+interface OwnedList {
+  readonly owner: string
+  readonly speaker?: LocalizedText
+  readonly list: readonly ActionData[]
+}
+
+/** Every list of steps in the harvest: of the library, of its states, of the maps, of items and scenes. */
+function everyList(names: Names): OwnedList[] {
+  return [...ownLists({ project: facts.data, maps: facts.maps, characterIds: [] })].flatMap(({ place, lists }) => {
+    const person = facts.data.entityLibrary?.find(({ id }) => id === place.owner.id)
+    const speaker = person && nameText(person, names.draft.languages)
+    return lists.map((list) => ({ owner: `${place.mapId ?? 'library'} ${place.owner.id}`, speaker, list }))
+  })
+}
+
+const read = (rows: unknown, before: readonly ActionData[] = [], names = namesNow()) =>
+  withStepIds(readRows(rows, 'talk', { names, speaker: 'Baker' }), before)
+
+/** What a refused talk is told, line by line. */
+function refused(rows: unknown): string[] {
+  try {
+    read(rows)
+    return []
+  } catch (error) {
+    if (error instanceof Refusal) return error.message.split('\n')
+    throw error
+  }
+}
+
+const say = (text: string) => ({ say: text })
+/** How many questions stand in each other. */
+const depthOf = (list: readonly ActionData[]): number =>
+  Math.max(0, ...list.flatMap((step) => blockBodies(step).map((body) => 1 + depthOf(body))))
+const typesOf = (list: readonly ActionData[]) => list.map(({ type }) => type)
+
+export default async () => {
+  await describe('Talks as rows', async () => {
+    const names = namesNow()
+    const lists = everyList(names)
+
+    await it('say every list of the harvest, and are read back as the same steps with the same ids', async () => {
+      expect(lists.length).toBeGreaterThan(150)
+      const changed = lists.filter(({ list, speaker }) => {
+        // As a model gets and sends them: text, and nothing else.
+        const rows = JSON.parse(JSON.stringify(writeRows(list, { names, speaker })))
+        const again = withStepIds(readRows(rows, 'talk', { names, speaker }), list)
+        return !sameJsonValue(again, list)
+      })
+      expect(changed.map(({ owner }) => owner)).toStrictEqual([])
+      expect(names.draft.notes).toStrictEqual([])
+      expect(names.draft.data.flags?.length).toBe(facts.data.flags?.length)
+    })
+
+    await it("need the engine's own steps only where there is no word yet", async () => {
+      const raw = JSON.stringify(lists.map(({ list, speaker }) => writeRows(list, { names, speaker })))
+      const types = [...raw.matchAll(/"step":\{"type":"([^"]+)"/g)].map(([, type]) => type)
+      expect([...new Set(types)].sort()).toStrictEqual([
+        'camera-look-at',
+        'change-mood',
+        'change-music',
+        'equip',
+        'friend-join',
+        'friend-leave',
+        // A shelf whose item nobody has picked yet.
+        'give-item',
+        'leave-trace',
+        'move-route',
+        'open-bag',
+        'show-sign',
+        'unequip',
+      ])
+    })
+
+    await it('do what one row says in the order it is written', async () => {
+      const [first, second] = read([
+        { when: { has: 'flour' }, say: ['Flour!', 'Here.'], take: 'flour', give: { sugar: 2 } },
+        say('No'),
+      ])
+      expect(second).toBeUndefined()
+      expect(first.type === 'if' && typesOf(first.then)).toStrictEqual([
+        'show-text',
+        'show-text',
+        'take-item',
+        'give-item',
+      ])
+      expect(first.type === 'if' && first.otherwise?.map((step) => 'text' in step && step.text)).toStrictEqual(['No'])
+    })
+
+    await it('are not limited to as many questions as fit in each other', async () => {
+      const rows = Array.from({ length: BLOCK_MAX_DEPTH + 4 }, (_, i) => ({ when: { gold: i + 1 }, say: `Row ${i}` }))
+      const steps = read([...rows, say('Poor!')])
+      expect(depthOf(steps)).toBe(1)
+      const names = namesNow()
+      const again = writeRows(steps, { names, speaker: 'Baker' })
+      expect(again).toStrictEqual([...rows.map((row) => ({ ...row, stop: true })), say('Poor!')])
+    })
+
+    await it('make a memory by naming it, and say when it is nearly one there is', async () => {
+      const names = namesNow()
+      read(
+        [
+          { when: 'The apron is given', say: 'Yes' },
+          { say: 'No', set: 'the apron is given', count: 'loaves' },
+        ],
+        [],
+        names,
+      )
+      const made = names.draft.data.flags?.slice(facts.data.flags?.length)
+      expect(made?.map(({ name, kind }) => `${name}: ${kind}`)).toStrictEqual([
+        'The apron is given: yes-no',
+        'loaves: number',
+      ])
+      read(say('Hm'), [], names)
+      const near = facts.data.flags?.[0].name ?? ''
+      read({ say: 'Hm', set: `${near}s` }, [], names)
+      expect(names.draft.notes).toStrictEqual([
+        `"${near}s" is new, and the game remembers "${near}" already. Is it the same?`,
+      ])
+    })
+
+    await it('name each fault with its place and with what there is instead', async () => {
+      const wrong = [
+        { when: { has: 'flouer' }, say: 'Hm', take: 'cokie' },
+        { when: { count: 'apples' }, say: 'Hm' },
+        { say: 'Hm', tkae: 'flour' },
+        { when: 'x', once: true, say: 'Hm' },
+      ]
+      const [has, take, count, word, below, both] = refused(wrong)
+      expect(has.startsWith('talk[0].when.has: there is no item "flouer". Items: Flour, ')).toBe(true)
+      expect(take.startsWith('talk[0].take: there is no item "cokie". Items: Cookie, ')).toBe(true)
+      expect(count).toBe('talk[1].when: "count" needs one of is, is_not, at_least, at_most, more_than, less_than')
+      expect(word.startsWith('There is no "talk[2].tkae". There are: say, ask,')).toBe(true)
+      expect(below.startsWith('talk[3]: a row has "when" or "once".')).toBe(true)
+      expect(both).toBeUndefined()
+      expect(refused([say('Always'), say('Never')])).toStrictEqual([
+        'talk[1]: nobody ever hears this: the row above has no "when", so it is always the one',
+      ])
+      expect(refused({ give: { flour: -2 } })).toStrictEqual(['talk.give.flour: expected how many, not -2'])
+      expect(refused({ count: { apples: -2 } })).toStrictEqual([])
+    })
+
+    await it('change one by one, and the others keep their steps', async () => {
+      const names = namesNow()
+      const before = read(
+        [
+          { when: { gold: 5 }, say: 'Rich!' },
+          { say: 'Poor!', give: 'flour' },
+        ],
+        [],
+        names,
+      )
+      const rows = writeRows(before, { names, speaker: 'Baker' })
+      const next = withRowsChanged(
+        rows,
+        { '0': say('Very rich!'), 'before 0': { when: { gold: 50 }, say: 'A king!' } },
+        'talk',
+      )
+      expect(next.map(({ at }) => at)).toStrictEqual(['talk.before 0', 'talk.0', 'talk, row 1 as it is'])
+      expect(next[0].row).toStrictEqual({ when: { gold: 50 }, say: 'A king!' })
+      const kept = withRowsChanged(rows, { '0': null }, 'talk')
+      const steps = withStepIds(readPlacedRows(kept, { names, speaker: 'Baker' }), before)
+      const old = before[0].type === 'if' ? before[0].otherwise : []
+      expect(steps).toStrictEqual(old)
+      expect(() => withRowsChanged(rows, { '2': say('Hm') }, 'talk')).toThrow()
+    })
+
+    await it('keep the id of a question and its answers when only their words change', async () => {
+      const ask = (prompt: string, yes: string) => ({
+        ask: prompt,
+        answers: [
+          { answer: yes, give: 'flour' },
+          { answer: 'No', escape: true },
+        ],
+      })
+      const before = read(ask('Flour?', 'Yes'))
+      const again = read(ask('Do you want flour?', 'Yes, please'), before)
+      const idsOf = ([step]: readonly ActionData[]) =>
+        step.type === 'ask' ? [step.id, ...step.options.map(({ id }) => id), step.cancelOptionId] : []
+      expect(idsOf(again)).toStrictEqual(idsOf(before))
+      expect(idsOf(before)).toStrictEqual(['ask-1', 'answer-1', 'answer-2', 'answer-2'])
+    })
+  })
+}

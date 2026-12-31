@@ -1,24 +1,29 @@
-import { heroIds } from '@pixelrpg/engine'
+import { type EntityDefinition, heroIds } from '@pixelrpg/engine'
 import { type FigurePointsHost, type GdkSpriteSetResource, pointedFigure } from '@pixelrpg/gjs'
 
 import { visualOf } from './entity-visuals.ts'
 import type { ProjectStore } from './project-store.ts'
 
-/** Where the hand and the head of a figure are, for the page that asks it. Only heroes hold things and wear hats. */
+/** Where the hand and the head of a figure are, for the page that asks it: of heroes, and of whoever wears or holds something. */
 export function figurePoints(
   store: ProjectStore,
   sheetOf: (id: string) => Promise<GdkSpriteSetResource | null>,
 ): FigurePointsHost {
   return {
-    isAsked: (id) => id !== '' && heroSheets(store).has(id),
+    isAsked: (id) => id !== '' && dressedSheets(store).has(id),
     read: async (id) => pointedFigure(await sheetOf(id), store.resource?.spriteSets.get(id)?.data),
     change: (id, from, to) => void store.sheets.changePoints(id, from, to),
   }
 }
 
-function heroSheets({ data }: ProjectStore): ReadonlySet<string | undefined> {
+function dressedSheets({ data }: Pick<ProjectStore, 'data'>): ReadonlySet<string | undefined> {
   if (!data) return new Set()
   const heroes = heroIds(data)
-  const worn = (data.entityLibrary ?? []).filter(({ id }) => heroes.has(id)).map((def) => visualOf(def)?.spriteSetId)
-  return new Set(worn)
+  const dressed = (data.entityLibrary ?? []).filter((def) => heroes.has(def.id) || hasOutfit(def))
+  return new Set(dressed.map((def) => visualOf(def)?.spriteSetId))
 }
+
+const hasOutfit = ({ components, states = [] }: EntityDefinition): boolean =>
+  [components, ...states.map((state) => state.components ?? [])].some((all) =>
+    all.some(({ type }) => type === 'outfit'),
+  )

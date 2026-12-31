@@ -46,10 +46,10 @@ export default async () => {
 
     await it('names each look once, the heroes first, and nobody whose sheet is missing', async () => {
       expect(wardrobe.wearers).toStrictEqual([
-        { figure: 'child', name: 'Nia, Tom', isHero: true },
-        { figure: 'curls', name: 'Ada', isHero: true },
-        { figure: 'granny', name: 'Granny', isHero: false },
-        { figure: 'tall', name: 'Tall', isHero: false },
+        { figure: 'child', name: 'Nia, Tom', isHero: true, outfit: [] },
+        { figure: 'curls', name: 'Ada', isHero: true, outfit: [] },
+        { figure: 'granny', name: 'Granny', isHero: false, outfit: [] },
+        { figure: 'tall', name: 'Tall', isHero: false, outfit: [] },
       ])
       expect(wardrobeOf({ data: null, spriteSets: new Map() }).wearers).toStrictEqual([])
     })
@@ -76,7 +76,23 @@ export default async () => {
       const onlyThat: Wardrobe = { ...wardrobe, fitting: () => [{ id: 'apron', name: 'Apron' }] }
       const [nia, ada] = wearerLines(onlyThat, [{ figure: 'child', spriteSetId: 'apron' }]).own
       expect([nia.canChoose, ada.canChoose]).toStrictEqual([false, true])
-      expect(worn.alsoFor).toStrictEqual([{ figure: 'granny', name: 'Granny', isHero: false, spriteSetId: 'apron' }])
+      expect(worn.alsoFor).toStrictEqual([
+        { figure: 'granny', name: 'Granny', isHero: false, outfit: [], spriteSetId: 'apron' },
+      ])
+    })
+
+    await it('asks first for whoever has the item on, before there is a picture of it', async () => {
+      const outfit = { type: 'outfit', body: 'apron-item', hand: 'spoon' }
+      const [granny, ...others] = game.data.entityLibrary
+      const dressed = { ...granny, states: [{ id: 'feast', when: { type: 'all', of: [] }, components: [outfit] }] }
+      const data = { ...game.data, entityLibrary: [dressed as EntityDefinition, ...others] }
+      const asked = (itemId?: string) =>
+        wearerLines(wardrobeOf({ ...game, data }), [], itemId).own.map(({ name }) => name)
+      expect(asked('apron-item')).toStrictEqual(['Nia, Tom', 'Ada', 'Granny'])
+      expect([asked('hat'), asked()]).toStrictEqual([
+        ['Nia, Tom', 'Ada'],
+        ['Nia, Tom', 'Ada'],
+      ])
     })
 
     await it('lets one draw for a figure, and go on with clothes that only stand', async () => {
