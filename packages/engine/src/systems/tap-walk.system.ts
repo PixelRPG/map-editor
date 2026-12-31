@@ -69,8 +69,11 @@ const CROSS_MS = 700
 const ARRIVED_PX = 0.05
 /** A step is measured with the time of one frame and taken with that of the next, so it may end so far past a corner. */
 const PASSED_PX = 0.5
-/** Leans the hero to a side without a step. */
-const LEAN = 0.001
+/**
+ * Turns the hero to a side with hardly a step, a fifth of a pixel. It is the least a line tells of (`STRENGTHS`
+ * in `play-line/hands.ts`): with less, whoever plays at another device does not turn at all.
+ */
+const LEAN = 1 / 8
 
 /**
  * A tap or a click on the ground walks there, and one on somebody or something
