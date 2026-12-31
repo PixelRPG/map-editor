@@ -38,7 +38,7 @@ export const carryingGameSystem: GameSystemSpec = {
     },
     {
       id: 'breakable',
-      label: N_('Something that breaks'),
+      label: N_('Something to break'),
       icon: 'go-up-symbolic',
       description: N_('Your hero throws it, and it breaks. Something can be in it.'),
       components: [

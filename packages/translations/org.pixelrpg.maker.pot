@@ -6291,7 +6291,7 @@ msgstr ""
 msgid "Something stands behind the step that takes the hero away or ends the game."
 msgstr ""
 
-msgid "Something that breaks"
+msgid "Something to break"
 msgstr ""
 
 msgid "Something to carry"
