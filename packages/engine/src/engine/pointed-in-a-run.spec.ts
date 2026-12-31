@@ -9,6 +9,7 @@ import { type Actor, Logger } from 'excalibur'
 import {
   GroundEffectComponent,
   PlacementIdComponent,
+  PlayerActorComponent,
   StatsRuntimeComponent,
   TapWalkComponent,
   TileTransformComponent,
@@ -183,6 +184,28 @@ export default async () => {
         expect([turn, game.tile(), game.fired]).toStrictEqual([turn, [6, turn % 2 ? 2 : 8], []])
       }
       expect(furthest < 8.6 * TILE).toBe(true)
+    })
+
+    await it('ends with the hero looking where they went, whichever frame takes a little longer', async () => {
+      const turned: string[] = []
+      for (const [x, y, facing] of [
+        [6, 2, 'up'],
+        [6, 9, 'down'],
+        [2, 5, 'left'],
+        [10, 5, 'right'],
+      ] as const) {
+        for (let late = 0; late < 12; late++) {
+          const game = await play({ hero: [6, 5] })
+          game.tap(x, y)
+          // A long frame is cut into even steps; these are what a browser gives at 60 frames a second.
+          for (let i = 0; i < 90; i++) game.frame(1, i % 12 === late ? 18 : 16)
+          const now = game.hero.get(PlayerActorComponent)?.facing
+          const { x: footX, y: footY } = actorFoot(game.hero)
+          const off = Math.hypot(footX - (x + 0.5) * TILE, footY - (y + 0.5) * TILE)
+          if (now !== facing || off > 1 || game.isWalking()) turned.push(`${facing} ${late}: ${now}, ${off} px off`)
+        }
+      }
+      expect(turned).toStrictEqual([])
     })
 
     await it('gets wherever it says it gets, from any spot between any walls', async () => {
