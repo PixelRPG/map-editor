@@ -22,8 +22,6 @@ import {
   isMapMood,
   isPieceStamp,
   playersOf,
-  type ObjectPlacement,
-  resolvePlacementDefinition,
   resolvePlayerCharacter,
   unreadEntriesOf,
   unreadMapEntriesOf,
@@ -31,7 +29,6 @@ import {
   type SaveSlotId,
   type SpriteSetData,
   tilePropertiesAt,
-  type TileStamp,
   type SoundKind,
 } from '@pixelrpg/engine'
 import {
@@ -46,7 +43,6 @@ import {
   isWritingOver,
   keepOutOfFields,
   promptRename,
-  readDoorTeleport,
   returnTo,
   severalCanPlay,
   SignalScope,
@@ -107,6 +103,7 @@ import { ownOnMaps } from '../services/own-on-maps.ts'
 import { colourForPeer } from '../services/collab-peer-colour.ts'
 import { cannotComeWords, theyWaitWords, waitsWords } from '../services/waiting-words.ts'
 import { DoorVerbs } from '../services/door-verbs.ts'
+import { HandOnMap } from '../services/hand-on-map.ts'
 import { NewThings } from '../services/new-things.ts'
 import { ThingReports } from '../services/thing-reports.ts'
 import { PlainReports } from '../services/plain-reports.ts'
@@ -128,8 +125,6 @@ import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store
 import { LiveRefresh } from '../services/live-refresh.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
-import { type KnownThing, laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
-import { doorForHouse } from '../services/ready-made.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
 import {
   itemMissingToastText,
@@ -159,7 +154,6 @@ import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
 import { MapPlaces } from '../services/map-places.ts'
-import { placeOnMap, type PlaceOnMapContext } from '../services/place-on-map.ts'
 import { turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
 import { MadeWithSteps } from '../services/made-with-steps.ts'
@@ -206,7 +200,6 @@ import { CARRYING } from '../services/carried-things.ts'
 import { SWIMMING, WaterHint } from '../services/water-hint.ts'
 import Template from './application-window.blp'
 import type { AtlasView } from './atlas-view.ts'
-import { presentMapDialog } from './game/game-dialogs.ts'
 import { GameView } from './game-view.ts'
 import { LibraryView } from './library-view.ts'
 import { RecentProjectsDialog } from './recent-projects-dialog.ts'
@@ -833,12 +826,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     })
   }
 
-  private _knownThing(placement: ObjectPlacement): KnownThing {
-    const definition = resolvePlacementDefinition(placement, this._projectStore.data?.entityLibrary ?? [])
-    const mapId = readDoorTeleport(definition?.components)?.targetMapId
-    return { name: definition?.name ?? _('Thing'), leadsTo: mapId ? this._mapNameOf(mapId) : null }
-  }
-
   private _selectPlacement(placementId: string): void {
     this._engineCtl.engine?.setSelectedPlacements([placementId])
     this._scene_editor_view.highlightPlacement(placementId)
@@ -1253,32 +1240,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         if (canRedo) this._projectStore.pruneUnusedPickerFlags()
         this._scheduleLayerRecount()
       },
-      adoptPickedTile: (globalTileId, terrainId) => {
-        // A cell a brush drew hands back the brush, not the edge piece
-        // the finger happened to land on. Falls through to the tile when
-        // the terrain belongs to a sheet that is not the open one.
-        if (!terrainId || !this._scene_editor_view.selectTerrainBrush(terrainId)) {
-          this._scene_editor_view.selectTileByGlobalId(globalTileId)
-        }
-        this._paintWithPicked()
-      },
-      adoptPiece: (taken) => {
-        const { stamp } = taken
-        const words = takenWords(taken, (placement) => this._knownThing(placement))
-        const bare = stamp && withoutThings(stamp)
-        const adopt = (piece: TileStamp, instead?: TileStamp) => {
-          this._scene_editor_view.adoptPiece(piece, { instead })
-          this._paintWithPicked()
-        }
-        this._toasts.settle(Matter.PieceInHand)
-        if (words)
-          this._toasts.about(Matter.PieceInHand, () =>
-            bare
-              ? this._toasts.offer(words, _('Leave out'), () => adopt(bare, stamp), 10)
-              : this._toasts.showToast(words),
-          )
-        if (stamp) adopt(stamp)
-      },
+      adoptPickedTile: (globalTileId, terrainId) => this._hand.tilePicked(globalTileId, terrainId),
+      adoptPiece: (taken) => this._hand.pieceTaken(taken),
       bringSheets: (mapId, spriteSetIds) => {
         this._projectStore.attachSheets(mapId, spriteSetIds)
         const project = this._loadedProject
@@ -1288,7 +1251,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         const layers = this._loadedProject?.resource.maps.get(mapId)?.mapData?.layers
         return layers ? this._layerDraft(layers, plane, () => _('Above')) : null
       },
-      pieceLaid: ({ mapId, ...laid }) => this._sayHowLaid(mapId, laidWords(laid), laid.sheetGone),
+      pieceLaid: (laid) => this._hand.pieceLaid(laid),
       thingNotErased: (placementId) => this._offerToDelete(placementId),
       mapEdgeDragged: (change) => {
         const mapId = this._scenes.currentSceneId
@@ -1553,10 +1516,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       focus: () => this.get_focus(),
       isPaintingWith: (spriteSetId) =>
         this._router.currentView === 'map' && this._scene_editor_view.sheetInHand === spriteSetId,
-      paintOnMap: (spriteSetId) => {
-        const paint = () => void this._paintWithSheet(spriteSetId)
-        this._goToMapWith(spriteSetId, { arm: paint, armOnOpened: paint })
-      },
+      paintOnMap: (spriteSetId) => this._hand.paintWithSheet(spriteSetId, () => void this._paintWithSheet(spriteSetId)),
       openEntity: (id) => this._openEntity(id),
     })
     this._projectStore.isWritingOver = isWritingOver
@@ -2300,8 +2260,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       setEngineObjectBrush: (defId) => this._engineCtl.engine?.setObjectBrush(defId),
       setViewObjectBrush: (defId) => {
         this.newThings.inHand.handChanged(defId)
-        this._toasts.settle(Matter.ThingInHand)
-        if (this._scene_editor_view.setArmedObjectBrush(defId) && !this._isPutItThereSaid) this._sayTapTheMap()
+        this._hand.thingChanged(defId)
       },
       // The view owns the engine write here, unlike the object brush:
       // the terrain address needs the sprite set the sheet has open,
@@ -2312,7 +2271,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       findTiles: () => {
         if (this._router.currentView === 'map') this._scene_editor_view.openFind()
       },
-      takeReadyMade: (id) => this._takeReadyMade(id),
+      takeReadyMade: (id) => this._hand.takeReadyMade(id),
       highlightPlacement: (id) => this._scene_editor_view.highlightPlacement(id),
       revealInspector: () => this._scene_editor_view.revealForSelection(),
       // The view decides where "Selected" lives — phone sheet or wide
@@ -2474,7 +2433,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       focusCharacter: (id) => library.castView.focusCharacter(id),
       focusCharacterBySheet: (sheetId) => library.castView.focusCharacterBySheet(sheetId),
       presentNewAnimation: (sheetId) => library.castView.presentNewAnimationForSheet(sheetId),
-      placeOnMap: (defId) => this._placeOnMap(defId),
+      placeOnMap: (defId) => this._hand.placeThing(defId),
       showAnimationMenu: (animId) => library.castView.popupAnimationMenu(animId),
       deleteCharacter: (id) => library.castView.deleteCharacter(id),
       copyCharacter: (id) => this._presentCopy('cast', id || library.castView.activeItemId),
@@ -2519,7 +2478,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       toggleCastMember: (id) => this._objectsCtl?.toggleCastMember(id),
       deleteThing: (id) => library.objectsView.deleteThing(id),
       copyThing: (id) => this._presentCopy('things', id || library.objectsView.activeItemId),
-      placeOnMap: (defId) => this._placeOnMap(defId),
+      placeOnMap: (defId) => this._hand.placeThing(defId),
     })
 
     this._mapVerbs.install(group)
@@ -3413,91 +3372,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     }
   }
 
-  /** What to do with the thing in the hand is said together with something else, not one after the other. */
-  private _isPutItThereSaid = false
-
-  private _placeOnMap(defId: string): void {
-    this._goToMapWith(defId, {
-      arm: (id) => this.activateAction('win', 'set-object-brush', id),
-      armOnOpened: (id, mapId) => {
-        this._armInSilence(id)
-        const words = forInput(this, {
-          // Translators: %s is the name of the map that was just opened to put a thing on.
-          mouse: _('This is “%s”. Click where it should go.'),
-          finger: _('This is “%s”. Tap where it should go.'),
-        })
-        const sentence = words.replace('%s', () => this._mapNameOf(mapId))
-        this._toasts.about(Matter.ThingInHand, () => this._toasts.showToast(sentence))
-      },
-      chooseMap: (mapIds, onChosen) => {
-        const maps = mapIds.map((id) => ({ id, name: this._mapNameOf(id) }))
-        const projectResource = this._projectStore.resource
-        const options = { title: _('On which map?'), maps, projectResource, currentMapId: mapIds[0] }
-        presentMapDialog(this, options, onChosen)
-      },
-    })
-  }
-
-  private _goToMapWith(id: string, take: Pick<PlaceOnMapContext, 'arm' | 'armOnOpened' | 'chooseMap'>): void {
-    placeOnMap(
-      {
-        currentMapId: () => this._scenes.currentSceneId,
-        maps: () =>
-          this._places
-            .ordered(this._scenes.scenes)
-            .map(({ id }) => ({ id, wasOpened: this._places.remembered(id) !== null })),
-        startMapId: () => this._projectStore.startMapId(),
-        openMap: (mapId, ready) => this._scenes.open(mapId, ready),
-        ...take,
-        reportNoMap: () => this._toasts.showToast(_('Make a map first')),
-      },
-      id,
-    )
-  }
-
-  private _takeReadyMade(id: string): void {
-    const doorOf = (sheet: SpriteSetData) => doorForHouse(this._projectStore, sheet, _)
-    if (!this._scene_editor_view.takeReadyMade(id, doorOf)) return
-    this._paintWithPicked()
-    this._sayTapTheMap()
-  }
-
-  private _armInSilence(defId: string): void {
-    this._isPutItThereSaid = true
-    this.activateAction('win', 'set-object-brush', defId)
-    this._isPutItThereSaid = false
-  }
-
-  private _tapTheMap(): string {
-    return forInput(this, {
-      mouse: _('Click the map to put it there.'),
-      finger: _('Tap the map to put it there.'),
-    })
-  }
-
-  private _sayTapTheMap(): void {
-    // It goes with the tap; somebody who looks for the place first can still read it.
-    this._toasts.askForMap(() =>
-      this._toasts.about(Matter.ThingInHand, () => this._toasts.showNotice(this._tapTheMap())),
-    )
-  }
-
-  private _paintWithPicked(): void {
-    this._actions?.tool.change_state(GLib.Variant.new_string('pencil'))
-    // The pick happens under the finger, nowhere near the badge; the
-    // pop is the only thing that says where the tile went.
-    this._scene_editor_view.popBrushBadge()
-  }
-
-  /** The map and the words said of a piece last, so ten houses in a row do not say them ten times. */
-  private _saidOfPiece = ''
-
-  private _sayHowLaid(mapId: string, words: string | null, always: boolean): void {
-    const said = `${mapId} ${words}`
-    if (words && (always || said !== this._saidOfPiece)) this._toasts.showToast(words)
-    this._saidOfPiece = said
-  }
-
   /**
    * An Undo toast for the newest step of the open map. The undo stack only
    * goes back from its end, so the toast is gone with the next step.
@@ -3577,6 +3451,17 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     return this._router.currentView === 'map' && !this._isTestRunOn() ? this._scenes.currentSceneId : null
   }
 
+  private readonly _hand: HandOnMap = new HandOnMap({
+    window: this,
+    store: this._projectStore,
+    scenes: this._scenes,
+    places: this._places,
+    toasts: this._toasts,
+    mapView: () => this._scene_editor_view,
+    takeThing: (id) => this.activateAction('win', 'set-object-brush', id),
+    takePencil: () => this._actions?.tool.change_state(GLib.Variant.new_string('pencil')),
+  })
+
   readonly things: ThingReports = new ThingReports({
     window: this,
     store: this._projectStore,
@@ -3598,9 +3483,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       // Or the bar of the phone offers to edit and move the thing chosen before.
       this._engineCtl.engine?.setSelectedPlacements([])
       this._scene_editor_view.highlightPlacement(null)
-      this._armInSilence(id)
+      this._hand.takeInSilence(id)
     },
-    sayTapTheMap: () => this._sayTapTheMap(),
+    sayTapTheMap: () => this._hand.sayTapTheMap(),
     choose: (placementId) => this._chooseNewThing(placementId),
     showPage: (id) => this._library_view.objectsView.focusNewObject(id),
     placeOnMap: (id) => this.activateAction('win', 'place-thing', id),
