@@ -8,6 +8,7 @@ import GLib from '@girs/glib-2.0'
 import { run } from '@gjsify/unit'
 
 import applicationSuite from './application.gjs.spec.js'
+import buildSuite from './assistant/building/build.gjs.spec.js'
 import checkSuite from './assistant/check.gjs.spec.js'
 import drawingToolsSuite from './assistant/drawing-tools.gjs.spec.js'
 import gameOnDiskSuite from './assistant/game-on-disk.gjs.spec.js'
@@ -186,6 +187,7 @@ const PARTS = {
     gameOnDiskSuite,
     gameHoldsSuite,
     pictureEditsSuite,
+    buildSuite,
     lookAtGameSuite,
     lookAtPlaceSuite,
     playSuite,

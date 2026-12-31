@@ -1,0 +1,110 @@
+import {
+  editedLike,
+  type EntityDefinition,
+  type FlagData,
+  type GameProjectData,
+  type ItemDefinition,
+  type ObjectPlacement,
+  type RoutineDefinition,
+  sameJsonValue,
+  type TaskData,
+} from '@pixelrpg/engine'
+
+import type { ProjectStore } from '../../services/project-store.ts'
+import type { GameFacts } from '../game-facts.ts'
+
+/** The lists of the project a call can change. What another names comes before it. */
+interface Lists {
+  flags: FlagData
+  items: ItemDefinition
+  tasks: TaskData
+  entityLibrary: EntityDefinition
+  routines: RoutineDefinition
+}
+export type ListName = keyof Lists
+
+/** One entry as it was and as it is; `null` where there was or is none. */
+export interface Changed<T> {
+  readonly before: T | null
+  readonly after: T | null
+}
+export type RecordChange = { [K in ListName]: Changed<Lists[K]> & { readonly list: K; readonly id: string } }[ListName]
+export type PlaceChange = Changed<ObjectPlacement> & { readonly mapId: string; readonly id: string }
+
+/** All that one call does to a game: what is sent to a friend, and what is kept to take it back. */
+export interface Difference {
+  readonly records: readonly RecordChange[]
+  readonly places: readonly PlaceChange[]
+  readonly systems?: Changed<NonNullable<GameProjectData['gameSystems']>>
+}
+
+/** How an entry comes into a list of the game and goes out of it. */
+interface Hands<T> {
+  send(store: ProjectStore, after: T, before?: T): unknown
+  take(store: ProjectStore, id: string): unknown
+}
+
+const LISTS: { readonly [K in ListName]: Hands<Lists[K]> } = {
+  flags: {
+    send: (store, after, before) => store.upsertFlag(after, before),
+    take: (store, id) => store.removeFlag(id).removed,
+  },
+  items: {
+    send: (store, after, before) => store.upsertItem(after, before),
+    take: (store, id) => store.removeItem(id).removed,
+  },
+  tasks: {
+    send: (store, after, before) => store.upsertTask(after, before),
+    take: (store, id) => store.removeTask(id),
+  },
+  entityLibrary: {
+    send: (store, after, before) => store.upsertEntity(after, 'objects', before),
+    take: (store, id) => store.removeEntity(id, 'objects'),
+  },
+  routines: {
+    send: (store, after, before) => store.upsertRoutine(after, before),
+    take: (store, id) => store.removeRoutine(id).removed,
+  },
+}
+const LIST_NAMES = Object.keys(LISTS) as ListName[]
+/** For what is the same in every list; that an entry fits its list is held by {@link RecordChange}. */
+const handsOf = (list: ListName) => LISTS[list] as unknown as Hands<{ id: string }>
+
+/** What was done to `before` to get `after`. */
+export function differenceBetween(before: GameFacts, after: GameFacts): Difference {
+  const records = LIST_NAMES.flatMap((list) =>
+    changes<{ id: string }>(before.data[list], after.data[list]).map((change) => ({ list, ...change }) as RecordChange),
+  )
+  const places = after.maps.flatMap(({ id: mapId, objectPlacements }) =>
+    changes(before.maps.find(({ id }) => id === mapId)?.objectPlacements, objectPlacements).map((change) => ({
+      mapId,
+      ...change,
+    })),
+  )
+  const systems = { before: before.data.gameSystems ?? {}, after: after.data.gameSystems ?? {} }
+  return { records, places, ...(sameJsonValue(systems.before, systems.after) ? {} : { systems }) }
+}
+
+function changes<T extends { id: string }>(before: readonly T[] = [], after: readonly T[] = []) {
+  const [was, is] = [before, after].map((list) => new Map(list.map((one) => [one.id, one])))
+  return [...new Set([...was.keys(), ...is.keys()])]
+    .map((id) => ({ id, before: was.get(id) ?? null, after: is.get(id) ?? null }))
+    .filter((change) => !sameJsonValue(change.before, change.after))
+}
+
+export const isNothing = ({ records, places, systems }: Difference): boolean =>
+  records.length === 0 && places.length === 0 && !systems
+
+/** Does it to the game with the operations a click sends, so friends and undo know each of them. */
+export function changeGame(store: ProjectStore, { records, places, systems }: Difference): void {
+  // Before the things: a friend must know the system when they arrive.
+  if (systems) store.setGameSystems(systems.after ?? {}, systems.before ?? undefined)
+  for (const { list, before, after } of records) if (after) handsOf(list).send(store, after, before ?? undefined)
+  for (const { mapId, id, before, after } of places) {
+    if (!after) store.takeOffMap({ mapId, placement: before as ObjectPlacement })
+    else if (before) store.changePlacement(mapId, id, (now) => editedLike(now, before, after))
+    else store.putOnMaps([{ mapId, placement: after }])
+  }
+  // What named them is gone by now, and nothing goes that is still named.
+  for (const { list, id, after } of records.toReversed()) if (!after) handsOf(list).take(store, id)
+}

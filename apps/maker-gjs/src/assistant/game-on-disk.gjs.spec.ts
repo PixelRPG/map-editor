@@ -8,6 +8,7 @@ import { GameHolds } from '../services/game-holds.ts'
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import { ProjectStore } from '../services/project-store.ts'
 import { benchAt, fakeBus, harvestCopy } from './bench.fixture.ts'
+import { writeAll } from './game-on-disk.ts'
 import { callTool } from './tool-list.ts'
 
 const PATIENT = { timeout: 30_000 }
@@ -38,6 +39,28 @@ const drawingsIn = async (folder: string) => {
 
 export default async () => {
   await on('Gjs', async () => {
+    await describe('several files that belong together', async () => {
+      await it('are all as before when one of them cannot be written', async () => {
+        const disk = new Map([
+          ['project', 'old'],
+          ['map', 'old'],
+        ])
+        const bytes = (text = '') => new TextEncoder().encode(text)
+        const io = {
+          exists: (path: string) => disk.has(path),
+          readBinary: (path: string) => bytes(disk.get(path)),
+          writeText: (path: string, text: string) => path !== 'map' && disk.set(path, text) !== undefined,
+          writeBinary: (path: string, text: Uint8Array) => disk.set(path, new TextDecoder().decode(text)) !== undefined,
+        }
+        const files = new Map([
+          ['project', 'new'],
+          ['map', 'new'],
+        ])
+        expect(writeAll(files, io)).toBe(false)
+        expect([...disk.values()]).toStrictEqual(['old', 'old'])
+      })
+    })
+
     await describe('an assistant at a game that is open in the maker', async () => {
       await it(
         'keeps nothing while it is open, and loses neither its paper nor what the app saved',

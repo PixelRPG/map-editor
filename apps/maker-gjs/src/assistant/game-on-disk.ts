@@ -4,7 +4,7 @@ import { FolderDigest } from '../services/folder-digest.ts'
 import { GameHolds, type Refused } from '../services/game-holds.ts'
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import { ProjectStore } from '../services/project-store.ts'
-import { DEFAULT_PROJECT_STORE_IO, type ProjectStoreIo } from '../services/project-store-persistence.ts'
+import { DEFAULT_PROJECT_STORE_IO, type ProjectStoreIo, writeMapData } from '../services/project-store-persistence.ts'
 import { Refusal } from './tool.ts'
 
 const WHY: Readonly<Record<Refused, string>> = {
@@ -25,6 +25,8 @@ const WHY: Readonly<Record<Refused, string>> = {
 export class GameOnDisk {
   private current: ProjectStore | null = null
   private mayWrite = false
+  /** The texts that wait to be written, by their file, while {@link atOnce} runs. */
+  private held: Map<string, string> | null = null
   private readonly digest = new FolderDigest()
   private seen: string | null = null
 
@@ -64,6 +66,35 @@ export class GameOnDisk {
     return outcome.done
   }
 
+  /**
+   * Runs `work` on the game in memory, and writes each file it changed once and
+   * at the end: all of them or none. With `isTry` none, and the game is read
+   * anew the next time. A map without a window has nobody else who writes it.
+   */
+  async atOnce<T>(work: () => Promise<T>, isTry = false): Promise<T> {
+    const { store } = this
+    const [held, maps] = [new Map<string, string>(), new Set<string>()]
+    this.held = held
+    const forget = store.on('closed-map-edited', ({ mapId }) => maps.add(mapId))
+    let isWritten = false
+    try {
+      const answer = await work()
+      if (isTry) return answer
+      const io = this.guarded(DEFAULT_PROJECT_STORE_IO)
+      const areReady = [...maps].every((id) => {
+        const map = store.resource?.maps.get(id)
+        return map !== undefined && writeMapData(io, this.path, map.sourcePath, map.mapData)
+      })
+      isWritten = areReady && store.unsaved === null && writeAll(held)
+      if (!isWritten) throw new Refusal('The files of the game could not be written.')
+      return answer
+    } finally {
+      forget()
+      this.held = null
+      if (!isWritten) this.current = null
+    }
+  }
+
   private async read(): Promise<void> {
     const project = await loadProjectAsAtlas(this.path)
     if (!project.resource.data) throw new Error(`The game at ${this.path} cannot be read.`)
@@ -78,11 +109,28 @@ export class GameOnDisk {
     }
     return {
       ...io,
-      writeText: only(io.writeText),
+      writeText: only((path, text) => (this.held ? this.held.set(path, text) !== undefined : io.writeText(path, text))),
       writeBinary: only(io.writeBinary),
       copy: only(io.copy),
       remove: only(io.remove),
       addInFolder: only(io.addInFolder),
     }
   }
+}
+
+/** Writes all of `files`, or puts back those it wrote when one cannot be. */
+export function writeAll(
+  files: ReadonlyMap<string, string>,
+  io: Pick<ProjectStoreIo, 'exists' | 'readBinary' | 'writeText' | 'writeBinary'> = DEFAULT_PROJECT_STORE_IO,
+): boolean {
+  const written: [path: string, before: Uint8Array | null][] = []
+  for (const [path, text] of files) {
+    const before = io.exists(path) ? io.readBinary(path) : null
+    if (!io.writeText(path, text)) {
+      for (const [file, old] of written) if (old) io.writeBinary(file, old)
+      return false
+    }
+    written.push([path, before])
+  }
+  return true
 }

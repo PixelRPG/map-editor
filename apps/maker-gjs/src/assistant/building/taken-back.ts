@@ -1,0 +1,81 @@
+import {
+  type EntityDefinition,
+  GameProjectFormat,
+  renamedThing,
+  sameJsonValue,
+  takenBack,
+  type GameProjectData,
+  withGameSystemEnabled,
+} from '@pixelrpg/engine'
+
+import { Refusal } from '../tool.ts'
+import type { Changed, Difference } from './difference.ts'
+import type { Draft } from './draft.ts'
+
+type Entry = { readonly id: string; readonly name?: unknown; readonly title?: unknown }
+
+/**
+ * Takes the piece of work `name` out of `draft` again. What came since and has
+ * nothing to do with it stays. Where the very same was changed since, it is
+ * refused: neither that work nor half of an undo would be what somebody wants.
+ */
+export function takeBack(draft: Draft, { records, places, systems }: Difference, name: string): void {
+  const { data, maps } = draft
+  const later = new Set<string>()
+  const without = <T extends Entry>(list: readonly T[], id: string, change: Changed<T>, called: string): T[] => {
+    const now = list.find((one) => one.id === id)
+    if (!now) return change.after || !change.before ? [...list] : [...list, change.before]
+    if (!change.after) return [...list]
+    const { before, after } = sinceRenamed(change, now)
+    if (!before) {
+      if (!sameJsonValue(now, after)) later.add(called)
+      return list.filter((one) => one !== now)
+    }
+    const next = takenBack<T>(now, after as T, before, () => later.add(called))
+    // A row put above another one since: then the same steps would be there twice.
+    if (isBroken(next) && !isBroken(now)) later.add(called)
+    return list.map((one) => (one === now ? next : one))
+  }
+  for (const { list, id, ...change } of records) {
+    const entries = (data[list] ?? []) as Entry[]
+    const next = without(entries, id, change as Changed<Entry>, nameOf(change.after ?? change.before, draft))
+    Object.assign(data, { [list]: next } satisfies Partial<Record<keyof GameProjectData, unknown>>)
+  }
+  for (const { mapId, id, ...change } of places) {
+    const map = maps.find((one) => one.id === mapId)
+    const { tileX, tileY } = change.after ?? change.before ?? {}
+    if (map) map.objectPlacements = without(map.objectPlacements ?? [], id, change, `${mapId} ${tileX},${tileY}`)
+  }
+  for (const [id, { enabled }] of Object.entries(systems?.after ?? {})) {
+    const was = systems?.before?.[id]?.enabled
+    if (was !== undefined && was !== enabled) data.gameSystems = withGameSystemEnabled(data.gameSystems, id, was)
+    else if (was === undefined && enabled) data.gameSystems = withGameSystemEnabled(data.gameSystems, id, false)
+  }
+  if (later.size === 0) return
+  throw new Refusal(
+    `The same was changed again since "${name}": ${[...later].join(', ')}. Take that back first, or make it as it should be with "change".`,
+  )
+}
+
+/** With another name somebody speaks under that one, which is no other talk. */
+function sinceRenamed<T extends Entry>({ before, after }: Changed<T>, now: T): Changed<T> {
+  if (!isEntity(before) || !isEntity(after) || !isEntity(now)) return { before, after }
+  if (before.name !== after.name || now.name === after.name) return { before, after }
+  return {
+    before: renamedThing(before, now.name) as unknown as T,
+    after: renamedThing(after, now.name) as unknown as T,
+  }
+}
+
+const isEntity = (value: unknown): value is EntityDefinition =>
+  typeof value === 'object' && value !== null && 'components' in value && 'name' in value
+
+/** Whether somebody or something is no longer what a file takes. */
+const isBroken = (entry: unknown): boolean => isEntity(entry) && GameProjectFormat.entityError(entry) !== null
+
+function nameOf(entry: Entry | null, { languages }: Draft): string {
+  const said = entry?.name ?? entry?.title
+  if (typeof said === 'string') return `"${said}"`
+  const own = (said ?? {}) as Readonly<Record<string, string>>
+  return `"${own[languages.default] ?? Object.values(own)[0] ?? entry?.id}"`
+}

@@ -1,0 +1,141 @@
+import {
+  flagError,
+  GameProjectFormat,
+  itemError,
+  missedGameSystems,
+  taskError,
+  withGameSystemEnabled,
+} from '@pixelrpg/engine'
+
+import { Asked } from '../asked.ts'
+import { newRows } from '../check-words.ts'
+import { checkupNow } from '../check.tool.ts'
+import type { GameFacts } from '../game-facts.ts'
+import { type Answer, Refusal, type Tool } from '../tool.ts'
+import type { Workbench } from '../workbench.ts'
+import { helpAbout, TOPICS } from './build-help.ts'
+import { differenceWords } from './build-words.ts'
+import { workOut } from './changes.ts'
+import { changeGame, type Difference, differenceBetween, isNothing } from './difference.ts'
+import { Draft } from './draft.ts'
+import { newlyHalfUsed } from './half-used.ts'
+import { Names } from './names.ts'
+import { nextStep } from './next-step.ts'
+import { stillUsed } from './still-used.ts'
+import { takeBack } from './taken-back.ts'
+import { wherePlaced } from './where-placed.ts'
+
+/** Makes and changes what is in the game, in pieces as large as a thought. */
+export const buildTool: Tool = {
+  name: 'build',
+  isReading: false,
+  description:
+    'Make and change people and what they say. One call is one thought and is taken back as one: all of it is done, or ' +
+    'nothing and you hear everything that is wrong. {"why": "a miller", "changes": [{"person": "Miller", "looks": ' +
+    '"people-merchant", "at": ["village", 6, 9], "talk": "Good morning!"}]}. "help" with a topic first: it tells the ' +
+    'fields and what a talk can do.',
+  input: {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      why: { type: 'string', description: 'What it is for, in a few words. The person sees it.' },
+      changes: { type: 'array', items: { type: 'object' }, description: 'Each is about one name.' },
+      only_try: { type: 'boolean', description: 'Say what would be there, and change nothing.' },
+      undo: { type: 'string', description: 'Take back an earlier call by its name, "b1". Alone.' },
+      help: { type: 'string', enum: TOPICS, description: 'Alone. Changes nothing.' },
+    },
+  },
+  onlyReads: (input) => typeof input === 'object' && input !== null && 'help' in input,
+
+  async run(input, bench) {
+    const asked = new Asked(input, ['why', 'changes', 'only_try', 'undo', 'help'])
+    const alone = ['help', 'undo'].find((key) => asked.has(key))
+    if (alone && asked.written().some((key) => key !== alone && !(alone === 'undo' && key === 'only_try'))) {
+      asked.refuse(alone, 'stands alone')
+    }
+    const topic = asked.oneOf('help', TOPICS)
+    if (topic) return { text: helpAbout(topic) }
+    const [undo, isTry] = [asked.text('undo'), asked.flag('only_try')]
+    const before: GameFacts = { data: bench.store.data, maps: bench.store.mapDatas() }
+    const draft = new Draft(before, bench.store.idMark())
+    if (undo !== undefined) {
+      const { why, difference } = bench.pieces.find(undo)
+      takeBack(draft, difference, undo)
+      return done(bench, { why: `Taken back: ${why}`, before, draft, isTry, isUndo: true })
+    }
+    const why = asked.neededText('why')
+    const changes = asked.list('changes') ?? asked.refuse('changes', 'is missing')
+    const { resource } = bench.store
+    if (!resource) throw new Refusal('No game is open.')
+    workOut(changes, { names: new Names(draft), ground: resource.maps, sheets: resource.spriteSets })
+    return done(bench, { why, before, draft, isTry })
+  },
+}
+
+interface Worked {
+  readonly why: string
+  readonly before: GameFacts
+  readonly draft: Draft
+  readonly isTry: boolean
+  readonly isUndo?: boolean
+}
+
+/** Checks the copy as a whole, does to the game what makes it the same, and says what is there now. */
+async function done(bench: Workbench, { why, before: now, draft, isTry, isUndo = false }: Worked): Promise<Answer> {
+  // The game itself changes below, and the answer needs both.
+  const before: GameFacts = { data: structuredClone(now.data), maps: structuredClone(now.maps) }
+  switchOnWhatIsUsed(before, draft)
+  const difference = differenceBetween(before, draft)
+  if (isNothing(difference)) throw new Refusal('It is like that already.')
+  const wrong = [...stillUsed(before, draft, difference), ...notToBeSaved(difference)]
+  if (wrong.length > 0) throw new Refusal(wrong.join('\n'))
+  const rowsBefore = await checkupNow(bench.store)
+  const kept = isTry ? null : bench.pieces.keep({ why, difference })
+  const answer = async () => {
+    changeGame(bench.store, difference)
+    const after: GameFacts = { data: bench.store.data, maps: bench.store.mapDatas() }
+    const news = newRows([before, rowsBefore], [after, await checkupNow(bench.store)])
+    const { words, pictures } = await wherePlaced(bench, after, difference)
+    const next = isTry || isUndo ? null : nextStep(before, after, difference)
+    const text = [
+      kept ? `${why}. Done as ${kept}; {"undo": "${kept}"} takes it back.` : `${why}. Only tried, nothing was changed.`,
+      ...differenceWords(before, after, difference),
+      ...draft.notes,
+      ...newlyHalfUsed(before, after),
+      ...words,
+      ...(news.length > 0 ? ['The Checkup says since then:', ...news] : ['The Checkup finds nothing new.']),
+      ...(next ? [next] : []),
+    ].join('\n')
+    return { text, pictures }
+  }
+  try {
+    return await bench.game.atOnce(answer, isTry)
+  } catch (error) {
+    if (kept) bench.pieces.drop(kept)
+    throw error
+  }
+}
+
+/** A task in a game whose tasks are switched off would be there and never be seen. */
+function switchOnWhatIsUsed(before: GameFacts, { data, maps }: Draft): void {
+  const missed = (facts: GameFacts) =>
+    missedGameSystems({ project: facts.data, maps: facts.maps }).map(({ spec }) => spec.id)
+  const known = new Set(missed(before))
+  for (const id of missed({ data, maps })) {
+    if (!known.has(id)) data.gameSystems = withGameSystemEnabled(data.gameSystems, id, true)
+  }
+}
+
+const ERRORS: Readonly<Record<string, (entry: unknown) => string | null>> = {
+  flags: flagError,
+  items: itemError,
+  tasks: taskError,
+  entityLibrary: (entry) => GameProjectFormat.entityError(entry),
+}
+
+/** What the file of the game would not take. The words of a call make nothing of the kind, a "step" in it can. */
+const notToBeSaved = ({ records, places }: Difference): string[] =>
+  [
+    ...records.map(({ list, id, after }) => [id, after && ERRORS[list]?.(after)] as const),
+    ...places.map(({ id, after }) => [id, after?.inline && GameProjectFormat.entityError(after.inline)] as const),
+  ].flatMap(([id, error]) => (error ? [`"${id}" cannot be saved: ${error}.`] : []))

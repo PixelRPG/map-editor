@@ -19,6 +19,8 @@ export interface Tool {
   readonly description: string
   /** Whether it leaves the game as it is. */
   readonly isReading: boolean
+  /** A call of a tool that changes the game which does not: it is answered while the game is open elsewhere. */
+  onlyReads?(input: unknown): boolean
   /** JSON schema of what it takes. */
   readonly input: Readonly<Record<string, unknown>>
   run(input: unknown, bench: Workbench): Promise<Answer>

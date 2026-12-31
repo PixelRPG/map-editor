@@ -27,6 +27,17 @@ export function checkWords(facts: GameFacts, rows: readonly CheckupRow[]): strin
   ].join('\n')
 }
 
+/** What the Checkup says now and did not before, the worst first; what was wrong already is no news. */
+export function newRows(
+  [before, rowsBefore]: readonly [GameFacts, readonly CheckupRow[]],
+  [after, rowsAfter]: readonly [GameFacts, readonly CheckupRow[]],
+): string[] {
+  const known = new Set(rowsBefore.map((row) => rowWords(before, row)))
+  return SEVERITIES.flatMap((severity) => rowsAfter.filter((row) => row.severity === severity && TITLES[severity]))
+    .map((row) => rowWords(after, row))
+    .filter((line) => !known.has(line))
+}
+
 function rowWords(facts: GameFacts, { fact, link, places, left }: CheckupRow): string {
   const { title, subtitle } = checkupRowText(fact)
   if (left) return `- ${title}: ${left.map(({ id, name }) => called({ id, name })).join(', ')}.`

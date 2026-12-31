@@ -1,5 +1,6 @@
 import { DrawingError } from '@pixelrpg/drawing'
 
+import { buildTool } from './building/build.tool.ts'
 import { checkTool } from './check.tool.ts'
 import { drawTool } from './draw.tool.ts'
 import { keepPictureTool } from './keep-picture.tool.ts'
@@ -15,6 +16,7 @@ import type { Workbench } from './workbench.ts'
 export const TOOLS: readonly Tool[] = [
   lookAtGameTool,
   lookAtPlaceTool,
+  buildTool,
   playTool,
   checkTool,
   lookAtPicturesTool,
@@ -31,7 +33,7 @@ export async function callTool(bench: Workbench, name: string, input: unknown): 
     const tool = TOOLS.find((one) => one.name === name)
     if (!tool) throw new Refusal(`There is no tool "${name}". There are: ${TOOLS.map((one) => one.name).join(', ')}.`)
     const run = () => tool.run(input, bench)
-    if (!tool.isReading) return { ...(await bench.game.change(run)), isRefused: false }
+    if (!tool.isReading && !tool.onlyReads?.(input)) return { ...(await bench.game.change(run)), isRefused: false }
     await bench.game.refresh()
     return { ...(await run()), isRefused: false }
   } catch (error) {

@@ -3,6 +3,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 
 import { type BusNames, GameHolds } from '../services/game-holds.ts'
+import { Pieces } from './building/pieces.ts'
 import { GameOnDisk } from './game-on-disk.ts'
 import { Moments } from './moments.ts'
 import { Papers } from './papers.ts'
@@ -24,7 +25,7 @@ export async function benchAt(
   const game = new GameOnDisk(`${folder}/game-project.json`, new GameHolds(() => names))
   await game.refresh()
   const [papers, moments] = [new Papers(() => `${folder}/papers`), new Moments(() => `${folder}/moments`)]
-  return new Workbench(game, papers, moments, pictures)
+  return new Workbench(game, papers, moments, new Pieces(() => `${folder}/pieces`), pictures)
 }
 
 /** A bus without a bus: each call of the answer is another program on it. */
