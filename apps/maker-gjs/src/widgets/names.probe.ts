@@ -1,9 +1,10 @@
 /** The widget half of `names.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
 
 import Adw from '@girs/adw-1'
+import { stillAlive } from '@pixelrpg/gjs/live-count'
 
 import { messagesOf } from './dialog-messages.ts'
-import { type Look, seeDialogs, seePages } from './every-page.probe.ts'
+import { type Look, type Tour, tourOfDialogs, tourOfPages } from './every-page.probe.ts'
 import { loudMenuButtons, unnamedControls } from './unnamed-controls.probe.ts'
 import { Walk } from './walk.test-data.ts'
 
@@ -29,32 +30,47 @@ function reader(): { found: Unnamed; look: Look } {
   return { found, look }
 }
 
-/** Every page of the window, the start page first. Gives up after `limitMs` and says where. */
-export async function unnamedOnPages(limitMs: number): Promise<Unnamed> {
+/** Every page of the window. A stage that is not done after `limitMs` fails and says where it is. */
+export function namesOnPages(limitMs: number) {
   const { found, look } = reader()
+  const { stages, close } = tourOfPages(look)
+  return { stages: stages.map((stage) => ({ name: stage.name, look: () => foundOn(stage, found, limitMs) })), close }
+}
+
+/** What a stage added to `found`. */
+async function foundOn({ go }: Tour['stages'][number], found: Unnamed, limitMs: number): Promise<Unnamed> {
+  const before = new Set(Object.keys(found))
   const walk = new Walk()
-  await walk.within(limitMs, () => seePages(look, undefined, walk))
-  return found
+  await walk.within(limitMs, () => go(walk))
+  return Object.fromEntries(Object.entries(found).filter(([place]) => !before.has(place)))
 }
 
-export interface Dialogs {
-  /** A dialog that did not open is told as one, too. */
-  readonly unnamed: Unnamed
-  /** The dialogs that stay in memory once they are closed. */
-  readonly kept: string[]
-  /** The dialogs that cover the messages of the window and have no place of their own for them. */
-  readonly mute: string[]
-}
-
-/** Every dialog the window opens over a page. Gives up after `limitMs` and says where. */
-export async function lookAtDialogs(limitMs: number): Promise<Dialogs> {
+/** Every dialog the window opens over a page. One that did not open is told as one without names, too. */
+export function namesInDialogs(limitMs: number) {
   const { found, look } = reader()
-  const mute: string[] = []
+  let mute: string[] = []
+  const closed = new Map<string, WeakRef<object>>()
   const lookToo: Look = (place, root) => {
     if (root instanceof Adw.Dialog && !(root instanceof Adw.AlertDialog) && !messagesOf(root)) mute.push(place)
     return look(place, root)
   }
-  const walk = new Walk()
-  const kept = await walk.within(limitMs, () => seeDialogs(lookToo, undefined, true, walk))
-  return { unnamed: found, kept, mute }
+  const { stages, close } = tourOfDialogs(lookToo, undefined, closed)
+  return {
+    stages: stages.map((stage) => ({
+      name: stage.name,
+      /** `mute`: the dialogs that cover the messages of the window and have no place of their own for them. */
+      async look(): Promise<{ unnamed: Unnamed; mute: string[] }> {
+        mute = []
+        return { unnamed: await foundOn(stage, found, limitMs), mute }
+      },
+    })),
+    /** The dialogs that stay in memory once they are closed, of how many. */
+    async kept(): Promise<{ kept: string[]; of: number }> {
+      const of = closed.size
+      // One for as long as the window is there.
+      closed.delete('together')
+      return { kept: await stillAlive(closed), of }
+    },
+    close,
+  }
 }

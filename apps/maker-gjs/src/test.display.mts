@@ -118,15 +118,8 @@ const PARTS = {
   // Each in a language of its own, so in a process of its own.
   largeTextInGerman: { largeTextInGermanSuite },
   largeTextInEnglish: { largeTextInEnglishSuite },
-  names: {
-    namesProbeSuite,
-    deletedPartsProbeSuite,
-    earlierDaysProbeSuite,
-    goToProbeSuite,
-    newFigureDialogProbeSuite,
-    drawPictureProbeSuite,
-    newThingPlaceProbeSuite,
-  },
+  names: { namesProbeSuite, deletedPartsProbeSuite, earlierDaysProbeSuite },
+  newParts: { goToProbeSuite, newFigureDialogProbeSuite, drawPictureProbeSuite, newThingPlaceProbeSuite },
   window: { applicationSuite, applicationWindowProbeSuite },
   // Not behind the suites of `window`: after them a whole game took five times as long to open.
   wholeGame: {

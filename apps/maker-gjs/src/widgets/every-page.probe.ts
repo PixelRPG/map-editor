@@ -7,7 +7,6 @@ import type Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { GameProjectData } from '@pixelrpg/engine'
-import { stillAlive } from '@pixelrpg/gjs/live-count'
 import { PRESENCE_ROW_NAME, presentAddActionDialog, presentWayBackDialog } from '@pixelrpg/gjs'
 
 import { drawPicture } from '../services/draw-picture.ts'
@@ -37,7 +36,7 @@ import { notMendedWords, notReturnedWords, presentDeleted, tellWhatIsMissing } f
 import { presentSpeedOfMany } from './speed-of-many.ts'
 import { PreferencesDialog } from './preferences-dialog.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
-import { Walk } from './walk.test-data.ts'
+import type { Walk } from './walk.test-data.ts'
 
 /** Told of each place while it is open: its name, and the window or the dialog. `null` for a dialog that did not open. */
 export type Look = (place: string, root: Gtk.Widget | null) => void | Promise<void>
@@ -271,7 +270,8 @@ function tourOf(size: Size | undefined, ways: Record<string, (game: OpenGame, wa
     name,
     go: async (walk: Walk) => {
       walk.does('opens the game')
-      game ??= await openGame(size)
+      // No engine: nothing here looks at the map itself, and without a graphics card (CI) it never comes.
+      game ??= await openGame(size, undefined, false)
       await way(game, walk)
     },
   }))
@@ -339,16 +339,6 @@ export function tourOfPages(see: Look, size?: Size): Tour {
   })
 }
 
-/** All of it in one go. */
-export async function seePages(see: Look, size?: Size, walk = new Walk()): Promise<void> {
-  const { stages, close } = tourOfPages(see, size)
-  try {
-    for (const { go } of stages) await go(walk)
-  } finally {
-    close()
-  }
-}
-
 /** Shows a dialog over the window, has it looked at and closes it. With `closed`, twice, and the first is noted there. */
 function openerOf(see: Look, { window }: OpenGame, walk: Walk, closed?: Map<string, WeakRef<object>>) {
   const openOnce = async (present: () => void): Promise<Adw.Dialog | null> => {
@@ -384,7 +374,10 @@ function openerOf(see: Look, { window }: OpenGame, walk: Walk, closed?: Map<stri
   }
 }
 
-/** Every dialog the window opens over a page. With `closed`, each is opened once more after it closed. */
+/**
+ * Every dialog the window opens over a page. With `closed`, each is opened once more after it closed, and what is
+ * noted there is free to go then, or something holds it.
+ */
 export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakRef<object>>): Tour {
   const seeOverTheWorld = async (game: OpenGame, walk: Walk) => {
     const open = openerOf(see, game, walk, closed)
@@ -485,6 +478,12 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     act('library-chip', 'things')
     await open('speed of several', () => presentSpeedOfMany(window, [2, 4], () => {}))
     await open('new thing', () => act('new-thing'))
+  }
+  const seeEveryNewThing = async (game: OpenGame, walk: Walk) => {
+    const open = openerOf(see, game, walk, closed)
+    const { parts, act } = game
+    act('mode', 'library')
+    act('library-chip', 'things')
     for (const template of offeredTemplates()) {
       await open(`new ${template.id}`, () => parts._library_view.objectsView.presentNewThing(template))
     }
@@ -540,24 +539,7 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     'the world': seeOverTheWorld,
     'the game': seeOverTheGame,
     'people and things': seeOverPeopleAndThings,
+    'every new thing': seeEveryNewThing,
     'graphics and a map': seeOverGraphicsAndAMap,
   })
-}
-
-/**
- * All of them in one go. With `twice`, each is opened once more after it closed, and what comes back are the
- * dialogs that stay in memory once they are closed.
- */
-export async function seeDialogs(see: Look, size?: Size, twice = false, walk = new Walk()): Promise<string[]> {
-  const closed = new Map<string, WeakRef<object>>()
-  const { stages, close } = tourOfDialogs(see, size, twice ? closed : undefined)
-  try {
-    for (const { go } of stages) await go(walk)
-    // One for as long as the window is there.
-    closed.delete('together')
-    walk.does('waits for the closed dialogs to go')
-    return await stillAlive(closed)
-  } finally {
-    close()
-  }
 }

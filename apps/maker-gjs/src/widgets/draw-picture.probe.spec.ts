@@ -80,18 +80,31 @@ export default async () => {
       )
 
       await it(
+        'keeps nothing of what was drawn in a form that is cancelled',
+        async () => {
+          expect(await probe.closeAfterDrawing('cancel')).toStrictEqual({
+            areBothThere: true,
+            whileOnTheMap: null,
+            left: [],
+            isWorn: false,
+            canComeBack: ['second'],
+          })
+        },
+        LIMIT,
+      )
+
+      await it(
         'keeps of what was drawn in a form only what the item is saved with',
         async () => {
-          const gone = { areBothThere: true, whileOnTheMap: null, left: [], isWorn: false, canComeBack: ['second'] }
-          expect(await probe.closeAfterDrawing('cancel')).toStrictEqual(gone)
           expect(await probe.closeAfterDrawing('save')).toStrictEqual({
-            ...gone,
+            areBothThere: true,
+            whileOnTheMap: null,
             left: ['second'],
             isWorn: true,
             canComeBack: [],
           })
         },
-        2 * LIMIT,
+        LIMIT,
       )
 
       await it(

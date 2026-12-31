@@ -1792,7 +1792,7 @@ export function nameTaps(): number[] {
     (controller) =>
       controller instanceof Gtk.GestureClick && controller.get_propagation_phase() === Gtk.PropagationPhase.CAPTURE,
   ) as Gtk.GestureClick[]
-  return [0, 1].map(() => {
+  const selected = [0, 1].map(() => {
     for (const tap of taps) tap.emit('pressed', 1, 5, 5)
     row.select_region(5, 5)
     for (const tap of taps) tap.emit('end', null)
@@ -1800,6 +1800,8 @@ export function nameTaps(): number[] {
     const [ok, start, end] = row.get_selection_bounds()
     return ok ? end - start : 0
   })
+  window.destroy()
+  return selected
 }
 
 /** Ask where a door goes, choose "New map" there, and report which map the answer names. */

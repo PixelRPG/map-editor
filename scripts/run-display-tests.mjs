@@ -15,15 +15,15 @@
  *
  * Each package is built once, and each part has settings and games of its own
  * (`test-home.mjs`). Output goes to `dist/test-logs/display-<part>.log`; the
- * failures are printed at the end.
+ * failures are printed at the end, and the tests that are half way to their limit.
  */
 import { spawn } from 'node:child_process'
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeSync } from 'node:fs'
 import { basename, delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 import { claim } from './one-run.mjs'
-import { annotate, failureLines, ignoredTests, outOfTime, passedTests } from './test-output.mjs'
+import { annotate, failureLines, ignoredTests, outOfTime, passedTests, TestTimes } from './test-output.mjs'
 import { packagesWithTests, RUN_LIMIT, readParts, runTasks } from './test-parts.mjs'
 
 const SCRIPTS = dirname(fileURLToPath(import.meta.url))
@@ -48,9 +48,15 @@ function isInstalled(program) {
   return (process.env.PATH ?? '').split(delimiter).some((folder) => existsSync(join(folder, program)))
 }
 
-function run([command, ...args], options) {
+/** A test that takes longer has half of what it may take behind it: the next slow computer makes it red. */
+const SLOW_MS = Number(RUN_LIMIT.GJSIFY_TEST_TIMEOUT) / 2
+
+/** `hear` gets all that is said. */
+function run([command, ...args], options, hear) {
   return new Promise((resolve) => {
-    const child = spawn(command, args, options)
+    const child = spawn(command, args, { ...options, stdio: ['ignore', 'pipe', 'pipe'] })
+    child.stdout.setEncoding('utf8').on('data', hear)
+    child.stderr.setEncoding('utf8').on('data', hear)
     child.on('error', (error) => resolve(error.message))
     child.on('close', (code, signal) => resolve(signal ?? code))
   })
@@ -75,9 +81,13 @@ const since = (start) => ((Date.now() - start) / 1000).toFixed(1)
 async function runLogged(command, dir, log, env = {}) {
   mkdirSync(dirname(log), { recursive: true })
   const file = openSync(log, 'w')
-  const status = await run(command, { cwd: dir, env: { ...process.env, ...env }, stdio: ['ignore', file, file] })
+  const times = new TestTimes()
+  const status = await run(command, { cwd: dir, env: { ...process.env, ...env } }, (said) => {
+    writeSync(file, said)
+    times.hear(stripVTControlCharacters(said))
+  })
   closeSync(file)
-  return { status, lines: stripVTControlCharacters(readFileSync(log, 'utf8')).split('\n') }
+  return { status, slow: times.over(SLOW_MS), lines: stripVTControlCharacters(readFileSync(log, 'utf8')).split('\n') }
 }
 
 /** Builds the display suites of a package; its parts come next. */
@@ -100,7 +110,7 @@ async function runPart({ dir, part }) {
   const names = ['env', 'GTK_A11Y=test']
   const test = [...names, 'gjsify', 'test', '--no-build', '--runtime', 'gjs', '--entry', ENTRY, '--outdir', OUT]
   const env = { ...RUN_LIMIT, PIXELRPG_TEST_PART: part, ...(part === GL_PART && { PIXELRPG_DISPLAY_GL: '1' }) }
-  const { status, lines } = await runLogged([...SCREEN, ...test], dir, log, env)
+  const { status, lines, slow } = await runLogged([...SCREEN, ...test], dir, log, env)
   const result = {
     dir,
     name: `${basename(dir)}: ${part}`,
@@ -109,6 +119,7 @@ async function runPart({ dir, part }) {
     tests: passedTests(lines),
     ignored: ignoredTests(lines).count,
     late: outOfTime(lines),
+    slow,
     seconds: since(start),
   }
   console.log(`${result.problems.length === 0 ? '✔' : '✗'} ${result.name} finished after ${result.seconds} s`)
@@ -146,4 +157,11 @@ for (const { dir } of packages) {
   const own = results.filter((result) => result.dir === dir)
   const sum = (key) => own.reduce((total, one) => total + one[key], 0)
   console.log(`  ${basename(dir)}: ${sum('tests')} passed, ${sum('ignored')} ignored in all`)
+}
+const slow = results.flatMap(({ name, slow = [] }) => slow.map((one) => ({ ...one, part: name })))
+if (slow.length > 0) {
+  console.log(
+    `\nTook over ${SLOW_MS / 1000} s, which is half of what most tests may take. Cut it in two or make it cheaper:`,
+  )
+  for (const { part, name, ms } of slow) console.log(`  ${(ms / 1000).toFixed(1)} s  ${part} › ${name}`)
 }
