@@ -457,7 +457,9 @@ export async function deleteOpenSheet(kind: 'tileset' | 'character', by: 'us' | 
       (view as unknown as { _onDeleteAppearanceRequested(id: string): void })._onDeleteAppearanceRequested(id)
     else store.applyRemoteProjectOp(createSpriteSetRemoveOp({ peerId: 'mia', seq: 1, spriteSetId: id }))
     await until(() => !store.data?.spriteSets?.some((ref) => ref.id === id))
-    // The lists are read again once the sheets are loaded: another one would be open by then.
+    // The page lets go once the sheets are loaded again, however long that takes.
+    await until(() => view.activeItemId !== id)
+    // Nothing else opens after it: both lists come in that same moment, so a few turns are enough.
     for (let i = 0; i < 20; i++) {
       settle()
       await Promise.resolve()

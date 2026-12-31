@@ -36,8 +36,7 @@
       "firstGid": 5000
     },
     { "id": "glasshouse", "path": "../spritesets/glasshouse.json", "type": "spriteset", "firstGid": 6000 },
-    { "id": "forest", "path": "../spritesets/forest.json", "type": "spriteset", "firstGid": 765984768 },
-    { "id": "overgrown-wall", "path": "../spritesets/overgrown-wall.json", "type": "spriteset", "firstGid": 398917632 }
+    { "id": "forest", "path": "../spritesets/forest.json", "type": "spriteset", "firstGid": 765984768 }
   ],
   "layers": [
     {
@@ -1523,8 +1522,8 @@
         { "x": 31, "y": 11, "spriteSetId": "garden", "spriteId": 191 },
         { "x": 32, "y": 11, "spriteSetId": "garden", "spriteId": 220 },
         { "x": 33, "y": 11, "spriteSetId": "garden", "spriteId": 221 },
-        { "x": 27, "y": 13, "spriteSetId": "overgrown-wall", "spriteId": 1 },
-        { "x": 31, "y": 13, "spriteSetId": "overgrown-wall", "spriteId": 1 },
+        { "x": 27, "y": 13, "spriteSetId": "village", "spriteId": 356 },
+        { "x": 31, "y": 13, "spriteSetId": "village", "spriteId": 356 },
         { "x": 31, "y": 14, "spriteSetId": "garden", "spriteId": 191 },
         { "x": 31, "y": 15, "spriteSetId": "garden", "spriteId": 191 },
         { "x": 31, "y": 16, "spriteSetId": "garden", "spriteId": 191 },
@@ -1818,8 +1817,8 @@
         { "x": 28, "y": 9, "spriteSetId": "garden", "spriteId": 197 },
         { "x": 30, "y": 9, "spriteSetId": "garden", "spriteId": 192 },
         { "x": 31, "y": 9, "spriteSetId": "garden", "spriteId": 193 },
-        { "x": 27, "y": 12, "spriteSetId": "overgrown-wall", "spriteId": 0 },
-        { "x": 31, "y": 12, "spriteSetId": "overgrown-wall", "spriteId": 0 },
+        { "x": 27, "y": 12, "spriteSetId": "village", "spriteId": 324 },
+        { "x": 31, "y": 12, "spriteSetId": "village", "spriteId": 324 },
         { "x": 32, "y": 14, "spriteSetId": "garden", "spriteId": 172 },
         { "x": 33, "y": 14, "spriteSetId": "garden", "spriteId": 173 },
         { "x": 32, "y": 15, "spriteSetId": "garden", "spriteId": 196 },

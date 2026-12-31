@@ -41,8 +41,7 @@
       "path": "../spritesets/extras.json",
       "type": "spriteset",
       "firstGid": 4000
-    },
-    { "id": "gate-from-behind", "path": "../spritesets/gate-from-behind.json", "type": "spriteset", "firstGid": 654704640 }
+    }
   ],
   "zones": [
     {
@@ -2231,14 +2230,14 @@
         { "x": 38, "y": 29, "spriteId": 216, "spriteSetId": "garden" },
         { "x": 39, "y": 29, "spriteId": 217, "spriteSetId": "garden" },
         { "x": 18, "y": 29, "spriteId": 191, "spriteSetId": "garden" },
-        { "x": 4, "y": 28, "spriteSetId": "gate-from-behind", "spriteId": 4 },
-        { "x": 5, "y": 28, "spriteSetId": "gate-from-behind", "spriteId": 5 },
-        { "x": 6, "y": 28, "spriteSetId": "gate-from-behind", "spriteId": 6 },
-        { "x": 7, "y": 28, "spriteSetId": "gate-from-behind", "spriteId": 7 },
-        { "x": 4, "y": 29, "spriteSetId": "gate-from-behind", "spriteId": 8 },
-        { "x": 5, "y": 29, "spriteSetId": "gate-from-behind", "spriteId": 9 },
-        { "x": 6, "y": 29, "spriteSetId": "gate-from-behind", "spriteId": 10 },
-        { "x": 7, "y": 29, "spriteSetId": "gate-from-behind", "spriteId": 11 }
+        { "x": 4, "y": 28, "spriteSetId": "village", "spriteId": 352 },
+        { "x": 5, "y": 28, "spriteSetId": "village", "spriteId": 353 },
+        { "x": 6, "y": 28, "spriteSetId": "village", "spriteId": 354 },
+        { "x": 7, "y": 28, "spriteSetId": "village", "spriteId": 355 },
+        { "x": 4, "y": 29, "spriteSetId": "village", "spriteId": 384 },
+        { "x": 5, "y": 29, "spriteSetId": "village", "spriteId": 385 },
+        { "x": 6, "y": 29, "spriteSetId": "village", "spriteId": 386 },
+        { "x": 7, "y": 29, "spriteSetId": "village", "spriteId": 387 }
       ]
     },
     {
@@ -2644,10 +2643,10 @@
         { "x": 17, "y": 19, "spriteId": 221, "spriteSetId": "forest" },
         { "x": 16, "y": 20, "spriteId": 220, "spriteSetId": "forest" },
         { "x": 16, "y": 24, "spriteId": 221, "spriteSetId": "forest" },
-        { "x": 4, "y": 27, "spriteSetId": "gate-from-behind", "spriteId": 0 },
-        { "x": 5, "y": 27, "spriteSetId": "gate-from-behind", "spriteId": 1 },
-        { "x": 6, "y": 27, "spriteSetId": "gate-from-behind", "spriteId": 2 },
-        { "x": 7, "y": 27, "spriteSetId": "gate-from-behind", "spriteId": 3 }
+        { "x": 4, "y": 27, "spriteSetId": "village", "spriteId": 320 },
+        { "x": 5, "y": 27, "spriteSetId": "village", "spriteId": 321 },
+        { "x": 6, "y": 27, "spriteSetId": "village", "spriteId": 322 },
+        { "x": 7, "y": 27, "spriteSetId": "village", "spriteId": 323 }
       ]
     },
     {
