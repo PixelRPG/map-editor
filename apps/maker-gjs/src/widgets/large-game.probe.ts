@@ -7,7 +7,8 @@ import { until } from '@pixelrpg/engine/until'
 
 import { renameFlag } from '../services/flags-edit.ts'
 import { listedRowName } from '../services/link-row.ts'
-import { openGame, pause, seePages, settle } from './every-page.probe.ts'
+import { openGame, pause, settle, tourOfPages } from './every-page.probe.ts'
+import { Walk } from './walk.test-data.ts'
 
 export { hasDisplay } from './display.probe.ts'
 
@@ -26,14 +27,26 @@ function named(root: Gtk.Widget, name: string): Gtk.Widget | null {
   return null
 }
 
-/** The most widgets the window holds on the way through all its pages, which keep what they made. */
-export async function mostWidgets(): Promise<{ count: number; place: string }> {
+/**
+ * The most widgets the window holds on each stage of the way through all its pages, which keep what they made. A stage
+ * that is not done after `limitMs` fails and says where it is.
+ */
+export function widgetsOnTour(limitMs: number) {
   let most = { count: 0, place: '' }
-  await seePages((place, window) => {
+  const { stages, close } = tourOfPages((place, window) => {
     const count = window ? countIn(window) : 0
     if (count > most.count) most = { count, place }
   })
-  return most
+  const counted = stages.map(({ name, go }) => ({
+    name,
+    async most() {
+      most = { count: 0, place: '' }
+      const walk = new Walk()
+      await walk.within(limitMs, () => go(walk))
+      return most
+    },
+  }))
+  return { stages: counted, close }
 }
 
 /** The page of what the game remembers, in the window with the example. */
