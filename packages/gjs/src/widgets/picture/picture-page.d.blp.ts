@@ -36,6 +36,9 @@ export declare const InternalChildren: [
   "tools",
   "pencil_button",
   "pencil_word",
+  "shapes_button",
+  "shapes_icon",
+  "shapes_word",
   "eraser_button",
   "eraser_word",
   "fill_button",
@@ -65,6 +68,9 @@ export interface Children {
   _tools: Gtk.Box;
   _pencil_button: Gtk.ToggleButton;
   _pencil_word: Gtk.Label;
+  _shapes_button: Gtk.ToggleButton;
+  _shapes_icon: Gtk.Image;
+  _shapes_word: Gtk.Label;
   _eraser_button: Gtk.ToggleButton;
   _eraser_word: Gtk.Label;
   _fill_button: Gtk.ToggleButton;

@@ -23,6 +23,7 @@ import placesSuite from './places.spec.js'
 import raisedArmsSuite from './raised-arms.spec.js'
 import rulersSuite from './rulers.spec.js'
 import shapeWordsSuite from './shape-words.spec.js'
+import shapesSuite from './shapes.spec.js'
 import strokesInGameSuite from './strokes-in-game.spec.js'
 import strokesSuite from './strokes.spec.js'
 import tiledPictureSuite from './tiled-picture.spec.js'
@@ -51,6 +52,7 @@ run({
   raisedArmsSuite,
   rulersSuite,
   shapeWordsSuite,
+  shapesSuite,
   strokesInGameSuite,
   strokesSuite,
   tiledPictureSuite,

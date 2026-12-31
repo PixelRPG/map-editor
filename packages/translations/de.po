@@ -1573,6 +1573,9 @@ msgstr "Käfer mit drei Brettern"
 msgid "Beetle with two planks"
 msgstr "Käfer mit zwei Brettern"
 
+msgid "Begin a shape, and end it"
+msgstr "Eine Form beginnen und beenden"
+
 msgid "Begins at the start of the map and goes where you send it."
 msgstr "Beginnt am Start der Karte und geht, wohin du sie schickst."
 
@@ -1674,6 +1677,9 @@ msgstr "Eckblöcke unten rechts"
 
 msgid "Bowl bowls soup"
 msgstr "Schüssel Schüsseln Schale Suppe"
+
+msgid "Box"
+msgstr "Kasten"
 
 msgid "Boy with a flute"
 msgstr "Junge mit Flöte"
@@ -2729,6 +2735,9 @@ msgstr "Frisiertisch mit Schublade"
 msgid "Drop chance"
 msgstr "Chance auf Beute"
 
+msgid "Drop the shape you began"
+msgstr "Die begonnene Form verwerfen"
+
 msgid "Drops it"
 msgstr "Lässt ihn fallen"
 
@@ -3151,6 +3160,12 @@ msgstr "Obst Apfel Äpfel Frucht Früchte Gemüse"
 msgid "Fruit stall"
 msgstr "Obststand"
 
+msgid "Full box"
+msgstr "Voller Kasten"
+
+msgid "Full circle"
+msgstr "Voller Kreis"
+
 msgid "Full light"
 msgstr "Volles Licht"
 
@@ -3485,6 +3500,9 @@ msgstr "Igel"
 
 msgid "Height"
 msgstr "Höhe"
+
+msgid "Held: all sides equally long"
+msgstr "Gehalten: alle Seiten gleich lang"
 
 msgid "Help"
 msgstr "Hilfe"
@@ -4146,6 +4164,9 @@ msgstr "Wie die Spielfigur"
 #, javascript-format
 msgid "Like the hero from then on: %s."
 msgstr "Von da an wie die Spielfigur: %s."
+
+msgid "Line"
+msgstr "Linie"
 
 #, javascript-format
 msgid "Line %d"
@@ -6524,6 +6545,9 @@ msgstr "Station setzen"
 msgid "Settings (JSON)"
 msgstr "Einstellungen (JSON)"
 
+msgid "Shapes"
+msgstr "Formen"
+
 msgid "Share again"
 msgstr "Wieder teilen"
 
@@ -7059,6 +7083,9 @@ msgstr "Eine Zeichnung nehmen …"
 
 msgid "Take a shade of this colour"
 msgstr "Eine Stufe dieser Farbe nehmen"
+
+msgid "Take a shape, and again for the next one"
+msgstr "Eine Form nehmen, noch einmal für die nächste"
 
 msgid "Take it out of these places first:"
 msgstr "Nimm sie zuerst an diesen Stellen heraus:"

@@ -4,16 +4,17 @@ import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { colourAt, type Picture, rampsOf } from '@pixelrpg/drawing'
+import { colourAt, type Picture, type PictureInGame, rampsOf, withChange } from '@pixelrpg/drawing'
 import { until } from '@pixelrpg/engine/until'
 
 import { type PaperStart, PicturePage } from './picture-page.ts'
 
 const RAMPS = rampsOf(new Map())
-const SIZE = 5
+export const SIZE = 5
 
 interface CanvasInternals {
   _onKey(key: number, held: Gdk.ModifierType): boolean
+  _setEven(isEven: boolean): void
   _onFingers(count: number): void
   _begin(place: { row: number; column: number }): void
   _isDown: boolean
@@ -27,6 +28,9 @@ interface PageInternals {
   _onKey(key: number, held: Gdk.ModifierType): boolean
   _colour: string
   _tool: string
+  _shape: string
+  _shapes_button: Gtk.ToggleButton
+  _shapeChoice: Gtk.Popover
   _hint: Gtk.Widget
   _picture_row: Gtk.Widget
 }
@@ -36,6 +40,25 @@ export function plain(size: number, red: number): Picture {
   const data = new Uint8Array(size * size * 4)
   for (let at = 0; at < data.length; at += 4) data.set([red, 90, 90, 255], at)
   return { data, width: size, height: size }
+}
+
+/** A picture that is in a game already, and how many pixels each stroke changed there. */
+export function inGame(size: number) {
+  let now: Picture = { data: new Uint8Array(size * size * 4), width: size, height: size }
+  const strokes: number[] = []
+  const game: PictureInGame = {
+    read: () => now,
+    change: (change) => {
+      now = withChange(now, change)
+      strokes.push(change.cells.length)
+      return true
+    },
+    undo: () => false,
+    redo: () => false,
+    canUndo: false,
+    canRedo: false,
+  }
+  return { paper: { start: now, inGame: game } satisfies PaperStart, pixels: () => strokes }
 }
 
 /** A figure to dress, from three sides. */
@@ -53,7 +76,7 @@ export const SIZES: readonly PaperStart[] = [
 ].map((tiles) => ({ name: `${tiles.columns} × ${tiles.rows}`, tiles }))
 
 /** The page with a small square picture, or several, in a window, and hands for it. */
-export function openPage(size = SIZE, papers: readonly PaperStart[] = [{}]) {
+export function openPage(size = SIZE, papers: readonly PaperStart[] = [{}], [width, height] = [360, 640]) {
   Adw.init()
   const page = new PicturePage({
     size: { width: size, height: size },
@@ -61,7 +84,7 @@ export function openPage(size = SIZE, papers: readonly PaperStart[] = [{}]) {
     ramps: RAMPS,
     around: { tile: { width: 16, height: 16 }, ground: null, hero: null },
   })
-  const window = new Adw.Window({ content: page, defaultWidth: 360, defaultHeight: 640 })
+  const window = new Adw.Window({ content: page, defaultWidth: width, defaultHeight: height })
   window.present()
   page.canvas.grab_focus()
   const inside = page as unknown as PageInternals
@@ -113,6 +136,34 @@ export function openPage(size = SIZE, papers: readonly PaperStart[] = [{}]) {
         canvas._onFingers(0)
       },
     },
+    shift: (isHeld: boolean) => canvas._setEven(isHeld),
+    /** The shapes to choose from, by their button in the row of tools. */
+    openShapes: async () => {
+      inside._shapes_button.emit('clicked')
+      await until(() => inside._shapeChoice.get_mapped())
+      const buttons = pressable(inside._shapeChoice)
+      return {
+        names: buttons.map((button) => button.get_tooltip_text()),
+        isInWindow: () => {
+          const popup = inside._shapeChoice.get_surface() as Gdk.Surface & Gdk.Popup
+          const [left] = window.get_surface_transform()
+          const at = popup.get_position_x() - left
+          // Around the popover is its shadow.
+          const [rim] = inside._shapeChoice.get_surface_transform()
+          return at + rim >= 0 && at + popup.get_width() - rim <= window.get_width()
+        },
+        take: async (at: number) => {
+          buttons[at].emit('clicked')
+          await until(() => !inside._shapeChoice.get_visible())
+        },
+      }
+    },
+    shape: () => inside._shape,
+    hasFocus: () => page.canvas.is_focus(),
+    /** On a screen without a keyboard no widget ever has the focus, so it is only said here. */
+    leaveCanvas: () => page.canvas.notify('has-focus'),
+    finish: () => page.finish(),
+    putAway: () => window.set_content(null),
     hasLens: () => canvas._lens.isShown,
     isReady: () => until(() => page.canvas.zoom > 1),
     zoomIn: () => {
@@ -131,6 +182,15 @@ export function openPage(size = SIZE, papers: readonly PaperStart[] = [{}]) {
     drawn: () => drawn,
     close: () => window.destroy(),
   }
+}
+
+function pressable(root: Gtk.Widget): Gtk.Button[] {
+  const found: Gtk.Button[] = []
+  for (let child = root.get_first_child(); child; child = child.get_next_sibling()) {
+    if (child instanceof Gtk.Button) found.push(child)
+    else found.push(...pressable(child))
+  }
+  return found
 }
 
 /** Everything one presses, with where it is on the page. */

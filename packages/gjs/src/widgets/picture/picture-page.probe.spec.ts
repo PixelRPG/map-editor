@@ -14,7 +14,7 @@ export default async () => {
       await it.skip('needs GJS + a display: the page to draw a picture on')
       return
     }
-    const { lieIn, openPage, plain, SIDES, SIZES, usual } = await import('./picture-page.probe.ts')
+    const { inGame, lieIn, openPage, plain, SIDES, SIZE, SIZES, usual } = await import('./picture-page.probe.ts')
 
     await it('is drawn on by keys alone: dots, a line, the rubber, and back again', async () => {
       const page = openPage()
@@ -66,6 +66,127 @@ export default async () => {
       expect(page.seen()[1]).toBe('.....')
       expect([page.isDrawing(), page.drawn()]).toStrictEqual([false, 0])
       page.close()
+    })
+
+    await it('shows a shape while the finger draws it, and has one step of it when it is lifted', async () => {
+      const page = openPage()
+      page.keys('u')
+      page.finger.down(1, 0)
+      page.finger.slideTo(1, 4)
+      expect([page.seen()[1], page.drawn()]).toStrictEqual(['aaaaa', 0])
+      page.finger.slideTo(3, 2)
+      expect(page.seen()).toStrictEqual(['.....', 'a....', '.a...', '..a..', '.....'])
+      page.finger.up()
+      expect(page.drawn()).toBe(1)
+      page.keys('Ctrl+z')
+      expect(page.seen().join('')).toBe('.'.repeat(25))
+      page.finger.down(1, 0)
+      page.finger.slideTo(3, 2)
+      page.secondFinger()
+      expect([page.seen().join(''), page.drawn()]).toStrictEqual(['.'.repeat(25), 2])
+      page.close()
+    })
+
+    await it('writes a shape into the game when the finger is lifted, and not before', async () => {
+      const game = inGame(5)
+      const page = openPage(5, [game.paper])
+      page.keys('u', 'u')
+      page.finger.down(0, 0)
+      page.finger.slideTo(4, 4)
+      page.finger.slideTo(2, 2)
+      expect(game.pixels()).toStrictEqual([])
+      page.finger.up()
+      expect(game.pixels()).toStrictEqual([8])
+      page.close()
+    })
+
+    await it('draws a shape by keys: a beginning, an end, Escape', async () => {
+      const page = openPage()
+      // In the middle; the first arrow only brings the frame up.
+      page.keys('u', 'u', 'Left', 'Return', 'Right', 'Right', 'Up', 'Up')
+      expect([page.seen(), page.drawn()]).toStrictEqual([['..aaa', '..a.a', '..aaa', '.....', '.....'], 0])
+      page.keys('Return', 'Left')
+      expect([page.seen()[0], page.drawn()]).toStrictEqual(['..aaa', 1])
+      page.keys('Ctrl+z', 'space', 'Left', 'Escape')
+      expect([page.seen().join(''), page.isDrawing()]).toStrictEqual(['.'.repeat(25), false])
+      // Shift walks as well: it is for even sides, and draws nothing of its own here.
+      page.keys('Shift+Down')
+      expect(page.seen().join('')).toBe('.'.repeat(25))
+      page.close()
+    })
+
+    await it('makes all sides equally long with Shift, also in the middle of it', async () => {
+      const page = openPage()
+      page.keys('u', 'u')
+      page.finger.down(0, 0)
+      page.finger.slideTo(1, 3)
+      expect(page.seen()).toStrictEqual(['aaaa.', 'aaaa.', '.....', '.....', '.....'])
+      page.shift(true)
+      expect(page.seen()).toStrictEqual(['aaaa.', 'a..a.', 'a..a.', 'aaaa.', '.....'])
+      page.shift(false)
+      page.finger.up()
+      expect(page.seen()[2]).toBe('.....')
+      page.close()
+    })
+
+    await it('draws a shape on both sides, and in another colour, as soon as somebody says so', async () => {
+      const page = openPage()
+      page.keys('u', 'Left', 'Up', 'Left', 'space', 'Up')
+      expect(page.seen().slice(0, 2)).toStrictEqual(['.a...', '.a...'])
+      page.keys('m')
+      expect(page.seen().slice(0, 2)).toStrictEqual(['.a.a.', '.a.a.'])
+      page.keys('5')
+      expect(page.seen().slice(0, 2)).toStrictEqual(['.b.b.', '.b.b.'])
+      page.keys('space')
+      expect(page.drawn()).toBe(1)
+      page.close()
+    })
+
+    await it('keeps the shape when somebody takes another tool, goes elsewhere, or leaves', async () => {
+      for (const go of ['tool', 'focus', 'leave', 'away'] as const) {
+        const page = openPage()
+        await until(page.hasFocus)
+        page.keys('u', 'Left', 'space', 'Right')
+        expect(page.drawn()).toBe(0)
+        if (go === 'tool') page.keys('b')
+        if (go === 'focus') page.leaveCanvas()
+        if (go === 'leave') page.finish()
+        if (go === 'away') page.putAway()
+        expect([go, page.isDrawing(), page.drawn(), page.seen()[2]]).toStrictEqual([go, false, 1, '..aa.'])
+        page.close()
+      }
+    })
+
+    await it('has the shapes behind their button, and by one key after the other', async () => {
+      const page = openPage()
+      const shapes = await page.openShapes()
+      expect(shapes.names).toStrictEqual(['Line', 'Box', 'Full box', 'Circle', 'Full circle'])
+      await shapes.take(3)
+      expect([page.tool(), page.shape()]).toStrictEqual(['shape', 'circle'])
+      await until(page.hasFocus)
+      page.keys('b', 'u')
+      expect(page.shape()).toBe('circle')
+      page.keys('u', 'u')
+      expect(page.shape()).toBe('line')
+      // The hand has the shape again after it picked a colour.
+      page.keys('i', 'space')
+      expect([page.tool(), page.isDrawing()]).toStrictEqual(['shape', false])
+      page.close()
+    })
+
+    await it('shows all shapes inside of the window, upright, on its side and in a large one', async () => {
+      for (const size of [
+        [360, 640],
+        [640, 360],
+        [1080, 680],
+      ]) {
+        const page = openPage(SIZE, [{}], size)
+        await page.isReady()
+        const shapes = await page.openShapes()
+        await until(shapes.isInWindow)
+        await shapes.take(0)
+        page.close()
+      }
     })
 
     // The page of a phone upright and on its side, of a tablet and of a large window; at least so large is a pixel of 16.

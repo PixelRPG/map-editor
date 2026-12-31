@@ -1574,6 +1574,9 @@ msgstr ""
 msgid "Beetle with two planks"
 msgstr ""
 
+msgid "Begin a shape, and end it"
+msgstr ""
+
 msgid "Begins at the start of the map and goes where you send it."
 msgstr ""
 
@@ -1674,6 +1677,9 @@ msgid "Bottom-right corner blocks"
 msgstr ""
 
 msgid "Bowl bowls soup"
+msgstr ""
+
+msgid "Box"
 msgstr ""
 
 msgid "Boy with a flute"
@@ -2730,6 +2736,9 @@ msgstr ""
 msgid "Drop chance"
 msgstr ""
 
+msgid "Drop the shape you began"
+msgstr ""
+
 msgid "Drops it"
 msgstr ""
 
@@ -3151,6 +3160,12 @@ msgstr ""
 msgid "Fruit stall"
 msgstr ""
 
+msgid "Full box"
+msgstr ""
+
+msgid "Full circle"
+msgstr ""
+
 msgid "Full light"
 msgstr ""
 
@@ -3484,6 +3499,9 @@ msgid "Hedgehog"
 msgstr ""
 
 msgid "Height"
+msgstr ""
+
+msgid "Held: all sides equally long"
 msgstr ""
 
 msgid "Help"
@@ -4145,6 +4163,9 @@ msgstr ""
 #. Translators: %s is a list of players ("Player 2, Player 3") who were the person who is deleted.
 #, javascript-format
 msgid "Like the hero from then on: %s."
+msgstr ""
+
+msgid "Line"
 msgstr ""
 
 #, javascript-format
@@ -6523,6 +6544,9 @@ msgstr ""
 msgid "Settings (JSON)"
 msgstr ""
 
+msgid "Shapes"
+msgstr ""
+
 msgid "Share again"
 msgstr ""
 
@@ -7057,6 +7081,9 @@ msgid "Take a drawing…"
 msgstr ""
 
 msgid "Take a shade of this colour"
+msgstr ""
+
+msgid "Take a shape, and again for the next one"
 msgstr ""
 
 msgid "Take it out of these places first:"
