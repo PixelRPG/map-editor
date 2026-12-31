@@ -5,16 +5,19 @@
  */
 
 import { readFileSync } from 'node:fs'
-import { Buttons, type Keys, Logger } from 'excalibur'
+import { Buttons, type Keys, Logger, type Scene } from 'excalibur'
 import { frames, type Hands, type PlayedPage, until } from '../../../../scripts/browser/player.mjs'
+import { PlacementIdComponent } from '../components/index.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
+import type { MapScene } from '../scenes/map.scene.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { GAME } from '../utils/harvest-game.fixture.ts'
 import { wholeGame } from '../utils/shipped-game.fixture.ts'
 import { type PageTime, pageTime } from './page-time.fixture.ts'
 import { worked } from './play-along-rig.ts'
 import { openProject } from './played-project.ts'
-import { type Screen, showOn } from './two-heroes-rig.ts'
+import { runtimeSnapshot } from './runtime-snapshot.ts'
+import { ME, type Screen, showOn } from './two-heroes-rig.ts'
 
 const DESKTOP: Screen = { width: 1280, height: 720 }
 const FRAME_MS = 16
@@ -106,14 +109,18 @@ export async function harvestPage(
         next()
       }),
     ])
-  const engine = new Proxy(game.engine, {
-    get: (target, name) => {
-      if (name === 'excalibur') return { currentScene: game.scene() }
-      const value = Reflect.get(target, name, target)
-      return typeof value === 'function' ? value.bind(target) : value
-    },
-  })
-  const page: PlayedPage = {
+  /** With `own` it also tells of the map that `scene` says; by itself the engine tells of the one on the screen. */
+  const engineOn = (scene: () => Scene, own: object = {}) =>
+    new Proxy(game.engine, {
+      get: (target, name) => {
+        if (name === 'excalibur') return { currentScene: scene() }
+        if (name in own) return Reflect.get(own, name)
+        const value = Reflect.get(target, name, target)
+        return typeof value === 'function' ? value.bind(target) : value
+      },
+    })
+  const engine = engineOn(game.scene)
+  const pageOn = (shown: typeof engine): PlayedPage => ({
     clock: {
       now: () => drawn * frameMs,
       wait: (ms) => drawnOrBroken(Math.ceil(ms / frameMs)),
@@ -122,11 +129,12 @@ export async function harvestPage(
       // Whoever only looks and never waits would stop the time; on a real page it goes on by itself.
       if (++looks % LOOKS_A_FRAME === 0) await drawnOrBroken(1)
       const read = compiled(expression)
-      return Promise.race([read({ pixelrpg: engine, me }, requestAnimationFrame), broken])
+      return Promise.race([read({ pixelrpg: shown, me }, requestAnimationFrame), broken])
     },
     keyDown: async (code) => game.keyDown(code as Keys),
     keyUp: async (code) => void game.held.delete(code as Keys),
-  }
+  })
+  const page = pageOn(engine)
   /** The hands of somebody with the gamepad at that place. Once it is put away nothing presses it: the game would ask whose it is. */
   const pad = (place: number, isPutAway = () => false): Hands => {
     let stick: [number, number] = [0, 0]
@@ -158,5 +166,13 @@ export async function harvestPage(
       },
     }
   }
-  return { ...game, page, pad, drawn: () => drawn }
+  /** The same run on the map that `scene` says, as a device shows it whose player is there. */
+  const pageElsewhere = (scene: () => MapScene) =>
+    pageOn(
+      engineOn(scene, {
+        getRuntimeSnapshot: () => runtimeSnapshot(scene(), ME),
+        placementIdOf: (id: number) => scene().world.entityManager.getById(id)?.get(PlacementIdComponent)?.id ?? null,
+      }),
+    )
+  return { ...game, page, pageElsewhere, pad, drawn: () => drawn }
 }

@@ -2,10 +2,11 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { child } from '../../../../scripts/browser/harvest-child.mjs'
-import { FIRST, walkNear } from '../../../../scripts/browser/harvest-company.mjs'
+import { company, FIRST, walkNear } from '../../../../scripts/browser/harvest-company.mjs'
 import { frames, keyboard, look, mapOf, type PlayedPage, until } from '../../../../scripts/browser/player.mjs'
 import { madeUpLine } from '../play-line/made-up-line.fixture.ts'
 import { EngineEvent } from '../types/index.ts'
+import { farPlayer } from './far-player.fixture.ts'
 import { harvestPage } from './harvest-page.fixture.ts'
 import { pageTime } from './page-time.fixture.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
@@ -98,6 +99,28 @@ export default async () => {
         )
         expect(mapOf(run)).toBe('forest')
         expect(isOver()).toBe(false)
+      },
+      PATIENT,
+    )
+    await it(
+      'goes after the one who leads when it is their turn on another map',
+      async () => {
+        let deliver = () => {}
+        const game = await harvestPage(2, { onFrame: () => deliver() })
+        const far = farPlayer(game, SECOND, 'Fox')
+        deliver = far.frame
+        far.come()
+        await until(game.page, 'the second hero', () => game.find(SECOND))
+        const both = await company(game.page, nothing, [
+          { who: FIRST, hands: keyboard(game.page) },
+          { who: SECOND, hands: far.hands, page: far.page },
+        ])
+        await both.settle()
+        // No door takes along whoever plays at another device, so the first is there alone.
+        await both.go('kitchen')
+        expect(game.find(SECOND)).toBe(undefined)
+        await both.talk('p-flour-chest')
+        expect(game.find(SECOND) !== undefined).toBe(true)
       },
       PATIENT,
     )

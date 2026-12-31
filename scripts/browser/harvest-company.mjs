@@ -3,6 +3,7 @@
  * the story by turns, and whoever has nothing to do comes along.
  */
 import { findWay } from '../../packages/engine/src/utils/find-way.fixture.ts'
+import { doorTowards } from '../../packages/engine/src/utils/harvest-game.fixture.ts'
 import { child, closedTiles, groundOf } from './harvest-child.mjs'
 import { frames, keyboard, look, mapOf, pageOf, until } from './player.mjs'
 
@@ -80,8 +81,26 @@ const asyncFilter = async (all, is) => {
   return all.filter((_, i) => answers[i])
 }
 
+/** They look at their own map from now on. */
+async function lookAround({ page, place }) {
+  const mapId = mapOf(await look(page))
+  if (!mapId || mapId === place.mapId) return
+  place.mapId = mapId
+  place.met.clear()
+}
+
+/** Through all the doors to `mapId`. */
+async function goThere(player, mapId) {
+  await lookAround(player)
+  while (player.place.mapId !== mapId) {
+    await player.hero.go(doorTowards(player.place.mapId, mapId))
+    await lookAround(player)
+  }
+}
+
 /**
- * All of them as one `Walker`. `players`: who plays, and with which hands.
+ * All of them as one `Walker`. `players`: who plays, and with which hands; with a
+ * `page` of their own they are at another device, so no door takes them along with the others.
  * `meanwhile` is what the others do instead of coming along; then they may be
  * gone at any time, or have taken everybody to another map. `comeBack`: how the
  * others sit down again after the page was loaded anew.
@@ -90,9 +109,16 @@ export async function company(page, picture, players, { meanwhile = comeAlong, g
   const place = { mapId: null, met: new Set() }
   const all = []
   const handsOf = ({ turn }) => (all.find(({ who }) => who === turn) ?? all[0]).hands
-  for (const { who, hands } of players) {
-    const own = pageOf(page, who)
-    all.push({ who, hands, page: own, hero: await child(own, picture, hands, { handsOf, place, guess }) })
+  for (const { who, hands, page: device } of players) {
+    const own = pageOf(device ?? page, who)
+    const where = device ? { mapId: null, met: new Set() } : place
+    all.push({
+      who,
+      hands,
+      page: own,
+      place: where,
+      hero: await child(own, picture, hands, { handsOf, place: where, guess }),
+    })
   }
   const [first] = all
   const { settle, flag, saveAndReload } = first.hero
@@ -119,15 +145,18 @@ export async function company(page, picture, players, { meanwhile = comeAlong, g
       const awake = await asyncFilter(able, async (one) => !(await look(one.page))?.sitsOut)
       const doer = (awake.length > 0 ? awake : able)[turn++ % (awake.length || able.length)]
       let isOver = false
-      const others = here.filter((one) => one !== doer).map((one) => meanwhile(one, doer, () => isOver, place))
+      const others = here.filter((one) => one !== doer).map((one) => meanwhile(one, doer, () => isOver, one.place))
       try {
-        return await doer.hero[deed](...words)
+        if (doer.place !== place) await goThere(doer, place.mapId)
+        await doer.hero[deed](...words)
       } catch (error) {
         throw new Error(`${doer.who}: ${error.message}`)
       } finally {
         isOver = true
         await Promise.all(others)
       }
+      // The story goes on where the first of them is.
+      if (deed === 'go' && doer.place !== place) await first.hero.go(...words)
     }
   const deeds = ['talk', 'take', 'go', 'beat', 'walkOnto'].map((deed) => [deed, byTurns(deed)])
   /** Who asks for a thing looks into every bag. */

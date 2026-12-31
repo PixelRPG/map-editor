@@ -1,8 +1,8 @@
 /**
  * Somebody at another device in a game that is played in this process: the
  * leader hears of them only what goes over a line, and that line breaks and
- * comes back when a spec says so. What is on the screen they see in the game
- * itself, so there is no second engine and it is as fast as one.
+ * comes back when a spec says so. What is on their screen they see in the game
+ * itself, on the map their hero is on, so there is no second engine and it is as fast as one.
  */
 
 import { frames, type Hands, type PlayedPage, until } from '../../../../scripts/browser/player.mjs'
@@ -13,20 +13,31 @@ import { madeUpLine } from '../play-line/made-up-line.fixture.ts'
 import { LOOK_ON_KIND, READY_KIND, REPLY_KIND, SCENE_KIND, sceneWordIn } from '../play-line/messages.ts'
 import { GuestSeats } from '../sync/guest-seats.ts'
 import type { DeviceLine } from '../sync/device-line.ts'
+import type { MapScene } from '../scenes/map.scene.ts'
+import { heroOf } from '../services/heroes.ts'
+import { livingMaps } from '../services/scene-life.ts'
 import { SessionState } from '../utils/session-state.ts'
 import type { harvestPage } from './harvest-page.fixture.ts'
 
 const FRAME_MS = 16
+/**
+ * Half of the way the stick goes: a real device shows the own hero at once, this one only when the
+ * leader has moved them, and at full speed they are a tile further by then and circle around every door.
+ */
+const TILT = 0.5
 const STICK: Readonly<Record<string, readonly [number, number]>> = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, -1],
-  ArrowDown: [0, 1],
+  ArrowLeft: [-TILT, 0],
+  ArrowRight: [TILT, 0],
+  ArrowUp: [0, -TILT],
+  ArrowDown: [0, TILT],
 }
 const NOTHING = { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false }
 
-export function farPlayer({ engine, scene, page }: Awaited<ReturnType<typeof harvestPage>>, name: string) {
+export function farPlayer(game: Awaited<ReturnType<typeof harvestPage>>, who: string, name: string) {
+  const { engine } = game
   const { together } = engine
+  const scene = () => (livingMaps(game.scene().engine).find((one) => heroOf(one, who)) ?? game.scene()) as MapScene
+  const page = game.pageElsewhere(scene)
   // The door waits by the clock of this machine, so here it is told when it is over.
   const door = new GuestSeats(3, 600_000, (list) => together.doorKeeps(list))
   let now = 0
@@ -104,6 +115,7 @@ export function farPlayer({ engine, scene, page }: Awaited<ReturnType<typeof har
   }
   return {
     hands,
+    page,
     come,
     /** Their device goes out of reach. */
     break() {
