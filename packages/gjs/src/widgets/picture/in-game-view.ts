@@ -1,5 +1,7 @@
+import Gdk from '@girs/gdk-4.0'
 import GObject from '@girs/gobject-2.0'
 import Graphene from '@girs/graphene-1.0'
+import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import type { Picture } from '@pixelrpg/drawing'
 
@@ -26,12 +28,21 @@ export interface GameAround {
   readonly isPiece?: boolean
 }
 
+/** What a tap would do, as a small sign beside the figures. */
+export enum InGameSign {
+  Play = 'media-playback-start-symbolic',
+  Pause = 'media-playback-pause-symbolic',
+}
+
 const COLUMNS = 4
 const ROWS = 2
 /** What is seen of the ground below the feet, in tiles. */
 const BELOW_FEET = 0.4
 /** A tile of ground lies this often beside and below itself, so that one sees whether its edges fit. */
 const TIMES = 3
+/** How large the sign is, and the icon in it. */
+const SIGN = 24
+const SIGN_ICON = 16
 
 /**
  * The picture as it stands in the game, on its ground beside its hero, all of them as large as they are to each other;
@@ -41,6 +52,8 @@ export class InGameView extends Gtk.Widget {
   private _around: GameAround = { tile: { width: 16, height: 16 }, ground: null, hero: null }
   private _picture: PicturePart | null = null
   private _below: PicturePart | null = null
+  private _moment: { readonly part: PicturePart; readonly isMirrored: boolean } | null = null
+  private _sign: InGameSign | null = null
   private _scale = 2
   private _isGround = false
 
@@ -91,6 +104,18 @@ export class InGameView extends Gtk.Widget {
     this.queue_draw()
   }
 
+  /** Another picture of the same figure in place of the one somebody draws, while it walks. */
+  setMoment(picture: Picture | null, isMirrored = false): void {
+    this._moment = picture && { part: partOf(picture), isMirrored }
+    this.queue_draw()
+  }
+
+  setSign(sign: InGameSign | null): void {
+    if (this._sign === sign) return
+    this._sign = sign
+    this.queue_draw()
+  }
+
   /** Whether the picture is ground and lies side by side with itself. */
   setGround(isGround: boolean): void {
     this._isGround = isGround
@@ -109,11 +134,13 @@ export class InGameView extends Gtk.Widget {
 
   /** How many cells are seen, across and down. */
   private get _span(): readonly [number, number] {
-    const { cells, tile } = this._around
+    const { cells, tile, hero } = this._around
     if (cells) return [cells.columns, cells.cells.length / cells.columns]
     if (this._isTiled) return [TIMES, TIMES]
     const { width = 0, height = 0 } = this._picture?.area ?? {}
-    return [Math.max(COLUMNS, width / tile.width + 2), Math.max(ROWS, height / tile.height + BELOW_FEET)]
+    // Half a tile at each edge, and one between the two.
+    const beside = hero ? widthOf(hero) / tile.width : 0
+    return [Math.max(COLUMNS, width / tile.width + beside + 2), Math.max(ROWS, height / tile.height + BELOW_FEET)]
   }
 
   /** A larger picture gets no more room than a tile has, so its pixels are smaller. */
@@ -158,13 +185,55 @@ export class InGameView extends Gtk.Widget {
     }
     // Both stand on one line, a little above the lower edge.
     const floor = height - Math.round(tile.height * BELOW_FEET) * pixel
-    for (const part of [this._below, this._picture]) {
-      if (part) drawPart(snapshot, part, tile.width * 0.5 * pixel, floor - part.area.height * pixel, pixel)
+    const edge = tile.width * 0.5 * pixel
+    const wide = (this._picture?.area.width ?? 0) * pixel
+    // Whoever is alone has the middle.
+    const left = hero ? edge : Math.round((width - wide) / 2)
+    if (this._moment) this._drawMoment(snapshot, left, floor, pixel)
+    else {
+      for (const part of [this._below, this._picture]) {
+        if (part) drawPart(snapshot, part, left, floor - part.area.height * pixel, pixel)
+      }
     }
-    if (!hero) return
-    const zoom = (hero.height * pixel) / hero.area.height
-    const left = width - tile.width * 0.5 * pixel - hero.area.width * zoom
-    drawPart(snapshot, hero, left, floor - hero.height * pixel, zoom)
+    const heroLeft = width - edge - (hero ? widthOf(hero) * pixel : 0)
+    if (hero) drawPart(snapshot, hero, heroLeft, floor - hero.height * pixel, (hero.height * pixel) / hero.area.height)
+    const right = left + wide
+    if (this._sign) this._drawSign(snapshot, this._sign, hero ? (right + heroLeft) / 2 : (right + width) / 2)
+  }
+
+  private _drawMoment(snapshot: Gtk.Snapshot, left: number, floor: number, pixel: number): void {
+    if (!this._moment) return
+    const { part, isMirrored } = this._moment
+    const top = floor - part.area.height * pixel
+    snapshot.save()
+    if (isMirrored) {
+      snapshot.translate(new Graphene.Point().init(2 * left + part.area.width * pixel, 0))
+      snapshot.scale(-1, 1)
+    }
+    drawPart(snapshot, part, left, top, pixel)
+    snapshot.restore()
+  }
+
+  /** Beside the figures, never on one. */
+  private _drawSign(snapshot: Gtk.Snapshot, sign: InGameSign, middle: number): void {
+    const [x, y] = [Math.round(middle - SIGN / 2), Math.round((this.get_height() - SIGN) / 2)]
+    const circle = new Gsk.RoundedRect().init_from_rect(new Graphene.Rect().init(x, y, SIGN, SIGN), SIGN / 2)
+    snapshot.push_rounded_clip(circle)
+    snapshot.append_color(colourOf('rgba(0, 0, 0, 0.65)'), circle.bounds)
+    snapshot.pop()
+    const direction = this.get_direction()
+    const icon = Gtk.IconTheme.get_for_display(this.get_display()).lookup_icon(
+      sign,
+      null,
+      SIGN_ICON,
+      this.get_scale_factor(),
+      direction,
+      Gtk.IconLookupFlags.FORCE_SYMBOLIC,
+    )
+    snapshot.save()
+    snapshot.translate(new Graphene.Point().init(x + (SIGN - SIGN_ICON) / 2, y + (SIGN - SIGN_ICON) / 2))
+    icon.snapshot_symbolic(snapshot, SIGN_ICON, SIGN_ICON, [colourOf('white')])
+    snapshot.restore()
   }
 
   private _drawCells(snapshot: Gtk.Snapshot): void {
@@ -185,6 +254,15 @@ export class InGameView extends Gtk.Widget {
       }
     }
   }
+}
+
+/** In map pixels. */
+const widthOf = ({ area, height }: StandingFigure): number => (area.width * height) / area.height
+
+function colourOf(words: string): Gdk.RGBA {
+  const colour = new Gdk.RGBA()
+  colour.parse(words)
+  return colour
 }
 
 GObject.type_ensure(InGameView.$gtype)

@@ -36,12 +36,14 @@ import Template from './picture-page.blp'
 import { PaperRows } from './paper-rows.ts'
 import { PixelCanvas } from './pixel-canvas.ts'
 import { iconOfShape, nameOfShape, ShapeChoice } from './shape-choice.ts'
+import { type ReadWalk, WalkButton } from './walk-button.ts'
 
 GObject.type_ensure(PixelCanvas.$gtype)
 GObject.type_ensure(PartButtons.$gtype)
 GObject.type_ensure(ColourRows.$gtype)
 GObject.type_ensure(InGameView.$gtype)
 GObject.type_ensure(PaperRows.$gtype)
+GObject.type_ensure(WalkButton.$gtype)
 
 /** One picture to draw, as large as the page says. */
 export interface PaperStart {
@@ -59,6 +61,8 @@ export interface PaperStart {
   readonly unfinished?: Picture | null
   /** A picture that is in the game already: each stroke goes there at once, and `start` is what it is now. */
   readonly inGame?: PictureInGame
+  /** The walk this picture is one of, as it is now: it plays in the view of the game. The same one for all of its pictures. */
+  readonly walk?: ReadWalk
   /** Asked after each stroke: one line about it, if there is something to say. It stays until the next one. */
   remark?(): string | null
 }
@@ -93,6 +97,7 @@ interface Paper {
   /** The picture before it in the same walk, faintly on the canvas as it is now. */
   readonly before: DrawingSteps | null
   remark(): string | null
+  readonly walk: ReadWalk | null
   /** What it is worn on, in the game too. */
   readonly below: Picture | null
   /** One line for whoever has not drawn on it yet. */
@@ -128,6 +133,7 @@ export class PicturePage extends Adw.Bin {
   declare _hint: Gtk.Label
   declare _part_buttons: PartButtons
   declare _in_game: InGameView
+  declare _walk_button: WalkButton
   declare _near_colours: ColourRows
   declare _all_colours: ColourRows
   declare _all_colours_button: Gtk.Button
@@ -176,6 +182,7 @@ export class PicturePage extends Adw.Bin {
           'hint',
           'part_buttons',
           'in_game',
+          'walk_button',
           'near_colours',
           'all_colours',
           'all_colours_button',
@@ -385,6 +392,7 @@ export class PicturePage extends Adw.Bin {
       this._picture_row.setPicture(at, strokes.picture, below)
     })
     this._showBehind()
+    this._walk_button.readAgain()
     this._showPicture()
   }
 
@@ -418,11 +426,12 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _showPaper(): void {
-    const { below, hint, start } = this._paper
+    const { below, hint, start, walk } = this._paper
     this._showBehind()
     this._in_game.setBelow(below)
     // What it began as decides: a hole on the way would make the view jump.
-    this._in_game.setGround(isFull(start))
+    this._in_game.setGround(!walk && isFull(start))
+    this._walk_button.setWalk(walk, this._in_game)
     this._hint.set_label(hint ?? '')
     this._hint.set_visible(!!hint)
     this._showPicture()
@@ -559,6 +568,7 @@ export class PicturePage extends Adw.Bin {
     if (!isDone) return
     this._dropHint()
     this._picture_row.setPicture(this._at, this.picture, this._paper.below)
+    this._walk_button.readAgain()
     this._remark()
     this.emit('drawn')
   }
@@ -778,7 +788,7 @@ export class PicturePage extends Adw.Bin {
 }
 
 function paperOf(
-  { below = null, start = null, unfinished, inGame, tiles, remark = () => null }: PaperStart,
+  { below = null, start = null, unfinished, inGame, tiles, walk, remark = () => null }: PaperStart,
   tile: Size,
   before: DrawingSteps | null,
 ): Paper {
@@ -794,6 +804,7 @@ function paperOf(
     behind,
     before,
     remark,
+    walk: walk ?? null,
     below,
     hint: isGoingOn ? _('This is what you drew last time.') : invitation,
   }

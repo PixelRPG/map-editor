@@ -2,6 +2,7 @@
 
 import { writeFileSync } from 'node:fs'
 import Adw from '@girs/adw-1'
+import type Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { CLEAR, changeBetween, colourAt, packedChange, pictureOf } from '@pixelrpg/drawing'
 import {
@@ -797,10 +798,27 @@ export async function drawOnFigure() {
     })
   const hint = () => (page as unknown as { _hint: Gtk.Label })._hint
   const line = () => (hint().get_visible() ? hint().label : null)
+  const inside = page as unknown as {
+    _walk_button: Gtk.Button & { isPlaying: boolean }
+    _in_game: { _moment: { part: { texture: Gdk.Texture } } | null }
+  }
+  if (!inside._walk_button.isPlaying) inside._walk_button.emit('clicked')
+  /** Whether a step goes by with this colour at this place. */
+  const goesBy = async (x: number, y: number, colour: string) => {
+    const isThere = () => {
+      const moment = inside._in_game._moment
+      return moment !== null && colourAt(pixelsOf(moment.part.texture), x, y) === colour
+    }
+    await until(isThere)
+    return isThere()
+  }
+  // It walks before the stroke, too.
+  await until(() => inside._in_game._moment !== null)
   page._near_colours.emit('colour-chosen', RED)
   draw(page, [7, 5])
   const inSteps = colours([FRONT, 7, 5], [FRONT_STEP, 7, 4], [OTHER_STEP, 7, 4])
   const quiet = line()
+  const isWalkingWithIt = [await goesBy(7, 4, RED), await goesBy(7, 5, RED)]
   draw(page, [7, 0])
   const [top, said] = [colours([FRONT, 7, 0]), line()]
   draw(page, [8, 0])
@@ -820,5 +838,5 @@ export async function drawOnFigure() {
   press(page, 'done')
   await until(() => !window.get_visible_dialog())
   game.close()
-  return { inSteps, quiet, top, said, saidAgain, undone, isStepAlone, isMirrored, isNoted }
+  return { inSteps, isWalkingWithIt, quiet, top, said, saidAgain, undone, isStepAlone, isMirrored, isNoted }
 }
