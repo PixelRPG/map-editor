@@ -2,7 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import { type AtlasCameraMap, parseAtlasCameras, withAtlasCamera } from './atlas-camera-store.ts'
 
-const camera = (zoom: number) => ({ zoom, scrollX: zoom * 10, scrollY: zoom * 20 })
+const camera = (zoom: number) => ({ zoom, x: zoom * 10, y: zoom * 20 })
 
 export default async () => {
   await describe('parseAtlasCameras', async () => {
@@ -10,15 +10,15 @@ export default async () => {
       const cameras = parseAtlasCameras(
         JSON.stringify({ '/a/game-project.json': camera(0.5), '/b/game-project.json': camera(2) }),
       )
-      expect(cameras['/a/game-project.json']).toStrictEqual({ zoom: 0.5, scrollX: 5, scrollY: 10 })
-      expect(cameras['/b/game-project.json']).toStrictEqual({ zoom: 2, scrollX: 20, scrollY: 40 })
+      expect(cameras['/a/game-project.json']).toStrictEqual({ zoom: 0.5, x: 5, y: 10 })
+      expect(cameras['/b/game-project.json']).toStrictEqual({ zoom: 2, x: 20, y: 40 })
     })
 
     await it('drops partial and non-numeric cameras', async () => {
       const cameras = parseAtlasCameras(
         JSON.stringify({
-          '/partial.json': { zoom: 1, scrollX: 0 },
-          '/string.json': { zoom: '1', scrollX: 0, scrollY: 0 },
+          '/partial.json': { zoom: 1, x: 0 },
+          '/string.json': { zoom: '1', x: 0, y: 0 },
           '/null.json': null,
           '/good.json': camera(1),
         }),
@@ -32,13 +32,13 @@ export default async () => {
       // zoom would make every layout computation produce NaN rects and
       // leave the atlas blank with no hint why — refusing the entry
       // costs one Fit instead.
-      expect(parseAtlasCameras('{"/a.json":{"zoom":null,"scrollX":0,"scrollY":0}}')).toStrictEqual({})
-      expect(parseAtlasCameras(JSON.stringify({ '/b.json': { zoom: NaN, scrollX: 0, scrollY: 0 } }))).toStrictEqual({})
+      expect(parseAtlasCameras('{"/a.json":{"zoom":null,"x":0,"y":0}}')).toStrictEqual({})
+      expect(parseAtlasCameras(JSON.stringify({ '/b.json': { zoom: NaN, x: 0, y: 0 } }))).toStrictEqual({})
     })
 
     await it('ignores extra keys on an otherwise valid camera', async () => {
-      const cameras = parseAtlasCameras('{"/a.json":{"zoom":1,"scrollX":2,"scrollY":3,"legacy":true}}')
-      expect(cameras['/a.json']).toStrictEqual({ zoom: 1, scrollX: 2, scrollY: 3 })
+      const cameras = parseAtlasCameras('{"/a.json":{"zoom":1,"x":2,"y":3,"legacy":true}}')
+      expect(cameras['/a.json']).toStrictEqual({ zoom: 1, x: 2, y: 3 })
     })
 
     await it('returns an empty map for an array, a scalar or junk', async () => {
@@ -51,7 +51,7 @@ export default async () => {
   await describe('withAtlasCamera', async () => {
     await it('adds a camera for a new project', async () => {
       const cameras = withAtlasCamera({}, '/a.json', camera(1))
-      expect(cameras).toStrictEqual({ '/a.json': { zoom: 1, scrollX: 10, scrollY: 20 } })
+      expect(cameras).toStrictEqual({ '/a.json': { zoom: 1, x: 10, y: 20 } })
     })
 
     await it('replaces the camera of a known project', async () => {
@@ -96,7 +96,7 @@ export default async () => {
 
     await it('is a no-op when a null camera has nothing to forget', async () => {
       expect(withAtlasCamera({ '/b.json': camera(2) }, '/a.json', null)).toStrictEqual({
-        '/b.json': { zoom: 2, scrollX: 20, scrollY: 40 },
+        '/b.json': { zoom: 2, x: 20, y: 40 },
       })
     })
 

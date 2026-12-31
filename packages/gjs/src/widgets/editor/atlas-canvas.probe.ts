@@ -1,8 +1,10 @@
 /** The widget half of `atlas-canvas.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
 
 import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
+import { SignalScope } from '../../utils/signal-scope.ts'
 import type { SceneRect } from './atlas-canvas.geometry.ts'
 import { AtlasCanvas } from './atlas-canvas.ts'
 import { MapPreview } from './map-preview.ts'
@@ -30,6 +32,77 @@ export function fitOnFirstSize(): { during: number; after: number } {
   const during = canvas.zoom
   pumpUntil(() => canvas.zoom !== 1, 'the first fit')
   return { during, after: canvas.zoom }
+}
+
+/** How often the canvas says that the view is moved: by itself, by a touch no longer than a tap, by a finger, and once it rests. */
+export function movesSaid(): Record<'itself' | 'tap' | 'pan' | 'held' | 'rest', boolean> {
+  const { canvas, window, settle } = shownWorld(500, 300)
+  const heard: boolean[] = []
+  canvas.connect('notify::moving', () => heard.push(canvas.moving))
+  const parts = canvas as unknown as { _panGesture: Gtk.GestureDrag; _zoomGesture: Gtk.GestureZoom }
+  const pan = parts._panGesture
+  canvas.setZoom(3)
+  canvas.focusScene('8')
+  settle()
+  canvas.fit()
+  canvas.focusScene('0')
+  settle()
+  canvas.setZoom(3)
+  canvas.focusScene('0')
+  settle()
+  const itself = heard.length > 0
+  // Real fingers are not to be had here: the gesture says what it would.
+  let isDown = true
+  pan.is_active = () => isDown
+  // Above the topmost map, where nothing lies.
+  pan.emit('drag-begin', 250, 4)
+  pan.emit('drag-update', -4, -3)
+  const tap = canvas.moving
+  pan.emit('drag-update', -60, -40)
+  const during = canvas.moving
+  let isOver = false
+  GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
+    isOver = true
+    return GLib.SOURCE_REMOVE
+  })
+  // More than twice the time after which a view nobody holds is at rest.
+  pumpUntil(() => isOver, 'half a second')
+  const held = canvas.moving
+  isDown = false
+  pan.emit('drag-end', -60, -40)
+  pumpUntil(() => !canvas.moving, 'the rest')
+  const answer = { itself, tap, pan: during, held, rest: heard.length === 2 }
+  window.destroy()
+  return answer
+}
+
+/** What the canvas shows that is hidden and shown again in the very moment it gets its size, and what it says of its camera meanwhile. */
+export function startOfAWorldHiddenAtOnce(): { zoom: number; ready: boolean[]; isFramed: boolean } {
+  loadPackageStyles()
+  const canvas = new AtlasCanvas()
+  canvas.setWorld(wideWorld(), [])
+  canvas.showStart()
+  const window = new Adw.Window({ content: canvas, defaultWidth: 1000, defaultHeight: 700 })
+  const { h } = canvas.adjustments
+  let ready = canvas.isCameraReady
+  const signals = new SignalScope()
+  signals.connectUntil(h, 'notify::page-size', () => {
+    if (h.page_size <= 1) return false
+    // Before the idle in which the canvas looks at its new size.
+    GLib.idle_add(GLib.PRIORITY_HIGH, () => {
+      canvas.set_visible(false)
+      ready = ready || canvas.isCameraReady
+      canvas.set_visible(true)
+      return GLib.SOURCE_REMOVE
+    })
+    return true
+  })
+  window.present()
+  pumpUntil(() => canvas.isCameraReady, 'the start')
+  signals.disconnectAll()
+  const answer = { zoom: canvas.zoom, ready: [ready, canvas.isCameraReady], isFramed: canvas.isFramed }
+  window.destroy()
+  return answer
 }
 
 /** Whether a fit shows all of 30 small maps that lie in rows of three, and leaves each beside its neighbours. */
@@ -94,6 +167,185 @@ export function seenOfTwoMaps(): { afar: (number | null)[]; closeUp: (number | n
   }
 }
 
+/** Ten maps, saved with much room between them, and one that lies on another. */
+function wideWorld() {
+  const map = (id: string, x: number, y: number, cols = 40, previewRows = 30) => ({
+    ...{ id, name: `Map ${id}`, rows: [], cols, previewRows, tilePx: 2, events: 0, placed: true },
+    ...{ x, y },
+  })
+  const maps = Array.from({ length: 9 }, (_, i) => map(`${i}`, (i % 3) * 400, Math.floor(i / 3) * 300))
+  return [...maps, map('aside', 420, 320, 10, 10)]
+}
+
+function shownWorld(width: number, height: number) {
+  loadPackageStyles()
+  const canvas = new AtlasCanvas()
+  const maps = wideWorld()
+  canvas.setWorld(maps, [])
+  canvas.setStartMapId('0')
+  const window = new Adw.Window({ content: canvas, defaultWidth: width, defaultHeight: height })
+  window.present()
+  const { h, v } = canvas.adjustments
+  canvas.showStart()
+  pumpUntil(() => h.page_size > 1 && v.page_size > 1 && canvas.isFramed, 'the view')
+  const cards = (canvas as unknown as { _cards: Map<string, SceneCard> })._cards
+  const drawn = (canvas as unknown as { _drawn: Map<string, SceneRect> })._drawn
+  /** Where a map is in the window, as GTK has it. */
+  const inWindow = (id: string) => {
+    const slot = (cards.get(id) as unknown as { _preview_slot: Gtk.Widget })._preview_slot
+    const [, bounds] = slot.compute_bounds(canvas)
+    return { x: bounds.get_x(), y: bounds.get_y() }
+  }
+  const settle = () => {
+    let frames = 0
+    canvas.add_tick_callback(() => ++frames < 3)
+    pumpUntil(() => frames >= 3, 'three frames')
+  }
+  settle()
+  return { canvas, window, maps, cards, drawn, inWindow, settle, h, v }
+}
+
+const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
+
+/**
+ * A map is dragged in a window of this size: how far from the finger it lies
+ * afterwards, how far any other map moved, and what is said to be saved.
+ */
+export function dragInAWindow(id: string, size: [number, number], by: [number, number], zoom: number) {
+  const { canvas, window, maps, cards, inWindow, settle } = shownWorld(...size)
+  canvas.setZoom(zoom)
+  canvas.focusScene(id)
+  settle()
+  const saved: number[] = []
+  canvas.connect('scene-moved', (_c, _id, x, y) => {
+    saved.push(x, y)
+  })
+  // The one that had stepped aside goes back once there is room.
+  const others = maps.map((map) => map.id).filter((one) => one !== id && one !== 'aside')
+  const before = new Map(maps.map((map) => [map.id, inWindow(map.id)]))
+  const card = cards.get(id) as SceneCard
+  card.emit('scene-drag-begin')
+  card.emit('scene-drag-update', ...by)
+  card.emit('scene-drag-end', ...by)
+  settle()
+  const from = before.get(id) ?? { x: 0, y: 0 }
+  const off = distance(inWindow(id), { x: from.x + by[0], y: from.y + by[1] })
+  const moved = others.map((one) => distance(inWindow(one), before.get(one) ?? { x: 0, y: 0 }))
+  window.destroy()
+  return { off, others: Math.max(...moved), saved }
+}
+
+/** How far the maps in the window move when a friend adds one, when they move one far away, and when they draw all apart. */
+export function viewWhileAFriendWorks(): number[] {
+  const { canvas, window, maps, inWindow, settle } = shownWorld(800, 500)
+  canvas.setZoom(3)
+  canvas.focusScene('4')
+  settle()
+  const at = inWindow('4')
+  const moved = () => {
+    settle()
+    return distance(inWindow('4'), at)
+  }
+  canvas.setWorld([...maps, { ...maps[0], id: 'new', x: -900, y: -700 }], [])
+  const added = moved()
+  canvas.setWorld([{ ...maps[0], x: -2000, y: -1500 }, ...maps.slice(1)], [])
+  const away = moved()
+  // Now there would be room to draw them all closer together.
+  const apart = (map: (typeof maps)[number]) => ({ ...map, x: 2 * map.x - 400, y: 2 * map.y - 300 })
+  canvas.setWorld(maps.map(apart), [])
+  const spread = moved()
+  window.destroy()
+  return [added, away, spread]
+}
+
+/** How far the point under the pointer moves in each step of a pinch, in the middle of the world. */
+export function driftOfAPinch(): number {
+  const { canvas, window, drawn, h, v } = shownWorld(800, 500)
+  canvas.setZoom(2)
+  canvas.focusScene('4')
+  const point = { x: 300, y: 210 }
+  /** Which place of the middle map is under the point, in parts of the map. */
+  const place = () => {
+    const body = drawn.get('4') as SceneRect
+    return { x: (h.value + point.x - body.x) / body.w, y: (v.value + point.y - body.y) / body.h, w: body.w }
+  }
+  const before = place()
+  let most = 0
+  for (const zoom of [2.1, 2.4, 3, 3.7, 4, 3.1, 2.6, 2]) {
+    canvas.setZoom(zoom, point)
+    const now = place()
+    most = Math.max(most, distance(now, before) * now.w)
+  }
+  window.destroy()
+  return most
+}
+
+/** What one window leaves behind and another takes up: how far the map that was in the middle is from it now, in px. */
+export function cameraInAnotherWindow(): number {
+  const one = shownWorld(900, 600)
+  one.canvas.setZoom(2.5)
+  one.canvas.focusScene('4')
+  const camera = one.canvas.camera
+  one.window.destroy()
+  const two = shownWorld(500, 700)
+  two.canvas.restoreCamera(camera)
+  two.settle()
+  const body = two.drawn.get('4') as SceneRect
+  const view = two.canvas.viewportRect()
+  const off = distance(
+    { x: view.x + view.w / 2, y: view.y + view.h / 2 },
+    { x: body.x + body.w / 2, y: body.y + body.h / 2 },
+  )
+  two.window.destroy()
+  return off
+}
+
+/** Whether the camera is still what the game opened with: at first, in a smaller window, and after somebody scrolled. */
+export function framedUntilSomebodyScrolls(): { framed: boolean[]; kept: number } {
+  const { canvas, window, settle, h, v, drawn } = shownWorld(500, 300)
+  const framed = [canvas.isFramed]
+  const width = h.page_size
+  window.set_default_size(420, 300)
+  pumpUntil(() => h.page_size !== width, 'the smaller window')
+  settle()
+  framed.push(canvas.isFramed)
+  v.value += 90
+  h.value += 70
+  framed.push(canvas.isFramed)
+  canvas.setZoom(3)
+  canvas.focusScene('4')
+  /** What lies in the middle of the window, seen from a map. */
+  const middle = () => {
+    const [body, view] = [drawn.get('4') as SceneRect, canvas.viewportRect()]
+    return { x: view.x + view.w / 2 - body.x, y: view.y + view.h / 2 - body.y }
+  }
+  const before = middle()
+  window.set_default_size(560, 380)
+  pumpUntil(() => h.page_size > 500, 'the larger window')
+  settle()
+  const kept = distance(middle(), before)
+  window.destroy()
+  return { framed, kept }
+}
+
+/** A map between others that has no room for its name: what its card is larger than the map, and what says the name. */
+export function mapWithoutRoomForItsName() {
+  const { canvas, window, cards, drawn, settle } = shownWorld(800, 500)
+  canvas.setZoom(0.4)
+  settle()
+  const answer = [...cards].flatMap(([id, card]) => {
+    const body = drawn.get(id)
+    if (card.isNamed || card.startMap || !body) return []
+    return [{ above: card.measureCard().h - body.h, says: card.tooltip_text === card.sceneName }]
+  })
+  const named = [...cards.values()].filter((card) => card.isNamed)
+  canvas.setZoom(3)
+  settle()
+  const near = [...cards.values()].every((card) => card.isNamed && card.tooltip_text === null)
+  window.destroy()
+  return { hidden: answer.length, answer, named: named.length, near }
+}
+
 /** How far below the upper edge the first card of a world lies that is far too high for its window. */
 export function topOfAHighWorld(): number {
   loadPackageStyles()
@@ -123,19 +375,19 @@ export function cameraAfterFocus(zoomFirst: boolean): { focused: number; fitted:
     id,
     name: id,
     rows: [],
-    cols: 20,
-    previewRows: 14,
+    cols: 200,
+    previewRows: 140,
     x,
     y: 0,
     tilePx: 2,
     events: 0,
   })
-  canvas.setWorld([map('a', 0), map('b', 300)], [])
+  canvas.setWorld([map('a', 0), map('b', 900)], [])
   const window = new Adw.Window({ content: canvas, defaultWidth: 800, defaultHeight: 500 })
   window.present()
   canvas.fit()
   const { h } = canvas.adjustments
-  pumpUntil(() => canvas.isFitted && h.value > 0, 'the fit')
+  pumpUntil(() => canvas.isFramed && h.value > 0, 'the fit')
   if (zoomFirst) canvas.setZoom(canvas.zoom * 1.5)
   const fitted = h.value
   canvas.focusScene('a')
@@ -156,7 +408,10 @@ export function newMapInAWorld(step: { x: number; y: number }, zoom: number) {
     ...{ id, name: `Map ${id}`, rows: [], cols: 60, previewRows: 40, tilePx: 2, events: 0, placed: true },
     ...{ x, y },
   })
-  const maps = Array.from({ length: 40 }, (_, i) => map(`${i}`, (i % 7) * step.x, Math.floor(i / 7) * step.y))
+  // A world with a gap here and there: the maps lie as close as they can.
+  const maps = Array.from({ length: 49 }, (_, i) => map(`${i}`, (i % 7) * step.x, Math.floor(i / 7) * step.y)).filter(
+    (_map, i) => i % 5 !== 4,
+  )
   canvas.setWorld(maps, [])
   const window = new Adw.Window({ content: canvas, defaultWidth: 800, defaultHeight: 500 })
   window.present()
@@ -218,7 +473,7 @@ export function lowestCardAndABar(reserve: number) {
   canvas.fit()
   const { v } = canvas.adjustments
   const isLaidOut = () => Math.round(v.upper) === Math.round(canvas.contentSize.height)
-  pumpUntil(() => canvas.isFitted && v.value > 0 && isLaidOut(), 'the fit')
+  pumpUntil(() => canvas.isFramed && v.value > 0 && isLaidOut(), 'the fit')
   const cards = (canvas as unknown as { _drawnCards: Map<string, SceneRect> })._drawnCards
   const free = () => {
     const { y, h } = cards.get('down') ?? { y: 0, h: 0 }
@@ -245,6 +500,23 @@ export function lowestCardAndABar(reserve: number) {
   pumpUntil(() => range() === before.range, 'the room to go again')
   window.destroy()
   return { comes, goes, free: lifted.free, picked }
+}
+
+/** Whether a line that leaves the window has a chip with the name of its other end: before its map is chosen, and after. */
+export function chipsAtTheEdge(): boolean[] {
+  const { canvas, window, maps, settle } = shownWorld(300, 260)
+  const door = { from: '0', to: '8', fx: 20, fy: 15, tx: 20, ty: 15, label: '', placementId: 'door' }
+  canvas.setWorld(maps, [door])
+  canvas.setZoom(3)
+  canvas.focusScene('0')
+  const lines = (canvas as unknown as { _teleports: { _chips: unknown[] } })._teleports
+  settle()
+  const before = lines._chips.length > 0
+  canvas.selectedId = '0'
+  settle()
+  const after = lines._chips.length > 0
+  window.destroy()
+  return [before, after]
 }
 
 /** Which of three lines stand out: before one is pressed, while its menu is open, and after. */

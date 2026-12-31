@@ -361,8 +361,8 @@ split holding every view's sidebar.
 
 ### 4.2 World (atlas)
 
-A true pan/zoom surface that opens at **Fit** (all maps visible), remembers its camera per
-project, and shows each map whole with its connections.
+A true pan/zoom surface that opens with all maps, or with the start map and what lies around it
+where they would be too small to know again. It remembers its camera per project, and shows each map whole with its connections.
 
 **CHANGED (S1.4) — the World view has a map sidebar.** This section said "no side panel at any
 width". That held while the atlas was the only way to reach a map. It no longer holds: Library
@@ -395,13 +395,13 @@ including when the sidebar is shown or hidden; the atlas keeps this in its own c
 - **CHANGED** — a card is the **whole map**, scaled by the atlas zoom. Looking closer is
   zooming the atlas. The per-card viewport section and its lock toggle are removed; this
   reverses the shipped "Viewport scene-card previews" and needs a yes from the owner (§10).
-- **Minimum size.** A card never draws below 64 px on its short side (72 px on phone). At Fit
-  on a phone the forest is about 170 px wide and the 11×11 room would be 40 px; it draws at
-  the minimum instead. Cards are therefore to scale down to that floor, not below it.
+- **CHANGED** — no minimum size: every map is drawn in its true proportion to the others, closer
+  together than the places are saved. From afar a small one grows until a finger hits it, where
+  there is room ([Where World draws the maps](../../concepts/editor-architecture.md#where-world-draws-the-maps)).
 - **Title outside the card.** The name is a label above the card, centred on it, up to 200 px
   wide and independent of the card's width, so an 88 px card can carry "Link's Tree House
-  (cozy)". The title belongs to the card's allocation: dragging and auto-placement keep titles
-  from overlapping. The "176×148" size leaves the title line for the selection bar and the
+  (cozy)". The title belongs to the card's allocation. **CHANGED** — it is left out where
+  it would lie on another card. The "176×148" size leaves the title line for the selection bar and the
   list.
 - **REMOVED** — the "★ 303" count badge. Full view shows "303 things" in the selection bar.
 - The start map carries a small flag badge beside its title.
@@ -898,8 +898,8 @@ keeps the arcs and the data path and changes what they say:
 | no broken state | a door with no target draws a short red stub with "!"; tapping opens the fix (step 1) | — |
 | "Teleport" legend chip | removed | the lines are self-explaining; "teleport" is not a UI word |
 
-With a card selected, its lines are at full opacity in the accent colour and all others at
-35 %. Tapping a line opens a popover: "Granny's garden → Granny's kitchen", *Go to door*,
+**CHANGED** — lines are thin and pale until somebody asks. With a card selected, its lines are
+strong, in the accent colour, and all others paler still. Tapping a line opens a popover: "Granny's garden → Granny's kitchen", *Go to door*,
 *Remove*. Lines hide below 25 % zoom and return on selection. The map sidebar shows the same
 data as a caption: "2 doors · 1 goes nowhere".
 

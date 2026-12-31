@@ -33,7 +33,7 @@ export default async () => {
     await it('reaches further out, and what was there stays in place', async () => {
       // 16 px tiles are 2 px on the world.
       expect(corner(map({ x: -3, y: -2 }))).toStrictEqual({ x: 94, y: 56 })
-      expect(corner(map({ x: -99, y: 0 }))).toStrictEqual({ x: 0, y: 60 })
+      expect(corner(map({ x: -99, y: 0 }))).toStrictEqual({ x: -98, y: 60 })
     })
 
     await it('is saved so that it comes back where it was dropped', async () => {

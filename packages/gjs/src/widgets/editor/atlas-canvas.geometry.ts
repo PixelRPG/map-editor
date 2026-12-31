@@ -1,8 +1,8 @@
-// Pure atlas-surface geometry: how big a scene's map is in atlas space,
-// how far the world reaches, and where a dragged card lands. All values
-// are in ATLAS space — turning them into surface pixels at the current
-// zoom is `atlas-camera.ts`'s job. GTK-free so it can be unit-tested
-// (the canvas subclasses `Adw.Bin`).
+// Pure atlas-surface geometry: how big a scene's map is in atlas space and
+// where a card finds a free place. Where each map is drawn is `atlas-layout.ts`'s
+// job, and turning that into surface pixels at the current zoom
+// `atlas-camera.ts`'s. GTK-free so it can be unit-tested (the canvas
+// subclasses `Adw.Bin`).
 
 /** The scene fields the surface geometry reads — `SampleScene` satisfies it. */
 export interface SceneBox {
@@ -36,32 +36,6 @@ export function sceneGeometry(scene: SceneBox): { w: number; h: number } {
 /** Every scene's bounding box, in scene order — feeds the overview minimap. */
 export function sceneRects(scenes: readonly SceneBox[]): SceneRect[] {
   return scenes.map((scene) => ({ x: scene.x, y: scene.y, ...sceneGeometry(scene) }))
-}
-
-/**
- * Bottom-right corner of the union of a set of rects (0,0 when empty).
- * Works in whichever space the rects are in — the atlas world via
- * {@link sceneRects}, the drawn world via the camera's own rects.
- */
-export function rectExtent(rects: readonly SceneRect[]): { width: number; height: number } {
-  let width = 0
-  let height = 0
-  for (const rect of rects) {
-    width = Math.max(width, rect.x + rect.w)
-    height = Math.max(height, rect.y + rect.h)
-  }
-  return { width, height }
-}
-
-/** Snap a dragged card's release position to the atlas grid, never off-surface. */
-export function snapToGrid(value: number, grid: number): number {
-  return Math.max(0, Math.round(value / grid) * grid)
-}
-
-/** A layout correction applied to a card rect, in surface px. */
-export interface RectShift {
-  dx: number
-  dy: number
 }
 
 const isDrawn = (rect: SceneRect): boolean => rect.w > 0 && rect.h > 0
@@ -105,52 +79,6 @@ export function nearestFreePlace(
     }
   }
   return nearest?.place ?? { x, y, ...size }
-}
-
-const ANYWHERE = { x: -Infinity, y: -Infinity }
-
-/** What may move a card out of the way of the others. */
-export interface CardHold {
-  /**
-   * The minimum card size enlarged this card beyond its true scale: it is drawn
-   * bigger than the world says, so the overlap is the camera's doing and the
-   * camera may undo it. A card at its true scale stays exactly where it is — the
-   * atlas is a world the user arranges (REDESIGN.md § 6.1).
-   */
-  readonly floored: boolean
-  /** Somebody put it there: the others go out of its way. */
-  readonly placed?: boolean
-}
-
-/**
- * Shifts that pull overlapping cards apart, leaving `gap` px between
- * them — one shift per input rect, in input order, `{0, 0}` for a card
- * that stays put.
- *
- * The cards are laid one after the other: those at their true scale, then those
- * somebody placed, then the rest, each at the nearest place that is free. So two
- * enlarged cards never overlap, however many there are. Pushing pairs apart did
- * not end that way: a card between two others went to and fro.
- *
- * Pass the FULL card rects, not the body rects: a card's title sits
- * above its body, so two bodies can clear each other while the title of
- * the lower card is drawn across the body of the upper one.
- */
-export function separateCardRects(rects: readonly SceneRect[], holds: readonly CardHold[], gap = 0): RectShift[] {
-  const shifts: RectShift[] = rects.map(() => ({ dx: 0, dy: 0 }))
-  const isDrawnAt = (index: number) => isDrawn(rects[index])
-  const at = rects.map((_rect, index) => index).filter(isDrawnAt)
-  const laid = at.filter((index) => !holds[index]?.floored).map((index) => rects[index])
-  const floored = at.filter((index) => holds[index]?.floored)
-  const isPlaced = (index: number) => holds[index]?.placed === true
-  for (const index of [...floored.filter(isPlaced), ...floored.filter((one) => !isPlaced(one))]) {
-    const rect = rects[index]
-    const middle = { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 }
-    const place = nearestFreePlace({ w: rect.w, h: rect.h }, middle, laid, { gap, min: ANYWHERE })
-    shifts[index] = { dx: place.x - rect.x, dy: place.y - rect.y }
-    laid.push(place)
-  }
-  return shifts
 }
 
 /**

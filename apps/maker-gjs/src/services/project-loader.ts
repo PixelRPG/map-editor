@@ -120,11 +120,11 @@ type CardMap = Pick<MapData, 'tileWidth' | 'columns' | 'rows' | 'origin'>
  * Where a map's card begins, from the place that is saved for it. What is saved
  * is where the cell (0,0) lies, so a map that gets room on the left or above
  * keeps everything on it in place among the other maps, and the card reaches
- * further out. The world has no room left of or above 0.
+ * further out. A card may lie left of or above 0: the world begins at its first map.
  */
 export function cardCorner(map: CardMap, saved: { x: number; y: number }): { x: number; y: number } {
   const tilePx = atlasTilePx(map)
-  return { x: Math.max(0, saved.x + mapLeft(map) * tilePx), y: Math.max(0, saved.y + mapTop(map) * tilePx) }
+  return { x: saved.x + mapLeft(map) * tilePx, y: saved.y + mapTop(map) * tilePx }
 }
 
 /** The place to save for a card that begins at `corner`: the other way round. */

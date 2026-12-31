@@ -48,10 +48,10 @@ const MINI_MAP_TILE_PX_MAX = 64
  * preview, which shows the WHOLE map. The card does not pick its own
  * size: the atlas camera computes the body's pixel size from the map's
  * tile dimensions and the current zoom, hands it to
- * {@link setBodySize}, then reads {@link cardWidth} / {@link cardHeight}
- * / {@link bodyOffsetX} / {@link bodyOffsetY} back to place the card so
- * the BODY lands exactly where the camera wants it. The card's own CSS
- * therefore carries neither padding nor border (`scene-card.css`).
+ * {@link setBodySize}, then reads {@link measureCard} back to place the
+ * card so the BODY lands exactly where the camera wants it. The card's
+ * own CSS therefore carries neither padding nor border
+ * (`scene-card.css`).
  *
  * Drag semantics: a drag moves the card on the atlas
  * (`scene-drag-*`). The card emits the underlying
@@ -63,6 +63,7 @@ export class SceneCard extends Gtk.Button {
   declare _map: MiniMap
   declare _preview_slot: Adw.Bin
   declare _title_row: Gtk.Box
+  declare _name_label: Gtk.Label
 
   private _sceneName = ''
   private _startMap = false
@@ -70,7 +71,12 @@ export class SceneCard extends Gtk.Button {
   private _peerDots: PeerDots | null = null
   private _lastClickMs = 0
   private _selected = false
+  private _isNamed = true
+  private _hasPeers = false
   private _dragging = false
+  private _body = { w: 1, h: 1 }
+  /** The title row as it was measured last with the name in it. */
+  private _nameSize = { w: 0, h: 0 }
   // Press point in widget-local coords (captured at drag-begin) and
   // the same point in the parent (atlas Fixed) space — move deltas are
   // computed in parent space (see `_moveDeltaInParent` for why).
@@ -85,7 +91,7 @@ export class SceneCard extends Gtk.Button {
       {
         GTypeName: 'PixelRpgSceneCard',
         Template,
-        InternalChildren: ['map', 'preview_slot', 'title_row'],
+        InternalChildren: ['map', 'preview_slot', 'title_row', 'name_label'],
         Properties: {
           'scene-name': GObject.ParamSpec.string(
             'scene-name',
@@ -230,6 +236,7 @@ export class SceneCard extends Gtk.Button {
   setBodySize(width: number, height: number): void {
     const w = Math.max(1, Math.round(width))
     const h = Math.max(1, Math.round(height))
+    this._body = { w, h }
     // A `MiniMap` measures `cols * tilePx` and does NOT scale into its
     // allocation, so the sample-world path has to pick a tile size
     // that fits inside the framed slot — otherwise the mini-map's
@@ -245,41 +252,55 @@ export class SceneCard extends Gtk.Button {
   private _fittingTilePx(width: number, height: number): number {
     const cols = Math.max(this._map.cols, 1)
     const rows = Math.max(this._map.rows, 1)
-    // The frame draws a 1 px border on each side, inside the request.
-    const fit = Math.min((width - 2) / cols, (height - 2) / rows)
+    const fit = Math.min(width / cols, height / rows)
     return Math.max(1, Math.min(MINI_MAP_TILE_PX_MAX, Math.floor(fit)))
   }
 
-  /** Total card width, in surface px — the wider of title and body. */
-  get cardWidth(): number {
-    return Math.max(this._naturalSize(this._title_row).width, this._naturalSize(this._preview_slot).width)
-  }
-
-  /** Total card height, in surface px — title, gap and body. */
-  get cardHeight(): number {
-    return this.bodyOffsetY + this._naturalSize(this._preview_slot).height
-  }
-
-  /** Body inset from the card's left edge (the title may be wider). */
-  get bodyOffsetX(): number {
-    return Math.round((this.cardWidth - this._naturalSize(this._preview_slot).width) / 2)
-  }
-
-  /** Body inset from the card's top edge — the title overhang. */
-  get bodyOffsetY(): number {
-    return this._naturalSize(this._title_row).height + TITLE_SPACING_PX
+  /** What the name takes above the map, with the gap below it, whether it is shown or not. */
+  get nameSize(): { w: number; h: number } {
+    if (this._isNamed) this._nameSize = this._measureTitle()
+    return this._nameSize
   }
 
   /**
-   * Measured natural size of one child. Read back from GTK rather than
-   * recomputed, so CSS padding and the frame's border are included
-   * whichever way GTK accounts for a size request.
+   * Whether the name stands above the map. Where there is no room for it, the
+   * card is no larger than its map, so that a press beside it reaches what is
+   * seen there; the name is in the tooltip then.
    */
-  private _naturalSize(widget: Gtk.Widget | null): { width: number; height: number } {
-    if (!widget) return { width: 0, height: 0 }
-    const [, width] = widget.measure(Gtk.Orientation.HORIZONTAL, -1)
-    const [, height] = widget.measure(Gtk.Orientation.VERTICAL, width)
-    return { width, height }
+  set isNamed(value: boolean) {
+    if (this._isNamed === value) return
+    this._isNamed = value
+    this._name_label.visible = value
+    this._syncTitleRow()
+    this._syncTooltip()
+  }
+
+  get isNamed(): boolean {
+    return this._isNamed
+  }
+
+  /** Total card size and where the body lies in it, in surface px. The title may be the wider of the two. */
+  measureCard(): { w: number; h: number; insetX: number; insetY: number } {
+    const title = this._measureTitle()
+    const w = Math.max(title.w, this._body.w)
+    return { w, h: title.h + this._body.h, insetX: Math.round((w - this._body.w) / 2), insetY: title.h }
+  }
+
+  /** Read back from GTK, so CSS padding and the size of the letters are included. */
+  private _measureTitle(): { w: number; h: number } {
+    if (!this._title_row.visible) return { w: 0, h: 0 }
+    const [, w] = this._title_row.measure(Gtk.Orientation.HORIZONTAL, -1)
+    const [, h] = this._title_row.measure(Gtk.Orientation.VERTICAL, w)
+    return { w, h: h + TITLE_SPACING_PX }
+  }
+
+  /** The start badge and the dots of friends stay where the name has no room. */
+  private _syncTitleRow(): void {
+    this._title_row.visible = this._isNamed || this.startMap || this.hasPeers
+  }
+
+  private _syncTooltip(): void {
+    this.tooltip_text = this._isNamed ? null : this.sceneName
   }
 
   /**
@@ -338,7 +359,7 @@ export class SceneCard extends Gtk.Button {
     } else {
       this._map.setRows([])
     }
-    this.notify('scene-name')
+    this._sayName()
   }
 
   /**
@@ -363,6 +384,13 @@ export class SceneCard extends Gtk.Button {
 
   set sceneName(value: string) {
     this._sceneName = value
+    this._sayName()
+  }
+
+  /** The name is said also where it has no room; the next layout finds out whether the new one has. */
+  private _sayName(): void {
+    this.isNamed = true
+    this.update_property([Gtk.AccessibleProperty.LABEL], [this.sceneName])
     this.notify('scene-name')
   }
 
@@ -374,12 +402,18 @@ export class SceneCard extends Gtk.Button {
    * otherwise carry one invisible widget each.
    */
   setPeers(peers: readonly PeerMarker[]): void {
+    this._hasPeers = peers.length > 0
+    this._syncTitleRow()
     if (!this._peerDots) {
       if (peers.length === 0) return
       this._peerDots = new PeerDots()
       this._title_row.append(this._peerDots)
     }
     this._peerDots.setPeers(peers)
+  }
+
+  get hasPeers(): boolean {
+    return this._hasPeers
   }
 
   /** Whether the game starts here — shows the small start badge. */
@@ -390,6 +424,7 @@ export class SceneCard extends Gtk.Button {
   set startMap(value: boolean) {
     if (this._startMap === value) return
     this._startMap = value
+    this._syncTitleRow()
     this.notify('start-map')
   }
 
