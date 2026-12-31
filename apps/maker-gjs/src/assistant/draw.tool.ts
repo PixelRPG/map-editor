@@ -25,11 +25,16 @@ const PAPER_KEYS = ['paper', 'revision', 'from', 'under', 'colours', 'views', 'u
 
 const shapeWords = 'as "oval row 2-17 column 7-23", "box …", "polygon row 1 column 8 to row 14 column 2 to …", "line …"'
 const STEPS = {
-  size: { type: 'string', description: 'Of a new picture, as "32x48". Without it one tile.' },
+  size: {
+    type: 'string',
+    description:
+      'Of a new picture, as "32x48". Without it as large as its rows, if those fill whole tiles, else one tile.',
+  },
   rows: {
     type: 'array',
     items: { type: 'string' },
-    description: 'The whole picture, a letter for each pixel, "." for clear. Write in groups of 8: "..oooo.. ..oooo.."',
+    description:
+      'The whole picture, a letter for each pixel, "." for clear. A blank after every 8 letters helps to count and means nothing: "..oooo.. ..oooo.."',
   },
   left_half: {
     type: 'array',
@@ -49,7 +54,7 @@ const STEPS = {
   set_rows: { type: 'object', description: 'Single rows anew, by number: {"7":"..oppwop ppowpso."}' },
   dots: {
     type: 'object',
-    description: 'Single pixels by letter: {"w":"row 5 column 3-6 9"}, or a list of such places.',
+    description: 'Single pixels by letter: {"w":"row 5 column 3-6 9"}, or a list of such places. "." clears them.',
   },
   swap: { type: 'object', description: 'Letters by other letters: {"r":"b"}' },
   copy: { type: 'object', description: '{"from":"garden:Tree","area":"row 0-7 column 0-7","at":"row 3 column 4"}' },

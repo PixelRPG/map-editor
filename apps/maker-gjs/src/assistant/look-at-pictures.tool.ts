@@ -15,7 +15,8 @@ export const lookAtPicturesTool: Tool = {
   isReading: true,
   description:
     'Without fields: the sheets of the game, its papers and the colours it has. With "sheet": what is on that sheet. ' +
-    'With "pictures": each of them as letters, to learn from or to draw on; two of one size are compared, as before and after.',
+    'With "pictures": each of them as letters, to learn from or to draw on; of two that have one size it is said where the second one differs. ' +
+    'One letter is one colour in the whole answer, and may be another one in the next.',
   input: {
     type: 'object',
     additionalProperties: false,
