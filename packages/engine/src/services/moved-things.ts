@@ -56,6 +56,14 @@ export function rememberTile(scene: Scene, { mapData }: MapResource, placementId
   if (changed) SessionState.notifyMutation(scene, store)
 }
 
+/** Where `placementId` was left says nothing any more: it is gone for good. */
+export function forgetTile({ components }: Pick<WorldRecord, 'components'>, placementId: string): void {
+  const { [KEY]: left, ...others } = components[placementId] ?? {}
+  if (left === undefined) return
+  if (Object.keys(others).length > 0) components[placementId] = others
+  else delete components[placementId]
+}
+
 /** Whether something can stand on that tile as far as the ground goes. Never in water, whether one swims in it or not. */
 export function isDryGround(mapResource: MapResource, { tileX, tileY }: TileCoord): boolean {
   return isTileOpen(mapResource, tileX, tileY) && tilePropertiesAt(mapResource, tileX, tileY).surface !== 'water'

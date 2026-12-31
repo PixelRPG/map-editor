@@ -135,15 +135,18 @@ async function playAtRandom(seed: number, guests: number) {
     [3, 6],
     [7, 7],
   ]
+  const walls: Tile[] = [
+    [4, 4],
+    [4, 3],
+    [8, 2],
+  ]
+  // Nobody ever gets into a wall, and each device would push them out of it another way.
+  const isOpen = ([x, y]: readonly number[]) => x >= 0 && !walls.some((wall) => wall[0] === x && wall[1] === y)
   const run = await carriedOverLine(
     guests,
     {
       things: STONES.map((at, i) => (i > 1 ? pot : stone)(`stone-${i}`, at)),
-      walls: [
-        [4, 4],
-        [4, 3],
-        [8, 2],
-      ],
+      walls,
     },
     { ...WEATHER, seed },
   )
@@ -154,7 +157,7 @@ async function playAtRandom(seed: number, guests: number) {
   const deeds: Record<string, (playerId: string) => unknown> = {
     fetch: async (playerId) => {
       const at = thingsOf(run.leader.scene()).tileOfThing(`stone-${Math.floor(roll() * STONES.length)}`)
-      if (at && at[0] > 0) await run.stand(playerId, [at[0] - 1, at[1]], 'right')
+      if (at && isOpen([at[0] - 1, at[1]])) await run.stand(playerId, [at[0] - 1, at[1]], 'right')
       await deeds.use(playerId)
     },
     use: (playerId) => (playerId === ME ? run.use(ME) : run.press(playerId)),
