@@ -377,7 +377,7 @@ The `prev` fields are captured at op-creation time and ride along with the op. T
 
 A run is not edited together, so it has no vocabulary of operations. **One device leads**: every system that `decides` runs there and nowhere else. The others build the same map from the same files, run what `shows` and `senses`, and are told the rest ([`game-systems.md`](game-systems.md#shows-senses-or-decides)). Editing stays as described above.
 
-`Engine.together.lead(line)` on the device that leads and `lookOn(line)` or `playAlong(line)` on the other, over anything that is a `PlayLine`, as a `DeviceLine` is. In the maker the leader's side is there ([§ Letting somebody in](#letting-somebody-in)); a page for the guest is planned. Who plays along walks a hero of their own; they talk, answer and buy with their own keys. They see and hear their own swing as they press, and the leader says whom it hit. The bag is the rest of phase 7.
+`Engine.together.lead(line)` on the device that leads and `lookOn(line)` or `playAlong(line)` on the other, over anything that is a `PlayLine`, as a `DeviceLine` is. In the maker the leader's side is there ([§ Letting somebody in](#letting-somebody-in)); a page for the guest is planned. Who plays along walks a hero of their own; they talk, answer and buy with their own keys. They see and hear their own swing as they press, and the leader says whom it hit. What they lift, throw and put down they see at once, too. The bag is the rest of phase 7.
 
 #### What crosses
 
@@ -654,6 +654,24 @@ Beside walls it is more, for the two do not come round a corner in the same step
 | 300 ms, 10 % | 2 tiles | 5 % | 1 % | 1 % |
 
 A swing is not swung at the leader when it was pressed right as the one before ended: the two clocks differ by a ms or three.
+
+**What they carry** is seen at once as well, and the leader still decides. `OwnLoad` works out by the same rules as the leader (`actionTargets`, `throwGoal`, `placeFor`) what the press will do, and shows it. That is a guess, and it holds until the leader has heard the press, which `Places.playedMs` says. From then on the leader's newest word counts, whatever it is:
+
+- **The same:** nobody sees a thing. The leader's `THING_THROWN` is left out, for that throw was seen and heard already.
+- **Something else** (somebody was quicker, the thing has moved, a hit): the thing goes from where it is seen to where the leader has it, over another head or down to its tile. When the newest word has it over somebody else's head already, nothing is waited for, or lifted in the first place.
+- **At one place only.** While the guess holds, the picture has the thing nowhere else, and after it the things that were touched are shown by the newest word until the picture, which is late, has got there.
+- **Not in the save.** The guess only corrects what is shown of `Places`. The record comes from the leader, and nothing at the guest writes into it.
+- **The leader's alone** are whom a throw hits, that a pot breaks and what was in it. They come a way there and back later, so a pot lies whole for that long.
+
+Two whole engines under GJS, 60 frames a second, from the press to the frame in which it is seen; the same for a lift, a throw and putting down:
+
+| There and back | before | now |
+|---|---|---|
+| 50 ms | 270 ms | 32 ms |
+| 150 ms | 370 ms | 32 ms |
+| 300 ms | 520 ms | 32 ms |
+
+Specs: `engine/own-load.spec.ts`, and `carryOverALine` at random looks after every frame that each thing is at one place.
 
 From a key or the thumb to the first step of the own hero it takes 20 to 30 ms, however long the line is. Whenever both stand, both devices have each hero at the same place, to a fifth of a pixel. `node scripts/play-along.mjs firefox gjs --stroll 120` plays the first part of the story over a line and measures it anew, `--late 150 --loss 0.02` with a worse one. Two devices far from each other nobody has tried.
 

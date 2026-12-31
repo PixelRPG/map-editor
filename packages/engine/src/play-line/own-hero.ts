@@ -69,6 +69,15 @@ export class OwnHero implements LineHands {
     this.heardAt = now()
   }
 
+  /** The clock of this run here, by which a press is told. */
+  get timeMs(): number {
+    return this.out.timeMs
+  }
+
+  get swings(): number {
+    return this.out.swings
+  }
+
   /** What is to be sent now. */
   take(): Hands | null {
     return this.out.take(this.now())

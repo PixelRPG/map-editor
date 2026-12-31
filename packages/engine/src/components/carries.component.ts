@@ -17,6 +17,9 @@ export class CarriesComponent extends Component {
   /** The attack button puts it down, too: held since before the lift, it does not count. */
   public attackWasHeld = true
 
+  /** Thrown at this device, and the leader did not let it go: nobody has lifted it anew. */
+  public isGivenBack = false
+
   constructor(
     public readonly thing: Actor,
     public readonly layerId: string,

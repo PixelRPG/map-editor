@@ -44,6 +44,9 @@ import type { Spot } from './gone-again.ts'
 import type { Cast, FloorTrace, OtherBody, Place, View } from './messages.ts'
 import { OwnBody } from './own-body.ts'
 
+const thingsInHands = (places: readonly Place[]): Set<number> =>
+  new Set(places.flatMap(({ carries }) => (carries ? [carries.key] : [])))
+
 /** What a scene that looks on is made with; the runtime context of a game system has it all. */
 export type LedWorld = Pick<
   GameSystemRuntimeContext,
@@ -73,6 +76,7 @@ export class LedScene {
   private readonly own: OwnBody
   /** The last word on how long somebody blinks: it is said again and again, and counts from when it was new. */
   private readonly blinks = new Map<number, number>()
+  private givenBack: number | null = null
 
   constructor(
     readonly scene: Scene,
@@ -157,10 +161,17 @@ export class LedScene {
   place(places: readonly Place[], newest?: readonly Place[]): void {
     const holds = newest && new Map(newest.map((place) => [place.key, place]))
     const own = this.own.actor
+    const [inHands, soonInHands] = [thingsInHands(places), thingsInHands(newest ?? [])]
     for (const place of places) {
       const body = this.bodies.get(place.key)
       if (!body?.isActive) continue
-      const { tileX, tileY } = holds?.get(place.key) ?? place
+      if (inHands.has(place.key)) {
+        // On no tile, so its place says none that means something.
+        const { tileX, tileY } = body.get(TileTransformComponent) ?? place
+        this.put(body, { ...place, tileX, tileY })
+        continue
+      }
+      const { tileX, tileY } = (soonInHands.has(place.key) ? undefined : holds?.get(place.key)) ?? place
       if (body === own && !body.has(LedBodyComponent)) {
         // Back from sitting out: they begin where the leader has them.
         if (body.has(SitsOutComponent) && place.restMs === 0) body.pos.setTo(place.x, place.y)
@@ -205,8 +216,25 @@ export class LedScene {
     const now = new CarriesComponent(thing, thing.get(TileTransformComponent)?.layerId ?? '', { tileX, tileY })
     now.isInReach = isInReach
     now.canBeThrown = canBeThrown
+    now.isGivenBack = carries?.key === this.givenBack
+    if (now.isGivenBack) this.givenBack = null
     thing.removeComponent(TileTransformComponent, true)
     hero.addComponent(now)
+  }
+
+  /** The hero of the player at this device, if they have one here now. */
+  get ownHero(): Actor | null {
+    return this.own.actor
+  }
+
+  /** The next time that thing is over a head it was not lifted, but never let go by the leader. */
+  giveBack(key: number): void {
+    this.givenBack = key
+  }
+
+  /** By which key the leader speaks of a thing of the map. */
+  keyOf(thing: Entity): number | undefined {
+    return this.keys.keyOf(thing.get(PlacementIdComponent)?.id ?? '')
   }
 
   /** What `places` say of the own hero. */

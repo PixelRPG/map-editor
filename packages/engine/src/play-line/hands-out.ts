@@ -31,6 +31,11 @@ export class HandsOut {
     return this.atMs
   }
 
+  /** How often the other button was pressed. */
+  get swings(): number {
+    return this.attack.count
+  }
+
   /** The hero has gone on for that long, by what was asked for last. */
   pass(elapsedMs: number): void {
     this.atMs += Math.max(0, elapsedMs)

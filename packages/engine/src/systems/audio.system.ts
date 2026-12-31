@@ -389,7 +389,9 @@ export class AudioSystem extends System {
     const before = this.carried
     this.carried = new Map(carriers.map((hero) => [hero, hero.get(CarriesComponent).thing]))
     if (!before) return
-    for (const [hero, thing] of this.carried) if (before.get(hero) !== thing) this.playRole('lift')
+    for (const [hero, thing] of this.carried) {
+      if (before.get(hero) !== thing && !hero.get(CarriesComponent)?.isGivenBack) this.playRole('lift')
+    }
   }
 
   /** What the game has for `role`; nothing where the bank lacks it. */
