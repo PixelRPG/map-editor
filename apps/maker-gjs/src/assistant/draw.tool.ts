@@ -295,22 +295,18 @@ async function onMap(
       columns: Math.min(AROUND.columns, whole.columns),
       rows: Math.min(AROUND.rows, whole.rows),
     }
-    const { width, height, pixels } = stage.look(area)
-    const laid = drawings.map((drawing, i) => {
-      const size = sizeOf(drawing)
+    const held = drawings.map((drawing, i) => {
+      const { data: pixels, ...size } = pictureOf(drawing)
       const right = Number(column) + i * Math.ceil(size.width / tile.width)
-      const place = {
-        row: (Number(row) - area.y + 1) * tile.height - size.height,
-        column: (right - area.x) * tile.width + Math.floor((tile.width - size.width) / 2),
-      }
-      return { place, picture: pictureOf(drawing) }
+      const x = right * tile.width + Math.floor((tile.width - size.width) / 2)
+      return { ...size, pixels: Uint8Array.from(pixels), x, y: (Number(row) + 1) * tile.height - size.height }
     })
-    const picture = withLaidOn({ data: pixels, width, height }, laid)
+    const { pixels: data, ...size } = stage.look(area, held)
     const beside = stage
       .tell(area)
       .things.filter(({ x, y }) => Math.abs(x - Number(column)) < 4 && Math.abs(y - Number(row)) < 4)
       .map(({ name, x, y }) => `${name} at ${x},${y}`)
     const text = `On ${map} at ${column},${row}. Near it: ${beside.join(', ') || 'nothing but the ground'}.`
-    return { text, picture: scaledUp(picture, bench.pictures === 'small' ? 2 : 4) }
+    return { text, picture: scaledUp({ data, ...size }, bench.pictures === 'small' ? 2 : 4) }
   })
 }

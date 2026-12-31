@@ -58,7 +58,8 @@ export interface GameProjectData {
 
   /**
    * Optional game-wide properties. The maker also keeps here what is meant to be
-   * unused (`meantSo.<kind>.<id>`), one key each, so that two people can say so at once.
+   * unused (`meantSo.<kind>.<id>`), one key each, so that two people can say so at once,
+   * and that the credits have named an AI once (`credited.drawn-with-ai`): who deletes that line is not given it again.
    */
   properties?: Properties
 

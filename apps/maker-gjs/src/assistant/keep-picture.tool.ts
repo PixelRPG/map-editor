@@ -19,10 +19,13 @@ import {
   usualAbove,
 } from '@pixelrpg/engine'
 import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
+import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 
+import { creditAi } from '../services/credits-edit.ts'
 import { keepDrawings } from '../services/own-drawings.ts'
 import { keepPiece } from '../services/own-pieces.ts'
 import { Asked } from './asked.ts'
+import { solidTiles } from './solid-tiles.ts'
 import { figureStepBack, keptForFigure } from './keep-for-figure.ts'
 import { drawnBack, keptInstead } from './keep-instead.ts'
 import type { Paper } from './papers.ts'
@@ -63,9 +66,10 @@ export const keepPictureTool: Tool = {
           'and one of several tiles to that of the large ones.',
       },
       solid: {
-        type: 'boolean',
+        type: ['boolean', 'string'],
         description:
-          'Whether it is in the way, as a post or a wall. Of a tall picture only the lower tiles are; one walks behind the rest.',
+          'Whether it is in the way, as a post or a wall. Of a tall picture only the lower tiles are; one walks behind the ' +
+          'rest. For some of its tiles only, as the pillars of an arch, say which, counted from 0: "row 2 column 0 3".',
       },
     },
   },
@@ -101,10 +105,21 @@ export const keepPictureTool: Tool = {
     if (isSet && asked.has('sheet')) asked.refuse('sheet', 'does not go with this paper: it gets a sheet of its own')
     const keep = isSet ? keptAsSheet : isOfTiles(paper, bench) ? keptAsPiece : keptOnSheet
     const before = sheetCount(bench)
-    const { text, ...more } = await keep(bench, paper, name, asked)
+    const { text, sheet, ...more } = await keep(bench, paper, name, asked)
     const hint = sheetCount(bench) > before && comesAlong(bench) ? NEEDS_A_PACK : ''
-    return { ...more, text: text + hint }
+    return { ...more, text: text + creditWords(bench, sheet) + hint }
   },
+}
+
+/** Says in the credits of the game that a model drew it, once. */
+function creditWords({ store }: Workbench, sheet: string): string {
+  if (!creditAi(store, store.resource?.spriteSets.get(sheet)?.data, uiLanguage())) return ''
+  return ' The credits of the game say from now on that pictures are drawn with an AI, and no licence: none is written down.'
+}
+
+interface Kept extends Answer {
+  /** The sheet it is on. */
+  readonly sheet: string
 }
 
 const NEEDS_A_PACK =
@@ -134,7 +149,7 @@ function isOfTiles({ views }: Paper, bench: Workbench): boolean {
 type Look = Omit<SpriteSetData, 'version' | 'id' | 'name' | 'image'>
 
 /** A walk or a ground: the pictures of a whole sheet. */
-async function keptAsSheet(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Answer> {
+async function keptAsSheet(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Kept> {
   const isSolid = asked.flag('solid')
   const { picture, look, says } = paper.kind === 'walk' ? walkSheetOf(paper) : groundOf(paper, name)
   const isFigure = look.kind === 'character'
@@ -147,16 +162,16 @@ async function keptAsSheet(bench: Workbench, paper: Paper, name: string, asked: 
   const image = pngOf(textureOf(picture)) ?? cannotStore()
   const added = await bench.store.importSpriteSet({ data, sourcePath: '', image }, { isShown: true, quiet: true })
   if (!added) return cannotStore()
-  return { text: `"${name}" is in the game: sheet ${added.id}. ${says}` }
+  return { sheet: added.id, text: `"${name}" is in the game: sheet ${added.id}. ${says}` }
 }
 
 /** As one that is painted as a whole, on the sheet somebody named or on that of all large drawings, as the maker does it. */
-async function keptAsPiece(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Answer> {
-  const isSolid = asked.flag('solid')
+async function keptAsPiece(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Kept> {
   const [drawing] = Object.values(paper.views)
   const [{ width, height }, tile] = [sizeOf(drawing), bench.tile()]
   const [columns, rows] = [width / tile.width, height / tile.height]
   const above = usualAbove(rows)
+  const solid = solidTiles(asked, { columns, rows, above })
   const sheet = sheetFor(bench, tile, asked)
   if (sheet && sheet.columns < columns) {
     asked.refuse('sheet', `is "${sheet.id}" with ${sheet.columns} tiles in a row, and this picture has ${columns}`)
@@ -164,14 +179,14 @@ async function keptAsPiece(bench: Workbench, paper: Paper, name: string, asked: 
   const tiles = tilesOfPicture(pictureOf(drawing), tile).map((one, i) => ({
     picture: one,
     // Who stands behind a tree is seen under its crown, so only the trunk is in the way.
-    like: { name, ...(isSolid && Math.floor(i / columns) >= above ? { solid: true } : {}) },
+    like: { name, ...(solid.has(i) ? { solid: true } : {}) },
   }))
   const { spriteSetId, spriteIds } = (await keepPiece(bench.store, { tiles, columns, above }, sheet)) ?? cannotStore()
   const behind = above
     ? ` Who goes behind it is hidden by its upper ${above === 1 ? 'row' : `${above} rows`} of tiles.`
     : ''
   const says = `One paints it on a map as a whole, ${columns}x${rows} tiles.${behind}`
-  return { text: `"${name}" is in the game, as ${spriteSetId}#${spriteIds[0]}. ${says}` }
+  return { sheet: spriteSetId, text: `"${name}" is in the game, as ${spriteSetId}#${spriteIds[0]}. ${says}` }
 }
 
 /** One foot, standing, the other foot, standing: as the figures of our games walk. */
@@ -222,7 +237,7 @@ function groundOf({ views: { pieces } }: Paper, name: string) {
 }
 
 /** Behind the other pictures of a sheet, one for each view. */
-async function keptOnSheet(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Answer> {
+async function keptOnSheet(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Kept> {
   const views = Object.entries(paper.views)
   const size = sizeOf(views[0][1])
   const other = views.find(
@@ -239,7 +254,7 @@ async function keptOnSheet(bench: Workbench, paper: Paper, name: string, asked: 
   const places = (await keepDrawings(bench.store, drawings, sheetFor(bench, size, asked))) ?? cannotStore()
   const kept = places.map(({ spriteSetId, spriteId }, i) => `"${drawings[i].name}" as ${spriteSetId}#${spriteId}`)
   const lost = paper.points ? ' Where its hand and head are is not kept: only a walk (make_set) becomes a figure.' : ''
-  return { text: `In the game now: ${kept.join(', ')}.${lost}` }
+  return { sheet: places[0].spriteSetId, text: `In the game now: ${kept.join(', ')}.${lost}` }
 }
 
 /** The sheet somebody named, `undefined` for the one of all drawings. */

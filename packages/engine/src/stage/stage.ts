@@ -14,7 +14,7 @@ import { FRAME_MS, HandClock } from './hand-clock.ts'
 import { keyOn, type StageKey, StagePads } from './hand-keys.ts'
 import { knownIn, type Moment, momentAsSave } from './moment.ts'
 import { lettersOf, type PlaceHero, type PlaceLetters } from './scene-letters.ts'
-import { drawOnRequest, pictureOfArea, pictureOfScreen } from './scene-picture.ts'
+import { drawOnRequest, pictureOfArea, pictureOfScreen, type HeldPicture } from './scene-picture.ts'
 import { StageError } from './stage.error.ts'
 import { type PictureSize, StageCanvas, type StagePicture } from './stage-canvas.ts'
 import type { TileArea } from './tile-area.ts'
@@ -149,11 +149,14 @@ export class Stage {
     return this.passed
   }
 
-  /** What the player sees, or some tiles of the map without hearts, buttons and text box. */
-  look(area?: TileArea): StagePicture {
+  /**
+   * What the player sees, or some tiles of the map without hearts, buttons and
+   * text box, and there with pictures `held` onto it that are not in the game.
+   */
+  look(area?: TileArea, held: readonly HeldPicture[] = []): StagePicture {
     const { excalibur } = this.engine
     return area
-      ? pictureOfArea(excalibur, this.canvas, area, this.scene.mapResource.mapData)
+      ? pictureOfArea(excalibur, this.canvas, area, this.scene.mapResource.mapData, held)
       : pictureOfScreen(excalibur, this.canvas)
   }
 

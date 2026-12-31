@@ -210,6 +210,92 @@ export default async () => {
       )
 
       await it(
+        'puts the tree that stands lower in front, whatever the order, and cuts one at the upper edge',
+        async () => {
+          const wood = { map: 'Wood', size: '12x10', ground: 'garden:Grass' }
+          const trees = [
+            { 'garden:Fir': 'dots row -1 column 8 row 2 column 4' },
+            { 'garden:Tree': 'dots row 3 column 3' },
+            { 'garden:Fir': 'dots row 4 column 4' },
+          ]
+          const woodOf = async (...shapes: readonly object[]) => {
+            const folder = harvestCopy()
+            const changes = [wood, ...shapes.map((some) => ({ paint: 'Wood', shapes: some }))]
+            const built = await callTool(await benchAt(folder), 'build', { why: 'a wood', changes })
+            expect(built.isRefused ? built.text : '').toBe('')
+            return { text: built.text, map: mapIn(folder, 'wood') }
+          }
+          const inOrder = (await woodOf(...trees)).map
+          const { map, text } = await woodOf({
+            'garden:Tree': 'dots row 3 column 3',
+            'garden:Fir': 'dots row 4 column 4 row 2 column 4 row -1 column 8',
+          })
+          expect(tilesOf(map)).toStrictEqual(tilesOf(inOrder))
+          const seen = (x: number, y: number) =>
+            map.layers.flatMap(({ sprites = [] }) => sprites.filter((one) => one.x === x && one.y === y)).at(-1)
+              ?.spriteId
+          // The tree is before one fir and behind the other.
+          expect([seen(4, 3), seen(4, 4)]).toStrictEqual([169, 172])
+          // Its top row is beyond the map.
+          expect([seen(8, 0), seen(8, 1)]).toStrictEqual([196, 220])
+          expect(text).toContain('reaches over the edge at 8,-1')
+        },
+        PATIENT,
+      )
+
+      await it(
+        'keeps the nearest of three trees in front where a map has two layers for their crowns',
+        async () => {
+          const folder = harvestCopy()
+          const clearing = 'box row 2-12 column 8-16'
+          const { isRefused } = await paint(await benchAt(folder), {
+            paint: 'forest',
+            shapes: {
+              nothing: clearing,
+              'Forest grass': clearing,
+              'garden:Light tree': 'dots row 4 column 11',
+              'garden:Fir': 'dots row 5 column 11',
+              'garden:Tree': 'dots row 3 column 11',
+            },
+          })
+          expect(isRefused).toBe(false)
+          const { layers } = mapIn(folder, 'forest')
+          expect(layers.filter(({ plane }) => plane === 'overlay').length).toBe(2)
+          const above = (x: number, y: number) =>
+            layers
+              .filter(({ plane }) => plane === 'overlay')
+              .flatMap(({ sprites = [] }) => sprites.filter((one) => one.x === x && one.y === y))
+              .map(({ spriteId }) => spriteId)
+          // Of each crown all is there, from the back to the front: nothing is cut out of the second one.
+          expect([3, 4, 5, 6].map((y) => above(11, y))).toStrictEqual([[168], [192, 170], [194, 172], [196]])
+          expect([3, 4, 5, 6].map((y) => above(12, y))).toStrictEqual([[169], [193, 171], [195, 173], [197]])
+          // One that comes later and stands farther back goes behind them.
+          const { text } = await paint(await benchAt(folder), {
+            paint: 'forest',
+            shapes: { 'garden:Apple tree': 'dots row 2 column 11' },
+          })
+          expect(text).toContain('new there: Apple tree 11,2..12,4')
+          const later = mapIn(folder, 'forest').layers.flatMap(({ sprites = [], plane }) =>
+            sprites.filter((one) => plane === 'overlay' && one.x === 11 && one.y === 3).map(({ spriteId }) => spriteId),
+          )
+          expect(later).toStrictEqual([198, 168])
+        },
+        PATIENT,
+      )
+
+      await it(
+        'says which tree made room where two trunks would stand on one tile',
+        async () => {
+          const { text } = await paint(await benchAt(harvestCopy()), {
+            paint: 'forest',
+            shapes: { 'garden:Fir': 'dots row 5 column 11', 'garden:Tree': 'dots row 5 column 12' },
+          })
+          expect(text).toContain('Fir at 11,5 made room for what this change put there after it.')
+        },
+        PATIENT,
+      )
+
+      await it(
         'keeps the wall behind what hangs on it or stands in it, and takes only that away again',
         async () => {
           const folder = harvestCopy()

@@ -7,15 +7,11 @@ import { eachOf, Faults, refuse, shown } from './faults.ts'
 import { isOnMap, MapCanvas, mapOnData, type Paint, type Tile } from './map-canvas.ts'
 import { NOTHING, Palette } from './palette.ts'
 import type { ChangeKind, Work } from './work.ts'
+import { fromBackToFront, pushedOut, reachesMap, type Stroke } from './strokes.ts'
 import { boxAround, lettersWritten, originsIn, tileAsked, tilesOfShape, type WrittenTile } from './written-map.ts'
 
 /** What stands for the same on every map, so nobody can give it another meaning. */
 const LEFT_AS_IT_IS: ReadonlySet<string> = new Set([SIGNS.hero, SIGNS.wall, SIGNS.behind, SIGNS.ground, SIGNS.nothing])
-
-interface Stroke {
-  readonly paint: Paint
-  readonly tiles: readonly Tile[]
-}
 
 /** Grounds and pictures on a map there is, by letters as look_at_place shows them, or by shapes. */
 export const paint: ChangeKind = {
@@ -30,6 +26,7 @@ export const paint: ChangeKind = {
   },
   about: [
     'A ground joins its edges by itself. A picture of several tiles goes where its top left tile is marked, or once for each time it fits into the marks; along a row of marks side by side.',
+    'Trees of one change may overlap, in any order: what stands lower is in front. One may begin above the map, "dots row -2 column 5", and is cut there.',
     `Left as it is: "${SIGNS.ground}", "${SIGNS.wall}", "${SIGNS.behind}", "${SIGNS.hero}", a blank, and every letter that is not in "letters".`,
     `"${NOTHING}" takes away what stands there, a tree as a whole; where nothing stands, what lies on the ground.`,
     'A shelf, a window or an arch painted on a wall keeps the wall behind it, so the wall comes first.',
@@ -56,7 +53,13 @@ export const paint: ChangeKind = {
     const onto = { asked, canvas, work }
     const written = faults.try(() => strokesOfBlock(letters ?? new Map(), onto)) ?? []
     faults.end()
-    for (const { paint: one, tiles } of [...(shapes ?? []), ...written]) canvas.paint(one, tilesFor(one, tiles, onto))
+    const strokes = [...(shapes ?? []), ...written].map(({ paint: one, tiles }) => ({
+      paint: one,
+      tiles: tilesFor(one, tiles, onto),
+    }))
+    const inOrder = fromBackToFront(strokes, canvas)
+    for (const { paint: one, tiles } of inOrder) canvas.paint(one, tiles)
+    draft.notes.push(...pushedOut(inOrder, canvas))
     canvas.done()
     // Whoever is put there in the same call stands on what was painted.
     work.ground.set(id, mapOnData(map, work.sheets))
@@ -96,7 +99,8 @@ function shapesAsked(asked: Asked, palette: Palette, map: MapData, notes: string
     const faults = new Faults()
     const one = faults.try(() => palette.find(name, at))
     // Each by itself: of three ponds the one that is off the map is named.
-    const tiles = words.flatMap((word) => faults.try(() => cutAtEdges(word, map, at, notes)) ?? [])
+    const isThere = (tile: Tile) => (one ? reachesMap(map, one, tile) : isOnMap(map, tile))
+    const tiles = words.flatMap((word) => faults.try(() => cutAtEdges(word, { map, isThere }, at, notes)) ?? [])
     faults.end()
     return { paint: one as Paint, tiles }
   })
@@ -113,10 +117,15 @@ function whyNotThere(tiles: readonly Tile[], map: MapData): string {
   return isOtherWayRound(tiles, map) ? `${size}. Are row and column the other way round?` : size
 }
 
+interface Edges {
+  readonly map: MapData
+  readonly isThere: (tile: Tile) => boolean
+}
+
 /** A shape may go over the edge, as a pond does. All of it beyond is a slip. */
-function cutAtEdges(shape: string, map: MapData, at: string, notes: string[]): Tile[] {
+function cutAtEdges(shape: string, { map, isThere }: Edges, at: string, notes: string[]): Tile[] {
   const tiles = tilesOfShape(shape)
-  const there = tiles.filter((tile) => isOnMap(map, tile))
+  const there = tiles.filter(isThere)
   if (there.length === 0) return refuse(at, `"${shape}" lies beyond the map: ${whyNotThere(tiles, map)}`)
   const beyond = tiles.length - there.length
   if (beyond > 0) notes.push(`${beyond} tiles of "${shape}" would be beyond the edge: ${whyNotThere(tiles, map)}.`)
@@ -142,7 +151,11 @@ function strokesOfBlock(letters: ReadonlyMap<string, Paint>, onto: Onto): Stroke
     },
     at,
   )
-  const beyond = written.filter((tile) => tile.letter !== SIGNS.nothing && !canvas.isOnMap(tile))
+  const isThere = (tile: WrittenTile) => {
+    const one = letters.get(tile.letter)
+    return one ? reachesMap(canvas.map, one, tile) : canvas.isOnMap(tile)
+  }
+  const beyond = written.filter((tile) => tile.letter !== SIGNS.nothing && !isThere(tile))
   if (beyond.length > 0) {
     const [{ x, y }] = beyond
     refuse(
@@ -155,10 +168,10 @@ function strokesOfBlock(letters: ReadonlyMap<string, Paint>, onto: Onto): Stroke
   if (missing.length > 0) work.names.draft.notes.push(`Not in the block: ${missing.join(', ')}.`)
   leaveOthers(byLetter, letters, onto)
   // Of a bridge with something on it one is shown a part: where it is already, no second one is meant.
-  const isThere = (one: Paint, { x, y }: Tile) =>
+  const isPainted = (one: Paint, { x, y }: Tile) =>
     one.kind === 'piece' && groundNameAt(canvas.resource, x, y) === one.name
   return [...letters].flatMap(([letter, one]) => {
-    const tiles = byLetter.get(letter)?.filter((tile) => !isThere(one, tile)) ?? []
+    const tiles = byLetter.get(letter)?.filter((tile) => !isPainted(one, tile)) ?? []
     return tiles.length > 0 ? [{ paint: one, tiles }] : []
   })
 }
@@ -201,7 +214,9 @@ function tilesFor(one: Paint, tiles: readonly Tile[], { canvas, work }: Onto): r
   if (one.kind !== 'piece') return tiles
   const { columns, rows } = one.piece
   const origins = originsIn(tiles, one.piece)
-  const cut = origins.filter(({ x, y }) => !canvas.isOnMap({ x: x + columns - 1, y: y + rows - 1 }))
+  const cut = origins.filter(
+    ({ x, y }) => !canvas.isOnMap({ x, y }) || !canvas.isOnMap({ x: x + columns - 1, y: y + rows - 1 }),
+  )
   if (cut.length > 0) {
     const { left, top } = boxAround(cut)
     const where = cut.length === 1 ? `at ${left},${top}` : `${cut.length} times`
