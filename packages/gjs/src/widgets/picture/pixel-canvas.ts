@@ -29,6 +29,8 @@ const PAPER = colour('#ffffff')
 const CHEQUER = colour('#e4e4ea')
 const LINE = colour('rgba(40,40,60,0.16)')
 const EIGHTH_LINE = colour('rgba(40,40,60,0.42)')
+/** How much one sees of what lies below: enough to follow it, too little to take it for drawn. */
+const FAINT = 0.4
 /** From this size of a pixel on lines between them help; below they would hide the picture. */
 const LINES_FROM = 8
 const SMALLEST = 200
@@ -74,6 +76,7 @@ export interface PixelCanvasSignals extends Gtk.Widget.SignalSignatures {
 export class PixelCanvas extends Gtk.Widget {
   private _picture: Picture | null = null
   private _texture: Gdk.Texture | null = null
+  private _below: Gdk.Texture | null = null
   private _isMirrored = false
   private _view: CanvasView = { zoom: 1, x: 0, y: 0 }
   /** Somebody zoomed: a window of another size does not take that away. */
@@ -140,6 +143,12 @@ export class PixelCanvas extends Gtk.Widget {
     this._picture = picture
     this._texture = textureOf(picture)
     if (!isSameSize) this._lookAtAll()
+    this.queue_draw()
+  }
+
+  /** Lies faintly under the picture, to draw along it. It is no part of it: no colour is picked from it. */
+  setBelow(picture: Picture | null): void {
+    this._below = picture && textureOf(picture)
     this.queue_draw()
   }
 
@@ -213,6 +222,11 @@ export class PixelCanvas extends Gtk.Widget {
     const { width, height } = this._picture
     this._drawPaper(snapshot, view, this._picture)
     const area = rect(view.x, view.y, width * view.zoom, height * view.zoom)
+    if (this._below) {
+      snapshot.push_opacity(FAINT)
+      snapshot.append_scaled_texture(this._below, Gsk.ScalingFilter.NEAREST, area)
+      snapshot.pop()
+    }
     snapshot.append_scaled_texture(this._texture, Gsk.ScalingFilter.NEAREST, area)
     if (view.zoom >= LINES_FROM) this._drawLines(snapshot, view, this._picture)
   }

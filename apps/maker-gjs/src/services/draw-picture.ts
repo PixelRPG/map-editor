@@ -26,16 +26,40 @@ export interface DrawingWish {
   readonly size?: Size
   /** Whose picture it will be; it stands above the page. */
   readonly name?: string
-  /** Puts the picture somewhere else than on the sheet of the drawings; `null` when that failed, and the page stays. */
-  keep?(picture: Picture): Promise<DrawingPlace | null>
+  /**
+   * Puts the pictures somewhere else than on the sheet of the drawings, `null` for each that is as it was
+   * at the beginning. Answers where the first one is; `null` when it failed, and the page stays.
+   */
+  keep?(pictures: ReadonlyArray<Picture | null>): Promise<DrawingPlace | null>
 }
 
-/** Let the person draw a picture, and put it into the game when they are done. */
+/** One of several pictures somebody draws together, all of them of the size of the wish. */
+export interface WishedPicture {
+  /** What it shows, in the language of the person: "Front". */
+  readonly name: string
+  /** Lies faintly below, to draw along it. Never part of what is kept. */
+  readonly below?: Picture
+  /** To go on with; empty without it. */
+  readonly start?: Picture
+}
+
+/** For who asks for pictures that belong together, a figure from the front, the side and the back. */
+export interface DrawingsWish extends DrawingWish {
+  keep: NonNullable<DrawingWish['keep']>
+  readonly pictures: readonly WishedPicture[]
+  /**
+   * The id of what they are drawn for. What was not finished comes back only
+   * there: the hat of a child does not turn up among its boots.
+   */
+  readonly id?: string
+}
+
+/** Let the person draw a picture, or several, and put them into the game when they are done. Nothing happens where nothing changed. */
 export async function drawPicture(
   store: ProjectStore,
   parent: Gtk.Widget,
   onDrawn: OnDrawn,
-  { size, name, keep = (picture) => keepDrawing(store, picture) }: DrawingWish = {},
+  wish: DrawingWish | DrawingsWish = {},
 ): Promise<void> {
   const resource = store.resource
   if (!resource) return
@@ -44,31 +68,56 @@ export async function drawPicture(
   const around = await gameAround(store, sheets, tile)
   // Meanwhile another game was opened, or the place that asked is gone.
   if (store.resource !== resource || !parent.get_root()) return
-  const unfinished = new UnfinishedDrawing(resource.path)
   const pictures = sheets.flatMap(({ imageTexture }) => (imageTexture?.texture ? [pixelsOf(imageTexture.texture)] : []))
-  const { width, height } = size ?? tile
+  const size = wish.size ?? tile
+  const papers = papersOf(wish, resource.path)
   presentPictureDialog(parent, {
-    empty: { width, height, data: new Uint8Array(width * height * 4) },
-    name,
-    unfinished: unfinished.read({ width, height }),
+    size,
+    name: wish.name,
+    papers: papers.map(({ draft, ...paper }) => ({ ...paper, unfinished: draft.read(size) })),
     ramps: rampsOf(coloursIn(pictures)),
     around,
-    onDrawn: (picture) => unfinished.write(picture),
-    async onDone(picture) {
-      if (!picture) {
-        unfinished.forget()
+    onDrawn: (at, picture) => papers[at].draft.write(picture),
+    async onDone(pictures) {
+      const forget = () => {
+        for (const { draft } of papers) draft.forget()
+      }
+      if (pictures.every((picture) => !picture)) {
+        forget()
         return true
       }
       // It stays kept beside its own game, and the page begins with it there.
       if (store.resource !== resource) return true
-      const place = await keep(picture)
+      const place = await keep(store, wish, pictures)
       if (!place) return false
-      unfinished.forget()
+      forget()
       const sheet = await loadPictureSheet(store.resource?.spriteSets.get(place.spriteSetId))
       if (sheet && store.resource === resource) onDrawn(place, sheet)
       return true
     },
   })
+}
+
+interface WishedPaper extends Partial<WishedPicture> {
+  readonly draft: UnfinishedDrawing
+}
+
+function papersOf(wish: DrawingWish | DrawingsWish, projectPath: string): WishedPaper[] {
+  if (!('pictures' in wish)) return [{ draft: new UnfinishedDrawing(projectPath) }]
+  const { id = '', name = '' } = wish
+  return wish.pictures.map((picture) => ({
+    ...picture,
+    draft: new UnfinishedDrawing(projectPath, [id, name, picture.name]),
+  }))
+}
+
+async function keep(
+  store: ProjectStore,
+  wish: DrawingWish,
+  pictures: ReadonlyArray<Picture | null>,
+): Promise<DrawingPlace | null> {
+  if (wish.keep) return wish.keep(pictures)
+  return pictures[0] && keepDrawing(store, pictures[0])
 }
 
 function tileSize(store: ProjectStore): Size {

@@ -14,7 +14,7 @@ export default async () => {
       await it.skip('needs GJS + a display: the page to draw a picture on')
       return
     }
-    const { lieIn, openPage, usual } = await import('./picture-page.probe.ts')
+    const { lieIn, openPage, plain, usual } = await import('./picture-page.probe.ts')
 
     await it('is drawn on by keys alone: dots, a line, the rubber, and back again', async () => {
       const page = openPage()
@@ -83,6 +83,64 @@ export default async () => {
         }
       })
     }
+
+    for (const [name, width, height, pixel] of [
+      ['a phone', 360, 610, 20],
+      ['a phone on its side', 580, 330, 18],
+      ['a tablet held upright', 696, 810, 28],
+      ['a large window', 1080, 680, 32],
+    ] as const) {
+      await it(`has room for a row of three pictures on ${name}`, async () => {
+        for (const letters of [1, 1.25]) {
+          const seen = await lieIn(width, height, letters, true)
+          expect({ ...seen, pixel: seen.pixel >= pixel }).toStrictEqual({ pixel: true, outOfSight: 0, small: 0 })
+        }
+      })
+    }
+
+    await it('has several pictures side by side, each with steps of its own', async () => {
+      const page = openPage(5, [{ name: 'Front' }, { name: 'Side' }, { name: 'Back' }])
+      expect(page.hasRow()).toBe(true)
+      page.keys('Left', 'space', 'Page_Down')
+      expect([page.at(), page.seen()[2], page.hasHint()]).toStrictEqual([1, '.....', true])
+      page.keys('Shift+Right', 'Ctrl+z', 'Ctrl+z')
+      expect(page.changed()).toStrictEqual([1, null, null])
+      page.keys('Page_Down', 'Page_Down', 'space')
+      expect([page.at(), page.changed()]).toStrictEqual([2, [1, null, 1]])
+      page.keys('Page_Up', 'Page_Up', 'Ctrl+z')
+      expect(page.changed()).toStrictEqual([null, null, 1])
+      page.close()
+    })
+
+    await it('ends the stroke on its picture when somebody goes to the next one', async () => {
+      const page = openPage(5, [{ name: 'Front' }, { name: 'Side' }])
+      page.fingerDown(1, 1)
+      page.keys('Page_Down')
+      page.finger.slideTo(1, 4)
+      page.finger.up()
+      expect([page.changed(), page.drawn()]).toStrictEqual([[1, null], 1])
+      page.close()
+    })
+
+    await it('never takes what lies below for a part of the picture', async () => {
+      const page = openPage(5, [{ below: plain(5, 200) }])
+      expect([page.hasRow(), page.changed()]).toStrictEqual([false, [null]])
+      page.pickAt(2, 2)
+      expect(page.colour()).toBe(usual(0, 2))
+      page.keys('Left', 'space', 'Ctrl+z')
+      expect(page.changed()).toStrictEqual([null])
+      page.close()
+    })
+
+    await it('tells a picture that was wiped from one nobody touched', async () => {
+      const page = openPage(5, [{ start: plain(5, 200) }, { start: plain(5, 100) }])
+      expect([page.hasHint(), page.changed()]).toStrictEqual([false, [null, null]])
+      page.startOver()
+      expect(page.changed()).toStrictEqual([0, null])
+      page.keys('Ctrl+z')
+      expect(page.changed()).toStrictEqual([null, null])
+      page.close()
+    })
 
     await it('shows what a finger hides, but not for a tap, and not once a pixel is as large as its tip', async () => {
       const page = openPage(16)

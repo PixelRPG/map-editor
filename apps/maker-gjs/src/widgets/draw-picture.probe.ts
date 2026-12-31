@@ -112,8 +112,8 @@ export async function drawFor(name: string) {
   await drawPicture(way.store, way.form, (pick) => (place = pick), {
     size,
     name,
-    async keep({ width, height }) {
-      kept.push(`${width}x${height}`)
+    async keep(pictures) {
+      kept.push(...pictures.map((picture) => (picture ? `${picture.width}x${picture.height}` : 'as it was')))
       return target
     },
   })
@@ -126,6 +126,47 @@ export async function drawFor(name: string) {
   const setsAfter = way.store.resource?.spriteSets.size
   way.close()
   return { isNamed, kept, isThere: place === target, isNothingElseNew: setsBefore === setsAfter }
+}
+
+/** A hat for a child, seen from three sides: draw one of them, go away in the middle, come back, and say "done". */
+export async function dress() {
+  const way = await openItemForm()
+  const kept: string[][] = []
+  const size = { width: 16, height: 16 }
+  const place = { spriteSetId: [...(way.store.resource?.spriteSets.keys() ?? [])][0], spriteId: 0 }
+  const drawHat = async (id = 'hat') => {
+    await drawPicture(way.store, way.form, () => {}, {
+      id,
+      size,
+      name: 'Child',
+      pictures: ['Front', 'Side', 'Back'].map((name) => ({ name })),
+      async keep(pictures) {
+        kept.push(pictures.map((picture) => (picture ? 'drawn' : 'as it was')))
+        return place
+      },
+    })
+    settle()
+    return find(way.visible() as Adw.Dialog, isPage) as PicturePage
+  }
+  const leave = async (page: PicturePage) => {
+    press(page, 'done')
+    await until(() => way.visible() === way.form)
+  }
+  await leave(await drawHat())
+  const isAsked = kept.length > 0
+  const page = await drawHat()
+  page.goTo(1)
+  draw(page, [1, 1], [5, 1])
+  ;(way.visible() as Adw.Dialog).force_close()
+  await until(() => way.visible() === way.form)
+  const boots = await drawHat('boots')
+  const areBootsEmpty = boots.changedPictures.every((picture) => !picture)
+  await leave(boots)
+  await leave(await drawHat())
+  const again = await drawHat()
+  const isGone = again.changedPictures.every((picture) => !picture)
+  way.close()
+  return { isAsked, areBootsEmpty, kept, isGone }
 }
 
 /** Leave with nothing drawn, then go away in the middle of drawing, and come back twice. */

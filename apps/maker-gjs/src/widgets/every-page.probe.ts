@@ -403,6 +403,10 @@ export async function seeDialogs(see: Look, size?: Size, twice = false, walk = n
     await open('item', () => act('edit-item', 'cookie'))
     await open('texts', () => game.openTexts('de'))
     await open('draw a picture', () => void drawPicture(parts._projectStore, window, () => {}))
+    await open('draw a hat', () => {
+      const pictures = ['Front', 'Side', 'Back'].map((name) => ({ name }))
+      void drawPicture(parts._projectStore, window, () => {}, { name: 'Child', pictures, keep: async () => null })
+    })
     await open('routine', () => act('edit-routine', 'cake-needs'))
     await open('credit', () => act('edit-credit', 'harvest-pictures'))
     await open('task', () => {

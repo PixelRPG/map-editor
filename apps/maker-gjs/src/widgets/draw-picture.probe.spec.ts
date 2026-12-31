@@ -44,6 +44,19 @@ export default async () => {
       )
 
       await it(
+        'takes several pictures at once, and keeps each until it is finished',
+        async () => {
+          expect(await probe.dress()).toStrictEqual({
+            isAsked: false,
+            areBootsEmpty: true,
+            kept: [['as it was', 'drawn', 'as it was']],
+            isGone: true,
+          })
+        },
+        LIMIT,
+      )
+
+      await it(
         'leaves nothing behind when nothing is drawn, and begins with what was not finished',
         async () => {
           expect(await probe.comeBack()).toStrictEqual({
@@ -56,6 +69,6 @@ export default async () => {
         LIMIT,
       )
     },
-    3 * LIMIT,
+    4 * LIMIT,
   )
 }
