@@ -1,4 +1,4 @@
-import { boundsOf } from '@pixelrpg/engine'
+import { boundsOf, type ObjectPlacement, sameJsonValue } from '@pixelrpg/engine'
 
 import type { GameFacts } from '../game-facts.ts'
 import { placeShown } from '../look-at-place.tool.ts'
@@ -21,13 +21,16 @@ const AROUND = 2
 export async function wherePlaced(
   bench: Workbench,
   { data, maps }: GameFacts,
-  { maps: changed, places, painted }: Difference,
+  { maps: changed, places, painted, sizes = [] }: Difference,
 ): Promise<{ readonly words: string[]; readonly pictures: NonNullable<Answer['pictures']> }> {
   const placed = Map.groupBy(
-    places.flatMap(({ mapId, after }) => (after ? [{ mapId, x: after.tileX, y: after.tileY }] : [])),
+    places.flatMap(({ mapId, before, after }) =>
+      after && !isOnlyNamed(before, after) ? [{ mapId, x: after.tileX, y: after.tileY }] : [],
+    ),
     ({ mapId }) => mapId,
   )
-  const made = new Set(changed.flatMap(({ id, after }) => (after ? [id] : [])))
+  // Another size is seen whole as well: only then one knows where the new edges are.
+  const made = new Set([...changed.flatMap(({ id, after }) => (after ? [id] : [])), ...sizes.map(({ mapId }) => mapId)])
   const byMap = [...new Set([...made, ...painted.filter(isSeen).map(({ mapId }) => mapId), ...placed.keys()])].slice(
     0,
     MAPS,
@@ -58,6 +61,12 @@ export async function wherePlaced(
     },
     { projectData: structuredClone(data), mapData: (id) => structuredClone(mapData(id)) },
   )
+}
+
+/** Whether a door only got the new name of its map, which one does not see. */
+function isOnlyNamed(before: ObjectPlacement | null, after: ObjectPlacement): boolean {
+  const unnamed = ({ inline, ...rest }: ObjectPlacement) => ({ ...rest, inline: { ...inline, name: '', names: {} } })
+  return before !== null && sameJsonValue(unnamed(before), unnamed(after))
 }
 
 const isSeen = ({ cells }: PaintChange) => cells.length > 0

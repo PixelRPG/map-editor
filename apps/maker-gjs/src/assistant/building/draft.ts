@@ -3,6 +3,7 @@ import {
   isLocalizedText,
   listedLocales,
   type LocalizedText,
+  type MapBounds,
   type MapData,
   newText,
   type TextLanguages,
@@ -14,6 +15,16 @@ import { mapReferenceFor, uniqueMapId } from '../../services/project-store-maps.
 import type { GameFacts } from '../game-facts.ts'
 import { refuse, shown } from './faults.ts'
 
+/** A map that goes, or with `to` the part of it that lies outside of that. */
+export interface GoingLast {
+  readonly mapId: string
+  readonly to?: MapBounds
+  /** Whoever asked knows that what is on it goes along. */
+  readonly withAll: boolean
+  /** Where in the call it was asked for. */
+  readonly at: string
+}
+
 /** A copy of the game that one call is worked out on. The game itself is not touched before all of it fits. */
 export class Draft implements GameFacts {
   readonly data: GameProjectData
@@ -23,6 +34,8 @@ export class Draft implements GameFacts {
   readonly notes: string[] = []
   /** The ids of the maps this call makes. */
   readonly newMaps = new Set<string>()
+  /** What goes at the end of the call, once all else in it is done, see `maps-that-go.ts`. */
+  readonly goingLast: GoingLast[] = []
 
   constructor(
     { data, maps }: GameFacts,

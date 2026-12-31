@@ -1,6 +1,7 @@
 import {
   AddLayerCommand,
   copyTileSprite,
+  isInBounds,
   type LayerData,
   type MapData,
   PaintCellsCommand,
@@ -36,8 +37,9 @@ export function paintedBetween(before: MapData, after: MapData): PaintChange | n
     const [was, is] = [before, after].map(({ layers }) => cellsOf(layers.find(({ id }) => id === layerId)?.sprites))
     return [...new Set([...was.keys(), ...is.keys()])].flatMap((key): LayeredCell[] => {
       const [previousSprites, sprites] = [was, is].map((all) => (all.get(key) ?? []).map(copyTileSprite))
-      if (sameCellSprites(previousSprites, sprites)) return []
       const [tileX, tileY] = key.split(',').map(Number)
+      // What lay on a part that is cut off goes with it.
+      if (sameCellSprites(previousSprites, sprites) || !isInBounds(after, tileX, tileY)) return []
       return [{ layerId, tileX, tileY, sprites, previousSprites }]
     })
   })

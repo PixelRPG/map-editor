@@ -1,5 +1,7 @@
 import GLib from '@girs/glib-2.0'
 
+import { DeletedParts, type DeletedPartsDisk } from '../services/deleted-parts.ts'
+import { deletedPartsDisk } from '../services/deleted-parts.disk.ts'
 import { askOpenApp, doForFigure, type FigureDeed, type FigureOutcome } from '../services/figure-door.ts'
 import { FolderDigest } from '../services/folder-digest.ts'
 import { GameHolds, type Refused } from '../services/game-holds.ts'
@@ -28,6 +30,8 @@ export class GameOnDisk {
   private mayWrite = false
   /** The texts that wait to be written, by their file, while {@link atOnce} runs; `null` for a file that goes. */
   private held: Map<string, string | null> | null = null
+  /** What is kept of deleted parts, or not any more, once the files are written. */
+  private heldParts: (() => void)[] | null = null
   private readonly digest = new FolderDigest()
   private seen: string | null = null
 
@@ -87,7 +91,9 @@ export class GameOnDisk {
   async atOnce<T>(work: () => Promise<T>, isTry = false): Promise<T> {
     const { store } = this
     const [held, maps] = [new Map<string, string | null>(), new Set<string>()]
+    const parts: (() => void)[] = []
     this.held = held
+    this.heldParts = parts
     const forget = store.on('closed-map-edited', ({ mapId }) => maps.add(mapId))
     let isWritten = false
     try {
@@ -105,16 +111,34 @@ export class GameOnDisk {
     } finally {
       forget()
       this.held = null
-      if (!isWritten) this.current = null
+      this.heldParts = null
+      if (isWritten) for (const keep of parts) keep()
+      else this.current = null
     }
   }
 
   private async read(): Promise<void> {
     const project = await loadProjectAsAtlas(this.path)
     if (!project.resource.data) throw new Error(`The game at ${this.path} cannot be read.`)
-    const store = new ProjectStore(this.guarded(DEFAULT_PROJECT_STORE_IO))
+    const store = new ProjectStore(
+      this.guarded(DEFAULT_PROJECT_STORE_IO),
+      new DeletedParts(this.guardedParts(deletedPartsDisk())),
+    )
     store.setProject(project)
     this.current = store
+  }
+
+  /** The place the maker reads: what goes here can be brought back there. */
+  private guardedParts(disk: DeletedPartsDisk): DeletedPartsDisk {
+    const only = (write: () => void) => {
+      if (this.heldParts) this.heldParts.push(write)
+      else if (this.mayWrite) write()
+    }
+    return {
+      ...disk,
+      write: (path, part, picture) => only(() => disk.write(path, part, picture)),
+      remove: (path, kind, id) => only(() => disk.remove(path, kind, id)),
+    }
   }
 
   private guarded(io: ProjectStoreIo): ProjectStoreIo {

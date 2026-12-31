@@ -1,9 +1,10 @@
-import { findArrivals, MapFormat, type MapData, resolvePlacementDefinition, sameJsonValue } from '@pixelrpg/engine'
+import { MapFormat, type MapData, resolvePlacementDefinition, sameJsonValue } from '@pixelrpg/engine'
 
 import { isSameRoom } from '../../services/room-behind.ts'
 import type { MapChange, WholeMap } from './difference.ts'
 import type { Draft } from './draft.ts'
 import { paintedBetween } from './painted.ts'
+import { wayTold, waysTo } from './ways-to.ts'
 
 /**
  * Takes a map that a call made out of `draft` again, or puts one back that an
@@ -19,7 +20,7 @@ export function takeMapBack(draft: Draft, { id, before, after }: MapChange, name
   if (!now) return []
   const called = `the map ${draft.data.maps.find((one) => one.id === id)?.name ?? id}`
   const more = moreOn(MapFormat.open(JSON.stringify(after.data)), now, draft)
-  const doors = doorsInto(id, draft)
+  const doors = [...new Set(waysTo(id, draft).map(wayTold))]
   const lines = [
     ...(more.length > 0
       ? [`On ${called} there is more since "${name}", and it would go with it: ${more.join(' · ')}.`]
@@ -53,20 +54,4 @@ function moreOn(made: MapData, now: MapData, { data }: Draft): string[] {
   const tiles = new Set(paintedBetween(made, now)?.cells.map(({ tileX, tileY }) => `${tileX},${tileY}`)).size
   const told = [...things, ...(tiles > 0 ? [`${tiles} painted ${tiles === 1 ? 'tile' : 'tiles'}`] : [])]
   return told.length > 0 ? told : ['something else was changed on it']
-}
-
-/** Whatever takes the hero to `mapId` from elsewhere: a door, a talk, an item, a scene. */
-function doorsInto(mapId: string, { data, maps }: Draft): string[] {
-  const from = findArrivals(data, maps).flatMap((one) =>
-    one.mapId === mapId && one.from?.mapId !== mapId ? [one.from] : [],
-  )
-  const told = from.map((one) => {
-    const placement = maps
-      .find(({ id }) => id === one?.mapId)
-      ?.objectPlacements?.find(({ id }) => id === one?.placementId)
-    if (!placement) return 'an item or a scene'
-    const thing = resolvePlacementDefinition(placement, data.entityLibrary ?? [])
-    return `"${thing?.name}" at ${one?.mapId} ${placement.tileX},${placement.tileY}`
-  })
-  return [...new Set(told)]
 }

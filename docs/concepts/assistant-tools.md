@@ -107,6 +107,16 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **A new map lies in World beside the map that a door leads there from**, as near to that door as there is room; without a door, near the middle of the world. It is saved as far from the others as is usual there, or the whole world would be drawn farther apart (`newInWorld`, [Where World draws the maps](editor-architecture.md#where-world-draws-the-maps)).
 - **The undo of a new map takes the map away.** Has somebody built on it since, or put a door to it, it is refused and the answer lists what would go with it (`map-taken-back.ts`). Files go last, when all others are written.
 
+### Names and sizes, and a map that goes
+
+`{"change": "Mill", "name": {"en": "Old mill", "de": "Alte Mühle"}, "size": {"left": 4, "top": -2}}` changes a map, `{"change": "game", "name": "…"}` the name of the game, and `{"remove": "Mill"}` takes a map away.
+
+- **The room comes first, and what is cut off goes last** (`sizes.ts`), whatever the order in the call. So one builds on the new part in the call that makes it, and whoever stands on a part that goes can walk off it. It is the resize of the maker (`ResizeMapCommand`): the ground goes on at the new edge, and everything keeps its column and row. A size as `24x14` changes the right and lower side.
+- **Nothing goes unasked** (`maps-that-go.ts`). A map that goes, or a part of one, is refused with who stands there, how much is painted and which doors would go; `"with_all": true` says that this is meant. Doors to a map that goes are taken along. What is no mere door, a talk, an item or a scene that leads there, is named, and the call has to lead it elsewhere; so it is with the start of the hero, and with the ways that come out on a part that is cut off.
+- **A door called as its map** gets the new name too, and does not count when a name is looked for: `"remove": "Mill"` means the map, and with `at` the door there. The call that gives a map another name understands both.
+- **A map that goes is a deleted map of the maker**, for 30 days, like one the person deleted: they may know nothing of `build`. It is off that list once it is back. The undo of the call that made a map keeps nothing, for nobody deleted it; the undo of an undo does. The list is written only after the files of the game are (`GameOnDisk.atOnce`), so a call that is refused or only tried leaves nothing there. It is in the data folder of the person, `pixelrpg/kept`, where the maker of this workspace reads it. An installed maker has a data folder of its own and does not list it, and the answer says so. People, things, items and tasks that `build` removes, and a part that is cut off, come back by its undo only.
+- **The undo gives back** the tiles, the people and the named areas of a part that went. It is refused when the map got another size since, or when somebody built on the new part.
+
 ### Where a game begins, and how it ends
 
 `{"begin": ["Mill", 3, 4, "up"], "has": "Lamp", "gold": 5, "talk": "Where am I?"}` says where the hero begins, with what, and what is said then (`beginning.ts`).
@@ -173,4 +183,4 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Painting a map that is there | landed |
 | New maps, doors both ways, rooms | landed |
 | Where a game begins, what the hero has then, and how it ends | landed (`beginning.ts`) |
-| Changing the size of a map, its name, and removing one | planned |
+| Names of maps and of the game, other sizes for a map, and removing one | landed (`map-edits.ts`, `sizes.ts`, `maps-that-go.ts`) |

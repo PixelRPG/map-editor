@@ -11,8 +11,11 @@ import {
 import { Refusal } from '../tool.ts'
 import type { Changed, Difference } from './difference.ts'
 import type { Draft } from './draft.ts'
+import type { Sheets } from './map-canvas.ts'
 import { takeMapBack } from './map-taken-back.ts'
+import { calledNow, renameIn } from './names-changed.ts'
 import { unpaint } from './painted.ts'
+import { takeRoom, uncut } from './sizes.ts'
 
 type Entry = { readonly id: string; readonly name?: unknown; readonly title?: unknown }
 
@@ -23,8 +26,9 @@ type Entry = { readonly id: string; readonly name?: unknown; readonly title?: un
  */
 export function takeBack(
   draft: Draft,
-  { records, maps: whole = [], places, painted, systems, start }: Difference,
+  { records, maps: whole = [], places, painted, systems, start, sizes = [], names = [] }: Difference,
   name: string,
+  sheets: Sheets,
 ): void {
   const { data, maps } = draft
   const later = new Set<string>()
@@ -42,6 +46,15 @@ export function takeBack(
     if (isBroken(next) && !isBroken(now)) later.add(called)
     return list.map((one) => (one === now ? next : one))
   }
+  const resized = sizes.flatMap((size) => {
+    const map = maps.find(({ id }) => id === size.mapId)
+    return map ? [{ map, size }] : []
+  })
+  const ofThatSize = resized.filter(({ map, size }) => {
+    const isSo = uncut(map, size, sheets)
+    if (!isSo) later.add(`the size of ${map.id}`)
+    return isSo
+  })
   for (const { list, id, ...change } of records) {
     const entries = (data[list] ?? []) as Entry[]
     const next = without(entries, id, change as Changed<Entry>, nameOf(change.after ?? change.before, draft))
@@ -56,6 +69,14 @@ export function takeBack(
     const map = maps.find((one) => one.id === change.mapId)
     const tiles = map ? unpaint(map, change) : 0
     if (tiles > 0) later.add(`${tiles} ${tiles === 1 ? 'tile' : 'tiles'} of ${change.mapId}`)
+  }
+  for (const { map, size } of ofThatSize) {
+    if (!takeRoom(map, size, sheets)) later.add(`what is on the new part of ${map.id}`)
+  }
+  for (const { mapId, before, after } of names) {
+    const now = calledNow(data, mapId, draft.languages)
+    if (now !== null && sameJsonValue(now, after)) renameIn(draft, mapId, before)
+    else if (now !== null && !sameJsonValue(now, before)) later.add(`the name of ${mapId ?? 'the game'}`)
   }
   for (const [id, { enabled }] of Object.entries(systems?.after ?? {})) {
     const was = systems?.before?.[id]?.enabled
@@ -74,7 +95,9 @@ export function takeBack(
   const onMaps = toGo.flatMap((change) => takeMapBack(draft, change, name))
   if (later.size === 0 && onMaps.length === 0) return
   const mend =
-    onMaps.length > 0 ? 'let the person delete the map in the maker' : 'make it as it should be with "change"'
+    onMaps.length > 0
+      ? 'take the map away as it is with "remove" and "with_all"'
+      : 'make it as it should be with "change"'
   const again = `The same was changed again since "${name}": ${[...later].join(', ')}. `
   throw new Refusal(
     `${onMaps.map((line) => `${line}\n`).join('')}${later.size > 0 ? again : ''}Take that back first, or ${mend}.`,
