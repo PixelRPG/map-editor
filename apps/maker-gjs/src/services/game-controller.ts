@@ -24,6 +24,8 @@ import { gettext as _ } from 'gettext'
 import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import { GdkSpriteSetResource } from '@pixelrpg/gjs'
+import { drawClothes } from './draw-clothes.ts'
+import { clearDrawings } from './drawn-in-form.ts'
 import { giveStarterWords } from './starter-words.ts'
 import { readBlankStarter } from './templates.ts'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
@@ -255,6 +257,11 @@ export class GameController {
       mendOldBridges: () => {
         const offer = mendOldBridges(this.store, starterOf)
         if (offer) host.reportBridgesOpen(offer)
+      },
+      drawClothes: (parent, wish, onDrawn) => void drawClothes(this.store, parent, wish, onDrawn),
+      clearDrawings: (project, drawn, worn) => {
+        // A copy of a game has the same ids.
+        if (this.store.resource === project) clearDrawings(this.store, drawn, worn)
       },
       givePictures: (kind) => void this._givePictures(host, kind),
       setStartMap: (mapId) => {

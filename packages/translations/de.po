@@ -577,6 +577,11 @@ msgid_plural "%n pictures"
 msgstr[0] "%n Bild"
 msgstr[1] "%n Bilder"
 
+#. Translators: the name of a picture of clothes: the item, and in brackets who it was drawn for. "Hat (Child)".
+#, javascript-format
+msgid "%s (%s)"
+msgstr "%s (%s)"
+
 #, javascript-format
 msgid "%s (you)"
 msgstr "%s (du)"
@@ -1422,6 +1427,11 @@ msgstr "Axt Äxte Beil"
 msgid "Back"
 msgstr "Zurück"
 
+#. Translators: what a picture of clothes shows, on a small button: somebody seen from behind.
+msgctxt "side of a figure"
+msgid "Back"
+msgstr "Hinten"
+
 #, javascript-format
 msgid "Back to %s"
 msgstr "Zurück zu %s"
@@ -2053,6 +2063,9 @@ msgstr "Trotzdem schließen"
 
 msgid "Close inspector"
 msgstr "Inspektor schließen"
+
+msgid "Clothes"
+msgstr "Kleidung"
 
 msgid "Clothes and armour"
 msgstr "Kleidung und Rüstung"
@@ -2890,6 +2903,11 @@ msgstr "Von Kachel zu Kachel"
 #. Translators: shown above the list of a thing's states.
 msgid "From top to bottom: what is true first counts."
 msgstr "Von oben nach unten: Was zuerst stimmt, gilt."
+
+#. Translators: what a picture of clothes shows, on a small button: somebody seen from the front.
+msgctxt "side of a figure"
+msgid "Front"
+msgstr "Vorne"
 
 msgid "Fruit apple apples vegetables"
 msgstr "Obst Apfel Äpfel Frucht Früchte Gemüse"
@@ -6142,6 +6160,11 @@ msgstr "Erscheint, wenn"
 
 msgid "Shutters shutter"
 msgstr "Fensterladen Fensterläden"
+
+#. Translators: what a picture of clothes shows, on a small button: somebody seen from the side.
+msgctxt "side of a figure"
+msgid "Side"
+msgstr "Seite"
 
 msgid "Sign"
 msgstr "Schild"
