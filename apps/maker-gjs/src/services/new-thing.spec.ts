@@ -454,10 +454,11 @@ export default async () => {
   })
 
   await describe('new thing — a system that is off', async () => {
-    await it('offers Enemy, Something to carry, Shop and Inn last, saying what they turn on', async () => {
+    await it('offers Enemy, what is carried or breaks, Shop and Inn last, saying what they turn on', async () => {
       const offered = offeredTemplates(newGame())
-      expect(offered.slice(-3).map((t) => [t.id, t.turnsOn?.id])).toStrictEqual([
+      expect(offered.slice(-4).map((t) => [t.id, t.turnsOn?.id])).toStrictEqual([
         ['carriable', 'carrying'],
+        ['breakable', 'carrying'],
         ['shop', 'economy'],
         ['inn', 'economy'],
       ])

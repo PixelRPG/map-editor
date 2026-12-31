@@ -177,7 +177,7 @@ a start.
 |---|---|---|
 | `world.flags` | `FlagSystem` | `FLAG_SET` without a `thing` |
 | `world.things[placementId][flagId]` | `FlagSystem` | `FLAG_SET` carrying `thing` |
-| `world.removedThings` | `PresenceSystem` | `THING_REMOVED` (emitted by `ItemPickupSystem` for the placement it consumed, by `EventActionSystem` for whoever [goes away](action-sequencer.md#somebody-goes-away), and by `DefeatSystem` for an enemy that does not come back; `TriggerSystem` emits it for one with a [list on its defeat](action-sequencer.md#lists-on-a-defeat), when that list begins) |
+| `world.removedThings` | `PresenceSystem` | `THING_REMOVED` (emitted by `ItemPickupSystem` for the placement it consumed, or the broken thing that was in, by `EventActionSystem` for whoever [goes away](action-sequencer.md#somebody-goes-away), and by `DefeatSystem` for an enemy that does not come back; `TriggerSystem` emits it for one with a [list on its defeat](action-sequencer.md#lists-on-a-defeat), when that list begins) |
 | `world.defeatedOnce` | `TriggerSystem` | a list on a defeat with `once` begins |
 | `world.doneOnce` | `EventActionSystem`, `TriggerSystem` | an `auto` list with `once` begins (`<placement id>`), or an action with `once` runs for a thing on the map (`<placement id>/<action id>`, with the routine's id between them inside a routine) |
 | `world.wentOff` | `TriggerSystem`, each for its own map | an `auto` list begins, a `once` trigger fires; the list of a map is emptied when a visit to it begins |
@@ -194,7 +194,7 @@ a start.
 | `players[id].answers` | `FlagSystem` | `QUESTION_ANSWERED` ([an answer](game-systems.md#a-condition-about-an-answer)). Like `talkedTo` it needs no newer record version |
 | `players[id].components` | `captureSnapshot`, for every hero; `SeatedHeroesSystem` when a hero goes | read from the hero by the spec's `save.read` |
 | `world.components` | `captureSnapshot` | read from the placed things; no component declares `'world'` yet |
-| `world.components[placementId].carriable` | `CarrySystem`, `MoveRouteSystem` (`rememberTile`) | a thing is lifted, put down or gives way, and while its hero walks: `{ tileX, tileY, homeX, homeY }`, where it is or would be put, and where the map had it ([carrying](game-systems.md#carrying-things)). Gone once it is home. It needs no newer record version: an older save has no such key and an older build keeps it |
+| `world.components[placementId].carriable` | `CarrySystem`, `MoveRouteSystem` (`rememberTile`) | a thing is lifted, put down, breaks or gives way, and while its hero walks: `{ tileX, tileY, homeX, homeY }`, where it is or would be put, and where the map had it ([carrying](game-systems.md#carrying-things)). Gone once it is home. It needs no newer record version: an older save has no such key and an older build keeps it |
 
 **The host owns `world`.** In a session with peers, the host is the only peer that writes
 `world.flags`, `world.things`, `world.removedThings`, `world.defeatedOnce`, `world.doneOnce`, `world.wentOff`, `world.mapMusic`, `world.mapMood` and `world.components`; other peers receive the result. The same goes for every player's half, `players[id]`: whoever plays along sends what

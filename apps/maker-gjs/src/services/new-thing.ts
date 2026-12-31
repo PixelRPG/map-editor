@@ -227,7 +227,9 @@ export function thingToHide(data: GameProjectData, maps: readonly MapData[], ite
   const usages = findItemUsages(data, maps).get(itemId) ?? []
   const placed = new Set(maps.flatMap(({ objectPlacements = [] }) => objectPlacements.map(({ defId }) => defId)))
   const lies = usages.filter(({ via }) => via === 'item-component')
-  const isGiven = usages.some(({ via }) => via === 'give-item' || via === 'hostile-drop' || via === 'shop')
+  const isGiven = usages.some(
+    ({ via }) => via === 'give-item' || via === 'hostile-drop' || via === 'inside' || via === 'shop',
+  )
   if (isGiven || lies.some(({ mapId, owner }) => mapId !== null || placed.has(owner.id))) return null
   return lies[0]?.owner.id ?? null
 }

@@ -26,6 +26,18 @@ export const stone = (id: string, at: Tile, ...more: readonly unknown[]) => ({
   components: [{ type: 'collision' }, { type: 'trigger', on: 'action-button' }, { type: 'carriable' }, ...more],
 })
 
+/** One that breaks when it is thrown, with an apple in it. */
+export const pot = (id: string, at: Tile, ...more: readonly { readonly type: string }[]) => ({
+  id,
+  at,
+  components: [
+    { type: 'collision' },
+    { type: 'trigger', on: 'action-button' },
+    { type: 'carriable', breaks: true, dropItemId: 'apple' },
+    ...more,
+  ],
+})
+
 /** What a device shows of the things that can be carried, whether it leads or not. */
 export function thingsOf(scene: MapScene) {
   const thing = (placementId: string): Actor | null => bodyOf(scene, { placementId })

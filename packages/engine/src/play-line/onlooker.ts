@@ -96,6 +96,7 @@ const MOMENTS: ReadonlySet<EngineEvent> = new Set([
   EngineEvent.PLAY_SFX_REQUESTED,
   EngineEvent.ATTACK_SWUNG,
   EngineEvent.THING_THROWN,
+  EngineEvent.THING_BROKE,
   EngineEvent.DAMAGE_DEALT,
   EngineEvent.ITEM_PICKED_UP,
 ])

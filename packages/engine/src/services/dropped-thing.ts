@@ -6,7 +6,7 @@ import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { buildInRun } from './presence.ts'
 
 /**
- * A pickup on the ground where an enemy fell. Whoever calls adds it to the scene.
+ * A pickup on the ground, where an enemy fell or a thing broke. Whoever calls adds it to the scene.
  *
  * Built through the ordinary spawn pipeline from an INLINE definition,
  * so the drop gets the same graphic, tile transform and `item` + walk-
@@ -18,9 +18,8 @@ import { buildInRun } from './presence.ts'
  * id, so this resolves it against the entity library: an author who
  * makes a `heart` entity with a `visual` gets a heart on the ground,
  * and its `item` / `trigger` components are only filled in when it
- * carries none. Without a match the drop is the bare pair, which in
- * runtime mode renders nothing; a placeholder icon here would hide that
- * the author has made no such thing.
+ * carries none. Without a match the drop is the bare pair, and
+ * `DroppedLookSystem` gives it the picture of the item.
  */
 export function buildDroppedThing(
   scene: Scene,

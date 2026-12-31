@@ -1,7 +1,8 @@
 /**
  * Two or three who lift, carry, throw and put down whatever comes to their mind, between walls, water, doors,
  * hits, saves and people who walk about. **Nothing may ever be lost**: after every step each
- * thing is in one pair of hands or on a tile one can walk to, and the save record says so.
+ * thing is in one pair of hands or on a tile one can walk to, and the save record says so. A pot that
+ * broke leaves what was in it where one can walk to, and that comes out of it only once.
  *
  * The same seeds each time, so that nobody's change is red by chance; `PIXELRPG_SEEDS=100-106`
  * takes others, and `PIXELRPG_AT_RANDOM=carryThree` only that case (`scripts/random-games.mjs`).
@@ -10,6 +11,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { Buttons, Keys } from 'excalibur'
 import {
+  GameSaveStateComponent,
   PlacementIdComponent,
   PlayerActorComponent,
   TeleportComponent,
@@ -17,8 +19,10 @@ import {
 } from '../components/index.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { EngineEvent } from '../types/index.ts'
+import { isBroken } from '../services/breaking.ts'
 import { tilePropertiesAt } from '../services/tile-surface.ts'
-import { carryField, stone } from './carry-rig.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { carryField, pot, stone } from './carry-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { door, plate, SECOND, THIRD } from './seated-rig.ts'
 import { say } from './talk-rig.ts'
@@ -33,23 +37,28 @@ type Case = keyof typeof CASES
 type Game = Awaited<ReturnType<typeof carryField>>
 
 const TURNS = 120
-/** `#` a wall, `o` a thing to carry, `D` a door, `S` a sign, `G` a gate that comes and goes, `P` somebody who walks about, `_` a plate, `~` water. The room at the lower left is walled up: nothing may get in there. */
+/** `#` a wall, `o` a thing to carry, `b` one that breaks and has something in it, `D` a door, `S` a sign, `G` a gate that comes and goes, `P` somebody who walks about, `_` a plate, `~` water. The room at the lower left is walled up: nothing may get in there. */
 const PLAN = [
-  '..o.#.....~~~',
+  '..o.#...b.~~~',
   '....#.o.S.~~~',
   '.D..o...._~~~',
   '....#...D.~~~',
   '###.#..P..~~~',
-  '..#.#.....~~~',
+  '..#.#.b...~~~',
   '..#...o...~~~',
   '..####.##.~~~',
   '..#..o..#o~~~',
-  '..#.....G.~~~',
+  '..#.b...G.~~~',
 ]
 const at = (sign: string): Tile[] =>
   PLAN.flatMap((row, y) => [...row].flatMap((cell, x): Tile[] => (cell === sign ? [[x, y]] : [])))
 const START: Tile = [6, 4]
-const STONES = at('o').map((tile, i) => stone(`stone-${i}`, tile))
+const STONES = [
+  ...at('o').map((tile, i) => stone(`stone-${i}`, tile)),
+  ...at('b').map((tile, i) => pot(`pot-${i}`, tile)),
+]
+const POTS = at('b').map((_, i) => `pot-${i}`)
+const isPot = (id: string) => id.startsWith('pot-')
 const HOME = new Map(STONES.map(({ id, at: tile }) => [id, tile]))
 const TOWARD = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as const
 const SIDES = Object.keys(TOWARD) as (keyof typeof TOWARD)[]
@@ -131,14 +140,37 @@ function reachedFrom(starts: readonly Tile[], shut: ReadonlySet<string>): Set<st
   return found
 }
 
-/** What is wrong now; nothing in a game as it should be. */
-function faultsOf(game: Game): string[] {
+/** What is in pieces or was taken for good, and how many apples there are: each pot gives its one once. */
+function potsOf(game: Game) {
+  const store = SessionState.get(game.scene(), GameSaveStateComponent)
+  const bags = Object.values(store?.players ?? {}).map(({ bag }) => bag.apple ?? 0)
+  return {
+    removed: (store?.world.removedThings ?? []).filter(isPot),
+    broken: POTS.filter((id) => isBroken(game.scene(), id)),
+    apples: bags.reduce((sum, count) => sum + count, 0),
+  }
+}
+
+/** What is wrong now; nothing in a game as it should be. `isNewVisit`: somebody has just come to the map. */
+function faultsOf(game: Game, isNewVisit: boolean): string[] {
   const faults: string[] = []
   const players = game.engine.seats.map(({ playerId }) => playerId).filter((playerId) => game.find(playerId))
   const hands = players.map((playerId) => game.carried(playerId)).filter((id) => id !== null)
   const ways = reached(game)
   const taken = new Set<string>()
+  const { removed, broken, apples } = potsOf(game)
+  if (apples !== removed.length) faults.push(`${apples} apples out of ${removed.length} pots`)
+  if (isNewVisit && broken.length > 0) faults.push(`${broken} is in pieces from the start`)
   for (const [id, home] of HOME) {
+    if (removed.includes(id) || broken.includes(id)) {
+      const inside = game.tileOfThing(`drop:${id}`)
+      if (game.thing(id)) faults.push(`${id} is there though it broke`)
+      if (game.recorded(id)) faults.push(`${id} is in pieces, and the record has it on ${game.recorded(id)}`)
+      if ((inside !== null) !== !removed.includes(id)) faults.push(`what was in ${id} is on ${inside}`)
+      if (inside && !ways.has(inside.join())) faults.push(`nobody gets to what was in ${id} on ${inside}`)
+      if (inside) taken.add(inside.join())
+      continue
+    }
     const tile = game.tileOfThing(id)
     const held = hands.filter((one) => one === id).length
     if (!game.thing(id)) faults.push(`${id} is gone`)
@@ -167,8 +199,10 @@ async function play(seed: number, name: Case) {
   const others: readonly string[] = CASES[name]
   const game = await begin(others)
   const log: string[] = []
-  const count = { lifts: 0, throws: 0, putDowns: 0, doors: 0, loads: 0 }
+  const count = { lifts: 0, throws: 0, breaks: 0, finds: 0, putDowns: 0, doors: 0, loads: 0 }
   game.engine.events.on(EngineEvent.THING_THROWN, () => count.throws++)
+  game.engine.events.on(EngineEvent.THING_BROKE, () => count.breaks++)
+  game.engine.events.on(EngineEvent.THING_REMOVED, () => count.finds++)
   let kept: SaveFile | null = null
   const seated = () => game.engine.seats.map(({ playerId }) => playerId)
   const tap = (playerId: string, button: 'action' | 'attack') => {
@@ -196,11 +230,18 @@ async function play(seed: number, name: Case) {
       if (thing && isFree && '.o'.includes(PLAN[y]?.[x] ?? '#')) game.stand(playerId, [x, y], side)
       return deeds.use(playerId)
     },
+    // They go and take what was in it.
+    find: (playerId) => {
+      const tile = game.tileOfThing(`drop:${one(POTS)}`)
+      if (tile) game.step(playerId, [tile[0], tile[1]])
+    },
     strike: (playerId) => {
       const before = game.carried(playerId)
       tap(playerId, 'attack')
       if (before && !game.carried(playerId)) count.putDowns++
     },
+    // On their way they often miss them.
+    leave: (playerId) => game.step(playerId, one(at('D'))),
     hurt: (playerId) => game.hurt(playerId, 1 + below(2)),
     both: () => {
       // Everybody presses in the same moment.
@@ -243,24 +284,28 @@ async function play(seed: number, name: Case) {
     'both',
     'strike',
     'strike',
+    'find',
+    'find',
     'hurt',
     'wait',
   ]
-  const seldom = ['save', 'load', 'seats', 'stop']
+  const seldom = ['leave', 'save', 'load', 'seats', 'stop']
   const faults: string[] = []
   for (let turn = 0; turn < TURNS && faults.length === 0; turn++) {
     const [who, what] = [one(seated()), below(12) === 0 ? one(seldom) : one(often)]
     log.push(`${turn}: ${who} ${what}`)
     await deeds[what](who)
+    let isNewVisit = what === 'stop'
     game.frame(2)
     await game.arrived()
     if (game.scene().mapResource.mapData.id !== 'room') {
       count.doors++
+      isNewVisit = true
       const spawnOverride = { tileX: 6, tileY: 3 }
       await game.engine.loadMap('room', { keepRuntimeMode: true, spawnOverride })
       game.frame(2)
     }
-    faults.push(...faultsOf(game))
+    faults.push(...faultsOf(game, isNewVisit))
   }
   log.push(JSON.stringify(count))
   return { faults, log, count }
@@ -287,7 +332,7 @@ export default async () => {
     }
     const asked = process.env.PIXELRPG_AT_RANDOM ?? ''
     for (const name of casesOf(asked)) {
-      const sum = { lifts: 0, throws: 0, putDowns: 0, doors: 0, loads: 0 }
+      const sum = { lifts: 0, throws: 0, breaks: 0, finds: 0, putDowns: 0, doors: 0, loads: 0 }
       for (let seed = FROM; seed <= (TO ?? FROM); seed++) {
         await it(
           `${name} (seed ${seed})`,

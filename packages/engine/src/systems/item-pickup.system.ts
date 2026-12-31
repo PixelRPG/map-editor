@@ -1,5 +1,5 @@
 import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
-import { ItemComponent, PlacementIdComponent } from '../components/index.ts'
+import { DroppedThingComponent, ItemComponent, PlacementIdComponent } from '../components/index.ts'
 import { isDeclaredItem } from '../services/declared-item.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -51,7 +51,8 @@ export class ItemPickupSystem extends System {
         if (!item) return
 
         this.grant(item, playerId)
-        const placementId = entity.get(PlacementIdComponent)?.id
+        // What was in a thing that broke is no more in it from now on.
+        const placementId = entity.get(DroppedThingComponent)?.thing.from ?? entity.get(PlacementIdComponent)?.id
         if (placementId) this.events.emit(EngineEvent.THING_REMOVED, { placementId })
         entity.kill()
         scene.world.entityManager.removeEntity(entity)
