@@ -30,6 +30,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 - **The answer is the feedback.** Letters with rulers, the colours, the size beside the hero, how it stands out from the ground, and what may be wrong. With pictures also the grid, the look on the ground of the game beside the hero, and with `on_map` a place on a real map ([`stage.md`](stage.md)). No second call to see what the first one did.
 - **Hints are about the last step.** At most three, and only what that step brought; `look_at_pictures` tells all. A hint is no fault: a white pixel may be a glint.
 - **One letter is one colour in all views**, so front, side and back are read and changed together. What lies underneath is shown in the same letters.
+- **For a figure the answer says where the game sees head, hand and feet**, for a sword and a hat go there. The engine asks the picture each time (`services/figure-points.ts`) and nothing is stored, so a hand in a wrong place is mended by drawing.
 - **A refusal says where, what was expected and what is there**, and nothing was changed. A field nobody knows is refused, too: the model would take it for done.
 - **Rows may come back as they were read**, with `7| ` in front and `,` for what lies underneath. The number has to be the right one.
 - **One call after the other.** Two steps on one paper at once would both begin from the same state.
@@ -48,7 +49,6 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 | Changing a picture that is there, as a proposal a person says yes to | planned, waits for `__project/spriteset.pixels` |
 | Clothes: a paper drawn on a figure becomes gear for it | planned |
 | Kept pictures as one Undo in the app, and an assistant that draws beside a person | planned |
-| Where hand, head and feet of a figure are | planned |
 | The credits say that a model helped | planned |
 | In the installed app, with a switch | planned; the program is built and not shipped |
 | Maps, people, talks and playing through the same tools | planned |

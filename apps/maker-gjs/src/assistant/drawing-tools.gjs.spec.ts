@@ -130,6 +130,29 @@ export default async () => {
         expect(text.includes(' 5| ...,,,,, ,,,,,...   ...oyggg ggggo...')).toBe(true)
       })
 
+      await it('say where the game sees head, hand and feet of a figure, also of one underneath', async () => {
+        const bench = await benchAt(harvestCopy())
+        const text = await textOf(bench, 'draw', FIGURE)
+        const lines = text.split('\n').filter((line) => line.startsWith('As a figure'))
+        expect(lines).toStrictEqual([
+          'As a figure: head from row 1, column 3-12; hand at row 12, column 3; feet on row 15.',
+          'As a figure: head from row 1, column 3-12; hand at row 12, column 12, behind the body; feet on row 15.',
+          'As a figure: head from row 1, column 3-12; hand at row 12, column 3; feet on row 15.',
+        ])
+        const hat = await textOf(bench, 'draw', {
+          paper: 'hat',
+          under: 'box',
+          colours: COLOURS,
+          views: { up: { dots: { w: 'row 1 column 5-9' } } },
+        })
+        expect(
+          hat.includes('As a figure underneath: head from row 1, column 3-12; hand at row 12, column 12, behind'),
+        ).toBe(true)
+        expect(
+          (await textOf(bench, 'draw', { paper: 'cup', colours: COLOURS, rows: FACE })).includes('As a figure'),
+        ).toBe(false)
+      })
+
       await it('store nothing of a step that is refused', async () => {
         const bench = await benchAt(harvestCopy())
         for (const input of [
