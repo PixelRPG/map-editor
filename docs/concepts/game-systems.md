@@ -183,7 +183,7 @@ The base layer's payload this round is the thing that makes the simple view able
 
 Several may play ([runtime-modes.md](runtime-modes.md#several-players-at-one-device)), and each has a bag, gold, hearts and gear of their own. Three words say whom a list means:
 
-- **The starter** set the list off: pressed the button, stepped on it, struck the last blow. Where nobody did it is the first player.
+- **The starter** set the list off: pressed the button, stepped on it, struck the last blow. Where nobody did, as with a list that begins by itself, it is the first player, or on a map they are not on the first by the seats of those who are (`EventActionSystem.firstHere`).
 - **The group** is everybody in the save record, also whoever has stopped playing, or a key would go home with them.
 - **The turn** reads on, answers and skips ([whose turn it is](runtime-modes.md#whose-turn-it-is)).
 
