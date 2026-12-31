@@ -3,6 +3,7 @@ import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import Pango from '@girs/pango-1.0'
 import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
@@ -32,6 +33,15 @@ import { fillPlaceholders } from '../../utils/placeholders.ts'
 
 const DIALOG_WIDTH = 720
 const DIALOG_HEIGHT = 640
+/** A phone on its side, or the keyboard on its screen. In px: what stands above the pictures is as high with any letters. */
+const LOW = 'max-height: 479px'
+/** A dialog with breakpoints has to say how small it gets. */
+const LEAST = { widthRequest: 300, heightRequest: 150 }
+/** Low, and wide enough for words in the header and for the set beside the search. */
+const LOW_AND_WIDE = `${LOW} and min-width: 480px`
+
+/** What the name of a set asks for, in characters; it gets more where there is room. */
+const SET_CHARS = 14
 
 /** The set the last picture was taken from, in whichever picker. */
 let lastSet: string | null = null
@@ -63,10 +73,11 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   const sheets = await Promise.all(options.sets.map((set) => options.load(set.value)))
 
   const dialog = discardWhenClosed(
-    new Adw.Dialog({ title: _('Picture'), contentWidth: DIALOG_WIDTH, contentHeight: DIALOG_HEIGHT }),
+    new Adw.Dialog({ title: _('Picture'), contentWidth: DIALOG_WIDTH, contentHeight: DIALOG_HEIGHT, ...LEAST }),
   )
   const view = new Adw.ToolbarView()
-  view.add_top_bar(new Adw.HeaderBar())
+  const header = new Adw.HeaderBar()
+  view.add_top_bar(header)
   dialog.set_child(view)
 
   if (options.sets.length === 0) {
@@ -83,20 +94,18 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     options.drawOnPicture?.open(parent, picture, { place, onClosed: () => {} })
   })
   const own = ownPictureButtons(dialog, options)
-  if (own.length > 0) {
-    // One below the other where large letters leave no room for both.
-    const row = new Adw.WrapBox({
-      childSpacing: 6,
-      lineSpacing: 6,
-      justify: Adw.JustifyMode.FILL,
-      justifyLastLine: true,
-      marginStart: 12,
-      marginEnd: 12,
-      marginBottom: 6,
-    })
-    for (const button of own) row.append(button)
-    view.add_top_bar(row)
-  }
+  // One below the other where large letters leave no room for both.
+  const ownRow = new Adw.WrapBox({
+    childSpacing: 6,
+    lineSpacing: 6,
+    justify: Adw.JustifyMode.FILL,
+    justifyLastLine: true,
+    marginStart: 12,
+    marginEnd: 12,
+    marginBottom: 6,
+  })
+  for (const { button } of own) ownRow.append(button)
+  view.add_top_bar(ownRow)
 
   const chooser = new Gtk.DropDown({
     model: Gtk.StringList.new(options.sets.map((s) => s.label)),
@@ -104,9 +113,11 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     hexpand: true,
   })
   chooser.update_property([Gtk.AccessibleProperty.LABEL], [_('Set of pictures')])
-  const setRow = new Gtk.Box({ spacing: 6, marginStart: 12, marginEnd: 12, marginBottom: 6 })
-  setRow.append(chooser)
-  if (drawOn) setRow.append(drawOn)
+  shortenChosen(chooser)
+  const ofSet = new Gtk.Box({ spacing: 6 })
+  ofSet.append(chooser)
+  if (drawOn) ofSet.append(drawOn)
+  const setRow = new Adw.Bin({ child: ofSet, marginStart: 12, marginEnd: 12, marginBottom: 6 })
   view.add_top_bar(setRow)
 
   const sheet = new TileSheet({ pickOne: true })
@@ -114,13 +125,14 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   signalsOf(sheet).onEnd(() => sheet.setPickable(null))
   // Scrolling to the focus would jump to the sheet's corner: it is one widget.
   const viewport = new Gtk.Viewport({ child: sheet, scrollToFocus: false })
-  const scroller = new Gtk.ScrolledWindow({ child: viewport, vexpand: true })
+  const scroller = new Gtk.ScrolledWindow({ child: viewport, vexpand: true, cssClasses: ['pictures'] })
   const empty = new Adw.StatusPage({
     iconName: 'image-x-generic-symbolic',
     title: _('This set has no pictures'),
     description: _('Choose another set above.'),
   })
-  const stack = new Gtk.Stack()
+  // Or the page in sight would be as high as the highest of them.
+  const stack = new Gtk.Stack({ vhomogeneous: false })
   stack.add_named(scroller, 'sheet')
   stack.add_named(empty, 'empty')
   view.set_content(stack)
@@ -141,12 +153,13 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     visible: false,
   })
 
+  let isLow = false
   const showCarried = () => {
     discardChildren(carried)
     const [loaded, data] = [active(), searched[chooser.get_selected()]]
     const things = options.isCarried && loaded && data ? carriedSprites(data) : []
     if (loaded) for (const sprite of things) carried.append(carriedButton(sprite, loaded, take))
-    carriedRow.set_visible(things.length > 0)
+    carriedRow.set_visible(things.length > 0 && !isLow)
   }
 
   const active = () => sheets[chooser.get_selected()] ?? null
@@ -249,10 +262,16 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   const goTo = (cell: number) => {
     const rect = rectOf(cell)
     if (!rect) return
-    scroller.get_hadjustment().set_value(rect.x - TARGET_PX)
-    scroller.get_vadjustment().set_value(rect.y - TARGET_PX)
+    for (const [way, from, size] of [
+      [scroller.get_hadjustment(), rect.x, rect.width],
+      [scroller.get_vadjustment(), rect.y, rect.height],
+    ] as const) {
+      // With some of what is around it, where there is room for that.
+      way.set_value(from - Math.min(TARGET_PX, Math.max(0, (way.get_page_size() - size) / 2)))
+    }
   }
 
+  const searchRow = new Gtk.Box({ spacing: 12, marginStart: 12, marginEnd: 12, marginBottom: 6 })
   if (search) {
     stack.add_named(nothingFound(picturesToLookFor(tags)), 'nothing')
     search.set_key_capture_widget(dialog)
@@ -277,13 +296,57 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
       // The only one: the next Enter takes it. Else that goes on, and the arrow down leads to the pictures.
       if (steps.isAlone) sheet.grab_focus()
     })
-    const row = new Gtk.Box({ spacing: 12, marginStart: 12, marginEnd: 12, marginBottom: 6 })
-    row.append(search)
-    row.append(steps.label)
-    view.add_top_bar(row)
+    searchRow.append(search)
+    searchRow.append(steps.label)
+    view.add_top_bar(searchRow)
   }
 
   view.add_top_bar(carriedRow)
+
+  /**
+   * A low window has room for one row above the pictures, or two where it is narrow. So the ways to a picture of
+   * one's own go into the header, and the set stands beside the search. What one can carry is among the pictures as well.
+   */
+  const arrange = (low: boolean, wide: boolean) => {
+    isLow = low
+    ownRow.set_visible(!low && own.length > 0)
+    for (const { button, content, label } of own) {
+      const isInHeader = button.get_ancestor(Adw.HeaderBar.$gtype) !== null
+      if (low !== isInHeader) {
+        if (isInHeader) header.remove(button)
+        else ownRow.remove(button)
+        if (low) header.pack_start(button)
+        else ownRow.append(button)
+      }
+      const isIconOnly = low && !wide
+      // The header is not higher for them, or the row of pictures under it would be gone.
+      button.set_size_request(-1, low ? -1 : TARGET_PX)
+      content.set_label(isIconOnly ? '' : label)
+      button.set_tooltip_text(isIconOnly ? label : null)
+    }
+    const isBeside = low && wide && search !== null
+    if (isBeside !== (ofSet.get_parent() === searchRow)) {
+      if (isBeside) {
+        setRow.set_child(null)
+        searchRow.prepend(ofSet)
+      } else {
+        searchRow.remove(ofSet)
+        setRow.set_child(ofSet)
+      }
+      setRow.set_visible(!isBeside)
+    }
+    showCarried()
+  }
+  const [narrowLow, wideLow] = [LOW, LOW_AND_WIDE].map((size) =>
+    Adw.Breakpoint.new(Adw.BreakpointCondition.parse(size)),
+  )
+  dialog.add_breakpoint(narrowLow)
+  dialog.add_breakpoint(wideLow)
+  signalsOf(dialog).connect(dialog, 'notify::current-breakpoint', () => {
+    const now = dialog.currentBreakpoint
+    arrange(now !== null, now === wideLow)
+  })
+  arrange(false, false)
 
   signalsOf(sheet).connect(sheet, 'tile-selected', (_s: TileSheet, cell: number) => {
     const loaded = active()
@@ -330,6 +393,20 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   dialog.present(parent)
 }
 
+/** A set may have a long name, and the search beside it needs its room. The opened list still says all of it. */
+function shortenChosen(chooser: Gtk.DropDown): void {
+  chooser.set_list_factory(chooser.get_factory())
+  const factory = new Gtk.SignalListItemFactory()
+  const signals = signalsOf(chooser)
+  signals.connect(factory, 'setup', (_factory: Gtk.SignalListItemFactory, item: Gtk.ListItem) => {
+    item.set_child(new Gtk.Label({ xalign: 0, ellipsize: Pango.EllipsizeMode.END, maxWidthChars: SET_CHARS }))
+  })
+  signals.connect(factory, 'bind', (_factory: Gtk.SignalListItemFactory, item: Gtk.ListItem) => {
+    ;(item.get_child() as Gtk.Label).set_label((item.get_item() as Gtk.StringObject).get_string())
+  })
+  chooser.set_factory(factory)
+}
+
 /** The cells with a picture of the set in them. A sheet that cannot be read counts as full. */
 function drawnCells(set: PictureSetData, texture: Gdk.Texture, grid: SheetGrid): ReadonlySet<number> {
   const alpha = readSheetAlpha(texture, grid)
@@ -337,8 +414,14 @@ function drawnCells(set: PictureSetData, texture: Gdk.Texture, grid: SheetGrid):
   return new Set(cells.filter((cell) => !alpha?.isBlank(cell)))
 }
 
+interface OwnPictureButton {
+  readonly button: Gtk.Button
+  readonly content: Adw.ButtonContent
+  readonly label: string
+}
+
 /** The ways to a picture of one's own: drawn here, or from a file. It is the pick then, and the dialog closes. */
-function ownPictureButtons(dialog: Adw.Dialog, options: PicturePickerOptions): Gtk.Button[] {
+function ownPictureButtons(dialog: Adw.Dialog, options: PicturePickerOptions): OwnPictureButton[] {
   const button = (label: string, iconName: string, bring: ComponentRefOptions['importPicture']) => {
     if (!bring) return []
     const content = new Adw.ButtonContent({ label, iconName, canShrink: true })
@@ -350,7 +433,7 @@ function ownPictureButtons(dialog: Adw.Dialog, options: PicturePickerOptions): G
         options.onPick(pick, sheet)
       })
     })
-    return [made]
+    return [{ button: made, content, label }]
   }
   return [
     ...button(_('Draw it yourself'), 'pencil-symbolic', options.drawPicture),
@@ -383,7 +466,7 @@ function noPictures(dialog: Adw.Dialog, options: PicturePickerOptions): Gtk.Widg
   const own = ownPictureButtons(dialog, options)
   if (own.length > 0) {
     const ways = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12, halign: Gtk.Align.CENTER })
-    for (const [at, button] of own.entries()) {
+    for (const [at, { button }] of own.entries()) {
       button.set_css_classes(at === 0 ? ['suggested-action', 'pill'] : ['pill'])
       ways.append(button)
     }

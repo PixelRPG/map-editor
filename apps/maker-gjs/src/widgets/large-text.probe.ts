@@ -27,6 +27,8 @@ export const UPRIGHT = { width: 360, height: 640 }
 export const ON_ITS_SIDE = { width: 640, height: 360 }
 /** What the keyboard on the screen leaves of it: half, and a margin at the lower edge may go. */
 const ABOVE_KEYBOARD = 180 + 10
+/** A dialog stands on the lower edge, so what is too much is cut off at its top, where a search and the buttons are. */
+const DIALOG_ABOVE_KEYBOARD = 180
 /** GNOME's switch for large text, and one step more, which its settings also offer. */
 const LARGE = 1.25
 const LARGER = 1.5
@@ -70,6 +72,12 @@ function heightOfPage(window: Gtk.Widget): number {
   const content = window instanceof Adw.ApplicationWindow ? window.get_content() : null
   const page = content instanceof Adw.BreakpointBin ? content.get_child() : content
   return page?.measure(Gtk.Orientation.VERTICAL, window.get_width())[0] ?? 0
+}
+
+/** The least height of `dialog`. */
+function heightOfDialog(dialog: Adw.Dialog): number {
+  const least = dialog.get_child()?.measure(Gtk.Orientation.VERTICAL, dialog.get_child()?.get_width() ?? -1)[0] ?? 0
+  return Math.max(dialog.heightRequest, least)
 }
 
 function onNextFrame(widget: Gtk.Widget): Promise<void> {
@@ -147,9 +155,13 @@ export function largeTextTour(language: string, what: 'pages' | 'dialogs', limit
       // A window that asks for more than the screen has is cut off there, and nothing in it knows.
       if (width > size.width || height > size.height) parts.push(`the window is ${width}x${height}`)
       // More than that is cut off while somebody types, and the field may be in that part.
-      const needs =
-        size === ON_ITS_SIDE && scale === 1 && root === window && hasField(window) ? heightOfPage(window) : 0
-      if (needs > ABOVE_KEYBOARD) parts.push(`needs ${needs} px of height, and the keyboard leaves ${ABOVE_KEYBOARD}`)
+      if (size === ON_ITS_SIDE && scale === 1 && hasField(root)) {
+        const [needs, room] =
+          root instanceof Adw.Dialog
+            ? [heightOfDialog(root), DIALOG_ABOVE_KEYBOARD]
+            : [root === window ? heightOfPage(window) : 0, ABOVE_KEYBOARD]
+        if (needs > room) parts.push(`needs ${needs} px of height, and the keyboard leaves ${room}`)
+      }
       const list = [...(scale === LARGE ? words : []), ...parts, ...onOneAnother(root)]
       if (list.length > 0) unseen[`${place}, ${scale}`] = list
     }

@@ -71,5 +71,17 @@ export default async () => {
       expect(await probe.carriedOffers(true)).toStrictEqual({ count: 2, picked: [3] })
       expect(await probe.carriedOffers(false)).toStrictEqual({ count: 0, picked: [] })
     })
+
+    for (const phone of ['on its side', 'upright'] as const) {
+      await it(`shows the search and what it finds above the keyboard of a phone ${phone}`, async () => {
+        const { low, high } = await probe.lookWithKeyboard(phone)
+        expect(low).toStrictEqual({
+          isFieldSeen: true,
+          isFoundSeen: true,
+          own: { isInHeader: true, says: 'Draw it yourself' },
+        })
+        expect(high).toStrictEqual({ isInHeader: false, says: 'Draw it yourself' })
+      })
+    }
   })
 }
