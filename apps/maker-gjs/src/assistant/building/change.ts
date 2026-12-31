@@ -37,7 +37,10 @@ const FIELDS: Readonly<Partial<Record<Meanable, readonly string[]>>> = {
 export const change: ChangeKind = {
   fields: OWN,
   takes: ['person', 'thing', 'item', 'task'],
-  about: ['{"change": "game", …} is the game itself: "name", "players", "heroes". A map takes "name" and "size".'],
+  about: [
+    '{"change": "game", …} is the game itself: "name", "players", "heroes". A map takes "name" and "size".',
+    'Whoever one plays walks and fights as the hero before, unless they have a speed, hearts or a weapon of their own.',
+  ],
   example: { change: 'Baker', talk: { 'before 0': { when: { with: 'Beetle' }, say: 'What a big beetle!' } } },
   begin(asked, work) {
     const { draft } = work.names

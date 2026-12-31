@@ -1,5 +1,7 @@
 import {
   applyMoreHeroesSet,
+  applyPlayerSet,
+  type EntityDefinition,
   GAME_UI,
   type GameProjectData,
   heroOfPlayer,
@@ -12,16 +14,17 @@ import {
 import type { Asked } from '../asked.ts'
 import { eachOf, refuse, shown } from './faults.ts'
 import type { Names } from './names.ts'
+import { readyToPlay } from './ready-to-play.ts'
 
 /** What the game itself takes beside a new name. */
 export const GAME_FIELDS = {
   players: `of the game: how many can play together, 1 to ${MAX_SEATS}`,
-  heroes: 'of the game: who the 2nd to 4th player are, {"2": "Anna", "3": null}; null looks like the hero',
+  heroes: 'of the game: who one plays, by number: {"1": "Anna", "2": "Ben", "3": null}; null looks like the first',
 }
 
-const FURTHER = Array.from({ length: MAX_SEATS - 1 }, (_, i) => i + 2)
+const PLAYERS = Array.from({ length: MAX_SEATS }, (_, i) => i + 1)
 
-/** Who a further player is, by the id of a figure; `null` looks like the hero. */
+/** Who a player is, by the id of a figure. `null` looks like the first, and of the first that nobody was chosen. */
 export interface HeroChange {
   readonly player: number
   readonly before: string | null
@@ -29,7 +32,7 @@ export interface HeroChange {
 }
 
 export function heroesBetween(before: GameProjectData, after: GameProjectData): HeroChange[] {
-  return FURTHER.map((player) => ({
+  return PLAYERS.map((player) => ({
     player,
     before: heroOfPlayer(before, player),
     after: heroOfPlayer(after, player),
@@ -43,25 +46,29 @@ export function setPlayers(asked: Asked, data: GameProjectData): void {
   data.gameSystems = withGameSystemConfig(data.gameSystems, GAME_UI, 'players', most > 1 ? most : undefined)
 }
 
-/** Says who the players after the first are. Somebody new in the same call has a name by then. */
-export function setHeroes(asked: Asked, names: Names): void {
+/** Says who `player` is, on a copy of the game. */
+export function setHero(data: GameProjectData, player: number, entityId: string | null): void {
+  if (player === 1) applyPlayerSet(data, entityId)
+  else applyMoreHeroesSet(data, { player, entityId })
+}
+
+/**
+ * Says who the players are, each ready to be played as the hero `was`. Somebody
+ * new in the same call has a name by then.
+ */
+export function setHeroes(asked: Asked, names: Names, was: EntityDefinition | undefined): void {
   const { data } = names.draft
   eachOf(Object.entries(asked.record('heroes') ?? {}), ([number, value]) => {
     const at = `${asked.nameOf('heroes')}.${number}`
-    const player = FURTHER.find((one) => String(one) === number)
-    if (player === undefined) {
-      return refuse(
-        at,
-        number === '1'
-          ? 'the first player is the hero, whom a person chooses in the maker'
-          : `expected the number of a player, 2 to ${MAX_SEATS}`,
-      )
-    }
+    const player = PLAYERS.find((one) => String(one) === number)
+    if (player === undefined) return refuse(at, `expected the number of a player, 1 to ${MAX_SEATS}`)
+    if (player === 1 && value === null) return refuse(at, 'somebody has to be the first; null is for the others')
     const entityId = value === null ? null : figureCalled(value, at, names)
     if (entityId !== null && player > playersOf(data)) {
       return refuse(at, `this game is for ${howMany(data)}. Say "players": ${player} as well`)
     }
-    applyMoreHeroesSet(data, { player, entityId })
+    setHero(data, player, entityId)
+    data.entityLibrary = data.entityLibrary?.map((one) => (one.id === entityId ? readyToPlay(one, was) : one))
   })
 }
 
@@ -89,8 +96,10 @@ export function whoPlaysTold(before: GameProjectData, after: GameProjectData): s
   const nameOf = (id: string) => after.entityLibrary?.find((one) => one.id === id)?.name ?? id
   return [
     ...(playersOf(before) === playersOf(after) ? [] : [`the game is for ${howMany(after)} now`]),
-    ...heroesBetween(before, after).map(
-      ({ player, after: id }) => `player ${player} ${id ? `is ${nameOf(id)}` : 'looks like the hero'}`,
+    ...heroesBetween(before, after).map(({ player, after: id }) =>
+      player === 1
+        ? `the hero is ${id ? nameOf(id) : 'nobody'} now`
+        : `player ${player} ${id ? `is ${nameOf(id)}` : 'looks like the hero'}`,
     ),
   ]
 }
