@@ -15,9 +15,9 @@ import {
   sayGoodbyeLate,
   SENT_AWAY_KIND,
 } from '@pixelrpg/engine'
+import { type GameStore, GameTaker } from '@pixelrpg/home-line'
 
 import { scopedLogger } from './collab-log.ts'
-import { type GameStore, GameTaker } from './game-over-line.ts'
 
 const log = scopedLogger('run-guest')
 

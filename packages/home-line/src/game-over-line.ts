@@ -1,11 +1,4 @@
-import {
-  base64ToBytes,
-  bytesToBase64,
-  type DeviceLine,
-  fileProblem,
-  type GameProjectResource,
-  MAX_ALL_FILES_BYTES,
-} from '@pixelrpg/engine'
+import { base64ToBytes, bytesToBase64, type DeviceLine, fileProblem, MAX_ALL_FILES_BYTES } from '@pixelrpg/engine'
 
 import {
   type GamePack,
@@ -13,11 +6,9 @@ import {
   type LaterFile,
   markOf,
   type NamedFile,
-  packGame,
   type UnpackedGame,
   unpackGame,
 } from './game-pack.ts'
-import { filesOf, readerOf } from './project-files.ts'
 
 /*
  * How a game gets to somebody who plays along: on the same line as the run,
@@ -65,15 +56,6 @@ export interface GameSource {
   pack(): Promise<GamePack>
   /** What is in one of its later files, `null` when it is gone. */
   read(file: NamedFile): Uint8Array | null
-}
-
-/** The open game of this app, from its folder. */
-export function sourceOf(resource: GameProjectResource): GameSource {
-  const read = readerOf(resource)
-  return {
-    pack: () => packGame(resource, filesOf(resource), read),
-    read: ({ path, kind }) => read(path, kind),
-  }
 }
 
 /** The host's side, for all guests. */
