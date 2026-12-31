@@ -523,6 +523,22 @@ build kept the list with the first player; it is read as the one of the map they
 version. An older build that opens a newer save tells the lists of that map once more.
 A save taken by itself after a door comes when the lists of that map are over, so loading that one does not play them again.
 
+**Whoever was on another map comes back to it.** `SavedRun.apart` has the map and the tile of each. The map on the
+screen is shown first; then `ProjectLoader.openWhereTheyWere` builds the others
+[beside it](runtime-modes.md#time), each once for everybody who was there. Their visits go on too, so no story is told
+again.
+
+- **Who:** everybody who sits at another device when the save is loaded, and after a crash everybody
+  [who is waited for](collaboration-and-multiplayer.md#when-the-leaders-app-goes-away), from the moment on in which they get their
+  seat. Until they are back their map is held, with their heroes on it.
+- **Until it is open** they have no hero anywhere (`isOnTheirWay`), so nobody sees them appear beside the first player and
+  vanish again.
+- **Beside the first player** come those who sit at this screen, for it shows one map; those whose map is gone or cannot
+  be built; and those who come in without a seat that was kept.
+- **A save of an older build** knows the visit of one map only. The stories of the others are told once more.
+
+Spec: `engine/back-on-their-own-map.spec.ts`.
+
 **On another installation** the person who saved goes on: the entry `playerId` of the header takes the place of the
 local player's, and the two change places if both are there.
 

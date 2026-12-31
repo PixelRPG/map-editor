@@ -47,6 +47,7 @@ async function told() {
     },
     async load(file: SaveFile) {
       expect(await engine.loadSave(file)).toBe(null)
+      for (let i = 0; i < 60 && loader.isChanging; i++) await later()
       frame(8)
     },
   }
@@ -82,12 +83,17 @@ export default async () => {
         Object.entries(record.players).map(([id, one]) => [id, { ...one, wentOff: id === ME ? wentOff?.room : [] }]),
       )
       await game.load({ ...file, record: { ...record, world, players } })
-      expect(game.again()).toStrictEqual([0, 0])
+      // It knew one list only, so the cave, where the second player is again, begins a new visit.
+      expect(game.again()).toStrictEqual([0, 1])
     })
 
     await it('is a new one through a door, also after a load', async () => {
       const game = await told()
       await game.load(await game.save())
+      // The load brings the second player back to the cave, and with them there it would be the visit of before.
+      game.sit(THIRD)
+      game.frame(2)
+      expect(game.maps()).toBe(1)
       await game.engine.loadMap('cave', { keepRuntimeMode: true })
       game.frame(8)
       expect(game.again()).toStrictEqual([0, 1])

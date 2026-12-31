@@ -481,6 +481,20 @@ export default async () => {
       expect(savedRunOf({ ...file, playerId: null }, 'local', project).record.players.local.tileX).toBe(2)
     })
 
+    await it('knows who was with the first player, who was on another map, and whose map is gone', async () => {
+      const project = { maps: [{ id: 'room' }, { id: 'cave' }], startup: { initialMapId: 'room' } }
+      const on = (mapId: string, tileX: number) => ({ mapId, tileX, tileY: 1 })
+      const players = { local: on('room', 1), ana: on('room', 2), ben: on('cave', 3), cleo: on('gone', 4), dan: {} }
+      const file = { playerId: 'local', record: { schemaVersion: 2, world: {}, players } } as unknown as SaveFile
+      const { others, apart } = savedRunOf(file, 'local', project)
+      expect([[...others.keys()], [...apart.keys()]]).toStrictEqual([['ana'], ['ben']])
+      expect([others.get('ana')?.tileX, apart.get('ben')?.mapId, apart.get('ben')?.at.tileX]).toStrictEqual([
+        2,
+        'cave',
+        3,
+      ])
+    })
+
     await it('takes its turn: a door on its way is over first, and one of the old run leads nowhere', async () => {
       const game = await play()
       const file = await game.save()

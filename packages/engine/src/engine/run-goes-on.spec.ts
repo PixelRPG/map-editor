@@ -4,66 +4,18 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { SaveFile } from '../format/save-file.ts'
 import { PlayerSessionComponent } from '../components/player-session.component.ts'
 import { memorySaves } from '../services/memory-save-store.ts'
-import { parseSlot } from '../services/save-store.ts'
-import type { DeviceLine } from '../sync/device-line.ts'
-import { GuestSeats } from '../sync/guest-seats.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { atADoor } from './door-rig.ts'
+import { afterACrash, EDITOR_LOOKS } from './crash-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
-import { GUEST, playTwo, type TwoDevices } from './two-devices-rig.ts'
-import { ME } from './two-heroes-rig.ts'
+import { GUEST, playTwo } from './two-devices-rig.ts'
 import { CONTINUE_ROW } from '../services/menu-build.ts'
 import { ARRIVED_PAGE } from '../services/save-menu.ts'
 
 const RIGHT = { moveX: 1, moveY: 0 }
-const EDITOR_LOOKS = { x: 41, y: 23, zoom: 1.5 }
-
-/** Fox played and had two apples when it happened. `begin` with another engine at the leader, where the save is loaded already. */
-async function afterACrash(ground: TwoDevices = {}, next: TwoDevices = ground, stoodOn?: string) {
-  const texts: string[] = []
-  const rig = await playTwo(ground)
-  const first = rig.leader.game.engine
-  first.setSaveStore(memorySaves((text) => texts.push(text)))
-  const { door, fox } = await atADoor(rig)
-  first.setBagItem(GUEST, 'apple', 2)
-  first.wishSave()
-  await rig.pass(6000)
-  const kept = door.tickets
-  const parsed = parseSlot(texts.at(-1) ?? null, first.gameProjectResource?.data.id ?? '')
-  if (!parsed || !('file' in parsed)) throw new Error('there is no save')
-  if (stoodOn) for (const player of Object.values(parsed.file.record.players)) player.mapId = stoodOn
-  fox.line.hangUp()
-
-  const second = await playTwo(next)
-  second.leave()
-  const { game } = second.leader
-  Object.assign(rig.leader, { game })
-  const { engine } = game
-  engine.setRuntimeMode(false)
-  engine.setSaveStore(memorySaves())
-  Object.assign(engine.excalibur.currentScene.camera, EDITOR_LOOKS)
-  expect(await engine.loadSave(parsed.file as SaveFile, 'auto')).toBe(null)
-  game.frame(2)
-  const again = new GuestSeats(3, 600_000, (list) => engine.together.doorKeeps(list), kept)
-  return {
-    ...rig,
-    engine,
-    door: again,
-    fox,
-    expects: (playerId = GUEST) =>
-      engine.together.waitFor({ place: fox.seat, playerId, name: 'Fox', silentMs: 20_000 }),
-    comes: async (ticket?: string) => {
-      const line = rig.newLine()
-      const answer = again.admit({ events: line.host.events, replace: line.hangUp } as unknown as DeviceLine, ticket)
-      if (!('ticket' in answer)) throw new Error(answer.refused)
-      engine.together.lead(line.host, { name: 'Fox', place: answer.seat, isBack: answer.isBack })
-      const along = rig.guest.game.engine.together.playAlong(line.guest)
-      await rig.pass(800)
-      return { ...answer, plays: along.plays }
-    },
-    bags: () => [ME, GUEST].map((playerId) => engine.getRuntimeSnapshot()?.players[playerId]?.bag),
-  }
+/** Everybody was on that map. */
+const stoodOn = (mapId: string) => (file: SaveFile) => {
+  for (const player of Object.values(file.record.players)) player.mapId = mapId
 }
 
 export default async () => {
@@ -92,7 +44,7 @@ export default async () => {
     })
 
     await it('goes on where the game begins when the map they stood on was deleted, with all they had', async () => {
-      const run = await afterACrash({}, {}, 'deleted')
+      const run = await afterACrash({}, {}, { change: stoodOn('deleted') })
       run.expects()
       const back = await run.comes(run.fox.ticket)
       expect([run.engine.currentMapId, back.plays]).toStrictEqual(['room', GUEST])

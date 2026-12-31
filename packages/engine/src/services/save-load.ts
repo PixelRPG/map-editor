@@ -41,6 +41,14 @@ export interface SavedRun {
   at: HeroStart | null
   /** Where the other players were on `mapId`, those who were on it. */
   others: ReadonlyMap<string, HeroStart>
+  /** Those who were on another map the project still has. */
+  apart: ReadonlyMap<string, SavedStand>
+}
+
+/** Where somebody stood when the run was saved. */
+export interface SavedStand {
+  readonly mapId: string
+  readonly at: HeroStart
 }
 
 /** Read out of a save where the run goes on and with what. `file` stays as it is. */
@@ -53,15 +61,18 @@ export function savedRunOf(
   // A flag the game got after the save begins as in a new game: without a value no condition about it is met.
   record.world.flags = { ...initialFlagValues(project.flags), ...record.world.flags }
   const me = record.players[localPlayerId]
-  const mapId = project.maps.find(({ id }) => id === me?.mapId)?.id
-  if (!me || mapId === undefined) {
-    return { record, mapId: project.startup.initialMapId, isSavedMap: false, at: null, others: new Map() }
-  }
-  const others = Object.entries(record.players).flatMap(([playerId, player]) => {
-    const at = playerId !== localPlayerId && player.mapId === mapId ? placeOf(player) : null
-    return at ? [[playerId, at] as const] : []
+  const savedMapId = project.maps.find(({ id }) => id === me?.mapId)?.id
+  const mapId = savedMapId ?? project.startup.initialMapId
+  const stood = Object.entries(record.players).flatMap(([playerId, player]) => {
+    const at = playerId !== localPlayerId ? placeOf(player) : null
+    const isThere = project.maps.some(({ id }) => id === player.mapId)
+    return at && isThere && player.mapId ? [[playerId, { mapId: player.mapId, at }] as const] : []
   })
-  return { record, mapId, isSavedMap: true, at: placeOf(me), others: new Map(others) }
+  const apart = new Map(stood.filter(([, stand]) => stand.mapId !== mapId))
+  if (!me || savedMapId === undefined) return { record, mapId, isSavedMap: false, at: null, others: new Map(), apart }
+  const together = stood.filter(([, stand]) => stand.mapId === mapId)
+  const others = new Map(together.map(([playerId, { at }]) => [playerId, at]))
+  return { record, mapId, isSavedMap: true, at: placeOf(me), others, apart }
 }
 
 /** Where whoever has this record stood; `null` = nowhere yet. */

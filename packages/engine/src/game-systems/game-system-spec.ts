@@ -123,6 +123,8 @@ export interface GameSystemRuntimeContext {
   readonly localPlayerId: string
   /** Whose heroes come in with this map, see `MapSceneOptions.brings`. */
   readonly brings?: readonly string[]
+  /** See `SeatedHeroesWorld.isOnTheirWay`. */
+  readonly isOnTheirWay?: (playerId: string) => boolean
   /** Where this game is saved; absent = it cannot be. */
   readonly saves?: SaveHost
   /** The resolved player definition, when the project names one. */

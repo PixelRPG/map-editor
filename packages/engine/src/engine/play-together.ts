@@ -61,9 +61,12 @@ export class PlayTogether {
     if (players.size > 0) this.leading().expects(players)
   }
 
-  /** Keep a seat in the run that goes on from a save for somebody who was in it, for as long as {@link doorKeeps} says so. `false`: there is no room. */
+  /** Keep a seat in the run that goes on from a save for somebody who was in it, for as long as {@link doorKeeps} says so, on the map they were on. `false`: there is no room. */
   waitFor(player: AwaitedPlayer): boolean {
-    return this.leading().waitFor(player)
+    const isKept = this.leading().waitFor(player)
+    const playerId = isKept ? this.playerAt(player.place) : null
+    if (playerId !== null) this.host.loader.waitWhereTheyWere(playerId)
+    return isKept
   }
 
   /** Who somebody with that place at the door is in this run, or will be; `null` = they play nobody. */
