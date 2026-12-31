@@ -62,6 +62,10 @@ export function textureOf({ data, width, height, stride = width * 4 }: SheetPict
   )
 }
 
+export function pngOf(texture: Gdk.Texture): Uint8Array | undefined {
+  return texture.save_to_png_bytes().get_data() ?? undefined
+}
+
 /** The first picture of a sheet as it stands in the game, `null` while it has none to look at. */
 export function standingFigure(sheet: GdkSpriteSetResource | null): StandingFigure | null {
   const sprite = sheet?.getSprite(firstSpriteId(sheet.data))

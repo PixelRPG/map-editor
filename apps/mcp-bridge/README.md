@@ -5,7 +5,8 @@ running PixelRPG Maker over its `org.pixelrpg.maker.Control` D-Bus
 surface. **Dev-only tool** — it ships no end-user functionality.
 
 Runs as a GJS bundle (no Node runtime): the MCP server speaks stdio to
-the agent (via a Gio-based stdio transport) and forwards each tool call
+the agent (via a Gio-based stdio transport, which the drawing tools of the
+maker use, too: `docs/concepts/assistant-tools.md`) and forwards each tool call
 to the maker's Control interface (status, screenshots, view/tool
 switching, `paint_tile` / `place_object`, project open, collab-session
 primitives, multi-instance via `PIXELRPG_INSTANCE`, assistant

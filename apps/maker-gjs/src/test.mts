@@ -12,6 +12,7 @@ import { run } from '@gjsify/unit'
 import mapAskSuite from './widgets/scene-editor/map-ask.model.spec.js'
 import panelMemorySuite from './widgets/scene-editor/panel-memory.spec.js'
 import appFilesSuite from './app-files.spec.js'
+import startOptionsSuite from './assistant/start-options.spec.js'
 import accelsSuite from './actions/accels.spec.js'
 import actionRegistrySuite from './actions/action-registry.spec.js'
 import playtestActionsSuite from './actions/playtest-actions.gjs.spec.js'
@@ -344,6 +345,7 @@ const PARTS = {
   },
   // Everything one person does alone.
   editor: {
+    startOptionsSuite,
     accelsSuite,
     mapAskSuite,
     panelMemorySuite,
