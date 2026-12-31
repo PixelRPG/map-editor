@@ -1,5 +1,7 @@
 import {
+  type EntityDefinition,
   type GameProjectData,
+  ITEM_SLOTS,
   type ItemDefinition,
   sameJsonValue,
   shownCellSize,
@@ -20,6 +22,8 @@ export interface Wearer {
   readonly name: string
   /** One plays them, so clothes are seen on them first. */
   readonly isHero: boolean
+  /** The items somebody who looks like that wears or holds without being played (`outfit`). */
+  readonly outfit: readonly string[]
 }
 
 /** A sheet of clothes there is. */
@@ -45,16 +49,22 @@ interface Dressed {
 /** Who can have something on in this game, and which clothes there are for them. */
 export function wardrobeOf({ data, spriteSets }: Dressed): Wardrobe {
   const heroes = new Set([data?.playerActorId, ...(data?.moreHeroes ?? [])])
-  const looks = new Map<string, { names: string[]; isHero: boolean }>()
+  const looks = new Map<string, { names: string[]; isHero: boolean; outfit: string[] }>()
   for (const { id, name, spriteSetId } of data ? listCharacterViewModels(data) : []) {
     if (!spriteSets.get(spriteSetId)?.data) continue
-    const look = looks.get(spriteSetId) ?? { names: [], isHero: false }
+    const look = looks.get(spriteSetId) ?? { names: [], isHero: false, outfit: [] }
     looks.set(spriteSetId, {
       names: look.names.includes(name) ? look.names : [...look.names, name],
       isHero: look.isHero || heroes.has(id),
+      outfit: [...look.outfit, ...outfitOf(data?.entityLibrary?.find((def) => def.id === id))],
     })
   }
-  const wearers = [...looks].map(([figure, { names, isHero }]) => ({ figure, name: names.join(', '), isHero }))
+  const wearers = [...looks].map(([figure, { names, isHero, outfit }]) => ({
+    figure,
+    name: names.join(', '),
+    isHero,
+    outfit,
+  }))
   return {
     wearers: [...wearers.filter(({ isHero }) => isHero), ...wearers.filter(({ isHero }) => !isHero)],
     fitting: (figure) => {
@@ -70,6 +80,16 @@ export function wardrobeOf({ data, spriteSets }: Dressed): Wardrobe {
   }
 }
 
+/** The items somebody has on, in any of their states. */
+function outfitOf(def: EntityDefinition | undefined): string[] {
+  const lists = [def?.components, ...(def?.states ?? []).map(({ components }) => components)]
+  return lists.flatMap((components) =>
+    (components ?? [])
+      .filter(({ type }) => type === 'outfit')
+      .flatMap((outfit) => ITEM_SLOTS.flatMap((slot) => (typeof outfit[slot] === 'string' ? [outfit[slot]] : []))),
+  )
+}
+
 /** What the form says about one figure and the item. */
 export interface WearerLine extends Wearer {
   /** The sheet that shows the item on them; none yet = `null`. */
@@ -80,31 +100,36 @@ export interface WearerLine extends Wearer {
 }
 
 export interface WearerLines {
-  /** The heroes, and everybody the item was drawn for. */
+  /** The heroes, everybody the item was drawn for, and whoever has it on. */
   readonly own: readonly WearerLine[]
   /** The others who could wear a picture the item has already, with that picture. */
   readonly alsoFor: readonly (Wearer & { readonly spriteSetId: string })[]
 }
 
-/** The figures in the form of an item that has `sheets`. */
-export function wearerLines({ wearers, fitting, canDraw }: Wardrobe, sheets: readonly WornSheet[]): WearerLines {
+/** The figures in the form of the item `itemId` that has `sheets`. */
+export function wearerLines(
+  { wearers, fitting, canDraw }: Wardrobe,
+  sheets: readonly WornSheet[],
+  itemId = '',
+): WearerLines {
   const known = wearers.map((wearer) => {
     const fits = fitting(wearer.figure)
     const has = wornSheetOf({ look: { sheets } }, wearer.figure) ?? null
+    const isAsked = wearer.isHero || wearer.outfit.includes(itemId)
     const already = fits.find(({ id }) => sheets.some(({ spriteSetId }) => spriteSetId === id))
-    return { wearer, has, already, canChoose: fits.some(({ id }) => id !== has) }
+    return { wearer, has, isAsked, already, canChoose: fits.some(({ id }) => id !== has) }
   })
   return {
     own: known
-      .filter(({ wearer, has }) => wearer.isHero || has)
+      .filter(({ isAsked, has }) => isAsked || has)
       .map(({ wearer, has, canChoose }) => ({
         ...wearer,
         spriteSetId: has,
         canDraw: canDraw(wearer.figure, has),
         canChoose,
       })),
-    alsoFor: known.flatMap(({ wearer, has, already }) =>
-      !wearer.isHero && !has && already ? [{ ...wearer, spriteSetId: already.id }] : [],
+    alsoFor: known.flatMap(({ wearer, has, isAsked, already }) =>
+      !isAsked && !has && already ? [{ ...wearer, spriteSetId: already.id }] : [],
     ),
   }
 }

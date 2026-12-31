@@ -1,4 +1,5 @@
 import { itemSpec } from '../../entity/specs/item.ts'
+import { outfitSpec } from '../../entity/specs/outfit.ts'
 import { DroppedLookSystem } from '../../systems/dropped-look.system.ts'
 import { EquipmentSystem } from '../../systems/equipment.system.ts'
 import { GAIN_SLOT, GainNewsSystem } from '../../systems/gain-news.system.ts'
@@ -23,7 +24,7 @@ import { N_ } from '../../utils/i18n.ts'
  * names whose bag it is. `GainNewsSystem` tells the player what came into it.
  * `EquipmentSystem` is the single writer of `players[id].equipped`: what
  * a player holds or wears is a slot naming an id from that player's bag.
- * `GearLookSystem` shows what is held and worn, `DroppedLookSystem` what was left behind.
+ * `GearLookSystem` shows what is held and worn, by heroes and by whoever has an `outfit`, `DroppedLookSystem` what was left behind.
  */
 export const inventoryGameSystem: GameSystemSpec = {
   id: 'inventory',
@@ -33,7 +34,7 @@ export const inventoryGameSystem: GameSystemSpec = {
     icon: 'package-x-generic-symbolic',
     base: true,
   },
-  components: [itemSpec],
+  components: [itemSpec, outfitSpec],
   reads: { actions: ['give-item', 'take-item', 'change-gold', 'equip', 'unequip', 'open-bag'] },
   pausePages: ['bag'],
   // Under the line about tasks, for what one got often comes with something done.
@@ -42,7 +43,7 @@ export const inventoryGameSystem: GameSystemSpec = {
     new ItemPickupSystem(ctx.events, ctx.items),
     new InventorySystem(ctx.events, ctx.items, ctx.localPlayerId),
     new EquipmentSystem(ctx.events, ctx.items, ctx.localPlayerId),
-    new GearLookSystem(gearPictures(ctx)),
+    new GearLookSystem(gearPictures(ctx), ctx.mapResource),
     new DroppedLookSystem(iconOf(ctx)),
     new GainNewsSystem(ctx.events, ctx.items, ctx.languages, ctx.locale, ctx.localPlayerId),
   ],

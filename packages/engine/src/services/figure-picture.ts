@@ -7,7 +7,7 @@
  */
 
 import { type Actor, Animation, type Graphic, vec } from 'excalibur'
-import { FigureComponent, type FigurePictures } from '../components/figure.component.ts'
+import { FigureComponent, type FigurePictures, type FigureSheet } from '../components/figure.component.ts'
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { SpriteRefComponent } from '../components/sprite-ref.component.ts'
@@ -23,7 +23,7 @@ type Look = Pick<SpriteRefComponent, 'spriteSetId' | 'spriteId' | 'animationId'>
 
 /** `actor` walks toward `facing`. */
 export function walkFigure(actor: Actor, mapResource: MapResource, facing: Facing): void {
-  const figure = figureOf(actor, mapResource)
+  const figure = knownFigure(actor, mapResource)
   if (figure.moving && figure.facing === facing) return
   figure.moving = true
   figure.facing = facing
@@ -40,7 +40,7 @@ export function standFigure(actor: Actor): void {
 
 /** `actor` turns on the spot, because a scene says so: this goes before a pose of its own. */
 export function turnFigure(actor: Actor, mapResource: MapResource, facing: Facing): void {
-  const figure = figureOf(actor, mapResource)
+  const figure = knownFigure(actor, mapResource)
   figure.moving = false
   figure.facing = facing
   show(actor, figure, false)
@@ -74,7 +74,7 @@ export function renewFigure(actor: Actor, mapResource: MapResource): void {
   if (!before) return
   actor.removeComponent(FigureComponent, true)
   if (!before.facing) return
-  const figure = figureOf(actor, mapResource)
+  const figure = knownFigure(actor, mapResource)
   figure.facing = before.facing
   figure.moving = before.moving
   show(actor, figure, !figure.moving && (figure.pictures?.hasPose ?? false))
@@ -124,12 +124,20 @@ function sunkPicture(figure: FigureComponent, whole: Graphic, sunkPx: number): {
   return { picture: sunk.animation, cutPx: sunk.cutPx }
 }
 
-function figureOf(actor: Actor, mapResource: MapResource): FigureComponent {
+/** What is known of `actor` as a figure; the first who asks writes it down. It changes nothing one sees. */
+export function knownFigure(actor: Actor, mapResource: MapResource): FigureComponent {
   const known = actor.get(FigureComponent)
   if (known) return known
-  const figure = new FigureComponent(picturesOf(actor, mapResource))
+  const figure = new FigureComponent(picturesOf(actor, mapResource), sheetOf(actor, mapResource))
   actor.addComponent(figure)
   return figure
+}
+
+function sheetOf(actor: Actor, mapResource: MapResource): FigureSheet | null {
+  const { spriteSetId } = actor.get(SpriteRefComponent) ?? {}
+  if (spriteSetId === undefined) return null
+  const points = mapResource.getSpriteSetResource(spriteSetId)?.data?.points
+  return { sheetId: spriteSetId, points, authoredFacing: facingOf(actor, mapResource) }
 }
 
 function picturesOf(actor: Actor, mapResource: MapResource): FigurePictures | null {

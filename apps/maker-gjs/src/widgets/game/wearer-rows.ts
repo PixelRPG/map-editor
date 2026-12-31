@@ -14,7 +14,7 @@ const CHOICE_PX = 48
 export interface WearerRows {
   readonly widget: Adw.PreferencesGroup
   /** Show the figures with what the form holds now. `isHat`: without a picture of its own its small one is seen. */
-  show(sheets: readonly WornSheet[], isHat: boolean): void
+  show(sheets: readonly WornSheet[], isHat: boolean, itemId?: string): void
 }
 
 export interface WearerRowsOptions {
@@ -132,9 +132,9 @@ export function wearerRows({ wardrobe, refOptions, onChange, draw }: WearerRowsO
 
   return {
     widget,
-    show: (next, isHat) => {
+    show: (next, isHat, itemId) => {
       sheets = next
-      const { own, alsoFor } = wearerLines(wardrobe(), sheets)
+      const { own, alsoFor } = wearerLines(wardrobe(), sheets, itemId)
       const key = JSON.stringify([own, alsoFor, isHat])
       if (key === shown) return
       shown = key

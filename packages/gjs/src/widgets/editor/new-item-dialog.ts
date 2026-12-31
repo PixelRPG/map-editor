@@ -1,5 +1,6 @@
 import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
+import type { SlotId } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import { signalsOf } from '../../utils/discard.ts'
@@ -20,24 +21,46 @@ export interface NewItemOptions extends PictureSource {
   readonly items?: readonly ItemChoice[]
   /** It is held in the hand and makes every hit stronger. */
   readonly isWeapon?: boolean
+  /** It is for this place on somebody. */
+  readonly slot?: SlotId
 }
+
+interface Words {
+  readonly heading: string
+  readonly body: string
+  readonly placeholder: string
+}
+
+const wordsFor = (slot: SlotId): Words => {
+  const body = _('Give it a name.')
+  const words: Readonly<Record<SlotId, Words>> = {
+    hand: { heading: _('Something for the hand'), body, placeholder: _('Name, like “Lantern”') },
+    head: { heading: _('Something for the head'), body, placeholder: _('Name, like “Hat”') },
+    body: { heading: _('New clothes'), body, placeholder: _('Name, like “Cape”') },
+    charm: { heading: _('New lucky charm'), body, placeholder: _('Name, like “Ring”') },
+  }
+  return words[slot]
+}
+
+const NEW_WEAPON = (): Words => ({
+  heading: _('New weapon'),
+  body: _('Whoever holds a weapon hits harder. Give it a name.'),
+  placeholder: _('Name, like “Sword”'),
+})
+
+const NEW_ITEM = (): Words => ({
+  heading: _('New item'),
+  body: _('An item is something the player can pick up. Give it a name.'),
+  placeholder: _('Name, like “Red potion”'),
+})
 
 /**
  * Ask for a new item's name over `parent`, and show the picture that fits it.
  * The kind and the price are left for Game › Items. Resolves `null` on cancel.
  */
 export async function promptNewItem(parent: Gtk.Widget, options: NewItemOptions): Promise<NewItem | null> {
-  const words = options.isWeapon
-    ? {
-        heading: _('New weapon'),
-        body: _('Whoever holds a weapon hits harder. Give it a name.'),
-        placeholder: _('Name, like “Sword”'),
-      }
-    : {
-        heading: _('New item'),
-        body: _('An item is something the player can pick up. Give it a name.'),
-        placeholder: _('Name, like “Red potion”'),
-      }
+  const { slot, isWeapon } = options
+  const words = slot ? wordsFor(slot) : isWeapon ? NEW_WEAPON() : NEW_ITEM()
   const look = options.pictureSheet ? new LookOfNewItem(options) : null
   const name = await promptName(parent, words, look ? (entry) => look.below(entry) : undefined)
   const picture = name && (await look?.pictureOf(name))
@@ -74,9 +97,9 @@ class LookOfNewItem {
       onPick: take,
     })
     const few = new Adw.Bin({ child: fewCarriedPictures(this._options, take) })
-    const { items = [], isWeapon = false } = this._options
+    const { items = [], isWeapon = false, slot } = this._options
     const known = () => {
-      const among = itemsLike(items, isWeapon)
+      const among = itemsLike(items, isWeapon, slot)
       const id = existingItemId(entry.get_text(), among)
       return among.find(({ value }) => value === id)
     }

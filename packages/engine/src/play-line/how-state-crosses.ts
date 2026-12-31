@@ -144,6 +144,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   InvulnerableComponent: AUTHORED,
   MovementComponent: AUTHORED,
   NpcRouteComponent: AUTHORED,
+  OutfitComponent: AUTHORED,
   ScriptRefComponent: AUTHORED,
   ShopComponent: AUTHORED,
   SightComponent: AUTHORED,

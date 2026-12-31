@@ -66,9 +66,11 @@ export default async () => {
       await it('tells of a map all that was put there, with where and when', async () => {
         const text = await look({ part: 'things', of: "granny's kitchen" })
         expect(text).toContain('\nFire in the oven, scenery: kitchen 1,2 2,2 1,3 2,3. Only while cake-begun')
-        expect(text).toContain('\ngranny, talks: kitchen 3,5. Only while cake-begun and not feast-on')
+        expect(text).toContain(
+          '\ngranny, talks, seen with apron (body): kitchen 3,5. Only while cake-begun and not feast-on',
+        )
         const whole = await look({ part: 'things' })
-        expect(whole).toContain('\ngranny, talks: kitchen 3,5. ')
+        expect(whole).toContain('\ngranny, talks, seen with apron (body): kitchen 3,5. ')
         expect(whole).not.toContain('Fire in the oven')
       })
 

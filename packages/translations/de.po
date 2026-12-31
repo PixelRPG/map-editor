@@ -2563,6 +2563,9 @@ msgstr "Eine Linie oder einen Rahmen ziehen oder ein Ding verschieben"
 msgid "Draw a shape…"
 msgstr "Form zeichnen …"
 
+msgid "Draw it for them"
+msgstr "Für diese Figur malen"
+
 msgid "Draw it yourself"
 msgstr "Selbst malen"
 
@@ -3064,6 +3067,9 @@ msgstr "Bild geben"
 msgid "Give each a map to lead to."
 msgstr "Gib jeder eine Karte, auf die sie führt."
 
+msgid "Give it a name."
+msgstr "Gib ihm einen Namen."
+
 msgid "Give the boxes a colour."
 msgstr "Gib den Kästen eine Farbe."
 
@@ -3504,6 +3510,9 @@ msgstr "Im Spiel"
 #. Translators: below the words “It is locked.” of a gate; the game adds which key opens it.
 msgid "In the game it also says what is missing, like the key."
 msgstr "Im Spiel steht dabei auch, was fehlt, zum Beispiel der Schlüssel."
+
+msgid "In the hand"
+msgstr "In der Hand"
 
 msgid "Initial facing"
 msgstr "Blickrichtung am Anfang"
@@ -4011,6 +4020,9 @@ msgstr "Schaut an, wer in die Nähe kommt"
 msgid "Looks like the hero"
 msgstr "Sieht aus wie die Spielfigur"
 
+msgid "Lucky charm"
+msgstr "Glücksbringer"
+
 msgid "Made a gate and its key"
 msgstr "Tor und Schlüssel"
 
@@ -4031,6 +4043,9 @@ msgstr "Erstelle eine Figur, die die Spielerin oder der Spieler verkörpert."
 msgid "Make a hero you play, and people to meet."
 msgstr "Mach eine Spielfigur, die du steuerst, und Personen, denen sie begegnet."
 
+msgid "Make a lucky charm first"
+msgstr "Mach zuerst einen Glücksbringer"
+
 msgid "Make a map first"
 msgstr "Lege zuerst eine Karte an"
 
@@ -4042,6 +4057,9 @@ msgstr "Mach ein neues Ding in der Bibliothek"
 
 msgid "Make a room inside"
 msgstr "Einen Raum dahinter bauen"
+
+msgid "Make clothes first"
+msgstr "Mach zuerst Kleidung"
 
 msgid "Make default"
 msgstr "Zum Standard machen"
@@ -4060,6 +4078,12 @@ msgstr "Rechts aus links machen"
 
 msgid "Make someone walk"
 msgstr "Jemanden laufen lassen"
+
+msgid "Make something for the hand first"
+msgstr "Mach zuerst etwas für die Hand"
+
+msgid "Make something for the head first"
+msgstr "Mach zuerst etwas für den Kopf"
 
 msgid "Make the things your game gives out"
 msgstr "Mach die Dinge, die dein Spiel verteilt"
@@ -4349,11 +4373,23 @@ msgstr "Name des Spiels"
 msgid "Name of the script"
 msgstr "Name des Skripts"
 
+msgid "Name, like “Cape”"
+msgstr "Name, z. B. „Umhang“"
+
 msgid "Name, like “Has the key”"
 msgstr "Name, z. B. „Hat den Schlüssel“"
 
+msgid "Name, like “Hat”"
+msgstr "Name, z. B. „Hut“"
+
+msgid "Name, like “Lantern”"
+msgstr "Name, z. B. „Laterne“"
+
 msgid "Name, like “Red potion”"
 msgstr "Name, z. B. „Roter Trank“"
+
+msgid "Name, like “Ring”"
+msgstr "Name, z. B. „Ring“"
 
 msgid "Name, like “Say hello”"
 msgstr "Name, z. B. „Hallo sagen“"
@@ -4395,6 +4431,9 @@ msgstr "Neuer Pinsel …"
 msgid "New character"
 msgstr "Neue Figur"
 
+msgid "New clothes"
+msgstr "Neue Kleidung"
+
 msgid "New enemy"
 msgstr "Neuer Gegner"
 
@@ -4417,6 +4456,9 @@ msgstr "Neuer Gegenstand …"
 
 msgid "New layer"
 msgstr "Neue Ebene"
+
+msgid "New lucky charm"
+msgstr "Neuer Glücksbringer"
 
 #. The first door of a game is made before the house it leads to.
 msgid "New map"
@@ -4713,6 +4755,9 @@ msgstr "Auf deinen Karten kann noch niemand laufen. Setz zuerst eine Person auf 
 
 msgid "Nobody on your maps says anything yet. Give somebody a text first."
 msgstr "Auf deinen Karten sagt noch niemand etwas. Gib zuerst jemandem einen Text."
+
+msgid "Nobody sees it on this figure yet. Draw it for them."
+msgstr "An dieser Figur sieht man es noch nicht. Mal es für sie."
 
 msgid "Nobody sees it. Your hero steps on it and comes out somewhere else."
 msgstr "Niemand sieht sie. Deine Spielfigur tritt darauf und kommt woanders heraus."
@@ -5202,6 +5247,9 @@ msgstr "Nur wer das hat, kann das Tor öffnen. Das Tor behält es."
 
 msgid "Only for player 1."
 msgstr "Nur für Nummer 1."
+
+msgid "Only for the look: it makes nobody stronger, and nobody can take it away."
+msgstr "Nur fürs Aussehen: Es macht niemanden stärker, und niemand kann es wegnehmen."
 
 msgid "Only for trying things out. They are gone when the test run ends."
 msgstr "Nur zum Ausprobieren. Sie sind weg, wenn der Testlauf endet."
@@ -6461,6 +6509,12 @@ msgstr "Etwas anderes"
 
 msgid "Something else opens it"
 msgstr "Etwas anderes öffnet es"
+
+msgid "Something for the hand"
+msgstr "Etwas für die Hand"
+
+msgid "Something for the head"
+msgstr "Etwas für den Kopf"
 
 msgid "Something in it is still to be chosen. The game skips that part."
 msgstr "Darin fehlt noch eine Auswahl. Das Spiel überspringt diesen Teil."
@@ -7854,6 +7908,9 @@ msgstr "Türkis"
 msgid "Twice as large"
 msgstr "Doppelt so groß"
 
+msgid "Twig twigs stick branch wood"
+msgstr "Zweig Zweige Stock Ast Äste Holz"
+
 msgid "Type the code or paste the link that a friend sent you."
 msgstr "Tipp den Code ein oder füge den Link ein, den dir jemand geschickt hat."
 
@@ -8155,6 +8212,16 @@ msgstr "Auch anziehen"
 
 msgid "Wearing"
 msgstr "Das trägst du"
+
+msgid "Wears and holds"
+msgstr "Trägt und hält"
+
+msgid "Wears or holds it"
+msgstr "Trägt oder hält ihn"
+
+#, javascript-format
+msgid "Wears or holds it, on %s"
+msgstr "Trägt oder hält ihn, auf %s"
 
 msgid "Weathervane rooster"
 msgstr "Wetterfahne Wetterhahn Hahn"

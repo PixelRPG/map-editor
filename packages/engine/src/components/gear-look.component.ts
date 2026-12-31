@@ -8,6 +8,9 @@ export interface ShownGear {
   readonly facing: Facing
   /** The height of the figure's picture, in px. */
   readonly figureHeight: number
+  readonly sheetId: string | null
+  /** It showed a picture of its own, like somebody asleep. */
+  readonly isPosed: boolean
   readonly layer: FigureLayer
 }
 

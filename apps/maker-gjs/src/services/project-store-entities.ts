@@ -12,6 +12,7 @@ import {
   type FlagKind,
   type FlagScope,
   type GameProjectData,
+  gearSlot,
   isPerson,
   isScenery,
   itemPicture,
@@ -21,6 +22,7 @@ import {
   type RoutineDefinition,
   routineEndsIn,
   routinesRunBy,
+  type SlotId,
   type SpriteRef,
   type TaskData,
   type TextLanguages,
@@ -49,7 +51,13 @@ export interface RefOption {
 }
 
 /** An item as the pickers list it, with what it looks like. */
-export type ItemOption = RefOption & { picture?: SpriteRef; isKey?: true; isWeapon?: true }
+export type ItemOption = RefOption & {
+  picture?: SpriteRef
+  isKey?: true
+  isWeapon?: true
+  slot?: SlotId
+  drawnFor?: readonly string[]
+}
 
 /** A flag as the pickers list it; `kind` picks the editor of its value, `own` says that each thing has its own of it. */
 export type FlagOption = RefOption & { kind?: FlagKind; own?: boolean }
@@ -193,12 +201,16 @@ export function itemChoices(
   const locale = effectiveLanguages(data?.languages).default
   return (data?.items ?? []).map((item) => {
     const picture = itemPicture(item, data?.entityLibrary)
+    const slot = gearSlot(item)
+    const drawnFor = item.look?.sheets?.map(({ figure }) => figure)
     return {
       value: item.id,
       label: resolveText(item.name, locale, locale),
       ...(picture && { picture }),
       ...(item.kind === 'key' && { isKey: true as const }),
       ...(isWeapon(item) && { isWeapon: true as const }),
+      ...(slot && { slot }),
+      ...(drawnFor?.length && { drawnFor }),
     }
   })
 }

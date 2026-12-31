@@ -7,6 +7,7 @@ import {
 } from '../components/figure-layers.component.ts'
 import { reachOf } from './hero-mark.ts'
 import { inkOf } from './picture-ink.ts'
+import { areaOf, insideOf } from './placed-picture.ts'
 
 /** Fix `layer` to `actor` in place of what was there; `null` takes it off. */
 export function setFigureLayer(actor: Actor, key: FigureLayerKey, layer: FigureLayer | null): void {
@@ -35,8 +36,9 @@ export function topOf(actor: Actor): number {
   const top = bounds.top + hair * bounds.height
   const layers = actor.get(FigureLayersComponent)?.layers
   if (!layers) return top
-  const head = localBounds.top + hair * localBounds.height
-  const above = [layers.head, layers.carried, layers.stars].map((layer) => (layer ? topOfLayer(layer, head) - head : 0))
+  const head = headOf(actor)
+  const from = localBounds.top + hair * localBounds.height
+  const above = [layers.head, layers.carried, layers.stars].map((layer) => (layer ? topOfLayer(layer, head) - from : 0))
   return top + Math.min(0, ...above) * actor.scale.y
 }
 
@@ -58,9 +60,14 @@ export function restsOnHead(actor: Actor, picture: Graphic): number {
 export function hatOver(actor: Actor): number {
   const hat = actor.get(FigureLayersComponent)?.layers.head
   if (!hat) return 0
-  const { current, localBounds } = actor.graphics
-  const head = localBounds.top + (current ? reachOf(current).top : 0) * localBounds.height
+  const head = headOf(actor)
   return Math.max(0, head - topOfLayer(hat, head))
+}
+
+/** Where the hair of `actor` begins, from where it stands. */
+function headOf(actor: Actor): number {
+  const [picture, { y, height }] = [insideOf(actor), areaOf(actor)]
+  return y + (picture ? reachOf(picture).top : 0) * height
 }
 
 function figureOf(actor: Actor): FigureLayersComponent {

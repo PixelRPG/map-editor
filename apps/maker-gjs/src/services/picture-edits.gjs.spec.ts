@@ -261,6 +261,29 @@ export default async () => {
           await table.rig.close()
         })
       }
+
+      await it('has the hand where somebody put it, with and without a new picture', async () => {
+        const table = await Table.with(0)
+        const { store } = table.host
+        const now = () => store.resource?.spriteSets.get(LAND)?.data
+        const stage = await openStage(store.resource?.path ?? '')
+        await stage.begin({ map: 'room' })
+        const own = stage.engine.gameProjectResource?.spriteSets.get(LAND)
+        const putHand = (x: number) => store.sheets.changePoints(LAND, now()?.points, { down: { hand: { x, y: 9 } } })
+        putHand(3)
+        await stage.engine.spriteSetsChanged(LAND, now)
+        const first = own?.data.points
+        await store.sheets.addPictures(LAND, [{ id: 0, png: picture(dice(7), 16) }], () => {})
+        const told = stage.engine.spriteSetsChanged(LAND, now)
+        putHand(5)
+        await told
+        const second = own?.data.points
+        // A sheet that is gone by then says nothing about its hands.
+        await stage.engine.spriteSetsChanged(LAND, () => undefined)
+        expect([first, second, own?.data.points].map((points) => points?.down?.hand?.x)).toStrictEqual([3, 5, 5])
+        stage.close()
+        await table.rig.close()
+      })
     })
 
     await describe('several people on one picture', async () => {

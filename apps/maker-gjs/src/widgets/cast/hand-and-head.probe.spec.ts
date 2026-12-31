@@ -17,13 +17,14 @@ export default async () => {
       }
 
       await it(
-        'is asked for a hero and nobody else, keeps only what was moved, and gives it back to the game',
+        'is asked for a hero and for who wears something, and for nobody else, keeps only what was moved, and gives it back to the game',
         async () => {
           const way = await probe.handAndHead()
           const points = () => way.points('people-child')
           try {
-            // Granny holds nothing.
-            expect([await way.figure('granny'), await way.figure('hero')]).toStrictEqual([false, true])
+            // Granny has her apron on, the mayor nothing the game says so of.
+            const asked = [await way.figure('granny'), await way.figure('mayor'), await way.figure('hero')]
+            expect(asked).toStrictEqual([true, false, true])
 
             const first = await way.open()
             expect(first.places()).toStrictEqual([

@@ -78,6 +78,7 @@ const WORDS = (): Readonly<Record<string, string>> => ({
   axe: _('Axe axes'),
   sword: _('Sword swords weapon blade dagger'),
   logs: _('Logs log wood'),
+  twig: _('Twig twigs stick branch wood'),
   star: _('Star stars'),
   tent: _('Tent tents'),
   anvil: _('Anvil smith'),
