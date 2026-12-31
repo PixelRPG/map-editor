@@ -69,6 +69,7 @@ export async function openSheet() {
     },
     setTerrain: nothing,
     removeTerrain: nothing,
+    drawOn: nothing,
     sheetUsers: () => ({ maps: [], things: [], characters: [] }) as never,
   })
   view.attachDetail(pane)

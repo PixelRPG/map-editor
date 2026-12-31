@@ -104,6 +104,8 @@ export interface TilesDetailActions {
   editAppearance(): void
   /** Open the Full-view shape editor on the selected tile. */
   editShape(): void
+  /** Open the drawing page on the picture of the selected tile. */
+  drawOn(): void
   /** Open the terrain-brush dialog on the shown set (TERRAIN.md § 5). */
   editTerrains(): void
 }
@@ -260,6 +262,7 @@ export class TilesDetailPane extends Adw.Bin {
         nextCollection: () => this._actions?.nextCollection(),
         stopCollecting: () => this.stopCollecting(),
         editShape: () => this._actions?.editShape(),
+        drawOn: () => this._actions?.drawOn(),
       },
     )
     this.signals.connect(this._inspector, 'notify::title', () => this._showSheetTitle())
@@ -429,6 +432,11 @@ export class TilesDetailPane extends Adw.Bin {
     this._chosen = def?.id ?? null
     this._ringChosen()
     this._inspector.setSprite(def, paintable, tileSize)
+  }
+
+  /** Whether one can draw on the pictures of the shown sheet. */
+  setCanDraw(canDraw: boolean): void {
+    this._inspector.setCanDraw(canDraw)
   }
 
   /**

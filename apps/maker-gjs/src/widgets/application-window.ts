@@ -288,6 +288,8 @@ import { MOST_NOISE_SECONDS, MOST_SOUND_MB, type SoundFileProblem } from '../ser
 import { SoundMaker } from '../services/sound-maker.ts'
 import { presentRecordSound } from './record-sound-dialog.ts'
 import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
+import { drawOnPicture } from '../services/draw-on-picture.ts'
+import type { PicturePlace } from '../services/picture-edits.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import { pictureSizes } from '../services/picture-sizes.ts'
 import { spriteSetLabel } from '../services/figures.ts'
@@ -1679,8 +1681,8 @@ export class ApplicationWindow
       return { sounds, previewSound, stopSound, importSound, recordSound }
     }
     this._scene_editor_view.soundOptions = soundOptions
-    const { importPicture, drawPicture, mapPicture } = pictureOptions(this._projectStore)
-    this._scene_editor_view.pictureOptions = { importPicture, drawPicture, mapPicture }
+    const { importPicture, drawPicture, drawOnPicture, mapPicture } = pictureOptions(this._projectStore)
+    this._scene_editor_view.pictureOptions = { importPicture, drawPicture, drawOnPicture, mapPicture }
     for (const group of this._library_view.onMaps) {
       group.host = {
         placesOf: (id) => this._find.placesOf(id),
@@ -4019,7 +4021,7 @@ export class ApplicationWindow
     this._toasts.showStroke(message, offer, entityId)
   }
 
-  /** {@link DeleteHost}: a sheet or a map is gone. */
+  /** {@link TilesHost}: a sheet or a map is gone. */
   reportDeleted(name: string, offer: UndoOffer): void {
     this._toasts.showDeleted(
       _('Deleted “%s”').replace('%s', () => name),
@@ -4027,7 +4029,7 @@ export class ApplicationWindow
     )
   }
 
-  /** {@link DeleteHost}: somebody said what some tiles are. */
+  /** {@link TilesHost}: somebody said what some tiles are. */
   reportNamed(count: number, offer: UndoOffer): void {
     this._toasts.showUndoToast(
       ngettext('Changed the words of %d tile', 'Changed the words of %d tiles', count).replace('%d', String(count)),
@@ -4035,7 +4037,7 @@ export class ApplicationWindow
     )
   }
 
-  /** {@link DeleteHost}: one walks over some tiles now, or no longer. */
+  /** {@link TilesHost}: one walks over some tiles now, or no longer. */
   reportBridges(count: number, on: boolean, offer: UndoOffer): void {
     const message = on
       ? ngettext('%d tile is a bridge now', '%d tiles are bridges now', count)
@@ -4043,7 +4045,7 @@ export class ApplicationWindow
     this._toasts.showStroke(message.replace('%d', String(count)), offer)
   }
 
-  /** {@link DeleteHost}: some tiles are walls now, or no longer. */
+  /** {@link TilesHost}: some tiles are walls now, or no longer. */
   reportWalls(count: number, now: WallKind, offer: UndoOffer): void {
     const message = {
       wall: () => ngettext('%d tile is a wall now', '%d tiles are walls now', count),
@@ -4054,7 +4056,7 @@ export class ApplicationWindow
     this._toasts.showStroke(message.replace('%d', String(count)), offer)
   }
 
-  /** {@link DeleteHost}: tiles became one picture, or single ones again. */
+  /** {@link TilesHost}: tiles became one picture, or single ones again. */
   reportPiece(did: PieceEdit['did'], offer: UndoOffer): void {
     const words = {
       made: _('This is one picture now'),
@@ -4062,6 +4064,11 @@ export class ApplicationWindow
       apart: _('These are single tiles again'),
     }
     this._toasts.showUndoToast(words[did], offer)
+  }
+
+  /** {@link TilesHost}: somebody draws on a tile. */
+  drawOn(place: PicturePlace): void {
+    void drawOnPicture(this._projectStore, this._library_view, place)
   }
 
   /** The engine gives back the view of the map a run began on; from another one this leads back. */

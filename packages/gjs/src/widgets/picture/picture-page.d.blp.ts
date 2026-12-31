@@ -26,6 +26,7 @@ export declare const InternalChildren: [
   "layouts",
   "all_colours",
   "low_title",
+  "low_note",
   "picture_row",
   "canvas",
   "hint",
@@ -54,6 +55,7 @@ export interface Children {
   _layouts: Adw.MultiLayoutView;
   _all_colours: GObject.Object;
   _low_title: Gtk.Label;
+  _low_note: Gtk.Label;
   _picture_row: GObject.Object;
   _canvas: GObject.Object;
   _hint: Gtk.Label;

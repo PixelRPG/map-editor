@@ -4,7 +4,7 @@ import { colourAt, drawingOf, type Picture, pictureOf } from '@pixelrpg/drawing'
 import { SpriteSetFormat, type SpriteSetData } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
-import { CLOTHES_SIDES, clothesSheet, sidesAfter, standingCell } from './clothes-drawing.ts'
+import { CLOTHES_SIDES, clothesSheet, sidesAfter, sidesInPlace, standingCell } from './clothes-drawing.ts'
 
 const COLOURS = { r: '#ff0000', g: '#00ff00', b: '#0000ff' } as const
 const picture = (...rows: string[]): Picture => pictureOf({ rows, colours: COLOURS })
@@ -52,6 +52,24 @@ export default async () => {
       const cell = standingCell(data, image, 'down')
       expect(cell && colourAt(cell, 0, 0)).toBe('#ff0000')
       expect(cell && colourAt(cell, 1, 0)).toBe(null)
+    })
+
+    await it('are drawn on where they are, where each side has a place of its own', async () => {
+      const { data } = clothesSheet([FRONT, null, null], { id: 'hat', name: 'Hat', figure: FIGURE })
+      const withRoles = (...roles: [string, number, boolean?][]): SpriteSetData => ({
+        ...data,
+        characterAnimations: roles.map(([id, spriteId, mirrored]) => ({
+          id,
+          frames: [{ spriteId, duration: 100, ...(mirrored && { mirrored }) }],
+        })),
+      })
+      expect(sidesInPlace(data)).toStrictEqual([0, 1, 2])
+      expect(sidesInPlace(withRoles(['idle-down', 2], ['idle-left', 0], ['idle-up', 1]))).toStrictEqual([2, 0, 1])
+      // The same picture from two sides, one shown in a mirror, and no free place for the back.
+      expect(sidesInPlace(withRoles(['idle-down', 0], ['idle-left', 1], ['idle-up', 0]))).toBe(null)
+      expect(sidesInPlace(withRoles(['idle-down', 0], ['idle-left', 1, true]))).toBe(null)
+      expect(sidesInPlace(withRoles(['idle-down', 2], ['idle-left', 1]))).toBe(null)
+      expect(sidesInPlace({ ...data, sprites: data.sprites.slice(0, 1) })).toBe(null)
     })
 
     await it('keep a side that was left alone, and lose one that was wiped', async () => {

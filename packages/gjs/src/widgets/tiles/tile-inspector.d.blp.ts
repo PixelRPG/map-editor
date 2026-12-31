@@ -25,6 +25,7 @@ export declare const InternalChildren: [
   "preview_frame",
   "preview",
   "title_label",
+  "draw_button",
   "words_group",
   "words_row",
   "done_button",
@@ -45,6 +46,7 @@ export interface Children {
   _preview_frame: Gtk.Frame;
   _preview: Gtk.Picture;
   _title_label: Gtk.Label;
+  _draw_button: Gtk.Button;
   _words_group: Adw.PreferencesGroup;
   _words_row: Adw.EntryRow;
   _done_button: Gtk.Button;

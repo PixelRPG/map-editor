@@ -242,6 +242,8 @@ export function presentItemDialog(
     refOptions: () => refOptions,
     setKey: 'spriteSetId',
     isCarried: true,
+    isStored: ({ spriteSetId, spriteId }) =>
+      !options.isNew && options.draft.spriteSetId === spriteSetId && options.draft.spriteId === spriteId,
     fullView: options.fullView,
     onPick: (pick) => takePicture(pick),
   })
@@ -300,7 +302,11 @@ export function presentItemDialog(
       sync()
     },
     draw: (wearer, spriteSetId, onDrawn) =>
-      options.drawClothes?.(dialog, { itemName: typedName().trim(), wearer, spriteSetId }, onDrawn),
+      options.drawClothes?.(
+        dialog,
+        { itemName: typedName().trim(), wearer, spriteSetId, sheets: draft.sheets },
+        onDrawn,
+      ),
   })
   const showWearers = (): void => wearers.show(draft.sheets, draft.slot === 'head')
   showWearers()

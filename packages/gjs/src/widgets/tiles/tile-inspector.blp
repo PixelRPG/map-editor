@@ -39,6 +39,19 @@ template $PixelRpgTileInspector : Adw.Bin {
       styles ["title-4"]
     }
 
+    Gtk.Button draw_button {
+      halign: center;
+      height-request: 44;
+      visible: false;
+      styles ["pill"]
+
+      child: Adw.ButtonContent {
+        icon-name: "pencil-symbolic";
+        label: _("Draw on it");
+        can-shrink: true;
+      };
+    }
+
     // The search of the Brush page and of the picture dialog goes by these.
     Adw.PreferencesGroup words_group {
       Adw.EntryRow words_row {

@@ -1,5 +1,5 @@
-import type { Picture } from '@pixelrpg/drawing'
-import { type Facing, type SpriteSetData, wornFrame } from '@pixelrpg/engine'
+import { isClear, type Picture } from '@pixelrpg/drawing'
+import { type CharacterAnimation, type Facing, type SpriteSetData, wornFrame } from '@pixelrpg/engine'
 
 /** The sides one draws clothes from; the game shows the other side as the second in a mirror. */
 export const CLOTHES_SIDES = ['down', 'left', 'up'] as const satisfies readonly Facing[]
@@ -35,7 +35,26 @@ export function standingCell(data: SpriteSetData, image: Picture, facing: Facing
   return { data: cell, width, height }
 }
 
-const isEmpty = ({ data }: Picture): boolean => data.every((value, i) => i % 4 !== 3 || value === 0)
+/**
+ * The picture of `data` for each side that can be drawn on where it lies: one of its own, and the way it is
+ * shown. A side nobody drew yet has its empty place in a sheet of ours. `null` for a sheet that has not all three.
+ */
+export function sidesInPlace({ characterAnimations: roles = [], sprites }: SpriteSetData): readonly number[] | null {
+  const taken = new Set(roles.flatMap(({ frames }) => frames.map(({ spriteId }) => spriteId)))
+  const places = CLOTHES_SIDES.map((side, at) => {
+    const frames = roles.find(({ id }) => id === `idle-${side}`)?.frames
+    if (frames) return frames.length === 1 && !frames[0].mirrored ? frames[0].spriteId : null
+    return sprites.some(({ id }) => id === at) && !taken.has(at) ? at : null
+  })
+  const own = places.filter((id) => id !== null)
+  return new Set(own).size === CLOTHES_SIDES.length ? own : null
+}
+
+/** The roles of a sheet with something to see on these `sides` of {@link CLOTHES_SIDES}, each at its place. */
+export const rolesOfSides = (places: readonly number[], isDrawn: readonly boolean[]): CharacterAnimation[] =>
+  CLOTHES_SIDES.flatMap((side, at) =>
+    isDrawn[at] ? [{ id: `idle-${side}`, frames: [{ spriteId: places[at], duration: STANDING_MS }] }] : [],
+  )
 
 /**
  * The pictures of all sides after drawing: one that was left alone (`null`) stays as it was at the
@@ -46,7 +65,7 @@ export function sidesAfter(
   before: ReadonlyArray<Picture | undefined>,
 ): (Picture | null)[] | null {
   const now = drawn.map((picture, i) => picture ?? before[i] ?? null)
-  const sides = now.map((picture) => (picture && !isEmpty(picture) ? picture : null))
+  const sides = now.map((picture) => (picture && !isClear(picture) ? picture : null))
   return sides.some(Boolean) ? sides : null
 }
 
@@ -83,10 +102,7 @@ export function clothesSheet(
     columns: sides.length,
     rows: 1,
     sprites: sides.map((_side, col) => ({ id: col, col, row: 0 })),
-    characterAnimations: drawn.map(({ col }) => ({
-      id: `idle-${CLOTHES_SIDES[col]}`,
-      frames: [{ spriteId: col, duration: STANDING_MS }],
-    })),
+    characterAnimations: rolesOfSides([0, 1, 2], sides.map(Boolean)),
   }
   return { data, image }
 }

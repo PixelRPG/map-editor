@@ -551,6 +551,13 @@ msgid_plural "%d tiles stay. Somebody changed them since."
 msgstr[0] ""
 msgstr[1] ""
 
+#. Translators: how often a picture is seen on the maps, behind "On 2 maps".
+#, javascript-format
+msgid "%d time"
+msgid_plural "%d times"
+msgstr[0] ""
+msgstr[1] ""
+
 #, javascript-format
 msgid "%d up"
 msgstr ""
@@ -2543,6 +2550,12 @@ msgstr ""
 msgid "Draw on both sides at once"
 msgstr ""
 
+msgid "Draw on it"
+msgstr ""
+
+msgid "Draw on this picture"
+msgstr ""
+
 msgid "Draw one, or bring one of your own."
 msgstr ""
 
@@ -2687,6 +2700,10 @@ msgid "Everything"
 msgstr ""
 
 msgid "Everything a game needs is here."
+msgstr ""
+
+#. Translators: a picture is changed in all places of the game that show it.
+msgid "Everywhere"
 msgstr ""
 
 msgid "Everywhere in the game"
@@ -2866,6 +2883,20 @@ msgstr ""
 
 msgid "Food meal"
 msgstr ""
+
+#. Translators: a picture is what this many items of the game look like.
+#, javascript-format
+msgid "For %d item"
+msgid_plural "For %d items"
+msgstr[0] ""
+msgstr[1] ""
+
+#. One on a map is counted there.
+#, javascript-format
+msgid "For %d thing"
+msgid_plural "For %d things"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "For every tile of this brush"
 msgstr ""
@@ -4674,6 +4705,9 @@ msgstr ""
 msgid "Not here right now. The place is still kept."
 msgstr ""
 
+msgid "Not in use yet"
+msgstr ""
+
 msgid "Not now"
 msgstr ""
 
@@ -4928,6 +4962,13 @@ msgstr ""
 msgid "On %1$s. “%2$s” can send them away before that, and nobody else gives it."
 msgstr ""
 
+#. Translators: where a picture is seen in the game. Often followed by how many times: "On 2 maps, 38 times".
+#, javascript-format
+msgid "On %d map"
+msgid_plural "On %d maps"
+msgstr[0] ""
+msgstr[1] ""
+
 #, javascript-format
 msgid "On %s"
 msgstr ""
@@ -5101,6 +5142,10 @@ msgstr ""
 
 #. Translators: below a step such as "Give an item": who of those who play gets it.
 msgid "Only for whoever set this off."
+msgstr ""
+
+#. Translators: a picture is changed only in the one place somebody came from.
+msgid "Only here"
 msgstr ""
 
 msgid "Only if …"
@@ -6043,6 +6088,11 @@ msgid "Seen on the figures"
 msgstr ""
 
 msgid "Seen on the head"
+msgstr ""
+
+#. Translators: who wears the clothes one is about to change: "Seen on: Child, Robin".
+#, javascript-format
+msgid "Seen on: %s"
 msgstr ""
 
 msgid "Seen when somebody wears it"
@@ -8329,6 +8379,9 @@ msgid "Where on the map"
 msgstr ""
 
 msgid "Where should it go?"
+msgstr ""
+
+msgid "Where should it look different?"
 msgstr ""
 
 msgid "Where to?"

@@ -1,0 +1,23 @@
+import { gettext as _, ngettext } from 'gettext'
+
+import type { PictureUse } from './sheet-users.ts'
+
+/** Where a picture is seen, in one line. What it says is what changes with the picture. */
+export function useWords({ maps, times, things, items }: Omit<PictureUse, 'choices'>): string {
+  const onMaps = [
+    // Translators: where a picture is seen in the game. Often followed by how many times: "On 2 maps, 38 times".
+    counted(ngettext('On %d map', 'On %d maps', maps), maps),
+    // Translators: how often a picture is seen on the maps, behind "On 2 maps".
+    ...(times > 1 ? [counted(ngettext('%d time', '%d times', times), times)] : []),
+  ].join(', ')
+  const places = [
+    ...(maps > 0 ? [onMaps] : []),
+    // One on a map is counted there.
+    ...(maps === 0 && things > 0 ? [counted(ngettext('For %d thing', 'For %d things', things), things)] : []),
+    // Translators: a picture is what this many items of the game look like.
+    ...(items > 0 ? [counted(ngettext('For %d item', 'For %d items', items), items)] : []),
+  ]
+  return places.length > 0 ? places.join(' · ') : _('Not in use yet')
+}
+
+const counted = (words: string, count: number): string => words.replace('%d', String(count))

@@ -1,5 +1,5 @@
 import Adw from '@girs/adw-1'
-import Gtk from '@girs/gtk-4.0'
+import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
 import { signalsOf } from '../../utils/discard.ts'
@@ -69,6 +69,7 @@ class LookOfNewItem {
       refOptions: () => this._options,
       setKey: 'spriteSetId',
       isCarried: true,
+      isStored: () => false,
       fullView: false,
       onPick: take,
     })
