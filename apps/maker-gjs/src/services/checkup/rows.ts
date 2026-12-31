@@ -33,6 +33,7 @@ type PlacedKind = Extract<
   | 'silent-here'
   | 'beyond-map'
   | 'out-of-reach'
+  | 'on-wall'
   | 'without-words'
   | 'empty-line'
   | 'never-lifted'

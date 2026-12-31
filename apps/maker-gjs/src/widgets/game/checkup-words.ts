@@ -329,6 +329,19 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('There are walls or water all around. Paint a way there, or choose another place.')}`,
       }
     }
+    case 'on-wall': {
+      const { name, mapName, others } = fact
+      return {
+        title:
+          others === 0
+            ? // Translators: %s is something to pick up, or a plate to step on.
+              _('Nobody can step on “%s”').replace('%s', () => name)
+            : ngettext('Nobody can step on “%s” and %d more', 'Nobody can step on “%s” and %d more', others)
+                .replace('%d', String(others))
+                .replace('%s', () => name),
+        subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('It lies on a wall or in water. Move it to where your hero can walk.')}`,
+      }
+    }
     case 'beyond-map': {
       const what = _('Nobody gets there. Put it on the map, or delete it.')
       const more = ngettext('%d more thing is like that.', '%d more things are like that.', fact.others)

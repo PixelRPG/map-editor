@@ -43,6 +43,7 @@ const KINDS = everyKind([
   'half-enemy-here',
   'beyond-map',
   'out-of-reach',
+  'on-wall',
   'without-words',
   'empty-line',
   'never-lifted',

@@ -111,6 +111,8 @@ export type CheckupFact =
   | { readonly kind: 'gold-in-vain'; readonly name: string; readonly mapName: string; readonly others: number }
   /** Water or walls on every tile around somebody who has something for the hero. `others` stand like that, too. */
   | { readonly kind: 'out-of-reach'; readonly name: string; readonly mapName: string; readonly others: number }
+  /** Something the hero has to step on lies on a wall or in water. `others` do, too. */
+  | { readonly kind: 'on-wall'; readonly name: string; readonly mapName: string; readonly others: number }
   /** Something stands beyond the edge of its map. `others` do, too. */
   | { readonly kind: 'beyond-map'; readonly name: string; readonly mapName: string; readonly others: number }
   /** An enemy comes for the hero as the game begins. `others` do, too. */

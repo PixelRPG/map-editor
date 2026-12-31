@@ -50,6 +50,7 @@ export const ALL_WRONG: Required<GameCheckupInput> = {
   thingsGone: [{ mapId: 'yard', count: 1 }],
   tilesGone: [{ mapId: 'yard', count: 2 }],
   outOfReach: placed('island'),
+  onWall: placed('coin'),
   walledIn: (['around', 'behind'] as const).map((walled) => ({ ...placed(walled)[0], walled })),
   missingPictures: [{ spriteSetId: 'trees', name: 'Trees', file: 'trees.png' }],
   unreadPieces: [{ spriteSetId: 'trees', name: 'Trees', pieces: [{ index: 0, at: null }] }],

@@ -36,8 +36,8 @@ export default async () => {
           [
             ...['starts-in-wall', 'stays-shut', 'gone-too-early', 'held-gate', 'alone-no-end', 'arrives-in-wall'],
             ...['walled-in', 'hero-cannot-fight', 'player-cannot-fight', 'old-bridges', 'half-enemy'],
-            ...['half-enemy-here', 'out-of-reach', 'without-words', 'empty-line', 'never-lifted', 'gold-in-vain'],
-            ...['asks-for-gold', 'seen-at-start', 'system-off', 'round-and-round', 'unfinished'],
+            ...['half-enemy-here', 'out-of-reach', 'on-wall', 'without-words', 'empty-line', 'never-lifted'],
+            ...['gold-in-vain', 'asks-for-gold', 'seen-at-start', 'system-off', 'round-and-round', 'unfinished'],
             ...['item-nobody-gives', 'more-items-nobody-gives', 'too-few-keys', 'more-too-few-keys'],
             ...['asks-for-nobody', 'asks-for-absent', 'waits-in-vain', 'asks-for-too-many', 'asks-for-gone-task'],
             ...['asks-for-gone-answer', 'needs-gone-thing', 'never-happens', 'two-starts', 'no-stops'],

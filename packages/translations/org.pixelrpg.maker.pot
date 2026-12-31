@@ -3917,6 +3917,9 @@ msgstr ""
 msgid "It leads somewhere"
 msgstr ""
 
+msgid "It lies on a wall or in water. Move it to where your hero can walk."
+msgstr ""
+
 #. Translators: below the step "Leave a trace".
 msgid "It lies there until the game ends. A game that is loaded begins with a clean floor."
 msgstr ""
@@ -5000,6 +5003,17 @@ msgstr ""
 
 msgid "Nobody can stand there. The door leads to the nearest free place."
 msgstr ""
+
+#. Translators: %s is something to pick up, or a plate to step on.
+#, javascript-format
+msgid "Nobody can step on “%s”"
+msgstr ""
+
+#, javascript-format
+msgid "Nobody can step on “%s” and %d more"
+msgid_plural "Nobody can step on “%s” and %d more"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "Nobody else fits in right now."
 msgstr ""

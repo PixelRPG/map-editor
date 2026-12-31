@@ -655,7 +655,7 @@ export function nearTiles(components: readonly ComponentData[]): number {
 }
 
 /** Whether something happens there only once the hero stands on it. Onto one that is in the way nobody steps. */
-function isSteppedOn(components: readonly ComponentData[], modes: readonly unknown[]): boolean {
+export function isSteppedOn(components: readonly ComponentData[], modes: readonly unknown[]): boolean {
   if (modes.length === 0 || !modes.every((mode) => BY_STEPPING.has(mode))) return false
   return !components.some(({ type, blocking }) => type === 'collision' && blocking !== false)
 }

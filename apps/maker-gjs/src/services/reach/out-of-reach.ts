@@ -3,7 +3,7 @@ import { type ComponentData, conditionLeaves, isPerson, resolvePlacementDefiniti
 import type { UsagePlace } from '../usage-owner.model.ts'
 import { leadsSomewhere } from '../walled-in.ts'
 import { cellOf, type ReachThing, type ReachWorld } from './reach-world.ts'
-import { walk } from './walk.ts'
+import { isSteppedOn, walk } from './walk.ts'
 
 /** What somebody has for the hero. */
 const HAS_SOMETHING: ReadonlySet<string> = new Set(['shop', 'inn', 'item', 'dialogue'])
@@ -11,11 +11,24 @@ const HAS_SOMETHING: ReadonlySet<string> = new Set(['shop', 'inn', 'item', 'dial
 /** How the hero sets a thing off by being there. */
 const BY_BEING_THERE: ReadonlySet<unknown> = new Set(['action-button', 'walk-onto', 'walk-off', 'near'])
 
+/** Who and what nobody gets to, by what is wrong with the place. */
+export interface OutOfReach {
+  /** Walls or water on every tile around. */
+  readonly shutIn: readonly UsagePlace[]
+  /** The hero has to step on it, and it lies on a wall or in water itself. */
+  readonly onWall: readonly UsagePlace[]
+}
+
+export const NOTHING_OUT_OF_REACH: OutOfReach = { shutIn: [], onWall: [] }
+
 /**
  * Who and what the hero has to get to and cannot, for there is water or a wall
  * on every tile around, as when somebody painted a lake where they stand.
  * People talk, give or sell something, or a task asks whether one talked to
  * them. A sign has something to read, a chest something in it.
+ *
+ * Something to pick up, or a plate, needs its own tile, too: beside a wall it lies
+ * on, the hero stands right next to it and never gets it.
  *
  * Only the tiles right around them are looked at: who is behind a gate that
  * never opens, or on an island, is no fault of the place they stand on. Not
@@ -23,7 +36,7 @@ const BY_BEING_THERE: ReadonlySet<unknown> = new Set(['action-button', 'walk-ont
  * there, and who has something beside them that one can use, like a counter.
  * Gates and doors are `walledIn`, what is beyond the edge is `beyondTheEdge`.
  */
-export function* outOfReach(world: ReachWorld): Generator<void, UsagePlace[]> {
+export function* outOfReach(world: ReachWorld): Generator<void, OutOfReach> {
   const asked = new Set(
     (world.project.tasks ?? []).flatMap(({ doneWhen }) =>
       conditionLeaves(doneWhen).flatMap((leaf) => ('entityId' in leaf ? [leaf.entityId] : [])),
@@ -34,11 +47,15 @@ export function* outOfReach(world: ReachWorld): Generator<void, UsagePlace[]> {
       (asked.has(thing.place.owner.id) || hasSomething(thing)) && (isSomebody(world, thing) || isUsedThere(thing)),
   )
   yield
-  const shut = wanted.filter((thing) => !thing.roams && !thing.startsAlone && !thing.presence && isShutIn(world, thing))
-  if (shut.length === 0) return []
+  const staying = wanted.filter((thing) => !thing.roams && !thing.startsAlone && !thing.presence)
+  const shut = staying.filter((thing) => isShutIn(world, thing))
+  const covered = staying.filter((thing) => !shut.includes(thing) && isOnWall(world, thing))
+  if (shut.length + covered.length === 0) return NOTHING_OUT_OF_REACH
   const { met, maps } = yield* walk(world, { goesOn: true })
   // A map nobody gets to has a row of its own.
-  return shut.filter((thing) => !met.has(thing) && maps.has(thing.place.mapId ?? '')).map(({ place }) => place)
+  const missed = (things: readonly ReachThing[]) =>
+    things.filter((thing) => !met.has(thing) && maps.has(thing.place.mapId ?? '')).map(({ place }) => place)
+  return { shutIn: missed(shut), onWall: missed(covered) }
 }
 
 function hasSomething({ base, states }: ReachThing): boolean {
@@ -61,6 +78,20 @@ function isUsedThere({ base, states, isGate }: ReachThing): boolean {
   const parts = [base, ...states.map((state) => state.components)]
   return (
     !isGate && !parts.some(leadsSomewhere) && base.some(({ type, on }) => type === 'trigger' && BY_BEING_THERE.has(on))
+  )
+}
+
+/** Whether the hero would have to stand where there is a wall. A gate on the same tile takes that away, and has rows of its own. */
+function isOnWall({ maps, things }: ReachWorld, { base, place, tileX, tileY }: ReachThing): boolean {
+  const map = maps.get(place.mapId ?? '')
+  const cell = map ? cellOf(map.data, tileX, tileY) : -1
+  if (!map || cell < 0 || !map.walls[cell]) return false
+  const modes = base.flatMap(({ type, on }) => (type === 'trigger' ? [on] : []))
+  return (
+    isSteppedOn(base, modes) &&
+    !things.some(
+      (other) => other.isGate && other.place.mapId === place.mapId && other.tileX === tileX && other.tileY === tileY,
+    )
   )
 }
 
