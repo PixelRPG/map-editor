@@ -36,6 +36,7 @@
     "./placeholders": "./src/utils/placeholders.ts",
     "./sheet-layout": "./src/widgets/cast/sheet-layout.ts",
     "./shop-stock": "./src/widgets/editor/shop-stock.model.ts",
+    "./signal-scope": "./src/utils/signal-scope.ts",
     "./sound-picker": "./src/widgets/editor/sound-picker.model.ts",
     "./text-language": "./src/widgets/editor/text-language.model.ts",
     "./ui-locale": "./src/utils/ui-locale.ts",

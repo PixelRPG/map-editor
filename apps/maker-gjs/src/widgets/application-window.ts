@@ -168,13 +168,11 @@ import { gameForBrowsers, sourceOf } from '../services/open-game.ts'
 import { doorShutSentence } from '../services/session-sentences.ts'
 import { noticeWords } from '../services/store-notice-words.ts'
 import { StoreNotices } from '../services/store-notices.ts'
-import { PlayedGames } from '../services/played-games.ts'
-import { KeptPlaceFile } from '../services/kept-place.ts'
+import { PlayingAlong } from '../services/playing-along.ts'
 import { PlayOn } from '../services/play-on.ts'
 import { gameAt, newRunId, RunFilesOnDisk, RunNamesOnBus } from '../services/run-files.ts'
 import { RunKeeper } from '../services/run-keeper.ts'
 import { askToPlayOn } from './play-on-question.ts'
-import { placeEnds, RunGuest, type RunTarget } from '../services/run-guest.ts'
 import { StayAwake } from '../services/stay-awake.ts'
 import { TestRun } from '../services/test-run.ts'
 import { TilesController } from '../services/tiles-controller.ts'
@@ -914,7 +912,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     addDiscoveredService: (service) => this._welcome_view.addDiscoveredService(service),
     removeDiscoveredService: (name) => this._welcome_view.removeDiscoveredService(name),
     leaveGame: (join) => this._projects.leave('other-game', join),
-    playAlong: (target) => this._playAlong(target),
+    playAlong: (target) => this._playingAlong.go(target),
     saveOpenGame: () => this.saveOrTell() === null,
     storeEdits: () => {
       this._mapPersistCtl.flush()
@@ -1872,9 +1870,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this.signals.connect(this._welcome_view, 'session-selected', (_v: WelcomeView, service: DiscoveredService) => {
       void this._session.joinLan(service)
     })
-    this.signals.connect(this._welcome_view, 'run-selected', () => void this._goBackToRun())
-    this.signals.connect(this._guest_view, 'left', () => void this._stopPlayingAlong())
-    this.signals.connect(this._guest_view, 'again', () => this._guest.again())
+    this._playingAlong.start(this.signals)
     this.signals.connect(this._way_back_button, 'clicked', () => this._session.goBack())
     this._session.start()
 
@@ -1886,15 +1882,14 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       if (this._router.currentView === 'game') this._gameCtl?.refresh()
       this._refreshSessionBrowsing()
       this._broadcastPlace()
-      // Whatever led away from it: nobody plays along behind another page.
-      if (this._router.currentView !== 'guest') void this._guest.stop()
+      this._playingAlong.pageChanged()
     })
     // One idle later, so the window finishes mapping before a dialog
     // goes up over it. One-shot: `consumePendingIntent` clears, so a
     // remap does not re-join.
     GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
       this._consumeJoinIntent()
-      this._playedGames.tidy()
+      this._playingAlong.tidy()
       void this._runKeeper.tidy()
       this._tidyTimer ??= setInterval(() => void this._runKeeper.tidy(), TIDY_MS)
       // After the invitation: whoever follows one has something else to do first.
@@ -1935,7 +1930,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this._sounds.stopListening()
     const app = this.get_application()
     app?.hold()
-    this._guest.suspend()
+    this._playingAlong.suspend()
     const goodbyes = [this._session.goodbye(), isWanted ? this._runDoor.close() : this._runDoor.breakOff()]
     const told = Promise.all(goodbyes).catch((err) => console.warn('[ApplicationWindow] goodbye failed:', err))
     await Promise.race([told, new Promise((resolve) => setTimeout(resolve, GOODBYE_LIMIT_MS))])
@@ -1960,8 +1955,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this.saveEdits()
     this._places.stop()
     this._worldAndMap.stop()
-    if (this._placeTimer) clearTimeout(this._placeTimer)
-    this._placeTimer = null
     if (this._tidyTimer) clearInterval(this._tidyTimer)
     this._tidyTimer = null
     this.signals.disconnectAll()
@@ -2954,7 +2947,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
 
   /** mDNS pings every couple of seconds — only browse on the welcome page. */
   private _refreshSessionBrowsing(): void {
-    this._showKeptPlace()
+    this._playingAlong.offerWayBack()
     if (this._isUp) void this._playOn.offer()
     this._session.setBrowsing(this._router.currentView === 'welcome')
   }
@@ -3095,8 +3088,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     placeChanged: () => this._broadcastPlace(),
   })
   private readonly _awake = new StayAwake(() => this)
-  private readonly _playedGames = new PlayedGames()
-  private _placeTimer: ReturnType<typeof setTimeout> | null = null
   /** The actions of a run, and what they know of it. */
   private _playtest: Playtest | null = null
   private _tidyTimer: ReturnType<typeof setInterval> | null = null
@@ -3116,52 +3107,18 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     },
     this._runKeeper,
   )
-  private readonly _guest = new RunGuest(
-    {
-      displayName: () => this._collabIdentity.displayName,
-      open: (projectFile) => this._guest_view.openGame(this._newEngine(), projectFile),
-      show: (stage, who) => this._guest_view.showStage(stage, who),
-      keepAwake: (isNeeded) => this._awake.set(isNeeded),
-    },
-    this._playedGames,
-    new KeptPlaceFile(),
-  )
-
-  /** The open game goes first, as for any other: there is one canvas at a time. */
-  private async _playAlong(target: RunTarget): Promise<boolean> {
-    if (this._loadedProject) await this._projects.close()
-    if (this._loadedProject) return false
-    this._router.setView('guest')
-    this._guest.go(target)
-    return true
-  }
-
-  /** The page says so when it is too late meanwhile. */
-  private async _goBackToRun(): Promise<void> {
-    const { place } = this._guest
-    if (!place) return this._showKeptPlace()
-    if (this._loadedProject) await this._projects.close()
-    if (this._loadedProject) return
-    this._router.setView('guest')
-    this._guest.goBack(this._session.runOf(place))
-  }
-
-  /** The way back for as long as the others wait, and then that they do not any more, until the page is left. */
-  private _showKeptPlace(): void {
-    if (this._placeTimer) clearTimeout(this._placeTimer)
-    this._placeTimer = null
-    if (this._router.currentView !== 'welcome') return
-    this._welcome_view.setKeptRun(this._guest.lookForPlace())
-    const { place } = this._guest
-    if (place) this._placeTimer = setTimeout(() => this._showKeptPlace(), placeEnds(place) - Date.now() + 1)
-  }
-
-  private async _stopPlayingAlong(): Promise<void> {
-    const told = this._guest.stop()
-    this._showGames()
-    this._router.setView('welcome')
-    await told
-  }
+  private readonly _playingAlong: PlayingAlong = new PlayingAlong({
+    router: this._router,
+    projects: this._projects,
+    session: this._session,
+    awake: this._awake,
+    displayName: () => this._collabIdentity.displayName,
+    guestView: () => this._guest_view,
+    welcomeView: () => this._welcome_view,
+    isGameOpen: () => this._loadedProject !== null,
+    newEngine: () => this._newEngine(),
+    showGames: () => this._showGames(),
+  })
 
   /** Says on the network that a game is played here. Building has one of its own. */
   private readonly _playedNearby = new LanSessionBackend()
