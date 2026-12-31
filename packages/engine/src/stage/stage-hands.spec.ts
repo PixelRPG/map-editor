@@ -113,6 +113,23 @@ export default async () => {
     )
 
     await it(
+      'say it in words when the hero is beyond the edge of the map',
+      async () => {
+        await stage.begin({ map: 'forest' })
+        const hands = new StageHands(stage)
+        await hands.settle()
+        // As after a door that leads there.
+        const hero = heroOf(stage.scene, stage.engine.localPlayerId)
+        if (hero) hero.pos.x += 9999
+        const beyond = 'The hero is beyond the edge of the map, and nothing leads back'
+        expect(await stuck(hands.walkTo(37, 14))).toBe(beyond)
+        expect(await stuck(hands.use('p-to-glasshouse-1'))).toBe(beyond)
+        expect(await stuck((async () => hands.standsOn())())).toBe(beyond)
+      },
+      PATIENT,
+    )
+
+    await it(
       'lead one hero after the other, and whoever is asked answers with what they play with',
       async () => {
         const projectData: GameProjectData = JSON.parse(readFileSync(HARVEST, 'utf8'))

@@ -226,6 +226,27 @@ export default async () => {
       )
 
       await it(
+        'says where the hero is when a door led beyond the edge of a map',
+        async () => {
+          const broken = harvestCopy()
+          const file = `${broken}/maps/garden.json`
+          const garden = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(file)[1]))
+          const door = garden.objectPlacements.find(({ id }: { id: string }) => id === 'p-house-door')
+          const leads = door.inline.components.find(({ type }: { type: string }) => type === 'teleport')
+          Object.assign(leads, { targetTileX: 99, targetTileY: 99 })
+          GLib.file_set_contents(file, JSON.stringify(garden))
+          const there = await benchAt(broken)
+          for (const deed of ['look', 'walk 3,3', 'go garden']) {
+            const { text } = await callTool(there, 'play', { do: ['go kitchen', deed] })
+            expect(text).toContain(
+              `\n2 ${deed}\n  STUCK: The hero is beyond the edge of the map, and nothing leads back.\nNow: kitchen nowhere, `,
+            )
+          }
+        },
+        PATIENT,
+      )
+
+      await it(
         'refuses more than the game is for, and says what changes that',
         async () => {
           const refused = async (input: unknown, at = bench) => {

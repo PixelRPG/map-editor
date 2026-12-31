@@ -233,8 +233,7 @@ export function restoreDeletions(
 
 /**
  * The window's side of a library delete: show the "… deleted" toast with an
- * Undo button. Implemented by `ApplicationWindow`, which
- * owns the toast overlay; the controllers only hold this slice of it.
+ * Undo button. `ThingReports` has it; the controllers only hold this slice of it.
  */
 export interface EntityDeleteHost {
   /** Ask before something is deleted that is used. */

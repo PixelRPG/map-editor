@@ -4,10 +4,14 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from '@gjsify/unit'
 import type { GameProjectData, MapData, MapResource, SpriteSetData } from '@pixelrpg/engine'
 
+import { beyondTheEdge } from '../beyond-the-edge.ts'
 import { flagsNeverSet } from '../flags-never-set.ts'
 import { leadBeyond } from '../leads-beyond.ts'
+import { GonePictures, picturesGone, tilesGone } from '../pictures-gone.ts'
+import { thingsGone } from '../things-gone.ts'
 import { atOnce } from './can-be-finished.ts'
 import { forSeveral, NOTHING_FOR_SEVERAL } from './for-several.ts'
+import { outOfReach } from './out-of-reach.ts'
 import { readWorld } from './reach-world.ts'
 import { startShutIn } from './start-shut-in.ts'
 import { walk } from './walk.ts'
@@ -30,7 +34,7 @@ function read(id: string, players?: number) {
       }) as unknown as MapResource,
   )
   if (players) project.gameSystems = { ...project.gameSystems, 'game-ui': { enabled: true, config: { players } } }
-  return { project, maps }
+  return { project, maps, sheets }
 }
 
 export default async () => {
@@ -56,6 +60,24 @@ export default async () => {
       })
       expect(looked.length > 0).toBe(true)
       expect(looked.filter(({ isOpen }) => !isOpen).map(({ at }) => at)).toStrictEqual([])
+    })
+
+    await it('have nothing that is not there: beyond an edge, shut in by walls, or without its entry or picture', async () => {
+      const wrong = IDS.flatMap((id) => {
+        const { project, maps, sheets } = read(id)
+        const input = { project, maps: maps.map(({ mapData }) => mapData), characterIds: [] }
+        const gone = new GonePictures([...sheets].map(([set, { data }]) => [set, data]))
+        const world = atOnce(readWorld({ project, maps }))
+        if (!world) throw new Error('the game cannot be read')
+        return [
+          ...beyondTheEdge(input),
+          ...thingsGone(project, input.maps),
+          ...picturesGone(input, gone),
+          ...tilesGone(input.maps, gone),
+          ...atOnce(outOfReach(world)),
+        ].map((one) => `${id}: ${JSON.stringify(one)}`)
+      })
+      expect(wrong).toStrictEqual([])
     })
 
     await it('begin where the hero gets on', async () => {

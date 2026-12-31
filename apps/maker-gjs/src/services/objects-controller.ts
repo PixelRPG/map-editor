@@ -23,7 +23,7 @@ import { type AskForLock, presentLockDialog } from '../widgets/objects/lock-dial
 import type { NewThingAnswers } from '../widgets/objects/new-thing-dialog.ts'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import { withCastMembership } from './cast-membership.ts'
-import { deleteEntity, type EntityDeleteHost } from './entity-deletion.ts'
+import { deleteEntity } from './entity-deletion.ts'
 import {
   GATE_OPEN_FLAG,
   LOCK_TEMPLATE_ID,
@@ -50,19 +50,20 @@ import {
   switchToPlace,
   thingToHide,
 } from './new-thing.ts'
-import { offerRemovedPart, offerEditBack, type PartRemovalHost } from './part-removal.ts'
+import { offerRemovedPart, offerEditBack } from './part-removal.ts'
 import { bringPack, type BroughtPack, packToBring, withoutBlankPictures } from './thing-pictures.ts'
 import { NEW_SWITCH, switchesIn, switchFlagOf, switchValue } from './openers.ts'
 import { pictureOptions } from './picture-options.ts'
-import { type ManyChangedHost, manyActions } from './many-at-once.ts'
+import { manyActions } from './many-at-once.ts'
 import type { ProjectStore } from './project-store.ts'
 import { itemChoices } from './project-store-entities.ts'
 import { searchedPicture, searchedPictures } from './starter-names.ts'
 import { loadStarterPacks, type StarterPackEntry } from './starter-pack-catalog.ts'
 import type { StarterPack } from './starter-packs.ts'
 import type { UndoOffer } from './undo-toasts.ts'
-import { renamedFrom, type RenameHost } from './same-name.ts'
+import { renamedFrom } from './same-name.ts'
 import { sheetNow } from './sheet-now.ts'
+import type { ThingTalk } from './thing-reports.ts'
 import { whenCalm } from './when-calm.ts'
 
 /** What opens a new gate. */
@@ -111,10 +112,7 @@ export class ObjectsController {
   constructor(
     public readonly view: ObjectsView,
     private readonly store: ProjectStore,
-    private readonly host: EntityDeleteHost &
-      ManyChangedHost &
-      RenameHost &
-      PartRemovalHost & { readonly newThings: NewThingHost & FightingHost },
+    private readonly host: { readonly things: ThingTalk; readonly newThings: NewThingHost & FightingHost },
   ) {
     view.connect('object-changed', (_v: ObjectsView, json: string) => this._onObjectChanged(json))
     view.connect('object-create-requested', (_v: ObjectsView, templateId: string, answers: NewThingAnswers | null) =>
@@ -127,7 +125,7 @@ export class ObjectsController {
     )
     view.pictureForName = (name) => this._pictureForName(name)
     view.heroLook = () => resolvePlayerCharacter(this.store.data)?.spriteSetId ?? null
-    view.several.actions = manyActions(store, host, 'objects', () => this.refresh())
+    view.several.actions = manyActions(store, host.things, 'objects', () => this.refresh())
     store.on('project-changed', () => this.refresh())
     store.on('languages-changed', () => this.refresh())
     store.on('items-changed', () => this.refresh())
@@ -166,7 +164,7 @@ export class ObjectsController {
     return {
       ...this.store.refOptions(),
       ...pictureOptions(this.store),
-      onEditToUndo: (talk) => offerEditBack(this.store, this.host, 'objects', talk, () => this.refresh()),
+      onEditToUndo: (talk) => offerEditBack(this.store, this.host.things, 'objects', talk, () => this.refresh()),
     }
   }
 
@@ -216,7 +214,7 @@ export class ObjectsController {
     this.store.upsertEntity(stored, 'objects')
     const item = context && itemLikeThing(before, stored, this.store.entities(), context)
     if (item) this.store.upsertItem(item)
-    offerRemovedPart(this.store, this.host, 'objects', before, () => this.refresh())
+    offerRemovedPart(this.store, this.host.things, 'objects', before, () => this.refresh())
     // The page still shows the picture it sent, and the list the one from before.
     if (stored !== entity || !hasSameLook(before, stored)) this.refresh()
   }
@@ -424,7 +422,7 @@ export class ObjectsController {
     if (!existing) return
     this.store.upsertEntity(renamedThing(existing, name), 'objects')
     this.refresh()
-    this.host.reportRenamed(renamedFrom(this.store, existing))
+    this.host.things.reportRenamed(renamedFrom(this.store, existing))
   }
 
   /**
@@ -456,6 +454,6 @@ export class ObjectsController {
   }
 
   private _deleteObject(id: string): void {
-    deleteEntity(this.store, this.host, 'objects', id, () => this.refresh())
+    deleteEntity(this.store, this.host.things, 'objects', id, () => this.refresh())
   }
 }

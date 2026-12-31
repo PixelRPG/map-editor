@@ -19,8 +19,8 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { basename, join, relative, resolve } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 import { claim } from './one-run.mjs'
-import { annotate, failureLines, ignoredTests, outOfTime, passedTests } from './test-output.mjs'
-import { packagesWithTests, RUN_LIMIT, readParts, runTasks } from './test-parts.mjs'
+import { annotate, failureLines, ignoredTests, outOfTime, passedTests, warnOfLimit } from './test-output.mjs'
+import { packagesWithTests, RUN_LIMIT, readParts, runTasks, shareOfLimit } from './test-parts.mjs'
 
 const RUNTIMES = ['gjs', 'node']
 /** The one part of a package that declares none. */
@@ -129,9 +129,8 @@ for (const pkg of packages) {
   const own = results.filter((result) => result.pkg === pkg)
   console.log(`\nTests of ${pkg.name} by part:`)
   for (const { ok, title, tests, ignored, late, seconds } of own) {
-    console.log(
-      `  ${ok ? '✔' : '✗'} ${title}: ${ok ? `${tests} passed, ${ignored} ignored` : (late ?? 'FAILED')} (${seconds} s)`,
-    )
+    const outcome = ok ? `${tests} passed, ${ignored} ignored, ${shareOfLimit(seconds).said}` : (late ?? 'FAILED')
+    console.log(`  ${ok ? '✔' : '✗'} ${title}: ${outcome} (${seconds} s)`)
   }
   for (const runtime of wanted.filter((one) => runsOn(pkg, one))) {
     const good = own.filter((result) => result.runtime === runtime && result.ok)
@@ -139,6 +138,7 @@ for (const pkg of packages) {
     console.log(`  ${runtime}: ${sum('tests')} passed, ${sum('ignored')} ignored in the parts that succeeded`)
   }
 }
+warnOfLimit(results.filter((result) => result.ok))
 if (failed.length > 0) {
   console.log(`\n✗ ${failed.length} of ${results.length} parts failed`)
   // Not `process.exit`: a pipe is written to later, and it would drop what is still waiting.

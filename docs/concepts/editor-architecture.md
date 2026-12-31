@@ -385,8 +385,8 @@ one, because a child believes the app.
   whoever they surely get to that way, with empty hands, each list is followed along the hero's own answers. If one way
   ends with the only one who has a needed item gone for good, and without the item, that is a hint. Where the game
   decides (a flag, a state, somebody only there at times, a scene that begins by itself), nothing is said.
-- **Who stands in a lake or a wall** (`outOfReach`): somebody who talks, gives or sells, or whom a task asks for, with a
-  wall on each of the eight tiles around them. That happens when somebody paints there later. Only those tiles are looked
+- **Who stands in a lake or a wall** (`outOfReach`): somebody who talks, gives or sells, or whom a task asks for, or a
+  sign, a chest or something to pick up, with a wall on each of the eight tiles around. That happens when somebody paints there later. Only those tiles are looked
   at, and only who is not met on the walk is told; one on an island of free tiles is not.
 - **A gate or a door somebody holds open for others** (`heldGates`, `heldDoors`): it waits for a flag that one plate sets as a hero
   steps on it and takes back at once as they step off, on the same tile. It takes one hero for each such plate and one who goes through. Its row is a
@@ -687,6 +687,8 @@ One bad file costs what it held, never the game. `GameProjectResource` opens wit
 | An entry of a list in `game-project.json` (library, items, flags, routines, tasks, sounds, credits) | `GameProjectFormat.open` puts it aside (`unread-entries.ts`), and `serialize` writes it back in its place, unchanged. `deserialize` stays strict, for checks. |
 | A layer, zone or thing on a map, its music or its floor | `MapFormat.open` puts it aside (`map-entries.ts`), and `serialize` writes it back in its place. [A map of a newer app](old-games.md#a-map-of-a-newer-app) says what happens to it meanwhile. |
 | `game-project.json` itself | Nothing opens, and the file is named. |
+
+What is gone for good is another matter, for no file brings it back: the game leaves it out, and the Checkup says what nobody can see. That is a thing, an item or a scene with a picture that no sheet has (`services/pictures-gone.ts`), tiles without one (`tilesGone`), and things on a map whose entry in the Library is gone (`services/things-gone.ts`). A sheet or an entry that only did not open has its row above and none of these. What stands beyond the edge of its map is named, too (`services/beyond-the-edge.ts`), but not who has a way in from there: whoever goes about, what begins without the hero, and who a step is about.
 
 Rules behind the table: **what was missing is never written back as empty** (no cell, reference or entry goes because its file did), and **it is said by name**, in the Checkup and once when the game opens. A map with a missing sheet gets no new `firstGid`, because nobody knows how many numbers the sheet needs. A shared copy goes out without the unreadable files, so the other side misses the same ones.
 

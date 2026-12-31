@@ -33,6 +33,7 @@ const FIELD_OF: Readonly<Record<string, string>> = {
   item: 'gives',
   trigger: 'starts',
   collision: 'blocks',
+  carriable: 'carried',
   teleport: 'to',
   'spawn-point': 'where the hero looks',
   movement: 'speed',

@@ -7,6 +7,7 @@ import {
 } from '@pixelrpg/engine'
 
 import { ENTITY_TEMPLATES } from '../../services/entity-templates.ts'
+import { CARRYING_TRAITS } from './carrying.ts'
 import { refuse } from './faults.ts'
 import { somebodyNew } from './newcomer.ts'
 import { isWall } from './places.ts'
@@ -78,6 +79,7 @@ export const THING: Traits<EntityDefinition> = {
       return { ...(needsTrigger ? withPart(rest, { type: 'trigger', on: 'action-button' }) : rest), states }
     },
   },
+  ...CARRYING_TRAITS,
 }
 
 /** Something new. */

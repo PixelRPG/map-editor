@@ -84,8 +84,9 @@ export default async () => {
       expect(found(village(['####', '.##.', '####'], ['gate', 1, 1], ['gate', 2, 1]))).toStrictEqual([])
     })
 
-    await it('says nothing about a chest', async () => {
+    await it('says nothing about a chest, and nothing about a gate beyond the edge', async () => {
       expect(found(village(['###', '###', '###'], ['chest', 1, 1]))).toStrictEqual([])
+      expect(found(village(['...'], ['gate', 9, 9]))).toStrictEqual([])
     })
 
     await it('is a row for each reason, which leads to every one of them', async () => {

@@ -41,6 +41,15 @@ export const RUN_LIMIT = {
   GJSIFY_TEST_TIMEOUT: process.env.GJSIFY_TEST_TIMEOUT ?? String(30 * 1000),
 }
 
+/** From this share of the limit on, the next slow runner may end the part: GitHub's differ by a factor of two. */
+const NEAR_LIMIT = 0.7
+
+/** How much of the time limit a part took: in words, and whether that is too much to leave it so. */
+export function shareOfLimit(seconds) {
+  const share = (Number(seconds) * 1000) / Number(RUN_LIMIT.GJSIFY_RUN_TIMEOUT)
+  return { said: `${Math.round(share * 100)} % of its limit`, isNear: share >= NEAR_LIMIT }
+}
+
 /** Runs `job` for each of `items`, so many `atOnce`. The results come in the order of the items. */
 export async function runJobs(items, job, atOnce = SIDE_BY_SIDE) {
   const results = []

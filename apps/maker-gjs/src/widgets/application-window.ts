@@ -22,8 +22,6 @@ import {
   isMapMood,
   isPieceStamp,
   playersOf,
-  type ObjectPlacement,
-  resolvePlacementDefinition,
   resolvePlayerCharacter,
   unreadEntriesOf,
   unreadMapEntriesOf,
@@ -31,12 +29,10 @@ import {
   type SaveSlotId,
   type SpriteSetData,
   tilePropertiesAt,
-  type TileStamp,
   type SoundKind,
 } from '@pixelrpg/engine'
 import {
   AddAnimationDialog,
-  animationTitle,
   type ActionMapAsk,
   type ActionPlace,
   type AskingPlace,
@@ -47,7 +43,6 @@ import {
   isWritingOver,
   keepOutOfFields,
   promptRename,
-  readDoorTeleport,
   returnTo,
   severalCanPlay,
   SignalScope,
@@ -108,7 +103,9 @@ import { ownOnMaps } from '../services/own-on-maps.ts'
 import { colourForPeer } from '../services/collab-peer-colour.ts'
 import { cannotComeWords, theyWaitWords, waitsWords } from '../services/waiting-words.ts'
 import { DoorVerbs } from '../services/door-verbs.ts'
+import { HandOnMap } from '../services/hand-on-map.ts'
 import { NewThings } from '../services/new-things.ts'
+import { ThingReports } from '../services/thing-reports.ts'
 import { PlainReports } from '../services/plain-reports.ts'
 import type { PlayerOptionsService } from '../services/player-options.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
@@ -118,15 +115,7 @@ import { FirstSteps, type OpenStep } from '../services/first-steps.ts'
 import { loadFirstSteps, saveFirstSteps } from '../services/first-steps-store.ts'
 import { copiedName, copyEntity } from '../services/entity-copy.ts'
 import { EngineController } from '../services/engine-controller.ts'
-import {
-  type AnimationChange,
-  type AnimationChangeHost,
-  type EntityDeleteHost,
-  type EntityDeletion,
-  type EntityUses,
-  stepWithDeletion,
-} from '../services/entity-deletion.ts'
-import type { ManyChangedHost } from '../services/many-at-once.ts'
+import { stepWithDeletion } from '../services/entity-deletion.ts'
 import { backWords, deletedWords } from './deleted-words.ts'
 import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip, openingChip } from '../services/library-chip.ts'
@@ -136,8 +125,6 @@ import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store
 import { LiveRefresh } from '../services/live-refresh.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
-import { type KnownThing, laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
-import { doorForHouse } from '../services/ready-made.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
 import {
   itemMissingToastText,
@@ -167,8 +154,6 @@ import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
 import { MapPlaces } from '../services/map-places.ts'
-import type { PartRemovalHost } from '../services/part-removal.ts'
-import { placeOnMap, type PlaceOnMapContext } from '../services/place-on-map.ts'
 import { turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
 import { MadeWithSteps } from '../services/made-with-steps.ts'
@@ -205,20 +190,16 @@ import { StayAwake } from '../services/stay-awake.ts'
 import { TestRun } from '../services/test-run.ts'
 import { TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
-import { isWorthTaking, othersCalled, type Renamed, type RenameHost, takeAlong } from '../services/same-name.ts'
-import { stillCalled } from './same-name-words.ts'
 import { UndoLife, type UndoOffer } from '../services/undo-toasts.ts'
 import { WindowToasts } from './window-toasts.ts'
 import { BridgeNotice } from '../services/bridge-notice.ts'
 import { BroughtSystems } from '../services/brought-systems.ts'
 import { ViewRouter } from '../services/view-router.ts'
-import { textsWithOldName } from '../services/old-name-in-words.ts'
 import { type GroundOnWater, GroundOnWaterHint } from '../services/ground-on-water.ts'
 import { CARRYING } from '../services/carried-things.ts'
 import { SWIMMING, WaterHint } from '../services/water-hint.ts'
 import Template from './application-window.blp'
 import type { AtlasView } from './atlas-view.ts'
-import { presentMapDialog } from './game/game-dialogs.ts'
 import { GameView } from './game-view.ts'
 import { LibraryView } from './library-view.ts'
 import { RecentProjectsDialog } from './recent-projects-dialog.ts'
@@ -243,7 +224,7 @@ import { Matter } from '../services/matters.ts'
 import { keepKeyboardPlace } from './keyboard-place.ts'
 import { keepTypingPlace } from './typing-place.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
-import { confirmUsedThingDelete, presentMapDidNotOpen } from './world/map-dialogs.ts'
+import { presentMapDidNotOpen } from './world/map-dialogs.ts'
 import { presentMoreTilesDialog } from './tiles/more-tiles-dialog.ts'
 import { playSamples } from '../services/own-voice.ts'
 import { MOST_NOISE_SECONDS, MOST_SOUND_MB, type SoundFileProblem } from '../services/sound-file-check.ts'
@@ -417,10 +398,7 @@ function shownSwitcher(root: Gtk.Widget): Adw.ViewSwitcher | null {
  * template, the toast surface, the shared sidebar properties, and the
  * public surface the `org.pixelrpg.maker.Control` D-Bus interface drives.
  */
-export class ApplicationWindow
-  extends Adw.ApplicationWindow
-  implements EntityDeleteHost, ManyChangedHost, AnimationChangeHost, RenameHost, PartRemovalHost
-{
+export class ApplicationWindow extends Adw.ApplicationWindow {
   declare _welcome_view: WelcomeView
   declare _atlas_view: AtlasView
   declare _library_view: LibraryView
@@ -848,12 +826,6 @@ export class ApplicationWindow
     })
   }
 
-  private _knownThing(placement: ObjectPlacement): KnownThing {
-    const definition = resolvePlacementDefinition(placement, this._projectStore.data?.entityLibrary ?? [])
-    const mapId = readDoorTeleport(definition?.components)?.targetMapId
-    return { name: definition?.name ?? _('Thing'), leadsTo: mapId ? this._mapNameOf(mapId) : null }
-  }
-
   private _selectPlacement(placementId: string): void {
     this._engineCtl.engine?.setSelectedPlacements([placementId])
     this._scene_editor_view.highlightPlacement(placementId)
@@ -1268,32 +1240,8 @@ export class ApplicationWindow
         if (canRedo) this._projectStore.pruneUnusedPickerFlags()
         this._scheduleLayerRecount()
       },
-      adoptPickedTile: (globalTileId, terrainId) => {
-        // A cell a brush drew hands back the brush, not the edge piece
-        // the finger happened to land on. Falls through to the tile when
-        // the terrain belongs to a sheet that is not the open one.
-        if (!terrainId || !this._scene_editor_view.selectTerrainBrush(terrainId)) {
-          this._scene_editor_view.selectTileByGlobalId(globalTileId)
-        }
-        this._paintWithPicked()
-      },
-      adoptPiece: (taken) => {
-        const { stamp } = taken
-        const words = takenWords(taken, (placement) => this._knownThing(placement))
-        const bare = stamp && withoutThings(stamp)
-        const adopt = (piece: TileStamp, instead?: TileStamp) => {
-          this._scene_editor_view.adoptPiece(piece, { instead })
-          this._paintWithPicked()
-        }
-        this._toasts.settle(Matter.PieceInHand)
-        if (words)
-          this._toasts.about(Matter.PieceInHand, () =>
-            bare
-              ? this._toasts.offer(words, _('Leave out'), () => adopt(bare, stamp), 10)
-              : this._toasts.showToast(words),
-          )
-        if (stamp) adopt(stamp)
-      },
+      adoptPickedTile: (globalTileId, terrainId) => this._hand.tilePicked(globalTileId, terrainId),
+      adoptPiece: (taken) => this._hand.pieceTaken(taken),
       bringSheets: (mapId, spriteSetIds) => {
         this._projectStore.attachSheets(mapId, spriteSetIds)
         const project = this._loadedProject
@@ -1303,7 +1251,7 @@ export class ApplicationWindow
         const layers = this._loadedProject?.resource.maps.get(mapId)?.mapData?.layers
         return layers ? this._layerDraft(layers, plane, () => _('Above')) : null
       },
-      pieceLaid: ({ mapId, ...laid }) => this._sayHowLaid(mapId, laidWords(laid), laid.sheetGone),
+      pieceLaid: (laid) => this._hand.pieceLaid(laid),
       thingNotErased: (placementId) => this._offerToDelete(placementId),
       mapEdgeDragged: (change) => {
         const mapId = this._scenes.currentSceneId
@@ -1495,7 +1443,7 @@ export class ApplicationWindow
     for (const view of [this._scene_editor_view, objectsView]) {
       view.askForLock = (...asked) => this._objectsCtl?.askForLock(this, ...asked)
     }
-    this._scene_editor_view.onRenamed = (renamed) => this.reportRenamed(renamed)
+    this._scene_editor_view.onRenamed = (renamed) => this.things.reportRenamed(renamed)
     this._scene_editor_view.offerUndo = (words, offer) => this._reportEditToUndo(words, offer)
     this._scene_editor_view.onThingShown = () => {
       this._toasts.pageMoved()
@@ -1568,10 +1516,7 @@ export class ApplicationWindow
       focus: () => this.get_focus(),
       isPaintingWith: (spriteSetId) =>
         this._router.currentView === 'map' && this._scene_editor_view.sheetInHand === spriteSetId,
-      paintOnMap: (spriteSetId) => {
-        const paint = () => void this._paintWithSheet(spriteSetId)
-        this._goToMapWith(spriteSetId, { arm: paint, armOnOpened: paint })
-      },
+      paintOnMap: (spriteSetId) => this._hand.paintWithSheet(spriteSetId, () => void this._paintWithSheet(spriteSetId)),
       openEntity: (id) => this._openEntity(id),
     })
     this._projectStore.isWritingOver = isWritingOver
@@ -2315,8 +2260,7 @@ export class ApplicationWindow
       setEngineObjectBrush: (defId) => this._engineCtl.engine?.setObjectBrush(defId),
       setViewObjectBrush: (defId) => {
         this.newThings.inHand.handChanged(defId)
-        this._toasts.settle(Matter.ThingInHand)
-        if (this._scene_editor_view.setArmedObjectBrush(defId) && !this._isPutItThereSaid) this._sayTapTheMap()
+        this._hand.thingChanged(defId)
       },
       // The view owns the engine write here, unlike the object brush:
       // the terrain address needs the sprite set the sheet has open,
@@ -2327,7 +2271,7 @@ export class ApplicationWindow
       findTiles: () => {
         if (this._router.currentView === 'map') this._scene_editor_view.openFind()
       },
-      takeReadyMade: (id) => this._takeReadyMade(id),
+      takeReadyMade: (id) => this._hand.takeReadyMade(id),
       highlightPlacement: (id) => this._scene_editor_view.highlightPlacement(id),
       revealInspector: () => this._scene_editor_view.revealForSelection(),
       // The view decides where "Selected" lives — phone sheet or wide
@@ -2489,7 +2433,7 @@ export class ApplicationWindow
       focusCharacter: (id) => library.castView.focusCharacter(id),
       focusCharacterBySheet: (sheetId) => library.castView.focusCharacterBySheet(sheetId),
       presentNewAnimation: (sheetId) => library.castView.presentNewAnimationForSheet(sheetId),
-      placeOnMap: (defId) => this._placeOnMap(defId),
+      placeOnMap: (defId) => this._hand.placeThing(defId),
       showAnimationMenu: (animId) => library.castView.popupAnimationMenu(animId),
       deleteCharacter: (id) => library.castView.deleteCharacter(id),
       copyCharacter: (id) => this._presentCopy('cast', id || library.castView.activeItemId),
@@ -2534,7 +2478,7 @@ export class ApplicationWindow
       toggleCastMember: (id) => this._objectsCtl?.toggleCastMember(id),
       deleteThing: (id) => library.objectsView.deleteThing(id),
       copyThing: (id) => this._presentCopy('things', id || library.objectsView.activeItemId),
-      placeOnMap: (defId) => this._placeOnMap(defId),
+      placeOnMap: (defId) => this._hand.placeThing(defId),
     })
 
     this._mapVerbs.install(group)
@@ -3184,11 +3128,6 @@ export class ApplicationWindow
     }
   }
 
-  /** {@link PartRemovalHost}: a line, an action or a whole ability was taken out in the Library. */
-  reportPartRemoved(message: string, offer: UndoOffer, entityId: string): void {
-    this._toasts.showStroke(message, offer, entityId)
-  }
-
   /** {@link TilesHost}: somebody draws on a tile. */
   drawOn(place: PicturePlace | PiecePlace): void {
     void drawOn(this._projectStore, this._library_view, place)
@@ -3433,136 +3372,6 @@ export class ApplicationWindow
     }
   }
 
-  /** {@link RenameHost} — for a player it is one thing, so its other names are offered the new one. */
-  reportRenamed(renamed: Renamed): void {
-    this._toasts.settle(Matter.SameName)
-    const store = this._projectStore
-    const others = othersCalled(store, renamed)
-    if (others.length === 0) {
-      this._tellOldName(renamed)
-      return
-    }
-    const rename = () => {
-      // A friend may have renamed one of them meanwhile.
-      const offer = takeAlong(store, renamed, othersCalled(store, renamed))
-      if (!offer) return
-      const isSaid = textsWithOldName(store, renamed) > 0
-      this._toasts.showUndoToast(isSaid ? _('Renamed there too') : _('It has the new name everywhere'), offer)
-      this._tellOldName(renamed)
-    }
-    this._toasts.about(
-      Matter.SameName,
-      () => this._toasts.offer(stillCalled(others, renamed.before), _('Rename there too'), rename),
-      // Whoever was renamed may be gone, or have the old name again.
-      { isOver: () => !isWorthTaking(store, renamed) },
-    )
-  }
-
-  /** Words are never changed by themselves: “Rose” may be the flower. */
-  private _tellOldName(renamed: Renamed): void {
-    const store = this._projectStore
-    const count = textsWithOldName(store, renamed)
-    if (count === 0) return
-    // Translators: after somebody got a new name; %s is the old one. A text is what one person or sign says at once.
-    const words = ngettext('%d text still says “%s”', '%d texts still say “%s”', count)
-    this._toasts.about(
-      Matter.SameName,
-      () =>
-        this._toasts.offer(
-          words.replace('%d', String(count)).replace('%s', () => renamed.before),
-          _('Show me'),
-          () => this._find.present(renamed.before),
-          10,
-        ),
-      { isOver: () => textsWithOldName(store, renamed) === 0 },
-    )
-  }
-
-  /** What to do with the thing in the hand is said together with something else, not one after the other. */
-  private _isPutItThereSaid = false
-
-  private _placeOnMap(defId: string): void {
-    this._goToMapWith(defId, {
-      arm: (id) => this.activateAction('win', 'set-object-brush', id),
-      armOnOpened: (id, mapId) => {
-        this._armInSilence(id)
-        const words = forInput(this, {
-          // Translators: %s is the name of the map that was just opened to put a thing on.
-          mouse: _('This is “%s”. Click where it should go.'),
-          finger: _('This is “%s”. Tap where it should go.'),
-        })
-        const sentence = words.replace('%s', () => this._mapNameOf(mapId))
-        this._toasts.about(Matter.ThingInHand, () => this._toasts.showToast(sentence))
-      },
-      chooseMap: (mapIds, onChosen) => {
-        const maps = mapIds.map((id) => ({ id, name: this._mapNameOf(id) }))
-        const projectResource = this._projectStore.resource
-        const options = { title: _('On which map?'), maps, projectResource, currentMapId: mapIds[0] }
-        presentMapDialog(this, options, onChosen)
-      },
-    })
-  }
-
-  private _goToMapWith(id: string, take: Pick<PlaceOnMapContext, 'arm' | 'armOnOpened' | 'chooseMap'>): void {
-    placeOnMap(
-      {
-        currentMapId: () => this._scenes.currentSceneId,
-        maps: () =>
-          this._places
-            .ordered(this._scenes.scenes)
-            .map(({ id }) => ({ id, wasOpened: this._places.remembered(id) !== null })),
-        startMapId: () => this._projectStore.startMapId(),
-        openMap: (mapId, ready) => this._scenes.open(mapId, ready),
-        ...take,
-        reportNoMap: () => this._toasts.showToast(_('Make a map first')),
-      },
-      id,
-    )
-  }
-
-  private _takeReadyMade(id: string): void {
-    const doorOf = (sheet: SpriteSetData) => doorForHouse(this._projectStore, sheet, _)
-    if (!this._scene_editor_view.takeReadyMade(id, doorOf)) return
-    this._paintWithPicked()
-    this._sayTapTheMap()
-  }
-
-  private _armInSilence(defId: string): void {
-    this._isPutItThereSaid = true
-    this.activateAction('win', 'set-object-brush', defId)
-    this._isPutItThereSaid = false
-  }
-
-  private _tapTheMap(): string {
-    return forInput(this, {
-      mouse: _('Click the map to put it there.'),
-      finger: _('Tap the map to put it there.'),
-    })
-  }
-
-  private _sayTapTheMap(): void {
-    // It goes with the tap; somebody who looks for the place first can still read it.
-    this._toasts.askForMap(() =>
-      this._toasts.about(Matter.ThingInHand, () => this._toasts.showNotice(this._tapTheMap())),
-    )
-  }
-
-  private _paintWithPicked(): void {
-    this._actions?.tool.change_state(GLib.Variant.new_string('pencil'))
-    // The pick happens under the finger, nowhere near the badge; the
-    // pop is the only thing that says where the tile went.
-    this._scene_editor_view.popBrushBadge()
-  }
-
-  /** The map and the words said of a piece last, so ten houses in a row do not say them ten times. */
-  private _saidOfPiece = ''
-
-  private _sayHowLaid(mapId: string, words: string | null, always: boolean): void {
-    const said = `${mapId} ${words}`
-    if (words && (always || said !== this._saidOfPiece)) this._toasts.showToast(words)
-    this._saidOfPiece = said
-  }
-
   /**
    * An Undo toast for the newest step of the open map. The undo stack only
    * goes back from its end, so the toast is gone with the next step.
@@ -3580,40 +3389,6 @@ export class ApplicationWindow
       left: newest,
     }
     this._toasts.showUndoToast(message, offer)
-  }
-
-  /** {@link ManyChangedHost} */
-  reportManyChanged(message: string, offer: UndoOffer): void {
-    this._toasts.showDeleted(message, offer)
-  }
-
-  /** {@link EntityDeleteHost} */
-  confirmEntityDelete(names: readonly string[], uses: EntityUses, onConfirmed: () => void): void {
-    confirmUsedThingDelete(this, names, uses, onConfirmed)
-  }
-
-  /**
-   * {@link EntityDeleteHost} — characters or things left the library.
-   * Undo re-upserts the snapshots the controller captured.
-   */
-  reportEntitiesDeleted(gone: readonly EntityDeletion[], offer: UndoOffer): void {
-    const [{ id }] = gone.map(({ entity }) => entity)
-    this._toasts.showDeleted(deletedWords(gone), {
-      undo: () => {
-        const isLibrary = this._router.currentView === 'library'
-        const step = isLibrary ? null : this._engineCtl.engine?.excalibur?.nextStep('undo')
-        if (step && this._projectStore.deletionSteps.of(step)?.some(({ entity }) => entity.id === id)) {
-          // What the arrow would take back next; done that way, it is no new step.
-          this.activateAction('win', 'undo')
-          return
-        }
-        offer.undo()
-        if (!isLibrary) this._toasts.showToast(backWords(gone))
-        // Of several none is the one somebody was at.
-        else if (gone.length === 1) this._openEntity(id)
-      },
-      left: () => offer.left(),
-    })
   }
 
   private _useGameSystem(id: string): void {
@@ -3676,6 +3451,28 @@ export class ApplicationWindow
     return this._router.currentView === 'map' && !this._isTestRunOn() ? this._scenes.currentSceneId : null
   }
 
+  private readonly _hand: HandOnMap = new HandOnMap({
+    window: this,
+    store: this._projectStore,
+    scenes: this._scenes,
+    places: this._places,
+    toasts: this._toasts,
+    mapView: () => this._scene_editor_view,
+    takeThing: (id) => this.activateAction('win', 'set-object-brush', id),
+    takePencil: () => this._actions?.tool.change_state(GLib.Variant.new_string('pencil')),
+  })
+
+  readonly things: ThingReports = new ThingReports({
+    window: this,
+    store: this._projectStore,
+    toasts: this._toasts,
+    isInLibrary: () => this._router.currentView === 'library',
+    newestStep: () => this._engineCtl.engine?.excalibur?.nextStep('undo') ?? null,
+    undoStep: () => this.activateAction('win', 'undo'),
+    openThing: (id) => this._openEntity(id),
+    find: (words) => this._find.present(words),
+  })
+
   readonly newThings: NewThings = new NewThings({
     window: this,
     store: this._projectStore,
@@ -3686,9 +3483,9 @@ export class ApplicationWindow
       // Or the bar of the phone offers to edit and move the thing chosen before.
       this._engineCtl.engine?.setSelectedPlacements([])
       this._scene_editor_view.highlightPlacement(null)
-      this._armInSilence(id)
+      this._hand.takeInSilence(id)
     },
-    sayTapTheMap: () => this._sayTapTheMap(),
+    sayTapTheMap: () => this._hand.sayTapTheMap(),
     choose: (placementId) => this._chooseNewThing(placementId),
     showPage: (id) => this._library_view.objectsView.focusNewObject(id),
     placeOnMap: (id) => this.activateAction('win', 'place-thing', id),
@@ -3761,15 +3558,6 @@ export class ApplicationWindow
   /** On a map the Undo of such an edit goes with the page of the thing: the arrow has it after that. */
   private _reportEditToUndo(words: string, offer: UndoOffer): void {
     this._toasts.showDeleted(words, offer, undefined, UndoLife.Page)
-  }
-
-  /** {@link AnimationChangeHost}: Undo restores the pictures of the animation. */
-  reportAnimationChange(change: AnimationChange, animationId: string, offer: UndoOffer): void {
-    const words = { added: _('Added “%s”'), changed: _('Changed “%s”'), cleared: _('Cleared “%s”') }
-    const message = words[change].replace('%s', () => animationTitle(animationId))
-    if (change === 'cleared') this._toasts.showDeleted(message, offer)
-    // What was changed is on the page and can be changed back there: this Undo needs no longer than others.
-    else this._toasts.showUndoToast(message, offer, UndoLife.Page)
   }
 
   /** Where the open game is; `null` while none is open. */

@@ -29,7 +29,9 @@ export interface PeopleAndThingsInput {
   readonly halfEnemies?: HalfEnemies
   /** Who has something to say or do, and never gets to it (`silentThings`). */
   readonly silentThings?: Lacking
-  /** People with walls or water on every tile around them (`outOfReach`). */
+  /** What stands beyond the edge of its map (`beyondTheEdge`). */
+  readonly beyondTheEdge?: Lacking['placed']
+  /** People, signs and chests with walls or water on every tile around them (`outOfReach`). */
   readonly outOfReach?: Lacking['placed']
   /** Who stands on a map with a place for words and none in it (`withoutWords`). */
   readonly withoutWords?: Lacking['placed']
@@ -43,6 +45,8 @@ export interface PeopleAndThingsInput {
   readonly unseenEnemies?: number
   /** How many people have no picture (`unseenPeople`). */
   readonly unseenPeople?: number
+  /** Whose picture is gone (`picturesGone`). */
+  readonly picturesGone?: readonly UsageOwnerRow[]
   /** Who should walk a round and has no stops (`walkersWithoutStops`). */
   readonly withoutStops?: readonly WalkerWithoutStops[]
   /** Everybody with something still to choose (`unfinishedThings`), and where each is edited. */
@@ -62,6 +66,8 @@ export function peopleAndThingsRows(input: PeopleAndThingsInput, names: MapNames
     ...silentRows(input.silentThings, names),
     ...fightRows(input, names),
     ...unseenRows(input),
+    ...ownersRow('picture-gone', input.picturesGone, 'problem'),
+    ...placedRow('beyond-map', (input.beyondTheEdge ?? []).map(names.place), 'problem'),
     ...placedRow('out-of-reach', (input.outOfReach ?? []).map(names.place)),
     ...placedRow(
       'without-words',

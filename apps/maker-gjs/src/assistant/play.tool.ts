@@ -104,7 +104,7 @@ const told = (title: string, { lines, stuck }: Played): string[] => [
 
 function aroundHero(stage: Stage, playerId: string | undefined): string {
   const { area, heroes } = stage.tell()
-  const hero = heroes.find((one) => one.playerId === playerId) ?? heroes[0]
+  const hero = heroes.find((one) => one.playerId === playerId)
   const others = heroes.length > 1 ? heroes.filter(({ isOut }) => !isOut) : []
   const [x, y] = [Math.max(area.x, hero.x - AROUND.columns), Math.max(area.y, hero.y - AROUND.rows)]
   const columns = Math.min(area.x + area.columns, hero.x + AROUND.columns + 1) - x

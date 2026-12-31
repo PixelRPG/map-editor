@@ -36,8 +36,8 @@ function open(page: 'things' | 'characters', start: EntityDefinition) {
   const view = new Proxy({ connect: (name: string, then: () => void) => void heard.set(name, then) } as object, {
     get: (own, name) => (own as Record<PropertyKey, unknown>)[name] ?? (() => undefined),
   })
-  if (page === 'things') new ObjectsController(view as ObjectsView, store, host as never)
-  else new CastController(view as CastView, store, host as never)
+  if (page === 'things') new ObjectsController(view as ObjectsView, store, { things: host } as never)
+  else new CastController(view as CastView, store, { things: host } as never)
   const data = { id: 'game', name: 'Game', version: '1', maps: [], spriteSets: [], entityLibrary: [start] }
   const resource = { path: '/tmp/none/game-project.json', data, spriteSets: new Map(), maps: new Map() }
   store.setProject({ projectPath: resource.path, scenes: [], teleports: [], resource } as unknown as LoadedProject)

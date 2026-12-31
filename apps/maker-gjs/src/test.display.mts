@@ -10,6 +10,7 @@ import { run } from '@gjsify/unit'
 import applicationSuite from './application.gjs.spec.js'
 import buildSuite from './assistant/building/build.gjs.spec.js'
 import buildThingsSuite from './assistant/building/build-things.gjs.spec.js'
+import carryingSuite from './assistant/building/carrying.gjs.spec.js'
 import buildMapAirSuite from './assistant/building/map-air.gjs.spec.js'
 import buildMapsSuite from './assistant/building/maps.gjs.spec.js'
 import whoPlaysSuite from './assistant/building/who-plays.gjs.spec.js'
@@ -69,7 +70,9 @@ import mapSettingsSuite from './services/map-settings.gjs.spec.js'
 import mapVerbsSuite from './services/map-verbs.gjs.spec.js'
 import doorVerbsSuite from './services/door-verbs.gjs.spec.js'
 import doorsOfGameSuite from './services/doors-of-game.gjs.spec.js'
+import handOnMapSuite from './services/hand-on-map.gjs.spec.js'
 import newThingsSuite from './services/new-things.gjs.spec.js'
+import thingReportsSuite from './services/thing-reports.gjs.spec.js'
 import plainReportsSuite from './services/plain-reports.gjs.spec.js'
 import placesOfPeopleSuite from './services/places-of-people.gjs.spec.js'
 import storeNoticesSuite from './services/store-notices.gjs.spec.js'
@@ -154,6 +157,9 @@ const PARTS = {
   largeTextInEnglish: { largeTextInEnglishSuite },
   onItsSideInGerman: { onItsSideInGermanSuite },
   onItsSideInEnglish: { onItsSideInEnglishSuite },
+  // What the assistant does to a game, tool by tool.
+  assistantBuilds: { wholeMapsSuite, buildThingsSuite, carryingSuite, buildMapsSuite },
+  assistantPaints: { paintSuite, buildSuite, buildMapAirSuite, playSuite, lookAtPlaceSuite },
   names: { namesProbeSuite, deletedPartsProbeSuite, earlierDaysProbeSuite },
   newParts: {
     goToProbeSuite,
@@ -190,8 +196,10 @@ const PARTS = {
     doorVerbsSuite,
     doorsOfGameSuite,
     placesOfPeopleSuite,
+    handOnMapSuite,
     newThingsSuite,
     plainReportsSuite,
+    thingReportsSuite,
     storeNoticesSuite,
     togetherDialogProbeSuite,
     typingTogetherProbeSuite,
@@ -237,17 +245,9 @@ const PARTS = {
     borrowedPicturesSuite,
     pictureEditsSuite,
     housesStaySuite,
-    buildSuite,
-    buildThingsSuite,
-    paintSuite,
-    buildMapAirSuite,
-    buildMapsSuite,
     beginningSuite,
-    wholeMapsSuite,
     whoPlaysSuite,
     lookAtGameSuite,
-    lookAtPlaceSuite,
-    playSuite,
     arrivalFlowSuite,
     partRemovalSuite,
     manyAtOnceSuite,

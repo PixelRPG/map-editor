@@ -521,6 +521,12 @@ msgstr[0] "%d Sache auf „%s“ ließ sich nicht öffnen"
 msgstr[1] "%d Sachen auf „%s“ ließen sich nicht öffnen"
 
 #, javascript-format
+msgid "%d thing on “%s” is no longer in the Library"
+msgid_plural "%d things on “%s” are no longer in the Library"
+msgstr[0] "%d Ding auf „%s“ gibt es in der Bibliothek nicht mehr"
+msgstr[1] "%d Dinge auf „%s“ gibt es in der Bibliothek nicht mehr"
+
+#, javascript-format
 msgid "%d thing stays where it is now"
 msgid_plural "%d things stay where they are now"
 msgstr[0] "%d Ding bleibt jetzt, wo es ist"
@@ -946,6 +952,11 @@ msgstr[1] "%s: %d Texte fehlen"
 #, javascript-format
 msgid "%s: a part of it never happens"
 msgstr "%s: Ein Teil davon passiert nie"
+
+#. Translators: %s is the name of a thing, an item or a scene.
+#, javascript-format
+msgid "%s: a picture in it is gone"
+msgstr "%s: Ein Bild darin gibt es nicht mehr"
 
 #. Translators: the name of a flag that says a task is done; %s is the task's title.
 #, javascript-format
@@ -2722,8 +2733,8 @@ msgstr "Runde zeichnen"
 msgid "Draw maps, add heroes and doors, press Play."
 msgstr "Karten zeichnen, Spielfiguren und Türen hinzufügen, auf Spielen drücken."
 
-msgid "Draw on both sides at once"
-msgstr "Auf beiden Seiten zugleich malen"
+msgid "Draw on both sides at once, or mirror the part"
+msgstr "Auf beiden Seiten zugleich malen oder den Teil spiegeln"
 
 msgid "Draw on it"
 msgstr "Weitermalen"
@@ -4450,6 +4461,9 @@ msgstr "Spiegel"
 msgid "Mirror mirrors"
 msgstr "Spiegel"
 
+msgid "Mirror the part"
+msgstr "Den Teil spiegeln"
+
 msgid "Missing item"
 msgstr "Gegenstand fehlt"
 
@@ -4978,7 +4992,10 @@ msgstr "In dieses Spiel passt gerade niemand mehr hinein. Versuch es noch einmal
 msgid "Nobody else is here yet."
 msgstr "Noch ist niemand sonst hier."
 
-#. Translators: %s is a person on a map, with water or walls all around them.
+msgid "Nobody gets there. Put it on the map, or delete it."
+msgstr "Da kommt niemand hin. Setz es auf die Karte oder lösche es."
+
+#. Translators: %s is a person, a sign or a chest on a map, with water or walls all around.
 #, javascript-format
 msgid "Nobody gets to “%s”"
 msgstr "Zu „%s“ kommt niemand hin"
@@ -5039,6 +5056,9 @@ msgstr "Niemand sieht sie. Deine Spielfigur tritt darauf und kommt woanders hera
 
 msgid "Nobody sees it. Your hero steps on it and something happens: somebody speaks, a gate opens."
 msgstr "Niemand sieht sie. Deine Spielfigur tritt darauf, und etwas passiert: Jemand spricht, ein Tor geht auf."
+
+msgid "Nobody sees that in the game. What you deleted you can bring back in the Library."
+msgstr "Im Spiel sieht das niemand. Was du gelöscht hast, kannst du in der Bibliothek zurückholen."
 
 msgid "Nobody sees this yet."
 msgstr "Das sieht noch niemand."
@@ -5474,6 +5494,9 @@ msgstr "Einmal reicht. Danach geschieht auch ohne, was unter „Dann“ steht."
 
 msgid "Once more"
 msgstr "Noch einmal"
+
+msgid "Once more: a copy of the part"
+msgstr "Noch einmal: eine Kopie des Teils"
 
 msgid "One drawing"
 msgstr "Eine Zeichnung"
@@ -6837,6 +6860,9 @@ msgstr "Jemand kommt mit der Spielfigur mit"
 msgid "Somebody could not get into your game. Try it once more."
 msgstr "Jemand kam nicht in dein Spiel. Versucht es noch einmal."
 
+msgid "Somebody deleted the picture or its tileset. Choose another one there."
+msgstr "Jemand hat das Bild oder seinen Kachelsatz gelöscht. Wähle dort ein anderes."
+
 msgid "Somebody else"
 msgstr "Jemand anderes"
 
@@ -7551,6 +7577,9 @@ msgstr "Das Spiel merkt sich: „%1$s“ ist %2$s"
 msgid "The game shows another language there."
 msgstr "Das Spiel zeigt dort eine andere Sprache."
 
+msgid "The game shows nothing there. Paint something else over it."
+msgstr "Das Spiel zeigt dort nichts. Male etwas anderes darüber."
+
 msgid "The game skips that part."
 msgstr "Das Spiel überspringt diesen Teil."
 
@@ -7709,6 +7738,12 @@ msgstr[0] "Das Bild ist wieder da"
 msgstr[1] "Die Bilder sind wieder da"
 
 #, javascript-format
+msgid "The picture of %d tile on “%s” is gone"
+msgid_plural "The pictures of %d tiles on “%s” are gone"
+msgstr[0] "Das Bild von %d Kachel auf „%s“ gibt es nicht mehr"
+msgstr[1] "Die Bilder von %d Kacheln auf „%s“ gibt es nicht mehr"
+
+#, javascript-format
 msgid "The picture “%s” did not load"
 msgstr "Das Bild „%s“ lädt nicht"
 
@@ -7829,6 +7864,9 @@ msgstr[1] "Von %d weiteren Gegenständen gibt es nicht genug"
 msgid "There are not enough of “%s”"
 msgstr "Es gibt zu wenig von „%s“"
 
+msgid "There are walls or water all around. Paint a way there, or choose another place."
+msgstr "Rundherum sind Wände oder Wasser. Male einen Weg dorthin oder wähle einen anderen Platz."
+
 msgid "There are words or actions, but nothing starts them."
 msgstr "Da sind Worte oder Aktionen, aber nichts startet sie."
 
@@ -7846,9 +7884,6 @@ msgstr "Es gibt schon einen Weg zurück: %s"
 #, javascript-format
 msgid "There is already one called “%s”."
 msgstr "Das gibt es schon: „%s“."
-
-msgid "There is no free tile beside them. Put them somewhere else, or paint a way there."
-msgstr "Daneben ist kein Feld frei. Stell die Figur woanders hin oder male einen Weg dorthin."
 
 msgid "There is no free tile next to this door for the hero to come out on."
 msgstr "Neben dieser Tür ist kein freies Feld, auf dem die Spielfigur herauskommen kann."
@@ -10058,6 +10093,10 @@ msgstr "„%s“ ist schon in diesem Projekt"
 #, javascript-format
 msgid "“%s” is back"
 msgstr "„%s“ ist wieder da"
+
+#, javascript-format
+msgid "“%s” is beyond the edge of the map"
+msgstr "„%s“ steht außerhalb der Karte"
 
 #, javascript-format
 msgid "“%s” is gone."

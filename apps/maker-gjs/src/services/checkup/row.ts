@@ -39,6 +39,10 @@ export type CheckupFact =
   | { readonly kind: 'more-doors'; readonly count: number }
   /** Cells of a map where nothing covers the ground. `others` maps have some, too. */
   | { readonly kind: 'ground-holes'; readonly mapName: string; readonly count: number; readonly others: number }
+  /** Tiles whose picture, or the whole sheet, is gone, by cells. `others` maps have some, too. */
+  | { readonly kind: 'tiles-gone'; readonly mapName: string; readonly count: number; readonly others: number }
+  /** Things on a map whose entry in the Library is gone. `others` maps have some, too. */
+  | { readonly kind: 'things-gone'; readonly mapName: string; readonly count: number; readonly others: number }
   /** Texts without words in one of the game's languages; `label` is the language's own name. */
   | { readonly kind: 'texts-missing'; readonly code: string; readonly label: string; readonly count: number }
   /** A door that puts the hero into a wall. `others` doors do that, too. */
@@ -107,6 +111,8 @@ export type CheckupFact =
   | { readonly kind: 'gold-in-vain'; readonly name: string; readonly mapName: string; readonly others: number }
   /** Water or walls on every tile around somebody who has something for the hero. `others` stand like that, too. */
   | { readonly kind: 'out-of-reach'; readonly name: string; readonly mapName: string; readonly others: number }
+  /** Something stands beyond the edge of its map. `others` do, too. */
+  | { readonly kind: 'beyond-map'; readonly name: string; readonly mapName: string; readonly others: number }
   /** An enemy comes for the hero as the game begins. `others` do, too. */
   | { readonly kind: 'seen-at-start'; readonly name: string; readonly mapName: string; readonly others: number }
   /** A game system is off, and `firstUser` and `others` more in the project use it. `label` is a msgid. */
@@ -120,6 +126,8 @@ export type CheckupFact =
   /** Enemies without a picture: a run does not show them. */
   | { readonly kind: 'enemy-unseen'; readonly count: number }
   | { readonly kind: 'person-unseen'; readonly count: number }
+  /** A thing, an item or a scene has a picture that is gone, or whose sheet is. `others` do, too. */
+  | { readonly kind: 'picture-gone'; readonly owner: UsageOwnerRow; readonly others: number }
   /** A task asks about a flag, an item or a person that is gone; `refId` is `''` when none was picked yet. */
   | {
       readonly kind: 'task-lost-ref'

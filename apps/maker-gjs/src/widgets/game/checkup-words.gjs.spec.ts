@@ -2,10 +2,37 @@
 
 import { describe, expect, it, on } from '@gjsify/unit'
 
+import { ALL_WRONG } from '../../services/checkup/all-wrong.fixture.ts'
+import { buildGameCheckup } from '../../services/game-checkup.model.ts'
 import { checkupRowText } from './checkup-words.ts'
 
 export default async () => {
   await on('Gjs', async () => {
+    await describe('every row of the Checkup', async () => {
+      await it('has a title, and nothing left to fill in', async () => {
+        const wrong = buildGameCheckup(ALL_WRONG).flatMap(({ id, fact }) => {
+          const { title, subtitle } = checkupRowText(fact) ?? {}
+          return title && !/%(\d\$)?[sd]/.test(`${title} ${subtitle}`) ? [] : [id]
+        })
+        expect(wrong).toStrictEqual([])
+      })
+
+      await it('counts what is like the one it names', async () => {
+        const far = checkupRowText({ kind: 'beyond-map', name: 'Lamp $&', mapName: 'Yard', others: 2 })
+        expect(far.title).toBe('“Lamp $&” is beyond the edge of the map')
+        expect(far.subtitle).toBe(
+          'On the map “Yard”. Nobody gets there. Put it on the map, or delete it. 2 more things are like that.',
+        )
+        const owner = { ownerKind: 'item', ownerName: 'Spoon', mapName: null, link: null } as const
+        expect(checkupRowText({ kind: 'picture-gone', owner, others: 0 }).title).toBe('Spoon: a picture in it is gone')
+        const tiles = checkupRowText({ kind: 'tiles-gone', mapName: 'Yard', count: 3, others: 1 })
+        expect(tiles.title).toBe('The pictures of 3 tiles on “Yard” are gone')
+        expect(tiles.subtitle).toBe(
+          'The game shows nothing there. Paint something else over it. 1 more map is like that.',
+        )
+      })
+    })
+
     await describe('a task with something wrong in it', async () => {
       const row = (refId: string) => checkupRowText({ kind: 'task-lost-ref', title: 'Crown', ref: 'item', refId })
 

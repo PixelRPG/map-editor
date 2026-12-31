@@ -23,8 +23,8 @@ import { basename, delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 import { claim } from './one-run.mjs'
-import { annotate, failureLines, ignoredTests, outOfTime, passedTests, TestTimes } from './test-output.mjs'
-import { packagesWithTests, RUN_LIMIT, readParts, runTasks } from './test-parts.mjs'
+import { annotate, failureLines, ignoredTests, outOfTime, passedTests, TestTimes, warnOfLimit } from './test-output.mjs'
+import { packagesWithTests, RUN_LIMIT, readParts, runTasks, shareOfLimit } from './test-parts.mjs'
 
 const SCRIPTS = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(SCRIPTS, '..')
@@ -150,7 +150,8 @@ for (const { name, log, problems, late } of results) {
 
 console.log('\nDisplay tests by part:')
 for (const { name, problems, tests, ignored, late, seconds } of results) {
-  const outcome = late ?? (seconds ? `${tests} passed, ${ignored} ignored (${seconds} s)` : 'FAILED')
+  const share = seconds ? shareOfLimit(seconds).said : ''
+  const outcome = late ?? (seconds ? `${tests} passed, ${ignored} ignored, ${share} (${seconds} s)` : 'FAILED')
   console.log(`  ${problems.length === 0 ? '✔' : '✗'} ${name}: ${outcome}`)
 }
 for (const { dir } of packages) {
@@ -158,6 +159,11 @@ for (const { dir } of packages) {
   const sum = (key) => own.reduce((total, one) => total + one[key], 0)
   console.log(`  ${basename(dir)}: ${sum('tests')} passed, ${sum('ignored')} ignored in all`)
 }
+warnOfLimit(
+  results
+    .filter(({ problems }) => problems.length === 0)
+    .map(({ name, seconds }) => ({ title: `display ${name}`, seconds })),
+)
 const slow = results.flatMap(({ name, slow = [] }) => slow.map((one) => ({ ...one, part: name })))
 if (slow.length > 0) {
   console.log(

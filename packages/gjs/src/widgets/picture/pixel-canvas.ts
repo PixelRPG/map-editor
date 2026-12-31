@@ -10,6 +10,7 @@ import { signalsOf } from '../../utils/discard.ts'
 import { textureOf } from '../cast/drawing-picture.ts'
 import { attachMultiFingerTap } from '../engine/multi-finger-tap.ts'
 import { attachPinchZoom } from '../engine/pinch-zoom.ts'
+import { type Spot, spotBeside, viewWithSpot } from './beside-frame.ts'
 import { colour, DARK_RIM, dashes, frame, LIGHT_RIM, rect } from './canvas-paint.ts'
 import { FingerLens } from './finger-lens.ts'
 import {
@@ -61,6 +62,8 @@ export interface PixelCanvasSignals extends Gtk.Widget.SignalSignatures {
   'even-changed': () => void
   /** An arrow while there is a frame, see {@link PixelCanvas.setFrame}: it goes there instead of the keys. */
   'frame-pushed': (columns: number, rows: number) => void
+  /** There is another {@link PixelCanvas.frameSpot}. */
+  'spot-changed': () => void
   /** The right button: whatever is in hand, this colour is meant. */
   'colour-picked': (column: number, row: number) => void
   /** The keys went to this pixel. */
@@ -97,6 +100,7 @@ export class PixelCanvas extends Gtk.Widget {
   private _isByKeys = false
   private _isEven = false
   private _frame: Area | null = null
+  private _spot: Spot | null = null
   private _fingers = 0
   /** Two fingers were down and one still is. */
   private _isAfterMany = false
@@ -120,6 +124,7 @@ export class PixelCanvas extends Gtk.Widget {
           'stroke-dropped': {},
           'even-changed': {},
           'frame-pushed': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
+          'spot-changed': {},
           'colour-picked': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
           'cursor-moved': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
           'fingers-tapped': { param_types: [GObject.TYPE_INT] },
@@ -188,8 +193,14 @@ export class PixelCanvas extends Gtk.Widget {
   /** A frame around a part of the picture. The arrows move it, and Space and Enter are left to the page. */
   setFrame(frame: Area | null): void {
     this._frame = frame
+    this._standStill()
     this._showCursor()
     this.queue_draw()
+  }
+
+  /** Where there is room beside the frame for its buttons; `null` without one, and while a hand is at it. */
+  get frameSpot(): Spot | null {
+    return this._spot
   }
 
   /** Whether Shift is held: all sides of a shape are to be equally long. */
@@ -337,12 +348,38 @@ export class PixelCanvas extends Gtk.Widget {
     this._view = this._isZoomed
       ? heldInside(this._view, this._picture, this._room)
       : wholeView(this._picture, this._room)
+    this._giveWay()
+    this._tellSpot()
+  }
+
+  /** The picture is as somebody wants it to be seen, but leaves a place for the buttons of the frame. */
+  private _standStill(): void {
+    // Below a hand nothing moves.
+    if (this._isDown || !this.get_width()) return
+    if (this._frame || !this._isZoomed) this._lookAtAll()
+    this._tellSpot()
+    this.queue_draw()
+  }
+
+  private _giveWay(): void {
+    if (!this._picture || !this._frame || this._isDown) return
+    this._view = viewWithSpot(this._frame, this._view, this._picture, this._room)
+  }
+
+  private _tellSpot(): void {
+    const was = this._spot
+    const spot = this._frame && !this._isDown ? spotBeside(this._frame, this._view, this._room) : null
+    if (was?.x === spot?.x && was?.y === spot?.y && was?.isColumn === spot?.isColumn) return
+    this._spot = spot
+    this.emit('spot-changed')
   }
 
   private _look(view: CanvasView): void {
     if (!this._picture) return
     this._view = heldInside(view, this._picture, this._room)
     this._isZoomed = this._view.zoom > wholeView(this._picture, this._room).zoom
+    if (!this._isZoomed) this._giveWay()
+    this._tellSpot()
     this.queue_draw()
   }
 
@@ -427,6 +464,7 @@ export class PixelCanvas extends Gtk.Widget {
     this._end()
     this._isDown = true
     this._isByKeys = isByKeys
+    this._tellSpot()
     this._cursor = this._isInside({ row, column }) ? { row, column } : this._cursor
     this.emit('stroke-began', column, row)
   }
@@ -436,6 +474,7 @@ export class PixelCanvas extends Gtk.Widget {
     if (!this._isDown) return
     this._isDown = false
     this.emit('stroke-ended')
+    this._standStill()
   }
 
   private _setEven(isEven: boolean): void {
@@ -449,6 +488,8 @@ export class PixelCanvas extends Gtk.Widget {
     if (!this._isDown) return
     this._isDown = false
     this.emit('stroke-dropped')
+    // Two fingers are at the picture now, it must not go away under them.
+    this._tellSpot()
   }
 
   private _listenToPointer(): void {

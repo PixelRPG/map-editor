@@ -19,7 +19,8 @@ import {
   whyNotCarried,
 } from '../services/carried-things.ts'
 import type { GroundCell } from '../services/ground-cell.ts'
-import { PictureKind, pictureKind } from '../services/loose-picture.ts'
+import { PictureKind } from '../services/loose-picture.ts'
+import { kindsIn, tagsIn } from '../services/picture-kinds.ts'
 import type { MadeWithSteps } from '../services/made-with-steps.ts'
 import { type PaintedPlace, placesOfPicture, thingInstead, thingMade } from '../services/painted-to-thing.ts'
 import { visualOf } from '../services/entity-visuals.ts'
@@ -206,12 +207,9 @@ export class CarriedThings {
     if (!all) this.host.choose(done.placementIds[0])
   }
 
-  private readonly _tagsOf: TagsOf = (picture) => searchedPicture(this.store.resource, picture)?.tags ?? []
+  private readonly _tagsOf: TagsOf = (picture) => tagsIn(this.store.resource)(picture)
 
-  private readonly _kindOf: KindOf = (picture) => {
-    const sheet = this.store.resource?.spriteSets.get(picture.spriteSetId)?.data
-    return sheet ? pictureKind(sheet, picture.spriteId, this._tagsOf(picture)) : PictureKind.Alone
-  }
+  private readonly _kindOf: KindOf = (picture) => kindsIn(this.store.resource)(picture)
 
   private _nameOf(picture: PictureRef): string {
     return wordOfTile(searchedPicture(this.store.resource, picture) ?? {}) ?? _('Something to carry')

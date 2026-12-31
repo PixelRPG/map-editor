@@ -6,7 +6,12 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Buttons } from 'excalibur'
-import { ControlLockComponent, DialogueStateComponent, GameOverStateComponent } from '../components/index.ts'
+import {
+  ControlLockComponent,
+  DialogueStateComponent,
+  GameOverStateComponent,
+  PlacementIdComponent,
+} from '../components/index.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
 import { whoseTurn } from '../services/whose-turn.ts'
 import type { TriggerComponent } from '../components/trigger.component.ts'
@@ -102,6 +107,9 @@ async function several(things: readonly unknown[], count = 2, ground: Partial<Fi
       const { mapResource } = game.scene()
       arriveAt({ scene: game.scene(), mapResource, events: game.scene().mapEvents }, heroOf(playerId), { tileX, tileY })
     },
+    /** Where the one stands whom a scene can lead. */
+    granny: () => tileOf(game.entities().find((e) => e.get(PlacementIdComponent)?.id === 'granny') as Actor),
+    text,
     isInScene,
     readOn,
     /** Everything that is said until everybody can walk again. */
@@ -174,6 +182,54 @@ export default async () => {
       game.press(SECOND, 'right')
       expect(game.read()).toStrictEqual(['A coin!'])
       expect(game.goldOf(SECOND)).toBe(1)
+    })
+  })
+
+  await describe('a scene that is skipped and leads the hero onto a plate with a list of its own', async () => {
+    if (!DOM_AVAILABLE) return
+    const things = [
+      granny([2, 9]),
+      thing('olaf', [4, 5], 'action-button', [
+        say('Come along!'),
+        led('player', ['right', 3]),
+        say('Here we are.'),
+        led('granny', ['up', 1]),
+      ]),
+      thing('plate', [8, 5], 'walk-onto', [say('Click!'), led('granny', ['up', 2]), say('It opens.'), flag('open')]),
+    ]
+    const TOO_LONG = 200
+    /** The scene until it is over, or until this frame of it. */
+    const played = async (until = TOO_LONG) => {
+      const game = await several(things, 1)
+      game.press(ME, 'left')
+      let frames = 0
+      // A button has to be let go before it closes the next box.
+      for (; frames < until && game.isInScene(); frames++) {
+        if (frames % 3 === 0) game.readOn()
+        else game.frame()
+      }
+      return { game, frames }
+    }
+
+    await it('is over before that list begins, which is told whole and keeps the hero until its end', async () => {
+      const { frames } = await played()
+      // To the plate and granny's one step.
+      expect(frames).toBeGreaterThan(4 * A_TILE)
+      expect(frames).toBeLessThan(TOO_LONG)
+      const wrong: unknown[] = []
+      for (let at = 0; at < frames; at += 4) {
+        const { game } = await played(at)
+        game.engine.mapEvents?.emit(EngineEvent.SKIP_REQUESTED, {})
+        // Somebody in a hurry, who wants on from the first frame.
+        game.held.add(KEY_OF.down)
+        for (let i = 0; i < 20 && !game.text(); i++) game.frame()
+        const said = game.read()
+        const end = [said, game.at(ME), game.granny(), game.flags().open]
+        game.held.clear()
+        const meant = [['Click!', 'It opens.'], [8, 5], [2, 6], true]
+        if (JSON.stringify(end) !== JSON.stringify(meant)) wrong.push([at, ...end])
+      }
+      expect(wrong).toStrictEqual([])
     })
   })
 

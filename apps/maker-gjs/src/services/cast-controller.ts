@@ -30,23 +30,19 @@ import { figureStep, stepNow, takeStepBack } from './figure-pictures.ts'
 import { newFigure } from './new-figure.ts'
 import type { ThingPicture } from './new-thing.ts'
 import type { NewThingHost } from './objects-controller.ts'
+import type { ThingTalk } from './thing-reports.ts'
 import { loadStarterPacks } from './starter-pack-catalog.ts'
 import { bringPack } from './thing-pictures.ts'
 import type { NewFigureAnswers } from '../widgets/cast/new-figure-dialog.ts'
 import { PreviewCache } from './cast-controller-preview-cache.ts'
 import { canCarry, listAssignableSpriteSets, listCharacterViewModels } from './cast-controller-view-model.ts'
-import {
-  deleteEntity,
-  type AnimationChange,
-  type AnimationChangeHost,
-  type EntityDeleteHost,
-} from './entity-deletion.ts'
-import { offerRemovedPart, offerEditBack, type PartRemovalHost } from './part-removal.ts'
+import { deleteEntity, type AnimationChange } from './entity-deletion.ts'
+import { offerRemovedPart, offerEditBack } from './part-removal.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
-import { type ManyChangedHost, manyActions } from './many-at-once.ts'
+import { manyActions } from './many-at-once.ts'
 import { pictureOptions } from './picture-options.ts'
 import { TypedEmitter } from './typed-emitter.ts'
-import { renamedFrom, type RenameHost } from './same-name.ts'
+import { renamedFrom } from './same-name.ts'
 import { whenCalm } from './when-calm.ts'
 
 /** Typed event map for {@link CastController.on}. */
@@ -101,14 +97,13 @@ export class CastController {
   constructor(
     private readonly view: CastView,
     private readonly store: ProjectStore,
-    private readonly host: EntityDeleteHost &
-      ManyChangedHost &
-      AnimationChangeHost &
-      RenameHost &
-      PartRemovalHost & { readonly newThings: Pick<NewThingHost, 'reportPictureFailed'> },
+    private readonly host: {
+      readonly things: ThingTalk
+      readonly newThings: Pick<NewThingHost, 'reportPictureFailed'>
+    },
   ) {
     view.bindCallbacks(this.callbacks)
-    view.several.actions = manyActions(store, host, 'cast', () => void this.refresh())
+    view.several.actions = manyActions(store, host.things, 'cast', () => void this.refresh())
     // Raw-entity edits from the cast detail's "all components" disclosure.
     view.connect('character-entity-changed', (_v: CastView, json: string) => {
       try {
@@ -162,7 +157,7 @@ export class CastController {
     const before = this.store.findEntity(entity.id)
     if (!before) return
     this.store.upsertEntity(entity, 'cast')
-    offerRemovedPart(this.store, this.host, 'cast', before, () => void this.refresh())
+    offerRemovedPart(this.store, this.host.things, 'cast', before, () => void this.refresh())
     void this.refresh()
   }
 
@@ -223,7 +218,7 @@ export class CastController {
       this._mutate(id, (c) => {
         c.name = name
       })
-      if (previous) this.host.reportRenamed(renamedFrom(this.store, previous))
+      if (previous) this.host.things.reportRenamed(renamedFrom(this.store, previous))
       void this.refresh()
     },
     setPlayer: (id: string, isPlayer: boolean) => this._setPlayer(id, isPlayer),
@@ -233,7 +228,8 @@ export class CastController {
     getRefOptions: () => ({
       ...this.store.refOptions(),
       ...pictureOptions(this.store),
-      onEditToUndo: (talk: EditToUndo) => offerEditBack(this.store, this.host, 'cast', talk, () => void this.refresh()),
+      onEditToUndo: (talk: EditToUndo) =>
+        offerEditBack(this.store, this.host.things, 'cast', talk, () => void this.refresh()),
     }),
     // The project's EFFECTIVE registry — a component whose game system is
     // off is not offered in the disclosure's Add menu.
@@ -350,7 +346,7 @@ export class CastController {
     const step = figureStep(sheetId, before, this._animationsOf(sheetId), added)
     const names = [...step.after, ...step.before].map(({ id }) => id)
     // It may have got a number behind its name.
-    this.host.reportAnimationChange(change, names.includes(animId) ? animId : (names[0] ?? animId), {
+    this.host.things.reportAnimationChange(change, names.includes(animId) ? animId : (names[0] ?? animId), {
       undo: () => {
         if (takeStepBack(this.store.sheets, step)) this._sheetChanged(sheetId)
       },
@@ -432,7 +428,7 @@ export class CastController {
    * re-selects the first remaining character on refresh.
    */
   private _deleteCharacter(id: string): void {
-    deleteEntity(this.store, this.host, 'cast', id, () => void this.refresh())
+    deleteEntity(this.store, this.host.things, 'cast', id, () => void this.refresh())
   }
 
   /** Wrap a project sprite set as a GTK preview resource. */

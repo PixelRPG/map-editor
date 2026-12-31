@@ -171,12 +171,12 @@ export function messagesOfLeftMap(): [number, number] {
   const parts = internals as unknown as {
     _scene_editor_view: { placementName(id: string): string | null }
     _offerToDelete(id: string): void
-    _sayTapTheMap(): void
+    _hand: { sayTapTheMap(): void }
   }
   parts._scene_editor_view.placementName = () => 'Tree'
   internals._router.setView('map')
   parts._offerToDelete('tree')
-  parts._sayTapTheMap()
+  parts._hand.sayTapTheMap()
   const live = internals._toasts._liveToasts
   const before = live.size
   internals._router.setView('world')
@@ -387,13 +387,13 @@ export function backAgain(view: 'library' | 'world', count = 1): { shown: string
   settle()
   const shown: string[] = []
   const parts = window as unknown as {
-    reportEntitiesDeleted(gone: readonly object[], offer: { undo(): void; left(): unknown }): void
+    things: { reportEntitiesDeleted(gone: readonly object[], offer: { undo(): void; left(): unknown }): void }
     _openEntity(id: string): void
   }
   parts._openEntity = (id) => void shown.push(id)
   internals._router.setView(view)
   const gone = ['person', 'other'].slice(0, count).map((id) => ({ entity: { id, name: 'Mia' }, wasPlayer: false }))
-  parts.reportEntitiesDeleted(gone, { undo: () => {}, left: () => 1 })
+  parts.things.reportEntitiesDeleted(gone, { undo: () => {}, left: () => 1 })
   const [toast] = internals._toasts._liveToasts
   toast?.emit('button-clicked')
   const said = [...internals._toasts._liveToasts].filter((one) => one !== toast).map((one) => one.get_title() ?? '')
