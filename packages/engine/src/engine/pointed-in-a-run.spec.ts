@@ -563,5 +563,29 @@ export default async () => {
         }
       }
     })
+
+    await it('steps nearer to an enemy it is in line with, but out of reach of', async () => {
+      const components = [
+        { type: 'stats', maxHp: 3 },
+        { type: 'hostile', behaviour: 'stationary' },
+        { type: 'hurtbox' },
+      ]
+      for (const [dx, dy] of [
+        [-1.21, 0],
+        [1.21, 0],
+        [0, 1.21],
+      ]) {
+        const { hero, thing, tap, wait } = await play({
+          things: [{ id: 'slime', x: 6, y: 6, components }],
+          fighting: true,
+        })
+        const [from, to] = [actorFoot(hero), actorFoot(thing('slime'))]
+        hero.pos.x += to.x + dx * TILE - from.x
+        hero.pos.y += to.y + dy * TILE - from.y
+        tap(6, 6)
+        wait(1500)
+        expect([dx, dy, thing('slime').get(StatsRuntimeComponent)?.hp]).toStrictEqual([dx, dy, 2])
+      }
+    })
   })
 }
