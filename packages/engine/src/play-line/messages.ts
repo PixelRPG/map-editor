@@ -2,7 +2,7 @@ import type { DroppedThing } from '../components/dropped-thing.component.ts'
 import type { FriendRecord, GameSaveRecord } from '../format/save-record.ts'
 import { migrateSaveRecord } from '../format/save-record.ts'
 import { MOST_TRACES, type Trace } from '../services/traces.ts'
-import type { Facing } from '../types/data/index.ts'
+import { type Facing, isFacing } from '../types/data/index.ts'
 import type { PlaysElsewhere } from '../types/plays-elsewhere.ts'
 import { MAX_SEATS } from '../utils/seats.ts'
 import { countIn, friendIn, listIn, maybe, nameIn, numberIn, type Raw, rawOf, spriteIn } from './read.ts'
@@ -343,7 +343,8 @@ function tracesIn(value: unknown): readonly FloorTrace[] {
 function traceIn(value: unknown): FloorTrace | null {
   const raw = rawOf(value)
   const [tileX, tileY, picture] = [countIn(raw?.tileX), countIn(raw?.tileY), spriteIn(raw?.picture)]
-  return tileX === null || tileY === null || !picture ? null : { tileX, tileY, picture }
+  const towards = raw?.towards
+  return tileX === null || tileY === null || !picture || !isFacing(towards) ? null : { tileX, tileY, picture, towards }
 }
 
 function castIn(value: unknown): Cast | null {

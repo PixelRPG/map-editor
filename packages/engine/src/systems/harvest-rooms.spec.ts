@@ -66,15 +66,14 @@ export default async () => {
       game.here.dispose()
     })
 
-    await it('has flour on the floor that tells of the steps when one leaves it, not before, and once', async () => {
+    await it('has flour on the floor that says nothing: one sees the steps', async () => {
       const game = await enter('bakery')
       const [x, y] = game.here.tileOfThing('p-flour-floor')
-      const stepTo = (tx: number, ty: number) => {
-        game.here.walkTo((ax, ay) => ax === tx && ay === ty)
-        game.here.settle()
-        return game.here.said.length
-      }
-      expect([stepTo(x, y), stepTo(x, y - 1), stepTo(x, y), stepTo(x, y - 1)]).toStrictEqual([0, 1, 1, 1])
+      await game.walkOnto(x, y)
+      await game.walkOnto(x, y + 1)
+      await game.walkOnto(x - 1, y + 1)
+      game.here.settle()
+      expect([printsIn(game.here.scene), game.here.said]).toStrictEqual([['6,6'], []])
       game.here.dispose()
     })
 
@@ -106,13 +105,12 @@ export default async () => {
       await game.go('bakery')
       expect(prints()).toContain('6,6')
       expect(prints()).toContain('5,6')
-      // Out of the flour once more: the prints begin anew, and the words about them do not.
-      const said = game.here.said.length
+      // Out of the flour once more: the prints begin anew.
       await game.walkOnto(6, 5)
       await game.walkOnto(6, 6)
       await game.walkOnto(5, 6)
       game.here.settle()
-      expect([prints().at(-1), game.here.said.length]).toStrictEqual(['6,6', said])
+      expect(prints().at(-1)).toBe('6,6')
       // Somebody swept meanwhile.
       await game.saveAndLoad()
       expect(prints()).toStrictEqual([])

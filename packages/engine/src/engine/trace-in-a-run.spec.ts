@@ -32,11 +32,12 @@ const flour = (actions: ActionData[]) => ({
 })
 
 /** Where something lies in this scene, as it is drawn. */
+const lyingIn = (scene: Scene) =>
+  scene.world.entities.filter(({ name, isActive }) => name === 'trace' && isActive) as Actor[]
 const floorOf = (scene: Scene) =>
-  scene.world.entities
-    .filter(({ name, isActive }) => name === 'trace' && isActive)
-    .map((one) => (one as Actor).pos)
-    .map(({ x, y }) => `${Math.floor(x / TILE)},${Math.floor(y / TILE)}`)
+  lyingIn(scene).map(({ pos }) => `${Math.floor(pos.x / TILE)},${Math.floor(pos.y / TILE)}`)
+/** How far each is turned, in degrees with the clock. */
+const turnsOf = (scene: Scene) => lyingIn(scene).map(({ rotation }) => Math.round((rotation * 180) / Math.PI) % 360)
 
 async function enter(actions: ActionData[], others: string[] = []) {
   const sheet = {
@@ -48,6 +49,7 @@ async function enter(actions: ActionData[], others: string[] = []) {
   return {
     ...game,
     floor: () => floorOf(game.scene()),
+    turns: () => turnsOf(game.scene()),
     /** One tile after the other, as the feet tell it. */
     go(playerId: string, ...tiles: Tile[]) {
       for (const tile of tiles) {
@@ -92,6 +94,16 @@ export default async () => {
       game.go(SECOND, [3, 3], [3, 4])
       game.go(ME, [8, 5], [9, 5], [9, 6], [9, 7])
       expect(game.floor()).toStrictEqual(['7,5', '8,5', '9,5'])
+    })
+
+    await it('points the way they went, wherever they look', async () => {
+      const game = await enter([trace({ tiles: 9 })])
+      // The feet say 'down' the whole way, as those of somebody who is pushed do.
+      game.go(ME, [6, 5], [7, 5], [7, 4], [6, 4], [6, 5], [6, 6])
+      expect(game.floor()).toStrictEqual(['7,5', '7,4', '6,4', '6,5'])
+      expect(game.turns()).toStrictEqual([0, 270, 180, 180])
+      game.go(ME, [7, 6], [8, 6])
+      expect(game.turns().slice(-2)).toStrictEqual([90, 90])
     })
 
     await it('goes on behind a door, lies there when one comes back, and is gone in a new run', async () => {
@@ -141,6 +153,7 @@ export default async () => {
           one.mapId,
           one.tileX,
           one.picture,
+          one.towards,
         ])
       const { mapEvents } = rig.leader.game.engine
       mapEvents?.emit(EngineEvent.TRACE_REQUESTED, { playerId: ME, picture: PICTURE, tiles: 2 })
@@ -153,7 +166,7 @@ export default async () => {
         })
       for (const tileX of [5, 6, 7]) step(tileX)
       await rig.pass(400)
-      const both = [5, 6].map((tileX) => ['room', tileX, PICTURE])
+      const both = [5, 6].map((tileX) => ['room', tileX, PICTURE, 'right'])
       expect([lies('leader'), lies('guest')]).toStrictEqual([both, both])
     })
   })

@@ -3845,6 +3845,10 @@ msgstr ""
 msgid "It now leads to “%s”"
 msgstr ""
 
+#. Translators: below it. "It" is the picture somebody leaves on the floor, as a footprint.
+msgid "It points the way they walk. So the picture for it has to point up."
+msgstr ""
+
 msgid "It stays in your game. When you play here, nothing happens."
 msgstr ""
 

@@ -1,3 +1,4 @@
+import type { Facing } from '../types/data/Facing.ts'
 import type { SpriteRef } from '../types/MenuPage.ts'
 
 /** A picture somebody left on the floor. */
@@ -6,6 +7,8 @@ export interface Trace {
   readonly tileX: number
   readonly tileY: number
   readonly picture: SpriteRef
+  /** The way they went. The picture is drawn as if that were 'up'. */
+  readonly towards: Facing
 }
 
 /** What somebody has on their shoes, and for how many tiles more. */

@@ -53,6 +53,7 @@
  *     pass the strokes over.
  * 14: an action can leave a picture on the floor (`leave-trace`), for the same reason.
  *     And a stroke can name a tile of a sheet that grew into the next one (`tileNumbers`), which an older app drops.
+ * 15: a trace on the floor says which way somebody went (`Trace.towards`). An older app would show it pointing up.
  */
 
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
@@ -69,7 +70,7 @@ import { historyCopyError, historyLength, MOST_HISTORY } from './received-histor
 import { assertProjectPaths, assertSnapshotFiles } from './project-paths.ts'
 import { assertProjectFilename, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
 
-export const PROJECT_SNAPSHOT_VERSION = 14
+export const PROJECT_SNAPSHOT_VERSION = 15
 
 export interface ProjectSnapshot {
   /** Schema version. Receivers reject mismatched versions. */
