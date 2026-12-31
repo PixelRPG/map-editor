@@ -72,6 +72,7 @@ import mapVerbsSuite from './services/map-verbs.gjs.spec.js'
 import doorVerbsSuite from './services/door-verbs.gjs.spec.js'
 import doorsOfGameSuite from './services/doors-of-game.gjs.spec.js'
 import handOnMapSuite from './services/hand-on-map.gjs.spec.js'
+import waysSuite from './services/ways.gjs.spec.js'
 import newThingsSuite from './services/new-things.gjs.spec.js'
 import thingReportsSuite from './services/thing-reports.gjs.spec.js'
 import plainReportsSuite from './services/plain-reports.gjs.spec.js'
@@ -198,6 +199,7 @@ const PARTS = {
     doorsOfGameSuite,
     placesOfPeopleSuite,
     handOnMapSuite,
+    waysSuite,
     newThingsSuite,
     plainReportsSuite,
     thingReportsSuite,

@@ -112,7 +112,7 @@ export interface GameHost {
   readonly reports: GameReports
   readonly newThings: FightingHost & Pick<NewThingHost, 'reportSystemTurnedOn' | 'reportPictureFailed'>
   /** To what a row of the Game page is about, on whatever page that is. */
-  goTo(link: CheckupLink): void
+  readonly ways: { toLink(link: CheckupLink): void }
   /** "Test in": the language a run speaks (`undefined` = the project default). */
   testLocale(): string | undefined
   setTestLocale(locale: string): void
@@ -154,7 +154,7 @@ export class GameController {
       ...pictureOptions(this.store),
     })
     view.bindCallbacks({
-      goTo: (link) => host.goTo(link),
+      goTo: (link) => host.ways.toLink(link),
       setProjectField: (field, value) => this.setProjectField(field, value, host),
       setGameSystemEnabled: (id, enabled) => this._switchSystem(id, enabled, host),
       // The default is not written down, so choosing it again leaves the project as it was.

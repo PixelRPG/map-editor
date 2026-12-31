@@ -12,14 +12,7 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
-import {
-  type ActionPlace,
-  AddAnimationDialog,
-  Engine,
-  MapPreview,
-  type MapSelectionBar,
-  type SceneEditor,
-} from '@pixelrpg/gjs'
+import { AddAnimationDialog, Engine, MapPreview, type MapSelectionBar, type SceneEditor } from '@pixelrpg/gjs'
 
 import { KeptPlaceFile } from '../services/kept-place.ts'
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
@@ -28,7 +21,6 @@ import applicationStyle from '../application.css'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
 import type Gdk from '@girs/gdk-4.0'
 import { type EntityDefinition, RETURN_MS, type TileStamp } from '@pixelrpg/engine'
-import type { ActionHome } from '../services/action-asker.ts'
 import { DoorsOfGame } from '../services/doors-of-game.ts'
 import type { RunGuest } from '../services/run-guest.ts'
 import type { SessionCoordinatorContext } from '../services/session-coordinator.ts'
@@ -388,9 +380,9 @@ export function backAgain(view: 'library' | 'world', count = 1): { shown: string
   const shown: string[] = []
   const parts = window as unknown as {
     things: { reportEntitiesDeleted(gone: readonly object[], offer: { undo(): void; left(): unknown }): void }
-    _openEntity(id: string): void
+    ways: { toEntity(id: string): void }
   }
-  parts._openEntity = (id) => void shown.push(id)
+  parts.ways.toEntity = (id) => void shown.push(id)
   internals._router.setView(view)
   const gone = ['person', 'other'].slice(0, count).map((id) => ({ entity: { id, name: 'Mia' }, wasPlayer: false }))
   parts.things.reportEntitiesDeleted(gone, { undo: () => {}, left: () => 1 })
@@ -1390,12 +1382,11 @@ export async function libraryUnasked() {
   const { window, internals } = openWindow()
   window.present()
   settle()
-  const { _projects, _projectStore, _library_view, _router, _showAction } = internals as unknown as {
+  const { _projects, _projectStore, _library_view, _router } = internals as unknown as {
     _projects: { ctx: { adoptProject(p: unknown): void; setProject(p: unknown): void } }
     _projectStore: { _events: { emit(event: 'entity-library-changed', change: { source: 'remote' }): void } }
     _library_view: LibraryView
     _router: { setView(view: 'world'): void; readonly currentView: string | null }
-    _showAction(home: ActionHome, place: ActionPlace, then: () => void): void
   }
   const { objectsView, castView, tilesView, _object_detail, _cast_detail, _tiles_detail } = _library_view
   const built: string[] = []
@@ -1452,7 +1443,7 @@ export async function libraryUnasked() {
   const granny = data.entityLibrary?.find(({ id }) => id === 'granny')
   const list = granny?.components.find(({ type }) => type === 'actions') as unknown as { actions: { id: string }[] }
   let isRevealed = false
-  _showAction.call(window, { kind: 'entity', id: 'granny' }, { path: [], action: list.actions[0].id }, () => {
+  window.ways.toAction({ kind: 'entity', id: 'granny' }, { path: [], action: list.actions[0].id }, () => {
     isRevealed = true
   })
   await until(() => isRevealed)
