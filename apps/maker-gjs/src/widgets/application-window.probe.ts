@@ -583,11 +583,11 @@ export function freeAboveMapBar(): [number, number] {
 export function tipsUnderSheet(): boolean[] {
   const { window } = openWindow()
   const view = (window as unknown as { _scene_editor_view: unknown })._scene_editor_view as {
-    _coachMarks: { hold(held: boolean): void; visibleId: null }
+    tips: { _marks: { hold(held: boolean): void; visibleId: null } }
     _editor: SceneEditor
   }
   const told: boolean[] = []
-  view._coachMarks = { hold: (held) => told.push(held), visibleId: null }
+  view.tips._marks = { hold: (held) => told.push(held), visibleId: null }
   let open = true
   Object.defineProperty(view._editor, 'sheetOpen', { configurable: true, get: () => open })
   view._editor.emit('detent-changed', 'half')
@@ -601,11 +601,11 @@ export function tipsUnderSheet(): boolean[] {
 export function tipsInRun(): boolean[] {
   const { window } = openWindow()
   const view = (window as unknown as { _scene_editor_view: unknown })._scene_editor_view as {
-    _coachMarks: object
+    tips: { _marks: object }
     setPlaying(playing: boolean): void
   }
   const told: boolean[] = []
-  view._coachMarks = { hold: (held: boolean) => told.push(held), visibleId: null }
+  view.tips._marks = { hold: (held: boolean) => told.push(held), visibleId: null }
   view.setPlaying(true)
   view.setPlaying(false)
   window.destroy()
@@ -689,11 +689,11 @@ export function chromeWhileBuildingInARun(layout: 'wide' | 'phone'): Record<stri
 /** Open a dialog over the map while the tips run, and close it; report what they are told. */
 export function tipsUnderDialog(): boolean[] {
   const { window } = openWindow()
-  const view = (window as unknown as { _scene_editor_view: { _coachMarks: object } })._scene_editor_view
+  const view = (window as unknown as { _scene_editor_view: { tips: { _marks: object } } })._scene_editor_view
   window.present()
   settle()
   const told: boolean[] = []
-  view._coachMarks = { hold: (held: boolean) => told.push(held), visibleId: null }
+  view.tips._marks = { hold: (held: boolean) => told.push(held), visibleId: null }
   const dialog = new Adw.Dialog({ child: new Gtk.Label({ label: 'Together' }) })
   dialog.present(window)
   settle()
@@ -708,9 +708,9 @@ export function tipSides(): Record<'phone' | 'wide', Gtk.PositionType[]> {
   const { window, internals } = openWindow()
   const view = internals._scene_editor_view as unknown as {
     _editor: object
-    _marks(store: object): { _steps: { position(): Gtk.PositionType }[] }
+    tips: { _marksFor(store: object): { _steps: { position(): Gtk.PositionType }[] } }
   }
-  const { _steps } = view._marks({ isSeen: () => true, markSeen: () => {}, markUnseen: () => {} })
+  const { _steps } = view.tips._marksFor({ isSeen: () => true, markSeen: () => {}, markUnseen: () => {} })
   const sides = (layout: string) => {
     Object.defineProperty(view._editor, 'layout', { configurable: true, get: () => layout })
     return _steps.map((step) => step.position())

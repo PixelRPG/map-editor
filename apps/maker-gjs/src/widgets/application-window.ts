@@ -1051,7 +1051,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._scenes.open(mapId, () => {
         this._scene_editor_view.frameMap()
         this._scene_editor_view.armPaint(NEW_GAME_BRUSH_TILE)
-        this._scene_editor_view.startCoachMarks(this._coachMarks)
+        this._scene_editor_view.tips.start(this._coachMarks)
       }),
     openFirstSteps: (projectPath) => {
       this._firstSteps.open(projectPath)
@@ -1631,7 +1631,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   }
 
   private _refreshFirstSteps(): void {
-    this._scene_editor_view.setFirstStep(this._shownFirstStep())
+    this._scene_editor_view.tips.setFirstStep(this._shownFirstStep())
   }
 
   private _foldFirstSteps(folded: boolean): void {
@@ -1712,7 +1712,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     keepFocusOutOfToasts(this, () => this._top_overlay.get_parent(), this.signals)
 
     this.signals.connect(this, 'notify::visible-dialog', () => {
-      this._scene_editor_view.setUnderDialog(this.get_visible_dialog() !== null)
+      this._scene_editor_view.tips.setUnderDialog(this.get_visible_dialog() !== null)
     })
     // On a phone an app in the background can be stopped without a word.
     this.signals.connect(this, 'notify::is-active', () => {
@@ -1852,7 +1852,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     })
     this.signals.connect(this._scene_editor_view, 'first-steps-help', () => {
       const step = this._shownFirstStep()
-      if (step) this._scene_editor_view.helpWithStep(step, this._firstSteps, this._coachMarks)
+      if (step) this._scene_editor_view.tips.helpWithStep(step, this._firstSteps, this._coachMarks)
     })
     this.signals.connect(this._scene_editor_view, 'first-steps-folded', (_v: unknown, folded: boolean) =>
       this._foldFirstSteps(folded),
@@ -2191,11 +2191,11 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       },
       dismissToasts: () => this._toasts.dismissToasts(),
       retryPictures: () => void this._missingPictures.retry(),
-      dismissCoachMark: () => this._scene_editor_view.dismissCoachMark(),
+      dismissCoachMark: () => this._scene_editor_view.tips.dismiss(),
       focusFirstSteps: () => {
         if (!this._shownFirstStep()) return
         this._foldFirstSteps(false)
-        this._scene_editor_view.focusFirstSteps()
+        this._scene_editor_view.tips.focusFirstSteps()
       },
       leaveMap: () => {
         if (this._router.currentView !== 'map' || !this._find.goBack()) this._worldAndMap.leaveMap()
@@ -3460,7 +3460,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       // `onReady` fires — so a tool can tell whether to `present_window`
       // before hosting/painting.
       engineReady: ex != null,
-      coachMark: this._scene_editor_view.coachMarkId,
+      coachMark: this._scene_editor_view.tips.visibleId,
       mapped: this.get_mapped(),
       sceneEditorRooted:
         this._scene_editor_view.get_next_sibling() === this._root_stack &&
