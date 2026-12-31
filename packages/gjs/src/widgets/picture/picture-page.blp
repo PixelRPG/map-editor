@@ -24,6 +24,7 @@ template $PixelRpgPicturePage : Adw.Bin {
       setters {
         in_game.scale: 4;
         pencil_word.visible: true;
+        shapes_word.visible: true;
         eraser_word.visible: true;
         fill_word.visible: true;
         pick_word.visible: true;
@@ -42,6 +43,7 @@ template $PixelRpgPicturePage : Adw.Bin {
         tools.valign: start;
         in_game.scale: 4;
         pencil_word.visible: true;
+        shapes_word.visible: true;
         eraser_word.visible: true;
         fill_word.visible: true;
         pick_word.visible: true;
@@ -90,12 +92,17 @@ template $PixelRpgPicturePage : Adw.Bin {
             }
 
             Gtk.Box {
+              spacing: 8;
               margin-start: 8;
               margin-end: 10;
               margin-bottom: 6;
 
               Adw.LayoutSlot {
                 id: "steps";
+              }
+
+              Adw.LayoutSlot {
+                id: "mirror";
               }
 
               Adw.LayoutSlot {
@@ -135,8 +142,22 @@ template $PixelRpgPicturePage : Adw.Bin {
               hscrollbar-policy: never;
               styles ["drawing-tools-side"]
 
-              child: Adw.LayoutSlot {
-                id: "tools";
+              child: Gtk.Box {
+                orientation: vertical;
+                valign: start;
+
+                Adw.LayoutSlot {
+                  id: "tools";
+                }
+
+                Gtk.Separator {
+                  margin-top: 6;
+                  margin-bottom: 6;
+                }
+
+                Adw.LayoutSlot {
+                  id: "mirror";
+                }
               };
             }
 
@@ -267,6 +288,11 @@ template $PixelRpgPicturePage : Adw.Bin {
                 }
 
                 Gtk.CenterBox {
+                  [start]
+                  Adw.LayoutSlot {
+                    id: "mirror";
+                  }
+
                   [center]
                   Adw.LayoutSlot {
                     id: "game";
@@ -396,6 +422,49 @@ template $PixelRpgPicturePage : Adw.Bin {
             };
           }
 
+          Gtk.ToggleButton shapes_button {
+            group: pencil_button;
+            tooltip-text: _("Shapes");
+            styles ["flat", "drawing-tool"]
+
+            accessibility {
+              label: _("Shapes");
+              has-popup: true;
+            }
+
+            child: Gtk.Box {
+              orientation: vertical;
+              spacing: 2;
+              valign: center;
+
+              Gtk.Overlay {
+                halign: center;
+
+                child: Gtk.Image shapes_icon {
+                  icon-name: "shapes-symbolic";
+                  pixel-size: 20;
+                  margin-start: 3;
+                  margin-end: 3;
+                };
+
+                // There is more behind this one.
+                [overlay]
+                Gtk.Image {
+                  icon-name: "more-corner-symbolic";
+                  pixel-size: 6;
+                  halign: end;
+                  valign: end;
+                }
+              }
+
+              Gtk.Label shapes_word {
+                label: _("Shapes");
+                visible: false;
+                styles ["caption"]
+              }
+            };
+          }
+
           Gtk.ToggleButton eraser_button {
             group: pencil_button;
             tooltip-text: _("Erase");
@@ -476,32 +545,37 @@ template $PixelRpgPicturePage : Adw.Bin {
               }
             };
           }
+        }
 
-          Gtk.ToggleButton mirror_button {
-            tooltip-text: _("Both sides at once");
-            styles ["flat", "drawing-tool"]
+        // A switch and no tool: it goes with the pencil, the shapes and the others.
+        [mirror]
+        Gtk.ToggleButton mirror_button {
+          valign: center;
+          width-request: 44;
+          height-request: 44;
+          tooltip-text: _("Both sides at once");
+          styles ["flat", "drawing-tool"]
 
-            accessibility {
-              label: _("Both sides at once");
+          accessibility {
+            label: _("Both sides at once");
+          }
+
+          child: Gtk.Box {
+            orientation: vertical;
+            spacing: 2;
+            valign: center;
+
+            Gtk.Image {
+              icon-name: "object-flip-horizontal-symbolic";
+              pixel-size: 20;
             }
 
-            child: Gtk.Box {
-              orientation: vertical;
-              spacing: 2;
-              valign: center;
-
-              Gtk.Image {
-                icon-name: "object-flip-horizontal-symbolic";
-                pixel-size: 20;
-              }
-
-              Gtk.Label mirror_word {
-                label: _("Mirror");
-                visible: false;
-                styles ["caption"]
-              }
-            };
-          }
+            Gtk.Label mirror_word {
+              label: _("Mirror");
+              visible: false;
+              styles ["caption"]
+            }
+          };
         }
       };
     };

@@ -4,14 +4,15 @@
 > `packages/gjs/src/widgets/picture/` (page, canvas),
 > `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,own-drawings,own-pieces,whole-picture,draw-to-paint,unfinished-drawing,draw-clothes}.ts`
 > (the way into the game),
-> on top of `packages/drawing` (pictures, changes, places of a shape, tools, strokes, colours, a picture of several tiles).
+> on top of `packages/drawing` (pictures, changes, places of a shape, tools, shapes, strokes, colours, a picture of several tiles).
 
 Where a person draws a picture of the game, pixel by pixel. For a child who never used a paint program,
 and still quick for somebody who draws every day. The words a child reads say "dot", not "pixel".
 
 There is one core for people and for language models, `packages/drawing`: what a picture is, what a
 change to it is (single pixels, before and after), which places a line or a fill covers, what each tool
-reaches (`drawing-tool.ts`), what one step back is (`strokes.ts`), which colours fit a game
+reaches (`drawing-tool.ts`), where a line, a box or a circle lies (`shapes.ts`, made of the same functions as the
+assistant's `shape-words.ts`), what one step back is (`strokes.ts`), which colours fit a game
 (`colour-ramps.ts`). The page adds hands and eyes to it and has no arithmetic of its own for these.
 
 For whoever draws by words there is more in it, which the page may use later: a body or clumps in a
@@ -158,6 +159,8 @@ same one is in [Collaboration](collaboration-and-multiplayer.md#project-op-chann
 | | Key |
 |---|---|
 | Pencil, eraser, fill, pick (as on a map) | `B` `E` `G` `I` |
+| Shapes: line, box, full box, circle, full circle; pressed again the next one | `U` |
+| Begin a shape, move its end, done; drop it; all sides equally long | `Space`, arrows, `Space`; `Escape`; hold `Shift` |
 | Both sides at once: a switch, not a tool, so it goes with each of them | `M` |
 | Shades of the colour in hand; darker, lighter; the colour before | `1` to `5`; `,` `.`; `X` |
 | Where the keys are; use the tool there | arrows; `Space`, `Enter` |
@@ -176,6 +179,13 @@ same one is in [Collaboration](collaboration-and-multiplayer.md#project-op-chann
 - **Fingers**: one draws; two move and zoom (`attachPinchZoom`, shared with the map) and take back what
   the first had drawn meanwhile; a tap of two undoes, of three redoes, as on a map. The canvas claims the
   drag, or a phone would pull the dialog down.
+- **A shape goes from where the finger comes down to where it lifts** (`shapePlaces`). Until then it is shown in the
+  picture, but it is no step and nothing of it is in the game. Lifted it is one step, like any stroke. The mirror, a
+  shade or `Shift` count for it at once, also in the middle of it. Another tool, a tap on another picture and every way
+  out finish it; only a second finger and `Escape` drop it. The lens shows where it ends.
+- **The shapes stand behind one button** (`shape-choice.ts`), with a small corner that says so, and the button shows the
+  one in hand. So every tool stays in sight, the one that picks a colour as well. The mirror, which is no tool, stands
+  beside the small picture instead of in the row.
 - **What a finger hides is shown above it** (`finger-lens.ts`): five by five pixels in a round lens, the one
   it draws on framed in the middle; beside the finger where there is no room above. It comes after 120 ms, so
   a tap does not make it flicker, and not at all once a pixel is as large as a fingertip. A pen and a mouse hide
@@ -222,7 +232,9 @@ small that each of its pixels is a decision.
 | From a map: "everywhere" or "only here"; a tile shown three by three | **landed** |
 | Pictures of several tiles, old ones and new ones to paint with | **landed** |
 | A picture of several tiles as the look of a thing | open question, [`TODO.md`](../../TODO.md) |
-| Line, box, circle; select and move; a pen's other end | planned |
+| Line, box, circle | **landed** |
+| Select and move | planned |
+| A pen's other end; a rough stroke that becomes a clean shape | planned |
 | Clothes for a figure, from the front, the side and the back | **landed** |
 | Figures: directions and steps, the step before shown pale, the walk plays beside it | planned |
 | Friends at one picture: their cursor and their strokes as they grow | planned |

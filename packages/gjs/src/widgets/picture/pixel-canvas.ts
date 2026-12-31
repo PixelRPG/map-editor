@@ -46,6 +46,7 @@ const STEPS: ReadonlyMap<number, readonly [number, number]> = new Map([
   [Gdk.KEY_Down, [0, 1]],
   [Gdk.KEY_KP_Down, [0, 1]],
 ])
+const EVEN_KEYS: ReadonlySet<number> = new Set([Gdk.KEY_Shift_L, Gdk.KEY_Shift_R])
 const PRESS_KEYS: ReadonlySet<number> = new Set([Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space])
 
 /** Every place is a column and a row, and may lie outside of the picture. */
@@ -56,6 +57,8 @@ export interface PixelCanvasSignals extends Gtk.Widget.SignalSignatures {
   'stroke-ended': () => void
   /** It was no stroke: a second finger came to zoom. */
   'stroke-dropped': () => void
+  /** Shift went down or up in the middle of a shape, see {@link PixelCanvas.isEven}. */
+  'even-changed': () => void
   /** The right button: whatever is in hand, this colour is meant. */
   'colour-picked': (column: number, row: number) => void
   /** The keys went to this pixel. */
@@ -72,6 +75,10 @@ export interface PixelCanvasSignals extends Gtk.Widget.SignalSignatures {
  * and zoom: a second finger takes back the stroke the first one began. With the
  * keyboard the arrows move a frame from pixel to pixel, Space and Enter draw,
  * and Shift with the arrows draws a line.
+ *
+ * A shape has two ends ({@link setSpans}). With the keyboard Space or Enter sets
+ * the first one, the arrows move the other, Space or Enter is done with it and
+ * Escape drops it.
  */
 export class PixelCanvas extends Gtk.Widget {
   private _picture: Picture | null = null
@@ -82,6 +89,11 @@ export class PixelCanvas extends Gtk.Widget {
   /** Somebody zoomed: a window of another size does not take that away. */
   private _isZoomed = false
   private _isDown = false
+  /** What is in hand goes from one point to another. */
+  private _isSpanning = false
+  /** The shape in progress was begun with the keys, so no hand will go up. */
+  private _isByKeys = false
+  private _isEven = false
   private _fingers = 0
   /** Two fingers were down and one still is. */
   private _isAfterMany = false
@@ -103,6 +115,7 @@ export class PixelCanvas extends Gtk.Widget {
           'stroke-moved': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
           'stroke-ended': {},
           'stroke-dropped': {},
+          'even-changed': {},
           'colour-picked': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
           'cursor-moved': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
           'fingers-tapped': { param_types: [GObject.TYPE_INT] },
@@ -163,6 +176,21 @@ export class PixelCanvas extends Gtk.Widget {
     this._canTake = canTake
   }
 
+  /** Whether what is in hand has two ends, so that the keys draw it in two steps. */
+  setSpans(isSpanning: boolean): void {
+    this._isSpanning = isSpanning
+  }
+
+  /** Whether Shift is held: all sides of a shape are to be equally long. */
+  get isEven(): boolean {
+    return this._isEven
+  }
+
+  /** Whatever is being drawn is done, as if the hand went up here. */
+  finish(): void {
+    this._end()
+  }
+
   /** The pixel the keys are on; `null` before the first one. */
   get cursorPlace(): Place | null {
     return this._cursor
@@ -198,7 +226,8 @@ export class PixelCanvas extends Gtk.Widget {
   }
 
   vfunc_unmap(): void {
-    this._lens.drop()
+    // Before the gestures are cancelled, which would drop the stroke.
+    this.finish()
     super.vfunc_unmap()
   }
 
@@ -335,6 +364,7 @@ export class PixelCanvas extends Gtk.Widget {
       drag.set_state(Gtk.EventSequenceState.CLAIMED)
       from = [x, y]
       this.grab_focus()
+      this._setEven(isShifted(drag.get_current_event_state()))
       this._touch(x, y)
     })
     signals.connect(drag, 'drag-update', (_drag: unknown, dx: number, dy: number) => {
@@ -371,8 +401,11 @@ export class PixelCanvas extends Gtk.Widget {
     this.emit('stroke-moved', column, row)
   }
 
-  private _begin({ row, column }: Place): void {
+  private _begin({ row, column }: Place, isByKeys = false): void {
+    // One that was begun with the keys, and now the mouse comes.
+    this._end()
     this._isDown = true
+    this._isByKeys = isByKeys
     this._cursor = this._isInside({ row, column }) ? { row, column } : this._cursor
     this.emit('stroke-began', column, row)
   }
@@ -382,6 +415,12 @@ export class PixelCanvas extends Gtk.Widget {
     if (!this._isDown) return
     this._isDown = false
     this.emit('stroke-ended')
+  }
+
+  private _setEven(isEven: boolean): void {
+    if (this._isEven === isEven) return
+    this._isEven = isEven
+    if (this._isDown && this._isSpanning) this.emit('even-changed')
   }
 
   private _dropStroke(): void {
@@ -470,15 +509,24 @@ export class PixelCanvas extends Gtk.Widget {
     signals.connect(keys, 'key-pressed', (_keys: unknown, key: number, _code: number, held: Gdk.ModifierType) =>
       this._onKey(key, held),
     )
+    signals.connect(keys, 'key-released', (_keys: unknown, key: number) => {
+      if (EVEN_KEYS.has(key)) this._setEven(false)
+    })
     this.add_controller(keys)
-    signals.connect(this, 'notify::has-focus', () => this.queue_draw())
+    signals.connect(this, 'notify::has-focus', () => {
+      if (!this.has_focus && this._isByKeys) this._end()
+      this.queue_draw()
+    })
   }
 
   private _onKey(key: number, held: Gdk.ModifierType): boolean {
+    // With every key: Shift may have gone up while the keys were elsewhere.
+    this._setEven(EVEN_KEYS.has(key) || isShifted(held))
     if (held & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK)) return false
     const step = STEPS.get(key)
-    if (step) this._walk(step, (held & Gdk.ModifierType.SHIFT_MASK) !== 0)
+    if (step) this._walk(step, isShifted(held))
     else if (PRESS_KEYS.has(key)) this._press()
+    else if (key === Gdk.KEY_Escape && this._isDown && this._isSpanning) this._dropStroke()
     else return false
     return true
   }
@@ -496,7 +544,9 @@ export class PixelCanvas extends Gtk.Widget {
     this._cursor = now
     this._hover = null
     this._look(withPlaceInView(this._view, now, this._room))
-    if (isDrawing) {
+    if (this._isSpanning) {
+      if (this._isDown) this.emit('stroke-moved', now.column, now.row)
+    } else if (isDrawing) {
       const from = was ?? now
       this.emit('stroke-began', from.column, from.row)
       this.emit('stroke-moved', now.column, now.row)
@@ -509,8 +559,13 @@ export class PixelCanvas extends Gtk.Widget {
     this._cursor ??= this._middle
     this._hover = null
     const { column, row } = this._cursor
-    this.emit('stroke-began', column, row)
-    this.emit('stroke-ended')
+    if (this._isDown && this._isByKeys) this._end()
+    else {
+      // Picking a colour gives the hand back what it held, so this may be another tool afterwards.
+      const isSpanning = this._isSpanning
+      this._begin(this._cursor, true)
+      if (!isSpanning) this._end()
+    }
     this.emit('cursor-moved', column, row)
   }
 
@@ -521,6 +576,10 @@ export class PixelCanvas extends Gtk.Widget {
 }
 
 GObject.type_ensure(PixelCanvas.$gtype)
+
+function isShifted(held: Gdk.ModifierType): boolean {
+  return (held & Gdk.ModifierType.SHIFT_MASK) !== 0
+}
 
 /** The next size of a pixel: a quarter more or less, always a whole one. */
 function zoomStep(zoom: number, direction: number): number {
