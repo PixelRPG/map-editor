@@ -24,6 +24,8 @@ import carryInARunSuite from './engine/carry-in-a-run.spec.js'
 import carryAtRandomSuite from './engine/carry-at-random.spec.js'
 import carryOverALineSuite from './engine/carry-over-a-line.spec.js'
 import carriedLookSuite from './systems/carried-look.system.spec.js'
+import brokenLookSuite from './systems/broken-look.system.spec.js'
+import droppedLookSuite from './systems/dropped-look.system.spec.js'
 import raisedHandsSuite from './services/raised-hands.spec.js'
 import viewModeControllerSuite from './engine/view-mode.controller.spec.js'
 import commandHistorySuite from './engine/command-history.spec.js'
@@ -538,6 +540,8 @@ const PARTS = {
     carryInARunSuite,
     raisedHandsSuite,
     carriedLookSuite,
+    brokenLookSuite,
+    droppedLookSuite,
     viewModeControllerSuite,
     editOperationsSuite,
     objectPreviewSuite,

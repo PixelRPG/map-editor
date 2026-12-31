@@ -1,14 +1,4 @@
-import {
-  type Actor,
-  type EventEmitter,
-  type Graphic,
-  GraphicsGroup,
-  type Query,
-  type Scene,
-  System,
-  SystemType,
-  type World,
-} from 'excalibur'
+import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { CarriableComponent } from '../components/carriable.component.ts'
 import { CarriesComponent } from '../components/carries.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
@@ -20,6 +10,7 @@ import { figurePoints } from '../services/figure-points.ts'
 import { GroundShadowGraphic } from '../services/ground-shadow.ts'
 import { heroOf } from '../services/heroes.ts'
 import { inkOf } from '../services/picture-ink.ts'
+import { insideOf, middleOf } from '../services/placed-picture.ts'
 import { raisedHands } from '../services/raised-hands.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { flightMs } from '../services/throw-way.ts'
@@ -272,22 +263,9 @@ function leftOf({ ageMs, ms, hop }: Way): { left: number; up: number } {
   return { left: (1 - done) ** 2, up: Math.sin(Math.PI * done) * hop }
 }
 
-/** The picture itself: a thing has it in a group, into which nobody can look for where something is drawn. */
-function insideOf({ graphics: { current } }: Actor): Graphic | null {
-  const members = current instanceof GraphicsGroup ? current.members : []
-  if (members.length !== 1) return current ?? null
-  return 'graphic' in members[0] ? members[0].graphic : members[0]
-}
-
 /** How far down the picture of a thing that stands goes: there its shadow is. */
 function groundOf({ pos, graphics }: Actor): number {
   const { current, localBounds } = graphics
   const ink = current ? inkOf(current) : { y: 0, height: 1 }
   return pos.y + localBounds.top + (ink.y + ink.height) * localBounds.height - 1
-}
-
-/** The middle of the picture of a thing that stands. */
-function middleOf({ pos, graphics }: Actor): FootPoint {
-  const { left, right, top, bottom } = graphics.localBounds
-  return { x: pos.x + (left + right) / 2, y: pos.y + (top + bottom) / 2 }
 }

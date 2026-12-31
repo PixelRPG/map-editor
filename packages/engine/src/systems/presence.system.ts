@@ -24,6 +24,7 @@ import { presenceCondition } from '../entity/presence-condition.ts'
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type TileCoord } from '../services/actor-tile.ts'
+import { isBroken } from '../services/breaking.ts'
 import { willBeRemovedByList } from '../services/defeat-list.ts'
 import { tileInRun } from '../services/moved-things.ts'
 import { buildInRun, isThere } from '../services/presence.ts'
@@ -151,7 +152,7 @@ export class PresenceSystem extends System {
     const isDue = SessionState.get(scene, ReturningThingsComponent)?.things.some(
       ({ placementId }) => placementId === placement.id,
     )
-    if (isDue || willBeRemovedByList(scene, placement.id)) return
+    if (isDue || isBroken(scene, placement.id) || willBeRemovedByList(scene, placement.id)) return
     const world = SessionState.get(scene, GameSaveStateComponent)?.world
     const tile = tileInRun(placement, definition, mapResource, componentRegistry, world)
     if (!isOnlyLooks(definition) && this.isHeroOn(tile)) {

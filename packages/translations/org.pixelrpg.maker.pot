@@ -1589,6 +1589,9 @@ msgstr ""
 msgid "Boy with a flute"
 msgstr ""
 
+msgid "Breaks when it is thrown"
+msgstr ""
+
 msgid "Bridge bridges"
 msgstr ""
 
@@ -3452,6 +3455,13 @@ msgid "Is"
 msgstr ""
 
 msgid "Is done"
+msgstr ""
+
+msgid "Is in it"
+msgstr ""
+
+#, javascript-format
+msgid "Is in it, on %s"
 msgstr ""
 
 msgid "Is this one picture?"
@@ -6298,10 +6308,16 @@ msgstr ""
 msgid "Something in your game brings the hero there. Change that first."
 msgstr ""
 
+msgid "Something is in it"
+msgstr ""
+
 msgid "Something small that brings luck"
 msgstr ""
 
 msgid "Something stands behind the step that takes the hero away or ends the game."
+msgstr ""
+
+msgid "Something to break"
 msgstr ""
 
 msgid "Something to carry"
@@ -7980,6 +7996,9 @@ msgstr ""
 msgid "What happens when you use it"
 msgstr ""
 
+msgid "What is in it"
+msgstr ""
+
 #. A list of its own: among the items the search would put it last.
 msgid "What is inside?"
 msgstr ""
@@ -8656,6 +8675,9 @@ msgid "Your hero reads what you wrote on it."
 msgstr ""
 
 msgid "Your hero stands at it and presses the button"
+msgstr ""
+
+msgid "Your hero throws it, and it breaks. Something can be in it."
 msgstr ""
 
 msgid "Your hero uses only one of them. Delete the other one."

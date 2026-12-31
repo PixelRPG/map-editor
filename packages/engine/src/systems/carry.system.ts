@@ -8,6 +8,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { BrokenThingsComponent } from '../components/broken-things.component.ts'
 import { CarriableComponent } from '../components/carriable.component.ts'
 import { CarriesComponent } from '../components/carries.component.ts'
 import { FliesComponent } from '../components/flies.component.ts'
@@ -22,6 +23,7 @@ import { TriggerComponent } from '../components/trigger.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actionTargets, type Stance } from '../services/action-target.ts'
 import { actionWord, isLiftable } from '../services/action-word.ts'
+import { breakApart, type BreakingWorld } from '../services/breaking.ts'
 import { carriedBy, lift, moveAside, notePlace, putDown, throwAhead } from '../services/carrying.ts'
 import { whoGoes } from '../services/door-taken.ts'
 import { heroesIn, heroOf, standingHeroes, tileStoodOn } from '../services/heroes.ts'
@@ -40,7 +42,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * puts it down gently, for there is no swing meanwhile.
  *
  * **A thrown thing is where it lands at once** (`throwGoal`); that it flies is only seen, and that
- * nobody can lift it meanwhile (`FliesComponent`).
+ * nobody can lift it meanwhile (`FliesComponent`). One that breaks does so when it is down (`breakApart`).
  *
  * **It is put down by itself** before a door, on the shore before the first stroke, after a hit, when its hero
  * sits out, stops playing or is taken off the map. It stays over the head in a talk, a menu and a
@@ -64,11 +66,13 @@ export class CarrySystem extends System {
   private hasArrived = true
   private seenRevision = -1
 
-  constructor(
-    private readonly mapResource: MapResource,
-    private readonly events: EventEmitter<EngineEventMap>,
-  ) {
+  private readonly mapResource: MapResource
+  private readonly events: EventEmitter<EngineEventMap>
+
+  constructor(private readonly game: BreakingWorld) {
     super()
+    this.mapResource = game.mapResource
+    this.events = game.events
   }
 
   public onInitialize(world: World, scene: Scene): void {
@@ -122,8 +126,10 @@ export class CarrySystem extends System {
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
         this.hasArrived = true
-        // The map is built anew, and what somebody had over the head with it.
-        if (!running) for (const hero of heroesIn(scene)) hero.removeComponent(CarriesComponent, true)
+        if (running) return
+        // The map is built anew, and what somebody had over the head or broke with it.
+        for (const hero of heroesIn(scene)) hero.removeComponent(CarriesComponent, true)
+        SessionState.unset(scene, BrokenThingsComponent)
       }),
     )
   }
@@ -140,7 +146,7 @@ export class CarrySystem extends System {
     const { scene } = this
     this.answered = null
     if (!scene || !isRuntimeModeActive(scene)) return
-    this.land(elapsedMs)
+    this.land(scene, elapsedMs)
     if (this.hasArrived) this.makeRoomForArrivals(scene)
     const carriers = this.carriers?.entities
     if (!carriers?.length) return
@@ -163,11 +169,15 @@ export class CarrySystem extends System {
     if (hero) lift(scene, this.mapResource, hero, thing)
   }
 
-  private land(elapsedMs: number): void {
+  private land(scene: Scene, elapsedMs: number): void {
     for (const thing of this.flying?.entities.slice() ?? []) {
       const flies = thing.get(FliesComponent)
       flies.leftMs -= elapsedMs
-      if (flies.leftMs <= 0) thing.removeComponent(FliesComponent, true)
+      if (flies.leftMs > 0) continue
+      thing.removeComponent(FliesComponent, true)
+      if (!thing.get(CarriableComponent)?.breaks) continue
+      breakApart(scene, this.game, thing as Actor)
+      this.isStale = true
     }
   }
 
