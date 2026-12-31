@@ -16,6 +16,7 @@ import type { HudLines, HudSlotValue } from '../components/hud-state.component.t
 import { CarriesComponent } from '../components/carries.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
+import { FigureLayersComponent } from '../components/figure-layers.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
@@ -62,6 +63,9 @@ type PromptLine = HudLines['lines'][number]
  * their key ({@link slotOfPlayer}). Those who are at the same thing share one
  * prompt, that of the lowest number.
  *
+ * An enemy who sees stars stays in sight beside it: a thing that has just hit them lies before them,
+ * and has a word again at once.
+ *
  * It looks when something it depends on has happened, not every frame: the
  * hero stepped or turned, a thing came, went, moved, was used or changed its
  * list, the controls were taken or given back, a run began, the language
@@ -77,6 +81,7 @@ export class ActionPromptSystem extends System {
   private scene: Scene | null = null
   private things: Query<typeof TriggerComponent | typeof TileTransformComponent> | null = null
   private walkedHeroes: Query<typeof PlayerComponent | typeof MoveRouteComponent> | null = null
+  private figures: Query<typeof FigureLayersComponent> | null = null
   private stale = true
   private seats: readonly Seat[] = []
   /** The friends who are busy with an enemy. One who begins from where they stand changes no tile. */
@@ -105,6 +110,7 @@ export class ActionPromptSystem extends System {
     const { queryManager } = world
     this.things = queryManager.createQuery([TriggerComponent, TileTransformComponent])
     this.walkedHeroes = queryManager.createQuery([PlayerComponent, MoveRouteComponent])
+    this.figures = queryManager.createQuery([FigureLayersComponent])
     const resting = queryManager.createQuery([PlayerComponent, SitsOutComponent])
     const carrying = queryManager.createQuery([PlayerComponent, CarriesComponent])
     // A state that swaps a thing's list takes the old one off and puts the new one on.
@@ -133,6 +139,7 @@ export class ActionPromptSystem extends System {
       this.events.on(EngineEvent.PLAYER_ARRIVED, lookForMine),
       this.events.on(EngineEvent.NPC_TILE_CHANGED, look),
       this.events.on(EngineEvent.TRIGGER_FIRED, look),
+      this.events.on(EngineEvent.THING_HIT, look),
     )
   }
 
@@ -142,6 +149,7 @@ export class ActionPromptSystem extends System {
     this.scene = null
     this.things = null
     this.walkedHeroes = null
+    this.figures = null
   }
 
   public onUpdate(_elapsedMs: number): void {
@@ -179,6 +187,7 @@ export class ActionPromptSystem extends System {
     if (!isRuntimeModeActive(scene) || SessionState.get(scene, ControlLockComponent)) return []
     const players = this.players(scene)
     const heroes = players.map(({ hero }) => hero)
+    const dazed = this.figures?.entities.filter((one) => one.get(FigureLayersComponent).layers.stars) ?? []
     const prompts: (Prompt | undefined)[] = []
     const linesAt = new Map<Entity, PromptLine[]>()
     for (const player of players) {
@@ -186,13 +195,13 @@ export class ActionPromptSystem extends System {
       if (!found) continue
       const { thing, word } = found
       const { number } = player
-      if (number === undefined) return [{ value: word, about: [thing, player.hero] }]
+      if (number === undefined) return [{ value: word, about: [thing, player.hero, ...dazed] }]
       const lines = linesAt.get(thing)
       if (lines) addLine(lines, word, number)
       else {
         const first: PromptLine[] = [{ text: word, players: [number] }]
         linesAt.set(thing, first)
-        prompts[number - 1] = { value: { lines: first }, about: [thing, ...heroes] }
+        prompts[number - 1] = { value: { lines: first }, about: [thing, ...heroes, ...dazed] }
       }
     }
     return prompts

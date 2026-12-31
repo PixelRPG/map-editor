@@ -126,7 +126,7 @@ const NOT_SHOWN: readonly (readonly [why: string, ...names: string[]])[] = [
     'setting tile.footstepSound',
     'step change-music.soundId',
   ],
-  ['comes with the stones in the forest, the next step', 'field carriable.hit=nothing', 'field carriable.hit=stars'],
+  ['whatever one throws at an enemy there does something', 'field carriable.hit=nothing'],
   ['sounds right without a choice of its own', 'sound of hit', 'sound of step'],
   ['most ways lead from path to path, where no door creaks', 'sound of door'],
   ['the game talks a lot, and a tone with every line would soon be too much', 'sound of words'],

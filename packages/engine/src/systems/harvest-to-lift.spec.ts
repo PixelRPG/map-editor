@@ -2,12 +2,21 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { PlayerActorComponent, TileTransformComponent } from '../components/index.ts'
+import {
+  FigureLayersComponent,
+  PlacementIdComponent,
+  PlayerActorComponent,
+  StatsRuntimeComponent,
+  TileTransformComponent,
+} from '../components/index.ts'
 import { canBeLifted } from '../entity/can-be-lifted.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { bodyOf } from '../services/body-name.ts'
+import { carriedBy } from '../services/carrying.ts'
 import { heroOf } from '../services/heroes.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
+import { groundFor } from '../services/set-down.ts'
+import { StageHands } from '../stage/stage-hands.ts'
 import { openStage, type Stage } from '../stage/stage.ts'
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
@@ -59,7 +68,7 @@ export default async () => {
             expect([id, things.find((thing) => thing.id === id)?.isInReach]).toStrictEqual([id, true])
           found += ids.length
         }
-        expect(found).toBe(9)
+        expect(found).toBe(11)
       },
       PATIENT,
     )
@@ -96,6 +105,45 @@ export default async () => {
         PATIENT,
       )
     }
+
+    await it(
+      'a pumpkin gives time before a grumpy chilli, and only the can cheers it up',
+      async () => {
+        await stage.begin({ map: 'glasshouse' })
+        const hands = new StageHands(stage)
+        await hands.use('p-watering-can')
+        const chilli = () => bodyOf(sceneOf(stage), { placementId: 'p-chilli' })
+        const hp = () => chilli()?.get(StatsRuntimeComponent)?.hp
+        const isAwake = () => stage.save().record.world.flags['chilli-awake'] === true
+        const hasStars = () => chilli()?.get(FigureLayersComponent)?.layers.stars !== undefined
+        const before = hp()
+        expect(before).toBe(2)
+        await hands.use('p-ripe-pumpkin-4')
+        expect(carriedBy(heroOf(sceneOf(stage), ME))?.get(PlacementIdComponent)?.id).toBe('p-ripe-pumpkin-4')
+        await hands.walkTo(15, 15)
+        await press(stage, 'up')
+        expect([hasStars(), hp(), isAwake()]).toStrictEqual([true, before, false])
+        expect(stage.tell().things.find(({ id }) => id === 'p-ripe-pumpkin-4')?.isInReach).toBe(true)
+        await hands.beat('p-chilli')
+        expect(isAwake()).toBe(true)
+      },
+      PATIENT,
+    )
+
+    await it(
+      'nothing one carries is ever put on a switch, a door or a home in the glasshouse',
+      async () => {
+        await stage.begin({ map: 'glasshouse' })
+        const scene = sceneOf(stage)
+        const pumpkin = bodyOf(scene, { placementId: 'p-ripe-pumpkin-4' })
+        if (!pumpkin) throw new Error('no pumpkin there')
+        const { isFree } = groundFor(scene, scene.mapResource, pumpkin)
+        const others = (scene.mapResource.mapData.objectPlacements ?? []).filter(({ id }) => id !== 'p-ripe-pumpkin-4')
+        expect(others.filter(isFree).map(({ id }) => id)).toStrictEqual([])
+        expect(isFree({ tileX: 15, tileY: 17 })).toBe(true)
+      },
+      PATIENT,
+    )
 
     stage.close()
   }, 120_000)

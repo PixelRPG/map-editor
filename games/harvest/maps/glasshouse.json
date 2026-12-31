@@ -6626,7 +6626,9 @@
           "template": "decoration"
         }
       }
-    }
+    },
+    { "id": "p-ripe-pumpkin-4", "layerId": "layer_things", "tileX": 16, "tileY": 18, "defId": "ripe-pumpkin" },
+    { "id": "p-ripe-pumpkin-5", "layerId": "layer_things", "tileX": 16, "tileY": 19, "defId": "ripe-pumpkin" }
   ],
   "editorData": {
     "atlasX": 800,
