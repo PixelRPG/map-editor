@@ -18,7 +18,7 @@ import { bagMenu } from '../services/bag-menu.ts'
 import { bakeTheCake, GAME, HIDDEN, PAY, SEEK_DONE, seekAndFind } from '../utils/harvest-game.fixture.ts'
 import { DOM_AVAILABLE, open, playthrough, read } from '../utils/shipped-game.fixture.ts'
 
-/** What `scripts/draw-garden.py` draws, with the grounds each sheet has. */
+/** The sheets with tiles, and the grounds each one has. */
 const SHEETS = {
   garden: ['path', 'pond', 'soil', 'fence'],
   kitchen: ['wall-top'],
