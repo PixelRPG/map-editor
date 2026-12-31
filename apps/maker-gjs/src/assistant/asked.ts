@@ -28,6 +28,11 @@ export class Asked {
     return this.fields[key] !== undefined && this.fields[key] !== null
   }
 
+  /** The fields that were written, in their order. */
+  written(): readonly string[] {
+    return Object.keys(this.fields).filter((key) => this.has(key))
+  }
+
   /** The field for an {@link Asked} of its own. */
   value(key: string): unknown {
     return this.fields[key]
@@ -52,6 +57,13 @@ export class Asked {
 
   number(key: string): number | undefined {
     return this.read(key, 'a whole number', (value): value is number => Number.isInteger(value))
+  }
+
+  /** One that has to be there, from `least` to `most`. */
+  numberFrom(key: string, least: number, most: number): number {
+    const value = this.number(key) ?? this.refuse(key, 'is missing')
+    if (value >= least && value <= most) return value
+    return this.refuse(key, `has to be from ${least} to ${most}, not ${value}`)
   }
 
   flag(key: string): boolean {
