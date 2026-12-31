@@ -14,7 +14,10 @@ export { hasDisplay } from './display.probe.ts'
 
 const RED = '#c03a40'
 
-function find<T extends Gtk.Widget>(root: Gtk.Widget | null, isMeant: (widget: Gtk.Widget) => widget is T): T | null {
+export function find<T extends Gtk.Widget>(
+  root: Gtk.Widget | null,
+  isMeant: (widget: Gtk.Widget) => widget is T,
+): T | null {
   if (!root || isMeant(root)) return root as T | null
   for (let child = root.get_first_child(); child; child = child.get_next_sibling()) {
     const found = find(child, isMeant)
@@ -22,15 +25,15 @@ function find<T extends Gtk.Widget>(root: Gtk.Widget | null, isMeant: (widget: G
   }
   return null
 }
-const isLabel =
+export const isLabel =
   (words: string) =>
   (widget: Gtk.Widget): widget is Gtk.Label =>
     widget instanceof Gtk.Label && widget.label === words
-const isButton =
+export const isButton =
   (words: string) =>
   (widget: Gtk.Widget): widget is Gtk.Button =>
     widget instanceof Gtk.Button && find(widget, isLabel(words)) !== null
-const isPage = (widget: Gtk.Widget): widget is PicturePage => widget instanceof PicturePage
+export const isPage = (widget: Gtk.Widget): widget is PicturePage => widget instanceof PicturePage
 const isGroup = (widget: Gtk.Widget): widget is FigureChoiceGroup => widget instanceof FigureChoiceGroup
 
 interface Inside {
@@ -55,19 +58,26 @@ export async function openNewFigure(
   const form = window.get_visible_dialog() as Adw.Dialog
   find(form, isButton(kind))?.emit('clicked')
   settle()
+  return { ...game, store, ...wayToDraw(window, form, drawIt) }
+}
+
+/** From a window that asks for a look to the drawing page and back. */
+export function wayToDraw(window: Adw.ApplicationWindow, form: Adw.Dialog, drawIt = 'Draw it yourself') {
   const group = find(form, isGroup) as FigureChoiceGroup
   const inside = (page: PicturePage) => page as unknown as Inside
+  const openedPage = async (): Promise<PicturePage> => {
+    await until(() => find(window.get_visible_dialog(), isPage) !== null)
+    settle()
+    return find(window.get_visible_dialog(), isPage) as PicturePage
+  }
   return {
-    ...game,
-    store,
     form,
     group,
-    async openPage(): Promise<PicturePage> {
+    openPage(): Promise<PicturePage> {
       find(form, isButton(drawIt))?.emit('clicked')
-      await until(() => find(window.get_visible_dialog(), isPage) !== null)
-      settle()
-      return find(window.get_visible_dialog(), isPage) as PicturePage
+      return openedPage()
     },
+    openedPage,
     async leave(page: PicturePage) {
       page.activate_action('picture.done', null)
       await until(() => window.get_visible_dialog() === form)
@@ -103,7 +113,7 @@ export async function drawPerson() {
   const onStep = [colourAt(page.picture, 6, 0), way.line(page)]
   draw(page, [0, 5])
   await way.leave(page)
-  const isPicked = group.getOwnPicture() !== undefined && group.isOwnDrawn && group.getFigure() === undefined
+  const isPicked = group.getOwnLook()?.drawing !== undefined && group.getFigure() === undefined
   const isCalled = find(group, isLabel('Own drawing')) !== null
 
   const again = await way.openPage()
@@ -157,15 +167,15 @@ export async function wipeIt() {
   const look = group.getFigure()
   const first = await way.openPage()
   await way.leave(first)
-  const afterNothing = group.getFigure() === look && group.getOwnPicture() === undefined
+  const afterNothing = group.getFigure() === look && group.getOwnLook() === undefined
   const page = await way.openPage()
   draw(page, [6, 3], [9, 9])
   await way.leave(page)
-  const isPicked = group.getOwnPicture() !== undefined
+  const isPicked = group.getOwnLook() !== undefined
   const again = await way.openPage()
   again.activate_action('picture.clear', null)
   await way.leave(again)
-  const afterWiping = group.getFigure() === look && group.getOwnPicture() === undefined
+  const afterWiping = group.getFigure() === look && group.getOwnLook() === undefined
   way.close()
   return { hasLook: look !== undefined, afterNothing, isPicked, afterWiping }
 }

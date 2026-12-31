@@ -52,6 +52,15 @@ export default async () => {
         expect(start().read({ width: 4, height: 4 })).toBeNull()
       })
 
+      await it('keeps what was written along with it, and forgets both together', async () => {
+        const start = world()
+        start('new-figure').write(drawing(200), '16')
+        expect([start('new-figure').note, start().note]).toStrictEqual(['16', ''])
+        start('new-figure').write(null)
+        start('new-figure').write(drawing(200))
+        expect(start('new-figure').note).toBe('')
+      })
+
       await it('is gone when it is finished, or when nothing is left on it', async () => {
         const start = world()
         start().write(drawing(200))

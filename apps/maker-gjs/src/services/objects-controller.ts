@@ -10,19 +10,18 @@ import {
 import {
   cellOfSprite,
   type ComponentRefOptions,
-  firstSpriteId,
   type Picture,
   pictureForName,
   pictureWords,
   readSheetAlpha,
   type SheetAlpha,
   sheetGridOf,
-  type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
 import { type AskForLock, presentLockDialog } from '../widgets/objects/lock-dialog.ts'
 import type { NewThingAnswers } from '../widgets/objects/new-thing-dialog.ts'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import { withCastMembership } from './cast-membership.ts'
+import { drawNewThing } from './draw-new-look.ts'
 import { deleteEntity } from './entity-deletion.ts'
 import {
   GATE_OPEN_FLAG,
@@ -43,13 +42,13 @@ import {
   makesSwitch,
   makeSwitch,
   type NewThingChoices,
-  type ThingPicture,
   thingPicture,
   openFlag,
   switchActions,
   switchToPlace,
   thingToHide,
 } from './new-thing.ts'
+import { bringOwnLook } from './own-look.ts'
 import { offerRemovedPart, offerEditBack } from './part-removal.ts'
 import { bringPack, type BroughtPack, packToBring, withoutBlankPictures } from './thing-pictures.ts'
 import { NEW_SWITCH, switchesIn, switchFlagOf, switchValue } from './openers.ts'
@@ -124,6 +123,7 @@ export class ObjectsController {
       this._setCastMember(id, isCast),
     )
     view.pictureForName = (name) => this._pictureForName(name)
+    view.drawOwnLook = (...asked) => void drawNewThing(this.store, ...asked)
     view.heroLook = () => resolvePlayerCharacter(this.store.data)?.spriteSetId ?? null
     view.several.actions = manyActions(store, host.things, 'objects', () => this.refresh())
     store.on('project-changed', () => this.refresh())
@@ -246,13 +246,15 @@ export class ObjectsController {
   private async _createWithPictures(
     data: GameProjectData,
     templateId: string,
-    { ownPicture, ...answers }: NewThingAnswers = {},
+    { ownLook, ...answers }: NewThingAnswers = {},
   ): Promise<void> {
     const entries = this._drawnPacks()
     const isOffered = offeredTemplates(data).some(({ id }) => id === templateId)
     const brought: BroughtPack[] = []
-    const own = isOffered && ownPicture ? await this._bringOwn(ownPicture) : null
+    const own = isOffered && ownLook ? await bringOwnLook(this.store, ownLook, answers.name ?? '') : null
     if (own) brought.push(own)
+    // Without it the thing gets a usual one.
+    else if (isOffered && ownLook && this.store.data === data) this.host.newThings.reportPictureFailed()
     const choices: NewThingChoices = {
       ...answers,
       ...(own ? { picture: own.picture } : {}),
@@ -272,22 +274,6 @@ export class ObjectsController {
     if (this.store.data !== data) return
     const packs = entries.map(({ pack }) => pack)
     this._create(templateId, choices, packs, brought)
-  }
-
-  /** Put the picture somebody chose for a new thing into the project; without it the thing gets a usual one. */
-  private async _bringOwn(chosen: SpriteSetImportResult): Promise<(BroughtPack & { picture: ThingPicture }) | null> {
-    const data = this.store.data
-    const added = await this.store.importSpriteSet(chosen, { quiet: true })
-    if (!added) {
-      if (this.store.data === data) this.host.newThings.reportPictureFailed()
-      return null
-    }
-    return {
-      isOwn: true,
-      name: added.name,
-      picture: { spriteSetId: added.id, ids: [firstSpriteId(chosen.data)] },
-      undo: () => this.store.deleteSpriteSet(added.id, { isUndo: true }) !== null,
-    }
   }
 
   /** The packs with only the pictures there are, also in this project's copy of a sheet. */

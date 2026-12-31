@@ -40,8 +40,18 @@ export class UnfinishedDrawing {
     }
   }
 
-  /** Never in the way of drawing: a full disk is said when the picture goes into the game. */
-  write(picture: Picture | null): void {
+  /** What was written along with it, `''` without anything. */
+  get note(): string {
+    const file = this.find()
+    const bytes = file && fileExists(noteOf(file)) && readBinaryFile(noteOf(file))
+    return bytes ? new TextDecoder().decode(bytes) : ''
+  }
+
+  /**
+   * Never in the way of drawing: a full disk is said when the picture goes into the game.
+   * `note` is what a picture cannot say of itself.
+   */
+  write(picture: Picture | null, note = ''): void {
     if (!picture) {
       this.forget()
       return
@@ -49,7 +59,9 @@ export class UnfinishedDrawing {
     try {
       this.file ??= this.place()
       const png = this.file ? pngOf(textureOf(picture)) : undefined
-      if (this.file && png) writeBinaryFile(this.file, png)
+      if (!this.file || !png) return
+      if (note) writeBinaryFile(noteOf(this.file), new TextEncoder().encode(note))
+      writeBinaryFile(this.file, png)
     } catch (error) {
       console.warn('[UnfinishedDrawing] Could not keep the drawing:', error)
     }
@@ -57,7 +69,7 @@ export class UnfinishedDrawing {
 
   forget(): void {
     const file = this.find()
-    if (file) deleteFile(file)
+    if (file) for (const one of [file, noteOf(file)]) deleteFile(one)
     this.file = null
   }
 
@@ -73,3 +85,5 @@ export class UnfinishedDrawing {
     return dir && GLib.build_filenamev([dir, this.name])
   }
 }
+
+const noteOf = (file: string): string => `${file}.txt`

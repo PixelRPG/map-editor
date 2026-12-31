@@ -20,7 +20,6 @@ import {
   promptNewItem,
   selectItemPickerValue,
   signalsOf,
-  type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { CHEST_TEMPLATE_ID, LOCK_TEMPLATE_ID, type OfferedTemplate } from '../../services/entity-templates.ts'
@@ -29,10 +28,11 @@ import { givesItem, ITEM_TEMPLATE_ID, type NewThingChoices, WEAPON_TEMPLATE_ID }
 import { NEW_WEAPON_STRENGTH } from '../../services/new-item.ts'
 import { choicesFor } from '../../services/behaviour-choice.ts'
 import { figureFor } from '../../services/figures.ts'
+import type { OwnLook } from '../../services/own-look.ts'
 import { nextThingName, resolveThingName } from '../../services/new-thing-draft.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
 import { cardGrid, choiceCard } from './choice-card.ts'
-import { type AskOwnPicture, type FigureCard, FigureChoiceGroup } from './figure-choice.ts'
+import { type AskOwnPicture, type DrawOwnLook, type FigureCard, FigureChoiceGroup } from './figure-choice.ts'
 import { openerRow } from './opener-row.ts'
 
 /**
@@ -53,7 +53,7 @@ const DIALOG_HEIGHT = 480
 
 /** What the person settled on. The picture of their own is not in the project yet. */
 export interface NewThingAnswers extends NewThingChoices {
-  readonly ownPicture?: SpriteSetImportResult
+  readonly ownLook?: OwnLook
 }
 
 /** What the dialog needs to know about the project it creates into. */
@@ -91,6 +91,8 @@ export interface NewThingOptions {
   readonly pictureToCome?: (templateId: string) => Gdk.Paintable | null
   /** The way to a picture of one's own, for everything that is to be seen. */
   readonly askOwnPicture?: AskOwnPicture
+  /** The page to draw on, for a new thing of a template. */
+  readonly drawOwnLook?: (template: OfferedTemplate, ...asked: Parameters<DrawOwnLook>) => void
 }
 
 /**
@@ -264,7 +266,16 @@ function namePage(
   inside: Inside | undefined,
   onCreate: (answers: NewThingAnswers) => void,
 ): Adw.NavigationPage {
-  const { existingNames, freeKey = '', figuresOf, askOwnPicture, pictures, pictureForName, pictureSheet } = options
+  const {
+    existingNames,
+    freeKey = '',
+    figuresOf,
+    askOwnPicture,
+    drawOwnLook,
+    pictures,
+    pictureForName,
+    pictureSheet,
+  } = options
   const isWeapon = template.id === WEAPON_TEMPLATE_ID
   const items = itemsLike(options.items, isWeapon)
   // A name that a picture fits, not the word for all of them.
@@ -365,7 +376,10 @@ function namePage(
   const askOwn = isSeen ? askOwnPicture : undefined
   // Whatever has a row for its picture shows it there.
   const looks = figures.length > 0 || !isSeen || look ? figures : onlyLook(template, options)
-  const figure = looks.length > 0 || askOwn ? new FigureChoiceGroup({}, looks, askOwn && { askOwn }) : null
+  // The row of the picture has a page to draw on already.
+  const drawOwn: DrawOwnLook | undefined =
+    drawOwnLook && !look ? (...asked) => drawOwnLook(template, ...asked) : undefined
+  const figure = looks.length > 0 || askOwn ? new FigureChoiceGroup({}, looks, askOwn && { askOwn, drawOwn }) : null
   if (offered) figure?.suggest(figureFor(offered.picked, options.heroLook))
   if (figures.length === 0) figure?.suggest(looks[0]?.id)
 
@@ -379,7 +393,7 @@ function namePage(
       newItem: inside?.newItem,
       newItemPicture: inside?.newItemPicture,
       figure: figures.length > 0 ? figure?.getFigure() : undefined,
-      ownPicture: figure?.getOwnPicture(),
+      ownLook: figure?.getOwnLook(),
       picture: look ? asThingPicture(chosenPicture()) : undefined,
     })
   showPicture()

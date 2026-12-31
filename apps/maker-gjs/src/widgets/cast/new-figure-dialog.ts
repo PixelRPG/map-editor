@@ -1,11 +1,12 @@
 import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
-import { appendCard, enterPressesBlue, focusWhenPushed, signalsOf, type SpriteSetImportResult } from '@pixelrpg/gjs'
+import { appendCard, enterPressesBlue, focusWhenPushed, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { FigureKind, FigureKindCard } from '../../services/new-figure.ts'
 import { nextThingName, resolveThingName } from '../../services/new-thing-draft.ts'
+import type { OwnLook } from '../../services/own-look.ts'
 import { cardGrid, choiceCard } from '../objects/choice-card.ts'
 import { type AskOwnPicture, type DrawOwnLook, type FigureCard, FigureChoiceGroup } from '../objects/figure-choice.ts'
 
@@ -21,9 +22,7 @@ export interface NewFigureAnswers {
   /** The sprite set to wear: one of the project, or a starter pack that is not in it yet. */
   readonly look?: string
   /** A picture of their own, which is not in the project yet. */
-  readonly ownPicture?: SpriteSetImportResult
-  /** They drew that picture here, so it is called like the figure. */
-  readonly isDrawn?: boolean
+  readonly ownLook?: OwnLook
 }
 
 /** What the dialog needs to know about the project it creates into. */
@@ -116,8 +115,7 @@ function namePage(
       name: resolveThingName(entry.get_text(), suggestion),
       isPlayer: player?.get_active() ?? false,
       look: looks.getFigure(),
-      ownPicture: looks.getOwnPicture(),
-      isDrawn: looks.isOwnDrawn,
+      ownLook: looks.getOwnLook(),
     })
   signalsOf(create).connect(create, 'clicked', commit)
   signalsOf(entry).connect(entry, 'entry-activated', commit)
