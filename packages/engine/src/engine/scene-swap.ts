@@ -53,14 +53,17 @@ export interface SceneSwapHost {
  * A third rule is ours, not Excalibur's: **the map we leave is retired**
  * — see {@link retireScene}. Only once the new one is shown: when that fails
  * the engine shows the old one again, which goes on, and this throws.
+ *
+ * With `goesOn` somebody still plays on the map we leave: it is only taken off
+ * the screen, and whoever calls this has it stepped from now on.
  */
-export async function swapInScene(host: SceneSwapHost, key: string, scene: Scene): Promise<void> {
+export async function swapInScene(host: SceneSwapHost, key: string, scene: Scene, goesOn = false): Promise<void> {
   const outgoing = host.currentSceneName
   const left = host.scenes[outgoing]
   if (left) finishStroke(left as Scene)
   // Before the switch: the new scene stands up inside it. What is said meanwhile the old one must not save,
   // and whoever has a hero there has none on the new one yet.
-  if (left && outgoing !== ROOT_SCENE_KEY) putAway(host, left as Scene)
+  if (left && outgoing !== ROOT_SCENE_KEY && !goesOn) putAway(host, left as Scene)
   bringToLife(host, scene, true)
   try {
     if (outgoing === key && left) {
@@ -76,7 +79,8 @@ export async function swapInScene(host: SceneSwapHost, key: string, scene: Scene
   }
   // Retire the map we came from, now that the engine is off it. `root`
   // is Excalibur's own always-present scene and is never a map, so it stays.
-  if (outgoing === key) closeScene(left)
+  if (goesOn) unregister(host, outgoing)
+  else if (outgoing === key) closeScene(left)
   else if (outgoing !== ROOT_SCENE_KEY) retireScene(host, outgoing)
 }
 

@@ -2,20 +2,28 @@ import type { Scene } from 'excalibur'
 import { DoorTakenComponent } from '../components/door-taken.component.ts'
 import type { EngineEvent, EngineEventMap } from '../types/engine-events.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { heroesIn, isHeroOf } from './heroes.ts'
+import { whose } from './hero-arrival.ts'
+import { heroesIn } from './heroes.ts'
+import { waitedForOn } from './map-waits.ts'
 import { shownMapOf } from './scene-life.ts'
+import { isSeatedOverLine } from './seats.ts'
 
 type Door = EngineEventMap[EngineEvent.TELEPORT_REQUESTED]
 
 /**
  * Whom `door` takes along from `scene`; `null` = everybody who is there.
  *
- * On a map beside the screen each player sits at a device of their own, so a door takes
- * whoever went through it. A list that leads away is told to all who are there, and takes them all.
+ * Those who sit at this device share its screen, so they go together. Everybody else has a
+ * device of their own, and a door takes whoever went through it.
+ * A list that leads away is told to all who are there, and takes them all.
  */
 export function whoGoes(scene: Scene, { playerId, takesAll }: Door): readonly string[] | null {
-  if (playerId === undefined || takesAll || shownMapOf(scene) === scene) return null
-  return heroesIn(scene).every((hero) => isHeroOf(hero, playerId)) ? null : [playerId]
+  if (playerId === undefined || takesAll) return null
+  const isAlone = shownMapOf(scene) !== scene || isSeatedOverLine(scene.engine, playerId)
+  const heroes = heroesIn(scene).map(whose)
+  const goes = isAlone ? [playerId] : heroes.filter((one) => !isSeatedOverLine(scene.engine, one))
+  // Whoever is away for a moment comes back to this map.
+  return [...heroes, ...waitedForOn(scene)].every((one) => goes.includes(one)) ? null : goes
 }
 
 /** Whether `playerId` is on the way out of `scene`; without one, whether everybody is. */

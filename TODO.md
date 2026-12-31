@@ -140,7 +140,7 @@ Conventions:
 - **A faint line between baked and live tiles at whole zoom steps** — when the canvas has an odd
   height, the camera stands at half a pixel and `liveTileOverlap` is 0 at whole scales, so the
   background shows through a half-covered row (seen in a 360×640 window at 2×, 4× and 8×).
-- **After a map that could not be shown, two things are not as before** — a plate somebody stood on stays up until they step on it again (`letGoOfTiles` in `ProjectLoader.changeMap`), and a save that fails to load has ended the maps played beside the screen (`elsewhere.endAll` in `goOnFrom`), which no door makes yet
+- **After a map that could not be shown, two things are not as before** — a plate somebody stood on stays up until they step on it again (`letGoOfTiles` in `ProjectLoader.changeMap`), and a save that fails to load has ended the maps played beside the screen (`elsewhere.endAll` in `goOnFrom`), with whoever was on them back beside the first player
 
 ## Atlas / world
 

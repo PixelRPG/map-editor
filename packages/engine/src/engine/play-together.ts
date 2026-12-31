@@ -71,6 +71,7 @@ export class PlayTogether {
       {
         events: this.host.events,
         maps: () => this.maps(),
+        isChanging: () => this.host.loader.isChanging,
         open: (scene) => this.moments.on(scene),
         gameMark: () => this.gameMark(),
         mapMark: (mapId) => this.host.loader.markOf(mapId),

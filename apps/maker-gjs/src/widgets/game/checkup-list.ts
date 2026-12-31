@@ -118,7 +118,9 @@ function noEnd(fact: Extract<CheckupFact, { kind: 'no-end' }>): string {
 /** Where the gate is, why nobody gets through it, and what to do. */
 function heldGateWords(fact: Extract<CheckupFact, { kind: 'held-gate' }>): string {
   if (fact.why === 'elsewhere') {
-    return _('They are on different maps, and a door takes everybody along. Let the gate stay open.')
+    return _(
+      'They are on different maps, and all who share a screen go through a door together. Let the gate stay open.',
+    )
   }
   if (fact.why === 'too-far') {
     return _('On %s. Two at one screen cannot go so far apart. Put them closer together.').replace(
