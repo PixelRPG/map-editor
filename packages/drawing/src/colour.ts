@@ -42,3 +42,15 @@ export function blended(over: Colour, under: Colour): Colour {
 }
 
 const by255 = (value: number) => ((value >> 8) + value) >> 8
+
+/** How far apart two colours are, in steps of 255. */
+export function distanceBetween(one: Colour, other: Colour): number {
+  const [from, to] = [rgbaOf(one), rgbaOf(other)]
+  return Math.hypot(...from.map((value, i) => value - to[i]))
+}
+
+/** How light a colour looks, 0 to 255. */
+export function lightnessOf(colour: Colour): number {
+  const [red, green, blue] = rgbaOf(colour)
+  return 0.299 * red + 0.587 * green + 0.114 * blue
+}

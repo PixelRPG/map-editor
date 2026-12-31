@@ -1,4 +1,4 @@
-import { type Colour, colourOfRgba, rgbaOf } from './colour.ts'
+import { type Colour, colourOfRgba, distanceBetween, lightnessOf, rgbaOf } from './colour.ts'
 import { type ColourName, nameOf } from './letters.ts'
 import type { Picture } from './picture.ts'
 
@@ -79,7 +79,7 @@ export function rampAround(colour: Colour): ColourRamp {
 function toldApart(own: ReadonlyArray<readonly [Colour, number]>): ReadonlyArray<readonly [Colour, number]> {
   const kept: Array<readonly [Colour, number]> = []
   for (const next of [...own].sort((one, other) => other[1] - one[1])) {
-    if (kept.every(([colour]) => distance(colour, next[0]) >= ALIKE)) kept.push(next)
+    if (kept.every(([colour]) => distanceBetween(colour, next[0]) >= ALIKE)) kept.push(next)
     if (kept.length === MOST) break
   }
   return kept
@@ -88,10 +88,10 @@ function toldApart(own: ReadonlyArray<readonly [Colour, number]>): ReadonlyArray
 /** From the darkest to the lightest in equal parts, and of each part the colour there is most of. */
 function mostUsedOfEachShade(own: ReadonlyArray<readonly [Colour, number]>): Colour[] {
   if (own.length <= RAMP_LENGTH) return own.map(([colour]) => colour)
-  const shades = own.map(([colour]) => lightness(colour))
+  const shades = own.map(([colour]) => lightnessOf(colour))
   const [darkest, lightest] = [Math.min(...shades), Math.max(...shades)]
   const partOf = (colour: Colour) =>
-    Math.min(RAMP_LENGTH - 1, Math.floor(((lightness(colour) - darkest) / (lightest - darkest || 1)) * RAMP_LENGTH))
+    Math.min(RAMP_LENGTH - 1, Math.floor(((lightnessOf(colour) - darkest) / (lightest - darkest || 1)) * RAMP_LENGTH))
   return Array.from({ length: RAMP_LENGTH }, (_, part) =>
     own
       .filter(([colour]) => partOf(colour) === part)
@@ -103,20 +103,10 @@ function mostUsedOfEachShade(own: ReadonlyArray<readonly [Colour, number]>): Col
 function filledUp(own: readonly Colour[], usual: readonly Colour[]): Colour[] {
   const ramp = [...own]
   while (ramp.length < RAMP_LENGTH) {
-    const away = (colour: Colour) => Math.min(...ramp.map((one) => Math.abs(lightness(one) - lightness(colour))))
+    const away = (colour: Colour) => Math.min(...ramp.map((one) => Math.abs(lightnessOf(one) - lightnessOf(colour))))
     ramp.push(
       usual.filter((one) => !ramp.includes(one)).reduce((best, next) => (away(next) > away(best) ? next : best)),
     )
   }
-  return ramp.sort((one, other) => lightness(one) - lightness(other))
-}
-
-function distance(one: Colour, other: Colour): number {
-  const [from, to] = [rgbaOf(one), rgbaOf(other)]
-  return Math.hypot(from[0] - to[0], from[1] - to[1], from[2] - to[2])
-}
-
-function lightness(colour: Colour): number {
-  const [red, green, blue] = rgbaOf(colour)
-  return 0.299 * red + 0.587 * green + 0.114 * blue
+  return ramp.sort((one, other) => lightnessOf(one) - lightnessOf(other))
 }

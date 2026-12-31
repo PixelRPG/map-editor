@@ -11,15 +11,13 @@ import {
   JoinError,
   SENT_AWAY_KIND,
 } from '@pixelrpg/engine'
-import type { BrowserDoor, GameFiles } from '@pixelrpg/home-line'
+import { type BrowserDoor, type GameFiles, GameGiver, LaidOutGame } from '@pixelrpg/home-line'
 import { gettext as _ } from 'gettext'
 
 import { scopedLogger } from './collab-log.ts'
-import { gameForBrowsers } from './game-for-browsers.ts'
-import { GameGiver, sourceOf } from './game-over-line.ts'
 import { homeDoor } from './home-door.ts'
-import { LaidOutGame } from './laid-out-game.ts'
 import { LanSessionBackend } from './lan-session-backend.ts'
+import { gameForBrowsers, sourceOf } from './open-game.ts'
 import { cannotConnectSentence } from './session-sentences.ts'
 import type { SessionBackend } from './session-service.ts'
 

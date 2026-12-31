@@ -2,11 +2,11 @@
 
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
+import { type LaterFile, sealed, unpackGame } from '@pixelrpg/home-line'
+import { listed, smallGame, sound } from '@pixelrpg/home-line/game-over-line.fixture'
 
 import { fileExists, writeTextFile } from './file-io.ts'
-import { sourceOf } from './game-over-line.ts'
-import { listed, smallGame, sound } from './game-over-line.test-data.ts'
-import { type LaterFile, sealed, unpackGame } from './game-pack.ts'
+import { sourceOf } from './open-game.ts'
 import { PlayedGames } from './played-games.ts'
 import { loadProjectAsAtlas } from './project-loader.ts'
 
