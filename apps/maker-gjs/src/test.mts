@@ -58,6 +58,9 @@ import runToastQueueSuite from './services/run-toast-queue.spec.js'
 import testRunSuite from './services/test-run.spec.js'
 import fileSaveStoreSuite from './services/file-save-store.gjs.spec.js'
 import keptPlaceSuite from './services/kept-place.gjs.spec.js'
+import runKeeperSuite from './services/run-keeper.spec.js'
+import runFilesSuite from './services/run-files.gjs.spec.js'
+import playOnSuite from './services/play-on.spec.js'
 import serialQueueSuite from './services/serial-queue.spec.js'
 import castMembershipSuite from './services/cast-membership.spec.js'
 import sceneNavigatorSuite from './services/scene-navigator.spec.js'
@@ -313,6 +316,9 @@ const PARTS = {
     appFilesSuite,
     fileSaveStoreSuite,
     keptPlaceSuite,
+    runKeeperSuite,
+    runFilesSuite,
+    playOnSuite,
     titlePictureSuite,
     mapPersistenceControllerSuite,
     projectCrossingSuite,

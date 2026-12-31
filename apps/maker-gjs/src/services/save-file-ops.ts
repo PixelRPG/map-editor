@@ -10,8 +10,8 @@ import GLib from '@girs/glib-2.0'
 export interface SaveFileOps {
   /** The text of a file, `null` when there is none. Rejects for anything that is not a file of UTF-8 text. */
   read(path: string): Promise<string | null>
-  /** Write a new file, folders included, and return once its bytes are on the disk. */
-  writeFlushed(path: string, text: string): Promise<void>
+  /** Write a new file, folders included, and return once its bytes are on the disk. `isPrivate`: only this user can read it. */
+  writeFlushed(path: string, text: string, isPrivate?: boolean): Promise<void>
   /** Put a file in the place of another of the same folder, in one step. */
   rename(from: string, to: string): Promise<void>
   /** Delete a file; one that is not there is no error. */
@@ -59,12 +59,13 @@ export const saveFileOps: SaveFileOps = {
     }
   },
 
-  async writeFlushed(path, text) {
+  async writeFlushed(path, text, isPrivate = false) {
+    const flags = isPrivate ? Gio.FileCreateFlags.PRIVATE : Gio.FileCreateFlags.NONE
     GLib.mkdir_with_parents(GLib.path_get_dirname(path), 0o700)
     const file = Gio.File.new_for_path(path)
     // GIO flushes a file only when it replaces one, so there has to be one first.
     const created = await settle(
-      (done) => file.create_async(Gio.FileCreateFlags.NONE, PRIORITY, null, (_, r) => done(r)),
+      (done) => file.create_async(flags, PRIORITY, null, (_, r) => done(r)),
       (result) => file.create_finish(result),
     )
     await settle(
@@ -73,8 +74,7 @@ export const saveFileOps: SaveFileOps = {
     )
     const bytes = new GLib.Bytes(new TextEncoder().encode(text))
     await settle(
-      (done) =>
-        file.replace_contents_bytes_async(bytes, null, false, Gio.FileCreateFlags.NONE, null, (_, r) => done(r)),
+      (done) => file.replace_contents_bytes_async(bytes, null, false, flags, null, (_, r) => done(r)),
       (result) => file.replace_contents_finish(result),
     )
   },

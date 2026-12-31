@@ -14,11 +14,13 @@ import {
   LineEvents,
   type Knock,
   type MapScene,
+  RETURN_MS,
 } from '@pixelrpg/engine'
 import { DOM_AVAILABLE, open as openGame } from '@pixelrpg/engine/played-project'
 import { until } from '@pixelrpg/engine/until'
 
 import { RunDoor, type RunDoorContext } from './run-door.ts'
+import type { BrokenRun, KeptRun } from './run-keeper.ts'
 
 /** What the engine has to let somebody go on with the run on another map; no door does it yet. */
 interface Elsewhere {
@@ -36,6 +38,7 @@ function person({
   /** Who plays is really in the run of `plays`; only the row that opens the door is made up. */
   isLed = false,
   reachesApps = true,
+  hasRoom = true,
 } = {}) {
   const seen: string[] = []
   const led: unknown[] = []
@@ -58,8 +61,12 @@ function person({
     },
     knock: (knock: Knock | null) => seen.push(`knock ${knock?.name ?? null}`),
     doorKeeps: (guests: readonly GuestSeat[]) => keeps.push(guests.map(({ seat }) => seat).join()),
-    expects: () => {},
-    playerAt: () => null,
+    expects: (players: ReadonlyMap<number, string>) => follow.push(Object.fromEntries(players)),
+    waitFor: ({ place, name, playerId, silentMs = 0 }: Parameters<Engine['together']['waitFor']>[0]) => {
+      expected.push([place, name, playerId, Math.round(silentMs / 1000)])
+      return true
+    },
+    playerAt: (place: number) => (hasRoom ? `player-${place + 1}` : null),
     lead: (_line: DeviceLine, options?: Parameters<Engine['together']['lead']>[1]) => {
       seen.push(`leads ${options?.name}`)
       led.push([options?.place, options?.isBack ?? options?.isAwaited])
@@ -75,17 +82,24 @@ function person({
     playerAt: run.playerAt.bind(run),
   })
   const keeps: string[] = []
+  const expected: unknown[] = []
+  /** Who may follow into a run, one entry for each. */
+  const follow: unknown[] = []
+  let wishes = 0
+  let look: (() => KeptRun | null) | null = null
+  let forgets: PromiseWithResolvers<void> | null = null
   let sentAway = () => {}
   let stands: DoorNow | null = null
   const ctx = {
     engine: () => ({
       together: isLed && plays ? withRun(plays.together) : together,
+      wishSave: () => wishes++,
       releaseMap: (id: string) => (plays ? plays.releaseMap(id) : seen.push(`map ${id}`)),
     }),
     project: () =>
       ({
         path: '/nowhere/game-project.json',
-        data: { maps: plays?.gameProjectResource?.data.maps ?? [{ id: 'garden' }] },
+        data: { id: 'garden-1', maps: plays?.gameProjectResource?.data.maps ?? [{ id: 'garden' }] },
       }) as unknown as GameProjectResource,
     gameName: () => 'Garden',
     displayName: () => 'Mia',
@@ -97,6 +111,15 @@ function person({
       if (now !== (waits.at(-1) ?? '')) waits.push(now)
     },
     cannotCome: (name) => lost.push(name),
+    keeper: {
+      keep: (now: () => KeptRun | null) => {
+        look = now
+      },
+      forget: async () => {
+        look = null
+        await forgets?.promise
+      },
+    },
   } as unknown as RunDoorContext
   const gives: Array<() => Promise<unknown>> = []
   let takenBack = 0
@@ -117,6 +140,9 @@ function person({
       code: 'k7m2p9qr',
       get guests() {
         return atDoor
+      },
+      get tickets() {
+        return atDoor.map(({ seat }) => ({ seat, ticket: `ticket-${seat}` }))
       },
       giveUp: (seat: number) => {
         given.push(seat)
@@ -143,6 +169,16 @@ function person({
     waits,
     lost,
     keeps,
+    expected,
+    follow,
+    wishes: () => wishes,
+    /** It takes time to delete what was kept, until the returned function is called. */
+    slowToForget: () => {
+      forgets = Promise.withResolvers<void>()
+      return forgets.resolve
+    },
+    /** What would be on the disk now. */
+    kept: () => look?.() ?? null,
     isOffered: () => offered !== null,
     offers: () => offers,
     room: () => room as HostDevicesOptions | null,
@@ -185,6 +221,161 @@ function person({
 }
 
 export default async () => {
+  await describe('a run that is kept in case the app goes away', async () => {
+    const FOX = { seat: 1, ticket: 'ticket-1', name: 'Fox', playerId: 'player-2' }
+
+    await it('begins with the first who comes in, and ends with the run', async () => {
+      const { door, pick, comes, kept, wishes } = person()
+      door.runBegan()
+      await pick()
+      expect([kept(), wishes()]).toStrictEqual([null, 0])
+      const fox = comes('Fox')
+      expect(kept()).toStrictEqual({
+        gamePath: '/nowhere/game-project.json',
+        projectId: 'garden-1',
+        gameName: 'Garden',
+        code: 'k7m2p9qr',
+        friends: [FOX],
+      })
+      // So that they are in the save as well.
+      expect(wishes()).toBe(1)
+      fox.breaks()
+      expect(kept()?.friends).toStrictEqual([FOX])
+      door.runEnded()
+      expect(kept()).toBe(null)
+      // They wait for the next one, which is kept from its beginning.
+      door.runBegan()
+      expect([kept()?.friends, wishes()]).toStrictEqual([[FOX], 2])
+      door.runBegan()
+      expect(wishes()).toBe(3)
+      await door.close()
+      expect(kept()).toBe(null)
+    })
+
+    await it('is off the disk before the app may go', async () => {
+      const { door, slowToForget } = person()
+      door.runBegan()
+      const isDone = slowToForget()
+      let isClosed = false
+      const closing = door.close().then(() => {
+        isClosed = true
+      })
+      await settled()
+      expect(isClosed).toBe(false)
+      isDone()
+      await closing
+    })
+
+    await it('stays when whoever was in says goodbye, for the run goes on', async () => {
+      const { door, pick, comes, kept } = person()
+      door.runBegan()
+      await pick()
+      comes('Fox').goes()
+      expect(kept()?.friends).toStrictEqual([])
+      door.runEnded()
+      expect(kept()).toBe(null)
+    })
+  })
+
+  await describe('a run that goes on after the app went away', async () => {
+    const FOX = { seat: 1, ticket: 'ticket-1', name: 'Fox', playerId: 'player-2' }
+    const OWL = { seat: 3, ticket: 'ticket-3', name: 'Owl', playerId: 'player-3' }
+    const broken = (agoMs: number) =>
+      ({ code: 'abcd2345', friends: [FOX, OWL], aliveAt: Date.now() - agoMs }) as unknown as BrokenRun
+
+    await it('opens the same door for whoever still looks for it, with their hero and seat', async () => {
+      const { door, seen, room, expected, keeps, comes, led, kept, wishes } = person()
+      door.runBegan()
+      await door.goOn(broken(20_000))
+      expect(expected).toStrictEqual([
+        [1, 'Fox', 'player-2', 20],
+        [3, 'Owl', 'player-3', 20],
+      ])
+      expect([room()?.code, room()?.kept]).toStrictEqual(['abcd2345', [FOX, OWL]])
+      expect([seen.at(-1), kept() !== null, keeps.length]).toStrictEqual(['open', true, 1])
+      comes('Fox', { seat: 1, isBack: true })
+      expect([led, wishes()]).toStrictEqual([[[1, true]], 0])
+    })
+
+    await it('keeps no seat for somebody who only looked on, but lets them in again', async () => {
+      const { door, room, expected } = person()
+      const looks = { ...FOX, playerId: null }
+      door.runBegan()
+      await door.goOn({ ...broken(1000), friends: [looks, OWL] })
+      expect(expected).toStrictEqual([[3, 'Owl', 'player-3', 1]])
+      expect(room()?.kept).toStrictEqual([looks, OWL])
+    })
+
+    await it('waits for them between two runs, too, and its door is not opened anew', async () => {
+      const { door, seen, waits, pick } = person()
+      door.runBegan()
+      await door.goOn(broken(1000))
+      await pick()
+      expect(seen.filter((one) => one === 'opening').length).toBe(1)
+      door.runEnded()
+      expect(waits).toStrictEqual(['1 Fox away,3 Owl away'])
+    })
+
+    await it('knows who they were in the run after it, also when there was no room for them in this one', async () => {
+      const { door, follow } = person({ hasRoom: false })
+      door.runBegan()
+      await door.goOn(broken(1000))
+      door.runEnded()
+      door.runBegan()
+      expect(follow.at(-1)).toStrictEqual({ 1: 'player-2', 3: 'player-3' })
+    })
+
+    await it('keeps those who are not back yet, so it can break off once more', async () => {
+      const { door, slow, kept } = person()
+      const opens = slow()
+      door.runBegan()
+      const going = door.goOn(broken(1000))
+      expect(kept()).toStrictEqual({
+        gamePath: '/nowhere/game-project.json',
+        projectId: 'garden-1',
+        gameName: 'Garden',
+        code: 'abcd2345',
+        friends: [FOX, OWL],
+      })
+      opens()
+      await going
+      expect(kept() !== null).toBe(true)
+    })
+
+    await it('waits for nobody when they do not look any more, and has the same code for them', async () => {
+      const { door, room, expected, keeps, kept, pick, seen } = person()
+      door.runBegan()
+      await door.goOn(broken(RETURN_MS))
+      expect([room()?.code, room()?.kept, expected.length, keeps]).toStrictEqual(['abcd2345', [], 2, ['']])
+      expect(kept()?.friends).toStrictEqual([])
+      // Whoever asks for the door once more gets the one they know.
+      await pick()
+      expect([seen.at(-1), room()?.code]).toStrictEqual(['open', 'abcd2345'])
+      expect(seen.filter((one) => one === 'opening').length).toBe(2)
+    })
+
+    await it('waits for nobody when the door does not open, which can be tried once more with the same code', async () => {
+      const failing = person({ fails: new Error('no network') })
+      failing.door.runBegan()
+      await failing.door.goOn(broken(1000))
+      expect([failing.keeps, failing.seen.at(-1)?.startsWith('failed')]).toStrictEqual([[''], true])
+      await failing.pick()
+      expect(failing.room()?.code).toBe('abcd2345')
+      // Without anybody in the run is still worth keeping.
+      expect(failing.kept()?.code).toBe('abcd2345')
+    })
+
+    await it('has a door of its own again once the game is closed', async () => {
+      const { door, pick, room } = person()
+      door.runBegan()
+      await door.goOn(broken(1000))
+      await door.close()
+      door.runBegan()
+      await pick()
+      expect([room()?.code, room()?.kept]).toStrictEqual([undefined, undefined])
+    })
+  })
+
   await describe('the door of a run', async () => {
     await it('is offered while a run is on, and nothing is opened before somebody wants it', async () => {
       const { door, seen, isOffered, room } = person()

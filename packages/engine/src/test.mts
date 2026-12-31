@@ -373,6 +373,7 @@ import harvestForestSuite from './systems/harvest-forest.spec.js'
 import harvestGlasshouseSuite from './systems/harvest-glasshouse.spec.js'
 import harvestRoomsSuite from './systems/harvest-rooms.spec.js'
 import harvestPeopleSuite from './systems/harvest-people.spec.js'
+import harvestSmallAnswersSuite from './systems/harvest-small-answers.spec.js'
 import harvestShowsSuite from './systems/harvest-shows.spec.js'
 import looksOnSuite from './systems/looks-on.spec.js'
 import outOfSightSuite from './systems/out-of-sight.spec.js'
@@ -384,6 +385,7 @@ import guestBagInARunSuite from './engine/guest-bag-in-a-run.spec.js'
 import guestSkipInARunSuite from './engine/guest-skip-in-a-run.spec.js'
 import guestMenuInARunSuite from './engine/guest-menu-in-a-run.spec.js'
 import seatWaitsInARunSuite from './engine/seat-waits-in-a-run.spec.js'
+import runGoesOnSuite from './engine/run-goes-on.spec.js'
 import waitingForTheNextRunSuite from './engine/waiting-for-the-next-run.spec.js'
 import talkingAlongInARunSuite from './engine/talking-along-in-a-run.spec.js'
 import lookedOnInARunSuite from './engine/looked-on-in-a-run.spec.js'
@@ -727,6 +729,7 @@ const PARTS = {
     harvestGlasshouseSuite,
     harvestRoomsSuite,
     harvestPeopleSuite,
+    harvestSmallAnswersSuite,
     looksOnSuite,
     outOfSightSuite,
     wordsInEveryLanguageSuite,
@@ -913,6 +916,7 @@ const PARTS = {
     guestMenuInARunSuite,
     guestSkipInARunSuite,
     seatWaitsInARunSuite,
+    runGoesOnSuite,
     waitingForTheNextRunSuite,
     talkingAlongInARunSuite,
     layerLifecycleCommandSuite,

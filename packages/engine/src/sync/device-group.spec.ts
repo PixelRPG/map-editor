@@ -186,6 +186,20 @@ export default async () => {
       await end(back)
     })
 
+    await it('has the same seat at another door with the same code, when that one keeps it', async () => {
+      const before = await group()
+      const lost = await before.join()
+      const { code, tickets } = before.room
+      expect(tickets).toStrictEqual([{ seat: 1, ticket: lost.ticket }])
+      const { came, joinWith, room, seats, end } = await group({ code, kept: tickets })
+      expect([room.code, seats()]).toStrictEqual([code, '1-'])
+      const back = await joinWith(lost.ticket)
+      await until(() => came.length === 1)
+      expect([came[0].seat, came[0].isBack, seats()]).toStrictEqual([1, true, '1'])
+      await before.end(lost)
+      await end(back)
+    })
+
     await it('is somebody new with a wrong ticket', async () => {
       const { joinWith, join, vanish, came, seats, end } = await group({ guests: 2 })
       const lost = await join()

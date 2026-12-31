@@ -31,6 +31,12 @@
       "path": "../spritesets/garden.json",
       "type": "spriteset",
       "firstGid": 4000
+    },
+    {
+      "id": "extras",
+      "path": "../spritesets/extras.json",
+      "type": "spriteset",
+      "firstGid": 5000
     }
   ],
   "layers": [
@@ -599,16 +605,118 @@
                 }
               },
               {
-                "id": "v-book",
-                "type": "save-game"
+                "id": "if-king",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "crown-given",
+                  "equals": true
+                },
+                "then": [
+                  {
+                    "id": "n-king",
+                    "type": "set-flag",
+                    "flag": "book-drawings",
+                    "value": 3
+                  },
+                  {
+                    "id": "t-king",
+                    "type": "show-text",
+                    "text": {
+                      "en": "You write: \"Today I made friends with a king.\" And you draw a heart.",
+                      "de": "Du schreibst: „Heute habe ich mich mit einem König angefreundet.“ Und du malst ein Herz."
+                    }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "if-bridge",
+                    "type": "if",
+                    "condition": {
+                      "type": "flag-is",
+                      "flag": "bridge-whole",
+                      "equals": true
+                    },
+                    "then": [
+                      {
+                        "id": "n-bridge",
+                        "type": "set-flag",
+                        "flag": "book-drawings",
+                        "value": 2
+                      },
+                      {
+                        "id": "t-bridge",
+                        "type": "show-text",
+                        "text": {
+                          "en": "You write: \"Today a beetle carried a bridge.\" And you draw a tree.",
+                          "de": "Du schreibst: „Heute hat ein Käfer eine Brücke getragen.“ Und du malst einen Baum."
+                        }
+                      }
+                    ],
+                    "otherwise": [
+                      {
+                        "id": "if-found",
+                        "type": "if",
+                        "condition": {
+                          "type": "flag-is",
+                          "flag": "hide-and-seek-done",
+                          "equals": true
+                        },
+                        "then": [
+                          {
+                            "id": "n-found",
+                            "type": "set-flag",
+                            "flag": "book-drawings",
+                            "value": 1
+                          },
+                          {
+                            "id": "t-found",
+                            "type": "show-text",
+                            "text": {
+                              "en": "You write: \"Today I found four carrots.\" And you draw one.",
+                              "de": "Du schreibst: „Heute habe ich vier Karotten gefunden.“ Und du malst eine."
+                            }
+                          }
+                        ],
+                        "otherwise": [
+                          {
+                            "id": "if-cake",
+                            "type": "if",
+                            "condition": {
+                              "type": "flag-is",
+                              "flag": "feast-cake-done",
+                              "equals": true
+                            },
+                            "then": [
+                              {
+                                "id": "t-cake",
+                                "type": "show-text",
+                                "text": {
+                                  "en": "You write: \"Today I got wet feet for a cake.\"",
+                                  "de": "Du schreibst: „Heute hatte ich nasse Füße für einen Kuchen.“"
+                                }
+                              }
+                            ],
+                            "otherwise": [
+                              {
+                                "id": "t-write",
+                                "type": "show-text",
+                                "text": {
+                                  "en": "You write: \"Today I helped a lot.\"",
+                                  "de": "Du schreibst: „Heute habe ich viel geholfen.“"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
               },
               {
-                "id": "t-kept",
-                "type": "show-text",
-                "text": {
-                  "en": "You write: \"Today I helped a lot.\"",
-                  "de": "Du schreibst: „Heute habe ich viel geholfen.“"
-                }
+                "id": "v-book",
+                "type": "save-game"
               }
             ]
           }
@@ -761,6 +869,72 @@
             "facing": "down"
           }
         ]
+      }
+    },
+    {
+      "id": "p-book-drawings",
+      "layerId": "layer_above",
+      "tileX": 2,
+      "tileY": 3,
+      "inline": {
+        "id": "p-book-drawings-def",
+        "name": "Drawings in the town book",
+        "names": {
+          "de": "Bilder im Dorfbuch"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "counter",
+              "flag": "book-drawings",
+              "op": "≥",
+              "value": 1
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "extras",
+            "spriteId": 16
+          }
+        ],
+        "states": [
+          {
+            "id": "three",
+            "when": {
+              "type": "counter",
+              "flag": "book-drawings",
+              "op": "≥",
+              "value": 3
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "extras",
+                "spriteId": 18
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "when": {
+              "type": "counter",
+              "flag": "book-drawings",
+              "op": "≥",
+              "value": 2
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "extras",
+                "spriteId": 17
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
       }
     }
   ],

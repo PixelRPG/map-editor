@@ -22,6 +22,12 @@
       "path": "../spritesets/glasshouse.json",
       "type": "spriteset",
       "firstGid": 3000
+    },
+    {
+      "id": "extras",
+      "path": "../spritesets/extras.json",
+      "type": "spriteset",
+      "firstGid": 4000
     }
   ],
   "layers": [
@@ -3253,6 +3259,170 @@
             "depth": "behind"
           }
         ]
+      }
+    },
+    {
+      "id": "p-washing-1",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 10,
+      "inline": {
+        "id": "p-washing-1-def",
+        "name": "Washing line",
+        "names": {
+          "de": "Wäscheleine"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "extras",
+            "spriteId": 4
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-line",
+                "type": "show-text",
+                "text": {
+                  "en": "An empty washing line. Today everybody has dry feet. So far.",
+                  "de": "Eine leere Wäscheleine. Heute haben alle trockene Füße. Noch."
+                }
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "socks",
+            "when": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "has-item",
+                  "itemId": "big-spoon"
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-cake-done",
+                  "equals": true
+                }
+              ]
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "extras",
+                "spriteId": 12
+              },
+              {
+                "type": "actions",
+                "actions": [
+                  {
+                    "id": "t-socks",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Drip, drip, drip. Those are the socks from the pond.",
+                      "de": "Tropf, tropf, tropf. Das sind die Socken aus dem Teich."
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-washing-2",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 10,
+      "inline": {
+        "id": "p-washing-2-def",
+        "name": "Washing line",
+        "names": {
+          "de": "Wäscheleine"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "extras",
+            "spriteId": 5
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-line",
+                "type": "show-text",
+                "text": {
+                  "en": "An empty washing line. Today everybody has dry feet. So far.",
+                  "de": "Eine leere Wäscheleine. Heute haben alle trockene Füße. Noch."
+                }
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "socks",
+            "when": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "has-item",
+                  "itemId": "big-spoon"
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "feast-cake-done",
+                  "equals": true
+                }
+              ]
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "extras",
+                "spriteId": 13
+              },
+              {
+                "type": "actions",
+                "actions": [
+                  {
+                    "id": "t-socks",
+                    "type": "show-text",
+                    "text": {
+                      "en": "Drip, drip, drip. Those are the socks from the pond.",
+                      "de": "Tropf, tropf, tropf. Das sind die Socken aus dem Teich."
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
       }
     }
   ],

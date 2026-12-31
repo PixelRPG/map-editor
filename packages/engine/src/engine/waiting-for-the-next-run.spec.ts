@@ -35,6 +35,50 @@ export default async () => {
       expect([along.plays, along.isLooking, run.engine.seats.length]).toStrictEqual([GUEST, true, 2])
     })
 
+    await it('goes on with what the last run remembers: what was opened, and what everybody has', async () => {
+      const rig = await playTwo({ items: [{ id: 'can', name: 'Can', kind: 'key' }] })
+      const { engine } = rig.leader.game
+      const now = () => {
+        const { flags, players } = engine.getRuntimeSnapshot() ?? {}
+        return [flags?.count, ...[ME, GUEST].map((id) => players?.[id]?.bag ?? {})]
+      }
+      engine.setFlag('count', 7)
+      engine.setBagItem(GUEST, 'can', 1)
+      expect(now()).toStrictEqual([7, {}, { can: 1 }])
+      engine.setRuntimeMode(false)
+      rig.leave()
+      await rig.pass(200)
+      engine.setRuntimeMode(true)
+      const line = rig.newLine()
+      engine.together.lead(line.host, { name: 'Fox', place: 1, isAwaited: true })
+      const along = rig.guest.game.engine.together.playAlong(line.guest)
+      await rig.pass(800)
+      expect([along.plays, ...now()]).toStrictEqual([GUEST, 7, {}, { can: 1 }])
+    })
+
+    await it('gives everybody the hero and the things they had, whoever is there first', async () => {
+      const run = await atWork({ players: 3, items: [{ id: 'can', name: 'Can', kind: 'key' }] })
+      const second = async () => {
+        run.engine.setRuntimeMode(true)
+        run.engine.together.expects(new Map([1, 2].map((place) => [place, `player-${place + 1}`])))
+        // The first one is slow.
+        const both = [run.goesOn(1), run.goesOn(2)]
+        const along = run.follows(both[1].line)
+        await run.pass(800)
+        return { plays: along.plays, stop: () => both.map(({ stop }) => stop()) }
+      }
+      const { plays, stop } = await second()
+      expect(plays).toBe('player-3')
+      expect(run.engine.setBagItem('player-3', 'can', 1)).toBe(true)
+      run.engine.setRuntimeMode(false)
+      // Still known when the run has ended, also of whoever did not make it.
+      expect([1, 2].map((place) => run.engine.together.playerAt(place))).toStrictEqual(['player-2', 'player-3'])
+      stop()
+      await run.pass(200)
+      expect((await second()).plays).toBe('player-3')
+      expect(run.engine.getRuntimeSnapshot()?.players['player-3']?.bag).toStrictEqual({ can: 1 })
+    })
+
     await it('takes them to where the leader begins, on another map and in the middle of it', async () => {
       const run = await atWork()
       await run.engine.loadMap('cave')

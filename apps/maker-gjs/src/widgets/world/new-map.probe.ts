@@ -24,8 +24,12 @@ function settle(): void {
   for (let i = 0; i < 300 && context.iteration(false); i++);
 }
 
-/** The tilesets with a cover, whatever the game has. */
-export const packs = () => loadTilesetPacks().map(({ pack }) => pack.id)
+/** The packs with ground to begin a map with, whatever the game has. */
+export const packs = () => choicesOfPacks(new Set()).map(({ id }) => id)
+
+/** Those with things alone, which are only on the shelf beside an open map. */
+export const packsWithoutGround = () =>
+  loadTilesetPacks().flatMap(({ pack: { id } }) => (packs().includes(id) ? [] : id))
 
 /** The packs without the part their card shows. */
 export const withoutCover = () =>

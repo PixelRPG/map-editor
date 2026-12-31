@@ -25,6 +25,9 @@ and as rows of letters. The pictures here are the originals.
 - **The King's hall and the feast** (`spritesets/hall.png`): walls, marble, carpet,
   throne, flower pots, open golden door, long table, great cake, paper lanterns and
   the giant shadow.
+- **Small extras** (`spritesets/extras.png`): feast poster, washing line and socks,
+  mouse, the drawings in the town book, the new picture and the new sign of the King,
+  drawn as rows of letters with `packages/drawing`.
 - **The title picture** (`title/picture.png`).
 - **The figures** (`spritesets/people-child.png`, `people-child-curls.png`, `people-granny.png`,
   `people-merchant.png`, `people-mayor.png`, `people-innkeeper.png`,

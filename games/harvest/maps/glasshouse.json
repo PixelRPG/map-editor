@@ -28,6 +28,12 @@
       "path": "../spritesets/hall.json",
       "type": "spriteset",
       "firstGid": 4000
+    },
+    {
+      "id": "extras",
+      "path": "../spritesets/extras.json",
+      "type": "spriteset",
+      "firstGid": 5000
     }
   ],
   "layers": [
