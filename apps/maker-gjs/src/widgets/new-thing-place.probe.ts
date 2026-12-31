@@ -53,7 +53,7 @@ interface MapParts {
       }
     }
     _engine: unknown
-    pointDoorAt(placementId: string, mapId: string, tile: { x: number; y: number }): boolean
+    things: { pointDoor(placementId: string, mapId: string, tile: { x: number; y: number }): boolean }
     placementMoved(placementId: string): void
     offerThings(): void
   }
@@ -182,11 +182,11 @@ export async function shownAfterEdits() {
   const real = view._engine
   const shown = () => view._pages.selected.placement?.placementId ?? null
   view._engine = { excalibur }
-  const pointed = view.pointDoorAt(door, MAP, { x: 1, y: 1 })
+  const pointed = view.things.pointDoor(door, MAP, { x: 1, y: 1 })
   view.placementMoved(door)
   const answer = { pointed, unchosen: shown(), chosen: false }
   selected = [door]
-  view.pointDoorAt(door, MAP, { x: 2, y: 1 })
+  view.things.pointDoor(door, MAP, { x: 2, y: 1 })
   answer.chosen = shown() === door
   view._engine = real
   close()

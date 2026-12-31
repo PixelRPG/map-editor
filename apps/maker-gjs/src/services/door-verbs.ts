@@ -11,6 +11,7 @@ import { DoorsOfGame } from './doors-of-game.ts'
 import type { MadeWithSteps } from './made-with-steps.ts'
 import type { MapLists } from './map-lists.ts'
 import { askingOnMaps, type MapQuestionsHost } from './map-questions.ts'
+import type { MapThings } from './map-things.ts'
 import { NewDoorQuestion } from './new-door-question.ts'
 import { roomMap } from './room-behind.ts'
 import { roomMade } from './room-made.ts'
@@ -23,17 +24,9 @@ export interface DoorVerbsHost extends MapQuestionsHost {
   readonly mapLists: Pick<MapLists, 'ready'>
   /** A room goes and comes back with the step that made it. */
   readonly madeWithSteps: Pick<MadeWithSteps, 'add'>
-  mapView(): Pick<
-    SceneEditorView,
-    | 'placeInlineObject'
-    | 'setPicking'
-    | 'showWay'
-    | 'doorAt'
-    | 'pointDoorAt'
-    | 'placementNow'
-    | 'reopenSheet'
-    | 'roomFor'
-  >
+  mapView(): Pick<SceneEditorView, 'placeInlineObject' | 'setPicking' | 'showWay' | 'reopenSheet' | 'roomFor'>
+  /** The things on the open map. */
+  things(): Pick<MapThings, 'door' | 'placement' | 'pointDoor'>
   select(placementId: string): void
   focusPlacement(mapId: string, placementId: string): void
   /** Bring what was painted on the open map into its data. */
@@ -55,11 +48,11 @@ export class DoorVerbs {
   /** Asks about a door as soon as it stands on the map, also about one that came with a piece. */
   readonly newDoor = new NewDoorQuestion({
     library: () => this._host.store.data?.entityLibrary ?? [],
-    placementNow: (placementId) => this._host.mapView().placementNow(placementId),
+    placementNow: (placementId) => this._host.things().placement(placementId),
     maps: () => this._host.store.mapDatas(),
     hasRoomToOffer: (placementId) => {
       const mapId = this._host.scenes.currentSceneId
-      const door = mapId && this._host.mapView().doorAt(placementId)
+      const door = mapId && this._host.things().door(placementId)
       return !!door && this._doors.wayOut(mapId, door) !== null && !!this._roomFor(mapId, door)?.belongs
     },
     show: (placementId, question) =>
@@ -110,7 +103,7 @@ export class DoorVerbs {
   retarget(mapId: string, placementId: string, targetMapId: string, tile: Tile): void {
     const { scenes, toasts } = this._host
     scenes.open(mapId, () => {
-      const isSet = this._host.mapView().pointDoorAt(placementId, targetMapId, tile)
+      const isSet = this._host.things().pointDoor(placementId, targetMapId, tile)
       toasts.showToast(isSet ? this._nowLeadsTo(targetMapId) : _('Could not set where this door leads'))
     })
   }
@@ -157,9 +150,9 @@ export class DoorVerbs {
 
   private _askerFor(placementId: string): (ArrivalAsker & { mapId: string; door: DoorInfo }) | null {
     const { scenes, toasts } = this._host
-    const view = this._host.mapView()
+    const things = this._host.things()
     const mapId = scenes.currentSceneId
-    const door = view.doorAt(placementId)
+    const door = things.door(placementId)
     if (!mapId || !door) return null
     return {
       mapId,
@@ -167,10 +160,10 @@ export class DoorVerbs {
       door,
       leave: () => {},
       answer: (answer) =>
-        answer.kind === 'arrival' && view.pointDoorAt(placementId, answer.mapId, answer.tile, answer.facing),
+        answer.kind === 'arrival' && things.pointDoor(placementId, answer.mapId, answer.tile, answer.facing),
       comeBack: (then) => {
         this._host.select(placementId)
-        view.reopenSheet()
+        this._host.mapView().reopenSheet()
         then()
       },
       reportCancelled: () => toasts.showToast(_('Left the door as it was')),

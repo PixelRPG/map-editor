@@ -23,7 +23,7 @@ const LARGE = 2000
 const LIMITS = {
   'apps/maker-gjs/src/services/project-store.ts': 2947,
   'apps/maker-gjs/src/widgets/application-window.ts': 3780,
-  'apps/maker-gjs/src/widgets/scene-editor-view.ts': 2615,
+  'apps/maker-gjs/src/widgets/scene-editor-view.ts': 2471,
   'packages/gjs/src/widgets/editor/event-action-list-editor.ts': 2421,
 }
 

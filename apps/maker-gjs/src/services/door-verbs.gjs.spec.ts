@@ -72,17 +72,19 @@ function setUp({ things = [] as ObjectPlacement[], inCave = [] as ObjectPlacemen
       joinNewestStep: (id: string, command: unknown) => say(`join ${id} ${command === taken}`),
     }),
     mapView: () => ({
-      placementNow: (id: string) => things.find((thing) => thing.id === id) ?? null,
-      doorAt: (id: string) => {
+      roomFor: () => ({ room: { name: 'Room', about: 'A bed', arrival: { x: 2, y: 3 } }, belongs: true }),
+    }),
+    things: () => ({
+      placement: (id: string) => things.find((thing) => thing.id === id) ?? null,
+      door: (id: string) => {
         const thing = things.find((one) => one.id === id)
         const teleport = thing?.overrides?.components?.[0]
         return thing ? { tile: { x: thing.tileX, y: thing.tileY }, definition: WAY, teleport } : null
       },
-      pointDoorAt: (id: string, mapId: string, { x, y }: { x: number; y: number }) => {
+      pointDoor: (id: string, mapId: string, { x, y }: { x: number; y: number }) => {
         say(`point ${id} at ${mapId} ${x},${y}`)
         return isStored
       },
-      roomFor: () => ({ room: { name: 'Room', about: 'A bed', arrival: { x: 2, y: 3 } }, belongs: true }),
     }),
     isFullView: () => false,
     refreshHistory: () => {},
