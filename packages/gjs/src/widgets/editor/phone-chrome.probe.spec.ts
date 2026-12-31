@@ -231,6 +231,20 @@ export default async () => {
       expect(finger.noKeys).toBe(finger.entries.length)
     })
 
+    await it('has nothing that ends the game of friends where Stop lay, after Stop with friends in', async () => {
+      for (const layout of ['phone', 'wide'] as const) {
+        const after = probe.afterStopWithFriends(layout)
+        console.log(`after Stop with friends in, ${layout}:`, JSON.stringify(after))
+        expect(after.stop.width).toBeGreaterThan(0)
+        expect(after.enders.filter((ender) => ender.onStop)).toStrictEqual([])
+        expect(['win.stop-for-all', 'window.close', 'app.quit', 'win.close-project']).not.toContain(after.secondTap)
+        // A child taps twice: on a phone the button for it is not in the pill at all.
+        const buttons = after.enders.filter((ender) => ender.action === 'win.stop-for-all').length
+        expect(buttons).toBe(layout === 'phone' ? 0 : 1)
+        expect([after.inMenu, after.frame]).toStrictEqual([true, true])
+      }
+    })
+
     await it('says how much of the map the bar at the top hides, and nothing where a door is asked for', async () => {
       const bar = probe.probePickBanner()
       expect(bar.round).toBeGreaterThan(44)

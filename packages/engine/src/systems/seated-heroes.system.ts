@@ -13,7 +13,7 @@ import { isBuiltInRun } from '../services/runtime-mode.ts'
 import { placeOf } from '../services/save-load.ts'
 import { restoreHero } from '../services/save-snapshot.ts'
 import { isHeld } from '../services/scene-life.ts'
-import { seatsOf } from '../services/seats.ts'
+import { isSeatedOverLine, seatsOf } from '../services/seats.ts'
 import { countWhoPlays } from '../services/who-plays.ts'
 import { EngineEvent } from '../types/index.ts'
 import { seatsOnMap } from '../utils/seats.ts'
@@ -42,6 +42,8 @@ export interface SeatedHeroesWorld extends HeroWorld {
  *
  * Whoever builds at this device while the others play on (`isBuiltInRun`) is away
  * in the same way: their hero is off the map, and back where it was when they play again.
+ * So is everybody else who sits at this device, whose keys are tools then: back beside
+ * the first, as after any time away.
  *
  * After `PlayerSystem`, which has to bring the first hero before it.
  */
@@ -80,10 +82,16 @@ export class SeatedHeroesSystem extends System {
     for (const hero of [...heroesIn(scene)]) {
       const playerId = whose(hero)
       const isMine = playerId === localPlayerId
-      if (isMine ? !isBuiltInRun(scene) : seats.some((seat) => seat.playerId === playerId)) continue
+      const sits = isMine || seats.some((seat) => seat.playerId === playerId)
+      if (sits && !this.buildsHere(scene, playerId)) continue
       takeHeroOff({ ...this.game, scene }, hero)
       if (isMine || hasSeat(scene, playerId)) waitFor(scene, playerId, true)
     }
+  }
+
+  /** Whether `playerId` sits at this device while it has the tools in the run: nobody plays for them then. */
+  private buildsHere(scene: Scene, playerId: string): boolean {
+    return isBuiltInRun(scene) && !isSeatedOverLine(scene.engine, playerId)
   }
 
   /** Whoever built here plays again, or the run is over: their hero is back. */
@@ -103,6 +111,7 @@ export class SeatedHeroesSystem extends System {
     }
     for (const { playerId } of seats) {
       if (playerId === localPlayerId || hasHeroInRun(scene, playerId) || this.game.isOnTheirWay?.(playerId)) continue
+      if (this.buildsHere(scene, playerId)) continue
       if ((mapWaitingFor(scene, playerId) ?? scene) === scene) this.bring(scene, playerId)
     }
   }

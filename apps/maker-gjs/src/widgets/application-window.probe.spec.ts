@@ -300,14 +300,17 @@ export default async () => {
 
     await it('has the tools and what says that a run is on, while one builds and friends play on', async () => {
       const editing = { tools: true, restart: false, stop: false, fabPlays: false }
+      const alone = { stopForAll: false, menuStopsForAll: false }
       for (const layout of ['wide', 'phone'] as const) {
         const isWide = layout === 'wide'
-        const playing = { tools: false, thingTool: true, frame: isWide, stop: !isWide, stopForAll: false }
+        const playing = { tools: false, thingTool: true, frame: isWide, stop: !isWide, ...alone }
         const { played, built, playedAgain, ended } = probe.chromeWhileBuildingInARun(layout)
         expect(played).toStrictEqual({ ...playing, restart: true, fabPlays: true })
-        expect(built).toStrictEqual({ ...editing, thingTool: false, frame: isWide, stopForAll: true })
+        // The pill of a phone had Stop in this place a moment ago: there the menu alone ends it for all.
+        const forAll = { frame: true, stopForAll: isWide, menuStopsForAll: true }
+        expect(built).toStrictEqual({ ...editing, thingTool: false, ...forAll })
         expect(playedAgain).toStrictEqual(played)
-        expect(ended).toStrictEqual({ ...editing, thingTool: true, frame: false, stopForAll: false })
+        expect(ended).toStrictEqual({ ...editing, thingTool: true, frame: false, ...alone })
       }
     })
 

@@ -102,7 +102,7 @@ export interface ChromeFlags {
   overflowButton: boolean
   /** ■ Stop in the context pill — phone only, because wide's Stop is the FAB itself. */
   stopButton: boolean
-  /** ■ in the context pill of somebody who builds in a run: it ends for the friends, too ({@link builtInRun}). */
+  /** ■ in the context pill of somebody who builds in a run, wide only: it ends for the friends, too ({@link builtInRun}). */
   stopForAllButton: boolean
   /** ↺ Restart beside it, in both layouts: the FAB has no second verb to spare. */
   restartButton: boolean
@@ -254,8 +254,12 @@ export function chromeFlags(stage: ChromeStage, layout: ChromeLayout, playing: b
  * The chrome of somebody who has the tools in a run that goes on for friends at other
  * devices (`isBuiltInRun`): all of `flags`, the editing chrome, and of the run what says
  * that it is on and what ends it for everybody. The Play FAB puts the tools away again.
- * A phone has no frame, so there the ■ alone says it.
+ *
+ * The ■ is in the pill of a wide screen only. On a phone the pill of a run has its Stop
+ * there, and the pill of the editor comes up in the same place when Stop is pressed: a
+ * second tap would end the game of every friend. There the "⋯" menu ends it, and the
+ * frame says that the run is on, which a phone that plays has no need of.
  */
 export function builtInRun(flags: ChromeFlags, layout: ChromeLayout): ChromeFlags {
-  return { ...flags, stopForAllButton: true, runBorder: layout !== 'phone' }
+  return { ...flags, stopForAllButton: layout !== 'phone', runBorder: true }
 }

@@ -2,21 +2,38 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { PaintTileCommand } from '../commands/paint-tile.command.ts'
+import { ControlLockComponent, DialogueStateComponent } from '../components/index.ts'
 import { EDIT_KIND, type EditWord, PLAY_VERSION } from '../play-line/messages.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { arriveAt } from '../services/hero-arrival.ts'
 import { heroOf } from '../services/heroes.ts'
+import { whoseTurn } from '../services/whose-turn.ts'
 import { livingMaps } from '../services/scene-life.ts'
 import { heardEdit } from '../sync/session-controller.ts'
+import type { ActionData } from '../types/data/ActionData.ts'
 import { EngineEvent } from '../types/index.ts'
 import { mapEventsOf } from '../utils/engine-bus.ts'
+import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import type { ProjectLoader } from './project-loader.ts'
+import { say } from './talk-rig.ts'
 import { GUEST, playTwo } from './two-devices-rig.ts'
 import { ME } from './two-heroes-rig.ts'
 
 type Rig = Awaited<ReturnType<typeof playTwo>>
 type Device = Rig['leader']
 const RIGHT = { moveX: 1, moveY: 0 }
+/** Somebody else at the keyboard of whoever leads. */
+const BESIDE = 'player-3'
+const QUESTION: ActionData = {
+  id: 'q',
+  type: 'ask',
+  prompt: 'Which one?',
+  options: [
+    { id: 'red', label: 'Red', actions: [say('Red it is')] },
+    { id: 'blue', label: 'Blue', actions: [say('Blue it is')] },
+  ],
+}
 /** Tiles by their number in the sheet of the rig. */
 const [GROUND, WATER, WALL] = [1, 2, 4]
 
@@ -38,6 +55,70 @@ async function walk(rig: Rig, ms = 600): Promise<number> {
   rig.guest.wish = {}
   await rig.pass(400)
   return (rig.tiles(rig.leader)[1]?.[0] ?? Number.NaN) - from
+}
+
+/** The guest goes through a door to `targetMapId`, from the map their hero is on at the leader. */
+async function throughDoor(rig: Rig, targetMapId: string): Promise<void> {
+  const from = livingMaps(rig.leader.game.scene().engine).find((map) => heroOf(map, GUEST))
+  const door = { targetMapId, targetTileX: 6, targetTileY: 6, playerId: GUEST }
+  if (from) mapEventsOf(from)?.emit(EngineEvent.TELEPORT_REQUESTED, door)
+  // The map comes when it comes, and the clock here is the rig's: no more than ten seconds of it.
+  for (let i = 0; i < 100 && rig.guest.game.engine.currentMapId !== targetMapId; i++) await rig.pass(100)
+  await rig.pass(600)
+}
+
+/** An engine of the app hears a door itself; the one of the rig is put together by hand. */
+function hearDoors({ leader }: Rig): void {
+  const { engine } = leader.game
+  const { loader } = engine as unknown as { loader: ProjectLoader }
+  engine.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => loader.teleport(door))
+}
+
+/**
+ * The leader stands before somebody who is made of `components`, and asks them. The friend
+ * is in another corner of the map, or on another map: the talk is none of theirs.
+ */
+async function asked(components: readonly unknown[], { hasEconomy = false, friendIn = 'room' } = {}) {
+  const rig = await playTwo({ things: [{ id: 'olaf', at: [8, 5], components }], hasEconomy })
+  hearDoors(rig)
+  const scene = rig.leader.game.scene()
+  const world = { scene, mapResource: scene.mapResource, events: scene.mapEvents }
+  const [mine, theirs] = [rig.hero(rig.leader, ME), rig.hero(rig.leader, GUEST)]
+  if (mine) arriveAt(world, mine, { tileX: 7, tileY: 5, facing: 'right' })
+  if (theirs) arriveAt(world, theirs, { tileX: 2, tileY: 2, facing: 'down' })
+  await rig.pass(500)
+  if (friendIn !== 'room') await throughDoor(rig, friendIn)
+  const press = async (one: Device) => {
+    one.wish = { actionHeld: true }
+    await rig.pass(150)
+    one.wish = {}
+    await rig.pass(600)
+  }
+  await press(rig.leader)
+  return {
+    ...rig,
+    press,
+    /** Whether a box is open at the leader and at the guest. */
+    boxes: () =>
+      [rig.leader, rig.guest].map(({ game }) => SessionState.get(game.scene(), DialogueStateComponent) !== null),
+    isLocked: () => SessionState.get(scene, ControlLockComponent) !== null,
+    /** Who reads on in it, as the leader has it. */
+    turn: () => whoseTurn(scene),
+    /** The friend walks down for a moment. Returns how many tiles that was at the leader. */
+    async stroll() {
+      const map = () => livingMaps(scene.engine).find((one) => heroOf(one, GUEST))
+      const y = () => {
+        const hero = map() && heroOf(map() as typeof scene, GUEST)
+        return hero ? Math.round(hero.pos.y / 16) : Number.NaN
+      }
+      const from = y()
+      rig.guest.wish = { moveX: 0, moveY: 1 }
+      await rig.pass(600)
+      rig.guest.wish = {}
+      await rig.pass(400)
+      return y() - from
+    },
+  }
 }
 
 export default async () => {
@@ -81,6 +162,97 @@ export default async () => {
       expect(rig.tiles(rig.guest)[0]).toStrictEqual(mine)
     })
 
+    await it('takes everybody at the keyboard of whoever builds off the map, and has them back with Play', async () => {
+      const rig = await playTwo()
+      const { engine } = rig.leader.game
+      engine.setSeats([
+        { playerId: ME, source: { kind: 'keyboard', part: 'left' } },
+        ...engine.seats.slice(1),
+        { playerId: BESIDE, source: { kind: 'keyboard', part: 'right' } },
+      ])
+      await rig.pass(400)
+      const here = (playerId: string) => [rig.leader, rig.guest].map((one) => rig.hero(one, playerId) !== null)
+      expect(here(BESIDE)).toStrictEqual([true, true])
+      engine.buildInRun(true)
+      await rig.pass(400)
+      // Their keys are tools now: nobody could step aside for them.
+      expect([here(ME), here(BESIDE), here(GUEST)]).toStrictEqual([
+        [false, false],
+        [false, false],
+        [true, true],
+      ])
+      expect(await walk(rig)).toBeGreaterThan(1)
+      expect([here(ME), here(BESIDE)]).toStrictEqual([
+        [false, false],
+        [false, false],
+      ])
+      engine.buildInRun(false)
+      await rig.pass(400)
+      expect([here(ME), here(BESIDE)]).toStrictEqual([
+        [true, true],
+        [true, true],
+      ])
+    })
+
+    for (const [what, components, hasEconomy] of [
+      ['a talk', [{ type: 'actions', actions: [say('Hello'), say('Bye')] }], false],
+      ['a question', [{ type: 'actions', actions: [QUESTION] }], false],
+      [
+        'a shop',
+        [
+          { type: 'actions', actions: [] },
+          { type: 'shop', stock: [] },
+        ],
+        true,
+      ],
+    ] as const) {
+      await it(`hands ${what} of whoever builds to a friend on that map, who ends it and walks on`, async () => {
+        const rig = await asked([{ type: 'trigger', on: 'action-button' }, ...components], { hasEconomy })
+        const { engine } = rig.leader.game
+        expect([rig.boxes(), rig.isLocked(), rig.turn()]).toStrictEqual([[true, true], true, ME])
+        engine.buildInRun(true)
+        await rig.pass(400)
+        // They were in another corner and had no part in it: it is theirs only because the leader builds.
+        expect(rig.turn()).toBe(GUEST)
+        for (let i = 0; i < 8 && rig.isLocked(); i++) await rig.press(rig.guest)
+        expect([rig.boxes(), rig.isLocked()]).toStrictEqual([[false, false], false])
+        expect(await rig.stroll()).toBeGreaterThan(1)
+        engine.buildInRun(false)
+        await rig.pass(400)
+        expect([rig.tiles(rig.leader)[0], rig.boxes()]).toStrictEqual([
+          [7, 5],
+          [false, false],
+        ])
+      })
+    }
+
+    await it('keeps a talk for whoever builds while the last friend is on another map, and holds nobody', async () => {
+      const rig = await asked(
+        [
+          { type: 'trigger', on: 'action-button' },
+          { type: 'actions', actions: [say('Hello'), say('Bye')] },
+        ],
+        { friendIn: 'cave' },
+      )
+      const { engine } = rig.leader.game
+      expect([rig.boxes()[0], rig.turn(), rig.guest.game.engine.currentMapId]).toStrictEqual([true, ME, 'cave'])
+      engine.buildInRun(true)
+      await rig.pass(400)
+      // Nobody who could read it sees it, so it is nobody else's.
+      expect([rig.boxes()[0], rig.turn()]).toStrictEqual([true, ME])
+      await rig.press(rig.guest)
+      expect(rig.boxes()[0]).toBe(true)
+      expect(await rig.stroll()).toBeGreaterThan(1)
+      // The friend comes to the map of the talk: now it is theirs to end.
+      await throughDoor(rig, 'room')
+      expect([rig.turn(), rig.boxes()]).toStrictEqual([GUEST, [true, true]])
+      for (let i = 0; i < 8 && rig.isLocked(); i++) await rig.press(rig.guest)
+      expect([rig.boxes(), rig.isLocked()]).toStrictEqual([[false, false], false])
+      engine.buildInRun(false)
+      await rig.pass(400)
+      expect(rig.tiles(rig.leader)[0]).toStrictEqual([7, 5])
+    })
+
     await it('shows a stroke and its undo on the screen of the friend at once', async () => {
       const rig = await playTwo({ canPaint: true })
       const { engine } = rig.leader.game
@@ -120,18 +292,8 @@ export default async () => {
       const rig = await playTwo({ canPaint: true })
       const { engine } = rig.leader.game
       const there = [8, 3] as const
-      // An engine of the app hears a door itself; the one of the rig is put together by hand.
-      const { loader } = engine as unknown as { loader: ProjectLoader }
-      engine.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => loader.teleport(door))
-      /** The guest goes through a door, from the map their hero is on at the leader. */
-      const goTo = async (targetMapId: string) => {
-        const from = livingMaps(rig.leader.game.scene().engine).find((map) => heroOf(map, GUEST))
-        const door = { targetMapId, targetTileX: 6, targetTileY: 6, playerId: GUEST }
-        if (from) mapEventsOf(from)?.emit(EngineEvent.TELEPORT_REQUESTED, door)
-        // The map comes when it comes, and the clock here is the rig's: no more than ten seconds of it.
-        for (let i = 0; i < 100 && rig.guest.game.engine.currentMapId !== targetMapId; i++) await rig.pass(100)
-        await rig.pass(600)
-      }
+      hearDoors(rig)
+      const goTo = (targetMapId: string) => throughDoor(rig, targetMapId)
       await goTo('cave')
       expect([rig.guest.game.engine.currentMapId, engine.currentMapId]).toStrictEqual(['cave', 'room'])
       engine.buildInRun(true)
@@ -150,15 +312,11 @@ export default async () => {
     await it('keeps the hero of whoever builds off a map that a friend opens meanwhile', async () => {
       const rig = await playTwo({ canPaint: true })
       const { engine } = rig.leader.game
-      const { loader } = engine as unknown as { loader: ProjectLoader }
-      engine.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => loader.teleport(door))
+      hearDoors(rig)
       const [mine] = rig.tiles(rig.leader)
       engine.buildInRun(true)
       await rig.pass(200)
-      const door = { targetMapId: 'cave', targetTileX: 6, targetTileY: 6, playerId: GUEST }
-      mapEventsOf(rig.leader.game.scene())?.emit(EngineEvent.TELEPORT_REQUESTED, door)
-      for (let i = 0; i < 100 && rig.guest.game.engine.currentMapId !== 'cave'; i++) await rig.pass(100)
-      await rig.pass(600)
+      await throughDoor(rig, 'cave')
       const maps = livingMaps(rig.leader.game.scene().engine)
       expect([maps.length, maps.some((map) => heroOf(map, ME)), rig.tiles(rig.guest)[0]]).toStrictEqual([
         2,

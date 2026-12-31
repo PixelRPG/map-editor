@@ -9,12 +9,16 @@ import { whose } from './hero-arrival.ts'
 import { heroesIn, heroOf, sitsOut } from './heroes.ts'
 import { hasKeyboard } from './keyboard-seen.ts'
 import { looksOn } from './looks-on.ts'
+import { isBuiltInRun } from './runtime-mode.ts'
 import { isSeatedOverLine, nameOfPlayer, seatsOf } from './seats.ts'
 
 /**
  * The player who reads on, answers and skips now; `null` = anybody may. While
  * the one whose turn it is has stopped playing, sits out or their gamepad is gone,
- * it is the first who can play. So it is with somebody at another device nothing comes from.
+ * it is the first who can play. So it is with somebody at another device nothing comes from,
+ * and with everybody at this one while it builds in the run (`isBuiltInRun`): their keys
+ * are tools then, and a friend on this map must not wait for them. With no friend on it
+ * the turn stays theirs, for nobody else sees the box.
  */
 export function whoseTurn(scene: Scene): string | null {
   const playerId = SessionState.get(scene, TurnComponent)?.playerId ?? null
@@ -24,11 +28,15 @@ export function whoseTurn(scene: Scene): string | null {
   const seats = looksOn(scene) ? [] : seatsOf(engine)
   const theirs = seats.find((seat) => seat.playerId === playerId)
   const isResting = (who: string) => heroesIn(scene).some((hero) => whose(hero) === who && sitsOut(hero))
+  const isBuilt = isBuiltInRun(scene)
   const canGoOn = (seat: (typeof seats)[number]) =>
-    !isResting(seat.playerId) && canPlay(seats, seat, hasKeyboard(engine))
+    !isResting(seat.playerId) && !(isBuilt && seat.source.kind !== 'line') && canPlay(seats, seat, hasKeyboard(engine))
   // Without a seat here they are alone, or play at a device of their own, as long as they have a hero.
   if (theirs ? canGoOn(theirs) : heroOf(scene, playerId)?.isActive) return playerId
   const isElsewhere = theirs?.source.kind === 'line'
+  if (isBuilt && theirs && !isElsewhere) {
+    return seats.find((seat) => canGoOn(seat) && heroOf(scene, seat.playerId)?.isActive)?.playerId ?? playerId
+  }
   return isElsewhere || isShared(seats) ? (seats.find(canGoOn)?.playerId ?? null) : null
 }
 

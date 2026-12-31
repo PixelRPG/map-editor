@@ -733,6 +733,90 @@ export function probeSelectionRow(isDoor = false): {
   return result
 }
 
+/** What ends the game of friends who play on, when whoever leads has the tools in their run. */
+const ENDS_FOR_ALL: readonly string[] = ['win.stop-for-all', 'window.close', 'app.quit', 'win.close-project']
+
+/** A control that {@link ENDS_FOR_ALL}, and whether it lies on the place Stop had. */
+export interface Ender {
+  action: string
+  onStop: boolean
+}
+
+/** Every control below `widget` that is on the screen and bound to one of `actions`. */
+function boundTo(widget: Gtk.Widget, actions: readonly string[], out: Gtk.Widget[] = []): Gtk.Widget[] {
+  if (!widget.get_mapped()) return out
+  const action = (widget as Partial<Gtk.Actionable>).get_action_name?.()
+  if (action && actions.includes(action)) out.push(widget)
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) boundTo(child, actions, out)
+  return out
+}
+
+/** The action of whatever lies at a point of `editor`; `null` = nothing to press. */
+function actionAt(editor: SceneEditor, x: number, y: number): string | null {
+  for (let at = editor.pick(x, y, Gtk.PickFlags.DEFAULT); at && at !== editor; at = at.get_parent()) {
+    const action = (at as Partial<Gtk.Actionable>).get_action_name?.()
+    if (action) return action
+  }
+  return null
+}
+
+/**
+ * Somebody plays with friends in, presses Stop and has the tools in the run. Reports where Stop
+ * lay, every control that would end the game of the friends and whether it lies there now,
+ * what a second tap in the same place would press, and what else says and ends the run.
+ */
+export function afterStopWithFriends(layout: 'phone' | 'wide'): {
+  stop: { x: number; y: number; width: number; height: number }
+  enders: Ender[]
+  secondTap: string | null
+  inMenu: boolean
+  frame: boolean
+} {
+  loadPackageStyles()
+  // One close button, as GNOME has it: it is in the pill of the editor, and it ends the game, too.
+  Gtk.Settings.get_default()?.set_property('gtk-decoration-layout', ':close')
+  const editor = new SceneEditor()
+  const [width, height] = layout === 'phone' ? [editor._ladder.width_request, 640] : [1000, 700]
+  const window = new Gtk.Window({ default_width: width, default_height: height, decorated: false })
+  window.set_child(editor)
+  editor.setLayout(layout)
+  populate(editor)
+  window.present()
+  pumpUntil(() => editor.get_mapped() && editor.get_width() > 0, 'run chrome window')
+  editor.setPlaying(true)
+  // The stop of a run: in the pill of a phone, the FAB itself on a wide screen.
+  const stopButton = boundTo(editor, ['win.play'])[0]
+  pumpUntil(() => (stopButton?.get_width() ?? 0) > 0, 'the stop of a run')
+  const stop = boundsIn(stopButton, editor)
+  if (!stop) throw new Error('The stop of a run has no place')
+  // As the page does it when Stop is pressed with friends in.
+  editor.setBuiltInRun(true)
+  editor.setPlaying(false)
+  pumpUntil(() => editor._editing_handle.get_mapped() && editor._overflow_button.get_width() > 0, 'the tools in a run')
+  const enders = boundTo(editor, ENDS_FOR_ALL).map((ender) => {
+    const at = boundsIn(ender, editor)
+    return { action: (ender as unknown as Gtk.Actionable).get_action_name() ?? '', onStop: !!at?.intersection(stop)[0] }
+  })
+  const entries: string[] = []
+  const read = (model: Gio.MenuModel | null): void => {
+    for (let i = 0; model && i < model.get_n_items(); i++) {
+      const action = model.get_item_attribute_value(i, 'action', null)?.get_string()[0]
+      if (action) entries.push(action)
+      read(model.get_item_link(i, 'section'))
+    }
+  }
+  read(editor._overflow_button.get_menu_model())
+  const result = {
+    stop: { x: stop.get_x(), y: stop.get_y(), width: stop.get_width(), height: stop.get_height() },
+    enders,
+    secondTap: actionAt(editor, stop.get_x() + stop.get_width() / 2, stop.get_y() + stop.get_height() / 2),
+    inMenu: entries.includes('win.stop-for-all'),
+    frame: editor._run_frame.get_visible(),
+  }
+  window.destroy()
+  return result
+}
+
 function phoneEditor(width?: number): { editor: SceneEditor; window: Gtk.Window; floorPx: number } {
   loadPackageStyles()
   const editor = new SceneEditor()
