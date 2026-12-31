@@ -1,3 +1,4 @@
+import { HudStateComponent } from '../components/hud-state.component.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { Engine } from '../engine.ts'
 import { playersOf } from '../game-systems/how-many-players.ts'
@@ -6,6 +7,7 @@ import { captureSnapshot } from '../services/save-snapshot.ts'
 import { newPlayerId, type Seat, type SeatSource } from '../services/seats.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import { EngineEvent, type ProjectLoadOptions } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
 import { FRAME_MS, HandClock } from './hand-clock.ts'
 import { knownIn, type Moment, momentAsSave } from './moment.ts'
 import { lettersOf, type PlaceHero, type PlaceLetters } from './scene-letters.ts'
@@ -47,6 +49,7 @@ const OTHER_SOURCES: readonly SeatSource[] = [
  */
 export class Stage {
   private readonly clock: HandClock
+  private passed = 0
 
   /** Use {@link openStage}. */
   constructor(
@@ -113,8 +116,14 @@ export class Stage {
   async pass(ms: number): Promise<void> {
     for (let left = ms; left > 0; left -= FRAME_MS) {
       this.clock.step()
+      this.passed += FRAME_MS
       await this.engine.whenSettled()
     }
+  }
+
+  /** How much of the game has gone by on this stage. */
+  get passedMs(): number {
+    return this.passed
   }
 
   /** What the player sees, or some tiles of the map without hearts, buttons and text box. */
@@ -128,6 +137,16 @@ export class Stage {
   /** The map the hero is on in letters, or some tiles of it. */
   tell(area?: TileArea): PlaceLetters {
     return lettersOf(this.scene, this.project, area)
+  }
+
+  /** What stands in words on the screen beside the text box: what a button does now, news, a hint. */
+  words(): string[] {
+    const values = [...(SessionState.get(this.scene, HudStateComponent)?.values.values() ?? [])]
+    return values.flatMap((value) => {
+      if (typeof value === 'string') return [value]
+      if (typeof value !== 'object') return []
+      return 'text' in value ? [value.text] : 'lines' in value ? value.lines.map(({ text }) => text) : []
+    })
   }
 
   /** This moment, to {@link begin} from it again. */
@@ -150,7 +169,8 @@ export class Stage {
     return data
   }
 
-  private get scene(): MapScene {
+  /** The map the run is on. */
+  get scene(): MapScene {
     const scene = this.engine.excalibur.currentScene
     if (!(scene instanceof MapScene)) throw new StageError('No map is on the stage')
     return scene

@@ -29,19 +29,37 @@ Since Excalibur draws with another half of its code than on the screen, the two 
 
 ## A place in letters
 
-`tell` says all that the picture shows, for whoever cannot see it: one letter for each tile, who stands where and what they are, which houses and trees are painted there, where the doors lead, what was put there and is not there at this moment, and which ground nobody gets to on foot now. The signs are in `place-signs.ts`: `@` the hero, `D` a door, `#` a wall, `=` one walks behind something, small letters for grounds and capital ones for people and things.
+`tell` says all that the picture shows, for whoever cannot see it: one letter for each tile, who stands where and what they are, which houses and trees are painted there, where the doors lead, what somebody carries and what lies there because it was dropped, what was put there and is not there at this moment, and which ground nobody gets to on foot now. The signs are in `place-signs.ts`: `@` the hero, `D` a door, `#` a wall, `=` one walks behind something, small letters for grounds and capital ones for people and things.
 
-It is data. How it is put into words is up to who asks.
+It is data. How it is put into words is up to who asks. `words` says what else is written on the screen: what the button does now, news, a hint.
+
+## Hands
+
+`StageHands` plays on a stage as a child does: they walk to somebody, talk, choose an answer, hit, go through a door. Nothing is done past the game: the hero is led by the walk after a tap (`services/tap-way.ts`, the same for a finger and for these hands), everything else is a key that goes down and comes up. So what one of them cannot do, a child cannot do either, and the other way round.
+
+```ts
+const hands = new StageHands(stage)
+await hands.use('p-granny')     // walks there and talks
+hands.said                      // all that stood in the text box
+hands.choice                    // what is asked now, with its answers
+await hands.choose(0)
+```
+
+- **Texts are read at once, a question waits.** While something waits to be chosen nothing else can be done.
+- **What cannot be done is a `StuckError`**, and the run goes on from where it is. `wayTo` says how near one gets.
+- A tap sees 30 tiles far. A longer way is looked for over the whole map (`way-on-map.ts`) and walked in parts.
+- The end of a run and its pages go by the clock on the wall, so the hands wait for that there.
+- One hero is led. With several players the others stand still, and the picture they share holds the first one back.
 
 ## What it does not do
 
-- Nothing sounds, and nobody presses anything: a stage has no hands yet. What needs one goes through `stage.engine`.
+- Nothing sounds.
 - Water and other ground that moves is always in the first of its pictures.
 - `outOfReach` is about now. Whether the story opens the way later is what the Checkup asks (`apps/maker-gjs/src/services/reach/`).
 - Players at other devices: with several, all sit at this one.
 
 ## Where this is implemented
 
-- `packages/engine/src/stage/`: `stage.ts` (`openStage`, `Stage`), `moment.ts`, `scene-picture.ts`, `scene-letters.ts`, `painted-things.ts`, `place-reach.ts`, `thing-role.ts`, `place-signs.ts`, `stage-canvas.ts`, `hand-clock.ts`
+- `packages/engine/src/stage/`: `stage.ts` (`openStage`, `Stage`), `moment.ts`, `scene-picture.ts`, `scene-letters.ts`, `painted-things.ts`, `place-reach.ts`, `thing-role.ts`, `place-signs.ts`, `stage-canvas.ts`, `hand-clock.ts`, `stage-hands.ts`, `way-on-map.ts`
 - `BakedChunksComponent.budgetMs`: the ground of a stage is baked at once
-- Specs: `stage/stage.spec.ts` (played on `harvest`; GJS, Node has no canvas), `stage/stage-words.spec.ts`, `packages/gjs/src/widgets/engine/stage-beside-screen.probe.spec.ts` (needs a display; `PIXELRPG_STAGE_PNG=<folder>` keeps both pictures)
+- Specs: `stage/stage.spec.ts` (played on `harvest`; GJS, Node has no canvas), `stage/stage-words.spec.ts`, `stage/stage-hands.spec.ts` (plays the whole of `harvest` to its last page), `packages/gjs/src/widgets/engine/stage-beside-screen.probe.spec.ts` (needs a display; `PIXELRPG_STAGE_PNG=<folder>` keeps both pictures)

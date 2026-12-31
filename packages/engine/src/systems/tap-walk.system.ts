@@ -24,10 +24,8 @@ import { PlayerActorComponent, PlayerComponent } from '../components/player-acto
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { type TapTarget, TapWalkComponent } from '../components/tap-walk.component.ts'
-import { TeleportComponent } from '../components/teleport.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
-import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { WayMarkComponent } from '../components/way-mark.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actionTargets } from '../services/action-target.ts'
@@ -35,15 +33,13 @@ import { actorFoot, type FootPoint, type TileCoord } from '../services/actor-til
 import { depthSpan, depthZ } from '../services/depth-sort.ts'
 import { worldUnder } from '../services/play-camera.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
-import type { FootBox } from '../services/round-corner.ts'
 import { whoGoes } from '../services/door-taken.ts'
 import { areHandsTaken, whenMenuOverRunTurns } from '../services/menu-state.ts'
 import { actionWord } from '../services/action-word.ts'
-import { cornersToTalk } from '../services/way-to-talk.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { deedOf, tappedThing, tileOf } from '../services/tapped-thing.ts'
-import { adjacentTile, triggerAt } from '../services/trigger-at.ts'
-import { findWay } from '../services/walk-way.ts'
+import { doorTiles, planTapWay } from '../services/tap-way.ts'
+import { adjacentTile } from '../services/trigger-at.ts'
 import { wayMarkGraphic, type WayMarkPicture } from '../services/way-mark.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -243,45 +239,7 @@ export class TapWalkSystem extends System {
   // ── the way ───────────────────────────────────────────────────────
 
   private plan(hero: Actor, walk: TapWalkComponent): TileCoord {
-    const doors = this.doors()
-    const feet = this.box(hero)
-    const way = findWay({
-      map: this.mapResource,
-      feet,
-      goal: walk.goal,
-      beside: walk.target !== null,
-      isInWall: hero.get(PlayerActorComponent)?.isInWall ?? false,
-      isAvoided: (tileX, tileY) => doors.has(`${tileX},${tileY}`),
-    })
-    walk.arrives = way.arrives
-    // As near as they are already is no way.
-    const here = this.tileUnder(hero)
-    const goesOn = here.tileX !== way.end.tileX || here.tileY !== way.end.tileY
-    const corners = walk.target?.deed === 'use' ? cornersToTalk(this.mapResource, feet, way, walk.goal) : way.corners
-    walk.corners = way.arrives || goesOn ? [...corners] : []
-    walk.plannedMs = 0
-    walk.heldUpMs = 0
-    return way.end
-  }
-
-  private box(hero: Actor): FootBox {
-    const { x, y } = actorFoot(hero, this.feet)
-    const { width, height } = hero.collider.bounds
-    return { x, y, halfX: width / 2, halfY: height / 2 }
-  }
-
-  /** Where one is taken elsewhere by a step. */
-  private doors(): Set<string> {
-    const doors = new Set<string>()
-    for (const thing of this.triggers?.entities ?? []) {
-      const at = thing.get(TileTransformComponent)
-      if (!at || !triggerAt(thing, at.tileX, at.tileY, 'walk-onto')) continue
-      const leads =
-        thing.get(TeleportComponent)?.targetMapId ||
-        thing.get(EventActionsComponent)?.actions.some(({ type }) => type === 'teleport')
-      if (leads) doors.add(`${at.tileX},${at.tileY}`)
-    }
-    return doors
+    return planTapWay(this.mapResource, hero, walk, doorTiles(this.triggers?.entities ?? []))
   }
 
   private lead(
@@ -364,13 +322,18 @@ export class TapWalkSystem extends System {
     return speed * (hero.get(GroundEffectComponent)?.speedFactor ?? 1)
   }
 
-  /** Beside an enemy but not in line with them: go into line. */
+  /** On the tile beside an enemy, but out of line with them or at its far end: go into line, then nearer. */
   private lineUp(hero: Actor, { target, arrives, corners }: TapWalkComponent): void {
     if (corners.length > 0 || !arrives || target?.deed !== 'strike') return
+    const { width, height } = this.size()
     const from = actorFoot(hero, this.feet)
     const to = actorFoot(target.thing as Actor)
     const isAcross = Math.abs(to.x - from.x) > Math.abs(to.y - from.y)
-    corners.push(isAcross ? { x: from.x, y: to.y } : { x: to.x, y: from.y })
+    const isInLine = Math.abs(isAcross ? to.y - from.y : to.x - from.x) <= ARRIVED_PX
+    const beside = isAcross
+      ? { x: to.x - Math.sign(to.x - from.x) * width, y: to.y }
+      : { x: to.x, y: to.y - Math.sign(to.y - from.y) * height }
+    corners.push(isInLine ? beside : isAcross ? { x: from.x, y: to.y } : { x: to.x, y: from.y })
   }
 
   // ── what is there ─────────────────────────────────────────────────

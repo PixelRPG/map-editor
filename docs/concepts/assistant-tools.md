@@ -20,6 +20,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 |---|---|
 | `look_at_game` | the game on one page: its maps, where each leads, who is there; and its lists: things, flags, items, tasks, words |
 | `look_at_place` | a map at a moment of the story, a letter for each tile: who stands where and does what, where doors lead, what is painted there, who is not there now, what nobody reaches |
+| `play` | the game played deed by deed, and after each what was said, what is asked and what is different |
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared |
 | `draw` | one step on a paper, and what became of it |
 | `make_set` | the 12 steps of a walk out of three views, or the 47 pieces of a ground out of two |
@@ -30,6 +31,13 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 `look_at_game` reads what is in the files and plays nothing, so it says **when** somebody is there (`Only while cake-begun and not feast-on`), and `look_at_place` who is there at one such moment. Its lists are those of the maker's own pages (`findFlagUsages`, `findItemUsages`, `textPlaces`, `findArrivals`), so both name the same places. What somebody forgot is in capitals: a flag nobody sets, a map nothing leads to, a word that is missing in a language.
 
 `look_at_place` plays nothing either: it begins a run at the moment one names (`flags`, `has`, `gold`, `at`, as `Moment` of the [stage](stage.md)), looks once and ends it. A part of the map keeps the numbers of the whole. Things and people are told with their ids, for the next call.
+
+`play` takes what a child would do, a line each: `"talk Granny"`, `"choose 1"`, `"go kitchen"`, `"hit Pea"`, `"look"`. The hands of the [stage](stage.md#hands) do it, so nothing works here that would not work for a player.
+
+- **It answers with a story**: who said what, `ASKS:` with the numbers of the answers, `+ flour`, `cake-begun is true`, who came and who is gone. With `look` also what is around the hero and what is written on the screen, and for whoever sees pictures the screen itself.
+- **The first deed that cannot be done ends it** and says why, and what there is instead: the way ends at a gate, the forest is behind the village, nobody here is called that.
+- **What no game could do is refused before anything is played**: a word that is no deed, a map there is not.
+- **Where it ended is kept** (`moments.ts`), beside the papers and not among the saves of a player. `from` goes on there, also in `look_at_place`. What waits to be chosen is in no save, so such a moment is from before it.
 
 ## The game is open in the maker at the same time
 
@@ -56,7 +64,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 ## Where this is implemented
 
 - `packages/drawing`: letters, shapes, materials, walk, ground, checks (`checks.ts`), pictures put together (`montage.ts`). Pure, for the page of people as well.
-- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts` and `condition-words.ts` (the game in words), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
+- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts` and `condition-words.ts` (the game in words), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
 - `apps/maker-gjs/src/assistant.ts` is the program, `scripts/assistant.mjs` starts it from the workspace.
 
 ## Tracker
@@ -72,4 +80,6 @@ The better answer comes later: the open app takes the picture over the bus and k
 | The credits say that a model helped | planned |
 | In the installed app, with a switch | planned; the program is built and not shipped |
 | Reading a whole game (`look_at_game`) and a map at any moment of its story (`look_at_place`) | landed |
-| Playing, checking; making maps, people and talks | planned |
+| Playing (`play`), with one hero | landed |
+| Playing with several, each led | planned |
+| Checking; making maps, people and talks | planned |

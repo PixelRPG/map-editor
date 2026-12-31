@@ -1,5 +1,7 @@
 import { Actor } from 'excalibur'
 
+import { CarriesComponent } from '../components/carries.component.ts'
+import { DroppedThingComponent } from '../components/dropped-thing.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
@@ -15,6 +17,7 @@ import { isTileOpen } from '../services/tile-entry.ts'
 import { picturesAt } from '../services/tile-surface.ts'
 import type { Facing } from '../types/data/index.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
+import { playedText } from '../types/data/LocalizedText.ts'
 import type { ObjectPlacement } from '../types/data/ObjectPlacement.ts'
 import { type PaintedThing, paintedIn } from './painted-things.ts'
 import { givenLetters, SIGNS } from './place-signs.ts'
@@ -45,6 +48,8 @@ export interface PlaceHero {
   readonly x: number
   readonly y: number
   readonly facing: Facing
+  /** What they have over the head, and is on no tile meanwhile. */
+  readonly carries: Pick<PlaceThing, 'id' | 'name'> | null
 }
 
 /**
@@ -78,7 +83,7 @@ export function lettersOf(scene: MapScene, project: GameProjectData, area?: Tile
   const shown = area ?? whole
   const isShown = ({ x, y }: At) =>
     x >= shown.x && y >= shown.y && x < shown.x + shown.columns && y < shown.y + shown.rows
-  const heroes = heroesOf(scene, mapData)
+  const heroes = heroesOf(scene, project)
   const doors = Map.groupBy(findArrivals(project, [mapData]), ({ from }) => from?.placementId)
   const placed = placementsOf(scene, project, mapData.objectPlacements ?? [])
   const reach = reachIn(mapResource, whole, heroes, (x, y) =>
@@ -104,7 +109,7 @@ export function lettersOf(scene: MapScene, project: GameProjectData, area?: Tile
     heroes: heroes.filter(isShown),
     painted: paintedIn(mapResource, shown),
     things,
-    away: placed.away.filter(isShown),
+    away: placed.away.filter((thing) => isShown(thing) && !heroes.some(({ carries }) => carries?.id === thing.id)),
     outOfReach: reach.left,
   }
 }
@@ -136,11 +141,20 @@ function withThings(
   return rows.map((row, r) => [...row].map((sign, c) => above.get(`${left + c},${top + r}`) ?? sign).join(''))
 }
 
-function heroesOf(scene: MapScene, { tileWidth, tileHeight }: MapResource['mapData']): PlaceHero[] {
+function heroesOf(scene: MapScene, { entityLibrary = [] }: GameProjectData): PlaceHero[] {
+  const { tileWidth, tileHeight, objectPlacements = [] } = scene.mapResource.mapData
+  const carriedBy = (hero: Actor) => {
+    const id = hero.get(CarriesComponent)?.thing.get(PlacementIdComponent)?.id
+    const placement = objectPlacements.find((one) => one.id === id)
+    return placement
+      ? { id: placement.id, name: resolvePlacementDefinition(placement, entityLibrary)?.name ?? '' }
+      : null
+  }
   return heroesIn(scene).map((hero, i) => {
     const { tileX, tileY } = actorTile(hero.pos.x, hero.pos.y, actorFootOffset(hero), tileWidth, tileHeight)
     const facing = hero.get(PlayerActorComponent)?.facing ?? 'down'
-    return { playerId: whose(hero), letter: i === 0 ? SIGNS.hero : String(i + 1), x: tileX, y: tileY, facing }
+    const letter = i === 0 ? SIGNS.hero : String(i + 1)
+    return { playerId: whose(hero), letter, x: tileX, y: tileY, facing, carries: carriedBy(hero) }
   })
 }
 
@@ -165,7 +179,19 @@ function placementsOf(scene: MapScene, project: GameProjectData, placements: rea
     const thing = { id: placement.id, name: definition.name, x: tileX, y: tileY, role: roleOf(definition, project) }
     ;(tiles.has(placement.id) ? there : away).push(thing)
   }
-  return { there, away }
+  return { there: [...there, ...droppedOn(scene, project)], away }
+}
+
+/** What an enemy let fall or a broken thing had in it. It lies there, and is in no file. */
+function droppedOn(scene: MapScene, { entityLibrary = [], items, languages }: GameProjectData): Placed[] {
+  return scene.world.entities.flatMap((entity) => {
+    const thing = entity.get(DroppedThingComponent)?.thing
+    if (!thing) return []
+    const { id, itemId, tileX: x, tileY: y } = thing
+    const item = items?.find((one) => one.id === itemId)?.name
+    const name = entityLibrary.find((one) => one.id === itemId)?.name ?? playedText(item, languages, undefined)
+    return [{ id, name: name || itemId, x, y, role: ThingRole.Item }]
+  })
 }
 
 /** What is painted there and where one can go, row by row. */

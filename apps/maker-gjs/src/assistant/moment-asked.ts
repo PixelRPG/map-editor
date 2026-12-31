@@ -1,13 +1,15 @@
-import type { FlagValue, GameProjectData } from '@pixelrpg/engine'
+import type { FlagValue, GameProjectData, SaveFile } from '@pixelrpg/engine'
 import type { Moment } from '@pixelrpg/engine/stage'
 
 import type { Asked } from './asked.ts'
 import { oneNamed } from './game-names.ts'
+import type { Workbench } from './workbench.ts'
 
 /** The fields of a call that say at which moment of the story one looks. */
-export const MOMENT_KEYS = ['map', 'at', 'flags', 'has', 'gold', 'players'] as const
+export const MOMENT_KEYS = ['from', 'map', 'at', 'flags', 'has', 'gold', 'players'] as const
 
 export const MOMENT_INPUT = {
+  from: { type: 'string', description: 'A moment a play ended with, "m3". It says all of the others.' },
   map: { type: 'string', description: 'Its id or its name. Without it the one the game begins on.' },
   at: { type: 'array', description: 'Where the hero stands, [column, row]. Without it where they come in.' },
   flags: {
@@ -19,8 +21,17 @@ export const MOMENT_INPUT = {
   players: { type: 'integer', description: 'How many play. 1 without it.' },
 }
 
+/** Where a run begins: a moment that was kept, or one that is described. */
+export function startAsked(asked: Asked, { moments, store }: Workbench): Moment | SaveFile {
+  const from = asked.text('from')
+  if (from === undefined) return momentAsked(asked, store.data)
+  const others = MOMENT_KEYS.filter((key) => key !== 'from' && key !== 'players' && asked.has(key))
+  if (others.length > 0) asked.refuse('from', `says all of a moment: leave out ${others.join(', ')}`)
+  return moments.find(from)
+}
+
 /** Nothing said at all is a new game and no moment: its beginning may be played on its own. */
-export function momentAsked(asked: Asked, game: Pick<GameProjectData, 'maps' | 'flags' | 'items'>): Moment {
+function momentAsked(asked: Asked, game: Pick<GameProjectData, 'maps' | 'flags' | 'items'>): Moment {
   const map = asked.text('map')
   const at = asked.list('at')
   if (at && !(at.length === 2 && at.every((one) => Number.isInteger(one))))
