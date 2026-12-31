@@ -1,5 +1,6 @@
 import { asObject, type FriendRecord } from '../format/save-record.ts'
 import type { BodyName } from '../types/body-name.ts'
+import type { SpriteRef } from '../types/MenuPage.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 
 /*
@@ -64,6 +65,13 @@ export function bodyNameIn(value: unknown): BodyName | null {
   if (raw.homeMapId === undefined) return { placementId }
   const homeMapId = nameIn(raw.homeMapId)
   return homeMapId === null ? null : { placementId, homeMapId }
+}
+
+/** A picture of a sheet of the game. */
+export function spriteIn(value: unknown): SpriteRef | null {
+  const raw = rawOf(value)
+  const [spriteSetId, spriteId] = [nameIn(raw?.spriteSetId), countIn(raw?.spriteId)]
+  return spriteSetId === null || spriteId === null ? null : { spriteSetId, spriteId }
 }
 
 export function friendIn(value: unknown): FriendRecord | null {

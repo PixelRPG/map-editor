@@ -477,6 +477,7 @@ class Walker {
       case 'open-bag':
       case 'save-game':
       case 'play-sfx':
+      case 'show-sign':
       case 'change-music':
       case 'change-mood':
       case 'wait':

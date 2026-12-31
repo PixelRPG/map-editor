@@ -9,9 +9,11 @@ import {
   DEFAULT_LANGUAGES,
   defaultFlagInitial,
   type FlagKind,
+  type HeadSign,
   flagKindOfValue,
   flagValueFitsKind,
   isBlockAction,
+  isHeadSign,
   isMapMood,
   type LocalizedText,
   type MapMood,
@@ -68,6 +70,12 @@ export interface SummaryText {
   /** Another mood on this map. */
   changeMood(mood: MapMood): string
   ownMood(): string
+  /** A sign over somebody's head; `who` is a thing's name. */
+  signOver(sign: HeadSign, who: string): string
+  signOverThis(sign: HeadSign): string
+  signOverPlayer(sign: HeadSign): string
+  /** A sign over a thing the maps no longer have. */
+  signOverMissing(sign: HeadSign): string
   wait(ms: number): string
   ask(prompt: string, answers: number): string
   /** Hit points handed back: a number of hearts, or all of them. */
@@ -139,6 +147,10 @@ export const ENGLISH_SUMMARY: SummaryText = {
   ownMusic: () => 'The music of the map plays again',
   changeMood: (mood) => `The mood changes: ${mood}`,
   ownMood: () => 'The mood of the map comes back',
+  signOver: (sign, who) => `${sign} over ${who}`,
+  signOverThis: (sign) => `${sign} over this thing`,
+  signOverPlayer: (sign) => `${sign} over the player`,
+  signOverMissing: (sign) => `${sign} over a thing that was removed`,
   wait: (ms) => `Wait ${ms} milliseconds`,
   ask: (prompt, answers) => `Ask: ${prompt} (${answers})`,
   heal: (amount) => (amount === 'full' ? 'Heal fully' : `Heal ${amount}`),
@@ -181,6 +193,7 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   'set-flag': 'object-select-symbolic',
   'change-counter': 'view-list-ordered-symbolic',
   'play-sfx': 'audio-volume-high-symbolic',
+  'show-sign': 'face-smile-symbolic',
   'change-music': 'audio-x-generic-symbolic',
   'change-mood': 'weather-clear-night-symbolic',
   wait: 'alarm-symbolic',
@@ -237,6 +250,7 @@ export const ACTION_SECTIONS: Record<ActionData['type'], ActionSection> = {
   'save-game': ActionSection.ChangeTheGame,
   teleport: ActionSection.Usual,
   'play-sfx': ActionSection.Usual,
+  'show-sign': ActionSection.MakeItHappen,
   'change-music': ActionSection.MakeItHappen,
   'change-mood': ActionSection.MakeItHappen,
   wait: ActionSection.MakeItHappen,
@@ -283,6 +297,8 @@ export function defaultAction(type: ActionData['type'], id: string, ownerWalks?:
       return { id, type, flag: '', amount: 1 }
     case 'play-sfx':
       return { id, type, sound: '' }
+    case 'show-sign':
+      return { id, type, target: 'this', sign: 'heart' }
     case 'change-music':
       return { id, type, to: 'sound', soundId: '' }
     case 'change-mood':
@@ -452,6 +468,14 @@ export function actionSummary(
     case 'change-mood':
       if (a.mood === 'map') return text.ownMood()
       return isMapMood(a.mood) ? text.changeMood(a.mood) : text.newerAction()
+    case 'show-sign': {
+      if (!isHeadSign(a.sign)) return text.newerAction()
+      if (a.target === 'this') return text.signOverThis(a.sign)
+      if (a.target === 'player') return text.signOverPlayer(a.sign)
+      if (!a.targetPlacementId) return text.signOver(a.sign, '…')
+      const name = placementLabel(a.targetPlacementId)
+      return name === null ? text.signOverMissing(a.sign) : text.signOver(a.sign, name)
+    }
     case 'wait':
       return text.wait(a.ms)
     case 'heal':

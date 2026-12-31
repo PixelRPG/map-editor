@@ -52,6 +52,7 @@ import terrainDefineDialogProbeSuite from './widgets/tiles/terrain-define-dialog
 import tileInspectorProbeSuite from './widgets/tiles/tile-inspector.probe.spec.js'
 import toastClearanceProbeSuite from './widgets/editor/toast-clearance.probe.spec.js'
 import routineVisitProbeSuite from './widgets/editor/routine-visit.probe.spec.js'
+import showSignProbeSuite from './widgets/editor/show-sign.probe.spec.js'
 import enterPressesProbeSuite from './widgets/common/enter-presses.probe.spec.js'
 import wholeChoicesProbeSuite from './widgets/common/whole-choices.probe.spec.js'
 import textRowProbeSuite from './widgets/common/text-row.probe.spec.js'
@@ -148,6 +149,7 @@ const PARTS = {
     shopStockProbeSuite,
     newActionFocusProbeSuite,
     routineVisitProbeSuite,
+    showSignProbeSuite,
     thingKeepsAllProbeSuite,
     itemRowNewProbeSuite,
     teleportRowProbeSuite,

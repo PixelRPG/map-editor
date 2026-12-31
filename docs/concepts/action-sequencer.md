@@ -254,6 +254,21 @@ Whether somebody comes along can be asked wherever a condition is chosen: [`come
 - **Skipped and logged:** nobody picked, a thing that is not on this map, and the hero.
 - **It is no goodbye of a friend.** Somebody who comes along can be sent away for good with it too; `friend-leave` sends them back to their place. The two names say which is which.
 
+## Something over a head
+
+```ts
+{ id, type: 'show-sign', target: 'this' | 'player' | 'placement', targetPlacementId?,
+  sign: 'heart' | 'note' | 'exclamation' | 'question' | 'bubble' | 'own', spriteSetId?, spriteId? }
+```
+
+`show-sign` ("Show something over a head") has a small picture over somebody for a little more than a second: a sound one sees. The list goes on in the same tick, and nothing of it is kept, so whoever loads a game or joins later has missed it. Five signs come with every game (`services/head-signs.ts`, rows of letters); `own` is a picture of the game, chosen where every picture is chosen, so somebody can draw one there.
+
+- **The sequencer only says so** (`SIGN_REQUESTED`, with the [name of the body](object-system.md)), and `HeadSignSystem` shows it. A guest hears the same event over the line.
+- **Over the head, and under the feet where the picture ends above.** It is as fine as the map, never larger than two tiles, and drawn on the screen, so the night does not darken it. The drops of the players make way ([who is who](runtime-modes.md#several-players-at-one-device)). A second one over the same head takes the place of the first.
+- **With less motion** it is there at once and gone at once; without, it comes up three pixels and fades.
+- **Skipped and logged:** nobody and nothing picked, a thing that is not on this map, a sign of a newer version. In a skipped scene it is left out.
+- **The sheet of its picture is in use there**, also in a scene of the project: it cannot be deleted (`sheetUsers`), and whoever drew it is in the credits (`shownCredits`).
+
 ## Other music and another mood
 
 ```ts
@@ -283,6 +298,7 @@ What a skip does to an action is one table, `SKIP_POLICIES` (`services/skip-poli
 | `camera-look-at` | `perceptual` | travel and standing time are passed over; the camera goes there only if the skip stops |
 | `move-route` | `perceptual` | walked tile by tile without being drawn |
 | `play-sfx` | `perceptual` | not played |
+| `show-sign` | `perceptual` | not shown |
 | `ask`, `open-bag` | `stops-skip` | shown as always; the skip is over and the rest of the list is played |
 | `if`, `repeat`, `stop`, `call-routine` | `state` | run as always |
 | `teleport`, `set-flag`, `change-counter`, `give-item`, `take-item`, `change-gold`, `heal`, `equip`, `unequip`, `save-game`, `end-game`, `go-away`, `change-music`, `change-mood` | `state` | run as always |
@@ -547,3 +563,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - Specs: `engine/music-in-a-run.spec.ts`, `engine/mood-in-a-run.spec.ts`, `widgets/editor/music-and-mood.model.spec.ts`
 - Specs: `engine/gone-in-a-run.spec.ts`, `systems/skip-scene.spec.ts`, `widgets/editor/go-away.model.spec.ts`
 
+**Phase 13 — Something over a head (landed)**: see [Something over a head](#something-over-a-head).
+- `packages/engine/src/systems/event-action.system.ts` — `showSign`, `meantBy`; `systems/head-sign.system.ts`, `components/head-sign.component.ts`, `services/head-signs.ts` — the sign and the five pictures
+- `packages/gjs/src/widgets/editor/show-sign.model.ts`, `event-action-list-editor.ts` — the card; `utils/pixel-texture.ts` — the picture in its row
+- Specs: `engine/head-sign-in-a-run.spec.ts`, `widgets/editor/show-sign.model.spec.ts`, `widgets/editor/show-sign.probe.spec.ts`

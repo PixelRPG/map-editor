@@ -67,6 +67,23 @@ msgstr ""
 msgid "%1$s is in “%2$s”"
 msgstr ""
 
+#. Translators: the title of an action: a small picture is over somebody's head for a moment; %1$s is that picture ("Heart") and %2$s a name.
+#, javascript-format
+msgid "%1$s over %2$s"
+msgstr ""
+
+#, javascript-format
+msgid "%1$s over a thing that was removed"
+msgstr ""
+
+#, javascript-format
+msgid "%1$s over the player"
+msgstr ""
+
+#, javascript-format
+msgid "%1$s over this thing"
+msgstr ""
+
 #. Translators: %1$s is a gate or a person, with quotes around it; %2$s is something the game remembers, like “Bridge is up”.
 #, javascript-format
 msgid "%1$s waits until the game remembers “%2$s”."
@@ -1333,6 +1350,9 @@ msgid "Another display"
 msgstr ""
 
 msgid "Another hero"
+msgstr ""
+
+msgid "Another picture"
 msgstr ""
 
 msgid "Another picture…"
@@ -2692,6 +2712,9 @@ msgstr ""
 msgid "Everywhere in the game"
 msgstr ""
 
+msgid "Exclamation mark"
+msgstr ""
+
 msgid "Experience"
 msgstr ""
 
@@ -2903,6 +2926,7 @@ msgstr ""
 msgid "Frog"
 msgstr ""
 
+#. One of a newer version stays until somebody picks another one.
 msgid "From a newer version"
 msgstr ""
 
@@ -3506,6 +3530,9 @@ msgstr ""
 
 #, javascript-format
 msgid "It ends on %1$s. The hero cannot get to “%2$s” on %3$s, which leads there."
+msgstr ""
+
+msgid "It goes by itself after a moment"
 msgstr ""
 
 msgid "It goes on in a moment."
@@ -4222,6 +4249,9 @@ msgid "Music: %s"
 msgstr ""
 
 msgid "Music: none yet"
+msgstr ""
+
+msgid "Musical note"
 msgstr ""
 
 msgid "Mute"
@@ -5243,8 +5273,19 @@ msgstr ""
 msgid "Out of the game to the buttons"
 msgstr ""
 
+msgid "Over player 1."
+msgstr ""
+
 #, javascript-format
 msgid "Over slot %s, the oldest"
+msgstr ""
+
+#. Translators: below the step "Show something over a head" when it is the player's: whose head that is.
+msgid "Over whoever set this off."
+msgstr ""
+
+#. Translators: over whose head a small picture is shown.
+msgid "Over whom"
 msgstr ""
 
 msgid "Owl"
@@ -5734,6 +5775,9 @@ msgstr ""
 msgid "Question"
 msgstr ""
 
+msgid "Question mark"
+msgstr ""
+
 msgid "Quick"
 msgstr ""
 
@@ -6021,6 +6065,11 @@ msgstr ""
 msgid "Scenes"
 msgstr ""
 
+#. Translators: which scenes show this picture; %s is a list of their names.
+#, javascript-format
+msgid "Scenes: %s."
+msgstr ""
+
 msgid "Script"
 msgstr ""
 
@@ -6146,6 +6195,10 @@ msgstr ""
 msgid "Show or hide the side panel"
 msgstr ""
 
+#. Translators: an action: a heart, a question mark or another small picture is over somebody's head for a moment.
+msgid "Show something over a head"
+msgstr ""
+
 msgid "Show text"
 msgstr ""
 
@@ -6265,6 +6318,9 @@ msgid "Snow"
 msgstr ""
 
 msgid "So many hearts more with every hit"
+msgstr ""
+
+msgid "Soap bubbles"
 msgstr ""
 
 msgid "Some tiles are walls"
@@ -8097,6 +8153,9 @@ msgstr ""
 msgid "What kind"
 msgstr ""
 
+msgid "What one sees"
+msgstr ""
+
 msgid "What opens it?"
 msgstr ""
 
@@ -8974,6 +9033,9 @@ msgid "remember switch note"
 msgstr ""
 
 msgid "say talk speak words tell sign"
+msgstr ""
+
+msgid "sign feeling mood love heart note surprise think balloon bubble"
 msgstr ""
 
 msgid "somebody"

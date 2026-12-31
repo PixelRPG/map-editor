@@ -18,12 +18,20 @@ const project = {
     { id: 'key', name: { en: 'Key', de: 'Schlüssel' }, kind: 'key', icon: { spriteSetId: 'art', spriteId: 2 } },
     { id: 'coin', name: 'Coin', kind: 'thing' },
   ],
+  routines: [
+    {
+      id: 'song',
+      name: 'The song',
+      actions: [{ id: 's', type: 'show-sign', target: 'this', sign: 'own', spriteSetId: 'art' }],
+    },
+    { id: 'nap', name: 'A nap', actions: [] },
+  ],
   languages: { default: 'de', others: ['en'] },
 } as unknown as GameProjectData
 
 export default async () => {
   await describe('who draws with a sheet', async () => {
-    await it('is said by name: maps, people, things in every state, and items', async () => {
+    await it('is said by name: maps, people, things in every state, items and scenes', async () => {
       const maps = [
         map('Garden', painted),
         map('Hall', { objectPlacements: [{ id: 'p', overrides: { components: [visual('art')] } }] }),
@@ -34,6 +42,7 @@ export default async () => {
         maps: ['Garden', 'Hall', 'Lake'],
         things: ['Pip', 'Chest'],
         items: ['Schlüssel'],
+        scenes: ['The song'],
       })
       expect(countMapsBySheet(maps).get('art')).toBe(3)
     })

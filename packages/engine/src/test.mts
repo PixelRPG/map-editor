@@ -474,6 +474,7 @@ import drawingAWaySuite from './engine/drawing-a-way.spec.js'
 import figuresInARunSuite from './engine/figures-in-a-run.spec.js'
 import comingNearInARunSuite from './engine/coming-near-in-a-run.spec.js'
 import lookUpInARunSuite from './engine/look-up-in-a-run.spec.js'
+import headSignInARunSuite from './engine/head-sign-in-a-run.spec.js'
 import gaitSuite from './utils/gait.spec.js'
 import gateInARunSuite from './engine/gate-in-a-run.spec.js'
 import runRecordSuite from './utils/run-record.spec.js'
@@ -778,6 +779,7 @@ const PARTS = {
     figuresInARunSuite,
     comingNearInARunSuite,
     lookUpInARunSuite,
+    headSignInARunSuite,
     depthSortSystemSuite,
     textLayoutSuite,
     pixelTextSuite,

@@ -408,6 +408,13 @@
                     ]
                   },
                   {
+                    "id": "g-potato",
+                    "type": "show-sign",
+                    "target": "placement",
+                    "targetPlacementId": "p-potato-home",
+                    "sign": "exclamation"
+                  },
+                  {
                     "id": "t-morning",
                     "type": "show-text",
                     "text": {

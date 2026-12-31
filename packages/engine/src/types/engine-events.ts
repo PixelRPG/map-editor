@@ -12,6 +12,8 @@ import type { ResolvedUiSkin } from '../services/ui-skin.ts'
 import type { EngineStatus } from './engine-status.ts'
 import type { ProjectLoadOptions } from './project-options.ts'
 import type { HandedWay, LeftThingsNews } from './left-things.ts'
+import type { HeadSign } from './data/ActionData.ts'
+import type { SpriteRef } from './MenuPage.ts'
 import type { AskedBy } from './data/Condition.ts'
 import type { LocalizedText } from './data/LocalizedText.ts'
 
@@ -132,6 +134,7 @@ export enum EngineEvent {
   FLAG_SET = 'flag-set',
   COUNTER_CHANGED = 'counter-changed',
   PLAY_SFX_REQUESTED = 'play-sfx-requested',
+  SIGN_REQUESTED = 'sign-requested',
   MUSIC_CHANGE_REQUESTED = 'music-change-requested',
   MOOD_CHANGE_REQUESTED = 'mood-change-requested',
   ATTACK_SWUNG = 'attack-swung',
@@ -776,6 +779,8 @@ export interface EngineEventMap {
   [EngineEvent.SAVE_LOAD_FAILED]: { reason: SaveLoadFailure; slotId?: SaveSlotId }
   /** Emitted by `EventActionSystem` for a `play-sfx` action. */
   [EngineEvent.PLAY_SFX_REQUESTED]: { sound: string }
+  /** A `show-sign` action ran: `HeadSignSystem` shows it over the head of `who`. `picture` is the one of an `own` sign. */
+  [EngineEvent.SIGN_REQUESTED]: { who: BodyName; sign: HeadSign; picture?: SpriteRef }
   /** A `change-music` action ran: `null` = no music, `'map'` = what the map itself has. `AudioSystem` remembers it. */
   [EngineEvent.MUSIC_CHANGE_REQUESTED]: { music: MapMusic | null | 'map' }
   /** A `change-mood` action ran; `'map'` = what the map itself has. `MoodSystem` remembers it. */

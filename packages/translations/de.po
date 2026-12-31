@@ -66,6 +66,23 @@ msgstr "%1$s geht nach Hause"
 msgid "%1$s is in “%2$s”"
 msgstr "%1$s: %2$s"
 
+#. Translators: the title of an action: a small picture is over somebody's head for a moment; %1$s is that picture ("Heart") and %2$s a name.
+#, javascript-format
+msgid "%1$s over %2$s"
+msgstr "%1$s über %2$s"
+
+#, javascript-format
+msgid "%1$s over a thing that was removed"
+msgstr "%1$s über einem entfernten Ding"
+
+#, javascript-format
+msgid "%1$s over the player"
+msgstr "%1$s über der Spielfigur"
+
+#, javascript-format
+msgid "%1$s over this thing"
+msgstr "%1$s über diesem Ding"
+
 #. Translators: %1$s is a gate or a person, with quotes around it; %2$s is something the game remembers, like “Bridge is up”.
 #, javascript-format
 msgid "%1$s waits until the game remembers “%2$s”."
@@ -1333,6 +1350,9 @@ msgstr "Eine andere Anzeige"
 
 msgid "Another hero"
 msgstr "Noch eine Spielfigur"
+
+msgid "Another picture"
+msgstr "Ein anderes Bild"
 
 msgid "Another picture…"
 msgstr "Anderes Bild …"
@@ -2691,6 +2711,9 @@ msgstr "Hier ist alles, was ein Spiel braucht."
 msgid "Everywhere in the game"
 msgstr "Überall im Spiel"
 
+msgid "Exclamation mark"
+msgstr "Ausrufezeichen"
+
 msgid "Experience"
 msgstr "Erfahrung"
 
@@ -2903,6 +2926,7 @@ msgstr "Freunde"
 msgid "Frog"
 msgstr "Frosch"
 
+#. One of a newer version stays until somebody picks another one.
 msgid "From a newer version"
 msgstr "Aus einer neueren Version"
 
@@ -3507,6 +3531,9 @@ msgstr "Es endet auf %1$s, und nichts führt dorthin. Deine Spielfigur kommt nur
 #, javascript-format
 msgid "It ends on %1$s. The hero cannot get to “%2$s” on %3$s, which leads there."
 msgstr "Es endet auf %1$s. Deine Spielfigur kommt nicht zu „%2$s“ auf %3$s, und das führt dorthin."
+
+msgid "It goes by itself after a moment"
+msgstr "Nach einem Moment ist es von selbst weg"
 
 msgid "It goes on in a moment."
 msgstr "Gleich geht es wieder los."
@@ -4223,6 +4250,9 @@ msgstr "Musik: %s"
 
 msgid "Music: none yet"
 msgstr "Musik: noch keine"
+
+msgid "Musical note"
+msgstr "Musiknote"
 
 msgid "Mute"
 msgstr "Stumm"
@@ -5244,9 +5274,20 @@ msgstr "Otter"
 msgid "Out of the game to the buttons"
 msgstr "Aus dem Spiel zu den Knöpfen"
 
+msgid "Over player 1."
+msgstr "Über Nummer 1."
+
 #, javascript-format
 msgid "Over slot %s, the oldest"
 msgstr "Über Platz %s, den ältesten"
+
+#. Translators: below the step "Show something over a head" when it is the player's: whose head that is.
+msgid "Over whoever set this off."
+msgstr "Über der Figur, die das ausgelöst hat."
+
+#. Translators: over whose head a small picture is shown.
+msgid "Over whom"
+msgstr "Über wem"
 
 msgid "Owl"
 msgstr "Eule"
@@ -5735,6 +5776,9 @@ msgstr "Menge"
 msgid "Question"
 msgstr "Frage"
 
+msgid "Question mark"
+msgstr "Fragezeichen"
+
 msgid "Quick"
 msgstr "Schnell"
 
@@ -6022,6 +6066,11 @@ msgstr "Szene „%s“"
 msgid "Scenes"
 msgstr "Szenen"
 
+#. Translators: which scenes show this picture; %s is a list of their names.
+#, javascript-format
+msgid "Scenes: %s."
+msgstr "Szenen: %s."
+
 msgid "Script"
 msgstr "Skript"
 
@@ -6147,6 +6196,10 @@ msgstr "Karten ein- oder ausblenden"
 msgid "Show or hide the side panel"
 msgstr "Seitenleiste ein- oder ausblenden"
 
+#. Translators: an action: a heart, a question mark or another small picture is over somebody's head for a moment.
+msgid "Show something over a head"
+msgstr "Etwas über einem Kopf zeigen"
+
 msgid "Show text"
 msgstr "Text zeigen"
 
@@ -6267,6 +6320,9 @@ msgstr "Schnee"
 
 msgid "So many hearts more with every hit"
 msgstr "So viele Herzen mehr mit jedem Treffer"
+
+msgid "Soap bubbles"
+msgstr "Seifenblasen"
 
 msgid "Some tiles are walls"
 msgstr "Manche Kacheln sind Wände"
@@ -8098,6 +8154,9 @@ msgstr "Was es sagt, steht auch hier drin."
 msgid "What kind"
 msgstr "Art"
 
+msgid "What one sees"
+msgstr "Was man sieht"
+
 msgid "What opens it?"
 msgstr "Was öffnet es?"
 
@@ -8976,6 +9035,9 @@ msgstr "merken Schalter Notiz"
 
 msgid "say talk speak words tell sign"
 msgstr "sagen reden sprechen Worte erzählen Schild"
+
+msgid "sign feeling mood love heart note surprise think balloon bubble"
+msgstr "zeichen gefühl laune liebe herz note überraschung denken sprechblase seifenblase kopf"
 
 msgid "somebody"
 msgstr "jemand"

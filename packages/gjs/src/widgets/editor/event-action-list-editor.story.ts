@@ -96,6 +96,13 @@ const SAMPLE_ACTIONS: Record<string, ActionData[]> = {
     { id: 'away-3', type: 'go-away', target: 'placement', targetPlacementId: '' },
     { id: 'away-4', type: 'go-away', target: 'placement', targetPlacementId: 'gone' },
   ],
+  // What is over a head: one every game has, one over another thing, a picture of the game and none picked yet.
+  signs: [
+    { id: 'sign-1', type: 'show-sign', target: 'this', sign: 'heart' },
+    { id: 'sign-2', type: 'show-sign', target: 'placement', targetPlacementId: 'chest-1', sign: 'bubble' },
+    { id: 'sign-3', type: 'show-sign', target: 'player', sign: 'own', spriteSetId: 'gone', spriteId: 3 },
+    { id: 'sign-4', type: 'show-sign', target: 'placement', targetPlacementId: 'gone', sign: 'own' },
+  ],
   // What plays and what light there is: chosen, none, the map's own, and nothing picked yet.
   mood: [
     { id: 'music-1', type: 'change-music', to: 'sound', soundId: 'forest' },
@@ -175,6 +182,7 @@ export class EventActionListEditorStory extends StoryWidget {
             { value: 'blocks', label: 'Blocks (if + repeat + routine + stop)' },
             { value: 'deep', label: 'Three deep (open If, Repeat, Ask)' },
             { value: 'gone', label: 'Somebody goes away' },
+            { value: 'signs', label: 'Over a head (heart, bubble, own picture, none picked)' },
             { value: 'ending', label: 'Ending (with a step behind it)' },
             { value: 'empty', label: 'Empty (no actions)' },
             { value: 'routines', label: 'Routines (picked, none, removed, runs itself)' },

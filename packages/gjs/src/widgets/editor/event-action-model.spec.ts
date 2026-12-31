@@ -421,6 +421,7 @@ export default async () => {
         [
           ActionSection.MakeItHappen,
           [
+            'show-sign',
             'change-music',
             'change-mood',
             'wait',
