@@ -13,8 +13,8 @@ import Template from './map-selection-bar.blp'
  * the OSD bar that replaced the atlas's right-hand scene inspector
  * (REDESIGN.md § 4.2 / § 5.4).
  *
- * One instance lives in the atlas overlay (bottom centre)
- * at every width; the window's view switcher stays up beneath it on
+ * One instance lives in the atlas overlay, at the lower left, and is shown where
+ * the column of the maps is a drawer; the window's view switcher stays up beneath it on
  * phone. Fed by {@link setMap}, and every verb is a stateless `win.*`
  * action reading the current selection — so the bar carries no state
  * beyond what it displays.

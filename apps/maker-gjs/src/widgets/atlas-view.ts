@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
-import Gtk from '@girs/gtk-4.0'
+import type Gtk from '@girs/gtk-4.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
 import {
   AtlasCanvas,
@@ -74,7 +74,7 @@ export interface AtlasViewSignals extends ResponsiveEditorViewSignals {
  * Maker-app **World** view — the atlas canvas beside a {@link MapSidebar}
  * (REDESIGN.md § 4.2, S1.4): the shared shell header, the list of maps
  * and the selected map's details. Wide, the sidebar is a pinned column
- * (F9 hides it); on phone it is an overlay and the bottom-centre
+ * (F9 hides it); on phone it is an overlay and the
  * {@link MapSelectionBar} stays as the selection's contextual bar.
  *
  * Destinations switch from the sidebar header's `Adw.ViewSwitcher`
