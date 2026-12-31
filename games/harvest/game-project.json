@@ -3799,11 +3799,15 @@
       },
       "components": [
         {
-          "type": "dialogue",
-          "lines": [
+          "type": "actions",
+          "actions": [
             {
-              "en": "House of the KING! No visitors. No beetles. No tickling!",
-              "de": "Haus vom KÖNIG! Kein Besuch. Keine Käfer. Kein Kitzeln!"
+              "id": "t-sign",
+              "type": "show-text",
+              "text": {
+                "en": "House of the KING! No visitors. No beetles. No tickling!",
+                "de": "Haus vom KÖNIG! Kein Besuch. Keine Käfer. Kein Kitzeln!"
+              }
             }
           ]
         },
@@ -3835,11 +3839,15 @@
               "spriteId": 20
             },
             {
-              "type": "dialogue",
-              "lines": [
+              "type": "actions",
+              "actions": [
                 {
-                  "en": "House of the King. Visitors welcome! Beetles, too. Please ask before you tickle.",
-                  "de": "Haus vom König. Besuch willkommen! Käfer auch. Vor dem Kitzeln bitte fragen."
+                  "id": "t-sign",
+                  "type": "show-text",
+                  "text": {
+                    "en": "House of the King. Visitors welcome! Beetles, too. Please ask before you tickle.",
+                    "de": "Haus vom König. Besuch willkommen! Käfer auch. Vor dem Kitzeln bitte fragen."
+                  }
                 }
               ]
             }

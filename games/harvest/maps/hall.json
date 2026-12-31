@@ -1764,11 +1764,15 @@
         },
         "components": [
           {
-            "type": "dialogue",
-            "lines": [
+            "type": "actions",
+            "actions": [
               {
-                "en": "\"The King, bigger than this picture.\" The paint is still wet.",
-                "de": "„Der König, größer als dieses Bild.“ Die Farbe ist noch nass."
+                "id": "t-sign",
+                "type": "show-text",
+                "text": {
+                  "en": "\"The King, bigger than this picture.\" The paint is still wet.",
+                  "de": "„Der König, größer als dieses Bild.“ Die Farbe ist noch nass."
+                }
               }
             ]
           },
@@ -1787,11 +1791,15 @@
             },
             "components": [
               {
-                "type": "dialogue",
-                "lines": [
+                "type": "actions",
+                "actions": [
                   {
-                    "en": "\"The King, just right.\" Beside him stand his three peas. The paint is still wet.",
-                    "de": "„Der König, genau richtig.“ Neben ihm stehen seine drei Erbsen. Die Farbe ist noch nass."
+                    "id": "t-sign",
+                    "type": "show-text",
+                    "text": {
+                      "en": "\"The King, just right.\" Beside him stand his three peas. The paint is still wet.",
+                      "de": "„Der König, genau richtig.“ Neben ihm stehen seine drei Erbsen. Die Farbe ist noch nass."
+                    }
                   }
                 ]
               }
