@@ -26,6 +26,7 @@ import {
   retimeAnimation,
 } from './cast-controller-animations.ts'
 import { DEFAULT_SPEED_TILES_PER_SEC } from './cast-view-model.ts'
+import { drawNewFigure, forgetNewFigure } from './draw-new-figure.ts'
 import { figureStep, stepNow, takeStepBack } from './figure-pictures.ts'
 import { newFigure } from './new-figure.ts'
 import type { ThingPicture } from './new-thing.ts'
@@ -34,6 +35,7 @@ import type { ThingTalk } from './thing-reports.ts'
 import { loadStarterPacks } from './starter-pack-catalog.ts'
 import { bringPack } from './thing-pictures.ts'
 import type { NewFigureAnswers } from '../widgets/cast/new-figure-dialog.ts'
+import type { DrawOwnLook } from '../widgets/objects/figure-choice.ts'
 import { PreviewCache } from './cast-controller-preview-cache.ts'
 import { canCarry, listAssignableSpriteSets, listCharacterViewModels } from './cast-controller-view-model.ts'
 import { deleteEntity, type AnimationChange } from './entity-deletion.ts'
@@ -251,6 +253,7 @@ export class CastController {
     deleteCharacter: (id: string) => this._deleteCharacter(id),
     listSpriteSets: () => this._listSpriteSets(),
     createFigure: (answers: NewFigureAnswers) => void this._createFigure(answers),
+    drawOwnLook: (...asked: Parameters<DrawOwnLook>) => void drawNewFigure(this.store, ...asked),
     // One namespace with the things: two that are called the same cannot be told apart.
     listNames: () => this.store.entities().map(({ name }) => name),
     loadSpriteSetPreview: (id: string) => this._loadSpriteSetPreview(id),
@@ -407,9 +410,13 @@ export class CastController {
   }
 
   /** The picture a new figure stands on; `null` when it could not be brought. */
-  private async _lookOf({ look, ownPicture }: NewFigureAnswers): Promise<ThingPicture | null> {
+  private async _lookOf({ look, name, ownPicture, isDrawn }: NewFigureAnswers): Promise<ThingPicture | null> {
     if (ownPicture) {
-      const added = await this.store.importSpriteSet(ownPicture, { quiet: true })
+      const added = await this.store.importSpriteSet(
+        isDrawn ? { ...ownPicture, data: { ...ownPicture.data, name } } : ownPicture,
+        { quiet: true },
+      )
+      if (added && isDrawn) forgetNewFigure(this.store)
       return added && { spriteSetId: added.id, ids: [firstSpriteId(ownPicture.data)] }
     }
     const set = look ? this.store.resource?.spriteSets.get(look) : undefined

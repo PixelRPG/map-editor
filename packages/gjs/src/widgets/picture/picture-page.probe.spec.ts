@@ -502,6 +502,19 @@ export default async () => {
       page.close()
     })
 
+    await it('begins to walk with the first stroke of a figure nobody drew yet', async () => {
+      const reds: number[] = []
+      const page = openPage(16, [{ guide: plain(16, 50), walk: () => walkOf(reds)() }])
+      await until(() => page.walk().name !== null)
+      expect(page.walk().red).toBe(null)
+      reds.push(100, 110)
+      page.finger.down(0, 0)
+      page.finger.up()
+      await until(() => page.walk().red === 110)
+      expect(page.walk().red).toBe(110)
+      page.close()
+    })
+
     await it('lets a figure stand for whoever wants less motion, until they tap', async () => {
       const page = openPage(16, [{ ...figureOf('Front')[0], walk: walkOf([100, 110]) }], undefined, null, false)
       expect([page.walk().red, page.walk().sign]).toStrictEqual([null, 'media-playback-start-symbolic'])

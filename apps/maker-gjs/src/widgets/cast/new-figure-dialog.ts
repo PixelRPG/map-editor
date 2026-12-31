@@ -7,7 +7,7 @@ import { gettext as _ } from 'gettext'
 import type { FigureKind, FigureKindCard } from '../../services/new-figure.ts'
 import { nextThingName, resolveThingName } from '../../services/new-thing-draft.ts'
 import { cardGrid, choiceCard } from '../objects/choice-card.ts'
-import { type AskOwnPicture, type FigureCard, FigureChoiceGroup } from '../objects/figure-choice.ts'
+import { type AskOwnPicture, type DrawOwnLook, type FigureCard, FigureChoiceGroup } from '../objects/figure-choice.ts'
 
 const DIALOG_WIDTH = 440
 const DIALOG_HEIGHT = 480
@@ -22,6 +22,8 @@ export interface NewFigureAnswers {
   readonly look?: string
   /** A picture of their own, which is not in the project yet. */
   readonly ownPicture?: SpriteSetImportResult
+  /** They drew that picture here, so it is called like the figure. */
+  readonly isDrawn?: boolean
 }
 
 /** What the dialog needs to know about the project it creates into. */
@@ -31,6 +33,7 @@ export interface NewFigureOptions {
   /** What a new one of `kind` can look like, the most fitting first. */
   looksOf(kind: FigureKind): readonly FigureCard[]
   readonly askOwnPicture: AskOwnPicture
+  readonly drawOwnLook: DrawOwnLook
 }
 
 /**
@@ -83,7 +86,7 @@ function showPicture(image: Gtk.Image, picture: FigureCard['picture']): void {
 /** The last page: the name, opening on the suggestion, and what the figure looks like. */
 function namePage(
   { kind, label }: FigureKindCard,
-  { kinds, existingNames, looksOf, askOwnPicture }: NewFigureOptions,
+  { kinds, existingNames, looksOf, askOwnPicture, drawOwnLook }: NewFigureOptions,
   onCreate: (answers: NewFigureAnswers) => void,
 ): Adw.NavigationPage {
   const called = kind === 'hero' ? _('Hero') : _(label)
@@ -104,7 +107,7 @@ function namePage(
   if (player) group.add(player)
 
   const cards = looksOf(kind)
-  const looks = new FigureChoiceGroup({}, cards, askOwnPicture)
+  const looks = new FigureChoiceGroup({}, cards, { askOwn: askOwnPicture, drawOwn: drawOwnLook })
   looks.suggest(cards[0]?.id)
   const create = new Gtk.Button({ label: _('Create'), cssClasses: ['suggested-action'] })
   const commit = () =>
@@ -114,6 +117,7 @@ function namePage(
       isPlayer: player?.get_active() ?? false,
       look: looks.getFigure(),
       ownPicture: looks.getOwnPicture(),
+      isDrawn: looks.isOwnDrawn,
     })
   signalsOf(create).connect(create, 'clicked', commit)
   signalsOf(entry).connect(entry, 'entry-activated', commit)

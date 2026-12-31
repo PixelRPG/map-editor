@@ -41,6 +41,7 @@ import {
 } from '../services/cast-view-model.ts'
 import { type NewFigureActions, presentAnimationDialog, presentNewFigure } from './cast/cast-dialogs.ts'
 import type { NewFigureAnswers } from './cast/new-figure-dialog.ts'
+import type { DrawOwnLook } from './objects/figure-choice.ts'
 import type { CastDetailActions, CastDetailPane } from './cast/cast-detail-pane.ts'
 import { wireRoleFilter, wireRosterSelection } from './cast/cast-view.wiring.ts'
 import { CastRosterRow } from './cast/roster-row.ts'
@@ -140,6 +141,7 @@ export class CastView extends Adw.Bin {
   private _onChangeSheetRequested: ((charId: string, sheetId: string) => void) | null = null
   private _onDeleteCharacterRequested: ((charId: string) => void) | null = null
   private _onListSpriteSets: (() => SpriteSetChoice[]) | null = null
+  private _onDrawOwnLook: DrawOwnLook | null = null
   private _onCreateFigure: ((answers: NewFigureAnswers) => void) | null = null
   private _onListNames: (() => string[]) | null = null
   private _onLoadSpriteSetPreview: ((id: string) => Promise<GdkSpriteSetResource | null>) | null = null
@@ -439,6 +441,7 @@ export class CastView extends Adw.Bin {
     deleteCharacter: (charId: string) => void
     listSpriteSets: () => SpriteSetChoice[]
     createFigure: (answers: NewFigureAnswers) => void
+    drawOwnLook: DrawOwnLook
     listNames: () => string[]
     loadSpriteSetPreview: (id: string) => Promise<GdkSpriteSetResource | null>
     addAnimation: AddAnimation
@@ -457,6 +460,7 @@ export class CastView extends Adw.Bin {
     this._onDeleteCharacterRequested = callbacks.deleteCharacter
     this._onListSpriteSets = callbacks.listSpriteSets
     this._onCreateFigure = callbacks.createFigure
+    this._onDrawOwnLook = callbacks.drawOwnLook
     this._onListNames = callbacks.listNames
     this._onLoadSpriteSetPreview = callbacks.loadSpriteSetPreview
     this._onAddAnimation = callbacks.addAnimation
@@ -789,6 +793,7 @@ export class CastView extends Adw.Bin {
       loadPreview: (id) => this._onLoadSpriteSetPreview?.(id),
       hero: () => this._characters.find(({ isPlayer }) => isPlayer) ?? null,
       names: () => this._onListNames?.() ?? [],
+      drawOwnLook: (...asked) => this._onDrawOwnLook?.(...asked),
       createFigure: (answers) => {
         this._onCreateFigure?.(answers)
         // The window says so, with the way back.

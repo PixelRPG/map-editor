@@ -365,7 +365,7 @@ function namePage(
   const askOwn = isSeen ? askOwnPicture : undefined
   // Whatever has a row for its picture shows it there.
   const looks = figures.length > 0 || !isSeen || look ? figures : onlyLook(template, options)
-  const figure = looks.length > 0 || askOwn ? new FigureChoiceGroup({}, looks, askOwn) : null
+  const figure = looks.length > 0 || askOwn ? new FigureChoiceGroup({}, looks, askOwn && { askOwn }) : null
   if (offered) figure?.suggest(figureFor(offered.picked, options.heroLook))
   if (figures.length === 0) figure?.suggest(looks[0]?.id)
 

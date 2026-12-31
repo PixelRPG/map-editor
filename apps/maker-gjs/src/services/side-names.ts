@@ -22,3 +22,11 @@ export function nameOfSide(side: FigureSide): string {
       return pgettext('side of a figure', 'Back')
   }
 }
+
+/** One of the pictures of a side: standing first, then the steps. */
+export function nameOfStep(at: number): string {
+  // Translators: a picture of somebody who stands still, on a small button beside "Step 1" and "Step 2".
+  if (at === 0) return pgettext('picture of a figure', 'Stand')
+  // Translators: a picture of somebody who walks, on a small button. %d is 1 for one foot, 2 for the other.
+  return pgettext('picture of a figure', 'Step %d').replace('%d', String(at))
+}

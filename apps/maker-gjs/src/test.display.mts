@@ -138,6 +138,7 @@ import namesProbeSuite from './widgets/names.probe.spec.js'
 import earlierDaysProbeSuite from './widgets/earlier-days.probe.spec.js'
 import carriedThingsProbeSuite from './widgets/carried-things.probe.spec.js'
 import deletedPartsProbeSuite from './widgets/deleted-parts.probe.spec.js'
+import drawNewFigureProbeSuite from './widgets/draw-new-figure.probe.spec.js'
 import newFigureDialogProbeSuite from './widgets/cast/new-figure-dialog.probe.spec.js'
 import newThingPlaceProbeSuite from './widgets/new-thing-place.probe.spec.js'
 import keyboardPlaceProbeSuite from './widgets/keyboard-place.probe.spec.js'
@@ -164,7 +165,7 @@ const PARTS = {
   assistantBuilds: { wholeMapsSuite, buildThingsSuite, carryingSuite, buildMapsSuite },
   assistantPaints: { paintSuite, buildSuite, buildMapAirSuite, playSuite, lookAtPlaceSuite },
   names: { namesProbeSuite, deletedPartsProbeSuite, earlierDaysProbeSuite },
-  drawing: { drawPictureProbeSuite, newFigureDialogProbeSuite },
+  drawing: { drawPictureProbeSuite, drawNewFigureProbeSuite, newFigureDialogProbeSuite },
   newParts: { goToProbeSuite, newThingPlaceProbeSuite, carriedThingsProbeSuite },
   window: { applicationSuite, applicationWindowProbeSuite },
   // Not behind the suites of `window`: after them a whole game took five times as long to open.

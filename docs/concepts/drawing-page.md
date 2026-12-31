@@ -2,7 +2,7 @@
 
 > Status: active (2026-12-31), several steps are landed. Implementation:
 > `packages/gjs/src/widgets/picture/` (page, canvas),
-> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,own-drawings,own-pieces,whole-picture,draw-to-paint,unfinished-drawing,draw-clothes,draw-figure,figure-ways}.ts`
+> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,own-drawings,own-pieces,whole-picture,draw-to-paint,unfinished-drawing,draw-clothes,draw-figure,draw-new-figure,figure-draft,figure-ways}.ts`
 > (the way into the game),
 > on top of `packages/drawing` (pictures, changes, places of a shape, tools, shapes, a part in the hand, strokes, colours, a picture of several tiles).
 
@@ -264,8 +264,16 @@ on one of them in between, whose pixels stay. For the friends it is one op for e
 
 ## A new figure
 
-No page asks for one yet; the pictures and the sheet are made already (`drawn-figure.ts` in `packages/drawing`,
-`figure-sheet.ts` in the maker, which the assistant uses for its walks, too).
+"Draw it yourself" stands beside "Own picture…" in the window "New character" (`draw-new-figure.ts`). The page opens over
+the window, "Done" leads back with the drawing as the look, and "Create" makes the figure and its sheet.
+
+- **The paper is empty, and the look that is picked lies faintly on it** (`PaperStart.guide`), from the same side. It gives
+  the size and shows where head and feet go. In the small pictures it is only while
+  nothing is drawn there, or nobody could tell the sides apart on a phone; it is never in the game. A copy would only be
+  recoloured; whoever wants that has the pencil on a figure that is there.
+- **Each stroke is kept beside the game** (`figure-draft.ts`), as one file for all pictures, until the figure is made. One
+  for a game, whoever it will be. It keeps its size, also when another look is picked the next time.
+- **Each picture has an Undo of its own.** Whoever empties a step gets the one that is made for them again.
 
 Somebody draws a figure standing, from the front, the side and the back, and one of these is enough. `figurePictures`
 makes the twelve pictures of a walk from that, and `figureSheet` the sheet.
@@ -302,7 +310,7 @@ small that each of its pixels is a decision.
 | What is drawn on a standing figure goes along into its steps (`goes-along.ts`, `FigurePlace`) | **landed** |
 | A figure that is there: its sides and steps, the step before shown pale | **landed** |
 | The walk plays beside it, with a pause | **landed** |
-| A new figure drawn by hand | its pictures and its sheet are **landed**, the page is planned |
+| A new figure drawn by hand | **landed** |
 | Friends at one picture: their cursor and their strokes as they grow | planned |
 | The assistant proposes beside the picture, and nothing of a person's changes without their yes; earlier versions | planned |
 | Asking the assistant for something different, with a mark and a few words | planned |
