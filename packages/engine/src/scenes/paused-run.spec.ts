@@ -140,6 +140,7 @@ async function game(actions: ActionData[] = [], { items, hero: components = [] }
     contentArea: { width: 360, height: 640 },
     contentAreaOffset: { x: 0, y: 0 },
     worldToScreenCoordinates: (at: Vector) => at,
+    screenToWorldCoordinates: (at: Vector) => at,
     pixelRatio: 1,
     events: new EventEmitter(),
   }
@@ -850,6 +851,22 @@ export default async () => {
       expect(SessionState.get(g.scene, AskStateComponent)?.highlight).toBe(0)
       g.tap(Keys.Escape)
       expect([g.paused(), g.answers]).toStrictEqual([false, []])
+    })
+
+    await it('answers no question with a swipe that is over within one frame', async () => {
+      const g = await game([ask('no')])
+      g.start()
+      g.frame(30)
+      const { x, y } = g.middleOf('ask-rows')
+      g.send('down', x, y - 5)
+      g.send('up', x, y - 60)
+      g.send('move', x, y - 60)
+      g.frame(2)
+      expect(g.answers).toStrictEqual([])
+      g.send('down', x, y - 5)
+      g.send('up', x, y - 5)
+      g.frame(2)
+      expect(g.answers.length).toBe(1)
     })
 
     await it('moves with the surface, and so does the text box behind it', async () => {
