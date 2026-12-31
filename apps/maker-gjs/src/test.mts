@@ -111,6 +111,7 @@ import sharingCodesSuite from './services/sharing-codes.gjs.spec.js'
 import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
 import fileExchangeSuite from './services/file-exchange.spec.js'
+import fileFormSuite from './services/file-form.spec.js'
 import fileIoSuite from './services/file-io.gjs.spec.js'
 import crossedSheetsSuite from './services/crossed-sheets.spec.js'
 import aSheetThatComesBackSuite from './services/a-sheet-that-comes-back.gjs.spec.js'
@@ -343,6 +344,7 @@ const PARTS = {
     sessionLinesSuite,
     sheetEditsSuite,
     fileExchangeSuite,
+    fileFormSuite,
     fileIoSuite,
     sheetComesBackSuite,
     staysInTheFolderSuite,
