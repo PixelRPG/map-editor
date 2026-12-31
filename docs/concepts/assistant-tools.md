@@ -71,7 +71,8 @@ The better answer comes later: the open app takes the picture over the bus and k
 - **The answer is the feedback.** Letters with rulers, the colours, the size beside the hero, how it stands out from the ground, and what may be wrong. With pictures also the grid, the look on the ground of the game beside the hero, and with `on_map` a place on a real map ([`stage.md`](stage.md)). No second call to see what the first one did.
 - **Hints are about the last step.** At most three, and only what that step brought; `look_at_pictures` tells all. A hint is no fault: a white pixel may be a glint.
 - **One letter is one colour in all views**, so front, side and back are read and changed together. What lies underneath is shown in the same letters.
-- **For a figure the answer says where the game sees head, hand and feet**, for a sword and a hat go there. The engine asks the picture each time (`services/figure-points.ts`) and nothing is stored, so a hand in a wrong place is mended by drawing.
+- **For a figure the answer says where the game sees head, hand and feet**, for a sword and a hat go there. The engine asks the picture each time (`services/figure-points.ts`). A wrong guess is mended by drawing, or said with `points` in `draw`: `{"down":{"hand":"row 11 column 3"}}`, and `"guess"` gives it back. It is a step like the others, goes along into the walk and into the new sheet (`SpriteSetData.points`), and undo takes it back. The answer then also shows all sides with a stick in the hand and a hat on.
+- **A figure that is in the game is only tried on**: `look_at_pictures` takes the same `points`, shows what they would do and says what a person does for it under "Hand and head", arrow key by arrow key. It changes nothing, for a picture that is there waits for a yes, and there is no list of proposals yet.
 - **A refusal says where, what was expected and what is there**, and nothing was changed. A field nobody knows is refused, too: the model would take it for done.
 - **Rows may come back as they were read**, with `7| ` in front and `,` for what lies underneath. The number has to be the right one.
 - **One call after the other.** Two steps on one paper at once would both begin from the same state.
@@ -79,7 +80,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 ## Where this is implemented
 
 - `packages/drawing`: letters, shapes, materials, walk, ground, checks (`checks.ts`), pictures put together (`montage.ts`). Pure, for the page of people as well.
-- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts`, `talk-words.ts` and `check-words.ts` (the game in words), `building/` (talks as rows, names, refusals), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
+- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `hand-and-head.ts` (where a figure holds things), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts`, `talk-words.ts` and `check-words.ts` (the game in words), `building/` (talks as rows, names, refusals), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
 - `apps/maker-gjs/src/assistant.ts` is the program, `scripts/assistant.mjs` starts it from the workspace.
 
 ## Tracker
@@ -88,6 +89,8 @@ The better answer comes later: the open app takes the picture over the bus and k
 |---|---|
 | Drawing, walks, grounds, keeping new pictures, over MCP without a window | landed |
 | Changing a picture that is there, as a proposal a person says yes to | planned, waits for the list of proposals; the edit itself is there (`ProjectStore.pictures`) |
+| Where hand and head of a figure are: said for a new one, tried on one that is there | landed (`hand-and-head.ts`) |
+| The same for a figure that is there, as a proposal | planned, waits for the list of proposals |
 | Clothes: a paper drawn on a figure becomes gear for it | planned |
 | More pictures for a figure that is there, as those with raised arms: `keep_picture` refuses its sheet, `make_set` gives steps with legs of its own | planned |
 | One writer at a time: a game that is open in the app is not changed from outside | landed |

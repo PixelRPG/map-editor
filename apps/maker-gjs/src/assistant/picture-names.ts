@@ -1,5 +1,5 @@
-import { type Drawing, drawingOf, emptyPicture, WAYS, withLaidOn } from '@pixelrpg/drawing'
-import { pieceOfSprite, spriteOfPiece } from '@pixelrpg/engine'
+import { type Drawing, drawingOf, emptyPicture, mirrored, WAYS, withLaidOn } from '@pixelrpg/drawing'
+import { type Facing, pieceOfSprite, type SheetPoints, spriteOfPiece, wornFrame } from '@pixelrpg/engine'
 
 import type { Paper } from './papers.ts'
 import { Refusal } from './tool.ts'
@@ -9,6 +9,15 @@ import { cellOf, type SheetOfGame, standingCell, type Workbench } from './workbe
 export interface NamedPicture {
   readonly name: string
   readonly drawing: Drawing
+  /** What is known of the figure it shows. */
+  readonly figure?: {
+    /** The sheet of the game it is on; absent on a paper. */
+    readonly sheetId?: string
+    /** Where somebody said its hand and head are. */
+    readonly points?: SheetPoints
+    /** Nobody drew this side: it is the other one in a mirror. */
+    readonly isMirrored?: boolean
+  }
 }
 
 /** How a picture is named, for every tool that takes one. */
@@ -47,23 +56,36 @@ export async function pictureNamed(bench: Workbench, name: string): Promise<Name
   return first
 }
 
-function viewsOf({ name, views }: Paper, view: string | undefined): NamedPicture[] {
+function viewsOf({ name, views, points }: Paper, view: string | undefined): NamedPicture[] {
   const names = Object.keys(views)
+  const figure = { points }
   if (view === undefined) {
-    return names.map((one) => ({ name: names.length > 1 ? `${name}/${one}` : name, drawing: views[one] }))
+    return names.map((one) => ({ name: names.length > 1 ? `${name}/${one}` : name, drawing: views[one], figure }))
   }
   if (!Object.hasOwn(views, view)) {
     throw new Refusal(`The paper "${name}" has no view "${view}". There are: ${names.join(', ')}.`)
   }
-  return [{ name: `${name}/${view}`, drawing: views[view] }]
+  return [{ name: `${name}/${view}`, drawing: views[view], figure }]
 }
 
 function ofFigure(sheet: SheetOfGame, what = 'down'): NamedPicture[] {
+  const { characterAnimations = [], points } = sheet.data
   const picture = (id: number, name: string) => ({ name: `${sheet.id}/${name}`, drawing: drawingOf(cellOf(sheet, id)) })
-  if (what === 'standing') return WAYS.map((way) => picture(standingCell(sheet.data, way), way))
+  const side = (way: Facing): NamedPicture | null => {
+    const frame = wornFrame(characterAnimations, way)
+    if (!frame) return null
+    const { name, drawing } = picture(frame.spriteId, way)
+    const isMirrored = frame.mirrored === true
+    return {
+      name,
+      drawing: isMirrored ? mirrored(drawing) : drawing,
+      figure: { sheetId: sheet.id, points, isMirrored },
+    }
+  }
+  if (what === 'standing') return WAYS.map((way) => side(way) ?? picture(standingCell(sheet.data, way), way))
   if (what === 'walk') return sheet.data.sprites.map(({ id }) => picture(id, `#${id}`))
-  const isWay = sheet.data.characterAnimations?.some(({ id }) => id === `idle-${what}`)
-  if (isWay) return [picture(standingCell(sheet.data, what), what)]
+  const seen = WAYS.some((way) => way === what) && side(what as Facing)
+  if (seen) return [seen]
   throw new Refusal(
     `"${sheet.id}/${what}" is no picture of this figure. There are: ${WAYS.join(', ')}, standing, walk.`,
   )

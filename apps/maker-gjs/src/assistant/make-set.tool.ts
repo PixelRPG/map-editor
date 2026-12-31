@@ -38,7 +38,9 @@ export const makeSetTool: Tool = {
     const last = bench.papers.find(name)
     if (last && last.kind !== kind) asked.refuse('name', `is "${name}", a paper with something else. Take another one`)
     const views = kind === 'walk' ? walkOf(paper, asked.number('legs') ?? 1) : groundOf(paper)
-    return answerForSet(bench, bench.papers.put(bench.papers.next({ name, kind, views }, last)))
+    // Standing is as it was drawn, so what was said of hand and head still holds.
+    const points = kind === 'walk' ? paper.points : undefined
+    return answerForSet(bench, bench.papers.put(bench.papers.next({ name, kind, views, points }, last)))
   },
 }
 

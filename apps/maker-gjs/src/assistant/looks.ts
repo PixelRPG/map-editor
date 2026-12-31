@@ -19,8 +19,7 @@ import {
   withRulers,
 } from '@pixelrpg/drawing'
 
-import { type Facing, pointsOf } from '@pixelrpg/engine'
-
+import { pointWords } from './hand-and-head.ts'
 import type { NamedPicture } from './picture-names.ts'
 import type { Pictures } from './tool.ts'
 
@@ -51,7 +50,7 @@ export function inWords(views: readonly Seen[], hero: Drawing | null): string {
       withRulers(drawing, under),
       ...(isOneLegend ? [] : [legendWords([view])]),
       ...sizeWords(drawing, hero),
-      ...pointWords(view),
+      ...pointWords(under ? { ...view, drawing: under } : view, under !== undefined),
       ...hintWords(view),
     ].join('\n')
   })
@@ -113,30 +112,6 @@ export function hintsOf(remarks: readonly Remark[]): string[] {
 function sizeWords(drawing: Drawing, hero: Drawing | null): string[] {
   const [own, of] = [boxWords(drawing), hero && boxWords(hero)]
   return own && of ? [`What is drawn is ${own}. To compare, the hero of the game: ${of}.`] : []
-}
-
-/** `down` of a figure, or `down-1` of its walk. */
-const WAY = /(?:^|\/)(up|down|left|right)(?:-\d)?$/
-
-/**
- * Where the engine sees head, hand and feet of a figure, for a sword and a hat
- * go there. It asks the picture each time, so whoever finds the hand in a wrong
- * place draws the arm more clearly.
- */
-function pointWords({ name, drawing, under }: Seen): string[] {
-  const facing = WAY.exec(name)?.[1] as Facing | undefined
-  if (!facing) return []
-  const { data, width, height } = pictureOf(under ?? drawing)
-  const points = pointsOf({ words: new Uint32Array(data.buffer), width }, { x: 0, y: 0, width, height }, facing)
-  if (!points) return []
-  const { head, hand, feet, headWidth, isHandBehind } = points
-  const [from, to] = [head.x - headWidth / 2, head.x + headWidth / 2 - 1]
-  // The points lie on the edges between pixels; a hand on the right ends where the next pixel begins.
-  const column = facing === 'up' || facing === 'right' ? hand.x - 1 : hand.x
-  return [
-    `As a figure${under ? ' underneath' : ''}: head from row ${head.y}, column ${from}-${to}; ` +
-      `hand at row ${Math.floor(hand.y)}, column ${column}${isHandBehind ? ', behind the body' : ''}; feet on row ${feet.y - 1}.`,
-  ]
 }
 
 /** How much of the picture is used. */
