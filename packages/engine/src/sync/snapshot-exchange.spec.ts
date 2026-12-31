@@ -202,16 +202,16 @@ export default async () => {
     await it('waits for a big game on a slow line as long as parts of it come', async () => {
       let sent: SessionProtocolOp[] = []
       const send = (op: SessionProtocolOp) => void sent.push(op)
-      const host = new SnapshotExchange({ peerId: 'h', send, captureSnapshot: () => FAKE_SNAPSHOT, chunkSizeBytes: 64 })
+      const host = new SnapshotExchange({ peerId: 'h', send, captureSnapshot: () => FAKE_SNAPSHOT, chunkSizeBytes: 32 })
       host.handle(createSnapshotRequestOp({ peerId: 'j', seq: 0, roomId: 'room', version: PROJECT_SNAPSHOT_VERSION }))
-      await until(() => sent.length > 6)
+      await until(() => sent.length > 14)
       const parts = sent
       sent = []
       const joiner = new SnapshotExchange({ peerId: 'j', send, captureSnapshot: () => null })
-      // Longer than the limit together, and none of them alone.
-      const answer = joiner.request('room', 400)
+      // Longer than the limit together, and none of them alone, also where the machine makes a pause.
+      const answer = joiner.request('room', 1_000)
       for (const part of parts) {
-        await new Promise((resolve) => setTimeout(resolve, 100))
+        await new Promise((resolve) => setTimeout(resolve, 75))
         joiner.handle(part)
       }
       expect((await answer).project.id).toBe('shared')
