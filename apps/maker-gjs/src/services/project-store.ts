@@ -588,6 +588,11 @@ export class ProjectStore {
     return changePlacement(this._mapEditPorts(), mapId, placementId, change)
   }
 
+  /** Do one step on a map, open or not. `make` gets the map as it is at that moment and answers `null` to leave it. */
+  editMap(mapId: string, make: (map: MapData) => Command | null): boolean {
+    return editMap(this._mapEditPorts(), mapId, make)
+  }
+
   /** Whether the picture `ref` lies on top at `cell` of the map, with what was painted a moment ago. */
   liesOnGround(mapId: string, cell: GroundCell, ref: PictureRef): boolean {
     const map = this._mapWithPaint(mapId)

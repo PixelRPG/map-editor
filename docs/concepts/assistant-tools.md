@@ -20,7 +20,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 |---|---|
 | `look_at_game` | the game on one page: its maps, where each leads, who is there; and its lists: things, talks, flags, items, tasks, words |
 | `look_at_place` | a map at a moment of the story, a letter for each tile: who stands where and does what, where doors lead, what is painted there, who is not there now, what nobody reaches |
-| `build` | make and change people, things, items and tasks, move and remove them; one call is one thought, and one Undo |
+| `build` | make and change people, things, items and tasks, paint maps, move and remove; one call is one thought, and one Undo |
 | `play` | the game played deed by deed, and after each what was said, what is asked and what is different |
 | `check` | what is wrong with the game, what may be, and what nobody uses: the maker's own Checkup, each with its place |
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared |
@@ -83,6 +83,17 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **A name that two share is not guessed.** The fields tell which is meant (only an item has a `price`), or `kind`, or a place; else it is refused (`which.ts`).
 - **Whoever goes to another map keeps their id**, so a save still knows what they gave. What still needs something that is to be removed is named, and it stays.
 
+### Painting a map
+
+`{"paint": "forest", ...}` changes a map that is there, by letters (`letters` and a `block`), by `shapes` as in `draw`, or both.
+
+- **What one is shown can be sent back.** The rows of `look_at_place` are taken with their numbers and gaps, a few letters changed. What stands on the map as a wall, behind something or as somebody stays as it is, and so does a ground that has the name already: a meadow has many pictures. `paint.gjs.spec.ts` sends every map of `games/harvest` back and wants nothing to be changed.
+- **A letter nobody explained is the one that was shown.** Where it stands on two grounds, somebody moved it, and the call is refused with the question what it is.
+- **By what a thing is, not by layers** (`map-canvas.ts`). A ground goes where the map has it, else on the lowest layer, and whatever lay above it on the ground goes. A picture of several tiles stands at the height of the hero with its upper rows above them, as with the pencil of the maker, and takes away the whole of what stood there: half a tree is worse than none. A map without a layer above the hero gets one, and a sheet the map does not have yet comes with its first tile (`palette.ts`). Edges and floors are up to the planner of the engine.
+- **Heights are told.** The answer names what still stands above a painted ground and what one walks behind (`painted-words.ts`), and who is in a wall now (`in-the-way.ts`).
+- **Every place is told in both ways**, `row 3-8 column 4-11 (4,3 to 11,8)`, because a model mixes them up. A place beyond the map that would be on it the other way round is asked about.
+- **All tiles of a call are one edit of the map** (`painted.ts`), so they are one step for a friend and in the maker. The undo goes tile by tile and is refused where somebody painted since.
+
 ## The game is open in the maker at the same time
 
 The app has a game in memory while it is open, and writes that over what is in the folder. Two programs that write would each lose what the other one did, and both would say it is kept. So there is **one writer at a time** (`services/game-holds.ts`):
@@ -109,7 +120,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 ## Where this is implemented
 
 - `packages/drawing`: letters, shapes, materials, walk, ground, checks (`checks.ts`), pictures put together (`montage.ts`). Pure, for the page of people as well.
-- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `hand-and-head.ts` (where a figure holds things), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts`, `talk-words.ts` and `check-words.ts` (the game in words), `building/` (`build`: talks as rows, names, refusals, the difference, undo), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
+- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `hand-and-head.ts` (where a figure holds things), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts`, `talk-words.ts` and `check-words.ts` (the game in words), `building/` (`build`: talks as rows, names, refusals, painting, the difference, undo), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
 - `apps/maker-gjs/src/assistant.ts` is the program, `scripts/assistant.mjs` starts it from the workspace.
 
 ## Tracker
@@ -135,4 +146,5 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Talks as rows: read by `look_at_game`, and made back into steps | landed |
 | Making and changing people and their talks (`build`) | landed |
 | Making things, items and tasks, moving and removing | landed |
-| Making maps: the ground, doors both ways | planned |
+| Painting a map that is there | landed |
+| New maps, doors both ways, rooms | planned |

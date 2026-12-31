@@ -25,7 +25,7 @@ export const lookAtPlaceTool: Tool = {
     properties: {
       ...MOMENT_INPUT,
       near: { type: 'array', description: 'Only what is around this tile, [column, row].' },
-      area: { type: 'string', description: 'Only this part, as "column 4-19 row 2-12".' },
+      area: { type: 'string', description: 'Only this part, as "row 2-12 column 4-19".' },
     },
   },
 
@@ -56,7 +56,15 @@ function withNumbers(picture: Picture, area: TileArea, { pictures }: Workbench):
   return withTileNumbers(scaledUp(picture, scale), tile, { row: area.y, column: area.x })
 }
 
-const RANGES = /^(?:columns?) (-?\d+)-(-?\d+)[, ]+(?:rows?) (-?\d+)-(-?\d+)$/
+const RANGE = '(-?\\d+)(?:-(-?\\d+))?'
+const ROWS_FIRST = new RegExp(`^rows? ${RANGE}[, ]+columns? ${RANGE}$`)
+const COLUMNS_FIRST = new RegExp(`^columns? ${RANGE}[, ]+rows? ${RANGE}$`)
+
+/** The same written with the columns first. */
+function inRowsFirst(text: string): (string | undefined)[] {
+  const [, left, right, top, bottom] = COLUMNS_FIRST.exec(text) ?? []
+  return [text, top, bottom, left, right]
+}
 
 /** What of the map is asked for, cut at its edges. */
 function areaAsked(asked: Asked, whole: TileArea): TileArea {
@@ -74,8 +82,8 @@ function areaAsked(asked: Asked, whole: TileArea): TileArea {
   }
   const text = asked.text('area')
   if (text === undefined) return whole
-  const [, left, right, top, bottom] = RANGES.exec(text.trim()) ?? []
-  if (left === undefined) return asked.refuse('area', 'has to be written as "column 4-19 row 2-12"')
+  const [, top, bottom = top, left, right = left] = ROWS_FIRST.exec(text.trim()) ?? inRowsFirst(text.trim())
+  if (top === undefined) return asked.refuse('area', 'has to be written as "row 2-12 column 4-19"')
   return inside(asked, 'area', whole, [left, top, right, bottom].map(Number))
 }
 

@@ -3,6 +3,7 @@ import { Faults, isRecord, refuse, shown } from './faults.ts'
 import { change } from './change.ts'
 import { item } from './items.ts'
 import { move, remove } from './moving.ts'
+import { paint } from './painting.ts'
 import { person } from './people.ts'
 import { task } from './tasks.ts'
 import { thing } from './things.ts'
@@ -14,6 +15,7 @@ export const KINDS: Readonly<Record<string, ChangeKind>> = {
   thing,
   item,
   task,
+  paint,
   change,
   move,
   remove,

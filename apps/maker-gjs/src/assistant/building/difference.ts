@@ -12,6 +12,7 @@ import {
 
 import type { ProjectStore } from '../../services/project-store.ts'
 import type { GameFacts } from '../game-facts.ts'
+import { type PaintChange, paintMap, paintedBetween } from './painted.ts'
 
 /** The lists of the project a call can change. What another names comes before it. */
 interface Lists {
@@ -35,6 +36,7 @@ export type PlaceChange = Changed<ObjectPlacement> & { readonly mapId: string; r
 export interface Difference {
   readonly records: readonly RecordChange[]
   readonly places: readonly PlaceChange[]
+  readonly painted: readonly PaintChange[]
   readonly systems?: Changed<NonNullable<GameProjectData['gameSystems']>>
 }
 
@@ -81,8 +83,12 @@ export function differenceBetween(before: GameFacts, after: GameFacts): Differen
       ...change,
     })),
   )
+  const painted = after.maps.flatMap((map) => {
+    const was = before.maps.find(({ id }) => id === map.id)
+    return (was && paintedBetween(was, map)) ?? []
+  })
   const systems = { before: before.data.gameSystems ?? {}, after: after.data.gameSystems ?? {} }
-  return { records, places, ...(sameJsonValue(systems.before, systems.after) ? {} : { systems }) }
+  return { records, places, painted, ...(sameJsonValue(systems.before, systems.after) ? {} : { systems }) }
 }
 
 function changes<T extends { id: string }>(before: readonly T[] = [], after: readonly T[] = []) {
@@ -92,13 +98,14 @@ function changes<T extends { id: string }>(before: readonly T[] = [], after: rea
     .filter((change) => !sameJsonValue(change.before, change.after))
 }
 
-export const isNothing = ({ records, places, systems }: Difference): boolean =>
-  records.length === 0 && places.length === 0 && !systems
+export const isNothing = ({ records, places, painted, systems }: Difference): boolean =>
+  records.length === 0 && places.length === 0 && painted.length === 0 && !systems
 
 /** Does it to the game with the operations a click sends, so friends and undo know each of them. */
-export function changeGame(store: ProjectStore, { records, places, systems }: Difference): void {
+export function changeGame(store: ProjectStore, { records, places, painted, systems }: Difference): void {
   // Before the things: a friend must know the system when they arrive.
   if (systems) store.setGameSystems(systems.after ?? {}, systems.before ?? undefined)
+  for (const change of painted) paintMap(store, change)
   for (const { list, before, after } of records) if (after) handsOf(list).send(store, after, before ?? undefined)
   // Whoever goes to another map is taken off the first one before.
   for (const { mapId, id, before, after } of places.toSorted((a, b) => Number(!!a.after) - Number(!!b.after))) {

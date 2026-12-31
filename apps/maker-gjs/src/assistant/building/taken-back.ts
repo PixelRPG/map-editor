@@ -11,6 +11,7 @@ import {
 import { Refusal } from '../tool.ts'
 import type { Changed, Difference } from './difference.ts'
 import type { Draft } from './draft.ts'
+import { unpaint } from './painted.ts'
 
 type Entry = { readonly id: string; readonly name?: unknown; readonly title?: unknown }
 
@@ -19,7 +20,7 @@ type Entry = { readonly id: string; readonly name?: unknown; readonly title?: un
  * nothing to do with it stays. Where the very same was changed since, it is
  * refused: neither that work nor half of an undo would be what somebody wants.
  */
-export function takeBack(draft: Draft, { records, places, systems }: Difference, name: string): void {
+export function takeBack(draft: Draft, { records, places, painted, systems }: Difference, name: string): void {
   const { data, maps } = draft
   const later = new Set<string>()
   const without = <T extends Entry>(list: readonly T[], id: string, change: Changed<T>, called: string): T[] => {
@@ -45,6 +46,11 @@ export function takeBack(draft: Draft, { records, places, systems }: Difference,
     const map = maps.find((one) => one.id === mapId)
     const { tileX, tileY } = change.after ?? change.before ?? {}
     if (map) map.objectPlacements = without(map.objectPlacements ?? [], id, change, `${mapId} ${tileX},${tileY}`)
+  }
+  for (const change of painted) {
+    const map = maps.find((one) => one.id === change.mapId)
+    const tiles = map ? unpaint(map, change) : 0
+    if (tiles > 0) later.add(`${tiles} ${tiles === 1 ? 'tile' : 'tiles'} of ${change.mapId}`)
   }
   for (const [id, { enabled }] of Object.entries(systems?.after ?? {})) {
     const was = systems?.before?.[id]?.enabled

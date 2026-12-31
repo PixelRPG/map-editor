@@ -1,14 +1,15 @@
-import type { MapResource, SpriteSetData } from '@pixelrpg/engine'
+import type { MapResource } from '@pixelrpg/engine'
 
 import type { Asked } from '../asked.ts'
+import type { Sheets } from './map-canvas.ts'
 import type { Names } from './names.ts'
 
 /** What a change is worked out with: the copy of the game, and what stays as it is in its files. */
 export interface Work {
   readonly names: Names
-  /** The maps as they are in the game, for their walls. */
-  readonly ground: ReadonlyMap<string, MapResource>
-  readonly sheets: ReadonlyMap<string, { readonly data?: SpriteSetData | null }>
+  /** The maps for their walls: as they are in the game, or as this call painted them. */
+  readonly ground: Map<string, MapResource>
+  readonly sheets: Sheets
 }
 
 /** A kind of change, by the field that names what it is about. */
@@ -17,6 +18,8 @@ export interface ChangeKind {
   readonly fields: Readonly<Record<string, string>>
   /** The kinds whose fields it takes as well. */
   readonly takes?: readonly string[]
+  /** What else help says of it, a line each. */
+  readonly about?: readonly string[]
   /** Something it can do, as a call would send it. A spec builds each of them. */
   readonly example: Readonly<Record<string, unknown>>
   /**

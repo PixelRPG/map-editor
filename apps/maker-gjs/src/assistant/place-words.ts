@@ -90,7 +90,7 @@ function thingLines(things: readonly PlaceThing[]): string[] {
   })
 }
 
-const byName = <T extends { readonly name: string | null }>(all: readonly T[], placeOf: (one: T) => string) =>
+export const byName = <T extends { readonly name: string | null }>(all: readonly T[], placeOf: (one: T) => string) =>
   [...Map.groupBy(all, ({ name }) => name ?? 'without a name')]
     .map(([name, some]) => `${name} ${placesTold(some.map(placeOf))}`)
     .join('; ')
@@ -109,7 +109,7 @@ const listed = (title: string, all: readonly Pick<PlaceThing, 'name' | 'x' | 'y'
 const paintedWords = (all: PlaceLetters['painted']): string[] =>
   all.length > 0 ? [`Painted there: ${byName(all, boxWords)}.`] : []
 
-const boxWords = ({ from, to }: PlaceLetters['painted'][number]) => {
+export const boxWords = ({ from, to }: Pick<PlaceLetters['painted'][number], 'from' | 'to'>) => {
   const [start, end] = [from.join(','), to.join(',')]
   return start === end ? start : `${start}..${end}`
 }

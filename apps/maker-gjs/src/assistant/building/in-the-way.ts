@@ -1,13 +1,18 @@
 import {
+  blockedTiles,
   type EntityDefinition,
   findArrivals,
   getComponentData,
   isPerson,
   presenceCondition,
   resolvePlacementDefinition,
+  tileKey,
 } from '@pixelrpg/engine'
 
 import { type GameFacts, mapCalled } from '../game-facts.ts'
+import { mapOnData, type Sheets } from './map-canvas.ts'
+import type { PaintChange } from './painted.ts'
+import { isWalkedOnto } from './places.ts'
 
 function isSolid(thing: EntityDefinition): boolean {
   const collision = getComponentData(thing, 'collision')
@@ -59,4 +64,24 @@ export function walkedThrough(before: GameFacts, { data, maps }: GameFacts): str
 export function newlyInTheWay(before: GameFacts, after: GameFacts): string[] {
   const known = new Set(inTheWay(before))
   return inTheWay(after).filter((sentence) => !known.has(sentence))
+}
+
+/** Whom a call painted a wall over: somebody, what one steps on, or where the hero begins. */
+export function newlyInWalls(before: GameFacts, after: GameFacts, painted: readonly PaintChange[], sheets: Sheets) {
+  const known = new Set(painted.flatMap(({ mapId }) => inWalls(before, mapId, sheets)))
+  return painted.flatMap(({ mapId }) => inWalls(after, mapId, sheets)).filter((sentence) => !known.has(sentence))
+}
+
+function inWalls({ data, maps }: GameFacts, mapId: string, sheets: Sheets): string[] {
+  const map = maps.find(({ id }) => id === mapId)
+  if (!map) return []
+  const there = (map.objectPlacements ?? []).flatMap(({ defId, inline, ...placement }) => {
+    const thing = resolvePlacementDefinition({ ...placement, defId, inline }, data.entityLibrary ?? [])
+    const needsRoom = thing && (isPerson(thing) || isWalkedOnto(thing) || getComponentData(thing, 'spawn-point'))
+    return needsRoom ? [{ name: thing.name, tileX: placement.tileX, tileY: placement.tileY }] : []
+  })
+  const walls = blockedTiles(mapOnData(structuredClone(map), sheets), there)
+  return there
+    .filter(({ tileX, tileY }) => walls.get(tileKey(tileX, tileY)) === 'whole')
+    .map(({ name, tileX, tileY }) => `"${name}" at ${mapId} ${tileX},${tileY} is in a wall now.`)
 }

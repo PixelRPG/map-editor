@@ -1,0 +1,326 @@
+import {
+  boundsOf,
+  copyTileSprite,
+  DEFAULT_LAYER_PLANE,
+  floorOnLayer,
+  getSpritesAt,
+  holesOnLayer,
+  isInBounds,
+  isLayerDataVisible,
+  type LayerData,
+  type LayerPlane,
+  type MapData,
+  MapEditorComponent,
+  MapResource,
+  onFloor,
+  pieceOfSprite,
+  planTerrainEdit,
+  sameJsonValue,
+  setSpritesAt,
+  type SheetPiece,
+  spriteOfPiece,
+  type SpriteSetResource,
+  type TerrainAddress,
+  terrainCatalogForMap,
+  terrainFootprintCells,
+  type TerrainPaintIntent,
+  type TileSprite,
+} from '@pixelrpg/engine'
+
+export interface Tile {
+  readonly x: number
+  readonly y: number
+}
+export type Sheets = ReadonlyMap<string, SpriteSetResource>
+
+/** Something one can paint with. */
+export type Paint =
+  /** A ground whose edges join: a path, a pond. */
+  | { readonly kind: 'terrain'; readonly name: string; readonly terrain: TerrainAddress }
+  /** One tile. */
+  | { readonly kind: 'tile'; readonly name: string; readonly sprite: TileSprite; readonly isAnyOfTheName: boolean }
+  /** A picture of several tiles: a tree, a house. */
+  | { readonly kind: 'piece'; readonly name: string; readonly spriteSetId: string; readonly piece: SheetPiece }
+  /** Takes away what stands there. */
+  | { readonly kind: 'nothing'; readonly name: string }
+
+export const isOnMap = (map: MapData, { x, y }: Tile): boolean => isInBounds(boundsOf(map), x, y)
+export const tileName = ({ x, y }: Tile): string => `${x},${y}`
+const planeOf = ({ plane }: LayerData): LayerPlane => plane ?? DEFAULT_LAYER_PLANE
+
+/** `map` with its sheets, to be asked for its walls and changed on its data. Nobody sees it. */
+export function mapOnData(map: MapData, sheets: Sheets): MapResource {
+  const resource = new MapResource('', { headless: true, mapData: map, preloadedSpriteSets: new Map(sheets) })
+  resource.useData(map)
+  return resource
+}
+
+/**
+ * A map one paints on by what a thing is, not by layers: which one gets it
+ * follows from the map and from the picture, as somebody would choose it in the
+ * maker. Edges and floors are up to the planner of the engine. {@link done} writes it into the data.
+ */
+export class MapCanvas {
+  readonly resource: MapResource
+
+  constructor(
+    readonly map: MapData,
+    sheets: Sheets,
+    /** What the id of a new layer gets behind it in a shared game. */
+    private readonly mark = '',
+  ) {
+    this.resource = mapOnData(map, sheets)
+    this.resource.openForData()
+  }
+
+  done(): void {
+    this.resource.releaseTileMaps()
+  }
+
+  isOnMap(tile: Tile): boolean {
+    return isOnMap(this.map, tile)
+  }
+
+  /** Paints all of `tiles`; of a picture of several tiles each of them is its top left one. */
+  paint(paint: Paint, tiles: readonly Tile[]): void {
+    if (paint.kind === 'piece') for (const tile of tiles) this.layPiece(paint, tile)
+    else if (paint.kind === 'nothing') for (const tile of tiles) this.takeAway(tile)
+    else {
+      const layer = this.layerFor(paint)
+      if (planeOf(layer) === 'ground') this.layGround(paint, layer, tiles)
+      else this.layThing(paint, layer, tiles)
+    }
+  }
+
+  /** The tiles of `layer` at a place, the lowest first. */
+  spritesOn(layer: LayerData, { x, y }: Tile): TileSprite[] {
+    const editor = this.editorOf(layer)
+    return editor ? getSpritesAt(editor, x, y, layer.id).map(copyTileSprite) : []
+  }
+
+  /** The layers one can see and that nobody locked, the lowest first. */
+  open(...planes: readonly LayerPlane[]): LayerData[] {
+    return this.map.layers.filter(
+      (layer) => planes.includes(planeOf(layer)) && isLayerDataVisible(layer) && !layer.locked,
+    )
+  }
+
+  /** How many tiles that are `paint` already lie on a layer. */
+  countOn(layer: LayerData, isIt: (sprite: TileSprite) => boolean): number {
+    const editor = this.editorOf(layer)
+    const all = editor ? Object.values(editor.sprites).flat() : []
+    return all.filter((sprite) => sprite.layerId === layer.id && isIt(sprite)).length
+  }
+
+  private editorOf(layer: LayerData): MapEditorComponent | undefined {
+    return this.resource.getTileMapForLayer(layer.id)?.get(MapEditorComponent)
+  }
+
+  private dataOf(spriteSetId: string) {
+    return this.resource.getSpriteSetResource(spriteSetId)?.data
+  }
+
+  /** Whether a tile is what `paint` would put there: any of its pictures, for a meadow has several. */
+  private isIt(paint: Paint): (sprite: TileSprite) => boolean {
+    const catalog = terrainCatalogForMap(this.resource)
+    if (paint.kind === 'terrain') {
+      const wanted = catalog.terrainAt(paint.terrain)
+      return ({ spriteSetId, spriteId }) => catalog.terrainOfSprite(spriteSetId, spriteId) === wanted
+    }
+    if (paint.kind !== 'tile') return () => false
+    const { sprite: wanted, isAnyOfTheName, name } = paint
+    return ({ spriteSetId, spriteId }) =>
+      spriteSetId === wanted.spriteSetId &&
+      (spriteId === wanted.spriteId ||
+        (isAnyOfTheName && this.dataOf(spriteSetId)?.sprites.find(({ id }) => id === spriteId)?.name === name))
+  }
+
+  /** Where the map has it already, else where it belongs: what one goes around at the height of the hero. */
+  private layerFor(paint: Paint): LayerData {
+    const isIt = this.isIt(paint)
+    const [most] = this.open('ground', 'hero', 'overlay')
+      .map((layer) => ({ layer, count: this.countOn(layer, isIt) }))
+      .filter(({ count }) => count > 0)
+      .sort((a, b) => b.count - a.count)
+    if (most) return most.layer
+    const [ground] = this.open('ground')
+    const [beside = ground] = this.open('hero')
+    if (paint.kind !== 'tile') return ground
+    const { spriteSetId, spriteId } = paint.sprite
+    const hasHoles = this.resource.getSpriteSetResource(spriteSetId)?.hasHoles(spriteId) ?? false
+    return hasHoles && this.resource.blocksAsPainted(spriteSetId, spriteId) ? beside : ground
+  }
+
+  /** On the ground one sees the top one, so whatever lay above it there goes. */
+  private layGround(paint: Paint, layer: LayerData, tiles: readonly Tile[]): void {
+    const isIt = this.isIt(paint)
+    const above = this.open('ground').slice(this.open('ground').indexOf(layer) + 1)
+    const seen = (tile: Tile) => {
+      const over = above.flatMap((one) => this.spritesOn(one, tile)).at(-1)
+      return over ?? this.spritesOn(layer, tile).at(-1)
+    }
+    const wanted = tiles.filter((tile) => {
+      const now = seen(tile)
+      return !now || !isIt(now)
+    })
+    for (const one of above) {
+      const intents = wanted.flatMap((tile) =>
+        this.spritesOn(one, tile).map(() => ({ kind: 'clear', ...tile }) as const),
+      )
+      this.plan(one, intents)
+    }
+    const clears = wanted.flatMap((tile): TerrainPaintIntent[] => {
+      const there = this.spritesOn(layer, tile)
+      const at = there.findLastIndex(isIt)
+      // It lies there below something else, and may be another picture of the same meadow.
+      return at < 0 ? [] : there.slice(at + 1).map(() => ({ kind: 'clear', ...tile }))
+    })
+    this.plan(layer, clears)
+    const missing = wanted.filter((tile) => !this.spritesOn(layer, tile).some(isIt))
+    this.plan(layer, this.brushed(paint, missing))
+  }
+
+  /** One that is brushed two by two covers the tiles beside it, so it begins only where these are meant as well. */
+  private brushed(paint: Paint, tiles: readonly Tile[]): TerrainPaintIntent[] {
+    if (paint.kind === 'tile') return tiles.map((tile) => ({ kind: 'tile', ...tile, sprite: paint.sprite }))
+    if (paint.kind !== 'terrain') return []
+    const terrain = terrainCatalogForMap(this.resource).terrainAt(paint.terrain)
+    if (!terrain) return []
+    const asked = new Set(tiles.map(tileName))
+    const footprint = ({ x, y }: Tile) => terrainFootprintCells(terrain, x, y)
+    const whole = tiles.filter((tile) => footprint(tile).every((one) => asked.has(tileName(one))))
+    const covered = new Set(whole.flatMap(footprint).map(tileName))
+    const alone = tiles.filter((tile) => !covered.has(tileName(tile)))
+    return [...whole, ...alone].map((tile) => ({ kind: 'terrain', ...tile, terrain: paint.terrain }))
+  }
+
+  private layThing(paint: Paint, layer: LayerData, tiles: readonly Tile[]): void {
+    const isIt = this.isIt(paint)
+    const missing = tiles.filter((tile) => !this.spritesOn(layer, tile).some(isIt))
+    for (const tile of missing) this.clearFor(layer, tile)
+    this.plan(layer, this.brushed(paint, missing))
+  }
+
+  private layPiece({ spriteSetId, piece }: Paint & { kind: 'piece' }, origin: Tile): void {
+    const sheet = this.dataOf(spriteSetId)
+    if (!sheet) return
+    const { columns, rows, above = 0 } = piece
+    const parts = Array.from({ length: columns * rows }, (_, i) => {
+      const [x, y] = [i % columns, Math.floor(i / columns)]
+      const sprite = { spriteSetId, spriteId: spriteOfPiece(sheet, piece, x, y) }
+      return { x: origin.x + x, y: origin.y + y, sprite, isCrown: y < above }
+    }).filter((part) => this.isOnMap(part))
+    const isThere = ({ sprite, ...tile }: (typeof parts)[number]) =>
+      this.open('ground', 'hero', 'overlay').some((layer) => this.holds(layer, tile, sprite))
+    if (parts.every(isThere)) return
+    const [crown, trunk] = [parts.filter(({ isCrown }) => isCrown), parts.filter(({ isCrown }) => !isCrown)]
+    const [beside = this.open('ground').at(-1)] = this.open('hero')
+    if (beside) {
+      for (const part of trunk) this.clearFor(beside, part)
+      this.plan(
+        beside,
+        trunk.map(({ x, y, sprite }) => ({ kind: 'tile', x, y, sprite })),
+      )
+    }
+    if (crown.length === 0) return
+    const roofs = this.open('overlay')
+    const isFree = (layer: LayerData) => crown.every((part) => this.spritesOn(layer, part).length === 0)
+    // The crowns of a forest grow into each other, and a map may have two layers for it.
+    const roof = roofs.find(isFree) ?? roofs[0] ?? this.newRoof()
+    this.plan(
+      roof,
+      crown.map(({ x, y, sprite }) => ({ kind: 'tile', x, y, sprite })),
+    )
+  }
+
+  /** A layer above the hero, for a map that has none: below them a roof would be a floor. */
+  private newRoof(): LayerData {
+    const known = new Set(this.map.layers.map(({ id }) => id))
+    const ids = Array.from({ length: known.size + 1 }, (_, i) => `layer_above${this.mark}${i > 0 ? `_${i + 1}` : ''}`)
+    const id = ids.find((one) => !known.has(one)) as string
+    const layer: LayerData = { id, name: 'Above', visible: true, plane: 'overlay' }
+    this.map.layers = [...this.map.layers, layer]
+    return layer
+  }
+
+  /** Whatever stands on a tile where something else comes: half a tree is worse than none. */
+  private clearFor(layer: LayerData, tile: Tile): void {
+    if (planeOf(layer) === 'ground') return
+    for (const sprite of this.spritesOn(layer, tile)) this.takePiece(layer, tile, sprite)
+  }
+
+  /** What stands there, whole. Where nothing does, what lies on the ground. */
+  private takeAway(tile: Tile): void {
+    const standing = this.open('hero', 'overlay').filter((layer) => this.spritesOn(layer, tile).length > 0)
+    for (const layer of standing) {
+      for (const sprite of this.spritesOn(layer, tile)) this.takePiece(layer, tile, sprite)
+    }
+    if (standing.length > 0) return
+    const lying = this.open('ground').filter((layer) => this.spritesOn(layer, tile).length > 0)
+    const top = lying.at(-1)
+    // Without the last one there would be no ground.
+    if (top && (lying.length > 1 || this.spritesOn(top, tile).length > 1)) this.plan(top, [{ kind: 'clear', ...tile }])
+  }
+
+  /**
+   * Takes a tile off, and with it the whole picture it belongs to, on every
+   * layer that has a part of it. A map may show the foot of a lit lamp below
+   * the top of another one: what fills the very same box is one picture.
+   */
+  private takePiece(layer: LayerData, tile: Tile, sprite: TileSprite): void {
+    const box = this.boxOf(tile, sprite)
+    if (!box) {
+      this.takeSprite(layer, tile, sprite)
+      return
+    }
+    const layers = new Set([layer, ...this.open('hero', 'overlay')])
+    for (let i = 0; i < box.columns * box.rows; i++) {
+      const at = { x: box.x + (i % box.columns), y: box.y + Math.floor(i / box.columns) }
+      for (const one of layers) {
+        for (const other of this.spritesOn(one, at)) {
+          if (sameJsonValue(this.boxOf(at, other), box)) this.takeSprite(one, at, other)
+        }
+      }
+    }
+  }
+
+  /** Where the picture lies that a tile is a part of, `null` for a tile by itself. */
+  private boxOf({ x, y }: Tile, { spriteSetId, spriteId }: TileSprite) {
+    const found = pieceOfSprite(this.dataOf(spriteSetId), spriteId)
+    if (!found) return null
+    const { columns, rows } = found.piece
+    return { x: x - found.x, y: y - found.y, columns, rows }
+  }
+
+  private holds(layer: LayerData, tile: Tile, { spriteSetId, spriteId }: TileSprite): boolean {
+    return this.spritesOn(layer, tile).some((one) => one.spriteSetId === spriteSetId && one.spriteId === spriteId)
+  }
+
+  private takeSprite(layer: LayerData, tile: Tile, { spriteSetId, spriteId }: TileSprite): void {
+    const there = this.spritesOn(layer, tile)
+    const at = there.findLastIndex((one) => one.spriteSetId === spriteSetId && one.spriteId === spriteId)
+    // The top one through the planner: a fence that loses a post closes there.
+    if (at === there.length - 1) this.plan(layer, [{ kind: 'clear', ...tile }])
+    else this.write(layer, tile, onFloor(there.toSpliced(at, 1), floorOnLayer(this.resource, layer.id)))
+  }
+
+  private write(layer: LayerData, { x, y }: Tile, sprites: readonly TileSprite[]): void {
+    const editor = this.editorOf(layer)
+    if (editor) setSpritesAt(editor, x, y, layer.id, sprites)
+  }
+
+  private plan(layer: LayerData, intents: readonly TerrainPaintIntent[]): void {
+    const editor = this.editorOf(layer)
+    if (!editor || intents.length === 0) return
+    const { cells } = planTerrainEdit({
+      editor,
+      layerId: layer.id,
+      catalog: terrainCatalogForMap(this.resource),
+      bounds: boundsOf(this.map),
+      hasHoles: holesOnLayer(this.resource, layer.id),
+      floor: floorOnLayer(this.resource, layer.id),
+      intents,
+    })
+    for (const { tileX: x, tileY: y, sprites } of cells) this.write(layer, { x, y }, sprites)
+  }
+}
