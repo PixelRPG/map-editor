@@ -45,7 +45,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 | What | State |
 |---|---|
 | Drawing, walks, grounds, keeping new pictures, over MCP without a window | landed |
-| Changing a picture that is there, as a proposal a person says yes to | planned, waits for `__project/spriteset.pixels` |
+| Changing a picture that is there, as a proposal a person says yes to | planned, waits for the list of proposals; the edit itself is there (`ProjectStore.pictures`) |
 | Clothes: a paper drawn on a figure becomes gear for it | planned |
 | Kept pictures as one Undo in the app, and an assistant that draws beside a person | planned |
 | Where hand, head and feet of a figure are | planned |

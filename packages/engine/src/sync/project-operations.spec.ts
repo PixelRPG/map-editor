@@ -52,6 +52,7 @@ import {
   createMapRenameOp,
   createPlayerSetOp,
   createProjectMetaUpdateOp,
+  createSpriteSetPixelsOp,
   createSpriteSetRemoveOp,
   createSpriteSetUpdateOp,
   createStartupSetOp,
@@ -72,6 +73,7 @@ import {
   GAME_SYSTEMS_SET_KIND,
   PROJECT_META_UPDATE_KIND,
   PROJECT_OP_PREFIX,
+  SPRITESET_PIXELS_KIND,
   SPRITESET_REMOVE_KIND,
   type SpriteSetAddChunkOp,
   type SpriteSetAddPayload,
@@ -980,6 +982,25 @@ export default async () => {
       expect(op.peerId).toBe('p1')
       expect(op.seq).toBe(7)
       expect(isProjectOp(op)).toBe(true)
+    })
+  })
+
+  await describe('createSpriteSetPixelsOp', async () => {
+    await it('says what was drawn, and of an undo only which edit it is', async () => {
+      const place = { spriteSetId: 'forest', spriteId: 3, edit: 'ada-1' }
+      const pixels = [['#d2504f', 0, -8, 7]]
+      const [stroke, undo] = [
+        { ...place, turn: 4, pixels },
+        { ...place, isOn: false },
+      ].map((payload) => createSpriteSetPixelsOp({ peerId: 'p1', seq: 7, ...payload }))
+      expect(stroke).toStrictEqual({
+        kind: SPRITESET_PIXELS_KIND,
+        payload: { ...place, turn: 4, pixels },
+        peerId: 'p1',
+        seq: 7,
+      })
+      expect(undo.payload).toStrictEqual({ ...place, isOn: false })
+      expect([stroke, undo].every(isProjectOp)).toBe(true)
     })
   })
 

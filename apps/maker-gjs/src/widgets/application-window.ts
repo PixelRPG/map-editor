@@ -288,6 +288,7 @@ import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import { pictureSizes } from '../services/picture-sizes.ts'
 import { spriteSetLabel } from '../services/figures.ts'
+import { whenCalm } from '../services/when-calm.ts'
 
 // Force registration so the `$PixelRpgLibraryView` / `$PixelRpgGameView`
 // references in the blueprint resolve at parse time.
@@ -1743,6 +1744,15 @@ export class ApplicationWindow
       this._emptyHand()
       const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
       if (project && mapId) void this._scene_editor_view.refreshTilesets(project, mapId)
+    })
+    const refreshBrushes = whenCalm(() => {
+      const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
+      if (project && mapId) void this._scene_editor_view.refreshTilesets(project, mapId)
+    })
+    // The map follows each stroke; what is in the hand stays there.
+    this._projectStore.on('picture-changed', ({ spriteSetId }) => {
+      this._engineCtl.engine?.pictureChanged(spriteSetId)
+      refreshBrushes()
     })
     // Whatever an Undo in a toast would write over, whoever changed it.
     for (const event of [

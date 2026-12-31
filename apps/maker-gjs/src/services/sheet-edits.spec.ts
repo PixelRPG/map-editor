@@ -55,6 +55,7 @@ function edits(isDescriptorWritten = true) {
         },
       }),
       pictureTurn: () => null,
+      replaced: () => {},
     },
     { emit: (event) => void log.push(`tell ${event}`) },
   )
@@ -94,7 +95,7 @@ export default async () => {
     await it('of a friend leave out a picture that cannot be read, and say so', async () => {
       const { sheets, live, log } = edits()
       const pictures = [{ id: 2, imageBase64: bytesToBase64(Uint8Array.of(0)) }]
-      const old = sheets.takeTheirPictures({ pictures }, live.data, { ...sheet(), rows: 2 })
+      const old = sheets.takeTheirPictures({ data: live.data, pictures }, live.data, { ...sheet(), rows: 2 })
       expect(old).toBe(OLD)
       expect(log).toStrictEqual(['write tiles.png grown', 'tell notice'])
     })

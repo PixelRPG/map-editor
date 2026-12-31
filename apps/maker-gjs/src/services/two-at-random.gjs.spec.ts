@@ -21,6 +21,9 @@ const COVERED = 24
 const EDGES = ['openMap', 'resizeOpen', 'resize', 'paintEdge', 'paintMore', 'place', 'movePlacement', 'undo', 'redo']
 const TILES = ['openMap', 'switchMap', 'closeMap', 'resizeOpen', 'paint', 'paintEdge', 'paintMore', 'undo', 'redo']
 
+const DRAWS = ['draw', 'undoDrawing', 'redoDrawing']
+const SHEETS = ['addSheet', 'removeSheet', 'renameSheet', 'tagTiles']
+
 type Run = Parameters<typeof twoAtRandom>[0]
 
 /** By the name `PIXELRPG_AT_RANDOM` and the nightly run have for them; `scripts/random-games.mjs` reads the names here. */
@@ -31,6 +34,7 @@ const CASES = {
   back: (seed) => ({ seed, friends: 3, comeBack: true }),
   covered: (seed) => ({ seed, friends: 3, comeBack: true, only: [...TILES, 'copyLayer', 'moveLayer'] }),
   edges: (seed) => ({ seed, only: EDGES, friends: 2 }),
+  drawn: (seed) => ({ seed, friends: 3, comeBack: true, only: [...DRAWS, ...SHEETS] }),
   spoilt: (seed) => ({ seed, friends: 2, spoils: true }),
   slow: (seed) => ({ seed, rounds: 2, delay: 1_000, friends: 2 }),
 } satisfies Record<string, (seed: number) => Run>
@@ -44,6 +48,7 @@ const ALSO: readonly (readonly [name: keyof typeof CASES, seed: number, what: st
   ['back', FIRST, 'friends go in the middle of it and come back'],
   ['covered', COVERED, 'friends come and go and all of them only paint, resize and undo'],
   ['edges', FIRST, 'one moves the edges of a map where the other paints'],
+  ['drawn', FIRST, 'friends come and go and all of them draw on the same pictures'],
   ['spoilt', FIRST, 'a map of a guest is changed by no edit'],
   ['slow', FIRST, 'a message is more than a second on its way'],
 ]

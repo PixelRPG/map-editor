@@ -59,6 +59,17 @@ row). So they are found together, and a map can be painted with them. The first 
 operations that exist, so a friend gets a drawing like any imported picture, and the file format knows
 nothing new. A picture is as large as a tile of the start map, 64 px at most.
 
+## Drawing on a picture that is there
+
+What is below the page for it is there, the page itself is not yet. `ProjectStore.pictures`
+(`picture-edits.ts`) is the one way in, for the page, for a friend's strokes and for a proposal of the
+assistant that somebody takes: `read(place)`, `change(place, change)`, `undo(place)`, `redo(place)`, with
+`{ spriteSetId, spriteId }` for a place. One change is one step with one Undo. It is in the file and with the
+friends at once, and Undo is still there when the page is opened again.
+
+`pixel-history.ts` in `packages/drawing` knows who drew which pixel. How two people at one picture come to the
+same one is in [Collaboration](collaboration-and-multiplayer.md#project-op-channel--project-level-edits-no-scene).
+
 ## Tools, colours, keys
 
 | | Key |
@@ -121,7 +132,8 @@ small that each of its pixels is a decision.
 | Step | Status |
 |---|---|
 | A new picture of one tile for a thing or an item | **landed** |
-| Drawing on a picture that is there: a project op in single pixels, so two people keep both their pixels; Undo that lasts; where the picture is used | planned |
+| A project op in single pixels, so two people keep both their pixels; Undo that lasts as long as the game is open | **landed** |
+| The page on a picture that is there; where the picture is used | planned |
 | From a map: "everywhere" or "only here"; a tile shown three by three; pictures of several tiles | planned |
 | Line, box, circle; select and move; a pen's other end | planned |
 | Figures: directions and steps, the step before shown pale, the walk plays beside it | planned |

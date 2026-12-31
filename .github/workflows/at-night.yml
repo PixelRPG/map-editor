@@ -48,6 +48,7 @@ jobs:
           - three,four
           - back
           - covered
+          - drawn
           - edges
           - spoilt
           - slow

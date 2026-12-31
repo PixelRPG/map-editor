@@ -1,8 +1,9 @@
 import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import { MAX_PICTURE_SIDE, pngSize, type SpriteSetData } from '@pixelrpg/engine'
+import { type Picture, type PixelChange, rgbaOf } from '@pixelrpg/drawing'
 import { pixelsOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
-import { relaidSheet, sheetSize } from '@pixelrpg/gjs/sheet-layout'
+import { placeOf, relaidSheet, sheetSize } from '@pixelrpg/gjs/sheet-layout'
 
 /**
  * The picture of a sheet, cut as `from` says, as it is with `pictures` in it
@@ -23,7 +24,6 @@ export function regrownSheet(
   const measures = pictures.map(({ png }) => pngSize(png))
   const area = measures.reduce((sum, size) => sum + (size ? size.width * size.height : Number.POSITIVE_INFINITY), 0)
   if (area > MAX_PICTURE_SIDE ** 2) return null
-  const read = (bytes: Uint8Array) => pixelsOf(Gdk.Texture.new_from_bytes(new GLib.Bytes(bytes)))
   try {
     const added = new Map(pictures.map(({ id, png }) => [id, read(png)]))
     return textureOf(relaidSheet(read(image), from, to, added))
@@ -33,4 +33,55 @@ export function regrownSheet(
     console.warn('[regrownSheet] a picture cannot be read:', error)
     return null
   }
+}
+
+const read = (bytes: Uint8Array) => pixelsOf(Gdk.Texture.new_from_bytes(new GLib.Bytes(bytes)))
+
+/** One picture of a sheet, `null` when the file has none there. A window into its pixels, not a copy. */
+export function readPicture(image: Uint8Array, sheet: SpriteSetData, id: number): Picture | null {
+  try {
+    return windowOf(read(image), sheet, id)
+  } catch (error) {
+    console.warn('[readPicture] a picture cannot be read:', error)
+    return null
+  }
+}
+
+/**
+ * The picture of a sheet with what `edit` makes of the one called `id`, and
+ * every other pixel as it was. `null` when nothing changed, or when it cannot be
+ * read: then `edit` is not asked.
+ */
+export function editedPicture(
+  image: Uint8Array,
+  sheet: SpriteSetData,
+  id: number,
+  edit: (picture: Picture) => PixelChange,
+): Uint8Array | null {
+  try {
+    const all = read(image)
+    const picture = windowOf(all, sheet, id)
+    const cells = picture ? edit(picture).cells : []
+    if (!picture || cells.length === 0) return null
+    const { x: left, y: top } = placeOf(sheet, id)
+    const data = Uint8Array.from(all.data)
+    const stride = all.stride ?? all.width * 4
+    for (const [x, y, colour] of cells) {
+      data.set(colour === null ? [0, 0, 0, 0] : rgbaOf(colour), (top + y) * stride + (left + x) * 4)
+    }
+    return textureOf({ ...all, data })
+      .save_to_png_bytes()
+      .get_data()
+  } catch (error) {
+    console.warn('[editedPicture] a picture cannot be read:', error)
+    return null
+  }
+}
+
+function windowOf(all: ReturnType<typeof read>, sheet: SpriteSetData, id: number): Picture | null {
+  if (!sheetSize(sheet)) return null
+  const { x, y, width, height } = placeOf(sheet, id)
+  if (x + width > all.width || y + height > all.height) return null
+  const stride = all.stride ?? all.width * 4
+  return { data: all.data.subarray(y * stride + x * 4), width, height, stride }
 }
