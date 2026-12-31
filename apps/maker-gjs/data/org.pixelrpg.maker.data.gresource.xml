@@ -16,6 +16,7 @@
     <file preprocess="xml-stripblanks">icons/scalable/actions/shape-circle-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/shape-circle-full-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/more-corner-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">icons/scalable/actions/select-area-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/tool-select-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/tool-erase-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/tool-thing-symbolic.svg</file>

@@ -17,6 +17,7 @@ import materialSuite from './material.spec.js'
 import montageSuite from './montage.spec.js'
 import ownStepsSuite from './own-steps.spec.js'
 import packedChangeSuite from './packed-change.spec.js'
+import partInHandSuite from './part-in-hand.spec.js'
 import pictureSuite from './picture.spec.js'
 import pixelHistorySuite from './pixel-history.spec.js'
 import placesSuite from './places.spec.js'
@@ -46,6 +47,7 @@ run({
   montageSuite,
   ownStepsSuite,
   packedChangeSuite,
+  partInHandSuite,
   pictureSuite,
   pixelHistorySuite,
   placesSuite,

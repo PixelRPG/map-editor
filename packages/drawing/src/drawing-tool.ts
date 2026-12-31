@@ -10,6 +10,8 @@ export enum DrawingTool {
   Pick = 'pick',
   /** A line, a box, a circle: from where the hand came down to where it is, see `shapePlaces`. */
   Shape = 'shape',
+  /** A frame around a part of the picture, which can be moved then, see `PartInHand`. */
+  Select = 'select',
 }
 
 /** From where to where the hand moved since the last look; both the same where it came down. */
@@ -28,7 +30,7 @@ export function placesReached(
   { from, to }: HandMove,
   isMirrored: boolean,
 ): readonly Place[] {
-  if (tool === DrawingTool.Pick || tool === DrawingTool.Shape) return []
+  if (tool === DrawingTool.Pick || tool === DrawingTool.Shape || tool === DrawingTool.Select) return []
   const reach = (start: Place, end: Place) =>
     tool === DrawingTool.Fill ? sameColourAround(picture, start) : lineBetween(start, end)
   if (!isMirrored) return reach(from, to)

@@ -13,6 +13,7 @@ import {
   DrawingTool,
   emptyPicture,
   isFull,
+  PartInHand,
   type Picture,
   type PictureInGame,
   type Place,
@@ -96,6 +97,7 @@ const TOOL_KEYS: Readonly<Record<string, DrawingTool>> = {
   g: DrawingTool.Fill,
   i: DrawingTool.Pick,
   u: DrawingTool.Shape,
+  v: DrawingTool.Select,
 }
 
 const SHAPES = Object.values(Shape)
@@ -123,6 +125,7 @@ export class PicturePage extends Adw.Bin {
   declare _eraser_button: Gtk.ToggleButton
   declare _fill_button: Gtk.ToggleButton
   declare _pick_button: Gtk.ToggleButton
+  declare _select_button: Gtk.ToggleButton
   declare _mirror_button: Gtk.ToggleButton
   declare _picture_row: PictureRow
   declare _tools: Gtk.Box
@@ -144,6 +147,7 @@ export class PicturePage extends Adw.Bin {
   private _shape = Shape.Line
   /** Where the shape in progress began. It is only shown until the hand goes up. */
   private _anchor: Place | null = null
+  private readonly _part = new PartInHand(() => this._strokes)
   private readonly _shapeChoice = new ShapeChoice()
   private readonly _actions = new Gio.SimpleActionGroup()
 
@@ -166,6 +170,7 @@ export class PicturePage extends Adw.Bin {
           'eraser_button',
           'fill_button',
           'pick_button',
+          'select_button',
           'mirror_button',
           'picture_row',
           'tools',
@@ -268,6 +273,9 @@ export class PicturePage extends Adw.Bin {
     )
     signals.connect(canvas, 'stroke-ended', () => this._end())
     signals.connect(canvas, 'stroke-dropped', () => this._drop())
+    signals.connect(canvas, 'frame-pushed', (_c: PixelCanvas, columns: number, rows: number) =>
+      this._push(rows, columns),
+    )
     signals.connect(canvas, 'even-changed', () => this._showShape())
     signals.connect(canvas, 'colour-picked', (_c: PixelCanvas, column: number, row: number) =>
       this._pick({ row, column }),
@@ -317,6 +325,7 @@ export class PicturePage extends Adw.Bin {
       [DrawingTool.Eraser, this._eraser_button],
       [DrawingTool.Fill, this._fill_button],
       [DrawingTool.Pick, this._pick_button],
+      [DrawingTool.Select, this._select_button],
     ]
   }
 
@@ -346,6 +355,12 @@ export class PicturePage extends Adw.Bin {
   /** What is still being drawn is a stroke like any other, also when somebody leaves in the middle of it. */
   finish(): void {
     this._canvas.finish()
+    this._putDown()
+  }
+
+  vfunc_unmap(): void {
+    this.finish()
+    super.vfunc_unmap()
   }
 
   /** Put another of the pictures on the page. */
@@ -386,6 +401,10 @@ export class PicturePage extends Adw.Bin {
 
   private _begin(place: Place): void {
     this._last = place
+    if (this._tool === DrawingTool.Select) {
+      this._part.begin(place)
+      return
+    }
     if (this._tool === DrawingTool.Pick) {
       this._pick(place)
       this._takeTool(this._toolBefore)
@@ -407,7 +426,8 @@ export class PicturePage extends Adw.Bin {
     const last = this._last
     if (!last || (last.row === place.row && last.column === place.column)) return
     this._last = place
-    if (this._anchor) this._showShape()
+    if (this._tool === DrawingTool.Select) this._afterStep(this._part.move(place))
+    else if (this._anchor) this._showShape()
     else this._reach(last, place)
   }
 
@@ -431,13 +451,36 @@ export class PicturePage extends Adw.Bin {
 
   private _end(): void {
     this._last = this._anchor = null
-    this._afterStep(this._strokes.end())
+    // A part that was moved is no step before it is put down.
+    this._afterStep(this._tool === DrawingTool.Select ? this._part.end() : this._strokes.end())
   }
 
   private _drop(): void {
     this._last = this._anchor = null
-    this._strokes.drop()
+    if (this._tool === DrawingTool.Select) this._part.drop()
+    else this._strokes.drop()
     this._showPicture()
+  }
+
+  private _push(rows: number, columns: number): void {
+    this._part.push(rows, columns)
+    this._showPicture()
+    const frame = this._part.frame
+    if (frame) this._say({ row: Math.max(0, frame.row), column: Math.max(0, frame.column) })
+  }
+
+  /** Answers whether there was a part in the hand. */
+  private _putDown(): boolean {
+    if (!this._part.frame) return false
+    this._afterStep(this._part.putDown())
+    return true
+  }
+
+  private _clearPart(): boolean {
+    this._canvas.finish()
+    if (!this._part.frame) return false
+    this._afterStep(this._part.clear())
+    return true
   }
 
   private _undo(): void {
@@ -465,6 +508,7 @@ export class PicturePage extends Adw.Bin {
 
   private _showPicture(): void {
     this._canvas.setPicture(this.picture)
+    this._canvas.setFrame(this._part.frame)
     this._in_game.setPicture(this.picture)
     this._setEnabled('undo', this._strokes.canUndo)
     this._setEnabled('redo', this._strokes.canRedo)
@@ -495,12 +539,12 @@ export class PicturePage extends Adw.Bin {
   // ── tools and colours ─────────────────────────────────────
 
   private _takeTool(tool: DrawingTool): void {
-    if (this._anchor && tool !== this._tool) this.finish()
+    if ((this._anchor || this._part.frame) && tool !== this._tool) this.finish()
     if (this._tool !== tool && this._tool !== DrawingTool.Pick) this._toolBefore = this._tool
     this._tool = tool
     // Rubbing out and filling take their time, and mean no other colour.
     this._canvas.setTakesColour(tool === DrawingTool.Pencil)
-    this._canvas.setSpans(tool === DrawingTool.Shape)
+    this._canvas.setSpans(tool === DrawingTool.Shape || tool === DrawingTool.Select)
     if (tool === DrawingTool.Shape) this._shapes_icon.set_from_icon_name(iconOfShape(this._shape))
     this._toolButtons.find(([one]) => one === tool)?.[1].set_active(true)
   }
@@ -622,6 +666,8 @@ export class PicturePage extends Adw.Bin {
     const tool = TOOL_KEYS[name]
     if (tool === DrawingTool.Shape) this._goShape()
     else if (tool) this._takeTool(tool)
+    else if (name === 'Escape' || name === 'space' || name === 'Return' || name === 'KP_Enter') return this._putDown()
+    else if (name === 'Delete' || name === 'KP_Delete' || name === 'BackSpace') return this._clearPart()
     else if (name === 'm') this._mirror_button.set_active(!this._mirror_button.get_active())
     else if (name === 'Page_Up') return this._goBy(-1)
     else if (name === 'Page_Down') return this._goBy(1)

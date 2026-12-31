@@ -2051,6 +2051,9 @@ msgstr "Datei aussuchen"
 msgid "Choose a hero first"
 msgstr "Wähle zuerst eine Spielfigur"
 
+msgid "Choose a part with a frame"
+msgstr "Einen Teil mit einem Rahmen auswählen"
+
 msgid "Choose a picture"
 msgstr "Bild aussuchen"
 
@@ -2128,6 +2131,9 @@ msgstr "Kreis, Radius %d"
 
 msgid "Clear"
 msgstr "Leeren"
+
+msgid "Clear the part you chose"
+msgstr "Den ausgewählten Teil leeren"
 
 #, javascript-format
 msgid "Cleared “%s”"
@@ -4524,6 +4530,9 @@ msgstr "Ebene verschieben"
 msgid "Move the map"
 msgstr "Die Karte verschieben"
 
+msgid "Move the part you chose"
+msgstr "Den ausgewählten Teil verschieben"
+
 msgid "Move thing"
 msgstr "Ding verschieben"
 
@@ -6160,6 +6169,9 @@ msgstr "Stell es weiter weg. Dann kann man sich erst einmal umsehen."
 
 msgid "Put something in the chest here"
 msgstr "Leg hier etwas in die Truhe"
+
+msgid "Put the part down"
+msgstr "Den Teil ablegen"
 
 msgid "Put them on a map, or pick somebody else there."
 msgstr "Stell die Figur auf eine Karte oder wähle dort eine andere."
