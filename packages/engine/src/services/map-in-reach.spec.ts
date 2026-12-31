@@ -187,7 +187,7 @@ export default async () => {
         Object.assign(engine, { activeMapScene: () => scene })
         engine.excalibur.screen.resolution = RESOLUTION
         camera.pos = vec(9000, 9000)
-        engine.excalibur.emit('preupdate', undefined as never)
+        engine.excalibur.emit('preupdate', { elapsed: 16 } as never)
         expect(seen(game)).toStrictEqual([120, 213])
         engine.resetZoom()
         expect(camera.zoom).toBe(1)

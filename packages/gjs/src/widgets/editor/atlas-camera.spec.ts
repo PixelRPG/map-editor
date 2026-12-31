@@ -18,6 +18,7 @@ import {
   viewAround,
   viewOfAll,
   viewOfStart,
+  viewWithSpot,
   withinReach,
   worldFitsViewport,
   zoomedView,
@@ -199,14 +200,20 @@ export default async () => {
         // Twice its size, with its left upper corner in the middle of the window.
         const zoom = 2 * ATLAS_OWN_SIZE
         const spot = spotLookedAt(at(1200, 650, zoom), page, zoom, null)
-        expect(spot).toStrictEqual({ x: 50 - 32, y: 37.5, zoom: 2 })
+        expect(spot).toStrictEqual({ x: 50 - 32, y: 37.5, zoom: 2, at: { x: 1300, y: 725 } })
       })
 
       await it('is what was tapped, as far as that is on the map', async () => {
         const zoom = ATLAS_OWN_SIZE
         const tap = (x: number, y: number) => spotLookedAt(at(1000, 500, zoom), page, zoom, { x, y })
-        expect(tap(1100, 560)).toStrictEqual({ x: 100 - 32, y: 60, zoom: 1 })
-        expect(tap(900, 490)).toStrictEqual({ x: -32, y: 0, zoom: 1 })
+        expect(tap(1100, 560)).toStrictEqual({ x: 100 - 32, y: 60, zoom: 1, at: { x: 1100, y: 560 } })
+        expect(tap(900, 490)).toStrictEqual({ x: -32, y: 0, zoom: 1, at: { x: 1000, y: 500 } })
+      })
+
+      await it('is shown in its place again by the way back', async () => {
+        const seen = at(1200, 650, 2 * ATLAS_OWN_SIZE)
+        const spot = spotLookedAt(seen, page, 2 * ATLAS_OWN_SIZE, { x: 1250, y: 700 })
+        expect(spot && viewWithSpot(seen, spot, { x: 250, y: 200 }, page)).toStrictEqual(page)
       })
 
       await it('is none where one looks at a map as a whole, or past it', async () => {
