@@ -90,7 +90,6 @@ export async function openRunPage({ through, hear }) {
       await page.evaluate('Boolean((globalThis.pixelrpgVisit = null))')
       await page.reload()
       await untilStage('back')
-      // By mouse: the page of a Firefox that is driven from outside has no focus, so Enter presses no button there.
       const [x, y] = await page.evaluate(
         `(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.getElementById('go').getBoundingClientRect())`,
       )

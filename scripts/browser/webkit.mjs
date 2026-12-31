@@ -189,7 +189,8 @@ export async function openWebKit(address, { width, height, touch = false, langua
     async reopen() {
       const there = JSON.stringify(address)
       await leaveFor(`location.href = new URL('favicon.svg', ${there}).href`)
-      await leaveFor(`location.href = ${there}`)
+      // This is the same tab, and what a page keeps for a tab is not in another one.
+      await leaveFor(`(sessionStorage.clear(), (location.href = ${there}))`)
     },
     shot: async () => Buffer.from(await call('GET', `${session}/screenshot`), 'base64'),
   }

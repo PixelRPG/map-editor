@@ -187,7 +187,8 @@ export default async () => {
     await it('says which signs are in no code only when one of them was typed', async () => {
       const { guest, seen, comes, answers } = visit({ code: null })
       guest.begin()
-      guest.knock('Ida')
+      // They still have to type, so this tap does not lead in yet.
+      expect(guest.knock('Ida')).toBe(false)
       answers(new JoinError('not-found'))
       for (const [typed, said] of [
         ['K7M2-X9PO', 'code true mixed up'],
@@ -301,7 +302,8 @@ export default async () => {
       await comes('over turned-away')
       expect(seen.at(-1)).toBe('over turned-away')
       answers('yes')
-      guest.again()
+      // The tap is good for the whole screen: this page stays.
+      expect(guest.again()).toBe(true)
       await comes('playing')
       expect(seen).not.toContain('restarts')
       await guest.leave()
@@ -345,7 +347,8 @@ export default async () => {
       place.isElsewhere = true
       guest.goOn({ name: 'Ida', who: 'Mia', isBuilding: false })
       await comes('over elsewhere')
-      guest.again()
+      // Not good for the whole screen: a page that is loaded anew leaves it.
+      expect(guest.again()).toBe(false)
       await comes('restarts')
       expect(asked.length).toBe(0)
     })

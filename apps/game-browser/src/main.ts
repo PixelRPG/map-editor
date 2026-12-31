@@ -1,5 +1,13 @@
-import { type Engine, indexedDbSaveStore, PartingSaveStore, type SaveStore } from '@pixelrpg/engine'
+import {
+  type Engine,
+  EngineEvent,
+  indexedDbSaveStore,
+  PartingSaveStore,
+  resolveTitle,
+  type SaveStore,
+} from '@pixelrpg/engine'
 import { creditFontOnTitle } from './font-credit.ts'
+import { fullScreenOnPage, offerFullScreen } from './full-screen-ask.ts'
 import { namePage } from './name-page.ts'
 import { fetchOtherMaps } from './other-maps.ts'
 import { engineOnPage } from './page-engine.ts'
@@ -23,12 +31,24 @@ async function main(): Promise<void> {
   creditFontOnPage(engine)
   pauseWhenLeft(engine, window, document)
 
+  const fullScreen = fullScreenOnPage(() => engine.playLocale ?? document.documentElement.lang, {
+    hold: () => engine.pauseRun(),
+    letGo: () => engine.resumeRun(),
+  })
+  offerFullScreen(engine, fullScreen)
+  // The row that begins the game is the tap for it.
+  for (const begins of [EngineEvent.NEW_GAME_REQUESTED, EngineEvent.LOAD_REQUESTED] as const) {
+    engine.events.on(begins, () => fullScreen.tapped())
+  }
+
   await engine.initialize()
 
   // The game lies beside the page, whatever address both are served from.
   const projectPath = new URL('game/game-project.json', document.baseURI).href
   await engine.loadProject(projectPath, { playsAtOnce: true })
   namePage(engine, document)
+  // Without a title page the game begins at once, so nobody has pressed anything yet.
+  if (resolveTitle(engine.gameProjectResource?.data.startup.title).skip) await fullScreen.ask()
   if (!(await engine.openGame())) throw new Error('The project has no map to begin on')
   await uncover()
   showHeroInTab(engine, document)

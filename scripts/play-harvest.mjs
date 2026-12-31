@@ -19,7 +19,7 @@ import { openChrome } from './browser/chrome.mjs'
 import { openFirefox } from './browser/firefox.mjs'
 import { child, GAME, maps } from './browser/harvest-child.mjs'
 import { company, readToTheEnd, shareTheKeyboard, stopTheSecond } from './browser/harvest-company.mjs'
-import { frames, keyboard, until } from './browser/player.mjs'
+import { frames, keyboard, stayInWindow, until } from './browser/player.mjs'
 import { serveGame } from './serve-game.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -49,6 +49,7 @@ function telling(hero) {
 }
 
 async function begin(page, picture) {
+  await stayInWindow(page)
   await until(page, 'the title page', ({ menu }) => menu?.rows.includes('new-game'))
   await picture('title')
   await keyboard(page).pick('new-game')

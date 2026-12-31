@@ -31,6 +31,7 @@ export const LOAD_ROW = 'load'
 /** Who plays along: `PlayAlongSystem` does the rest. */
 export const PLAYERS_ROW = 'players'
 export const OPTIONS_ROW = 'options'
+export const FULL_SCREEN_ROW = 'full-screen'
 export const KEYS_ROW = 'keys'
 export const QUIT_ROW = 'quit'
 
@@ -63,6 +64,8 @@ export interface PauseMenuInput {
   readonly players?: 'one' | 'several'
   /** There is something to choose. */
   readonly options?: boolean
+  /** Whether the game fills the whole screen. Absent = the player cannot change that here. */
+  readonly fullScreen?: boolean
   /** The host has somewhere to go to when the run ends. */
   readonly quit?: boolean
   /** The player has a keyboard, as far as anybody can tell: name the key, and offer the list of the others. */
@@ -84,6 +87,7 @@ export function pauseMenu({
   load,
   players,
   options,
+  fullScreen,
   quit,
   keys,
   isOverRun,
@@ -104,6 +108,10 @@ export function pauseMenu({
     rows.push({ id: PLAYERS_ROW, label })
   }
   if (options) rows.push({ id: OPTIONS_ROW, label: OPTION_WORDS.options })
+  if (fullScreen !== undefined) {
+    const { fullScreen: label, on, off } = OPTION_WORDS
+    rows.push({ id: FULL_SCREEN_ROW, label, value: { text: fullScreen ? on : off } })
+  }
   if (keys) rows.push({ id: KEYS_ROW, label: MENU_WORDS.keys })
   if (quit) rows.push({ id: QUIT_ROW, label: MENU_WORDS.quit })
   const title = isOverRun ? MENU_WORDS.menu : MENU_WORDS.paused
