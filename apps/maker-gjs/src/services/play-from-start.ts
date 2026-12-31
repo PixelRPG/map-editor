@@ -57,7 +57,7 @@ export class PlayFromStart {
   reachMap(): Promise<boolean> {
     const from = this.ctx.view()
     // On a map the game begins right there.
-    if (from === 'map') return Promise.resolve(!this.travelling)
+    if (from === 'map') return this.waitForMap()
     const project = this.ctx.project()
     if (!project || this.travelling) return Promise.resolve(false)
     const mapId = project.startMapId
@@ -69,9 +69,20 @@ export class PlayFromStart {
       this.ctx.reportNoHero()
       return Promise.resolve(false)
     }
-    this.travelling = true
     this.cameFrom = from
     this.mapBefore = this.ctx.currentMapId()
+    return this.travelTo(mapId)
+  }
+
+  /** The map page is there a moment before its map, like when a game opens on its first task. */
+  private waitForMap(): Promise<boolean> {
+    const mapId = this.ctx.currentMapId()
+    if (this.travelling || this.ctx.mapIsUp() || !mapId) return Promise.resolve(!this.travelling)
+    return this.travelTo(mapId)
+  }
+
+  private travelTo(mapId: string): Promise<boolean> {
+    this.travelling = true
     return new Promise((resolve) => {
       this.ctx.openMap(mapId, () => {
         this.travelling = false

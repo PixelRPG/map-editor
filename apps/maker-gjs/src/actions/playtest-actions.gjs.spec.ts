@@ -34,14 +34,14 @@ function install(canReach: boolean, place: PlayPlace | null = null) {
       return onMap
     },
   } satisfies PlaytestActionsContext
-  const { play, playAsSeveral } = installPlaytestActions(group, context)
+  const { play, playAsSeveral, begin } = installPlaytestActions(group, context)
   const start = async (action = 'play-from-start') => {
     group.activate_action(action, null)
     for (let i = 0; i < 10; i++) await Promise.resolve()
   }
   const setState = (on: boolean) => play.change_state(GLib.Variant.new_boolean(on))
   const forSeveral = () => playAsSeveral.set_enabled(true)
-  return { calls, start, setState, forSeveral, running: () => play.get_state()?.get_boolean() }
+  return { calls, start, begin, setState, forSeveral, running: () => play.get_state()?.get_boolean() }
 }
 
 export default async () => {
@@ -60,6 +60,20 @@ export default async () => {
       await window.start()
       expect(window.calls).toStrictEqual(['reach'])
       expect(window.running()).toBe(false)
+    })
+  })
+
+  await describe('a run that begins in another way', async () => {
+    if (!isGjs) return
+
+    await it('is one like any other, and none when it did not begin', async () => {
+      const window = install(true, 'here')
+      expect(await window.begin(async () => window.calls.push('from a save') > 0)).toBe(true)
+      expect([window.calls, window.running()]).toStrictEqual([['from a save', 'playing'], true])
+      await window.start('play')
+      window.calls.length = 0
+      expect(await window.begin(async () => false)).toBe(false)
+      expect([window.calls, window.running()]).toStrictEqual([['stop', 'stopped'], false])
     })
   })
 

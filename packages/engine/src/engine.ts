@@ -48,6 +48,7 @@ import type { OpenSaveStore, SaveSlotId, SaveStore } from './services/save-store
 import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
 import { missedStopsOf } from './services/route-overlay.ts'
 import { findPlacementActor } from './services/selection-highlight.ts'
+import { wishSave } from './services/save-session.ts'
 import { setPictureSize } from './services/game-picture.ts'
 import {
   chosenLocale,
@@ -1388,6 +1389,12 @@ export class Engine {
   /** What somebody who plays this project sees first, see {@link RunControl.openGame}. */
   openGame(): Promise<boolean> {
     return this.run.openGame()
+  }
+
+  /** Have the run save itself in the next calm moment. */
+  wishSave(): void {
+    const scene = this.activeMapScene()
+    if (scene) wishSave(scene)
   }
 
   /** Go on from what is in a slot, see {@link RunControl.loadSlot}. */

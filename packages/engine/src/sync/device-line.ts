@@ -1,6 +1,6 @@
 import { DoorQuestions, type Knock, type KnockAnswer, LONGEST_WAIT_MS } from './door-questions.ts'
 import { type DoorTo, doorAtRelay, doorToRelay, type LineWay, type OpenDoor, type RelayWay } from './doors.ts'
-import { type Admission, type GuestSeat, GuestSeats } from './guest-seats.ts'
+import { type Admission, type GuestSeat, GuestSeats, type KeptSeat } from './guest-seats.ts'
 import type { InboundLimits } from './inbound-limit.ts'
 import { LINE_BUSY_CODE } from './close-codes.ts'
 import { type EndedBy, endedByOf, JoinError, type JoinProblem, joinProblemOf } from './join-error.ts'
@@ -427,6 +427,8 @@ export type HostDevicesOptions = DeviceLineOptions &
     code?: string
     /** So many at the same time, one when nothing is said. */
     guests?: number
+    /** The seats of a door before this one, with the same `code`: whoever has a ticket for one comes back to it. */
+    kept?: readonly KeptSeat[]
     /** How long the seat of somebody who got lost is kept for them, when nobody else wants it. */
     returnMs?: number
     /** How long the person has for a question, `ANSWER_MS` when nothing is said. */
@@ -450,6 +452,8 @@ export type HostDevicesOptions = DeviceLineOptions &
 export interface DeviceRoom {
   readonly code: string
   readonly guests: readonly GuestSeat[]
+  /** For another door after this one, see `HostDevicesOptions.kept`. */
+  readonly tickets: readonly KeptSeat[]
   /** Wait no longer for whoever got lost from this seat. */
   giveUp(seat: number): void
   /** Between two runs: whoever is in stays, whoever got lost comes back, and anybody new is told `is-building`. */
@@ -461,10 +465,10 @@ export interface DeviceRoom {
 /** Open a room for other devices. Rejects with a {@link JoinError} when the door does not open. */
 export async function hostDevices(opts: HostDevicesOptions): Promise<DeviceRoom> {
   checkSupport(opts)
-  const { code, guests = 1, returnMs, answerMs, onKnock, onDevice, onGuests, onFailed, onReachable } = opts
+  const { code, kept, guests = 1, returnMs, answerMs, onKnock, onDevice, onGuests, onFailed, onReachable } = opts
   if (!Number.isInteger(guests) || guests < 1 || guests > MAX_GUESTS) throw new RangeError(`not for ${guests} guests`)
   const roomId = code ?? generateRoomId()
-  const seats = new GuestSeats(guests, returnMs, onGuests)
+  const seats = new GuestSeats(guests, returnMs, onGuests, kept)
   const questions = onKnock ? new DoorQuestions(onKnock, answerMs) : null
   const coming: Array<string | undefined> = []
   let isResting = false
@@ -502,6 +506,7 @@ export async function hostDevices(opts: HostDevicesOptions): Promise<DeviceRoom>
   }
   const door = await (opts.door ?? doorAtRelay(opts as RelayWay))(roomId, { onPeerConnected, onReachable }).catch(
     (err: unknown) => {
+      seats.close()
       throw err instanceof JoinError ? err : new JoinError(opts.door ? 'failed' : 'no-relay', err)
     },
   )
@@ -509,6 +514,9 @@ export async function hostDevices(opts: HostDevicesOptions): Promise<DeviceRoom>
     code: roomId,
     get guests() {
       return seats.list
+    },
+    get tickets() {
+      return seats.tickets
     },
     giveUp: (seat) => seats.giveUp(seat),
     rest(now) {
