@@ -5,14 +5,11 @@ import { gettext as _ } from 'gettext'
 
 import { visualOf } from '../../services/entity-visuals.ts'
 import type { LoadedProject } from '../../services/project-loader.ts'
-import { doorPicture, type ReadyMade, readyMadeStamp, SHELF } from '../../services/ready-made.ts'
+import { doorPicture, READY_MADE_SHEET, type ReadyMade, readyMadeStamp, SHELF } from '../../services/ready-made.ts'
 import { type RoomOffer, roomFor } from '../../services/room-behind.ts'
 import { starterOf } from '../../services/starter-names.ts'
 import { holesIn, pictureOf } from './held-pieces.ts'
 import type { ObjectSheets } from './object-descriptors.ts'
-
-/** The sheet the houses are made of, as the starter calls it. */
-const SHEET_ID = 'roguelike'
 
 /** How big the pictures are drawn: twice what the cards show, for a dense screen. */
 const PICTURE_PX = 128
@@ -37,7 +34,7 @@ export class ReadyMadeShelf {
 
   /** What there is to take on a map with these `sheets`: nothing where none is the starter's, also an older game's copy of it. */
   fill(sheets: readonly ListedSheet[], resource: Pick<LoadedProject['resource'], 'spriteSets'>): ReadyMadeCard[] {
-    const starter = sheets.find(({ set }) => starterOf(set)?.id === SHEET_ID)
+    const starter = sheets.find(({ set }) => starterOf(set)?.id === READY_MADE_SHEET)
     this._sheet = starter ? { ...starter.set.data, id: starter.id } : null
     this._drawn = null
     const sheet = this._sheet

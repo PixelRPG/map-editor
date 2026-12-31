@@ -8,6 +8,7 @@ import {
   resolvePlacementDefinition,
   sameJsonValue,
 } from '@pixelrpg/engine'
+import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
 
 import type { GameFacts } from '../game-facts.ts'
 import type { Difference } from './difference.ts'
@@ -51,9 +52,10 @@ function deedFor(thing: EntityDefinition, { tileX, tileY }: ObjectPlacement): st
   return getComponentData(thing, 'visual') ? `use ${thing.name}` : `walk ${tileX},${tileY}`
 }
 
-/** What somebody or something says, does and gives, and `undefined` for one of whom there is nothing of the kind. */
+/** What somebody or something says, does and gives, and where it leads, and `undefined` for one of whom there is nothing of the kind. */
 function talkOf(thing: EntityDefinition | null): unknown {
   if (!thing) return undefined
-  const said = [getComponentData(thing, 'actions')?.actions, getComponentData(thing, 'item')?.itemId]
+  const { targetMapId } = readDoorTeleport(thing.components) ?? {}
+  const said = [getComponentData(thing, 'actions')?.actions, getComponentData(thing, 'item')?.itemId, targetMapId]
   return said.some((one) => one !== undefined) ? said : undefined
 }

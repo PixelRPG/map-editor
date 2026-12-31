@@ -124,11 +124,12 @@ export function isSameRoom(one: MapData, other: MapData): boolean {
   return sameJsonValue(contentOf(one), contentOf(other))
 }
 
-/** The tiles of a layer are written in another order once the map was open. */
-function contentOf({ editorData: _place, layers, ...rest }: MapData): unknown {
+/** The tiles of a layer are written in another order once the map was open, and a list can be empty that was not there. */
+function contentOf({ editorData: _place, layers, objectPlacements = [], ...rest }: MapData): unknown {
   const order = (tile: { x: number; y: number }) => tile.y * 1000 + tile.x
   return {
     ...rest,
+    objectPlacements,
     layers: layers.map((layer) => ({
       ...layer,
       sprites: [...(layer.sprites ?? [])].sort((a, b) => order(a) - order(b)),

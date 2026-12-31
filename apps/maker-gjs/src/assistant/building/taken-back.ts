@@ -11,6 +11,7 @@ import {
 import { Refusal } from '../tool.ts'
 import type { Changed, Difference } from './difference.ts'
 import type { Draft } from './draft.ts'
+import { takeMapBack } from './map-taken-back.ts'
 import { unpaint } from './painted.ts'
 
 type Entry = { readonly id: string; readonly name?: unknown; readonly title?: unknown }
@@ -20,7 +21,11 @@ type Entry = { readonly id: string; readonly name?: unknown; readonly title?: un
  * nothing to do with it stays. Where the very same was changed since, it is
  * refused: neither that work nor half of an undo would be what somebody wants.
  */
-export function takeBack(draft: Draft, { records, places, painted, systems }: Difference, name: string): void {
+export function takeBack(
+  draft: Draft,
+  { records, maps: whole = [], places, painted, systems }: Difference,
+  name: string,
+): void {
   const { data, maps } = draft
   const later = new Set<string>()
   const without = <T extends Entry>(list: readonly T[], id: string, change: Changed<T>, called: string): T[] => {
@@ -57,9 +62,14 @@ export function takeBack(draft: Draft, { records, places, painted, systems }: Di
     if (was !== undefined && was !== enabled) data.gameSystems = withGameSystemEnabled(data.gameSystems, id, was)
     else if (was === undefined && enabled) data.gameSystems = withGameSystemEnabled(data.gameSystems, id, false)
   }
-  if (later.size === 0) return
+  // The doors of this piece of work are gone by now; those that are left came later.
+  const onMaps = whole.flatMap((change) => takeMapBack(draft, change, name))
+  if (later.size === 0 && onMaps.length === 0) return
+  const mend =
+    onMaps.length > 0 ? 'let the person delete the map in the maker' : 'make it as it should be with "change"'
+  const again = `The same was changed again since "${name}": ${[...later].join(', ')}. `
   throw new Refusal(
-    `The same was changed again since "${name}": ${[...later].join(', ')}. Take that back first, or make it as it should be with "change".`,
+    `${onMaps.map((line) => `${line}\n`).join('')}${later.size > 0 ? again : ''}Take that back first, or ${mend}.`,
   )
 }
 

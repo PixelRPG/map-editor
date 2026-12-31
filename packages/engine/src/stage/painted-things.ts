@@ -1,6 +1,6 @@
 import type { MapResource } from '../resource/MapResource.ts'
 import { picturesAt } from '../services/tile-surface.ts'
-import type { SpriteSetData } from '../types/data/index.ts'
+import type { SheetPiece, SpriteSetData } from '../types/data/index.ts'
 import type { TileArea } from './tile-area.ts'
 
 /** Something painted on the map that stands on the ground: a house, a tree, a table. */
@@ -10,6 +10,15 @@ export interface PaintedThing {
   /** The corners of the box around it; it may go on beyond the part one looks at. */
   readonly from: readonly [x: number, y: number]
   readonly to: readonly [x: number, y: number]
+  /** What at its foot has a name of its own: the door of a house. */
+  readonly parts?: readonly PaintedPart[]
+}
+
+/** A tile of a {@link PaintedThing} that its sheet calls something else. */
+export interface PaintedPart {
+  readonly name: string
+  readonly x: number
+  readonly y: number
 }
 
 interface Cell {
@@ -56,8 +65,26 @@ function cellOf({ id, sprites, pieces = [] }: SpriteSetData, spriteId: number, x
   if (!sprite || index < 0) return { x, y, name, kind: `${id}:${name}` }
   const { col, row, columns, rows } = pieces[index]
   const [left, top] = [x - (sprite.col - col), y - (sprite.row - row)]
-  const whole = { name, from: [left, top], to: [left + columns - 1, top + rows - 1] } as const
+  const { name: called, parts } = namesInPiece(sprites, pieces[index])
+  const box = { name: called, from: [left, top], to: [left + columns - 1, top + rows - 1] } as const
+  const there = parts.map((part) => ({ ...part, x: left + part.x, y: top + part.y }))
+  const whole = there.length > 0 ? { ...box, parts: there } : box
   return { x, y, name, kind: `${id}:${index}:${left},${top}`, whole }
+}
+
+/** What a picture of several tiles is called, and what at its foot has another name, counted from its top left tile. */
+export function namesInPiece(
+  sprites: SpriteSetData['sprites'],
+  { col, row, columns, rows }: SheetPiece,
+): { readonly name: string | null; readonly parts: readonly PaintedPart[] } {
+  const named = sprites.flatMap((sprite) => {
+    const [x, y] = [sprite.col - col, sprite.row - row]
+    const isIn = x >= 0 && x < columns && y >= 0 && y < rows
+    return isIn && sprite.name ? [{ name: sprite.name, x, y }] : []
+  })
+  const [most] = [...Map.groupBy(named, ({ name }) => name).entries()].sort(([, a], [, b]) => b.length - a.length)
+  const name = most?.[0] ?? null
+  return { name, parts: named.filter((one) => one.y === rows - 1 && one.name !== name) }
 }
 
 /** Cells of one kind, those together that touch at a side. */

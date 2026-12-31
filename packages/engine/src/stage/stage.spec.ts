@@ -114,7 +114,10 @@ export default async () => {
         expect(trees.every((box) => box.split(' ').length === 4)).toBe(true)
         // A part of it is enough to know the whole.
         const corner = stage.tell({ x: 24, y: 9, columns: 1, rows: 1 })
-        expect(corner.painted).toStrictEqual([{ name: 'Bakery', from: [19, 4], to: [24, 9] }])
+        // Its door has a name of its own, and it is told where that is although the corner ends before it.
+        expect(corner.painted).toStrictEqual([
+          { name: 'Bakery', from: [19, 4], to: [24, 9], parts: [{ name: 'Bakery door', x: 23, y: 9 }] },
+        ])
       },
       PATIENT,
     )
