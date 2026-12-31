@@ -118,6 +118,8 @@ export function openPage(size = SIZE, papers: readonly PaperStart[] = [{}], [wid
         if (!canvas._onKey(key, held)) inside._onKey(key, held)
       }
     },
+    /** Whether the canvas takes this key for itself, so that nothing around it hears of it. */
+    takesKey: (name: string) => canvas._onKey(Gdk.keyval_from_name(name), 0),
     fingerDown: (row: number, column: number) => {
       canvas._onFingers(1)
       canvas._begin({ row, column })

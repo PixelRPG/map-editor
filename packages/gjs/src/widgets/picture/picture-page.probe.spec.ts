@@ -115,6 +115,20 @@ export default async () => {
       page.close()
     })
 
+    await it('drops with Escape what the finger or the mouse still draws, whatever the hand does until it lifts', async () => {
+      const page = openPage()
+      page.keys('u')
+      page.finger.down(1, 0)
+      page.finger.slideTo(1, 3)
+      // Else the dialog around the page would hear of it and close.
+      expect(page.takesKey('Escape')).toBe(true)
+      page.finger.slideTo(3, 3)
+      page.finger.up()
+      expect([page.seen().join(''), page.drawn(), page.isDrawing()]).toStrictEqual(['.'.repeat(25), 0, false])
+      expect(page.takesKey('Escape')).toBe(false)
+      page.close()
+    })
+
     await it('makes all sides equally long with Shift, also in the middle of it', async () => {
       const page = openPage()
       page.keys('u', 'u')
@@ -179,7 +193,7 @@ export default async () => {
         [360, 640],
         [640, 360],
         [1080, 680],
-      ]) {
+      ] as Array<[number, number]>) {
         const page = openPage(SIZE, [{}], size)
         await page.isReady()
         const shapes = await page.openShapes()

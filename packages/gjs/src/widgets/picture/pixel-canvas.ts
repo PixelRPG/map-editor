@@ -526,7 +526,7 @@ export class PixelCanvas extends Gtk.Widget {
     const step = STEPS.get(key)
     if (step) this._walk(step, isShifted(held))
     else if (PRESS_KEYS.has(key)) this._press()
-    else if (key === Gdk.KEY_Escape && this._isDown && this._isByKeys) this._dropStroke()
+    else if (key === Gdk.KEY_Escape && this._isDown && this._isSpanning) this._dropStroke()
     else return false
     return true
   }
