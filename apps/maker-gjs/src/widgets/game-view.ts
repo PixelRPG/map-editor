@@ -39,6 +39,7 @@ import { gettext as _ } from 'gettext'
 
 import type { UnseenKind } from '../services/thing-pictures.ts'
 import type { LeftToDo } from '../services/left-to-do.ts'
+import type { LanguageRow } from '../services/game-checkup.ts'
 import { CHECKUP_MAX_ROWS_PER_KIND, type CheckupLink, type CheckupRow } from '../services/game-checkup.model.ts'
 import { type ShownRow, withSolved } from '../services/solved-rows.ts'
 import type { FlagRow } from '../services/game-flags.model.ts'
@@ -167,17 +168,6 @@ export interface GameViewModel {
 }
 
 /** One language of the game as the Languages section shows it. */
-export interface LanguageRow {
-  code: string
-  /** The language's own name for itself. */
-  label: string
-  isDefault: boolean
-  /** Authored texts with no wording in it yet (0 for the default). */
-  missing: number
-  /** Whether any text is written in it at all. */
-  hasText: boolean
-}
-
 export interface GameViewCallbacks {
   /** To what a row is about, on whatever page that is. */
   goTo: (link: CheckupLink) => void

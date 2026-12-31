@@ -21,6 +21,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 | `look_at_game` | the game on one page: its maps, where each leads, who is there; and its lists: things, flags, items, tasks, words |
 | `look_at_place` | a map at a moment of the story, a letter for each tile: who stands where and does what, where doors lead, what is painted there, who is not there now, what nobody reaches |
 | `play` | the game played deed by deed, and after each what was said, what is asked and what is different |
+| `check` | what is wrong with the game, what may be, and what nobody uses: the maker's own Checkup, each with its place |
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared |
 | `draw` | one step on a paper, and what became of it |
 | `make_set` | the 12 steps of a walk out of three views, or the 47 pieces of a ground out of two |
@@ -38,6 +39,8 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 - **The first deed that cannot be done ends it** and says why, and what there is instead: the way ends at a gate, the forest is behind the village, nobody here is called that.
 - **What no game could do is refused before anything is played**: a word that is no deed, a map there is not.
 - **Where it ended is kept** (`moments.ts`), beside the papers and not among the saves of a player. `from` goes on there, also in `look_at_place`. What waits to be chosen is in no save, so such a moment is from before it.
+
+`check` is the Checkup of the Game page and nothing besides: `services/game-checkup.ts` gathers it for both, and `widgets/game/checkup-words.ts` has the sentences of both, in English here. What a tap on a row opens in the app is told as a place the other tools take (`village 29,13`, `task find-spoon`). The page walks through the story in pieces so that nobody waits for it, the tool walks at once. The Checkup is silent where it is not certain, so it is no proof that a story can be finished; `play` is.
 
 ## The game is open in the maker at the same time
 
@@ -64,7 +67,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 ## Where this is implemented
 
 - `packages/drawing`: letters, shapes, materials, walk, ground, checks (`checks.ts`), pictures put together (`montage.ts`). Pure, for the page of people as well.
-- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts` and `condition-words.ts` (the game in words), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
+- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts` and `check-words.ts` (the game in words), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
 - `apps/maker-gjs/src/assistant.ts` is the program, `scripts/assistant.mjs` starts it from the workspace.
 
 ## Tracker
@@ -82,4 +85,6 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Reading a whole game (`look_at_game`) and a map at any moment of its story (`look_at_place`) | landed |
 | Playing (`play`), with one hero | landed |
 | Playing with several, each led | planned |
-| Checking; making maps, people and talks | planned |
+| Checking (`check`): what the maker's Checkup knows | landed |
+| Checking what it does not: a player that tries by itself, texts too long for their box, contrast, fights | planned |
+| Making maps, people and talks | planned |

@@ -18,7 +18,8 @@ export class Asked {
     const strange = Object.keys(value).filter((key) => !keys.includes(key))
     if (strange.length > 0) {
       const names = strange.map((key) => `"${this.nameOf(key)}"`).join(', ')
-      throw new Refusal(`There is no ${names}. There are: ${keys.join(', ')}.`)
+      const there = keys.length > 0 ? `There are: ${keys.join(', ')}.` : 'It takes no fields.'
+      throw new Refusal(`There is no ${names}. ${there}`)
     }
     this.fields = value as Record<string, unknown>
   }

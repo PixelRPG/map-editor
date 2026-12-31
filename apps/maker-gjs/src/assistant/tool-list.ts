@@ -1,5 +1,6 @@
 import { DrawingError } from '@pixelrpg/drawing'
 
+import { checkTool } from './check.tool.ts'
 import { drawTool } from './draw.tool.ts'
 import { keepPictureTool } from './keep-picture.tool.ts'
 import { lookAtGameTool } from './look-at-game.tool.ts'
@@ -15,6 +16,7 @@ export const TOOLS: readonly Tool[] = [
   lookAtGameTool,
   lookAtPlaceTool,
   playTool,
+  checkTool,
   lookAtPicturesTool,
   drawTool,
   makeSetTool,

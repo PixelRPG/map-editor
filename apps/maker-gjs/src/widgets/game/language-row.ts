@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
-import type { LanguageRow } from '../game-view.ts'
+import type { LanguageRow } from '../../services/game-checkup.ts'
 import type { KeptRow } from './kept-rows.ts'
 import { missingWords } from './texts-page.ts'
 

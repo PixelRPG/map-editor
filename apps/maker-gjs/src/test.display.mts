@@ -8,6 +8,7 @@ import GLib from '@girs/glib-2.0'
 import { run } from '@gjsify/unit'
 
 import applicationSuite from './application.gjs.spec.js'
+import checkSuite from './assistant/check.gjs.spec.js'
 import drawingToolsSuite from './assistant/drawing-tools.gjs.spec.js'
 import gameOnDiskSuite from './assistant/game-on-disk.gjs.spec.js'
 import gameHoldsSuite from './services/game-holds.gjs.spec.js'
@@ -37,7 +38,7 @@ import runGuestSentencesSuite from './services/run-guest-sentences.gjs.spec.js'
 import guestViewSuite from './widgets/guest-view.gjs.spec.js'
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
 import findDialogProbeSuite from './widgets/find/find-dialog.probe.spec.js'
-import checkupListSuite from './widgets/game/checkup-list.gjs.spec.js'
+import checkupWordsSuite from './widgets/game/checkup-words.gjs.spec.js'
 import collabIdentitySuite from './services/collab-identity.gjs.spec.js'
 import starterNamesSuite from './services/starter-names.probe.spec.js'
 import ownCopySuite from './services/own-copy.gjs.spec.js'
@@ -150,7 +151,7 @@ const PARTS = {
   },
   game: {
     coverKeySuite,
-    checkupListSuite,
+    checkupWordsSuite,
     gameForSeveralProbeSuite,
     gameViewProbeSuite,
     castDetailSuite,
@@ -180,6 +181,7 @@ const PARTS = {
     actionAskerSuite,
     animationChangesSuite,
     drawingsCrossSuite,
+    checkSuite,
     drawingToolsSuite,
     gameOnDiskSuite,
     gameHoldsSuite,
