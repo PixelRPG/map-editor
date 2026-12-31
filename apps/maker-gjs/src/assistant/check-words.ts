@@ -40,6 +40,20 @@ export function newRows(
     .filter((line) => line !== null && !known.has(line))
 }
 
+/** So many rows that are gone are named. */
+const MOST_GONE = 6
+
+/** What the Checkup said before and does not say any more, in one line; `null` for nothing. */
+export function goneRows(before: readonly CheckupRow[], after: readonly CheckupRow[]): string | null {
+  const still = new Set(after.map(({ id }) => id))
+  const gone = SEVERITIES.flatMap((severity) => before.filter((row) => row.severity === severity && TITLES[severity]))
+    .filter(({ id }) => !still.has(id))
+    .map(({ fact }) => checkupRowText(fact).title)
+  if (gone.length === 0) return null
+  const more = gone.length - MOST_GONE
+  return `No longer: ${gone.slice(0, MOST_GONE).join('; ')}${more > 0 ? `; and ${more} more` : ''}.`
+}
+
 type TextsMissing = Extract<CheckupRow['fact'], { readonly kind: 'texts-missing' }>
 
 /** Texts are made one after the other, so only the new ones are told; none where some were written meanwhile. */

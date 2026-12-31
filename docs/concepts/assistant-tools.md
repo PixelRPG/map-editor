@@ -76,6 +76,7 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 
 - **Both ways, and nothing is lost.** `building/talk-rows.ts` makes rows of steps and steps of rows. `talk-rows.spec.ts` sends every list of `games/harvest` there and back and wants the same steps with the same ids: a save knows by the id of a step which gift was given.
 - **Names in place of ids** (`names.ts`), in any language of the game. What the game remembers is made by naming it, and when it is nearly the name of another one, that is said.
+- **Words are words wherever a row could be** (`areWords`): `"Hi"`, `{"en": "Hi", "de": "Hallo"}` and lists of them, also as an answer or under `do`.
 - **A refusal names all that is wrong at once**, each with its place, and what there is instead: `talk[1].take: there is no item "flor". Items: Flour, …`.
 - **What has no word yet stands as the engine writes it**, under `"step"`.
 
@@ -90,8 +91,8 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **One place knows what a call did** (`difference.ts`): the copy compared with the game. The same difference is sent through the `ProjectStore`, so friends get the operations a click sends, it is told in the answer, and it is kept for `undo` as `b1`, `b2`, beside the papers.
 - **`undo` takes back that call and nothing besides** (`taken-back.ts`). What came later and has nothing to do with it stays. Where the very same was changed since, or somebody needs it by now, it is refused. An undo is a piece of work as well.
 - **`only_try` says what would be there** and writes nothing.
-- **The answer has the words of the other tools**: the place in the letters of `look_at_place`, and of the Checkup only what is new. A memory nobody asks for is a note, because it often is a slip; one nobody sets is told by the Checkup. The last line is the `play` that lets one hear it, where that gets there.
-- **On a tile that is taken it puts nobody**, and says which ones beside it are free. Somebody who is there at other times only is a note, and so is somebody who stands where the hero begins or a door leads (`in-the-way.ts`), for the Checkup looks for walls there only.
+- **The answer has the words of the other tools**: the place in the letters of `look_at_place`, and of the Checkup only what is new, and in one line what it does not say any more. A memory nobody asks for is a note, because it often is a slip; one nobody sets is told by the Checkup. The last line is the `play` that lets one hear it, where that gets there.
+- **On a tile that is taken it puts nobody**, and says which ones beside it are free. Something nobody sees may be on a painted wall, as words for a shelf, and then starts by pressing. Somebody who is there at other times only is a note, and so is somebody who stands where the hero begins or a door leads (`in-the-way.ts`), for the Checkup looks for walls there only.
 - **One word for one thing.** What can be said of a person, a thing, an item or a task is one table each (`people.ts`, `things.ts`, `items.ts`, `tasks.ts`), used by the kind itself, by `change` and by the help.
 - **A thing is what one expects of it** (`things.ts`): what one sees and presses is solid, what nobody sees is walked onto, an item on the ground looks like the item. `while` is the thing another way as long as something is so (an open chest), read and written as rows (`states.ts`), and `own_memory` is what each one remembers for itself.
 - **A name that two share is not guessed.** The fields tell which is meant (only an item has a `price`), or `kind`, or a place; else it is refused (`which.ts`).
@@ -116,7 +117,7 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 
 `{"map": "Mill", "size": "20x14", "ground": "Grass"}` makes a map, `{"door": ["village", 30, 22], "to": ["Mill", 5, 6]}` leads there. In one call maps are made first, then painted, then get their doors, whatever the order it is written in (`KINDS` in `changes.ts`), so a mill, the house in front of it, the door and the miller are one thought.
 
-- **A door comes with its way back** (`doors.ts`), beside where one arrives, planned as the maker does it (`planDoorBack`). Where a door leads back already, no second one is made, and the answer names the one there is. In the outer wall of a room the way back opens the wall: beside it, it would lie in the middle of the floor.
+- **A door comes with its way back** (`doors.ts`), beside where one arrives, planned as the maker does it (`planDoorBack`). Where a door leads back already, no second one is made, and the answer names the one there is; `"back": true` makes one more, but never beside the one that is there, also when that one comes from the same call. In the outer wall of a room the way back opens the wall: beside it, it would lie in the middle of the floor.
 - **One walks into what nobody sees, and presses before what one sees.** A door without `looks` is for a painted doorway or the end of a path, and the wall there is opened for it (`solid: false` on the tile of this map). One with `looks` stands in the way.
 - **Where the door of a house is** the letters cannot say, they have only walls there. `look_at_place` and the answer to a painted house name it, `Bakery 19,4..24,9 (Bakery door 23,9)`: the part at the foot of a picture that its sheet calls something else (`namesInPiece` in the engine).
 - **`"room": true`** makes the room the maker offers (`room-behind.ts`). It is made of the starter's sheet; a game without it is told how to make one with `map`.

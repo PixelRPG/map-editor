@@ -82,6 +82,7 @@ export default async () => {
           expect(back.text).toContain('Changed: Miller (person): moves.')
           const undone = await build(next, { undo: 'b1' })
           expect(undone.text).toContain('Gone: the game remembers "the wheel turns" · Miller (person).')
+          expect(undone.text).toContain('\nNo longer: ')
           const now = gameIn(folder)
           expect(now.project.entityLibrary).toStrictEqual(shipped.project.entityLibrary)
           expect(now.project.flags).toStrictEqual(shipped.project.flags)
