@@ -140,6 +140,12 @@ export interface ProjectSnapshot {
   keepsWork?: true
   /** The host sends one map again when a guest's came out different (`MAP_WANTED_KIND`). */
   mends?: true
+  /**
+   * Who drew what on the pictures of the sheets, by the maker's own
+   * `PictureEdits`, which checks it: an undo to come has to know it. It goes to
+   * no file, and an older app does without it.
+   */
+  drawn?: unknown
   /** The place this guest has at the host's table, from 0; no other guest has the same. */
   seat?: number
 }
@@ -163,6 +169,7 @@ export function serializeProjectSnapshot(snapshot: ProjectSnapshot): string {
     ...(snapshot.gameId ? { gameId: snapshot.gameId } : {}),
     ...(snapshot.keepsWork ? { keepsWork: true } : {}),
     ...(snapshot.mends ? { mends: true } : {}),
+    ...(snapshot.drawn ? { drawn: snapshot.drawn } : {}),
     ...(snapshot.seat === undefined ? {} : { seat: snapshot.seat }),
   })
 }

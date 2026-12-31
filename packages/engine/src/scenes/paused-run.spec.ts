@@ -869,6 +869,21 @@ export default async () => {
       expect(g.answers.length).toBe(1)
     })
 
+    await it('takes the answer from a finger that trembles, and none from one that strays', async () => {
+      const g = await game([ask('no')])
+      g.start()
+      g.frame(30)
+      const { x, y } = g.middleOf('ask-rows')
+      const answered = (by: number) => {
+        g.send('down', x, y - 5)
+        g.send('move', x + by, y - 5)
+        g.send('up', x + by, y - 5)
+        g.frame(2)
+        return g.answers.length
+      }
+      expect([answered(30), answered(15)]).toStrictEqual([0, 1])
+    })
+
     await it('moves with the surface, and so does the text box behind it', async () => {
       const g = await game([text()])
       g.start()

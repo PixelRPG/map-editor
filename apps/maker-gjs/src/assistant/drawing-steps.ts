@@ -117,13 +117,25 @@ function withNewRows(last: Drawing | null, colours: Colours, steps: Asked, usual
   if (rows && half) steps.refuse('left_half', 'cannot stand beside rows: send one of them')
   const known = { ...last?.colours, ...colours }
   const asked = sizeIn(steps)
-  const size = last ? sizeOf(last) : (asked ?? usual)
+  const size = last ? sizeOf(last) : (asked ?? (rows && sizeOfWholeTiles(rows, usual)) ?? usual)
   if (asked && (asked.width !== size.width || asked.height !== size.height)) {
     steps.refuse('size', `is for a new picture; this one is ${size.width}x${size.height}`)
   }
   if (rows) return drawing(rowsAsWritten(rows), known, size)
   if (half) return withMirroredHalf(drawing(rowsAsWritten(half), known, { ...size, width: size.width / 2 }))
   return last ? withColours(last, colours) : clearDrawing(size, colours)
+}
+
+/**
+ * The size of a new picture nobody said the size of, by its rows. Only whole
+ * tiles: a picture of 16x17 is one of 16x16 with a row too many.
+ */
+function sizeOfWholeTiles(rows: readonly string[], tile: Size): Size | undefined {
+  const lengths = Map.groupBy(rowsAsWritten(rows), (row) => row.replaceAll(/\s/g, '').length)
+  // The commonest: one row that is too short is told as such.
+  const [[width] = [0]] = [...lengths].toSorted(([, a], [, b]) => b.length - a.length)
+  const isWhole = (length: number, of: number) => length > 0 && length % of === 0 && length <= LARGEST
+  return isWhole(width, tile.width) && isWhole(rows.length, tile.height) ? { width, height: rows.length } : undefined
 }
 
 const SHAPE_KEYS = ['material', 'body', 'clumps', 'flat', 'shadow', 'colour', 'fill']

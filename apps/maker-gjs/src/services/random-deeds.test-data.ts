@@ -62,6 +62,10 @@ export function deeds({ side, store }: Person, random: () => number, undoAfter: 
   const mapId = () => noted(one(store.data?.maps ?? [])?.id ?? 'room')
   const longer = <T>(list: readonly T[], entry: T) => list.toSpliced(below(list.length + 1), 0, entry)
   const shorter = <T>(list: readonly T[]) => list.toSpliced(below(list.length), 1)
+  const drawing = () => {
+    const place = { spriteSetId: sheet(), spriteId: below(2) }
+    return [place, store.pictures.read(place)] as const
+  }
   const sheet = () => noted(one(store.data?.spriteSets ?? [])?.id ?? '')
   // Nobody edits a map they do not see yet.
   const loaded = (id: string | null) => id && side.resource?.loadMap(id)
@@ -192,6 +196,15 @@ export function deeds({ side, store }: Person, random: () => number, undoAfter: 
       const map = mapId()
       store.takeSheetOffMap(map, one(store.sheetsOfMap(map))?.id ?? '')
     },
+    // Few places on few pictures, so that two draw on the same pixel now and then.
+    draw: () => {
+      const [place, picture] = drawing()
+      const colour = one(['#d2504f', '#3a6fb0', '#4fa35a', null]) ?? null
+      const [x, y] = [below(4), below(4)]
+      if (picture) store.pictures.change(place, { cells: [0, 1, 2].map((dx) => [x + dx, y, colour]) })
+    },
+    undoDrawing: () => void store.pictures.undo(drawing()[0]),
+    redoDrawing: () => void store.pictures.redo(drawing()[0]),
     tagTiles: () => store.sheets.setTileTags(sheet(), new Map([[below(4), [word()]]])),
     copyLayer: () => side.engine?.duplicateLayer(layer(), { id: noted(`copy-${below(1e6)}`), name: word() }),
     resize: () => resize(mapId()),

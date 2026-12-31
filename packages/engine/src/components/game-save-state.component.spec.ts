@@ -60,7 +60,6 @@ export default async () => {
         gold: 0,
         equipped: {},
         components: {},
-        wentOff: [],
       })
       expect(store.players['player-bo']).toStrictEqual({
         mapId: 'tree-house',
@@ -71,7 +70,6 @@ export default async () => {
         gold: 0,
         equipped: {},
         components: {},
-        wentOff: [],
       })
       // One world flag, read the same by both.
       expect(store.flags['gate-open']).toBe(true)
@@ -175,7 +173,6 @@ export default async () => {
         gold: 0,
         equipped: {},
         components: {},
-        wentOff: [],
       }
 
       const once = migrateSaveRecord(JSON.parse(JSON.stringify(record)))
@@ -211,7 +208,6 @@ export default async () => {
         gold: 0,
         equipped: {},
         components: {},
-        wentOff: [],
         extra: 'kept',
       } as PlayerRecord)
     })
@@ -246,10 +242,27 @@ export default async () => {
       const v2 = {
         schemaVersion: 2,
         world: { ...v1.world, components: {} },
-        players: { ana: { ...v1.players.ana, components: {}, wentOff: [] } },
+        players: { ana: { ...v1.players.ana, components: {} } },
       }
       expect(migrateSaveRecord(v1)).toStrictEqual(v2)
       expect(migrateSaveRecord(migrateSaveRecord(v1))).toStrictEqual(v2)
+    })
+
+    await it('brings what went off from the players, where an older build has it, to the map they were on', async () => {
+      const old = {
+        schemaVersion: 2,
+        world: { wentOff: { cave: ['before'], room: ['bat'] } },
+        players: {
+          ana: { mapId: 'cave', wentOff: ['drip', 7] },
+          ben: { mapId: 'cave', wentOff: [] },
+          cleo: { mapId: null, wentOff: ['lost'] },
+        },
+      }
+      const migrated = migrateSaveRecord(old)
+      expect(migrated.world.wentOff).toStrictEqual({ cave: ['drip'], room: ['bat'] })
+      expect(Object.values(migrated.players).some((player) => 'wentOff' in player)).toBe(false)
+      expect(migrateSaveRecord(migrated)).toStrictEqual(migrated)
+      expect('wentOff' in migrateSaveRecord({ players: { ana: { mapId: 'cave' } } }).world).toBe(false)
     })
 
     await it('keeps component data of a type it does not know, and drops containers that are none', async () => {
@@ -315,7 +328,6 @@ export default async () => {
         gold: 0,
         equipped: {},
         components: {},
-        wentOff: [],
       }
 
       expect(saveSnapshot(record, 'player-ana')).toStrictEqual({
@@ -332,7 +344,6 @@ export default async () => {
             gold: 0,
             equipped: {},
             components: {},
-            wentOff: [],
           },
         },
         localPlayerId: 'player-ana',
@@ -353,7 +364,6 @@ export default async () => {
         gold: 0,
         equipped: {},
         components: {},
-        wentOff: [],
       }
       const before = saveSnapshot(record, 'player-ana')
 

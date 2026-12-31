@@ -15,6 +15,7 @@ import newMapPaintingSuite from './services/new-map-painting.gjs.spec.js'
 import actionAskerSuite from './services/action-asker.gjs.spec.js'
 import animationChangesSuite from './services/animation-changes.gjs.spec.js'
 import drawingsCrossSuite from './services/drawings-cross.gjs.spec.js'
+import pictureEditsSuite from './services/picture-edits.gjs.spec.js'
 import arrivalFlowSuite from './services/arrival-flow.gjs.spec.js'
 import allGamesSuite from './services/all-games.gjs.spec.js'
 import gameShelfSuite from './services/game-shelf.gjs.spec.js'
@@ -91,7 +92,8 @@ import tileWordsProbeSuite from './widgets/tile-words.probe.spec.js'
 import pieceMarkingProbeSuite from './widgets/tiles/piece-marking.probe.spec.js'
 import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
 import largeGameProbeSuite from './widgets/large-game.probe.spec.js'
-import largeTextProbeSuite from './widgets/large-text.probe.spec.js'
+import largeTextInGermanSuite from './widgets/large-text-de.probe.spec.js'
+import largeTextInEnglishSuite from './widgets/large-text-en.probe.spec.js'
 import goToProbeSuite from './widgets/go-to.probe.spec.js'
 import namesProbeSuite from './widgets/names.probe.spec.js'
 import earlierDaysProbeSuite from './widgets/earlier-days.probe.spec.js'
@@ -112,8 +114,9 @@ import mapSidebarProbeSuite from './widgets/world/map-sidebar.probe.spec.js'
 // minutes on a busy machine. No suite may count on what another one left behind.
 // Move suites when one part gets much slower; the slowest is first, or it runs alone at the end.
 const PARTS = {
-  // In German, so in a process of its own.
-  largeText: { largeTextProbeSuite },
+  // Each in a language of its own, so in a process of its own.
+  largeTextInGerman: { largeTextInGermanSuite },
+  largeTextInEnglish: { largeTextInEnglishSuite },
   names: {
     namesProbeSuite,
     deletedPartsProbeSuite,
@@ -177,6 +180,7 @@ const PARTS = {
     animationChangesSuite,
     drawingsCrossSuite,
     drawingToolsSuite,
+    pictureEditsSuite,
     arrivalFlowSuite,
     partRemovalSuite,
     manyAtOnceSuite,

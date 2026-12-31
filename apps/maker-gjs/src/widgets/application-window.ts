@@ -288,6 +288,7 @@ import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import { pictureSizes } from '../services/picture-sizes.ts'
 import { spriteSetLabel } from '../services/figures.ts'
+import { whenCalm } from '../services/when-calm.ts'
 
 // Force registration so the `$PixelRpgLibraryView` / `$PixelRpgGameView`
 // references in the blueprint resolve at parse time.
@@ -1744,6 +1745,15 @@ export class ApplicationWindow
       const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
       if (project && mapId) void this._scene_editor_view.refreshTilesets(project, mapId)
     })
+    const refreshBrushes = whenCalm(() => {
+      const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
+      if (project && mapId) void this._scene_editor_view.refreshTilesets(project, mapId)
+    })
+    // The map follows each stroke; what is in the hand stays there.
+    this._projectStore.on('picture-changed', ({ spriteSetId }) => {
+      this._engineCtl.engine?.pictureChanged(spriteSetId)
+      refreshBrushes()
+    })
     // Whatever an Undo in a toast would write over, whoever changed it.
     for (const event of [
       'entity-library-changed',
@@ -2372,13 +2382,15 @@ export class ApplicationWindow
    * End a shared session because this window goes for good. Only once that is
    * decided: whoever stays in the app stays in the session. The app lives on
    * until the other person was told, at most {@link GOODBYE_LIMIT_MS}.
+   *
+   * @param isWanted `false`: the system ends the app. A run with others then breaks off as in a crash, and can go on.
    */
-  async goodbye(): Promise<void> {
+  async goodbye(isWanted = true): Promise<void> {
     this._sounds.stopListening()
     const app = this.get_application()
     app?.hold()
     this._guest.suspend()
-    const goodbyes = [this._session.goodbye(), this._runDoor.close()]
+    const goodbyes = [this._session.goodbye(), isWanted ? this._runDoor.close() : this._runDoor.breakOff()]
     const told = Promise.all(goodbyes).catch((err) => console.warn('[ApplicationWindow] goodbye failed:', err))
     await Promise.race([told, new Promise((resolve) => setTimeout(resolve, GOODBYE_LIMIT_MS))])
     app?.release()

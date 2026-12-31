@@ -12,6 +12,7 @@ import { whoseTurn } from '../services/whose-turn.ts'
 import type { TriggerComponent } from '../components/trigger.component.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
 import type { Facing } from '../types/data/Facing.ts'
+import { wentOffOn } from '../services/went-off.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { company, KEY_OF } from './play-along-rig.ts'
@@ -244,7 +245,7 @@ export default async () => {
       expect(game.read()).toStrictEqual(['Come!'])
       await game.arrived()
       expect([game.mapId(), game.read(), game.goldOf(SECOND)]).toStrictEqual(['cave', [], 0])
-      expect(game.engine.getRuntimeSnapshot()?.players[ME]?.wentOff ?? []).toStrictEqual([])
+      expect(wentOffOn(game.scene(), 'room')).toStrictEqual([])
     })
 
     await it('lets a plate come up that somebody left as the scene began', async () => {

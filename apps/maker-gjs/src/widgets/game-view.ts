@@ -11,6 +11,7 @@ import type {
   ProjectLanguages,
   RoutineDefinition,
   UiSkinEdges,
+  WornSheet,
 } from '@pixelrpg/engine'
 import { textLanguages } from '@pixelrpg/engine'
 import {
@@ -49,6 +50,7 @@ import { openRoutineRow, type RoutineRow } from '../services/game-routines.model
 import type { ItemRow } from '../services/game-items.model.ts'
 import type { GameSoundsModel } from '../services/game-sounds.model.ts'
 import { wardrobeOf } from '../services/clothes.ts'
+import type { ClothesWish } from '../services/draw-clothes.ts'
 import { draftOfItem, EMPTY_ITEM_DRAFT, type ItemDraft, type ItemForm } from '../services/items-edit.ts'
 import type { GameRulesModel, HeartsEmpty } from '../services/game-rules-model.ts'
 import type { PlayerOptionsSummary } from '../services/player-options-summary.model.ts'
@@ -244,6 +246,10 @@ export interface GameViewCallbacks {
   saveItem: (form: ItemForm) => boolean
   /** The pickers' options for the item dialog's action list. */
   refOptions: () => ComponentRefOptions
+  /** Let the person draw what an item looks like on a figure. */
+  drawClothes: (parent: Gtk.Widget, wish: ClothesWish, onDrawn: (spriteSetId: string | null) => void) => void
+  /** The form of an item is closed: the sheets drawn in it go, where nothing of `project` uses them. */
+  clearDrawings: (project: GameProjectResource, drawn: readonly string[], worn: readonly WornSheet[]) => void
   /** Remove one item; the controller refuses a used one and tells the user why. */
   removeItem: (itemId: string) => void
   /** What the Tasks section and a task's page do. */
@@ -896,9 +902,13 @@ export class GameView extends ResponsiveEditorView {
     this._showItemForm({ id: row?.id ?? null, draft, opened: draft })
   }
 
-  private _showItemForm({ id, draft, opened }: ItemForm): void {
+  private _showItemForm({ id, draft, opened, drawn = [] }: ItemForm): void {
     const callbacks = this._callbacks
     if (!callbacks || !this._model) return
+    const project = this._model.projectResource
+    const clear = (ids: readonly string[]) => project && callbacks.clearDrawings(project, ids, form.draft().sheets)
+    // A new item has no id yet; what is drawn for it must not turn up in the form of the next one.
+    const clothesOf = id ?? GLib.uuid_string_random()
     const form: ItemDialog = presentItemDialog(
       this,
       {
@@ -908,15 +918,25 @@ export class GameView extends ResponsiveEditorView {
         isNew: id === null,
         refOptions: this._itemRefOptions(id, opened),
         fullView: this.fullView,
+        drawClothes: (parent, wish, onDrawn) =>
+          callbacks.drawClothes(parent, { ...wish, itemId: clothesOf }, (sheetId) => {
+            onDrawn(sheetId)
+            if (!sheetId) return
+            if (this._itemDialog === form) this._drawnInForm.push(sheetId)
+            else clear([sheetId])
+          }),
         wardrobe: () => wardrobeOf(this._model?.projectResource ?? { data: null, spriteSets: new Map() }),
       },
       (saved) => callbacks.saveItem({ id, draft: saved, opened }),
     )
     this._itemDialog = form
     this._itemFormOf = { id, opened }
+    this._drawnInForm = [...drawn]
     form.setGone(!this._hasItem(id))
     form.dialog.connect('closed', () => {
-      if (this._itemDialog === form) this._itemDialog = null
+      if (this._itemDialog !== form) return
+      this._itemDialog = null
+      clear(this._drawnInForm)
     })
   }
 
@@ -930,9 +950,12 @@ export class GameView extends ResponsiveEditorView {
         if (!open) return
         const leave = () => {
           ask.leave()
+          // It comes back with what was drawn in it.
+          this._drawnInForm = []
           open.dialog.force_close()
         }
-        this.askOnMap?.({ kind: 'item', id, draft: open.draft(), opened }, { ...ask, leave })
+        const drawn = [...this._drawnInForm]
+        this.askOnMap?.({ kind: 'item', id, draft: open.draft(), opened, drawn }, { ...ask, leave })
       },
     }
   }
@@ -997,6 +1020,8 @@ export class GameView extends ResponsiveEditorView {
   private _itemDialog: ItemDialog | null = null
   /** The item the open form is about, and what the form held when it was opened. */
   private _itemFormOf: Omit<ItemForm, 'draft'> = { id: null, opened: EMPTY_ITEM_DRAFT }
+  /** The sheets somebody drew in the open form. */
+  private _drawnInForm: string[] = []
   private _keptItemForm: { form: ItemForm; place: ActionPlace; project: string | null } | null = null
   /** Set by the window: where a teleport in the list of an item or a routine goes. */
   askOnMap: AskOnMap | null = null

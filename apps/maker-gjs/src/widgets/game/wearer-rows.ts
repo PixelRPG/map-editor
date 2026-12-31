@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { WornSheet } from '@pixelrpg/engine'
-import { type ComponentRefOptions, discard, DRAWN_SIDES, signalsOf, standingFrom } from '@pixelrpg/gjs'
+import { type ComponentRefOptions, discard, DRAWN_SIDES, fillOnceOpen, signalsOf, standingFrom } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import { type Wardrobe, type Wearer, type WearerLine, wearerLines, wornBy } from '../../services/clothes.ts'
@@ -21,13 +21,15 @@ export interface WearerRowsOptions {
   readonly wardrobe: () => Wardrobe
   readonly refOptions: () => Pick<ComponentRefOptions, 'pictureSheet'>
   onChange(sheets: readonly WornSheet[]): void
+  /** Let the person draw it for `wearer`, going on with `spriteSetId`; `onDrawn` gets the new sheet, `null` for none. */
+  draw(wearer: Wearer, spriteSetId: string | null, onDrawn: (spriteSetId: string | null) => void): void
 }
 
 /**
  * How clothes look on the figures of the game, and where one chooses what is seen: a picture counts
  * for the figure it was drawn for, and anybody else gets it only when somebody says so.
  */
-export function wearerRows({ wardrobe, refOptions, onChange }: WearerRowsOptions): WearerRows {
+export function wearerRows({ wardrobe, refOptions, onChange, draw }: WearerRowsOptions): WearerRows {
   const widget = new Adw.PreferencesGroup({ title: _('Seen on the figures') })
   let rows: Gtk.Widget[] = []
   const rowOf = new Map<string, Gtk.Widget>()
@@ -79,15 +81,20 @@ export function wearerRows({ wardrobe, refOptions, onChange }: WearerRowsOptions
   }
 
   const ownRow = (line: WearerLine): Gtk.Widget => {
-    const row = new Adw.ActionRow({ title: line.name, useMarkup: false, activatable: line.canChoose })
-    rowOf.set(line.figure, row)
-    row.add_prefix(views(line.figure, line.spriteSetId, VIEW_PX))
-    if (line.spriteSetId) row.add_suffix(takeOffButton(line, () => wear(line.figure, null)))
-    else
-      row.set_subtitle(line.canChoose ? _('Choose a picture') : _('There are no clothes of this size in the game yet.'))
-    if (line.canChoose) {
-      row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic' }))
-      signalsOf(row).connect(row, 'activated', () => choose(line))
+    const { figure, name, spriteSetId, canDraw, canChoose } = line
+    const press = canDraw ? () => draw(line, spriteSetId, (id) => wear(figure, id)) : () => choose(line)
+    const row = new Adw.ActionRow({ title: name, useMarkup: false, activatable: canDraw || canChoose })
+    rowOf.set(figure, row)
+    row.add_prefix(views(figure, spriteSetId, VIEW_PX))
+    if (!spriteSetId) row.set_subtitle(whatToDo(line))
+    if (canDraw && canChoose) row.add_suffix(rowButton('view-grid-symbolic', _('Choose a picture'), () => choose(line)))
+    if (spriteSetId) {
+      const takeAway = _('Take the picture away from: %s').replace('%s', () => name)
+      row.add_suffix(rowButton('user-trash-symbolic', takeAway, () => wear(figure, null)))
+    }
+    if (canDraw || canChoose) {
+      row.add_suffix(new Gtk.Image({ iconName: canDraw ? 'pencil-symbolic' : 'go-next-symbolic' }))
+      signalsOf(row).connect(row, 'activated', press)
     }
     return row
   }
@@ -103,14 +110,17 @@ export function wearerRows({ wardrobe, refOptions, onChange }: WearerRowsOptions
     signalsOf(row).connect(row, 'notify::expanded', () => {
       isAlsoOpen = row.get_expanded()
     })
-    for (const { figure, name, spriteSetId } of others) {
-      const other = new Adw.ActionRow({ title: name, useMarkup: false, activatable: true })
-      rowOf.set(figure, other)
-      other.add_prefix(views(figure, spriteSetId, VIEW_PX))
-      other.add_suffix(new Gtk.Image({ iconName: 'list-add-symbolic' }))
-      signalsOf(other).connect(other, 'activated', () => wear(figure, spriteSetId))
-      row.add_row(other)
-    }
+    // In a game with many figures their pictures are most of the form.
+    fillOnceOpen(row, () => {
+      for (const { figure, name, spriteSetId } of others) {
+        const other = new Adw.ActionRow({ title: name, useMarkup: false, activatable: true })
+        rowOf.set(figure, other)
+        other.add_prefix(views(figure, spriteSetId, VIEW_PX))
+        other.add_suffix(new Gtk.Image({ iconName: 'list-add-symbolic' }))
+        signalsOf(other).connect(other, 'activated', () => wear(figure, spriteSetId))
+        row.add_row(other)
+      }
+    })
     return row
   }
 
@@ -133,12 +143,13 @@ export function wearerRows({ wardrobe, refOptions, onChange }: WearerRowsOptions
   }
 }
 
-function takeOffButton({ name }: Wearer, press: () => void): Gtk.Button {
-  const button = new Gtk.Button({
-    iconName: 'user-trash-symbolic',
-    tooltipText: _('Take the picture away from: %s').replace('%s', name),
-    valign: Gtk.Align.CENTER,
-  })
+function whatToDo({ canDraw, canChoose }: WearerLine): string {
+  if (canDraw) return _('Draw it yourself')
+  return canChoose ? _('Choose a picture') : _('There are no clothes of this size in the game yet.')
+}
+
+function rowButton(iconName: string, tooltipText: string, press: () => void): Gtk.Button {
+  const button = new Gtk.Button({ iconName, tooltipText, valign: Gtk.Align.CENTER })
   button.add_css_class('flat')
   signalsOf(button).connect(button, 'clicked', press)
   return button

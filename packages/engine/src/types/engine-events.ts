@@ -78,6 +78,7 @@ export enum EngineEvent {
   ITEM_TAKEN = 'item-taken',
   ITEM_MISSING = 'item-missing',
   THING_REMOVED = 'thing-removed',
+  THING_THROWN = 'thing-thrown',
   GOLD_CHANGE_REQUESTED = 'gold-change-requested',
   HEAL_REQUESTED = 'heal-requested',
   INVENTORY_CHANGED = 'inventory-changed',
@@ -534,6 +535,8 @@ export interface EngineEventMap {
    * `world.removedThings`, and nobody builds the id again in this playthrough (`services/presence.ts`).
    */
   [EngineEvent.THING_REMOVED]: { placementId: string }
+  /** A player threw a thing over `steps` tiles. It is on the tile where it lands already (`CarrySystem`). */
+  [EngineEvent.THING_THROWN]: { playerId: string; placementId: string; steps: number }
   /** A `change-gold` action asked for `amount` (signed) to be added to a player's gold. */
   [EngineEvent.GOLD_CHANGE_REQUESTED]: { amount: number; playerId?: string }
   /**

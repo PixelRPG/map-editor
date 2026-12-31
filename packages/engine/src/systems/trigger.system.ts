@@ -12,7 +12,6 @@ import {
   GameSaveStateComponent,
   HeroNearComponent,
   ItemComponent,
-  LOCAL_PLAYER_ID,
   PlacementIdComponent,
   PlayerActorComponent,
   RuntimeModeComponent,
@@ -24,6 +23,7 @@ import {
   VisitGoesOnComponent,
 } from '../components/index.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
+import type { MapResource } from '../resource/MapResource.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
 import { defeatListOf } from '../services/defeat-list.ts'
 import { isLeaving, whoGoes } from '../services/door-taken.ts'
@@ -33,6 +33,7 @@ import { heroOf, isHeroOn, sitsOut } from '../services/heroes.ts'
 import { actionTargets } from '../services/action-target.ts'
 import { isLiftable } from '../services/action-word.ts'
 import { triggerAt } from '../services/trigger-at.ts'
+import { wentOffOn } from '../services/went-off.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { StepsInWaiting, type WaitingStep } from '../utils/steps-in-waiting.ts'
@@ -91,7 +92,7 @@ type TriggerQuery = Query<typeof TriggerComponent | typeof TileTransformComponen
  * {@link TriggerFiredComponent} marker attached after firing and
  * are skipped on subsequent attempts within the same visit. A map
  * change resets it (fresh entities), and so does a new run. A loaded save
- * goes on with the visit: `PlayerRecord.wentOff` says what has gone off.
+ * goes on with the visit: `WorldRecord.wentOff` says what has gone off, on each map.
  */
 export class TriggerSystem extends System {
   public readonly systemType = SystemType.Update
@@ -118,7 +119,7 @@ export class TriggerSystem extends System {
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
-    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
+    private readonly mapResource?: MapResource,
   ) {
     super()
   }
@@ -422,9 +423,12 @@ export class TriggerSystem extends System {
     else if (this.wentOff().length > 0) this.writeWentOff([])
   }
 
+  private get mapId(): string | undefined {
+    return this.mapResource?.mapData?.id
+  }
+
   private wentOff(): readonly string[] {
-    const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
-    return store?.players[this.localPlayerId]?.wentOff ?? []
+    return this.scene ? wentOffOn(this.scene, this.mapId) : []
   }
 
   private isIn(wentOff: readonly string[], entity: Entity): boolean {
@@ -440,11 +444,11 @@ export class TriggerSystem extends System {
   }
 
   private writeWentOff(ids: string[]): void {
+    const { mapId } = this
     const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
-    if (!this.scene || !store) return
-    store.playerRecord(this.localPlayerId)
-    store.commit(({ players }) => {
-      players[this.localPlayerId].wentOff = ids
+    if (!this.scene || !store || mapId === undefined) return
+    store.commit(({ world }) => {
+      world.wentOff = { ...world.wentOff, [mapId]: ids }
     })
     SessionState.notifyMutation(this.scene, store)
   }
