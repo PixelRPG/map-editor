@@ -1,15 +1,13 @@
 import type Gtk from '@girs/gtk-4.0'
-import type { Picture, Size } from '@pixelrpg/drawing'
+import { coloursIn, type Picture, rampsOf, type Size } from '@pixelrpg/drawing'
 import { EDITOR_CONSTANTS, floorSpriteIdOf } from '@pixelrpg/engine'
 import {
-  coloursIn,
   type ComponentRefOptions,
   type GameAround,
   type GdkSpriteSetResource,
   loadPictureSheet,
   pixelsOf,
   presentPictureDialog,
-  rampsOf,
 } from '@pixelrpg/gjs'
 
 import { type DrawingPlace, keepDrawing } from './own-drawings.ts'

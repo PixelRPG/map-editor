@@ -1,12 +1,7 @@
-import {
-  changeBetween,
-  type Colour,
-  colourAt,
-  type Picture,
-  type PixelChange,
-  type Place,
-  withChange,
-} from '@pixelrpg/drawing'
+import { changeBetween, type PixelChange, withChange } from './change.ts'
+import type { Colour } from './colour.ts'
+import type { Place } from './drawing.ts'
+import { colourAt, type Picture } from './picture.ts'
 
 interface Step {
   readonly there: PixelChange

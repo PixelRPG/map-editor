@@ -1,7 +1,8 @@
-import { drawing, type Place, pictureOf } from '@pixelrpg/drawing'
 import { describe, expect, it } from '@gjsify/unit'
 
+import { drawing, type Place } from './drawing.ts'
 import { DrawingTool, placesReached } from './drawing-tool.ts'
+import { pictureOf } from './picture.ts'
 
 const at = (row: number, column: number) => ({ row, column })
 const sorted = (places: readonly Place[]) => [...new Set(places.map(({ row, column }) => `${row},${column}`))].sort()

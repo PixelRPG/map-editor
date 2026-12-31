@@ -1,4 +1,6 @@
-import { type Colour, type ColourName, colourOfRgba, nameOf, type Picture, rgbaOf } from '@pixelrpg/drawing'
+import { type Colour, colourOfRgba, rgbaOf } from './colour.ts'
+import { type ColourName, nameOf } from './letters.ts'
+import type { Picture } from './picture.ts'
 
 /** So many places has a ramp. */
 export const RAMP_LENGTH = 5
@@ -34,7 +36,7 @@ const ALIKE = 30
 /** More of one kind than these are never looked at: a photo has thousands. */
 const MOST = 60
 
-/** How often each colour is in `pictures`. Colours one sees through are left out. */
+/** How often each colour is in `pictures`, of a large one from a part of its pixels. Colours one sees through are left out. */
 export function coloursIn(pictures: Iterable<Picture>): Map<Colour, number> {
   const counts = new Map<number, number>()
   for (const { data, width, height, stride = width * 4 } of pictures) {

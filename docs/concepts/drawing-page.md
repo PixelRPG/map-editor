@@ -1,16 +1,17 @@
 # The drawing page
 
 > Status: active (2026-12-30), the first of several steps. Implementation:
-> `packages/gjs/src/widgets/picture/` (page, canvas, colours),
+> `packages/gjs/src/widgets/picture/` (page, canvas),
 > `apps/maker-gjs/src/services/{draw-picture,own-drawings,unfinished-drawing}.ts` (the way into the game),
-> on top of `packages/drawing` (pictures, changes, places of a shape).
+> on top of `packages/drawing` (pictures, changes, places of a shape, tools, strokes, colours).
 
 Where a person draws a picture of the game, pixel by pixel. For a child who never used a paint program,
 and still quick for somebody who draws every day. The words a child reads say "dot", not "pixel".
 
 There is one core for people and for language models, `packages/drawing`: what a picture is, what a
-change to it is (single pixels, before and after), which places a line or a fill covers. The page adds
-hands and eyes to it and has no arithmetic of its own for these.
+change to it is (single pixels, before and after), which places a line or a fill covers, what each tool
+reaches (`drawing-tool.ts`), what one step back is (`strokes.ts`), which colours fit a game
+(`colour-ramps.ts`). The page adds hands and eyes to it and has no arithmetic of its own for these.
 
 ## The way in, and the way out
 

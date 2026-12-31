@@ -1,4 +1,6 @@
-import { lineBetween, mirroredPlaces, type Picture, type Place, sameColourAround } from '@pixelrpg/drawing'
+import type { Place } from './drawing.ts'
+import type { Picture } from './picture.ts'
+import { lineBetween, mirroredPlaces, sameColourAround } from './places.ts'
 
 /** What is in the hand of whoever draws. */
 export enum DrawingTool {
