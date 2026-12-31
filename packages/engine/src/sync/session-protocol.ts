@@ -48,17 +48,17 @@ export const SNAPSHOT_CHUNK_KIND = '__session/snapshot-chunk'
 /** Joiner → host: "send me your current project state". */
 export interface SnapshotRequestOp {
   kind: typeof SNAPSHOT_REQUEST_KIND
-  /** `keepsWork` as in `ProjectSnapshot`, about the guest's app. */
-  payload: { roomId: string; keepsWork?: true }
+  /** `version` and `keepsWork` as in `ProjectSnapshot`, about the guest's app. No version: one before 14. */
+  payload: { roomId: string; version?: number; keepsWork?: true }
   peerId: string
   /** Per-peer monotonic sequence. Same shape as a normal Operation. */
   seq: number
 }
 
-/** Host → joiner: project state for the requesting room. */
+/** Host → joiner: project state for the requesting room, or only its version, for an app with another one. */
 export interface SnapshotResponseOp {
   kind: typeof SNAPSHOT_RESPONSE_KIND
-  payload: { snapshot: ProjectSnapshot }
+  payload: { snapshot: ProjectSnapshot | Pick<ProjectSnapshot, 'version'> }
   peerId: string
   seq: number
 }
@@ -208,10 +208,16 @@ export function isSessionProtocolOp(rawOp: unknown): rawOp is SessionProtocolOp 
  * object so the type discriminator stays exact + the kind string
  * is single-source-of-truth.
  */
-export function createSnapshotRequestOp(args: { peerId: string; seq: number; roomId: string }): SnapshotRequestOp {
+/** `version`: ours, `PROJECT_SNAPSHOT_VERSION`. Given and not imported, or the page of a browser would load the whole format with it. */
+export function createSnapshotRequestOp(args: {
+  peerId: string
+  seq: number
+  roomId: string
+  version: number
+}): SnapshotRequestOp {
   return {
     kind: SNAPSHOT_REQUEST_KIND,
-    payload: { roomId: args.roomId, keepsWork: true },
+    payload: { roomId: args.roomId, version: args.version, keepsWork: true },
     peerId: args.peerId,
     seq: args.seq,
   }
@@ -221,7 +227,7 @@ export function createSnapshotRequestOp(args: { peerId: string; seq: number; roo
 export function createSnapshotResponseOp(args: {
   peerId: string
   seq: number
-  snapshot: ProjectSnapshot
+  snapshot: SnapshotResponseOp['payload']['snapshot']
 }): SnapshotResponseOp {
   return {
     kind: SNAPSHOT_RESPONSE_KIND,

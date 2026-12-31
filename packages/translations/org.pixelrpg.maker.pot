@@ -6449,6 +6449,9 @@ msgstr ""
 msgid "Somebody there still has to say Yes."
 msgstr ""
 
+msgid "Somebody wanted to join, but your two Makers do not match."
+msgstr ""
+
 msgid "Somebody who is gone"
 msgstr ""
 

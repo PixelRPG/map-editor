@@ -25,14 +25,17 @@
 
 import { formatError } from '../utils/format-error.ts'
 import { buildChunkEnvelopes, CHUNK_SIZE_BYTES, ChunkReassembler } from './chunking.ts'
-import type { ProjectSnapshot } from './project-snapshot.ts'
+import { JoinError } from './join-error.ts'
+import { PROJECT_SNAPSHOT_VERSION, type ProjectSnapshot } from './project-snapshot.ts'
 import {
   createSnapshotChunkOp,
   createSnapshotRequestOp,
+  createSnapshotResponseOp,
   type SessionProtocolOp,
   SNAPSHOT_CHUNK_KIND,
   SNAPSHOT_REQUEST_KIND,
   SNAPSHOT_RESPONSE_KIND,
+  type SnapshotResponseOp,
 } from './session-protocol.ts'
 
 /**
@@ -96,6 +99,11 @@ export interface SnapshotExchangeOptions {
    */
   captureSnapshot: () => ProjectSnapshot | null | Promise<ProjectSnapshot | null>
   /**
+   * Host: somebody asked for the game. `isSameVersion` is `false` when their app has another
+   * `PROJECT_SNAPSHOT_VERSION`: then they get only ours, and nothing of the game.
+   */
+  onAsked?: (isSameVersion: boolean) => void
+  /**
    * How long nothing of the answer may arrive before an outgoing
    * request fails, ms. Defaults to 10 s. It begins anew with each
    * chunk: a big game on a slow line takes longer than any fixed
@@ -131,6 +139,7 @@ export class SnapshotExchange {
   private readonly peerId: string
   private readonly send: (op: SessionProtocolOp) => void
   private readonly captureSnapshot: () => ProjectSnapshot | null | Promise<ProjectSnapshot | null>
+  private readonly onAsked: (isSameVersion: boolean) => void
   private readonly defaultTimeoutMs: number
   private readonly chunkSizeBytes: number
   private pending: PendingRequest | null = null
@@ -146,6 +155,7 @@ export class SnapshotExchange {
     this.peerId = opts.peerId
     this.send = opts.send
     this.captureSnapshot = opts.captureSnapshot
+    this.onAsked = opts.onAsked ?? (() => {})
     this.defaultTimeoutMs = opts.defaultTimeoutMs ?? 10_000
     this.chunkSizeBytes = opts.chunkSizeBytes ?? SNAPSHOT_CHUNK_BYTES
   }
@@ -164,7 +174,15 @@ export class SnapshotExchange {
     if (this.disposed) return
     switch (op.kind) {
       case SNAPSHOT_REQUEST_KIND:
-        this.respondToRequest(op.payload.roomId)
+        if (op.payload.version === PROJECT_SNAPSHOT_VERSION) {
+          this.onAsked(true)
+          this.respondToRequest(op.payload.roomId)
+        } else {
+          // Also to one that does not know why: without a game in it, it gives up at once and writes nothing.
+          const snapshot = { version: PROJECT_SNAPSHOT_VERSION } as const
+          this.send(createSnapshotResponseOp({ peerId: this.peerId, seq: this.nextSeq(), snapshot }))
+          this.onAsked(false)
+        }
         return
       case SNAPSHOT_RESPONSE_KIND:
         // Legacy single-message path — still accepted so a peer
@@ -180,7 +198,8 @@ export class SnapshotExchange {
 
   /**
    * Request the peer's snapshot. Resolves when the response
-   * arrives or rejects on timeout / dispose / concurrent-request.
+   * arrives or rejects on timeout / dispose / concurrent-request, and with
+   * the {@link JoinError} `other-version` when the host's app has another version.
    *
    * `roomId` is echoed back by the host — used by the caller for
    * logging / metric tagging; not load-bearing for the v1 wire
@@ -217,7 +236,14 @@ export class SnapshotExchange {
       // synchronous-handler test scenario (where the response
       // arrives before sendOp returns) can't race past the
       // assignment.
-      this.send(createSnapshotRequestOp({ peerId: this.peerId, seq: this.nextSeq(), roomId }))
+      this.send(
+        createSnapshotRequestOp({
+          peerId: this.peerId,
+          seq: this.nextSeq(),
+          roomId,
+          version: PROJECT_SNAPSHOT_VERSION,
+        }),
+      )
     })
   }
 
@@ -314,11 +340,16 @@ export class SnapshotExchange {
     this.resolveResponse(result.payload)
   }
 
-  private resolveResponse(snapshot: ProjectSnapshot): void {
+  private resolveResponse(snapshot: SnapshotResponseOp['payload']['snapshot']): void {
     if (!this.pending) {
       // Unsolicited response — drop. A host that sends without
       // a matching request is misbehaving; the right answer is
       // to ignore + let the connection time out gracefully.
+      return
+    }
+    // Before anything of it is written: a copy we only half understand would lose what we do not know.
+    if (!isOurVersion(snapshot)) {
+      this.failPending(new JoinError('other-version', `their version is ${String(snapshot?.version)}`))
       return
     }
     const p = this.pending
@@ -337,4 +368,9 @@ export class SnapshotExchange {
     if (p.timer) clearTimeout(p.timer)
     p.reject(err)
   }
+}
+
+/** The number may be anything: the other app wrote it. */
+function isOurVersion(snapshot: SnapshotResponseOp['payload']['snapshot']): snapshot is ProjectSnapshot {
+  return (snapshot as { version?: unknown } | null)?.version === PROJECT_SNAPSHOT_VERSION
 }

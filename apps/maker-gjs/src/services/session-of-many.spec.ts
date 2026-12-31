@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from '@gjsify/unit'
 import {
@@ -7,10 +7,12 @@ import {
   CHANNEL_AWARENESS,
   CHANNEL_OP,
   type GameProjectResource,
+  type JoinProblem,
   type LostEdit,
   type ObjectPlacement,
   type Operation,
   packHistory,
+  PROJECT_SNAPSHOT_VERSION,
   PaintCellsCommand,
   PlaceObjectCommand,
   RemoveObjectCommand,
@@ -40,6 +42,19 @@ async function atTheTable(friends: number, seats = friends): Promise<Rig> {
     await guest.openMap('room')
   }
   return rig
+}
+
+/** `guest` asks to join, hears that it cannot, and has no copy of the game. An app from before 14 does not look why. */
+async function expectTurnedAway(rig: Rig, guest: Side, why: JoinProblem = 'other-version'): Promise<void> {
+  await rig.startJoin(guest)
+  rig.connect(guest)
+  await until(() => rig.joinProblem() !== null)
+  expect(rig.joinProblem()).toBe(why)
+  expect(guest.service.getState().kind).toBe('idle')
+  expect(guest.resource).toBeNull()
+  expect(readdirSync(guest.copiesFolder)).toStrictEqual([])
+  // The host waits until they have hung up.
+  await wait(20)
 }
 
 const everybody = ({ host, guests }: Rig) => [host, ...guests]
@@ -598,7 +613,8 @@ export default async () => {
       const helper = () => host.session?.awareness.getPeer(ASSISTANT_PEER_ID)?.info.displayName ?? null
       const info = { displayName: 'Nobodys', color: '#9141ac' }
       line(CHANNEL_AWARENESS)?.deliver({ type: 'presence', info, peerId: ASSISTANT_PEER_ID })
-      expect([host.session?.size, helper()]).toStrictEqual([2, 'Nobodys'])
+      // On the way in: nobody hears of them before they are let in.
+      expect([host.session?.size, helper()]).toStrictEqual([2, null])
       const payload = { playerActorId: null }
       line(CHANNEL_OP)?.deliver({ kind: '__project/player.set', payload, seq: 0, peerId: ASSISTANT_PEER_ID })
       await settle()
@@ -737,6 +753,76 @@ export default async () => {
       await settle()
       await rig.join(ben)
       expect(rig.host.session?.size).toBe(2)
+      await rig.close()
+    })
+
+    for (const version of [PROJECT_SNAPSHOT_VERSION - 1, PROJECT_SNAPSHOT_VERSION + 1, undefined]) {
+      const why = version === PROJECT_SNAPSHOT_VERSION + 1 ? 'other-version' : 'failed'
+      await it(`lets nobody in whose app says version ${version}: both hear it, the others notice nothing`, async () => {
+        const rig = await twoGames({ friends: 2 })
+        const { host, guests } = rig
+        const [tom, eva] = guests
+        tom.speaksVersion = version
+        const digest = host.digest('room')
+        // First alone with them: the room stays open, and nobody was here.
+        await expectTurnedAway(rig, tom, why)
+        expect(host.service.getState().kind).toBe('hosting')
+        expect(host.guestProblems).toStrictEqual(['other-version'])
+
+        // Then with somebody in the game, who draws meanwhile.
+        await host.openMap('room')
+        await rig.join(eva)
+        await eva.openMap('room')
+        const heard: unknown[] = []
+        for (const side of [host, eva]) {
+          side.session?.on('guest-left', (left) => heard.push(left))
+          side.session?.awareness.on('peer-changed', ({ peerId }) => heard.push(peerId))
+        }
+        const turnedAway = expectTurnedAway(rig, tom, why)
+        draw(eva, [2], 3)
+        await turnedAway
+        await settle()
+        expect(host.guestProblems).toStrictEqual(['other-version', 'other-version'])
+        expect(heard.filter((one) => one !== 'peer-Eva' && one !== 'peer-Mia')).toStrictEqual([])
+        expect([host.row('room')[2], eva.row('room')[2]]).toStrictEqual([3, 3])
+        eva.engine?.undo()
+        await settle()
+        expect([host.digest('room'), eva.digest('room')]).toStrictEqual([digest, digest])
+        expect([host.ends, eva.ends]).toStrictEqual([[], []])
+
+        // With the same version they get in.
+        tom.speaksVersion = false
+        await rig.join(tom)
+        expect(tom.digest('room')).toBe(digest)
+        await rig.close()
+      })
+    }
+
+    await it('copies the game only once the session is there, also for who asks early', async () => {
+      const rig = await twoGames()
+      const { host, guest } = rig
+      const order: string[] = []
+      host.service.on('state-changed', () => order.push(host.service.getState().kind))
+      await rig.startJoin()
+      rig.connect(guest, 100)
+      const line = host.pc.channels.find(({ label }) => label === CHANNEL_OP)
+      if (!line) throw new Error('no line')
+      const { send } = line
+      line.send = (message) => {
+        if (String(message).includes('snapshot-chunk') && order[order.length - 1] !== 'copy') order.push('copy')
+        send.call(line, message)
+      }
+      await until(() => !!guest.session)
+      expect(order).toStrictEqual(['connected', 'copy'])
+      await rig.close()
+    })
+
+    await it('joins no game of a host with another version, and leaves nothing of it on the disk', async () => {
+      const rig = await twoGames()
+      rig.host.speaksVersion = PROJECT_SNAPSHOT_VERSION - 1
+      await expectTurnedAway(rig, rig.guest)
+      await settle()
+      expect(rig.host.service.getState().kind).toBe('hosting')
       await rig.close()
     })
 

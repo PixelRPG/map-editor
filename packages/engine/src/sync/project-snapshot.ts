@@ -28,7 +28,14 @@
  * Wire-protocol compatibility: every breaking change bumps
  * `version`. Receivers reject snapshots with an unknown version
  * so a future host doesn't silently corrupt an older joiner. That holds for
- * the edits after the copy too:
+ * the edits after the copy too.
+ *
+ * Raise it whenever an app of yesterday would pass over something in silence that two people make
+ * together: a new op, action or condition, a new field that changes what one sees. Raise `LINE_VERSION`
+ * with it, for the same copy goes to those who play along.
+ *
+ * Before 14 nobody looked at the number when two built together, so such an app can only be told that it
+ * did not work.
  *
  * 2: an undo of tiles names the edit it takes back (`Operation.edit`).
  * 3: a map can be made bigger and smaller, and can begin at another cell than (0,0).
@@ -42,6 +49,8 @@
  * 11: a condition can ask how many play (`players`).
  * 12: a condition can ask how many coins somebody has (`has-gold`).
  * 13: an action can show a picture over a head (`show-sign`). An older app would take that picture for unused.
+ *     And somebody draws on a picture that is there (`__project/spriteset.pixels`): an older app would
+ *     pass the strokes over.
  * 14: an action can leave a picture on the floor (`leave-trace`), for the same reason.
  *     And a stroke can name a tile of a sheet that grew into the next one (`tileNumbers`), which an older app drops.
  */

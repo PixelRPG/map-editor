@@ -154,7 +154,7 @@ export class CollabSession implements CollabLinkOwner {
   /** Those whose game is ours: a guest that has no copy yet gets what is done now with it. */
   private readonly inGame = new Set<CollabLink>()
   /** Whose handshake is not over: {@link letIn} says how it went. */
-  private readonly entering = new Set<CollabLink>()
+  private readonly entering = new Map<CollabLink, Promise<void>>()
   private made = 0
   private readonly names = new Map<string, string>()
   /** Who left last, or `null`. */
@@ -252,18 +252,26 @@ export class CollabSession implements CollabLinkOwner {
     await this.links[0].start()
   }
 
-  /** Host only: a guest comes in. Rejects when the line does not come about; the others notice nothing. */
-  async letIn(signalling: SignallingTransport): Promise<void> {
+  /**
+   * Host only: a guest comes in. Rejects when the line does not come about, or their app does not match ours;
+   * the others notice nothing. `onIn` runs before the game is copied for them: the copy needs what a session has.
+   */
+  async letIn(signalling: SignallingTransport, onIn: () => void = () => {}): Promise<void> {
     const link = this.addLink(signalling)
-    this.entering.add(link)
+    let decided = () => {}
+    this.entering.set(link, new Promise((resolve) => (decided = resolve)))
     try {
       await link.start()
+      await link.asksForGame()
+      this.entering.delete(link)
+      onIn()
     } catch (err) {
       link.close('host-start-failed')
       this.drop(link)
       throw err
     } finally {
       this.entering.delete(link)
+      decided()
     }
   }
 
@@ -554,6 +562,7 @@ export class CollabSession implements CollabLinkOwner {
   async capture(link: CollabLink): Promise<ProjectSnapshot | null> {
     // First who it is: that can take seconds, in which another friend adds a map or a sheet.
     await link.proof
+    await this.entering.get(link)
     const loading = this.project?.()
     // One that cannot be read is left out of the copy; it must not keep the others from coming.
     if (loading) await Promise.allSettled(loading.data.maps.map(({ id }) => loading.loadMap(id)))
@@ -670,8 +679,10 @@ export class CollabSession implements CollabLinkOwner {
       link.remoteId = data.peerId
       this.known(link)
     }
-    if (link.proof) {
-      void link.proof.then(() => {
+    // Nobody hears of somebody who may not come in after all.
+    const undecided = link.proof ?? this.entering.get(link)
+    if (undecided) {
+      void undecided.then(() => {
         if (this.links.includes(link)) this.awarenessCame(link, data)
       })
       return

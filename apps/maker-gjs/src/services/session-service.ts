@@ -4,6 +4,7 @@ import {
   type GameProjectResource,
   generateRoomId,
   JoinError,
+  type JoinProblem,
   joinProblemOf,
   LINE_BUSY_CODE,
   type PeerRole,
@@ -149,7 +150,7 @@ export interface SessionEvents {
   /** Host only: one of several guests is gone, and the others build on. */
   'guest-left': SessionEnd
   /** Host only: somebody wanted to join, and it did not work. A join of our own rejects with a {@link JoinError}. */
-  'guest-failed': undefined
+  'guest-failed': { problem: JoinProblem }
 }
 
 /**
@@ -544,7 +545,8 @@ export class SessionService {
     this.letIn(roomId, line).catch((err) => {
       log.warn('host-side openSession failed', err)
       // Whoever gave up knows it. A host whose laptop was closed finds their knocks hours later.
-      if (!hasLeft()) this.emit('guest-failed', undefined)
+      const problem = err instanceof JoinError ? err.problem : 'failed'
+      if (!hasLeft() || problem === 'other-version') this.emit('guest-failed', { problem })
     })
   }
 
@@ -553,15 +555,16 @@ export class SessionService {
     if (!this.table) this.watch(collab)
     this.table = collab
     try {
-      await collab.letIn(transport)
+      await collab.letIn(transport, () => {
+        if (this.table === collab && this.state.kind === 'hosting') {
+          this.setState({ kind: 'connected', role: 'host', roomId, collab })
+        }
+      })
     } catch (err) {
       if (this.table !== collab) return
       // The others may have left while this one tried.
       if (collab.size === 0) this.clearTable(collab)
       throw err
-    }
-    if (this.table === collab && this.state.kind === 'hosting') {
-      this.setState({ kind: 'connected', role: 'host', roomId, collab })
     }
   }
 
@@ -591,7 +594,7 @@ export class SessionService {
       this.emit('sandbox-project-ready', { roomId, sandboxProjectPath })
     } catch (err) {
       if (err instanceof JoinCalledOff || !this.opening.delete(collab)) throw new JoinCalledOff()
-      const problem = joinProblemOf(collab.peer.failure)
+      const problem = err instanceof JoinError ? err.problem : joinProblemOf(collab.peer.failure)
       collab.close('join-failed')
       throw new JoinError(problem, err)
     }

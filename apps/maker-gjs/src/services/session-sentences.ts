@@ -77,6 +77,16 @@ export function ownVersionName(name: string, version: number): string {
   return title.replace('%s', () => name)
 }
 
+/** For who wanted to join a game that another version of the app shares. */
+export function doNotMatchSentence(): string {
+  return `${_('Your two Makers do not match.')} ${_('Update both of them, then try again.')}`
+}
+
+/** For who shares the game: they did nothing themselves just now, so it begins with what happened. */
+export function doNotMatchAtDoorSentence(): string {
+  return `${_('Somebody wanted to join, but your two Makers do not match.')} ${_('Update both of them, then try again.')}`
+}
+
 /** GStreamer lacks what a line to another device is made of. The second line is for whoever helps with it. */
 export function cannotConnectSentence(): string {
   const sentence = _('This device cannot connect to others. Ask somebody who knows their way around it.')

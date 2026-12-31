@@ -66,9 +66,14 @@ export default async () => {
 
   await describe('createSnapshotRequestOp', async () => {
     await it('builds a typed envelope with the right kind', async () => {
-      const op = createSnapshotRequestOp({ peerId: 'joiner-1', seq: 7, roomId: 'abc' })
+      const op = createSnapshotRequestOp({
+        peerId: 'joiner-1',
+        seq: 7,
+        roomId: 'abc',
+        version: PROJECT_SNAPSHOT_VERSION,
+      })
       expect(op.kind).toBe(SNAPSHOT_REQUEST_KIND)
-      expect(op.payload).toStrictEqual({ roomId: 'abc', keepsWork: true })
+      expect(op.payload).toStrictEqual({ roomId: 'abc', version: PROJECT_SNAPSHOT_VERSION, keepsWork: true })
       expect(op.peerId).toBe('joiner-1')
       expect(op.seq).toBe(7)
       expect(isSessionProtocolOp(op)).toBe(true)
@@ -79,8 +84,7 @@ export default async () => {
     await it('builds a typed envelope wrapping the snapshot', async () => {
       const op = createSnapshotResponseOp({ peerId: 'host-1', seq: 3, snapshot: FAKE_SNAPSHOT })
       expect(op.kind).toBe(SNAPSHOT_RESPONSE_KIND)
-      expect(op.payload.snapshot.version).toBe(PROJECT_SNAPSHOT_VERSION)
-      expect(op.payload.snapshot.projectFilename).toBe('game-project.json')
+      expect(op.payload.snapshot).toStrictEqual(FAKE_SNAPSHOT)
       expect(isSessionProtocolOp(op)).toBe(true)
     })
   })

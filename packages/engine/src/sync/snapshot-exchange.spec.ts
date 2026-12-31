@@ -21,6 +21,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import { until } from '../until.test-data.ts'
 import { createConnectedSessionPair, flushMicrotasks } from './in-memory-transport.ts'
+import { JoinError } from './join-error.ts'
 import type { ProjectSnapshot } from './project-snapshot.ts'
 import { PROJECT_SNAPSHOT_VERSION } from './project-snapshot.ts'
 import {
@@ -28,6 +29,7 @@ import {
   isSessionProtocolOp,
   type SessionProtocolOp,
   SNAPSHOT_CHUNK_KIND,
+  SNAPSHOT_RESPONSE_KIND,
 } from './session-protocol.ts'
 import { SnapshotExchange } from './snapshot-exchange.ts'
 
@@ -71,11 +73,13 @@ function exchangeFor(
   peer: import('./peer-session.ts').PeerSession,
   peerId: string,
   captureSnapshot: () => ProjectSnapshot | null | Promise<ProjectSnapshot | null>,
+  onAsked?: (isSameVersion: boolean) => void,
 ): SnapshotExchange {
   const exchange = new SnapshotExchange({
     peerId,
     send: (op) => peer.sendOp(op),
     captureSnapshot,
+    onAsked,
   })
   peer.events.on('op-received', ({ op }) => {
     if (isSessionProtocolOp(op)) exchange.handle(op)
@@ -110,6 +114,68 @@ export default async () => {
       }
     })
 
+    for (const version of [PROJECT_SNAPSHOT_VERSION - 1, PROJECT_SNAPSHOT_VERSION + 1, undefined, 'x'] as number[]) {
+      await it(`gives a guest whose app says version ${version} only the own number, and knows of it`, async () => {
+        const sessions = await createConnectedSessionPair()
+        try {
+          let captures = 0
+          const asked: boolean[] = []
+          const exchange = exchangeFor(
+            sessions.host,
+            'host-v',
+            () => {
+              captures++
+              return FAKE_SNAPSHOT
+            },
+            (isSameVersion) => asked.push(isSameVersion),
+          )
+          const answers: unknown[] = []
+          sessions.joiner.events.on('op-received', ({ op }) => {
+            const { kind, payload } = op as SessionProtocolOp
+            answers.push({ kind, payload })
+          })
+          const request = createSnapshotRequestOp({
+            peerId: 'joiner-v',
+            seq: 0,
+            roomId: 'room',
+            version: PROJECT_SNAPSHOT_VERSION,
+          })
+          sessions.joiner.sendOp({ ...request, payload: { roomId: 'room', version } })
+          await until(() => answers.length > 0)
+          await flushMicrotasks()
+
+          expect(answers).toStrictEqual([
+            { kind: SNAPSHOT_RESPONSE_KIND, payload: { snapshot: { version: PROJECT_SNAPSHOT_VERSION } } },
+          ])
+          expect(asked).toStrictEqual([false])
+          expect(captures).toBe(0)
+          exchange.dispose()
+        } finally {
+          sessions.close()
+        }
+      })
+    }
+
+    for (const version of [PROJECT_SNAPSHOT_VERSION - 1, PROJECT_SNAPSHOT_VERSION + 1]) {
+      await it(`takes no game from a host with version ${version}, and says why`, async () => {
+        const sessions = await createConnectedSessionPair()
+        try {
+          const theirs = { ...FAKE_SNAPSHOT, version } as unknown as ProjectSnapshot
+          const host = exchangeFor(sessions.host, 'host-w', () => theirs)
+          const joiner = exchangeFor(sessions.joiner, 'joiner-w', () => null)
+          const problem = await joiner.request('room', 2_000).then(
+            () => null,
+            (err: unknown) => (err instanceof JoinError ? err.problem : 'failed'),
+          )
+          expect(problem).toBe('other-version')
+          host.dispose()
+          joiner.dispose()
+        } finally {
+          sessions.close()
+        }
+      })
+    }
+
     await it('joiner times out when the host refuses (captureSnapshot returns null)', async () => {
       const sessions = await createConnectedSessionPair()
       try {
@@ -137,7 +203,7 @@ export default async () => {
       let sent: SessionProtocolOp[] = []
       const send = (op: SessionProtocolOp) => void sent.push(op)
       const host = new SnapshotExchange({ peerId: 'h', send, captureSnapshot: () => FAKE_SNAPSHOT, chunkSizeBytes: 64 })
-      host.handle(createSnapshotRequestOp({ peerId: 'j', seq: 0, roomId: 'room' }))
+      host.handle(createSnapshotRequestOp({ peerId: 'j', seq: 0, roomId: 'room', version: PROJECT_SNAPSHOT_VERSION }))
       await until(() => sent.length > 6)
       const parts = sent
       sent = []
