@@ -14,7 +14,7 @@ import { moveFigure } from './figure-layers.ts'
 import { standingOf } from './heroes.ts'
 import { layerById, placementById } from './map-lookup.ts'
 import { rememberTile } from './moved-things.ts'
-import { placeFor, SET_DOWN_REACH, type SetDownFrom } from './set-down.ts'
+import { groundFor, placeFor, SET_DOWN_REACH, type SetDownFrom } from './set-down.ts'
 import { type Flight, flownAfter, type ThrowGoal, throwGoal } from './throw-way.ts'
 import { depthMap } from './tile-cover.ts'
 
@@ -122,7 +122,10 @@ function carriableOn(scene: Scene, { tileX, tileY }: TileCoord): Actor[] {
   }) as Actor[]
 }
 
-/** Only for when it has to go somewhere: anywhere one gets to from there, else home. */
+/**
+ * Only for when it has to go somewhere: anywhere one gets to from there, else home. Where something
+ * or somebody is at home meanwhile, it goes beside that, to the nearest free tile.
+ */
 function placeFarOff(
   scene: Scene,
   map: MapResource,
@@ -131,10 +134,14 @@ function placeFarOff(
   keepsOff: readonly TileCoord[] = [],
 ): TileCoord | null {
   const { columns = 0, rows = 0 } = map.mapData ?? {}
-  const found = placeFor(scene, map, thing, from, { reach: Math.max(columns * rows, SET_DOWN_REACH), keepsOff })
+  const wish = { reach: Math.max(columns * rows, SET_DOWN_REACH), keepsOff }
+  const found = placeFor(scene, map, thing, from, wish)
   if (found) return found
   const home = placementById(map.mapData, thing.get(PlacementIdComponent)?.id)
-  return home ? { tileX: home.tileX, tileY: home.tileY } : null
+  if (!home) return null
+  const { tileX, tileY } = home
+  if (groundFor(scene, map, thing, keepsOff).isFree(home)) return { tileX, tileY }
+  return placeFor(scene, map, thing, { tileX, tileY, facing: 'down' }, wish)
 }
 
 /** `thing` is on that tile from now on, whether it was on another one before or over a head. */
