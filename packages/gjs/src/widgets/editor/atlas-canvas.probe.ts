@@ -5,7 +5,9 @@ import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
 import { SignalScope } from '../../utils/signal-scope.ts'
+import { ATLAS_OWN_SIZE } from './atlas-camera.ts'
 import type { SceneRect } from './atlas-canvas.geometry.ts'
+import type { SampleTeleport } from '../../__demo__/world-sample.ts'
 import { AtlasCanvas } from './atlas-canvas.ts'
 import { MapPreview } from './map-preview.ts'
 import { loadPackageStyles } from './phone-chrome.probe.ts'
@@ -74,6 +76,157 @@ export function movesSaid(): Record<'itself' | 'tap' | 'pan' | 'held' | 'rest', 
   const answer = { itself, tap, pan: during, held, rest: heard.length === 2 }
   window.destroy()
   return answer
+}
+
+/** The zoom, in maps' own sizes, while two fingers are apart and after they are gone. */
+export function zoomAfterAPinch(): { during: number; after: number; below: number } {
+  const { canvas, window, settle } = shownWorld(500, 300)
+  const pinch = (canvas as unknown as { _zoomGesture: Gtk.GestureZoom })._zoomGesture
+  const spread = (scale: number) => {
+    pinch.emit('begin', null)
+    pinch.emit('scale-changed', scale)
+    const during = canvas.zoom / ATLAS_OWN_SIZE
+    pinch.emit('end', null)
+    // Longer than it takes to come to rest.
+    let isOver = false
+    GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => {
+      isOver = true
+      return GLib.SOURCE_REMOVE
+    })
+    pumpUntil(() => isOver, 'the rest')
+    return during
+  }
+  canvas.setZoom(ATLAS_OWN_SIZE)
+  settle()
+  const during = spread(1.7)
+  const after = canvas.zoom / ATLAS_OWN_SIZE
+  canvas.setZoom(ATLAS_OWN_SIZE)
+  spread(0.7)
+  const answer = { during, after, below: canvas.zoom / ATLAS_OWN_SIZE }
+  window.destroy()
+  return answer
+}
+
+/** The zoom after each turn of the wheel, in parts of a notch as a touchpad sends them; 1 is the own size of the maps. */
+export function zoomByTheWheel(): number[] {
+  const { canvas, window, settle } = shownWorld(500, 300)
+  const wheel = canvas as unknown as { _zoomByWheel: (notches: number) => void }
+  canvas.setZoom(ATLAS_OWN_SIZE * 0.95)
+  settle()
+  const zooms = [1, 0.4, 0.4, 0.4, -0.5, -0.8, -1].map((notches) => {
+    wheel._zoomByWheel(notches)
+    return canvas.zoom / ATLAS_OWN_SIZE
+  })
+  window.destroy()
+  return zooms
+}
+
+/** Whether a map is in the middle of the window once the maps have their own size, for one that showed empty ground there. */
+export function mapInItsOwnSize(): { zoom: number; seen: boolean[] } {
+  const { canvas, window, drawn, settle, h, v } = shownWorld(500, 300)
+  const isInMiddle = () => {
+    const { x, y, w, h: high } = canvas.viewportRect()
+    const middle = { x: x + w / 2, y: y + high / 2 }
+    return [...drawn.values()].some(
+      (body) => body.x <= middle.x && middle.x <= body.x + body.w && body.y <= middle.y && middle.y <= body.y + body.h,
+    )
+  }
+  canvas.setZoom(3)
+  settle()
+  // Between the first map and the one beside it.
+  const [left, right] = [drawn.get('0') as SceneRect, drawn.get('1') as SceneRect]
+  h.value = (left.x + left.w + right.x) / 2 - h.page_size / 2
+  v.value = left.y + left.h / 2 - v.page_size / 2
+  settle()
+  const before = isInMiddle()
+  canvas.showOwnSize()
+  settle()
+  const answer = { zoom: canvas.zoom / ATLAS_OWN_SIZE, seen: [before, isInMiddle()] }
+  window.destroy()
+  return answer
+}
+
+/** The spot a map is opened at: by a double tap, by a key, and where one sees all of it. In tiles of 16 px. */
+export function spotsOfOpening(): Record<'tap' | 'key' | 'whole', unknown> {
+  const { canvas, window, cards, drawn, settle } = shownWorld(500, 300)
+  const spots: unknown[] = []
+  canvas.connect('scene-opened', (_c: AtlasCanvas, id: string) => {
+    const spot = canvas.spotOf(id)
+    spots.push(spot && { x: Math.floor(spot.x / 16), y: Math.floor(spot.y / 16), zoom: spot.zoom })
+  })
+  canvas.setZoom(2 * ATLAS_OWN_SIZE)
+  canvas.focusScene('4')
+  settle()
+  const card = cards.get('4') as SceneCard
+  const slot = (card as unknown as { _preview_slot: Gtk.Widget })._preview_slot
+  const [, bounds] = slot.compute_bounds(card)
+  const { _dragGesture: press } = card as unknown as { _dragGesture: Gtk.GestureDrag }
+  const body = drawn.get('4') as SceneRect
+  // A quarter of the way across and half down.
+  const at = [bounds.get_x() + body.w / 4, bounds.get_y() + body.h / 2] as const
+  for (const _tap of [1, 2]) {
+    press.emit('drag-begin', ...at)
+    press.emit('drag-end', 0, 0)
+    card.emit('clicked')
+  }
+  card.emit('activate')
+  canvas.fit()
+  settle()
+  card.emit('activate')
+  window.destroy()
+  const [tap, key, whole] = spots
+  return { tap, key, whole }
+}
+
+/** Px between the lowest map and buttons of this height once all maps are shown. */
+export function fitAboveButtons(px: number): number {
+  const { canvas, window, drawn, settle, v } = shownWorld(500, 300)
+  canvas.bottomCover = px
+  canvas.fit()
+  settle()
+  const lowest = Math.max(...[...drawn.values()].map(({ y, h }) => y + h))
+  const free = v.value + v.page_size - px - lowest
+  window.destroy()
+  return free
+}
+
+/** Where the names of lines lie half under the header or the buttons, while a chosen map is scrolled past both. */
+export function namesUnderTheHeader(): { names: number; chips: number; hidden: string[] } {
+  const { canvas, window, drawn, settle, h, v } = shownWorld(500, 300)
+  const door = { from: '4', fx: 5, fy: 5, tx: 5, ty: 5, label: '' }
+  const doors: SampleTeleport[] = ['1', '3', '7'].map((to) => ({ ...door, to, placementId: `to-${to}` }))
+  // These two lead nowhere: their words stand free above and below the map.
+  for (const fy of [0, 29]) doors.push({ ...door, to: null, fx: 20, fy, placementId: `nowhere-${fy}` })
+  canvas.setWorld(wideWorld(), doors)
+  canvas.bottomCover = 60
+  canvas.selectedId = '4'
+  // So near that there is room for words between two maps.
+  canvas.setZoom(ATLAS_OWN_SIZE)
+  canvas.focusScene('4')
+  settle()
+  const lines = (canvas as unknown as { _teleports: { _labels: { rect: SceneRect }[]; _chips: { rect: SceneRect }[] } })
+    ._teleports
+  const hidden: string[] = []
+  const shown = { names: 0, chips: 0 }
+  const body = drawn.get('4') as SceneRect
+  const inWindow = Array.from({ length: 20 }, (_, i) => i * 15)
+  // Its upper edge goes down the window, then its lower one.
+  for (const at of [...inWindow.map((y) => body.y - y), ...inWindow.map((y) => body.y + body.h - y)]) {
+    v.value = at
+    settle()
+    const [top, bottom] = [v.value + 48, v.value + v.page_size - 60]
+    const names = lines._labels.map(({ rect }) => ({ rect, kind: 'names' as const }))
+    const chips = lines._chips.map(({ rect }) => ({ rect, kind: 'chips' as const }))
+    for (const { rect, kind } of [...names, ...chips]) {
+      const [above, below] = [rect.y, rect.y + rect.h]
+      if (below <= v.value || above >= v.value + v.page_size) continue
+      if (rect.x + rect.w <= h.value || rect.x >= h.value + h.page_size) continue
+      shown[kind] += 1
+      if (above < top - 0.5 || below > bottom + 0.5) hidden.push(`${kind} at ${above - v.value}`)
+    }
+  }
+  window.destroy()
+  return { ...shown, hidden }
 }
 
 /** What the canvas shows that is hidden and shown again in the very moment it gets its size, and what it says of its camera meanwhile. */

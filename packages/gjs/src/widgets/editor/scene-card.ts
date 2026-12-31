@@ -70,6 +70,9 @@ export class SceneCard extends Gtk.Button {
   /** Built on the first non-empty `setPeers` — see there. */
   private _peerDots: PeerDots | null = null
   private _lastClickMs = 0
+  /** Where on the map the last press was: 0 is its left or upper edge, 1 the other. */
+  private _pressOnMap: { x: number; y: number } | null = null
+  private _isDoubleTap = false
   private _selected = false
   private _isNamed = true
   private _hasPeers = false
@@ -161,6 +164,8 @@ export class SceneCard extends Gtk.Button {
     this._pressLocal = new Graphene.Point()
     this._pressLocal.init(x, y)
     this._pressInParent = this._toParent(this._pressLocal)
+    const { insetX, insetY } = this.measureCard()
+    this._pressOnMap = { x: (x - insetX) / this._body.w, y: (y - insetY) / this._body.h }
   }
 
   private _onDragUpdate(dx: number, dy: number): void {
@@ -335,6 +340,11 @@ export class SceneCard extends Gtk.Button {
     return point ? { x: point.x, y: point.y } : null
   }
 
+  /** While a double tap says `scene-activated`: where on the map it was. `null` for a key. */
+  get doubleTapAt(): { x: number; y: number } | null {
+    return this._isDoubleTap ? this._pressOnMap : null
+  }
+
   /** Mirror the design's "selected" outer ring via a style class. */
   set selected(value: boolean) {
     if (this._selected === value) return
@@ -432,7 +442,9 @@ export class SceneCard extends Gtk.Button {
     if (this._dragging) return
     const now = Date.now()
     if (isDoubleClick(now, this._lastClickMs)) {
+      this._isDoubleTap = true
       this.emit('scene-activated')
+      this._isDoubleTap = false
       this._lastClickMs = 0
       return
     }

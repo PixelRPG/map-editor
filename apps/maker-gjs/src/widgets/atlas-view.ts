@@ -4,6 +4,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
 import {
+  ATLAS_OWN_SIZE,
   AtlasCanvas,
   AtlasOverview,
   buildPlayMenu,
@@ -11,6 +12,7 @@ import {
   FloatingFab,
   FloatingZoom,
   MapSelectionBar,
+  type MapSpot,
   mapSelectionFacts,
   SAMPLE_SCENES,
   SAMPLE_TELEPORTS,
@@ -164,7 +166,7 @@ export class AtlasView extends ResponsiveEditorView {
     super()
     this._homeHeaderEnd()
     this._atlas.setWorld(this._scenes, this._teleports)
-    this._preview_zoom.setZoom(this._atlas.zoom)
+    this._sayZoom()
     // The atlas is the only view with a fit target, so it opts the
     // shared zoom pill into showing the Fit button.
     this._preview_zoom.showFit = true
@@ -238,12 +240,12 @@ export class AtlasView extends ResponsiveEditorView {
     const size = isSmall ? 44 : -1
     this._new_map_button.set_size_request(size, size)
     this._fitZoom()
-    this._reserveForBar()
   }
 
   /** One button wherever "New map" is one, too: the whole pill reaches under it. */
   private _fitZoom(): void {
     this._preview_zoom.compact = this.compact || this.low || this._canvas_bin.get_current_breakpoint() !== null
+    this._reserveForBar()
   }
 
   private _fitDrawer(): void {
@@ -263,6 +265,9 @@ export class AtlasView extends ResponsiveEditorView {
     const lift = this._selection_bar.get_margin_bottom()
     const isOverMap = (this.compact || this.low) && height > 0
     this._atlas.bottomReserve = isOverMap ? lift + height + PHONE_PILL_GAP_PX : 0
+    // With its margin.
+    const [, buttons] = this._preview_zoom.measure(Gtk.Orientation.VERTICAL, -1)
+    this._atlas.bottomCover = Math.max(buttons, isOverMap ? lift + height : 0)
   }
 
   /**
@@ -347,22 +352,26 @@ export class AtlasView extends ResponsiveEditorView {
    * here while the atlas is the visible view).
    *
    * The delta is applied as a RATIO, not an offset: the camera spans
-   * 10 %–800 %, so the engine editor's flat ±0.2 would be one click from
+   * 1 %–400 %, so the engine editor's flat ±0.2 would be one click from
    * end to end down at the bottom and a rounding error at the top.
    */
   stepZoom(delta: number): void {
-    const factor = 1 + Math.abs(delta)
-    this.setZoom(delta >= 0 ? this._atlas.zoom * factor : this._atlas.zoom / factor)
+    this._atlas.stepZoom(Math.sign(delta), 1 + Math.abs(delta))
   }
 
-  /** Absolute camera zoom; mirrors the value into the OSD pill. */
-  setZoom(zoom: number): void {
-    this._atlas.setZoom(zoom)
-  }
-
-  /** Back to 100 % (`win.zoom-reset` in the atlas). */
+  /** The maps in their own size, 100 % (`win.zoom-reset` in the atlas). */
   resetZoom(): void {
-    this.setZoom(1)
+    this._atlas.showOwnSize()
+  }
+
+  /** Which spot of a map somebody looks into here, to open it there. */
+  spotOf(id: string): MapSpot | null {
+    return this._atlas.spotOf(id)
+  }
+
+  /** 100 % is a map in its own size. */
+  private _sayZoom(): void {
+    this._preview_zoom.setZoom(this._atlas.zoom / ATLAS_OWN_SIZE)
   }
 
   /**
@@ -507,7 +516,7 @@ export class AtlasView extends ResponsiveEditorView {
     // Zoom reached by pinch, Ctrl+scroll or Fit — mirror it into the
     // OSD pill's percentage label. Pans do not change it.
     this.signals.connect(this._atlas, 'camera-changed', () => {
-      this._preview_zoom.setZoom(this._atlas.zoom)
+      this._sayZoom()
       this._refreshOverview()
     })
     // Overview minimap: redraw scene rects when the world changes, and

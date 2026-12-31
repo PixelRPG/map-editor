@@ -2,14 +2,18 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import type { SceneRect } from './atlas-canvas.geometry.ts'
 import {
+  ATLAS_OWN_SIZE,
   ATLAS_ZOOM_MAX,
   ATLAS_ZOOM_MIN,
   boundsOf,
   clampAtlasZoom,
   drawnRects,
   fitZoom,
+  restingZoom,
   settled,
+  spotLookedAt,
   startZoom,
+  steppedZoom,
   surfaceAround,
   viewAround,
   viewOfAll,
@@ -95,6 +99,20 @@ export default async () => {
         }
       })
 
+      await it('is above the buttons at the lower edge', async () => {
+        const page = { w: 900, h: 400 }
+        const cards = drawnRects(world, fitZoom(world, page, 90))
+        const { y, h } = boundsOf(cards)
+        const view = viewOfAll(cards, page, 90)
+        expect(y - view.y >= 48 && y + h - view.y <= 400 - 90).toBe(true)
+        expect(fitZoom(world, page, 90) < fitZoom(world, page)).toBe(true)
+      })
+
+      await it('is larger than the maps are only a whole number of times', async () => {
+        // Would fit 3.6 times.
+        expect(fitZoom([rect(0, 0, 40, 20)], { w: 1200, h: 900 })).toBe(3 * ATLAS_OWN_SIZE)
+      })
+
       await it('does not depend on where the world lies', async () => {
         const moved = world.map((one) => ({ ...one, x: one.x - 500, y: one.y + 900 }))
         expect(fitZoom(moved, PHONE)).toBe(fitZoom(world, PHONE))
@@ -122,7 +140,20 @@ export default async () => {
         // The map of middling size has a shorter side of 48.
         const large = [...world, ...world.map((one) => ({ ...one, y: one.y + 5000 }))]
         expect(startZoom(large, DESKTOP)).toBe(64 / 48)
-        expect(startZoom(large, PHONE, true)).toBe(52 / 48)
+        expect(startZoom(large, PHONE, { isPhone: true })).toBe(52 / 48)
+      })
+
+      await it('is farther where one would not see a second and a third map, as long as one knows them', async () => {
+        // Fields of 48 px, far apart, and as many far below.
+        const loose = [0, 1, 2, 3].flatMap((x) => [0, 900].map((y) => rect(x * 260, y * 9, 64, 48)))
+        const page = { w: 600, h: 400 }
+        const zoom = startZoom(loose, page)
+        const view = viewOfStart(drawnRects(loose, zoom), drawnRects(loose, zoom)[0], page)
+        expect(zoom < 64 / 48 && zoom >= 40 / 48).toBe(true)
+        expect((2 * 260 + 32) * zoom < view.x + view.w).toBe(true)
+        // Where even that would not be enough, it stays as near as anywhere.
+        const looser = loose.map((one) => ({ ...one, x: one.x * 9 }))
+        expect(startZoom(looser, page)).toBe(64 / 48)
       })
 
       await it('has the start in the middle, but not the empty edge of the world', async () => {
@@ -138,6 +169,51 @@ export default async () => {
         const cards = [rect(0, 0, 300, 100), rect(0, 150, 300, 100), rect(2000, 900, 300, 300)]
         // Two maps are seen, 250 px high together.
         expect(viewOfStart(cards, cards[0], PHONE)).toStrictEqual({ x: -24, y: (250 - 640) / 2, ...PHONE })
+      })
+    })
+
+    await describe('beyond a map in its own size', async () => {
+      const own = ATLAS_OWN_SIZE
+
+      await it('rests at whole steps, and before it anywhere', async () => {
+        expect([0.7, 7.9, own].map(restingZoom)).toStrictEqual([0.7, 7.9, own])
+        expect([1.2, 1.6, 2.4, 3.6, 9].map((times) => restingZoom(times * own) / own)).toStrictEqual([1, 2, 2, 4, 4])
+      })
+
+      await it('goes there in whole steps, and does not pass the own size either way', async () => {
+        const up = [2, 7, own, 2.3 * own, ATLAS_ZOOM_MAX].map((zoom) => steppedZoom(zoom, 1, 1.2))
+        expect(up).toStrictEqual([2.4, own, 2 * own, 3 * own, ATLAS_ZOOM_MAX])
+        const down = [ATLAS_ZOOM_MAX, 2 * own, own, 1.2].map((zoom) => steppedZoom(zoom, -1, 1.2))
+        expect(down).toStrictEqual([3 * own, own, own / 1.2, 1])
+        expect(steppedZoom(own, 3, 1.2)).toBe(4 * own)
+      })
+    })
+
+    await describe('the spot one looks into', async () => {
+      const page = rect(1000, 500, 400, 300)
+      // 40 × 30 tiles of 16 px, of which two columns lie left of the cell (0,0).
+      const map = { laid: rect(0, 0, 80, 60), corner: { x: -4, y: 0 } }
+      const at = (x: number, y: number, zoom: number) => ({ ...map, body: rect(x, y, 80 * zoom, 60 * zoom) })
+
+      await it('is the middle of what one sees of a map, in its own px', async () => {
+        // Twice its size, with its left upper corner in the middle of the window.
+        const zoom = 2 * ATLAS_OWN_SIZE
+        const spot = spotLookedAt(at(1200, 650, zoom), page, zoom, null)
+        expect(spot).toStrictEqual({ x: 50 - 32, y: 37.5, zoom: 2 })
+      })
+
+      await it('is what was tapped, as far as that is on the map', async () => {
+        const zoom = ATLAS_OWN_SIZE
+        const tap = (x: number, y: number) => spotLookedAt(at(1000, 500, zoom), page, zoom, { x, y })
+        expect(tap(1100, 560)).toStrictEqual({ x: 100 - 32, y: 60, zoom: 1 })
+        expect(tap(900, 490)).toStrictEqual({ x: -32, y: 0, zoom: 1 })
+      })
+
+      await it('is none where one looks at a map as a whole, or past it', async () => {
+        expect(spotLookedAt(at(1010, 510, 2), page, 2, null)).toBe(null)
+        expect(spotLookedAt(at(5000, 510, 16), page, 16, null)).toBe(null)
+        // Larger than the window, so only a part of it is seen.
+        expect(spotLookedAt(at(1010, 510, 6), page, 6, null)?.zoom).toBe(0.75)
       })
     })
 

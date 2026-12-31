@@ -93,6 +93,39 @@ export default async () => {
       expect(probe.movesSaid()).toStrictEqual(said)
     })
 
+    await it('comes to rest at whole px after a pinch beyond the own size of the maps', async () => {
+      const { during, after, below } = probe.zoomAfterAPinch()
+      expect([during, after, below].map((zoom) => Math.round(zoom * 100))).toStrictEqual([170, 200, 70])
+    })
+
+    await it('goes by whole steps of the wheel beyond the own size, and stops there both ways', async () => {
+      const zooms = probe.zoomByTheWheel().map((zoom) => Math.round(zoom * 100))
+      expect(zooms).toStrictEqual([100, 100, 100, 200, 200, 100, 91])
+    })
+
+    await it('shows a map and no empty ground in its own size', async () => {
+      expect(probe.mapInItsOwnSize()).toStrictEqual({ zoom: 1, seen: [false, true] })
+    })
+
+    await it('says at which spot a map is opened: what was tapped, or what one sees', async () => {
+      // A map of 40 by 30 tiles.
+      expect(probe.spotsOfOpening()).toStrictEqual({
+        tap: { x: 10, y: 15, zoom: 2 },
+        key: { x: 20, y: 15, zoom: 2 },
+        whole: null,
+      })
+    })
+
+    await it('shows all maps above the buttons', async () => {
+      expect(probe.fitAboveButtons(90) >= 0).toBe(true)
+    })
+
+    await it('keeps the names of lines out from under the header and the buttons', async () => {
+      const { names, chips, hidden } = probe.namesUnderTheHeader()
+      expect([names > 10, chips > 10]).toStrictEqual([true, true])
+      expect(hidden).toStrictEqual([])
+    })
+
     await it('opens at its start also when it is hidden and shown again meanwhile', async () => {
       const { zoom, ready, isFramed } = probe.startOfAWorldHiddenAtOnce()
       expect(zoom === 1).toBe(false)

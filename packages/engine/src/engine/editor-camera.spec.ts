@@ -20,7 +20,7 @@ function rig(tileX: number, tileY: number) {
     { screen: { resolution: { width: 160, height: 160 } } } as unknown as ExcaliburEngine,
     () => scene as unknown as MapScene,
   )
-  return { editor, moves, at: () => ({ x: camera.pos.x, y: camera.pos.y }) }
+  return { editor, moves, at: () => ({ x: camera.pos.x, y: camera.pos.y }), zoom: () => camera.zoom }
 }
 
 /** The zoom and the place a map of so many tiles opens with, in a window with 70 pixels of buttons on top. */
@@ -63,6 +63,22 @@ export default async () => {
 
     await it('knows a thing that is not there', async () => {
       expect(rig(1, 1).editor.goTo('other', false)).toBe(false)
+    })
+  })
+
+  await describe('a map that opens at a spot', async () => {
+    await it('has it in the middle, as large as asked', async () => {
+      const { editor, at, zoom } = rig(1, 1)
+      expect(editor.openAtSpot({ x: 200, y: 360, zoom: 2 })).toBe(true)
+      expect([at(), zoom()]).toStrictEqual([{ x: 200, y: 360 }, 2])
+    })
+
+    await it('shows nothing beside the map for a spot at its edge, and no zoom out of range', async () => {
+      const { editor, at, zoom } = rig(1, 1)
+      editor.openAtSpot({ x: 0, y: 640, zoom: 1 })
+      expect(at()).toStrictEqual({ x: 80, y: 560 })
+      editor.openAtSpot({ x: 320, y: 320, zoom: 99 })
+      expect(zoom()).toBe(8)
     })
   })
 
