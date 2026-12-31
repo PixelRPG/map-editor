@@ -1,7 +1,8 @@
-/** What a guest of a run takes from whoever leads it: the ground and a whole map, and nothing else. */
+/** What a guest of a run takes from whoever leads it: the ground, a thing and a whole map, and nothing else. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { PlaceObjectCommand } from '../commands/object-placement.command.ts'
+import { RenameLayerCommand } from '../commands/layer-lifecycle.command.ts'
+import { PlaceObjectCommand, RemoveObjectCommand } from '../commands/object-placement.command.ts'
 import { PaintTileCommand, TileCommand } from '../commands/paint-tile.command.ts'
 import { TakeOverMapCommand } from '../commands/take-over-map.command.ts'
 import { MapResource } from '../resource/MapResource.ts'
@@ -39,8 +40,33 @@ export default async () => {
       }
     })
 
+    await it('is done when it is one of a thing, placed or removed', async () => {
+      for (const command of [thing, new RemoveObjectCommand(thing.payload)]) {
+        const edit = ledEditIn(sent({ ...heardEdit(command, 'apply'), direction: 'apply' as const }))
+        expect([edit?.command.kind, edit?.direction, edit?.isFriends]).toStrictEqual([command.kind, 'apply', undefined])
+      }
+    })
+
+    await it('is not done when the thing it names cannot be built', async () => {
+      const { placement } = thing.payload
+      const word = (payload: unknown) => ({ kind: PlaceObjectCommand.KIND, payload, direction: 'apply' as const })
+      const made = { id: 'made', name: 'Made', components: [{ type: 'no.such', data: {} }] }
+      const broken = [
+        null,
+        {},
+        { placement: { ...placement, tileX: 'left' } },
+        { placement: { ...placement, defId: undefined, inline: made } },
+        { placement, replaced: { id: 'sign' } },
+        { placement, ifLike: 3 },
+      ]
+      for (const payload of broken) expect(ledEditIn(word(payload))).toBe(null)
+      expect(ledEditIn({ ...word({ placement: { id: 'sign' } }), kind: RemoveObjectCommand.KIND })).toBe(null)
+      expect(ledEditIn(word({ placement, replaced: placement, ifLike: 'x' }))?.command.kind).toBe('object.place')
+    })
+
     await it('is not done when it is of anything else, which no leader of this version says', async () => {
-      expect(ledEditIn(sent({ ...heardEdit(thing, 'apply'), direction: 'apply' as const }))).toBe(null)
+      const layer = new RenameLayerCommand({ layerId: 'ground', name: 'Floor', previousName: 'Ground' })
+      expect(ledEditIn(sent({ ...heardEdit(layer, 'apply'), direction: 'apply' as const }))).toBe(null)
       expect(ledEditIn({ kind: 'no.such', payload: {}, direction: 'apply' })).toBe(null)
     })
 

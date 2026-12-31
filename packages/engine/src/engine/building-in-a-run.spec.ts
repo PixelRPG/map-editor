@@ -2,7 +2,13 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { PaintTileCommand } from '../commands/paint-tile.command.ts'
-import { ControlLockComponent, DialogueStateComponent } from '../components/index.ts'
+import {
+  CarriesComponent,
+  ControlLockComponent,
+  DialogueStateComponent,
+  PlacementIdComponent,
+  TileTransformComponent,
+} from '../components/index.ts'
 import { EDIT_KIND, type EditWord, PLAY_VERSION } from '../play-line/messages.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
@@ -18,7 +24,7 @@ import { DOM_AVAILABLE } from './played-project.ts'
 import type { ProjectLoader } from './project-loader.ts'
 import { say } from './talk-rig.ts'
 import { GUEST, playTwo } from './two-devices-rig.ts'
-import { ME } from './two-heroes-rig.ts'
+import { ME, tileOf } from './two-heroes-rig.ts'
 
 type Rig = Awaited<ReturnType<typeof playTwo>>
 type Device = Rig['leader']
@@ -34,6 +40,36 @@ const QUESTION: ActionData = {
     { id: 'blue', label: 'Blue', actions: [say('Blue it is')] },
   ],
 }
+/** Something that stands in the way. */
+const SOLID = [{ type: 'collision' }]
+/** Somebody who walks about by themselves. */
+const WALKER = [{ type: 'collision' }, { type: 'movement', tilesPerSec: 4 }, { type: 'npc-route', behavior: 'wander' }]
+/** Something to lift and carry. */
+const STONE = [{ type: 'collision' }, { type: 'trigger', on: 'action-button' }, { type: 'carriable' }]
+const TALKER = [
+  { type: 'trigger', on: 'action-button' },
+  { type: 'actions', actions: [say('Hello'), say('Bye')] },
+]
+
+/** On which tiles the bodies of a placed thing are, at the leader and at the guest: none, or one. */
+function bodiesOf(rig: Rig, placementId: string): number[][][] {
+  return [rig.leader, rig.guest].map(({ game }) =>
+    game
+      .scene()
+      .world.entities.filter((one) => one.isActive && one.get(PlacementIdComponent)?.id === placementId)
+      .map((one) => tileOf(one as Parameters<typeof tileOf>[0])),
+  )
+}
+
+/** The friend stands on that tile of the leader's map and looks to the right, and everybody sees it. */
+async function standFriend(rig: Rig, tileX: number, tileY: number): Promise<void> {
+  const scene = rig.leader.game.scene()
+  const hero = rig.hero(rig.leader, GUEST)
+  const world = { scene, mapResource: scene.mapResource, events: scene.mapEvents }
+  if (hero) arriveAt(world, hero, { tileX, tileY, facing: 'right' })
+  await rig.pass(500)
+}
+
 /** Tiles by their number in the sheet of the rig. */
 const [GROUND, WATER, WALL] = [1, 2, 4]
 
@@ -328,29 +364,233 @@ export default async () => {
       expect([rig.tiles(rig.leader)[0], maps.filter((map) => heroOf(map, ME)).length]).toStrictEqual([mine, 1])
     })
 
-    await it('changes nothing but the ground while the run goes on', async () => {
+    await it('changes the ground and the things while the run goes on, and nothing else', async () => {
       const rig = await playTwo({ canPaint: true })
       const { engine } = rig.leader.game
-      const things = () => rig.leader.game.scene().mapResource.mapData.objectPlacements?.length
-      const before = things()
+      const name = () => rig.leader.game.scene().mapResource.mapData.layers[0].name
       engine.setRuntimeMode(false)
-      const placed = engine.placeObjectAt('h1', 'ground', 9, 9)
-      expect(things()).toBe((before ?? 0) + 1)
+      expect(engine.renameLayer('ground', 'Floor')).toBe(true)
       engine.setRuntimeMode(true)
       rig.leader.game.frame(2)
       engine.buildInRun(true)
       const waits: string[] = []
       engine.events.on(EngineEvent.EDIT_WAITS, ({ kind }) => void waits.push(kind))
-      // The newest step is a thing: it waits for the end of the run, and so does a new one.
+      // The newest step is one of a layer: it waits for the end of the run, and so does a new one.
       expect([engine.canUndo(), engine.undo()]).toStrictEqual([false, false])
-      engine.placeObjectAt('h1', 'ground', 3, 9)
-      expect([things(), waits]).toStrictEqual([(before ?? 0) + 1, ['object.place']])
+      engine.renameLayer('ground', 'Soil')
+      expect([name(), waits]).toStrictEqual(['Floor', ['layer.rename']])
       engine.paintTileAt('ground', 8, 3, WATER)
-      expect(engine.canUndo()).toBe(true)
+      expect(engine.placeObjectAt('h1', 'ground', 3, 9)).not.toBe(null)
+      expect([engine.canUndo(), waits.length]).toStrictEqual([true, 1])
       engine.setRuntimeMode(false)
+      for (let steps = 0; steps < 3; steps++) expect(engine.undo()).toBe(true)
+      expect(name()).not.toBe('Floor')
+    })
+
+    await it('puts a new thing on the screen of the friend, where it walks about as it does here', async () => {
+      const rig = await playTwo({ things: [{ id: 'rock', at: [9, 9], components: SOLID }], figures: { ann: WALKER } })
+      const { engine } = rig.leader.game
+      engine.buildInRun(true)
+      await rig.pass(300)
+      const ann = engine.placeObjectAt('ann', 'ground', 3, 3) ?? ''
+      const seen = new Set<string>()
+      // It walks where it likes: look until it was seen on two tiles, and six times at least.
+      for (let look = 0; look < 40 && (look < 6 || seen.size < 2); look++) {
+        await rig.pass(700)
+        const [here, there] = bodiesOf(rig, ann)
+        expect([here.length, there.length]).toStrictEqual([1, 1])
+        // The friend sees it a moment later, and never more than a step away.
+        expect(Math.abs(here[0][0] - there[0][0]) + Math.abs(here[0][1] - there[0][1])).toBeLessThan(2)
+        seen.add(here[0].join())
+      }
+      expect(seen.size).toBeGreaterThan(1)
+      // Its home is elsewhere now. It walked off, so it stays where it is. One that had come
+      // back home just now would go along, so wait until it is away again.
+      const isAtHome = () => {
+        const at = rig.leader.game
+          .scene()
+          .world.entities.find((one) => one.isActive && one.get(PlacementIdComponent)?.id === ann)
+          ?.get(TileTransformComponent)
+        return at?.tileX === 3 && at?.tileY === 3
+      }
+      for (let tries = 0; isAtHome() && tries < 200; tries++) await rig.pass(50)
+      expect(isAtHome()).toBe(false)
+      const [[before]] = bodiesOf(rig, ann)
+      expect(engine.movePlacement(ann, 10, 10)).toBe(true)
+      await rig.pass(100)
+      const [[after]] = bodiesOf(rig, ann)
+      expect(Math.abs(after[0] - before[0]) + Math.abs(after[1] - before[1])).toBeLessThan(2)
       expect(engine.undo()).toBe(true)
       expect(engine.undo()).toBe(true)
-      expect([things(), placed !== null]).toStrictEqual([before, true])
+      await rig.pass(400)
+      expect([bodiesOf(rig, ann), rig.along.problem]).toStrictEqual([[[], []], null])
+    })
+
+    await it('moves a thing that stands at home, takes one away, and an undo brings back one of it', async () => {
+      const rig = await playTwo({ things: [{ id: 'rock', at: [9, 9], components: SOLID }] })
+      const { engine } = rig.leader.game
+      engine.buildInRun(true)
+      await rig.pass(300)
+      expect(engine.movePlacement('rock', 10, 9)).toBe(true)
+      await rig.pass(400)
+      expect(bodiesOf(rig, 'rock')).toStrictEqual([[[10, 9]], [[10, 9]]])
+      expect(engine.removeObject('rock')).toBe(true)
+      await rig.pass(400)
+      expect(bodiesOf(rig, 'rock')).toStrictEqual([[], []])
+      expect(engine.undo()).toBe(true)
+      await rig.pass(400)
+      expect(bodiesOf(rig, 'rock')).toStrictEqual([[[10, 9]], [[10, 9]]])
+      // The wall it is holds the friend at both devices, where it stands now.
+      await standFriend(rig, 8, 9)
+      await walk(rig, 1500)
+      expect([rig.tiles(rig.leader)[1], rig.tiles(rig.guest)[1], rig.along.problem]).toStrictEqual([
+        [9, 9],
+        [9, 9],
+        null,
+      ])
+    })
+
+    await it('gives a friend who comes to the map later the things as they are, each with its number', async () => {
+      const rig = await playTwo({
+        things: [
+          { id: 'rock', at: [9, 9], components: SOLID },
+          { id: 'zed', at: [2, 9], components: WALKER },
+        ],
+        figures: { ann: WALKER, tree: SOLID },
+      })
+      hearDoors(rig)
+      const { engine } = rig.leader.game
+      await throughDoor(rig, 'cave')
+      engine.buildInRun(true)
+      await rig.pass(300)
+      // Their ids come before those of the map in order, and one of the map goes: every number would shift.
+      const tree = engine.placeObjectAt('tree', 'ground', 3, 3) ?? ''
+      const ann = engine.placeObjectAt('ann', 'ground', 4, 8) ?? ''
+      expect(engine.removeObject('rock')).toBe(true)
+      await rig.pass(1500)
+      await throughDoor(rig, 'room')
+      expect([rig.guest.game.engine.currentMapId, rig.along.problem]).toStrictEqual(['room', null])
+      for (let look = 0; look < 4; look++) {
+        await rig.pass(700)
+        expect([bodiesOf(rig, tree), bodiesOf(rig, 'rock')]).toStrictEqual([
+          [[[3, 3]], [[3, 3]]],
+          [[], []],
+        ])
+        for (const walker of [ann, 'zed']) {
+          const [here, there] = bodiesOf(rig, walker)
+          expect([here.length, there.length]).toStrictEqual([1, 1])
+          expect(Math.abs(here[0][0] - there[0][0]) + Math.abs(here[0][1] - there[0][1])).toBeLessThan(2)
+        }
+      }
+    })
+
+    await it('sets a friend beside a wall that is built where they stand, painted or placed', async () => {
+      const rig = await playTwo({ figures: { tree: SOLID }, canPaint: true })
+      const { engine } = rig.leader.game
+      engine.buildInRun(true)
+      await rig.pass(300)
+      // Where a hero is the leader says. The device of the friend puts nobody anywhere itself.
+      let putThere = 0
+      rig.guest.game.engine.events.on(EngineEvent.PLAYER_ARRIVED, () => void putThere++)
+      for (const build of [
+        (x: number, y: number) => engine.paintTileAt('ground', x, y, WALL),
+        (x: number, y: number) => engine.placeObjectAt('tree', 'ground', x, y) !== null,
+      ]) {
+        const [x, y] = rig.tiles(rig.leader)[1] ?? []
+        expect(build(x, y)).toBe(true)
+        await rig.pass(400)
+        const [here, there] = [rig.tiles(rig.leader)[1], rig.tiles(rig.guest)[1]]
+        expect(here).toStrictEqual(there)
+        expect(Math.abs((here?.[0] ?? 0) - x) + Math.abs((here?.[1] ?? 0) - y)).toBe(1)
+        expect(await walk(rig, 300)).toBeGreaterThan(0)
+      }
+      expect([rig.along.problem, putThere]).toStrictEqual([null, 0])
+    })
+
+    await it('leaves a friend where they are with walls all around, and lets them walk out', async () => {
+      const walls = [
+        [5, 5],
+        [7, 5],
+        [6, 4],
+        [6, 6],
+      ] as const
+      const rig = await playTwo({ canPaint: true, walls })
+      const { engine } = rig.leader.game
+      engine.buildInRun(true)
+      await rig.pass(300)
+      expect(rig.tiles(rig.leader)[1]).toStrictEqual([6, 5])
+      engine.paintTileAt('ground', 6, 5, WALL)
+      await rig.pass(400)
+      expect([rig.tiles(rig.leader)[1], rig.tiles(rig.guest)[1]]).toStrictEqual([
+        [6, 5],
+        [6, 5],
+      ])
+      rig.guest.wish = { moveX: 0, moveY: 1 }
+      await rig.pass(900)
+      rig.guest.wish = {}
+      await rig.pass(400)
+      const [here, there] = [rig.tiles(rig.leader)[1], rig.tiles(rig.guest)[1]]
+      expect([here, (here?.[1] ?? 0) > 6]).toStrictEqual([there, true])
+    })
+
+    await it('keeps somebody who is in a talk as they are until it is over, moved or removed', async () => {
+      const rig = await playTwo({ things: [{ id: 'olaf', at: [8, 5], components: TALKER }] })
+      const { engine } = rig.leader.game
+      const scene = rig.leader.game.scene()
+      const boxes = () =>
+        [rig.leader, rig.guest].map(({ game }) => SessionState.get(game.scene(), DialogueStateComponent) !== null)
+      const isLocked = () => SessionState.get(scene, ControlLockComponent) !== null
+      const press = async () => {
+        rig.guest.wish = { actionHeld: true }
+        await rig.pass(150)
+        rig.guest.wish = {}
+        await rig.pass(600)
+      }
+      engine.buildInRun(true)
+      await standFriend(rig, 7, 5)
+      await press()
+      expect([boxes(), isLocked()]).toStrictEqual([[true, true], true])
+      expect(engine.movePlacement('olaf', 9, 5)).toBe(true)
+      await rig.pass(500)
+      // Its home is another, and it stays before the friend who reads.
+      expect([boxes(), bodiesOf(rig, 'olaf')]).toStrictEqual([
+        [true, true],
+        [[[8, 5]], [[8, 5]]],
+      ])
+      expect(engine.removeObject('olaf')).toBe(true)
+      await rig.pass(500)
+      expect([boxes(), isLocked(), bodiesOf(rig, 'olaf')[0]]).toStrictEqual([[true, true], true, [[8, 5]]])
+      for (let i = 0; i < 4 && isLocked(); i++) await press()
+      expect([boxes(), isLocked(), bodiesOf(rig, 'olaf')]).toStrictEqual([[false, false], false, [[], []]])
+      expect(await walk(rig)).toBeGreaterThan(1)
+      expect(rig.along.problem).toBe(null)
+    })
+
+    await it('leaves a thing over the head of whoever carries it, and takes it away when it is removed', async () => {
+      const rig = await playTwo({ things: [{ id: 'stone', at: [8, 5], components: STONE }], canCarry: true })
+      const { engine } = rig.leader.game
+      const scene = rig.leader.game.scene()
+      const carries = () =>
+        [rig.leader, rig.guest].map((one) => rig.hero(one, GUEST)?.get(CarriesComponent)?.thing.isActive ?? null)
+      engine.buildInRun(true)
+      await standFriend(rig, 7, 5)
+      scene.mapEvents.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: GUEST, tileX: 7, tileY: 5, facing: 'right' })
+      await rig.pass(600)
+      expect(carries()).toStrictEqual([true, true])
+      expect(engine.movePlacement('stone', 9, 9)).toBe(true)
+      await rig.pass(500)
+      expect([carries(), bodiesOf(rig, 'stone').map((bodies) => bodies.length)]).toStrictEqual([
+        [true, true],
+        [1, 1],
+      ])
+      expect(engine.removeObject('stone')).toBe(true)
+      await rig.pass(500)
+      expect([carries(), bodiesOf(rig, 'stone')]).toStrictEqual([
+        [null, null],
+        [[], []],
+      ])
+      expect(await walk(rig)).toBeGreaterThan(1)
+      expect(rig.along.problem).toBe(null)
     })
 
     await it('gives a friend who comes after a stroke the map as it is, though nobody was there for it', async () => {
@@ -403,7 +643,7 @@ export default async () => {
     })
 
     await it('is another version of the line than the one without it', async () => {
-      expect(PLAY_VERSION).toBe(10)
+      expect(PLAY_VERSION).toBe(11)
     })
 
     await it('does nothing without a run', async () => {

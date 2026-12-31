@@ -279,7 +279,10 @@ export class Onlooker {
     else if (kind === EDIT_KIND) this.hearEdit(payload)
   }
 
-  /** The leader changed a map. What it changed is seen at once: the ground is nobody's to glide. */
+  /**
+   * The leader changed a map. What it changed is seen at once: the ground is nobody's to glide,
+   * and a thing may be a wall. Who of the things is there the leader says with its next step.
+   */
   private hearEdit(payload: unknown): void {
     const word = editWordIn(payload)
     if (!word || !this.host.edit) return
@@ -387,7 +390,7 @@ export class Onlooker {
           watches: first ?? null,
           playing: whole.playing,
           begin: (shown, world) => {
-            if (this.scene === scene) this.begin(whole, new LedScene(shown, world), world)
+            if (this.scene === scene) this.begin(whole, new LedScene(shown, world, whole.since), world)
           },
         }),
       () => {},

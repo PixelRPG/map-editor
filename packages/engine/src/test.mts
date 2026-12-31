@@ -287,6 +287,7 @@ import harvestAtRandomSuite from './engine/harvest-at-random.spec.js'
 import harvestChildSuite from './engine/harvest-child.spec.js'
 import harvestOverALineSuite from './engine/harvest-over-a-line.spec.js'
 import pageTimeSuite from './engine/page-time.spec.js'
+import bodyKeysSuite from './play-line/body-keys.spec.js'
 import madeUpLineSuite from './play-line/made-up-line.spec.js'
 import harvestForTwoSuite from './engine/harvest-for-two-in-a-run.spec.js'
 import ledPastOthersInARunSuite from './engine/led-past-others-in-a-run.spec.js'
@@ -773,6 +774,7 @@ const PARTS = {
     messagesSuite,
     playClockSuite,
     sceneWatchSuite,
+    bodyKeysSuite,
     hudChoicesSuite,
     attackHintSuite,
     walkHintSuite,

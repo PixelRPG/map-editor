@@ -9537,7 +9537,7 @@ msgstr ""
 msgid "Your friends are looking for you and come back by themselves."
 msgstr ""
 
-msgid "Your friends are still playing. Only the ground can change now."
+msgid "Your friends are still playing. Stop the game to change this."
 msgstr ""
 
 msgid "Your friends are waiting. Press Play and it goes on for everybody."
@@ -9546,7 +9546,7 @@ msgstr ""
 msgid "Your friends can knock again then."
 msgstr ""
 
-msgid "Your friends keep playing. You can paint the ground."
+msgid "Your friends keep playing. You can paint and place things."
 msgstr ""
 
 msgid "Your game can remember things, like “The king is awake”. They stand here once you use one."

@@ -70,7 +70,7 @@ const stays = (because: string): Stays => ({ crosses: false, because })
 
 const EDITING = stays('editing: a run that is played has no editor')
 const EDIT = stays(
-  'an edit: of the ground the leader says it in words of its own (`play/edit`), anything else waits for the end of the run',
+  'an edit: of the ground and of a thing the leader says it in words of its own (`play/edit`), anything else waits for the end of the run',
 )
 const HAND = stays('the pointer of this device')
 const OWN_ENGINE = stays('about the engine of this device')

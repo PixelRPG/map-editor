@@ -130,7 +130,7 @@ export class PlayTogether {
     return this.onlooker
   }
 
-  /** Whoever leads says the ground and nothing else; a newer app that says more is told so by its version. */
+  /** Whoever leads says the ground and the things, and nothing else; a newer app that says more is told so by its version. */
   private takeEdit({ mapId, ...op }: EditWord): void | Promise<void> {
     const edit = ledEditIn(op)
     if (!edit) throw new Error(`No edit for a run: ${op.kind}`)

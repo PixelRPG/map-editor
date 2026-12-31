@@ -991,13 +991,11 @@ export class SceneEditor extends Adw.Bin {
   /**
    * The person here has the tools in a run that goes on for friends at other devices, or
    * has them no more. Beside {@link setPlaying}, which is `false` for as long as they build:
-   * the chrome is the editor's, with the frame of the run and the ■ that ends it for all,
-   * and the one tool for things is off, because only the ground changes in such a run.
+   * the chrome is the editor's, with the frame of the run and the ■ that ends it for all.
    */
   setBuiltInRun(isBuilt: boolean): void {
     if (isBuilt === this._builtInRun) return
     this._builtInRun = isBuilt
-    this._toolGroup.groundOnly = isBuilt
     this._applyVisibility()
     this._updateOverflowMenu()
   }

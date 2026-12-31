@@ -124,6 +124,7 @@ export class LedRun {
     this.toldTraces = store.traces.lying
     watch.newCast()
     watch.newView()
+    const since = watch.since()
     const whole: Omit<Whole, 'places'> = {
       scene: this.number,
       atMs,
@@ -131,6 +132,7 @@ export class LedRun {
       playing: store.playing,
       traces: this.traces(),
       cast: watch.cast(),
+      ...(since && { since }),
       view: watch.view(),
       open,
     }

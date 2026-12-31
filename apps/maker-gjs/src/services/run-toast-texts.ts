@@ -7,12 +7,12 @@ export function itemMissingToastText(): string {
 
 /** Stop in a run with friends in from other devices: it ended nothing, and the tools are here. */
 export function friendsPlayOnToastText(): string {
-  return _('Your friends keep playing. You can paint the ground.')
+  return _('Your friends keep playing. You can paint and place things.')
 }
 
-/** Somebody builds while friends play on, and tried to change more than the ground. */
+/** Somebody builds while friends play on, and tried to change more than the ground and the things on it. */
 export function editWaitsToastText(): string {
-  return _('Your friends are still playing. Only the ground can change now.')
+  return _('Your friends are still playing. Stop the game to change this.')
 }
 
 /** The same for a door, or a step of a list, that nobody has told where it goes. */

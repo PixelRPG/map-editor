@@ -35,7 +35,7 @@ import { whoseTurn } from '../services/whose-turn.ts'
 import { combatSession } from '../utils/combat.ts'
 import { playerNumbers } from '../utils/players.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { BodyKeys } from './body-keys.ts'
+import { BodyKeys, type ThingsSince } from './body-keys.ts'
 import type { Cast, LedSkip, OtherBody, Place, View } from './messages.ts'
 
 /** What is known of a thing that is placed on the map. */
@@ -50,10 +50,13 @@ const HAS_FIRED = 2
  */
 export class SceneWatch {
   private readonly keys: BodyKeys
-  private readonly homes = new Map<number, { x: number; y: number }>()
+  /** Where the map has each thing, by its id there. */
+  private readonly homes = new Map<string, { x: number; y: number }>()
   /** Those whose place is told: whoever was ever somewhere else, or looked anywhere. */
   private readonly lively = new Set<number>()
   private readonly otherKeys = new WeakMap<Entity, number>()
+  /** Of the things that were placed after the numbers were given, by their id: a body built anew is the same thing. */
+  private readonly lateKeys = new Map<string, number>()
   private nextKey: number
   /** For each placed thing {@link IS_THERE} and {@link HAS_FIRED}; two of them, to compare without making a new one. */
   private things: Uint8Array
@@ -68,19 +71,33 @@ export class SceneWatch {
 
   constructor(
     readonly scene: Scene,
-    map: MapData,
+    private readonly map: MapData,
   ) {
     this.keys = new BodyKeys(map)
     this.nextKey = this.keys.size
     this.things = new Uint8Array(this.keys.size)
     this.thingsBefore = new Uint8Array(this.keys.size)
+    this.readHomes()
+  }
+
+  /**
+   * Somebody built on the map while the run goes on. A thing may be another body now and have
+   * another home, so who is there is said again: whoever looks on has to find theirs anew.
+   */
+  mapChanged(): void {
+    this.readHomes()
+    this.othersBefore = ''
+  }
+
+  private readHomes(): void {
+    const { map } = this
+    this.homes.clear()
     for (const { id, tileX, tileY } of map.objectPlacements ?? []) {
-      const home = { x: (tileX + 0.5) * map.tileWidth, y: (tileY + 0.5) * map.tileHeight }
-      this.homes.set(this.keys.keyOf(id) ?? 0, home)
+      this.homes.set(id, { x: (tileX + 0.5) * map.tileWidth, y: (tileY + 0.5) * map.tileHeight })
     }
   }
 
-  /** Who is there, when that is something else than at the last question. */
+  /** Who is there, when that is something else than at the last question, or the map was changed since ({@link mapChanged}). */
   newCast(): Cast | null {
     this.count()
     const others = JSON.stringify([this.others, this.othersFired, playsElsewhere(this.scene)])
@@ -88,6 +105,11 @@ export class SceneWatch {
     this.othersBefore = others
     this.thingsBefore.set(this.things)
     return isSame ? null : this.castNow()
+  }
+
+  /** What was built on the map since the numbers of its things were given, for whoever comes in now. */
+  since(): ThingsSince | null {
+    return this.keys.since(this.map)
   }
 
   cast(): Cast {
@@ -177,9 +199,10 @@ export class SceneWatch {
       const key = this.keyOf(body)
       if (key === null) continue
       const hasFired = body.has(TriggerFiredComponent)
+      const is = whatItIs(body, seats) ?? { thing: body.get(PlacementIdComponent)?.id ?? '' }
       if (key < this.keys.size) this.things[key] = IS_THERE + (hasFired ? HAS_FIRED : 0)
       else {
-        others.push({ key, is: whatItIs(body, seats) } as OtherBody)
+        others.push({ key, is })
         if (hasFired) fired.push(key)
       }
     }
@@ -195,7 +218,13 @@ export class SceneWatch {
       return this.nextKey++
     }
     const id = body.get(PlacementIdComponent)?.id
-    return id === undefined ? null : (this.keys.keyOf(id) ?? null)
+    if (id === undefined) return null
+    const key = this.keys.keyOf(id) ?? this.lateKeys.get(id)
+    // Whatever the map does not have is told by nobody, as ever.
+    if (key !== undefined || !this.homes.has(id)) return key ?? null
+    // It was placed while the run went on, so it has no number of the map.
+    this.lateKeys.set(id, this.nextKey)
+    return this.nextKey++
   }
 
   private carriedBy(hero: Entity): Place['carries'] {
@@ -208,8 +237,11 @@ export class SceneWatch {
   }
 
   private isLively(body: Actor, key: number): boolean {
-    if (key >= this.keys.size || this.lively.has(key)) return true
-    const home = this.homes.get(key)
+    const id = body.get(PlacementIdComponent)?.id ?? ''
+    // A thing of the map has a home there, also one that was placed after the numbers were given.
+    const isOfMap = key < this.keys.size || this.lateKeys.get(id) === key
+    if (!isOfMap || this.lively.has(key)) return true
+    const home = this.homes.get(id)
     const stats = body.get(StatsRuntimeComponent)
     const isAtHome = home?.x === body.pos.x && home.y === body.pos.y
     if (isAtHome && !body.get(FigureComponent)?.facing && (!stats || stats.hp === stats.maxHp)) return false

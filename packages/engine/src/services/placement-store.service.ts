@@ -3,6 +3,8 @@ import type { MapScene } from '../scenes/map.scene.ts'
 import type { MapData, ObjectPlacement } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { isInBounds, nearestInBounds } from './map-bounds.ts'
+import { isWorldAlive } from './runtime-mode.ts'
+import { leaveInRun, renewInRun } from './thing-in-run.ts'
 
 /**
  * The one writer for `MapData.objectPlacements` + the live placement
@@ -25,8 +27,14 @@ export function attachPlacement(scene: MapScene, placement: ObjectPlacement): vo
   const list = mapData.objectPlacements
   const placed = onMap(mapData, placement)
   const idx = list.findIndex((p) => p.id === placement.id)
+  const before = idx >= 0 ? list[idx] : undefined
   if (idx >= 0) list[idx] = placed
   else list.push(placed)
+  // Somebody plays with it right now: the edit must not take it out of their hands.
+  if (before && isWorldAlive(scene)) {
+    renewInRun(scene, before, placed)
+    return
+  }
   scene.despawnPlacement(placement.id) // avoid a duplicate if one already exists
   scene.spawnPlacement(placed)
 }
@@ -48,7 +56,8 @@ export function detachPlacement(scene: MapScene, placementId: string): void {
   if (mapData?.objectPlacements) {
     mapData.objectPlacements = mapData.objectPlacements.filter((p) => p.id !== placementId)
   }
-  scene.despawnPlacement(placementId)
+  if (isWorldAlive(scene)) leaveInRun(scene, placementId)
+  else scene.despawnPlacement(placementId)
   forgetPlacement(scene, placementId)
 }
 

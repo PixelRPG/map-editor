@@ -6,6 +6,7 @@ import { MOST_TRACES, type Trace } from '../services/traces.ts'
 import { type Facing, isFacing } from '../types/data/index.ts'
 import type { PlaysElsewhere } from '../types/plays-elsewhere.ts'
 import { MAX_SEATS } from '../utils/seats.ts'
+import type { ThingsSince } from './body-keys.ts'
 import { countIn, friendIn, listIn, maybe, nameIn, numberIn, type Raw, rawOf, spriteIn } from './read.ts'
 import { type Said, saidIn } from './what-crosses.ts'
 
@@ -19,7 +20,7 @@ import { type Said, saidIn } from './what-crosses.ts'
  */
 
 /** Two apps with another number do not understand each other. */
-export const PLAY_VERSION = 10
+export const PLAY_VERSION = 11
 
 /** The guest's first word. The leader keeps quiet before it, for the game may still have to be opened here. */
 export const LOOK_ON_KIND = 'play/look-on'
@@ -132,6 +133,8 @@ export interface OtherBody {
     /** `hasLeft`: they said goodbye and stand where they are until the next door. */
     | { readonly friend: FriendRecord; readonly hasLeft: boolean }
     | { readonly drop: DroppedThing }
+    /** A thing of the map that was placed after the numbers of this scene were given (`BodyKeys`), by its id there. */
+    | { readonly thing: string }
 }
 
 /**
@@ -227,6 +230,8 @@ export interface Whole {
   /** What lies on the floor of this map, the oldest first. No save has it either. */
   readonly traces: readonly FloorTrace[]
   readonly cast: Cast
+  /** What was built on this map since the numbers of its things were given; absent = nothing. */
+  readonly since?: ThingsSince
   readonly places: Places
   readonly view: View
   /** The text, the question or the end that is on the screen, as it was said. */
@@ -316,7 +321,16 @@ export function wholeIn(value: unknown): Whole | null {
   const playing = playingIn(raw.playing)
   if (!cast || !places || !view || !open || playing === null) return null
   const traces = tracesIn(raw.traces)
-  return { ...at, record: migrateSaveRecord(raw.record), playing, traces, cast, places, view, open }
+  const since = maybe(raw, 'since', sinceIn)
+  if (!since) return null
+  return { ...at, record: migrateSaveRecord(raw.record), playing, traces, cast, ...since, places, view, open }
+}
+
+/** Without it every number of a thing would mean another one: no whole is better than a wrong one. */
+function sinceIn(value: unknown): ThingsSince | null {
+  const raw = rawOf(value)
+  const [placed, removed] = [listIn(raw?.placed, nameIn), listIn(raw?.removed, nameIn)]
+  return placed && removed ? { placed, removed } : null
 }
 
 export function stepIn(value: unknown): Step | null {
@@ -416,6 +430,8 @@ function otherIn(value: unknown): OtherBody | null {
   }
   const friend = friendIn(is.friend)
   if (friend) return { key, is: { friend, hasLeft: is.hasLeft === true } }
+  const thing = nameIn(is.thing)
+  if (thing !== null) return { key, is: { thing } }
   const drop = rawOf(is.drop)
   const [id, itemId, tileX, tileY] = [
     nameIn(drop?.id),
