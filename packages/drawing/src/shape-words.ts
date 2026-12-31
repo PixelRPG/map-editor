@@ -9,6 +9,9 @@ const POINT = '-?\\d+ column -?\\d+'
 const POINTS = new RegExp(`^(line|polygon) row (${POINT}(?: to row ${POINT})+)$`)
 const DOTS = new RegExp(`^dots row (\\d+) column (${RANGE}(?: ${RANGE})*)$`)
 
+/** No picture reaches this far, so a row or a column beyond it is a slip and would cost all the memory there is. */
+const FARTHEST = 512
+
 const EXAMPLES = [
   'oval row 2-17 column 7-23',
   'box outline row 0-15 column 0-15',
@@ -24,6 +27,11 @@ const EXAMPLES = [
  */
 export function placesOf(words: string): Place[] {
   const text = words.trim().replace(/\s+/g, ' ')
+  const far = text.match(/\d+/g)?.find((number) => Number(number) > FARTHEST)
+  if (far) {
+    const why = `${far} is far outside of any picture: rows and columns go up to ${FARTHEST}`
+    throw new DrawingError(DrawingProblem.Shape, `"${words}" is too large. ${why}.`)
+  }
   const [, kind, outline, rows, columns] = AREA.exec(text) ?? []
   if (kind) {
     const area = areaOf(rangeOf(rows, words), rangeOf(columns, words))

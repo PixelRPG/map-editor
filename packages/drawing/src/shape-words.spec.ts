@@ -42,6 +42,20 @@ export default async () => {
       expect(placesOf('dots row 5 column 3-5 9').map(({ column }) => column)).toStrictEqual([3, 4, 5, 9])
     })
 
+    await it('refuses what is far larger than any picture before it makes a single pixel', async () => {
+      for (const words of [
+        'oval row 0-99999999 column 0-99999999',
+        'line row 0 column 0 to row 0 column -99999999',
+        'polygon row 0 column 0 to row 99999999 column 0 to row 0 column 9',
+        'dots row 0 column 0-99999999',
+      ]) {
+        expect(refusalOf(() => placesOf(words))?.message).toBe(
+          `"${words}" is too large. 99999999 is far outside of any picture: rows and columns go up to 512.`,
+        )
+      }
+      expect(placesOf('line row 0 column -512 to row 0 column 512').length).toBe(1025)
+    })
+
     await it('shows how to write one when it does not understand', async () => {
       const refusal = refusalOf(() => placesOf('oval 2-17 7-23'))
       expect(refusal?.problem).toBe(DrawingProblem.Shape)

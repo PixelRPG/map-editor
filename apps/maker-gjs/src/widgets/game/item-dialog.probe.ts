@@ -10,6 +10,7 @@ import Gtk from '@girs/gtk-4.0'
 import { type ActionData, textLanguages } from '@pixelrpg/engine'
 import type { ComponentRefOptions } from '@pixelrpg/gjs'
 
+import type { Wardrobe } from '../../services/clothes.ts'
 import { EMPTY_ITEM_DRAFT, type ItemDraft } from '../../services/items-edit.ts'
 import { presentItemDialog } from './item-dialog.ts'
 
@@ -255,4 +256,67 @@ export async function pictureOfForm(isNew: boolean, start: Partial<ItemDraft>, n
   form.dialog.force_close()
   window.destroy()
   return { shown, picked }
+}
+
+/** The form of an apron nobody has a picture of: one is chosen for the hero, somebody else gets it too, then the hero's is taken away. */
+export function dressingFigures() {
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 720 })
+  const host = new Adw.Bin()
+  window.set_content(host)
+  window.present()
+  const wardrobe: Wardrobe = {
+    wearers: [
+      { figure: 'child', name: 'Nia', isHero: true },
+      { figure: 'owl', name: 'Owl', isHero: true },
+      { figure: 'granny', name: 'Granny', isHero: false },
+    ],
+    fitting: (figure) => (figure === 'owl' ? [] : [{ id: 'apron', name: 'Apron' }]),
+  }
+  let saved: ItemDraft['sheets'] = []
+  const draft: ItemDraft = { ...EMPTY_ITEM_DRAFT, name: 'Apron', kind: 'gear', slot: 'body' }
+  const form = presentItemDialog(
+    host,
+    { title: 'Item', draft, saveLabel: 'Save', refOptions: {}, fullView: false, wardrobe: () => wardrobe },
+    ({ sheets }) => {
+      saved = sheets
+      return true
+    },
+  )
+  settle()
+  const group = all(form.dialog).find(
+    (w): w is Adw.PreferencesGroup => w instanceof Adw.PreferencesGroup && w.title === 'Seen on the figures',
+  )
+  if (!group) throw new Error('item form without its figures')
+  const isShown = (w: Gtk.Widget) => w.get_visible() && !!w.get_parent()
+  const rows = (root: Gtk.Widget) =>
+    all(root).filter((w): w is Adw.ActionRow => w instanceof Adw.ActionRow && isShown(w))
+  const row = (root: Gtk.Widget, title: string) => {
+    const found = rows(root).find((r) => r.title === title)
+    if (!found) throw new Error(`no row "${title}"`)
+    return found
+  }
+  const now = () => ({
+    says: group.description,
+    rows: rows(group)
+      .filter(({ title }) => title !== 'Wear it too')
+      .map(({ title, subtitle, activatable }) => [title, subtitle, activatable]),
+  })
+  const states = [now()]
+  row(group, 'Nia').emit('activated')
+  settle()
+  const chooser = window.get_visible_dialog()
+  if (!chooser || chooser === form.dialog) throw new Error('nothing to choose from')
+  row(chooser, 'Apron').emit('activated')
+  settle()
+  states.push(now())
+  row(group, 'Granny').emit('activated')
+  settle()
+  states.push(now())
+  const takeAway = all(row(group, 'Nia')).find((w): w is Gtk.Button => w instanceof Gtk.Button)
+  takeAway?.emit('clicked')
+  settle()
+  ;(form.dialog.get_default_widget() as Gtk.Button).emit('clicked')
+  form.dialog.force_close()
+  window.destroy()
+  return { states, saved }
 }

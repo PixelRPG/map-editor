@@ -1,7 +1,7 @@
-import { Component, type Graphic } from 'excalibur'
+import { type Actor, Component, type Graphic } from 'excalibur'
 
 /** What can be fixed to a figure, from back to front. */
-export const FIGURE_LAYERS = ['body', 'head', 'held', 'carried', 'hands'] as const
+export const FIGURE_LAYERS = ['body', 'charm', 'head', 'held', 'carried', 'hands'] as const
 export type FigureLayerKey = (typeof FIGURE_LAYERS)[number]
 
 /** A picture fixed to a figure. */
@@ -17,6 +17,17 @@ export interface FigureLayer {
   readonly isMirrored?: boolean
   /** Drawn behind the figure, as what is in the hand of somebody who looks away from the viewer. */
   readonly isBehind?: boolean
+  /**
+   * What is drawn of it with the picture `figure` shows at that moment, where it goes along with each
+   * step. Asked while drawing: a figure turns to its next step only then. `picture` is how it stands.
+   */
+  readonly ofStep?: (figure: Actor) => StepPicture | null
+}
+
+/** One picture of a layer that goes along with the steps, and how far down its middle is. */
+export interface StepPicture {
+  readonly picture: Graphic
+  readonly y: number
 }
 
 /** Where the whole picture of a figure is, from where it stands, with all that is fixed to it. The feet stay. */

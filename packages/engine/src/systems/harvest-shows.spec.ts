@@ -83,7 +83,6 @@ const NOT_SHOWN: readonly (readonly [why: string, ...names: string[]])[] = [
     'setting map.origin',
   ],
   ['new, and a place for it comes next', 'system carrying', 'component carriable'],
-  ['all there is to hold here is worth being seen', 'setting item.look'],
   [
     'needs a program of somebody, and this game shows what one can make without',
     'component custom-data',

@@ -1003,6 +1003,7 @@ export class ProjectLoader {
         (character) => character && { character, spriteSet: this.resource?.spriteSets.get(character.spriteSetId) },
       ),
       sprite: ({ spriteSetId, spriteId }) => this.resource?.spriteSets.get(spriteSetId)?.sprites[spriteId]?.clone(),
+      sheet: (spriteSetId) => this.resource?.spriteSets.get(spriteSetId),
       gameSystems: effectiveGameSystems(projectData),
       gameSystemConfig: gameSystemConfigOf(projectData),
       componentRegistry: effectiveComponentRegistry(projectData),

@@ -50,6 +50,9 @@ export class PlayerActorComponent extends Component {
   /** The tiles last announced with `WAY_BLOCKED`, while the hero is still held against them. */
   public heldAt: string | null = null
 
+  /** The sheet the hero looks like; `null` for the figure of a game without one. */
+  public sheetId: string | null = null
+
   constructor(
     public animationsByRole: Partial<Record<CharacterAnimationRole, Animation>>,
     public facing: Facing,
