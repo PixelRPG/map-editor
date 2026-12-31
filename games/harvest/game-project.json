@@ -452,6 +452,18 @@
       "path": "./spritesets/potato-awake.json",
       "type": "spriteset",
       "category": "characters"
+    },
+    {
+      "id": "child-apron",
+      "path": "./spritesets/child-apron.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "granny-apron",
+      "path": "./spritesets/granny-apron.json",
+      "type": "spriteset",
+      "category": "characters"
     }
   ],
   "properties": {
@@ -6681,6 +6693,13 @@
         "spriteId": 238
       },
       "slot": "body",
+      "look": {
+        "sheets": [
+          { "figure": "people-child", "spriteSetId": "child-apron" },
+          { "figure": "people-child-curls", "spriteSetId": "child-apron" },
+          { "figure": "people-granny", "spriteSetId": "granny-apron" }
+        ]
+      },
       "modifiers": {
         "maxHp": 1
       }

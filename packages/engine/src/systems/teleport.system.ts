@@ -1,5 +1,6 @@
 import { type Entity, type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
 import { ActionRunComponent, TeleportComponent } from '../components/index.ts'
+import { whoGoes } from '../services/door-taken.ts'
 import { whenRunIsOver } from '../services/run-over.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -68,7 +69,10 @@ export class TeleportSystem extends System {
         if (this.waiting?.entity.id === entityId) this.forget()
       }),
       // Another way out was taken first, or nobody plays any more.
-      this.events.on(EngineEvent.TELEPORT_REQUESTED, () => this.forget()),
+      this.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => {
+        const goes = whoGoes(scene, door)
+        if (!goes || goes.includes(this.waiting?.playerId ?? '')) this.forget()
+      }),
       whenRunIsOver(scene, () => this.forget()),
     )
   }

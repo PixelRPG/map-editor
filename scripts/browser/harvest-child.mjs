@@ -208,7 +208,7 @@ export async function child(
       const run = await look(page)
       if (mapOf(run) !== place.mapId) {
         if (isDoor) return
-        // Somebody else went through a door with everybody. With luck they come back.
+        // Somebody at this screen went through a door with all who sit here. With luck they come back.
         if (guess) throw new Error(`Somebody took everybody from "${place.mapId}" to "${mapOf(run)}"`)
         if (goesBack) await goBack(mapOf(run))
         else await frames(page, 10)
@@ -379,7 +379,6 @@ export async function child(
     },
     go,
     /** Be on that map: another player has gone through the door. */
-    arrive,
     /** Go for them and strike, until they are gone. */
     async beat(who) {
       const { things: there } = await ground()

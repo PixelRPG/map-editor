@@ -288,6 +288,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d more figure"
+msgid_plural "%d more figures"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d more gate is like that."
 msgid_plural "%d more gates are like that."
 msgstr[0] ""
@@ -1336,6 +1342,12 @@ msgid "Appearance"
 msgstr ""
 
 msgid "Appearances"
+msgstr ""
+
+msgid "Apron of Granny"
+msgstr ""
+
+msgid "Apron of the child"
 msgstr ""
 
 msgid "Arch arches doorway"
@@ -3582,6 +3594,9 @@ msgstr ""
 msgid "Its settings are kept, and work again once “%s” is on"
 msgstr ""
 
+msgid "Its small picture sits on the head until you choose one."
+msgstr ""
+
 msgid "Join"
 msgstr ""
 
@@ -4537,6 +4552,9 @@ msgid "Nobody sees it. Your hero steps on it and comes out somewhere else."
 msgstr ""
 
 msgid "Nobody sees it. Your hero steps on it and something happens: somebody speaks, a gate opens."
+msgstr ""
+
+msgid "Nobody sees this yet."
 msgstr ""
 
 msgid "Nobody walks through"
@@ -5948,7 +5966,13 @@ msgstr ""
 msgid "Seen in the hand"
 msgstr ""
 
+msgid "Seen on the figures"
+msgstr ""
+
 msgid "Seen on the head"
+msgstr ""
+
+msgid "Seen when somebody wears it"
 msgstr ""
 
 msgid "Select"
@@ -6487,6 +6511,10 @@ msgid "Take the paper away"
 msgstr ""
 
 msgid "Take the picture away"
+msgstr ""
+
+#, javascript-format
+msgid "Take the picture away from: %s"
 msgstr ""
 
 msgid "Take this"
@@ -7032,6 +7060,9 @@ msgstr ""
 msgid "Then it says"
 msgstr ""
 
+msgid "There are no clothes of this size in the game yet."
+msgstr ""
+
 msgid "There are no items yet."
 msgstr ""
 
@@ -7118,7 +7149,7 @@ msgstr ""
 msgid "These words stay as they are, on to the next text"
 msgstr ""
 
-msgid "They are on different maps, and a door takes everybody along. Let the gate stay open."
+msgid "They are on different maps, and all who share a screen go through a door together. Let the gate stay open."
 msgstr ""
 
 msgid "They made"
@@ -7849,6 +7880,9 @@ msgid "Weapon"
 msgstr ""
 
 msgid "Weapons like swords and spears, and tools"
+msgstr ""
+
+msgid "Wear it too"
 msgstr ""
 
 msgid "Wearing"

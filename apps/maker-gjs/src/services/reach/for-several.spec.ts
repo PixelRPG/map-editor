@@ -100,6 +100,10 @@ function short(drawn: Record<string, string[]>, game?: Game): string[] {
 
 const RIDDLE = { yard: ['SP..#.E', '....G..', '....#..'] }
 const DEEP = '.'.repeat(60)
+/** A door from the cave to the yard. */
+const BACK = {
+  components: [on('walk-onto'), { type: 'teleport', targetMapId: 'yard', targetTileX: 0, targetTileY: 0 }],
+}
 
 export default async () => {
   await describe('what a game asks of those who play together', async () => {
@@ -129,13 +133,7 @@ export default async () => {
 
     await it('is out of reach for everybody when the plate is on another map', async () => {
       const drawn = { yard: ['S.D.#.E', '....G..', '....#..'], cave: ['..P'] }
-      const things = {
-        X: [
-          {
-            components: [on('walk-onto'), { type: 'teleport', targetMapId: 'yard', targetTileX: 0, targetTileY: 0 }],
-          },
-        ],
-      }
+      const things = { X: [BACK] }
       const back = { ...drawn, cave: ['..PX'] }
       for (const players of [1, 2]) expect(short(back, { players, things })).toStrictEqual(['G0 elsewhere'])
     })
@@ -170,6 +168,12 @@ export default async () => {
       expect(one.all.some(({ id }) => id === 'held-gate:short-of')).toBe(true)
       const two = rowsOf(RIDDLE, { players: 2 })
       expect(two.rows.map(({ id, severity }) => `${id} ${severity}`)).toStrictEqual(['alone-no-end hint'])
+      // Two at two screens can be on two maps, and one alone cannot.
+      const [things, apart] = [{ X: [BACK] }, { yard: ['S.D.#.E', '....G..', '....#..'], cave: ['..PX'] }]
+      for (const [players, severity] of [[1, 'problem'] as const, [2, 'hint'] as const]) {
+        const { rows } = rowsOf(apart, { players, things })
+        expect(rows.map((row) => `${row.id} ${row.severity}`)).toStrictEqual([`held-gate:elsewhere ${severity}`])
+      }
     })
   })
 }

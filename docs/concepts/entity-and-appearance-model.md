@@ -281,7 +281,7 @@ Unchanged in principle, restated for the new shapes: entity definitions, appeara
 ## Open questions
 
 1. ~~**Condition vocabulary for states**~~ — **decided**: a small typed union (flag-is, counter, has-item, has-gold, comes-along, talked-to, task-done, answered, players, all/any/not on one level) with `{ flag, equals? }` as shorthand. Not an expression DSL — a second language nobody validates. A time-of-day condition arrives with the system that has a clock to read.
-2. **Multiple appearances per entity** (paperdoll/equipment) — `Visual` stays single; the union leaves room for a `layers` variant later.
+2. ~~**Multiple appearances per entity** (paperdoll/equipment)~~ — **decided**: `Visual` stays single. What somebody wears belongs to the play and not to who they are, so it is worked out from their gear and fixed to the figure at run time ([`game-systems.md`](game-systems.md), "Clothes and charms are seen where somebody drew them").
 3. **Script sandboxing** — TS in-process vs sandboxed; decide at Phase E (object-system.md carries the same question).
 4. **Definition variants** (`extends`, Unity-prefab-variant style: "guard" extends "villager") — deliberately **not** in v1; single-level prototype→instance (definition→placement) must prove insufficient first.
 

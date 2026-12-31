@@ -43,12 +43,16 @@ import {
   SLOT_CHOICES,
   type SlotChoice,
 } from '../../services/items-edit.ts'
+import type { Wardrobe } from '../../services/clothes.ts'
 import { withWordsOn, wordsOn } from '../../services/item-words.ts'
 import { actionListField } from './action-list-field.ts'
 import { itemKindLabels } from './items-list.ts'
+import { wearerRows } from './wearer-rows.ts'
 
 const DIALOG_WIDTH = 420
 const PRICE_MAX = 999999
+/** A game nobody is in yet. */
+const NO_WARDROBE: Wardrobe = { wearers: [], fitting: () => [] }
 const NO_PICTURE: Picture = { spriteSetId: '', spriteId: 0 }
 
 /** The slot choices as the dialog says them: a plain name and one line under it. */
@@ -104,6 +108,8 @@ export function presentItemDialog(
     readonly isNew?: boolean
     readonly refOptions: ComponentRefOptions
     readonly fullView: boolean
+    /** Who can wear it, and which clothes there are; asked again each time, for both change under the form. */
+    readonly wardrobe?: () => Wardrobe
   },
   onSave: (draft: ItemDraft) => boolean,
 ): ItemDialog {
@@ -175,6 +181,7 @@ export function presentItemDialog(
     signalsOf(check).connect(check, 'toggled', () => {
       if (check.get_active()) {
         draft.slot = choice
+        showWearers()
         sync()
       }
     })
@@ -270,12 +277,24 @@ export function presentItemDialog(
     active: draft.isSeen,
   })
   const nameSeen = (): void => {
-    const isHat = draft.slot === 'head'
-    seenRow.set_title(isHat ? _('Seen on the head') : _('Seen in the hand'))
-    seenRow.set_subtitle(isHat ? _('Everybody can see who is wearing it.') : _('Everybody can see who is holding it.'))
+    const isHeld = draft.slot === 'hand'
+    const worn = draft.slot === 'head' ? _('Seen on the head') : _('Seen when somebody wears it')
+    seenRow.set_title(isHeld ? _('Seen in the hand') : worn)
+    seenRow.set_subtitle(isHeld ? _('Everybody can see who is holding it.') : _('Everybody can see who is wearing it.'))
   }
   const seenGroup = new Adw.PreferencesGroup()
   seenGroup.add(seenRow)
+  const wearers = wearerRows({
+    wardrobe: options.wardrobe ?? (() => NO_WARDROBE),
+    refOptions: () => refOptions,
+    onChange: (sheets) => {
+      draft.sheets = sheets
+      showWearers()
+      sync()
+    },
+  })
+  const showWearers = (): void => wearers.show(draft.sheets, draft.slot === 'head')
+  showWearers()
 
   const priceGroup = new Adw.PreferencesGroup()
   const priceRow = calmNumberRow(
@@ -351,6 +370,7 @@ export function presentItemDialog(
     swingGroup,
     pictureGroup,
     seenGroup,
+    wearers.widget,
     wordsGroup,
     priceGroup,
     useGroup,
@@ -399,6 +419,7 @@ export function presentItemDialog(
     effectsGroup.set_visible(rows.effects)
     swingGroup.set_visible(rows.swing)
     seenGroup.set_visible(rows.isSeen)
+    wearers.widget.set_visible(rows.wearers && (options.wardrobe?.().wearers.length ?? 0) > 0)
     nameSeen()
     save.set_sensitive(itemDraftComplete({ ...draft, name: typedName() }) && !goneBanner.get_revealed())
   }
@@ -433,6 +454,7 @@ export function presentItemDialog(
     setRefOptions: (next) => {
       const isOtherLanguages = !sameJsonValue(refOptions.languages, next.languages)
       refOptions = next
+      showWearers()
       if (isOtherLanguages) {
         for (const field of [nameField, words]) {
           field.commit()

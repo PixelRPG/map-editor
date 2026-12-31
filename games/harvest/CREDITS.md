@@ -35,6 +35,8 @@ and as rows of letters. The pictures here are the originals.
   `cabbage.png`, each with an `-awake` twin, `pea.png` and `pea-awake.png`,
   `potato.png` and `potato-awake.png`,
   `big-king.png`, `small-king.png` and `small-king-crowned.png`).
+- **The aprons** on the child and on Granny (`spritesets/child-apron.png`,
+  `granny-apron.png`), drawn as letters with `packages/drawing`.
 
 ## Sounds
 

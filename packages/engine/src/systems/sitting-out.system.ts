@@ -41,7 +41,7 @@ type RestingHeroes = Query<typeof PlayerComponent | typeof SitsOutComponent>
  *
  * Meanwhile they go along unseen: their place is always the one they would come
  * back to. So a save has them where the others are, their friends stay with
- * the group, and a door takes everybody.
+ * the group, and a door takes them with those at their screen.
  *
  * When nobody stands on their map any more, but somebody does on another one of
  * the run, they go there when the time is over, as through a door.

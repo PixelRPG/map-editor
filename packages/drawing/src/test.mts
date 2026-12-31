@@ -14,6 +14,7 @@ import enlargedSuite from './enlarged.spec.js'
 import groundSuite from './ground.spec.js'
 import lettersSuite from './letters.spec.js'
 import materialSuite from './material.spec.js'
+import montageSuite from './montage.spec.js'
 import pictureSuite from './picture.spec.js'
 import placesSuite from './places.spec.js'
 import rulersSuite from './rulers.spec.js'
@@ -35,6 +36,7 @@ run({
   groundSuite,
   lettersSuite,
   materialSuite,
+  montageSuite,
   pictureSuite,
   placesSuite,
   rulersSuite,

@@ -297,6 +297,7 @@ import ontoAPlayedMapSuite from './engine/onto-a-played-map.spec.js'
 import doorThatFailsSuite from './engine/door-that-fails.spec.js'
 import heartsAcrossMapsSuite from './engine/hearts-across-maps.spec.js'
 import doorsBesideTheScreenSuite from './engine/doors-beside-the-screen.spec.js'
+import whoGoesThroughADoorSuite from './engine/who-goes-through-a-door.spec.js'
 import builtBesideInARunSuite from './engine/built-beside-in-a-run.spec.js'
 import toldByMapInARunSuite from './engine/told-by-map-in-a-run.spec.js'
 import inSlicesSuite from './utils/in-slices.spec.js'
@@ -340,6 +341,7 @@ import gearPictureSuite from './game-systems/gear-picture.spec.js'
 import heldPictureSuite from './services/held-picture.spec.js'
 import gearLookSuite from './systems/gear-look.system.spec.js'
 import hatPictureSuite from './services/hat-picture.spec.js'
+import wornPictureSuite from './services/worn-picture.spec.js'
 import speakingFiguresSuite from './services/speaking-figures.spec.js'
 import talkPlaceSuite from './services/talk-place.spec.js'
 import askStateSuite from './services/ask-state.spec.js'
@@ -874,6 +876,7 @@ const PARTS = {
     doorThatFailsSuite,
     heartsAcrossMapsSuite,
     doorsBesideTheScreenSuite,
+    whoGoesThroughADoorSuite,
     builtBesideInARunSuite,
     toldByMapInARunSuite,
     inSlicesSuite,
@@ -998,6 +1001,7 @@ const PARTS = {
     heldPictureSuite,
     gearLookSuite,
     hatPictureSuite,
+    wornPictureSuite,
     figureLayersSuite,
     figurePointsSuite,
     hitStepSuite,

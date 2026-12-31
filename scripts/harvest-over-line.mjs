@@ -8,12 +8,13 @@
  * Two GTK windows, each a process of its own in a network of its own, with a
  * cable between them. One leads, the other knocks, gets the game over the line and
  * plays along, with the maker's own code at both ends (`run-window.mjs`). They do
- * the deeds of the story by turns, by keys, and after each one both show the same.
+ * the deeds of the story by turns, by keys, go through each door one by one, and
+ * after each deed both show the same.
  * On the way
  *
  * - the network of the guest is gone for 8 s while they do something,
  * - and for 45 s while the leader goes through a door and plays on. Both times
- *   the guest comes back by themselves, to the same place and with the same things.
+ *   the guest comes back by themselves, to the map they were on and with the same things.
  * - The leader goes back to building and plays on with the changed game. The guest
  *   waits meanwhile, and is in the next run without a question.
  * - The guest puts their window away for 20 s: nothing is drawn, the line stays.
@@ -563,7 +564,7 @@ async function play({ leader, guests }) {
     await then?.()
   }
 
-  /** Somebody else may have gone through a door with everybody. */
+  /** Everybody went through doors of their own. */
   const lookAround = async () => {
     for (const { place, device } of here) {
       const map = mapOf(await look(device))
@@ -571,6 +572,15 @@ async function play({ leader, guests }) {
       place.mapId = map
       place.met.clear()
     }
+  }
+
+  /** Whoever is elsewhere goes to that map, too: a door takes only those at one screen. */
+  const gather = async (mapId) => {
+    const come = async ({ place, hero }) => {
+      while (place.mapId !== mapId) await hero.go(doorTowards(place.mapId, mapId))
+    }
+    await lookAround()
+    await Promise.all(here.map(come))
   }
 
   // ─── the story
@@ -598,6 +608,7 @@ async function play({ leader, guests }) {
   const act =
     (deed) =>
     async (...words) => {
+      await gather(mapOf(await look(leader)))
       const doDeed = doBy(deed, words)
       const event = [...left].find(({ isNow }) => isNow(deed, ...words))
       if (event) {
@@ -607,7 +618,8 @@ async function play({ leader, guests }) {
       } else await doDeed()
       if (isMended) await orItEnds(comeTogether())
       await settle()
-      await lookAround()
+      await gather(deed === 'go' ? words[0] : mapOf(await look(leader)))
+      await settle()
       await same(`after "${deed} ${words.join(' ')}"`)
     }
   const deeds = ['talk', 'take', 'go', 'beat', 'walkOnto'].map((deed) => [deed, act(deed)])

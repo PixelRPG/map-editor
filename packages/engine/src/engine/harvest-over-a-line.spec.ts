@@ -1,8 +1,9 @@
 /**
  * "Runaway Harvest" on two and three devices with a line between them that is
  * late, uneven, loses messages and is gone now and then. Everybody presses keys
- * at their own device and knows only what that one shows. Time and again the
- * world stands still at the device that leads, and every other one has to show the same.
+ * at their own device and knows only what that one shows. Everybody goes through doors alone, so
+ * they are on different maps much of the time. Time and again the
+ * world stands still at the device that leads, and every other one has to show the map of its own hero as it is there.
  *
  * The same seeds each time; `PIXELRPG_SEEDS=100-106` takes others, and
  * `PIXELRPG_AT_RANDOM=overALineThree` only that case, up to the end of the game.
@@ -11,15 +12,18 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
+import type { Scene } from 'excalibur'
 import { child, type HarvestChild } from '../../../../scripts/browser/harvest-child.mjs'
 import { comeAlong, walkNear } from '../../../../scripts/browser/harvest-company.mjs'
 import { frames, type KeyboardHands, keyboard, look } from '../../../../scripts/browser/player.mjs'
 import { LedBodyComponent, MenuStateComponent, PlacementIdComponent } from '../components/index.ts'
 import { dice, madeUpLine, type Weather } from '../play-line/made-up-line.fixture.ts'
 import { sceneInWords } from '../play-line/two-devices.fixture.ts'
+import type { MapScene } from '../scenes/map.scene.ts'
 import { ENDING_PAGE } from '../services/credits-pages.ts'
-import { sitsOut } from '../services/heroes.ts'
+import { heroOf, sitsOut } from '../services/heroes.ts'
 import { topMenuPage } from '../services/menu-state.ts'
+import { livingMaps } from '../services/scene-life.ts'
 import { doorTowards, playOn, type Walker } from '../utils/harvest-game.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { harvestPage } from './harvest-page.fixture.ts'
@@ -70,23 +74,32 @@ interface Device {
   readonly hero: HarvestChild
 }
 
+/** The map the hero of `who` is on, where the run is led; the one on its screen while they have none. */
+const sceneOf = (leader: Page, who: string): Scene => {
+  const shown = leader.scene()
+  return livingMaps(shown.engine).find((scene) => heroOf(scene, who)) ?? shown
+}
+const heroAt = (leader: Page, who: string) => heroOf(sceneOf(leader, who), who)
+const mapOn = (scene: Scene) => (scene as Partial<MapScene>).mapResource?.mapData?.id ?? null
+
 /** What `device` shows otherwise than the one that leads. With `isMoving` their own hero is ahead of the leader and does not count. */
 function differences(leader: Page, { who, game }: Pick<Device, 'who' | 'game'>, isMoving: boolean): string[] {
   const last = SessionState.get(leader.scene(), MenuStateComponent)
   // Behind the closing words nothing goes on. Who was away for the last of the story is not brought back
-  // into that picture, and whether a hero has a ring there depends on when each device stopped.
+  // into that picture, and whether a hero has a mark there depends on when each device stopped.
+  // On a map nobody at the leader sees, nobody has one there.
   const isEnded = last !== null && topMenuPage(last).id.startsWith(ENDING_PAGE)
-  const inWords = (page: Page) => {
-    const { mapData } = page.scene().mapResource
-    const said = sceneInWords(page.scene()).map((line) => (isEnded ? line.replace(/ ring \S+/, '') : line))
+  const hasMarks = !isEnded && sceneOf(leader, who) === leader.scene()
+  const inWords = (scene: Scene) => {
+    const said = sceneInWords(scene).map((line) => (hasMarks ? line : line.replace(/ marked \S+/, '')))
     const words = said.flatMap((line) => {
       if (!line.startsWith(`${who} `)) return [line]
       return isMoving ? [] : [line.replace(/ (at|on) \S+/g, '')]
     })
-    return [`map ${mapData.id}`, ...words]
+    return [`map ${mapOn(scene)}`, ...words]
   }
-  const [here, there] = [inWords(leader), inWords(game)]
-  const [mine, theirs] = [game.find(who)?.pos, leader.find(who)?.pos]
+  const [here, there] = [inWords(sceneOf(leader, who)), inWords(game.scene())]
+  const [mine, theirs] = [game.find(who)?.pos, heroAt(leader, who)?.pos]
   const px = mine && theirs ? Math.hypot(mine.x - theirs.x, mine.y - theirs.y) : 0
   return [
     ...here.filter((words) => !there.includes(words)).map((words) => `${who} does not show: ${words}`),
@@ -189,14 +202,13 @@ async function playWith(
     }
   }
   let glanceAt = 5000 + below(20_000)
-  let lastScene: unknown = null
-  /** A map that has not had its first steps yet has no rings under the heroes. */
+  let lastScenes: readonly Scene[] = []
+  /** A map that has not had its first steps yet has no marks over the heroes. */
   let beginsUntil = 0
   const afterLeader = () => {
-    if (lastScene !== leader.scene()) {
-      lastScene = leader.scene()
-      beginsUntil = time.now() + 100
-    }
+    const scenes = livingMaps(leader.scene().engine)
+    if (scenes.some((scene) => !lastScenes.includes(scene))) beginsUntil = time.now() + 100
+    lastScenes = scenes
     if (rest && time.now() < beginsUntil) rest.sinceMs = time.now()
     else compare()
     if (time.now() > STORY_MS && faults.length === 0) fail('The story does not come to its end')
@@ -280,7 +292,7 @@ async function playWith(
     const spots = () =>
       all.flatMap(({ game }) =>
         all.map(({ who }) => {
-          const hero = game.find(who)
+          const hero = game === leader ? heroAt(leader, who) : game.find(who)
           return hero && [hero.pos.x, hero.pos.y].map(Math.round).concat(hero.has(LedBodyComponent) ? 1 : 0)
         }),
       )
@@ -314,6 +326,21 @@ async function playWith(
   }
 
   // ─── what they do
+  const lookAround = ({ game, place }: Device) => {
+    const mapId = mapOn(game.scene())
+    if (place.mapId === mapId) return
+    place.mapId = mapId
+    place.met.clear()
+  }
+  const goTo = ({ hero }: Device, mapId: string) => (hero.go as (mapId: string) => Promise<void>)(mapId)
+  /** `device` goes to the map the story is on, by all the doors there are on the way. */
+  const goThere = async (device: Device) => {
+    lookAround(device)
+    while (device.place.mapId !== everybody.mapId) {
+      await goTo(device, doorTowards(device.place.mapId ?? '', everybody.mapId ?? ''))
+      lookAround(device)
+    }
+  }
   /** Whatever comes to their mind while somebody else goes on with the story. */
   const meanwhile = async (me: Device, doer: Device, isDone: () => boolean) => {
     const player = { who: me.who, hands: me.hands, page: me.game.page }
@@ -324,12 +351,15 @@ async function playWith(
         await frames(player.page, 3)
         continue
       }
-      // Somebody may have gone through a door with everybody.
-      me.place.mapId = me.game.scene().mapResource?.mapData?.id ?? null
+      lookAround(me)
       const until = time.now() + 400 + below(3000)
       const isEnough = () => isDone() || time.now() > until
       const idea = below(100)
-      if (idea < 25) {
+      const theirMap = mapOn(sceneOf(leader, doer.who))
+      if (me.place.mapId && theirMap && me.place.mapId !== theirMap && idea < 60) {
+        // They are elsewhere. After them, or on with something of one's own.
+        await goTo(me, doorTowards(me.place.mapId, theirMap)).catch(() => {})
+      } else if (idea < 25) {
         const way = [one(WAYS)] as const
         await me.hands.steer(way)
         await frames(player.page, 5 + below(35))
@@ -354,7 +384,7 @@ async function playWith(
   const whoCan = async (deed: string, words: readonly unknown[]) => {
     const players = (await look(leader.page))?.players ?? {}
     const awake = all.filter(({ who }) => {
-      const hero = leader.find(who)
+      const hero = heroAt(leader, who)
       return hero && !sitsOut(hero)
     })
     if (deed === 'beat') return awake.filter(({ who }) => players[who]?.equipped.hand)
@@ -374,10 +404,12 @@ async function playWith(
         log.push(`${Math.round(time.now())}: ${what}`)
         let isDone = false
         const others = all.filter((other) => other !== doer).map((other) => meanwhile(other, doer, () => isDone))
-        doer.place.mapId = doer.game.scene().mapResource?.mapData?.id ?? null
-        doer.place.met.clear()
         try {
+          await goThere(doer)
+          doer.place.met.clear()
           await (doer.hero[deed] as (...words: never[]) => unknown)(...words)
+          // The story goes on where the one is who leads.
+          if (deed === 'go' && doer.who !== ME) await goTo(all[0], String(words[0]))
         } catch (error) {
           // Nobody appears where somebody stands and waits for them.
           const way = [one(WAYS)] as const

@@ -1,5 +1,5 @@
 import { type Colour, distanceBetween, lightnessOf } from './colour.ts'
-import { CLEAR, type Drawing, type Place, sizeOf } from './drawing.ts'
+import { CLEAR, checkSameSize, type Drawing, type Place, sizeOf } from './drawing.ts'
 
 /** What may be wrong with a picture. */
 export enum RemarkKind {
@@ -9,6 +9,8 @@ export enum RemarkKind {
   OpenOutline = 'open-outline',
   /** One pixel stands out of the left or the right edge, or is missing there. */
   Bump = 'bump',
+  /** A colour that is nearly the one of what lies underneath. */
+  HardToSee = 'hard-to-see',
   /** Two colours nobody can tell apart. */
   AlikeColours = 'alike-colours',
   ManyColours = 'many-colours',
@@ -37,12 +39,40 @@ const OUTLINE_SHARE = 0.75
 /** The outline is this much darker than what it runs around, of 255. */
 const OUTLINE_DEPTH = 40
 
-/** All that may be wrong with one picture for itself. */
-export function remarksOn(drawing: Drawing): Remark[] {
-  return [...lonelyPixels(drawing), ...outlineHoles(drawing), ...bumps(drawing), ...tooManyColours(drawing)]
+/** A remark before it is told. */
+interface Finding {
+  readonly kind: RemarkKind
+  /** `null` for one about the whole picture. */
+  readonly places: readonly Place[] | null
+  /** Gets the first of the places in words, and how many there are. */
+  readonly say: (where: string, count: number) => string
 }
 
-function lonelyPixels(drawing: Drawing): Remark[] {
+/**
+ * All that may be wrong with one picture for itself. With `before`, how it was
+ * before the last change, only what that change brought.
+ */
+export function remarksOn(drawing: Drawing, before?: Drawing): Remark[] {
+  const old = before ? findingsIn(before) : []
+  return findingsIn(drawing).flatMap((finding) => {
+    const { places } = finding
+    const alike = old.filter(({ kind }) => kind === finding.kind)
+    if (!places) return alike.some(({ say }) => say('', 0) === finding.say('', 0)) ? [] : told(finding)
+    const known = new Set(alike.flatMap((one) => one.places ?? []).map(keyOf))
+    return told({ ...finding, places: places.filter((place) => !known.has(keyOf(place))) })
+  })
+}
+
+const keyOf = ({ row, column }: Place) => `${row} ${column}`
+
+const findingsIn = (drawing: Drawing): Finding[] => [
+  lonelyPixels(drawing),
+  outlineHoles(drawing),
+  bumps(drawing),
+  ...tooManyColours(drawing),
+]
+
+function lonelyPixels(drawing: Drawing): Finding {
   const places = placesWhere(drawing, (place, letter) => {
     const around = AROUND.map(([down, right]) => letterAt(drawing, place.row + down, place.column + right) ?? CLEAR)
     return around.every((other) => other === around[0] && other !== letter)
@@ -52,13 +82,16 @@ function lonelyPixels(drawing: Drawing): Remark[] {
     const like = places.filter((other) => drawing.rows[other.row][other.column] === drawing.rows[row][column])
     return like.length < 3 && like.filter((other) => other.row === row).length === 1
   })
-  return remark(RemarkKind.Lonely, alone, (where) => `${counted(alone, 'pixel')} all alone among others: ${where}`)
+  const say = (where: string, count: number) =>
+    `${count} pixel${count === 1 ? '' : 's'} all alone among others: ${where}.`
+  return { kind: RemarkKind.Lonely, places: alone, say }
 }
 
-function outlineHoles(drawing: Drawing): Remark[] {
+function outlineHoles(drawing: Drawing): Finding {
+  const say = (where: string) => `The outline is open at ${where}.`
   const edge = placesWhere(drawing, (place) => isAtEdge(drawing, place, ALL_SIDES))
   const outline = outlineOf(drawing, edge)
-  if (!outline) return []
+  if (!outline) return { kind: RemarkKind.OpenOutline, places: [], say }
   const letterOf = ({ row, column }: Place) => drawing.rows[row][column]
   const isOfTheBody = (letter: string) => {
     const [inAll, atEdge] = [
@@ -75,7 +108,7 @@ function outlineHoles(drawing: Drawing): Remark[] {
       isOfTheBody(letterOf(place)) &&
       !isLoose(drawing, place),
   )
-  return remark(RemarkKind.OpenOutline, holes, (where) => `The outline is open at ${where}`)
+  return { kind: RemarkKind.OpenOutline, places: holes, say }
 }
 
 /** The letters of a dark outline, `null` where the picture has none. */
@@ -91,7 +124,7 @@ function outlineOf(drawing: Drawing, edge: readonly Place[]): ReadonlySet<string
 }
 
 /** Of the left and the right edge. One that has its like on the other side was meant, as an ear or a shoulder. */
-function bumps(drawing: Drawing): Remark[] {
+function bumps(drawing: Drawing): Finding {
   const left = drawing.rows.map((row) => [...row].findIndex((letter) => letter !== CLEAR))
   const right = drawing.rows.map((row) => [...row].findLastIndex((letter) => letter !== CLEAR))
   const [onLeft, onRight] = [outOfLine(left), outOfLine(right)]
@@ -99,7 +132,7 @@ function bumps(drawing: Drawing): Remark[] {
     ...onLeft.filter((row) => !onRight.includes(row)).map((row) => ({ row, column: left[row] })),
     ...onRight.filter((row) => !onLeft.includes(row)).map((row) => ({ row, column: right[row] })),
   ]
-  return remark(RemarkKind.Bump, places, (where) => `The edge has a bump of one pixel at ${where}`)
+  return { kind: RemarkKind.Bump, places, say: (where) => `The edge has a bump of one pixel at ${where}.` }
 }
 
 /** So many rows before and after a bump the edge has to run evenly, or it is one form among others. */
@@ -117,7 +150,7 @@ function outOfLine(edge: readonly number[]): number[] {
   })
 }
 
-function tooManyColours(drawing: Drawing): Remark[] {
+function tooManyColours(drawing: Drawing): Finding[] {
   const letters = [...new Set(drawing.rows.join(''))].filter((letter) => letter !== CLEAR)
   const pairs = letters.flatMap((one, i) =>
     letters
@@ -127,12 +160,41 @@ function tooManyColours(drawing: Drawing): Remark[] {
   )
   const alike = pairs.map(([one, other]) => ({
     kind: RemarkKind.AlikeColours,
-    text: `${one} and ${other} look like one colour: ${drawing.colours[one]} and ${drawing.colours[other]}.`,
-    places: [],
+    say: () => `${one} and ${other} look like one colour: ${drawing.colours[one]} and ${drawing.colours[other]}.`,
+    places: null,
   }))
   if (letters.length <= MANY_COLOURS) return alike
-  const text = `The picture has ${letters.length} colours. Up to ${MANY_COLOURS} look calm.`
-  return [...alike, { kind: RemarkKind.ManyColours, text, places: [] }]
+  const say = () => `The picture has ${letters.length} colours. Up to ${MANY_COLOURS} look calm.`
+  return [...alike, { kind: RemarkKind.ManyColours, say, places: null }]
+}
+
+/** Two colours nearer than this are hard to tell apart where one lies on the other. */
+const HARD_TO_SEE = 40
+
+/**
+ * Colours of a picture that nearly vanish on what lies underneath, as a red
+ * ribbon on a red dress. Only where the two meet: inside of the picture nobody
+ * sees what is below.
+ */
+export function remarksOnTop(drawing: Drawing, under: Drawing): Remark[] {
+  checkSameSize(sizeOf(drawing), sizeOf(under))
+  const below = ({ row, column }: Place) =>
+    letterAt(drawing, row, column) === CLEAR ? under.colours[under.rows[row][column]] : undefined
+  const meetings = placesWhere(drawing, () => true).flatMap((place) => {
+    const around = ALL_SIDES.flatMap(([down, right]) => {
+      return below({ row: place.row + down, column: place.column + right }) ?? []
+    })
+    if (around.length === 0) return []
+    const isHard = around.every((colour) => distanceBetween(colour, colourOn(drawing, place)) < HARD_TO_SEE)
+    return [{ place, letter: drawing.rows[place.row][place.column], isHard }]
+  })
+  return [...Map.groupBy(meetings, ({ letter }) => letter)].flatMap(([letter, all]) => {
+    const hard = all.filter(({ isHard }) => isHard).map(({ place }) => place)
+    // A few pixels of a long edge may well run into what is below.
+    if (hard.length <= all.length / 2) return []
+    const say = (where: string) => `${letter} is hard to see on what lies underneath: ${where}.`
+    return told({ kind: RemarkKind.HardToSee, places: hard, say })
+  })
 }
 
 /** Whether a tile fits to itself: at its edges the colours change no more than inside of it. */
@@ -212,14 +274,13 @@ const isLoose = (drawing: Drawing, { row, column }: Place) =>
 /** At most so many places are named. */
 const NAMED = 6
 
-function remark(kind: RemarkKind, places: readonly Place[], say: (where: string) => string): Remark[] {
+function told({ kind, places, say }: Finding): Remark[] {
+  if (!places) return [{ kind, text: say('', 0), places: [] }]
   if (places.length === 0) return []
   const named = places.slice(0, NAMED).map(({ row, column }) => `row ${row}, column ${column}`)
   const rest = places.length > NAMED ? [`and ${places.length - NAMED} more`] : []
-  return [{ kind, text: `${say([...named, ...rest].join('; '))}.`, places }]
+  return [{ kind, text: say([...named, ...rest].join('; '), places.length), places }]
 }
-
-const counted = (all: readonly unknown[], what: string) => `${all.length} ${what}${all.length === 1 ? '' : 's'}`
 
 const mean = (count: number, of: (i: number) => number) =>
   Array.from({ length: count }, (_, i) => of(i)).reduce((sum, value) => sum + value, 0) / count

@@ -3018,13 +3018,13 @@ export class ApplicationWindow
 
   /**
    * A tileset of the game that the New map dialog can offer. `null`
-   * for a character sheet or one whose image cannot be read.
+   * for figures and clothes, or one whose image cannot be read.
    */
   private async _tilesetChoice(spriteSetId: string): Promise<TilesetChoice | null> {
     const project = this._loadedProject
     try {
       const engineSet = await project?.resource.getSpriteSet(spriteSetId)
-      if (!engineSet || engineSet.data.kind === 'character') return null
+      if (!engineSet || (engineSet.data.kind ?? 'tileset') !== 'tileset') return null
       const gdkSet = await GdkSpriteSetResource.fromEngineResource(engineSet)
       return choiceOfSheet(spriteSetId, gdkSet)
     } catch (error) {

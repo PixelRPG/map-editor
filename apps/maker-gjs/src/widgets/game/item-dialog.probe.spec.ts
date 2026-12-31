@@ -64,6 +64,17 @@ export default async () => {
       })
     })
 
+    await it('shows clothes on a hero once somebody chose a picture, and on others only when told to', async () => {
+      const { states, saved } = probe.dressingFigures()
+      const owl = ['Owl', 'There are no clothes of this size in the game yet.', false]
+      expect(states).toStrictEqual([
+        { says: 'Nobody sees this yet.', rows: [['Nia', 'Choose a picture', true], owl] },
+        { says: '', rows: [['Nia', '', true], owl, ['Granny', '', true]] },
+        { says: '', rows: [['Nia', '', true], owl, ['Granny', '', true]] },
+      ])
+      expect(saved).toStrictEqual([{ figure: 'granny', spriteSetId: 'apron' }])
+    })
+
     await it('writes on an item what a player reads first, in every language, whatever else the item does', async () => {
       expect(probe.writingOnItem()).toStrictEqual({
         written: [{ type: 'show-text', text: 'Come at noon.' }],

@@ -12,6 +12,7 @@ import { run } from '@gjsify/unit'
 import mapAskSuite from './widgets/scene-editor/map-ask.model.spec.js'
 import panelMemorySuite from './widgets/scene-editor/panel-memory.spec.js'
 import appFilesSuite from './app-files.spec.js'
+import startOptionsSuite from './assistant/start-options.spec.js'
 import accelsSuite from './actions/accels.spec.js'
 import actionRegistrySuite from './actions/action-registry.spec.js'
 import playtestActionsSuite from './actions/playtest-actions.gjs.spec.js'
@@ -158,6 +159,7 @@ import flagsEditSuite from './services/flags-edit.spec.js'
 import itemPictureSuite from './services/item-picture.spec.js'
 import itemWordsSuite from './services/item-words.spec.js'
 import itemsEditSuite from './services/items-edit.spec.js'
+import clothesSuite from './services/clothes.spec.js'
 import routinesEditSuite from './services/routines-edit.spec.js'
 import gameItemsModelSuite from './services/game-items.model.spec.js'
 import gameRoutinesModelSuite from './services/game-routines.model.spec.js'
@@ -344,6 +346,7 @@ const PARTS = {
   },
   // Everything one person does alone.
   editor: {
+    startOptionsSuite,
     accelsSuite,
     mapAskSuite,
     panelMemorySuite,
@@ -384,6 +387,7 @@ const PARTS = {
     itemPictureSuite,
     itemWordsSuite,
     itemsEditSuite,
+    clothesSuite,
     routinesEditSuite,
     gameItemsModelSuite,
     gameRoutinesModelSuite,

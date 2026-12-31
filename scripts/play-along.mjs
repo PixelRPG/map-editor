@@ -227,6 +227,13 @@ async function play({ kinds, url, relay, peer, folder, weather, strollMs, isShor
     say(moment)
   }
   const same = (what) => allSee({ leader, guests: [both.guest] }, what)
+  /** A door takes only whoever goes through it: each device shows the map of its own hero. */
+  const isApart = async (here, there, what) => {
+    await until(both.guest, `${what}, the guest on "${there}"`, (run) => mapOf(run) === there && run.playerTile)
+    const { map, players } = await look(leader)
+    if (map !== here || !players['player-2']) throw new Error(`${what}: the leader is on "${map}", not on "${here}"`)
+    say(`${what}: the leader on "${here}", the guest on "${there}"`)
+  }
   const options = { ...relay.options, weather }
   const comeIn = async (code, ticket) => {
     const answer = await both.guest.evaluate(`playAlong(${json(code)}, ${json({ ...options, ticket })})`)
@@ -301,8 +308,10 @@ async function play({ kinds, url, relay, peer, folder, weather, strollMs, isShor
   }
 
   await asGuest.go('kitchen')
-  await asLeader.arrive('kitchen')
-  await same('behind the door of the guest')
+  await isApart('garden', 'kitchen', 'behind the door of the guest')
+  await picture('apart')
+  await asLeader.go('kitchen')
+  await same('in the kitchen')
   await picture('kitchen')
   if (!isShort) {
     await asGuest.talk('p-flour-chest')
@@ -325,10 +334,14 @@ async function play({ kinds, url, relay, peer, folder, weather, strollMs, isShor
   const { seat, isBack } = await leader.evaluate('lastIn')
   say('the guest is back in')
   if (seat !== 1 || !isBack) throw new Error(`Whoever comes back has seat ${seat}, back: ${isBack}`)
+  await isApart(isShort ? 'garden' : 'village', 'kitchen', 'after coming back')
   thumb = finger(both.guest, thumb.thumb)
   asGuest = await child(both.guest, async () => {}, keyboard(both.guest), { goesBack: true })
   await settleBoth()
-  await same('after coming back')
+  await asGuest.go('garden')
+  if (!isShort) await asGuest.go('village')
+  await settleBoth()
+  await same('together again')
   await picture('back')
   if (isShort) return
 

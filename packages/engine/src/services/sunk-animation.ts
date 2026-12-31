@@ -1,4 +1,4 @@
-import { type Animation, Sprite } from 'excalibur'
+import { type Animation, type Graphic, Sprite } from 'excalibur'
 
 /** The most of a picture that can be under, so that a small one keeps its whole face out. */
 const MAX_SUNK_SHARE = 0.3
@@ -21,12 +21,18 @@ export function sunkAnimation(animation: Animation, sunkPx: number): SunkAnimati
   const height = Math.max(0, ...animation.frames.map(({ graphic }) => graphic?.height ?? 0))
   const cutPx = Math.min(Math.round(sunkPx), Math.floor(height * MAX_SUNK_SHARE))
   const copy = animation.clone()
-  copy.frames = animation.frames.map((frame) => {
-    const graphic = frame.graphic?.clone()
-    // A sprite's `height` is the size it is drawn at; without this the whole picture would be squeezed into what is left.
-    if (graphic instanceof Sprite) graphic.sourceView.height *= 1 - cutPx / graphic.height
-    if (graphic) graphic.height -= cutPx
-    return { ...frame, graphic }
-  })
+  copy.frames = animation.frames.map((frame) => ({
+    ...frame,
+    graphic: frame.graphic && withoutLowest(frame.graphic, cutPx),
+  }))
   return { animation: copy, cutPx }
+}
+
+/** A copy of `graphic` without its lowest `cutPx`. */
+export function withoutLowest(graphic: Graphic, cutPx: number): Graphic {
+  const copy = graphic.clone()
+  // A sprite's `height` is the size it is drawn at; without this the whole picture would be squeezed into what is left.
+  if (copy instanceof Sprite) copy.sourceView.height *= 1 - cutPx / copy.height
+  copy.height -= cutPx
+  return copy
 }

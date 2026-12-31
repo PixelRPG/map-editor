@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { type Remark, RemarkKind, remarksOn, seamRemarks, walkRemarks } from './checks.ts'
+import { type Remark, RemarkKind, remarksOn, remarksOnTop, seamRemarks, walkRemarks } from './checks.ts'
 import { drawing } from './drawing.ts'
 import { withRows } from './edits.ts'
 
@@ -55,6 +55,28 @@ export default async () => {
       )
       const many = remarksOn(drawing([letters.join('')], greys))
       expect(many.map(({ kind }) => kind)).toStrictEqual([RemarkKind.ManyColours])
+    })
+
+    await it('tells only what the last change brought', async () => {
+      const speck = withRows(ball, { 3: 'obbwbbbo' })
+      expect(remarksOn(speck, speck)).toStrictEqual([])
+      const second = remarksOn(withRows(speck, { 5: 'obbpbbbo' }), speck)
+      expect(texts(second)).toStrictEqual([
+        '1 pixel all alone among others: row 5, column 3.',
+        'b and p look like one colour: #5a8ad6 and #5a8ad8.',
+      ])
+      expect(remarksOn(ball, speck)).toStrictEqual([])
+    })
+
+    await it('names a colour that vanishes on what lies underneath, only where the two meet', async () => {
+      const dress = drawing(['rrrr', 'rrrr', 'rrrr', 'rrrr'], { r: '#c03040' })
+      const ribbon = drawing(['....', '.xx.', '....', '....'], { x: '#cc3a44', w: '#ffffff' })
+      expect(texts(remarksOnTop(ribbon, dress))).toStrictEqual([
+        'x is hard to see on what lies underneath: row 1, column 1; row 1, column 2.',
+      ])
+      expect(remarksOnTop(withRows(ribbon, { 1: '.ww.' }), dress)).toStrictEqual([])
+      const framed = withRows(ribbon, { 0: '.ww.', 1: 'wxxw', 2: '.ww.' })
+      expect(remarksOnTop(framed, dress)).toStrictEqual([])
     })
 
     await it('finds the seam of a tile that does not fit to itself', async () => {
