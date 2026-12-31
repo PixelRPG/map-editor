@@ -9,10 +9,11 @@ import {
 } from '@pixelrpg/engine'
 
 import { conditionCan } from '../condition-can.ts'
+import { isDoor } from './door-lock.ts'
 import { cellOf, type ReachThing, type ReachWorld } from './reach-world.ts'
 import { type Walked, walk } from './walk.ts'
 
-/** A gate that is open only while somebody stands on a plate, and shuts as they step off it. */
+/** A gate or a door that is open only while somebody stands on a plate, and shuts as they step off it. */
 export interface HeldGate {
   readonly gate: ReachThing
   /** The plate that holds it, the nearest where one of several does. */
@@ -47,7 +48,7 @@ type SetFlag = Extract<ActionData, { type: 'set-flag' }>
 const isSetFlag = (action: ActionData): action is SetFlag => action.type === 'set-flag'
 
 /** Values of a flag that last for as long as somebody stands on `plate`. */
-interface Hold {
+export interface Hold {
   readonly plate: ReachThing
   readonly flag: string
   readonly value: FlagValue
@@ -63,6 +64,7 @@ interface Hold {
  * once, a condition this cannot read, and a plate right beside it, for whoever
  * steps from it into the gate stands in it as it shuts. So does everybody else
  * who walks, be it a friend or an enemy: where one could come by, nothing is certain.
+ * Doors are asked in another way (`heldDoors`).
  */
 export function heldGates(world: ReachWorld): HeldGate[] {
   const holds = holdsOf(world)
@@ -70,7 +72,7 @@ export function heldGates(world: ReachWorld): HeldGate[] {
   const loose = looseValues(world, holds)
   const hasWalkers = whereSomebodyWalks(world)
   return world.things.flatMap((gate) => {
-    if (!gate.isGate || gate.presence || gate.roams || gate.place.mapId === null) return []
+    if (!gate.isGate || isDoor(gate) || gate.presence || gate.roams || gate.place.mapId === null) return []
     const held = needed(gate, holds, loose)
     if (held.length === 0 || held.some(({ plate }) => tilesBetween(plate, gate) <= 1)) return []
     // Nobody stands on a map the heroes are not on.
@@ -111,16 +113,16 @@ function leadsFurther(world: ReachWorld, open: Walked, shut: Walked, gate: Reach
   return false
 }
 
-const tileOf = ({ place, tileX, tileY }: ReachThing): string => `${place.mapId} ${tileX} ${tileY}`
+export const tileOf = ({ place, tileX, tileY }: ReachThing): string => `${place.mapId} ${tileX} ${tileY}`
 
 /** How many steps it is from one to the other, also slanting ones; endless to another map. */
-function tilesBetween(plate: ReachThing, gate: ReachThing): number {
+export function tilesBetween(plate: ReachThing, gate: ReachThing): number {
   if (plate.place.mapId !== gate.place.mapId) return Number.POSITIVE_INFINITY
   return Math.max(Math.abs(plate.tileX - gate.tileX), Math.abs(plate.tileY - gate.tileY))
 }
 
 /** The plates that are a step onto a tile and, on the same tile, a step off it that takes the same back at once. */
-function holdsOf({ things, ownFlags }: ReachWorld): Hold[] {
+export function holdsOf({ things, ownFlags }: ReachWorld): Hold[] {
   const byTile = Map.groupBy(
     things.filter(({ place }) => place.mapId !== null),
     tileOf,

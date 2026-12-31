@@ -21,7 +21,7 @@ export interface Tool {
   readonly isReading: boolean
   /** A call of a tool that changes the game which does not: it is answered while the game is open elsewhere. */
   onlyReads?(input: unknown): boolean
-  /** A call that changes the game by {@link GameOnDisk.forFigure}, which can be done while the game is open elsewhere. */
+  /** A call that asks for the game itself, by {@link GameOnDisk.forFigure}, which can be done while it is open elsewhere. */
   isForFigure?(input: unknown): boolean
   /** JSON schema of what it takes. */
   readonly input: Readonly<Record<string, unknown>>

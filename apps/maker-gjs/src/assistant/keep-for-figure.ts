@@ -12,6 +12,7 @@ import { listCharacterViewModels } from '../services/cast-controller-view-model.
 import { type FigureDeed, type FigureOutcome, readDeed, writtenDeed } from '../services/figure-door.ts'
 import type { FigurePictures, FigureStep } from '../services/figure-pictures.ts'
 import { NumberedFiles } from './numbered-files.ts'
+import type { DrawnOver } from './keep-instead.ts'
 import type { Paper } from './papers.ts'
 import { sideNotes, usualFrames, usualSteps } from './raised-arms.ts'
 import { type Answer, Refusal } from './tool.ts'
@@ -24,10 +25,10 @@ export interface KeptDeed {
   readonly back: string
 }
 
-/** The last pictures the assistant gave figures of a game, beside the game. */
-export class KeptPictures extends NumberedFiles<KeptDeed> {
+/** The last pictures the assistant gave figures of a game, or drew over others, beside the game. */
+export class KeptPictures extends NumberedFiles<KeptDeed | DrawnOver> {
   protected readonly letter = 'k'
-  protected readonly kind = { name: 'step with pictures', madeBy: '"keep_picture" with a figure' }
+  protected readonly kind = { name: 'step with pictures', madeBy: '"keep_picture" with "figure" or "instead_of"' }
 }
 
 const STEP_MS = 200
@@ -49,9 +50,8 @@ export async function keptForFigure(bench: Workbench, paper: Paper, id: string):
   return { text: text.join('\n') }
 }
 
-/** Takes back what was `done` as `name`. */
-export async function pictureStepBack(bench: Workbench, name: string): Promise<Answer> {
-  const { why, back } = bench.kept.find(name)
+/** Takes back what a figure got as `name`. */
+export async function figureStepBack(bench: Workbench, { why, back }: KeptDeed, name: string): Promise<Answer> {
   const deed = readDeed(back)
   if (!deed) throw new Refusal(`"${name}" cannot be read any more.`)
   // Read before they are gone, to give them back once more.

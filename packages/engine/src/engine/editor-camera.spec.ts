@@ -15,12 +15,14 @@ function rig(tileX: number, tileY: number) {
   }
   const thing = { id: 'lost', layerId: 'l', tileX, tileY, defId: 'd' }
   const mapData = { tileWidth: 16, tileHeight: 16, columns: 40, rows: 40, objectPlacements: [thing] }
-  const scene = { camera, mapResource: { mapData }, actors: [], world: { entityManager: { entities: [] } } }
-  const editor = new EditorCamera(
-    { screen: { resolution: { width: 160, height: 160 } } } as unknown as ExcaliburEngine,
-    () => scene as unknown as MapScene,
-  )
-  return { editor, moves, at: () => ({ x: camera.pos.x, y: camera.pos.y }), zoom: () => camera.zoom }
+  const engine = { screen: { resolution: { width: 160, height: 160 } } }
+  const world = { entityManager: { entities: [] } }
+  const scene = { engine, camera, mapResource: { mapData }, actors: [], entities: [], world }
+  const editor = new EditorCamera(engine as unknown as ExcaliburEngine, () => scene as unknown as MapScene)
+  const moveTo = (x: number, y: number) => {
+    camera.pos = new Vector(x, y)
+  }
+  return { editor, moves, moveTo, at: () => ({ x: camera.pos.x, y: camera.pos.y }), zoom: () => camera.zoom }
 }
 
 /** The zoom and the place a map of so many tiles opens with, in a window with 70 pixels of buttons on top. */
@@ -67,18 +69,40 @@ export default async () => {
   })
 
   await describe('a map that opens at a spot', async () => {
-    await it('has it in the middle, as large as asked', async () => {
+    const middle = { x: 80, y: 80 }
+
+    await it('has it where it was in the window, as large as asked', async () => {
       const { editor, at, zoom } = rig(1, 1)
-      expect(editor.openAtSpot({ x: 200, y: 360, zoom: 2 })).toBe(true)
-      expect([at(), zoom()]).toStrictEqual([{ x: 200, y: 360 }, 2])
+      expect(editor.openAtSpot({ x: 200, y: 360, zoom: 2, at: { x: 100, y: 20 } }, false)).toBe(true)
+      expect([at(), zoom()]).toStrictEqual([{ x: 190, y: 390 }, 2])
+      editor.beforeFrame(500)
+      expect(at()).toStrictEqual({ x: 190, y: 390 })
+      editor.openAtSpot({ x: 320, y: 320, zoom: 99, at: middle }, false)
+      expect(zoom()).toBe(8)
     })
 
-    await it('shows nothing beside the map for a spot at its edge, and no zoom out of range', async () => {
-      const { editor, at, zoom } = rig(1, 1)
-      editor.openAtSpot({ x: 0, y: 640, zoom: 1 })
+    await it('glides away from what lies beside the map, or is there at once', async () => {
+      const { editor, at } = rig(1, 1)
+      const edge = { x: 0, y: 640, zoom: 1, at: middle }
+      editor.openAtSpot(edge, false)
+      expect(at()).toStrictEqual({ x: 0, y: 640 })
+      editor.beforeFrame(50)
+      const { x, y } = at()
+      expect([x > 0 && x < 80, y > 560 && y < 640]).toStrictEqual([true, true])
+      editor.beforeFrame(150)
       expect(at()).toStrictEqual({ x: 80, y: 560 })
-      editor.openAtSpot({ x: 320, y: 320, zoom: 99 })
-      expect(zoom()).toBe(8)
+      editor.openAtSpot(edge, true)
+      expect(at()).toStrictEqual({ x: 80, y: 560 })
+    })
+
+    await it('stops gliding for whoever moves the map', async () => {
+      const { editor, at, moveTo } = rig(1, 1)
+      editor.openAtSpot({ x: 0, y: 640, zoom: 1, at: middle }, false)
+      editor.beforeFrame(50)
+      moveTo(300, 200)
+      editor.beforeFrame(50)
+      editor.beforeFrame(50)
+      expect(at()).toStrictEqual({ x: 300, y: 200 })
     })
   })
 

@@ -311,12 +311,6 @@ msgstr[0] "%d weitere Figur"
 msgstr[1] "%d weitere Figuren"
 
 #, javascript-format
-msgid "%d more gate is like that."
-msgid_plural "%d more gates are like that."
-msgstr[0] "%d anderes Tor ist auch so."
-msgstr[1] "%d andere Tore sind auch so."
-
-#, javascript-format
 msgid "%d more has no round to walk yet"
 msgid_plural "%d more have no round to walk yet"
 msgstr[0] "%d weitere Figur hat noch keine Runde"
@@ -957,6 +951,10 @@ msgstr "%s: Hier geht es um eine Antwort, die es nicht mehr gibt"
 msgid "%s: it asks for somebody who is gone"
 msgstr "%s: fragt nach jemandem, den es nicht mehr gibt"
 
+#, javascript-format
+msgid "%s: it leads beyond the edge of a map"
+msgstr "%s: Es führt über den Rand einer Karte hinaus"
+
 #. Translators: %s is the name of a thing, a scene or a task that asks whether the player has enough coins.
 #, javascript-format
 msgid "%s: it waits for coins, but there are none"
@@ -965,6 +963,10 @@ msgstr "%s: wartet auf Münzen, aber es gibt keine"
 #, javascript-format
 msgid "%s: it waits for somebody who is on no map"
 msgstr "%s: Hier wird auf jemanden gewartet, der auf keiner Karte steht"
+
+#, javascript-format
+msgid "%s: it waits for something that never happens"
+msgstr "%s: Es wartet auf etwas, das nie passiert"
 
 #. Translators: %s is the name of a thing, a scene or a task, %d how many people play together, 2 or more.
 #, javascript-format
@@ -1092,8 +1094,8 @@ msgstr "Ein Speer trifft Dinge einen Schritt weiter weg, braucht aber länger zw
 msgid "A square patch and four corner pieces."
 msgstr "Ein quadratisches Feld und vier Eckteile."
 
-msgid "A step in it is about a thing that was removed. The game skips that step."
-msgstr "Ein Schritt darin braucht ein Ding, das entfernt wurde. Das Spiel lässt ihn aus."
+msgid "A step in it needs something that was removed. The game skips that step."
+msgstr "Ein Schritt darin braucht etwas, das entfernt wurde. Das Spiel lässt ihn aus."
 
 msgid "A sword or tool to pick up. In the hand it makes your hero stronger."
 msgstr "Ein Schwert oder Werkzeug zum Aufheben. In der Hand macht es deine Spielfigur stärker."
@@ -1573,6 +1575,9 @@ msgstr "Käfer mit drei Brettern"
 msgid "Beetle with two planks"
 msgstr "Käfer mit zwei Brettern"
 
+msgid "Begin a shape, and end it"
+msgstr "Eine Form beginnen und beenden"
+
 msgid "Begins at the start of the map and goes where you send it."
 msgstr "Beginnt am Start der Karte und geht, wohin du sie schickst."
 
@@ -1674,6 +1679,9 @@ msgstr "Eckblöcke unten rechts"
 
 msgid "Bowl bowls soup"
 msgstr "Schüssel Schüsseln Schale Suppe"
+
+msgid "Box"
+msgstr "Kasten"
 
 msgid "Boy with a flute"
 msgstr "Junge mit Flöte"
@@ -2729,6 +2737,9 @@ msgstr "Frisiertisch mit Schublade"
 msgid "Drop chance"
 msgstr "Chance auf Beute"
 
+msgid "Drop the shape you began"
+msgstr "Die begonnene Form verwerfen"
+
 msgid "Drops it"
 msgstr "Lässt ihn fallen"
 
@@ -3151,6 +3162,12 @@ msgstr "Obst Apfel Äpfel Frucht Früchte Gemüse"
 msgid "Fruit stall"
 msgstr "Obststand"
 
+msgid "Full box"
+msgstr "Voller Kasten"
+
+msgid "Full circle"
+msgstr "Voller Kreis"
+
 msgid "Full light"
 msgstr "Volles Licht"
 
@@ -3485,6 +3502,9 @@ msgstr "Igel"
 
 msgid "Height"
 msgstr "Höhe"
+
+msgid "Held: all sides equally long"
+msgstr "Gehalten: alle Seiten gleich lang"
 
 msgid "Help"
 msgstr "Hilfe"
@@ -4146,6 +4166,9 @@ msgstr "Wie die Spielfigur"
 #, javascript-format
 msgid "Like the hero from then on: %s."
 msgstr "Von da an wie die Spielfigur: %s."
+
+msgid "Line"
+msgstr "Linie"
 
 #, javascript-format
 msgid "Line %d"
@@ -4827,6 +4850,11 @@ msgstr "Kein Klang"
 msgid "No start map"
 msgstr "Keine Startkarte"
 
+#. Translators: %s is something the game remembers, like “Bridge is up”.
+#, javascript-format
+msgid "No step in the game remembers “%s”. Add one that does, or pick something else there."
+msgstr "Kein Schritt im Spiel merkt sich „%s“. Füge so einen Schritt ein, oder wähle dort etwas anderes."
+
 #. * The way in words, or that there is none yet.
 msgid "No steps yet"
 msgstr "Noch keine Schritte"
@@ -5312,8 +5340,8 @@ msgid "On %s. It starts by itself and goes to the same map, where it starts agai
 msgstr "Auf %s. Es startet von selbst und führt zur selben Karte, wo es von Neuem startet."
 
 #, javascript-format
-msgid "On %s. One alone cannot do both. Let more play under Rules, or let the gate stay open."
-msgstr "Auf %s. Einer allein kann nicht beides. Lass unter Regeln mehr mitspielen, oder lass das Tor offen bleiben."
+msgid "On %s. One alone cannot do both. Let more play under Rules, or let it stay open."
+msgstr "Auf %s. Einer allein kann nicht beides. Lass unter Regeln mehr mitspielen, oder mach, dass es offen bleibt."
 
 #, javascript-format
 msgid "On %s. The hero cannot get out there. Choose again where it leads."
@@ -6524,6 +6552,9 @@ msgstr "Station setzen"
 msgid "Settings (JSON)"
 msgstr "Einstellungen (JSON)"
 
+msgid "Shapes"
+msgstr "Formen"
+
 msgid "Share again"
 msgstr "Wieder teilen"
 
@@ -7060,6 +7091,9 @@ msgstr "Eine Zeichnung nehmen …"
 msgid "Take a shade of this colour"
 msgstr "Eine Stufe dieser Farbe nehmen"
 
+msgid "Take a shape, and again for the next one"
+msgstr "Eine Form nehmen, noch einmal für die nächste"
+
 msgid "Take it out of these places first:"
 msgstr "Nimm sie zuerst an diesen Stellen heraus:"
 
@@ -7482,6 +7516,9 @@ msgstr "Die Spielfigur schwimmt im Wasser"
 msgid "The hero walks over what lies below, even over water or a wall."
 msgstr "Die Spielfigur läuft über alles, was darunter liegt, auch über Wasser oder eine Wand."
 
+msgid "The hero would be gone there. Choose again where it leads."
+msgstr "Dort wäre die Spielfigur weg. Wähle neu, wohin es führt."
+
 msgid "The languages your game's words are written in."
 msgstr "Die Sprachen, in denen die Wörter deines Spiels geschrieben sind."
 
@@ -7787,8 +7824,8 @@ msgstr "Diese beiden Türen führen nirgendwohin mehr"
 msgid "These words stay as they are, on to the next text"
 msgstr "Diese Worte bleiben so, weiter zum nächsten Text"
 
-msgid "They are on different maps, and all who share a screen go through a door together. Let the gate stay open."
-msgstr "Sie sind auf verschiedenen Karten, und wer sich einen Bildschirm teilt, geht zusammen durch eine Tür. Lass das Tor offen bleiben."
+msgid "They are on different maps, and all who share a screen go through a door together. Let it stay open."
+msgstr "Sie sind auf verschiedenen Karten, und wer sich einen Bildschirm teilt, geht zusammen durch eine Tür. Mach, dass es offen bleibt."
 
 msgid "They made"
 msgstr "Hat gemacht"
@@ -9747,12 +9784,12 @@ msgstr "„%1$s“ ist noch nicht erledigt"
 msgid "“%1$s” is not true"
 msgstr "„%1$s“ stimmt nicht"
 
-#. Translators: %1$s is a gate, %2$s is the plate one stands on to open it.
+#. Translators: %1$s is a gate or a door, %2$s is the plate one stands on to open it.
 #, javascript-format
 msgid "“%1$s” is only open while somebody stands on “%2$s”"
 msgstr "„%1$s“ ist nur offen, solange jemand auf „%2$s“ steht"
 
-#. Translators: %1$s is a gate, %2$s is the plate one stands on to open it.
+#. Translators: %1$s is a gate or a door, %2$s is the plate one stands on to open it.
 #, javascript-format
 msgid "“%1$s” is too far from “%2$s”"
 msgstr "„%1$s“ ist zu weit weg von „%2$s“"

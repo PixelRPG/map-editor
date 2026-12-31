@@ -12,7 +12,7 @@ import { somebodyNew } from './newcomer.ts'
 import { readStates } from './states.ts'
 import { amountsOf } from './step-words.ts'
 import { aboutOf, blocks, looks, onlyWhile, talk, type Traits, withPart, withTraits } from './traits.ts'
-import type { ChangeKind } from './work.ts'
+import { A_NEW_NAME, type ChangeKind } from './work.ts'
 
 const STARTS: Readonly<Record<string, { readonly on: TriggerMode; readonly once?: true }>> = {
   press: { on: 'action-button' },
@@ -81,6 +81,7 @@ export const THING: Traits<EntityDefinition> = {
 
 /** Something new. */
 export const thing: ChangeKind = {
+  itself: A_NEW_NAME,
   fields: { ...aboutOf(THING), at: 'where it is, ["map", column, row], or a list of such places' },
   example: {
     thing: 'Old chest',

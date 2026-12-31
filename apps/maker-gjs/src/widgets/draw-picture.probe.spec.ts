@@ -201,7 +201,7 @@ export default async () => {
           expect(await probe.drawWhere()).toStrictEqual({
             body: 'This picture is in the game 2 times.',
             isCopy: true,
-            names: 'Sugar',
+            names: 'Cup',
             both: [RED, null],
             own: [RED, RED],
           })

@@ -39,6 +39,7 @@ export function presentPictureDialog(parent: Gtk.Widget, options: PictureDialogO
     if (isLeaving) return
     isLeaving = true
     try {
+      page.finish()
       if (await options.onDone(page.changedPictures)) dialog.force_close()
     } finally {
       isLeaving = false

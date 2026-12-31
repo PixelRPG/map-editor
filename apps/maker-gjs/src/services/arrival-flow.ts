@@ -84,14 +84,8 @@ export interface MapChoice extends DoorTargetChoice {
   readonly arrival?: { readonly tile: Tile; readonly facing: DoorFacing }
 }
 
-/**
- * The window-owned pieces of the REDESIGN § 6.2 "Goes to" flow. Every
- * user-facing sentence is a `report*` callback rather than a
- * `showToast(_('…'))` call in here, for the reason
- * `SceneNavigatorContext` documents: a service that imports `gettext`
- * cannot be reached from a spec.
- */
-export interface ArrivalFlowContext {
+/** What the flow asks the maps of the game about doors (`DoorsOfGame`). */
+export interface DoorMaps {
   /** Where the hero can stand next to `tile` of a map; `null` for a map that is gone. */
   standingRoom(mapId: string, tile: Tile): DoorSide | null
   /** Where the door `definition` can be put next to `tile` of a map, once the thing `without` is gone. */
@@ -102,6 +96,16 @@ export interface ArrivalFlowContext {
   wayBackOf(mapId: string, door: DoorInfo): PlacedThing | null
   /** A door on `mapId` that leads to `targetMapId`, once the thing `without` is gone. */
   doorTo(targetMapId: string, mapId: string, without?: string): PlacedThing | null
+}
+
+/**
+ * The window-owned pieces of the REDESIGN § 6.2 "Goes to" flow. Every
+ * user-facing sentence is a `report*` callback rather than a
+ * `showToast(_('…'))` call in here, for the reason
+ * `SceneNavigatorContext` documents: a service that imports `gettext`
+ * cannot be reached from a spec.
+ */
+export interface ArrivalFlowContext {
   /** Take a thing off a map, open or not; the command that did it, or `null`. */
   takeOff(thing: PlacedThing): Command | null
   /** Find the map to answer on, with the map picker if there is a choice; the callback fires only if there is one. */
@@ -165,7 +169,10 @@ export class ArrivalFlow {
   private _pending: PendingPick | null = null
   private _asked = 0
 
-  constructor(private readonly ctx: ArrivalFlowContext) {}
+  constructor(
+    private readonly maps: DoorMaps,
+    private readonly ctx: ArrivalFlowContext,
+  ) {}
 
   /** Whether a map is currently waiting for its arrival tap. */
   get picking(): boolean {
@@ -327,7 +334,7 @@ export class ArrivalFlow {
 
     const old = this._oldWayBack(asker)
     const going = old?.mapId === targetMapId ? old.placement.id : undefined
-    const arrival = asker.question.kind === 'look' ? tapped : this.ctx.freeArrival(targetMapId, tapped, going)
+    const arrival = asker.question.kind === 'look' ? tapped : this.maps.freeArrival(targetMapId, tapped, going)
     const moved = arrival.x !== tapped.x || arrival.y !== tapped.y
     const laid = pending.addDoorBack ? this._placeDoorBack(asker, targetMapId, arrival, going) : null
     const doorBack = laid?.command ?? null
@@ -357,7 +364,7 @@ export class ArrivalFlow {
   ): WayBack | null {
     if (!door || mapId === null) return null
     if (doorBack) return { mapId: targetMapId, placementId: doorBack.payload.placement.id, isNew: true }
-    const there = this.ctx.doorTo(mapId, targetMapId, going)
+    const there = this.maps.doorTo(mapId, targetMapId, going)
     return there && { mapId: targetMapId, placementId: there.placement.id, isNew: false }
   }
 
@@ -377,7 +384,7 @@ export class ArrivalFlow {
   }
 
   private _oldWayBack({ door, mapId }: ArrivalAsker): PlacedThing | null {
-    return door && mapId !== null ? this.ctx.wayBackOf(mapId, door) : null
+    return door && mapId !== null ? this.maps.wayBackOf(mapId, door) : null
   }
 
   /** The door back leads home from where nobody arrives. `isHere`: it is on the open map, where both are one step. */
@@ -413,8 +420,8 @@ export class ArrivalFlow {
   ): { command: PlaceObjectCommand | null; hasRoom: boolean } {
     const noRoom = { command: null, hasRoom: false }
     if (!door || mapId === null) return noRoom
-    const source = this.ctx.standingRoom(mapId, door.tile)
-    const beside = this.ctx.doorRoom(targetMapId, arrival, door.definition, going)
+    const source = this.maps.standingRoom(mapId, door.tile)
+    const beside = this.maps.doorRoom(targetMapId, arrival, door.definition, going)
     const plan = source && beside && planDoorBack({ source, arrival: beside, facing: door.teleport.facing })
     if (!plan) return noRoom
     const definition: EntityDefinition = {

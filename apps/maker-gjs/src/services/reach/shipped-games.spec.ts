@@ -4,6 +4,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from '@gjsify/unit'
 import type { GameProjectData, MapData, MapResource, SpriteSetData } from '@pixelrpg/engine'
 
+import { flagsNeverSet } from '../flags-never-set.ts'
+import { leadBeyond } from '../leads-beyond.ts'
 import { atOnce } from './can-be-finished.ts'
 import { forSeveral, NOTHING_FOR_SEVERAL } from './for-several.ts'
 import { readWorld } from './reach-world.ts'
@@ -60,6 +62,17 @@ export default async () => {
       const wrong = IDS.filter((id) => {
         const world = atOnce(readWorld(read(id)))
         return !world || atOnce(startShutIn(world)) !== null
+      })
+      expect(wrong).toStrictEqual([])
+    })
+
+    await it('have nobody who waits for what never happens, and nothing that leads beyond a map', async () => {
+      const wrong = IDS.flatMap((id) => {
+        const { project, maps } = read(id)
+        const input = { project, maps: maps.map(({ mapData }) => mapData), characterIds: [] }
+        return [...flagsNeverSet(input).map(({ asker }) => asker), ...leadBeyond(input)].map(
+          ({ ownerName }) => ownerName,
+        )
       })
       expect(wrong).toStrictEqual([])
     })

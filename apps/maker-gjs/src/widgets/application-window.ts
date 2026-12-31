@@ -9,23 +9,18 @@ import {
   type AgentMapData,
   ASSISTANT_PEER_ID,
   chosenLocale,
-  boundsOf,
   buildAgentMapData,
   BUILT_IN_GAME_SYSTEMS,
   createMapEditorDataOp,
-  drawnSteps,
   effectiveGameSystems,
   gameSystemUses,
-  type EntityDefinition,
   type EditorTool,
   isCharacterEntity,
   isLayerPlane,
   type LayerData,
   type LayerPlane,
   isMapMood,
-  type MapMood,
   isPieceStamp,
-  type MapResource,
   playersOf,
   type ObjectPlacement,
   resolvePlacementDefinition,
@@ -37,28 +32,18 @@ import {
   type SpriteSetData,
   tilePropertiesAt,
   type TileStamp,
-  boundsAfter,
-  type SideChange,
   type SoundKind,
-  RemoveObjectCommand,
 } from '@pixelrpg/engine'
 import {
   AddAnimationDialog,
   animationTitle,
   type ActionMapAsk,
-  type ActionMapQuestion,
   type ActionPlace,
   type AskingPlace,
   type CollaboratorEntry,
   Engine,
   type MapAnswer,
-  mapCaption,
   MapPreview,
-  mapSelectionFacts,
-  type MoodPickerOptions,
-  moodName,
-  presentMoodPicker,
-  presentMusicPicker,
   isWritingOver,
   keepOutOfFields,
   promptRename,
@@ -68,13 +53,10 @@ import {
   SignalScope,
   disposeLastFocus,
   rememberLastFocus,
-  soundDisplayName,
-  type Tile,
   forInput,
   swipePastFields,
   watchInput,
   finishTyping,
-  wayOutOfDoor,
   withoutSizeButtons,
   chooseSoundFile,
   openNamed,
@@ -95,7 +77,7 @@ import { installCastActions } from '../actions/cast-actions.ts'
 import { installConnectionActions } from '../actions/connection-actions.ts'
 import { installEditingActions } from '../actions/editing-actions.ts'
 import { installInspectorActions } from '../actions/inspector-actions.ts'
-import { installMapActions } from '../actions/map-actions.ts'
+import { installSidePanelActions } from '../actions/map-actions.ts'
 import { installObjectActions } from '../actions/object-actions.ts'
 import { installPlaytestActions } from '../actions/playtest-actions.ts'
 import { installProjectActions } from '../actions/project-actions.ts'
@@ -122,15 +104,11 @@ import type { SkinFileProblem } from '../services/skin-import.ts'
 import { CastController } from '../services/cast-controller.ts'
 import { CollabPresenceController } from '../services/collab-presence-controller.ts'
 import { type ActionHome, actionAsker } from '../services/action-asker.ts'
-import { type ArrivalAsker, ArrivalFlow, type DoorInfo, type MapChoice } from '../services/arrival-flow.ts'
 import { keepFocusOutOfToasts } from '../services/toast-focus.ts'
-import { mapsToShowOn, ownerOn } from '../services/walk-places.ts'
-import type { PlacedThing } from '../services/placed-things.ts'
 import { ownOnMaps } from '../services/own-on-maps.ts'
 import { colourForPeer } from '../services/collab-peer-colour.ts'
 import { cannotComeWords, theyWaitWords, waitsWords } from '../services/waiting-words.ts'
-import { doorLeftBehind, doorRoom, doorTo, standingRoom, wayBackOf } from '../services/door-sides.ts'
-import { freeArrival } from '../services/free-arrival.ts'
+import { DoorVerbs } from '../services/door-verbs.ts'
 import type { PlayerOptionsService } from '../services/player-options.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
 import type { CoachMarksService } from '../services/coach-marks.service.ts'
@@ -178,13 +156,14 @@ import { nextLayerDraft } from '../services/layer-draft.ts'
 import { MissingPictures } from '../services/missing-pictures.ts'
 import { MapLists } from '../services/map-lists.ts'
 import { MapPersistenceController } from '../services/map-persistence-controller.ts'
+import { MapSettings } from '../services/map-settings.ts'
 import { MapVerbs } from '../services/map-verbs.ts'
 import { ObjectsController } from '../services/objects-controller.ts'
 import { PlacesOfPeople } from '../services/places-of-people.ts'
 import { countAllGames, loadAllGames } from '../services/all-games.ts'
 import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
-import { buildAtlasWorld, type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
+import { type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
 import { ProjectStore } from '../services/project-store.ts'
 import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
@@ -192,10 +171,8 @@ import { loadRecentProjects } from '../services/recent-projects.ts'
 import { MapPlaces } from '../services/map-places.ts'
 import type { PartRemovalHost } from '../services/part-removal.ts'
 import { placeOnMap, type PlaceOnMapContext } from '../services/place-on-map.ts'
-import { chooseMapMood, turnMoodsOn } from '../services/mood-edit.ts'
+import { turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
-import { roomMap } from '../services/room-behind.ts'
-import { RoomsMade } from '../services/rooms-made.ts'
 import { RunEnding } from '../services/run-ending.ts'
 import { FindController, type FindOrigin, placeOf } from '../services/find-controller.ts'
 import type { CheckupLink } from '../services/game-checkup.model.ts'
@@ -260,22 +237,14 @@ import { presentDeleted } from './deleted-parts-dialog.ts'
 import { DeletedPages } from './deleted-pages.ts'
 import { readGameFacts } from '../services/own-game-files.ts'
 import type { WelcomeView } from './welcome-view.ts'
-import { NewDoorQuestion } from '../services/new-door-question.ts'
 import { NewThingInHand } from '../services/new-thing-in-hand.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
-import { cutCheck } from '../services/map-size.ts'
 import { thingsCalled } from '../services/things-called.ts'
 import { Matter } from '../services/matters.ts'
 import { keepKeyboardPlace } from './keyboard-place.ts'
 import { keepTypingPlace } from './typing-place.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
-import {
-  type DoorRoomOption,
-  type DoorTargetMapOption,
-  presentDoorTargetDialog,
-} from './scene-editor/door-target-dialog.ts'
-import { confirmUsedThingDelete, presentMapDidNotOpen, sizeText } from './world/map-dialogs.ts'
-import { type MapSizeAnswer, presentMapSizeDialog } from './world/map-size-dialog.ts'
+import { confirmUsedThingDelete, presentMapDidNotOpen } from './world/map-dialogs.ts'
 import { presentMoreTilesDialog } from './tiles/more-tiles-dialog.ts'
 import { playSamples } from '../services/own-voice.ts'
 import { MOST_NOISE_SECONDS, MOST_SOUND_MB, type SoundFileProblem } from '../services/sound-file-check.ts'
@@ -688,10 +657,10 @@ export class ApplicationWindow
       // of the arming dies with the scene, but the chrome's does not — so
       // without this, the next map opened would come up wearing the pick
       // banner and nothing would be listening for the tap.
-      this._arrivals.abandon()
+      this._doors.arrivals.abandon()
       // Each of these is about the map that was left.
       this._toasts.settle(Matter.EmptyMap, Matter.ThingInHand, Matter.PieceInHand, Matter.NotErased)
-      this._newDoor.drop()
+      this._doors.newDoor.drop()
       this._disposeEngine()
       this._mapLists.catchUp()
       // The engine is gone; a re-entry starts a fresh MapScene in editor
@@ -739,7 +708,7 @@ export class ApplicationWindow
     // walked through a door by the engine are the same relocation to a
     // peer, and the router only sees the first of the two.
     setScene: (scene) => {
-      this._newDoor.drop()
+      this._doors.newDoor.drop()
       this._scene_editor_view.setScene(scene)
       this._listMemory.use('maps', scene.id)
       this._broadcastPlace()
@@ -782,10 +751,7 @@ export class ApplicationWindow
     friend: () => this._friendNow(),
     leaveMap: () => this._leaveMap(),
     worldShown: () => this._deletedPages.refresh(),
-    listShown: () => {
-      this._refreshMusicName()
-      this._refreshMoodName()
-    },
+    listShown: () => this._mapSettings.say(),
     mapsChanged: ({ added }) => {
       this._mapVerbs.refresh()
       // Whoever made it is on it already.
@@ -803,90 +769,41 @@ export class ApplicationWindow
     visitors: (mapId) => this._placesOfPeople.namesOnMap(mapId),
     reportDeleted: (name, offer) => this.reportDeleted(name, offer),
   })
-  /**
-   * REDESIGN § 6.2's "Goes to" flow: the picker, the trip to the target
-   * map in pick mode, the optional door back, the trip home and the
-   * write. The flow is a service so none of that sequencing
-   * lives in this window; what stays here is what only the
-   * window has — the dialog, the navigator, the live map data and the
-   * toast surface.
-   */
-  private readonly _arrivals = new ArrivalFlow({
-    standingRoom: (mapId, tile) => this._roomOn(mapId, (map, library) => standingRoom(map, library, tile)),
-    doorRoom: (mapId, tile, definition, without) =>
-      this._roomOn(mapId, (map, library) => doorRoom(map, library, tile, definition, without)),
-    freeArrival: (mapId, tile, without) =>
-      this._roomOn(mapId, (map, library) => freeArrival(map, library, tile, without)) ?? tile,
-    wayBackOf: (mapId, door) => this._loadedDoorBack(mapId, door),
-    doorTo: (targetMapId, mapId, without) => this._doorTo(targetMapId, mapId, without),
-    takeOff: (thing) => this._projectStore.takeOffMap(thing),
-    askForMap: ({ mapId, question, door, home }, onChoose) => {
-      const project = this._loadedProject
-      if (!project) return
-      if (question.kind !== 'arrival') return this._askWhichMap(home, question, onChoose)
-      presentDoorTargetDialog(
-        this,
-        {
-          maps: this._doorTargetOptions().map((map) => {
-            if (!door || mapId === null || map.id === mapId) return map
-            const old = this._loadedDoorBack(mapId, door)
-            const there = this._doorTo(mapId, map.id, old?.mapId === map.id ? old.placement.id : undefined)
-            return { ...map, wayBack: there?.name ?? null }
-          }),
-          projectResource: project.resource,
-          currentTargetMapId: question.targetMapId,
-          doorBack: !door ? 'none' : mapId !== null && this._wayOut(mapId, door) ? 'offered' : 'no-room',
-          room: door && mapId !== null ? this._roomOption(mapId, door, onChoose) : null,
-        },
-        onChoose,
-        (choose) => void this._mapVerbs.presentNew(choose),
-      )
-    },
-    // `open` and not the engine's `map-loaded`: that event fires before
-    // the inspector is populated, so a flow resuming on it would read
-    // the map it just left.
-    openMap: (mapId, onReady) => this._scenes.open(mapId, onReady),
-    armPick: (request) => this._engineCtl.engine?.excalibur?.armArrivalPick(request),
-    armWay: (way) =>
-      this._engineCtl.engine?.excalibur?.armWay(
-        way && {
-          askId: way.askId,
-          preview: { ownerId: way.ownerId, walks: way.question.walks, flags: way.question.flags },
-          start: null,
-          before: [],
-        },
-      ),
-    drawnSteps: () => {
-      const draft = this._engineCtl.engine?.excalibur?.getPendingWay()
-      return draft ? drawnSteps(draft) : []
-    },
-    undoWay: () => void this._engineCtl.engine?.excalibur?.undoWay(),
-    showWay: ({ who }, did) => {
-      this._scene_editor_view.showWay(who, did)
-      this._refreshHistory()
-    },
-    setPicking: (question) => {
-      this._scene_editor_view.setPicking(question)
-      this._refreshHistory()
-    },
-    placeInline: (definition, tile) => this._scene_editor_view.placeInlineObject(definition, tile),
-    joinNewestStep: (mapId, command) => this._engineCtl.engine?.excalibur?.joinNewestStep(mapId, command),
-    reportMade: (mapId, isSet) => {
-      const step = isSet ? this._engineCtl.engine?.excalibur?.nextStep('undo') : null
-      if (!step) {
-        this._projectStore.removeMap(mapId)
-        this._toasts.showToast(_('Could not set where this door leads'))
-        return
-      }
-      this._roomsMade.made(step, mapId)
-      this._toasts.offer(_('There is a room behind this door now.'), _('Open the room'), () => this._scenes.open(mapId))
-    },
-    reportDoorBackFailed: (hasRoom) =>
-      this._toasts.showToast(
-        hasRoom
-          ? _('No door back: every layer there is locked or hidden')
-          : _('No room for a door back — place it by hand'),
-      ),
+  private readonly _mapSettings: MapSettings = new MapSettings({
+    window: this,
+    store: this._projectStore,
+    scenes: this._scenes,
+    places: this._places,
+    toasts: this._toasts,
+    atlas: () => this._atlas_view,
+    mapView: () => this._scene_editor_view,
+    page: () => this._router.currentView,
+    selected: () => this._mapVerbs.selected,
+    isTestRunOn: () => this._isTestRunOn(),
+    finishStroke: () => this._engineCtl.engine?.excalibur?.finishStroke(true),
+  })
+  private readonly _doors: DoorVerbs = new DoorVerbs({
+    window: this,
+    store: this._projectStore,
+    scenes: this._scenes,
+    toasts: this._toasts,
+    mapVerbs: this._mapVerbs,
+    mapLists: this._mapLists,
+    engine: () => this._engineCtl.engine?.excalibur ?? null,
+    mapView: () => this._scene_editor_view,
+    isFullView: () => this._fullView,
+    refreshHistory: () => this._refreshHistory(),
+    select: (placementId) => this._selectPlacement(placementId),
+    focusPlacement: (mapId, placementId) => this._focusPlacement(mapId, placementId),
+    collectPaintedTiles: (mapId) => void this._collectPaintedTiles(mapId),
+    // Not now: the stroke that put it down is still being drawn.
+    emptyTheHand: () =>
+      this._afterFrame(() => {
+        // It lies there now: too late to leave anything out of it.
+        this._toasts.settle(Matter.PieceInHand)
+        this._putToolAway()
+      }),
+    offerStepBack: (message) => this._offerStepBack(message),
   })
 
   /** Undo and redo belong to the map, and undo to the way of a walk while one is drawn. */
@@ -897,97 +814,9 @@ export class ApplicationWindow
     this._actions?.redo.set_enabled(!drawing && engine?.nextStep('redo') != null)
   }
 
-  /** The map a walk or a place is shown on: the one it is on, or the one somebody picks of several. */
-  private _askWhichMap(
-    home: ActionHome | undefined,
-    question: Exclude<ActionMapQuestion, { kind: 'arrival' }>,
-    onChoose: (choice: MapChoice) => void,
-  ): void {
-    const project = this._loadedProject
-    if (!project || !home) return
-    const maps = [...project.resource.maps.values()].flatMap(({ mapData }) => (mapData ? [mapData] : []))
-    const choose = (targetMapId: string): void =>
-      onChoose({
-        targetMapId,
-        addDoorBack: false,
-        ownerId: ownerOn(
-          home,
-          maps.find(({ id }) => id === targetMapId),
-        ),
-      })
-    const known = mapsToShowOn(home, question, maps)
-    const offered = this._doorTargetOptions().filter(({ id }) => known.length === 0 || known.includes(id))
-    if (offered.length === 1) {
-      choose(offered[0].id)
-      return
-    }
-    presentDoorTargetDialog(
-      this,
-      {
-        maps: offered,
-        projectResource: project.resource,
-        currentTargetMapId: null,
-        doorBack: 'none',
-        title: _('On which map?'),
-      },
-      ({ targetMapId }) => choose(targetMapId),
-      null,
-    )
-  }
-
-  private _roomOn<T>(mapId: string, look: (map: MapResource, library: EntityDefinition[]) => T): T | null {
-    const resource = this._loadedProject?.resource
-    const map = resource?.maps.get(mapId)
-    return map?.mapData ? look(map, resource?.data?.entityLibrary ?? []) : null
-  }
-
-  private _loadedDoorBack(mapId: string, door: DoorInfo): PlacedThing | null {
-    return wayBackOf({ mapId, ...door }, this._loadedProject?.resource.maps.get(door.teleport.targetMapId ?? ''))
-  }
-
-  private _doorTo(targetMapId: string, mapId: string, without?: string): ReturnType<typeof doorTo> {
-    return this._roomOn(mapId, (map, library) => doorTo(targetMapId, map, library, without))
-  }
-
-  private _wayOut(mapId: string, { tile, teleport }: DoorInfo): ReturnType<typeof wayOutOfDoor> {
-    const room = this._roomOn(mapId, (map, library) => standingRoom(map, library, tile))
-    return room && wayOutOfDoor(room, teleport.facing)
-  }
-
   private _collectPaintedTiles(mapId: string): boolean | undefined {
     return this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId)?.syncShadowToMapData()
   }
-
-  private _roomFor(mapId: string, door: DoorInfo): ReturnType<SceneEditorView['roomFor']> {
-    // The walls around the door say which room it is, and they can be painted a moment ago.
-    this._collectPaintedTiles(mapId)
-    return this._scene_editor_view.roomFor(door)
-  }
-
-  /** "Make a room inside" for a door of the open map; `null` where the hero could not come back out. */
-  private _roomOption(mapId: string, door: DoorInfo, onChoose: (choice: MapChoice) => void): DoorRoomOption | null {
-    const out = this._wayOut(mapId, door)
-    const offer = out && this._roomFor(mapId, door)
-    if (!offer) return null
-    const { room, paintable, belongs } = offer
-    const make = (): void => {
-      const made = this._projectStore.addMap(_(room.name), (id, name, slot) =>
-        roomMap(offer, { definition: door.definition, mapId, out }, { id, name, slot, layerName: _('Ground') }),
-      )
-      if (!made) return
-      void this._mapLists.ready.then(() =>
-        onChoose({ targetMapId: made, addDoorBack: false, arrival: { tile: room.arrival, facing: 'up' } }),
-      )
-    }
-    return { about: _(room.about), picture: paintable, isFirst: belongs, make }
-  }
-
-  private readonly _roomsMade = new RoomsMade(this._projectStore, (name) =>
-    this._toasts.showToast(
-      // Translators: said after an undo; %s is the name of a map.
-      _('“%s” is still there, because something was changed in it.').replace('%s', () => name),
-    ),
-  )
 
   /** One step back or forward, with the room that came with it, or the thing that was deleted in the Library. */
   private _step<T>(which: 'undo' | 'redo', go: () => T, origin?: string): T {
@@ -995,93 +824,11 @@ export class ApplicationWindow
     // A stroke that is still being drawn is a step of its own and goes first. The assistant leaves it alone.
     if (origin === undefined) this._engineCtl.engine?.excalibur?.finishStroke()
     const step = next(which)
-    if (which === 'redo') this._roomsMade.beforeRedo(step)
+    if (which === 'redo') this._doors.rooms.beforeRedo(step)
     const done = stepWithDeletion(this._projectStore, which, step, go)
-    if (step && next('redo') === step) this._roomsMade.undone(step)
+    if (step && next('redo') === step) this._doors.rooms.undone(step)
     return done
   }
-
-  /** Ask where a door on the open map leads; silent for anything that is no door. */
-  private _askWhereDoorGoes(placementId: string): void {
-    const asker = this._doorAsker(placementId)
-    if (asker) this._arrivals.start(asker)
-  }
-
-  /** A room for this door alone, without the dialog: the message about it said already what there is to choose. */
-  private _makeOwnRoom(placementId: string): void {
-    const asker = this._doorAsker(placementId)
-    if (!asker) return
-    const option = this._roomOption(asker.mapId, asker.door, (choice) => this._arrivals.choose(asker, choice))
-    if (option) option.make()
-    else this._arrivals.start(asker)
-  }
-
-  private _doorAsker(placementId: string): (ArrivalAsker & { mapId: string; door: DoorInfo }) | null {
-    const mapId = this._scenes.currentSceneId
-    const door = this._scene_editor_view.doorAt(placementId)
-    if (!mapId || !door) return null
-    return {
-      mapId,
-      question: { kind: 'arrival', targetMapId: door.teleport.targetMapId ?? null },
-      door,
-      leave: () => {},
-      answer: (answer) =>
-        answer.kind === 'arrival' &&
-        this._scene_editor_view.pointDoorAt(placementId, answer.mapId, answer.tile, answer.facing),
-      comeBack: (then) => {
-        this._selectPlacement(placementId)
-        this._scene_editor_view.reopenSheet()
-        then()
-      },
-      reportCancelled: () => this._toasts.showToast(_('Left the door as it was')),
-      reportSet: (answer, moved, back) => {
-        if (answer.kind !== 'arrival') return
-        const text = moved
-          ? _('Nobody can stand there. The door leads to the nearest free place.')
-          : _('This door now leads to “%s”').replace('%s', () => this._mapNameOf(answer.mapId))
-        if (!back) return this._toasts.showToast(text)
-        const more = back.isNew ? _('A new door there leads back.') : _('A door there leads back already.')
-        this._toasts.offer(`${text.replace(/\.$/, '')}. ${more}`, _('Show me'), () =>
-          this._focusPlacement(back.mapId, back.placementId),
-        )
-      },
-      reportFailed: () => this._toasts.showToast(_('Could not set where this door leads')),
-    }
-  }
-
-  /** Asks about a door as soon as it stands on the map, also about one that came with a piece. */
-  private readonly _newDoor = new NewDoorQuestion({
-    library: () => this._projectStore.data?.entityLibrary ?? [],
-    placementNow: (placementId) => this._scene_editor_view.placementNow(placementId),
-    maps: () => [...(this._loadedProject?.resource.maps.values() ?? [])].flatMap(({ mapData }) => mapData ?? []),
-    hasRoomToOffer: (placementId) => {
-      const mapId = this._scenes.currentSceneId
-      const door = mapId && this._scene_editor_view.doorAt(placementId)
-      return !!door && this._wayOut(mapId, door) !== null && !!this._roomFor(mapId, door)?.belongs
-    },
-    show: (placementId, question) =>
-      question === 'leads-nowhere'
-        ? this._toasts.offer(
-            _('Where does this door lead?'),
-            _('Choose…'),
-            () => this._askWhereDoorGoes(placementId),
-            0,
-          )
-        : this._toasts.offer(
-            // Translators: said after a copy of a house was put down; “the first” is the house it was copied from.
-            _('This door leads into the same room as the first.'),
-            _('Make its own room'),
-            () => this._makeOwnRoom(placementId),
-            0,
-          ),
-    // Not now: the stroke that put it down is still being drawn.
-    emptyTheHand: () =>
-      this._afterFrame(() => {
-        // It lies there now: too late to leave anything out of it.
-        this._toasts.settle(Matter.PieceInHand)
-        this._putToolAway()
-      }),
-  })
 
   private _putToolAway(): void {
     this._actions?.tool.change_state(GLib.Variant.new_string('select'))
@@ -1108,7 +855,7 @@ export class ApplicationWindow
   /** Ask on a map what an action wants to know, wherever its list is. */
   private _askOnMap(home: ActionHome, ask: ActionMapAsk): void {
     const store = this._projectStore
-    this._arrivals.start(
+    this._doors.arrivals.start(
       actionAsker(home, ask, {
         entity: (id) => store.findEntity(id),
         storeEntity: (entity, from) => void store.upsertEntity(entity, 'game', from),
@@ -1503,7 +1250,7 @@ export class ApplicationWindow
       setCursorTile: (tileX, tileY) => this._scene_editor_view.setCursorTile(tileX, tileY),
       setHistoryEnabled: (canUndo, canRedo) => {
         // A friend may edit the map while a way is drawn on it.
-        if (this._arrivals.picking) this._refreshHistory()
+        if (this._doors.arrivals.picking) this._refreshHistory()
         else {
           this._actions?.undo.set_enabled(canUndo)
           this._actions?.redo.set_enabled(canRedo)
@@ -1554,7 +1301,7 @@ export class ApplicationWindow
       mapEdgeDragged: (change) => {
         const mapId = this._scenes.currentSceneId
         // With nothing to lose agreed to, whatever would go is asked about first.
-        if (mapId) this._changeMapSize(mapId, { change, loss: { things: 0, tiles: 0, zones: 0 } })
+        if (mapId) this._mapSettings.resize(mapId, { change, loss: { things: 0, tiles: 0, zones: 0 } })
       },
       selectPlacement: (placementId, quiet) => {
         this._scene_editor_view.highlightPlacement(placementId)
@@ -1575,8 +1322,8 @@ export class ApplicationWindow
         if (done) this._scene_editor_view.roundStopTapped(placementId)
         else this._toasts.showToast(_('Its layer is locked.'))
       },
-      wayTapped: (askId, did) => this._arrivals.wayTapped(askId, did),
-      arrivalPicked: (request) => this._arrivals.arrivalPicked(request),
+      wayTapped: (askId, did) => this._doors.arrivals.wayTapped(askId, did),
+      arrivalPicked: (request) => this._doors.arrivals.arrivalPicked(request),
       setLayerFlag: (layerId, flag, value) => this._scene_editor_view.setLayerFlag(layerId, flag, value),
       refreshLayers: () => this._refreshLayers(),
       endingReached: () => this._gameName.endReached(),
@@ -1594,7 +1341,7 @@ export class ApplicationWindow
         this._firstSteps.commandDone(mapId, command, origin)
         waterHint.commandDone(mapId, command, origin)
         groundOnWater.commandDone(mapId, command, origin)
-        this._newDoor.commandDone(command, { origin, ...how })
+        this._doors.newDoor.commandDone(command, { origin, ...how })
         this._newThing.commandDone(command, origin)
       },
       thingSetOff: (placementId) => this._firstSteps.thingSetOff(placementId),
@@ -1609,7 +1356,7 @@ export class ApplicationWindow
         this._refreshFirstSteps()
         this._projectStore.thingsChanged()
         this._gateKey.thingsChanged()
-        this._newDoor.thingsChanged()
+        this._doors.newDoor.thingsChanged()
         this._somethingChanged()
       },
       // Only a run can switch maps behind the window's back; outside one
@@ -1697,19 +1444,7 @@ export class ApplicationWindow
       this._atlas_view.placeFor(map, this._router.currentView === 'world' ? null : this._scenes.currentSceneId)
     this._projectStore.onFlagCreated = (flag) =>
       this._toasts.showToast(_('The game can remember “%s” now').replace('%s', () => flag.name))
-    this._projectStore.on('map-music-changed', ({ mapId }) => {
-      this._atlas_view.refreshMusic(mapId)
-      this._refreshMusicName()
-    })
-    this._projectStore.on('sounds-changed', () => this._refreshMusicName())
-    // Both change what a mood row says: an area shows the mood of its map, and that moods are off.
-    for (const event of ['map-mood-changed', 'game-systems-changed'] as const) {
-      this._projectStore.on(event, () => {
-        this._atlas_view.refreshMood()
-        this._refreshMoodName()
-        this._scene_editor_view.syncZoneDialog()
-      })
-    }
+    this._mapSettings.start()
     this._scene_editor_view.itemCreator = (name, look) => this._projectStore.createItem(name, look)
     this._scene_editor_view.routineCreator = (name) => this._projectStore.createRoutine(name)
     const soundOptions = () => {
@@ -1944,127 +1679,6 @@ export class ApplicationWindow
     this._refreshFirstSteps()
   }
 
-  /** Which music the open map has, for the menu over it. */
-  private _refreshMusicName(): void {
-    const mapId = this._scenes.currentSceneId
-    if (!mapId) return
-    const id = this._projectStore.mapMusic(mapId)?.soundId ?? ''
-    const { sounds } = this._projectStore.refOptions()
-    this._scene_editor_view.setMusicName(soundDisplayName(sounds ?? [], id, _('Missing sound')))
-  }
-
-  /** `win.map-music`: the list of music for the open map, right over it. */
-  private _presentMapMusic(): void {
-    const mapId = this._scenes.currentSceneId
-    if (!mapId || this._router.currentView !== 'map') return
-    const current = this._projectStore.mapMusic(mapId)?.soundId ?? ''
-    presentMusicPicker(this, this._projectStore.refOptions(), current, (soundId) =>
-      this._chooseMapMusic(mapId, soundId),
-    )
-  }
-
-  private _refreshMoodName(): void {
-    const mapId = this._scenes.currentSceneId
-    if (mapId) this._scene_editor_view.setMoodName(moodName(this._projectStore.mapMood(mapId)))
-  }
-
-  /** `win.map-mood`: over any page, because its pictures show the map. */
-  private _presentMapMood(id: string): void {
-    const project = this._loadedProject
-    const { currentView } = this._router
-    const here = currentView === 'map' ? this._scenes.currentSceneId : null
-    const chosen = currentView === 'world' ? this._mapVerbs.selected?.id : null
-    const mapId = id || here || chosen || this._places.ordered(this._scenes.scenes)[0]?.id
-    const data = mapId ? project?.resource.maps.get(mapId)?.mapData : undefined
-    if (!project || !mapId || !data || this._isTestRunOn()) return
-    const options: MoodPickerOptions = {
-      map: () => ({ resource: project.resource, mapId }),
-      ofZone: false,
-      placeName: () => data.name,
-      onPick: (mood) => {
-        if (this._loadedProject === project) this._chooseMapMood(mapId, mood)
-      },
-    }
-    presentMoodPicker(this, options, this._projectStore.mapMood(mapId))
-  }
-
-  private _chooseMapMood(mapId: string, mood: MapMood | null): void {
-    const made = chooseMapMood(this._projectStore, mapId, mood)
-    if (!made) return
-    // The map one builds on stays bright, and nothing on it says why.
-    if (mood && mood !== 'clear') {
-      // Translators: %s is a mood of a map, such as "Cave".
-      const words = _('You see “%s” when you play. Here it stays bright.')
-      this._toasts.showUndoToast(
-        words.replace('%s', () => moodName(mood)),
-        made.offer,
-      )
-    } else this._toasts.showUndoToast(_('Mood changed'), made.offer)
-  }
-
-  /** `win.map-size`: the open map in the editor, the chosen one on World. */
-  private _presentMapSize(change?: SideChange): void {
-    const project = this._loadedProject
-    const data = project?.resource.data
-    const isOpen = this._router.currentView === 'map'
-    if (isOpen && this._isTestRunOn()) return
-    const mapId = isOpen ? this._scenes.currentSceneId : this._mapVerbs.selected?.id
-    const resource = mapId ? project?.resource.maps.get(mapId) : undefined
-    if (!project || !data || !mapId || !resource?.mapData) return
-    if (isOpen) this._engineCtl.engine?.excalibur?.finishStroke(true)
-    resource.syncShadowToMapData()
-    const map = resource.mapData
-    const check = cutCheck(map, data, this._projectStore.mapDatas())
-    const preview = new MapPreview()
-    void preview.setFromResource(project.resource, mapId)
-    presentMapSizeDialog(this, { name: map.name, map: boundsOf(map), preview, change, check }, (answer) => {
-      if (this._loadedProject === project) this._changeMapSize(mapId, answer)
-    })
-  }
-
-  private _changeMapSize(mapId: string, { change, loss }: MapSizeAnswer): void {
-    const resource = this._loadedProject?.resource.maps.get(mapId)
-    const data = this._loadedProject?.resource.data
-    if (!resource?.mapData || !data) return
-    // Somebody else may have worked on the map meanwhile: never take more than was said.
-    resource.syncShadowToMapData()
-    const bounds = boundsAfter(resource.mapData, change)
-    const now = cutCheck(resource.mapData, data, this._projectStore.mapDatas())(bounds)
-    if (now.block || JSON.stringify(now.loss) !== JSON.stringify(loss)) {
-      this._presentMapSize(change)
-      return
-    }
-    const step = this._projectStore.resizeMap(mapId, bounds)
-    if (!step) {
-      this._toasts.showToast(_('The size stayed as it was.'))
-      return
-    }
-    this._toasts.showUndoToast(
-      _('The map now has %s tiles').replace('%s', () => sizeText(bounds)),
-      {
-        undo: () => {
-          if (this._isTestRunOn()) this._toasts.showToast(_('Stop the game first.'))
-          else if (!this._projectStore.undoResize(mapId, step)) {
-            this._toasts.showToast(_('Somebody has built there since, so it stays.'))
-          }
-        },
-        left: () => this._projectStore.isNewestStep(mapId, step),
-      },
-    )
-  }
-
-  /** Give a map its music, or none with an empty id, and offer the way back. */
-  private _chooseMapMusic(mapId: string, soundId: string): void {
-    const previous = this._projectStore.mapMusic(mapId)
-    const volume = previous?.volume
-    const music = soundId ? { soundId, ...(volume !== undefined ? { volume } : {}) } : null
-    if (!this._projectStore.setMapMusic(mapId, music)) return
-    this._toasts.showUndoToast(_('Music changed'), {
-      undo: () => void this._projectStore.setMapMusic(mapId, previous),
-      left: () => JSON.stringify(this._projectStore.mapMusic(mapId)),
-    })
-  }
-
   /**
    * Write unsaved map edits now. Every way out of a map, or of the app, goes
    * through here. A stroke being drawn is one of them, and may go on after it.
@@ -2179,10 +1793,10 @@ export class ApplicationWindow
       this._mapVerbs.picked(null)
     })
     this.signals.connect(this._atlas_view, 'map-music-changed', (_v: AtlasView, id: string, soundId: string) => {
-      this._chooseMapMusic(id, soundId)
+      this._mapSettings.chooseMusic(id, soundId)
     })
     this.signals.connect(this._atlas_view, 'map-mood-changed', (_v: AtlasView, id: string, mood: string) => {
-      this._chooseMapMood(id, isMapMood(mood) ? mood : null)
+      this._mapSettings.chooseMood(id, isMapMood(mood) ? mood : null)
     })
     this.signals.connect(this._atlas_view, 'map-renamed', (_v: AtlasView, id: string, name: string) => {
       this._projectStore.renameMap(id, name)
@@ -2196,7 +1810,7 @@ export class ApplicationWindow
       this._atlas_view,
       'door-retargeted',
       (_v: AtlasView, mapId: string, placementId: string, targetMapId: string, tileX: number, tileY: number) => {
-        this._retargetDoor(mapId, placementId, targetMapId, { x: tileX, y: tileY })
+        this._doors.retarget(mapId, placementId, targetMapId, { x: tileX, y: tileY })
       },
     )
     // The header switchers and the bottom switcher bar all drive
@@ -2255,7 +1869,7 @@ export class ApplicationWindow
     // One tap deletes, so the answer is the way back.
     this.signals.connect(this._scene_editor_view, 'thing-deleted', (_v: unknown, name: string) => {
       const message = _('Deleted “%s”').replace('%s', () => name)
-      if (!this._offerDoorLeftBehind(message)) this._offerStepBack(message)
+      if (!this._doors.offerLeftBehind(message)) this._offerStepBack(message)
     })
 
     this.signals.connect(this._scene_editor_view, 'zone-deleted', (_v: unknown, name: string) => {
@@ -2273,7 +1887,7 @@ export class ApplicationWindow
     // action, the canvas menu or the Selected page's row) and the pick
     // banner's Cancel.
     this.signals.connect(this._scene_editor_view, 'door-target-requested', (_v: unknown, placementId: string) => {
-      this._askWhereDoorGoes(placementId)
+      this._doors.ask(placementId)
     })
     this.signals.connect(this._scene_editor_view, 'first-steps-help', () => {
       const step = this._shownFirstStep()
@@ -2282,7 +1896,7 @@ export class ApplicationWindow
     this.signals.connect(this._scene_editor_view, 'first-steps-folded', (_v: unknown, folded: boolean) =>
       this._foldFirstSteps(folded),
     )
-    this.signals.connect(this._scene_editor_view, 'pick-cancelled', () => this._arrivals.end())
+    this.signals.connect(this._scene_editor_view, 'pick-cancelled', () => this._doors.arrivals.end())
     this.signals.connect(this._scene_editor_view, 'follow-stopped', () =>
       this._collabPresenceCtl.followParticipant(null),
     )
@@ -2723,7 +2337,7 @@ export class ApplicationWindow
         if (mapId) void drawOnGround(this._projectStore, view, { mapId, cell, picture, isAlone })
       },
       undo: () => {
-        if (this._arrivals.undoTap()) return
+        if (this._doors.arrivals.undoTap()) return
         const step = this._step('undo', () => this._engineCtl.engine?.undo())
         if (step) this._sayStep('undo', step)
       },
@@ -2796,7 +2410,7 @@ export class ApplicationWindow
         this._runEnding.begins()
       },
       setRuntimeMode: (playing, asSeveral) => {
-        if (playing) this._newDoor.drop()
+        if (playing) this._doors.newDoor.drop()
         // The run shows what is being typed, too.
         if (playing) finishTyping(this)
         this._testRun.setPlaying(playing, asSeveral)
@@ -2913,10 +2527,8 @@ export class ApplicationWindow
     })
 
     this._mapVerbs.install(group)
-    installMapActions(group, {
-      presentMapMusic: () => this._presentMapMusic(),
-      presentMapSize: () => this._presentMapSize(),
-      presentMapMood: (id) => this._presentMapMood(id),
+    this._mapSettings.install(group)
+    installSidePanelActions(group, {
       mapSidebarOwner: this._atlas_view.sidebarSplit,
       toggleSidebar: () => {
         const view = this._router.currentView
@@ -2929,7 +2541,7 @@ export class ApplicationWindow
     installConnectionActions(group, {
       openMap: (mapId, then) => this._scenes.open(mapId, then),
       clearDoorTarget: (placementId) => this._scene_editor_view.clearDoorTargetAt(placementId),
-      askWhereDoorGoes: (placementId) => this._askWhereDoorGoes(placementId),
+      askWhereDoorGoes: (placementId) => this._doors.ask(placementId),
       showToast,
     })
 
@@ -3044,32 +2656,6 @@ export class ApplicationWindow
     else game.grab_focus()
   }
 
-  /**
-   * Every map the door could lead to, for the § 6.2 picker.
-   *
-   * The subtitles are the SAME caption the sidebar puts under a
-   * map (`mapCaption` over `mapSelectionFacts`), including the
-   * things count when the Library is in full view — two lists of the
-   * same maps that described them differently would read as two
-   * different sets of maps.
-   *
-   * The door's own map is included: a staircase between two floors
-   * authored as one map is a door to itself.
-   *
-   * Read from the maps as they are now: what World shows is only brought up
-   * to date there, and would count the doors as they were before this one.
-   */
-  private _doorTargetOptions(): DoorTargetMapOption[] {
-    const project = this._loadedProject
-    if (!project) return []
-    const { scenes, teleports } = buildAtlasWorld(project.resource)
-    return scenes.map((scene) => ({
-      id: scene.id,
-      name: scene.name,
-      subtitle: mapCaption(mapSelectionFacts(scene, teleports), { things: this._fullView }),
-    }))
-  }
-
   /** A map's display name for a sentence about it, falling back to its id. */
   private _mapNameOf(mapId: string): string {
     return this._scenes.getScene(mapId)?.name ?? mapId
@@ -3097,32 +2683,6 @@ export class ApplicationWindow
     // Our own Together row names where we are, and nothing else
     // re-renders it when we are the one who moved.
     this._session.refreshTogether()
-  }
-
-  /**
-   * The write behind the atlas's drag-to-connect (REDESIGN.md § 6.2's
-   * expert path): the door `placementId` on `mapId` now leads to
-   * `tile` of `targetMapId`.
-   *
-   * Opens the DOOR's map first and leaves the user there, for the same
-   * reason the connection verbs do: the edit is a command on that map's
-   * own undo stack, and dropping the user back on the atlas would park
-   * an undo entry on a stack they are not looking at.
-   *
-   * No door back is placed. The picker flow offers one because it has
-   * already asked the person two questions and can ask a third; a drag
-   * is one gesture meaning one arrow, and quietly writing a second
-   * placement onto the target map would be an edit nobody asked for.
-   * The way back is a drag from the other side.
-   */
-  private _retargetDoor(mapId: string, placementId: string, targetMapId: string, tile: Tile): void {
-    this._scenes.open(mapId, () => {
-      if (this._scene_editor_view.pointDoorAt(placementId, targetMapId, tile)) {
-        this._toasts.showToast(_('This door now leads to “%s”').replace('%s', () => this._mapNameOf(targetMapId)))
-      } else {
-        this._toasts.showToast(_('Could not set where this door leads'))
-      }
-    })
   }
 
   /** How many can play the open game together; one without a game. */
@@ -3162,14 +2722,16 @@ export class ApplicationWindow
    * `scripts/smoke/drive.py`) and `win.back` — so the header button and
    * `Esc` cannot land in different places.
    *
-   * Centring only, no zoom: the atlas is a `Gtk.Fixed` surface whose
-   * zoom is the card-preview scale the user chose, not a camera.
+   * World keeps the zoom the user chose there; where the map has the same,
+   * it does not move either.
    */
   private _leaveMap(): void {
     this._scene_editor_view.finishRound()
     const sceneId = this._scenes.currentSceneId
+    // The engine goes with the page.
+    const spot = this._engineCtl.engine?.currentMapId === sceneId ? this._engineCtl.engine.getSpot() : null
     this._router.setView('world')
-    if (sceneId) this._atlas_view.focusScene(sceneId)
+    if (sceneId) this._atlas_view.comeBack(sceneId, spot)
   }
 
   /** Open a map at the spot of it somebody looks into in World, else where it was left. */
@@ -4073,37 +3635,6 @@ export class ApplicationWindow
   /** {@link ManyChangedHost} */
   reportManyChanged(message: string, offer: UndoOffer): void {
     this._toasts.showDeleted(message, offer)
-  }
-
-  /**
-   * The way out of a house that was deleted leads onto the grass where it stood,
-   * around every gate. Said now: later nobody can tell it from a way out that is
-   * meant to lead there. `false` when the thing just deleted has left none.
-   */
-  private _offerDoorLeftBehind(message: string): boolean {
-    const engine = this._engineCtl.engine?.excalibur
-    const mapId = this._scenes.currentSceneId
-    const step = engine?.nextStep('undo') ?? null
-    if (!engine || !mapId || !(step instanceof RemoveObjectCommand)) return false
-    const gone = { mapId, placement: step.payload.placement }
-    const store = this._projectStore
-    const left = doorLeftBehind(gone, store.mapDatas(), store.data?.entityLibrary)
-    if (!left) return false
-    const isHere = left.mapId === mapId
-    const more = isHere
-      ? _('The other door still leads here.')
-      : // Translators: said after a door was deleted; %s is the name of the map it led to.
-        _('The way out of “%s” still leads here.').replace('%s', () => this._mapNameOf(left.mapId))
-    const undo = () => {
-      const taken = store.takeOffMap(left)
-      if (!taken) return
-      // One Undo brings both back.
-      engine.joinNewestStep(left.mapId, taken)
-      this._offerStepBack(_('Deleted both doors'))
-    }
-    const newest = () => engine.nextStep('undo')
-    this._toasts.showUndoToast(`${message}. ${more}`, { undo, left: newest }, UndoLife.Toast, 15, _('Delete it too'))
-    return true
   }
 
   /** {@link EntityDeleteHost} */

@@ -19,6 +19,8 @@ import {
   placesReached,
   RAMP_LENGTH,
   rampAround,
+  Shape,
+  shapePlaces,
   type Size,
   Strokes,
   StrokesInGame,
@@ -31,6 +33,7 @@ import { type GameAround, InGameView } from './in-game-view.ts'
 import Template from './picture-page.blp'
 import { PictureRow } from './picture-row.ts'
 import { PixelCanvas } from './pixel-canvas.ts'
+import { iconOfShape, nameOfShape, ShapeChoice } from './shape-choice.ts'
 
 GObject.type_ensure(PixelCanvas.$gtype)
 GObject.type_ensure(ColourRows.$gtype)
@@ -92,7 +95,10 @@ const TOOL_KEYS: Readonly<Record<string, DrawingTool>> = {
   e: DrawingTool.Eraser,
   g: DrawingTool.Fill,
   i: DrawingTool.Pick,
+  u: DrawingTool.Shape,
 }
+
+const SHAPES = Object.values(Shape)
 
 /** The game's red, neither dark nor light: something one sees on the paper at once. */
 const FIRST_COLOUR = { ramp: 0, shade: 2 }
@@ -112,11 +118,14 @@ export class PicturePage extends Adw.Bin {
   declare _all_colours: ColourRows
   declare _all_colours_button: Gtk.Button
   declare _pencil_button: Gtk.ToggleButton
+  declare _shapes_button: Gtk.ToggleButton
+  declare _shapes_icon: Gtk.Image
   declare _eraser_button: Gtk.ToggleButton
   declare _fill_button: Gtk.ToggleButton
   declare _pick_button: Gtk.ToggleButton
   declare _mirror_button: Gtk.ToggleButton
   declare _picture_row: PictureRow
+  declare _tools: Gtk.Box
   declare _low_title: Gtk.Label
   declare _low_note: Gtk.Label
 
@@ -132,6 +141,10 @@ export class PicturePage extends Adw.Bin {
   /** What the hand holds again after it picked a colour. */
   private _toolBefore = DrawingTool.Pencil
   private _last: Place | null = null
+  private _shape = Shape.Line
+  /** Where the shape in progress began. It is only shown until the hand goes up. */
+  private _anchor: Place | null = null
+  private readonly _shapeChoice = new ShapeChoice()
   private readonly _actions = new Gio.SimpleActionGroup()
 
   static {
@@ -148,11 +161,14 @@ export class PicturePage extends Adw.Bin {
           'all_colours',
           'all_colours_button',
           'pencil_button',
+          'shapes_button',
+          'shapes_icon',
           'eraser_button',
           'fill_button',
           'pick_button',
           'mirror_button',
           'picture_row',
+          'tools',
           'low_title',
           'low_note',
         ],
@@ -232,8 +248,8 @@ export class PicturePage extends Adw.Bin {
       signalsOf(this).connect(action, 'activate', run)
       this._actions.add_action(action)
     }
-    add('undo', () => this._afterStep(this._strokes.undo()))
-    add('redo', () => this._afterStep(this._strokes.redo()))
+    add('undo', () => this._undo())
+    add('redo', () => this._redo())
     add('clear', () => this._clear())
     add('done', () => this.emit('done'))
     add('own-colour', () => this._askOwnColour())
@@ -252,6 +268,7 @@ export class PicturePage extends Adw.Bin {
     )
     signals.connect(canvas, 'stroke-ended', () => this._end())
     signals.connect(canvas, 'stroke-dropped', () => this._drop())
+    signals.connect(canvas, 'even-changed', () => this._showShape())
     signals.connect(canvas, 'colour-picked', (_c: PixelCanvas, column: number, row: number) =>
       this._pick({ row, column }),
     )
@@ -260,7 +277,7 @@ export class PicturePage extends Adw.Bin {
     )
     // As on a map: two fingers take back, three do it again.
     signals.connect(canvas, 'fingers-tapped', (_c: PixelCanvas, fingers: number) =>
-      this._afterStep(fingers === 2 ? this._strokes.undo() : this._strokes.redo()),
+      fingers === 2 ? this._undo() : this._redo(),
     )
     for (const [tool, button] of this._toolButtons) {
       signals.connect(button, 'toggled', () => {
@@ -268,7 +285,11 @@ export class PicturePage extends Adw.Bin {
       })
     }
     signals.connect(this._picture_row, 'chosen', (_r: PictureRow, at: number) => this.goTo(at))
-    signals.connect(this._mirror_button, 'toggled', () => canvas.setMirrored(this._mirror_button.get_active()))
+    signals.connect(this._mirror_button, 'toggled', () => {
+      canvas.setMirrored(this._mirror_button.get_active())
+      this._showShape()
+    })
+    this._listenToShapes()
     for (const rows of [this._near_colours, this._all_colours]) {
       signals.connect(rows, 'colour-chosen', (_r: ColourRows, colour: Colour) => this._takeColour(colour))
     }
@@ -276,9 +297,23 @@ export class PicturePage extends Adw.Bin {
     this._listenToKeys()
   }
 
+  private _listenToShapes(): void {
+    const signals = signalsOf(this)
+    signals.onEnd(() => this._shapeChoice.unparent())
+    signals.connect(this._shapes_button, 'clicked', () => {
+      const isColumn = this._tools.get_orientation() === Gtk.Orientation.VERTICAL
+      this._shapeChoice.open(this._shapes_button, this._shape, isColumn ? Gtk.PositionType.RIGHT : Gtk.PositionType.TOP)
+    })
+    signals.connect(this._shapeChoice, 'chosen', (_c: ShapeChoice, shape: Shape) => {
+      this._takeShape(shape)
+      this._canvas.grab_focus()
+    })
+  }
+
   private get _toolButtons(): ReadonlyArray<readonly [DrawingTool, Gtk.ToggleButton]> {
     return [
       [DrawingTool.Pencil, this._pencil_button],
+      [DrawingTool.Shape, this._shapes_button],
       [DrawingTool.Eraser, this._eraser_button],
       [DrawingTool.Fill, this._fill_button],
       [DrawingTool.Pick, this._pick_button],
@@ -308,11 +343,16 @@ export class PicturePage extends Adw.Bin {
     this._showPicture()
   }
 
+  /** What is still being drawn is a stroke like any other, also when somebody leaves in the middle of it. */
+  finish(): void {
+    this._canvas.finish()
+  }
+
   /** Put another of the pictures on the page. */
   goTo(at: number): void {
     if (at === this._at || !this._papers[at]) return
     // A stroke belongs to the picture it began on.
-    this._end()
+    this.finish()
     this._at = at
     this._picture_row.setActive(at)
     this._showPaper()
@@ -352,6 +392,12 @@ export class PicturePage extends Adw.Bin {
       this._last = null
       return
     }
+    if (this._tool === DrawingTool.Shape) {
+      this._anchor = place
+      this._dropHint()
+      this._showShape()
+      return
+    }
     this._reach(place, place)
     // One pour is enough: the hand that slips a little pours nowhere else.
     if (this._tool === DrawingTool.Fill) this._last = null
@@ -360,8 +406,20 @@ export class PicturePage extends Adw.Bin {
   private _move(place: Place): void {
     const last = this._last
     if (!last || (last.row === place.row && last.column === place.column)) return
-    this._reach(last, place)
     this._last = place
+    if (this._anchor) this._showShape()
+    else this._reach(last, place)
+  }
+
+  /** The shape as it would be now, in place of the one a moment ago. */
+  private _showShape(): void {
+    if (!this._anchor || !this._last) return
+    const isMirrored = this._mirror_button.get_active()
+    const move = { from: this._anchor, to: this._last }
+    const places = shapePlaces(this._shape, this.picture, move, { isMirrored, isEven: this._canvas.isEven })
+    this._strokes.drop()
+    this._strokes.paint(places, this._colour)
+    this._showPicture()
   }
 
   private _reach(from: Place, to: Place): void {
@@ -372,17 +430,28 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _end(): void {
-    this._last = null
+    this._last = this._anchor = null
     this._afterStep(this._strokes.end())
   }
 
   private _drop(): void {
-    this._last = null
+    this._last = this._anchor = null
     this._strokes.drop()
     this._showPicture()
   }
 
+  private _undo(): void {
+    this.finish()
+    this._afterStep(this._strokes.undo())
+  }
+
+  private _redo(): void {
+    this.finish()
+    this._afterStep(this._strokes.redo())
+  }
+
   private _clear(): void {
+    this.finish()
     this._afterStep(this._strokes.put(emptyPicture(this.picture)))
   }
 
@@ -426,11 +495,28 @@ export class PicturePage extends Adw.Bin {
   // ── tools and colours ─────────────────────────────────────
 
   private _takeTool(tool: DrawingTool): void {
+    if (this._anchor && tool !== this._tool) this.finish()
     if (this._tool !== tool && this._tool !== DrawingTool.Pick) this._toolBefore = this._tool
     this._tool = tool
     // Rubbing out and filling take their time, and mean no other colour.
     this._canvas.setTakesColour(tool === DrawingTool.Pencil)
+    this._canvas.setSpans(tool === DrawingTool.Shape)
+    if (tool === DrawingTool.Shape) this._shapes_icon.set_from_icon_name(iconOfShape(this._shape))
     this._toolButtons.find(([one]) => one === tool)?.[1].set_active(true)
+  }
+
+  private _takeShape(shape: Shape): void {
+    this._shape = shape
+    this._takeTool(DrawingTool.Shape)
+    this._shapes_button.update_property([Gtk.AccessibleProperty.DESCRIPTION], [nameOfShape(shape)])
+    this._showShape()
+  }
+
+  /** The key takes the shape that was in hand the last time, and pressed again the next one. */
+  private _goShape(): void {
+    const next = SHAPES[(SHAPES.indexOf(this._shape) + 1) % SHAPES.length]
+    this._takeShape(this._tool === DrawingTool.Shape ? next : this._shape)
+    this._canvas.announce(nameOfShape(this._shape), Gtk.AccessibleAnnouncementPriority.MEDIUM)
   }
 
   private _pick({ row, column }: Place): void {
@@ -449,6 +535,7 @@ export class PicturePage extends Adw.Bin {
     }
     if (this._tool === DrawingTool.Eraser) this._takeTool(DrawingTool.Pencil)
     this._showColours()
+    this._showShape()
   }
 
   /** A colour from nowhere stands first, with a few shades of it. */
@@ -533,7 +620,8 @@ export class PicturePage extends Adw.Bin {
     const name = Gdk.keyval_name(Gdk.keyval_to_lower(key)) ?? ''
     if (held & Gdk.ModifierType.CONTROL_MASK) return this._onChord(name, (held & Gdk.ModifierType.SHIFT_MASK) !== 0)
     const tool = TOOL_KEYS[name]
-    if (tool) this._takeTool(tool)
+    if (tool === DrawingTool.Shape) this._goShape()
+    else if (tool) this._takeTool(tool)
     else if (name === 'm') this._mirror_button.set_active(!this._mirror_button.get_active())
     else if (name === 'Page_Up') return this._goBy(-1)
     else if (name === 'Page_Down') return this._goBy(1)
@@ -549,7 +637,8 @@ export class PicturePage extends Adw.Bin {
 
   private _onChord(name: string, isShifted: boolean): boolean {
     if (name !== 'z' && name !== 'y') return false
-    this._afterStep(name === 'y' || isShifted ? this._strokes.redo() : this._strokes.undo())
+    if (name === 'y' || isShifted) this._redo()
+    else this._undo()
     return true
   }
 

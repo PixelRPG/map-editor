@@ -10,6 +10,7 @@ import { run } from '@gjsify/unit'
 import applicationSuite from './application.gjs.spec.js'
 import buildSuite from './assistant/building/build.gjs.spec.js'
 import buildThingsSuite from './assistant/building/build-things.gjs.spec.js'
+import buildMapAirSuite from './assistant/building/map-air.gjs.spec.js'
 import buildMapsSuite from './assistant/building/maps.gjs.spec.js'
 import whoPlaysSuite from './assistant/building/who-plays.gjs.spec.js'
 import wholeMapsSuite from './assistant/building/whole-maps.gjs.spec.js'
@@ -19,6 +20,7 @@ import checkSuite from './assistant/check.gjs.spec.js'
 import drawingToolsSuite from './assistant/drawing-tools.gjs.spec.js'
 import gameOnDiskSuite from './assistant/game-on-disk.gjs.spec.js'
 import gameHoldsSuite from './services/game-holds.gjs.spec.js'
+import keepInsteadSuite from './assistant/keep-instead.gjs.spec.js'
 import morePicturesSuite from './assistant/more-pictures.gjs.spec.js'
 import lookAtGameSuite from './assistant/look-at-game.gjs.spec.js'
 import lookAtPlaceSuite from './assistant/look-at-place.gjs.spec.js'
@@ -63,7 +65,10 @@ import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
 import friendsMapsSuite from './services/friends-maps.gjs.spec.js'
 import mapListsSuite from './services/map-lists.gjs.spec.js'
+import mapSettingsSuite from './services/map-settings.gjs.spec.js'
 import mapVerbsSuite from './services/map-verbs.gjs.spec.js'
+import doorVerbsSuite from './services/door-verbs.gjs.spec.js'
+import doorsOfGameSuite from './services/doors-of-game.gjs.spec.js'
 import placesOfPeopleSuite from './services/places-of-people.gjs.spec.js'
 import storeNoticesSuite from './services/store-notices.gjs.spec.js'
 import twoAtRandomSuite from './services/two-at-random.gjs.spec.js'
@@ -119,6 +124,7 @@ import largeTextInEnglishSuite from './widgets/large-text-en.probe.spec.js'
 import onItsSideInGermanSuite from './widgets/phone-on-its-side-de.probe.spec.js'
 import onItsSideInEnglishSuite from './widgets/phone-on-its-side-en.probe.spec.js'
 import goToProbeSuite from './widgets/go-to.probe.spec.js'
+import mapKeepsItsPlaceProbeSuite from './widgets/map-keeps-its-place.probe.spec.js'
 import stopKeepsThePlaceProbeSuite from './widgets/stop-keeps-the-place.probe.spec.js'
 import namesProbeSuite from './widgets/names.probe.spec.js'
 import earlierDaysProbeSuite from './widgets/earlier-days.probe.spec.js'
@@ -170,7 +176,10 @@ const PARTS = {
     sessionSentencesSuite,
     friendsMapsSuite,
     mapListsSuite,
+    mapSettingsSuite,
     mapVerbsSuite,
+    doorVerbsSuite,
+    doorsOfGameSuite,
     placesOfPeopleSuite,
     storeNoticesSuite,
     togetherDialogProbeSuite,
@@ -210,6 +219,7 @@ const PARTS = {
     drawingsCrossSuite,
     checkSuite,
     drawingToolsSuite,
+    keepInsteadSuite,
     morePicturesSuite,
     gameOnDiskSuite,
     gameHoldsSuite,
@@ -219,6 +229,7 @@ const PARTS = {
     buildSuite,
     buildThingsSuite,
     paintSuite,
+    buildMapAirSuite,
     buildMapsSuite,
     beginningSuite,
     wholeMapsSuite,
@@ -271,7 +282,7 @@ const PARTS = {
     zonesPageProbeSuite,
   },
   // A game that is really played: a screen with GL (`scripts/with-display.sh`).
-  gl: { stopKeepsThePlaceProbeSuite },
+  gl: { mapKeepsItsPlaceProbeSuite, stopKeepsThePlaceProbeSuite },
 }
 
 // Unset, every part runs in this one process.

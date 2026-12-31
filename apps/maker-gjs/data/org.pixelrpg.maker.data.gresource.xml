@@ -10,6 +10,13 @@
     <file preprocess="xml-stripblanks">icons/scalable/actions/one-picture-symbolic.svg</file>
     <file alias="icons/scalable/actions/pencil-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/pencil-symbolic.svg</file>
     <file alias="icons/scalable/actions/color-fill-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/color-fill-symbolic.svg</file>
+    <file alias="icons/scalable/actions/shapes-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/shapes-symbolic.svg</file>
+    <file alias="icons/scalable/actions/shape-line-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/shape-line-symbolic.svg</file>
+    <file alias="icons/scalable/actions/shape-box-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/shape-box-symbolic.svg</file>
+    <file alias="icons/scalable/actions/shape-box-full-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/shape-box-full-symbolic.svg</file>
+    <file alias="icons/scalable/actions/shape-circle-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/shape-circle-symbolic.svg</file>
+    <file alias="icons/scalable/actions/shape-circle-full-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/shape-circle-full-symbolic.svg</file>
+    <file alias="icons/scalable/actions/more-corner-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/more-corner-symbolic.svg</file>
     <file alias="icons/scalable/actions/tool-select-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/tool-select-symbolic.svg</file>
     <file alias="icons/scalable/actions/tool-erase-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/tool-erase-symbolic.svg</file>
     <file alias="icons/scalable/actions/tool-thing-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/tool-thing-symbolic.svg</file>

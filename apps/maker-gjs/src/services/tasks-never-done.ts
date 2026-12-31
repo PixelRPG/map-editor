@@ -5,7 +5,6 @@ import {
   conditionLeaves,
   effectiveGameSystems,
   effectiveLanguages,
-  type FlagValue,
   type GameProjectData,
   peopleOf,
   placementOwner,
@@ -14,6 +13,7 @@ import {
 
 import { answersOf } from './answers-asked-for.ts'
 import { conditionCan } from './condition-can.ts'
+import { flagsReached } from './flags-never-set.ts'
 import { leafCan as leafCanBe, type Possible } from './leaf-can.ts'
 import { type InGameInput, itemsGiven, type ListsInGame, listsInGame } from './lists-in-game.ts'
 import { placementChoices } from './project-store-entities.ts'
@@ -33,8 +33,6 @@ export interface TasksNeverDoneInput extends InGameInput {
 
 /** What the whole game can do to flags and bags, wherever it happens. */
 interface Reach extends Possible {
-  readonly values: Map<string, Set<FlagValue>>
-  readonly counted: Set<string>
   readonly doneTasks: Set<string>
 }
 
@@ -105,20 +103,12 @@ function talkersIn({ project, maps }: TasksNeverDoneInput): Set<string> {
 
 function reachOf(input: TasksNeverDoneInput): Reach {
   const inGame = listsInGame(input)
-  const reach: Reach = {
-    values: new Map((input.project.flags ?? []).map(({ id, initial }) => [id, new Set([initial])])),
-    counted: new Set(),
+  return {
+    ...flagsReached(input.project.flags ?? [], inGame),
     items: itemsGiven(inGame),
     people: { 'comes-along': friendsIn(input, inGame), 'talked-to': talkersIn(input) },
     doneTasks: new Set(),
     // Whoever asks may be asked.
     answers: null,
   }
-  const visit = (action: ActionData): void => {
-    if (action.type === 'set-flag') reach.values.get(action.flag)?.add(action.value)
-    else if (action.type === 'change-counter') reach.counted.add(action.flag)
-    for (const body of blockBodies(action)) body.forEach(visit)
-  }
-  for (const { lists } of inGame) for (const list of lists) list.forEach(visit)
-  return reach
 }

@@ -1,0 +1,199 @@
+import type Gio from '@girs/gio-2.0'
+import type Gtk from '@girs/gtk-4.0'
+import { boundsAfter, boundsOf, type MapMood, type SideChange } from '@pixelrpg/engine'
+import { MapPreview, moodName, presentMoodPicker, presentMusicPicker, soundDisplayName } from '@pixelrpg/gjs'
+import { gettext as _ } from 'gettext'
+
+import { installMapSettings } from '../actions/map-actions.ts'
+import type { AtlasView } from '../widgets/atlas-view.ts'
+import type { SceneEditorView } from '../widgets/scene-editor-view.ts'
+import type { WindowToasts } from '../widgets/window-toasts.ts'
+import { sizeText } from '../widgets/world/map-dialogs.ts'
+import { type MapSizeAnswer, presentMapSizeDialog } from '../widgets/world/map-size-dialog.ts'
+import type { MapPlaces } from './map-places.ts'
+import { cutCheck } from './map-size.ts'
+import { chooseMapMood } from './mood-edit.ts'
+import type { ProjectStore } from './project-store.ts'
+import type { SceneNavigator } from './scene-navigator.ts'
+
+export interface MapSettingsHost {
+  readonly window: Gtk.Widget
+  readonly store: ProjectStore
+  readonly scenes: Pick<SceneNavigator, 'currentSceneId' | 'scenes'>
+  readonly places: Pick<MapPlaces, 'ordered'>
+  readonly toasts: Pick<WindowToasts, 'showToast' | 'showUndoToast'>
+  atlas(): Pick<AtlasView, 'refreshMood' | 'refreshMusic'>
+  mapView(): Pick<SceneEditorView, 'setMoodName' | 'setMusicName' | 'syncZoneDialog'>
+  /** The page that is open. */
+  page(): string | null
+  /** The map that is selected on the World page, whatever page is open. */
+  selected(): { readonly id: string } | null
+  isTestRunOn(): boolean
+  /** Put down what the pencil is drawing just now. */
+  finishStroke(): void
+}
+
+/** The music, the mood and the size of a map: choose them, take them back, and say them over the open map. */
+export class MapSettings {
+  constructor(private readonly _host: MapSettingsHost) {}
+
+  install(group: Gio.SimpleActionGroup): void {
+    installMapSettings(group, {
+      presentMapMusic: () => this._presentMusic(),
+      presentMapSize: () => this._presentSize(),
+      presentMapMood: (mapId) => this._presentMood(mapId),
+    })
+  }
+
+  start(): void {
+    const { store } = this._host
+    store.on('map-music-changed', ({ mapId }) => {
+      this._host.atlas().refreshMusic(mapId)
+      this._sayMusic()
+    })
+    store.on('sounds-changed', () => this._sayMusic())
+    // Both change what a mood row says: an area shows the mood of its map, and that moods are off.
+    for (const event of ['map-mood-changed', 'game-systems-changed'] as const) {
+      store.on(event, () => {
+        this._host.atlas().refreshMood()
+        this._sayMood()
+        this._host.mapView().syncZoneDialog()
+      })
+    }
+  }
+
+  /** Say the music and the mood of the open map in the menu over it. */
+  say(): void {
+    this._sayMusic()
+    this._sayMood()
+  }
+
+  /** Give a map its music, or none with an empty id, and offer the way back. */
+  chooseMusic(mapId: string, soundId: string): void {
+    const { store, toasts } = this._host
+    const previous = store.mapMusic(mapId)
+    const volume = previous?.volume
+    const music = soundId ? { soundId, ...(volume !== undefined ? { volume } : {}) } : null
+    if (!store.setMapMusic(mapId, music)) return
+    toasts.showUndoToast(_('Music changed'), {
+      undo: () => void store.setMapMusic(mapId, previous),
+      left: () => JSON.stringify(store.mapMusic(mapId)),
+    })
+  }
+
+  chooseMood(mapId: string, mood: MapMood | null): void {
+    const { store, toasts } = this._host
+    const made = chooseMapMood(store, mapId, mood)
+    if (!made) return
+    // The map one builds on stays bright, and nothing on it says why.
+    if (mood && mood !== 'clear') {
+      // Translators: %s is a mood of a map, such as "Cave".
+      const words = _('You see “%s” when you play. Here it stays bright.')
+      toasts.showUndoToast(
+        words.replace('%s', () => moodName(mood)),
+        made.offer,
+      )
+    } else toasts.showUndoToast(_('Mood changed'), made.offer)
+  }
+
+  /** `loss`: what the person was told would go. */
+  resize(mapId: string, { change, loss }: MapSizeAnswer): void {
+    const { store, toasts } = this._host
+    const resource = store.resource?.maps.get(mapId)
+    if (!resource?.mapData || !store.data) return
+    // Somebody else may have worked on the map meanwhile: never take more than was said.
+    resource.syncShadowToMapData()
+    const bounds = boundsAfter(resource.mapData, change)
+    const now = cutCheck(resource.mapData, store.data, store.mapDatas())(bounds)
+    if (now.block || JSON.stringify(now.loss) !== JSON.stringify(loss)) {
+      this._presentSize(change)
+      return
+    }
+    const step = store.resizeMap(mapId, bounds)
+    if (!step) {
+      toasts.showToast(_('The size stayed as it was.'))
+      return
+    }
+    toasts.showUndoToast(
+      _('The map now has %s tiles').replace('%s', () => sizeText(bounds)),
+      {
+        undo: () => {
+          if (this._host.isTestRunOn()) toasts.showToast(_('Stop the game first.'))
+          else if (!store.undoResize(mapId, step)) toasts.showToast(_('Somebody has built there since, so it stays.'))
+        },
+        left: () => store.isNewestStep(mapId, step),
+      },
+    )
+  }
+
+  /** The map on the screen; `null` on every other page. */
+  private get _shown(): string | null {
+    return this._host.page() === 'map' ? this._host.scenes.currentSceneId : null
+  }
+
+  private _sayMusic(): void {
+    const { store } = this._host
+    const open = this._host.scenes.currentSceneId
+    if (!open) return
+    const { sounds } = store.refOptions()
+    const name = soundDisplayName(sounds ?? [], store.mapMusic(open)?.soundId ?? '', _('Missing sound'))
+    this._host.mapView().setMusicName(name)
+  }
+
+  private _sayMood(): void {
+    const open = this._host.scenes.currentSceneId
+    if (open) this._host.mapView().setMoodName(moodName(this._host.store.mapMood(open)))
+  }
+
+  /** Right over the open map, so only there. */
+  private _presentMusic(): void {
+    const { store, window } = this._host
+    const shown = this._shown
+    if (!shown) return
+    presentMusicPicker(window, store.refOptions(), store.mapMusic(shown)?.soundId ?? '', (soundId) =>
+      this.chooseMusic(shown, soundId),
+    )
+  }
+
+  /** Over any page, because its pictures show the map. */
+  private _presentMood(id: string): void {
+    const { store, scenes, places, window } = this._host
+    const { project } = store
+    const chosen = this._host.page() === 'world' ? this._host.selected()?.id : null
+    const mapId = id || this._shown || chosen || places.ordered(scenes.scenes)[0]?.id
+    const data = mapId ? project?.resource.maps.get(mapId)?.mapData : undefined
+    if (!project || !mapId || !data || this._host.isTestRunOn()) return
+    presentMoodPicker(
+      window,
+      {
+        map: () => ({ resource: project.resource, mapId }),
+        ofZone: false,
+        placeName: () => data.name,
+        onPick: (mood) => {
+          if (store.project === project) this.chooseMood(mapId, mood)
+        },
+      },
+      store.mapMood(mapId),
+    )
+  }
+
+  /** The open map in the editor, the selected one everywhere else. */
+  private _presentSize(change?: SideChange): void {
+    const { store, window } = this._host
+    const isOpen = this._host.page() === 'map'
+    if (isOpen && this._host.isTestRunOn()) return
+    const { project, data } = store
+    const mapId = isOpen ? this._shown : this._host.selected()?.id
+    const resource = mapId ? project?.resource.maps.get(mapId) : undefined
+    if (!project || !data || !mapId || !resource?.mapData) return
+    if (isOpen) this._host.finishStroke()
+    resource.syncShadowToMapData()
+    const map = resource.mapData
+    const check = cutCheck(map, data, store.mapDatas())
+    const preview = new MapPreview()
+    void preview.setFromResource(project.resource, mapId)
+    presentMapSizeDialog(window, { name: map.name, map: boundsOf(map), preview, change, check }, (answer) => {
+      if (store.project === project) this.resize(mapId, answer)
+    })
+  }
+}

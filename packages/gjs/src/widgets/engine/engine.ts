@@ -41,8 +41,10 @@ import {
 import { Color, EventEmitter, type Subscription, Vector } from 'excalibur'
 import { gettext as _ } from 'gettext'
 import { lastPressWasFinger } from '../../utils/input-kind.ts'
+import { pointIn } from '../../utils/point-in.ts'
 import { releaseGestures } from '../../utils/release-gestures.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
+import type { MapSpot } from '../editor/atlas-camera.ts'
 import { type CanvasBridge, createCanvasBridge, readFramebufferPng } from './canvas-bridge.ts'
 import { forwardEngineEvents } from './engine-events.ts'
 import { defaultFrameProbePath, installFrameProbe } from './frame-probe.ts'
@@ -357,9 +359,21 @@ export class Engine extends Adw.Bin {
     return this._excalibur?.openAtPlacement(placementId) ?? false
   }
 
-  /** Forward to `Engine.openAtSpot`; `false` while the engine is not up. */
-  public openAtSpot(spot: { x: number; y: number; zoom: number }): boolean {
-    return this._excalibur?.openAtSpot(spot) ?? false
+  /** Show a spot of the map that just opened in its place in the window; `false` while the engine is not up. */
+  public openAtSpot(spot: MapSpot): boolean {
+    const root = this.get_root() as Gtk.Widget | null
+    const at = root && this._widget && pointIn(root, this._widget, spot.at)
+    return (at && this._excalibur?.openAtSpot({ ...spot, at })) ?? false
+  }
+
+  /** What lies in the middle of the canvas, for the page one goes back to; `null` without a map. */
+  public getSpot(): MapSpot | null {
+    const view = this.getCameraView()
+    const root = this.get_root() as Gtk.Widget | null
+    const canvas = this._widget
+    if (!view || !root || !canvas) return null
+    const at = pointIn(canvas, root, { x: canvas.get_width() / 2, y: canvas.get_height() / 2 })
+    return at && { ...view, at }
   }
 
   /** Forward to `Engine.uncoverPlacement`. */

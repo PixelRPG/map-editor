@@ -12,7 +12,7 @@ import {
 import type { HistoryStep } from './commands/types.ts'
 import { CommandHistory } from './engine/command-history.ts'
 import { EditOperations } from './engine/edit-operations.ts'
-import { EditorCamera } from './engine/editor-camera.ts'
+import { type CanvasSpot, EditorCamera } from './engine/editor-camera.ts'
 import { EditorSession } from './engine/editor-session.ts'
 import type { PlacementOverrides } from './entity/placement-overrides.ts'
 import { LayerOperations } from './engine/layer-operations.ts'
@@ -328,7 +328,7 @@ export class Engine {
       this.assistant.tickCameraFollow(evt.elapsed ?? evt.delta ?? 16),
     )
 
-    this.excalibur.on('preupdate', () => this.camera.keepMapInReach())
+    this.excalibur.on('preupdate', ({ elapsed }) => this.camera.beforeFrame(elapsed))
 
     // Receive-side edit attribution: a remote op that carries an
     // `origin` flashes in that actor's colour. Today only the AI sets
@@ -698,8 +698,8 @@ export class Engine {
   }
 
   /** Look at a spot of the map that just opened, see {@link EditorCamera.openAtSpot}. */
-  openAtSpot(spot: { x: number; y: number; zoom: number }): boolean {
-    return this.camera.openAtSpot(spot)
+  openAtSpot(spot: CanvasSpot): boolean {
+    return this.camera.openAtSpot(spot, this._reducedMotion)
   }
 
   /** Bring a placement out from behind the chrome, see {@link EditorCamera.uncover}. */

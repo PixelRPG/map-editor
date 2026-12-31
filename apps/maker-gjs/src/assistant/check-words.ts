@@ -1,4 +1,5 @@
 import type { CheckupLink, CheckupRow, CheckupSeverity } from '../services/game-checkup.model.ts'
+import type { LeftToDo } from '../services/left-to-do.ts'
 import { checkupRowText } from '../widgets/game/checkup-words.ts'
 import { usageTitle } from '../widgets/game/usage-title.ts'
 import type { GameFacts } from './game-facts.ts'
@@ -60,9 +61,13 @@ function firstOf(texts: readonly MissingText[]): string {
   return `${first.join('; ')}${more > 0 ? `; and ${more} more, look_at_game with "part": "words" has them all` : ''}.`
 }
 
+/** `Little stone (pebble)`: whoever hears of it knows it by its name, and another tool takes the id. */
+const nameFirst = ({ id, name }: LeftToDo): string =>
+  !name || name.toLowerCase() === id.toLowerCase() ? id : `${name} (${id})`
+
 function rowWords(facts: GameFacts, { fact, link, places, left }: CheckupRow): string {
   const { title, subtitle } = checkupRowText(fact)
-  if (left) return `- ${title}: ${left.map(({ id, name }) => called({ id, name })).join(', ')}.`
+  if (left) return `- ${title}: ${left.map(nameFirst).join(', ')}.`
   if (fact.kind === 'texts-missing') return `- ${title}. ${subtitle} ${firstOf(missingTexts(facts, fact.code))}`
   const where = places
     ? places.map((place) => {

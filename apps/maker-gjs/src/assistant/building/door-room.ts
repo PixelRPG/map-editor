@@ -43,7 +43,11 @@ export function roomBehind(
     return refuse(at, `there is a map "${names.firstWords(text)}" already. To lead there, "to" instead of "room"`)
   }
   const made: MapData = draft.newMap(text, (id, name) =>
-    roomMap(offer, { definition, mapId: map.id, out }, { ...{ id, name }, slot: { x: 0, y: 0 }, layerName: 'Ground' }),
+    roomMap(
+      offer,
+      { definition, mapId: map.id, out, id: draft.newPlacementId(`door-to-${map.id}`) },
+      { ...{ id, name }, slot: { x: 0, y: 0 }, layerName: 'Ground' },
+    ),
   )
   ground.set(made.id, mapOnData(made, sheets))
   return { map: made, x: room.arrival.x, y: room.arrival.y, heading: 'up' }

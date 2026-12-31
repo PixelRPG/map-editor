@@ -53,6 +53,17 @@ export default async () => {
       expect(buildGameCheckup({ needGoneThings: [] }).some(({ id }) => id === 'needs-gone-thing')).toBe(false)
     })
 
+    await it('are scenes as well', async () => {
+      const calls = (routineId: string) => [
+        { id: 'bell', inline: { id: 'bell', name: 'Bell', components: [does({ type: 'call-routine', routineId })] } },
+      ]
+      const there = [...placed, ...calls('greet')]
+      expect(needGoneThings(input(there))).toStrictEqual([])
+      expect(names(needGoneThings(input([...placed, ...calls('gone')])))).toStrictEqual(['Bell'])
+      // Not chosen yet has a row of its own.
+      expect(needGoneThings(input([...placed, ...calls('')]))).toStrictEqual([])
+    })
+
     await it('are not missed while a map did not load', async () => {
       expect(needGoneThings({ ...input([]), maps: [] })).toStrictEqual([])
     })

@@ -22,6 +22,8 @@
 import { type EntityDefinition, isCharacterEntity, type UnreadPiece } from '@pixelrpg/engine'
 
 import type { ArrivalInWall } from './arrivals-in-walls.ts'
+import { ifSeveral, ownersRow, placedRow, waitsRow } from './checkup-rows.ts'
+import type { FlagNeverSet } from './flags-never-set.ts'
 import type { ItemNobodyGives } from './items-nobody-gives.ts'
 import { LEFT_KINDS, type LeftKind, type LeftToDo } from './left-to-do.ts'
 import type { LinkRow } from './link-row.ts'
@@ -198,7 +200,16 @@ export type CheckupFact =
     }
   /** A list or a state asks about a question or an answer that is gone. `others` do that, too. */
   | { readonly kind: 'asks-for-gone-answer'; readonly owner: UsageOwnerRow; readonly others: number }
-  /** A step is about a thing that stands on no map any more. `others` have one, too. */
+  /** A list or a state waits for a flag that no step sets. `others` wait for such a one, too. */
+  | {
+      readonly kind: 'waits-in-vain'
+      readonly owner: UsageOwnerRow
+      readonly flagName: string
+      readonly others: number
+    }
+  /** A door or a step leads beyond the edge of a map. `others` do, too. */
+  | { readonly kind: 'leads-beyond'; readonly owner: UsageOwnerRow; readonly others: number }
+  /** A step is about a thing that stands on no map any more, or a scene that is gone. `others` have one, too. */
   | { readonly kind: 'needs-gone-thing'; readonly owner: UsageOwnerRow; readonly others: number }
   /** A list goes on behind a step that takes the hero away or ends the game. `others` have that, too. */
   | { readonly kind: 'never-happens'; readonly owner: NeverHappens['owner']; readonly others: number }
@@ -380,7 +391,11 @@ export interface GameCheckupInput {
   readonly askForGoneTasks?: readonly UsageOwnerRow[]
   /** Lists and states that ask about a question or an answer that is gone (`askForGoneAnswers`). */
   readonly askForGoneAnswers?: readonly UsageOwnerRow[]
-  /** Whose steps are about a thing that is gone (`needGoneThings`). */
+  /** Who waits for a flag that no step sets (`flagsNeverSet`). */
+  readonly flagsNeverSet?: readonly FlagNeverSet[]
+  /** Whatever leads beyond the edge of a map (`leadBeyond`). */
+  readonly leadBeyond?: readonly UsageOwnerRow[]
+  /** Whose steps are about a thing or a scene that is gone (`needGoneThings`). */
   readonly needGoneThings?: readonly UsageOwnerRow[]
   /** Everybody with something still to choose (`unfinishedThings`), and where each is edited. */
   readonly unfinished?: readonly UnfinishedThing[]
@@ -412,9 +427,6 @@ function moreRow(
   const places = all.slice(CHECKUP_MAX_ROWS_PER_KIND)
   return places.length > 0 ? [{ id: kind, fact: { kind, count: places.length }, severity, link: null, places }] : []
 }
-
-const ifSeveral = (places: readonly UsageOwnerRow[]): Pick<CheckupRow, 'places'> =>
-  places.length > 1 ? { places } : {}
 
 const asPlace = ({ name, mapName = null, link }: UnfinishedThing): UsageOwnerRow => ({
   ownerKind: 'thing',
@@ -564,6 +576,8 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     })
   }
 
+  problems.push(...ownersRow('leads-beyond', input.leadBeyond, 'problem'))
+
   for (const isForEver of [true, false]) {
     const inWalls = (input.arrivalsInWalls ?? []).filter((door) => door.isForEver === isForEver)
     if (inWalls.length === 0) continue
@@ -652,89 +666,26 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     const fact = { kind: 'half-enemy', name: unbeaten[0].name, others: unbeaten.length - 1 } as const
     hints.push({ id: 'half-enemy', fact, severity: 'hint', link: null, ...ifSeveral(unbeaten.map(inLibrary)) })
   }
-  if (placed.length > 0) {
-    const [{ mapId, placementId, name }, ...others] = placed
-    const fact = { kind: 'half-enemy-here', name, mapName: names.get(mapId) ?? mapId, others: others.length } as const
-    const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
-    hints.push({ id: 'half-enemy-here', fact, severity: 'hint', link, ...ifSeveral(placed.map(onMap)) })
-  }
+  hints.push(...placedRow('half-enemy-here', placed.map(onMap)))
 
-  const [shutIn, ...othersShutIn] = input.outOfReach ?? []
-  if (shutIn) {
-    const { mapId, placementId, name } = shutIn
-    const fact = { kind: 'out-of-reach', name, mapName: mapNameOf(mapId), others: othersShutIn.length } as const
-    const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
-    hints.push({ id: 'out-of-reach', fact, severity: 'hint', link, ...ifSeveral((input.outOfReach ?? []).map(onMap)) })
-  }
+  hints.push(...placedRow('out-of-reach', (input.outOfReach ?? []).map(onMap)))
 
-  const [mute, ...otherMutes] = input.withoutWords ?? []
-  if (mute) {
-    const { mapId, placementId, name } = mute
-    const fact = { kind: 'without-words', name, mapName: mapNameOf(mapId), others: otherMutes.length } as const
-    hints.push({
-      id: 'without-words',
-      fact,
-      severity: 'hint',
-      link: { action: 'win.focus-placement', target: [mapId, placementId], row: WORDS },
-      ...ifSeveral((input.withoutWords ?? []).map((one) => leadingTo(onMap(one), WORDS))),
-    })
-  }
-
-  const [blank, ...otherBlanks] = input.emptyLines ?? []
-  if (blank) {
-    const { mapId, placementId, name, row } = blank
-    const fact = { kind: 'empty-line', name, mapName: mapNameOf(mapId), others: otherBlanks.length } as const
-    hints.push({
-      id: 'empty-line',
-      fact,
-      severity: 'hint',
-      link: { action: 'win.focus-placement', target: [mapId, placementId], row },
-      ...ifSeveral((input.emptyLines ?? []).map((one) => leadingTo(onMap(one), one.row))),
-    })
-  }
-
-  const [stuck, ...otherStuck] = input.neverLifted ?? []
-  if (stuck) {
-    const { mapId, placementId, name } = stuck
-    const fact = { kind: 'never-lifted', name, mapName: mapNameOf(mapId), others: otherStuck.length } as const
-    const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
-    hints.push({ id: 'never-lifted', fact, severity: 'hint', link, ...ifSeveral((input.neverLifted ?? []).map(onMap)) })
-  }
-
-  const [keeper, ...otherKeepers] = input.goldInVain ?? []
-  if (keeper) {
-    const { mapId, placementId, name } = keeper
-    const mapName = names.get(mapId) ?? mapId
-    const fact = { kind: 'gold-in-vain', name, mapName, others: otherKeepers.length } as const
-    const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
-    hints.push({ id: 'gold-in-vain', fact, severity: 'hint', link, ...ifSeveral((input.goldInVain ?? []).map(onMap)) })
-  }
-
-  const [poor, ...otherPoor] = input.askForGoldInVain ?? []
-  if (poor) {
-    hints.push({
-      id: 'asks-for-gold',
-      fact: { kind: 'asks-for-gold', owner: poor, others: otherPoor.length },
-      severity: 'hint',
-      link: poor.link,
-      ...ifSeveral(input.askForGoldInVain ?? []),
-    })
-  }
-
-  const [early, ...otherEarly] = input.seenAtTheStart ?? []
-  if (early) {
-    const { mapId, placementId, name } = early
-    const mapName = names.get(mapId) ?? mapId
-    const fact = { kind: 'seen-at-start', name, mapName, others: otherEarly.length } as const
-    const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
-    hints.push({
-      id: 'seen-at-start',
-      fact,
-      severity: 'hint',
-      link,
-      ...ifSeveral((input.seenAtTheStart ?? []).map(onMap)),
-    })
-  }
+  hints.push(
+    ...placedRow(
+      'without-words',
+      (input.withoutWords ?? []).map((one) => leadingTo(onMap(one), WORDS)),
+    ),
+  )
+  hints.push(
+    ...placedRow(
+      'empty-line',
+      (input.emptyLines ?? []).map((one) => leadingTo(onMap(one), one.row)),
+    ),
+  )
+  hints.push(...placedRow('never-lifted', (input.neverLifted ?? []).map(onMap)))
+  hints.push(...placedRow('gold-in-vain', (input.goldInVain ?? []).map(onMap)))
+  hints.push(...ownersRow('asks-for-gold', input.askForGoldInVain))
+  hints.push(...placedRow('seen-at-start', (input.seenAtTheStart ?? []).map(onMap)))
 
   // A hint: the game runs, and somebody can try it out without fighting. But
   // never "Ready to play": the key only the guard has is out of reach then.
@@ -836,29 +787,9 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   const tooFewPlaces = tooFewKeys.map(({ itemName, gates }) => byItem(itemName, gates[0]))
   hints.push(...moreRow('more-too-few-keys', 'hint', tooFewPlaces))
 
-  const [asker, ...otherAskers] = input.askForNobody ?? []
-  if (asker) {
-    const fact = { kind: 'asks-for-nobody', owner: asker, others: otherAskers.length } as const
-    hints.push({
-      id: 'asks-for-nobody',
-      fact,
-      severity: 'hint',
-      link: asker.link,
-      ...ifSeveral(input.askForNobody ?? []),
-    })
-  }
-
-  const [waiter, ...otherWaiters] = input.askForAbsent ?? []
-  if (waiter) {
-    const fact = { kind: 'asks-for-absent', owner: waiter, others: otherWaiters.length } as const
-    hints.push({
-      id: 'asks-for-absent',
-      fact,
-      severity: 'hint',
-      link: waiter.link,
-      ...ifSeveral(input.askForAbsent ?? []),
-    })
-  }
+  hints.push(...ownersRow('asks-for-nobody', input.askForNobody))
+  hints.push(...ownersRow('asks-for-absent', input.askForAbsent))
+  hints.push(...waitsRow(input.flagsNeverSet, [noEnd?.row, noEnd?.shut]))
 
   if (input.askForTooMany) {
     const { owners, atLeast, players } = input.askForTooMany
@@ -872,41 +803,9 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     })
   }
 
-  const [curious, ...otherCurious] = input.askForGoneTasks ?? []
-  if (curious) {
-    const fact = { kind: 'asks-for-gone-task', owner: curious, others: otherCurious.length } as const
-    hints.push({
-      id: 'asks-for-gone-task',
-      fact,
-      severity: 'hint',
-      link: curious.link,
-      ...ifSeveral(input.askForGoneTasks ?? []),
-    })
-  }
-
-  const [listener, ...otherListeners] = input.askForGoneAnswers ?? []
-  if (listener) {
-    const fact = { kind: 'asks-for-gone-answer', owner: listener, others: otherListeners.length } as const
-    hints.push({
-      id: 'asks-for-gone-answer',
-      fact,
-      severity: 'hint',
-      link: listener.link,
-      ...ifSeveral(input.askForGoneAnswers ?? []),
-    })
-  }
-
-  const [needy, ...otherNeedy] = input.needGoneThings ?? []
-  if (needy) {
-    const fact = { kind: 'needs-gone-thing', owner: needy, others: otherNeedy.length } as const
-    hints.push({
-      id: 'needs-gone-thing',
-      fact,
-      severity: 'hint',
-      link: needy.link,
-      ...ifSeveral(input.needGoneThings ?? []),
-    })
-  }
+  hints.push(...ownersRow('asks-for-gone-task', input.askForGoneTasks))
+  hints.push(...ownersRow('asks-for-gone-answer', input.askForGoneAnswers))
+  hints.push(...ownersRow('needs-gone-thing', input.needGoneThings))
 
   const [cutOff, ...othersCutOff] = input.neverHappens ?? []
   if (cutOff) {

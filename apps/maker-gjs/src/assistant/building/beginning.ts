@@ -4,7 +4,6 @@ import {
   type Facing,
   getComponentData,
   isFacing,
-  makePlacementId,
   type ObjectPlacement,
   resolvePlacementDefinition,
   startFlags,
@@ -112,8 +111,9 @@ function moveStart(asked: Asked, work: Work): Place {
 }
 
 /** The kind of start the game has in its library, else one of its own. */
-function newFlag({ map, x: tileX, y: tileY }: Place, { data }: Draft): ObjectPlacement {
-  const placement = { id: makePlacementId(tileX, tileY), layerId: layerFor(map), tileX, tileY }
+function newFlag({ map, x: tileX, y: tileY }: Place, draft: Draft): ObjectPlacement {
+  const { data } = draft
+  const placement = { id: draft.newPlacementId('start'), layerId: layerFor(map), tileX, tileY }
   const library = data.entityLibrary ?? []
   const known = library.find(({ id }) => startFlags({ objectPlacements: [{ ...placement, defId: id }] }, library)[0])
   if (known) return { ...placement, defId: known.id }
@@ -145,7 +145,8 @@ function openingOf({ maps }: Pick<Draft, 'maps'>): Opening | null {
   return null
 }
 
-function layOpening(actions: ActionData[], start: Place, { languages }: Draft): void {
+function layOpening(actions: ActionData[], start: Place, draft: Draft): void {
+  const { languages } = draft
   const known = Object.entries(OPENING_NAME).filter(
     ([code]) => code === languages.default || languages.others.includes(code),
   )
@@ -162,7 +163,7 @@ function layOpening(actions: ActionData[], start: Place, { languages }: Draft): 
   }
   const { map } = start
   const [tileX, tileY] = emptyBeside(start)
-  const placement = { id: makePlacementId(tileX, tileY), layerId: layerFor(map), tileX, tileY }
+  const placement = { id: draft.newPlacementId(OPENING_ID), layerId: layerFor(map), tileX, tileY }
   map.objectPlacements = [
     ...(map.objectPlacements ?? []),
     { ...placement, inline: withNameText(begun, text, languages) },

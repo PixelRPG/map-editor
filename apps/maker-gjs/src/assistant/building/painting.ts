@@ -32,6 +32,7 @@ export const paint: ChangeKind = {
     'A ground joins its edges by itself. A picture of several tiles goes where its top left tile is marked, or once for each time it fits into the marks; along a row of marks side by side.',
     `Left as it is: "${SIGNS.ground}", "${SIGNS.wall}", "${SIGNS.behind}", "${SIGNS.hero}", a blank, and every letter that is not in "letters".`,
     `"${NOTHING}" takes away what stands there, a tree as a whole; where nothing stands, what lies on the ground.`,
+    'A shelf, a window or an arch painted on a wall keeps the wall behind it, so the wall comes first.',
     'Without "block" and "shapes" you hear what the sheets of the map have.',
   ],
   example: { paint: 'village', letters: { c: 'Cobbles' }, block: { at: 'row 20 column 4', rows: ['ccc', 'c.c'] } },

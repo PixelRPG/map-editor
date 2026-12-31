@@ -12,6 +12,9 @@ export interface Work {
   readonly sheets: Sheets
 }
 
+/** What help says of a name for something new. */
+export const A_NEW_NAME = '"a name" or {"en": "a name", "de": "ein Name"}'
+
 /** A kind of change, by the field that names what it is about. */
 export interface ChangeKind {
   /** What the field that names it takes, where that is no name. */

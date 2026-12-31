@@ -1,30 +1,14 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { ComponentData, Condition, EntityDefinition, GameProjectData, MapResource } from '@pixelrpg/engine'
+import type { Condition, GameProjectData } from '@pixelrpg/engine'
 
 import { buildGameCheckup } from '../game-checkup.model.ts'
 import { atOnce } from './can-be-finished.ts'
+import { does, drawnGame, gate, type Kind, on, plate, type Step } from './drawn-game.fixture.ts'
 import { type ForSeveral, forSeveral } from './for-several.ts'
 import { readWorld } from './reach-world.ts'
 import { severalFinding } from './several-finding.ts'
 
-const WALL = 1
-const sheet = { data: { sprites: [{ id: WALL, solid: true }] } }
-
-type Kind = Pick<EntityDefinition, 'components' | 'states'>
-type Step = Record<string, unknown>
-const on = (mode: string): ComponentData => ({ type: 'trigger', on: mode })
-const does = (...actions: Step[]) =>
-  ({ type: 'actions', actions: actions.map((action, i) => ({ id: `s${i}`, ...action })) }) as ComponentData
-const sets = (flag: string, value: boolean): Step => ({ type: 'set-flag', flag, value })
 const end: Step = { type: 'end-game' }
-const gate = (when: Condition): Kind => ({
-  components: [{ type: 'collision' }],
-  states: [{ id: 'open', when, components: [{ type: 'collision', blocking: false }] }],
-})
-const plate = (flag: string): Kind[] =>
-  [true, false].map((value) => ({
-    components: [on(value ? 'walk-onto' : 'walk-off'), does(sets(flag, value))],
-  }))
 const TWO: Condition = { type: 'players', atLeast: 2 }
 
 const THINGS: Record<string, Kind[]> = {
@@ -49,36 +33,8 @@ interface Game {
 }
 
 function gameOf(drawn: Record<string, string[]>, { players = 1, things = {}, ui }: Game = {}) {
-  const kinds = { ...THINGS, ...things }
-  const entityLibrary = Object.entries(kinds).flatMap(([letter, all]) =>
-    all.map((kind, i) => ({ id: `${letter}${i}`, name: letter, ...kind })),
-  )
-  const maps = Object.entries(drawn).map(([id, rows]) => {
-    const cells = rows.flatMap((row, y) => [...row].map((letter, x) => ({ letter, x, y })))
-    const sprites = cells.flatMap(({ letter, x, y }) =>
-      letter === '#' ? [{ x, y, spriteSetId: 's', spriteId: WALL }] : [],
-    )
-    const objectPlacements = cells.flatMap(({ letter, x, y }) =>
-      (kinds[letter] ?? []).map((_kind, i) => ({ id: `${letter}${i}`, defId: `${letter}${i}`, tileX: x, tileY: y })),
-    )
-    const layers = [{ id: 'l', visible: true, sprites }]
-    const [columns, tileWidth, tileHeight] = [rows[0].length, 16, 16]
-    return {
-      mapData: { id, name: id, columns, rows: rows.length, tileWidth, tileHeight, layers, objectPlacements },
-      tileMaps: () => [],
-      getTileMapForLayer: () => undefined,
-      getSpriteSetResource: () => sheet,
-    } as unknown as MapResource
-  })
-  const project = {
-    startup: { initialMapId: 'yard' },
-    maps: maps.map(({ mapData }) => ({ id: mapData.id })),
-    entityLibrary,
-    flags: ['down', 'other'].map((id) => ({ id, name: id, kind: 'yes-no', scope: 'game', initial: false })),
-    gameSystems: { 'game-ui': { enabled: true, config: { players } } },
-    ui,
-  } as unknown as GameProjectData
-  return { project, maps }
+  const gameSystems = { 'game-ui': { enabled: true, config: { players } } }
+  return drawnGame(drawn, { ...THINGS, ...things }, { gameSystems, ui })
 }
 
 function found(drawn: Record<string, string[]>, game?: Game): ForSeveral {

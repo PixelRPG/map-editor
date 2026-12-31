@@ -84,7 +84,7 @@ export default async () => {
       )
 
       await it(
-        'tells what is wrong before what is only maybe so, and what nobody uses by its id',
+        'tells what is wrong before what is only maybe so, and what nobody uses by its name',
         async () => {
           const { text } = await checked((game, village) => {
             game.items?.push({ ...game.items[0], id: 'pebble', name: { en: 'Little stone' } })
@@ -96,7 +96,7 @@ export default async () => {
             '\nMAYBE wrong, unless it is meant so:\n',
             '- Nothing leads to The inn. No door goes there, so the hero cannot reach it. Look at: map inn.',
             '\nNOT DONE YET or not used, and no fault:\n',
-            '- 1 item is not used: pebble (Little stone).',
+            '- 1 item is not used: Little stone (pebble).',
           ].map((words) => text.indexOf(words))
           expect(order.includes(-1)).toBe(false)
           expect(order).toStrictEqual([...order].sort((a, b) => a - b))

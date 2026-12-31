@@ -16,6 +16,7 @@ import { askForGoneAnswers } from './answers-asked-for.ts'
 import { arrivalsInWalls } from './arrivals-in-walls.ts'
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { spriteSetLabel } from './figures.ts'
+import { flagsNeverSet } from './flags-never-set.ts'
 import { buildGameCheckup, type CheckupRow } from './game-checkup.model.ts'
 import { buildFlagRows } from './game-flags.model.ts'
 import { buildItemRows } from './game-items.model.ts'
@@ -25,6 +26,7 @@ import { askForGoldInVain, goldInVain } from './gold-in-vain.ts'
 import { halfEnemies } from './half-enemies.ts'
 import { heroCannotFight, othersWhoCannotFight } from './hero-kit.ts'
 import { itemsNobodyGives } from './items-nobody-gives.ts'
+import { leadBeyond } from './leads-beyond.ts'
 import { isMeantSo, leftToDo } from './left-to-do.ts'
 import { lostTaskRefs } from './lost-task-refs.ts'
 import { neverHappens } from './never-happens.ts'
@@ -113,6 +115,7 @@ export function checkupOf(
     doors,
     ways: findArrivals(data, maps).map(({ mapId, from }) => ({ from: from?.mapId ?? null, to: mapId })),
     arrivalsInWalls: arrivalsInWalls(doors, resource.maps),
+    leadBeyond: leadBeyond(users),
     noEnd: endFinding(walked.end, users),
     start: walked.start,
     goneTooEarly: goneFinding(walked.gone, users),
@@ -159,6 +162,7 @@ export function checkupOf(
     askForTooMany: askForTooMany(users),
     askForGoneTasks: askForGoneTasks(users),
     askForGoneAnswers: askForGoneAnswers(users),
+    flagsNeverSet: flagsNeverSet(users),
     needGoneThings: needGoneThings(users),
     unfinished: unfinishedThings(users),
     left: leftToDo({ project: data, maps, items, sounds: sounds.own, routines, flags }),

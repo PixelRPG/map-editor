@@ -78,6 +78,8 @@ function roomOf({ at, tags }: SheetTile): ReadyMadeRoom | undefined {
 
 /** The door a room is made for, and where the hero comes out of it. */
 export interface RoomDoor {
+  /** The id of the door back, where whoever makes the room has one for it. */
+  readonly id?: string
   readonly definition: EntityDefinition
   readonly mapId: string
   readonly out: { readonly tile: Tile; readonly facing: DoorFacing }
@@ -107,8 +109,8 @@ function floorOf({ piece }: PieceStamp): [string, number] {
   return [spriteSetId, spriteId]
 }
 
-function doorBack(room: ReadyMadeRoom, { definition, mapId, out }: RoomDoor, layerId: string): ObjectPlacement {
-  const id = makePlacementId(room.door.x, room.door.y)
+function doorBack(room: ReadyMadeRoom, door: RoomDoor, layerId: string): ObjectPlacement {
+  const { definition, mapId, out, id = makePlacementId(room.door.x, room.door.y) } = door
   const components = withDoorTargetComponents(definition.components, {
     type: 'teleport',
     targetMapId: mapId,

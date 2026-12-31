@@ -22,11 +22,19 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { type Engine, EventEmitter, type Scene, System, SystemType, World } from 'excalibur'
+import {
+  type Engine,
+  EventEmitter,
+  type Scene,
+  System,
+  SystemType,
+  WheelDeltaMode,
+  type WheelEvent,
+  World,
+} from 'excalibur'
 
 import type { MapResource } from '../resource/MapResource.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { CameraControlSystem } from './camera-control.system.ts'
 
 interface Camera {
@@ -36,7 +44,9 @@ interface Camera {
 }
 
 /** The one pointer event `CameraControlSystem` takes from the raw pointer. */
-type PointerBus = EventEmitter<{ wheel: { deltaY: number } }>
+type PointerBus = EventEmitter<{ wheel: Pick<WheelEvent, 'deltaY' | 'deltaMode' | 'screenX' | 'screenY'> }>
+
+const ONE_NOTCH = { deltaY: -3, deltaMode: WheelDeltaMode.Line, screenX: 0, screenY: 0 }
 
 interface Harness {
   /** The engine-wide bus — one instance for the whole session. */
@@ -68,7 +78,7 @@ function createHarness(): Harness {
   const engine = {
     currentScene: { camera, entities: [] },
     input: { pointers: { primary: pointer } },
-    screen: { events: new EventEmitter() },
+    screen: { events: new EventEmitter(), resolution: { width: 0, height: 0 } },
   } as unknown as Engine
 
   return {
@@ -150,9 +160,9 @@ export default async function () {
       harness.openMap()
 
       firstMap.clearSystems()
-      harness.pointer.emit('wheel', { deltaY: -1 })
+      harness.pointer.emit('wheel', ONE_NOTCH)
 
-      expect(harness.camera.zoom).toBe(1 + EDITOR_CONSTANTS.ZOOM_STEP)
+      expect(harness.camera.zoom).toBe(2)
     })
 
     await it('leaves nothing subscribed once every map is retired', async () => {
@@ -163,7 +173,7 @@ export default async function () {
       firstMap.clearSystems()
       secondMap.clearSystems()
       drag(harness, 10, 4)
-      harness.pointer.emit('wheel', { deltaY: -1 })
+      harness.pointer.emit('wheel', ONE_NOTCH)
 
       expect(harness.camera.x).toBe(0)
       expect(harness.camera.y).toBe(0)

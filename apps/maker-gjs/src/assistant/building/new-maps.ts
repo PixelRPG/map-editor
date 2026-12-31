@@ -20,17 +20,20 @@ import {
 import type { Asked } from '../asked.ts'
 import type { Draft } from './draft.ts'
 import { Faults, refuse, shown } from './faults.ts'
+import { AIR_FIELDS, giveAir } from './map-air.ts'
 import { mapOnData, type Sheets } from './map-canvas.ts'
 import { Palette } from './palette.ts'
-import type { ChangeKind } from './work.ts'
+import { A_NEW_NAME, type ChangeKind } from './work.ts'
 
 const { small } = MAP_SIZE_PRESETS
 
 /** A map there was not, all of one ground, to be painted in the same call or later. */
 export const map: ChangeKind = {
+  itself: A_NEW_NAME,
   fields: {
     size: `columns x rows, "${small.columns}x${small.rows}", which it is without it`,
     ground: 'what all of it is at first, "Grass"',
+    ...AIR_FIELDS,
   },
   about: [
     'Maps come first, whatever the order: "paint", "door" and "at" of the same call can name it.',
@@ -52,6 +55,7 @@ export const map: ChangeKind = {
     const floor = faults.try(() => floorAsked(asked, sheets))
     // It is there also when something is wrong with it, or all else in the call would be told that there is no such map.
     const made = draft.newMap(text, (id, called) => mapOf(id, called, size, floor))
+    faults.try(() => giveAir(made, asked, names))
     ground.set(made.id, mapOnData(made, sheets))
     faults.end()
     return () => {}
