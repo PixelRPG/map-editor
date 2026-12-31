@@ -11,7 +11,7 @@ const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefine
 const STAGE_LIMIT = 30_000
 
 /** How many places each stage has: all of them were looked at. A new page counts here. */
-const PLACES = { pages: [12, 14, 16], dialogs: [16, 13, 20, 12] } as const
+const PLACES = { pages: [12, 14, 16], dialogs: [16, 13, 21, 12] } as const
 
 /** `newGame` is "New game" in `language`: words that stay English would find nothing. */
 export async function largeLettersIn(language: string, newGame: string): Promise<void> {
