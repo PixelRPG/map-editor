@@ -56,7 +56,8 @@ function usedSheets({ entityLibrary, items, maps }: CreditedProject, loaded: Loa
   }
   // What is painted on a map that is still to be loaded, nobody knows; people are in the library.
   const knowsAll = loaded.maps.length >= (maps?.length ?? 0)
-  return ({ id }: SheetRef): boolean => ids.has(id) || (!knowsAll && loaded.sheet(id)?.kind !== 'character')
+  return ({ id }: SheetRef): boolean =>
+    ids.has(id) || (!knowsAll && (loaded.sheet(id)?.kind ?? 'tileset') === 'tileset')
 }
 
 function collect(value: unknown, ids: Set<string>): void {

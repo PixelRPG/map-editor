@@ -7,7 +7,8 @@ import { type FigureLayer, FigureLayersComponent } from '../components/figure-la
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
 import { GearLookComponent } from '../components/gear-look.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
-import { WornGearComponent } from '../components/worn-gear.component.ts'
+import { WornGearComponent, type WornPlace } from '../components/worn-gear.component.ts'
+import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { drawnSprite } from '../services/drawn-sprite.fixture.ts'
 import { moveFigure, setFigureLayer, topOf } from '../services/figure-layers.ts'
 import type { Facing } from '../types/data/index.ts'
@@ -30,9 +31,16 @@ function rig() {
     hat: drawnSprite(HAT),
   }
   const asked: string[] = []
-  const system = new GearLookSystem((id) => {
-    asked.push(id)
-    return pictures[id]
+  const sheets: Record<string, SpriteSetResource | undefined> = {}
+  const system = new GearLookSystem({
+    icon: (id) => {
+      asked.push(id)
+      return pictures[id]
+    },
+    sheet: (id, figure) => {
+      const key = `${id} for ${figure}`
+      return Object.hasOwn(sheets, key) ? sheets[key] : null
+    },
   })
   const hero = (facing: Facing = 'left') => {
     const actor = new Actor({ width: 16, height: 16 })
@@ -42,7 +50,7 @@ function rig() {
     return actor
   }
   system.onInitialize(scene.world, scene)
-  return { system, hero, pictures, asked, step: () => system.onUpdate(16) }
+  return { system, hero, pictures, sheets, asked, step: () => system.onUpdate(16) }
 }
 
 const hold = (hero: Actor, id: string) => {
@@ -228,6 +236,74 @@ export default async () => {
       wear(hero, 'hat')
       game.step()
       expect(topOf(hero) < bare).toBe(true)
+    })
+  })
+
+  await describe('clothes with a sheet of their own', async () => {
+    if (typeof document === 'undefined') return
+
+    const APRON = ['.'.repeat(16), ...Array.from({ length: 4 }, () => `....${'#'.repeat(8)}....`)]
+    /** A sheet with one picture for each of these roles. */
+    const sheet = (...roles: string[]) =>
+      ({
+        isLoaded: true,
+        data: { characterAnimations: roles.map((id, spriteId) => ({ id, frames: [{ spriteId, duration: 100 }] })) },
+        sprites: Object.fromEntries(roles.map((_, spriteId) => [spriteId, drawnSprite(APRON)])),
+      }) as unknown as SpriteSetResource
+    const dressed = (places: Partial<Record<WornPlace, string>>, facing: Facing = 'down') => {
+      const game = rig()
+      const hero = game.hero(facing)
+      hero.get(PlayerActorComponent).sheetId = 'child'
+      hero.addComponent(new WornGearComponent(places))
+      const worn = (place: WornPlace) => hero.get(FigureLayersComponent)?.layers[place]
+      return { ...game, hero, worn }
+    }
+
+    await it('are on the body and as a charm of the figure they were drawn for, and on nobody else', async () => {
+      const { sheets, step, hero, worn } = dressed({ body: 'apron', charm: 'ring' })
+      sheets['apron for child'] = sheet('idle-down')
+      sheets['ring for child'] = sheet('idle-down')
+      sheets['apron for granny'] = sheet('idle-down')
+      step()
+      expect([worn('body')?.at, worn('charm')?.at]).toStrictEqual(['middle', 'middle'])
+      hero.get(PlayerActorComponent).sheetId = 'mayor'
+      hero.get(PlayerActorComponent).facing = 'up'
+      step()
+      expect([worn('body'), worn('charm')]).toStrictEqual([undefined, undefined])
+    })
+
+    await it('are not seen without a sheet, and the icon is not asked for', async () => {
+      const { step, asked, worn } = dressed({ body: 'hat' })
+      step()
+      expect([worn('body'), asked]).toStrictEqual([undefined, []])
+    })
+
+    await it('come when the sheet is loaded', async () => {
+      const { sheets, step, worn } = dressed({ body: 'apron' })
+      const seen: boolean[] = []
+      for (const now of [
+        undefined,
+        { ...sheet('idle-down'), isLoaded: false } as SpriteSetResource,
+        sheet('idle-down'),
+      ]) {
+        sheets['apron for child'] = now
+        for (let i = 0; i < 2; i++) step()
+        seen.push(worn('body') !== undefined)
+      }
+      expect(seen).toStrictEqual([false, false, true])
+    })
+
+    await it('are gone where the sheet has nothing for that side, also a hat, which is its icon without a sheet', async () => {
+      const { sheets, step, hero, worn, asked } = dressed({ head: 'hat' })
+      sheets['hat for child'] = sheet('idle-down')
+      step()
+      expect([worn('head')?.at, asked]).toStrictEqual(['middle', []])
+      hero.get(PlayerActorComponent).facing = 'up'
+      step()
+      expect([worn('head'), asked]).toStrictEqual([undefined, []])
+      hero.get(PlayerActorComponent).sheetId = 'granny'
+      step()
+      expect([worn('head')?.at, asked]).toStrictEqual(['head', ['hat']])
     })
   })
 }

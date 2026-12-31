@@ -341,6 +341,7 @@ import gearPictureSuite from './game-systems/gear-picture.spec.js'
 import heldPictureSuite from './services/held-picture.spec.js'
 import gearLookSuite from './systems/gear-look.system.spec.js'
 import hatPictureSuite from './services/hat-picture.spec.js'
+import wornPictureSuite from './services/worn-picture.spec.js'
 import speakingFiguresSuite from './services/speaking-figures.spec.js'
 import talkPlaceSuite from './services/talk-place.spec.js'
 import askStateSuite from './services/ask-state.spec.js'
@@ -1000,6 +1001,7 @@ const PARTS = {
     heldPictureSuite,
     gearLookSuite,
     hatPictureSuite,
+    wornPictureSuite,
     figureLayersSuite,
     figurePointsSuite,
     hitStepSuite,

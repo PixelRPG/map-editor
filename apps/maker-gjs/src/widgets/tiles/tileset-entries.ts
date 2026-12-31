@@ -1,7 +1,7 @@
 import type { GameProjectResource, SpriteSetResource } from '@pixelrpg/engine'
 import { GdkSpriteSetResource } from '@pixelrpg/gjs'
 
-import { characterSpriteSetIds, isCharacterSpriteSet } from '../../services/sprite-set-classification.ts'
+import { characterSpriteSetIds, isWorldTileset } from '../../services/sprite-set-classification.ts'
 import { orderByProjectSpriteSets, type TilesetSortKey } from '../../services/tiles-view-model.ts'
 import type { TilesetCardFacts } from './tileset-cards.ts'
 import { spriteSetLabel } from '../../services/figures.ts'
@@ -21,15 +21,15 @@ const entryId = (entry: TilesetEntry): string => entry.id
  * Tilesets are few (a handful per project), so eager wrapping is cheap and
  * keeps the gallery from popping thumbnails in one by one.
  *
- * Character animation sheets are excluded — they belong to the Cast view
- * (see {@link isCharacterSpriteSet}). A set whose image fails to wrap is
+ * Character animation sheets are excluded — they belong to the Cast view —
+ * and so are clothes (see {@link isWorldTileset}). A set whose image fails to wrap is
  * kept without a thumbnail rather than dropped.
  */
 export async function loadTilesetEntries(project: GameProjectResource): Promise<TilesetEntry[]> {
   const usedByCharacter = characterSpriteSetIds(project.data?.entityLibrary)
   const entries: TilesetEntry[] = []
   for (const [id, resource] of project.spriteSets) {
-    if (isCharacterSpriteSet(resource.data?.kind, usedByCharacter.has(id))) continue
+    if (!isWorldTileset(resource.data?.kind, usedByCharacter.has(id))) continue
     entries.push({ id, resource, gdk: await wrapForThumbnail(resource) })
   }
   return orderByProjectSpriteSets(

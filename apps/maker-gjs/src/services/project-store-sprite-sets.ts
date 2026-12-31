@@ -72,7 +72,9 @@ export function buildImportedSpriteSetData(data: SpriteSetData, id: string, imag
             id: role,
             frames: [{ spriteId: DEFAULT_FRAME, duration: DEFAULT_ANIMATION_MS }],
           })))
-        : undefined,
+        : kind === 'clothes'
+          ? data.characterAnimations
+          : undefined,
   }
 }
 

@@ -85,10 +85,13 @@ const isPutAway = (key: FigureLayerKey, { carried }: FigureLayersComponent['laye
   key === 'held' && carried !== undefined
 
 function drawLayer(ctx: ExcaliburGraphicsContext, actor: Actor, layer: FigureLayer): void {
-  const { picture, at, x, y, turn, isMirrored } = layer
+  const { at, x, turn, isMirrored } = layer
+  const shown = layer.ofStep ? layer.ofStep(actor) : layer
+  if (!shown) return
+  const { picture, y } = shown
   const from = at === 'middle' ? null : figurePoints(actor)[at]
   ctx.save()
-  ctx.translate(Math.round((from?.x ?? 0) + x), Math.round((from?.y ?? 0) + y))
+  ctx.translate(onWholePx((from?.x ?? 0) + x, picture.width), onWholePx((from?.y ?? 0) + y, picture.height))
   if (turn) ctx.rotate(turn)
   if (isMirrored) ctx.scale(-1, 1)
   // Excalibur makes the figure fainter only after `onPreDraw`: what is behind it would not blink with it.
@@ -96,6 +99,9 @@ function drawLayer(ctx: ExcaliburGraphicsContext, actor: Actor, layer: FigureLay
   picture.draw(ctx, -picture.width / 2, -picture.height / 2)
   ctx.restore()
 }
+
+/** Where the middle of something `size` px long goes so that its ends are on whole px: that of an odd one is between two. */
+const onWholePx = (middle: number, size: number) => Math.round(middle - size / 2) + size / 2
 
 /** As Excalibur does it: a figure is as faint as itself and all it belongs to. */
 const opacityOf = (actor: Actor) =>
