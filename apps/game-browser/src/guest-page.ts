@@ -109,6 +109,7 @@ export class GuestPage {
     if (['waiting', 'searching', 'back'].includes(stage.at)) return words.stop
     if (stage.at === 'nobody') return words.again
     if (stage.at !== 'over') return ''
+    if (stage.why === 'elsewhere') return words.here
     const comesBack = ['other-version', 'too-many-tries', 'is-building'].includes(stage.why)
     return comesBack ? words.again : words.knockAgain
   }

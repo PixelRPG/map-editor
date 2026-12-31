@@ -6,9 +6,9 @@
  *
  * They read the address from the leader's screen, say their name, knock, wait
  * for the Yes, play with a finger, answer Granny, load the page anew in the
- * middle of it, lose the line and find back by themselves, wait while the
- * leader changes the game, stop, and stay on the page until there is a game
- * again. It tells how long the page and the game took, and the longest time the
+ * middle of it, close the tab and open another one, lose the line and find back
+ * by themselves, wait while the leader changes the game, stop, and stay on the
+ * page until there is a game again. It tells how long the page and the game took, and the longest time the
  * leader saw one picture meanwhile. Build first; needs a screen.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -59,6 +59,8 @@ const NAME = 'Ida'
 /** What the game is called after some building. */
 const CHANGED = 'Harvest at night'
 const SERVER_ENDS_MS = 3_000
+const KEPT = 'JSON.stringify({ ...localStorage })'
+const PLACE = 'pixelrpg.place'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -257,9 +259,12 @@ async function play(kind, leader, open) {
   await hand.pick('letters')
 
   // It keeps nothing of the run: loaded anew it still knows the code, the place, the name and the letters.
-  const kept = await page.evaluate('JSON.stringify({ ...localStorage })')
+  const { [PLACE]: place = '{}', ...kept } = JSON.parse(await page.evaluate(KEPT))
   const known = { 'pixelrpg.guest-name': NAME, 'pixelrpg.large-letters': `${other === 'On'}` }
-  if (!isDeepStrictEqual(JSON.parse(kept), known)) throw new Error(`The page keeps ${kept}`)
+  if (!isDeepStrictEqual(kept, known)) throw new Error(`The page keeps ${Object.keys(kept)}`)
+  // Not its values: whoever has the ticket has the place.
+  const ofPlace = Object.keys(JSON.parse(place)).sort().join()
+  if (ofPlace !== 'code,page,seenAt,ticket') throw new Error(`The page keeps of the place: ${ofPlace}`)
   await page.reload()
   const again = await untilPage(page, 'the place that waits', ({ title }) => title === words.back)
   await picture(page, 'guest-loaded-anew')
@@ -270,8 +275,21 @@ async function play(kind, leader, open) {
   await seesOptions(other)
   say(`the guest is in once more, on ${mapOf(await look(page))}`)
 
+  // They close the tab by mistake, and open the address again.
+  const isPlaying = ({ title, hasGame }) => title === '' && hasGame
+  const { plays: inTab } = await untilPage(page, 'who they play', isPlaying)
+  await page.reopen()
+  const inNewTab = await untilPage(page, 'the place in a new tab', ({ title }) => title === words.back)
+  await picture(page, 'guest-in-a-new-tab')
+  await touch(page, inNewTab.at)
+  await until(page, 'the guest in the new tab', isIn)
+  const { plays: now } = await untilPage(page, 'who they play now', isPlaying)
+  if (now !== inTab) throw new Error(`In the new tab they play ${now} instead of ${inTab}`)
+  await finger(page).touch([width / 2, height / 2])
+  say('the guest is back after closing the tab')
+
   // The screen of a phone went dark, and its system cut the line. For two seconds nobody finds a way.
-  await untilPage(page, 'the picture', ({ title, hasGame }) => title === '' && hasGame)
+  await untilPage(page, 'the picture', isPlaying)
   await leader.evaluate('cutLines(2_000)')
   const { plays: before } = await untilPage(page, 'the search', ({ note }) => note === words.searches)
   await picture(page, 'guest-searches')
@@ -299,6 +317,7 @@ async function play(kind, leader, open) {
 
   await page.evaluate('Boolean(pixelrpgVisit.leave())')
   await untilPage(page, 'the end', ({ title }) => title === words.left)
+  if (PLACE in JSON.parse(await page.evaluate(KEPT))) throw new Error('The page keeps a place nobody waits for')
   await picture(page, 'guest-stopped')
   await gaps('the rest')
   await leader.evaluate('runDoor.close().then(() => true)')
