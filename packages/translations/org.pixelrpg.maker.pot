@@ -9011,7 +9011,7 @@ msgstr ""
 msgid "say talk speak words tell sign"
 msgstr ""
 
-msgid "sign feeling mood love heart note question surprise think balloon bubble"
+msgid "sign feeling mood love heart note surprise think balloon bubble"
 msgstr ""
 
 msgid "somebody"

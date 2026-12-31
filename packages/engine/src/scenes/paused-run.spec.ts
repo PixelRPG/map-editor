@@ -449,6 +449,7 @@ const STEPPED = [
   'CameraControlSystem',
   'DialogueSystem',
   'EndingSystem',
+  'HeadSignSystem',
   'HeroMarkSystem',
   'HudSystem',
   'InputSystem',

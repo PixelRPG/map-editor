@@ -9012,8 +9012,8 @@ msgstr "merken Schalter Notiz"
 msgid "say talk speak words tell sign"
 msgstr "sagen reden sprechen Worte erzählen Schild"
 
-msgid "sign feeling mood love heart note question surprise think balloon bubble"
-msgstr "zeichen gefühl laune liebe herz note frage überraschung denken sprechblase seifenblase kopf"
+msgid "sign feeling mood love heart note surprise think balloon bubble"
+msgstr "zeichen gefühl laune liebe herz note überraschung denken sprechblase seifenblase kopf"
 
 msgid "somebody"
 msgstr "jemand"

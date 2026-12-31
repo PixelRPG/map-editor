@@ -161,7 +161,7 @@ export function actionSearchWords(type: ActionData['type']): string {
     case 'play-sfx':
       return _('noise tone bark meow sing')
     case 'show-sign':
-      return _('sign feeling mood love heart note question surprise think balloon bubble')
+      return _('sign feeling mood love heart note surprise think balloon bubble')
     case 'change-music':
       return _('song tune melody background quiet silence sad happy')
     case 'change-mood':
