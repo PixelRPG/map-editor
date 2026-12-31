@@ -135,20 +135,29 @@ export class MapCanvas {
         (isAnyOfTheName && this.dataOf(spriteSetId)?.sprites.find(({ id }) => id === spriteId)?.name === name))
   }
 
-  /** Where the map has it already, else where it belongs: what one goes around at the height of the hero. */
+  /**
+   * Where the map has it already, else where it belongs. What one sees the
+   * ground through, a fern or a fence, is never laid into the cells of the
+   * lowest layer: the eraser takes a cell as a whole, and the ground would go with it.
+   */
   private layerFor(paint: Paint): LayerData {
     const isIt = this.isIt(paint)
+    const standsOnGround = this.hasHoles(paint)
+    const [lowest] = this.open('ground')
     const [most] = this.open('ground', 'hero', 'overlay')
+      .filter((layer) => !standsOnGround || layer !== lowest)
       .map((layer) => ({ layer, count: this.countOn(layer, isIt) }))
       .filter(({ count }) => count > 0)
       .sort((a, b) => b.count - a.count)
     if (most) return most.layer
-    const [ground] = this.open('ground')
-    const [beside = ground] = this.open('hero')
-    if (paint.kind !== 'tile') return ground
+    const [beside = lowest] = this.open('hero')
+    return standsOnGround ? beside : lowest
+  }
+
+  private hasHoles(paint: Paint): boolean {
+    if (paint.kind !== 'tile') return false
     const { spriteSetId, spriteId } = paint.sprite
-    const hasHoles = this.resource.getSpriteSetResource(spriteSetId)?.hasHoles(spriteId) ?? false
-    return hasHoles && this.resource.blocksAsPainted(spriteSetId, spriteId) ? beside : ground
+    return this.resource.getSpriteSetResource(spriteSetId)?.hasHoles(spriteId) ?? false
   }
 
   /** On the ground one sees the top one, so whatever lay above it there goes. */
@@ -196,7 +205,8 @@ export class MapCanvas {
 
   private layThing(paint: Paint, layer: LayerData, tiles: readonly Tile[]): void {
     const isIt = this.isIt(paint)
-    const missing = tiles.filter((tile) => !this.spritesOn(layer, tile).some(isIt))
+    const all = this.open('ground', 'hero', 'overlay')
+    const missing = tiles.filter((tile) => !all.some((one) => this.spritesOn(one, tile).some(isIt)))
     for (const tile of missing) this.clearFor(layer, tile)
     this.plan(layer, this.brushed(paint, missing))
   }

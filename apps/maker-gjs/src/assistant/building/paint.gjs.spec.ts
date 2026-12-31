@@ -194,6 +194,22 @@ export default async () => {
       )
 
       await it(
+        'lays what one sees the ground through beside the ground, so the eraser leaves the ground there',
+        async () => {
+          const folder = harvestCopy()
+          const change = { paint: 'village', shapes: { 'forest:Small mushrooms': 'row 22 column 5' } }
+          expect((await paint(await benchAt(folder), change)).isRefused).toBe(false)
+          const at = mapIn(folder, 'village').layers.flatMap(({ plane, sprites = [] }) =>
+            sprites.filter(({ x, y }) => x === 5 && y === 22).map(({ spriteSetId }) => `${plane} ${spriteSetId}`),
+          )
+          expect(at).toStrictEqual(['ground garden', 'hero forest'])
+          const again = await paint(await benchAt(folder), change)
+          expect(again.text).toContain('Nothing')
+        },
+        PATIENT,
+      )
+
+      await it(
         'names every mistake at once, also rows and columns the other way round',
         async () => {
           const bench = await benchAt(harvestCopy())
