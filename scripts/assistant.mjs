@@ -6,6 +6,7 @@
  *
  *   claude mcp add pixelrpg -- node <here>/scripts/assistant.mjs --game <folder> --pictures full
  *   node scripts/assistant.mjs --game games/harvest --pictures full call look_at_pictures '{}'
+ *   node scripts/assistant.mjs --game <copy> --pictures full calls hat.json --out hat
  *
  * Needs a built maker (`gjsify workspace @pixelrpg/maker-gjs run build:assistant`).
  * It changes the game it is given: take a copy to try things.

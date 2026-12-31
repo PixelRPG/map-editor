@@ -9,6 +9,8 @@ export interface StartOptions {
   readonly papers?: string
   /** One call and then the end, instead of a server. */
   readonly call?: { readonly tool: string; readonly input: unknown; readonly out?: string }
+  /** The calls in a file, one after the other, and then the end. */
+  readonly calls?: { readonly file: string; readonly out?: string }
 }
 
 export const USAGE = `Tools for an assistant that draws for a game, without a window.
@@ -18,7 +20,11 @@ export const USAGE = `Tools for an assistant that draws for a game, without a wi
       --pictures: whether the model can look at pictures. The text is complete without them.
 
   pixelrpg-assistant --game <folder> --pictures <…> call <tool> '<json>' [--out <file>]
-      One call; pictures go to <file>-1.png, <file>-2.png.`
+      One call; pictures go to <file>-1.png, <file>-2.png.
+
+  pixelrpg-assistant --game <folder> --pictures <…> calls <calls.json> [--out <file>]
+      The calls of a file, one after the other: [{"draw": {…}}, {"keep_picture": {…}}]. The first that is refused
+      ends it. The pictures of call 3 go to <file>-3-1.png, <file>-3-2.png.`
 
 /** Reads the line, or says what is wrong with it. */
 export function startOptions(args: readonly string[]): StartOptions | string {
@@ -38,6 +44,8 @@ export function startOptions(args: readonly string[]): StartOptions | string {
   const options = { game, pictures, ...(papers ? { papers } : {}) }
   if (words.length === 0) return options
   const [verb, tool, json = '{}'] = words
+  if (verb === 'calls' && tool && words.length === 2)
+    return { ...options, calls: { file: tool, ...(out ? { out } : {}) } }
   if (verb !== 'call' || !tool || words.length > 3) return `"${words.join(' ')}" is not understood.`
   try {
     return { ...options, call: { tool, input: JSON.parse(json), ...(out ? { out } : {}) } }

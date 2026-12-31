@@ -22,6 +22,16 @@ export default async () => {
       })
     })
 
+    await it('do the calls of a file', async () => {
+      const line = ['--game', 'g', '--pictures', 'none', 'calls', 'hat.json']
+      expect(startOptions([...line, '--out', 'x'])).toStrictEqual({
+        ...{ game: 'g', pictures: 'none' },
+        calls: { file: 'hat.json', out: 'x' },
+      })
+      expect(startOptions([...line, '{}'])).toBe('"calls hat.json {}" is not understood.')
+      expect(startOptions(line.slice(0, -1))).toBe('"calls" is not understood.')
+    })
+
     await it('say what is missing or not understood', async () => {
       expect(startOptions([])).toBe('Say which game: --game <folder>.')
       expect(startOptions(['--game', 'g'])).toBe(

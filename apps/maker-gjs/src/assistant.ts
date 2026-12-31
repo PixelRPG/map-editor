@@ -5,6 +5,7 @@ import system from 'system'
 import GLib from '@girs/glib-2.0'
 import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
+import { callsIn, makeCalls } from './assistant/calls-file.ts'
 import { Pieces } from './assistant/building/pieces.ts'
 import { GameOnDisk } from './assistant/game-on-disk.ts'
 import { KeptPictures } from './assistant/keep-for-figure.ts'
@@ -12,7 +13,8 @@ import { serveTools } from './assistant/mcp-server.ts'
 import { Moments } from './assistant/moments.ts'
 import { Papers } from './assistant/papers.ts'
 import { startOptions, type StartOptions, USAGE } from './assistant/start-options.ts'
-import { callTool } from './assistant/tool-list.ts'
+import type { Answer } from './assistant/tool.ts'
+import { callTool, TOOLS } from './assistant/tool-list.ts'
 import { Workbench } from './assistant/workbench.ts'
 import { writeBinaryFile } from './services/file-io.ts'
 import { KeptGames } from './services/kept-games.ts'
@@ -48,23 +50,50 @@ async function openedBench({ game, pictures, papers }: StartOptions): Promise<Wo
 }
 
 async function oneCall(bench: Workbench, { tool, input, out }: NonNullable<StartOptions['call']>): Promise<number> {
-  const { text, pictures = [], isRefused } = await callTool(bench, tool, input)
-  print(text)
-  if (!out) return isRefused ? 1 : 0
+  const answer = await callTool(bench, tool, input)
+  tell(answer, out)
+  return answer.isRefused ? 1 : 0
+}
+
+async function callsOfFile(bench: Workbench, { file, out }: NonNullable<StartOptions['calls']>): Promise<number> {
+  const text = new TextDecoder().decode(GLib.file_get_contents(GLib.canonicalize_filename(file, null))[1])
+  const calls = callsIn(
+    text,
+    TOOLS.map(({ name }) => name),
+  )
+  if (typeof calls === 'string') throw new Error(calls)
+  const isDone = await makeCalls(
+    calls,
+    ({ tool, input }) => callTool(bench, tool, input),
+    (title, answer, number) => {
+      print(title)
+      tell(answer, out && `${out}-${number}`)
+    },
+  )
+  return isDone ? 0 : 1
+}
+
+/** The words of an answer, and its pictures in files that begin with `out`. */
+function tell({ text, pictures = [] }: Answer, out?: string): void {
+  if (text) print(text)
+  if (!out) return
   pictures.forEach((picture, i) => {
     const file = `${GLib.canonicalize_filename(out, null)}-${i + 1}.png`
     const png = pngOf(textureOf(picture))
     print(png && writeBinaryFile(file, png) ? `Picture: ${file}` : `The picture ${file} could not be written.`)
   })
-  return isRefused ? 1 : 0
 }
 
 async function main(): Promise<void> {
   const options = startOptions(system.programArgs)
   if (typeof options === 'string') throw new Error(`${options}\n\n${USAGE}`)
   const bench = await openedBench(options)
-  if (!options.call) return serveTools(bench, __PACKAGE_VERSION__, () => loop.quit())
-  status = await oneCall(bench, options.call)
+  if (!options.call && !options.calls) return serveTools(bench, __PACKAGE_VERSION__, () => loop.quit())
+  status = options.calls
+    ? await callsOfFile(bench, options.calls)
+    : options.call
+      ? await oneCall(bench, options.call)
+      : 0
   loop.quit()
 }
 
