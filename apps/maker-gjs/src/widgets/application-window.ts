@@ -4143,7 +4143,14 @@ export class ApplicationWindow
       this._toasts.offer(words, _('Name it…'), () => void this._nameGame(), 10)
     },
   })
-  private readonly _runKeeper = new RunKeeper(new RunFilesOnDisk(), new RunNamesOnBus(APPLICATION_ID), gameAt, newRunId)
+  private readonly _runKeeper = new RunKeeper(
+    new RunFilesOnDisk(),
+    new RunNamesOnBus(APPLICATION_ID),
+    gameAt,
+    newRunId,
+    undefined,
+    () => this._testRun.whoIsHere,
+  )
   private readonly _testRun = new TestRun(
     () => this._engineCtl.engine,
     (text) => this._runKeeper.saved(text),
@@ -4162,7 +4169,7 @@ export class ApplicationWindow
       ask: (run) => askToPlayOn(this, run),
       load: (path) => this._projects.load(path),
       reachMap: () => this._playFromStart.reachMap(),
-      begin: (save) => this._beginRun(() => this._testRun.goOn(save)),
+      begin: ({ save, company }) => this._beginRun(() => this._testRun.goOn(save, company)),
       goOn: (run) => void this._runDoor.goOn(run),
       sayItFailed: () =>
         this._toasts.showToast(_('That did not work. You can try it again the next time you open the app.')),

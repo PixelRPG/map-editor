@@ -1,4 +1,4 @@
-import { parseSlot } from '@pixelrpg/engine'
+import { parseSlot, type Seat } from '@pixelrpg/engine'
 import type { BrokenRun, KeptFriend, KeptRun, RunKeeping } from '@pixelrpg/home-line'
 
 import { scopedLogger } from './collab-log.ts'
@@ -28,9 +28,11 @@ export interface RunNames {
   isTaken(id: string): Promise<boolean>
 }
 
+type Seen = KeptRun & Pick<BrokenRun, 'company'>
+
 interface Current {
   readonly id: string
-  look: () => KeptRun | null
+  look: () => Seen | null
   /** Not before the name is ours. */
   isOurs: boolean
   timer: ReturnType<typeof setInterval> | null
@@ -66,6 +68,8 @@ export class RunKeeper implements RunKeeping {
     private readonly gameAt: (path: string) => Promise<string | null>,
     private readonly newId: () => string,
     private readonly now: () => number = Date.now,
+    /** Who plays at this device, where it is more than one. The door knows only those who came in. */
+    private readonly whoIsHere: () => readonly Seat[] | undefined = () => undefined,
   ) {}
 
   /**
@@ -90,7 +94,11 @@ export class RunKeeper implements RunKeeping {
     const id = this.taken ?? this.newId()
     const isOurs = this.taken !== null
     this.taken = null
-    const current: Current = { id, look, isOurs, timer: setInterval(() => this.write(), ALIVE_MS) }
+    const seen = () => {
+      const run = look()
+      return run && { ...run, company: this.whoIsHere() }
+    }
+    const current: Current = { id, look: seen, isOurs, timer: setInterval(() => this.write(), ALIVE_MS) }
     this.current = current
     this.unwritten = this.lastSave
     void this.queue.run(async () => {
@@ -210,11 +218,25 @@ export class RunKeeper implements RunKeeping {
 }
 
 function runIn(value: unknown): Omit<BrokenRun, 'id' | 'save'> | null {
-  const { gamePath, projectId, gameName, code, friends, isBuilding, aliveAt } = (value ?? {}) as Record<string, unknown>
+  const { gamePath, projectId, gameName, code, friends, isBuilding, aliveAt, company } = (value ?? {}) as Record<
+    string,
+    unknown
+  >
   if (![gamePath, projectId, gameName, code].every((text) => typeof text === 'string' && text !== '')) return null
   if (!Array.isArray(friends) || !friends.every(isFriend) || !Number.isFinite(aliveAt)) return null
-  const run = { gamePath, projectId, gameName, code, friends, isBuilding: isBuilding === true, aliveAt }
+  const run = {
+    ...{ gamePath, projectId, gameName, code, friends, isBuilding: isBuilding === true, aliveAt },
+    // Without it the run goes on all the same, and the others sit down by hand.
+    ...(Array.isArray(company) && company.every(isSeatHere) && { company }),
+  }
   return run as Omit<BrokenRun, 'id' | 'save'>
+}
+
+function isSeatHere(value: unknown): value is Seat {
+  const { playerId, source } = (value ?? {}) as { playerId?: unknown; source?: Record<string, unknown> }
+  if (typeof playerId !== 'string') return false
+  if (source?.kind === 'keyboard') return ['whole', 'left', 'right'].includes(source.part as string)
+  return source?.kind === 'touch' || (source?.kind === 'gamepad' && Number.isSafeInteger(source.place))
 }
 
 function isFriend(value: unknown): value is KeptFriend {

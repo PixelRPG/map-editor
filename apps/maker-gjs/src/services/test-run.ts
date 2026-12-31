@@ -23,6 +23,8 @@ export class TestRun {
   private saves: OpenSaveStore | null = null
 
   private company: readonly Seat[] = []
+  /** Who played at this device when the last run ended. */
+  private sat: readonly Seat[] = []
   /** The run that is on was begun as several. */
   private isAsSeveral = false
 
@@ -31,6 +33,15 @@ export class TestRun {
     /** Hears of every save of the run that is on, and `null` when another one begins or none is on any more. */
     private readonly saved: (text: string | null) => void = () => {},
   ) {}
+
+  /**
+   * Who plays at this device, or did in the run before while the game is being built.
+   * `undefined`: one alone, or nobody.
+   */
+  get whoIsHere(): readonly Seat[] | undefined {
+    const here = (this.holder?.seats ?? this.sat).filter(({ source }) => source.kind !== 'line')
+    return here.length > 1 ? here : undefined
+  }
 
   /** Play on the open map, or stop. */
   setPlaying(playing: boolean, asSeveral = false): void {
@@ -56,15 +67,18 @@ export class TestRun {
     return engine.restart({ company: this.company })
   }
 
-  /** Go on from the save of a run that broke off. `false` when it does not load. */
-  async goOn(save: SaveFile): Promise<boolean> {
+  /** Go on from the save of a run that broke off, with those who played it at this device. `false` when it does not load. */
+  async goOn(save: SaveFile, company?: readonly Seat[]): Promise<boolean> {
     const engine = this.engine()
     if (!engine) return false
     this.giveSaves(engine)
     // Whoever loses before the next save goes on from this one, too.
     await this.saves?.(save.projectId)?.write('auto', save)
-    const why = await engine.loadSave(save, 'auto')
-    if (why === null) return true
+    const why = await engine.loadSave(save, 'auto', company && { company })
+    if (why === null) {
+      this.isAsSeveral = company !== undefined
+      return true
+    }
     log.warn(`a run cannot go on: ${why}`)
     this.dropSaves(engine)
     return false
@@ -73,9 +87,11 @@ export class TestRun {
   /** Another project is open: nobody knows who plays that one. */
   forgetCompany(): void {
     this.company = []
+    this.sat = []
   }
 
   private noteCompany(engine: TestRunEngine): void {
+    this.sat = engine.seats
     if (this.isAsSeveral) this.company = engine.seats
   }
 

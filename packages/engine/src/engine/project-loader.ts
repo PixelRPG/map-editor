@@ -451,9 +451,9 @@ export class ProjectLoader {
   }
 
   /** See `Engine.loadSave`. */
-  async loadSave(file: SaveFile, slotId?: SaveSlotId): Promise<SaveLoadFailure | null> {
+  async loadSave(file: SaveFile, slotId?: SaveSlotId, sitDown?: () => void): Promise<SaveLoadFailure | null> {
     const isWanted = this.untilStopped()
-    const result = await this.inTurn(() => this.goOnFrom(file, slotId, isWanted)).catch((error: unknown) => {
+    const result = await this.inTurn(() => this.goOnFrom(file, slotId, isWanted, sitDown)).catch((error: unknown) => {
       this.logger.error('[Engine] a save could not be loaded:', formatError(error))
       return SaveLoadFailure.Failed
     })
@@ -471,6 +471,8 @@ export class ProjectLoader {
     file: SaveFile,
     slotId: SaveSlotId | undefined,
     isWanted: () => boolean,
+    /** Before the heroes are built, one for each seat. */
+    sitDown?: () => void,
   ): Promise<SaveLoadFailure | { mapId: string; place: SavePlace }> {
     const resource = this.resource
     if (!resource) return SaveLoadFailure.NoProject
@@ -481,6 +483,7 @@ export class ProjectLoader {
     for (const home of friendHomes(record)) await this.loadFriendsHome(resource, home)
     if (!isWanted()) return SaveLoadFailure.Stopped
 
+    sitDown?.()
     const { taken, audio } = this
     this.taken = structuredClone(resource.data)
     // Whoever is in goes back to where they were, too. Whoever is not here yet may be waited for in a moment.

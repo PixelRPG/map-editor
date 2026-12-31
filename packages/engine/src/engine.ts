@@ -1417,8 +1417,8 @@ export class Engine {
   }
 
   /** Go on from a save, see {@link RunControl.loadSave}. */
-  loadSave(file: SaveFile, slotId?: SaveSlotId): Promise<SaveLoadFailure | null> {
-    return this.run.loadSave(file, slotId)
+  loadSave(file: SaveFile, slotId?: SaveSlotId, start?: RunStart): Promise<SaveLoadFailure | null> {
+    return this.run.loadSave(file, slotId, start)
   }
 
   /**
