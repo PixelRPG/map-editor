@@ -171,6 +171,7 @@ import itemWordsSuite from './services/item-words.spec.js'
 import itemsEditSuite from './services/items-edit.spec.js'
 import clothesSuite from './services/clothes.spec.js'
 import clothesDrawingSuite from './services/clothes-drawing.spec.js'
+import figureWaysSuite from './services/figure-ways.spec.js'
 import routinesEditSuite from './services/routines-edit.spec.js'
 import gameItemsModelSuite from './services/game-items.model.spec.js'
 import gameRoutinesModelSuite from './services/game-routines.model.spec.js'
@@ -422,6 +423,7 @@ const PARTS = {
     itemsEditSuite,
     clothesSuite,
     clothesDrawingSuite,
+    figureWaysSuite,
     routinesEditSuite,
     gameItemsModelSuite,
     gameRoutinesModelSuite,

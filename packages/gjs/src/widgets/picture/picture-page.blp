@@ -53,6 +53,27 @@ template $PixelRpgPicturePage : Adw.Bin {
       }
     }
 
+    // A large window: the pictures of a figure have their names beside them, too.
+    Adw.Breakpoint {
+      condition ("min-width: 1040sp and min-height: 540sp and min-aspect-ratio: 1/1")
+
+      setters {
+        layouts.layout-name: "wide";
+        tools.orientation: vertical;
+        tools.homogeneous: false;
+        tools.valign: start;
+        picture_row.has-room: true;
+        in_game.scale: 4;
+        pencil_word.visible: true;
+        shapes_word.visible: true;
+        eraser_word.visible: true;
+        fill_word.visible: true;
+        pick_word.visible: true;
+        select_word.visible: true;
+        mirror_word.visible: true;
+      }
+    }
+
     child: Adw.ToolbarView {
       [top]
       Adw.HeaderBar header_bar {
@@ -318,9 +339,9 @@ template $PixelRpgPicturePage : Adw.Bin {
           };
         }
 
-        // Several that belong together, a figure from the front, the side and the back.
+        // Several that belong together, a figure from the front, the side and the back, and its steps.
         [pictures]
-        $PixelRpgPictureRow picture_row {
+        $PixelRpgPaperRows picture_row {
           visible: false;
         }
 

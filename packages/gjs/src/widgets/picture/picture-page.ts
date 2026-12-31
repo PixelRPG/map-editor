@@ -33,7 +33,7 @@ import { ColourRows, colourWords } from './colour-rows.ts'
 import { type GameAround, InGameView } from './in-game-view.ts'
 import { PartButtons } from './part-buttons.ts'
 import Template from './picture-page.blp'
-import { PictureRow } from './picture-row.ts'
+import { PaperRows } from './paper-rows.ts'
 import { PixelCanvas } from './pixel-canvas.ts'
 import { iconOfShape, nameOfShape, ShapeChoice } from './shape-choice.ts'
 
@@ -41,12 +41,14 @@ GObject.type_ensure(PixelCanvas.$gtype)
 GObject.type_ensure(PartButtons.$gtype)
 GObject.type_ensure(ColourRows.$gtype)
 GObject.type_ensure(InGameView.$gtype)
-GObject.type_ensure(PictureRow.$gtype)
+GObject.type_ensure(PaperRows.$gtype)
 
 /** One picture to draw, as large as the page says. */
 export interface PaperStart {
   /** What it shows, "Front". Seen when there are several. */
   readonly name?: string
+  /** Which of the pictures with that name, "Step 1": then the names are one group and these another. The one before it lies faintly below. */
+  readonly step?: string
   /** So many times as large as the page says. Then the row of pictures is a choice of sizes, in little drawings alone. */
   readonly tiles?: { readonly columns: number; readonly rows: number }
   /** Lies faintly below, to draw along it. Never part of the picture. */
@@ -57,6 +59,8 @@ export interface PaperStart {
   readonly unfinished?: Picture | null
   /** A picture that is in the game already: each stroke goes there at once, and `start` is what it is now. */
   readonly inGame?: PictureInGame
+  /** Asked after each stroke: one line about it, if there is something to say. It stays until the next one. */
+  remark?(): string | null
 }
 
 /** What the page is opened with. */
@@ -86,6 +90,9 @@ interface Paper {
   readonly start: Picture
   /** Lies faintly on the canvas alone: what one draws along, or what was there before it was rubbed out. */
   readonly behind: Picture | null
+  /** The picture before it in the same walk, faintly on the canvas as it is now. */
+  readonly before: DrawingSteps | null
+  remark(): string | null
   /** What it is worn on, in the game too. */
   readonly below: Picture | null
   /** One line for whoever has not drawn on it yet. */
@@ -132,7 +139,7 @@ export class PicturePage extends Adw.Bin {
   declare _pick_button: Gtk.ToggleButton
   declare _select_button: Gtk.ToggleButton
   declare _mirror_button: Gtk.ToggleButton
-  declare _picture_row: PictureRow
+  declare _picture_row: PaperRows
   declare _tools: Gtk.Box
   declare _low_title: Gtk.Label
   declare _low_note: Gtk.Label
@@ -204,7 +211,10 @@ export class PicturePage extends Adw.Bin {
     }
     if (note) this._page_title.set_subtitle(note)
     this._low_note.set_visible(!!note)
-    this._papers = papers.map((paper) => paperOf(paper, size))
+    this._papers = papers.reduce<Paper[]>((all, paper, at) => {
+      const isStep = !!paper.step && at > 0 && papers[at - 1].name === paper.name
+      return [...all, paperOf(paper, size, isStep ? all[at - 1].strokes : null)]
+    }, [])
     this._tile = size
     this._ramps = ramps
     this._ramp = ramps[FIRST_COLOUR.ramp]
@@ -303,7 +313,7 @@ export class PicturePage extends Adw.Bin {
         if (button.get_active()) this._takeTool(tool)
       })
     }
-    signals.connect(this._picture_row, 'chosen', (_r: PictureRow, at: number) => this.goTo(at))
+    signals.connect(this._picture_row, 'chosen', (_r: PaperRows, at: number) => this.goTo(at))
     signals.connect(canvas, 'spot-changed', () => this._part_buttons.standAt(canvas.frameSpot, canvas))
     signals.connect(this._mirror_button, 'toggled', () => this._onMirror())
     this._listenToShapes()
@@ -361,7 +371,7 @@ export class PicturePage extends Adw.Bin {
     this._picture_row.set_visible(!isOne)
     this._low_title.set_visible(isOne)
     if (isOne) return
-    this._picture_row.setPictures(papers.map(({ name = '', tiles }) => ({ name, tiles })))
+    this._picture_row.setPapers(papers)
     this._papers.forEach(({ strokes, below }, at) => {
       this._picture_row.setPicture(at, strokes.picture, below)
     })
@@ -374,6 +384,7 @@ export class PicturePage extends Adw.Bin {
       strokes.readAgain()
       this._picture_row.setPicture(at, strokes.picture, below)
     })
+    this._showBehind()
     this._showPicture()
   }
 
@@ -407,14 +418,19 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _showPaper(): void {
-    const { below, behind, hint, start } = this._paper
-    this._canvas.setBelow(behind)
+    const { below, hint, start } = this._paper
+    this._showBehind()
     this._in_game.setBelow(below)
     // What it began as decides: a hole on the way would make the view jump.
     this._in_game.setGround(isFull(start))
     this._hint.set_label(hint ?? '')
     this._hint.set_visible(!!hint)
     this._showPicture()
+  }
+
+  private _showBehind(): void {
+    const { before, behind } = this._paper
+    this._canvas.setBelow(before?.picture ?? behind)
   }
 
   private _dropHint(): void {
@@ -543,7 +559,17 @@ export class PicturePage extends Adw.Bin {
     if (!isDone) return
     this._dropHint()
     this._picture_row.setPicture(this._at, this.picture, this._paper.below)
+    this._remark()
     this.emit('drawn')
+  }
+
+  /** Said once and calmly, where the invitation of an empty picture stands. */
+  private _remark(): void {
+    const remark = this._paper.remark()
+    if (!remark) return
+    this._hint.set_label(remark)
+    this._hint.set_visible(true)
+    this._canvas.announce(remark, Gtk.AccessibleAnnouncementPriority.MEDIUM)
   }
 
   private _showPicture(): void {
@@ -751,7 +777,11 @@ export class PicturePage extends Adw.Bin {
   }
 }
 
-function paperOf({ below = null, start = null, unfinished, inGame, tiles }: PaperStart, tile: Size): Paper {
+function paperOf(
+  { below = null, start = null, unfinished, inGame, tiles, remark = () => null }: PaperStart,
+  tile: Size,
+  before: DrawingSteps | null,
+): Paper {
   const { columns, rows } = tiles ?? { columns: 1, rows: 1 }
   const beginning = start ?? emptyPicture({ width: tile.width * columns, height: tile.height * rows })
   const strokes = inGame ? new StrokesInGame(inGame, beginning) : new Strokes(beginning)
@@ -762,6 +792,8 @@ function paperOf({ below = null, start = null, unfinished, inGame, tiles }: Pape
     strokes,
     start: beginning,
     behind,
+    before,
+    remark,
     below,
     hint: isGoingOn ? _('This is what you drew last time.') : invitation,
   }

@@ -3,7 +3,7 @@ import { isClear, type Picture } from '@pixelrpg/drawing'
 import type { WornSheet } from '@pixelrpg/engine'
 import { askWhere, pixelsOf, pngOf, presentPictureDialog, textureOf, Where, type WhereQuestion } from '@pixelrpg/gjs'
 import { fillPlaceholders } from '@pixelrpg/gjs/placeholders'
-import { gettext as _, ngettext, pgettext } from 'gettext'
+import { gettext as _, ngettext } from 'gettext'
 
 import { type ClothesUse, clothesUse, type Wearer, wardrobeOf } from './clothes.ts'
 import {
@@ -18,9 +18,11 @@ import {
 import { following, inGame } from './draw-on-picture.ts'
 import { drawPicture } from './draw-picture.ts'
 import { drawingAround } from './drawing-around.ts'
-import { useWords } from './picture-use-words.ts'
+import { FigureSide } from './figure-ways.ts'
+import { seenOn, useWords } from './picture-use-words.ts'
 import type { ProjectStore } from './project-store.ts'
 import { sheetNow } from './sheet-now.ts'
+import { nameOfSide } from './side-names.ts'
 
 const SHEET_ID = 'own-clothes'
 
@@ -44,14 +46,7 @@ export interface ClothesWish {
 export type OnClothesDrawn = (spriteSetId: string | null, loose: string | null) => void
 
 /** The names of the sides, in the order in which they are drawn. */
-const sideNames = (): string[] => [
-  // Translators: what a picture of clothes shows, on a small button: somebody seen from the front.
-  pgettext('side of a figure', 'Front'),
-  // Translators: what a picture of clothes shows, on a small button: somebody seen from the side.
-  pgettext('side of a figure', 'Side'),
-  // Translators: what a picture of clothes shows, on a small button: somebody seen from behind.
-  pgettext('side of a figure', 'Back'),
-]
+const sideNames = (): string[] => [FigureSide.Front, FigureSide.Side, FigureSide.Back].map(nameOfSide)
 
 /**
  * Let somebody draw clothes for a figure, which lies faintly below from three sides. Clothes that
@@ -145,11 +140,7 @@ function whyAskedAboutClothes(store: ProjectStore, use: ClothesUse): string {
 function whoWears(store: ProjectStore, use: ClothesUse): string {
   const { items } = use
   const names = namesOf(store, use)
-  return [
-    ...(items > 1 ? [useWords({ maps: 0, times: 0, things: 0, items })] : []),
-    // Translators: who wears the clothes one is about to change: "Seen on: Child, Robin".
-    ...(names.length > 1 ? [_('Seen on: %s').replace('%s', () => names.join(', '))] : []),
-  ].join(' · ')
+  return [items > 1 && useWords({ maps: 0, times: 0, things: 0, items }), seenOn(names)].filter(Boolean).join(' · ')
 }
 
 interface ClothesThere {
