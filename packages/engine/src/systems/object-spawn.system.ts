@@ -7,7 +7,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { GameSaveStateComponent, heldViewOf } from '../components/game-save-state.component.ts'
 import { areObjectsVisible } from '../services/editor-view.ts'
 import { isThere } from '../services/presence.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import type { EntityDefinition, LayerData, ObjectPlacement } from '../types/data/index.ts'
 import type { Bits } from '../utils/in-slices.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -111,7 +111,7 @@ export class ObjectSpawnSystem extends System {
 
   /** The editor shows what is on the map, not what a run has left of it. */
   private isHere(scene: Scene, placement: ObjectPlacement, def: EntityDefinition): boolean {
-    return !isRuntimeModeActive(scene) || isThere(placement, def, SessionState.get(scene, GameSaveStateComponent))
+    return !isWorldAlive(scene) || isThere(placement, def, SessionState.get(scene, GameSaveStateComponent))
   }
 
   private build(scene: Scene, placement: ObjectPlacement, def: EntityDefinition): Entity {
@@ -119,7 +119,7 @@ export class ObjectSpawnSystem extends System {
     this.layersById ??= new Map((this.mapResource.mapData?.layers ?? []).map((layer) => [layer.id, layer]))
     return buildPlacementEntity(placement, def, this.mapResource, this.layersById, this.registry, {
       // A scene built while a run is on (teleport) must not get editor frames.
-      runtime: isRuntimeModeActive(scene),
+      runtime: isWorldAlive(scene),
       world: store?.world,
       ...(def.states?.length && { held: heldViewOf(store) }),
     })

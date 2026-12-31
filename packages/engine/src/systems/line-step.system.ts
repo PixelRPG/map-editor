@@ -2,7 +2,7 @@ import { type Scene, System, SystemPriority, SystemType, type World } from 'exca
 import { whose } from '../services/hero-arrival.ts'
 import { heroesIn } from '../services/heroes.ts'
 import { lineHandsOf } from '../services/line-hands.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 
 /**
  * Says that a step begins, before anything moves in it, to whatever steers a hero
@@ -26,7 +26,7 @@ export class LineStepSystem extends System {
 
   public onUpdate(elapsedMs: number): void {
     const { scene } = this
-    if (!scene || !isRuntimeModeActive(scene) || !(elapsedMs > 0)) return
+    if (!scene || !isWorldAlive(scene) || !(elapsedMs > 0)) return
     for (const hero of heroesIn(scene)) lineHandsOf(scene.engine, whose(hero))?.begin(hero, elapsedMs)
   }
 }

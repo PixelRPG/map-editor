@@ -28,7 +28,7 @@ import { isBroken } from '../services/breaking.ts'
 import { willBeRemovedByList } from '../services/defeat-list.ts'
 import { forgetTile, tileInRun } from '../services/moved-things.ts'
 import { buildInRun, isThere } from '../services/presence.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { isHeroInTile } from '../services/stands-on-tile.ts'
 import { wentOffOn } from '../services/went-off.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
@@ -109,7 +109,7 @@ export class PresenceSystem extends System {
 
   public onUpdate(): void {
     const scene = this.scene
-    if (!scene || !isRuntimeModeActive(scene)) return
+    if (!scene || !isWorldAlive(scene)) return
     const store = SessionState.get(scene, GameSaveStateComponent)
     // The things were built for this record. Friends come as the hero arrives, so before that nobody is missing.
     if (!store || !SessionState.get(scene, PlayerSessionComponent)?.wasInRuntime) return

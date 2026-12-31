@@ -1,11 +1,12 @@
 import type { EventEmitter } from 'excalibur'
 import type { Command } from '../commands/index.ts'
-import { ActiveZoneComponent, EditorModeComponent, type EditorTool } from '../components/index.ts'
+import { ActiveZoneComponent, type EditorTool } from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { GridCell } from '../services/flood-fill.ts'
 import { zoneAt } from '../services/zone-cells.ts'
 import { ZoneOverlay } from '../services/zone-overlay.ts'
 import { buildZonePaintCommand, ZoneStroke, zoneFillCells } from '../services/zone-stroke.ts'
+import { areToolsHere, whenToolsTurn } from '../services/runtime-mode.ts'
 import type { MapData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -33,7 +34,7 @@ export class ZoneEditing {
     // and return with it, and the zone stays armed.
     this.subscriptions.add(
       SessionState.subscribe(scene, ActiveZoneComponent, () => this.onSessionChanged()),
-      SessionState.subscribe(scene, EditorModeComponent, () => this.onSessionChanged()),
+      whenToolsTurn(scene, () => this.onSessionChanged()),
     )
     // An edit here, an undo, a peer and the assistant all come this way.
     const onMapChanged = () => this.onMapChanged()
@@ -118,7 +119,7 @@ export class ZoneEditing {
   }
 
   private get visible(): boolean {
-    return this.active && !!this.scene && SessionState.get(this.scene, EditorModeComponent) !== null
+    return this.active && !!this.scene && areToolsHere(this.scene)
   }
 
   private onSessionChanged(): void {

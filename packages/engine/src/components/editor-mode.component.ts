@@ -1,14 +1,14 @@
 import { Component } from 'excalibur'
 
 /**
- * Marker component — when present on the session-singleton entity,
- * the editor's tool systems run. When absent, tool systems short-
- * circuit on their first guard. No fields; the *presence* of the
- * component is the entire signal.
+ * Marker on the session-singleton entity: the tools are on this scene.
+ * No fields; that it is there is the whole signal.
  *
- * See `docs/concepts/runtime-modes.md` and
- * `docs/concepts/editor-architecture.md`. Combined with
- * `RuntimeModeComponent`, both can be present at once for the
- * "Live Run" (edit while playing).
+ * Nobody asks for it by name. `services/runtime-mode.ts` reads and
+ * writes it and gives the three questions a system may ask
+ * (`isWorldAlive`, `isPlayedHere`, `areToolsHere`). With
+ * `RuntimeModeComponent` beside it somebody builds in a world that is
+ * alive, the "Live Run". See `docs/concepts/runtime-modes.md` and
+ * `docs/concepts/editor-architecture.md`.
  */
 export class EditorModeComponent extends Component {}

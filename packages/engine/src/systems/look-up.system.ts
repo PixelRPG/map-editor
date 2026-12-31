@@ -14,7 +14,6 @@ import { LookingUpComponent } from '../components/looking-up.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { NpcWalkComponent } from '../components/npc-walk.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
@@ -23,10 +22,9 @@ import { canTurn, facingOf, turnFigure } from '../services/figure-picture.ts'
 import { whose } from '../services/hero-arrival.ts'
 import { isNear } from '../services/hero-near.ts'
 import { heroOf, sitsOut, standingHeroes, tileStoodOn } from '../services/heroes.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive, whenWorldTurns } from '../services/runtime-mode.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { directionToward, FACING_OF } from '../utils/npc-walk.ts'
-import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /** A hero this many tiles away, also diagonally, is near. */
@@ -74,8 +72,8 @@ export class LookUpSystem extends System {
     this.looking = world.queryManager.createQuery([LookingUpComponent])
     this.runs = world.queryManager.createQuery([ActionRunComponent])
     this.subscriptions.add(
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-        if (!mode) for (const person of this.looking?.entities.slice() ?? []) forget(person)
+      whenWorldTurns(scene, (isAlive) => {
+        if (!isAlive) for (const person of this.looking?.entities.slice() ?? []) forget(person)
       }),
       this.events.on(EngineEvent.PLAYER_TILE_CHANGED, ({ playerId }) => this.heroCame(scene, playerId)),
       // Through a door, or where the game was saved: they are there without a step.
@@ -108,7 +106,7 @@ export class LookUpSystem extends System {
   public onUpdate(elapsedMs: number): void {
     const scene = this.scene
     const looking = this.looking?.entities ?? []
-    if (!scene || looking.length === 0 || !isRuntimeModeActive(scene) || this.isInScene()) return
+    if (!scene || looking.length === 0 || !isWorldAlive(scene) || this.isInScene()) return
     for (const person of looking.slice()) this.goOnLooking(scene, person as Actor, elapsedMs)
   }
 

@@ -2,7 +2,7 @@ import { type Actor, type EventEmitter, type Scene, System, SystemType, type Wor
 import { bodyOf } from '../services/body-name.ts'
 import { setFigureLayer } from '../services/figure-layers.ts'
 import { figurePoints } from '../services/figure-points.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { type StarsGraphic, starsRound } from '../services/stars-round-head.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession } from '../utils/combat.ts'
@@ -51,7 +51,7 @@ export class SeenStarsSystem extends System {
 
   public onUpdate(): void {
     if (this.shown.size === 0 || !this.scene) return
-    if (!isRuntimeModeActive(this.scene)) {
+    if (!isWorldAlive(this.scene)) {
       this.clear()
       return
     }

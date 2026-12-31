@@ -41,6 +41,7 @@ import { MapScene } from './scenes/map.scene.ts'
 import { AssistantPresenceController } from './services/assistant-presence.ts'
 import { ASSISTANT_PEER_ID } from './sync/awareness.ts'
 import { type BrushStops, brushStops } from './services/brush-stops.ts'
+import { areToolsHere, isPlayedHere, isWorldAlive } from './services/runtime-mode.ts'
 import { applyEditorViewMode } from './services/editor-view.ts'
 import type { SaveFile } from './format/save-file.ts'
 import type { SaveLoadFailure } from './services/save-load.ts'
@@ -61,7 +62,6 @@ import { stepPlayCamera } from './services/play-camera.ts'
 import { writeFlag } from './services/flag-write.ts'
 import { writeBagItem, writeEquipped, writeGold } from './services/inventory-write.ts'
 import { clearColour } from './services/clear-colour.ts'
-import { isRuntimeModeActive } from './services/runtime-mode.ts'
 import { refreshAllTileGraphics } from './services/tile-graphics.manager.ts'
 import { refreshWallOverlayFor } from './services/wall-overlay.ts'
 import type { ViewportInset } from './services/viewport-inset.ts'
@@ -201,7 +201,7 @@ export class Engine {
   private paintClearColour(): void {
     this.excalibur.backgroundColor = clearColour(
       this.loader.activeMapBackgroundColor,
-      this.isRuntimeMode(),
+      this.isPlayedHere(),
       this._backdropColor,
     )
   }
@@ -267,7 +267,7 @@ export class Engine {
       host: {
         getActiveScene: activeScene,
         // In a run it belongs to the hero.
-        getCamera: () => (this.isRuntimeMode() ? null : (this.excalibur.currentScene?.camera ?? null)),
+        getCamera: () => (this.isPlayedHere() ? null : (this.excalibur.currentScene?.camera ?? null)),
         aimAt: (point) => this.camera.aimAt(point),
         reducedMotion: () => this._reducedMotion,
       },
@@ -281,7 +281,7 @@ export class Engine {
         return self._backdropColor
       },
       setStatus: (status) => this.setStatus(status),
-      isRuntimeMode: () => this.isRuntimeMode(),
+      isWorldAlive: () => this.isWorldAlive(),
       playLocale: () => this.playLocale,
       localPlayerId: () => this._localPlayerId,
       soundAssetRoot: () => this._soundAssetRoot,
@@ -1172,7 +1172,7 @@ export class Engine {
     const data = this.gameProjectResource?.data
     if (!data) return
     const scene = this.activeMapScene()
-    if (scene && !this.isRuntimeMode()) this.loader.updateScene(scene)
+    if (scene && !this.isWorldAlive()) this.loader.updateScene(scene)
     this.announcedSkin = announceSkinChange(data, this.events, this.announcedSkin)
     setPictureSize(this.excalibur, resolveUiScreen(data.ui?.screen))
   }
@@ -1249,8 +1249,8 @@ export class Engine {
       map.refreshAllTileSolids()
     }
     const scene = this.activeMapScene()
-    scene?.refreshPlacementGraphicsForMode(this.isRuntimeMode())
-    if (scene && !this.isRuntimeMode()) applyEditorViewMode(scene)
+    scene?.refreshPlacementGraphicsForMode(this.isWorldAlive())
+    if (scene && this.areToolsHere()) applyEditorViewMode(scene)
   }
 
   private stopOptions: (() => void) | null = null
@@ -1495,7 +1495,7 @@ export class Engine {
 
   /** The local player has no record until something writes one; the panel's first edit is that write. */
   private seatLocalPlayer(scene: MapScene, playerId: string): void {
-    if (playerId !== this._localPlayerId || !isRuntimeModeActive(scene)) return
+    if (playerId !== this._localPlayerId || !isWorldAlive(scene)) return
     SessionState.get(scene, GameSaveStateComponent)?.playerRecord(playerId)
   }
 
@@ -1526,10 +1526,22 @@ export class Engine {
     return scene ? untilNextPicture(scene) : Number.POSITIVE_INFINITY
   }
 
-  /** Current runtime-mode state on the active scene (`false` if no scene). */
-  isRuntimeMode(): boolean {
+  /** Whether the world of the map on the screen is alive, see {@link isWorldAlive} (`false` without a map). */
+  isWorldAlive(): boolean {
     const scene = this.activeMapScene()
-    return scene ? isRuntimeModeActive(scene) : false
+    return scene ? isWorldAlive(scene) : false
+  }
+
+  /** Whether somebody plays at this device, see {@link isPlayedHere} (`false` without a map). */
+  isPlayedHere(): boolean {
+    const scene = this.activeMapScene()
+    return scene ? isPlayedHere(scene) : false
+  }
+
+  /** Whether the tools are on the map on the screen, see {@link areToolsHere} (`false` without a map). */
+  areToolsHere(): boolean {
+    const scene = this.activeMapScene()
+    return scene ? areToolsHere(scene) : false
   }
 
   // ──────────────────────────────────────────────────────────────

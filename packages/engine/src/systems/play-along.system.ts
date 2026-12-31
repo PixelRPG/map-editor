@@ -38,7 +38,7 @@ import {
 } from '../services/play-along-menu.ts'
 import { allowPlayers, handOfOne, hasRoom, noteCompany, noteOwnPad, noteQuietPad } from '../services/play-along.ts'
 import { isRunPaused, resumeRun } from '../services/run-pause.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { mapsOfPlayers, playsElsewhere } from '../services/who-is-elsewhere.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import { keptPlayers, sendLineAway } from '../services/line-seats.ts'
@@ -117,7 +117,7 @@ export class PlayAlongSystem extends System {
   public onUpdate(): void {
     const { scene } = this
     const used = scene && SessionState.get(scene, MenuIntentComponent)
-    if (!scene || !used || !isRuntimeModeActive(scene)) return
+    if (!scene || !used || !isWorldAlive(scene)) return
     const menu = SessionState.get(scene, MenuStateComponent)
     const page = menu ? topMenuPage(menu).id : null
     if (page === COME_IN_PAGE) this.hearNewcomer(scene, used)
@@ -185,7 +185,7 @@ export class PlayAlongSystem extends System {
 
   /** The same page, first thing in a run and with nothing below it: whoever leaves it goes on with those who are there. */
   private beginWithCompany(scene: Scene): void {
-    if (!isRuntimeModeActive(scene) || !hasRoom(scene.engine)) return
+    if (!isWorldAlive(scene) || !hasRoom(scene.engine)) return
     this.beginsWithHit = canHit(scene)
     learnedIn(scene).company = true
     this.giveMenuTo(scene, this.firstHand(scene))

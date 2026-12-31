@@ -1,11 +1,10 @@
 import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import { GameOverStateComponent } from '../components/game-over-state.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SaveSessionComponent } from '../components/save-session.component.ts'
 import { beginAnewPage, GAME_OVER_PAGE, gameOverPage, TO_TITLE_ROW, TRY_AGAIN_ROW } from '../services/game-over-menu.ts'
 import { runHome } from '../services/run-home.ts'
 import { holdEndedRun, RUN_OVER_QUIET_MS } from '../services/run-over.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive, whenWorldTurns } from '../services/runtime-mode.ts'
 import { SaveOfferPage } from '../services/save-offer.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import { NEW_GAME_ROW } from '../services/title-menu.ts'
@@ -60,15 +59,15 @@ export class GameOverSystem extends System {
     )
     this.subscriptions.add(
       this.events.on(EngineEvent.GAME_OVER, () => {
-        if (!isRuntimeModeActive(scene)) return
+        if (!isWorldAlive(scene)) return
         if (!SessionState.get(scene, GameOverStateComponent)) SessionState.set(scene, new GameOverStateComponent())
       }),
       SessionState.subscribe(scene, GameOverStateComponent, (over) => {
         if (over && !over.ending) this.begin(scene, over)
         else this.page?.close()
       }),
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-        if (!mode) SessionState.unset(scene, GameOverStateComponent)
+      whenWorldTurns(scene, (isAlive) => {
+        if (!isAlive) SessionState.unset(scene, GameOverStateComponent)
       }),
       ...this.page.listen(),
     )

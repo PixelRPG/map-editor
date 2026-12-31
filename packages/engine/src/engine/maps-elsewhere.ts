@@ -5,7 +5,7 @@ import { takeHeroOff } from '../services/hero-leaves.ts'
 import { heroesIn } from '../services/heroes.ts'
 import { fateOf, MapFate } from '../services/map-waits.ts'
 import { isRunPaused } from '../services/run-pause.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { bringToLife, holdStill, isHeld, putAway, shownMap } from '../services/scene-life.ts'
 import { seatsOf } from '../services/seats.ts'
 import { EngineEvent } from '../types/index.ts'
@@ -78,7 +78,7 @@ export class MapsElsewhere {
   private step(elapsedMs: number): void {
     if (this.maps.size === 0) return
     const shown = shownMap(this.excalibur)
-    if (!shown || !isRuntimeModeActive(shown)) return
+    if (!shown || !isWorldAlive(shown)) return
     const isPaused = isRunPaused(shown)
     for (const [mapId, scene] of [...this.maps]) {
       if (!scene.isInitialized) continue

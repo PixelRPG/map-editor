@@ -196,11 +196,11 @@ export function effectiveStage(
  *
  * `playing` takes the editing affordances away in BOTH layouts, because
  * the one run the maker can start today is a **Test run** by the
- * engine's own markers: `applyRuntimeMode` removes
- * `EditorModeComponent` as it adds `RuntimeModeComponent` (exactly one
- * is ever present), and `EditorMode` is what "the tools are live"
- * means. §4.6's wide *Live* Run — tools stay, because both markers are
- * present — needs a second entry point and an engine that holds both;
+ * engine's own questions: Play sends the tools away as the world
+ * begins (`setToolsHere`, `setWorldAlive`), so `areToolsHere` is
+ * `false` for all of it. §4.6's wide *Live* Run, where the tools stay
+ * in a world that is alive, needs a second entry point and an engine
+ * that holds both;
  * neither exists yet, and showing a pill whose tools the engine has
  * switched off would be the worse half of the two (TODO.md).
  *

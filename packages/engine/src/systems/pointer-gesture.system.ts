@@ -14,7 +14,7 @@ import { PausedComponent, PointerGestureSessionComponent } from '../components/i
 import { type DragSource, EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { FINGER_STRAYS_PX } from '../services/finger-strays.ts'
 import { areHandsTaken, whenMenuOverRunTurns } from '../services/menu-state.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { areToolsHere, isPlayedHere } from '../services/runtime-mode.ts'
 import { isOnTouchControl } from '../services/scene-touch.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -163,7 +163,7 @@ export class PointerGestureSystem extends System {
       pointers.on('down', (event) => {
         const session = sessionFor()
         if (!session) return
-        if (!isRuntimeModeActive(scene) && isAnotherDown(pointers, event.pointerId)) {
+        if (areToolsHere(scene) && isAnotherDown(pointers, event.pointerId)) {
           cancel(session)
           // A mouse makes no pinch. It takes over, also from a finger that a menu
           // kept from being heard as it lifted.
@@ -209,7 +209,7 @@ export class PointerGestureSystem extends System {
           // Tap fires at the ORIGINAL press position, not the release —
           // a sub-threshold finger wobble shouldn't shift which tile
           // gets painted.
-          const isMenu = session.source === 'right' && !isRuntimeModeActive(scene)
+          const isMenu = session.source === 'right' && areToolsHere(scene)
           events.emit(isMenu ? EngineEvent.POINTER_RIGHT_TAP : EngineEvent.POINTER_TAP, {
             screenPos: { x: session.pressX, y: session.pressY },
           })
@@ -248,7 +248,7 @@ function resetSession(session: PointerGestureSessionComponent): void {
 }
 
 function dragsFrom(scene: Scene, source: DragSource): number {
-  return source === 'finger' && isRuntimeModeActive(scene) ? FINGER_STRAYS_PX : DRAG_THRESHOLD_PX
+  return source === 'finger' && isPlayedHere(scene) ? FINGER_STRAYS_PX : DRAG_THRESHOLD_PX
 }
 
 function sourceOf({ pointerType, button }: PointerEvent): DragSource {

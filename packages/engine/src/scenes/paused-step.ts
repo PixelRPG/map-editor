@@ -1,5 +1,5 @@
 import type { Engine, Scene, System } from 'excalibur'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isPlayedHere } from '../services/runtime-mode.ts'
 import { AskSystem } from '../systems/ask.system.ts'
 import { CameraControlSystem } from '../systems/camera-control.system.ts'
 import { DialogueSystem } from '../systems/dialogue.system.ts'
@@ -66,6 +66,6 @@ export function stepPausedScene(scene: Scene, engine: Engine): void {
   entityManager.processComponentRemovals()
   entityManager.processEntityRemovals()
   // Ended by one of the steps: the view stays where the run left it, as after a stop between two frames.
-  if (isRuntimeModeActive(scene)) scene.camera.update(engine, 0)
+  if (isPlayedHere(scene)) scene.camera.update(engine, 0)
   scene.input.update()
 }

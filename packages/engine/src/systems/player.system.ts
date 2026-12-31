@@ -15,7 +15,7 @@ import {
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import type { CharacterDefinition, EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -141,7 +141,7 @@ export class PlayerSystem extends System {
     const session = scene && SessionState.get(scene, PlayerSessionComponent)
     if (!scene || !session) return
 
-    const inRuntime = isRuntimeModeActive(scene)
+    const inRuntime = isWorldAlive(scene)
     const heroes = heroesIn(scene)
     for (const hero of heroes) this.lookForRoom(hero)
     if (inRuntime && !session.wasInRuntime) this.beginRun(scene, heroes)
@@ -162,7 +162,7 @@ export class PlayerSystem extends System {
     })
     scene.add(hero)
     // Through a door the run is already on; one that begins later comes by `beginRun`.
-    if (isRuntimeModeActive(scene)) this.rememberStanding(hero)
+    if (isWorldAlive(scene)) this.rememberStanding(hero)
   }
 
   private start(scene: Scene): HeroStart {

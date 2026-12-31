@@ -4,7 +4,7 @@ import { FigureLayersComponent } from '../components/figure-layers.component.ts'
 import { bodyOf } from '../services/body-name.ts'
 import { type PiecesGraphic, PIECES_MS, piecesOf } from '../services/pieces-graphic.ts'
 import { insideOf, middleOf } from '../services/placed-picture.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -51,7 +51,7 @@ export class BrokenLookSystem extends System {
 
   public onUpdate(elapsedMs: number): void {
     if (this.broken.size === 0) return
-    if (!this.scene || !isRuntimeModeActive(this.scene)) {
+    if (!this.scene || !isWorldAlive(this.scene)) {
       this.clear()
       return
     }

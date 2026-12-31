@@ -20,7 +20,6 @@ import { MenuIntentComponent } from '../components/menu-intent.component.ts'
 import { MenuInputComponent } from '../components/menu-input.component.ts'
 import { MenuStateComponent } from '../components/menu-state.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SaveSessionComponent } from '../components/save-session.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { TouchControlsComponent } from '../components/touch-controls.component.ts'
@@ -114,6 +113,7 @@ import { onRect } from '../services/touch-layout.ts'
 import type { UiRect } from '../services/ui-anchor.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
 import { getUiInset } from '../services/ui-inset.ts'
+import { whenPlayTurns } from '../services/runtime-mode.ts'
 import { effectiveLanguages, type LocalizedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import type { TaskData } from '../types/data/TaskData.ts'
@@ -287,8 +287,8 @@ export class MenuSystem extends System {
         if (paused?.byPlayer) openMenu(scene, this.pausePage(scene))
         else if (!paused && !isMenuOverRun(scene)) closeMenu(scene, PAUSE_PAGE)
       }),
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-        if (!mode) closeMenu(scene)
+      whenPlayTurns(scene, (isPlayed) => {
+        if (!isPlayed) closeMenu(scene)
       }),
       this.events.on(EngineEvent.SAVE_WRITTEN, () => replaceMenuPage(scene, quitOf(this.context(scene)))),
       this.events.on(EngineEvent.MENU_REQUESTED, () => {

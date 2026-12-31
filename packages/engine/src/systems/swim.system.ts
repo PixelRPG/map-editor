@@ -3,16 +3,14 @@ import { type Entity, type EventEmitter, type Scene, System, SystemPriority, Sys
 import { heroOf, heroesIn } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { refreshFigure } from '../services/figure-picture.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive, whenWorldTurns } from '../services/runtime-mode.ts'
 import { isSurroundedBySurface, tilePropertiesAt } from '../services/tile-surface.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import type { HoldsMap } from '../utils/holds-map.ts'
-import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /** How fast the hero swims, as a share of how fast it walks. */
@@ -82,9 +80,9 @@ export class SwimSystem extends System implements HoldsMap {
         this.apply(friend, this.effectAt(at.tileX, at.tileY, surface))
         refreshFigure(friend)
       }),
-      SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
-        this.mapResource.setSwimming(Boolean(running))
-        if (!running) for (const hero of heroesIn(scene)) this.apply(hero, null)
+      whenWorldTurns(scene, (isAlive) => {
+        this.mapResource.setSwimming(isAlive)
+        if (!isAlive) for (const hero of heroesIn(scene)) this.apply(hero, null)
       }),
     )
   }
@@ -97,7 +95,7 @@ export class SwimSystem extends System implements HoldsMap {
 
   public holdMap(isHeld: boolean): void {
     this.hasMap = isHeld
-    this.mapResource.setSwimming(isHeld && this.scene !== null && isRuntimeModeActive(this.scene))
+    this.mapResource.setSwimming(isHeld && this.scene !== null && isWorldAlive(this.scene))
   }
 
   public onUpdate(_elapsed: number): void {

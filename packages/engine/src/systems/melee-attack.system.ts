@@ -14,7 +14,7 @@ import type { WeaponComponent } from '../components/weapon.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { looksOn } from '../services/looks-on.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { offerTouchVerb } from '../services/scene-touch.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
 import type { Facing } from '../types/data/index.ts'
@@ -45,7 +45,7 @@ type HurtboxQuery = Query<typeof HurtboxComponent>
  *
  * It takes the button off a touch screen while the hero has nothing to swing.
  *
- * Gated on `RuntimeModeComponent` like `PlayerSystem` — pressing X while
+ * Gated on `isWorldAlive` like `PlayerSystem` — pressing X while
  * editing must move nothing.
  *
  * The device a player sits at shows their swing in the frame they press, also where another
@@ -79,7 +79,7 @@ export class MeleeAttackSystem extends System {
     const scene = this.scene
     if (!scene || !this.hurtboxQuery) return
 
-    if (!isRuntimeModeActive(scene)) {
+    if (!isWorldAlive(scene)) {
       // Outside runtime the button is released, so re-entering Play cannot inherit a half-pressed edge.
       for (const hero of heroesIn(scene)) heroFight(hero).attackWasHeld = false
       return

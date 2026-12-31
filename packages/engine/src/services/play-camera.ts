@@ -10,7 +10,7 @@ import { widestGroupStep } from '../utils/group-picture.ts'
 import { type PlayStepsRequest, playSteps } from '../utils/play-camera.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { filmedMap, groupMembers, groupStage } from './group-film.ts'
-import { isRuntimeModeActive } from './runtime-mode.ts'
+import { isPlayedHere } from './runtime-mode.ts'
 import { scenePicture, scenePixelRatio } from './scene-ui.ts'
 
 /** The camera for a run that begins on `scene`. */
@@ -133,7 +133,7 @@ export function isInPlayView(scene: Scene, { x, y }: { readonly x: number; reado
  * on the border around a run's fixed picture: there is no world there.
  */
 export function worldUnder(scene: Scene, point: Vector): Vector | null {
-  const picture = isRuntimeModeActive(scene) ? scenePicture(scene) : null
+  const picture = isPlayedHere(scene) ? scenePicture(scene) : null
   if (picture) {
     const ratio = scenePixelRatio(scene)
     const x = point.x * ratio - picture.x

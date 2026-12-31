@@ -1,10 +1,9 @@
 import { Actor, Color, type EventEmitter, type Scene, System, SystemType, vec, type World } from 'excalibur'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { zFor } from '../components/tilemap-plane.component.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isPlayedHere, whenPlayTurns } from '../services/runtime-mode.ts'
 import { heroOf, tileStoodOn } from '../services/heroes.ts'
 import { MoodGraphic } from '../services/mood-graphic.ts'
 import {
@@ -83,15 +82,15 @@ export class MoodSystem extends System {
       this.events.on(EngineEvent.PLAYER_ARRIVED, (tile) => this.follow(tile, true)),
       this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (tile) => this.follow(tile, false)),
       this.events.on(EngineEvent.MOOD_CHANGE_REQUESTED, () => this.showHeldMood()),
-      SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
-        if (running) return
+      whenPlayTurns(scene, (isPlayed) => {
+        if (isPlayed) return
         this.tile = null
         this.change(NO_MOOD, true)
       }),
     )
     // The map may come into sight long after somebody came to it.
     const tile = tileStoodOn(heroOf(scene, whoseEyes(scene, this.options.localPlayerId ?? LOCAL_PLAYER_ID)))
-    if (tile && isRuntimeModeActive(scene)) this.changeTo(tile, true)
+    if (tile && isPlayedHere(scene)) this.changeTo(tile, true)
   }
 
   public dispose(): void {
@@ -118,7 +117,7 @@ export class MoodSystem extends System {
 
   /** From now on this map has another mood, until the next such step. */
   private showHeldMood(): void {
-    if (this.scene && isRuntimeModeActive(this.scene) && this.tile) this.changeTo(this.tile, false)
+    if (this.scene && isPlayedHere(this.scene) && this.tile) this.changeTo(this.tile, false)
   }
 
   private colourAt(tile: TileCoord): MoodColour {

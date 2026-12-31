@@ -1,7 +1,6 @@
 import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { DefeatListComponent } from '../components/defeat-list.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SaveSessionComponent } from '../components/save-session.component.ts'
 import { TitleStateComponent } from '../components/title-state.component.ts'
 import { VisitBegunComponent } from '../components/visit-begun.component.ts'
@@ -13,7 +12,7 @@ import { hasBlockingRun } from '../services/blocking-run.ts'
 import { hasDefeatListWaiting } from '../services/defeat-list.ts'
 import { heldInTheMiddle } from '../services/end-scene.ts'
 import { hasStoryEnded } from '../services/run-over.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive, whenWorldTurns } from '../services/runtime-mode.ts'
 import { type SaveFailure, SaveImpossible, SaveRefusal, saveRefusal } from '../services/save-refusal.ts'
 import { captureSnapshot, restHeroes } from '../services/save-snapshot.ts'
 import {
@@ -102,17 +101,17 @@ export class SaveSystem extends System {
       }),
       this.events.on(EngineEvent.SAVE_POINT_REACHED, () => {
         const session = SessionState.get(scene, SaveSessionComponent)
-        if (!session || !isRuntimeModeActive(scene)) return
+        if (!session || !isWorldAlive(scene)) return
         session.autosaveDue = true
         session.askedByStep = true
         this.schedule()
       }),
       this.events.on(EngineEvent.MAP_LOADED, () => this.autosaveIfDue()),
       SessionState.subscribe(scene, VisitBegunComponent, () => this.autosaveIfDue()),
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
+      whenWorldTurns(scene, (isAlive) => {
         const session = SessionState.get(scene, SaveSessionComponent)
         // One that still waited belongs to the run that is over.
-        if (mode || !session) return
+        if (isAlive || !session) return
         session.autosaveDue = false
         session.askedByStep = false
         session.momentDue = false
@@ -177,7 +176,7 @@ export class SaveSystem extends System {
       session.autosaveDue = false
       // Without permission to write over a save of another run: nobody is there to be asked.
       // A door keeps the hearts as they are, also when another save was wanted in this tick.
-      if (isRuntimeModeActive(scene)) {
+      if (isWorldAlive(scene)) {
         const byStep = session.askedByStep ? { byStep: true as const } : {}
         this.asked.set('auto', { replace: this.asked.get('auto')?.replace, ...byStep })
       }
@@ -239,8 +238,7 @@ export class SaveSystem extends System {
 
   private whyNot(scene: Scene): SaveFailure | null {
     // Behind the title page and after the end nobody plays, and that run would take the place of a real one.
-    const isPlayed =
-      isRuntimeModeActive(scene) && !SessionState.get(scene, TitleStateComponent) && !hasStoryEnded(scene)
+    const isPlayed = isWorldAlive(scene) && !SessionState.get(scene, TitleStateComponent) && !hasStoryEnded(scene)
     if (!isPlayed) return SaveImpossible.NoRun
     return saveRefusal(scene, { isGuest: this.host?.isGuest() ?? false, localPlayerId: this.localPlayerId })
   }

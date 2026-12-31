@@ -2,12 +2,12 @@ import { type EventEmitter, type Scene, System, SystemType, type World } from 'e
 import { AskStateComponent } from '../components/ask-state.component.ts'
 import { MenuIntentComponent } from '../components/menu-intent.component.ts'
 import { PauseControlComponent } from '../components/pause-control.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SkipOfferComponent } from '../components/skip-offer.component.ts'
 import { looksOn } from '../services/looks-on.ts'
 import { isMenuOverRun } from '../services/menu-state.ts'
 import { isRunPaused, pauseRun, resumeRun } from '../services/run-pause.ts'
 import { replyTo } from '../services/whose-turn.ts'
+import { whenPlayTurns } from '../services/runtime-mode.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -37,9 +37,7 @@ export class RunPauseSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
-    this.subscriptions.add(
-      SessionState.subscribe(scene, RuntimeModeComponent, () => SessionState.set(scene, new PauseControlComponent())),
-    )
+    this.subscriptions.add(whenPlayTurns(scene, () => SessionState.set(scene, new PauseControlComponent())))
   }
 
   public dispose(): void {

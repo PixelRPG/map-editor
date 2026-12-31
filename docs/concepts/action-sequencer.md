@@ -358,7 +358,7 @@ A button in the game, drawn like the text box and right above its place (under i
 
 ## The lock is a component on the session singleton
 
-`ControlLockComponent` lives on the `session-state` singleton while a blocking run is active. `InputSystem` reads it in the same place it already reads `RuntimeModeComponent` and publishes `NEUTRAL` instead of the merged intent. One reader, one hook point, no new path through the input merge.
+`ControlLockComponent` lives on the `session-state` singleton while a blocking run is active. `InputSystem` reads it in the same place it already asks `isPlayedHere` and publishes `NEUTRAL` instead of the merged intent. One reader, one hook point, no new path through the input merge.
 
 The lock takes **intent**, not time. People, knockback, animation and the camera keep ticking at full rate — the hero simply stops steering. **Enemies are the exception:** a hero who cannot step away cannot be hurt either, so while a text, a question, a shop, a menu or a scene has the player (`isPlayerBusy`) a chaser stays where it is and nobody hits, until 1.5 seconds after it (`SAFE_AFTER_MS` in `HostileAiSystem`). That is why a non-blocking list (`blocking: false`) is a coherent idea rather than a contradiction: it runs its steps over several ticks while the player keeps fighting.
 
@@ -495,7 +495,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 
 **Phase 2 — The control lock (landed)**:
 - `packages/engine/src/components/control-lock.component.ts` — `ControlLockComponent` on the session singleton, set and released through `SessionState` (forced removal)
-- `packages/engine/src/systems/input.system.ts` — publishes neutral intent when the lock is present, at the same spot it checks `RuntimeModeComponent`; `input.system.spec.ts` pins it
+- `packages/engine/src/systems/input.system.ts` — publishes neutral intent when the lock is present, at the same spot it asks `isPlayedHere`; `input.system.spec.ts` pins it
 
 **Phase 3b — Dialogue (landed)**: `dialogue` is `{ speaker?, lines[] }` (localized text). **Who says it:** a `show-text` or an `ask` without a `speaker` is said by whoever the list runs on (`ownSpeaker`): the speaker of their own dialogue, else the name of a person (`isPerson`: made from the character or the person template), as the map calls them. A sign, a thing, a routine on its own and an item have none. No `speaker` key means "never filled"; an empty text means the author took the name out, and it stays out. The editor shows the name the game would say in the empty field and writes the empty text when it is taken out (`speakerWritten`). `TriggerSystem` fires it on the action button through the facing probe, like any trigger; `EventActionSystem` turns the lines into `show-text` steps ahead of the entity's `actions`, so a dialogue blocks, locks and drops re-triggers exactly like a list. Nothing runs per frame. Spec: `packages/engine/src/systems/dialogue-speak.spec.ts`. Old `dialogueId` data is migrated on load (`format/migrate-dialogue.ts`).
 

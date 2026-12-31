@@ -8,7 +8,7 @@ import {
 import { carryOut, type ThingsPlan, planGivingBack, planLeaving, type StackOf } from '../services/left-things.ts'
 import { hasHeroInRun } from '../services/heroes.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { isHeld, mapsOfRun } from '../services/scene-life.ts'
 import { nameOfPlayer, seatsOf } from '../services/seats.ts'
 import { DEFAULT_ITEM_STACK, type ItemDefinition } from '../types/data/items.ts'
@@ -67,7 +67,7 @@ export class LeftThingsSystem extends System {
     const store = scene && SessionState.get(scene, GameSaveStateComponent)
     if (!scene || !store) return
     const others = Object.keys(store.players).filter((playerId) => playerId !== this.localPlayerId)
-    if (others.length === 0 || !isRuntimeModeActive(scene) || mapsOfRun(scene).some(isInTheMiddle)) return
+    if (others.length === 0 || !isWorldAlive(scene) || mapsOfRun(scene).some(isInTheMiddle)) return
     for (const playerId of others) {
       if (seatsOf(scene.engine).some((seat) => seat.playerId === playerId)) this.giveBack(scene, store, playerId)
       // Their hero goes first, with all they wear.

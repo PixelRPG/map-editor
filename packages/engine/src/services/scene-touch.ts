@@ -2,7 +2,7 @@ import { type Engine as ExcaliburEngine, PointerType, type Scene } from 'excalib
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { TouchControlsComponent } from '../components/touch-controls.component.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { isRuntimeModeActive } from './runtime-mode.ts'
+import { isPlayedHere } from './runtime-mode.ts'
 import { getCoveredAreas } from './covered-areas.ts'
 import { areHandsTaken } from './menu-state.ts'
 import { hasLargeLetters } from './large-letters.ts'
@@ -162,7 +162,7 @@ export function buttonsOverMap(scene: Scene): readonly UiRect[] {
 function layOut(scene: Scene): LaidOut | null {
   const engine = scene.engine
   const controls = SessionState.get(scene, TouchControlsComponent)
-  if (!controls || !isRuntimeModeActive(scene)) return null
+  if (!controls || !isPlayedHere(scene)) return null
   const { width, height } = engine.screen.resolution
   const ratio = scenePixelRatio(scene)
   const inset = getHostInset(engine)

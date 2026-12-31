@@ -18,7 +18,6 @@ import { CompanionComponent } from '../components/companion.component.ts'
 import { EnemyHeartsComponent } from '../components/enemy-hearts.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { type BarGround, barPlace, enemyHearts, heartsBar } from '../services/enemy-hearts.ts'
@@ -27,10 +26,10 @@ import { HudGraphic } from '../services/hud-raster.ts'
 import { pixelCanvas } from '../services/pixel-picture.ts'
 import { clearGround, type SceneSurface, sceneSurface } from '../services/scene-ui.ts'
 import type { UiRect } from '../services/ui-anchor.ts'
+import { whenWorldTurns } from '../services/runtime-mode.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession } from '../utils/combat.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
-import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /** Long enough to stay up between the hits of a fight, and gone soon after it. */
@@ -83,8 +82,8 @@ export class EnemyHeartsSystem extends System {
         if (hearts) hearts.untilMs = untilMs
         else enemy.addComponent(new EnemyHeartsComponent(untilMs))
       }),
-      SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
-        if (!running) this.clear()
+      whenWorldTurns(scene, (isAlive) => {
+        if (!isAlive) this.clear()
       }),
     )
   }

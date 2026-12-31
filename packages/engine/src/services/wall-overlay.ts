@@ -6,7 +6,7 @@ import type { MapScene } from '../scenes/map.scene.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { cameraView } from './fill-preview.ts'
 import { iterateOccupiedCoords } from './map-editor-shadow.service.ts'
-import { isRuntimeModeActive } from './runtime-mode.ts'
+import { areToolsHere } from './runtime-mode.ts'
 import { resolveMapBounds } from './tile-edit-target.ts'
 import {
   WALL_HATCH_ALPHA,
@@ -96,7 +96,7 @@ export function refreshWallOverlayFor(scene: MapScene): void {
 function refreshWallOverlay(actor: Actor, scene: MapScene): void {
   const flags = SessionState.get(scene, EditorViewModeComponent)
   const mapResource = scene.mapResource
-  if (!flags?.showWalls || !mapResource || isRuntimeModeActive(scene)) {
+  if (!flags?.showWalls || !mapResource || !areToolsHere(scene)) {
     actor.graphics.isVisible = false
     return
   }

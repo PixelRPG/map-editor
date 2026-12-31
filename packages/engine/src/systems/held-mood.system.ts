@@ -1,6 +1,6 @@
 import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import type { MapData } from '../types/data/MapData.ts'
 import type { MapMood } from '../types/data/MapMood.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -41,7 +41,7 @@ export class HeldMoodSystem extends System {
   private writeDown(scene: Scene, mood: MapMood | 'map'): void {
     const map = this.map()
     const store = SessionState.get(scene, GameSaveStateComponent)
-    if (!map || !store || !isRuntimeModeActive(scene)) return
+    if (!map || !store || !isWorldAlive(scene)) return
     store.commit(({ world }) => {
       const { [map.id]: _, ...others } = world.mapMood ?? {}
       world.mapMood = mood === 'map' ? others : { ...others, [map.id]: mood }

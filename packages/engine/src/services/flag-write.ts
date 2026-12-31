@@ -2,7 +2,7 @@ import type { EventEmitter, Scene } from 'excalibur'
 import type { FlagValue } from '../types/data/EntityDefinition.ts'
 import { type FlagData, flagValueFitsKind } from '../types/data/FlagData.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { isRuntimeModeActive } from './runtime-mode.ts'
+import { isWorldAlive } from './runtime-mode.ts'
 
 /**
  * Write one flag of the running game, the way a `set-flag` action does.
@@ -29,7 +29,7 @@ export function writeFlag(
   value: FlagValue,
   thing?: string,
 ): boolean {
-  if (!isRuntimeModeActive(scene)) return false
+  if (!isWorldAlive(scene)) return false
   const def = flagDefs.find((f) => f.id === flag)
   if (!def || !flagValueFitsKind(value, def.kind)) return false
   events.emit(EngineEvent.FLAG_SET, { flag, value, thing: def.scope === 'thing' ? thing : undefined })

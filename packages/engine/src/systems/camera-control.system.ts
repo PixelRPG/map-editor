@@ -1,5 +1,6 @@
 import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
-import { DragIntentComponent, PlayCameraComponent, RuntimeModeComponent } from '../components/index.ts'
+import { DragIntentComponent, PlayCameraComponent } from '../components/index.ts'
+import { whenPlayTurns } from '../services/runtime-mode.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import {
   advancePlayCamera,
@@ -102,9 +103,9 @@ export class CameraControlSystem extends System {
         camera.zoom = Math.round(zoom * 10) / 10
       }),
 
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
+      whenPlayTurns(scene, (isPlayed) => {
         const play = SessionState.get(scene, PlayCameraComponent)
-        if (mode) {
+        if (isPlayed) {
           // A teleport or a save has already planted the one it carried over.
           if (!play) SessionState.set(scene, newPlayCamera(scene))
           cut()

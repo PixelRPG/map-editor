@@ -11,7 +11,7 @@ import { PausedComponent } from '../components/paused.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { TapWalkComponent } from '../components/tap-walk.component.ts'
 import { TouchInputComponent } from '../components/touch-input.component.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isPlayedHere } from '../services/runtime-mode.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { isCancelPressed, isPauseTapped, type KeyboardLike, withoutKeys } from '../utils/player-input.ts'
 import { type GamepadNow, withoutButtons } from '../utils/gamepad.ts'
@@ -123,7 +123,7 @@ export class InputSystem extends System {
     const menus = SessionState.get(scene, MenuIntentComponent)
     if (!menus) return
 
-    const inRuntime = isRuntimeModeActive(scene)
+    const inRuntime = isPlayedHere(scene)
     if (!inRuntime) {
       this.release(scene)
       return

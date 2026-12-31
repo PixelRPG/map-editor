@@ -1,6 +1,6 @@
 import { type Scene, System, SystemType, type World } from 'excalibur'
 import { SelectedPlacementsComponent, SelectionHighlightPoolComponent } from '../components/index.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { areToolsHere } from '../services/runtime-mode.ts'
 import { refreshSelectionHighlights, syncSelectionHighlightPositions } from '../services/selection-highlight.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -56,7 +56,7 @@ export class SelectionHighlightSystem extends System {
     const pool = this.scene && SessionState.get(this.scene, SelectionHighlightPoolComponent)
     if (!this.scene || !pool || pool.pool.size === 0) return
     if ([...pool.pool.values()].some(({ target }) => !target.isActive)) this.refresh()
-    const editing = !isRuntimeModeActive(this.scene)
+    const editing = areToolsHere(this.scene)
     for (const { ring } of pool.pool.values()) ring.graphics.isVisible = editing
     syncSelectionHighlightPositions(pool.pool)
   }

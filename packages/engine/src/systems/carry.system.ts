@@ -16,7 +16,6 @@ import { GameSaveStateComponent } from '../components/game-save-state.component.
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
@@ -28,7 +27,7 @@ import { bodyName } from '../services/body-name.ts'
 import { carriedBy, comeDown, lift, moveAside, notePlace, putDown, throwAhead } from '../services/carrying.ts'
 import { whoGoes } from '../services/door-taken.ts'
 import { heroesIn, heroOf, standingHeroes, tileStoodOn } from '../services/heroes.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive, whenWorldTurns } from '../services/runtime-mode.ts'
 import { flightMs, flownAfter, whoIsHit } from '../services/throw-way.ts'
 import { isWaterToSwim } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -127,9 +126,9 @@ export class CarrySystem extends System {
         this.hasArrived = true
         this.isStale = true
       }),
-      SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
+      whenWorldTurns(scene, (isAlive) => {
         this.hasArrived = true
-        if (running) return
+        if (isAlive) return
         // The map is built anew, and what somebody had over the head or broke with it.
         for (const hero of heroesIn(scene)) hero.removeComponent(CarriesComponent, true)
         SessionState.unset(scene, BrokenThingsComponent)
@@ -148,7 +147,7 @@ export class CarrySystem extends System {
   public onUpdate(elapsedMs: number): void {
     const { scene } = this
     this.answered = null
-    if (!scene || !isRuntimeModeActive(scene)) return
+    if (!scene || !isWorldAlive(scene)) return
     this.land(scene, elapsedMs)
     if (this.hasArrived) this.makeRoomForArrivals(scene)
     const carriers = this.carriers?.entities

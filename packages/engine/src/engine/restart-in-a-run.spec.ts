@@ -61,7 +61,7 @@ export default async () => {
         engine.setFlag('seen', true)
         expect(await engine.restart()).toBe(true)
         game.frame(8)
-        expect([engine.currentMapId, engine.isRuntimeMode()]).toStrictEqual(['cave', true])
+        expect([engine.currentMapId, engine.isWorldAlive()]).toStrictEqual(['cave', true])
         expect([game.stands(), game.opened()]).toStrictEqual([['cave', 2, 0], 1])
         expect(engine.getRuntimeSnapshot()?.flags.seen).toBeUndefined()
         expect(game.heroes()).toHaveLength(1)

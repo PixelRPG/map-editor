@@ -24,7 +24,7 @@ import { looksOn } from '../services/looks-on.ts'
 import { areHandsTaken } from '../services/menu-state.ts'
 import { loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
 import { PLAY_ALONG_WORDS } from '../services/play-along-words.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { clearGround, type SceneSurface, sceneSurface } from '../services/scene-ui.ts'
 import { seatsOf } from '../services/seats.ts'
 import type { UiRect } from '../services/ui-anchor.ts'
@@ -120,7 +120,7 @@ export class HeroMarkSystem extends System {
 
   /** Every hero one sees while several are here, each with their mark; it is gone from all others. */
   private whoIsMarked(scene: Scene): Marked[] {
-    const isSeveral = heroesIn(scene).length > 1 && isRuntimeModeActive(scene)
+    const isSeveral = heroesIn(scene).length > 1 && isWorldAlive(scene)
     if (!isSeveral && !this.marked?.entities.length) return []
     const wanted = isSeveral ? heroesByNumber(scene).filter(({ hero }) => hero.isActive && !sitsOut(hero)) : []
     for (const hero of this.marked?.entities.slice() ?? []) {

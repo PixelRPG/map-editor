@@ -18,6 +18,7 @@ import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { setSpritesAt } from './map-editor-shadow.service.ts'
+import { setToolsHere } from './runtime-mode.ts'
 import { hatchSegments } from './wall-hatch.ts'
 import { refreshWallOverlayFor, wallOverlayLineCount } from './wall-overlay.ts'
 
@@ -130,6 +131,8 @@ function makeFixture(): Fixture {
     },
     world: { entityManager: { entities } },
   })
+  // As the constructor does, which this fixture goes around.
+  setToolsHere(scene, true)
   mapResource.addToScene(scene as unknown as Scene)
 
   const groundTileMap = mapResource.getTileMapForPlane('ground')
@@ -216,10 +219,12 @@ export default async () => {
       showWalls(f, true)
       refreshWallOverlayFor(f.scene)
       const actor = f.overlayActor()
+      setToolsHere(f.scene, false)
       SessionState.set(f.scene, new RuntimeModeComponent())
       refreshWallOverlayFor(f.scene)
       expect(actor?.graphics.isVisible).toBe(false)
       SessionState.unset(f.scene, RuntimeModeComponent)
+      setToolsHere(f.scene, true)
       refreshWallOverlayFor(f.scene)
       expect(actor?.graphics.isVisible).toBe(true)
     })
