@@ -18,7 +18,7 @@ export type Deed = { readonly line: string } & (
 /** For the description of the tool: every way to write one. */
 export const DEED_WORDS =
   '"talk Granny", "take Lost spoon" and "use Oven" go to it and do what one does there; "go village" takes the door ' +
-  'to that map; "choose 2" or "choose Yes" answers a question or takes a row of a page, "leave" leaves it; ' +
+  'to that map; "choose 2" or "choose Yes" answers a question or takes a row of a page, by its place or, before that, by its name, "leave" leaves it; ' +
   '"hit Pea" hits until they are gone; "walk 12,7"; "wait 5" lets seconds go by; "look" shows what is around the ' +
   `hero; "press use" is one key: ${STAGE_KEYS.join(', ')}. What is carried is thrown with "press use" and put down with ` +
   '"press hit".'

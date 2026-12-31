@@ -2,6 +2,7 @@ import { Actor } from 'excalibur'
 
 import { CarriesComponent } from '../components/carries.component.ts'
 import { DroppedThingComponent } from '../components/dropped-thing.component.ts'
+import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
@@ -19,6 +20,7 @@ import type { Facing } from '../types/data/index.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import { playedText } from '../types/data/LocalizedText.ts'
 import type { ObjectPlacement } from '../types/data/ObjectPlacement.ts'
+import { SessionState } from '../utils/session-state.ts'
 import { type PaintedThing, paintedIn } from './painted-things.ts'
 import { givenLetters, SIGNS } from './place-signs.ts'
 import { type OpenPatch, reachIn, type TileReach } from './place-reach.ts'
@@ -69,6 +71,8 @@ export interface PlaceLetters {
   readonly painted: readonly PaintedThing[]
   /** Who and what is there now, on the tiles of `area`. */
   readonly things: readonly PlaceThing[]
+  /** What somebody left on the floor where they walked, by the name of its picture. No tile is taken by it. */
+  readonly traces: readonly { readonly name: string | null; readonly x: number; readonly y: number }[]
   /** What was put there and is not there at this moment of the story. */
   readonly away: readonly Pick<PlaceThing, 'id' | 'name' | 'x' | 'y'>[]
   /** Ground of the whole map nobody gets to on foot now, the largest first. */
@@ -109,6 +113,7 @@ export function lettersOf(scene: MapScene, project: GameProjectData, area?: Tile
     heroes: heroes.filter(isShown),
     painted: paintedIn(mapResource, shown),
     things,
+    traces: tracesOn(scene).filter(isShown),
     away: placed.away.filter((thing) => isShown(thing) && !heroes.some(({ carries }) => carries?.id === thing.id)),
     outOfReach: reach.left,
   }
@@ -192,6 +197,17 @@ function droppedOn(scene: MapScene, { entityLibrary = [], items, languages }: Ga
     const name = entityLibrary.find((one) => one.id === itemId)?.name ?? playedText(item, languages, undefined)
     return [{ id, name: name || itemId, x, y, role: ThingRole.Item }]
   })
+}
+
+function tracesOn(scene: MapScene): PlaceLetters['traces'] {
+  const { mapResource } = scene
+  const lying = SessionState.get(scene, GameSaveStateComponent)?.traces.lying ?? []
+  return lying
+    .filter(({ mapId }) => mapId === mapResource.mapData.id)
+    .map(({ picture, tileX: x, tileY: y }) => {
+      const sprites = mapResource.getSpriteSetResource(picture.spriteSetId)?.data?.sprites
+      return { name: sprites?.find(({ id }) => id === picture.spriteId)?.name ?? null, x, y }
+    })
 }
 
 /** What is painted there and where one can go, row by row. */

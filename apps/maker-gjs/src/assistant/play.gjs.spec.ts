@@ -1,4 +1,5 @@
 /** Playing a real game in words, as an assistant does. GJS only: the node target stubs `gi`. */
+import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
 
 import { FolderDigest } from '../services/folder-digest.ts'
@@ -109,6 +110,38 @@ export default async () => {
           expect(text).toContain(' | "Space: Throw"\n')
           expect(text).toContain('\n  Old pot with a cookie breaks\n  there now: Cookie\n')
           expect(text).toContain('\n  + cookie\n')
+        },
+        PATIENT,
+      )
+
+      await it(
+        'takes an answer by its name before its place in the list',
+        async () => {
+          const numbers = harvestCopy()
+          const path = `${numbers}/game-project.json`
+          const text = new TextDecoder().decode(GLib.file_get_contents(path)[1])
+          // Granny asks for a number now: her "Yes!" is called 2, and "Not yet" is called 1.
+          const called = text.replace(/"en": *"Yes!"/, '"en": "2"').replace(/"en": *"Not yet"/, '"en": "1"')
+          GLib.file_set_contents(path, called)
+          const numbered = await benchAt(numbers)
+          const answer = async (word: string) =>
+            (await callTool(numbered, 'play', { do: ['talk Granny', `choose ${word}`] })).text
+          const two = await answer('2')
+          expect(two).toContain('\n  ASKS: 1 2 | 2 1 | or leave\n')
+          expect(two).toContain('\n  cake-begun is true\n')
+          expect(await answer('1')).not.toContain('cake-begun is true')
+          expect(await answer('yes')).toContain('\n  cake-begun is true\n')
+        },
+        PATIENT,
+      )
+
+      await it(
+        'tells of footprints on the floor when one looks',
+        async () => {
+          const text = await play({ map: 'bakery', at: [6, 5], do: ['look', 'walk 4,5', 'look'] })
+          expect(text.match(/Left on the floor by who walked there: .*/g)).toStrictEqual([
+            'Left on the floor by who walked there: White footprints 5,5.',
+          ])
         },
         PATIENT,
       )

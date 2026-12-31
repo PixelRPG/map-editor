@@ -29,7 +29,10 @@ export function unfinishedThings(input: UnfinishedInput): UnfinishedThing[] {
   return [...ownLists(input)].flatMap((own) => {
     const { place } = own
     const { components, lists } = inUse(own, input)
-    const step = firstStep(lists, (action) => hasOpenChoice(ownValues(action)) || goesNowhere(action))
+    const step = firstStep(
+      lists,
+      (action) => hasOpenChoice(ownValues(action)) || goesNowhere(action) || lacksPicture(action),
+    )
     if (!step && !components.some((component) => LISTED.has(component.type) && hasOpenChoice(component))) return []
     const { ownerName, mapName, link } = ownerOf(place)
     return [
@@ -41,6 +44,11 @@ export function unfinishedThings(input: UnfinishedInput): UnfinishedThing[] {
     ]
   })
 }
+
+/** A step that shows a picture somebody still has to pick, and does nothing until then. */
+const lacksPicture = (action: ActionData): boolean =>
+  (action.type === 'leave-trace' || (action.type === 'show-sign' && action.sign === 'own')) &&
+  (!action.spriteSetId || action.spriteId === undefined)
 
 /**
  * What of a library entry somebody can meet. An empty chest that is filled at
