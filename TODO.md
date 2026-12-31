@@ -223,6 +223,11 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 
 ## Cleanup / debt
 
+- **Specs that take a place of the harvest as their sample** — a tree or a house that moves there turns them
+  red although nothing is broken: `stage.spec.ts` (the garden), and in `apps/maker-gjs/src/assistant/`
+  `look-at-place`, `play` and those of `building/` (free tiles, doors, who stands where). A small game made for
+  them would do, as `withCups` in `draw-picture.probe.ts` does for a picture. `sheet-guess.spec.ts` wants five
+  sheets of the harvest to be clear cases; that one is meant.
 - **Files of playing over a line with more than one job** — found when the playing side was cleaned up, left
   because others were changing them. *owner: engine + maker*
   - `play-line/run-leader.ts`: a guest's reply, bag and skip pass nearly the same checks; the seats could be a file

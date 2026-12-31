@@ -7,7 +7,7 @@ import {
   type Colour,
   figureSheet,
   paintPicture,
-  shippedPicture,
+  quarteredTiles,
   tileSheet,
   withGaps,
 } from './sheet-pictures.test-data.ts'
@@ -75,8 +75,7 @@ export default async () => {
       const flat = paintPicture(128, 128, () => GREEN)
       const empty = paintPicture(128, 128, () => CLEAR)
       const tiles = tileSheet({ size: 16, columns: 4, rows: 4 })
-      const forest = shippedPicture('harvest/spritesets/forest.png')
-      for (const picture of [flat, empty, tiles, forest]) expect(best(picture).sure).toBe(false)
+      for (const picture of [flat, empty, tiles, quarteredTiles()]) expect(best(picture).sure).toBe(false)
     })
 
     await it('falls back to one standing figure and never throws', async () => {

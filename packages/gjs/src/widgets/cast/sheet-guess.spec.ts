@@ -5,8 +5,8 @@ import {
   CLEAR,
   type Colour,
   figureSheet,
-  houses,
   paintPicture,
+  quarteredTiles,
   scatter,
   shippedPicture,
   tileSheet,
@@ -40,13 +40,13 @@ export default async () => {
         expect(best(shippedPicture(`harvest/spritesets/${name}.png`))).toBe('16+0m0')
       }
     })
-
-    await it('says 16 px but is not sure where 8 px would fit almost as well', async () => {
-      expect(best(houses())).toBe('16+0m0 unsure')
-    })
   })
 
   await describe('guessTiles: painted sheets', async () => {
+    await it('says 16 px but is not sure where 8 px would fit almost as well', async () => {
+      expect(best(quarteredTiles())).toBe('16+0m0 unsure')
+    })
+
     await it('finds every usual size, whatever size the project has', async () => {
       for (const size of [8, 16, 24, 32, 48, 64]) {
         for (const own of [8, 16, 32, 48]) {
