@@ -636,7 +636,7 @@ interface BrushParts {
   _activeTool: string
   _editor: { brushLabel: string; brushBadge: { tilePaintable: object | null } }
   populateFromProject(project: object, sceneId: string): Promise<void>
-  loadTileset(project: object, id: string, firstGid: number): Promise<void>
+  loadTileset(project: object, id: string, references?: readonly object[]): Promise<void>
   adoptPiece(stamp: TileStamp): void
   _setActiveTile(id: number): void
 }
@@ -687,7 +687,7 @@ export async function pieceInHand() {
   hand = null
   await view.populateFromProject(project, 'blank-scene')
   const otherMap = strip()
-  await view.loadTileset(project, 'roguelike', 1)
+  await view.loadTileset(project, 'roguelike')
   const tileset = strip()
   const phone = internals._scene_editor_view as unknown as {
     _editor: { recentTiles: { emit(signal: 'brush-selected', key: string): void } }
@@ -800,7 +800,7 @@ export async function sheetDeletedByFriend(tool: string, spriteSetId: string) {
   const { window, internals } = openWindow()
   const view = internals._scene_editor_view as unknown as {
     _hand: BrushHand
-    loadTileset(project: object, spriteSetId: string, firstGid: number): Promise<void>
+    loadTileset(project: object, spriteSetId: string, references?: readonly object[]): Promise<void>
     refreshTilesets(project: object, sceneId: string): Promise<void>
   }
   const host = window as unknown as {
@@ -815,7 +815,7 @@ export async function sheetDeletedByFriend(tool: string, spriteSetId: string) {
   const plum = project.resource.data.spriteSets.find(({ id }) => id === 'plum')
   const map = project.resource.maps.get('blank-scene')?.mapData
   if (map && plum) map.spriteSets = [...(map.spriteSets ?? []), plum]
-  await view.loadTileset(project, 'plum', 65536)
+  await view.loadTileset(project, 'plum', map?.spriteSets)
   const action = internals._winActions.lookup_action('set-tool') as Gio.SimpleAction
   action.set_enabled(true)
   action.change_state(GLib.Variant.new_string(tool))
@@ -832,7 +832,7 @@ export async function takenFromHand(what: 'sheet' | 'terrain', friend: string | 
   const { window, internals } = openWindow()
   const view = internals._scene_editor_view as unknown as {
     _hand: BrushHand
-    loadTileset(project: object, spriteSetId: string, firstGid: number): Promise<void>
+    loadTileset(project: object, spriteSetId: string, references?: readonly object[]): Promise<void>
   }
   view._hand.memory = { load: () => [], save: () => {} }
   const said: string[] = []
@@ -843,7 +843,7 @@ export async function takenFromHand(what: 'sheet' | 'terrain', friend: string | 
   Object.defineProperty(window, '_loadedProject', { value: project })
   Object.assign(internals._scenes, { _currentSceneId: 'blank-scene' })
   internals._router.setView('map')
-  await view.loadTileset(project, 'roguelike', 1)
+  await view.loadTileset(project, 'roguelike')
   const tool = internals._winActions.lookup_action('set-tool') as Gio.SimpleAction
   tool.set_enabled(true)
   tool.change_state(GLib.Variant.new_string('pencil'))

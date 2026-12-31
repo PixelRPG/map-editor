@@ -45,6 +45,41 @@ export function nextFirstGid(references: readonly SpriteSetReference[], spanOf: 
 const SHEET_PLACE = 0x10000
 const SHEET_PLACES = 0x7fff
 
+/** From here on a number says where its sheet begins and which tile of it is meant, each for itself. */
+const APART = 2 ** 32
+
+/** The numbers one sheet has on a map. */
+export interface TileNumbers {
+  /** The number the map has for a tile of the sheet. */
+  toMap(spriteId: number): number
+  /** The other way round; `null` for a number of another sheet. */
+  toSheet(tileId: number): number | null
+}
+
+/**
+ * The numbers of a sheet on a map with the sheets `references`; from 1 when it is none of them. The sheets of a map can lie
+ * side by side, and one of them can grow later: a new picture on it would get
+ * the number that the first tile of the next sheet has. So a tile that no longer
+ * fits before the next one gets a number apart from all others. No number that
+ * a tile has already ever changes, for a brush or a friend's stroke may hold it.
+ */
+export function tileNumbers(spriteSetId: string, references: readonly Partial<SpriteSetReference>[] = []): TileNumbers {
+  const first = references.find(({ id }) => id === spriteSetId)?.firstGid ?? 1
+  const next = references.reduce(
+    (least, { firstGid = 0 }) => (firstGid > first && firstGid < least ? firstGid : least),
+    Number.POSITIVE_INFINITY,
+  )
+  const apart = APART + first * SHEET_PLACE
+  return {
+    toMap: (spriteId) => (first + spriteId < next ? first + spriteId : apart + spriteId),
+    toSheet(tileId) {
+      const spriteId = tileId - (tileId < APART ? first : apart)
+      const end = tileId < APART ? next - first : SHEET_PLACE
+      return spriteId >= 0 && spriteId < end ? spriteId : null
+    },
+  }
+}
+
 /**
  * The `firstGid` of a sheet that is put on a map which exists. Two people may
  * each put one on the same map before they hear of each other, and a stroke
@@ -150,27 +185,16 @@ export function findSpriteInfoForTileId(
       continue
     }
 
-    const firstGid = spriteSetRef.firstGid
-    const lastGid = firstGid + getSpriteGidSpan(spriteSetResource) - 1
-
-    if (tileId >= firstGid && tileId <= lastGid) {
-      const localSpriteId = tileId - firstGid
-
-      if (spriteExists(spriteSetResource, localSpriteId)) {
-        return {
-          spriteSetId: spriteSetId,
-          spriteId: localSpriteId,
-        }
-      }
-    }
+    const spriteId = tileNumbers(spriteSetId, mapData.spriteSets).toSheet(tileId)
+    if (spriteId !== null && spriteExists(spriteSetResource, spriteId)) return { spriteSetId, spriteId }
   }
 
   // A sheet that is still on its way: the stroke is kept, and drawn when the sheet is here.
-  const waiting = mapData.spriteSets
-    .filter((ref: SpriteSetReference) => hasFirstGid(ref) && ref.firstGid <= tileId)
-    .reduce((a: SpriteSetReference | null, b: SpriteSetReference) => (a && a.firstGid > b.firstGid ? a : b), null)
-  if (waiting && !spriteSetResources.has(waiting.id))
-    return { spriteSetId: waiting.id, spriteId: tileId - waiting.firstGid }
+  for (const { id, firstGid } of mapData.spriteSets) {
+    if (spriteSetResources.has(id) || !hasFirstGid({ firstGid })) continue
+    const spriteId = tileNumbers(id, mapData.spriteSets).toSheet(tileId)
+    if (spriteId !== null) return { spriteSetId: id, spriteId }
+  }
 
   console.warn(`[SpriteInfoResolver] Could not find sprite info for tileId ${tileId} in any sprite set`)
   return null
@@ -197,7 +221,7 @@ export function findTileIdForSpriteInfo(
 ): number | null {
   const ref = findSpriteSetRef(mapResource.mapData, spriteSetId)
   if (typeof ref?.firstGid !== 'number') return null
-  return ref.firstGid + localSpriteId
+  return tileNumbers(spriteSetId, mapResource.mapData?.spriteSets).toMap(localSpriteId)
 }
 
 /**

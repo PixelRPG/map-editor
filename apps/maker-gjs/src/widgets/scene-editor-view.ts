@@ -25,6 +25,8 @@ import {
   spriteSetCollisionRefs,
   type TerrainData,
   type SpriteSetData,
+  type SpriteSetReference,
+  tileNumbers,
   type TileStamp,
   TERRAIN_PREVIEW_CENTRE,
   terrainPreviewSpriteIds,
@@ -215,7 +217,7 @@ export interface GoneFromHand {
  * {@link _activeTileIndex} / {@link _activeLayerId} to re-render the two
  * surfaces that show them — the pages and the OSD chips.
  *
- * The engine indexes tiles as global ids (`spriteIndex + firstGid`); the
+ * The engine counts tiles through all sheets of a map (`tileNumbers`); the
  * inspector deals in 0-based indices, and {@link BrushHand} bridges the
  * two.
  */
@@ -1748,7 +1750,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     await this._inTurn(() => this._populateObjects(project, mapData))
 
     // Pick the first sprite set with a picture referenced by *this map* — that's the
-    // one whose `firstGid` we need to offset against. Fall back to the
+    // one whose numbers a brush needs. Fall back to the
     // project-level list if the map doesn't pin a set.
     const loaded = await this._populateTilesets(project, mapData)
     this._startPagesAtTop(sceneId)
@@ -1758,7 +1760,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       this._takenSheetRef(sceneId, mapData, loaded) ?? mapData.spriteSets?.find(({ id }) => loaded.has(id))
     const firstSet = mapSpriteSetRef ?? project.resource.data?.spriteSets?.find(({ id }) => loaded.has(id))
     if (firstSet) {
-      await this.loadTileset(project, firstSet.id, mapSpriteSetRef?.firstGid ?? 1, true)
+      await this.loadTileset(project, firstSet.id, mapData.spriteSets, true)
     } else {
       this._pages.brush.setSheet(null, null)
       const piece = this._hand.pieceInHand
@@ -1782,9 +1784,9 @@ export class SceneEditorView extends ResponsiveEditorView {
     const shown = refs.find(({ id }) => id === this._hand.sheetId && loaded.has(id))
     const first = this._takenSheetRef(sceneId, mapData, loaded) ?? refs.find(({ id }) => loaded.has(id))
     if (shown) {
-      this._hand.moveSheet(shown.firstGid ?? 1)
+      this._hand.moveSheet(tileNumbers(shown.id, mapData.spriteSets))
       this._pages.brush.selectTileset(shown.id)
-    } else if (first) await this.loadTileset(project, first.id, first.firstGid ?? 1, true)
+    } else if (first) await this.loadTileset(project, first.id, mapData.spriteSets, true)
     else {
       this._hand.dropSheet()
       this._pages.brush.setSheet(null, null)
@@ -1804,11 +1806,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._takenSheet = { sceneId, spriteSetId }
     await this._populateTilesets(project, mapData)
     this._refreshStarterShelf(project, mapData)
-    await this.loadTileset(
-      project,
-      spriteSetId,
-      mapData.spriteSets?.find(({ id }) => id === spriteSetId)?.firstGid ?? 1,
-    )
+    await this.loadTileset(project, spriteSetId, mapData.spriteSets)
     // It was tapped to paint with: the next touch of the map does that.
     this._armPaintingTool()
   }
@@ -2032,15 +2030,19 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /**
    * Load `spriteSetId` into the Brush page as the sheet being painted
-   * from, offsetting tile ids by `firstGid`. Extracted from
+   * from, with the numbers `references`, the sheets of the map, give it. Extracted from
    * {@link populateFromProject} so a tileset chip can re-point the sheet
-   * at another of the map's tilesets (`win.select-tileset` resolves the
-   * set + firstGid from the map's `spriteSets`).
+   * at another of the map's tilesets (`win.select-tileset`).
    *
    * `keepPiece`: another map was opened, and a piece in the hand is there to
    * be laid on it. A tileset that was tapped is what somebody wants to paint with.
    */
-  async loadTileset(project: LoadedProject, spriteSetId: string, firstGid: number, keepPiece = false): Promise<void> {
+  async loadTileset(
+    project: LoadedProject,
+    spriteSetId: string,
+    references: readonly SpriteSetReference[] | undefined,
+    keepPiece = false,
+  ): Promise<void> {
     try {
       const engineSet = await project.resource.getSpriteSet(spriteSetId)
       if (!engineSet) return
@@ -2056,7 +2058,8 @@ export class SceneEditorView extends ResponsiveEditorView {
       const tiles = this._sheetToTiles(gdkSet.spriteSheet)
       const grid = sheetGridOf(layout, texture.get_width(), texture.get_height())
       const blocks = new SheetBlocks(grid, tiles)
-      this._hand.takeSheet({ projectPath: project.projectPath, spriteSetId, firstGid, tiles, blocks })
+      const numbers = tileNumbers(spriteSetId, references)
+      this._hand.takeSheet({ projectPath: project.projectPath, spriteSetId, numbers, tiles, blocks })
       this._pages.brush.setSheet(texture, grid, spriteSetCollisionRefs(layout.sprites))
       this._pages.brush.selectTileset(spriteSetId)
       this._loadTerrains(layout.terrains ?? [], layout.spriteWidth)
@@ -2185,7 +2188,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   /**
    * `tileId` here is the 0-based **sprite index** within the active
    * sheet (what the palette emits). The engine consumes **global**
-   * tile IDs, so we convert via `tileId + firstGid`.
+   * tile IDs, see `tileNumbers`.
    *
    * Always re-syncs both surfaces (inspector palette + context chip)
    * so the user can change selection from either entry point and see
@@ -2388,7 +2391,7 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /**
    * Push a tile id given in **global** form (the engine's
-   * `ActiveTileComponent.spriteId` shape — `firstGid` already added)
+   * `ActiveTileComponent.spriteId` shape)
    * into the editor's active-tile state, syncing palette + context
    * chip in the process.
    *

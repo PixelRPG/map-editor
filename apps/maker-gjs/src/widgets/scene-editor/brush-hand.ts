@@ -1,4 +1,4 @@
-import type { TileStamp } from '@pixelrpg/engine'
+import { type TileNumbers, type TileStamp, tileNumbers } from '@pixelrpg/engine'
 import {
   pushRecent,
   RECENT_TILES_MAX,
@@ -16,8 +16,8 @@ import type { SheetBlocks } from './sheet-blocks.ts'
 export interface SheetToPaintWith {
   readonly projectPath: string
   readonly spriteSetId: string
-  /** Its first tile on this map. The engine counts through all sheets of a map, a brush only through its own. */
-  readonly firstGid: number
+  /** The numbers of its tiles on this map. The engine counts through all sheets of a map, a brush only through its own. */
+  readonly numbers: TileNumbers
   readonly tiles: readonly TileDescriptor[]
   readonly blocks: Pick<SheetBlocks, 'spanOf' | 'stampOf' | 'pictureOf'>
 }
@@ -35,7 +35,7 @@ export class BrushHand {
   private _recent: readonly string[] = []
   private _sheet: SheetToPaintWith | null = null
   private _hasSheet = false
-  private _firstGid = 1
+  private _numbers = tileNumbers('')
   /** By terrain id, which is only unique inside its sheet: a terrain brush never outlives that. */
   private _terrains: ReadonlyMap<string, TerrainChipDescriptor> = new Map()
 
@@ -58,13 +58,13 @@ export class BrushHand {
   /** Another sheet. Its terrains come with {@link takeTerrains}, its brushes with {@link takeUp}. */
   takeSheet(sheet: SheetToPaintWith): void {
     this._sheet = sheet
-    this._firstGid = sheet.firstGid
+    this._numbers = sheet.numbers
     this._hasSheet = true
   }
 
-  /** The same sheet begins elsewhere on this map now. */
-  moveSheet(firstGid: number): void {
-    this._firstGid = firstGid
+  /** The same sheet has other numbers on this map now. */
+  moveSheet(numbers: TileNumbers): void {
+    this._numbers = numbers
   }
 
   /** The map has no sheet any more. */
@@ -132,12 +132,12 @@ export class BrushHand {
 
   /** The number the engine has for a tile of the sheet. */
   toMap(tileId: number): number {
-    return tileId + this._firstGid
+    return this._numbers.toMap(tileId)
   }
 
-  /** The other way round; the number can be one of another sheet. */
-  toSheet(globalTileId: number): number {
-    return globalTileId - this._firstGid
+  /** The other way round; `null` for a tile of another sheet. */
+  toSheet(globalTileId: number): number | null {
+    return this._numbers.toSheet(globalTileId)
   }
 
   /** Where the block of `key` lies on the sheet, `null` when it is none of it. */
@@ -147,7 +147,7 @@ export class BrushHand {
 
   /** The block of `key` as the engine lays it on this map. */
   stampOf(key: string): TileStamp | null {
-    return this._sheet?.blocks.stampOf(key, this._firstGid) ?? null
+    return this._sheet?.blocks.stampOf(key, this._numbers) ?? null
   }
 
   pictureOf(key: string): ReturnType<SheetBlocks['pictureOf']> {

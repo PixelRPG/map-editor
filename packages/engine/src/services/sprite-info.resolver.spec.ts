@@ -6,9 +6,11 @@ import type { SpriteIndex } from '../types/SpriteIndex.ts'
 import {
   fillMissingFirstGids,
   findSpriteInfoForTileId,
+  findTileIdForSpriteInfo,
   firstGidOfAdded,
   getSpriteGidSpan,
   nextFirstGid,
+  tileNumbers,
   withOwnPlaces,
 } from './sprite-info.resolver.ts'
 
@@ -125,6 +127,52 @@ export default async () => {
       })
       const result = await muteWarn(() => findSpriteInfoForTileId(mapResource, 1))
       expect(result).toBeNull()
+    })
+  })
+
+  await describe('a sheet that grew into the next one', async () => {
+    const grown = (loaded: string[] = ['terrain', 'objects']) =>
+      makeMapResource({
+        spriteSetResources: new Map(
+          [
+            ['terrain', makeSpriteIndex([0, 1, 2, 3, 4, 5])] as const,
+            ['objects', makeSpriteIndex([0, 1])] as const,
+          ].filter(([id]) => loaded.includes(id)),
+        ),
+        spriteSetRefs: [
+          { id: 'terrain', firstGid: 1 },
+          { id: 'objects', firstGid: 5 },
+        ],
+      })
+    const tilesOf = (id: string, count: number) =>
+      Array.from({ length: count }, (_, spriteId) => [id, spriteId] as const)
+
+    await it('keeps the number of every tile, and each new one has its own', async () => {
+      const map = grown()
+      const tiles = [...tilesOf('terrain', 6), ...tilesOf('objects', 2)]
+      const numbers = tiles.map(([id, spriteId]) => findTileIdForSpriteInfo(map, id, spriteId))
+
+      expect(numbers.slice(0, 4)).toStrictEqual([1, 2, 3, 4])
+      expect(numbers.slice(6)).toStrictEqual([5, 6])
+      expect(new Set(numbers).size).toBe(tiles.length)
+      expect(numbers.map((number) => findSpriteInfoForTileId(map, number ?? 0))).toStrictEqual(
+        tiles.map(([spriteSetId, spriteId]) => ({ spriteSetId, spriteId })),
+      )
+    })
+
+    await it('is known by its new tiles before it is loaded, too', async () => {
+      const number = findTileIdForSpriteInfo(grown(), 'terrain', 5) ?? 0
+      expect(findSpriteInfoForTileId(grown(['objects']), number)).toStrictEqual({ spriteSetId: 'terrain', spriteId: 5 })
+    })
+
+    await it('answers for its own numbers only, wherever the two begin', async () => {
+      const last = 0x7ffe * 0x10000
+      const sheets = [ref('low', last), ref('high', last + 2)]
+      const [low, high] = [tileNumbers('low', sheets), tileNumbers('high', sheets)]
+      const apart = low.toMap(0xffff)
+      expect(Number.isSafeInteger(apart)).toBe(true)
+      expect([low.toSheet(apart), high.toSheet(apart)]).toStrictEqual([0xffff, null])
+      expect([low.toSheet(last + 2), high.toSheet(last + 2)]).toStrictEqual([null, 0])
     })
   })
 

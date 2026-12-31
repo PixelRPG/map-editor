@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { TileStamp } from '@pixelrpg/engine'
+import { type TileNumbers, type TileStamp, tileNumbers } from '@pixelrpg/engine'
 import { spanOfBrushKey } from '../../services/brush-keys.ts'
 import { BrushHand } from './brush-hand.ts'
 import type { HeldPiece } from './held-pieces.ts'
@@ -8,19 +8,19 @@ const stamp = (columns: number, spriteIds: number[]) => ({ columns, spriteIds })
 const HOUSE = { stamp: stamp(2, [1, 2]), name: 'House', picture: null } satisfies HeldPiece
 
 /** A sheet of `count` tiles in one row. */
-const sheet = (spriteSetId: string, count = 20, firstGid = 1) => ({
+const sheet = (spriteSetId: string, count = 20) => ({
   projectPath: '/game',
   spriteSetId,
-  firstGid,
+  numbers: tileNumbers(spriteSetId),
   tiles: Array.from({ length: count }, (_, id) => ({ id, name: `Tile ${id}` })),
   blocks: {
     spanOf: (key: string) => {
       const span = spanOfBrushKey(key)
       return span && span.col + span.columns <= count ? span : null
     },
-    stampOf: (key: string, first: number) => {
+    stampOf: (key: string, { toMap }: TileNumbers) => {
       const span = spanOfBrushKey(key)
-      return span && stamp(span.columns, [span.col + first, span.col + 1 + first])
+      return span && stamp(span.columns, [toMap(span.col), toMap(span.col + 1)])
     },
     pictureOf: () => null,
   },
@@ -95,10 +95,11 @@ export default async () => {
     await it('know their numbers on the map, also after the sheet has moved', async () => {
       const { hand } = makeHand()
       hand.use('block:3,0,2x1')
-      hand.moveSheet(100)
+      hand.moveSheet(tileNumbers('woods', [{ id: 'woods', firstGid: 100 }]))
       expect([hand.toMap(3), hand.toSheet(103)]).toStrictEqual([103, 3])
       expect(hand.blockKeyOf(stamp(2, [103, 104]))).toBe('block:3,0,2x1')
       expect(hand.blockKeyOf(stamp(2, [4, 5]))).toBe(null)
+      expect(hand.toSheet(99)).toBe(null)
     })
 
     await it('are drawn one swatch each, and not at all when they are gone', async () => {
