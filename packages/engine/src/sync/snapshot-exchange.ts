@@ -35,7 +35,6 @@ import {
   SNAPSHOT_CHUNK_KIND,
   SNAPSHOT_REQUEST_KIND,
   SNAPSHOT_RESPONSE_KIND,
-  type SnapshotResponseOp,
 } from './session-protocol.ts'
 
 /**
@@ -185,10 +184,7 @@ export class SnapshotExchange {
         }
         return
       case SNAPSHOT_RESPONSE_KIND:
-        // Legacy single-message path — still accepted so a peer
-        // running an older client (or sending a snapshot that
-        // fits in one frame and bypasses chunking) interops.
-        this.resolveResponse(op.payload.snapshot)
+        this.failPending(otherVersion(op.payload.snapshot) ?? new Error('SnapshotExchange: an answer without a game'))
         return
       case SNAPSHOT_CHUNK_KIND:
         this.handleChunk(op.payload)
@@ -340,7 +336,7 @@ export class SnapshotExchange {
     this.resolveResponse(result.payload)
   }
 
-  private resolveResponse(snapshot: SnapshotResponseOp['payload']['snapshot']): void {
+  private resolveResponse(snapshot: ProjectSnapshot): void {
     if (!this.pending) {
       // Unsolicited response — drop. A host that sends without
       // a matching request is misbehaving; the right answer is
@@ -348,8 +344,9 @@ export class SnapshotExchange {
       return
     }
     // Before anything of it is written: a copy we only half understand would lose what we do not know.
-    if (!isOurVersion(snapshot)) {
-      this.failPending(new JoinError('other-version', `their version is ${String(snapshot?.version)}`))
+    const problem = otherVersion(snapshot)
+    if (problem) {
+      this.failPending(problem)
       return
     }
     const p = this.pending
@@ -371,6 +368,7 @@ export class SnapshotExchange {
 }
 
 /** The number may be anything: the other app wrote it. */
-function isOurVersion(snapshot: SnapshotResponseOp['payload']['snapshot']): snapshot is ProjectSnapshot {
-  return (snapshot as { version?: unknown } | null)?.version === PROJECT_SNAPSHOT_VERSION
+function otherVersion(snapshot: { version?: unknown } | null): JoinError | null {
+  const version = snapshot?.version
+  return version === PROJECT_SNAPSHOT_VERSION ? null : new JoinError('other-version', `their version is ${version}`)
 }

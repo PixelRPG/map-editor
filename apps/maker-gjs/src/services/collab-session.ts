@@ -549,7 +549,6 @@ export class CollabSession implements CollabLinkOwner {
     const [link] = this.links
     const snapshot = await link.requestSnapshot(this.opts.roomId ?? '', timeoutMs)
     this.rememberPast(snapshot)
-    this.tellKeepsWork()
     return snapshot
   }
 
@@ -585,8 +584,6 @@ export class CollabSession implements CollabLinkOwner {
       ...(drawn ? { drawn } : {}),
       opWatermark,
       gameId,
-      keepsWork: true,
-      mends: true,
       seat: link.seat ?? 0,
     }
   }
@@ -611,7 +608,6 @@ export class CollabSession implements CollabLinkOwner {
     if (this.inGame.has(link)) return
     this.inGame.add(link)
     if (this.engine) link.connectEngine(this.engine)
-    this.tellKeepsWork()
     // The others said who and where they are before this one came.
     for (const [from, said] of this.said) {
       if (from !== link) for (const message of said.values()) link.peer.sendAwareness(message)
@@ -817,15 +813,6 @@ export class CollabSession implements CollabLinkOwner {
     }
   }
 
-  private tellKeepsWork(): void {
-    this.engine?.setFriendKeepsWork(this.keepsWork)
-  }
-
-  /** Whether everybody's app keeps what a friend did to a new thing when that is undone. */
-  private get keepsWork(): boolean {
-    return this.links.length > 0 && this.links.every(({ keepsWork }) => keepsWork)
-  }
-
   // ── The engine ──
 
   /**
@@ -847,7 +834,6 @@ export class CollabSession implements CollabLinkOwner {
 
   private connectEngine(engine: Engine): void {
     engine.setGuest(this.isGuest)
-    engine.setFriendKeepsWork(this.keepsWork)
     this.eachInGame((link) => link.connectEngine(engine))
     this.cursorRenderer = new RemoteCursorRenderer(engine, this.awareness)
     // The manager throttles, so the unreliable channel does not flood.
@@ -857,7 +843,7 @@ export class CollabSession implements CollabLinkOwner {
       }),
       engine.onSelectionChanged((placementIds) => this.awareness.sendSelection({ placementIds })),
       () => engine.setGuest(false),
-      () => engine.setFriendKeepsWork(false),
+      () => engine.setWatched(false),
     )
     const mapSub = engine.events.on(EngineEvent.MAP_LOADED, () => this.hidePointer())
     this.engineSubs.push(() => mapSub.close())

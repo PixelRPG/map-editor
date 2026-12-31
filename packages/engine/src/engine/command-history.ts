@@ -63,7 +63,7 @@ export interface HistoryMaps {
  */
 export class CommandHistory {
   private histories = new EditHistories()
-  /** Whether a friend is here whose app leaves alone what we have worked on. */
+  /** Whether a friend builds along, see `carefulStep`. */
   isWatched = false
 
   constructor(

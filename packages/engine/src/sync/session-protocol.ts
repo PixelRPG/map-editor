@@ -31,8 +31,8 @@ export const SNAPSHOT_REQUEST_KIND = '__session/snapshot-request'
 export const SNAPSHOT_RESPONSE_KIND = '__session/snapshot-response'
 /**
  * Snapshot-payload chunking kind — see {@link SnapshotChunkOp}.
- * Hosts MAY split the JSON-serialised snapshot into a sequence of
- * these chunks instead of a single `SNAPSHOT_RESPONSE_KIND` op.
+ * Hosts split the JSON-serialised snapshot into a sequence of
+ * these chunks.
  * Joiners that received a `__session/snapshot-request` op MUST
  * accumulate every `SNAPSHOT_CHUNK_KIND` op until `totalChunks`
  * have arrived, then parse the concatenated JSON. Required when
@@ -48,17 +48,17 @@ export const SNAPSHOT_CHUNK_KIND = '__session/snapshot-chunk'
 /** Joiner → host: "send me your current project state". */
 export interface SnapshotRequestOp {
   kind: typeof SNAPSHOT_REQUEST_KIND
-  /** `version` and `keepsWork` as in `ProjectSnapshot`, about the guest's app. No version: one before 14. */
-  payload: { roomId: string; version?: number; keepsWork?: true }
+  /** `version`: that of the guest's app, see `PROJECT_SNAPSHOT_VERSION`. None: one before 14. */
+  payload: { roomId: string; version?: number }
   peerId: string
   /** Per-peer monotonic sequence. Same shape as a normal Operation. */
   seq: number
 }
 
-/** Host → joiner: project state for the requesting room, or only its version, for an app with another one. */
+/** Host → joiner: no game, for your app has another version. This is ours. A game comes as {@link SnapshotChunkOp}s. */
 export interface SnapshotResponseOp {
   kind: typeof SNAPSHOT_RESPONSE_KIND
-  payload: { snapshot: ProjectSnapshot | Pick<ProjectSnapshot, 'version'> }
+  payload: { snapshot: Pick<ProjectSnapshot, 'version'> }
   peerId: string
   seq: number
 }
@@ -155,7 +155,7 @@ export interface MapDiffersOp {
   seq: number
 }
 
-/** Guest → host: "mine is another one, send me yours." Only to a host that says it mends (`ProjectSnapshot.mends`). */
+/** Guest → host: "mine is another one, send me yours." */
 export const MAP_WANTED_KIND = '__session/map-wanted'
 
 export interface MapWantedOp {
@@ -204,11 +204,9 @@ export function isSessionProtocolOp(rawOp: unknown): rawOp is SessionProtocolOp 
 }
 
 /**
- * Build a snapshot-request envelope. Helper instead of literal
- * object so the type discriminator stays exact + the kind string
- * is single-source-of-truth.
+ * Build a snapshot-request envelope. `version`: ours, `PROJECT_SNAPSHOT_VERSION`. Given and
+ * not imported, or the page of a browser would load the whole format with it.
  */
-/** `version`: ours, `PROJECT_SNAPSHOT_VERSION`. Given and not imported, or the page of a browser would load the whole format with it. */
 export function createSnapshotRequestOp(args: {
   peerId: string
   seq: number
@@ -217,13 +215,13 @@ export function createSnapshotRequestOp(args: {
 }): SnapshotRequestOp {
   return {
     kind: SNAPSHOT_REQUEST_KIND,
-    payload: { roomId: args.roomId, version: args.version, keepsWork: true },
+    payload: { roomId: args.roomId, version: args.version },
     peerId: args.peerId,
     seq: args.seq,
   }
 }
 
-/** Build a snapshot-response envelope wrapping a captured ProjectSnapshot. */
+/** Tell a guest with another version ours. */
 export function createSnapshotResponseOp(args: {
   peerId: string
   seq: number

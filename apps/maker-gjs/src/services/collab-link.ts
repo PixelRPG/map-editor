@@ -44,7 +44,6 @@ import {
   type SessionProtocolOp,
   type SignallingTransport,
   type SkinPicturePayload,
-  SNAPSHOT_REQUEST_KIND,
   SnapshotExchange,
   SPRITESET_REMOVE_KIND,
   type SpriteSetAddPayload,
@@ -156,9 +155,7 @@ export class CollabLink {
   readonly spriteSetAdds: SinkBuffer<SpriteSetAddPayload>
   readonly mapCreates: SinkBuffer<MapCreatePayload>
   readonly skinPictures: SinkBuffer<SkinPicturePayload>
-  /** The app on the other side, see `ProjectSnapshot.keepsWork`. */
-  keepsWork = false
-  /** The place at the host's table, see `ProjectSnapshot.seat`; `null` when an older host did not say. */
+  /** The place at the host's table, see `ProjectSnapshot.seat`; `null` for a guest whose copy has not come. */
   seat: number | null
   /** Host only: somebody else is here under this name. Resolves once it is known whether they are the same person. */
   proof: Promise<unknown> | null = null
@@ -180,8 +177,6 @@ export class CollabLink {
   private readonly underway = new EditsUnderway<Operation>()
   private readonly check: MapCheck
   private readonly mender: MapMender
-  /** Guest: the host can send a map again, see `ProjectSnapshot.mends`. */
-  private hostMends = false
   /** Host: the maps the guest waits for. */
   private readonly wanted = new Set<string>()
   /** The same for the project record, which has edits and counts of its own. */
@@ -255,7 +250,7 @@ export class CollabLink {
       digest: (mapId) => owner.digestOf(mapId),
       counts: () => ({ own: this.count.next, peer: this.peerSeq }),
       ask: (check) => this.sendControl(MAP_CHECK_KIND, check),
-      differs: (mapId) => this.mend(mapId),
+      differs: (mapId) => this.mender.mend(mapId),
       same: () => this.checked(),
     })
     this.projectCheck = new MapCheck({
@@ -341,8 +336,6 @@ export class CollabLink {
   /** A guest asks the host for the game as it is now. What is in it already is dropped, the rest waits until it is open. */
   async requestSnapshot(roomId: string, timeoutMs?: number): Promise<ProjectSnapshot> {
     const snapshot = await this.snapshotExchange.request(roomId, timeoutMs)
-    this.keepsWork = snapshot.keepsWork === true
-    this.hostMends = snapshot.mends === true
     this.seat = snapshot.seat ?? null
     const { opWatermark } = snapshot
     if (opWatermark) {
@@ -373,6 +366,7 @@ export class CollabLink {
   }
 
   connectEngine(engine: Engine): void {
+    engine.setWatched(true)
     this.controller = new SessionController({
       engine,
       session: this.peer,
@@ -547,7 +541,6 @@ export class CollabLink {
   }
 
   private handleControl(op: SessionProtocolOp): void {
-    if (op.kind === SNAPSHOT_REQUEST_KIND) this.keepsWork = op.payload.keepsWork === true
     switch (op.kind) {
       case SESSION_END_KIND:
         void this.endedByOther('peer')
@@ -618,16 +611,10 @@ export class CollabLink {
     if (!this.owner.isGuest) this.projectCheck.touch('')
   }
 
-  /** Guest: our map came out different. Nobody is told as long as the host's can take its place. */
-  private mend(mapId: string): void {
-    if (this.hostMends) this.mender.mend(mapId)
-    else this.drifted(true)
-  }
-
   /** An edit of the other side is not in here. The host's map counts, so a guest gets it with all of them. */
   private notApplied(mapId: string | undefined, error: unknown): void {
     const isMendable = this.owner.isGuest && mapId !== undefined && !(error instanceof TooManyEditsError)
-    if (isMendable) this.mend(mapId)
+    if (isMendable) this.mender.mend(mapId)
     else this.drifted(true)
   }
 
