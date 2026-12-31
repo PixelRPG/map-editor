@@ -236,12 +236,23 @@ const wayTo = (axis, sign) => Object.values(WAYS).find(([, dx, dy]) => (axis ===
  * some until the word to stop is there. So it is let go that much earlier, and
  * only flicked where the middle is nearer than that. Through a door it ends: the
  * same row of the next map is none to go to. Whoever found the way on a map says
- * on which, for the door may have opened since.
+ * on which, for the door may have opened since. With a door straight ahead nobody goes `back` to the middle
+ * they are past: they may be in the door already, and would come out of it again at once.
  */
-export async function walk(page, hands, axis, to, end = clockOf(page).now() + WAY_MS, near = NEAR, onMap = null) {
+export async function walk(
+  page,
+  hands,
+  axis,
+  to,
+  end = clockOf(page).now() + WAY_MS,
+  near = NEAR,
+  onMap = null,
+  back = true,
+) {
   const middle = to + 0.5
   const map = onMap ?? mapOf(await look(page))
   let coast = 0
+  let first = 0
   for (let turn = 0; clockOf(page).now() < end; turn++) {
     const run = await look(page)
     if (mapOf(run) !== map) return false
@@ -250,6 +261,8 @@ export async function walk(page, hands, axis, to, end = clockOf(page).now() + WA
     // Near the middle, or the next way brushes what stands beside it; after some goes the tile will do.
     if (playerTile[axis] === to && (Math.abs(ahead) < near || turn > 5)) return true
     const sign = Math.sign(ahead)
+    first ||= sign
+    if (!back && sign !== first) return true
     if (Math.abs(ahead) <= coast) {
       const way = wayTo(axis, sign)
       await hands.steer(way)

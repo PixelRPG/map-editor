@@ -236,7 +236,9 @@ export async function child(
       const [along, across] = axis === 'x' ? [0, 1] : [1, 0]
       const bend = way.findIndex((tile) => tile[across] !== first[across])
       const straight = way.slice(0, bend < 0 ? stretch : Math.min(bend, stretch))
-      const goes = (which, to, near) => walk(page, hands, which, to, clock.now() + 5000, near, place.mapId)
+      const isDoorAhead = Boolean(isDoor) && bend < 0
+      const goes = (which, to, near) =>
+        walk(page, hands, which, to, clock.now() + 5000, near, place.mapId, !(isDoorAhead && which === axis))
       await goes(axis, straight.at(-1)[along], NEAR)
       const { feet } = await look(page)
       const isStuck = feet && run.feet && Math.hypot(feet.x - run.feet.x, feet.y - run.feet.y) < 0.05
