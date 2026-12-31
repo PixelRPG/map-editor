@@ -197,6 +197,19 @@ export default async () => {
       expect(targets(...friends, keeper)[0] === keeper).toBe(true)
     })
 
+    await it('finds whoever goes about before what they stand on, whichever was placed first', async () => {
+      const wanderer = person(6, 5)
+      wanderer.addComponent(new NpcRouteComponent([], undefined, 'wander'))
+      const hole = sign(6, 5)
+      for (const things of [
+        [hole, wanderer],
+        [wanderer, hole],
+      ]) {
+        expect(actionTargets(things, { tileX: 5, tileY: 5, facing: 'right' })[0] === wanderer).toBe(true)
+      }
+      expect(game(hole, wanderer).shown()).toBe('Talk')
+    })
+
     await it('names its key to somebody at a keyboard, and not where the button on the screen does', async () => {
       const g = game(sign(6, 5))
       const engine = {} as Engine
