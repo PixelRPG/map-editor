@@ -21,6 +21,7 @@ import { FlagSystem } from '../../systems/flag.system.ts'
 import { LeftThingsSystem } from '../../systems/left-things.system.ts'
 import { GatherHeroesSystem } from '../../systems/gather-heroes.system.ts'
 import { HudSystem } from '../../systems/hud.system.ts'
+import { HeadSignSystem } from '../../systems/head-sign.system.ts'
 import { HeroMarkSystem } from '../../systems/hero-mark.system.ts'
 import { InputSystem } from '../../systems/input.system.ts'
 import { LookUpSystem } from '../../systems/look-up.system.ts'
@@ -94,6 +95,7 @@ export const coreGameSystem: GameSystemSpec = {
       'change-counter',
       'teleport',
       'wait',
+      'show-sign',
       'camera-look-at',
       'move-route',
       'go-away',
@@ -204,6 +206,8 @@ export const coreGameSystem: GameSystemSpec = {
     // Here because any system may declare a slot and `core` is the one that is
     // always on. Its priority runs it after all of them.
     new HudSystem(ctx.hudSlots, ctx.hud, ctx.localPlayerId),
+    // Before the marks, which make room for it.
+    new HeadSignSystem(ctx),
     // After it: a mark over a head makes room for what the slots show in this frame.
     new HeroMarkSystem(ctx),
   ],

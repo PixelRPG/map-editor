@@ -366,7 +366,7 @@ Spec: `engine/several-heroes-in-a-run.spec.ts`, played with the seats of real de
 A thing with the trigger `near` goes off when a hero is within its `tiles` (1 to 4, two to begin with), also diagonally and through a wall: a lamp that lights, a dog that barks. It needs no unseen marks on the ground around it.
 
 - **Once for all of them.** It goes off for the first hero who comes near, and again only when everybody was gone. A second one who comes while the first is still there sets off nothing (`HeroNearComponent`).
-- **Whoever is there at once has come near**: at the beginning, through a door, or as a guest who joins beside it. After a load it knows who was near already (`PlayerRecord.wentOff`), so nothing goes off twice.
+- **Whoever is there at once has come near**: at the beginning, through a door, or as a guest who joins beside it. After a load it knows who was near already (`world.wentOff[mapId]`), so nothing goes off twice.
 - **It is the distance that counts, not who moved.** Somebody on their round who walks up to a hero has them near too. Whoever goes along with a hero has not, nor does a hero count who sits out.
 - **Its own list goes to the end first.** Who leaves and comes back while it runs has not come anew. While another list holds the game up it waits, and is then for whoever still is near.
 - **Where nobody is, nobody is near.** A map that is played on out of sight with no hero on it lets go, and the next one who comes sets it off.

@@ -43,6 +43,7 @@ import { type HandedOver, handOver } from '../services/hand-over.ts'
 import { whose } from '../services/hero-arrival.ts'
 import { heroesByNumber } from '../services/whose-turn.ts'
 import { seatsOf } from '../services/seats.ts'
+import { bodyName } from '../services/body-name.ts'
 import { listOwnerId, listWithoutBody } from '../services/defeat-list.ts'
 import { isDeclaredItem } from '../services/declared-item.ts'
 import { dialogueSteps } from '../services/dialogue-steps.ts'
@@ -60,6 +61,7 @@ import {
   CAMERA_EASE_MAX_MS,
   CAMERA_HOLD_DEFAULT_MS,
   CAMERA_HOLD_MAX_MS,
+  isHeadSign,
   MAX_STEPS_PER_RUN,
   REPEAT_MAX_TIMES,
 } from '../types/data/ActionData.ts'
@@ -95,6 +97,10 @@ type ChangeMusicAction = Extract<ActionData, { type: 'change-music' }>
 type GoAwayAction = Extract<ActionData, { type: 'go-away' }>
 type FriendJoinAction = Extract<ActionData, { type: 'friend-join' }>
 type FriendLeaveAction = Extract<ActionData, { type: 'friend-leave' }>
+type ShowSignAction = Extract<ActionData, { type: 'show-sign' }>
+
+/** Heard or seen while the game goes on: nobody has to be there for it. */
+const IN_PASSING: readonly ActionData['type'][] = ['play-sfx', 'show-sign']
 
 /** What one step reports back to the sequencer. */
 export type StepOutcome =
@@ -618,7 +624,7 @@ export class EventActionSystem extends System {
 
   /** Whoever sits out is back before a scene shows anything: nobody is led or spoken to whom one does not see. */
   private wantEverybody(action: ActionData): void {
-    const isShown = action.type === 'ask' || (action.type !== 'play-sfx' && isPerceptualAction(action))
+    const isShown = action.type === 'ask' || (isPerceptualAction(action) && !IN_PASSING.includes(action.type))
     if (isShown && this.scene && somebodySitsOut(this.scene)) this.events.emit(EngineEvent.EVERYBODY_WANTED, {})
   }
 
@@ -654,6 +660,7 @@ export class EventActionSystem extends System {
   private passOver(run: ActionRunComponent, action: PerceptualAction, thing?: string): StepOutcome {
     switch (action.type) {
       case 'play-sfx':
+      case 'show-sign':
         return DONE
       case 'show-text':
         run.hasSpoken ||= this.inPlayedLanguage(action.text).trim() !== ''
@@ -749,6 +756,8 @@ export class EventActionSystem extends System {
       case 'play-sfx':
         this.events.emit(EngineEvent.PLAY_SFX_REQUESTED, { sound: action.sound })
         return DONE
+      case 'show-sign':
+        return this.showSign(run, action)
       case 'change-music':
         return this.changeMusic(run, action)
       case 'change-mood':
@@ -967,14 +976,32 @@ export class EventActionSystem extends System {
     return DONE
   }
 
+  private showSign(run: ActionRunComponent, action: ShowSignAction): StepOutcome {
+    const { sign, spriteSetId, spriteId = 0 } = action
+    if (!isHeadSign(sign)) return this.skip(run, `the sign "${sign as string}"`, 'this version does not know it')
+    if (sign === 'own' && !spriteSetId) return this.skip(run, 'a sign', 'no picture is picked')
+    const body = this.meantBy(run, action)
+    if (typeof body === 'string') return this.skip(run, 'a sign', body)
+    const who = bodyName(body)
+    if (!who) return this.skip(run, 'a sign', 'nobody is there to have it')
+    const picture = sign === 'own' && spriteSetId ? { spriteSetId, spriteId } : undefined
+    this.events.emit(EngineEvent.SIGN_REQUESTED, { who, sign, ...(picture && { picture }) })
+    return DONE
+  }
+
+  /** The body a step means by its `target`, or why there is none. */
+  private meantBy(
+    run: ActionRunComponent,
+    { target, targetPlacementId }: Pick<ShowSignAction, 'target' | 'targetPlacementId'>,
+  ): Entity | string {
+    if (target === 'placement') return this.placed(targetPlacementId)
+    if (target === 'player') return this.heroOf(run.playerId)
+    return run.owner ?? 'the thing is gone'
+  }
+
   /** Who a `move-route` walks or a `friend-join` brings along, or why nobody. */
   private walker(run: ActionRunComponent, action: MoveRouteAction | FriendJoinAction): Entity | string {
-    const found =
-      action.target === 'placement'
-        ? this.placed(action.targetPlacementId)
-        : action.target === 'player'
-          ? this.heroOf(run.playerId)
-          : (run.owner ?? 'the thing is gone')
+    const found = this.meantBy(run, action)
     if (typeof found === 'string') return found
     if ((found.get(MovementComponent)?.tilesPerSec ?? 0) > 0) return found
     return `"${found.get(PlacementIdComponent)?.id ?? action.target}" cannot walk`

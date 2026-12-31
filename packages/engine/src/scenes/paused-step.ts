@@ -4,6 +4,7 @@ import { AskSystem } from '../systems/ask.system.ts'
 import { CameraControlSystem } from '../systems/camera-control.system.ts'
 import { DialogueSystem } from '../systems/dialogue.system.ts'
 import { EndingSystem } from '../systems/ending.system.ts'
+import { HeadSignSystem } from '../systems/head-sign.system.ts'
 import { HeroMarkSystem } from '../systems/hero-mark.system.ts'
 import { HudSystem } from '../systems/hud.system.ts'
 import { InputSystem } from '../systems/input.system.ts'
@@ -38,6 +39,7 @@ during(OtherDevicesSystem, (system) => system.onUpdate())
 during(MenuSystem, (system) => system.onUpdate())
 during(TouchControlSystem, (system) => system.onUpdate(0))
 during(HudSystem, (system) => system.onUpdate(0))
+during(HeadSignSystem, (system) => system.onUpdate(0))
 during(HeroMarkSystem, (system) => system.onUpdate(0))
 during(CameraControlSystem, (system) => system.onUpdate(0))
 during(PictureBorderSystem, (system) => system.onUpdate(0))

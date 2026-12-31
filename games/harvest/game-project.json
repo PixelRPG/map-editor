@@ -1874,6 +1874,12 @@
               "type": "actions",
               "actions": [
                 {
+                  "id": "g-note",
+                  "type": "show-sign",
+                  "target": "this",
+                  "sign": "note"
+                },
+                {
                   "id": "r-tune",
                   "type": "repeat",
                   "times": 2,
@@ -5493,6 +5499,12 @@
                   "sound": "confirm"
                 },
                 {
+                  "id": "g-crown",
+                  "type": "show-sign",
+                  "target": "this",
+                  "sign": "heart"
+                },
+                {
                   "id": "t-mine",
                   "type": "show-text",
                   "text": {
@@ -5549,6 +5561,12 @@
                     "de": "Darum habe ich alle geweckt. Ich wollte nicht wieder allein im Garten bleiben."
                   },
                   "speaker": { "en": "King", "de": "König" }
+                },
+                {
+                  "id": "g-job",
+                  "type": "show-sign",
+                  "target": "this",
+                  "sign": "question"
                 },
                 {
                   "id": "q-job",
@@ -6608,6 +6626,12 @@
       "use": {
         "actions": [
           {
+            "id": "g-bubble",
+            "type": "show-sign",
+            "target": "player",
+            "sign": "bubble"
+          },
+          {
             "id": "t-plop",
             "type": "show-text",
             "text": {
@@ -7185,6 +7209,14 @@
       "id": "carrot-found",
       "name": "A carrot is found",
       "actions": [
+        {
+          "id": "g-carrot",
+          "type": "show-sign",
+          "target": "player",
+          "sign": "own",
+          "spriteSetId": "garden",
+          "spriteId": 212
+        },
         {
           "id": "n-one-more",
           "type": "change-counter",

@@ -564,6 +564,7 @@ const GENERATORS: Record<ActionType, (random: Random, depth: number) => ActionDa
   'save-game': () => ({ id: 'save', type: 'save-game' }),
   teleport: () => teleport,
   'play-sfx': () => sfx,
+  'show-sign': () => ({ id: 'sign', type: 'show-sign', target: 'player', sign: 'heart' }),
   'change-music': (random) => ({ id: 'music', type: 'change-music', to: (['silence', 'map'] as const)[random(2)] }),
   'change-mood': (random) => ({ id: 'mood', type: 'change-mood', mood: (['night', 'map'] as const)[random(2)] }),
   wait: (random) => wait(random(1200)),

@@ -31,6 +31,7 @@ edit-select-all-symbolic
 edit-undo-symbolic
 emote-love-symbolic
 face-angry-symbolic
+face-smile-symbolic
 find-location-symbolic
 folder-symbolic
 font-x-generic-symbolic

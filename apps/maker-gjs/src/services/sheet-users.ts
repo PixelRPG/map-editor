@@ -7,9 +7,11 @@ export interface SheetUsers {
   /** People and things of the library. */
   readonly things: readonly string[]
   readonly items: readonly string[]
+  /** Scenes with a step that shows a picture of it. */
+  readonly scenes: readonly string[]
 }
 
-type Project = Pick<GameProjectData, 'entityLibrary' | 'items' | 'languages'>
+type Project = Pick<GameProjectData, 'entityLibrary' | 'items' | 'languages' | 'routines'>
 
 /** Who draws with the sheet `id`. A map that only lists it, and has no cell of it, does not. */
 export function sheetUsers(id: string, project: Project, maps: readonly MapData[]): SheetUsers {
@@ -18,11 +20,12 @@ export function sheetUsers(id: string, project: Project, maps: readonly MapData[
     maps: maps.filter((map) => drawsWith(map, id)).map((map) => map.name?.trim() || map.id),
     things: (project.entityLibrary ?? []).filter((thing) => names(thing, id)).map((thing) => thing.name || thing.id),
     items: (project.items ?? []).filter((item) => names(item, id)).map(({ name }) => resolveText(name, locale, locale)),
+    scenes: (project.routines ?? []).filter((scene) => names(scene, id)).map((scene) => scene.name || scene.id),
   }
 }
 
-export function isUsed({ maps, things, items }: SheetUsers): boolean {
-  return maps.length + things.length + items.length > 0
+export function isUsed({ maps, things, items, scenes }: SheetUsers): boolean {
+  return maps.length + things.length + items.length + scenes.length > 0
 }
 
 /** What the editor remembers about a map (`editorData`) shows nothing in the game. */

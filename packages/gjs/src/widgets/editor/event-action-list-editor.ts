@@ -13,6 +13,9 @@ import {
   endsRun,
   type FlagKind,
   type FriendTarget,
+  HEAD_SIGNS,
+  type HeadSign,
+  isHeadSign,
   type GoAwayTarget,
   type GoodbyeTarget,
   ITEM_SLOTS,
@@ -21,6 +24,8 @@ import {
   type Named,
   type MoveRouteTarget,
   type MusicChange,
+  SIGN_PICTURES,
+  type SignTarget,
   REPEAT_MAX_TIMES,
   isInBounds,
   mapBottom,
@@ -68,7 +73,14 @@ import type { ActionMapQuestion, ComponentRefOptions } from './component-inspect
 import { firstQuestion } from './condition-model.ts'
 import { ConditionRows } from './condition-rows.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
-import { actionCountLabel, meantWords, outlineWords, slotLabels, summaryText } from './event-action-summary.ts'
+import {
+  actionCountLabel,
+  meantWords,
+  outlineWords,
+  signWords,
+  slotLabels,
+  summaryText,
+} from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { personLabel, personPickerRow } from './person-picker-row.ts'
 import { answeredLabel } from './question-picker-rows.ts'
@@ -117,6 +129,9 @@ import {
 import { describeWay } from './move-route-words.ts'
 import { MoveStepList } from './move-step-list.ts'
 import { thingPickerRow } from './thing-picker-row.ts'
+import { setSign, setSignPicture, setSignTarget, type ShowSignAction, showsNoSign } from './show-sign.model.ts'
+import { pictureRow } from './picture-row.ts'
+import { pixelTexture } from '../../utils/pixel-texture.ts'
 import { whomStepMeans } from './whom-it-means.model.ts'
 import { OpenWalks, walkLineage } from './walk-preview.model.ts'
 import {
@@ -157,6 +172,9 @@ const WAIT_RANGE = { min: 0, max: 100, step: 0.1 }
 const FLAG_NUMBER_RANGE = { min: -100000, max: 100000, step: 1 }
 /** As much of a name as the menu of a card has room for on a phone. */
 const PLACE_LENGTH = 20
+/** How large the picture of a sign is in its row, and one of its pixels before that. */
+const SIGN_PX = 32
+const SIGN_PIXEL = 8
 const REPEAT_RANGE = { min: 0, max: REPEAT_MAX_TIMES, step: 1 }
 
 /** Teleport facing choices — a function so the labels follow the active locale. */
@@ -1282,6 +1300,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
             place: `${action.id}/sound`,
           }).row,
         ]
+      case 'show-sign':
+        return this._buildSignRows(action)
       case 'change-music':
         return [...this._buildMusicRows(action), ...this._systemOffRows(action)]
       case 'change-mood':
@@ -1763,6 +1783,58 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     return rows
   }
 
+  /** "Show something over a head": over whose, what, and the picture where it is one of the game. */
+  private _buildSignRows(action: ShowSignAction): Adw.PreferencesRow[] {
+    const targets: { value: SignTarget; label: string }[] = [
+      { value: 'this', label: this._ctx.session.thingName || _('This thing') },
+      { value: 'player', label: _('The player') },
+      { value: 'placement', label: _('Another thing') },
+    ]
+    const change = (how: (held: ShowSignAction) => ActionData) =>
+      this._replaceLater(action.id, (held) => how(held as ShowSignAction))
+    // Translators: over whose head a small picture is shown.
+    const who = comboRow(_('Over whom'), targets, action.target, (value) =>
+      change((held) => setSignTarget(held, value as SignTarget)),
+    )
+    if (action.target === 'this') this._sayWhoIsMeant(who)
+    const rows: Adw.PreferencesRow[] = [who, ...this._whomItMeans(action)]
+    if (action.target === 'placement') {
+      const pick = (targetPlacementId: string) => change((held) => ({ ...held, targetPlacementId }))
+      const picked = action.targetPlacementId ?? ''
+      rows.push(thingPickerRow(this._refOptions, _('Thing'), picked, pick, `${action.id}/thing`).row)
+    }
+    const problem = thingProblem(action, this._placeFacts())
+    if (problem === 'removed') rows.push(this._warningRow(_('Pick another thing, or the game skips this step.')))
+    if (problem === 'other-map')
+      rows.push(this._warningRow(_('Pick a thing on this map, or the game skips this step here.')))
+
+    const words = signWords()
+    const signs: RowOption[] = HEAD_SIGNS.map((value) => ({ value, label: words[value] }))
+    // One of a newer version stays until somebody picks another one.
+    if (!isHeadSign(action.sign)) signs.push({ value: action.sign, label: _('From a newer version') })
+    const what = comboRow(_('What one sees'), signs, action.sign, (value) =>
+      change((held) => setSign(held, value as HeadSign)),
+    )
+    if (isHeadSign(action.sign) && action.sign !== 'own') {
+      const paintable = pixelTexture(SIGN_PICTURES[action.sign], SIGN_PIXEL)
+      what.add_prefix(new Gtk.Image({ paintable, pixelSize: SIGN_PX, valign: Gtk.Align.CENTER }))
+    }
+    rows.push(what)
+    if (action.sign === 'own') {
+      const { row, show } = pictureRow({
+        refOptions: () => this._refOptions,
+        setKey: 'spriteSetId',
+        isCarried: true,
+        fullView: this._ctx.fullView(),
+        onPick: (pick) => change((held) => setSignPicture(held, pick)),
+      })
+      show({ type: action.type, spriteSetId: action.spriteSetId, spriteId: action.spriteId })
+      rows.push(row)
+    }
+    rows.push(new Adw.ActionRow({ title: _('It goes by itself after a moment'), titleLines: 0 }))
+    return rows
+  }
+
   /** A list that belongs to no thing of its own: which thing "this" is. */
   private _sayWhoIsMeant(row: Adw.ComboRow): void {
     if (this._ctx.hostRoutine() !== null) row.set_subtitle(_('The thing that starts this scene'))
@@ -1906,6 +1978,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       return changesNothing(action, this._refOptions.sounds)
     }
     if (action.type === 'go-away') return thingProblem(action, this._placeFacts()) !== null
+    if (action.type === 'show-sign') return showsNoSign(action) || thingProblem(action, this._placeFacts()) !== null
     if (action.type === 'friend-join') return walkerProblem(action, this._placeFacts()) !== null
     if (action.type !== 'camera-look-at' || action.target !== 'placement' || !action.targetPlacementId) return false
     const { placements, currentMap } = this._refOptions

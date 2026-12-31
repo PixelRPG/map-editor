@@ -75,7 +75,8 @@ export function confirmSheetDelete(parent: Gtk.Widget, heading: string, name: st
 }
 
 /** Say why a sheet stays: what is drawn with it, by name. */
-export function presentSheetInUse(parent: Gtk.Widget, name: string, { maps, things, items }: SheetUsers): void {
+export function presentSheetInUse(parent: Gtk.Widget, name: string, users: SheetUsers): void {
+  const { maps, things, items, scenes } = users
   const line = (sentence: string, names: readonly string[]) =>
     names.length > 0 ? [sentence.replace('%s', () => nameList(names))] : []
   const dialog = new Adw.AlertDialog({
@@ -87,6 +88,8 @@ export function presentSheetInUse(parent: Gtk.Widget, name: string, { maps, thin
       ...line(_('People and things: %s.'), things),
       // Translators: what has this picture; %s is a list of item names.
       ...line(_('Items: %s.'), items),
+      // Translators: which scenes show this picture; %s is a list of their names.
+      ...line(_('Scenes: %s.'), scenes),
       _('Use another picture there first. Then you can delete this one.'),
     ].join('\n'),
   })

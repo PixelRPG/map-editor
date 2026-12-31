@@ -13,6 +13,7 @@ const SAID: Readonly<Record<string, Meant>> = {
   'the starter first, then the others of the group': 'bags',
   'the starter; everybody who plays where nobody set the list off': 'starter-or-all',
   'the starter’s hero, where it says the player': 'walker',
+  'everybody at this screen; over the starter’s hero, where it says the player': 'head',
   'the group, all bags together': 'bags',
   'the starter; outside a list whoever has the most': 'purse',
 }
@@ -91,6 +92,13 @@ export default async () => {
       const walk = (target: string) => whomStepMeans(step('move-route', { target }), { players: 2 })
       expect(walk('player')).toBe('starter-walks')
       expect([walk('this'), walk('placement')]).toStrictEqual([null, null])
+    })
+
+    await it('is said of a sign only when it is over a hero', async () => {
+      const sign = (target: string, facts = {}) =>
+        whomStepMeans(step('show-sign', { target }), { players: 2, ...facts })
+      expect([sign('player'), sign('player', { startsByItself: true })]).toStrictEqual(['starter-head', 'first-head'])
+      expect([sign('this'), sign('placement')]).toStrictEqual([null, null])
     })
 
     await it('is not said of a step of a newer version', async () => {
