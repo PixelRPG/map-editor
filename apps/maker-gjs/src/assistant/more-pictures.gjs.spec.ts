@@ -1,6 +1,6 @@
 /** More pictures for a figure of a real game, and the way back. GJS only: the node target stubs `gi`. */
 import { describe, expect, it, on } from '@gjsify/unit'
-import { drawing, drawingOf, inOneLegend, mirrored } from '@pixelrpg/drawing'
+import { type Drawing, drawing, drawingOf, inOneLegend, mirrored, pictureOf } from '@pixelrpg/drawing'
 import type { SpriteSetData } from '@pixelrpg/engine'
 
 import { doForFigure, FigureDoor, readDeed, writtenDeed } from '../services/figure-door.ts'
@@ -72,6 +72,38 @@ async function besideOpenApp({ isPaused = false } = {}) {
 export default async () => {
   await on('Gjs', async () => {
     await describe('raised arms for a figure of the game', async () => {
+      await it(
+        'takes a pose that is on a sheet as a side of a paper, in the letters of the others',
+        async () => {
+          const bench = await benchAt(harvestCopy())
+          const pose = async (id: number) => drawingOf(cellOf((await bench.sheet('people-child')) as SheetOfGame, id))
+          const first = { 'carry-down': { from: 'people-child#15' } }
+          const begun = await call(bench, 'draw', { paper: 'poses', colours: { k: '#123456' }, views: first })
+          expect(begun.isRefused ? begun.text : '').toBe('')
+          const more = {
+            'carry-up': { from: 'people-child#12', mirror: 'sideways' },
+            'carry-left': { from: 'poses/carry-down' },
+          }
+          const { text, isRefused } = await call(bench, 'draw', { paper: 'poses', views: more })
+          expect(isRefused ? text : '').toBe('')
+          const views = bench.papers.find('poses')?.views ?? {}
+          const same = (one: Drawing, other: Drawing) =>
+            expect(pictureOf(one).data).toStrictEqual(pictureOf(other).data)
+          same(views['carry-down'], await pose(15))
+          same(views['carry-up'], mirrored(await pose(12)))
+          same(views['carry-left'], await pose(15))
+          expect(views['carry-up'].colours).toStrictEqual(views['carry-down'].colours)
+          expect(views['carry-up'].colours.k).toBe('#123456')
+          const again = await call(bench, 'draw', { paper: 'poses', views: first })
+          expect(again.isRefused).toBe(true)
+          expect(again.text).toContain('views.carry-down.from begins a new view, and this one is there.')
+          const kept = await call(bench, 'keep_picture', { paper: 'poses', figure: BOY })
+          expect(kept.isRefused ? kept.text : '').toBe('')
+          expect(namesOf(boyOf(bench))).toContain('carry-up')
+        },
+        PATIENT,
+      )
+
       await it(
         'come out on its own legs as the ones somebody drew by hand',
         async () => {
