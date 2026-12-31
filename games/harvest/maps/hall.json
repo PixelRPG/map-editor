@@ -22,6 +22,12 @@
       "path": "../spritesets/glasshouse.json",
       "type": "spriteset",
       "firstGid": 1000
+    },
+    {
+      "id": "extras",
+      "path": "../spritesets/extras.json",
+      "type": "spriteset",
+      "firstGid": 2000
     }
   ],
   "layers": [
@@ -1771,6 +1777,27 @@
             "on": "action-button"
           }
         ],
+        "states": [
+          {
+            "id": "just-right",
+            "when": {
+              "type": "flag-is",
+              "flag": "crown-given",
+              "equals": true
+            },
+            "components": [
+              {
+                "type": "dialogue",
+                "lines": [
+                  {
+                    "en": "\"The King, just right.\" Beside him stand his three peas. The paint is still wet.",
+                    "de": "„Der König, genau richtig.“ Neben ihm stehen seine drei Erbsen. Die Farbe ist noch nass."
+                  }
+                ]
+              }
+            ]
+          }
+        ],
         "editorData": {
           "template": "sign"
         }
@@ -2469,6 +2496,130 @@
         ],
         "editorData": {
           "template": "event"
+        }
+      }
+    },
+    {
+      "id": "p-new-picture-1-1",
+      "layerId": "layer_pictures",
+      "tileX": 14,
+      "tileY": 1,
+      "inline": {
+        "id": "p-new-picture-1-1-def",
+        "name": "New picture of the King",
+        "names": {
+          "de": "Neues Bild vom König"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "crown-given",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "extras",
+            "spriteId": 6
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-new-picture-2-1",
+      "layerId": "layer_pictures",
+      "tileX": 15,
+      "tileY": 1,
+      "inline": {
+        "id": "p-new-picture-2-1-def",
+        "name": "New picture of the King",
+        "names": {
+          "de": "Neues Bild vom König"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "crown-given",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "extras",
+            "spriteId": 7
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-new-picture-1-2",
+      "layerId": "layer_pictures",
+      "tileX": 14,
+      "tileY": 2,
+      "inline": {
+        "id": "p-new-picture-1-2-def",
+        "name": "New picture of the King",
+        "names": {
+          "de": "Neues Bild vom König"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "crown-given",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "extras",
+            "spriteId": 14
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-new-picture-2-2",
+      "layerId": "layer_pictures",
+      "tileX": 15,
+      "tileY": 2,
+      "inline": {
+        "id": "p-new-picture-2-2-def",
+        "name": "New picture of the King",
+        "names": {
+          "de": "Neues Bild vom König"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "crown-given",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "extras",
+            "spriteId": 15
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
         }
       }
     }

@@ -371,6 +371,7 @@ import harvestForestSuite from './systems/harvest-forest.spec.js'
 import harvestGlasshouseSuite from './systems/harvest-glasshouse.spec.js'
 import harvestRoomsSuite from './systems/harvest-rooms.spec.js'
 import harvestPeopleSuite from './systems/harvest-people.spec.js'
+import harvestSmallAnswersSuite from './systems/harvest-small-answers.spec.js'
 import harvestShowsSuite from './systems/harvest-shows.spec.js'
 import looksOnSuite from './systems/looks-on.spec.js'
 import outOfSightSuite from './systems/out-of-sight.spec.js'
@@ -725,6 +726,7 @@ const PARTS = {
     harvestGlasshouseSuite,
     harvestRoomsSuite,
     harvestPeopleSuite,
+    harvestSmallAnswersSuite,
     looksOnSuite,
     outOfSightSuite,
     wordsInEveryLanguageSuite,

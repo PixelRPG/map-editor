@@ -35,6 +35,12 @@
       "path": "../spritesets/glasshouse.json",
       "type": "spriteset",
       "firstGid": 3000
+    },
+    {
+      "id": "extras",
+      "path": "../spritesets/extras.json",
+      "type": "spriteset",
+      "firstGid": 4000
     }
   ],
   "zones": [
@@ -5011,6 +5017,73 @@
         ],
         "editorData": {
           "template": "event"
+        }
+      }
+    },
+    {
+      "id": "p-mouse",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 9,
+      "inline": {
+        "id": "p-mouse-def",
+        "name": "Mouse in the hollow tree",
+        "names": {
+          "de": "Maus im hohlen Baum"
+        },
+        "components": [
+          {
+            "type": "presence",
+            "when": {
+              "type": "flag-is",
+              "flag": "plank-hollow",
+              "equals": true
+            }
+          },
+          {
+            "type": "visual",
+            "spriteSetId": "extras",
+            "spriteId": 19
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "t-door",
+                "type": "show-text",
+                "text": {
+                  "en": "At last my door is open! That plank was in the way all day long.",
+                  "de": "Endlich ist meine Tür offen! Das Brett stand den ganzen Tag im Weg."
+                },
+                "speaker": {
+                  "en": "Mouse",
+                  "de": "Maus"
+                }
+              },
+              {
+                "id": "t-tickle",
+                "type": "show-text",
+                "text": {
+                  "en": "And tell the beetle I am sorry. That was my nose.",
+                  "de": "Und sag dem Käfer, es tut mir leid. Das war meine Nase."
+                },
+                "speaker": {
+                  "en": "Mouse",
+                  "de": "Maus"
+                }
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
         }
       }
     }

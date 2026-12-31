@@ -436,6 +436,12 @@
       "category": "environments"
     },
     {
+      "id": "extras",
+      "path": "./spritesets/extras.json",
+      "type": "spriteset",
+      "category": "environments"
+    },
+    {
       "id": "people-baker",
       "path": "./spritesets/people-baker.json",
       "type": "spriteset",
@@ -3812,6 +3818,32 @@
         {
           "type": "trigger",
           "on": "action-button"
+        }
+      ],
+      "states": [
+        {
+          "id": "friendly",
+          "when": {
+            "type": "flag-is",
+            "flag": "crown-given",
+            "equals": true
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "extras",
+              "spriteId": 20
+            },
+            {
+              "type": "dialogue",
+              "lines": [
+                {
+                  "en": "House of the King. Visitors welcome! Beetles, too. Please ask before you tickle.",
+                  "de": "Haus vom König. Besuch willkommen! Käfer auch. Vor dem Kitzeln bitte fragen."
+                }
+              ]
+            }
+          ]
         }
       ],
       "editorData": {
@@ -8233,6 +8265,13 @@
     {
       "id": "wishes",
       "name": "Coins thrown into the fountain",
+      "kind": "number",
+      "initial": 0,
+      "scope": "game"
+    },
+    {
+      "id": "book-drawings",
+      "name": "Drawings in the town book",
       "kind": "number",
       "initial": 0,
       "scope": "game"
