@@ -7,7 +7,8 @@ const RANGE = '-?\\d+(?:-\\d+)?'
 const AREA = new RegExp(`^(box|oval)( outline)? row (${RANGE}) column (${RANGE})$`)
 const POINT = '-?\\d+ column -?\\d+'
 const POINTS = new RegExp(`^(line|polygon) row (${POINT}(?: to row ${POINT})+)$`)
-const DOTS = new RegExp(`^dots row (\\d+) column (${RANGE}(?: ${RANGE})*)$`)
+const DOTS_IN_ROWS = `row ${RANGE} column ${RANGE}(?: ${RANGE})*`
+const DOTS = new RegExp(`^dots (${DOTS_IN_ROWS}(?: ${DOTS_IN_ROWS})*)$`)
 
 /** No picture reaches this far, so a row or a column beyond it is a slip and would cost all the memory there is. */
 const FARTHEST = 512
@@ -17,7 +18,7 @@ const EXAMPLES = [
   'box outline row 0-15 column 0-15',
   'line row 4 column 6 to row 9 column 12',
   'polygon row 1 column 8 to row 14 column 2 to row 14 column 14',
-  'dots row 5 column 3-6 9',
+  'dots row 5 column 3-6 9 row 7 column 4',
 ]
 
 /**
@@ -26,7 +27,7 @@ const EXAMPLES = [
  * later. A shape may go over the edge of a picture; who paints it leaves that out.
  */
 export function placesOf(words: string): Place[] {
-  const text = words.trim().replace(/\s+/g, ' ')
+  const text = words.replace(/[\s,]+/g, ' ').trim()
   const far = text.match(/\d+/g)?.find((number) => Number(number) > FARTHEST)
   if (far) {
     const why = `${far} is far outside of any picture: rows and columns go up to ${FARTHEST}`
@@ -45,12 +46,15 @@ export function placesOf(words: string): Place[] {
     })
     return way === 'line' ? linePlaces(points) : polygonPlaces(points)
   }
-  const [, row, many] = DOTS.exec(text) ?? []
-  if (row) {
-    return many.split(' ').flatMap((range) => {
-      const { from, to } = rangeOf(range, words)
-      return Array.from({ length: to - from + 1 }, (_, i) => ({ row: Number(row), column: from + i }))
-    })
+  const [, dots] = DOTS.exec(text) ?? []
+  if (dots) {
+    return dots
+      .split(/ ?row /)
+      .slice(1)
+      .flatMap((some) => {
+        const [down, across] = some.split(' column ')
+        return across.split(' ').flatMap((range) => boxPlaces(areaOf(rangeOf(down, words), rangeOf(range, words))))
+      })
   }
   const examples = EXAMPLES.map((example) => `"${example}"`).join(', ')
   throw new DrawingError(DrawingProblem.Shape, `"${words}" is no shape. Write one like ${examples}.`)

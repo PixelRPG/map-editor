@@ -1,14 +1,14 @@
 import { KINDS } from './changes.ts'
 import { STEP_WORDS } from './step-words.ts'
 
-const TALK = `A talk is words, "Good morning!", or a list of rows. The first row whose "when" is so is said; one without "when" always is, so it is the last.
+const TALK = `A talk is words, "Good morning!" or {"en": "…", "de": "…"}, a list of them for a box each, or a list of rows. The first row whose "when" is so is said; one without "when" always is, so it is the last.
 [{"once": true, "say": "I do not know you yet."},
  {"when": "the bridge stands", "say": "You did it!"},
  {"when": {"has": "Flour"}, "say": ["Flour!", "Here is your bread."], "take": "Flour", "give": "Bread", "set": "the bread is baked"},
  {"say": "No flour, no bread."}]
 A row with "once" comes the first time only, stands above the others, and it goes on with the rows below it.
 What a row does happens in the order it is written:
-- "say": words, or a list, a box for each. {"en": "…", "de": "…"} in more languages. Whoever has the talk speaks; "who": a name, or "" for nobody.
+- "say": words, or a list, a box for each. Whoever has the talk speaks; "who": a name, or "" for nobody.
 - "ask": a question, "answers": [{"answer": "Yes", "give": "Bread"}, {"answer": "No", "escape": true}], two to four; "escape" is what Escape picks.
 - "take", "give": "Flour", ["Flour", "Milk"] or {"Flour": 2}. "gold": 5, or -5.
 - "set": the game remembers it from now on; {"the gate is open": false} to forget, {"colour": "red"} for a word. "count": "apples" adds one, {"apples": 3} three.

@@ -8,7 +8,7 @@ import {
 } from '@pixelrpg/engine'
 
 import { Asked } from '../asked.ts'
-import { newRows } from '../check-words.ts'
+import { goneRows, newRows } from '../check-words.ts'
 import { checkupNow } from '../check.tool.ts'
 import type { GameFacts } from '../game-facts.ts'
 import { type Answer, Refusal, type Tool } from '../tool.ts'
@@ -105,7 +105,9 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
   const answer = async () => {
     changeGame(bench.store, difference, { isUnmade })
     const after: GameFacts = { data: bench.store.data, maps: bench.store.mapDatas() }
-    const news = newRows([before, rowsBefore], [after, await checkupNow(bench.store)])
+    const rowsAfter = await checkupNow(bench.store)
+    const news = newRows([before, rowsBefore], [after, rowsAfter])
+    const gone = goneRows(rowsBefore, rowsAfter)
     const { words, pictures } = await wherePlaced(bench, after, difference)
     const next = isTry || isUndo ? null : nextStep(before, after, difference)
     const through = isUndo ? null : walkedThrough(before, after)
@@ -122,6 +124,7 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
       ...(isUndo ? [] : newHeroNotes(before, after)),
       ...words,
       ...(news.length > 0 ? ['The Checkup says since then:', ...news] : ['The Checkup finds nothing new.']),
+      ...(gone ? [gone] : []),
       ...(next ? [next] : []),
     ].join('\n')
     return { text, pictures }
