@@ -29,6 +29,7 @@ export const SHIPPED_CREDITS: Readonly<Record<string, InBoth>> = {
   'kitchen-pack': pictures('Kitchen pictures', 'Küchenbilder'),
   'glasshouse-pack': pictures('Glasshouse pictures', 'Glashausbilder'),
   'hall-pack': pictures('Hall and feast pictures', 'Bilder von Saal und Fest'),
+  'extras-pack': pictures('Small extra pictures', 'Kleine Extra-Bilder'),
   'people-mayor-figure': figure('Mayor', 'Bürgermeister'),
   'people-baker-figure': figure('Baker', 'Bäcker'),
   'people-innkeeper-figure': figure('Innkeeper', 'Wirt'),

@@ -6154,6 +6154,9 @@ msgstr "Langsam und l√§sst deiner Spielfigur Zeit zwischen zwei Treffern. Gut f√
 msgid "Small"
 msgstr "Klein"
 
+msgid "Small extras"
+msgstr "Kleine Extras"
+
 msgid "Small house"
 msgstr "Kleines Haus"
 

@@ -6153,6 +6153,9 @@ msgstr ""
 msgid "Small"
 msgstr ""
 
+msgid "Small extras"
+msgstr ""
+
 msgid "Small house"
 msgstr ""
 

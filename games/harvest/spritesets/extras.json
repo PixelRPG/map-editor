@@ -36,5 +36,14 @@
     { "id": 22, "col": 6, "row": 2 },
     { "id": 23, "col": 7, "row": 2 }
   ],
+  "pieces": [
+    { "col": 0, "row": 0, "columns": 1, "rows": 2 },
+    { "col": 1, "row": 0, "columns": 1, "rows": 2 },
+    { "col": 2, "row": 0, "columns": 1, "rows": 2 },
+    { "col": 3, "row": 0, "columns": 1, "rows": 2 },
+    { "col": 4, "row": 0, "columns": 2, "rows": 1 },
+    { "col": 4, "row": 1, "columns": 2, "rows": 1 },
+    { "col": 6, "row": 0, "columns": 2, "rows": 2 }
+  ],
   "properties": { "author": "PixelRPG", "license": "CC0-1.0" }
 }

@@ -31,7 +31,10 @@ export function choiceOfSheet(id: string, sheet: GdkSpriteSetResource): TilesetC
   }
 }
 
-/** The packs the game does not have yet, `spriteSetIds` being its own. Nothing is copied before a map is made with one. */
+/**
+ * The packs the game does not have yet, `spriteSetIds` being its own. Nothing is copied before a map is made with one.
+ * One with things alone has no ground to begin a map with.
+ */
 export function choicesOfPacks(spriteSetIds: ReadonlySet<string>): TilesetChoice[] {
   return loadTilesetPacks()
     .filter(({ pack }) => !spriteSetIds.has(pack.id))
@@ -41,7 +44,7 @@ export function choicesOfPacks(spriteSetIds: ReadonlySet<string>): TilesetChoice
 function choiceOfPack(entry: StarterPackEntry): TilesetChoice[] {
   const { pack, preview, cover } = entry
   const sheet = sheetOfPack(entry)
-  if (!sheet || !preview) return []
+  if (!sheet || !preview || floorSpriteIdOf(sheet) === undefined) return []
   const paint = (spriteId: number) => {
     const cell = cellOfPicture(sheet, spriteId)
     return cell ? GdkSprite.fromSubTexture(preview, cell.x, cell.y, cell.width, cell.height).createPaintable() : null
