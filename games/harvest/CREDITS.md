@@ -5,31 +5,30 @@ PixelRPG. Its story, its maps, its words and its pictures are our own.
 
 ## Pictures
 
-All of them are drawn for PixelRPG, CC0. Three scripts in the map-editor
-repository draw most of them; to change such a picture, change the script and run
-it again.
+All of them are drawn for PixelRPG, CC0. Language models drew them, as shapes
+and as rows of letters. The pictures here are the originals.
 
 - **The garden** (`spritesets/garden.png`): grounds, trees, house, well, fence,
-  vegetables and all other things, by `scripts/draw-garden.py`.
+  vegetables and all other things.
 - **The kitchen** (`spritesets/kitchen.png`): walls, floor, furniture, lantern,
-  the cold oven and its fire, sugar, flour and cake, by the same script.
+  the cold oven and its fire, sugar, flour and cake.
 - **The village** (`spritesets/village.png`): cobbles, houses and the light in
   their windows, the clock on the roof, fountain and the coins in it, stall,
   lamps, garlands, gate and the goods of the merchant, and what stands in the
   bakery and the town hall: clock, bread slide, counter, breads, flour and white
-  footprints, crumbs, book, by the same script.
+  footprints, crumbs, book.
 - **The forest** (`spritesets/forest.png`): moss, trail, stream, waterfall, old
-  trees, bridge, mushrooms, reeds, hedge and glasshouse, by the same script.
+  trees, bridge, mushrooms, reeds, hedge and glasshouse.
 - **The glasshouse** (`spritesets/glasshouse.png`): floor, gravel, beds, glass
   walls, pipes, giant plants, flowers, lamps, tank, watering can, the golden door and the
-  shiny nail, by the same script.
+  shiny nail.
 - **The King's hall and the feast** (`spritesets/hall.png`): walls, marble, carpet,
   throne, flower pots, open golden door, long table, great cake, paper lanterns and
-  the giant shadow, by `scripts/draw-feast.py`.
+  the giant shadow.
 - **Small extras** (`spritesets/extras.png`): feast poster, washing line and socks,
   mouse, the drawings in the town book, the new picture and the new sign of the King,
   drawn as rows of letters with `packages/drawing`.
-- **The title picture** (`title/picture.png`), by the same script.
+- **The title picture** (`title/picture.png`).
 - **The figures** (`spritesets/people-child.png`, `people-child-curls.png`, `people-granny.png`,
   `people-merchant.png`, `people-mayor.png`, `people-innkeeper.png`,
   `people-flute-boy.png`, `people-baker.png`, `plum.png`, `corn.png`, `pumpkin.png`, `carrot.png`,
@@ -38,7 +37,7 @@ it again.
   `mushroom.png`, `owl.png`, and `chilli.png`, `onion.png` and
   `cabbage.png`, each with an `-awake` twin, `pea.png` and `pea-awake.png`,
   `potato.png` and `potato-awake.png`,
-  `big-king.png`, `small-king.png` and `small-king-crowned.png`), by `scripts/draw-figures.py`.
+  `big-king.png`, `small-king.png` and `small-king-crowned.png`).
 - **The aprons** on the child and on Granny (`spritesets/child-apron.png`,
   `granny-apron.png`), drawn as letters with `packages/drawing`.
 
