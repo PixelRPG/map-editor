@@ -13,6 +13,14 @@ const ROLE_TITLES: Readonly<Record<string, () => string>> = {
   'idle-down': () => _('Idle down'),
   'idle-left': () => _('Idle left'),
   'idle-right': () => _('Idle right'),
+  'carry-up': () => _('Carry up'),
+  'carry-down': () => _('Carry down'),
+  'carry-left': () => _('Carry left'),
+  'carry-right': () => _('Carry right'),
+  'carry-walk-up': () => _('Walk and carry up'),
+  'carry-walk-down': () => _('Walk and carry down'),
+  'carry-walk-left': () => _('Walk and carry left'),
+  'carry-walk-right': () => _('Walk and carry right'),
 }
 
 /** What a person reads for an animation id; one they named themselves reads as named. */

@@ -48,6 +48,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 | Drawing, walks, grounds, keeping new pictures, over MCP without a window | landed |
 | Changing a picture that is there, as a proposal a person says yes to | planned, waits for `__project/spriteset.pixels` |
 | Clothes: a paper drawn on a figure becomes gear for it | planned |
+| More pictures for a figure that is there, as those with raised arms: `keep_picture` refuses its sheet, `make_set` gives steps with legs of its own | planned |
 | Kept pictures as one Undo in the app, and an assistant that draws beside a person | planned |
 | The credits say that a model helped | planned |
 | In the installed app, with a switch | planned; the program is built and not shipped |

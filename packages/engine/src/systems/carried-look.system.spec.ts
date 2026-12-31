@@ -6,12 +6,17 @@ import {
   CarriableComponent,
   CarriesComponent,
   FigureLayersComponent,
+  PlayerActorComponent,
   PlayerComponent,
   RuntimeModeComponent,
   TileTransformComponent,
 } from '../components/index.ts'
 import { drawnSprite, spriteOf } from '../services/drawn-sprite.fixture.ts'
-import { setFigureLayer } from '../services/figure-layers.ts'
+import { moveFigure, setFigureLayer } from '../services/figure-layers.ts'
+import { cellOf, figureSheet, roleOf } from '../services/figure-sheet.fixture.ts'
+import { showHero, standHero } from '../services/hero-picture.ts'
+import type { CharacterDefinition } from '../types/data/index.ts'
+import { buildCharacterAnimations } from '../utils/character.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { CarriedLookSystem } from './carried-look.system.ts'
 
@@ -29,6 +34,17 @@ function face(): Sprite {
   pen.fillStyle = '#301810'
   for (const x of [5, 10]) pen.fillRect(x, 6, 1, 2)
   return spriteOf(canvas, 16, 16)
+}
+
+/** `hero` looks like picture 0, walks with 1 and has 2 for a thing over the head. */
+function drawnCarrying(hero: Actor): PlayerActorComponent {
+  const sheet = figureSheet([4, 3, 4], roleOf('idle-down', 0), roleOf('walk-down', 1, 0), roleOf('carry-down', 2))
+  const built = buildCharacterAnimations({ id: 'h', spriteSetId: 'figure' } as CharacterDefinition, sheet)
+  const pc = new PlayerActorComponent(built?.animations ?? {}, 'down', 64, 'idle-down', 0)
+  if (built) pc.carrying = built.carrying
+  hero.addComponent(pc)
+  standHero(hero, pc)
+  return pc
 }
 
 function rig({ rows = FULL, reducedMotion = false } = {}) {
@@ -116,6 +132,38 @@ export default async () => {
         frame(45)
         expect((over() ?? [0, 0])[1] >= -15).toBe(true)
       }
+    })
+
+    await it('raises the arms in the frame in which the hands take hold, and lowers them in the one in which they let go', async () => {
+      const { hero, frame, lift, putDown } = rig()
+      drawnCarrying(hero)
+      const now = () => [cellOf(hero), hero.get(FigureLayersComponent)?.layers.hands !== undefined]
+      lift()
+      expect(now()).toStrictEqual(['0', false])
+      frame(300)
+      expect(now()).toStrictEqual(['2', true])
+      putDown()
+      expect(now()).toStrictEqual(['0', false])
+    })
+
+    await it('moves with the head where nobody drew the steps, and leaves whoever has fallen by then as they lie', async () => {
+      const { hero, frame, lift, putDown } = rig()
+      const pc = drawnCarrying(hero)
+      const move = () => hero.get(FigureLayersComponent)?.move
+      lift()
+      frame(300)
+      expect(move() ?? null).toBe(null)
+      showHero(hero, 'walk-down')
+      frame(16)
+      expect([cellOf(hero), move()?.y]).toStrictEqual(['2', -1])
+      putDown()
+      expect([cellOf(hero), move() ?? null]).toStrictEqual(['1', null])
+      lift()
+      frame(300)
+      expect([pc.currentRole, move()?.y]).toStrictEqual(['walk-down', -1])
+      moveFigure(hero, { x: 0, y: 3, turn: 1 })
+      putDown()
+      expect(move()?.y).toBe(3)
     })
 
     await it('is held up past a hat, also one that is put on meanwhile', async () => {

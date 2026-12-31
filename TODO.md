@@ -88,6 +88,8 @@ Conventions:
 ## Engine / runtime
 
 - **Carrying is not finished** ([carrying things](docs/concepts/game-systems.md#carrying-things)): whoever plays along over a line sees their own lift only once the answer of the leader is back, nothing can be thrown, and it makes no sound. *owner: engine*
+- **The maker does not offer the pictures for carrying** — a figure can have some ([carrying things](docs/concepts/game-systems.md#carrying-things)), but only who knows the six names can make them, with "New animation". The page of a figure should offer them beside standing and walking when `carrying` is on, and the drawing page could begin with the usual picture. *owner: maker*
+- **The assistant cannot add pictures to a figure that is there** — `keep_picture` refuses a sheet that is a figure, and `make_set` gives steps with legs of its own, so the arms of the two children of `games/harvest` were drawn with `packages/drawing` and a script. *owner: maker*
 - **Somebody on a round stops at a carried thing** — it gives way only to whoever a scene leads. The Checkup should say so when a round leads by one, or people walk round it. *owner: engine*
 - **The stream of `harvest` sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*
 - **No step opens a shop or an inn** — both have a greeting, but a merchant who asks something, or tells a story before the list, needs a second person beside them. *owner: engine + maker*

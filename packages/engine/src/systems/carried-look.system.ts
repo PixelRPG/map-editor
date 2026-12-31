@@ -10,11 +10,13 @@ import {
 } from 'excalibur'
 import { CarriableComponent } from '../components/carriable.component.ts'
 import { CarriesComponent } from '../components/carries.component.ts'
+import { type FigureMove, FigureLayersComponent } from '../components/figure-layers.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { FootPoint } from '../services/actor-tile.ts'
 import { hatOver, moveFigure, restsOnHead, setFigureLayer } from '../services/figure-layers.ts'
 import { figurePoints } from '../services/figure-points.ts'
+import { carriedStep, showHero } from '../services/hero-picture.ts'
 import { raisedHands } from '../services/raised-hands.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { Facing } from '../types/data/index.ts'
@@ -41,6 +43,8 @@ interface Held {
   readonly way: Way
   /** Where its middle was drawn last. */
   readonly seen: FootPoint
+  /** How the hero is moved in this step, `null` where the steps are drawn. */
+  step: FigureMove | null
   hands: { readonly facing: Facing; readonly hatPx: number; readonly picture: ReturnType<typeof raisedHands> } | null
 }
 
@@ -113,14 +117,24 @@ export class CarriedLookSystem extends System {
     seen.x = toX + dx
     seen.y = toY + dy
     setFigureLayer(hero, 'carried', { picture, at: 'head', x: dx, y: y + dy })
-    const facing = hero.get(PlayerActorComponent)?.facing ?? 'down'
     if (left > 0) return
+    this.raiseArms(hero, held)
+    const facing = hero.get(PlayerActorComponent)?.facing ?? 'down'
     const hatPx = hatOver(hero)
     if (held.hands?.facing !== facing || held.hands.hatPx !== hatPx) {
       held.hands = { facing, hatPx, picture: raisedHands(hero, facing, picture, hatPx) }
     }
     const hands = held.hands.picture
     setFigureLayer(hero, 'hands', hands && { picture: hands, at: 'head', x: 0, y: 0 })
+  }
+
+  /** The hands are at the thing from now on, and the hero looks like it if somebody drew that. */
+  private raiseArms(hero: Actor, held: Held): void {
+    setArms(hero, true)
+    const y = carriedStep(hero)
+    if (y === (held.step?.y ?? 0)) return
+    held.step = y === 0 ? null : { x: 0, y }
+    moveFigure(hero, held.step)
   }
 
   private take(hero: Actor, thing: Actor): Held {
@@ -132,6 +146,7 @@ export class CarriedLookSystem extends System {
       way: this.wayFrom(from, LIFT_MS, HOP_PX),
       seen: { ...from },
       hands: null,
+      step: null,
     }
     this.held.set(hero, held)
     return held
@@ -141,6 +156,9 @@ export class CarriedLookSystem extends System {
     const held = this.held.get(hero)
     if (!held) return
     this.held.delete(hero)
+    setArms(hero, false)
+    // Whoever has fallen by now lies as they lie.
+    if (held.step && hero.get(FigureLayersComponent)?.move === held.step) moveFigure(hero, null)
     setFigureLayer(hero, 'carried', null)
     setFigureLayer(hero, 'hands', null)
     held.thing.graphics.isVisible = held.wasVisible
@@ -180,6 +198,14 @@ export class CarriedLookSystem extends System {
     for (const thing of [...this.ways.keys()]) this.stop(thing)
     this.stood = new WeakMap()
   }
+}
+
+/** In the frame in which the hands take hold or let go, and not in the next one. */
+function setArms(hero: Actor, areUp: boolean): void {
+  const pc = hero.get(PlayerActorComponent)
+  if (!pc || pc.hasArmsUp === areUp) return
+  pc.hasArmsUp = areUp
+  showHero(hero)
 }
 
 /** How much of the way is left, from 1 to 0, slower toward its end; and how high the hop is now. */

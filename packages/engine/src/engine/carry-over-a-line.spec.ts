@@ -12,6 +12,7 @@ import { CarriesComponent, LedBodyComponent, PlacementIdComponent, PlayerActorCo
 import { dice, type Weather } from '../play-line/made-up-line.fixture.ts'
 import { sceneInWords } from '../play-line/two-devices.fixture.ts'
 import { moveAside } from '../services/carrying.ts'
+import { cellOf, figureSheet, roleOf } from '../services/figure-sheet.fixture.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
 import { heroOf } from '../services/heroes.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
@@ -182,6 +183,30 @@ export default async () => {
       await it.skip('needs a document for a whole engine', async () => {})
       return
     }
+
+    await it('raise the arms of whoever carries at every device, from the sheet each of them has', async () => {
+      const sheet = figureSheet([4, 4, 4], roleOf('idle-right', 0), roleOf('carry-left', 1), roleOf('idle-down', 2))
+      const run = await carriedOverLine(1, { things: [stone('stone', [6, 5])], sheets: { none: sheet } })
+      const seen = (playerId: string) =>
+        [run.leader.scene(), run.devices[0].game.scene()].map((scene) => {
+          const hero = heroOf(scene, playerId)
+          return hero && cellOf(hero)
+        })
+      for (const [playerId, use] of [
+        [ME, async () => run.use(ME)],
+        [SECOND, () => run.press(SECOND)],
+      ] as const) {
+        const at = thingsOf(run.leader.scene()).tileOfThing('stone') ?? [0, 0]
+        await run.stand(playerId, [at[0] - 1, at[1]], 'right')
+        expect(seen(playerId)).toStrictEqual(['0', '0'])
+        await use()
+        await run.pass(600)
+        expect(seen(playerId)).toStrictEqual(['1m', '1m'])
+        await use()
+        await run.pass(600)
+        expect(seen(playerId)).toStrictEqual(['0', '0'])
+      }
+    })
 
     await it('are over the head at every device, and on the same tile again after', async () => {
       const run = await carriedOverLine(1, { things: [stone('stone', [6, 5])] })
