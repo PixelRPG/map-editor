@@ -1,3 +1,5 @@
+import { Actor } from 'excalibur'
+
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
@@ -145,10 +147,15 @@ function heroesOf(scene: MapScene, { tileWidth, tileHeight }: MapResource['mapDa
 type Placed = Omit<PlaceThing, 'letter' | 'leadsTo' | 'isInReach'>
 
 function placementsOf(scene: MapScene, project: GameProjectData, placements: readonly ObjectPlacement[]) {
-  const tiles = new Map<string, TileTransformComponent>()
+  const { tileWidth, tileHeight } = scene.mapResource.mapData
+  const tiles = new Map<string, Pick<TileTransformComponent, 'tileX' | 'tileY'>>()
   for (const entity of scene.world.entities) {
     const [id, tile] = [entity.get(PlacementIdComponent)?.id, entity.get(TileTransformComponent)]
-    if (id !== undefined && tile) tiles.set(id, tile)
+    if (id === undefined || !tile) continue
+    // Whoever takes a step has the next tile already, and is seen on the one they come from.
+    const seen =
+      entity instanceof Actor && actorTile(entity.pos.x, entity.pos.y, actorFootOffset(entity), tileWidth, tileHeight)
+    tiles.set(id, seen || tile)
   }
   const [there, away]: [Placed[], Placed[]] = [[], []]
   for (const placement of placements) {

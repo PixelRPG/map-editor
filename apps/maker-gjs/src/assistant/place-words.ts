@@ -4,7 +4,7 @@ import { type PlaceLetters, type PlaceThing, SIGNS, ThingRole } from '@pixelrpg/
 const GROUP = 8
 
 /** What a role is, said of somebody or something. */
-const ROLES: Readonly<Record<ThingRole, string>> = {
+export const ROLES: Readonly<Record<ThingRole, string>> = {
   [ThingRole.Door]: 'door',
   [ThingRole.Enemy]: 'enemy',
   [ThingRole.Shop]: 'sells',

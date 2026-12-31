@@ -66,6 +66,25 @@ export default async () => {
     )
 
     await it(
+      'says of somebody who begins a step where one sees them, as the picture does',
+      async () => {
+        await stage.begin({ map: 'village', flags: { 'feast-on': true } })
+        const peas = () =>
+          stage.tell().things.flatMap(({ name, x, y }) => (name === 'Pea at the feast' ? [[x, y]] : []))
+        const put = [
+          [22, 15],
+          [23, 12],
+          [8, 13],
+        ]
+        expect(peas()).toStrictEqual(put)
+        // Half a second for each tile.
+        await stage.pass(3000)
+        expect(peas()).not.toStrictEqual(put)
+      },
+      PATIENT,
+    )
+
+    await it(
       'tells and shows a part of the map with the numbers of the whole',
       async () => {
         await stage.begin()

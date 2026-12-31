@@ -1,0 +1,92 @@
+import { effectiveGameSystems, effectiveLanguages, findArrivals, heroIds } from '@pixelrpg/engine'
+import { ThingRole } from '@pixelrpg/engine/stage'
+
+import { conditionWords } from './condition-words.ts'
+import { type GameFacts, mapCalled, type ThingThere, thingsThere } from './game-facts.ts'
+import { called } from './game-names.ts'
+import { ROLES } from './place-words.ts'
+
+/** Whom one meets or can take. What is only looked at or happens by itself is counted. */
+const TOLD_ROLES: readonly ThingRole[] = [
+  ThingRole.Talks,
+  ThingRole.Shop,
+  ThingRole.Inn,
+  ThingRole.Enemy,
+  ThingRole.Item,
+]
+const isTold = ({ role }: ThingThere) => TOLD_ROLES.includes(role)
+
+/** The whole game on one page: how much there is of all, and each map with where it leads and who is there. */
+export function gameWords(facts: GameFacts, startMapId: string | null): string {
+  const { data } = facts
+  const counts = [
+    [data.maps, 'maps'],
+    [data.entityLibrary, 'people and things in the library'],
+    [data.tasks, 'tasks'],
+    [data.items, 'items'],
+    [data.flags, 'flags'],
+    [data.routines, 'routines'],
+  ] as const
+  const { default: first, others } = effectiveLanguages(data.languages)
+  const heroes = [...heroIds(data)].map((id) => called(data.entityLibrary?.find((one) => one.id === id) ?? { id }))
+  return [
+    `${called(data)}: ${counts.map(([list, name]) => `${list?.length ?? 0} ${name}`).join(', ')}.`,
+    `Languages: ${[first, ...others].join(', ')}, the first one is what shows where a word is missing.`,
+    `Who plays: ${heroes.join(', ') || 'nobody was chosen'}. The game begins on ${startMapId ? mapCalled(facts, startMapId) : 'no map'}.`,
+    `Switched on: ${effectiveGameSystems(data)
+      .map(({ id }) => id)
+      .join(', ')}.`,
+    'Maps, columns x rows:',
+    ...mapLines(facts, startMapId),
+  ].join('\n')
+}
+
+function mapLines(facts: GameFacts, startMapId: string | null): string[] {
+  const { data, maps } = facts
+  const arrivals = findArrivals(data, maps)
+  const things = Map.groupBy(thingsThere(facts), ({ map }) => map.id)
+  const ways = Map.groupBy(arrivals, ({ from }) => from?.mapId)
+  const entered = new Set(arrivals.filter(({ from, mapId }) => from?.mapId !== mapId).map(({ mapId }) => mapId))
+  return data.maps.map(({ id }) => {
+    const map = maps.find((one) => one.id === id)
+    if (!map) return `- ${mapCalled(facts, id)}: its file cannot be read`
+    const to = [...new Set(ways.get(id)?.map(({ mapId }) => mapId))].filter((other) => other !== id)
+    const there = things.get(id) ?? []
+    const [always, atTimes] = [there.filter(({ when }) => !when), there.filter(({ when }) => when)]
+    return [
+      `- ${mapCalled(facts, id)}, ${map.columns}x${map.rows}, leads to ${to.join(', ') || 'no other map'}`,
+      ...(entered.has(id) || id === startMapId ? [] : ['NOTHING LEADS THERE']),
+      ...namesTold('there', always.filter(isTold)),
+      ...namesTold('at times', atTimes.filter(isTold)),
+      `${there.filter((thing) => !isTold(thing)).length} others`,
+    ].join('; ')
+  })
+}
+
+function namesTold(title: string, things: readonly ThingThere[]): string[] {
+  const names = [...Map.groupBy(things, ({ name }) => name)].map(([name, { length }]) =>
+    length > 1 ? `${name} (${length})` : name,
+  )
+  return names.length > 0 ? [`${title}: ${names.join(', ')}`] : []
+}
+
+/** Who and what is where, and when: of one map all, of the whole game whom one meets and what one can take. */
+export function thingWords(facts: GameFacts, mapId: string | null): string {
+  const things = thingsThere(facts).filter((thing) => (mapId === null ? isTold(thing) : thing.map.id === mapId))
+  const alike = Map.groupBy(things, ({ name, role, when }) =>
+    JSON.stringify([name, role, when ? conditionWords(when) : null]),
+  )
+  const lines = [...alike.values()].map((some) => {
+    const [{ definition, name, role, when }] = some
+    const isOne = some.every((thing) => thing.definition.id === definition.id)
+    const at = [...Map.groupBy(some, ({ map }) => map.id)].map(
+      ([map, there]) => `${map} ${there.map(({ x, y }) => `${x},${y}`).join(' ')}`,
+    )
+    return `${isOne ? called({ id: definition.id, name }) : name}, ${ROLES[role]}: ${at.join('; ')}${when ? `. Only while ${conditionWords(when)}` : ''}`
+  })
+  const title =
+    mapId === null
+      ? 'Whom one meets and what one can take, in the whole game. "of" with a map tells all of it.'
+      : `All that was put on ${mapCalled(facts, mapId)}.`
+  return [`${title} Places are column,row.`, ...lines].join('\n')
+}
