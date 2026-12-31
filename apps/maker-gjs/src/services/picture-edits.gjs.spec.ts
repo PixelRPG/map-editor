@@ -6,7 +6,7 @@
 import { describe, expect, it, on } from '@gjsify/unit'
 import type { ChangedPixel } from '@pixelrpg/drawing'
 import { colourAt } from '@pixelrpg/drawing'
-import { createSpriteSetPixelsOp, type SpriteSetPixelsOp } from '@pixelrpg/engine'
+import { CollisionPreset, createSpriteSetPixelsOp, type SpriteSetPixelsOp } from '@pixelrpg/engine'
 import { dice } from '@pixelrpg/engine/dice'
 import { openStage } from '@pixelrpg/engine/stage'
 import { until } from '@pixelrpg/engine/until'
@@ -169,6 +169,44 @@ export default async () => {
         stage.close()
         await table.rig.close()
       })
+    })
+
+    await describe('a sheet of an open map that got one more picture', async () => {
+      for (const [when, isReading] of [
+        ['before its picture is read again', false],
+        ['while its picture is read again', true],
+      ] as const) {
+        await it(`has a wall that came ${when}`, async () => {
+          const table = await Table.with(0)
+          const { store } = table.host
+          const now = () => store.resource?.spriteSets.get(LAND)?.data
+          const stage = await openStage(store.resource?.path ?? '')
+          await stage.begin({ map: 'room' })
+          const own = stage.engine.gameProjectResource?.spriteSets.get(LAND)
+          const cut = () => Object.keys(own?.sprites ?? {}).length
+          const before = cut()
+          await store.sheets.addPictures(LAND, [{ id: 0, png: picture(dice(7), 16) }], () => {})
+          const makeWall = () => {
+            store.sheets.setTileCollision(LAND, 1, CollisionPreset.Wall)
+            stage.engine.refreshTileSolidsForSpriteSet(LAND, now())
+          }
+          if (own && isReading) {
+            const { takePictures } = own
+            own.takePictures = (...args) => {
+              const reading = takePictures.apply(own, args)
+              makeWall()
+              return reading
+            }
+          }
+          const told = stage.engine.spriteSetsChanged(LAND, now)
+          if (!isReading) makeWall()
+          await told
+          expect(own?.data.sprites.find(({ id }) => id === 1)?.solid).toBe(true)
+          expect(cut()).toBe(before + 1)
+          stage.close()
+          await table.rig.close()
+        })
+      }
     })
 
     await describe('several people on one picture', async () => {

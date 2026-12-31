@@ -10,7 +10,9 @@ import {
   createSpriteSetUpdateOp,
   GameProjectResource,
   PaintCellsCommand,
+  type SheetPoints,
   type SpriteSetData,
+  SpriteSetResource,
 } from '@pixelrpg/engine'
 import { dice } from '@pixelrpg/engine/dice'
 import { until } from '@pixelrpg/engine/until'
@@ -68,6 +70,8 @@ const nameOf = ({ store }: Person, sheet: string) => store.resource?.spriteSets.
 const has = (store: Person['store'], sheet: string) => !!store.data?.spriteSets.some(({ id }) => id === sheet)
 
 const tags: Deed = ({ store }, sheet) => void store.sheets.setTileTags(sheet, new Map([[2, ['Lamp']]]))
+const putsPoints: Deed = ({ store }, sheet) =>
+  void store.sheets.changePoints(sheet, undefined, { south: { head: { x: 8, y: 2 } } } as SheetPoints)
 const putsOnMap: Deed = ({ store }, sheet) => void store.putSheetOnMap('cave', sheet)
 
 /** Bring in a small sheet; answers its id, while its picture is still being read. */
@@ -90,6 +94,36 @@ function onceRead({ side }: Person, act: () => void): void {
     act()
     return sheets
   }
+}
+
+/** What of the deeds is to be seen on the sheet. */
+function isDone({ store }: Person, sheet: string) {
+  const { data } = store.resource?.spriteSets.get(sheet) ?? {}
+  return {
+    tags: data?.sprites[2].tags?.[0] === 'Lamp',
+    renames: data?.name === 'New name',
+    makesWall: data?.sprites[1].solid === true,
+    putsPoints: data?.points !== undefined,
+    addsPicture: (data?.sprites.length ?? 0) > 4,
+    draws: store.pictures.canUndo({ spriteSetId: sheet, spriteId: 1 }),
+  }
+}
+
+/** The next sheet that is read is not there before the answer is called. */
+function holdReading(): () => void {
+  const { prototype } = SpriteSetResource
+  const { load } = prototype
+  let goOn = (): void => {}
+  const isHeld = new Promise<void>((resolve) => {
+    goOn = resolve
+  })
+  prototype.load = async function (this: SpriteSetResource) {
+    prototype.load = load
+    const data = await load.call(this)
+    await isHeld
+    return data
+  }
+  return () => goOn()
 }
 
 /** What both do with one sheet; `isThere`: in the end it is, in every order. */
@@ -458,16 +492,9 @@ export default async () => {
             onceRead(person, () => deed(person, sheet))
             await isRead
             await two.quiet()
-            const { data } = person.store.resource?.spriteSets.get(sheet) ?? {}
-            const isDone = {
-              tags: data?.sprites[2].tags?.[0] === 'Lamp',
-              renames: data?.name === 'New name',
-              makesWall: data?.sprites[1].solid === true,
-              putsOnMap: JSON.stringify(person.store.resource?.maps.get('cave')?.mapData?.spriteSets) !== before,
-              addsPicture: (data?.sprites.length ?? 0) > 4,
-              draws: person.store.pictures.canUndo({ spriteSetId: sheet, spriteId: 1 }),
-            }
-            expect(isDone[name as keyof typeof isDone]).toBe(true)
+            if (name === 'putsOnMap')
+              expect(JSON.stringify(person.store.resource?.maps.get('cave')?.mapData?.spriteSets) !== before).toBe(true)
+            else expect(isDone(person, sheet)[name as keyof ReturnType<typeof isDone>]).toBe(true)
             expect(compare(two.host, two.guest)).toStrictEqual([])
             await two.rig.close()
           })
@@ -484,6 +511,31 @@ export default async () => {
           expect(compare(two.host, two.guest)).toStrictEqual([])
           await two.rig.close()
         })
+
+        // It is read twice then. Which of the two readings ends first is chance.
+        for (const [name, deed] of Object.entries({ tags, renames, makesWall, putsPoints, addsPicture })) {
+          for (const isLate of [false, true]) {
+            const order = isLate ? 'last' : 'first'
+            await it(`keeps what its ${who} does after taking it back, the older reading ending ${order}: ${name}`, async () => {
+              const two = await Two.meet()
+              const person = byGuest ? two.guest : two.host
+              const older = isLate ? holdReading() : null
+              const { sheet, isRead } = bringIn(person)
+              person.store.deleteSpriteSet(sheet)?.undo()
+              onceRead(person, () => deed(person, sheet))
+              await until(() => person.store.resource?.spriteSets.has(sheet) === true)
+              await wait(20)
+              const kept = JSON.stringify(person.store.resource?.spriteSets.get(sheet)?.data)
+              older?.()
+              await isRead
+              await two.quiet()
+              if (isLate) expect(JSON.stringify(person.store.resource?.spriteSets.get(sheet)?.data)).toBe(kept)
+              expect(isDone(person, sheet)[name as keyof ReturnType<typeof isDone>]).toBe(true)
+              expect(compare(two.host, two.guest)).toStrictEqual([])
+              await two.rig.close()
+            })
+          }
+        }
 
         await it(`has the words of the friend who read it before its ${who} did`, async () => {
           const two = await Two.meet()

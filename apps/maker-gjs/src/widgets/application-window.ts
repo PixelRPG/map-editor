@@ -1744,8 +1744,9 @@ export class ApplicationWindow
     }
     // An open map draws from sheets of its own: also what a peer sent, which comes after the thing it is for.
     this._projectStore.on('sprite-sets-changed', ({ spriteSetId }) => {
-      const sheet = spriteSetId ? this._projectStore.resource?.spriteSets.get(spriteSetId)?.data : undefined
-      this._engineCtl.engine?.spriteSetsChanged(sheet)
+      this._engineCtl.engine?.spriteSetsChanged(spriteSetId, () =>
+        spriteSetId ? this._projectStore.resource?.spriteSets.get(spriteSetId)?.data : undefined,
+      )
       this._emptyHand()
       const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
       if (project && mapId) void this._scene_editor_view.refreshTilesets(project, mapId)
