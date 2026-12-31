@@ -24,6 +24,7 @@ const KINDS = {
   map: 'Maps',
   game: 'The game',
   sound: 'Sounds',
+  music: 'Music',
   scene: 'Scenes',
   memory: 'The game remembers',
 } as const
@@ -154,6 +155,10 @@ export class Names {
         return (data.tasks ?? []).map(({ id, title }) => byText({ id, text: title }))
       case 'sound':
         return (data.sounds ?? []).map(({ id, name }) => byText({ id, text: name }))
+      case 'music':
+        return (data.sounds ?? [])
+          .filter(({ kind }) => kind === 'music')
+          .map(({ id, name }) => byText({ id, text: name }))
       case 'memory':
         return (data.flags ?? []).map(byName)
       case 'scene':

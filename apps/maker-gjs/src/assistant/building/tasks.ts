@@ -3,7 +3,7 @@ import { newTaskId, type TaskData } from '@pixelrpg/engine'
 import { refuse } from './faults.ts'
 import { aboutOf, type Traits, withTraits } from './traits.ts'
 import { readWhen } from './when.ts'
-import type { ChangeKind } from './work.ts'
+import { A_NEW_NAME, type ChangeKind } from './work.ts'
 
 export const TASK: Traits<TaskData> = {
   help: {
@@ -29,6 +29,7 @@ export const TASK: Traits<TaskData> = {
 
 /** Something new to do. */
 export const task: ChangeKind = {
+  itself: A_NEW_NAME,
   fields: aboutOf(TASK),
   example: {
     task: 'Bring the baker some flour',

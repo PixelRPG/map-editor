@@ -10,6 +10,7 @@ import { run } from '@gjsify/unit'
 import applicationSuite from './application.gjs.spec.js'
 import buildSuite from './assistant/building/build.gjs.spec.js'
 import buildThingsSuite from './assistant/building/build-things.gjs.spec.js'
+import buildMapAirSuite from './assistant/building/map-air.gjs.spec.js'
 import buildMapsSuite from './assistant/building/maps.gjs.spec.js'
 import whoPlaysSuite from './assistant/building/who-plays.gjs.spec.js'
 import wholeMapsSuite from './assistant/building/whole-maps.gjs.spec.js'
@@ -219,6 +220,7 @@ const PARTS = {
     buildSuite,
     buildThingsSuite,
     paintSuite,
+    buildMapAirSuite,
     buildMapsSuite,
     beginningSuite,
     wholeMapsSuite,

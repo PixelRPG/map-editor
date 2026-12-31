@@ -15,7 +15,7 @@ import { placesWithOwn, putBack, whoIsMeant } from './whom.ts'
 import type { ChangeKind, Work } from './work.ts'
 
 const OWN = {
-  name: 'a new name',
+  name: 'a new name, also {"en": "…", "de": "…"}',
   at: 'only the one that stands there, ["map", column, row]; without it everywhere',
   talk: 'all of the talk anew, or only some rows by their number: {"1": {…}, "before 0": {…}, "3": null}',
   ...MAP_FIELDS,
@@ -38,7 +38,7 @@ export const change: ChangeKind = {
   fields: OWN,
   takes: ['person', 'thing', 'item', 'task'],
   about: [
-    '{"change": "game", …} is the game itself: "name", "players", "heroes". A map takes "name" and "size".',
+    '{"change": "game", …} is the game itself: "name", "players", "heroes". A map takes "name", "size", "music" and "mood".',
     'Whoever one plays walks and fights as the hero before, unless they have a speed, hearts or a weapon of their own.',
   ],
   example: { change: 'Baker', talk: { 'before 0': { when: { with: 'Beetle' }, say: 'What a big beetle!' } } },
@@ -55,6 +55,8 @@ export const change: ChangeKind = {
     }
     return () => {
       const kind = meant()
+      // The room behind a door of the same call is there only now.
+      if (kind === 'map' || kind === 'game') return changeWhole(kind, name, asked, work)()
       if (kind === 'somebody') return changeSomebody(name, asked, work)
       if (asked.has('at')) asked.refuse('at', `is for people and things; "${name}" is an ${kind}`)
       const id = work.names.get(kind === 'item' ? 'item' : 'task', name, asked.nameOf('change'))

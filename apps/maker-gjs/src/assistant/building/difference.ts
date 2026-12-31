@@ -15,6 +15,7 @@ import {
 
 import type { ProjectStore } from '../../services/project-store.ts'
 import type { GameFacts } from '../game-facts.ts'
+import { type AirChange, airBetween, changeAir } from './map-air.ts'
 import type { Sheets } from './map-canvas.ts'
 import { type NameChange, namesBetween, rename } from './names-changed.ts'
 import { type PaintChange, paintMap, paintedBetween } from './painted.ts'
@@ -60,6 +61,7 @@ export interface Difference {
   readonly sizes?: readonly SizeChange[]
   readonly names?: readonly NameChange[]
   readonly heroes?: readonly HeroChange[]
+  readonly airs?: readonly AirChange[]
 }
 
 /** How an entry comes into a list of the game and goes out of it. */
@@ -105,7 +107,7 @@ export function differenceBetween(before: GameFacts, after: GameFacts, sheets: S
     .map((id) => ({ id, before: had.get(id) ?? null, after: has.get(id) ?? null }))
   const kept = after.maps.flatMap((map) => {
     const was = had.get(map.id)?.data
-    return was ? [{ map, ...sizeBetween(was, map, sheets) }] : []
+    return was ? [{ map, airs: airBetween(was, map), ...sizeBetween(was, map, sheets) }] : []
   })
   const places = kept.flatMap(({ map, roomy }) =>
     changes(roomy.objectPlacements, map.objectPlacements)
@@ -115,6 +117,7 @@ export function differenceBetween(before: GameFacts, after: GameFacts, sheets: S
   )
   const painted = kept.flatMap(({ map, roomy }) => paintedBetween(roomy, map) ?? [])
   const sizes = kept.flatMap(({ size }) => size ?? [])
+  const airs = kept.flatMap((one) => one.airs)
   const names = namesBetween(before, after)
   const heroes = heroesBetween(before.data, after.data)
   const systems = { before: before.data.gameSystems ?? {}, after: after.data.gameSystems ?? {} }
@@ -127,6 +130,7 @@ export function differenceBetween(before: GameFacts, after: GameFacts, sheets: S
     ...(sizes.length > 0 ? { sizes } : {}),
     ...(names.length > 0 ? { names } : {}),
     ...(heroes.length > 0 ? { heroes } : {}),
+    ...(airs.length > 0 ? { airs } : {}),
     ...(sameJsonValue(systems.before, systems.after) ? {} : { systems }),
     ...(start.before === start.after ? {} : { start }),
   }
@@ -158,7 +162,7 @@ export const isNothing = ({ systems, start, ...lists }: Difference): boolean =>
  * is not: the call that made it is taken back, and nobody deleted anything.
  */
 export function changeGame(store: ProjectStore, difference: Difference, { isUnmade = false } = {}): void {
-  const { records, maps, places, painted, systems, start, sizes = [], names = [], heroes = [] } = difference
+  const { records, maps, places, painted, systems, start, sizes = [], names = [], heroes = [], airs = [] } = difference
   // Now, for the doors go first.
   const ledTo = new Set(
     maps.filter(({ after }) => !after).flatMap(({ id }) => (store.mapsLeadingTo(id).length > 0 ? id : [])),
@@ -184,6 +188,7 @@ export function changeGame(store: ProjectStore, difference: Difference, { isUnma
   // Whoever walks off a part that goes has done so by now.
   for (const size of sizes) cut(store, size)
   for (const change of names) rename(store, change)
+  for (const change of airs) changeAir(store, change)
   // On a new map it begins once that is there, and off one that goes before it does.
   if (start?.after) store.setStartMap(start.after)
   for (const { id, after } of maps) if (!after) store.removeMap(id, { isUndo: isUnmade, wasLedTo: ledTo.has(id) })

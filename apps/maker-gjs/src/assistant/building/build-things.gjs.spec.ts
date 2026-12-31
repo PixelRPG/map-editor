@@ -200,8 +200,9 @@ export default async () => {
           const folder = harvestCopy()
           const bench = await benchAt(folder)
           await build(bench, CHEST, CAKE)
+          // The second of the two, wherever it is.
           const chestsOn = (map: string) =>
-            (mapIn(folder, map).objectPlacements ?? []).filter(({ id }) => id.startsWith('obj_16_17'))
+            (mapIn(folder, map).objectPlacements ?? []).filter(({ id }) => id === 'p-old-chest-2')
           const [old] = chestsOn('village')
           expect((await build(bench, { move: 'Old chest', to: ['village', 13, 17] })).text).toContain(
             '"Old chest" is in several places. Say which with "at": village 14,17 · village 16,17',

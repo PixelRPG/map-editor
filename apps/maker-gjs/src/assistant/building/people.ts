@@ -4,7 +4,7 @@ import { withBehaviour } from '../../services/behaviour-choice.ts'
 import { newFigure } from '../../services/new-figure.ts'
 import { somebodyNew } from './newcomer.ts'
 import { aboutOf, blocks, looks, onlyWhile, talk, type Traits, withTraits } from './traits.ts'
-import type { ChangeKind } from './work.ts'
+import { A_NEW_NAME, type ChangeKind } from './work.ts'
 
 const MOVES: Readonly<Record<string, NpcBehavior>> = { still: 'still', wander: 'wander', follow: 'follow' }
 
@@ -21,6 +21,7 @@ export const PERSON: Traits<EntityDefinition> = {
 
 /** Somebody new. */
 export const person: ChangeKind = {
+  itself: A_NEW_NAME,
   fields: { ...aboutOf(PERSON), at: 'where they stand, ["map", column, row], or a list of such places' },
   example: {
     person: 'Miller',
