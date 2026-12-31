@@ -35,16 +35,16 @@ export function flagWords(facts: GameFacts, only?: FlagData): string {
   ].join('\n')
 }
 
-/** How an item comes to somebody, and what it is good for. */
-const VIA: ReadonlyArray<readonly [via: ItemUsageVia, words: string]> = [
-  ['item-component', 'lies there as'],
-  ['give-item', 'given by'],
-  ['hostile-drop', 'dropped by'],
-  ['shop', 'sold by'],
-  ['take-item', 'taken by'],
-  ['has-item', 'asked for by'],
-  ['equip', 'put on by'],
-]
+/** How an item comes to somebody, and what it is good for, told in this order. */
+const VIA: Readonly<Record<ItemUsageVia, string>> = {
+  'item-component': 'lies there as',
+  'give-item': 'given by',
+  'hostile-drop': 'dropped by',
+  shop: 'sold by',
+  'take-item': 'taken by',
+  'has-item': 'asked for by',
+  equip: 'put on by',
+}
 
 export function itemWords(facts: GameFacts, only?: ItemDefinition): string {
   const usages = findItemUsages(facts.data, facts.maps)
@@ -52,7 +52,7 @@ export function itemWords(facts: GameFacts, only?: ItemDefinition): string {
   const items = only ? [only] : (facts.data.items ?? [])
   const lines = items.map((item) => {
     const used = usages.get(item.id) ?? []
-    const ways = VIA.flatMap(([via, words]) => {
+    const ways = Object.entries(VIA).flatMap(([via, words]) => {
       const owners = told(used.filter((usage) => usage.via === via))
       return owners ? [`${words} ${owners}`] : []
     })
