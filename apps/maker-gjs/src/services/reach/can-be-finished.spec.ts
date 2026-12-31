@@ -180,6 +180,85 @@ export default async () => {
       expect(why({ one: ['SB.E'] }, { things: { B: { components: [body, sometimes] } } })).toBe(null)
     })
 
+    await describe('behind something that is there only at times', async () => {
+      const there = (when: Condition, ...more: ComponentData[]): Kind => ({
+        components: [{ type: 'presence', when }, body, ...more],
+      })
+      const shut: Condition = { type: 'flag-is', flag: 'open', equals: false }
+      const sets = (id: string, value: boolean | number = true): Step => ({ type: 'set-flag', flag: id, value })
+      const counts: Pick<GameProjectData, 'flags'> = {
+        flags: [{ id: 'n', name: 'n', kind: 'number', scope: 'game', initial: 0 }],
+      }
+
+      await it('cannot be reached when nothing ever takes it away', async () => {
+        const B = there(shut)
+        expect(short(why({ one: ['SB.E'] }, { things: { B }, ...flag('open') }))).toBe('one:B waits, nobody')
+        expect(
+          short(
+            why({ one: ['S.BLE'] }, { things: { B, L: { components: [hand, does(sets('open'))] } }, ...flag('open') }),
+          ),
+        ).toBe('one:B waits, behind one:L')
+        // It is there from the start and nobody says otherwise: a wall, as far as the hero can tell.
+        const always = there({ type: 'counter', flag: 'n', op: '=', value: 0 })
+        expect(short(why({ one: ['SB.E'] }, { things: { B: always }, ...counts }))).toBe('wall one:E')
+      })
+
+      await it('names the key it asks for, and not what it remembers of it', async () => {
+        const B = there(shut, hand, does(when(hasKey, sets('open'))))
+        const found = why({ one: ['SB.E'] }, { things: { B }, ...flag('open') })
+        expect(short(found)).toBe('one:B waits, nobody')
+        expect(found && 'leaf' in found && found.leaf).toStrictEqual(hasKey)
+        expect(why({ one: ['KSB.E'] }, { things: { B }, ...flag('open') })).toBe(null)
+        expect(short(why({ one: ['SB.EK'] }, { things: { B }, ...flag('open') }))).toBe('one:B waits, behind one:K')
+        const gone = there({ type: 'not', of: hasKey } as Condition)
+        expect(why({ one: ['KSB.E'] }, { things: { B: gone } })).toBe(null)
+        expect(short(why({ one: ['SB.E'] }, { things: { B: gone } }))).toBe('one:B waits, nobody')
+      })
+
+      await it('can be reached when it may be gone, whatever else it takes', async () => {
+        const ends = (
+          when: Condition,
+          helper: Step = { type: 'wait' },
+          more: Partial<GameProjectData> = flag('open'),
+        ) => why({ one: ['HSB.E'] }, { things: { B: there(when), H: { components: [hand, does(helper)] } }, ...more })
+        expect(ends(shut, sets('open'))).toBe(null)
+        // Not there as the game begins.
+        expect(ends({ type: 'flag-is', flag: 'open', equals: true })).toBe(null)
+        expect(ends({ type: 'all', of: [shut, { type: 'flag-is', flag: 'open' }] })).toBe(null)
+        // One of two is enough for "all", and "any" needs both.
+        const never: Condition = { type: 'flag-is', flag: 'never', equals: false }
+        const two = { flags: [...(flag('open').flags ?? []), ...(flag('never').flags ?? [])] }
+        expect(ends({ type: 'all', of: [shut, never] }, sets('open'), two)).toBe(null)
+        expect(short(ends({ type: 'any', of: [shut, never] }, sets('open'), two))).toBe('one:B waits, nobody')
+        // Counted, or set to another number.
+        const none: Condition = { type: 'counter', flag: 'n', op: '=', value: 0 }
+        expect(ends(none, { type: 'change-counter', flag: 'n', by: 1 }, counts)).toBe(null)
+        expect(ends(none, sets('n', 2), counts)).toBe(null)
+        expect(ends({ type: 'talked-to', entityId: 'H', equals: false })).toBe(null)
+        // What this app cannot follow, and what the project does not have.
+        expect(ends(shut, undefined, {})).toBe(null)
+        expect(ends(hasKey)).toBe(null)
+        expect(ends({ type: 'has-gold', amount: 5, equals: false })).toBe(null)
+        expect(ends({ type: 'players', atLeast: 2, equals: false })).toBe(null)
+      })
+
+      await it('can be reached when a step takes it away, or it goes about', async () => {
+        const away: Step = { type: 'go-away', target: 'placement', targetPlacementId: 'one:B' }
+        const H = { components: [hand, does(away)] }
+        expect(why({ one: ['HSB.E'] }, { things: { B: there(shut), H }, ...flag('open') })).toBe(null)
+        const B = there(shut, { type: 'npc-route', behavior: 'wander' })
+        expect(why({ one: ['SB.E'] }, { things: { B }, ...flag('open') })).toBe(null)
+      })
+
+      await it('is a gate that opens by a state, or by being gone', async () => {
+        const G = { ...there(shut, hand), states: opens(hasKey) }
+        const L = { components: [hand, does(sets('open'))] }
+        expect(why({ one: ['KSG.E'] }, { things: { G }, ...flag('open') })).toBe(null)
+        expect(why({ one: ['LSG.E'] }, { things: { G, L }, ...flag('open') })).toBe(null)
+        expect(short(why({ one: ['SG.E'] }, { things: { G }, ...flag('open') }))).toBe('one:G waits, nobody')
+      })
+    })
+
     await it('is behind a stone the hero lifts, as long as nothing else has the button there', async () => {
       const stone = (...more: ComponentData[]) => ({ L: { components: [body, hand, { type: 'carriable' }, ...more] } })
       const carrying = { gameSystems: { carrying: { enabled: true } } }

@@ -64,6 +64,26 @@ export default async () => {
       )
 
       await it(
+        'names the end when nobody has what a gate asks for that is there only at times',
+        async () => {
+          const { text } = await checked((game) => {
+            const shops = game.entityLibrary?.flatMap(({ components }) =>
+              components.filter(({ type }) => type === 'shop'),
+            )
+            for (const shop of shops ?? []) {
+              shop.stock = (shop.stock as { itemId: string }[]).filter(({ itemId }) => itemId !== 'candle')
+            }
+          })
+          expect(text).toContain(
+            '- Nobody can finish the game. “Forest gate” asks for “Candle”. Nobody in the game gives it. Look at: village 29,13.',
+          )
+          // The end says it, so no second row does.
+          expect(text).toContain(': 1 wrong, 0 maybe wrong.')
+        },
+        PATIENT,
+      )
+
+      await it(
         'tells what is wrong before what is only maybe so, and what nobody uses by its id',
         async () => {
           const { text } = await checked((game, village) => {
