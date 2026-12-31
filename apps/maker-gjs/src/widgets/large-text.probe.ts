@@ -116,8 +116,8 @@ export function largeTextTour(language: string, what: 'pages' | 'dialogs', limit
       walk.does(`waits for a frame with letters of ${scale}`)
       await onNextFrame(root)
       settle()
-      // On its side a phone goes from one pane to two here, and a page with a breakpoint of its own follows a frame later.
-      if (size === ON_ITS_SIDE) await onNextFrame(root)
+      // What follows a frame later: the names of the maps in World, a page with a breakpoint of its own.
+      await onNextFrame(root)
       walk.does(`is measured with letters of ${scale}`)
       settle()
       const { words, parts } = cutOff(root, isName)
