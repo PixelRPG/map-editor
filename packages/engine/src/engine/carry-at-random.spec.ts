@@ -151,6 +151,11 @@ function reachedFrom(starts: readonly Tile[], shut: ReadonlySet<string>): Set<st
   return found
 }
 
+/** Where somebody can stand to throw: not in the room nobody gets into, though the wolf may be right behind its wall. */
+const AIMS_FROM = new Set(
+  [...reachedFrom([START], new Set())].filter((tile) => at('.').some((one) => one.join() === tile)),
+)
+
 /** What is in pieces or was taken for good, and how many apples there are: each pot gives its one once. */
 function potsOf(game: Game) {
   const store = SessionState.get(game.scene(), GameSaveStateComponent)
@@ -255,7 +260,7 @@ async function play(seed: number, name: Case) {
       if (!game.carried(playerId)) deeds.fetch(playerId)
       const [side, wolf, away] = [one(SIDES), game.tileOfThing('wolf'), 2 + below(2)]
       const [x, y] = [(wolf?.[0] ?? 0) - TOWARD[side][0] * away, (wolf?.[1] ?? 0) - TOWARD[side][1] * away]
-      if (!game.carried(playerId) || !wolf || isSomebodyOn(x, y) || PLAN[y]?.[x] !== '.') return
+      if (!game.carried(playerId) || !wolf || isSomebodyOn(x, y) || !AIMS_FROM.has(`${x},${y}`)) return
       game.stand(playerId, [x, y], side)
       return deeds.use(playerId)
     },
