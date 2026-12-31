@@ -5,6 +5,7 @@ import system from 'system'
 import GLib from '@girs/glib-2.0'
 import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
+import { GameOnDisk } from './assistant/game-on-disk.ts'
 import { serveTools } from './assistant/mcp-server.ts'
 import { Papers } from './assistant/papers.ts'
 import { startOptions, type StartOptions, USAGE } from './assistant/start-options.ts'
@@ -12,8 +13,6 @@ import { callTool } from './assistant/tool-list.ts'
 import { Workbench } from './assistant/workbench.ts'
 import { writeBinaryFile } from './services/file-io.ts'
 import { KeptGames } from './services/kept-games.ts'
-import { loadProjectAsAtlas } from './services/project-loader.ts'
-import { ProjectStore } from './services/project-store.ts'
 
 declare const __PACKAGE_VERSION__: string
 
@@ -29,15 +28,13 @@ async function openedBench({ game, pictures, papers }: StartOptions): Promise<Wo
   const isFile = absolute.endsWith('.json')
   const path = isFile ? absolute : GLib.build_filenamev([absolute, 'game-project.json'])
   if (!GLib.file_test(path, GLib.FileTest.IS_REGULAR)) throw new Error(`There is no game at ${path}.`)
-  const project = await loadProjectAsAtlas(path)
-  if (!project.resource.data) throw new Error(`The game at ${path} cannot be read.`)
-  const store = new ProjectStore()
-  store.setProject(project)
+  const onDisk = new GameOnDisk(path)
+  await onDisk.refresh()
   const kept = () => {
     const folder = new KeptGames().claim(path)
     return folder && GLib.build_filenamev([folder, 'papers'])
   }
-  return new Workbench(store, new Papers(papers ? () => GLib.canonicalize_filename(papers, null) : kept), pictures)
+  return new Workbench(onDisk, new Papers(papers ? () => GLib.canonicalize_filename(papers, null) : kept), pictures)
 }
 
 async function oneCall(bench: Workbench, { tool, input, out }: NonNullable<StartOptions['call']>): Promise<number> {

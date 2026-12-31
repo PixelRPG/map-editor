@@ -1302,6 +1302,9 @@ msgstr "Ein Bereich mit eigener Stimmung behält sie"
 msgid "An area with its own music keeps it"
 msgstr "Ein Bereich mit eigener Musik behält sie"
 
+msgid "An assistant is changing this game just now. Try again in a moment."
+msgstr "Ein Assistent ändert dieses Spiel gerade. Versuch es gleich noch einmal."
+
 msgid "An item is something the player can pick up. Give it a name."
 msgstr "Ein Gegenstand ist etwas, das man aufheben kann. Gib ihm einen Namen."
 
