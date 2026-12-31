@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { EntityDefinition, GameProjectData } from '../types/data/index.ts'
-import { momentAsSave } from './moment.ts'
+import { momentAsSave, savedElsewhere } from './moment.ts'
 import { givenLetters } from './place-signs.ts'
 import { roleOf, ThingRole } from './thing-role.ts'
 
@@ -49,6 +49,22 @@ export default async () => {
       expect(refusal(() => momentAsSave(project, { bag: { key: 1 } }, 'me'))).toBe(
         'StageError: The game has no item "key". It has none.',
       )
+    })
+  })
+
+  await describe('savedElsewhere', async () => {
+    await it('puts everybody on the other map as if they had just come, and keeps all else', async () => {
+      const file = momentAsSave(project, { map: 'room', flags: { met: true }, gold: 4 }, 'me')
+      file.record.players.you = { ...file.record.players.me, gold: 1 }
+      file.record.world.wentOff = { room: ['bell'], cave: ['bat'] }
+      const before = structuredClone(file)
+      const { world, players } = savedElsewhere(file, 'cave', { x: 2, y: 3 }).record
+      expect(Object.values(players).map(({ mapId, tileX, tileY, gold }) => [mapId, tileX, tileY, gold])).toStrictEqual([
+        ['cave', 2, 3, 4],
+        ['cave', 2, 3, 1],
+      ])
+      expect([world.flags, world.wentOff]).toStrictEqual([{ met: true }, { room: ['bell'] }])
+      expect(file).toStrictEqual(before)
     })
   })
 

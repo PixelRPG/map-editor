@@ -3,7 +3,7 @@ import type { PlaceLetters, Stage, TileArea } from '@pixelrpg/engine/stage'
 
 import { Asked } from './asked.ts'
 import { thingsThere } from './game-facts.ts'
-import { MOMENT_INPUT, MOMENT_KEYS, playersAsked, startAsked } from './moment-asked.ts'
+import { MOMENT_INPUT, MOMENT_KEYS, placeAsked, playersAsked, startAsked } from './moment-asked.ts'
 import { placeWords } from './place-words.ts'
 import { sharedTileLines } from './shared-tiles.ts'
 import type { Answer, Tool } from './tool.ts'
@@ -26,6 +26,10 @@ export const lookAtPlaceTool: Tool = {
     additionalProperties: false,
     properties: {
       ...MOMENT_INPUT,
+      from: {
+        type: 'string',
+        description: 'A moment a play ended with, "m3"; with "map" or "at" the same moment, but there.',
+      },
       near: { type: 'array', description: 'Only what is around this tile, [column, row].' },
       area: { type: 'string', description: 'Only this part, as "row 2-12 column 4-19".' },
     },
@@ -33,11 +37,11 @@ export const lookAtPlaceTool: Tool = {
 
   async run(input, bench) {
     const asked = new Asked(input, [...MOMENT_KEYS, 'near', 'area'])
-    const moment = startAsked(asked, bench)
+    const moment = startAsked(asked, bench, ['map', 'at', 'players'])
     if (asked.has('near') && asked.has('area')) asked.refuse('near', 'and "area" say two things: send one of them')
     const players = playersAsked(asked, moment, bench.store.data)
     return bench.onStage(async (stage) => {
-      await stage.begin(moment, players)
+      await stage.begin(moment, players, placeAsked(asked, bench.store.data))
       const things = thingsThere({ data: bench.store.data, maps: bench.store.mapDatas() })
       return placeShown(stage, areaAsked(asked, stage.tell().area), bench, (place) =>
         placeWords(place, sharedTileLines(place, things)),

@@ -207,6 +207,25 @@ export default async () => {
       PATIENT,
     )
 
+    await it(
+      'shows a saved moment on another map, for all who play',
+      async () => {
+        await stage.begin({ map: 'garden', bag: { flour: 2 } }, 2)
+        const saved = stage.save()
+        const [there, inGarden] = [stage.tell().map, heroes(stage)]
+        await stage.begin(saved, 2, { map: 'village' })
+        const { map, heroes: moved } = stage.tell()
+        expect([there, map, moved.length]).toStrictEqual(['garden', 'village', 2])
+        expect(Object.values(stage.save().record.players).map(({ bag }) => bag)).toStrictEqual([{ flour: 2 }, {}])
+        await stage.begin(saved, 2, { map: 'garden' })
+        expect(heroes(stage)).toStrictEqual(inGarden)
+        await stage.begin(saved, 2, { map: 'village', at: { x: 12, y: 16 } })
+        expect(heroes(stage)[0]).toBe('@ 12,16')
+        expect(await refusal(stage.begin(saved, 2, { map: 'cellar' }))).toContain('The game has no map "cellar"')
+      },
+      PATIENT,
+    )
+
     stage.close()
   })
 

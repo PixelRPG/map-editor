@@ -55,6 +55,24 @@ export function momentAsSave(project: Known, moment: Moment, playerId: string): 
   }
 }
 
+/**
+ * `file` with everybody on another map, at `at`: the same moment of the story, seen from there. It is as if
+ * they had just come, so what goes off on arrival does so again.
+ */
+export function savedElsewhere(file: SaveFile, mapId: string, at: NonNullable<Moment['at']>): SaveFile {
+  const { world, players } = file.record
+  const { [mapId]: _visit, ...wentOff } = world.wentOff ?? {}
+  const stand = { mapId, tileX: at.x, tileY: at.y, facing: at.facing ?? null }
+  return {
+    ...file,
+    record: {
+      ...file.record,
+      world: { ...world, ...(world.wentOff && { wentOff }) },
+      players: Object.fromEntries(Object.entries(players).map(([id, player]) => [id, { ...player, ...stand }])),
+    },
+  }
+}
+
 /** The one of `list` with this id. @throws StageError that names those there are. */
 export function knownIn<T extends { readonly id: string }>(
   what: string,

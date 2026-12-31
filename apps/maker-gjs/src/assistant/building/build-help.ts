@@ -35,8 +35,16 @@ check says when nobody ends it yet, or nobody can get there, and why. Where it b
 /** What {@link helpAbout} can be asked for. */
 export const TOPICS: readonly string[] = [...Object.keys(KINDS), 'talk', 'when', 'end']
 
+/** All about each of `topics`, and once what holds for all kinds of change. */
+export function helpAbout(topics: readonly string[]): string {
+  const isKind = topics.some((topic) => topic in KINDS)
+  return [...topics.map(aboutOne), ...(isKind ? [NAMES] : [])].join(topics.length > 1 ? '\n\n' : '\n')
+}
+
+const NAMES = 'A name is enough for all there is; an id is taken as well. Places are [map, column, row].'
+
 /** All about one kind of change, or about what several of them take. */
-export function helpAbout(topic: string): string {
+function aboutOne(topic: string): string {
   if (topic === 'talk') return TALK
   if (topic === 'when') return WHEN
   if (topic === 'end') return END
@@ -47,6 +55,5 @@ export function helpAbout(topic: string): string {
     ...(takes.length > 0 ? [`- and all that ${takes.map((one) => `"${one}"`).join(', ')} take, by what it is.`] : []),
     ...about,
     `For example ${JSON.stringify(example)}`,
-    'A name is enough for all there is; an id is taken as well. Places are [map, column, row].',
   ].join('\n')
 }

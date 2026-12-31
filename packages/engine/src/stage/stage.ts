@@ -12,7 +12,7 @@ import { playerNumbers } from '../utils/players.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { FRAME_MS, HandClock } from './hand-clock.ts'
 import { keyOn, type StageKey, StagePads } from './hand-keys.ts'
-import { knownIn, type Moment, momentAsSave } from './moment.ts'
+import { knownIn, type Moment, momentAsSave, savedElsewhere } from './moment.ts'
 import { lettersOf, type PlaceHero, type PlaceLetters } from './scene-letters.ts'
 import { drawOnRequest, pictureOfArea, pictureOfScreen, type HeldPicture } from './scene-picture.ts'
 import { StageError } from './stage.error.ts'
@@ -72,11 +72,12 @@ export class Stage {
    * and heroes come onto a map with it.
    *
    * @param players how many play, at one device.
+   * @param place for a save: another place to be at, with all else as it was saved.
    * @throws StageError when it cannot begin like that; what is on the stage then is no moment anybody asked for.
    */
-  async begin(from: Moment | SaveFile = {}, players = 1): Promise<void> {
+  async begin(from: Moment | SaveFile = {}, players = 1, place: Pick<Moment, 'map' | 'at'> = {}): Promise<void> {
     this.seat(players)
-    if ('record' in from) await this.goOnFrom(from)
+    if ('record' in from) await (place.map || place.at ? this.goOnElsewhere(from, place) : this.goOnFrom(from))
     else if (Object.keys(from).some((key) => key !== 'map')) await this.beginAt(from)
     else await this.beginAnew(from.map)
   }
@@ -87,6 +88,21 @@ export class Stage {
     momentAsSave(project, moment, engine.localPlayerId)
     const at = moment.at ?? (await this.wayIn(moment.map))
     await this.goOnFrom(momentAsSave(project, { ...moment, at }, engine.localPlayerId))
+    this.expectHeroAt(at)
+  }
+
+  private async goOnElsewhere(file: SaveFile, place: Pick<Moment, 'map' | 'at'>): Promise<void> {
+    const { startup, maps } = this.project
+    const here = file.record.players[file.playerId ?? this.engine.localPlayerId]?.mapId ?? startup.initialMapId
+    const mapId = place.map ?? here
+    knownIn('map', maps, mapId)
+    if (mapId === here && !place.at) return this.goOnFrom(file)
+    const at = place.at ?? (await this.wayIn(mapId))
+    await this.goOnFrom(savedElsewhere(file, mapId, at))
+    this.expectHeroAt(at)
+  }
+
+  private expectHeroAt(at: NonNullable<Moment['at']>): void {
     const hero = this.ownHero()
     if (hero?.x === at.x && hero.y === at.y) return
     const instead = hero ? `; they came in at ${hero.x},${hero.y} instead` : ''

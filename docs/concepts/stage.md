@@ -26,7 +26,7 @@ Since Excalibur draws with another half of its code than on the screen, the two 
 
 ## A moment of the story
 
-`begin` takes what has come true (`Moment`: map, tile, flags, bag, gold), or a save, or nothing for a new game. A moment becomes a save file (`momentAsSave`) and is loaded like one, so who is there and which gate is open is decided by the same rules as in a game somebody saved. What does not fit is refused with what there is instead: a save forgives an unknown name, a tool must not.
+`begin` takes what has come true (`Moment`: map, tile, flags, bag, gold), or a save, or nothing for a new game. A moment becomes a save file (`momentAsSave`) and is loaded like one, so who is there and which gate is open is decided by the same rules as in a game somebody saved. A save can be begun at another `place`: the same moment on another map, for all who play. What does not fit is refused with what there is instead: a save forgives an unknown name, a tool must not.
 
 ## A place in letters
 
