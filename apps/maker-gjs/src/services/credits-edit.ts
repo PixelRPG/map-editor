@@ -1,4 +1,12 @@
-import { type CreditEntry, type CreditRole, editedLike, isHttpUrl } from '@pixelrpg/engine'
+import {
+  type CreditEntry,
+  type CreditRole,
+  DRAWN_WITH_AI,
+  editedLike,
+  isHttpUrl,
+  resolveText,
+  type SpriteSetData,
+} from '@pixelrpg/engine'
 
 import type { ProjectStore } from './project-store.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -73,6 +81,30 @@ export function newCreditId(list: readonly CreditEntry[], random: () => number =
 
 export function addCredit(list: readonly CreditEntry[], entry: CreditEntry): CreditEntry[] {
   return [...list, entry]
+}
+
+/** In the properties of the game: it had the line once, so whoever deletes it does not get it back. */
+const AI_WAS_NAMED = `credited.${DRAWN_WITH_AI.id}`
+
+/** The slice of the `ProjectStore` a model is named through. */
+type AiCreditStore = CreditStore & Pick<ProjectStore, 'editProjectProperties'>
+
+/**
+ * Names in the credits that a language model drew pictures, for a sheet that does not say itself who made it.
+ * Once in a game: the line belongs to the person then, who may reword or delete it. It has no licence, for
+ * nobody wrote one down. Answers whether the line is new.
+ */
+export function creditAi(
+  store: AiCreditStore,
+  sheet: Pick<SpriteSetData, 'properties'> | undefined,
+  language: string,
+): boolean {
+  const { id, words } = DRAWN_WITH_AI
+  const { credits = [], properties = {} } = store.data ?? {}
+  if (sheet?.properties?.author || properties[AI_WAS_NAMED] || credits.some((one) => one.id === id)) return false
+  store.setCredits(addCredit(credits, { id, role: 'art', name: resolveText({ ...words }, language, 'en') }))
+  store.editProjectProperties({ [AI_WAS_NAMED]: true })
+  return true
 }
 
 /**

@@ -26,7 +26,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared |
 | `draw` | one step on a paper, and what became of it |
 | `make_set` | the 12 steps of a walk out of three views, a figure with raised arms on the legs of its own walk, or the 47 pieces of a ground out of two |
-| `keep_picture` | a walk becomes a figure, a ground a brush, a picture of several tiles one that is painted as a whole, anything else a picture on a sheet; without `sheet` they go where the maker puts them, a picture of several tiles to "Own large drawings" (`keepPiece`, `own-pieces.ts`); with `figure`, more pictures for a figure of the game; with `instead_of`, the new look of a picture there is |
+| `keep_picture` | a walk becomes a figure, a ground a brush, a picture of several tiles one that is painted as a whole, anything else a picture on a sheet; without `sheet` they go where the maker puts them, a picture of several tiles to "Own large drawings" (`keepPiece`, `own-pieces.ts`); `solid` names some tiles where not all are in the way (`solid-tiles.ts`); with `figure`, more pictures for a figure of the game; with `instead_of`, the new look of a picture there is |
 
 `draw` does its fields in a fixed order, whatever the order in the call (`STEP_KEYS`): letters first, then what is painted with them, turns last.
 
@@ -109,6 +109,7 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **A letter nobody explained is the one that was shown.** Where it stands on two grounds, somebody moved it, and the call is refused with the question what it is.
 - **By what a thing is, not by layers** (`map-canvas.ts`). A ground goes where the map has it, else on the lowest layer, and whatever lay above it on the ground goes. What one sees the ground through, a fern or a fence, never goes into the cells of the lowest layer: the eraser takes a cell as a whole, and the ground would go with it. A picture of several tiles stands at the height of the hero with its upper rows above them, as with the pencil of the maker, and takes away the whole of what stood there: half a tree is worse than none. A map without a layer above the hero gets one, and a sheet the map does not have yet comes with its first tile (`palette.ts`). Edges and floors are up to the planner of the engine.
 - **A picture of several tiles is painted by its name**, `"Apple tree"`, and no two of a sheet should share one: `look_at_pictures` lists them with their size. The starter's sheet has a name for each of its 98 (`scripts/roguelike-pieces.mjs`), and people find them by it in the search, in the language of the app (`shipped-picture-names.ts`).
+- **Trees of one change may overlap, in any order** (`strokes.ts`): what stands lower on the map is in front. That is so for large pictures one sees something through; walls and houses keep the place they were written in, and so does all else. A tree may begin above the map and is cut at the edge. Crowns that grow into each other lie on one tile of a layer where the layers above the hero are all taken, the nearest on top (`layCrown` in `map-canvas.ts`); two trunks cannot, and the answer names the tree that made room.
 - **A wall stays behind what is painted on it**: a shelf, a window, an arch. That picture gets a layer in front of the wall, one the map has or a new one, and `nothing` takes it away without the wall. A wall is what its sheet calls `wall` and nothing besides, for a window or a portrait has a second word; or a picture of several tiles without holes that goes on beside itself, as one the assistant drew. Only a wall takes the place of a wall.
 - **Heights are told.** The answer names what still stands above a painted ground and what one walks behind (`painted-words.ts`), and who is in a wall now (`in-the-way.ts`).
 - **Every place is told in both ways**, `row 3-8 column 4-11 (4,3 to 11,8)`, because a model mixes them up. A place beyond the map that would be on it the other way round is asked about.
@@ -175,7 +176,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 
 ## What we hold to
 
-- **The answer is the feedback.** Letters with rulers, the colours, the size beside the hero, how it stands out from the ground, and what may be wrong. With pictures also the grid, the look on the ground of the game beside the hero, and with `on_map` a place on a real map ([`stage.md`](stage.md)). No second call to see what the first one did.
+- **The answer is the feedback.** Letters with rulers, the colours, the size beside the hero, how it stands out from the ground, and what may be wrong. With pictures also the grid, the look on the ground of the game beside the hero, and with `on_map` a place on a real map, in the light of that map ([`stage.md`](stage.md)). No second call to see what the first one did.
 - **Hints are about the last step.** At most three, and only what that step brought; `look_at_pictures` tells all. A hint is no fault: a white pixel may be a glint.
 - **One letter is one colour in all views**, so front, side and back are read and changed together. What lies underneath is shown in the same letters.
 - **For a figure the answer says where the game sees head, hand and feet**, for a sword and a hat go there. The engine asks the picture each time (`services/figure-points.ts`). A wrong guess is mended by drawing, or said with `points` in `draw`: `{"down":{"hand":"row 11 column 3"}}`, and `"guess"` gives it back. It is a step like the others, goes along into the walk and into the new sheet (`SpriteSetData.points`), and undo takes it back. The answer then also shows all sides with a stick in the hand and a hat on.
@@ -204,7 +205,8 @@ The better answer comes later: the open app takes the picture over the bus and k
 | One writer at a time: a game that is open in the app is not changed from outside | landed |
 | Pictures for a figure while the game is open in the app, with Undo there | landed (`services/figure-door.ts`) |
 | The same for all other changes, and an assistant that draws beside a person | planned |
-| The credits say that a model helped | planned |
+| The credits say that a model helped: for a sheet that does not say who made it, without a licence | landed (`creditAi` in `services/credits-edit.ts`). Once in a game: who rewords or deletes the line is not given it again |
+| The same for a picture that takes the place of another one, and for more pictures of a figure | planned |
 | In the installed app, with a switch | planned; the program is built and not shipped |
 | Reading a whole game (`look_at_game`) and a map at any moment of its story (`look_at_place`) | landed |
 | Playing (`play`), with one hero | landed |

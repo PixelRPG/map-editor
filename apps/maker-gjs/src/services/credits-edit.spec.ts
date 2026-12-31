@@ -1,8 +1,9 @@
-import type { CreditEntry, GameProjectData } from '@pixelrpg/engine'
+import { type CreditEntry, creditName, type GameProjectData } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
 import {
   addCredit,
+  creditAi,
   creditDraftProblems,
   creditFromDraft,
   draftOfCredit,
@@ -103,6 +104,50 @@ export default async () => {
       const later = { ...b, id: 'later' }
       expect(restoreCredit([b, later], a, 0)).toStrictEqual([a, b, later])
       expect(restoreCredit([], b, 1)).toStrictEqual([b])
+    })
+  })
+
+  await describe('creditAi', async () => {
+    const storeWith = (credits: CreditEntry[]) => {
+      const data: Pick<GameProjectData, 'credits' | 'properties'> = { credits, properties: { author: 'Mina' } }
+      return {
+        data: data as GameProjectData,
+        setCredits(next: readonly CreditEntry[]) {
+          data.credits = [...next]
+        },
+        editProjectProperties(more: NonNullable<GameProjectData['properties']>) {
+          data.properties = { ...data.properties, ...more }
+        },
+      }
+    }
+
+    await it('adds one line without a licence, in the language of the app, and the player reads their own', async () => {
+      const store = storeWith([a])
+      expect(creditAi(store, {}, 'de')).toBe(true)
+      const line = { id: 'drawn-with-ai', role: 'art' as const, name: 'Bilder, gezeichnet mit einer KI' }
+      expect(store.data.credits).toStrictEqual([a, line])
+      expect(creditName(line)).toStrictEqual({ en: 'Pictures drawn with an AI', de: 'Bilder, gezeichnet mit einer KI' })
+      expect(creditAi(store, {}, 'de')).toBe(false)
+      expect(store.data.properties?.author).toBe('Mina')
+    })
+
+    await it('does not bring the line back to who deleted or reworded it', async () => {
+      const store = storeWith([a])
+      creditAi(store, {}, 'en')
+      const [, line] = store.data.credits ?? []
+      const reworded = [a, { ...line, name: 'Mina and her robot', license: 'CC0' }]
+      store.setCredits(reworded)
+      expect(creditAi(store, {}, 'en')).toBe(false)
+      expect(store.data.credits).toStrictEqual(reworded)
+      store.setCredits([a])
+      expect(creditAi(store, {}, 'en')).toBe(false)
+      expect(store.data.credits).toStrictEqual([a])
+    })
+
+    await it('adds nothing for a sheet that says who made it', async () => {
+      const store = storeWith([a])
+      expect(creditAi(store, { properties: { author: 'Mina' } }, 'en')).toBe(false)
+      expect(store.data.credits).toStrictEqual([a])
     })
   })
 

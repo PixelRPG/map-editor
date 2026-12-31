@@ -82,12 +82,23 @@ export const SHIPPED_CREDITS: Readonly<Record<string, InBoth>> = {
   },
 }
 
+/** The line for pictures a language model drew for this very game. */
+export const DRAWN_WITH_AI = {
+  id: 'drawn-with-ai',
+  words: { en: 'Pictures drawn with an AI', de: 'Bilder, gezeichnet mit einer KI' } satisfies InBoth,
+} as const
+
+const wordsOf = (id: string): InBoth | undefined => {
+  if (id === DRAWN_WITH_AI.id) return DRAWN_WITH_AI.words
+  return Object.hasOwn(SHIPPED_CREDITS, id) ? SHIPPED_CREDITS[id] : undefined
+}
+
 /**
  * The name of `entry` in every language there is. A game keeps the name in the
  * language it was made in, and whoever plays may read another one. Words
  * somebody wrote themselves stay as they are.
  */
 export function creditName({ id, name }: Pick<CreditEntry, 'id' | 'name'>): LocalizedText {
-  const words = Object.hasOwn(SHIPPED_CREDITS, id) ? SHIPPED_CREDITS[id] : undefined
+  const words = wordsOf(id)
   return words && (words.en === name || words.de === name) ? { ...words } : name
 }

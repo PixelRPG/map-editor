@@ -419,6 +419,51 @@ export default async () => {
         expect(again.store.resource?.spriteSets.size).toBe(sheets)
       })
 
+      await it('is in the way only on the tiles one names: the pillars of an arch', async () => {
+        const folder = harvestCopy()
+        const bench = await benchAt(folder)
+        const arch = { paper: 'arch', size: '48x48', shapes: [{ colour: 'grey 3', fill: 'box row 0-47 column 0-47' }] }
+        await callTool(bench, 'draw', arch)
+        const keep = (solid: unknown) => textOf(bench, 'keep_picture', { paper: 'arch', name: 'Arch', solid })
+        expect(await keep('row 0 column 1')).toContain('row 0 is above the hero, who walks behind there')
+        expect(await keep('row 2 column 0 3')).toContain('names row 2 column 3, and this picture has rows 0 to 2 and')
+        await keep('row 1 column 0 row 2 column 0 2')
+        const sprites = (await (await benchAt(folder)).sheet('own-pieces'))?.data?.sprites ?? []
+        expect(sprites.flatMap(({ col, row, solid }) => (solid ? [[row, col]] : []))).toStrictEqual([
+          [1, 0],
+          [2, 0],
+          [2, 2],
+        ])
+      })
+
+      await it('is named in the credits once, without a licence, where the sheet does not say who made it', async () => {
+        const folder = harvestCopy()
+        const bench = await benchAt(folder)
+        await callTool(bench, 'draw', { paper: 'cup', colours: COLOURS, rows: FACE })
+        const before = bench.store.credits()
+        const keep = (more: object) => textOf(bench, 'keep_picture', { paper: 'cup', name: 'Cup', ...more })
+        expect((await keep({ sheet: 'garden' })).includes('credits')).toBe(false)
+        expect(bench.store.credits()).toStrictEqual(before)
+        expect(await keep({})).toContain('no licence: none is written down')
+        expect((await keep({})).includes('credits')).toBe(false)
+        const after = (await benchAt(folder)).store.credits()
+        expect(after.slice(0, -1)).toStrictEqual(before)
+        // Its words are in the language of the app.
+        const { name = '', ...line } = after.at(-1) ?? {}
+        expect(line).toStrictEqual({ id: 'drawn-with-ai', role: 'art' })
+        expect(/\b(AI|KI)\b/.test(name)).toBe(true)
+        // Deleted by the person, it stays away, also from another sheet and after the game was opened anew.
+        const later = await benchAt(folder)
+        await later.game.change(async () => later.store.setCredits(before))
+        await callTool(later, 'draw', {
+          paper: 'wall',
+          size: '32x32',
+          shapes: [{ colour: 'grey 3', fill: 'box row 0-31 column 0-31' }],
+        })
+        expect((await textOf(later, 'keep_picture', { paper: 'wall', name: 'Wall' })).includes('credits')).toBe(false)
+        expect((await benchAt(folder)).store.credits()).toStrictEqual(before)
+      })
+
       await it('goes as a whole on a sheet that is there, beside the one before if there is room', async () => {
         const folder = harvestCopy()
         const bench = await benchAt(folder)
@@ -471,7 +516,8 @@ export default async () => {
         await callTool(bench, 'draw', { paper: 'cup', colours: COLOURS, rows: FACE })
         await callTool(bench, 'draw', FIGURE)
         expect(await textOf(bench, 'keep_picture', { paper: 'cup', name: 'Cup' })).toBe(
-          'In the game now: "Cup" as own-drawings#0.',
+          'In the game now: "Cup" as own-drawings#0. The credits of the game say from now on that ' +
+            'pictures are drawn with an AI, and no licence: none is written down.',
         )
         expect(await textOf(bench, 'keep_picture', { paper: 'box', name: 'Box' })).toBe(
           'In the game now: "Box down" as own-drawings#1, "Box up" as own-drawings#2, "Box left" as own-drawings#3.',
