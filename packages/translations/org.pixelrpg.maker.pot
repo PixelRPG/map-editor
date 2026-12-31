@@ -312,12 +312,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
-msgid "%d more gate is like that."
-msgid_plural "%d more gates are like that."
-msgstr[0] ""
-msgstr[1] ""
-
-#, javascript-format
 msgid "%d more has no round to walk yet"
 msgid_plural "%d more have no round to walk yet"
 msgstr[0] ""
@@ -958,6 +952,10 @@ msgstr ""
 msgid "%s: it asks for somebody who is gone"
 msgstr ""
 
+#, javascript-format
+msgid "%s: it leads beyond the edge of a map"
+msgstr ""
+
 #. Translators: %s is the name of a thing, a scene or a task that asks whether the player has enough coins.
 #, javascript-format
 msgid "%s: it waits for coins, but there are none"
@@ -965,6 +963,10 @@ msgstr ""
 
 #, javascript-format
 msgid "%s: it waits for somebody who is on no map"
+msgstr ""
+
+#, javascript-format
+msgid "%s: it waits for something that never happens"
 msgstr ""
 
 #. Translators: %s is the name of a thing, a scene or a task, %d how many people play together, 2 or more.
@@ -1093,7 +1095,7 @@ msgstr ""
 msgid "A square patch and four corner pieces."
 msgstr ""
 
-msgid "A step in it is about a thing that was removed. The game skips that step."
+msgid "A step in it needs something that was removed. The game skips that step."
 msgstr ""
 
 msgid "A sword or tool to pick up. In the hand it makes your hero stronger."
@@ -4848,6 +4850,11 @@ msgstr ""
 msgid "No start map"
 msgstr ""
 
+#. Translators: %s is something the game remembers, like “Bridge is up”.
+#, javascript-format
+msgid "No step in the game remembers “%s”. Add one that does, or pick something else there."
+msgstr ""
+
 #. * The way in words, or that there is none yet.
 msgid "No steps yet"
 msgstr ""
@@ -5332,7 +5339,7 @@ msgid "On %s. It starts by itself and goes to the same map, where it starts agai
 msgstr ""
 
 #, javascript-format
-msgid "On %s. One alone cannot do both. Let more play under Rules, or let the gate stay open."
+msgid "On %s. One alone cannot do both. Let more play under Rules, or let it stay open."
 msgstr ""
 
 #, javascript-format
@@ -7508,6 +7515,9 @@ msgstr ""
 msgid "The hero walks over what lies below, even over water or a wall."
 msgstr ""
 
+msgid "The hero would be gone there. Choose again where it leads."
+msgstr ""
+
 msgid "The languages your game's words are written in."
 msgstr ""
 
@@ -7813,7 +7823,7 @@ msgstr ""
 msgid "These words stay as they are, on to the next text"
 msgstr ""
 
-msgid "They are on different maps, and all who share a screen go through a door together. Let the gate stay open."
+msgid "They are on different maps, and all who share a screen go through a door together. Let it stay open."
 msgstr ""
 
 msgid "They made"
@@ -9773,12 +9783,12 @@ msgstr ""
 msgid "“%1$s” is not true"
 msgstr ""
 
-#. Translators: %1$s is a gate, %2$s is the plate one stands on to open it.
+#. Translators: %1$s is a gate or a door, %2$s is the plate one stands on to open it.
 #, javascript-format
 msgid "“%1$s” is only open while somebody stands on “%2$s”"
 msgstr ""
 
-#. Translators: %1$s is a gate, %2$s is the plate one stands on to open it.
+#. Translators: %1$s is a gate or a door, %2$s is the plate one stands on to open it.
 #, javascript-format
 msgid "“%1$s” is too far from “%2$s”"
 msgstr ""

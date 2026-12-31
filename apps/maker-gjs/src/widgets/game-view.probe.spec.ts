@@ -73,6 +73,16 @@ export default async () => {
       expect(isGone).toBe(true)
     })
 
+    await it('shows an unused item with its picture, which may come later', async () => {
+      const { seen, staysThere } = probe.pictureOfUnusedItem()
+      const none = 'package-x-generic-symbolic'
+      expect(seen).toStrictEqual([
+        [none, none],
+        ['its own', none],
+      ])
+      expect(staysThere).toBe(true)
+    })
+
     await it('leaves a map and an entry that did not open where they are, and drops them once they open', async () => {
       const map = 'The map “Cave” did not open'
       const [part, button] = ['“swimming” is switched off', 'Turn on “swimming”']

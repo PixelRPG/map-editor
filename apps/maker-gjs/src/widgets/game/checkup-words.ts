@@ -97,9 +97,7 @@ function noEnd(fact: Extract<CheckupFact, { kind: 'no-end' }>): string {
 /** Where the gate is, why nobody gets through it, and what to do. */
 function heldGateWords(fact: Extract<CheckupFact, { kind: 'held-gate' }>): string {
   if (fact.why === 'elsewhere') {
-    return _(
-      'They are on different maps, and all who share a screen go through a door together. Let the gate stay open.',
-    )
+    return _('They are on different maps, and all who share a screen go through a door together. Let it stay open.')
   }
   if (fact.why === 'too-far') {
     return _('On %s. Two at one screen cannot go so far apart. Put them closer together.').replace(
@@ -108,7 +106,7 @@ function heldGateWords(fact: Extract<CheckupFact, { kind: 'held-gate' }>): strin
     )
   }
   if (fact.players === 1) {
-    return _('On %s. One alone cannot do both. Let more play under Rules, or let the gate stay open.').replace(
+    return _('On %s. One alone cannot do both. Let more play under Rules, or let it stay open.').replace(
       '%s',
       () => fact.mapName,
     )
@@ -562,6 +560,24 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
       }
     }
+    case 'waits-in-vain': {
+      // Translators: %s is something the game remembers, like “Bridge is up”.
+      const what = _('No step in the game remembers “%s”. Add one that does, or pick something else there.')
+      const more = ngettext('%d more place is like that.', '%d more places are like that.', fact.others)
+      const subtitle = what.replace('%s', () => fact.flagName)
+      return {
+        title: _('%s: it waits for something that never happens').replace('%s', () => usageTitle(fact.owner)),
+        subtitle: fact.others > 0 ? `${subtitle} ${more.replace('%d', String(fact.others))}` : subtitle,
+      }
+    }
+    case 'leads-beyond': {
+      const what = _('The hero would be gone there. Choose again where it leads.')
+      const more = ngettext('%d more place is like that.', '%d more places are like that.', fact.others)
+      return {
+        title: _('%s: it leads beyond the edge of a map').replace('%s', () => usageTitle(fact.owner)),
+        subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
+      }
+    }
     case 'asks-for-too-many': {
       const what =
         fact.players === 1
@@ -596,7 +612,7 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
       }
     }
     case 'needs-gone-thing': {
-      const what = _('A step in it is about a thing that was removed. The game skips that step.')
+      const what = _('A step in it needs something that was removed. The game skips that step.')
       const more = ngettext('%d more place is like that.', '%d more places are like that.', fact.others)
       return {
         title: _('%s: something it needs is gone').replace('%s', () => usageTitle(fact.owner)),
@@ -682,14 +698,14 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: waitsInVain(fact.waits),
       }
     case 'held-gate': {
-      const more = ngettext('%d more gate is like that.', '%d more gates are like that.', fact.others)
+      const more = ngettext('%d more thing is like that.', '%d more things are like that.', fact.others)
       const what = heldGateWords(fact)
       return {
         title:
           fact.why === 'too-far'
-            ? // Translators: %1$s is a gate, %2$s is the plate one stands on to open it.
+            ? // Translators: %1$s is a gate or a door, %2$s is the plate one stands on to open it.
               fillPlaceholders(_('“%1$s” is too far from “%2$s”'), fact.gateName, fact.plateName)
-            : // Translators: %1$s is a gate, %2$s is the plate one stands on to open it.
+            : // Translators: %1$s is a gate or a door, %2$s is the plate one stands on to open it.
               fillPlaceholders(_('“%1$s” is only open while somebody stands on “%2$s”'), fact.gateName, fact.plateName),
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
       }

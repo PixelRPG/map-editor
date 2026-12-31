@@ -59,17 +59,27 @@ export function asksInVain(
   inGame: readonly ListsInGame[],
   isMissing: (itemId: string) => boolean,
 ): Map<string, readonly Asker[]> {
-  const isMissed = (leaf: ConditionLeaf) => 'itemId' in leaf && isMissing(leaf.itemId)
+  return waitInVain(inGame, (leaf) => ('itemId' in leaf && isMissing(leaf.itemId) ? leaf.itemId : null))
+}
 
+/**
+ * Who waits for good for something that never comes, by what `missed` calls it; each place once.
+ * `missed` says `null` of whatever can come true. What another answer can open is left out.
+ */
+export function waitInVain(
+  inGame: readonly ListsInGame[],
+  missed: (leaf: ConditionLeaf) => string | null,
+): Map<string, readonly Asker[]> {
   const askers = new Map<string, Map<string, Asker>>()
   const ask = (condition: Condition, place: UsagePlace, row: LinkRow): void => {
-    if (conditionCan(condition, (leaf) => !isMissed(leaf))) return
+    if (conditionCan(condition, (leaf) => missed(leaf) === null)) return
     for (const leaf of conditionLeaves(condition)) {
-      if (!('itemId' in leaf) || !isMissed(leaf)) continue
-      const places = askers.get(leaf.itemId) ?? new Map<string, Asker>()
+      const what = missed(leaf)
+      if (what === null) continue
+      const places = askers.get(what) ?? new Map<string, Asker>()
       const key = JSON.stringify(place)
       if (!places.has(key)) places.set(key, { place, row })
-      askers.set(leaf.itemId, places)
+      askers.set(what, places)
     }
   }
   const visit = (place: UsagePlace, list: readonly ActionData[], path: readonly PathStep[] = []): void => {
@@ -84,5 +94,5 @@ export function asksInVain(
       ask(when, place, state === null ? { kind: 'presence' } : { kind: 'state', state })
     for (const list of lists) visit(place, list)
   }
-  return new Map([...askers].map(([itemId, places]) => [itemId, [...places.values()]]))
+  return new Map([...askers].map(([what, places]) => [what, [...places.values()]]))
 }
