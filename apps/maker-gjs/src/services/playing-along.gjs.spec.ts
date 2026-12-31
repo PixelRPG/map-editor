@@ -2,15 +2,18 @@ import GObject from '@girs/gobject-2.0'
 import { describe, expect, it } from '@gjsify/unit'
 import { RETURN_MS } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
-import { SignalScope } from '@pixelrpg/gjs'
+import { SignalScope } from '@pixelrpg/gjs/signal-scope'
 
 import { PlayingAlong, type PlayingAlongHost } from './playing-along.ts'
 import type { GuestStage, KeptPlace, PlaceNow, RunTarget } from './run-guest.ts'
 
-const Page = GObject.registerClass(
-  { GTypeName: 'PlayingAlongSpecPage', Signals: { left: {}, again: {}, 'run-selected': {} } },
-  class extends GObject.Object {},
-)
+/** A page with the signals of the real ones. Made on GJS only: Node has no GObject. */
+const definePage = () =>
+  GObject.registerClass(
+    { GTypeName: 'PlayingAlongSpecPage', Signals: { left: {}, again: {}, 'run-selected': {} } },
+    class extends GObject.Object {},
+  )
+let Page: ReturnType<typeof definePage>
 
 const placeOf = (heardAt: number): KeptPlace => ({ code: 'k7m2p9qr', who: 'Mia', ticket: 't', heardAt })
 const targetOf = (code: string): RunTarget => ({
@@ -89,6 +92,12 @@ function setUp({ view = 'welcome', isGameOpen = false, place = null as KeptPlace
 
 export default async () => {
   await describe('PlayingAlong', async () => {
+    if (typeof (globalThis as { imports?: unknown }).imports === 'undefined') {
+      await it.skip('needs GJS: the signals of the two pages')
+      return
+    }
+    Page = definePage()
+
     await it('closes the open game before anybody knocks', async () => {
       const { playing, log, knocks } = setUp({ view: 'world', isGameOpen: true })
       expect(await playing.go(targetOf('a'))).toBe(true)
