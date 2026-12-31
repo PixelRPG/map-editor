@@ -162,6 +162,11 @@ export interface ComponentRefOptions {
   drawPicture?: (parent: Gtk.Widget, onDrawn: (pick: Picture, sheet: GdkSpriteSetResource) => void) => void
   /** Draw on a picture the project has. */
   drawOnPicture?: DrawingOn
+  /** Draw on a figure the game has, all of its sides and steps. Without it the pencil at a figure is left out. */
+  drawFigure?: {
+    fits(sheet: SpriteSetData | null | undefined): boolean
+    open(parent: Gtk.Widget, figure: { readonly spriteSetId: string; readonly name: string }): void
+  }
   /** How large those pictures stand in the game, for the row below it. */
   pictureSizes?: PictureSizes
   /** Where the hand and the head of a figure are, for the row below that. */

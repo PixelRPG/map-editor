@@ -316,6 +316,7 @@ export class CastView extends Adw.Bin {
           ),
         ),
       placeOnMap: () => this._placeActiveOnMap(),
+      drawFigure: () => this._drawActive(),
       addAnimation: () => this._presentAnimationDialog(null),
       editAnimation: (animId) => this._presentAnimationDialog(animId),
       clearAnimation: (animId) => this._clearAnimation(animId),
@@ -663,6 +664,11 @@ export class CastView extends Adw.Bin {
     return this._spriteSetsById.get(character.spriteSetId) ?? null
   }
 
+  private _drawActive(): void {
+    const character = this._currentCharacter()
+    if (character) this._onGetRefOptions?.().drawFigure?.open(this, character)
+  }
+
   /** Run `apply` with the active character's id, if the roster has one. */
   private _withActiveCharacter(apply: (charId: string) => void): void {
     if (this._activeCharacterId) apply(this._activeCharacterId)
@@ -699,6 +705,7 @@ export class CastView extends Adw.Bin {
       sheets: this._sheets,
       appearanceUsage: countSheetUsers(this._characters, character.spriteSetId),
       canCarry: this._onAskCanCarry?.(character.id) ?? false,
+      canDraw: this._onGetRefOptions?.().drawFigure?.fits(this._activeSpriteSet()?.data) ?? false,
     })
 
     if (entity) {

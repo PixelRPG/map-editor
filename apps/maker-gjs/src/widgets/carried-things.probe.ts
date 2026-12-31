@@ -1,6 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
+import type { GameProjectData } from '@pixelrpg/engine'
 
 import { openGame } from './every-page.probe.ts'
 
@@ -16,9 +17,15 @@ function switchesIn(root: Gtk.Widget | null | undefined): Adw.SwitchRow[] {
   return found
 }
 
+/** The list needs a loose thing that is not carried yet, whatever the game itself does. */
+function signStays({ entityLibrary = [] }: GameProjectData): void {
+  const sign = entityLibrary.find(({ id }) => id === 'garden-sign')
+  if (sign) sign.components = sign.components.filter(({ type }) => type !== 'carriable')
+}
+
 /** Presses the switches of the list, and says after each step what the game carries and what the list shows. */
 export async function throughTheList() {
-  const { window, parts, act, close } = await openGame(undefined, undefined, false)
+  const { window, parts, act, close } = await openGame(undefined, signStays, false)
   try {
     act('carried-things')
     const rows = () => switchesIn(window.get_visible_dialog())

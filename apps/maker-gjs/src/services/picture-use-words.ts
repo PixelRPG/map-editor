@@ -20,6 +20,13 @@ export function useWords({ maps, times, things, items }: Omit<PictureUse, 'choic
   return places.length > 0 ? places.join(' · ') : _('Not in use yet')
 }
 
+/** Who changes with the picture, nothing for one alone: "Seen on: Child, Robin". */
+export function seenOn(names: readonly string[]): string | undefined {
+  if (names.length < 2) return undefined
+  // Translators: who wears the clothes or has the look one is about to change: "Seen on: Child, Robin".
+  return _('Seen on: %s').replace('%s', () => names.join(', '))
+}
+
 /**
  * Why somebody is asked before a picture changes everywhere: how often there is one. `isOnGround`: they came from
  * the ground of the open map, so where it is on one map only, it is on this one.

@@ -3,8 +3,8 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, vec } from 'excalibur'
 import { child } from '../../../../scripts/browser/harvest-child.mjs'
-import { company, FIRST, walkNear } from '../../../../scripts/browser/harvest-company.mjs'
-import { frames, keyboard, look, mapOf, type PlayedPage, until } from '../../../../scripts/browser/player.mjs'
+import { company, FIRST, shareTheKeyboard, walkNear } from '../../../../scripts/browser/harvest-company.mjs'
+import { frames, keyboard, look, mapOf, pageOf, type PlayedPage, until } from '../../../../scripts/browser/player.mjs'
 import { NpcRouteComponent, PlacementIdComponent, TileTransformComponent } from '../components/index.ts'
 import { madeUpLine } from '../play-line/made-up-line.fixture.ts'
 import { EngineEvent } from '../types/index.ts'
@@ -101,6 +101,41 @@ export default async () => {
         await mia.talk('plum', 'carrot')
         expect(isGone).toBe(true)
         expect((await look(page))?.flags['plum-riddle']).toBe(true)
+      },
+      PATIENT,
+    )
+    await it(
+      'asks again when the other one at this keyboard found something in that moment, and all look there',
+      async () => {
+        const { page, find, scene } = await harvestPage(2)
+        let press = async () => {}
+        const keyDown = async (code: string) => {
+          if (code === 'KeyF') await press()
+          await page.keyDown(code)
+        }
+        const players = await shareTheKeyboard({ ...page, keyDown })
+        const handsOf = ({ turn }: { turn: string | null }) =>
+          (players.find(({ who }) => who === turn) ?? players[0]).hands
+        const place = { mapId: null, met: new Set<string>() }
+        const [mia, ben] = await Promise.all(
+          players.map(({ who, hands }) => child(pageOf(page, who), nothing, hands, { handsOf, place })),
+        )
+        await mia.settle()
+        await mia.go('village')
+        await until(page, 'both in the village', () => find(FIRST) && find(SECOND))
+        await ben.walkOnto(24, 16)
+        const mayor = scene().entities.find((one) => one.get(PlacementIdComponent)?.id === 'p-mayor') as Actor
+        Object.assign(mayor.get(NpcRouteComponent) ?? {}, { behavior: 'still' })
+        press = async () => {
+          press = async () => {}
+          await players[1].hands.steer(['ArrowDown'])
+          await frames(page, 2)
+          await players[1].hands.stop(['ArrowDown'])
+          await players[1].hands.act()
+        }
+        await mia.talk('mayor')
+        const run = await look(page)
+        expect([run?.flags['tub-open'], run?.players[FIRST].talkedTo?.includes('mayor')]).toStrictEqual([true, true])
       },
       PATIENT,
     )

@@ -248,6 +248,24 @@ export default async () => {
       )
 
       await it(
+        'draws on a figure of the Library, in all of its steps, and says once that a step has no room',
+        async () => {
+          expect(await probe.drawOnFigure()).toStrictEqual({
+            inSteps: [RED, RED, RED],
+            quiet: null,
+            top: [RED],
+            said: 'The steps have no room up there.',
+            saidAgain: null,
+            undone: false,
+            isStepAlone: true,
+            isMirrored: [RED, RED],
+            isNoted: true,
+          })
+        },
+        LIMIT,
+      )
+
+      await it(
         'draws a new picture of one tile or of four to paint with, and keeps both',
         async () => {
           expect(await probe.drawForMap()).toStrictEqual({
@@ -261,6 +279,6 @@ export default async () => {
         LIMIT,
       )
     },
-    16 * LIMIT,
+    17 * LIMIT,
   )
 }
