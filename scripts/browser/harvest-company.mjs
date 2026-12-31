@@ -9,6 +9,8 @@ import { frames, keyboard, look, mapOf, pageOf, until } from './player.mjs'
 export const [FIRST, SECOND] = ['local', 'player-2']
 /** So near to whoever leads the way will do, in tiles. */
 const BESIDE = 2
+/** So many tiles a hero goes on at most on a slow device, until the word to stop is there. */
+const GOES_ON = 2
 
 /** Without whoever is away at another device: they can do nothing. */
 const SEATED =
@@ -41,9 +43,18 @@ export async function walkNear(player, whereTo, isOver, place) {
   }
 }
 
-function wayTo({ feet, playerTile }, to, { open }, closed) {
+function wayTo({ feet, playerTile }, to, { open }, { walls, goOff }) {
   const isNear = (x, y) => Math.abs(x - to.x) + Math.abs(y - to.y) <= BESIDE
-  const isOpen = (x, y) => open[y]?.[x] === '.' && !closed.has(`${x},${y}`)
+  const isFree = (x, y) => open[y]?.[x] === '.' && !walls.has(`${x},${y}`)
+  /** Nor straight at what goes off: whoever stops one tile before a door may be through it by then. */
+  const isOpen = (x, y, fromX, fromY) => {
+    for (let on = 0; on <= GOES_ON; on++) {
+      const [nextX, nextY] = [x + on * (x - fromX), y + on * (y - fromY)]
+      if (!isFree(nextX, nextY)) return on > 0
+      if (goOff.has(`${nextX},${nextY}`)) return false
+    }
+    return true
+  }
   const next = findWay([playerTile.x, playerTile.y], isNear, isOpen)?.[0]
   if (!next) return null
   const [dx, dy] = [next[0] + 0.5 - feet.x, next[1] + 0.5 - feet.y]

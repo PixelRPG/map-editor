@@ -31,6 +31,8 @@ export interface KeyboardHands extends Hands {
 
 export function keyboard(page: PlayedPage, half?: 'left' | 'right'): KeyboardHands
 export function look(page: PlayedPage): Promise<RuntimeSnapshot | null>
+/** The map the hero of that page is on. */
+export function mapOf(run: RuntimeSnapshot | null): string | undefined
 /** Wait until `is` holds for the run. */
 export function until(page: PlayedPage, what: string, is: (run: RuntimeSnapshot) => unknown): Promise<RuntimeSnapshot>
 export function frames(page: PlayedPage, count: number): Promise<void>

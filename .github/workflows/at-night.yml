@@ -25,7 +25,7 @@ on:
         description: 'Random games: for how many minutes'
         default: '25'
       first:
-        description: 'Random games: the first seed (empty: from the number of the run)'
+        description: 'Random games: the first seed; over a real line: the seed (empty: from the number of the run)'
         default: ''
       times:
         description: 'Browsers: how often'
@@ -234,6 +234,7 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           GALLIUM_DRIVER: llvmpipe
+          SEED: ${{ inputs.first || github.run_number }}
         # GTK's loader of pictures asks `bwrap` whether it can shut itself in. In the other containers it cannot, and goes
         # without. The rights for the networks are enough for a yes and too few to do it, and then no picture loads at
         # all. So a stand-in says no, for this step alone; the other way would be a container with all rights.
@@ -242,7 +243,7 @@ jobs:
           printf '#!/bin/sh\necho "bwrap: No permissions to create a new namespace" >&2\nexit 1\n' > "$standin/bwrap"
           chmod +x "$standin/bwrap"
           PATH="$standin:$PATH" HOME="$(mktemp -d)" scripts/with-display.sh env -u GDK_DISABLE -u GSK_RENDERER \
-            node scripts/harvest-over-line.mjs --browser --seed "$GITHUB_RUN_NUMBER"
+            node scripts/harvest-over-line.mjs --browser --seed "$SEED"
 
       # Also of a green one: how fast it was is in there.
       - name: Keep what everybody said and showed
