@@ -1,8 +1,9 @@
 import type { Scene } from 'excalibur'
 import { type GameSaveStateComponent, PausedComponent, PlayerSessionComponent } from '../components/index.ts'
+import type { Trace } from '../services/traces.ts'
 import type { MapData } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { packPlaces, type Step, type Whole } from './messages.ts'
+import { type FloorTrace, packPlaces, type Step, type Whole } from './messages.ts'
 import { SceneWatch } from './scene-watch.ts'
 import type { Said } from './what-crosses.ts'
 
@@ -45,6 +46,7 @@ export class LedRun {
   private placesAtMs = Number.NEGATIVE_INFINITY
   private toldRevision: number
   private toldPlaying: number
+  private toldTraces: readonly Trace[]
 
   constructor({ scene, map, number, store, byDoor }: LedRunOptions) {
     this.number = number
@@ -54,6 +56,7 @@ export class LedRun {
     this.watch = new SceneWatch(scene, map)
     this.toldRevision = store.revision
     this.toldPlaying = store.playing
+    this.toldTraces = store.traces.lying
   }
 
   get scene(): Scene {
@@ -87,6 +90,7 @@ export class LedRun {
     this.said = []
     this.toldRevision = this.store.revision
     this.toldPlaying = this.store.playing
+    this.toldTraces = this.store.traces.lying
     const cast = this.watch.newCast()
     const view = this.watch.newView()
     if (!changes && !cast && !view) return null
@@ -117,6 +121,7 @@ export class LedRun {
     const { store, watch } = this
     this.toldRevision = store.revision
     this.toldPlaying = store.playing
+    this.toldTraces = store.traces.lying
     watch.newCast()
     watch.newView()
     const whole: Omit<Whole, 'places'> = {
@@ -124,6 +129,7 @@ export class LedRun {
       atMs,
       record: store.record,
       playing: store.playing,
+      traces: this.traces(),
       cast: watch.cast(),
       view: watch.view(),
       open,
@@ -144,16 +150,25 @@ export class LedRun {
     return { places, isLong }
   }
 
-  private changes(): Pick<Step, 'record' | 'playing' | 'said'> | null {
+  private changes(): Pick<Step, 'record' | 'playing' | 'traces' | 'said'> | null {
     const { store, said } = this
     const isNew = store.revision !== this.toldRevision
     const isOtherNumber = store.playing !== this.toldPlaying
-    if (!isNew && !isOtherNumber && said.length === 0) return null
+    const isOtherFloor = store.traces.lying !== this.toldTraces
+    if (!isNew && !isOtherNumber && !isOtherFloor && said.length === 0) return null
     return {
       ...(isNew && { record: store.record }),
       ...(isOtherNumber && { playing: store.playing }),
+      ...(isOtherFloor && { traces: this.traces() }),
       ...(said.length > 0 && { said }),
     }
+  }
+
+  /** Of this map; those of the others are told with the scene there. */
+  private traces(): readonly FloorTrace[] {
+    return this.store.traces.lying
+      .filter(({ mapId }) => mapId === this.mapId)
+      .map(({ tileX, tileY, picture }) => ({ tileX, tileY, picture }))
   }
 
   private places(atMs: number): object {

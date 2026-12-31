@@ -42,6 +42,7 @@
  * 11: a condition can ask how many play (`players`).
  * 12: a condition can ask how many coins somebody has (`has-gold`).
  * 13: an action can show a picture over a head (`show-sign`). An older app would take that picture for unused.
+ * 14: an action can leave a picture on the floor (`leave-trace`), for the same reason.
  */
 
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
@@ -58,7 +59,7 @@ import { historyCopyError, historyLength, MOST_HISTORY } from './received-histor
 import { assertProjectPaths, assertSnapshotFiles } from './project-paths.ts'
 import { assertProjectFilename, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
 
-export const PROJECT_SNAPSHOT_VERSION = 13
+export const PROJECT_SNAPSHOT_VERSION = 14
 
 export interface ProjectSnapshot {
   /** Schema version. Receivers reject mismatched versions. */

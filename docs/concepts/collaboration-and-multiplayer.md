@@ -381,13 +381,14 @@ A run is not edited together, so it has no vocabulary of operations. **One devic
 
 #### What crosses
 
-Four things, each in the way that suits it:
+These, each in the way that suits it:
 
 | What | Channel | Why there |
 |---|---|---|
 | **The state** of heroes and of everything that moves: place in pixels, the tile held for the next step, facing, whether it walks, hearts, how long a hero still sits out, what a hero has over the head | fast, twenty times a second, numbered | the newest is the only one that counts, so one that got lost is not missed |
 | **The save record**, when it counts as changed | sure | flags, bags, gear, gold, tasks, music and mood of a map, who comes along and what is gone all follow from it |
 | **How many play**, when it changes | sure | a condition can ask it, and it is in no save |
+| **What lies on the floor** of the map (`leave-trace`), when it changes | sure | whoever comes in later sees it as well, and it is in no save |
 | **Events**: a text, a question, a swing, a hit, a sound | sure, in order, each with the time it was said | they are moments; whoever comes in later does not need them |
 | **What is open or holds the game up**: a text, a question, what the camera looks at, a pause, a lost game, who will come back | sure, when it changes | whoever comes in needs it as it is |
 

@@ -28,6 +28,19 @@ export default async () => {
       card.close()
     })
 
+    await it('has a card for a trace, too: a picture, and for how many tiles', async () => {
+      const card = probe.openSign({ type: 'leave-trace', tiles: 8 })
+      expect([card.has('Picture'), card.has('For how many tiles'), card.has('Over whom')]).toStrictEqual([
+        true,
+        true,
+        false,
+      ])
+      await card.count('For how many tiles', 5)
+      expect(card.stored()).toStrictEqual({ id: 'a', type: 'leave-trace', tiles: 5 })
+      expect(await card.opensPictures('Picture')).toBe('Picture')
+      card.close()
+    })
+
     await it('asks for the thing where it is over another one', async () => {
       const card = probe.openSign({ target: 'this', sign: 'note' })
       await card.choose('Over whom', 'Another thing')

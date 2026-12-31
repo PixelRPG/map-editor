@@ -422,6 +422,7 @@ export default async () => {
           ActionSection.MakeItHappen,
           [
             'show-sign',
+            'leave-trace',
             'change-music',
             'change-mood',
             'wait',

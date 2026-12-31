@@ -40,6 +40,9 @@ export function summaryText(): SummaryText {
     // Translators: the title of an action; %1$s is a mood, such as "Night" or "Full light".
     changeMood: (mood) => fill(_('The mood changes: %1$s'), moodWord(mood)),
     ownMood: () => _('The mood of the map comes back'),
+    // Translators: the title of an action: the player leaves footprints or another picture on so many tiles.
+    leaveTrace: (tiles) =>
+      ngettext('Leave a trace for %d tile', 'Leave a trace for %d tiles', tiles).replace('%d', String(tiles)),
     // Translators: the title of an action: a small picture is over somebody's head for a moment; %1$s is that picture ("Heart") and %2$s a name.
     signOver: (sign, who) => fill(_('%1$s over %2$s'), signWords()[sign], who),
     signOverThis: (sign) => fill(_('%1$s over this thing'), signWords()[sign]),
@@ -160,6 +163,8 @@ export function actionSearchWords(type: ActionData['type']): string {
       return _('door travel teleport map room house cave')
     case 'play-sfx':
       return _('noise tone bark meow sing')
+    case 'leave-trace':
+      return _('trace footprint footstep shoes mud flour wet snow floor')
     case 'show-sign':
       return _('sign feeling mood love heart note surprise think balloon bubble')
     case 'change-music':
@@ -223,6 +228,9 @@ export function actionLabel(type: ActionData['type']): string {
       return _('Count something')
     case 'play-sfx':
       return _('Play sound')
+    case 'leave-trace':
+      // Translators: an action: whoever set it off leaves footprints, or another picture, where they walk.
+      return _('Leave a trace')
     case 'show-sign':
       // Translators: an action: a heart, a question mark or another small picture is over somebody's head for a moment.
       return _('Show something over a head')

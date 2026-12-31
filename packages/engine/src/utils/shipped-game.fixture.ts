@@ -46,6 +46,7 @@ import { type GameSystemRuntimeContext, systemsOf } from '../game-systems/game-s
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
+import { NO_TRACES, type Traces } from '../services/traces.ts'
 import { actorFoot, actorTile } from '../services/actor-tile.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import { buildHero } from '../services/build-hero.ts'
@@ -98,6 +99,8 @@ export interface Visit {
   /** Another map than the one the game starts on. */
   mapId?: string
   record?: GameSaveRecord
+  /** What lies on the floors, handed on by a door. */
+  traces?: Traces
   /** Where a door puts the hero; absent = the map's own start. */
   at?: { x: number; y: number }
   locale?: string
@@ -150,6 +153,7 @@ export function stand(
   {
     mapId,
     record,
+    traces = NO_TRACES,
     at,
     locale,
     looksOn,
@@ -202,6 +206,7 @@ export function stand(
   mapResource.addToScene(scene)
   SessionState.set(scene, new GameSaveStateComponent(record ?? initialSaveRecord(project.flags ?? [])))
   SessionState.get(scene, GameSaveStateComponent)?.countPlaying(playing)
+  SessionState.get(scene, GameSaveStateComponent)?.leaveTraces(traces)
   if (looksOn)
     SessionState.set(
       scene,
@@ -619,9 +624,9 @@ export async function playthrough(
   let mapId = from.mapId ?? read<GameProjectData>(`${game}/game-project.json`).startup.initialMapId
   let here = await open(game, { ...options, ...from })
   here.settle()
-  const begin = async (record: GameSaveRecord, at: { x: number; y: number }) => {
+  const begin = async (record: GameSaveRecord, at: { x: number; y: number }, traces?: Traces) => {
     here.dispose()
-    here = await open(game, { ...options, mapId, record, at })
+    here = await open(game, { ...options, mapId, record, at, traces })
     here.settle()
   }
   return {
@@ -661,7 +666,8 @@ export async function playthrough(
       const door = here.door()
       if (door?.targetMapId !== target) throw new Error(`the door to ${target} did not open`)
       mapId = target
-      await begin(here.saveFile(), { x: door.targetTileX, y: door.targetTileY })
+      const { traces } = SessionState.get(here.scene, GameSaveStateComponent) ?? {}
+      await begin(here.saveFile(), { x: door.targetTileX, y: door.targetTileY }, traces)
     },
     beat: (defId: string) => here.beat(defId),
     walkOnto: (x: number, y: number) => here.walkTo((tx, ty) => tx === x && ty === y),

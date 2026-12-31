@@ -107,6 +107,7 @@ export const REACH = {
   [EngineEvent.FRAME_SKIPPED]: 'map',
   [EngineEvent.PLAY_SFX_REQUESTED]: 'map',
   [EngineEvent.SIGN_REQUESTED]: 'map',
+  [EngineEvent.TRACE_REQUESTED]: 'player',
   // Other music and another mood are of the map they were asked on; it writes them down for itself.
   [EngineEvent.MUSIC_CHANGE_REQUESTED]: 'map',
   [EngineEvent.MOOD_CHANGE_REQUESTED]: 'map',

@@ -269,6 +269,21 @@ Whether somebody comes along can be asked wherever a condition is chosen: [`come
 - **Skipped and logged:** nobody and nothing picked, a thing that is not on this map, a sign of a newer version. In a skipped scene it is left out.
 - **The sheet of its picture is in use there**, also in a scene of the project: it cannot be deleted (`sheetUsers`), and whoever drew it is in the credits (`shownCredits`).
 
+## A trace
+
+```ts
+{ id, type: 'leave-trace', spriteSetId?, spriteId?, tiles: number }
+```
+
+`leave-trace` ("Leave a trace") puts a picture on the shoes of whoever set the list off: it lies on each of the next `tiles` they walk off (1 to 20), also behind a door. Flour in the bakery, mud, wet feet. The list goes on in the same tick.
+
+- **It is a mood, not a deed, so no save has it.** What lies on the floors and what is on whose shoes is in the run (`RunRecord.traces`, `services/traces.ts`), beside the number of those who play. It stays through doors. After a load, in a new game and when the run ends, the floors are clean. No condition can ask for it, and `RunRecord.revision` does not move.
+- **One picture on a tile, the last one, and 40 at most on all maps together.** Then the oldest goes.
+- **The first one is on the tile after the one with the list.** `LeaveTraceSystem` hears a step before `TriggerSystem` does, so whoever walks off the flour does not cover it. Another trace takes the place of the one before on the same shoes.
+- **The sequencer only says so** (`TRACE_REQUESTED`), `LeaveTraceSystem` lays the pictures where the game is led, and `TraceSystem` shows those of its map, on the ground and under everybody, on every device. A guest gets the list of the map with the state, so whoever joins late sees what lies there ([what crosses](collaboration-and-multiplayer.md#what-crosses)).
+- **Skipped and logged:** no picture picked, or for no tile. A skipped scene leaves it all the same.
+- **The sheet of its picture is in use there**, as with a sign.
+
 ## Other music and another mood
 
 ```ts
@@ -301,7 +316,7 @@ What a skip does to an action is one table, `SKIP_POLICIES` (`services/skip-poli
 | `show-sign` | `perceptual` | not shown |
 | `ask`, `open-bag` | `stops-skip` | shown as always; the skip is over and the rest of the list is played |
 | `if`, `repeat`, `stop`, `call-routine` | `state` | run as always |
-| `teleport`, `set-flag`, `change-counter`, `give-item`, `take-item`, `change-gold`, `heal`, `equip`, `unequip`, `save-game`, `end-game`, `go-away`, `change-music`, `change-mood` | `state` | run as always |
+| `teleport`, `set-flag`, `change-counter`, `give-item`, `take-item`, `change-gold`, `heal`, `equip`, `unequip`, `save-game`, `end-game`, `go-away`, `change-music`, `change-mood`, `leave-trace` | `state` | run as always |
 
 **What is going on ends too.** The open text box closes when the request comes. What the run waits for is passed over in the next update.
 
@@ -567,3 +582,9 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `packages/engine/src/systems/event-action.system.ts` — `showSign`, `meantBy`; `systems/head-sign.system.ts`, `components/head-sign.component.ts`, `services/head-signs.ts` — the sign and the five pictures
 - `packages/gjs/src/widgets/editor/show-sign.model.ts`, `event-action-list-editor.ts` — the card; `utils/pixel-texture.ts` — the picture in its row
 - Specs: `engine/head-sign-in-a-run.spec.ts`, `widgets/editor/show-sign.model.spec.ts`, `widgets/editor/show-sign.probe.spec.ts`
+
+**Phase 14 — A trace (landed)**: see [A trace](#a-trace).
+- `packages/engine/src/services/traces.ts` — the rules; `utils/run-record.ts` — where they are kept; `systems/leave-trace.system.ts`, `systems/trace.system.ts`, `components/trace.component.ts`
+- `packages/engine/src/play-line/{led-run,led-scene,messages}.ts` — how a guest gets them
+- `packages/gjs/src/widgets/editor/event-action-list-editor.ts` — `_buildTraceRows`, the card
+- Specs: `services/traces.spec.ts`, `engine/trace-in-a-run.spec.ts`, `systems/harvest-rooms.spec.ts` (the flour of the bakery), `widgets/editor/show-sign.probe.spec.ts`

@@ -201,6 +201,7 @@ Several may play ([runtime-modes.md](runtime-modes.md#several-players-at-one-dev
 | `set-flag`, `change-counter`, `go-away` | the world, once for all |
 | `play-sfx`, `change-music`, `change-mood`, `camera-look-at`, `wait` | everybody at this screen |
 | `show-sign` | everybody at this screen; over the starter’s hero, where it says the player |
+| `leave-trace` | the starter |
 | `if` | as the table below; what is in it keeps the starter |
 | `repeat`, `stop`, `call-routine` | keeps the starter |
 

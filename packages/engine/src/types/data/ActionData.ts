@@ -69,6 +69,12 @@ type ActionBody =
       spriteSetId?: string
       spriteId?: number
     }
+  /**
+   * The player who started it leaves a picture on each of the next `tiles` they
+   * walk off: flour, mud, wet feet. The list goes on at once. It is in no save, so
+   * a floor is clean after a load. With no picture picked yet it does nothing.
+   */
+  | { id: string; type: 'leave-trace'; spriteSetId?: string; spriteId?: number; tiles: number }
   | { id: string; type: 'wait'; ms: number }
   | { id: string; type: 'heal'; amount: number | 'full' }
   | { id: string; type: 'open-bag' }
@@ -202,6 +208,10 @@ export type GoodbyeTarget = 'this' | 'person'
 export const GOODBYE_TARGETS: readonly GoodbyeTarget[] = ['this', 'person']
 
 export const FRIEND_TARGETS: readonly FriendTarget[] = ['this', 'placement']
+
+/** For how many tiles a `leave-trace` can last, and how many a new one does. */
+export const TRACE_MAX_TILES = 20
+export const TRACE_DEFAULT_TILES = 8
 
 /** Over whose head a `show-sign` is: the thing whose list runs, the player who started it, or another thing. */
 export type SignTarget = 'this' | 'player' | 'placement'
@@ -364,6 +374,7 @@ export const ACTION_TYPES: readonly ActionData['type'][] = [
   'teleport',
   'play-sfx',
   'show-sign',
+  'leave-trace',
   'change-music',
   'change-mood',
   'wait',
@@ -417,6 +428,12 @@ export function isActionData(value: unknown): value is ActionData {
         SIGN_TARGETS.includes(a.target as SignTarget) &&
         (a.targetPlacementId === undefined || typeof a.targetPlacementId === 'string') &&
         typeof a.sign === 'string' &&
+        (a.spriteSetId === undefined || typeof a.spriteSetId === 'string') &&
+        (a.spriteId === undefined || typeof a.spriteId === 'number')
+      )
+    case 'leave-trace':
+      return (
+        typeof a.tiles === 'number' &&
         (a.spriteSetId === undefined || typeof a.spriteSetId === 'string') &&
         (a.spriteId === undefined || typeof a.spriteId === 'number')
       )

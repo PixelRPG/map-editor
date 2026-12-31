@@ -181,6 +181,8 @@ const STEP_OPTIONS = keysOf<Exclude<StepOption, `${string}.once`>>({
   'go-away.targetPlacementId': true,
   'if.otherwise': true,
   'move-route.targetPlacementId': true,
+  'leave-trace.spriteId': true,
+  'leave-trace.spriteSetId': true,
   'move-route.throughWalls': true,
   'move-route.wait': true,
   'show-sign.spriteId': true,

@@ -135,6 +135,7 @@ export enum EngineEvent {
   COUNTER_CHANGED = 'counter-changed',
   PLAY_SFX_REQUESTED = 'play-sfx-requested',
   SIGN_REQUESTED = 'sign-requested',
+  TRACE_REQUESTED = 'trace-requested',
   MUSIC_CHANGE_REQUESTED = 'music-change-requested',
   MOOD_CHANGE_REQUESTED = 'mood-change-requested',
   ATTACK_SWUNG = 'attack-swung',
@@ -781,6 +782,8 @@ export interface EngineEventMap {
   [EngineEvent.PLAY_SFX_REQUESTED]: { sound: string }
   /** A `show-sign` action ran: `HeadSignSystem` shows it over the head of `who`. `picture` is the one of an `own` sign. */
   [EngineEvent.SIGN_REQUESTED]: { who: BodyName; sign: HeadSign; picture?: SpriteRef }
+  /** A `leave-trace` action ran: `LeaveTraceSystem` has the player leave `picture` on the next `tiles` they walk off. */
+  [EngineEvent.TRACE_REQUESTED]: { playerId: string; picture: SpriteRef; tiles: number }
   /** A `change-music` action ran: `null` = no music, `'map'` = what the map itself has. `AudioSystem` remembers it. */
   [EngineEvent.MUSIC_CHANGE_REQUESTED]: { music: MapMusic | null | 'map' }
   /** A `change-mood` action ran; `'map'` = what the map itself has. `MoodSystem` remembers it. */

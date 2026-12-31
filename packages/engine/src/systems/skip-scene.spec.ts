@@ -565,6 +565,7 @@ const GENERATORS: Record<ActionType, (random: Random, depth: number) => ActionDa
   teleport: () => teleport,
   'play-sfx': () => sfx,
   'show-sign': () => ({ id: 'sign', type: 'show-sign', target: 'player', sign: 'heart' }),
+  'leave-trace': () => ({ id: 'trace', type: 'leave-trace', spriteSetId: 'floor', spriteId: 1, tiles: 3 }),
   'change-music': (random) => ({ id: 'music', type: 'change-music', to: (['silence', 'map'] as const)[random(2)] }),
   'change-mood': (random) => ({ id: 'mood', type: 'change-mood', mood: (['night', 'map'] as const)[random(2)] }),
   wait: (random) => wait(random(1200)),

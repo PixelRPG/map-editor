@@ -479,6 +479,8 @@ import lookUpInARunSuite from './engine/look-up-in-a-run.spec.js'
 import headSignInARunSuite from './engine/head-sign-in-a-run.spec.js'
 import gaitSuite from './utils/gait.spec.js'
 import gateInARunSuite from './engine/gate-in-a-run.spec.js'
+import tracesSuite from './services/traces.spec.js'
+import traceInARunSuite from './engine/trace-in-a-run.spec.js'
 import runRecordSuite from './utils/run-record.spec.js'
 import actorDepthSuite from './services/actor-depth.spec.js'
 import depthSortSuite from './services/depth-sort.spec.js'
@@ -782,6 +784,8 @@ const PARTS = {
     comingNearInARunSuite,
     lookUpInARunSuite,
     headSignInARunSuite,
+    tracesSuite,
+    traceInARunSuite,
     depthSortSystemSuite,
     textLayoutSuite,
     pixelTextSuite,

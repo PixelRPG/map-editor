@@ -7,6 +7,7 @@ import {
   type PlayerRecord,
   type WorldRecord,
 } from '../format/save-record.ts'
+import type { Traces } from '../services/traces.ts'
 import type { ConditionState } from '../types/data/Condition.ts'
 import type { FlagData } from '../types/data/FlagData.ts'
 import { type PlayerPlace, RunRecord } from '../utils/run-record.ts'
@@ -222,7 +223,7 @@ export class GameSaveStateComponent extends Component {
 
   /** The scene is not left after all: `run` goes on from what it remembers, and is shared again. */
   public rejoin(run: RunRecord): void {
-    run.begin(this.record)
+    run.begin(this.record, this.traces)
     this._run = run
   }
 
@@ -238,6 +239,16 @@ export class GameSaveStateComponent extends Component {
   /** See {@link RunRecord.playing}. */
   public get playing(): number {
     return this._run.playing
+  }
+
+  /** See {@link RunRecord.traces}. */
+  public get traces(): Traces {
+    return this._run.traces
+  }
+
+  /** See {@link RunRecord.traces}. */
+  public leaveTraces(traces: Traces): void {
+    this._run.leaveTraces(traces)
   }
 
   /** See {@link RunRecord.commit}. */

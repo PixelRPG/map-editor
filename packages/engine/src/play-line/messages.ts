@@ -1,10 +1,11 @@
 import type { DroppedThing } from '../components/dropped-thing.component.ts'
 import type { FriendRecord, GameSaveRecord } from '../format/save-record.ts'
 import { migrateSaveRecord } from '../format/save-record.ts'
+import { MOST_TRACES, type Trace } from '../services/traces.ts'
 import type { Facing } from '../types/data/index.ts'
 import type { PlaysElsewhere } from '../types/plays-elsewhere.ts'
 import { MAX_SEATS } from '../utils/seats.ts'
-import { countIn, friendIn, listIn, maybe, nameIn, numberIn, type Raw, rawOf } from './read.ts'
+import { countIn, friendIn, listIn, maybe, nameIn, numberIn, type Raw, rawOf, spriteIn } from './read.ts'
 import { type Said, saidIn } from './what-crosses.ts'
 
 /*
@@ -191,6 +192,9 @@ export interface CameraWish {
   readonly easeMs: number
 }
 
+/** A `Trace` of the map it is said of. */
+export type FloorTrace = Omit<Trace, 'mapId'>
+
 /** Everything about a scene as it is at one moment, for somebody who comes in. */
 export interface Whole {
   readonly scene: number
@@ -198,6 +202,8 @@ export interface Whole {
   readonly record: GameSaveRecord
   /** How many play now, from 1 to {@link MAX_SEATS}: a condition may ask it, and no save has it. */
   readonly playing: number
+  /** What lies on the floor of this map, the oldest first. No save has it either. */
+  readonly traces: readonly FloorTrace[]
   readonly cast: Cast
   readonly places: Places
   readonly view: View
@@ -211,6 +217,7 @@ export interface Step {
   readonly atMs: number
   readonly record?: GameSaveRecord
   readonly playing?: number
+  readonly traces?: readonly FloorTrace[]
   readonly cast?: Cast
   /** With a {@link cast}, so nobody comes without a place. */
   readonly places?: Places
@@ -274,7 +281,8 @@ export function wholeIn(value: unknown): Whole | null {
   const open = listIn(raw.open, saidIn, 4)
   const playing = playingIn(raw.playing)
   if (!cast || !places || !view || !open || playing === null) return null
-  return { ...at, record: migrateSaveRecord(raw.record), playing, cast, places, view, open }
+  const traces = tracesIn(raw.traces)
+  return { ...at, record: migrateSaveRecord(raw.record), playing, traces, cast, places, view, open }
 }
 
 export function stepIn(value: unknown): Step | null {
@@ -297,6 +305,7 @@ export function stepIn(value: unknown): Step | null {
     ...at,
     ...(rawOf(raw.record) && { record: migrateSaveRecord(raw.record) }),
     ...(playing !== undefined && { playing }),
+    ...(raw.traces !== undefined && { traces: tracesIn(raw.traces) }),
     ...(cast && { cast }),
     ...(places && { places }),
     ...(view && { view }),
@@ -324,6 +333,17 @@ function momentIn(raw: Raw): { scene: number; atMs: number } | null {
 function playingIn(value: unknown): number | null {
   const playing = countIn(value)
   return playing !== null && playing >= 1 && playing <= MAX_SEATS ? playing : null
+}
+
+/** They are only something to see: a word nobody can read leaves the floor clean. */
+function tracesIn(value: unknown): readonly FloorTrace[] {
+  return listIn(value, traceIn, MOST_TRACES) ?? []
+}
+
+function traceIn(value: unknown): FloorTrace | null {
+  const raw = rawOf(value)
+  const [tileX, tileY, picture] = [countIn(raw?.tileX), countIn(raw?.tileY), spriteIn(raw?.picture)]
+  return tileX === null || tileY === null || !picture ? null : { tileX, tileY, picture }
 }
 
 function castIn(value: unknown): Cast | null {

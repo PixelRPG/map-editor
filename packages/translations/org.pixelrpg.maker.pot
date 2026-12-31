@@ -2930,6 +2930,9 @@ msgstr ""
 msgid "For experts"
 msgstr ""
 
+msgid "For how many tiles"
+msgstr ""
+
 msgid "For sale"
 msgstr ""
 
@@ -3623,6 +3626,10 @@ msgstr ""
 msgid "It leads nowhere yet. Choose a map."
 msgstr ""
 
+#. Translators: below the step "Leave a trace".
+msgid "It lies there until the game ends. A game that is loaded begins with a clean floor."
+msgstr ""
+
 msgid "It looks the wrong way"
 msgstr ""
 
@@ -3834,6 +3841,16 @@ msgstr ""
 
 msgid "Leave"
 msgstr ""
+
+#. Translators: an action: whoever set it off leaves footprints, or another picture, where they walk.
+msgid "Leave a trace"
+msgstr ""
+
+#, javascript-format
+msgid "Leave a trace for %d tile"
+msgid_plural "Leave a trace for %d tiles"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "Leave out"
 msgstr ""
@@ -9122,6 +9139,9 @@ msgstr ""
 
 #, javascript-format
 msgid "today, %s"
+msgstr ""
+
+msgid "trace footprint footstep shoes mud flour wet snow floor"
 msgstr ""
 
 msgid "very dark"

@@ -99,6 +99,8 @@ interface SceneStart {
   record?: GameSaveRecord
   /** The run is on when the scene appears, and the hero is as the record says. */
   running: boolean
+  /** The same run goes on, through a door: what lies on its floors stays. */
+  goesOn?: boolean
   spawnOverride?: SpawnOverrideComponent
   leavesThings?: boolean
   looksOn?: MapSceneOptions['looksOn']
@@ -848,6 +850,7 @@ export class ProjectLoader {
     const start = {
       record: carried ?? undefined,
       running: carryRuntime,
+      goesOn: carryRuntime,
       leavesThings: options?.leavesThings,
       spawnOverride: spawn && new SpawnOverrideComponent(spawn.tileX, spawn.tileY, spawn.facing),
     }
@@ -892,7 +895,8 @@ export class ProjectLoader {
     // It stays on the screen until the new one stands, and writes on.
     if (left) SessionState.get(left, GameSaveStateComponent)?.leaveRun()
     mapEventsOf(left)?.leave()
-    this.memory.begin(start.record ?? initialSaveRecord(this.taken?.flags))
+    const { traces } = this.memory
+    this.memory.begin(start.record ?? initialSaveRecord(this.taken?.flags), start.goesOn ? traces : undefined)
     const scene = played ?? this.makeScene(mapResource, start)
     if (start.running && left) handOnCamera(scene, left)
     return scene

@@ -26,6 +26,7 @@ const QUIET: ReadonlySet<string> = new Set([
   'set-flag',
   'play-sfx',
   'show-sign',
+  'leave-trace',
   'show-text',
   'change-music',
   'change-mood',
@@ -33,7 +34,14 @@ const QUIET: ReadonlySet<string> = new Set([
   'camera-look-at',
 ])
 /** Of those, the steps that take no time: a flag set back after a wait leaves time to run to the gate. */
-const AT_ONCE: ReadonlySet<string> = new Set(['set-flag', 'play-sfx', 'show-sign', 'change-music', 'change-mood'])
+const AT_ONCE: ReadonlySet<string> = new Set([
+  'set-flag',
+  'play-sfx',
+  'show-sign',
+  'leave-trace',
+  'change-music',
+  'change-mood',
+])
 
 type SetFlag = Extract<ActionData, { type: 'set-flag' }>
 const isSetFlag = (action: ActionData): action is SetFlag => action.type === 'set-flag'

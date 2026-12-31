@@ -33,6 +33,7 @@ export const SKIP_POLICIES = {
   'change-counter': 'state',
   'change-music': 'state',
   'change-mood': 'state',
+  'leave-trace': 'state',
   heal: 'state',
   'save-game': 'state',
   equip: 'state',
