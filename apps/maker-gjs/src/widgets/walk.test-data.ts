@@ -1,11 +1,11 @@
 /**
- * How long a test may take that looks at every page or every dialog. One
+ * How long one stage of a walk through every page or every dialog may take. One
  * computer of CI takes twice as long as another: this is for a walk that is
- * stuck, not for a slow one.
+ * stuck, not for a slow one. One that is slow there takes 15 s: cut it in two.
  */
-export const WALK_LIMIT = { pages: 40_000, dialogs: 60_000 } as const
-/** More than both may take together, so that the one that is late says so and not all of them. */
-export const WALKS_LIMIT = WALK_LIMIT.pages + WALK_LIMIT.dialogs + 5_000
+export const STAGE_LIMIT = 30_000
+/** For all stages of a walk together. */
+export const WALKS_LIMIT = 105_000
 /** So much earlier a walk gives up by itself and says where it is: the test would only say that it took too long. */
 export const WALK_GIVES_UP_EARLIER = 2_000
 

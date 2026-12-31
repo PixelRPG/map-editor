@@ -33,6 +33,33 @@ export function failureLines(lines) {
   return [...details.slice(0, TAIL_LINES), ...said.slice(recap)]
 }
 
+/**
+ * Takes the time of each test from when its line arrives: in GJS the clock that
+ * `@gjsify/unit` prints begins anew with every canvas that is made.
+ */
+export class TestTimes {
+  #last = Date.now()
+  #rest = ''
+  #all = []
+
+  hear(text) {
+    const lines = (this.#rest + text).split('\n')
+    this.#rest = lines.pop()
+    for (const line of lines) {
+      const name = line.match(/^ +[✔❌⏱] (.+?)(?: +\(-?[\d.]+m?s\))?$/)?.[1]
+      if (!name) continue
+      const now = Date.now()
+      this.#all.push({ name, ms: now - this.#last })
+      this.#last = now
+    }
+  }
+
+  /** Those that took longer than `ms`, the longest first. */
+  over(ms) {
+    return this.#all.filter((one) => one.ms > ms).sort((a, b) => b.ms - a.ms)
+  }
+}
+
 /** How many tests passed; 0 when any failed or the run never got to its end. */
 export function passedTests(lines) {
   return Number(lines.join('\n').match(/✔ (?:\[[^\]]*\] )?(\d+) tests? passed/)?.[1] ?? 0)

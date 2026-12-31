@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { WALK_GIVES_UP_EARLIER } from './walk.test-data.ts'
+import { STAGE_LIMIT, WALK_GIVES_UP_EARLIER } from './walk.test-data.ts'
 
 /** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate the widget. */
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
@@ -13,9 +13,6 @@ const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefine
  * while the rows of the Game page held what is in them from the start. The room is for some more of the game.
  */
 const MOST_WIDGETS = 15_000
-
-/** For one stage of the way through the pages. */
-const STAGE_LIMIT = 30_000
 
 export default async () => {
   await describe('the window with a large game', async () => {

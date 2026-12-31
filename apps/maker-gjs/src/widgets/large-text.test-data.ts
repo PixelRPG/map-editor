@@ -2,16 +2,13 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { WALK_GIVES_UP_EARLIER, WALKS_LIMIT } from './walk.test-data.ts'
+import { STAGE_LIMIT, WALK_GIVES_UP_EARLIER, WALKS_LIMIT } from './walk.test-data.ts'
 
 /** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate the widget. */
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 
-/** For one stage of a way, as for any other test. A slow computer of CI took 38 s for all the pages. */
-const STAGE_LIMIT = 30_000
-
 /** How many places each stage has: all of them were looked at. A new page counts here. */
-const PLACES = { pages: [12, 14, 16], dialogs: [16, 13, 21, 12] } as const
+const PLACES = { pages: [12, 14, 16], dialogs: [16, 13, 5, 16, 12] } as const
 
 /** `newGame` is "New game" in `language`: words that stay English would find nothing. */
 export async function largeLettersIn(language: string, newGame: string): Promise<void> {
