@@ -20,7 +20,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 |---|---|
 | `look_at_game` | the game on one page: its maps, where each leads, who is there; and its lists: things, talks, flags, items, tasks, words |
 | `look_at_place` | a map at a moment of the story, a letter for each tile: who stands where and does what, where doors lead, what is painted there, who is not there now, what nobody reaches |
-| `build` | make and change people, things, items and tasks, paint maps, say how many can play, move and remove; one call is one thought, and one Undo |
+| `build` | make and change people, things, items and tasks, paint maps, say who plays, move and remove; one call is one thought, and one Undo |
 | `play` | the game played deed by deed, and after each what was said, what is asked and what is different |
 | `check` | what is wrong with the game, what may be, and what nobody uses: the maker's own Checkup, each with its place |
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared |
@@ -122,9 +122,12 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 
 ### How many can play, and who they are
 
-`{"change": "game", "players": 2, "heroes": {"2": "Anna"}}` makes a game for two (`who-plays.ts`). It is the row "How many can play together" and the rows of the further players on the Game page, with their operations.
+`{"change": "game", "players": 2, "heroes": {"1": "Anna", "2": "Ben"}}` makes a game for two with heroes of its own (`who-plays.ts`). It is the hero, the row "How many can play together" and the rows of the further players on the Game page, with their operations.
 
-- **A figure is said by the number of the player**, 2 to 4, and may be somebody new in the same call. `null` looks like the hero. Whom one plays alone is up to a person.
+- **A figure is said by the number of the player** and may be somebody new in the same call. `null` looks like the first, who has to be somebody.
+- **Whoever is played walks and fights as the hero before** (`ready-to-play.ts`): speed, hearts and weapon come along, unless they have their own. A person of the game walks at half the speed of a hero and has nothing to hit with, and nobody would guess that.
+- **What still means the old hero, or the new one as somebody to meet, is told** (`hero-notes.ts`): the new hero who also stands on a map, whoever waits for a talk with them, texts with the name of the old one, clothes that are not drawn for the new look. Nothing of it is changed unasked.
+- **The start stays, and so does a save**: the start flag names no figure, and what somebody has is kept by the player.
 - **Refused with the reason**: a thing, somebody who is not among the characters, a figure for a player the game is not for. A smaller number leaves the figures of the others where they are, as on the page.
 - **`play` with more than the game is for names this call**, and `look_at_game` says how many can play and who each of them is.
 - **The undo takes back settings as it does switches** (`systems-taken-back.ts`), setting by setting: what somebody else chose since stays, and the very same setting chosen anew is a refusal that names it. A system nobody had touched before the call leaves nothing in the file.
@@ -197,5 +200,5 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Painting a map that is there | landed |
 | New maps, doors both ways, rooms | landed |
 | Where a game begins, what the hero has then, and how it ends | landed (`beginning.ts`) |
-| How many can play, and who the further players are | landed (`who-plays.ts`) |
+| How many can play, and who the players are, also the first | landed (`who-plays.ts`) |
 | Names of maps and of the game, other sizes for a map, and removing one | landed (`map-edits.ts`, `sizes.ts`, `maps-that-go.ts`) |

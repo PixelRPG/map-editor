@@ -169,7 +169,10 @@ export function changeGame(store: ProjectStore, difference: Difference, { isUnma
   for (const change of painted) paintMap(store, change)
   for (const { list, before, after } of records) if (after) handsOf(list).send(store, after, before ?? undefined)
   // Whoever is new is there by now, and whoever goes is nobody's figure any more.
-  for (const { player, after } of heroes) store.setMoreHero(player, after, 'objects')
+  for (const { player, after } of heroes) {
+    if (player === 1) store.setPlayerActor(after, 'objects')
+    else store.setMoreHero(player, after, 'objects')
+  }
   // After who and what stands on them, and before the doors that lead there.
   for (const { after } of maps) if (after) store.putMap(after.reference, structuredClone(after.data))
   // Whoever goes to another map is taken off the first one before.

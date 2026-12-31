@@ -19,6 +19,7 @@ import { workOut } from './changes.ts'
 import { changeGame, type Difference, differenceBetween, isNothing } from './difference.ts'
 import { Draft } from './draft.ts'
 import { newlyHalfUsed } from './half-used.ts'
+import { newHeroNotes } from './hero-notes.ts'
 import { newlyInTheWay, newlyInWalls, walkedThrough } from './in-the-way.ts'
 import type { Sheets } from './map-canvas.ts'
 import { keptMaps } from './maps-that-go.ts'
@@ -34,7 +35,7 @@ export const buildTool: Tool = {
   name: 'build',
   isReading: false,
   description:
-    'Make a person, thing, item, task, map or door, paint a map, say where the game begins, how it ends and how many can play, change, move or remove something, also a map. One call is one thought and is taken back as one: ' +
+    'Make a person, thing, item, task, map or door, paint a map, say where the game begins, how it ends and who plays, change, move or remove something, also a map. One call is one thought and is taken back as one: ' +
     'all of it is done, or nothing and you hear everything that is wrong. {"why": "a miller", "changes": [{"person": ' +
     '"Miller", "looks": "people-merchant", "at": ["village", 6, 9], "talk": "Good morning!"}]}. "help" with a topic ' +
     'first: it tells the fields and what a talk can do.',
@@ -116,6 +117,7 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
       ...newlyInWalls(before, after, difference.painted, sheets),
       ...(through ? [through] : []),
       ...newlyHalfUsed(before, after),
+      ...(isUndo ? [] : newHeroNotes(before, after)),
       ...words,
       ...(news.length > 0 ? ['The Checkup says since then:', ...news] : ['The Checkup finds nothing new.']),
       ...(next ? [next] : []),

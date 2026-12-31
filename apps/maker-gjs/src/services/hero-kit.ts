@@ -87,11 +87,16 @@ export function othersWhoCannotFight(project: Project | null): UnarmedPlayer[] {
   })
 }
 
-/** The parts of a fight `hero` lacks, in the order the inspector lists them. */
+/** What a fight takes, in the order the inspector lists it. */
+export const kitSpecs = () => [
+  BUILT_IN_COMPONENT_SPECS.stats,
+  ...BUILT_IN_GAME_SYSTEMS[FIGHTING].components.filter((spec) => spec.type !== 'hostile'),
+]
+
+/** The parts of a fight `hero` lacks. */
 function missingKit(hero: EntityDefinition): ComponentData[] {
-  const own = BUILT_IN_GAME_SYSTEMS[FIGHTING].components.filter((spec) => spec.type !== 'hostile')
   const present = new Set(hero.components.map((component) => component.type))
-  return [BUILT_IN_COMPONENT_SPECS.stats, ...own]
+  return kitSpecs()
     .filter((spec) => !present.has(spec.type))
     .map((spec) => defaultComponentData(spec))
 }
