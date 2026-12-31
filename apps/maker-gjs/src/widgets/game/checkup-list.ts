@@ -386,6 +386,18 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('Nothing is said there. Write some words.')}`,
       }
     }
+    case 'never-lifted': {
+      const { name, mapName, others } = fact
+      return {
+        title:
+          others === 0
+            ? _('Nobody can lift “%s”').replace('%s', () => name)
+            : ngettext('Nobody can lift “%s” and %d more', 'Nobody can lift “%s” and %d more', others)
+                .replace('%d', String(others))
+                .replace('%s', () => name),
+        subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('The button already does something else there.')}`,
+      }
+    }
     case 'gold-in-vain': {
       const { name, mapName, others } = fact
       return {

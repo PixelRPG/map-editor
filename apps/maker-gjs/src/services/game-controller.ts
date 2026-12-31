@@ -56,6 +56,7 @@ import { starterOf } from './starter-names.ts'
 import { seenAtTheStart } from './seen-at-the-start.ts'
 import { halfEnemies, mendEnemies } from './half-enemies.ts'
 import { isMeantSo, leftToDo } from './left-to-do.ts'
+import { neverLifted } from './never-lifted.ts'
 import { mendSilent, silentThings } from './silent-things.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { emptyLines, withoutWords } from './without-words.ts'
@@ -661,6 +662,7 @@ export class GameController {
         silentThings: silentThings(data, maps),
         withoutWords: withoutWords(data, maps),
         emptyLines: emptyLines(data, maps),
+        neverLifted: neverLifted(data, maps),
         goldInVain: goldInVain(users),
         askForGoldInVain: askForGoldInVain(users),
         seenAtTheStart: seenAtTheStart(data, maps),

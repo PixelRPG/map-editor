@@ -18,7 +18,7 @@ One game system owns components, editor templates and *several* ECS systems.
 ```ts
 interface GameSystemSpec {
   id: string                              // stable wire + save key
-  editor: { label, kidLabel, icon, base?, isNotOffered? }
+  editor: { label, kidLabel, icon, base? }
   requires?: readonly string[]
   provides?: string                       // 'combat' — one provider per capability
   components: readonly ComponentSpec[]    // exactly one owner per component type
@@ -164,8 +164,6 @@ The per-system `config` bag is plumbed end to end (file → op → `runtime(ctx)
 Game page → **Game rules**: one `Adw.ExpanderRow` per switchable system with `show-enable-switch`, so the switch is the on/off and the body is the expert surface — a child flips the switch without ever expanding, an expert expands without ever flipping. Below it, an **Always on** group listing the base layer as insensitive rows, because there is nothing to decide about them.
 
 The model is built in `apps/maker-gjs/src/services/game-rules-model.ts` (pure, unit-tested) and rendered in `widgets/data-view.ts`. A system another enabled system `requires` has its switch locked and says by whom. The group still hides itself when a build has no switchable system at all — an empty titled group with a description reads as broken — but that is no longer the shipped state: `combat-action` puts one switch on the page.
-
-`editor.isNotOffered` is for a system that is not finished: Rules leaves it out, and with it off nothing of it is offered elsewhere either. A project that has it on runs it, shows the switch and can turn it off.
 
 ## Conditional states and the flag store
 
@@ -477,7 +475,9 @@ It is asked in two places. A step is `WALKED_ONTO_TILE`. An arrival has no step,
 
 **How it looks** follows from where things are, so nothing of it crosses a line: `CarriedLookSystem` fixes the picture over the head (`carried`), with two small hands in the colour of its face (`raisedHands`), because no sheet has a picture with raised arms. The face is what is on both sides of the eyes. With reduced motion the thing does not hop.
 
-**Not finished**, so the maker does not offer it (`isNotOffered`): its Checkup takes such a thing for a wall that nobody gets past.
+**By a finger** it needs no button: a tap on a stone goes there and lifts it, one on the tile in front puts it down, and one on the word that says what the button does ("Lift", "Put down", also "Talk") is that button ([A tap on the ground](runtime-modes.md#a-tap-on-the-ground)). A tap on any other tile is a way there, with the stone.
+
+**In the maker** "New thing" has "Something to carry", ready to be placed, and picking it switches the system on. "Can be carried" makes any other thing one, and brings what it needs. `canBeLifted` (`entity/can-be-lifted.ts`) says of a definition what `isLiftable` says of a thing in a run. The Checkup asks it twice: what can be lifted is no wall for [its walk through the game](editor-architecture.md#can-the-game-be-finished), and what has another word for the button at all times gets a hint (`services/never-lifted.ts`), for nobody will ever lift it.
 
 Specs: `engine/carry-in-a-run.spec.ts`; `engine/carry-over-a-line.spec.ts` (whole engines, and `carryOverALine` at random over a line that loses messages); `engine/carry-at-random.spec.ts` holds the rule at the top against two and three who do whatever comes to their mind, more of it at night (`node scripts/random-games.mjs carryThree 1-200`).
 
@@ -860,7 +860,7 @@ when a run begins. Size and ending are asked before a byte is read.
 | `stats` — the spec (`maxHp`, `hp`, `attack`, `defense` basic; `level`, `exp`, `expToNext` Full view), live values as a runtime component, `DAMAGE_DEALT` / `ENTITY_DEFEATED` / `EXPERIENCE_GAINED` / `LEVEL_UP` and `StatsSystem` | **landed**, in the same commit as its reader |
 | `audio` — switchable, on in both templates, owns no component: reads `play-sfx`, `change-music`, `item.pickupSound`, `weapon.sound` against the sound bank; `AudioService` (one `SoundManager`, `music` + `music-b` + `sfx` channels) decodes effects at project load and streams music; silent in the editor (the pickers preview through a small `AudioService` of their own: `input: 'sound'` fields and the `play-sfx` row show the bank name, with a ▶ preview and "Add a sound…" that copies a file to `sounds/` and adds a credits line); **footsteps**: `WALKED_ONTO_TILE` → tile `footstepSound`, else `surface` (`services/footstep-sound.ts`; the starter bank has one `builtin:step`, so surfaces differ by pitch/gain, an unknown surface gets the plain step), ±80 cents per-step jitter from a counter, volume 0.4; **people and friends** by `NPC_TILE_CHANGED`, heard up to 5 tiles from the hero, at 0.4 of the hero's step right beside them and less further off, one person at a time (150 ms), so a line of friends is no louder than one; no caption, no step of an enemy or a pushed thing; **a hit**: `DAMAGE_DEALT` → the bank's `hurt` | **landed** (sfx + music per map and per zone: the hero's tile → `musicAt` → `planMusic` keep/start/stop/crossfade, 600 ms crossfade, a cut under reduced motion, see [the music of a run](runtime-modes.md#the-music-of-a-run); music streams through an `HTMLAudioElement` into the channel gain while effects decode, because decoding a minutes-long file would block the main loop; over a network it is let go only once it has loaded, `endStream` and hold it all in memory) |
 | `swimming` — switchable, off unless a project says so, owns no component: half speed on `surface: 'water'`, sunk in where the water is open ([The ground under the hero](#the-ground-under-the-hero)) | **landed** |
-| `carrying` — switchable, off unless a project says so, owns `carriable`: a hero lifts a thing, carries it over the head and puts it down ([Carrying things](#carrying-things)) | **landed** in a run, at one device and over a line; the maker and throwing are planned |
+| `carrying` — switchable, off unless a project says so, owns `carriable`: a hero lifts a thing, carries it over the head and puts it down ([Carrying things](#carrying-things)) | **landed** in a run, at one device and over a line, and in the maker; throwing is planned |
 | `tasks` — switchable, off unless a project says so, owns no component: a page of the pause and a line at the top, both read from flags and the bag ([Tasks](#tasks)) | **landed**: data, run and the maker's page |
 | `companion` — switchable, off unless a project says so, owns no component: up to three friends follow the hero ([A friend who comes along](#a-friend-who-comes-along)) | **landed** in the data, in a run, on the team page and in the maker; the first "Comes along" switches the system on |
 | `atmosphere` — switchable, off unless a project says so, owns no component: the mood of a map or zone as a colour over the world ([The mood of a run](runtime-modes.md#the-mood-of-a-run)) | **landed** in the data, in a run and in the maker: a "Mood" row on a map (World) and on a zone; the first mood switches the system on |
