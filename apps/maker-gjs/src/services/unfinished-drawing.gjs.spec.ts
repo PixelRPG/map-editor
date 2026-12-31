@@ -61,6 +61,15 @@ export default async () => {
         expect(start('new-figure').note).toBe('')
       })
 
+      await it('is put back only while nothing newer lies there', async () => {
+        const start = world()
+        start().putBack(drawing(200), '16')
+        expect([start().read(SIZE)?.data[4], start().note]).toStrictEqual([200, '16'])
+        start().write(drawing(210), '8')
+        start().putBack(drawing(200), '16')
+        expect([start().read(SIZE)?.data[4], start().note]).toStrictEqual([210, '8'])
+      })
+
       await it('is gone when it is finished, or when nothing is left on it', async () => {
         const start = world()
         start().write(drawing(200))

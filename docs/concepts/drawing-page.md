@@ -272,7 +272,7 @@ on one of them in between, whose pixels stay. For the friends it is one op for e
 page opens over the window, "Done" leads back with the drawing as the look, and "Create" brings it into the game
 (`own-look.ts`): a figure gets a sheet with its name, the picture of a thing goes to the other drawings. Until then nothing
 is in the game. An Undo of the new thing takes the drawing out again and back onto the page, unless something else shows
-it by now. Whoever walks is drawn as a figure in both windows, everything else as one tile. Something to pick up has a row
+it by now. Another drawing that was begun since is not written over. Whoever walks is drawn as a figure in both windows, everything else as one tile. Something to pick up has a row
 for its picture, and the page is there.
 
 For a figure:

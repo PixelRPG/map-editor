@@ -114,14 +114,15 @@ async function drawNew(
 }
 
 function newFigure(file: UnfinishedDrawing, model: ReturnType<typeof lookOf>, tile: Size): NewDrawing {
-  const page = file.read()
-  const saved = page && figureOfPage(page)
+  const kept = file.read()
+  const saved = kept && figureOfPage(kept)
   // What was begun keeps its size, whatever look is picked now: that of its pixels, and how tall it is in the game.
   const { width, height }: Size = saved?.down.standing ?? model?.sides.find(Boolean) ?? tile
   const worldHeight = saved ? Number(file.note) || undefined : model?.worldHeight
   const draft = new FigureDraft({ width, height }, saved ?? undefined)
-  const keep = () => file.write(draft.pictures && pageOfFigure(draft.figure), worldHeight && String(worldHeight))
-  draft.follow(keep)
+  const page = () => draft.pictures && pageOfFigure(draft.figure)
+  const note = worldHeight && String(worldHeight)
+  draft.follow(() => file.write(page(), note))
   return {
     size: draft.size,
     papers: papersOf(draft, model?.sides ?? []),
@@ -132,7 +133,7 @@ function newFigure(file: UnfinishedDrawing, model: ReturnType<typeof lookOf>, ti
       const { picture, look } = figureSheet(pictures, worldHeight)
       const image = pngOf(textureOf(picture))
       const data = { version: '1.0.0', id: SHEET_ID, name: _('Own character'), ...look }
-      const drawing = { finished: () => file.forget(), unfinished: keep }
+      const drawing = { finished: () => file.forget(), unfinished: () => file.putBack(page(), note) }
       return image ? { sheet: { sourcePath: '', image, data }, drawing } : undefined
     },
   }
@@ -152,7 +153,7 @@ function newPicture(file: UnfinishedDrawing, model: Picture | null, tile: Size):
       const picture = now
       if (!picture) return null
       const sheet = sheetOf({ id: SHEET_ID, name: _('Own drawing'), columns: 1 }, [{ id: 0, picture }])
-      const drawing = { picture, finished: () => file.forget(), unfinished: () => file.write(picture) }
+      const drawing = { picture, finished: () => file.forget(), unfinished: () => file.putBack(picture) }
       return sheet ? { sheet, drawing } : undefined
     },
   }

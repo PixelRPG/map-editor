@@ -67,6 +67,11 @@ export class UnfinishedDrawing {
     }
   }
 
+  /** Keep one that is finished no longer, unless another was begun since. */
+  putBack(picture: Picture | null, note = ''): void {
+    if (!this.find()) this.write(picture, note)
+  }
+
   forget(): void {
     const file = this.find()
     if (file) for (const one of [file, noteOf(file)]) deleteFile(one)
