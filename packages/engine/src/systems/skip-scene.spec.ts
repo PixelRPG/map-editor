@@ -419,8 +419,9 @@ function quietly<T>(body: () => T): T {
 
 /**
  * Play `actions` through, then skip them at the start and at `points` places
- * in between, once with a single request and once asking again on every frame
- * (so also after each question). The differences, as text; none is the claim.
+ * in between, once with a single request and, where the scene goes on after it,
+ * once asking again on every frame (so also after each question). The
+ * differences, as text; none is the claim.
  */
 async function differences(name: string, actions: readonly ActionData[], points: number, setting: Setting = {}) {
   const once = async (before: (r: Rig, frame: number) => void) => {
@@ -438,10 +439,14 @@ async function differences(name: string, actions: readonly ActionData[], points:
   for (let i = 1; i <= points; i++) at.add(Math.floor((played.frames * i) / (points + 1)))
   const out: string[] = []
   for (const point of at) {
+    let goesOn = true
     for (const again of [false, true]) {
+      // Over with the first request: nobody would ask again, and the same would be played once more.
+      if (!goesOn) break
       const skipped = await once((r, i) => {
         if (i === point || (again && i > point)) r.skip()
       })
+      goesOn = skipped.frames > point + 1
       if (skipped.state === played.state) continue
       const how = `${name}, skipped at frame ${point} of ${played.frames}${again ? ' and on' : ''}`
       out.push(`${how}\n${JSON.stringify(actions)}\nplayed ${played.state}\nskipped ${skipped.state}`)
