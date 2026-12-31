@@ -15,6 +15,7 @@ import { PLAYER_NEWS_SLOT, PlayerNewsSystem } from './player-news.system.ts'
 const FRAME = 20
 const ROOM: PlayerNews = { what: 'room', hand: 'keys' }
 const THINGS = { way: 'over', number: 2, gold: 3, items: [] } as const
+const THINGS_NEWS: PlayerNews = { what: 'things', ...THINGS }
 
 /** A scene where only the news that is put there is told: whoever looks on has no seats of their own to look at. */
 function game(news?: PlayerNews[], shownMs = 0) {
@@ -59,6 +60,14 @@ export default async () => {
     await it('is not said again behind a door when it was there for long enough before it', async () => {
       expect(game([ROOM], NEWS_LINE_MS).upFor(2 * NEWS_LINE_MS)).toBe(0)
       expect(game([ROOM], NEWS_LINE_MS - 5 * FRAME).upFor(2 * NEWS_LINE_MS)).toBe(5 * FRAME)
+    })
+
+    await it('says for five seconds in all what changed hands, also with a door in between', async () => {
+      for (const shownMs of [2000, NEWS_LINE_MS, 4000]) {
+        expect(game([THINGS_NEWS], shownMs).upFor(10_000)).toBe(5000 - shownMs)
+      }
+      // The time of the first line, whatever waits behind it.
+      expect(game([ROOM, THINGS_NEWS], NEWS_LINE_MS).upFor(10_000)).toBe(5000)
     })
 
     await it('waits for a moment of calm that begins with the news', async () => {
