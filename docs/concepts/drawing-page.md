@@ -4,7 +4,7 @@
 > `packages/gjs/src/widgets/picture/` (page, canvas),
 > `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,own-drawings,own-pieces,whole-picture,draw-to-paint,unfinished-drawing,draw-clothes}.ts`
 > (the way into the game),
-> on top of `packages/drawing` (pictures, changes, places of a shape, tools, shapes, strokes, colours, a picture of several tiles).
+> on top of `packages/drawing` (pictures, changes, places of a shape, tools, shapes, a part in the hand, strokes, colours, a picture of several tiles).
 
 Where a person draws a picture of the game, pixel by pixel. For a child who never used a paint program,
 and still quick for somebody who draws every day. The words a child reads say "dot", not "pixel".
@@ -161,6 +161,8 @@ same one is in [Collaboration](collaboration-and-multiplayer.md#project-op-chann
 | Pencil, eraser, fill, pick (as on a map) | `B` `E` `G` `I` |
 | Shapes: line, box, full box, circle, full circle; pressed again the next one | `U` |
 | Begin a shape, move its end, done; drop it; all sides equally long | `Space`, arrows, `Space`; `Escape`; hold `Shift` |
+| Choose a part with a frame, in the same way as a shape | `V` |
+| Move the part; clear it; put it down | arrows; `Delete`; `Escape`, `Space`, `Enter` |
 | Both sides at once: a switch, not a tool, so it goes with each of them | `M` |
 | Shades of the colour in hand; darker, lighter; the colour before | `1` to `5`; `,` `.`; `X` |
 | Where the keys are; use the tool there | arrows; `Space`, `Enter` |
@@ -186,6 +188,12 @@ same one is in [Collaboration](collaboration-and-multiplayer.md#project-op-chann
 - **The shapes stand behind one button** (`shape-choice.ts`), with a small corner that says so, and the button shows the
   one in hand. So every tool stays in sight, the one that picks a colour as well. The mirror, which is no tool, stands
   beside the small picture instead of in the row.
+- **A part is chosen with a frame and moved by dragging inside of it** (`part-in-hand.ts`). It lies over the picture
+  until it is put down: the place it came from is clear, and what is below it is still there. All its moves until then
+  are one step with one Undo, and nothing of them is in the game before. A tap beside the frame puts it down, and so do
+  another tool, Undo, another picture and every way out, so it is never lost. Where nothing is drawn in the part one
+  sees what lies below. What hangs over the edge is cut off when it is put down, not before. The mirror does not count
+  here: moving is no drawing. Clearing a part needs the keyboard so far.
 - **What a finger hides is shown above it** (`finger-lens.ts`): five by five pixels in a round lens, the one
   it draws on framed in the middle; beside the finger where there is no room above. It comes after 120 ms, so
   a tap does not make it flicker, and not at all once a pixel is as large as a fingertip. A pen and a mouse hide
@@ -214,7 +222,9 @@ The picture gets all the room the size gives it; the rest goes where that leaves
 
 `picture-page.probe.spec.ts` holds, for each of them and with large letters, how large a pixel is and that
 no button is out of sight, with a row of three pictures too. On a phone on its side that row has only the
-names: with the small pictures the column would take the picture a quarter of its size. The window of the app itself asks for a height of 480 (`application-window.blp`), so
+names: with the small pictures the column would take the picture a quarter of its size. The six tools cost it one
+point for each dot there, so that all of them stay in sight. The window of the app itself asks for a height of 480
+(`application-window.blp`), so
 on a phone on its side it is cut off, whatever the page does.
 
 ## Left out on purpose
@@ -233,7 +243,7 @@ small that each of its pixels is a decision.
 | Pictures of several tiles, old ones and new ones to paint with | **landed** |
 | A picture of several tiles as the look of a thing | open question, [`TODO.md`](../../TODO.md) |
 | Line, box, circle | **landed** |
-| Select and move | planned |
+| Select and move | **landed** |
 | A pen's other end; a rough stroke that becomes a clean shape | planned |
 | Clothes for a figure, from the front, the side and the back | **landed** |
 | Figures: directions and steps, the step before shown pale, the walk plays beside it | planned |

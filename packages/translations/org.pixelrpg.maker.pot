@@ -2052,6 +2052,9 @@ msgstr ""
 msgid "Choose a hero first"
 msgstr ""
 
+msgid "Choose a part with a frame"
+msgstr ""
+
 msgid "Choose a picture"
 msgstr ""
 
@@ -2128,6 +2131,9 @@ msgid "Circle, radius %d"
 msgstr ""
 
 msgid "Clear"
+msgstr ""
+
+msgid "Clear the part you chose"
 msgstr ""
 
 #, javascript-format
@@ -4524,6 +4530,9 @@ msgstr ""
 msgid "Move the map"
 msgstr ""
 
+msgid "Move the part you chose"
+msgstr ""
+
 msgid "Move thing"
 msgstr ""
 
@@ -6158,6 +6167,9 @@ msgid "Put it further away, so there is time to look around first."
 msgstr ""
 
 msgid "Put something in the chest here"
+msgstr ""
+
+msgid "Put the part down"
 msgstr ""
 
 msgid "Put them on a map, or pick somebody else there."

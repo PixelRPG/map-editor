@@ -19,6 +19,17 @@ export function frame(snapshot: Gtk.Snapshot, at: Graphene.Rect, line: Gdk.RGBA,
   snapshot.append_border(outline, [width, width, width, width], [line, line, line, line])
 }
 
+/** Light dashes on a dark line around `at`: something that can be taken away again, and no line of the picture. */
+export function dashes(snapshot: Gtk.Snapshot, at: Graphene.Rect): void {
+  const line = new Gsk.PathBuilder()
+  line.add_rect(at)
+  const path = line.to_path()
+  snapshot.append_stroke(path, new Gsk.Stroke(4), DARK_RIM)
+  const light = new Gsk.Stroke(2)
+  light.set_dash([6, 4])
+  snapshot.append_stroke(path, light, LIGHT_RIM)
+}
+
 /** Light within dark is seen on every colour. */
 export const DARK_RIM = colour('rgba(0,0,0,0.75)')
 export const LIGHT_RIM = colour('#ffffff')

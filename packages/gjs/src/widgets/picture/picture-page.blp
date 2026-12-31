@@ -28,6 +28,7 @@ template $PixelRpgPicturePage : Adw.Bin {
         eraser_word.visible: true;
         fill_word.visible: true;
         pick_word.visible: true;
+        select_word.visible: true;
         mirror_word.visible: true;
       }
     }
@@ -47,6 +48,7 @@ template $PixelRpgPicturePage : Adw.Bin {
         eraser_word.visible: true;
         fill_word.visible: true;
         pick_word.visible: true;
+        select_word.visible: true;
         mirror_word.visible: true;
       }
     }
@@ -238,8 +240,8 @@ template $PixelRpgPicturePage : Adw.Bin {
                 spacing: 10;
                 margin-top: 10;
                 margin-bottom: 10;
-                margin-start: 10;
-                margin-end: 10;
+                margin-start: 8;
+                margin-end: 8;
 
                 Gtk.Box {
                   Gtk.Button {
@@ -443,8 +445,8 @@ template $PixelRpgPicturePage : Adw.Bin {
                 child: Gtk.Image shapes_icon {
                   icon-name: "shapes-symbolic";
                   pixel-size: 20;
-                  margin-start: 3;
-                  margin-end: 3;
+                  margin-start: 2;
+                  margin-end: 2;
                 };
 
                 // There is more behind this one.
@@ -540,6 +542,33 @@ template $PixelRpgPicturePage : Adw.Bin {
 
               Gtk.Label pick_word {
                 label: _("Pick");
+                visible: false;
+                styles ["caption"]
+              }
+            };
+          }
+
+          Gtk.ToggleButton select_button {
+            group: pencil_button;
+            tooltip-text: _("Select");
+            styles ["flat", "drawing-tool"]
+
+            accessibility {
+              label: _("Select");
+            }
+
+            child: Gtk.Box {
+              orientation: vertical;
+              spacing: 2;
+              valign: center;
+
+              Gtk.Image {
+                icon-name: "select-area-symbolic";
+                pixel-size: 20;
+              }
+
+              Gtk.Label select_word {
+                label: _("Select");
                 visible: false;
                 styles ["caption"]
               }
