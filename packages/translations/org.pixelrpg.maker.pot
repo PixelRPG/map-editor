@@ -8954,6 +8954,10 @@ msgstr ""
 msgid "“%1$s” closed in the middle of playing. It goes on from where it was saved last: %2$s."
 msgstr ""
 
+#, javascript-format
+msgid "“%1$s” closed while you were building. What you built is still there. You all go on playing from where it was saved last: %2$s."
+msgstr ""
+
 #. Translators: first the name of a door, then of the map behind it.
 #, javascript-format
 msgid "“%1$s” comes along and leads to “%2$s”."

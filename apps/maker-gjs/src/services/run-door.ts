@@ -45,8 +45,8 @@ export interface RunDoorContext {
   waiting(players: readonly WaitingPlayer[]): void
   /** The game does not open at the device of somebody who was in the run before. */
   cannotCome(name: string | null): void
-  /** Has what is needed to go on if the app goes away in the middle of a run with others. */
-  readonly keeper: Pick<RunKeeper, 'keep' | 'forget'>
+  /** Has what is needed to go on if the app goes away in the middle of a run with others, or while they wait for the next. */
+  readonly keeper: Pick<RunKeeper, 'keep' | 'forget' | 'breakOff'>
 }
 
 /** Somebody who was in the last run and would like to be in the next one. */
@@ -187,6 +187,22 @@ export class RunDoor {
     this.changed()
     // Also a second time: whoever closes the window waits for a goodbye under way.
     await Promise.all([...[...this.lines].map((line) => line.leave()), this.ctx.keeper.forget()])
+  }
+
+  /**
+   * The system ends the app. Nobody hears a goodbye: as after a crash the others look for this
+   * device, and the run can go on. Resolves when the app may go.
+   */
+  async breakOff(): Promise<void> {
+    // It looks once more who is in, so it goes first.
+    const isKept = this.ctx.keeper.breakOff()
+    this.isOn = false
+    this.run++
+    this.room = null
+    this.guests.clear()
+    // Nothing that is taken down after this has a line left to say it on.
+    this.lines.clear()
+    await isKept
   }
 
   /** Who waits for the next run. */
@@ -347,9 +363,9 @@ export class RunDoor {
     else void this.ctx.keeper.forget()
   }
 
-  /** Somebody was in, so this run is worth keeping until it ends. */
+  /** Somebody was in, so this run is worth keeping until it ends, and after that for as long as anybody waits for the next. */
   private get isWithOthers(): boolean {
-    return this.isOn && (this.hasCome || this.goesOnFrom !== null)
+    return this.isOn ? this.hasCome || this.goesOnFrom !== null : this.guests.size > 0
   }
 
   private readonly look = (): KeptRun | null => {
@@ -358,17 +374,16 @@ export class RunDoor {
     const code = room?.code ?? goesOnFrom?.code
     if (!project || code === undefined) return null
     const friends = room ? this.friendsAt(room) : (goesOnFrom?.friends ?? [])
-    return { gamePath: project.path, projectId: project.data.id, gameName: ctx.gameName(), code, friends }
+    const { id: projectId } = project.data
+    return { gamePath: project.path, projectId, gameName: ctx.gameName(), code, friends, isBuilding: !this.isOn }
   }
 
   private friendsAt({ tickets }: DeviceRoom): KeptFriend[] {
     const { together } = this.ctx.engine() ?? {}
-    return tickets.map(({ seat, ticket }) => ({
-      seat,
-      ticket,
-      name: this.guests.get(seat)?.name ?? null,
-      playerId: together?.playerAt(seat) ?? null,
-    }))
+    return tickets.map(({ seat, ticket }) => {
+      const { name = null, was = null } = this.guests.get(seat) ?? {}
+      return { seat, ticket, name, playerId: this.isOn ? (together?.playerAt(seat) ?? null) : was }
+    })
   }
 
   private sourceOf(project: GameProjectResource) {
