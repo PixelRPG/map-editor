@@ -23,11 +23,18 @@ export const MOMENT_INPUT = {
   players: { type: 'integer', description: 'How many play. 1 without it.' },
 }
 
-/** Where a run begins: a moment that was kept, or one that is described. */
-export function startAsked(asked: Asked, { moments, store }: Workbench): Moment | KeptMoment {
+/**
+ * Where a run begins: a moment that was kept, or one that is described.
+ * `beside` are the fields that may stand beside `from`.
+ */
+export function startAsked(
+  asked: Asked,
+  { moments, store }: Workbench,
+  beside: readonly (typeof MOMENT_KEYS)[number][] = ['players'],
+): Moment | KeptMoment {
   const from = asked.text('from')
   if (from === undefined) return momentAsked(asked, store.data)
-  const others = MOMENT_KEYS.filter((key) => key !== 'from' && key !== 'players' && asked.has(key))
+  const others = MOMENT_KEYS.filter((key) => key !== 'from' && !beside.includes(key) && asked.has(key))
   if (others.length > 0) asked.refuse('from', `says all of a moment: leave out ${others.join(', ')}`)
   return moments.find(from)
 }
@@ -45,10 +52,6 @@ export function playersAsked(asked: Asked, start: Moment | KeptMoment, game: Gam
 
 /** Nothing said at all is a new game and no moment: its beginning may be played on its own. */
 function momentAsked(asked: Asked, game: Pick<GameProjectData, 'maps' | 'flags' | 'items'>): Moment {
-  const map = asked.text('map')
-  const at = asked.list('at')
-  if (at && !(at.length === 2 && at.every((one) => Number.isInteger(one))))
-    asked.refuse('at', 'has to be [column, row]')
   const flags = Object.entries(asked.record('flags') ?? {}).map(([name, value]) => {
     if (!isFlagValue(value)) asked.refuse(`flags.${name}`, 'has to be true, false, a number or a text')
     return [oneNamed('flag', game.flags, name).id, value]
@@ -59,11 +62,22 @@ function momentAsked(asked: Asked, game: Pick<GameProjectData, 'maps' | 'flags' 
   })
   const gold = asked.number('gold')
   return {
-    ...(map === undefined ? {} : { map: oneNamed('map', game.maps, map).id }),
-    ...(at ? { at: { x: Number(at[0]), y: Number(at[1]) } } : {}),
+    ...placeAsked(asked, game),
     ...(flags.length > 0 ? { flags: Object.fromEntries(flags) as Record<string, FlagValue> } : {}),
     ...(bag.length > 0 ? { bag: Object.fromEntries(bag) as Record<string, number> } : {}),
     ...(gold === undefined ? {} : { gold }),
+  }
+}
+
+/** The map and the tile that were named. */
+export function placeAsked(asked: Asked, { maps }: Pick<GameProjectData, 'maps'>): Pick<Moment, 'map' | 'at'> {
+  const map = asked.text('map')
+  const at = asked.list('at')
+  if (at && !(at.length === 2 && at.every((one) => Number.isInteger(one))))
+    asked.refuse('at', 'has to be [column, row]')
+  return {
+    ...(map === undefined ? {} : { map: oneNamed('map', maps, map).id }),
+    ...(at ? { at: { x: Number(at[0]), y: Number(at[1]) } } : {}),
   }
 }
 

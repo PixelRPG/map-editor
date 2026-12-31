@@ -46,6 +46,12 @@ export default async () => {
           expect(place).toContain('Garden (garden), ')
           expect(place).toContain('Not there at this moment: ')
           expect(place).toContain('Lost spoon 22,17')
+          // The same moment, seen elsewhere.
+          const elsewhere = (await callTool(bench, 'look_at_place', { from, map: 'village', at: [12, 16] })).text
+          expect(elsewhere).toContain('Village square (village), ')
+          expect(elsewhere).toContain('12,16')
+          const both = await callTool(bench, 'look_at_place', { from, map: 'village', gold: 3 })
+          expect(both.text).toContain('from says all of a moment: leave out gold.')
           // Asked in the middle of a talk: the moment is from before it, with the hero where they were.
           const asked = momentOf(await play({ do: ['talk Granny'] }))
           expect(await play({ from: asked, do: ['look'] })).toContain('\nNow: garden 11,11, ')

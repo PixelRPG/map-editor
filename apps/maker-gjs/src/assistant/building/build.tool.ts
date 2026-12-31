@@ -38,8 +38,8 @@ export const buildTool: Tool = {
   description:
     'Make a person, thing, item, task, map or door, paint a map, say where the game begins, how it ends and who plays, change, move or remove something, also a map. One call is one thought and is taken back as one: ' +
     'all of it is done, or nothing and you hear everything that is wrong. {"why": "a miller", "changes": [{"person": ' +
-    '"Miller", "looks": "people-merchant", "at": ["village", 6, 9], "talk": "Good morning!"}]}. "help" with a topic ' +
-    'first: it tells the fields and what a talk can do.',
+    '"Miller", "looks": "people-merchant", "at": ["village", 6, 9], "talk": "Good morning!"}]}. "help" with topics ' +
+    'first, one or a list: it tells the fields and what a talk can do.',
   input: {
     type: 'object',
     additionalProperties: false,
@@ -48,7 +48,11 @@ export const buildTool: Tool = {
       changes: { type: 'array', items: { type: 'object' }, description: 'Each is about one name.' },
       only_try: { type: 'boolean', description: 'Say what would be there, and change nothing.' },
       undo: { type: 'string', description: 'Take back an earlier call by its name, "b1". Alone.' },
-      help: { type: 'string', enum: TOPICS, description: 'Alone. Changes nothing.' },
+      help: {
+        type: ['string', 'array'],
+        items: { type: 'string' },
+        description: `One or a list of ${TOPICS.join(', ')}. Alone. Changes nothing.`,
+      },
     },
   },
   onlyReads: (input) => typeof input === 'object' && input !== null && 'help' in input,
@@ -59,8 +63,8 @@ export const buildTool: Tool = {
     if (alone && asked.written().some((key) => key !== alone && !(alone === 'undo' && key === 'only_try'))) {
       asked.refuse(alone, 'stands alone')
     }
-    const topic = asked.oneOf('help', TOPICS)
-    if (topic) return { text: helpAbout(topic) }
+    const topics = topicsAsked(asked)
+    if (topics) return { text: helpAbout(topics) }
     const [undo, isTry] = [asked.text('undo'), asked.flag('only_try')]
     const before: GameFacts = { data: bench.store.data, maps: bench.store.mapDatas() }
     const { store } = bench
@@ -162,3 +166,15 @@ const notToBeSaved = ({ records, places }: Difference): string[] =>
     ...records.map(({ list, id, after }) => [id, after && ERRORS[list]?.(after)] as const),
     ...places.map(({ id, after }) => [id, after?.inline && GameProjectFormat.entityError(after.inline)] as const),
   ].flatMap(([id, error]) => (error ? [`"${id}" cannot be saved: ${error}.`] : []))
+
+function topicsAsked(asked: Asked): readonly string[] | undefined {
+  const topics = asked.texts('help')
+  const strange = topics?.filter((topic) => !TOPICS.includes(topic)) ?? []
+  if (topics?.length === 0 || strange.length > 0) {
+    asked.refuse(
+      'help',
+      `has to be some of ${TOPICS.join(', ')}${strange.length > 0 ? `, not ${strange.join(', ')}` : ''}`,
+    )
+  }
+  return topics && [...new Set(topics)]
+}

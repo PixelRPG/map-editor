@@ -301,7 +301,13 @@ export default async () => {
           const { text, isRefused } = await build(bench, { help: 'person' })
           expect(isRefused).toBe(false)
           expect(text).toContain('- "looks": ')
-          for (const topic of TOPICS) expect(helpAbout(topic).length).toBeGreaterThan(200)
+          for (const topic of TOPICS) expect(helpAbout([topic]).length).toBeGreaterThan(200)
+          const several = (await build(bench, { help: ['person', 'door', 'talk', 'door'] })).text
+          expect(several.match(/^\{"(person|door)": /gm)).toStrictEqual(['{"person": ', '{"door": '])
+          expect(several).toContain('A talk is words, ')
+          expect(several.split('A name is enough for all there is').length).toBe(2)
+          const strange = await build(bench, { help: ['person', 'dragon'] })
+          expect([strange.isRefused, strange.text.includes(', not dragon')]).toStrictEqual([true, true])
           expect((await build(bench, { why: 'a miller', changes: [miller] })).text).toContain(
             'The game is open in the maker',
           )
