@@ -1,4 +1,5 @@
 import { type Colour, rgbaOf } from './colour.ts'
+import { checkSameSize } from './drawing.ts'
 import { DrawingError, DrawingProblem } from './drawing.error.ts'
 import { colourAt, type Picture } from './picture.ts'
 
@@ -16,10 +17,7 @@ export interface PixelChange {
 
 /** What makes `before` look like `after`; the other way round it is the way back. Both are equally large. */
 export function changeBetween(before: Picture, after: Picture): PixelChange {
-  if (before.width !== after.width || before.height !== after.height) {
-    const sizes = [before, after].map(({ width, height }) => `${width}x${height}`)
-    throw new DrawingError(DrawingProblem.Size, `One picture is ${sizes[0]}, the other one ${sizes[1]}.`)
-  }
+  checkSameSize(before, after)
   const cells: ChangedPixel[] = []
   for (let y = 0; y < after.height; y++) {
     for (let x = 0; x < after.width; x++) {

@@ -103,6 +103,7 @@ import engineEventsSuite from './widgets/engine/engine-events.spec.js'
 import frameRestSuite from './widgets/engine/frame-rest.spec.js'
 import stillPictureSuite from './widgets/engine/still-picture.spec.js'
 import zoneListModelSuite from './widgets/editor/zone-list.model.spec.js'
+import groundPiecesSuite from './widgets/picture/ground-pieces.spec.js'
 import pixelCanvasGeometrySuite from './widgets/picture/pixel-canvas.geometry.spec.js'
 
 run({
@@ -196,5 +197,6 @@ run({
   stillPictureSuite,
   engineEventsSuite,
   zoneListModelSuite,
+  groundPiecesSuite,
   pixelCanvasGeometrySuite,
 })

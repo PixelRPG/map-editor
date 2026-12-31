@@ -13,6 +13,12 @@ change to it is (single pixels, before and after), which places a line or a fill
 reaches (`drawing-tool.ts`), what one step back is (`strokes.ts`), which colours fit a game
 (`colour-ramps.ts`). The page adds hands and eyes to it and has no arithmetic of its own for these.
 
+For whoever draws by words there is more in it, which the page may use later: a body or clumps in a
+material of four shades (`material.ts`, shapes written as in `shape-words.ts`), the twelve pictures of a
+walk from three standing ones (`walk.ts`), all 47 pieces of a ground from two pictures (`ground.ts`), a
+picture that shows through from underneath (`enlarged.ts`, `rulers.ts`), and hints at what may be wrong
+(`checks.ts`). The hints are measured on the figures of our games: four of five have none.
+
 ## The way in, and the way out
 
 "Draw it yourself" stands beside "Own picture…" where the look of a thing or an item is chosen

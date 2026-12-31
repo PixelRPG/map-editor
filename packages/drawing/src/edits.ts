@@ -130,7 +130,7 @@ export function checkInside(drawing: Drawing, { row, column, width, height }: Ar
 const SOLID_LENGTH = 7
 
 /** Colours that grow while something is put on a picture. */
-class Legend {
+export class Legend {
   readonly colours: Record<string, Colour>
   private readonly _letters = new Map<Colour, string>()
 

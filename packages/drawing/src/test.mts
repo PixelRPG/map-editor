@@ -3,6 +3,7 @@ import { run } from '@gjsify/unit'
 
 // HAND-MAINTAINED: `gjsify test` runs only what is imported and passed to `run()` (`check:specs` guards it).
 import changeSuite from './change.spec.js'
+import checksSuite from './checks.spec.js'
 import colourSuite from './colour.spec.js'
 import colourRampsSuite from './colour-ramps.spec.js'
 import contactSheetSuite from './contact-sheet.spec.js'
@@ -10,15 +11,20 @@ import drawingSuite from './drawing.spec.js'
 import drawingToolSuite from './drawing-tool.spec.js'
 import editsSuite from './edits.spec.js'
 import enlargedSuite from './enlarged.spec.js'
+import groundSuite from './ground.spec.js'
 import lettersSuite from './letters.spec.js'
+import materialSuite from './material.spec.js'
 import pictureSuite from './picture.spec.js'
 import placesSuite from './places.spec.js'
 import rulersSuite from './rulers.spec.js'
+import shapeWordsSuite from './shape-words.spec.js'
 import strokesSuite from './strokes.spec.js'
 import turnsSuite from './turns.spec.js'
+import walkSuite from './walk.spec.js'
 
 run({
   changeSuite,
+  checksSuite,
   colourSuite,
   colourRampsSuite,
   contactSheetSuite,
@@ -26,10 +32,14 @@ run({
   drawingToolSuite,
   editsSuite,
   enlargedSuite,
+  groundSuite,
   lettersSuite,
+  materialSuite,
   pictureSuite,
   placesSuite,
   rulersSuite,
+  shapeWordsSuite,
   strokesSuite,
   turnsSuite,
+  walkSuite,
 })
