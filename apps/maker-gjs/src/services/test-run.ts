@@ -1,8 +1,12 @@
-import { memorySaves, type Seat } from '@pixelrpg/engine'
+import { memorySaves, type OpenSaveStore, type SaveFile, type Seat } from '@pixelrpg/engine'
 import type { Engine } from '@pixelrpg/gjs'
 
+import { scopedLogger } from './collab-log.ts'
+
+const log = scopedLogger('test-run')
+
 /** The part of the engine widget a test run needs. */
-export type TestRunEngine = Pick<Engine, 'restart' | 'setRuntimeMode' | 'setSaveStore' | 'seats'>
+export type TestRunEngine = Pick<Engine, 'loadSave' | 'restart' | 'setRuntimeMode' | 'setSaveStore' | 'seats'>
 
 /**
  * A run in the maker. It can save and load like the finished game, but only
@@ -16,12 +20,17 @@ export type TestRunEngine = Pick<Engine, 'restart' | 'setRuntimeMode' | 'setSave
 export class TestRun {
   /** The engine that has the saves; a new widget has none yet. */
   private holder: TestRunEngine | null = null
+  private saves: OpenSaveStore | null = null
 
   private company: readonly Seat[] = []
   /** The run that is on was begun as several. */
   private isAsSeveral = false
 
-  constructor(private readonly engine: () => TestRunEngine | null) {}
+  constructor(
+    private readonly engine: () => TestRunEngine | null,
+    /** Hears of every save of the run that is on, and `null` when another one begins or none is on any more. */
+    private readonly saved: (text: string | null) => void = () => {},
+  ) {}
 
   /** Play on the open map, or stop. */
   setPlaying(playing: boolean, asSeveral = false): void {
@@ -47,6 +56,20 @@ export class TestRun {
     return engine.restart({ company: this.company })
   }
 
+  /** Go on from the save of a run that broke off. `false` when it does not load. */
+  async goOn(save: SaveFile): Promise<boolean> {
+    const engine = this.engine()
+    if (!engine) return false
+    this.giveSaves(engine)
+    // Whoever loses before the next save goes on from this one, too.
+    await this.saves?.(save.projectId)?.write('auto', save)
+    const why = await engine.loadSave(save, 'auto')
+    if (why === null) return true
+    log.warn(`a run cannot go on: ${why}`)
+    this.dropSaves(engine)
+    return false
+  }
+
   /** Another project is open: nobody knows who plays that one. */
   forgetCompany(): void {
     this.company = []
@@ -59,11 +82,15 @@ export class TestRun {
   private giveSaves(engine: TestRunEngine): void {
     if (this.holder === engine) return
     this.holder = engine
-    engine.setSaveStore(memorySaves())
+    this.saved(null)
+    this.saves = memorySaves(this.saved)
+    engine.setSaveStore(this.saves)
   }
 
   private dropSaves(engine: TestRunEngine): void {
     this.holder = null
+    this.saves = null
     engine.setSaveStore(null)
+    this.saved(null)
   }
 }

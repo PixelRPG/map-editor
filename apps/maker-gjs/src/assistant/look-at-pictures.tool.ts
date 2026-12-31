@@ -1,0 +1,118 @@
+import { DrawingError, DrawingProblem, inOneLegend, scaledUp, sizeOf } from '@pixelrpg/drawing'
+
+import { Asked } from './asked.ts'
+import { differenceWords, inWords, onGround, together, walkWords, withGrid } from './looks.ts'
+import { HOW_TO_NAME, type NamedPicture, picturesNamed, whatIsOn } from './picture-names.ts'
+import { type Answer, Refusal, type Tool } from './tool.ts'
+import type { SheetOfGame, Workbench } from './workbench.ts'
+
+/** So many pictures at once, or nobody finds their way in the answer. */
+const MOST = 16
+
+/** What pictures there are, and any of them as letters. */
+export const lookAtPicturesTool: Tool = {
+  name: 'look_at_pictures',
+  isReading: true,
+  description:
+    'Without fields: the sheets of the game, its papers and the colours it has. With "sheet": what is on that sheet. ' +
+    'With "pictures": each of them as letters, to learn from or to draw on; two of one size are compared, as before and after.',
+  input: {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      sheet: { type: 'string' },
+      pictures: { type: 'array', items: { type: 'string' }, description: HOW_TO_NAME },
+    },
+  },
+
+  async run(input, bench) {
+    const asked = new Asked(input, ['sheet', 'pictures'])
+    const names = asked.texts('pictures')
+    if (names) return ofPictures(bench, names)
+    const id = asked.text('sheet')
+    return id === undefined ? overview(bench) : ofSheet(bench, id)
+  },
+}
+
+async function ofPictures(bench: Workbench, names: readonly string[]): Promise<Answer> {
+  const found: NamedPicture[] = []
+  for (const name of names) found.push(...(await picturesNamed(bench, name)))
+  if (found.length === 0 || found.length > MOST) {
+    throw new Refusal(`These are ${found.length} pictures. Ask for 1 to ${MOST} at once.`)
+  }
+  const pictures = lettered(found)
+  const [hero, ground] = [await bench.hero(), await bench.ground()]
+  const isWalk = names.length === 1 && pictures.length === 12
+  const threes = isWalk ? [0, 3, 6, 9].map((at) => pictures.slice(at, at + 3)) : [pictures]
+  const text = [
+    inWords(pictures, hero),
+    ...(isWalk ? threes.map(walkWords) : []),
+    ...(names.length === 2 && isSameSize(pictures) ? [differenceWords(pictures[0], pictures[1])] : []),
+  ].join('\n\n')
+  const rows = threes.map((row) => row.map(({ drawing }) => drawing))
+  const seen = [...withGrid(pictures, bench.pictures), ...onGround(rows, { ground, hero }, bench.pictures)]
+  return { text, pictures: together(seen, bench.pictures) }
+}
+
+/** With the same letters in all of them, if there are enough letters for that. */
+function lettered(pictures: readonly NamedPicture[]): readonly NamedPicture[] {
+  try {
+    const drawings = inOneLegend(pictures.map(({ drawing }) => drawing))
+    return pictures.map(({ name }, i) => ({ name, drawing: drawings[i] }))
+  } catch (error) {
+    if (error instanceof DrawingError && error.problem === DrawingProblem.TooManyColours) return pictures
+    throw error
+  }
+}
+
+function isSameSize(pictures: readonly NamedPicture[]): boolean {
+  const [one, other] = pictures.map(({ drawing }) => sizeOf(drawing))
+  return pictures.length === 2 && one.width === other.width && one.height === other.height
+}
+
+async function overview(bench: Workbench): Promise<Answer> {
+  const sheets = await bench.sheets()
+  const line = ({ id, data }: SheetOfGame) =>
+    `${id} (${data.name}): ${data.kind === 'character' ? 'a figure' : 'pictures'} of ${data.spriteWidth}x${data.spriteHeight}, ` +
+    `${data.sprites.length} of them${data.terrains?.length ? `, grounds ${data.terrains.map(({ name }) => name).join(', ')}` : ''}`
+  const ramps = (await bench.ramps()).map(({ name, colours }) => `${name}: ${colours.join(' ')}`)
+  return {
+    text: [
+      `${sheets.length} sheets:`,
+      ...sheets.map(line),
+      '',
+      `Papers, not in the game: ${bench.papers.names().join(', ') || 'none'}.`,
+      '',
+      'Colours of the game, 1 dark to 5 light; "red 3" is one, "red" as a material takes the first four:',
+      ...ramps,
+    ].join('\n'),
+  }
+}
+
+/** Which pictures of a figure are shown one after the other for what: `walk-up #1 #0 #2 #0`. */
+const rolesOn = ({ characterAnimations = [] }: SheetOfGame['data']) =>
+  `It is a figure: ${characterAnimations.map(({ id, frames }) => `${id} ${frames.map(({ spriteId }) => `#${spriteId}`).join(' ')}`).join(', ')}.`
+
+async function ofSheet(bench: Workbench, id: string): Promise<Answer> {
+  const sheet = await bench.sheet(id)
+  if (!sheet) {
+    const ids = [...(bench.store.resource?.spriteSets.keys() ?? [])].join(', ')
+    throw new Refusal(`There is no sheet "${id}". There are: ${ids}.`)
+  }
+  const { data, picture } = sheet
+  const pieces = (data.pieces ?? []).map(
+    ({ col, row, columns, rows }) => `#${row * data.columns + col} is ${columns}x${rows} tiles`,
+  )
+  const size = `each ${data.spriteWidth}x${data.spriteHeight}`
+  const text = [
+    data.rows > 1
+      ? `${id} (${data.name}), ${data.columns} pictures in a row, ${data.rows} rows, ${size}. Row 1 begins with #${data.columns}.`
+      : `${id} (${data.name}), ${data.columns} pictures in one row, ${size}.`,
+    ...(data.characterAnimations?.length ? [rolesOn(data)] : [whatIsOn(sheet)]),
+    ...(pieces.length > 0 ? [`Large ones: ${pieces.join(', ')}.`] : []),
+  ].join('\n')
+  if (bench.pictures === 'none') return { text }
+  const longest = bench.pictures === 'small' ? 512 : 1024
+  const scale = Math.max(1, Math.min(4, Math.floor(longest / Math.max(picture.width, picture.height))))
+  return { text, pictures: [scaledUp(picture, scale)] }
+}

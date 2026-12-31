@@ -39,7 +39,7 @@ export interface StarterPack {
   pictures: Readonly<Record<string, ThingPictureIds>>
   /** Somebody to meet, not ground to paint with: kept off the shelves of the map. */
   figure?: true
-  /** One picture for one new thing, brought along with it: on no shelf at all. */
+  /** On no shelf at all: one picture for one new thing, brought along with it, or clothes for a figure. */
   companion?: true
 }
 

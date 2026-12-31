@@ -447,6 +447,8 @@ export class MenuSystem extends System {
     const menu = menus.get(scene)
     const held = menu?.input.press
     if (!menu?.drawn || held?.pointerId !== event.pointerId) return
+    // Excalibur hands out every "up" of a frame before every "move": a quick swipe would be a press on the row.
+    drag(scene, event)
     menu.input.press = null
     if (held.scrolled) return
     const page = topMenuPage(menu.state)

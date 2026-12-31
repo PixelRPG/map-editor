@@ -26,6 +26,7 @@ import { openWindow } from './application-window.probe.ts'
 import { presentTaskDialog } from './game/task-dialog.ts'
 import { JoinDialog } from './join-dialog.ts'
 import { askWayBack } from './way-back-dialog.ts'
+import { askToPlayOn } from './play-on-question.ts'
 import type { CastView } from './cast-view.ts'
 import type { WelcomeView } from './welcome-view.ts'
 import type { LibrarySearch } from './library-search.ts'
@@ -383,6 +384,10 @@ export async function seeDialogs(see: Look, size?: Size, twice = false, walk = n
     await open('the way back', () => void askWayBack(window, { who: 'Mia' }, true))
     await open('join', () => new JoinDialog().present(window))
     await open('stop playing along', () => buildStopPlayingDialog(true).present(window))
+    await open('keep playing', () => {
+      const [aliveAt, friends] = [Date.now(), [{ name: 'Ben' }]]
+      void askToPlayOn(window, { gameName: 'Runaway Harvest', aliveAt, friends, save: { savedAt: null } })
+    })
     await open('preferences', () => {
       const dialog = new PreferencesDialog()
       dialog.setUiTierService(new UiTierService())
@@ -401,6 +406,7 @@ export async function seeDialogs(see: Look, size?: Size, twice = false, walk = n
     await open('language', () => game._addLanguage())
     await open('new item', () => game._editItem(null))
     await open('item', () => act('edit-item', 'cookie'))
+    await open('clothes', () => act('edit-item', 'apron'))
     await open('texts', () => game.openTexts('de'))
     await open('draw a picture', () => void drawPicture(parts._projectStore, window, () => {}))
     await open('draw a hat', () => {

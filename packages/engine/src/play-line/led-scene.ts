@@ -2,6 +2,8 @@
 import { type Actor, CollisionType, type Entity, type Scene } from 'excalibur'
 import {
   CameraFocusComponent,
+  CarriableComponent,
+  CarriesComponent,
   CompanionComponent,
   ControlLockComponent,
   FigureComponent,
@@ -27,6 +29,7 @@ import { actorTile } from '../services/actor-tile.ts'
 import { sayMoved } from '../services/body-name.ts'
 import { buildFriend } from '../services/build-friend.ts'
 import { buildHero } from '../services/build-hero.ts'
+import { standOn } from '../services/carrying.ts'
 import { buildDroppedThing } from '../services/dropped-thing.ts'
 import { standFigure, turnFigure, walkFigure } from '../services/figure-picture.ts'
 import { heroesIn, heroOf } from '../services/heroes.ts'
@@ -157,6 +160,44 @@ export class LedScene {
         this.putState(body, place)
       } else this.put(body, body === own ? this.own.eased(place) : { ...place, tileX, tileY })
     }
+    this.putCarried(places)
+  }
+
+  /**
+   * Every thing is over the head `places` have it over, or on the tile they have it on. That is
+   * asked of the things and not of the heroes: one who is gone has let go of theirs as well.
+   */
+  private putCarried(places: readonly Place[]): void {
+    const held = new Set<Actor>()
+    for (const place of places) {
+      const hero = this.bodies.get(place.key)
+      const thing = place.carries ? this.bodies.get(place.carries.key) : undefined
+      if (hero?.isActive) this.putOver(hero, thing?.isActive ? thing : null, place)
+      if (thing) held.add(thing)
+    }
+    for (const place of places) {
+      const thing = this.bodies.get(place.key)
+      if (!thing?.isActive || !thing.has(CarriableComponent) || held.has(thing)) continue
+      // With a tile it was over no head.
+      if (thing.has(TileTransformComponent)) continue
+      const { mapResource } = this.world
+      const layerId = placementById(mapResource.mapData, this.keys.idOf(place.key))?.layerId ?? ''
+      standOn(mapResource, thing, place, layerId)
+    }
+  }
+
+  private putOver(hero: Actor, thing: Actor | null, { tileX, tileY, carries }: Place): void {
+    const before = hero.get(CarriesComponent)
+    const isInReach = carries?.isInReach ?? false
+    if (before ? before.thing === thing && before.isInReach === isInReach : !thing) return
+    // Another one each time: whoever shows the word at the button hears of that.
+    hero.removeComponent(CarriesComponent, true)
+    if (!thing) return
+    // Where it would go only the leader works out.
+    const now = new CarriesComponent(thing, thing.get(TileTransformComponent)?.layerId ?? '', { tileX, tileY })
+    now.isInReach = isInReach
+    thing.removeComponent(TileTransformComponent, true)
+    hero.addComponent(now)
   }
 
   /** What `places` say of the own hero. */
@@ -289,7 +330,8 @@ export class LedScene {
     hero.lastTileY = on.tileY
   }
 
-  private putFigure(body: Actor, { facing, walks, posed, onFoot, tileX, tileY }: Place): void {
+  private putFigure(body: Actor, place: Place): void {
+    const { facing, walks, posed, onFoot, tileX, tileY } = place
     const { mapResource, events } = this.world
     let led = body.get(LedBodyComponent)
     if (!led) {
@@ -308,6 +350,11 @@ export class LedScene {
 
     const at = body.get(TileTransformComponent)
     if (!at || (at.tileX === tileX && at.tileY === tileY)) return
+    if (body.has(CarriableComponent) && !walks) {
+      // It gave way. Only those who walk are asked in every frame what they are in front of.
+      standOn(mapResource, body, place, at.layerId)
+      return
+    }
     at.tileX = tileX
     at.tileY = tileY
     sayMoved(events, body)

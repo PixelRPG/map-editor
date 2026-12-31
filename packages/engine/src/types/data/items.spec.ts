@@ -108,7 +108,7 @@ export default async () => {
         kind: 'gear',
         slot: 'hand',
         modifiers: { attack: 2, maxHp: -1 },
-        look: { isHidden: true },
+        look: { isHidden: true, sheets: [{ figure: 'child', spriteSetId: 'child-sword' }] },
       }
       expect(itemError(sword)).toBe(null)
       expect(sanitizeItems([sword])).toStrictEqual([sword])
@@ -122,6 +122,10 @@ export default async () => {
         { look: 'x' },
         { look: [] },
         { look: { isHidden: 1 } },
+        { look: { sheets: {} } },
+        { look: { sheets: [null] } },
+        { look: { sheets: [{ figure: 'child' }] } },
+        { look: { sheets: [{ figure: '', spriteSetId: 'child-sword' }] } },
       ]) {
         expect(itemError({ ...sword, ...bad }) === null).toBe(false)
       }

@@ -196,7 +196,7 @@ export default async () => {
 
     await it('comes along for every template a pack has one for', async () => {
       const packs = catalogue()
-      for (const template of ['npc', 'enemy', 'chest', 'sign', 'door', 'lock', 'item', 'shop', 'inn']) {
+      for (const template of ['npc', 'enemy', 'chest', 'sign', 'door', 'lock', 'item', 'carriable', 'shop', 'inn']) {
         const { store, data } = editor()
         const entry = packToBring(packs, data, template)
         expect(entry !== null).toBe(true)

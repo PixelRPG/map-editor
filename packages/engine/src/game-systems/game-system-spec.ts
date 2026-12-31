@@ -65,8 +65,6 @@ export interface GameSystemEditorMeta {
    * every project stands on; everything else is opt-in per project.
    */
   base?: boolean
-  /** Not finished: the editor offers no switch for it. A project that has it on runs it all the same, and can switch it off. */
-  isNotOffered?: boolean
 }
 
 /**
@@ -135,6 +133,8 @@ export interface GameSystemRuntimeContext {
   readonly moreFigures?: readonly (HeroFigure | null)[]
   /** A picture of any sheet of the project, not only of those of the map; a new one each time. */
   readonly sprite?: (ref: SpriteRef) => Graphic | undefined
+  /** Any picture sheet of the project, not only one of the map; nothing while it is not loaded. */
+  readonly sheet?: (spriteSetId: string) => SpriteSetResource | undefined
   /** What every enabled system declares in {@link GameSystemSpec.hud}; absent = nothing to show. */
   readonly hudSlots?: readonly HudSlotSpec[]
   /** What every enabled system declares in {@link GameSystemSpec.touchButtons}. */

@@ -18,10 +18,22 @@ export const carryingGameSystem: GameSystemSpec = {
     label: N_('Carrying'),
     kidLabel: N_('Your hero lifts things and carries them'),
     icon: 'go-up-symbolic',
-    // Somebody who plays over a line does not see yet what is carried.
-    isNotOffered: true,
   },
   components: [carriableSpec],
   reads: {},
+  templates: [
+    {
+      id: 'carriable',
+      label: N_('Something to carry'),
+      icon: 'go-up-symbolic',
+      description: N_('Your hero lifts it and puts it down somewhere else.'),
+      components: [
+        { type: 'visual', spriteSetId: '', spriteId: 0 },
+        { type: 'collision' },
+        { type: 'trigger', on: 'action-button' },
+        { type: 'carriable' },
+      ],
+    },
+  ],
   runtime: (ctx) => [new CarrySystem(ctx.mapResource, ctx.events), new CarriedLookSystem(ctx.reducedMotion)],
 }

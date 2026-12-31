@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { GameProjectData, MapData } from '@pixelrpg/engine'
+import { type GameProjectData, type MapData, textLanguages } from '@pixelrpg/engine'
 
 import { buildItemRows } from './game-items.model.ts'
+import { draftOfItem } from './items-edit.ts'
 
 const project = {
   languages: { default: 'de', others: ['en'] },
@@ -52,6 +53,15 @@ export default async () => {
       expect(rows[0].name).toBe('Trank')
       expect(rows[0].price).toBe(5)
       expect(rows[1].price).toBe(null)
+    })
+
+    await it('hands the form of an item all it says, also how it is seen', async () => {
+      const sheets = [{ figure: 'child', spriteSetId: 'child-apron' }]
+      const apron = { id: 'apron', name: 'Apron', kind: 'gear', slot: 'body', look: { isHidden: true, sheets } }
+      const worn = { ...project, items: [apron] } as unknown as GameProjectData
+      const [row] = buildItemRows({ project: worn, maps: [], characterIds: [] })
+      const draft = draftOfItem(row.item, textLanguages(worn))
+      expect([draft.slot, draft.isSeen, draft.sheets]).toStrictEqual(['body', false, sheets])
     })
 
     await it('leaves an unused item with no usages', async () => {

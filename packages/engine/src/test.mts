@@ -22,6 +22,7 @@ import sceneToItsEndInARunSuite from './engine/scene-to-its-end-in-a-run.spec.js
 import thingsInARunSuite from './engine/things-in-a-run.spec.js'
 import carryInARunSuite from './engine/carry-in-a-run.spec.js'
 import carryAtRandomSuite from './engine/carry-at-random.spec.js'
+import carryOverALineSuite from './engine/carry-over-a-line.spec.js'
 import carriedLookSuite from './systems/carried-look.system.spec.js'
 import raisedHandsSuite from './services/raised-hands.spec.js'
 import viewModeControllerSuite from './engine/view-mode.controller.spec.js'
@@ -342,6 +343,7 @@ import gearPictureSuite from './game-systems/gear-picture.spec.js'
 import heldPictureSuite from './services/held-picture.spec.js'
 import gearLookSuite from './systems/gear-look.system.spec.js'
 import hatPictureSuite from './services/hat-picture.spec.js'
+import wornPictureSuite from './services/worn-picture.spec.js'
 import speakingFiguresSuite from './services/speaking-figures.spec.js'
 import talkPlaceSuite from './services/talk-place.spec.js'
 import askStateSuite from './services/ask-state.spec.js'
@@ -373,6 +375,7 @@ import harvestForestSuite from './systems/harvest-forest.spec.js'
 import harvestGlasshouseSuite from './systems/harvest-glasshouse.spec.js'
 import harvestRoomsSuite from './systems/harvest-rooms.spec.js'
 import harvestPeopleSuite from './systems/harvest-people.spec.js'
+import harvestSmallAnswersSuite from './systems/harvest-small-answers.spec.js'
 import harvestShowsSuite from './systems/harvest-shows.spec.js'
 import looksOnSuite from './systems/looks-on.spec.js'
 import outOfSightSuite from './systems/out-of-sight.spec.js'
@@ -384,6 +387,7 @@ import guestBagInARunSuite from './engine/guest-bag-in-a-run.spec.js'
 import guestSkipInARunSuite from './engine/guest-skip-in-a-run.spec.js'
 import guestMenuInARunSuite from './engine/guest-menu-in-a-run.spec.js'
 import seatWaitsInARunSuite from './engine/seat-waits-in-a-run.spec.js'
+import runGoesOnSuite from './engine/run-goes-on.spec.js'
 import waitingForTheNextRunSuite from './engine/waiting-for-the-next-run.spec.js'
 import talkingAlongInARunSuite from './engine/talking-along-in-a-run.spec.js'
 import lookedOnInARunSuite from './engine/looked-on-in-a-run.spec.js'
@@ -727,6 +731,7 @@ const PARTS = {
     harvestGlasshouseSuite,
     harvestRoomsSuite,
     harvestPeopleSuite,
+    harvestSmallAnswersSuite,
     looksOnSuite,
     outOfSightSuite,
     wordsInEveryLanguageSuite,
@@ -914,6 +919,7 @@ const PARTS = {
     guestMenuInARunSuite,
     guestSkipInARunSuite,
     seatWaitsInARunSuite,
+    runGoesOnSuite,
     waitingForTheNextRunSuite,
     talkingAlongInARunSuite,
     layerLifecycleCommandSuite,
@@ -1002,6 +1008,7 @@ const PARTS = {
     heldPictureSuite,
     gearLookSuite,
     hatPictureSuite,
+    wornPictureSuite,
     figureLayersSuite,
     figurePointsSuite,
     hitStepSuite,
@@ -1033,7 +1040,7 @@ const PARTS = {
   // Each plays a whole game, or much of it.
   forTwo: { harvestForTwoSuite, harvestShowsSuite },
   atRandom: { harvestAtRandomSuite },
-  carried: { carryAtRandomSuite },
+  carried: { carryAtRandomSuite, carryOverALineSuite },
   overALine: { harvestChildSuite, harvestOverALineSuite, madeUpLineSuite, pageTimeSuite },
 }
 

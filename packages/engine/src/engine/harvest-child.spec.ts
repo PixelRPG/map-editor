@@ -2,8 +2,10 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { child } from '../../../../scripts/browser/harvest-child.mjs'
-import { keyboard } from '../../../../scripts/browser/player.mjs'
+import { FIRST, walkNear } from '../../../../scripts/browser/harvest-company.mjs'
+import { frames, keyboard, look, mapOf, type PlayedPage, until } from '../../../../scripts/browser/player.mjs'
 import { madeUpLine } from '../play-line/made-up-line.fixture.ts'
+import { EngineEvent } from '../types/index.ts'
 import { harvestPage } from './harvest-page.fixture.ts'
 import { pageTime } from './page-time.fixture.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
@@ -16,6 +18,19 @@ const SOON_MS = 20_000
 /** Two whole games are opened for each. */
 const PATIENT = { timeout: 60_000 }
 const nothing = async () => {}
+/** Three real devices that draw without a graphics card: eleven frames a second, and each word of the driver takes some. */
+const SLOW_FRAME_MS = 90
+const WORD_FRAMES = 2
+
+/** The same page for a driver whose questions are answered late. */
+const farAway = (page: PlayedPage): PlayedPage => ({
+  ...page,
+  async evaluate(expression) {
+    const said = await page.evaluate(expression)
+    await frames(page, WORD_FRAMES)
+    return said
+  },
+})
 
 /** Two devices in the kitchen. */
 async function inTheKitchen() {
@@ -55,5 +70,36 @@ export default async () => {
         },
         PATIENT,
       )
+    await it(
+      'comes along past a door on a slow device, and never goes through it',
+      async () => {
+        const { page, scene } = await harvestPage(1, { frameMs: SLOW_FRAME_MS })
+        const mia = await child(page, nothing)
+        await mia.settle()
+        // Two tiles above the way back to the village, at 6, 28. The row they are in leads nowhere.
+        const inTheForest = { targetMapId: 'forest', targetTileX: 6, targetTileY: 26, facing: 'down' } as const
+        scene().mapEvents.emit(EngineEvent.TELEPORT_REQUESTED, { ...inTheForest, playerId: FIRST })
+        await until(page, 'the forest', (run) => mapOf(run) === 'forest' && run.playerTile)
+        await (await child(page, nothing)).settle()
+        const far = farAway(page)
+        const goal = { x: 12, y: 27 }
+        const end = Number(page.clock?.now()) + SOON_MS
+        let run = await look(page)
+        const isOver = () => Number(page.clock?.now()) > end
+        const isThere = () => mapOf(run) !== 'forest' || Number(run?.playerTile?.x) >= goal.x - 2
+        await walkNear(
+          { who: FIRST, page: far, hands: keyboard(page) },
+          async () => {
+            run = await look(page)
+            return goal
+          },
+          () => isOver() || isThere(),
+          { mapId: 'forest' },
+        )
+        expect(mapOf(run)).toBe('forest')
+        expect(isOver()).toBe(false)
+      },
+      PATIENT,
+    )
   })
 }

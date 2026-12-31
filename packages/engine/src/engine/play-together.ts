@@ -4,7 +4,7 @@ import type { PlayLine } from '../play-line/long-messages.ts'
 import { gameMark } from '../play-line/marks.ts'
 import { Onlooker } from '../play-line/onlooker.ts'
 import { OpenMoments } from '../play-line/open-moments.ts'
-import { type GuestOptions, type GuestSeats, RunLeader } from '../play-line/run-leader.ts'
+import { type AwaitedPlayer, type GuestOptions, type GuestSeats, RunLeader } from '../play-line/run-leader.ts'
 import type { GameProjectResource } from '../resource/GameProjectResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import { steerOverLine } from '../services/line-hands.ts'
@@ -59,6 +59,11 @@ export class PlayTogether {
    */
   expects(players: ReadonlyMap<number, string>): void {
     if (players.size > 0) this.leading().expects(players)
+  }
+
+  /** Keep a seat in the run that goes on from a save for somebody who was in it, for as long as {@link doorKeeps} says so. `false`: there is no room. */
+  waitFor(player: AwaitedPlayer): boolean {
+    return this.leading().waitFor(player)
   }
 
   /** Who somebody with that place at the door is in this run, or will be; `null` = they play nobody. */

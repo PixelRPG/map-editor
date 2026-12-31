@@ -29,6 +29,7 @@ export const SHIPPED_CREDITS: Readonly<Record<string, InBoth>> = {
   'kitchen-pack': pictures('Kitchen pictures', 'Küchenbilder'),
   'glasshouse-pack': pictures('Glasshouse pictures', 'Glashausbilder'),
   'hall-pack': pictures('Hall and feast pictures', 'Bilder von Saal und Fest'),
+  'extras-pack': pictures('Small extra pictures', 'Kleine Extra-Bilder'),
   'people-mayor-figure': figure('Mayor', 'Bürgermeister'),
   'people-baker-figure': figure('Baker', 'Bäcker'),
   'people-innkeeper-figure': figure('Innkeeper', 'Wirt'),
@@ -60,6 +61,8 @@ export const SHIPPED_CREDITS: Readonly<Record<string, InBoth>> = {
   'harvest-pictures': { en: 'All pictures, drawn for PixelRPG', de: 'Alle Bilder, gezeichnet für PixelRPG' },
   'gold-key': { en: 'Gold key, drawn for PixelRPG', de: 'Goldener Schlüssel, gezeichnet für PixelRPG' },
   sword: { en: 'Sword, drawn for PixelRPG', de: 'Schwert, gezeichnet für PixelRPG' },
+  'child-apron': { en: "Child's apron, drawn for PixelRPG", de: 'Schürze vom Kind, gezeichnet für PixelRPG' },
+  'granny-apron': { en: "Granny's apron, drawn for PixelRPG", de: 'Schürze von Oma, gezeichnet für PixelRPG' },
   'roguelike-pack': { en: 'Roguelike/RPG pack by Kenney', de: 'Roguelike/RPG pack von Kenney' },
   'kenney-impact-sounds': {
     en: 'Impact Sounds by Kenney (footstep, bump, hurt)',

@@ -6,11 +6,12 @@ import type { AnimationData, EditorMetadata, Properties, SpriteDataSet, TerrainD
  * What a sprite set is FOR — drives which gallery surfaces it:
  *  - `tileset`   → world-building tiles (Tiles view).
  *  - `character` → a character animation sheet (Cast view).
+ *  - `clothes`   → gear drawn for the frames of a figure (the item dialog); nobody paints or walks with it.
  *
  * Absent on a {@link SpriteSetData} is treated as `tileset` (back-compat
  * with projects written before the character/tileset split).
  */
-export type SpriteSetKind = 'tileset' | 'character'
+export type SpriteSetKind = 'tileset' | 'character' | 'clothes'
 
 /** Cells of a sheet that are one picture together, such as a tall tree: the top left one, and how many each way. */
 export interface SheetPiece {
@@ -104,7 +105,7 @@ export interface SpriteSetData {
   animations?: AnimationData[]
 
   /**
-   * Character animations OWNED by this sheet (kind: 'character'): the
+   * Character animations OWNED by this sheet (kind: 'character', and 'clothes' for the same roles): the
    * directional roles (idle/walk-*) + any custom animations, as frame
    * indices into this set's sprites. A {@link CharacterDefinition} that
    * references this sheet inherits these — so several characters sharing

@@ -65,7 +65,10 @@ const PLAIN_NAMES: readonly { id: string; name: string; author: string; label: s
   { id: 'kitchen', name: 'Kitchen', author: 'PixelRPG', label: N_('Kitchen') },
   { id: 'glasshouse', name: 'Glasshouse', author: 'PixelRPG', label: N_('Glasshouse') },
   { id: 'hall', name: 'Hall and feast', author: 'PixelRPG', label: N_('Hall and feast') },
+  { id: 'extras', name: 'Small extras', author: 'PixelRPG', label: N_('Small extras') },
   { id: 'sword', name: 'Sword', author: 'PixelRPG', label: N_('Sword') },
+  { id: 'child-apron', name: "Child's apron", author: 'PixelRPG', label: N_('Apron of the child') },
+  { id: 'granny-apron', name: "Granny's apron", author: 'PixelRPG', label: N_('Apron of Granny') },
 ]
 
 /**

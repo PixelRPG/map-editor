@@ -1,0 +1,95 @@
+/** Who can wear a thing in the form of an item, and which clothes there are for them. */
+
+import type { EntityDefinition, SpriteSetData } from '@pixelrpg/engine'
+import { describe, expect, it } from '@gjsify/unit'
+
+import { wardrobeOf, wearerLines, wornBy } from './clothes.ts'
+
+const person = (id: string, name: string, spriteSetId: string): EntityDefinition => ({
+  id,
+  name,
+  components: [{ type: 'visual', spriteSetId, spriteId: 0 }],
+  editorData: { template: 'character' },
+})
+
+const sheet = (id: string, kind: SpriteSetData['kind'], spriteHeight = 16, worldHeight?: number) =>
+  [id, { data: { id, name: id, kind, spriteWidth: 16, spriteHeight, worldHeight } as SpriteSetData }] as const
+
+const game = {
+  data: {
+    entityLibrary: [
+      person('granny', 'Granny', 'granny'),
+      person('nia', 'Nia', 'child'),
+      person('tall', 'Tall', 'tall'),
+      person('tom', 'Tom', 'child'),
+      person('ghost', 'Ghost', 'gone'),
+      person('ada', 'Ada', 'curls'),
+    ],
+    playerActorId: 'nia',
+    moreHeroes: ['ada'],
+  },
+  spriteSets: new Map([
+    sheet('granny', 'character'),
+    sheet('child', 'character'),
+    sheet('curls', 'character'),
+    sheet('tall', 'character', 32),
+    sheet('garden', 'tileset'),
+    sheet('apron', 'clothes'),
+    sheet('cape', 'clothes'),
+    sheet('gown', 'clothes', 32),
+  ]),
+}
+
+export default async () => {
+  await describe('clothes in the form of an item', async () => {
+    const wardrobe = wardrobeOf(game)
+
+    await it('names each look once, the heroes first, and nobody whose sheet is missing', async () => {
+      expect(wardrobe.wearers).toStrictEqual([
+        { figure: 'child', name: 'Nia, Tom', isHero: true },
+        { figure: 'curls', name: 'Ada', isHero: true },
+        { figure: 'granny', name: 'Granny', isHero: false },
+        { figure: 'tall', name: 'Tall', isHero: false },
+      ])
+      expect(wardrobeOf({ data: null, spriteSets: new Map() }).wearers).toStrictEqual([])
+    })
+
+    await it('offers clothes as large as the figure stands in the game, and no other sheet', async () => {
+      const fitting = (figure: string) => wardrobe.fitting(figure).map(({ id }) => id)
+      expect(fitting('child')).toStrictEqual(['apron', 'cape'])
+      expect(fitting('tall')).toStrictEqual(['gown'])
+      expect(fitting('gone')).toStrictEqual([])
+      const shrunk = new Map([...game.spriteSets, sheet('small', 'character', 32, 16)])
+      expect(wardrobeOf({ ...game, spriteSets: shrunk }).fitting('small')).toStrictEqual([])
+    })
+
+    await it('shows the heroes at once, and offers the item to others only once it has a picture that fits', async () => {
+      const bare = wearerLines(wardrobe, [])
+      expect(bare.own.map(({ name, spriteSetId, canChoose }) => [name, spriteSetId, canChoose])).toStrictEqual([
+        ['Nia, Tom', null, true],
+        ['Ada', null, true],
+      ])
+      expect(bare.alsoFor).toStrictEqual([])
+
+      const worn = wearerLines(wardrobe, [{ figure: 'child', spriteSetId: 'apron' }])
+      expect(worn.own.map(({ spriteSetId }) => spriteSetId)).toStrictEqual(['apron', null])
+      expect(worn.alsoFor).toStrictEqual([{ figure: 'granny', name: 'Granny', isHero: false, spriteSetId: 'apron' }])
+    })
+
+    await it('shows somebody else among them once they wear it', async () => {
+      const sheets = wornBy([{ figure: 'child', spriteSetId: 'apron' }], 'granny', 'apron')
+      const { own, alsoFor } = wearerLines(wardrobe, sheets)
+      expect(own.map(({ figure }) => figure)).toStrictEqual(['child', 'curls', 'granny'])
+      expect(alsoFor).toStrictEqual([])
+    })
+
+    await it('puts one on, changes it and takes it off, and leaves the others alone', async () => {
+      const other = { figure: 'granny', spriteSetId: 'cape' }
+      const on = wornBy([other], 'child', 'apron')
+      expect(on).toStrictEqual([other, { figure: 'child', spriteSetId: 'apron' }])
+      expect(wornBy(on, 'granny', 'apron')[0]).toStrictEqual({ figure: 'granny', spriteSetId: 'apron' })
+      expect(wornBy(on, 'child', null)).toStrictEqual([other])
+      expect(wornBy([other], 'child', null)).toStrictEqual([other])
+    })
+  })
+}

@@ -82,8 +82,7 @@ const NOT_SHOWN: readonly (readonly [why: string, ...names: string[]])[] = [
     'setting map.floor',
     'setting map.origin',
   ],
-  ['not finished, so the editor does not offer it yet (`isNotOffered`)', 'system carrying', 'component carriable'],
-  ['all there is to hold here is worth being seen', 'setting item.look'],
+  ['new, and a place for it comes next', 'system carrying', 'component carriable'],
   [
     'needs a program of somebody, and this game shows what one can make without',
     'component custom-data',

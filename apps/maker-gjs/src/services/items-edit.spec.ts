@@ -13,6 +13,7 @@ import {
   itemFromDraft,
   removeItemWithUndo,
   saveItemForm,
+  type SlotChoice,
 } from './items-edit.ts'
 import { DeletedParts } from './deleted-parts.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -165,6 +166,7 @@ export default async () => {
         slot: 'hand',
         swing: 'steady',
         isSeen: true,
+        sheets: [],
         attack: 0,
         defense: 0,
         maxHp: 0,
@@ -186,38 +188,70 @@ export default async () => {
     })
 
     await it('shows the slot row for gear only, its effects once it goes somewhere, the swing and whether it is seen for a hand', async () => {
-      expect(itemDialogRows({ kind: 'thing', slot: 'hand' })).toStrictEqual({
+      expect(itemDialogRows({ ...EMPTY_ITEM_DRAFT, kind: 'thing', slot: 'hand' })).toStrictEqual({
         slot: false,
         effects: false,
         swing: false,
         isSeen: false,
+        wearers: false,
       })
-      expect(itemDialogRows({ kind: 'key', slot: 'hand' }).slot).toBe(false)
-      expect(itemDialogRows({ kind: 'gear', slot: 'none' })).toStrictEqual({
+      expect(itemDialogRows({ ...EMPTY_ITEM_DRAFT, kind: 'key', slot: 'hand' }).slot).toBe(false)
+      expect(itemDialogRows({ ...EMPTY_ITEM_DRAFT, kind: 'gear', slot: 'none' })).toStrictEqual({
         slot: true,
         effects: false,
         swing: false,
         isSeen: false,
+        wearers: false,
       })
-      expect(itemDialogRows({ kind: 'gear', slot: 'body' })).toStrictEqual({
+      expect(itemDialogRows({ ...EMPTY_ITEM_DRAFT, kind: 'gear', slot: 'body' })).toStrictEqual({
         slot: true,
         effects: true,
         swing: false,
         isSeen: false,
+        wearers: true,
       })
-      expect(itemDialogRows({ kind: 'gear', slot: 'charm' }).swing).toBe(false)
-      expect(itemDialogRows({ kind: 'gear', slot: 'head' })).toStrictEqual({
+      expect(itemDialogRows({ ...EMPTY_ITEM_DRAFT, kind: 'gear', slot: 'charm' }).swing).toBe(false)
+      expect(itemDialogRows({ ...EMPTY_ITEM_DRAFT, kind: 'gear', slot: 'head' })).toStrictEqual({
         slot: true,
         effects: true,
         swing: false,
         isSeen: true,
+        wearers: true,
       })
-      expect(itemDialogRows({ kind: 'gear', slot: 'hand' })).toStrictEqual({
+      expect(itemDialogRows({ ...EMPTY_ITEM_DRAFT, kind: 'gear', slot: 'hand' })).toStrictEqual({
         slot: true,
         effects: true,
         swing: true,
         isSeen: true,
+        wearers: false,
       })
+    })
+
+    await it('shows the figures for what one wears, and the switch once there is something to see', async () => {
+      const sheets = [{ figure: 'child', spriteSetId: 'apron' }]
+      const rows = (slot: SlotChoice, isSeen: boolean, of: ItemDraft['sheets']) => {
+        const shown = itemDialogRows({ kind: 'gear', slot, isSeen, sheets: of })
+        return [shown.isSeen, shown.wearers]
+      }
+      expect(rows('body', true, [])).toStrictEqual([false, true])
+      expect(rows('charm', true, sheets)).toStrictEqual([true, true])
+      expect(rows('body', false, sheets)).toStrictEqual([true, false])
+      expect(rows('head', true, [])).toStrictEqual([true, true])
+      expect(rows('hand', true, sheets)).toStrictEqual([true, false])
+      expect(rows('none', true, sheets)).toStrictEqual([false, false])
+    })
+
+    await it('stores the pictures on the figures, and what a newer build wrote beside them', async () => {
+      const sheets = [{ figure: 'child', spriteSetId: 'apron' }]
+      const base = { id: 'apron', name: 'Apron', kind: 'gear', slot: 'body', look: { sheets, tint: 'red' } } as const
+      const draft = draftOfItem(base as ItemDefinition, EN)
+      expect(draft.sheets).toStrictEqual(sheets)
+      const look = (change: Partial<ItemDraft>) =>
+        itemFromDraft({ ...draft, ...change }, base as ItemDefinition, [], EN).look as unknown
+      expect(look({})).toStrictEqual({ tint: 'red', sheets })
+      expect(look({ isSeen: false })).toStrictEqual({ tint: 'red', isHidden: true, sheets })
+      expect(look({ sheets: [] })).toStrictEqual({ tint: 'red' })
+      expect(look({ slot: 'hand' })).toStrictEqual({ tint: 'red' })
     })
 
     await it('opens gear that goes nowhere on "Nowhere", and any other thing on the hand', async () => {

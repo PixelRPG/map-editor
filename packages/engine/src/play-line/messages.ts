@@ -146,6 +146,8 @@ export interface Place {
   readonly blinkMs: number
   /** How much longer a hero sits out while others play on; 0 = they do not. */
   readonly restMs: number
+  /** What a hero has over the head; `null` = nothing. The place of that thing is where it was lifted, until it stands again. */
+  readonly carries: { readonly key: number; readonly isInReach: boolean } | null
 }
 
 /** Where everybody is who ever moved: the newest counts and the others are worth nothing any more. */
@@ -411,10 +413,11 @@ const POSED = 16
 const ON_FOOT = 32
 const PER_PIXEL = 10
 
-/** `[key, x, y, look, tileX, tileY, hp, maxHp, blinkMs, restMs]`, without the zeros at the end. It is sent twenty times a second. */
+/** `[key, x, y, look, tileX, tileY, hp, maxHp, blinkMs, restMs, carries]`, without the zeros at the end. It is sent twenty times a second. */
 export type PackedPlace = readonly number[]
 
-export function packPlace({ key, x, y, facing, tileX, tileY, hearts, blinkMs, restMs, ...is }: Place): PackedPlace {
+export function packPlace(place: Place): PackedPlace {
+  const { key, x, y, facing, tileX, tileY, hearts, blinkMs, restMs, carries, ...is } = place
   const look =
     (facing === null ? 0 : 1 + FACINGS.indexOf(facing)) +
     (is.walks ? WALKS : 0) +
@@ -432,15 +435,18 @@ export function packPlace({ key, x, y, facing, tileX, tileY, hearts, blinkMs, re
     hearts?.maxHp ?? 0,
     Math.ceil(blinkMs),
     Math.ceil(restMs),
+    // Counted from one, and below zero where there is no room to put it down.
+    carries ? (carries.key + 1) * (carries.isInReach ? 1 : -1) : 0,
   ]
   while (packed.length > 3 && packed[packed.length - 1] === 0) packed.pop()
   return packed
 }
 
 export function placeIn(value: unknown): Place | null {
-  if (!Array.isArray(value) || value.length < 3 || value.length > 10) return null
+  if (!Array.isArray(value) || value.length < 3 || value.length > 11) return null
   if (!value.every((one) => Number.isInteger(one) && numberIn(one) !== null)) return null
-  const [key, x, y, look = 0, tileX = 0, tileY = 0, hp = 0, maxHp = 0, blinkMs = 0, restMs = 0] = value as number[]
+  const [key, x, y, look = 0, tileX = 0, tileY = 0, hp = 0, maxHp = 0, blinkMs = 0, restMs = 0, over = 0] =
+    value as number[]
   const facing = look & 7
   if (key < 0 || look < 0 || facing > FACINGS.length || hp < 0 || maxHp < 0) {
     return null
@@ -458,6 +464,7 @@ export function placeIn(value: unknown): Place | null {
     hearts: hp === 0 ? null : { hp: hp - 1, maxHp },
     blinkMs: Math.max(0, blinkMs),
     restMs: Math.max(0, restMs),
+    carries: over === 0 ? null : { key: Math.abs(over) - 1, isInReach: over > 0 },
   }
 }
 

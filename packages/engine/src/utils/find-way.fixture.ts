@@ -2,11 +2,14 @@
 
 export type Tile = [x: number, y: number]
 
-/** The tiles from `start` to the nearest one that `goal` likes, without `start`; `null` when none leads there. */
+/**
+ * The tiles from `start` to the nearest one that `goal` likes, without `start`; `null` when none leads there.
+ * `isOpen` hears from which tile beside it one would come.
+ */
 export function findWay(
   start: Tile,
   goal: (x: number, y: number) => boolean,
-  isOpen: (x: number, y: number) => boolean,
+  isOpen: (x: number, y: number, fromX: number, fromY: number) => boolean,
 ): Tile[] | null {
   const paths: Tile[][] = [[start]]
   const seen = new Set([start.join()])
@@ -19,7 +22,7 @@ export function findWay(
       [x, y + 1],
       [x, y - 1],
     ] satisfies Tile[]) {
-      if (seen.has(`${nx},${ny}`) || !isOpen(nx, ny)) continue
+      if (seen.has(`${nx},${ny}`) || !isOpen(nx, ny, x, y)) continue
       seen.add(`${nx},${ny}`)
       paths.push([...path, [nx, ny]])
     }

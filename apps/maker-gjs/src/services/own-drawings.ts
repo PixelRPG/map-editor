@@ -1,6 +1,7 @@
-import type { Picture } from '@pixelrpg/drawing'
+import { emptyPicture, type Picture, withLaidOn } from '@pixelrpg/drawing'
 import type { SpriteSetData } from '@pixelrpg/engine'
-import { type NewPicture, pngOf, type SpriteSetImportResult, textureOf } from '@pixelrpg/gjs'
+import type { NewPicture, SpriteSetImportResult } from '@pixelrpg/gjs'
+import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 import { gettext as _ } from 'gettext'
 
 import type { ProjectStore } from './project-store.ts'
@@ -38,32 +39,63 @@ export function sheetOfDrawings<T extends SheetShape>(
   return [...sheets].find(isMeant) ?? null
 }
 
+/** A drawing on its way into the game. */
+export interface NewDrawing {
+  readonly picture: Picture
+  readonly name?: string
+  /** Whether nobody can walk through it. */
+  readonly isSolid?: boolean
+}
+
 /**
  * Put a drawing into the game: behind the others on the sheet they share, so they
  * are found together and can be painted with on a map. The first one makes that
  * sheet. `null` when it could not be stored; the store has said so then.
  */
 export async function keepDrawing(store: DrawingStore, picture: Picture): Promise<DrawingPlace | null> {
-  const sheets = [...(store.resource?.spriteSets.values() ?? [])].map(({ data }) => data)
-  const sheet = sheetOfDrawings(sheets, picture)
-  if (!sheet) {
-    const first = firstSheet(picture)
-    const added = first && (await store.importSpriteSet(first, { isShown: true }))
-    return added ? { spriteSetId: added.id, spriteId: 0 } : null
-  }
-  const png = pngOf(textureOf(picture))
-  const added: NewPicture[] = png ? [{ id: 0, png }] : []
-  const ids = added.length > 0 ? await store.sheets.addPictures(sheet.id, added, () => {}) : null
-  return ids ? { spriteSetId: sheet.id, spriteId: ids[0] } : null
+  const places = await keepDrawings(store, [{ picture }])
+  return places?.[0] ?? null
 }
 
-function firstSheet(picture: Picture): SpriteSetImportResult | null {
-  const { data, width, height, stride = width * 4 } = picture
-  const sheet = new Uint8Array(COLUMNS * width * height * 4)
-  for (let row = 0; row < height; row++) {
-    sheet.set(data.subarray(row * stride, row * stride + width * 4), row * COLUMNS * width * 4)
+/** The same for several of one size, onto the sheet `into` or the one all drawings share. */
+export async function keepDrawings(
+  store: DrawingStore,
+  drawings: readonly NewDrawing[],
+  into?: Pick<SheetShape, 'id'>,
+): Promise<DrawingPlace[] | null> {
+  const sheets = [...(store.resource?.spriteSets.values() ?? [])].map(({ data }) => data)
+  const sheet = into ?? sheetOfDrawings(sheets, drawings[0].picture)
+  if (!sheet) {
+    const first = firstSheet(drawings)
+    const added = first && (await store.importSpriteSet(first, { isShown: true }))
+    return added ? drawings.map((_drawing, spriteId) => ({ spriteSetId: added.id, spriteId })) : null
   }
-  const image = pngOf(textureOf({ data: sheet, width: COLUMNS * width, height }))
+  const added = drawings.flatMap(({ picture }, id): NewPicture[] => {
+    const png = pngOf(textureOf(picture))
+    return png ? [{ id, png }] : []
+  })
+  if (added.length < drawings.length) return null
+  const ids = await store.sheets.addPictures(sheet.id, added, (draft, given) => {
+    for (const [i, id] of given) {
+      const sprite = draft.sprites.find((one) => one.id === id)
+      if (sprite) Object.assign(sprite, wordsOf(drawings[i]))
+    }
+  })
+  return ids?.map((spriteId) => ({ spriteSetId: sheet.id, spriteId })) ?? null
+}
+
+const wordsOf = ({ name, isSolid }: NewDrawing) => ({ ...(name ? { name } : {}), ...(isSolid ? { solid: true } : {}) })
+
+function firstSheet(drawings: readonly NewDrawing[]): SpriteSetImportResult | null {
+  const { width, height } = drawings[0].picture
+  const rows = Math.ceil(drawings.length / COLUMNS)
+  const cells = drawings.map((_drawing, id) => ({ id, col: id % COLUMNS, row: Math.floor(id / COLUMNS) }))
+  const size = { width: COLUMNS * width, height: rows * height }
+  const laid = drawings.map(({ picture }, i) => ({
+    picture,
+    place: { row: cells[i].row * height, column: cells[i].col * width },
+  }))
+  const image = pngOf(textureOf(withLaidOn(emptyPicture(size), laid)))
   if (!image) return null
   return {
     sourcePath: '',
@@ -77,8 +109,8 @@ function firstSheet(picture: Picture): SpriteSetImportResult | null {
       spriteWidth: width,
       spriteHeight: height,
       columns: COLUMNS,
-      rows: 1,
-      sprites: [{ id: 0, col: 0, row: 0 }],
+      rows,
+      sprites: cells.map((cell, i) => ({ ...cell, ...wordsOf(drawings[i]) })),
     },
   }
 }

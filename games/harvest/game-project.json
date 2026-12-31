@@ -436,6 +436,12 @@
       "category": "environments"
     },
     {
+      "id": "extras",
+      "path": "./spritesets/extras.json",
+      "type": "spriteset",
+      "category": "environments"
+    },
+    {
       "id": "people-baker",
       "path": "./spritesets/people-baker.json",
       "type": "spriteset",
@@ -450,6 +456,18 @@
     {
       "id": "potato-awake",
       "path": "./spritesets/potato-awake.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "child-apron",
+      "path": "./spritesets/child-apron.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "granny-apron",
+      "path": "./spritesets/granny-apron.json",
       "type": "spriteset",
       "category": "characters"
     }
@@ -3793,11 +3811,15 @@
       },
       "components": [
         {
-          "type": "dialogue",
-          "lines": [
+          "type": "actions",
+          "actions": [
             {
-              "en": "House of the KING! No visitors. No beetles. No tickling!",
-              "de": "Haus vom KÖNIG! Kein Besuch. Keine Käfer. Kein Kitzeln!"
+              "id": "t-sign",
+              "type": "show-text",
+              "text": {
+                "en": "House of the KING! No visitors. No beetles. No tickling!",
+                "de": "Haus vom KÖNIG! Kein Besuch. Keine Käfer. Kein Kitzeln!"
+              }
             }
           ]
         },
@@ -3812,6 +3834,36 @@
         {
           "type": "trigger",
           "on": "action-button"
+        }
+      ],
+      "states": [
+        {
+          "id": "friendly",
+          "when": {
+            "type": "flag-is",
+            "flag": "crown-given",
+            "equals": true
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "extras",
+              "spriteId": 20
+            },
+            {
+              "type": "actions",
+              "actions": [
+                {
+                  "id": "t-sign",
+                  "type": "show-text",
+                  "text": {
+                    "en": "House of the King. Visitors welcome! Beetles, too. Please ask before you tickle.",
+                    "de": "Haus vom König. Besuch willkommen! Käfer auch. Vor dem Kitzeln bitte fragen."
+                  }
+                }
+              ]
+            }
+          ]
         }
       ],
       "editorData": {
@@ -6681,6 +6733,13 @@
         "spriteId": 238
       },
       "slot": "body",
+      "look": {
+        "sheets": [
+          { "figure": "people-child", "spriteSetId": "child-apron" },
+          { "figure": "people-child-curls", "spriteSetId": "child-apron" },
+          { "figure": "people-granny", "spriteSetId": "granny-apron" }
+        ]
+      },
       "modifiers": {
         "maxHp": 1
       }
@@ -8233,6 +8292,13 @@
     {
       "id": "wishes",
       "name": "Coins thrown into the fountain",
+      "kind": "number",
+      "initial": 0,
+      "scope": "game"
+    },
+    {
+      "id": "book-drawings",
+      "name": "Drawings in the town book",
       "kind": "number",
       "initial": 0,
       "scope": "game"

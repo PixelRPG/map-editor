@@ -180,6 +180,14 @@ export default async () => {
       expect(why({ one: ['SB.E'] }, { things: { B: { components: [body, sometimes] } } })).toBe(null)
     })
 
+    await it('is behind a stone the hero lifts, as long as nothing else has the button there', async () => {
+      const stone = (...more: ComponentData[]) => ({ L: { components: [body, hand, { type: 'carriable' }, ...more] } })
+      const carrying = { gameSystems: { carrying: { enabled: true } } }
+      expect(short(why({ one: ['S.LLE'] }, { things: stone(), ...carrying }))).toBe(null)
+      const says = stone(does({ type: 'show-text', text: 'So heavy!' }))
+      expect(short(why({ one: ['S.L.E'] }, { things: says, ...carrying }))).toBe('wall one:E')
+    })
+
     await it('is across water one can swim in, when the game has swimming', async () => {
       expect(short(why({ one: ['S~~E'] }))).toBe('wall one:E')
       expect(why({ one: ['S~~E'] }, { gameSystems: { swimming: { enabled: true } } })).toBe(null)

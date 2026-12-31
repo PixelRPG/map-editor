@@ -75,6 +75,7 @@ export function drivenDoor({ engine, project, name, address, readPage, home, ope
       keepAwake: () => {},
       waiting: () => {},
       cannotCome: () => {},
+      keeper: { keep: () => {}, forget: async () => {} },
     },
     new BrowserDoor({ readPage: readPage ?? (() => new Map()), findAddress: () => address }),
     home ?? { startHosting: () => Promise.reject(new Error('no app comes in here')) },

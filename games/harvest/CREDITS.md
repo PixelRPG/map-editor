@@ -6,7 +6,8 @@ PixelRPG. Its story, its maps, its words and its pictures are our own.
 ## Pictures
 
 All of them are drawn for PixelRPG, CC0. Three scripts in the map-editor
-repository draw them; to change a picture, change the script and run it again.
+repository draw most of them; to change such a picture, change the script and run
+it again.
 
 - **The garden** (`spritesets/garden.png`): grounds, trees, house, well, fence,
   vegetables and all other things, by `scripts/draw-garden.py`.
@@ -25,6 +26,9 @@ repository draw them; to change a picture, change the script and run it again.
 - **The King's hall and the feast** (`spritesets/hall.png`): walls, marble, carpet,
   throne, flower pots, open golden door, long table, great cake, paper lanterns and
   the giant shadow, by `scripts/draw-feast.py`.
+- **Small extras** (`spritesets/extras.png`): feast poster, washing line and socks,
+  mouse, the drawings in the town book, the new picture and the new sign of the King,
+  drawn as rows of letters with `packages/drawing`.
 - **The title picture** (`title/picture.png`), by the same script.
 - **The figures** (`spritesets/people-child.png`, `people-child-curls.png`, `people-granny.png`,
   `people-merchant.png`, `people-mayor.png`, `people-innkeeper.png`,
@@ -35,6 +39,8 @@ repository draw them; to change a picture, change the script and run it again.
   `cabbage.png`, each with an `-awake` twin, `pea.png` and `pea-awake.png`,
   `potato.png` and `potato-awake.png`,
   `big-king.png`, `small-king.png` and `small-king-crowned.png`), by `scripts/draw-figures.py`.
+- **The aprons** on the child and on Granny (`spritesets/child-apron.png`,
+  `granny-apron.png`), drawn as letters with `packages/drawing`.
 
 ## Sounds
 

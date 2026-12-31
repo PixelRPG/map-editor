@@ -287,6 +287,12 @@ msgstr[0] "%d weitere Tür macht das auch."
 msgstr[1] "%d weitere Türen machen das auch."
 
 #, javascript-format
+msgid "%d more figure"
+msgid_plural "%d more figures"
+msgstr[0] "%d weitere Figur"
+msgstr[1] "%d weitere Figuren"
+
+#, javascript-format
 msgid "%d more gate is like that."
 msgid_plural "%d more gates are like that."
 msgstr[0] "%d anderes Tor ist auch so."
@@ -625,6 +631,10 @@ msgstr "%s kann das Spiel mit einem Knopf neu holen. Du kannst weitermachen."
 msgid "%s can hit now."
 msgstr "%s kann jetzt zuschlagen."
 
+#, javascript-format
+msgid "%s can knock again then."
+msgstr "%s kann dann noch mal anklopfen."
+
 #. Translators: %s is a friend with a device of their own, on which the changed game does not open.
 #, javascript-format
 msgid "%s cannot come along: the game does not start there."
@@ -734,6 +744,10 @@ msgstr "%s baut gerade weiter."
 #, javascript-format
 msgid "%s is in this session"
 msgstr "%s ist in dieser Sitzung"
+
+#, javascript-format
+msgid "%s is looking for you and comes back without knocking."
+msgstr "%s sucht dich gerade und kommt von selbst wieder dazu."
 
 #, javascript-format
 msgid "%s is making this game. Join in!"
@@ -1336,6 +1350,12 @@ msgstr "Erscheinungsbild"
 
 msgid "Appearances"
 msgstr "Erscheinungsbilder"
+
+msgid "Apron of Granny"
+msgstr "Schürze von Oma"
+
+msgid "Apron of the child"
+msgstr "Schürze vom Kind"
 
 msgid "Arch arches doorway"
 msgstr "Bogen Torbogen Durchgang"
@@ -3582,6 +3602,9 @@ msgstr "Das Bild dazu wurde aus dem Spiel gelöscht."
 msgid "Its settings are kept, and work again once “%s” is on"
 msgstr "Die Einstellungen bleiben erhalten und wirken wieder, sobald „%s“ eingeschaltet ist"
 
+msgid "Its small picture sits on the head until you choose one."
+msgstr "Das kleine Bild sitzt auf dem Kopf, bis du eins aussuchst."
+
 msgid "Join"
 msgstr "Beitreten"
 
@@ -3624,6 +3647,9 @@ msgstr "Offen lassen"
 
 msgid "Keep playing"
 msgstr "Weiterspielen"
+
+msgid "Keep playing?"
+msgstr "Weiterspielen?"
 
 msgid "Keep watching"
 msgstr "Weiter zusehen"
@@ -4084,6 +4110,9 @@ msgstr "Moos"
 msgid "Most hearts"
 msgstr "Herzen höchstens"
 
+msgid "Mouse mice animal"
+msgstr "Maus Mäuse Tier"
+
 msgid "Move"
 msgstr "Verschieben"
 
@@ -4462,6 +4491,16 @@ msgstr "Niemand kann das Spiel zu Ende spielen"
 msgid "Nobody can finish the task “%s”"
 msgstr "Die Aufgabe „%s“ kann niemand schaffen"
 
+#, javascript-format
+msgid "Nobody can lift “%s”"
+msgstr "„%s“ kann niemand hochheben"
+
+#, javascript-format
+msgid "Nobody can lift “%s” and %d more"
+msgid_plural "Nobody can lift “%s” and %d more"
+msgstr[0] "„%s“ und %d weiteres Ding kann niemand hochheben"
+msgstr[1] "„%s“ und %d weitere Dinge kann niemand hochheben"
+
 msgid "Nobody can see them in the game."
 msgstr "Im Spiel kann sie niemand sehen."
 
@@ -4538,6 +4577,9 @@ msgstr "Niemand sieht sie. Deine Spielfigur tritt darauf und kommt woanders hera
 
 msgid "Nobody sees it. Your hero steps on it and something happens: somebody speaks, a gate opens."
 msgstr "Niemand sieht sie. Deine Spielfigur tritt darauf, und etwas passiert: Jemand spricht, ein Tor geht auf."
+
+msgid "Nobody sees this yet."
+msgstr "Das sieht noch niemand."
 
 msgid "Nobody walks through"
 msgstr "Niemand kommt hindurch"
@@ -5949,8 +5991,14 @@ msgstr "Alle Karten oder einen ganzen Kachelsatz sehen"
 msgid "Seen in the hand"
 msgstr "In der Hand zu sehen"
 
+msgid "Seen on the figures"
+msgstr "So sieht man es an den Figuren"
+
 msgid "Seen on the head"
 msgstr "Auf dem Kopf zu sehen"
+
+msgid "Seen when somebody wears it"
+msgstr "Man sieht es, wenn es jemand trägt"
 
 msgid "Select"
 msgstr "Auswählen"
@@ -6151,6 +6199,9 @@ msgstr "Langsam und lässt deiner Spielfigur Zeit zwischen zwei Treffern. Gut f�
 msgid "Small"
 msgstr "Klein"
 
+msgid "Small extras"
+msgstr "Kleine Extras"
+
 msgid "Small house"
 msgstr "Kleines Haus"
 
@@ -6227,6 +6278,9 @@ msgstr "Etwas Kleines, das Glück bringt"
 
 msgid "Something stands behind the step that takes the hero away or ends the game."
 msgstr "Etwas steht hinter dem Schritt, der die Spielfigur wegbringt oder das Spiel beendet."
+
+msgid "Something to carry"
+msgstr "Etwas zum Tragen"
 
 msgid "Something to remember"
 msgstr "Etwas zum Merken"
@@ -6490,6 +6544,10 @@ msgstr "Papier wegnehmen"
 msgid "Take the picture away"
 msgstr "Bild wegnehmen"
 
+#, javascript-format
+msgid "Take the picture away from: %s"
+msgstr "Bild wegnehmen von: %s"
+
 msgid "Take this"
 msgstr "Das nehmen"
 
@@ -6632,6 +6690,9 @@ msgstr "Dieser Tag ließ sich nicht öffnen. Probier einen anderen."
 msgid "That did not work. Go back and try again."
 msgstr "Das hat nicht geklappt. Geh zurück und versuch es noch mal."
 
+msgid "That did not work. You can try it again the next time you open the app."
+msgstr "Das hat nicht geklappt. Wenn du die App das nächste Mal öffnest, kannst du es noch mal versuchen."
+
 msgid "That did not work: it is not there any more."
 msgstr "Das ging nicht: Es ist nicht mehr da."
 
@@ -6680,6 +6741,9 @@ msgstr "Der größte König von allen"
 #, javascript-format
 msgid "The bin does not work here. “%s” is still there."
 msgstr "Der Papierkorb geht hier nicht. „%s“ ist noch da."
+
+msgid "The button already does something else there."
+msgstr "Die Taste macht dort schon etwas anderes."
 
 msgid "The camera comes back by itself when the scene ends."
 msgstr "Die Kamera kommt von selbst zurück, wenn die Szene endet."
@@ -7032,6 +7096,9 @@ msgstr "Dann kommt die Frage: %s"
 #. Translators: above the words of a branch: “If the key is in the bag. Then it says: …. Otherwise it says: …”.
 msgid "Then it says"
 msgstr "Dann heißt es"
+
+msgid "There are no clothes of this size in the game yet."
+msgstr "In dieser Größe gibt es im Spiel noch keine Kleidung."
 
 msgid "There are no items yet."
 msgstr "Es gibt noch keine Gegenstände."
@@ -7852,6 +7919,9 @@ msgstr "Waffe"
 msgid "Weapons like swords and spears, and tools"
 msgstr "Waffen wie Schwerter und Speere, und Werkzeug"
 
+msgid "Wear it too"
+msgstr "Auch anziehen"
+
 msgid "Wearing"
 msgstr "Das trägst du"
 
@@ -8441,8 +8511,14 @@ msgstr "Dein Freund oder deine Freundin hat aufgehört."
 msgid "Your friend is building some more."
 msgstr "Dort wird gerade weitergebaut."
 
+msgid "Your friends are looking for you and come back by themselves."
+msgstr "Deine Freunde suchen dich gerade und kommen von selbst wieder dazu."
+
 msgid "Your friends are waiting. Press Play and it goes on for everybody."
 msgstr "Deine Freunde warten. Drück Spielen, dann geht es für alle weiter."
+
+msgid "Your friends can knock again then."
+msgstr "Deine Freunde können dann noch mal anklopfen."
 
 msgid "Your game can remember things, like “The king is awake”. They stand here once you use one."
 msgstr "Dein Spiel kann sich etwas merken, zum Beispiel „Der König ist wach“. Es steht hier, sobald du es benutzt."
@@ -8526,6 +8602,9 @@ msgstr "Deine Spielfigur gibt %1$s× %2$s ab"
 
 msgid "Your hero goes through it to another place."
 msgstr "Deine Spielfigur geht hindurch an einen anderen Ort."
+
+msgid "Your hero lifts it and puts it down somewhere else."
+msgstr "Deine Spielfigur hebt es hoch und stellt es woanders wieder ab."
 
 msgid "Your hero lifts it with the button and puts it down somewhere else."
 msgstr "Deine Spielfigur hebt es mit der Taste hoch und stellt es woanders wieder ab."
@@ -8870,6 +8949,11 @@ msgstr "gelb gelbe gelbes"
 
 msgid "yesterday"
 msgstr "gestern"
+
+#. Translators: %1$s is the name of a game, %2$s when it was saved, like "today, 14:32".
+#, javascript-format
+msgid "“%1$s” closed in the middle of playing. It goes on from where it was saved last: %2$s."
+msgstr "„%1$s“ ist mitten im Spiel ausgegangen. Es geht da weiter, wo es zuletzt gespeichert wurde: %2$s."
 
 #. Translators: first the name of a door, then of the map behind it.
 #, javascript-format

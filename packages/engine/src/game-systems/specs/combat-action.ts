@@ -17,7 +17,7 @@ import { KnockbackSystem } from '../../systems/knockback.system.ts'
 import { MeleeAttackSystem } from '../../systems/melee-attack.system.ts'
 import { SittingOutSystem } from '../../systems/sitting-out.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
-import { gearPicture } from '../gear-picture.ts'
+import { gearPictures } from '../gear-picture.ts'
 import { N_ } from '../../utils/i18n.ts'
 
 /**
@@ -112,7 +112,7 @@ export const combatActionGameSystem: GameSystemSpec = {
       ctx.config.heroGetsUp === true,
     ),
     new SittingOutSystem(ctx.mapResource, ctx.events),
-    new LungeSystem(ctx.mapResource, ctx.events, ctx.reducedMotion, ctx.localPlayerId, gearPicture(ctx)),
+    new LungeSystem(ctx.mapResource, ctx.events, ctx.reducedMotion, ctx.localPlayerId, gearPictures(ctx).icon),
     new HitEffectSystem(ctx.mapResource, ctx.events, ctx.reducedMotion),
     new EnemyHeartsSystem(ctx.mapResource, ctx.events),
     new AttackHintSystem(ctx.mapResource, ctx.events, ctx.languages, ctx.locale, ctx.localPlayerId),

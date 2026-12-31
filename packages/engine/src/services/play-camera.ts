@@ -11,6 +11,11 @@ import { filmedMap, groupMembers, groupStage } from './group-film.ts'
 import { isRuntimeModeActive } from './runtime-mode.ts'
 import { scenePicture, scenePixelRatio } from './scene-ui.ts'
 
+/** The camera for a run that begins, which remembers where the editor looks now, on `mapId`. */
+export function borrowCamera({ camera }: Scene, mapId: string): PlayCameraComponent {
+  return new PlayCameraComponent(camera.zoom, 1, 1, { mapId, x: camera.pos.x, y: camera.pos.y })
+}
+
 /**
  * Put the zoom of a run on the whole step its surface, its map and the heroes in it
  * ask for, at once. A step the player took away from it is kept, as far as it still fits.

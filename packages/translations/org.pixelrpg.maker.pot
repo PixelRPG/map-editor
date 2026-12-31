@@ -288,6 +288,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d more figure"
+msgid_plural "%d more figures"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d more gate is like that."
 msgid_plural "%d more gates are like that."
 msgstr[0] ""
@@ -626,6 +632,10 @@ msgstr ""
 msgid "%s can hit now."
 msgstr ""
 
+#, javascript-format
+msgid "%s can knock again then."
+msgstr ""
+
 #. Translators: %s is a friend with a device of their own, on which the changed game does not open.
 #, javascript-format
 msgid "%s cannot come along: the game does not start there."
@@ -734,6 +744,10 @@ msgstr ""
 
 #, javascript-format
 msgid "%s is in this session"
+msgstr ""
+
+#, javascript-format
+msgid "%s is looking for you and comes back without knocking."
 msgstr ""
 
 #, javascript-format
@@ -1336,6 +1350,12 @@ msgid "Appearance"
 msgstr ""
 
 msgid "Appearances"
+msgstr ""
+
+msgid "Apron of Granny"
+msgstr ""
+
+msgid "Apron of the child"
 msgstr ""
 
 msgid "Arch arches doorway"
@@ -3582,6 +3602,9 @@ msgstr ""
 msgid "Its settings are kept, and work again once “%s” is on"
 msgstr ""
 
+msgid "Its small picture sits on the head until you choose one."
+msgstr ""
+
 msgid "Join"
 msgstr ""
 
@@ -3623,6 +3646,9 @@ msgid "Keep open"
 msgstr ""
 
 msgid "Keep playing"
+msgstr ""
+
+msgid "Keep playing?"
 msgstr ""
 
 msgid "Keep watching"
@@ -4084,6 +4110,9 @@ msgstr ""
 msgid "Most hearts"
 msgstr ""
 
+msgid "Mouse mice animal"
+msgstr ""
+
 msgid "Move"
 msgstr ""
 
@@ -4462,6 +4491,16 @@ msgstr ""
 msgid "Nobody can finish the task “%s”"
 msgstr ""
 
+#, javascript-format
+msgid "Nobody can lift “%s”"
+msgstr ""
+
+#, javascript-format
+msgid "Nobody can lift “%s” and %d more"
+msgid_plural "Nobody can lift “%s” and %d more"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "Nobody can see them in the game."
 msgstr ""
 
@@ -4537,6 +4576,9 @@ msgid "Nobody sees it. Your hero steps on it and comes out somewhere else."
 msgstr ""
 
 msgid "Nobody sees it. Your hero steps on it and something happens: somebody speaks, a gate opens."
+msgstr ""
+
+msgid "Nobody sees this yet."
 msgstr ""
 
 msgid "Nobody walks through"
@@ -5948,7 +5990,13 @@ msgstr ""
 msgid "Seen in the hand"
 msgstr ""
 
+msgid "Seen on the figures"
+msgstr ""
+
 msgid "Seen on the head"
+msgstr ""
+
+msgid "Seen when somebody wears it"
 msgstr ""
 
 msgid "Select"
@@ -6150,6 +6198,9 @@ msgstr ""
 msgid "Small"
 msgstr ""
 
+msgid "Small extras"
+msgstr ""
+
 msgid "Small house"
 msgstr ""
 
@@ -6225,6 +6276,9 @@ msgid "Something small that brings luck"
 msgstr ""
 
 msgid "Something stands behind the step that takes the hero away or ends the game."
+msgstr ""
+
+msgid "Something to carry"
 msgstr ""
 
 msgid "Something to remember"
@@ -6489,6 +6543,10 @@ msgstr ""
 msgid "Take the picture away"
 msgstr ""
 
+#, javascript-format
+msgid "Take the picture away from: %s"
+msgstr ""
+
 msgid "Take this"
 msgstr ""
 
@@ -6631,6 +6689,9 @@ msgstr ""
 msgid "That did not work. Go back and try again."
 msgstr ""
 
+msgid "That did not work. You can try it again the next time you open the app."
+msgstr ""
+
 msgid "That did not work: it is not there any more."
 msgstr ""
 
@@ -6678,6 +6739,9 @@ msgstr ""
 
 #, javascript-format
 msgid "The bin does not work here. “%s” is still there."
+msgstr ""
+
+msgid "The button already does something else there."
 msgstr ""
 
 msgid "The camera comes back by itself when the scene ends."
@@ -7030,6 +7094,9 @@ msgstr ""
 
 #. Translators: above the words of a branch: “If the key is in the bag. Then it says: …. Otherwise it says: …”.
 msgid "Then it says"
+msgstr ""
+
+msgid "There are no clothes of this size in the game yet."
 msgstr ""
 
 msgid "There are no items yet."
@@ -7851,6 +7918,9 @@ msgstr ""
 msgid "Weapons like swords and spears, and tools"
 msgstr ""
 
+msgid "Wear it too"
+msgstr ""
+
 msgid "Wearing"
 msgstr ""
 
@@ -8440,7 +8510,13 @@ msgstr ""
 msgid "Your friend is building some more."
 msgstr ""
 
+msgid "Your friends are looking for you and come back by themselves."
+msgstr ""
+
 msgid "Your friends are waiting. Press Play and it goes on for everybody."
+msgstr ""
+
+msgid "Your friends can knock again then."
 msgstr ""
 
 msgid "Your game can remember things, like “The king is awake”. They stand here once you use one."
@@ -8524,6 +8600,9 @@ msgid "Your hero gives away %1$s× %2$s"
 msgstr ""
 
 msgid "Your hero goes through it to another place."
+msgstr ""
+
+msgid "Your hero lifts it and puts it down somewhere else."
 msgstr ""
 
 msgid "Your hero lifts it with the button and puts it down somewhere else."
@@ -8868,6 +8947,11 @@ msgid "yellow"
 msgstr ""
 
 msgid "yesterday"
+msgstr ""
+
+#. Translators: %1$s is the name of a game, %2$s when it was saved, like "today, 14:32".
+#, javascript-format
+msgid "“%1$s” closed in the middle of playing. It goes on from where it was saved last: %2$s."
 msgstr ""
 
 #. Translators: first the name of a door, then of the map behind it.

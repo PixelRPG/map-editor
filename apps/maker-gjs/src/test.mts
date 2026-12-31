@@ -12,6 +12,7 @@ import { run } from '@gjsify/unit'
 import mapAskSuite from './widgets/scene-editor/map-ask.model.spec.js'
 import panelMemorySuite from './widgets/scene-editor/panel-memory.spec.js'
 import appFilesSuite from './app-files.spec.js'
+import startOptionsSuite from './assistant/start-options.spec.js'
 import accelsSuite from './actions/accels.spec.js'
 import actionRegistrySuite from './actions/action-registry.spec.js'
 import playtestActionsSuite from './actions/playtest-actions.gjs.spec.js'
@@ -57,6 +58,9 @@ import runToastQueueSuite from './services/run-toast-queue.spec.js'
 import testRunSuite from './services/test-run.spec.js'
 import fileSaveStoreSuite from './services/file-save-store.gjs.spec.js'
 import keptPlaceSuite from './services/kept-place.gjs.spec.js'
+import runKeeperSuite from './services/run-keeper.spec.js'
+import runFilesSuite from './services/run-files.gjs.spec.js'
+import playOnSuite from './services/play-on.spec.js'
 import serialQueueSuite from './services/serial-queue.spec.js'
 import castMembershipSuite from './services/cast-membership.spec.js'
 import sceneNavigatorSuite from './services/scene-navigator.spec.js'
@@ -158,6 +162,7 @@ import flagsEditSuite from './services/flags-edit.spec.js'
 import itemPictureSuite from './services/item-picture.spec.js'
 import itemWordsSuite from './services/item-words.spec.js'
 import itemsEditSuite from './services/items-edit.spec.js'
+import clothesSuite from './services/clothes.spec.js'
 import routinesEditSuite from './services/routines-edit.spec.js'
 import gameItemsModelSuite from './services/game-items.model.spec.js'
 import gameRoutinesModelSuite from './services/game-routines.model.spec.js'
@@ -191,6 +196,7 @@ import seenAtTheStartSuite from './services/seen-at-the-start.spec.js'
 import halfEnemiesSuite from './services/half-enemies.spec.js'
 import unreadOnMapsSuite from './services/unread-on-maps.spec.js'
 import silentThingsSuite from './services/silent-things.spec.js'
+import neverLiftedSuite from './services/never-lifted.spec.js'
 import withoutWordsSuite from './services/without-words.spec.js'
 import oldBridgesSuite from './services/old-bridges.spec.js'
 import bridgeNoticeSuite from './services/bridge-notice.spec.js'
@@ -311,6 +317,9 @@ const PARTS = {
     appFilesSuite,
     fileSaveStoreSuite,
     keptPlaceSuite,
+    runKeeperSuite,
+    runFilesSuite,
+    playOnSuite,
     titlePictureSuite,
     mapPersistenceControllerSuite,
     projectCrossingSuite,
@@ -344,6 +353,7 @@ const PARTS = {
   },
   // Everything one person does alone.
   editor: {
+    startOptionsSuite,
     accelsSuite,
     mapAskSuite,
     panelMemorySuite,
@@ -384,6 +394,7 @@ const PARTS = {
     itemPictureSuite,
     itemWordsSuite,
     itemsEditSuite,
+    clothesSuite,
     routinesEditSuite,
     gameItemsModelSuite,
     gameRoutinesModelSuite,
@@ -434,6 +445,7 @@ const PARTS = {
     halfEnemiesSuite,
     unreadOnMapsSuite,
     silentThingsSuite,
+    neverLiftedSuite,
     withoutWordsSuite,
     oldBridgesSuite,
     bridgeNoticeSuite,
