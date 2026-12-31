@@ -33,7 +33,8 @@ export default async () => {
       return
     }
     const { searchedPictures, starterOf } = await import('./starter-names.ts')
-    const { contentMark } = await import('./content-mark.ts')
+    const { editedPictures } = await import('./sheet-file.ts')
+    const { textureOf } = await import('@pixelrpg/gjs/drawing-picture')
 
     await it('finds the trees, and nothing is written into it', async () => {
       const game = olderGame(searchedPictures)
@@ -51,16 +52,22 @@ export default async () => {
       expect(game.pieces()).toBeGreaterThan(0)
     })
 
-    await it('is known as a copy by its picture, and one with another picture is none', async () => {
+    await it('is known as a copy also with a picture somebody drew on, and another sheet is none', async () => {
       const game = olderGame(searchedPictures)
-      const data = () => JSON.parse(text(game.path)) as SpriteSetData
-      expect(starterOf({ data: data(), path: game.path })?.id).toBe('roguelike')
-      writeFileSync(game.picture, new Uint8Array([...readFileSync(game.picture), 0]))
-      expect(starterOf({ data: data(), path: game.path })).toBeNull()
-    })
-
-    await it('stays known when the starter gets a new picture: the mark before goes into EARLIER_PICTURES', async () => {
-      expect(contentMark(new Uint8Array(readFileSync(`${STARTER}.png`)))).toBe('7e5bf927cd52fd7b')
+      const copy = () => starterOf({ data: JSON.parse(text(game.path)) as SpriteSetData, path: game.path })
+      const all = copy()?.sprites.length ?? 0
+      expect([copy()?.id, all > 1500]).toStrictEqual(['roguelike', true])
+      const data = JSON.parse(text(game.path)) as SpriteSetData
+      const drawn = editedPictures(new Uint8Array(readFileSync(game.picture)), data, [5], () => ({
+        cells: [[3, 3, '#e0484f']],
+      }))
+      writeFileSync(game.picture, drawn ?? new Uint8Array())
+      expect(copy()?.sprites.length).toBe(all - 1)
+      expect(copy()?.sprites.some(({ id }) => id === 5)).toBe(false)
+      const { width, height } = { width: 968, height: 526 }
+      const grey = textureOf({ data: new Uint8Array(width * height * 4).fill(120), width, height })
+      writeFileSync(game.picture, grey.save_to_png_bytes().get_data() ?? new Uint8Array())
+      expect(copy()).toBeNull()
     })
 
     await it('finds none once its picture is another one', async () => {

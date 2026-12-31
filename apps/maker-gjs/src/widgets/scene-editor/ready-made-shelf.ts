@@ -7,7 +7,7 @@ import { visualOf } from '../../services/entity-visuals.ts'
 import type { LoadedProject } from '../../services/project-loader.ts'
 import { doorPicture, READY_MADE_SHEET, type ReadyMade, readyMadeStamp, SHELF } from '../../services/ready-made.ts'
 import { type RoomOffer, roomFor } from '../../services/room-behind.ts'
-import { starterOf } from '../../services/starter-names.ts'
+import { ownCopyOf } from '../../services/starter-names.ts'
 import { holesIn, pictureOf } from './held-pieces.ts'
 import type { ObjectSheets } from './object-descriptors.ts'
 
@@ -34,8 +34,10 @@ export class ReadyMadeShelf {
 
   /** What there is to take on a map with these `sheets`: nothing where none is the starter's, also an older game's copy of it. */
   fill(sheets: readonly ListedSheet[], resource: Pick<LoadedProject['resource'], 'spriteSets'>): ReadyMadeCard[] {
-    const starter = sheets.find(({ set }) => starterOf(set)?.id === READY_MADE_SHEET)
-    this._sheet = starter ? { ...starter.set.data, id: starter.id } : null
+    const copies = sheets.map(({ set }) => ownCopyOf(READY_MADE_SHEET, set))
+    const at = copies.findIndex(Boolean)
+    const [starter, own] = [sheets.at(at), copies.at(at)]
+    this._sheet = starter && own ? { ...own, id: starter.id } : null
     this._drawn = null
     const sheet = this._sheet
     if (!starter || !sheet) return []

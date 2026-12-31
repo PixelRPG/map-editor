@@ -4,7 +4,7 @@ import type { Tile } from '@pixelrpg/gjs/door-target'
 import { duplicateMapName } from '../../services/project-store-maps.ts'
 import { READY_MADE_SHEET } from '../../services/ready-made.ts'
 import { roomFor, roomMap } from '../../services/room-behind.ts'
-import { starterOf } from '../../services/starter-names.ts'
+import { ownCopyOf } from '../../services/starter-names.ts'
 import type { Asked } from '../asked.ts'
 import { refuse } from './faults.ts'
 import { mapOnData, type Sheets } from './map-canvas.ts'
@@ -52,7 +52,8 @@ export function roomBehind(
 /** The starter's sheet, also as an older game's own copy. */
 function starterSheet(sheets: Sheets) {
   for (const [id, set] of sheets) {
-    if (set.data?.kind !== 'character' && starterOf(set)?.id === READY_MADE_SHEET) return { ...set.data, id }
+    const own = set.data && set.data.kind !== 'character' ? ownCopyOf(READY_MADE_SHEET, set) : null
+    if (own) return { ...own, id }
   }
   return null
 }
