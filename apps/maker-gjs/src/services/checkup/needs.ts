@@ -28,7 +28,7 @@ export interface NeedsInput {
   readonly askForNobody?: readonly UsageOwnerRow[]
   /** Lists and states that wait for somebody who stands on no map (`askForAbsent`). */
   readonly askForAbsent?: readonly UsageOwnerRow[]
-  /** Who waits for a flag that no step sets (`flagsNeverSet`). */
+  /** Who waits for a value that no step gives a flag (`flagsNeverSet`). */
   readonly flagsNeverSet?: readonly FlagNeverSet[]
   /** What waits for more to play than can (`askForTooMany`). */
   readonly askForTooMany?: TooManyAskedFor | null
@@ -123,15 +123,15 @@ function tooFewKeysRows(tooFewKeys: readonly TooFewKeys[]): CheckupRow[] {
   return [...rows, ...moreRow('more-too-few-keys', 'hint', places)]
 }
 
-/** Everybody who waits for a flag no step sets, but those of `told`: another row says it of them already. */
+/** Everybody who waits for what no step gives a flag, but those of `told`: another row says it of them already. */
 function waitsRow(waiting: readonly FlagNeverSet[] = [], told: readonly (CheckupRow | undefined)[]): CheckupRow[] {
   const placeOf = (link: CheckupRow['link'] | undefined) => link && JSON.stringify([link.action, link.target])
   const places = new Set(told.map((row) => placeOf(row?.link)))
   const left = waiting.filter(({ asker }) => !asker.link || !places.has(placeOf(asker.link)))
   const [first, ...others] = left
   if (!first) return []
-  const { asker: owner, flagName } = first
-  const fact = { kind: 'waits-in-vain', owner, flagName, others: others.length } as const
+  const { asker: owner, flagName, isChanged } = first
+  const fact = { kind: 'waits-in-vain', owner, flagName, isChanged, others: others.length } as const
   return [{ id: fact.kind, fact, severity: 'hint', link: owner.link, ...ifSeveral(left.map(({ asker }) => asker)) }]
 }
 

@@ -56,6 +56,8 @@ export interface Walked {
   readonly open: ReadonlySet<ReachThing>
   /** The doors they get to and not through. */
   readonly locked: ReadonlySet<ReachThing>
+  /** Those with a step that takes the hero to another place. */
+  readonly tookAway: ReadonlySet<ReachThing>
   /** What is asked in vain, each key once, where it is asked first. */
   readonly asked: ReadonlyMap<WaitKey, Asked>
   /** What waits for more to play than {@link WalkOptions.players}. */
@@ -164,6 +166,7 @@ class Walker {
   private readonly _moved = new Set<ReachThing>()
   private readonly _open = new Set<ReachThing>()
   private readonly _locked = new Set<ReachThing>()
+  private readonly _tookAway = new Set<ReachThing>()
   private readonly _asked = new Map<WaitKey, Asked>()
   private readonly _askedOfMore = new Map<WaitKey, AskedOfMore>()
   private readonly _values: Map<string, Set<FlagValue>>
@@ -209,6 +212,7 @@ class Walker {
       met: this._met,
       open: this._open,
       locked: this._locked,
+      tookAway: this._tookAway,
       asked: this._asked,
       askedOfMore: this._askedOfMore,
     }
@@ -496,6 +500,7 @@ class Walker {
         this._ended = true
         break
       case 'teleport':
+        if (teller) this._tookAway.add(teller)
         this._enter(action.targetMapId, action.targetTileX, action.targetTileY)
         break
       case 'give-item':

@@ -37,6 +37,8 @@ export type EndFact =
   | { readonly kind: 'no-end-yet' }
   /** A gate that never opens, though the game can be finished or has no end. */
   | { readonly kind: 'stays-shut'; readonly name: string; readonly mapName: string; readonly waits: WaitsFact }
+  /** Somebody with a step to another place that never comes to it. */
+  | { readonly kind: 'takes-nowhere'; readonly name: string; readonly mapName: string; readonly waits: WaitsFact }
 
 /** What there is to tell, and what other rows would say of the same thing. */
 export interface EndFinding {
@@ -96,12 +98,13 @@ export function endFinding(reason: EndAnswer, input: UsageOwnersInput & Named): 
 }
 
 /** Only a hint: a gate may be meant to stay shut. */
-function shutRow({ gate, waits }: ShutGate, input: UsageOwnersInput & Named): CheckupRow {
+function shutRow({ gate, waits, isByStep }: ShutGate, input: UsageOwnersInput & Named): CheckupRow {
   const { ownerName: name, mapName } = usageOwnerLookup(input)(gate)
   const { asker, fact, from } = waitsIn(waits, input)
+  const kind = isByStep ? 'takes-nowhere' : 'stays-shut'
   return {
-    id: 'stays-shut',
-    fact: { kind: 'stays-shut', name, mapName: mapName ?? '', waits: fact },
+    id: kind,
+    fact: { kind, name, mapName: mapName ?? '', waits: fact },
     severity: 'hint',
     link: asker.link,
     ...(from && { places: [asker, from] }),

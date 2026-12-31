@@ -615,7 +615,11 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
     }
     case 'waits-in-vain': {
       // Translators: %s is something the game remembers, like “Bridge is up”.
-      const what = _('No step in the game remembers “%s”. Add one that does, or pick something else there.')
+      const what = fact.isChanged
+        ? _(
+            'Steps in the game change “%s”, but never to what is asked for there. Change a step, or ask for something else.',
+          )
+        : _('No step in the game remembers “%s”. Add one that does, or pick something else there.')
       const more = ngettext('%d more place is like that.', '%d more places are like that.', fact.others)
       const subtitle = what.replace('%s', () => fact.flagName)
       return {
@@ -748,6 +752,12 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
       return {
         // Translators: %1$s is a gate or a door, %2$s is the map it is on.
         title: fillPlaceholders(_('“%1$s” on %2$s never opens'), fact.name, fact.mapName),
+        subtitle: waitsInVain(fact.waits),
+      }
+    case 'takes-nowhere':
+      return {
+        // Translators: %1$s is a person or a thing with a step “Go to another place”, %2$s is the map it is on.
+        title: fillPlaceholders(_('“%1$s” on %2$s never takes the hero to another place'), fact.name, fact.mapName),
         subtitle: waitsInVain(fact.waits),
       }
     case 'held-gate': {

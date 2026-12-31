@@ -69,6 +69,9 @@ export default async () => {
         expect(subtitle).toBe(
           '“Gate” waits until the game remembers “Switch is on”. But that never happens in the game.',
         )
+        const ferry = checkupRowText({ kind: 'takes-nowhere', name: 'Ferryman', mapName: 'Beach', waits })
+        expect(ferry.title).toBe('“Ferryman” on Beach never takes the hero to another place')
+        expect(ferry.subtitle).toBe(subtitle)
       })
     })
 
@@ -76,12 +79,15 @@ export default async () => {
       const owner = { ownerKind: 'thing', ownerName: 'Owl', mapName: 'Yard', link: null } as const
 
       await it('is told with the name of it, as it is written', async () => {
-        const fact = { kind: 'waits-in-vain', owner, flagName: 'Pay $& go', others: 1 } as const
+        const fact = { kind: 'waits-in-vain', owner, flagName: 'Pay $& go', isChanged: false, others: 1 } as const
         expect(checkupRowText(fact)).toStrictEqual({
           title: 'Owl: it waits for something that never happens',
           subtitle:
             'No step in the game remembers “Pay $& go”. Add one that does, or pick something else there. 1 more place is like that.',
         })
+        expect(checkupRowText({ ...fact, isChanged: true, others: 0 }).subtitle).toBe(
+          'Steps in the game change “Pay $& go”, but never to what is asked for there. Change a step, or ask for something else.',
+        )
       })
     })
 

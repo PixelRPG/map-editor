@@ -4907,7 +4907,6 @@ msgstr ""
 msgid "No start map"
 msgstr ""
 
-#. Translators: %s is something the game remembers, like “Bridge is up”.
 #, javascript-format
 msgid "No step in the game remembers “%s”. Add one that does, or pick something else there."
 msgstr ""
@@ -7071,6 +7070,10 @@ msgid "Step removed"
 msgstr ""
 
 msgid "Steps"
+msgstr ""
+
+#, javascript-format
+msgid "Steps in the game change “%s”, but never to what is asked for there. Change a step, or ask for something else."
 msgstr ""
 
 msgid "Steps on this ground"
@@ -9982,6 +9985,11 @@ msgstr ""
 #. Translators: %1$s is a gate or a door, %2$s is the map it is on.
 #, javascript-format
 msgid "“%1$s” on %2$s never opens"
+msgstr ""
+
+#. Translators: %1$s is a person or a thing with a step “Go to another place”, %2$s is the map it is on.
+#, javascript-format
+msgid "“%1$s” on %2$s never takes the hero to another place"
 msgstr ""
 
 #. Translators: a name in quotation marks.

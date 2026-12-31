@@ -45,7 +45,10 @@ const gameOf = (yard: string[], things: Things = {}, more: Partial<GameProjectDa
 function why(yard: string[], things?: Things, more?: Partial<GameProjectData>): string | null {
   const found: EndAnswer = atOnce(whyNoEnd(gameOf(yard, things, more)))
   if (!found) return null
-  if (found.why === 'side-gate') return `${found.shut.gate.placementId} never opens, ${found.shut.waits.giver}`
+  if (found.why === 'side-gate') {
+    const { gate, waits, isByStep } = found.shut
+    return `${gate.placementId} ${isByStep ? 'takes nowhere' : 'never opens'}, ${waits.giver}`
+  }
   if (found.why !== 'waits') return found.why
   return `${found.asker.placementId} waits, ${found.giver}${found.givenAt ? ` ${found.givenAt.placementId}` : ''}`
 }
@@ -157,6 +160,52 @@ export default async () => {
     await it('says nothing of one that is meant to stay shut', async () => {
       const D = [{ components: [on('walk-onto'), leads, does(...LOCKED)] }]
       expect(why(['ES.D'], { D })).toBe(null)
+    })
+  })
+
+  await describe('somebody whose step takes the hero to another place', async () => {
+    const over: Step = { type: 'teleport', targetMapId: 'cave', targetTileX: 0, targetTileY: 0 }
+    const ferry = (condition: Condition, otherwise: Step[] = [LOCKED[0]]): Kind => ({
+      components: [on('action-button'), does(unless(condition, otherwise, [over]))],
+    })
+    const F = [ferry(DOWN)]
+
+    await it('is told when they wait for what the hero cannot do', async () => {
+      // The end is on this side, so nothing else says so.
+      expect(why(['ES.F'], { F })).toBe('F0 takes nowhere, nobody')
+      expect(why(['ES#P', '..##', '..F.'], { F, P: stays('down') })).toBe('F0 takes nowhere, apart')
+      expect(why(['ESPF'], { F, P: stays('down') })).toBe(null)
+    })
+
+    await it('is told of a scene they run, too', async () => {
+      const routines = [
+        { id: 'r', name: 'r', actions: [{ id: 'i', ...unless(DOWN, [], [over]) }] },
+      ] as unknown as GameProjectData['routines']
+      const runs = [{ components: [on('action-button'), does({ type: 'call-routine', routineId: 'r' })] }]
+      expect(why(['ES.F'], { F: runs }, { routines })).toBe('F0 takes nowhere, nobody')
+      expect(why(['ESPF'], { F: runs, P: stays('down') }, { routines })).toBe(null)
+    })
+
+    await it('is not told when they may do it all the same', async () => {
+      const kinds: Kind[] = [
+        // To one place or to another.
+        ferry(DOWN, [over]),
+        ferry({ type: 'not', of: DOWN }),
+        ferry({ type: 'any', of: [DOWN, { flag: 'other', equals: false }] }),
+        // A flag the game does not know, coins, and a way that is not filled in yet.
+        ferry({ flag: 'gone' }),
+        ferry({ type: 'has-gold', amount: 5 }),
+        { components: [on('action-button'), does(unless(DOWN, [], [{ ...over, targetMapId: '' }]))] },
+        // It stops before, whatever happens: that is meant so.
+        { components: [on('action-button'), does({ type: 'stop' }, over)] },
+      ]
+      for (const kind of kinds) expect(why(['ES.F'], { F: [kind] })).toBe(null)
+      // Nobody gets to them, which is another row.
+      expect(why(['ES#F'], { F })).toBe(null)
+    })
+
+    await it('comes after a door that never opens', async () => {
+      expect(why(['ESFD'], { F })).toBe('D0 never opens, nobody')
     })
   })
 

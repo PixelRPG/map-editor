@@ -4907,7 +4907,6 @@ msgstr "Kein Klang"
 msgid "No start map"
 msgstr "Keine Startkarte"
 
-#. Translators: %s is something the game remembers, like “Bridge is up”.
 #, javascript-format
 msgid "No step in the game remembers “%s”. Add one that does, or pick something else there."
 msgstr "Kein Schritt im Spiel merkt sich „%s“. Füge so einen Schritt ein, oder wähle dort etwas anderes."
@@ -7073,6 +7072,10 @@ msgstr "Schritt entfernt"
 
 msgid "Steps"
 msgstr "Schritte"
+
+#, javascript-format
+msgid "Steps in the game change “%s”, but never to what is asked for there. Change a step, or ask for something else."
+msgstr "Schritte im Spiel ändern „%s“, aber nie auf das, was dort gefragt ist. Ändere einen Schritt, oder frag nach etwas anderem."
 
 msgid "Steps on this ground"
 msgstr "Schritte auf diesem Boden"
@@ -9984,6 +9987,11 @@ msgstr "„%1$s“ führt nach „%2$s“."
 #, javascript-format
 msgid "“%1$s” on %2$s never opens"
 msgstr "„%1$s“ auf %2$s geht nie auf"
+
+#. Translators: %1$s is a person or a thing with a step “Go to another place”, %2$s is the map it is on.
+#, javascript-format
+msgid "“%1$s” on %2$s never takes the hero to another place"
+msgstr "„%1$s“ auf %2$s bringt deine Spielfigur nie an einen anderen Ort"
 
 #. Translators: a name in quotation marks.
 #, javascript-format

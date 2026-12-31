@@ -86,7 +86,9 @@ export const ALL_WRONG: Required<GameCheckupInput> = {
   askForTooMany: { atLeast: 4, players: 2, owners: [owner('crowd')] },
   askForGoneTasks: [owner('task')],
   askForGoneAnswers: [owner('answer')],
-  flagsNeverSet: [{ flagName: 'f', asker: { ...owner('waiter'), link: { ...link, target: 'waiter' } } }],
+  flagsNeverSet: [
+    { flagName: 'f', isChanged: false, asker: { ...owner('waiter'), link: { ...link, target: 'waiter' } } },
+  ],
   leadBeyond: [owner('beyond')],
   needGoneThings: [owner('needy')],
   unfinished: [{ name: 'half', link }],

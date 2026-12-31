@@ -5,9 +5,11 @@ import { flagCan, type FlagsPossible } from './leaf-can.ts'
 import { type InGameInput, knowsEveryMap, type ListsInGame, listsInGame } from './lists-in-game.ts'
 import { type UsageOwnerRow, usageOwnerLookup } from './usage-owner.model.ts'
 
-/** Who waits for a flag that no step of the game sets. */
+/** Who waits for a value that no step of the game gives a flag. */
 export interface FlagNeverSet {
   readonly flagName: string
+  /** Steps do change it, only never to that. */
+  readonly isChanged: boolean
   /** The question, the state or the "only there when" that waits for it. */
   readonly asker: UsageOwnerRow
 }
@@ -33,17 +35,16 @@ export function flagsReached(
 }
 
 /**
- * Who waits in vain for a flag, because no step sets it to anything else than
- * it is at the start. One that only never gets the right value is left out: the
- * words for it would be guessed. A task has a row of its own (`tasksNeverDone`).
+ * Who waits in vain for a flag, because no step gives it the value that is asked
+ * for. A number that is counted up or down may get anywhere (`flagCan`). A task
+ * has a row of its own (`tasksNeverDone`).
  */
 export function flagsNeverSet(input: FlagsNeverSetInput): FlagNeverSet[] {
   if (!knowsEveryMap(input)) return []
   const flags = input.project.flags ?? []
   const inGame = listsInGame(input)
   const reached = flagsReached(flags, inGame)
-  const missed = (leaf: ConditionLeaf): string | null =>
-    'flag' in leaf && reached.values.get(leaf.flag)?.size === 1 && !flagCan(leaf, reached) ? leaf.flag : null
+  const missed = (leaf: ConditionLeaf): string | null => ('flag' in leaf && !flagCan(leaf, reached) ? leaf.flag : null)
 
   const names = new Map(flags.map(({ id, name }) => [id, name]))
   const ownerOf = usageOwnerLookup(input)
@@ -52,6 +53,10 @@ export function flagsNeverSet(input: FlagsNeverSetInput): FlagNeverSet[] {
     return { ...owner, link: owner.link && { ...owner.link, row } }
   }
   return [...waitInVain(inGame, missed)].flatMap(([id, askers]) =>
-    askers.map((asker) => ({ flagName: names.get(id) || id, asker: rowOf(asker) })),
+    askers.map((asker) => ({
+      flagName: names.get(id) || id,
+      isChanged: (reached.values.get(id)?.size ?? 0) > 1,
+      asker: rowOf(asker),
+    })),
   )
 }
