@@ -58,8 +58,8 @@ export interface RecentTilesSignals extends Adw.Bin.SignalSignatures {
  * It exists so the commonest move on a phone — swapping between the two
  * or three tiles a meadow is made of — is two taps and no search.
  *
- * The strip shows a WHOLE number of swatches: at 360 px seven fit and the
- * eighth is not drawn at all, rather than sliced by the edge of the bar
+ * The strip shows a WHOLE number of swatches: all of them at 360 px, and in
+ * less room the last is not drawn at all, rather than sliced by the edge
  * — a cut tile is not an affordance, it reads as a defect. The strip it
  * replaces clipped through a `Gtk.ScrolledWindow`. {@link RecentTilesLayout}
  * decides the count at every allocation from the real button widths, and reports one

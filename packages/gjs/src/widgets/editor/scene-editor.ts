@@ -119,6 +119,18 @@ const UNDER_FOLLOW_BANNER_PX = UNDER_PILLS_PX + 44
 const SHEET_GAP = 12
 
 /**
+ * `Adw.BottomSheet` keeps a button for its bar beside the page of the sheet, also where there is no bar:
+ * the keyboard would stop at something without a picture and without a name.
+ */
+function keepFocusOffEmptyBar(page: Gtk.Widget): void {
+  let stack = page.get_parent()
+  while (stack && !(stack instanceof Gtk.Stack)) stack = stack.get_parent()
+  for (let child = stack?.get_first_child(); child; child = child.get_next_sibling()) {
+    if (child instanceof Gtk.Button) child.set_can_focus(false)
+  }
+}
+
+/**
  * Scene-editor content surface: the striped backdrop, the engine slot,
  * and the floating chrome over it.
  *
@@ -434,6 +446,7 @@ export class SceneEditor extends Adw.Bin {
       this._applyRecentTiles()
     })
     this._sheet_stack.connect('notify::visible-child', () => this.emit('sheet-page-changed'))
+    keepFocusOffEmptyBar(this._sheet_view)
     this._badge_slot.set_child(this._badge)
     this._tools_slot.set_child(this._toolGroup)
     this._name_slot.set_child(this._mapSwitcher)

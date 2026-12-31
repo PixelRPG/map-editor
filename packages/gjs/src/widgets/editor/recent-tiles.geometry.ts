@@ -16,8 +16,8 @@ export const RECENT_BUTTON_PX = 44
 /** The pitch swatches sit on, so `RECENT_PITCH_PX − RECENT_BUTTON_PX` is the gap. */
 export const RECENT_PITCH_PX = 48
 
-/** Most recently used tiles the strip remembers. */
-export const RECENT_TILES_MAX = 8
+/** Most recently used tiles the strip remembers: as many as fit side by side on a phone of 360 px. */
+export const RECENT_TILES_MAX = 7
 
 /**
  * Keep an LRU of brush keys with `id` at the front, capped at

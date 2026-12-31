@@ -994,7 +994,7 @@ with GTK's `measure()` rather than by eye:
   width, so the name gets the remainder, and at 280 px the remainder
   was ~30 px — every layer read "De…". The tablet still clears the
   canvas floor at 320 (768 − 320 = 448).
-- The **recent strip shows a whole number of tiles** — seven at 360 px —
+- The **recent strip shows a whole number of tiles** — seven, as many as a phone of 360 px has room for —
   and hides the rest; a swatch sliced by the edge reads as a defect, not as
   "more". `RecentTilesLayout` decides the count at every allocation from the
   real button widths and reports one swatch as the strip's minimum.

@@ -5,7 +5,7 @@ import { pushRecent, RECENT_BUTTON_PX, RECENT_PITCH_PX, RECENT_TILES_MAX, wholeC
 /** The strip's own numbers: 44 px buttons on a 48 px pitch. */
 const TILE = RECENT_BUTTON_PX
 const GAP = RECENT_PITCH_PX - RECENT_BUTTON_PX
-const eight = Array.from({ length: RECENT_TILES_MAX }, () => TILE)
+const eight = Array.from({ length: 8 }, () => TILE)
 
 export default async () => {
   await describe('pushRecent', async () => {

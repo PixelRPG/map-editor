@@ -1979,7 +1979,14 @@ export async function windowButtons(): Promise<Record<'phone' | 'wide' | 'closed
   const at = async (width: number): Promise<string | null> => {
     window.set_default_size(width, 800)
     window.present()
-    if (!(await until(() => window.get_width() === width))) throw new Error(`The window is not ${width} px wide`)
+    // A screen that is still opening the window does not hear it. Another height asks once more.
+    let asked = 0
+    const isWide = () => {
+      if (window.get_width() === width) return true
+      window.set_default_size(width, 800 + (++asked % 2))
+      return false
+    }
+    if (!(await until(isWide))) throw new Error(`The window is not ${width} px wide`)
     settle()
     return settings.gtk_decoration_layout
   }
