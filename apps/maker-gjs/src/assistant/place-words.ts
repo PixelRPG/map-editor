@@ -53,11 +53,16 @@ export function placeWords(place: PlaceLetters): string {
     ...thingLines(unlettered),
     ...paintedWords(painted),
     ...listed('Scenery put there', scenery),
+    ...traceWords(place),
     ...listed('Not there at this moment', away),
     ...listed('Nobody gets there on foot now', lost),
     ...(outOfReach.length > 0 ? [`Ground nobody gets to on foot now: ${placesTold(outOfReach.map(patchWords))}.`] : []),
   ].join('\n')
 }
+
+/** What somebody left on the floor; the letters do not have it, for one walks over it. */
+export const traceWords = ({ traces }: Pick<PlaceLetters, 'traces'>): string[] =>
+  traces.length > 0 ? [`Left on the floor by who walked there: ${byName(traces, ({ x, y }) => `${x},${y}`)}.`] : []
 
 const isScenery = ({ role }: PlaceThing) => role === ThingRole.Scenery
 

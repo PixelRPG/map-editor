@@ -4,7 +4,7 @@ import { type Stage, ThingRole } from '@pixelrpg/engine/stage'
 import { Asked } from './asked.ts'
 import { type Deed, DEED_WORDS, deedAsked } from './deeds.ts'
 import { MOMENT_INPUT, MOMENT_KEYS, startAsked } from './moment-asked.ts'
-import { placeRows } from './place-words.ts'
+import { placeRows, traceWords } from './place-words.ts'
 import { type Played, Playing } from './playing.ts'
 import { stateWords } from './run-news.ts'
 import type { Tool } from './tool.ts'
@@ -108,6 +108,7 @@ function aroundHero(stage: Stage): string {
   return [
     placeRows(part),
     names.join(' | '),
+    ...traceWords(part),
     ...(words.length > 0 ? [`In words on the screen: ${words.join(' | ')}`] : []),
   ].join('\n')
 }

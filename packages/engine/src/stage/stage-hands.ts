@@ -8,10 +8,12 @@ import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { type TapDeed, TapWalkComponent } from '../components/tap-walk.component.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
+import type { TileCoord } from '../services/actor-tile.ts'
 import { heroOf } from '../services/heroes.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
 import { doorTiles, planTapWay } from '../services/tap-way.ts'
 import { deedOf, tileOf } from '../services/tapped-thing.ts'
+import { EngineEvent } from '../types/engine-events.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { FRAME_MS } from './hand-clock.ts'
 import { type Choice, highlightedRow, openChoice } from './open-choice.ts'
@@ -45,6 +47,8 @@ const PRESS_MS = 2 * FRAME_MS
 const QUIET_MS = 250
 /** No scene and no fight is longer. */
 const LONGEST_MS = 180_000
+/** So long somebody is on their feet for one deed: far more than the longest way over the largest map. */
+const WALK_MS = 60_000
 /** The walk after a tap sees 30 tiles far; a longer way is cut into such parts. */
 const PART = 20
 /** So often somebody is in the way before it counts as no way. */
@@ -125,13 +129,13 @@ export class StageHands {
   /** Hit somebody until they are gone. */
   async beat(id: string): Promise<void> {
     if (deedOf(this.thing(id)) !== 'strike') throw new StuckError('Nobody can hit that now')
-    const { scene } = this
+    const { mapId } = this
     for (const end = this.stage.passedMs + LONGEST_MS; this.stage.passedMs < end; ) {
       await this.approach(id, 'strike')
       // The next blow comes when the last one is over; whoever was hit may say something.
       if (this.choice || this.isBusy()) await this.settle()
       else await this.stage.pass(PRESS_MS)
-      if (this.choice || this.scene !== scene) return
+      if (this.choice || this.mapId !== mapId) return
       const left = this.find(id)
       if (!left || deedOf(left) !== 'strike') {
         await this.settle()
@@ -187,22 +191,31 @@ export class StageHands {
     goal: () => MapTile,
     walkOf: () => TapWalkComponent,
   ): Promise<void> {
-    const { scene } = this
-    for (let tries = 0; tries < TRIES; ) {
+    const { mapId } = this
+    let isOpen = false
+    // A scene on the way may send the hero to and fro, and each time they got somewhere: that is no try, but takes time.
+    let walkedMs = 0
+    for (let tries = 0; tries < TRIES && walkedMs < WALK_MS; ) {
+      const { scene } = this
       const [from, whole] = [this.tile(this.hero), this.planned(walkOf())]
       if (!whole.target && isGoal([from.tileX, from.tileY])) return
       const walk = whole.arrives ? whole : (this.partOfWay(goal(), isGoal) ?? whole)
+      isOpen = walk.arrives
       // Across a counter one talks to somebody nobody gets to.
-      if (walk.arrives || walk.target) await this.lead(walk)
+      const began = this.stage.passedMs
+      const tiles = walk.arrives || walk.target ? await this.lead(walk) : []
+      walkedMs += this.stage.passedMs - began
       await this.settle()
-      if (walk.isThere || this.choice || this.scene !== scene) return
+      if (walk.isThere || this.choice || this.mapId !== mapId) return
+      // The stairs they went to may lead to another place of the same map.
+      if (tiles.some(([x, y]) => x === goal()[0] && y === goal()[1])) return
       const now = this.tile(this.hero)
-      if (now.tileX !== from.tileX || now.tileY !== from.tileY) continue
-      // Somebody stands in a narrow place, and goes on in a moment.
+      if (this.scene === scene && (now.tileX !== from.tileX || now.tileY !== from.tileY)) continue
+      // Set down elsewhere on the map, or somebody stands in a narrow place and goes on in a moment.
       tries++
       await this.stage.pass(WAIT_FOR_ROOM_MS)
     }
-    throw new StuckError('There is no way')
+    throw new StuckError(isOpen ? 'The way is open, but the hero is always stopped or brought back' : 'There is no way')
   }
 
   private planned(walk: TapWalkComponent): TapWalkComponent {
@@ -217,13 +230,21 @@ export class StageHands {
     return last ? this.planned(new TapWalkComponent({ tileX: last[0], tileY: last[1] })) : null
   }
 
-  /** Let the hero go that way until something ends it. */
-  private async lead(walk: TapWalkComponent): Promise<void> {
+  /** Let the hero go that way until something ends it. All tiles they step onto, also one that takes them away at once. */
+  private async lead(walk: TapWalkComponent): Promise<MapTile[]> {
     const { hero } = this
+    const tiles: MapTile[] = []
+    const steps = this.scene.mapEvents.on(EngineEvent.PLAYER_TILE_CHANGED, ({ playerId, tileX, tileY }) => {
+      if (playerId === this.stage.engine.localPlayerId) tiles.push([tileX, tileY])
+    })
+    const end = this.stage.passedMs + WALK_MS
     hero.addComponent(walk)
-    while (hero.has(TapWalkComponent)) await this.stage.pass(FRAME_MS)
+    while (hero.has(TapWalkComponent) && this.stage.passedMs < end) await this.stage.pass(FRAME_MS)
+    steps.close()
+    hero.removeComponent(TapWalkComponent)
     // The button counts from the step after.
     await this.stage.pass(PRESS_MS)
+    return tiles
   }
 
   private isBusy(): boolean {
@@ -257,6 +278,10 @@ export class StageHands {
     return this.stage.scene
   }
 
+  private get mapId(): string {
+    return this.scene.mapResource.mapData.id
+  }
+
   private get hero(): Actor {
     const hero = heroOf(this.scene, this.stage.engine.localPlayerId)
     if (!hero) throw new StuckError('Nobody has a hero here')
@@ -273,7 +298,7 @@ export class StageHands {
     return found
   }
 
-  private tile(thing: Entity): { tileX: number; tileY: number } {
+  private tile(thing: Entity): TileCoord {
     const { tileWidth: width, tileHeight: height } = this.scene.mapResource.mapData
     const at = tileOf(thing, { width, height })
     if (!at) throw new StuckError('That is nowhere on the map')

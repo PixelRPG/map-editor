@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
+
 import { describe, expect, it } from '@gjsify/unit'
 
+import type { ActionData, MapData, ObjectPlacement } from '../types/data/index.ts'
 import { playToTheKing, toTheFeast, type Walker } from '../utils/harvest-game.fixture.ts'
 import { openStage, type Stage } from './stage.ts'
 import { StageHands } from './stage-hands.ts'
@@ -103,6 +106,104 @@ export default async () => {
         expect(await stuck(hands.leave())).toBe('One cannot leave this without choosing')
         expect(await stuck(hands.beat('p-to-square-1'))).toBe('Nobody can hit that now')
         expect(await stuck(hands.use('p-nobody'))).toBe('That is not there any more')
+      },
+      PATIENT,
+    )
+
+    /** The kitchen with plates from wall to wall, so nobody gets to the door without stepping on one. */
+    const withPlates = (actions: ActionData[]) => {
+      const kitchen: MapData = JSON.parse(readFileSync(HARVEST.replace('game-project', 'maps/kitchen'), 'utf8'))
+      const [{ layerId }] = kitchen.objectPlacements ?? []
+      const components = [
+        { type: 'trigger', on: 'walk-onto' },
+        { type: 'actions', actions },
+      ]
+      const plates = Array.from({ length: kitchen.columns }, (_, tileX) => {
+        const id = `plate-${tileX}`
+        return { id, layerId, tileX, tileY: 6, inline: { id, name: 'Plate', components } } as ObjectPlacement
+      })
+      const changed = { ...kitchen, objectPlacements: [...(kitchen.objectPlacements ?? []), ...plates] }
+      return openStage(HARVEST, { mapData: (id) => (id === 'kitchen' ? changed : undefined) })
+    }
+    const backTo = (targetTileX: number): ActionData => ({
+      id: `back-${targetTileX}`,
+      type: 'teleport',
+      targetMapId: 'kitchen',
+      targetTileX,
+      targetTileY: 4,
+    })
+    const walkBack = (dir: 'left' | 'right'): ActionData => ({
+      id: `back-${dir}`,
+      type: 'move-route',
+      target: 'player',
+      steps: [
+        { kind: 'walk', dir: 'up', tiles: 1 },
+        { kind: 'walk', dir, tiles: 1 },
+      ],
+    })
+    const flag = 'cake-begun'
+    const remember = (value: boolean): ActionData => ({ id: `is-${value}`, type: 'set-flag', flag, value })
+    // Inside of an `if`, for a plate that surely leads away is a door, and the way goes round it.
+    const ifBegun = (yes: ActionData[], no: ActionData[]): ActionData => ({
+      id: 'turn',
+      type: 'if',
+      condition: { type: 'flag-is', flag, equals: true },
+      // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+      then: yes,
+      otherwise: no,
+    })
+    for (const [where, step, withinMs] of [
+      ['to one place', ifBegun([], [backTo(7)]), 30_000],
+      ['to two places in turn', ifBegun([remember(false), backTo(7)], [remember(true), backTo(8)]), 30_000],
+      [
+        'on foot, to two places in turn',
+        ifBegun([remember(false), walkBack('right')], [remember(true), walkBack('left')]),
+        360_000,
+      ],
+    ] as const) {
+      await it(
+        `give up when something always sets the hero back, ${where}`,
+        async () => {
+          const plates = await withPlates([step])
+          await plates.begin({ map: 'kitchen', at: { x: 7, y: 4 } })
+          const hands = new StageHands(plates)
+          expect(await stuck(hands.walkTo(5, 7))).toBe(
+            'The way is open, but the hero is always stopped or brought back',
+          )
+          expect(plates.passedMs < withinMs).toBe(true)
+          plates.close()
+        },
+        { timeout: 60_000 },
+      )
+    }
+
+    await it(
+      'are there once they took the stairs to another place of the same map',
+      async () => {
+        const stairs = await withPlates([backTo(7)])
+        await stairs.begin({ map: 'kitchen', at: { x: 7, y: 4 } })
+        const hands = new StageHands(stairs)
+        await hands.use('plate-5')
+        const [{ x, y }] = stairs.tell().heroes
+        expect([x, y, stairs.passedMs < 5000]).toStrictEqual([7, 4, true])
+        stairs.close()
+      },
+      PATIENT,
+    )
+
+    await it(
+      'leave a trace that is told and takes no tile',
+      async () => {
+        await stage.begin({ map: 'bakery', at: { x: 6, y: 5 } })
+        const hands = new StageHands(stage)
+        await hands.walkTo(4, 5)
+        const { traces, things } = stage.tell()
+        expect(traces).toStrictEqual([{ name: 'White footprints', x: 5, y: 5 }])
+        expect(things.some(({ x, y }) => x === 5 && y === 5)).toBe(false)
+        expect(stage.tell({ x: 0, y: 0, columns: 3, rows: 3 }).traces).toStrictEqual([])
+        await hands.use('p-way-out')
+        const outside = stage.tell()
+        expect([outside.map, outside.traces.some(({ x, y }) => x === 5 && y === 5)]).toStrictEqual(['village', false])
       },
       PATIENT,
     )

@@ -37,6 +37,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 
 - **It answers with a story**: who said what, `ASKS:` with the numbers of the answers, `+ flour`, `cake-begun is true`, who came and who is gone. With `look` also what is around the hero and what is written on the screen, and for whoever sees pictures the screen itself.
 - **The first deed that cannot be done ends it** and says why, and what there is instead: the way ends at a gate, the forest is behind the village, nobody here is called that.
+- **An answer is taken by its name, and else by its place in the list**: `"choose 3"` is the answer that is called "3", where there is one.
 - **What no game could do is refused before anything is played**: a word that is no deed, a map there is not.
 - **Where it ended is kept** (`moments.ts`), beside the papers and not among the saves of a player. `from` goes on there, also in `look_at_place`. What waits to be chosen is in no save, so such a moment is from before it.
 

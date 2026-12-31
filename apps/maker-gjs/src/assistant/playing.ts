@@ -93,9 +93,11 @@ export class Playing {
     if (!choice) throw new StuckError('Nothing is asked now')
     const word = answer.toLowerCase()
     const buttons = choice.rows.map((row, i) => ({ ...row, i })).filter(({ isButton }) => isButton)
-    const named = buttons.find(({ id, label }) => [id, label].some((one) => one.toLowerCase() === word))
+    // An answer may be called "3" and stand in the first place: then it is meant by its name.
+    const named = buttons.find(({ label }) => label.toLowerCase() === word)
+    const byId = buttons.find(({ id }) => id.toLowerCase() === word)
     const alike = buttons.filter(({ label }) => label.toLowerCase().includes(word))
-    const row = buttons[Number(answer) - 1] ?? named ?? (alike.length === 1 ? alike[0] : undefined)
+    const row = named ?? buttons[Number(answer) - 1] ?? byId ?? (alike.length === 1 ? alike[0] : undefined)
     if (!row) throw new StuckError(`There is no "${answer}" to choose`)
     await this.hands.choose(row.i)
   }

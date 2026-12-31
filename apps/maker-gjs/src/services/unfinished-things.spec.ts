@@ -32,6 +32,21 @@ export default async () => {
       ).toStrictEqual(['shop', 'pickup', 'chest', 'lever', 'gate'])
     })
 
+    await it('finds a step that has no picture to show yet', async () => {
+      const does = (action: object) => [{ type: 'actions', actions: [{ id: 's', ...action }] }]
+      const picture = { spriteSetId: 'floor', spriteId: 0 }
+      const own = { type: 'show-sign', target: 'this', sign: 'own' }
+      expect(
+        found(
+          thing('flour', does({ type: 'leave-trace', tiles: 8 })),
+          thing('mud', does({ type: 'leave-trace', tiles: 8, ...picture })),
+          thing('bubble', does(own)),
+          thing('star', does({ ...own, ...picture })),
+          thing('heart', does({ ...own, sign: 'heart' })),
+        ),
+      ).toStrictEqual(['flour', 'bubble'])
+    })
+
     await it('passes over an empty chest that is filled wherever it stands', async () => {
       const gives = (itemId: string) => ({ type: 'actions', actions: [{ id: 'g', type: 'give-item', itemId }] })
       const chest = thing('chest', [gives('')])
