@@ -104,7 +104,8 @@ export interface GameReports extends ItemRemoveHost, RoutineRemoveHost, SoundRem
 }
 
 /** The window's side of the Game page. */
-export interface GameHost extends RenameHost {
+export interface GameHost {
+  readonly things: RenameHost
   readonly reports: GameReports
   readonly newThings: FightingHost & Pick<NewThingHost, 'reportSystemTurnedOn' | 'reportPictureFailed'>
   /** To what a row of the Game page is about, on whatever page that is. */
@@ -227,7 +228,7 @@ export class GameController {
       renameFlag: (flagId, name) => {
         if (renameFlag(this.store, flagId, name) === 'taken') host.reports.reportFlagNameTaken(name)
       },
-      saveItem: (form) => this._saveItem(form, host),
+      saveItem: (form) => this._saveItem(form, host.things),
       refOptions,
       removeItem: (itemId) => this._removeItem(itemId, host.reports),
       tasks: {
@@ -436,7 +437,7 @@ export class GameController {
     return effectiveLanguages(this.store.data?.languages).default
   }
 
-  private _saveItem(form: ItemForm, host: RenameHost): boolean {
+  private _saveItem(form: ItemForm, things: RenameHost): boolean {
     const saved = saveItemForm(this.store, form, this.store.languages())
     const project = this.store.data
     if (!saved?.previous || !project) return saved !== null
@@ -447,7 +448,7 @@ export class GameController {
     const locale = this._defaultLocale()
     const before = resolveText(saved.previous.name, locale, locale)
     if (before !== resolveText(saved.item.name, locale, locale)) {
-      host.reportRenamed({ holder: { kind: 'item', id: saved.item.id }, own: saved.previous.name, before })
+      things.reportRenamed({ holder: { kind: 'item', id: saved.item.id }, own: saved.previous.name, before })
     }
     return true
   }

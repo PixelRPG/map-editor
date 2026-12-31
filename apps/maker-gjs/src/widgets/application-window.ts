@@ -36,7 +36,6 @@ import {
 } from '@pixelrpg/engine'
 import {
   AddAnimationDialog,
-  animationTitle,
   type ActionMapAsk,
   type ActionPlace,
   type AskingPlace,
@@ -109,6 +108,7 @@ import { colourForPeer } from '../services/collab-peer-colour.ts'
 import { cannotComeWords, theyWaitWords, waitsWords } from '../services/waiting-words.ts'
 import { DoorVerbs } from '../services/door-verbs.ts'
 import { NewThings } from '../services/new-things.ts'
+import { ThingReports } from '../services/thing-reports.ts'
 import { PlainReports } from '../services/plain-reports.ts'
 import type { PlayerOptionsService } from '../services/player-options.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
@@ -118,15 +118,7 @@ import { FirstSteps, type OpenStep } from '../services/first-steps.ts'
 import { loadFirstSteps, saveFirstSteps } from '../services/first-steps-store.ts'
 import { copiedName, copyEntity } from '../services/entity-copy.ts'
 import { EngineController } from '../services/engine-controller.ts'
-import {
-  type AnimationChange,
-  type AnimationChangeHost,
-  type EntityDeleteHost,
-  type EntityDeletion,
-  type EntityUses,
-  stepWithDeletion,
-} from '../services/entity-deletion.ts'
-import type { ManyChangedHost } from '../services/many-at-once.ts'
+import { stepWithDeletion } from '../services/entity-deletion.ts'
 import { backWords, deletedWords } from './deleted-words.ts'
 import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip, openingChip } from '../services/library-chip.ts'
@@ -167,7 +159,6 @@ import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
 import { MapPlaces } from '../services/map-places.ts'
-import type { PartRemovalHost } from '../services/part-removal.ts'
 import { placeOnMap, type PlaceOnMapContext } from '../services/place-on-map.ts'
 import { turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
@@ -205,14 +196,11 @@ import { StayAwake } from '../services/stay-awake.ts'
 import { TestRun } from '../services/test-run.ts'
 import { TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
-import { isWorthTaking, othersCalled, type Renamed, type RenameHost, takeAlong } from '../services/same-name.ts'
-import { stillCalled } from './same-name-words.ts'
 import { UndoLife, type UndoOffer } from '../services/undo-toasts.ts'
 import { WindowToasts } from './window-toasts.ts'
 import { BridgeNotice } from '../services/bridge-notice.ts'
 import { BroughtSystems } from '../services/brought-systems.ts'
 import { ViewRouter } from '../services/view-router.ts'
-import { textsWithOldName } from '../services/old-name-in-words.ts'
 import { type GroundOnWater, GroundOnWaterHint } from '../services/ground-on-water.ts'
 import { CARRYING } from '../services/carried-things.ts'
 import { SWIMMING, WaterHint } from '../services/water-hint.ts'
@@ -243,7 +231,7 @@ import { Matter } from '../services/matters.ts'
 import { keepKeyboardPlace } from './keyboard-place.ts'
 import { keepTypingPlace } from './typing-place.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
-import { confirmUsedThingDelete, presentMapDidNotOpen } from './world/map-dialogs.ts'
+import { presentMapDidNotOpen } from './world/map-dialogs.ts'
 import { presentMoreTilesDialog } from './tiles/more-tiles-dialog.ts'
 import { playSamples } from '../services/own-voice.ts'
 import { MOST_NOISE_SECONDS, MOST_SOUND_MB, type SoundFileProblem } from '../services/sound-file-check.ts'
@@ -417,10 +405,7 @@ function shownSwitcher(root: Gtk.Widget): Adw.ViewSwitcher | null {
  * template, the toast surface, the shared sidebar properties, and the
  * public surface the `org.pixelrpg.maker.Control` D-Bus interface drives.
  */
-export class ApplicationWindow
-  extends Adw.ApplicationWindow
-  implements EntityDeleteHost, ManyChangedHost, AnimationChangeHost, RenameHost, PartRemovalHost
-{
+export class ApplicationWindow extends Adw.ApplicationWindow {
   declare _welcome_view: WelcomeView
   declare _atlas_view: AtlasView
   declare _library_view: LibraryView
@@ -1495,7 +1480,7 @@ export class ApplicationWindow
     for (const view of [this._scene_editor_view, objectsView]) {
       view.askForLock = (...asked) => this._objectsCtl?.askForLock(this, ...asked)
     }
-    this._scene_editor_view.onRenamed = (renamed) => this.reportRenamed(renamed)
+    this._scene_editor_view.onRenamed = (renamed) => this.things.reportRenamed(renamed)
     this._scene_editor_view.offerUndo = (words, offer) => this._reportEditToUndo(words, offer)
     this._scene_editor_view.onThingShown = () => {
       this._toasts.pageMoved()
@@ -3184,11 +3169,6 @@ export class ApplicationWindow
     }
   }
 
-  /** {@link PartRemovalHost}: a line, an action or a whole ability was taken out in the Library. */
-  reportPartRemoved(message: string, offer: UndoOffer, entityId: string): void {
-    this._toasts.showStroke(message, offer, entityId)
-  }
-
   /** {@link TilesHost}: somebody draws on a tile. */
   drawOn(place: PicturePlace | PiecePlace): void {
     void drawOn(this._projectStore, this._library_view, place)
@@ -3433,51 +3413,6 @@ export class ApplicationWindow
     }
   }
 
-  /** {@link RenameHost} — for a player it is one thing, so its other names are offered the new one. */
-  reportRenamed(renamed: Renamed): void {
-    this._toasts.settle(Matter.SameName)
-    const store = this._projectStore
-    const others = othersCalled(store, renamed)
-    if (others.length === 0) {
-      this._tellOldName(renamed)
-      return
-    }
-    const rename = () => {
-      // A friend may have renamed one of them meanwhile.
-      const offer = takeAlong(store, renamed, othersCalled(store, renamed))
-      if (!offer) return
-      const isSaid = textsWithOldName(store, renamed) > 0
-      this._toasts.showUndoToast(isSaid ? _('Renamed there too') : _('It has the new name everywhere'), offer)
-      this._tellOldName(renamed)
-    }
-    this._toasts.about(
-      Matter.SameName,
-      () => this._toasts.offer(stillCalled(others, renamed.before), _('Rename there too'), rename),
-      // Whoever was renamed may be gone, or have the old name again.
-      { isOver: () => !isWorthTaking(store, renamed) },
-    )
-  }
-
-  /** Words are never changed by themselves: “Rose” may be the flower. */
-  private _tellOldName(renamed: Renamed): void {
-    const store = this._projectStore
-    const count = textsWithOldName(store, renamed)
-    if (count === 0) return
-    // Translators: after somebody got a new name; %s is the old one. A text is what one person or sign says at once.
-    const words = ngettext('%d text still says “%s”', '%d texts still say “%s”', count)
-    this._toasts.about(
-      Matter.SameName,
-      () =>
-        this._toasts.offer(
-          words.replace('%d', String(count)).replace('%s', () => renamed.before),
-          _('Show me'),
-          () => this._find.present(renamed.before),
-          10,
-        ),
-      { isOver: () => textsWithOldName(store, renamed) === 0 },
-    )
-  }
-
   /** What to do with the thing in the hand is said together with something else, not one after the other. */
   private _isPutItThereSaid = false
 
@@ -3582,40 +3517,6 @@ export class ApplicationWindow
     this._toasts.showUndoToast(message, offer)
   }
 
-  /** {@link ManyChangedHost} */
-  reportManyChanged(message: string, offer: UndoOffer): void {
-    this._toasts.showDeleted(message, offer)
-  }
-
-  /** {@link EntityDeleteHost} */
-  confirmEntityDelete(names: readonly string[], uses: EntityUses, onConfirmed: () => void): void {
-    confirmUsedThingDelete(this, names, uses, onConfirmed)
-  }
-
-  /**
-   * {@link EntityDeleteHost} — characters or things left the library.
-   * Undo re-upserts the snapshots the controller captured.
-   */
-  reportEntitiesDeleted(gone: readonly EntityDeletion[], offer: UndoOffer): void {
-    const [{ id }] = gone.map(({ entity }) => entity)
-    this._toasts.showDeleted(deletedWords(gone), {
-      undo: () => {
-        const isLibrary = this._router.currentView === 'library'
-        const step = isLibrary ? null : this._engineCtl.engine?.excalibur?.nextStep('undo')
-        if (step && this._projectStore.deletionSteps.of(step)?.some(({ entity }) => entity.id === id)) {
-          // What the arrow would take back next; done that way, it is no new step.
-          this.activateAction('win', 'undo')
-          return
-        }
-        offer.undo()
-        if (!isLibrary) this._toasts.showToast(backWords(gone))
-        // Of several none is the one somebody was at.
-        else if (gone.length === 1) this._openEntity(id)
-      },
-      left: () => offer.left(),
-    })
-  }
-
   private _useGameSystem(id: string): void {
     const system = BUILT_IN_GAME_SYSTEMS[id]
     const isOn = () => this._isSystemOn(id)
@@ -3675,6 +3576,17 @@ export class ApplicationWindow
   private _mapForNewThing(): string | null {
     return this._router.currentView === 'map' && !this._isTestRunOn() ? this._scenes.currentSceneId : null
   }
+
+  readonly things: ThingReports = new ThingReports({
+    window: this,
+    store: this._projectStore,
+    toasts: this._toasts,
+    isInLibrary: () => this._router.currentView === 'library',
+    newestStep: () => this._engineCtl.engine?.excalibur?.nextStep('undo') ?? null,
+    undoStep: () => this.activateAction('win', 'undo'),
+    openThing: (id) => this._openEntity(id),
+    find: (words) => this._find.present(words),
+  })
 
   readonly newThings: NewThings = new NewThings({
     window: this,
@@ -3761,15 +3673,6 @@ export class ApplicationWindow
   /** On a map the Undo of such an edit goes with the page of the thing: the arrow has it after that. */
   private _reportEditToUndo(words: string, offer: UndoOffer): void {
     this._toasts.showDeleted(words, offer, undefined, UndoLife.Page)
-  }
-
-  /** {@link AnimationChangeHost}: Undo restores the pictures of the animation. */
-  reportAnimationChange(change: AnimationChange, animationId: string, offer: UndoOffer): void {
-    const words = { added: _('Added “%s”'), changed: _('Changed “%s”'), cleared: _('Cleared “%s”') }
-    const message = words[change].replace('%s', () => animationTitle(animationId))
-    if (change === 'cleared') this._toasts.showDeleted(message, offer)
-    // What was changed is on the page and can be changed back there: this Undo needs no longer than others.
-    else this._toasts.showUndoToast(message, offer, UndoLife.Page)
   }
 
   /** Where the open game is; `null` while none is open. */
