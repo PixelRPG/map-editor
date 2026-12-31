@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { GameProjectData, MapData } from '@pixelrpg/engine'
+import { type GameProjectData, type MapData, textLanguages } from '@pixelrpg/engine'
 
 import { buildItemRows } from './game-items.model.ts'
 import { draftOfItem } from './items-edit.ts'
@@ -60,7 +60,7 @@ export default async () => {
       const apron = { id: 'apron', name: 'Apron', kind: 'gear', slot: 'body', look: { isHidden: true, sheets } }
       const worn = { ...project, items: [apron] } as unknown as GameProjectData
       const [row] = buildItemRows({ project: worn, maps: [], characterIds: [] })
-      const draft = draftOfItem(row.item, { default: 'en', others: [] })
+      const draft = draftOfItem(row.item, textLanguages(worn))
       expect([draft.slot, draft.isSeen, draft.sheets]).toStrictEqual(['body', false, sheets])
     })
 
