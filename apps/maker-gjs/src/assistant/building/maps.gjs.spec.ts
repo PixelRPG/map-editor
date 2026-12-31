@@ -163,6 +163,12 @@ export default async () => {
           const text = await built(bench, room, wall, { door: ['village', 30, 20], to: ['Mill', 5, 6] })
           expect(text).toContain('The wall at mill 5,7 is open now and still looks like a wall')
           expect(leadsFrom(mapIn(folder, 'mill'), 5, 7)?.[0]).toBe('village')
+          // Whoever paints over it says it again.
+          await built(bench, { paint: 'Mill', shapes: { nothing: 'line row 7 column 0 to row 7 column 9' } })
+          await built(bench, wall)
+          const again = await built(bench, { door: ['Mill', 5, 7], to: ['village', 30, 21] })
+          expect(again).toContain('The wall at mill 5,7 is open now')
+          expect(again).not.toContain('Painted on mill')
           const { text: went } = await callTool(bench, 'play', { map: 'mill', do: ['walk 5,7'] })
           expect(went).toContain('now on village 30,21')
         },

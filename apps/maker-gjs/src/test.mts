@@ -254,6 +254,7 @@ import canBeFinishedSuite from './services/reach/can-be-finished.spec.js'
 import endFindingSuite from './services/reach/end-finding.spec.js'
 import goneTooEarlySuite from './services/reach/gone-too-early.spec.js'
 import outOfReachSuite from './services/reach/out-of-reach.spec.js'
+import startShutInSuite from './services/reach/start-shut-in.spec.js'
 import heldGatesSuite from './services/reach/held-gates.spec.js'
 import forSeveralSuite from './services/reach/for-several.spec.js'
 import shippedGamesSuite from './services/reach/shipped-games.spec.js'
@@ -528,6 +529,7 @@ const PARTS = {
     endFindingSuite,
     goneTooEarlySuite,
     outOfReachSuite,
+    startShutInSuite,
     heldGatesSuite,
     forSeveralSuite,
     shippedGamesSuite,

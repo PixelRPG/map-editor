@@ -18,7 +18,7 @@ import type { Difference } from './difference.ts'
  * or what it gives, is another one now. `null` where that call would not get there: who stands on
  * no map, comes later in the story, or shares the name with somebody there.
  */
-export function nextStep(before: GameFacts, after: GameFacts, { records, places }: Difference): string | null {
+export function nextStep(before: GameFacts, after: GameFacts, { records, places, start }: Difference): string | null {
   const beginning = initialSaveRecord(after.data.flags)
   const talkIn = (facts: GameFacts, placement?: ObjectPlacement) =>
     placement && talkOf(resolvePlacementDefinition(placement, facts.data.entityLibrary ?? []))
@@ -42,11 +42,12 @@ export function nextStep(before: GameFacts, after: GameFacts, { records, places 
     })
     if (heard) return `Next: play ${JSON.stringify({ map: map.id, do: [deedFor(heard.thing, heard.placement)] })}`
   }
-  return null
+  return start ? 'Next: play {"do":["look"]}' : null
 }
 
-/** What one does with it who plays. What nobody sees one can only walk onto. */
+/** What one does with it who plays. What nobody sees one can only walk onto, or it comes by itself. */
 function deedFor(thing: EntityDefinition, { tileX, tileY }: ObjectPlacement): string {
+  if (getComponentData(thing, 'trigger')?.on === 'auto') return 'look'
   if (isPerson(thing)) return `talk ${thing.name}`
   if (getComponentData(thing, 'item')) return `take ${thing.name}`
   return getComponentData(thing, 'visual') ? `use ${thing.name}` : `walk ${tileX},${tileY}`

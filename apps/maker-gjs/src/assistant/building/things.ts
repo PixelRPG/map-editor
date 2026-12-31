@@ -1,4 +1,10 @@
-import { type EntityDefinition, getComponentData, type TriggerMode, withNameText } from '@pixelrpg/engine'
+import {
+  type ComponentData,
+  type EntityDefinition,
+  getComponentData,
+  type TriggerMode,
+  withNameText,
+} from '@pixelrpg/engine'
 
 import { ENTITY_TEMPLATES } from '../../services/entity-templates.ts'
 import { refuse } from './faults.ts'
@@ -8,7 +14,14 @@ import { amountsOf } from './step-words.ts'
 import { aboutOf, blocks, looks, onlyWhile, talk, type Traits, withPart, withTraits } from './traits.ts'
 import type { ChangeKind } from './work.ts'
 
-const STARTS: Readonly<Record<string, TriggerMode>> = { press: 'action-button', walk_onto: 'walk-onto', near: 'near' }
+const STARTS: Readonly<Record<string, { readonly on: TriggerMode; readonly once?: true }>> = {
+  press: { on: 'action-button' },
+  walk_onto: { on: 'walk-onto' },
+  near: { on: 'near' },
+  // The engine keeps for the whole game what came once.
+  on_arrival: { on: 'auto', once: true },
+  each_arrival: { on: 'auto' },
+}
 
 export const THING: Traits<EntityDefinition> = {
   own_memory: {
@@ -40,10 +53,14 @@ export const THING: Traits<EntityDefinition> = {
   },
   talk: { about: 'what one reads and what happens: words, or rows, see "talk"; false for nothing', make: talk },
   starts: {
-    about: 'press, walk_onto or near: when the talk comes. Without it press, and walk_onto for what nobody sees',
+    about:
+      'when the talk comes: press, walk_onto, near, or by itself as the hero comes to the map, on_arrival once in the game and each_arrival every time. Without it press, and walk_onto for what nobody sees',
     make(entity, asked) {
-      const on = STARTS[asked.oneOf('starts', Object.keys(STARTS)) ?? 'press']
-      return withPart(entity, { ...getComponentData(entity, 'trigger'), type: 'trigger', on })
+      const start = STARTS[asked.oneOf('starts', Object.keys(STARTS)) ?? 'press']
+      const { once, ...old }: Partial<ComponentData> = getComponentData(entity, 'trigger') ?? {}
+      // "Once" of an arrival is not meant for a press.
+      const kept = once !== undefined && old.on !== 'auto' && start.on !== 'auto' ? { once } : {}
+      return withPart(entity, { ...old, ...kept, type: 'trigger', ...start })
     },
   },
   blocks: { ...blocks, about: `${blocks.about}. Without it what one sees and presses does` },

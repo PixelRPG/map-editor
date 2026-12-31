@@ -267,7 +267,7 @@ export default async () => {
           expect(needed.text).toContain('"the old chest is open" is still needed by Old chest')
           expect((await build(bench, { remove: 'Child' })).text).toContain('"Child" is who one plays.')
           const one = await build(bench, { remove: 'Old chest', at: ['village', 16, 17] })
-          expect(one.text).toContain('Gone: Old chest at village 16,17.')
+          expect(one.text).toContain('Gone: "Old chest" at village 16,17.')
           const last = await build(bench, { remove: 'Old chest', at: ['village', 14, 17] })
           expect(last.text).toContain('Old chest is on no map now, and still in the library.')
           const all = [{ remove: 'Old chest' }, { remove: 'Honey cake' }, { remove: 'the old chest is open' }]

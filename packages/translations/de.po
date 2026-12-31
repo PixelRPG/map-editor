@@ -5124,8 +5124,16 @@ msgid "On %s. The hero cannot get out there. Choose again where it leads."
 msgstr "Auf %s. Von dort kommt die Spielfigur nicht mehr weg. Wähle neu, wohin sie führt."
 
 #, javascript-format
+msgid "On %s. The hero cannot get out there. Move the start."
+msgstr "Auf %s. Die Spielfigur kommt dort nicht heraus. Setze den Start woanders hin."
+
+#, javascript-format
 msgid "On %s. The hero stands in it until you walk out. Choose again where it leads."
 msgstr "Auf %s. Die Spielfigur steckt darin, bis du herausläufst. Wähle neu, wohin sie führt."
+
+#, javascript-format
+msgid "On %s. The hero stands in it until you walk out. Move the start."
+msgstr "Auf %s. Die Spielfigur steckt darin, bis du herausläufst. Setze den Start woanders hin."
 
 #, javascript-format
 msgid "On %s. There are walls all around it. Take one of them away."
@@ -6539,6 +6547,14 @@ msgstr "Etwas in deinem Spiel bringt die Spielfigur dorthin. Ändere das zuerst.
 msgid "Something is in it"
 msgstr "Etwas steckt darin"
 
+#, javascript-format
+msgid "Something is in the way of all that leads away from %s. Move the start, or make a way."
+msgstr "Vor allem, was von %s wegführt, ist etwas im Weg. Setze den Start woanders hin, oder mach einen Weg frei."
+
+#, javascript-format
+msgid "Something is in the way of all there is on %s. Move the start, or make a way."
+msgstr "Vor allem, was es auf %s gibt, ist etwas im Weg. Setze den Start woanders hin, oder mach einen Weg frei."
+
 msgid "Something small that brings luck"
 msgstr "Etwas Kleines, das Glück bringt"
 
@@ -7157,6 +7173,9 @@ msgstr "Das Spiel beginnt auf dieser Karte"
 msgid "The game you have open is saved and closed first."
 msgstr "Das offene Spiel wird vorher gespeichert und geschlossen."
 
+msgid "The hero begins in a wall"
+msgstr "Die Spielfigur beginnt in einer Wand"
+
 msgid "The hero can walk on it"
 msgstr "Die Spielfigur kann darauf laufen"
 
@@ -7170,6 +7189,9 @@ msgstr "Zu „%s“ kommt deine Spielfigur nicht hin"
 
 msgid "The hero cannot go in"
 msgstr "Die Spielfigur kommt nicht hinein"
+
+msgid "The hero does not get away from the start"
+msgstr "Die Spielfigur kommt vom Start nicht weg"
 
 #. Translators: goes on from "When the hearts are empty".
 msgid "The hero gets up again"

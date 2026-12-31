@@ -6,6 +6,7 @@ import {
   resolvePlacementDefinition,
   resolveText,
   sameJsonValue,
+  startFlags,
   type LocalizedText,
 } from '@pixelrpg/engine'
 import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
@@ -25,6 +26,7 @@ const FIELD_OF: Readonly<Record<string, string>> = {
   trigger: 'starts',
   collision: 'blocks',
   teleport: 'to',
+  'spawn-point': 'where the hero looks',
 }
 
 /** The same for what an item, a task or a memory is made of. */
@@ -42,7 +44,7 @@ const PART_OF: Readonly<Record<string, string>> = {
 export function differenceWords(
   before: GameFacts,
   after: GameFacts,
-  { records, maps, places, systems }: Difference,
+  { records, maps, places, systems, start }: Difference,
 ): string[] {
   const all = [
     ...maps.map((change) => mapTold(change)),
@@ -56,7 +58,17 @@ export function differenceWords(
   const on = Object.entries(systems?.after ?? {}).filter(
     ([id, { enabled }]) => enabled && !systems?.before?.[id]?.enabled,
   )
-  return [...titled, ...(on.length > 0 ? [`Switched on for it: ${on.map(([id]) => id).join(', ')}.`] : [])]
+  const began = start?.before ? `, not on ${start.before}` : ''
+  const begins = start?.after ? [`The game begins on ${startTold(start.after, after)} now${began}.`] : []
+  return [...titled, ...begins, ...(on.length > 0 ? [`Switched on for it: ${on.map(([id]) => id).join(', ')}.`] : [])]
+}
+
+function startTold(mapId: string, { data, maps }: GameFacts): string {
+  const [flag] = startFlags(
+    maps.find(({ id }) => id === mapId),
+    data.entityLibrary ?? [],
+  )
+  return flag ? `${mapId} ${tileOf(flag)}` : mapId
 }
 
 interface Told {
@@ -101,7 +113,7 @@ function mapTold({ id, before, after }: MapChange): Told {
 /** A door is mostly called as the map it leads to, so it says that it is one. */
 function calledThere({ name, components }: EntityDefinition): string {
   const { targetMapId, targetTileX: x, targetTileY: y } = readDoorTeleport(components) ?? {}
-  return targetMapId ? `the door "${name}" to ${targetMapId} ${x},${y}` : name
+  return targetMapId ? `the door "${name}" to ${targetMapId} ${x},${y}` : `"${name}"`
 }
 
 type Moved = PlaceChange & { readonly fromMap?: string }

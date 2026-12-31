@@ -33,7 +33,7 @@ export const buildTool: Tool = {
   name: 'build',
   isReading: false,
   description:
-    'Make a person, thing, item, task, map or door, paint a map, change, move or remove something. One call is one thought and is taken back as one: ' +
+    'Make a person, thing, item, task, map or door, paint a map, say where the game begins and how it ends, change, move or remove something. One call is one thought and is taken back as one: ' +
     'all of it is done, or nothing and you hear everything that is wrong. {"why": "a miller", "changes": [{"person": ' +
     '"Miller", "looks": "people-merchant", "at": ["village", 6, 9], "talk": "Good morning!"}]}. "help" with a topic ' +
     'first: it tells the fields and what a talk can do.',

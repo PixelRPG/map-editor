@@ -385,6 +385,11 @@ one, because a child believes the app.
 - **Whoever plays alone does not get to the end** (`forSeveral`), in a game for several: the walk is done once more for one,
   with those gates shut and "at least 2 play" never true. It is a hint, for a game may be meant for two only. When
   nobody gets there, only the row about that is shown.
+- **Where the game begins** (`startShutIn`): the hero does not get to any door away from the start map, or, where it has
+  none, to anything there is on it, although they have all that is asked for. So something is in the way and nobody is
+  waited for. That is a problem, and the row that nobody gets to the end stays out when it says the same. Nothing is said
+  when a scene that begins by itself takes them away, when the game ends there, or when every door has a row about its own
+  walls. A start on a wall is a hint as long as the hero can walk out of it.
 - **The games in `games/` have none of these rows**, for one and for more (`shipped-games.spec.ts`).
 - **Rooms that only lead to each other** have one row for the whole group (`mapsApart`), not one for each: they lack one
   door. A map without any way in keeps its own row, and nothing is said of what lies only behind it.

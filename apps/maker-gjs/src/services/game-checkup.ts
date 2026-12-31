@@ -114,6 +114,7 @@ export function checkupOf(
     ways: findArrivals(data, maps).map(({ mapId, from }) => ({ from: from?.mapId ?? null, to: mapId })),
     arrivalsInWalls: arrivalsInWalls(doors, resource.maps),
     noEnd: endFinding(walked.end, users),
+    start: walked.start,
     goneTooEarly: goneFinding(walked.gone, users),
     forSeveral: severalFinding(walked.several, users),
     outOfReach: walked.shutIn.map(placedAt),

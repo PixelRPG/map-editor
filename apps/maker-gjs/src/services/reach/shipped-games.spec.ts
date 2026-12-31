@@ -7,6 +7,7 @@ import type { GameProjectData, MapData, MapResource, SpriteSetData } from '@pixe
 import { atOnce } from './can-be-finished.ts'
 import { forSeveral, NOTHING_FOR_SEVERAL } from './for-several.ts'
 import { readWorld } from './reach-world.ts'
+import { startShutIn } from './start-shut-in.ts'
 import { walk } from './walk.ts'
 
 const GAMES = '../../games'
@@ -53,6 +54,14 @@ export default async () => {
       })
       expect(looked.length > 0).toBe(true)
       expect(looked.filter(({ isOpen }) => !isOpen).map(({ at }) => at)).toStrictEqual([])
+    })
+
+    await it('begin where the hero gets on', async () => {
+      const wrong = IDS.filter((id) => {
+        const world = atOnce(readWorld(read(id)))
+        return !world || atOnce(startShutIn(world)) !== null
+      })
+      expect(wrong).toStrictEqual([])
     })
 
     await it('are walked through to the end', async () => {
