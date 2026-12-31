@@ -6,7 +6,7 @@ What is there and what is missing: [the tracker](#tracker).
 
 ## How one starts it
 
-`node scripts/assistant.mjs --game <folder> --pictures <none|small|full>` speaks MCP on the standard streams. With `call <tool> '<json>'` it does one call and ends, and `--out` stores the pictures of the answer.
+`node scripts/assistant.mjs --game <folder> --pictures <none|small|full>` speaks MCP on the standard streams. With `call <tool> '<json>'` it does one call and ends, and `--out` stores the pictures of the answer. With `calls <file>` it does those of a file, `[{"draw": {…}}, {"keep_picture": {…}}]`, one after the other (`calls-file.ts`): a wrong file is refused before the first of them, and the first call that is refused ends it. What was made before it stays, and each has its own Undo.
 
 - **The line is the permission.** Whoever writes it into the settings of an agent allows it to change that one game. Papers lie with the other things the app keeps of a game, or where `--papers` says.
 - **`--pictures` has to be said.** MCP does not tell a server whether the model can look at pictures, and one that cannot pays for them or fails.

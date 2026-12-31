@@ -13,6 +13,7 @@ import mapAskSuite from './widgets/scene-editor/map-ask.model.spec.js'
 import panelMemorySuite from './widgets/scene-editor/panel-memory.spec.js'
 import appFilesSuite from './app-files.spec.js'
 import conditionWordsSuite from './assistant/condition-words.spec.js'
+import callsFileSuite from './assistant/calls-file.spec.js'
 import startOptionsSuite from './assistant/start-options.spec.js'
 import notThereAtFirstSuite from './assistant/building/not-there-at-first.spec.js'
 import readyToPlaySuite from './assistant/building/ready-to-play.spec.js'
@@ -381,6 +382,7 @@ const PARTS = {
   // Everything one person does alone.
   editor: {
     conditionWordsSuite,
+    callsFileSuite,
     startOptionsSuite,
     notThereAtFirstSuite,
     readyToPlaySuite,
