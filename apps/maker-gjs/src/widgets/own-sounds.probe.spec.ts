@@ -110,6 +110,20 @@ export default async () => {
       page.close()
     })
 
+    await it('offers the sounds of carrying only in a game that has it', async () => {
+      const page = probe.openSounds()
+      expect(page.carrying(false)).toStrictEqual([])
+      expect(page.carrying(true)).toStrictEqual([
+        'No sound',
+        'Bello bellt hinter dem Gartenzaun',
+        'No sound',
+        'No sound',
+      ])
+      expect(page.width() <= 360).toBe(true)
+      expect(page.carrying(false)).toStrictEqual([])
+      page.close()
+    })
+
     await it('says where a sound is played before it can go, and removes one nothing plays', async () => {
       const page = probe.openSounds()
       const [used, unused] = page.remove()

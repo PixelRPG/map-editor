@@ -2,12 +2,12 @@ import {
   type GameProjectData,
   projectRoleSound,
   resolveText,
-  SOUND_ROLES,
   type SoundEntry,
   type SoundKind,
   type SoundRole,
   type SoundUsage,
   type SoundUsageVia,
+  soundRolesOf,
 } from '@pixelrpg/engine'
 
 import { isOwnSound } from './sound-bank-edit.ts'
@@ -31,8 +31,8 @@ export interface SoundRow {
 
 export interface GameSoundsModel {
   readonly own: readonly SoundRow[]
-  /** The sound id for each thing the whole game has one sound for; `''` = none. */
-  readonly roles: Readonly<Record<SoundRole, string>>
+  /** The sound id for each thing the whole game has one sound for; `''` = none. Only what this game can be heard doing. */
+  readonly roles: Readonly<Partial<Record<SoundRole, string>>>
   /** Whether sounds are switched on in the rules. */
   readonly isOn: boolean
 }
@@ -62,12 +62,12 @@ export function buildGameSounds(input: GameSoundsInput): GameSoundsModel {
     usages: (usages.get(sound.id) ?? []).map(rowOf),
   }))
   const roles = Object.fromEntries(
-    SOUND_ROLES.map((role) => {
+    soundRolesOf(project).map((role) => {
       const id = projectRoleSound(project, role)
       // A game whose bank has no such sound is silent there.
       return [role, bank.some((sound) => sound.id === id) ? id : '']
     }),
-  ) as Record<SoundRole, string>
+  ) as GameSoundsModel['roles']
   return { own, roles, isOn: project.gameSystems?.audio?.enabled !== false }
 }
 

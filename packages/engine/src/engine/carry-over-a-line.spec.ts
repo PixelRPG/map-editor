@@ -19,12 +19,15 @@ import {
 } from '../components/index.ts'
 import { dice, type Weather } from '../play-line/made-up-line.fixture.ts'
 import { sceneInWords } from '../play-line/two-devices.fixture.ts'
+import { builtinSoundBank } from '../services/builtin-sounds.ts'
 import { moveAside } from '../services/carrying.ts'
 import { cellOf, figureSheet, roleOf } from '../services/figure-sheet.fixture.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
 import { heroOf } from '../services/heroes.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
+import { AudioSystem } from '../systems/audio.system.ts'
 import type { Facing } from '../types/data/index.ts'
+import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import type { InputIntent } from '../utils/player-input.ts'
@@ -338,6 +341,26 @@ export default async () => {
       const record = SessionState.get(run.leader.scene(), GameSaveStateComponent)
       expect([record?.players[SECOND]?.bag.apple, there.thing('drop:pot')]).toStrictEqual([1, null])
       expect(run.differences()).toStrictEqual([])
+    })
+
+    await it('are heard at every device: the lift, the throw and the pieces, each once', async () => {
+      const run = await carriedOverLine(2, { start: [9, 8], things: [pot('pot', [2, 5])] })
+      const heard = [run.leader.scene(), ...run.devices.map(({ game }) => game.scene())].map((scene) => {
+        const played: string[] = []
+        const player = { play: ({ id }: SoundEntry) => void played.push(id) }
+        const config = { lift: 'chest', throw: 'open', break: 'bump' }
+        scene.world.add(new AudioSystem(scene.mapEvents, builtinSoundBank(), player, { config }))
+        return played
+      })
+      await run.stand(SECOND, [1, 5], 'right')
+      await run.press(SECOND)
+      // The word at the button changes, and with it what each device knows of the hero.
+      await run.stand(SECOND, [1, 5], 'left')
+      await run.stand(SECOND, [1, 5], 'right')
+      await run.press(SECOND)
+      await run.pass(600)
+      const carried = heard.map((played) => played.filter((id) => id !== 'step'))
+      expect(carried).toStrictEqual([0, 1, 2].map(() => ['chest', 'open', 'bump']))
     })
 
     await it('hit an enemy at every device: the stars, the heart and where the thing falls', async () => {

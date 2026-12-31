@@ -11,6 +11,7 @@ import {
 } from 'excalibur'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { ActionRunComponent } from '../components/action-run.component.ts'
+import { CarriesComponent } from '../components/carries.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { FigureComponent } from '../components/figure.component.ts'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
@@ -37,7 +38,7 @@ import {
 import { HIT_GAP_MS, HIT_VOLUME } from '../services/hit-sound.ts'
 import { heroOf, tileStoodOn } from '../services/heroes.ts'
 import { resolveSound } from '../services/sound-bank.ts'
-import { roleSound } from '../services/sound-roles.ts'
+import { isChosen, roleSound, type SoundRole, STAND_INS } from '../services/sound-roles.ts'
 import { pixelFontReady, loadPixelFont } from '../services/pixel-font.ts'
 import { SoundCueTracker } from '../services/sound-cue.ts'
 import { SoundCueView } from '../services/sound-cue-view.ts'
@@ -76,7 +77,9 @@ export interface AudioSystemOptions {
  * event subscriptions; the per-tick body is empty.
  *
  * A hit (`DAMAGE_DEALT`, whoever deals it), a door and a text window are heard
- * as what the game has for them ({@link roleSound}), if the bank has it.
+ * as what the game has for them ({@link roleSound}), if the bank has it. So are a throw, a thing
+ * that breaks, the stars of an enemy who loses no heart, and a lift, which nobody says: it is seen
+ * by what a hero has over the head, at every device.
  *
  * Footsteps: `WALKED_ONTO_TILE` resolves the tile's `footstepSound`, then its
  * `surface` (`services/footstep-sound.ts`). That event comes from
@@ -120,6 +123,9 @@ export class AudioSystem extends System {
   private peopleQuietMs = 0
   private scene: Scene | null = null
   private runs: Query<typeof ActionRunComponent> | null = null
+  private carriers: Query<typeof CarriesComponent> | null = null
+  /** What each hero had over the head in the frame before; `null` until the first one. */
+  private carried: Map<Entity, Entity> | null = null
   private wasRuntime = false
   private musicPending = false
   /** Where the hero of this scene stands; `null` before it arrived. */
@@ -154,6 +160,7 @@ export class AudioSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     this.runs = world.queryManager.createQuery([ActionRunComponent])
+    this.carriers = world.queryManager.createQuery([CarriesComponent])
     this.subscriptions.add(
       SessionState.subscribe(scene, PausedComponent, (paused) => {
         // The music of a game that is over does not come back, so it fades out.
@@ -164,6 +171,12 @@ export class AudioSystem extends System {
       this.events.on(EngineEvent.ITEM_PICKED_UP, ({ pickupSound }) => this.request(pickupSound)),
       this.events.on(EngineEvent.ATTACK_SWUNG, ({ sound }) => this.request(sound)),
       this.events.on(EngineEvent.DAMAGE_DEALT, () => this.hit()),
+      this.events.on(EngineEvent.THING_THROWN, () => this.playRole('throw')),
+      this.events.on(EngineEvent.THING_BROKE, () => this.playRole('break')),
+      // One that takes a heart is heard as a hit.
+      this.events.on(EngineEvent.THING_HIT, ({ hit }) => {
+        if (hit === 'stars') this.playRole('stars')
+      }),
       this.events.on(EngineEvent.TELEPORT_REQUESTED, () => this.request(roleSound(this.options.config, 'door'))),
       this.events.on(EngineEvent.SHOW_TEXT_REQUESTED, () => this.request(roleSound(this.options.config, 'words'))),
       this.events.on(EngineEvent.WALKED_ONTO_TILE, ({ properties }) => this.step(properties)),
@@ -194,11 +207,14 @@ export class AudioSystem extends System {
     this.cueView = null
     this.scene = null
     this.runs = null
+    this.carriers = null
+    this.carried = null
   }
 
   /** Reactive, but for the end of a run, which ends the music, and the time a hero stays somewhere. */
   public onUpdate(elapsed: number): void {
     this.updateCue(elapsed)
+    this.hearLifts()
     if (this.hitQuietMs > 0) this.hitQuietMs -= elapsed
     if (this.peopleQuietMs > 0) this.peopleQuietMs -= elapsed
     if (!this.audio?.startMusic || !this.scene) return
@@ -364,6 +380,27 @@ export class AudioSystem extends System {
     this.hitQuietMs = HIT_GAP_MS
     this.audio.play(entry, this.hitOptions)
     this.announce(entry)
+  }
+
+  /** What was over a head when this map came into sight was not lifted now. */
+  private hearLifts(): void {
+    const carriers = this.carriers?.entities ?? []
+    if (this.carried?.size === 0 && carriers.length === 0) return
+    const before = this.carried
+    this.carried = new Map(carriers.map((hero) => [hero, hero.get(CarriesComponent).thing]))
+    if (!before) return
+    for (const [hero, thing] of this.carried) if (before.get(hero) !== thing) this.playRole('lift')
+  }
+
+  /** What the game has for `role`; nothing where the bank lacks it. */
+  private playRole(role: SoundRole): void {
+    if (!this.audio || !this.scene || !isRuntimeModeActive(this.scene)) return
+    const { config } = this.options
+    const entry = resolveSound(this.bank, roleSound(config, role))
+    if (!entry) return
+    const standIn = isChosen(config, role) ? undefined : STAND_INS[role]
+    this.audio.play(entry, standIn?.bend)
+    if (!standIn?.isUnnamed) this.announce(entry)
   }
 
   private sceneIsSkipped(): boolean {
