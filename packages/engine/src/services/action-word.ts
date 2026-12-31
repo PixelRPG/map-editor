@@ -1,5 +1,6 @@
 import type { Entity } from 'excalibur'
 import { CarriableComponent } from '../components/carriable.component.ts'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { DialogueComponent } from '../components/dialogue.component.ts'
 import { EntityStatesComponent } from '../components/entity-states.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
@@ -7,9 +8,12 @@ import { InnComponent } from '../components/inn.component.ts'
 import { ItemComponent } from '../components/item.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
+import { OutfitComponent } from '../components/outfit.component.ts'
 import { ShopComponent } from '../components/shop.component.ts'
 import { TeleportComponent } from '../components/teleport.component.ts'
-import { type ActionData, blockBodies } from '../types/data/ActionData.ts'
+import { ThrowTargetComponent } from '../components/throw-target.component.ts'
+import { namesSpeaker, onlyTalks } from '../entity/only-talks.ts'
+import type { ActionData } from '../types/data/ActionData.ts'
 import type { LocalizedText, ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { dialogueSteps } from './dialogue-steps.ts'
 
@@ -80,6 +84,20 @@ export function isLiftable(thing: Entity): boolean {
   return thing.has(CarriableComponent) && actionWord(thing) === ACTION_WORDS.lift
 }
 
+/**
+ * Whether the button only reads `thing` out, so that the other button can lift it: a sign, a note.
+ * Nobody is lifted, nor what changes anything in the game when it is used.
+ */
+export function isReadAndLifted(thing: Entity): boolean {
+  if (!thing.has(CarriableComponent) || isSomebody(thing)) return false
+  const word = actionWord(thing)
+  if (word !== ACTION_WORDS.read && word !== ACTION_WORDS.look) return false
+  return onlyTalks(thing.get(EventActionsComponent)?.actions ?? [])
+}
+
+const isSomebody = (thing: Entity): boolean =>
+  thing.has(CompanionComponent) || thing.has(OutfitComponent) || thing.has(ThrowTargetComponent)
+
 /** Whether `thing` is made to say something and has no words yet, so that a press on it does nothing. */
 export function lacksWords(thing: Entity): boolean {
   return thing.has(DialogueComponent) && actionWord(thing) === null
@@ -89,10 +107,4 @@ export function lacksWords(thing: Entity): boolean {
 function choosesWords(step: ActionData | undefined): boolean {
   if (step?.type !== 'if' || !step.otherwise) return false
   return [...step.then, ...step.otherwise].every(({ type }) => type === 'show-text')
-}
-
-/** Whether somebody with a name says something in this step, or in a list inside it. */
-function namesSpeaker(action: ActionData): boolean {
-  if (action.type === 'show-text') return Boolean(action.speaker)
-  return blockBodies(action).some((list) => list.some(namesSpeaker))
 }

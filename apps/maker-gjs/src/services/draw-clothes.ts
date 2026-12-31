@@ -11,6 +11,7 @@ import {
   Where,
   type WhereQuestion,
 } from '@pixelrpg/gjs'
+import { fillPlaceholders } from '@pixelrpg/gjs/placeholders'
 import { gettext as _, ngettext, pgettext } from 'gettext'
 
 import { type ClothesUse, clothesUse, type Wearer, wardrobeOf } from './clothes.ts'
@@ -113,9 +114,7 @@ export async function drawClothes(
         // Nothing to see any more: the item goes without, and nothing new is stored.
         if (!sides) return { spriteSetId: spriteSetId ?? wearer.figure, spriteId: 0 }
         // Translators: the name of a picture of clothes: the item, and in brackets who it was drawn for. "Hat (Child)".
-        const name = _('%s (%s)')
-          .replace('%s', () => itemName || _('Clothes'))
-          .replace('%s', () => wearer.name)
+        const name = fillPlaceholders(_('%s (%s)'), itemName || _('Clothes'), wearer.name)
         const { data, image } = clothesSheet(sides, { id: SHEET_ID, name, figure: figure.data })
         const png = pngOf(textureOf(image))
         const added = png && (await store.importSpriteSet({ sourcePath: '', image: png, data }, { isShown: true }))

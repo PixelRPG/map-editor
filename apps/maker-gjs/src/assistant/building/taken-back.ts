@@ -1,5 +1,4 @@
 import {
-  applyMoreHeroesSet,
   type EntityDefinition,
   GameProjectFormat,
   heroOfPlayer,
@@ -18,6 +17,7 @@ import { calledNow, renameIn } from './names-changed.ts'
 import { unpaint } from './painted.ts'
 import { takeRoom, uncut } from './sizes.ts'
 import { systemsTakenBack } from './systems-taken-back.ts'
+import { setHero } from './who-plays.ts'
 
 type Entry = { readonly id: string; readonly name?: unknown; readonly title?: unknown }
 
@@ -83,8 +83,8 @@ export function takeBack(
   if (systems) data.gameSystems = systemsTakenBack(data.gameSystems, systems, (what) => later.add(what))
   for (const { player, before, after } of heroes) {
     const now = heroOfPlayer(data, player)
-    if (now === after) applyMoreHeroesSet(data, { player, entityId: before })
-    else if (now !== before) later.add(`who player ${player} is`)
+    if (now === after) setHero(data, player, before)
+    else if (now !== before) later.add(player === 1 ? 'who the hero is' : `who player ${player} is`)
   }
   // The map it began on comes back before it begins there again, and the one it leaves goes after that.
   const [toGo, toCome] = [whole.filter(({ after }) => after), whole.filter(({ after }) => !after)]

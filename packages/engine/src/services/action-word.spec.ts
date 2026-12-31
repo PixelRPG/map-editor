@@ -16,7 +16,7 @@ import type { ActionData } from '../types/data/ActionData.ts'
 import type { ComponentData } from '../types/data/EntityDefinition.ts'
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import { canBeLifted } from '../entity/can-be-lifted.ts'
-import { ACTION_WORDS, actionWord, isLiftable } from './action-word.ts'
+import { ACTION_WORDS, actionWord, isLiftable, isReadAndLifted } from './action-word.ts'
 
 const wordFor = (...components: Component[]) => actionWord(new Entity(components))
 const list = (...actions: Record<string, unknown>[]) =>
@@ -53,6 +53,17 @@ export default async () => {
         { type: 'teleport', targetMapId: 'm', targetTileX: 0, targetTileY: 0 },
         { type: 'movement', tilesPerSec: 3 },
         { type: 'collision' },
+        { type: 'dialogue', lines: ['Hello'], speaker: 'Mia' },
+        { type: 'outfit' },
+        { type: 'actions', actions: [{ id: 'a', ...SAY }] },
+        { type: 'actions', actions: [{ id: 'a', ...SAY, speaker: 'Mia' }] },
+        {
+          type: 'actions',
+          actions: [
+            { id: 'a', ...SAY },
+            { id: 'b', ...GIVE },
+          ],
+        },
       ]
       const answers = beside.map((more) => {
         const components = [{ type: 'carriable' }, { type: 'trigger', on: 'action-button' }, more] as ComponentData[]
@@ -61,9 +72,10 @@ export default async () => {
           const part = BUILT_IN_COMPONENT_SPECS[type].build({ type, ...data }, {} as never)
           for (const one of [part].flat()) if (one) thing.addComponent(one)
         }
-        return [more.type, isLiftable(thing), canBeLifted({ components })]
+        return [more.type, isLiftable(thing), canBeLifted({ components }), isReadAndLifted(thing)]
       })
-      for (const [type, runs, said] of answers) expect([type, said]).toStrictEqual([type, runs])
+      for (const [type, runs, said, isRead] of answers) expect([type, said]).toStrictEqual([type, runs || isRead])
+      expect(answers.flatMap(([, , , isRead], i) => (isRead ? [i] : []))).toStrictEqual([0, 12])
       expect(answers.map(([, runs]) => runs)).toStrictEqual([
         false,
         true,
@@ -75,7 +87,37 @@ export default async () => {
         false,
         true,
         true,
+        false,
+        true,
+        false,
+        false,
+        false,
       ])
+    })
+
+    await it('leaves whatever is more than its words where it is', async () => {
+      const words = { type: 'dialogue', lines: ['Hello'] }
+      const beside = [
+        { type: 'shop', stock: [] },
+        { type: 'inn', price: 5 },
+        { type: 'item', itemId: 'apple', qty: 1 },
+        { type: 'teleport', targetMapId: 'm', targetTileX: 0, targetTileY: 0 },
+        { type: 'movement', tilesPerSec: 3 },
+        { type: 'npc-route', behavior: 'wander', radius: 1 },
+        { type: 'outfit', body: 'apron' },
+        { type: 'hostile' },
+        { type: 'actions', actions: [{ id: 'a', ...GIVE }] },
+      ]
+      for (const more of beside) {
+        const components = [{ type: 'carriable' }, { type: 'trigger', on: 'action-button' }, words, more]
+        const thing = new Entity()
+        for (const { type, ...data } of components) {
+          const part = BUILT_IN_COMPONENT_SPECS[type].build({ type, ...data }, {} as never)
+          for (const one of [part].flat()) if (one) thing.addComponent(one)
+        }
+        const said = canBeLifted({ components: components as ComponentData[] })
+        expect([more.type, isReadAndLifted(thing), said]).toStrictEqual([more.type, false, false])
+      }
     })
 
     await it('reads a sign and talks to somebody', async () => {

@@ -6,11 +6,10 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { SheetPicture } from './sheet-profile.ts'
-import { type Colour, figureSheet, tileSheet, withGaps } from './sheet-pictures.test-data.ts'
+import { type Colour, figureSheet, houses, tileSheet, withGaps } from './sheet-pictures.test-data.ts'
 
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 const STARTER = '../../games/blank-starter/spritesets/roguelike.png'
-const VILLAGE = '../../games/harvest/spritesets/village.png'
 const KITCHEN = '../../games/harvest/spritesets/kitchen.png'
 
 /** `count` × `count` dark ovals with white paper around each. */
@@ -49,7 +48,7 @@ export default async () => {
     const aFigure = () => probe.pictureFile(figureSheet(20, 1, 16, 32))
 
     await it('takes over size and gutters, and opens the numbers for an unsure picture', async () => {
-      const seen = probe.runImport('tileset', [STARTER, VILLAGE, KITCHEN])
+      const seen = probe.runImport('tileset', [STARTER, probe.pictureFile(houses()), KITCHEN])
       expect(seen.map(({ slicing }) => slicing)).toStrictEqual([
         [16, 16, 1, 0],
         [16, 16, 0, 0],

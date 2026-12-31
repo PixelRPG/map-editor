@@ -1,3 +1,4 @@
+import { fillPlaceholders } from '@pixelrpg/gjs/placeholders'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupFact } from '../../services/game-checkup.model.ts'
@@ -12,11 +13,10 @@ import { usageTitle } from './usage-title.ts'
  * state what it found without pulling gettext in; the list of the
  * Game page puts them into rows, and an assistant reads them as they are.
  *
- * Each sentence is interpolated with `_('…%s…').replace('%s', value)`
- * rather than a template literal inside `_()`: a msgid has to be a
- * literal the extractor can see, and a map name holding a stray `%s`
- * must not swallow the next placeholder (the reasoning
- * `world/map-dialogs.ts` already follows).
+ * Each sentence is a literal in `_()` that is filled afterwards, not a
+ * template literal: the extractor has to see the msgid. More than one
+ * value goes in with `fillPlaceholders`, so that a map name with a `%s`
+ * in it does not swallow the next one.
  */
 
 /** Title + one-line explanation for one finding. */
@@ -69,14 +69,14 @@ function noEnd(fact: Extract<CheckupFact, { kind: 'no-end' }>): string {
   switch (fact.why) {
     case 'wall':
       // Translators: %1$s is somebody or something on a map, %2$s is that map.
-      return withNames(
+      return fillPlaceholders(
         _('It ends at “%1$s” on %2$s. The hero cannot get there: something is in the way.'),
         fact.name,
         fact.mapName,
       )
     case 'door':
       // Translators: %1$s is a map, %2$s is a door on the map %3$s.
-      return withNames(
+      return fillPlaceholders(
         _('It ends on %1$s. The hero cannot get to “%2$s” on %3$s, which leads there.'),
         fact.endMapName,
         fact.name,
@@ -84,7 +84,7 @@ function noEnd(fact: Extract<CheckupFact, { kind: 'no-end' }>): string {
       )
     case 'no-way':
       // Translators: %1$s and %2$s are maps.
-      return withNames(
+      return fillPlaceholders(
         _('It ends on %1$s, and nothing leads there. The hero gets as far as %2$s.'),
         fact.endMapName,
         fact.lastMapName,
@@ -124,7 +124,7 @@ function heldGateWords(fact: Extract<CheckupFact, { kind: 'held-gate' }>): strin
 function waitsInVain(fact: WaitsFact): string {
   const { ownerKind, ownerName } = fact.asker
   const asker = ownerKind === 'thing' ? _('“%s”').replace('%s', () => ownerName) : usageTitle(fact.asker)
-  return `${withNames(waitsFor(fact), asker, fact.name, fact.answer ?? '')} ${whoGives(fact)}`
+  return `${fillPlaceholders(waitsFor(fact), asker, fact.name, fact.answer ?? '')} ${whoGives(fact)}`
 }
 
 function waitsFor({ waitsFor }: WaitsFact): string {
@@ -167,10 +167,6 @@ function whoGives({ giver, waitsFor, giverName }: WaitsFact): string {
 
 const countText = (text: string, count: number): string => text.replace('%d', String(count))
 
-/** `text` with the names in the places of `%1$s`, `%2$s` and so on. */
-const withNames = (text: string, ...names: readonly string[]): string =>
-  text.replace(/%(\d)\$s/g, (all, nth) => names[Number(nth) - 1] ?? all)
-
 /** The sentence pair one finding reads as. */
 export function checkupRowText(fact: CheckupFact): CheckupRowText {
   switch (fact.kind) {
@@ -191,8 +187,10 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         : { title: _('No start map'), subtitle: _('Choose which map the game opens on.') }
     case 'door-goes-nowhere': {
       const title =
-        fact.doorLabel.length > 0 ? _('“%s” goes nowhere').replace('%s', fact.doorLabel) : _('A door goes nowhere')
-      return { title, subtitle: _('On %s. Give it a map to lead to.').replace('%s', fact.mapName) }
+        fact.doorLabel.length > 0
+          ? _('“%s” goes nowhere').replace('%s', () => fact.doorLabel)
+          : _('A door goes nowhere')
+      return { title, subtitle: _('On %s. Give it a map to lead to.').replace('%s', () => fact.mapName) }
     }
     case 'more-doors':
       return {
@@ -269,7 +267,7 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
     case 'player-cannot-fight':
       return {
         title: _('%s cannot fight yet').replace('%s', () => fact.name),
-        subtitle: _('Fighting is on, but player %d has nothing to hit with.').replace('%d', `${fact.player}`),
+        subtitle: _('Fighting is on, but player %d has nothing to hit with.').replace('%d', () => `${fact.player}`),
       }
     case 'old-bridges':
       return {
@@ -484,10 +482,12 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: _('More gates and doors use it up than your game has.'),
       }
     case 'item-nobody-gives': {
-      // Translators: the first %s is a person or a thing of the game, the second one an item, like a letter or a key.
-      const what = _('%s asks for “%s”. Let somebody give it, or put it on a map.')
-        .replace('%s', () => usageTitle(fact.asker))
-        .replace('%s', () => fact.itemName)
+      const what = fillPlaceholders(
+        // Translators: the first %s is a person or a thing of the game, the second one an item, like a letter or a key.
+        _('%s asks for “%s”. Let somebody give it, or put it on a map.'),
+        usageTitle(fact.asker),
+        fact.itemName,
+      )
       const more = ngettext('%d more place is like that.', '%d more places are like that.', fact.others)
       return {
         // Translators: %s is an item of the game, like a letter or a key.
@@ -499,7 +499,7 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
       return {
         // Translators: %s is an item of the game, like a key.
         title: _('There are not enough of “%s”').replace('%s', () => fact.itemName),
-        subtitle: withNames(
+        subtitle: fillPlaceholders(
           // Translators: %1$s and %2$s are numbers, %3$s is the title of a step, “Your hero gives an item away”.
           _(
             '%1$s gates and doors each use it up, and your game has only %2$s. Put one more on a map, or take “%3$s” out of a gate.',
@@ -678,7 +678,7 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
     case 'stays-shut':
       return {
         // Translators: %1$s is a gate or a door, %2$s is the map it is on.
-        title: withNames(_('“%1$s” on %2$s never opens'), fact.name, fact.mapName),
+        title: fillPlaceholders(_('“%1$s” on %2$s never opens'), fact.name, fact.mapName),
         subtitle: waitsInVain(fact.waits),
       }
     case 'held-gate': {
@@ -688,17 +688,21 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         title:
           fact.why === 'too-far'
             ? // Translators: %1$s is a gate, %2$s is the plate one stands on to open it.
-              withNames(_('“%1$s” is too far from “%2$s”'), fact.gateName, fact.plateName)
+              fillPlaceholders(_('“%1$s” is too far from “%2$s”'), fact.gateName, fact.plateName)
             : // Translators: %1$s is a gate, %2$s is the plate one stands on to open it.
-              withNames(_('“%1$s” is only open while somebody stands on “%2$s”'), fact.gateName, fact.plateName),
+              fillPlaceholders(_('“%1$s” is only open while somebody stands on “%2$s”'), fact.gateName, fact.plateName),
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
       }
     }
     case 'alone-no-end':
       return {
         title: _('Whoever plays alone does not get to the end'),
-        // Translators: %2$s is a gate or a person, %1$s how many have to play together, 2 or more.
-        subtitle: withNames(_('It takes %1$s who play together to get past “%2$s”.'), String(fact.needs), fact.name),
+        subtitle: fillPlaceholders(
+          // Translators: %2$s is a gate or a person, %1$s how many have to play together, 2 or more.
+          _('It takes %1$s who play together to get past “%2$s”.'),
+          String(fact.needs),
+          fact.name,
+        ),
       }
     case 'gone-too-early': {
       // Translators: %1$s is a map, %2$s is a person or a thing.
@@ -709,17 +713,17 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
               '%s',
               () => fact.mapName,
             )
-          : withNames(byOther, fact.mapName, fact.sender)
+          : fillPlaceholders(byOther, fact.mapName, fact.sender)
       const more = ngettext('%d more thing is like that.', '%d more things are like that.', fact.others)
       return {
         // Translators: %1$s is a person or a thing, %2$s is an item they give.
-        title: withNames(_('“%1$s” has “%2$s” and may be gone too early'), fact.name, fact.itemName),
+        title: fillPlaceholders(_('“%1$s” has “%2$s” and may be gone too early'), fact.name, fact.itemName),
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
       }
     }
     case 'map-unreachable':
       return {
-        title: _('Nothing leads to %s').replace('%s', fact.mapName),
+        title: _('Nothing leads to %s').replace('%s', () => fact.mapName),
         subtitle: _('No door goes there, so the hero cannot reach it.'),
       }
     case 'maps-apart':

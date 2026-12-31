@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import { RETURN_MS } from '@pixelrpg/engine'
 import { enterPressesBlue, signalsOf } from '@pixelrpg/gjs'
 import type { BrokenRun } from '@pixelrpg/home-line'
+import { fillPlaceholders } from '@pixelrpg/gjs/placeholders'
 import { gettext as _ } from 'gettext'
 
 import { formatRelativeTime } from '../services/recent-time.ts'
@@ -56,9 +57,7 @@ function whatHappened({ gameName, save, aliveAt, isBuilding }: RunToGoOnWith): s
       )
     : // Translators: %1$s is the name of a game, %2$s when it was saved, like "today, 14:32".
       _('“%1$s” closed in the middle of playing. It goes on from where it was saved last: %2$s.')
-  return words
-    .replace('%1$s', () => gameName)
-    .replace('%2$s', () => formatRelativeTime(savedAt, Date.now(), TIME_WORDS))
+  return fillPlaceholders(words, gameName, formatRelativeTime(savedAt, Date.now(), TIME_WORDS))
 }
 
 function whoComesBack({ friends, aliveAt }: RunToGoOnWith): string {

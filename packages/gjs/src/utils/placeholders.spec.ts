@@ -31,6 +31,17 @@ export default async () => {
       expect(fillPlaceholders('%1$s ↔ %2$s', 'Forest')).toBe('Forest ↔ %2$s')
     })
 
+    await it('fills %s and %d in their order', async () => {
+      expect(fillPlaceholders('%s deleted %d maps of “%s”.', 'Ben', 3, 'Forest')).toBe(
+        'Ben deleted 3 maps of “Forest”.',
+      )
+    })
+
+    await it('takes a name as it is, whatever is in it', async () => {
+      expect(fillPlaceholders('%s is in “%s”', 'A$&B', '$$ %s')).toBe('A$&B is in “$$ %s”')
+      expect(fillPlaceholders('%s is in “%s”', '100%s', 'Forest')).toBe('100%s is in “Forest”')
+    })
+
     await it('leaves a plain %s alone', async () => {
       expect(fillPlaceholders('%s of %1$s', 'Forest')).toBe('%s of Forest')
     })

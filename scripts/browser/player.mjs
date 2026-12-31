@@ -293,6 +293,21 @@ export async function turn(page, hands, name) {
   await frames(page, 2)
 }
 
+/**
+ * Say no to the whole screen before anybody is asked, for as long as this tab is open: the first press of
+ * a game would take the page there, and only the play about that wants to see it.
+ */
+export const stayInWindow = (page) =>
+  sees(
+    page,
+    'a page of the game',
+    `location.protocol === 'http:' && (sessionStorage.setItem('pixelrpg.no-full-screen', 'true'), true)`,
+  )
+
+/** Whether the page fills the screen, or asks about it. */
+export const fullScreenOf = (page) =>
+  page.evaluate(`document.fullscreenElement ? 'on' : document.getElementById('full') ? 'asks' : 'off'`)
+
 /** Wait until that is true on the page. While one page gives way to the next there is nothing to ask. */
 export async function sees(page, what, expression) {
   const end = Date.now() + STEP_MS

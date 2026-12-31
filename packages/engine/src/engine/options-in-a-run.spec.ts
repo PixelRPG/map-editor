@@ -110,6 +110,54 @@ async function phone(options = new StoragePlayerOptions()) {
 export default async () => {
   if (!DOM_AVAILABLE) return
 
+  await describe('the whole screen, from the pause', async () => {
+    /** The run of {@link phone} on a host that does as it is asked, or refuses. */
+    const paused = async (isOn?: boolean, refuses = false) => {
+      const g = await phone()
+      const asked: boolean[] = []
+      g.engine.setFullScreen(isOn)
+      g.engine.events.on(EngineEvent.FULL_SCREEN_REQUESTED, ({ on }) => {
+        asked.push(on)
+        if (!refuses) g.engine.setFullScreen(on)
+      })
+      g.engine.pauseRun()
+      g.frame(2)
+      const says = () => {
+        const value = g.page().rows.find(({ id }) => id === 'full-screen')?.value
+        return value && 'text' in value ? (value.text as { en: string }).en : null
+      }
+      return { ...g, asked, says }
+    }
+
+    await it('is no row where the host never spoke of it, as in the maker', async () => {
+      expect((await paused()).says()).toBe(null)
+    })
+
+    await it('is switched by key and by finger, with the cursor left on the row', async () => {
+      const g = await paused(false)
+      expect(g.says()).toBe('Off')
+      g.pick('full-screen')
+      expect([g.asked, g.says()]).toStrictEqual([[true], 'On'])
+      expect([g.page().id, g.page().rows[g.page().cursor].id]).toStrictEqual(['pause', 'full-screen'])
+      g.touch('full-screen', 0.7)
+      g.frame()
+      expect([g.asked, g.says()]).toStrictEqual([[true, false], 'Off'])
+    })
+
+    await it('says what is so: when the browser refuses, and when it leaves by itself', async () => {
+      const refused = await paused(false, true)
+      refused.pick('full-screen')
+      expect([refused.asked, refused.says()]).toStrictEqual([[true], 'Off'])
+      const left = await paused(true)
+      left.engine.setFullScreen(false)
+      left.frame()
+      expect(left.says()).toBe('Off')
+      left.engine.setFullScreen(undefined)
+      left.frame()
+      expect(left.says()).toBe(null)
+    })
+  })
+
   await describe('the options page of a paused run', async () => {
     await it('changes a volume by keys and by finger, and stops at the ends', async () => {
       const g = await phone()

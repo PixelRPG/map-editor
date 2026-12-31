@@ -60,6 +60,8 @@ import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
 import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
 import friendsMapsSuite from './services/friends-maps.gjs.spec.js'
+import placesOfPeopleSuite from './services/places-of-people.gjs.spec.js'
+import storeNoticesSuite from './services/store-notices.gjs.spec.js'
 import twoAtRandomSuite from './services/two-at-random.gjs.spec.js'
 import applicationWindowProbeSuite from './widgets/application-window.probe.spec.js'
 import castDetailSuite from './widgets/cast/cast-detail.gjs.spec.js'
@@ -163,6 +165,8 @@ const PARTS = {
     sessionCoordinatorSuite,
     sessionSentencesSuite,
     friendsMapsSuite,
+    placesOfPeopleSuite,
+    storeNoticesSuite,
     togetherDialogProbeSuite,
     typingTogetherProbeSuite,
   },

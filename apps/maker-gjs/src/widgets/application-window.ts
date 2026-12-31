@@ -5,12 +5,10 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
 import {
-  type FriendsWork,
   type HistoryStep,
   type AgentMapData,
   ASSISTANT_PEER_ID,
   chosenLocale,
-  type AwarenessPlace,
   boundsOf,
   buildAgentMapData,
   BUILT_IN_GAME_SYSTEMS,
@@ -62,7 +60,6 @@ import {
   moodName,
   presentMoodPicker,
   presentMusicPicker,
-  projectFieldAt,
   isWritingOver,
   keepOutOfFields,
   promptRename,
@@ -75,7 +72,6 @@ import {
   rememberLastFocus,
   soundDisplayName,
   type Tile,
-  type FollowedAway,
   forInput,
   swipePastFields,
   watchInput,
@@ -92,6 +88,7 @@ import {
   stateRowName,
   TileSheet,
 } from '@pixelrpg/gjs'
+import { fillPlaceholders } from '@pixelrpg/gjs/placeholders'
 import { BrowserDoor, readPage, RunDoor } from '@pixelrpg/home-line'
 import { gettext as _, ngettext } from 'gettext'
 import { installWindowAccels } from '../actions/accels.ts'
@@ -183,12 +180,12 @@ import { nextLayerDraft } from '../services/layer-draft.ts'
 import { MissingPictures } from '../services/missing-pictures.ts'
 import { MapPersistenceController } from '../services/map-persistence-controller.ts'
 import { ObjectsController } from '../services/objects-controller.ts'
-import { buildPlaceMarkers, describePlace, markersAt, type PlaceMarkers } from '../services/peer-places.ts'
+import { PlacesOfPeople } from '../services/places-of-people.ts'
 import { countAllGames, loadAllGames } from '../services/all-games.ts'
 import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { buildAtlasWorld, type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
-import { ProjectStore, type ProjectStoreEvents, type ProjectStoreNotice } from '../services/project-store.ts'
+import { ProjectStore, type ProjectStoreEvents } from '../services/project-store.ts'
 import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
@@ -219,6 +216,8 @@ import { homeDoor } from '../services/home-door.ts'
 import { LanSessionBackend } from '../services/lan-session-backend.ts'
 import { gameForBrowsers, sourceOf } from '../services/open-game.ts'
 import { doorShutSentence } from '../services/session-sentences.ts'
+import { noticeWords } from '../services/store-notice-words.ts'
+import { StoreNotices } from '../services/store-notices.ts'
 import { PlayedGames } from '../services/played-games.ts'
 import { KeptPlaceFile } from '../services/kept-place.ts'
 import { PlayOn } from '../services/play-on.ts'
@@ -428,9 +427,6 @@ type ActionScope = 'app' | 'win'
 // (pure + unit-tested); re-exported so existing import sites keep working.
 export type { SessionSnapshot }
 
-/** How much of a friend's text a message repeats: the field itself shows the rest. */
-const SHOWN_WORDS = 40
-
 /** The names of the pages, at the top or on a phone at the bottom, whichever is shown. */
 function shownSwitcher(root: Gtk.Widget): Adw.ViewSwitcher | null {
   if (!root.get_mapped()) return null
@@ -440,10 +436,6 @@ function shownSwitcher(root: Gtk.Widget): Adw.ViewSwitcher | null {
     if (found) return found
   }
   return null
-}
-
-function startOf(words: string): string {
-  return words.length > SHOWN_WORDS ? `${words.slice(0, SHOWN_WORDS).trimEnd()}…` : words
 }
 
 /**
@@ -647,6 +639,19 @@ export class ApplicationWindow
     },
     this._gameFiles,
   )
+  private readonly _placesOfPeople = new PlacesOfPeople({
+    here: () => ({
+      view: this._router.currentView,
+      mapId: this._scenes.currentSceneId,
+      isPlaying: this._engineCtl.engine?.isPlayedHere() ?? false,
+      itemId: this._library_view.activeItemId,
+    }),
+    participants: () => this._collabPresenceCtl.getParticipants(),
+    collab: () => this._session.connectedCollab(),
+    selfId: () => this._session.selfPeerId,
+    mapName: (mapId) => this._scenes.getScene(mapId)?.name ?? null,
+    views: () => this._rosterViews(),
+  })
   // AI-assistant presence + collaborators-bar roster + camera-follow +
   // the live-session awareness subscriptions. The window keeps thin
   // delegations for the Control plane's public API.
@@ -661,11 +666,11 @@ export class ApplicationWindow
       // and a rename reaches the banner without its own channel.
       this._scene_editor_view.setFollowing(
         participants.find((p) => p.peerId === followedPeerId)?.name ?? null,
-        this._followedAway(followedPeerId),
+        this._placesOfPeople.followedAway(followedPeerId),
       )
       // Same funnel, same inputs: the dots are the roster grouped by
       // where each person is, so whatever rebuilds one rebuilds both.
-      this._pushPeerMarkers()
+      this._placesOfPeople.showMarkers()
       // The single funnel every roster change already goes through.
       // Together shows the same people plus where they are, and
       // presence changes are not session-state changes — without this
@@ -1203,7 +1208,7 @@ export class ApplicationWindow
       this._broadcastPlace()
     },
     getParticipants: () => this._collabPresenceCtl.getParticipants(),
-    getPeerLocations: () => this._peerLocations(),
+    getPeerLocations: () => this._placesOfPeople.inWords(),
     getFollowedPeerId: () => this._collabPresenceCtl.followedPeerId,
     toggleFollow: (peerId) => this._collabPresenceCtl.onParticipantActivated(peerId),
     getWaiting: () => this._runDoor.waiting,
@@ -1561,7 +1566,8 @@ export class ApplicationWindow
       setLayerFlag: (layerId, flag, value) => this._scene_editor_view.setLayerFlag(layerId, flag, value),
       refreshLayers: () => this._refreshLayers(),
       endingReached: () => this._gameName.endReached(),
-      friendsWorkKept: (work) => this._scene_editor_view.sayStep(this._keptText(work)),
+      friendsWorkKept: (work) =>
+        this._scene_editor_view.sayStep(keptSentence(work, this._session.connectedCollab()?.peerName)),
       activeZoneChanged: () => this._scene_editor_view.refreshZones(),
       mapEdited: (mapId) => {
         this._scene_editor_view.refreshZones()
@@ -1676,7 +1682,7 @@ export class ApplicationWindow
     this._projectStore.placeForNewMap = (map) =>
       this._atlas_view.placeFor(map, this._router.currentView === 'world' ? null : this._scenes.currentSceneId)
     this._projectStore.onFlagCreated = (flag) =>
-      this._toasts.showToast(_('The game can remember “%s” now').replace('%s', flag.name))
+      this._toasts.showToast(_('The game can remember “%s” now').replace('%s', () => flag.name))
     this._projectStore.on('map-music-changed', ({ mapId }) => {
       this._atlas_view.refreshMusic(mapId)
       this._refreshMusicName()
@@ -1794,7 +1800,19 @@ export class ApplicationWindow
     ] as const) {
       this._projectStore.on(event, () => this._somethingChanged())
     }
-    this._projectStore.on('notice', (notice) => this._showStoreNotice(notice))
+    new StoreNotices({
+      store: this._projectStore,
+      toasts: this._toasts,
+      friend: () => this._friendNow(),
+      focus: () => this.get_focus(),
+      isPaintingWith: (spriteSetId) =>
+        this._router.currentView === 'map' && this._scene_editor_view.sheetInHand === spriteSetId,
+      paintOnMap: (spriteSetId) => {
+        const paint = () => void this._paintWithSheet(spriteSetId)
+        this._goToMapWith(spriteSetId, { arm: paint, armOnOpened: paint })
+      },
+      openEntity: (id) => this._openEntity(id),
+    })
     this._projectStore.isWritingOver = isWritingOver
     // The Library's honesty banner is derived from content, so recompute
     // it whenever the content it reads can change: project swap, and any
@@ -1934,12 +1952,6 @@ export class ApplicationWindow
   /** Who does what just happens here, as well as it is known. */
   private _friendNow(): string {
     return this._session.connectedCollab()?.peerName ?? _('Somebody')
-  }
-
-  /** A sentence about the friend and something they did it to. */
-  private _ofFriend(sentence: string, what: string): string {
-    const names = [this._friendNow(), what]
-    return sentence.replace(/%s/g, () => names.shift() ?? '')
   }
 
   /** A map was edited since the atlas last read the maps: its cards and doors are out of date. */
@@ -2108,15 +2120,18 @@ export class ApplicationWindow
       this._toasts.showToast(_('The size stayed as it was.'))
       return
     }
-    this._toasts.showUndoToast(_('The map now has %s tiles').replace('%s', sizeText(bounds)), {
-      undo: () => {
-        if (this._isTestRunOn()) this._toasts.showToast(_('Stop the game first.'))
-        else if (!this._projectStore.undoResize(mapId, step)) {
-          this._toasts.showToast(_('Somebody has built there since, so it stays.'))
-        }
+    this._toasts.showUndoToast(
+      _('The map now has %s tiles').replace('%s', () => sizeText(bounds)),
+      {
+        undo: () => {
+          if (this._isTestRunOn()) this._toasts.showToast(_('Stop the game first.'))
+          else if (!this._projectStore.undoResize(mapId, step)) {
+            this._toasts.showToast(_('Somebody has built there since, so it stays.'))
+          }
+        },
+        left: () => this._projectStore.isNewestStep(mapId, step),
       },
-      left: () => this._projectStore.isNewestStep(mapId, step),
-    })
+    )
   }
 
   /** Give a map its music, or none with an empty id, and offer the way back. */
@@ -2151,7 +2166,7 @@ export class ApplicationWindow
     this._finishDialogs()
     this.saveEdits()
     const { unsaved } = this._projectStore
-    if (unsaved) return this._noticeText(unsaved)
+    if (unsaved) return noticeWords(unsaved, this._friendNow())
     const map = this._mapPersistCtl.unsaved
     return map ? this._mapNotSaved(map) : null
   }
@@ -3253,7 +3268,7 @@ export class ApplicationWindow
   private _confirmDeleteMap(): void {
     const selected = this._selectedScene()
     if (!selected) return
-    const visitors = markersAt(this._placeMarkers(), 'map', selected.id).map(({ name }) => name)
+    const visitors = this._placesOfPeople.namesOnMap(selected.id)
     const doorsOn = this._projectStore.mapsLeadingTo(selected.id)
     confirmMapDelete(this, { name: selected.name, doorsOn, visitors }, () => {
       const offer = this._projectStore.removeMap(selected.id)
@@ -3292,7 +3307,7 @@ export class ApplicationWindow
     const selected = this._selectedScene()
     if (!selected) return
     if (this._projectStore.setStartMap(selected.id)) {
-      this._toasts.showToast(_('The game now starts on “%s”').replace('%s', selected.name))
+      this._toasts.showToast(_('The game now starts on “%s”').replace('%s', () => selected.name))
     }
   }
 
@@ -3327,33 +3342,10 @@ export class ApplicationWindow
     return this._scenes.getScene(mapId)?.name ?? mapId
   }
 
-  /**
-   * Where WE are, for the awareness frame (REDESIGN.md § 4.7).
-   *
-   * The router's destination plus the id of the thing open there: the
-   * scene id in the map editor, the selected item in the Library. The
-   * other destinations are a place with no id — "Mia is in Game" is the
-   * whole of what there is to say about them.
-   */
-  private _localPlace(): AwarenessPlace | null {
-    const view = this._router.currentView
-    if (!view) return null
-    if (view === 'map') {
-      const sceneId = this._scenes.currentSceneId
-      const playing = this._engineCtl.engine?.isPlayedHere() ? { playing: true as const } : {}
-      return sceneId ? { view, id: sceneId, ...playing } : { view, ...playing }
-    }
-    if (view === 'library') {
-      const id = this._library_view.activeItemId
-      return id ? { view, id } : { view }
-    }
-    return { view }
-  }
-
   /** The page that is open, down to the thing on it. */
   private _openPage(): string {
     const { chip } = this._library_view
-    const view = this._localPlace()?.view
+    const view = this._router.currentView
     return JSON.stringify([view, view === 'library' ? chip : view === 'game' ? this._game_view.section : ''])
   }
 
@@ -3368,79 +3360,10 @@ export class ApplicationWindow
     this._toasts.pageMoved()
     this._find.moved()
     this._toasts.syncMap()
-    this._session.connectedCollab()?.awareness.setLocalPlace(this._localPlace())
-    this._pushPeerMarkers()
+    this._placesOfPeople.announce()
     // Our own Together row names where we are, and nothing else
     // re-renders it when we are the one who moved.
     this._session.refreshTogether()
-  }
-
-  /**
-   * Hand every roster view the peers standing on each of its things.
-   *
-   * Only REMOTE places go in: a dot on the card you are already looking
-   * at tells you nothing, and the in-process assistant has no place of
-   * its own — it edits whatever map its host has open, and its
-   * attribution is the edit flash, not a dot.
-   */
-  private _pushPeerMarkers(): void {
-    const markers = this._placeMarkers()
-    for (const view of this._rosterViews()) view.setPeerMarkers(markers)
-  }
-
-  private _placeMarkers(): PlaceMarkers {
-    return buildPlaceMarkers(this._collabPresenceCtl.getParticipants(), this._remotePlaces())
-  }
-
-  /** Each networked peer's announced place. Ours is never on the wire. */
-  private _remotePlaces(): ReadonlyMap<string, AwarenessPlace> {
-    const places = new Map<string, AwarenessPlace>()
-    for (const peer of this._session.connectedCollab()?.awareness.getPeers() ?? []) {
-      if (peer.info.place) places.set(peer.peerId, peer.info.place)
-    }
-    return places
-  }
-
-  private _placeLabels(): Record<string, string> {
-    return {
-      welcome: _('Projects'),
-      world: _('World'),
-      library: _('Library'),
-      game: _('Game'),
-      playing: _('%s · playing'),
-      map: _('A map'),
-    }
-  }
-
-  /** Where the followed friend is when the camera cannot go along, for the banner on the map. */
-  private _followedAway(peerId: string | null): FollowedAway | null {
-    const place = peerId === null ? undefined : this._remotePlaces().get(peerId)
-    if (!place) return null
-    if (place.view === 'map') return place.playing ? 'playing' : null
-    const page = this._placeLabels()[place.view]
-    return page ? { page } : null
-  }
-
-  /**
-   * Where everyone is, as a sentence (REDESIGN.md § 4.7's "Link's Tree
-   * House" on each Together row).
-   *
-   * A peer who joined an older build — or has simply not navigated
-   * since connecting — announces no place, and Together leaves that
-   * row's subtitle empty rather than guessing. Our own row reads the
-   * live window: we never send ourselves an awareness frame.
-   */
-  private _peerLocations(): ReadonlyMap<string, string> {
-    const labels = this._placeLabels()
-    const locations = new Map<string, string>()
-    const places = new Map(this._remotePlaces())
-    const own = this._localPlace()
-    if (own) places.set(this._session.selfPeerId, own)
-    for (const [peerId, place] of places) {
-      const sentence = describePlace(place, (sceneId) => this._scenes.getScene(sceneId)?.name ?? null, labels)
-      if (sentence) locations.set(peerId, sentence)
-    }
-    return locations
   }
 
   /**
@@ -3462,7 +3385,7 @@ export class ApplicationWindow
   private _retargetDoor(mapId: string, placementId: string, targetMapId: string, tile: Tile): void {
     this._scenes.open(mapId, () => {
       if (this._scene_editor_view.pointDoorAt(placementId, targetMapId, tile)) {
-        this._toasts.showToast(_('This door now leads to “%s”').replace('%s', this._mapNameOf(targetMapId)))
+        this._toasts.showToast(_('This door now leads to “%s”').replace('%s', () => this._mapNameOf(targetMapId)))
       } else {
         this._toasts.showToast(_('Could not set where this door leads'))
       }
@@ -3857,7 +3780,7 @@ export class ApplicationWindow
   private _layerDraft(
     layers: readonly LayerData[],
     plane: LayerPlane | undefined,
-    nameFor = (number: string) => _('Layer %s').replace('%s', number),
+    nameFor = (number: string) => _('Layer %s').replace('%s', () => number),
   ): LayerData {
     return nextLayerDraft(layers, plane, nameFor, this._engineCtl.engine?.usedLayerIds(), this._projectStore.idMark())
   }
@@ -3873,7 +3796,7 @@ export class ApplicationWindow
     const layer = this._layerDraft(layers, isLayerPlane(plane) ? plane : active?.plane)
     if (!engine?.addLayer(layer)) return
     this._scene_editor_view.selectLayer(layer.id)
-    this._toasts.showToast(_('Added “%s”').replace('%s', layer.name))
+    this._toasts.showToast(_('Added “%s”').replace('%s', () => layer.name))
   }
 
   /** Of the map that is open now. */
@@ -3923,57 +3846,7 @@ export class ApplicationWindow
     if (!gone || gone.isDeleted || !who || this._router.currentView !== 'map') return
     // Translators: first a friend, then what somebody was painting with here.
     const sentence = gone.kind === 'sheet' ? _('%s took the tiles “%s” off this map.') : _('%s removed “%s”.')
-    this._toasts.showFriendsDeed(this._ofFriend(sentence, gone.name))
-  }
-
-  /** Only who has a sheet in the hand misses it when the friend deletes it. */
-  private _isPaintingWith(spriteSetId: string): boolean {
-    return this._router.currentView === 'map' && this._scene_editor_view.sheetInHand === spriteSetId
-  }
-
-  /** Say what the store could not do, with the way to set it right. */
-  private _showStoreNotice(notice: ProjectStoreNotice): void {
-    if (notice.kind === 'sheet-deleted' && !this._isPaintingWith(notice.spriteSetId)) return
-    if (notice.kind === 'removed-under') {
-      this._toasts.sayGone(notice.name, notice.words, true)
-      return
-    }
-    const text = this._noticeText(notice)
-    if (notice.kind === 'entity-save-failed') {
-      this._toasts.showNotice(text, { label: _('Open'), press: () => this._openEntity(notice.entityId) })
-    } else if (notice.kind === 'project-save-failed') {
-      this._toasts.showNotice(text, { label: _('Save'), press: () => this._saveAgain() })
-    } else if (notice.kind === 'sprite-set-imported' && notice.tilesetId) {
-      const id = notice.tilesetId
-      const paint = () => void this._paintWithSheet(id)
-      this._toasts.showNotice(text, {
-        label: _('Paint with it'),
-        press: () => this._goToMapWith(id, { arm: paint, armOnOpened: paint }),
-      })
-    } else if (notice.kind === 'sheet-deleted') {
-      this._toasts.showFriendsDeed(text)
-    } else if (['files-left-out', 'tiles-kept', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
-      this._toasts.showNotice(text)
-    } else if (notice.kind === 'overruled') {
-      const { words, takeMine } = notice
-      if (takeMine) this._showWrittenOver(this._writtenOverText(notice.theirs), takeMine)
-      else if (words) this._toasts.showLostWords(text, words)
-      else this._toasts.showNotice(text)
-    } else this._toasts.showToast(text)
-  }
-
-  /** Not where the cursor still is in that field: the field says it itself, in a moment. */
-  private _showWrittenOver(text: string, takeMine: () => void): void {
-    GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-      const isSaid = projectFieldAt(this.get_focus())?.isTelling
-      if (!isSaid) this._toasts.showNotice(text, { label: _('Take mine'), press: takeMine }, 12)
-      return GLib.SOURCE_REMOVE
-    })
-  }
-
-  private _saveAgain(): void {
-    this._projectStore.saveAgain()
-    if (this._projectStore.unsaved) this._showStoreNotice(this._projectStore.unsaved)
+    this._toasts.showFriendsDeed(fillPlaceholders(sentence, this._friendNow(), gone.name))
   }
 
   private _openEntity(id: string): void {
@@ -3986,53 +3859,6 @@ export class ApplicationWindow
     return _('The map “%s” could not be saved. Is its folder still there?').replace('%s', () => name)
   }
 
-  /** Translate a {@link ProjectStoreNotice} into its user-facing toast text. */
-  private _noticeText(notice: Exclude<ProjectStoreNotice, { kind: 'removed-under' }>): string {
-    switch (notice.kind) {
-      case 'image-copy-failed':
-        return _('Could not copy the image into the project')
-      case 'files-left-out':
-        return notice.names.length === 1
-          ? _('“%s” did not come along. It is too large or broken.').replace('%s', () => notice.names[0])
-          : ngettext(
-              '%d file did not come along. It is too large or broken.',
-              '%d files did not come along. They are too large or broken.',
-              notice.names.length,
-            ).replace('%d', String(notice.names.length))
-      case 'tiles-kept':
-        return notice.isAll
-          ? _('This is different now. Nothing was undone.')
-          : ngettext(
-              '%d tile stays. Somebody changed it since.',
-              '%d tiles stay. Somebody changed them since.',
-              notice.count,
-            ).replace('%d', String(notice.count))
-      case 'overruled':
-        return this._overruledText(notice)
-      case 'sound-copy-failed':
-        return _('Could not copy the sound into the project')
-      case 'sprite-set-save-failed':
-        return _('Could not save the pictures')
-      case 'project-save-failed':
-        return _('The game could not be saved. Is its folder still there?')
-      case 'entity-save-failed':
-        return _('“%s” could not be saved. Everything else is safe.').replace('%s', () => notice.name)
-      case 'map-save-failed':
-        return _('Could not save the map')
-      case 'sheet-deleted':
-        // Translators: first the name of the other person, then of a picture with tiles that was in the hand here.
-        return this._ofFriend(_('%s deleted the tiles “%s”.'), notice.name)
-      case 'sheet-kept':
-        // Translators: first the name of the other person, then of a picture both have in their game.
-        return this._ofFriend(_('%s deleted “%s”. It stays, because it is still in use.'), notice.name)
-      case 'sheet-back':
-        // Translators: first the name of the other person, then of a picture that was deleted here.
-        return this._ofFriend(_('%s is using “%s”, so it is back.'), notice.name)
-      case 'sprite-set-imported':
-        return _('Imported the pictures “%s”').replace('%s', notice.name)
-    }
-  }
-
   private _sayStep(direction: 'undo' | 'redo', step: HistoryStep): void {
     const gone = step.changed ? this._projectStore.deletionSteps.of(step.command) : null
     if (gone) {
@@ -4043,39 +3869,8 @@ export class ApplicationWindow
     const mapId = this._scenes.currentSceneId
     const collab = this._session.connectedCollab()
     const who = (mapId && collab?.whoChanged(mapId, step.command.payload)) || null
-    this._scene_editor_view.showHistoryStep(direction, step, this._keptText(step.kept), who)
-  }
-
-  /** Why an undo or redo did nothing; empty when it did what it should. */
-  private _keptText(work: FriendsWork | undefined): string {
-    if (!work) return ''
-    const who = this._session.connectedCollab()?.peerName ?? _('somebody')
-    return keptSentence(work).replace('%s', () => who)
-  }
-
-  private _overruledText({ words, theirs }: { words: string; theirs: string }): string {
-    const who = this._session.connectedCollab()?.peerName ?? _('Somebody')
-    const sentence = !words
-      ? // Translators: two people changed one thing at once; %s is the other person, whose choice stays.
-        _('%s changed the same thing at the same moment. That choice counts now.')
-      : theirs
-        ? // Translators: two people wrote in one field at once; first the other person, then what is in the field.
-          _('%s wrote here at the same moment. Now it says “%s”.')
-        : // Translators: two people wrote in one field at once; %s is the other person, who emptied it.
-          _('%s emptied this at the same moment.')
-    const parts = [who, startOf(theirs)]
-    return sentence.replace(/%s/g, () => parts.shift() ?? '')
-  }
-
-  /** The friend saw the words and wrote others: not in the same moment. */
-  private _writtenOverText(theirs: string): string {
-    const parts = [this._session.connectedCollab()?.peerName ?? _('Somebody'), startOf(theirs)]
-    const sentence = theirs
-      ? // Translators: the other person replaced words written here; first their name, then what is there now.
-        _('%s wrote over it. Now it says “%s”.')
-      : // Translators: the other person emptied a field with words written here; %s is their name.
-        _('%s emptied it.')
-    return sentence.replace(/%s/g, () => parts.shift() ?? '')
+    const kept = step.kept ? keptSentence(step.kept, collab?.peerName) : ''
+    this._scene_editor_view.showHistoryStep(direction, step, kept, who)
   }
 
   private _applyConnectionIndicator(indicator: ConnectionIndicator, who: string | null): void {
@@ -4179,7 +3974,7 @@ export class ApplicationWindow
     window: this,
     store: this._projectStore,
     origin: () => {
-      const { view, id } = this._localPlace() ?? {}
+      const { view, id } = this._placesOfPeople.own() ?? {}
       if (!view) return null
       const section = this._game_view.section as GameSection
       return { view, id, selection: this._selection(), chip: this._library_view.chip, section }
@@ -4717,9 +4512,9 @@ export class ApplicationWindow
   /** {@link NewThingHost} — picking a thing switched its game system on. */
   reportSystemTurnedOn(label: string, offer: UndoOffer): void {
     // Translators: %s is the name of a part of the game, such as "Shops and inns".
-    const text = _('New in your game: %s').replace('%s', label)
+    const text = _('New in your game: %s').replace('%s', () => label)
     // Translators: the same as "New in your game: %s", as short as it can be.
-    const short = _('New: %s').replace('%s', label)
+    const short = _('New: %s').replace('%s', () => label)
     this._withNextStep(text, short, (words) => this._undoInLines(words, offer))
     this._newThing.reported(text)
   }
@@ -4743,7 +4538,7 @@ export class ApplicationWindow
     const taken = {
       undo: () => {
         offer.undo()
-        this._toasts.showToast(_('Undid: %s').replace('%s', step))
+        this._toasts.showToast(_('Undid: %s').replace('%s', () => step))
       },
       left: () => offer.left(),
     }
@@ -4979,8 +4774,8 @@ export class ApplicationWindow
         '“%s” is still used in %d places. See Game › Items.',
         count,
       )
-        .replace('%s', name)
-        .replace('%d', String(count)),
+        .replace('%d', String(count))
+        .replace('%s', () => name),
     )
   }
 
@@ -4996,8 +4791,8 @@ export class ApplicationWindow
         '“%s” is still used in %d places. See Game › What it remembers.',
         count,
       )
-        .replace('%s', name)
-        .replace('%d', String(count)),
+        .replace('%d', String(count))
+        .replace('%s', () => name),
     )
   }
 

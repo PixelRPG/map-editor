@@ -14,6 +14,7 @@ import panelMemorySuite from './widgets/scene-editor/panel-memory.spec.js'
 import appFilesSuite from './app-files.spec.js'
 import conditionWordsSuite from './assistant/condition-words.spec.js'
 import startOptionsSuite from './assistant/start-options.spec.js'
+import readyToPlaySuite from './assistant/building/ready-to-play.spec.js'
 import systemsTakenBackSuite from './assistant/building/systems-taken-back.spec.js'
 import talkRowsSuite from './assistant/building/talk-rows.spec.js'
 import writtenMapSuite from './assistant/building/written-map.spec.js'
@@ -110,6 +111,7 @@ import sharingCodesSuite from './services/sharing-codes.gjs.spec.js'
 import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
 import fileExchangeSuite from './services/file-exchange.spec.js'
+import fileFormSuite from './services/file-form.spec.js'
 import fileIoSuite from './services/file-io.gjs.spec.js'
 import crossedSheetsSuite from './services/crossed-sheets.spec.js'
 import aSheetThatComesBackSuite from './services/a-sheet-that-comes-back.gjs.spec.js'
@@ -342,6 +344,7 @@ const PARTS = {
     sessionLinesSuite,
     sheetEditsSuite,
     fileExchangeSuite,
+    fileFormSuite,
     fileIoSuite,
     sheetComesBackSuite,
     staysInTheFolderSuite,
@@ -363,6 +366,7 @@ const PARTS = {
   editor: {
     conditionWordsSuite,
     startOptionsSuite,
+    readyToPlaySuite,
     systemsTakenBackSuite,
     talkRowsSuite,
     writtenMapSuite,

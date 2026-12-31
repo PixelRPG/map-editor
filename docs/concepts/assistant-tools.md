@@ -20,13 +20,13 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 |---|---|
 | `look_at_game` | the game on one page: its maps, where each leads, who is there; and its lists: things, talks, flags, items, tasks, words |
 | `look_at_place` | a map at a moment of the story, a letter for each tile: who stands where and does what, where doors lead, what is painted there, who is not there now, what nobody reaches |
-| `build` | make and change people, things, items and tasks, paint maps, say how many can play, move and remove; one call is one thought, and one Undo |
+| `build` | make and change people, things, items and tasks, paint maps, say who plays, move and remove; one call is one thought, and one Undo |
 | `play` | the game played deed by deed, and after each what was said, what is asked and what is different |
 | `check` | what is wrong with the game, what may be, and what nobody uses: the maker's own Checkup, each with its place |
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared |
 | `draw` | one step on a paper, and what became of it |
 | `make_set` | the 12 steps of a walk out of three views, a figure with raised arms on the legs of its own walk, or the 47 pieces of a ground out of two |
-| `keep_picture` | a walk becomes a figure, a ground a brush, a picture of several tiles one that is painted as a whole, anything else a picture on a sheet; with `figure`, more pictures for a figure of the game |
+| `keep_picture` | a walk becomes a figure, a ground a brush, a picture of several tiles one that is painted as a whole, anything else a picture on a sheet; `sheet` names one that is there, also for a picture of several tiles (`keepPiece`, `own-pieces.ts`); with `figure`, more pictures for a figure of the game |
 
 `draw` does its fields in a fixed order, whatever the order in the call (`STEP_KEYS`): letters first, then what is painted with them, turns last.
 
@@ -76,6 +76,7 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 `build` takes `why` and a list of `changes`, each about one name: `{"person": "Miller", "looks": "people-merchant", "at": ["village", 14, 16], "talk": [...]}` for somebody new, `{"change": "Baker", ...}` for whoever is there, with `at` only where they stand. `thing`, `item` and `task` make the others, `move` and `remove` are for all that is there. The fields are asked for with `help`, so they are not in the list of tools.
 
 - **All or nothing.** A call is worked out on a copy (`draft.ts`). What is wrong is named, all of it at once, and the game is as it was. The files are written together (`GameOnDisk.atOnce`), and when one cannot be, the others are put back.
+- **A file keeps its form** (`services/file-form.ts`), for `keep_picture` too. What did not change stays letter for letter, what is new looks like its neighbours, and a new map looks like the maps that are there. So the change of a file shows what changed, and undo gives back the very same text. Before, 20 tiles were 10,000 changed lines. The maker itself still writes every value on a line of its own.
 - **One place knows what a call did** (`difference.ts`): the copy compared with the game. The same difference is sent through the `ProjectStore`, so friends get the operations a click sends, it is told in the answer, and it is kept for `undo` as `b1`, `b2`, beside the papers.
 - **`undo` takes back that call and nothing besides** (`taken-back.ts`). What came later and has nothing to do with it stays. Where the very same was changed since, or somebody needs it by now, it is refused. An undo is a piece of work as well.
 - **`only_try` says what would be there** and writes nothing.
@@ -92,7 +93,7 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 
 - **What one is shown can be sent back.** The rows of `look_at_place` are taken with their numbers and gaps, a few letters changed. What stands on the map as a wall, behind something or as somebody stays as it is, and so does a ground that has the name already: a meadow has many pictures. `paint.gjs.spec.ts` sends every map of `games/harvest` back and wants nothing to be changed.
 - **A letter nobody explained is the one that was shown.** Where it stands on two grounds, somebody moved it, and the call is refused with the question what it is.
-- **By what a thing is, not by layers** (`map-canvas.ts`). A ground goes where the map has it, else on the lowest layer, and whatever lay above it on the ground goes. A picture of several tiles stands at the height of the hero with its upper rows above them, as with the pencil of the maker, and takes away the whole of what stood there: half a tree is worse than none. A map without a layer above the hero gets one, and a sheet the map does not have yet comes with its first tile (`palette.ts`). Edges and floors are up to the planner of the engine.
+- **By what a thing is, not by layers** (`map-canvas.ts`). A ground goes where the map has it, else on the lowest layer, and whatever lay above it on the ground goes. What one sees the ground through, a fern or a fence, never goes into the cells of the lowest layer: the eraser takes a cell as a whole, and the ground would go with it. A picture of several tiles stands at the height of the hero with its upper rows above them, as with the pencil of the maker, and takes away the whole of what stood there: half a tree is worse than none. A map without a layer above the hero gets one, and a sheet the map does not have yet comes with its first tile (`palette.ts`). Edges and floors are up to the planner of the engine.
 - **A picture of several tiles is painted by its name**, `"Apple tree"`, and no two of a sheet should share one: `look_at_pictures` lists them with their size. The starter's sheet has a name for each of its 98 (`scripts/roguelike-pieces.mjs`), and people find them by it in the search, in the language of the app (`shipped-picture-names.ts`).
 - **Heights are told.** The answer names what still stands above a painted ground and what one walks behind (`painted-words.ts`), and who is in a wall now (`in-the-way.ts`).
 - **Every place is told in both ways**, `row 3-8 column 4-11 (4,3 to 11,8)`, because a model mixes them up. A place beyond the map that would be on it the other way round is asked about.
@@ -122,9 +123,12 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 
 ### How many can play, and who they are
 
-`{"change": "game", "players": 2, "heroes": {"2": "Anna"}}` makes a game for two (`who-plays.ts`). It is the row "How many can play together" and the rows of the further players on the Game page, with their operations.
+`{"change": "game", "players": 2, "heroes": {"1": "Anna", "2": "Ben"}}` makes a game for two with heroes of its own (`who-plays.ts`). It is the hero, the row "How many can play together" and the rows of the further players on the Game page, with their operations.
 
-- **A figure is said by the number of the player**, 2 to 4, and may be somebody new in the same call. `null` looks like the hero. Whom one plays alone is up to a person.
+- **A figure is said by the number of the player** and may be somebody new in the same call. `null` looks like the first, who has to be somebody.
+- **Whoever is played walks and fights as the hero before** (`ready-to-play.ts`): speed, hearts and weapon come along, unless they have their own. A person of the game walks at half the speed of a hero and has nothing to hit with, and nobody would guess that.
+- **What still means the old hero, or the new one as somebody to meet, is told** (`hero-notes.ts`): the new hero who also stands on a map, whoever waits for a talk with them, texts with the name of the old one, clothes that are not drawn for the new look. Nothing of it is changed unasked.
+- **The start stays, and so does a save**: the start flag names no figure, and what somebody has is kept by the player.
 - **Refused with the reason**: a thing, somebody who is not among the characters, a figure for a player the game is not for. A smaller number leaves the figures of the others where they are, as on the page.
 - **`play` with more than the game is for names this call**, and `look_at_game` says how many can play and who each of them is.
 - **The undo takes back settings as it does switches** (`systems-taken-back.ts`), setting by setting: what somebody else chose since stays, and the very same setting chosen anew is a refusal that names it. A system nobody had touched before the call leaves nothing in the file.
@@ -197,5 +201,5 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Painting a map that is there | landed |
 | New maps, doors both ways, rooms | landed |
 | Where a game begins, what the hero has then, and how it ends | landed (`beginning.ts`) |
-| How many can play, and who the further players are | landed (`who-plays.ts`) |
+| How many can play, and who the players are, also the first | landed (`who-plays.ts`) |
 | Names of maps and of the game, other sizes for a map, and removing one | landed (`map-edits.ts`, `sizes.ts`, `maps-that-go.ts`) |

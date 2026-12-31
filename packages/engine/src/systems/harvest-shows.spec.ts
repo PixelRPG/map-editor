@@ -80,7 +80,6 @@ const NOT_SHOWN: readonly (readonly [why: string, ...names: string[]])[] = [
     'for whoever makes the game: nobody who plays sees it',
     'field teleport.label',
     'setting item.note',
-    'setting map.floor',
     'setting map.origin',
   ],
   [
@@ -128,6 +127,13 @@ const NOT_SHOWN: readonly (readonly [why: string, ...names: string[]])[] = [
     'step change-music.soundId',
   ],
   ['whatever one throws at an enemy there does something', 'field carriable.hit=nothing'],
+  [
+    'what is loose there stands on the ground, and nothing that is stuck in it can be lifted yet',
+    'field carriable.leaves=hole',
+    'field carriable.leaves=picture',
+    'field carriable.spriteId',
+    'field carriable.spriteSetId',
+  ],
   [
     'sounds right without a choice of its own',
     'sound of hit',

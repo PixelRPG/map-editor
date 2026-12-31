@@ -116,6 +116,7 @@ export enum EngineEvent {
   MENU_LEAVE_REQUESTED = 'menu-leave-requested',
   COMPANY_WANTED = 'company-wanted',
   QUIT_REQUESTED = 'quit-requested',
+  FULL_SCREEN_REQUESTED = 'full-screen-requested',
   PLAYER_OPTIONS_CHANGED = 'player-options-changed',
   GRAPHICS_LOST = 'graphics-lost',
   GRAPHICS_RESTORED = 'graphics-restored',
@@ -729,6 +730,11 @@ export interface EngineEventMap {
    * where the host said it can (`Engine.setCanQuit`).
    */
   [EngineEvent.QUIT_REQUESTED]: Record<string, never>
+  /**
+   * The player wants the game to fill the whole screen, or not any more. Only sent
+   * where the host can do that, and it says what came of it (`Engine.setFullScreen`).
+   */
+  [EngineEvent.FULL_SCREEN_REQUESTED]: { on: boolean }
   /**
    * `playerId` picked something on the bag page of the pause menu: `row` is an
    * id of `bagRows`. `EventActionSystem` runs what the answer of an `open-bag`

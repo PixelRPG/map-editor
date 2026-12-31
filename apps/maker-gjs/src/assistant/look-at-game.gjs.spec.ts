@@ -18,7 +18,7 @@ function copyWithPot(): string {
   const folder = harvestCopy()
   const game: GameProjectData = readJson(`${folder}/game-project.json`)
   addPebble(game)
-  const components = [{ type: 'carriable', breaks: true, dropItemId: 'pebble' }]
+  const components = [{ type: 'carriable', breaks: true, dropItemId: 'pebble', leaves: 'hole' }]
   game.entityLibrary?.push({ id: 'clay-pot', name: 'Clay pot', components })
   GLib.file_set_contents(`${folder}/game-project.json`, JSON.stringify(game))
   const kitchen: MapData = readJson(`${folder}/maps/kitchen.json`)
@@ -54,12 +54,12 @@ export default async () => {
 
       await it('puts the game on one page: where each map leads, and who is there', async () => {
         const text = await look({})
-        expect(text.startsWith('harvest (Runaway Harvest): 9 maps, ')).toBe(true)
+        expect(text.startsWith('harvest (Runaway Harvest): 10 maps, ')).toBe(true)
         expect(text).toContain('The game begins on garden at 11,11. It ends with Granny at the feast at village 12,16.')
         const kitchen = lineOf(text, '- kitchen')
         expect(kitchen).toContain("(Granny's kitchen), 12x9, leads to garden; there: Mixing bowl, Oven, Shelf; ")
         expect(kitchen).toContain('at times: Granny; ')
-        expect(text.match(/^- /gm)).toHaveLength(9)
+        expect(text.match(/^- /gm)).toHaveLength(10)
         expect(text).not.toContain('NOTHING LEADS THERE')
       })
 
@@ -118,7 +118,7 @@ export default async () => {
           expect(await ask({ part: 'items', of: 'pebble' })).toContain(': is in Clay pot in kitchen.')
           const there = await ask({ part: 'things', of: 'kitchen' })
           expect(there).toContain('\nclay-pot (Clay pot), ')
-          expect(there).toContain(', breaks when thrown with pebble in it: kitchen 6,6')
+          expect(there).toContain(', breaks when thrown with pebble in it, leaves a hole where it stood: kitchen 6,6')
         },
         PATIENT,
       )

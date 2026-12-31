@@ -16,6 +16,7 @@ import {
   USE_REFUSED,
 } from './menu-words.ts'
 import { KEY_OF_VERB, KEY_WORDS, KEYS_BY_PART, keysPage } from './key-words.ts'
+import { OPTION_WORDS } from './options-words.ts'
 import { pixelAdvance } from './pixel-font.ts'
 import { SaveRefusal, type Somebody } from './save-refusal.ts'
 import { type KeyboardPart, KEYS_OF_PART } from '../utils/seats.ts'
@@ -55,6 +56,15 @@ export default async () => {
       ])
       expect(ids(pauseMenu({ keys: true, quit: true }))).toStrictEqual(['continue', 'keys', 'quit'])
       expect('details' in pauseMenu({ quit: true }).rows[0]).toBe(false)
+    })
+
+    await it('switch the whole screen on and off where the host can, before the keys and the way out', async () => {
+      const rowsOf = (fullScreen?: boolean) => pauseMenu({ options: true, keys: true, quit: true, fullScreen }).rows
+      expect(rowsOf().map(({ id }) => id)).toStrictEqual(['continue', 'options', 'keys', 'quit'])
+      expect(rowsOf(false).map(({ id }) => id)).toStrictEqual(['continue', 'options', 'full-screen', 'keys', 'quit'])
+      const { fullScreen: label, on, off } = OPTION_WORDS
+      expect(rowsOf(false)[2]).toStrictEqual({ id: 'full-screen', label, value: { text: off } })
+      expect(rowsOf(true)[2].value).toStrictEqual({ text: on })
     })
 
     await it('is a menu and no pause in a run another device leads', async () => {

@@ -25,4 +25,6 @@ export function reportSafeArea(engine: Engine): void {
   // Turning the device moves the insets to other edges.
   window.addEventListener('resize', report)
   window.screen.orientation?.addEventListener('change', report)
+  // And whoever fills the whole screen has a notch over the game that was over the bar of the browser.
+  document.addEventListener('fullscreenchange', report)
 }

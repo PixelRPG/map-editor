@@ -905,7 +905,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     if (!added?.labels.length) return
     const editor = this._editors.get(this._components.findIndex(({ type }) => type === added.type))
     // Translators: said above an ability that was just added; %s are others it needs, like “When it happens”.
-    editor?.set_description(_('This came along: %s').replace('%s', added.labels.join(', ')))
+    editor?.set_description(_('This came along: %s').replace('%s', () => added.labels.join(', ')))
   }
 
   /** Whether a question put into the action list follows the words of this thing: the list of an enemy waits for its defeat. */
@@ -1105,7 +1105,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     })
     const row = new Adw.ActionRow({
       title: _('Switched off in Game › Rules'),
-      subtitle: _('Its settings are kept, and work again once “%s” is on').replace('%s', _(facts.systemLabel)),
+      subtitle: _('Its settings are kept, and work again once “%s” is on').replace('%s', () => _(facts.systemLabel)),
       subtitleLines: 0,
     })
     row.add_prefix(new Gtk.Image({ iconName: facts.icon, valign: Gtk.Align.CENTER }))

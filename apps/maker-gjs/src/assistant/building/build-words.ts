@@ -34,6 +34,10 @@ const FIELD_OF: Readonly<Record<string, string>> = {
   collision: 'blocks',
   teleport: 'to',
   'spawn-point': 'where the hero looks',
+  movement: 'speed',
+  stats: 'hearts',
+  hurtbox: 'hearts',
+  invulnerable: 'hearts',
 }
 
 /** The same for what an item, a task or a memory is made of. */

@@ -7,6 +7,7 @@ import { gettext as _ } from 'gettext'
 
 import { discardChildren, signalsOf } from '../../utils/discard.ts'
 import { sayChosen } from '../../utils/say-chosen.ts'
+import { fillPlaceholders } from '../../utils/placeholders.ts'
 
 const NAMES: Readonly<Record<RampName, () => string>> = {
   red: () => _('Red'),
@@ -33,8 +34,9 @@ const SHADES: ReadonlyArray<() => string> = [
 /** What a colour is called: "Blue, dark". */
 export function colourWords({ name, colours }: ColourRamp, colour: Colour): string {
   const shade = SHADES[colours.indexOf(colour)]
+  if (!shade) return NAMES[name]()
   // Translators: a colour to draw with: %1$s is its name such as "Blue", %2$s how dark it is.
-  return shade ? _('%1$s, %2$s').replace('%1$s', NAMES[name]()).replace('%2$s', shade()) : NAMES[name]()
+  return fillPlaceholders(_('%1$s, %2$s'), NAMES[name](), shade())
 }
 
 class ColourFace extends Gtk.Widget {

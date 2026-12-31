@@ -153,7 +153,7 @@ export async function playToTheKing(
   await onMap()
   await seekAndFind(game)
   await game.talk('stall-merchant', 'shop-buy-candle')
-  for (const room of ['inn', 'bakery', 'town-hall']) {
+  for (const room of ['inn', 'bakery', 'bakery-cellar', 'town-hall']) {
     await game.go(room)
     await onMap()
     await game.go('village')
@@ -263,9 +263,11 @@ async function openTheGate(game: Walker): Promise<void> {
 export const DOORS: Readonly<Record<string, readonly string[]>> = {
   garden: ['kitchen', 'village'],
   kitchen: ['garden'],
-  village: ['garden', 'forest', 'inn', 'bakery', 'town-hall'],
+  village: ['garden', 'forest', 'inn', 'bakery', 'bakery-cellar', 'town-hall'],
   inn: ['village'],
+  // The slide asks first, so nobody takes it as a way.
   bakery: ['village'],
+  'bakery-cellar': ['village'],
   'town-hall': ['village'],
   forest: ['village', 'glasshouse'],
   glasshouse: ['forest', 'hall'],

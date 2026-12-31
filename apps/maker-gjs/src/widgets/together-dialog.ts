@@ -219,8 +219,8 @@ export class TogetherDialog extends Adw.Dialog {
         active: person.following,
         css_classes: ['flat'],
         tooltip_text: person.following
-          ? _('Stop following %s').replace('%s', person.name)
-          : _('Follow %s around the project').replace('%s', person.name),
+          ? _('Stop following %s').replace('%s', () => person.name)
+          : _('Follow %s around the project').replace('%s', () => person.name),
       })
       this._follows.set(person.peerId, follow)
       signalsOf(row).connect(follow, 'clicked', () => {
@@ -273,7 +273,7 @@ export class TogetherDialog extends Adw.Dialog {
         this._invite_stack.set_visible_child_name('solo')
         this._solo_hint.set_label(
           view.projectName
-            ? _('Share “%s” and a friend can edit it with you.').replace('%s', view.projectName)
+            ? _('Share “%s” and a friend can edit it with you.').replace('%s', () => view.projectName)
             : _('Open a project to share it.'),
         )
         this._start_button.set_sensitive(view.projectName != null)

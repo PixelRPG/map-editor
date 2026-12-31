@@ -458,7 +458,7 @@ It is asked in two places. A step is `WALKED_ONTO_TILE`. An arrival has no step,
 
 ## Carrying things
 
-`carrying` is switchable and owns `carriable`: whoever has it can be lifted. Its fields say whether it breaks when it is thrown, what is in it then, and what it does to an enemy it hits. The action button lifts what one faces, and throws what one has over the head; the attack button puts it down gently. `CarrySystem` decides, `CarriedLookSystem` shows it, and `services/carrying.ts` is what both a hero and a scene use.
+`carrying` is switchable and owns `carriable`: whoever has it can be lifted. Its fields say whether it breaks when it is thrown, what is in it then, what it does to an enemy it hits, and what stays behind where it stood. The action button lifts what one faces, and throws what one has over the head; the attack button puts it down gently. `CarrySystem` decides, `CarriedLookSystem` shows it, and `services/carrying.ts` is what both a hero and a scene use.
 
 **Nothing is ever lost.** Whatever happens to its hero, a thing is in one pair of hands or on a tile somebody can walk to, on its own map. That rests on two answers that everybody asks:
 
@@ -468,6 +468,17 @@ It is asked in two places. A step is `WALKED_ONTO_TILE`. An arrival has no step,
 **A carried thing is on no tile**: it has no `TileTransformComponent`, so it blocks nothing, goes off for nobody and has no word, without anybody asking whether it is carried. `CarriesComponent` on the hero holds it.
 
 **Who wins.** Whatever the button did before, it does still: "Lift" is the last word `actionWord` gives. A thing to lift that one faces wins against somebody merely beside, or a stone in a narrow way beside a sign would lock it. With something over the head only what one faces counts, or nobody could put anything down in a village. There is no swing meanwhile: the attack button puts the thing down. With no tile to throw it to, the action button puts it down too, and its word says so.
+
+**What is read can be lifted, too.** A sign or a note keeps the action button for its words, and the *attack* button lifts it (`isReadAndLifted`, `services/action-word.ts`; `liftedByOther`, `services/other-button.ts`). Over the head and where it lies later it is the same thing with the same words, and can be read again.
+
+- **Both words stand there**: "Space: Read" and "X: Lift", the second in a HUD slot of its own (`other-prompt`). A finger taps the word, so a game without a second button on the screen can do it as well. A gamepad is told the button by its place ("Left button"), because every maker gives it another name. The icon is a hand, and the sword that is on the button for whoever has something to strike with.
+- **A blow is never lost for it.** Whoever has something to strike with (`ArmedComponent`) strikes while an enemy is within four tiles, and the word goes away. Whoever has nothing lifts it all the same.
+- **Only what really is no more than words**: a dialogue without a speaker, or a list in which every step on every way only says or shows something (`onlyTalks`, `entity/only-talks.ts`). A question is no such step, for its answer is remembered. People, enemies, friends, whoever wears something, doors, shops, items, a gate that is shut and every list that changes the game stay closed. A trigger that goes off once only does not count here, or the words would be gone with the first reading.
+- **Why not the same button.** That a press after the last page lifts it was built and tried: whoever presses once more than there are pages has the sign over the head without meaning to, at every pace between 250 and 900 ms. That it is read from the front and lifted from the other sides would take the reading away in games that exist, and nobody would be told.
+
+**What stays behind** (`carriable.leaves`): nothing, a hole, or a picture of the author's own. `LeftBehindSystem` shows it on the tile the map has the thing on, as long as nothing that can be carried stands there. It lies on the ground, and one walks over it. **It follows from where the thing is**, so no save and no line knows of it, every device works it out, and it comes and goes with the thing: it is there where a pot broke, until the pot is whole again at home. A thing that is away because of its own "Only there when" was not pulled out, and leaves nothing. The hole (`services/hole-picture.ts`) is drawn in letters, with an edge that lets the ground through.
+
+An app that does not know either keeps what the file says and leaves the sign where it is; it cannot join a session or play along (`PROJECT_SNAPSHOT_VERSION` 16, `LINE_VERSION` 5).
 
 **A thrown thing is where it lands at once.** Its tile and the record change in the moment of the throw, so nobody walks in there, and a save or a door in between is never wrong. That it flies is only seen: `THING_THROWN` says who threw what and how far, and each device draws the bow and the shadow (`CarriedLookSystem`). `FliesComponent` keeps it from being lifted meanwhile. No hero, friend or person is ever hit by it.
 
@@ -502,9 +513,9 @@ Draw them without the thing, with the head where it is in the usual picture and 
 
 **By a finger** it needs no button: a tap on a stone goes there and lifts it, one on the tile in front puts it down, and one on the word that says what the button does ("Lift", "Throw", also "Talk") is that button ([A tap on the ground](runtime-modes.md#a-tap-on-the-ground)). A tap on any other tile is a way there, with the stone.
 
-**In the maker** "New thing" has "Something to carry" and "Something to break", ready to be placed, and picking it switches the system on. "Can be carried" makes any other thing one, and brings what it needs. `canBeLifted` (`entity/can-be-lifted.ts`) says of a definition what `isLiftable` says of a thing in a run. The Checkup asks it twice: what can be lifted is no wall for [its walk through the game](editor-architecture.md#can-the-game-be-finished), and what has another word for the button at all times gets a hint (`services/never-lifted.ts`), for nobody will ever lift it.
+**In the maker** "New thing" has "Something to carry" and "Something to break", ready to be placed, and picking it switches the system on. "Can be carried" makes any other thing one, and brings what it needs. `canBeLifted` (`entity/can-be-lifted.ts`) says of a definition what `isLiftable` says of a thing in a run. A picture to stay behind that nobody has picked yet is an unfinished thing there (`services/unfinished-things.ts`). The Checkup asks `canBeLifted` twice: what can be lifted is no wall for [its walk through the game](editor-architecture.md#can-the-game-be-finished), and what has another word for the button at all times gets a hint (`services/never-lifted.ts`), for nobody will ever lift it.
 
-Specs: `engine/carry-in-a-run.spec.ts` and `engine/throw-at-an-enemy.spec.ts`; `engine/carry-over-a-line.spec.ts` (whole engines, and `carryOverALine` at random over a line that loses messages); `engine/carry-at-random.spec.ts` holds the rule at the top against two and three who do whatever comes to their mind, pots with something in them among the things and an enemy between them, more of it at night (`node scripts/random-games.mjs carryThree 1-200`).
+Specs: `engine/carry-in-a-run.spec.ts`, `engine/read-and-lift.spec.ts`, `engine/left-behind-in-a-run.spec.ts` and `engine/throw-at-an-enemy.spec.ts`; `engine/carry-over-a-line.spec.ts` (whole engines, and `carryOverALine` at random over a line that loses messages); `engine/carry-at-random.spec.ts` holds the rule at the top against two and three who do whatever comes to their mind, pots with something in them and signs that leave a hole among the things and an enemy between them, more of it at night (`node scripts/random-games.mjs carryThree 1-200`).
 
 ## HUD slots
 
@@ -546,7 +557,7 @@ declares `tasks`.
   one picture, that of the buyer during a sale only. That covers
   a new game and a door as well as a purchase. Without `economy` there is no counter, even if actions
   give gold.
-- **`core` writes `prompt`** (`ActionPromptSystem`): the word for what the action button would do now. It stands beside that thing (`near: true`).
+- **`core` writes `prompt`** (`ActionPromptSystem`): the word for what the action button would do now. It stands beside that thing (`near: true`). `other-prompt` does the same for the attack button, before [what is read and can be lifted](#carrying-things).
   It asks `actionTargets` (`services/action-target.ts`), the question `TriggerSystem` fires by, so the word and
   the press never disagree. It looks again when the hero steps or turns (`PLAYER_FACING_CHANGED`), a
   thing comes, goes, moves, is used up or swaps its list, the controls are taken or given back, a run

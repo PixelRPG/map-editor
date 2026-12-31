@@ -48,6 +48,7 @@ export default async () => {
         'Action hint',
         'Walking hint',
         'Fighting hint',
+        'Lifting hint',
       ])
       expect(rows.width() <= 336).toBe(true)
     })
@@ -64,6 +65,7 @@ export default async () => {
         ['Action hint', 'Beside the thing', false],
         ['Walking hint', 'Bottom middle', false],
         ['Fighting hint', 'Bottom middle', false],
+        ['Lifting hint', 'Beside the thing', false],
       ])
       expect(rows.reset().visible).toBe(true)
       rows.show({ gameSystems: EVERYTHING })

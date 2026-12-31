@@ -34,7 +34,8 @@ user_pref('datareporting.policy.dataSubmissionEnabled', false);
 user_pref('app.update.disabledForTesting', true);
 `,
       )
-      return ['--headless', '--no-remote', '--profile', profile, '--remote-debugging-port=0', 'about:blank']
+      // Not `about:blank`: there the address line keeps the focus, and a page without it gets no full screen.
+      return ['--headless', '--no-remote', '--profile', profile, '--remote-debugging-port=0', 'data:text/html,']
     },
     /WebDriver BiDi listening on (ws:\S+)/,
     through,

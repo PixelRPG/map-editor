@@ -134,6 +134,7 @@ msgstr "%1$s ↔ %2$s"
 msgid "%1$s, %2$s"
 msgstr "%1$s, %2$s"
 
+#. Translators: where a thing is, to tell two of the same name apart; %1$s is the map, %2$s and %3$s count tiles from the left and the top.
 #, javascript-format
 msgid "%1$s, at %2$s, %3$s"
 msgstr "%1$s, bei %2$s, %3$s"
@@ -1028,6 +1029,9 @@ msgstr "Ein Freund geht nach Hause"
 msgid "A ground brush paints a whole area. You draw where it goes, and the edges and corners pick themselves."
 msgstr "Ein Boden-Pinsel malt eine ganze Fläche. Du zeichnest, wohin er soll, und Kanten und Ecken ergeben sich von selbst."
 
+msgid "A hole"
+msgstr "Ein Loch"
+
 msgid "A key"
 msgstr "Ein Schlüssel"
 
@@ -1066,6 +1070,9 @@ msgstr "Eine Zahl"
 
 msgid "A person who talks to your hero and can walk around."
 msgstr "Eine Person, die mit deiner Spielfigur spricht und herumlaufen kann."
+
+msgid "A picture of your own"
+msgstr "Ein eigenes Bild"
 
 msgid "A piece cannot be bigger than this."
 msgstr "Größer kann ein Stück nicht sein."
@@ -4123,6 +4130,14 @@ msgstr "Liegt zum Aufheben da"
 msgid "Lies there to pick up, on %s"
 msgstr "Liegt zum Aufheben da, auf %s"
 
+#. Translators: the word of the game beside a thing the hero can pick up and carry.
+msgid "Lift"
+msgstr "Hochheben"
+
+#. Translators: what the game says beside a sign that the hero can also pull out and carry.
+msgid "Lifting hint"
+msgstr "Hinweis zum Hochheben"
+
 msgid "Light"
 msgstr "Hell"
 
@@ -5068,6 +5083,9 @@ msgstr "Notiz (nur du siehst sie)"
 
 msgid "Note for the player"
 msgstr "Hinweis im Spiel"
+
+msgid "Nothing"
+msgstr "Nichts"
 
 msgid "Nothing after this happens"
 msgstr "Danach passiert nichts mehr"
@@ -8683,6 +8701,9 @@ msgstr "Was soll sich das Spiel merken?"
 msgid "What should we call you?"
 msgstr "Wie sollen wir dich nennen?"
 
+msgid "What stays behind"
+msgstr "Was zurückbleibt"
+
 msgid "What the hero got"
 msgstr "Was die Spielfigur bekommt"
 
@@ -8928,6 +8949,9 @@ msgstr "Hier fängt deine Spielfigur auf einer Karte an."
 
 msgid "Which item is it?"
 msgstr "Welcher Gegenstand ist es?"
+
+msgid "Which picture"
+msgstr "Welches Bild"
 
 msgid "White archway"
 msgstr "Weißer Torbogen"
@@ -9329,8 +9353,8 @@ msgstr "Deine Spielfigur gibt %1$s× %2$s ab"
 msgid "Your hero goes through it to another place."
 msgstr "Deine Spielfigur geht hindurch an einen anderen Ort."
 
-msgid "Your hero lifts it with the button, and throws it with the next press."
-msgstr "Deine Spielfigur hebt es mit der Taste hoch und wirft es beim nächsten Druck."
+msgid "Your hero lifts it with the button, and throws it with the next press. What can be read is lifted with the other button."
+msgstr "Deine Spielfigur hebt es mit der Taste hoch und wirft es beim nächsten Druck. Was man lesen kann, hebt sie mit der anderen Taste hoch."
 
 msgid "Your hero lifts it, carries it and throws it."
 msgstr "Deine Spielfigur hebt es hoch, trägt es und wirft es."

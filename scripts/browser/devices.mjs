@@ -6,7 +6,7 @@
 import { join } from 'node:path'
 import { openGjs } from './gjs.mjs'
 import { GAME } from './harvest-child.mjs'
-import { until } from './player.mjs'
+import { stayInWindow, until } from './player.mjs'
 import { wait } from './wire.mjs'
 
 export const SIZE = { width: 640, height: 360 }
@@ -243,6 +243,7 @@ export async function openPage(open, url, who, options = {}) {
 
 /** After the page was opened, and each time it was loaded again. */
 export async function prepare(page) {
+  await stayInWindow(page)
   await until(page, 'the title page', ({ menu }) => menu?.rows.includes('new-game'))
   await page.evaluate(`import('/line.js').then((line) => { globalThis.line = line; return true })`)
   await page.evaluate(SETUP)

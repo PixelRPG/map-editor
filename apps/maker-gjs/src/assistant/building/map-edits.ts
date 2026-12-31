@@ -61,7 +61,9 @@ export function changeWhole(kind: 'map' | 'game', name: string, asked: Asked, wo
   }
   if (asked.has('players')) faults.try(() => setPlayers(asked, draft.data))
   faults.end()
-  return () => setHeroes(asked, names)
+  const { entityLibrary, playerActorId } = draft.data
+  const hero = entityLibrary?.find(({ id }) => id === playerActorId)
+  return () => setHeroes(asked, names, hero)
 }
 
 function giveName(mapId: string | null, asked: Asked, { names }: Work): void {

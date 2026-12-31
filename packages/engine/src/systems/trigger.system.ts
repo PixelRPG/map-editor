@@ -30,7 +30,7 @@ import { whose } from '../services/hero-arrival.ts'
 import { heroNear } from '../services/hero-near.ts'
 import { heroOf, isHeroOn, sitsOut } from '../services/heroes.ts'
 import { actionTargets } from '../services/action-target.ts'
-import { isLiftable } from '../services/action-word.ts'
+import { isLiftable, isReadAndLifted } from '../services/action-word.ts'
 import { triggerAt } from '../services/trigger-at.ts'
 import { wentOffOn } from '../services/went-off.ts'
 import { whenWorldTurns } from '../services/runtime-mode.ts'
@@ -406,8 +406,8 @@ export class TriggerSystem extends System {
 
   /** `playerId` = who set it off; nobody for what begins by itself. */
   private fire(entity: Entity, trigger: TriggerComponent, by: FireReason, playerId?: string): void {
-    // What was lifted once has to be lifted again, or it is in the way for good.
-    const once = trigger.once && !isLiftable(entity)
+    // What was lifted once has to be lifted again, or it is in the way for good. What was read, too.
+    const once = trigger.once && !isLiftable(entity) && !isReadAndLifted(entity)
     if (once && !entity.has(TriggerFiredComponent)) {
       entity.addComponent(new TriggerFiredComponent())
     }

@@ -452,6 +452,8 @@ No step gets any time. `paused-run.spec.ts` names the table's systems and fails 
 | a question with a way out | leave it; nothing while its text is still being written | leave it |
 | anything else | pause | stop the run |
 
+A browser keeps the `Escape` that leaves its full screen to itself, so that press does nothing here, and the next one does.
+
 **`P` pauses and goes on**, in both hosts and whatever is on screen, like the controller's start button; the controller's B never begins a pause. In the maker `Escape` is "back", which has to lead out of the run by one press, so it does not pause there. A key that works the same everywhere is learned once. It counts when it goes down (`isPauseTapped`), so a held `P` asks once, and `Ctrl`+`P` is not a pause. It does nothing on the title page, after a defeat or at the end of a story: those pages are not the player's pause. In the maker the game hears it itself; `win.pause` has the same key for a run whose focus is on a button beside the game, and gives the focus back to it. An open text field keeps the letter.
 
 **Where the player finds the key:** under "Continue" on the pause page, unless the screen has been touched, and in the maker's list of shortcuts.
@@ -468,6 +470,7 @@ No step gets any time. `paused-run.spec.ts` names the table's systems and fails 
 | Load | the host has a store, not for a guest | opens `loadPage`, the same cards with the autosave. Picking one asks first (`loadOverPage`), and says when the game was last saved: what came after is lost. A test run in the maker (`SaveStore.isForTestRun`) has nothing to lose and loads at once |
 | Somebody plays along, or Who plays while there are several | the game is for more than one ([`players`](#coming-and-going)) | opens the way in, or the page of everybody who plays |
 | Options | always, since the size of the letters can be set in every game | opens [`optionsPage`](#options) |
+| Full screen, On or Off | the host said whether the game fills the screen (`Engine.setFullScreen`), which only [the browser](#the-whole-screen-in-a-browser) does | `FULL_SCREEN_REQUESTED { on }`. The row changes when the host says so, not when it is picked |
 | Quit | the game was opened on its title page, or the host said it can end a run (`Engine.setCanQuit`) | opens the question `quitMenu` |
 
 **Quitting asks once.** The question begins on "Keep playing", which goes on with the run, and so do cancel and the start button. It is the lowest row, where "Quit" was on the page below, so a second tap in the same place ends nothing. What "Quit" does follows from how the run was begun (`leaveRun`, `services/run-home.ts`): a game that was opened on its title page goes back there with `TITLE_REQUESTED`, any other emits `QUIT_REQUESTED`. The host then ends the run the way it ends every run, and the engine leaves nothing behind that a stop would not. In the maker that is `win.play` going to false, like Stop and back, once GTK has drawn the frame: the engine steps inside the canvas's `render`, and a widget that becomes visible there would be drawn before it was laid out. A run is this participant's own, so a guest who quits stops nobody else's. A page in a browser has nowhere to go to and never says it can, so there only the title page is a way out.
@@ -608,6 +611,21 @@ It makes every box, menu, counter, hint and button of the game half as large aga
 **On a phone it is on from the start**, in a game on a web page and for a guest from a browser: a touchscreen whose shorter side has less than 600 CSS pixels (`isPhone` in `apps/game-browser`). That counts only until somebody has chosen, and a choice is never overruled (`unchosen` of `StoragePlayerOptions`). The maker does not do so. A row is at least 48 CSS pixels high for the finger, so of the six rows of the pause menu all are there on a phone held upright. Held sideways, at 640 × 360, four are, and an arrow says that there are more; with small letters all six just fit.
 
 Specs: `services/player-options.spec.ts`, `services/options-menu.spec.ts`, `engine/options-in-a-run.spec.ts`.
+
+## The whole screen in a browser
+
+A game in a browser fills the screen, alone and for somebody who [plays along](collaboration-and-multiplayer.md#coming-in-with-a-browser). A browser does that only in the moment of a tap, a click or a key, so:
+
+- **The tap that begins the game takes it there**: New game or Continue on the title page, "Knock" or "Keep playing" of somebody who plays along. Nobody is asked, and nothing is waited for before.
+- **Where there was no such tap, the page asks** (`full-screen-ask.ts`), with a large button and a smaller one to play without: a game without a title page before it begins, and the page of a guest that was loaded anew by itself. There the way back into the run goes on behind the question, so nobody waits and the place is kept. The same card comes when the browser refused, and a run that has begun meanwhile stands still behind it. When even its button is refused, the page does not ask again.
+- **Leaving is a No**, however it was done (the row, `Escape`, a swipe), and so is the smaller button. It counts as long as the tab is open, also after a reload (`sessionStorage`); then neither a tap nor a question brings it back, only the row in the pause menu. That the page went away is no No.
+- **Nothing is asked or offered where it makes no sense**: the browser cannot do it, the page was started from the home screen, or it fills the screen already.
+
+It works on a page over plain `http`, as a guest has it: the Fullscreen standard asks for no secure context, and neither do Chromium, Firefox and WebKit. **On an iPhone no page can do it**, in any browser; only one that was put on the home screen has no bars around it, and that would be a step of its own (`TODO.md`). There is no row and no question there. **A gamepad** is no gesture for any browser: New game by gamepad is refused, the card says what the browser needs, and a button on the gamepad plays on without.
+
+The engine knows only the row and the event. `full-screen.ts` of `apps/game-browser` is the one place that knows about the browser. The maker never says that it can fill the screen, so its test run has no such row.
+
+Specs: `full-screen.spec.ts` and `full-screen-ask.spec.ts` with a page that is stood in for, `engine/options-in-a-run.spec.ts` for the row; in real browsers `scripts/play-in-browser.mjs` and `scripts/play-from-browser.mjs`.
 
 ## The title page
 

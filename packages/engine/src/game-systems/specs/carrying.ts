@@ -1,8 +1,11 @@
 import { carriableSpec } from '../../entity/specs/carriable.ts'
+import { OTHER_PROMPT_SLOT } from '../../systems/action-prompt.system.ts'
 import { BrokenLookSystem } from '../../systems/broken-look.system.ts'
 import { CarriedLookSystem } from '../../systems/carried-look.system.ts'
 import { CarrySystem } from '../../systems/carry.system.ts'
+import { LeftBehindSystem } from '../../systems/left-behind.system.ts'
 import { N_ } from '../../utils/i18n.ts'
+import { MAX_SEATS } from '../../utils/seats.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
 
 /**
@@ -23,6 +26,18 @@ export const carryingGameSystem: GameSystemSpec = {
   },
   components: [carriableSpec],
   reads: {},
+  // Written by the prompt of `core`, which knows what is in reach. Only here is there anything to say in it.
+  hud: [
+    {
+      id: OTHER_PROMPT_SLOT,
+      kind: 'prompt',
+      icon: 'action',
+      anchor: 'bottom',
+      order: 3,
+      near: true,
+      copies: MAX_SEATS,
+    },
+  ],
   templates: [
     {
       id: 'carriable',
@@ -53,5 +68,6 @@ export const carryingGameSystem: GameSystemSpec = {
     new CarrySystem(ctx),
     new CarriedLookSystem(ctx.mapResource, ctx.events, ctx.reducedMotion),
     new BrokenLookSystem(ctx.events, ctx.reducedMotion),
+    new LeftBehindSystem(ctx),
   ],
 }

@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { openChrome } from '../browser/chrome.mjs'
 import { openFirefox } from '../browser/firefox.mjs'
+import { stayInWindow } from '../browser/player.mjs'
 import { serveGame } from '../serve-game.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -236,6 +237,8 @@ async function measure(browser, name, game) {
   try {
     // A window that nobody looks at loses the focus, and the game pauses then.
     await page.command?.('Emulation.setFocusEmulationEnabled', { enabled: true })
+    // It presses keys of its own making, which no browser takes for a person's.
+    await stayInWindow(page)
     await until(page, 'the document', 'document.body')
     await profiled(page, `${browser}-${name}-open`, async () => {
       await page.evaluate(WATCH)

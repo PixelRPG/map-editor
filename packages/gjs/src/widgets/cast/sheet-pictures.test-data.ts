@@ -110,6 +110,16 @@ export function shippedPicture(path: string): SheetPicture {
   return decodePng(readFileSync(`${GAMES}${path}`), path)
 }
 
+/**
+ * Houses with windows and stones of half a tile, where 8 px fits almost as well
+ * as 16. Only the rows of the houses: what the sheet of the village gets below them makes it a clear case.
+ */
+export function houses(): SheetPicture {
+  const { data, width } = shippedPicture('harvest/spritesets/village.png')
+  const height = 10 * 16
+  return { data: data.subarray(0, width * height * 4), width, height }
+}
+
 /** Just enough PNG for the shipped pictures: 8 bit, RGBA or palette, not interlaced. */
 function decodePng(png: Uint8Array, name: string): SheetPicture {
   const view = new DataView(png.buffer, png.byteOffset, png.byteLength)

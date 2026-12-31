@@ -1349,7 +1349,6 @@
         { "x": 11, "y": 10, "spriteId": 202, "spriteSetId": "village" },
         { "x": 9, "y": 10, "spriteId": 202, "spriteSetId": "village" },
         { "x": 18, "y": 10, "spriteId": 204, "spriteSetId": "village" },
-        { "x": 25, "y": 10, "spriteId": 204, "spriteSetId": "village" },
         { "x": 0, "y": 11, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 1, "y": 11, "spriteId": 191, "spriteSetId": "garden" },
         { "x": 0, "y": 12, "spriteId": 216, "spriteSetId": "garden" },
@@ -1508,8 +1507,6 @@
         { "x": 28, "y": 8, "spriteSetId": "garden", "spriteId": 217 },
         { "x": 32, "y": 8, "spriteSetId": "garden", "spriteId": 218 },
         { "x": 33, "y": 8, "spriteSetId": "garden", "spriteId": 219 },
-        { "x": 25, "y": 9, "spriteSetId": "garden", "spriteId": 220 },
-        { "x": 26, "y": 9, "spriteSetId": "garden", "spriteId": 221 },
         { "x": 28, "y": 9, "spriteSetId": "garden", "spriteId": 191 },
         { "x": 31, "y": 9, "spriteSetId": "garden", "spriteId": 220 },
         { "x": 32, "y": 9, "spriteSetId": "garden", "spriteId": 221 },
@@ -1537,7 +1534,9 @@
         { "x": 30, "y": 23, "spriteSetId": "garden", "spriteId": 218 },
         { "x": 31, "y": 23, "spriteSetId": "garden", "spriteId": 219 },
         { "x": 29, "y": 21, "spriteSetId": "forest", "spriteId": 209 },
-        { "x": 29, "y": 7, "spriteSetId": "forest", "spriteId": 209 }
+        { "x": 29, "y": 7, "spriteSetId": "forest", "spriteId": 209 },
+        { "x": 25, "y": 9, "spriteSetId": "village", "spriteId": 363, "solid": false },
+        { "x": 24, "y": 10, "spriteSetId": "village", "spriteId": 204 }
       ]
     },
     {
@@ -1803,12 +1802,8 @@
         { "x": 27, "y": 6, "spriteSetId": "garden", "spriteId": 197 },
         { "x": 32, "y": 6, "spriteSetId": "garden", "spriteId": 170 },
         { "x": 33, "y": 6, "spriteSetId": "garden", "spriteId": 171 },
-        { "x": 25, "y": 7, "spriteSetId": "garden", "spriteId": 172 },
-        { "x": 26, "y": 7, "spriteSetId": "garden", "spriteId": 173 },
         { "x": 32, "y": 7, "spriteSetId": "garden", "spriteId": 194 },
         { "x": 33, "y": 7, "spriteSetId": "garden", "spriteId": 195 },
-        { "x": 25, "y": 8, "spriteSetId": "garden", "spriteId": 196 },
-        { "x": 26, "y": 8, "spriteSetId": "garden", "spriteId": 197 },
         { "x": 27, "y": 8, "spriteSetId": "garden", "spriteId": 172 },
         { "x": 28, "y": 8, "spriteSetId": "garden", "spriteId": 173 },
         { "x": 30, "y": 8, "spriteSetId": "garden", "spriteId": 168 },
@@ -1834,7 +1829,8 @@
         { "x": 30, "y": 21, "spriteSetId": "garden", "spriteId": 170 },
         { "x": 31, "y": 21, "spriteSetId": "garden", "spriteId": 171 },
         { "x": 30, "y": 22, "spriteSetId": "garden", "spriteId": 194 },
-        { "x": 31, "y": 22, "spriteSetId": "garden", "spriteId": 195 }
+        { "x": 31, "y": 22, "spriteSetId": "garden", "spriteId": 195 },
+        { "x": 25, "y": 8, "spriteSetId": "village", "spriteId": 331 }
       ]
     },
     {
@@ -1883,6 +1879,36 @@
     }
   ],
   "objectPlacements": [
+    {
+      "id": "p-cellar-way-down",
+      "layerId": "layer_things",
+      "tileX": 25,
+      "tileY": 9,
+      "inline": {
+        "id": "p-cellar-way-down",
+        "name": "Bakery cellar",
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "bakery-cellar",
+            "targetTileX": 7,
+            "targetTileY": 3,
+            "facing": "down"
+          }
+        ],
+        "names": {
+          "de": "Keller der Bäckerei"
+        },
+        "editorData": {
+          "template": "teleport",
+          "icon": "mail-forward-symbolic"
+        }
+      }
+    },
     {
       "id": "p-mayor",
       "layerId": "layer_things",

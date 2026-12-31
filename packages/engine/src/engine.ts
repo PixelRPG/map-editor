@@ -87,6 +87,7 @@ import { looksOn } from './services/looks-on.ts'
 import { areHandsTaken, isMenuOverRun } from './services/menu-state.ts'
 import { pauseRun, resumeRun } from './services/run-pause.ts'
 import { setCoveredAreas } from './services/covered-areas.ts'
+import { setFullScreen } from './services/host-full-screen.ts'
 import { setCanQuit } from './services/host-quit.ts'
 import { tileHistoryOf } from './services/tile-history.ts'
 import type { UiRect } from './services/ui-anchor.ts'
@@ -758,6 +759,15 @@ export class Engine {
    */
   setCanQuit(canQuit: boolean): void {
     setCanQuit(this.excalibur, canQuit)
+  }
+
+  /**
+   * Say whether the game fills the whole screen, each time that changes. The
+   * pause menu has a row for it then, and `FULL_SCREEN_REQUESTED` asks the host.
+   * `undefined`, as before the first call: nobody can change it here, and there is no row.
+   */
+  setFullScreen(isOn: boolean | undefined): void {
+    setFullScreen(this.excalibur, isOn)
   }
 
   // ──────────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-import type { ActionData, GameProjectData, MapData } from '@pixelrpg/engine'
+import type { ActionData, ComponentData, GameProjectData, MapData } from '@pixelrpg/engine'
 
 import type { CheckupLink } from './game-checkup.model.ts'
 import { firstStep, ownValues } from './link-row.ts'
@@ -33,7 +33,8 @@ export function unfinishedThings(input: UnfinishedInput): UnfinishedThing[] {
       lists,
       (action) => hasOpenChoice(ownValues(action)) || goesNowhere(action) || lacksPicture(action),
     )
-    if (!step && !components.some((component) => LISTED.has(component.type) && hasOpenChoice(component))) return []
+    if (!step && !components.some((one) => lacksOwnPicture(one) || (LISTED.has(one.type) && hasOpenChoice(one))))
+      return []
     const { ownerName, mapName, link } = ownerOf(place)
     return [
       {
@@ -48,7 +49,13 @@ export function unfinishedThings(input: UnfinishedInput): UnfinishedThing[] {
 /** A step that shows a picture somebody still has to pick, and does nothing until then. */
 const lacksPicture = (action: ActionData): boolean =>
   (action.type === 'leave-trace' || (action.type === 'show-sign' && action.sign === 'own')) &&
-  (!action.spriteSetId || action.spriteId === undefined)
+  isOpen(action.spriteSetId, action.spriteId)
+
+/** The same for what stays behind a thing somebody takes away. */
+const lacksOwnPicture = (component: ComponentData): boolean =>
+  component.type === 'carriable' && component.leaves === 'picture' && isOpen(component.spriteSetId, component.spriteId)
+
+const isOpen = (spriteSetId: unknown, spriteId: unknown): boolean => !spriteSetId || spriteId === undefined
 
 /**
  * What of a library entry somebody can meet. An empty chest that is filled at

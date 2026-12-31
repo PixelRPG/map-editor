@@ -84,12 +84,12 @@ export default async () => {
           const project = projectIn(folder)
           const change = 'game'
           expect(await refused(bench, { change, players: 5 })).toContain('players has to be from 1 to 4, not 5.')
-          const heroes = { 1: 'Mayor', 2: 'Chest', 3: 'Mayor', 5: 'Mayor' }
+          const heroes = { 1: null, 2: 'Chest', 3: 'Mayor', 5: 'Mayor' }
           expect((await refused(bench, { change, heroes })).split('\n')).toStrictEqual([
-            'changes[0].heroes.1: the first player is the hero, whom a person chooses in the maker',
+            'changes[0].heroes.1: somebody has to be the first; null is for the others',
             'changes[0].heroes.2: "Chest" is a thing, and one can only play a person',
             'changes[0].heroes.3: this game is for 1 to 2. Say "players": 3 as well',
-            'changes[0].heroes.5: expected the number of a player, 2 to 4',
+            'changes[0].heroes.5: expected the number of a player, 1 to 4',
             'Nothing was changed.',
           ])
           expect(await refused(bench, { change, heroes: { 2: 'Mayr' } })).toContain('there is no person "Mayr"')
@@ -100,6 +100,60 @@ export default async () => {
           expect(await refused(bench, { change, players: 2 })).toContain('It is like that already.')
           expect(await refused(bench, { change: 'Baker', players: 2 })).toContain('no person has that')
           expect(await refused(bench, { change: 'Garden', players: 2 })).toContain('a map takes: name, size')
+          expect(projectIn(folder)).toStrictEqual(project)
+        },
+        PATIENT,
+      )
+
+      await it(
+        'begins a game with a hero of its own, in the place of the one that was there',
+        async () => {
+          const folder = templateCopy('blank-starter')
+          const bench = await benchAt(folder)
+          const project = projectIn(folder)
+          const text = await built(
+            bench,
+            { change: 'game', heroes: { 1: 'Anna' } },
+            { person: 'Anna', looks: 'people-merchant', at: ['blank-scene', 4, 4] },
+            { remove: 'Hero' },
+          )
+          expect(text).toContain('Changed: the hero is Anna now.\nGone: Hero (person).')
+          expect(text).toContain('\nAnna also stands at blank-scene 4,4, so one meets Anna there.')
+          expect(text).toContain('\nNext: play {"do":["look"]}')
+          const now = projectIn(folder)
+          expect(now.playerActorId).toBe('anna')
+          const anna = now.entityLibrary?.find(({ id }) => id === 'anna')
+          expect(anna?.components.find(({ type }) => type === 'movement')?.tilesPerSec).toBe(6)
+          expect(await lookAt(bench)).toContain('\nWho plays: anna. For one player. ')
+          await undo(bench, 'b1')
+          const inOrder = ({ entityLibrary = [], ...rest }: GameProjectData) => [
+            rest,
+            entityLibrary.toSorted((a, b) => a.id.localeCompare(b.id)),
+          ]
+          expect(inOrder(projectIn(folder))).toStrictEqual(inOrder(project))
+        },
+        PATIENT,
+      )
+
+      await it(
+        'gives another hero what a hero has, goes on from a moment of before, and says who still means the old one',
+        async () => {
+          const folder = harvestCopy()
+          const bench = await benchAt(folder)
+          const project = projectIn(folder)
+          await callTool(bench, 'play', { do: ['take Lost spoon'] })
+          const text = await built(bench, { change: 'game', heroes: { 1: 'Mayor' } })
+          expect(text).toContain('the hero is Mayor now · Mayor (person): hearts, weapon.')
+          expect(text).toContain('\nPotato on guard in town-hall waits for something with Mayor, whom one plays now.')
+          expect(text).toContain('\n"Child" is still named by Owl in forest. Is that the hero?')
+          expect(text).toContain('\nNot to be seen on Mayor, who can wear it: apron.')
+          expect(text).toContain('The Checkup finds nothing new.\nNext: play {"do":["look"]}')
+          const { text: played } = await callTool(bench, 'play', { from: 'm1', do: ['look'] })
+          expect(played).toContain('\nNow: garden 22,17, looks right; has Big spoon; gold 0; hearts 3 of 3.')
+          await built(bench, { change: 'game', heroes: { 1: 'Baker' } })
+          expect((await undo(bench, 'b1')).text).toContain('who the hero is')
+          await undo(bench, 'b2')
+          await undo(bench, 'b1')
           expect(projectIn(folder)).toStrictEqual(project)
         },
         PATIENT,

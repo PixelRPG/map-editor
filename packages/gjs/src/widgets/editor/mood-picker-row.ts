@@ -79,7 +79,7 @@ export function moodPickerRow(options: MoodPickerOptions, stored?: string | null
   const describe = (choice: string) => {
     const word = _(MOOD_WORDS[seen(choice)])
     // Translators: what an area looks like that has no mood of its own; %s is a mood, such as "Night".
-    const line = choice === '' && ofZone ? _('Same as the map: %s').replace('%s', word) : word
+    const line = choice === '' && ofZone ? _('Same as the map: %s').replace('%s', () => word) : word
     // The mood stays in the file while moods are off, so say why a run does not show it.
     const hidden = seen(choice) !== 'clear' && !moodsOn(options.map()?.resource.data)
     return hidden ? `${line}\n${_('Moods are off in this game')}` : line

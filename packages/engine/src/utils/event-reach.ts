@@ -26,6 +26,7 @@ export const REACH = {
   [EngineEvent.GRAPHICS_RESTORED]: 'run',
   [EngineEvent.PLAYER_OPTIONS_CHANGED]: 'run',
   [EngineEvent.UI_SKIN_CHANGED]: 'run',
+  [EngineEvent.FULL_SCREEN_REQUESTED]: 'run',
   // Of the map that stands now; its own systems save after a door.
   [EngineEvent.MAP_LOADED]: 'map',
 

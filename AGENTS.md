@@ -120,6 +120,7 @@ refs: https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/css-variables
   - `check:chrome-stages`
   - `check:number-rows`
   - `check:dialogs`
+  - `check:filled-texts` (what goes into a `%s` is a function, or `$&` in a name would be read as a pattern; several values: `fillPlaceholders` from `@pixelrpg/gjs/placeholders`)
   - `check:browser-imports` (drawing + engine + game-browser import nothing of GJS or Node)
   - `check:command-circle` (a file a command imports takes the one `*.command.ts`, never `commands/index.ts`)
   - `check:run-questions` (nobody names `RuntimeModeComponent` or `EditorModeComponent`: ask `isWorldAlive`, `isPlayedHere` or `areToolsHere` from `services/runtime-mode.ts`, whichever you mean)

@@ -36,7 +36,8 @@ interface Listed {
 
 const HOLDS: Readonly<Record<FlagKind, string>> = { 'yes-no': 'yes or no', number: 'a number', text: 'a word' }
 
-const inWords = (text: LocalizedText): string[] => (typeof text === 'string' ? [text] : Object.values(text))
+/** A text in each language it has. */
+export const inWords = (text: LocalizedText): string[] => (typeof text === 'string' ? [text] : Object.values(text))
 const byName = ({ id, name = '', names = {} }: Named & { id: string }): Listed => ({
   id,
   called: [...new Set([name, ...Object.values(names)])].filter((one) => one !== ''),

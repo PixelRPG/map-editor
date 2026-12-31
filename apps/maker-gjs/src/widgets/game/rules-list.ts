@@ -156,12 +156,12 @@ function ruleSubtitle(rule: GameRuleRow): string {
     lines.push(
       rule.addsMore > 0
         ? ngettext('Adds: %s and %d more', 'Adds: %s and %d more', rule.addsMore)
-            .replace('%s', names)
             .replace('%d', String(rule.addsMore))
-        : _('Adds: %s').replace('%s', names),
+            .replace('%s', () => names)
+        : _('Adds: %s').replace('%s', () => names),
     )
   }
   if (rule.neededBy.length > 0)
-    lines.push(_('Needed by %s').replace('%s', rule.neededBy.map((name) => _(name)).join(', ')))
+    lines.push(_('Needed by %s').replace('%s', () => rule.neededBy.map((name) => _(name)).join(', ')))
   return lines.join('\n')
 }

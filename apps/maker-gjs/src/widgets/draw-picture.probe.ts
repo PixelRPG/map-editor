@@ -416,11 +416,11 @@ export async function drawOnItem() {
   const { window, parts } = game
   game.act('mode', 'game')
   game.act('game-section', 'items')
-  parts._game_view.editItem('lantern')
+  parts._game_view.editItem('sugar')
   settle()
   const store = parts._projectStore
   const form = window.get_visible_dialog() as Adw.Dialog
-  const place = { spriteSetId: 'kitchen', spriteId: 94 }
+  const place = { spriteSetId: 'kitchen', spriteId: 93 }
   const colours = () => {
     const now = store.pictures.read(place)
     return now && [1, 2, 3].map((x) => colourAt(now, x, 0))
@@ -487,15 +487,15 @@ const labelWith = (root: Gtk.Widget, words: string) =>
 
 /** Two items with the same picture. Draw on it from the form of one: nowhere after all, everywhere, and only there. */
 export async function drawWhere() {
-  const lantern = { spriteSetId: 'kitchen', spriteId: 94 }
+  const sugar = { spriteSetId: 'kitchen', spriteId: 93 }
   const twins = (project: GameProjectData) => {
-    for (const item of project.items ?? []) if (item.id === 'flour') item.icon = { ...lantern }
+    for (const item of project.items ?? []) if (item.id === 'flour') item.icon = { ...sugar }
   }
   const game = await openGame(undefined, twins, false)
   const { window, parts } = game
   game.act('mode', 'game')
   game.act('game-section', 'items')
-  parts._game_view.editItem('lantern')
+  parts._game_view.editItem('sugar')
   settle()
   const store = parts._projectStore
   const form = window.get_visible_dialog() as Adw.Dialog
@@ -526,12 +526,12 @@ export async function drawWhere() {
   await drawAt((await answer('Only here')).page, 2)
   const { spriteSetId, spriteId } = _itemDialog.draft()
   const own = { spriteSetId, spriteId }
-  const dots = (place: typeof lantern) => {
+  const dots = (place: typeof sugar) => {
     const picture = store.pictures.read(place)
     return picture && [1, 2].map((x) => colourAt(picture, x, 0))
   }
   const names = store.resource?.spriteSets.get('kitchen')?.data?.sprites.find(({ id }) => id === spriteId)?.name
-  const report = { body, isCopy: spriteId !== lantern.spriteId, names, both: dots(lantern), own: dots(own) }
+  const report = { body, isCopy: spriteId !== sugar.spriteId, names, both: dots(sugar), own: dots(own) }
   game.close()
   return report
 }

@@ -35,9 +35,11 @@ export interface HudLine {
   readonly players?: readonly number[]
 }
 
-/** The words of a prompt where several play: a line for each who has words of their own. */
+/** The words of a prompt with more to say than one word: where several play, a line for each who has words of their own. */
 export interface HudLines {
   readonly lines: readonly Required<Pick<HudLine, 'text' | 'players'>>[]
+  /** Another icon than that of the slot. */
+  readonly icon?: SkinIcon
 }
 
 /** What a slot shows: pips, a counter's number, a prompt's word or lines, or a line. */
@@ -48,7 +50,7 @@ export function hudValueKey(value: HudSlotValue): string {
   if (typeof value !== 'object') return `${typeof value}|${value}`
   if ('text' in value) return `line|${value.icon}|${value.players?.join('+') ?? ''}|${value.text}`
   if ('lines' in value)
-    return `lines|${value.lines.map(({ text, players }) => `${players.join('+')}:${text}`).join('|')}`
+    return `lines${value.icon ?? ''}|${value.lines.map(({ text, players }) => `${players.join('+')}:${text}`).join('|')}`
   if ('count' in value) return `count|${value.player}|${value.count}`
   if ('rows' in value)
     return `rows|${value.rows.map((row) => `${row.number}:${row.filled}/${row.total}${row.isFaint ? 'f' : ''}${row.rests === undefined ? '' : `z${row.rests}`}`).join('|')}`
