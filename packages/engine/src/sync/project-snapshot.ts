@@ -43,6 +43,7 @@
  * 12: a condition can ask how many coins somebody has (`has-gold`).
  * 13: an action can show a picture over a head (`show-sign`). An older app would take that picture for unused.
  * 14: an action can leave a picture on the floor (`leave-trace`), for the same reason.
+ *     And a stroke can name a tile of a sheet that grew into the next one (`tileNumbers`), which an older app drops.
  */
 
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'

@@ -3671,17 +3671,16 @@ export class ApplicationWindow
 
   /**
    * `win.select-tileset(s)` — paint from another of the active scene's
-   * tilesets, as picked by a Brush-page chip. The window resolves the
-   * set's `firstGid` here because the sprite-set references hang off the
-   * project, which the scene view deliberately does not hold.
+   * tilesets, as picked by a Brush-page chip. The window hands over the
+   * sheets of the map because they hang off the project, which the scene
+   * view deliberately does not hold.
    */
   private _selectTileset(spriteSetId: string): void {
     const project = this._loadedProject
     const sceneId = this._scenes.currentSceneId
     if (!project || !sceneId) return
-    const refs = project.resource.maps.get(sceneId)?.mapData?.spriteSets ?? []
-    const ref = refs.find((r) => r.id === spriteSetId)
-    void this._scene_editor_view.loadTileset(project, spriteSetId, ref?.firstGid ?? 1)
+    const references = project.resource.maps.get(sceneId)?.mapData?.spriteSets
+    void this._scene_editor_view.loadTileset(project, spriteSetId, references)
   }
 
   /** `win.add-tiles` — what else the open map could be painted with. */
