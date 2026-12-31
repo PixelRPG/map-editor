@@ -128,7 +128,7 @@ export class DeletedPages {
 
   /** A figure stands as in the Library; the strip with all its steps would be a thin line here. */
   private _sheetPicture({ sheet }: DeletedSheet): Gtk.Widget | null {
-    const picture = this.store.pictureToBringBack(sheet.id)
+    const picture = this.store.deletedSheets.pictureOf(sheet.id)
     if (!picture) return null
     try {
       const texture = Gdk.Texture.new_from_bytes(new GLib.Bytes(picture))

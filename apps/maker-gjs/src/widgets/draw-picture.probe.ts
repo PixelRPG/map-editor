@@ -292,7 +292,7 @@ export async function drawApron() {
 export async function closeAfterDrawing(how: 'cancel' | 'save' | 'map') {
   const way = await openApron()
   const before = way.sheets()
-  const deleted = () => way.store.sheetsToBringBack().map(({ sheet }) => sheet.id)
+  const deleted = () => way.store.deletedSheets.toBringBack().map(({ sheet }) => sheet.id)
   // The game was opened here before, and what was deleted then is kept beside it.
   const deletedBefore = deleted()
   // Bare each time, or the line would go on the sheet that is there.

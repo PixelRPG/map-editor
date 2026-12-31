@@ -42,7 +42,7 @@ export function deletedOn(store: ProjectStore, page: DeletedPage): DeletedPart[]
     case 'routines':
       return partsToBringBack(store, 'routine')
     case 'graphics':
-      return store.sheetsToBringBack()
+      return store.deletedSheets.toBringBack()
   }
 }
 

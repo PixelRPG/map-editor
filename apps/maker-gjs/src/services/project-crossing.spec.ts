@@ -817,7 +817,7 @@ export default async () => {
           const { deleter, user } = people
           deleter.store.deleteSpriteSet('tiles')
           await both(people)
-          expect([deleter, user].map(({ store }) => store.sheetsToBringBack().length)).toStrictEqual([1, 0])
+          expect([deleter, user].map(({ store }) => store.deletedSheets.toBringBack().length)).toStrictEqual([1, 0])
           // The friend goes on: a new map, and the one it was on is gone.
           user.store.duplicateMap('map-1', 'Copy')
           user.store.removeMap('map-1')
@@ -826,7 +826,7 @@ export default async () => {
           const without = { 'map-2': [], Copy: [] }
           expect(await both(people)).toStrictEqual([without, without])
           for (const { data } of [deleter, user]) expect(data.spriteSets.map(({ id }) => id)).toStrictEqual(['tiles'])
-          expect(deleter.store.sheetsToBringBack()).toStrictEqual([])
+          expect(deleter.store.deletedSheets.toBringBack()).toStrictEqual([])
         })
 
         await itWithFiles(`${byGuest ? 'the guest' : 'the host'} brings it back on its map, for both`, async () => {
