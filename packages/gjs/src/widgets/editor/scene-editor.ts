@@ -14,6 +14,7 @@ import {
   type ChromeFlags,
   type ChromeStage,
   CHROME_STAGES,
+  builtInRun,
   chromeFlags,
   CONTEXT_PILL_PX,
   effectiveStage,
@@ -179,6 +180,7 @@ export class SceneEditor extends Adw.Bin {
   declare _context_pill: Gtk.Box
   declare _roster_slot: Adw.Bin
   declare _stop_button: Gtk.Button
+  declare _stop_for_all_button: Gtk.Button
   declare _restart_button: Gtk.Button
   declare _memory_button: Gtk.Button
   declare _window_controls: Gtk.WindowControls
@@ -230,6 +232,7 @@ export class SceneEditor extends Adw.Bin {
   private _stage: ChromeStage = 'tight'
   private _fullView = false
   private _playing = false
+  private _builtInRun = false
   private _picking: PickKind | null = null
   /** How far the sheet was out when the question on the map began. */
   private _detentBeforePick: SheetDetent = 'half'
@@ -340,6 +343,7 @@ export class SceneEditor extends Adw.Bin {
           'context_pill',
           'roster_slot',
           'stop_button',
+          'stop_for_all_button',
           'restart_button',
           'memory_button',
           'window_controls',
@@ -984,6 +988,19 @@ export class SceneEditor extends Adw.Bin {
     }
   }
 
+  /**
+   * The person here has the tools in a run that goes on for friends at other devices, or
+   * has them no more. Beside {@link setPlaying}, which is `false` for as long as they build:
+   * the chrome is the editor's, with the frame of the run and the ■ that ends it for all,
+   * and the one tool for things is off, because only the ground changes in such a run.
+   */
+  setBuiltInRun(isBuilt: boolean): void {
+    if (isBuilt === this._builtInRun) return
+    this._builtInRun = isBuilt
+    this._toolGroup.groundOnly = isBuilt
+    this._applyVisibility()
+  }
+
   /** What the arrow keys move on the map, `null` without one. */
   setMapCursor(host: MapCursorHost | null): void {
     this._mapKeys.host = host
@@ -1209,7 +1226,8 @@ export class SceneEditor extends Adw.Bin {
       this._layout === 'phone'
         ? this._stage
         : effectiveStage(this._stage, canvas, contextPill, editing ? livePillPx : undefined)
-    this._applyFlags(chromeFlags(stage, this._layout, this._playing, this._picking !== null))
+    const flags = chromeFlags(stage, this._layout, this._playing, this._picking !== null)
+    this._applyFlags(this._builtInRun && editing ? builtInRun(flags, this._layout) : flags)
     // Phone: the map's name ends before the context pill and ellipsizes.
     const reserved = this._context_pill.get_preferred_size()[1]?.width ?? 0
     this._editing_handle.set_margin_end(this._layout === 'phone' ? reserved + 2 * this._context_handle.margin_end : 0)
@@ -1255,6 +1273,7 @@ export class SceneEditor extends Adw.Bin {
     this._applyHistory()
 
     this._stop_button.set_visible(f.stopButton)
+    this._stop_for_all_button.set_visible(f.stopForAllButton)
     this._restart_button.set_visible(f.restartButton)
     this._memory_button.set_visible(f.memoryButton)
     this._window_controls.set_decoration_layout(f.closeButton ? null : withoutClose(sessionDecorationLayout()))

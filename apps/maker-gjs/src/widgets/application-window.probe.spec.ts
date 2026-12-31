@@ -298,6 +298,19 @@ export default async () => {
       expect(probe.tipsInRun()).toStrictEqual([true, false])
     })
 
+    await it('has the tools and what says that a run is on, while one builds and friends play on', async () => {
+      const editing = { tools: true, restart: false, stop: false, fabPlays: false }
+      for (const layout of ['wide', 'phone'] as const) {
+        const isWide = layout === 'wide'
+        const playing = { tools: false, thingTool: true, frame: isWide, stop: !isWide, stopForAll: false }
+        const { played, built, playedAgain, ended } = probe.chromeWhileBuildingInARun(layout)
+        expect(played).toStrictEqual({ ...playing, restart: true, fabPlays: true })
+        expect(built).toStrictEqual({ ...editing, thingTool: false, frame: isWide, stopForAll: true })
+        expect(playedAgain).toStrictEqual(played)
+        expect(ended).toStrictEqual({ ...editing, thingTool: true, frame: false, stopForAll: false })
+      }
+    })
+
     await it('puts the first tips above the bar on a phone, off the tools and Undo', async () => {
       const [LEFT, , TOP, BOTTOM] = [0, 1, 2, 3]
       expect(probe.tipSides()).toStrictEqual({ phone: [TOP, TOP, TOP], wide: [TOP, BOTTOM, LEFT] })

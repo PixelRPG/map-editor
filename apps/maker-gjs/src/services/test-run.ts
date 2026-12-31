@@ -6,7 +6,10 @@ import { scopedLogger } from './collab-log.ts'
 const log = scopedLogger('test-run')
 
 /** The part of the engine widget a test run needs. */
-export type TestRunEngine = Pick<Engine, 'loadSave' | 'restart' | 'setRuntimeMode' | 'setSaveStore' | 'seats'>
+export type TestRunEngine = Pick<
+  Engine,
+  'areToolsHere' | 'buildInRun' | 'isWorldAlive' | 'loadSave' | 'restart' | 'setRuntimeMode' | 'setSaveStore' | 'seats'
+>
 
 /**
  * A run in the maker. It can save and load like the finished game, but only
@@ -53,6 +56,17 @@ export class TestRun {
     this.isAsSeveral = playing && asSeveral
     engine.setRuntimeMode(playing, this.isAsSeveral ? { company: this.company } : undefined)
     if (!playing) this.dropSaves(engine)
+  }
+
+  /** Whether the person here has the tools in a run that is on: the engine's two answers, and nothing kept here. */
+  get isBuilding(): boolean {
+    const engine = this.engine()
+    return !!engine && engine.isWorldAlive() && engine.areToolsHere()
+  }
+
+  /** Take the tools into the run that is on while friends play on, or put them away and play again. */
+  setBuilding(isBuilding: boolean): void {
+    this.engine()?.buildInRun(isBuilding)
   }
 
   /** A new game: during a run where it began, else on the open map. `false` when none began. */

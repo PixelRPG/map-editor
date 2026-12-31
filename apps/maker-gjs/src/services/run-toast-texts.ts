@@ -5,6 +5,16 @@ export function itemMissingToastText(): string {
   return _('No item yet. Choose one.')
 }
 
+/** Stop in a run with friends in from other devices: it ended nothing, and the tools are here. */
+export function friendsPlayOnToastText(): string {
+  return _('Your friends keep playing. You can paint the ground.')
+}
+
+/** Somebody builds while friends play on, and tried to change more than the ground. */
+export function editWaitsToastText(): string {
+  return _('Your friends are still playing. Only the ground can change now.')
+}
+
 /** The same for a door, or a step of a list, that nobody has told where it goes. */
 export function targetMissingToastText(): string {
   return _('It leads nowhere yet. Choose a map.')

@@ -507,6 +507,11 @@ export class Engine extends Adw.Bin {
     this._excalibur?.setSaveStore(open)
   }
 
+  /** Forward to `Engine.buildInRun`: the tools come into the run that is on, or go again. */
+  public buildInRun(isBuilding: boolean): void {
+    this._excalibur?.buildInRun(isBuilding)
+  }
+
   /** Forward to `Engine.setRuntimeMode` — toggles editor ↔ playtest. */
   public setRuntimeMode(active: boolean, start?: RunStart): void {
     this._excalibur?.setRuntimeMode(active, start)

@@ -152,6 +152,7 @@ export enum EngineEvent {
   COMMAND_EXECUTED = 'command-executed',
   COMMAND_REVERTED = 'command-reverted',
   EDITS_SETTLED = 'edits-settled',
+  EDIT_WAITS = 'edit-waits',
   REMOTE_COMMAND_APPLIED = 'remote-command-applied',
   LAYER_FLAG_CHANGED = 'layer-flag-changed',
   LAYER_LIST_CHANGED = 'layer-list-changed',
@@ -919,6 +920,12 @@ export interface EngineEventMap {
    * the edit that made it so.
    */
   [EngineEvent.EDITS_SETTLED]: { mapId: string; edits: readonly string[] }
+  /**
+   * An edit was not done: whoever builds while friends play on changes the ground
+   * and nothing else (`mayChangeInRun`). `kind` is `Command.kind`. For a host that
+   * has tools, to say so; nothing was changed and nothing crossed.
+   */
+  [EngineEvent.EDIT_WAITS]: { kind: string }
   /**
    * Fired by `Engine.undo` after the local command reverts + cursor
    * decrement. The {@link SessionController} relays the command as

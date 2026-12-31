@@ -3,6 +3,7 @@ import { initialSaveRecord } from '../components/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import {
   bagWordIn,
+  editWordIn,
   gameWordIn,
   packPlace,
   lookOnIn,
@@ -169,7 +170,18 @@ export default async () => {
     })
 
     await it('is read or refused and never throws, whatever is in it', async () => {
-      const readers = [bagWordIn, gameWordIn, sceneWordIn, skipWordIn, readyIn, wholeIn, stepIn, placesIn, placeIn]
+      const readers = [
+        bagWordIn,
+        editWordIn,
+        gameWordIn,
+        sceneWordIn,
+        skipWordIn,
+        readyIn,
+        wholeIn,
+        stepIn,
+        placesIn,
+        placeIn,
+      ]
       for (const read of readers) for (const junk of JUNK) read(junk)
       let count = 0
       for (const message of spoilt({ ...whole, map: { id: 'm', mark: 'x' }, homes: [], places: packPlaces(places) })) {

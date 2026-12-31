@@ -35,7 +35,7 @@ import { EditOperations } from './edit-operations.ts'
 import { EditorCamera } from './editor-camera.ts'
 import { EditorSession } from './editor-session.ts'
 import { LayerOperations } from './layer-operations.ts'
-import { PlayTogether } from './play-together.ts'
+import { PlayTogether, type PlayTogetherHost } from './play-together.ts'
 import { ProjectLoader } from './project-loader.ts'
 import { RunControl } from './run-control.ts'
 import { ViewModeController } from './view-mode.controller.ts'
@@ -245,6 +245,8 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
       project: () => engine.gameProjectResource,
       localPlayerId: () => 'local',
       now: () => clock.now,
+      applyLedEdit: (mapId, edit) =>
+        (engine as unknown as Pick<PlayTogetherHost, 'applyLedEdit'>).applyLedEdit(mapId, edit),
     }),
     _backdropColor: Color.Transparent,
     _localPlayerId: 'local',
