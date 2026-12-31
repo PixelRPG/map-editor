@@ -1,3 +1,4 @@
+import { fillPlaceholders } from '@pixelrpg/gjs/placeholders'
 import { gettext as _, ngettext } from 'gettext'
 
 /** What a friend did to a map of the game. */
@@ -17,8 +18,7 @@ function lineOf(deed: MapDeed, who: string, maps: readonly string[]): string {
     // Translators: first a friend, then a new map.
     added: [_('%s added the map “%s”.'), ngettext('%s added %d map.', '%s added %d maps.', count)],
   }[deed]
-  const parts = count === 1 ? [who, maps[0]] : [who, String(count)]
-  return (count === 1 ? one : several).replace(/%s|%d/g, () => parts.shift() ?? '')
+  return count === 1 ? fillPlaceholders(one, who, maps[0]) : fillPlaceholders(several, who, count)
 }
 
 /**

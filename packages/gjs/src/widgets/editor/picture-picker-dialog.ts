@@ -28,6 +28,7 @@ import { FoundSteps } from './found-steps.ts'
 import { readSheetAlpha } from './sheet-alpha.ts'
 import { TileSheet } from './tile-sheet.ts'
 import { type SheetGrid, sheetGridOf, spanOfIndex } from './tile-sheet.geometry.ts'
+import { fillPlaceholders } from '../../utils/placeholders.ts'
 
 const DIALOG_WIDTH = 720
 const DIALOG_HEIGHT = 640
@@ -155,13 +156,15 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   const describe = (cell: number) => {
     const grid = sheet.grid
     if (!grid) return ''
-    // Translators: what a screen reader says for one picture: %1$s is the set, %2$s of %3$s the row, %4$s of %5$s the column.
-    return _('%1$s, row %2$s of %3$s, column %4$s of %5$s')
-      .replace('%1$s', options.sets[chooser.get_selected()]?.label ?? '')
-      .replace('%2$s', String(Math.floor(cell / grid.columns) + 1))
-      .replace('%3$s', String(grid.rows))
-      .replace('%4$s', String((cell % grid.columns) + 1))
-      .replace('%5$s', String(grid.columns))
+    return fillPlaceholders(
+      // Translators: what a screen reader says for one picture: %1$s is the set, %2$s of %3$s the row, %4$s of %5$s the column.
+      _('%1$s, row %2$s of %3$s, column %4$s of %5$s'),
+      options.sets[chooser.get_selected()]?.label ?? '',
+      Math.floor(cell / grid.columns) + 1,
+      grid.rows,
+      (cell % grid.columns) + 1,
+      grid.columns,
+    )
   }
 
   /** The set the person was in: a search goes away from it, but half a word must not take them elsewhere for good. */

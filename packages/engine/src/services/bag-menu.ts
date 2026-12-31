@@ -133,7 +133,7 @@ function localesOf(names: readonly LocalizedText[]): string[] {
 }
 
 function fillName(template: string, name: string): string {
-  return template.replace('{name}', name)
+  return template.replace('{name}', () => name)
 }
 
 /** One thing in the bag: an item to use, gear to take up or put down, or something that is only carried. */
@@ -194,7 +194,7 @@ function header(rows: readonly EquippedRow[], fallback: string): LocalizedText {
           : parts.length > 1
             ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
             : parts[0]
-      return [locale, text.header.replace('{list}', list)]
+      return [locale, text.header.replace('{list}', () => list)]
     }),
   )
 }

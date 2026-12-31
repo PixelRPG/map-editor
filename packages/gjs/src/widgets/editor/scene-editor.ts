@@ -940,7 +940,7 @@ export class SceneEditor extends Adw.Bin {
     const msgid = commandWords(command)
     if (!msgid) return
     const sentence = direction === 'undo' ? _('Undid: %s') : _('Redid: %s')
-    this._undo_osd.say(sentence.replace('%s', _(msgid)))
+    this._undo_osd.say(sentence.replace('%s', () => _(msgid)))
   }
 
   /** Say in a sentence of its own what an undo or redo did, or why it did nothing. */
@@ -1431,7 +1431,7 @@ export class SceneEditor extends Adw.Bin {
       const label = this._musicName ? _('Music: %s').replace('%s', () => this._musicName) : _('Music: none yet')
       music.append(label.replaceAll('_', '__'), 'win.map-music')
       // Translators: an entry of a menu that opens the list of moods; %s is the one the map has, like "Night".
-      music.append_item(moodItem(this._moodName ? _('Mood: %s').replace('%s', this._moodName) : _('Mood…')))
+      music.append_item(moodItem(this._moodName ? _('Mood: %s').replace('%s', () => this._moodName) : _('Mood…')))
       music.append(_('Size of the map…'), 'win.map-size')
       root.append_section(null, music)
     }

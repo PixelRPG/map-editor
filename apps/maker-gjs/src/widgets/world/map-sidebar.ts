@@ -359,7 +359,7 @@ export class MapSidebar extends Adw.Bin {
     const { cols, rows, things } = details.facts
     this._size_row.set_subtitle(cols > 0 && rows > 0 ? `${cols} × ${rows}` : '–')
     const px = tileSizeText(details.tileSize)
-    this._tile_size_row.set_subtitle(details.tileSize ? _('%s pixels').replace('%s', px) : px)
+    this._tile_size_row.set_subtitle(details.tileSize ? _('%s pixels').replace('%s', () => px) : px)
     this._things_row.set_subtitle(String(things))
     this._refreshMusicRow(details.id)
     this._refreshMoodRow(details.id)
@@ -454,7 +454,10 @@ export class MapSidebar extends Adw.Bin {
   private _buildDoorRow(door: MapDoorModel): Adw.ActionRow {
     let subtitle = _('Leads nowhere yet')
     if (door.otherSceneId !== null) {
-      subtitle = (door.direction === 'out' ? _('Leads to %s') : _('Comes from %s')).replace('%s', door.otherSceneName)
+      subtitle = (door.direction === 'out' ? _('Leads to %s') : _('Comes from %s')).replace(
+        '%s',
+        () => door.otherSceneName,
+      )
     }
     const row = new Adw.ActionRow({
       title: door.label || _('Door'),

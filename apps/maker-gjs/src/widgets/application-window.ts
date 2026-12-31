@@ -1676,7 +1676,7 @@ export class ApplicationWindow
     this._projectStore.placeForNewMap = (map) =>
       this._atlas_view.placeFor(map, this._router.currentView === 'world' ? null : this._scenes.currentSceneId)
     this._projectStore.onFlagCreated = (flag) =>
-      this._toasts.showToast(_('The game can remember “%s” now').replace('%s', flag.name))
+      this._toasts.showToast(_('The game can remember “%s” now').replace('%s', () => flag.name))
     this._projectStore.on('map-music-changed', ({ mapId }) => {
       this._atlas_view.refreshMusic(mapId)
       this._refreshMusicName()
@@ -2108,15 +2108,18 @@ export class ApplicationWindow
       this._toasts.showToast(_('The size stayed as it was.'))
       return
     }
-    this._toasts.showUndoToast(_('The map now has %s tiles').replace('%s', sizeText(bounds)), {
-      undo: () => {
-        if (this._isTestRunOn()) this._toasts.showToast(_('Stop the game first.'))
-        else if (!this._projectStore.undoResize(mapId, step)) {
-          this._toasts.showToast(_('Somebody has built there since, so it stays.'))
-        }
+    this._toasts.showUndoToast(
+      _('The map now has %s tiles').replace('%s', () => sizeText(bounds)),
+      {
+        undo: () => {
+          if (this._isTestRunOn()) this._toasts.showToast(_('Stop the game first.'))
+          else if (!this._projectStore.undoResize(mapId, step)) {
+            this._toasts.showToast(_('Somebody has built there since, so it stays.'))
+          }
+        },
+        left: () => this._projectStore.isNewestStep(mapId, step),
       },
-      left: () => this._projectStore.isNewestStep(mapId, step),
-    })
+    )
   }
 
   /** Give a map its music, or none with an empty id, and offer the way back. */
@@ -3292,7 +3295,7 @@ export class ApplicationWindow
     const selected = this._selectedScene()
     if (!selected) return
     if (this._projectStore.setStartMap(selected.id)) {
-      this._toasts.showToast(_('The game now starts on “%s”').replace('%s', selected.name))
+      this._toasts.showToast(_('The game now starts on “%s”').replace('%s', () => selected.name))
     }
   }
 
@@ -3462,7 +3465,7 @@ export class ApplicationWindow
   private _retargetDoor(mapId: string, placementId: string, targetMapId: string, tile: Tile): void {
     this._scenes.open(mapId, () => {
       if (this._scene_editor_view.pointDoorAt(placementId, targetMapId, tile)) {
-        this._toasts.showToast(_('This door now leads to “%s”').replace('%s', this._mapNameOf(targetMapId)))
+        this._toasts.showToast(_('This door now leads to “%s”').replace('%s', () => this._mapNameOf(targetMapId)))
       } else {
         this._toasts.showToast(_('Could not set where this door leads'))
       }
@@ -3857,7 +3860,7 @@ export class ApplicationWindow
   private _layerDraft(
     layers: readonly LayerData[],
     plane: LayerPlane | undefined,
-    nameFor = (number: string) => _('Layer %s').replace('%s', number),
+    nameFor = (number: string) => _('Layer %s').replace('%s', () => number),
   ): LayerData {
     return nextLayerDraft(layers, plane, nameFor, this._engineCtl.engine?.usedLayerIds(), this._projectStore.idMark())
   }
@@ -3873,7 +3876,7 @@ export class ApplicationWindow
     const layer = this._layerDraft(layers, isLayerPlane(plane) ? plane : active?.plane)
     if (!engine?.addLayer(layer)) return
     this._scene_editor_view.selectLayer(layer.id)
-    this._toasts.showToast(_('Added “%s”').replace('%s', layer.name))
+    this._toasts.showToast(_('Added “%s”').replace('%s', () => layer.name))
   }
 
   /** Of the map that is open now. */
@@ -4029,7 +4032,7 @@ export class ApplicationWindow
         // Translators: first the name of the other person, then of a picture that was deleted here.
         return this._ofFriend(_('%s is using “%s”, so it is back.'), notice.name)
       case 'sprite-set-imported':
-        return _('Imported the pictures “%s”').replace('%s', notice.name)
+        return _('Imported the pictures “%s”').replace('%s', () => notice.name)
     }
   }
 
@@ -4717,9 +4720,9 @@ export class ApplicationWindow
   /** {@link NewThingHost} — picking a thing switched its game system on. */
   reportSystemTurnedOn(label: string, offer: UndoOffer): void {
     // Translators: %s is the name of a part of the game, such as "Shops and inns".
-    const text = _('New in your game: %s').replace('%s', label)
+    const text = _('New in your game: %s').replace('%s', () => label)
     // Translators: the same as "New in your game: %s", as short as it can be.
-    const short = _('New: %s').replace('%s', label)
+    const short = _('New: %s').replace('%s', () => label)
     this._withNextStep(text, short, (words) => this._undoInLines(words, offer))
     this._newThing.reported(text)
   }
@@ -4743,7 +4746,7 @@ export class ApplicationWindow
     const taken = {
       undo: () => {
         offer.undo()
-        this._toasts.showToast(_('Undid: %s').replace('%s', step))
+        this._toasts.showToast(_('Undid: %s').replace('%s', () => step))
       },
       left: () => offer.left(),
     }
@@ -4979,8 +4982,8 @@ export class ApplicationWindow
         '“%s” is still used in %d places. See Game › Items.',
         count,
       )
-        .replace('%s', name)
-        .replace('%d', String(count)),
+        .replace('%d', String(count))
+        .replace('%s', () => name),
     )
   }
 
@@ -4996,8 +4999,8 @@ export class ApplicationWindow
         '“%s” is still used in %d places. See Game › What it remembers.',
         count,
       )
-        .replace('%s', name)
-        .replace('%d', String(count)),
+        .replace('%d', String(count))
+        .replace('%s', () => name),
     )
   }
 

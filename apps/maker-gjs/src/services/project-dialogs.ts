@@ -102,8 +102,8 @@ export function explainSkinFile(parent: Gtk.Widget, problem: SkinFileProblem, on
       ? {
           heading: _('This picture does not fit'),
           body: _('It is %s pixels large, but it has to be %t. Save the template and paint on it, then it fits.')
-            .replace('%s', `${problem.width} × ${problem.height}`)
-            .replace('%t', `${width} × ${height}`),
+            .replace('%s', () => `${problem.width} × ${problem.height}`)
+            .replace('%t', () => `${width} × ${height}`),
         }
       : {
           heading: _('This file does not work here'),

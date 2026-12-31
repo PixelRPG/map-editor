@@ -38,7 +38,7 @@ export function presentSpeedOfMany(
   const numbers = [...new Set(speeds)].toSorted((a, b) => a - b).map((one) => one.toLocaleString())
   const value = new Adw.PreferencesGroup(
     // Translators: %s is a list of numbers, how fast each of several people is.
-    shared === null ? { description: _('Now they are different: %s').replace('%s', numbers.join(' · ')) } : {},
+    shared === null ? { description: _('Now they are different: %s').replace('%s', () => numbers.join(' · ')) } : {},
   )
   value.add(row)
   value.add(use)

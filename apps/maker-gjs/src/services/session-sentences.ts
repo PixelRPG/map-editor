@@ -1,4 +1,5 @@
 import type { ShutWhy } from '@pixelrpg/home-line'
+import { fillPlaceholders } from '@pixelrpg/gjs/placeholders'
 import { gettext as _ } from 'gettext'
 
 import type { SessionEnd } from './session-service.ts'
@@ -45,9 +46,8 @@ export function builtTogetherSentence(friends: readonly string[]): string {
 
 /** What a guest reads who is out of the game, once the friend is there again. */
 export function sharedAgainSentence({ who, game }: Pick<WayBack, 'who' | 'game'>): string {
-  const parts = [who ?? _('Somebody'), game]
   // Translators: a friend, and the name of the game both built.
-  return _('%s is sharing “%s” again.').replace(/%s/g, () => parts.shift() ?? '')
+  return fillPlaceholders(_('%s is sharing “%s” again.'), who ?? _('Somebody'), game)
 }
 
 /** What a guest reads who found nobody on the way back. */
@@ -73,7 +73,7 @@ export function backSentence(who: string | null): string {
 
 /** Tells the versions a person made alone from the shared copy of the same name. */
 export function ownVersionName(name: string, version: number): string {
-  const title = version === 1 ? _('%s (your version)') : _('%s (your version %d)').replace('%d', `${version}`)
+  const title = version === 1 ? _('%s (your version)') : _('%s (your version %d)').replace('%d', () => `${version}`)
   return title.replace('%s', () => name)
 }
 

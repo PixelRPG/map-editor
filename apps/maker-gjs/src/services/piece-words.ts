@@ -12,7 +12,7 @@ type Laid = EngineEventMap[EngineEvent.PIECE_LAID]
 
 /** What a piece of the map is called where its picture alone does not say it. Short: it stands in the top bar. */
 export function pieceName({ columns, rows }: { columns: number; rows: number }): string {
-  return _('Piece %s').replace('%s', `${columns} × ${rows}`)
+  return _('Piece %s').replace('%s', () => `${columns} × ${rows}`)
 }
 
 /** A thing in a piece, as somebody knows it. */

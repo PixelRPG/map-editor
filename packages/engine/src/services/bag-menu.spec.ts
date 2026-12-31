@@ -149,6 +149,13 @@ export default async () => {
       expect(q.options[1].actions).toStrictEqual([{ id: 'bag-equip-spear', type: 'equip', itemId: 'spear' }])
     })
 
+    await it('takes the name of an item as it is, whatever is in it', async () => {
+      const coat: ItemDefinition = { ...CLOAK, name: 'A$&B' }
+      const q = question(bagMenu({ items: [coat] }, record({ cloak: 1 }, { body: 'cloak' }), 'ana'))
+      expect(en(q.prompt)).toContain('A$&B')
+      expect(en(q.options[0].label)).toContain('A$&B')
+    })
+
     await it('has words of their own for a hat', async () => {
       const [off, on] = [record({ hat: 1 }), record({ hat: 1 }, { head: 'hat' })].map((saved) =>
         question(bagMenu({ items: ALL }, saved, 'ana')),

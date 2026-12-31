@@ -3,6 +3,7 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
 import type { SignalScope } from '@pixelrpg/gjs'
+import { fillPlaceholders } from '@pixelrpg/gjs/placeholders'
 import { gettext as _ } from 'gettext'
 import { Matter, type MatterLife, Matters } from '../services/matters.ts'
 import { MapMessages, type MapMessagesContext } from '../services/map-messages.ts'
@@ -338,7 +339,7 @@ export class WindowToasts {
       : name
         ? _('“%s” is gone.')
         : _('What you were writing in is gone.')
-    const message = sentence.replace(/%s/g, () => parts.shift() ?? '')
+    const message = fillPlaceholders(sentence, ...parts)
     if (!words) return this.showNotice(message)
     // Until it is answered: these words are nowhere else.
     return this.showLostWords(message, words, 0)

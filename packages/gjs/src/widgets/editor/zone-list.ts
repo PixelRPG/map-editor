@@ -122,7 +122,7 @@ export class ZoneList extends Adw.Bin {
     row.subtitle =
       zone.tiles === 0
         ? _('Not painted yet')
-        : ngettext('%d tile', '%d tiles', zone.tiles).replace('%d', `${zone.tiles}`)
+        : ngettext('%d tile', '%d tiles', zone.tiles).replace('%d', () => `${zone.tiles}`)
     check.visible = zone.armed
     sayChosen(row, zone.armed)
   }

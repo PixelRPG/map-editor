@@ -2490,7 +2490,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     const zone = this._activeZone
     if (!zone) return this._pieceToLay?.name ?? this._activeLayerName
     const name = this._activeTool === 'eraser' ? undefined : this._zone(zone.zoneId)?.name
-    return name ? _('Zone: %s').replace('%s', name) : _('Zones')
+    return name ? _('Zone: %s').replace('%s', () => name) : _('Zones')
   }
 
   private _zone(zoneId: string | null) {
@@ -2540,7 +2540,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _duplicateLayer(layerId: string): void {
     const layer = this._layers.find((l) => l.id === layerId)
     if (!layer) return
-    const name = _('%s copy').replace('%s', layer.name)
+    const name = _('%s copy').replace('%s', () => layer.name)
     if (!this._engine) return
     const id = uniqueIdFrom(name, this._engine.usedLayerIds(), 'layer', this.idMark())
     this._engine.duplicateLayer(layerId, { id, name })
