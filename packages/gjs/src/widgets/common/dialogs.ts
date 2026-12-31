@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
+import { discardWhenClosed } from '../../utils/discard.ts'
 import { presentWithField } from './present-with-field.ts'
 
 /** Options for {@link confirmDestructive}. */
@@ -37,7 +38,7 @@ export function confirmDestructive(parent: Gtk.Widget, options: ConfirmDestructi
     dialog.set_default_response('cancel')
     dialog.set_close_response('cancel')
     dialog.connect('response', (_d: Adw.AlertDialog, response: string) => resolve(response === 'confirm'))
-    dialog.present(parent)
+    discardWhenClosed(dialog).present(parent)
   })
 }
 
@@ -75,6 +76,6 @@ export function promptRename(parent: Gtk.Widget, options: PromptRenameOptions): 
       const name = entry.get_text().trim()
       resolve(response === 'rename' && name ? name : null)
     })
-    presentWithField(dialog, entry, parent)
+    presentWithField(discardWhenClosed(dialog), entry, parent)
   })
 }

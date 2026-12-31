@@ -1,5 +1,6 @@
 import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
+import { discardWhenClosed } from '@pixelrpg/gjs'
 import { ngettext, gettext as _ } from 'gettext'
 
 import type { SoundRow } from '../../services/game-sounds.model.ts'
@@ -23,5 +24,5 @@ export function presentSoundInUse(parent: Gtk.Widget, { name, usages }: SoundRow
     ].join('\n'),
   })
   dialog.add_response('close', _('OK'))
-  dialog.present(parent)
+  discardWhenClosed(dialog).present(parent)
 }

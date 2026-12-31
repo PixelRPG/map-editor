@@ -3,6 +3,7 @@ import type Gtk from '@girs/gtk-4.0'
 import type { SpriteSetKind } from '@pixelrpg/engine'
 import {
   confirmDestructive,
+  discardWhenClosed,
   type PictureSizes,
   promptRename,
   SpriteSetImportDialog,
@@ -94,5 +95,5 @@ export function presentSheetInUse(parent: Gtk.Widget, name: string, users: Sheet
     ].join('\n'),
   })
   dialog.add_response('close', _('OK'))
-  dialog.present(parent)
+  discardWhenClosed(dialog).present(parent)
 }

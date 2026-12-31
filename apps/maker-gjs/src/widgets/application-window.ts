@@ -71,6 +71,8 @@ import {
   SEARCHABLE_FROM,
   severalCanPlay,
   SignalScope,
+  disposeLastFocus,
+  rememberLastFocus,
   soundDisplayName,
   type Tile,
   type FollowedAway,
@@ -1435,6 +1437,7 @@ export class ApplicationWindow
     private readonly _playerOptions: PlayerOptionsService,
   ) {
     super({ application })
+    rememberLastFocus(this)
     quitOverDialogs(this, () => application.activate_action('quit', null))
     speakInDialogs(this, () => this._toasts.dialogChanged())
     keepOutOfFields(this)
@@ -2393,8 +2396,22 @@ export class ApplicationWindow
 
   vfunc_close_request(): boolean {
     const stays = !this.mayClose() || super.vfunc_close_request()
-    if (!stays) void this.goodbye()
+    if (!stays) {
+      void this.goodbye()
+      this._disposeLastFocus()
+    }
     return stays
+  }
+
+  destroy(): void {
+    this._disposeLastFocus()
+    super.destroy()
+  }
+
+  /** Before GTK takes the window apart: `last-focus.ts`. */
+  private _disposeLastFocus(): void {
+    this.set_visible(false)
+    disposeLastFocus(this)
   }
 
   /**
