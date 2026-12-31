@@ -1,7 +1,7 @@
 {
   "name": "@pixelrpg/home-line",
   "version": "0.0.1",
-  "description": "Lets the devices of a home network play along in a browser: serves them the page, the game and a socket for the line. For any GJS app that hosts @pixelrpg/engine.",
+  "description": "Lets the devices of a home network play along in a browser: serves them the page, the game and a socket for the line, and brings the game to an app that plays along. For any GJS app that hosts @pixelrpg/engine.",
   "main": "src/index.ts",
   "type": "module",
   "private": true,
@@ -15,7 +15,8 @@
   "author": "Pascal Garber <pascal@artandcode.studio>",
   "license": "MIT",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./game-over-line.fixture": "./src/game-over-line.fixture.ts"
   },
   "dependencies": {
     "@pixelrpg/engine": "workspace:^"

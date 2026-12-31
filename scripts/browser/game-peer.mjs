@@ -3,11 +3,12 @@ import '@gjsify/webrtc/register'
 import { GameProjectResource, hostDevices, joinDevice } from '@pixelrpg/engine'
 import GLib from 'gi://GLib?version=2.0'
 import Gst from 'gi://Gst?version=1.0'
-import { GameGiver, GameTaker, sourceOf } from '../../apps/maker-gjs/src/services/game-over-line.ts'
 import { homeDoor, wayHome } from '../../apps/maker-gjs/src/services/home-door.ts'
 import { LanSessionBackend } from '../../apps/maker-gjs/src/services/lan-session-backend.ts'
+import { sourceOf } from '../../apps/maker-gjs/src/services/open-game.ts'
 import { PlayedGames } from '../../apps/maker-gjs/src/services/played-games.ts'
 import { QuietHome } from '../../apps/maker-gjs/src/services/run-ends.probe.ts'
+import { GameGiver, GameTaker } from '../../packages/home-line/src/game-over-line.ts'
 import { answerStdin } from './answer.mjs'
 
 const LINE = { session: 'play', iceServers: [] }

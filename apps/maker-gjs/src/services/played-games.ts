@@ -1,9 +1,8 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
+import { type GameStore, isMark, type LaterFile, type NamedFile, type UnpackedGame } from '@pixelrpg/home-line'
 
 import { addFileInFolder, deleteFile, fileExists, readBinaryFile, writeJsonFile } from './file-io.ts'
-import type { GameStore } from './game-over-line.ts'
-import { isMark, type LaterFile, type NamedFile, type UnpackedGame } from './game-pack.ts'
 import { deleteRecursive, writeSnapshotTo } from './sandbox-path.ts'
 
 /** So many games of others are kept, and none for longer than this after it was last played. */
