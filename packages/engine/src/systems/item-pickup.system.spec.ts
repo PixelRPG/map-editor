@@ -43,7 +43,7 @@ function rig(itemId = 'key', pickupSound?: string) {
   const store = new GameSaveStateComponent(initialSaveRecord([]))
   SessionState.set(scene, store)
   new InventorySystem(events, ITEMS, 'ana').onInitialize(scene.world, scene)
-  new PresenceSystem({ events, mapResource, entityLibrary: [], localPlayerId: 'ana' }).onInitialize(scene.world, scene)
+  new PresenceSystem({ events, mapResource, entityLibrary: [] }).onInitialize(scene.world, scene)
   new ItemPickupSystem(events, ITEMS).onInitialize(scene.world, scene)
   const pickup = new Entity()
   pickup.addComponent(new ItemComponent(itemId, 1, pickupSound))

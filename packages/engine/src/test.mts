@@ -297,6 +297,7 @@ import ontoAPlayedMapSuite from './engine/onto-a-played-map.spec.js'
 import doorThatFailsSuite from './engine/door-that-fails.spec.js'
 import heartsAcrossMapsSuite from './engine/hearts-across-maps.spec.js'
 import doorsBesideTheScreenSuite from './engine/doors-beside-the-screen.spec.js'
+import visitOfEachMapSuite from './engine/visit-of-each-map.spec.js'
 import whoGoesThroughADoorSuite from './engine/who-goes-through-a-door.spec.js'
 import builtBesideInARunSuite from './engine/built-beside-in-a-run.spec.js'
 import toldByMapInARunSuite from './engine/told-by-map-in-a-run.spec.js'
@@ -876,6 +877,7 @@ const PARTS = {
     doorThatFailsSuite,
     heartsAcrossMapsSuite,
     doorsBesideTheScreenSuite,
+    visitOfEachMapSuite,
     whoGoesThroughADoorSuite,
     builtBesideInARunSuite,
     toldByMapInARunSuite,

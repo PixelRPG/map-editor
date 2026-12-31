@@ -15,12 +15,12 @@ import { applyActorDepth } from './actor-depth.ts'
 import { footOffsetY, type TileCoord } from './actor-tile.ts'
 import type { KnownFriend } from './friend-home.ts'
 import { depthMap } from './tile-cover.ts'
+import { wentOffOn } from './went-off.ts'
 
 /** What a friend is built from, beside who they are. */
 export interface FriendWorld {
   readonly mapResource: MapResource
   readonly componentRegistry: ComponentSpecRegistry
-  readonly localPlayerId: string
   readonly languages?: ProjectLanguages
   readonly plainTextLanguage?: string
 }
@@ -33,7 +33,7 @@ export function buildFriend(
   world: FriendWorld,
   playerId: string | null,
 ): Actor {
-  const { mapResource, componentRegistry, localPlayerId } = world
+  const { mapResource, componentRegistry } = world
   const store = SessionState.get(scene, GameSaveStateComponent)
   // No layer: the ids of its own map mean nothing here, and a hidden one must not hide it.
   const here = { ...placement, layerId: '', tileX, tileY }
@@ -49,7 +49,7 @@ export function buildFriend(
     friend.pos.y -= state.footOffsetY
   }
   // The visit goes on after a load, and this body is new.
-  const isSpent = store?.players[localPlayerId]?.wentOff.includes(home.placementId)
+  const isSpent = wentOffOn(scene, mapResource.mapData?.id).includes(home.placementId)
   if (isSpent && friend.get(TriggerComponent)?.once) friend.addComponent(new TriggerFiredComponent())
   return friend
 }
