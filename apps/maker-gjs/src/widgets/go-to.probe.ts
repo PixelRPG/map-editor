@@ -233,6 +233,8 @@ export async function goToGonePictures(): Promise<Record<string, string | null>>
     new GonePictures([], new Set(others)),
   )) {
     if (!link) continue
+    // The row of the jump before goes by the same name and has the focus until its page is gone: that is no landing.
+    window.set_focus(null)
     goTo(link)
     await until(() => row()?.name === GONE_PICTURE_NAME)
     // It has to stay so: a page that opens settles for a while.
