@@ -35,6 +35,7 @@ import { standFigure, turnFigure, walkFigure } from '../services/figure-picture.
 import { heroesIn, heroOf } from '../services/heroes.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { buildInRun } from '../services/presence.ts'
+import { notePlaysElsewhere } from '../services/who-is-elsewhere.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -103,7 +104,7 @@ export class LedScene {
   }
 
   /** Bring whoever is there and was not. `places` says where. */
-  bring({ away, others }: Cast, places: readonly Place[]): void {
+  bring({ away, others, elsewhere = [] }: Cast, places: readonly Place[]): void {
     const at = new Map(places.map((place) => [place.key, place]))
     const gone = new Set(away)
     for (let key = 0; key < this.keys.size; key++) {
@@ -120,6 +121,7 @@ export class LedScene {
       if (!known) this.add(key, this.buildOther(is, at.get(key)), at.get(key))
       if ('hero' in is) this.putLevel(key, is.level)
     }
+    notePlaysElsewhere(this.scene, elsewhere)
     this.watchSomebody()
   }
 

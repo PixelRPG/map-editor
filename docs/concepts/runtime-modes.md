@@ -313,6 +313,14 @@ Spec: `engine/whose-turn-in-a-run.spec.ts`, played with the seats of real device
 
 **A door takes those along who share a screen** with whoever goes through it (`TELEPORT_REQUESTED.playerId`, `whoGoes` in `services/door-taken.ts`). Whoever plays at another device stays where they are and goes through doors alone, so the group may be [on several maps](#time). A `teleport` step in a list takes everybody on that map. Until they are there, another door does nothing for them: two at one screen who enter two doors at one moment arrive behind the first. Nor does anything else begin for them then, and a door that somebody enters in the middle of a scene [waits for its end](action-sequencer.md#steps-while-a-list-runs).
 
+**Where the others are.** `WhoIsElsewhereSystem` keeps on each map of a run who plays on another one, with their number, name, map and hearts (`PlaysElsewhereComponent`). It crosses the line with who is there, so all devices say the same. Three things read it:
+
+- **One line of news**, "Player 2 is somewhere else now: The inn", for those who stay when somebody goes through a door. The name of a map fits into no sentence of every language, so it stands behind it. Nothing is said to whoever goes, when the one who went goes on to a third map, or when they meet again: one sees that. Whoever looks into a house and comes out again is told of once in ten seconds, and when they stay away after that, then.
+- **The hearts**: everybody keeps their line, on whatever map they are.
+- **"Who plays"** in the pause has the map of each, as long as not all are on one.
+
+Whoever is away for a moment plays nowhere until they are back. Spec: `engine/where-the-others-are.spec.ts`.
+
 **A plate is down for as long as anybody stands on it.** Its `walk-off` goes off once, when the last hero leaves, in whatever way: by a step, put somewhere else, with their seat given up, or taken along through the door of somebody at the same screen. Whoever goes through a door themselves leaves nothing behind that way, as with one player. New code that puts a hero somewhere else uses `arriveAt`, which sees to it; code that takes one off the map calls `letGoOfTiles` first.
 
 **Who is who.** Each has the number of their seat's id (`playerNumbers` in `utils/players.ts`), 1 for the first player. The figure is the one at their place in `GameProjectData.moreHeroes` (`heroOfPlayer`): the first entry is the second player's, whatever became of the others. Where it is empty or names a figure that is gone, they look like `playerActorId`. While several are on a map, a small drop in the colour of the player hangs over the head of each hero (`HeroMarkSystem`, `services/hero-mark.ts`). Whoever is alone there has none, nor has an enemy or a friend.

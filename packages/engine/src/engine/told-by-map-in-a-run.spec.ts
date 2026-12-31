@@ -2,10 +2,13 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import type { Actor } from 'excalibur'
-import { DialogueStateComponent } from '../components/index.ts'
+import { DialogueStateComponent, HudStateComponent, type HudPipRows } from '../components/index.ts'
 import { PLACES_KIND, SCENE_KIND } from '../play-line/messages.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { heroOf } from '../services/heroes.ts'
+import { playsElsewhere } from '../services/who-is-elsewhere.ts'
+import { PLAYER_NEWS_SLOT } from '../systems/player-news.system.ts'
+import { HEALTH_SLOT } from '../systems/stats.system.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { AT, FRAME_MS, placesOn, type Told, together } from './over-a-line-rig.ts'
@@ -41,6 +44,37 @@ export default async () => {
       await run.pass()
       const [here, there] = [numbersOf(ben.told()), numbersOf(cat.told())]
       expect([here.length, there.length, here[0] === there[0]]).toStrictEqual([1, 1, false])
+    })
+
+    await it('know each where the others are, and hear once that somebody went', async () => {
+      const run = await together(2)
+      const [ben, mia] = run.devices
+      const elsewhere = ({ game }: typeof ben) =>
+        playsElsewhere(game.scene()).map(({ playerId, number, mapId }) => [playerId, number, mapId])
+      expect(elsewhere(ben)).toStrictEqual([])
+      const lines = new Set<string>()
+      await run.go(SECOND)
+      for (let i = 0; i < 30; i++) {
+        await run.pass(100)
+        const line = SessionState.get(mia.game.scene(), HudStateComponent)?.values.get(PLAYER_NEWS_SLOT)
+        if (typeof line === 'object' && 'text' in line) lines.add(line.text)
+      }
+      expect([elsewhere(ben), elsewhere(mia)]).toStrictEqual([
+        [
+          [ME, 1, 'room'],
+          [THIRD, 3, 'room'],
+        ],
+        [[SECOND, 2, 'cave']],
+      ])
+      expect([...lines]).toStrictEqual(['Player 2 is somewhere else now: Cave'])
+      // The hearts of all are there on every device, those of whoever is elsewhere, too.
+      const hearts = () =>
+        (SessionState.get(mia.game.scene(), HudStateComponent)?.values.get(HEALTH_SLOT) as HudPipRows).rows
+      expect(hearts().map(({ number }) => number)).toStrictEqual([1, 2, 3])
+      const { filled } = hearts()[1]
+      run.cave().mapEvents.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId: SECOND }, amount: 1 })
+      await run.pass()
+      expect(hearts()[1].filled).toBe(filled - 1)
     })
 
     await it('walk there by their own hands, each on their map', async () => {

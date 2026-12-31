@@ -143,6 +143,8 @@ Conventions:
   height, the camera stands at half a pixel and `liveTileOverlap` is 0 at whole scales, so the
   background shows through a half-covered row (seen in a 360×640 window at 2×, 4× and 8×).
 - **After a map that could not be shown, two things are not as before** — a plate somebody stood on stays up until they step on it again (`letGoOfTiles` in `ProjectLoader.changeMap`), and a save that fails to load has ended the maps played beside the screen (`elsewhere.endAll` in `goOnFrom`), with whoever was on them back beside the first player
+- **Whoever needs the others does not always learn where they are** ([where the others are](docs/concepts/runtime-modes.md#a-hero-for-everybody)): the line of news is said once, to those who stayed. Whoever went through the door alone hears nothing, and "Who plays" with the maps is only in the pause of the one who leads. At a gate for two, a talk that waits for all and the end of the story nothing points to them. An answer may be a block that calls everybody, and the same page for a guest.
+- **Nobody is told when a scene on another map holds up saving for long** — the game waits for a calm moment on every map before it saves by itself, and somebody may read for minutes.
 
 ## Atlas / world
 
