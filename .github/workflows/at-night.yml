@@ -64,7 +64,10 @@ jobs:
 
     steps:
       - name: Install container prerequisites
-        run: &prerequisites dnf install -y --setopt=install_weak_deps=False git tar xz findutils libatomic glibc libstdc++
+        # The two settings: `ci.yml` says why.
+        run: &prerequisites |
+          printf '%s\n' 'minrate=50k' 'timeout=15' >> /etc/dnf/dnf.conf
+          dnf install -y --setopt=install_weak_deps=False git tar xz findutils libatomic glibc libstdc++
 
       - uses: actions/checkout@v6
 

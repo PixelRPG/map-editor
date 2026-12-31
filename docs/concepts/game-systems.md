@@ -478,7 +478,17 @@ It is asked in two places. A step is `WALKED_ONTO_TILE`. An arrival has no step,
 
 **Over a line** the place of a hero says what they have over the head, and whether there is room to throw it or to put it down (`Place.carries`, [What crosses](collaboration-and-multiplayer.md#what-crosses)). A device that looks on has the same components from that, so the solid tile, the word at the button and the look come by themselves. Where a thing stands is its own place, told from the first lift on. Whoever plays along lifts with their own button: the leader decides, so they see it one way there and back later.
 
-**How it looks** follows from where things are, and for a flight from that one event: `CarriedLookSystem` fixes the picture over the head (`carried`), with two small hands in the colour of its face (`raisedHands`), because no sheet has a picture with raised arms. The face is what is on both sides of the eyes. With reduced motion the thing does not hop, and flies straight.
+**How it looks** follows from where things are, and for a flight from that one event: `CarriedLookSystem` fixes the picture over the head (`carried`), with two small hands in the colour of its face (`raisedHands`), so that every figure can carry without a drawing for it. The face is what is on both sides of the eyes. With reduced motion the thing does not hop, and flies straight.
+
+**A figure can be drawn with its arms up.** Its own sheet may have six more animations, all optional: `carry-down`, `carry-left`, `carry-up` for standing and `carry-walk-down`, `carry-walk-left`, `carry-walk-up` for the walk (`CarryAnimationId`). In the maker they are made on the page of the figure's pictures, with "New animation" and exactly that name; it takes effect at the next Play. What is missing is filled in as with clothes (`drawnSide`, `utils/drawn-side.ts`):
+
+- `carry-right` and `carry-walk-right` are the left ones in a mirror, unless somebody drew them.
+- Without the walk the standing picture goes up and down with the head of the usual walk. Without the standing one the first step does.
+- A side without any, and a figure without any, looks as it does without a thing.
+
+Draw them without the thing, with the head where it is in the usual picture and the arms no higher than it, for the highest thing drawn counts as the head: the thing, a hat and clothes find their place by the head and need no picture of their own. The two small hands are drawn over it in any case, so the arms only have to lead there. An older app keeps the names and shows the usual pictures.
+
+`services/hero-picture.ts` is the one place that says which picture a hero shows. The order is short, because nothing competes: water, a hit, sitting out and a door each take the thing out of the hands first, and the arms are up only while the hands are at it, from the frame in which they take hold to the one in which they let go. Heroes only: nobody else carries.
 
 **By a finger** it needs no button: a tap on a stone goes there and lifts it, one on the tile in front puts it down, and one on the word that says what the button does ("Lift", "Throw", also "Talk") is that button ([A tap on the ground](runtime-modes.md#a-tap-on-the-ground)). A tap on any other tile is a way there, with the stone.
 

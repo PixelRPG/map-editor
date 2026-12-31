@@ -82,7 +82,11 @@ jobs:
         #
         # `glibc` and `libstdc++` are there already and get their update here:
         # the large installation below would replace them under a running Node.
+        #
+        # dnf stays with a mirror down to 1 kB a second: one that trickled held
+        # a job for 20 minutes, until its time was up. Now it takes the next one.
         run: &prerequisites |
+          printf '%s\n' 'minrate=50k' 'timeout=15' >> /etc/dnf/dnf.conf
           dnf install -y --setopt=install_weak_deps=False git tar xz findutils libatomic glibc libstdc++
 
       - uses: actions/checkout@v6

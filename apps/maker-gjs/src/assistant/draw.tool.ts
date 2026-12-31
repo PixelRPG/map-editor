@@ -259,8 +259,7 @@ async function onMap(
   if (typeof map !== 'string' || !Number.isInteger(column) || !Number.isInteger(row)) {
     return asked.refuse('on_map', 'has to be a map, a column and a row, as ["village", 8, 9]')
   }
-  const stage = await bench.openStage()
-  try {
+  return bench.onStage(async (stage) => {
     await stage.begin({ map })
     const tile = bench.tile()
     const whole = stage.tell().area
@@ -288,9 +287,5 @@ async function onMap(
       .map(({ name, x, y }) => `${name} at ${x},${y}`)
     const text = `On ${map} at ${column},${row}. Near it: ${beside.join(', ') || 'nothing but the ground'}.`
     return { text, picture: scaledUp(picture, bench.pictures === 'small' ? 2 : 4) }
-  } catch (error) {
-    throw error instanceof Error && error.name === 'StageError' ? new Refusal(error.message) : error
-  } finally {
-    stage.close()
-  }
+  })
 }

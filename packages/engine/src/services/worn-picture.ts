@@ -4,7 +4,7 @@ import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import type { AnimationFrame, CharacterAnimation, Facing } from '../types/data/index.ts'
 import { frameGraphic } from '../utils/character.ts'
-import { pictureKey } from '../utils/mirrored-side.ts'
+import { drawnSide, hasSteps } from '../utils/drawn-side.ts'
 import { roleFromState } from '../utils/player-input.ts'
 import { standing } from './figure-points.ts'
 import { inkOf } from './picture-ink.ts'
@@ -15,8 +15,6 @@ export interface WornFrame extends Pick<AnimationFrame, 'spriteId' | 'mirrored'>
   /** It was drawn for this very step. One that was not goes up and down with the head. */
   readonly isOfStep: boolean
 }
-
-const OTHER_SIDE: Partial<Record<Facing, Facing>> = { left: 'right', right: 'left' }
 
 /**
  * What of `clothes` is seen on somebody who looks `facing`, at picture `step` of standing or walking.
@@ -29,31 +27,10 @@ export function wornFrame(
   isWalking = false,
   step = 0,
 ): WornFrame | null {
-  const drawn = framesFor(clothes, facing, isWalking)
-  const other = OTHER_SIDE[facing]
-  if (drawn || !other) return drawn && at(drawn, step)
-  const mirror = framesFor(clothes, other, isWalking)
-  if (!mirror) return null
-  const frame = at(mirror, step)
-  return { ...frame, mirrored: !frame.mirrored }
-}
-
-function framesFor(
-  clothes: readonly CharacterAnimation[],
-  facing: Facing,
-  isWalking: boolean,
-): readonly AnimationFrame[] | null {
-  const of = (walks: boolean) => {
-    const frames = clothes.find(({ id }) => id === roleFromState(facing, walks))?.frames
-    return frames?.length ? frames : null
-  }
-  if (isWalking) return of(true) ?? of(false)?.slice(0, 1) ?? null
-  return of(false) ?? of(true)?.slice(0, 1) ?? null
-}
-
-function at(frames: readonly AnimationFrame[], step: number): WornFrame {
-  const { spriteId, mirrored } = frames[step % frames.length]
-  return { spriteId, mirrored, isOfStep: new Set(frames.map(pictureKey)).size > 1 }
+  const drawn = drawnSide(clothes, facing, isWalking, roleFromState)
+  if (!drawn) return null
+  const { spriteId, mirrored } = drawn[step % drawn.length]
+  return { spriteId, mirrored, isOfStep: hasSteps(drawn) }
 }
 
 /**

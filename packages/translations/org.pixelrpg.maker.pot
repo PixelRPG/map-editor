@@ -1729,6 +1729,18 @@ msgstr ""
 msgid "Carrot carrots vegetables"
 msgstr ""
 
+msgid "Carry down"
+msgstr ""
+
+msgid "Carry left"
+msgstr ""
+
+msgid "Carry right"
+msgstr ""
+
+msgid "Carry up"
+msgstr ""
+
 msgid "Carrying"
 msgstr ""
 
@@ -7942,6 +7954,18 @@ msgid "Walk %d tile up"
 msgid_plural "Walk %d tiles up"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Walk and carry down"
+msgstr ""
+
+msgid "Walk and carry left"
+msgstr ""
+
+msgid "Walk and carry right"
+msgstr ""
+
+msgid "Walk and carry up"
+msgstr ""
 
 msgid "Walk down"
 msgstr ""
