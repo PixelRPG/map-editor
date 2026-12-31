@@ -3,14 +3,16 @@ import type { GameFacts } from './game-facts.ts'
 import { oneNamed } from './game-names.ts'
 import { gameWords, thingWords } from './game-words.ts'
 import { flagWords, itemWords, taskWords } from './story-words.ts'
+import { talkWords } from './talk-words.ts'
 import { textWords } from './text-words.ts'
 import type { Tool } from './tool.ts'
 
-type Part = 'things' | 'flags' | 'items' | 'tasks' | 'words'
+type Part = 'things' | 'talks' | 'flags' | 'items' | 'tasks' | 'words'
 
 /** What each part tells, of all or of the one that is named. */
 const PARTS: Readonly<Record<Part, (facts: GameFacts, of?: string) => string>> = {
   things: (facts, of) => thingWords(facts, of === undefined ? null : oneNamed('map', facts.data.maps, of).id),
+  talks: talkWords,
   flags: (facts, of) => flagWords(facts, of === undefined ? undefined : oneNamed('flag', facts.data.flags, of)),
   items: (facts, of) => itemWords(facts, of === undefined ? undefined : oneNamed('item', facts.data.items, of)),
   tasks: (facts, of) => taskWords(facts, of === undefined ? undefined : oneNamed('task', titled(facts), of)),
@@ -27,7 +29,7 @@ export const lookAtGameTool: Tool = {
   isReading: true,
   description:
     'Begin here. Without fields: the game on one page, its maps, where each leads, who is there. With "part": ' +
-    '"things" who and what is where and when, "flags" what the game remembers, who sets it and who asks for it, ' +
+    '"things" who and what is where and when, "talks" what somebody says and does, "flags" what the game remembers, who sets it and who asks for it, ' +
     '"items" where one gets them and who wants them, "tasks", "words" all one can read and what is not translated.',
   input: {
     type: 'object',
@@ -36,7 +38,7 @@ export const lookAtGameTool: Tool = {
       part: { type: 'string', enum: PART_NAMES },
       of: {
         type: 'string',
-        description: 'Only this one, by its id or name: of things a map, of words whoever or whatever has them.',
+        description: 'Only this one, by its id or name: of things a map, of talks and words whoever has them.',
       },
     },
   },

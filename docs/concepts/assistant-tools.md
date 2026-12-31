@@ -18,7 +18,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 
 | Tool | What it does |
 |---|---|
-| `look_at_game` | the game on one page: its maps, where each leads, who is there; and its lists: things, flags, items, tasks, words |
+| `look_at_game` | the game on one page: its maps, where each leads, who is there; and its lists: things, talks, flags, items, tasks, words |
 | `look_at_place` | a map at a moment of the story, a letter for each tile: who stands where and does what, where doors lead, what is painted there, who is not there now, what nobody reaches |
 | `play` | the game played deed by deed, and after each what was said, what is asked and what is different |
 | `check` | what is wrong with the game, what may be, and what nobody uses: the maker's own Checkup, each with its place |
@@ -42,6 +42,17 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 - **Where it ended is kept** (`moments.ts`), beside the papers and not among the saves of a player. `from` goes on there, also in `look_at_place`. What waits to be chosen is in no save, so such a moment is from before it.
 
 `check` is the Checkup of the Game page and nothing besides: `services/game-checkup.ts` gathers it for both, and `widgets/game/checkup-words.ts` has the sentences of both, in English here. What a tap on a row opens in the app is told as a place the other tools take (`village 29,13`, `task find-spoon`). The page walks through the story in pieces so that nobody waits for it, the tool walks at once. The Checkup is silent where it is not certain, so it is no proof that a story can be finished; `play` is.
+
+## Talks as rows
+
+`look_at_game` with `"part": "talks"` says who says something, and with `"of"` what: `{"when": {"has": "Flour"}, "say": "Flour!", "take": "Flour", "give": "Cookie"}`. A row is one thing somebody may say, and the first whose `when` is so is said. The engine keeps the same as questions within questions (`ActionData`), which nobody reads easily.
+
+- **Both ways, and nothing is lost.** `building/talk-rows.ts` makes rows of steps and steps of rows. `talk-rows.spec.ts` sends every list of `games/harvest` there and back and wants the same steps with the same ids: a save knows by the id of a step which gift was given.
+- **Names in place of ids** (`names.ts`), in any language of the game. What the game remembers is made by naming it, and when it is nearly the name of another one, that is said.
+- **A refusal names all that is wrong at once**, each with its place, and what there is instead: `talk[1].take: there is no item "flor". Items: Flour, …`.
+- **What has no word yet stands as the engine writes it**, under `"step"`.
+
+Nothing changes a game with rows yet; the tool for that comes next.
 
 ## The game is open in the maker at the same time
 
@@ -68,7 +79,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 ## Where this is implemented
 
 - `packages/drawing`: letters, shapes, materials, walk, ground, checks (`checks.ts`), pictures put together (`montage.ts`). Pure, for the page of people as well.
-- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts` and `check-words.ts` (the game in words), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
+- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts`, `talk-words.ts` and `check-words.ts` (the game in words), `building/` (talks as rows, names, refusals), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
 - `apps/maker-gjs/src/assistant.ts` is the program, `scripts/assistant.mjs` starts it from the workspace.
 
 ## Tracker
@@ -88,4 +99,5 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Playing with several, each led | planned |
 | Checking (`check`): what the maker's Checkup knows | landed |
 | Checking what it does not: a player that tries by itself, texts too long for their box, contrast, fights | planned |
-| Making maps, people and talks | planned |
+| Talks as rows: read by `look_at_game`, and made back into steps | landed |
+| Making people and talks (`build`), then things, items and tasks, then maps | planned |
