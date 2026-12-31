@@ -286,11 +286,12 @@ export default async () => {
       }
     })
 
-    await it('says that a run is on: the frame where a screen is wide, and the stop for all on both', async () => {
+    await it('says that a run is on by its frame, and has the stop for all in the pill of a wide screen only', async () => {
       const wide = builtInRun(chromeFlags('roomy', 'wide', false), 'wide')
       const phone = builtInRun(chromeFlags('tight', 'phone', false), 'phone')
       expect([wide.stopForAllButton, wide.runBorder]).toStrictEqual([true, true])
-      expect([phone.stopForAllButton, phone.runBorder]).toStrictEqual([true, false])
+      // The pill of a phone has Stop in a run, and comes up in the same place afterwards.
+      expect([phone.stopForAllButton, phone.runBorder]).toStrictEqual([false, true])
       // The stop of somebody who plays is another one: it would bring the tools, which are here.
       expect([wide.stopButton, phone.stopButton, wide.restartButton, phone.memoryButton]).toStrictEqual(
         Array(4).fill(false),

@@ -627,8 +627,20 @@ interface RunChrome {
   frame: boolean
   stop: boolean
   stopForAll: boolean
+  /** The "⋯" menu has "Stop the game for everyone". */
+  menuStopsForAll: boolean
   restart: boolean
   fabPlays: boolean
+}
+
+/** Every action the entries of a menu are bound to, those of its sections too. */
+function actionsOf(model: Gio.MenuModel | null, found: string[] = []): string[] {
+  for (let i = 0; model && i < model.get_n_items(); i++) {
+    const action = model.get_item_attribute_value(i, 'action', null)?.get_string()[0]
+    if (action) found.push(action)
+    actionsOf(model.get_item_link(i, 'section'), found)
+  }
+  return found
 }
 
 /**
@@ -648,6 +660,7 @@ export function chromeWhileBuildingInARun(layout: 'wide' | 'phone'): Record<stri
     _run_frame: Gtk.Widget
     _stop_button: Gtk.Widget
     _stop_for_all_button: Gtk.Button
+    _overflow_button: Gtk.MenuButton
     _restart_button: Gtk.Widget
     _floating_play: { playing: boolean }
     _toolGroup: { _group: Adw.ToggleGroup; phone: boolean }
@@ -662,6 +675,7 @@ export function chromeWhileBuildingInARun(layout: 'wide' | 'phone'): Record<stri
     stop: editor._stop_button.get_visible(),
     stopForAll:
       editor._stop_for_all_button.get_visible() && editor._stop_for_all_button.get_action_name() === 'win.stop-for-all',
+    menuStopsForAll: actionsOf(editor._overflow_button.get_menu_model()).includes('win.stop-for-all'),
     restart: editor._restart_button.get_visible(),
     fabPlays: editor._floating_play.playing,
   })

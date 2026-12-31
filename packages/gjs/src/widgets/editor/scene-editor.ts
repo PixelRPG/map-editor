@@ -999,6 +999,7 @@ export class SceneEditor extends Adw.Bin {
     this._builtInRun = isBuilt
     this._toolGroup.groundOnly = isBuilt
     this._applyVisibility()
+    this._updateOverflowMenu()
   }
 
   /** What the arrow keys move on the map, `null` without one. */
@@ -1449,7 +1450,9 @@ export class SceneEditor extends Adw.Bin {
     view.append(_('Show Things'), 'win.toggle-objects')
     root.append_section(null, view)
 
-    if (!this._playing && !this._picking) {
+    // What waits for the end of a run that friends play on is not offered in it.
+    const mayChangeMap = !this._playing && !this._picking && !this._builtInRun
+    if (mayChangeMap) {
       const music = new Gio.Menu()
       const label = this._musicName ? _('Music: %s').replace('%s', () => this._musicName) : _('Music: none yet')
       music.append(label.replaceAll('_', '__'), 'win.map-music')
@@ -1461,7 +1464,7 @@ export class SceneEditor extends Adw.Bin {
 
     // A canvas too narrow for the name keeps the list of maps here.
     const maps = this._mapSwitcher.maps
-    if (!this._playing && !this._picking && !this._mapSwitcher.visible && maps.length > 1) {
+    if (mayChangeMap && !this._mapSwitcher.visible && maps.length > 1) {
       const submenu = new Gio.Menu()
       for (const map of maps) {
         const item = Gio.MenuItem.new(map.name.replaceAll('_', '__'), null)
@@ -1491,6 +1494,12 @@ export class SceneEditor extends Adw.Bin {
     // Translators: "Make together" is building a game with a friend, in a game that several can also play together.
     play.append(severalCanPlay(this._players) ? _('Make together…') : _('Together…'), 'win.share-session')
     root.append_section(null, play)
+    if (this._builtInRun) {
+      // On a phone the only way: a button would lie where Stop was a moment ago (`builtInRun`).
+      const end = new Gio.Menu()
+      end.append(_('Stop the game for everyone'), 'win.stop-for-all')
+      root.append_section(null, end)
+    }
     if (phone) root.append_section(null, steps)
 
     // The primary menu's own sections, in its order.
