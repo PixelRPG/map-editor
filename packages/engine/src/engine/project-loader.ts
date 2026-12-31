@@ -1244,8 +1244,10 @@ export class ProjectLoader {
     this.isDoorTaken = true
     let isLate = false
     const lead = async () => {
-      // The screen went another way meanwhile, and this door is for whoever stayed.
-      if (this.host.excalibur.currentScene !== from) isLate = true
+      const isGone = this.host.excalibur.currentScene !== from
+      // The screen went another way meanwhile, and this door is for whoever stayed. Or somebody
+      // came in who was on their way already, and it would take them right back.
+      if (isGone || (from instanceof MapScene && whoGoes(from, door))) isLate = true
       else await this.changeMap(door.targetMapId, throughDoor(door))
     }
     void this.behindDoor(from, door.targetMapId, null, lead).finally(() => {

@@ -157,6 +157,17 @@ export default async () => {
       expect([whoIsOn(scene()), whoIsOn(map('cave')), isPutAway(room)]).toStrictEqual([[ME], [SECOND, THIRD], true])
     })
 
+    await it('takes nobody along who has just come in when I leave a map nobody else is on', async () => {
+      for (const target of ['cellar', 'cave']) {
+        const { room, scene, cave, takes, arrived, map } = await inTheRoom({ here: [] })
+        takes(SECOND, 'room', cave)
+        takes(ME, target)
+        await arrived()
+        expect([whoIsOn(scene()), scene() === room, map('room') === room]).toStrictEqual([[ME], false, true])
+        expect(whoIsOn(room)).toStrictEqual([SECOND])
+      }
+    })
+
     await it('that takes everybody who is left takes them, when the screen is gone', async () => {
       const { room, scene, takes, arrived, map } = await inTheRoom()
       takes(ME, 'cellar')
