@@ -78,13 +78,13 @@ export function thingsOn(
   })
 }
 
-/** Something solid, or something that goes off as soon as the hero stands there. */
+/** Something solid, or something that goes off as soon as the hero stands there. "near" is not about the one tile. */
 export function isInTheWay(thing: EntityDefinition | null): boolean {
   if (!thing) return false
   const collision = getComponentData(thing, 'collision')
   if (collision && collision.blocking !== false) return true
   const on = getComponentData(thing, 'trigger')?.on
-  return on !== undefined && on !== 'action-button'
+  return on !== undefined && on !== 'action-button' && on !== 'near'
 }
 
 /** As far as a door back is from the tile one arrives at, and the tile it leads to from the door (`planDoorBack`). */

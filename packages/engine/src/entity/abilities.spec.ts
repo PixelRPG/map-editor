@@ -26,6 +26,10 @@ export default async () => {
       expect(defaultComponentData({ type: 't', fields: [] })).toStrictEqual({ type: 't' })
     })
 
+    await it('says nothing in a field that means nothing yet', async () => {
+      expect(defaultComponentData(ALL.trigger)).toStrictEqual({ type: 'trigger', on: 'action-button' })
+    })
+
     await it('names needs that exist, and that are what they would start as or say it all', async () => {
       for (const { needs = [] } of Object.values(ALL)) {
         for (const need of needs) {

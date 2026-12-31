@@ -109,7 +109,7 @@ export interface ReachWorld {
 }
 
 /** How the hero sets something off by coming near. */
-const BY_COMING: ReadonlySet<unknown> = new Set(['walk-onto', 'walk-off', 'action-button', 'none', undefined])
+const BY_COMING: ReadonlySet<unknown> = new Set(['walk-onto', 'walk-off', 'action-button', 'near', 'none', undefined])
 const startsAlone = (components: readonly ComponentData[]): boolean =>
   components.some(({ type, on }) => type === 'trigger' && !BY_COMING.has(on))
 

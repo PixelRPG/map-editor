@@ -227,6 +227,18 @@ export default async () => {
       for (const K of ways) expect(why({ one: ['KSG.E'] }, { things: { K }, routines } as never)).toBe(null)
     })
 
+    await it('is given something from as far away as it hears a hero, also over water', async () => {
+      const K = (tiles?: number): Kind => ({
+        components: [{ ...on('near'), ...(tiles && { tiles }) }, does({ type: 'give-item', itemId: 'key' })],
+      })
+      const over = (water: string, thing: Kind) =>
+        why({ one: ['S.G.E', '.####', '.####', `.${water}K`] }, { things: { K: thing } })
+      expect(over('~', K())).toBe(null)
+      expect(short(over('~~', K()))).toBe('one:G waits, apart one:K')
+      expect(over('~~', K(3))).toBe(null)
+      expect(short(over('~', K(1)))).toBe('one:G waits, apart one:K')
+    })
+
     await it('is through at once with routines that call each other again and again', async () => {
       const call = (routineId: string) => ['a', 'b', 'c'].map((id) => ({ id, type: 'call-routine', routineId }))
       const routines = Array.from({ length: 40 }, (_, i) => ({
