@@ -490,7 +490,7 @@ It is asked in two places. A step is `WALKED_ONTO_TILE`. An arrival has no step,
 
 **How it sounds.** A lift, a throw, a thing that breaks and an enemy who sees stars each have a sound the author can choose ([Sounds of one's own](#own-sounds)). `AudioSystem` hears the three events, and a lift by what a hero has over the head since this frame, so every device has it without a message. A throw that takes a heart is heard as a hit and not as stars too. Putting a thing down is silent.
 
-**A figure can be drawn with its arms up.** Its own sheet may have six more animations, all optional: `carry-down`, `carry-left`, `carry-up` for standing and `carry-walk-down`, `carry-walk-left`, `carry-walk-up` for the walk (`CarryAnimationId`). In the maker they are made on the page of the figure's pictures, with "New animation" and exactly that name; it takes effect at the next Play. What is missing is filled in as with clothes (`drawnSide`, `utils/drawn-side.ts`):
+**A figure can be drawn with its arms up.** Its own sheet may have six more animations, all optional: `carry-down`, `carry-left`, `carry-up` for standing and `carry-walk-down`, `carry-walk-left`, `carry-walk-up` for the walk (`CarryAnimationId`). In the maker they are made on the page of the figure's pictures, with "New animation" and exactly that name, or by an assistant ([more pictures for a figure](assistant-tools.md#more-pictures-for-a-figure)); it takes effect at the next Play. What is missing is filled in as with clothes (`drawnSide`, `utils/drawn-side.ts`):
 
 - `carry-right` and `carry-walk-right` are the left ones in a mirror, unless somebody drew them.
 - Without the walk the standing picture goes up and down with the head of the usual walk. Without the standing one the first step does.

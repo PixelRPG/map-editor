@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { GameProjectData, MapData } from '@pixelrpg/engine'
 
-import { countMapsBySheet, isUsed, pictureUse, sheetUsers } from './sheet-users.ts'
+import { countMapsBySheet, isUsed, pictureUse, pictureUsers, sheetUsers } from './sheet-users.ts'
 
 const visual = (spriteSetId: string) => ({ type: 'visual', spriteSetId, spriteId: 0 })
 const map = (id: string, rest: object = {}) =>
@@ -45,6 +45,23 @@ export default async () => {
         scenes: ['The song'],
       })
       expect(countMapsBySheet(maps).get('art')).toBe(3)
+    })
+
+    await it('is said of single pictures, also of one named by its animation', async () => {
+      const some = { spriteSetId: 'art', ids: [1], animations: ['carry-down'] }
+      expect(pictureUsers(some, project, [map('Garden', painted)])).toStrictEqual({
+        maps: ['Garden'],
+        things: [],
+        items: [],
+        scenes: [],
+      })
+      const pip = { type: 'visual', spriteSetId: 'art', animationId: 'carry-down' }
+      const { things } = pictureUsers(
+        some,
+        { entityLibrary: [{ id: 'pip', name: 'Pip', components: [pip] }] } as never,
+        [],
+      )
+      expect(things).toStrictEqual(['Pip'])
     })
 
     await it('reads each map once to count, and lists a sheet nobody draws with too', async () => {

@@ -38,3 +38,15 @@ export const REQUIRED_ROLES: readonly CharacterAnimationRole[] = [
   'walk-left',
   'walk-right',
 ] as const
+
+/** All {@link CarryAnimationId}s, standing first. */
+export const CARRY_ANIMATIONS: readonly CarryAnimationId[] = [
+  'carry-up',
+  'carry-down',
+  'carry-left',
+  'carry-right',
+  'carry-walk-up',
+  'carry-walk-down',
+  'carry-walk-left',
+  'carry-walk-right',
+] as const

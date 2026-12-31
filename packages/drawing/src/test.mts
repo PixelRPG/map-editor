@@ -20,6 +20,7 @@ import packedChangeSuite from './packed-change.spec.js'
 import pictureSuite from './picture.spec.js'
 import pixelHistorySuite from './pixel-history.spec.js'
 import placesSuite from './places.spec.js'
+import raisedArmsSuite from './raised-arms.spec.js'
 import rulersSuite from './rulers.spec.js'
 import shapeWordsSuite from './shape-words.spec.js'
 import strokesInGameSuite from './strokes-in-game.spec.js'
@@ -46,6 +47,7 @@ run({
   pictureSuite,
   pixelHistorySuite,
   placesSuite,
+  raisedArmsSuite,
   rulersSuite,
   shapeWordsSuite,
   strokesInGameSuite,

@@ -1330,6 +1330,10 @@ msgstr "Ein Bereich mit eigener Stimmung behält sie"
 msgid "An area with its own music keeps it"
 msgstr "Ein Bereich mit eigener Musik behält sie"
 
+#, javascript-format
+msgid "An assistant drew new pictures for “%s”"
+msgstr "Ein Assistent hat neue Bilder für „%s“ gemalt"
+
 msgid "An assistant is changing this game just now. Try again in a moment."
 msgstr "Ein Assistent ändert dieses Spiel gerade. Versuch es gleich noch einmal."
 
@@ -7248,6 +7252,12 @@ msgstr "Die Musik der Karte spielt wieder"
 
 msgid "The music stops"
 msgstr "Die Musik hört auf"
+
+msgid "The new pictures are still needed, so they stay."
+msgstr "Die neuen Bilder werden noch gebraucht und bleiben deshalb da."
+
+msgid "The new pictures were changed since, so they stay."
+msgstr "Die neuen Bilder wurden inzwischen geändert und bleiben deshalb da."
 
 msgid "The new way is set"
 msgstr "Der neue Weg ist fertig"

@@ -7,6 +7,7 @@ import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
 import { Pieces } from './assistant/building/pieces.ts'
 import { GameOnDisk } from './assistant/game-on-disk.ts'
+import { KeptPictures } from './assistant/keep-for-figure.ts'
 import { serveTools } from './assistant/mcp-server.ts'
 import { Moments } from './assistant/moments.ts'
 import { Papers } from './assistant/papers.ts'
@@ -37,12 +38,13 @@ async function openedBench({ game, pictures, papers }: StartOptions): Promise<Wo
     // Whoever named a folder has the papers in it, and the moments in one of their own.
     return folder && (papers && name === 'papers' ? folder : GLib.build_filenamev([folder, name]))
   }
-  const [papersOf, moments, pieces] = [
+  const [papersOf, moments, pieces, pictureSteps] = [
     new Papers(kept('papers')),
     new Moments(kept('moments')),
     new Pieces(kept('pieces')),
+    new KeptPictures(kept('kept')),
   ]
-  return new Workbench(onDisk, papersOf, moments, pieces, pictures)
+  return new Workbench(onDisk, papersOf, moments, pieces, pictureSteps, pictures)
 }
 
 async function oneCall(bench: Workbench, { tool, input, out }: NonNullable<StartOptions['call']>): Promise<number> {

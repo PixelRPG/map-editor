@@ -11,12 +11,14 @@ import {
   type SheetPoints,
   type TerrainData,
   writableCollisionPreset,
+  base64ToBytes,
   bytesToBase64,
   editedPoints,
   freePictureIds,
   grownSheet,
   pngSize,
   sameJsonValue,
+  withoutUnusedPictures,
 } from '@pixelrpg/engine'
 import type { NewPicture } from '@pixelrpg/gjs'
 import { broadcastSpriteSetUpdate, type ProjectOpSender } from './project-store-broadcast.ts'
@@ -445,7 +447,9 @@ export class SheetEdits {
   ): Promise<readonly number[] | null> {
     const before = this.resource?.spriteSets.get(spriteSetId)?.data
     if (!before) return null
-    const ids = freePictureIds(before, pictures.length, this.host.pictureTurn())
+    const image = this.pictureFile(spriteSetId)?.read()
+    const taken = image ? this.io.unnamedPictures(image, before) : undefined
+    const ids = freePictureIds(before, pictures.length, this.host.pictureTurn(), taken)
     const width = Math.max(...pictures.map(({ png }) => pngSize(png)?.width ?? 0))
     const next = draftSpriteSetData(grownSheet(before, ids, width))
     if (edit(next, new Map(pictures.map(({ id }, i) => [id, ids[i]]))) === false) return null
@@ -466,8 +470,34 @@ export class SheetEdits {
   }
 
   /**
+   * Take the pictures `ids` off a sheet again, with the edit after which nothing
+   * shows them; those an animation still shows stay. Their places are cleared for
+   * the next ones. Answers whether anything was stored.
+   */
+  takeOutPictures(
+    spriteSetId: string,
+    ids: readonly number[],
+    edit: (draft: SpriteSetData) => boolean | void,
+  ): boolean {
+    const before = this.resource?.spriteSets.get(spriteSetId)?.data
+    if (!before) return false
+    const draft = draftSpriteSetData(before)
+    if (edit(draft) === false) return false
+    const next = withoutUnusedPictures(draft, ids)
+    const cleared = clearedPlaces(before, next)
+    const oldPicture = cleared.length > 0 ? this._regrow(spriteSetId, before, next, cleared) : null
+    if (!this._commitSpriteSet(spriteSetId, () => next)) {
+      if (oldPicture) this.putPictureBack(spriteSetId, oldPicture)
+      return false
+    }
+    broadcastSpriteSetUpdate(this._out, spriteSetId, { data: next, before })
+    void this.reloadPictures(spriteSetId)
+    return true
+  }
+
+  /**
    * Put the pictures a peer added into our picture of the sheet, before the
-   * descriptor names them. Answers what the picture was when it is another one now.
+   * descriptor names them, and clear the places of those that are gone. Answers what the picture was when it is another one now.
    * `file`: where that picture is, if the sheet is deleted and only remembered.
    */
   takeTheirPictures(
@@ -480,18 +510,19 @@ export class SheetEdits {
     const [from, to] = [now, next] as [SpriteSetData | undefined, SpriteSetData]
     if (!from) return null
     const isSameGrid = from.rows === to.rows && from.spriteWidth === to.spriteWidth
-    if (pictures.length === 0 && isSameGrid) return null
+    const cleared = clearedPlaces(from, to)
+    if (pictures.length === 0 && cleared.length === 0 && isSameGrid) return null
     const places = new Set(to.sprites.map(({ id }) => id))
     const added = pictures.flatMap((picture) => {
       const png = places.has(picture.id) ? receivedFile('picture.png', 'picture', picture.imageBase64) : null
       return png ? [{ id: picture.id, png }] : []
     })
-    const old = this._regrow(id, from, to, added, file)
+    const old = this._regrow(id, from, to, [...added, ...cleared], file)
     if (!old || added.length < pictures.length) {
       this._events.emit('notice', { kind: 'files-left-out', names: [from.name || id] })
     }
     // One that cannot be read must not shift the others: the cells may be wider now.
-    return old ?? this._regrow(id, from, to, [], file)
+    return old ?? this._regrow(id, from, to, cleared, file)
   }
 
   /** Write the picture of a sheet anew, for the cells of `to` and with `pictures` in it. Answers what it was, `null` when nothing was written. */
@@ -624,4 +655,13 @@ export class SheetEdits {
     engineSet.data = committed
     return true
   }
+}
+
+/** A picture of one clear pixel. */
+const NOTHING = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNgAAIAAAUAAen63NgAAAAASUVORK5CYII='
+
+/** Nothing, for each place that `from` has a picture in and `to` has not. Left as it was, a place would never be free again. */
+function clearedPlaces(from: SpriteSetData, to: SpriteSetData): NewPicture[] {
+  const left = new Set(to.sprites.map(({ id }) => id))
+  return from.sprites.filter(({ id }) => !left.has(id)).map(({ id }) => ({ id, png: base64ToBytes(NOTHING) }))
 }

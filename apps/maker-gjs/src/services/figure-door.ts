@@ -1,0 +1,184 @@
+import Gio from '@girs/gio-2.0'
+import GLib from '@girs/glib-2.0'
+import { base64ToBytes, bytesToBase64, type CharacterAnimation, isPlainFilename, sameJsonValue } from '@pixelrpg/engine'
+
+import {
+  addToFigure,
+  type FigurePictures,
+  type FigureProblem,
+  type FigureStore,
+  type KeptStep,
+  takeFromFigure,
+} from './figure-pictures.ts'
+import { openNameOf } from './game-holds.ts'
+
+/**
+ * How an assistant gives a figure pictures while the game is open in the app: the
+ * app has the game in memory, so it does it itself, and the person sees it at once.
+ *
+ * This is no way to drive the app. Who calls can add pictures to a figure of the
+ * game that is open, and take back what was added so; nothing that was there
+ * before can be changed. So it is there without `PIXELRPG_CONTROL`.
+ */
+
+/** What an assistant can ask for. */
+export type FigureDeed =
+  | { readonly do: 'add'; readonly pictures: FigurePictures }
+  | { readonly do: 'take-back'; readonly step: KeptStep }
+
+/** What became of it. `step`: how to take back what was added; `null` after a step was taken back. */
+export type FigureOutcome =
+  | { readonly step: KeptStep | null }
+  /** `earlier`: this app did not do the step, so nobody here can tell whether it is one. */
+  | { readonly problem: FigureProblem | { readonly kind: 'closed' | 'paused' | 'earlier' } }
+
+/** Does it to the game somebody has in memory: the app, or the assistant for a game nobody has open. */
+export async function doForFigure(store: FigureStore, deed: FigureDeed): Promise<FigureOutcome> {
+  if (deed.do === 'take-back') {
+    const problem = takeFromFigure(store, deed.step)
+    return problem ? { problem } : { step: null }
+  }
+  const step = await addToFigure(store, deed.pictures)
+  return 'kind' in step ? { problem: step } : { step }
+}
+
+const PATH = '/org/pixelrpg/maker/Figures'
+const INTERFACE = 'org.pixelrpg.maker.Figures'
+const XML = `<node><interface name="${INTERFACE}"><method name="Do">
+  <arg type="s" name="deed" direction="in"/><arg type="s" name="outcome" direction="out"/>
+</method></interface></node>`
+
+/** Reading, writing and drawing a sheet anew takes a moment. */
+const LIMIT_MS = 20_000
+
+/** What the door needs of the app. */
+export interface FigureDoorHost {
+  /** The path of the open game. */
+  projectPath(): string | null
+  isAssistantPaused(): boolean
+  do(deed: FigureDeed): Promise<FigureOutcome>
+}
+
+/** The side of the app. */
+export class FigureDoor {
+  private exported: Gio.DBusExportedObject | null = null
+  /** What came through the door. Nothing else goes out through it, whatever a caller says it had added. */
+  private readonly done: { readonly path: string; readonly step: KeptStep }[] = []
+
+  constructor(private readonly host: FigureDoorHost) {}
+
+  open(bus: Gio.DBusConnection): void {
+    if (this.exported) return
+    this.exported = Gio.DBusExportedObject.wrapJSObject(XML, this)
+    this.exported.export(bus, PATH)
+  }
+
+  close(): void {
+    this.exported?.unexport()
+    this.exported = null
+  }
+
+  /** The method on the bus. The name it was called by says which game is meant. */
+  DoAsync([text]: [string], invocation: Gio.DBusMethodInvocation): void {
+    const answer = (outcome: FigureOutcome) =>
+      invocation.return_value(new GLib.Variant('(s)', [JSON.stringify(outcome)]))
+    this.answer(text, invocation.get_message().get_destination()).then(answer, (error: unknown) => {
+      console.warn('[FigureDoor] An assistant asked for what cannot be done:', error)
+      answer({ problem: { kind: 'not-stored' } })
+    })
+  }
+
+  /** `name`: the one of the game that is meant. */
+  async answer(text: string, name: string | null): Promise<FigureOutcome> {
+    const path = this.host.projectPath()
+    if (!path || openNameOf(path) !== name) return { problem: { kind: 'closed' } }
+    if (this.host.isAssistantPaused()) return { problem: { kind: 'paused' } }
+    const deed = readDeed(text)
+    if (!deed) return { problem: { kind: 'size' } }
+    if (deed.do === 'take-back' && !this.done.some((one) => isSame(one, { path, step: deed.step }))) {
+      return { problem: { kind: 'earlier' } }
+    }
+    const outcome = await this.host.do(deed)
+    if ('step' in outcome && outcome.step) this.done.push({ path, step: outcome.step })
+    return outcome
+  }
+}
+
+/** The side of the assistant: `null` when no app has this game open, or it is too old to have the door. */
+export async function askOpenApp(projectPath: string, deed: FigureDeed): Promise<FigureOutcome | null> {
+  const name = openNameOf(projectPath)
+  if (!name) return null
+  const { promise, resolve } = Promise.withResolvers<FigureOutcome | null>()
+  const [input, output] = [new GLib.Variant('(s)', [writtenDeed(deed)]), new GLib.VariantType('(s)')]
+  const bus = Gio.bus_get_sync(Gio.BusType.SESSION, null)
+  const { NO_AUTO_START } = Gio.DBusCallFlags
+  bus.call(name, PATH, INTERFACE, 'Do', input, output, NO_AUTO_START, LIMIT_MS, null, (_bus, result) => {
+    try {
+      const [text] = bus.call_finish(result).deepUnpack() as [string]
+      resolve(JSON.parse(text) as FigureOutcome)
+    } catch (error) {
+      // Nobody has the name: the game is not open.
+      const { SERVICE_UNKNOWN, NAME_HAS_NO_OWNER } = Gio.DBusError
+      const isNobody =
+        error instanceof GLib.Error &&
+        [SERVICE_UNKNOWN, NAME_HAS_NO_OWNER].some((code) => error.matches(Gio.DBusError, code))
+      if (!isNobody) console.warn('[askOpenApp] The maker did not answer:', error)
+      resolve(null)
+    }
+  })
+  return promise
+}
+
+/** As both are once they went over the bus. */
+const isSame = (one: object, other: object) => sameJsonValue(JSON.parse(JSON.stringify(one)), other)
+
+export function writtenDeed(deed: FigureDeed): string {
+  if (deed.do === 'take-back') return JSON.stringify(deed)
+  const pictures = deed.pictures.pictures.map(({ id, png }) => ({ id, png: bytesToBase64(png) }))
+  return JSON.stringify({ do: deed.do, pictures: { ...deed.pictures, pictures } })
+}
+
+/** `null` for what is no deed. Whether its pictures fit the figure is looked at when it is done. */
+export function readDeed(text: string): FigureDeed | null {
+  const deed = parsed(text)
+  if (deed?.do === 'add' && isRecord(deed.pictures)) {
+    const { spriteSetId, animations, pictures } = deed.pictures
+    if (!isId(spriteSetId) || !isAnimations(animations) || !Array.isArray(pictures)) return null
+    if (!pictures.every((one) => isRecord(one) && isNumber(one.id) && typeof one.png === 'string')) return null
+    const read = (pictures as { id: number; png: string }[]).map(({ id, png }) => ({ id, png: base64ToBytes(png) }))
+    return { do: 'add', pictures: { spriteSetId, animations, pictures: read } }
+  }
+  if (deed?.do === 'take-back' && isRecord(deed.step)) {
+    const { spriteSetId, before, after, added, looks } = deed.step
+    // What an assistant did had nothing before it; anything else would write over what is there.
+    if (!isId(spriteSetId) || !Array.isArray(before) || before.length > 0 || !isAnimations(after)) return null
+    if (!Array.isArray(added) || !added.every(isNumber) || !Array.isArray(looks)) return null
+    return { do: 'take-back', step: { spriteSetId, before: [], after, added, looks: looks.map(String) } }
+  }
+  return null
+}
+
+function parsed(text: string): Record<string, unknown> | null {
+  try {
+    const value: unknown = JSON.parse(text)
+    return isRecord(value) ? value : null
+  } catch {
+    return null
+  }
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+const isNumber = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0
+const isId = (value: unknown): value is string => typeof value === 'string' && isPlainFilename(value)
+
+const isAnimations = (value: unknown): value is CharacterAnimation[] =>
+  Array.isArray(value) &&
+  value.every(
+    (one) => isRecord(one) && typeof one.id === 'string' && Array.isArray(one.frames) && one.frames.every(isFrame),
+  )
+
+const isFrame = (value: unknown): boolean =>
+  isRecord(value) &&
+  isNumber(value.spriteId) &&
+  isNumber(value.duration) &&
+  Object.keys(value).every((key) => ['spriteId', 'duration', 'mirrored'].includes(key))

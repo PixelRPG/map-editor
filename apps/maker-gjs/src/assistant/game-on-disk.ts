@@ -1,5 +1,6 @@
 import GLib from '@girs/glib-2.0'
 
+import { askOpenApp, doForFigure, type FigureDeed, type FigureOutcome } from '../services/figure-door.ts'
 import { FolderDigest } from '../services/folder-digest.ts'
 import { GameHolds, type Refused } from '../services/game-holds.ts'
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
@@ -33,6 +34,7 @@ export class GameOnDisk {
   constructor(
     readonly path: string,
     private readonly holds: GameHolds = new GameHolds(),
+    private readonly askApp: typeof askOpenApp = askOpenApp,
   ) {}
 
   /** The game as it was read last. {@link refresh} comes first. */
@@ -64,6 +66,17 @@ export class GameOnDisk {
     })
     if (typeof outcome === 'string') throw new Refusal(WHY[outcome])
     return outcome.done
+  }
+
+  /**
+   * Gives a figure pictures or takes them back, also while the game is open in
+   * the app: then the app does it, so the person sees it at once and nothing is lost.
+   */
+  async forFigure(deed: FigureDeed): Promise<FigureOutcome> {
+    const outcome = await this.askApp(this.path, deed)
+    const isClosed = outcome && 'problem' in outcome && outcome.problem.kind === 'closed'
+    if (outcome && !isClosed) return outcome
+    return this.change(() => doForFigure(this.store, deed))
   }
 
   /**

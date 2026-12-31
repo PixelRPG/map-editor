@@ -20,6 +20,7 @@ import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
 import { keepDrawings } from '../services/own-drawings.ts'
 import { Asked } from './asked.ts'
+import { keptForFigure, pictureStepBack } from './keep-for-figure.ts'
 import type { Paper } from './papers.ts'
 import { type Answer, Refusal, type Tool } from './tool.ts'
 import type { Workbench } from './workbench.ts'
@@ -30,14 +31,21 @@ export const keepPictureTool: Tool = {
   isReading: false,
   description:
     'Put a paper into the game as new pictures. A walk becomes a figure one can choose for a person, a ground a brush for ' +
-    'maps, a picture of several tiles one that is painted as a whole. Pictures that are there already are never changed.',
+    'maps, a picture of several tiles one that is painted as a whole. With "figure" a figure of the game gets more ' +
+    'pictures, as raised arms (make_set "carry"). Pictures that are there already are never changed.',
   input: {
     type: 'object',
-    required: ['paper', 'name'],
     additionalProperties: false,
     properties: {
       paper: { type: 'string' },
-      name: { type: 'string', description: 'What people read: "Snowy fir".' },
+      name: { type: 'string', description: 'What people read: "Snowy fir". Not with "figure".' },
+      figure: {
+        type: 'string',
+        description:
+          'A figure of the game, as "people-child", that gets the pictures. Each view says what it shows: "carry-down" ' +
+          'with a thing in the hands, "carry-walk-down-1" a step of it.',
+      },
+      undo: { type: 'string', description: 'Take back what a figure got by its name, "k1". Alone.' },
       sheet: {
         type: 'string',
         description:
@@ -52,10 +60,24 @@ export const keepPictureTool: Tool = {
     },
   },
 
+  isForFigure: (input) => typeof input === 'object' && input !== null && ('figure' in input || 'undo' in input),
+
   async run(input, bench) {
-    const asked = new Asked(input, ['paper', 'name', 'sheet', 'solid'])
+    const asked = new Asked(input, ['paper', 'name', 'figure', 'sheet', 'solid', 'undo'])
+    const undo = asked.text('undo')
+    if (undo !== undefined) {
+      if (asked.written().length > 1) asked.refuse('undo', 'stands alone')
+      return pictureStepBack(bench, undo)
+    }
     const from = asked.neededText('paper')
     const paper = bench.papers.find(from) ?? asked.refuse('paper', `is "${from}", and there is no such paper`)
+    const figure = asked.text('figure')
+    if (figure !== undefined) {
+      const other = ['name', 'sheet', 'solid'].find((key) => asked.has(key))
+      if (other) asked.refuse(other, 'does not go with "figure": the pictures belong to the figure then')
+      return keptForFigure(bench, paper, figure)
+    }
+    if (paper.kind === 'carry') asked.refuse('figure', 'is missing: whose raised arms these are, as "people-child"')
     const name = asked.neededText('name').trim() || asked.refuse('name', 'is empty')
     if (asked.has('sheet') && isSetOfItsOwn(paper, bench)) {
       asked.refuse('sheet', 'does not go with this paper: it gets a sheet of its own')

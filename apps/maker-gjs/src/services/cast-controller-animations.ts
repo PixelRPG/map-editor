@@ -48,6 +48,16 @@ export function appendAnimation(
   return [...anims, withFreeName(anims, animation)]
 }
 
+/** `anims` with `more` of them. One without pictures gives way to the one of its name. */
+export function withAnimations(
+  anims: readonly CharacterAnimation[],
+  more: readonly CharacterAnimation[],
+): CharacterAnimation[] | null {
+  const isNamed = (id: string) => more.some((one) => one.id === id)
+  if (anims.some(({ id, frames }) => frames.length > 0 && isNamed(id))) return null
+  return [...anims.filter(({ id }) => !isNamed(id)), ...more]
+}
+
 /**
  * Replace `originalId`'s animation. A lost original is treated as an add
  * so the user's frames aren't dropped when the entry vanished meanwhile

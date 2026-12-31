@@ -4,7 +4,9 @@ import GLib from '@girs/glib-2.0'
 
 import { type BusNames, GameHolds } from '../services/game-holds.ts'
 import { Pieces } from './building/pieces.ts'
+import type { askOpenApp } from '../services/figure-door.ts'
 import { GameOnDisk } from './game-on-disk.ts'
+import { KeptPictures } from './keep-for-figure.ts'
 import { Moments } from './moments.ts'
 import { Papers } from './papers.ts'
 import type { Pictures } from './tool.ts'
@@ -21,11 +23,13 @@ export async function benchAt(
   folder: string,
   pictures: Pictures = 'none',
   names: BusNames = fakeBus()(),
+  askApp: typeof askOpenApp = async () => null,
 ): Promise<Workbench> {
-  const game = new GameOnDisk(`${folder}/game-project.json`, new GameHolds(() => names))
+  const game = new GameOnDisk(`${folder}/game-project.json`, new GameHolds(() => names), askApp)
   await game.refresh()
   const [papers, moments] = [new Papers(() => `${folder}/papers`), new Moments(() => `${folder}/moments`)]
-  return new Workbench(game, papers, moments, new Pieces(() => `${folder}/pieces`), pictures)
+  const [pieces, kept] = [new Pieces(() => `${folder}/pieces`), new KeptPictures(() => `${folder}/kept`)]
+  return new Workbench(game, papers, moments, pieces, kept, pictures)
 }
 
 /** A bus without a bus: each call of the answer is another program on it. */
