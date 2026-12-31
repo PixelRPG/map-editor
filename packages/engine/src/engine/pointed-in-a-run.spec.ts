@@ -154,6 +154,23 @@ export default async () => {
       }
     })
 
+    await it('stops on the tile before a door, however uneven the frames are', async () => {
+      const wayOut = { type: 'teleport', targetMapId: 'room', targetTileX: 1, targetTileY: 1 }
+      const door = { id: 'door', x: 6, y: 9, components: [{ type: 'trigger', on: 'walk-onto' }, wayOut] }
+      const game = await play({ hero: [6, 2], things: [door] })
+      let furthest = 0
+      const look = () => {
+        furthest = Math.max(furthest, actorFoot(game.hero).y)
+      }
+      for (let turn = 0; turn < 24; turn++) {
+        game.tap(6, turn % 2 ? 2 : 8)
+        // One long frame wherever on the way, and short ones around it.
+        for (let i = 0; i < 90; i++) game.wait(1, i % 23 === turn % 23 ? 250 : [17, 90, 40][turn % 3], look)
+        expect([turn, game.tile(), game.fired]).toStrictEqual([turn, [6, turn % 2 ? 2 : 8], []])
+      }
+      expect(furthest < 8.6 * TILE).toBe(true)
+    })
+
     await it('gets wherever it says it gets, from any spot between any walls', async () => {
       let seed = 5
       const random = (n: number) => {
