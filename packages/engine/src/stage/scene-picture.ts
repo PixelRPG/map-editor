@@ -1,6 +1,8 @@
-import { Engine as ExcaliburEngine, GraphicsComponent, type Scene, TransformComponent, vec } from 'excalibur'
+import { Actor, Engine as ExcaliburEngine, GraphicsComponent, type Scene, TransformComponent, vec } from 'excalibur'
 import { BakedChunksComponent } from '../components/baked-chunks.component.ts'
 import type { MapData } from '../types/data/MapData.ts'
+import { pictureOfPixels } from '../services/small-picture.ts'
+import { MOOD_Z } from '../systems/mood.system.ts'
 import { PICTURE_BORDER_Z } from '../systems/picture-border.system.ts'
 import { StageError } from './stage.error.ts'
 import type { PictureSize, StageCanvas, StagePicture } from './stage-canvas.ts'
@@ -11,6 +13,12 @@ const LONGEST_SIDE_PX = 4096
 
 type Drawable = Pick<ExcaliburEngine, 'currentScene' | 'screen'>
 
+/** A picture that is not in the game, held onto the map: `x` and `y` are the pixel of the map its top left corner is on. */
+export interface HeldPicture extends StagePicture {
+  readonly x: number
+  readonly y: number
+}
+
 /** What a player has in front of them now, with hearts, buttons and the text box. */
 export function pictureOfScreen(excalibur: Drawable, canvas: StageCanvas): StagePicture {
   bakeAtOnce(excalibur.currentScene)
@@ -20,14 +28,16 @@ export function pictureOfScreen(excalibur: Drawable, canvas: StageCanvas): Stage
 
 /**
  * `area` of the map as it is now, one pixel of a tile for one of the picture,
- * and without what lies over the map: hearts, buttons, the text box. The run
- * does not notice.
+ * and without what lies over the map: hearts, buttons, the text box. What is
+ * `held` onto it lies above everything there and in the same light. The run does
+ * not notice.
  */
 export function pictureOfArea(
   excalibur: Drawable,
   canvas: StageCanvas,
   area: TileArea,
   { tileWidth, tileHeight }: Pick<MapData, 'tileWidth' | 'tileHeight'>,
+  held: readonly HeldPicture[] = [],
 ): StagePicture {
   const size = { width: area.columns * tileWidth, height: area.rows * tileHeight }
   const longest = Math.max(size.width, size.height)
@@ -40,6 +50,8 @@ export function pictureOfArea(
   const { camera } = scene
   const [pos, zoom] = [camera.pos.clone(), camera.zoom]
   const covering = hideWhatCovers(scene)
+  const actors = held.flatMap((picture) => actorOf(picture) ?? [])
+  for (const actor of actors) scene.world.add(actor)
   bakeAtOnce(scene)
   excalibur.screen.pushResolutionAndViewport()
   try {
@@ -49,6 +61,7 @@ export function pictureOfArea(
     draw(excalibur)
     return canvas.read()
   } finally {
+    for (const actor of actors) scene.world.remove(actor, false)
     for (const graphics of covering) graphics.isVisible = true
     camera.pos = pos
     camera.zoom = zoom
@@ -56,6 +69,16 @@ export function pictureOfArea(
     excalibur.screen.popResolutionAndViewport()
     excalibur.screen.applyResolutionAndViewport()
   }
+}
+
+/** Below the light of the map, so the night falls on it as well. */
+function actorOf({ x, y, width, height, pixels }: HeldPicture): Actor | null {
+  const words = new Uint32Array(Uint8Array.from(pixels).buffer)
+  const graphic = pictureOfPixels({ words, width, height })
+  if (!graphic) return null
+  const actor = new Actor({ name: 'held-picture', pos: vec(x, y), anchor: vec(0, 0), z: MOOD_Z - 1 })
+  actor.graphics.use(graphic)
+  return actor
 }
 
 function resize({ screen }: Drawable, size: PictureSize): void {

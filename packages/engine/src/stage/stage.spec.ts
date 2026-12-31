@@ -123,6 +123,27 @@ export default async () => {
     )
 
     await it(
+      'holds a picture onto the map in the light that is there, and leaves nothing behind',
+      async () => {
+        const area = { x: 2, y: 2, columns: 2, rows: 1 }
+        const square = { width: 16, height: 16, pixels: new Uint8Array(16 * 16 * 4).fill(255), x: 32, y: 32 }
+        const colourIn = async (map: string) => {
+          await stage.begin({ map })
+          const before = stage.look(area)
+          const { pixels } = stage.look(area, [square])
+          expect(isSame(stage.look(area), before)).toBe(true)
+          // The tile beside it stays as it was.
+          expect([...pixels.slice(20 * 4, 21 * 4)]).toStrictEqual([...before.pixels.slice(20 * 4, 21 * 4)])
+          return [...pixels.slice(5 * 4, 5 * 4 + 3)]
+        }
+        expect(await colourIn('garden')).toStrictEqual([255, 255, 255])
+        const [red, , blue] = await colourIn('forest')
+        expect([red < 200, blue > red]).toStrictEqual([true, true])
+      },
+      PATIENT,
+    )
+
+    await it(
       'does not disturb the run by looking at a part',
       async () => {
         await stage.begin()
