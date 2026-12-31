@@ -29,7 +29,8 @@ const ROWS = 2
 /** The picture as it stands in the game, on its ground beside its hero, all of them as large as they are to each other. */
 export class InGameView extends Gtk.Widget {
   private _around: GameAround = { tile: { width: 16, height: 16 }, ground: null, hero: null }
-  private _picture: { readonly texture: Gdk.Texture; readonly width: number; readonly height: number } | null = null
+  private _picture: PicturePart | null = null
+  private _below: PicturePart | null = null
   private _scale = 2
 
   static {
@@ -73,7 +74,13 @@ export class InGameView extends Gtk.Widget {
   }
 
   setPicture(picture: Picture): void {
-    this._picture = { texture: textureOf(picture), width: picture.width, height: picture.height }
+    this._picture = partOf(picture)
+    this.queue_draw()
+  }
+
+  /** What the picture is worn on. */
+  setBelow(picture: Picture | null): void {
+    this._below = picture && partOf(picture)
     this.queue_draw()
   }
 
@@ -98,16 +105,8 @@ export class InGameView extends Gtk.Widget {
     }
     // Both stand on one line, a little above the lower edge.
     const floor = height - Math.round(tile.height * 0.4) * pixel
-    if (this._picture) {
-      const { texture, width: wide, height: tall } = this._picture
-      const left = tile.width * 0.5 * pixel
-      drawPart(
-        snapshot,
-        { texture, area: { x: 0, y: 0, width: wide, height: tall } },
-        left,
-        floor - tall * pixel,
-        pixel,
-      )
+    for (const part of [this._below, this._picture]) {
+      if (part) drawPart(snapshot, part, tile.width * 0.5 * pixel, floor - part.area.height * pixel, pixel)
     }
     if (!hero) return
     const zoom = (hero.height * pixel) / hero.area.height
@@ -117,6 +116,10 @@ export class InGameView extends Gtk.Widget {
 }
 
 GObject.type_ensure(InGameView.$gtype)
+
+function partOf(picture: Picture): PicturePart {
+  return { texture: textureOf(picture), area: { x: 0, y: 0, width: picture.width, height: picture.height } }
+}
 
 function drawPart(snapshot: Gtk.Snapshot, { texture, area }: PicturePart, x: number, y: number, zoom: number): void {
   snapshot.push_clip(new Graphene.Rect().init(x, y, area.width * zoom, area.height * zoom))

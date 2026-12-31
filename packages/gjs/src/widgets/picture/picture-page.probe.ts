@@ -4,10 +4,10 @@ import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { colourAt, rampsOf } from '@pixelrpg/drawing'
+import { colourAt, type Picture, rampsOf } from '@pixelrpg/drawing'
 import { until } from '@pixelrpg/engine/until'
 
-import { PicturePage } from './picture-page.ts'
+import { type PaperStart, PicturePage } from './picture-page.ts'
 
 const RAMPS = rampsOf(new Map())
 const SIZE = 5
@@ -28,13 +28,25 @@ interface PageInternals {
   _colour: string
   _tool: string
   _hint: Gtk.Widget
+  _picture_row: Gtk.Widget
 }
 
-/** The page with a small square picture, in a window, and hands for it. */
-export function openPage(size = SIZE) {
+/** A picture of one colour. */
+export function plain(size: number, red: number): Picture {
+  const data = new Uint8Array(size * size * 4)
+  for (let at = 0; at < data.length; at += 4) data.set([red, 90, 90, 255], at)
+  return { data, width: size, height: size }
+}
+
+/** A figure to dress, from three sides. */
+const SIDES: readonly PaperStart[] = ['Front', 'Side', 'Back'].map((name, at) => ({ name, below: plain(16, 40 * at) }))
+
+/** The page with a small square picture, or several, in a window, and hands for it. */
+export function openPage(size = SIZE, papers: readonly PaperStart[] = [{}]) {
   Adw.init()
   const page = new PicturePage({
-    empty: { data: new Uint8Array(size * size * 4), width: size, height: size },
+    size: { width: size, height: size },
+    papers,
     ramps: RAMPS,
     around: { tile: { width: 16, height: 16 }, ground: null, hero: null },
   })
@@ -98,6 +110,12 @@ export function openPage(size = SIZE) {
     pickAt: (row: number, column: number) => page.canvas.emit('colour-picked', column, row),
     colour: () => inside._colour,
     tool: () => inside._tool,
+    at: () => page.at,
+    startOver: () => page.activate_action('picture.clear', null),
+    /** What changed, each as the number of its pixels one sees. */
+    changed: () =>
+      page.changedPictures.map((one) => one?.data.filter((value, at) => at % 4 === 3 && value).length ?? null),
+    hasRow: () => inside._picture_row.get_visible(),
     hasHint: () => inside._hint.get_visible(),
     drawn: () => drawn,
     close: () => window.destroy(),
@@ -125,13 +143,15 @@ function buttonsOf(
 }
 
 /** How the page lies in a window of this size: a pixel of a picture of 16, and what is out of sight or too small. */
-export async function lieIn(width: number, height: number, letters = 1) {
+export async function lieIn(width: number, height: number, letters = 1, isDressed = false) {
   Adw.init()
   const settings = Gtk.Settings.get_default()
   const usualLetters = settings?.gtkXftDpi ?? -1
   if (letters !== 1) settings?.set_property('gtk-xft-dpi', Math.round(96 * 1024 * letters))
   const page = new PicturePage({
-    empty: { data: new Uint8Array(16 * 16 * 4), width: 16, height: 16 },
+    size: { width: 16, height: 16 },
+    name: 'Child',
+    papers: isDressed ? SIDES : [{}],
     ramps: RAMPS,
     around: { tile: { width: 16, height: 16 }, ground: null, hero: null },
   })

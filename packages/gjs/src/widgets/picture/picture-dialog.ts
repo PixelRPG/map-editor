@@ -1,7 +1,6 @@
 import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 import type { Picture } from '@pixelrpg/drawing'
-import { gettext as _ } from 'gettext'
 
 import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { PicturePage, type PicturePageStart } from './picture-page.ts'
@@ -11,10 +10,10 @@ const DIALOG_WIDTH = 1240
 const DIALOG_HEIGHT = 900
 
 export interface PictureDialogOptions extends PicturePageStart {
-  /** The picture after each stroke, `null` while nothing is on it. */
-  onDrawn?(picture: Picture | null): void
-  /** Finished; `null` when nothing is on it. The page stays open when this answers `false`. */
-  onDone(picture: Picture | null): Promise<boolean>
+  /** The picture at this place after each stroke, `null` while it is as it was at the beginning. */
+  onDrawn?(at: number, picture: Picture | null): void
+  /** Finished; `null` for each that is as it was at the beginning. The page stays open when this answers `false`. */
+  onDone(pictures: ReadonlyArray<Picture | null>): Promise<boolean>
 }
 
 /**
@@ -26,25 +25,24 @@ export function presentPictureDialog(parent: Gtk.Widget, options: PictureDialogO
   const page = new PicturePage(options)
   const dialog = discardWhenClosed(
     new Adw.Dialog({
-      title: _('New picture'),
+      title: page.title,
       contentWidth: DIALOG_WIDTH,
       contentHeight: DIALOG_HEIGHT,
       canClose: false,
       child: page,
     }),
   )
-  const drawn = () => (page.isClear ? null : page.picture)
   let isLeaving = false
   const leave = async () => {
     if (isLeaving) return
     isLeaving = true
     try {
-      if (await options.onDone(drawn())) dialog.force_close()
+      if (await options.onDone(page.changedPictures)) dialog.force_close()
     } finally {
       isLeaving = false
     }
   }
-  signalsOf(page).connect(page, 'drawn', () => options.onDrawn?.(drawn()))
+  signalsOf(page).connect(page, 'drawn', () => options.onDrawn?.(page.at, page.changedPictures[page.at]))
   signalsOf(page).connect(page, 'done', () => void leave())
   signalsOf(dialog).connect(dialog, 'close-attempt', () => void leave())
   dialog.set_focus(page.canvas)
