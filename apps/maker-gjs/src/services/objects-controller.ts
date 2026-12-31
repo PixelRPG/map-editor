@@ -11,7 +11,6 @@ import {
   cellOfSprite,
   type ComponentRefOptions,
   firstSpriteId,
-  loadPictureSheet,
   type Picture,
   pictureForName,
   pictureWords,
@@ -63,6 +62,7 @@ import { loadStarterPacks, type StarterPackEntry } from './starter-pack-catalog.
 import type { StarterPack } from './starter-packs.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import { renamedFrom, type RenameHost } from './same-name.ts'
+import { sheetNow } from './sheet-now.ts'
 import { whenCalm } from './when-calm.ts'
 
 /** What opens a new gate. */
@@ -252,7 +252,7 @@ export class ObjectsController {
     templateId: string,
     { ownPicture, ...answers }: NewThingAnswers = {},
   ): Promise<void> {
-    const entries = await this._drawnPacks()
+    const entries = this._drawnPacks()
     const isOffered = offeredTemplates(data).some(({ id }) => id === templateId)
     const brought: BroughtPack[] = []
     const own = isOffered && ownPicture ? await this._bringOwn(ownPicture) : null
@@ -295,11 +295,11 @@ export class ObjectsController {
   }
 
   /** The packs with only the pictures there are, also in this project's copy of a sheet. */
-  private async _drawnPacks(): Promise<StarterPackEntry[]> {
+  private _drawnPacks(): StarterPackEntry[] {
     const alphas = new Map<string, SheetAlpha>()
     for (const { pack } of loadStarterPacks()) {
       const set = this.store.resource?.spriteSets.get(pack.id)
-      const texture = (await loadPictureSheet(set))?.imageTexture?.texture
+      const texture = sheetNow(this.store, pack.id)?.imageTexture?.texture
       const alpha =
         set && texture && readSheetAlpha(texture, sheetGridOf(set.data, texture.get_width(), texture.get_height()))
       if (alpha) alphas.set(pack.id, alpha)

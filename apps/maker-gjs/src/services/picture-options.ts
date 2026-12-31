@@ -30,7 +30,7 @@ export function pictureOptions(store: ProjectStore): PictureOptions {
     pictureSheet,
     searchedPictures,
     pictureSizes: sizes,
-    figurePoints: figurePoints(store, pictureSheet),
+    figurePoints: figurePoints(store),
     mapPicture: (mapId) => mapPicture(store.resource, mapId),
     drawPicture: (parent, onDrawn) => void drawPicture(store, parent, onDrawn),
     drawOnPicture: {

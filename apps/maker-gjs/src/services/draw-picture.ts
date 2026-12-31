@@ -1,10 +1,11 @@
 import type Gtk from '@girs/gtk-4.0'
 import type { Picture, Size } from '@pixelrpg/drawing'
-import { type ComponentRefOptions, loadPictureSheet, presentPictureDialog } from '@pixelrpg/gjs'
+import { type ComponentRefOptions, presentPictureDialog } from '@pixelrpg/gjs'
 
 import { drawingAround } from './drawing-around.ts'
 import { type DrawingPlace, keepDrawing } from './own-drawings.ts'
 import type { ProjectStore } from './project-store.ts'
+import { sheetNow } from './sheet-now.ts'
 import { UnfinishedDrawing } from './unfinished-drawing.ts'
 
 type OnDrawn = Parameters<NonNullable<ComponentRefOptions['drawPicture']>>[1]
@@ -77,8 +78,8 @@ export async function drawPicture(
       const place = await keep(store, wish, pictures)
       if (!place) return false
       forget()
-      const sheet = await loadPictureSheet(store.resource?.spriteSets.get(place.spriteSetId))
-      if (sheet && store.resource === resource) onDrawn(place, sheet)
+      const sheet = store.resource === resource && sheetNow(store, place.spriteSetId)
+      if (sheet) onDrawn(place, sheet)
       return true
     },
   })

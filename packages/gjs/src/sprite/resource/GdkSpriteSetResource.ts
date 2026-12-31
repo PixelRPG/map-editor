@@ -47,9 +47,9 @@ export class GdkSpriteSetResource {
     return r
   }
 
-  /** Around a sheet that is in no file yet. */
-  static fromTexture(data: SpriteSetData, texture: Gdk.Texture): GdkSpriteSetResource {
-    const r = new GdkSpriteSetResource(data, '')
+  /** Around a picture somebody has already. Without `path` the sheet is in no file yet. */
+  static fromTexture(data: SpriteSetData, texture: Gdk.Texture, path = ''): GdkSpriteSetResource {
+    const r = new GdkSpriteSetResource(data, path)
     r._takeTexture(texture)
     return r
   }

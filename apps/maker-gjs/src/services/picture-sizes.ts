@@ -1,19 +1,20 @@
-import { isLargePicture, isSizedSheet, loadPictureSheet, type PictureSizes, standingFigure } from '@pixelrpg/gjs'
+import { isLargePicture, isSizedSheet, type PictureSizes, standingFigure } from '@pixelrpg/gjs'
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import type { ProjectStore } from './project-store.ts'
+import { sheetNow } from './sheet-now.ts'
 
 /** How large the project's pictures stand, for the pages that ask it. */
 export function pictureSizes(store: ProjectStore): PictureSizes {
   const sheetOf = (id: string) => store.resource?.spriteSets.get(id)
   const heroSheetId = () => listCharacterViewModels(store.data).find(({ isPlayer }) => isPlayer)?.spriteSetId
-  const hero = async () => standingFigure(await loadPictureSheet(sheetOf(heroSheetId() ?? '')))
+  const hero = async () => standingFigure(sheetNow(store, heroSheetId() ?? ''))
   return {
     hero,
     choose: (id, worldHeight) => void store.sheets.setWorldHeight(id, worldHeight),
     async read(id) {
       const data = sheetOf(id)?.data
       if (!data || !isSizedSheet(data)) return null
-      const sprite = (await loadPictureSheet(sheetOf(id)))?.getSprite(data.sprites[0]?.id ?? 0)
+      const sprite = sheetNow(store, id)?.getSprite(data.sprites[0]?.id ?? 0)
       if (!sprite?.sourceTexture) return null
       const { x, y, width, height } = sprite
       return {

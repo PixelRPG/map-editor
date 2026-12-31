@@ -1,17 +1,15 @@
 import { type EntityDefinition, heroIds } from '@pixelrpg/engine'
-import { type FigurePointsHost, type GdkSpriteSetResource, pointedFigure } from '@pixelrpg/gjs'
+import { type FigurePointsHost, pointedFigure } from '@pixelrpg/gjs'
 
 import { visualOf } from './entity-visuals.ts'
 import type { ProjectStore } from './project-store.ts'
+import { sheetNow } from './sheet-now.ts'
 
 /** Where the hand and the head of a figure are, for the page that asks it: of heroes, and of whoever wears or holds something. */
-export function figurePoints(
-  store: ProjectStore,
-  sheetOf: (id: string) => Promise<GdkSpriteSetResource | null>,
-): FigurePointsHost {
+export function figurePoints(store: ProjectStore): FigurePointsHost {
   return {
     isAsked: (id) => id !== '' && dressedSheets(store).has(id),
-    read: async (id) => pointedFigure(await sheetOf(id), store.resource?.spriteSets.get(id)?.data),
+    read: async (id) => pointedFigure(sheetNow(store, id), store.resource?.spriteSets.get(id)?.data),
     change: (id, from, to) => void store.sheets.changePoints(id, from, to),
   }
 }

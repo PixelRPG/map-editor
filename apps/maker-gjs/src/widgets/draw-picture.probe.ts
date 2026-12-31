@@ -3,16 +3,19 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { changeBetween, colourAt, packedChange } from '@pixelrpg/drawing'
-import { createSpriteSetPixelsOp, type GameProjectData, type SpriteSetData } from '@pixelrpg/engine'
+import { createSpriteSetPixelsOp, floorSpriteIdOf, type GameProjectData, type SpriteSetData } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
-import { PicturePage } from '@pixelrpg/gjs'
+import { PicturePage, pixelsOf } from '@pixelrpg/gjs'
 
 import { drawOnGround } from '../services/draw-on-ground.ts'
 import { canDrawOn } from '../services/draw-on-picture.ts'
 import { drawPicture } from '../services/draw-picture.ts'
 import { drawToPaint } from '../services/draw-to-paint.ts'
+import { drawingAround } from '../services/drawing-around.ts'
+import { visualOf } from '../services/entity-visuals.ts'
 import type { GroundCell } from '../services/ground-cell.ts'
 import type { ItemDraft, ItemForm } from '../services/items-edit.ts'
+import type { ObjectsController } from '../services/objects-controller.ts'
 import type { PiecePlace } from '../services/picture-edits.ts'
 import type { PictureRef } from '../services/sheet-users.ts'
 import { openGame, settle } from './every-page.probe.ts'
@@ -326,9 +329,13 @@ export async function closeAfterDrawing(how: 'cancel' | 'save' | 'map') {
   return result
 }
 
-/** Clothes two figures wear, drawn on from the row of the first: everywhere, then only for them. */
-export async function drawSharedApron() {
+/**
+ * Clothes two figures wear, drawn on from the row of the first: everywhere, then only for them.
+ * `isSlow`: what was drawn is in the file, and the pictures in memory have not followed yet.
+ */
+export async function drawSharedApron({ isSlow = false } = {}) {
   const way = await openApron()
+  if (isSlow) way.store.sheets.rereadPicture = async () => {}
   const wears = (figure: string) => way.draft().sheets.find((sheet) => sheet.figure === figure)?.spriteSetId
   const shared = way.worn() ?? ''
   const friend = way.draft().sheets.find((one) => one.figure !== HERO && one.spriteSetId === shared)
@@ -370,6 +377,39 @@ export async function drawSharedApron() {
   }
   way.close()
   return result
+}
+
+/** Colour the ground and wipe the chest: what the next drawing has around it, and what a new chest looks like, at once. */
+export async function beginRightAfterAStroke(colour: string) {
+  const { parts, close } = await openGame(undefined, undefined, false)
+  const store = parts._projectStore
+  store.sheets.rereadPicture = async () => {}
+  const fill = (spriteSetId: string, spriteId: number, now: string | null) => {
+    const place = { spriteSetId, spriteId }
+    const { width = 0, height = 0 } = store.pictures.read(place) ?? {}
+    const cells = Array.from({ length: width * height }, (_, i) => [i % width, Math.floor(i / width), now] as const)
+    store.pictures.change(place, { cells })
+  }
+  const floor = [...(store.resource?.spriteSets ?? [])]
+    .map(([id, { data }]) => ({ id, at: floorSpriteIdOf(data) }))
+    .find(({ at }) => at !== undefined)
+  fill(floor?.id ?? '', floor?.at ?? 0, colour)
+  const { ramps, around } = await drawingAround(store)
+  const { texture, area } = around.ground ?? {}
+  const chest = { spriteSetId: 'garden', spriteId: 189 }
+  fill(chest.spriteSetId, chest.spriteId, null)
+  const things = () => store.data?.entityLibrary ?? []
+  const before = things().map(({ id }) => id)
+  const made = () => things().find(({ id }) => !before.includes(id))
+  ;(parts as unknown as { _objectsCtl: ObjectsController })._objectsCtl.createFromTemplate('chest')
+  await until(() => made() !== undefined)
+  const look = visualOf(made())
+  close()
+  return {
+    isColourOffered: ramps.some(({ colours }) => colours.includes(colour)),
+    ground: texture && area && colourAt(pixelsOf(texture), area.x, area.y),
+    isChestSeen: look !== undefined && !(look.spriteSetId === chest.spriteSetId && look.spriteId === chest.spriteId),
+  }
 }
 
 interface ItemFormHost {

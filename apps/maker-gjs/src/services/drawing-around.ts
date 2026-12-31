@@ -1,9 +1,10 @@
 import { type ColourRamp, coloursIn, rampsOf, type Size } from '@pixelrpg/drawing'
 import { EDITOR_CONSTANTS, floorSpriteIdOf } from '@pixelrpg/engine'
-import { type GameAround, type GdkSpriteSetResource, loadPictureSheet, pixelsOf } from '@pixelrpg/gjs'
+import { type GameAround, type GdkSpriteSetResource, pixelsOf } from '@pixelrpg/gjs'
 
 import { pictureSizes } from './picture-sizes.ts'
 import type { ProjectStore } from './project-store.ts'
+import { sheetNow } from './sheet-now.ts'
 
 /** Larger ones are no pictures to draw pixel by pixel. */
 export const LARGEST_DRAWING = 64
@@ -13,7 +14,8 @@ export async function drawingAround(store: ProjectStore): Promise<{
   readonly ramps: readonly ColourRamp[]
   readonly around: GameAround
 }> {
-  const sheets = await sheetsOf(store)
+  const ids = [...(store.resource?.spriteSets.keys() ?? [])]
+  const sheets = ids.flatMap((id) => sheetNow(store, id) ?? [])
   const pictures = sheets.flatMap(({ imageTexture }) => (imageTexture?.texture ? [pixelsOf(imageTexture.texture)] : []))
   return { ramps: rampsOf(coloursIn(pictures)), around: await gameAround(store, sheets, tileSize(store)) }
 }
@@ -27,11 +29,6 @@ function tileSize(store: ProjectStore): Size {
     width: Math.min(LARGEST_DRAWING, map?.tileWidth ?? usual),
     height: Math.min(LARGEST_DRAWING, map?.tileHeight ?? usual),
   }
-}
-
-async function sheetsOf(store: ProjectStore): Promise<GdkSpriteSetResource[]> {
-  const sets = [...(store.resource?.spriteSets.values() ?? [])]
-  return (await Promise.all(sets.map(loadPictureSheet))).flatMap((sheet) => sheet ?? [])
 }
 
 async function gameAround(
