@@ -74,7 +74,6 @@ interface Internals {
   _uiTier: UiTierService
   _session: { ctx: { showNotice(message: string): void }; goodbye(): Promise<void> }
   _revealFullView(): void
-  _gateKey: { thingsChanged(): void }
   _mapLists: {
     _timer: number
     ready: Promise<void>
@@ -1098,7 +1097,7 @@ export function armFromPlace(): string[] {
 export function gateOfAnotherProject(): number {
   const { window, internals } = openWindow()
   const store = internals._projectStore as { _events: { emit(name: string, project: null): void } }
-  window.reportGateMade(
+  window.newThings.reportGateMade(
     'gate',
     { name: 'Key', isNew: true, isSwitch: false, thingId: 'key' },
     { undo: () => {}, left: () => null },
@@ -1106,7 +1105,7 @@ export function gateOfAnotherProject(): number {
   store._events.emit('project-changed', null)
   Object.defineProperty(store, 'mapDatas', { value: () => [{ objectPlacements: [{ defId: 'gate' }] }] })
   const before = internals._toasts._liveToasts.size
-  internals._gateKey.thingsChanged()
+  window.newThings.gateKey.thingsChanged()
   const added = internals._toasts._liveToasts.size - before
   window.destroy()
   return added
@@ -1118,13 +1117,13 @@ export function hideTheKey(): string[] {
   const placed: { defId: string }[] = []
   Object.defineProperty(internals._projectStore, 'mapDatas', { value: () => [{ objectPlacements: placed }] })
   record('place-thing')
-  window.reportGateMade(
+  window.newThings.reportGateMade(
     'gate',
     { name: 'Ticket <1>', isNew: false, isSwitch: false, thingId: 'key' },
     { undo: () => {}, left: () => null },
   )
   placed.push({ defId: 'gate' })
-  internals._gateKey.thingsChanged()
+  window.newThings.gateKey.thingsChanged()
   const toast = [...internals._toasts._liveToasts].at(-1)
   const title = toast?.get_title() ?? ''
   toast?.emit('button-clicked')

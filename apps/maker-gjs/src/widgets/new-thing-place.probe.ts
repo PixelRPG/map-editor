@@ -36,7 +36,7 @@ const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 interface MapParts {
   _router: { currentView: string | null }
-  _newThing: { commandDone(command: PlaceObjectCommand): void }
+  newThings: { inHand: { commandDone(command: PlaceObjectCommand): void } }
   _toast_overlay: Gtk.Widget
   _scene_editor_view: {
     readonly armedObjectBrush: string | null
@@ -91,7 +91,7 @@ async function openMap() {
     const layerId = view._mapData.layers[0].id
     const placement: ObjectPlacement = { id: `new-${defId}`, defId, layerId, tileX: 1, tileY: 1 }
     view._mapData.objectPlacements = [...(view._mapData.objectPlacements ?? []), placement]
-    map._newThing.commandDone(new PlaceObjectCommand({ placement }))
+    map.newThings.inHand.commandDone(new PlaceObjectCommand({ placement }))
   }
   const said = () => wordsIn(map._toast_overlay)
   return { act, close, dialog, make, map, putDown, said, view }

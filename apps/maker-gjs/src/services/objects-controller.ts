@@ -113,10 +113,8 @@ export class ObjectsController {
     private readonly store: ProjectStore,
     private readonly host: EntityDeleteHost &
       ManyChangedHost &
-      NewThingHost &
-      FightingHost &
       RenameHost &
-      PartRemovalHost,
+      PartRemovalHost & { readonly newThings: NewThingHost & FightingHost },
   ) {
     view.connect('object-changed', (_v: ObjectsView, json: string) => this._onObjectChanged(json))
     view.connect('object-create-requested', (_v: ObjectsView, templateId: string, answers: NewThingAnswers | null) =>
@@ -271,7 +269,7 @@ export class ObjectsController {
       const entry = packToBring(entries, data, kind, choices.figure)
       const pack = entry && (await bringPack(this.store, entry))
       if (pack) brought.push(pack)
-      else if (entry && this.store.data === data) this.host.reportPictureFailed()
+      else if (entry && this.store.data === data) this.host.newThings.reportPictureFailed()
     }
     if (this.store.data !== data) return
     const packs = entries.map(({ pack }) => pack)
@@ -283,7 +281,7 @@ export class ObjectsController {
     const data = this.store.data
     const added = await this.store.importSpriteSet(chosen, { quiet: true })
     if (!added) {
-      if (this.store.data === data) this.host.reportPictureFailed()
+      if (this.store.data === data) this.host.newThings.reportPictureFailed()
       return null
     }
     return {
@@ -327,11 +325,11 @@ export class ObjectsController {
     })
     if (!created) return
     this.refresh()
-    this.host.showNewThing(created.id)
+    this.host.newThings.showNewThing(created.id)
     const offer: UndoOffer = {
       undo: () => {
         created.undo()
-        for (const pack of brought) if (!pack.undo()) this.host.reportPictureStays(pack.name)
+        for (const pack of brought) if (!pack.undo()) this.host.newThings.reportPictureStays(pack.name)
         this.refresh()
       },
       // Taking back a thing that stands on a map would leave one there that the library does not know.
@@ -339,11 +337,11 @@ export class ObjectsController {
     }
     const { itemId, switchFlag } = (templateId === LOCK_TEMPLATE_ID && choices) || {}
     const gateKey = this._gateKey(created.keyThingId, switchFlag === undefined ? itemId : switchValue(switchFlag))
-    if (gateKey) this.host.reportGateMade(created.id, gateKey, offer)
-    if (created.fighting) this.host.reportFighting(created.fighting, _('New enemy'), offer)
-    else if (created.turnedOn) this.host.reportSystemTurnedOn(_(created.turnedOn.editor.label), offer)
+    if (gateKey) this.host.newThings.reportGateMade(created.id, gateKey, offer)
+    if (created.fighting) this.host.newThings.reportFighting(created.fighting, _('New enemy'), offer)
+    else if (created.turnedOn) this.host.newThings.reportSystemTurnedOn(_(created.turnedOn.editor.label), offer)
     else if (brought[0] && !brought[0].isOwn && !gateKey) {
-      this.host.reportPictureBrought(brought[0].name, offer)
+      this.host.newThings.reportPictureBrought(brought[0].name, offer)
     }
   }
 
@@ -369,7 +367,7 @@ export class ObjectsController {
         ask.isGate ? openFlag(this.store, _, GATE_OPEN_FLAG) : ask.remembers && openFlag(this.store, _)
       onChosen(flag === null ? gateActions(data, opener, remembers() || undefined) : switchActions(flag))
       const key = this._gateKey(made?.thingId ?? null, opener)
-      if (key) this.host.reportDoorLocked(doorId, key)
+      if (key) this.host.newThings.reportDoorLocked(doorId, key)
     })
   }
 
