@@ -1,7 +1,7 @@
 import { emptyPicture, type Picture, STEPS, WAYS, type Way, withLaidOn } from '@pixelrpg/drawing'
 import type { CharacterAnimation, SpriteSetData } from '@pixelrpg/engine'
 
-const STEP_MS = 200
+export const STEP_MS = 200
 
 /** All a sheet says of its pictures, without whose it is. */
 export type SheetLook = Omit<SpriteSetData, 'version' | 'id' | 'name' | 'image'>

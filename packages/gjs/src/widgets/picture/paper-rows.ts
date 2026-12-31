@@ -24,6 +24,7 @@ const MOST_WITH_WORDS = 6
 interface Shown {
   readonly picture: Picture
   readonly below: Picture | null
+  readonly guide: Picture | null
 }
 
 /**
@@ -119,12 +120,12 @@ export class PaperRows extends Gtk.Box {
     return [name, step].filter(Boolean).join(', ')
   }
 
-  setPicture(at: number, picture: Picture, below: Picture | null): void {
-    this._shown[at] = { picture, below }
+  setPicture(at: number, picture: Picture, below: Picture | null, guide: Picture | null): void {
+    this._shown[at] = { picture, below, guide }
     const side = this._bySide.findIndex(([first]) => first === at)
-    if (side >= 0) this._sides.setPicture(side, picture, below)
+    if (side >= 0) this._sides.setPicture(side, picture, below, guide)
     const step = this._sideNow.indexOf(at)
-    if (this._hasSteps && step >= 0) this._steps.setPicture(step, picture, below)
+    if (this._hasSteps && step >= 0) this._steps.setPicture(step, picture, below, guide)
   }
 
   setActive(at: number): void {
@@ -150,7 +151,7 @@ export class PaperRows extends Gtk.Box {
     this._steps.setPictures(papers.map((at) => ({ name: this._papers[at].step ?? '' })))
     papers.forEach((at, step) => {
       const shown = this._shown[at]
-      if (shown) this._steps.setPicture(step, shown.picture, shown.below)
+      if (shown) this._steps.setPicture(step, shown.picture, shown.below, shown.guide)
     })
     this._steps.setActive(papers.indexOf(this._at))
   }

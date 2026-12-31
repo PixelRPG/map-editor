@@ -34,7 +34,7 @@ import { type GameAround, InGameView } from './in-game-view.ts'
 import { PartButtons } from './part-buttons.ts'
 import Template from './picture-page.blp'
 import { PaperRows } from './paper-rows.ts'
-import { PixelCanvas } from './pixel-canvas.ts'
+import { FAINT_GUIDE, PixelCanvas } from './pixel-canvas.ts'
 import { iconOfShape, nameOfShape, ShapeChoice } from './shape-choice.ts'
 import { type ReadWalk, WalkButton } from './walk-button.ts'
 
@@ -55,9 +55,11 @@ export interface PaperStart {
   readonly tiles?: { readonly columns: number; readonly rows: number }
   /** Lies faintly below, to draw along it. Never part of the picture. */
   readonly below?: Picture | null
+  /** Lies faintly on the paper, and in the small picture while nothing is drawn; never in the game: something to go by. */
+  readonly guide?: Picture | null
   /** To go on with; empty without it. */
   readonly start?: Picture | null
-  /** What somebody drew the last time and did not get to finish. */
+  /** What somebody drew the last time and did not get to finish. One with `inGame` has it already. */
   readonly unfinished?: Picture | null
   /** A picture that is in the game already: each stroke goes there at once, and `start` is what it is now. */
   readonly inGame?: PictureInGame
@@ -94,6 +96,7 @@ interface Paper {
   readonly start: Picture
   /** Lies faintly on the canvas alone: what one draws along, or what was there before it was rubbed out. */
   readonly behind: Picture | null
+  readonly guide: Picture | null
   /** The picture before it in the same walk, faintly on the canvas as it is now. */
   readonly before: DrawingSteps | null
   remark(): string | null
@@ -102,6 +105,8 @@ interface Paper {
   readonly below: Picture | null
   /** One line for whoever has not drawn on it yet. */
   hint: string | null
+  /** The line is for empty paper, and a step can fill by itself. */
+  readonly isInvitation: boolean
 }
 
 /** The tools by their key, the same ones as on a map. */
@@ -379,17 +384,20 @@ export class PicturePage extends Adw.Bin {
     this._low_title.set_visible(isOne)
     if (isOne) return
     this._picture_row.setPapers(papers)
-    this._papers.forEach(({ strokes, below }, at) => {
-      this._picture_row.setPicture(at, strokes.picture, below)
-    })
+    for (const at of this._papers.keys()) this._showSmall(at)
+  }
+
+  private _showSmall(at: number): void {
+    const { strokes, below, guide } = this._papers[at]
+    this._picture_row.setPicture(at, strokes.picture, below, guide)
   }
 
   /** Somebody else drew on one that is in the game. */
   readAgain(): void {
-    this._papers.forEach(({ strokes, below }, at) => {
+    this._papers.forEach(({ strokes }, at) => {
       if (!(strokes instanceof StrokesInGame)) return
       strokes.readAgain()
-      this._picture_row.setPicture(at, strokes.picture, below)
+      this._showSmall(at)
     })
     this._showBehind()
     this._walk_button.readAgain()
@@ -426,20 +434,22 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _showPaper(): void {
-    const { below, hint, start, walk } = this._paper
+    const { below, hint, isInvitation, start, strokes, walk } = this._paper
     this._showBehind()
     this._in_game.setBelow(below)
     // What it began as decides: a hole on the way would make the view jump.
     this._in_game.setGround(!walk && isFull(start))
     this._walk_button.setWalk(walk, this._in_game)
     this._hint.set_label(hint ?? '')
-    this._hint.set_visible(!!hint)
+    this._hint.set_visible(!!hint && !(isInvitation && !strokes.isClear))
     this._showPicture()
   }
 
   private _showBehind(): void {
-    const { before, behind } = this._paper
-    this._canvas.setBelow(before?.picture ?? behind)
+    const { before, behind, guide } = this._paper
+    if (before && !before.isClear) this._canvas.setBelow(before.picture)
+    else if (guide) this._canvas.setBelow(guide, FAINT_GUIDE)
+    else this._canvas.setBelow(behind)
   }
 
   private _dropHint(): void {
@@ -567,7 +577,7 @@ export class PicturePage extends Adw.Bin {
     this._showPicture()
     if (!isDone) return
     this._dropHint()
-    this._picture_row.setPicture(this._at, this.picture, this._paper.below)
+    this._showSmall(this._at)
     this._walk_button.readAgain()
     this._remark()
     this.emit('drawn')
@@ -788,24 +798,27 @@ export class PicturePage extends Adw.Bin {
 }
 
 function paperOf(
-  { below = null, start = null, unfinished, inGame, tiles, walk, remark = () => null }: PaperStart,
+  { below = null, guide = null, start = null, unfinished, inGame, tiles, walk, remark = () => null }: PaperStart,
   tile: Size,
   before: DrawingSteps | null,
 ): Paper {
   const { columns, rows } = tiles ?? { columns: 1, rows: 1 }
   const beginning = start ?? emptyPicture({ width: tile.width * columns, height: tile.height * rows })
   const strokes = inGame ? new StrokesInGame(inGame, beginning) : new Strokes(beginning)
-  const isGoingOn = !!unfinished && strokes.put(unfinished)
+  if (strokes instanceof StrokesInGame) strokes.readAgain()
+  const isGoingOn = !!unfinished && (!!inGame || strokes.put(unfinished))
   const invitation = start ? null : _('Just start drawing.')
   const behind = below ?? start
   return {
     strokes,
     start: beginning,
     behind,
+    guide,
     before,
     remark,
     walk: walk ?? null,
     below,
+    isInvitation: !isGoingOn,
     hint: isGoingOn ? _('This is what you drew last time.') : invitation,
   }
 }

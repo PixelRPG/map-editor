@@ -26,13 +26,14 @@ export class UnfinishedDrawing {
     this.name = purpose.length > 0 ? `drawing-${mark?.slice(0, 16)}.png` : 'drawing.png'
   }
 
-  /** What was left behind, if it is of this size. */
-  read({ width, height }: Size): Picture | null {
+  /** What was left behind, if it is of this size; without one whatever there is. */
+  read(size?: Size): Picture | null {
     try {
       const file = this.find()
       const bytes = file && readBinaryFile(file)
       const picture = bytes ? pixelsOf(Gdk.Texture.new_from_bytes(new GLib.Bytes(bytes))) : null
-      return picture?.width === width && picture.height === height ? picture : null
+      const isMeant = !size || (picture?.width === size.width && picture.height === size.height)
+      return isMeant ? picture : null
     } catch (error) {
       console.warn('[UnfinishedDrawing] Could not read the drawing:', error)
       return null

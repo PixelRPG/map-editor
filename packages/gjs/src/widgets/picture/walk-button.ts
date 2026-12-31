@@ -72,6 +72,8 @@ export class WalkButton extends Gtk.Button {
   /** Something was drawn. The pictures are read when the next one is due, once for however many strokes. */
   readAgain(): void {
     this._isOld = true
+    // Nothing was drawn until now, so nobody waits for the next picture.
+    if (!this._timer && this._read && this.isPlaying && this.get_mapped()) this._next()
   }
 
   private _goOn(): void {
@@ -87,7 +89,10 @@ export class WalkButton extends Gtk.Button {
   private _next(): void {
     if (this._isOld) this._walk = this._read?.() ?? []
     this._isOld = false
-    if (this._walk.length === 0) return
+    if (this._walk.length === 0) {
+      this._view?.setMoment(null)
+      return
+    }
     const moment = this._walk[this._at % this._walk.length]
     this._view?.setMoment(moment.picture, moment.isMirrored)
     this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, Math.max(MIN_MS, moment.ms), () => {

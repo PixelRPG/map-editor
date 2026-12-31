@@ -11,7 +11,7 @@ import {
 
 import { figureKinds, looksFor } from '../../services/new-figure.ts'
 import { loadFigures } from '../../services/starter-pack-catalog.ts'
-import type { FigureCard } from '../objects/figure-choice.ts'
+import type { DrawOwnLook, FigureCard } from '../objects/figure-choice.ts'
 import { presentOwnPicture } from '../tiles/tiles-dialogs.ts'
 import { type NewFigureAnswers, presentNewFigureDialog } from './new-figure-dialog.ts'
 
@@ -30,6 +30,7 @@ export interface NewFigureActions {
   names(): string[]
   createFigure(answers: NewFigureAnswers): void
   pictureSizes(): PictureSizes | undefined
+  readonly drawOwnLook: DrawOwnLook
 }
 
 /** Present "New character": who it is, then the name and the look. */
@@ -52,6 +53,7 @@ export function presentNewFigure(parent: Gtk.Widget, actions: NewFigureActions):
       looksOf: (kind) =>
         looksFor(kind, cards, [...(kind === 'pet' ? loadFigures('enemy') : []), ...loadFigures('npc')], heroLook),
       askOwnPicture: (from, onChosen) => presentOwnPicture(from, onChosen, actions.pictureSizes()),
+      drawOwnLook: actions.drawOwnLook,
     },
     (answers) => actions.createFigure(answers),
   )

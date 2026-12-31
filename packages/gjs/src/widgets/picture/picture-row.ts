@@ -4,13 +4,14 @@ import GObject from '@girs/gobject-2.0'
 import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
-import type { Picture, Size } from '@pixelrpg/drawing'
+import { isClear, type Picture, type Size } from '@pixelrpg/drawing'
 import { gettext as _ } from 'gettext'
 
 import { signalsOf } from '../../utils/discard.ts'
 import { textureOf } from '../cast/drawing-picture.ts'
 import { rect } from './canvas-paint.ts'
 import { FINGERTIP } from './pixel-canvas.geometry.ts'
+import { FAINT_GUIDE } from './pixel-canvas.ts'
 
 const HEIGHT = 32
 const LINE_PX = 1
@@ -25,6 +26,7 @@ export interface TileCount {
 class SmallPicture extends Gtk.Widget {
   private _size: Size = { width: 1, height: 1 }
   private _layers: readonly Gdk.Texture[] = []
+  private _guide: Gdk.Texture | null = null
 
   static {
     GObject.registerClass({ GTypeName: 'PixelRpgSmallPicture' }, SmallPicture)
@@ -38,9 +40,11 @@ class SmallPicture extends Gtk.Widget {
     super({ halign: Gtk.Align.CENTER, valign: Gtk.Align.CENTER, ...params })
   }
 
-  setLayers(picture: Picture, below: Picture | null): void {
+  /** While nothing is drawn the `guide` is there, too pale to be taken for a drawing. */
+  setLayers(picture: Picture, below: Picture | null, guide: Picture | null): void {
     this._size = picture
     this._layers = [...(below ? [below] : []), picture].map(textureOf)
+    this._guide = guide && isClear(picture) ? textureOf(guide) : null
     this.queue_resize()
     this.queue_draw()
   }
@@ -55,6 +59,11 @@ class SmallPicture extends Gtk.Widget {
 
   vfunc_snapshot(snapshot: Gtk.Snapshot): void {
     const area = rect(0, 0, this.get_width(), this.get_height())
+    if (this._guide) {
+      snapshot.push_opacity(FAINT_GUIDE)
+      snapshot.append_scaled_texture(this._guide, Gsk.ScalingFilter.NEAREST, area)
+      snapshot.pop()
+    }
     for (const layer of this._layers) snapshot.append_scaled_texture(layer, Gsk.ScalingFilter.NEAREST, area)
     if (this._tiles) this._drawTiles(snapshot, this._tiles)
   }
@@ -161,8 +170,8 @@ export class PictureRow extends Adw.Bin {
     this._isFilling = false
   }
 
-  setPicture(at: number, picture: Picture, below: Picture | null): void {
-    this._small[at]?.setLayers(picture, below)
+  setPicture(at: number, picture: Picture, below: Picture | null, guide: Picture | null = null): void {
+    this._small[at]?.setLayers(picture, below, guide)
   }
 
   setActive(at: number): void {

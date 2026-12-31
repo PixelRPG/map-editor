@@ -33,6 +33,7 @@ export function madeAtOnce(card: string, looks: readonly string[]) {
     existingNames: [],
     looksOf: () => cards,
     askOwnPicture: () => {},
+    drawOwnLook: () => {},
   }
   presentNewFigureDialog(window, options, (answers) => {
     made = answers

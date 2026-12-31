@@ -5782,8 +5782,15 @@ msgstr "Über wem"
 msgid "Owl"
 msgstr "Eule"
 
+msgid "Own character"
+msgstr "Eigene Figur"
+
 msgid "Own colour"
 msgstr "Eigene Farbe"
+
+#. Translators: on the button of a picture somebody drew in the app just now.
+msgid "Own drawing"
+msgstr "Selbst gemalt"
 
 #. Translators: the set of pictures of a game that somebody drew in the app.
 msgid "Own drawings"
