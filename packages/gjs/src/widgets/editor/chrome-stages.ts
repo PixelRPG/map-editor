@@ -22,36 +22,24 @@ export type ChromeLayout = 'wide' | 'phone'
 
 /**
  * Canvas width, in px, at which each rung starts: `STAGE_EDITING_PILL_PX`
- * plus a context pill WITH a roster in it (192 px) plus 32 px of margin
- * and gap, rounded up to a multiple of 8.
+ * plus `CONTEXT_PILL_PX` plus 24 px of margin and gap, rounded up to a
+ * multiple of 8.
  *
- * The with-roster case is the threshold rather than the solo one on
- * purpose. A solo session then reaches each rung ~42 px later than it
- * strictly must, which nobody can see; keying on the solo width instead
- * means the pills overlap the moment anyone joins — and the AI assistant
- * joins whenever the editor is driven by an agent, so that is the common
- * case, not the corner one. `effectiveStage` still demotes on top of
- * this for a roster wider than one avatar.
- *
- * These are NOT the design's numbers. Its §2.4 table derives them from
- * per-button arithmetic and lands low at every rung, because a labelled
- * `Adw.Toggle` is wider than an icon plus a word. The first measured set
- * was itself 8 px low below `normal-2` — both pill tables were read
- * 8 px short — so `phone-chrome.probe.spec.ts` now measures the pills
- * with GTK and refuses a table that drifts; that is also what caught
- * this set the hour the library toggle left the pill: 42 px narrower at
- * every rung, so every threshold moved down one or two multiples of 8.
- * `chrome-stages.spec.ts`
- * refuses a rung whose own pill cannot fit at its own threshold, and
+ * Measured, not added up from the parts: a labelled `Adw.Toggle` is wider
+ * than an icon plus a word. `phone-chrome.probe.spec.ts` measures the bars
+ * with GTK and refuses a table that drifts, `chrome-stages.spec.ts` refuses
+ * a rung whose own bars cannot fit at its own threshold, and
  * `scripts/check-chrome-stages.mjs` holds the `.blp` conditions to these
- * four numbers.
+ * four numbers. `effectiveStage` still demotes on top of this: for several
+ * people in the session, for a longer language, and for buttons as wide as
+ * a finger needs them.
  */
 export const STAGE_MIN_CANVAS_PX: Record<ChromeStage, number> = {
   tight: 0,
-  compact: 672,
-  'normal-1': 768,
-  'normal-2': 880,
-  roomy: 1176,
+  compact: 544,
+  'normal-1': 648,
+  'normal-2': 760,
+  roomy: 1072,
 }
 
 /** The stage a canvas of `width` px lands in. */
@@ -64,31 +52,16 @@ export function stageForCanvasWidth(width: number): ChromeStage {
 }
 
 /**
- * How much of the canvas the context pill needs — its natural width as
- * GTK measures it (`measure()`, the pill box without the handle's
- * margin): 186 px solo (map name and window controls included), 192 px
- * once an avatar replaces the roster chip's invite icon.
- *
- * The design's stage table sums a 100 px right pill at every rung and
- * never adds the roster. That is what made two rungs overlap in the real
- * app: at a 620 px canvas the editing pill measured 479 px and the
- * context pill 142, and 479 + 142 + 24 px of margins + an 8 px gap is
- * 653 — 33 px more than there is; at 784 px the same sum came to 938.
- * The roster is present whenever anyone else is in the session, the AI
- * assistant included, so it is not a rare case. Those first readings
- * were themselves 8 px short of what GTK reports for the same pills;
- * `phone-chrome.probe.spec.ts` keeps this table at the measured value.
- *
- * `solo` grew 36 px when the roster chip stopped hiding itself on an
- * empty roster (REDESIGN § 4.7): solo it is the invite affordance, so
- * the pill now carries a chip at every roster size and the two figures
- * differ only by icon-versus-avatar.
+ * How much of the canvas the context pill needs, as GTK measures it: who is
+ * here, the menu, the panel and the close button, 36 px each. One face is as
+ * wide as the button that invites somebody; more of them make the bar wider,
+ * which is why the widget measures it anew.
  */
-export const CONTEXT_PILL_PX = { solo: 186, withRoster: 192 } as const
+export const CONTEXT_PILL_PX = 144
 
 /**
- * Natural width of the editing pill at each rung — `measure()` on the
- * pill box with the package stylesheet loaded and "Paint · Ground" as the
+ * Natural width of the editing pill at each rung, undo and redo included —
+ * `measure()` on the pill box with the package stylesheet loaded and "Paint · Ground" as the
  * brush sentence, the numbers `phone-chrome.probe.spec.ts` reads back —
  * rather than derived from the design's per-button arithmetic, which
  * came out 5-20 % low at every rung above `tight`, because a labelled
@@ -104,11 +77,11 @@ export const CONTEXT_PILL_PX = { solo: 186, withRoster: 192 } as const
  * stays monotonic.
  */
 export const STAGE_EDITING_PILL_PX: Record<ChromeStage, number> = {
-  tight: 222,
-  compact: 447,
-  'normal-1': 542,
-  'normal-2': 652,
-  roomy: 952,
+  tight: 160,
+  compact: 376,
+  'normal-1': 477,
+  'normal-2': 591,
+  roomy: 903,
 }
 
 /** What the two pills and the bar show, for one state of the chrome. */
@@ -183,8 +156,8 @@ export function pillsFit(editingPillPx: number, contextPillPx: number, canvasPx:
  * canvas width alone, and this steps down until the two pills fit.
  *
  * A width table cannot decide this by itself, because the context pill's
- * width is not a function of the canvas: a session with an AI assistant
- * in it needs 42 px more than a solo one at the same size. Patching the
+ * width is not a function of the canvas: a session with three people in it
+ * needs more than a solo one at the same size. Patching the
  * table per case is what produced this comment twice; the fit check
  * makes the whole class visible instead — every rung is affordable or it
  * is not taken, at any context-pill width, present or future.

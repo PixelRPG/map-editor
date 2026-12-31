@@ -7,44 +7,6 @@ import Gtk from '@girs/gtk-4.0'
 import { pumpUntil } from '../editor/pixel-probe.ts'
 import { CoachMarks, type CoachStep } from './coach-marks.ts'
 
-/** The height a tip asked to have free, and whether it gave the room back when it went. */
-export function roomForTip(): { px: number; tall: number; givenBack: boolean } {
-  Adw.init()
-  const target = new Gtk.Button({ label: 'Brush' })
-  const root = new Gtk.Box()
-  root.append(target)
-  const window = new Gtk.Window({ default_width: 360, default_height: 640, child: root })
-  window.present()
-  pumpUntil(() => target.get_width() > 0, 'coach mark window')
-  let px = 0
-  let givenBack = false
-  const step: CoachStep = {
-    id: 'brush',
-    text: 'Pick your brush here',
-    target: () => target,
-    position: () => Gtk.PositionType.TOP,
-    makeRoom: (bubblePx) => {
-      px = bubblePx
-      return () => {
-        givenBack = true
-      }
-    },
-  }
-  const marks = new CoachMarks(root, [step], { isSeen: () => false, markSeen: () => {}, markUnseen: () => {} })
-  marks.start()
-  pumpUntil(() => px > 0, 'room for the tip')
-  const bubble = [...childrenOf(target)].find((child) => child instanceof Gtk.Popover)
-  pumpUntil(() => (bubble?.get_height() ?? 0) > 0, 'the bubble')
-  const tall = bubble?.get_height() ?? 0
-  marks.stop()
-  window.destroy()
-  return { px, tall, givenBack }
-}
-
-function* childrenOf(widget: Gtk.Widget): Generator<Gtk.Widget> {
-  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) yield child
-}
-
 /** One tour of two tips, held and let go; report the tip on screen after each step. */
 export function heldTour(): (string | null)[] {
   Adw.init()

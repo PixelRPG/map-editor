@@ -84,7 +84,13 @@ export function toastCovers(
     }
   }
   const toast = box(find(overlay) as Gtk.Widget)
-  const covered = ['_history_pill', '_floating_play', '_undo_osd', '_first_steps'].filter((name) => {
+  const covered = [
+    '_history_bar_slot_phone',
+    '_tools_bar_slot_phone',
+    '_floating_play',
+    '_undo_osd',
+    '_first_steps',
+  ].filter((name) => {
     if (!parts[name].get_mapped()) return false
     const other = box(parts[name])
     return toast.x < other.right && other.x < toast.right && toast.y < other.bottom && other.y < toast.bottom

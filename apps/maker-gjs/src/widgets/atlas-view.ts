@@ -45,6 +45,8 @@ const PHONE_PILL_LIFT_PX = 48
 /** What stays free between it and the selected card: the label of a line below that card has room there. */
 const PHONE_PILL_GAP_PX = 44
 const WIDE_PILL_LIFT_PX = 4
+/** From the edge of the page, as everything in the row below it. */
+const EDGE_PX = 8
 /** Past the zoom button at the start of the lower edge. */
 const BESIDE_ZOOM_PX = 60
 
@@ -231,8 +233,7 @@ export class AtlasView extends ResponsiveEditorView {
     this._selection_bar.set_margin_bottom(this.compact ? PHONE_PILL_LIFT_PX : WIDE_PILL_LIFT_PX)
     // In a low window it lies in the row of the buttons, right of the zoom: above them it would cover the maps.
     const isInRow = this.low && !this.compact
-    this._selection_bar.set_halign(isInRow ? Gtk.Align.START : Gtk.Align.CENTER)
-    this._selection_bar.set_margin_start(isInRow ? BESIDE_ZOOM_PX : 0)
+    this._selection_bar.set_margin_start(isInRow ? BESIDE_ZOOM_PX : EDGE_PX)
     // 44 px sideways, too, where fingers are at work.
     const isTouched = isSmall || hasTouchscreen(this)
     if (isTouched) this.add_css_class('by-finger')

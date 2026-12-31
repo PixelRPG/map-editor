@@ -12,8 +12,6 @@ export interface CoachStep {
   position: () => Gtk.PositionType
   /** Point at the centre of the target instead of its edge. */
   centre?: boolean
-  /** Move away what a bubble of this height would lie on; what it returns moves it back. */
-  makeRoom?: (bubblePx: number) => () => void
 }
 
 /** What has been shown already — owned by the app (GSettings), not by the widget. */
@@ -22,15 +20,6 @@ export interface CoachStore {
   markSeen(id: string): void
   /** Forget a tip that had to go before anybody could read it. */
   markUnseen(id: string): void
-}
-
-/** GTK's arrow between a popover and what it points at. */
-const ARROW_PX = 12
-
-/** What one sees of a bubble. A popover counts the room for its shadow too, which is as much again. */
-function seenHeight(popover: Gtk.Popover): number {
-  const bubble = popover.get_first_child() ?? popover
-  return bubble.measure(Gtk.Orientation.VERTICAL, -1)[1] + ARROW_PX
 }
 
 /**
@@ -51,7 +40,6 @@ export class CoachMarks {
   /** The step of the tour on screen; `null` for none, and for one somebody asked for. */
   private _touring: CoachStep | null = null
   private _held = false
-  private _giveBack: (() => void) | null = null
 
   constructor(
     private readonly _root: Gtk.Widget,
@@ -136,8 +124,6 @@ export class CoachMarks {
     this._popover = null
     this._currentId = null
     this._touring = null
-    this._giveBack?.()
-    this._giveBack = null
     if (!popover) return
     popover.connect('closed', () => popover.unparent())
     popover.popdown()
@@ -166,8 +152,6 @@ export class CoachMarks {
       // Another tip may have taken the place of this one by now.
       if (popover !== this._popover) return GLib.SOURCE_REMOVE
       popover.popup()
-      // A popover has no height before it is up.
-      this._giveBack = step.makeRoom?.(seenHeight(popover)) ?? null
       return GLib.SOURCE_REMOVE
     })
   }

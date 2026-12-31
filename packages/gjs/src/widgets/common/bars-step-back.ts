@@ -29,11 +29,16 @@ export interface BarsStepBackHosts {
  * Lets the bars over a canvas fade out while somebody draws on it or moves the
  * view, and brings them back right after. It only listens: every event goes on
  * to the canvas.
+ *
+ * A bar with the focus in it stays, and so do the others: who works by keys or
+ * with a screen reader would stand on something that is not there. A press on
+ * the canvas takes the focus there first, so a hand is not kept from it.
  */
 export class BarsStepBack {
   private _from: readonly [number, number] | null = null
   private _isBack = false
   private _timeout = 0
+  private _forgetFocus: (() => void) | null = null
 
   constructor(private readonly _hosts: BarsStepBackHosts) {
     const events = new Gtk.EventControllerLegacy({ propagationPhase: Gtk.PropagationPhase.CAPTURE })
@@ -42,7 +47,26 @@ export class BarsStepBack {
       return Gdk.EVENT_PROPAGATE
     })
     _hosts.canvas.add_controller(events)
-    _hosts.canvas.connect('unmap', () => this.comeBack())
+    _hosts.canvas.connect('map', () => this._watchFocus())
+    _hosts.canvas.connect('unmap', () => {
+      this._forgetFocus?.()
+      this._forgetFocus = null
+      this.comeBack()
+    })
+  }
+
+  private _watchFocus(): void {
+    const root = this._hosts.canvas.get_root()
+    if (!root) return
+    const watch = root.connect('notify::focus-widget', () => {
+      if (this._isBack && this._hasFocus()) this.comeBack()
+    })
+    this._forgetFocus = () => root.disconnect(watch)
+  }
+
+  private _hasFocus(): boolean {
+    const focus = this._hosts.canvas.get_root()?.get_focus()
+    return focus ? this._hosts.bars.some((bar) => focus === bar || focus.is_ancestor(bar)) : false
   }
 
   get areBack(): boolean {
@@ -69,7 +93,7 @@ export class BarsStepBack {
   }
 
   private _stepBack(): void {
-    if (this._hosts.mayStepBack?.() === false) return
+    if (this._hosts.mayStepBack?.() === false || this._hasFocus()) return
     this._stopWaiting()
     if (this._isBack) return
     this._isBack = true

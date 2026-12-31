@@ -159,8 +159,9 @@ template $AtlasView : $PixelRpgResponsiveEditorView {
           // the sidebar's details group says the same and more.
           [overlay]
           $PixelRpgMapSelectionBar selection_bar {
-            halign: center;
+            halign: start;
             valign: end;
+            margin-start: 8;
             margin-bottom: 4;
             styles ["steps-back"]
             full-view: bind template.full-view;

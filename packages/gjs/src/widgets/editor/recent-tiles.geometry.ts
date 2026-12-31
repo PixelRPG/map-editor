@@ -1,7 +1,7 @@
 // The GTK-free half of `PixelRpgRecentTiles`: its sizes, the recency
-// list, and how many swatches fit the bar WHOLE. Kept apart from the
-// widget so "six 44 px tiles on a 48 px pitch fit a 288 px strip and a
-// seventh does not" is a unit test under the node target rather than a
+// list, and how many swatches fit the row WHOLE. Kept apart from the
+// widget so "seven 44 px tiles on a 48 px pitch fit a 336 px strip and an
+// eighth does not" is a unit test under the node target rather than a
 // screenshot — the widget module pulls `gi://Adw` in and cannot load
 // there.
 
@@ -35,7 +35,7 @@ export function pushRecent<T>(recent: readonly T[], id: T): T[] {
 /**
  * How many of `widths`, laid left to right with `spacing` between them,
  * fit inside `available` px without cutting one. The strip shows exactly
- * this many and hides the rest: a tile sliced by the edge of the bar is
+ * this many and hides the rest: a tile sliced by the edge of the sheet is
  * not an affordance, and all the others are right below.
  */
 export function wholeCount(widths: readonly number[], spacing: number, available: number): number {

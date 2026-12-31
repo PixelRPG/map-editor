@@ -108,6 +108,8 @@ export interface SceneEditorSignals extends Adw.Bin.SignalSignatures {
   'sheet-page-changed': () => void
 }
 
+/** What `slim-bar.css` leaves before the name of the selected thing. */
+const NAME_EDGE_PX = 8
 /** Where the first row under the top pills begins, as `scene-editor.blp` has it. */
 const UNDER_PILLS_PX = 48
 /** The same below the follow banner, which is 44 px high. */
@@ -671,7 +673,7 @@ export class SceneEditor extends Adw.Bin {
     // The label itself measures 0 while it is hidden: it would fit, be shown, not fit, and so on for ever.
     const label = this._selection_label
     const [nameWidth] = label.create_pango_layout(this._selectionName ?? '').get_pixel_size()
-    const nameNeeds = nameWidth + label.get_margin_start() + label.get_margin_end()
+    const nameNeeds = nameWidth + NAME_EDGE_PX
     const hasName = this._selectionName !== null && room >= nameNeeds
     if (this._selection_label.get_visible() !== hasName) this._selection_label.set_visible(hasName)
   }
@@ -879,6 +881,12 @@ export class SceneEditor extends Adw.Bin {
     // The whole width only for words: beside the pill the map stays paintable.
     const wide = this._layout === 'phone' && task !== null && !task.folded
     this._first_steps.set_halign(wide ? Gtk.Align.FILL : Gtk.Align.START)
+    this._fitFirstSteps()
+  }
+
+  private _fitFirstSteps(): void {
+    const room = this._ladder.get_width() - 2 * this._first_steps.get_margin_start()
+    if (room > 0 && this._first_steps.get_visible()) this._first_steps.fitInto(room)
   }
 
   get backButton(): Gtk.Widget {
@@ -1176,15 +1184,9 @@ export class SceneEditor extends Adw.Bin {
       const measured = this._context_pill.get_preferred_size()[1]?.width ?? 0
       if (measured > 0) this._contextPillPx = measured
     }
-    const contextPill =
-      this._contextPillPx > 0
-        ? this._contextPillPx
-        : this._rosterChip.rosterSize > 0
-          ? CONTEXT_PILL_PX.withRoster
-          : CONTEXT_PILL_PX.solo
-    // The bin proposes a rung from the canvas width; the thresholds
-    // already carry a one-avatar roster, and this demotes further for a
-    // wider one. Before the first allocation `canvas` is 0, which lands
+    const contextPill = this._contextPillPx > 0 ? this._contextPillPx : CONTEXT_PILL_PX
+    // The bin proposes a rung from the canvas width, and this demotes
+    // further for a wider context pill. Before the first allocation `canvas` is 0, which lands
     // on `tight` — the right floor to start from.
     // The editing pill is measured too, rung by rung: its width follows
     // the language and the brush sentence, which no table can know.
@@ -1324,6 +1326,7 @@ export class SceneEditor extends Adw.Bin {
     this._detents.followCanvas()
     this._updateCoveredAreas()
     this._fitSelection()
+    this._fitFirstSteps()
     this._stackLowerEdge()
   }
 

@@ -18,13 +18,13 @@ import {
 export const FIRST_STEPS = ['read-sign', 'own-text', 'paint', 'chest', 'open-chest'] as const
 export type FirstStepId = (typeof FIRST_STEPS)[number]
 
-/** What the card asks for. Two lines on a phone, so short. */
+/** What the card asks for. It has one line of 304 px beside the open panel of a phone on its side, so short. */
 export const FIRST_STEP_TASKS: Readonly<Record<FirstStepId, string>> = {
-  'read-sign': N_('Press Play and read the sign'),
-  'own-text': N_('Write your own words on the sign'),
-  paint: N_('Paint something on the ground'),
-  chest: N_('Place a chest with something in it'),
-  'open-chest': N_('Press Play and open your chest'),
+  'read-sign': N_('Play and read the sign'),
+  'own-text': N_('Write your own sign'),
+  paint: N_('Paint on the ground'),
+  chest: N_('Place a chest with a gift'),
+  'open-chest': N_('Play and open the chest'),
 }
 
 /** What one person has done in one copy of a project. */

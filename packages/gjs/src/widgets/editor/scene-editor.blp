@@ -53,16 +53,14 @@ template $PixelRpgSceneEditor : Adw.Bin {
     // visibility. One property is the whole contract instead, and the
     // rules are unit-tested rather than diffed by eye.
     //
-    // The thresholds are the canvas widths at which both pills fit with
-    // a roster in the context pill, MEASURED (`phone-chrome.probe.spec.ts`
-    // asks GTK) rather than derived from per-button arithmetic — the
-    // design's §2.4 numbers land low at every rung, and the first
-    // measured set was 8 px low again. `STAGE_MIN_CANVAS_PX` carries the
-    // same four numbers, `scripts/check-chrome-stages.mjs` fails if either
-    // side drifts, and `effectiveStage` demotes further for a roster
-    // wider than one avatar.
+    // The thresholds are the canvas widths at which both pills fit,
+    // MEASURED (`phone-chrome.probe.spec.ts` asks GTK) rather than added
+    // up from the buttons. `STAGE_MIN_CANVAS_PX` carries the same four
+    // numbers, `scripts/check-chrome-stages.mjs` fails if either side
+    // drifts, and `effectiveStage` demotes further for more people, for
+    // longer words and for buttons as wide as a finger needs them.
     Adw.Breakpoint {
-      condition ("min-width: 672sp")
+      condition ("min-width: 544sp")
 
       setters {
         template.stage: "compact";
@@ -70,7 +68,7 @@ template $PixelRpgSceneEditor : Adw.Bin {
     }
 
     Adw.Breakpoint {
-      condition ("min-width: 768sp")
+      condition ("min-width: 648sp")
 
       setters {
         template.stage: "normal-1";
@@ -78,7 +76,7 @@ template $PixelRpgSceneEditor : Adw.Bin {
     }
 
     Adw.Breakpoint {
-      condition ("min-width: 880sp")
+      condition ("min-width: 760sp")
 
       setters {
         template.stage: "normal-2";
@@ -86,7 +84,7 @@ template $PixelRpgSceneEditor : Adw.Bin {
     }
 
     Adw.Breakpoint {
-      condition ("min-width: 1176sp")
+      condition ("min-width: 1072sp")
 
       setters {
         template.stage: "roomy";

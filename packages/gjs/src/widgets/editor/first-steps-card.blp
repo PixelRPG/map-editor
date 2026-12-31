@@ -29,6 +29,7 @@ template $PixelRpgFirstStepsCard : Adw.Bin {
           max-width-chars: 60;
         }
 
+        // Its word, or an icon where the task would need a second line for it (`fitInto`).
         Gtk.Button help_button {
           label: _("Show me");
           clicked => $_onHelp();

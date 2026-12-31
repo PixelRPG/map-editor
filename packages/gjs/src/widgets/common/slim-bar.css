@@ -106,6 +106,11 @@
   margin: 0 10px;
 }
 
+/* A button brings its own room. */
+.slim-bar > label:not(:last-child) {
+  margin: 0 0 0 8px;
+}
+
 .slim-bar > image,
 .slim-bar > spinner {
   margin: 0 0 0 10px;
@@ -131,6 +136,12 @@
 
 .steps-back.stepped-back {
   opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .steps-back {
+    transition: none;
+  }
 }
 
 /* A menu that opens from a bar inherits the bar's see-through ground, and

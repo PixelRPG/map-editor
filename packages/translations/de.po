@@ -363,7 +363,7 @@ msgid_plural "%d more things are like that."
 msgstr[0] "%d anderes Ding ist auch so."
 msgstr[1] "%d andere Dinge sind auch so."
 
-#. Translators: which of the first tasks this is, "2 of 5".
+#. Translators: which of the first tasks this is, "2 of 5", for a screen reader.
 #, javascript-format
 msgid "%d of %d"
 msgstr "%d von %d"
@@ -5454,8 +5454,8 @@ msgstr "Male eine Bodenart — die Kanten ergeben sich von selbst"
 msgid "Paint a path or a sign here to show it, or leave it a secret."
 msgstr "Mal hier einen Weg oder ein Schild hin, damit man ihn sieht, oder lass ihn geheim."
 
-msgid "Paint something on the ground"
-msgstr "Male etwas auf den Boden"
+msgid "Paint on the ground"
+msgstr "Male auf den Boden"
 
 msgid "Paint the ground, walls and water"
 msgstr "Male Boden, Wände und Wasser"
@@ -5672,8 +5672,8 @@ msgstr "Pixel zwischen den Bildern"
 msgid "Place"
 msgstr "Platz"
 
-msgid "Place a chest with something in it"
-msgstr "Stell eine gefüllte Truhe auf"
+msgid "Place a chest with a gift"
+msgstr "Stell eine volle Truhe auf"
 
 msgid "Place a door on the other map that leads back here, unless there is one."
 msgstr "Platziere auf der anderen Karte eine Tür, die hierher zurückführt, wenn dort noch keine ist."
@@ -5725,6 +5725,12 @@ msgstr "Entfernte Szene spielen"
 
 msgid "Play a scene: none chosen"
 msgstr "Szene spielen: keine gewählt"
+
+msgid "Play and open the chest"
+msgstr "Öffne die Truhe im Spiel"
+
+msgid "Play and read the sign"
+msgstr "Lies das Schild im Spiel"
 
 #. Translators: a button that tries the game out with three or four players at this computer.
 msgid "Play as a group"
@@ -5841,12 +5847,6 @@ msgstr "Kartoffeln Kartoffel"
 
 msgid "Preferences"
 msgstr "Einstellungen"
-
-msgid "Press Play and open your chest"
-msgstr "Drück Spielen, öffne deine Truhe"
-
-msgid "Press Play and read the sign"
-msgstr "Drück Spielen, lies das Schild"
 
 msgid "Press Play to try your game"
 msgstr "Drücke „Spielen“, um dein Spiel auszuprobieren"
@@ -8737,8 +8737,8 @@ msgstr "Welt"
 msgid "Write down what there is to do. Players find the list in the pause menu."
 msgstr "Schreib auf, was es zu tun gibt. Beim Spielen steht die Liste im Pausenmenü."
 
-msgid "Write your own words on the sign"
-msgstr "Schreib etwas Eigenes aufs Schild"
+msgid "Write your own sign"
+msgstr "Schreib aufs Schild"
 
 msgid "Writes how long each frame took to a file."
 msgstr "Schreibt in eine Datei, wie lange jedes Bild gedauert hat."

@@ -32,6 +32,13 @@ export default async () => {
       })
     }
 
+    await it('has the picked map at the edge of World on a phone, above the row of the buttons', async () => {
+      const seen = await probe.seenAt(360, 640)
+      expect(seen.mapBarStart).toBe(seen.zoomStart)
+      expect(seen.onWorld).toStrictEqual([])
+      expect(seen.besideNewMap[1]).toBe(8)
+    })
+
     await it('keeps the zoom of a tablet clear of “New map”', async () => {
       const seen = await probe.seenAt(768, 1024)
       expect(seen.areToolsInPanel).toBe(false)

@@ -18,7 +18,8 @@ interface Parts {
   _atlas_view: Gtk.Widget & {
     _split: Adw.OverlaySplitView
     _preview_zoom: Gtk.Widget
-    _new_map_pill: Gtk.Widget
+    _selection_bar: Gtk.Widget
+    _page_actions: Gtk.Box
     _play_fab: FloatingFab
     focusScene(id: string): void
   }
@@ -56,8 +57,9 @@ export async function seenAt(width: number, height: number) {
     world._play_fab.label = 'Spielen'
     world._play_fab.showMenu = true
     settle()
-    const [, , zoomEnd] = placeIn(window, world._preview_zoom)
-    const [newMapStart, , newMapEnd] = placeIn(window, world._new_map_pill)
+    const [zoomStart, , zoomEnd] = placeIn(window, world._preview_zoom)
+    const [mapBarStart] = placeIn(window, world._selection_bar)
+    const [newMapStart, , newMapEnd] = placeIn(window, world._page_actions.get_first_child() as Gtk.Widget)
     const [playStart] = placeIn(window, world._play_fab)
 
     act('open-scene-by-id', MAP)
@@ -76,6 +78,8 @@ export async function seenAt(width: number, height: number) {
       isListOpen,
       onWorld,
       besideNewMap: [newMapStart - zoomEnd, playStart - newMapEnd],
+      zoomStart,
+      mapBarStart,
       isShutWithTools,
       onMap,
       mapPx: map._editor.get_width(),
