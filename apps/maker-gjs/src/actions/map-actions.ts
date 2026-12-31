@@ -4,8 +4,8 @@ import type GObject from '@girs/gobject-2.0'
 import { gettext as _ } from 'gettext'
 import { addAction } from './action-registry.ts'
 
-/** What the map-CRUD actions need from the window. */
-export interface MapActionsContext {
+/** What makes a map and changes the selected one. */
+export interface MapVerbsContext {
   hasProject(): boolean
   showToast(message: string): void
   /** Open the New map dialog — the atlas FAB's verb. */
@@ -18,6 +18,18 @@ export interface MapActionsContext {
   confirmDeleteMap(): void
   /** Point `startup.initialMapId` at the selected map. */
   startHere(): void
+}
+
+/** The verbs that need a selected map: whoever keeps the selection keeps them honest. */
+export interface MapVerbActions {
+  readonly renameMap: Gio.SimpleAction
+  readonly duplicateMap: Gio.SimpleAction
+  readonly deleteMap: Gio.SimpleAction
+  readonly startMap: Gio.SimpleAction
+}
+
+/** What the actions for the open map and the side panels need from the window. */
+export interface MapActionsContext {
   /** Choose the music of the map that is open. */
   presentMapMusic(): void
   presentMapSize(): void
@@ -32,26 +44,11 @@ export interface MapActionsContext {
 }
 
 /**
- * The map-level verbs of the World view: create, rename, duplicate,
- * delete, start here, and the music and the mood of the open one. Grouped per noun like `cast` / `tile` /
- * `object` rather than folded into `project:`, which owns the project
- * lifecycle.
- *
- * `new-map` replaces the placeholder `new-scene` the atlas FAB used to
- * fire. The other five act on the card the atlas has selected, so the
- * window keeps their handles and re-checks sensitivity whenever the
- * selection or the map list changes — a verb with no target must be
- * visibly unavailable, not a toast after the fact.
+ * Create, rename, duplicate, delete and start here. `new-map` works with a game
+ * open; the others act on the card that is selected on the World page and begin
+ * insensitive.
  */
-export function installMapActions(
-  group: Gio.SimpleActionGroup,
-  ctx: MapActionsContext,
-): {
-  renameMap: Gio.SimpleAction
-  duplicateMap: Gio.SimpleAction
-  deleteMap: Gio.SimpleAction
-  startMap: Gio.SimpleAction
-} {
+export function installMapVerbs(group: Gio.SimpleActionGroup, ctx: MapVerbsContext): MapVerbActions {
   // No enabled toggling: the FAB lives in the atlas, which is only
   // reachable with a project open, and the MCP bridge can still fire
   // this without one — mirroring `installCastActions`.
@@ -94,6 +91,11 @@ export function installMapActions(
   startMap.connect('activate', () => ctx.startHere())
   addAction(group, startMap)
 
+  return { renameMap, duplicateMap, deleteMap, startMap }
+}
+
+/** The music, the size and the mood of a map, and the panels beside it. */
+export function installMapActions(group: Gio.SimpleActionGroup, ctx: MapActionsContext): void {
   const mapMusic = new Gio.SimpleAction({ name: 'map-music' })
   mapMusic.connect('activate', () => ctx.presentMapMusic())
   addAction(group, mapMusic)
@@ -121,6 +123,4 @@ export function installMapActions(
     action.connect('activate', () => run())
     addAction(group, action)
   }
-
-  return { renameMap, duplicateMap, deleteMap, startMap }
 }
