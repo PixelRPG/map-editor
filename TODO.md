@@ -91,7 +91,7 @@ Conventions:
 
 ## Engine / runtime
 
-- **Carrying is not finished** ([carrying things](docs/concepts/game-systems.md#carrying-things)): whoever plays along over a line sees their own lift and throw only once the answer of the leader is back, and neither breaking nor a hit that only brings stars makes a sound of its own. *owner: engine*
+- **Carrying is not finished** ([carrying things](docs/concepts/game-systems.md#carrying-things)): whoever plays along over a line sees their own lift and throw only once the answer of the leader is back. *owner: engine*
 - **The maker does not offer the pictures for carrying** — a figure can have some ([carrying things](docs/concepts/game-systems.md#carrying-things)), but only who knows the six names can make them, with "New animation". The page of a figure should offer them beside standing and walking when `carrying` is on, and the drawing page could begin with the usual picture. *owner: maker*
 - **The assistant cannot add pictures to a figure that is there** — `keep_picture` refuses a sheet that is a figure, and `make_set` gives steps with legs of its own, so the arms of the two children of `games/harvest` were drawn with `packages/drawing` and a script. *owner: maker*
 - **The stage does not tell what lies on the ground** ([the stage](docs/concepts/stage.md)) — `tell` lists what the map has, so what an enemy or a broken pot left behind is in the picture and not in the letters. *owner: engine*

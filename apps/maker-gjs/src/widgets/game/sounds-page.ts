@@ -204,10 +204,11 @@ export class SoundsPage extends Adw.Bin {
     if (!callbacks) return
     this._roles.set_description(isOn ? '' : _('Sounds are switched off. You can switch them on under Rules.'))
     const options = callbacks.refOptions()
-    const key = JSON.stringify(options.sounds ?? [])
+    const shown = SOUND_ROLES.filter((role) => roles[role] !== undefined)
+    const key = JSON.stringify([shown, options.sounds ?? []])
     if (key !== this._rolesKey) this._makeRoles(options, roles, callbacks)
     this._rolesKey = key
-    for (const role of SOUND_ROLES) this._roleRows[role]?.select(roles[role])
+    for (const role of shown) this._roleRows[role]?.select(roles[role] ?? '')
   }
 
   private _makeRoles(
@@ -218,8 +219,10 @@ export class SoundsPage extends Adw.Bin {
     for (const { row } of Object.values(this._roleRows)) discard(this._roles, row)
     this._roleRows = {}
     for (const role of SOUND_ROLES) {
+      const sound = roles[role]
+      if (sound === undefined) continue
       const title = soundUsageWords({ via: role, mapName: null })
-      const picker = soundPickerRow(options, 'sfx', roles[role], title, (id) => callbacks.setRole(role, id), {
+      const picker = soundPickerRow(options, 'sfx', sound, title, (id) => callbacks.setRole(role, id), {
         none: _('No sound'),
         place: `game-sound-${role}`,
       })

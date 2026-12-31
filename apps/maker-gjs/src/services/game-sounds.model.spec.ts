@@ -49,5 +49,27 @@ export default async () => {
       expect(model.roles).toStrictEqual({ hit: 'hurt', step: '', door: 'bark', words: '' })
       expect(model.isOn).toBe(true)
     })
+
+    await it('offers the sounds of carrying where the game has it', async () => {
+      const gameSystems = { ...project.gameSystems, carrying: { enabled: true } }
+      const { roles } = buildGameSounds({
+        project: { ...project, gameSystems },
+        maps,
+        characterIds: [],
+        usages: new Map(),
+        sheetName: (id) => id,
+        locale: 'de',
+      })
+      expect(roles).toStrictEqual({
+        hit: 'hurt',
+        step: '',
+        door: 'bark',
+        words: '',
+        lift: '',
+        throw: '',
+        break: '',
+        stars: 'hurt',
+      })
+    })
   })
 }

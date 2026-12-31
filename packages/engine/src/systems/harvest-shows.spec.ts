@@ -13,7 +13,7 @@ import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { BUILT_IN_GAME_SYSTEMS, effectiveGameSystems } from '../game-systems/registry.ts'
-import { SOUND_ROLES } from '../services/sound-roles.ts'
+import { CARRYING_SOUND_ROLES, SOUND_ROLES } from '../services/sound-roles.ts'
 import {
   ACTION_TYPES,
   type ActionData,
@@ -127,7 +127,12 @@ const NOT_SHOWN: readonly (readonly [why: string, ...names: string[]])[] = [
     'step change-music.soundId',
   ],
   ['whatever one throws at an enemy there does something', 'field carriable.hit=nothing'],
-  ['sounds right without a choice of its own', 'sound of hit', 'sound of step'],
+  [
+    'sounds right without a choice of its own',
+    'sound of hit',
+    'sound of step',
+    ...CARRYING_SOUND_ROLES.map((role) => `sound of ${role}`),
+  ],
   ['most ways lead from path to path, where no door creaks', 'sound of door'],
   ['the game talks a lot, and a tone with every line would soon be too much', 'sound of words'],
   ['the fog of the forest comes and goes with the story, so a step brings it and no place has it', 'map mood fog'],

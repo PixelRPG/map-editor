@@ -488,6 +488,8 @@ It is asked in two places. A step is `WALKED_ONTO_TILE`. An arrival has no step,
 
 **How it looks** follows from where things are, and for a flight from that one event: `CarriedLookSystem` fixes the picture over the head (`carried`), with two small hands in the colour of its face (`raisedHands`), so that every figure can carry without a drawing for it. The face is what is on both sides of the eyes. With reduced motion the thing does not hop, and flies straight.
 
+**How it sounds.** A lift, a throw, a thing that breaks and an enemy who sees stars each have a sound the author can choose ([Sounds of one's own](#own-sounds)). `AudioSystem` hears the three events, and a lift by what a hero has over the head since this frame, so every device has it without a message. A throw that takes a heart is heard as a hit and not as stars too. Putting a thing down is silent.
+
 **A figure can be drawn with its arms up.** Its own sheet may have six more animations, all optional: `carry-down`, `carry-left`, `carry-up` for standing and `carry-walk-down`, `carry-walk-left`, `carry-walk-up` for the walk (`CarryAnimationId`). In the maker they are made on the page of the figure's pictures, with "New animation" and exactly that name; it takes effect at the next Play. What is missing is filled in as with clothes (`drawnSide`, `utils/drawn-side.ts`):
 
 - `carry-right` and `carry-walk-right` are the left ones in a mirror, unless somebody drew them.
@@ -880,8 +882,10 @@ an `EXPECTED_EXEMPTIONS` entry; the one left is `npc-movement.system.ts` (it ski
 **Where a sound is chosen.** Every place uses `soundPickerRow` / `presentMusicPicker` over the project's bank: a `play-sfx`
 action, a `change-music` action, a pickup, a weapon, the music of a map and of an area. What no thing says for itself is chosen once for the whole
 game, in the settings of `audio` (`gameSystems.audio.config`, `services/sound-roles.ts`): `hit`, `step`, `door` (every
-teleport) and `words` (a text window opens). An absent key is the shipped sound (`hurt`, `step`, none, none), `''` is
-silence. A floor's own `footstepSound` still wins over `step`, and its `surface` still bends the pitch.
+teleport) and `words` (a text window opens), and where `carrying` is on also `lift`, `throw`, `break` and `stars`
+(`soundRolesOf`). An absent key is the shipped sound (`hurt`, `step`, none, none; `step`, `step`, `bump`, `hurt`), `''` is
+silence. The shipped bank has no sound for a lift, a throw or stars, so what stands in is bent (`STAND_INS`), and a step
+that stands in has no caption, which would say "Footstep". A chosen sound is played as it is. A floor's own `footstepSound` still wins over `step`, and its `surface` still bends the pitch.
 
 **Where the own ones are.** Game › Sounds lists what somebody put into the bank (every path that is no `builtin:`), with
 where each is played (`findSoundUsages`, the same walk that decides whether it may go). One in use stays and says where,

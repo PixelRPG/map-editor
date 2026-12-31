@@ -15,6 +15,10 @@ export function soundUsageWords({ via, mapName }: Pick<SoundUsageRow, 'via' | 'm
     step: [_('Steps'), _('Steps')],
     door: [_('Going through a door'), _('Going through a door')],
     words: [_('When words appear'), _('When words appear')],
+    lift: [_('When something is lifted'), _('When something is lifted')],
+    throw: [_('When something is thrown'), _('When something is thrown')],
+    break: [_('When something breaks'), _('When something breaks')],
+    stars: [_('When an enemy sees stars'), _('When an enemy sees stars')],
   }
   const [plain, onMap] = sentences[via]
   return mapName ? onMap.replace('%s', () => mapName) : plain

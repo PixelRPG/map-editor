@@ -65,8 +65,10 @@ export default async () => {
         ['song', 'music m - map:m', 'music m - area:z'],
         ['here', 'play-sfx m p thing:bell'],
         ['crunch', 'ground - - game:floor'],
-        ['hurt', 'hit - - game:'],
+        ['hurt', 'hit - - game:', 'stars - - game:'],
         ['creak', 'door - - game:'],
+        ['step', 'lift - - game:', 'throw - - game:'],
+        ['bump', 'break - - game:'],
       ])
     })
 

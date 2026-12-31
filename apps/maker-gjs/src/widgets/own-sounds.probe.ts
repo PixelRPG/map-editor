@@ -236,6 +236,18 @@ export function openSounds() {
       ['When somebody is hit', 'Steps', 'Going through a door', 'When words appear'].map((title) =>
         (rows(Adw.ActionRow, title).at(-1) as Adw.ActionRow | undefined)?.get_subtitle(),
       ),
+    /** The rows for carrying in a game that has it, and in one that has not. */
+    carrying: (isOn: boolean) => {
+      const more = { lift: '', throw: 'bark', break: '', stars: '' }
+      page.setData({ ...MODEL, roles: isOn ? { ...MODEL.roles, ...more } : MODEL.roles })
+      settle()
+      return [
+        'When something is lifted',
+        'When something is thrown',
+        'When something breaks',
+        'When an enemy sees stars',
+      ].flatMap((title) => rows(Adw.ActionRow, title).map((row) => (row as Adw.ActionRow).get_subtitle()))
+    },
     empty() {
       page.setData({ ...MODEL, own: [] })
       settle()
