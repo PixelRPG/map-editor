@@ -2689,6 +2689,13 @@ msgstr ""
 msgid "Draw on it"
 msgstr ""
 
+#. Translators: in the menu of a tile that is a part of a larger picture, below "Draw on this picture".
+msgid "Draw on just this tile"
+msgstr ""
+
+msgid "Draw on the whole picture"
+msgstr ""
+
 msgid "Draw on this picture"
 msgstr ""
 
@@ -3480,6 +3487,9 @@ msgstr ""
 msgid "Helps in a fight"
 msgstr ""
 
+msgid "Here is only a part of it."
+msgstr ""
+
 msgid "Hero"
 msgstr ""
 
@@ -3539,6 +3549,10 @@ msgid "How it used to be"
 msgstr ""
 
 msgid "How large in the game"
+msgstr ""
+
+#. Translators: a screen reader says it of the choice between a picture of one tile, of two and of four.
+msgid "How large the picture is"
 msgstr ""
 
 msgid "How long"
@@ -5446,6 +5460,10 @@ msgstr ""
 msgid "Only here"
 msgstr ""
 
+#. Translators: below the name of a picture, where it is seen: only a part of the picture stands in that place.
+msgid "Only here, a part of it"
+msgstr ""
+
 msgid "Only if …"
 msgstr ""
 
@@ -5624,6 +5642,10 @@ msgstr ""
 
 #. Translators: the set of pictures of a game that somebody drew in the app.
 msgid "Own drawings"
+msgstr ""
+
+#. Translators: the set of the pictures somebody drew in the app that are larger than one tile.
+msgid "Own large drawings"
 msgstr ""
 
 #. Whoever it is for is there already: no new figure comes of it.
@@ -8061,6 +8083,10 @@ msgid "Tiles paving floor"
 msgstr ""
 
 msgid "Tiles per second"
+msgstr ""
+
+#, javascript-format
+msgid "Tiles: %1$s × %2$s"
 msgstr ""
 
 msgid "Tilesets"

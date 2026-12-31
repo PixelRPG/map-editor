@@ -525,6 +525,7 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     act('library-chip', 'graphics')
     await open('add graphics', () => act('add-graphics'))
     await open('own graphics', () => act('new-tileset'))
+    await open('draw to paint', () => act('draw-tiles'))
     act('open-tileset', MAP)
     await pause(500)
     settle()

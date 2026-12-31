@@ -237,6 +237,7 @@ import { UndoLife, type UndoOffer } from '../services/undo-toasts.ts'
 import { WindowToasts } from './window-toasts.ts'
 import { BridgeNotice } from '../services/bridge-notice.ts'
 import { BroughtSystems } from '../services/brought-systems.ts'
+import { wholePicture } from '../services/whole-picture.ts'
 import { ViewRouter } from '../services/view-router.ts'
 import { textsWithOldName } from '../services/old-name-in-words.ts'
 import { type GroundOnWater, GroundOnWaterHint } from '../services/ground-on-water.ts'
@@ -291,9 +292,10 @@ import { MOST_NOISE_SECONDS, MOST_SOUND_MB, type SoundFileProblem } from '../ser
 import { SoundMaker } from '../services/sound-maker.ts'
 import { presentRecordSound } from './record-sound-dialog.ts'
 import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
-import { canDrawOn, drawOnPicture } from '../services/draw-on-picture.ts'
+import { canDrawOn, drawOn } from '../services/draw-on-picture.ts'
 import { drawOnGround } from '../services/draw-on-ground.ts'
-import type { PicturePlace } from '../services/picture-edits.ts'
+import { drawToPaint } from '../services/draw-to-paint.ts'
+import type { PicturePlace, PiecePlace } from '../services/picture-edits.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import { pictureSizes } from '../services/picture-sizes.ts'
 import { doForFigure, type FigureDeed, type FigureOutcome } from '../services/figure-door.ts'
@@ -2786,9 +2788,10 @@ export class ApplicationWindow
       // selected.
       doorTarget: () => this._scene_editor_view.requestDoorTargetForSelection(),
       drawRound: () => this._scene_editor_view.drawRoundForSelection(),
-      drawOnGround: (cell, picture) => {
+      drawOnGround: (cell, picture, isAlone) => {
         const mapId = this._engineCtl.engine?.currentMapId
-        if (mapId) void drawOnGround(this._projectStore, this._scene_editor_view, { mapId, cell, picture })
+        const view = this._scene_editor_view
+        if (mapId) void drawOnGround(this._projectStore, view, { mapId, cell, picture, isAlone })
       },
       undo: () => {
         if (this._arrivals.undoTap()) return
@@ -2950,6 +2953,11 @@ export class ApplicationWindow
       presentTilesetImport: () => {
         if (this._router.currentView === 'map') this._importForMap()
         else library.tilesView.presentTilesetImportDialog()
+      },
+      drawTiles: () => {
+        if (this._router.currentView === 'map') this._drawForMap()
+        else
+          void drawToPaint(this._projectStore, this, ({ spriteSetId }) => library.tilesView.focusTileset(spriteSetId))
       },
       presentMoreTiles: () => this._presentMoreTiles(),
       paintWithSheet: (spriteSetId) => void this._paintWithSheet(spriteSetId),
@@ -3749,6 +3757,7 @@ export class ApplicationWindow
       showTiles: (id) => this._scene_editor_view.showTilesOf(id),
       pack: (id) => this.activateAction('win', 'add-starter-pack', id),
       import: () => this._importForMap(),
+      draw: () => this._drawForMap(),
     })
   }
 
@@ -3771,6 +3780,15 @@ export class ApplicationWindow
       void this._projectStore.importSpriteSet(result, { isShown: true }).then((sheet) => {
         if (sheet) return this._paintWithSheet(sheet.id)
       })
+    })
+  }
+
+  /** Draw a picture to paint this map with: it is on the map and in the hand at once. */
+  private _drawForMap(): void {
+    const mapId = this._scenes.currentSceneId
+    void drawToPaint(this._projectStore, this, (place) => {
+      if (mapId !== this._scenes.currentSceneId) return
+      void this._paintWithSheet(place.spriteSetId).then(() => this._scene_editor_view.holdPicture(place))
     })
   }
 
@@ -4120,19 +4138,24 @@ export class ApplicationWindow
   }
 
   /** {@link TilesHost}: somebody draws on a tile. */
-  drawOn(place: PicturePlace): void {
-    void drawOnPicture(this._projectStore, this._library_view, place)
+  drawOn(place: PicturePlace | PiecePlace): void {
+    void drawOn(this._projectStore, this._library_view, place)
   }
 
   /** Only for a picture one can draw on: a menu with nothing to choose is none. */
   private _openGroundMenu({ layerId, coords, spriteSetId, spriteId, screenPos }: AskedGround): void {
-    const sheet = this._projectStore.resource?.spriteSets.get(spriteSetId)?.data
-    if (!sheet || !canDrawOn(sheet)) return
-    const entry = Gio.MenuItem.new(_('Draw on this picture'), null)
-    const target = new GLib.Variant('(siisi)', [layerId, coords.x, coords.y, spriteSetId, spriteId])
-    entry.set_action_and_target_value('win.draw-on-tile', target)
+    const { data, path } = this._projectStore.resource?.spriteSets.get(spriteSetId) ?? {}
+    if (!data || !path || !canDrawOn(data)) return
     const menu = new Gio.Menu()
-    menu.append_item(entry)
+    const offer = (words: string, isAlone: boolean) => {
+      const entry = Gio.MenuItem.new(words, null)
+      const target = new GLib.Variant('(siisib)', [layerId, coords.x, coords.y, spriteSetId, spriteId, isAlone])
+      entry.set_action_and_target_value('win.draw-on-tile', target)
+      menu.append_item(entry)
+    }
+    offer(_('Draw on this picture'), false)
+    // Translators: in the menu of a tile that is a part of a larger picture, below "Draw on this picture".
+    if (wholePicture({ data, path }, { spriteSetId, spriteId })) offer(_('Draw on just this tile'), true)
     this._scene_editor_view.showGroundMenu(screenPos.x, screenPos.y, menu)
   }
 

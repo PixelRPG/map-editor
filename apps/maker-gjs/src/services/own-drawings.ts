@@ -1,5 +1,5 @@
 import { emptyPicture, type Picture, withLaidOn } from '@pixelrpg/drawing'
-import type { SpriteSetData } from '@pixelrpg/engine'
+import type { SpriteDataSet, SpriteSetData } from '@pixelrpg/engine'
 import type { NewPicture, SpriteSetImportResult } from '@pixelrpg/gjs'
 import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 import { gettext as _ } from 'gettext'
@@ -66,7 +66,11 @@ export async function keepDrawings(
   const sheets = [...(store.resource?.spriteSets.values() ?? [])].map(({ data }) => data)
   const sheet = into ?? sheetOfDrawings(sheets, drawings[0].picture)
   if (!sheet) {
-    const first = firstSheet(drawings)
+    const first = sheetOf(
+      // Translators: the set of pictures of a game that somebody drew in the app.
+      { id: SHEET_ID, name: _('Own drawings'), columns: COLUMNS },
+      drawings.map((drawing, id) => ({ id, picture: drawing.picture, like: wordsOf(drawing) })),
+    )
     const added = first && (await store.importSpriteSet(first, { isShown: true }))
     return added ? drawings.map((_drawing, spriteId) => ({ spriteSetId: added.id, spriteId })) : null
   }
@@ -86,31 +90,33 @@ export async function keepDrawings(
 
 const wordsOf = ({ name, isSolid }: NewDrawing) => ({ ...(name ? { name } : {}), ...(isSolid ? { solid: true } : {}) })
 
-function firstSheet(drawings: readonly NewDrawing[]): SpriteSetImportResult | null {
-  const { width, height } = drawings[0].picture
-  const rows = Math.ceil(drawings.length / COLUMNS)
-  const cells = drawings.map((_drawing, id) => ({ id, col: id % COLUMNS, row: Math.floor(id / COLUMNS) }))
-  const size = { width: COLUMNS * width, height: rows * height }
-  const laid = drawings.map(({ picture }, i) => ({
+/** A new sheet with these pictures, each in the place of its number; `null` when it cannot be drawn. */
+export function sheetOf(
+  { id, name, columns }: Pick<SpriteSetData, 'id' | 'name' | 'columns'>,
+  pictures: readonly { readonly id: number; readonly picture: Picture; readonly like?: Partial<SpriteDataSet> }[],
+): SpriteSetImportResult | null {
+  const { width, height } = pictures[0].picture
+  const cells = pictures.map((one) => ({ id: one.id, col: one.id % columns, row: Math.floor(one.id / columns) }))
+  const rows = Math.max(...cells.map(({ row }) => row + 1))
+  const laid = pictures.map(({ picture }, i) => ({
     picture,
     place: { row: cells[i].row * height, column: cells[i].col * width },
   }))
-  const image = pngOf(textureOf(withLaidOn(emptyPicture(size), laid)))
+  const image = pngOf(textureOf(withLaidOn(emptyPicture({ width: columns * width, height: rows * height }), laid)))
   if (!image) return null
   return {
     sourcePath: '',
     image,
     data: {
       version: '1.0.0',
-      id: SHEET_ID,
-      // Translators: the set of pictures of a game that somebody drew in the app.
-      name: _('Own drawings'),
+      id,
+      name,
       kind: 'tileset',
       spriteWidth: width,
       spriteHeight: height,
-      columns: COLUMNS,
+      columns,
       rows,
-      sprites: cells.map((cell, i) => ({ ...cell, ...wordsOf(drawings[i]) })),
+      sprites: cells.map((cell, i) => ({ ...pictures[i].like, ...cell })),
     },
   }
 }

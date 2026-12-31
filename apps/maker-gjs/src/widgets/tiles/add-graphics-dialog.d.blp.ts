@@ -24,6 +24,7 @@ export declare const GTypeName: "AddGraphicsDialog";
  */
 export declare const InternalChildren: [
   "scroller",
+  "draw_row",
   "own_shelf",
   "shelf",
   "import_row",
@@ -33,6 +34,7 @@ export declare const InternalChildren: [
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
   _scroller: Gtk.ScrolledWindow;
+  _draw_row: Adw.ButtonRow;
   _own_shelf: GObject.Object;
   _shelf: GObject.Object;
   _import_row: Adw.ButtonRow;

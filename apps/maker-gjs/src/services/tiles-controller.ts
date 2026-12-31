@@ -3,7 +3,7 @@ import type { SpriteSetImportResult, TerrainDraft } from '@pixelrpg/gjs'
 import type { TilesView } from '../widgets/tiles-view.ts'
 import type { CastController } from './cast-controller.ts'
 import type { ProjectStore } from './project-store.ts'
-import type { PicturePlace } from './picture-edits.ts'
+import type { PicturePlace, PiecePlace } from './picture-edits.ts'
 import type { SheetUsers } from './sheet-users.ts'
 import type { TileChange } from './tile-change.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -21,7 +21,7 @@ export interface TilesHost {
   reportWalls(count: number, now: WallKind, offer: UndoOffer): void
   /** Some tiles are one picture now, or are none any more, or another part of it is above the hero. */
   reportPiece(did: PieceEdit['did'], offer: UndoOffer): void
-  drawOn(place: PicturePlace): void
+  drawOn(place: PicturePlace | PiecePlace): void
 }
 
 /** What tiles are for the hero after a change. */
@@ -202,6 +202,6 @@ export class TilesController {
     },
     // Who draws with this sheet: it stays as long as somebody does.
     sheetUsers: (spriteSetId: string): SheetUsers => this.store.sheetUsers(spriteSetId),
-    drawOn: (place: PicturePlace) => this.host.drawOn(place),
+    drawOn: (place: PicturePlace | PiecePlace) => this.host.drawOn(place),
   }
 }

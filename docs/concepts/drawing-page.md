@@ -1,10 +1,10 @@
 # The drawing page
 
-> Status: active (2026-12-31), the first of several steps. Implementation:
+> Status: active (2026-12-31), several steps are landed. Implementation:
 > `packages/gjs/src/widgets/picture/` (page, canvas),
-> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,own-drawings,unfinished-drawing,draw-clothes}.ts`
+> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,own-drawings,own-pieces,whole-picture,draw-to-paint,unfinished-drawing,draw-clothes}.ts`
 > (the way into the game),
-> on top of `packages/drawing` (pictures, changes, places of a shape, tools, strokes, colours).
+> on top of `packages/drawing` (pictures, changes, places of a shape, tools, strokes, colours, a picture of several tiles).
 
 Where a person draws a picture of the game, pixel by pixel. For a child who never used a paint program,
 and still quick for somebody who draws every day. The words a child reads say "dot", not "pixel".
@@ -24,6 +24,14 @@ picture that shows through from underneath (`enlarged.ts`, `rulers.ts`), and hin
 
 "Draw it yourself" stands beside "Own picture…" where the look of a thing or an item is chosen
 (`ComponentRefOptions.drawPicture`, `picture-picker-dialog.ts`). It is in the simple view.
+
+**For painting a map** it stands first in "Add graphics", which the palette and the Library open (`win.draw-tiles`,
+`draw-to-paint.ts`). Only there the page has a row of sizes: 1 × 1, 2 × 1, 1 × 2 and 2 × 2 tiles. The first is on the
+page at once, so one tile needs no extra tap. Each size has a page, steps and an unfinished picture of its own, so
+looking at another one loses nothing, and all that was drawn is kept. The last one is in the hand as the brush, or
+seen in the Library.
+
+The look of a thing or an item stays one tile, for that is what a thing shows. So there is no such choice there.
 
 Another page can ask for a certain picture: `drawPicture(store, parent, onDrawn, wish)` takes a size, a
 name that stands above the page, and `keep`, which puts the picture elsewhere than described below.
@@ -62,6 +70,11 @@ row). So they are found together, and a map can be painted with them. The first 
 operations that exist, so a friend gets a drawing like any imported picture, and the file format knows
 nothing new. A picture is as large as a tile of the start map, 64 px at most.
 
+A picture of several tiles goes to "Own large drawings" (`own-pieces.ts`), eight tiles in a row, too, and is one of
+its `pieces`, so the palette takes it whole. In a session everybody has such a sheet of their own: a block needs free
+places side by side, and two people could take the same ones in the same moment. What is two tiles high begins with
+its upper row above the hero and its lower one as a wall, as with a picture somebody marks on a sheet.
+
 ## Drawing on a picture that is there
 
 A pencil stands beside a picture wherever one is chosen: in the row "Picture" of a form, in the chooser for the
@@ -99,6 +112,25 @@ whatever layer. A locked layer has no such menu, nor has a cell with a thing on 
 
 **Clothes** are drawn on in the same way, from the front, the side and the back at once (`draw-clothes.ts`,
 [game systems](game-systems.md), "Drawing them").
+
+### A picture of several tiles
+
+A tree or a roof opens whole, wherever one of its tiles is asked for: from the map and from the Library
+(`wholePicture`, from `SpriteSetData.pieces`). Just the one tile comes the same way as just one tile for the brush: on
+the sheet in the Library by the right button, the menu key or a held finger. The menu of the map has a second line for
+it. The form of a thing opens the one tile it shows.
+
+- **The page knows nothing of tiles.** It has one large picture, so a line, a fill and "Both sides" go over the
+  borders. `tiled-picture.ts` puts the tiles together and says which pixel of a stroke belongs to which of them.
+- **One stroke has one name in all its tiles**, is written into the file once and is one Undo, also for whoever has just one
+  of the tiles before them (`OwnSteps`). It rides the op there was, once for each tile it touched.
+- **"Only here"** copies the whole picture and lays it as one step of the map. Its tiles are looked for on all
+  layers, because trunk and crown are often on two. Where only a part stands, the question and the page say so, and
+  that part is what changes on the map; the copy in the palette is whole. It goes to "Own large drawings", without the
+  line of the credits, which stays with the sheet it is from.
+- **Up to 128 pixels a side** (`LARGEST_WHOLE`). A picture of 48 has 7 device independent pixels for each dot on a
+  phone of 360, one of 96 has 3: fingers bring it nearer, and the lens shows what one draws on. A larger one opens
+  tile by tile.
 
 There is no pencil for a figure: one of its pictures is one step of a walk, and changed alone the hero would have a
 hat in every fourth step only. Nor for pictures of more than 64 px.
@@ -185,7 +217,8 @@ small that each of its pixels is a decision.
 | A project op in single pixels, so two people keep both their pixels; Undo that lasts as long as the game is open | **landed** |
 | The page on a picture that is there; where the picture is used | **landed** |
 | From a map: "everywhere" or "only here"; a tile shown three by three | **landed** |
-| Pictures of several tiles | planned |
+| Pictures of several tiles, old ones and new ones to paint with | **landed** |
+| A picture of several tiles as the look of a thing | open question, [`TODO.md`](../../TODO.md) |
 | Line, box, circle; select and move; a pen's other end | planned |
 | Clothes for a figure, from the front, the side and the back | **landed** |
 | Figures: directions and steps, the step before shown pale, the walk plays beside it | planned |

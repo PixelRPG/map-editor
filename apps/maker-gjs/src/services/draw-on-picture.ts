@@ -13,7 +13,7 @@ import {
 
 import { copyPicture } from './copy-picture.ts'
 import { drawingAround, LARGEST_DRAWING } from './drawing-around.ts'
-import type { PicturePlace } from './picture-edits.ts'
+import { type PicturePlace, type PiecePlace, tilesOf } from './picture-edits.ts'
 import { useWords, whyAsked } from './picture-use-words.ts'
 import type { ProjectStore } from './project-store.ts'
 import { pictureUse } from './sheet-users.ts'
@@ -29,18 +29,56 @@ export function canDrawOn({ kind, spriteWidth, spriteHeight }: SpriteSetData): b
 
 type From = Parameters<NonNullable<ComponentRefOptions['drawOnPicture']>['open']>[2]
 
-/**
- * Let the person draw on a picture the game has. Each stroke is in the game at
- * once and everywhere the picture is seen; the page says where that is. Whoever
- * comes from one of several that show it is asked first, and can have a picture
- * for that one alone. There is nothing to store at the end, `onClosed` only says
- * that they are done looking.
- */
-export async function drawOnPicture(
+/** One place that shows a picture, for whoever comes from there. */
+export interface PlaceOfPicture {
+  /** Whether the game has it there already. */
+  readonly isStored?: boolean
+  /** Whether it is one of the ground of the open map. */
+  readonly isOnMap?: boolean
+  /** Whether only some tiles of the picture are there. */
+  readonly isPart?: boolean
+  isThere?(): boolean
+  /** A picture for this place alone. `take` gives it to the place. */
+  copy(): Promise<{
+    readonly place: PicturePlace | PiecePlace
+    /** The place with what is around it. */
+    readonly cells?: CellsAround
+    take(): void
+  } | null>
+}
+
+/** Let the person draw on the picture that a thing, an item or a tile of the Library shows; see {@link drawOn}. */
+export function drawOnPicture(
   store: ProjectStore,
   parent: Gtk.Widget,
   picture: PicturePlace,
   { place: one, onClosed }: From = { onClosed() {} },
+): Promise<void> {
+  const place = one && {
+    isStored: one.isStored,
+    isThere: () => one.isThere?.() !== false,
+    async copy() {
+      const copy = await copyPicture(store, picture)
+      const sheet = copy && (await loadPictureSheet(store.resource?.spriteSets.get(copy.spriteSetId)))
+      return sheet && { place: copy, take: () => one.onCopied(copy, sheet) }
+    },
+  }
+  return drawOn(store, parent, picture, place, onClosed)
+}
+
+/**
+ * Let the person draw on a picture the game has, of one tile or of several. Each
+ * stroke is in the game at once and everywhere the picture is seen; the page says
+ * where that is. Whoever comes from one of several that show it is asked first,
+ * and can have a picture for that one alone. There is nothing to store at the end,
+ * `onClosed` only says that they are done looking.
+ */
+export async function drawOn(
+  store: ProjectStore,
+  parent: Gtk.Widget,
+  picture: PicturePlace | PiecePlace,
+  one?: PlaceOfPicture,
+  onClosed: () => void = () => {},
 ): Promise<void> {
   const { resource, data } = store
   const sheet = resource?.spriteSets.get(picture.spriteSetId)?.data
@@ -58,27 +96,31 @@ export async function drawOnPicture(
   if (open) liveEngine()?.releaseMap(open)
   const use = pictureUse(place, data, store.mapDatas())
   if (one && use.choices > (one.isStored ? 1 : 0)) {
-    const where = await askWhere(parent, { picture: now, ground: around.ground, why: whyAsked(use, !!one.cells) })
+    const why = [whyAsked(use, !!one.isOnMap), ...(one.isPart ? [_('Here is only a part of it.')] : [])].join(' ')
+    const where = await askWhere(parent, { picture: now, ground: around.ground, why })
     if (!where || isGone()) return
     if (where === Where.Here) {
-      const copy = await copyPicture(store, place)
-      const own = copy && (await loadPictureSheet(resource.spriteSets.get(copy.spriteSetId)))
-      cells = await one.cells?.()
-      if (!own || isGone()) return
-      place = copy
-      one.onCopied(copy, own)
+      const copy = await one.copy()
+      if (!copy || isGone()) return
+      place = copy.place
+      cells = copy.cells
+      copy.take()
     }
   }
   // Read after the waits: a friend may have drawn meanwhile.
   const start = store.pictures.read(place)
   if (!start) return
+  // Translators: below the name of a picture, where it is seen: only a part of the picture stands in that place.
+  const partHere = _('Only here, a part of it')
+  const here = one?.isPart ? partHere : _('Only here')
+  const [first] = tilesOf(picture)
   presentPictureDialog(parent, {
     size: start,
-    name: sheet.sprites.find(({ id }) => id === picture.spriteId)?.name,
-    note: place === picture ? useWords(use) : _('Only here'),
+    name: sheet.sprites.find(({ id }) => id === first)?.name,
+    note: place === picture ? useWords(use) : here,
     papers: [{ start, inGame: inGame(store, place) }],
     ramps,
-    around: { ...around, cells },
+    around: { ...around, cells, isPiece: 'columns' in place },
     follow: following(store, place.spriteSetId),
     async onDone() {
       onClosed()
@@ -96,7 +138,7 @@ export const following =
     })
 
 /** A picture for the page that is drawn on where it is. */
-export function inGame({ pictures }: ProjectStore, place: PicturePlace): PictureInGame {
+export function inGame({ pictures }: ProjectStore, place: PicturePlace | PiecePlace): PictureInGame {
   return {
     read: () => pictures.read(place),
     change: (change) => pictures.change(place, change) !== null,

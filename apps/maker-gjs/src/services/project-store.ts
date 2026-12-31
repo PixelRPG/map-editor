@@ -148,7 +148,7 @@ import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
 import { asPng } from './png-file.ts'
 import type { ComponentRefOptions, NewItemLook, ShopChoice } from '@pixelrpg/gjs'
-import { type GroundCell, layInstead, liesOnTop } from './ground-cell.ts'
+import { type Exchange, type GroundCell, layInstead, liesOnTop } from './ground-cell.ts'
 import { soundsStillPlayed } from './sound-bank-edit.ts'
 import { SoundPreview } from './sound-preview.ts'
 import {
@@ -418,7 +418,7 @@ export class ProjectStore {
         io: () => this.io,
         sheet: (id) => this._drawnSheet(id),
         out: () => this._out,
-        written: ({ spriteSetId }) => {
+        written: (spriteSetId) => {
           if (this._isListed(spriteSetId)) void this.sheets.rereadPicture(spriteSetId)
         },
       },
@@ -599,10 +599,10 @@ export class ProjectStore {
     return map !== null && liesOnTop(map, cell, ref)
   }
 
-  /** Lay the picture `now` on `cell` instead of `before`, as one step of the map. `false` when that is no longer there. */
-  layOnGround(mapId: string, cell: GroundCell, before: PictureRef, now: PictureRef): boolean {
+  /** Exchange pictures of the ground, as one step of the map. `false` when none of the old ones is there any more. */
+  layOnGround(mapId: string, exchanges: readonly Exchange[]): boolean {
     this._mapWithPaint(mapId)
-    return editMap(this._mapEditPorts(), mapId, (map) => layInstead(map, cell, before, now))
+    return editMap(this._mapEditPorts(), mapId, (map) => layInstead(map, exchanges))
   }
 
   /** What was painted on the open map is only on the screen until somebody asks for it. */

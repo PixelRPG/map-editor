@@ -37,6 +37,7 @@ export async function presentMoreTilesDialog(
     showTiles(spriteSetId: string): void
     pack(packId: string): void
     import(): void
+    draw(): void
   },
 ): Promise<void> {
   const map = resource.maps.get(mapId)?.mapData
@@ -60,5 +61,6 @@ export async function presentMoreTilesDialog(
   })
   dialog.connect('tiles-shown', (_d: AddGraphicsDialog, id: string) => on.showTiles(id))
   dialog.connect('import-requested', () => on.import())
+  dialog.connect('draw-requested', () => on.draw())
   dialog.present(parent)
 }

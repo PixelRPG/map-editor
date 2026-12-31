@@ -107,6 +107,7 @@ import type { OpenStep } from '../services/first-steps.ts'
 import { toLayerDescriptors } from '../services/layer-descriptors.ts'
 import { planeTarget } from '../services/layer-draft.ts'
 import { layerForThings, layerToLayOn, layerToOpen } from '../services/map-places-store.ts'
+import type { PiecePlace } from '../services/picture-edits.ts'
 import { type SearchedSet, searchedPictures } from '../services/starter-names.ts'
 import { sheetsNotOnMap } from '../services/map-sheets.ts'
 import type { LoadedProject } from '../services/project-loader.ts'
@@ -2253,6 +2254,16 @@ export class SceneEditorView extends ResponsiveEditorView {
    */
   private _setActiveStamp({ span, indices }: SheetStampPick): void {
     this._armBlock(blockBrushKey(span), tileBrushKey(indices[0]))
+  }
+
+  /** Take a picture of the loaded sheet in the hand, whole. Nothing happens while another sheet is loaded. */
+  holdPicture({ spriteSetId, spriteIds, columns }: PiecePlace): void {
+    const sheet = this._refProject?.resource.spriteSets.get(spriteSetId)?.data
+    if (!sheet || this._hand.sheetId !== spriteSetId) return
+    const [first] = spriteIds
+    this._setActiveTile(first)
+    const [col, row, rows] = [first % sheet.columns, Math.floor(first / sheet.columns), spriteIds.length / columns]
+    if (spriteIds.length > 1) this._setActiveStamp({ span: { col, row, columns, rows }, indices: [...spriteIds] })
   }
 
   /** Take the block of `key` in the hand; `false` when it is none of the loaded sheet. */

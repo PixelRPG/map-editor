@@ -6,11 +6,12 @@ import type { Picture } from '@pixelrpg/drawing'
 import type { StandingFigure } from '../cast/drawing-picture.ts'
 import { drawPart, type PicturePart, partOf } from './picture-part.ts'
 
-/**
- * Three by three cells of a map, row by row, with what lies on each from below; `null` is the picture somebody
- * draws, in the middle one.
- */
-export type CellsAround = readonly (readonly (PicturePart | null)[])[]
+/** The place of a map a picture is for: its cells with one more on each side. */
+export interface CellsAround {
+  readonly columns: number
+  /** Row by row, what lies on each from below; `null` is the tile of the picture somebody draws that belongs there. */
+  readonly cells: readonly (readonly (PicturePart | null)[])[]
+}
 
 /** What of the game stands around a picture somebody draws. */
 export interface GameAround {
@@ -21,10 +22,14 @@ export interface GameAround {
   readonly hero: StandingFigure | null
   /** The place the picture is for, when it is for one alone; it is shown there then. */
   readonly cells?: CellsAround
+  /** Whether the picture is one of several tiles: a wall or a roof, and no ground that goes on beside itself. */
+  readonly isPiece?: boolean
 }
 
 const COLUMNS = 4
 const ROWS = 2
+/** What is seen of the ground below the feet, in tiles. */
+const BELOW_FEET = 0.4
 /** A tile of ground lies this often beside and below itself, so that one sees whether its edges fit. */
 const TIMES = 3
 
@@ -80,7 +85,9 @@ export class InGameView extends Gtk.Widget {
   }
 
   setPicture(picture: Picture): void {
+    const before = this._picture?.area
     this._picture = partOf(picture)
+    if (before?.width !== picture.width || before.height !== picture.height) this.queue_resize()
     this.queue_draw()
   }
 
@@ -97,24 +104,43 @@ export class InGameView extends Gtk.Widget {
   }
 
   private get _isTiled(): boolean {
-    return this._isGround || this._around.cells !== undefined
+    return (this._isGround && !this._around.isPiece) || this._around.cells !== undefined
   }
 
+  /** How many cells are seen, across and down. */
+  private get _span(): readonly [number, number] {
+    const { cells, tile } = this._around
+    if (cells) return [cells.columns, cells.cells.length / cells.columns]
+    if (this._isTiled) return [TIMES, TIMES]
+    const { width = 0, height = 0 } = this._picture?.area ?? {}
+    return [Math.max(COLUMNS, width / tile.width + 2), Math.max(ROWS, height / tile.height + BELOW_FEET)]
+  }
+
+  /** A larger picture gets no more room than a tile has, so its pixels are smaller. */
   private get _pixel(): number {
-    return Math.max(1, Math.round((this.scale * 16) / this._around.tile.width))
+    const pixel = Math.max(1, Math.round((this.scale * 16) / this._around.tile.width))
+    const [columns, rows] = this._span
+    const usual = this._isTiled ? [TIMES, TIMES] : [COLUMNS, ROWS]
+    const share = Math.min(1, usual[0] / columns, usual[1] / rows)
+    return share === 1 ? pixel : Math.max(0.5, Math.floor(pixel * share * 2) / 2)
   }
 
   /** A tile of ground may be larger than those of the start map. */
   private get _cell(): { readonly width: number; readonly height: number } {
-    return (this._isTiled && this._picture?.area) || this._around.tile
+    const { cells, tile } = this._around
+    const area = this._isTiled ? this._picture?.area : undefined
+    if (!area) return tile
+    if (!cells) return area
+    const [columns, rows] = this._span
+    return { width: area.width / (columns - 2), height: area.height / (rows - 2) }
   }
 
   vfunc_measure(orientation: Gtk.Orientation): [number, number, number, number] {
     const isAcross = orientation === Gtk.Orientation.HORIZONTAL
     const { width, height } = this._cell
-    const [columns, rows] = this._isTiled ? [TIMES, TIMES] : [COLUMNS, ROWS]
-    const size = isAcross ? columns * width : rows * height
-    return [size * this._pixel, size * this._pixel, -1, -1]
+    const [columns, rows] = this._span
+    const size = Math.ceil((isAcross ? columns * width : rows * height) * this._pixel)
+    return [size, size, -1, -1]
   }
 
   vfunc_snapshot(snapshot: Gtk.Snapshot): void {
@@ -131,7 +157,7 @@ export class InGameView extends Gtk.Widget {
       snapshot.pop()
     }
     // Both stand on one line, a little above the lower edge.
-    const floor = height - Math.round(tile.height * 0.4) * pixel
+    const floor = height - Math.round(tile.height * BELOW_FEET) * pixel
     for (const part of [this._below, this._picture]) {
       if (part) drawPart(snapshot, part, tile.width * 0.5 * pixel, floor - part.area.height * pixel, pixel)
     }
@@ -143,10 +169,18 @@ export class InGameView extends Gtk.Widget {
 
   private _drawCells(snapshot: Gtk.Snapshot): void {
     const { width, height } = this._cell
-    for (let at = 0; at < TIMES * TIMES; at++) {
-      const [x, y] = [(at % TIMES) * width * this._pixel, Math.floor(at / TIMES) * height * this._pixel]
-      for (const part of this._around.cells?.[at] ?? [null]) {
-        const shown = part ?? this._picture
+    const [columns, rows] = this._span
+    for (let at = 0; at < columns * rows; at++) {
+      const [column, row] = [at % columns, Math.floor(at / columns)]
+      const own = this._picture && {
+        ...this._picture,
+        area: this._around.cells
+          ? { x: (column - 1) * width, y: (row - 1) * height, width, height }
+          : this._picture.area,
+      }
+      for (const part of this._around.cells?.cells[at] ?? [null]) {
+        const shown = part ?? own
+        const [x, y] = [column * width * this._pixel, row * height * this._pixel]
         if (shown) drawPart(snapshot, shown, x, y, (width * this._pixel) / shown.area.width)
       }
     }
