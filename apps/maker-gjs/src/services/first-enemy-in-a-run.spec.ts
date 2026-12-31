@@ -15,19 +15,16 @@ import {
 import { DOM_AVAILABLE, open } from '@pixelrpg/engine/played-project'
 
 import { createThing } from './new-thing.ts'
+import { noFiles } from './no-files.test-data.ts'
 import type { LoadedProject } from './project-loader.ts'
-import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
+import { ProjectStore } from './project-store.ts'
 
 /** The enemy stands beside the start: without one, a run begins where no enemy sees the hero. */
 async function play(tilesAway: number) {
   const game = await open()
   const { engine, data, maps } = game
   for (const map of data.maps) map.type = 'map'
-  const store = new ProjectStore({
-    writeText: () => true,
-    pathInFolder: (folder: string, path: string) => folder + path,
-    exists: () => false,
-  } as unknown as ProjectStoreIo)
+  const store = new ProjectStore(noFiles())
   store.setProject({
     resource: { path: '/tmp/first-enemy-spec/game-project.json', data, spriteSets: new Map(), maps: new Map() },
   } as unknown as LoadedProject)

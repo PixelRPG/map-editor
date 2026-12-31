@@ -26,7 +26,7 @@ import { until } from '@pixelrpg/engine/until'
 
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore } from './project-store.ts'
-import type { ProjectStoreIo } from './project-store-persistence.ts'
+import { noFiles } from './no-files.test-data.ts'
 import { type Rig, type Side, stroke, twoGames, wait } from './two-games.test-data.ts'
 
 const settle = () => wait(25)
@@ -78,13 +78,7 @@ function draw(side: Side, columns: readonly number[], sprite: number): void {
 
 /** Everybody has a real project store, which writes nothing. */
 async function withStores(friends: number): Promise<{ rig: Rig; stores: ProjectStore[] }> {
-  const io = {
-    pathInFolder: (folder: string, path: string) => folder + path,
-    writeText: () => true,
-    remove: () => true,
-    exists: () => false,
-    readInFolder: () => null,
-  } as unknown as ProjectStoreIo
+  const io = noFiles()
   const rig = await twoGames({ friends })
   const stores = new Map<Side, ProjectStore>()
   for (const side of everybody(rig)) {

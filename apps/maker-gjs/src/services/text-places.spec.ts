@@ -3,7 +3,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { type GameProjectData, type MapData, MapResource } from '@pixelrpg/engine'
 
 import type { LoadedProject } from './project-loader.ts'
-import type { ProjectStoreIo } from './project-store-persistence.ts'
+import { noFiles } from './no-files.test-data.ts'
 import { ProjectStore } from './project-store.ts'
 
 /** Node has no `GLib`, which finds the file of a map. */
@@ -49,11 +49,7 @@ async function house(things: unknown[], change: (data: GameProjectData) => void 
   } as unknown as MapData
   const map = new MapResource('maps/hall.json', { mapData, headless: true })
   await map.load()
-  const io = {
-    writeText: () => true,
-    pathInFolder: (folder: string, path: string) => folder + path,
-    exists: () => false,
-  } as unknown as ProjectStoreIo
+  const io = noFiles()
   const store = new ProjectStore(io)
   const resource = { path: '/tmp/names/game-project.json', data, spriteSets: new Map(), maps: new Map([['hall', map]]) }
   store.setProject({ projectPath: resource.path, resource } as unknown as LoadedProject)

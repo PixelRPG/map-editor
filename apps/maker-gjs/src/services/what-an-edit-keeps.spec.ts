@@ -21,9 +21,9 @@ import { creditFromDraft, draftOfCredit } from './credits-edit.ts'
 import { renameFlag } from './flags-edit.ts'
 import { draftOfItem, type ItemStore, saveItemForm } from './items-edit.ts'
 import { copyEntity } from './entity-copy.ts'
+import { noFiles } from './no-files.test-data.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore } from './project-store.ts'
-import type { ProjectStoreIo } from './project-store-persistence.ts'
 import { saveRoutine } from './routines-edit.ts'
 import { renameSound } from './sound-bank-edit.ts'
 import { saveTask } from './tasks-edit.ts'
@@ -72,12 +72,7 @@ const credit: CreditEntry = { id: 'maya', name: 'Maya', role: 'art', license: 'C
 const sound: SoundEntry = { id: 'dog', name: 'Dog', path: 'sounds/dog.ogg', kind: 'sfx', ...newer }
 
 function open(): ProjectStore {
-  const store = new ProjectStore({
-    pathInFolder: (folder: string, path: string) => folder + path,
-    writeText: () => true,
-    exists: () => false,
-    readInFolder: () => null,
-  } as unknown as ProjectStoreIo)
+  const store = new ProjectStore(noFiles())
   const lists = { entityLibrary: [thing], items: [item], routines: [routine], tasks: [task], flags: [flag] }
   const data = {
     version: '1',

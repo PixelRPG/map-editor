@@ -14,7 +14,8 @@ import {
 import { FIGURES } from './figures.ts'
 import { createThing } from './new-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
-import { ProjectStore, type ProjectStoreIo, type ProjectSyncSession } from './project-store.ts'
+import { noFiles } from './no-files.test-data.ts'
+import { ProjectStore, type ProjectSyncSession } from './project-store.ts'
 import { parseStarterPacks } from './starter-packs.ts'
 import {
   bringPack,
@@ -56,18 +57,14 @@ function editor({ copies = true, maps = [] as MapData[] } = {}) {
     entityLibrary: [],
   } as unknown as GameProjectData
   const files = new Set<string>()
-  const io = {
-    pathInFolder: (folder: string, path: string) => folder + path,
+  const io = noFiles({
     writeText: (path: string) => !!files.add(path),
     copy: (_from: string, to: string) => copies && !!files.add(to),
     readBinary: () => new Uint8Array([1, 2, 3]),
     writeBinary: (path: string) => !!files.add(path),
-    exists: () => false,
-    readInFolder: () => null,
-    delete: (path: string) => files.delete(path),
     remove: (path: string) => files.delete(path),
-  }
-  const store = new ProjectStore(io as unknown as ProjectStoreIo)
+  })
+  const store = new ProjectStore(io)
   const notices: string[] = []
   store.on('notice', ({ kind }) => notices.push(kind))
   store.setProject({

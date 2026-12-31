@@ -8,8 +8,9 @@ import type { CharacterAnimation } from '@pixelrpg/engine'
 
 import type { CastView } from '../widgets/cast-view.ts'
 import { CastController } from './cast-controller.ts'
+import { noFiles } from './no-files.test-data.ts'
 import type { LoadedProject } from './project-loader.ts'
-import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
+import { ProjectStore } from './project-store.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 const anim = (id: string, ...sprites: number[]): CharacterAnimation => ({
@@ -19,11 +20,7 @@ const anim = (id: string, ...sprites: number[]): CharacterAnimation => ({
 
 /** A sheet with `animations` behind the controller; `named` is what the toasts said. */
 function open(...animations: CharacterAnimation[]) {
-  const store = new ProjectStore({
-    writeText: () => true,
-    pathInFolder: (folder: string, path: string) => folder + path,
-    exists: () => false,
-  } as unknown as ProjectStoreIo)
+  const store = new ProjectStore(noFiles())
   const sheet = {
     version: '1',
     id: 'bird',

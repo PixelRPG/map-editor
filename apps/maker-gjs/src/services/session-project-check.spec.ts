@@ -5,21 +5,19 @@ import { until } from '@pixelrpg/engine/until'
 
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore } from './project-store.ts'
-import type { ProjectStoreIo } from './project-store-persistence.ts'
+import { noFiles } from './no-files.test-data.ts'
 import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
 
 /** A disk of its own; files of the game stand in it below their path in the folder. */
 function disk() {
   const files = new Map<string, Uint8Array>()
   const inFolder = (path: string) => /(?:sounds|spritesets|ui)\/.*$/.exec(path)?.[0] ?? path
-  const io = {
-    writeText: () => true,
+  const io = noFiles({
     writeBinary: (path: string, bytes: Uint8Array) => !!files.set(inFolder(path), bytes),
-    pathInFolder: (folder: string, path: string) => folder + path,
     exists: (path: string) => files.has(inFolder(path)),
     readInFolder: (_: string, path: string) => files.get(path) ?? null,
     addInFolder: (_: string, path: string, bytes: Uint8Array) => !!files.set(path, bytes),
-  } as unknown as ProjectStoreIo
+  })
   return { files, io }
 }
 
