@@ -458,6 +458,7 @@ export default async () => {
       await thing.inTalk(2, { line: 0, words: 'Again' })
       // Words count once one leaves the line.
       await thing.goTo('a')
+      await until(() => !thing.hints(hint))
       expect(thing.hints(hint)).toBe(false)
       thing.close()
     })
