@@ -2,7 +2,14 @@ import type Gtk from '@girs/gtk-4.0'
 import type { PictureInGame } from '@pixelrpg/drawing'
 import type { SpriteSetData } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
-import { askWhere, type ComponentRefOptions, loadPictureSheet, presentPictureDialog, Where } from '@pixelrpg/gjs'
+import {
+  askWhere,
+  type CellsAround,
+  type ComponentRefOptions,
+  loadPictureSheet,
+  presentPictureDialog,
+  Where,
+} from '@pixelrpg/gjs'
 
 import { copyPicture } from './copy-picture.ts'
 import { drawingAround, LARGEST_DRAWING } from './drawing-around.ts'
@@ -40,10 +47,15 @@ export async function drawOnPicture(
   if (!resource || !data || !sheet || !canDrawOn(sheet)) return
   const { ramps, around } = await drawingAround(store)
   // Meanwhile another game was opened, or the place that asked is gone.
-  const isGone = () => store.resource !== resource || !parent.get_root()
+  const isGone = () => store.resource !== resource || !parent.get_root() || one?.isThere?.() === false
   const now = store.pictures.read(picture)
   if (!now || isGone()) return
   let place = picture
+  let cells: CellsAround | undefined
+  // What is painted on the open map counts as well.
+  const { liveEngine } = store
+  const open = liveEngine()?.currentMapId
+  if (open) liveEngine()?.releaseMap(open)
   const use = pictureUse(place, data, store.mapDatas())
   if (one && use.choices > (one.isStored ? 1 : 0)) {
     const where = await askWhere(parent, { picture: now, ground: around.ground, note: useWords(use) })
@@ -51,6 +63,7 @@ export async function drawOnPicture(
     if (where === Where.Here) {
       const copy = await copyPicture(store, place)
       const own = copy && (await loadPictureSheet(resource.spriteSets.get(copy.spriteSetId)))
+      cells = await one.cells?.()
       if (!own || isGone()) return
       place = copy
       one.onCopied(copy, own)
@@ -65,7 +78,7 @@ export async function drawOnPicture(
     note: place === picture ? useWords(use) : _('Only here'),
     papers: [{ start, inGame: inGame(store, place) }],
     ramps,
-    around,
+    around: { ...around, cells },
     follow: following(store, place.spriteSetId),
     async onDone() {
       onClosed()

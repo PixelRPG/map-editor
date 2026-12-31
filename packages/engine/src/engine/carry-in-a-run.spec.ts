@@ -480,6 +480,26 @@ export default async () => {
       expect([game.tileOfThing('stone'), game.tileOfThing('pot')]).toStrictEqual([lies, [5, 5]])
     })
 
+    await it('leaves nothing in the record once what was in it is taken, wherever it broke', async () => {
+      const game = await holder()
+      game.putDown(ME)
+      game.stand(ME, [9, 8], 'down')
+      game.use(ME)
+      game.stand(ME, [2, 5], 'up')
+      game.putDown(ME)
+      game.stand(ME, [2, 5], 'right')
+      game.use(ME)
+      game.use(ME)
+      game.frame(30)
+      expect([game.recorded('pot'), game.inside()]).toStrictEqual([
+        [5, 5],
+        [5, 5],
+      ])
+      game.step(ME, [5, 5])
+      game.frame(2)
+      expect([game.apples(), game.isGoneForGood(), game.recorded('pot')]).toStrictEqual([1, ['pot'], null])
+    })
+
     await it('is whole when somebody puts it down gently', async () => {
       const game = await holder()
       game.putDown(ME)

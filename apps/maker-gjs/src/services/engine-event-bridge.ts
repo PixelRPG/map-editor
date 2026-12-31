@@ -11,6 +11,9 @@ import type {
 } from '@pixelrpg/engine'
 import type { EngineController } from './engine-controller.ts'
 
+/** A tile somebody wants the menu of. */
+export type AskedGround = EngineEventMap[EngineEvent.GROUND_CONTEXT_REQUESTED]
+
 /** Whether a command is a part of a longer step, or was done before. */
 export type CommandPart = Pick<EngineEventMap[EngineEvent.COMMAND_EXECUTED], 'partOf' | 'redo'>
 
@@ -65,6 +68,8 @@ export interface EngineEventBridgeContext {
    * already set by the preceding `selectPlacement`.
    */
   requestPlacementContext(screenX: number, screenY: number): void
+  /** Open the menu of what lies on the ground at a cell. */
+  requestGroundContext(asked: AskedGround): void
   /**
    * A one-shot move resolved. `moved: false` means the guard chain
    * refused it (padlocked layer, off-map tile, same tile) — the arming
@@ -175,6 +180,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
     if (held) open()
     else ctx.afterFrame(open)
   })
+  engine.on('ground-context', (asked) => ctx.afterFrame(() => ctx.requestGroundContext(asked)))
   // These come from a tap the engine reads while it draws a frame, and
   // the window answers by showing or hiding widgets, which GTK cannot take then.
   engine.on('placement-moved', ({ placementId, moved }) => ctx.afterFrame(() => ctx.placementMoved(placementId, moved)))

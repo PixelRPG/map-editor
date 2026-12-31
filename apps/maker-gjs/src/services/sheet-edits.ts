@@ -562,7 +562,7 @@ export class SheetEdits {
     const sheet = this.resource?.spriteSets.get(id)
     if (!sheet?.data) return false
     try {
-      await sheet.takePictures(sheet.data)
+      await sheet.takePictures()
     } catch (error) {
       console.warn('[ProjectStore] The picture of a sheet cannot be read again:', error)
     }

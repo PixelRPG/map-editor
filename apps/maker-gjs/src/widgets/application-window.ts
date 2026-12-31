@@ -162,7 +162,7 @@ import { storedListMemory } from '../services/list-order-store.ts'
 import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store.ts'
 import { LiveRefresh } from '../services/live-refresh.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
-import { wireEngineEvents } from '../services/engine-event-bridge.ts'
+import { type AskedGround, wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { type KnownThing, laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
 import { doorForHouse } from '../services/ready-made.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
@@ -288,7 +288,8 @@ import { MOST_NOISE_SECONDS, MOST_SOUND_MB, type SoundFileProblem } from '../ser
 import { SoundMaker } from '../services/sound-maker.ts'
 import { presentRecordSound } from './record-sound-dialog.ts'
 import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
-import { drawOnPicture } from '../services/draw-on-picture.ts'
+import { canDrawOn, drawOnPicture } from '../services/draw-on-picture.ts'
+import { drawOnGround } from '../services/draw-on-ground.ts'
 import type { PicturePlace } from '../services/picture-edits.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import { pictureSizes } from '../services/picture-sizes.ts'
@@ -1531,6 +1532,7 @@ export class ApplicationWindow
       selectionEmptied: () => this._scene_editor_view.dropEmptiedSelection(),
       selectionMade: () => this._scene_editor_view.followSelection(),
       requestPlacementContext: (screenX, screenY) => this._scene_editor_view.showPlacementMenu(screenX, screenY),
+      requestGroundContext: (asked) => this._openGroundMenu(asked),
       placementMoved: (placementId, moved) => {
         if (moved) this._scene_editor_view.placementMoved(placementId)
         // The only refusals are a padlocked layer, a tile off the map
@@ -1744,8 +1746,9 @@ export class ApplicationWindow
     }
     // An open map draws from sheets of its own: also what a peer sent, which comes after the thing it is for.
     this._projectStore.on('sprite-sets-changed', ({ spriteSetId }) => {
-      const sheet = spriteSetId ? this._projectStore.resource?.spriteSets.get(spriteSetId)?.data : undefined
-      this._engineCtl.engine?.spriteSetsChanged(sheet)
+      this._engineCtl.engine?.spriteSetsChanged(spriteSetId, () =>
+        spriteSetId ? this._projectStore.resource?.spriteSets.get(spriteSetId)?.data : undefined,
+      )
       this._emptyHand()
       const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
       if (project && mapId) void this._scene_editor_view.refreshTilesets(project, mapId)
@@ -2743,6 +2746,10 @@ export class ApplicationWindow
       // selected.
       doorTarget: () => this._scene_editor_view.requestDoorTargetForSelection(),
       drawRound: () => this._scene_editor_view.drawRoundForSelection(),
+      drawOnGround: (cell, picture) => {
+        const mapId = this._engineCtl.engine?.currentMapId
+        if (mapId) void drawOnGround(this._projectStore, this._scene_editor_view, { mapId, cell, picture })
+      },
       undo: () => {
         if (this._arrivals.undoTap()) return
         const step = this._step('undo', () => this._engineCtl.engine?.undo())
@@ -4068,6 +4075,18 @@ export class ApplicationWindow
   /** {@link TilesHost}: somebody draws on a tile. */
   drawOn(place: PicturePlace): void {
     void drawOnPicture(this._projectStore, this._library_view, place)
+  }
+
+  /** Only for a picture one can draw on: a menu with nothing to choose is none. */
+  private _openGroundMenu({ layerId, coords, spriteSetId, spriteId, screenPos }: AskedGround): void {
+    const sheet = this._projectStore.resource?.spriteSets.get(spriteSetId)?.data
+    if (!sheet || !canDrawOn(sheet)) return
+    const entry = Gio.MenuItem.new(_('Draw on this picture'), null)
+    const target = new GLib.Variant('(siisi)', [layerId, coords.x, coords.y, spriteSetId, spriteId])
+    entry.set_action_and_target_value('win.draw-on-tile', target)
+    const menu = new Gio.Menu()
+    menu.append_item(entry)
+    this._scene_editor_view.showGroundMenu(screenPos.x, screenPos.y, menu)
   }
 
   /** The engine gives back the view of the map a run began on; from another one this leads back. */

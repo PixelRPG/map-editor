@@ -4,6 +4,7 @@ import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 import { until } from '@pixelrpg/engine/until'
 
 import { MapMender } from './collab-map-mend.ts'
+import { CollabSession } from './collab-session.ts'
 import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
 
 const settle = () => wait(20)
@@ -216,16 +217,13 @@ export default async () => {
     start('is said at once where the host has an older app', async () => {
       const rig = await twoGames()
       const { host, guest } = rig
-      host.service.on('state-changed', () => {
-        const { session } = host
-        if (!session) return
-        const capture = session.capture.bind(session)
-        session.capture = async (link) => {
-          const copy = await capture(link)
-          delete copy?.mends
-          return copy
-        }
-      })
+      const { capture } = CollabSession.prototype
+      // Others play beside this one: only our host is the older app.
+      CollabSession.prototype.capture = async function (this: CollabSession, link) {
+        const copy = await capture.call(this, link)
+        if (this === host.session) delete copy?.mends
+        return copy
+      }
       await host.openMap('room')
       await rig.join()
       behindTheBack(guest, 'cave')
@@ -235,6 +233,7 @@ export default async () => {
       await until(() => host.differs > 0 && guest.differs > 0)
       expect([said(rig), wanted()]).toStrictEqual([[1, 1], 0])
       await rig.close()
+      CollabSession.prototype.capture = capture
     })
 
     for (const [name, done] of cases) await it(name, () => done, 20_000)

@@ -1,6 +1,8 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import type { EditorTool } from '@pixelrpg/engine'
+import type { GroundCell } from '../services/ground-cell.ts'
+import type { PictureRef } from '../services/sheet-users.ts'
 import { addAction } from './action-registry.ts'
 
 /** What the canvas-editing actions need from the window. */
@@ -54,6 +56,8 @@ export interface EditingActionsContext {
   doorTarget(): void
   /** Draw the round of the current selection with taps; a no-op for a thing that walks none. */
   drawRound(): void
+  /** Draw on the picture that lies on a cell of the open map. */
+  drawOnGround(cell: GroundCell, picture: PictureRef): void
   undo(): void
   redo(): void
   /**
@@ -185,6 +189,21 @@ export function installEditingActions(
   const drawRound = new Gio.SimpleAction({ name: 'draw-round' })
   drawRound.connect('activate', () => ctx.drawRound())
   addAction(group, drawRound)
+
+  // Layer, column, row, sheet, picture: the menu of a tile names what it was opened on.
+  const drawOnTile = Gio.SimpleAction.new('draw-on-tile', GLib.VariantType.new('(siisi)'))
+  drawOnTile.connect('activate', (_a, parameter) => {
+    if (!parameter) return
+    const [layerId, tileX, tileY, spriteSetId, spriteId] = parameter.deepUnpack() as [
+      string,
+      number,
+      number,
+      string,
+      number,
+    ]
+    ctx.drawOnGround({ layerId, tileX, tileY }, { spriteSetId, spriteId })
+  })
+  addAction(group, drawOnTile)
 
   const undo = new Gio.SimpleAction({ name: 'undo' })
   undo.connect('activate', () => ctx.undo())

@@ -20,6 +20,7 @@ type MapEdgeDraggedPayload = EngineEventMap[EngineEvent.MAP_EDGE_DRAGGED]
 type ThingNotErasedPayload = EngineEventMap[EngineEvent.THING_NOT_ERASED]
 type PlacementSelectedPayload = EngineEventMap[EngineEvent.PLACEMENT_SELECTED]
 type PlacementContextPayload = EngineEventMap[EngineEvent.PLACEMENT_CONTEXT_REQUESTED]
+type GroundContextPayload = EngineEventMap[EngineEvent.GROUND_CONTEXT_REQUESTED]
 type ArrivalPickPayload = EngineEventMap[EngineEvent.ARRIVAL_PICK_REQUESTED]
 type LayerFlagChangedPayload = EngineEventMap[EngineEvent.LAYER_FLAG_CHANGED]
 type LayerListChangedPayload = EngineEventMap[EngineEvent.LAYER_LIST_CHANGED]
@@ -98,6 +99,8 @@ export interface EngineControllerEvents {
    * menu at `screenPos`; the selection is already current.
    */
   'placement-context': PlacementContextPayload
+  /** The same on the ground, where no thing is in the way: the topmost picture there is asked about. */
+  'ground-context': GroundContextPayload
   /**
    * The engine's `PLACEMENT_MOVE_REQUESTED` event — a tap landed while
    * a placement was armed for a one-shot move. The system deliberately
@@ -228,6 +231,7 @@ export const ENGINE_HOOKS = [
   'placement-selected',
   'selection',
   'placement-context',
+  'ground-context',
   'placement-move',
   'round-stops',
   'way-tiles',
@@ -453,6 +457,7 @@ export class EngineController {
     this._attachPlacementSelectedHook()
     this._attachSelectionHook()
     this._attachPlacementContextHook()
+    this._attachGroundContextHook()
     this._attachPlacementMoveHook()
     this._attachRoundStopHook()
     this._attachArrivalPickHook()
@@ -606,6 +611,17 @@ export class EngineController {
       this._hookSubs.push(
         engine.events.on(EngineEvent.PLACEMENT_CONTEXT_REQUESTED, (payload) => {
           this._events.emit('placement-context', payload)
+        }),
+      )
+      return true
+    })
+  }
+
+  private _attachGroundContextHook(): void {
+    this._attachOnce('ground-context', (engine) => {
+      this._hookSubs.push(
+        engine.events.on(EngineEvent.GROUND_CONTEXT_REQUESTED, (payload) => {
+          this._events.emit('ground-context', payload)
         }),
       )
       return true

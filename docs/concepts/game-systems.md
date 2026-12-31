@@ -476,7 +476,7 @@ It is asked in two places. A step is `WALKED_ONTO_TILE`. An arrival has no step,
 - **It meets somebody:** `THING_HIT` says so, and the thing falls to its tile from there (`comeDown`), or breaks right there, and what was in it lies on that tile.
 - **The enemy has stepped away:** nobody is hit, and the thing lies where it was thrown, if it can.
 
-`carrying` knows no fight. It sees `ThrowTargetComponent`, which every enemy has and which counts for nothing on one who has become a friend, and `ThrownHitSystem` of `combat-action` answers the event: the enemy sees stars for two seconds (`SeesStarsComponent`), in which it stands still and hurts nobody, and loses a heart. The author can choose the stars alone, or nothing (`carriable.hit`). An enemy without `hurtbox` sees the stars all the same. The hit is that of whoever threw, so a beaten enemy pays them; it pushes nobody. `SeenStarsSystem` draws the stars on each device; with reduced motion they stand still.
+`carrying` knows no fight. It sees `ThrowTargetComponent`, which every enemy has and which counts for nothing on one who has become a friend, and `ThrownHitSystem` of `combat-action` answers the event: the enemy sees stars for two seconds (`SeesStarsComponent`), in which it stands still and hurts nobody, and loses a heart. The author can choose the stars alone, or nothing (`carriable.hit`). An enemy without `hurtbox` sees the stars all the same. The hit is that of whoever threw, so a beaten enemy pays them; it pushes nobody. `SeenStarsSystem` draws the stars on each device; with reduced motion they stand still. The word at the thing before them keeps clear of whoever sees stars (`ActionPromptSystem`).
 
 **A thing that breaks** (`carriable.breaks`) does so where it lands, never when it is put down gently (`breakApart`, `services/breaking.ts`). What is in it (`dropItemId`) lies there as an enemy's drop does. Nothing of that can be lost, or got twice: only once somebody has taken it the thing is gone for good (`DroppedThing.from` names it for `THING_REMOVED`). Till then it is whole again at home, with everything in it, on the next visit, after a load and after Stop; an empty one always is. Where somebody has left another thing on its tile at home, it is whole again where it broke, and that tile is kept for it (`isLeftOn`, `isSpokenFor`). `BrokenThingsComponent` keeps it away for the rest of this visit. `THING_BROKE` lets each device show four pieces of its picture flying apart (`BrokenLookSystem`); with reduced motion they lie and fade.
 
@@ -487,6 +487,8 @@ It is asked in two places. A step is `WALKED_ONTO_TILE`. An arrival has no step,
 **Over a line** the place of a hero says what they have over the head, and whether there is room to throw it or to put it down (`Place.carries`, [What crosses](collaboration-and-multiplayer.md#what-crosses)). A device that looks on has the same components from that, so the solid tile, the word at the button and the look come by themselves. Where a thing stands is its own place, told from the first lift on. Whoever plays along lifts with their own button: the leader decides, so they see it one way there and back later.
 
 **How it looks** follows from where things are, and for a flight from that one event: `CarriedLookSystem` fixes the picture over the head (`carried`), with two small hands in the colour of its face (`raisedHands`), so that every figure can carry without a drawing for it. The face is what is on both sides of the eyes. With reduced motion the thing does not hop, and flies straight.
+
+**How it sounds.** A lift, a throw, a thing that breaks and an enemy who sees stars each have a sound the author can choose ([Sounds of one's own](#own-sounds)). `AudioSystem` hears the three events, and a lift by what a hero has over the head since this frame, so every device has it without a message. A throw that takes a heart is heard as a hit and not as stars too. Putting a thing down is silent.
 
 **A figure can be drawn with its arms up.** Its own sheet may have six more animations, all optional: `carry-down`, `carry-left`, `carry-up` for standing and `carry-walk-down`, `carry-walk-left`, `carry-walk-up` for the walk (`CarryAnimationId`). In the maker they are made on the page of the figure's pictures, with "New animation" and exactly that name; it takes effect at the next Play. What is missing is filled in as with clothes (`drawnSide`, `utils/drawn-side.ts`):
 
@@ -887,8 +889,10 @@ an `EXPECTED_EXEMPTIONS` entry; the one left is `npc-movement.system.ts` (it ski
 **Where a sound is chosen.** Every place uses `soundPickerRow` / `presentMusicPicker` over the project's bank: a `play-sfx`
 action, a `change-music` action, a pickup, a weapon, the music of a map and of an area. What no thing says for itself is chosen once for the whole
 game, in the settings of `audio` (`gameSystems.audio.config`, `services/sound-roles.ts`): `hit`, `step`, `door` (every
-teleport) and `words` (a text window opens). An absent key is the shipped sound (`hurt`, `step`, none, none), `''` is
-silence. A floor's own `footstepSound` still wins over `step`, and its `surface` still bends the pitch.
+teleport) and `words` (a text window opens), and where `carrying` is on also `lift`, `throw`, `break` and `stars`
+(`soundRolesOf`). An absent key is the shipped sound (`hurt`, `step`, none, none; `step`, `step`, `bump`, `hurt`), `''` is
+silence. The shipped bank has no sound for a lift, a throw or stars, so what stands in is bent (`STAND_INS`), and a step
+that stands in has no caption, which would say "Footstep". A chosen sound is played as it is. A floor's own `footstepSound` still wins over `step`, and its `surface` still bends the pitch.
 
 **Where the own ones are.** Game › Sounds lists what somebody put into the bank (every path that is no `builtin:`), with
 where each is played (`findSoundUsages`, the same walk that decides whether it may go). One in use stays and says where,

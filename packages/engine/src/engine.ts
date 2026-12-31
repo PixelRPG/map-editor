@@ -1195,19 +1195,27 @@ export class Engine {
   /**
    * The host added a sprite set to the project it handed over, or took one
    * out: load it and draw what was waiting for it. One call after the other,
-   * so a set is never loaded twice. `changed` is what the host knows about one
-   * sheet now: how large its pictures stand is followed at once, by a hero who
-   * is already walking only in the next run.
+   * so a set is never loaded twice. `id` is the project's name
+   * for one sheet (its file can have another) and `latest` answers what the host
+   * knows about it: how large its pictures stand is followed at once, by a hero who
+   * is already walking only in the next run. It is asked whenever that is
+   * needed, for the sheet can change while its picture is read.
    */
-  spriteSetsChanged(changed?: SpriteSetData): Promise<void> {
+  spriteSetsChanged(id?: string, latest: () => SpriteSetData | undefined = () => undefined): Promise<void> {
     this.syncingSheets = (this.syncingSheets ?? Promise.resolve()).then(async () => {
       const resource = this.gameProjectResource
       if (!resource) return
       const synced = await resource.syncSpriteSets()
-      const sheet = changed && resource.spriteSets.get(changed.id)
-      const isGrown = sheet && sheet.data.sprites.length !== changed.sprites.length
-      const resized = isGrown ? await sheet.takePictures(changed) : sheet?.takeSize(changed?.worldHeight)
-      const hasOtherPoints = sheet?.takePoints(changed?.points) ?? false
+      const changed = latest()
+      const sheet = changed && id !== undefined ? resource.spriteSets.get(id) : undefined
+      // What is cut out, not what it says: that can have come from the host already, with a wall.
+      const isGrown = sheet && Object.keys(sheet.sprites).length !== changed?.sprites.length
+      const resized = isGrown
+        ? await sheet.takePictures(() => latest() ?? sheet.data)
+        : sheet?.takeSize(changed?.worldHeight)
+      // Asked once more: a hand can have been put right while the picture was read.
+      const now = latest()
+      const hasOtherPoints = now && sheet ? sheet.takePoints(now.points) : false
       if ((!synced && !resized && !hasOtherPoints) || resource !== this.gameProjectResource) return
       this.redrawPictures(resource)
     })
@@ -1219,7 +1227,7 @@ export class Engine {
     this.syncingSheets = (this.syncingSheets ?? Promise.resolve()).then(async () => {
       const resource = this.gameProjectResource
       const sheet = resource?.spriteSets.get(spriteSetId)
-      if (!resource || !sheet?.data || !(await sheet.takePictures(sheet.data))) return
+      if (!resource || !sheet?.data || !(await sheet.takePictures())) return
       if (resource === this.gameProjectResource) this.redrawPictures(resource, spriteSetId)
     })
     return this.syncingSheets

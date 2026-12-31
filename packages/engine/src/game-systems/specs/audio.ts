@@ -12,7 +12,8 @@ import { N_ } from '../../utils/i18n.ts'
  * `item.pickupSound` and `combat-action`'s `weapon.sound`. Those ids resolve
  * against the project's sound bank (`GameProjectData.sounds`).
  *
- * What the whole game sounds like (a hit, a step, a door, a text window) is in
+ * What the whole game sounds like (a hit, a step, a door, a text window, a thing
+ * that is lifted, thrown or broken) is in
  * its settings, see `services/sound-roles.ts`.
  *
  * Music: a map's `music` (bank sound id) plays while the map is on screen; a

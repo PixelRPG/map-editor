@@ -29,6 +29,7 @@ function person({
   own = true,
   /** GStreamer has no part for a line to another device. */
   lacks = false,
+  otherVersion = false,
 } = {}) {
   const seen: string[] = []
   const buttons: { label: string; press: () => void }[] = []
@@ -55,7 +56,7 @@ function person({
       return { port: 1, onPeerConnected() {}, setVisible() {}, renamed() {}, close: async () => {} }
     },
     connectLan: nobody,
-    connectRelay: nobody,
+    connectRelay: () => (otherVersion ? Promise.reject(new JoinError('other-version')) : nobody()),
     checkSupport: () => {
       if (lacks) throw new JoinError('unsupported')
     },
@@ -250,6 +251,24 @@ export default async () => {
         expect(await together.share()).toBe(false)
         expect(seen).toStrictEqual(['Together closes', SENTENCE])
         expect(codes).toStrictEqual([])
+      })
+    })
+
+    await describe('two people with different versions of the app', async () => {
+      await it('tells whoever joins what to do', async () => {
+        const { sessions, seen } = person({ otherVersion: true })
+        expect(await sessions.joinByRoomId('ukiu8fi3')).toBe(false)
+        expect(seen[seen.length - 1]).toBe('! Your two Makers do not match. Update both of them, then try again.')
+      })
+
+      await it('tells whoever shares, too, and not where it failed for another reason', async () => {
+        const { service, seen } = person()
+        service.emit('guest-failed', { problem: 'other-version' })
+        service.emit('guest-failed', { problem: 'failed' })
+        expect(seen).toStrictEqual([
+          '! Somebody wanted to join, but your two Makers do not match. Update both of them, then try again.',
+          '! Somebody could not get into your game. Try it once more.',
+        ])
       })
     })
 

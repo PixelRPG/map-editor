@@ -148,6 +148,7 @@ import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
 import { asPng } from './png-file.ts'
 import type { ComponentRefOptions, NewItemLook, ShopChoice } from '@pixelrpg/gjs'
+import { type GroundCell, layInstead, liesOnTop } from './ground-cell.ts'
 import { soundsStillPlayed } from './sound-bank-edit.ts'
 import { SoundPreview } from './sound-preview.ts'
 import {
@@ -270,7 +271,7 @@ import { SheetEdits } from './sheet-edits.ts'
 import { overruledNotice, removedNotice, writtenOverNotice } from './lost-words.ts'
 import { SessionLines } from './session-lines.ts'
 import { SharedFiles } from './shared-files.ts'
-import { isUsed, type SheetUsers, sheetUsers } from './sheet-users.ts'
+import { isUsed, type PictureRef, type SheetUsers, sheetUsers } from './sheet-users.ts'
 import { namesFollowLanguage, speakersFollow } from './text-places.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -585,6 +586,24 @@ export class ProjectStore {
    */
   changePlacement(mapId: string, placementId: string, change: PlacementChange): boolean {
     return changePlacement(this._mapEditPorts(), mapId, placementId, change)
+  }
+
+  /** Whether the picture `ref` lies on top at `cell` of the map, with what was painted a moment ago. */
+  liesOnGround(mapId: string, cell: GroundCell, ref: PictureRef): boolean {
+    const map = this._mapWithPaint(mapId)
+    return map !== null && liesOnTop(map, cell, ref)
+  }
+
+  /** Lay the picture `now` on `cell` instead of `before`, as one step of the map. `false` when that is no longer there. */
+  layOnGround(mapId: string, cell: GroundCell, before: PictureRef, now: PictureRef): boolean {
+    this._mapWithPaint(mapId)
+    return editMap(this._mapEditPorts(), mapId, (map) => layInstead(map, cell, before, now))
+  }
+
+  /** What was painted on the open map is only on the screen until somebody asks for it. */
+  private _mapWithPaint(mapId: string): MapData | null {
+    this.liveEngine()?.releaseMap(mapId)
+    return this.resource?.maps.get(mapId)?.mapData ?? null
   }
 
   private _mapEditPorts(): () => MapEditPorts | null {
@@ -2835,17 +2854,23 @@ export class ProjectStore {
   /** Sheets that are being loaded; an edit a peer makes of one waits for it. */
   private readonly _sheetsLoading = new Map<string, Promise<void>>()
 
-  /** {@link _loadSpriteSetLive}, with edits of the sheet waiting until it is there and `first` is done. */
+  /**
+   * {@link _loadSpriteSetLive}, with edits of the sheet waiting until it is there and `first` is done.
+   * A sheet that is deleted and taken back while it is being read is read twice. Only the last one counts:
+   * what somebody did to the sheet of the first would be gone when the second takes its place.
+   */
   private async _readBack(
     descriptorPath: string,
     id: string,
     origin: 'Peer' | 'Imported',
     first: () => void = () => {},
   ): Promise<void> {
-    const loading = this._loadSpriteSetLive(descriptorPath, id, origin).then(first)
+    const isLast = () => this._sheetsLoading.get(id) === loading
+    const loading: Promise<void> = this._loadSpriteSetLive(descriptorPath, id, origin, isLast).then(first)
     this._sheetsLoading.set(id, loading)
     await loading
-    if (this._sheetsLoading.get(id) === loading) this._sheetsLoading.delete(id)
+    if (isLast()) this._sheetsLoading.delete(id)
+    else await this._sheetsLoading.get(id)
   }
 
   /**
@@ -2854,14 +2879,19 @@ export class ProjectStore {
    * failure leaves the files + the reference in place, only the live
    * preview is missing until the project is reopened.
    */
-  private async _loadSpriteSetLive(descriptorPath: string, id: string, origin: 'Peer' | 'Imported'): Promise<void> {
+  private async _loadSpriteSetLive(
+    descriptorPath: string,
+    id: string,
+    origin: 'Peer' | 'Imported',
+    isLast: () => boolean,
+  ): Promise<void> {
     const resource = this.resource
     if (!resource) return
     try {
       const engineSet = new SpriteSetResource(descriptorPath, { headless: false })
       await engineSet.load()
-      // Deleted while it loaded.
-      if (!resource.data.spriteSets.some((ref) => ref.id === id)) return
+      // Deleted while it loaded, and maybe taken back.
+      if (!isLast() || !resource.data.spriteSets.some((ref) => ref.id === id)) return
       resource.spriteSets.set(id, engineSet)
       // One can name the sheet since before it was here.
       for (const map of resource.maps.values()) map.takeSpriteSets()

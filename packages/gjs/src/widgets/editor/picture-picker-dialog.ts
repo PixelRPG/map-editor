@@ -83,7 +83,16 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   })
   const own = ownPictureButtons(dialog, options)
   if (own.length > 0) {
-    const row = new Gtk.Box({ spacing: 6, homogeneous: true, marginStart: 12, marginEnd: 12, marginBottom: 6 })
+    // One below the other where large letters leave no room for both.
+    const row = new Adw.WrapBox({
+      childSpacing: 6,
+      lineSpacing: 6,
+      justify: Adw.JustifyMode.FILL,
+      justifyLastLine: true,
+      marginStart: 12,
+      marginEnd: 12,
+      marginBottom: 6,
+    })
     for (const button of own) row.append(button)
     view.add_top_bar(row)
   }

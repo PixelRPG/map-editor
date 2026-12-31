@@ -192,19 +192,20 @@ export class SpriteSetResource {
   private readings = 0
 
   /**
-   * The sheet has more pictures now, `data` naming them, and its file was
-   * written anew: read it again, into this same object. What is there is drawn
-   * until then. Answers whether anything changed.
+   * The file of the sheet was written anew, and there may be more pictures in
+   * it: read it again, into this same object. What is there is drawn until
+   * then. `latest` answers what the sheet says; it is asked again once the file
+   * is read, for somebody may have changed the sheet meanwhile. Answers whether
+   * anything changed.
    */
-  async takePictures(data: SpriteSetData): Promise<boolean> {
+  async takePictures(latest: () => SpriteSetData = () => this.data): Promise<boolean> {
     const reading = ++this.readings
     const { image } = this.data
-    const isOwn = data === this.data
+    const data = latest()
     const images = await this.loadImages(image ? { ...data, image } : data)
     // Read once more meanwhile: that one knows better.
     if (reading !== this.readings || images.size === 0) return false
-    // The project may have changed its own sheet while the file was read.
-    const now = isOwn ? this.data : data
+    const now = latest()
     const next = image ? { ...now, image } : now
     this.data = this.spriteSetData = next
     this.imageLoaders = images

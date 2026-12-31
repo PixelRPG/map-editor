@@ -58,6 +58,7 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     // the placement AND where it was touched, which no single GObject
     // argument carries.
     fwd(EngineEvent.PLACEMENT_CONTEXT_REQUESTED),
+    fwd(EngineEvent.GROUND_CONTEXT_REQUESTED),
     // The tap that says where a thing moves to, and where a door leads.
     // The engine only asks; without the relay the host never answers.
     fwd(EngineEvent.PLACEMENT_MOVE_REQUESTED),

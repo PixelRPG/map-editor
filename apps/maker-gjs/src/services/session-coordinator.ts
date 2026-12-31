@@ -25,6 +25,8 @@ import {
   backSentence,
   builtTogetherSentence,
   cannotConnectSentence,
+  doNotMatchAtDoorSentence,
+  doNotMatchSentence,
   endSentence,
   joinedSentence,
   leftSentence,
@@ -279,8 +281,9 @@ export class SessionCoordinator {
         this.ctx.removeDiscoveredService(name)
         this._joining.removed(name)
       }),
-      svc.on('guest-failed', () => {
-        this.ctx.showNotice(_('Somebody could not get into your game. Try it once more.'))
+      svc.on('guest-failed', ({ problem }) => {
+        const failed = _('Somebody could not get into your game. Try it once more.')
+        this.ctx.showNotice(problem === 'other-version' ? doNotMatchAtDoorSentence() : failed)
       }),
       svc.on('sandbox-project-ready', (event) => {
         this._opening = this._openCopy(event.sandboxProjectPath)
@@ -583,7 +586,7 @@ export class SessionCoordinator {
         // Nobody can say more than that while no relay is running.
         'no-relay': notFound,
         'other-kind': _('This game is being played right now, not built. You can join when your friend builds again.'),
-        'other-version': failed,
+        'other-version': doNotMatchSentence(),
         // Only where a game is played is anybody asked.
         'turned-away': failed,
         'not-answered': failed,

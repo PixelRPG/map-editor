@@ -110,7 +110,7 @@ Plumbing is maker-side: `CollabSession.sendProjectOp` (stamps peer id + seq, sen
 - *Columns count from the middle of the picture*, because a friend's wider picture can make all cells wider in the same moment (`grownSheet`), by as much on both sides.
 - *Somebody who joins* gets the files and beside them who drew what (`ProjectSnapshot.drawn`): an undo to come has to know it. It is read after the files, and the guest draws what it says into them, so a stroke from between the two is not missed. A sheet that comes back after a delete brings it along, too (`SpriteSetAddPayload.drawn`).
 - *A deleted sheet* takes strokes that were on their way, like every other edit of it.
-- *An older app* passes the op over. It shows the pictures as they were until it joins again. An older host does not pass it on either, so among its guests nobody sees the strokes of the others.
+- *An older app* would pass the op over: a guest would see the old picture until it joins again, and at an older host the strokes of a guest would be gone when that guest comes back. So [the two do not build together](#two-versions-of-the-app) (`PROJECT_SNAPSHOT_VERSION` 13).
 - *Whoever draws from the sheet* hears `picture-changed`, not `sprite-sets-changed`: an open map follows every stroke (`Engine.pictureChanged`), lists and brushes when it is calm (`whenCalm`), and nobody loses what is in their hand.
 
 ### 5. Input-source abstraction makes several players on one screen and on several devices identical
@@ -343,7 +343,7 @@ type EditorOp =
 - **What nobody sees is not known, and not empty.** A stroke on a layer that is gone or on a cell beyond the edge writes no ground down (`TileCommand.make`), on no side, whoever made it. The layer or the edge brings it when it comes back (`setMissingGround`).
 - **A layer that is removed keeps its history,** and shows it when it comes back, with what was undone meanwhile. A new layer therefore never gets the id of a removed one (`Engine.usedLayerIds`).
 - **What it costs:** about 70 to 90 bytes for each cell of each edit that can still be undone, on both sides. 200 fills of a map of 30 x 20 are 8 MB. An edit that falls off its owner's list of steps, or whose redo is given up, travels as `settled` with the next edit; both sides then forget what nobody can bring back: that edit if it is undone or lies below another one that stays.
-- **An app that does not know this** cannot take part: it would undo by what a cell holds, and the two maps would differ. `PROJECT_SNAPSHOT_VERSION` is 2 since then, so joining fails on either side. It is 9 since the history is in the copy: an app before that would not know an older edit by its name.
+- **An app that does not know this** cannot take part: it would undo by what a cell holds, and the two maps would differ. `PROJECT_SNAPSHOT_VERSION` is 2 since then ([what that does](#two-versions-of-the-app)). It is 9 since the history is in the copy: an app before that would not know an older edit by its name.
 
 **Zones.** `MapData.zones` holds the named areas of a map: an id, a name, optional music and mood, and the cells as runs `[row, first column, last column]`. Runs are sorted and as long as they can be, so equal zones are equal JSON on every peer (`services/zone-cells.ts`). A cell belongs to one zone, so `zone.paint` takes it from the zone that had it. The rules:
 
@@ -371,7 +371,7 @@ The `prev` fields are captured at op-creation time and ride along with the op. T
 - **A step that is wrong does nothing**: `resizeError` looks at the whole payload before the map is touched, also at how much it would unpack to.
 - **Before it happens** the dialog (`win.map-size`, `services/map-size.ts`) counts what would go, and refuses a cut that would leave the hero's start or an arrival (`findArrivals`) outside. That is asked once more when the person agrees, since a friend may have built meanwhile.
 - **Who plays the map gets it after the run**: `MapOpRouter` waits for `Engine.whenRunEnds`.
-- **An app that does not know this** cannot take part. It would refuse the edit and lose every tile left of or above (0,0) on its next save. `PROJECT_SNAPSHOT_VERSION` is 3 since then, so joining fails on either side.
+- **An app that does not know this** cannot take part. It would refuse the edit and lose every tile left of or above (0,0) on its next save. `PROJECT_SNAPSHOT_VERSION` is 3 since then ([what that does](#two-versions-of-the-app)).
 
 ### A run on several devices
 
@@ -734,6 +734,15 @@ One dialog, **Join a game** (`win.join-session`, `widgets/join-dialog.ts`, owned
 The dialog closes only when the join worked. A code that was not found stays in the field with the reason below it. The open game goes the way it goes for "open another game" (`ProjectLifecycle.leaveGame`): it is asked about and saved before anybody connects, and replaced once the copy is here.
 
 The host needs an open project, not an open map: the copy is made from `GameProjectResource`, so a host on the world page can be joined.
+
+#### Two versions of the app
+
+An app passes over an edit it does not know and tells nobody, so what a friend made is missing there, and gone for both when that app is the host. Therefore two apps build together only with the same `PROJECT_SNAPSHOT_VERSION` (`packages/engine/src/sync/project-snapshot.ts`, with the list of what each number stands for).
+
+- **When to raise it:** when an app of yesterday would pass over something that two people make together: a new `__project/*` or `__session/*` kind, a new command, action or condition, a field that changes what one sees. Raise `LINE_VERSION` (`device-line.ts`) with it: whoever plays along gets the same copy, and is told at the greeting instead of after the download. `wire-words.spec.ts` fails for a new kind, command or action and does not compile for a new condition; for a field nobody reminds you.
+- **How it is asked:** the guest names its version when it asks for the game (`SnapshotRequestOp.version`). For another one, or none, the host answers with its own number and nothing of the game (`SnapshotExchange`). A guest looks at the number of the copy before it writes a file. Until the guest has asked in our version it is not in (`CollabSession.letIn`): the session does not begin, nobody hears of them, and who builds already goes on.
+- **What the two read:** the guest “Your two Makers do not match. Update both of them, then try again.”, the host the same after “Somebody wanted to join, but …”. The room stays open.
+- **An app from before 14** never looked at the number when building together, whatever this document said. As a guest it is turned away all the same, reads “Joining did not work. Please try again.” and has written nothing. As a host it does not know why its guest left; the guest does.
 
 **Getting the copy.** The joiner connects, asks for a snapshot, writes it to a new folder `$XDG_DATA_HOME/pixelrpg-maker/shared/<roomId>` and opens it (`opening-copy`, then `connected`). Edits that arrive meanwhile wait in the session. The project and its maps are copied in one moment, before the first picture is read (`snapshot-capture.ts`): a map has its name in both, and when only one had the new one, the edit that follows would look done. The host stamps `ProjectSnapshot.opWatermark` (its next command `seq`) in the same moment as it brings the painted tiles into the data; the joiner drops waiting edits below it. An edit made while the host still reads its pictures can be in the copy and also sent after it, so every command must converge when applied twice (paint and erase set absolute state, place and remove key on stable ids). The host first settles who a returning person is, then waits up to five seconds for sheets that are still loading; one that takes longer goes along as its file says. Only a sheet that cannot be read is left out. The joiner gives up when nothing of the copy comes for 10 s (`SnapshotExchange`), however long the whole of it takes.
 

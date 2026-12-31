@@ -10,6 +10,7 @@ import {
   FigureLayersComponent,
   FliesComponent,
   GameSaveStateComponent,
+  HudStateComponent,
   KnockbackComponent,
   SeesStarsComponent,
   StatsRuntimeComponent,
@@ -17,6 +18,7 @@ import {
 import type { SaveFile } from '../format/save-file.ts'
 import { carriedBy } from '../services/carrying.ts'
 import { throwGoal } from '../services/throw-way.ts'
+import { ACTION_PROMPT_SLOT } from '../systems/action-prompt.system.ts'
 import { STARS_MS } from '../systems/thrown-hit.system.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -198,6 +200,17 @@ export default async () => {
       game.use(ME)
       game.fly()
       expect([game.said.hits, game.hearts(), game.tileOfThing('stone')]).toStrictEqual([[], 3, [5, 5]])
+    })
+
+    await it('is seen from close by, too: the word at the thing keeps clear of whoever sees stars', async () => {
+      const game = await aiming({ enemy: { at: [4, 5] } })
+      const inSight = () => SessionState.get(game.scene(), HudStateComponent)?.about.get(ACTION_PROMPT_SLOT) ?? []
+      expect(inSight().includes(game.wolf())).toBe(false)
+      game.use(ME)
+      game.frame(30)
+      expect([game.said.hits.length, game.tileOfThing('stone')?.join(), game.word()]).toStrictEqual([1, '3,5', 'Lift'])
+      expect(inSight()[0] === game.thing('stone')).toBe(true)
+      expect(inSight().includes(game.wolf())).toBe(true)
     })
 
     await it('gives time: an enemy that sees stars comes no nearer and hurts nobody, and then it does again', async () => {

@@ -6478,7 +6478,7 @@
         { "type": "visual", "spriteSetId": "garden", "spriteId": 215 },
         { "type": "collision" },
         { "type": "trigger", "on": "action-button" },
-        { "type": "carriable" }
+        { "type": "carriable", "hit": "stars" }
       ]
     },
     {

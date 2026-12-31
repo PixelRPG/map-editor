@@ -8,15 +8,18 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { GameProjectData } from '@pixelrpg/engine'
 import {
+  askWhere,
   loadPictureSheet,
   pointedFigure,
   PRESENCE_ROW_NAME,
   presentAddActionDialog,
   presentFigurePoints,
+  presentPicturePicker,
   presentWayBackDialog,
 } from '@pixelrpg/gjs'
 
 import { drawPicture } from '../services/draw-picture.ts'
+import { pictureOptions } from '../services/picture-options.ts'
 import type { GuestStage } from '../services/run-guest.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
 import { buildStopPlayingDialog, type GuestView } from './guest-view.ts'
@@ -456,6 +459,24 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     await open('clothes', () => act('edit-item', 'apron'))
     await open('texts', () => game.openTexts('de'))
     await open('draw a picture', () => void drawPicture(parts._projectStore, window, () => {}))
+    const lantern = parts._projectStore.pictures.read({ spriteSetId: 'kitchen', spriteId: 94 })
+    if (!lantern) throw new Error('the kitchen has no lantern')
+    await open('choose a picture', () => {
+      const options = pictureOptions(parts._projectStore)
+      const { sprites = [] } = parts._projectStore.resource?.spriteSets.get('kitchen')?.data ?? {}
+      void presentPicturePicker(window, {
+        ...options,
+        sets: [{ value: 'kitchen', label: 'Kitchen' }],
+        load: options.pictureSheet,
+        current: { setId: 'kitchen', data: { type: 'visual', spriteId: sprites.at(-1)?.id } },
+        isFor: 'thing',
+        onPick: () => {},
+      })
+    })
+    await open(
+      'where to draw',
+      () => void askWhere(window, { picture: lantern, ground: null, note: 'On 2 maps, 915 times' }),
+    )
     await open('draw a hat', () => {
       const pictures = ['Front', 'Side', 'Back'].map((name) => ({ name }))
       void drawPicture(parts._projectStore, window, () => {}, { name: 'Child', pictures, keep: async () => null })

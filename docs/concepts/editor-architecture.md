@@ -180,7 +180,7 @@ Somebody without a mouse or a finger builds the map with a **tile cursor**.
 | arrows | the cursor goes one tile; the view goes along, no further than it has to |
 | Enter, Space | a tap with the tool in the hand; held down it is still one |
 | Shift + arrows | the mouse button held down until Shift is let go: a line with Paint and Erase, a frame with Pick, a thing taken along with Select; with the other tools the cursor only moves |
-| Menu, Shift+F10 | the menu of the thing below the cursor, as a right click opens it |
+| Menu, Shift+F10 | the menu of the thing below the cursor, or of the ground there, as a right click opens it |
 
 - **One path for both.** `KeyCursor` (`systems/key-cursor.ts`) names tiles, a pointer names places on the screen; `TileEditorSystem` turns both into a `TileHit`, and from there on everything is the same: guards, commands, one undo step for one line, what friends see. It goes by tiles because a place behind the chrome is still a place.
 - **`MapCursorComponent`** on the session singleton is where it is and whether it shows. It shows from the first key on and goes when a pointer moves or presses. It is never saved or sent; friends see it as the cursor everybody has (`TILE_HOVERED`).

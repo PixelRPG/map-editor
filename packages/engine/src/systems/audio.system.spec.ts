@@ -7,7 +7,8 @@
 
 import { named } from '../utils/named.fixture.ts'
 import { describe, expect, it } from '@gjsify/unit'
-import { Entity, EventEmitter, Scene } from 'excalibur'
+import { Actor, Entity, EventEmitter, Scene } from 'excalibur'
+import { CarriesComponent } from '../components/carries.component.ts'
 import { GameOverStateComponent } from '../components/game-over-state.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
@@ -17,6 +18,7 @@ import { TileTransformComponent } from '../components/tile-transform.component.t
 import { FOOTSTEP_VOLUME, PEOPLE_STEP_GAIN, PEOPLE_STEP_GAP_MS } from '../services/footstep-sound.ts'
 import { HIT_GAP_MS, HIT_VOLUME } from '../services/hit-sound.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
+import { STAND_INS } from '../services/sound-roles.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -50,6 +52,7 @@ const STEP: SoundEntry = {
 } as unknown as SoundEntry
 
 const HURT = { ...STEP, id: 'hurt', path: 'builtin:hurt' }
+const BUMP = { ...STEP, id: 'bump', path: 'builtin:bump' }
 
 function rig(runtime = true, withBackend = true, more: SoundEntry[] = [], config: Record<string, unknown> = {}) {
   const events = new EventEmitter<EngineEventMap>()
@@ -337,6 +340,83 @@ export default async () => {
         'hurt',
       ])
       expect(all({ hit: '', step: '' })).toStrictEqual([])
+    })
+
+    await it('hears a lift, a throw, a thing that breaks and stars, each once', async () => {
+      const { scene, events, system, played, options } = rig(true, true, [HURT, BUMP])
+      const [hero, friend, stone] = [new Entity(), new Actor(), new Actor()]
+      const over = () => new CarriesComponent(stone, 'l', { tileX: 0, tileY: 0 })
+      const frame = () => system.onUpdate(16)
+      // Over a head already when the map comes into sight.
+      friend.addComponent(over())
+      scene.world.add(friend)
+      frame()
+      expect(played).toStrictEqual([])
+      scene.world.add(hero)
+      hero.addComponent(over())
+      frame()
+      // As on a device that looks on, when there is room to throw it now.
+      hero.removeComponent(CarriesComponent, true)
+      hero.addComponent(over())
+      frame()
+      expect([played, options]).toStrictEqual([['step'], [STAND_INS.lift?.bend]])
+      const throwing = { playerId: 'local', placementId: 'stone' }
+      const target = { placementId: 'wolf' }
+      events.emit(EngineEvent.THING_THROWN, { ...throwing, steps: 3 })
+      events.emit(EngineEvent.THING_HIT, { ...throwing, target, hit: 'stars' })
+      events.emit(EngineEvent.THING_BROKE, { placementId: 'stone' })
+      expect(played).toStrictEqual(['step', 'step', 'hurt', 'bump'])
+      hero.removeComponent(CarriesComponent, true)
+      frame()
+      hero.addComponent(over())
+      frame()
+      expect(played.at(-1)).toBe('step')
+      expect(played).toHaveLength(5)
+    })
+
+    await it('hears a throw that takes a heart as one hit', async () => {
+      const { events, played } = rig(true, true, [HURT])
+      const target = { placementId: 'wolf' }
+      events.emit(EngineEvent.DAMAGE_DEALT, { target, amount: 1 })
+      events.emit(EngineEvent.THING_HIT, { playerId: 'local', placementId: 'stone', target, hit: 'heart' })
+      expect(played).toStrictEqual(['hurt'])
+    })
+
+    await it('plays what the game chose for carrying as it is, and nothing without the sound', async () => {
+      const lands = (config: Record<string, unknown>) => {
+        const { events, played, options } = rig(true, true, [], config)
+        events.emit(EngineEvent.THING_THROWN, { playerId: 'local', placementId: 'pot', steps: 2 })
+        events.emit(EngineEvent.THING_BROKE, { placementId: 'pot' })
+        return [played, options.map(({ pitch }) => pitch)]
+      }
+      expect(lands({})).toStrictEqual([['step'], [STAND_INS.throw?.bend.pitch]])
+      expect(lands({ throw: 'step', break: 'chest' })).toStrictEqual([
+        ['step', 'chest'],
+        [undefined, undefined],
+      ])
+      expect(lands({ throw: '', break: 'gone' })).toStrictEqual([[], []])
+    })
+
+    await it('has no caption for a sound that stands in under another name', async () => {
+      const shown = (config: Record<string, unknown>) => {
+        const names: string[] = []
+        const bank = [
+          { ...STEP, name: { en: 'Footstep' } },
+          { ...BUMP, name: { en: 'Bump' } },
+        ]
+        const scene = new Scene()
+        SessionState.set(scene, new RuntimeModeComponent())
+        const events = new EventEmitter<EngineEventMap>()
+        const system = new AudioSystem(events, bank, { play: () => {}, cueVisible: () => true }, { config })
+        system.onInitialize(scene.world, scene)
+        const { cue } = system as unknown as { cue: { items: readonly { text: string }[] } }
+        events.emit(EngineEvent.THING_THROWN, { playerId: 'local', placementId: 'pot', steps: 2 })
+        events.emit(EngineEvent.THING_BROKE, { placementId: 'pot' })
+        for (const { text } of cue.items) names.push(text)
+        return names
+      }
+      expect(shown({})).toStrictEqual(['Bump'])
+      expect(shown({ throw: 'step' })).toStrictEqual(['Footstep', 'Bump'])
     })
 
     await it('stops listening once disposed', async () => {

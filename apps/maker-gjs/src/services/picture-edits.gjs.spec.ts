@@ -6,13 +6,14 @@
 import { describe, expect, it, on } from '@gjsify/unit'
 import type { ChangedPixel } from '@pixelrpg/drawing'
 import { colourAt } from '@pixelrpg/drawing'
-import { createSpriteSetPixelsOp, type SpriteSetPixelsOp } from '@pixelrpg/engine'
+import { CollisionPreset, createSpriteSetPixelsOp, type SpriteSetPixelsOp } from '@pixelrpg/engine'
 import { dice } from '@pixelrpg/engine/dice'
 import { openStage } from '@pixelrpg/engine/stage'
 import { until } from '@pixelrpg/engine/until'
 import { loadPictureSheet } from '@pixelrpg/gjs'
 import { pixelsOf } from '@pixelrpg/gjs/drawing-picture'
 
+import { copyPicture } from './copy-picture.ts'
 import { gameOnDisk, LAND, type Person, personOf, picture } from './random-game.test-data.ts'
 import { compare } from './same-game.test-data.ts'
 import { type Rig, type Side, twoGames } from './two-games.test-data.ts'
@@ -82,8 +83,61 @@ class Table {
   }
 }
 
+/** What lies at `tileX` in the top row of the room, as it would be saved. */
+const lies = ({ side }: Person, tileX: number) => {
+  side.collect()
+  const { sprites = [] } = side.map('room').layers.find(({ id }) => id === 'ground') ?? {}
+  return sprites.find(({ x, y }) => x === tileX && y === 0)?.spriteId
+}
+
+/** Give the cell at `tileX` in the top row of the room a picture of its own. */
+async function ownPictureAt({ store }: Person, tileX: number) {
+  const cell = { layerId: 'ground', tileX, tileY: 0 }
+  const copy = await copyPicture(store, PLACE)
+  return { copy, isLaid: copy !== null && store.layOnGround('room', cell, PLACE, copy) }
+}
+
 export default async () => {
   await on('Gjs', async () => {
+    await describe('a picture for one place of a map alone', async () => {
+      await it('lies there and nowhere else, for a friend with the map open or closed, until Undo', async () => {
+        for (const isOpenThere of [true, false]) {
+          const table = await Table.with(1)
+          const { host, guests } = table
+          await host.side.openMap('room')
+          if (isOpenThere) await guests[0].side.openMap('room')
+          // Painted a moment ago: only the screen knows it so far.
+          for (const x of [1, 2]) host.side.paint(x, PLACE.spriteId)
+          await table.quiet()
+          const { copy, isLaid } = await ownPictureAt(host, 2)
+          await table.quiet()
+          const rows = () => table.people.map((person) => [1, 2].map((x) => lies(person, x)))
+          expect([copy?.spriteSetId, isLaid]).toStrictEqual([LAND, true])
+          expect(copy?.spriteId === PLACE.spriteId).toBe(false)
+          expect(rows()).toStrictEqual(table.people.map(() => [PLACE.spriteId, copy?.spriteId]))
+          host.side.engine?.undo()
+          await table.quiet()
+          expect(rows()).toStrictEqual(table.people.map(() => [PLACE.spriteId, PLACE.spriteId]))
+          expect(table.differences).toStrictEqual([])
+          await table.rig.close()
+        }
+      })
+
+      await it('is not laid over what a friend put there meanwhile', async () => {
+        const table = await Table.with(1)
+        const { host, guests } = table
+        await host.side.openMap('room')
+        await guests[0].side.openMap('room')
+        host.side.paint(1, PLACE.spriteId)
+        await table.quiet()
+        guests[0].side.paint(1, 4, PLACE.spriteId)
+        await table.quiet()
+        expect((await ownPictureAt(host, 1)).isLaid).toBe(false)
+        expect(lies(host, 1)).toBe(4)
+        await table.rig.close()
+      })
+    })
+
     await describe('drawing on a picture that is there', async () => {
       await it('changes these pixels in the file and nothing else, and Undo takes them back', async () => {
         const table = await Table.with(0)
@@ -166,6 +220,67 @@ export default async () => {
         const last = await row()
         expect(isFilled(48, 96, last)).toBe(true)
         expect(last.slice(0, 48)).toStrictEqual(before.slice(0, 48))
+        stage.close()
+        await table.rig.close()
+      })
+    })
+
+    await describe('a sheet of an open map that got one more picture', async () => {
+      for (const [when, isReading] of [
+        ['before its picture is read again', false],
+        ['while its picture is read again', true],
+      ] as const) {
+        await it(`has a wall that came ${when}`, async () => {
+          const table = await Table.with(0)
+          const { store } = table.host
+          const now = () => store.resource?.spriteSets.get(LAND)?.data
+          const stage = await openStage(store.resource?.path ?? '')
+          await stage.begin({ map: 'room' })
+          const own = stage.engine.gameProjectResource?.spriteSets.get(LAND)
+          const cut = () => Object.keys(own?.sprites ?? {}).length
+          const before = cut()
+          await store.sheets.addPictures(LAND, [{ id: 0, png: picture(dice(7), 16) }], () => {})
+          const makeWall = () => {
+            store.sheets.setTileCollision(LAND, 1, CollisionPreset.Wall)
+            stage.engine.refreshTileSolidsForSpriteSet(LAND, now())
+          }
+          if (own && isReading) {
+            const { takePictures } = own
+            own.takePictures = (...args) => {
+              const reading = takePictures.apply(own, args)
+              makeWall()
+              return reading
+            }
+          }
+          const told = stage.engine.spriteSetsChanged(LAND, now)
+          if (!isReading) makeWall()
+          await told
+          expect(own?.data.sprites.find(({ id }) => id === 1)?.solid).toBe(true)
+          expect(cut()).toBe(before + 1)
+          stage.close()
+          await table.rig.close()
+        })
+      }
+
+      await it('has the hand where somebody put it, with and without a new picture', async () => {
+        const table = await Table.with(0)
+        const { store } = table.host
+        const now = () => store.resource?.spriteSets.get(LAND)?.data
+        const stage = await openStage(store.resource?.path ?? '')
+        await stage.begin({ map: 'room' })
+        const own = stage.engine.gameProjectResource?.spriteSets.get(LAND)
+        const putHand = (x: number) => store.sheets.changePoints(LAND, now()?.points, { down: { hand: { x, y: 9 } } })
+        putHand(3)
+        await stage.engine.spriteSetsChanged(LAND, now)
+        const first = own?.data.points
+        await store.sheets.addPictures(LAND, [{ id: 0, png: picture(dice(7), 16) }], () => {})
+        const told = stage.engine.spriteSetsChanged(LAND, now)
+        putHand(5)
+        await told
+        const second = own?.data.points
+        // A sheet that is gone by then says nothing about its hands.
+        await stage.engine.spriteSetsChanged(LAND, () => undefined)
+        expect([first, second, own?.data.points].map((points) => points?.down?.hand?.x)).toStrictEqual([3, 5, 5])
         stage.close()
         await table.rig.close()
       })

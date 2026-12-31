@@ -47,6 +47,7 @@ export enum EngineEvent {
   MAP_EDGE_DRAGGED = 'map-edge-dragged',
   PLACEMENT_SELECTED = 'placement-selected',
   PLACEMENT_CONTEXT_REQUESTED = 'placement-context-requested',
+  GROUND_CONTEXT_REQUESTED = 'ground-context-requested',
   PLACEMENT_MOVE_REQUESTED = 'placement-move-requested',
   PLACEMENT_PUT_BACK_REQUESTED = 'placement-put-back-requested',
   PLACEMENT_GRIP_CHANGED = 'placement-grip-changed',
@@ -294,6 +295,17 @@ export interface EngineEventMap {
     held: boolean
     placementId: string
     coords: { x: number; y: number }
+    screenPos: { x: number; y: number }
+  }
+  /**
+   * As {@link EngineEvent.PLACEMENT_CONTEXT_REQUESTED}, on a cell where no thing is seen: the topmost
+   * picture somebody sees there, on a layer that is not locked. A finger that held the cell has left it.
+   */
+  [EngineEvent.GROUND_CONTEXT_REQUESTED]: {
+    layerId: string
+    coords: { x: number; y: number }
+    spriteSetId: string
+    spriteId: number
     screenPos: { x: number; y: number }
   }
   /**

@@ -67,6 +67,8 @@ const BREATH_MS = 280
 const CROSS_MS = 700
 /** As good as on a corner of the way. */
 const ARRIVED_PX = 0.05
+/** A step is measured with the time of one frame and taken with that of the next, so it may end so far past a corner. */
+const PASSED_PX = 0.5
 /** Leans the hero to a side without a step. */
 const LEAN = 0.001
 
@@ -300,7 +302,14 @@ export class TapWalkSystem extends System {
 
   private passCorners(hero: Actor, { corners }: TapWalkComponent): void {
     const { x, y } = actorFoot(hero, this.feet)
-    while (corners.length > 0 && Math.hypot(corners[0].x - x, corners[0].y - y) <= ARRIVED_PX) corners.shift()
+    const facing = hero.get(PlayerActorComponent)?.facing ?? 'down'
+    const isDone = (corner: FootPoint): boolean => {
+      const [dx, dy] = [corner.x - x, corner.y - y]
+      const left = Math.hypot(dx, dy)
+      // Whoever went back for so little would turn round, and stay so at the end of the way.
+      return left <= ARRIVED_PX || (left <= PASSED_PX && pickFacing(-dx, -dy, facing) === facing)
+    }
+    while (corners.length > 0 && isDone(corners[0])) corners.shift()
   }
 
   /** Steer to the next corner of the way. `false` = there is none left. */

@@ -26,7 +26,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type TileCoord } from '../services/actor-tile.ts'
 import { isBroken } from '../services/breaking.ts'
 import { willBeRemovedByList } from '../services/defeat-list.ts'
-import { tileInRun } from '../services/moved-things.ts'
+import { forgetTile, tileInRun } from '../services/moved-things.ts'
 import { buildInRun, isThere } from '../services/presence.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { wentOffOn } from '../services/went-off.ts'
@@ -186,6 +186,7 @@ export class PresenceSystem extends System {
     if (!scene || !store) return
     const changed = store.commit(({ world }) => {
       if (!world.removedThings.includes(placementId)) world.removedThings.push(placementId)
+      forgetTile(world, placementId)
     })
     if (changed) SessionState.notifyMutation(scene, store)
   }

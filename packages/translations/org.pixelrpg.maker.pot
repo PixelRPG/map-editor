@@ -6497,6 +6497,9 @@ msgstr ""
 msgid "Somebody there still has to say Yes."
 msgstr ""
 
+msgid "Somebody wanted to join, but your two Makers do not match."
+msgstr ""
+
 msgid "Somebody who is gone"
 msgstr ""
 
@@ -8394,6 +8397,9 @@ msgstr ""
 msgid "When all of this is true: %1$s"
 msgstr ""
 
+msgid "When an enemy sees stars"
+msgstr ""
+
 #, javascript-format
 msgid "When at least %1$s coin is in the purse"
 msgid_plural "When at least %1$s coins are in the purse"
@@ -8451,6 +8457,15 @@ msgid "When only one plays"
 msgstr ""
 
 msgid "When somebody is hit"
+msgstr ""
+
+msgid "When something breaks"
+msgstr ""
+
+msgid "When something is lifted"
+msgstr ""
+
+msgid "When something is thrown"
 msgstr ""
 
 #. Translators: a state card's condition. %1$s is a question somebody in the game asks the player, %2$s an answer to it.

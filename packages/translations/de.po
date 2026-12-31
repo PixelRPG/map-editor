@@ -6498,6 +6498,9 @@ msgstr "Dort wird gerade gebaut."
 msgid "Somebody there still has to say Yes."
 msgstr "Dort muss noch jemand Ja sagen."
 
+msgid "Somebody wanted to join, but your two Makers do not match."
+msgstr "Jemand wollte mitbauen, aber eure beiden Maker passen nicht zusammen."
+
 msgid "Somebody who is gone"
 msgstr "Jemand, den es nicht mehr gibt"
 
@@ -8395,6 +8398,9 @@ msgstr "Teilt jemand in deiner Nähe ein Spiel, siehst du es hier."
 msgid "When all of this is true: %1$s"
 msgstr "Wenn das alles stimmt: %1$s"
 
+msgid "When an enemy sees stars"
+msgstr "Wenn ein Gegner Sterne sieht"
+
 #, javascript-format
 msgid "When at least %1$s coin is in the purse"
 msgid_plural "When at least %1$s coins are in the purse"
@@ -8453,6 +8459,15 @@ msgstr "Wenn nur einer spielt"
 
 msgid "When somebody is hit"
 msgstr "Wenn jemand getroffen wird"
+
+msgid "When something breaks"
+msgstr "Wenn etwas kaputtgeht"
+
+msgid "When something is lifted"
+msgstr "Wenn etwas hochgehoben wird"
+
+msgid "When something is thrown"
+msgstr "Wenn etwas geworfen wird"
 
 #. Translators: a state card's condition. %1$s is a question somebody in the game asks the player, %2$s an answer to it.
 #, javascript-format
