@@ -355,13 +355,13 @@ export default async () => {
         await two.quiet()
 
         await openAgain(host)
-        const [offered] = host.store.sheetsToBringBack()
+        const [offered] = host.store.deletedSheets.toBringBack()
         expect([offered?.sheet.name, deletedAt()]).toStrictEqual(['New name', then])
         expect(await host.store.bringSheetBack(sheet)).toBe(sheet)
         await two.quiet()
         expect([nameOf(host, sheet), nameOf(guest, sheet)]).toStrictEqual(['New name', 'New name'])
         expect(compare(host, guest)).toStrictEqual([])
-        expect(host.store.sheetsToBringBack()).toStrictEqual([])
+        expect(host.store.deletedSheets.toBringBack()).toStrictEqual([])
         await two.rig.close()
       })
 

@@ -24,7 +24,7 @@ const drawnOn = ({ store }: Person, sheet: string) => {
 const bytesOf = (file: Uint8Array | null | undefined) => file && [...file].join()
 const has = ({ store }: Person, sheet: string) => !!store.data?.spriteSets.some(({ id }) => id === sheet)
 const nameOf = ({ store }: Person, sheet: string) => store.resource?.spriteSets.get(sheet)?.data?.name
-const offered = ({ store }: Person) => store.sheetsToBringBack().map(({ sheet }) => sheet.id)
+const offered = ({ store }: Person) => store.deletedSheets.toBringBack().map(({ sheet }) => sheet.id)
 
 /** Deletes a sheet; answers how it comes back. */
 const WAYS: Record<string, (person: Person, sheet: string) => () => unknown> = {
@@ -147,13 +147,13 @@ export default async () => {
           await two.quiet()
           if (isOpenedAgain) await openAgain(host)
           expect(offered(host).sort()).toStrictEqual([one, other].sort())
-          const kept = host.store.pictureToBringBack(other)
+          const kept = host.store.deletedSheets.pictureOf(other)
           expect(kept).not.toBe(null)
           expect(await host.store.bringSheetBack(one)).toBe(one)
           await two.quiet()
           expect([drawnOn(host, one)?.[0], drawnOn(guest, one)?.[0]]).toStrictEqual([RED, RED])
           expect([has(host, other), has(guest, other), offered(host)]).toStrictEqual([false, false, [other]])
-          expect(host.store.pictureToBringBack(other)).toStrictEqual(kept)
+          expect(host.store.deletedSheets.pictureOf(other)).toStrictEqual(kept)
           if (isOpenedAgain) await openAgain(host)
           expect(await host.store.bringSheetBack(other)).toBe(other)
           await two.quiet()
@@ -217,7 +217,7 @@ export default async () => {
       }
       /** For each sheet in the list, whether it would come back with the picture `drawn`. */
       const drawnInList = (person: Person, drawn: Uint8Array | undefined) =>
-        offered(person).map((id) => bytesOf(person.store.pictureToBringBack(id)) === bytesOf(drawn))
+        offered(person).map((id) => bytesOf(person.store.deletedSheets.pictureOf(id)) === bytesOf(drawn))
 
       for (const byFriend of [false, true]) {
         const who = byFriend ? 'the friend' : 'the same person'

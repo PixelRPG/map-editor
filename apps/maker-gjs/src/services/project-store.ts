@@ -268,7 +268,6 @@ import {
 } from './project-store-sprite-sets.ts'
 import { contentMark } from './content-mark.ts'
 import { type DrawnSheet, PictureEdits } from './picture-edits.ts'
-import { isSameSheet, isSheet, type ReadSheet, type RememberedSheet } from './sheet-data.ts'
 import { SheetEdits } from './sheet-edits.ts'
 import { overruledNotice, removedNotice, writtenOverNotice } from './lost-words.ts'
 import { SessionLines } from './session-lines.ts'
@@ -277,7 +276,8 @@ import { isUsed, type PictureRef, type SheetUsers, sheetUsers } from './sheet-us
 import { namesFollowLanguage, speakersFollow } from './text-places.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
-import { type DeletedMap, DeletedParts, type PartOf, type PartToKeep } from './deleted-parts.ts'
+import { type DeletedMap, DeletedParts, type PartToKeep } from './deleted-parts.ts'
+import { DeletedSheets, type ReadSheet } from './deleted-sheets.ts'
 import { DeletionSteps } from './deletion-steps.ts'
 import { doorsToNowhere, type NotMended, onFreeSpot, withoutWhatIsGone } from './map-comes-back.ts'
 import { SHIPPED_SHEET_IDS, spriteSetLabel } from './figures.ts'
@@ -356,6 +356,8 @@ export class ProjectStore {
   readonly sheets: SheetEdits
   /** Drawing on the pictures of a sheet that is there. */
   readonly pictures: PictureEdits
+  /** The sheets that were deleted, as they would come back. {@link bringSheetBack} does it. */
+  readonly deletedSheets: DeletedSheets
   private readonly _files: SharedFiles
   private readonly _lines: SessionLines
 
@@ -396,6 +398,13 @@ export class ProjectStore {
       },
       this._events,
     )
+    this.deletedSheets = new DeletedSheets({
+      parts: this.deleted,
+      isThere: (id) => this._isListed(id),
+      read: (id) => this._readSheet(id),
+      beside: (sheet) => this._besideTheOther(sheet),
+      takeTheirPictures: (...args) => this.sheets.takeTheirPictures(...args),
+    })
     this.pictures = new PictureEdits(
       {
         io: () => this.io,
@@ -461,7 +470,7 @@ export class ProjectStore {
     this._lines.open()
     this._files.open()
     this._unsaved = null
-    this._deletedSheets.clear()
+    this.deletedSheets.clear()
     this.pictures.clear()
     this.goneThings.clear()
     this.deletionSteps.clear()
@@ -1591,7 +1600,7 @@ export class ProjectStore {
     const { resource } = this
     if (!data || !resource || !isPlainFilename(reference.id)) return false
     // A sheet can have been deleted since.
-    const spriteSets = removed.spriteSets && this._withoutDeleted(reference.id, removed.spriteSets, [])
+    const spriteSets = removed.spriteSets && this.deletedSheets.withoutGone(reference.id, removed.spriteSets)
     const mapData = { ...removed, ...(spriteSets && { spriteSets }) }
     const paths = mapPaths(resource.path, reference.id, reference.path)
     if (!writeMapData(this.io, paths.project, paths.file, mapData)) {
@@ -1785,7 +1794,7 @@ export class ProjectStore {
     try {
       assertMapPaths(mapData)
       // The copy of a map can come behind the end of a sheet it still names.
-      if (mapData.spriteSets) mapData.spriteSets = this._withoutDeleted(id, mapData.spriteSets, [])
+      if (mapData.spriteSets) mapData.spriteSets = this.deletedSheets.withoutGone(id, mapData.spriteSets)
     } catch (error) {
       console.warn('[ProjectStore] Rejected peer map:', error)
       return false
@@ -1824,17 +1833,24 @@ export class ProjectStore {
       void loading.then(() => this._applyRemoteValue(op, from))
       return
     }
-    const deleted = ref.what === 'sheet' && !this._isListed(ref.id) ? this._deletedSheets.get(ref.id) : undefined
+    const deleted = ref.what === 'sheet' ? this.deletedSheets.of(ref.id) : undefined
     if (!deleted && op.kind === SPRITESET_UPDATE_KIND && bringsPictures(op)) this.sheets.keepBorrowed(ref.id)
     const now = deleted ? deleted.data : this._valueNow(ref)
     const lost = this._lost()
     const order = this._lines.order(from)
     const edited = order.receiveValue(now, this._files.theirValue(op), lost.tell)
     this._lines.passOn(op, from)
-    const next = ref.what === 'map-sheets' ? this._withoutDeleted(ref.id, edited, now) : edited
+    const next =
+      ref.what === 'map-sheets'
+        ? this.deletedSheets.withoutGone(
+            ref.id,
+            edited as SpriteSetReference[],
+            now as SpriteSetReference[] | undefined,
+          )
+        : edited
     if (isSameValue(now, next)) return
     if (deleted) {
-      this._editDeleted(deleted, op, next)
+      this.deletedSheets.edit(deleted, op, next)
       return
     }
     const oldPicture = op.kind === SPRITESET_UPDATE_KIND ? this.sheets.takeTheirPictures(op.payload, now, next) : null
@@ -1861,55 +1877,10 @@ export class ProjectStore {
 
   /** The sheet somebody draws on, also when it was deleted here: it has that when it comes back. */
   private _drawnSheet(id: string): DrawnSheet | null {
-    if (this._isListed(id)) {
-      const data = this.resource?.spriteSets.get(id)?.data
-      const file = this.sheets.pictureFile(id)
-      return data && file ? { data, file } : null
-    }
-    const sheet = this._deletedSheets.get(id)
-    if (!sheet?.data) return null
-    const { data } = sheet
-    const write = (image: Uint8Array) => {
-      const kept = this._keptAs(id, data)
-      sheet.image = image
-      if (kept) this.deleted.amend(kept, image)
-      return true
-    }
-    return { data, file: { read: () => sheet.image, write } }
-  }
-
-  /** The sheet as it is in the list of what was deleted. Another one of the same id can be there, from an earlier delete. */
-  private _keptAs(id: string, data: SpriteSetData | undefined) {
-    const kept = this.deleted.find('sheet', id)
-    return kept && isSameValue(kept.sheet, { ...data, id }) ? kept : null
-  }
-
-  /** What a friend changed on a sheet before they heard that it is deleted: it has that when it comes back. */
-  private _editDeleted(sheet: RememberedSheet, op: ValueOp, next: unknown): void {
-    if (op.kind !== SPRITESET_UPDATE_KIND || !isSheet(next)) return
-    const write = (bytes: Uint8Array) => {
-      sheet.image = bytes
-      return true
-    }
-    const { id } = op.payload.data
-    const kept = this._keptAs(id, sheet.data)
-    this.sheets.takeTheirPictures(op.payload, sheet.data, next, { read: () => sheet.image, write })
-    sheet.data = next
-    if (kept && sheet.image) this.deleted.amend({ ...kept, sheet: { ...next, id } }, sheet.image)
-  }
-
-  /**
-   * The sheets of a map without those the project does not have: put on it by
-   * one of the two in the moment the other deleted the sheet. When it comes
-   * back, that map gets it too.
-   */
-  private _withoutDeleted(mapId: string, edited: unknown, now: unknown): SpriteSetReference[] {
-    const there = new Set((now as readonly SpriteSetReference[] | undefined)?.map(({ id }) => id))
-    return (edited as readonly SpriteSetReference[]).filter(({ id }) => {
-      if (there.has(id) || this._isListed(id)) return true
-      this._deletedSheets.get(id)?.onMaps.add(mapId)
-      return false
-    })
+    if (!this._isListed(id)) return this.deletedSheets.drawn(id)
+    const data = this.resource?.spriteSets.get(id)?.data
+    const file = this.sheets.pictureFile(id)
+    return data && file ? { data, file } : null
   }
 
   private _takeNewMap(mapData: MapData): void {
@@ -2184,7 +2155,6 @@ export class ProjectStore {
     if (!this._isListed(id)) return false
     if (!isUsed(this.sheetUsers(id))) {
       this._events.emit('notice', { kind: 'sheet-deleted', name: this._sheetName(id), spriteSetId: id })
-      this._keepOlderBeside(id)
       this._dropSpriteSet(id, 'friend')
       return true
     }
@@ -2274,8 +2244,7 @@ export class ProjectStore {
       firstGid,
     })
     this._persistProject()
-    const deleted = this._deletedSheets.get(id)
-    this._deletedSheets.delete(id)
+    const deleted = this.deletedSheets.take(id)
     // It is as it was, so nothing is left to bring back.
     if (ours) this.deleted.drop('sheet', id)
     // A friend who came while it was gone does not have it before it is passed on, and would leave it off the maps.
@@ -2295,7 +2264,7 @@ export class ProjectStore {
   /** A sheet that is here or was, as an add carries it; `null` when that is not known any more. */
   private _sheetAsItWas(id: string): Pick<SpriteSetAddPayload, 'data' | 'imageBase64' | 'drawn'> | null {
     const isHere = this._isListed(id)
-    const sheet = isHere ? this._readSheet(id) : this._deletedSheets.get(id)
+    const sheet = isHere ? this._readSheet(id) : this.deletedSheets.of(id)
     // One that is here stays as it is, also when its picture is missing; one that is not is no use without.
     if (!sheet?.data || (!sheet.image && !isHere)) return null
     const imageBase64 = sheet.image ? GLib.base64_encode(asPng(sheet.image)) : ''
@@ -2359,7 +2328,7 @@ export class ProjectStore {
       firstGid: this._nextFirstGid(),
     })
     // A pack keeps its id, and this is a new one.
-    this._deletedSheets.delete(id)
+    this.deletedSheets.take(id)
     this.pictures.forget(id)
     this._persistProject()
     // Sync to peers (chunked — carries the image bytes). Best-effort:
@@ -2568,16 +2537,18 @@ export class ProjectStore {
   deleteSpriteSet(id: string, { isUndo = false } = {}): UndoOffer | null {
     if (!this._isListed(id) || isUsed(this.sheetUsers(id))) return null
     const resource = this.resource
-    const { data, image } = this._readSheet(id)
-    this._keepOlderBeside(id)
-    if (data && image && !isUndo) {
+    if (!isUndo) {
       const onMaps = this.mapDatas().filter(({ spriteSets }) => spriteSets?.some((ref) => ref.id === id))
-      this.deleted.keep({ kind: 'sheet', sheet: { ...data, id }, onMaps: onMaps.map((map) => map.id) }, image)
+      this.deletedSheets.keep(
+        id,
+        this._readSheet(id),
+        onMaps.map((map) => map.id),
+      )
     }
     this._dropSpriteSet(id, 'us')
     broadcastSpriteSetRemove(this._out, id)
     // As it is then: what the friend did to it in that moment may have come since.
-    const deleted = () => (this.resource === resource && !this._isListed(id) ? this._deletedSheets.get(id) : undefined)
+    const deleted = () => (this.resource === resource ? this.deletedSheets.of(id) : undefined)
     return {
       // Without its picture there is no way back.
       left: () => !!deleted()?.data && !!deleted()?.image,
@@ -2590,63 +2561,24 @@ export class ProjectStore {
     }
   }
 
-  /** The sheets somebody deleted here. One that a friend sent back as it was is not among them. */
-  sheetsToBringBack(): PartOf<'sheet'>[] {
-    if (!this.data) return []
-    return this.deleted.list('sheet').flatMap((part) => {
-      const { id } = part.sheet
-      if (this._isListed(id) && this._isKept(id, this._readSheet(id))) return []
-      const { data } = this._remembered(id) ?? {}
-      return [data ? { ...part, sheet: { ...data, id } } : part]
-    })
-  }
-
-  /** The picture of a sheet of {@link sheetsToBringBack}. */
-  pictureToBringBack(sheetId: string): Uint8Array | null {
-    return this._remembered(sheetId)?.image ?? this.deleted.pictureOf('sheet', sheetId)
-  }
-
-  /** A sheet that is gone, as a friend remembers it too: that one has to come back, or the two would differ. */
-  private _remembered(id: string): RememberedSheet | null {
-    const sheet = this._isListed(id) ? null : this._deletedSheets.get(id)
-    return sheet?.data && sheet.image ? sheet : null
-  }
-
   /**
-   * Bring a sheet of {@link sheetsToBringBack} back, on the maps that had it.
+   * Bring a sheet of {@link DeletedSheets.toBringBack} back, on the maps that had it.
    * Beside another one with its id it gets one of its own. Answers the id once
    * its picture is loaded, `null` when it is not back.
    */
   async bringSheetBack(sheetId: string): Promise<string | null> {
-    const kept = this.sheetsToBringBack().find(({ sheet }) => sheet.id === sheetId)
-    const image = kept && this.pictureToBringBack(sheetId)
+    const kept = this.deletedSheets.toBringBack().find(({ sheet }) => sheet.id === sheetId)
+    const image = kept && this.deletedSheets.pictureOf(sheetId)
     if (!kept || !image) return null
     const sheet = this._isListed(sheetId) ? this._besideTheOther(kept.sheet) : kept.sheet
     const { id } = sheet
-    // A friend may have put it on more maps since; after a start of the app nothing is known here.
-    const remembered = this._deletedSheets.get(id) ?? { by: 'us', onMaps: new Set<string>(), data: sheet, image }
-    for (const mapId of kept.onMaps) remembered.onMaps.add(mapId)
-    this._deletedSheets.set(id, remembered)
+    this.deletedSheets.comesBack(sheet, image, kept.onMaps)
     const isLoaded = this._bringSheetBack(sheet, image)
     // It is in the game before its picture is loaded, or it could not be written.
     if (!this._isListed(id)) return null
-    // An older one of the same id stays in the list.
-    if (isSameValue(this.deleted.find('sheet', sheetId)?.sheet, kept.sheet)) this.deleted.drop('sheet', sheetId)
+    this.deletedSheets.cameBack(kept)
     await isLoaded
     return id
-  }
-
-  /** Whether `sheet` is the one in the list of what was deleted. */
-  private _isKept(id: string, sheet: ReadSheet): boolean {
-    const image = this.deleted.pictureOf('sheet', id)
-    return isSameSheet(id, sheet, { data: this.deleted.find('sheet', id)?.sheet, image })
-  }
-
-  /** The sheet `id` is about to go. Another one that had its id was deleted before: it needs one of its own to stay in the list. */
-  private _keepOlderBeside(id: string): void {
-    const older = this.deleted.find('sheet', id)
-    if (older && !this._isKept(id, this._readSheet(id)))
-      this.deleted.rename(older, { ...older, sheet: this._besideTheOther(older.sheet) })
   }
 
   /** `sheet` with an id and a name that no other has. */
@@ -2667,8 +2599,7 @@ export class ProjectStore {
       this._events.emit('notice', { kind: 'sprite-set-save-failed' })
       return
     }
-    const onMaps = this._deletedSheets.get(id)?.onMaps ?? []
-    this._deletedSheets.delete(id)
+    const onMaps = this.deletedSheets.take(id)?.onMaps ?? []
     resource.data.spriteSets.push({
       id,
       path: `./spritesets/${id}.json`,
@@ -2690,14 +2621,6 @@ export class ProjectStore {
     for (const mapId of mapIds) if (this.resource?.maps.has(mapId)) this._attachToMap(mapId, spriteSetId)
   }
 
-  /**
-   * The sheets that were deleted, as they have to be should they come back. Both
-   * sides keep them, and edits that were on their way still go in: so both have
-   * the same again, whoever takes it back. A friend who draws with one deleted
-   * here sends it back, and that has to be said.
-   */
-  private readonly _deletedSheets = new Map<string, RememberedSheet>()
-
   private _isListed(id: string): boolean {
     return this.data?.spriteSets?.some((ref) => ref.id === id) ?? false
   }
@@ -2707,7 +2630,7 @@ export class ProjectStore {
     const resource = this.resource
     if (!resource) return
     const onMaps = new Set<string>()
-    this._deletedSheets.set(id, { by, onMaps, ...this._readSheet(id) })
+    this.deletedSheets.goes(id, { by, onMaps, ...this._readSheet(id) })
     this._removeSpriteSetFiles(id)
     applySpriteSetRemove(resource.data, id)
     resource.spriteSets.delete(id)
