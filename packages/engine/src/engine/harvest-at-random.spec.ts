@@ -39,6 +39,7 @@ import { SessionState } from '../utils/session-state.ts'
 import { wholeGame } from '../utils/shipped-game.fixture.ts'
 import { farPlayer } from './far-player.fixture.ts'
 import { harvestPage } from './harvest-page.fixture.ts'
+import { type PageTime, pageTime, sameEachTime } from './page-time.fixture.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { FOURTH, SECOND, THIRD } from './seated-rig.ts'
 import { tileOf } from './two-heroes-rig.ts'
@@ -78,6 +79,20 @@ function dice(seed: number) {
 
 /** One game to its end. Answers with what nobody may see, and with what happened on the way. */
 async function play(seed: number, name: Case): Promise<{ faults: string[]; log: string[] }> {
+  let nowMs = 0
+  const chance = sameEachTime(seed, () => nowMs)
+  const time = pageTime((now) => {
+    nowMs = now
+    chance.frame()
+  })
+  try {
+    return await playBy(time, seed, name)
+  } finally {
+    chance.end()
+  }
+}
+
+async function playBy(time: PageTime, seed: number, name: Case): Promise<{ faults: string[]; log: string[] }> {
   const { below, one } = dice(seed)
   const count = CASES[name]
   const log: string[] = []
@@ -131,7 +146,7 @@ async function play(seed: number, name: Case): Promise<{ faults: string[]; log: 
     log.push(`${game.drawn()}: ${isBack ? 'they are back' : 'nobody waited, and they come anew'}`)
   }
   const screen = SCREENS[seed % SCREENS.length]
-  const game = await harvestPage(4, { onFrame: watch, screen })
+  const game = await harvestPage(4, { time, onFrame: watch, screen })
   const { engine, page, pads, pad } = game
 
   /** A save of everybody who plays now, once the game lets anybody save: they read to the end and go on with the story till then. `null`: they have come to the end together. */

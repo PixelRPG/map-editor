@@ -410,7 +410,20 @@ async function playWith(
         let isDone = false
         // Whoever leads may go elsewhere meanwhile, also after the one who comes: the two would miss each other at every door.
         const where = String(everybody.mapId)
-        const others = all.filter((other) => other !== doer).map((other) => meanwhile(other, doer, () => isDone))
+        let onTheirWay = all.length - 1
+        // Whoever is still on their way may come into a talk, and wait until the one whose turn it is goes on with it.
+        const readOn = async ({ hero, game }: Device) => {
+          while (onTheirWay > 0) {
+            await hero.settle({ waits: false })
+            await frames(game.page, 3)
+          }
+        }
+        const others = all
+          .filter((other) => other !== doer)
+          .map(async (other) => {
+            await meanwhile(other, doer, () => isDone).finally(() => onTheirWay--)
+            await readOn(other)
+          })
         try {
           await goThere(doer, where)
           doer.place.met.clear()
@@ -426,7 +439,7 @@ async function playWith(
           throw new Error(`${doer.who}: ${(error as Error).message}`)
         } finally {
           isDone = true
-          await Promise.all(others)
+          await Promise.all([...others, readOn(doer)])
           await calm(`after "${what}"`)
         }
       },
