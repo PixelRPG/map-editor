@@ -132,13 +132,32 @@ const RING = 4
  */
 export function scrollRectAlong(widget: Gtk.Widget, rect: InnerRect): void {
   for (let around = widget.get_parent(); around; around = around.get_parent()) {
-    const content = around instanceof Gtk.Viewport ? around.get_child() : null
-    const [ok, bounds] = content ? widget.compute_bounds(content) : [false, null]
-    if (!(around instanceof Gtk.Viewport) || !ok || !bounds) continue
-    const [x, y] = [bounds.get_x() + rect.x, bounds.get_y() + rect.y]
-    around.hadjustment?.clamp_page(x - RING, x + rect.width + RING)
-    around.vadjustment?.clamp_page(y - RING, y + rect.height + RING)
+    const place = around instanceof Gtk.Viewport ? placeIn(around, widget) : null
+    if (!(around instanceof Gtk.Viewport) || !place) continue
+    const [x, y] = [place[0] + rect.x, place[1] + rect.y]
+    along(around.hadjustment, x - RING, x + rect.width + RING)
+    along(around.vadjustment, y - RING, y + rect.height + RING)
   }
+}
+
+/** Where `widget` is in what `viewport` scrolls, which begins with the margin and the padding of its child. */
+function placeIn(viewport: Gtk.Viewport, widget: Gtk.Widget): readonly [number, number] | null {
+  const content = viewport.get_child()
+  if (!content) return null
+  const [ok, bounds] = widget.compute_bounds(content)
+  // A widget's own bounds begin where its padding does, its coordinates after it.
+  const [hasOwn, own] = content.compute_bounds(content)
+  if (!ok || !hasOwn) return null
+  return [bounds.get_x() - own.get_x() + content.marginStart, bounds.get_y() - own.get_y() + content.marginTop]
+}
+
+/** `clamp_page` in a way that lasts: GTK may still be gliding to where the focus went, and only `set_value` ends that. */
+function along(adj: Gtk.Adjustment | null, from: number, to: number): void {
+  if (!adj) return
+  const [start, page] = [adj.get_value(), adj.get_page_size()]
+  // Where it is larger than the page, its beginning counts.
+  const least = Math.min(Math.max(start, to - page), from)
+  adj.set_value(Math.max(adj.get_lower(), Math.min(least, adj.get_upper() - page)))
 }
 
 /** Put `[offset, size]` in the middle of `adj`'s page, clamped to its range. */

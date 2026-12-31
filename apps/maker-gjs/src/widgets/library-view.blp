@@ -22,168 +22,176 @@ template $PixelRpgLibraryView : $PixelRpgResponsiveEditorView {
       tag: "gallery";
       title: _("Library");
 
-      child: Adw.ToolbarView {
-        top-bar-style: flat;
+      // With the keyboard of a phone on its side up, the window is lower than this column
+      // can be, and the page beside it would be cut off with it, with the field in use on it.
+      child: Gtk.ScrolledWindow {
+        hscrollbar-policy: never;
+        vscrollbar-policy: external;
+        propagate-natural-width: true;
 
-        // Wide screens put the shell's three destinations in this header;
-        // on phone the window's `Adw.ViewSwitcherBar` owns them and the
-        // header shows the page title (REDESIGN.md § 3.3).
-        //
-        // Only a COLLAPSED split keeps the roster chip + menu here. While
-        // both panes show, the window controls sit on the DETAIL header
-        // and § 3.3's "menu rightmost before the window controls" puts
-        // the pair over there — `_rehomeHeaderEnd` moves them whenever
-        // `inspector-collapsed` flips.
-        [top]
-        $PixelRpgShellSidebarHeader shell_header {
-          title: _("Library");
-          compact: bind template.compact;
-        }
+        child: Adw.ToolbarView {
+          top-bar-style: flat;
 
-        // The per-chip "New …" action, at the BOTTOM of the gallery
-        // rather than as a "+" in the header: it names what it makes,
-        // and the thumb reaches it on phone. Graphics has none — its two
-        // sections each carry their own "+", because a new picture sheet
-        // is either a tileset or an appearance and the gallery is where
-        // that choice is visible.
-        [bottom]
-        // Gone while somebody chooses several rows: their bar stands there.
-        Gtk.Stack new_stack {
-          visible-child-name: bind pages.visible-child-name;
-          hhomogeneous: false;
-          vhomogeneous: false;
-
-          Gtk.StackPage {
-            name: "characters";
-
-            child: Gtk.ListBox {
-              selection-mode: none;
-              margin-top: 6;
-              margin-bottom: 12;
-              margin-start: 12;
-              margin-end: 12;
-              styles ["boxed-list"]
-
-              Adw.ButtonRow {
-                title: _("New character");
-                start-icon-name: "list-add-symbolic";
-                action-name: "win.new-character";
-              }
-            };
-          }
-
-          Gtk.StackPage {
-            name: "things";
-
-            child: Gtk.ListBox {
-              selection-mode: none;
-              margin-top: 6;
-              margin-bottom: 12;
-              margin-start: 12;
-              margin-end: 12;
-              styles ["boxed-list"]
-
-              Adw.ButtonRow {
-                title: _("New thing");
-                start-icon-name: "list-add-symbolic";
-                action-name: "win.new-thing";
-              }
-            };
-          }
-
-          Gtk.StackPage {
-            name: "graphics";
-
-            child: Gtk.Box {};
-          }
-        }
-
-        content: Gtk.Box {
-          orientation: vertical;
-
-          // The honesty signal, once per project: revealed in Simple view
-          // while the project holds content only Full view shows (a
-          // script, custom data). A banner, not a
-          // toast — toasts vanish, and this is the one message a child
-          // must be able to reread. Derived from content, so it is absent
-          // in the common case.
-          Adw.Banner hidden_banner {
-            title: _("This project uses scripts or other settings that Simple view hides");
-            button-label: _("Full view");
-            revealed: false;
-            button-clicked => $_onBannerClicked();
-          }
-
-          // The chip filter, under the header at every width: on wide the
-          // header's title slot is taken by the shell switcher, and the
-          // chips belong to the content they filter either way
-          // (REDESIGN.md § 3.3). `Adw.InlineViewSwitcher` drives `pages`
-          // directly, which is what makes Graphics' Full-view-only rule a
-          // page-visibility flip instead of the old add/remove-the-toggle
-          // dance (`Adw.Toggle` has no `visible`).
-          Adw.Clamp {
-            maximum-size: 480;
-            margin-top: 6;
-            margin-bottom: 6;
-            margin-start: 12;
-            margin-end: 12;
-
-            child: Adw.InlineViewSwitcher chips {
-              stack: pages;
-              display-mode: labels;
-              // Three equal chips would each be as wide as the longest name
-              // needs, which the sidebar is not: the names were cut.
-              homogeneous: false;
-              can-shrink: true;
-              styles ["library-chips"]
-            };
-          }
-
-          // Non-homogeneous for the same reason as the window's root stack:
-          // the stack must track only the visible page's measurement, or the
-          // widest page's minimum keeps the phone breakpoint from firing.
+          // Wide screens put the shell's three destinations in this header;
+          // on phone the window's `Adw.ViewSwitcherBar` owns them and the
+          // header shows the page title (REDESIGN.md § 3.3).
           //
-          // `visible-child-name` IS the view's `chip` property
-          // (bidirectional), and the detail stack, the detail header's
-          // action slot and the bottom "New …" stack all follow it, so a
-          // chip change from a click, a deep link or the
-          // `win.library-chip` action takes the same one path.
-          Adw.ViewStack pages {
-            visible-child-name: bind template.chip bidirectional;
+          // Only a COLLAPSED split keeps the roster chip + menu here. While
+          // both panes show, the window controls sit on the DETAIL header
+          // and § 3.3's "menu rightmost before the window controls" puts
+          // the pair over there — `_rehomeHeaderEnd` moves them whenever
+          // `inspector-collapsed` flips.
+          [top]
+          $PixelRpgShellSidebarHeader shell_header {
+            title: _("Library");
+            compact: bind template.compact;
+          }
+
+          // The per-chip "New …" action, at the BOTTOM of the gallery
+          // rather than as a "+" in the header: it names what it makes,
+          // and the thumb reaches it on phone. Graphics has none — its two
+          // sections each carry their own "+", because a new picture sheet
+          // is either a tileset or an appearance and the gallery is where
+          // that choice is visible.
+          [bottom]
+          // Gone while somebody chooses several rows: their bar stands there.
+          Gtk.Stack new_stack {
+            visible-child-name: bind pages.visible-child-name;
             hhomogeneous: false;
             vhomogeneous: false;
-            vexpand: true;
 
-            Adw.ViewStackPage {
+            Gtk.StackPage {
               name: "characters";
-              title: _("Characters");
 
-              child: $CastView cast_view {
-                full-view: bind template.full-view;
-                inspector-collapsed: bind template.inspector-collapsed;
+              child: Gtk.ListBox {
+                selection-mode: none;
+                margin-top: 6;
+                margin-bottom: 12;
+                margin-start: 12;
+                margin-end: 12;
+                styles ["boxed-list"]
+
+                Adw.ButtonRow {
+                  title: _("New character");
+                  start-icon-name: "list-add-symbolic";
+                  action-name: "win.new-character";
+                }
               };
             }
 
-            Adw.ViewStackPage {
+            Gtk.StackPage {
               name: "things";
-              title: _("Things");
 
-              child: $ObjectsView objects_view {
-                full-view: bind template.full-view;
-                inspector-collapsed: bind template.inspector-collapsed;
+              child: Gtk.ListBox {
+                selection-mode: none;
+                margin-top: 6;
+                margin-bottom: 12;
+                margin-start: 12;
+                margin-end: 12;
+                styles ["boxed-list"]
+
+                Adw.ButtonRow {
+                  title: _("New thing");
+                  start-icon-name: "list-add-symbolic";
+                  action-name: "win.new-thing";
+                }
               };
             }
 
-            Adw.ViewStackPage graphics_page {
+            Gtk.StackPage {
               name: "graphics";
-              title: _("Graphics");
 
-              child: $TilesView tiles_view {
-                full-view: bind template.full-view;
-                inspector-collapsed: bind template.inspector-collapsed;
-              };
+              child: Gtk.Box {};
             }
           }
+
+          content: Gtk.Box {
+            orientation: vertical;
+
+            // The honesty signal, once per project: revealed in Simple view
+            // while the project holds content only Full view shows (a
+            // script, custom data). A banner, not a
+            // toast — toasts vanish, and this is the one message a child
+            // must be able to reread. Derived from content, so it is absent
+            // in the common case.
+            Adw.Banner hidden_banner {
+              title: _("This project uses scripts or other settings that Simple view hides");
+              button-label: _("Full view");
+              revealed: false;
+              button-clicked => $_onBannerClicked();
+            }
+
+            // The chip filter, under the header at every width: on wide the
+            // header's title slot is taken by the shell switcher, and the
+            // chips belong to the content they filter either way
+            // (REDESIGN.md § 3.3). `Adw.InlineViewSwitcher` drives `pages`
+            // directly, which is what makes Graphics' Full-view-only rule a
+            // page-visibility flip instead of the old add/remove-the-toggle
+            // dance (`Adw.Toggle` has no `visible`).
+            Adw.Clamp {
+              maximum-size: 480;
+              margin-top: 6;
+              margin-bottom: 6;
+              margin-start: 12;
+              margin-end: 12;
+
+              child: Adw.InlineViewSwitcher chips {
+                stack: pages;
+                display-mode: labels;
+                // Three equal chips would each be as wide as the longest name
+                // needs, which the sidebar is not: the names were cut.
+                homogeneous: false;
+                can-shrink: true;
+                styles ["library-chips"]
+              };
+            }
+
+            // Non-homogeneous for the same reason as the window's root stack:
+            // the stack must track only the visible page's measurement, or the
+            // widest page's minimum keeps the phone breakpoint from firing.
+            //
+            // `visible-child-name` IS the view's `chip` property
+            // (bidirectional), and the detail stack, the detail header's
+            // action slot and the bottom "New …" stack all follow it, so a
+            // chip change from a click, a deep link or the
+            // `win.library-chip` action takes the same one path.
+            Adw.ViewStack pages {
+              visible-child-name: bind template.chip bidirectional;
+              hhomogeneous: false;
+              vhomogeneous: false;
+              vexpand: true;
+
+              Adw.ViewStackPage {
+                name: "characters";
+                title: _("Characters");
+
+                child: $CastView cast_view {
+                  full-view: bind template.full-view;
+                  inspector-collapsed: bind template.inspector-collapsed;
+                };
+              }
+
+              Adw.ViewStackPage {
+                name: "things";
+                title: _("Things");
+
+                child: $ObjectsView objects_view {
+                  full-view: bind template.full-view;
+                  inspector-collapsed: bind template.inspector-collapsed;
+                };
+              }
+
+              Adw.ViewStackPage graphics_page {
+                name: "graphics";
+                title: _("Graphics");
+
+                child: $TilesView tiles_view {
+                  full-view: bind template.full-view;
+                  inspector-collapsed: bind template.inspector-collapsed;
+                };
+              }
+            }
+          };
         };
       };
     };

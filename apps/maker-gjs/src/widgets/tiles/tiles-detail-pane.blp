@@ -90,7 +90,7 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
       // The settings stand beside the sheet only where both have room: a tablet has the list there too.
       child: Adw.BreakpointBin {
         width-request: 240;
-        height-request: 240;
+        height-request: 1;
 
         Adw.Breakpoint {
           condition ("max-width: 580sp")
@@ -133,7 +133,7 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
 
           content: Adw.BreakpointBin {
             width-request: 240;
-            height-request: 240;
+            height-request: 1;
 
             // The switch and the six tools in one row of a phone, in every language. The row is above
             // the sheet, and each line of it is a line less of tiles.

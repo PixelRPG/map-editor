@@ -1,6 +1,8 @@
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
+import { SignalScope } from './signal-scope.ts'
+
 /**
  * Keep the keyboard of `window` out of fields nobody touched.
  *
@@ -14,17 +16,25 @@ import Gtk from '@girs/gtk-4.0'
  * something anew, has the last word.
  */
 export function keepOutOfFields(window: Gtk.Window): void {
-  let leaves: { readonly widget: Gtk.Widget; readonly id: number } | null = null
+  const signals = new SignalScope()
+  let place: Gtk.Widget | null = null
   window.connect('notify::focus-widget', () => {
-    leaves?.widget.disconnect(leaves.id)
+    signals.disconnectAll()
     const widget = window.get_focus()
-    if (!widget) {
-      leaves = null
-      return
-    }
+    place = widget
+    if (!widget) return
     // Read now: whoever is taken out no longer knows where.
     const around = parentsOf(widget)
-    leaves = { widget, id: widget.connect('unmap', () => afterThis(() => rest(window, widget, around))) }
+    signals.connect(widget, 'unmap', () =>
+      afterThis(() => {
+        if (place === widget) rest(window, widget, around)
+      }),
+    )
+    // `disposeLastFocus` may take it with its dialog, and GJS lets nobody touch it after that.
+    signals.connect(widget, 'destroy', () => {
+      signals.disconnectAll()
+      place = null
+    })
   })
 }
 

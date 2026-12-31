@@ -75,7 +75,21 @@ own size (`tile-shape-dialog.blp`).
 **No height floor above what scrolls.** A page with a `height-request` is
 not made smaller, it is cut off at the lower edge, and one cannot scroll
 there. The window asks for 150 px, the canvas of World and that of the
-map editor for nothing.
+map editor for nothing, the detail panes of the Library for nothing
+either. Its column cannot be lower than its rows of buttons, so there it
+scrolls as a whole. The walk below fails for a page with a field that
+needs more than the keyboard leaves.
+
+**Whoever types goes on typing** when the keyboard comes up
+(`keepTypingPlace`, `typing-place.ts`, once for the window and its
+dialogs). GTK scrolls to a field as it gets the focus, which is before
+the window gets lower, so the field is brought back into sight with
+every change of the room around it. And a window that becomes `low`
+hides its page for a moment, after which libadwaita gives the focus to a
+button: the keyboard would go down again, and on a phone held upright
+nobody could type at all. So the focus goes back to where it was, with
+the cursor, unless the person has pressed something since.
+`typing-place.probe.spec.ts` has both.
 
 **What moves on a page** in a low window that is not a phone's by width:
 

@@ -4,6 +4,7 @@ import '../i18n.ts'
 
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
@@ -24,6 +25,8 @@ export { hasDisplay } from './display.probe.ts'
 export const UPRIGHT = { width: 360, height: 640 }
 /** Smaller than any phone of today on its side. */
 export const ON_ITS_SIDE = { width: 640, height: 360 }
+/** What the keyboard on the screen leaves of it: half, and a margin at the lower edge may go. */
+const ABOVE_KEYBOARD = 180 + 10
 /** GNOME's switch for large text, and one step more, which its settings also offer. */
 const LARGE = 1.25
 const LARGER = 1.5
@@ -52,6 +55,21 @@ function speak(language: string | null): void {
   bindtextdomain(APPLICATION_ID, localeDir())
   // In the plain C locale, as on a test machine, it translates nothing.
   setlocale(LocaleCategory.MESSAGES, 'en_US.UTF-8')
+}
+
+/** Whether one can type on a page: only then a keyboard comes up. */
+function hasField(widget: Gtk.Widget): boolean {
+  if (!widget.get_mapped()) return false
+  if ((widget instanceof Gtk.Text || widget instanceof Gtk.TextView) && widget.editable) return true
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) if (hasField(child)) return true
+  return false
+}
+
+/** The least height of what is in `window`, which asks for less than that itself. */
+function heightOfPage(window: Gtk.Widget): number {
+  const content = window instanceof Adw.ApplicationWindow ? window.get_content() : null
+  const page = content instanceof Adw.BreakpointBin ? content.get_child() : content
+  return page?.measure(Gtk.Orientation.VERTICAL, window.get_width())[0] ?? 0
 }
 
 function onNextFrame(widget: Gtk.Widget): Promise<void> {
@@ -128,6 +146,10 @@ export function largeTextTour(language: string, what: 'pages' | 'dialogs', limit
       const [width, height] = [window.get_width(), window.get_height()]
       // A window that asks for more than the screen has is cut off there, and nothing in it knows.
       if (width > size.width || height > size.height) parts.push(`the window is ${width}x${height}`)
+      // More than that is cut off while somebody types, and the field may be in that part.
+      const needs =
+        size === ON_ITS_SIDE && scale === 1 && root === window && hasField(window) ? heightOfPage(window) : 0
+      if (needs > ABOVE_KEYBOARD) parts.push(`needs ${needs} px of height, and the keyboard leaves ${ABOVE_KEYBOARD}`)
       const list = [...(scale === LARGE ? words : []), ...parts, ...onOneAnother(root)]
       if (list.length > 0) unseen[`${place}, ${scale}`] = list
     }
