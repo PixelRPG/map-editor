@@ -236,9 +236,7 @@ class Walker {
     for (const thing of this._things.get(id) ?? []) {
       const cell = cellOf(data, thing.tileX, thing.tileY)
       if (cell < 0) continue
-      const isShut = this._options.asItBegins
-        ? this._mayBeInTheWay(thing)
-        : (thing.isGate || thing.isInTheWay) && !this._open.has(thing)
+      const isShut = this._options.asItBegins ? this._mayBeInTheWay(thing) : this._isShut(thing)
       // An open gate takes away the wall that is painted under it.
       if (isShut) blocked[cell] = 2
       else if (thing.isGate && blocked[cell] !== 2) blocked[cell] = 0
@@ -272,6 +270,7 @@ class Walker {
     const { base, states, presence, place } = thing
     const teller = { thing, place }
     if (presence && !this._can(presence, teller, { kind: 'presence' })) return
+    if (presence && this._isShut(thing)) this._askForItsEnd(presence, teller)
     const active = states.filter(({ id, when }) => !when || this._can(when, teller, { kind: 'state', state: id }))
     const components = [...base, ...active.flatMap((state) => state.components)]
     const modes = components.flatMap(({ type, on }) => (type === 'trigger' ? [on] : []))
@@ -343,9 +342,46 @@ class Walker {
     return false
   }
 
+  /** Whether it is still in the way. */
+  private _isShut(thing: ReachThing): boolean {
+    return (thing.isGate || thing.isInTheWay) && !this._open.has(thing)
+  }
+
+  /** Whether it is there only at times, and now or by now not. */
+  private _canBeGone({ presence, place }: ReachThing): boolean {
+    if (!presence || this._options.asItBegins) return false
+    const canEnd = (leaf: ConditionLeaf) => this._canEnd(leaf, place.placementId)
+    if (!('type' in presence)) return canEnd(presence)
+    if (presence.type === 'all') return presence.of.some(canEnd)
+    if (presence.type === 'any') return presence.of.every(canEnd)
+    if (presence.type === 'not') return this._leafCan(presence.of, place.placementId)
+    return canEnd(presence)
+  }
+
+  /** Whether `leaf` can be false, now or by now. In doubt it can. */
+  private _canEnd(leaf: ConditionLeaf, asker: string | null): boolean {
+    const awaited = oppositeOf(leaf)
+    if (awaited) return this._leafCan(awaited, asker)
+    if (!('flag' in leaf)) return true
+    const possible = this._possibleFor(asker)
+    const values = possible.values.get(leaf.flag)
+    if (!values || possible.counted.has(leaf.flag)) return true
+    return [...values].some((value) => !evaluateCondition(leaf, { flags: { [leaf.flag]: value }, bag: {}, gold: 0 }))
+  }
+
+  /** Writes down what would take away somebody who is in the way as long as that has not happened. */
+  private _askForItsEnd(presence: Condition, { thing, place }: Teller): void {
+    if (this._options.asItBegins) return
+    const awaited =
+      'type' in presence && presence.type === 'not'
+        ? [presence.of]
+        : conditionLeaves(presence).flatMap((leaf) => oppositeOf(leaf) ?? [])
+    for (const leaf of awaited) this._ask(leaf, { thing, place }, { kind: 'presence' })
+  }
+
   /** Opens what can be opened by now. */
   private _letThrough(thing: ReachThing): void {
-    if (this._open.has(thing) || !(thing.isGate || thing.isInTheWay)) return
+    if (!this._isShut(thing)) return
     const isKeptShut = this._options.shut?.has(thing) === true
     const opens =
       !isKeptShut &&
@@ -354,7 +390,7 @@ class Walker {
           components.some(({ type, blocking }) => type === 'collision' && blocking === false) &&
           (!when || this._holds(when, thing.place.placementId)),
       )
-    if (!opens && !this._moved.has(thing)) return
+    if (!opens && !this._moved.has(thing) && !this._canBeGone(thing)) return
     this._add(this._open, thing)
     if (thing.place.mapId !== null && this._maps.has(thing.place.mapId)) this._stale.add(thing.place.mapId)
   }
@@ -551,21 +587,25 @@ class Walker {
 
   /** Whether `condition` can be true by now; what it still waits for is written down. */
   private _can(condition: Condition, { thing, place }: Teller, row: LinkRow | null): boolean {
-    const asker = thing?.place.placementId ?? null
-    if (this._holds(condition, asker)) return true
-    for (const leaf of conditionLeaves(condition)) {
-      const key = waitKeyOf(this._world, leaf, asker)
-      if ('atLeast' in leaf) {
-        if (!this._leafCan(leaf, asker) && !this._askedOfMore.has(key))
-          this._askedOfMore.set(key, { atLeast: leaf.atLeast, place })
-        continue
-      }
-      if ('amount' in leaf) continue
-      if (!this._leafCan(leaf, asker) && !this._asked.has(key)) this._asked.set(key, { leaf, place, asker, row })
-    }
+    if (this._holds(condition, thing?.place.placementId ?? null)) return true
+    for (const leaf of conditionLeaves(condition)) this._ask(leaf, { thing, place }, row)
     return false
   }
+
+  /** Writes down that somebody waits for `leaf`, unless it can be true by now. */
+  private _ask(leaf: ConditionLeaf, { thing, place }: Teller, row: LinkRow | null): void {
+    const asker = thing?.place.placementId ?? null
+    if ('amount' in leaf || this._leafCan(leaf, asker)) return
+    const key = waitKeyOf(this._world, leaf, asker)
+    if ('atLeast' in leaf) {
+      if (!this._askedOfMore.has(key)) this._askedOfMore.set(key, { atLeast: leaf.atLeast, place })
+    } else if (!this._asked.has(key)) this._asked.set(key, { leaf, place, asker, row })
+  }
 }
+
+/** What "not yet" waits for: the same with a yes. `null` for every other leaf. */
+const oppositeOf = (leaf: ConditionLeaf): ConditionLeaf | null =>
+  'equals' in leaf && leaf.equals === false ? { ...leaf, equals: true } : null
 
 /** From how many tiles away it waits for a hero to come near; 0 when it does not. */
 function nearTiles(components: readonly ComponentData[]): number {

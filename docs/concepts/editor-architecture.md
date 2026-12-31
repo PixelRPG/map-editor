@@ -325,7 +325,9 @@ of the game without playing it, and **every doubt counts for "it can be done"**:
 one, because a child believes the app.
 
 - **What could happen has happened.** A gate is open as soon as one state that opens it can be on, a flag has every
-  value a step the hero gets to gives it, every answer to a question the hero gets to is given (`who-asks.ts`), whoever goes away, walks or comes along is no longer in the way. Nothing is
+  value a step the hero gets to gives it, every answer to a question the hero gets to is given (`who-asks.ts`), whoever goes away, walks or comes along is no longer in the way. Who is there only at
+  times (`presence`) is in the way until that can end: not there at the beginning, or gone by something the hero gets to; a
+  condition nobody can follow counts as ended. Nothing is
   used up, nothing shuts again, a fight is won, a shop is paid. What each thing remembers for itself (`scope: 'thing'`)
   is kept for each placement, as in a run: one opened gate opens no other of its kind. Every branch of a question runs, an `if` when its
   condition can be true. The walk goes round until nothing new comes; so what is out of reach here is so in the game.

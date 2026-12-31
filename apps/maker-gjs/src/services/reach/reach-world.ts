@@ -54,7 +54,7 @@ export interface ReachThing {
   readonly states: readonly EntityState[]
   /** A gate: in the way until one of its states opens it. */
   readonly isGate: boolean
-  /** In the way for good, unless a step takes it away. */
+  /** In the way for good, unless a step takes it away or its `presence` can end. */
   readonly isInTheWay: boolean
   /** Goes about, or comes for the hero: being on its map is enough to meet it. */
   readonly roams: boolean
@@ -159,9 +159,8 @@ export function* readWorld(
     const presence = presenceCondition(base)
     const blocks = base.some(({ type, blocking }) => type === 'collision' && blocking !== false)
     const own = states.map((state) => ({ ...state, components: state.components.filter(isOn) }))
-    // Whoever may not be there, and what goes into the bag or is carried away, leaves the tile free.
-    const makesRoom =
-      presence || base.some(({ type }) => type === 'item') || canBeLifted({ components: base, states: own })
+    // What goes into the bag or is carried away leaves the tile free.
+    const makesRoom = base.some(({ type }) => type === 'item') || canBeLifted({ components: base, states: own })
     things.push({
       ...at,
       base,
