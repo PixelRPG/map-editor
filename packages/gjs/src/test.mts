@@ -32,6 +32,7 @@ import sheetGuessSuite from './widgets/cast/sheet-guess.spec.js'
 import spriteSetImportModelSuite from './widgets/cast/sprite-set-import.model.spec.js'
 import atlasCameraSuite from './widgets/editor/atlas-camera.spec.js'
 import atlasCanvasGeometrySuite from './widgets/editor/atlas-canvas.geometry.spec.js'
+import atlasLayoutSuite from './widgets/editor/atlas-layout.spec.js'
 import atlasOverviewGeometrySuite from './widgets/editor/atlas-overview.geometry.spec.js'
 import bakeCacheSuite from './widgets/editor/bake-cache.spec.js'
 import bakeQueueSuite from './widgets/editor/bake-queue.spec.js'
@@ -121,6 +122,7 @@ run({
   animationSequenceSuite,
   atlasCameraSuite,
   atlasCanvasGeometrySuite,
+  atlasLayoutSuite,
   atlasOverviewGeometrySuite,
   bakeCacheSuite,
   bakeQueueSuite,

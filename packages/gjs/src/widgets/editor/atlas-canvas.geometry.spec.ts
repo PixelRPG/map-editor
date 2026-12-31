@@ -4,15 +4,12 @@ import {
   isTap,
   nearestFreePlace,
   neighbourOf,
-  rectExtent,
   type SceneBox,
   type SceneRect,
   sceneGeometry,
   sceneRects,
   scrollClearOfBottom,
   seenPart,
-  separateCardRects,
-  snapToGrid,
   survivingSelection,
 } from './atlas-canvas.geometry.ts'
 
@@ -74,177 +71,14 @@ export default async () => {
       })
     })
 
-    await describe('rectExtent', async () => {
-      await it('unions a set of rects', async () => {
-        expect(
-          rectExtent([
-            { x: 0, y: 0, w: 10, h: 40 },
-            { x: 30, y: 5, w: 10, h: 10 },
-          ]),
-        ).toStrictEqual({ width: 40, height: 40 })
-      })
-
-      await it('is zero for no rects', async () => {
-        expect(rectExtent([])).toStrictEqual({ width: 0, height: 0 })
-      })
-
-      await it('never reports a negative extent', async () => {
-        expect(rectExtent([{ x: -100, y: -100, w: 16, h: 8 }])).toStrictEqual({ width: 0, height: 0 })
-      })
-
-      await it('measures the atlas world through sceneRects', async () => {
-        // A card dragged past 0 in atlas space counts as the FAR edge
-        // only, so the surface never shrinks below the origin.
-        expect(rectExtent(sceneRects([terrain, project]))).toStrictEqual({ width: 180, height: 44 })
-      })
-    })
-
-    await describe('snapToGrid', async () => {
-      await it('rounds to the nearest step', async () => {
-        expect(snapToGrid(11, 8)).toBe(8)
-        expect(snapToGrid(13, 8)).toBe(16)
-      })
-
-      await it('never lands off the surface', async () => {
-        expect(snapToGrid(-40, 8)).toBe(0)
-      })
-
-      await it('rounds a half-step UP', async () => {
-        expect(snapToGrid(12, 8)).toBe(16)
-      })
-
-      await it('leaves an already-aligned value alone', async () => {
-        expect(snapToGrid(64, 8)).toBe(64)
-      })
-
-      await it('clamps a small negative to the origin rather than -0', async () => {
-        expect(snapToGrid(-1, 8)).toBe(0)
-      })
-    })
-
-    await describe('separateCardRects', async () => {
-      /** Two 40x40 cards overlapping by 10 px horizontally. */
-      const overlapping: SceneRect[] = [
-        { x: 0, y: 0, w: 40, h: 40 },
-        { x: 30, y: 0, w: 40, h: 40 },
-      ]
-
-      const hold = (...floored: boolean[]) => floored.map((one) => ({ floored: one }))
-      const apart = (rects: SceneRect[], floored: boolean) =>
-        separateCardRects(rects, hold(...rects.map(() => floored)), 8).map(({ dx, dy }, index) => ({
-          ...rects[index],
-          x: rects[index].x + dx,
-          y: rects[index].y + dy,
-        }))
-      const overlaps = (rects: SceneRect[]) =>
-        rects.flatMap((a, i) =>
-          rects.flatMap((b, j) =>
-            i < j && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h ? [`${i} on ${j}`] : [],
-          ),
-        )
-
-      await it('leaves cards that already clear each other alone', async () => {
-        const rects: SceneRect[] = [
-          { x: 0, y: 0, w: 40, h: 40 },
-          { x: 50, y: 0, w: 40, h: 40 },
-        ]
-        expect(separateCardRects(rects, hold(true, true))).toStrictEqual([
-          { dx: 0, dy: 0 },
-          { dx: 0, dy: 0 },
-        ])
-      })
-
-      await it('pushes the later card out along the shallower axis', async () => {
-        expect(separateCardRects(overlapping, hold(true, true))).toStrictEqual([
-          { dx: 0, dy: 0 },
-          { dx: 10, dy: 0 },
-        ])
-      })
-
-      await it('opens the asked-for gap on top of the overlap', async () => {
-        expect(separateCardRects(overlapping, hold(true, true), 8)[1]).toStrictEqual({ dx: 18, dy: 0 })
-      })
-
-      await it('never moves a card drawn at its true scale', async () => {
-        // The atlas is an arrangement the user made: only a card the
-        // minimum-size floor enlarged may be pushed aside.
-        expect(separateCardRects(overlapping, hold(false, false))).toStrictEqual([
-          { dx: 0, dy: 0 },
-          { dx: 0, dy: 0 },
-        ])
-      })
-
-      await it('moves the one card that may when the other may not', async () => {
-        expect(separateCardRects(overlapping, hold(true, false))).toStrictEqual([
-          { dx: -10, dy: 0 },
-          { dx: 0, dy: 0 },
-        ])
-      })
-
-      await it('pushes vertically when that is the shorter way out', async () => {
-        const rects: SceneRect[] = [
-          { x: 0, y: 0, w: 40, h: 40 },
-          { x: 2, y: 36, w: 40, h: 40 },
-        ]
-        expect(separateCardRects(rects, hold(true, true))).toStrictEqual([
-          { dx: 0, dy: 0 },
-          { dx: 0, dy: 4 },
-        ])
-      })
-
-      await it('separates a stack of three in one result', async () => {
-        const rects: SceneRect[] = [
-          { x: 0, y: 0, w: 40, h: 40 },
-          { x: 10, y: 0, w: 40, h: 40 },
-          { x: 20, y: 0, w: 40, h: 40 },
-        ]
-        expect(overlaps(apart(rects, true))).toStrictEqual([])
-      })
-
-      await it('ignores a degenerate rect instead of dividing by it', async () => {
-        const rects: SceneRect[] = [
-          { x: 0, y: 0, w: 0, h: 0 },
-          { x: 0, y: 0, w: 40, h: 40 },
-        ]
-        expect(separateCardRects(rects, hold(true, true))).toStrictEqual([
-          { dx: 0, dy: 0 },
-          { dx: 0, dy: 0 },
-        ])
-      })
-
-      await it('never lets one card lie on another, wherever they push each other', async () => {
-        // A phone, all maps in view: the last one lay across the third after six rounds of pushing.
-        const world = [
-          { x: 12, y: 0, w: 88, h: 88 },
-          { x: 60, y: 3, w: 76, h: 88 },
-          { x: 116, y: 3, w: 76, h: 88 },
-          { x: 2, y: 41, w: 90, h: 88 },
-          { x: 58, y: 40, w: 90, h: 88 },
-          { x: 116, y: 40, w: 90, h: 88 },
-        ]
-        const placed = apart(world, true)
-        expect(overlaps(placed)).toStrictEqual([])
-      })
-
-      await it('lets the others go out of the way of one that somebody placed', async () => {
-        const holds = [{ floored: true }, { floored: true, placed: true }]
-        expect(separateCardRects(overlapping, holds)).toStrictEqual([
-          { dx: -10, dy: 0 },
-          { dx: 0, dy: 0 },
-        ])
-      })
-
+    await describe('nearestFreePlace', async () => {
       await it('takes a card to the nearest free place, aslant too, and not a long way along one side', async () => {
         const wall = [0, 1, 2, 3].map((i) => ({ x: i * 100, y: 0, w: 100, h: 40 }))
-        const beside = { x: 400, y: -30, w: 100, h: 40 }
-        const rects = [...wall, beside, { x: 390, y: 5, w: 100, h: 40 }]
-        const [shift] = separateCardRects(rects, hold(false, false, false, false, false, true)).slice(-1)
-        expect(shift).toStrictEqual({ dx: 10, dy: 5 })
-      })
-
-      await it('returns one shift per input, in input order', async () => {
-        expect(separateCardRects([], []).length).toBe(0)
-        expect(separateCardRects(overlapping, hold(true, true)).length).toBe(2)
+        const others = [...wall, { x: 400, y: -30, w: 100, h: 40 }]
+        const min = { x: -Infinity, y: -Infinity }
+        expect(nearestFreePlace({ w: 100, h: 40 }, { x: 440, y: 25 }, others, { gap: 0, min })).toStrictEqual({
+          ...{ x: 400, y: 10, w: 100, h: 40 },
+        })
       })
     })
 

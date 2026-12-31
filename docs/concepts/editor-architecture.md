@@ -252,6 +252,18 @@ A map has its picture on the cards of World, in lists (`mapPicture`) and in dial
 
 The picture of a whole game, on the start page and in the lists of games, is its title picture (`startup.title.image`, `map-preview.title.ts`); a game without one, or whose file cannot be read, is shown by a map (`map-preview.picture.ts`). A title picture fills its card, cut left and right alike and more above than below, where people stand; a map is always shown whole (`destRect`).
 
+### Where World draws the maps
+
+Every map is drawn whole and in its true proportion to the others. The places saved with a game (`MapData.editorData.atlasX/Y`) leave wide gaps, so the maps are drawn a number of times closer together than they are saved (`closeness` in `atlas-layout.ts`). What is saved stays as it is.
+
+- **The closest pair decides** how close all may come, and every map keeps its place among the others. Where one pair is much tighter than most, what is usual among the maps decides, and there the smaller map steps aside (`layMaps`): one nobody placed first, then the smaller of two.
+- **It follows from the world alone**, never from the window or the zoom: so everybody sees the same, and a zoom only has to scale. It is worked out when a world is opened and kept as long as it is open, or one map that is moved would make all the others move. Opened again, a game whose maps were moved may lie a little closer together or farther apart; who lies where stays.
+- **A map stays where it is let go**, or goes to the nearest free place where it is let go on another one (`droppedAt`). The place that is saved counts from where the map was seen. It may be left of or above all others.
+- **A game opens** with its whole world, or, where one would not know the maps again (64 px for the shorter side of a map of middling size, 52 on a phone), with the start map and what lies around it (`startZoom`, `viewOfStart`). "Fit" always shows all. Until somebody zooms or scrolls, that follows the size of the window; after that its middle stays. The camera is remembered as a place among the maps, so it means the same in another window.
+- **One can look past the last map** on every side (`ROOM` in `atlas-camera.ts`), so none has to stay under a bar or a button. `AtlasCanvas.moving` says while a finger, the wheel or a pinch moves the view, for bars that step back meanwhile; what the canvas does by itself does not count.
+- **A name is left out where it has no room** (`namesWithRoom`), and is a tooltip then; the start map and maps with friends on them come first, then larger ones. The card is no larger than what is seen of it, so a tap never reaches the map beside it.
+- **From afar a small map grows** about its middle until a finger hits it (30 px), as far as nothing is in its way (`withinReach`). That is the one thing that is not in proportion.
+
 ### A stroke in progress
 
 While a finger draws, the canvas shows tiles that no command stands for yet (`StrokeSession`). Whatever else happens then must neither lose them nor count them as somebody else's step. One rule, in `services/open-stroke.ts`:

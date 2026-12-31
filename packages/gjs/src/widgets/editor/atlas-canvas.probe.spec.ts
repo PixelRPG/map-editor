@@ -52,6 +52,63 @@ export default async () => {
       expect(probe.newMapInAWorld({ x: 160, y: 110 }, 1).isClear).toBe(true)
     })
 
+    await it('leaves a map where the finger lets go of it, and all others where they are', async () => {
+      for (const id of ['4', 'aside', '0']) {
+        for (const zoom of [1, 3]) {
+          const { off, others, saved } = probe.dragInAWindow(id, [800, 500], [-200 * zoom, 12 * zoom], zoom)
+          expect(saved.length).toBe(2)
+          expect([id, zoom, off < 1.5]).toStrictEqual([id, zoom, true])
+          expect([id, zoom, others < 1.5]).toStrictEqual([id, zoom, true])
+        }
+      }
+    })
+
+    await it('saves the same place from every window', async () => {
+      const wide = probe.dragInAWindow('4', [1000, 700], [-400, 30], 2).saved
+      expect(probe.dragInAWindow('4', [360, 600], [-400, 30], 2).saved).toStrictEqual(wide)
+    })
+
+    await it('does not move what one sees when a friend adds or moves a map', async () => {
+      const moved = probe.viewWhileAFriendWorks()
+      expect(moved.map((px) => px < 1.5)).toStrictEqual([true, true, true])
+    })
+
+    await it('keeps what is under the fingers there in every step of a pinch', async () => {
+      expect(probe.driftOfAPinch() < 1.5).toBe(true)
+    })
+
+    await it('shows the same place again in a window of another size', async () => {
+      // The names of the first window reached a little further.
+      expect(probe.cameraInAnotherWindow() < 12).toBe(true)
+    })
+
+    await it('stays at the start until somebody scrolls, and then where they are, in every window', async () => {
+      const { framed, kept } = probe.framedUntilSomebodyScrolls()
+      expect(framed).toStrictEqual([true, true, false])
+      expect(kept < 1.5).toBe(true)
+    })
+
+    await it('says when somebody moves the view, and not when it moves by itself', async () => {
+      const said = { itself: false, tap: false, pan: true, held: true, rest: true }
+      expect(probe.movesSaid()).toStrictEqual(said)
+    })
+
+    await it('opens at its start also when it is hidden and shown again meanwhile', async () => {
+      const { zoom, ready, isFramed } = probe.startOfAWorldHiddenAtOnce()
+      expect(zoom === 1).toBe(false)
+      expect({ ready, isFramed }).toStrictEqual({ ready: [false, true], isFramed: true })
+    })
+
+    await it('leaves out a name that has no room, and says it otherwise', async () => {
+      const { hidden, answer, named, near } = probe.mapWithoutRoomForItsName()
+      expect(hidden > 0 && named > 0 && near).toBe(true)
+      expect(answer).toStrictEqual(answer.map(() => ({ above: 0, says: true })))
+    })
+
+    await it('names the far end of a line at the edge only for the map that is chosen', async () => {
+      expect(probe.chipsAtTheEdge()).toStrictEqual([false, true])
+    })
+
     await it('lifts the lowest card above a bar, and does not move when that comes or goes', async () => {
       // More than the free edge around the world.
       expect(probe.lowestCardAndABar(240)).toStrictEqual({ comes: 0, goes: 0, free: 240, picked: 240 })

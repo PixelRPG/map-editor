@@ -10,7 +10,7 @@
   padding: 0;
   border: none;
   box-shadow: none;
-  border-radius: 10px;
+  border-radius: 2px;
   min-width: 0;
   min-height: 0;
   background: none;
@@ -18,10 +18,6 @@
 
 .scene-card .scene-card-title {
   padding: 0 2px;
-}
-
-/* Many maps from afar (`isSeenFromAfar`): each stays nearer to its place. */
-.far .scene-card-title {
   font-size: 0.8em;
 }
 
@@ -29,11 +25,9 @@
   color: @accent_color;
 }
 
-/* Subtle frame around the preview only — no filled header bar. */
+/* A thin line around the whole map: round corners or a border would cut off some of it. */
 .scene-card .scene-card-frame {
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, currentColor var(--border-opacity), transparent);
-  background-color: alpha(@card_bg_color, 0.4);
+  box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent);
 }
 
 .scene-card.selected .scene-card-frame {

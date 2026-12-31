@@ -40,13 +40,17 @@ const ACCENT_FALLBACK = '#3584e4'
 const BROKEN_FALLBACK = '#e01b24'
 
 const STROKE_WIDTH = 2
+/** A line nobody asked about: the maps are what one looks at. */
+const STROKE_WIDTH_QUIET = 1.25
 const STROKE_DASH: [number, number] = [6, 4]
 
-/** Opacity of the lines of a card that is neither selected nor hovered. */
-const OPACITY_DIMMED = 0.35
-/** Opacity when nothing on the atlas is selected or hovered. */
-const OPACITY_NORMAL = 0.85
-/** Opacity of the selected card's lines, and of a hovered one. */
+/** Opacity of the lines beside a map that is chosen, or a line that is hovered. */
+const OPACITY_DIMMED = 0.2
+/** Opacity when nothing on the atlas is chosen or hovered. */
+const OPACITY_QUIET = 0.5
+/** Opacity of a door that goes nowhere as long as nothing is chosen: somebody has to mend it. */
+const OPACITY_BROKEN = 0.85
+/** Opacity of the chosen map's lines, and of a hovered one. */
 const OPACITY_FOCUSED = 1
 
 /**
@@ -70,6 +74,10 @@ const ARRIVAL_RING_RADIUS = 5
 const ARRIVAL_CORE_RADIUS = 3.2
 
 const ARROW_SIZE = 9
+
+/** The end of a quiet line, at a door and where the hero arrives. */
+const QUIET_END_RADIUS = 2.5
+const ARROW_SIZE_QUIET = 6
 
 /**
  * The drag handle on every door of the SELECTED map — the expert path of
@@ -119,6 +127,21 @@ interface DrawnConnection {
   farMapId: string | null
 }
 
+/** What all lines of one frame are drawn with. */
+interface LinePaint {
+  strokes: Record<'strong' | 'quiet', { solid: Gsk.Stroke; dashed: Gsk.Stroke }>
+  accent: Gdk.RGBA
+  broken: Gdk.RGBA
+  white: Gdk.RGBA
+}
+
+function strokesOf(width: number): { solid: Gsk.Stroke; dashed: Gsk.Stroke } {
+  const [solid, dashed] = [new Gsk.Stroke(width), new Gsk.Stroke(width)]
+  for (const stroke of [solid, dashed]) stroke.set_line_cap(Gsk.LineCap.ROUND)
+  dashed.set_dash(STROKE_DASH)
+  return { solid, dashed }
+}
+
 /** An edge chip from the last frame, for {@link TeleportOverlay.chipAt}. */
 interface EdgeChip {
   rect: SceneRect
@@ -150,10 +173,14 @@ export interface ConnectDrag {
  *   with a "!" — there is no far end to reach.
  *
  * Both ends sit on the door's own tile of the whole-map card, and
- * several lines between the same two cards fan apart. Names are shown
- * on demand only: for the selected card's lines and for a hovered one.
- * A line whose far end is off-screen stops at the viewport edge in a
- * "→ Name" chip the host turns into a pan.
+ * several lines between the same two cards fan apart.
+ *
+ * A line is thin and pale until somebody asks about it, so that the maps
+ * are what one sees: choosing a map makes its lines strong, hovering a
+ * line that one. Only strong lines have door glyphs and a name, and a
+ * strong line whose far end is off-screen stops at the viewport edge in
+ * a "→ Name" chip the host turns into a pan. A door that goes nowhere is
+ * never quiet.
  *
  * All drawing happens in `vfunc_snapshot` — no SVG, no Cairo offscreen.
  * The curve, fan, clip and hit-test maths is pure in
@@ -397,22 +424,21 @@ export class TeleportOverlay extends Gtk.Widget {
     const white = new Gdk.RGBA()
     white.parse('#ffffff')
 
-    const solid = new Gsk.Stroke(STROKE_WIDTH)
-    solid.set_line_cap(Gsk.LineCap.ROUND)
-    const dashed = new Gsk.Stroke(STROKE_WIDTH)
-    dashed.set_dash(STROKE_DASH)
-    dashed.set_line_cap(Gsk.LineCap.ROUND)
-
+    const strokes = { strong: strokesOf(STROKE_WIDTH), quiet: strokesOf(STROKE_WIDTH_QUIET) }
     this._chips = []
     this._labels = []
-    this._layout.forEach((drawn, index) => {
-      if (!this._isVisible(drawn)) return
-      this._drawConnection(snapshot, drawn, index, { solid, dashed, accent, broken, white })
-    })
+    const paint = { strokes, accent, broken, white }
+    const shown = this._layout.map((drawn, index) => ({ drawn, isStrong: this._isFocused(drawn.connection, index) }))
+    // The strong ones last, so that no pale line crosses them.
+    for (const wanted of [false, true]) {
+      for (const { drawn, isStrong } of shown) {
+        if (isStrong === wanted && this._isVisible(drawn)) this._drawConnection(snapshot, drawn, isStrong, paint)
+      }
+    }
 
     // Last, so the thing being dragged and the things that can be
     // grabbed are never hidden under a line that merely passes over.
-    if (this._connect) this._drawConnectDrag(snapshot, this._connect, dashed, accent, white)
+    if (this._connect) this._drawConnectDrag(snapshot, this._connect, strokes.strong.dashed, accent, white)
     this._drawHandles(snapshot, accent, white)
   }
 
@@ -499,43 +525,52 @@ export class TeleportOverlay extends Gtk.Widget {
     return this._selectedId !== null && connectionTouches(drawn.connection, this._selectedId)
   }
 
-  private _drawConnection(
-    snapshot: Gtk.Snapshot,
-    drawn: DrawnConnection,
-    index: number,
-    paint: { solid: Gsk.Stroke; dashed: Gsk.Stroke; accent: Gdk.RGBA; broken: Gdk.RGBA; white: Gdk.RGBA },
-  ): void {
+  private _drawConnection(snapshot: Gtk.Snapshot, drawn: DrawnConnection, isStrong: boolean, paint: LinePaint): void {
     const { connection, a, control, b } = drawn
     const isBroken = connection.kind === 'broken'
     const colour = isBroken ? paint.broken : paint.accent
-    const focused = this._isFocused(connection, index)
+    const isFull = isStrong || isBroken
+    const strokes = paint.strokes[isFull ? 'strong' : 'quiet']
 
-    snapshot.push_opacity(this._opacityFor(focused))
+    snapshot.push_opacity(this._opacityFor(isStrong, isBroken))
 
     const builder = new Gsk.PathBuilder()
     builder.move_to(a.x, a.y)
     builder.quad_to(control.x, control.y, b.x, b.y)
     // Solid = you can come back. Dashed = one way only. The shape says
     // it, so the meaning survives a colour-blind reading.
-    snapshot.push_stroke(builder.to_path(), connection.kind === 'one-way' ? paint.dashed : paint.solid)
+    snapshot.push_stroke(builder.to_path(), connection.kind === 'one-way' ? strokes.dashed : strokes.solid)
     snapshot.append_color(colour, this._coverRect())
     snapshot.pop()
 
-    this._drawDoorGlyph(snapshot, a, colour, paint.white)
-    if (isBroken) {
-      this._drawBrokenBadge(snapshot, b, paint.broken, paint.white)
-    } else if (connection.kind === 'pair') {
-      this._drawDoorGlyph(snapshot, b, colour, paint.white)
-    } else {
-      this._drawDisc(snapshot, b.x, b.y, ARRIVAL_RING_RADIUS, colour)
-      this._drawDisc(snapshot, b.x, b.y, ARRIVAL_CORE_RADIUS, paint.white)
-      this._drawArrowhead(snapshot, control, b, colour)
+    if (isFull) this._drawEnds(snapshot, drawn, colour, paint.white)
+    else this._drawQuietEnds(snapshot, drawn, colour)
+    if (isStrong) {
+      this._drawNamePill(snapshot, drawn, colour, paint.white)
+      this._drawEdgeChip(snapshot, drawn, colour, paint.white)
     }
 
-    if (focused) this._drawNamePill(snapshot, drawn, colour, paint.white)
-    this._drawEdgeChip(snapshot, drawn, colour, paint.white)
-
     snapshot.pop()
+  }
+
+  private _drawEnds(snapshot: Gtk.Snapshot, drawn: DrawnConnection, colour: Gdk.RGBA, white: Gdk.RGBA): void {
+    const { connection, a, control, b } = drawn
+    this._drawDoorGlyph(snapshot, a, colour, white)
+    if (connection.kind === 'broken') {
+      this._drawBrokenBadge(snapshot, b, colour, white)
+    } else if (connection.kind === 'pair') {
+      this._drawDoorGlyph(snapshot, b, colour, white)
+    } else {
+      this._drawDisc(snapshot, b.x, b.y, ARRIVAL_RING_RADIUS, colour)
+      this._drawDisc(snapshot, b.x, b.y, ARRIVAL_CORE_RADIUS, white)
+      this._drawArrowhead(snapshot, control, b, ARROW_SIZE, colour)
+    }
+  }
+
+  private _drawQuietEnds(snapshot: Gtk.Snapshot, { connection, a, control, b }: DrawnConnection, colour: Gdk.RGBA) {
+    this._drawDisc(snapshot, a.x, a.y, QUIET_END_RADIUS, colour)
+    if (connection.kind === 'one-way') this._drawArrowhead(snapshot, control, b, ARROW_SIZE_QUIET, colour)
+    else this._drawDisc(snapshot, b.x, b.y, QUIET_END_RADIUS, colour)
   }
 
   /** Whether a line stands out and has its name. One whose menu is open does so alone. */
@@ -544,10 +579,10 @@ export class TeleportOverlay extends Gtk.Widget {
     return this._hovered === index || (this._selectedId !== null && connectionTouches(connection, this._selectedId))
   }
 
-  private _opacityFor(focused: boolean): number {
-    if (focused) return OPACITY_FOCUSED
-    const anyFocus = this._selectedId !== null || this._hovered !== null || this._pressed !== null
-    return anyFocus ? OPACITY_DIMMED : OPACITY_NORMAL
+  private _opacityFor(isStrong: boolean, isBroken: boolean): number {
+    if (isStrong) return OPACITY_FOCUSED
+    if (this._selectedId !== null || this._hovered !== null || this._pressed !== null) return OPACITY_DIMMED
+    return isBroken ? OPACITY_BROKEN : OPACITY_QUIET
   }
 
   /**
@@ -739,8 +774,13 @@ export class TeleportOverlay extends Gtk.Widget {
    * `from → tip`. Sits at the arrival end of a one-way line, which is
    * the only place direction has to be read off the line itself.
    */
-  private _drawArrowhead(snapshot: Gtk.Snapshot, from: OverlayPoint, tip: OverlayPoint, color: Gdk.RGBA): void {
-    const size = ARROW_SIZE
+  private _drawArrowhead(
+    snapshot: Gtk.Snapshot,
+    from: OverlayPoint,
+    tip: OverlayPoint,
+    size: number,
+    color: Gdk.RGBA,
+  ): void {
     const [apex, left, right] = arrowheadPoints(from, tip, size)
     const builder = new Gsk.PathBuilder()
     builder.move_to(apex.x, apex.y)

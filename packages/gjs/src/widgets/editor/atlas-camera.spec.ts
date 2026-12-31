@@ -4,298 +4,193 @@ import type { SceneRect } from './atlas-canvas.geometry.ts'
 import {
   ATLAS_ZOOM_MAX,
   ATLAS_ZOOM_MIN,
-  CARD_MIN_SHORT_SIDE,
-  cardFloorAt,
-  cardPixelSize,
-  centeredScroll,
+  boundsOf,
   clampAtlasZoom,
-  drawnExtent,
   drawnRects,
   fitZoom,
-  isCardFloored,
-  isSeenFromAfar,
-  surfacePadding,
+  settled,
+  startZoom,
+  surfaceAround,
+  viewAround,
+  viewOfAll,
+  viewOfStart,
+  withinReach,
   worldFitsViewport,
-  zoomAroundPointer,
+  zoomedView,
 } from './atlas-camera.ts'
 
-/** A large overworld: 176x148 tiles at 2 atlas px per tile. */
-const overworld: SceneRect = { x: 20, y: 20, w: 352, h: 296 }
+const rect = (x: number, y: number, w: number, h: number): SceneRect => ({ x, y, w, h })
 
-/** A single 11x11 room — small enough to hit the minimum card size. */
-const room: SceneRect = { x: 380, y: 20, w: 22, h: 22 }
+const DESKTOP = { w: 1280, h: 720 }
+const PHONE = { w: 360, h: 640 }
+
+/** Three fields and three rooms, wider than high. */
+const world = [
+  rect(0, 0, 64, 48),
+  rect(90, 0, 24, 18),
+  rect(130, 0, 60, 48),
+  rect(0, 70, 68, 52),
+  rect(90, 70, 20, 16),
+  rect(130, 70, 80, 60),
+]
 
 export default async () => {
   await describe('atlas-camera', async () => {
-    await describe('clampAtlasZoom', async () => {
-      await it('passes a zoom inside the range through', async () => {
-        expect(clampAtlasZoom(1.5)).toBe(1.5)
-      })
-
-      await it('clamps both ends', async () => {
-        expect(clampAtlasZoom(0.01)).toBe(ATLAS_ZOOM_MIN)
-        expect(clampAtlasZoom(99)).toBe(ATLAS_ZOOM_MAX)
-      })
-
-      await it('keeps the bounds themselves', async () => {
-        expect(clampAtlasZoom(ATLAS_ZOOM_MIN)).toBe(ATLAS_ZOOM_MIN)
-        expect(clampAtlasZoom(ATLAS_ZOOM_MAX)).toBe(ATLAS_ZOOM_MAX)
-      })
-
-      await it('clamps a zero, negative or non-finite zoom to the minimum', async () => {
-        expect(clampAtlasZoom(0)).toBe(ATLAS_ZOOM_MIN)
-        expect(clampAtlasZoom(-3)).toBe(ATLAS_ZOOM_MIN)
-        expect(clampAtlasZoom(Number.NaN)).toBe(ATLAS_ZOOM_MIN)
-      })
-    })
-
-    await describe('cardPixelSize', async () => {
-      await it('scales a large map by the zoom alone', async () => {
-        expect(cardPixelSize(overworld, 1, CARD_MIN_SHORT_SIDE)).toStrictEqual({ w: 352, h: 296 })
-        expect(cardPixelSize(overworld, 0.5, CARD_MIN_SHORT_SIDE)).toStrictEqual({ w: 176, h: 148 })
-      })
-
-      await it('rounds to whole pixels', async () => {
-        expect(cardPixelSize({ w: 22, h: 22 }, 0.37, 1)).toStrictEqual({ w: 8, h: 8 })
-      })
-
-      await it('floors a small map at the minimum short side', async () => {
-        expect(cardPixelSize(room, 1, CARD_MIN_SHORT_SIDE)).toStrictEqual({ w: 64, h: 64 })
-      })
-
-      await it('keeps the aspect ratio when flooring', async () => {
-        // 40x20 atlas px at zoom 1: the short side triples to 60, so
-        // the long side triples too rather than being letterboxed.
-        expect(cardPixelSize({ w: 40, h: 20 }, 1, 60)).toStrictEqual({ w: 120, h: 60 })
-      })
-
-      await it('leaves a card exactly on the floor alone', async () => {
-        expect(cardPixelSize({ w: 64, h: 128 }, 1, 64)).toStrictEqual({ w: 64, h: 128 })
-      })
-
-      await it('is empty for a degenerate map', async () => {
-        expect(cardPixelSize({ w: 0, h: 40 }, 1, 64)).toStrictEqual({ w: 0, h: 0 })
-        expect(cardPixelSize({ w: 40, h: 40 }, 0, 64)).toStrictEqual({ w: 0, h: 0 })
-      })
+    await it('keeps a zoom inside its range, also one that is no number', async () => {
+      expect(clampAtlasZoom(0.75)).toBe(0.75)
+      expect([clampAtlasZoom(0), clampAtlasZoom(99)]).toStrictEqual([ATLAS_ZOOM_MIN, ATLAS_ZOOM_MAX])
+      expect(clampAtlasZoom(Number.NaN)).toBe(ATLAS_ZOOM_MIN)
     })
 
     await describe('drawnRects', async () => {
-      await it('scales positions and sizes by the zoom', async () => {
-        expect(drawnRects([overworld], 0.5, CARD_MIN_SHORT_SIDE)).toStrictEqual([{ x: 10, y: 10, w: 176, h: 148 }])
+      await it('scales every map alike, in whole px and in the order they came', async () => {
+        expect(drawnRects(world.slice(0, 2), 1.5)).toStrictEqual([rect(0, 0, 96, 72), rect(135, 0, 36, 27)])
       })
 
-      await it('offsets every card by the surface origin', async () => {
-        expect(drawnRects([overworld], 1, CARD_MIN_SHORT_SIDE, { x: 100, y: 40 })).toStrictEqual([
-          { x: 120, y: 60, w: 352, h: 296 },
-        ])
-      })
-
-      await it('anchors a floored card at its top-left corner', async () => {
-        // The room grows right and down from its own position, so it
-        // never reaches back past the surface origin.
-        expect(drawnRects([room], 0.5, CARD_MIN_SHORT_SIDE)).toStrictEqual([{ x: 190, y: 10, w: 64, h: 64 }])
-      })
-
-      await it('preserves scene order', async () => {
-        expect(drawnRects([room, overworld], 1, CARD_MIN_SHORT_SIDE).map((r) => r.x)).toStrictEqual([380, 20])
-      })
-
-      await it('is empty for an empty world', async () => {
-        expect(drawnRects([], 1, CARD_MIN_SHORT_SIDE)).toStrictEqual([])
+      await it('draws a map without tiles as nothing', async () => {
+        expect(drawnRects([rect(5, 5, 0, 20)], 2)[0]).toStrictEqual(rect(10, 10, 0, 0))
       })
     })
 
-    await describe('drawnExtent', async () => {
-      await it('measures the drawn world including the minimum card size', async () => {
-        // The room would end at 201 px scaled, but its floored 64 px
-        // body pushes the drawn world out to 254.
-        expect(drawnExtent([overworld, room], 0.5, CARD_MIN_SHORT_SIDE)).toStrictEqual({ width: 254, height: 158 })
+    await describe('withinReach', async () => {
+      await it('leaves a map alone that a finger hits', async () => {
+        const cards = [rect(0, 0, 40, 30), rect(100, 0, 300, 200)]
+        expect(withinReach(cards)).toStrictEqual(cards)
       })
 
-      await it('is the plain scaled extent when nothing hits the floor', async () => {
-        expect(drawnExtent([overworld], 1, CARD_MIN_SHORT_SIDE)).toStrictEqual({ width: 372, height: 316 })
+      await it('lets a small one grow about its middle, in its own proportions', async () => {
+        expect(withinReach([rect(100, 100, 20, 10)])).toStrictEqual([rect(80, 90, 60, 30)])
+      })
+
+      await it('lets it grow only as far as nothing is in its way', async () => {
+        const [grown, other] = withinReach([rect(0, 0, 15, 15), rect(23, 0, 60, 60)])
+        expect(grown.w > 15 && grown.w < 30).toBe(true)
+        expect(grown.x + grown.w + 4 <= other.x).toBe(true)
+        expect(withinReach([rect(0, 0, 15, 15), rect(19, 0, 60, 60)])[0]).toStrictEqual(rect(0, 0, 15, 15))
       })
     })
 
     await describe('worldFitsViewport', async () => {
-      // Surface coords, i.e. already offset by the surface padding —
-      // the bounding box spans 500 x 300 from (200, 100).
-      const spread: SceneRect[] = [
-        { x: 200, y: 100, w: 300, h: 200 },
-        { x: 600, y: 180, w: 100, h: 220 },
-      ]
+      const world = [rect(1000, 1000, 100, 100), rect(1200, 1000, 100, 80)]
 
       await it('measures the cards, not their distance from the origin', async () => {
-        // Naively measuring to the origin would make this 700 x 400 and
-        // report "does not fit" — the padding alone would decide it.
-        expect(worldFitsViewport(spread, { w: 520, h: 320 })).toBe(true)
+        expect(worldFitsViewport(world, { w: 300, h: 100 })).toBe(true)
+        expect(worldFitsViewport(world, { w: 299, h: 100 })).toBe(false)
+        expect(worldFitsViewport(world, { w: 300, h: 99 })).toBe(false)
       })
 
-      await it('does not fit when the bounding box is wider than the viewport', async () => {
-        expect(worldFitsViewport(spread, { w: 480, h: 320 })).toBe(false)
-      })
-
-      await it('does not fit when the bounding box is taller than the viewport', async () => {
-        expect(worldFitsViewport(spread, { w: 520, h: 280 })).toBe(false)
-      })
-
-      await it('fits exactly at the viewport size', async () => {
-        expect(worldFitsViewport(spread, { w: 500, h: 300 })).toBe(true)
-      })
-
-      await it('ignores cards with no drawn size', async () => {
-        expect(worldFitsViewport([...spread, { x: 0, y: 0, w: 0, h: 0 }], { w: 520, h: 320 })).toBe(true)
-      })
-
-      await it('counts an empty world as fitting', async () => {
-        expect(worldFitsViewport([], { w: 10, h: 10 })).toBe(true)
+      await it('ignores cards with no drawn size, and counts an empty world as fitting', async () => {
+        expect(worldFitsViewport([...world, rect(0, 0, 0, 0)], { w: 300, h: 100 })).toBe(true)
+        expect(worldFitsViewport([], { w: 0, h: 0 })).toBe(true)
       })
     })
 
-    await describe('fitZoom', async () => {
-      await it('fits a single map into the viewport', async () => {
-        // Extent 372x316 atlas px, 800x600 viewport minus 2x24 margin.
-        const zoom = fitZoom({ w: 800, h: 600 }, [overworld], 24, CARD_MIN_SHORT_SIDE)
-        const drawn = drawnExtent([overworld], zoom, CARD_MIN_SHORT_SIDE)
-        expect(drawn.width <= 752).toBe(true)
-        expect(drawn.height <= 552).toBe(true)
-        expect(zoom > 1.7).toBe(true)
+    await describe('the whole world', async () => {
+      await it('is as large as the window allows, with room for the header and the names', async () => {
+        for (const page of [{ w: 900, h: 500 }, PHONE]) {
+          const cards = drawnRects(world, fitZoom(world, page))
+          const { w, h } = boundsOf(cards)
+          expect(w <= page.w - 47 && h <= page.h - 115).toBe(true)
+          expect(w > page.w - 50 || h > page.h - 118).toBe(true)
+        }
       })
 
-      await it('leaves room for a floored small map', async () => {
-        const rects = [overworld, room]
-        const zoom = fitZoom({ w: 400, h: 400 }, rects, 12, CARD_MIN_SHORT_SIDE)
-        const drawn = drawnExtent(rects, zoom, CARD_MIN_SHORT_SIDE)
-        expect(drawn.width <= 376).toBe(true)
-        expect(drawn.height <= 376).toBe(true)
+      await it('does not depend on where the world lies', async () => {
+        const moved = world.map((one) => ({ ...one, x: one.x - 500, y: one.y + 900 }))
+        expect(fitZoom(moved, PHONE)).toBe(fitZoom(world, PHONE))
       })
 
-      await it('fits a world of many small maps, whose cards shrink with it', async () => {
-        const rooms = Array.from({ length: 30 }, (_, i) => ({ ...room, x: (i % 6) * 60, y: Math.floor(i / 6) * 60 }))
-        const zoom = fitZoom({ w: 344, h: 500 }, rooms, 12, CARD_MIN_SHORT_SIDE)
-        const drawn = drawnExtent(rooms, zoom, cardFloorAt(zoom, CARD_MIN_SHORT_SIDE))
-        expect(drawn.width <= 320).toBe(true)
-        // Not below what one can still see and tap.
-        expect(cardFloorAt(ATLAS_ZOOM_MIN, CARD_MIN_SHORT_SIDE)).toBe(22)
-        expect(cardFloorAt(1, CARD_MIN_SHORT_SIDE)).toBe(CARD_MIN_SHORT_SIDE)
+      await it('stays in the range of the camera, also without a map or a window', async () => {
+        expect(fitZoom([rect(0, 0, 9e5, 9e5)], DESKTOP)).toBe(ATLAS_ZOOM_MIN)
+        expect(fitZoom([rect(0, 0, 4, 4)], DESKTOP)).toBe(ATLAS_ZOOM_MAX)
+        expect(fitZoom([], DESKTOP)).toBe(1)
+        expect(fitZoom(world, { w: 0, h: 0 })).toBe(ATLAS_ZOOM_MIN)
       })
 
-      await it('makes the names small among many maps from afar, never in a small world', async () => {
-        expect(isSeenFromAfar(0.2, 30)).toBe(true)
-        expect(isSeenFromAfar(0.2, 5)).toBe(false)
-        expect(isSeenFromAfar(1, 30)).toBe(false)
-      })
-
-      await it('never exceeds the zoom range', async () => {
-        expect(fitZoom({ w: 8000, h: 8000 }, [overworld], 0, CARD_MIN_SHORT_SIDE)).toBe(ATLAS_ZOOM_MAX)
-        expect(fitZoom({ w: 100, h: 100 }, [{ x: 0, y: 0, w: 40000, h: 40000 }], 0, CARD_MIN_SHORT_SIDE)).toBe(
-          ATLAS_ZOOM_MIN,
-        )
-      })
-
-      await it('falls back to 100 % for an empty world', async () => {
-        expect(fitZoom({ w: 800, h: 600 }, [], 24, CARD_MIN_SHORT_SIDE)).toBe(1)
-      })
-
-      await it('survives a viewport smaller than its own margins', async () => {
-        // Pre-allocation / tiny window: the available size floors at 1
-        // instead of going negative and inverting the fit.
-        expect(fitZoom({ w: 10, h: 10 }, [overworld], 24, CARD_MIN_SHORT_SIDE)).toBe(ATLAS_ZOOM_MIN)
+      await it('is in the middle of the window, or begins below the header where it is too high', async () => {
+        expect(viewOfAll([rect(100, 100, 200, 100)], { w: 400, h: 300 })).toStrictEqual(rect(0, 0, 400, 300))
+        expect(viewOfAll([rect(0, 0, 200, 5000)], { w: 400, h: 300 }).y).toBe(-48)
       })
     })
 
-    await describe('zoomAroundPointer', async () => {
-      await it('keeps the surface point under the pointer', async () => {
-        // Surface x 300 sits 100 px into the viewport at zoom 1; at
-        // zoom 2 it is at 600, so the scroll offset has to be 500.
-        expect(zoomAroundPointer(200, 100, 1, 2)).toBe(500)
+    await describe('what a game opens with', async () => {
+      await it('is the whole world where one knows the maps by it', async () => {
+        expect(startZoom(world, DESKTOP)).toBe(fitZoom(world, DESKTOP))
       })
 
-      await it('is a no-op for an unchanged zoom', async () => {
-        expect(zoomAroundPointer(200, 100, 2, 2)).toBe(200)
+      await it('is closer where they would be too small, on a phone a little less', async () => {
+        // The map of middling size has a shorter side of 48.
+        const large = [...world, ...world.map((one) => ({ ...one, y: one.y + 5000 }))]
+        expect(startZoom(large, DESKTOP)).toBe(64 / 48)
+        expect(startZoom(large, PHONE, true)).toBe(52 / 48)
       })
 
-      await it('never returns a negative offset', async () => {
-        expect(zoomAroundPointer(20, 100, 2, 0.5)).toBe(0)
+      await it('has the start in the middle, but not the empty edge of the world', async () => {
+        const cards = world.map((one) => rect(one.x * 4, one.y * 4, one.w * 4, one.h * 4))
+        const page = { w: 400, h: 300 }
+        const atCorner = viewOfStart(cards, cards[0], page)
+        expect([atCorner.x, atCorner.y]).toStrictEqual([-24, -48])
+        const atSide = viewOfStart(cards, cards[5], page)
+        expect([atSide.x, atSide.y]).toStrictEqual([210 * 4 + 24 - 400, 100 * 4 - 150])
       })
 
-      await it('zooms around the viewport origin when the pointer is there', async () => {
-        expect(zoomAroundPointer(400, 0, 1, 0.5)).toBe(200)
-      })
-
-      await it('leaves the offset alone for a zero old zoom', async () => {
-        expect(zoomAroundPointer(400, 50, 0, 1)).toBe(400)
+      await it('has what one sees in the middle of the height, not all there is', async () => {
+        const cards = [rect(0, 0, 300, 100), rect(0, 150, 300, 100), rect(2000, 900, 300, 300)]
+        // Two maps are seen, 250 px high together.
+        expect(viewOfStart(cards, cards[0], PHONE)).toStrictEqual({ x: -24, y: (250 - 640) / 2, ...PHONE })
       })
     })
 
-    await describe('surfacePadding', async () => {
-      await it('centres a world smaller than the viewport', async () => {
-        expect(surfacePadding(400, 1000, 24)).toBe(300)
+    await describe('zooming', async () => {
+      const view = rect(400, 300, 800, 600)
+
+      await it('keeps what lies under the pointer there', async () => {
+        const next = zoomedView(view, { x: 200, y: 100 }, 1, 2.5)
+        expect([(next.x + 200) / 2.5, (next.y + 100) / 2.5]).toStrictEqual([600, 400])
       })
 
-      await it('keeps the minimum padding for a larger world', async () => {
-        expect(surfacePadding(4000, 1000, 24)).toBe(24)
-      })
-
-      await it('rounds a half pixel', async () => {
-        expect(surfacePadding(401, 1000, 24)).toBe(300)
-      })
-
-      await it('never goes below the minimum', async () => {
-        expect(surfacePadding(1000, 1000, 24)).toBe(24)
+      await it('goes back to where it was', async () => {
+        const back = zoomedView(zoomedView(view, { x: 37, y: 91 }, 1, 2), { x: 37, y: 91 }, 2, 1)
+        expect(back).toStrictEqual(view)
       })
     })
 
-    await describe('centeredScroll', async () => {
-      await it('centres a span in the viewport', async () => {
-        expect(centeredScroll(400, 200, 2000, 500)).toBe(250)
+    await describe('settled', async () => {
+      const page = { w: 400, h: 300 }
+
+      await it('leaves a world smaller than the window in its middle', async () => {
+        const wide = { w: 600, h: 400 }
+        expect(settled({ x: 77, y: -31, ...wide }, [rect(0, 0, 30, 30)])).toStrictEqual({ x: -285, y: -185, ...wide })
       })
 
-      await it('clamps to the start', async () => {
-        expect(centeredScroll(0, 100, 2000, 500)).toBe(0)
+      await it('does not go far beyond the last map of a larger one', async () => {
+        const cards = [rect(0, 0, 2000, 2000)]
+        expect(settled({ x: 700, y: 800, ...page }, cards)).toStrictEqual({ x: 700, y: 800, ...page })
+        expect(settled({ x: -900, y: 9000, ...page }, cards)).toStrictEqual({ x: -180, y: 1880, ...page })
       })
 
-      await it('clamps to the end of the adjustment', async () => {
-        expect(centeredScroll(1900, 100, 2000, 500)).toBe(1500)
-      })
-
-      await it('stays at 0 when the page is larger than the adjustment', async () => {
-        expect(centeredScroll(400, 200, 300, 500)).toBe(0)
-      })
-
-      await it('stays at 0 before the first allocation', async () => {
-        expect(centeredScroll(400, 200, 0, 0)).toBe(0)
+      await it('lets every map come out from under a bar, however large the world is', async () => {
+        const BAR = 60
+        for (const side of [10, 239, 241, 400, 600, 601, 5000]) {
+          const cards = [rect(0, 0, side, side)]
+          const [low, high] = [
+            settled({ x: -9e9, y: -9e9, ...page }, cards),
+            settled({ x: 9e9, y: 9e9, ...page }, cards),
+          ]
+          const free = [-low.x, -low.y, high.x + high.w - side, high.y + high.h - side]
+          expect(free.every((px) => px >= BAR)).toBe(true)
+        }
       })
     })
 
-    await describe('isCardFloored', async () => {
-      await it('reports a card the floor had to enlarge', async () => {
-        expect(isCardFloored({ w: 40, h: 30 }, 0.5, CARD_MIN_SHORT_SIDE)).toBe(true)
-      })
+    await it('has a surface with room for the world and for what the window shows', async () => {
+      const cards = [rect(0, 0, 100, 100)]
+      expect(surfaceAround(cards, rect(0, 0, 50, 50))).toStrictEqual(rect(-180, -180, 460, 460))
+      expect(surfaceAround(cards, rect(-300.5, 0, 50, 900))).toStrictEqual(rect(-301, -180, 581, 1080))
+    })
 
-      await it('leaves a card at its true scale unflagged', async () => {
-        expect(isCardFloored({ w: 352, h: 296 }, 1, CARD_MIN_SHORT_SIDE)).toBe(false)
-      })
-
-      await it('measures the SHORT side, not the area', async () => {
-        // A long thin corridor is floored even though it is wide.
-        expect(isCardFloored({ w: 600, h: 20 }, 1, CARD_MIN_SHORT_SIDE)).toBe(true)
-      })
-
-      await it('is not floored exactly at the minimum', async () => {
-        expect(isCardFloored({ w: CARD_MIN_SHORT_SIDE, h: CARD_MIN_SHORT_SIDE }, 1, CARD_MIN_SHORT_SIDE)).toBe(false)
-      })
-
-      await it('follows the zoom', async () => {
-        const world = { w: 352, h: 296 }
-        expect(isCardFloored(world, 1, CARD_MIN_SHORT_SIDE)).toBe(false)
-        expect(isCardFloored(world, 0.05, CARD_MIN_SHORT_SIDE)).toBe(true)
-      })
-
-      await it('never flags a degenerate map, which is drawn as nothing', async () => {
-        expect(isCardFloored({ w: 0, h: 100 }, 1, CARD_MIN_SHORT_SIDE)).toBe(false)
-        expect(isCardFloored({ w: 100, h: 0 }, 1, CARD_MIN_SHORT_SIDE)).toBe(false)
-      })
+    await it('puts the middle of a map in the middle of the window', async () => {
+      expect(viewAround(rect(100, 100, 50, 20), { w: 400, h: 300 })).toStrictEqual(rect(-75, -40, 400, 300))
     })
   })
 }

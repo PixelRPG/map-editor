@@ -13,32 +13,30 @@ import { SignalScope } from '../../utils/signal-scope.ts'
 import type { PeerMarker } from '../common/peer-dots.ts'
 import {
   type SceneRect,
-  sceneRects,
   isTap,
-  nearestFreePlace,
+  sceneGeometry,
+  neighbourOf,
   scrollClearOfBottom,
   seenPart,
-  separateCardRects,
-  snapToGrid,
   survivingSelection,
-  neighbourOf,
 } from './atlas-canvas.geometry.ts'
 import Template from './atlas-canvas.blp'
 import {
-  CARD_MIN_SHORT_SIDE,
-  CARD_MIN_SHORT_SIDE_PHONE,
-  cardFloorAt,
-  cardPixelSize,
-  centeredScroll,
+  boundsOf,
   clampAtlasZoom,
   drawnRects,
   fitZoom,
+  settled,
+  startZoom,
+  surfaceAround,
+  viewAround,
+  viewOfAll,
+  viewOfStart,
+  withinReach,
   worldFitsViewport,
-  isCardFloored,
-  isSeenFromAfar,
-  surfacePadding,
-  zoomAroundPointer,
+  zoomedView,
 } from './atlas-camera.ts'
+import { closeness, droppedAt, layMaps, namesWithRoom, newMapAt, savedCorner, steppedAside } from './atlas-layout.ts'
 import type { ConnectionHit, DoorRef } from './map-connections.model.ts'
 import { buildConnectionMenu, type ConnectionMenuFacts, buildMapContextMenu } from './map-menu.ts'
 import { MapPreview } from './map-preview'
@@ -49,52 +47,20 @@ GObject.type_ensure(SceneCard.$gtype)
 GObject.type_ensure(TeleportOverlay.$gtype)
 GObject.type_ensure(MapPreview.$gtype)
 
-/**
- * Breathing room (surface px) kept around a world that is LARGER than
- * the viewport, so cards can still be dragged outwards past the current
- * extent. A smaller world gets whatever padding centres it instead —
- * see {@link surfacePadding}.
- */
-const MIN_SURFACE_PADDING = 180
-
 /** Maps are drawn fine this far beyond the edge of the window, so that a slow drag never shows a coarse one. */
 const SEEN_AHEAD = 96
+
+/** The view is at rest when nothing moved it for so long. */
+const REST_MS = 200
 
 /** How long a card takes to come out from under a bar. */
 const LIFT_MS = 200
 
-/**
- * Grid step (atlas-space px) that dragged scene cards snap to on
- * release — keeps the world tidy + aligned instead of pixel-fuzzy.
- */
-const ATLAS_GRID = 8
+/** How far (laid px) Shift and an arrow take a map. */
+const ARROW_STEP = 8
 
-/**
- * Breathing room (surface px) left between two cards the minimum card
- * size pushed into each other. Touching cards read as one card with a
- * seam, which is precisely what the separation is there to avoid.
- */
-const CARD_SEPARATION_GAP = 8
-
-/** The same among many maps seen from afar. */
-const CARD_SEPARATION_GAP_FAR = 4
-
-/** Room (surface px) a new card keeps from the others: enough to take hold of it. */
-const NEW_CARD_GAP = 24
-
-/**
- * Margin {@link fit} leaves around the world. Generous on purpose: the
- * camera only knows the card BODIES, while a card also carries its
- * title above the body, so the real drawn world is taller than the rects
- * the fit math sees.
- */
-const FIT_MARGIN = 56
-
-/** What {@link fit} leaves free on each side once the names are measured as well: the header lies over the top. */
-const FIT_EDGE = { x: 24, y: 48 }
-
-/** How many smaller zooms {@link fit} tries. */
-const FIT_PASSES = 12
+/** How many smaller zooms {@link AtlasCanvas.fit} tries where the names reach over the edge. */
+const FIT_PASSES = 3
 
 /** What each of them is of the one before. */
 const FIT_STEP = 0.92
@@ -105,9 +71,13 @@ const ZOOM_WHEEL_FACTOR = 1.1
 /** The camera state a host persists and restores per project. */
 export interface AtlasCamera {
   zoom: number
-  scrollX: number
-  scrollY: number
+  /** The middle of the view among the saved places of the maps, so that it means the same in every window. */
+  x: number
+  y: number
 }
+
+/** What the camera shows by itself: the whole world, or the map the game starts on and what lies around it. */
+type Frame = 'all' | 'start'
 
 /**
  * Typed view of the signals {@link AtlasCanvas} registers, layered on the
@@ -141,17 +111,18 @@ export interface AtlasCanvasSignals extends Adw.Bin.SignalSignatures {
  *
  * ## The camera
  *
- * Scene positions are stored in **atlas space**; the canvas draws them
- * at `zoom` widget px per atlas px (the OSD shows `zoom * 100 %`). There
- * is no `Gsk` child transform: each card is given an explicit pixel size
- * and its `MapPreview` paints the whole map scaled into it, so titles
- * stay crisp at a readable size and hit-testing needs no inverse
- * transform. The pure math lives in `atlas-camera.ts`; this class only
- * applies the numbers and reads the resulting card sizes back from GTK.
+ * The maps are drawn closer together than their places are saved, at
+ * their true sizes (`atlas-layout.ts`); this is worked out once per world.
+ * The canvas draws them at `zoom` widget px per laid px (the OSD shows
+ * `zoom * 100 %`). There is no `Gsk` child transform: each card is given
+ * an explicit pixel size and its `MapPreview` paints the whole map scaled
+ * into it, so titles stay crisp at a readable size and hit-testing needs
+ * no inverse transform. The pure math lives in `atlas-camera.ts`; this
+ * class only applies the numbers and reads the resulting card sizes back.
  *
- * Surface padding is dynamic: a world smaller than the viewport is
- * padded exactly enough to sit centred (so `fit` leaves no scroll range
- * to drift in), a larger one keeps {@link MIN_SURFACE_PADDING}.
+ * The surface has room for the world and for what the window shows of it:
+ * so a world smaller than the window sits in its middle without a scroll
+ * range to drift in, and a card that is let go anywhere stays there.
  *
  * Selection: clicking a `SceneCard` updates the active id, emits
  * `scene-selected`, and dims unrelated teleports via the overlay.
@@ -179,22 +150,24 @@ export class AtlasCanvas extends Adw.Bin {
   private _peerMarkers: ReadonlyMap<string, readonly PeerMarker[]> = new Map()
   private _projectResource: GameProjectResource | null = null
   private _compact = false
-  /** Widget px per atlas px. */
+  /** Widget px per laid px. */
   private _zoom = 1
+  /** How many times closer the maps are drawn than they are saved. */
+  private _closer = 1
+  /** Where each map is drawn at a zoom of 1. */
+  private _laid = new Map<string, SceneRect>()
   /** Drawn card BODY rects in surface coords, by scene id. */
   private _drawn = new Map<string, SceneRect>()
   /** Whole card rects (title included) in surface coords, by scene id. */
   private _drawnCards = new Map<string, SceneRect>()
   /** Each card's body inset from its own top-left (the title overhang). */
   private _offsets = new Map<string, { x: number; y: number }>()
-  /** Where the point (0,0) of the atlas lies on the surface. */
+  /** Where the point (0,0) of the laid maps lies on the surface. */
   private _origin = { x: 0, y: 0 }
   private _surfaceW = 0
   private _surfaceH = 0
-  /** What all cards need together, names included. */
-  private _cardsExtent = { w: 0, h: 0 }
-  /** Free px above the topmost and below the lowest card. */
-  private _padY = 0
+  /** Free px below the lowest card. */
+  private _padBelow = 0
   /** Px at the bottom of the view that something floats over, see {@link bottomReserve}. */
   private _bottomReserve = 0
   /** What the surface is higher for it. */
@@ -208,16 +181,15 @@ export class AtlasCanvas extends Adw.Bin {
   /** Guards `_relayout` against the allocation it triggers itself. */
   private _relayouting = false
   /**
-   * Whether the current zoom came from {@link fit} and has not been
-   * overridden since. A fitted camera follows the viewport: it re-fits
-   * when the window resizes instead of keeping a zoom that was computed
-   * for a different size.
+   * What the camera shows as long as nobody zoomed or scrolled away from it.
+   * A framed camera follows the viewport: it is worked out anew when the
+   * window resizes, instead of keeping a zoom for a different size.
    */
-  private _fitted = false
-  /** Viewport size the live {@link _fitted} zoom was computed for. */
-  private _fitViewport = { w: 0, h: 0 }
-  /** Guards `_applyFit` against a notify raised from inside its own pass. */
-  private _fitting = false
+  private _frame: Frame | null = null
+  /** The part of the surface the window showed last, before any resize. */
+  private _seen: SceneRect = { x: 0, y: 0, w: 0, h: 0 }
+  /** Guards `_applyFrame` against a notify raised from inside its own pass. */
+  private _framing = false
   /** Backdrop-pan gesture on the scroller; created on first map, kept for life. */
   private _panGesture: Gtk.GestureDrag | null = null
   /** Pinch-to-zoom on the scroller; created on first map, kept for life. */
@@ -236,6 +208,11 @@ export class AtlasCanvas extends Adw.Bin {
   private _pinchBase = 1
   /** Scroll offsets captured at pan start, so the drag delta is absolute. */
   private _panStart = { h: 0, v: 0 }
+  /** Whether the finger on the backdrop has gone no further than a tap does. */
+  private _isTapSoFar = false
+  /** What {@link moving} says, and the timer that ends it. */
+  private _moving = false
+  private _restTimer = 0
   /** Whether the current backdrop press began on empty surface (a tap candidate). */
   private _panOnBackdrop = false
   private _keyController: Gtk.EventControllerKey | null = null
@@ -257,12 +234,9 @@ export class AtlasCanvas extends Adw.Bin {
    */
   private _lineMenu: Gtk.PopoverMenu | null = null
   private _signals = new SignalScope()
-  /**
-   * Holds the single deferred camera operation waiting for the
-   * scroller's first allocation. Separate from {@link _signals} so a
-   * later `fit` / `restoreCamera` can supersede a pending one without
-   * dropping the map-scoped gesture handlers.
-   */
+  /** What the camera has to do as soon as the viewport has a size, in this order. */
+  private _waiting: (() => void)[] = []
+  /** Listens for that size, also before the canvas is mapped. */
   private _pending = new SignalScope()
   /**
    * Holds the re-apply of a scroll offset that the adjustment clamped
@@ -289,6 +263,13 @@ export class AtlasCanvas extends Adw.Bin {
             'Compact',
             'Phone-width layout: scene cards keep a larger minimum size for touch',
             GObject.ParamFlags.READWRITE,
+            false,
+          ),
+          moving: GObject.ParamSpec.boolean(
+            'moving',
+            'Moving',
+            'Whether somebody pans, scrolls or pinches the view right now',
+            GObject.ParamFlags.READABLE,
             false,
           ),
         },
@@ -353,9 +334,13 @@ export class AtlasCanvas extends Adw.Bin {
     teleports: SampleTeleport[],
     projectResource: GameProjectResource | null = null,
   ): void {
+    // Kept for as long as a world is open: a map somebody moves must not make all the others move.
+    const isOther = projectResource !== this._projectResource || !scenes.some(({ id }) => this._cards.has(id))
+    if (isOther) this._closer = closeness(scenes)
     this._scenes = scenes
     this._teleportData = teleports
     this._projectResource = projectResource
+    this._layMaps()
     const survivor = survivingSelection(
       this._selectedId ?? null,
       scenes.map((scene) => scene.id),
@@ -368,7 +353,19 @@ export class AtlasCanvas extends Adw.Bin {
     // named a map that had no card left.
     this._applySelection(survivor)
     this._relayout()
+    if (this._frame === 'all') this._applyFrame('all')
     this.emit('world-changed')
+  }
+
+  /** Where every map is drawn, for the places they have now. */
+  private _layMaps(): void {
+    const rects = layMaps(this._scenes, this._closer)
+    this._laid = new Map(this._scenes.map(({ id }, index) => [id, rects[index]]))
+  }
+
+  /** The laid rects of all maps but one. */
+  private _othersThan(sceneId: string): SceneRect[] {
+    return [...this._laid].flatMap(([id, rect]) => (id === sceneId ? [] : [rect]))
   }
 
   get selectedId(): string {
@@ -396,7 +393,7 @@ export class AtlasCanvas extends Adw.Bin {
     this.notify('selected-id')
   }
 
-  /** Phone-width layout — scene cards stay larger so they remain tappable. */
+  /** Phone-width layout: a game opens with a little more of its world in view. */
   get compact(): boolean {
     return this._compact ?? false
   }
@@ -405,37 +402,54 @@ export class AtlasCanvas extends Adw.Bin {
     if (this._compact === value) return
     this._compact = value
     this.notify('compact')
-    this._relayout()
+    if (this._frame) this._applyFrame(this._frame)
   }
 
-  /** Current zoom: widget px per atlas px (`1` = 100 %). */
+  /**
+   * Whether somebody moves the view right now: with a finger, the wheel or a
+   * pinch, until it lies still and nothing holds it. What the canvas does by
+   * itself (fit, focus, lifting a card) and the zoom buttons do not count.
+   */
+  get moving(): boolean {
+    return this._moving ?? false
+  }
+
+  private _noteMove(): void {
+    if (this._restTimer !== 0) GLib.source_remove(this._restTimer)
+    this._restTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, REST_MS, () => {
+      // A finger that rests on the view may go on at any moment.
+      if (this._panGesture?.is_active() || this._zoomGesture?.is_active()) return GLib.SOURCE_CONTINUE
+      this._restTimer = 0
+      this._setMoving(false)
+      return GLib.SOURCE_REMOVE
+    })
+    this._setMoving(true)
+  }
+
+  private _setMoving(moving: boolean): void {
+    if (this._moving === moving) return
+    this._moving = moving
+    this.notify('moving')
+  }
+
+  /** Current zoom: widget px per laid px (`1` = 100 %). */
   get zoom(): number {
     return this._zoom
   }
 
   /**
-   * Zoom the camera, keeping the surface point under `anchor`
-   * (viewport-relative px) in place. Without an anchor the viewport
-   * centre holds still.
-   *
-   * The anchor is approximate: cards floored to the minimum short side
-   * do not scale with the zoom, and the dynamic surface padding shifts
-   * with the drawn extent, so the point under the pointer can drift by a
-   * few px. Invisible in practice, and the alternative — solving for the
-   * padding before knowing the card sizes — is circular.
+   * Zoom the camera, keeping what lies under `anchor` (viewport-relative
+   * px) in place. Without an anchor the viewport centre holds still. A
+   * world smaller than the window stays in its middle instead.
    */
   setZoom(zoom: number, anchor?: { x: number; y: number }): void {
     const clamped = clampAtlasZoom(zoom)
     if (clamped === this._zoom) return
-    const h = this._scroller.hadjustment
-    const v = this._scroller.vadjustment
-    const point = anchor ?? { x: h.page_size / 2, y: v.page_size / 2 }
-    const scrollX = zoomAroundPointer(h.value, point.x, this._zoom, clamped)
-    const scrollY = zoomAroundPointer(v.value, point.y, this._zoom, clamped)
+    const { w, h } = this._seen
+    const view = zoomedView(this._view, anchor ?? { x: w / 2, y: h / 2 }, this._zoom, clamped)
     this._zoom = clamped
-    this._fitted = false
-    this._relayout()
-    this._applyScroll(scrollX, scrollY)
+    this._frame = null
+    this._relayout((cards) => settled(view, [...cards.values()]))
     this.emit('camera-changed')
   }
 
@@ -444,64 +458,86 @@ export class AtlasCanvas extends Adw.Bin {
    * Deferred until the scroller has a real page size, so the math never
    * runs against a zero viewport.
    *
-   * The camera stays *fitted* afterwards (see {@link isFitted}) and
-   * re-fits on every later viewport change, so the world still fits once
-   * the surrounding chrome has taken its share of the allocation.
+   * The camera stays there (see {@link isFramed}) and is worked out anew on
+   * every later viewport change, so the world still fits once the
+   * surrounding chrome has taken its share of the allocation.
    */
   fit(): void {
-    this._whenAllocated(() => this._applyFit())
+    this._waiting = []
+    this._whenAllocated(() => this._applyFrame('all'))
   }
 
   /**
-   * Whether the live camera is a fit rather than a zoom the user chose.
-   * A host that persists the camera stores nothing while this is true:
-   * the fit belongs to the window size it was computed for, and
-   * re-fitting at the next size is better than restoring a stale one.
+   * What a game opens with: all of its world, or, where the maps would be too
+   * small to know them by, the map it starts on and what lies around it.
    */
-  get isFitted(): boolean {
-    return this._fitted
+  showStart(): void {
+    this._waiting = []
+    this._whenAllocated(() => this._applyFrame('start'))
   }
 
-  /** Zoom + scroll offsets, for a host that persists them per project. */
+  /**
+   * Whether the camera shows what {@link fit} or {@link showStart} chose, and
+   * nobody looked elsewhere since. A host that persists the camera stores
+   * nothing while this is true: it belongs to the window size it was computed
+   * for, and doing that anew at the next size is better than a stale one.
+   */
+  get isFramed(): boolean {
+    return this._frame !== null
+  }
+
+  /** Whether the canvas shows what it was asked to; before that {@link camera} says nothing. */
+  get isCameraReady(): boolean {
+    return this._waiting.length === 0
+  }
+
+  /** Where one looks, for a host that persists it per project. */
   get camera(): AtlasCamera {
-    return {
-      zoom: this._zoom,
-      scrollX: this._scroller.hadjustment.value,
-      scrollY: this._scroller.vadjustment.value,
-    }
+    const { x, y, w, h } = this._view
+    const saved = this._closer / this._zoom
+    return { zoom: this._zoom, x: (x + w / 2) * saved, y: (y + h / 2) * saved }
   }
 
-  /** Re-apply a persisted {@link camera}, once the viewport has a size. */
+  /** Go back to a persisted {@link camera}, once the viewport has a size. */
   restoreCamera(camera: AtlasCamera): void {
+    this._waiting = []
     this._whenAllocated(() => {
       this._zoom = clampAtlasZoom(camera.zoom)
-      this._fitted = false
-      this._relayout()
-      this._applyScroll(camera.scrollX, camera.scrollY)
+      this._frame = null
+      const drawn = this._zoom / this._closer
+      const view = viewAround({ x: camera.x * drawn, y: camera.y * drawn, w: 0, h: 0 }, this._page)
+      this._relayout((cards) => settled(view, [...cards.values()]))
       this.emit('camera-changed')
     })
   }
 
   /**
-   * Scroll one scene's card into the centre of the viewport. A fitted camera
-   * shows every map already, and centring one would push another off the edge.
+   * Bring one scene's card into the centre of the viewport. A framed camera
+   * that shows every map already stays as it is: centring one would push
+   * another off the edge.
    */
   focusScene(sceneId: string): void {
     this._whenAllocated(() => {
-      const rect = this._drawn.get(sceneId)
-      if (!rect) return
-      const h = this._scroller.hadjustment
-      const v = this._scroller.vadjustment
-      if (this._fitted && worldFitsViewport([...this._drawn.values()], { w: h.page_size, h: v.page_size })) {
-        this._applyFit()
+      if (!this._drawn.has(sceneId)) return
+      if (this._frame && worldFitsViewport([...this._drawn.values()], this._page)) {
+        this._applyFrame(this._frame)
         return
       }
-      this._applyScroll(
-        centeredScroll(rect.x, rect.w, this._surfaceW, h.page_size),
-        this._clearOfReserve(sceneId, centeredScroll(rect.y, rect.h, this._surfaceH, v.page_size)),
-      )
+      this._frame = null
+      this._relayout((cards) => {
+        const card = cards.get(sceneId)
+        return settled(card ? viewAround(card, this._page) : this._view, [...cards.values()])
+      })
+      this._keepClearOfReserve(sceneId)
       this.emit('camera-changed')
     })
+  }
+
+  /** Scroll on where the map would lie under {@link bottomReserve}. */
+  private _keepClearOfReserve(sceneId: string | null): void {
+    const { hadjustment: h, vadjustment: v } = this._scroller
+    const next = this._clearOfReserve(sceneId, this._seen.y)
+    if (next !== v.value) this._applyScroll(h.value, next)
   }
 
   /**
@@ -538,6 +574,7 @@ export class AtlasCanvas extends Adw.Bin {
     const v = this._scroller.vadjustment
     this._stopLift()
     const target = Adw.CallbackAnimationTarget.new((value) => {
+      this._seen = { ...this._seen, y: value }
       v.value = value
     })
     const lift = Adw.TimedAnimation.new(this, v.value, scroll, LIFT_MS, target) as Adw.TimedAnimation
@@ -545,7 +582,7 @@ export class AtlasCanvas extends Adw.Bin {
       if (this._lift !== lift) return
       this._lift = null
       // Without animations it is over before the new height has reached the scroller.
-      this._applyScrollAxis(v, scroll)
+      this._applyScrollAxis(v, scroll, this._surfaceH + this._bottomRoom)
       this.emit('camera-changed')
     })
     this._lift = lift
@@ -559,10 +596,9 @@ export class AtlasCanvas extends Adw.Bin {
   }
 
   /** Room below the lowest card for {@link bottomReserve}, or as much of it as the view still shows. */
-  private _layoutBottomRoom(): void {
-    const v = this._scroller.vadjustment
-    const wanted = Math.max(0, this._bottomReserve - this._padY)
-    const shown = Math.max(0, v.value + v.page_size - this._surfaceH)
+  private _layoutBottomRoom(seenTo = this._scroller.vadjustment.value + this._scroller.vadjustment.page_size): void {
+    const wanted = Math.max(0, this._bottomReserve - this._padBelow)
+    const shown = Math.max(0, seenTo - this._surfaceH)
     this._bottomRoom = Math.max(wanted, Math.min(this._bottomRoom, shown))
     const height = this._surfaceH + this._bottomRoom
     this._surface.set_size_request(this._surfaceW, height)
@@ -573,6 +609,7 @@ export class AtlasCanvas extends Adw.Bin {
   setStartMapId(sceneId: string | null): void {
     this._startMapId = sceneId || null
     for (const [id, card] of this._cards) card.startMap = id === this._startMapId
+    this._relayout()
   }
 
   /**
@@ -586,10 +623,13 @@ export class AtlasCanvas extends Adw.Bin {
    */
   setPeerMarkers(bySceneId: ReadonlyMap<string, readonly PeerMarker[]>): void {
     this._peerMarkers = bySceneId
-    for (const [id, card] of this._cards) card.setPeers(bySceneId.get(id) ?? [])
+    const cards = [...this._cards]
+    for (const [id, card] of cards) card.setPeers(bySceneId.get(id) ?? [])
+    // The dots stand beside the name. A card in the hand is laid out when it is let go.
+    if (!cards.some(([, card]) => card.isDragging)) this._relayout()
   }
 
-  /** Total scrollable surface size (drawn world + dynamic padding). */
+  /** Total scrollable surface size (drawn world + the room around it). */
   get contentSize(): { width: number; height: number } {
     return { width: this._surfaceW, height: this._surfaceH }
   }
@@ -603,29 +643,17 @@ export class AtlasCanvas extends Adw.Bin {
   }
 
   /**
-   * Where the card of a new map goes, in atlas space: near the middle of the
-   * view, or near the card of `beside`, and on top of no other. `null` when
-   * nothing is drawn yet that it could be measured by.
+   * The place to save for a new map: near the middle of the view, or near
+   * the map `beside`, and on top of no other. `null` when nothing is drawn
+   * yet that it could be measured by.
    */
   placeFor(scene: SampleScene, beside: string | null = null): { x: number; y: number } | null {
-    const near = beside === null ? this.viewportRect() : this._drawnCards.get(beside)
+    const { x, y, w, h } = this._view
+    const seen = { x: x / this._zoom, y: y / this._zoom, w: w / this._zoom, h: h / this._zoom }
+    const near = beside === null ? seen : this._laid.get(beside)
     if (!near || !(near.w > 0) || !(near.h > 0) || this._drawnCards.size === 0) return null
-    // Asked of a card, because the name can be wider than the map.
-    const card = new SceneCard()
-    card.setScene(scene)
-    const body = cardPixelSize(sceneRects([scene])[0], this._zoom, this._minShortSide)
-    card.setBodySize(body.w, body.h)
-    const [insetX, insetY] = [card.bodyOffsetX, card.bodyOffsetY]
-    const place = nearestFreePlace(
-      { w: card.cardWidth, h: card.cardHeight },
-      { x: near.x + near.w / 2, y: near.y + near.h / 2 },
-      [...this._drawnCards.values()],
-      { gap: NEW_CARD_GAP, min: { x: this._origin.x - insetX, y: this._origin.y - insetY } },
-    )
-    return {
-      x: Math.round((place.x + insetX - this._origin.x) / this._zoom),
-      y: Math.round((place.y + insetY - this._origin.y) / this._zoom),
-    }
+    const middle = { x: near.x + near.w / 2, y: near.y + near.h / 2 }
+    return savedCorner(scene, newMapAt(sceneGeometry(scene), middle, [...this._laid.values()]), this._closer)
   }
 
   /** Current visible region in surface coords (scroll offset + page size). */
@@ -633,6 +661,22 @@ export class AtlasCanvas extends Adw.Bin {
     const h = this._scroller.hadjustment
     const v = this._scroller.vadjustment
     return { x: h.value, y: v.value, w: h.page_size, h: v.page_size }
+  }
+
+  /** Size of the window onto the surface. */
+  private get _page(): { w: number; h: number } {
+    return { w: this._scroller.hadjustment.page_size, h: this._scroller.vadjustment.page_size }
+  }
+
+  private get _hasPage(): boolean {
+    const { w, h } = this._page
+    return w > 0 && h > 0
+  }
+
+  /** What the window shows, in px of the cards and not of the surface. */
+  private get _view(): SceneRect {
+    const { x, y, w, h } = this.viewportRect()
+    return { x: x - this._origin.x, y: y - this._origin.y, w, h }
   }
 
   /** The scroller's adjustments — hosts subscribe to `value-changed` for live overview sync. */
@@ -647,12 +691,14 @@ export class AtlasCanvas extends Adw.Bin {
       this._onPanBegin(gesture, x, y),
     )
     this._signals.connect(pan, 'drag-update', (_g: Gtk.GestureDrag, dx: number, dy: number) => {
+      this._isTapSoFar &&= isTap(dx, dy)
       this._scroller.hadjustment.value = this._panStart.h - dx
       this._scroller.vadjustment.value = this._panStart.v - dy
     })
     this._signals.connect(pan, 'drag-end', (_g: Gtk.GestureDrag, dx: number, dy: number) => {
       if (this._panOnBackdrop && isTap(dx, dy)) this._deselect()
       this._panOnBackdrop = false
+      this._isTapSoFar = false
     })
 
     const keys = this._ensureKeyController()
@@ -667,6 +713,7 @@ export class AtlasCanvas extends Adw.Bin {
       this._pinchBase = this._zoom
     })
     this._signals.connect(pinch, 'scale-changed', (gesture: Gtk.GestureZoom, scale: number) => {
+      this._noteMove()
       this.setZoom(this._pinchBase * scale, this._pinchAnchor(gesture))
     })
 
@@ -690,23 +737,25 @@ export class AtlasCanvas extends Adw.Bin {
     // visible region, which scrolling moves without any layout pass
     // running — so the viewport is pushed from the adjustments too, not
     // only from `_layoutPass`.
-    this._signals.connect(this._scroller.hadjustment, 'value-changed', () => this._pushViewport())
+    this._signals.connect(this._scroller.hadjustment, 'value-changed', () => this._onScrolled())
     this._signals.connect(this._scroller.vadjustment, 'value-changed', () => {
-      this._pushViewport()
+      this._onScrolled()
       // Whoever scrolls up again leaves the room of a bar that is gone.
       if (this._bottomRoom > 0 && this._bottomReserve === 0) this._layoutBottomRoom()
     })
     this._pushViewport()
 
-    // The surface padding centres a small world in the CURRENT viewport,
-    // and a fitted camera is only valid for the size it was fitted to —
-    // so a resized viewport has to re-run both.
+    // The surface has room for what the CURRENT viewport shows, and a framed
+    // camera is only valid for the size it was computed for — so a resized
+    // viewport has to re-run both.
     this._signals.connect(this._scroller.hadjustment, 'notify::page-size', () =>
       this._afterAllocation(() => this._onViewportResized()),
     )
     this._signals.connect(this._scroller.vadjustment, 'notify::page-size', () =>
       this._afterAllocation(() => this._onViewportResized()),
     )
+    // Unmapping drops these idles, and a canvas that comes back in the same size is not told of it again.
+    this._afterAllocation(() => this._onViewportResized())
   }
 
   vfunc_unmap(): void {
@@ -715,6 +764,9 @@ export class AtlasCanvas extends Adw.Bin {
     this._scrollPending.disconnectAll()
     this._cancelScrollWrites()
     this._stopLift()
+    if (this._restTimer !== 0) GLib.source_remove(this._restTimer)
+    this._restTimer = 0
+    this._setMoving(false)
     for (const id of this._layoutIdles) GLib.source_remove(id)
     this._layoutIdles.clear()
     // A `set_parent`ed popover is a real child of the overlay and has
@@ -735,102 +787,107 @@ export class AtlasCanvas extends Adw.Bin {
     super.vfunc_unmap()
   }
 
-  /** Card-size floor for the current form factor, before the zoom has its say. */
-  private get _floor(): number {
-    return this._compact ? CARD_MIN_SHORT_SIDE_PHONE : CARD_MIN_SHORT_SIDE
-  }
-
-  /** Card-size floor at the zoom of now. */
-  private get _minShortSide(): number {
-    return cardFloorAt(this._zoom, this._floor)
-  }
-
   /**
-   * Run `fn` once the scroller has a real page size — now if it already
-   * has one, otherwise on its first allocation. At most one deferred
-   * camera operation is ever pending: a second call before the first
-   * allocation supersedes the first instead of stacking another handler
-   * on the adjustment, and `vfunc_unmap` releases one that never got its
-   * allocation.
+   * Run `fn` once the scroller has a real page size: now if it already has
+   * one, otherwise on its first allocation, after what waits for that already.
+   * It goes on waiting while the canvas is unmapped.
    */
   private _whenAllocated(fn: () => void): void {
-    const h = this._scroller.hadjustment
-    this._pending.disconnectAll()
-    if (h.page_size > 0) {
-      fn()
+    this._waiting.push(fn)
+    if (this._hasPage) {
+      this._runWaiting()
       return
     }
-    this._pending.connectUntil(h, 'notify::page-size', () => {
-      if (h.page_size <= 0) return false
-      this._afterAllocation(fn)
+    this._pending.disconnectAll()
+    this._pending.connectUntil(this._scroller.hadjustment, 'notify::page-size', () => {
+      if (this._page.w <= 0) return false
+      this._afterAllocation(() => this._onViewportResized())
       return true
     })
   }
 
+  private _runWaiting(): void {
+    const waiting = this._waiting
+    this._waiting = []
+    for (const fn of waiting) fn()
+  }
+
   /**
-   * Zoom to fit and centre, against the viewport as it is right now.
+   * Show the whole world, or its beginning, in the viewport as it is right now.
    *
    * Reentrancy-guarded: the pass re-sizes the surface, which allocates,
    * which can notify `page-size` straight back into
    * {@link _onViewportResized}.
    */
-  private _applyFit(): void {
-    if (this._fitting) return
-    this._fitting = true
+  private _applyFrame(frame: Frame): void {
+    if (this._framing) return
+    this._framing = true
     try {
-      const h = this._scroller.hadjustment
-      const v = this._scroller.vadjustment
-      this._fitViewport = { w: h.page_size, h: v.page_size }
-      this._zoom = fitZoom({ w: h.page_size, h: v.page_size }, sceneRects(this._scenes), FIT_MARGIN, this._floor)
-      this._fitted = true
-      this._relayout()
-      this._shrinkUntilItFits({ w: h.page_size - 2 * FIT_EDGE.x, h: v.page_size - 2 * FIT_EDGE.y })
-      const middle = (this._surfaceH - v.page_size) / 2
-      // Where the world is too high for the window, it begins below the header.
-      const start = Math.min(middle, this._padY - FIT_EDGE.y)
-      this._applyScroll((this._surfaceW - h.page_size) / 2, this._clearOfReserve(this._selectedId, start))
+      const page = this._page
+      const laid = [...this._laid.values()]
+      this._frame = frame
+      this._zoom = frame === 'all' ? fitZoom(laid, page) : startZoom(laid, page, this.compact)
+      this._relayout((cards) => {
+        const rects = [...cards.values()]
+        const start = cards.get(this._startMapId ?? '') ?? rects[0]
+        return frame === 'start' && start ? viewOfStart(rects, start, page) : viewOfAll(rects, page)
+      })
+      if (frame === 'all') this._shrinkUntilItFits(page)
+      this._keepClearOfReserve(this._selectedId)
     } finally {
-      this._fitting = false
+      this._framing = false
     }
     this.emit('camera-changed')
   }
 
-  /** Many small cards make room for each other, which only the layout knows. Names do not shrink, so it may not end. */
-  private _shrinkUntilItFits(available: { w: number; h: number }): void {
-    const overflow = () => Math.max(this._cardsExtent.w / available.w, this._cardsExtent.h / available.h)
-    let best = { zoom: this._zoom, overflow: overflow() }
-    for (let pass = 0; pass < FIT_PASSES && best.overflow > 1; pass += 1) {
+  /** The names do not shrink with the maps, and may reach over the edge. */
+  private _shrinkUntilItFits(page: { w: number; h: number }): void {
+    for (let pass = 0; pass < FIT_PASSES; pass += 1) {
       const next = clampAtlasZoom(this._zoom * FIT_STEP)
-      if (next === this._zoom) break
+      if (next === this._zoom || worldFitsViewport([...this._drawnCards.values()], page)) return
       this._zoom = next
-      this._relayout()
-      if (overflow() < best.overflow) best = { zoom: next, overflow: overflow() }
+      this._relayout((cards) => viewOfAll([...cards.values()], page))
     }
-    if (best.zoom === this._zoom) return
-    this._zoom = best.zoom
-    this._relayout()
   }
 
   /**
    * React to the scroller's viewport changing size.
    *
-   * A fitted camera re-fits: `fit()` runs as soon as the scroller has
-   * *any* page size, which on startup is the window's full height —
-   * before the 48 px header bar has been subtracted. Without this the
-   * world opened a few percent too large and the bottom row of cards sat
-   * clipped off the viewport forever. Any other camera only needs the
-   * layout pass, because the surface padding centres a small world in
-   * the viewport as it is now.
+   * A framed camera is worked out anew: `fit()` runs as soon as the
+   * scroller has *any* page size, which on startup is the window's full
+   * height — before the 48 px header bar has been subtracted. Without this
+   * the world opened a few percent too large and the bottom row of cards
+   * sat clipped off the viewport forever. Any other camera keeps the
+   * middle of what it showed.
    */
   private _onViewportResized(): void {
-    const h = this._scroller.hadjustment
-    const v = this._scroller.vadjustment
-    const changed = h.page_size !== this._fitViewport.w || v.page_size !== this._fitViewport.h
-    if (this._fitted && changed && h.page_size > 0 && v.page_size > 0) {
-      this._applyFit()
+    if (!this._hasPage) return
+    if (this._waiting.length > 0) {
+      this._runWaiting()
       return
     }
-    this._relayout()
+    const page = this._page
+    const { x, y, w, h } = this._seen
+    if (page.w === w && page.h === h) return
+    if (this._frame) {
+      this._applyFrame(this._frame)
+      return
+    }
+    const view = viewAround({ x: x - this._origin.x, y: y - this._origin.y, w, h }, page)
+    this._relayout((cards) => settled(view, [...cards.values()]))
+  }
+
+  /** Whoever scrolls looks elsewhere. What the viewport does to the offsets while it is resized does not count. */
+  private _onScrolled(): void {
+    const view = this.viewportRect()
+    const { x, y, w, h } = this._seen
+    if (view.w === w && view.h === h && !this._relayouting) {
+      const isMoved = Math.hypot(view.x - x, view.y - y) > 1
+      if (isMoved) this._frame = null
+      if (isMoved && !this._isTapSoFar) this._noteMove()
+      this._seen = view
+    }
+    this._pushViewport()
   }
 
   /**
@@ -844,12 +901,15 @@ export class AtlasCanvas extends Adw.Bin {
     this._stopLift()
     this._scrollPending.disconnectAll()
     this._cancelScrollWrites()
-    this._applyScrollAxis(this._scroller.hadjustment, x)
-    this._applyScrollAxis(this._scroller.vadjustment, y)
+    this._seen = { x: Math.max(0, x), y: Math.max(0, y), ...this._page }
+    this._applyScrollAxis(this._scroller.hadjustment, x, this._surfaceW)
+    this._applyScrollAxis(this._scroller.vadjustment, y, this._surfaceH + this._bottomRoom)
   }
 
-  private _applyScrollAxis(adjustment: Gtk.Adjustment, target: number): void {
+  private _applyScrollAxis(adjustment: Gtk.Adjustment, target: number, length: number): void {
     const want = Math.max(0, target)
+    // The surface has this length from the next allocation on. Without it a zoom shows one frame somewhere else.
+    if (adjustment.upper < length) adjustment.upper = length
     adjustment.value = want
     // Landed where we aimed — the adjustment's range already covers it.
     if (adjustment.value >= want - 0.5) return
@@ -1100,6 +1160,7 @@ export class AtlasCanvas extends Adw.Bin {
   private _onScroll(controller: Gtk.EventControllerScroll, dy: number): boolean {
     const state = controller.get_current_event_state()
     if (!(state & Gdk.ModifierType.CONTROL_MASK)) return false
+    this._noteMove()
     this.setZoom(this._zoom * ZOOM_WHEEL_FACTOR ** -dy, this._pointerAnchor(controller))
     return true
   }
@@ -1151,6 +1212,7 @@ export class AtlasCanvas extends Adw.Bin {
       return
     }
     this._panOnBackdrop = true
+    this._isTapSoFar = true
     this._stopLift()
     this._panStart = { h: this._scroller.hadjustment.value, v: this._scroller.vadjustment.value }
   }
@@ -1251,15 +1313,17 @@ export class AtlasCanvas extends Adw.Bin {
     })
     onArrows(card, Gdk.ModifierType.SHIFT_MASK, (dx, dy) => {
       const scene = this._scenes.find(({ id }) => id === sceneId)
-      if (scene) this._placeScene(scene, scene.x + dx * ATLAS_GRID, scene.y + dy * ATLAS_GRID)
+      const rect = this._laid.get(sceneId)
+      if (!scene || !rect) return true
+      this._placeScene(scene, steppedAside(rect, [dx, dy], ARROW_STEP, this._othersThan(sceneId)))
       return true
     })
   }
 
-  /** Lay a map on the grid of the world, so that cards line up. */
-  private _placeScene(scene: SampleScene, x: number, y: number): void {
-    scene.x = snapToGrid(x, ATLAS_GRID)
-    scene.y = snapToGrid(y, ATLAS_GRID)
+  /** Put a map where it is drawn at `laid` from now on. */
+  private _placeScene(scene: SampleScene, laid: SceneRect): void {
+    Object.assign(scene, savedCorner(scene, laid, this._closer), { placed: true })
+    this._layMaps()
     this._relayout()
     this.emit('scene-moved', scene.id, scene.x, scene.y)
     this.emit('world-changed')
@@ -1287,11 +1351,9 @@ export class AtlasCanvas extends Adw.Bin {
   }
 
   private _wireDrag(sceneId: string, card: SceneCard): void {
-    // Captured at drag-begin: the scene's atlas position, plus the
-    // card's and body's surface positions. Drag deltas arrive in
-    // surface px, so the move is done in surface space and only the
-    // release is converted back to atlas space.
-    let atlasOrigin = { x: 0, y: 0 }
+    // Captured at drag-begin: the card's and body's surface positions.
+    // Drag deltas arrive in surface px, so the move is done in surface
+    // space and only the release is converted to a place.
     let bodyOrigin = { x: 0, y: 0 }
     let cardOrigin = { x: 0, y: 0 }
     // Set for the whole drag when the press landed on a door's drag
@@ -1315,7 +1377,6 @@ export class AtlasCanvas extends Adw.Bin {
       connect = null
 
       const offset = this._offsets.get(sceneId) ?? { x: 0, y: 0 }
-      atlasOrigin = { x: scene.x, y: scene.y }
       bodyOrigin = { x: rect.x, y: rect.y }
       cardOrigin = { x: rect.x - offset.x, y: rect.y - offset.y }
       this.selectedId = sceneId
@@ -1363,126 +1424,89 @@ export class AtlasCanvas extends Adw.Bin {
         return
       }
       const scene = this._scenes.find((s) => s.id === sceneId)
-      if (scene) this._placeScene(scene, atlasOrigin.x + dx / this._zoom, atlasOrigin.y + dy / this._zoom)
+      // Counted from where the map is seen, which is not where it is saved if it had to step aside.
+      const rect = this._laid.get(sceneId)
+      if (!scene || !rect) return
+      const at = { ...rect, x: rect.x + dx / this._zoom, y: rect.y + dy / this._zoom }
+      this._placeScene(scene, droppedAt(at, this._othersThan(sceneId)))
     })
   }
 
   /**
-   * Re-place every card for the current zoom and viewport size. Guarded:
-   * the pass changes the surface's size request, which allocates, which
-   * can notify `page-size` straight back into here.
+   * Re-place every card for the current zoom, and show of them what `look`
+   * says, or what the window shows already. Guarded: the pass changes the
+   * surface's size request, which allocates, which can notify `page-size`
+   * straight back into here.
    */
-  private _relayout(): void {
+  private _relayout(look: (cards: ReadonlyMap<string, SceneRect>) => SceneRect = () => this._view): void {
     if (this._relayouting) return
     this._relayouting = true
     try {
-      this._layoutPass()
+      this._layoutPass(look)
     } finally {
       this._relayouting = false
     }
+    this._pushViewport()
   }
 
   /**
-   * One layout pass, in five steps:
-   * 1. scale the world rects to body rects at the current zoom,
-   * 2. hand each body size to its card and measure the FULL card back
-   *    (the title can be wider than the body and always sits above it,
-   *    so a card's top-left is its body's minus the title overhang),
-   * 3. push apart the cards the minimum card size enlarged into each
-   *    other,
-   * 4. derive the surface padding from the union of those card rects
-   *    and the viewport size,
-   * 5. place the cards and publish the drawn body rects.
+   * One layout pass, in four steps:
+   * 1. scale the laid rects to body rects at the current zoom,
+   * 2. find out which names have room, hand each body size to its card and
+   *    take the FULL card back (the title can be wider than the body and
+   *    always sits above it, so a card's top-left is its body's minus the
+   *    title overhang),
+   * 3. make the surface as large as the cards and the view need,
+   * 4. place the cards and publish the drawn rects.
    */
-  private _layoutPass(): void {
-    const worldRects = sceneRects(this._scenes)
-    const isFar = isSeenFromAfar(this._zoom, this._scenes.length)
-    // Before a card is measured: it makes the names small.
-    if (isFar) this._surface.add_css_class('far')
-    else this._surface.remove_css_class('far')
-    const bodies = drawnRects(worldRects, this._zoom, this._minShortSide)
-    const placements: Array<{
-      id: string
-      card: SceneCard
-      body: SceneRect
-      rect: SceneRect
-      floored: boolean
-      placed?: boolean
-    }> = []
+  private _layoutPass(look: (cards: ReadonlyMap<string, SceneRect>) => SceneRect): void {
+    const rects = drawnRects([...this._laid.values()], this._zoom)
+    const bodies = new Map([...this._laid.keys()].map((id, index) => [id, rects[index]]))
+    const drawn = this._scenes.flatMap(({ id }) => {
+      const [card, body] = [this._cards.get(id), bodies.get(id)]
+      return card && body && body.w > 0 ? [{ id, card, body }] : []
+    })
+    withinReach(drawn.map(({ body }) => body)).forEach((body, index) => {
+      drawn[index].body = body
+    })
+    const isNamed = namesWithRoom(
+      drawn.map(({ card, body }) => ({ body, name: card.nameSize, isFirst: card.startMap || card.hasPeers })),
+    )
 
-    this._scenes.forEach((scene, index) => {
-      const card = this._cards.get(scene.id)
-      const body = bodies[index]
-      const world = worldRects[index]
-      if (!card || !body || !world || !(body.w > 0) || !(body.h > 0)) return
+    const cards = new Map<string, SceneRect>()
+    drawn.forEach(({ id, card, body }, index) => {
+      card.isNamed = isNamed[index]
       card.setBodySize(body.w, body.h)
+      const { w, h, insetX, insetY } = card.measureCard()
       // The surface gives a card its least size, and a title that may be cut asks for next to none.
-      card.set_size_request(card.cardWidth, card.cardHeight)
-      const offset = { x: card.bodyOffsetX, y: card.bodyOffsetY }
-      this._offsets.set(scene.id, offset)
-      placements.push({
-        id: scene.id,
-        card,
-        body,
-        rect: {
-          x: body.x - offset.x,
-          y: body.y - offset.y,
-          w: card.cardWidth,
-          h: card.cardHeight,
-        },
-        floored: isCardFloored(world, this._zoom, this._minShortSide),
-        placed: scene.placed,
-      })
+      card.set_size_request(w, h)
+      this._offsets.set(id, { x: insetX, y: insetY })
+      cards.set(id, { x: body.x - insetX, y: body.y - insetY, w, h })
     })
 
-    // Two small rooms a few atlas px apart both stop shrinking at the
-    // minimum card size and would lie on top of each other. The shift moves
-    // body and card rect together so every endpoint stays on its card.
-    separateCardRects(
-      placements.map((placement) => placement.rect),
-      placements,
-      isFar ? CARD_SEPARATION_GAP_FAR : CARD_SEPARATION_GAP,
-    ).forEach((shift, index) => {
-      const placement = placements[index]
-      if (!placement || (shift.dx === 0 && shift.dy === 0)) return
-      placement.rect = { ...placement.rect, x: placement.rect.x + shift.dx, y: placement.rect.y + shift.dy }
-      placement.body = { ...placement.body, x: placement.body.x + shift.dx, y: placement.body.y + shift.dy }
-    })
-
-    let minX = 0
-    let minY = 0
-    let maxX = 0
-    let maxY = 0
-    for (const { rect } of placements) {
-      minX = Math.min(minX, rect.x)
-      minY = Math.min(minY, rect.y)
-      maxX = Math.max(maxX, rect.x + rect.w)
-      maxY = Math.max(maxY, rect.y + rect.h)
-    }
-
-    const h = this._scroller.hadjustment
-    const v = this._scroller.vadjustment
-    const padX = surfacePadding(maxX - minX, h.page_size, MIN_SURFACE_PADDING)
-    const padY = surfacePadding(maxY - minY, v.page_size, MIN_SURFACE_PADDING)
-    const origin = { x: padX - minX, y: padY - minY }
-    this._origin = origin
-
+    const all = [...cards.values()]
+    const view = look(cards)
+    const surface = surfaceAround(all, view)
+    this._origin = { x: -surface.x, y: -surface.y }
     this._drawn.clear()
     this._drawnCards.clear()
-    for (const { id, card, body, rect } of placements) {
-      this._surface.move(card, origin.x + rect.x, origin.y + rect.y)
-      this._drawn.set(id, { x: origin.x + body.x, y: origin.y + body.y, w: body.w, h: body.h })
-      this._drawnCards.set(id, { x: origin.x + rect.x, y: origin.y + rect.y, w: rect.w, h: rect.h })
+    const onSurface = (rect: SceneRect) => ({ ...rect, x: rect.x - surface.x, y: rect.y - surface.y })
+    for (const { id, card, body } of drawn) {
+      const rect = onSurface(cards.get(id) ?? body)
+      this._surface.move(card, rect.x, rect.y)
+      this._drawn.set(id, onSurface(body))
+      this._drawnCards.set(id, rect)
     }
 
-    this._cardsExtent = { w: maxX - minX, h: maxY - minY }
-    this._surfaceW = maxX - minX + padX * 2
-    this._surfaceH = maxY - minY + padY * 2
-    this._padY = padY
-    this._layoutBottomRoom()
+    const { y, h } = boundsOf(all)
+    this._surfaceW = surface.w
+    this._surfaceH = surface.h
+    this._padBelow = surface.y + surface.h - y - h
+    const at = onSurface(view)
+    this._layoutBottomRoom(at.y + at.h)
+    this._applyScroll(at.x, at.y)
     this._teleports.setZoom(this._zoom)
     this._teleports.setWorld(this._scenes, this._teleportData, this._drawn, this._drawnCards)
-    this._pushViewport()
   }
 }
 

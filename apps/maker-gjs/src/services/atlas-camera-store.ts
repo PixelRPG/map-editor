@@ -32,17 +32,20 @@ function storePath(): string {
   return GLib.build_filenamev([GLib.get_user_data_dir(), STORE_DIR_NAME, STORE_FILE_NAME])
 }
 
-/** Whether `value` is a complete, finite camera triple. */
+/**
+ * Whether `value` is a complete, finite camera triple. What earlier versions
+ * stored were offsets in px of one window, which mean nothing in another.
+ */
 function isAtlasCamera(value: unknown): value is AtlasCamera {
   if (typeof value !== 'object' || value == null) return false
   const camera = value as AtlasCamera
-  return Number.isFinite(camera.zoom) && Number.isFinite(camera.scrollX) && Number.isFinite(camera.scrollY)
+  return Number.isFinite(camera.zoom) && Number.isFinite(camera.x) && Number.isFinite(camera.y)
 }
 
 /**
  * Parse the stored JSON into well-formed entries. Anything unparseable,
  * not object-shaped, or carrying a partial camera is dropped — a bad
- * entry means the atlas opens at Fit, which is the same as never having
+ * entry means the atlas opens at its start, which is the same as never having
  * saved one. Pure (no Gio) so the shape rules are unit-testable.
  */
 export function parseAtlasCameras(text: string): AtlasCameraMap {
@@ -52,7 +55,7 @@ export function parseAtlasCameras(text: string): AtlasCameraMap {
     const cameras: AtlasCameraMap = {}
     for (const [path, camera] of Object.entries(parsed)) {
       if (isAtlasCamera(camera)) {
-        cameras[path] = { zoom: camera.zoom, scrollX: camera.scrollX, scrollY: camera.scrollY }
+        cameras[path] = { zoom: camera.zoom, x: camera.x, y: camera.y }
       }
     }
     return cameras
@@ -68,8 +71,8 @@ export function parseAtlasCameras(text: string): AtlasCameraMap {
  * cap drops projects by how long ago they were last looked at rather
  * than when they were first opened.
  *
- * A `null` camera forgets the entry instead: the atlas is sitting at a
- * plain fit, which is cheaper to recompute at the next window size than
+ * A `null` camera forgets the entry instead: the atlas shows what it
+ * chose by itself, which is cheaper to recompute at the next window size than
  * to restore from a size that no longer applies.
  */
 export function withAtlasCamera(cameras: AtlasCameraMap, path: string, camera: AtlasCamera | null): AtlasCameraMap {
@@ -94,7 +97,7 @@ function readStoredCameras(): AtlasCameraMap {
 
 /**
  * The remembered camera for the project at `path`, or `null` when none
- * was saved — the atlas opens at Fit then.
+ * was saved — the atlas opens at its start then.
  */
 export function loadAtlasCamera(path: string): AtlasCamera | null {
   return readStoredCameras()[path] ?? null
@@ -104,7 +107,7 @@ export function loadAtlasCamera(path: string): AtlasCamera | null {
  * Remember where the user left the atlas for the project at `path`, or
  * forget it when `camera` is `null`. Best-effort: a failed write is
  * logged by the file layer and otherwise ignored, since losing a camera
- * costs one Fit.
+ * costs little.
  */
 export function saveAtlasCamera(path: string, camera: AtlasCamera | null): void {
   writeJsonFile(storePath(), withAtlasCamera(readStoredCameras(), path, camera))

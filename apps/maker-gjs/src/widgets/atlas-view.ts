@@ -168,7 +168,7 @@ export class AtlasView extends ResponsiveEditorView {
     // The atlas is the only view with a fit target, so it opts the
     // shared zoom pill into showing the Fit button.
     this._preview_zoom.showFit = true
-    this._atlas.fit()
+    this._atlas.showStart()
     applyShellSidebarWidth(this._split)
     this._selection_bar.set_visible(this.compact)
   }
@@ -347,7 +347,7 @@ export class AtlasView extends ResponsiveEditorView {
    * here while the atlas is the visible view).
    *
    * The delta is applied as a RATIO, not an offset: the camera spans
-   * 10 %–400 %, so the engine editor's flat ±0.2 would be one click from
+   * 10 %–800 %, so the engine editor's flat ±0.2 would be one click from
    * end to end down at the bottom and a rounding error at the top.
    */
   stepZoom(delta: number): void {
@@ -367,20 +367,16 @@ export class AtlasView extends ResponsiveEditorView {
 
   /**
    * Remember where the user is looking, so reopening this project lands
-   * on the same view. No-op for the demo world and while the canvas has
-   * no allocation yet (a zero-sized viewport would persist a camera the
-   * user never chose).
+   * on the same view. No-op for the demo world and until the canvas shows
+   * what it was asked to (anything earlier is a camera nobody chose).
    *
-   * An untouched, still-fitted atlas is stored as `null`, which forgets
-   * any earlier entry: a fit is only valid for the window size it was
-   * computed at, so the next session should re-fit rather than restore a
-   * zoom that no longer fills the window.
+   * An atlas nobody moved is stored as `null`, which forgets any earlier
+   * entry: what it shows by itself is only valid for the window size it
+   * was computed at, so the next session works it out anew.
    */
   private _saveCamera(): void {
-    if (!this._projectPath) return
-    const { h } = this._atlas.adjustments
-    if (h.page_size <= 0) return
-    saveAtlasCamera(this._projectPath, this._atlas.isFitted ? null : this._atlas.camera)
+    if (!this._projectPath || !this._atlas.isCameraReady) return
+    saveAtlasCamera(this._projectPath, this._atlas.isFramed ? null : this._atlas.camera)
   }
 
   /**
@@ -406,13 +402,7 @@ export class AtlasView extends ResponsiveEditorView {
     // path changes, or it is lost. A reload of the SAME project (a map
     // added, renamed, deleted) keeps its camera below instead.
     if (this._projectPath && this._projectPath !== projectPath) this._saveCamera()
-    // Read the live camera before the canvas re-lays out, so a reload
-    // of the same project resumes from where the user actually was
-    // rather than from a clamped intermediate.
     const sameProject = projectPath !== null && this._projectPath === projectPath
-    // A still-fitted camera is not worth resuming — re-fitting also
-    // takes the new map into account, which a restore would crop out.
-    const current = this._atlas.isFitted ? null : this._atlas.camera
     this._scenes = scenes
     this._teleports = teleports
     this._projectPath = projectPath
@@ -424,13 +414,14 @@ export class AtlasView extends ResponsiveEditorView {
     // bar is re-derived rather than cleared — a map renamed or resized
     // under the selection updates in place.
     this._refreshSelection()
-    // Reopen a project where the user left it; a project seen for the
-    // first time opens fitted so every map is reachable at once,
-    // instead of the old 200 % top-left dump that ran off-viewport.
-    // A same-project reload must not yank the camera either.
-    const remembered = sameProject ? current : projectPath ? loadAtlasCamera(projectPath) : null
-    if (remembered) this._atlas.restoreCamera(remembered)
-    else this._atlas.fit()
+    // Reopen a project where the user left it, or at its beginning when it
+    // is seen for the first time. A reload of the same project must not
+    // yank the camera: the canvas goes on showing what it showed.
+    if (!sameProject) {
+      const remembered = projectPath ? loadAtlasCamera(projectPath) : null
+      if (remembered) this._atlas.restoreCamera(remembered)
+      else this._atlas.showStart()
+    }
     this._refreshOverview()
   }
 

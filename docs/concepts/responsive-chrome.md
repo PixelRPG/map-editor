@@ -706,7 +706,14 @@ running).
 
 A **new map** comes up where one looks (`AtlasCanvas.placeFor`): as near as
 can be to the middle of the view, or to the map whose door it is for, and
-on top of no other card. Making a copy shows it there.
+on top of no other card. Making a copy shows it there. Where each map is
+drawn is in [Where World draws the maps](editor-architecture.md#where-world-draws-the-maps).
+
+**The lines are quiet until somebody asks.** A line is thin and pale, with
+a dot or a small arrow at its ends, so that the maps are what one sees.
+Choosing a map makes its lines strong, with door icons, names and edge
+chips, and all others paler still; hovering a line does the same for that
+one. A door that goes nowhere is never quiet: somebody has to mend it.
 
 Two consequences for the tiers:
 
@@ -715,8 +722,8 @@ Two consequences for the tiers:
   hover, so a tap on a card names all its lines, and a tap on a line
   names that one alone for as long as its popover is open
   (`setPressedPoint`).
-- **The edge chip is the touch target.** Where a line leaves the
-  viewport the overlay draws a `→ Name` chip clamped inside the
+- **The edge chip is the touch target.** Where a line of the chosen map
+  leaves the viewport the overlay draws a `→ Name` chip clamped inside the
   visible region; pressing it pans to that map and claims the
   sequence, and the backdrop pan denies itself over a chip for the
   same reason. The chip is a comfortable tap target at every zoom,
@@ -1475,7 +1482,8 @@ on the scene the load then replaces and vanishes silently.
 | Every page and dialog fits a phone on its side (640 x 360), the `low` state of the window | **landed** |
 | Two panes at 640 x 360 as at 800 x 360, tiles in sight in the drawer | planned |
 | Maps in World as fine as the screen at every zoom, made in pieces of what is seen ([Pictures of maps](editor-architecture.md#pictures-of-maps)) | **landed** |
-| Larger maps in World, in their true proportions, and the zoom on to a map's own size and beyond it | planned |
+| Larger maps in World, in their true proportions, and the zoom on to a map's own size ([Where World draws the maps](editor-architecture.md#where-world-draws-the-maps)) | **landed** |
+| Zooming in World beyond a map's own size, in whole steps, with "100 %" for that size, and "Open" at the place one looks at | planned |
 | Zooming on into the map: from the closest zoom of World straight into the map editor, at the place one looks at | planned |
 
 Cross-references:
