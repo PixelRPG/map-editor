@@ -161,11 +161,11 @@ export function saidInDialog(): string[] {
 export function messagesOfLeftMap(): [number, number] {
   const { window, internals } = openWindow()
   const parts = internals as unknown as {
-    _scene_editor_view: { placementName(id: string): string | null }
+    _scene_editor_view: { things: { nameOf(id: string): string | null } }
     _offerToDelete(id: string): void
     _hand: { sayTapTheMap(): void }
   }
-  parts._scene_editor_view.placementName = () => 'Tree'
+  parts._scene_editor_view.things.nameOf = () => 'Tree'
   internals._router.setView('map')
   parts._offerToDelete('tree')
   parts._hand.sayTapTheMap()
@@ -337,10 +337,10 @@ export function deletedThing(): { title: string | null; ran: string[] } {
   record('undo').set_enabled(true)
   const newest = { step: {} }
   standInMap(internals, newest)
-  const view = internals._scene_editor_view as unknown as { deleteSelectedPlacement(): void }
+  const view = internals._scene_editor_view as unknown as { deleteSelectedPlacement(): void; things: object }
   const excalibur = { getSelectedPlacements: () => ['p1'], removeObject: () => true }
   Object.defineProperty(view, '_engine', { configurable: true, value: { excalibur } })
-  Object.defineProperty(view, '_definitionOf', { value: () => ({ name: 'Chest' }) })
+  Object.defineProperty(view.things, 'definition', { value: () => ({ name: 'Chest' }) })
   view.deleteSelectedPlacement()
   const [toast] = internals._toasts._liveToasts
   const title = toast?.get_title() ?? null

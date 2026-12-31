@@ -17,10 +17,7 @@ import {
   type LayerPlane,
   isPieceStamp,
   type MapData,
-  type ObjectPlacement,
   type WayTap,
-  placementOverridesFrom,
-  namedOnMap,
   resolvePlacementDefinition,
   type SpriteDataSet,
   spriteSetCollisionRefs,
@@ -35,7 +32,6 @@ import {
   PlaceObjectCommand,
   type HistoryStep,
   type GameProjectResource,
-  nameText,
   textLanguages,
   walksRound,
   zoneAt,
@@ -43,7 +39,6 @@ import {
 import {
   type ActionMapQuestion,
   type AskingPlace,
-  type MapAnswer,
   type ComponentRefOptions,
   type CollaboratorEntry,
   type MissingFriend,
@@ -55,8 +50,6 @@ import {
   type LayerDescriptor,
   planeOf,
   populatedPlanes,
-  type DoorFacing,
-  readDoorTeleport,
   RightInspector,
   type SampleScene,
   type FollowedAway,
@@ -68,9 +61,6 @@ import {
   type TileDescriptor,
   type TilesetChipDescriptor,
   type Tile,
-  withDoorTarget,
-  withDoorTargetComponents,
-  withoutDoorTarget,
   loadPictureSheet,
   type BrushMode,
   colourTexture,
@@ -93,10 +83,9 @@ import {
   tileBrushKey,
   tileIdOfBrushKey,
 } from '../services/brush-keys.ts'
-import { type AskOnMap, withEntityMapAnswer } from '../services/action-asker.ts'
+import type { AskOnMap } from '../services/action-asker.ts'
 import type { AskForLock } from './objects/lock-dialog.ts'
 import type { DoorInfo } from '../services/arrival-flow.ts'
-import { withChosenItemPicture } from '../services/item-picture.ts'
 import { loadStarterPacks, loadTilesetPacks, packCards } from '../services/starter-pack-catalog.ts'
 import { RoundDrawing } from '../services/round-drawing.ts'
 import { toLayerDescriptors } from '../services/layer-descriptors.ts'
@@ -105,6 +94,7 @@ import { layerForThings, layerToLayOn, layerToOpen } from '../services/map-place
 import type { PiecePlace } from '../services/picture-edits.ts'
 import { type SearchedSet, searchedPictures } from '../services/starter-names.ts'
 import { sheetsNotOnMap } from '../services/map-sheets.ts'
+import { MapThings } from '../services/map-things.ts'
 import type { LoadedProject } from '../services/project-loader.ts'
 import { ResponsiveEditorView, type ResponsiveEditorViewSignals } from './responsive-editor-view.ts'
 import Template from './scene-editor-view.blp'
@@ -309,8 +299,19 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** What an action or a door asks to be shown on the map right now. */
   private _question: ActionMapQuestion['kind'] | null = null
   private _moveBackFromWay: (() => void) | null = null
+  /** What each thing of the open map is, and how a change of one is kept. */
+  readonly things = new MapThings({
+    map: () => this._mapData,
+    library: () => this._entityLibrary,
+    project: () => this._refProject?.resource.data,
+    packs: () => loadStarterPacks().map(({ pack }) => pack),
+    steps: () => this._engine?.excalibur,
+    changed: (placementId, isTyped) => this._thingChanged(placementId, isTyped),
+    renamed: (renamed) => this.onRenamed?.(renamed),
+    deleted: (name) => this.emit('thing-deleted', name),
+  })
   private readonly _rounds = new RoundDrawing({
-    canDraw: (placementId) => walksRound(this._definitionOf(placementId)?.components ?? []),
+    canDraw: (placementId) => walksRound(this.things.definition(placementId)?.components ?? []),
     arm: (placementId) => this._engine?.excalibur?.armRoundStops(placementId),
     setDrawing: (drawing) => {
       this._editor.setPicking(drawing ? 'round' : null)
@@ -1069,7 +1070,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** Remove the selected placement — the menu's "Delete" entry and the key. `false` when nothing went. */
   deleteSelectedPlacement(): boolean {
     const placementId = this._selectedPlacementId()
-    return placementId !== null && this._removePlacement(placementId)
+    return placementId !== null && this.things.remove(placementId)
   }
 
   /**
@@ -1139,30 +1140,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     const set = tile && this._refProject?.resource.spriteSets.get(tile.spriteSetId)
     const tags = set?.data && searchedPictures(set).sprites.find(({ id }) => id === tile?.spriteId)?.tags
     const zone = this._pages.brush.mode === 'zones' && this._mapData ? zoneAt(this._mapData, x, y) : null
-    const words = [tile && (firstWord(tags) ?? _('Tile')), thing && this.placementName(thing.id), zone?.name]
+    const words = [tile && (firstWord(tags) ?? _('Tile')), thing && this.things.nameOf(thing.id), zone?.name]
     return words.filter(Boolean).join(', ') || _('Empty')
-  }
-
-  /** What a thing on the open map is called; `null` when it is gone. */
-  placementName(placementId: string): string | null {
-    return this._definitionOf(placementId)?.name ?? null
-  }
-
-  /** A thing on the open map as it is now; `null` when it is gone. */
-  placementNow(placementId: string): ObjectPlacement | null {
-    return this._mapData?.objectPlacements?.find(({ id }) => id === placementId) ?? null
-  }
-
-  /** Delete one thing of the open map, with the way back. */
-  deletePlacement(placementId: string): void {
-    this._removePlacement(placementId)
-  }
-
-  private _removePlacement(placementId: string): boolean {
-    const name = this.placementName(placementId) ?? ''
-    if (!this._engine?.excalibur?.removeObject(placementId)) return false
-    this.emit('thing-deleted', name)
-    return true
   }
 
   /** Push the selected placement into the Selected page (`null` shows its empty state). */
@@ -1178,20 +1157,14 @@ export class SceneEditorView extends ResponsiveEditorView {
     this.onThingShown?.()
   }
 
-  /** What a placement of the open map is, its own overrides included. */
-  private _definitionOf(placementId: string): EntityDefinition | null {
-    const placement = this._mapData?.objectPlacements?.find((p) => p.id === placementId)
-    return placement ? resolvePlacementDefinition(placement, this._entityLibrary) : null
-  }
-
   private _offerEditBack({ words, canUndo, undo }: EditToUndo): void {
     const placementId = this._selectedPlacementId()
     if (!placementId) return
     this.offerUndo?.(words, {
-      left: () => canUndo(this._definitionOf(placementId)),
+      left: () => canUndo(this.things.definition(placementId)),
       undo: () => {
-        const now = this._definitionOf(placementId)
-        if (now) this._applyPlacementEdit(placementId, JSON.stringify(undo(now)))
+        const now = this.things.definition(placementId)
+        if (now) this.things.change(placementId, undo(now))
       },
     })
   }
@@ -1208,7 +1181,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    * library entry): there is nothing honest to show.
    */
   private _placementDescriptor(placementId: string): SelectedPlacementDescriptor | null {
-    const placement = this._mapData?.objectPlacements?.find((p) => p.id === placementId)
+    const placement = this.things.placement(placementId)
     if (!placement) return null
     const definition = resolvePlacementDefinition(placement, this._entityLibrary)
     const base = basePlacementDefinition(placement, this._entityLibrary)
@@ -1233,117 +1206,25 @@ export class SceneEditorView extends ResponsiveEditorView {
     }
   }
 
-  /**
-   * An edit from the Selected page: diff the definition the user now
-   * sees against the base it instantiates, and keep only the
-   * differences as this placement's overrides. An edit set back to the
-   * library's value therefore stops overriding at all, instead of
-   * leaving a copy of the library in the map file.
-   *
-   * `placementId` comes from the page so a late emit from a placement
-   * that is no longer selected cannot write onto the current one.
-   *
-   * Returns whether the edit landed, which the Selected page ignores —
-   * but {@link pointDoorAt} reports, because a door the person was
-   * asked two questions about must not fail silently.
-   */
-  private _applyPlacementEdit(placementId: string, entityJson: string, fromPage = false): boolean {
-    const placement = this._mapData?.objectPlacements?.find((p) => p.id === placementId)
-    if (!placement) return false
-    const base = basePlacementDefinition(placement, this._entityLibrary)
-    if (!base) return false
-    let sent: EntityDefinition
-    try {
-      sent = JSON.parse(entityJson) as EntityDefinition
-    } catch {
-      return false
-    }
-    const project = this._refProject?.resource.data
-    const before = resolvePlacementDefinition(placement, this._entityLibrary)
-    const packs = loadStarterPacks().map(({ pack }) => pack)
-    const edited = before && project ? withChosenItemPicture(before, sent, { project, packs }) : sent
-    const names = before && { before, base, own: placement.overrides }
-    const overrides = placementOverridesFrom(base, names ? namedOnMap(edited, names, textLanguages(project)) : edited)
-    const own = placement.inline ?? placement.overrides
-    const ownName = own?.name ? nameText(own, textLanguages(project)) : null
-    if (!this._engine?.excalibur?.setPlacementOverrides(placementId, overrides, undefined, edited.states)) return false
-    // The page shows the name and the kind; a committed rename has to
-    // reach them, and the engine has already mutated the live map data.
-    // An edit typed into the page must not rebuild the page: the rows
-    // that produced it would lose focus after every keystroke.
-    // Unless it changed the picture too, which the page does not know yet.
-    if (fromPage && edited === sent && this._selectedPlacementId() === placementId) {
-      const desc = this._placementDescriptor(placementId)
-      this._editor.setPlacementSelected(desc?.definition.name ?? null, desc?.doorTarget != null)
-      this._pages.selected.setPaintable(desc?.paintable ?? null)
-      this._pages.selected.setRound(desc?.round ?? null)
-      this._rounds.thingsChanged()
-    } else {
+  /** A thing of the open map was changed; `isTyped`: on its page, which shows it already. */
+  private _thingChanged(placementId: string, isTyped: boolean): void {
+    if (!isTyped || this._selectedPlacementId() !== placementId) {
       this._refreshIfSelected(placementId)
+      return
     }
-    const mapId = this._mapData?.id
-    if (before && mapId && edited.name !== before.name) {
-      this.onRenamed?.({ holder: { kind: 'placement', mapId, id: placementId }, own: ownName, before: before.name })
-    }
-    return true
-  }
-
-  /**
-   * What the door-target flow needs to know about the door behind
-   * `placementId`, or `null` when that placement is not a door.
-   *
-   * Read off the LIVE map data and handed over as a plain object: the
-   * flow's trip through the target map replaces `this._mapData`, so a
-   * flow that held the id instead of the facts would come back and read
-   * a different map's placements.
-   */
-  doorAt(placementId: string): DoorInfo | null {
-    const placement = this._mapData?.objectPlacements?.find((p) => p.id === placementId)
-    if (!placement) return null
-    const definition = resolvePlacementDefinition(placement, this._entityLibrary)
-    if (!definition) return null
-    const teleport = readDoorTeleport(definition.components)
-    if (!teleport) return null
-    const tile = { x: placement.tileX, y: placement.tileY }
-    return { tile, definition, teleport, libraryId: placement.defId ?? null }
+    // The name and the picture have to reach the rest of the page and the bar,
+    // but not its rows: built anew, they would lose the focus after every key.
+    const desc = this._placementDescriptor(placementId)
+    this._editor.setPlacementSelected(desc?.definition.name ?? null, desc?.doorTarget != null)
+    this._pages.selected.setPaintable(desc?.paintable ?? null)
+    this._pages.selected.setRound(desc?.round ?? null)
+    this._rounds.thingsChanged()
   }
 
   /** The ready-made room for a door of the open map; `null` where the ready-made houses are not offered. */
   roomFor({ tile, definition }: DoorInfo): PicturedRoom | null {
     const map = this._mapData && this._refProject?.resource.maps.get(this._mapData.id)
     return map ? this._readyMade.roomFor(map, tile, definition) : null
-  }
-
-  /**
-   * Point a door at `tile` on `targetMapId` — the write that ends the
-   * "Goes to" flow (REDESIGN § 6.2).
-   *
-   * It goes through the same overrides diff as a hand edit of the
-   * Selected page's definition sheet, so re-pointing a door back at
-   * what the library says stops overriding instead of leaving a copy of
-   * the library in the map file.
-   */
-  pointDoorAt(placementId: string, targetMapId: string, tile: Tile, facing?: DoorFacing): boolean {
-    const door = this.doorAt(placementId)
-    if (!door) return false
-    const edited: EntityDefinition = {
-      ...door.definition,
-      components: withDoorTargetComponents(
-        door.definition.components,
-        withDoorTarget({ ...door.teleport, facing: door.teleport.facing ?? facing }, targetMapId, tile),
-      ) as EntityDefinition['components'],
-    }
-    return this._applyPlacementEdit(placementId, JSON.stringify(edited))
-  }
-
-  /**
-   * Store what was shown on a map in the action at `place` of a thing's list:
-   * the same overrides diff as a hand edit of that list, and one undo step.
-   */
-  answerAction(placementId: string, place: AskingPlace, answer: MapAnswer): boolean {
-    const definition = this._definitionOf(placementId)
-    const edited = definition && withEntityMapAnswer(definition, place, answer)
-    return !!edited && this._applyPlacementEdit(placementId, JSON.stringify(edited))
   }
 
   /** The sheet of the phone as it was before a question on the map covered it up. */
@@ -1356,29 +1237,6 @@ export class SceneEditorView extends ResponsiveEditorView {
     this.showSheetPage('selected')
     this.reopenSheet()
     this._pages.selected.revealAction(place, then)
-  }
-
-  /**
-   * Take a door's destination away — the atlas popover's *Remove*
-   * (REDESIGN § 6.2).
-   *
-   * Same overrides diff as {@link pointDoorAt}, so a door whose target
-   * only ever came from the entity library stops overriding instead of
-   * gaining an override that says "no target". What stays is a door
-   * that goes nowhere: the placement, its sprite and its collider are
-   * untouched, which is the state the atlas draws as a red stub.
-   */
-  clearDoorTargetAt(placementId: string): boolean {
-    const door = this.doorAt(placementId)
-    if (!door) return false
-    const edited: EntityDefinition = {
-      ...door.definition,
-      components: withDoorTargetComponents(
-        door.definition.components,
-        withoutDoorTarget(door.teleport),
-      ) as EntityDefinition['components'],
-    }
-    return this._applyPlacementEdit(placementId, JSON.stringify(edited))
   }
 
   /**
@@ -2569,11 +2427,9 @@ export class SceneEditorView extends ResponsiveEditorView {
     })
     wireSelectedPage(this._pages.selected, {
       openObjectDefinition: (defId) => this.activate_action('win.open-object', GLib.Variant.new_string(defId)),
-      removePlacement: (placementId) => this._removePlacement(placementId),
+      removePlacement: (placementId) => this.things.remove(placementId),
       duplicatePlacement: (placementId) => this._duplicatePlacement(placementId),
-      applyPlacementEdit: (placementId, entityJson) => {
-        this._applyPlacementEdit(placementId, entityJson, true)
-      },
+      applyPlacementEdit: (placementId, entityJson) => this.things.editFromPage(placementId, entityJson),
       requestDoorTarget: (placementId) => this.emit('door-target-requested', placementId),
       drawRound: (placementId) => this._drawRound(placementId),
       previewWalk: (ownerId, walksJson) =>

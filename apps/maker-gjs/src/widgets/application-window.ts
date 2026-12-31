@@ -799,6 +799,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     mapLists: this._mapLists,
     engine: () => this._engineCtl.engine?.excalibur ?? null,
     mapView: () => this._scene_editor_view,
+    things: () => this._scene_editor_view.things,
     isFullView: () => this._fullView,
     refreshHistory: () => this._refreshHistory(),
     select: (placementId) => this._selectPlacement(placementId),
@@ -864,7 +865,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         routine: (id) => store.routines().find((routine) => routine.id === id) ?? null,
         storeRoutine: (routine, from) => void store.upsertRoutine(routine, from),
         answerPlacement: (placementId, place, answer) =>
-          this._scene_editor_view.answerAction(placementId, place, answer),
+          this._scene_editor_view.things.answerAction(placementId, place, answer),
         itemActions: () => this._game_view.itemActions(),
         setItemActions: (actions) => this._game_view.setItemActions(actions),
         show: (at, place, then) => this.ways.toAction(at, place, then),
@@ -2483,7 +2484,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
 
     installConnectionActions(group, {
       openMap: (mapId, then) => this._scenes.open(mapId, then),
-      clearDoorTarget: (placementId) => this._scene_editor_view.clearDoorTargetAt(placementId),
+      clearDoorTarget: (placementId) => this._scene_editor_view.things.clearDoor(placementId),
       askWhereDoorGoes: (placementId) => this._doors.ask(placementId),
       showToast,
     })
@@ -3187,13 +3188,13 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
 
   /** The eraser takes tiles only. Whoever rubs over a thing gets it deleted with one more tap. */
   private _offerToDelete(placementId: string): void {
-    const name = this._scene_editor_view.placementName(placementId)
+    const name = this._scene_editor_view.things.nameOf(placementId)
     if (name === null) return
     const words = _('The eraser leaves “%s” there.').replace('%s', () => name)
     this._toasts.about(
       Matter.NotErased,
-      () => this._toasts.offer(words, _('Delete'), () => this._scene_editor_view.deletePlacement(placementId)),
-      { isOver: () => this._scene_editor_view.placementName(placementId) === null },
+      () => this._toasts.offer(words, _('Delete'), () => this._scene_editor_view.things.remove(placementId)),
+      { isOver: () => this._scene_editor_view.things.nameOf(placementId) === null },
     )
   }
 
@@ -3332,7 +3333,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   /** After the press that put it down: a tool that changes in the middle of one would take the thing up again. */
   private _chooseNewThing(placementId: string): void {
     this._afterFrame(() => {
-      if (this._mapForNewThing() === null || !this._scene_editor_view.placementNow(placementId)) return
+      if (this._mapForNewThing() === null || !this._scene_editor_view.things.placement(placementId)) return
       this._putToolAway()
       this._selectPlacement(placementId)
       this._scene_editor_view.revealForSelection()

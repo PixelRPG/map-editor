@@ -37,7 +37,7 @@ export interface CarriedThingsHost {
   readonly toasts: Pick<WindowToasts, 'showUndoToast'>
   readonly madeWithSteps: Pick<MadeWithSteps, 'add'>
   engine(): Engine | null
-  mapView(): Pick<SceneEditorView, 'selectedPlacementId' | 'placementNow'>
+  mapView(): Pick<SceneEditorView, 'selectedPlacementId' | 'things'>
   /** Choose the thing that was just made on the open map. */
   choose(placementId: string): void
   /** Say something about the newest step of the open map, with the way back. */
@@ -124,7 +124,7 @@ export class CarriedThings {
   private _chosen() {
     const view = this.host.mapView()
     const id = view.selectedPlacementId
-    return id ? view.placementNow(id) : null
+    return id ? view.things.placement(id) : null
   }
 
   private _choice(): CarryChoice | null {
