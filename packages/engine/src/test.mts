@@ -15,6 +15,7 @@ import { run } from '@gjsify/unit'
 // minutes under GJS. Move suites between parts when one gets much slower than
 // the others.
 import stageSuite from './stage/stage.spec.js'
+import stageHandsSuite from './stage/stage-hands.spec.js'
 import stageWordsSuite from './stage/stage-words.spec.js'
 import editHistoriesSuite from './utils/edit-histories.spec.js'
 import stepsOfAMapSuite from './engine/steps-of-a-map.spec.js'
@@ -792,6 +793,7 @@ const PARTS = {
   },
   third: {
     stageSuite,
+    stageHandsSuite,
     stageWordsSuite,
     commandHistorySuite,
     collisionModeSuite,
