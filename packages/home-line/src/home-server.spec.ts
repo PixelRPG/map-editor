@@ -203,6 +203,18 @@ export default async () => {
       })
     })
 
+    await it('takes the next question over the same connection, or it gets lost on its way', async () => {
+      await withServer(async ({ server }) => {
+        const question = `GET /main.js HTTP/1.1\r\nHost: ${server.address}\r\n\r\n`
+        const { head, body } = await say(question.repeat(3), server.port, {
+          until: (text) => text.split('packed').length > 3,
+        })
+        expect(head.toLowerCase()).not.toContain('connection: close')
+        expect(`packed${body}`.split('HTTP/1.1 200').length).toBe(3)
+        expect(body.endsWith('packed')).toBe(true)
+      })
+    })
+
     await it('answers one device only so often in a minute', async () => {
       await withServer(async ({ ask }) => {
         const all: number[] = []
