@@ -109,7 +109,7 @@ refs: https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/css-variables
 - `gjsify run check:specs` (root, `node scripts/check-spec-registration.mjs`) — spec-registration guard: fails if any `*.spec.ts` isn't imported + passed to `run()` in its package's hand-maintained `src/test.mts` (the silent-skip trap; CI gates it)
 - the OTHER repo guards run the same way (`scripts/check-*.mjs`, one CI step each; the head of each script says what bug class it covers):
   - `check:ci` (every suite, guard and browser is still in `ci.yml`, and no step there can be left out or be red in silence: a new package with tests or a new guard is red until CI runs it)
-  - `check:icons` (every `*-symbolic` name is bundled or in `scripts/stock-icons.txt`)
+  - `check:icons` (every `*-symbolic` name is in `scripts/stock-icons.txt` or one of our own: what a package names is in `packages/gjs/data/icons`, what only the maker names in its `data/icons`, and all of them in its gresource)
   - `check:assets`
   - `check:phantom-deps`
   - `check:layer-visibility`

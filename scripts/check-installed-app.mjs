@@ -69,6 +69,14 @@ if (dirname(program) !== payload || !existsSync(program)) {
       problems.push(`dist/app/${file} is missing: the app looks for it beside the program (src/app-files.ts)`)
     }
   }
+  // The icons are in the resource, those of packages/gjs as well.
+  const resource = join(payload, 'org.pixelrpg.maker.data.gresource')
+  const packedIcons = existsSync(resource) ? readFileSync(resource) : Buffer.alloc(0)
+  for (const folder of ['data/icons/scalable/actions', '../../packages/gjs/data/icons']) {
+    for (const icon of readdirSync(join(MAKER, folder))) {
+      if (!packedIcons.includes(icon)) problems.push(`the resource beside the program does not hold ${icon}`)
+    }
+  }
   // A game in here goes to everybody, with its pictures and their licences.
   const shipped = new Set(beside.filter((file) => file.startsWith('games/')).map((file) => file.split('/')[1]))
   const games = existsSync(join(payload, 'games')) ? readdirSync(join(payload, 'games')) : []

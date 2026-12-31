@@ -25,6 +25,8 @@ window.set_content(editor)
 
 CSS: import `@pixelrpg/gjs/index.css` from your application's stylesheet. Lowering of CSS Nesting (`&:hover`) for the GTK CSS parser is handled by gjsify's CSS plugin at build time.
 
+Icons: `data/icons` holds the symbolic icons that a package names and GTK does not bring. An application has to give them to its icon theme: the maker through its resource (`org.pixelrpg.maker.data.gresource.xml`), the storybook through `src/own-icons.story.ts`.
+
 ## Build
 
 ```bash
