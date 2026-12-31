@@ -63,6 +63,7 @@ import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
 import friendsMapsSuite from './services/friends-maps.gjs.spec.js'
 import mapListsSuite from './services/map-lists.gjs.spec.js'
+import mapSettingsSuite from './services/map-settings.gjs.spec.js'
 import mapVerbsSuite from './services/map-verbs.gjs.spec.js'
 import placesOfPeopleSuite from './services/places-of-people.gjs.spec.js'
 import storeNoticesSuite from './services/store-notices.gjs.spec.js'
@@ -171,6 +172,7 @@ const PARTS = {
     sessionSentencesSuite,
     friendsMapsSuite,
     mapListsSuite,
+    mapSettingsSuite,
     mapVerbsSuite,
     placesOfPeopleSuite,
     storeNoticesSuite,

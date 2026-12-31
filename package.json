@@ -30,6 +30,7 @@
     "check:number-rows": "node scripts/check-number-rows.mjs",
     "check:filled-texts": "node scripts/check-filled-texts.mjs",
     "check:dialogs": "node scripts/check-dialogs.mjs",
+    "check:large-files": "node scripts/check-large-files.mjs",
     "i18n:extract": "gjsify workspace @pixelrpg/translations build",
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:chrome-stages": "node scripts/check-chrome-stages.mjs",

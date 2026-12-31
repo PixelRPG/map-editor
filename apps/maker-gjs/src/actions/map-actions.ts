@@ -28,13 +28,17 @@ export interface MapVerbActions {
   readonly startMap: Gio.SimpleAction
 }
 
-/** What the actions for the open map and the side panels need from the window. */
-export interface MapActionsContext {
+/** The dialogs that set what a map is like. */
+export interface MapSettingsContext {
   /** Choose the music of the map that is open. */
   presentMapMusic(): void
   presentMapSize(): void
   /** Choose the light of the map `id`; of the one that is open or selected for `''`. */
   presentMapMood(id: string): void
+}
+
+/** What hides and reaches the side panels. */
+export interface SidePanelContext {
   /** The split view whose `show-sidebar` `win.toggle-map-sidebar` flips. */
   mapSidebarOwner: GObject.Object
   /** F9: hide or show the side panel of the page one is on. */
@@ -94,8 +98,7 @@ export function installMapVerbs(group: Gio.SimpleActionGroup, ctx: MapVerbsConte
   return { renameMap, duplicateMap, deleteMap, startMap }
 }
 
-/** The music, the size and the mood of a map, and the panels beside it. */
-export function installMapActions(group: Gio.SimpleActionGroup, ctx: MapActionsContext): void {
+export function installMapSettings(group: Gio.SimpleActionGroup, ctx: MapSettingsContext): void {
   const mapMusic = new Gio.SimpleAction({ name: 'map-music' })
   mapMusic.connect('activate', () => ctx.presentMapMusic())
   addAction(group, mapMusic)
@@ -107,7 +110,9 @@ export function installMapActions(group: Gio.SimpleActionGroup, ctx: MapActionsC
   const mapMood = Gio.SimpleAction.new('map-mood', GLib.VariantType.new('s'))
   mapMood.connect('activate', (_a, parameter) => ctx.presentMapMood(parameter?.get_string()[0] ?? ''))
   addAction(group, mapMood)
+}
 
+export function installSidePanelActions(group: Gio.SimpleActionGroup, ctx: SidePanelContext): void {
   // A PropertyAction carries boolean state, so the header toggle shows
   // whether the sidebar is up without extra plumbing (F9).
   addAction(

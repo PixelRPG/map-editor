@@ -1,0 +1,124 @@
+import { describe, expect, it } from '@gjsify/unit'
+
+import { MapSettings, type MapSettingsHost } from './map-settings.ts'
+import type { UndoOffer } from './undo-toasts.ts'
+
+const NO_LOSS = { things: 0, tiles: 0, zones: 0 }
+const WIDER = { left: 0, right: 2, top: 0, bottom: 0 }
+
+function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
+  const said: { text: string; offer?: UndoOffer }[] = []
+  const names: string[] = []
+  const heard = new Map<string, (event: { mapId: string }) => void>()
+  const state = {
+    isRunning: false,
+    isUndone: false,
+    music: { soundId: 'rain', volume: 0.5 } as object | null,
+    mood: null as string | null,
+  }
+  const mapData = {
+    id: 'cave',
+    name: 'Cave',
+    columns: 4,
+    rows: 3,
+    tileWidth: 16,
+    tileHeight: 16,
+    layers: [],
+    objectPlacements: [],
+    spriteSets: [],
+  }
+  const store = {
+    data: { gameSystems: { atmosphere: true }, entityLibrary: [] },
+    resource: { maps: new Map([['cave', { mapData, syncShadowToMapData: () => {} }]]) },
+    on: (event: string, listener: (event: { mapId: string }) => void) => heard.set(event, listener),
+    mapDatas: () => [mapData],
+    refOptions: () => ({ sounds: [{ value: 'rain', label: 'Rain', kind: 'music' }] }),
+    mapMusic: () => state.music,
+    setMapMusic: (_id: string, music: object | null) => {
+      state.music = music
+      return true
+    },
+    mapMood: () => state.mood,
+    setMapMood: (_id: string, mood: string | null) => {
+      const isNew = state.mood !== mood
+      state.mood = mood
+      return isNew
+    },
+    setGameSystemEnabled: () => {},
+    setGameSystems: () => {},
+    resizeMap: () => (takesSize ? {} : null),
+    undoResize: () => {
+      state.isUndone = true
+      return true
+    },
+    isNewestStep: () => true,
+  }
+  const settings = new MapSettings({
+    store,
+    scenes: { currentSceneId: open, scenes: [] },
+    toasts: {
+      showToast: (text: string) => void said.push({ text }),
+      showUndoToast: (text: string, offer: UndoOffer) => void said.push({ text, offer }),
+    },
+    atlas: () => ({ refreshMusic: () => {}, refreshMood: () => {} }),
+    mapView: () => ({
+      setMusicName: (name: string) => void names.push(name),
+      setMoodName: () => {},
+      syncZoneDialog: () => {},
+    }),
+    isTestRunOn: () => state.isRunning,
+  } as unknown as MapSettingsHost)
+  settings.start()
+  return { settings, said, names, heard, state }
+}
+
+export default async () => {
+  await describe('MapSettings', async () => {
+    await it('changes the music, keeps how loud it is, and takes it back', async () => {
+      const { settings, said, state } = setUp()
+      settings.chooseMusic('cave', 'wind')
+      expect(state.music).toStrictEqual({ soundId: 'wind', volume: 0.5 })
+      said[0].offer?.undo()
+      expect(state.music).toStrictEqual({ soundId: 'rain', volume: 0.5 })
+      settings.chooseMusic('cave', '')
+      expect(state.music).toBe(null)
+    })
+
+    await it('says that a mood is only seen in the game, but not of full light', async () => {
+      const { settings, said } = setUp()
+      settings.chooseMood('cave', 'night')
+      settings.chooseMood('cave', 'clear')
+      settings.chooseMood('cave', 'clear')
+      expect(said.length).toBe(2)
+      expect(said[0].text).toContain('Here it stays bright.')
+      expect(said[1].text).toBe('Mood changed')
+    })
+
+    await it('says the music of the open map again when the store changed it', async () => {
+      const { names, heard } = setUp()
+      heard.get('map-music-changed')?.({ mapId: 'cave' })
+      expect(names).toStrictEqual(['Rain'])
+      const closed = setUp({ open: null })
+      closed.heard.get('map-music-changed')?.({ mapId: 'cave' })
+      expect(closed.names).toStrictEqual([])
+    })
+
+    await it('changes the size, and does not take it back under a running game', async () => {
+      const { settings, said, state } = setUp()
+      settings.resize('cave', { change: WIDER, loss: NO_LOSS })
+      expect(said[0].text).toBe('The map now has 6 × 3 tiles')
+      state.isRunning = true
+      said[0].offer?.undo()
+      expect([said[1].text, state.isUndone]).toStrictEqual(['Stop the game first.', false])
+      state.isRunning = false
+      said[0].offer?.undo()
+      expect(state.isUndone).toBe(true)
+    })
+
+    await it('says so when the size stayed as it was', async () => {
+      const { settings, said } = setUp({ takesSize: false })
+      settings.resize('cave', { change: WIDER, loss: NO_LOSS })
+      expect(said.map(({ text }) => text)).toStrictEqual(['The size stayed as it was.'])
+    })
+  })
+}

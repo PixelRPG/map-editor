@@ -440,6 +440,11 @@ jobs:
       - name: Verify nobody asks a scene for a mode marker
         run: node scripts/check-run-questions.mjs
 
+      # Everything new wants a few lines in the window or the store, and there
+      # all branches collide.
+      - name: Check the largest source files only shrink
+        run: node scripts/check-large-files.mjs
+
       # A spin button takes a finger swipe and the wheel for itself, so a row
       # that skips `calmNumberRow` changes its number while a page scrolls.
       - name: Check every number row is calm
