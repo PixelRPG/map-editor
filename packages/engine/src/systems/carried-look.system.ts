@@ -13,7 +13,7 @@ import { CarriesComponent } from '../components/carries.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { FootPoint } from '../services/actor-tile.ts'
-import { moveFigure, restsOnHead, setFigureLayer } from '../services/figure-layers.ts'
+import { hatOver, moveFigure, restsOnHead, setFigureLayer } from '../services/figure-layers.ts'
 import { figurePoints } from '../services/figure-points.ts'
 import { raisedHands } from '../services/raised-hands.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
@@ -41,7 +41,7 @@ interface Held {
   readonly way: Way
   /** Where its middle was drawn last. */
   readonly seen: FootPoint
-  hands: { readonly facing: Facing; readonly picture: ReturnType<typeof raisedHands> } | null
+  hands: { readonly facing: Facing; readonly hatPx: number; readonly picture: ReturnType<typeof raisedHands> } | null
 }
 
 /**
@@ -115,7 +115,10 @@ export class CarriedLookSystem extends System {
     setFigureLayer(hero, 'carried', { picture, at: 'head', x: dx, y: y + dy })
     const facing = hero.get(PlayerActorComponent)?.facing ?? 'down'
     if (left > 0) return
-    if (held.hands?.facing !== facing) held.hands = { facing, picture: raisedHands(hero, facing, picture) }
+    const hatPx = hatOver(hero)
+    if (held.hands?.facing !== facing || held.hands.hatPx !== hatPx) {
+      held.hands = { facing, hatPx, picture: raisedHands(hero, facing, picture, hatPx) }
+    }
     const hands = held.hands.picture
     setFigureLayer(hero, 'hands', hands && { picture: hands, at: 'head', x: 0, y: 0 })
   }
