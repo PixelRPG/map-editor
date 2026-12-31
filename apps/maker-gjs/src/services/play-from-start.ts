@@ -6,10 +6,8 @@ export type PlayPlace = 'here' | 'from-start'
 /** What the way to the start map needs from the window. */
 export interface PlayFromStartContext {
   view(): ViewName | null
-  playing(): boolean
   /** The engine has a map; the map page is shown a moment before that. */
   mapIsUp(): boolean
-  setView(view: ViewName): void
   /** The map worked on last, also while another page is up. */
   currentMapId(): string | null
   /** `null` while no project is open. */
@@ -23,12 +21,9 @@ export interface PlayFromStartContext {
 
 /**
  * "Play from the start" from a page that has no map open: a run needs the
- * engine of the map editor, so the start map is opened there first, and the
- * end of the run leads back to the page it was started from.
+ * engine of the map editor, so the start map is opened there first.
  */
 export class PlayFromStart {
-  private cameFrom: ViewName | null = null
-  private mapBefore: string | null = null
   private travelling = false
 
   constructor(private readonly ctx: PlayFromStartContext) {}
@@ -48,16 +43,10 @@ export class PlayFromStart {
     return this.travelling
   }
 
-  /** The map worked on before the run that begins now: the start map was opened for the game only. */
-  mapLeftBehind(): string | null {
-    return this.cameFrom ? this.mapBefore : this.ctx.currentMapId()
-  }
-
   /** `true` once a new game can begin; `false` when none should, said where it matters. */
   reachMap(): Promise<boolean> {
-    const from = this.ctx.view()
     // On a map the game begins right there.
-    if (from === 'map') return this.waitForMap()
+    if (this.ctx.view() === 'map') return this.waitForMap()
     const project = this.ctx.project()
     if (!project || this.travelling) return Promise.resolve(false)
     const mapId = project.startMapId
@@ -69,8 +58,6 @@ export class PlayFromStart {
       this.ctx.reportNoHero()
       return Promise.resolve(false)
     }
-    this.cameFrom = from
-    this.mapBefore = this.ctx.currentMapId()
     return this.travelTo(mapId)
   }
 
@@ -90,21 +77,5 @@ export class PlayFromStart {
         resolve(this.ctx.view() === 'map')
       })
     })
-  }
-
-  /** A run is over: back to where it was started. */
-  runEnded(): void {
-    const to = this.cameFrom
-    this.cameFrom = null
-    if (!to) return
-    // Later: the game's own "Quit" ends a run from inside a frame of the engine that leaving drops.
-    queueMicrotask(() => {
-      if (this.ctx.view() === 'map' && !this.ctx.playing()) this.ctx.setView(to)
-    })
-  }
-
-  /** The map is being left for another page: that is where the person wants to be. */
-  leftMap(): void {
-    this.cameFrom = null
   }
 }

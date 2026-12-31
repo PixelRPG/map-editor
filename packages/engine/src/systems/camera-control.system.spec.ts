@@ -5,10 +5,10 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Actor, type Engine, EventEmitter, Scene, vec } from 'excalibur'
+import { Actor, type Engine, EventEmitter, Scene } from 'excalibur'
 
 import { PlayCameraComponent } from '../components/play-camera.component.ts'
-import { PlayerSessionComponent } from '../components/index.ts'
+import { CameraFocusComponent, PlayerSessionComponent } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { PlayCameraStrategy } from '../runtime/play-camera.strategy.ts'
 import { stepPlayCamera } from '../services/play-camera.ts'
@@ -124,7 +124,6 @@ export default async () => {
     await it('is a whole step from the first frame on, whatever the editor was at', async () => {
       const rig = makeRig()
       expect(rig.scale()).toBe(3)
-      expect(rig.play()?.editorZoom).toBe(EDITOR_ZOOM)
     })
 
     await it('ends every step on a whole one at 100, 125, 150 and 200 percent', async () => {
@@ -301,62 +300,76 @@ export default async () => {
       expect(rig.scene.camera.zoom).toBe(3)
     })
 
-    await it('cuts to the step of the next map and carries the wish and the editor zoom there', async () => {
-      const next = makeRig({ carried: new PlayCameraComponent(EDITOR_ZOOM, 3, 4) })
+    await it('cuts to the step of the next map and carries the wish there', async () => {
+      const next = makeRig({ carried: new PlayCameraComponent(3, 4) })
       expect(next.scale()).toBe(4)
-      applyRuntimeMode(next.scene, false)
-      expect(next.scene.camera.zoom).toBe(EDITOR_ZOOM)
 
-      const room = makeRig({ columns: 10, rows: 5, carried: new PlayCameraComponent(EDITOR_ZOOM, 3, 2) })
+      const room = makeRig({ columns: 10, rows: 5, carried: new PlayCameraComponent(3, 2) })
       expect(room.scale()).toBe(5) // the whole room fits at 5: no step out of it
     })
   })
 
   await describe('the zoom of a run — the editor camera', async () => {
-    await it('comes back unchanged when the run stops in mid-transition', async () => {
-      const rig = makeRig()
-      rig.wheel(-1)
-      rig.frame()
+    /** What `rig` shows once the run is over, and a while later. */
+    const stop = (rig: Rig) => {
+      const seen = () => [rig.scene.camera.pos.x, rig.scene.camera.pos.y, rig.scene.camera.zoom]
+      const last = seen()
       applyRuntimeMode(rig.scene, false)
-      expect(rig.scene.camera.zoom).toBe(EDITOR_ZOOM)
-      expect(rig.play()).toBe(null)
+      const first = seen()
+      rig.hero.pos.x += 50
       for (let i = 0; i < 20; i++) rig.frame()
-      expect(rig.scene.camera.zoom).toBe(EDITOR_ZOOM)
-    })
+      return { last, first, later: seen() }
+    }
 
-    await it('looks where it looked before, and nothing takes it back to the hero', async () => {
-      const rig = makeRig({ playing: false })
-      rig.scene.camera.pos = vec(300, 200)
+    await it('is where the run had it, and nothing takes it along or back', async () => {
+      const rig = makeRig()
       SessionState.set(rig.scene, new PlayerSessionComponent())
-      applyRuntimeMode(rig.scene, true)
-      Object.assign(SessionState.get(rig.scene, PlayerSessionComponent) ?? {}, { films: new Actor() })
-      rig.frame()
-      expect(rig.scene.camera.pos.x).toBe(800)
-      applyRuntimeMode(rig.scene, false)
-      rig.frame()
-      expect([rig.scene.camera.pos.x, rig.scene.camera.pos.y]).toStrictEqual([300, 200])
-      expect(SessionState.get(rig.scene, PlayerSessionComponent)?.films).toBeNull()
+      Object.assign(SessionState.get(rig.scene, PlayerSessionComponent) ?? {}, { films: rig.hero })
+      const { last, first, later } = stop(rig)
+      expect(last).toStrictEqual([800, 640, 3])
+      expect([first, later]).toStrictEqual([last, last])
+      expect([rig.play(), SessionState.get(rig.scene, PlayerSessionComponent)?.films]).toStrictEqual([null, null])
     })
 
-    await it('stays on the hero after a run that ended on another map, and comes back after one that returned', async () => {
-      const place = { mapId: 'field', x: 300, y: 200 }
-      const away = makeRig({ mapId: 'cave', carried: new PlayCameraComponent(EDITOR_ZOOM, 3, 3, place) })
-      applyRuntimeMode(away.scene, false)
-      expect(away.scene.camera.pos.x).toBe(800)
-      const home = makeRig({ mapId: 'field', carried: new PlayCameraComponent(EDITOR_ZOOM, 3, 3, place) })
-      applyRuntimeMode(home.scene, false)
-      expect(home.scene.camera.pos.x).toBe(300)
-    })
-
-    await it('restarts on the resting step and still remembers the editor zoom', async () => {
+    await it('stands still between two steps when the run stops there', async () => {
       const rig = makeRig()
       rig.wheel(-1)
       rig.frame()
+      const { last, first, later } = stop(rig)
+      expect(last[2] > 3 && last[2] < 4).toBe(true)
+      expect([first, later]).toStrictEqual([last, last])
+    })
+
+    await it('stays where a scene led it, and forgets the scene', async () => {
+      const rig = makeRig()
+      SessionState.set(rig.scene, new CameraFocusComponent('here', 20, 20))
+      rig.frame()
+      const { last, first, later } = stop(rig)
+      expect(last).toStrictEqual([20.5 * TILE, 20.5 * TILE, 3])
+      expect([first, later]).toStrictEqual([last, last])
+      expect(SessionState.get(rig.scene, CameraFocusComponent)).toBeNull()
+      expect(rig.scene.camera.strategies).toHaveLength(0)
+    })
+
+    await it('keeps a room smaller than the window in the middle', async () => {
+      const { last, first } = stop(makeRig({ columns: 10, rows: 5 }))
+      expect(last).toStrictEqual([80, 40, 5])
+      expect(first).toStrictEqual(last)
+    })
+
+    await it('gives the next run the step the player chose, unless somebody zoomed the map since', async () => {
+      const rig = makeRig()
+      rig.wheel(-1)
+      settle(rig)
       applyRuntimeMode(rig.scene, false)
+      applyRuntimeMode(rig.scene, true)
+      expect(rig.scale()).toBe(4)
+      expect(rig.play()?.restK).toBe(3)
+      applyRuntimeMode(rig.scene, false)
+      rig.wheel(1)
+      expect(rig.scale()).toBe(3.8)
       applyRuntimeMode(rig.scene, true)
       expect(rig.scale()).toBe(3)
-      applyRuntimeMode(rig.scene, false)
-      expect(rig.scene.camera.zoom).toBe(EDITOR_ZOOM)
     })
 
     await it('keeps its own wheel step outside a run, and is not cut by a resize', async () => {

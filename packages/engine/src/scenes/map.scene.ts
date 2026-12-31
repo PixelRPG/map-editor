@@ -20,6 +20,7 @@ import {
   PlacementIdComponent,
   PlayerComponent,
   SaveSessionComponent,
+  PlayZoomLeftComponent,
   SpawnOverrideComponent,
   TitleStateComponent,
 } from '../components/index.ts'
@@ -490,6 +491,7 @@ export class MapScene extends Scene {
    */
   forgetRun(): void {
     SessionState.unset(this, SpawnOverrideComponent)
+    SessionState.unset(this, PlayZoomLeftComponent)
     const run = SessionState.get(this, GameSaveStateComponent)?.run ?? new RunRecord()
     run.begin(initialSaveRecord(this.flags))
     // Another component, for by that everybody knows another run (`runIn`).

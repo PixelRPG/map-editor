@@ -719,7 +719,7 @@ Specs: `engine/mood-in-a-run.spec.ts`, `services/mood-plan.spec.ts`, `format/map
 
 ## Who writes the camera
 
-In the editor the camera belongs to the person: pan, zoom and framing write it. For the length of a run it belongs to `PlayerSystem`, which hands it to **one** strategy, `PlayCameraStrategy` (`packages/engine/src/runtime/play-camera.strategy.ts`), and takes that strategy away again when the run is left. Strategies run after every system of the frame and overwrite `camera.pos`, so each frame has one answer to "where does the camera stand". After the run the editor gets back the view it had; a run that ends on another map leads back to the one it began on, at the place, with the tool and the choice from before (`RunReturn` in the maker). Only if that map is gone does the other one stay, where the person looked at it last:
+In the editor the camera belongs to the person: pan, zoom and framing write it. For the length of a run it belongs to `PlayerSystem`, which hands it to **one** strategy, `PlayCameraStrategy` (`packages/engine/src/runtime/play-camera.strategy.ts`), and takes that strategy away again when the run is left. Strategies run after every system of the frame and overwrite `camera.pos`, so each frame has one answer to "where does the camera stand". After the run the camera is the editor's again and stays where it is, see [Stop keeps the place](#stop-keeps-the-place):
 
 | Who | When | What |
 |---|---|---|
@@ -738,8 +738,7 @@ In the editor the camera belongs to the person: pan, zoom and framing write it. 
 | the blocking action run, by its last step, `stop`, `teleport` or the step limit | `EventActionSystem.finish`, in the same check that releases the control lock |
 | the map | nobody has to: the singleton goes with its scene, and a focus naming another map is ignored |
 | the hero's hit points | `PlayerSystem`, on `ENTITY_DEFEATED` for its own hero. The action run itself goes on, so a later step may take the camera again |
-| the run (Stop) | `CameraControlSystem`, with the editor's own view, on the map the run began on; on any other `PlayerSystem`, which puts the camera back on the hero. `EventActionSystem` leaves the focus for it |
-| the run (Restart, which leaves and re-enters within one tick) | `applyRuntimeMode`, on entering |
+| the run (Stop, and Restart, which leaves and re-enters within one tick) | `applyRuntimeMode`. After Stop the camera does not go back to the hero: it stays where the scene had led it |
 
 ### The zoom of a run
 
@@ -754,28 +753,48 @@ In a run one game pixel is always a whole number `k` of device pixels, except fo
 | `widestK` | how far out a group may push the camera |
 | `group` | where the camera is now: its place, its step and what runs of a zoom or a glide (`GroupCamera`); for one hero as well |
 | `picture` | the [fixed picture](#a-fixed-picture) the steps were computed for, `null` without one |
-| `editorZoom`, `editorPlace` | what the editor gets back: its zoom, and the map and the place its camera was at |
 
 `restK` is the largest step that still shows 15 × 10 tiles, or the one at which a smaller map is just whole (`playSteps`). Where that leaves a border, as on a phone held upright, the picture comes nearer until the map fills the screen and the camera follows, with tiles up to 48 CSS pixels, about a thumb. Only a map that is whole and would not fill the screen even then keeps its border. The player may go one step either side of it, never below one device pixel and never further out than the whole map.
 
 | Trigger | Change | Who |
 |---|---|---|
-| run start, restart | cut to `restK` | `CameraControlSystem`, on `RuntimeModeComponent` |
-| going on from a save out of the editor | cut to `restK`; the new scene is told where the editor looked | `ProjectLoader`, `borrowCamera` |
+| run start | cut to `restK`, plus the player's wish from the run before if nobody zoomed the map since (`PlayZoomLeftComponent`) | `CameraControlSystem`, on `RuntimeModeComponent` |
+| restart, a new game, going on from a save | cut to `restK` | the same; `MapScene.forgetRun` drops the wish |
 | map change in a run | cut to the new map's `restK`, plus the player's wish as far as it fits | `ProjectLoader` carries the component, `CameraControlSystem` cuts |
 | surface resized, display scale changed | cut, same rule | `CameraControlSystem`, on the screen's events |
 | wheel, pinch (one step per quarter the fingers spread or close), zoom actions, `Engine.stepPlayZoom` | **eased** | `stepPlayCamera` |
 | the project's picture size, or what the host covers around a fixed picture | cut, same rule | `CameraControlSystem`, comparing `picture` in each frame |
 | several heroes part or come together | **eased**, see [One picture for a group](#one-picture-for-a-group) | `CameraControlSystem`, asking `zoomGroupCamera` in each frame |
-| run stop | cut to `editorZoom` and `editorPlace` | `CameraControlSystem` |
+| run stop | none: the zoom stays as it is, in the middle of a transition too | `leavePlayCamera` |
 
-A transition is interpolated in log space with an ease-out. A new target restarts it from the ratio on screen. Nothing has to finish it early: every way to leave it is one of the cuts above, and a cut always lands on a whole step or on the editor's zoom. With reduced motion (`Engine.setReducedMotion`, fed live by the desktop's animation setting in the maker and by `prefers-reduced-motion` in a page) the eased row is a cut too.
+A transition is interpolated in log space with an ease-out. A new target restarts it from the ratio on screen. Nothing has to finish it early: every way to leave it is one of the cuts above, and a cut always lands on a whole step. With reduced motion (`Engine.setReducedMotion`, fed live by the desktop's animation setting in the maker and by `prefers-reduced-motion` in a page) the eased row is a cut too.
 
 At rest `CameraControlSystem` leaves the zoom alone and `PlayCameraStrategy` puts the edge of the view on a whole device pixel (`restCameraAxis`). During a transition it clamps the bare position in every frame, so zooming out at the edge of the map never shows what is beside it. In-game UI is laid out in [UI pixels](#in-game-ui-scale-and-placement), which do not know the camera's step, and stays still.
 
 The maker's zoom readout tells of steps and of the editor's own zoom, never of a cut: every cut leaves another object in `PlayCameraComponent.cut` (`ZoomReport`, maker). A zoom for a group leaves one in every frame, because nobody asked for it. A readout that is still up goes as a run begins, since the game writes its hint there.
 
-After a stop the view is the editor's again, zoom and place: a test run is a look aside, and whoever painted a corner goes on painting it. Only a run that ends on another map keeps the place it ended at, with the hero in view, because the editor had no view of that map.
+#### Stop keeps the place
+
+Stop changes nothing on the screen but that the tools are back: the same map, the same middle, the same zoom as in the last moment of the game. Whoever saw something to mend while playing has it before them. `leavePlayCamera` (`services/play-camera.ts`) only lets go of the camera; in the maker `RunEnding` gives the person the tools and the pages for a map that a door or a save opened.
+
+| At the moment of Stop | What is seen then |
+|---|---|
+| the hero went through doors | the map behind the last one. The map from before opens again where it was left |
+| the run began on the World or the Game page | the map it ended on, too; the way back to World is one press |
+| a scene leads the camera | where it had led it, also half way |
+| several heroes in one picture | that picture, however far out |
+| the others are on other maps | the map of this screen |
+| a fixed picture | the same place and zoom, and the map where the border was |
+| a map smaller than the window | the map in the middle, as the game had it |
+| the end of the story, a run that is lost | the map under that page |
+
+- **The zoom is an ordinary one.** Every step of a run is within the editor's limits (`EDITOR_CONSTANTS.MAX_ZOOM`), so the zoom buttons go on from it. The editor's own limit for the camera (`keepMapInReach`) is wider than that of a run, so nothing moves for it either.
+- **What was chosen** before Play is chosen again if the run ends on the same map, after a door and back too, and so is the pane that was open. On another map nothing is chosen. Neither moves the camera: a pane beside the map makes the canvas narrower, and its middle stays the same place of the map.
+- **The undo steps** belong to each map (`EditHistories`), so what was edited before the run is undone once that map is open again.
+- **The place is remembered** as if the person had gone there (`MapPlaces.keep`), so the map opens there again.
+- **The next Play** begins on the map that is open, where every Play on it does.
+
+Specs: `engine/stop-keeps-the-place.spec.ts`, `systems/camera-control.system.spec.ts`, and in the maker `services/run-ending.spec.ts` and, in the real window, `widgets/stop-keeps-the-place.probe.spec.ts`.
 
 **Where a map has no tile it is a calm dark blue.** The clamp keeps the view inside the map's columns and rows, but cells without a tile and the margin around a small map still show. In a run they are `#15192b`, one colour around the map and inside it, or a room with empty corners would stand in a box; the editor shows the host's backdrop there, which follows the app theme and may be light. A `backgroundColor` on the map wins in both (`services/clear-colour.ts`).
 
@@ -826,7 +845,7 @@ One hero alone is filmed as in every run today, number for number: `utils/group-
 | border | `PictureBorderSystem` covers what is not the picture in the skin's `shadow` colour |
 | in-game UI | is laid out on the picture, see [below](#in-game-ui-scale-and-placement) |
 | pointer | `worldUnder` answers `null` on the border. A tap there still turns the page of a text, which belongs to no place |
-| run stop on another map | the camera goes to the hero, because the middle of the picture need not be the middle of the editor's view |
+| run stop | the camera and its zoom stay, and the map is seen where the border was |
 
 **The border covers, it does not clip.** Excalibur sorts all draws of a frame by `z` into shared batches and has no clip per layer, and a smaller viewport would take the UI, the pointer and the editor with it. Up to four bars at `PICTURE_BORDER_Z` (990) work on every renderer. They are drawn as a stretched pixel, so they stay in the image batch of the world and the HUD; rectangles would split the frame into three. The rule that makes it hold: whatever stands in the world has a `z` below 990, the other participants' cursors (950) and edit flashes (900) included; the screen's own things lie above it, the on-screen controls at 995 and the HUD at 999. A second storey (`STOREY_Z_STRIDE`, not built yet) would start at 1000, so the values for the screen have to move up with it. The bars are built once per picture and colour.
 

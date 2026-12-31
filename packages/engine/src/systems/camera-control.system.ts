@@ -1,13 +1,13 @@
-import { type EventEmitter, type Scene, System, SystemType, vec, type World } from 'excalibur'
-import {
-  CameraFocusComponent,
-  DragIntentComponent,
-  PlayCameraComponent,
-  PlayerSessionComponent,
-  RuntimeModeComponent,
-} from '../components/index.ts'
+import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
+import { DragIntentComponent, PlayCameraComponent, RuntimeModeComponent } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { advancePlayCamera, borrowCamera, cutPlayCamera, stepPlayCamera } from '../services/play-camera.ts'
+import {
+  advancePlayCamera,
+  cutPlayCamera,
+  leavePlayCamera,
+  newPlayCamera,
+  stepPlayCamera,
+} from '../services/play-camera.ts'
 import { areHandsTaken } from '../services/menu-state.ts'
 import { scenePicture } from '../services/scene-ui.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -38,8 +38,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * For the length of a run the zoom is not free: it stands on a whole step
  * and eases to the next (`PlayCameraComponent`, see
  * `docs/concepts/runtime-modes.md` § The zoom of a run), for the player who
- * zooms and for a group that parts. The editor's own
- * zoom waits in that component and comes back when the run ends.
+ * zooms and for a group that parts. The editor goes on with the camera as the
+ * run leaves it.
  *
  * Both emitters it subscribes to (the engine bus and the primary
  * pointer) outlive the scene, and both handlers steer
@@ -106,31 +106,13 @@ export class CameraControlSystem extends System {
         const play = SessionState.get(scene, PlayCameraComponent)
         if (mode) {
           // A teleport or a save has already planted the one it carried over.
-          if (!play) SessionState.set(scene, borrowCamera(scene, this.mapResource.mapData.id))
+          if (!play) SessionState.set(scene, newPlayCamera(scene))
           cut()
-        } else if (play) {
-          scene.camera.zoom = play.editorZoom
-          this.giveBackPlace(scene, play.editorPlace)
-          SessionState.unset(scene, PlayCameraComponent)
-        }
+        } else leavePlayCamera(scene)
       }),
       engine.screen.events.on('resize', cut),
       engine.screen.events.on('pixelratio', cut),
     )
-  }
-
-  /**
-   * Look where the editor looked before the run. A run that ended on another
-   * map has no such place there: `PlayerSystem` leaves the view on the hero.
-   */
-  private giveBackPlace(scene: Scene, place: PlayCameraComponent['editorPlace']): void {
-    if (!place || place.mapId !== this.mapResource.mapData.id) return
-    scene.camera.clearAllStrategies()
-    scene.camera.pos = vec(place.x, place.y)
-    SessionState.unset(scene, CameraFocusComponent)
-    // The camera is the editor's already; the hero must not take it along.
-    const session = SessionState.get(scene, PlayerSessionComponent)
-    if (session) session.films = null
   }
 
   public dispose(): void {

@@ -68,13 +68,18 @@ export default async () => {
       expect([run.engine.seats, run.bags()]).toStrictEqual([[], [{ apple: 2 }, {}]])
     })
 
-    await it('leaves the editor where it looked before', async () => {
+    await it('leaves the editor where the game was seen last', async () => {
       const { engine, pass } = await afterACrash()
       await pass(200)
+      const seen = () => {
+        const { x, y, zoom } = engine.excalibur.currentScene.camera
+        return { x, y, zoom }
+      }
+      const last = seen()
+      expect(last.zoom === EDITOR_LOOKS.zoom).toBe(false)
       engine.setRuntimeMode(false)
       await pass(100)
-      const { x, y, zoom } = engine.excalibur.currentScene.camera
-      expect({ x, y, zoom }).toStrictEqual(EDITOR_LOOKS)
+      expect(seen()).toStrictEqual(last)
     })
 
     await it('gives them the hero they had, and not the lowest that is free', async () => {

@@ -1,5 +1,7 @@
 import type { Engine, Scene, Vector } from 'excalibur'
 import { PlayCameraComponent } from '../components/play-camera.component.ts'
+import { PlayZoomLeftComponent } from '../components/play-zoom-left.component.ts'
+import { PlayerSessionComponent } from '../components/player-session.component.ts'
 import type { MapData } from '../types/data/MapData.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { zoomForPixelScale } from '../utils/pixel-scale.ts'
@@ -11,9 +13,21 @@ import { filmedMap, groupMembers, groupStage } from './group-film.ts'
 import { isRuntimeModeActive } from './runtime-mode.ts'
 import { scenePicture, scenePixelRatio } from './scene-ui.ts'
 
-/** The camera for a run that begins, which remembers where the editor looks now, on `mapId`. */
-export function borrowCamera({ camera }: Scene, mapId: string): PlayCameraComponent {
-  return new PlayCameraComponent(camera.zoom, 1, 1, { mapId, x: camera.pos.x, y: camera.pos.y })
+/** The camera for a run that begins on `scene`. */
+export function newPlayCamera(scene: Scene): PlayCameraComponent {
+  const left = SessionState.get(scene, PlayZoomLeftComponent)
+  return new PlayCameraComponent(1, 1 + (left?.zoom === scene.camera.zoom ? left.steps : 0))
+}
+
+/** The run is over: the camera is the editor's, and stays where it is and as near as it is. */
+export function leavePlayCamera(scene: Scene): void {
+  const play = SessionState.get(scene, PlayCameraComponent)
+  if (!play) return
+  scene.camera.clearAllStrategies()
+  SessionState.unset(scene, PlayCameraComponent)
+  SessionState.set(scene, new PlayZoomLeftComponent(scene.camera.zoom, play.wishK - play.restK))
+  const session = SessionState.get(scene, PlayerSessionComponent)
+  if (session) session.films = null
 }
 
 /**

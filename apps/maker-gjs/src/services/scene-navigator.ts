@@ -59,11 +59,6 @@ export class SceneNavigator {
     return this._currentSceneId
   }
 
-  /** After a test run on another page: which map is worked on, wherever the hero went. */
-  set currentSceneId(sceneId: string | null) {
-    this._currentSceneId = sceneId
-  }
-
   /** The loaded project's atlas scenes, in project order. */
   get scenes(): SampleScene[] {
     return [...this._scenesById.values()]
@@ -144,6 +139,19 @@ export class SceneNavigator {
     if (!project) return
     void this.ctx.populateInspector(project, sceneId).catch((error) => {
       console.warn('[SceneNavigator] Failed to populate inspector after a teleport:', error)
+    })
+  }
+
+  /**
+   * A run is over on a map it opened itself: its pages, as after {@link open}. The
+   * engine has the map up, and nothing of it moves on the screen.
+   */
+  async takeUp(sceneId: string): Promise<void> {
+    this.followEngineMap(sceneId)
+    const project = this.ctx.getProject()
+    if (!project || this._currentSceneId !== sceneId) return
+    await this.ctx.populateInspector(project, sceneId).catch((error) => {
+      console.warn('[SceneNavigator] Failed to populate inspector after a run:', error)
     })
   }
 

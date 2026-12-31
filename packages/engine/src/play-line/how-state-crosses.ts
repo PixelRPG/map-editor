@@ -88,6 +88,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   HudStateComponent: DRAWN,
   LungeComponent: DRAWN,
   PlayCameraComponent: DRAWN,
+  PlayZoomLeftComponent: DRAWN,
   PlayerNewsComponent: DRAWN,
   PlaysElsewhereComponent: whole('who plays on another map'),
   SkipOfferComponent: DRAWN,

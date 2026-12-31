@@ -199,7 +199,7 @@ import { chooseMapMood, turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
 import { roomMap } from '../services/room-behind.ts'
 import { RoomsMade } from '../services/rooms-made.ts'
-import { RunReturn } from '../services/run-return.ts'
+import { RunEnding } from '../services/run-ending.ts'
 import { FindController, type FindOrigin, placeOf } from '../services/find-controller.ts'
 import type { CheckupLink } from '../services/game-checkup.model.ts'
 import { holderOf, listedRowName, stepOf } from '../services/link-row.ts'
@@ -702,7 +702,6 @@ export class ApplicationWindow
       // Each of these is about the map that was left.
       this._toasts.settle(Matter.EmptyMap, Matter.ThingInHand, Matter.PieceInHand, Matter.NotErased)
       this._newDoor.drop()
-      this._playFromStart.leftMap()
       this._disposeEngine()
       if (this._atlasStale) this._rebuildAtlasWorld()
       // The engine is gone; a re-entry starts a fresh MapScene in editor
@@ -712,9 +711,7 @@ export class ApplicationWindow
   })
   private readonly _playFromStart: PlayFromStart = new PlayFromStart({
     view: () => this._router.currentView,
-    playing: () => this._isTestRunOn(),
     mapIsUp: () => this._engineCtl.engine?.currentMapId != null,
-    setView: (view) => this._router.setView(view),
     currentMapId: () => this._scenes.currentSceneId,
     project: () => {
       const data = this._projectStore.data
@@ -772,8 +769,7 @@ export class ApplicationWindow
       const sceneId = this._scenes.currentSceneId
       if (sceneId && this._loadedProject) this._places.show(this._loadedProject, sceneId)
       this._collabPresenceCtl.engineUp()
-      const map = sceneId ? this._loadedProject?.resource.maps.get(sceneId)?.mapData : undefined
-      this._missingPictures.mapOpened((map?.spriteSets ?? []).map(({ id }) => id))
+      this._lookForPictures()
     },
     populateInspector: async (project, sceneId) => {
       const layerId = this._places.remembered(sceneId)?.layerId
@@ -1599,7 +1595,9 @@ export class ApplicationWindow
       // following it would re-populate the inspector for no reason. Asked of
       // the action: Restart is on the way back to its map before the engine runs.
       mapLoaded: (mapId) => {
-        if (this._isTestRunOn()) this._scenes.followEngineMap(mapId)
+        if (!this._isTestRunOn()) return
+        this._runEnding.opened()
+        this._scenes.followEngineMap(mapId)
       },
       // Panning or painting ends Follow. Only when something is being
       // followed, so the common case is one comparison per tap.
@@ -2861,6 +2859,7 @@ export class ApplicationWindow
         this.saveEdits()
         // The run may end on another map, and this one opens again where it is now.
         this._places.save()
+        this._runEnding.begins()
       },
       setRuntimeMode: (playing, asSeveral) => {
         if (playing) this._newDoor.drop()
@@ -2872,9 +2871,6 @@ export class ApplicationWindow
       setViewPlaying: (playing) => {
         this._scene_editor_view.setPlaying(playing)
         if (playing) this._sounds.stopListening()
-        if (playing) this._runReturn.began(this._playFromStart.mapLeftBehind())
-        // Sampled at once, so what the run left is not taken for a later pan.
-        this._places.save()
         if (playing) {
           // What was said about the editor would lie over the game.
           this._toasts.dismissToasts()
@@ -2888,11 +2884,9 @@ export class ApplicationWindow
           this._runDoor.runEnded()
           this._toasts.runEnded()
           this._sayWhoWaits()
-          // First, so that the way back knows the page.
-          this._playFromStart.runEnded()
-          this._runReturn.ended()
+          this._runEnding.ended()
           this._gameName.runEnded()
-          // After the way back to the page the run was started from.
+          // After the map is the person's again.
           queueMicrotask(() => this._collabPresenceCtl.catchUp())
         }
         this._broadcastPlace()
@@ -3864,11 +3858,18 @@ export class ApplicationWindow
     this._toasts.showToast(_('Added “%s”').replace('%s', layer.name))
   }
 
+  /** Of the map that is open now. */
+  private _lookForPictures(): void {
+    const mapId = this._scenes.currentSceneId
+    const map = mapId ? this._loadedProject?.resource.maps.get(mapId)?.mapData : undefined
+    this._missingPictures.mapOpened((map?.spriteSets ?? []).map(({ id }) => id))
+  }
+
   /**
    * Push the window-owned stateful editor state into the current engine —
-   * called after every `ensureForMap` so a recreated engine starts from
-   * the user's actual state instead of the engine defaults. The push list
-   * lives in `engine-state-sync.ts` (spec-guarded); this only adapts the
+   * called after every `ensureForMap`, and after a run that opened a map of its
+   * own, so what is new starts from the user's actual state instead of the engine
+   * defaults. The push list lives in `engine-state-sync.ts` (spec-guarded); this only adapts the
    * GAction states + the AssistantStateService snapshot into the sync call.
    */
   private _syncEngineUiState(): void {
@@ -4136,20 +4137,19 @@ export class ApplicationWindow
     this._scene_editor_view.showGroundMenu(screenPos.x, screenPos.y, menu)
   }
 
-  /** The engine gives back the view of the map a run began on; from another one this leads back. */
-  private readonly _runReturn = new RunReturn({
+  private readonly _runEnding = new RunEnding({
     view: () => this._router.currentView,
     playing: () => this._isTestRunOn(),
     shownMapId: () => this._engineCtl.engine?.currentMapId ?? null,
-    hasMap: (mapId) => !!this._scenes.getScene(mapId),
-    setCurrentMap: (mapId) => {
-      this._scenes.currentSceneId = mapId
-    },
-    openMap: (mapId, ready) => this._scenes.open(mapId, ready),
     selection: () => this._engineCtl.engine?.getSelectedPlacements() ?? [],
     select: (ids) => this._engineCtl.engine?.setSelectedPlacements(ids),
-    // Opened anew for the tool in the hand and the place it was left at.
-    stay: (mapId) => this._scenes.open(mapId),
+    keepView: (mapId) => this._places.keep(mapId),
+    takeUp: (mapId) => {
+      this._syncEngineUiState()
+      const pages = this._scenes.takeUp(mapId)
+      this._lookForPictures()
+      return pages
+    },
   })
 
   private readonly _find = new FindController({

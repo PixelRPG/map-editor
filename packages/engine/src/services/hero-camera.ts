@@ -1,5 +1,4 @@
 import { type Actor, Logger, type Scene, vec } from 'excalibur'
-import { CameraFocusComponent } from '../components/camera-focus.component.ts'
 import { PlayCameraComponent } from '../components/play-camera.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { PlayCameraStrategy } from '../runtime/play-camera.strategy.ts'
@@ -9,7 +8,6 @@ import { clampCameraFocus, type Focus, type MapArea } from '../utils/play-camera
 import { SessionState } from '../utils/session-state.ts'
 import { filmedMap, groupMembers } from './group-film.ts'
 import { cutPlayCamera, type PlayView, readPlayView } from './play-camera.ts'
-import { scenePicture } from './scene-ui.ts'
 
 /**
  * Hand the camera to the run: {@link PlayCameraStrategy} follows
@@ -33,21 +31,6 @@ export function takeCamera(scene: Scene, hero: Actor, mapResource: MapResource, 
   } catch (err) {
     Logger.getInstance().warn('[PlayerSystem] taking the camera failed:', err)
   }
-}
-
-/**
- * Give the camera back to the editor. Back on the map the run began on,
- * `CameraControlSystem` did it already. On any other it stays where the run left it, so
- * a run stopped in the middle of a scene first returns to the hero —
- * nothing would bring it back afterwards. So does one in a fixed picture,
- * whose middle need not be the middle of the editor's view.
- */
-export function giveCameraBack(scene: Scene, hero: Actor, mapResource: MapResource): void {
-  scene.camera.clearAllStrategies()
-  if (!SessionState.get(scene, CameraFocusComponent) && !scenePicture(scene)) return
-  SessionState.unset(scene, CameraFocusComponent)
-  const { drawWidth: width, drawHeight: height } = scene.engine
-  show(scene, hero.pos, filmedMap(mapResource.mapData).area, { width, height, offsetX: 0, offsetY: 0 })
 }
 
 /** Put the camera where the follow would have it, at once. */

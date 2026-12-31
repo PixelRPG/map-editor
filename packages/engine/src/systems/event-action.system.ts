@@ -591,8 +591,8 @@ export class EventActionSystem extends System {
   }
 
   /**
-   * Drop every run and give the controls back. The camera focus stays:
-   * `PlayerSystem` reads it to put the camera back on the hero.
+   * Drop every run and give the controls back. The camera focus goes with
+   * the mode (`applyRuntimeMode`).
    */
   private endAll(): void {
     for (const entity of this.runs?.entities.slice() ?? []) entity.removeComponent(ActionRunComponent, true)

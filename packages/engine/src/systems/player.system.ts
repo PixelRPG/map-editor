@@ -23,7 +23,7 @@ import { pickFacing, roleFromState } from '../utils/player-input.ts'
 import { GroupStepComponent } from '../components/group-step.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { buildHero } from '../services/build-hero.ts'
-import { takeCamera, giveCameraBack } from '../services/hero-camera.ts'
+import { takeCamera } from '../services/hero-camera.ts'
 import { rememberStanding, whose } from '../services/hero-arrival.ts'
 import { arriveTogether } from '../services/come-in.ts'
 import { type HeroStart, heroStart, makeRoomWhereSaved } from '../services/hero-start.ts'
@@ -193,15 +193,14 @@ export class PlayerSystem extends System {
   }
 
   private handCameraOver(scene: Scene, session: PlayerSessionComponent, inRuntime: boolean): void {
-    if (!inRuntime && !session.films) return
+    // After a run the editor has it already, see `leavePlayCamera`.
+    if (!inRuntime) return
     const hero = heroToFilm(scene, this.localPlayerId)
-    if (!hero || (inRuntime && session.films === hero)) return
-    if (inRuntime) {
-      // From one hero to the next: the camera follows whoever took it last.
-      if (session.films) scene.camera.clearAllStrategies()
-      takeCamera(scene, hero, this.mapResource, this.reducedMotion)
-    } else giveCameraBack(scene, hero, this.mapResource)
-    session.films = inRuntime ? hero : null
+    if (!hero || session.films === hero) return
+    // From one hero to the next: the camera follows whoever took it last.
+    if (session.films) scene.camera.clearAllStrategies()
+    takeCamera(scene, hero, this.mapResource, this.reducedMotion)
+    session.films = hero
   }
 
   // ─────────────────────────────────────────────────────── one tick of a hero

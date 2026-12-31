@@ -23,9 +23,15 @@ export default async () => {
     })
 
     await it('clamps to the max bound', async () => {
-      expect(calculateNextZoom(3.9, 0.2)).toBe(ZOOM_MAX)
-      expect(calculateNextZoom(3.95, 0.1)).toBe(ZOOM_MAX)
+      expect(calculateNextZoom(7.9, 0.2)).toBe(ZOOM_MAX)
+      expect(calculateNextZoom(7.95, 0.1)).toBe(ZOOM_MAX)
       expect(calculateNextZoom(10, 0)).toBe(ZOOM_MAX)
+    })
+
+    await it('goes on from every zoom a run can end with', async () => {
+      for (const zoom of [4, 5, 6]) {
+        expect([calculateNextZoom(zoom, 0.2), calculateNextZoom(zoom, -0.2)]).toStrictEqual([zoom + 0.2, zoom - 0.2])
+      }
     })
 
     await it('clamps to the min bound', async () => {
@@ -67,13 +73,13 @@ export default async () => {
       expect([report.isNews(3.4, run), report.isNews(4, run)]).toStrictEqual([true, true])
     })
 
-    await it('keeps quiet about the zoom a run begins with, sets again and gives back', async () => {
+    await it('keeps quiet about the zoom a run begins with, sets again and leaves behind', async () => {
       const report = new ZoomReport()
       report.isNews(1.5, null)
       const surfaceGrew = {}
       const told = [report.isNews(3, run), report.isNews(3, run), report.isNews(4, surfaceGrew)]
-      expect([...told, report.isNews(1.5, null), report.isNews(1.5, null)]).toStrictEqual(Array(5).fill(false))
-      expect(report.isNews(1.6, null)).toBe(true)
+      expect([...told, report.isNews(4, null), report.isNews(4, null)]).toStrictEqual(Array(5).fill(false))
+      expect(report.isNews(4.2, null)).toBe(true)
     })
   })
 }

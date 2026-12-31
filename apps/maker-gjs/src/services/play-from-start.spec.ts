@@ -7,15 +7,11 @@ import type { ViewName } from './view-mode-map.ts'
 function window(view: ViewName, project: { startMapId: string | null; hasHero: boolean } | null = ready) {
   const said: string[] = []
   let arrive = () => {}
-  const state = { view, playing: false, mapIsUp: true, mapId: 'cave' }
+  const state = { view, mapIsUp: true, mapId: 'cave' }
   const trip = new PlayFromStart({
     view: () => state.view,
-    playing: () => state.playing,
     mapIsUp: () => state.mapIsUp,
     currentMapId: () => state.mapId,
-    setView: (next) => {
-      state.view = next
-    },
     project: () => project,
     openMap: (mapId, onReady) => {
       state.mapId = mapId
@@ -37,59 +33,34 @@ function window(view: ViewName, project: { startMapId: string | null; hasHero: b
 
 const ready = { startMapId: 'room', hasHero: true }
 
-/** Past the trip back, which waits for its turn. */
+/** Past everything that waits for its turn. */
 const settled = () => Promise.resolve()
 
 export default async () => {
   await describe('play from the start, from a page without a map', async () => {
-    await it('opens the start map, and a stop leads back to the page', async () => {
+    await it('opens the start map', async () => {
       for (const from of ['world', 'library', 'game'] as const) {
         const w = window(from)
         expect(await w.reach()).toBe(true)
-        expect(w.state.view).toBe('map')
-        w.trip.runEnded()
-        await settled()
-        expect(w.state.view).toBe(from)
+        expect([w.state.view, w.state.mapId]).toStrictEqual(['map', 'room'])
       }
-    })
-
-    await it('knows which map was worked on before', async () => {
-      const w = window('game')
-      await w.reach()
-      expect(w.state.mapId).toBe('room')
-      expect(w.trip.mapLeftBehind()).toBe('cave')
-      w.trip.runEnded()
-      expect(w.trip.mapLeftBehind()).toBe('room')
     })
 
     await it('stays on the map when the game is started there', async () => {
       const w = window('map')
       expect(await w.trip.reachMap()).toBe(true)
-      w.trip.runEnded()
-      await settled()
-      expect(w.state.view).toBe('map')
-    })
-
-    await it('goes where the person goes, not back', async () => {
-      const w = window('game')
-      await w.reach()
-      w.trip.leftMap()
-      w.state.view = 'world'
-      w.trip.runEnded()
-      await settled()
-      expect(w.state.view).toBe('world')
+      expect([w.state.view, w.state.mapId]).toStrictEqual(['map', 'cave'])
     })
 
     await it('begins nothing for somebody who left while the map was opening', async () => {
       const w = window('game')
       const there = w.trip.reachMap()
-      w.trip.leftMap()
       w.state.view = 'world'
       w.arrive()
       expect(await there).toBe(false)
     })
 
-    await it('waits for a map that is just opening, and stays there after the run', async () => {
+    await it('waits for a map that is just opening', async () => {
       const w = window('map')
       w.state.mapIsUp = false
       let isThere: boolean | null = null
@@ -101,9 +72,6 @@ export default async () => {
       w.arrive()
       await there
       expect(isThere).toBe(true)
-      w.trip.runEnded()
-      await settled()
-      expect(w.state.view).toBe('map')
     })
 
     await it('takes one trip for two presses', async () => {

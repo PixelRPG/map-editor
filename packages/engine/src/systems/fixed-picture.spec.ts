@@ -238,11 +238,11 @@ export default async () => {
       expect([(view.left + view.right) / 2, (view.top + view.bottom) / 2]).toStrictEqual([70.5 * TILE, 40.5 * TILE])
     })
 
-    await it('gives the editor its zoom back', async () => {
+    await it('leaves the editor its zoom, without the border', async () => {
       const rig = makeRig()
       applyRuntimeMode(rig.scene, false)
       rig.frame()
-      expect(rig.scene.camera.zoom).toBe(1.3)
+      expect(rig.scene.camera.zoom).toBe(2)
       expect(rig.element('picture-border')).toBeUndefined()
     })
   })
