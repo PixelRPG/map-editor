@@ -240,7 +240,17 @@ Twenty guards get another speed in one go. In Characters and in Things several r
 - **A thing on a map** is chosen, its page is the one shown, nothing is in the hand that would paint with the next tap, and a yellow frame says "here" for 2.8 s (`markFound`; it does not pulse where less motion is wanted). The camera moves only if the thing is out of sight, and shows no more beside the map than it must (`EditorCamera.goTo`). On a phone the page stays down, or it would lie over the thing.
 - **A row of a page**: a link may carry one (`LinkRow` in `services/link-row.ts`): a text by its path, the step that names a flag or an item, a step itself, the condition of a state, the button that mends a thing nothing sets off (`revealNamed`, by the name of the widget), or a row in a list of the Game page, which opens (`openNamed`). It is looked up when somebody goes there and not before, so it is right after an edit. `revealAction` opens the pages on the way to a step, `revealWords` finds the field of a text, opens the rows around it and puts the cursor into it.
 
-A map in a list has its picture (`mapPicture`): the bake of `MapPreview`, made once per map, in short pieces between frames, and kept. The picture of a whole game, on the start page and in the lists of games, is its title picture (`startup.title.image`, `map-preview.title.ts`); a game without one, or whose file cannot be read, is shown by a map (`map-preview.picture.ts`). A title picture fills its card, cut left and right alike and more above than below, where people stand; a map is always shown whole (`destRect`).
+### Pictures of maps
+
+A map has its picture on the cards of World, in lists (`mapPicture`) and in dialogs, always from `MapPreview`. It is made of pieces of 256 × 256 pixels (`map-pieces.ts`), in the map's own size and in halves of it, and drawn from the level that is just as fine as the screen:
+
+- The coarsest level, the whole map in a few pieces, comes first and stays. Finer pieces are made only of what the window shows (`AtlasCanvas` says so with `setSeen`). Until one is ready the best there is stands in for it, so a map never has a hole (`map-detail.ts`, `map-detail.drawing.ts`).
+- Pieces are painted from the pixels of the sheets, without a renderer, while nothing else waits and in turns of about 5 ms (`bake-queue.ts`, `bakes.ts`). No frame waits for one.
+- A piece is kept under what is on it (`MapPieces.keyOf`). After an edit the World is handed the map again, and only the touched pieces have another name and are made anew, whoever drew the stroke; after Undo the old ones are still there. All pictures of a map share its pieces.
+- All pieces together take up to 48 MiB (`piece-store.ts`). The longest unused go first, what is seen never.
+- They are drawn in screen pixels, not in units of the window: else GTK blurs them on a screen with more than one pixel per unit.
+
+The picture of a whole game, on the start page and in the lists of games, is its title picture (`startup.title.image`, `map-preview.title.ts`); a game without one, or whose file cannot be read, is shown by a map (`map-preview.picture.ts`). A title picture fills its card, cut left and right alike and more above than below, where people stand; a map is always shown whole (`destRect`).
 
 ### A stroke in progress
 

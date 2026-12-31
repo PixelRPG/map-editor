@@ -10,6 +10,7 @@ import {
   sceneGeometry,
   sceneRects,
   scrollClearOfBottom,
+  seenPart,
   separateCardRects,
   snapToGrid,
   survivingSelection,
@@ -368,6 +369,21 @@ export default async () => {
 
       await it('never scrolls back up', async () => {
         expect(scrollClearOfBottom(50, 60, 100, 600, 2000, 140)).toBe(50)
+      })
+    })
+
+    await describe('seenPart', async () => {
+      const view = { x: 100, y: 100, w: 400, h: 200 }
+
+      await it('says which part of a card the window shows', async () => {
+        expect(seenPart({ x: 0, y: 0, w: 200, h: 400 }, view)).toStrictEqual({ x: 0.5, y: 0.25, w: 0.5, h: 0.5 })
+        expect(seenPart({ x: 150, y: 150, w: 50, h: 50 }, view)).toStrictEqual({ x: 0, y: 0, w: 1, h: 1 })
+      })
+
+      await it('counts what comes next, and nothing of a card that is far off', async () => {
+        const below = { x: 100, y: 310, w: 100, h: 100 }
+        expect(seenPart(below, view)).toBe(null)
+        expect(seenPart(below, view, 60)).toStrictEqual({ x: 0, y: 0, w: 1, h: 0.5 })
       })
     })
   })

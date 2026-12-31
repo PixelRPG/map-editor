@@ -1,20 +1,23 @@
 import Gdk from '@girs/gdk-4.0'
-import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { GameProjectResource, type MapData, type MoodColour, mapPixelRect } from '@pixelrpg/engine'
-import { BakeCache, buildCacheKey } from './bake-cache.ts'
+import { SignalScope } from '../../utils/signal-scope.ts'
+import { BakeCache } from './bake-cache.ts'
+import { bakes } from './bakes.ts'
+import { MapDetail } from './map-detail.ts'
+import { sheetsOf } from './map-detail.sheets.ts'
 import { collectSheets, renderInPieces, wholeMap } from './map-preview.bake.ts'
 import { keepPicture, keptPicture } from './map-preview.disk.ts'
 import { areUnchanged, type FileStates, statesOf } from './map-preview.files.ts'
 import { pictureMap } from './map-preview.picture.ts'
 import { buildDrawOps, type SheetRange } from './map-preview.ops.ts'
-import { fingerprintMapData, destRect, fitBakeScale } from './map-preview.geometry.ts'
+import { destRect, fitBakeScale, type MapRect } from './map-preview.geometry.ts'
 import { titlePicturePath, titleTexture } from './map-preview.title.ts'
 
-/** A finished bake, kept so widget rebuilds don't re-render the map. */
+/** A finished picture of a whole game, kept so widget rebuilds don't read it again. */
 interface BakedPreview {
   texture: Gdk.Texture
   mapWidth: number
@@ -25,68 +28,43 @@ interface BakedPreview {
   files: FileStates | null
 }
 
-/**
- * Cap a bake's longest edge — previews are thumbnails, and an atlas card
- * that outgrows this upscales the bake rather than holding a texture
- * proportional to the world.
- */
+/** Cap of the longest edge of a game's picture: it stands on a card or in a row, and is kept on disk. */
 const BAKE_MAX_EDGE = 512
 /** A title picture fills its card, and the widest one is 720. */
 const TITLE_MAX_EDGE = 768
 
-/** Begins the key of a whole game read from disk. */
-const PROJECT_KEY = 'path:'
-
 /** How much of the text's colour is in the room around a map. */
 const PALE_ALPHA = 0.06
 
-/** Baked textures kept across widget rebuilds (≤512px ≈ ≤1 MB each). */
+/** Pictures of games kept across widget rebuilds (≤512px ≈ ≤1 MB each). */
 const BAKE_CACHE_MAX = 48
 
 /**
- * Renders a static thumbnail of a project map by compositing each
- * tile sprite onto a `Gtk.Snapshot`. Used by the welcome view's
- * template cards, the recent-projects list and the atlas scene cards.
+ * The picture of a map, scaled into whatever size the widget has: the scene cards of the World, rows and
+ * dialogs. On the cards of the start page it is the picture of a whole game, its title picture if it has one.
  *
- * Why a custom widget instead of an `Engine`: each `Engine` would spin
- * up its own Excalibur runtime + GL context, which is wasteful for
- * tiny static previews. This widget loads the project, decodes the
- * sprite-sheets via the existing `GdkSpriteSetResource` pipeline and
- * rasterises the tiles ONCE into a small texture (the "bake",
- * assembled by `map-preview.bake.ts`).
+ * Why a custom widget instead of an `Engine`: each `Engine` would spin up its own Excalibur runtime + GL
+ * context, which is wasteful for a picture that stands still.
  *
- * One content mode: the whole map scaled into the widget, longest
- * texture edge capped at {@link BAKE_MAX_EDGE}. Welcome/template cards,
- * the recent-projects list and the atlas's zoomable scene cards all
- * want the same thing — the map, whole, at whatever size the host
- * allocates.
- *
- * Rendering strategy (the ported worlds have 100k+ tiles, so the
- * naive paint-every-tile path is too hot for the main loop):
- *
- * - The widget itself never paints individual tiles. Until its bake
- *   is ready it is pale, or has the colour its host chose, with the map's
- *   own `backgroundColor`; then it paints the baked texture (O(1)).
- * - Bakes run through a module-wide queue, one after the other, at idle
- *   priority and in pieces of a few hundredths of a second: the window
- *   answers and draws between two pieces of a large map.
- * - Draw ops are built per bake from the retained map data and dropped
- *   right after — no six-figure op arrays held per card.
- * - Finished bakes land in a small LRU cache keyed by a content
- *   fingerprint of the map, so re-entering the atlas reuses the
- *   textures instead of re-rendering. The picture of a whole game is also
- *   kept on disk for the next start (`map-preview.disk.ts`).
+ * - The widget never paints single tiles: a large world has more than 100,000 of them. What it draws are finished
+ *   textures, made at idle time in turns of a few milliseconds (`bakes.ts`), while the window answers and draws.
+ * - A map of an open project ({@link setFromResource}) is a `MapDetail`: pieces as fine as the screen, only of
+ *   what is seen ({@link setSeen}), anew only where the map was edited.
+ * - A game read from disk ({@link loadProject}) is one texture of at most {@link BAKE_MAX_EDGE}, also kept on
+ *   disk for the next start (`map-preview.disk.ts`).
+ * - Until there is a picture the widget is pale, or has the colour its host chose, with the map's own
+ *   `backgroundColor`.
  */
 export class MapPreview extends Gtk.Widget {
-  // ── module-wide bake machinery ────────────────────────────────────
-  // LRU (least-recently-STORED) bake cache — the bounded-cache + cache-key
-  // logic lives in the GTK-free `bake-cache.ts` so it is unit-tested.
+  /** Pictures of whole games by their path. */
   private static _cache = new BakeCache<BakedPreview>(BAKE_CACHE_MAX)
-  private static _queue: MapPreview[] = []
-  /** The bake that is under way: one more `next()` is its next piece. */
-  private static _atWork: Generator<void, void> | null = null
-  private static _pumpScheduled = false
 
+  /** The map of an open project, else `null`. */
+  private _detail: MapDetail | null = null
+  private _seen: MapRect | null | undefined
+  /** Counts what was asked for: only the last of it is shown. */
+  private _asked = 0
+  private readonly _signals = new SignalScope()
   private _mapWidth = 0
   private _mapHeight = 0
   private _accentColor: Gdk.RGBA
@@ -104,11 +82,9 @@ export class MapPreview extends Gtk.Widget {
   private _baked: Gdk.Texture | null = null
   /** Retained source for (re-)bakes; ops are derived per bake. */
   private _source: { mapData: MapData; ranges: SheetRange[]; files: FileStates | null } | null = null
-  /**
-   * Cache key for this widget's map (`path:<project>` or
-   * `map:<project>:<id>:<fingerprint>`). Null = nothing to cache.
-   */
-  private _cacheKeyBase: string | null = null
+  /** The game whose picture this is, else `null`. */
+  private _projectPath: string | null = null
+  private readonly _bakeJob = { rank: 1, bake: () => this._runBake() }
 
   static {
     GObject.registerClass(
@@ -135,24 +111,6 @@ export class MapPreview extends Gtk.Widget {
     this.can_target = false
   }
 
-  private static _enqueue(preview: MapPreview): void {
-    if (!MapPreview._queue.includes(preview)) MapPreview._queue.push(preview)
-    MapPreview._pump()
-  }
-
-  /** One piece per idle tick so the frame clock breathes between them. */
-  private static _pump(): void {
-    if (MapPreview._pumpScheduled || (!MapPreview._atWork && !MapPreview._queue.length)) return
-    MapPreview._pumpScheduled = true
-    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-      MapPreview._pumpScheduled = false
-      MapPreview._atWork ??= MapPreview._queue.shift()?._runBake() ?? null
-      if (MapPreview._atWork?.next().done) MapPreview._atWork = null
-      MapPreview._pump()
-      return GLib.SOURCE_REMOVE
-    })
-  }
-
   get accentColor(): string {
     return this._accentColor.to_string()
   }
@@ -165,7 +123,7 @@ export class MapPreview extends Gtk.Widget {
 
   /**
    * A see-through colour over the map, as a mood lays it there in a run. Not
-   * part of the bake, so previews of one map in several moods share one.
+   * part of its pieces, so previews of one map in several moods share them.
    */
   set tint(colour: MoodColour | null) {
     this._tint = colour
@@ -187,10 +145,13 @@ export class MapPreview extends Gtk.Widget {
    * {@link setFromResource}.
    */
   async loadProject(projectPath: string): Promise<void> {
-    this._cacheKeyBase = PROJECT_KEY + projectPath
-    const cached = MapPreview._cache.get(this._cacheKeyBase) ?? keptPicture(projectPath)
+    this._asked++
+    this._detail?.setShown(false)
+    this._detail = null
+    this._projectPath = projectPath
+    const cached = MapPreview._cache.get(projectPath) ?? keptPicture(projectPath)
     if (cached) {
-      MapPreview._cache.set(this._cacheKeyBase, cached)
+      MapPreview._cache.set(projectPath, cached)
       this._showBaked(cached)
     }
     if (cached?.files && areUnchanged(cached.files)) return
@@ -205,7 +166,7 @@ export class MapPreview extends Gtk.Widget {
       if (title) {
         const files = statesOf(resource, began)
         const baked = { ...title, isTitle: true, files }
-        MapPreview._cache.set(this._cacheKeyBase, baked)
+        MapPreview._cache.set(projectPath, baked)
         if (files) keepPicture(projectPath, { ...baked, files })
         this._showBaked(baked)
         return
@@ -227,13 +188,8 @@ export class MapPreview extends Gtk.Widget {
   }
 
   /**
-   * Render the preview from an **already-loaded** project resource.
-   * Avoids a second filesystem trip when the host (atlas view, scene
-   * inspector) has already parsed the project file.
-   *
-   * Pass a specific `mapId` to render a non-default map; otherwise
-   * the project's first map is used. A cache hit (same map content)
-   * paints immediately.
+   * Show a map of a project that is open already, the first one without a `mapId`. Called again after an edit it
+   * makes only the changed pieces anew, and shows the old ones until those are ready.
    */
   async setFromResource(resource: GameProjectResource, mapId?: string): Promise<void> {
     const map = mapId ? resource.maps.get(mapId) : Array.from(resource.maps.values())[0]
@@ -242,30 +198,57 @@ export class MapPreview extends Gtk.Widget {
 
   /** The same for a map that is not in the project, drawn with the sheets of it. */
   async setFromMap(resource: GameProjectResource, mapData: MapData | undefined): Promise<void> {
+    const asked = ++this._asked
     try {
-      if (!mapData) {
-        this._loaded = true
-        this.queue_draw()
+      const sheets = mapData && (await sheetsOf(resource, mapData.spriteSets ?? []))
+      if (asked !== this._asked) return
+      if (mapData && sheets) {
+        this._showMap(mapData, sheets)
         return
       }
-      // A bake without a picture must not outlive the picture's return.
-      const missing = [
-        ...resource.missingPictures().map((picture) => picture.spriteSetId),
-        // Deleted from the game, and it can come back.
-        ...(mapData.spriteSets ?? []).flatMap(({ id }) => (resource.spriteSets.has(id) ? [] : [id])),
-      ]
-      this._cacheKeyBase = `map:${resource.path}:${mapData.id}:${fingerprintMapData(mapData)}:${missing}`
-      const cacheKey = this._cacheKey()
-      const cached = cacheKey ? MapPreview._cache.get(cacheKey) : undefined
-      if (cached) {
-        this._showBaked(cached)
-        return
-      }
-      this._setSource(mapData, await collectSheets(resource, mapData.spriteSets ?? []))
+      this._loaded = true
+      this.queue_draw()
     } catch (error) {
       console.warn('[MapPreview] Failed to render preview:', error)
       this._loaded = true
     }
+  }
+
+  private _showMap(mapData: MapData, sheets: Awaited<ReturnType<typeof sheetsOf>>): void {
+    this._baked = null
+    this._source = null
+    this._isTitle = false
+    this._loaded = true
+    this._adoptMap(mapData)
+    if (!this._detail) {
+      this._detail = new MapDetail(() => this.queue_draw())
+      this._detail.setShown(this.get_mapped())
+      if (this._seen !== undefined) this._detail.setSeen(this._seen)
+    }
+    this._detail.setMap(mapData, sheets, this._mapBackground)
+  }
+
+  /**
+   * Which part of the map the window shows, in parts of 1 from its upper left; `null` for none of it. Only that is
+   * made as fine as the screen. A host that never says so gets all of it.
+   */
+  setSeen(seen: MapRect | null): void {
+    this._seen = seen
+    this._detail?.setSeen(seen)
+  }
+
+  vfunc_map(): void {
+    super.vfunc_map()
+    this._detail?.setShown(true)
+    const surface = this.get_native()?.get_surface()
+    // How fine it has to be depends on it.
+    if (surface) this._signals.connect(surface, 'notify::scale', () => this.queue_draw())
+  }
+
+  vfunc_unmap(): void {
+    this._signals.disconnectAll()
+    this._detail?.setShown(false)
+    super.vfunc_unmap()
   }
 
   vfunc_snapshot(snapshot: Gtk.Snapshot): void {
@@ -280,9 +263,20 @@ export class MapPreview extends Gtk.Widget {
 
     if (!hasMap) return
 
-    const fit = destRect(width, height, this._mapWidth, this._mapHeight, this._isTitle)
+    // An edit can have changed the size, and the picture from before is still there.
+    const map = this._detail?.size ?? { width: this._mapWidth, height: this._mapHeight }
+    const fit = destRect(width, height, map.width, map.height, this._isTitle)
     const dest = new Graphene.Rect()
     dest.init(fit.x, fit.y, fit.w, fit.h)
+
+    if (this._detail) {
+      // Behind the holes of a map; before there is a picture its own colour stands in for it.
+      const ground = this._detail.size ? !this._hasAccent && this._accentColor : this._mapBackground
+      if (ground) snapshot.append_color(ground, dest)
+      this._detail.draw(snapshot, fit, this.get_native()?.get_surface()?.get_scale() ?? 1)
+      if (this._detail.size) this._drawTint(snapshot, dest)
+      return
+    }
 
     if (this._baked) {
       // A title picture reaches over the card, and its ground with it.
@@ -296,12 +290,9 @@ export class MapPreview extends Gtk.Widget {
       return
     }
 
-    // Bake not ready: show the map's own room colour as a stand-in.
-    // Individual tiles are NEVER painted here — for the big ported
-    // worlds that node tree is millions of GI calls. The queued bake
-    // repaints us when its texture lands.
+    // Nothing is ready yet: the map's own colour stands in for it.
     if (this._mapBackground) snapshot.append_color(this._mapBackground, dest)
-    if (this._source) MapPreview._enqueue(this)
+    if (this._source) bakes.add(this._bakeJob)
   }
 
   /** Beside the map and until it is read. A dark box says that something is broken, or that the map is black. */
@@ -317,11 +308,6 @@ export class MapPreview extends Gtk.Widget {
     if (a > 0) snapshot.append_color(new Gdk.RGBA({ red: r / 255, green: g / 255, blue: b / 255, alpha: a }), dest)
   }
 
-  /** Full LRU key for the current content. */
-  private _cacheKey(): string | null {
-    return buildCacheKey(this._cacheKeyBase)
-  }
-
   /** Paint a cached bake without rebuilding anything. */
   private _showBaked(baked: BakedPreview): void {
     this._baked = baked.texture
@@ -332,24 +318,21 @@ export class MapPreview extends Gtk.Widget {
     this.queue_draw()
   }
 
-  private _readBackground(mapData: MapData): void {
-    this._mapBackground = null
-    if (mapData.backgroundColor) {
-      const rgba = new Gdk.RGBA()
-      if (rgba.parse(mapData.backgroundColor)) this._mapBackground = rgba
-    }
-  }
-
-  /** Adopt fresh map content and queue its bake. */
-  private _setSource(mapData: MapData, ranges: SheetRange[], files: FileStates | null = null): void {
+  private _adoptMap(mapData: MapData): void {
     this._mapWidth = mapData.columns * mapData.tileWidth
     this._mapHeight = mapData.rows * mapData.tileHeight
-    this._readBackground(mapData)
+    const colour = new Gdk.RGBA()
+    this._mapBackground = mapData.backgroundColor && colour.parse(mapData.backgroundColor) ? colour : null
+  }
+
+  /** Adopt the map that stands for a game and queue its picture. */
+  private _setSource(mapData: MapData, ranges: SheetRange[], files: FileStates | null = null): void {
+    this._adoptMap(mapData)
     this._source = { mapData, ranges, files }
     this._loaded = true
     this._isTitle = false
-    this._baked = null // content changed → re-bake
-    MapPreview._enqueue(this)
+    this._baked = null
+    bakes.add(this._bakeJob)
     this.queue_draw()
   }
 
@@ -357,14 +340,6 @@ export class MapPreview extends Gtk.Widget {
   private *_runBake(): Generator<void, void> {
     const source = this._source
     if (this._baked || !source) return
-    const cacheKey = this._cacheKey()
-    // Another preview of the same map was ahead in the queue. Not for a whole
-    // project: its key says nothing about the content, which was just read anew.
-    const same = cacheKey?.startsWith('map:') ? MapPreview._cache.get(cacheKey) : undefined
-    if (same) {
-      this._showBaked(same)
-      return
-    }
     let texture: Gdk.Texture | null = null
     try {
       texture = yield* this._bakeTexture()
@@ -374,15 +349,14 @@ export class MapPreview extends Gtk.Widget {
       console.warn('[MapPreview] Bake failed:', error)
       return
     }
-    // Edited between two pieces: the new content is in the queue already.
+    // Read anew between two pieces: the new content is in the queue already.
     if (!texture || this._source !== source || this._baked) return
     this._baked = texture
-    if (cacheKey) {
+    if (this._projectPath) {
       const { files } = source
-      const baked = { texture, mapWidth: this._mapWidth, mapHeight: this._mapHeight }
-      MapPreview._cache.set(cacheKey, { ...baked, files })
-      if (files && cacheKey.startsWith(PROJECT_KEY))
-        keepPicture(cacheKey.slice(PROJECT_KEY.length), { ...baked, files })
+      const baked = { texture, mapWidth: this._mapWidth, mapHeight: this._mapHeight, files }
+      MapPreview._cache.set(this._projectPath, baked)
+      if (files) keepPicture(this._projectPath, { ...baked, files })
     }
     this.queue_draw()
   }

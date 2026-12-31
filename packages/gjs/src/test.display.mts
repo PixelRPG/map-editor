@@ -34,6 +34,7 @@ import removalFocusProbeSuite from './widgets/editor/removal-focus.probe.spec.js
 import eventActionFocusProbeSuite from './widgets/editor/event-action-focus.probe.spec.js'
 import firstStepsCardProbeSuite from './widgets/editor/first-steps-card.probe.spec.js'
 import followBannerProbeSuite from './widgets/editor/follow-banner.probe.spec.js'
+import mapDetailProbeSuite from './widgets/editor/map-detail.probe.spec.js'
 import mapPreviewFilesSuite from './widgets/editor/map-preview.files.gjs.spec.js'
 import actionSearchSuite from './widgets/editor/event-action-summary.gjs.spec.js'
 import mapPreviewProbeSuite from './widgets/editor/map-preview.probe.spec.js'
@@ -92,6 +93,7 @@ const PARTS = {
     brushBadgeProbeSuite,
     depthGlyphProbeSuite,
     firstStepsCardProbeSuite,
+    mapDetailProbeSuite,
     mapPreviewFilesSuite,
     mapPreviewProbeSuite,
     mapSelectionBarProbeSuite,

@@ -23,6 +23,12 @@ export default async () => {
       expect(probe.fitOfThirtyMaps()).toStrictEqual({ fits: true, keepsRows: true })
     })
 
+    await it('tells each map what of it is seen', async () => {
+      const { afar, closeUp } = probe.seenOfTwoMaps()
+      expect(afar).toStrictEqual([1, 1])
+      expect([(closeUp[0] ?? 1) < 1, closeUp[1]]).toStrictEqual([true, null])
+    })
+
     await it('begins below the header where a world is too high for its window', async () => {
       expect(probe.topOfAHighWorld() >= 48).toBe(true)
     })

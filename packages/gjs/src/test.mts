@@ -34,6 +34,7 @@ import atlasCameraSuite from './widgets/editor/atlas-camera.spec.js'
 import atlasCanvasGeometrySuite from './widgets/editor/atlas-canvas.geometry.spec.js'
 import atlasOverviewGeometrySuite from './widgets/editor/atlas-overview.geometry.spec.js'
 import bakeCacheSuite from './widgets/editor/bake-cache.spec.js'
+import bakeQueueSuite from './widgets/editor/bake-queue.spec.js'
 import bespokeEditorsModelSuite from './widgets/editor/bespoke-editors.model.spec.js'
 import brushBadgeGeometrySuite from './widgets/editor/brush-badge.geometry.spec.js'
 import chromeStagesSuite from './widgets/editor/chrome-stages.spec.js'
@@ -80,9 +81,11 @@ import shopStockModelSuite from './widgets/editor/shop-stock.model.spec.js'
 import gameMemoryModelSuite from './widgets/editor/game-memory.model.spec.js'
 import layerSectionsSuite from './widgets/editor/layer-sections.spec.js'
 import mapConnectionsModelSuite from './widgets/editor/map-connections.model.spec.js'
+import mapPiecesSuite from './widgets/editor/map-pieces.spec.js'
 import mapPreviewGeometrySuite from './widgets/editor/map-preview.geometry.spec.js'
 import mapPreviewOpsSuite from './widgets/editor/map-preview.ops.spec.js'
 import mapPreviewPictureSuite from './widgets/editor/map-preview.picture.spec.js'
+import pieceStoreSuite from './widgets/editor/piece-store.spec.js'
 import picturePickerModelSuite from './widgets/editor/picture-picker.model.spec.js'
 import mapSummaryModelSuite from './widgets/editor/map-summary.model.spec.js'
 import recentTilesGeometrySuite from './widgets/editor/recent-tiles.geometry.spec.js'
@@ -120,6 +123,7 @@ run({
   atlasCanvasGeometrySuite,
   atlasOverviewGeometrySuite,
   bakeCacheSuite,
+  bakeQueueSuite,
   bespokeEditorsModelSuite,
   brushBadgeGeometrySuite,
   chromeStagesSuite,
@@ -172,9 +176,11 @@ run({
   gameMemoryModelSuite,
   layerSectionsSuite,
   mapConnectionsModelSuite,
+  mapPiecesSuite,
   mapPreviewGeometrySuite,
   mapPreviewOpsSuite,
   mapPreviewPictureSuite,
+  pieceStoreSuite,
   mapSummaryModelSuite,
   placeholdersSuite,
   uiLocaleSuite,

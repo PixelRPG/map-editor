@@ -84,10 +84,6 @@ export default async () => {
       expect(probe.onACard(300, 60, false).edges.map((grey) => grey > 0)).toStrictEqual([false, true, false, true])
     })
 
-    await it('is drawn anew when a sheet that was deleted is back', async () => {
-      expect(await probe.drawnAnewWithItsSheet()).toBe(true)
-    })
-
     await it('keeps the pictures of so many games, and no more', async () => {
       expect(probe.keptOfMany(52)).toStrictEqual({ left: 48, last: [6, 4, 48, 1] })
     })

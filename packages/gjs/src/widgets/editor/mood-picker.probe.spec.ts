@@ -51,9 +51,5 @@ export default async () => {
         }
       }
     })
-
-    await it('draws the map once for all pictures', async () => {
-      expect(probe.bakesFor(6)).toBe(1)
-    })
   })
 }

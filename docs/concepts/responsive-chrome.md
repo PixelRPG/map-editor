@@ -1451,6 +1451,9 @@ on the scene the load then replaces and vanishes silently.
 | Deselecting a map in the world view: a tap on the backdrop or Escape | **landed** |
 | Every page and dialog fits a phone on its side (640 x 360), the `low` state of the window | **landed** |
 | Two panes at 640 x 360 as at 800 x 360, tiles in sight in the drawer | planned |
+| Maps in World as fine as the screen at every zoom, made in pieces of what is seen ([Pictures of maps](editor-architecture.md#pictures-of-maps)) | **landed** |
+| Larger maps in World, in their true proportions, and the zoom on to a map's own size and beyond it | planned |
+| Zooming on into the map: from the closest zoom of World straight into the map editor, at the place one looks at | planned |
 
 Cross-references:
 - [Editor architecture](editor-architecture.md) — view-model-controller
