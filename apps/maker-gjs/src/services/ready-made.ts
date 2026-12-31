@@ -16,6 +16,9 @@ import {
 } from '@pixelrpg/engine'
 import { createThing, type NewThingStore, type ThingPicture } from './new-thing.ts'
 
+/** The sheet all of it is made of, as the starter calls it. */
+export const READY_MADE_SHEET = 'roguelike'
+
 export interface ReadyMade {
   readonly id: string
   /** To be translated by whoever shows it, like {@link words}. */

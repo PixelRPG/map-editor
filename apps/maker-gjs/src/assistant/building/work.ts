@@ -14,6 +14,8 @@ export interface Work {
 
 /** A kind of change, by the field that names what it is about. */
 export interface ChangeKind {
+  /** What the field that names it takes, where that is no name. */
+  readonly itself?: string
   /** Its other fields, each with what help says of it. */
   readonly fields: Readonly<Record<string, string>>
   /** The kinds whose fields it takes as well. */

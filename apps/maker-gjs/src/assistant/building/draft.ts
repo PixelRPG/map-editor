@@ -7,27 +7,46 @@ import {
   newText,
   type TextLanguages,
   textLanguages,
+  withNameText,
 } from '@pixelrpg/engine'
 
+import { mapReferenceFor, uniqueMapId } from '../../services/project-store-maps.ts'
 import type { GameFacts } from '../game-facts.ts'
 import { refuse, shown } from './faults.ts'
 
 /** A copy of the game that one call is worked out on. The game itself is not touched before all of it fits. */
 export class Draft implements GameFacts {
   readonly data: GameProjectData
-  readonly maps: readonly MapData[]
+  readonly maps: MapData[]
   readonly languages: TextLanguages
   /** What whoever called should hear, though nothing is wrong. */
   readonly notes: string[] = []
+  /** The ids of the maps this call makes. */
+  readonly newMaps = new Set<string>()
 
   constructor(
     { data, maps }: GameFacts,
     /** What a new id gets behind its name in a shared game, see `newIdMark`. */
     readonly mark?: string,
+    /** The ids no new map may get. */
+    private readonly takenMapIds: ReadonlySet<string> = new Set(),
   ) {
     this.data = structuredClone(data)
-    this.maps = structuredClone(maps)
+    this.maps = [...structuredClone(maps)]
     this.languages = textLanguages(this.data)
+  }
+
+  /** Takes in a new map called `text`; `make` gets the id and the name for its data. */
+  newMap(text: LocalizedText, make: (id: string, name: string) => MapData): MapData {
+    const { name } = withNameText({ name: '' }, text, this.languages)
+    const taken = new Set([...this.takenMapIds, ...this.data.maps.map(({ id }) => id)])
+    const id = uniqueMapId(name, taken, this.mark)
+    const map = make(id, name)
+    const reference = mapReferenceFor(id, name, `./maps/${id}.json`)
+    this.data.maps = [...this.data.maps, withNameText(reference, text, this.languages)]
+    this.maps.push(map)
+    this.newMaps.add(id)
+    return map
   }
 
   /** What somebody reads in the game: plain words are in its first language. */

@@ -1,6 +1,7 @@
 import { findFlagUsages, type MapData, type ObjectPlacement, taskFlagId } from '@pixelrpg/engine'
 
 import type { Asked } from '../asked.ts'
+import { noteLeftBehind } from './doors.ts'
 import type { Draft } from './draft.ts'
 import { refuse } from './faults.ts'
 import { layerFor, placeAsked, putThere, roomFor } from './places.ts'
@@ -40,6 +41,7 @@ export const move: ChangeKind = {
       const layerId = isOtherMap ? layerFor(to.map) : from.placement.layerId
       const moved = { ...from.placement, layerId, tileX: to.x, tileY: to.y }
       to.map.objectPlacements = [...(to.map.objectPlacements ?? []), moved]
+      noteLeftBehind({ mapId: from.map.id, placement: from.placement }, names.draft)
     }
   },
 }
@@ -70,6 +72,7 @@ export const remove: ChangeKind = {
         return
       }
       take(there)
+      noteLeftBehind({ mapId: there.map.id, placement: there.placement }, draft)
       if (there.placement.defId && standing(entity.id, draft).length === 0) {
         draft.notes.push(`${name} is on no map now, and still in the library.`)
       }

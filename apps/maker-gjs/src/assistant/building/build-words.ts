@@ -8,10 +8,11 @@ import {
   sameJsonValue,
   type LocalizedText,
 } from '@pixelrpg/engine'
+import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
 
 import { placesOf } from '../../services/placed-things.ts'
 import type { GameFacts } from '../game-facts.ts'
-import type { Difference, PlaceChange, RecordChange } from './difference.ts'
+import type { Difference, MapChange, PlaceChange, RecordChange, WholeMap } from './difference.ts'
 
 /** The fields of a call that a component belongs to, where they have one. */
 const FIELD_OF: Readonly<Record<string, string>> = {
@@ -23,6 +24,7 @@ const FIELD_OF: Readonly<Record<string, string>> = {
   item: 'gives',
   trigger: 'starts',
   collision: 'blocks',
+  teleport: 'to',
 }
 
 /** The same for what an item, a task or a memory is made of. */
@@ -40,9 +42,10 @@ const PART_OF: Readonly<Record<string, string>> = {
 export function differenceWords(
   before: GameFacts,
   after: GameFacts,
-  { records, places, systems }: Difference,
+  { records, maps, places, systems }: Difference,
 ): string[] {
   const all = [
+    ...maps.map((change) => mapTold(change)),
     ...records.map((change) => recordTold(change, after)),
     ...movesTogether(places).map((change) => placeTold(change, before, after)),
   ]
@@ -83,6 +86,24 @@ function recordTold(change: RecordChange, after: GameFacts): Told {
   return { title, words: `${entity.name} (${kind})${where}` }
 }
 
+/** A map with the doors and the like on it, which no list of the game has. */
+function mapTold({ id, before, after }: MapChange): Told {
+  const { reference, data } = (after ?? before) as WholeMap
+  const own = (data.objectPlacements ?? []).flatMap((one) =>
+    one.inline ? [`${calledThere(one.inline)} at ${tileOf(one)}`] : [],
+  )
+  const size = `${data.columns} columns, ${data.rows} rows`
+  const words = `the map ${reference.name ?? id} (${id})`
+  if (!after) return { title: 'Gone', words }
+  return { title: 'New', words: `${words}, ${size}${own.length > 0 ? `, with ${own.join(' and ')}` : ''}` }
+}
+
+/** A door is mostly called as the map it leads to, so it says that it is one. */
+function calledThere({ name, components }: EntityDefinition): string {
+  const { targetMapId, targetTileX: x, targetTileY: y } = readDoorTeleport(components) ?? {}
+  return targetMapId ? `the door "${name}" to ${targetMapId} ${x},${y}` : name
+}
+
 type Moved = PlaceChange & { readonly fromMap?: string }
 
 /** Whoever goes to another map is gone from one and new on the other, and that is one move. */
@@ -104,12 +125,13 @@ function placeTold(
   after: GameFacts,
 ): Told | null {
   const [old, now] = [was && definitionOf(was, before), is && definitionOf(is, after)]
-  const name = (now ?? old)?.name ?? 'something'
+  const thing = now ?? old
+  const [name, called] = [thing?.name ?? 'something', thing ? calledThere(thing) : 'something']
   const title = titleOf({ before: was, after: is })
   if (!was || !is) {
     const { defId } = (is ?? was) as ObjectPlacement
     const isTold = [before, after].some(({ data }) => defId && !data.entityLibrary?.some(({ id }) => id === defId))
-    return isTold ? null : { title, words: `${name} at ${mapId} ${tileOf((is ?? was) as ObjectPlacement)}` }
+    return isTold ? null : { title, words: `${called} at ${mapId} ${tileOf((is ?? was) as ObjectPlacement)}` }
   }
   const isThereStill = !fromMap && tileOf(was) === tileOf(is)
   const moved = isThereStill ? [] : [`from ${fromMap ? `${fromMap} ` : ''}${tileOf(was)}`]

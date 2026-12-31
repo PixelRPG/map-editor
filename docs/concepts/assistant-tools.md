@@ -94,6 +94,18 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **Every place is told in both ways**, `row 3-8 column 4-11 (4,3 to 11,8)`, because a model mixes them up. A place beyond the map that would be on it the other way round is asked about.
 - **All tiles of a call are one edit of the map** (`painted.ts`), so they are one step for a friend and in the maker. The undo goes tile by tile and is refused where somebody painted since.
 
+### New maps and doors
+
+`{"map": "Mill", "size": "20x14", "ground": "Grass"}` makes a map, `{"door": ["village", 30, 22], "to": ["Mill", 5, 6]}` leads there. In one call maps are made first, then painted, then get their doors, whatever the order it is written in (`KINDS` in `changes.ts`), so a mill, the house in front of it, the door and the miller are one thought.
+
+- **A door comes with its way back** (`doors.ts`), beside where one arrives, planned as the maker does it (`planDoorBack`). Where a door leads back already, no second one is made, and the answer names the one there is. In the outer wall of a room the way back opens the wall: beside it, it would lie in the middle of the floor.
+- **One walks into what nobody sees, and presses before what one sees.** A door without `looks` is for a painted doorway or the end of a path, and the wall there is opened for it (`solid: false` on the tile of this map). One with `looks` stands in the way.
+- **Where the door of a house is** the letters cannot say, they have only walls there. `look_at_place` and the answer to a painted house name it, `Bakery 19,4..24,9 (Bakery door 23,9)`: the part at the foot of a picture that its sheet calls something else (`namesInPiece` in the engine).
+- **`"room": true`** makes the room the maker offers (`room-behind.ts`). It is made of the starter's sheet; a game without it is told how to make one with `map`.
+- **A door that is there already is led elsewhere** and keeps its looks. Whatever still comes out where a door was is told, also after `move` and `remove`.
+- **A new map lies in World beside the map that a door leads there from**, as near to that door as there is room; without a door, near the middle of the world. It is saved as far from the others as is usual there, or the whole world would be drawn farther apart (`newInWorld`, [Where World draws the maps](editor-architecture.md#where-world-draws-the-maps)).
+- **The undo of a new map takes the map away.** Has somebody built on it since, or put a door to it, it is refused and the answer lists what would go with it (`map-taken-back.ts`). Files go last, when all others are written.
+
 ## The game is open in the maker at the same time
 
 The app has a game in memory while it is open, and writes that over what is in the folder. Two programs that write would each lose what the other one did, and both would say it is kept. So there is **one writer at a time** (`services/game-holds.ts`):
@@ -120,7 +132,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 ## Where this is implemented
 
 - `packages/drawing`: letters, shapes, materials, walk, ground, checks (`checks.ts`), pictures put together (`montage.ts`). Pure, for the page of people as well.
-- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `hand-and-head.ts` (where a figure holds things), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts`, `talk-words.ts` and `check-words.ts` (the game in words), `building/` (`build`: talks as rows, names, refusals, painting, the difference, undo), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
+- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `hand-and-head.ts` (where a figure holds things), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts`, `talk-words.ts` and `check-words.ts` (the game in words), `building/` (`build`: talks as rows, names, refusals, maps, painting, doors, the difference, undo), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
 - `apps/maker-gjs/src/assistant.ts` is the program, `scripts/assistant.mjs` starts it from the workspace.
 
 ## Tracker
@@ -147,4 +159,5 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Making and changing people and their talks (`build`) | landed |
 | Making things, items and tasks, moving and removing | landed |
 | Painting a map that is there | landed |
-| New maps, doors both ways, rooms | planned |
+| New maps, doors both ways, rooms | landed |
+| Changing the size of a map, its name, and removing one | planned |

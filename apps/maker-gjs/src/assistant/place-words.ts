@@ -107,12 +107,16 @@ const listed = (title: string, all: readonly Pick<PlaceThing, 'name' | 'x' | 'y'
   all.length > 0 ? [`${title}: ${byName(all, ({ x, y }) => `${x},${y}`)}.`] : []
 
 const paintedWords = (all: PlaceLetters['painted']): string[] =>
-  all.length > 0 ? [`Painted there: ${byName(all, boxWords)}.`] : []
+  all.length > 0 ? [`Painted there: ${byName(all, (one) => `${boxWords(one)}${partWords(one)}`)}.`] : []
 
 export const boxWords = ({ from, to }: Pick<PlaceLetters['painted'][number], 'from' | 'to'>) => {
   const [start, end] = [from.join(','), to.join(',')]
   return start === end ? start : `${start}..${end}`
 }
+
+/** The painted door of a house: the letters have only a wall there. */
+export const partWords = ({ parts = [] }: Pick<PlaceLetters['painted'][number], 'parts'>) =>
+  parts.length > 0 ? ` (${parts.map(({ name, x, y }) => `${name} ${x},${y}`).join(', ')})` : ''
 
 const patchWords = ({ tiles, from, to }: PlaceLetters['outOfReach'][number]) =>
   tiles === 1 ? from.join(',') : `${from.join(',')}..${to.join(',')} (${tiles} tiles)`

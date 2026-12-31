@@ -55,6 +55,7 @@ export default async () => {
       expect(marked('row 2-4 column 5-6')).toBe('5,2')
       expect(marked('row 2-5 column 5-9')).toBe('5,2 7,2')
       expect(marked('row 2 column 5', 'row 2 column 8')).toBe('5,2 8,2')
+      expect(marked('row 2 column 5-9')).toBe('5,2 7,2')
     })
   })
 }

@@ -33,7 +33,7 @@ export const buildTool: Tool = {
   name: 'build',
   isReading: false,
   description:
-    'Make a person, thing, item or task, paint a map, change, move or remove something. One call is one thought and is taken back as one: ' +
+    'Make a person, thing, item, task, map or door, paint a map, change, move or remove something. One call is one thought and is taken back as one: ' +
     'all of it is done, or nothing and you hear everything that is wrong. {"why": "a miller", "changes": [{"person": ' +
     '"Miller", "looks": "people-merchant", "at": ["village", 6, 9], "talk": "Good morning!"}]}. "help" with a topic ' +
     'first: it tells the fields and what a talk can do.',
@@ -60,7 +60,7 @@ export const buildTool: Tool = {
     if (topic) return { text: helpAbout(topic) }
     const [undo, isTry] = [asked.text('undo'), asked.flag('only_try')]
     const before: GameFacts = { data: bench.store.data, maps: bench.store.mapDatas() }
-    const draft = new Draft(before, bench.store.idMark())
+    const draft = new Draft(before, bench.store.idMark(), bench.store.takenMapIds())
     if (undo !== undefined) {
       const { why, difference } = bench.pieces.find(undo)
       takeBack(draft, difference, undo)

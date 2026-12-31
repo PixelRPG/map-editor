@@ -2,20 +2,28 @@ import { Asked } from '../asked.ts'
 import { Faults, isRecord, refuse, shown } from './faults.ts'
 import { change } from './change.ts'
 import { item } from './items.ts'
+import { door } from './doors.ts'
 import { move, remove } from './moving.ts'
+import { map, placeInWorld } from './new-maps.ts'
 import { paint } from './painting.ts'
 import { person } from './people.ts'
 import { task } from './tasks.ts'
 import { thing } from './things.ts'
 import type { ChangeKind, Work } from './work.ts'
 
-/** Every kind of change, by the field that names what it is about. */
+/**
+ * Every kind of change, by the field that names what it is about. They are begun
+ * in this order: a map is there before it is painted, and painted before a door
+ * is put into a wall of it.
+ */
 export const KINDS: Readonly<Record<string, ChangeKind>> = {
+  map,
+  paint,
+  door,
   person,
   thing,
   item,
   task,
-  paint,
   change,
   move,
   remove,
@@ -24,16 +32,25 @@ export const KINDS: Readonly<Record<string, ChangeKind>> = {
 /** Does all of `changes` to the copy of the game, or refuses with everything that is wrong with them. */
 export function workOut(changes: readonly unknown[], work: Work): void {
   const faults = new Faults()
-  const rests = changes.map((entry, i) => faults.try(() => begin(entry, `changes[${i}]`, work)))
-  for (const rest of rests) if (rest) faults.try(rest)
+  const begun = changes
+    .map((entry, i) => ({
+      entry,
+      i,
+      turn: isRecord(entry) ? NAMES.findIndex((name) => entry[name] !== undefined) : -1,
+    }))
+    .sort((a, b) => a.turn - b.turn)
+    .map(({ entry, i }) => ({ i, rest: faults.try(() => begin(entry, `changes[${i}]`, work)) }))
+  for (const { rest } of begun.sort((a, b) => a.i - b.i)) if (rest) faults.try(rest)
   faults.end()
+  placeInWorld(work.names.draft)
 }
 
+const NAMES = Object.keys(KINDS)
+
 function begin(entry: unknown, at: string, work: Work): () => void {
-  const names = Object.keys(KINDS)
-  const [kind, ...more] = isRecord(entry) ? names.filter((name) => entry[name] !== undefined) : []
+  const [kind, ...more] = isRecord(entry) ? NAMES.filter((name) => entry[name] !== undefined) : []
   if (!kind || more.length > 0)
-    return refuse(at, `expected one of ${names.join(', ')} in a change, not ${shown(entry)}`)
+    return refuse(at, `expected one of ${NAMES.join(', ')} in a change, not ${shown(entry)}`)
   return KINDS[kind].begin(new Asked(entry, [kind, ...fieldsOf(KINDS[kind])], at), work)
 }
 

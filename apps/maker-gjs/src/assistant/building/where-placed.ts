@@ -12,6 +12,8 @@ import { boxAround } from './written-map.ts'
 
 /** So many tiles around what came or changed, to each side, and on so many maps: the rest is a call of look_at_place. */
 const [COLUMNS, ROWS, MAPS] = [6, 4, 2]
+/** Of a new map so much is told; it is all of one ground where nobody painted. */
+const [LARGEST_COLUMNS, LARGEST_ROWS] = [40, 30]
 /** What was painted is told whole, with so many tiles around it. */
 const AROUND = 2
 
@@ -19,13 +21,17 @@ const AROUND = 2
 export async function wherePlaced(
   bench: Workbench,
   { data, maps }: GameFacts,
-  { places, painted }: Difference,
+  { maps: changed, places, painted }: Difference,
 ): Promise<{ readonly words: string[]; readonly pictures: NonNullable<Answer['pictures']> }> {
   const placed = Map.groupBy(
     places.flatMap(({ mapId, after }) => (after ? [{ mapId, x: after.tileX, y: after.tileY }] : [])),
     ({ mapId }) => mapId,
   )
-  const byMap = [...new Set([...painted.filter(isSeen).map(({ mapId }) => mapId), ...placed.keys()])].slice(0, MAPS)
+  const made = new Set(changed.flatMap(({ id, after }) => (after ? [id] : [])))
+  const byMap = [...new Set([...made, ...painted.filter(isSeen).map(({ mapId }) => mapId), ...placed.keys()])].slice(
+    0,
+    MAPS,
+  )
   if (byMap.length === 0) return { words: [], pictures: [] }
   const mapData = (id: string) => maps.find((map) => map.id === id)
   return bench.onStage(
@@ -39,6 +45,7 @@ export async function wherePlaced(
         const tiles = tilesOf(painted.find(({ mapId }) => mapId === id))
         const [first] = placed.get(id) ?? []
         const wanted = boxAround([
+          ...(made.has(id) ? cornersOf(left, top, columns, rows) : []),
           ...tiles.flatMap(({ x, y }) => around(x, y, AROUND, AROUND)),
           ...(first ? around(first.x, first.y, COLUMNS, ROWS) : []),
         ])
@@ -59,6 +66,11 @@ const tilesOf = (change?: PaintChange): Tile[] => change?.cells.map(({ tileX: x,
 const around = (x: number, y: number, columns: number, rows: number): Tile[] => [
   { x: x - columns, y: y - rows },
   { x: x + columns, y: y + rows },
+]
+
+const cornersOf = (x: number, y: number, columns: number, rows: number): Tile[] => [
+  { x, y },
+  { x: x + Math.min(columns, LARGEST_COLUMNS) - 1, y: y + Math.min(rows, LARGEST_ROWS) - 1 },
 ]
 
 function areaOf(map: Parameters<typeof boundsOf>[0]) {

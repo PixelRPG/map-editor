@@ -12,9 +12,12 @@ import { Papers } from './papers.ts'
 import type { Pictures } from './tool.ts'
 import { Workbench } from './workbench.ts'
 
-export function harvestCopy(): string {
+export const harvestCopy = (): string => templateCopy('harvest')
+
+/** A game of `games/` for a spec to change. */
+export function templateCopy(name: string): string {
   const folder = GLib.dir_make_tmp('pixelrpg-assistant-XXXXXX')
-  copyInto(GLib.canonicalize_filename('../../games/harvest', null), folder)
+  copyInto(GLib.canonicalize_filename(`../../games/${name}`, null), folder)
   return folder
 }
 

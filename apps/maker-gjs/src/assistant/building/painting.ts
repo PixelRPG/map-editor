@@ -29,7 +29,7 @@ export const paint: ChangeKind = {
       '["oval row 2-6 column 3-9"], "Tree": "dots row 5 column 3 7"}. Shapes are box, oval, line, polygon and dots, as in "draw"',
   },
   about: [
-    'A ground joins its edges by itself. A picture of several tiles goes where its top left tile is marked, or once for each time it fits into the marks.',
+    'A ground joins its edges by itself. A picture of several tiles goes where its top left tile is marked, or once for each time it fits into the marks; along a row of marks side by side.',
     `Left as it is: "${SIGNS.ground}", "${SIGNS.wall}", "${SIGNS.behind}", "${SIGNS.hero}", a blank, and every letter that is not in "letters".`,
     `"${NOTHING}" takes away what stands there, a tree as a whole; where nothing stands, what lies on the ground.`,
     'Without "block" and "shapes" you hear what the sheets of the map have.',
