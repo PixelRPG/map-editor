@@ -33,8 +33,9 @@ const MOMENT_MS = 600
  * - `they-left`: whoever leads has stopped
  * - `sent-away`: whoever leads let this player go
  * - `no-game`: the game did not come whole, or cannot be shown here
+ * - `elsewhere`: they went back to their place on another page of this browser
  */
-export type VisitEnd = Exclude<JoinProblem, 'not-found'> | 'left' | 'they-left' | 'sent-away' | 'no-game'
+export type VisitEnd = Exclude<JoinProblem, 'not-found'> | 'elsewhere' | 'left' | 'they-left' | 'sent-away' | 'no-game'
 
 export type VisitStage =
   /** `sign`: who plays there and what, as soon as that is known. */
@@ -106,6 +107,10 @@ export interface VisitContext {
   show(stage: VisitStage): void
   /** What brings them back to their place without a question, also after the page was loaded anew. `null` = nothing waits. */
   keep(ticket: string | null, code: string | null): void
+  /** Their place is on this page from now on, also when another one is still open. */
+  takeOver(): void
+  /** Whether it is on another page by now. */
+  isElsewhere(): boolean
   /** Whether the app is there that this page came from. */
   isSomebodyThere(): Promise<boolean>
   /** Once, when it is. Returns how to stop waiting for that. */
@@ -126,6 +131,9 @@ export interface VisitTimes {
 
 /** Easily taken for one another, so no code has them (`sync/room-code.ts`). */
 const IN_NO_CODE = /[01ol]/i
+
+/** Only a page that is loaded anew gets on from there. */
+const NEEDS_NEW_PAGE: ReadonlySet<VisitEnd> = new Set(['other-version', 'elsewhere'])
 
 /** From the name to the last picture: what the page of somebody does who plays along from a browser. */
 export class GuestVisit {
@@ -191,6 +199,7 @@ export class GuestVisit {
   /** The page was loaded anew for somebody who has a place. Nobody has to press anything. */
   goOn({ name, who, isBuilding }: Waiting): void {
     Object.assign(this, { name, who, hasWaited: true, wasIn: true })
+    this.ctx.takeOver()
     this.reach.heard()
     if (isBuilding) this.showWaiting()
     else this.showSearching()
@@ -225,7 +234,7 @@ export class GuestVisit {
 
   /** The button after the end: the same once more. */
   again(): void {
-    const isFresh = this.why !== null && this.why !== 'other-version' && !this.hasOpened
+    const isFresh = this.why !== null && !NEEDS_NEW_PAGE.has(this.why) && !this.hasOpened
     if (this.code !== null && isFresh) void this.comeIn(this.code)
     else void this.startAnew()
   }
@@ -272,6 +281,7 @@ export class GuestVisit {
   private async comeIn(code: string): Promise<void> {
     const { signal } = this.newWay()
     this.why = null
+    this.ctx.takeOver()
     this.show({ at: 'knocking' })
     try {
       const line = await this.ctx.join(code, {
@@ -302,6 +312,11 @@ export class GuestVisit {
     const since = now()
     let withoutLine = 0
     const tryIt = async () => {
+      if (this.ctx.isElsewhere()) {
+        // Or the two pages would take it from each other again and again.
+        this.end('elsewhere')
+        throw new JoinError('failed')
+      }
       const isLong = now() - since > LONG_MS
       if (isLong || !this.isAt('waiting')) this.showSearching(isLong)
       try {

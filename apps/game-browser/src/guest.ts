@@ -2,7 +2,7 @@ import { EngineEvent } from '@pixelrpg/engine'
 import { doorOverSocket, joinDevice, readDoorSign } from '@pixelrpg/engine/line'
 import { Logger, LogLevel } from 'excalibur'
 
-import { isPlaceKept, keepSeen, keepTicket, keepWaiting, takePass } from './guest-code.ts'
+import { GuestPassKeeper, isPlaceKept } from './guest-code.ts'
 import { GuestPage } from './guest-page.ts'
 import { GuestVisit, type VisitGame } from './guest-visit.ts'
 import { guestOptions } from './guest-options.ts'
@@ -14,8 +14,8 @@ import { isSomebodyThere, whenSomebodyIsThere } from './somebody-there.ts'
 
 /*
  * The page an app gives to a browser in the same home, so that somebody without
- * the app plays along. It keeps nothing but what they are called: the run, the
- * bag and every save are the leader's.
+ * the app plays along. It keeps nothing but what they are called, their options and
+ * for a moment the way back to their place: the run, the bag and every save are the leader's.
  */
 
 /** Where the app that served this page has the other end of the line. */
@@ -26,19 +26,22 @@ const SEEN_MS = 10_000
 
 function main(): void {
   const door = doorOverSocket(lineUrl())
-  const pass = takePass(location, history)
+  const keeper = new GuestPassKeeper(history, pageShelf())
+  const pass = keeper.take(location)
   const visit: GuestVisit = new GuestVisit(
     {
       join: (code, options) => joinDevice(code, { ...options, session: 'play', door }),
       readSign: (code) => readDoorSign(lineUrl(), code),
       open: (projectFile) => openGame(projectFile, () => void visit.leave()),
       show: (stage) => page.show(stage),
-      keep: (ticket, code) => keepTicket(ticket, code, history),
+      keep: (ticket, code) => keeper.keep(ticket, code),
+      takeOver: () => keeper.takeOver(),
+      isElsewhere: () => keeper.isElsewhere,
       isSomebodyThere,
       whenSomebodyIsThere: (onThere) => whenSomebodyIsThere(document, onThere),
       restart: loadAnew,
       restartWaiting: (waiting) => {
-        keepWaiting(waiting, history)
+        keeper.keepWaiting(waiting)
         loadAnew()
       },
     },
@@ -53,7 +56,7 @@ function main(): void {
   Object.assign(window, { pixelrpgVisit: visit })
   if (pass.waiting) visit.goOn(pass.waiting)
   else visit.begin(isPlaceKept(pass))
-  setInterval(() => visit.isInRun && keepSeen(history), SEEN_MS)
+  setInterval(() => visit.isInRun && keeper.seen(), SEEN_MS)
 }
 
 async function openGame(projectFile: string, onQuit: () => void): Promise<VisitGame> {

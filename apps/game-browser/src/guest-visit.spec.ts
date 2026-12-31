@@ -24,6 +24,8 @@ function visit({
   const asked: { code: string; name?: string; ticket?: string; onlyBack?: boolean }[] = []
   const read: string[] = []
   const clock = { now: 1_000_000 }
+  /** Another page of this browser may have their place, and this one has taken it so many times. */
+  const place = { isElsewhere: false, taken: 0 }
   /** Whether the app answers, and who wants to know when it does. */
   const app = { isThere: true, asked: 0, tell: null as (() => void) | null, at: '/game/secret/game.json' }
   const lines: {
@@ -107,6 +109,10 @@ function visit({
         )
       },
       keep: (ticket) => seen.push(`keeps ${ticket}`),
+      takeOver: () => {
+        place.taken++
+      },
+      isElsewhere: () => place.isElsewhere,
       isSomebodyThere: async () => {
         app.asked++
         return app.isThere
@@ -132,6 +138,7 @@ function visit({
     read,
     lines,
     picture,
+    place,
     clock,
     app,
     answers: (next: typeof door) => {
@@ -314,6 +321,40 @@ export default async () => {
       await comes('playing')
       expect(seen).toStrictEqual(['hangs up', 'searching (Mia)', 'keeps ticket 2', 'playing'])
       expect(asked[1]).toStrictEqual({ code: 'k7m2x9pq', name: 'Ida', ticket: 'ticket 1', onlyBack: true })
+      await guest.leave()
+    })
+
+    await it('lets the place be when they went back to it on another page, and takes it again when asked to', async () => {
+      const { guest, seen, asked, lines, place, comes } = visit({ ticket: 'mine' })
+      guest.begin(true)
+      expect(place.taken).toBe(0)
+      guest.knock('Ida')
+      expect([place.taken, asked[0].ticket]).toStrictEqual([1, 'mine'])
+      await comes('playing')
+      seen.length = 0
+      place.isElsewhere = true
+      lines[0].events.emit('ended', { by: 'lost' })
+      expect(seen).toStrictEqual(['hangs up', 'stops', 'keeps null', 'over elsewhere'])
+      guest.again()
+      await comes('restarts')
+      expect(asked.length).toBe(1)
+    })
+
+    await it('does not knock anew when it was elsewhere before a game was open here', async () => {
+      const { guest, asked, place, comes } = visit({ ticket: 'mine' })
+      place.isElsewhere = true
+      guest.goOn({ name: 'Ida', who: 'Mia', isBuilding: false })
+      await comes('over elsewhere')
+      guest.again()
+      await comes('restarts')
+      expect(asked.length).toBe(0)
+    })
+
+    await it('takes the place when it goes back in by itself', async () => {
+      const { guest, place, comes } = visit({ ticket: 'mine' })
+      guest.goOn({ name: 'Ida', who: 'Mia', isBuilding: false })
+      expect(place.taken).toBe(1)
+      await comes('playing')
       await guest.leave()
     })
 
