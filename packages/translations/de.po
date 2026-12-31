@@ -287,6 +287,12 @@ msgstr[0] "%d weitere Tür macht das auch."
 msgstr[1] "%d weitere Türen machen das auch."
 
 #, javascript-format
+msgid "%d more figure"
+msgid_plural "%d more figures"
+msgstr[0] "%d weitere Figur"
+msgstr[1] "%d weitere Figuren"
+
+#, javascript-format
 msgid "%d more gate is like that."
 msgid_plural "%d more gates are like that."
 msgstr[0] "%d anderes Tor ist auch so."

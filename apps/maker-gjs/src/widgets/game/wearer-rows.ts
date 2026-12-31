@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { WornSheet } from '@pixelrpg/engine'
 import { type ComponentRefOptions, discard, DRAWN_SIDES, signalsOf, standingFrom } from '@pixelrpg/gjs'
-import { gettext as _ } from 'gettext'
+import { gettext as _, ngettext } from 'gettext'
 
 import { type Wardrobe, type Wearer, type WearerLine, wearerLines, wornBy } from '../../services/clothes.ts'
 import { pickerDialog, pickerRow } from './game-dialogs.ts'
@@ -93,10 +93,10 @@ export function wearerRows({ wardrobe, refOptions, onChange }: WearerRowsOptions
   }
 
   const alsoRow = (others: readonly (Wearer & { readonly spriteSetId: string })[]): Gtk.Widget => {
+    // The names of so many would be cut off; they are in the open row.
     const row = new Adw.ExpanderRow({
       title: _('Wear it too'),
-      subtitle: others.map(({ name }) => name).join(', '),
-      subtitleLines: 1,
+      subtitle: ngettext('%d more figure', '%d more figures', others.length).replace('%d', String(others.length)),
       useMarkup: false,
       expanded: isAlsoOpen,
     })
