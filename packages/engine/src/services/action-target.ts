@@ -18,6 +18,8 @@ export interface Stance {
  * faces, and where nothing there answers, the nearest thing that does. Whoever
  * stands beside or on somebody and presses means them. Not a friend who is busy
  * with an enemy: they are often right in front, and a talk would stop the fight.
+ * Somebody who goes about may stand on a thing one can walk over, like a hole in
+ * the ground. They are what one sees there, so they answer before it.
  *
  * What can be lifted has to be faced, and is meant then rather than somebody merely near, or a stone in a
  * narrow way beside a sign would lock it. Whoever `carries` something has no hand free for
@@ -29,8 +31,8 @@ export function actionTargets(all: readonly Entity[], hero: Stance, carries = fa
   const faced = things.filter((thing) => triggerAt(thing, ahead.tileX, ahead.tileY, 'action-button'))
   const toLift = faced.find(isLiftable)
   if (toLift && !faced.some((thing) => !followsHero(thing) && !isLiftable(thing) && actionWord(thing))) return [toLift]
-  // One list runs at a time: a friend on the same tile must not get in before what is there.
-  if (faced.some((thing) => actionWord(thing))) return faced.sort((a, b) => +followsHero(a) - +followsHero(b))
+  // One list runs at a time, that of the first.
+  if (faced.some((thing) => actionWord(thing))) return faced.sort((a, b) => turnOf(a) - turnOf(b))
   if (carries) return faced
   let nearest: Entity | null = null
   let least = Number.POSITIVE_INFINITY
@@ -51,6 +53,13 @@ export function isBusy(thing: Entity): boolean {
 /** Whether `thing` goes where the hero goes, so that being beside it says nothing. */
 export function followsHero(thing: Entity): boolean {
   return thing.has(CompanionComponent) || thing.get(NpcRouteComponent)?.behavior === 'follow'
+}
+
+/** Who goes about, what is there, and last whoever follows: a friend must not get in before the thing they stand on. */
+function turnOf(thing: Entity): number {
+  if (followsHero(thing)) return 1
+  const { behavior = 'still' } = thing.get(NpcRouteComponent) ?? {}
+  return behavior === 'still' ? 0 : -1
 }
 
 /** The own tile, beside, behind, over a corner; then whoever follows. Infinite = out of reach. */
