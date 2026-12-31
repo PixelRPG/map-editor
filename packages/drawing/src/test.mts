@@ -7,6 +7,7 @@ import checksSuite from './checks.spec.js'
 import colourSuite from './colour.spec.js'
 import colourRampsSuite from './colour-ramps.spec.js'
 import contactSheetSuite from './contact-sheet.spec.js'
+import drawnFigureSuite from './drawn-figure.spec.js'
 import drawingSuite from './drawing.spec.js'
 import drawingToolSuite from './drawing-tool.spec.js'
 import editsSuite from './edits.spec.js'
@@ -40,6 +41,7 @@ run({
   contactSheetSuite,
   drawingSuite,
   drawingToolSuite,
+  drawnFigureSuite,
   editsSuite,
   enlargedSuite,
   goesAlongSuite,

@@ -3,7 +3,8 @@ import { describe, expect, it } from '@gjsify/unit'
 import { DrawingProblem } from './drawing.error.ts'
 import { drawing } from './drawing.ts'
 import { refusalOf } from './refusal.fixture.ts'
-import { mirrored, shifted, turned, withMirroredHalf } from './turns.ts'
+import { drawingOf, pictureOf } from './picture.ts'
+import { mirrored, mirroredPicture, shifted, turned, withMirroredHalf } from './turns.ts'
 
 const colours = { a: '#b32a45', b: '#5a8ad6', c: '#f8c832' }
 const flag = drawing(['ab.', '..c'], colours)
@@ -36,6 +37,17 @@ export default async () => {
       const refusal = refusalOf(() => shifted(flag, { right: 1 }))
       expect(refusal?.problem).toBe(DrawingProblem.Outside)
       expect(refusal?.message.startsWith('1 pixels would go out of the picture')).toBe(true)
+    })
+
+    await it('mirrors a picture as it does its letters, also one with padded rows', async () => {
+      expect(drawingOf(mirroredPicture(pictureOf(flag)), colours).rows).toStrictEqual(mirrored(flag).rows)
+      const padded = {
+        data: Uint8Array.from([1, 1, 1, 255, 2, 2, 2, 255, 9, 9, 9, 9]),
+        width: 2,
+        height: 1,
+        stride: 12,
+      }
+      expect([...mirroredPicture(padded).data]).toStrictEqual([2, 2, 2, 255, 1, 1, 1, 255])
     })
 
     await it('lets a tile come in again on the other side', async () => {

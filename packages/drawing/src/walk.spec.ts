@@ -5,7 +5,7 @@ import { drawing, sizeOf } from './drawing.ts'
 import { cutOut } from './edits.ts'
 import { refusalOf } from './refusal.fixture.ts'
 import { mirrored } from './turns.ts'
-import { walkingPictures, walkSheet } from './walk.ts'
+import { walkingPictures, walkingPicturesCut, walkSheet } from './walk.ts'
 
 const C = { o: '#27305e', b: '#5a8ad6', w: '#ffffff' }
 const withFeet = drawing(['......', '.oooo.', '.obbo.', '.o..w.'], C)
@@ -48,6 +48,26 @@ export default async () => {
         '#b32a45',
         '#27305e',
       ])
+    })
+
+    await it('hops on a foot of one pixel', async () => {
+      const [, first, second] = walkingPictures(drawing(['...', '.o.', '.b.'], C), 'down')
+      expect([first.rows, second.rows]).toStrictEqual([
+        ['.o.', '.b.', '.b.'],
+        ['.o.', '.b.', '.b.'],
+      ])
+    })
+
+    await it('cuts the top row off where a figure has no room above', async () => {
+      const tall = drawing(withFeet.rows.slice(1), C)
+      const [standing, first, second] = walkingPicturesCut(tall, 'down')
+      expect(standing).toStrictEqual(tall)
+      expect([first.rows, second.rows]).toStrictEqual([
+        ['.obbo.', '.o....', '.o....'],
+        ['.obbo.', '....w.', '....w.'],
+      ])
+      // Where there is room nothing is lost.
+      expect(walkingPicturesCut(withLegs, 'left', 2)).toStrictEqual(walkingPictures(withLegs, 'left', 2))
     })
 
     await it('says why a figure cannot walk', async () => {

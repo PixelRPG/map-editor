@@ -1,16 +1,5 @@
 import GLib from '@girs/glib-2.0'
-import {
-  CLEAR,
-  type Drawing,
-  emptyPicture,
-  pictureOf,
-  type Size,
-  sizeOf,
-  STEPS,
-  tilesOfPicture,
-  WAYS,
-  withLaidOn,
-} from '@pixelrpg/drawing'
+import { CLEAR, pictureOf, type Size, sizeOf, tilesOfPicture, WAYS } from '@pixelrpg/drawing'
 import {
   defaultTerrainLayout,
   type SpriteSetData,
@@ -22,6 +11,7 @@ import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 
 import { creditAi } from '../services/credits-edit.ts'
+import { figureSheet, type SheetLook } from '../services/figure-sheet.ts'
 import { keepDrawings } from '../services/own-drawings.ts'
 import { keepPiece } from '../services/own-pieces.ts'
 import { Asked } from './asked.ts'
@@ -146,8 +136,6 @@ function isOfTiles({ views }: Paper, bench: Workbench): boolean {
   )
 }
 
-type Look = Omit<SpriteSetData, 'version' | 'id' | 'name' | 'image'>
-
 /** A walk or a ground: the pictures of a whole sheet. */
 async function keptAsSheet(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Kept> {
   const isSolid = asked.flag('solid')
@@ -189,28 +177,10 @@ async function keptAsPiece(bench: Workbench, paper: Paper, name: string, asked: 
   return { sheet: spriteSetId, text: `"${name}" is in the game, as ${spriteSetId}#${spriteIds[0]}. ${says}` }
 }
 
-/** One foot, standing, the other foot, standing: as the figures of our games walk. */
-function rolesOf(way: string, first: number) {
-  const frames = (steps: readonly number[]) => steps.map((step) => ({ spriteId: first + step, duration: STEP_MS }))
-  return [
-    { id: `idle-${way}`, frames: frames([0]) },
-    { id: `walk-${way}`, frames: frames([1, 0, 2, 0]) },
-  ]
-}
-
-const STEP_MS = 200
-
 function walkSheetOf({ views, points }: Paper) {
-  const pictures = WAYS.flatMap((way) => [0, 1, 2].map((step) => views[`${way}-${step}`]))
-  const { width, height } = sizeOf(pictures[0])
-  const look: Look = {
-    kind: 'character',
-    ...{ spriteWidth: width, spriteHeight: height, columns: pictures.length, rows: 1 },
-    sprites: cellsOf(pictures.length, pictures.length),
-    characterAnimations: WAYS.flatMap((way, i) => rolesOf(way, i * STEPS)),
-    ...(points ? { points } : {}),
-  }
-  return { picture: inOneRow(pictures), look, says: 'A person can look like this now.' }
+  const pictures = WAYS.flatMap((way) => [0, 1, 2].map((step) => pictureOf(views[`${way}-${step}`])))
+  const { picture, look } = figureSheet(pictures)
+  return { picture, look: { ...look, ...(points ? { points } : {}) }, says: 'A person can look like this now.' }
 }
 
 function groundOf({ views: { pieces } }: Paper, name: string) {
@@ -219,7 +189,7 @@ function groundOf({ views: { pieces } }: Paper, name: string) {
   const layout = defaultTerrainLayout(TerrainPreset.Blob47, 0, 0)
   // The last cell of the sheet is always clear, so it says nothing about the edges.
   const isOverlay = pieces.rows.slice(0, -height / grid.rows).some((row) => row.includes(CLEAR))
-  const look: Look = {
+  const look: SheetLook = {
     kind: 'tileset',
     ...{ spriteWidth: width / grid.columns, spriteHeight: height / grid.rows, ...grid },
     sprites: cellsOf(47, grid.columns),
@@ -275,9 +245,3 @@ function cannotStore(): never {
 
 const cellsOf = (count: number, columns: number) =>
   Array.from({ length: count }, (_, id) => ({ id, col: id % columns, row: Math.floor(id / columns) }))
-
-function inOneRow(drawings: readonly Drawing[]) {
-  const { width, height } = sizeOf(drawings[0])
-  const laid = drawings.map((drawing, i) => ({ place: { row: 0, column: i * width }, picture: pictureOf(drawing) }))
-  return withLaidOn(emptyPicture({ width: width * drawings.length, height }), laid)
-}
