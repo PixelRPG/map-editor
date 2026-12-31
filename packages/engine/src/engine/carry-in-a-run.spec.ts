@@ -471,6 +471,32 @@ export default async () => {
       }
     })
 
+    await it('and to somebody on a round who finds no way past it', async () => {
+      const waypoints = [
+        { tileX: 2, tileY: 2 },
+        { tileX: 6, tileY: 2 },
+      ]
+      const walker = {
+        id: 'walker',
+        at: [2, 2] as Tile,
+        components: [
+          { type: 'collision' },
+          { type: 'movement', tilesPerSec: 6 },
+          { type: 'npc-route', behavior: 'route', waypoints },
+        ],
+      }
+      const game = await carryField([], { things: [walker, stone('stone', [4, 2]), stone('beside', [4, 4])] })
+      let isThere = false
+      for (let frame = 0; frame < 120 && !isThere; frame++) {
+        game.frame()
+        isThere = `${game.tileOfThing('walker')}` === '6,2'
+      }
+      expect(isThere).toBe(true)
+      const [x, y] = game.tileOfThing('stone') ?? []
+      expect([y === 2 && x > 1 && x < 7, game.isSolid([x, y])]).toStrictEqual([false, true])
+      expect([game.recorded('stone'), game.recorded('beside')]).toStrictEqual([[x, y], null])
+    })
+
     await it('and to a hero who comes in where it stands', async () => {
       const game = await carryField([], { things: [stone('stone', [6, 5])] })
       game.put(ME, [6, 5])
