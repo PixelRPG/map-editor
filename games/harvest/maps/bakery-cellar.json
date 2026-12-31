@@ -1,0 +1,422 @@
+{
+  "id": "bakery-cellar",
+  "name": "Bakery cellar",
+  "version": "1.0.0",
+  "tileWidth": 16,
+  "tileHeight": 16,
+  "columns": 10,
+  "rows": 8,
+  "music": {
+    "soundId": "forest-ambience",
+    "volume": 0.1
+  },
+  "spriteSets": [
+    {
+      "id": "kitchen",
+      "path": "../spritesets/kitchen.json",
+      "type": "spriteset",
+      "firstGid": 798294016
+    },
+    {
+      "id": "village",
+      "path": "../spritesets/village.json",
+      "type": "spriteset",
+      "firstGid": 309395456
+    }
+  ],
+  "layers": [
+    {
+      "id": "layer_0",
+      "name": "Ground",
+      "visible": true,
+      "sprites": [
+        { "x": 0, "y": 0, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 0, "y": 0, "spriteSetId": "kitchen", "spriteId": 84 },
+        { "x": 1, "y": 0, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 1, "y": 0, "spriteSetId": "kitchen", "spriteId": 68 },
+        { "x": 2, "y": 0, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 2, "y": 0, "spriteSetId": "kitchen", "spriteId": 68 },
+        { "x": 3, "y": 0, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 3, "y": 0, "spriteSetId": "kitchen", "spriteId": 68 },
+        { "x": 4, "y": 0, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 4, "y": 0, "spriteSetId": "kitchen", "spriteId": 68 },
+        { "x": 5, "y": 0, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 5, "y": 0, "spriteSetId": "kitchen", "spriteId": 68 },
+        { "x": 6, "y": 0, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 6, "y": 0, "spriteSetId": "kitchen", "spriteId": 68 },
+        { "x": 7, "y": 0, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 7, "y": 0, "spriteSetId": "kitchen", "spriteId": 68 },
+        { "x": 8, "y": 0, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 8, "y": 0, "spriteSetId": "kitchen", "spriteId": 68 },
+        { "x": 9, "y": 0, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 9, "y": 0, "spriteSetId": "kitchen", "spriteId": 81 },
+        { "x": 0, "y": 1, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 0, "y": 1, "spriteSetId": "kitchen", "spriteId": 82 },
+        { "x": 1, "y": 1, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 2, "y": 1, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 3, "y": 1, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 4, "y": 1, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 5, "y": 1, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 6, "y": 1, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 7, "y": 1, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 8, "y": 1, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 9, "y": 1, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 9, "y": 1, "spriteSetId": "kitchen", "spriteId": 20 },
+        { "x": 0, "y": 2, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 0, "y": 2, "spriteSetId": "kitchen", "spriteId": 82 },
+        { "x": 1, "y": 2, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 2, "y": 2, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 3, "y": 2, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 4, "y": 2, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 5, "y": 2, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 6, "y": 2, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 7, "y": 2, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 8, "y": 2, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 9, "y": 2, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 9, "y": 2, "spriteSetId": "kitchen", "spriteId": 20 },
+        { "x": 0, "y": 3, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 0, "y": 3, "spriteSetId": "kitchen", "spriteId": 82 },
+        { "x": 1, "y": 3, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 2, "y": 3, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 3, "y": 3, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 4, "y": 3, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 5, "y": 3, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 6, "y": 3, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 7, "y": 3, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 8, "y": 3, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 9, "y": 3, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 9, "y": 3, "spriteSetId": "kitchen", "spriteId": 20 },
+        { "x": 0, "y": 4, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 0, "y": 4, "spriteSetId": "kitchen", "spriteId": 82 },
+        { "x": 1, "y": 4, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 2, "y": 4, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 3, "y": 4, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 4, "y": 4, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 5, "y": 4, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 6, "y": 4, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 7, "y": 4, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 8, "y": 4, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 9, "y": 4, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 9, "y": 4, "spriteSetId": "kitchen", "spriteId": 20 },
+        { "x": 0, "y": 5, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 0, "y": 5, "spriteSetId": "kitchen", "spriteId": 82 },
+        { "x": 1, "y": 5, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 2, "y": 5, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 3, "y": 5, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 4, "y": 5, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 5, "y": 5, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 6, "y": 5, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 7, "y": 5, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 8, "y": 5, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 9, "y": 5, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 9, "y": 5, "spriteSetId": "kitchen", "spriteId": 20 },
+        { "x": 0, "y": 6, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 0, "y": 6, "spriteSetId": "kitchen", "spriteId": 82 },
+        { "x": 1, "y": 6, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 2, "y": 6, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 3, "y": 6, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 4, "y": 6, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 5, "y": 6, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 6, "y": 6, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 7, "y": 6, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 8, "y": 6, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 9, "y": 6, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 9, "y": 6, "spriteSetId": "kitchen", "spriteId": 20 },
+        { "x": 0, "y": 7, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 0, "y": 7, "spriteSetId": "kitchen", "spriteId": 85 },
+        { "x": 1, "y": 7, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 1, "y": 7, "spriteSetId": "kitchen", "spriteId": 55 },
+        { "x": 2, "y": 7, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 2, "y": 7, "spriteSetId": "kitchen", "spriteId": 55 },
+        { "x": 3, "y": 7, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 3, "y": 7, "spriteSetId": "kitchen", "spriteId": 55 },
+        { "x": 4, "y": 7, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 4, "y": 7, "spriteSetId": "kitchen", "spriteId": 55 },
+        { "x": 5, "y": 7, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 5, "y": 7, "spriteSetId": "kitchen", "spriteId": 55 },
+        { "x": 6, "y": 7, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 6, "y": 7, "spriteSetId": "kitchen", "spriteId": 55 },
+        { "x": 7, "y": 7, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 7, "y": 7, "spriteSetId": "kitchen", "spriteId": 55 },
+        { "x": 8, "y": 7, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 8, "y": 7, "spriteSetId": "kitchen", "spriteId": 55 },
+        { "x": 9, "y": 7, "spriteSetId": "village", "spriteId": 394 },
+        { "x": 9, "y": 7, "spriteSetId": "kitchen", "spriteId": 65 }
+      ],
+      "plane": "ground"
+    },
+    {
+      "id": "layer_walls",
+      "name": "Walls",
+      "visible": true,
+      "plane": "ground",
+      "sprites": [
+        { "x": 1, "y": 1, "spriteSetId": "village", "spriteId": 330 },
+        { "x": 2, "y": 1, "spriteSetId": "village", "spriteId": 330 },
+        { "x": 3, "y": 1, "spriteSetId": "village", "spriteId": 330 },
+        { "x": 4, "y": 1, "spriteSetId": "village", "spriteId": 330 },
+        { "x": 5, "y": 1, "spriteSetId": "village", "spriteId": 330 },
+        { "x": 6, "y": 1, "spriteSetId": "village", "spriteId": 330 },
+        { "x": 7, "y": 1, "spriteSetId": "village", "spriteId": 330 },
+        { "x": 8, "y": 1, "spriteSetId": "village", "spriteId": 330 },
+        { "x": 1, "y": 2, "spriteSetId": "village", "spriteId": 362 },
+        { "x": 2, "y": 2, "spriteSetId": "village", "spriteId": 362 },
+        { "x": 3, "y": 2, "spriteSetId": "village", "spriteId": 362 },
+        { "x": 4, "y": 2, "spriteSetId": "village", "spriteId": 362 },
+        { "x": 5, "y": 2, "spriteSetId": "village", "spriteId": 362 },
+        { "x": 6, "y": 2, "spriteSetId": "village", "spriteId": 362 },
+        { "x": 7, "y": 2, "spriteSetId": "village", "spriteId": 362, "solid": false },
+        { "x": 8, "y": 2, "spriteSetId": "village", "spriteId": 362, "solid": false }
+      ]
+    },
+    {
+      "id": "layer_things",
+      "name": "Things",
+      "visible": true,
+      "plane": "hero",
+      "sprites": [
+        { "x": 2, "y": 1, "spriteSetId": "village", "spriteId": 229 },
+        { "x": 3, "y": 1, "spriteSetId": "village", "spriteId": 230 },
+        { "x": 5, "y": 1, "spriteSetId": "kitchen", "spriteId": 12 },
+        { "x": 6, "y": 1, "spriteSetId": "kitchen", "spriteId": 13 },
+        { "x": 2, "y": 2, "spriteSetId": "village", "spriteId": 261 },
+        { "x": 3, "y": 2, "spriteSetId": "village", "spriteId": 262 },
+        { "x": 5, "y": 2, "spriteSetId": "kitchen", "spriteId": 28 },
+        { "x": 6, "y": 2, "spriteSetId": "kitchen", "spriteId": 29 },
+        {
+          "x": 7,
+          "y": 2,
+          "spriteSetId": "village",
+          "spriteId": 358,
+          "solid": false
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "spriteSetId": "village",
+          "spriteId": 359,
+          "solid": false
+        },
+        { "x": 1, "y": 3, "spriteSetId": "village", "spriteId": 200 },
+        { "x": 1, "y": 6, "spriteSetId": "village", "spriteId": 360 },
+        { "x": 2, "y": 6, "spriteSetId": "village", "spriteId": 361 },
+        { "x": 7, "y": 6, "spriteSetId": "village", "spriteId": 202 },
+        { "x": 8, "y": 6, "spriteSetId": "village", "spriteId": 201 }
+      ]
+    },
+    {
+      "id": "layer_above",
+      "name": "Above",
+      "visible": true,
+      "plane": "overlay",
+      "sprites": [
+        { "x": 7, "y": 1, "spriteSetId": "village", "spriteId": 326 },
+        { "x": 8, "y": 1, "spriteSetId": "village", "spriteId": 327 },
+        { "x": 1, "y": 5, "spriteSetId": "village", "spriteId": 328 },
+        { "x": 2, "y": 5, "spriteSetId": "village", "spriteId": 329 }
+      ]
+    }
+  ],
+  "floor": {
+    "layerId": "layer_0",
+    "spriteSetId": "village",
+    "spriteId": 394
+  },
+  "editorData": {
+    "atlasX": 425,
+    "atlasY": 272
+  },
+  "objectPlacements": [
+    {
+      "id": "p-steps-up-1",
+      "layerId": "layer_things",
+      "tileX": 7,
+      "tileY": 2,
+      "inline": {
+        "id": "p-steps-up-1-def",
+        "name": "Steps up",
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "village",
+            "targetTileX": 25,
+            "targetTileY": 10,
+            "facing": "down"
+          }
+        ],
+        "names": {
+          "de": "Treppe nach oben"
+        },
+        "editorData": {
+          "template": "teleport",
+          "icon": "mail-forward-symbolic"
+        }
+      }
+    },
+    {
+      "id": "p-steps-up-2",
+      "layerId": "layer_things",
+      "tileX": 8,
+      "tileY": 2,
+      "inline": {
+        "id": "p-steps-up-2-def",
+        "name": "Steps up",
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "village",
+            "targetTileX": 25,
+            "targetTileY": 10,
+            "facing": "down"
+          }
+        ],
+        "names": {
+          "de": "Treppe nach oben"
+        },
+        "editorData": {
+          "template": "teleport",
+          "icon": "mail-forward-symbolic"
+        }
+      }
+    },
+    {
+      "id": "p-two-cookies",
+      "layerId": "layer_things",
+      "tileX": 3,
+      "tileY": 3,
+      "inline": {
+        "id": "p-two-cookies-def",
+        "name": "Two cookies",
+        "names": {
+          "de": "Zwei Kekse"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "garden",
+            "spriteId": 237
+          },
+          {
+            "type": "item",
+            "itemId": "cookie",
+            "qty": 2,
+            "pickupSound": "pick-up"
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          }
+        ],
+        "editorData": {
+          "template": "item"
+        }
+      }
+    },
+    {
+      "id": "p-slide-end-1",
+      "layerId": "layer_things",
+      "tileX": 2,
+      "tileY": 2,
+      "inline": {
+        "id": "p-slide-end-1-def",
+        "name": "End of the slide",
+        "names": {
+          "de": "Ende der Rutsche"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "dialogue",
+            "speaker": {
+              "en": "Voice from the slide",
+              "de": "Stimme aus der Rutsche"
+            },
+            "lines": [
+              {
+                "en": "Down only! Up here I bake!",
+                "de": "Nur abwärts! Hier oben wird gebacken!"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-slide-end-2",
+      "layerId": "layer_things",
+      "tileX": 3,
+      "tileY": 2,
+      "inline": {
+        "id": "p-slide-end-2-def",
+        "name": "End of the slide",
+        "names": {
+          "de": "Ende der Rutsche"
+        },
+        "components": [
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "dialogue",
+            "speaker": {
+              "en": "Voice from the slide",
+              "de": "Stimme aus der Rutsche"
+            },
+            "lines": [
+              {
+                "en": "Down only! Up here I bake!",
+                "de": "Nur abwärts! Hier oben wird gebacken!"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-flour-sacks-1",
+      "layerId": "layer_things",
+      "tileX": 1,
+      "tileY": 6,
+      "defId": "flour-sacks"
+    },
+    {
+      "id": "p-flour-sacks-2",
+      "layerId": "layer_things",
+      "tileX": 2,
+      "tileY": 6,
+      "defId": "flour-sacks"
+    },
+    {
+      "id": "p-cellar-lamp-1",
+      "layerId": "layer_things",
+      "tileX": 4,
+      "tileY": 3,
+      "defId": "cellar-lamp"
+    },
+    {
+      "id": "p-cellar-lamp-2",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 6,
+      "defId": "cellar-lamp"
+    }
+  ]
+}

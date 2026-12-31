@@ -16,8 +16,9 @@ and as rows of letters. The pictures here are the originals.
   their windows, the clock on the roof, fountain and the coins in it, stall,
   lamps, garlands, gate and the goods of the merchant, and what stands in the
   bakery and the town hall: clock, bread slide, counter, breads, flour and white
-  footprints, crumbs, book. The overgrown wall at the forest gate and the gate from
-  behind are drawn as rows of letters with the assistant's tools.
+  footprints, crumbs, book. The overgrown wall at the forest gate, the gate from
+  behind, and in the cellar of the bakery its wall and floor, the steps up and down and the
+  flour sacks are drawn as rows of letters with the assistant's tools.
 - **The forest** (`spritesets/forest.png`): moss, trail, stream, waterfall, old
   trees, bridge, mushrooms, reeds, hedge and glasshouse.
 - **The glasshouse** (`spritesets/glasshouse.png`): floor, gravel, beds, glass

@@ -1,6 +1,6 @@
 /**
- * The bakery and the town hall of "Runaway Harvest" on their real files: nobody
- * has to go there, and whoever does finds something to do in both. What holds
+ * The bakery, its cellar and the town hall of "Runaway Harvest" on their real files:
+ * nobody has to go there, and whoever does finds something to do in each. What holds
  * for every map of the game is in `harvest.spec.ts`.
  */
 
@@ -33,7 +33,7 @@ function printsIn(scene: Scene): string[] {
 }
 
 /** On `mapId`, in front of the square's own door to it. */
-async function enter(mapId: 'bakery' | 'town-hall', locale = 'en'): Promise<Game> {
+async function enter(mapId: 'bakery' | 'bakery-cellar' | 'town-hall', locale = 'en'): Promise<Game> {
   const game = await playthrough(GAME, { locale })
   await game.go('village')
   await game.go(mapId)
@@ -181,14 +181,14 @@ export default async () => {
       }
     })
 
-    await it('has a slide to the town hall, from both its sides, where two cookies came down first', async () => {
+    await it('has a slide into the cellar, from both its sides, where two cookies came down first', async () => {
       for (const side of ['p-slide-left', 'p-slide-right']) {
         const game = await enter('bakery')
         game.talk(side, 'no')
         expect(game.here.door()).toBe(null)
         game.talk(side, 'yes')
         const { targetMapId: mapId, targetTileX: x, targetTileY: y } = game.here.door() ?? {}
-        expect([mapId, x, y]).toStrictEqual(['town-hall', 9, 3])
+        expect([mapId, x, y]).toStrictEqual(['bakery-cellar', 2, 3])
         const below = await playthrough(GAME, {
           mapId,
           record: game.here.saveFile(),
@@ -199,6 +199,28 @@ export default async () => {
         await below.go('village')
         for (const one of [game, below]) one.here.dispose()
       }
+    })
+  })
+
+  await describe('Runaway Harvest: the cellar of the bakery', async () => {
+    await it('has steps beside the bakery, down and up again, and its cookies only once', async () => {
+      const game = await enter('bakery-cellar')
+      expect(game.talk('p-slide-end-1')).toStrictEqual(['Down only! Up here I bake!'])
+      expect(game.talk('p-flour-sacks-1')).toStrictEqual(['Flour sacks. One of them has just sneezed.'])
+      game.take('p-two-cookies')
+      for (const steps of ['p-steps-up-1', 'p-steps-up-2']) {
+        const [x, y] = game.here.tileOfThing(steps)
+        game.here.walkTo((tx, ty) => tx === x && ty === y)
+        const { targetMapId, targetTileX, targetTileY } = game.here.door() ?? {}
+        expect([targetMapId, targetTileX, targetTileY]).toStrictEqual(['village', 25, 10])
+        await game.go('village')
+        const [doorX, doorY] = game.here.tileOfThing('p-cellar-way-down')
+        expect([doorX, doorY]).toStrictEqual([25, 9])
+        await game.go('bakery-cellar')
+      }
+      await game.saveAndLoad()
+      expect([game.here.isThere('p-two-cookies'), game.here.bag()]).toStrictEqual([false, { cookie: 2 }])
+      game.here.dispose()
     })
   })
 
@@ -249,6 +271,23 @@ export default async () => {
       expect(game.here.save()?.world.mapMood?.['town-hall']).toBe('clear')
       expect(['p-potato', 'p-guard-potato', 'p-cobweb'].filter(game.here.isThere)).toStrictEqual([])
       expect(game.talk('p-clock-awake-2')).toStrictEqual(['Tick, tock! I will tell you when it is time for cake.'])
+      game.here.dispose()
+    })
+  })
+
+  await describe('Runaway Harvest: a game saved where the slide came out before', async () => {
+    await it('opens there and goes on', async () => {
+      const game = await enter('town-hall')
+      const record = game.here.saveFile()
+      for (const at of [
+        { x: 9, y: 3 },
+        { x: 10, y: 3 },
+      ]) {
+        const later = await playthrough(GAME, { mapId: 'town-hall', record, at })
+        expect(later.here.isThere('p-two-cookies')).toBe(false)
+        await later.go('village')
+        later.here.dispose()
+      }
       game.here.dispose()
     })
   })

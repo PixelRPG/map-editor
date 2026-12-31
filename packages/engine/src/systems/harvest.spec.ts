@@ -125,6 +125,7 @@ export default async () => {
       'Dorfplatz',
       'Gasthaus',
       'Bäckerei',
+      'Keller der Bäckerei',
       'Rathaus',
       'Flüsterwald',
       'Glashaus',

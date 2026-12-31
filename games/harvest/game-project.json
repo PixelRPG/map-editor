@@ -175,6 +175,16 @@
       "category": "interiors"
     },
     {
+      "id": "bakery-cellar",
+      "name": "Bakery cellar",
+      "names": {
+        "de": "Keller der Bäckerei"
+      },
+      "path": "./maps/bakery-cellar.json",
+      "type": "map",
+      "category": "interiors"
+    },
+    {
       "id": "town-hall",
       "name": "The town hall",
       "names": {
@@ -6132,8 +6142,8 @@
               "id": "q-slide",
               "type": "ask",
               "prompt": {
-                "en": "The bread slide! It goes under the whole square, to the mayor. Do you want to slide?",
-                "de": "Die Brotrutsche! Sie führt unter dem ganzen Platz durch, bis zum Bürgermeister. Willst du rutschen?"
+                "en": "The bread slide! It goes straight down into the cellar. Do you want to slide?",
+                "de": "Die Brotrutsche! Sie führt geradewegs hinunter in den Keller. Willst du rutschen?"
               },
               "cancelOptionId": "no",
               "options": [
@@ -6163,8 +6173,8 @@
                     {
                       "id": "g-down",
                       "type": "teleport",
-                      "targetMapId": "town-hall",
-                      "targetTileX": 9,
+                      "targetMapId": "bakery-cellar",
+                      "targetTileX": 2,
                       "targetTileY": 3,
                       "facing": "down"
                     }
@@ -6182,6 +6192,57 @@
       ],
       "editorData": {
         "template": "sign"
+      }
+    },
+    {
+      "id": "flour-sacks",
+      "name": "Flour sacks",
+      "components": [
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "show-text-uv6ln",
+              "type": "show-text",
+              "text": {
+                "en": "Flour sacks. One of them has just sneezed.",
+                "de": "Mehlsäcke. Einer hat gerade geniest."
+              }
+            }
+          ]
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "names": {
+        "de": "Mehlsäcke"
+      },
+      "editorData": {
+        "template": "trigger",
+        "icon": "media-playback-start-symbolic"
+      }
+    },
+    {
+      "id": "cellar-lamp",
+      "name": "Cellar lamp",
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "kitchen",
+          "spriteId": 94
+        },
+        {
+          "type": "collision"
+        }
+      ],
+      "names": {
+        "de": "Kellerlampe"
+      },
+      "editorData": {
+        "template": "custom",
+        "icon": "view-grid-symbolic"
       }
     },
     {

@@ -356,6 +356,8 @@ export default async () => {
         'village',
         'bakery',
         'village',
+        'bakery-cellar',
+        'village',
         'town-hall',
         'village',
         'forest',
