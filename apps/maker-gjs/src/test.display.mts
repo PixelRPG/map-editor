@@ -128,9 +128,9 @@ const PARTS = {
     drawPictureProbeSuite,
     newThingPlaceProbeSuite,
   },
-  window: {
-    applicationSuite,
-    applicationWindowProbeSuite,
+  window: { applicationSuite, applicationWindowProbeSuite },
+  // Not behind the suites of `window`: after them a whole game took five times as long to open.
+  wholeGame: {
     libraryPagesProbeSuite,
     largeGameProbeSuite,
     listHeadProbeSuite,
