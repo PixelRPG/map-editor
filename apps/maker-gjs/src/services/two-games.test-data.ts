@@ -21,9 +21,10 @@ import {
   type MapBounds,
   type MapData,
   PaintCellsCommand,
+  PROJECT_SNAPSHOT_VERSION,
   type ProjectOp,
   type ResizeMapCommand,
-  rtcFactoryFor,
+  type rtcFactoryFor,
   type SignallingTransport,
   wireChannelDelivery,
 } from '@pixelrpg/engine'
@@ -60,6 +61,10 @@ export class Side {
   readonly ends: SessionEnd[] = []
   /** How often somebody could not join us. */
   guestsFailed = 0
+  /** Why each of them could not. */
+  readonly guestProblems: JoinProblem[] = []
+  /** Another app than this one speaks for this side: it says that number, or none. `false`: this app. */
+  speaksVersion: number | undefined | false = false
   readonly projectOps: ProjectOp[] = []
   readonly savedMaps: string[] = []
   differs = 0
@@ -71,6 +76,7 @@ export class Side {
   /** Takes the place of the project store, which else is only stood in for. */
   attach: ((session: CollabSession) => void) | null = null
   readonly copies: SharedCopies
+  readonly copiesFolder: string
   readonly service: SessionService
   /** The connection of the last session. */
   pc = new FakeRTCPeerConnection()
@@ -83,7 +89,9 @@ export class Side {
   ) {
     this.histories = this.noSteps()
     const folder = GLib.dir_make_tmp('pixelrpg-copies-XXXXXX')
+    this.copiesFolder = folder
     this.copies = new SharedCopies(() => folder)
+
     const side = this
     // A new one for every session, as in the app. A function: it is called with `new`.
     const connect = function () {
@@ -103,7 +111,10 @@ export class Side {
       maxGuests,
     )
     this.service.on('session-ended', (end) => this.ends.push(end))
-    this.service.on('guest-failed', () => this.guestsFailed++)
+    this.service.on('guest-failed', ({ problem }) => {
+      this.guestsFailed++
+      this.guestProblems.push(problem)
+    })
     this.service.on('games-differ', ({ peerName }) => {
       this.differs++
       this.differsFrom.push(peerName)
@@ -250,6 +261,19 @@ export class Side {
   }
 }
 
+/** What goes out on `line` names another version of the app, in the question for the game and in the copy of it. */
+function asAnotherApp(line: { send: (message: never) => void }, version: number | undefined | false): void {
+  if (version === false) return
+  const { send } = line
+  // In the copy the quotes are escaped: it goes in pieces of text.
+  const ours = new RegExp(`(\\\\?"version\\\\?":)${PROJECT_SNAPSHOT_VERSION}\\b(,?)`)
+  const theirs = version === undefined ? '' : `$1${version}$2`
+  line.send = (message) => {
+    const text = String(message)
+    send.call(line, (text.includes('__session/snapshot-') ? text.replace(ours, theirs) : text) as never)
+  }
+}
+
 export interface Rig {
   host: Side
   /** The first of the {@link guests}, where there are two people. */
@@ -270,8 +294,8 @@ export interface Rig {
   join(guest?: Side): Promise<void>
   /** Ask to join, up to where the two would connect. */
   startJoin(guest?: Side): Promise<void>
-  /** Let the two connect. */
-  connect(guest?: Side): void
+  /** Let the two connect. The host may hear that its second channel is open only `late` ms after the guest. */
+  connect(guest?: Side, late?: number): void
   /** Why the last join did not work, or `null`. */
   joinProblem(): JoinProblem | null
   /** The host's app is killed: nothing comes from it any more, and the system closes its sockets. */
@@ -398,7 +422,7 @@ export async function twoGames({
       hostEnds.set(guest, host.pc)
       guestLines.set(guest, hostLine.other)
     },
-    connect(guest = first) {
+    connect(guest = first, late = 0) {
       for (const label of [CHANNEL_OP, CHANNEL_AWARENESS]) {
         const ours = channel('host', guest, label)
         const theirs = guest.pc.simulateIncomingChannel(label)
@@ -417,8 +441,15 @@ export async function twoGames({
           queueMicrotask(() => ours.close())
         }
       }
+      // Every app here is this one: for a newer one our own number has to look like the older one it is.
+      const isNewer = (guest.speaksVersion || 0) > PROJECT_SNAPSHOT_VERSION
+      const hosts = isNewer ? PROJECT_SNAPSHOT_VERSION - 1 : host.speaksVersion
+      asAnotherApp(channel('host', guest, CHANNEL_OP), hosts)
+      asAnotherApp(channel('guest', guest, CHANNEL_OP), guest.speaksVersion)
       endsOf(guest).forEach(slowDown)
-      for (const line of endsOf(guest)) line.open()
+      const last = channel('host', guest, CHANNEL_AWARENESS)
+      for (const line of endsOf(guest)) if (!late || line !== last) line.open()
+      if (late) setTimeout(() => last.open(), late)
     },
     joinProblem: () => problem,
     hold(from, of = first) {

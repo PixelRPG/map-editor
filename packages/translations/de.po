@@ -6450,6 +6450,9 @@ msgstr "Dort wird gerade gebaut."
 msgid "Somebody there still has to say Yes."
 msgstr "Dort muss noch jemand Ja sagen."
 
+msgid "Somebody wanted to join, but your two Makers do not match."
+msgstr "Jemand wollte mitbauen, aber eure beiden Maker passen nicht zusammen."
+
 msgid "Somebody who is gone"
 msgstr "Jemand, den es nicht mehr gibt"
 

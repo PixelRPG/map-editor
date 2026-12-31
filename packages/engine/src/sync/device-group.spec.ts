@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import { until } from '../until.test-data.ts'
-import { type DeviceLine, type HostDevicesOptions, hostDevices, joinDevice } from './device-line.ts'
+import { type DeviceLine, type HostDevicesOptions, hostDevices, joinDevice, LINE_VERSION } from './device-line.ts'
 import { guestEnd, heard, meet, problemOf } from './device-line.test-data.ts'
 import type { GuestSeat } from './guest-seats.ts'
 
@@ -135,7 +135,7 @@ export default async () => {
 
     await it('says so when the two apps do not speak the same, and has room for the next', async () => {
       const { onWire, join, failed, seats, end } = await group({ guests: 1 })
-      onWire.change = (frame) => frame.replace('"version":2', '"version":3')
+      onWire.change = (frame) => frame.replace(`"version":${LINE_VERSION}`, `"version":${LINE_VERSION + 1}`)
       expect(await problemOf(join())).toBe('other-version')
       await until(() => failed.length === 1)
       expect([failed, seats()]).toStrictEqual([['other-version'], ''])

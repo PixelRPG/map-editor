@@ -17,6 +17,7 @@ import {
   isCoveredByWatermark,
   isRecordOp,
   isValueOp,
+  JoinError,
   type LostEdit,
   type Overruled,
   overruledOnMap,
@@ -168,6 +169,9 @@ export class CollabLink {
 
   private resolveClosed: () => void = () => {}
   private resolveLeaving: () => void = () => {}
+  /** The guest asked for the game: whether its app has our version. */
+  private readonly asked: Promise<boolean>
+  private resolveAsked: (isSameVersion: boolean) => void = () => {}
   private readonly router: MapOpRouter
   private readonly unconfirmed = new UnconfirmedOps((mapId, edits) => {
     const map = this.mapOf(mapId)
@@ -224,6 +228,9 @@ export class CollabLink {
     this.whenLeaving = new Promise((resolve) => {
       this.resolveLeaving = resolve
     })
+    this.asked = new Promise((resolve) => {
+      this.resolveAsked = resolve
+    })
     const isFull = () => this.drifted(true)
     const line: Waiting[] = []
     this.projectOps = new SinkBuffer(maxWaiting, isFull, line)
@@ -271,6 +278,7 @@ export class CollabLink {
         if (!this.over) this.peer.sendOp(op)
       },
       captureSnapshot: () => owner.capture(this),
+      onAsked: (isSameVersion) => this.resolveAsked(isSameVersion),
     })
     this.listen()
   }
@@ -310,6 +318,24 @@ export class CollabLink {
       log.warn('start() failed during peer negotiation', err)
       throw err
     }
+  }
+
+  /**
+   * Host: wait until the guest asks for the game, which it does as soon as the line is there. Only then is
+   * it in. Rejects with the `JoinError` `other-version` when its app and ours do not match, after it heard so.
+   */
+  async asksForGame(): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const tooLate = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), this.connectTimeoutMs)
+    })
+    const isSameVersion = await Promise.race([this.asked, tooLate, this.whenLeaving.then(() => null)])
+    clearTimeout(timer)
+    if (isSameVersion) return
+    if (isSameVersion === null) throw new Error('nobody asked for the game')
+    // They hang up once they have read it.
+    await Promise.race([this.whenLeaving, new Promise((r) => setTimeout(r, GOODBYE_MS))])
+    throw new JoinError('other-version')
   }
 
   /** A guest asks the host for the game as it is now. What is in it already is dropped, the rest waits until it is open. */

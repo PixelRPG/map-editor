@@ -14,14 +14,14 @@ const REMOTE = 'peer-remote'
 export default async () => {
   await describe('routeInboundOp', async () => {
     await it('routes session-protocol frames to the snapshot exchange', async () => {
-      const op = createSnapshotRequestOp({ peerId: REMOTE, seq: 0, roomId: 'r' })
+      const op = createSnapshotRequestOp({ peerId: REMOTE, seq: 0, roomId: 'r', version: 1 })
       expect(routeInboundOp(op, LOCAL).kind).toBe('session-protocol')
     })
 
     await it('routes a session-protocol frame we sent ourselves — the exchange needs both directions', async () => {
       // Own-echo filtering must NOT reach the protocol channel: the
       // request/response pair is addressed, not broadcast.
-      const op = createSnapshotRequestOp({ peerId: LOCAL, seq: 0, roomId: 'r' })
+      const op = createSnapshotRequestOp({ peerId: LOCAL, seq: 0, roomId: 'r', version: 1 })
       expect(routeInboundOp(op, LOCAL).kind).toBe('session-protocol')
     })
 
