@@ -20,7 +20,8 @@ export const DEED_WORDS =
   '"talk Granny", "take Lost spoon" and "use Oven" go to it and do what one does there; "go village" takes the door ' +
   'to that map; "choose 2" or "choose Yes" answers a question or takes a row of a page, "leave" leaves it; ' +
   '"hit Pea" hits until they are gone; "walk 12,7"; "wait 5" lets seconds go by; "look" shows what is around the ' +
-  `hero; "press hit" is one key: ${STAGE_KEYS.join(', ')}.`
+  `hero; "press use" is one key: ${STAGE_KEYS.join(', ')}. What is carried is thrown with "press use" and put down with ` +
+  '"press hit".'
 
 /** All of these go to a thing and do what a tap on it would do. */
 const USES = ['talk', 'take', 'use', 'open', 'read']

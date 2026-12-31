@@ -97,6 +97,23 @@ export default async () => {
       )
 
       await it(
+        'lifts a pot, throws it, and takes what was in it',
+        async () => {
+          const pot = {
+            map: 'village',
+            at: [19, 12],
+            do: ['take Old pot with a cookie', 'look', 'press use', 'wait 1'],
+          }
+          const text = await play({ ...pot, do: [...pot.do, 'take Cookie'] })
+          expect(text).toContain('\n1 take Old pot with a cookie\n  carries Old pot with a cookie\n2 look\n')
+          expect(text).toContain(' | "Space: Throw"\n')
+          expect(text).toContain('\n  Old pot with a cookie breaks\n  there now: Cookie\n')
+          expect(text).toContain('\n  + cookie\n')
+        },
+        PATIENT,
+      )
+
+      await it(
         'refuses before anything is played what nobody can do',
         async () => {
           const refused = async (...deeds: unknown[]) => {

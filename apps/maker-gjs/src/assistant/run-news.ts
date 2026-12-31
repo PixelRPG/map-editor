@@ -6,21 +6,24 @@ import {
   type TaskStatus,
   taskStatuses,
 } from '@pixelrpg/engine'
-import type { PlaceThing, Stage } from '@pixelrpg/engine/stage'
+import type { PlaceHero, PlaceThing, Stage } from '@pixelrpg/engine/stage'
 
 /** What one can tell of a run at a moment. Two of them say what happened in between. */
 export interface RunState {
   readonly run: RuntimeSnapshot
   readonly map: string
   readonly things: readonly PlaceThing[]
+  /** What the hero has over the head. */
+  readonly carries: PlaceHero['carries']
   readonly tasks: ReadonlyMap<string, TaskStatus>
 }
 
 export function runState(stage: Stage, data: GameProjectData): RunState | null {
   const run = stage.engine.getRuntimeSnapshot()
   if (!run) return null
-  const { map, things } = stage.tell()
-  return { run, map, things, tasks: taskStatuses(data.tasks ?? [], stage.save().record) }
+  const { map, things, heroes } = stage.tell()
+  const carries = heroes.find(({ playerId }) => playerId === run.localPlayerId)?.carries ?? null
+  return { run, map, things, carries, tasks: taskStatuses(data.tasks ?? [], stage.save().record) }
 }
 
 /** What is another after something was done: what the player has, what came true, who came and went. */
@@ -29,6 +32,8 @@ export function newsBetween(before: RunState, after: RunState, data: GameProject
   const isElsewhere = before.map !== after.map
   return [
     ...(isElsewhere ? [`now on ${after.map} ${at(after)}`] : []),
+    ...(after.carries && after.carries.id !== before.carries?.id ? [`carries ${after.carries.name}`] : []),
+    ...(isBroken(before, after) ? [`${before.carries?.name} breaks`] : []),
     ...countNews(was.bag, is.bag),
     ...(was.gold === is.gold ? [] : [`gold ${was.gold} -> ${is.gold}`]),
     ...(before.run.hp && after.run.hp && before.run.hp.hp !== after.run.hp.hp
@@ -49,10 +54,15 @@ export function stateWords(state: RunState, data: GameProjectData): string {
   const { hp } = state.run
   return [
     `Now: ${state.map} ${at(state)}, looks ${state.run.facing ?? 'nowhere'}; has ${things.join(', ') || 'nothing'}; ` +
+      `${state.carries ? `carries ${state.carries.name}; ` : ''}` +
       `gold ${gold}${hp ? `; hearts ${hp.hp} of ${hp.maxHp}` : ''}.`,
     ...(state.tasks.size > 0 ? [`Open tasks: ${open.join(', ') || 'none'}.`] : []),
   ].join('\n')
 }
+
+/** Thrown, and it lies nowhere. */
+const isBroken = ({ carries, map }: RunState, after: RunState) =>
+  carries !== null && !after.carries && map === after.map && !after.things.some(({ id }) => id === carries.id)
 
 const at = ({ run: { playerTile } }: RunState) => (playerTile ? `${playerTile.x},${playerTile.y}` : 'nowhere')
 
@@ -86,7 +96,10 @@ function taskName(id: string, { tasks, languages }: GameProjectData): string {
 function peopleNews(before: RunState, after: RunState): string[] {
   const [was, is] = [before, after].map(({ things }) => new Map(things.map(({ id, name }) => [id, name])))
   const names = (all: readonly string[]) => [...new Set(all)].join(', ')
-  const [came, left] = [[...is].filter(([id]) => !was.has(id)), [...was].filter(([id]) => !is.has(id))]
+  const [came, left] = [
+    [...is].filter(([id]) => !was.has(id)),
+    [...was].filter(([id]) => !is.has(id) && id !== after.carries?.id),
+  ]
   const turned = Object.entries(after.run.placementStates).filter(
     ([id, state]) => was.has(id) && is.has(id) && before.run.placementStates[id] !== state,
   )
