@@ -106,6 +106,7 @@ import {
   type SpriteSetPixelsOp,
   type SpriteSetData,
   type SpriteSetReference,
+  type SpriteSetUpdateOp,
   SpriteSetFormat,
   SpriteSetResource,
   textLanguages,
@@ -249,7 +250,6 @@ import {
   insideGame,
   type MapPaths,
   mapPaths,
-  contentMark,
   newSkinPicturePath,
   projectFile,
   type ProjectStoreIo,
@@ -266,6 +266,7 @@ import {
   uniqueIdFrom,
   withImagePath,
 } from './project-store-sprite-sets.ts'
+import { contentMark } from './content-mark.ts'
 import { type DrawnSheet, PictureEdits } from './picture-edits.ts'
 import { SheetEdits } from './sheet-edits.ts'
 import { overruledNotice, removedNotice, writtenOverNotice } from './lost-words.ts'
@@ -418,6 +419,9 @@ export class ProjectStore {
         io: () => this.io,
         sheet: (id) => this._drawnSheet(id),
         out: () => this._out,
+        changing: (spriteSetId) => {
+          if (this._isListed(spriteSetId)) this.sheets.keepBorrowed(spriteSetId)
+        },
         written: (spriteSetId) => {
           if (this._isListed(spriteSetId)) void this.sheets.rereadPicture(spriteSetId)
         },
@@ -1844,6 +1848,7 @@ export class ProjectStore {
       return
     }
     const deleted = ref.what === 'sheet' && !this._isListed(ref.id) ? this._deletedSheets.get(ref.id) : undefined
+    if (!deleted && op.kind === SPRITESET_UPDATE_KIND && bringsPictures(op)) this.sheets.keepBorrowed(ref.id)
     const now = deleted ? deleted.data : this._valueNow(ref)
     const lost = this._lost()
     const order = this._lines.order(from)
@@ -3015,4 +3020,12 @@ function entityOf(notice: ProjectSaveNotice | null): string | null {
  */
 function startOf<T>(previous: T | null, next: T): T | undefined {
   return previous === null || previous === next ? undefined : previous
+}
+
+/**
+ * Whether an edit of a sheet makes another picture of it and does not say which
+ * tiles are one picture: an app of yesterday does not take care of that.
+ */
+function bringsPictures({ payload: { data, before, pictures } }: SpriteSetUpdateOp): boolean {
+  return !data.pieces && ((pictures?.length ?? 0) > 0 || data.sprites?.length !== before?.sprites?.length)
 }

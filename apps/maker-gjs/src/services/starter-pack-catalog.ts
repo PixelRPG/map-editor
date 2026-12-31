@@ -10,6 +10,7 @@ import { creditNames } from './new-game-names.ts'
 import {
   cellOfPicture,
   coverOf,
+  paintsMaps,
   parseStarterPacks,
   type SheetRegion,
   shelfModel,
@@ -105,7 +106,7 @@ export function loadShelfPacks(): readonly StarterPackEntry[] {
 
 /** The packs one paints a map with. */
 export function loadTilesetPacks(): readonly StarterPackEntry[] {
-  return loadShelfPacks().filter(({ pack }) => !pack.figure)
+  return loadStarterPacks().filter(({ pack }) => paintsMaps(pack))
 }
 
 /** The cards for `packs`, `mapSpriteSets` being `null` where no map is open. */

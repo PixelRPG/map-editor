@@ -1,9 +1,10 @@
 import GLib from '@girs/glib-2.0'
 import type { SpriteSetData } from '@pixelrpg/engine'
 
-import { contentMark } from './project-store-persistence.ts'
-import { loadTilesetPacks } from './starter-pack-catalog.ts'
+import { contentMark } from './content-mark.ts'
 import { isCutAlike, withTagsOf } from './starter-names.model.ts'
+import { paintsMaps, parseStarterPacks } from './starter-packs.ts'
+import { TEMPLATES_ROOT } from './templates.ts'
 
 /** What the search needs of a loaded set. */
 export interface SearchedSet {
@@ -19,8 +20,9 @@ const starters = new Map<string, SpriteSetData | null>()
  * A set as the search reads it. A game keeps its own copy of the starter's
  * sheet, and one made before the pictures had names has none. Where its
  * picture still is the starter's, byte for byte, the names are the starter's
- * too, but for the tiles somebody gave words of their own. They are only read:
- * nothing in the game changes.
+ * too, but for the tiles somebody gave words of their own. They are only read
+ * here; `SheetEdits.keepBorrowed` writes them into the game before its picture
+ * becomes another one.
  */
 export function searchedPictures({ data, path }: SearchedSet): SpriteSetData {
   let named = known.get(data)
@@ -51,7 +53,7 @@ export function starterOf({ data, path }: SearchedSet): SpriteSetData | null {
 }
 
 function findStarter(data: SpriteSetData, path: string, earlier: ReadonlySet<string>): SpriteSetData | null {
-  for (const { descriptorPath } of loadTilesetPacks()) {
+  for (const descriptorPath of tilesetPaths()) {
     const starter = readSet(descriptorPath)
     if (!starter || !isCutAlike(data, starter)) continue
     const picture = read(pictureOf(data, path))
@@ -81,11 +83,25 @@ function read(path: string | null): GLib.Bytes | null {
   }
 }
 
+let paths: readonly string[] | undefined
+
+/** Not from the catalogue of the shelf: that one loads pictures, and a project is also open where there is no display. */
+function tilesetPaths(): readonly string[] {
+  paths ??= parseStarterPacks(readJson(`${TEMPLATES_ROOT}/starter-packs.json`))
+    .filter(paintsMaps)
+    .map(({ spriteSet }) => `${TEMPLATES_ROOT}/${spriteSet}`)
+  return paths
+}
+
+function readJson(path: string): unknown {
+  const bytes = read(path)?.toArray()
+  return bytes ? JSON.parse(new TextDecoder().decode(bytes)) : null
+}
+
 function readSet(path: string): SpriteSetData | null {
   let set = starters.get(path)
   if (set === undefined) {
-    const bytes = read(path)?.toArray()
-    set = bytes ? (JSON.parse(new TextDecoder().decode(bytes)) as SpriteSetData) : null
+    set = readJson(path) as SpriteSetData | null
     starters.set(path, set)
   }
   return set

@@ -20,6 +20,13 @@ export default async () => {
       expect(own.sprites).toStrictEqual([{ id: 7, col: 0, row: 0 }])
     })
 
+    await it('is the sheet itself where nothing is missing', async () => {
+      const own = set([{ id: 1, col: 1, row: 0, tags: ['gate'] }], { pieces: [] })
+      expect(withTagsOf(own, set(starter.sprites, { pieces: [{ col: 0, row: 0, columns: 2, rows: 1 }] })) === own).toBe(
+        true,
+      )
+    })
+
     await it('keeps the tags a cell has', async () => {
       const own = set([{ id: 1, col: 1, row: 0, tags: ['gate'] }])
       expect(withTagsOf(own, starter).sprites[0].tags).toStrictEqual(['gate'])

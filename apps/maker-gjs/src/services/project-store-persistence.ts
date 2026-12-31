@@ -8,6 +8,7 @@ import {
   type SpriteSetData,
   SpriteSetFormat,
 } from '@pixelrpg/engine'
+import { contentMark } from './content-mark.ts'
 import {
   addFileInFolder,
   copyFile,
@@ -20,6 +21,7 @@ import {
   writeTextFile,
 } from './file-io.ts'
 import { editedPictures, readPictures, regrownSheet, unnamedPictures } from './sheet-file.ts'
+import { searchedPictures } from './starter-names.ts'
 
 /**
  * The disk half of `ProjectStore`: path construction plus the three
@@ -46,6 +48,7 @@ export interface ProjectStoreIo {
   readPictures: typeof readPictures
   unnamedPictures: typeof unnamedPictures
   editedPictures: typeof editedPictures
+  searchedPictures: typeof searchedPictures
 }
 
 /** The real Gio-backed IO the store uses outside tests. */
@@ -63,6 +66,7 @@ export const DEFAULT_PROJECT_STORE_IO: ProjectStoreIo = {
   readPictures,
   unnamedPictures,
   editedPictures,
+  searchedPictures,
 }
 
 /**
@@ -119,11 +123,6 @@ export function spriteSetPaths(projectPath: string, id: string): SpriteSetPaths 
     image: GLib.build_filenamev([spriteSetDir, imageFile]),
     descriptor: GLib.build_filenamev([spriteSetDir, `${id}.json`]),
   }
-}
-
-/** A mark made of what is in a file, for its name: two different files then never meet at one path. */
-export function contentMark(bytes: Uint8Array): string {
-  return GLib.compute_checksum_for_data(GLib.ChecksumType.SHA256, bytes)?.slice(0, 16) ?? ''
 }
 
 /** Where a new window picture goes. Named after what is in it, so two different ones never meet at one path. */

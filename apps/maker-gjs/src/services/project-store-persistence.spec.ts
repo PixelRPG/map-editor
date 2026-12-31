@@ -46,6 +46,7 @@ function makeIo(ok = true) {
     unnamedPictures: () => new Set(),
     readPictures: () => null,
     editedPictures: () => null,
+    searchedPictures: ({ data }) => data,
     remove: (path) => {
       removed.push(path)
       return ok

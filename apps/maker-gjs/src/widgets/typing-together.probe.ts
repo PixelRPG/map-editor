@@ -55,6 +55,7 @@ const NO_DISK = {
   exists: () => false,
   readInFolder: () => null,
   addInFolder: () => true,
+  searchedPictures: ({ data }) => data,
 } as unknown as ProjectStoreIo
 
 const FriendsApplication = GObject.registerClass(

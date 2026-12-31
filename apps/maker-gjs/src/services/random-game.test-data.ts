@@ -45,16 +45,19 @@ export interface Person {
   readonly store: ProjectStore
 }
 
-/** A game on disk, so that a map made meanwhile can be read. */
-export async function gameOnDisk(): Promise<GameProjectResource> {
+/** A game on disk, so that a map made meanwhile can be read. Its sheet is a small one, or `sheet`. */
+export async function gameOnDisk(
+  sheet: SpriteSetData = land(),
+  png = picture(dice(1), 128),
+): Promise<GameProjectResource> {
   const { data, maps } = await playedProject()
   const folder = GLib.dir_make_tmp('pixelrpg-random-XXXXXX')
   for (const name of ['maps', 'spritesets']) GLib.mkdir_with_parents(`${folder}/${name}`, 0o755)
   const write = (path: string, value: object) => GLib.file_set_contents(`${folder}/${path}`, JSON.stringify(value))
   for (const [id, map] of Object.entries(maps)) write(`maps/${id}.json`, withLand(map))
   // The file of a sheet can have another name in it than the project has for the sheet.
-  write('spritesets/terrain.json', { ...land(), id: 'land' })
-  GLib.file_set_contents(`${folder}/spritesets/terrain.png`, picture(dice(1), 128))
+  write('spritesets/terrain.json', { ...sheet, id: 'land', image: land().image })
+  GLib.file_set_contents(`${folder}/spritesets/terrain.png`, png)
   write('game-project.json', {
     ...data,
     spriteSets: [{ id: LAND, path: './spritesets/terrain.json', type: 'spriteset', firstGid: 1 }],
