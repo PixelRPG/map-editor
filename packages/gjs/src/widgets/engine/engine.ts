@@ -552,9 +552,9 @@ export class Engine extends Adw.Bin {
     this._excalibur?.projectChanged()
   }
 
-  /** Forward to `Engine.spriteSetsChanged` — a sheet came to the project or left it, or `changed` is what one says now. */
-  public spriteSetsChanged(changed?: SpriteSetData): void {
-    void this._excalibur?.spriteSetsChanged(changed)
+  /** Forward to `Engine.spriteSetsChanged` — a sheet came to the project or left it, or `latest` answers what the one called `id` says now. */
+  public spriteSetsChanged(id?: string, latest?: () => SpriteSetData | undefined): void {
+    void this._excalibur?.spriteSetsChanged(id, latest)
   }
 
   /** Forward to `Engine.pictureChanged`: somebody drew on a picture of this sheet. */

@@ -2834,17 +2834,23 @@ export class ProjectStore {
   /** Sheets that are being loaded; an edit a peer makes of one waits for it. */
   private readonly _sheetsLoading = new Map<string, Promise<void>>()
 
-  /** {@link _loadSpriteSetLive}, with edits of the sheet waiting until it is there and `first` is done. */
+  /**
+   * {@link _loadSpriteSetLive}, with edits of the sheet waiting until it is there and `first` is done.
+   * A sheet that is deleted and taken back while it is being read is read twice. Only the last one counts:
+   * what somebody did to the sheet of the first would be gone when the second takes its place.
+   */
   private async _readBack(
     descriptorPath: string,
     id: string,
     origin: 'Peer' | 'Imported',
     first: () => void = () => {},
   ): Promise<void> {
-    const loading = this._loadSpriteSetLive(descriptorPath, id, origin).then(first)
+    const isLast = () => this._sheetsLoading.get(id) === loading
+    const loading: Promise<void> = this._loadSpriteSetLive(descriptorPath, id, origin, isLast).then(first)
     this._sheetsLoading.set(id, loading)
     await loading
-    if (this._sheetsLoading.get(id) === loading) this._sheetsLoading.delete(id)
+    if (isLast()) this._sheetsLoading.delete(id)
+    else await this._sheetsLoading.get(id)
   }
 
   /**
@@ -2853,14 +2859,19 @@ export class ProjectStore {
    * failure leaves the files + the reference in place, only the live
    * preview is missing until the project is reopened.
    */
-  private async _loadSpriteSetLive(descriptorPath: string, id: string, origin: 'Peer' | 'Imported'): Promise<void> {
+  private async _loadSpriteSetLive(
+    descriptorPath: string,
+    id: string,
+    origin: 'Peer' | 'Imported',
+    isLast: () => boolean,
+  ): Promise<void> {
     const resource = this.resource
     if (!resource) return
     try {
       const engineSet = new SpriteSetResource(descriptorPath, { headless: false })
       await engineSet.load()
-      // Deleted while it loaded.
-      if (!resource.data.spriteSets.some((ref) => ref.id === id)) return
+      // Deleted while it loaded, and maybe taken back.
+      if (!isLast() || !resource.data.spriteSets.some((ref) => ref.id === id)) return
       resource.spriteSets.set(id, engineSet)
       // One can name the sheet since before it was here.
       for (const map of resource.maps.values()) map.takeSpriteSets()
