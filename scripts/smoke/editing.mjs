@@ -11,7 +11,8 @@ const STEP_MS = 15_000
 /** Not the ground of the new map (5) nor what the check before filled it with. */
 const PAINTED = { x: 3, y: 2, sprite: 9 }
 const AGAIN = { x: 4, y: 2, sprite: 9 }
-const LAST = { x: 5, y: 2, sprite: 9 }
+/** Not beside the others: moved by one tile they would look the same. */
+const LAST = { x: 3, y: 5, sprite: 9 }
 
 const action = (label, name, value = "''") => control(label, 'ActivateAction', 'win', name, value)
 

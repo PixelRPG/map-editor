@@ -36,7 +36,7 @@
  * Last it makes a map in a copy of the starter game and fills its ground: the
  * colour most of the canvas has must change. On that map somebody paints, undoes,
  * leaves, comes back and plays (`smoke/editing.mjs`), and closes the app: the
- * tiles are there when it is opened again.
+ * tiles are there when it is opened again, and the canvas shows the same place.
  *
  * A run whose log has a `CRITICAL` or an uncaught error is red as well, however
  * well the rest went (`smoke/app-log.mjs`).
@@ -44,6 +44,9 @@
  * Usage:
  *   node scripts/smoke-open-map.mjs [--runs N] [--project ID] [--map ID]
  *                                   [--second-map ID] [--timeout MS]
+ *                                   [--pictures FOLDER]
+ *
+ * `--pictures` keeps every picture of the canvas it looked at.
  *
  * Needs, in the environment: a session D-Bus (`dbus-run-session`), a
  * compositor on $WAYLAND_DISPLAY, and a working GL stack. See
@@ -51,14 +54,14 @@
  */
 
 import { spawn } from 'node:child_process'
-import { cp, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createWriteStream } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { inflateSync } from 'node:zlib'
 import { privateEnv } from './private-home.mjs'
 import { complaintsIn, unusedKnown } from './smoke/app-log.mjs'
+import { coloursOf, pictureOf, shareOfOther } from './smoke/canvas.mjs'
 import { control, isUp, openScene, sleep, waitFor } from './smoke/control.mjs'
 import { editingVerdict, lastStroke } from './smoke/editing.mjs'
 
@@ -75,6 +78,9 @@ const PROJECT_ID = opt('project', 'harvest')
 const MAP_ID = opt('map', 'garden')
 const SECOND_MAP_ID = opt('second-map', 'kitchen')
 const TIMEOUT_MS = Number(opt('timeout', '60000'))
+const PICTURES = opt('pictures', '')
+if (PICTURES) await mkdir(PICTURES, { recursive: true })
+let looks = 0
 
 const BIN = join(ROOT, 'apps/maker-gjs/org.pixelrpg.maker')
 const PROJECT = join(ROOT, 'games', PROJECT_ID, 'game-project.json')
@@ -82,51 +88,19 @@ const PROJECT = join(ROOT, 'games', PROJECT_ID, 'game-project.json')
 /** A blank canvas has one colour; any shipped map has dozens. */
 const MIN_CANVAS_COLOURS = 10
 
-/** Each colour of an 8-bit RGB(A) PNG without interlacing, with how many pixels have it. */
-function countColours(png) {
-  const width = png.readUInt32BE(16)
-  const height = png.readUInt32BE(20)
-  const bpp = png[25] === 6 ? 4 : 3
-  const idat = []
-  for (let at = 8; at < png.length; at += 12 + png.readUInt32BE(at)) {
-    if (png.toString('latin1', at + 4, at + 8) === 'IDAT') {
-      idat.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)))
-    }
-  }
-  const raw = inflateSync(Buffer.concat(idat))
-  const stride = width * bpp
-  const colours = new Map()
-  let above = Buffer.alloc(stride)
-  for (let y = 0; y < height; y++) {
-    const start = y * (stride + 1)
-    const filter = raw[start]
-    const row = raw.subarray(start + 1, start + 1 + stride)
-    for (let i = 0; i < stride; i++) {
-      const a = i >= bpp ? row[i - bpp] : 0
-      const b = above[i]
-      const c = i >= bpp ? above[i - bpp] : 0
-      if (filter === 1) row[i] += a
-      else if (filter === 2) row[i] += b
-      else if (filter === 3) row[i] += (a + b) >> 1
-      else if (filter === 4) {
-        const [pa, pb, pc] = [Math.abs(b - c), Math.abs(a - c), Math.abs(a + b - 2 * c)]
-        row[i] += pa <= pb && pa <= pc ? a : pb <= pc ? b : c
-      }
-    }
-    for (let i = 0; i < stride; i += bpp) {
-      const colour = row.readUIntBE(i, 3)
-      colours.set(colour, (colours.get(colour) ?? 0) + 1)
-    }
-    above = row
-  }
-  return colours
+/** What is on the canvas right now; `null` when it could not be read. */
+async function canvasPicture(label) {
+  const { stdout } = await control(label, 'Screenshot', 'canvas')
+  const png = Buffer.from((stdout.match(/0x[0-9a-f]{2}/g) ?? []).map(Number))
+  if (png.length === 0) return null
+  if (PICTURES) await writeFile(join(PICTURES, `${label}-${String(looks++).padStart(3, '0')}.png`), png)
+  return pictureOf(png)
 }
 
 /** The colours on the canvas right now; empty when it could not be read. */
 async function canvasColours(label) {
-  const { stdout } = await control(label, 'Screenshot', 'canvas')
-  const png = Buffer.from((stdout.match(/0x[0-9a-f]{2}/g) ?? []).map(Number))
-  return png.length > 0 ? countColours(png) : new Map()
+  const picture = await canvasPicture(label)
+  return picture ? coloursOf(picture) : new Map()
 }
 
 /** Why the canvas shows no map, or `null` when it does. Polls: the first frame follows the status. */
@@ -139,6 +113,29 @@ async function canvasVerdict(label) {
     await sleep(250)
   }
   return `the canvas shows ${colours} colours, so no map is drawn on it`
+}
+
+/** Of the canvas: the tile painted at the very end is less, any other place is more. */
+const MAY_BE_OTHER = 0.013
+
+/**
+ * Why the canvas does not show what it showed as the app was closed, or `null` when it does. Not a number of
+ * colours: Stop keeps the place and the zoom of the run, and so near there may be nothing but one ground in view.
+ */
+async function samePlaceVerdict(label, before) {
+  const deadline = Date.now() + 10_000
+  let why = 'the canvas cannot be read'
+  while (Date.now() < deadline) {
+    const now = await canvasPicture(label)
+    if (now) {
+      const other = shareOfOther(before, now)
+      if (coloursOf(now).size === 1) why = 'the canvas has one colour, so no map is drawn on it'
+      else if (other <= MAY_BE_OTHER) return null
+      else why = `${(other * 100).toFixed(1)} % of the canvas is not what it showed before closing`
+    }
+    await sleep(250)
+  }
+  return `after starting again: ${why}`
 }
 
 /** Why a trip through phone width left the editor different, or `null`. */
@@ -271,6 +268,11 @@ function start(label, logPath, env = APP_ENV) {
 
 /** Why a game that was closed with the app does not come back as it was, or `null`. */
 async function closeAndReopenVerdict(label, app, logPath, game) {
+  // Its cursor stands on the canvas, and is not there after a start.
+  await control(label, 'HideAssistant')
+  await sleep(500)
+  const before = await canvasPicture(label)
+  if (!before || coloursOf(before).size === 1) return 'after Stop no map is drawn on the canvas'
   let code
   const { why, kept } = await lastStroke(label, game, 'smoke', async () => {
     await control(label, 'ActivateAction', 'app', 'quit', "''")
@@ -285,7 +287,7 @@ async function closeAndReopenVerdict(label, app, logPath, game) {
     await waitFor(label, (s) => (s.sceneIds ?? []).includes('smoke'), TIMEOUT_MS)
     await openScene(label, 'smoke')
     const late = verdict(await waitFor(label, (s) => verdict(s, 'smoke') === null, TIMEOUT_MS), 'smoke')
-    return late ? `after starting again: ${late}` : ((await kept()) ?? (await canvasVerdict(label)))
+    return late ? `after starting again: ${late}` : ((await kept()) ?? (await samePlaceVerdict(label, before)))
   } finally {
     await second.stop()
   }
