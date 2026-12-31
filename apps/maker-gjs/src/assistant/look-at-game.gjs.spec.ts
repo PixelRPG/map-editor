@@ -54,12 +54,12 @@ export default async () => {
 
       await it('puts the game on one page: where each map leads, and who is there', async () => {
         const text = await look({})
-        expect(text.startsWith('harvest (Runaway Harvest): 9 maps, ')).toBe(true)
+        expect(text.startsWith('harvest (Runaway Harvest): 10 maps, ')).toBe(true)
         expect(text).toContain('The game begins on garden at 11,11. It ends with Granny at the feast at village 12,16.')
         const kitchen = lineOf(text, '- kitchen')
         expect(kitchen).toContain("(Granny's kitchen), 12x9, leads to garden; there: Mixing bowl, Oven, Shelf; ")
         expect(kitchen).toContain('at times: Granny; ')
-        expect(text.match(/^- /gm)).toHaveLength(9)
+        expect(text.match(/^- /gm)).toHaveLength(10)
         expect(text).not.toContain('NOTHING LEADS THERE')
       })
 

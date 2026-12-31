@@ -236,15 +236,15 @@
       "visible": true,
       "plane": "hero",
       "sprites": [
-        { "x": 9, "y": 1, "spriteId": 229, "spriteSetId": "village" },
-        { "x": 10, "y": 1, "spriteId": 230, "spriteSetId": "village" },
-        { "x": 9, "y": 2, "spriteId": 261, "spriteSetId": "village" },
-        { "x": 10, "y": 2, "spriteId": 262, "spriteSetId": "village" },
         { "x": 2, "y": 4, "spriteId": 268, "spriteSetId": "village" },
         { "x": 7, "y": 3, "spriteId": 189, "spriteSetId": "village" },
         { "x": 8, "y": 3, "spriteId": 190, "spriteSetId": "village" },
         { "x": 1, "y": 7, "spriteId": 79, "spriteSetId": "kitchen" },
-        { "x": 10, "y": 7, "spriteId": 79, "spriteSetId": "kitchen" }
+        { "x": 10, "y": 7, "spriteId": 79, "spriteSetId": "kitchen" },
+        { "x": 9, "y": 1, "spriteSetId": "kitchen", "spriteId": 10 },
+        { "x": 10, "y": 1, "spriteSetId": "kitchen", "spriteId": 11 },
+        { "x": 9, "y": 2, "spriteSetId": "kitchen", "spriteId": 26 },
+        { "x": 10, "y": 2, "spriteSetId": "kitchen", "spriteId": 27 }
       ]
     },
     {
@@ -726,93 +726,6 @@
                 "type": "save-game"
               }
             ]
-          }
-        ],
-        "editorData": {
-          "template": "sign"
-        }
-      }
-    },
-    {
-      "id": "p-two-cookies",
-      "layerId": "layer_things",
-      "tileX": 10,
-      "tileY": 3,
-      "inline": {
-        "id": "p-two-cookies-def",
-        "name": "Two cookies",
-        "names": {
-          "de": "Zwei Kekse"
-        },
-        "components": [
-          {
-            "type": "visual",
-            "spriteSetId": "garden",
-            "spriteId": 237
-          },
-          {
-            "type": "item",
-            "itemId": "cookie",
-            "qty": 2,
-            "pickupSound": "pick-up"
-          },
-          {
-            "type": "trigger",
-            "on": "walk-onto"
-          }
-        ],
-        "editorData": {
-          "template": "item"
-        }
-      }
-    },
-    {
-      "id": "p-slide-end-1",
-      "layerId": "layer_things",
-      "tileX": 9,
-      "tileY": 2,
-      "inline": {
-        "id": "p-slide-end-1-def",
-        "name": "End of the slide",
-        "names": {
-          "de": "Ende der Rutsche"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "action-button"
-          },
-          {
-            "type": "dialogue",
-            "speaker": { "en": "Voice from the slide", "de": "Stimme aus der Rutsche" },
-            "lines": [{ "en": "Down only! Up here I bake!", "de": "Nur abwärts! Hier oben wird gebacken!" }]
-          }
-        ],
-        "editorData": {
-          "template": "sign"
-        }
-      }
-    },
-    {
-      "id": "p-slide-end-2",
-      "layerId": "layer_things",
-      "tileX": 10,
-      "tileY": 2,
-      "inline": {
-        "id": "p-slide-end-2-def",
-        "name": "End of the slide",
-        "names": {
-          "de": "Ende der Rutsche"
-        },
-        "components": [
-          {
-            "type": "trigger",
-            "on": "action-button"
-          },
-          {
-            "type": "dialogue",
-            "speaker": { "en": "Voice from the slide", "de": "Stimme aus der Rutsche" },
-            "lines": [{ "en": "Down only! Up here I bake!", "de": "Nur abwärts! Hier oben wird gebacken!" }]
           }
         ],
         "editorData": {

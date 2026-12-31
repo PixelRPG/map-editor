@@ -5,6 +5,7 @@ import {
   CLEAR,
   type Colour,
   figureSheet,
+  houses,
   paintPicture,
   scatter,
   shippedPicture,
@@ -15,8 +16,6 @@ import type { SheetPicture } from './sheet-profile.ts'
 
 const PINK: Colour = [255, 0, 255, 255]
 const STARTER = 'blank-starter/spritesets/roguelike.png'
-/** Houses with windows and stones of half a tile. */
-const VILLAGE = 'harvest/spritesets/village.png'
 
 /** `16+1m2` is a 16 px tile, 1 px apart, in a frame of 2 px. */
 const cut = ({ slicing }: SheetGuess) => `${slicing.spriteWidth}+${slicing.spacing}m${slicing.margin}`
@@ -43,7 +42,7 @@ export default async () => {
     })
 
     await it('says 16 px but is not sure where 8 px would fit almost as well', async () => {
-      expect(best(shippedPicture(VILLAGE))).toBe('16+0m0 unsure')
+      expect(best(houses())).toBe('16+0m0 unsure')
     })
   })
 
