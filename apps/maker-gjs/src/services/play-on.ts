@@ -1,4 +1,3 @@
-import type { SaveFile } from '@pixelrpg/engine'
 import type { BrokenRun } from '@pixelrpg/home-line'
 
 import type { LoadOutcome } from './project-lifecycle.ts'
@@ -12,8 +11,8 @@ export interface PlayOnContext {
   load(gamePath: string): Promise<LoadOutcome>
   /** A map a run can begin on. `false`: there is none, and it was said why. */
   reachMap(): Promise<boolean>
-  /** Begin a run from this save. */
-  begin(save: SaveFile): Promise<boolean>
+  /** Begin it again from its save, with those who played at this device. */
+  begin(run: BrokenRun): Promise<boolean>
   /** Open the door again for whoever was in. */
   goOn(run: BrokenRun): void
   sayItFailed(): void
@@ -54,7 +53,7 @@ export class PlayOn {
     }
     // Whoever cannot open the game or has no map to play on says so themselves.
     const isThere = (await ctx.load(run.gamePath)) === 'opened' && (await ctx.reachMap())
-    if (isThere && (await ctx.begin(run.save))) {
+    if (isThere && (await ctx.begin(run))) {
       ctx.goOn(run)
       return
     }

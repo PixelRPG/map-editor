@@ -52,7 +52,8 @@ function fakeEngine() {
     },
     seats: [] as readonly Seat[],
     failure: null as SaveLoadFailure | null,
-    loadSave: async (_file: SaveFile, slotId?: string) => {
+    loadSave: async (_file: SaveFile, slotId?: string, start?: RunStart) => {
+      begun.push(start)
       calls.push(`load ${slotId} ${(await engine.saves?.('p')?.read('auto')) !== null}`)
       return engine.failure
     },
@@ -134,6 +135,42 @@ export default async () => {
       engine.failure = SaveLoadFailure.Failed
       expect(await run.goOn({ ...save, record: emptySaveRecord() })).toBe(false)
       expect([engine.saves, texts.at(-1)]).toStrictEqual([null, false])
+    })
+
+    await it('know who plays at this device, also while the game is being built, and without those at others', async () => {
+      const { engine } = fakeEngine()
+      const run = new TestRun(() => engine as unknown as TestRunEngine)
+      const friend: Seat = { playerId: 'player-3', source: { kind: 'line' } }
+      expect(run.whoIsHere).toBe(undefined)
+      run.setPlaying(true)
+      engine.seats = [TWO[0], friend]
+      expect(run.whoIsHere).toBe(undefined)
+      engine.seats = [...TWO, friend]
+      expect(run.whoIsHere).toStrictEqual(TWO)
+      // The second one sat down in the middle of a run for one.
+      run.setPlaying(false)
+      expect(run.whoIsHere).toStrictEqual(TWO)
+      run.setPlaying(true)
+      expect(run.whoIsHere).toBe(undefined)
+      engine.seats = TWO
+      run.setPlaying(false)
+      run.forgetCompany()
+      expect(run.whoIsHere).toBe(undefined)
+    })
+
+    await it('go on after a crash with those who sat here, and the next one as several begins with them', async () => {
+      const save = { projectId: 'p', projectName: 'P', savedAt: null, mapName: 'm', playTimeMs: 1, playerId: 'local' }
+      const { engine, begun } = fakeEngine()
+      const run = new TestRun(() => engine as unknown as TestRunEngine)
+      expect(await run.goOn({ ...save, record: emptySaveRecord() }, TWO)).toBe(true)
+      expect(begun.pop()).toStrictEqual({ company: TWO })
+      engine.seats = TWO
+      run.setPlaying(false)
+      run.setPlaying(true, true)
+      expect(begun.pop()).toStrictEqual({ company: TWO })
+      run.setPlaying(false)
+      expect(await run.goOn({ ...save, record: emptySaveRecord() })).toBe(true)
+      expect(begun.pop()).toBe(undefined)
     })
 
     await it('have no file', async () => {

@@ -460,9 +460,9 @@ export class Engine extends Adw.Bin {
   }
 
   /** Forward to `Engine.loadSave`. */
-  public async loadSave(file: SaveFile, slotId?: SaveSlotId): Promise<SaveLoadFailure | null> {
+  public async loadSave(file: SaveFile, slotId?: SaveSlotId, start?: RunStart): Promise<SaveLoadFailure | null> {
     if (!this._excalibur) return SaveLoadFailure.NoProject
-    const failure = await this._excalibur.loadSave(file, slotId)
+    const failure = await this._excalibur.loadSave(file, slotId, start)
     if (failure === null) this._setPlaying(true)
     return failure
   }

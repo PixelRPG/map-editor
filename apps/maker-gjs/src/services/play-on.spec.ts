@@ -22,7 +22,7 @@ function start(over: Partial<PlayOnContext> = {}, { run = RUN as BrokenRun | nul
     ask: async () => said('ask', true),
     load: async (path) => said(`load ${path}`, 'opened' as const),
     reachMap: async () => said('map', true),
-    begin: async (save) => said(`begin ${save.mapName}`, true),
+    begin: async ({ save }) => said(`begin ${save.mapName}`, true),
     goOn: ({ id }) => said(`door ${id}`, undefined),
     sayItFailed: () => said('sorry', undefined),
     ...over,

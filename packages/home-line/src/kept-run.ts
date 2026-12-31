@@ -1,4 +1,4 @@
-import type { KeptSeat, SaveFile } from '@pixelrpg/engine'
+import type { KeptSeat, SaveFile, Seat } from '@pixelrpg/engine'
 
 /** Somebody who plays along, with what brings them back to their seat and their hero. */
 export interface KeptFriend extends KeptSeat {
@@ -23,5 +23,7 @@ export interface BrokenRun extends KeptRun {
   readonly id: string
   /** When the app was still there, by the clock on the wall. */
   readonly aliveAt: number
+  /** Those who played at the device that led, where it was more than one. */
+  readonly company?: readonly Seat[]
   readonly save: SaveFile
 }

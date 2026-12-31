@@ -1,7 +1,7 @@
 /** What stays of a run with others when the app goes away in the middle of it, and what does not. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { emptySaveRecord, SAVE_RECORD_VERSION, type SaveFile } from '@pixelrpg/engine'
+import { emptySaveRecord, SAVE_RECORD_VERSION, type SaveFile, type Seat } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 import type { BrokenRun, KeptRun } from '@pixelrpg/home-line'
 
@@ -37,7 +37,7 @@ function machine() {
   let apps = 0
   const start = ({ hasBus = true } = {}) => {
     const app = ++apps
-    const state = { isDead: false, writes: 0 }
+    const state = { isDead: false, writes: 0, here: undefined as readonly Seat[] | undefined }
     const files = {
       ids: async () => [...disk.keys()],
       read: async (id: string, name: string) => disk.get(id)?.get(name) ?? null,
@@ -63,6 +63,7 @@ function machine() {
       async (path) => games.get(path) ?? null,
       () => `run-${++ids}`,
       () => clock.now,
+      () => state.here,
     )
     return {
       keeper,
@@ -107,6 +108,40 @@ export default async () => {
         aliveAt: clock.now,
         save: 'forest',
       })
+    })
+
+    await it('knows who sat at the device that led, as it was at the end', async () => {
+      const { disk, start } = machine()
+      const app = start()
+      app.state.here = [
+        { playerId: 'local', source: { kind: 'keyboard', part: 'whole' } },
+        { playerId: 'player-3', source: { kind: 'gamepad', place: 1, name: 'pad' } },
+      ]
+      const { here } = app.state
+      await app.plays()
+      // On the way out everybody gets up.
+      const isKept = app.keeper.breakOff()
+      app.state.here = undefined
+      await isKept
+      app.crash()
+      expect((await start().keeper.find())?.company).toStrictEqual(here)
+      const [files] = disk.values()
+      const run = JSON.parse(files.get('run.json') ?? '')
+      const onScreen = here?.map((seat, i) => (i === 0 ? { ...seat, source: { kind: 'touch' } } : seat))
+      files.set('run.json', JSON.stringify({ ...run, company: onScreen }))
+      expect((await start().keeper.find())?.company as unknown).toStrictEqual(onScreen)
+      // Whatever else is written there, the run goes on without it.
+      const wrong = [{ kind: 'line' }, { kind: 'keyboard', part: 'top' }, { kind: 'gamepad' }, null]
+      for (const company of [
+        'two',
+        [null],
+        ...wrong.map((source) => [{ playerId: 'local', source }]),
+        [{ source: { kind: 'touch' } }],
+      ]) {
+        files.set('run.json', JSON.stringify({ ...run, company }))
+        const found = await start().keeper.find()
+        expect([found?.gameName, found && 'company' in found]).toStrictEqual(['Garden', false])
+      }
     })
 
     await it('leaves nothing when it ends in the ordinary way', async () => {

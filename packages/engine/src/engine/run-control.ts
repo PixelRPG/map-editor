@@ -13,7 +13,7 @@ import { applyRuntimeMode, isRuntimeModeActive } from '../services/runtime-mode.
 import { SaveLoadFailure } from '../services/save-load.ts'
 import type { SaveSlotId, SaveStore } from '../services/save-store.ts'
 import { wakePauseButton } from '../services/scene-touch.ts'
-import { forgetSeats, seatPlayers } from '../services/seats.ts'
+import { forgetSeats, seatPlayers, seatsOf } from '../services/seats.ts'
 import { resolveTitle } from '../services/title-config.ts'
 import { refreshWallOverlayFor } from '../services/wall-overlay.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -142,10 +142,29 @@ export class RunControl {
    *
    * @param slotId where `file` was read. A save by itself may then write over
    * a newer build's save there: it is the one the player went on with.
+   * @param company those who sat at this device in the run `file` is from, where the
+   * device does not know them any more. Without it whoever sits there now goes on.
    */
-  loadSave(file: SaveFile, slotId?: SaveSlotId): Promise<SaveLoadFailure | null> {
+  loadSave(file: SaveFile, slotId?: SaveSlotId, { company }: RunStart = {}): Promise<SaveLoadFailure | null> {
     wakePauseButton(this.host.excalibur)
-    return this.host.loader.loadSave(file, slotId)
+    return company ? this.loadWith(company, file, slotId) : this.host.loader.loadSave(file, slotId)
+  }
+
+  private async loadWith(
+    company: readonly Seat[],
+    file: SaveFile,
+    slotId?: SaveSlotId,
+  ): Promise<SaveLoadFailure | null> {
+    const { excalibur, loader } = this.host
+    let before: readonly Seat[] | null = null
+    let asks = false
+    const why = await loader.loadSave(file, slotId, () => {
+      before = seatsOf(excalibur)
+      asks = !this.seatAgain(company)
+    })
+    if (why !== null && before) seatPlayers(excalibur, before, this.host.localPlayerId())
+    if (why === null && asks) this.host.activeScene()?.mapEvents.emit(EngineEvent.COMPANY_WANTED, {})
+    return why
   }
 
   /** Begin a run the way the player asked for in a menu; the systems have no engine to ask. */
