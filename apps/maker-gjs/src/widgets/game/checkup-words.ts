@@ -697,6 +697,14 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
       }
     }
+    case 'never-its-turn': {
+      const what = _('Something further up asks for the same and always comes first. Put this one above it.')
+      const more = ngettext('%d more list is like that.', '%d more lists are like that.', fact.others)
+      return {
+        title: _('%s: a part of it never happens').replace('%s', () => usageTitle(fact.owner)),
+        subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
+      }
+    }
     case 'two-starts':
       return {
         title: _('%s has more than one start').replace('%s', () => fact.mapName),

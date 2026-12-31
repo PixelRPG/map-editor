@@ -1,5 +1,6 @@
 export * from './ActionData'
 export * from './action-ends'
+export { unknownActionTypes } from './action-list'
 export * from './AnimationData'
 export * from './AnimationFrame'
 export * from './AnimationStrategy'

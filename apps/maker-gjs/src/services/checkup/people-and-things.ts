@@ -57,6 +57,8 @@ export interface PeopleAndThingsInput {
   readonly needGoneThings?: readonly UsageOwnerRow[]
   /** Whose list has a step nothing ever reaches (`neverHappens`). */
   readonly neverHappens?: readonly NeverHappens[]
+  /** Whose list has an "if" that one further up always comes before (`neverTheirTurn`). */
+  readonly neverTheirTurn?: readonly NeverHappens[]
 }
 
 const START: LinkRow = { kind: 'start' }
@@ -84,7 +86,8 @@ export function peopleAndThingsRows(input: PeopleAndThingsInput, names: MapNames
     ...placedRow('seen-at-start', (input.seenAtTheStart ?? []).map(names.place)),
     ...unfinishedRow(input.unfinished),
     ...ownersRow('needs-gone-thing', input.needGoneThings),
-    ...neverHappensRow(input.neverHappens),
+    ...neverHappensRow('never-happens', input.neverHappens),
+    ...neverHappensRow('never-its-turn', input.neverTheirTurn),
     ...withoutStopsRows(input.withoutStops ?? [], names),
   ]
 }
@@ -138,12 +141,12 @@ function unfinishedRow(unfinished: readonly UnfinishedThing[] = []): CheckupRow[
   return [{ id: 'unfinished', fact, severity: 'hint', link: first.link, ...ifSeveral(places) }]
 }
 
-function neverHappensRow(cutOff: readonly NeverHappens[] = []): CheckupRow[] {
+function neverHappensRow(kind: 'never-happens' | 'never-its-turn', cutOff: readonly NeverHappens[] = []): CheckupRow[] {
   const [first, ...others] = cutOff
   if (!first) return []
-  const fact = { kind: 'never-happens', owner: first.owner, others: others.length } as const
+  const fact = { kind, owner: first.owner, others: others.length } as const
   const places = cutOff.map(({ owner, mapName = null, link }) => ({ ...owner, mapName, link }))
-  return [{ id: 'never-happens', fact, severity: 'hint', link: first.link, ...ifSeveral(places) }]
+  return [{ id: kind, fact, severity: 'hint', link: first.link, ...ifSeveral(places) }]
 }
 
 /** Hints: they stand there, and nothing is broken. */

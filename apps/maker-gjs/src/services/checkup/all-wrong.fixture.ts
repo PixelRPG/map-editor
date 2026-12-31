@@ -82,6 +82,7 @@ export const ALL_WRONG: Required<GameCheckupInput> = {
   startsTooMany: placed('start2'),
   selfTeleports: [true, false].map((certain) => ({ ...placed(`ring ${certain}`)[0], certain })),
   neverHappens: [{ owner: { ownerKind: 'thing', ownerName: 'cut' }, link }],
+  neverTheirTurn: [{ owner: { ownerKind: 'thing', ownerName: 'below' }, link }],
   askForNobody: [owner('nobody')],
   askForAbsent: [owner('absent')],
   askForTooMany: { atLeast: 4, players: 2, owners: [owner('crowd')] },

@@ -49,6 +49,29 @@ export default async () => {
   await on('Gjs', async () => {
     await describe('build: paint a map', async () => {
       await it(
+        'tells a ground without a name by its number, so that a bed taken away is told',
+        async () => {
+          const folder = harvestCopy()
+          const path = `${folder}/spritesets/kitchen.json`
+          const sheet = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1]))
+          sheet.sprites = sheet.sprites.map(({ name: _, ...sprite }: { name?: string }) => sprite)
+          GLib.file_set_contents(path, JSON.stringify(sheet))
+          const bench = await benchAt(folder)
+          const onInn = async (what: string) => {
+            const { text } = await paint(bench, { paint: 'inn', shapes: { [what]: 'dots row 5 column 5' } })
+            return text.split('\n').find((line) => line.startsWith('Painted'))
+          }
+          await onInn('kitchen#40')
+          expect(await onInn('kitchen#41')).toBe(
+            'Painted on inn: kitchen#41 on 1 tile, row 5 column 5 (5,5), instead of kitchen#40.',
+          )
+          expect(await onInn('hall#86')).toContain('new there: hall#86 5,5')
+          expect(await onInn('nothing')).toBe('Painted on inn: gone: hall#86 5,5.')
+        },
+        PATIENT,
+      )
+
+      await it(
         'changes the lines of what it painted, and no other line of the files',
         async () => {
           const folder = harvestCopy()

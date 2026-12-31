@@ -30,7 +30,7 @@ import { itemsNobodyGives } from './items-nobody-gives.ts'
 import { leadBeyond } from './leads-beyond.ts'
 import { isMeantSo, leftToDo } from './left-to-do.ts'
 import { lostTaskRefs } from './lost-task-refs.ts'
-import { neverHappens } from './never-happens.ts'
+import { neverHappens, neverTheirTurn } from './never-happens.ts'
 import { neverLifted } from './never-lifted.ts'
 import { oldBridges } from './old-bridges.ts'
 import { askForAbsent, askForGoneTasks, askForNobody, askForTooMany } from './people-asked-for.ts'
@@ -165,6 +165,7 @@ export function checkupOf(
     withoutStops: walkersWithoutStops(data, maps),
     selfTeleports: selfTeleports(data, maps),
     neverHappens: neverHappens(users),
+    neverTheirTurn: neverTheirTurn(users),
     itemsNobodyGives: itemsNobodyGives(users),
     tooFewKeys: tooFewKeys(users),
     askForNobody: askForNobody(users),

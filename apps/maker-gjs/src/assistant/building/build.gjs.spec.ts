@@ -229,7 +229,7 @@ export default async () => {
           expect(asked.text).toContain('No step in the game remembers “the mill turns”.')
           // Said once, and not with every call that comes after it.
           expect((await change({ 'before 0': { when: { gold: 500 }, say: 'Rich!' } })).text).not.toContain(
-            'the mill turns',
+            'remembers “the mill turns”',
           )
           const both = await change({ 0: { when: { gold: 500 }, say: 'Rich!', set: 'the mill turns' } })
           expect(both.text).not.toContain('Nobody')

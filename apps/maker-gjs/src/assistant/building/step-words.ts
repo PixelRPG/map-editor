@@ -1,4 +1,5 @@
 import {
+  ACTION_TYPES,
   type ActionData,
   ASK_MAX_OPTIONS,
   ASK_MIN_OPTIONS,
@@ -9,6 +10,7 @@ import {
   nameText,
   REPEAT_MAX_TIMES,
   sameJsonValue,
+  unknownActionTypes,
 } from '@pixelrpg/engine'
 
 import { Asked } from '../asked.ts'
@@ -182,6 +184,9 @@ const WORDS: Readonly<Record<string, StepWord>> = {
   step: {
     read: (value, { at }) => {
       const step = isRecord(value) ? { ...value, id: NO_ID } : null
+      // A file may hold a step of a newer app. Somebody who writes one here has made it up.
+      const [strange] = step ? unknownActionTypes([step]) : []
+      if (strange !== undefined) refuse(at, `there is no type "${strange}". There are: ${ACTION_TYPES.join(', ')}`)
       return isActionData(step) ? [step] : refuse(at, `is no step of the engine: ${shown(value)}`)
     },
     write: ({ id: _id, once: _once, ...step }) => ({ step }),

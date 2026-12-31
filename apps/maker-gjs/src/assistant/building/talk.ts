@@ -11,7 +11,15 @@ import {
 import type { Names } from './names.ts'
 import { withStepIds } from './step-ids.ts'
 import type { Telling } from './step-words.ts'
-import { areSomeRows, readPlacedRows, readRows, type Row, withRowsChanged, writeRows } from './talk-rows.ts'
+import {
+  areSomeRows,
+  readPlacedRows,
+  readRows,
+  type Row,
+  rowsInShort,
+  withRowsChanged,
+  writeRows,
+} from './talk-rows.ts'
 
 type WithTalk = Pick<EntityDefinition, 'name' | 'names' | 'components' | 'editorData'>
 
@@ -41,9 +49,10 @@ export const talkOf = (entity: WithTalk, names: Names): Row[] =>
 /** The steps of `value`: rows for all of it, only some rows of what `old` says, or `false` for nothing. */
 export function stepsFrom(old: readonly ActionData[], value: unknown, at: string, telling: Telling): ActionData[] {
   if (value === false) return []
-  const read = areSomeRows(value)
-    ? readPlacedRows(withRowsChanged(writeRows(old, telling), value, at), telling)
-    : readRows(value, at, telling)
+  if (!areSomeRows(value)) return withStepIds(readRows(value, at, telling), old)
+  const read = readPlacedRows(withRowsChanged(writeRows(old, telling), value, at), telling)
+  // The next call counts them anew.
+  telling.names.draft.notes.push(`The rows of ${at} are now: ${rowsInShort(writeRows(read, telling))}.`)
   return withStepIds(read, old)
 }
 
