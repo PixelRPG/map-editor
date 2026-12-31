@@ -1,8 +1,10 @@
+import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
+import type { Picture } from '@pixelrpg/drawing'
 import type { SpriteSetData } from '@pixelrpg/engine'
+import { pixelsOf } from '@pixelrpg/gjs/drawing-picture'
 
-import { contentMark } from './content-mark.ts'
-import { isCutAlike, withTagsOf } from './starter-names.model.ts'
+import { cellName, isCutAlike, type StarterCells, starterCells, withTagsOf } from './starter-names.model.ts'
 import { paintsMaps, parseStarterPacks } from './starter-packs.ts'
 import { TEMPLATES_ROOT } from './templates.ts'
 
@@ -33,32 +35,86 @@ export function searchedPictures({ data, path }: SearchedSet): SpriteSetData {
   return named
 }
 
-/**
- * The picture the starter came with at first, by its `contentMark`. One tile
- * looks different in it, and none that `carries`. When the starter gets a new
- * picture, the mark of the one before belongs here.
- */
-const EARLIER_PICTURES = new Set(['808c8d734480bc94'])
+const copied = new WeakMap<SpriteSetData, StarterCopy | null>()
 
-const copied = new WeakMap<SpriteSetData, SpriteSetData | null>()
-
-/** The starter's sheet a set is a copy of, for certain: with the very picture the app came with, now or earlier. */
-export function starterOf({ data, path }: SearchedSet): SpriteSetData | null {
-  let starter = copied.get(data)
-  if (starter === undefined) {
-    starter = findStarter(data, path, EARLIER_PICTURES)
-    copied.set(data, starter)
-  }
-  return starter
+interface StarterCopy {
+  readonly starter: SpriteSetData
+  readonly cells: StarterCells
 }
 
-function findStarter(data: SpriteSetData, path: string, earlier: ReadonlySet<string>): SpriteSetData | null {
+/**
+ * The starter's sheet a set is a copy of, for certain, with those of its
+ * pictures that look here as they came: somebody may have drawn on some of
+ * them, or the starter has got a better one since.
+ */
+export function starterOf(set: SearchedSet): SpriteSetData | null {
+  const copy = copyOf(set)
+  if (!copy) return null
+  const { starter, cells } = copy
+  return { ...starter, sprites: starter.sprites.filter((sprite) => cells.same.has(cellName(sprite))) }
+}
+
+/**
+ * A game's own copy of the starter's sheet called `id`, for what is made of its
+ * tiles; `null` when the set is another one. What somebody drew on a tile is in
+ * it, as it is on every map; a tile they wiped is gone from it.
+ */
+export function ownCopyOf(id: string, set: SearchedSet): SpriteSetData | null {
+  const copy = copyOf(set)
+  if (copy?.starter.id !== id) return null
+  const { data } = set
+  return { ...data, sprites: data.sprites.filter((sprite) => !copy.cells.wiped.has(cellName(sprite))) }
+}
+
+/** A stroke gives a set new data, so what is known of the old one is never asked again. */
+function copyOf({ data, path }: SearchedSet): StarterCopy | null {
+  let copy = copied.get(data)
+  if (copy === undefined) {
+    copy = findCopy(data, path)
+    copied.set(data, copy)
+  }
+  return copy
+}
+
+function findCopy(data: SpriteSetData, path: string): StarterCopy | null {
+  let picture: Picture | null | undefined
+  for (const descriptorPath of tilesetPaths()) {
+    const starter = readSet(descriptorPath)
+    if (!starter || !isCutAlike({ ...data, rows: starter.rows }, starter)) continue
+    picture ??= pixels(read(pictureOf(data, path)))
+    const first = pixelsOfStarter(starter, descriptorPath)
+    const cells = picture && first && starterCells({ data, picture }, { data: starter, picture: first })
+    if (cells) return { starter, cells }
+  }
+  return null
+}
+
+const starterPixels = new Map<string, Picture | null>()
+
+function pixelsOfStarter(starter: SpriteSetData, path: string): Picture | null {
+  let picture = starterPixels.get(path)
+  if (picture === undefined) {
+    picture = pixels(read(pictureOf(starter, path)))
+    starterPixels.set(path, picture)
+  }
+  return picture
+}
+
+function pixels(file: GLib.Bytes | null): Picture | null {
+  try {
+    return file && pixelsOf(Gdk.Texture.new_from_bytes(file))
+  } catch (error) {
+    console.warn('[starter-names] a picture cannot be read:', error)
+    return null
+  }
+}
+
+function findStarter(data: SpriteSetData, path: string): SpriteSetData | null {
   for (const descriptorPath of tilesetPaths()) {
     const starter = readSet(descriptorPath)
     if (!starter || !isCutAlike(data, starter)) continue
     const picture = read(pictureOf(data, path))
     if (!picture) return null
-    if (earlier.has(contentMark(picture.toArray()))) return starter
     if (read(pictureOf(starter, descriptorPath))?.equal(picture)) return starter
   }
   return null
@@ -66,7 +122,7 @@ function findStarter(data: SpriteSetData, path: string, earlier: ReadonlySet<str
 
 function withStarterTags(data: SpriteSetData, path: string): SpriteSetData {
   if (data.pieces && data.sprites.every(({ tags }) => tags)) return data
-  const starter = findStarter(data, path, new Set())
+  const starter = findStarter(data, path)
   return starter ? withTagsOf(data, starter) : data
 }
 

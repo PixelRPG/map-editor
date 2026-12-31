@@ -82,7 +82,7 @@ The maker keeps the pieces of the open project in the "last used" strip (`widget
 
 Three houses and a cave come as pieces of a map (`apps/maker-gjs/src/services/ready-made.ts`), found by "house" and "cave" in the search of the Brush page, before the walls and rocks they are made of. A tap puts one into the hand, a second one lays it; from there on it is a piece like a copied one, with the same preview, strip, undo and commands.
 
-- **Drawn as text:** each is rows of `column,row` in the starter's sheet. They are offered where a sheet of the map is the starter's for certain (`starterOf`, so in older games too) and still has every tile of them.
+- **Drawn as text:** each is rows of `column,row` in the starter's sheet. They are offered where a sheet of the map is a copy of the starter's (`ownCopyOf` in `starter-names.ts`, so in older games too) and still has every tile of them. Whether it is one is asked of its pixels, cell by cell: more than half of them look as they came. So somebody can draw on some tiles, and a house then looks as they drew it, like the houses that stand on a map already. A tile they wiped takes its house from the search until an Undo brings it back. Nothing is written down for it, so two people who have the same sheet are offered the same.
 - **Heights:** only the ridge of the roof is above the hero, who walks behind it. All below it is on the ground and solid.
 - **The door is a thing of the game:** one of its doors that leads nowhere yet and needs no key, else a new "Door" in its library. That one is made when the house is taken into the hand, because a piece names its things by id, and stays in the library when the house is not laid.
 

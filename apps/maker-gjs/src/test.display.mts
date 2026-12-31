@@ -31,6 +31,7 @@ import animationChangesSuite from './services/animation-changes.gjs.spec.js'
 import drawingsCrossSuite from './services/drawings-cross.gjs.spec.js'
 import borrowedPicturesSuite from './services/borrowed-pictures.gjs.spec.js'
 import pictureEditsSuite from './services/picture-edits.gjs.spec.js'
+import housesStaySuite from './widgets/houses-stay.gjs.spec.js'
 import arrivalFlowSuite from './services/arrival-flow.gjs.spec.js'
 import allGamesSuite from './services/all-games.gjs.spec.js'
 import gameShelfSuite from './services/game-shelf.gjs.spec.js'
@@ -212,6 +213,7 @@ const PARTS = {
     gameHoldsSuite,
     borrowedPicturesSuite,
     pictureEditsSuite,
+    housesStaySuite,
     buildSuite,
     buildThingsSuite,
     paintSuite,
