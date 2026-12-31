@@ -10,6 +10,10 @@ export interface TimedPage {
   readonly frameMs: number
 }
 
+/** What a look at the clock costs, and all of them in one frame: less than the shortest frame. */
+const LOOK_MS = 0.25
+const MOST_MS = 8
+
 const soon = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
 /** One clock for all pages that are added. Each has its own frames, and `beforeFrame` hears when the next one is due. */
@@ -64,7 +68,9 @@ export type PageTime = ReturnType<typeof pageTime>
  * what has to be called in every frame, and what ends it.
  */
 export function sameEachTime(seed: number, now: () => number) {
-  const real = { random: Math.random, setTimeout, setInterval, clearTimeout, clearInterval }
+  const real = { random: Math.random, clock: performance.now, setTimeout, setInterval, clearTimeout, clearInterval }
+  /** Work takes time within a frame, too, or nothing would ever be put off to the next one: so much for each look at the clock. */
+  let looks = 0
   let waiting: {
     readonly id: object
     readonly atMs: number
@@ -81,6 +87,7 @@ export function sameEachTime(seed: number, now: () => number) {
     clear(known)
   }
   Math.random = dice(seed)
+  performance.now = () => now() + Math.min(looks++ * LOOK_MS, MOST_MS)
   Object.assign(globalThis, {
     // The next moment is no waiting: the frames themselves come by it.
     setTimeout: (go: () => void, ms = 0) => (ms > 0 ? later(go, ms, null) : real.setTimeout(go, 0)),
@@ -90,6 +97,7 @@ export function sameEachTime(seed: number, now: () => number) {
   })
   return {
     frame(): void {
+      looks = 0
       const due = waiting.filter(({ atMs }) => atMs <= now())
       waiting = waiting.filter((one) => !due.includes(one))
       for (const { id, atMs, everyMs, go } of due) {
@@ -98,8 +106,9 @@ export function sameEachTime(seed: number, now: () => number) {
       }
     },
     end(): void {
-      const { random, ...timers } = real
+      const { random, clock, ...timers } = real
       Math.random = random
+      performance.now = clock
       Object.assign(globalThis, timers)
     },
   }

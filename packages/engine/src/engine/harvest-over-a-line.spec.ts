@@ -8,7 +8,7 @@
  * The same seeds each time; `PIXELRPG_SEEDS=100-106` takes others, and
  * `PIXELRPG_AT_RANDOM=overALineThree` only that case, up to the end of the game.
  * `scripts/random-games.mjs` does so for hours, on CI every night. A seed is the
- * same game each time, to the frame.
+ * same game each time and on every machine, to the frame (`sameEachTime`).
  */
 
 import { describe, expect, it } from '@gjsify/unit'
@@ -20,9 +20,9 @@ import { LedBodyComponent, MenuStateComponent, PlacementIdComponent } from '../c
 import { dice, madeUpLine, type Weather } from '../play-line/made-up-line.fixture.ts'
 import { sceneInWords } from '../play-line/two-devices.fixture.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
-import { ENDING_PAGE } from '../services/credits-pages.ts'
 import { heroOf, sitsOut } from '../services/heroes.ts'
 import { topMenuPage } from '../services/menu-state.ts'
+import { hasStoryEnded } from '../services/run-over.ts'
 import { livingMaps } from '../services/scene-life.ts'
 import { doorTowards, playOn, type Walker } from '../utils/harvest-game.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -82,14 +82,19 @@ const sceneOf = (leader: Page, who: string): Scene => {
 const heroAt = (leader: Page, who: string) => heroOf(sceneOf(leader, who), who)
 const mapOn = (scene: Scene) => (scene as Partial<MapScene>).mapResource?.mapData?.id ?? null
 
+/** Whether `game` shows the closing words to somebody who plays along. */
+function showsEnd(game: Page): boolean {
+  const menu = SessionState.get(game.scene(), MenuStateComponent)
+  return menu !== null && topMenuPage(menu).id === 'looks-on-over'
+}
+
 /** What `device` shows otherwise than the one that leads. With `isMoving` their own hero is ahead of the leader and does not count. */
 function differences(leader: Page, { who, game }: Pick<Device, 'who' | 'game'>, isMoving: boolean): string[] {
-  const last = SessionState.get(leader.scene(), MenuStateComponent)
-  // Behind the closing words nothing goes on. Who was away for the last of the story is not brought back
-  // into that picture, and whether a hero has a mark there depends on when each device stopped.
-  // On a map nobody at the leader sees, nobody has one there.
-  const isEnded = last !== null && topMenuPage(last).id.startsWith(ENDING_PAGE)
-  const hasMarks = !isEnded && sceneOf(leader, who) === leader.scene()
+  // Behind the closing words nothing goes on, so nobody who was away just then is brought back
+  // or put right any more. What everybody has to see from then on is that the story is over.
+  if (hasStoryEnded(leader.scene())) return showsEnd(game) ? [] : [`${who} does not see that the story is over`]
+  // On a map nobody at the leader sees, nobody has a mark there.
+  const hasMarks = sceneOf(leader, who) === leader.scene()
   const inWords = (scene: Scene) => {
     const said = sceneInWords(scene).map((line) => (hasMarks ? line : line.replace(/ marked \S+/, '')))
     const words = said.flatMap((line) => {
@@ -224,7 +229,7 @@ async function playWith(
       const guest = guests.find((one) => one.who === who)
       const own = lines.find((one) => one.who === who)
       if (!guest || !own) return
-      const isLooking = guest.along.isLooking && guest.game.find(who) !== undefined
+      const isLooking = guest.along.isLooking && (guest.game.find(who) !== undefined || showsEnd(guest.game))
       if (isLooking || own.line.isCut || isOver) {
         if (isLooking) longest.away = Math.max(longest.away, own.missingMs)
         own.missingMs = 0
@@ -333,11 +338,11 @@ async function playWith(
     place.met.clear()
   }
   const goTo = ({ hero }: Device, mapId: string) => (hero.go as (mapId: string) => Promise<void>)(mapId)
-  /** `device` goes to the map the story is on, by all the doors there are on the way. */
-  const goThere = async (device: Device) => {
+  /** `device` goes to `mapId`, by all the doors there are on the way. */
+  const goThere = async (device: Device, mapId: string) => {
     lookAround(device)
-    while (device.place.mapId !== everybody.mapId) {
-      await goTo(device, doorTowards(device.place.mapId ?? '', everybody.mapId ?? ''))
+    while (device.place.mapId !== mapId) {
+      await goTo(device, doorTowards(device.place.mapId ?? '', mapId))
       lookAround(device)
     }
   }
@@ -403,13 +408,15 @@ async function playWith(
         const what = `${doer.who}: ${deed} ${words.join(' ')}`
         log.push(`${Math.round(time.now())}: ${what}`)
         let isDone = false
+        // Whoever leads may go elsewhere meanwhile, also after the one who comes: the two would miss each other at every door.
+        const where = String(everybody.mapId)
         const others = all.filter((other) => other !== doer).map((other) => meanwhile(other, doer, () => isDone))
         try {
-          await goThere(doer)
+          await goThere(doer, where)
           doer.place.met.clear()
           await (doer.hero[deed] as (...words: never[]) => unknown)(...words)
           // The story goes on where the one is who leads.
-          if (deed === 'go' && doer.who !== ME) await goTo(all[0], String(words[0]))
+          if (deed === 'go' && doer.who !== ME) await goThere(all[0], String(words[0]))
         } catch (error) {
           // Nobody appears where somebody stands and waits for them.
           const way = [one(WAYS)] as const
@@ -460,12 +467,8 @@ async function playWith(
         await settle()
         await frames(leader.page, 30)
       }
-      isOver = true
-      await leader.page.clock?.wait(CATCH_UP_MS)
-      for (const { who, game } of guests) {
-        const { menu } = (await look(game.page)) ?? {}
-        if (menu?.page !== 'looks-on-over') fail(`${who} does not see the end, but ${menu?.page}`)
-      }
+      while (rest || isSomebodyAway()) await frames(leader.page, 3)
+      await standStill('after the closing words')
     }
   } catch (error) {
     if (faults.length === 0) faults.push((error as Error).message)
