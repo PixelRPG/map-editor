@@ -397,7 +397,9 @@ one, because a child believes the app.
   decides (a flag, a state, somebody only there at times, a scene that begins by itself), nothing is said.
 - **Who stands in a lake or a wall** (`outOfReach`): somebody who talks, gives or sells, or whom a task asks for, or a
   sign, a chest or something to pick up, with a wall on each of the eight tiles around. That happens when somebody paints there later. Only those tiles are looked
-  at, and only who is not met on the walk is told; one on an island of free tiles is not.
+  at, and only who is not met on the walk is told; one on an island of free tiles is not. **What the hero has to step on**
+  (something to pick up, a plate) needs its own tile, too: on a wall or in water nobody ever gets it, however free the
+  tiles beside it are. That is a row of its own (`on-wall`), for it is mended by moving the thing.
 - **A gate or a door somebody holds open for others** (`heldGates`, `heldDoors`): it waits for a flag that one plate sets as a hero
   steps on it and takes back at once as they step off, on the same tile. It takes one hero for each such plate and one who goes through. Its row is a
   problem when that is more than can play. It is a hint when plate and gate are on two maps in a game for several, for

@@ -33,6 +33,8 @@ export interface PeopleAndThingsInput {
   readonly beyondTheEdge?: Lacking['placed']
   /** People, signs and chests with walls or water on every tile around them (`outOfReach`). */
   readonly outOfReach?: Lacking['placed']
+  /** What the hero has to step on, and it lies on a wall or in water (`outOfReach`). */
+  readonly onWall?: Lacking['placed']
   /** Who stands on a map with a place for words and none in it (`withoutWords`). */
   readonly withoutWords?: Lacking['placed']
   /** Who has an empty line among what they say (`emptyLines`). */
@@ -69,6 +71,7 @@ export function peopleAndThingsRows(input: PeopleAndThingsInput, names: MapNames
     ...ownersRow('picture-gone', input.picturesGone, 'problem'),
     ...placedRow('beyond-map', (input.beyondTheEdge ?? []).map(names.place), 'problem'),
     ...placedRow('out-of-reach', (input.outOfReach ?? []).map(names.place)),
+    ...placedRow('on-wall', (input.onWall ?? []).map(names.place)),
     ...placedRow(
       'without-words',
       withoutWords.map((one) => leadingTo(names.place(one), WORDS)),

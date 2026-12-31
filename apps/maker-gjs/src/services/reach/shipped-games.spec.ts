@@ -74,7 +74,7 @@ export default async () => {
           ...thingsGone(project, input.maps),
           ...picturesGone(input, gone),
           ...tilesGone(input.maps, gone),
-          ...atOnce(outOfReach(world)),
+          ...Object.values(atOnce(outOfReach(world))).flat(),
         ].map((one) => `${id}: ${JSON.stringify(one)}`)
       })
       expect(wrong).toStrictEqual([])

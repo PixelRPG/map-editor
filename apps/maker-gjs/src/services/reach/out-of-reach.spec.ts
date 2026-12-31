@@ -3,7 +3,7 @@ import type { EntityDefinition, GameProjectData, MapResource } from '@pixelrpg/e
 
 import { buildGameCheckup } from '../game-checkup.model.ts'
 import { atOnce } from './can-be-finished.ts'
-import { outOfReach } from './out-of-reach.ts'
+import { type OutOfReach, outOfReach } from './out-of-reach.ts'
 import { readWorld } from './reach-world.ts'
 
 const [WALL, LAKE] = [1, 2]
@@ -33,6 +33,21 @@ const KINDS: Record<string, Kind> = {
       { type: 'item', itemId: 'key' },
     ],
   },
+  // A plate, one with nothing on it, and one that is there only at times.
+  T: {
+    components: [
+      { type: 'trigger', on: 'walk-off' },
+      { type: 'actions', actions: [{ id: 'w', type: 'wait', seconds: 1 }] },
+    ],
+  },
+  O: { components: [{ type: 'trigger', on: 'walk-onto' }] },
+  Q: {
+    components: [
+      { type: 'trigger', on: 'walk-onto' },
+      { type: 'item', itemId: 'key' },
+      { type: 'presence', when: { type: 'flag-is', flag: 'f', equals: true } },
+    ],
+  },
   // Leads on, or begins by itself, or nothing ever begins it.
   D: { components: [body, button, words, { type: 'teleport', targetMapId: 'map0', targetTileX: 0, targetTileY: 0 }] },
   A: { components: [body, { type: 'trigger', on: 'map-enter' }, words] },
@@ -44,7 +59,7 @@ const KINDS: Record<string, Kind> = {
 }
 
 /** Maps drawn with letters: `#` wall, `~` water, `.` free, else the thing of that name; in small, it stands in a wall. */
-function find(rows: string[], more: object = {}, otherRows?: string[], alsoThere: object[] = []): string {
+function look(rows: string[], more: object = {}, otherRows?: string[], alsoThere: object[] = []): OutOfReach {
   const maps = [rows, ...(otherRows ? [otherRows] : [])].map((drawn, n) => {
     const cells = drawn.flatMap((row, y) => [...row].map((letter, x) => ({ letter, x, y })))
     const mapData = {
@@ -80,9 +95,11 @@ function find(rows: string[], more: object = {}, otherRows?: string[], alsoThere
   const world = atOnce(readWorld({ project, maps }))
   if (!world) throw new Error('the game cannot be read')
   return atOnce(outOfReach(world))
-    .map(({ placementId }) => placementId)
-    .join()
 }
+
+const idsOf = (places: OutOfReach['shutIn']) => places.map(({ placementId }) => placementId).join()
+const find = (...game: Parameters<typeof look>): string => idsOf(look(...game).shutIn)
+const onWall = (...game: Parameters<typeof look>): string => idsOf(look(...game).onWall)
 
 export default async () => {
   await describe('people, signs and chests nobody gets to', async () => {
@@ -120,6 +137,34 @@ export default async () => {
       expect(find(['S....', '.~~~.', '.~K~.', '.~~~.'])).toBe('K22')
       // In the wall of a house one reads it from below.
       expect(find(['S....', '.###.', '.#c#.', '.....'])).toBe('')
+    })
+
+    await it('finds what the hero has to step on, and it lies on a wall or in water', async () => {
+      expect(onWall(['S....', '.k...', '.....'])).toBe('K11')
+      expect(onWall(['S....', '.t...'])).toBe('T11')
+      const inWater = { id: 'wet', defId: 'K', layerId: 'l', tileX: 1, tileY: 1 }
+      expect(onWall(['S....', '.~...'], {}, undefined, [inWater])).toBe('wet')
+      expect(onWall(['S....', '.~...'], { gameSystems: { swimming: { enabled: true } } }, undefined, [inWater])).toBe(
+        '',
+      )
+      // With walls all around, too, one row about it is enough.
+      const [both, rows] = [
+        ['S....', '.###.', '.#k#.', '.###.'],
+        ['S....', '.K...'],
+      ]
+      expect([find(both), onWall(both)]).toStrictEqual(['K22', ''])
+      expect(onWall(rows)).toBe('')
+    })
+
+    await it('leaves alone what is used from beside a wall, has nothing, is there at times, or lies under a gate', async () => {
+      for (const letter of 'cpdoq') expect(`${letter}: ${onWall(['S....', `.${letter}...`])}`).toBe(`${letter}: `)
+      const gate = { id: 'gate', defId: 'G', layerId: 'l', tileX: 1, tileY: 1 }
+      expect(onWall(['S....', '.k...'], {}, undefined, [gate])).toBe('')
+      // Beyond a wall, but the place itself is free, or one could use it from beside.
+      expect(onWall(['S#..', '.#.K'])).toBe('')
+      expect(onWall(['S#..', '.#.c'])).toBe('')
+      // Nobody gets to the map.
+      expect(onWall(['S.'], {}, ['...', '.k.'])).toBe('')
     })
 
     await it('leaves alone who goes about, and what has a row of its own or does not wait for the hero', async () => {

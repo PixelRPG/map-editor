@@ -3917,6 +3917,9 @@ msgstr "Da geht es noch nirgendwohin. Wähle eine Karte."
 msgid "It leads somewhere"
 msgstr "Es führt irgendwohin"
 
+msgid "It lies on a wall or in water. Move it to where your hero can walk."
+msgstr "Es liegt auf einer Wand oder im Wasser. Verschiebe es dorthin, wo deine Spielfigur laufen kann."
+
 #. Translators: below the step "Leave a trace".
 msgid "It lies there until the game ends. A game that is loaded begins with a clean floor."
 msgstr "Sie liegt da, bis das Spiel endet. Ein geladenes Spiel beginnt mit sauberem Boden."
@@ -5000,6 +5003,17 @@ msgstr "Dort kann niemand stehen. Es geht zum nächsten freien Platz."
 
 msgid "Nobody can stand there. The door leads to the nearest free place."
 msgstr "Dort kann niemand stehen. Die Tür führt zum nächsten freien Platz."
+
+#. Translators: %s is something to pick up, or a plate to step on.
+#, javascript-format
+msgid "Nobody can step on “%s”"
+msgstr "Auf „%s“ kann niemand treten"
+
+#, javascript-format
+msgid "Nobody can step on “%s” and %d more"
+msgid_plural "Nobody can step on “%s” and %d more"
+msgstr[0] "Auf „%s“ und %d weiteres Ding kann niemand treten"
+msgstr[1] "Auf „%s“ und %d weitere Dinge kann niemand treten"
 
 msgid "Nobody else fits in right now."
 msgstr "Gerade ist kein Platz mehr frei."
