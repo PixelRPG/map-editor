@@ -5,7 +5,8 @@ import type { ComponentData, EntityDefinition, ObjectPlacement } from '@pixelrpg
 
 import { type ManyActions, manyActions, sharedValue } from './many-at-once.ts'
 import type { LoadedProject } from './project-loader.ts'
-import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
+import { noFiles } from './no-files.test-data.ts'
+import { ProjectStore } from './project-store.ts'
 import { type Side, twoGames, wait } from './two-games.test-data.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
@@ -24,15 +25,12 @@ const guard = (id: string, i: number): EntityDefinition => ({
 async function guards() {
   let writes = 0
   const ioOf = (wrote: () => void) =>
-    ({
+    noFiles({
       writeText: () => {
         wrote()
         return true
       },
-      pathInFolder: (folder: string, path: string) => folder + path,
-      exists: () => false,
-      readInFolder: () => null,
-    }) as unknown as ProjectStoreIo
+    })
   const rig = await twoGames()
   const { host, guest } = rig
   host.resource?.data.entityLibrary?.push(...IDS.map(guard))

@@ -27,7 +27,5 @@ export const APP_FILES = locateAppFiles(gjs?.system.programPath, { app: PREFIX, 
   Gio.File.new_for_path(path).query_exists(null),
 )
 
-export const ROOT_DIR = Gio.File.new_for_path(PREFIX)
-
 /** Maximum value for 32-bit signed integer (GObject int type limit) */
 export const MAX_INT32 = 2147483647

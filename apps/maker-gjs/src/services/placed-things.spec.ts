@@ -11,19 +11,15 @@ import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 
 import { deleteEntities, deleteEntity, stepWithDeletion } from './entity-deletion.ts'
 import { createThing } from './new-thing.ts'
+import { noFiles } from './no-files.test-data.ts'
 import { puttingBack, takenThingIds } from './placed-things.ts'
 import type { LoadedProject } from './project-loader.ts'
-import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
+import { ProjectStore } from './project-store.ts'
 import { bringPartBack } from './part-comes-back.ts'
 import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
-const IO = {
-  writeText: () => true,
-  pathInFolder: (folder: string, path: string) => folder + path,
-  exists: () => false,
-  readInFolder: () => null,
-} as unknown as ProjectStoreIo
+const IO = noFiles()
 const ROSE = characterToEntity({ id: 'npc', name: 'Rose', kind: 'npc', spriteSetId: 'a' } as CharacterDefinition)
 
 const project = (over: Partial<GameProjectData> = {}) =>

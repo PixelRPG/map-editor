@@ -2,8 +2,8 @@ import { describe, expect, it } from '@gjsify/unit'
 import { type GameProjectData, type MapData, projectTexts, textAt } from '@pixelrpg/engine'
 
 import type { LoadedProject } from './project-loader.ts'
-import type { ProjectStoreIo } from './project-store-persistence.ts'
 import { ProjectStore } from './project-store.ts'
+import { noFiles } from './no-files.test-data.ts'
 import { TextsPageModel } from './texts-page.model.ts'
 
 const say = (id: string, text: unknown) => ({ id, type: 'show-text', text })
@@ -80,14 +80,14 @@ async function open(locale = 'de', change: (data: GameProjectData) => void = () 
   const map = new MapResource('maps/mill.json', { mapData: mill(), headless: true })
   await map.load()
   const files: string[] = []
-  const store = new ProjectStore({
-    pathInFolder: (folder: string, path: string) => folder + path,
-    writeText: (_path: string, contents: string) => {
-      files.push(contents)
-      return true
-    },
-    exists: () => false,
-  } as unknown as ProjectStoreIo)
+  const store = new ProjectStore(
+    noFiles({
+      writeText: (_path: string, contents: string) => {
+        files.push(contents)
+        return true
+      },
+    }),
+  )
   const resource = { path: '/tmp/texts/game-project.json', data, spriteSets: new Map(), maps: new Map([['mill', map]]) }
   store.setProject({ projectPath: resource.path, resource } as unknown as LoadedProject)
   const edited: string[] = []

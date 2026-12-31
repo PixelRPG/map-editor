@@ -285,6 +285,8 @@ export class SheetEdits {
       return new Map(sprites.filter(({ id }) => tags.has(id)).map((sprite) => [sprite.id, sprite.tags]))
     }
     const before = read()
+    // Taken back when the picture is another one, a word that was borrowed would be gone.
+    const borrowed = new Map(this._withBorrowed(spriteSetId)?.sprites.map((sprite) => [sprite.id, sprite.tags]))
     const write = (next: ReadonlyMap<number, readonly string[] | undefined>) =>
       this._mutateSpriteTiles(spriteSetId, [...next.keys()], (def) => {
         const given = next.get(def.id)
@@ -295,7 +297,7 @@ export class SheetEdits {
     write(tags)
     return {
       left: () => this.resource === resource && JSON.stringify([...read()]),
-      undo: () => write(before),
+      undo: () => write(new Map([...before].map(([id, own]) => [id, own ?? borrowed.get(id)]))),
     }
   }
 
@@ -384,6 +386,8 @@ export class SheetEdits {
       return { pieces, tiles: blocking.map(({ id, solid, colliders }) => ({ id, solid, colliders })) }
     }
     const before = read()
+    // As with words: they are not there to be borrowed again once the picture is another one.
+    const pieces = this._withBorrowed(spriteSetId)?.pieces
     const state = () => JSON.stringify(read())
     const was = state()
     const write = (edit: (draft: SpriteSetData) => void) => {
@@ -402,7 +406,7 @@ export class SheetEdits {
       left: () => this.resource === resource && state(),
       undo: () =>
         write((draft) => {
-          draft.pieces = before.pieces && [...before.pieces]
+          draft.pieces = pieces && [...pieces]
           for (const { id, ...own } of before.tiles)
             Object.assign(draft.sprites.find((def) => def.id === id) ?? {}, own)
         }),
@@ -435,6 +439,33 @@ export class SheetEdits {
   }
 
   /**
+   * A game made before the starter's sheet had words and pictures of several
+   * tiles borrows them, but only as long as its picture is the starter's
+   * ({@link ProjectStoreIo.searchedPictures}). Before that picture becomes
+   * another one, the game gets them for its own. It is no part of an Undo: what
+   * a tile is stays true whatever is drawn on it.
+   */
+  keepBorrowed(spriteSetId: string): void {
+    this._editSpriteSet(spriteSetId, (current) => {
+      const own = this._withBorrowed(spriteSetId)
+      return own && own !== current ? draftSpriteSetData(own) : null
+    })
+  }
+
+  /**
+   * The sheet with what it borrows from the starter, itself where that is
+   * nothing. The crown of a borrowed tree is not above the hero: the engine goes
+   * by the file, and in an older map it would be a wall no more.
+   */
+  private _withBorrowed(spriteSetId: string): SpriteSetData | null {
+    const [data, paths] = [this.resource?.spriteSets.get(spriteSetId)?.data, this.host.paths(spriteSetId)]
+    if (!data || !paths) return null
+    const own = this.io.searchedPictures({ data, path: paths.descriptor })
+    if (data.pieces || !own.pieces) return own
+    return { ...own, pieces: own.pieces.map(({ above: _, ...block }) => block) }
+  }
+
+  /**
    * Put more pictures on a sheet, with the edit that shows them: one step for
    * who does it, and one op for the friend. `edit` gets the numbers they have
    * now by those they came with; `at` says which where they have to be side by
@@ -447,10 +478,11 @@ export class SheetEdits {
     at?: readonly number[],
   ): Promise<readonly number[] | null> {
     const before = this.resource?.spriteSets.get(spriteSetId)?.data
-    if (!before) return null
+    const own = this._withBorrowed(spriteSetId)
+    if (!before || !own) return null
     const ids = at ?? this._freeIds(spriteSetId, before, pictures.length)
     const width = Math.max(...pictures.map(({ png }) => pngSize(png)?.width ?? 0))
-    const next = draftSpriteSetData(grownSheet(before, ids, width))
+    const next = draftSpriteSetData(grownSheet(own, ids, width))
     if (edit(next, new Map(pictures.map(({ id }, i) => [id, ids[i]]))) === false) return null
     const added = pictures.map(({ png }, i) => ({ id: ids[i], png }))
     const oldPicture = this._regrow(spriteSetId, before, next, added)
@@ -495,8 +527,9 @@ export class SheetEdits {
     edit: (draft: SpriteSetData) => boolean | void,
   ): boolean {
     const before = this.resource?.spriteSets.get(spriteSetId)?.data
-    if (!before) return false
-    const draft = draftSpriteSetData(before)
+    const own = this._withBorrowed(spriteSetId)
+    if (!before || !own) return false
+    const draft = draftSpriteSetData(own)
     if (edit(draft) === false) return false
     const next = withoutUnusedPictures(draft, ids)
     const cleared = clearedPlaces(before, next)

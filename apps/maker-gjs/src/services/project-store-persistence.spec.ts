@@ -9,12 +9,12 @@ import {
   type SpriteSetData,
 } from '@pixelrpg/engine'
 
+import { noFiles } from './no-files.test-data.ts'
 import {
   deleteMapFile,
   deleteSpriteSetFiles,
   isMapFileOf,
   mapPaths,
-  type ProjectStoreIo,
   spriteSetPaths,
   writeMapData,
   writeProjectData,
@@ -28,30 +28,21 @@ const hasGLibPaths = typeof (GLib as { path_get_dirname?: unknown }).path_get_di
 function makeIo(ok = true) {
   const writes: Array<{ path: string; contents: string }> = []
   const removed: string[] = []
-  const io: ProjectStoreIo & { writes: typeof writes; removed: string[] } = {
-    writes,
-    removed,
+  const io = noFiles({
     writeText: (path, contents) => {
       writes.push({ path, contents })
       return ok
     },
     writeBinary: () => ok,
     copy: () => ok,
-    readBinary: () => null,
-    exists: () => false,
     pathInFolder: (folder, path) => (isProjectRelativePath(path) ? `${folder}${path}` : null),
-    readInFolder: () => null,
     addInFolder: () => ok,
-    regrownSheet: () => null,
-    unnamedPictures: () => new Set(),
-    readPictures: () => null,
-    editedPictures: () => null,
     remove: (path) => {
       removed.push(path)
       return ok
     },
-  }
-  return io
+  })
+  return { ...io, writes, removed }
 }
 
 const projectData = (overrides: Partial<GameProjectData> = {}): GameProjectData =>

@@ -10,9 +10,10 @@ import type { ComponentRefOptions } from '@pixelrpg/gjs'
 import type { CastView } from '../widgets/cast-view.ts'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import { CastController } from './cast-controller.ts'
+import { noFiles } from './no-files.test-data.ts'
 import { ObjectsController } from './objects-controller.ts'
 import type { LoadedProject } from './project-loader.ts'
-import { ProjectStore, type ProjectStoreIo, type ProjectSyncSession } from './project-store.ts'
+import { ProjectStore, type ProjectSyncSession } from './project-store.ts'
 
 const granny = { id: 'granny', name: 'Granny', components: [{ type: 'movement' }] }
 const meadow = (): MapData =>
@@ -30,11 +31,7 @@ function open() {
     spriteSets: [],
     entityLibrary: [granny],
   }
-  const io = {
-    writeText: () => true,
-    pathInFolder: (folder: string, path: string) => folder + path,
-    exists: () => false,
-  } as unknown as ProjectStoreIo
+  const io = noFiles()
   const store = new ProjectStore(io)
   const lists: Record<'things' | 'cast', ComponentRefOptions> = { things: {}, cast: {} }
   const quiet = {

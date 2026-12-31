@@ -17,21 +17,16 @@ import { type DeletedPart, DeletedParts, type DeletedPartsDisk, partId } from '.
 import { deletedOn } from './deleted-pages.ts'
 import { deleteEntity } from './entity-deletion.ts'
 import { removeItemWithUndo } from './items-edit.ts'
+import { noFiles } from './no-files.test-data.ts'
 import { bringPartBack, type EntryKind, partsToBringBack } from './part-comes-back.ts'
 import type { LoadedProject } from './project-loader.ts'
-import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
+import { ProjectStore } from './project-store.ts'
 import { removeRoutineWithUndo } from './routines-edit.ts'
 import { removeTaskWithUndo } from './tasks-edit.ts'
 import { type Side, twoGames, wait } from './two-games.test-data.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
-const IO = {
-  writeText: () => true,
-  pathInFolder: (folder: string, path: string) => folder + path,
-  exists: () => false,
-  readInFolder: () => null,
-  remove: () => true,
-} as unknown as ProjectStoreIo
+const IO = noFiles()
 
 const WHOLE = { mapsGone: [], placesTaken: [], hasNoPicture: false, lacksSomething: false }
 

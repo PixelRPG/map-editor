@@ -3,8 +3,9 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition, SpriteSetData } from '@pixelrpg/engine'
 
 import type { NewThingStore } from './new-thing.ts'
+import { noFiles } from './no-files.test-data.ts'
 import type { LoadedProject } from './project-loader.ts'
-import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
+import { ProjectStore } from './project-store.ts'
 import { cellsOf, doorForHouse, doorPicture, READY_MADE, readyMadeStamp, SHELF } from './ready-made.ts'
 
 const STARTER = JSON.parse(
@@ -126,11 +127,7 @@ export default async () => {
     })
 
     await it('is a new one where there is none, and it asks for a way', async () => {
-      const store = new ProjectStore({
-        writeText: () => true,
-        pathInFolder: (folder: string, path: string) => folder + path,
-        exists: () => false,
-      } as unknown as ProjectStoreIo)
+      const store = new ProjectStore(noFiles())
       const data = { id: 'p', name: 'P', maps: [], spriteSets: [], gameSystems: {}, entityLibrary: [] }
       store.setProject({
         resource: { path: '/tmp/ready-made-spec/game-project.json', data, spriteSets: new Map(), maps: new Map() },

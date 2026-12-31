@@ -6,10 +6,11 @@ import type { EntityDefinition } from '@pixelrpg/engine'
 import type { CastView } from '../widgets/cast-view.ts'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import { CastController } from './cast-controller.ts'
+import { noFiles } from './no-files.test-data.ts'
 import { ObjectsController } from './objects-controller.ts'
 import { offerEditBack } from './part-removal.ts'
 import type { LoadedProject } from './project-loader.ts'
-import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
+import { ProjectStore } from './project-store.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 const say = (id: string, text: string) => ({ id, type: 'show-text', text })
@@ -25,11 +26,7 @@ const mia = (lines: string[], ...actions: object[]) =>
 
 /** Mia is open on a page of the Library; `edit` is what its editor does. */
 function open(page: 'things' | 'characters', start: EntityDefinition) {
-  const io = {
-    writeText: () => true,
-    pathInFolder: (folder: string, path: string) => folder + path,
-    exists: () => false,
-  } as unknown as ProjectStoreIo
+  const io = noFiles()
   const store = new ProjectStore(io)
   const said: { message: string; offer: UndoOffer; of: string }[] = []
   const host = {

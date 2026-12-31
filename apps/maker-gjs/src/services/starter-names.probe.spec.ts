@@ -33,7 +33,7 @@ export default async () => {
       return
     }
     const { searchedPictures, starterOf } = await import('./starter-names.ts')
-    const { contentMark } = await import('./project-store-persistence.ts')
+    const { contentMark } = await import('./content-mark.ts')
 
     await it('finds the trees, and nothing is written into it', async () => {
       const game = olderGame(searchedPictures)

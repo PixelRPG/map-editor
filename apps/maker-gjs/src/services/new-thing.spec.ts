@@ -14,9 +14,10 @@ import {
 import { choicesFor } from './behaviour-choice.ts'
 import { GATE_OPEN_FLAG, offeredTemplates } from './entity-templates.ts'
 import { createThing, freeKey, gateActions, openFlag, switchToPlace, thingToHide } from './new-thing.ts'
+import { noFiles } from './no-files.test-data.ts'
 import { NEW_SWITCH, switchesIn, switchFlagOf, switchValue } from './openers.ts'
 import type { LoadedProject } from './project-loader.ts'
-import { ProjectStore, type ProjectStoreIo, type ProjectSyncSession } from './project-store.ts'
+import { ProjectStore, type ProjectSyncSession } from './project-store.ts'
 import { parseStarterPacks } from './starter-packs.ts'
 
 const packs = parseStarterPacks({
@@ -48,12 +49,7 @@ function newGame(spriteSetIds = ['roguelike']): GameProjectData {
 
 function makeStore(data: GameProjectData) {
   const sent: ProjectOp[] = []
-  const store = new ProjectStore({
-    writeText: () => true,
-    pathInFolder: (folder: string, path: string) => folder + path,
-    exists: () => false,
-    readInFolder: () => null,
-  } as unknown as ProjectStoreIo)
+  const store = new ProjectStore(noFiles())
   store.setProject({
     resource: { path: '/tmp/new-thing-spec/game-project.json', data, spriteSets: new Map(), maps: new Map() },
   } as unknown as LoadedProject)

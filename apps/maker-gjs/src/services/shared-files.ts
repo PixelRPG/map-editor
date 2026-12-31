@@ -22,7 +22,8 @@ import {
 } from '@pixelrpg/engine'
 import { FileExchange, type FileExchangeHost } from './file-exchange.ts'
 import type { ProjectSyncSession } from './project-store-broadcast.ts'
-import { contentMark, type ProjectStoreIo } from './project-store-persistence.ts'
+import { contentMark } from './content-mark.ts'
+import type { ProjectStoreIo } from './project-store-persistence.ts'
 
 /** The project folder. Plain text work: the specs run on Node as well, without GLib. */
 const folderOf = ({ path }: GameProjectResource) => path.slice(0, path.lastIndexOf('/')) || '.'
