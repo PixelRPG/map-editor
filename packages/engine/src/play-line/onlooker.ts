@@ -352,6 +352,7 @@ export class Onlooker {
     led.bring(whole.cast, whole.places.all)
     led.settle(whole.cast)
     led.place(whole.places.all)
+    led.litter(whole.traces)
     this.glide.hear(whole.places)
     this.look(whole.view)
     this.newestView = whole.view
@@ -391,7 +392,7 @@ export class Onlooker {
   }
 
   private plan(
-    { record, playing, cast, places, view, said, atMs }: Step,
+    { record, playing, traces, cast, places, view, said, atMs }: Step,
     later: (run: (led: LedScene) => void) => void,
   ): void {
     if (places) this.hearPlaces(places)
@@ -399,6 +400,7 @@ export class Onlooker {
     // A condition, the mood and the music read the record, so it comes before the words that make somebody look.
     if (record) later((led) => led.remember(record))
     if (playing !== undefined) later((led) => led.count(playing))
+    if (traces) later((led) => led.litter(traces))
     if (cast) later((led) => led.bring(cast, places?.all ?? []))
     if (view) later(() => this.look(view))
     for (const one of said ?? []) {

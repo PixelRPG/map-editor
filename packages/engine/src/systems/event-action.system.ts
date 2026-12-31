@@ -62,6 +62,7 @@ import {
   CAMERA_HOLD_DEFAULT_MS,
   CAMERA_HOLD_MAX_MS,
   isHeadSign,
+  TRACE_MAX_TILES,
   MAX_STEPS_PER_RUN,
   REPEAT_MAX_TIMES,
 } from '../types/data/ActionData.ts'
@@ -97,6 +98,7 @@ type ChangeMusicAction = Extract<ActionData, { type: 'change-music' }>
 type GoAwayAction = Extract<ActionData, { type: 'go-away' }>
 type FriendJoinAction = Extract<ActionData, { type: 'friend-join' }>
 type FriendLeaveAction = Extract<ActionData, { type: 'friend-leave' }>
+type LeaveTraceAction = Extract<ActionData, { type: 'leave-trace' }>
 type ShowSignAction = Extract<ActionData, { type: 'show-sign' }>
 
 /** Heard or seen while the game goes on: nobody has to be there for it. */
@@ -758,6 +760,8 @@ export class EventActionSystem extends System {
         return DONE
       case 'show-sign':
         return this.showSign(run, action)
+      case 'leave-trace':
+        return this.leaveTrace(run, action)
       case 'change-music':
         return this.changeMusic(run, action)
       case 'change-mood':
@@ -986,6 +990,16 @@ export class EventActionSystem extends System {
     if (!who) return this.skip(run, 'a sign', 'nobody is there to have it')
     const picture = sign === 'own' && spriteSetId ? { spriteSetId, spriteId } : undefined
     this.events.emit(EngineEvent.SIGN_REQUESTED, { who, sign, ...(picture && { picture }) })
+    return DONE
+  }
+
+  private leaveTrace(run: ActionRunComponent, action: LeaveTraceAction): StepOutcome {
+    const { spriteSetId, spriteId = 0 } = action
+    const tiles = Math.min(TRACE_MAX_TILES, Math.round(action.tiles))
+    if (!spriteSetId) return this.skip(run, 'a trace', 'no picture is picked')
+    if (!(tiles >= 1)) return this.skip(run, 'a trace', 'it lasts for no tile')
+    const { playerId } = run
+    this.events.emit(EngineEvent.TRACE_REQUESTED, { playerId, picture: { spriteSetId, spriteId }, tiles })
     return DONE
   }
 

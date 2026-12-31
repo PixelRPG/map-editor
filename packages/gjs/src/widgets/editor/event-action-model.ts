@@ -14,6 +14,7 @@ import {
   flagValueFitsKind,
   isBlockAction,
   isHeadSign,
+  TRACE_DEFAULT_TILES,
   isMapMood,
   type LocalizedText,
   type MapMood,
@@ -70,6 +71,7 @@ export interface SummaryText {
   /** Another mood on this map. */
   changeMood(mood: MapMood): string
   ownMood(): string
+  leaveTrace(tiles: number): string
   /** A sign over somebody's head; `who` is a thing's name. */
   signOver(sign: HeadSign, who: string): string
   signOverThis(sign: HeadSign): string
@@ -147,6 +149,7 @@ export const ENGLISH_SUMMARY: SummaryText = {
   ownMusic: () => 'The music of the map plays again',
   changeMood: (mood) => `The mood changes: ${mood}`,
   ownMood: () => 'The mood of the map comes back',
+  leaveTrace: (tiles) => `Leave a trace for ${tiles} tiles`,
   signOver: (sign, who) => `${sign} over ${who}`,
   signOverThis: (sign) => `${sign} over this thing`,
   signOverPlayer: (sign) => `${sign} over the player`,
@@ -194,6 +197,7 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   'change-counter': 'view-list-ordered-symbolic',
   'play-sfx': 'audio-volume-high-symbolic',
   'show-sign': 'face-smile-symbolic',
+  'leave-trace': 'footprints-symbolic',
   'change-music': 'audio-x-generic-symbolic',
   'change-mood': 'weather-clear-night-symbolic',
   wait: 'alarm-symbolic',
@@ -251,6 +255,7 @@ export const ACTION_SECTIONS: Record<ActionData['type'], ActionSection> = {
   teleport: ActionSection.Usual,
   'play-sfx': ActionSection.Usual,
   'show-sign': ActionSection.MakeItHappen,
+  'leave-trace': ActionSection.MakeItHappen,
   'change-music': ActionSection.MakeItHappen,
   'change-mood': ActionSection.MakeItHappen,
   wait: ActionSection.MakeItHappen,
@@ -299,6 +304,8 @@ export function defaultAction(type: ActionData['type'], id: string, ownerWalks?:
       return { id, type, sound: '' }
     case 'show-sign':
       return { id, type, target: 'this', sign: 'heart' }
+    case 'leave-trace':
+      return { id, type, tiles: TRACE_DEFAULT_TILES }
     case 'change-music':
       return { id, type, to: 'sound', soundId: '' }
     case 'change-mood':
@@ -468,6 +475,8 @@ export function actionSummary(
     case 'change-mood':
       if (a.mood === 'map') return text.ownMood()
       return isMapMood(a.mood) ? text.changeMood(a.mood) : text.newerAction()
+    case 'leave-trace':
+      return text.leaveTrace(a.tiles)
     case 'show-sign': {
       if (!isHeadSign(a.sign)) return text.newerAction()
       if (a.target === 'this') return text.signOverThis(a.sign)

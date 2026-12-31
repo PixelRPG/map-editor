@@ -6114,80 +6114,6 @@
       }
     },
     {
-      "id": "white-steps",
-      "name": "White footprints",
-      "names": {
-        "de": "Weiße Fußspuren"
-      },
-      "components": [
-        {
-          "type": "trigger",
-          "on": "walk-off"
-        },
-        {
-          "type": "actions",
-          "actions": [
-            {
-              "id": "if-flour",
-              "type": "if",
-              "condition": {
-                "type": "all",
-                "of": [
-                  {
-                    "type": "counter",
-                    "flag": "flour-steps",
-                    "op": "≥",
-                    "value": 1
-                  },
-                  {
-                    "type": "flag-is",
-                    "flag": "white-steps",
-                    "equals": false
-                  }
-                ]
-              },
-              "then": [
-                {
-                  "id": "f-steps",
-                  "type": "set-flag",
-                  "flag": "white-steps",
-                  "value": true
-                },
-                {
-                  "id": "n-steps",
-                  "type": "change-counter",
-                  "flag": "flour-steps",
-                  "amount": -1
-                }
-              ],
-              "otherwise": []
-            }
-          ]
-        }
-      ],
-      "states": [
-        {
-          "id": "there",
-          "when": {
-            "type": "flag-is",
-            "flag": "white-steps",
-            "equals": true
-          },
-          "components": [
-            {
-              "type": "visual",
-              "spriteSetId": "village",
-              "spriteId": 244,
-              "depth": "behind"
-            }
-          ]
-        }
-      ],
-      "editorData": {
-        "template": "event"
-      }
-    },
-    {
       "id": "bread-slide",
       "name": "Bread slide",
       "names": {
@@ -8313,20 +8239,6 @@
       "kind": "number",
       "initial": 0,
       "scope": "game"
-    },
-    {
-      "id": "flour-steps",
-      "name": "Steps left with flour on the shoes",
-      "kind": "number",
-      "initial": 0,
-      "scope": "game"
-    },
-    {
-      "id": "white-steps",
-      "name": "Somebody left white footprints here",
-      "kind": "yes-no",
-      "initial": false,
-      "scope": "thing"
     },
     {
       "id": "bread-ready",

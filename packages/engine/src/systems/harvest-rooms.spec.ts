@@ -6,9 +6,12 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { EntityStatesComponent, PlacementIdComponent } from '../components/index.ts'
+import type { Scene } from 'excalibur'
+
+import { GameSaveStateComponent } from '../components/index.ts'
 import { twoDevices } from '../play-line/two-devices.fixture.ts'
 import { GAME, type Game } from '../utils/harvest-game.fixture.ts'
+import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE, playthrough } from '../utils/shipped-game.fixture.ts'
 
 const SHAPES = ['crown', 'heart', 'star'] as const
@@ -19,6 +22,15 @@ const SNORE = 'Tick … chrrr … tock … chrrr …'
 
 const flagsOf = (game: Game) => game.here.save()?.world.flags ?? {}
 const equipped = (game: Game) => game.here.save()?.players.me?.equipped
+
+/** The tiles of this map that have footprints, the oldest first. */
+function printsIn(scene: Scene): string[] {
+  const store = SessionState.get(scene, GameSaveStateComponent)
+  const here = store?.players.me?.mapId
+  return (store?.traces.lying ?? [])
+    .filter(({ mapId }) => mapId === here)
+    .map(({ tileX, tileY }) => `${tileX},${tileY}`)
+}
 
 /** On `mapId`, in front of the square's own door to it. */
 async function enter(mapId: 'bakery' | 'town-hall', locale = 'en'): Promise<Game> {
@@ -68,10 +80,7 @@ export default async () => {
 
     await it('has a white footprint on each tile one leaves after the flour, as far as the flour goes', async () => {
       const game = await enter('bakery')
-      const prints = () =>
-        (game.here.map.objectPlacements ?? [])
-          .filter(({ id }) => id.startsWith('p-white-steps') && game.here.pictureOf(id) !== null)
-          .map(({ tileX, tileY }) => `${tileX},${tileY}`)
+      const prints = () => printsIn(game.here.scene)
       await game.walkOnto(7, 4)
       expect(prints()).toStrictEqual([])
       for (const [x, y] of [
@@ -82,41 +91,49 @@ export default async () => {
       ])
         await game.walkOnto(x, y)
       game.here.settle()
-      expect(prints().sort()).toStrictEqual(['5,6', '6,6'])
-      await game.saveAndLoad()
-      expect(prints().sort()).toStrictEqual(['5,6', '6,6'])
+      expect(prints()).toStrictEqual(['6,6', '5,6'])
       // They go on before the door, and then the shoes are clean.
       await game.go('village')
       const outside = game.here.tileOf()
       await game.walkOnto(23, 12)
-      await game.walkOnto(22, 12)
-      expect(prints()).toContain(`${outside.tileX},${outside.tileY}`)
-      expect(prints().length).toBeGreaterThan(2)
-      await game.go('bakery')
-      const before = prints().length
-      game.here.remember({ 'flour-steps': 1 })
-      for (const [x, y] of [
-        [4, 6],
-        [4, 5],
-        [5, 5],
-        [5, 4],
+      await game.walkOnto(18, 12)
+      const left = prints()
+      expect([left[0], left.length > 2, left.length < 8]).toStrictEqual([
+        `${outside.tileX},${outside.tileY}`,
+        true,
+        true,
       ])
-        await game.walkOnto(x, y)
-      expect([prints().length, game.flag('flour-steps')]).toStrictEqual([before + 1, 0])
+      await game.go('bakery')
+      expect(prints()).toContain('6,6')
+      expect(prints()).toContain('5,6')
+      // Out of the flour once more: the prints begin anew, and the words about them do not.
+      const said = game.here.said.length
+      await game.walkOnto(6, 5)
+      await game.walkOnto(6, 6)
+      await game.walkOnto(5, 6)
+      game.here.settle()
+      expect([prints().at(-1), game.here.said.length]).toStrictEqual(['6,6', said])
+      // Somebody swept meanwhile.
+      await game.saveAndLoad()
+      expect(prints()).toStrictEqual([])
       game.here.dispose()
     })
 
-    await it('opens a game that was saved when more tiles of the bakery had footprints', async () => {
+    await it('opens a game that was saved when the footprints were things on the floor', async () => {
       const game = await enter('bakery')
-      const gone = ['p-white-steps-6-4', 'p-white-steps-7-5']
       await game.saveAndLoad(({ world }) => {
-        for (const id of [...gone, 'p-white-steps-6-6']) world.things[id] = { 'white-steps': true }
+        for (const id of ['p-white-steps-6-4', 'p-white-steps-6-6']) world.things[id] = { 'white-steps': true }
         world.flags['flour-steps'] = 3
       })
-      expect(gone.some(game.here.isThere)).toBe(false)
-      expect(game.here.pictureOf('p-white-steps-6-6')).not.toBe(null)
-      await game.walkOnto(6, 4)
-      await game.walkOnto(4, 6)
+      expect(printsIn(game.here.scene)).toStrictEqual([])
+      for (const [x, y] of [
+        [6, 5],
+        [6, 6],
+        [5, 6],
+      ])
+        await game.walkOnto(x, y)
+      game.here.settle()
+      expect(printsIn(game.here.scene).at(-1)).toBe('6,6')
       await game.go('village')
       game.here.dispose()
     })
@@ -137,12 +154,8 @@ export default async () => {
       const late = rig.device()
       late.join()
       rig.rest()
-      const seen = [rig.scene, early.stage?.scene, late.stage?.scene].map((scene) =>
-        scene?.world.entities
-          .filter((one) => one.get(EntityStatesComponent)?.activeStateId === 'there')
-          .map((one) => one.get(PlacementIdComponent)?.id),
-      )
-      expect(seen).toStrictEqual(Array(3).fill(['p-white-steps-6-6']))
+      const seen = [rig.scene, early.stage?.scene, late.stage?.scene].map((scene) => scene && printsIn(scene))
+      expect(seen).toStrictEqual(Array(3).fill(['6,6']))
       for (const one of [early, late]) rig.drop(one)
       for (const one of [rig.played, game]) one.here.dispose()
     })

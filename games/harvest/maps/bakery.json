@@ -235,8 +235,7 @@
           },
           {
             "type": "trigger",
-            "on": "walk-off",
-            "once": true
+            "on": "walk-off"
           },
           {
             "type": "actions",
@@ -247,10 +246,11 @@
                 "sound": "step"
               },
               {
-                "id": "f-flour",
-                "type": "set-flag",
-                "flag": "flour-steps",
-                "value": 8
+                "id": "l-flour",
+                "type": "leave-trace",
+                "spriteSetId": "village",
+                "spriteId": 244,
+                "tiles": 8
               },
               {
                 "id": "t-flour",
@@ -258,7 +258,8 @@
                 "text": {
                   "en": "You leave white footprints. Now everybody can see where you go.",
                   "de": "Du machst weiße Fußspuren. Jetzt sieht jeder, wohin du gehst."
-                }
+                },
+                "once": true
               }
             ]
           }
@@ -338,34 +339,6 @@
           }
         ]
       }
-    },
-    {
-      "id": "p-white-steps-5-5",
-      "layerId": "layer_things",
-      "tileX": 5,
-      "tileY": 5,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-4-6",
-      "layerId": "layer_things",
-      "tileX": 4,
-      "tileY": 6,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-5-6",
-      "layerId": "layer_things",
-      "tileX": 5,
-      "tileY": 6,
-      "defId": "white-steps"
-    },
-    {
-      "id": "p-white-steps-6-6",
-      "layerId": "layer_things",
-      "tileX": 6,
-      "tileY": 6,
-      "defId": "white-steps"
     },
     {
       "id": "p-bread-crown-1",

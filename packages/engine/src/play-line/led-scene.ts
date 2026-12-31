@@ -41,7 +41,7 @@ import { combatSession } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { BodyKeys } from './body-keys.ts'
 import type { Spot } from './gone-again.ts'
-import type { Cast, OtherBody, Place, View } from './messages.ts'
+import type { Cast, FloorTrace, OtherBody, Place, View } from './messages.ts'
 import { OwnBody } from './own-body.ts'
 
 /** What a scene that looks on is made with; the runtime context of a game system has it all. */
@@ -101,6 +101,13 @@ export class LedScene {
   count(playing: number): void {
     const store = SessionState.get(this.scene, GameSaveStateComponent)
     if (store?.countPlaying(playing)) SessionState.notifyMutation(this.scene, store)
+  }
+
+  /** That lies on the floor of this map from now on. */
+  litter(lying: readonly FloorTrace[]): void {
+    const mapId = this.world.mapResource.mapData.id
+    const traces = { lying: lying.map((trace) => ({ ...trace, mapId })), shoes: {} }
+    SessionState.get(this.scene, GameSaveStateComponent)?.leaveTraces(traces)
   }
 
   /** Bring whoever is there and was not. `places` says where. */

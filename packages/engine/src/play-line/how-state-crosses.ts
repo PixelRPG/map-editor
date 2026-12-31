@@ -172,6 +172,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   InvulnerableUntilComponent: state('how long a hero still blinks'),
   SitsOutComponent: state('how much longer a hero sits out, `leftMs`; what a device draws of it is all in that'),
 
+  TraceComponent: whole('what lies on the floor of this map, which is in no save'),
   DroppedThingComponent: whole('what an enemy left behind or was in a broken thing, which is in no file'),
   PlayerComponent: whole('which heroes there are, and whose'),
   AskStateComponent: whole('the question that is open, for whoever comes in'),

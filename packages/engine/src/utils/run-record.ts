@@ -6,6 +6,7 @@ import {
   migrateSaveRecord,
   type PlayerRecord,
 } from '../format/save-record.ts'
+import { NO_TRACES, type Traces } from '../services/traces.ts'
 
 /** Where a player is: the part of their record that changes with each step. */
 export type PlayerPlace = Pick<PlayerRecord, 'mapId' | 'tileX' | 'tileY' | 'facing'>
@@ -22,6 +23,7 @@ export class RunRecord {
   private _record: GameSaveRecord
   private _revision = ++revisionClock
   private _playing = 1
+  private _traces = NO_TRACES
 
   /**
    * Built from a record (normally `initialSaveRecord`), or empty. What an
@@ -51,9 +53,22 @@ export class RunRecord {
     return this._playing
   }
 
-  /** Go on from `record`: a new game, a save, a door. Whoever points here sees it. */
-  begin(record: GameSaveRecord): void {
+  /**
+   * What lies on the floors. Runtime only: no condition reads it, so {@link revision}
+   * stays, and who shows it sees by the object that it is another one.
+   */
+  get traces(): Traces {
+    return this._traces
+  }
+
+  leaveTraces(traces: Traces): void {
+    this._traces = traces
+  }
+
+  /** Go on from `record`: a new game, a save, a door. Whoever points here sees it. Only a door hands on the `traces`. */
+  begin(record: GameSaveRecord, traces = NO_TRACES): void {
     this._record = migrateSaveRecord(record)
+    this._traces = traces
     this._revision = ++revisionClock
   }
 
@@ -66,6 +81,7 @@ export class RunRecord {
     left._record = this._record
     left._revision = this._revision
     left._playing = this._playing
+    left._traces = this._traces
     // The two go separate ways from here.
     this._record = structuredClone(this._record)
     return left

@@ -25,6 +25,7 @@ import {
   type MoveRouteTarget,
   type MusicChange,
   SIGN_PICTURES,
+  TRACE_MAX_TILES,
   type SignTarget,
   REPEAT_MAX_TIMES,
   isInBounds,
@@ -130,6 +131,7 @@ import { describeWay } from './move-route-words.ts'
 import { MoveStepList } from './move-step-list.ts'
 import { thingPickerRow } from './thing-picker-row.ts'
 import { setSign, setSignPicture, setSignTarget, type ShowSignAction, showsNoSign } from './show-sign.model.ts'
+import type { Picture } from './picture-picker.model.ts'
 import { pictureRow } from './picture-row.ts'
 import { pixelTexture } from '../../utils/pixel-texture.ts'
 import { whomStepMeans } from './whom-it-means.model.ts'
@@ -172,9 +174,12 @@ const WAIT_RANGE = { min: 0, max: 100, step: 0.1 }
 const FLAG_NUMBER_RANGE = { min: -100000, max: 100000, step: 1 }
 /** As much of a name as the menu of a card has room for on a phone. */
 const PLACE_LENGTH = 20
+type LeaveTraceAction = Extract<ActionData, { type: 'leave-trace' }>
+
 /** How large the picture of a sign is in its row, and one of its pixels before that. */
 const SIGN_PX = 32
 const SIGN_PIXEL = 8
+const TRACE_RANGE = { min: 1, max: TRACE_MAX_TILES, step: 1 }
 const REPEAT_RANGE = { min: 0, max: REPEAT_MAX_TIMES, step: 1 }
 
 /** Teleport facing choices — a function so the labels follow the active locale. */
@@ -1302,6 +1307,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         ]
       case 'show-sign':
         return this._buildSignRows(action)
+      case 'leave-trace':
+        return this._buildTraceRows(action, (tiles) => patch({ tiles }))
       case 'change-music':
         return [...this._buildMusicRows(action), ...this._systemOffRows(action)]
       case 'change-mood':
@@ -1821,18 +1828,37 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     }
     rows.push(what)
     if (action.sign === 'own') {
-      const { row, show } = pictureRow({
-        refOptions: () => this._refOptions,
-        setKey: 'spriteSetId',
-        isCarried: true,
-        fullView: this._ctx.fullView(),
-        onPick: (pick) => change((held) => setSignPicture(held, pick)),
-      })
-      show({ type: action.type, spriteSetId: action.spriteSetId, spriteId: action.spriteId })
-      rows.push(row)
+      rows.push(this._pictureOf(action, (pick) => change((held) => setSignPicture(held, pick))))
     }
     rows.push(new Adw.ActionRow({ title: _('It goes by itself after a moment'), titleLines: 0 }))
     return rows
+  }
+
+  /** "Leave a trace": what lies on the floor afterwards, and on how many tiles. */
+  private _buildTraceRows(action: LeaveTraceAction, setTiles: (tiles: number) => void): Adw.PreferencesRow[] {
+    const picture = this._pictureOf(action, ({ spriteSetId, spriteId }) =>
+      this._replaceLater(action.id, (held) => ({ ...held, spriteSetId, spriteId }) as ActionData),
+    )
+    const tiles = spinRow(_('For how many tiles'), action.tiles, TRACE_RANGE, setTiles)
+    // Translators: below the step "Leave a trace".
+    const goes = _('It lies there until the game ends. A game that is loaded begins with a clean floor.')
+    return [picture, tiles, ...this._whomItMeans(action), new Adw.ActionRow({ title: goes, titleLines: 0 })]
+  }
+
+  /** The row with the picture of the game a step shows. */
+  private _pictureOf(
+    { type, spriteSetId, spriteId }: ShowSignAction | LeaveTraceAction,
+    onPick: (pick: Picture) => void,
+  ): Adw.PreferencesRow {
+    const { row, show } = pictureRow({
+      refOptions: () => this._refOptions,
+      setKey: 'spriteSetId',
+      isCarried: true,
+      fullView: this._ctx.fullView(),
+      onPick,
+    })
+    show({ type, spriteSetId, spriteId })
+    return row
   }
 
   /** A list that belongs to no thing of its own: which thing "this" is. */
@@ -1978,6 +2004,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       return changesNothing(action, this._refOptions.sounds)
     }
     if (action.type === 'go-away') return thingProblem(action, this._placeFacts()) !== null
+    if (action.type === 'leave-trace') return !action.spriteSetId
     if (action.type === 'show-sign') return showsNoSign(action) || thingProblem(action, this._placeFacts()) !== null
     if (action.type === 'friend-join') return walkerProblem(action, this._placeFacts()) !== null
     if (action.type !== 'camera-look-at' || action.target !== 'placement' || !action.targetPlacementId) return false

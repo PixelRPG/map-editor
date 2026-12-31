@@ -2899,6 +2899,9 @@ msgstr "Für alle, die mitspielen."
 msgid "For experts"
 msgstr "Für Profis"
 
+msgid "For how many tiles"
+msgstr "Auf wie vielen Kacheln"
+
 msgid "For sale"
 msgstr "Zu verkaufen"
 
@@ -3592,6 +3595,10 @@ msgstr "Sie ist noch da, und nichts darauf wurde geändert. Deine anderen Karten
 msgid "It leads nowhere yet. Choose a map."
 msgstr "Da geht es noch nirgendwohin. Wähle eine Karte."
 
+#. Translators: below the step "Leave a trace".
+msgid "It lies there until the game ends. A game that is loaded begins with a clean floor."
+msgstr "Sie liegt da, bis das Spiel endet. Ein geladenes Spiel beginnt mit sauberem Boden."
+
 msgid "It looks the wrong way"
 msgstr "Sie schaut falsch herum"
 
@@ -3803,6 +3810,16 @@ msgstr "Führt zu %s"
 
 msgid "Leave"
 msgstr "Verlassen"
+
+#. Translators: an action: whoever set it off leaves footprints, or another picture, where they walk.
+msgid "Leave a trace"
+msgstr "Eine Spur hinterlassen"
+
+#, javascript-format
+msgid "Leave a trace for %d tile"
+msgid_plural "Leave a trace for %d tiles"
+msgstr[0] "Eine Spur auf %d Kachel hinterlassen"
+msgstr[1] "Eine Spur auf %d Kacheln hinterlassen"
 
 msgid "Leave out"
 msgstr "Weglassen"
@@ -9071,6 +9088,9 @@ msgstr "die Spielfigur"
 #, javascript-format
 msgid "today, %s"
 msgstr "heute, %s"
+
+msgid "trace footprint footstep shoes mud flour wet snow floor"
+msgstr "spur fußspur fußabdruck abdruck schuhe matsch mehl nass schnee boden"
 
 msgid "very dark"
 msgstr "sehr dunkel"

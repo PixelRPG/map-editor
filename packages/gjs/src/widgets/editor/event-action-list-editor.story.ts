@@ -103,6 +103,11 @@ const SAMPLE_ACTIONS: Record<string, ActionData[]> = {
     { id: 'sign-3', type: 'show-sign', target: 'player', sign: 'own', spriteSetId: 'gone', spriteId: 3 },
     { id: 'sign-4', type: 'show-sign', target: 'placement', targetPlacementId: 'gone', sign: 'own' },
   ],
+  // What somebody leaves on the floor: a picture that is gone, and none picked yet.
+  traces: [
+    { id: 'trace-1', type: 'leave-trace', spriteSetId: 'gone', spriteId: 3, tiles: 8 },
+    { id: 'trace-2', type: 'leave-trace', tiles: 1 },
+  ],
   // What plays and what light there is: chosen, none, the map's own, and nothing picked yet.
   mood: [
     { id: 'music-1', type: 'change-music', to: 'sound', soundId: 'forest' },
@@ -182,6 +187,7 @@ export class EventActionListEditorStory extends StoryWidget {
             { value: 'blocks', label: 'Blocks (if + repeat + routine + stop)' },
             { value: 'deep', label: 'Three deep (open If, Repeat, Ask)' },
             { value: 'gone', label: 'Somebody goes away' },
+            { value: 'traces', label: 'Leave a trace (picture, none picked)' },
             { value: 'signs', label: 'Over a head (heart, bubble, own picture, none picked)' },
             { value: 'ending', label: 'Ending (with a step behind it)' },
             { value: 'empty', label: 'Empty (no actions)' },

@@ -26,6 +26,7 @@ export const STEP_MEANS: Readonly<Record<ActionData['type'], Meant | null>> = {
   teleport: null,
   'play-sfx': null,
   'show-sign': 'head',
+  'leave-trace': 'starter',
   'change-music': null,
   'change-mood': null,
   wait: null,

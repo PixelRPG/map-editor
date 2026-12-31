@@ -46,6 +46,11 @@ interface Row {
  * first one has two pears and the second one has one.
  */
 const STEPS: Readonly<Record<Kind, Row>> = {
+  'leave-trace': {
+    means: 'the starter',
+    list: [{ type: 'leave-trace', spriteSetId: 'floor', spriteId: 1, tiles: 3 }],
+    changes: ['a trace of number 2'],
+  },
   'show-text': {
     means: 'everybody sees it, the turn reads on',
     list: [{ type: 'show-text', text: 'Hello' }],
@@ -275,6 +280,9 @@ async function played(
   }
   events.on(EngineEvent.SIGN_REQUESTED, ({ who, sign }) => {
     said.add(`a ${sign} over number ${'playerId' in who && who.playerId === TWO ? 2 : 1}`)
+  })
+  events.on(EngineEvent.TRACE_REQUESTED, ({ playerId }) => {
+    said.add(`a trace of number ${playerId === TWO ? 2 : 1}`)
   })
   const now = () => {
     const save = SessionState.get(game.scene(), GameSaveStateComponent)?.record

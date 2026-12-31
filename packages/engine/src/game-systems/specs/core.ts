@@ -22,6 +22,8 @@ import { LeftThingsSystem } from '../../systems/left-things.system.ts'
 import { GatherHeroesSystem } from '../../systems/gather-heroes.system.ts'
 import { HudSystem } from '../../systems/hud.system.ts'
 import { HeadSignSystem } from '../../systems/head-sign.system.ts'
+import { LeaveTraceSystem } from '../../systems/leave-trace.system.ts'
+import { TraceSystem } from '../../systems/trace.system.ts'
 import { HeroMarkSystem } from '../../systems/hero-mark.system.ts'
 import { InputSystem } from '../../systems/input.system.ts'
 import { LookUpSystem } from '../../systems/look-up.system.ts'
@@ -96,6 +98,7 @@ export const coreGameSystem: GameSystemSpec = {
       'teleport',
       'wait',
       'show-sign',
+      'leave-trace',
       'camera-look-at',
       'move-route',
       'go-away',
@@ -172,6 +175,8 @@ export const coreGameSystem: GameSystemSpec = {
     new DepthSortSystem(ctx.mapResource),
     // Here and not beside those who use it: a figure has one place to draw from, whatever is switched on.
     new FigureLayersSystem(),
+    // Before the triggers: whoever steps out of the flour leaves the first trace on the tile after it.
+    new LeaveTraceSystem(ctx.events, ctx.mapResource),
     new TriggerSystem(ctx.events, ctx.mapResource),
     new EventActionSystem(
       ctx.events,
@@ -201,6 +206,7 @@ export const coreGameSystem: GameSystemSpec = {
     // rather than an event, so no ordering agreement is needed between them.
     new FlagSystem(ctx.events, ctx.flags),
     new WalkOnTileSystem(ctx.mapResource, ctx.events),
+    new TraceSystem(ctx),
     // Lower priority like the drawer after it, so it names what this frame left in reach.
     new ActionPromptSystem(ctx.events, ctx.languages, ctx.locale, ctx.mapIds, ctx.localPlayerId),
     // Here because any system may declare a slot and `core` is the one that is

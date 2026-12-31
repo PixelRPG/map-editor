@@ -60,6 +60,7 @@ const whole = {
   atMs: 1234.5,
   record: initialSaveRecord([]),
   playing: 2,
+  traces: [{ tileX: 3, tileY: 4, picture: { spriteSetId: 'floor', spriteId: 1 } }],
   cast: {
     away: [1],
     others: [
@@ -117,9 +118,9 @@ export default async () => {
       expect(packPlace(still)).toStrictEqual([0, 80, 80])
       expect(placesIn(over(packPlaces(places)))).toStrictEqual(places)
       expect(wholeIn(over({ ...whole, places: packPlaces(places) }))).toStrictEqual({ ...whole, places })
-      const { scene, atMs, cast, view, open: said } = whole
-      const step = { scene, atMs, playing: 3, cast, view, said, places: packPlaces(places) }
-      expect(stepIn(over(step))).toStrictEqual({ scene, atMs, playing: 3, cast, view, said, places })
+      const { scene, atMs, traces, cast, view, open: said } = whole
+      const step = { scene, atMs, playing: 3, traces, cast, view, said, places: packPlaces(places) }
+      expect(stepIn(over(step))).toStrictEqual({ scene, atMs, playing: 3, traces, cast, view, said, places })
       expect(stepIn(over({ scene, atMs }))).toStrictEqual({ scene, atMs })
       expect(readyIn({ scene: 3 })).toStrictEqual({ scene: 3 })
       const reply = { scene: 3, number: 4 }

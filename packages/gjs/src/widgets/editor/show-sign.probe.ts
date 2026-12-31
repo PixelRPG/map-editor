@@ -13,7 +13,7 @@ function* within(widget: Gtk.Widget): Generator<Gtk.Widget> {
   for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) yield* within(child)
 }
 
-/** One "Show something over a head" in a window, as a phone shows it. */
+/** One "Show something over a head", or another step `fields` say, in a window, as a phone shows it. */
 export function openSign(fields: object) {
   Adw.init()
   const editor = new EventActionListEditor()
@@ -46,6 +46,11 @@ export function openSign(fields: object) {
       const at = Array.from({ length: labels.get_n_items() }, (_, i) => labels.get_string(i)).indexOf(label)
       const before = stored
       combo.set_selected(at)
+      await until(() => stored !== before)
+    },
+    async count(title: string, value: number) {
+      const before = stored
+      ;(row(title) as Adw.SpinRow).value = value
       await until(() => stored !== before)
     },
     /** Tap the row; whether the pictures of the game open. */

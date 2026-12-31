@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Two shoe prints on their way up, the left one behind: sole and heel each.
+     Marks the step that leaves a trace on the floor. -->
+<svg xmlns="http://www.w3.org/2000/svg" height="16px" width="16px" viewBox="0 0 16 16">
+  <path fill="#222222" d="M 4.5 5 C 6.2 5 7 6.4 7 8 C 7 9.2 6.6 10 6.4 11 H 2.6 C 2.4 10 2 9.2 2 8 C 2 6.4 2.8 5 4.5 5 Z M 2.8 12 H 6.2 V 13.3 A 1.7 1.7 0 0 1 2.8 13.3 Z M 11.5 1 C 13.2 1 14 2.4 14 4 C 14 5.2 13.6 6 13.4 7 H 9.6 C 9.4 6 9 5.2 9 4 C 9 2.4 9.8 1 11.5 1 Z M 9.8 8 H 13.2 V 9.3 A 1.7 1.7 0 0 1 9.8 9.3 Z"/>
+</svg>
