@@ -11,7 +11,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { depthSpan, depthZ } from '../services/depth-sort.ts'
 import { holePicture } from '../services/hole-picture.ts'
 import { isThere } from '../services/presence.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import type { SpriteRef } from '../types/MenuPage.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -69,7 +69,7 @@ export class LeftBehindSystem extends System {
   public onUpdate(): void {
     const { scene } = this
     if (!scene) return
-    if (!isRuntimeModeActive(scene)) {
+    if (!isWorldAlive(scene)) {
       this.clear()
       return
     }

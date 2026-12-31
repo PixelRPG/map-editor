@@ -1,10 +1,9 @@
 import { Actor, CollisionType, type Graphic, type Scene, System, SystemType, type World } from 'excalibur'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TraceComponent } from '../components/trace.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { depthSpan, depthZ } from '../services/depth-sort.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive, whenWorldTurns } from '../services/runtime-mode.ts'
 import type { Trace } from '../services/traces.ts'
 import type { Facing, SpriteRef } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -45,8 +44,8 @@ export class TraceSystem extends System {
     this.scene = scene
     // The editor steps none of this: when the run ends it has to go at once.
     this.subscriptions.add(
-      SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
-        if (!running) this.show(NOTHING)
+      whenWorldTurns(scene, (isAlive) => {
+        if (!isAlive) this.show(NOTHING)
       }),
     )
   }
@@ -61,7 +60,7 @@ export class TraceSystem extends System {
     const { scene } = this
     if (!scene) return
     const store = SessionState.get(scene, GameSaveStateComponent)
-    const lying = store && isRuntimeModeActive(scene) ? store.traces.lying : NOTHING
+    const lying = store && isWorldAlive(scene) ? store.traces.lying : NOTHING
     if (lying !== this.seen) this.show(lying)
   }
 

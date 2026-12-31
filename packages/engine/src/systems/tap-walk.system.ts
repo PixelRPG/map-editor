@@ -22,7 +22,6 @@ import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { NpcWalkComponent } from '../components/npc-walk.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { type TapTarget, TapWalkComponent } from '../components/tap-walk.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
@@ -37,7 +36,7 @@ import { isPlayerBusy } from '../services/player-busy.ts'
 import { whoGoes } from '../services/door-taken.ts'
 import { areHandsTaken, whenMenuOverRunTurns } from '../services/menu-state.ts'
 import { actionWord } from '../services/action-word.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isPlayedHere, whenPlayTurns } from '../services/runtime-mode.ts'
 import { deedOf, tappedThing, tileOf } from '../services/tapped-thing.ts'
 import { doorTiles, planTapWay } from '../services/tap-way.ts'
 import { adjacentTile } from '../services/trigger-at.ts'
@@ -140,7 +139,7 @@ export class TapWalkSystem extends System {
       this.events.on(EngineEvent.SAVE_LOADED, end),
       SessionState.subscribe(scene, PausedComponent, end),
       whenMenuOverRunTurns(scene, end),
-      SessionState.subscribe(scene, RuntimeModeComponent, () => {
+      whenPlayTurns(scene, () => {
         end()
         this.clearMarks(scene)
       }),
@@ -193,7 +192,7 @@ export class TapWalkSystem extends System {
   // ── a tap ─────────────────────────────────────────────────────────
 
   private tap(scene: Scene, screenPos: { x: number; y: number }): void {
-    if (!isRuntimeModeActive(scene) || areHandsTaken(scene) || isPlayerBusy(scene)) return
+    if (!isPlayedHere(scene) || areHandsTaken(scene) || isPlayerBusy(scene)) return
     const hero = this.hero()
     const point = worldUnder(scene, vec(screenPos.x, screenPos.y))
     if (this.calmMs < AFTER_BUSY_MS || !hero || !point || !this.speed(hero)) return

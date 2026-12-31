@@ -13,7 +13,7 @@ import { actorFoot, type FootPoint, type TileCoord } from '../services/actor-til
 import { isWayClear } from '../services/clear-way.ts'
 import { turnFigure } from '../services/figure-picture.ts'
 import { friendLine, isSameTile } from '../services/friend-line.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
 import type { EngineEventMap } from '../types/index.ts'
 import { combatSession, facingToward, isInvulnerable } from '../utils/combat.ts'
@@ -83,7 +83,7 @@ export class FriendFightSystem extends System {
 
   public onUpdate(_elapsedMs: number): void {
     const scene = this.scene
-    if (!scene || !this.friends?.entities.length || !isRuntimeModeActive(scene)) return
+    if (!scene || !this.friends?.entities.length || !isWorldAlive(scene)) return
     const line = friendLine(this.friends.entities)
     const mayFight = !SessionState.get(scene, ControlLockComponent)
     const nowMs = combatSession(scene).nowMs

@@ -1,9 +1,9 @@
 import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SaveNewsComponent } from '../components/save-news.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { saveNewsWords } from '../services/menu-words.ts'
 import { NewsClock } from '../services/news-clock.ts'
+import { whenPlayTurns } from '../services/runtime-mode.ts'
 import { playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -45,10 +45,10 @@ export class SaveNewsSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     this.subscriptions.add(
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
+      whenPlayTurns(scene, (isPlayed) => {
         this.clock.startOver()
         setHudSlot(scene, SAVE_NEWS_SLOT, null)
-        if (mode) SessionState.set(scene, new SaveNewsComponent())
+        if (isPlayed) SessionState.set(scene, new SaveNewsComponent())
         else SessionState.unset(scene, SaveNewsComponent)
       }),
       this.events.on(EngineEvent.SAVE_WRITTEN, ({ byStep }) => {

@@ -15,7 +15,7 @@ import { heroOf, sitsOut, standingOf } from '../services/heroes.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { isPlayerBusy, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
 import { isRunPaused } from '../services/run-pause.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { seatsOf } from '../services/seats.ts'
 import { triggerAt } from '../services/trigger-at.ts'
 import { heroesInPicture } from '../services/whose-eyes.ts'
@@ -107,7 +107,7 @@ export class GatherHeroesSystem extends System {
     const heroes = heroesInPicture(scene)
     this.lineMs -= elapsedMs
     // Nobody stands idle in a scene, a text or a menu: there is nothing else to do.
-    if (heroes.length < 2 || !isRuntimeModeActive(scene) || isRunPaused(scene) || isPlayerBusy(scene)) {
+    if (heroes.length < 2 || !isWorldAlive(scene) || isRunPaused(scene) || isPlayerBusy(scene)) {
       this.lineMs = 0
       setHudSlot(scene, GATHER_SLOT, null)
       return

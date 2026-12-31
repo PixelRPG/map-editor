@@ -2,7 +2,6 @@ import { type Entity, type EventEmitter, type Scene, System, SystemType, type Wo
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { PlayerNewsComponent } from '../components/player-news.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { whose } from '../services/hero-arrival.ts'
@@ -16,6 +15,7 @@ import { NEWS_LINE_MS } from '../services/player-busy.ts'
 import { seatsOf } from '../services/seats.ts'
 import { playsElsewhere } from '../services/who-is-elsewhere.ts'
 import { nameOfHero, numberOfHero } from '../services/whose-turn.ts'
+import { isPlayedHere, whenPlayTurns } from '../services/runtime-mode.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import { type LocalizedText, playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -98,10 +98,10 @@ export class PlayerNewsSystem extends System {
         if (!looksOn(scene)) this.lookAtSeats(scene)
         this.tell(scene, [{ what: 'things', ...things }])
       }),
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
+      whenPlayTurns(scene, (isPlayed) => {
         this.clock.startOver()
         setHudSlot(scene, PLAYER_NEWS_SLOT, null)
-        if (mode) return
+        if (isPlayed) return
         toldSeats.delete(scene.engine)
         SessionState.unset(scene, PlayerNewsComponent)
       }),
@@ -116,7 +116,7 @@ export class PlayerNewsSystem extends System {
 
   public onUpdate(elapsedMs: number): void {
     const { scene } = this
-    if (!scene || !SessionState.get(scene, RuntimeModeComponent)) return
+    if (!scene || !isPlayedHere(scene)) return
     // The seats of this device say nothing about a run that another one leads.
     if (!looksOn(scene)) {
       this.lookAtSeats(scene)

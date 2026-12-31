@@ -13,7 +13,6 @@ import {
   type World,
 } from 'excalibur'
 import { HeadSignComponent } from '../components/head-sign.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { bodyOf } from '../services/body-name.ts'
 import { barPlace } from '../services/enemy-hearts.ts'
@@ -23,8 +22,8 @@ import { HudGraphic } from '../services/hud-raster.ts'
 import { inkOf } from '../services/picture-ink.ts'
 import { pixelCanvas } from '../services/pixel-picture.ts'
 import { clearGround, type SceneSurface, sceneSurface } from '../services/scene-ui.ts'
+import { whenWorldTurns } from '../services/runtime-mode.ts'
 import { EngineEvent, type EngineEventMap, type SpriteRef } from '../types/index.ts'
-import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /** Long enough to see what it is, and over before one waits for it. */
@@ -82,8 +81,8 @@ export class HeadSignSystem extends System {
         remove(body)
         body.addComponent(new HeadSignComponent(picture))
       }),
-      SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
-        if (!running) this.clear()
+      whenWorldTurns(scene, (isAlive) => {
+        if (!isAlive) this.clear()
       }),
     )
   }

@@ -14,7 +14,7 @@ import { heroOf } from '../services/heroes.ts'
 import { inkOf } from '../services/picture-ink.ts'
 import { insideOf, middleOf } from '../services/placed-picture.ts'
 import { raisedHands } from '../services/raised-hands.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { FLIES, flightMs, flownAfter } from '../services/throw-way.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/index.ts'
@@ -140,7 +140,7 @@ export class CarriedLookSystem extends System {
   public onUpdate(elapsedMs: number): void {
     const scene = this.scene
     if (!scene) return
-    if (!isRuntimeModeActive(scene)) {
+    if (!isWorldAlive(scene)) {
       this.clear()
       return
     }

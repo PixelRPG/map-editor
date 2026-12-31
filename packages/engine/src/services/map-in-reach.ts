@@ -1,7 +1,7 @@
 import type { Scene } from 'excalibur'
 import type { MapData } from '../types/data/index.ts'
 import { mapPixelRect } from './map-bounds.ts'
-import { isRuntimeModeActive } from './runtime-mode.ts'
+import { isPlayedHere } from './runtime-mode.ts'
 import type { Point2 } from './tile-geometry.ts'
 import { uncoveredView, type ViewportInset } from './viewport-inset.ts'
 
@@ -32,7 +32,7 @@ export function backIntoReach(
  */
 export function keepMapInReach(scene: Scene, mapData: MapData, inset: ViewportInset): void {
   const { resolution } = scene.engine.screen
-  if (isRuntimeModeActive(scene) || resolution.width <= 0 || resolution.height <= 0) return
+  if (isPlayedHere(scene) || resolution.width <= 0 || resolution.height <= 0) return
   const { camera } = scene
   const view = uncoveredView({ pos: camera.pos, zoom: camera.zoom, resolution, inset })
   // Where the chrome covers all of a very low window, nobody looks at the map.

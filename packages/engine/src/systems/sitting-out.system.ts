@@ -11,7 +11,6 @@ import {
 import { DoorTakenComponent } from '../components/door-taken.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -21,7 +20,7 @@ import { type ArrivalWorld, arriveAt, letGoOfTiles, rememberStanding, whose } fr
 import { placeBesideHero } from '../services/hero-places.ts'
 import type { HeroStart } from '../services/hero-start.ts'
 import { standingOf } from '../services/heroes.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive, whenWorldTurns } from '../services/runtime-mode.ts'
 import { isSceneUnderWay } from '../services/scene-under-way.ts'
 import { heartsBack, type StandingElsewhere, whoLeadsOn, whoStandsElsewhere } from '../services/sitting-out.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -78,8 +77,8 @@ export class SittingOutSystem extends System {
     this.subscriptions.add(
       () => entityAdded$.unsubscribe(begin),
       this.events.on(EngineEvent.EVERYBODY_WANTED, () => this.bringAll(scene)),
-      SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
-        if (running) return
+      whenWorldTurns(scene, (isAlive) => {
+        if (isAlive) return
         for (const hero of this.whoRests()) standUp(hero)
       }),
     )
@@ -93,7 +92,7 @@ export class SittingOutSystem extends System {
 
   public onUpdate(elapsedMs: number): void {
     const { scene } = this
-    if (!scene || !this.resting?.entities.length || !isRuntimeModeActive(scene)) return
+    if (!scene || !this.resting?.entities.length || !isWorldAlive(scene)) return
     const first = whoLeadsOn(scene)
     if (!first) {
       const elsewhere = whoStandsElsewhere(scene)

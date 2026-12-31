@@ -17,7 +17,6 @@ import { GameOverStateComponent } from '../components/game-over-state.component.
 import { HitBlinkComponent } from '../components/hit-blink.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SwingArcComponent } from '../components/swing-arc.component.ts'
 import { WeaponComponent } from '../components/weapon.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -25,6 +24,7 @@ import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { depthZ } from '../services/depth-sort.ts'
 import { drawnBackMs } from '../services/hit-step.ts'
 import { STILL_STEP, SWING_STEPS, type SwingArcGraphic, swingArcGraphic } from '../services/swing-arc.ts'
+import { whenWorldTurns } from '../services/runtime-mode.ts'
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession, facingToward, swingMs, swingReach } from '../utils/combat.ts'
@@ -106,8 +106,8 @@ export class HitEffectSystem extends System {
         if (blink) blink.startedAtMs = nowMs
         else target.addComponent(new HitBlinkComponent(nowMs))
       }),
-      SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
-        if (!running) this.clear()
+      whenWorldTurns(scene, (isAlive) => {
+        if (!isAlive) this.clear()
       }),
     )
   }

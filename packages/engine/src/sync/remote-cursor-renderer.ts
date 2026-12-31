@@ -1,13 +1,11 @@
 import { Actor, Color, type Scene, Vector } from 'excalibur'
 
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { Engine } from '../engine.ts'
 import { NameTagGraphic } from '../services/name-tag-graphic.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isPlayedHere, whenPlayTurns } from '../services/runtime-mode.ts'
 import { createSelectionRing, findPlacementActor } from '../services/selection-highlight.ts'
 import { EngineEvent } from '../types/engine-events.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
-import { SessionState } from '../utils/session-state.ts'
 import { type AwarenessManager, type AwarenessPeerState, DEFAULT_PEER_COLOR } from './awareness.ts'
 
 /**
@@ -91,7 +89,7 @@ export class RemoteCursorRenderer {
     this.stopWatchingRun()
     const scene = this.engine.excalibur?.currentScene
     this.stopWatchingRun = scene
-      ? SessionState.subscribe(scene, RuntimeModeComponent, () => {
+      ? whenPlayTurns(scene, () => {
           for (const peer of this.awareness.getPeers()) this.applyPeer(peer)
         })
       : () => {}
@@ -215,7 +213,7 @@ export class RemoteCursorRenderer {
 
 /** The friend tries the game out, or the person here does. */
 const isSomebodyPlaying = (scene: Scene, { info }: AwarenessPeerState): boolean =>
-  info.place?.playing === true || isRuntimeModeActive(scene)
+  info.place?.playing === true || isPlayedHere(scene)
 
 /**
  * Receiver-side counterpart to the sender-side debug flag in

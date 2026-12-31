@@ -23,7 +23,7 @@ import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { looksOn } from '../services/looks-on.ts'
 import { isMenuOverRun } from '../services/menu-state.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { raiseLevel, seededStats } from '../services/stats-block.ts'
 import { restingRow, somebodySitsOut } from '../services/sitting-out.ts'
 import { whoseEyes } from '../services/whose-eyes.ts'
@@ -108,7 +108,7 @@ export class StatsSystem extends System {
     this.scene = scene
     this.statsQuery = world.queryManager.createQuery([StatsComponent])
     const session = new StatsSessionComponent()
-    session.wasInRuntime = isRuntimeModeActive(scene)
+    session.wasInRuntime = isWorldAlive(scene)
     SessionState.set(scene, session)
 
     // The hero's hit points on the screen follow a hero who is swapped or removed.
@@ -206,7 +206,7 @@ export class StatsSystem extends System {
     const scene = this.scene
     if (!scene || !this.statsQuery) return
 
-    const inRuntime = isRuntimeModeActive(scene)
+    const inRuntime = isWorldAlive(scene)
     const session = SessionState.get(scene, StatsSessionComponent)
     const startingRun = inRuntime && session !== null && !session.wasInRuntime
     if (session) session.wasInRuntime = inRuntime

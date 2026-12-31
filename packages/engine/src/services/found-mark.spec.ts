@@ -5,6 +5,7 @@ import { Actor, type Engine as ExcaliburEngine, Scene } from 'excalibur'
 import { PlacementIdComponent } from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { FOUND_MARK_MS, foundMarkStrength, markFound } from './found-mark.ts'
+import { setToolsHere } from './runtime-mode.ts'
 
 export default async () => {
   await describe('the mark on a found thing', async () => {
@@ -25,6 +26,7 @@ export default async () => {
 
     await it('goes in time while the editor rests, where a frame counts for one millisecond', async () => {
       const scene = new Scene()
+      setToolsHere(scene, true)
       const thing = new Actor({ width: 16, height: 16 })
       thing.addComponent(new PlacementIdComponent('lost'))
       scene.add(thing)

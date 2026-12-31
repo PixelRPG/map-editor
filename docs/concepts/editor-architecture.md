@@ -129,8 +129,8 @@ Systems query the singleton instead of accepting state via callbacks:
 | `TileEditorSystem` | queries `ActiveTool / ActiveTile / ActiveLayer / ActiveObject` components; hands over to `ZoneEditing` while `ActiveZone` is there. It turns pointer and keys into a `TileHit` (`services/tile-hit.ts`); what a tool does with it is `TileTools` (`systems/tile-tools.ts`), a stroke `BrushStroke` (`systems/brush-stroke.ts`), a question the next tap answers `systems/tap-questions.ts` |
 | `CameraControlSystem` | direct pointer events — camera state isn't editor state |
 | `ObjectSpawnSystem` | walks placements at activate; no session state |
-| `PlayerSystem` | gates runtime behaviour on `RuntimeModeComponent`; spawn resolution prefers `SpawnOverrideComponent` per runtime-modes.md |
-| `TriggerSystem` | effects fire only in runtime because its source events come from the `RuntimeModeComponent`-gated `PlayerSystem` |
+| `PlayerSystem` | gates runtime behaviour on `isWorldAlive`; spawn resolution prefers `SpawnOverrideComponent` per runtime-modes.md |
+| `TriggerSystem` | effects fire only in runtime because its source events come from the `isWorldAlive`-gated `PlayerSystem` |
 
 New systems landing as tools / features grow:
 
@@ -281,7 +281,7 @@ While a finger draws, the canvas shows tiles that no command stands for yet (`St
 
 So undo during a stroke takes back the stroke and nothing before it, and redo after one does nothing, because a new step ends what could be redone. "Under" means that the painted cells are lifted off, the edit is made, and they are laid again. The undo of the stroke then comes back to what the peer made, and both sides end the same.
 
-`finishStroke(scene)` is called where such a thing passes anyway: `executeCommandOnScene`, `CommandHistory`, `applyRuntimeMode`, `swapInScene`, `ZoneOperations.remove` and the maker's `saveEdits()`. `TileEditorSystem` itself notices another tool, layer or brush, whoever sets it. A new way to change the map outside of these has to call it too. Spec: `systems/stroke-in-progress.spec.ts`.
+`finishStroke(scene)` is called where such a thing passes anyway: `executeCommandOnScene`, `CommandHistory`, `setToolsHere`, `swapInScene`, `ZoneOperations.remove` and the maker's `saveEdits()`. `TileEditorSystem` itself notices another tool, layer or brush, whoever sets it. A new way to change the map outside of these has to call it too. Spec: `systems/stroke-in-progress.spec.ts`.
 
 ### The engine rests while nothing moves
 

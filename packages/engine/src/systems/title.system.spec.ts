@@ -118,7 +118,7 @@ export default async () => {
     await it('steps nothing of the map, and a new game then begins as if nobody had been there', async () => {
       const game = await title()
       expect(await game.show()).toBe(true)
-      expect([game.engine.isRuntimeMode(), isRunPaused(game.scene()), game.rows()]).toStrictEqual([
+      expect([game.engine.isWorldAlive(), isRunPaused(game.scene()), game.rows()]).toStrictEqual([
         true,
         true,
         ['new-game', 'options'],

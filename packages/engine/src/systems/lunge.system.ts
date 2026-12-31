@@ -17,7 +17,6 @@ import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { type HeldThing, LungeComponent } from '../components/lunge.component.ts'
 import { OutfitComponent } from '../components/outfit.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { WeaponComponent } from '../components/weapon.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/index.ts'
@@ -25,9 +24,9 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { moveFigure, setFigureLayer } from '../services/figure-layers.ts'
 import { handAt, hitStep } from '../services/hit-step.ts'
 import { farEndOf } from '../services/picture-axis.ts'
+import { whenWorldTurns } from '../services/runtime-mode.ts'
 import { combatSession, facingToward, facingVector, swingMs } from '../utils/combat.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
-import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /** How far a hit takes the picture, in tiles: seen at a glance, and nobody seems to change their place. */
@@ -103,8 +102,8 @@ export class LungeSystem extends System {
         this.freeze()
         if (hero) this.fall(hero)
       }),
-      SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
-        if (!running) this.clear()
+      whenWorldTurns(scene, (isAlive) => {
+        if (!isAlive) this.clear()
       }),
     )
   }

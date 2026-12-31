@@ -30,7 +30,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { depthSpan } from '../services/depth-sort.ts'
 import { depthMap } from '../services/tile-cover.ts'
 import { layerById } from '../services/map-lookup.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { isHeroInTile, isSomebodyInTile } from '../services/stands-on-tile.ts'
 import type { ComponentData } from '../types/data/index.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
@@ -74,7 +74,7 @@ const UNSEEN = -1
  * event-driven, so it covers things spawned after a flag was set and
  * needs no ordering agreement with {@link FlagSystem}.
  *
- * Gated on `RuntimeModeComponent` — the editor always shows the base
+ * Gated on `isWorldAlive` — the editor always shows the base
  * composition.
  */
 export class StateSystem extends System {
@@ -132,7 +132,7 @@ export class StateSystem extends System {
   public onUpdate(_elapsed: number): void {
     const scene = this.scene
     if (!scene || !this.statesQuery) return
-    if (!isRuntimeModeActive(scene)) return
+    if (!isWorldAlive(scene)) return
 
     const store = SessionState.get(scene, GameSaveStateComponent)
     // A scene with no record reads as one at revision 0; stores count from 1.

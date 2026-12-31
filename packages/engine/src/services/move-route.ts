@@ -7,7 +7,7 @@ import { TileTransformComponent } from '../components/tile-transform.component.t
 import type { MoveStep } from '../types/data/move-route.ts'
 import { actorFootOffset, actorTile } from './actor-tile.ts'
 import { rememberHome } from './home-tile.ts'
-import { isRuntimeModeActive } from './runtime-mode.ts'
+import { isWorldAlive } from './runtime-mode.ts'
 
 export interface MoveRouteOptions {
   /** Walk through walls, things and people. The edge of the map still stops it. */
@@ -41,7 +41,7 @@ export function startMoveRoute(
   options: MoveRouteOptions = {},
 ): number | null {
   if (!(entity instanceof Actor) || entity.scene !== scene || !entity.isActive) return null
-  if (steps.length === 0 || !isRuntimeModeActive(scene)) return null
+  if (steps.length === 0 || !isWorldAlive(scene)) return null
   const speed = entity.get(MovementComponent)?.tilesPerSec ?? 0
   const size = scene.tileMaps[0]
   if (!(speed > 0) || !size) return null

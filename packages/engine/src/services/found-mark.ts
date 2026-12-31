@@ -2,7 +2,7 @@ import { Actor, Color, type ExcaliburGraphicsContext, Graphic, vec } from 'excal
 
 import { zFor } from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
-import { isRuntimeModeActive } from './runtime-mode.ts'
+import { areToolsHere } from './runtime-mode.ts'
 import { findPlacementActor } from './selection-highlight.ts'
 
 /** The frame that says "here it is" around a thing somebody was led to. Clearer than the one of a selection, and soon gone. */
@@ -76,7 +76,7 @@ export function markFound(scene: MapScene, placementId: string, isStill: boolean
   // By the clock: a frame that stands still lets the editor rest, and Excalibur counts a rest as next to nothing.
   const since = performance.now()
   mark.onPostUpdate = () => {
-    const strength = isRuntimeModeActive(scene) ? null : foundMarkStrength(performance.now() - since, isStill)
+    const strength = areToolsHere(scene) ? foundMarkStrength(performance.now() - since, isStill) : null
     if (strength === null) mark.kill()
     else {
       mark.pos = thing.pos

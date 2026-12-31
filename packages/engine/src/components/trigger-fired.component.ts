@@ -10,7 +10,6 @@ import { Component } from 'excalibur'
  * Lives separately from {@link TriggerComponent} so the data
  * component stays a clean serializable shape (`on`, `once`,
  * `scriptId`) and the runtime "already fired" state is a pure
- * marker — mirrors the `EditorModeComponent` / `RuntimeModeComponent`
- * pattern.
+ * marker, as the two mode markers of a scene are.
  */
 export class TriggerFiredComponent extends Component {}

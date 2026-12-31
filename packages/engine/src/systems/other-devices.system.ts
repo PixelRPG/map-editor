@@ -13,7 +13,7 @@ import { DOOR_PAGE, doorPage, KNOCK_PAGE, knockPage, NOT_NOW_ROW, YES_ROW } from
 import { type DoorNow, otherDevicesOf } from '../services/other-devices.ts'
 import { COME_IN_PAGE, OTHER_DEVICE_ROW } from '../services/play-along-menu.ts'
 import { isRunPaused, resumeRun } from '../services/run-pause.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import type { Knock } from '../sync/door-questions.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -71,7 +71,7 @@ export class OtherDevicesSystem extends System {
   public onUpdate(): void {
     const { scene } = this
     const way = scene && otherDevicesOf(scene.engine)
-    if (!scene || !way || !isRuntimeModeActive(scene)) return
+    if (!scene || !way || !isWorldAlive(scene)) return
     if (way.now !== this.shown) {
       this.shown = way.now
       this.waitAnew()

@@ -289,6 +289,6 @@ Unchanged in principle, restated for the new shapes: entity definitions, appeara
 
 - [`object-system.md`](object-system.md) — describes what this sits on; placements/overrides/tiles/z-order/systems/bus carry over verbatim (its historical composition sections were pruned once Phase B landed).
 - [`editor-architecture.md`](editor-architecture.md) — ECS-as-model; generated inspectors and definition editing are views over the same world.
-- [`runtime-modes.md`](runtime-modes.md) — trigger/state/script effects only run in runtime mode (today indirectly, via the `RuntimeModeComponent`-gated `PlayerSystem` events — see that doc's gating note).
+- [`runtime-modes.md`](runtime-modes.md) — trigger/state/script effects only run in runtime mode (today indirectly, via the `isWorldAlive`-gated `PlayerSystem` events — see that doc's gating note).
 - [`game-systems.md`](game-systems.md) — who OWNS each component spec, which of them a project may use, and the flag store + state runtime this doc's Phase D describes.
 - [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md) — op channels + transport constraints for every shape above.

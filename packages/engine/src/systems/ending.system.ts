@@ -18,7 +18,7 @@ import { MENU_WORDS } from '../services/menu-words.ts'
 import { canLeaveRun, leaveRun, RunHome, runHome } from '../services/run-home.ts'
 import { holdEndedRun, RUN_OVER_QUIET_MS } from '../services/run-over.ts'
 import { NEWS_READ_MS } from '../services/player-busy.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { drawTitleBackdrop, eraseTitleBackdrop, type TitleBackdrop } from '../services/title-backdrop.ts'
 import { CREDITS_ROW, TITLE_PAGE } from '../services/title-menu.ts'
 import type { CreditEntry } from '../types/data/CreditEntry.ts'
@@ -72,7 +72,7 @@ export class EndingSystem extends System {
     this.scene = scene
     this.subscriptions.add(
       this.events.on(EngineEvent.ENDING_REACHED, ({ text }) => {
-        if (!isRuntimeModeActive(scene) || SessionState.get(scene, GameOverStateComponent)) return
+        if (!isWorldAlive(scene) || SessionState.get(scene, GameOverStateComponent)) return
         SessionState.set(scene, new GameOverStateComponent({ text }))
       }),
       SessionState.subscribe(scene, GameOverStateComponent, (over) => {

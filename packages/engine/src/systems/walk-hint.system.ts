@@ -5,12 +5,11 @@ import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import type { HudLine } from '../components/hud-state.component.ts'
 import { LearnedComponent } from '../components/learned.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
 import { playerOptions } from '../services/player-options.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isPlayedHere, whenPlayTurns } from '../services/runtime-mode.ts'
 import { seatsOf } from '../services/seats.ts'
 import { WALK_HINT_SLOT } from '../services/walk-hint.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
@@ -89,9 +88,9 @@ export class WalkHintSystem extends System {
         // Whoever plays beside them says nothing about the person this device belongs to.
         if (player.isFirst && !this.isKnown(scene, player)) playerOptions(scene.engine).set({ [knownAs(player)]: true })
       }),
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
+      whenPlayTurns(scene, (isPlayed) => {
         this.steps.clear()
-        if (!mode) SessionState.unset(scene, LearnedComponent)
+        if (!isPlayed) SessionState.unset(scene, LearnedComponent)
       }),
     )
   }
@@ -105,7 +104,7 @@ export class WalkHintSystem extends System {
   public onUpdate(_elapsedMs: number): void {
     const { scene } = this
     if (!scene) return
-    if (isRuntimeModeActive(scene)) this.forgetWhoLeft(scene)
+    if (isPlayedHere(scene)) this.forgetWhoLeft(scene)
     const player = this.whomToTell(scene)
     this.told = player?.number === undefined ? null : player.playerId
     // It speaks of the hero, so it keeps off them: this is the first picture of a game.
@@ -114,7 +113,7 @@ export class WalkHintSystem extends System {
   }
 
   private whomToTell(scene: Scene): HintedPlayer | null {
-    if (!isRuntimeModeActive(scene) || isPlayerBusy(scene)) return null
+    if (!isPlayedHere(scene) || isPlayerBusy(scene)) return null
     const wanting = this.players(scene).filter(
       (player) => !this.isKnown(scene, player) && player.hero.has(MovementComponent) && !sitsOut(player.hero),
     )

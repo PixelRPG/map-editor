@@ -9,7 +9,7 @@ import { forgetCompany, isForSeveral, noteCompany } from '../services/play-along
 import { noteSeats } from '../services/keyboard-seen.ts'
 import { RunHome, setRunHome } from '../services/run-home.ts'
 import { isRunPaused } from '../services/run-pause.ts'
-import { applyRuntimeMode, isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive, setToolsHere, setWorldAlive } from '../services/runtime-mode.ts'
 import { SaveLoadFailure } from '../services/save-load.ts'
 import type { SaveSlotId, SaveStore } from '../services/save-store.ts'
 import { wakePauseButton } from '../services/scene-touch.ts'
@@ -54,7 +54,7 @@ export interface RunControlHost {
 /**
  * Begins and ends a run: from the editor, as a new game, from the title page
  * or from a save, and as the player asks for it in a menu. {@link ProjectLoader}
- * brings the map a run needs, `applyRuntimeMode` turns the scene.
+ * brings the map a run needs, `setWorldAlive` and `setToolsHere` turn the scene.
  */
 export class RunControl {
   private atRunEnd?: Array<() => void>
@@ -206,7 +206,10 @@ export class RunControl {
     // Sound lives only as long as a run: a run builds it, ending the run closes it.
     if (!active) void this.host.loader.disposeAudio()
     else if (!isSilent) void this.host.loader.loadAudio()
-    applyRuntimeMode(scene, active)
+    // Play and Stop turn both: the tools go before the world begins and come after it has ended.
+    if (active) setToolsHere(scene, false)
+    setWorldAlive(scene, active)
+    if (!active) setToolsHere(scene, true)
     refreshWallOverlayFor(scene)
     if (active) wakePauseButton(this.host.excalibur)
     // What was edited while the run was on waited until here.
@@ -239,6 +242,6 @@ export class RunControl {
 
   private isOn(): boolean {
     const scene = this.host.activeScene()
-    return scene !== null && isRuntimeModeActive(scene)
+    return scene !== null && isWorldAlive(scene)
   }
 }

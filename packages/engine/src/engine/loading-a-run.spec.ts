@@ -184,7 +184,7 @@ export default async () => {
       game.engine.setRuntimeMode(false)
       await game.engine.loadMap('cave')
       expect(await game.engine.loadSave(file)).toBe(null)
-      expect([game.engine.isRuntimeMode(), game.engine.currentMapId]).toStrictEqual([true, 'room'])
+      expect([game.engine.isWorldAlive(), game.engine.currentMapId]).toStrictEqual([true, 'room'])
       game.frame(3)
       expect(game.engine.getRuntimeSnapshot()?.hp?.hp).toBe(3)
 
@@ -384,7 +384,7 @@ export default async () => {
         game.answers.length = 0
         expect(await game.engine.loadSave(changed)).toBe(reason)
         expect(game.answers).toStrictEqual([`not loaded ${reason}`])
-        expect([game.scene() === scene, game.engine.isRuntimeMode(), game.counted()]).toStrictEqual([true, true, 5])
+        expect([game.scene() === scene, game.engine.isWorldAlive(), game.counted()]).toStrictEqual([true, true, 5])
       }
       await tries({ ...file, projectId: 'another' }, SaveLoadFailure.OtherGame)
       game.engine.setGuest(true)
@@ -519,7 +519,7 @@ export default async () => {
       const anew = game.engine.newGame()
       game.engine.setRuntimeMode(false)
       expect([await load, await anew]).toStrictEqual([SaveLoadFailure.Stopped, false])
-      expect(game.engine.isRuntimeMode()).toBe(false)
+      expect(game.engine.isWorldAlive()).toBe(false)
     })
   })
 
@@ -619,7 +619,7 @@ export default async () => {
       expect(await game.engine.newGame()).toBe(true)
       game.frame(3)
       expect(game.stands().slice(0, 3)).toStrictEqual(['room', 2, 0])
-      expect(game.engine.isRuntimeMode()).toBe(true)
+      expect(game.engine.isWorldAlive()).toBe(true)
       await game.door('cave')
       await game.engine.newGame('cave')
       game.frame(3)
@@ -640,7 +640,7 @@ export default async () => {
       const game = await play()
       game.engine.setRuntimeMode(false)
       expect(await game.engine.newGame('cave')).toBe(true)
-      expect([game.engine.isRuntimeMode(), game.engine.currentMapId]).toStrictEqual([true, 'cave'])
+      expect([game.engine.isWorldAlive(), game.engine.currentMapId]).toStrictEqual([true, 'cave'])
       expect(SessionState.get(new Scene(), GameSaveStateComponent)).toBe(null)
     })
   })

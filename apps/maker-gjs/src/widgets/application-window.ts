@@ -634,7 +634,7 @@ export class ApplicationWindow
     here: () => ({
       view: this._router.currentView,
       mapId: this._scenes.currentSceneId,
-      isPlaying: this._engineCtl.engine?.isRuntimeMode() ?? false,
+      isPlaying: this._engineCtl.engine?.isPlayedHere() ?? false,
       itemId: this._library_view.activeItemId,
     }),
     participants: () => this._collabPresenceCtl.getParticipants(),
@@ -1917,7 +1917,7 @@ export class ApplicationWindow
       const words = isLast ? _("All done! Now it's your turn.") : _('Well done!')
       // Reading the sign opens the text box a moment later: this waits until it closes.
       if (step === 'read-sign') this._toasts.showAfterTextBox(words)
-      else if (this._engineCtl.engine?.isRuntimeMode()) this._toasts.showRunToast(words)
+      else if (this._engineCtl.engine?.isPlayedHere()) this._toasts.showRunToast(words)
       else this._toasts.showToast(words)
       // The engine may be in the middle of a frame.
       GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
@@ -4807,7 +4807,7 @@ export class ApplicationWindow
       zoom: engine?.getCameraZoom() ?? null,
       canUndo: engine?.canUndo() ?? false,
       canRedo: engine?.canRedo() ?? false,
-      isPlaying: ex?.isRuntimeMode() ?? false,
+      isPlaying: ex?.isPlayedHere() ?? false,
       runtime: ex?.getRuntimeSnapshot() ?? null,
       selectedPlacements: engine?.getSelectedPlacements() ?? [],
       inspectorShown: this._scene_editor_view.showInspector,

@@ -9,7 +9,6 @@ import {
   type System,
 } from 'excalibur'
 import {
-  EditorModeComponent,
   EditorViewModeComponent,
   GameSaveStateComponent,
   heldViewOf,
@@ -41,7 +40,7 @@ import { placementById } from '../services/map-lookup.ts'
 import type { HeroFigure } from '../services/player-character.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { isThere } from '../services/presence.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive, setToolsHere } from '../services/runtime-mode.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import { isPutAway } from '../services/scene-life.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
@@ -201,10 +200,9 @@ export interface MapSceneOptions {
  * entity exists in the world before the player queries for it.
  *
  * Session-state: each scene gets its own session-singleton entity
- * via `SessionState.ensure(this)` plus an `EditorModeComponent`
- * marker by default. The maker toggles `EditorModeComponent` ↔
- * `RuntimeModeComponent` via `Engine.setRuntimeMode()` to switch
- * between edit and playtest. See `docs/concepts/runtime-modes.md`,
+ * via `SessionState.ensure(this)`, and begins with the tools and a
+ * world that stands still. `Engine.setRuntimeMode()` turns both to
+ * switch between edit and playtest. See `docs/concepts/runtime-modes.md`,
  * `docs/concepts/editor-architecture.md` and
  * `docs/concepts/game-systems.md`.
  */
@@ -256,11 +254,9 @@ export class MapScene extends Scene {
     }
     this.addGameSystems()
 
-    // Bootstrap the session-singleton + default to editor mode.
-    // Hosts that want to start in pure runtime (Full Run window) can
-    // call `SessionState.unset(scene, EditorModeComponent)` and add a
-    // `RuntimeModeComponent` right after construction.
-    SessionState.set(this, new EditorModeComponent())
+    // A map begins with the tools and a world that stands still. The loader
+    // turns both right after construction for a map that a run comes to.
+    setToolsHere(this, true)
     // Seeded here, not by FlagSystem, so the spawn pass below already
     // reads the playthrough and never builds a thing in the wrong state.
     SessionState.set(this, new GameSaveStateComponent(options.saveRecord ?? initialSaveRecord(this.flags)))
@@ -304,13 +300,13 @@ export class MapScene extends Scene {
    * in a pause: its menu hears two short taps for two.
    */
   public override update(engine: ExcaliburEngine, elapsedMs: number): void {
-    const count = isRuntimeModeActive(this) ? stepsIn(elapsedMs) : 1
+    const count = isWorldAlive(this) ? stepsIn(elapsedMs) : 1
     const wasPaused = isRunPaused(this)
     for (let index = 0; index < count; index++) {
       enterStep(engine, index, count)
       this.step(engine, elapsedMs / count)
       // The rest of the frame belongs to nobody once a step began or ended a pause, ended the run or left the map.
-      if (isRunPaused(this) !== wasPaused || !isRuntimeModeActive(this) || isPutAway(this)) return
+      if (isRunPaused(this) !== wasPaused || !isWorldAlive(this) || isPutAway(this)) return
     }
   }
 
@@ -322,7 +318,7 @@ export class MapScene extends Scene {
     }
     super.update(engine, paused ? 0 : elapsedMs)
     this.stood = this.isInitialized
-    if (!paused && isRuntimeModeActive(this)) this.countPlayTime(elapsedMs)
+    if (!paused && isWorldAlive(this)) this.countPlayTime(elapsedMs)
   }
 
   private countPlayTime(elapsedMs: number): void {
@@ -523,7 +519,7 @@ export class MapScene extends Scene {
    * `CompanionSystem` builds them where that hero arrives.
    */
   private awayIds(): ReadonlySet<string> {
-    if (!isRuntimeModeActive(this)) return new Set()
+    if (!isWorldAlive(this)) return new Set()
     const { gameSystems = [] } = this.options
     if (!gameSystems.some(({ id }) => id === COMPANION)) return new Set()
     const map = this.mapResource.mapData
@@ -600,10 +596,10 @@ export class MapScene extends Scene {
     const def = resolvePlacementDefinition(placement, this.entityLibrary)
     if (!def) return
     const store = SessionState.get(this, GameSaveStateComponent)
-    if (isRuntimeModeActive(this) && !isThere(placement, def, store)) return
+    if (isWorldAlive(this) && !isThere(placement, def, store)) return
     const layersById = new Map(mapData.layers.map((l) => [l.id, l]))
     const entity = buildPlacementEntity(placement, def, this.mapResource, layersById, this.componentRegistry, {
-      runtime: isRuntimeModeActive(this),
+      runtime: isWorldAlive(this),
       world: store?.world,
       held: heldViewOf(store),
     })

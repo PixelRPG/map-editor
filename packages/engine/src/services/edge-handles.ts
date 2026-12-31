@@ -1,8 +1,9 @@
 import { Actor, Color, type ExcaliburGraphicsContext, Graphic, vec } from 'excalibur'
-import { ActiveToolComponent, DragIntentComponent, EditorModeComponent, zFor } from '../components/index.ts'
+import { ActiveToolComponent, DragIntentComponent, zFor } from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { mapPixelRect, type SideChange } from './map-bounds.ts'
+import { areToolsHere } from './runtime-mode.ts'
 
 /** The four handles beside the map that make it bigger or smaller. Everything is in screen pixels, whatever the zoom. */
 
@@ -22,7 +23,7 @@ const SIDES: readonly MapSide[] = ['top', 'bottom', 'left', 'right']
 /** Where the middle of each handle is in the world; `null` while nobody can take one. */
 function handlesOf(scene: MapScene): Record<MapSide, { x: number; y: number }> | null {
   const map = scene.mapResource?.mapData
-  if (!map || !SessionState.get(scene, EditorModeComponent)) return null
+  if (!map || !areToolsHere(scene)) return null
   const { left, top, width, height } = mapPixelRect(map)
   const gap = GAP / scene.camera.zoom
   return {

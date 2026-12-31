@@ -46,7 +46,7 @@ export class MapPlaces {
   }
 
   touch(): void {
-    if (!this.ctx.engine()?.isRuntimeMode() && !this.ctx.following()) this._tracker.touch()
+    if (!this.ctx.engine()?.isPlayedHere() && !this.ctx.following()) this._tracker.touch()
   }
 
   /** A run ended on `mapId`: its camera is the person's from here, as after a pan. */
@@ -110,7 +110,7 @@ export class MapPlaces {
     const mapId = engine?.currentMapId
     const view = engine?.getCameraView()
     if (!engine || !mapId || !view || !this._projectPath) return
-    const borrowed = engine.isRuntimeMode() || this.ctx.following()
+    const borrowed = engine.isPlayedHere() || this.ctx.following()
     const place = this._tracker.sample(mapId, view, this.ctx.activeLayerId(), borrowed)
     // The open project may already be another one than the engine's.
     if (!place || this._projectPath !== this.ctx.projectPath()) return

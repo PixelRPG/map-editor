@@ -1,9 +1,9 @@
 import type { Scene } from 'excalibur'
 import { GameOverStateComponent } from '../components/game-over-state.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { closeMenu } from './menu-state.ts'
+import { whenWorldTurns } from './runtime-mode.ts'
 
 /** So long the player sees what happened, and a press that was meant for the game goes nowhere. */
 export const RUN_OVER_QUIET_MS = 700
@@ -25,8 +25,8 @@ export function holdEndedRun(scene: Scene): void {
  */
 export function whenRunIsOver(scene: Scene, end: () => void): () => void {
   const releases = [
-    SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-      if (!mode) end()
+    whenWorldTurns(scene, (isAlive) => {
+      if (!isAlive) end()
     }),
     SessionState.subscribe(scene, GameOverStateComponent, (over) => {
       if (over) end()

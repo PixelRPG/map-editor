@@ -14,19 +14,17 @@ import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { NpcWalkComponent } from '../components/npc-walk.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { moveAside } from '../services/carrying.ts'
 import { standFigure, turnFigure, walkFigure } from '../services/figure-picture.ts'
 import { rememberHome } from '../services/home-tile.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isWorldAlive, whenWorldTurns } from '../services/runtime-mode.ts'
 import { isTileOpen, isWaterToSwim, keepsAshore } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { DIR_DX, DIR_DY, directionToward, FACING_OF, hashString, mixStep, stepToward } from '../utils/npc-walk.ts'
-import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 type WalkerQuery = Query<typeof NpcRouteComponent | typeof MovementComponent>
@@ -134,8 +132,8 @@ export class NpcMovementSystem extends System {
     this.subscriptions.add(
       // Heard rather than polled: a restart leaves and re-enters the run within
       // one tick, and has to begin with everyone in their place too.
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-        if (!mode) this.sendHome()
+      whenWorldTurns(scene, (isAlive) => {
+        if (!isAlive) this.sendHome()
       }),
       this.events.on(EngineEvent.MOVE_ROUTE_FINISHED, ({ entityId }) => {
         const entity = world.entityManager.getById(entityId)
@@ -157,7 +155,7 @@ export class NpcMovementSystem extends System {
     const scene = this.scene
     const walkers = this.walkers
     if (!scene || !walkers) return
-    if (!isRuntimeModeActive(scene)) return
+    if (!isWorldAlive(scene)) return
     this.lookAround(scene)
 
     for (const entity of walkers.entities) {

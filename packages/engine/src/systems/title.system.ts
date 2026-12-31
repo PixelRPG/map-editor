@@ -1,5 +1,4 @@
 import { type EventEmitter, ImageSource, Logger, type Scene, System, SystemType, type World } from 'excalibur'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TitleStateComponent } from '../components/title-state.component.ts'
 import { beginAnewPage } from '../services/game-over-menu.ts'
 import { canQuit } from '../services/host-quit.ts'
@@ -8,6 +7,7 @@ import type { SaveHost } from '../services/save-store.ts'
 import type { GameWithOptions } from '../services/scene-options.ts'
 import { drawTitleBackdrop, eraseTitleBackdrop, type TitleBackdrop } from '../services/title-backdrop.ts'
 import { NEW_GAME_ROW, TITLE_PAGE, titlePage } from '../services/title-menu.ts'
+import { whenWorldTurns } from '../services/runtime-mode.ts'
 import type { CreditEntry } from '../types/data/CreditEntry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { toFetchUrl } from '../utils/file.ts'
@@ -69,8 +69,8 @@ export class TitleSystem extends System {
         this.close()
         if (title) this.open(title)
       }),
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-        if (!mode) SessionState.unset(scene, TitleStateComponent)
+      whenWorldTurns(scene, (isAlive) => {
+        if (!isAlive) SessionState.unset(scene, TitleStateComponent)
       }),
       ...this.page.listen(),
     )

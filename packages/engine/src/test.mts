@@ -148,6 +148,7 @@ import playCameraStrategySuite from './runtime/play-camera.strategy.spec.js'
 import agentMapDataSuite from './services/agent-map-data.spec.js'
 import assistantPresenceSuite from './services/assistant-presence.spec.js'
 import collisionModeSuite from './services/collision-mode.spec.js'
+import runtimeModeSuite from './services/runtime-mode.spec.js'
 import collisionRegionsSuite from './services/collision-regions.spec.js'
 import dragRouterSuite from './services/drag-router.spec.js'
 import editFlashSuite from './services/edit-flash.spec.js'
@@ -820,6 +821,7 @@ const PARTS = {
     stageWordsSuite,
     commandHistorySuite,
     collisionModeSuite,
+    runtimeModeSuite,
     editorSessionSuite,
     screenCoordinatesSuite,
     layerFlagCommandSuite,

@@ -19,7 +19,6 @@ import { HudStateComponent } from '../components/hud-state.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { type StickHold, TouchControlsComponent } from '../components/touch-controls.component.ts'
 import { TouchInputComponent } from '../components/touch-input.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
@@ -73,6 +72,7 @@ import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { ACTION_PROMPT_SLOT } from './action-prompt.system.ts'
+import { whenPlayTurns } from '../services/runtime-mode.ts'
 
 /** Under the text box and the captions, over the game and the border around its picture (990). */
 const Z = 995
@@ -209,8 +209,8 @@ export class TouchControlSystem extends System {
       SessionState.subscribe(scene, ControlLockComponent, (lock) => lock && release()),
       SessionState.subscribe(scene, PausedComponent, release),
       whenMenuOverRunTurns(scene, release),
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-        if (mode) return
+      whenPlayTurns(scene, (isPlayed) => {
+        if (isPlayed) return
         release()
         this.erase(scene)
       }),

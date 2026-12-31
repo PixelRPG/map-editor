@@ -21,7 +21,6 @@ import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { FigureLayersComponent } from '../components/figure-layers.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
 import { actionTargets, followsHero, isBusy } from '../services/action-target.ts'
@@ -31,7 +30,7 @@ import { keyboardInUse } from '../services/keyboard-seen.ts'
 import { isForABlow, readAhead } from '../services/other-button.ts'
 import type { TouchVerb } from '../services/touch-layout.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isPlayedHere, whenPlayTurns } from '../services/runtime-mode.ts'
 import { touchInUse } from '../services/scene-touch.ts'
 import { seatsOf } from '../services/seats.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
@@ -155,7 +154,7 @@ export class ActionPromptSystem extends System {
       )
     }
     this.subscriptions.add(
-      SessionState.subscribe(scene, RuntimeModeComponent, look),
+      whenPlayTurns(scene, look),
       SessionState.subscribe(scene, ControlLockComponent, look),
       this.events.on(EngineEvent.PLAYER_TILE_CHANGED, lookForMine),
       this.events.on(EngineEvent.PLAYER_FACING_CHANGED, lookForMine),
@@ -187,7 +186,7 @@ export class ActionPromptSystem extends System {
     this.seats = seats
     if (!this.stale) return
     this.stale = false
-    const isQuiet = !isRuntimeModeActive(this.scene) || SessionState.get(this.scene, ControlLockComponent) !== null
+    const isQuiet = !isPlayedHere(this.scene) || SessionState.get(this.scene, ControlLockComponent) !== null
     const players = isQuiet ? [] : this.players(this.scene)
     this.readers = this.mapResource ? players.map(({ hero }) => hero).filter((hero) => this.isBeforeWords(hero)) : []
     this.lookForBlows(this.scene)
