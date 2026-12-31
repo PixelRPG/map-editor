@@ -482,7 +482,7 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
       () => void askWhere(window, { picture: lantern, ground: null, why: 'This picture is in the game 915 times.' }),
     )
     await open('draw a figure', () => {
-      void drawFigure(parts._projectStore, window, { spriteSetId: 'people-child', name: 'Child' })
+      void drawFigure(parts._projectStore, window, { id: 'hero', spriteSetId: 'people-child', name: 'Child' })
     })
     await open('draw a hat', () => {
       const pictures = ['Front', 'Side', 'Back'].map((name) => ({ name }))

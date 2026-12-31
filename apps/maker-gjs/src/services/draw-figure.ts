@@ -1,12 +1,20 @@
 import type Gtk from '@girs/gtk-4.0'
 import { changeAlong, type PixelChange } from '@pixelrpg/drawing'
-import { type PaperStart, presentPictureDialog, type ReadWalk } from '@pixelrpg/gjs'
+import {
+  askWhere,
+  type PaperStart,
+  presentPictureDialog,
+  type ReadWalk,
+  Where,
+  type WhereQuestion,
+} from '@pixelrpg/gjs'
 
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { CutLine } from './cut-line.ts'
 import { following, inGame } from './draw-on-picture.ts'
 import { drawingAround } from './drawing-around.ts'
 import { canDrawFigure, type FigureFrame, figureWays } from './figure-ways.ts'
+import { giveOwnSheet, whoLooksLike } from './own-figure.ts'
 import type { FigurePlace } from './picture-edits.ts'
 import { seenOn } from './picture-use-words.ts'
 import type { ProjectStore } from './project-store.ts'
@@ -15,16 +23,19 @@ import { nameOfSide, nameOfStep } from './side-names.ts'
 /**
  * Let somebody draw on a figure the game has, from every side and in its steps.
  * Each stroke is in the game at once, and what is drawn on the figure that
- * stands goes along into its steps. Everybody who looks like that changes.
+ * stands goes along into its steps. Everybody who looks like that changes, so
+ * where there are several the person is asked first, and can have the one with
+ * the `id` changed alone.
  */
 export async function drawFigure(
   store: ProjectStore,
   parent: Gtk.Widget,
-  { spriteSetId, name }: { readonly spriteSetId: string; readonly name: string },
+  { id, spriteSetId: worn, name }: { readonly id: string; readonly spriteSetId: string; readonly name: string },
 ): Promise<void> {
   const { resource, pictures } = store
   const { ramps, around } = await drawingAround(store)
-  const data = resource?.spriteSets.get(spriteSetId)?.data
+  const spriteSetId = await sheetToDrawOn(store, parent, { id, spriteSetId: worn }, around.ground)
+  const data = spriteSetId && resource?.spriteSets.get(spriteSetId)?.data
   if (!data || !canDrawFigure(data) || store.resource !== resource || !parent.get_root()) return
   const ways = figureWays(data.characterAnimations ?? [], (spriteId) => pictures.read({ spriteSetId, spriteId }))
   const cut = new CutLine()
@@ -43,9 +54,8 @@ export async function drawFigure(
   })
   const [first] = papers
   if (!first?.start) return
-  const looks = listCharacterViewModels(store.data)
-  const names = looks.filter((one) => one.spriteSetId === spriteSetId).map((one) => one.name)
-  const isHero = looks.some((one) => one.isPlayer && one.spriteSetId === spriteSetId)
+  const names = whoLooksLike(store.data ?? {}, spriteSetId).map((one) => one.name)
+  const isHero = listCharacterViewModels(store.data).some((one) => one.isPlayer && one.spriteSetId === spriteSetId)
   presentPictureDialog(parent, {
     size: first.start,
     name,
@@ -57,6 +67,26 @@ export async function drawFigure(
     follow: following(store, spriteSetId),
     onDone: async () => true,
   })
+}
+
+/** The sheet of a figure, or a copy for it alone if the person wants that; `null` = nowhere, after all. */
+async function sheetToDrawOn(
+  store: ProjectStore,
+  parent: Gtk.Widget,
+  { id, spriteSetId }: { readonly id: string; readonly spriteSetId: string },
+  ground: WhereQuestion['ground'],
+): Promise<string | null> {
+  const { resource, data } = store
+  const looks = whoLooksLike(data ?? {}, spriteSetId)
+  if (!looks.some((one) => one.id !== id)) return spriteSetId
+  const sheet = resource?.spriteSets.get(spriteSetId)?.data
+  const read = (spriteId: number) => store.pictures.read({ spriteSetId, spriteId })
+  const [front] = sheet && canDrawFigure(sheet) ? figureWays(sheet.characterAnimations ?? [], read) : []
+  const picture = front && read(front.pictures[0].spriteId)
+  if (!picture || !parent.get_root()) return null
+  const where = await askWhere(parent, { picture, ground, why: seenOn(looks.map(({ name }) => name)) ?? '' })
+  if (where !== Where.Here) return where && spriteSetId
+  return store.resource === resource ? giveOwnSheet(store, id, spriteSetId) : null
 }
 
 /** The walk as it is drawn now; the sheet is read once for all of its pictures. */

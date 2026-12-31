@@ -788,6 +788,9 @@ export async function drawOnFigure() {
   await until(() => detail.get_mapped() && detail._draw_button.get_visible())
   const pencil = detail._draw_button
   pencil.emit('clicked')
+  // Two look like that, so the page asks first.
+  await until(() => window.get_visible_dialog() instanceof Adw.AlertDialog)
+  find(window.get_visible_dialog() as Adw.Dialog, isButtonWith('Everywhere'))?.emit('clicked')
   await until(() => !!find(window.get_visible_dialog() ?? window, isPage))
   settle()
   const page = find(window.get_visible_dialog() as Adw.Dialog, isPage) as PicturePage

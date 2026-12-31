@@ -239,7 +239,11 @@ The pencil on the picture of a figure in the Library opens it (`draw-figure.ts`)
 
 - **The other side has no picture of its own in the row**, unless it is really another one: then it is Left and Right.
 - **The picture before lies faintly below a step**, as it is now, so one sees what moves.
-- **Everybody with that look changes**, and "Seen on: …" below the name says who, if there are several.
+- **Everybody with that look changes**, and "Seen on: …" below the name says who. Where there are several, the person is
+  asked first: "Change it everywhere, or only here?". "Only here" gives this one a copy of the whole sheet with its name
+  (`giveOwnSheet`, `own-figure.ts`), and the page opens on that. Clothes are drawn for a look, so each item that was drawn for
+  the old one is told to look the same on the copy.
+- **"A figure like this one, but my own"** is therefore "Copy" in the menu of the figure, then the pencil and "Only here".
 - **A stroke in the top row stays on the standing picture**, where a step has no room for it. One line says so, once
   each time the page is opened.
 - **The walk plays in the view of the game** (`walk-button.ts`), with every step the game shows, and new after each
@@ -276,7 +280,7 @@ For a figure:
 - **The paper is empty, and the look that is picked lies faintly on it** (`PaperStart.guide`), from the same side. It gives
   the size and shows where head and feet go. In the small pictures it is only while
   nothing is drawn there, or nobody could tell the sides apart on a phone; it is never in the game. A copy would only be
-  recoloured; whoever wants that has the pencil on a figure that is there.
+  recoloured; whoever wants that copies a figure and takes the pencil there.
 - **Each stroke is kept beside the game** (`figure-draft.ts`), as one file for all pictures, until the figure is made. One
   for a game, whoever it will be, and one for each kind of thing. It keeps its size and how tall it is in the game
   (`worldHeight`, in a note beside the picture), also when another look is picked the next time.
