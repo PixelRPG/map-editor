@@ -1,7 +1,10 @@
 import {
   type CharacterDefinition,
+  effectiveComponentRegistry,
   type EntityDefinition,
   entityToCharacter,
+  type GameProjectData,
+  heroIds,
   isCharacterEntity,
   type SpriteSetKind,
 } from '@pixelrpg/engine'
@@ -35,6 +38,14 @@ export function listCharacterViewModels(data: CastProjectData | null): Character
     if (char) out.push(char)
   }
   return out
+}
+
+/** Whether the character `id` ever has something in the hands: only heroes do, and only where the game knows carrying. */
+export function canCarry(
+  data: Pick<GameProjectData, 'playerActorId' | 'moreHeroes' | 'gameSystems'> | null,
+  id: string,
+): boolean {
+  return data !== null && heroIds(data).has(id) && 'carriable' in effectiveComponentRegistry(data)
 }
 
 /**

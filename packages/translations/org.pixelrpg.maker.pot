@@ -7206,6 +7206,9 @@ msgstr ""
 msgid "The layer stays, %s put something on it."
 msgstr ""
 
+msgid "The left side in a mirror"
+msgstr ""
+
 msgid "The letters are hard to read on your picture"
 msgstr ""
 
@@ -7307,6 +7310,9 @@ msgid "The player picks one and it happens."
 msgstr ""
 
 msgid "The rest is fine. Say again which tiles are one picture."
+msgstr ""
+
+msgid "The right side in a mirror"
 msgstr ""
 
 msgid "The size is bigger than the picture"
@@ -8709,6 +8715,9 @@ msgstr ""
 msgid "With rocks, a torch and a door back out"
 msgstr ""
 
+msgid "With something in the hands"
+msgstr ""
+
 msgid "Without a text it says “The End”. Saved games stay as they are."
 msgstr ""
 
@@ -8918,6 +8927,9 @@ msgid "Your game is for one. Ask for something else there, or let more play unde
 msgstr ""
 
 msgid "Your game is saved"
+msgstr ""
+
+msgid "Your game works without these. Then the thing is just drawn over the head."
 msgstr ""
 
 msgid "Your games are not the same any more"

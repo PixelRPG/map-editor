@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { characterToEntity, type CharacterDefinition, type EntityDefinition } from '@pixelrpg/engine'
 
 import {
+  canCarry,
   type CastProjectData,
   listAssignableSpriteSets,
   listCharacterViewModels,
@@ -45,6 +46,20 @@ export default async () => {
           .filter((c) => c.isPlayer)
           .map((c) => c.id),
       ).toStrictEqual(['npc'])
+    })
+  })
+
+  await describe('canCarry', async () => {
+    const heroes = { playerActorId: 'hero', moreHeroes: ['hero-2'] }
+    const carrying = { ...heroes, gameSystems: { carrying: { enabled: true } } }
+
+    await it('is so for everybody a player is, where the game knows carrying', async () => {
+      expect(['hero', 'hero-2', 'baker'].map((id) => canCarry(carrying, id))).toStrictEqual([true, true, false])
+    })
+
+    await it('is so for nobody else', async () => {
+      expect(canCarry(heroes, 'hero')).toBe(false)
+      expect(canCarry(null, 'hero')).toBe(false)
     })
   })
 

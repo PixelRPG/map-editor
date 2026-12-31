@@ -1,10 +1,9 @@
 import {
-  CARRY_ANIMATIONS,
   type CharacterAnimation,
   type GameProjectData,
   type MapData,
   pngSize,
-  REQUIRED_ROLES,
+  SHOWN_ANIMATIONS,
   sameJsonValue,
   type SpriteSetData,
 } from '@pixelrpg/engine'
@@ -98,9 +97,6 @@ export interface FigureStore {
   readonly sheets: Pick<SheetEdits, 'addPictures' | 'takeOutPictures'>
   readonly pictures: Pick<PictureEdits, 'read'>
 }
-
-/** The animations the game shows by itself; any other name nobody would ever see. */
-export const SHOWN_ANIMATIONS: readonly string[] = [...REQUIRED_ROLES, ...CARRY_ANIMATIONS]
 
 /** So many pictures go in at once: three for each side of all there is, and more than anybody draws. */
 const MOST_PICTURES = 64

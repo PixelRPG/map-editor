@@ -59,6 +59,8 @@ export interface CastDetailContent {
   sheets: SpriteSetChoice[]
   /** How many characters wear the same appearance — a rename warning. */
   appearanceUsage: number
+  /** Whether they ever have something in the hands: then they can have pictures for it. */
+  canCarry: boolean
 }
 
 /**
@@ -211,7 +213,7 @@ export class CastDetailPane extends Adw.Bin {
 
   /** Render one character, replacing whatever was shown before. */
   showCharacter(content: CastDetailContent): void {
-    const { character, spriteSet, sheets, appearanceUsage } = content
+    const { character, spriteSet, sheets, appearanceUsage, canCarry } = content
     this._detail_stack.set_visible_child_name('info')
     if (character.id !== this._shownId) scrollToTop(this)
     this._shownId = character.id
@@ -224,6 +226,7 @@ export class CastDetailPane extends Adw.Bin {
     this._inspector.setCharacter(character)
     this._inspector.setSheets(sheets, character.spriteSetId)
     this._inspector.setAppearanceUsage(appearanceUsage)
+    this._matrix.canCarry = canCarry
     this._matrix.setCharacter(character, spriteSet)
   }
 

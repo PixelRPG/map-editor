@@ -34,7 +34,7 @@ import { loadStarterPacks } from './starter-pack-catalog.ts'
 import { bringPack } from './thing-pictures.ts'
 import type { NewFigureAnswers } from '../widgets/cast/new-figure-dialog.ts'
 import { PreviewCache } from './cast-controller-preview-cache.ts'
-import { listAssignableSpriteSets, listCharacterViewModels } from './cast-controller-view-model.ts'
+import { canCarry, listAssignableSpriteSets, listCharacterViewModels } from './cast-controller-view-model.ts'
 import {
   deleteEntity,
   type AnimationChange,
@@ -239,6 +239,7 @@ export class CastController {
     // The project's EFFECTIVE registry — a component whose game system is
     // off is not offered in the disclosure's Add menu.
     getComponentRegistry: () => this.store.componentRegistry(),
+    canCarry: (id: string) => canCarry(this.store.data, id),
     setSpeed: (id: string, tilesPerSec: number) => {
       this._mutate(id, (c) => {
         c.speedTilesPerSec = tilesPerSec

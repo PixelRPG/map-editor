@@ -46,6 +46,17 @@ export default async () => {
       expect(probe.runDialog(undefined, []).saved).toBeNull()
     })
 
+    await it('asks for no name where the game knows one, and gives that name to no other', async () => {
+      const carrying = probe.runDialog({ id: 'carry-down', frames: [] }, [{ pick: 3, as: 'add' }])
+      expect([carrying.title, carrying.nameShown, carrying.saved?.id]).toStrictEqual([
+        'Carry down',
+        false,
+        'carry-down',
+      ])
+      const own = probe.runDialog(undefined, [{ pick: 3, as: 'add' }], { name: 'carry-down' })
+      expect([own.nameShown, own.saved?.id]).toStrictEqual([true, 'carry-down 2'])
+    })
+
     await it('takes everything back with Undo', async () => {
       expect(probe.runDialog(walk(), ['remove', 'copy', 'later', 'undo', 'undo', 'undo']).saved).toBeNull()
     })

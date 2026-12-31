@@ -5,10 +5,12 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import {
+  CARRY_ANIMATIONS,
   type CharacterAnimation,
   type CharacterDefinition,
   type MirrorSide,
   REQUIRED_ROLES,
+  SHOWN_ANIMATIONS,
   sidesToMirror,
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
@@ -26,11 +28,14 @@ import {
   cellTapIntent,
   GRID_SPACING,
   gridFits,
+  mirroredSide,
 } from './animation-cell.model.ts'
 import { framePaintable } from './frame-paintable.ts'
 
-/** Actions (rows) and directions (columns) parsed out of the `<state>-<direction>` role ids. */
+/** Actions (rows) and directions (columns) of the `<state>-<direction>` ids, for the usual pictures and with a thing in the hands. */
 const ACTIONS = ['idle', 'walk'] as const
+const CARRY_ACTIONS = ['carry', 'carry-walk'] as const
+type Action = (typeof ACTIONS)[number] | (typeof CARRY_ACTIONS)[number]
 const DIRECTIONS: { id: string; glyph: string; label: () => string }[] = [
   { id: 'up', glyph: '↑', label: () => _('Up') },
   { id: 'down', glyph: '↓', label: () => _('Down') },
@@ -61,6 +66,29 @@ const MIRROR_LABELS: Record<MirrorSide, () => string> = {
   right: () => _('Make right from left'),
 }
 
+const MIRRORED_CAPTIONS: Record<MirrorSide, () => string> = {
+  left: () => _('The left side in a mirror'),
+  right: () => _('The right side in a mirror'),
+}
+
+/** The cells of some actions: a grid, and the same as one list per action where that is too wide. */
+interface CellTable {
+  readonly actions: readonly Action[]
+  readonly grid: Gtk.Grid
+  readonly lists: Gtk.Box
+  readonly layout: Gtk.Stack
+}
+
+function newCellTable(actions: readonly Action[]): CellTable {
+  const grid = new Gtk.Grid({ columnSpacing: GRID_SPACING, rowSpacing: GRID_SPACING, columnHomogeneous: true })
+  const lists = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12 })
+  const layout = new Gtk.Stack({ hhomogeneous: false, vhomogeneous: false })
+  layout.add_named(grid, 'grid')
+  layout.add_named(lists, 'list')
+  layout.set_visible_child_name('list')
+  return { actions, grid, lists, layout }
+}
+
 const CELL_ACTION_LABELS: Record<CellAction, () => string> = {
   edit: () => _('Edit pictures…'),
   play: () => _('Play'),
@@ -80,6 +108,10 @@ const CELL_ACTION_LABELS: Record<CellAction, () => string> = {
  *
  * Four direction columns do not fit a phone at a tappable size, so below
  * {@link gridFits} the same cells render as one boxed list per action.
+ *
+ * A second table, "With something in the hands", is for whoever can carry
+ * ({@link canCarry}) and for a figure that has such pictures already. The
+ * game does without them, so none of them is ever missing.
  *
  * Reuses {@link AnimationList}'s signal vocabulary so it is a drop-in in
  * the host wiring:
@@ -103,9 +135,10 @@ export class ActionDirectionMatrix extends Adw.Bin {
   private _rowsById = new Map<string, Gtk.Widget>()
   private _menuButtons = new Map<string, Gtk.MenuButton[]>()
 
-  private _grid = new Gtk.Grid({ columnSpacing: GRID_SPACING, rowSpacing: GRID_SPACING, columnHomogeneous: true })
-  private _lists = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12 })
-  private _layout = new Gtk.Stack({ hhomogeneous: false, vhomogeneous: false })
+  private _canCarry = false
+  private _usual = newCellTable(ACTIONS)
+  private _carrying = newCellTable(CARRY_ACTIONS)
+  private _carryBox = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12, marginTop: 6 })
   private _statusPill = new Gtk.Label({ cssClasses: ['caption-heading'] })
   private _mirrorButtons = new Map<MirrorSide, Gtk.Button>()
   private _customBox = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 8 })
@@ -156,11 +189,10 @@ export class ActionDirectionMatrix extends Adw.Bin {
     })
     root.append(hint)
 
-    this._layout.add_named(this._grid, 'grid')
-    this._layout.add_named(this._lists, 'list')
-    this._layout.set_visible_child_name('list')
-    root.append(this._layout)
+    root.append(this._usual.layout)
     for (const side of ['left', 'right'] as const) root.append(this._mirrorButton(side))
+    this._fillCarryBox()
+    root.append(this._carryBox)
 
     root.append(this._customHeading)
     root.append(this._customBox)
@@ -174,7 +206,27 @@ export class ActionDirectionMatrix extends Adw.Bin {
     root.append(addButton)
 
     this.set_child(root)
-    this._buildGridSkeleton()
+    for (const table of this._tables) this._buildGridSkeleton(table)
+  }
+
+  private get _tables(): readonly CellTable[] {
+    return [this._usual, this._carrying]
+  }
+
+  private _fillCarryBox(): void {
+    const words = [
+      new Gtk.Label({ label: _('With something in the hands'), cssClasses: ['title-4'] }),
+      new Gtk.Label({
+        label: _('Your game works without these. Then the thing is just drawn over the head.'),
+        cssClasses: ['caption', 'dim-label'],
+      }),
+    ]
+    for (const label of words) {
+      label.set_xalign(0)
+      label.set_wrap(true)
+      this._carryBox.append(label)
+    }
+    this._carryBox.append(this._carrying.layout)
   }
 
   vfunc_map(): void {
@@ -199,13 +251,22 @@ export class ActionDirectionMatrix extends Adw.Bin {
     const width = this.get_width()
     if (width <= 0) return
     const name = gridFits(width) ? 'grid' : 'list'
-    if (this._layout.get_visible_child_name() !== name) this._layout.set_visible_child_name(name)
+    for (const { layout } of this._tables) {
+      if (layout.get_visible_child_name() !== name) layout.set_visible_child_name(name)
+    }
   }
 
   /** Populate from a character + its (sheet-owned) animations. */
   setCharacter(character: CharacterDefinition | null, spriteSet: GdkSpriteSetResource | null = null): void {
     this._character = character
     this._spriteSet = spriteSet
+    this._rebuild()
+  }
+
+  /** Whether the figure on the page ever has something in the hands: heroes do, in a game where one can carry. */
+  set canCarry(value: boolean) {
+    if (this._canCarry === value) return
+    this._canCarry = value
     this._rebuild()
   }
 
@@ -265,38 +326,39 @@ export class ActionDirectionMatrix extends Adw.Bin {
     return button
   }
 
-  private _buildGridSkeleton(): void {
+  private _buildGridSkeleton({ grid, actions }: CellTable): void {
     // Header row: empty corner + direction labels.
-    this._grid.attach(new Gtk.Label({ label: '' }), 0, 0, 1, 1)
+    grid.attach(new Gtk.Label({ label: '' }), 0, 0, 1, 1)
     DIRECTIONS.forEach((d, i) => {
       const label = new Gtk.Label({
         label: `${d.glyph} ${d.label()}`,
         cssClasses: ['caption-heading', 'dim-label'],
       })
-      this._grid.attach(label, i + 1, 0, 1, 1)
+      grid.attach(label, i + 1, 0, 1, 1)
     })
     // Action rows: label + one cell per direction.
-    ACTIONS.forEach((action, r) => {
+    actions.forEach((action, r) => {
       const rowLabel = new Gtk.Label({
         label: this._actionLabel(action),
         halign: Gtk.Align.START,
         cssClasses: ['heading'],
       })
-      this._grid.attach(rowLabel, 0, r + 1, 1, 1)
+      grid.attach(rowLabel, 0, r + 1, 1, 1)
       DIRECTIONS.forEach((d, c) => {
         const roleId = `${action}-${d.id}`
         const cell = this._buildCell(roleId)
         this._cellsById.set(roleId, cell)
-        const name = `${this._actionLabel(action)}, ${d.label()}`
+        const usual = `${this._actionLabel(action)}, ${d.label()}`
+        const name = actions === CARRY_ACTIONS ? `${_('With something in the hands')}, ${usual}` : usual
         this._cellNames.set(roleId, name)
         cell.update_property([Gtk.AccessibleProperty.LABEL], [name])
-        this._grid.attach(cell, c + 1, r + 1, 1, 1)
+        grid.attach(cell, c + 1, r + 1, 1, 1)
       })
     })
   }
 
-  private _actionLabel(action: (typeof ACTIONS)[number]): string {
-    return action === 'idle' ? _('Idle') : _('Walk')
+  private _actionLabel(action: Action): string {
+    return action === 'idle' || action === 'carry' ? _('Idle') : _('Walk')
   }
 
   /**
@@ -351,43 +413,24 @@ export class ActionDirectionMatrix extends Adw.Bin {
     const giveFocusBack = this._holdFocus()
     this._rowsById.clear()
     this._menuButtons.clear()
-    this._clear(this._lists)
 
-    // Fill each required-role cell, and mirror it as a row of the phone layout.
-    let filled = 0
+    // Fill each cell, and mirror it as a row of the phone layout.
+    for (const roleId of this._cellsById.keys()) this._states.set(roleId, cellState(byId.get(roleId)))
     for (const [roleId, cell] of this._cellsById) {
-      const anim = byId.get(roleId) ?? null
-      const state = cellState(anim)
-      this._states.set(roleId, state)
-      if (state.kind === 'filled') filled++
+      const state = this._states.get(roleId) as CellState
       this._clear(cell)
-      cell.append(this._cellContent(roleId, anim, state))
-      const words = `${this._cellNames.get(roleId)}, ${this._captionFor(state)}`
+      cell.append(this._cellContent(roleId, byId, state))
+      const words = `${this._cellNames.get(roleId)}, ${this._captionFor(roleId, state)}`
       cell.update_property([Gtk.AccessibleProperty.LABEL], [words])
     }
-    for (const action of ACTIONS) {
-      this._lists.append(
-        new Gtk.Label({
-          label: this._actionLabel(action),
-          halign: Gtk.Align.START,
-          cssClasses: ['heading'],
-        }),
-      )
-      const list = this._newList()
-      for (const d of DIRECTIONS) {
-        const roleId = `${action}-${d.id}`
-        const anim = byId.get(roleId) ?? null
-        list.append(this._buildRow(roleId, `${d.glyph} ${d.label()}`, anim, this._states.get(roleId) as CellState))
-      }
-      this._lists.append(list)
-    }
+    for (const table of this._tables) this._fillLists(table, byId)
+    this._carryBox.set_visible(this._canCarry || CARRY_ANIMATIONS.some((id) => this._isFilled(id)))
 
     const offered = sidesToMirror(anims)
     for (const [side, button] of this._mirrorButtons) button.set_visible(offered.includes(side))
 
     // Status pill — required-role coverage.
-    const total = REQUIRED_ROLES.length
-    const missing = total - filled
+    const missing = REQUIRED_ROLES.filter((id) => !this._isFilled(id)).length
     this._statusPill.set_label(
       missing === 0
         ? _('All pictures are there')
@@ -395,22 +438,44 @@ export class ActionDirectionMatrix extends Adw.Bin {
     )
     this._statusPill.remove_css_class('success')
     this._statusPill.remove_css_class('warning')
-    this._statusPill.add_css_class(filled === total ? 'success' : 'warning')
+    this._statusPill.add_css_class(missing === 0 ? 'success' : 'warning')
 
-    // Custom animations (non-role).
+    // Custom animations: those the game shows only where somebody asks for them.
     this._clear(this._customBox)
-    const customAnims = anims
-      .filter((a) => !REQUIRED_ROLES.includes(a.id as (typeof REQUIRED_ROLES)[number]))
-      .sort((a, b) => a.id.localeCompare(b.id))
+    const customAnims = anims.filter((a) => !SHOWN_ANIMATIONS.includes(a.id)).sort((a, b) => a.id.localeCompare(b.id))
     this._customHeading.set_visible(customAnims.length > 0)
     if (customAnims.length > 0) {
       const list = this._newList()
-      for (const anim of customAnims) list.append(this._buildRow(anim.id, anim.id, anim, cellState(anim)))
+      for (const anim of customAnims) list.append(this._buildRow(anim.id, anim.id, byId, cellState(anim)))
       this._customBox.append(list)
     }
 
     this._applyHighlight()
     giveFocusBack()
+  }
+
+  private _isFilled(animId: string): boolean {
+    return this._states.get(animId)?.kind === 'filled'
+  }
+
+  private _fillLists({ actions, lists }: CellTable, byId: ReadonlyMap<string, CharacterAnimation>): void {
+    this._clear(lists)
+    for (const action of actions) {
+      lists.append(
+        new Gtk.Label({ label: this._actionLabel(action), halign: Gtk.Align.START, cssClasses: ['heading'] }),
+      )
+      const list = this._newList()
+      for (const { id, glyph, label } of DIRECTIONS) {
+        const roleId = `${action}-${id}`
+        list.append(this._buildRow(roleId, `${glyph} ${label()}`, byId, this._states.get(roleId) as CellState))
+      }
+      lists.append(list)
+    }
+  }
+
+  /** The side an empty cell is a mirror of, as the game shows it. */
+  private _mirrorOf(animId: string): MirrorSide | null {
+    return this._isFilled(animId) ? null : mirroredSide(animId, (id) => this._isFilled(id))
   }
 
   /**
@@ -438,7 +503,9 @@ export class ActionDirectionMatrix extends Adw.Bin {
     return new Gtk.ListBox({ selectionMode: Gtk.SelectionMode.NONE, cssClasses: ['boxed-list', 'anim-matrix-list'] })
   }
 
-  private _thumb(anim: CharacterAnimation | null, size: number): Gtk.Picture {
+  private _thumb(animId: string, byId: ReadonlyMap<string, CharacterAnimation>, size: number): Gtk.Picture {
+    const mirror = this._mirrorOf(animId)
+    const first = byId.get(mirror ? animId.replace(/left$|right$/, mirror) : animId)?.frames[0]
     const thumb = new Gtk.Picture({
       contentFit: Gtk.ContentFit.CONTAIN,
       widthRequest: size,
@@ -446,13 +513,18 @@ export class ActionDirectionMatrix extends Adw.Bin {
       halign: Gtk.Align.CENTER,
       valign: Gtk.Align.CENTER,
     })
-    if (anim && anim.frames.length > 0 && this._spriteSet) {
-      thumb.set_paintable(framePaintable(this._spriteSet, anim.frames[0]))
+    if (first && this._spriteSet) {
+      const frame = mirror ? { ...first, mirrored: !first.mirrored } : first
+      thumb.set_paintable(framePaintable(this._spriteSet, frame))
     }
+    // Pale: it is what the game shows, and still a place for a picture of its own.
+    if (mirror) thumb.set_opacity(0.5)
     return thumb
   }
 
-  private _captionFor(state: CellState, separator = ' · '): string {
+  private _captionFor(animId: string, state: CellState, separator = ' · '): string {
+    const mirror = this._mirrorOf(animId)
+    if (mirror) return MIRRORED_CAPTIONS[mirror]()
     if (state.kind === 'empty') return _('Empty')
     const pictures = ngettext('%n picture', '%n pictures', state.frames).replace('%n', String(state.frames))
     // For one picture the time says nothing.
@@ -506,13 +578,22 @@ export class ActionDirectionMatrix extends Adw.Bin {
     else this.emit('clear-animation-requested', animId)
   }
 
-  private _cellContent(animId: string, anim: CharacterAnimation | null, state: CellState): Gtk.Widget {
-    const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 4, marginTop: 6, marginBottom: 6 })
-    box.append(this._thumb(anim, CELL_THUMB))
+  private _cellContent(animId: string, byId: ReadonlyMap<string, CharacterAnimation>, state: CellState): Gtk.Widget {
+    const box = new Gtk.Box({
+      orientation: Gtk.Orientation.VERTICAL,
+      spacing: 4,
+      marginTop: 6,
+      marginBottom: 6,
+      // Beside a cell with a longer caption the pictures stay on one line.
+      valign: Gtk.Align.START,
+    })
+    box.append(this._thumb(animId, byId, CELL_THUMB))
     box.append(
       new Gtk.Label({
-        label: this._captionFor(state, '\n'),
+        label: this._captionFor(animId, state, '\n'),
         justify: Gtk.Justification.CENTER,
+        wrap: true,
+        maxWidthChars: 12,
         cssClasses: ['caption', 'dim-label'],
         // Two short lines ("4 frames" / "800 ms"): the longest word, not the
         // whole caption, sets the cell's minimum width, so the five-column
@@ -529,9 +610,14 @@ export class ActionDirectionMatrix extends Adw.Bin {
   }
 
   /** A row of the one-list-per-action layout (and of the custom list). */
-  private _buildRow(animId: string, title: string, anim: CharacterAnimation | null, state: CellState): Adw.ActionRow {
-    const row = new Adw.ActionRow({ title, subtitle: this._captionFor(state), activatable: true })
-    row.add_prefix(this._thumb(anim, 40))
+  private _buildRow(
+    animId: string,
+    title: string,
+    byId: ReadonlyMap<string, CharacterAnimation>,
+    state: CellState,
+  ): Adw.ActionRow {
+    const row = new Adw.ActionRow({ title, subtitle: this._captionFor(animId, state), activatable: true })
+    row.add_prefix(this._thumb(animId, byId, 40))
     row.add_suffix(this._actionButton(animId, state))
     row.connect('activated', () => this._tap(animId))
     this._addEnterKey(row, animId)
