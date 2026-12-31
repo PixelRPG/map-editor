@@ -8,7 +8,13 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { PlaneTileMap } from '../resource/plane-tile-map.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { buildPlaceholderAnimations } from '../runtime/placeholder-character.ts'
-import type { CharacterAnimationRole, CharacterDefinition, EntityDefinition, Facing } from '../types/data/index.ts'
+import type {
+  CharacterAnimationRole,
+  CharacterDefinition,
+  EntityDefinition,
+  Facing,
+  SheetPoints,
+} from '../types/data/index.ts'
 import { buildCharacterAnimations } from '../utils/character.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { applyActorDepth } from './actor-depth.ts'
@@ -68,6 +74,7 @@ export function buildHero(playerId: string, at: HeroStart, from: HeroSource): Ac
   const pc = new PlayerActorComponent(resolved.animations, initialFacing, speedPxPerSec, initialRole, foot)
   pc.footHalfX = footWidth / 2
   pc.sheetId = character?.spriteSetId ?? null
+  pc.points = resolved.points ?? null
   pc.lastTileX = at.tileX
   pc.lastTileY = at.tileY
   actor.addComponent(pc)
@@ -133,6 +140,7 @@ function attachDefinition(
  */
 function heroAnimations({ mapResource, character, spriteSet: chosen }: HeroSource): {
   animations: Partial<Record<CharacterAnimationRole, Animation>>
+  points?: SheetPoints
   spriteWidth?: number
   spriteHeight?: number
 } {
@@ -149,5 +157,5 @@ function heroAnimations({ mapResource, character, spriteSet: chosen }: HeroSourc
     )
     return { animations: buildPlaceholderAnimations() }
   }
-  return built
+  return { ...built, points: spriteSet?.data?.points }
 }

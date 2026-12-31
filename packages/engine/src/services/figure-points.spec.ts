@@ -3,6 +3,10 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { Actor, Animation } from 'excalibur'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
+import type { MapResource } from '../resource/MapResource.ts'
+import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
+import type { CharacterDefinition } from '../types/data/index.ts'
+import { buildHero } from './build-hero.ts'
 import { drawnSprite } from './drawn-sprite.fixture.ts'
 import { figurePoints, pointsOf } from './figure-points.ts'
 
@@ -75,6 +79,59 @@ export default async () => {
       hero.graphics.use(walks)
       const { head, hand } = figurePoints(hero)
       expect([head.y, hand.y]).toStrictEqual([-2, 2.5])
+    })
+
+    await it('are where somebody put them on the sheet, and go up and down with the head all the same', async () => {
+      if (typeof document === 'undefined') return
+      const animation = (rows: string[], flipHorizontal = false) => {
+        const graphic = drawnSprite(rows)
+        graphic.flipHorizontal = flipHorizontal
+        return new Animation({ frames: [{ graphic, duration: 100 }] })
+      }
+      const [stands, walks] = [animation(STANDS), animation(STEPS)]
+      const [left, right] = [animation(STANDS), animation(STANDS, true)]
+      const hero = new Actor({ width: 8, height: 8 })
+      const pc = new PlayerActorComponent(
+        { 'idle-down': stands, 'walk-down': walks, 'idle-left': left, 'idle-right': right },
+        'down',
+        0,
+        'idle-down',
+      )
+      pc.points = { down: { head: { x: 1, y: 2 } }, left: { hand: { x: -3, y: 4.5 } } }
+      hero.addComponent(pc)
+      hero.graphics.use(stands)
+      const seen = (facing?: 'left' | 'right') => {
+        const { head, hand } = figurePoints(hero, facing)
+        return [head.x, head.y, hand.x, hand.y]
+      }
+      // The hand is still the guess, the head is one lower than what is drawn there.
+      expect(seen()).toStrictEqual([1, -2, -2, 1.5])
+      expect([seen('left').slice(2), seen('right').slice(2)]).toStrictEqual([
+        [-3, 0.5],
+        [3, 0.5],
+      ])
+      hero.graphics.use(walks)
+      expect(seen()).toStrictEqual([1, -1, -2, 2.5])
+    })
+
+    await it('come to a hero with the sheet they wear, and not with a figure nobody drew', async () => {
+      if (typeof document === 'undefined') return
+      const points = { down: { hand: { x: -3, y: 4.5 } } }
+      const mapResource = {
+        mapData: { layers: [] },
+        getSpriteSetResource: () => undefined,
+        getTileMapForPlane: () => undefined,
+      } as unknown as MapResource
+      const wears = (spriteSet?: SpriteSetResource) => {
+        const character = { id: 'h', name: 'h', kind: 'hero', spriteSetId: 'child' } as CharacterDefinition
+        const hero = buildHero('p', { tileX: 0, tileY: 0 }, { mapResource, character, spriteSet, library: [] })
+        return hero.get(PlayerActorComponent).points
+      }
+      const sheet = {
+        data: { id: 'child', characterAnimations: [], points },
+        sprites: {},
+      } as unknown as SpriteSetResource
+      expect([wears(sheet), wears()]).toStrictEqual([points, null])
     })
 
     await it('are the middle of somebody without a picture', async () => {

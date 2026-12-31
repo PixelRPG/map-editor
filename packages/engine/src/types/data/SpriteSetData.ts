@@ -1,6 +1,6 @@
 import type { ImageReference } from '../reference/index'
 import type { CharacterAnimation } from './CharacterDefinition'
-import type { AnimationData, EditorMetadata, Properties, SpriteDataSet, TerrainData } from './index'
+import type { AnimationData, EditorMetadata, Properties, SheetPoints, SpriteDataSet, TerrainData } from './index'
 
 /**
  * What a sprite set is FOR — drives which gallery surfaces it:
@@ -112,6 +112,12 @@ export interface SpriteSetData {
    * a sheet share its animations (edit once). Absent for tilesets.
    */
   characterAnimations?: CharacterAnimation[]
+
+  /**
+   * Where the hand and the head of the figure are, only where somebody put them right. The rest is read off
+   * the picture (`services/figure-points.ts`).
+   */
+  points?: SheetPoints
 
   /**
    * Terrain brushes defined on this set — "paint Path and the edges

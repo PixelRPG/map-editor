@@ -724,6 +724,15 @@ little narrower than the head seen from the front, the same from all sides, with
 What a hero wears is on them as `WornGearComponent`, by the place, as the thing in the hand is as `EquippedHandComponent`;
 `EquipmentSystem` keeps both.
 
+**A wrong guess is put right on the sheet.** The hand is three quarters down the figure at its edge and the head is the highest
+thing drawn, which suits people and not every beetle or dragon. `SpriteSetData.points` says otherwise, by the side somebody looks to:
+`points.left.hand` = `{ x, y }` in pixels of one picture, `x` from its middle and `y` from its upper edge, and `head` in the same way.
+Only what somebody moved is stored; all the rest is still the guess. A side that is drawn as the other one in a mirror takes the points
+of that one mirrored. `figurePoints` is the one reader (`withSetPoints`, `services/set-points.ts`), and the points go up and down with
+each step like the guess. They belong to the sheet, so whoever wears it has them, and they go to a friend as
+`__project/spriteset.update`, merged point by point (`editedPoints`). In the maker it is "Hand and head" under Looks on the page of a
+hero, one dot on each drawn side; "As guessed" gives it back to the game. An older app keeps the points and guesses.
+
 **Clothes and charms are seen where somebody drew them.** A picture of an apron on a belly is no apron, so nothing is guessed:
 `ItemDefinition.look.sheets` names a sheet for each figure it was drawn for (`{ figure, spriteSetId }`, `figure` = the id of that
 figure's own sheet), and on any other figure nothing is seen. Such a sheet has `kind: 'clothes'` and the roles of a figure; it is

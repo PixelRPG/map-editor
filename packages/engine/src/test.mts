@@ -340,6 +340,7 @@ import hitStepSuite from './services/hit-step.spec.js'
 import lungeSuite from './systems/lunge.system.spec.js'
 import figureLayersSuite from './systems/figure-layers.system.spec.js'
 import figurePointsSuite from './services/figure-points.spec.js'
+import setPointsSuite from './services/set-points.spec.js'
 import gearPictureSuite from './game-systems/gear-picture.spec.js'
 import heldPictureSuite from './services/held-picture.spec.js'
 import gearLookSuite from './systems/gear-look.system.spec.js'
@@ -1013,6 +1014,7 @@ const PARTS = {
     wornPictureSuite,
     figureLayersSuite,
     figurePointsSuite,
+    setPointsSuite,
     hitStepSuite,
     enemyHeartsSuite,
     enemyHeartsSystemSuite,

@@ -4,6 +4,7 @@ import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import type { Facing } from '../types/data/index.ts'
 import { roleFromState } from '../utils/player-input.ts'
 import { FAINT, inkIn, inkOf } from './picture-ink.ts'
+import { withSetPoints } from './set-points.ts'
 import { pixelsOf, type SheetPixels } from './sheet-pixels.ts'
 import type { UiRect } from './ui-anchor.ts'
 
@@ -78,18 +79,23 @@ function edgeAt(
 
 /**
  * The points of `actor` in the picture it shows now, in px from its middle. They come from how it
- * stands and move with its head in each step. The middle of the picture for all of them where
- * nobody can look into it. `facing`: as if it looked that way.
+ * stands and move with its head in each step; what somebody put right on the sheet counts before the
+ * guess. The middle of the picture for all of them where nobody can look into it. `facing`: as if it
+ * looked that way.
  */
 export function figurePoints(actor: Actor, facing: Facing = facingOf(actor)): FigurePoints {
   const { current, localBounds } = actor.graphics
   const stands = standing(actor, facing) ?? current
   const picture = stands instanceof Animation ? stands.frames[0]?.graphic : stands
-  const points = picture instanceof Sprite ? pointsOfSprite(picture, facing) : null
-  if (!current || !points) return { ...NOWHERE, isHandBehind: facing === 'up' }
-  const px = localBounds.width / (picture as Sprite).sourceView.width
+  const guess = picture instanceof Sprite ? pointsOfSprite(picture, facing) : null
+  if (!current || !guess) return { ...NOWHERE, isHandBehind: facing === 'up' }
+  const { sourceView, flipHorizontal: isMirrored } = picture as Sprite
+  const { width } = sourceView
+  const points = withSetPoints(guess, actor.get(PlayerActorComponent)?.points, { facing, width, isMirrored })
+  const px = localBounds.width / width
   const top = localBounds.top + inkOf(current).y * localBounds.height
-  const from = ({ x, y }: Point): Point => ({ x: localBounds.left + x * px, y: top + (y - points.head.y) * px })
+  // The highest thing drawn goes up and down with the steps, also where the head was put somewhere else.
+  const from = ({ x, y }: Point): Point => ({ x: localBounds.left + x * px, y: top + (y - guess.head.y) * px })
   return {
     head: from(points.head),
     hand: from(points.hand),
