@@ -471,7 +471,7 @@ It is asked in two places. A step is `WALKED_ONTO_TILE`. An arrival has no step,
 
 **It is put down by itself** before a door, on the shore before the first stroke, after a hit, and when its hero sits out, stops playing or is taken off the map. It stays over the head in a talk, a menu and a scene.
 
-**It gives way** to whoever a scene leads (`MoveRouteSystem` asks `moveAside`, off all the rest of their way) and to a hero who arrives where it stands. Somebody on a round of their own stops at it, as at anything solid.
+**It gives way** to whoever a scene leads (`MoveRouteSystem` asks `moveAside`, off all the rest of their way) and to a hero who arrives where it stands. Somebody on a round of their own (`NpcMovementSystem`) walks past it, and where they find no way it goes aside for them, too. Whoever wanders only turns elsewhere.
 
 **Over a line** the place of a hero says what they have over the head, and whether there is room to throw it or to put it down (`Place.carries`, [What crosses](collaboration-and-multiplayer.md#what-crosses)). A device that looks on has the same components from that, so the solid tile, the word at the button and the look come by themselves. Where a thing stands is its own place, told from the first lift on. Whoever plays along lifts with their own button: the leader decides, so they see it one way there and back later.
 
