@@ -46,10 +46,12 @@ import { borrowCamera } from '../services/play-camera.ts'
 import { pauseRun } from '../services/run-pause.ts'
 import { isHeld, isPutAway, shownMapOf } from '../services/scene-life.ts'
 import { saveSessionOfRun } from '../services/save-session.ts'
-import { SaveLoadFailure, SavePlace, savedRunOf } from '../services/save-load.ts'
+import { SaveLoadFailure, SavePlace, savedRunOf, type SavedStand } from '../services/save-load.ts'
 import { captureSnapshot, restoreSnapshot } from '../services/save-snapshot.ts'
 import type { SaveHost, SaveSlotId, SaveStore } from '../services/save-store.ts'
 import { type LoadedPictures, shownCredits } from '../services/shown-credits.ts'
+import { waitFor } from '../services/map-waits.ts'
+import { isSeatedOverLine } from '../services/seats.ts'
 import { howManyPlay } from '../services/who-plays.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import {
@@ -235,6 +237,8 @@ export class ProjectLoader {
   private beginning: RunBeginning | null = null
   /** How many runs began from a save or anew; a door of an earlier one leads nowhere any more. */
   private begun = 0
+  /** Where those stood who were not on the map of the first player when the run on was saved, and who of them waits for that map to open. */
+  private apart: { readonly stands: ReadonlyMap<string, SavedStand>; readonly onTheirWay: Set<string> } | null = null
   /** Somebody went through a door, and the map has not changed yet. */
   private isDoorTaken = false
   /** How often the host stopped the run; a run asked for before that does not begin. */
@@ -389,6 +393,7 @@ export class ProjectLoader {
   stopped(): void {
     this.stops++
     this.beginning = null
+    this.apart = null
     this.elsewhere.endAll()
   }
 
@@ -436,6 +441,7 @@ export class ProjectLoader {
       if (beginning.mapId !== this.activeMapId) await this.changeMap(beginning.mapId)
       if (!isWanted()) return false
       this.begun++
+      this.apart = null
       this.beginning = beginning
       start()
       return true
@@ -468,13 +474,18 @@ export class ProjectLoader {
     if (!resource) return SaveLoadFailure.NoProject
     if (file.projectId !== resource.data.id) return SaveLoadFailure.OtherGame
     if (this.host.isGuest?.()) return SaveLoadFailure.Guest
-    const { record, mapId, isSavedMap, at, others } = savedRunOf(file, this.host.localPlayerId(), resource.data)
+    const { record, mapId, isSavedMap, at, others, apart } = savedRunOf(file, this.host.localPlayerId(), resource.data)
     const mapResource = await resource.loadMap(mapId)
     for (const home of friendHomes(record)) await this.loadFriendsHome(resource, home)
     if (!isWanted()) return SaveLoadFailure.Stopped
 
     const { taken, audio } = this
     this.taken = structuredClone(resource.data)
+    // Whoever is in goes back to where they were, too. Whoever is not here yet may be waited for in a moment.
+    const isIn = (playerId: string) => isSeatedOverLine(this.host.excalibur, playerId)
+    const { apart: apartBefore } = this
+    const onTheirWay = new Set([...apart.keys()].filter(isIn))
+    this.apart = { stands: apart, onTheirWay }
     const spawnOverride = at ? new SpawnOverrideComponent(at.tileX, at.tileY, at.facing, true, others) : undefined
     const scene = this.buildScene(mapResource, { record, running: true, spawnOverride })
     if (isSavedMap) SessionState.set(scene, new VisitGoesOnComponent())
@@ -490,11 +501,12 @@ export class ProjectLoader {
     this.audio = null
     this.elsewhere.endAll()
     const left = this.host.excalibur.currentScene
-    const asBefore = () => Object.assign(this, { taken, audio })
+    const asBefore = () => Object.assign(this, { taken, audio, apart: apartBefore })
     await this.show(mapId, mapResource, scene, { running: true, asBefore })
     void audio?.dispose()
     if (left instanceof MapScene) emptyScene(left)
     this.begun++
+    void this.openWhereTheyWere([...onTheirWay])
     // Out of the editor straight into a save: that is where this run began.
     this.beginning ??= { mapId }
     void this.loadAudio()
@@ -504,6 +516,58 @@ export class ProjectLoader {
     const { tileX, tileY } = spawnOverride ?? {}
     const isThere = at !== null && stands?.lastTileX === tileX && stands?.lastTileY === tileY
     return { mapId, place: !isSavedMap ? SavePlace.StartMap : isThere ? SavePlace.Saved : SavePlace.SpawnPoint }
+  }
+
+  /**
+   * `playerId` has just got a seat in the run that goes on from a save. If they were on another
+   * map than the first player, that one is opened and waits for them; else they come in beside the first.
+   */
+  waitWhereTheyWere(playerId: string): void {
+    if (!this.apart?.stands.has(playerId)) return
+    this.apart.onTheirWay.add(playerId)
+    void this.openWhereTheyWere([playerId])
+  }
+
+  /** Until it is open none of them has a hero. */
+  private async openWhereTheyWere(playerIds: readonly string[]): Promise<void> {
+    const { apart } = this
+    if (!apart) return
+    const { stands, onTheirWay } = apart
+    // The end of a run, a new one and another save each put something else there.
+    const isSameRun = () => apart === this.apart
+    const mapIds = new Set(playerIds.flatMap((playerId) => stands.get(playerId)?.mapId ?? []))
+    for (const mapId of mapIds) {
+      const there = new Map(
+        playerIds.flatMap((playerId) => {
+          const stand = stands.get(playerId)
+          return stand?.mapId === mapId ? [[playerId, stand.at] as const] : []
+        }),
+      )
+      await this.inTurn(() => this.openFor(mapId, there, isSameRun))
+        // Then they come in beside the first player.
+        .catch((error: unknown) => this.logger.error(`[Engine] "${mapId}" did not open:`, formatError(error)))
+      for (const playerId of there.keys()) onTheirWay.delete(playerId)
+    }
+  }
+
+  /** A map of the save goes on beside the one on the screen, with these people where they were. */
+  private async openFor(mapId: string, there: ReadonlyMap<string, HeroStart>, isSameRun: () => boolean): Promise<void> {
+    const { resource, activeMapId } = this
+    if (!resource || !isSameRun() || mapId === activeMapId) return
+    const mapResource = await resource.loadMap(mapId)
+    const played = this.elsewhere.get(mapId)
+    if (played) {
+      for (const playerId of there.keys()) waitFor(played, playerId, true)
+      return
+    }
+    const [[first, at], ...others] = there
+    const spawnOverride = new SpawnOverrideComponent(at.tileX, at.tileY, at.facing, true, new Map(others))
+    const brings = [first, ...others.map(([playerId]) => playerId)]
+    const turns = frameTurns(this.host.excalibur, isSameRun)
+    const scene = await this.makeSceneInSlices(mapResource, { brings, spawnOverride }, turns)
+    if (!scene) return
+    SessionState.set(scene, new VisitGoesOnComponent())
+    await this.elsewhere.add(mapId, scene)
   }
 
   /**
@@ -537,7 +601,8 @@ export class ProjectLoader {
     if (!turns.isWanted()) return false
     const { currentScene: shown } = this.host.excalibur
     const played = mapId === this.activeMapId && shown instanceof MapScene ? shown : this.elsewhere.get(mapId)
-    const scene = played ?? (await this.makeSceneInSlices(mapResource, { brings: playerIds, at }, turns))
+    const start = { brings: playerIds, spawnOverride: new SpawnOverrideComponent(at.tileX, at.tileY, at.facing) }
+    const scene = played ?? (await this.makeSceneInSlices(mapResource, start, turns))
     if (!scene) return false
     // From here to where they stand on the other map nothing waits, so no frame finds them on none.
     const world = { ...from.systemContext(), scene: from }
@@ -668,13 +733,12 @@ export class ProjectLoader {
    */
   private async makeSceneInSlices(
     mapResource: MapResource,
-    { brings, at }: { readonly brings: readonly string[]; readonly at: HeroStart },
+    { brings, spawnOverride }: Required<Pick<SceneStart, 'brings' | 'spawnOverride'>>,
     turns: Turns,
   ): Promise<MapScene | null> {
     if (!(await inSlices(mapResource.tileMapsInBits(), turns))) return null
     await turns.next()
     if (!turns.isWanted()) return null
-    const spawnOverride = new SpawnOverrideComponent(at.tileX, at.tileY, at.facing)
     const { record } = this.memory
     const scene = this.makeScene(mapResource, { record, running: true, spawnOverride, brings, isOutOfSight: true })
     if (await inSlices(scene.prepareThings(), turns)) {
@@ -978,6 +1042,7 @@ export class ProjectLoader {
     // effective component registry gates what the spawn pipeline builds
     // so a component whose system is off stays dormant instead of running.
     return {
+      isOnTheirWay: (playerId: string) => this.apart?.onTheirWay.has(playerId) ?? false,
       entityLibrary: projectData?.entityLibrary ?? [],
       languages: projectData?.languages,
       plainTextLanguage: projectData?.plainTextLanguage,

@@ -154,6 +154,8 @@ export interface MapSceneOptions {
   isOutOfSight?: boolean
   /** The players whose heroes come in with this map, where the first player is on another one. */
   brings?: readonly string[]
+  /** See `SeatedHeroesWorld.isOnTheirWay`. */
+  isOnTheirWay?: (playerId: string) => boolean
   /** How many play when the scene begins; absent = one. */
   playing?: number
   /** What there is to do (`GameProjectData.tasks`). */
@@ -424,6 +426,7 @@ export class MapScene extends Scene {
       doorsHere: () => options.doorsInto?.(this.mapResource.mapData?.id) ?? [],
       localPlayerId: this.localPlayerId,
       brings: options.brings,
+      isOnTheirWay: options.isOnTheirWay,
       saves: options.saves,
       playerCharacter: options.playerCharacter,
       playerSpriteSet: options.playerSpriteSet,
