@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { WornSheet } from '@pixelrpg/engine'
-import { type ComponentRefOptions, discard, DRAWN_SIDES, signalsOf, standingFrom } from '@pixelrpg/gjs'
+import { type ComponentRefOptions, discard, DRAWN_SIDES, fillOnceOpen, signalsOf, standingFrom } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import { type Wardrobe, type Wearer, type WearerLine, wearerLines, wornBy } from '../../services/clothes.ts'
@@ -103,14 +103,17 @@ export function wearerRows({ wardrobe, refOptions, onChange }: WearerRowsOptions
     signalsOf(row).connect(row, 'notify::expanded', () => {
       isAlsoOpen = row.get_expanded()
     })
-    for (const { figure, name, spriteSetId } of others) {
-      const other = new Adw.ActionRow({ title: name, useMarkup: false, activatable: true })
-      rowOf.set(figure, other)
-      other.add_prefix(views(figure, spriteSetId, VIEW_PX))
-      other.add_suffix(new Gtk.Image({ iconName: 'list-add-symbolic' }))
-      signalsOf(other).connect(other, 'activated', () => wear(figure, spriteSetId))
-      row.add_row(other)
-    }
+    // In a game with many figures their pictures are most of the form.
+    fillOnceOpen(row, () => {
+      for (const { figure, name, spriteSetId } of others) {
+        const other = new Adw.ActionRow({ title: name, useMarkup: false, activatable: true })
+        rowOf.set(figure, other)
+        other.add_prefix(views(figure, spriteSetId, VIEW_PX))
+        other.add_suffix(new Gtk.Image({ iconName: 'list-add-symbolic' }))
+        signalsOf(other).connect(other, 'activated', () => wear(figure, spriteSetId))
+        row.add_row(other)
+      }
+    })
     return row
   }
 
