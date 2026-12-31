@@ -10,13 +10,15 @@ import type { WayBackAnswer } from '../services/way-back-controller.ts'
 export function buildWayBackDialog({ who }: Pick<WayBack, 'who'>, isShared: boolean): Adw.AlertDialog {
   const friend = who ?? _('Somebody')
   const name = (text: string) => text.replace('%s', () => friend)
-  const dialog = new Adw.AlertDialog({
-    heading: name(_('Build with %s again?')),
-    body: [
-      name(isShared ? _('Right now %s is sharing this game.') : _('You built this game together with %s.')),
-      name(_('If you go on alone, %s does not see what you change.')),
-    ].join(' '),
-  })
+  const dialog = discardWhenClosed(
+    new Adw.AlertDialog({
+      heading: name(_('Build with %s again?')),
+      body: [
+        name(isShared ? _('Right now %s is sharing this game.') : _('You built this game together with %s.')),
+        name(_('If you go on alone, %s does not see what you change.')),
+      ].join(' '),
+    }),
+  )
   dialog.add_response('cancel', _('Cancel'))
   dialog.add_response('alone', _('Go on alone'))
   dialog.add_response('back', name(_('Back to %s')))
@@ -34,7 +36,6 @@ export function notConnected({ who }: Pick<WayBack, 'who'>): string {
 
 export function askWayBack(parent: Gtk.Widget, back: Pick<WayBack, 'who'>, isShared: boolean): Promise<WayBackAnswer> {
   const dialog = buildWayBackDialog(back, isShared)
-  discardWhenClosed(dialog)
   return new Promise((resolve) => {
     dialog.connect('response', (_dialog, response) =>
       resolve(response === 'back' || response === 'alone' ? response : null),

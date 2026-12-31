@@ -74,6 +74,32 @@ export function inDialog(field: Field, { staysWide, movesOut, isKept }: Way = {}
   })
 }
 
+/** What is around the field had the focus at a switch as well, and first. How often either was disposed. */
+export function inWhatHadTheFocus(field: Field): Promise<{ around: number; field: number }> {
+  return inWindow(async (window) => {
+    const widget = FIELDS[field]()
+    const box = new Gtk.Box({ focusable: true })
+    box.append(widget)
+    const dialog = discardWhenClosed(
+      new Adw.Dialog({ child: box, contentWidth: 600, widthRequest: 200, heightRequest: 200 }),
+    )
+    dialog.add_breakpoint(narrow())
+    dialog.present(window)
+    const around = await focused(box, window)
+    await becomeNarrow(window, dialog)
+    await until(() => widget.get_mapped())
+    const inside = await focused(widget, window)
+    window.set_default_size(WIDE, 500)
+    await until(() => dialog.get_current_breakpoint() === null)
+    const fates = [around, inside].map((fate) => fate.watch(() => true))
+    dialog.force_close()
+    await until(() => !dialog.get_mapped())
+    await turn(60)
+    const [first, second] = fates.map((fate) => fate().disposed)
+    return { around: first, field: second }
+  })
+}
+
 /** The same for a whole window that is closed. */
 export function inClosedWindow(field: Field): Promise<Fate> {
   return inWindow(async () => {

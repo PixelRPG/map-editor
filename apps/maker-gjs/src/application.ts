@@ -315,7 +315,7 @@ export class Application extends Adw.Application {
 
     const showPreferencesAction = new Gio.SimpleAction({ name: 'preferences' })
     showPreferencesAction.connect('activate', (_action) => {
-      const preferencesDialog = discardWhenClosed(new PreferencesDialog())
+      const preferencesDialog = new PreferencesDialog()
       preferencesDialog.setThemeService(this.themeService)
       preferencesDialog.setUiTierService(this.uiTierService)
       preferencesDialog.setEditorDefaults(this.editorDefaultsService)
