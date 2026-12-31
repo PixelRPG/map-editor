@@ -30,6 +30,7 @@ export declare const InternalChildren: [
   "sheet_row",
   "own_picture_row",
   "size_row",
+  "points_row",
   "edit_appearance_row",
   "sheet_group",
   "sheet_name_row",
@@ -48,6 +49,7 @@ export interface Children {
   _sheet_row: Adw.ComboRow;
   _own_picture_row: Adw.ButtonRow;
   _size_row: GObject.Object;
+  _points_row: Adw.ActionRow;
   _edit_appearance_row: Adw.ActionRow;
   _sheet_group: Adw.PreferencesGroup;
   _sheet_name_row: Adw.EntryRow;

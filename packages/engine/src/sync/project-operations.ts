@@ -48,6 +48,7 @@ import { sanitizeTasks, type TaskData } from '../types/data/TaskData.ts'
 import type { TitleConfig } from '../types/GameStartupConfig.ts'
 import { editedPieces, isSheetPiece } from '../resource/sheet-piece.ts'
 import { withRoom } from '../services/grown-sheet.ts'
+import { editedPoints } from '../services/set-points.ts'
 import { heroOfPlayer } from '../services/hero-ids.ts'
 import { storedTitle } from '../services/title-config.ts'
 import { uiScreenErrors } from '../services/ui-screen.ts'
@@ -1886,6 +1887,11 @@ function editedSheet(now: SpriteSetData, from: SpriteSetData, to: SpriteSetData,
     if (merged.length > 0) Object.assign(result, { [list]: merged })
     else delete result[list]
   }
+  if (!sameJsonValue(from.points, to.points)) {
+    const points = editedPoints(now.points, from.points, to.points, tell)
+    if (points) result.points = points
+    else delete result.points
+  }
   // An empty list is what somebody said, none at all is a sheet nobody was asked about.
   if (!sameJsonValue(from.pieces, to.pieces)) {
     const pieces = editedPieces(now.pieces ?? [], from.pieces ?? [], to.pieces ?? [], tell)
@@ -1899,7 +1905,7 @@ function editedSheet(now: SpriteSetData, from: SpriteSetData, to: SpriteSetData,
 }
 
 function withoutLists(sheet: SpriteSetData): SpriteSetData {
-  const { pieces: _pieces, ...rest } = { ...sheet, sprites: [] }
+  const { pieces: _pieces, points: _points, ...rest } = { ...sheet, sprites: [] }
   for (const list of SHEET_LISTS) delete rest[list]
   return rest
 }

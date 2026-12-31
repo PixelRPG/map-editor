@@ -1408,6 +1408,9 @@ msgstr ""
 msgid "Arrow arrows"
 msgstr ""
 
+msgid "As guessed"
+msgstr ""
+
 msgid "As it is now"
 msgstr ""
 
@@ -2540,6 +2543,9 @@ msgstr ""
 msgid "Drag over tiles to take more, right-click for just one. On the map with “Pick”."
 msgstr ""
 
+msgid "Drag the dot or use the arrow keys."
+msgstr ""
+
 msgid "Drag to mark tiles as bridges"
 msgstr ""
 
@@ -3223,6 +3229,9 @@ msgstr ""
 msgid "Hand"
 msgstr ""
 
+msgid "Hand and head"
+msgstr ""
+
 msgid "Hand it over"
 msgstr ""
 
@@ -3239,6 +3248,9 @@ msgid "Hatch every tile the hero cannot walk through"
 msgstr ""
 
 msgid "Hatch the tiles the hero cannot walk on"
+msgstr ""
+
+msgid "Hats sit here, and what somebody carries."
 msgstr ""
 
 msgid "Hats, helmets and crowns"
@@ -7395,6 +7407,9 @@ msgstr ""
 msgid "Things"
 msgstr ""
 
+msgid "Things are held here."
+msgstr ""
+
 msgid "Things are what your hero finds"
 msgstr ""
 
@@ -8458,6 +8473,9 @@ msgid "Where should it go?"
 msgstr ""
 
 msgid "Where should it look different?"
+msgstr ""
+
+msgid "Where things are held and a hat sits."
 msgstr ""
 
 msgid "Where to?"

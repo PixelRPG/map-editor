@@ -8,12 +8,15 @@ import {
   type PictureTurn,
   type SpriteSetData,
   type SheetPiece,
+  type SheetPoints,
   type TerrainData,
   writableCollisionPreset,
   bytesToBase64,
+  editedPoints,
   freePictureIds,
   grownSheet,
   pngSize,
+  sameJsonValue,
 } from '@pixelrpg/engine'
 import type { NewPicture } from '@pixelrpg/gjs'
 import { broadcastSpriteSetUpdate, type ProjectOpSender } from './project-store-broadcast.ts'
@@ -135,6 +138,18 @@ export class SheetEdits {
     const changed = this.mutateSpriteSetData(spriteSetId, (data) => {
       if (data.worldHeight === worldHeight) return false
       data.worldHeight = worldHeight
+    })
+    if (changed) this._events.emit('sprite-sets-changed', { spriteSetId })
+    return changed
+  }
+
+  /** What of the hand and the head of a figure somebody put right, from `from` to `to`; what a friend did since stays. */
+  changePoints(spriteSetId: string, from: SheetPoints | undefined, to: SheetPoints | undefined): boolean {
+    const changed = this.mutateSpriteSetData(spriteSetId, (data) => {
+      const points = editedPoints(data.points, from, to)
+      if (sameJsonValue(points, data.points)) return false
+      if (points) data.points = points
+      else delete data.points
     })
     if (changed) this._events.emit('sprite-sets-changed', { spriteSetId })
     return changed

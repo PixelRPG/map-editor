@@ -56,6 +56,7 @@ import applicationWindowProbeSuite from './widgets/application-window.probe.spec
 import castDetailSuite from './widgets/cast/cast-detail.gjs.spec.js'
 import longNameProbeSuite from './widgets/cast/long-name.probe.spec.js'
 import rosterTapProbeSuite from './widgets/cast/roster-tap.probe.spec.js'
+import handAndHeadProbeSuite from './widgets/cast/hand-and-head.probe.spec.js'
 import largePictureProbeSuite from './widgets/large-picture.probe.spec.js'
 import partRemovalSuite from './services/part-removal.gjs.spec.js'
 import manyAtOnceSuite from './services/many-at-once.gjs.spec.js'
@@ -155,6 +156,7 @@ const PARTS = {
     castDetailSuite,
     longNameProbeSuite,
     rosterTapProbeSuite,
+    handAndHeadProbeSuite,
     largePictureProbeSuite,
     heartsEmptyRowProbeSuite,
     playersRowProbeSuite,

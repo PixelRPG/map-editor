@@ -876,6 +876,30 @@ export default async () => {
       expect(applySpriteSetUpdate(merged, payload)).toStrictEqual(merged)
     })
 
+    await it('keeps what two people put right about a figure, and takes only the one back to the guess that was', async () => {
+      const before: SpriteSetData = { ...spriteSetData('hero'), points: { left: { head: { x: 0, y: 2 } } } }
+      const hand = { x: -4, y: 11.5 }
+      const local: SpriteSetData = { ...before, points: { ...before.points, down: { hand } } }
+      const edited = (points: SpriteSetData['points']) => {
+        const { points: _points, ...data } = before
+        const { payload } = createSpriteSetUpdateOp({
+          peerId: 'p',
+          seq: 0,
+          data: points ? { ...data, points } : data,
+          before,
+        })
+        return applySpriteSetUpdate(local, payload).points
+      }
+      expect(edited({ left: { head: { x: 0, y: 2 }, hand } })).toStrictEqual({
+        left: { head: { x: 0, y: 2 }, hand },
+        down: { hand },
+      })
+      expect(edited(undefined)).toStrictEqual({ down: { hand } })
+      // Also on the side whose only point is taken back here.
+      local.points = { left: { head: { x: 0, y: 2 }, hand } }
+      expect(edited(undefined)).toStrictEqual({ left: { hand } })
+    })
+
     await it('leaves the sheet the id its own file has', async () => {
       const [local, data] = [spriteSetData('land'), { ...spriteSetData('terrain'), name: 'Meadow' }]
       const { payload } = createSpriteSetUpdateOp({ peerId: 'p', seq: 0, data })

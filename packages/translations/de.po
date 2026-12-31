@@ -1407,6 +1407,9 @@ msgstr "Blickrichtung bei der Ankunft"
 msgid "Arrow arrows"
 msgstr "Pfeil Pfeile"
 
+msgid "As guessed"
+msgstr "Wie geraten"
+
 msgid "As it is now"
 msgstr "So, wie es jetzt ist"
 
@@ -2539,6 +2542,9 @@ msgstr "Zieh über die Karte, um ein Stück davon zu kopieren"
 msgid "Drag over tiles to take more, right-click for just one. On the map with “Pick”."
 msgstr "Zieh über Kacheln, um mehr zu nehmen. Rechtsklick nimmt nur eine. Auf der Karte mit „Aufnehmen“."
 
+msgid "Drag the dot or use the arrow keys."
+msgstr "Zieh den Punkt oder nimm die Pfeiltasten."
+
 msgid "Drag to mark tiles as bridges"
 msgstr "Ziehen, um Kacheln als Brücken zu markieren"
 
@@ -3223,6 +3229,9 @@ msgstr "Saal und Fest"
 msgid "Hand"
 msgstr "Hand"
 
+msgid "Hand and head"
+msgstr "Hand und Kopf"
+
 msgid "Hand it over"
 msgstr "Abgeben"
 
@@ -3240,6 +3249,9 @@ msgstr "Jede Kachel schraffieren, durch die die Spielfigur nicht laufen kann"
 
 msgid "Hatch the tiles the hero cannot walk on"
 msgstr "Kacheln schraffieren, auf denen die Spielfigur nicht laufen kann"
+
+msgid "Hats sit here, and what somebody carries."
+msgstr "Hier sitzen Hüte und das, was jemand trägt."
 
 msgid "Hats, helmets and crowns"
 msgstr "Hüte, Helme und Kronen"
@@ -7396,6 +7408,9 @@ msgstr "Ding ohne Namen"
 msgid "Things"
 msgstr "Dinge"
 
+msgid "Things are held here."
+msgstr "Hier werden Dinge gehalten."
+
 msgid "Things are what your hero finds"
 msgstr "Dinge sind das, was deine Spielfigur findet"
 
@@ -8460,6 +8475,9 @@ msgstr "Wo soll es hin?"
 
 msgid "Where should it look different?"
 msgstr "Wo soll es anders werden?"
+
+msgid "Where things are held and a hat sits."
+msgstr "Wo Dinge gehalten werden und ein Hut sitzt."
 
 msgid "Where to?"
 msgstr "Wohin?"

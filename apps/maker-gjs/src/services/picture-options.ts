@@ -3,6 +3,7 @@ import { type ComponentRefOptions, firstSpriteId, loadPictureSheet, mapPicture }
 import { presentOwnPicture } from '../widgets/tiles/tiles-dialogs.ts'
 import { canDrawOn, drawOnPicture } from './draw-on-picture.ts'
 import { drawPicture } from './draw-picture.ts'
+import { figurePoints } from './figure-points.ts'
 import { pictureSizes } from './picture-sizes.ts'
 import type { ProjectStore } from './project-store.ts'
 import { searchedPictures } from './starter-names.ts'
@@ -13,6 +14,7 @@ type PictureOptions = Required<
     | 'pictureSheet'
     | 'searchedPictures'
     | 'pictureSizes'
+    | 'figurePoints'
     | 'importPicture'
     | 'drawPicture'
     | 'drawOnPicture'
@@ -28,6 +30,7 @@ export function pictureOptions(store: ProjectStore): PictureOptions {
     pictureSheet,
     searchedPictures,
     pictureSizes: sizes,
+    figurePoints: figurePoints(store, pictureSheet),
     mapPicture: (mapId) => mapPicture(store.resource, mapId),
     drawPicture: (parent, onDrawn) => void drawPicture(store, parent, onDrawn),
     drawOnPicture: {

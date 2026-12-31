@@ -1,7 +1,7 @@
 import { type Animation, Component } from 'excalibur'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import type { SunkAnimation } from '../services/sunk-animation.ts'
-import type { CharacterAnimationRole, Facing } from '../types/data/index.ts'
+import type { CharacterAnimationRole, Facing, SheetPoints } from '../types/data/index.ts'
 
 /** No foot collider is wider, however wide the picture. */
 export const FOOT_COLLIDER_MAX_WIDTH = 12
@@ -65,6 +65,8 @@ export class PlayerActorComponent extends Component {
 
   /** The sheet the hero looks like; `null` for the figure of a game without one. */
   public sheetId: string | null = null
+  /** What somebody put right on that sheet about where its hand and head are. */
+  public points: SheetPoints | null = null
 
   constructor(
     public animationsByRole: Partial<Record<CharacterAnimationRole, Animation>>,

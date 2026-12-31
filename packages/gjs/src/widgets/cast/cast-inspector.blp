@@ -54,6 +54,20 @@ template $PixelRpgCastInspector : Adw.Bin {
         visible: false;
       }
 
+      Adw.ActionRow points_row {
+        name: "points-row";
+        title: _("Hand and head");
+        subtitle: _("Where things are held and a hat sits.");
+        activatable: true;
+        visible: false;
+
+        [suffix]
+        Gtk.Image {
+          icon-name: "go-next-symbolic";
+          styles ["dim-label"]
+        }
+      }
+
       // Deep-link to the selected appearance's ASSET (animations live on
       // the appearance, shared by every character wearing it), so the
       // subtitle shows how many characters share it. The destination is
