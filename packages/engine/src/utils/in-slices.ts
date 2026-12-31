@@ -36,7 +36,7 @@ export async function inSlices<T>(bits: Bits<T>, turns: Turns): Promise<{ readon
 }
 
 /** A frame comes sooner. This is for a page nobody looks at, whose frames stand still. */
-const LONGEST_TURN_MS = 50
+export const LONGEST_TURN_MS = 50
 
 /** A slice in each frame of `engine`; where it has none, one after the other. */
 export function frameTurns(engine: Engine, isWanted: () => boolean): Turns {
