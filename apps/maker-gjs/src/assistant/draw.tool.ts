@@ -1,4 +1,5 @@
 import {
+  clearDrawing,
   type Colours,
   type Drawing,
   drawingOf,
@@ -10,6 +11,7 @@ import {
   type Size,
   sizeOf,
   withLaidOn,
+  withPicture,
 } from '@pixelrpg/drawing'
 
 import { Asked } from './asked.ts'
@@ -94,7 +96,8 @@ export const drawTool: Tool = {
       views: {
         type: 'object',
         description:
-          'The fields below for each view: {"down":{"rows":[…]},"left":{…}}. Names as you like; down, up, left for a figure.',
+          'The fields below for each view: {"down":{"rows":[…]},"left":{…}}. Names as you like; down, up, left for a figure. ' +
+          'One may begin with a picture: {"carry-up":{"from":"people-child#12"}}.',
       },
       ...STEPS,
       points: POINTS_FIELD,
@@ -165,7 +168,8 @@ async function drawn(bench: Workbench, asked: Asked, last: Paper | null): Promis
   let colours: Colours = { ...Object.values(before)[0]?.colours, ...coloursNamed(asked, ramps) }
   const drawnOn: Record<string, Drawing> = {}
   for (const [view, steps] of stepsAsked(asked, Object.keys(before))) {
-    drawnOn[view] = await afterSteps(before[view] ?? null, steps, colours, around)
+    const start = steps.has('from') ? await begunFrom(bench, steps, before[view], colours) : (before[view] ?? null)
+    drawnOn[view] = await afterSteps(start, steps, colours, around)
     colours = drawnOn[view].colours
   }
   const views = Object.entries({ ...before, ...drawnOn }).map(([view, { rows }]) => [view, { rows, colours }])
@@ -176,6 +180,18 @@ async function drawn(bench: Workbench, asked: Asked, last: Paper | null): Promis
   const areOnlyPoints = asked.has('points') && !asked.has('colours') && !asked.has('from')
   const names = isDrawnOn ? Object.keys(drawnOn) : areOnlyPoints ? all.filter(isStanding) : all
   return { views: Object.fromEntries(views) as Views, points, names, before }
+}
+
+/** A new view that begins with a picture of the game or of a paper, in the letters the other views have. */
+async function begunFrom(
+  bench: Workbench,
+  steps: Asked,
+  there: Drawing | undefined,
+  colours: Colours,
+): Promise<Drawing> {
+  if (there) steps.refuse('from', 'begins a new view, and this one is there. Take another name, or "copy"')
+  const { drawing } = await pictureNamed(bench, steps.neededText('from'))
+  return withPicture(clearDrawing(sizeOf(drawing), colours), { row: 0, column: 0 }, drawing)
 }
 
 const nameOfView = ([view]: readonly unknown[]) => String(view)
@@ -196,7 +212,7 @@ function stepsAsked(asked: Asked, there: readonly string[]): [view: string, step
           'is in the wrong place: a letter is the same colour in all views. Write colours beside "views"',
         )
       }
-      return [view, new Asked(fields, STEP_KEYS, `views.${view}`)]
+      return [view, new Asked(fields, [...STEP_KEYS, 'from'], `views.${view}`)]
     })
   }
   const [only = ONLY_VIEW, ...others] = there

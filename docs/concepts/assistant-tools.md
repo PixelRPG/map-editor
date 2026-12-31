@@ -28,7 +28,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 | `make_set` | the 12 steps of a walk out of three views, a figure with raised arms on the legs of its own walk, or the 47 pieces of a ground out of two |
 | `keep_picture` | a walk becomes a figure, a ground a brush, a picture of several tiles one that is painted as a whole, anything else a picture on a sheet; without `sheet` they go where the maker puts them, a picture of several tiles to "Own large drawings" (`keepPiece`, `own-pieces.ts`); `solid` names some tiles where not all are in the way (`solid-tiles.ts`); with `figure`, more pictures for a figure of the game; with `instead_of`, the new look of a picture there is |
 
-`draw` does its fields in a fixed order, whatever the order in the call (`STEP_KEYS`): letters first, then what is painted with them, turns last.
+`draw` does its fields in a fixed order, whatever the order in the call (`STEP_KEYS`): letters first, then what is painted with them, turns last. `from` beside `views` begins the whole paper; inside of a view it begins that one, so a pose that is on a sheet gets the name of the side it is to be: `{"carry-up": {"from": "people-child#12"}}`. It takes the letters the other views have for its colours.
 
 `look_at_game` reads what is in the files and plays nothing, so it says **when** somebody is there (`Only while cake-begun and not feast-on`), and `look_at_place` who is there at one such moment. Its lists are those of the maker's own pages (`findFlagUsages`, `findItemUsages`, `textPlaces`, `findArrivals`), so both name the same places. What somebody forgot is in capitals: a flag nobody sets, a map nothing leads to, a word that is missing in a language.
 

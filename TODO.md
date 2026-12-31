@@ -95,7 +95,6 @@ Conventions:
 
 ## Engine / runtime
 
-- **`draw` cannot give one picture of a sheet the name of a side** ([assistant tools](docs/concepts/assistant-tools.md)): `from: "people-child#12"` is always the view `picture`, so a pose that is there already has to be written out as `carry-up`. *owner: maker*
 - **On the stage a mirrored picture is upside down** ([the stage](docs/concepts/stage.md)): the 2D canvas of gjsify loses the mirror of a whole matrix (`transform` in `@gjsify/canvas2d-core`), so whoever carries something and looks right is seen turned over in `play` and `look_at_place`. The screen of the maker and the browser are right. *owner: gjsify*
 - **The stage does not tell what lies on the ground** ([the stage](docs/concepts/stage.md)) — `tell` lists what the map has, so what an enemy or a broken pot left behind is in the picture and not in the letters. *owner: engine*
 - **The stream of `harvest` sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*
