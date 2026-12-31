@@ -7,7 +7,6 @@ import {
   isInBounds,
   isPerson,
   isThere,
-  makePlacementId,
   type MapData,
   type ObjectPlacement,
   presenceCondition,
@@ -48,9 +47,16 @@ const [AROUND, TOLD] = [3, 3]
 /** Puts `defId` of the library on a tile where there is {@link roomFor} it. */
 export function putThere(defId: string, place: Place, at: string, work: Work): void {
   const { map, x, y } = place
-  const entity = work.names.draft.data.entityLibrary?.find(({ id }) => id === defId)
+  const { draft } = work.names
+  const entity = draft.data.entityLibrary?.find(({ id }) => id === defId)
   if (entity) roomFor(entity, place, at, work)
-  const placement: ObjectPlacement = { id: makePlacementId(x, y), layerId: layerFor(map), tileX: x, tileY: y, defId }
+  const placement: ObjectPlacement = {
+    id: draft.newPlacementId(defId),
+    layerId: layerFor(map),
+    tileX: x,
+    tileY: y,
+    defId,
+  }
   map.objectPlacements = [...(map.objectPlacements ?? []), placement]
 }
 

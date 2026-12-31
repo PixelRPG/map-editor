@@ -210,6 +210,101 @@ export default async () => {
       )
 
       await it(
+        'keeps the wall behind what hangs on it or stands in it, and takes only that away again',
+        async () => {
+          const folder = harvestCopy()
+          const bench = await benchAt(folder)
+          const room = { map: 'Cellar', size: '10x8', ground: 'village:Cellar floor' }
+          const wall = { paint: 'Cellar', shapes: { 'village:Cellar wall': 'row 1-2 column 1-8' } }
+          const things = {
+            paint: 'Cellar',
+            shapes: {
+              'village:Cellar steps going up': 'dots row 1 column 5',
+              'kitchen:Shelf with jars': 'dots row 1 column 1',
+            },
+          }
+          const built = await callTool(bench, 'build', { why: 'a cellar', changes: [room, wall, things] })
+          expect(built.isRefused ? built.text : '').toBe('')
+          const at = (x: number, y: number) =>
+            mapIn(folder, 'cellar').layers.flatMap(({ sprites = [] }) =>
+              sprites.filter((one) => one.x === x && one.y === y).map((one) => `${one.spriteSetId}#${one.spriteId}`),
+            )
+          expect(at(1, 2)).toStrictEqual(['village#394', 'village#362', 'kitchen#28'])
+          expect([at(5, 1), at(5, 2)]).toStrictEqual([
+            ['village#394', 'village#330', 'village#326'],
+            ['village#394', 'village#362', 'village#358'],
+          ])
+          const seen = tilesOf(mapIn(folder, 'cellar'))
+          expect((await paint(bench, things)).text).toContain('It is like that already')
+          // Another picture takes the place of the shelf and not of the wall.
+          await paint(bench, { paint: 'Cellar', shapes: { 'kitchen:Window': 'dots row 1 column 1' } })
+          expect(at(1, 2)).toStrictEqual(['village#394', 'village#362', 'kitchen#26'])
+          await callTool(bench, 'build', { undo: 'b2' })
+          expect(tilesOf(mapIn(folder, 'cellar'))).toStrictEqual(seen)
+          const nothing = { paint: 'Cellar', shapes: { nothing: 'row 2 column 1' } }
+          await paint(bench, nothing)
+          expect(at(1, 2)).toStrictEqual(['village#394', 'village#362'])
+          await paint(bench, nothing)
+          expect(at(1, 2)).toStrictEqual(['village#394'])
+        },
+        PATIENT,
+      )
+
+      await it(
+        'leaves the table under what the map has on a layer for tables',
+        async () => {
+          const folder = harvestCopy()
+          const mushrooms = (at: string) => ({ paint: 'village', shapes: { 'forest:Small mushrooms': at } })
+          await paint(await benchAt(folder), mushrooms('row 22 column 5'))
+          const village = mapIn(folder, 'village')
+          const [things, table] = ['layer_things', 'layer_table'].map((id) =>
+            village.layers.find((one) => one.id === id),
+          )
+          const isMushroom = ({ spriteSetId }: { spriteSetId: string }) => spriteSetId === 'forest'
+          const own = things?.sprites?.filter(isMushroom) ?? []
+          if (!things?.sprites || !table) throw new Error('The village has other layers')
+          table.sprites = own
+          things.sprites = things.sprites.filter((one) => !isMushroom(one))
+          GLib.file_set_contents(`${folder}/maps/village.json`, JSON.stringify(village))
+          const [under] = things.sprites
+          await paint(await benchAt(folder), mushrooms(`row ${under.y} column ${under.x}`))
+          const after = mapIn(folder, 'village')
+          const on = (id: string) =>
+            after.layers
+              .find((one) => one.id === id)
+              ?.sprites?.filter(({ x, y }) => x === under.x && y === under.y)
+              .map(({ spriteId }) => spriteId)
+          expect(on('layer_things')).toStrictEqual([under.spriteId])
+          expect(on('layer_table')?.length).toBe(1)
+        },
+        PATIENT,
+      )
+
+      await it(
+        'knows a wall without a word for it by going on beside itself, and a crate by not doing so',
+        async () => {
+          const folder = harvestCopy()
+          const path = `${folder}/spritesets/kitchen.json`
+          const sheet = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1]))
+          for (const sprite of sheet.sprites) if (sprite.name === 'Inner wall') delete sprite.tags
+          GLib.file_set_contents(path, JSON.stringify(sheet))
+          const bench = await benchAt(folder)
+          const room = { map: 'Cellar', size: '10x8', ground: 'village:Cellar floor' }
+          const walls = { 'kitchen#8': ['row 1-2 column 1-4', 'row 1-2 column 7'] }
+          const shelves = { 'kitchen:Shelf with jars': ['dots row 1 column 2', 'dots row 1 column 7'] }
+          const changes = [room, { paint: 'Cellar', shapes: walls }, { paint: 'Cellar', shapes: shelves }]
+          const { text, isRefused } = await callTool(bench, 'build', { why: 'a cellar', changes })
+          expect(isRefused ? text : '').toBe('')
+          const isWallAt = (x: number) =>
+            mapIn(folder, 'cellar').layers.some(({ sprites = [] }) =>
+              sprites.some((one) => one.x === x && one.y === 1 && one.spriteId === 8),
+            )
+          expect([2, 3, 7].map(isWallAt)).toStrictEqual([true, true, false])
+        },
+        PATIENT,
+      )
+
+      await it(
         'names every mistake at once, also rows and columns the other way round',
         async () => {
           const bench = await benchAt(harvestCopy())

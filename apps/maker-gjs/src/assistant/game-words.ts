@@ -15,6 +15,7 @@ import { conditionWords } from './condition-words.ts'
 import { endWords } from './end-words.ts'
 import { type GameFacts, mapCalled, type ThingThere, thingsThere } from './game-facts.ts'
 import { called } from './game-names.ts'
+import { airWords } from './building/map-air.ts'
 import { ROLES } from './place-words.ts'
 
 /** Whom one meets or can take. What is only looked at or happens by itself is counted. */
@@ -87,6 +88,7 @@ function mapLines(facts: GameFacts, startMapId: string | null): string[] {
     const [always, atTimes] = [there.filter(({ when }) => !when), there.filter(({ when }) => when)]
     return [
       `- ${mapCalled(facts, id)}, ${map.columns}x${map.rows}, leads to ${to.join(', ') || 'no other map'}`,
+      ...airWords(map, facts),
       ...(entered.has(id) || id === startMapId ? [] : ['NOTHING LEADS THERE']),
       ...namesTold('there', always.filter(isTold)),
       ...namesTold('at times', atTimes.filter(isTold)),

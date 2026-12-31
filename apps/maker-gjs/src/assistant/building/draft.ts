@@ -14,6 +14,7 @@ import {
 import { mapReferenceFor, uniqueMapId } from '../../services/project-store-maps.ts'
 import type { GameFacts } from '../game-facts.ts'
 import { refuse, shown } from './faults.ts'
+import { newPlacementId, placementIdsOn } from './placement-ids.ts'
 
 /** A map that goes, or with `to` the part of it that lies outside of that. */
 export interface GoingLast {
@@ -43,6 +44,8 @@ export class Draft implements GameFacts {
     readonly mark?: string,
     /** The ids no new map may get. */
     private readonly takenMapIds: ReadonlySet<string> = new Set(),
+    /** Maps that are deleted and can come back, with whoever is on them. */
+    private readonly deletedMaps: readonly MapData[] = [],
   ) {
     this.data = structuredClone(data)
     this.maps = [...structuredClone(maps)]
@@ -60,6 +63,11 @@ export class Draft implements GameFacts {
     this.maps.push(map)
     this.newMaps.add(id)
     return map
+  }
+
+  /** The id for something new on a map that is `called` so. */
+  newPlacementId(called: string): string {
+    return newPlacementId(called, placementIdsOn([...this.maps, ...this.deletedMaps]), this.mark)
   }
 
   /** What somebody reads in the game: plain words are in its first language. */

@@ -5,7 +5,7 @@ import { refuse } from './faults.ts'
 import { pictureAsked } from './look.ts'
 import { stepsFrom } from './talk.ts'
 import { aboutOf, type Trait, type Traits, withTraits } from './traits.ts'
-import type { ChangeKind } from './work.ts'
+import { A_NEW_NAME, type ChangeKind } from './work.ts'
 
 const MOST_GOLD = 999_999
 
@@ -74,6 +74,7 @@ function bare({ slot: _slot, modifiers: _modifiers, swing: _swing, look: _look, 
 
 /** Something new for the bag. A "thing" with "gives" lies on a map, and a "talk" can give it. */
 export const item: ChangeKind = {
+  itself: A_NEW_NAME,
   fields: aboutOf(ITEM),
   example: { item: 'Honey cake', looks: 'garden#237', price: 5, use: { say: 'How sweet!', heal: 2 } },
   begin(asked: Asked, work) {

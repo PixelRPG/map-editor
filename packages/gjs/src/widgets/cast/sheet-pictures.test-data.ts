@@ -58,6 +58,21 @@ export function tileSheet(sheet: TileSheet): SheetPicture {
   })
 }
 
+/**
+ * Tiles of 16 px, most of them made of four quarters, as windows and stones are:
+ * a tile of 8 px fits almost as well.
+ */
+export function quarteredTiles(): SheetPicture {
+  return paintPicture(8 * 16, 6 * 16, (x, y) => {
+    const tile = [Math.floor(x / 16), Math.floor(y / 16)]
+    const isWhole = scatter(8, ...tile, 9) === 0
+    const part = isWhole ? tile : [Math.floor(x / 8), Math.floor(y / 8), 5]
+    const shade = scatter(8, x, y, 7) === 0 ? 40 : 0
+    const channel = (salt: number) => 50 + scatter(200, ...part, salt) - shade
+    return [channel(1), channel(2), channel(3), 255]
+  })
+}
+
 /** Figures with air around them, each a head on a body. */
 export function figureSheet(
   columns: number,
@@ -108,16 +123,6 @@ const GAMES = '../../games/'
 /** A picture from `games/`, as its bytes on disk say. */
 export function shippedPicture(path: string): SheetPicture {
   return decodePng(readFileSync(`${GAMES}${path}`), path)
-}
-
-/**
- * Houses with windows and stones of half a tile, where 8 px fits almost as well
- * as 16. Only the rows of the houses: what the sheet of the village gets below them makes it a clear case.
- */
-export function houses(): SheetPicture {
-  const { data, width } = shippedPicture('harvest/spritesets/village.png')
-  const height = 10 * 16
-  return { data: data.subarray(0, width * height * 4), width, height }
 }
 
 /** Just enough PNG for the shipped pictures: 8 bit, RGBA or palette, not interlaced. */

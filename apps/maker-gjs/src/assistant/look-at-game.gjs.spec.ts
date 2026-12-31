@@ -54,12 +54,14 @@ export default async () => {
 
       await it('puts the game on one page: where each map leads, and who is there', async () => {
         const text = await look({})
-        expect(text.startsWith('harvest (Runaway Harvest): 10 maps, ')).toBe(true)
+        const { maps }: GameProjectData = readJson(`${folder}/game-project.json`)
+        expect(text.startsWith(`harvest (Runaway Harvest): ${maps.length} maps, `)).toBe(true)
         expect(text).toContain('The game begins on garden at 11,11. It ends with Granny at the feast at village 12,16.')
         const kitchen = lineOf(text, '- kitchen')
-        expect(kitchen).toContain("(Granny's kitchen), 12x9, leads to garden; there: Mixing bowl, Oven, Shelf; ")
+        expect(kitchen).toContain(`(Granny's kitchen), 12x9, leads to garden; music "Forest ambience" at 0.15; there: `)
+        expect(kitchen).toContain('there: Mixing bowl, Oven, Shelf; ')
         expect(kitchen).toContain('at times: Granny; ')
-        expect(text.match(/^- /gm)).toHaveLength(10)
+        expect(text.match(/^- /gm)).toHaveLength(maps.length)
         expect(text).not.toContain('NOTHING LEADS THERE')
       })
 
@@ -138,7 +140,9 @@ export default async () => {
         async () => {
           const unfinished = await benchAt(unfinishedCopy())
           const ask = async (input: unknown) => (await callTool(unfinished, 'look_at_game', input)).text
-          expect(lineOf(await ask({}), '- attic')).toContain('leads to no other map; NOTHING LEADS THERE; 0 others')
+          expect(lineOf(await ask({}), '- attic')).toContain(
+            'leads to no other map; music "Forest ambience" at 0.15; NOTHING LEADS THERE; 0 others',
+          )
           expect(await ask({ part: 'flags', of: 'nobody-cares' })).toContain('set by NOBODY. Asked by NOBODY.')
           expect(await ask({ part: 'items', of: 'pebble' })).toContain(': used NOWHERE.')
           expect(await ask({ part: 'words' })).toContain('\npebble, name: en "Pebble" | de IS MISSING\n')

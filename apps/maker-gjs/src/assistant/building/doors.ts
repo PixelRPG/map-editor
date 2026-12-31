@@ -6,7 +6,6 @@ import {
   isFacing,
   isInBounds,
   type LocalizedText,
-  makePlacementId,
   type MapData,
   type MapResource,
   nameText,
@@ -60,7 +59,7 @@ export const door: ChangeKind = {
     room: 'in place of "to": true makes a room behind the door of a house or a cave, with furniture and a door back; or the name for it',
     back: 'the door back is made by itself beside "to". false for none, ["map", column, row] for its place, true where another door leads back already',
     ...aboutOf(DOOR),
-    name: 'without it the name of the map it leads to',
+    name: 'also {"en": "…", "de": "…"}; without it the name of the map it leads to',
   },
   about: [
     '"door" is where it is; a list of such places for a wide way. A door that is there already leads there from now on.',
@@ -146,10 +145,9 @@ function putDoor(from: DoorPlace, to: DoorPlace, asked: Asked, work: Work): void
   const { map, x, y } = from
   const at = asked.nameOf('door')
   const old = doorOn(map, { x, y }, work)
-  const id = old?.placement.id ?? makePlacementId(x, y)
   const called = asked.has('name') ? draft.words(asked.value('name'), asked.nameOf('name')) : undefined
   const name = called ?? (old ? undefined : mapName(to.map.id, draft))
-  const begun = old?.entity ?? { id, name: '', components: [] }
+  const begun = old?.entity ?? { id: '', name: '', components: [] }
   const named = name === undefined ? begun : withNameText(begun, name, draft.languages)
   const looking = withTraits(named, DOOR, asked, work)
   const entity = withTarget(old ? looking : finished(looking), to)
@@ -185,7 +183,8 @@ function lay(entity: EntityDefinition, place: Place, at: string, work: Work): vo
   // A door may be in a wall; on somebody, or beyond the edge, it may not.
   roomFor({ ...entity, components: [] }, place, at, work)
   openFor(entity, place, work)
-  const id = makePlacementId(x, y)
+  const to = readDoorTeleport(entity.components)?.targetMapId
+  const id = work.names.draft.newPlacementId(`door-to-${to}`)
   const placement: ObjectPlacement = { id, layerId: layerFor(map), tileX: x, tileY: y, inline: { ...entity, id } }
   map.objectPlacements = [...(map.objectPlacements ?? []), placement]
 }

@@ -62,7 +62,9 @@ export const buildTool: Tool = {
     if (topic) return { text: helpAbout(topic) }
     const [undo, isTry] = [asked.text('undo'), asked.flag('only_try')]
     const before: GameFacts = { data: bench.store.data, maps: bench.store.mapDatas() }
-    const draft = new Draft(before, bench.store.idMark(), bench.store.takenMapIds())
+    const { store } = bench
+    const deletedMaps = store.deleted.list('map').map(({ mapData }) => mapData)
+    const draft = new Draft(before, store.idMark(), store.takenMapIds(), deletedMaps)
     if (undo !== undefined) {
       const { why, difference, isUndo: wasUndo = false } = bench.pieces.find(undo)
       takeBack(draft, difference, undo, bench.store.resource?.spriteSets ?? new Map())

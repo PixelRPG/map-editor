@@ -1,11 +1,19 @@
 /** The widget half of `draw-picture.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
 
+import { writeFileSync } from 'node:fs'
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import { changeBetween, colourAt, packedChange } from '@pixelrpg/drawing'
-import { createSpriteSetPixelsOp, floorSpriteIdOf, type GameProjectData, type SpriteSetData } from '@pixelrpg/engine'
+import { CLEAR, changeBetween, colourAt, packedChange, pictureOf } from '@pixelrpg/drawing'
+import {
+  createSpriteSetPixelsOp,
+  floorSpriteIdOf,
+  type GameProjectData,
+  type ItemDefinition,
+  type SpriteSetData,
+} from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 import { PicturePage, pixelsOf } from '@pixelrpg/gjs'
+import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
 import { drawOnGround } from '../services/draw-on-ground.ts'
 import { canDrawOn } from '../services/draw-on-picture.ts'
@@ -452,15 +460,15 @@ const BLUE = '#3a6fb0'
 
 /** Draw on the picture an item of the game has, while a friend draws on it, too; then once more. */
 export async function drawOnItem() {
-  const game = await openGame(undefined, undefined, false)
+  const game = await openGame(undefined, withCups(1), false)
   const { window, parts } = game
   game.act('mode', 'game')
   game.act('game-section', 'items')
-  parts._game_view.editItem('sugar')
+  parts._game_view.editItem('cup-1')
   settle()
   const store = parts._projectStore
   const form = window.get_visible_dialog() as Adw.Dialog
-  const place = { spriteSetId: 'kitchen', spriteId: 93 }
+  const place = CUP
   const colours = () => {
     const now = store.pictures.read(place)
     return now && [1, 2, 3].map((x) => colourAt(now, x, 0))
@@ -525,17 +533,34 @@ export async function drawOnItem() {
 const labelWith = (root: Gtk.Widget, words: string) =>
   find(root, (one): one is Gtk.Label => one instanceof Gtk.Label && one.label.includes(words))
 
+const CUP: PictureRef = { spriteSetId: 'cups', spriteId: 0 }
+
+/** Puts items into the game that share a picture which nothing else shows, whatever comes into the harvest. */
+const withCups = (count: number) => (project: GameProjectData, folder: string) => {
+  const rows = Array.from({ length: 16 }, (_, y) => (y < 8 ? CLEAR.repeat(16) : 'o'.repeat(16)))
+  const cup = pictureOf({ rows, colours: { o: '#2b2438' } })
+  const sheet: SpriteSetData = {
+    ...{ version: '1.0.0', id: CUP.spriteSetId, name: 'Cups', kind: 'tileset' },
+    image: { id: 'main', path: 'cups.png', type: 'image' },
+    ...{ spriteWidth: 16, spriteHeight: 16, columns: 1, rows: 1 },
+    sprites: [{ id: CUP.spriteId, col: 0, row: 0, name: 'Cup' }],
+  }
+  writeFileSync(`${folder}/spritesets/cups.json`, JSON.stringify(sheet))
+  writeFileSync(`${folder}/spritesets/cups.png`, pngOf(textureOf(cup)) ?? new Uint8Array())
+  project.spriteSets.push({ id: CUP.spriteSetId, path: './spritesets/cups.json', type: 'spriteset', firstGid: 1 })
+  const cups = Array.from({ length: count }, (_, i): ItemDefinition => {
+    return { id: `cup-${i + 1}`, name: 'Cup', kind: 'thing', icon: CUP }
+  })
+  project.items = [...(project.items ?? []), ...cups]
+}
+
 /** Two items with the same picture. Draw on it from the form of one: nowhere after all, everywhere, and only there. */
 export async function drawWhere() {
-  const sugar = { spriteSetId: 'kitchen', spriteId: 93 }
-  const twins = (project: GameProjectData) => {
-    for (const item of project.items ?? []) if (item.id === 'flour') item.icon = { ...sugar }
-  }
-  const game = await openGame(undefined, twins, false)
+  const game = await openGame(undefined, withCups(2), false)
   const { window, parts } = game
   game.act('mode', 'game')
   game.act('game-section', 'items')
-  parts._game_view.editItem('sugar')
+  parts._game_view.editItem('cup-1')
   settle()
   const store = parts._projectStore
   const form = window.get_visible_dialog() as Adw.Dialog
@@ -566,12 +591,12 @@ export async function drawWhere() {
   await drawAt((await answer('Only here')).page, 2)
   const { spriteSetId, spriteId } = _itemDialog.draft()
   const own = { spriteSetId, spriteId }
-  const dots = (place: typeof sugar) => {
+  const dots = (place: PictureRef) => {
     const picture = store.pictures.read(place)
     return picture && [1, 2].map((x) => colourAt(picture, x, 0))
   }
-  const names = store.resource?.spriteSets.get('kitchen')?.data?.sprites.find(({ id }) => id === spriteId)?.name
-  const report = { body, isCopy: spriteId !== sugar.spriteId, names, both: dots(sugar), own: dots(own) }
+  const names = store.resource?.spriteSets.get(CUP.spriteSetId)?.data?.sprites.find(({ id }) => id === spriteId)?.name
+  const report = { body, isCopy: spriteId !== CUP.spriteId, names, both: dots(CUP), own: dots(own) }
   game.close()
   return report
 }
