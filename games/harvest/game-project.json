@@ -9,6 +9,7 @@
     "swimming": {
       "enabled": true
     },
+    "carrying": { "enabled": true },
     "tasks": {
       "enabled": true
     },
@@ -6521,6 +6522,61 @@
         "template": "npc",
         "category": "npc"
       }
+    },
+    {
+      "id": "ripe-pumpkin",
+      "name": "Ripe pumpkin",
+      "names": { "de": "Reifer Kürbis" },
+      "components": [
+        { "type": "visual", "spriteSetId": "garden", "spriteId": 215 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable" }
+      ]
+    },
+    {
+      "id": "hay-bale",
+      "name": "Hay bale",
+      "names": { "de": "Heuballen" },
+      "components": [
+        { "type": "visual", "spriteSetId": "village", "spriteId": 203 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable" }
+      ]
+    },
+    {
+      "id": "old-pot",
+      "name": "Old pot",
+      "names": { "de": "Alter Topf" },
+      "components": [
+        { "type": "visual", "spriteSetId": "glasshouse", "spriteId": 302 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable", "breaks": true }
+      ]
+    },
+    {
+      "id": "cookie-pot",
+      "name": "Old pot with a cookie",
+      "names": { "de": "Alter Topf mit einem Keks" },
+      "components": [
+        { "type": "visual", "spriteSetId": "glasshouse", "spriteId": 302 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable", "breaks": true, "dropItemId": "cookie" }
+      ]
+    },
+    {
+      "id": "honey-pot",
+      "name": "Old pot with honey",
+      "names": { "de": "Alter Topf mit Honig" },
+      "components": [
+        { "type": "visual", "spriteSetId": "glasshouse", "spriteId": 302 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable", "breaks": true, "dropItemId": "honey" }
+      ]
     }
   ],
   "playerActorId": "hero",
