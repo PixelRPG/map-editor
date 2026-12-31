@@ -3,11 +3,12 @@
  * carries only when it is told to. GJS only: the node target stubs `gi`.
  */
 
+import { readFileSync } from 'node:fs'
 import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
 import type { ChangedPixel } from '@pixelrpg/drawing'
-import { colourAt } from '@pixelrpg/drawing'
+import { alongBetween, colourAt } from '@pixelrpg/drawing'
 import {
   CollisionPreset,
   createSpriteSetPixelsOp,
@@ -54,9 +55,9 @@ class Table {
     readonly guests: Person[],
   ) {}
 
-  static async with(friends: number, later = 0): Promise<Table> {
+  static async with(friends: number, later = 0, sheet?: Parameters<typeof gameOnDisk>): Promise<Table> {
     const rig = await twoGames({ friends: friends + later })
-    rig.host.resource = await gameOnDisk()
+    rig.host.resource = await gameOnDisk(...(sheet ?? []))
     const host = personOf(rig.host)
     rig.host.attach = (session) => host.store.setCollabSession(session)
     const table = new Table(rig, host, [])
@@ -300,6 +301,95 @@ export default async () => {
         }
         expect(ours[0]?.spriteSetId === theirs[0]?.spriteSetId).toBe(false)
         expect(table.differences).toStrictEqual([])
+        await table.rig.close()
+      })
+    })
+
+    await describe('drawing on a figure that stands', async () => {
+      const CHILD = '../../games/harvest/spritesets/people-child'
+      const [STAND, STEP, OTHER_STEP] = [3, 4, 5]
+      const at = (spriteId: number) => ({ spriteSetId: LAND, spriteId })
+      /** Its hair, seen from the front. A step is a pixel higher. */
+      const BAND = [6, 7, 8, 9]
+      const ROW = 5
+
+      const child = (friends: number) => {
+        const data = JSON.parse(new TextDecoder().decode(readFileSync(`${CHILD}.json`))) as SpriteSetData
+        return Table.with(friends, 0, [data, new Uint8Array(readFileSync(`${CHILD}.png`))])
+      }
+      const figureOf = ({ store }: Person) => {
+        const along = [STEP, OTHER_STEP].map((spriteId) => {
+          const [standing, step] = [STAND, spriteId].map((id) => store.pictures.read(at(id)))
+          const how = standing && step && alongBetween(standing, step)
+          if (!how) throw new Error('no figure')
+          return { spriteId, how }
+        })
+        return { ...at(STAND), along }
+      }
+      const strokeOf = (colour: string | null) => ({ cells: BAND.map((x): ChangedPixel => [x, ROW, colour]) })
+      const band = (person: Person, spriteId: number) =>
+        BAND.map((x) => colour(person, x, spriteId === STAND ? ROW : ROW - 1, at(spriteId)))
+      const pictures = (person: Person) => [STAND, STEP, OTHER_STEP].map((id) => all(person, id))
+
+      await it('takes one stroke back in every step, and leaves what a friend drew on one of them in between', async () => {
+        for (const undone of [STAND, STEP]) {
+          const table = await child(1)
+          const { host, guests } = table
+          const before = pictures(host)
+          expect(host.store.pictures.change(figureOf(host), strokeOf(RED)) !== null).toBe(true)
+          await table.quiet()
+          for (const person of table.people) {
+            for (const id of [STAND, STEP, OTHER_STEP]) expect(band(person, id)).toStrictEqual(BAND.map(() => RED))
+          }
+          // One on the stroke, one beside it.
+          guests[0].store.pictures.change(at(STEP), {
+            cells: [
+              [BAND[0], ROW - 1, BLUE],
+              [0, 0, BLUE],
+            ],
+          })
+          await table.quiet()
+          expect(host.store.pictures.undo(at(undone))).toBe(true)
+          await table.quiet()
+          const expected = before.map((picture) => picture && [...picture])
+          for (const pixel of [(ROW - 1) * 16 + BAND[0], 0]) (expected[1] as unknown[])[pixel] = BLUE
+          expect(table.people.map(pictures)).toStrictEqual([expected, expected])
+          expect(host.store.pictures.canUndo(at(STAND))).toBe(false)
+          host.store.pictures.redo(at(STAND))
+          await table.quiet()
+          for (const person of table.people) {
+            expect(band(person, STEP)).toStrictEqual([BLUE, RED, RED, RED])
+            expect(band(person, OTHER_STEP)).toStrictEqual(BAND.map(() => RED))
+          }
+          expect(table.differences).toStrictEqual([])
+          await table.rig.close()
+        }
+      })
+
+      await it('does not draw over what somebody drew on a step by hand, a friend or oneself', async () => {
+        const table = await child(1)
+        const figure = figureOf(table.host)
+        for (const [i, { store }] of table.people.entries()) {
+          store.pictures.change(at(STEP), { cells: [[BAND[i], ROW - 1, BLUE]] })
+        }
+        await table.quiet()
+        for (const colour of [RED, null, '#ffcc33']) {
+          table.host.store.pictures.change(figure, strokeOf(colour))
+          await table.quiet()
+          for (const person of table.people) {
+            expect(band(person, STEP)).toStrictEqual([BLUE, BLUE, colour, colour])
+            expect(band(person, OTHER_STEP)).toStrictEqual(BAND.map(() => colour))
+          }
+        }
+        await table.rig.close()
+      })
+
+      await it('leaves a stroke on a step in that step', async () => {
+        const table = await child(0)
+        const [stand, , other] = pictures(table.host)
+        table.host.store.pictures.change(at(STEP), strokeOf(RED))
+        const now = pictures(table.host)
+        expect([now[0], now[2]]).toStrictEqual([stand, other])
         await table.rig.close()
       })
     })

@@ -11,6 +11,7 @@ import drawingSuite from './drawing.spec.js'
 import drawingToolSuite from './drawing-tool.spec.js'
 import editsSuite from './edits.spec.js'
 import enlargedSuite from './enlarged.spec.js'
+import goesAlongSuite from './goes-along.spec.js'
 import groundSuite from './ground.spec.js'
 import lettersSuite from './letters.spec.js'
 import materialSuite from './material.spec.js'
@@ -41,6 +42,7 @@ run({
   drawingToolSuite,
   editsSuite,
   enlargedSuite,
+  goesAlongSuite,
   groundSuite,
   lettersSuite,
   materialSuite,
