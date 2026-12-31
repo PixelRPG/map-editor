@@ -1,7 +1,7 @@
 /** What one sees of a thing that is carried: over the head, on its way there and back, and as it gives way. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Actor, GraphicsGroup, Scene, vec } from 'excalibur'
+import { Actor, GraphicsGroup, Scene, type Sprite, vec } from 'excalibur'
 import {
   CarriableComponent,
   CarriesComponent,
@@ -10,13 +10,26 @@ import {
   RuntimeModeComponent,
   TileTransformComponent,
 } from '../components/index.ts'
-import { drawnSprite } from '../services/drawn-sprite.fixture.ts'
+import { drawnSprite, spriteOf } from '../services/drawn-sprite.fixture.ts'
+import { setFigureLayer } from '../services/figure-layers.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { CarriedLookSystem } from './carried-look.system.ts'
 
 const FULL = Array.from({ length: 16 }, () => '#'.repeat(16))
 /** Something low, with empty room below it. */
 const FLOAT = [...Array(8).fill('.'.repeat(16)), ...Array(4).fill('#'.repeat(16)), ...Array(4).fill('.'.repeat(16))]
+
+/** Somebody with two eyes: only then can one tell the colour of their hands. */
+function face(): Sprite {
+  const canvas = document.createElement('canvas') as HTMLCanvasElement
+  canvas.width = canvas.height = 16
+  const pen = canvas.getContext('2d') as CanvasRenderingContext2D
+  pen.fillStyle = '#e0b090'
+  pen.fillRect(0, 0, 16, 16)
+  pen.fillStyle = '#301810'
+  for (const x of [5, 10]) pen.fillRect(x, 6, 1, 2)
+  return spriteOf(canvas, 16, 16)
+}
 
 function rig({ rows = FULL, reducedMotion = false } = {}) {
   const scene = new Scene()
@@ -103,6 +116,19 @@ export default async () => {
         frame(45)
         expect((over() ?? [0, 0])[1] >= -15).toBe(true)
       }
+    })
+
+    await it('is held up past a hat, also one that is put on meanwhile', async () => {
+      const { hero, frame, lift } = rig()
+      hero.graphics.use(face())
+      lift()
+      frame(300)
+      const handsHeight = () => hero.get(FigureLayersComponent)?.layers.hands?.picture.height ?? 0
+      const bare = handsHeight()
+      expect(bare > 0).toBe(true)
+      setFigureLayer(hero, 'head', { picture: drawnSprite(['####', '####']), at: 'head', x: 0, y: -1 })
+      frame(16)
+      expect(handsHeight() - bare).toBe(4)
     })
 
     await it('slides where somebody needs its tile, and does not jump', async () => {
