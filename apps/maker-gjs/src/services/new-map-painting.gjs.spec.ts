@@ -177,7 +177,9 @@ export default async () => {
       })
 
       await it('lies on the ground of a pack the game did not have, whichever it is', async () => {
-        for (const { pack, descriptorPath } of loadTilesetPacks()) {
+        const grounds = choicesOfPacks(new Set()).map(({ id }) => id)
+        expect(grounds.length).toBe(7)
+        for (const { pack, descriptorPath } of loadTilesetPacks().filter(({ pack }) => grounds.includes(pack.id))) {
           const game = await newGame()
           await game.store.addStarterPack(pack, descriptorPath, null)
           const ground = choiceOfPackNamed(pack.id)?.ground

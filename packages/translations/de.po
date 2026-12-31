@@ -4099,6 +4099,9 @@ msgstr "Moos"
 msgid "Most hearts"
 msgstr "Herzen höchstens"
 
+msgid "Mouse mice animal"
+msgstr "Maus Mäuse Tier"
+
 msgid "Move"
 msgstr "Verschieben"
 
@@ -6174,6 +6177,9 @@ msgstr "Langsam und lässt deiner Spielfigur Zeit zwischen zwei Treffern. Gut f�
 
 msgid "Small"
 msgstr "Klein"
+
+msgid "Small extras"
+msgstr "Kleine Extras"
 
 msgid "Small house"
 msgstr "Kleines Haus"

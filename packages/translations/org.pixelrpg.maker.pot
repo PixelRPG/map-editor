@@ -4099,6 +4099,9 @@ msgstr ""
 msgid "Most hearts"
 msgstr ""
 
+msgid "Mouse mice animal"
+msgstr ""
+
 msgid "Move"
 msgstr ""
 
@@ -6172,6 +6175,9 @@ msgid "Slow, and leaves your hero time between two hits. Good for a first fight.
 msgstr ""
 
 msgid "Small"
+msgstr ""
+
+msgid "Small extras"
 msgstr ""
 
 msgid "Small house"

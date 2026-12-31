@@ -28,6 +28,12 @@
       "path": "../spritesets/hall.json",
       "type": "spriteset",
       "firstGid": 4000
+    },
+    {
+      "id": "extras",
+      "path": "../spritesets/extras.json",
+      "type": "spriteset",
+      "firstGid": 5000
     }
   ],
   "layers": [
@@ -7210,6 +7216,207 @@
                 "spriteSetId": "village",
                 "spriteId": 297,
                 "depth": "behind"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
+    },
+    {
+      "id": "p-poster-top",
+      "layerId": "layer_things",
+      "tileX": 8,
+      "tileY": 9,
+      "inline": {
+        "id": "p-poster-top-def",
+        "name": "Feast poster, top",
+        "names": {
+          "de": "Festplakat, oben"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "extras",
+            "spriteId": 0
+          }
+        ],
+        "states": [
+          {
+            "id": "both",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-tree",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-house",
+                  "equals": true
+                }
+              ]
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "extras",
+                "spriteId": 3
+              }
+            ]
+          },
+          {
+            "id": "left",
+            "when": {
+              "type": "flag-is",
+              "flag": "carrot-tree",
+              "equals": true
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "extras",
+                "spriteId": 1
+              }
+            ]
+          },
+          {
+            "id": "right",
+            "when": {
+              "type": "flag-is",
+              "flag": "carrot-house",
+              "equals": true
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "extras",
+                "spriteId": 2
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "decoration"
+        }
+      }
+    },
+    {
+      "id": "p-poster",
+      "layerId": "layer_things",
+      "tileX": 8,
+      "tileY": 10,
+      "inline": {
+        "id": "p-poster-def",
+        "name": "Feast poster",
+        "names": {
+          "de": "Festplakat"
+        },
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "extras",
+            "spriteId": 8
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "if-all",
+                "type": "if",
+                "condition": {
+                  "type": "flag-is",
+                  "flag": "hide-and-seek-done",
+                  "equals": true
+                },
+                "then": [
+                  {
+                    "id": "t-all",
+                    "type": "show-text",
+                    "text": {
+                      "en": "\"Tonight: harvest feast with four singing carrots!\" All four are coloured in.",
+                      "de": "„Heute Abend: Erntefest mit vier singenden Karotten!“ Alle vier sind ausgemalt."
+                    }
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "id": "t-some",
+                    "type": "show-text",
+                    "text": {
+                      "en": "\"Tonight: harvest feast with four singing carrots!\" Whoever has been found is coloured in.",
+                      "de": "„Heute Abend: Erntefest mit vier singenden Karotten!“ Wer gefunden ist, wird ausgemalt."
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "states": [
+          {
+            "id": "both",
+            "when": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-barrel",
+                  "equals": true
+                },
+                {
+                  "type": "flag-is",
+                  "flag": "carrot-tub",
+                  "equals": true
+                }
+              ]
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "extras",
+                "spriteId": 11
+              }
+            ]
+          },
+          {
+            "id": "left",
+            "when": {
+              "type": "flag-is",
+              "flag": "carrot-barrel",
+              "equals": true
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "extras",
+                "spriteId": 9
+              }
+            ]
+          },
+          {
+            "id": "right",
+            "when": {
+              "type": "flag-is",
+              "flag": "carrot-tub",
+              "equals": true
+            },
+            "components": [
+              {
+                "type": "visual",
+                "spriteSetId": "extras",
+                "spriteId": 10
               }
             ]
           }

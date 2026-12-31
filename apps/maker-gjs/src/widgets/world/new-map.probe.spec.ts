@@ -24,6 +24,10 @@ export default async () => {
       expect(probe.withoutCover()).toStrictEqual([])
     })
 
+    await it('are none for a pack that has things alone, and no ground', async () => {
+      expect(probe.packsWithoutGround()).toStrictEqual(['extras'])
+    })
+
     const looks = SIZES.flatMap((size) => [1, 1.5].map((letters) => ({ size, letters })))
     for (const { size, letters } of looks) {
       await it(`stand in rows with Create in sight at ${size.join(' × ')}, letters × ${letters}`, async () => {

@@ -124,6 +124,7 @@ const WORDS = (): Readonly<Record<string, string>> => ({
   plum: _('Plum plums fruit'),
   corn: _('Corn maize'),
   beetle: _('Beetle bug insect'),
+  mouse: _('Mouse mice animal'),
   broom: _('Broom sweep'),
   clothes: _('Clothes laundry washing'),
   cobweb: _('Cobweb spider web'),
