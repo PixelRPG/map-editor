@@ -578,6 +578,11 @@ msgid_plural "%n pictures"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Translators: the name of a picture of clothes: the item, and in brackets who it was drawn for. "Hat (Child)".
+#, javascript-format
+msgid "%s (%s)"
+msgstr ""
+
 #, javascript-format
 msgid "%s (you)"
 msgstr ""
@@ -1426,6 +1431,11 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
+#. Translators: what a picture of clothes shows, on a small button: somebody seen from behind.
+msgctxt "side of a figure"
+msgid "Back"
+msgstr ""
+
 #, javascript-format
 msgid "Back to %s"
 msgstr ""
@@ -2056,6 +2066,9 @@ msgid "Close anyway"
 msgstr ""
 
 msgid "Close inspector"
+msgstr ""
+
+msgid "Clothes"
 msgstr ""
 
 msgid "Clothes and armour"
@@ -2892,6 +2905,11 @@ msgstr ""
 
 #. Translators: shown above the list of a thing's states.
 msgid "From top to bottom: what is true first counts."
+msgstr ""
+
+#. Translators: what a picture of clothes shows, on a small button: somebody seen from the front.
+msgctxt "side of a figure"
+msgid "Front"
 msgstr ""
 
 msgid "Fruit apple apples vegetables"
@@ -6145,6 +6163,11 @@ msgstr ""
 msgid "Shutters shutter"
 msgstr ""
 
+#. Translators: what a picture of clothes shows, on a small button: somebody seen from the side.
+msgctxt "side of a figure"
+msgid "Side"
+msgstr ""
+
 msgid "Sign"
 msgstr ""
 
@@ -8605,13 +8628,13 @@ msgstr ""
 msgid "Your hero goes through it to another place."
 msgstr ""
 
-msgid "Your hero lifts it and puts it down somewhere else."
+msgid "Your hero lifts it with the button, and throws it with the next press."
 msgstr ""
 
-msgid "Your hero lifts it with the button and puts it down somewhere else."
+msgid "Your hero lifts it, carries it and throws it."
 msgstr ""
 
-msgid "Your hero lifts things and carries them"
+msgid "Your hero lifts things, carries and throws them"
 msgstr ""
 
 msgid "Your hero opens it and finds something inside."
@@ -8955,6 +8978,10 @@ msgstr ""
 #. Translators: %1$s is the name of a game, %2$s when it was saved, like "today, 14:32".
 #, javascript-format
 msgid "“%1$s” closed in the middle of playing. It goes on from where it was saved last: %2$s."
+msgstr ""
+
+#, javascript-format
+msgid "“%1$s” closed while you were building. What you built is still there. You all go on playing from where it was saved last: %2$s."
 msgstr ""
 
 #. Translators: first the name of a door, then of the map behind it.

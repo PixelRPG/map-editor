@@ -7,6 +7,7 @@ import {
   wornSheetOf,
 } from '@pixelrpg/engine'
 
+import { canDrawClothes } from './clothes-drawing.ts'
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { spriteSetLabel } from './figures.ts'
 
@@ -31,6 +32,8 @@ export interface Wardrobe {
   readonly wearers: readonly Wearer[]
   /** The clothes that fit a figure: drawn on a picture as large as theirs. */
   fitting(figure: string): readonly ClothesSheet[]
+  /** One can draw clothes for that figure, or go on with those in `spriteSetId`. */
+  canDraw(figure: string, spriteSetId: string | null): boolean
 }
 
 interface Dressed {
@@ -62,6 +65,7 @@ export function wardrobeOf({ data, spriteSets }: Dressed): Wardrobe {
           : [],
       )
     },
+    canDraw: (figure, id) => canDrawClothes(spriteSets.get(figure)?.data, id ? spriteSets.get(id)?.data : null),
   }
 }
 
@@ -69,7 +73,8 @@ export function wardrobeOf({ data, spriteSets }: Dressed): Wardrobe {
 export interface WearerLine extends Wearer {
   /** The sheet that shows the item on them; none yet = `null`. */
   readonly spriteSetId: string | null
-  /** The game has clothes of their size to choose from. */
+  readonly canDraw: boolean
+  /** The game has other clothes of their size to choose from. */
   readonly canChoose: boolean
 }
 
@@ -81,17 +86,22 @@ export interface WearerLines {
 }
 
 /** The figures in the form of an item that has `sheets`. */
-export function wearerLines({ wearers, fitting }: Wardrobe, sheets: readonly WornSheet[]): WearerLines {
+export function wearerLines({ wearers, fitting, canDraw }: Wardrobe, sheets: readonly WornSheet[]): WearerLines {
   const known = wearers.map((wearer) => {
     const fits = fitting(wearer.figure)
     const has = wornSheetOf({ look: { sheets } }, wearer.figure) ?? null
     const already = fits.find(({ id }) => sheets.some(({ spriteSetId }) => spriteSetId === id))
-    return { wearer, has, already, canChoose: fits.length > 0 }
+    return { wearer, has, already, canChoose: fits.some(({ id }) => id !== has) }
   })
   return {
     own: known
       .filter(({ wearer, has }) => wearer.isHero || has)
-      .map(({ wearer, has, canChoose }) => ({ ...wearer, spriteSetId: has, canChoose })),
+      .map(({ wearer, has, canChoose }) => ({
+        ...wearer,
+        spriteSetId: has,
+        canDraw: canDraw(wearer.figure, has),
+        canChoose,
+      })),
     alsoFor: known.flatMap(({ wearer, has, already }) =>
       !wearer.isHero && !has && already ? [{ ...wearer, spriteSetId: already.id }] : [],
     ),

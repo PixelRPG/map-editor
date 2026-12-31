@@ -58,7 +58,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 | What | State |
 |---|---|
 | Drawing, walks, grounds, keeping new pictures, over MCP without a window | landed |
-| Changing a picture that is there, as a proposal a person says yes to | planned, waits for `__project/spriteset.pixels` |
+| Changing a picture that is there, as a proposal a person says yes to | planned, waits for the list of proposals; the edit itself is there (`ProjectStore.pictures`) |
 | Clothes: a paper drawn on a figure becomes gear for it | planned |
 | One writer at a time: a game that is open in the app is not changed from outside | landed |
 | Kept pictures as one Undo in the app, handed to it over the bus, and an assistant that draws beside a person | planned |

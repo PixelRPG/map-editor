@@ -577,6 +577,11 @@ msgid_plural "%n pictures"
 msgstr[0] "%n Bild"
 msgstr[1] "%n Bilder"
 
+#. Translators: the name of a picture of clothes: the item, and in brackets who it was drawn for. "Hat (Child)".
+#, javascript-format
+msgid "%s (%s)"
+msgstr "%s (%s)"
+
 #, javascript-format
 msgid "%s (you)"
 msgstr "%s (du)"
@@ -1425,6 +1430,11 @@ msgstr "Axt Äxte Beil"
 msgid "Back"
 msgstr "Zurück"
 
+#. Translators: what a picture of clothes shows, on a small button: somebody seen from behind.
+msgctxt "side of a figure"
+msgid "Back"
+msgstr "Hinten"
+
 #, javascript-format
 msgid "Back to %s"
 msgstr "Zurück zu %s"
@@ -2056,6 +2066,9 @@ msgstr "Trotzdem schließen"
 
 msgid "Close inspector"
 msgstr "Inspektor schließen"
+
+msgid "Clothes"
+msgstr "Kleidung"
 
 msgid "Clothes and armour"
 msgstr "Kleidung und Rüstung"
@@ -2893,6 +2906,11 @@ msgstr "Von Kachel zu Kachel"
 #. Translators: shown above the list of a thing's states.
 msgid "From top to bottom: what is true first counts."
 msgstr "Von oben nach unten: Was zuerst stimmt, gilt."
+
+#. Translators: what a picture of clothes shows, on a small button: somebody seen from the front.
+msgctxt "side of a figure"
+msgid "Front"
+msgstr "Vorne"
 
 msgid "Fruit apple apples vegetables"
 msgstr "Obst Apfel Äpfel Frucht Früchte Gemüse"
@@ -6146,6 +6164,11 @@ msgstr "Erscheint, wenn"
 msgid "Shutters shutter"
 msgstr "Fensterladen Fensterläden"
 
+#. Translators: what a picture of clothes shows, on a small button: somebody seen from the side.
+msgctxt "side of a figure"
+msgid "Side"
+msgstr "Seite"
+
 msgid "Sign"
 msgstr "Schild"
 
@@ -8606,14 +8629,14 @@ msgstr "Deine Spielfigur gibt %1$s× %2$s ab"
 msgid "Your hero goes through it to another place."
 msgstr "Deine Spielfigur geht hindurch an einen anderen Ort."
 
-msgid "Your hero lifts it and puts it down somewhere else."
-msgstr "Deine Spielfigur hebt es hoch und stellt es woanders wieder ab."
+msgid "Your hero lifts it with the button, and throws it with the next press."
+msgstr "Deine Spielfigur hebt es mit der Taste hoch und wirft es beim nächsten Druck."
 
-msgid "Your hero lifts it with the button and puts it down somewhere else."
-msgstr "Deine Spielfigur hebt es mit der Taste hoch und stellt es woanders wieder ab."
+msgid "Your hero lifts it, carries it and throws it."
+msgstr "Deine Spielfigur hebt es hoch, trägt es und wirft es."
 
-msgid "Your hero lifts things and carries them"
-msgstr "Deine Spielfigur hebt Dinge hoch und trägt sie"
+msgid "Your hero lifts things, carries and throws them"
+msgstr "Deine Spielfigur hebt Dinge hoch, trägt und wirft sie"
 
 msgid "Your hero opens it and finds something inside."
 msgstr "Deine Spielfigur öffnet sie und findet etwas darin."
@@ -8957,6 +8980,10 @@ msgstr "gestern"
 #, javascript-format
 msgid "“%1$s” closed in the middle of playing. It goes on from where it was saved last: %2$s."
 msgstr "„%1$s“ ist mitten im Spiel ausgegangen. Es geht da weiter, wo es zuletzt gespeichert wurde: %2$s."
+
+#, javascript-format
+msgid "“%1$s” closed while you were building. What you built is still there. You all go on playing from where it was saved last: %2$s."
+msgstr "„%1$s“ ist ausgegangen, während du gebaut hast. Was du gebaut hast, ist noch da. Ihr spielt da weiter, wo es zuletzt gespeichert wurde: %2$s."
 
 #. Translators: first the name of a door, then of the map behind it.
 #, javascript-format

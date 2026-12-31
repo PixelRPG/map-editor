@@ -434,6 +434,8 @@ export default async () => {
       expect([run.tile(), isCarried()]).toStrictEqual([[5, 5], true])
       tapWord()
       expect([run.tile(), isCarried()]).toStrictEqual([[5, 5], false])
+      // Its word was "Throw".
+      expect(run.thing('stone').get(TileTransformComponent)?.tileX).toBe(8)
     })
 
     await it('goes beside somebody who has no words yet, not onto them, and tells the maker', async () => {

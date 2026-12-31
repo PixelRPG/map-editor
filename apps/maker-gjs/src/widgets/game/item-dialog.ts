@@ -44,6 +44,7 @@ import {
   type SlotChoice,
 } from '../../services/items-edit.ts'
 import type { Wardrobe } from '../../services/clothes.ts'
+import type { ClothesWish } from '../../services/draw-clothes.ts'
 import { withWordsOn, wordsOn } from '../../services/item-words.ts'
 import { actionListField } from './action-list-field.ts'
 import { itemKindLabels } from './items-list.ts'
@@ -52,7 +53,7 @@ import { wearerRows } from './wearer-rows.ts'
 const DIALOG_WIDTH = 420
 const PRICE_MAX = 999999
 /** A game nobody is in yet. */
-const NO_WARDROBE: Wardrobe = { wearers: [], fitting: () => [] }
+const NO_WARDROBE: Wardrobe = { wearers: [], fitting: () => [], canDraw: () => false }
 const NO_PICTURE: Picture = { spriteSetId: '', spriteId: 0 }
 
 /** The slot choices as the dialog says them: a plain name and one line under it. */
@@ -110,6 +111,12 @@ export function presentItemDialog(
     readonly fullView: boolean
     /** Who can wear it, and which clothes there are; asked again each time, for both change under the form. */
     readonly wardrobe?: () => Wardrobe
+    /** Opens the drawing page over the form, for the item as it is called now. */
+    readonly drawClothes?: (
+      parent: Gtk.Widget,
+      wish: Omit<ClothesWish, 'itemId'>,
+      onDrawn: (spriteSetId: string | null) => void,
+    ) => void
   },
   onSave: (draft: ItemDraft) => boolean,
 ): ItemDialog {
@@ -292,6 +299,8 @@ export function presentItemDialog(
       showWearers()
       sync()
     },
+    draw: (wearer, spriteSetId, onDrawn) =>
+      options.drawClothes?.(dialog, { itemName: typedName().trim(), wearer, spriteSetId }, onDrawn),
   })
   const showWearers = (): void => wearers.show(draft.sheets, draft.slot === 'head')
   showWearers()

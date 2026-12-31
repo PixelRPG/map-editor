@@ -202,8 +202,9 @@ export class TapWalkSystem extends System {
     const goal = (target && tileOf(target.thing, size)) ?? tile
     this.end(scene)
     this.clearMarks(scene)
-    if (isOnWord || (!target && this.canPutDownOn(hero, tile))) {
-      hero.addComponent(new TapWalkComponent(tile, null, true))
+    const press = isOnWord ? 'action' : !target && this.canPutDownOn(hero, tile) ? 'attack' : null
+    if (press) {
+      hero.addComponent(new TapWalkComponent(tile, null, press))
       return
     }
     const walk = new TapWalkComponent(goal, target)
@@ -294,8 +295,9 @@ export class TapWalkSystem extends System {
       this.end(scene)
       return
     }
-    if (walk.isPress) {
-      input.actionHeld = true
+    if (walk.press) {
+      if (walk.press === 'attack') input.attackHeld = true
+      else input.actionHeld = true
       walk.isThere = true
       return
     }

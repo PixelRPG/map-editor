@@ -19,7 +19,7 @@ import {
   writeBinaryFile,
   writeTextFile,
 } from './file-io.ts'
-import { regrownSheet } from './sheet-file.ts'
+import { editedPicture, readPicture, regrownSheet } from './sheet-file.ts'
 
 /**
  * The disk half of `ProjectStore`: path construction plus the three
@@ -43,6 +43,8 @@ export interface ProjectStoreIo {
   readInFolder: typeof readFileInFolder
   addInFolder: typeof addFileInFolder
   regrownSheet: typeof regrownSheet
+  readPicture: typeof readPicture
+  editedPicture: typeof editedPicture
 }
 
 /** The real Gio-backed IO the store uses outside tests. */
@@ -57,6 +59,8 @@ export const DEFAULT_PROJECT_STORE_IO: ProjectStoreIo = {
   readInFolder: readFileInFolder,
   addInFolder: addFileInFolder,
   regrownSheet,
+  readPicture,
+  editedPicture,
 }
 
 /**

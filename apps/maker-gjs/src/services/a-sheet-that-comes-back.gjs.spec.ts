@@ -61,6 +61,9 @@ const paints: Deed = ({ side, store }, sheet) => {
 const addsPicture: Deed = ({ store }, sheet) =>
   void store.sheets.addPictures(sheet, [{ id: 0, png: picture(dice(7), 16) }], () => {})
 
+const draws: Deed = ({ store }, sheet) =>
+  void store.pictures.change({ spriteSetId: sheet, spriteId: 1 }, { cells: [[0, 0, '#d2504f']] })
+
 const nameOf = ({ store }: Person, sheet: string) => store.resource?.spriteSets.get(sheet)?.data?.name
 const has = (store: Person['store'], sheet: string) => !!store.data?.spriteSets.some(({ id }) => id === sheet)
 
@@ -285,7 +288,7 @@ export default async () => {
   await on('Gjs', async () => {
     await describe('a sheet that is deleted and taken back', async () => {
       const LIMIT = 60_000
-      const meanwhile: Record<string, Deed> = { renames, makesWall, paints, givesAway, addsPicture }
+      const meanwhile: Record<string, Deed> = { renames, makesWall, paints, givesAway, addsPicture, draws }
 
       await it(
         'is there again for both when both do that',
@@ -312,6 +315,7 @@ export default async () => {
               ...Object.fromEntries(kept),
               'renames, list': scene(renames, true, deletesAndFindsAgain),
               'addsPicture, list': scene(addsPicture, true, deletesAndFindsAgain),
+              'draws, list': scene(draws, true, deletesAndFindsAgain),
             }
             expect(await wrongOrders(byGuest ? 1 : 2, byGuest ? 2 : 1, scenes)).toStrictEqual([])
           },
@@ -335,6 +339,24 @@ export default async () => {
         await two.hear('host')
         await two.quiet()
         expect(nameOf(eva, sheet)).toBe('New name')
+        expect([...compare(two.host, two.guest), ...compare(two.host, eva)]).toStrictEqual([])
+        await two.rig.close()
+      })
+
+      await it('is drawn on as before for somebody who joined while it was gone, also when that is undone', async () => {
+        const two = await Two.meet(2)
+        const sheet = await two.sheet()
+        await two.quiet()
+        draws(two.host, sheet)
+        await two.quiet()
+        const offer = two.guest.store.deleteSpriteSet(sheet)
+        await until(() => !has(two.host.store, sheet))
+        const eva = await two.joined()
+        offer?.undo()
+        await until(() => has(eva.store, sheet))
+        await two.quiet()
+        two.host.store.pictures.undo({ spriteSetId: sheet, spriteId: 1 })
+        await two.quiet()
         expect([...compare(two.host, two.guest), ...compare(two.host, eva)]).toStrictEqual([])
         await two.rig.close()
       })
@@ -427,7 +449,7 @@ export default async () => {
     await describe('a sheet somebody has just brought in', async () => {
       for (const byGuest of [false, true]) {
         const who = byGuest ? 'guest' : 'host'
-        for (const [name, deed] of Object.entries({ tags, renames, makesWall, putsOnMap, addsPicture })) {
+        for (const [name, deed] of Object.entries({ tags, renames, makesWall, putsOnMap, addsPicture, draws })) {
           await it(`has what its ${who} does to it at once: ${name}`, async () => {
             const two = await Two.meet()
             const person = byGuest ? two.guest : two.host
@@ -443,6 +465,7 @@ export default async () => {
               makesWall: data?.sprites[1].solid === true,
               putsOnMap: JSON.stringify(person.store.resource?.maps.get('cave')?.mapData?.spriteSets) !== before,
               addsPicture: (data?.sprites.length ?? 0) > 4,
+              draws: person.store.pictures.canUndo({ spriteSetId: sheet, spriteId: 1 }),
             }
             expect(isDone[name as keyof typeof isDone]).toBe(true)
             expect(compare(two.host, two.guest)).toStrictEqual([])

@@ -58,6 +58,13 @@ export interface WorldRecord {
    */
   doneOnce?: string[]
   /**
+   * Map id → what cannot go off again on this visit to it: placement ids of the
+   * `auto` things whose list has begun, and of `once` triggers that fired.
+   * A load goes on with the visit; whoever comes to a map nobody plays on begins
+   * another. Of a map that was left it is the last one. Written only by `TriggerSystem`.
+   */
+  wentOff?: Record<string, string[]>
+  /**
    * Map id → the music an action gave it instead of its own; `null` = none is
    * to play. Absent = every map has its own. Written only by `AudioSystem`.
    */
@@ -114,13 +121,6 @@ export interface PlayerRecord {
    * it was at the last capture.
    */
   components: SavedComponents
-  /**
-   * What cannot go off again on this visit to the map: placement ids of the
-   * `auto` things whose list has begun, and of `once` triggers that fired.
-   * A load goes on with the visit; a door or a new run begins another.
-   * Written only by `TriggerSystem`.
-   */
-  wentOff: string[]
   /** Who comes along with this player; absent = nobody. Written only by `CompanionSystem`. */
   friend?: FriendRecord
   /**
@@ -182,7 +182,6 @@ export function emptyPlayerRecord(): PlayerRecord {
     gold: 0,
     equipped: {},
     components: {},
-    wentOff: [],
   }
 }
 
@@ -257,9 +256,30 @@ export function migrateSaveRecord(value: unknown): GameSaveRecord {
   return {
     ...Object.fromEntries(entriesOf(raw)),
     schemaVersion: Math.max(written, SAVE_RECORD_VERSION),
-    world: worldRecordOf(raw.world),
+    world: worldRecordOf(withVisitsOfPlayers(raw)),
     players: Object.fromEntries(entriesOf(raw.players).map(([id, player]) => [id, playerRecordOf(player)])),
   }
+}
+
+/**
+ * The world of `raw`, with what went off on each map. An older build kept it with the players, each for the map
+ * they were on, and knows no other place: where a player has a list, that build wrote the record last.
+ */
+function withVisitsOfPlayers({ world, players }: Raw): Raw | null {
+  const visits: Record<string, string[]> = {}
+  for (const [, player] of entriesOf(players)) {
+    const { mapId, wentOff } = asObject(player) ?? {}
+    if (typeof mapId === 'string' && wentOff !== undefined) {
+      visits[mapId] = [...new Set([...(visits[mapId] ?? []), ...idsOf(wentOff)])]
+    }
+  }
+  const known = asObject(world)
+  if (Object.keys(visits).length === 0) return known
+  return { ...known, wentOff: { ...asObject(known?.wentOff), ...visits } }
+}
+
+function visitsOf(value: unknown): Record<string, string[]> {
+  return Object.fromEntries(entriesOf(value).map(([mapId, ids]) => [mapId, idsOf(ids)]))
 }
 
 function worldRecordOf(value: unknown): WorldRecord {
@@ -271,6 +291,7 @@ function worldRecordOf(value: unknown): WorldRecord {
     removedThings: idsOf(raw.removedThings),
     ...('defeatedOnce' in raw ? { defeatedOnce: idsOf(raw.defeatedOnce) } : {}),
     ...('doneOnce' in raw ? { doneOnce: idsOf(raw.doneOnce) } : {}),
+    ...('wentOff' in raw ? { wentOff: visitsOf(raw.wentOff) } : {}),
     ...('mapMusic' in raw ? { mapMusic: mapMusicOf(raw.mapMusic) } : {}),
     ...('mapMood' in raw ? { mapMood: mapMoodOf(raw.mapMood) } : {}),
     components: Object.fromEntries(entriesOf(raw.components).map(([id, data]) => [id, savedComponentsOf(data)])),
@@ -278,7 +299,7 @@ function worldRecordOf(value: unknown): WorldRecord {
 }
 
 function playerRecordOf(value: unknown): PlayerRecord {
-  const { friend: savedFriend, moreFriends: savedMore, ...raw } = Object.fromEntries(entriesOf(value))
+  const { friend: savedFriend, moreFriends: savedMore, wentOff: _, ...raw } = Object.fromEntries(entriesOf(value))
   const friend = friendOf(savedFriend)
   const moreFriends = friend ? othersOf(friend, savedMore) : []
   return {
@@ -291,7 +312,6 @@ function playerRecordOf(value: unknown): PlayerRecord {
     gold: isCount(raw.gold) ? raw.gold : 0,
     equipped: equippedOf(raw.equipped),
     components: savedComponentsOf(raw.components),
-    wentOff: idsOf(raw.wentOff),
     ...(friend && { friend }),
     ...(moreFriends.length > 0 && { moreFriends }),
     ...('talkedTo' in raw && { talkedTo: idsOf(raw.talkedTo) }),

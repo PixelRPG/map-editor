@@ -51,10 +51,10 @@ export default async () => {
       expect(game.word()).toBe('Lift')
       game.use(ME)
       expect([game.carried(ME), game.tileOfThing('stone'), game.isSolid([6, 5])]).toStrictEqual(['stone', null, false])
-      expect(game.word()).toBe('Put down')
+      expect(game.word()).toBe('Throw')
 
       game.stand(ME, [3, 3], 'down')
-      game.use(ME)
+      game.putDown(ME)
       expect([game.carried(ME), game.tileOfThing('stone')]).toStrictEqual([null, [3, 4]])
       expect([game.isSolid([3, 4]), game.isSolid([6, 5])]).toStrictEqual([true, false])
       expect(game.word()).toBe('Lift')
@@ -88,7 +88,7 @@ export default async () => {
       for (let times = 0; times < 2; times++) {
         game.use(ME)
         expect(game.carried(ME)).toBe('stone')
-        game.use(ME)
+        game.putDown(ME)
         expect(game.tileOfThing('stone')).toStrictEqual([6, 5])
       }
       expect(game.thing('stone')?.has(TriggerFiredComponent)).toBe(false)
@@ -136,14 +136,14 @@ export default async () => {
       game.look(ME, 'down')
     })
 
-    await it('beside a sign it is put down', async () => {
+    await it('beside a sign it is thrown', async () => {
       const game = await carryField([], { things: [stone('stone', [6, 5]), sign([3, 5])] })
       game.stand(ME, [5, 5], 'right')
       game.use(ME)
       game.stand(ME, [4, 5], 'down')
-      expect(game.word()).toBe('Put down')
+      expect(game.word()).toBe('Throw')
       game.use(ME)
-      expect(game.tileOfThing('stone')).toStrictEqual([4, 6])
+      expect(game.tileOfThing('stone')).toStrictEqual([4, 8])
     })
 
     await it('there is no swing: the attack button puts it down, once', async () => {
@@ -217,7 +217,7 @@ export default async () => {
         const toward = facing === 'right' || facing === 'down' ? 1 : -1
         hero.pos[axis] += toward * 7
         game.frame()
-        game.use(ME)
+        game.putDown(ME)
         const there = { right: [6, 5], left: [4, 5], down: [5, 6], up: [5, 4] }[facing]
         expect(game.tileOfThing('stone')).toStrictEqual(there)
         const half = axis === 'x' ? 6 : 4
@@ -235,6 +235,94 @@ export default async () => {
       game.stand(SECOND, [6, 6], 'left')
       expect(game.recorded('one')).toStrictEqual([5, 6])
       expect(game.recorded('two')?.join() === '5,6').toBe(false)
+    })
+  })
+
+  await describe('a throw', async () => {
+    if (!DOM_AVAILABLE) return
+    /** Somebody at the left end of a row, with the stone over the head, looks along it. */
+    const thrower = async (ground: Parameters<typeof carryField>[1] = {}, others: string[] = []) => {
+      const { things = [], ...rest } = ground
+      // Nothing is put where the game begins, so that is elsewhere.
+      const game = await carryField(others, { start: [8, 9], ...rest, things: [stone('stone', [2, 4]), ...things] })
+      game.stand(ME, [2, 5], 'up')
+      game.use(ME)
+      game.stand(ME, [2, 5], 'right')
+      return game
+    }
+    const lands = async (...args: Parameters<typeof thrower>) => {
+      const game = await thrower(...args)
+      game.use(ME)
+      return [game.carried(ME), game.tileOfThing('stone')?.join() ?? null]
+    }
+
+    await it('goes three tiles, and the thing can be lifted there again', async () => {
+      const game = await thrower()
+      const thrown: unknown[] = []
+      game.engine.events.on(EngineEvent.THING_THROWN, (event) => void thrown.push(event))
+      game.use(ME)
+      expect([game.carried(ME), game.tileOfThing('stone')]).toStrictEqual([null, [5, 5]])
+      // From the first moment on, so a save or a door in between loses nothing.
+      expect([game.recorded('stone'), game.isSolid([5, 5])]).toStrictEqual([[5, 5], true])
+      expect(thrown).toStrictEqual([{ playerId: ME, placementId: 'stone', steps: 3 }])
+      game.stand(ME, [4, 5], 'right')
+      game.use(ME)
+      expect(game.carried(ME)).toBe(null)
+      game.frame(30)
+      game.use(ME)
+      expect(game.carried(ME)).toBe('stone')
+    })
+
+    await it('ends before a wall, water, the edge, somebody and anything that goes off', async () => {
+      const granny = { id: 'granny', at: [5, 5] as Tile, components: [{ type: 'collision' }, { type: 'movement' }] }
+      const list = {
+        id: 'list',
+        at: [4, 5] as Tile,
+        components: [
+          { type: 'trigger', on: 'walk-onto' },
+          { type: 'actions', actions: [say('hello')] },
+        ],
+      }
+      expect(await lands({ walls: [[4, 5]] })).toStrictEqual([null, '3,5'])
+      expect(await lands({ waterFrom: 5 })).toStrictEqual([null, '4,5'])
+      expect(await lands({ size: [4, 10], start: [0, 9] })).toStrictEqual([null, '3,5'])
+      expect(await lands({ things: [granny] })).toStrictEqual([null, '4,5'])
+      expect(await lands({ things: [list] })).toStrictEqual([null, '3,5'])
+      expect(await lands({ things: [door('door', [5, 5])] })).toStrictEqual([null, '4,5'])
+    })
+
+    await it('goes past a friend, never onto them, and does them no harm', async () => {
+      for (const [at, there] of [
+        [[4, 5], '5,5'],
+        [[5, 5], '4,5'],
+        [[3, 5], '5,5'],
+      ] as const) {
+        const game = await thrower({}, [SECOND])
+        game.stand(SECOND, [at[0], at[1]], 'left')
+        const hearts = game.hp(SECOND)
+        game.use(ME)
+        game.frame(30)
+        expect([`${game.tileOfThing('stone')}`, game.hp(SECOND)]).toStrictEqual([there, hearts])
+      }
+    })
+
+    await it('needs room: before a wall the button puts it down beside them', async () => {
+      const game = await thrower({ walls: [[3, 5]] })
+      expect(game.word()).toBe('Put down')
+      game.use(ME)
+      expect([game.carried(ME), game.tileOfThing('stone')]).toStrictEqual([null, [2, 4]])
+    })
+
+    await it('is seen in the air with a shadow below, and then it lies there', async () => {
+      const game = await thrower()
+      game.frame(30)
+      game.use(ME)
+      // First the shadow would lie on whoever throws.
+      game.frame(3)
+      const seen = () => game.thing('stone')?.get(FigureLayersComponent)
+      expect([(seen()?.move?.x ?? 0) < -20, seen()?.layers.shadow !== undefined]).toStrictEqual([true, true])
+      game.frame(40)
+      expect(seen()).toBeUndefined()
     })
   })
 
@@ -364,7 +452,7 @@ export default async () => {
     await it('is in a save, also one of somebody who still carries it, and their hands are empty after it', async () => {
       const game = await left()
       const carried = await game.save()
-      game.use(ME)
+      game.putDown(ME)
       const file = await game.save()
       for (const one of [carried, file]) {
         await game.load(one)
@@ -379,7 +467,7 @@ export default async () => {
 
     await it('counts until the author moves it, or puts something else there', async () => {
       const game = await left()
-      game.use(ME)
+      game.putDown(ME)
       const file = await game.save()
       const placement = game.maps.room.objectPlacements?.find(({ id }) => id === 'stone')
       Object.assign(placement ?? {}, { tileX: 8 })
@@ -396,7 +484,7 @@ export default async () => {
 
     await it('is forgotten at home, after Stop on the map, and in a new game', async () => {
       const game = await left()
-      game.use(ME)
+      game.putDown(ME)
       expect(game.recorded('stone')).toStrictEqual([3, 4])
       game.engine.setRuntimeMode(false)
       game.frame()
@@ -423,7 +511,7 @@ export default async () => {
       }
       const game = await left({ things: [ghost] })
       expect(game.thing('ghost')).toBe(null)
-      game.use(ME)
+      game.putDown(ME)
       expect(game.tileOfThing('stone')).toStrictEqual([4, 3])
     })
   })
@@ -491,7 +579,7 @@ export default async () => {
       game.frame(30)
       const layers = () => Object.keys(game.heroOf(ME).get(FigureLayersComponent)?.layers ?? {})
       expect([thing.graphics.isVisible, layers().includes('carried')]).toStrictEqual([false, true])
-      game.use(ME)
+      game.putDown(ME)
       expect([thing.graphics.isVisible, layers()]).toStrictEqual([true, []])
       // On its way down it is not yet where it stands.
       expect(thing.get(FigureLayersComponent)?.move).toBeDefined()

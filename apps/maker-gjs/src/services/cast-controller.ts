@@ -49,6 +49,7 @@ import { type ManyChangedHost, manyActions } from './many-at-once.ts'
 import { pictureOptions } from './picture-options.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import { renamedFrom, type RenameHost } from './same-name.ts'
+import { whenCalm } from './when-calm.ts'
 
 /** Typed event map for {@link CastController.on}. */
 export interface CastControllerEvents {
@@ -132,6 +133,12 @@ export class CastController {
       if (spriteSetId) this._previews.evict(spriteSetId)
       else this._previews.clear()
       void this.refresh()
+    })
+    // Drawn on, with the same pictures in the same places.
+    const drawn = whenCalm(() => void this.refresh(true))
+    store.on('picture-changed', ({ spriteSetId }) => {
+      this._previews.evict(spriteSetId)
+      drawn()
     })
     // Another lens (Objects) or a peer edited the shared entityLibrary —
     // re-hydrate. Our own edits skip this (the mutation paths below

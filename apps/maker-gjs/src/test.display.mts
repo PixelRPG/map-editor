@@ -17,6 +17,7 @@ import newMapPaintingSuite from './services/new-map-painting.gjs.spec.js'
 import actionAskerSuite from './services/action-asker.gjs.spec.js'
 import animationChangesSuite from './services/animation-changes.gjs.spec.js'
 import drawingsCrossSuite from './services/drawings-cross.gjs.spec.js'
+import pictureEditsSuite from './services/picture-edits.gjs.spec.js'
 import arrivalFlowSuite from './services/arrival-flow.gjs.spec.js'
 import allGamesSuite from './services/all-games.gjs.spec.js'
 import gameShelfSuite from './services/game-shelf.gjs.spec.js'
@@ -181,6 +182,7 @@ const PARTS = {
     drawingToolsSuite,
     gameOnDiskSuite,
     gameHoldsSuite,
+    pictureEditsSuite,
     arrivalFlowSuite,
     partRemovalSuite,
     manyAtOnceSuite,
