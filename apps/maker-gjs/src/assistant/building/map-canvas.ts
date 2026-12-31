@@ -62,6 +62,15 @@ export function mapOnData(map: MapData, sheets: Sheets): MapResource {
   return resource
 }
 
+/** One tile of a picture of several, and where it goes. */
+interface PiecePart extends Tile {
+  readonly sprite: TileSprite
+  readonly isCrown: boolean
+}
+
+const isSamePicture = (a: TileSprite, b: TileSprite): boolean =>
+  a.spriteSetId === b.spriteSetId && a.spriteId === b.spriteId
+
 /**
  * A map one paints on by what a thing is, not by layers: which one gets it
  * follows from the map and from the picture, as somebody would choose it in the
@@ -110,6 +119,13 @@ export class MapCanvas {
     return this.map.layers.filter(
       (layer) => planes.includes(planeOf(layer)) && isLayerDataVisible(layer) && !layer.locked,
     )
+  }
+
+  /** Whether one sees something through a picture of several tiles: a tree and no wall. */
+  isSeenThrough({ spriteSetId, piece }: Paint & { kind: 'piece' }): boolean {
+    const resource = this.resource.getSpriteSetResource(spriteSetId)
+    const data = resource?.data
+    return Boolean(data) && !coversAll({ data, hasHoles: (id) => resource?.hasHoles(id) === true }, piece)
   }
 
   /** How many tiles that are `paint` already lie on a layer. */
@@ -162,8 +178,10 @@ export class MapCanvas {
   }
 
   private hasHoles(paint: Paint): boolean {
-    if (paint.kind !== 'tile') return false
-    const { spriteSetId, spriteId } = paint.sprite
+    return paint.kind === 'tile' && this.isHoled(paint.sprite)
+  }
+
+  private isHoled({ spriteSetId, spriteId }: TileSprite): boolean {
     return this.resource.getSpriteSetResource(spriteSetId)?.hasHoles(spriteId) ?? false
   }
 
@@ -222,18 +240,26 @@ export class MapCanvas {
     }
   }
 
-  private layPiece({ spriteSetId, piece }: Paint & { kind: 'piece' }, origin: Tile): void {
+  /** Whether a picture of several tiles stands there with all of its tiles that are on the map. */
+  stands(paint: Paint & { kind: 'piece' }, origin: Tile): boolean {
+    const layers = this.open('ground', 'hero', 'overlay')
+    return this.partsOf(paint, origin).every((part) => layers.some((layer) => this.holds(layer, part, part.sprite)))
+  }
+
+  private partsOf({ spriteSetId, piece }: Paint & { kind: 'piece' }, origin: Tile): PiecePart[] {
     const sheet = this.dataOf(spriteSetId)
-    if (!sheet) return
+    if (!sheet) return []
     const { columns, rows, above = 0 } = piece
-    const parts = Array.from({ length: columns * rows }, (_, i) => {
+    return Array.from({ length: columns * rows }, (_, i) => {
       const [x, y] = [i % columns, Math.floor(i / columns)]
       const sprite = { spriteSetId, spriteId: spriteOfPiece(sheet, piece, x, y) }
       return { x: origin.x + x, y: origin.y + y, sprite, isCrown: y < above }
     }).filter((part) => this.isOnMap(part))
-    const isThere = ({ sprite, ...tile }: (typeof parts)[number]) =>
-      this.open('ground', 'hero', 'overlay').some((layer) => this.holds(layer, tile, sprite))
-    if (parts.every(isThere)) return
+  }
+
+  private layPiece(paint: Paint & { kind: 'piece' }, origin: Tile): void {
+    if (this.stands(paint, origin)) return
+    const parts = this.partsOf(paint, origin)
     const [crown, trunk] = [parts.filter(({ isCrown }) => isCrown), parts.filter(({ isCrown }) => !isCrown)]
     const isWall = parts.some(({ sprite }) => this.saysWall(sprite))
     const [things = this.open('ground').at(-1)] = this.open('hero')
@@ -245,17 +271,35 @@ export class MapCanvas {
         trunk.map(({ x, y, sprite }) => ({ kind: 'tile', x, y, sprite })),
       )
     }
-    if (crown.length === 0) return
+    if (crown.length > 0) this.layCrown(crown, origin.y + paint.piece.rows, isWall)
+  }
+
+  /**
+   * What is above the hero. The crowns of a forest grow into each other: the first layer that is free for it,
+   * between those that are farther back and those that are nearer, and else on one layer, on top of each other.
+   */
+  private layCrown(crown: readonly PiecePart[], foot: number, isWall: boolean): void {
     const [first] = this.open('overlay')
     const lowest = first ? this.inFrontOfWalls(first, crown, isWall) : this.newLayer('overlay')
     const roofs = this.open('overlay')
     const isFree = (layer: LayerData) => crown.every((part) => this.spritesOn(layer, part).length === 0)
-    // The crowns of a forest grow into each other, and a map may have two layers for it.
-    const roof = roofs.slice(roofs.indexOf(lowest)).find(isFree) ?? lowest
-    this.plan(
-      roof,
-      crown.map(({ x, y, sprite }) => ({ kind: 'tile', x, y, sprite })),
+    const isBehind = (part: Tile, sprite: TileSprite) => this.footOf(part, sprite) <= foot
+    const holdsOne = (layer: LayerData, isIt: typeof isBehind) =>
+      crown.some((part) => this.spritesOn(layer, part).some((one) => isIt(part, one)))
+    const least = Math.max(
+      roofs.indexOf(lowest),
+      roofs.findLastIndex((layer) => holdsOne(layer, isBehind)),
     )
+    const nearer = roofs.findIndex((layer) => holdsOne(layer, (part, one) => !isBehind(part, one)))
+    const roof = roofs.slice(least, nearer < 0 ? undefined : nearer).find(isFree) ?? roofs[least]
+    for (const { sprite, ...tile } of crown) {
+      const there = this.spritesOn(roof, tile).filter((one) => !isSamePicture(one, sprite))
+      if (there.length === 0 || !this.isHoled(sprite)) this.plan(roof, [{ kind: 'tile', ...tile, sprite }])
+      else {
+        const at = there.findLastIndex((one) => isBehind(tile, one)) + 1
+        this.write(roof, tile, there.toSpliced(at, 0, sprite))
+      }
+    }
   }
 
   /** `layer`, or where walls stand on `tiles` the next one above all of them: a shelf hangs on its wall. */
@@ -358,8 +402,14 @@ export class MapCanvas {
     return { x: x - found.x, y: y - found.y, columns, rows }
   }
 
-  private holds(layer: LayerData, tile: Tile, { spriteSetId, spriteId }: TileSprite): boolean {
-    return this.spritesOn(layer, tile).some((one) => one.spriteSetId === spriteSetId && one.spriteId === spriteId)
+  /** The first row below the picture a tile is a part of. */
+  private footOf(tile: Tile, sprite: TileSprite): number {
+    const { y, rows } = this.boxOf(tile, sprite) ?? { y: tile.y, rows: 1 }
+    return y + rows
+  }
+
+  private holds(layer: LayerData, tile: Tile, sprite: TileSprite): boolean {
+    return this.spritesOn(layer, tile).some((one) => isSamePicture(one, sprite))
   }
 
   private takeSprite(layer: LayerData, tile: Tile, { spriteSetId, spriteId }: TileSprite): void {
