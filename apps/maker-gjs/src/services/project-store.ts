@@ -2308,7 +2308,7 @@ export class ProjectStore {
       notify({
         kind: 'sprite-set-imported',
         name: spriteSetLabel(id, finalData),
-        tilesetId: finalData.kind === 'character' ? null : id,
+        tilesetId: finalData.kind === 'tileset' ? id : null,
       })
     return { id, name: finalData.name }
   }

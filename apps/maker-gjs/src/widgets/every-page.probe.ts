@@ -401,6 +401,7 @@ export async function seeDialogs(see: Look, size?: Size, twice = false, walk = n
     await open('language', () => game._addLanguage())
     await open('new item', () => game._editItem(null))
     await open('item', () => act('edit-item', 'cookie'))
+    await open('clothes', () => act('edit-item', 'apron'))
     await open('texts', () => game.openTexts('de'))
     await open('draw a picture', () => void drawPicture(parts._projectStore, window, () => {}))
     await open('routine', () => act('edit-routine', 'cake-needs'))

@@ -1,6 +1,6 @@
 import type { GameProjectResource, MapData } from '@pixelrpg/engine'
 
-import { characterSpriteSetIds, isCharacterSpriteSet } from './sprite-set-classification.ts'
+import { characterSpriteSetIds, isWorldTileset } from './sprite-set-classification.ts'
 import { spriteSetLabel } from './figures.ts'
 
 /** How big a tile of the sheet is beside a square of the map. */
@@ -35,8 +35,7 @@ export function sheetsNotOnMap(
   const onMap = new Set((map.spriteSets ?? data?.spriteSets ?? []).map(({ id }) => id))
   return (data?.spriteSets ?? []).flatMap(({ id }) => {
     const sheet = spriteSets.get(id)?.data
-    if (!sheet || onMap.has(id) || packIds.has(id) || isCharacterSpriteSet(sheet.kind, usedByCharacter.has(id)))
-      return []
+    if (!sheet || onMap.has(id) || packIds.has(id) || !isWorldTileset(sheet.kind, usedByCharacter.has(id))) return []
     const size = Math.max(sheet.spriteWidth - map.tileWidth, sheet.spriteHeight - map.tileHeight)
     return [{ id, name: spriteSetLabel(id, sheet), fit: size > 0 ? 'bigger' : size < 0 ? 'smaller' : 'same' }]
   })

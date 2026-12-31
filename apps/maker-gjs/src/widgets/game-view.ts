@@ -48,6 +48,7 @@ import { coverKey } from './game/cover-key.ts'
 import { openRoutineRow, type RoutineRow } from '../services/game-routines.model.ts'
 import type { ItemRow } from '../services/game-items.model.ts'
 import type { GameSoundsModel } from '../services/game-sounds.model.ts'
+import { wardrobeOf } from '../services/clothes.ts'
 import { draftOfItem, EMPTY_ITEM_DRAFT, type ItemDraft, type ItemForm } from '../services/items-edit.ts'
 import type { GameRulesModel, HeartsEmpty } from '../services/game-rules-model.ts'
 import type { PlayerOptionsSummary } from '../services/player-options-summary.model.ts'
@@ -909,6 +910,7 @@ export class GameView extends ResponsiveEditorView {
         isNew: id === null,
         refOptions: this._itemRefOptions(id, opened),
         fullView: this.fullView,
+        wardrobe: () => wardrobeOf(this._model?.projectResource ?? { data: null, spriteSets: new Map() }),
       },
       (saved) => callbacks.saveItem({ id, draft: saved, opened }),
     )

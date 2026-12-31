@@ -207,7 +207,7 @@ What the planes cannot do, named rather than hidden: a bridge over a river bed, 
 
 **What is fixed to a figure** is drawn with it: a thing in the hand, on the body, on the head, or carried over it. A figure has one `graphics.onPreDraw` and one `onPostDraw`, and whoever writes them erases what was there, so `FigureLayersSystem` is the only one who does. Everybody else says what they want seen (`services/figure-layers.ts`):
 
-- `setFigureLayer(actor, key, layer)` fixes a picture. Back to front: what is behind the figure (`isBehind`), the figure, `body`, `head`, `held`, `carried`, `hands`. While something is carried `held` is left out, for both hands are busy.
+- `setFigureLayer(actor, key, layer)` fixes a picture. Back to front: what is behind the figure (`isBehind`), the figure, `body`, `charm`, `head`, `held`, `carried`, `hands`. While something is carried `held` is left out, for both hands are busy. A layer with `ofStep` is asked for its picture while the figure is drawn, so clothes go with the very step.
 - `moveFigure(actor, move)` draws the figure and all that is fixed to it elsewhere, as in a swing or for a hero who has fallen. The feet stay, so no rule notices it.
 - `restsOnHead(actor, picture)` is where a picture over the head goes so that it lies in the hair, or on the hat.
 - `topOf(actor)` is the height of the highest thing on a figure, hat and carried thing included. What stands over a head stands on it. It keeps still over all pictures of a step.

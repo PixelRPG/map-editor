@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { Actor, type ExcaliburGraphicsContext, Graphic, Scene } from 'excalibur'
-import { type FigureLayer, FigureLayersComponent } from '../components/figure-layers.component.ts'
+import { type FigureLayer, FigureLayersComponent, type StepPicture } from '../components/figure-layers.component.ts'
 import { moveFigure, setFigureLayer, topOf } from '../services/figure-layers.ts'
 import { FigureLayersSystem } from './figure-layers.system.ts'
 
@@ -70,10 +70,10 @@ export default async () => {
     await it('is drawn from the body to what is held, whatever came first', async () => {
       const { figure, layer, start, draw } = rig()
       start()
-      for (const key of ['held', 'head', 'body'] as const) setFigureLayer(figure, key, layer(key))
-      expect(labels(draw())).toStrictEqual(['figure', 'body', 'head', 'held'])
+      for (const key of ['held', 'head', 'charm', 'body'] as const) setFigureLayer(figure, key, layer(key))
+      expect(labels(draw())).toStrictEqual(['figure', 'body', 'charm', 'head', 'held'])
       setFigureLayer(figure, 'held', layer('held', { isBehind: true }))
-      expect(labels(draw())).toStrictEqual(['held', 'figure', 'body', 'head'])
+      expect(labels(draw())).toStrictEqual(['held', 'figure', 'body', 'charm', 'head'])
     })
 
     await it('leaves out what is held while something is carried, before the figure and behind it', async () => {
@@ -127,6 +127,27 @@ export default async () => {
       ctx.opacity *= figure.graphics.opacity
       figure.graphics.onPostDraw?.(ctx as unknown as ExcaliburGraphicsContext, 16)
       expect(seen).toStrictEqual([0.5, 1, 0.5])
+    })
+
+    await it('is asked for the picture of this very step while it is drawn, and may have none', async () => {
+      const { figure, layer, start, draw } = rig()
+      start()
+      const step = layer('step').picture
+      let shown: StepPicture | null = { picture: step, y: -1 }
+      setFigureLayer(figure, 'body', layer('stands', { ofStep: (of) => (of === figure ? shown : null) }))
+      expect(draw()).toStrictEqual([['figure'], ['move', 0, -1], ['step']])
+      shown = null
+      expect(draw()).toStrictEqual([['figure']])
+    })
+
+    await it('is on whole px, also a picture with an odd edge', async () => {
+      const { figure, layer, start, draw } = rig()
+      start()
+      const odd = layer('odd')
+      Object.assign(odd.picture, { width: 13, height: 11 })
+      setFigureLayer(figure, 'body', { ...odd, x: 2, y: -2.5 })
+      const [, [, x, y]] = draw() as [Call, [string, number, number]]
+      expect([x - 13 / 2, y - 11 / 2].map(Number.isInteger)).toStrictEqual([true, true])
     })
 
     await it('is drawn on a figure that had it before the system was there', async () => {

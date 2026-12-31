@@ -19,6 +19,7 @@ import {
   resolveText,
   type TextLanguages,
   withLocaleText,
+  type WornSheet,
 } from '@pixelrpg/engine'
 
 import type { DeletedParts } from './deleted-parts.ts'
@@ -81,6 +82,8 @@ export interface ItemDraft {
   swing: SwingId
   /** Whoever holds or wears it is seen with it; read for `gear` only. */
   isSeen: boolean
+  /** The pictures of it on the figures that wear it; read for gear one wears only. */
+  sheets: readonly WornSheet[]
   /** What gear adds; 0 = nothing. Read for `gear` only. */
   attack: number
   defense: number
@@ -99,6 +102,7 @@ export const EMPTY_ITEM_DRAFT: Readonly<ItemDraft> = {
   slot: 'hand',
   swing: 'steady',
   isSeen: true,
+  sheets: [],
   attack: 0,
   defense: 0,
   maxHp: 0,
@@ -115,16 +119,21 @@ export function draftSwing(swing: string | undefined): SwingId {
   return isSwingId(swing) ? swing : 'steady'
 }
 
-/** Which rows of the item dialog show for `draft`: the slot row for gear, its effects once it goes somewhere, the swing for a hand, and whether one sees it where it is seen. */
-export function itemDialogRows(draft: Pick<ItemDraft, 'kind' | 'slot'>): {
+/** Which rows of the item dialog show for `draft`: the slot row for gear, its effects once it goes somewhere, the swing for a hand, whether one sees it, and the figures it is seen on once somebody wears it. */
+export function itemDialogRows(draft: Pick<ItemDraft, 'kind' | 'slot' | 'isSeen' | 'sheets'>): {
   slot: boolean
   effects: boolean
   swing: boolean
   isSeen: boolean
+  wearers: boolean
 } {
   const gear = draft.kind === 'gear'
   const swing = gear && draft.slot === 'hand'
-  return { slot: gear, effects: gear && draft.slot !== 'none', swing, isSeen: swing || (gear && draft.slot === 'head') }
+  const effects = gear && draft.slot !== 'none'
+  const isWorn = effects && !swing
+  // Clothes nobody has a picture of are not seen anyway.
+  const isSeen = swing || (isWorn && (draft.slot === 'head' || draft.sheets.length > 0))
+  return { slot: gear, effects, swing, isSeen, wearers: isWorn && draft.isSeen }
 }
 
 /** The draft an existing item opens the dialog with. */
@@ -143,6 +152,7 @@ export function draftOfItem(item: ItemDefinition, languages: TextLanguages): Ite
     slot: draftSlot(item.kind, item.slot),
     swing: draftSwing(item.swing),
     isSeen: item.look?.isHidden !== true,
+    sheets: item.look?.sheets ?? [],
     attack: item.modifiers?.attack ?? 0,
     defense: item.modifiers?.defense ?? 0,
     maxHp: item.modifiers?.maxHp ?? 0,
@@ -215,9 +225,13 @@ export function itemFromDraft(
 }
 
 /** What a newer build wrote beside it stays. */
-function lookOf({ isSeen }: ItemDraft, base: ItemLook | undefined): ItemLook | undefined {
-  const { isHidden: _before, ...rest } = base ?? {}
-  const look: ItemLook = isSeen ? rest : { ...rest, isHidden: true }
+function lookOf({ isSeen, sheets, slot }: ItemDraft, base: ItemLook | undefined): ItemLook | undefined {
+  const { isHidden: _before, sheets: _drawn, ...rest } = base ?? {}
+  const look: ItemLook = {
+    ...rest,
+    ...(!isSeen && { isHidden: true }),
+    ...(slot !== 'hand' && sheets.length > 0 && { sheets }),
+  }
   return Object.keys(look).length > 0 ? look : undefined
 }
 

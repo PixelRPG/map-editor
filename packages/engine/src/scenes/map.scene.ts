@@ -132,6 +132,7 @@ export interface MapSceneOptions {
   moreFigures?: readonly (HeroFigure | null)[]
   /** A picture of any sheet of the project. */
   sprite?: GameSystemRuntimeContext['sprite']
+  sheet?: GameSystemRuntimeContext['sheet']
   /**
    * The game systems this project runs — normally
    * `effectiveGameSystems(projectData)`. Each contributes its ECS
@@ -428,6 +429,7 @@ export class MapScene extends Scene {
       playerSpriteSet: options.playerSpriteSet,
       moreFigures: options.moreFigures,
       sprite: options.sprite,
+      sheet: options.sheet,
       hudSlots: specs.flatMap((spec) => spec.hud ?? []),
       touchButtons: specs.flatMap((spec) => spec.touchButtons ?? []),
       pausePages: specs.flatMap((spec) => spec.pausePages ?? []),

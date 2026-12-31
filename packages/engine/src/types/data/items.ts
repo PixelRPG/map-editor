@@ -62,6 +62,26 @@ export interface ItemDefinition {
 export interface ItemLook {
   /** It is not seen, at rest and in a swing: a letter in the hand is no sword. */
   isHidden?: boolean
+  /** Pictures of it on somebody, for the figures it was drawn for. Without one, clothes are not seen, and a hat is its icon. */
+  sheets?: readonly WornSheet[]
+}
+
+/** Gear drawn for one figure: a sheet laid out like that figure's own, which is drawn over it. */
+export interface WornSheet {
+  /** The id of the figure's own sheet: whoever wears that sheet has these on. */
+  figure: string
+  /** The sheet with the gear. */
+  spriteSetId: string
+}
+
+/** The sheet that shows `item` on whoever looks like the sheet `figure`; nothing where none was drawn for it. */
+export function wornSheetOf(item: Pick<ItemDefinition, 'look'>, figure: string): string | undefined {
+  return item.look?.sheets?.find((sheet) => sheet.figure === figure)?.spriteSetId
+}
+
+const isWornSheet = (value: unknown): value is WornSheet => {
+  const { figure, spriteSetId } = (value ?? {}) as Partial<Record<keyof WornSheet, unknown>>
+  return typeof figure === 'string' && figure !== '' && typeof spriteSetId === 'string' && spriteSetId !== ''
 }
 
 /** The swings a hand item can have. Pinned like `ITEM_SLOTS`: an id a newer build adds stays in the data and resolves to steady. */
@@ -179,6 +199,8 @@ export function itemError(value: unknown): string | null {
     const look = v.look as Record<string, unknown> | null
     if (look == null || typeof look !== 'object' || Array.isArray(look)) return 'look is not an object'
     if (look.isHidden !== undefined && typeof look.isHidden !== 'boolean') return 'look.isHidden must be yes or no'
+    if (look.sheets !== undefined && !(Array.isArray(look.sheets) && look.sheets.every(isWornSheet)))
+      return 'look.sheets needs a figure and a spriteSetId in each'
   }
   if (v.modifiers !== undefined) {
     const m = v.modifiers as Record<string, unknown> | null

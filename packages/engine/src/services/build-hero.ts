@@ -67,6 +67,7 @@ export function buildHero(playerId: string, at: HeroStart, from: HeroSource): Ac
   actor.addComponent(new PlayerComponent(playerId))
   const pc = new PlayerActorComponent(resolved.animations, initialFacing, speedPxPerSec, initialRole, foot)
   pc.footHalfX = footWidth / 2
+  pc.sheetId = character?.spriteSetId ?? null
   pc.lastTileX = at.tileX
   pc.lastTileY = at.tileY
   actor.addComponent(pc)

@@ -1338,6 +1338,12 @@ msgstr ""
 msgid "Appearances"
 msgstr ""
 
+msgid "Apron of Granny"
+msgstr ""
+
+msgid "Apron of the child"
+msgstr ""
+
 msgid "Arch arches doorway"
 msgstr ""
 
@@ -3582,6 +3588,9 @@ msgstr ""
 msgid "Its settings are kept, and work again once “%s” is on"
 msgstr ""
 
+msgid "Its small picture sits on the head until you choose one."
+msgstr ""
+
 msgid "Join"
 msgstr ""
 
@@ -4537,6 +4546,9 @@ msgid "Nobody sees it. Your hero steps on it and comes out somewhere else."
 msgstr ""
 
 msgid "Nobody sees it. Your hero steps on it and something happens: somebody speaks, a gate opens."
+msgstr ""
+
+msgid "Nobody sees this yet."
 msgstr ""
 
 msgid "Nobody walks through"
@@ -5948,7 +5960,13 @@ msgstr ""
 msgid "Seen in the hand"
 msgstr ""
 
+msgid "Seen on the figures"
+msgstr ""
+
 msgid "Seen on the head"
+msgstr ""
+
+msgid "Seen when somebody wears it"
 msgstr ""
 
 msgid "Select"
@@ -6487,6 +6505,10 @@ msgid "Take the paper away"
 msgstr ""
 
 msgid "Take the picture away"
+msgstr ""
+
+#, javascript-format
+msgid "Take the picture away from: %s"
 msgstr ""
 
 msgid "Take this"
@@ -7030,6 +7052,9 @@ msgstr ""
 
 #. Translators: above the words of a branch: “If the key is in the bag. Then it says: …. Otherwise it says: …”.
 msgid "Then it says"
+msgstr ""
+
+msgid "There are no clothes of this size in the game yet."
 msgstr ""
 
 msgid "There are no items yet."
@@ -7846,6 +7871,9 @@ msgid "Weapon"
 msgstr ""
 
 msgid "Weapons like swords and spears, and tools"
+msgstr ""
+
+msgid "Wear it too"
 msgstr ""
 
 msgid "Wearing"

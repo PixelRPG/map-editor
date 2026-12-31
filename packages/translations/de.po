@@ -1337,6 +1337,12 @@ msgstr "Erscheinungsbild"
 msgid "Appearances"
 msgstr "Erscheinungsbilder"
 
+msgid "Apron of Granny"
+msgstr "Schürze von Oma"
+
+msgid "Apron of the child"
+msgstr "Schürze vom Kind"
+
 msgid "Arch arches doorway"
 msgstr "Bogen Torbogen Durchgang"
 
@@ -3582,6 +3588,9 @@ msgstr "Das Bild dazu wurde aus dem Spiel gelöscht."
 msgid "Its settings are kept, and work again once “%s” is on"
 msgstr "Die Einstellungen bleiben erhalten und wirken wieder, sobald „%s“ eingeschaltet ist"
 
+msgid "Its small picture sits on the head until you choose one."
+msgstr "Das kleine Bild sitzt auf dem Kopf, bis du eins aussuchst."
+
 msgid "Join"
 msgstr "Beitreten"
 
@@ -4538,6 +4547,9 @@ msgstr "Niemand sieht sie. Deine Spielfigur tritt darauf und kommt woanders hera
 
 msgid "Nobody sees it. Your hero steps on it and something happens: somebody speaks, a gate opens."
 msgstr "Niemand sieht sie. Deine Spielfigur tritt darauf, und etwas passiert: Jemand spricht, ein Tor geht auf."
+
+msgid "Nobody sees this yet."
+msgstr "Das sieht noch niemand."
 
 msgid "Nobody walks through"
 msgstr "Niemand kommt hindurch"
@@ -5949,8 +5961,14 @@ msgstr "Alle Karten oder einen ganzen Kachelsatz sehen"
 msgid "Seen in the hand"
 msgstr "In der Hand zu sehen"
 
+msgid "Seen on the figures"
+msgstr "So sieht man es an den Figuren"
+
 msgid "Seen on the head"
 msgstr "Auf dem Kopf zu sehen"
+
+msgid "Seen when somebody wears it"
+msgstr "Man sieht es, wenn es jemand trägt"
 
 msgid "Select"
 msgstr "Auswählen"
@@ -6489,6 +6507,10 @@ msgstr "Papier wegnehmen"
 
 msgid "Take the picture away"
 msgstr "Bild wegnehmen"
+
+#, javascript-format
+msgid "Take the picture away from: %s"
+msgstr "Bild wegnehmen von: %s"
 
 msgid "Take this"
 msgstr "Das nehmen"
@@ -7032,6 +7054,9 @@ msgstr "Dann kommt die Frage: %s"
 #. Translators: above the words of a branch: “If the key is in the bag. Then it says: …. Otherwise it says: …”.
 msgid "Then it says"
 msgstr "Dann heißt es"
+
+msgid "There are no clothes of this size in the game yet."
+msgstr "In dieser Größe gibt es im Spiel noch keine Kleidung."
 
 msgid "There are no items yet."
 msgstr "Es gibt noch keine Gegenstände."
@@ -7848,6 +7873,9 @@ msgstr "Waffe"
 
 msgid "Weapons like swords and spears, and tools"
 msgstr "Waffen wie Schwerter und Speere, und Werkzeug"
+
+msgid "Wear it too"
+msgstr "Auch anziehen"
 
 msgid "Wearing"
 msgstr "Das trägst du"

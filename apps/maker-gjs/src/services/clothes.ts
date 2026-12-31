@@ -1,0 +1,107 @@
+import {
+  type GameProjectData,
+  sameJsonValue,
+  shownCellSize,
+  type SpriteSetData,
+  type WornSheet,
+  wornSheetOf,
+} from '@pixelrpg/engine'
+
+import { listCharacterViewModels } from './cast-controller-view-model.ts'
+import { spriteSetLabel } from './figures.ts'
+
+/** A figure of the game that can have something on. People who look alike are one: clothes are drawn for the look. */
+export interface Wearer {
+  /** The id of the figure's own sheet. */
+  readonly figure: string
+  /** Who looks like that. */
+  readonly name: string
+  /** One plays them, so clothes are seen on them first. */
+  readonly isHero: boolean
+}
+
+/** A sheet of clothes there is. */
+export interface ClothesSheet {
+  readonly id: string
+  readonly name: string
+}
+
+export interface Wardrobe {
+  /** Heroes first, then the others in the order of the cast. */
+  readonly wearers: readonly Wearer[]
+  /** The clothes that fit a figure: drawn on a picture as large as theirs. */
+  fitting(figure: string): readonly ClothesSheet[]
+}
+
+interface Dressed {
+  readonly data: Pick<GameProjectData, 'entityLibrary' | 'playerActorId' | 'moreHeroes'> | null | undefined
+  readonly spriteSets: ReadonlyMap<string, { readonly data?: SpriteSetData | null }>
+}
+
+/** Who can have something on in this game, and which clothes there are for them. */
+export function wardrobeOf({ data, spriteSets }: Dressed): Wardrobe {
+  const heroes = new Set([data?.playerActorId, ...(data?.moreHeroes ?? [])])
+  const looks = new Map<string, { names: string[]; isHero: boolean }>()
+  for (const { id, name, spriteSetId } of data ? listCharacterViewModels(data) : []) {
+    if (!spriteSets.get(spriteSetId)?.data) continue
+    const look = looks.get(spriteSetId) ?? { names: [], isHero: false }
+    looks.set(spriteSetId, {
+      names: look.names.includes(name) ? look.names : [...look.names, name],
+      isHero: look.isHero || heroes.has(id),
+    })
+  }
+  const wearers = [...looks].map(([figure, { names, isHero }]) => ({ figure, name: names.join(', '), isHero }))
+  return {
+    wearers: [...wearers.filter(({ isHero }) => isHero), ...wearers.filter(({ isHero }) => !isHero)],
+    fitting: (figure) => {
+      const own = spriteSets.get(figure)?.data
+      if (!own) return []
+      return [...spriteSets].flatMap(([id, { data: sheet }]) =>
+        sheet?.kind === 'clothes' && sameJsonValue(shownCellSize(sheet), shownCellSize(own))
+          ? [{ id, name: spriteSetLabel(id, sheet) }]
+          : [],
+      )
+    },
+  }
+}
+
+/** What the form says about one figure and the item. */
+export interface WearerLine extends Wearer {
+  /** The sheet that shows the item on them; none yet = `null`. */
+  readonly spriteSetId: string | null
+  /** The game has clothes of their size to choose from. */
+  readonly canChoose: boolean
+}
+
+export interface WearerLines {
+  /** The heroes, and everybody the item was drawn for. */
+  readonly own: readonly WearerLine[]
+  /** The others who could wear a picture the item has already, with that picture. */
+  readonly alsoFor: readonly (Wearer & { readonly spriteSetId: string })[]
+}
+
+/** The figures in the form of an item that has `sheets`. */
+export function wearerLines({ wearers, fitting }: Wardrobe, sheets: readonly WornSheet[]): WearerLines {
+  const known = wearers.map((wearer) => {
+    const fits = fitting(wearer.figure)
+    const has = wornSheetOf({ look: { sheets } }, wearer.figure) ?? null
+    const already = fits.find(({ id }) => sheets.some(({ spriteSetId }) => spriteSetId === id))
+    return { wearer, has, already, canChoose: fits.length > 0 }
+  })
+  return {
+    own: known
+      .filter(({ wearer, has }) => wearer.isHero || has)
+      .map(({ wearer, has, canChoose }) => ({ ...wearer, spriteSetId: has, canChoose })),
+    alsoFor: known.flatMap(({ wearer, has, already }) =>
+      !wearer.isHero && !has && already ? [{ ...wearer, spriteSetId: already.id }] : [],
+    ),
+  }
+}
+
+/** `sheets` with `spriteSetId` for `figure`, or without any for them. */
+export function wornBy(sheets: readonly WornSheet[], figure: string, spriteSetId: string | null): readonly WornSheet[] {
+  const at = sheets.findIndex((sheet) => sheet.figure === figure)
+  if (!spriteSetId) return sheets.filter((sheet) => sheet.figure !== figure)
+  if (at < 0) return [...sheets, { figure, spriteSetId }]
+  return sheets.map((sheet, i) => (i === at ? { ...sheet, spriteSetId } : sheet))
+}

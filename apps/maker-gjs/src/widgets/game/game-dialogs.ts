@@ -267,7 +267,7 @@ export function confirmRuleSwitchOff(
 }
 
 /** A pickable row: the name, and a tick when it is the current choice. */
-function pickerRow(name: string, current: boolean): Adw.ActionRow {
+export function pickerRow(name: string, current: boolean): Adw.ActionRow {
   const row = new Adw.ActionRow({
     title: name,
     // Map and character names are user data — see `door-target-dialog.ts`.
@@ -285,7 +285,7 @@ interface PickerDialog {
 }
 
 /** The shared shell all pickers present: a header bar over one group. */
-function pickerDialog(title: string, group: Adw.PreferencesGroup): PickerDialog {
+export function pickerDialog(title: string, group: Adw.PreferencesGroup): PickerDialog {
   const page = new Adw.PreferencesPage()
   page.add(group)
   const view = new Adw.ToolbarView({ content: page })
