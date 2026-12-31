@@ -52,6 +52,24 @@ export default async () => {
       expect(found({ owl: [asks(UP)], lever: [sets(false)] })).toStrictEqual(['owl: Bridge is up'])
     })
 
+    await it('are also those that change, but never to what is asked for', async () => {
+      const weather = { id: 'weather', name: 'Weather', kind: 'text', scope: 'game', initial: 'sun' }
+      const project = { flags: [...FLAGS, weather] }
+      const snow: Condition = { type: 'flag-is', flag: 'weather', equals: 'snow' }
+      const five: Condition = { type: 'counter', flag: 'count', op: '≥', value: 5 }
+      const rains = [sets('rain', 'weather')]
+      expect(missing({ owl: [asks(snow)], cloud: rains }, { project })).toMatchObject([
+        { flagName: 'Weather', isChanged: true },
+      ])
+      expect(found({ owl: [asks({ ...snow, equals: 'rain' })], cloud: rains }, { project })).toStrictEqual([])
+      expect(found({ owl: [asks({ type: 'not', of: snow })], cloud: rains }, { project })).toStrictEqual([])
+      expect(found({ owl: [asks(five)], heap: [sets(3, 'count')] })).toStrictEqual(['owl: Pumpkins'])
+      expect(found({ owl: [asks(five)], heap: [sets(7, 'count')] })).toStrictEqual([])
+      // Whoever counts may get there.
+      const adds = does({ type: 'change-counter', flag: 'count', amount: 1 })
+      expect(found({ owl: [asks(five)], heap: [sets(3, 'count')], pumpkin: [adds] })).toStrictEqual([])
+    })
+
     await it('leaves alone what can come true all the same, and what is not certain', async () => {
       expect(found({ owl: [asks({ flag: 'up', equals: false })] })).toStrictEqual([])
       expect(found({ owl: [asks({ type: 'not', of: UP })] })).toStrictEqual([])
@@ -66,7 +84,7 @@ export default async () => {
       const [gate, owl] = waiting.map(({ asker }) => asker)
       const rows = (more: object = {}) =>
         buildGameCheckup({ flagsNeverSet: waiting, ...more }).filter(({ id }) => id === 'waits-in-vain')
-      const fact = { kind: 'waits-in-vain', owner: gate, flagName: 'Bridge is up', others: 1 }
+      const fact = { kind: 'waits-in-vain', owner: gate, flagName: 'Bridge is up', isChanged: false, others: 1 }
       expect(rows()).toStrictEqual([
         { id: 'waits-in-vain', fact, severity: 'hint', link: gate.link, places: [gate, owl] },
       ])

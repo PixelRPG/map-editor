@@ -376,6 +376,9 @@ one, because a child believes the app.
   stays shut only when the hero stands at it and every way through the list stops. A list that leads away by a step of
   its own counts as open, and so does one that never lets anybody through, whatever happens: that one is meant so. What sets its flag is
   asked in the same way for a lever, a talk and a plate: nobody does, or the hero cannot get there.
+- **Somebody whose step takes the hero to another place** (a ferryman, a lift) and never does is told like such a door, once
+  no gate and no door is (`isByStep`): the hero gets to them, and none of their steps "Go to another place" ever runs,
+  also not in a scene. One that runs in any case is enough to say nothing.
 - **Why** (`whyNoEnd`): the walk is done again with what was asked for in vain handed to the hero, items first, then
   people and their answers, then flags. If that leads to the end, the one of them it does not go without is the reason: nobody gives it,
   it lies behind what asks for it, or the hero cannot get to who has it. If nothing helps, something is in the way: of
@@ -405,8 +408,8 @@ one, because a child believes the app.
   when a scene that begins by itself takes them away, when the game ends there, or when every door has a row about its own
   walls. A start on a wall is a hint as long as the hero can walk out of it.
 - **Who waits for what never happens** (`flagsNeverSet`): a question, a state or somebody only there at times asks for a flag
-  that no step in the game sets. No walk is needed for that, so it is told of everybody, but for whoever the rows above
-  name already. A flag that is set, only never to the right value, is left alone.
+  that no step in the game gives the value it asks for. A number something counts may get anywhere. No walk is needed for that, so it is told of everybody, but for whoever the rows above
+  name already.
 - **What leads beyond the edge of a map** (`leadBeyond`), a door or a step, is a problem: the hero is nowhere then. It happens
   when a map gets smaller.
 - **The games in `games/` have none of these rows**, for one and for more (`shipped-games.spec.ts`).

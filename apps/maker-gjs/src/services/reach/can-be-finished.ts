@@ -48,6 +48,8 @@ type Waits = Extract<EndOutOfReach, { why: 'waits' }>
 /** A gate or a door the hero gets to that never opens, whatever they do. */
 export interface ShutGate {
   readonly gate: UsagePlace
+  /** No gate and no door, but somebody whose step would take the hero to another place. */
+  readonly isByStep?: true
   readonly waits: Waits
 }
 
@@ -103,11 +105,33 @@ export function* whyNoEndIn(world: ReachWorld, input: ReachInput): Generator<voi
 /** How many gates are looked at: each takes some walks. */
 const MOST_GATES = 8
 
-/** The gate that is shut for the plainest reason: nobody does what it waits for, or only somebody behind it. */
+/**
+ * The gate that is shut for the plainest reason: nobody does what it waits for, or only somebody behind it.
+ * Without one, somebody who would take the hero along by a step and never does.
+ */
 function* whatStaysShut(world: ReachWorld, plain: Walked): Generator<void, ShutGate | null> {
   const isOpen = (thing: ReachThing, { met, open, locked }: Walked) =>
     isDoor(thing) ? met.has(thing) && !locked.has(thing) : open.has(thing)
   const gates = [...plain.met].filter((thing) => (thing.isGate || isDoor(thing)) && !isOpen(thing, plain))
+  const shut = yield* plainest(world, plain, gates, isOpen)
+  if (shut) return shut
+  const goesOn = (thing: ReachThing, { tookAway }: Walked) => tookAway.has(thing)
+  const carriers = [...plain.met].filter(
+    (thing) => !thing.isGate && !isDoor(thing) && !goesOn(thing, plain) && does(world, thing, isWayOut),
+  )
+  const stays = yield* plainest(world, plain, carriers, goesOn)
+  return stays && { ...stays, isByStep: true }
+}
+
+/** One without a map is not filled in yet, which is another row. */
+const isWayOut = (action: ActionData): boolean => action.type === 'teleport' && action.targetMapId !== ''
+
+function* plainest(
+  world: ReachWorld,
+  plain: Walked,
+  gates: readonly ReachThing[],
+  isOpen: (thing: ReachThing, walked: Walked) => boolean,
+): Generator<void, ShutGate | null> {
   let found: ShutGate | null = null
   for (const gate of gates.slice(0, MOST_GATES)) {
     const { waits } = yield* whatHelps(world, plain, (walked) => isOpen(gate, walked), true)

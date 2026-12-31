@@ -19,6 +19,7 @@ const KINDS = everyKind([
   'start-shut-in',
   'no-end',
   'stays-shut',
+  'takes-nowhere',
   'gone-too-early',
   'held-gate',
   'alone-no-end',

@@ -166,11 +166,12 @@ export type CheckupFact =
     }
   /** A list or a state asks about a question or an answer that is gone. `others` do that, too. */
   | { readonly kind: 'asks-for-gone-answer'; readonly owner: UsageOwnerRow; readonly others: number }
-  /** A list or a state waits for a flag that no step sets. `others` wait for such a one, too. */
+  /** A list or a state waits for a value that no step gives a flag, though it `isChanged`. `others` wait for such a one, too. */
   | {
       readonly kind: 'waits-in-vain'
       readonly owner: UsageOwnerRow
       readonly flagName: string
+      readonly isChanged: boolean
       readonly others: number
     }
   /** A door or a step leads beyond the edge of a map. `others` do, too. */

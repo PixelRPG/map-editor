@@ -73,6 +73,12 @@ export default async () => {
       expect(all.map(({ id }) => id)).toStrictEqual(['stays-shut'])
     })
 
+    await it('says of somebody with a step to another place that they never take the hero there', async () => {
+      const shut = { gate: at('gate'), isByStep: true, waits: { ...waits, giver: 'nobody' } } as const
+      expect(rows({ why: 'none-yet', shut })).toStrictEqual(['takes-nowhere', 'map-unreachable:two', 'no-end-yet'])
+      expect(found({ why: 'none-yet', shut })?.shut?.severity).toBe('hint')
+    })
+
     await it('is a problem that leads to the wall, or to the map without a way in', async () => {
       const wall = found({ why: 'wall', place: at('dragon') })?.row
       expect(wall?.severity).toBe('problem')
