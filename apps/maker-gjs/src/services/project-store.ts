@@ -107,7 +107,6 @@ import {
   type SpriteSetData,
   type SpriteSetReference,
   type SpriteSetUpdateOp,
-  SpriteSetFormat,
   SpriteSetResource,
   textLanguages,
   withGameSystemConfig,
@@ -268,6 +267,7 @@ import {
 } from './project-store-sprite-sets.ts'
 import { contentMark } from './content-mark.ts'
 import { type DrawnSheet, PictureEdits } from './picture-edits.ts'
+import { isSameSheet, isSheet, type ReadSheet, type RememberedSheet } from './sheet-data.ts'
 import { SheetEdits } from './sheet-edits.ts'
 import { overruledNotice, removedNotice, writtenOverNotice } from './lost-words.ts'
 import { SessionLines } from './session-lines.ts'
@@ -294,25 +294,6 @@ const UNREAD_SHEET_SPAN = 4096
 
 /** The two ways to a sound that is not in the bank yet: a file, and the microphone. */
 export type SoundWays = Pick<ComponentRefOptions, 'importSound' | 'recordSound'>
-
-/** Whether a file can hold it: what a friend sends may be anything. */
-function isSheet(value: unknown): value is SpriteSetData {
-  try {
-    SpriteSetFormat.serialize(value as SpriteSetData)
-    return true
-  } catch {
-    return false
-  }
-}
-
-/** A deleted sheet, as both sides of a session remember it while the game is open. {@link DeletedParts} keeps it for longer. */
-interface RememberedSheet {
-  readonly by: 'us' | 'friend'
-  /** The maps it was on, and those a friend put it on meanwhile. */
-  readonly onMaps: Set<string>
-  data: SpriteSetData | undefined
-  image: Uint8Array | null
-}
 
 /**
  * THE single write pipeline for project-level data — the one owner of:
@@ -2207,6 +2188,7 @@ export class ProjectStore {
     if (!this._isListed(id)) return false
     if (!isUsed(this.sheetUsers(id))) {
       this._events.emit('notice', { kind: 'sheet-deleted', name: this._sheetName(id), spriteSetId: id })
+      this._keepOlderBeside(id)
       this._dropSpriteSet(id, 'friend')
       return true
     }
@@ -2298,6 +2280,8 @@ export class ProjectStore {
     this._persistProject()
     const deleted = this._deletedSheets.get(id)
     this._deletedSheets.delete(id)
+    // It is as it was, so nothing is left to bring back.
+    if (ours) this.deleted.drop('sheet', id)
     // A friend who came while it was gone does not have it before it is passed on, and would leave it off the maps.
     if (payload.isBack && deleted) afterwards(() => this._putBackOnMaps(id, deleted.onMaps))
     void (async () => {
@@ -2323,7 +2307,7 @@ export class ProjectStore {
   }
 
   /** The sheet and its picture. One that is still being read is taken from its file. */
-  private _readSheet(id: string): Pick<RememberedSheet, 'data' | 'image'> {
+  private _readSheet(id: string): ReadSheet {
     const paths = this._spriteSetPaths(id)
     const data = this.resource?.spriteSets.get(id)?.data ?? (paths && this._readSpriteSetFile(paths.descriptor))
     return { data: data ?? undefined, image: paths && this.io.readBinary(paths.image) }
@@ -2589,6 +2573,7 @@ export class ProjectStore {
     if (!this._isListed(id) || isUsed(this.sheetUsers(id))) return null
     const resource = this.resource
     const { data, image } = this._readSheet(id)
+    this._keepOlderBeside(id)
     if (data && image && !isUndo) {
       const onMaps = this.mapDatas().filter(({ spriteSets }) => spriteSets?.some((ref) => ref.id === id))
       this.deleted.keep({ kind: 'sheet', sheet: { ...data, id }, onMaps: onMaps.map((map) => map.id) }, image)
@@ -2614,8 +2599,7 @@ export class ProjectStore {
     if (!this.data) return []
     return this.deleted.list('sheet').flatMap((part) => {
       const { id } = part.sheet
-      const now = this._isListed(id) && this.resource?.spriteSets.get(id)?.data
-      if (now && isSameValue({ ...now, id }, part.sheet)) return []
+      if (this._isListed(id) && this._isKept(id, this._readSheet(id))) return []
       const { data } = this._remembered(id) ?? {}
       return [data ? { ...part, sheet: { ...data, id } } : part]
     })
@@ -2654,6 +2638,19 @@ export class ProjectStore {
     if (isSameValue(this.deleted.find('sheet', sheetId)?.sheet, kept.sheet)) this.deleted.drop('sheet', sheetId)
     await isLoaded
     return id
+  }
+
+  /** Whether `sheet` is the one in the list of what was deleted. */
+  private _isKept(id: string, sheet: ReadSheet): boolean {
+    const image = this.deleted.pictureOf('sheet', id)
+    return isSameSheet(id, sheet, { data: this.deleted.find('sheet', id)?.sheet, image })
+  }
+
+  /** The sheet `id` is about to go. Another one that had its id was deleted before: it needs one of its own to stay in the list. */
+  private _keepOlderBeside(id: string): void {
+    const older = this.deleted.find('sheet', id)
+    if (older && !this._isKept(id, this._readSheet(id)))
+      this.deleted.rename(older, { ...older, sheet: this._besideTheOther(older.sheet) })
   }
 
   /** `sheet` with an id and a name that no other has. */

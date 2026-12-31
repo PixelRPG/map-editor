@@ -21,6 +21,7 @@ const drawnOn = ({ store }: Person, sheet: string) => {
   const now = store.pictures.read(tileOf(sheet))
   return now && [colourAt(now, 0, 0), colourAt(now, 1, 0)]
 }
+const bytesOf = (file: Uint8Array | null | undefined) => file && [...file].join()
 const has = ({ store }: Person, sheet: string) => !!store.data?.spriteSets.some(({ id }) => id === sheet)
 const nameOf = ({ store }: Person, sheet: string) => store.resource?.spriteSets.get(sheet)?.data?.name
 const offered = ({ store }: Person) => store.sheetsToBringBack().map(({ sheet }) => sheet.id)
@@ -195,6 +196,101 @@ export default async () => {
           await two.rig.close()
         })
       }
+    })
+
+    // A pack has the same id each time it is added.
+    await describe('a sheet of a pack that was drawn on, deleted and added again', async () => {
+      const addPack = async ({ store }: Person) =>
+        (await store.importSpriteSet(smallSheet('pack', 'Pack', 7), { isPack: true }))?.id
+      /** The host drew on it and deleted it; `adding` has just added it again. Answers the picture with the stroke. */
+      const addedAgain = async (two: Two, adding: Person) => {
+        await addPack(two.host)
+        await two.quiet()
+        draw(two.host, 'pack', 0, RED)
+        await two.quiet()
+        const drawn = two.host.store.pictures.readSheet('pack')?.image
+        two.host.store.deleteSpriteSet('pack')
+        await two.quiet()
+        expect(await addPack(adding)).toBe('pack')
+        await two.quiet()
+        return drawn
+      }
+      /** For each sheet in the list, whether it would come back with the picture `drawn`. */
+      const drawnInList = (person: Person, drawn: Uint8Array | undefined) =>
+        offered(person).map((id) => bytesOf(person.store.pictureToBringBack(id)) === bytesOf(drawn))
+
+      for (const byFriend of [false, true]) {
+        const who = byFriend ? 'the friend' : 'the same person'
+        await it(`can still come back, beside the new one: ${who} adds it`, async () => {
+          const two = await Two.meet()
+          const { host, guest } = two
+          const drawn = await addedAgain(two, byFriend ? guest : host)
+          expect(drawnInList(host, drawn)).toStrictEqual([true])
+          const id = (await host.store.bringSheetBack('pack')) ?? ''
+          await two.quiet()
+          expect([offered(host), id === 'pack']).toStrictEqual([[], false])
+          for (const person of [host, guest]) {
+            expect([drawnOn(person, 'pack')?.[0] === RED, drawnOn(person, id)?.[0]]).toStrictEqual([false, RED])
+          }
+          expect(compare(host, guest)).toStrictEqual([])
+          await two.rig.close()
+        })
+
+        for (const isOpenedAgain of [false, true]) {
+          const when = isOpenedAgain ? ', also when the game was opened again' : ''
+          const deletes = byFriend ? 'the friend' : 'the same person'
+          await it(`can still come back when ${deletes} deletes the new one, too${when}`, async () => {
+            const two = await Two.meet()
+            const { host, guest } = two
+            const drawn = await addedAgain(two, host)
+            const deleter = byFriend ? guest : host
+            deleter.store.deleteSpriteSet('pack')
+            await two.quiet()
+            if (isOpenedAgain) await openAgain(host)
+            // The new one is in the list of who deleted it.
+            expect(drawnInList(host, drawn).sort()).toStrictEqual(byFriend ? [true] : [false, true])
+            for (const sheet of offered(host)) await host.store.bringSheetBack(sheet)
+            await two.quiet()
+            expect(offered(host)).toStrictEqual([])
+            const reds = (person: Person) =>
+              person.store.data?.spriteSets.filter(({ id }) => drawnOn(person, id)?.[0] === RED).length
+            expect([reds(host), reds(guest)]).toStrictEqual([1, 1])
+            expect(compare(host, guest)).toStrictEqual([])
+            await two.rig.close()
+          })
+        }
+      }
+
+      await it('is in the list once when nobody drew on it', async () => {
+        const two = await Two.meet()
+        const { host } = two
+        for (const _again of [1, 2]) {
+          await addPack(host)
+          expect(offered(host)).toStrictEqual([])
+          host.store.deleteSpriteSet('pack')
+        }
+        expect(offered(host)).toStrictEqual(['pack'])
+        await two.rig.close()
+      })
+
+      await it('is not in the list when a friend who draws with it sent it back, also after the next stroke', async () => {
+        const two = await Two.meet()
+        const { host, guest } = two
+        await addPack(host)
+        host.store.putSheetOnMap('room', 'pack')
+        await two.quiet()
+        two.hold('guest')
+        const components = [{ type: 'visual', spriteSetId: 'pack', spriteId: 1 }]
+        guest.store.upsertEntity({ id: 'sign', name: 'Sign', components } as never, 'objects')
+        host.store.deleteSpriteSet('pack')
+        await two.hear('guest')
+        await two.quiet()
+        expect([has(host, 'pack'), offered(host)]).toStrictEqual([true, []])
+        draw(host, 'pack', 0, RED)
+        await two.quiet()
+        expect(offered(host)).toStrictEqual([])
+        await two.rig.close()
+      })
     })
   })
 }
