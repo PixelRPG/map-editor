@@ -115,7 +115,7 @@ export interface FieldDescriptor {
    */
   labelIf?: {
     readonly key: string
-    readonly is: readonly string[]
+    readonly is: readonly (string | boolean)[]
     readonly label: string
     readonly elseHidden?: boolean
   }

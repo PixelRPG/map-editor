@@ -17,11 +17,11 @@ import { NpcWalkComponent } from '../components/npc-walk.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import type { TileCoord } from '../services/actor-tile.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
 import { bodyOf } from '../services/body-name.ts'
 import { canTurn, facingOf, turnFigure } from '../services/figure-picture.ts'
 import { whose } from '../services/hero-arrival.ts'
+import { isNear } from '../services/hero-near.ts'
 import { heroOf, sitsOut, standingHeroes, tileStoodOn } from '../services/heroes.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -119,7 +119,7 @@ export class LookUpSystem extends System {
 
   /** Begin to look at `hero`, if they are near and nothing speaks against it. */
   private notice(person: Entity, hero: Actor): void {
-    if (person.has(LookingUpComponent) || sitsOut(hero) || !isNear(person, hero)) return
+    if (person.has(LookingUpComponent) || sitsOut(hero) || !isNear(person, hero, LOOK_UP_TILES)) return
     const at = person.get(TileTransformComponent)
     if (!at || !looksUp(person) || !canTurn(person as Actor, this.mapResource)) return
     const before = facingOf(person as Actor, this.mapResource)
@@ -144,8 +144,8 @@ export class LookUpSystem extends System {
       return
     }
     let hero = heroOf(scene, look.playerId)
-    if (!hero || sitsOut(hero) || !isNear(person, hero)) {
-      hero = standingHeroes(scene).find((other) => isNear(person, other)) ?? null
+    if (!hero || sitsOut(hero) || !isNear(person, hero, LOOK_UP_TILES)) {
+      hero = standingHeroes(scene).find((other) => isNear(person, other, LOOK_UP_TILES)) ?? null
       if (hero) look.playerId = whose(hero)
     }
     if (hero) {
@@ -184,13 +184,6 @@ function looksUp(person: Entity): boolean {
   const route = person.get(NpcRouteComponent)
   if (!route?.looksUp || route.behavior === 'follow' || !person.isActive) return false
   return !person.has(CompanionComponent) && !person.has(MoveRouteComponent)
-}
-
-function isNear(person: Entity, hero: Actor): boolean {
-  const at = person.get(TileTransformComponent)
-  const there: TileCoord | null = tileStoodOn(hero)
-  if (!at || !there) return false
-  return Math.max(Math.abs(there.tileX - at.tileX), Math.abs(there.tileY - at.tileY)) <= LOOK_UP_TILES
 }
 
 /** They no longer look at anybody, and stay turned the way they are. */

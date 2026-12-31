@@ -5,6 +5,7 @@ import { describe, expect, it } from '@gjsify/unit'
 /** GJS is the only target with GTK; the node target stubs `gi://` and must never evaluate the widget. */
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 const DEFEATED = 'It is defeated'
+const HOW_FAR = 'From how many tiles away'
 
 export default async () => {
   await describe('When… — "It is defeated"', async () => {
@@ -30,6 +31,20 @@ export default async () => {
       expect(when.has('Only the first time')).toBe(true)
       expect(when.aboutActions()).toBe('This happens on entering the map, only the first time.')
       expect(probe.openWhen('auto', ['actions']).aboutActions()).toBe('This happens every time one enters the map.')
+    })
+
+    await it('asks from how far away somebody is near, and says so at its actions', async () => {
+      const when = probe.openWhen('walk-onto', ['actions'])
+      expect(when.has(HOW_FAR)).toBe(false)
+      when.choose('Your hero comes near')
+      expect(when.stored()?.on).toBe('near')
+      expect(when.has(HOW_FAR)).toBe(true)
+      expect(when.aboutActions()).toBe('This happens when your hero comes near, and again when they come back.')
+      when.choose('Your hero walks onto it')
+      expect([when.has(HOW_FAR), when.aboutActions()]).toStrictEqual([false, ''])
+      expect(probe.openWhen('near', ['actions'], { once: true }).aboutActions()).toBe(
+        'This happens when your hero comes near, once per visit.',
+      )
     })
 
     await it('says what is chosen, also when that is the first of the list', async () => {

@@ -1065,7 +1065,11 @@ export class EntityComponentsEditor extends Adw.Bin {
         ? _('This happens on entering the map, only the first time.')
         : _('This happens every time one enters the map.')
     }
-    return this._components.some(({ type }) => type === 'dialogue') ? _('This happens after what it says.') : null
+    if (this._components.some(({ type }) => type === 'dialogue')) return _('This happens after what it says.')
+    if (trigger?.on !== 'near') return null
+    return trigger.once
+      ? _('This happens when your hero comes near, once per visit.')
+      : _('This happens when your hero comes near, and again when they come back.')
   }
 
   private _buildInspector(spec: ComponentSpec): ComponentInspector {

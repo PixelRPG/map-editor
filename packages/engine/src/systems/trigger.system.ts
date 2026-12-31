@@ -10,6 +10,7 @@ import {
   DialogueComponent,
   EventActionsComponent,
   GameSaveStateComponent,
+  HeroNearComponent,
   ItemComponent,
   PlacementIdComponent,
   PlayerActorComponent,
@@ -26,6 +27,8 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
 import { defeatListOf } from '../services/defeat-list.ts'
 import { isLeaving, whoGoes } from '../services/door-taken.ts'
+import { whose } from '../services/hero-arrival.ts'
+import { heroNear } from '../services/hero-near.ts'
 import { heroOf, isHeroOn, sitsOut } from '../services/heroes.ts'
 import { actionTargets } from '../services/action-target.ts'
 import { isLiftable } from '../services/action-word.ts'
@@ -36,7 +39,7 @@ import { SessionState } from '../utils/session-state.ts'
 import { StepsInWaiting, type WaitingStep } from '../utils/steps-in-waiting.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
-type FireReason = 'walk-onto' | 'walk-off' | 'action-button' | 'auto'
+type FireReason = 'walk-onto' | 'walk-off' | 'action-button' | 'near' | 'auto'
 type DefeatListQuery = Query<typeof DefeatListComponent>
 type TriggerQuery = Query<typeof TriggerComponent | typeof TileTransformComponent>
 
@@ -60,6 +63,11 @@ type TriggerQuery = Query<typeof TriggerComponent | typeof TileTransformComponen
  *   down for as long as anybody stands on it.
  * - `action-button` — fires when `player-action-pressed` arrives: what the
  *   player faces, else the nearest thing beside them ({@link actionTargets}).
+ * - `near` — fires when a hero comes within `tiles` of it, by a step or
+ *   through a door, or when it walks up to a hero or appears beside one. Not
+ *   again for a second hero, nor for whoever stays: all have to leave first
+ *   ({@link HeroNearComponent}). It waits for the `auto` lists of the map and for
+ *   any other that holds the game up, and is then for whoever still is near.
  * - `auto` — fires without the player doing anything: once when a run
  *   begins on this map, and once each time a run enters it; with `once` only
  *   the first time in the whole game (`WorldRecord.doneOnce`). It waits one
@@ -95,10 +103,14 @@ export class TriggerSystem extends System {
   private dueQuery: Query<typeof AutoDueComponent> | null = null
   private runQuery: Query<typeof ActionRunComponent> | null = null
   private defeatLists: DefeatListQuery | null = null
+  private nearOnes: Query<typeof HeroNearComponent> | null = null
   private scene: Scene | null = null
   private running = false
   /** Where the run stands with this map's `auto` triggers: not shown yet, to be marked, or marked. */
   private auto: 'unshown' | 'shown' | 'marked' = 'marked'
+
+  /** Somebody or something is at another place than before, so a hero may have come near. */
+  private hasMoved = true
 
   /** What somebody stepped on or off while a list held the game up. */
   private readonly waiting = new StepsInWaiting()
@@ -120,8 +132,15 @@ export class TriggerSystem extends System {
     this.dueQuery = world.queryManager.createQuery([AutoDueComponent])
     this.runQuery = world.queryManager.createQuery([ActionRunComponent])
     this.defeatLists = world.queryManager.createQuery([DefeatListComponent])
+    this.nearOnes = world.queryManager.createQuery([HeroNearComponent])
+    const moved = () => {
+      this.hasMoved = true
+    }
+    const { entityAdded$ } = this.triggerQuery
+    entityAdded$.subscribe(moved)
 
     this.subscriptions.add(
+      () => entityAdded$.unsubscribe(moved),
       // Heard rather than polled: a restart leaves and re-enters within one tick.
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => this.setRunning(mode !== null)),
       this.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => {
@@ -141,6 +160,9 @@ export class TriggerSystem extends System {
         if (previous) this.hearStepOff(previous, playerId, isHeroOn(scene, previous, [playerId]))
         this.hearStepOnto(payload, playerId, payload.isPushed ?? false)
       }),
+      this.events.on(EngineEvent.PLAYER_TILE_CHANGED, moved),
+      this.events.on(EngineEvent.PLAYER_ARRIVED, moved),
+      this.events.on(EngineEvent.NPC_TILE_CHANGED, moved),
       this.events.on(EngineEvent.TILE_LET_GO, (tile) => {
         // Through a door a plate still comes up, or it is down for good.
         if (!this.isHeldUp()) this.fireWaiting(scene, ({ on }) => on === 'walk-off')
@@ -162,6 +184,7 @@ export class TriggerSystem extends System {
 
   public dispose(): void {
     this.subscriptions.closeAll()
+    this.nearOnes = null
     this.triggerQuery = null
     this.dueQuery = null
     this.runQuery = null
@@ -182,8 +205,9 @@ export class TriggerSystem extends System {
     }
     if (this.auto === 'shown') this.markAuto()
     this.fireDue()
-    if (this.dueQuery?.entities.length || SessionState.get(this.scene, VisitBegunComponent)) return
-    SessionState.set(this.scene, new VisitBegunComponent())
+    if (this.dueQuery?.entities.length) return
+    this.hearComeNear(this.scene)
+    if (!SessionState.get(this.scene, VisitBegunComponent)) SessionState.set(this.scene, new VisitBegunComponent())
   }
 
   private setRunning(running: boolean): void {
@@ -201,7 +225,12 @@ export class TriggerSystem extends System {
       if (entity.get(TriggerComponent)?.once && this.isIn(wentOff, entity)) {
         entity.addComponent(new TriggerFiredComponent())
       }
+      // Who was near when the game was saved has not come near again.
+      if (entity.get(TriggerComponent)?.on !== 'near') continue
+      if (this.isIn(wentOff, entity)) entity.addComponent(new HeroNearComponent())
+      else entity.removeComponent(HeroNearComponent, true)
     }
+    this.hasMoved = true
     this.auto = 'unshown'
   }
 
@@ -232,6 +261,35 @@ export class TriggerSystem extends System {
     if (trigger?.on !== 'auto') return
     if (trigger.once) this.rememberScene(entity)
     this.fire(entity, trigger, 'auto')
+  }
+
+  /** Nothing is measured but after a step or something new, and for the few things a hero is near to. */
+  private hearComeNear(scene: Scene): void {
+    if (this.isHeldUp()) return
+    for (const thing of this.nearOnes?.entities.slice() ?? []) if (!heroNear(scene, thing)) this.letGoOfNear(thing)
+    if (!this.hasMoved) return
+    this.hasMoved = false
+    for (const thing of this.triggerQuery?.entities.slice() ?? []) {
+      const trigger = thing.get(TriggerComponent)
+      const hero = trigger?.on === 'near' && !thing.has(HeroNearComponent) ? heroNear(scene, thing) : null
+      if (!trigger || !hero) continue
+      if (this.isHeldUp()) {
+        // The list before this one goes first; whoever is near then has come near then.
+        this.hasMoved = true
+        return
+      }
+      thing.addComponent(new HeroNearComponent())
+      if (!thing.has(TriggerFiredComponent)) this.fire(thing, trigger, 'near', whose(hero))
+    }
+  }
+
+  /** All heroes have left it. One that goes off once stays spent. */
+  private letGoOfNear(thing: Entity): void {
+    thing.removeComponent(HeroNearComponent, true)
+    const id = thing.get(PlacementIdComponent)?.id
+    if (id === undefined || thing.get(TriggerComponent)?.once) return
+    const before = this.wentOff()
+    if (before.includes(id)) this.writeWentOff(before.filter((other) => other !== id))
   }
 
   private isHeldUp(): boolean {
@@ -353,7 +411,7 @@ export class TriggerSystem extends System {
     if (once && !entity.has(TriggerFiredComponent)) {
       entity.addComponent(new TriggerFiredComponent())
     }
-    if (once || by === 'auto') this.rememberWentOff(entity)
+    if (once || by === 'auto' || by === 'near') this.rememberWentOff(entity)
     this.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by, playerId })
   }
 

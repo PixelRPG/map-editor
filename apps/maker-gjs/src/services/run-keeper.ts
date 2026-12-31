@@ -1,4 +1,5 @@
-import { type KeptSeat, parseSlot, type SaveFile } from '@pixelrpg/engine'
+import { parseSlot } from '@pixelrpg/engine'
+import type { BrokenRun, KeptFriend, KeptRun, RunKeeping } from '@pixelrpg/home-line'
 
 import { scopedLogger } from './collab-log.ts'
 import { SerialQueue } from './serial-queue.ts'
@@ -9,32 +10,6 @@ const log = scopedLogger('run-keeper')
 const ALIVE_MS = 10_000
 /** So long somebody may still want to go on. */
 export const DAY_MS = 24 * 60 * 60 * 1000
-
-/** Somebody who plays along, with what brings them back to their seat and their hero. */
-export interface KeptFriend extends KeptSeat {
-  readonly name: string | null
-  /** Whose hero is theirs; `null` = they look on. */
-  readonly playerId: string | null
-}
-
-/** A run with others, as far as it is not in its save. */
-export interface KeptRun {
-  readonly gamePath: string
-  readonly projectId: string
-  readonly gameName: string
-  readonly code: string
-  readonly friends: readonly KeptFriend[]
-  /** The run has ended, the game is being built, and `friends` wait for the next one. */
-  readonly isBuilding: boolean
-}
-
-/** One that broke off, because the app went away in the middle of it. */
-export interface BrokenRun extends KeptRun {
-  readonly id: string
-  /** When the app was still there, by the clock on the wall. */
-  readonly aliveAt: number
-  readonly save: SaveFile
-}
 
 /** Where runs are kept: a few texts for each. What is written is there whole, or as it was before. */
 export interface RunFiles {
@@ -72,7 +47,7 @@ const SAVE = 'save.json'
  *
  * Whoever has a ticket has the seat, so none of this may be shown or logged.
  */
-export class RunKeeper {
+export class RunKeeper implements RunKeeping {
   private current: Current | null = null
   /** What the run that is on saved last. */
   private lastSave: string | null = null

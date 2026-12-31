@@ -79,6 +79,7 @@ export enum EngineEvent {
   ITEM_MISSING = 'item-missing',
   THING_REMOVED = 'thing-removed',
   THING_THROWN = 'thing-thrown',
+  THING_BROKE = 'thing-broke',
   GOLD_CHANGE_REQUESTED = 'gold-change-requested',
   HEAL_REQUESTED = 'heal-requested',
   INVENTORY_CHANGED = 'inventory-changed',
@@ -453,7 +454,7 @@ export interface EngineEventMap {
    */
   [EngineEvent.TRIGGER_FIRED]: {
     entityId: number
-    by: 'walk-onto' | 'walk-off' | 'action-button' | 'auto' | 'defeated'
+    by: 'walk-onto' | 'walk-off' | 'action-button' | 'near' | 'auto' | 'defeated'
     /** The player whose trigger it was; absent = nobody set it off (`auto`), and the local player stands for it. */
     playerId?: string
   }
@@ -537,6 +538,8 @@ export interface EngineEventMap {
   [EngineEvent.THING_REMOVED]: { placementId: string }
   /** A player threw a thing over `steps` tiles. It is on the tile where it lands already (`CarrySystem`). */
   [EngineEvent.THING_THROWN]: { playerId: string; placementId: string; steps: number }
+  /** A thrown thing went to pieces where it landed. Its body is on its way out (`services/breaking.ts`). */
+  [EngineEvent.THING_BROKE]: { placementId: string }
   /** A `change-gold` action asked for `amount` (signed) to be added to a player's gold. */
   [EngineEvent.GOLD_CHANGE_REQUESTED]: { amount: number; playerId?: string }
   /**

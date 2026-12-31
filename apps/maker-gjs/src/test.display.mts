@@ -29,7 +29,6 @@ import mapMessagesProbeSuite from './services/map-messages.probe.spec.js'
 import toastFocusSuite from './services/toast-focus.gjs.spec.js'
 import mapPlacesSuite from './services/map-places.gjs.spec.js'
 import nameAskerSuite from './services/name-asker.gjs.spec.js'
-import runDoorSuite from './services/run-door.gjs.spec.js'
 import runNamesSuite from './services/run-names.gjs.spec.js'
 import playOnQuestionSuite from './widgets/play-on-question.gjs.spec.js'
 import runGuestSentencesSuite from './services/run-guest-sentences.gjs.spec.js'
@@ -130,9 +129,9 @@ const PARTS = {
     drawPictureProbeSuite,
     newThingPlaceProbeSuite,
   },
-  window: {
-    applicationSuite,
-    applicationWindowProbeSuite,
+  window: { applicationSuite, applicationWindowProbeSuite },
+  // Not behind the suites of `window`: after them a whole game took five times as long to open.
+  wholeGame: {
     libraryPagesProbeSuite,
     largeGameProbeSuite,
     listHeadProbeSuite,
@@ -199,7 +198,6 @@ const PARTS = {
     toastFocusSuite,
     mapPlacesSuite,
     nameAskerSuite,
-    runDoorSuite,
     runNamesSuite,
     playOnQuestionSuite,
     runGuestSentencesSuite,

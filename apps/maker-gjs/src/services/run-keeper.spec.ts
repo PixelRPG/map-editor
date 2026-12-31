@@ -3,8 +3,9 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { emptySaveRecord, SAVE_RECORD_VERSION, type SaveFile } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
+import type { BrokenRun, KeptRun } from '@pixelrpg/home-line'
 
-import { type BrokenRun, DAY_MS, type KeptRun, RunKeeper } from './run-keeper.ts'
+import { DAY_MS, RunKeeper } from './run-keeper.ts'
 
 const save = (mapName: string): SaveFile => ({
   projectId: 'garden',

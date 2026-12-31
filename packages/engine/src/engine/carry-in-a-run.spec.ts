@@ -8,17 +8,20 @@ import { Buttons } from 'excalibur'
 import {
   CarriableComponent,
   FigureLayersComponent,
+  GameSaveStateComponent,
   PlacementIdComponent,
   SitsOutComponent,
   TileTransformComponent,
   TriggerFiredComponent,
 } from '../components/index.ts'
+import type { SaveFile } from '../format/save-file.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
 import { EngineEvent } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
 import { carriedBy } from '../services/carrying.ts'
 import { apart, WHERE } from './apart-rig.ts'
-import { carryField, stone } from './carry-rig.ts'
+import { carryField, pot, stone } from './carry-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { door, later, SECOND, seatsOf, THIRD } from './seated-rig.ts'
 import { say } from './talk-rig.ts'
@@ -323,6 +326,148 @@ export default async () => {
       expect([(seen()?.move?.x ?? 0) < -20, seen()?.layers.shadow !== undefined]).toStrictEqual([true, true])
       game.frame(40)
       expect(seen()).toBeUndefined()
+    })
+  })
+
+  await describe('a thing that breaks', async () => {
+    if (!DOM_AVAILABLE) return
+    const holder = async (...more: readonly { readonly type: string }[]) => {
+      const { components, ...it } = pot('pot', [2, 4])
+      const isReplaced = ({ type }: { readonly type: string }) => more.some((one) => one.type === type)
+      const thing = { ...it, components: [...components.filter((one) => !isReplaced(one as never)), ...more] }
+      const game = await carryField([], { start: [8, 9], things: [thing, stone('stone', [9, 9])] })
+      const take = () => {
+        game.stand(ME, [2, 5], 'up')
+        game.use(ME)
+        game.stand(ME, [2, 5], 'right')
+      }
+      take()
+      const comeBack = async () => {
+        await game.engine.loadMap('cave', { keepRuntimeMode: true })
+        game.frame(2)
+        await game.engine.loadMap('room', { keepRuntimeMode: true, spawnOverride: { tileX: 8, tileY: 8 } })
+        game.frame(2)
+      }
+      const world = () => SessionState.get(game.scene(), GameSaveStateComponent)
+      return {
+        ...game,
+        take,
+        comeBack,
+        apples: () => world()?.players[ME]?.bag.apple ?? 0,
+        isGoneForGood: () => world()?.world.removedThings,
+        inside: () => game.tileOfThing('drop:pot'),
+      }
+    }
+
+    await it('is in pieces where it lands, and what was in it lies there to be taken', async () => {
+      const game = await holder()
+      const said: unknown[] = []
+      game.engine.events.on(EngineEvent.THING_BROKE, (event) => void said.push(event))
+      game.use(ME)
+      expect([game.tileOfThing('pot'), game.inside(), said.length]).toStrictEqual([[5, 5], null, 0])
+      game.frame(30)
+      expect([game.thing('pot'), game.inside()]).toStrictEqual([null, [5, 5]])
+      expect([said, game.isSolid([5, 5]), game.recorded('pot')]).toStrictEqual([[{ placementId: 'pot' }], false, null])
+      game.step(ME, [5, 5])
+      game.frame(2)
+      expect([game.apples(), game.inside(), game.isGoneForGood()]).toStrictEqual([1, null, ['pot']])
+      await game.comeBack()
+      expect([game.thing('pot'), game.inside()]).toStrictEqual([null, null])
+    })
+
+    await it('loses nothing: whole again at home, with it, for who comes back or loads without having taken it', async () => {
+      const game = await holder()
+      game.use(ME)
+      game.frame(30)
+      const file = await game.save()
+      await game.comeBack()
+      const isWhole = () => [game.tileOfThing('pot'), game.inside(), game.isGoneForGood()]
+      expect(isWhole()).toStrictEqual([[2, 4], null, []])
+      await game.load(file)
+      expect(isWhole()).toStrictEqual([[2, 4], null, []])
+      game.take()
+      game.use(ME)
+      game.frame(30)
+      expect(game.inside()).toStrictEqual([5, 5])
+      game.engine.setRuntimeMode(false)
+      game.frame()
+      expect(isWhole().slice(0, 2)).toStrictEqual([[2, 4], null])
+    })
+
+    await it('is in a save of any moment, or what was in it is, never both and never none', async () => {
+      const game = await holder()
+      game.use(ME)
+      const files: SaveFile[] = []
+      for (let frame = 0; frame < 30; frame++) {
+        files.push(await game.save())
+        game.frame()
+      }
+      expect(game.inside()).toStrictEqual([5, 5])
+      game.step(ME, [5, 5])
+      for (let frame = 0; frame < 3; frame++) {
+        files.push(await game.save())
+        game.frame()
+      }
+      const found = files.map(({ record }) => {
+        const [isGone, apples] = [record.world.removedThings.includes('pot'), record.players[ME]?.bag.apple ?? 0]
+        expect(apples).toBe(isGone ? 1 : 0)
+        return apples
+      })
+      expect([found[0], found.at(-1)]).toStrictEqual([0, 1])
+      // In the air it is where it lands, whole and with everything in it.
+      await game.load(files[3])
+      expect([game.tileOfThing('pot'), game.inside(), game.apples()]).toStrictEqual([[5, 5], null, 0])
+      await game.load(files[files.length - 1])
+      expect([game.thing('pot'), game.inside(), game.apples()]).toStrictEqual([null, null, 1])
+    })
+
+    await it('leaves what was in it where one can take it, though somebody needs the tile meanwhile', async () => {
+      const game = await holder()
+      game.use(ME)
+      expect(game.tileOfThing('pot')).toStrictEqual([5, 5])
+      // They come in right there while it is in the air.
+      game.put(ME, [5, 5])
+      game.frame(30)
+      const at = game.inside()
+      expect([game.thing('pot'), at === null, `${at}` === '5,5']).toStrictEqual([null, false, false])
+      const [x, y] = at ?? [0, 0]
+      expect(game.isSolid([x, y])).toBe(false)
+      game.step(ME, [x, y])
+      game.frame(2)
+      expect([game.apples(), game.isGoneForGood()]).toStrictEqual([1, ['pot']])
+    })
+
+    await it('stays in pieces till then, though it is only there under a condition', async () => {
+      const presence = { type: 'presence', when: { type: 'not', of: { type: 'flag-is', flag: 'met' } } }
+      const game = await holder(presence)
+      game.use(ME)
+      game.frame(30)
+      expect(game.thing('pot')).toBe(null)
+      // Whatever changes in the record, somebody looks who is there.
+      game.stand(ME, [8, 9], 'right')
+      game.use(ME)
+      game.frame(5)
+      expect([game.carried(ME), game.thing('pot')]).toStrictEqual(['stone', null])
+      await game.comeBack()
+      expect(game.tileOfThing('pot')).toStrictEqual([2, 4])
+    })
+
+    await it('is whole when somebody puts it down gently', async () => {
+      const game = await holder()
+      game.putDown(ME)
+      game.frame(30)
+      expect([game.tileOfThing('pot'), game.inside()]).toStrictEqual([[3, 5], null])
+    })
+
+    await it('can be empty, and holds nothing as long as it does not break', async () => {
+      const empty = await holder({ type: 'carriable', breaks: true } as { type: string })
+      empty.use(ME)
+      empty.frame(30)
+      expect([empty.thing('pot'), empty.inside(), empty.isGoneForGood()]).toStrictEqual([null, null, []])
+      const firm = await holder({ type: 'carriable', dropItemId: 'apple' } as { type: string })
+      firm.use(ME)
+      firm.frame(30)
+      expect([firm.tileOfThing('pot'), firm.inside()]).toStrictEqual([[5, 5], null])
     })
   })
 

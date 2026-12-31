@@ -1589,6 +1589,9 @@ msgstr ""
 msgid "Boy with a flute"
 msgstr ""
 
+msgid "Breaks when it is thrown"
+msgstr ""
+
 msgid "Bridge bridges"
 msgstr ""
 
@@ -2438,6 +2441,9 @@ msgstr ""
 msgid "Displays as they were at first"
 msgstr ""
 
+msgid "Distance for “Your hero comes near”"
+msgstr ""
+
 msgid "Do something"
 msgstr ""
 
@@ -2889,6 +2895,9 @@ msgid "From a newer version"
 msgstr ""
 
 msgid "From dot to dot"
+msgstr ""
+
+msgid "From how many tiles away"
 msgstr ""
 
 msgid "From map to map"
@@ -3452,6 +3461,13 @@ msgid "Is"
 msgstr ""
 
 msgid "Is done"
+msgstr ""
+
+msgid "Is in it"
+msgstr ""
+
+#, javascript-format
+msgid "Is in it, on %s"
 msgstr ""
 
 msgid "Is this one picture?"
@@ -6298,10 +6314,16 @@ msgstr ""
 msgid "Something in your game brings the hero there. Change that first."
 msgstr ""
 
+msgid "Something is in it"
+msgstr ""
+
 msgid "Something small that brings luck"
 msgstr ""
 
 msgid "Something stands behind the step that takes the hero away or ends the game."
+msgstr ""
+
+msgid "Something to break"
 msgstr ""
 
 msgid "Something to carry"
@@ -7305,6 +7327,12 @@ msgstr ""
 msgid "This happens when it is defeated."
 msgstr ""
 
+msgid "This happens when your hero comes near, and again when they come back."
+msgstr ""
+
+msgid "This happens when your hero comes near, once per visit."
+msgstr ""
+
 msgid "This is a bridge"
 msgstr ""
 
@@ -7980,6 +8008,9 @@ msgstr ""
 msgid "What happens when you use it"
 msgstr ""
 
+msgid "What is in it"
+msgstr ""
+
 #. A list of its own: among the items the search would put it last.
 msgid "What is inside?"
 msgstr ""
@@ -8611,6 +8642,9 @@ msgstr ""
 msgid "Your hero cannot walk on this yet."
 msgstr ""
 
+msgid "Your hero comes near"
+msgstr ""
+
 #, javascript-format
 msgid "Your hero gets %1$s× %2$s"
 msgstr ""
@@ -8656,6 +8690,9 @@ msgid "Your hero reads what you wrote on it."
 msgstr ""
 
 msgid "Your hero stands at it and presses the button"
+msgstr ""
+
+msgid "Your hero throws it, and it breaks. Something can be in it."
 msgstr ""
 
 msgid "Your hero uses only one of them. Delete the other one."

@@ -1,7 +1,10 @@
 import { Component } from 'excalibur'
 
 /** How an object activates. Mirrors `TriggerSpec.on` from the data layer. */
-export type TriggerMode = 'walk-onto' | 'walk-off' | 'action-button' | 'auto' | 'defeated' | 'none'
+export type TriggerMode = 'walk-onto' | 'walk-off' | 'action-button' | 'near' | 'auto' | 'defeated' | 'none'
+
+/** How near `near` is when nobody says it: as near as somebody has to be to be looked at. */
+export const NEAR_TILES = 2
 
 /**
  * Activation rules for an object entity. The {@link TriggerSystem}
@@ -21,6 +24,8 @@ export class TriggerComponent extends Component {
     public on: TriggerMode,
     public once = false,
     public scriptId?: string,
+    /** For `near`: from how many tiles away. */
+    public tiles = NEAR_TILES,
   ) {
     super()
   }

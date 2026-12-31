@@ -92,11 +92,11 @@ export function itemsGiven(inGame: readonly OwnLists[]): Set<string> {
 }
 
 /** What a component gives, sells or drops. */
-export function itemsOf({ type, itemId, dropItemId, stock }: ComponentData): string[] {
+export function itemsOf({ type, itemId, dropItemId, breaks, stock }: ComponentData): string[] {
   const ids =
     type === 'item'
       ? [itemId]
-      : type === 'hostile'
+      : type === 'hostile' || (type === 'carriable' && breaks === true)
         ? [dropItemId]
         : type === 'shop' && Array.isArray(stock)
           ? stock.map((line) => line?.itemId)

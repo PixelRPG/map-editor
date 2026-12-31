@@ -1588,6 +1588,9 @@ msgstr "Schüssel Schüsseln Schale Suppe"
 msgid "Boy with a flute"
 msgstr "Junge mit Flöte"
 
+msgid "Breaks when it is thrown"
+msgstr "Geht kaputt, wenn man es wirft"
+
 msgid "Bridge bridges"
 msgstr "Brücke Brücken"
 
@@ -2437,6 +2440,9 @@ msgstr "Anzeigen"
 msgid "Displays as they were at first"
 msgstr "Anzeigen wie am Anfang"
 
+msgid "Distance for “Your hero comes near”"
+msgstr "Entfernung für „Deine Spielfigur kommt in die Nähe“"
+
 msgid "Do something"
 msgstr "Etwas tun"
 
@@ -2890,6 +2896,9 @@ msgstr "Aus einer neueren Version"
 
 msgid "From dot to dot"
 msgstr "Von Punkt zu Punkt"
+
+msgid "From how many tiles away"
+msgstr "Ab wie vielen Kacheln Entfernung"
 
 msgid "From map to map"
 msgstr "Von Karte zu Karte"
@@ -3453,6 +3462,13 @@ msgstr "Ist"
 
 msgid "Is done"
 msgstr "Ist erledigt"
+
+msgid "Is in it"
+msgstr "Steckt darin"
+
+#, javascript-format
+msgid "Is in it, on %s"
+msgstr "Steckt darin, auf %s"
 
 msgid "Is this one picture?"
 msgstr "Ist das ein Bild?"
@@ -6299,11 +6315,17 @@ msgstr "Etwas in diesem Spiel ließ sich nicht öffnen. Was es ist, steht unter 
 msgid "Something in your game brings the hero there. Change that first."
 msgstr "Etwas in deinem Spiel bringt die Spielfigur dorthin. Ändere das zuerst."
 
+msgid "Something is in it"
+msgstr "Etwas steckt darin"
+
 msgid "Something small that brings luck"
 msgstr "Etwas Kleines, das Glück bringt"
 
 msgid "Something stands behind the step that takes the hero away or ends the game."
 msgstr "Etwas steht hinter dem Schritt, der die Spielfigur wegbringt oder das Spiel beendet."
+
+msgid "Something to break"
+msgstr "Zerbrechliches"
 
 msgid "Something to carry"
 msgstr "Etwas zum Tragen"
@@ -7306,6 +7328,12 @@ msgstr "Das passiert beim Betreten der Karte, nur beim ersten Mal."
 msgid "This happens when it is defeated."
 msgstr "Das passiert, wenn es besiegt ist."
 
+msgid "This happens when your hero comes near, and again when they come back."
+msgstr "Das passiert, wenn deine Spielfigur in die Nähe kommt, und wieder, wenn sie zurückkommt."
+
+msgid "This happens when your hero comes near, once per visit."
+msgstr "Das passiert, wenn deine Spielfigur in die Nähe kommt, einmal pro Besuch."
+
 msgid "This is a bridge"
 msgstr "Das ist eine Brücke"
 
@@ -7981,6 +8009,9 @@ msgstr "Was danach in der Liste steht, passiert trotzdem"
 msgid "What happens when you use it"
 msgstr "Was passiert, wenn du es benutzt"
 
+msgid "What is in it"
+msgstr "Was steckt darin?"
+
 #. A list of its own: among the items the search would put it last.
 msgid "What is inside?"
 msgstr "Was ist drin?"
@@ -8612,6 +8643,9 @@ msgstr "Deine Spielfigur kommt nicht darüber und auch nicht durch eine offene T
 msgid "Your hero cannot walk on this yet."
 msgstr "Darauf kann deine Spielfigur noch nicht gehen."
 
+msgid "Your hero comes near"
+msgstr "Deine Spielfigur kommt in die Nähe"
+
 #, javascript-format
 msgid "Your hero gets %1$s× %2$s"
 msgstr "Deine Spielfigur bekommt %1$s× %2$s"
@@ -8658,6 +8692,9 @@ msgstr "Deine Spielfigur liest, was du darauf geschrieben hast."
 
 msgid "Your hero stands at it and presses the button"
 msgstr "Deine Spielfigur steht davor und drückt die Taste"
+
+msgid "Your hero throws it, and it breaks. Something can be in it."
+msgstr "Deine Spielfigur wirft es, und es geht kaputt. Es kann etwas darin stecken."
 
 msgid "Your hero uses only one of them. Delete the other one."
 msgstr "Deine Spielfigur nimmt nur einen davon. Lösche den anderen."

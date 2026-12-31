@@ -299,8 +299,8 @@ export function stand(
   const placed = (defId: string): Actor => bodiesOf(defId)[0]
   const isHeld = () => SessionState.get(scene, ControlLockComponent) !== null
   const isFriend = (somebody: Actor) => somebody.get(CompanionComponent)?.following === true
-  /** Whoever stands there or steps onto it sets it off; one only leaves a "walk-off". */
-  const goesOff = (thing: Actor) => (thing.get(TriggerComponent)?.on ?? 'walk-off') !== 'walk-off'
+  /** Whoever stands there or steps onto it sets it off; one only leaves a "walk-off", and "near" is not about its tile. */
+  const goesOff = (thing: Actor) => !['walk-off', 'near'].includes(thing.get(TriggerComponent)?.on ?? 'walk-off')
   /** Somebody or something to walk around: a friend makes room, and what is only to be seen is no hindrance. */
   const isInTheWay = (thing: Actor) =>
     !isFriend(thing) && !thing.has(ItemComponent) && (thing.has(CollisionComponent) || goesOff(thing))

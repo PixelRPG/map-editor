@@ -39,7 +39,7 @@ export type OfferedTemplate = EntityTemplate & {
  */
 const OFFERED_WHILE_OFF: Readonly<Record<string, readonly string[]>> = {
   'combat-action': ['enemy'],
-  carrying: ['carriable'],
+  carrying: ['carriable', 'breakable'],
   economy: ['shop', 'inn'],
 }
 

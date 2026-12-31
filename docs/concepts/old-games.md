@@ -1,8 +1,8 @@
 # Old games and old saves
 
-> Status: active (2026-12-26). Implementation: `packages/engine/src/format/migrate-*.ts`,
+> Status: active (2026-12-31). Implementation: `packages/engine/src/format/migrate-*.ts`,
 > `packages/engine/src/format/map-entries.ts`, `packages/engine/src/old-games.spec.ts`, `apps/maker-gjs/src/services/old-games.gjs.spec.ts`,
-> `fixtures/old-games/`.
+> `fixtures/old-games/`, `fixtures/old-saves/`.
 
 A game that somebody made with an older app opens in today's, plays, goes on from its save, and has
 all that was in it after it is saved. Old shapes are brought up to date **where the format is read**
@@ -18,6 +18,9 @@ that are *meant* to differ, because we moved or renamed them.
 request: make a small game with the app of `main` that uses what is about to change, play it to a save,
 put its files into one JSON (a few tiles are enough, no pictures), and add it to `OLD_GAMES` with the
 paths the change moves. A path nobody meant to move is a loss, and is mended in the reader.
+
+A game that comes along changes too, and somebody is in the middle of it. `fixtures/old-saves/<game>-<day>.json` is a
+save of it from before such a change; the specs of the game go on from there (the lamps in `harvest-forest.spec.ts`).
 
 What an old game held in one file may belong into another now. Such a value waits under a symbol until
 both are read (`castAnimationsOf`: the movements of the cast before 10 June 2026 belong to their

@@ -110,6 +110,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   FriendFightComponent: DECIDING,
   HeroFightComponent: DECIDING,
   HostileRuntimeComponent: DECIDING,
+  HeroNearComponent: DECIDING,
   LookingUpComponent: DECIDING,
   VisitBegunComponent: DECIDING,
   DoorTakenComponent: DECIDING,
@@ -128,6 +129,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
 
   CarriableComponent: AUTHORED,
   FliesComponent: DECIDING,
+  BrokenThingsComponent: DECIDING,
   CarriesComponent: state('what a hero has over the head, and whether there is room to throw it or to put it down'),
   CollisionComponent: AUTHORED,
   CustomDataComponent: AUTHORED,
@@ -169,7 +171,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   InvulnerableUntilComponent: state('how long a hero still blinks'),
   SitsOutComponent: state('how much longer a hero sits out, `leftMs`; what a device draws of it is all in that'),
 
-  DroppedThingComponent: whole('what an enemy left behind, which is in no file'),
+  DroppedThingComponent: whole('what an enemy left behind or was in a broken thing, which is in no file'),
   PlayerComponent: whole('which heroes there are, and whose'),
   AskStateComponent: whole('the question that is open, for whoever comes in'),
   DialogueStateComponent: whole('the text that is open, for whoever comes in'),
