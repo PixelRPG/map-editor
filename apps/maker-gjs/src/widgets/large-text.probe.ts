@@ -1,4 +1,4 @@
-/** The widget half of `large-text.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
+/** The widget half of `large-text.test-data.ts`, loaded lazily so no other bundle sees `gi://`. */
 
 import '../i18n.ts'
 
@@ -16,7 +16,7 @@ import { localeDir } from '../i18n.ts'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
 import { cutOff, onOneAnother, tooWideFor } from './cut-off.probe.ts'
 import { threeWindowButtons } from './desktop.probe.ts'
-import { GAME, type Look, pause, seeDialogs, seePages, settle } from './every-page.probe.ts'
+import { GAME, type Look, pause, settle, tourOfDialogs, tourOfPages } from './every-page.probe.ts'
 import { Walk } from './walk.test-data.ts'
 
 export { hasDisplay } from './display.probe.ts'
@@ -66,15 +66,11 @@ function onNextFrame(widget: Gtk.Widget): Promise<void> {
 }
 
 /**
- * Walk through the pages or the dialogs on a phone. With large letters every word of ours is there
- * whole; with larger ones a word may end in "…", but nothing is out of reach. A walk that is not
- * done after `limitMs` fails and says where it is.
+ * The way through the pages or the dialogs on a phone, in stages. With large letters every word of ours is there
+ * whole; with larger ones a word may end in "…", but nothing is out of reach. A stage that is not done after
+ * `limitMs` fails and says where it is. The screen has the letters and the language until `close`.
  */
-export async function unseenWithLargeText(
-  language: string,
-  what: 'pages' | 'dialogs',
-  limitMs: number,
-): Promise<{ unseen: Unseen; newGame: string; places: number }> {
+export function largeTextTour(language: string, what: 'pages' | 'dialogs', limitMs: number) {
   const settings = Gtk.Settings.get_default()
   const display = Gdk.Display.get_default()
   if (!settings || !display) throw new Error('No screen')
@@ -94,8 +90,8 @@ export async function unseenWithLargeText(
   const ownButtons = threeWindowButtons(settings)
   speak(language)
 
-  const walk = new Walk()
-  const unseen: Unseen = {}
+  let walk = new Walk()
+  let unseen: Unseen = {}
   let places = 0
   const names = textsOfGame()
   // A door is called by two of them, and a heading may end with one: Mood of “Forest”.
@@ -126,18 +122,26 @@ export async function unseenWithLargeText(
       if (list.length > 0) unseen[`${place}, ${scale}`] = list
     }
   }
-  try {
-    const newGame = gettext('New game')
-    await walk.within<unknown>(limitMs, () =>
-      what === 'pages' ? seePages(look, PHONE, walk) : seeDialogs(look, PHONE, false, walk),
-    )
-    await pause(0)
-    return { unseen, newGame, places }
-  } finally {
-    settings.gtk_xft_dpi = before.dpi
-    settings.gtk_enable_animations = before.moves
-    ownButtons()
-    Gtk.StyleContext.remove_provider_for_display(display, style)
-    speak(before.language)
+  const { stages, close } = what === 'pages' ? tourOfPages(look, PHONE) : tourOfDialogs(look, PHONE)
+  return {
+    stages: stages.map(({ name, go }) => ({
+      name,
+      async look(): Promise<{ unseen: Unseen; newGame: string; places: number }> {
+        const seenBefore = places
+        walk = new Walk()
+        unseen = {}
+        await walk.within(limitMs, () => go(walk))
+        await pause(0)
+        return { unseen, newGame: gettext('New game'), places: places - seenBefore }
+      },
+    })),
+    close() {
+      close()
+      settings.gtk_xft_dpi = before.dpi
+      settings.gtk_enable_animations = before.moves
+      ownButtons()
+      Gtk.StyleContext.remove_provider_for_display(display, style)
+      speak(before.language)
+    },
   }
 }

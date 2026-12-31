@@ -89,7 +89,6 @@ Conventions:
 ## Engine / runtime
 
 - **Carrying is not finished** ([carrying things](docs/concepts/game-systems.md#carrying-things)): whoever plays along over a line sees their own lift and throw only once the answer of the leader is back, a thrown thing neither breaks nor hits an enemy, and it makes no sound. *owner: engine*
-- **Somebody on a round stops at a carried thing** — it gives way only to whoever a scene leads. The Checkup should say so when a round leads by one, or people walk round it. *owner: engine*
 - **The stream of `harvest` sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*
 - **No step opens a shop or an inn** — both have a greeting, but a merchant who asks something, or tells a story before the list, needs a second person beside them. *owner: engine + maker*
 - **Somebody whose place is taken stays away in silence** — `PresenceSystem` holds back whoever would appear under the hero (what is only to be seen comes at once), also from a neighbouring tile with one foot on it, and a "Somebody walks" for them is passed over. `games/harvest` lets its carrots come up two tiles away, and its golden door has a way in that is always there: one that came with the open leaf was not there for whoever walked straight on. The Checkup could name such a scene. *owner: engine + maker*
@@ -144,7 +143,6 @@ Conventions:
 - **A faint line between baked and live tiles at whole zoom steps** — when the canvas has an odd
   height, the camera stands at half a pixel and `liveTileOverlap` is 0 at whole scales, so the
   background shows through a half-covered row (seen in a 360×640 window at 2×, 4× and 8×).
-- **A list nobody set off is about the first player, on a map they are not on as well** — one that begins by itself where only a guest is gives its things and gold to the first player on the other map, and a step for "the player" finds nobody there and is passed over (`starter ?? this.localPlayerId` in `EventActionSystem.start`). It could be about whoever is there. *owner: engine* · *added: 2026-12-31*
 - **After a map that could not be shown, two things are not as before** — a plate somebody stood on stays up until they step on it again (`letGoOfTiles` in `ProjectLoader.changeMap`), and a save that fails to load has ended the maps played beside the screen (`elsewhere.endAll` in `goOnFrom`), with whoever was on them back beside the first player
 
 ## Atlas / world

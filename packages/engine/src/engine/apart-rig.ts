@@ -8,6 +8,7 @@ import { setLineSeatAway } from '../services/line-seats.ts'
 import { livingMaps } from '../services/scene-life.ts'
 import { seatPlayers } from '../services/seats.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
+import type { RoutineDefinition } from '../types/data/routines.ts'
 import { EngineEvent } from '../types/index.ts'
 import { combatSession } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -41,6 +42,7 @@ export interface Apart {
   readonly tasks?: Field['tasks']
   /** Things of the game beside its own. */
   readonly items?: readonly ItemDefinition[]
+  readonly routines?: readonly RoutineDefinition[]
   /** Things can be carried away. */
   readonly canCarry?: Field['canCarry']
 }
@@ -56,6 +58,7 @@ export async function apart({
   figures,
   tasks,
   items = [],
+  routines = [],
   canCarry,
 }: Apart = {}) {
   const everybody = [...others, ...here]
@@ -69,6 +72,7 @@ export async function apart({
   const { engine, maps } = game
   engine.setRuntimeMode(false)
   game.data.items?.push(...items)
+  game.data.routines = [...routines]
   const [tileX, tileY] = slimeAt ?? []
   const put = (id: string, x?: number, y?: number) =>
     ({ id, defId: id, layerId: 'ground', tileX: x, tileY: y }) as never
