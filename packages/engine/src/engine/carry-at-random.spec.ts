@@ -1,5 +1,5 @@
 /**
- * Two or three who lift, carry and put down whatever comes to their mind, between walls, water, doors,
+ * Two or three who lift, carry, throw and put down whatever comes to their mind, between walls, water, doors,
  * hits, saves and people who walk about. **Nothing may ever be lost**: after every step each
  * thing is in one pair of hands or on a tile one can walk to, and the save record says so.
  *
@@ -16,6 +16,7 @@ import {
   TileTransformComponent,
 } from '../components/index.ts'
 import type { SaveFile } from '../format/save-file.ts'
+import { EngineEvent } from '../types/index.ts'
 import { tilePropertiesAt } from '../services/tile-surface.ts'
 import { carryField, stone } from './carry-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
@@ -166,7 +167,8 @@ async function play(seed: number, name: Case) {
   const others: readonly string[] = CASES[name]
   const game = await begin(others)
   const log: string[] = []
-  const count = { lifts: 0, putDowns: 0, doors: 0, loads: 0 }
+  const count = { lifts: 0, throws: 0, putDowns: 0, doors: 0, loads: 0 }
+  game.engine.events.on(EngineEvent.THING_THROWN, () => count.throws++)
   let kept: SaveFile | null = null
   const seated = () => game.engine.seats.map(({ playerId }) => playerId)
   const tap = (playerId: string, button: 'action' | 'attack') => {
@@ -185,7 +187,6 @@ async function play(seed: number, name: Case) {
       tap(playerId, 'action')
       const after = game.carried(playerId)
       if (!before && after) count.lifts++
-      if (before && !after) count.putDowns++
     },
     // By chance alone one seldom comes to stand before a thing.
     fetch: (playerId) => {
@@ -195,7 +196,11 @@ async function play(seed: number, name: Case) {
       if (thing && isFree && '.o'.includes(PLAN[y]?.[x] ?? '#')) game.stand(playerId, [x, y], side)
       return deeds.use(playerId)
     },
-    strike: (playerId) => tap(playerId, 'attack'),
+    strike: (playerId) => {
+      const before = game.carried(playerId)
+      tap(playerId, 'attack')
+      if (before && !game.carried(playerId)) count.putDowns++
+    },
     hurt: (playerId) => game.hurt(playerId, 1 + below(2)),
     both: () => {
       // Everybody presses in the same moment.
@@ -236,6 +241,7 @@ async function play(seed: number, name: Case) {
     'use',
     'use',
     'both',
+    'strike',
     'strike',
     'hurt',
     'wait',
@@ -281,7 +287,7 @@ export default async () => {
     }
     const asked = process.env.PIXELRPG_AT_RANDOM ?? ''
     for (const name of casesOf(asked)) {
-      const sum = { lifts: 0, putDowns: 0, doors: 0, loads: 0 }
+      const sum = { lifts: 0, throws: 0, putDowns: 0, doors: 0, loads: 0 }
       for (let seed = FROM; seed <= (TO ?? FROM); seed++) {
         await it(
           `${name} (seed ${seed})`,

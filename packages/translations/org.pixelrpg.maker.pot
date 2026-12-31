@@ -8602,13 +8602,13 @@ msgstr ""
 msgid "Your hero goes through it to another place."
 msgstr ""
 
-msgid "Your hero lifts it and puts it down somewhere else."
+msgid "Your hero lifts it with the button, and throws it with the next press."
 msgstr ""
 
-msgid "Your hero lifts it with the button and puts it down somewhere else."
+msgid "Your hero lifts it, carries it and throws it."
 msgstr ""
 
-msgid "Your hero lifts things and carries them"
+msgid "Your hero lifts things, carries and throws them"
 msgstr ""
 
 msgid "Your hero opens it and finds something inside."

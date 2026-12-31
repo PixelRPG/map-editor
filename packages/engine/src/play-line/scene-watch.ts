@@ -196,12 +196,12 @@ export class SceneWatch {
   }
 
   private carriedBy(hero: Entity): Place['carries'] {
-    const { thing, isInReach = false } = hero.get(CarriesComponent) ?? {}
+    const { thing, isInReach = false, canBeThrown = false } = hero.get(CarriesComponent) ?? {}
     const key = thing && this.keyOf(thing)
     if (key === null || key === undefined) return null
     // It may be put down where the map has it, and whoever saw it over a head has to hear where it is.
     this.lively.add(key)
-    return { key, isInReach }
+    return { key, isInReach, canBeThrown }
   }
 
   private isLively(body: Actor, key: number): boolean {

@@ -2,6 +2,7 @@ import type { Actor, Entity, Scene } from 'excalibur'
 import { CarriableComponent } from '../components/carriable.component.ts'
 import { CarriesComponent } from '../components/carries.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
+import { FliesComponent } from '../components/flies.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { footOffsetOf } from '../entity/state-overlay.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -12,6 +13,7 @@ import { standingOf } from './heroes.ts'
 import { layerById, placementById } from './map-lookup.ts'
 import { rememberTile } from './moved-things.ts'
 import { placeFor, SET_DOWN_REACH, type SetDownFrom } from './set-down.ts'
+import { flightMs, throwGoal } from './throw-way.ts'
 import { depthMap } from './tile-cover.ts'
 
 /** What `hero` has over the head, `null` for nothing. */
@@ -22,7 +24,7 @@ export function carriedBy(hero: Entity | null): Actor | null {
 /** `hero` takes `thing` off its tile and has it over the head from now on. */
 export function lift(scene: Scene, map: MapResource, hero: Actor, thing: Actor): void {
   const at = thing.get(TileTransformComponent)
-  if (!at || hero.has(CarriesComponent)) return
+  if (!at || hero.has(CarriesComponent) || thing.has(FliesComponent)) return
   const { tileX, tileY, layerId } = at
   thing.removeComponent(TileTransformComponent, true)
   hero.addComponent(new CarriesComponent(thing, layerId, { tileX, tileY }))
@@ -37,6 +39,7 @@ export function notePlace(scene: Scene, map: MapResource, hero: Actor): void {
   const from = { tileX, tileY, facing }
   const near = placeFor(scene, map, carries.thing, from)
   carries.isInReach = near !== null
+  carries.canBeThrown = throwGoal(scene, map, carries.thing, from) !== null
   carries.place = near ?? placeFarOff(scene, map, carries.thing, from) ?? carries.place
   const id = carries.thing.get(PlacementIdComponent)?.id
   if (id) rememberTile(scene, map, id, carries.place)
@@ -50,6 +53,22 @@ export function putDown(map: MapResource, hero: Actor): void {
   const { thing, place, layerId } = carries
   // Its own conditions may have taken it out of the world.
   if (thing.isActive && thing.scene) standOn(map, thing, place, layerId)
+}
+
+/** `hero` throws what they carry the way they look. Answers over how many tiles; 0 = there is no room. */
+export function throwAhead(scene: Scene, map: MapResource, hero: Actor): number {
+  const carries = hero.get(CarriesComponent)
+  if (!carries?.thing.isActive) return 0
+  const { tileX, tileY, facing = 'down' } = standingOf(hero)
+  const goal = throwGoal(scene, map, carries.thing, { tileX, tileY, facing })
+  if (!goal) return 0
+  const { thing, layerId } = carries
+  const id = thing.get(PlacementIdComponent)?.id
+  hero.removeComponent(CarriesComponent, true)
+  thing.addComponent(new FliesComponent(flightMs(goal.steps)))
+  standOn(map, thing, goal, layerId)
+  if (id) rememberTile(scene, map, id, goal)
+  return goal.steps
 }
 
 /**
