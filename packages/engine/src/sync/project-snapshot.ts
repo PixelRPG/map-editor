@@ -87,9 +87,9 @@ export interface ProjectSnapshot {
    * Per-map JSON payload keyed by the `path` field of the matching
    * `MapReference` inside `project.maps[]`. Caller writes each
    * `data` to `${targetDir}/${path}`. `taken`: what undos took off the map and
-   * an edit can still bring back. It goes to no file, and an older app does
-   * without it. Read it with `receivedTaken`. `history`: who painted what,
-   * for the undos and redos to come.
+   * an edit can still bring back. It goes to no file. Read it with
+   * `receivedTaken`. `history`: who painted what, for the undos and redos to
+   * come.
    */
   maps: Array<{ path: string; data: MapData; taken?: TakenOffMap; history?: TileHistoryCopy }>
   /**
@@ -110,10 +110,7 @@ export interface ProjectSnapshot {
    * those carry the bytes inline in the JSON itself and don't
    * need a separate transfer.
    *
-   * Optional for wire-format backwards compatibility — older hosts
-   * (pre-2026-06-01) didn't include sprite-sets at all, then
-   * didn't include images. A new receiver treats both missing
-   * fields as empty arrays.
+   * A receiver treats a missing list or missing `images` as empty.
    */
   spriteSets: Array<{
     path: string
@@ -122,7 +119,7 @@ export interface ProjectSnapshot {
   }>
   /**
    * The project's own window picture, base64, for the place `project.ui.skin`
-   * names. Optional: most projects have none, and older hosts do not send it.
+   * names. Optional: most projects have none.
    */
   skinPicture?: string
   /**
@@ -133,9 +130,8 @@ export interface ProjectSnapshot {
    * before stamping + sending its op, so any op sequenced before the
    * watermark read had already mutated the captured state). Optional:
    * absent on snapshots from hosts without an attached engine
-   * (shouldn't happen — hosts always have one) and on pre-watermark
-   * peers; receivers then replay every buffered op and rely on
-   * idempotent re-apply.
+   * (shouldn't happen — hosts always have one); receivers then replay
+   * every buffered op and rely on idempotent re-apply.
    */
   opWatermark?: SnapshotOpWatermark
   /**
@@ -145,17 +141,8 @@ export interface ProjectSnapshot {
    */
   gameId?: string
   /**
-   * This app understands an undo that says what it saw, and leaves alone what
-   * somebody worked on since (`services/friends-work.ts`). An older app, which
-   * does not say this, is only sent undos it does as we do.
-   */
-  keepsWork?: true
-  /** The host sends one map again when a guest's came out different (`MAP_WANTED_KIND`). */
-  mends?: true
-  /**
    * Who drew what on the pictures of the sheets, by the maker's own
-   * `PictureEdits`, which checks it: an undo to come has to know it. It goes to
-   * no file, and an older app does without it.
+   * `PictureEdits`, which checks it: an undo to come has to know it. It goes to no file.
    */
   drawn?: unknown
   /** The place this guest has at the host's table, from 0; no other guest has the same. */
@@ -179,8 +166,6 @@ export function serializeProjectSnapshot(snapshot: ProjectSnapshot): string {
     ...(snapshot.skinPicture ? { skinPicture: snapshot.skinPicture } : {}),
     ...(snapshot.opWatermark ? { opWatermark: snapshot.opWatermark } : {}),
     ...(snapshot.gameId ? { gameId: snapshot.gameId } : {}),
-    ...(snapshot.keepsWork ? { keepsWork: true } : {}),
-    ...(snapshot.mends ? { mends: true } : {}),
     ...(snapshot.drawn ? { drawn: snapshot.drawn } : {}),
     ...(snapshot.seat === undefined ? {} : { seat: snapshot.seat }),
   })
@@ -226,10 +211,7 @@ export function parseProjectSnapshot(raw: string): ProjectSnapshot {
     if (wrong) throw new Error(`parseProjectSnapshot: the history of "${m.path}" cannot be used: ${wrong}`)
     room -= historyLength(m.history)
   }
-  // `spriteSets` is required on the wire format from 2026-06-01
-  // onward, but missing on older snapshots — treat as an empty
-  // array to stay backwards-compatible with hosts running a
-  // pre-fix engine. A new host always emits it.
+  // A host always sends `spriteSets`; a copy without it has none.
   if (obj.spriteSets === undefined) {
     obj.spriteSets = []
   } else if (!Array.isArray(obj.spriteSets)) {
@@ -265,8 +247,8 @@ export function parseProjectSnapshot(raw: string): ProjectSnapshot {
   }
   assertProjectPaths(obj.project)
   assertSnapshotFiles(obj.maps, obj.spriteSets)
-  // `opWatermark` is optional (older hosts omit it — the receiver
-  // then replays every held op). When present it must
+  // `opWatermark` is optional (without it the receiver
+  // replays every held op). When present it must
   // be well-formed; a malformed watermark would silently skip the
   // wrong ops, so reject the snapshot instead.
   if (obj.opWatermark !== undefined) {
@@ -304,7 +286,7 @@ export type SnapshotWriteFile = (absolutePath: string, contents: string) => Prom
  * is responsible for creating parent directories.
  *
  * Optional on {@link applyProjectSnapshot}: a snapshot with no
- * `images` entries (older host, or all sprite-sets use
+ * `images` entries (all sprite-sets use
  * `data:`/URL refs) can be applied with text-only writers. When
  * `images` ARE present and `writeBinaryFile` is omitted,
  * applyProjectSnapshot throws — silent skip would leave the

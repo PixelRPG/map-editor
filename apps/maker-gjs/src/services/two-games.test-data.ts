@@ -266,8 +266,8 @@ function asAnotherApp(line: { send: (message: never) => void }, version: number 
   if (version === false) return
   const { send } = line
   // In the copy the quotes are escaped: it goes in pieces of text.
-  const ours = new RegExp(`(\\\\?"version\\\\?":)${PROJECT_SNAPSHOT_VERSION}\\b(,?)`)
-  const theirs = version === undefined ? '' : `$1${version}$2`
+  const ours = new RegExp(`version(\\\\?":)${PROJECT_SNAPSHOT_VERSION}\\b`)
+  const theirs = version === undefined ? 'nothing$1 0' : `version$1 ${version}`
   line.send = (message) => {
     const text = String(message)
     send.call(line, (text.includes('__session/snapshot-') ? text.replace(ours, theirs) : text) as never)

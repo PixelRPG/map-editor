@@ -332,8 +332,7 @@ export default async () => {
         expect(received.project.id).toBe('shared')
 
         // Inspect what the host actually sent on the wire — at least
-        // ONE frame should be a SNAPSHOT_CHUNK_KIND (never the legacy
-        // single-message SNAPSHOT_RESPONSE_KIND).
+        // ONE frame should be a SNAPSHOT_CHUNK_KIND.
         const hostSent = sessions.hostOpChannel.sentFrames.map((f) => JSON.parse(f) as SessionProtocolOp)
         const chunks = hostSent.filter((op) => op.kind === SNAPSHOT_CHUNK_KIND)
         expect(chunks.length).toBeGreaterThanOrEqual(1)
@@ -394,33 +393,28 @@ export default async () => {
       }
     })
 
-    await it('joiner accepts a legacy single-message SNAPSHOT_RESPONSE_KIND (backwards compat)', async () => {
-      // Stay interop-friendly with peers running an older client
-      // that still sends the pre-chunking response shape.
-      const sessions = await createConnectedSessionPair()
-      try {
-        // Host bypasses the chunking helper and crafts a legacy
-        // response op directly, via the raw peer.sendOp path. The
-        // joiner-side handle(...) MUST still resolve.
-        const joinerExchange = exchangeFor(sessions.joiner, 'joiner-c3', () => null)
-        const pending = joinerExchange.request('room-legacy', 2_000)
-
-        await flushMicrotasks()
-        sessions.host.sendOp({
-          kind: '__session/snapshot-response',
-          payload: { snapshot: FAKE_SNAPSHOT },
-          peerId: 'legacy-host',
-          seq: 0,
-        })
-
-        const received = await pending
-        expect(received.project.id).toBe('shared')
-
-        joinerExchange.dispose()
-      } finally {
-        sessions.close()
-      }
-    })
+    for (const [version, problem] of [
+      [PROJECT_SNAPSHOT_VERSION, 'failed'],
+      [PROJECT_SNAPSHOT_VERSION + 1, 'other-version'],
+    ] as const) {
+      await it(`takes no game out of an answer in one message from version ${version}`, async () => {
+        const sessions = await createConnectedSessionPair()
+        try {
+          const joiner = exchangeFor(sessions.joiner, 'joiner-c3', () => null)
+          const pending = joiner.request('room', 2_000).then(
+            () => null,
+            (err: unknown) => (err instanceof JoinError ? err.problem : 'failed'),
+          )
+          await flushMicrotasks()
+          const payload = { snapshot: { ...FAKE_SNAPSHOT, version } }
+          sessions.host.sendOp({ kind: SNAPSHOT_RESPONSE_KIND, payload, peerId: 'host', seq: 0 })
+          expect(await pending).toBe(problem)
+          joiner.dispose()
+        } finally {
+          sessions.close()
+        }
+      })
+    }
 
     await it('rejects mid-stream change in totalChunks (protocol violation)', async () => {
       const sessions = await createConnectedSessionPair()

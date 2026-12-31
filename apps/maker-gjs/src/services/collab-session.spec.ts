@@ -23,7 +23,7 @@ import {
   chunkMapCreate,
   type Command,
   type DecodedOperation,
-  createSnapshotResponseOp,
+  createSnapshotChunkOp,
   type Engine,
   FakeRTCPeerConnection,
   type GameProjectResource,
@@ -223,7 +223,7 @@ export default async () => {
       const guest: boolean[] = []
       const engine = {
         setGuest: (isGuest: boolean) => void guest.push(isGuest),
-        setFriendKeepsWork: () => {},
+        setWatched: () => {},
         events: new ExEventEmitter(),
         currentMapId: 'room',
         whenSettled: () => null,
@@ -317,7 +317,13 @@ export default async () => {
       // Edits made while the host reads its files overtake the copy; two are in it.
       for (const seq of [0, 1, 2]) session.peer.events.emit('op-received', { op: paintOp(seq) })
       session.peer.events.emit('op-received', {
-        op: createSnapshotResponseOp({ peerId: 'host-peer', seq: 0, snapshot }),
+        op: createSnapshotChunkOp({
+          peerId: 'host-peer',
+          seq: 0,
+          chunkIndex: 0,
+          totalChunks: 1,
+          data: JSON.stringify(snapshot),
+        }),
       })
       const received = await pending
       expect(received.opWatermark?.nextSeq).toBe(2)

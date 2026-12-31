@@ -112,7 +112,7 @@ export default async () => {
       expect(() => parsed(history, history)).toThrow()
     })
 
-    await it('treats a missing opWatermark as absent (older hosts)', async () => {
+    await it('treats a missing opWatermark as absent', async () => {
       const back = parseProjectSnapshot(serializeProjectSnapshot(FAKE_SNAPSHOT))
       expect(back.opWatermark).toBeUndefined()
     })

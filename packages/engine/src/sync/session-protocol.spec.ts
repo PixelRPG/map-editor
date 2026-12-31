@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { PROJECT_SNAPSHOT_VERSION, type ProjectSnapshot } from './project-snapshot.ts'
+import { PROJECT_SNAPSHOT_VERSION } from './project-snapshot.ts'
 import {
   createSnapshotRequestOp,
   createSnapshotResponseOp,
@@ -9,21 +9,6 @@ import {
   SNAPSHOT_REQUEST_KIND,
   SNAPSHOT_RESPONSE_KIND,
 } from './session-protocol.ts'
-
-const FAKE_SNAPSHOT: ProjectSnapshot = {
-  version: PROJECT_SNAPSHOT_VERSION,
-  projectFilename: 'game-project.json',
-  project: {
-    id: 'p',
-    name: 'P',
-    version: '1',
-    spriteSets: [],
-    maps: [],
-    startup: { initialMapId: 'm' },
-  } as unknown as ProjectSnapshot['project'],
-  maps: [],
-  spriteSets: [],
-}
 
 export default async () => {
   await describe('SESSION_PROTOCOL_PREFIX + kinds', async () => {
@@ -73,7 +58,7 @@ export default async () => {
         version: PROJECT_SNAPSHOT_VERSION,
       })
       expect(op.kind).toBe(SNAPSHOT_REQUEST_KIND)
-      expect(op.payload).toStrictEqual({ roomId: 'abc', version: PROJECT_SNAPSHOT_VERSION, keepsWork: true })
+      expect(op.payload).toStrictEqual({ roomId: 'abc', version: PROJECT_SNAPSHOT_VERSION })
       expect(op.peerId).toBe('joiner-1')
       expect(op.seq).toBe(7)
       expect(isSessionProtocolOp(op)).toBe(true)
@@ -81,10 +66,11 @@ export default async () => {
   })
 
   await describe('createSnapshotResponseOp', async () => {
-    await it('builds a typed envelope wrapping the snapshot', async () => {
-      const op = createSnapshotResponseOp({ peerId: 'host-1', seq: 3, snapshot: FAKE_SNAPSHOT })
+    await it('holds our version and no game', async () => {
+      const snapshot = { version: PROJECT_SNAPSHOT_VERSION } as const
+      const op = createSnapshotResponseOp({ peerId: 'host-1', seq: 3, snapshot })
       expect(op.kind).toBe(SNAPSHOT_RESPONSE_KIND)
-      expect(op.payload.snapshot).toStrictEqual(FAKE_SNAPSHOT)
+      expect(op.payload.snapshot).toStrictEqual(snapshot)
       expect(isSessionProtocolOp(op)).toBe(true)
     })
   })
