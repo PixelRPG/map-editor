@@ -8,7 +8,7 @@ import { formatRelativeTime } from '../services/recent-time.ts'
 import { TIME_WORDS } from './recent-project-row.ts'
 
 /** What the question says of a run. */
-export type RunToGoOnWith = Pick<BrokenRun, 'gameName' | 'aliveAt'> & {
+export type RunToGoOnWith = Pick<BrokenRun, 'gameName' | 'aliveAt' | 'isBuilding'> & {
   readonly friends: ReadonlyArray<Pick<BrokenRun['friends'][number], 'name'>>
   readonly save: Pick<BrokenRun['save'], 'savedAt'>
 }
@@ -47,10 +47,16 @@ function wordsNow(run: RunToGoOnWith): string {
   return [whatHappened(run), whoComesBack(run)].filter(Boolean).join('\n\n')
 }
 
-function whatHappened({ gameName, save, aliveAt }: RunToGoOnWith): string {
+function whatHappened({ gameName, save, aliveAt, isBuilding }: RunToGoOnWith): string {
   const savedAt = Date.parse(save.savedAt ?? '') || aliveAt
-  // Translators: %1$s is the name of a game, %2$s when it was saved, like "today, 14:32".
-  return _('“%1$s” closed in the middle of playing. It goes on from where it was saved last: %2$s.')
+  const words = isBuilding
+    ? // Translators: %1$s is the name of a game, %2$s when it was saved, like "today, 14:32".
+      _(
+        '“%1$s” closed while you were building. What you built is still there. You all go on playing from where it was saved last: %2$s.',
+      )
+    : // Translators: %1$s is the name of a game, %2$s when it was saved, like "today, 14:32".
+      _('“%1$s” closed in the middle of playing. It goes on from where it was saved last: %2$s.')
+  return words
     .replace('%1$s', () => gameName)
     .replace('%2$s', () => formatRelativeTime(savedAt, Date.now(), TIME_WORDS))
 }

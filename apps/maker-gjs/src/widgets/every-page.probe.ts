@@ -386,7 +386,9 @@ export async function seeDialogs(see: Look, size?: Size, twice = false, walk = n
     await open('stop playing along', () => buildStopPlayingDialog(true).present(window))
     await open('keep playing', () => {
       const [aliveAt, friends] = [Date.now(), [{ name: 'Ben' }]]
-      void askToPlayOn(window, { gameName: 'Runaway Harvest', aliveAt, friends, save: { savedAt: null } })
+      // The longer of its two texts.
+      const run = { gameName: 'Runaway Harvest', aliveAt, friends, isBuilding: true, save: { savedAt: null } }
+      void askToPlayOn(window, run)
     })
     await open('preferences', () => {
       const dialog = new PreferencesDialog()
