@@ -41,6 +41,7 @@
       "!**/*.ui",
       "!**/.*",
       "!apps/maker-gjs/data",
+      "!packages/gjs/data",
       "!**/*.blp",
       "!**/*.d.blp.ts",
       "!**/*.xml",

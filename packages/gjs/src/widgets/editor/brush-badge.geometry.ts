@@ -185,7 +185,7 @@ export function badgePopScale(progress: number): number {
 /**
  * Symbolic icon per tool — the same table the tool chooser uses, so the
  * disc and the checked toggle always show the same glyph.
- * `color-fill-symbolic` and `tool-*-symbolic` are bundled app icons: on a
+ * `color-fill-symbolic` and `tool-*-symbolic` are icons of this package: on a
  * phone the picture is all a tool shows, and the theme has no bucket, no
  * pointer and no eraser.
  */

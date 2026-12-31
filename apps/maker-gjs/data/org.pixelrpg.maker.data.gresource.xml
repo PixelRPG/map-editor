@@ -1,58 +1,59 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
   <gresource prefix="/org/pixelrpg/maker">
-    <file preprocess="xml-stripblanks">icons/scalable/actions/map-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/footprints-symbolic.svg</file>
+    <!-- What packages/gjs shows, it brings; here is only what the maker alone shows (check:icons). -->
+    <file alias="icons/scalable/actions/map-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/map-symbolic.svg</file>
+    <file alias="icons/scalable/actions/footprints-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/footprints-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/language-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/library-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/tileset-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/one-picture-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/pencil-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/color-fill-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/shapes-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/shape-line-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/shape-box-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/shape-box-full-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/shape-circle-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/shape-circle-full-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/more-corner-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/select-area-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/tool-select-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/tool-erase-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/tool-thing-symbolic.svg</file>
+    <file alias="icons/scalable/actions/pencil-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/pencil-symbolic.svg</file>
+    <file alias="icons/scalable/actions/color-fill-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/color-fill-symbolic.svg</file>
+    <file alias="icons/scalable/actions/shapes-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/shapes-symbolic.svg</file>
+    <file alias="icons/scalable/actions/shape-line-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/shape-line-symbolic.svg</file>
+    <file alias="icons/scalable/actions/shape-box-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/shape-box-symbolic.svg</file>
+    <file alias="icons/scalable/actions/shape-box-full-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/shape-box-full-symbolic.svg</file>
+    <file alias="icons/scalable/actions/shape-circle-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/shape-circle-symbolic.svg</file>
+    <file alias="icons/scalable/actions/shape-circle-full-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/shape-circle-full-symbolic.svg</file>
+    <file alias="icons/scalable/actions/more-corner-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/more-corner-symbolic.svg</file>
+    <file alias="icons/scalable/actions/select-area-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/select-area-symbolic.svg</file>
+    <file alias="icons/scalable/actions/tool-select-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/tool-select-symbolic.svg</file>
+    <file alias="icons/scalable/actions/tool-erase-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/tool-erase-symbolic.svg</file>
+    <file alias="icons/scalable/actions/tool-thing-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/tool-thing-symbolic.svg</file>
     <!-- "Can the hero walk here?" pictograms, one per writable
          CollisionPreset, named `collision-<preset>-symbolic`. Each draws
          the 16x16 tile frame (interior 3..13) at 55% opacity plus the
          blocked area solid: a half is 5px deep, a corner 5x5 — so the
          picture reads at icon size without a label. -->
-    <file preprocess="xml-stripblanks">icons/scalable/actions/collision-bridge-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/collision-free-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/collision-wall-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/walls-striped-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/collision-half-top-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/collision-half-bottom-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/collision-half-left-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/collision-half-right-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/collision-corner-top-left-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/collision-corner-top-right-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/collision-corner-bottom-left-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/collision-corner-bottom-right-symbolic.svg</file>
+    <file alias="icons/scalable/actions/collision-bridge-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/collision-bridge-symbolic.svg</file>
+    <file alias="icons/scalable/actions/collision-free-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/collision-free-symbolic.svg</file>
+    <file alias="icons/scalable/actions/collision-wall-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/collision-wall-symbolic.svg</file>
+    <file alias="icons/scalable/actions/walls-striped-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/walls-striped-symbolic.svg</file>
+    <file alias="icons/scalable/actions/collision-half-top-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/collision-half-top-symbolic.svg</file>
+    <file alias="icons/scalable/actions/collision-half-bottom-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/collision-half-bottom-symbolic.svg</file>
+    <file alias="icons/scalable/actions/collision-half-left-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/collision-half-left-symbolic.svg</file>
+    <file alias="icons/scalable/actions/collision-half-right-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/collision-half-right-symbolic.svg</file>
+    <file alias="icons/scalable/actions/collision-corner-top-left-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/collision-corner-top-left-symbolic.svg</file>
+    <file alias="icons/scalable/actions/collision-corner-top-right-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/collision-corner-top-right-symbolic.svg</file>
+    <file alias="icons/scalable/actions/collision-corner-bottom-left-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/collision-corner-bottom-left-symbolic.svg</file>
+    <file alias="icons/scalable/actions/collision-corner-bottom-right-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/collision-corner-bottom-right-symbolic.svg</file>
     <!-- "Where is it drawn?" pictures for a visual's depth choice: solid is
          the thing, faint is whatever else stands near it. Sorted shows a
          ladder where the lower block covers the one above; behind and
          in-front show the thing under / over a neighbour. -->
-    <file preprocess="xml-stripblanks">icons/scalable/actions/depth-sorted-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/depth-behind-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/depth-in-front-symbolic.svg</file>
+    <file alias="icons/scalable/actions/depth-sorted-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/depth-sorted-symbolic.svg</file>
+    <file alias="icons/scalable/actions/depth-behind-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/depth-behind-symbolic.svg</file>
+    <file alias="icons/scalable/actions/depth-in-front-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/depth-in-front-symbolic.svg</file>
     <!-- Entity-component badges that have no stock Adwaita equivalent. -->
-    <file preprocess="xml-stripblanks">icons/scalable/actions/chat-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/move-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/route-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/swimming-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/start-flag-symbolic.svg</file>
+    <file alias="icons/scalable/actions/chat-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/chat-symbolic.svg</file>
+    <file alias="icons/scalable/actions/move-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/move-symbolic.svg</file>
+    <file alias="icons/scalable/actions/route-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/route-symbolic.svg</file>
+    <file alias="icons/scalable/actions/swimming-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/swimming-symbolic.svg</file>
+    <file alias="icons/scalable/actions/start-flag-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/start-flag-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/switch-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/sword-symbolic.svg</file>
-    <file preprocess="xml-stripblanks">icons/scalable/actions/text-x-script-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sword-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/sword-symbolic.svg</file>
+    <file alias="icons/scalable/actions/text-x-script-symbolic.svg" preprocess="xml-stripblanks">../../../packages/gjs/data/icons/text-x-script-symbolic.svg</file>
     <file alias="metainfo/org.pixelrpg.maker.metainfo.xml" preprocess="xml-stripblanks">metainfo/org.pixelrpg.maker.metainfo.xml.in</file>
   </gresource>
 </gresources>

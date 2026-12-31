@@ -12,6 +12,7 @@ import GLib from '@girs/glib-2.0'
 import { run } from '@gjsify/unit'
 
 import gdkSpritePaintableSuite from './sprite/objects/GdkSpritePaintable.spec.js'
+import ownIconsProbeSuite from './own-icons.probe.spec.js'
 import atlasCanvasProbeSuite from './widgets/editor/atlas-canvas.probe.spec.js'
 import projectFieldProbeSuite from './widgets/common/project-field.probe.spec.js'
 import pictureRowProbeSuite from './widgets/editor/picture-row.probe.spec.js'
@@ -122,6 +123,7 @@ const PARTS = {
     zoneDialogProbeSuite,
   },
   widgets: {
+    ownIconsProbeSuite,
     discardProbeSuite,
     lastFocusProbeSuite,
     rowsLetGoProbeSuite,
