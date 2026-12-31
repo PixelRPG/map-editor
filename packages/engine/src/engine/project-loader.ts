@@ -23,6 +23,7 @@ import { friendHomes } from '../services/friend-home.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
 import { handOnMenuOverRun } from '../services/menu-state.ts'
 import { mapMark } from '../play-line/marks.ts'
+import { copyMap, type MapCopy } from '../sync/map-copy.ts'
 import type { LookOnStart } from '../play-line/onlooker.ts'
 import { GameProjectResource } from '../resource/GameProjectResource.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -771,12 +772,24 @@ export class ProjectLoader {
   /** `mapMark` of a map that was loaded. */
   markOf(mapId: string): string {
     const { resource } = this
-    const map = resource?.maps.get(mapId)?.mapData
+    const loaded = resource?.maps.get(mapId)
+    // What was painted since it is on a screen is in its tilemaps until somebody asks.
+    loaded?.syncShadowToMapData()
+    const map = loaded?.mapData
     if (!resource || !map) return ''
     return mapMark(
       map,
       (map.spriteSets ?? []).map(({ id }) => resource.spriteSets.get(id)?.data),
     )
+  }
+
+  /** A loaded map as it is now, for a device whose copy is older. Without who built what: no run asks. */
+  copyOf(mapId: string): MapCopy | null {
+    const loaded = this.resource?.maps.get(mapId)
+    if (!loaded) return null
+    loaded.syncShadowToMapData()
+    const { taken: _, history: __, ...copy } = copyMap(loaded.mapData)
+    return copy
   }
 
   /** Show the run another device leads, on a map {@link prepareMap} has brought. Like a door, but nothing is decided here. */

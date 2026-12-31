@@ -86,6 +86,8 @@ function person({
     playerAt: run.playerAt.bind(run),
   })
   const keeps: string[] = []
+  /** Whether friends were in the run, each time the door said that it may be another answer now. */
+  const friendsIn: boolean[] = []
   const expected: unknown[] = []
   /** Who may follow into a run, one entry for each. */
   const follow: unknown[] = []
@@ -117,6 +119,7 @@ function person({
       const now = players.map(({ seat, name, isHere }) => `${seat} ${name}${isHere ? '' : ' away'}`).join()
       if (now !== (waits.at(-1) ?? '')) waits.push(now)
     },
+    friendsChanged: () => friendsIn.push(door.hasFriendsIn),
     cannotCome: (name: string | null) => lost.push(name),
     shutWords: (why: ShutWhy) => why,
     keeper: {
@@ -186,6 +189,7 @@ function person({
     waits,
     lost,
     keeps,
+    friendsIn,
     expected,
     follow,
     wishes: () => wishes,
@@ -612,6 +616,30 @@ export default async () => {
       expect(seen).toStrictEqual(['door rests', 'leads Fox no more', 'play/building', 'may sleep'])
       // The run that is over keeps no seat, and nobody is called away in it.
       expect([waits, keeps.at(-1), isOffered()]).toStrictEqual([['1 Fox,2 Owl away'], '', false])
+    })
+
+    await it('says whether friends are in the run, also one whose line is away, and tells when that may be another answer', async () => {
+      const { door, friendsIn, pick, comes } = person()
+      door.runBegan()
+      await pick()
+      expect([door.hasFriendsIn, friendsIn.includes(true)]).toStrictEqual([false, false])
+      const fox = comes('Fox')
+      expect([door.hasFriendsIn, friendsIn.at(-1)]).toStrictEqual([true, true])
+      comes('Owl', { seat: 2, isBack: false }).breaks()
+      fox.goes()
+      // The place of Owl is kept, and the run goes on for them when they are back.
+      expect([door.hasFriendsIn, friendsIn.at(-1)]).toStrictEqual([true, true])
+      door.runEnded()
+      // They wait for the next run now, which is no run to build in.
+      expect([door.hasFriendsIn, friendsIn.at(-1)]).toStrictEqual([false, false])
+    })
+
+    await it('says that nobody is in any more when the last friend left', async () => {
+      const { door, friendsIn, pick, comes } = person()
+      door.runBegan()
+      await pick()
+      comes('Fox').goes()
+      expect([door.hasFriendsIn, friendsIn.at(-1)]).toStrictEqual([false, false])
     })
 
     await it('closes when the run stops and nobody was in', async () => {

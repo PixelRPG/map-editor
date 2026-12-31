@@ -1,3 +1,4 @@
+import type { CommandDirection } from '../commands/types.ts'
 import type { DroppedThing } from '../components/dropped-thing.component.ts'
 import type { FriendRecord, GameSaveRecord } from '../format/save-record.ts'
 import { migrateSaveRecord } from '../format/save-record.ts'
@@ -18,7 +19,7 @@ import { type Said, saidIn } from './what-crosses.ts'
  */
 
 /** Two apps with another number do not understand each other. */
-export const PLAY_VERSION = 9
+export const PLAY_VERSION = 10
 
 /** The guest's first word. The leader keeps quiet before it, for the game may still have to be opened here. */
 export const LOOK_ON_KIND = 'play/look-on'
@@ -43,6 +44,13 @@ export const BUILDING_KIND = 'play/building'
 /** Somebody who was in cannot follow into the new run: the game does not open there. They wait for the one after it. */
 export const CANNOT_KIND = 'play/cannot'
 
+/**
+ * The leader changed the ground of a map while the run goes on: the same edit for the
+ * copy of that map on every device, whether it shows that map or not. Only the leader
+ * says it, and nobody listens to one that a guest sends.
+ */
+export const EDIT_KIND = 'play/edit'
+
 /** What somebody says who comes. */
 export interface LookOn {
   /** They would like a hero of their own. */
@@ -55,6 +63,20 @@ export interface GameWord {
   readonly game: string
   /** The player they are; `null` = they only look on, because they asked for no more or nobody else finds room. */
   readonly plays: string | null
+}
+
+/** `EditWord.kind` of a whole map as it is now (`MapCopy`), for whoever comes after it was changed. */
+export const WHOLE_MAP = 'map.take-over'
+
+/** One edit of a map, in the words two people build together with (`Operation`), or {@link WHOLE_MAP}. */
+export interface EditWord {
+  readonly mapId: string
+  /** `Command.kind`. */
+  readonly kind: string
+  readonly payload: unknown
+  readonly direction: CommandDirection
+  /** The name of an edit that lies on others, so that its undo finds it. */
+  readonly edit?: string
 }
 
 /** Another scene begins: a door, a new game, a save. Only {@link Ready} brings its {@link Whole}. */
@@ -236,6 +258,18 @@ export function gameWordIn(value: unknown): GameWord | null {
   const raw = rawOf(value)
   const [version, game] = [countIn(raw?.version), nameIn(raw?.game)]
   return version === null || game === null ? null : { version, game, plays: nameIn(raw?.plays) }
+}
+
+const DIRECTIONS: readonly CommandDirection[] = ['apply', 'revert', 'redo']
+
+/** Whether the command it names makes sense is for whoever builds it to say. */
+export function editWordIn(value: unknown): EditWord | null {
+  const raw = rawOf(value)
+  const [mapId, kind] = [nameIn(raw?.mapId), nameIn(raw?.kind)]
+  const direction = DIRECTIONS.find((one) => one === raw?.direction)
+  const edit = raw && maybe(raw, 'edit', nameIn)
+  if (!raw || mapId === null || kind === null || !direction || !edit || !rawOf(raw.payload)) return null
+  return { mapId, kind, payload: raw.payload, direction, ...edit }
 }
 
 export function sceneWordIn(value: unknown): SceneWord | null {

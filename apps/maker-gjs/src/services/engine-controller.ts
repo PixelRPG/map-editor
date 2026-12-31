@@ -181,6 +181,7 @@ export interface EngineControllerEvents {
   /** The local player set off a thing of the map in a run. */
   'thing-triggered': { placementId: string }
   'item-missing': EngineEventMap[EngineEvent.ITEM_MISSING]
+  'edit-waits': EngineEventMap[EngineEvent.EDIT_WAITS]
   'target-missing': EngineEventMap[EngineEvent.TARGET_MISSING]
   'words-missing': EngineEventMap[EngineEvent.WORDS_MISSING]
   'way-blocked': EngineEventMap[EngineEvent.WAY_BLOCKED]
@@ -793,6 +794,7 @@ export class EngineController {
           if (placementId) this._events.emit('thing-triggered', { placementId })
         }),
         engine.events.on(EngineEvent.ITEM_MISSING, (payload) => this._events.emit('item-missing', payload)),
+        engine.events.on(EngineEvent.EDIT_WAITS, (payload) => this._events.emit('edit-waits', payload)),
         engine.events.on(EngineEvent.TARGET_MISSING, (payload) => this._events.emit('target-missing', payload)),
         engine.events.on(EngineEvent.WORDS_MISSING, (payload) => this._events.emit('words-missing', payload)),
         engine.events.on(EngineEvent.WAY_BLOCKED, (payload) => this._events.emit('way-blocked', payload)),

@@ -102,6 +102,8 @@ export interface ChromeFlags {
   overflowButton: boolean
   /** ■ Stop in the context pill — phone only, because wide's Stop is the FAB itself. */
   stopButton: boolean
+  /** ■ in the context pill of somebody who builds in a run: it ends for the friends, too ({@link builtInRun}). */
+  stopForAllButton: boolean
   /** ↺ Restart beside it, in both layouts: the FAB has no second verb to spare. */
   restartButton: boolean
   /** ⚙ Game memory in the context pill while a run is on. */
@@ -194,15 +196,11 @@ export function effectiveStage(
  *   or a tablet with the inspector out), the badge still carries the
  *   tool's icon, and its popover starts with the tool group.
  *
- * `playing` takes the editing affordances away in BOTH layouts, because
- * the one run the maker can start today is a **Test run** by the
- * engine's own questions: Play sends the tools away as the world
- * begins (`setToolsHere`, `setWorldAlive`), so `areToolsHere` is
- * `false` for all of it. §4.6's wide *Live* Run, where the tools stay
- * in a world that is alive, needs a second entry point and an engine
- * that holds both;
- * neither exists yet, and showing a pill whose tools the engine has
- * switched off would be the worse half of the two (TODO.md).
+ * `playing` takes the editing affordances away in BOTH layouts: Play
+ * sends the tools away as the world begins (`setToolsHere`,
+ * `setWorldAlive`), so `areToolsHere` is `false` while somebody plays
+ * here. Whoever takes the tools into a run that goes on for friends is
+ * not `playing`; {@link builtInRun} is their chrome.
  *
  * `picking` is §6.2's pick mode: the target map is open and waiting for
  * the one tap that says where the hero arrives. It takes the editing
@@ -242,6 +240,7 @@ export function chromeFlags(stage: ChromeStage, layout: ChromeLayout, playing: b
     // ignores it, and the banner says the next tap means one thing.
     overflowButton: !phoneRun && !picking,
     stopButton: phoneRun,
+    stopForAllButton: false,
     restartButton: playing,
     memoryButton: playing,
     closeButton: !playing,
@@ -249,4 +248,14 @@ export function chromeFlags(stage: ChromeStage, layout: ChromeLayout, playing: b
     playFab: !phoneRun && !picking,
     pickBanner: picking,
   }
+}
+
+/**
+ * The chrome of somebody who has the tools in a run that goes on for friends at other
+ * devices (`isBuiltInRun`): all of `flags`, the editing chrome, and of the run what says
+ * that it is on and what ends it for everybody. The Play FAB puts the tools away again.
+ * A phone has no frame, so there the ■ alone says it.
+ */
+export function builtInRun(flags: ChromeFlags, layout: ChromeLayout): ChromeFlags {
+  return { ...flags, stopForAllButton: true, runBorder: layout !== 'phone' }
 }

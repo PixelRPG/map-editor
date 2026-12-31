@@ -18,6 +18,8 @@ export enum Matter {
   NotErased,
   /** Others that are called what somebody was called until now. */
   SameName,
+  /** What somebody can build while friends play on: the ground, and nothing else yet. */
+  BuildingInRun,
 }
 
 /** When a message is over, besides {@link Matters.settle} and a newer one. */

@@ -54,6 +54,7 @@ function wire() {
     afterFrame: (then) => void waiting.push(then),
     quitRequested: () => toasts.push('quit'),
     itemMissing: () => toasts.push('missing'),
+    editWaits: () => toasts.push('waits'),
     targetMissing: () => toasts.push('nowhere'),
     wordsMissing: () => toasts.push('no words'),
     wayBlocked: ({ mapId }) => toasts.push(`blocked:${mapId}`),
@@ -222,6 +223,11 @@ export default async () => {
       const b = wire()
       b.fire('item-missing', { itemId: '' })
       expect(b.toasts).toStrictEqual(['missing'])
+    })
+    await it('tells the window when an edit has to wait for the end of a run', async () => {
+      const b = wire()
+      b.fire('edit-waits', { kind: 'object.place' })
+      expect(b.toasts).toStrictEqual(['waits'])
     })
     await it('tells the window when a door leads nowhere', async () => {
       const b = wire()

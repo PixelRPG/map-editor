@@ -9,6 +9,7 @@ import { placeBesideHero, placesWithFirst } from '../services/hero-places.ts'
 import type { HeroStart } from '../services/hero-start.ts'
 import { hasHeroInRun, heroesIn, heroOf, isHeroOf, standingOf } from '../services/heroes.ts'
 import { mapWaitingFor, waitedForOn, waitFor } from '../services/map-waits.ts'
+import { isBuiltInRun } from '../services/runtime-mode.ts'
 import { placeOf } from '../services/save-load.ts'
 import { restoreHero } from '../services/save-snapshot.ts'
 import { isHeld } from '../services/scene-life.ts'
@@ -38,6 +39,9 @@ export interface SeatedHeroesWorld extends HeroWorld {
  *
  * Whoever is away for a moment (`isAway`) comes back to the map they were on, if it is
  * still played: beside the first player, or where they were if that one is elsewhere.
+ *
+ * Whoever builds at this device while the others play on (`isBuiltInRun`) is away
+ * in the same way: their hero is off the map, and back where it was when they play again.
  *
  * After `PlayerSystem`, which has to bring the first hero before it.
  */
@@ -72,20 +76,31 @@ export class SeatedHeroesSystem extends System {
   /** Not as the map begins: whoever it brings is not as the save record knows them yet, and what they are like is written into it here. */
   private takeOffWhoIsAway(scene: Scene): void {
     const seats = seatsOnMap(seatsOf(scene.engine))
+    const { localPlayerId } = this.game
     for (const hero of [...heroesIn(scene)]) {
       const playerId = whose(hero)
-      if (playerId === this.game.localPlayerId || seats.some((seat) => seat.playerId === playerId)) continue
+      const isMine = playerId === localPlayerId
+      if (isMine ? !isBuiltInRun(scene) : seats.some((seat) => seat.playerId === playerId)) continue
       takeHeroOff({ ...this.game, scene }, hero)
-      if (hasSeat(scene, playerId)) waitFor(scene, playerId, true)
+      if (isMine || hasSeat(scene, playerId)) waitFor(scene, playerId, true)
     }
+  }
+
+  /** Whoever built here plays again, or the run is over: their hero is back. */
+  private seatFirst(scene: Scene): void {
+    const { localPlayerId } = this.game
+    if (waitedForOn(scene).includes(localPlayerId) && !isBuiltInRun(scene)) this.bring(scene, localPlayerId)
   }
 
   private seatAll(scene: Scene): void {
     countWhoPlays(scene)
+    this.seatFirst(scene)
     const seats = seatsOnMap(seatsOf(scene.engine))
     const { localPlayerId } = this.game
     if (seats.length < 2 && heroesIn(scene).every((hero) => isHeroOf(hero, localPlayerId))) return
-    for (const playerId of waitedForOn(scene)) if (!hasSeat(scene, playerId)) waitFor(scene, playerId, false)
+    for (const playerId of waitedForOn(scene)) {
+      if (playerId !== localPlayerId && !hasSeat(scene, playerId)) waitFor(scene, playerId, false)
+    }
     for (const { playerId } of seats) {
       if (playerId === localPlayerId || hasHeroInRun(scene, playerId) || this.game.isOnTheirWay?.(playerId)) continue
       if ((mapWaitingFor(scene, playerId) ?? scene) === scene) this.bring(scene, playerId)

@@ -78,7 +78,7 @@ import { installEditingActions } from '../actions/editing-actions.ts'
 import { installInspectorActions } from '../actions/inspector-actions.ts'
 import { installSidePanelActions } from '../actions/map-actions.ts'
 import { installObjectActions } from '../actions/object-actions.ts'
-import { installPlaytestActions } from '../actions/playtest-actions.ts'
+import { installPlaytestActions, type Playtest } from '../actions/playtest-actions.ts'
 import { installProjectActions } from '../actions/project-actions.ts'
 import { installSessionActions } from '../actions/session-actions.ts'
 import { booleanState, type StatefulWindowActions, stringState } from '../actions/stateful-actions.ts'
@@ -127,6 +127,7 @@ import { storedListMemory } from '../services/list-order-store.ts'
 import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store.ts'
 import { LiveRefresh } from '../services/live-refresh.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
+import { BuildingInRun } from '../services/building-in-run.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { type KnownThing, laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
 import { doorForHouse } from '../services/ready-made.ts'
@@ -682,6 +683,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._atlas_view.focusScene(scene.id)
       presentMapDidNotOpen(this, { name: scene.name }, () => this._scenes.open(scene.id))
     },
+    mayOpenAnother: () => this._buildingInRun.mayOpenAnother(),
     showSceneEditorPage: () => this._router.setView('map'),
     // Both scene hooks announce the move: opening a map and being
     // walked through a door by the engine are the same relocation to a
@@ -1369,12 +1371,13 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         this._places.touch()
       },
       itemMissing: () => this._toasts.showRunToast(itemMissingToastText()),
+      editWaits: () => this._buildingInRun.editWaits(),
       targetMissing: () => this._toasts.showRunToast(targetMissingToastText()),
       wordsMissing: () => this._toasts.showRunToast(wordsMissingToastText()),
       wayBlocked: (where) => this._bridgeNotice.blocked(where),
       dialogueClosed: () => this._toasts.textBoxClosed(),
       afterFrame: (then) => this._afterFrame(then),
-      quitRequested: () => this._stopRun(),
+      quitRequested: () => this._playtest?.leaveRun(),
       flagSet: (flag, value, placementId) => {
         this._firstSteps.flagSet(flag, value, placementId)
         this._liveRefresh.schedule()
@@ -2361,7 +2364,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     const { performBack } = installBackActions(group, {
       backState: () => ({
         guest: this._router.currentView === 'guest',
-        running: this._actions?.play.get_state()?.get_boolean() ?? false,
+        running: this._playtest?.isPlayedHere() ?? false,
         paused: this._engineCtl.engine?.getRuntimeSnapshot()?.paused ?? false,
         skipOffered: this._engineCtl.engine?.getRuntimeSnapshot()?.skipOffered ?? false,
         questionLeavable: this._engineCtl.engine?.getRuntimeSnapshot()?.ask?.leavable ?? false,
@@ -2383,7 +2386,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       leaveMenu: () => this._engineCtl.engine?.leaveMenu(),
       skipScene: () => this._engineCtl.engine?.skipScene(),
       leaveQuestion: () => this._engineCtl.engine?.leaveQuestion(),
-      stopRun: () => this._stopRun(),
+      stopRun: () => this._playtest?.leaveRun(),
       endPick: () => this._scene_editor_view.endPick(),
       putThingBack: () => void this._engineCtl.engine?.excalibur?.putThingBack(),
       collapseSheet: () => void this._scene_editor_view.collapseSheet(),
@@ -2398,7 +2401,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       closeSidebar: () => this._atlas_view.closeSidebarOverlay(),
     })
 
-    const { play, playAsSeveral, begin } = installPlaytestActions(group, {
+    this._playtest = installPlaytestActions(group, {
       saveEdits: () => {
         this.saveEdits()
         // The run may end on another map, and this one opens again where it is now.
@@ -2435,6 +2438,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         }
         this._broadcastPlace()
       },
+      friendsAreIn: () => this._runDoor.hasFriendsIn,
+      isBuilding: () => this._buildingInRun.isOn,
+      setBuilding: (isBuilding) => this._buildingInRun.set(isBuilding),
       playPlace: () => this._playFromStart.place(),
       reachStartMap: () => this._playFromStart.reachMap(),
       newGame: (asSeveral) => {
@@ -2445,7 +2451,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         return this._testRun.beginAnew(asSeveral)
       },
     })
-    this._beginRun = begin
+    const { play, playAsSeveral } = this._playtest
 
     const { share, assistantPaused } = installSessionActions(group, {
       presentShareDialog: () => this._session.presentTogether(),
@@ -3257,11 +3263,17 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     () => this._engineCtl.engine,
     (text) => this._runKeeper.saved(text),
   )
+  private readonly _buildingInRun = new BuildingInRun({
+    run: this._testRun,
+    toasts: this._toasts,
+    show: (isBuilding) => this._scene_editor_view.setBuilding(isBuilding, this._isTestRunOn()),
+    placeChanged: () => this._broadcastPlace(),
+  })
   private readonly _awake = new StayAwake(() => this)
   private readonly _playedGames = new PlayedGames()
   private _placeTimer: ReturnType<typeof setTimeout> | null = null
-  /** As the actions of a run do it, from another beginning. */
-  private _beginRun: (start: () => Promise<boolean>) => Promise<boolean> = async () => false
+  /** The actions of a run, and what they know of it. */
+  private _playtest: Playtest | null = null
   private _tidyTimer: ReturnType<typeof setInterval> | null = null
   /** Its first page is on the screen, with whatever was to be opened over it. */
   private _isUp = false
@@ -3271,7 +3283,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       ask: (run) => askToPlayOn(this, run),
       load: (path) => this._projects.load(path),
       reachMap: () => this._playFromStart.reachMap(),
-      begin: ({ save, company }) => this._beginRun(() => this._testRun.goOn(save, company)),
+      begin: async ({ save, company }) =>
+        (await this._playtest?.begin(() => this._testRun.goOn(save, company))) ?? false,
       goOn: (run) => void this._runDoor.goOn(run),
       sayItFailed: () =>
         this._toasts.showToast(_('That did not work. You can try it again the next time you open the app.')),
@@ -3339,6 +3352,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       askName: () => this._nameAsker.ask(this, this._collabIdentity),
       isVisibleNearby: () => this._collabIdentity.visibleNearby,
       keepAwake: (isNeeded) => this._awake.set(isNeeded),
+      friendsChanged: () => this._playtest?.friendsChanged(),
       waiting: (players) => {
         const friends = players.map(({ name }) => ({
           name: name ?? '',

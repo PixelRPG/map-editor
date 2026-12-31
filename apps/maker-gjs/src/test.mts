@@ -69,6 +69,7 @@ import playOnSuite from './services/play-on.spec.js'
 import serialQueueSuite from './services/serial-queue.spec.js'
 import castMembershipSuite from './services/cast-membership.spec.js'
 import sceneNavigatorSuite from './services/scene-navigator.spec.js'
+import buildingInRunSuite from './services/building-in-run.gjs.spec.js'
 import engineStateSyncSuite from './services/engine-state-sync.spec.js'
 import missingPicturesSuite from './services/missing-pictures.spec.js'
 import germanWordingSuite from './services/german-wording.spec.js'
@@ -432,6 +433,7 @@ const PARTS = {
     serialQueueSuite,
     castMembershipSuite,
     sceneNavigatorSuite,
+    buildingInRunSuite,
     engineStateSyncSuite,
     entityCopySuite,
     entityDeletionSuite,

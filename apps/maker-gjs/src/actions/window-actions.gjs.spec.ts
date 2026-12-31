@@ -147,6 +147,9 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
     reachStartMap: async () => true,
     newGame: async () => true,
     playPlace: () => null,
+    friendsAreIn: () => false,
+    isBuilding: () => false,
+    setBuilding: noop,
   })
   installBackActions(group, {
     backState: () => ({

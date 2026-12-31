@@ -120,6 +120,8 @@ export interface EngineEventBridgeContext {
   pointerInput(): void
   /** A chest or pickup of the running game had no item to give. The window says so to the author. */
   itemMissing(): void
+  /** An edit was not done, because friends play on and it is none of the ground. The window says so. */
+  editWaits(): void
   /** A door of the running game leads nowhere yet. The window says so to the author. */
   targetMissing(): void
   /** The player spoke to somebody of the running game who has no words yet. The window says so to the author. */
@@ -204,6 +206,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('ending-reached', () => ctx.endingReached())
   engine.on('map-loaded', ({ mapId }) => ctx.mapLoaded(mapId))
   engine.on('item-missing', () => ctx.itemMissing())
+  engine.on('edit-waits', () => ctx.editWaits())
   engine.on('target-missing', () => ctx.targetMissing())
   engine.on('words-missing', () => ctx.wordsMissing())
   engine.on('way-blocked', (where) => ctx.wayBlocked(where))

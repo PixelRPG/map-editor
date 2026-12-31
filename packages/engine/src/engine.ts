@@ -101,7 +101,13 @@ import { PlayCameraComponent } from './components/play-camera.component.ts'
 import type { EditHistories } from './utils/edit-histories.ts'
 import { EngineBus } from './utils/engine-bus.ts'
 import { SessionState } from './utils/session-state.ts'
-import { type AwarenessMessage, type DecodedOperation, type OwnEdit, RemoteCursorRenderer } from './sync/index.ts'
+import {
+  applyToClosedMap,
+  type AwarenessMessage,
+  type DecodedOperation,
+  type OwnEdit,
+  RemoteCursorRenderer,
+} from './sync/index.ts'
 import type { FlagValue } from './types/data/EntityDefinition.ts'
 import type { SlotId } from './types/data/slots.ts'
 import type { EntityDefinition, LayerData, LayerPlane, SpriteSetData } from './types/data/index.ts'
@@ -346,6 +352,7 @@ export class Engine {
       activeScene,
       project: () => this.gameProjectResource,
       localPlayerId: () => this._localPlayerId,
+      applyLedEdit: (mapId, edit) => this.applyLedEdit(mapId, edit),
     })
 
     // Teleport host wiring: `TeleportSystem` emits the intent (it has no
@@ -789,6 +796,20 @@ export class Engine {
     this.history.execute(command, origin, partOf)
   }
 
+  /**
+   * Do an edit of the device that leads the run this one shows, to the copy of that map
+   * here. One that is not on the screen is changed in its data, and loaded for it first.
+   */
+  private applyLedEdit(mapId: string, edit: DecodedOperation): void | Promise<void> {
+    if (mapId === this.currentMapId) return this.history.applyRemote(edit)
+    const resource = this.gameProjectResource
+    if (!resource?.data.maps.some(({ id }) => id === mapId)) throw new Error(`No map "${mapId}" to change`)
+    return resource.loadMap(mapId).then((map) => {
+      this.releaseMap(mapId)
+      applyToClosedMap(map, edit)
+    })
+  }
+
   /** Do an edit received from a peer — see {@link CommandHistory.applyRemote}. */
   applyRemote(edit: DecodedOperation, own?: readonly OwnEdit[]): void {
     this.history.applyRemote(edit, own)
@@ -1111,6 +1132,11 @@ export class Engine {
   /** Toggle between editor and runtime mode on the active map, see {@link RunControl.setOn}. */
   setRuntimeMode(active: boolean, start?: RunStart): void {
     this.run.setOn(active, start)
+  }
+
+  /** Take the tools into the run that is on, or put them away and play again, see {@link RunControl.build}. */
+  buildInRun(isBuilding: boolean): void {
+    this.run.build(isBuilding)
   }
 
   /** Resolves when the run that is on ends; `null` when none is. */

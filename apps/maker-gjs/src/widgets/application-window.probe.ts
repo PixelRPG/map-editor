@@ -620,6 +620,66 @@ export function tipsInRun(): boolean[] {
   return told.filter((held, i) => held !== told[i - 1])
 }
 
+/** What the chrome of the map shows of a run, and of the tools. */
+interface RunChrome {
+  tools: boolean
+  thingTool: boolean
+  frame: boolean
+  stop: boolean
+  stopForAll: boolean
+  restart: boolean
+  fabPlays: boolean
+}
+
+/**
+ * A run is on, the person here takes the tools into it while friends play on, plays
+ * again, builds once more, and the run ends for all. Reports the chrome after each.
+ */
+export function chromeWhileBuildingInARun(layout: 'wide' | 'phone'): Record<string, RunChrome> {
+  const { window } = openWindow()
+  const view = (window as unknown as { _scene_editor_view: unknown })._scene_editor_view as {
+    setPlaying(playing: boolean): void
+    setBuilding(isBuilding: boolean, isRunOn: boolean): void
+    _editor: SceneEditor
+  }
+  const editor = view._editor as unknown as {
+    setLayout(layout: 'wide' | 'phone'): void
+    _editing_handle: Gtk.Widget
+    _run_frame: Gtk.Widget
+    _stop_button: Gtk.Widget
+    _stop_for_all_button: Gtk.Button
+    _restart_button: Gtk.Widget
+    _floating_play: { playing: boolean }
+    _toolGroup: { _group: Adw.ToggleGroup; phone: boolean }
+  }
+  editor.setLayout(layout)
+  // The four tools of a phone have none for things; the six of a wide bar do.
+  editor._toolGroup.phone = false
+  const look = (): RunChrome => ({
+    tools: editor._editing_handle.get_visible(),
+    thingTool: editor._toolGroup._group.get_toggle_by_name('object')?.get_enabled() ?? false,
+    frame: editor._run_frame.get_visible(),
+    stop: editor._stop_button.get_visible(),
+    stopForAll:
+      editor._stop_for_all_button.get_visible() && editor._stop_for_all_button.get_action_name() === 'win.stop-for-all',
+    restart: editor._restart_button.get_visible(),
+    fabPlays: editor._floating_play.playing,
+  })
+  view.setPlaying(true)
+  const played = look()
+  view.setBuilding(true, true)
+  const built = look()
+  view.setBuilding(false, true)
+  const playedAgain = look()
+  view.setBuilding(true, true)
+  // The run ends while they build: the tools stay, what said that a run is on goes.
+  view.setBuilding(false, false)
+  view.setPlaying(false)
+  const ended = look()
+  window.destroy()
+  return { played, built, playedAgain, ended }
+}
+
 /** Open a dialog over the map while the tips run, and close it; report what they are told. */
 export function tipsUnderDialog(): boolean[] {
   const { window } = openWindow()

@@ -18,6 +18,9 @@ import { LongMessagesIn, type PlayLine } from './long-messages.ts'
 import {
   BAG_KIND,
   type BagWord,
+  EDIT_KIND,
+  type EditWord,
+  editWordIn,
   GAME_KIND,
   gameWordIn,
   type LookOn,
@@ -68,6 +71,11 @@ export interface LookOnHost {
   show(start: LookOnStart): void | Promise<void>
   /** Let the keys of this device go through these to the hero of `playerId`. Returns what ends it. Absent = nobody can play here. */
   steer?(playerId: string, through: LineHands): () => void
+  /**
+   * The leader changed that map: do the same to the copy of it here, shown or not.
+   * Throws when it cannot. Absent = no edit is taken here, and one that comes is passed over.
+   */
+  edit?(word: EditWord): void | Promise<void>
 }
 
 export interface LookOnStart {
@@ -144,6 +152,8 @@ export class Onlooker {
   private waitsSince: number | null
   private say = (text: LocalizedText) => playedText(text, undefined, undefined)
   private _problem: LookOnProblem | null = null
+  /** A map is made ready, changed or shown: what comes next of these waits for it. */
+  private busy: Promise<void> | null = null
 
   constructor(
     private readonly host: LookOnHost,
@@ -266,6 +276,44 @@ export class Onlooker {
     else if (kind === SCENE_KIND) this.leave(payload)
     else if (kind === WHOLE_KIND) this.build(payload)
     else if (kind === STEP_KIND) this.hearStep(payload)
+    else if (kind === EDIT_KIND) this.hearEdit(payload)
+  }
+
+  /** The leader changed a map. What it changed is seen at once: the ground is nobody's to glide. */
+  private hearEdit(payload: unknown): void {
+    const word = editWordIn(payload)
+    if (!word || !this.host.edit) return
+    this.inTurn(
+      () => this.host.edit?.(word),
+      () => {},
+      // The map here is not the leader's any more.
+      () => {
+        this._problem = 'failed'
+      },
+    )
+  }
+
+  /**
+   * Go on with what `ask` answers, after everything asked before it, and at once where
+   * nothing is under way. A map is made ready, changed and shown in the order the leader
+   * said it: an edit that overtook the look at a map would give it a mark the leader did not say.
+   */
+  private inTurn<T>(ask: () => T | Promise<T>, then: (answer: T) => void, failed: () => void): void {
+    const go = (): void | Promise<void> => {
+      try {
+        const answer = ask()
+        if (answer instanceof Promise) return answer.then(then).catch(failed)
+        then(answer)
+      } catch {
+        failed()
+      }
+    }
+    const going = this.busy ? this.busy.then(go) : go()
+    if (!going) return
+    const mine: Promise<void> = going.then(() => {
+      if (this.busy === mine) this.busy = null
+    })
+    this.busy = mine
   }
 
   private checkGame(payload: unknown): void {
@@ -306,7 +354,7 @@ export class Onlooker {
     this.loseHands()
     this.waitsSince = this.now()
     if (!map) return
-    follow(
+    this.inTurn(
       () => this.host.prepare(map.id, homes),
       (mark) => {
         if (this.scene?.number !== number) return
@@ -329,7 +377,7 @@ export class Onlooker {
     this.due = []
     this.glide.clear()
     this.clock.hear(whole.atMs, this.now())
-    follow(
+    this.inTurn(
       () =>
         this.host.show({
           mapId: scene.mapId ?? '',
@@ -490,16 +538,5 @@ export class Onlooker {
     if (now - this.heardAt > SILENCE_MS) return { by: 'moment' }
     if (!view?.isPaused) return null
     return { by: view.isAsked ? 'question' : 'pause' }
-  }
-}
-
-/** Go on with what `ask` answers, at once where it has it already. */
-function follow<T>(ask: () => T | Promise<T>, then: (answer: T) => void, failed: () => void): void {
-  try {
-    const answer = ask()
-    if (answer instanceof Promise) answer.then(then).catch(failed)
-    else then(answer)
-  } catch {
-    failed()
   }
 }
