@@ -7,6 +7,7 @@ import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
 import { GameOnDisk } from './assistant/game-on-disk.ts'
 import { serveTools } from './assistant/mcp-server.ts'
+import { Moments } from './assistant/moments.ts'
 import { Papers } from './assistant/papers.ts'
 import { startOptions, type StartOptions, USAGE } from './assistant/start-options.ts'
 import { callTool } from './assistant/tool-list.ts'
@@ -30,11 +31,12 @@ async function openedBench({ game, pictures, papers }: StartOptions): Promise<Wo
   if (!GLib.file_test(path, GLib.FileTest.IS_REGULAR)) throw new Error(`There is no game at ${path}.`)
   const onDisk = new GameOnDisk(path)
   await onDisk.refresh()
-  const kept = () => {
-    const folder = new KeptGames().claim(path)
-    return folder && GLib.build_filenamev([folder, 'papers'])
+  const kept = (name: string) => () => {
+    const folder = papers ? GLib.canonicalize_filename(papers, null) : new KeptGames().claim(path)
+    // Whoever named a folder has the papers in it, and the moments in one of their own.
+    return folder && (papers && name === 'papers' ? folder : GLib.build_filenamev([folder, name]))
   }
-  return new Workbench(onDisk, new Papers(papers ? () => GLib.canonicalize_filename(papers, null) : kept), pictures)
+  return new Workbench(onDisk, new Papers(kept('papers')), new Moments(kept('moments')), pictures)
 }
 
 async function oneCall(bench: Workbench, { tool, input, out }: NonNullable<StartOptions['call']>): Promise<number> {

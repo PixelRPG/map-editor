@@ -4,6 +4,7 @@ import GLib from '@girs/glib-2.0'
 
 import { type BusNames, GameHolds } from '../services/game-holds.ts'
 import { GameOnDisk } from './game-on-disk.ts'
+import { Moments } from './moments.ts'
 import { Papers } from './papers.ts'
 import type { Pictures } from './tool.ts'
 import { Workbench } from './workbench.ts'
@@ -22,7 +23,8 @@ export async function benchAt(
 ): Promise<Workbench> {
   const game = new GameOnDisk(`${folder}/game-project.json`, new GameHolds(() => names))
   await game.refresh()
-  return new Workbench(game, new Papers(() => `${folder}/papers`), pictures)
+  const [papers, moments] = [new Papers(() => `${folder}/papers`), new Moments(() => `${folder}/moments`)]
+  return new Workbench(game, papers, moments, pictures)
 }
 
 /** A bus without a bus: each call of the answer is another program on it. */

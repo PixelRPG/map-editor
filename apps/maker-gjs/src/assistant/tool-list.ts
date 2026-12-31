@@ -6,6 +6,7 @@ import { lookAtGameTool } from './look-at-game.tool.ts'
 import { lookAtPicturesTool } from './look-at-pictures.tool.ts'
 import { lookAtPlaceTool } from './look-at-place.tool.ts'
 import { makeSetTool } from './make-set.tool.ts'
+import { playTool } from './play.tool.ts'
 import { type Answer, Refusal, type Tool } from './tool.ts'
 import type { Workbench } from './workbench.ts'
 
@@ -13,6 +14,7 @@ import type { Workbench } from './workbench.ts'
 export const TOOLS: readonly Tool[] = [
   lookAtGameTool,
   lookAtPlaceTool,
+  playTool,
   lookAtPicturesTool,
   drawTool,
   makeSetTool,

@@ -1,0 +1,98 @@
+import {
+  type GameProjectData,
+  effectiveLanguages,
+  playedText,
+  type RuntimeSnapshot,
+  type TaskStatus,
+  taskStatuses,
+} from '@pixelrpg/engine'
+import type { PlaceThing, Stage } from '@pixelrpg/engine/stage'
+
+/** What one can tell of a run at a moment. Two of them say what happened in between. */
+export interface RunState {
+  readonly run: RuntimeSnapshot
+  readonly map: string
+  readonly things: readonly PlaceThing[]
+  readonly tasks: ReadonlyMap<string, TaskStatus>
+}
+
+export function runState(stage: Stage, data: GameProjectData): RunState | null {
+  const run = stage.engine.getRuntimeSnapshot()
+  if (!run) return null
+  const { map, things } = stage.tell()
+  return { run, map, things, tasks: taskStatuses(data.tasks ?? [], stage.save().record) }
+}
+
+/** What is another after something was done: what the player has, what came true, who came and went. */
+export function newsBetween(before: RunState, after: RunState, data: GameProjectData): string[] {
+  const [was, is] = [mine(before), mine(after)]
+  const isElsewhere = before.map !== after.map
+  return [
+    ...(isElsewhere ? [`now on ${after.map} ${at(after)}`] : []),
+    ...countNews(was.bag, is.bag),
+    ...(was.gold === is.gold ? [] : [`gold ${was.gold} -> ${is.gold}`]),
+    ...(before.run.hp && after.run.hp && before.run.hp.hp !== after.run.hp.hp
+      ? [`hearts ${before.run.hp.hp} -> ${after.run.hp.hp}`]
+      : []),
+    ...(JSON.stringify(was.equipped) === JSON.stringify(is.equipped) ? [] : [`wears ${JSON.stringify(is.equipped)}`]),
+    ...changed(before.run.flags, after.run.flags).map(([flag, value]) => `${flag} is ${JSON.stringify(value)}`),
+    ...taskNews(before, after, data),
+    ...(isElsewhere ? [] : peopleNews(before, after)),
+  ]
+}
+
+/** Where the run is, in two lines. */
+export function stateWords(state: RunState, data: GameProjectData): string {
+  const { bag, gold } = mine(state)
+  const things = Object.entries(bag).map(([item, count]) => (count > 1 ? `${count} ${item}` : item))
+  const open = [...state.tasks].filter(([, status]) => status === 'open').map(([id]) => taskName(id, data))
+  const { hp } = state.run
+  return [
+    `Now: ${state.map} ${at(state)}, looks ${state.run.facing ?? 'nowhere'}; has ${things.join(', ') || 'nothing'}; ` +
+      `gold ${gold}${hp ? `; hearts ${hp.hp} of ${hp.maxHp}` : ''}.`,
+    ...(state.tasks.size > 0 ? [`Open tasks: ${open.join(', ') || 'none'}.`] : []),
+  ].join('\n')
+}
+
+const at = ({ run: { playerTile } }: RunState) => (playerTile ? `${playerTile.x},${playerTile.y}` : 'nowhere')
+
+const mine = ({ run }: RunState) => run.players[run.localPlayerId] ?? { bag: {}, gold: 0, equipped: {} }
+
+function changed<T>(was: Readonly<Record<string, T>>, is: Readonly<Record<string, T>>): [string, T][] {
+  return Object.entries(is).filter(([key, value]) => was[key] !== value)
+}
+
+function countNews(was: Readonly<Record<string, number>>, is: Readonly<Record<string, number>>): string[] {
+  return [...new Set([...Object.keys(was), ...Object.keys(is)])].flatMap((item) => {
+    const more = (is[item] ?? 0) - (was[item] ?? 0)
+    if (more === 0) return []
+    return [`${more > 0 ? '+' : '-'} ${Math.abs(more) > 1 ? `${Math.abs(more)} ` : ''}${item}`]
+  })
+}
+
+function taskNews(before: RunState, after: RunState, data: GameProjectData): string[] {
+  return [...after.tasks].flatMap(([id, status]) => {
+    if (status === 'hidden' || before.tasks.get(id) === status) return []
+    return [`${status === 'done' ? 'task done' : 'new task'}: ${taskName(id, data)}`]
+  })
+}
+
+function taskName(id: string, { tasks, languages }: GameProjectData): string {
+  const task = tasks?.find((one) => one.id === id)
+  return playedText(task?.title, languages, effectiveLanguages(languages).default) || id
+}
+
+/** Who came onto the map or left it, and what is in another state than before. */
+function peopleNews(before: RunState, after: RunState): string[] {
+  const [was, is] = [before, after].map(({ things }) => new Map(things.map(({ id, name }) => [id, name])))
+  const names = (all: readonly string[]) => [...new Set(all)].join(', ')
+  const [came, left] = [[...is].filter(([id]) => !was.has(id)), [...was].filter(([id]) => !is.has(id))]
+  const turned = Object.entries(after.run.placementStates).filter(
+    ([id, state]) => was.has(id) && is.has(id) && before.run.placementStates[id] !== state,
+  )
+  return [
+    ...(came.length > 0 ? [`there now: ${names(came.map(([, name]) => name))}`] : []),
+    ...(left.length > 0 ? [`gone: ${names(left.map(([, name]) => name))}`] : []),
+    ...(turned.length > 0 ? [`changed: ${names(turned.map(([id]) => is.get(id) ?? id))}`] : []),
+  ]
+}
