@@ -19,6 +19,7 @@ import readyToPlaySuite from './assistant/building/ready-to-play.spec.js'
 import systemsTakenBackSuite from './assistant/building/systems-taken-back.spec.js'
 import talkRowsSuite from './assistant/building/talk-rows.spec.js'
 import writtenMapSuite from './assistant/building/written-map.spec.js'
+import sharedTilesSuite from './assistant/shared-tiles.spec.js'
 import accelsSuite from './actions/accels.spec.js'
 import actionRegistrySuite from './actions/action-registry.spec.js'
 import playtestActionsSuite from './actions/playtest-actions.gjs.spec.js'
@@ -387,6 +388,7 @@ const PARTS = {
     systemsTakenBackSuite,
     talkRowsSuite,
     writtenMapSuite,
+    sharedTilesSuite,
     accelsSuite,
     mapAskSuite,
     panelMemorySuite,

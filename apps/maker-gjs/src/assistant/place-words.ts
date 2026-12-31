@@ -32,8 +32,11 @@ export function placeRows({ rows, area }: Pick<PlaceLetters, 'rows' | 'area'>): 
   ].join('\n')
 }
 
-/** All a picture of the place shows, and what it does not show: who is away, and where nobody gets to. */
-export function placeWords(place: PlaceLetters): string {
+/**
+ * All a picture of the place shows, and what it does not show: who is away, and where nobody gets to.
+ * `shared` are the lines about tiles more than one is put on (`shared-tiles.ts`).
+ */
+export function placeWords(place: PlaceLetters, shared: readonly string[] = []): string {
   const { heroes, things, painted, away, outOfReach } = place
   const [scenery, others] = [things.filter(isScenery), things.filter((thing) => !isScenery(thing))]
   const [seen, unlettered] = [others.filter(({ letter }) => letter), others.filter(({ letter }) => !letter)]
@@ -44,6 +47,7 @@ export function placeWords(place: PlaceLetters): string {
     ...thingLines(seen),
     ...(unlettered.length > 0 ? ['No letter was left for these; a smaller part has one for each:'] : []),
     ...thingLines(unlettered),
+    ...shared,
     ...paintedWords(painted),
     ...listed('Scenery put there', scenery),
     ...traceWords(place),
