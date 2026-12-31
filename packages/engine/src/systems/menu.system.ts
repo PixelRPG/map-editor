@@ -30,6 +30,7 @@ import { bagRefusal } from '../services/bag-refusal.ts'
 import { getCoveredAreas } from '../services/covered-areas.ts'
 import { fingerStrays } from '../services/finger-strays.ts'
 import { friendLine } from '../services/friend-line.ts'
+import { fullScreenOf } from '../services/host-full-screen.ts'
 import { looksOn } from '../services/looks-on.ts'
 import { canOpenOver, holdPageId, MENU_ROW } from '../services/onlooker-menu.ts'
 import {
@@ -38,6 +39,7 @@ import {
   BAG_ROW,
   bagPage,
   CONTINUE_ROW,
+  FULL_SCREEN_ROW,
   KEYS_PAGE,
   KEYS_ROW,
   KEEP_PLAYING_ROW,
@@ -202,6 +204,10 @@ const STEPS: Readonly<Record<string, (context: MenuContext, row: string, by: -1 
     const options = playerOptions(scene.engine)
     options.set(steppedOption(options, row, by) ?? {})
   },
+  // The row changes once the host has said what came of it.
+  [PAUSE_PAGE]: ({ scene, events }, row) => {
+    if (row === FULL_SCREEN_ROW) events.emit(EngineEvent.FULL_SCREEN_REQUESTED, { on: !fullScreenOf(scene.engine) })
+  },
 }
 
 /** The pages that show the player's options, and so are built again with every change of them. */
@@ -227,6 +233,8 @@ interface OpenMenu {
   drawn: DrawnMenu | null
   /** What {@link LIVE_PAGES} were built from last. */
   builtFrom: string
+  /** What the pause page says of the screen. */
+  fullScreen: boolean | undefined
 }
 
 const NOTHING: readonly UiRect[] = []
@@ -328,6 +336,7 @@ export class MenuSystem extends System {
     const menu = scene && menus.get(scene)
     if (!scene || !menu) return
     if (menu.state.isOverRun) this.keepLive(scene, menu)
+    this.followScreen(scene, menu)
     this.refit(scene, menu)
 
     const source = SessionState.get(scene, MenuIntentComponent)
@@ -379,6 +388,14 @@ export class MenuSystem extends System {
     rebuildMenuPages(scene, ({ id }) => LIVE_PAGES[id]?.(context) ?? null)
   }
 
+  /** The game fills the screen by now, or not any more: also when the browser did that by itself. */
+  private followScreen(scene: Scene, menu: OpenMenu): void {
+    const fullScreen = fullScreenOf(scene.engine)
+    if (fullScreen === menu.fullScreen) return
+    menu.fullScreen = fullScreen
+    rebuildMenuPages(scene, ({ id }) => (id === PAUSE_PAGE ? this.pausePage(scene) : null))
+  }
+
   private pausePage(scene: Scene): MenuPage {
     const { pages = [], items = [], saves, localPlayerId } = this.game
     const heroes = heroesOf(this.context(scene))
@@ -401,6 +418,7 @@ export class MenuSystem extends System {
       players:
         isForSeveral(scene.engine) && !isOverRun ? (seatsOf(scene.engine).length > 1 ? 'several' : 'one') : undefined,
       options: true,
+      fullScreen: fullScreenOf(scene.engine),
       quit: canLeaveRun(scene),
       keys: keysAreNamed(scene.engine),
       isOverRun,
@@ -437,7 +455,15 @@ export class MenuSystem extends System {
     const now = this.clock()
     input.hearsFrom = now + (top.comesByItself ? UNASKED_SETTLE_MS : PAGE_SETTLE_MS)
     if (top.comesByItself) input.hearsKeysFrom = now + UNASKED_SETTLE_MS
-    const menu: OpenMenu = { state, input, revision: state.revision, page: top.id, drawn: null, builtFrom: '' }
+    const menu: OpenMenu = {
+      state,
+      input,
+      revision: state.revision,
+      page: top.id,
+      drawn: null,
+      builtFrom: '',
+      fullScreen: fullScreenOf(scene.engine),
+    }
     menus.set(scene, menu)
     SessionState.set(scene, input)
     this.refit(scene, menu)

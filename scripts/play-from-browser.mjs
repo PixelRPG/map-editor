@@ -8,7 +8,8 @@
  * for the Yes, play with a finger, answer Granny, load the page anew in the
  * middle of it, close the tab and open another one, lose the line and find back
  * by themselves, wait while the leader changes the game, stop, and stay on the
- * page until there is a game again. It tells how long the page and the game took, and the longest time the
+ * page until there is a game again. The tap on "Knock" takes them to the whole screen or, where the browser
+ * does not let it, the page asks; a page that comes by itself asks, too, and the run goes on behind that. It tells how long the page and the game took, and the longest time the
  * leader saw one picture meanwhile. Build first; needs a screen.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -21,7 +22,7 @@ import { openWindow } from './browser/devices.mjs'
 import { finger } from './browser/finger.mjs'
 import { openFirefox } from './browser/firefox.mjs'
 import { child } from './browser/harvest-child.mjs'
-import { keyboard, look, mapOf, until } from './browser/player.mjs'
+import { fullScreenOf, keyboard, look, mapOf, sees, until } from './browser/player.mjs'
 import { bundle } from './browser/relay.mjs'
 import { openWebKit } from './browser/webkit.mjs'
 import { wait } from './browser/wire.mjs'
@@ -150,6 +151,34 @@ const touch = async (page, [x, y]) => {
   await page.fingerUp()
 }
 
+/** What the tap that goes in did to the screen. Then they play in the window, where a finger finds what it looks for. */
+async function backToWindow(page, kind) {
+  await sees(
+    page,
+    'the full screen, or a question about it',
+    `document.fullscreenElement || document.getElementById('full')`,
+  )
+  const is = await fullScreenOf(page)
+  say(`the tap and the whole screen: ${is}`)
+  // The page makes the finger of WebKit itself, and no browser takes that for one.
+  if (kind === 'firefox' && is !== 'on') throw new Error('The tap does not take the guest to the whole screen')
+  if (is === 'on') await page.evaluate('document.exitFullscreen().then(() => true)')
+  else await playWithout(page)
+  await sees(
+    page,
+    'the window',
+    `!document.fullscreenElement && !document.getElementById('full') && innerWidth === ${width}`,
+  )
+}
+
+async function playWithout(page) {
+  const at = await page.evaluate(`(() => {
+    const { x, y, width, height } = document.querySelector('#full button + button').getBoundingClientRect()
+    return [x + width / 2, y + height / 2]
+  })()`)
+  await touch(page, at)
+}
+
 async function play(kind, leader, open) {
   const picture = async (device, moment) => {
     writeFileSync(join(folder, `${kind}-${moment}-${values.size}-${values.language}.png`), await device.shot())
@@ -195,6 +224,7 @@ async function play(kind, leader, open) {
   await page.evaluate(`Boolean(document.getElementById('name').value = ${json(NAME)})`)
   await picture(page, 'guest-name')
   await touch(page, first.at)
+  await backToWindow(page, kind)
   await untilPage(page, 'the question', ({ title }) => title === words.asked)
   await picture(page, 'guest-waits')
   await until(leader, 'the knock', ({ menu }) => menu?.page === 'knock')
@@ -269,6 +299,8 @@ async function play(kind, leader, open) {
   const again = await untilPage(page, 'the place that waits', ({ title }) => title === words.back)
   await picture(page, 'guest-loaded-anew')
   await touch(page, again.at)
+  await wait(300)
+  if ((await fullScreenOf(page)) !== 'off') throw new Error('Whoever left the full screen is taken there again')
   // Their place waited, so nobody is asked about them again.
   await until(page, 'the guest once more', isIn)
   await finger(page).touch([width / 2, height / 2])
@@ -282,6 +314,7 @@ async function play(kind, leader, open) {
   const inNewTab = await untilPage(page, 'the place in a new tab', ({ title }) => title === words.back)
   await picture(page, 'guest-in-a-new-tab')
   await touch(page, inNewTab.at)
+  await backToWindow(page, kind)
   await until(page, 'the guest in the new tab', isIn)
   const { plays: now } = await untilPage(page, 'who they play now', isPlaying)
   if (now !== inTab) throw new Error(`In the new tab they play ${now} instead of ${inTab}`)
@@ -299,6 +332,8 @@ async function play(kind, leader, open) {
   say(`the guest found back by themselves ${Math.round(performance.now() - cut)} ms later`)
 
   // Back to building, and on with a game that is another one by then. The guest presses nothing.
+  // As if they had not left the full screen before: then the page that comes by itself asks.
+  await page.evaluate(`(sessionStorage.removeItem('pixelrpg.no-full-screen'), true)`)
   await leader.evaluate('(pixelrpg.setRuntimeMode(false), runDoor.runEnded(), true)')
   // A new page, without the game of the run before.
   const waits = ({ title, button, hasGame }) => title === words.waits && button === words.stop && !hasGame
@@ -310,6 +345,11 @@ async function play(kind, leader, open) {
   const goesOn = performance.now()
   await until(page, 'the guest in the next run', isIn)
   say(`the guest is in the next run after ${Math.round(performance.now() - goesOn)} ms`)
+  if ((await fullScreenOf(page)) !== 'asks')
+    throw new Error('The page of the next run does not ask about the full screen')
+  await picture(page, 'guest-asked')
+  await playWithout(page)
+  await sees(page, 'the game without the question', `!document.getElementById('full')`)
   const name = await page.evaluate('pixelrpg.gameProjectResource.data.name')
   if (name !== CHANGED) throw new Error(`The guest has the game from before: ${name}`)
   await gaps('the next run')

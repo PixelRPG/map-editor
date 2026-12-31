@@ -6,6 +6,8 @@ import { run } from '@gjsify/unit'
 // HAND-MAINTAINED: `gjsify test` runs only what is imported and passed to `run()` (`check:specs` guards it).
 // `page-assets` reads `dist/`, so build first.
 import fontCreditSuite from './font-credit.spec.js'
+import fullScreenSuite from './full-screen.spec.js'
+import fullScreenAskSuite from './full-screen-ask.spec.js'
 import guestCodeSuite from './guest-code.spec.js'
 import guestOptionsSuite from './guest-options.spec.js'
 import guestVisitSuite from './guest-visit.spec.js'
@@ -23,6 +25,8 @@ import unlockAudioSuite from './unlock-audio.spec.js'
 
 run({
   fontCreditSuite,
+  fullScreenSuite,
+  fullScreenAskSuite,
   guestCodeSuite,
   guestOptionsSuite,
   guestVisitSuite,

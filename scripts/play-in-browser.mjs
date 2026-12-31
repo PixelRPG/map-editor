@@ -16,6 +16,7 @@ import { openFirefox } from './browser/firefox.mjs'
 import {
   FEET,
   frames,
+  fullScreenOf,
   keyboard,
   look,
   mapOf,
@@ -24,6 +25,7 @@ import {
   pickByCursor,
   sees,
   settle,
+  stayInWindow,
   steerTo,
   STEP_MS,
   turn,
@@ -357,6 +359,7 @@ async function playClosing(page, hands, picture) {
   const place = ({ playerTile: at }) => `${at.x},${at.y}`
   const left = place(await look(page))
   await page.reopen()
+  await stayInWindow(page)
   await untilContinue(page, hands, 'the title page in the new tab')
   await settle(page)
   await picture('closed-title')
@@ -435,6 +438,81 @@ async function playTalk(page, hands, picture) {
   await readOn(page, hands)
 }
 
+/** The blank starter that begins at once, so nobody has pressed anything. */
+function starterWithoutTitle() {
+  const folder = starterCopy()
+  const file = join(folder, 'game-project.json')
+  const game = JSON.parse(readFileSync(file, 'utf8'))
+  game.startup.title = { ...game.startup.title, skip: true }
+  writeFileSync(file, JSON.stringify(game))
+  return folder
+}
+
+const isPlaying = ({ menu, paused }) => !menu && !paused
+
+/** Wait until the page fills the screen or no longer does, with the game drawn as large as the page. */
+async function untilFullScreen(page, wanted, when) {
+  const fits = `((canvas) => canvas.width === innerWidth && canvas.height === innerHeight)(document.getElementById('game').getBoundingClientRect())`
+  await sees(
+    page,
+    `${wanted ? 'the' : 'no'} full screen ${when}`,
+    `Boolean(document.fullscreenElement) === ${wanted} && ${fits}`,
+  )
+}
+
+/** The press that begins the game takes it to the whole screen, and whoever leaves it is not taken there again. */
+async function playFullScreen(page, hands, picture) {
+  await hands.pick('new-game')
+  await untilFullScreen(page, true, 'after the first press')
+  await until(page, 'the run', isPlaying)
+  await picture('full-screen')
+  // The keys a driver sends to Chrome go to the page alone. A person's Escape is taken by the browser before that.
+  if (page.name !== 'Chrome') {
+    await page.keyDown('Escape')
+    await page.keyUp('Escape')
+    await untilFullScreen(page, false, 'after Escape')
+    await frames(page, 10)
+    if (!isPlaying(await look(page)))
+      throw new Error('The Escape that left the full screen did something in the game too')
+    await hands.pause()
+    await hands.pick('full-screen')
+    await untilFullScreen(page, true, 'after the row in the menu')
+    await picture('full-screen-pause')
+  } else await hands.pause()
+  await hands.pick('full-screen')
+  await untilFullScreen(page, false, 'after the row in the menu, once more')
+  await page.reload()
+  await untilContinue(page, hands, 'the title page after a reload')
+  await hands.pick('continue-game')
+  await until(page, 'the run going on', isPlaying)
+  await frames(page, 10)
+  const now = await fullScreenOf(page)
+  if (now !== 'off') throw new Error(`Whoever left the full screen has it "${now}" after a reload`)
+}
+
+/** Nobody has pressed anything here, so the page asks, and the game waits for the answer. */
+async function playAsked(page, hands, picture) {
+  const press = async (code) => {
+    await page.keyDown(code)
+    await frames(page, 2)
+    await page.keyUp(code)
+  }
+  const asks = (when) => sees(page, `the question about the full screen ${when}`, `document.getElementById('full')`)
+  await asks('at first')
+  await picture('full-screen-asks')
+  await press('Enter')
+  await untilFullScreen(page, true, 'after the Yes')
+  await until(page, 'the run', isPlaying)
+  // The browser leaves it with the page, which is nobody's No.
+  await page.reload()
+  await asks('after a reload')
+  await press('Escape')
+  await until(page, 'the run without it', isPlaying)
+  if ((await fullScreenOf(page)) !== 'off') throw new Error('The No was not heard')
+  await page.reload()
+  await until(page, 'the run at once', isPlaying)
+}
+
 /** Wait until the words how to walk are on the screen, or are not. */
 async function walkHint(page, wanted, when) {
   const hud = 'window.pixelrpg.excalibur.currentScene.world.entities.flatMap((entity) => entity.getComponents())'
@@ -465,7 +543,13 @@ async function playPad(page, _hands, picture) {
   await until(page, 'the title page', ({ menu }) => menu?.rows.includes('new-game'))
   const hands = await gamepad(page)
   await hands.pick('new-game')
-  await until(page, 'the run', ({ menu, paused }) => !menu && !paused)
+  // No browser takes a gamepad for a person's hand, so it refuses the full screen and the page asks.
+  await sees(page, 'the question about the full screen', `document.getElementById('full')`)
+  await picture('pad-full-screen')
+  await frames(page, 2)
+  await hands.act()
+  await until(page, 'the run', isPlaying)
+  if ((await fullScreenOf(page)) !== 'off') throw new Error('A press on the gamepad does not put the question away')
   await picture('pad-walk')
   await talk(page, hands, 12, 7, 'the words of the sign', ({ dialogue }) => Boolean(dialogue?.text))
   await picture('pad-talk')
@@ -546,6 +630,9 @@ const askedElsewhere = async (page, own) =>
     (address) => !/^(data|blob):/.test(address) && (!address.startsWith(own) || address.endsWith('/line.js')),
   )
 
+/** All others stay as large as their window is. */
+const ABOUT_FULL_SCREEN = new Set([playFullScreen, playAsked, playPad])
+
 async function playOnce(name, phone, game = EXAMPLE, steps = play, what = '', languages = undefined) {
   const label = `${name}, ${what === 'gamepad' ? 'desktop and gamepad' : `${phone ? 'phone and finger' : 'desktop and keys'}${what && `, ${what}`}`}`
   const started = Date.now()
@@ -558,6 +645,7 @@ async function playOnce(name, phone, game = EXAMPLE, steps = play, what = '', la
       ...(phone ? { width: 360, height: 640, touch: true } : { width: 800, height: 450 }),
       languages,
     })
+    if (!ABOUT_FULL_SCREEN.has(steps)) await stayInWindow(page)
     const picture = async (step) => {
       rates.push(Math.round(await page.evaluate('window.pixelrpg?.excalibur.clock.fpsSampler.fps ?? 0')))
       writeFileSync(join(PICTURES, `${name}-${phone ? 'phone' : 'desktop'}-${step}.png`), await page.shot())
@@ -600,6 +688,7 @@ mkdirSync(PICTURES, { recursive: true })
 const drawing = starterWithDrawing()
 const asking = starterWithTalk()
 const doorless = starterWithCake()
+const untitled = starterWithoutTitle()
 // Browsers side by side, the games of each in turn: a machine of CI has few cores.
 const outcomes = await Promise.all(
   (named.length ? named : ALWAYS).map(async (name) => [
@@ -609,6 +698,9 @@ const outcomes = await Promise.all(
     only.length > 0 || (await playOnce(name, false, asking, playTalk, 'a question in an answer')),
     only.length > 0 || (await playOnce(name, true, asking, playTalk, 'a question in an answer')),
     !wants('keys') || (await playOnce(name, false, doorless, playClosing, 'closed without a door')),
+    !wants('keys') ||
+      (await playOnce(name, false, join(ROOT, 'games/blank-starter'), playFullScreen, 'the whole screen')),
+    !wants('keys') || (await playOnce(name, false, untitled, playAsked, 'asked about the whole screen')),
     !wants('pad') || (await playOnce(name, false, join(ROOT, 'games/blank-starter'), playPad, 'gamepad')),
     only.length > 0 || (await playOnce(name, true, brokenStarter(), playOpening, 'broken and mended', 'de-AT,en')),
   ]),

@@ -26,6 +26,8 @@ export class GuestPage {
     private readonly speech: GuestSpeech,
     private readonly shelf: Shelf | undefined,
     private readonly visit: () => Visit,
+    /** They go in with this tap, and have nothing more to type. */
+    private readonly goesIn: () => void = () => {},
   ) {
     page.documentElement.lang = speech.language
     this.part('old').hidden = true
@@ -36,8 +38,9 @@ export class GuestPage {
       this.go()
     })
     this.part('other').addEventListener('click', () => {
-      if (hasEnded(this.stage)) this.visit().again()
-      else void this.visit().leave()
+      if (hasEnded(this.stage)) {
+        if (this.visit().again()) this.goesIn()
+      } else void this.visit().leave()
     })
   }
 
@@ -71,12 +74,14 @@ export class GuestPage {
   private go(): void {
     if (this.stage.at === 'code') {
       const code = this.field('code').value
-      if (/[A-Za-z0-9]/.test(code)) this.visit().enterCode(code)
+      if (!/[A-Za-z0-9]/.test(code)) return
+      this.visit().enterCode(code)
+      this.goesIn()
       return
     }
     const name = this.field('name').value.trim()
     this.keepName(name)
-    this.visit().knock(name)
+    if (this.visit().knock(name)) this.goesIn()
   }
 
   private sentences(stage: VisitStage): readonly [string, string?] {

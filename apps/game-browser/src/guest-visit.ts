@@ -189,11 +189,12 @@ export class GuestVisit {
     return this.line !== null
   }
 
-  /** `name` may be empty: they do not say. */
-  knock(name: string): void {
+  /** `name` may be empty: they do not say. Answers whether that was all, or the code is asked for first. */
+  knock(name: string): boolean {
     this.name = name
     if (this.code === null) this.askForCode(false)
     else void this.comeIn(this.code)
+    return this.code !== null
   }
 
   /** The page was loaded anew for somebody who has a place. Nobody has to press anything. */
@@ -232,11 +233,13 @@ export class GuestVisit {
     void sayGoodbyeLate(join, { until: reach.heardAt + RETURN_MS, now, restMs: times.restMs })
   }
 
-  /** The button after the end: the same once more. */
-  again(): void {
+  /** The button after the end: the same once more. Answers whether that is on this page, or a new one is loaded. */
+  again(): boolean {
     const isFresh = this.why !== null && !NEEDS_NEW_PAGE.has(this.why) && !this.hasOpened
-    if (this.code !== null && isFresh) void this.comeIn(this.code)
-    else void this.startAnew()
+    const code = isFresh ? this.code : null
+    if (code === null) void this.startAnew()
+    else void this.comeIn(code)
+    return code !== null
   }
 
   /** This page cannot show the game any more. A new one can, and goes on by itself. */
