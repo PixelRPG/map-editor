@@ -2,7 +2,7 @@ import { boundsOf, type ObjectPlacement, sameJsonValue } from '@pixelrpg/engine'
 
 import type { GameFacts } from '../game-facts.ts'
 import { placeShown } from '../look-at-place.tool.ts'
-import { placeInShort } from '../place-words.ts'
+import { placeInShort, placeOfNewMap } from '../place-words.ts'
 import type { Answer } from '../tool.ts'
 import type { Workbench } from '../workbench.ts'
 import type { Difference } from './difference.ts'
@@ -52,10 +52,11 @@ export async function wherePlaced(
           ...tiles.flatMap(({ x, y }) => around(x, y, AROUND, AROUND)),
           ...(first ? around(first.x, first.y, COLUMNS, ROWS) : []),
         ])
+        const words = changed.some((one) => one.id === id && !one.before) ? placeOfNewMap : placeInShort
         const [x, y] = [Math.max(left, wanted.left), Math.max(top, wanted.top)]
         const right = Math.min(left + columns - 1, wanted.right)
         const bottom = Math.min(top + rows - 1, wanted.bottom)
-        seen.push(placeShown(stage, { x, y, columns: right - x + 1, rows: bottom - y + 1 }, bench, placeInShort))
+        seen.push(placeShown(stage, { x, y, columns: right - x + 1, rows: bottom - y + 1 }, bench, words))
       }
       return { words: seen.map(({ text }) => text), pictures: seen.flatMap(({ pictures = [] }) => pictures) }
     },

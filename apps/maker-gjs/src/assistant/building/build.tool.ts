@@ -13,6 +13,7 @@ import { checkupNow } from '../check.tool.ts'
 import type { GameFacts } from '../game-facts.ts'
 import { type Answer, Refusal, type Tool } from '../tool.ts'
 import type { Workbench } from '../workbench.ts'
+import { paintsForBareMaps } from './bare-maps.ts'
 import { helpAbout, TOPICS } from './build-help.ts'
 import { differenceWords } from './build-words.ts'
 import { workOut } from './changes.ts'
@@ -125,6 +126,7 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
       ...(isUndo ? [] : newHeroNotes(before, after)),
       ...words,
       ...notThereAtFirst(after, difference),
+      ...(isUndo ? [] : paintsForBareMaps(after, difference, sheets)),
       ...(news.length > 0 ? ['The Checkup says since then:', ...news] : ['The Checkup finds nothing new.']),
       ...(gone ? [gone] : []),
       ...(next ? [next] : []),

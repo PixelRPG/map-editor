@@ -29,6 +29,19 @@ export default async () => {
       )
 
       await it(
+        'tells of ground nobody gets to only for the part asked for',
+        async () => {
+          const lost = async (input: object) =>
+            (await look({ map: 'village', ...input })).text.split('\n').find((line) => line.startsWith('Ground nobody'))
+          expect(await lost({})).toContain('28,6..31,11')
+          expect(await lost({ area: 'column 27-32 row 6-11' })).toContain('28,6..31,11')
+          expect(await lost({ area: 'column 27-32 row 6-11' })).not.toContain('2,7..2,9')
+          expect(await lost({ near: [12, 16] })).toBe(undefined)
+        },
+        PATIENT,
+      )
+
+      await it(
         'numbers the tiles of a part as those of the whole map',
         async () => {
           const { text } = await look({ map: 'Village square', area: 'column 19-24 row 8-9' })

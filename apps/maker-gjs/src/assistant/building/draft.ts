@@ -74,10 +74,28 @@ export class Draft implements GameFacts {
   words(value: unknown, at: string): LocalizedText {
     if (typeof value === 'string' && value.trim() !== '') return newText(value, this.languages)
     if (typeof value !== 'object' || value === null || !isLocalizedText(value) || Object.keys(value).length === 0) {
-      return refuse(at, `expected words, or {"${this.languages.default}": "…"}, not ${shown(value)}`)
+      const boxes = boxesOf(value)
+      return refuse(
+        at,
+        boxes
+          ? `is a list for each language. Write one list, each box in all languages: ${boxes}`
+          : `expected words, or {"${this.languages.default}": "…"}, not ${shown(value)}`,
+      )
     }
     const known = listedLocales(this.languages)
     const other = Object.keys(value).find((code) => !known.includes(code))
     return other === undefined ? value : refuse(at, `the game is not in "${other}". Its languages: ${known.join(', ')}`)
   }
+}
+
+/** `{"en": ["A", "B"], "de": ["C", "D"]}` as it is to be written, to be copied; `null` for anything else. */
+function boxesOf(value: unknown): string | null {
+  const lists = Object.entries(typeof value === 'object' && value !== null ? value : {})
+  const isEach = lists.length > 0 && lists.every(([, list]) => Array.isArray(list) && list.length > 0)
+  if (!isEach || Array.isArray(value)) return null
+  const longest = Math.max(...lists.map(([, list]) => list.length))
+  const boxes = Array.from({ length: longest }, (_, i) =>
+    Object.fromEntries(lists.flatMap(([code, list]) => (i < list.length ? [[code, list[i]]] : []))),
+  )
+  return JSON.stringify(boxes)
 }

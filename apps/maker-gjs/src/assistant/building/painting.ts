@@ -220,7 +220,7 @@ function tilesFor(one: Paint, tiles: readonly Tile[], { canvas, work }: Onto): r
   if (cut.length > 0) {
     const { left, top } = boxAround(cut)
     const where = cut.length === 1 ? `at ${left},${top}` : `${cut.length} times`
-    work.names.draft.notes.push(`${one.name} is ${columns} wide and ${rows} high and reaches over the edge ${where}.`)
+    work.names.draft.notes.push(`${one.name} (${columns}x${rows}) reaches over the edge ${where}.`)
   }
   return origins
 }
