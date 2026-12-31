@@ -255,10 +255,8 @@ export function openThing(
     states: () => thing.states,
     /** Whether the words `text` stand anywhere on the page. */
     hints: (text: string) => find(editor, (w) => w instanceof Gtk.Label && w.label === text && w.get_mapped()) !== null,
-    async goTo(action: string) {
-      editor.revealAction({ path: [], action })
-      await settle()
-    },
+    /** Go to the step `action`, until the focus is there. The words of the line it leaves are stored right after that. */
+    goTo: (action: string) => new Promise<void>((arrived) => editor.revealAction({ path: [], action }, arrived)),
     /** What stands in the row of a talk that has the focus; `null` when none has. */
     focusedWords() {
       const group = find(editor, (w) => w instanceof TalkGroup)
