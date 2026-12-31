@@ -14,7 +14,7 @@ import {
 import { copyPicture } from './copy-picture.ts'
 import { drawingAround, LARGEST_DRAWING } from './drawing-around.ts'
 import type { PicturePlace } from './picture-edits.ts'
-import { useWords } from './picture-use-words.ts'
+import { useWords, whyAsked } from './picture-use-words.ts'
 import type { ProjectStore } from './project-store.ts'
 import { pictureUse } from './sheet-users.ts'
 
@@ -58,7 +58,7 @@ export async function drawOnPicture(
   if (open) liveEngine()?.releaseMap(open)
   const use = pictureUse(place, data, store.mapDatas())
   if (one && use.choices > (one.isStored ? 1 : 0)) {
-    const where = await askWhere(parent, { picture: now, ground: around.ground, note: useWords(use) })
+    const where = await askWhere(parent, { picture: now, ground: around.ground, why: whyAsked(use, !!one.cells) })
     if (!where || isGone()) return
     if (where === Where.Here) {
       const copy = await copyPicture(store, place)

@@ -86,7 +86,7 @@ export default async () => {
         'asks where, when somebody else wears the same clothes',
         async () => {
           expect(await probe.drawSharedApron()).toStrictEqual({
-            body: 'Seen on: Child, Child with curls',
+            body: 'These clothes are worn by: Child, Child with curls.',
             isSameSheet: true,
             isShownAnew: true,
             newSheets: 1,
@@ -174,7 +174,7 @@ export default async () => {
         'asks where, when something else shows the picture, and gives this one its own if that is meant',
         async () => {
           expect(await probe.drawWhere()).toStrictEqual({
-            body: 'For 2 items',
+            body: 'This picture is in the game 2 times.',
             isCopy: true,
             names: 'Lantern',
             both: [RED, null],

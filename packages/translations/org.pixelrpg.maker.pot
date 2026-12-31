@@ -1287,6 +1287,10 @@ msgstr ""
 msgid "All my games (%d)"
 msgstr ""
 
+#. Translators: below "Everywhere", in small letters: what happens to the pictures that look the same.
+msgid "All of them change"
+msgstr ""
+
 msgid "All of this is true"
 msgstr ""
 
@@ -1782,6 +1786,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Change coins by +%1$s"
+msgstr ""
+
+msgid "Change it everywhere, or only here?"
 msgstr ""
 
 msgid "Change item"
@@ -7254,6 +7261,10 @@ msgstr ""
 msgid "The other door still leads here."
 msgstr ""
 
+#. Translators: below "Only here", in small letters: what happens to the other pictures that look the same.
+msgid "The others stay the same"
+msgstr ""
+
 msgid "The part of the figure that others bump into. It is the same in every picture."
 msgstr ""
 
@@ -7429,6 +7440,18 @@ msgstr ""
 
 msgid "These are single tiles again"
 msgstr ""
+
+#. Translators: why the game asks before clothes are changed. The list is names: "Child, Robin".
+#, javascript-format
+msgid "These clothes are worn by: %s."
+msgstr ""
+
+#. Translators: why the game asks before clothes are changed: this many items look like them when worn.
+#, javascript-format
+msgid "These clothes belong to %d item."
+msgid_plural "These clothes belong to %d items."
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "These games are in the bin of your computer until somebody empties it."
 msgstr ""
@@ -7630,6 +7653,19 @@ msgstr ""
 
 msgid "This picture does not fit"
 msgstr ""
+
+#. Translators: why the game asks before a picture is changed. It counts places on maps, and items.
+#, javascript-format
+msgid "This picture is in the game already."
+msgid_plural "This picture is in the game %d times."
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "This picture is on this map already."
+msgid_plural "This picture is on this map %d times."
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "This piece is borrowed from another one. Choose the tile it should use."
 msgstr ""
@@ -8564,9 +8600,6 @@ msgid "Where on the map"
 msgstr ""
 
 msgid "Where should it go?"
-msgstr ""
-
-msgid "Where should it look different?"
 msgstr ""
 
 msgid "Where things are held and a hat sits."

@@ -11,7 +11,7 @@ import {
   Where,
   type WhereQuestion,
 } from '@pixelrpg/gjs'
-import { gettext as _, pgettext } from 'gettext'
+import { gettext as _, ngettext, pgettext } from 'gettext'
 
 import { type ClothesUse, clothesUse, type Wearer, wardrobeOf } from './clothes.ts'
 import {
@@ -85,10 +85,11 @@ export async function drawClothes(
     const use = clothesUse(spriteSetId, wish, store.items())
     const places = sidesInPlace(clothes.data)
     const note = use.isShared ? whoWears(store, use) : null
+    const why = whyAskedAboutClothes(store, use)
     const at = before.findIndex(Boolean)
     const where =
       places && note && before[at]
-        ? await whereOf(store, parent, { picture: before[at], below: below[at], note })
+        ? await whereOf(store, parent, { picture: before[at], below: below[at], why })
         : Where.Everywhere
     if (!where || store.resource !== resource || !parent.get_root()) return
     if (places && where === Where.Everywhere) {
@@ -133,10 +134,28 @@ async function whereOf(
   return parent.get_root() ? askWhere(parent, { ...question, ground: around.ground }) : null
 }
 
-/** Who looks different with these clothes, in one line. */
-function whoWears({ resource }: ProjectStore, { items, figures }: ClothesUse): string {
+function namesOf({ resource }: ProjectStore, { figures }: ClothesUse): string[] {
   const { wearers } = wardrobeOf(resource ?? { data: null, spriteSets: new Map() })
-  const names = wearers.filter(({ figure }) => figures.includes(figure)).map(({ name }) => name)
+  return wearers.filter(({ figure }) => figures.includes(figure)).map(({ name }) => name)
+}
+
+/** Why somebody is asked before clothes change for everybody. */
+function whyAskedAboutClothes(store: ProjectStore, use: ClothesUse): string {
+  const names = namesOf(store, use)
+  // Translators: why the game asks before clothes are changed. The list is names: "Child, Robin".
+  const byWhom = _('These clothes are worn by: %s.').replace('%s', () => names.join(', '))
+  // Translators: why the game asks before clothes are changed: this many items look like them when worn.
+  const items = ngettext('These clothes belong to %d item.', 'These clothes belong to %d items.', use.items)
+  return [
+    ...(names.length > 1 ? [byWhom] : []),
+    ...(use.items > 1 ? [items.replace('%d', String(use.items))] : []),
+  ].join(' ')
+}
+
+/** Who looks different with these clothes, in one line. */
+function whoWears(store: ProjectStore, use: ClothesUse): string {
+  const { items } = use
+  const names = namesOf(store, use)
   return [
     ...(items > 1 ? [useWords({ maps: 0, times: 0, things: 0, items })] : []),
     // Translators: who wears the clothes one is about to change: "Seen on: Child, Robin".
