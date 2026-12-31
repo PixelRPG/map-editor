@@ -32,7 +32,7 @@ async function inTheKitchen() {
   const ben = await child(guest.page, nothing, keyboard(guest.page))
   await mia.settle()
   await mia.go('kitchen')
-  await ben.arrive('kitchen')
+  await ben.go('kitchen')
   return { time, mia, ben }
 }
 

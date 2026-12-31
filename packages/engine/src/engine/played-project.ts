@@ -281,7 +281,7 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
     rest(elapsedMs = 16) {
       clock.now += elapsedMs
       excalibur.emit('preupdate', {})
-      excalibur.emit('postupdate', {})
+      excalibur.emit('postupdate', { elapsed: 0 })
     },
     /** Run until the things that start by themselves have run, and say what the game then is. */
     observe() {

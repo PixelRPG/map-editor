@@ -21,8 +21,8 @@ export type SeveralFact =
 
 /**
  * The Checkup's rows about them. A gate nobody ever gets through is a problem.
- * The other two are hints: two may play at two screens, and a game may be meant
- * for two only.
+ * The others are hints: two may play at two screens, where each goes through doors
+ * alone, and a game may be meant for two only.
  */
 export function severalFinding(found: ForSeveral, input: UsageOwnersInput): CheckupRow[] {
   const ownerOf = usageOwnerLookup(input)
@@ -35,7 +35,8 @@ export function severalFinding(found: ForSeveral, input: UsageOwnersInput): Chec
       ...{ kind: 'held-gate', why, gateName, plateName: ownerOf(first.plate).ownerName, mapName: mapName ?? '' },
       ...{ needs: first.needs, players: found.players, others: gates.length - 1 },
     }
-    const severity = why === 'too-far' ? 'hint' : 'problem'
+    const isForTwoScreens = why === 'too-far' || (why === 'elsewhere' && found.players > 1)
+    const severity = isForTwoScreens ? 'hint' : 'problem'
     return [{ id: `held-gate:${why}`, fact, severity, link, ...(places.length > 1 && { places }) } satisfies CheckupRow]
   }
   const alone = found.alone && ownerOf(found.alone.place)
