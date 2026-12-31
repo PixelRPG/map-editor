@@ -1,6 +1,7 @@
 /** Drawing on the page by keys and by fingers. Needs GTK and a display, so it skips under headless runners. */
 
 import { describe, expect, it } from '@gjsify/unit'
+import { colourAt } from '@pixelrpg/drawing'
 import { until } from '@pixelrpg/engine/until'
 
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
@@ -14,7 +15,9 @@ export default async () => {
       await it.skip('needs GJS + a display: the page to draw a picture on')
       return
     }
-    const { inGame, lieIn, openPage, plain, SIDES, SIZE, SIZES, usual } = await import('./picture-page.probe.ts')
+    const { figureOf, inGame, lieIn, openPage, plain, SIDES, SIZE, SIZES, usual } = await import(
+      './picture-page.probe.ts'
+    )
 
     await it('is drawn on by keys alone: dots, a line, the rubber, and back again', async () => {
       const page = openPage()
@@ -369,6 +372,19 @@ export default async () => {
       ['a tablet held upright', 696, 810, 28],
       ['a large window', 1080, 680, 32],
     ] as const) {
+      await it(`has room for a figure with its steps, also with four sides, on ${name}`, async () => {
+        for (const letters of [1, 1.25]) {
+          for (const sides of [
+            ['Front', 'Side', 'Back'],
+            ['Front', 'Left', 'Right', 'Back'],
+          ]) {
+            const seen = await lieIn(width, height, letters, figureOf(...sides))
+            const hidden = { outOfSight: seen.outOfSight, small: seen.small }
+            expect([seen.pixel >= pixel - 1 || seen.pixel, hidden]).toStrictEqual([true, { outOfSight: 0, small: 0 }])
+          }
+        }
+      })
+
       await it(`has room for a row of three pictures on ${name}`, async () => {
         for (const letters of [1, 1.25]) {
           const seen = await lieIn(width, height, letters, SIDES)
@@ -409,6 +425,46 @@ export default async () => {
       expect([page.at(), page.changed()]).toStrictEqual([2, [1, null, 1]])
       page.keys('Page_Up', 'Page_Up', 'Ctrl+z')
       expect(page.changed()).toStrictEqual([null, null, 1])
+      page.close()
+    })
+
+    await it('has the steps of a figure beside its sides, and stays at the step when somebody turns it', async () => {
+      const page = openPage(16, [...figureOf('Front', 'Side'), { name: 'Back', step: 'Stand' }])
+      const steps = ['Stand', 'Step 1', 'Step 2']
+      expect([page.at(), page.rows()]).toStrictEqual([0, { side: 0, step: 0, steps }])
+      page.press('step', 2)
+      expect([page.at(), page.rows()]).toStrictEqual([2, { side: 0, step: 2, steps }])
+      page.press('side', 1)
+      expect([page.at(), page.rows()]).toStrictEqual([5, { side: 1, step: 2, steps }])
+      // From behind it only stands.
+      page.press('side', 2)
+      expect([page.at(), page.rows().side, page.rows().steps]).toStrictEqual([6, 2, null])
+      page.keys('Page_Up', 'Page_Up')
+      expect([page.at(), page.rows()]).toStrictEqual([4, { side: 1, step: 1, steps }])
+      page.close()
+    })
+
+    await it('shows the picture before a step faintly below it, as it is now', async () => {
+      const page = openPage(16, figureOf('Front'))
+      const red = (at: number) => colourAt(plain(1, at), 0, 0)
+      expect(page.below()).toBe(red(0))
+      page.finger.down(0, 0)
+      page.finger.up()
+      const drawn = page.colour()
+      page.keys('Page_Down')
+      expect(page.below()).toBe(drawn)
+      page.keys('Page_Down')
+      expect(page.below()).toBe(red(10))
+      page.close()
+    })
+
+    await it('says one line about a stroke until the next one', async () => {
+      const remarks = ['No room.', null]
+      const page = openPage(5, [{ start: plain(5, 200), remark: () => remarks.shift() ?? null }])
+      page.keys('Left', 'space')
+      expect(page.hint()).toBe('No room.')
+      page.keys('Left', 'space')
+      expect(page.hint()).toBe(null)
       page.close()
     })
 

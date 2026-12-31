@@ -8,8 +8,8 @@ import { gamepadsNow } from '../services/gamepads.ts'
 import { forgetCompany, isForSeveral, noteCompany } from '../services/play-along.ts'
 import { noteSeats } from '../services/keyboard-seen.ts'
 import { RunHome, setRunHome } from '../services/run-home.ts'
-import { isRunPaused } from '../services/run-pause.ts'
-import { isWorldAlive, setToolsHere, setWorldAlive } from '../services/runtime-mode.ts'
+import { isRunPaused, resumeRun } from '../services/run-pause.ts'
+import { areToolsHere, isWorldAlive, setToolsHere, setWorldAlive } from '../services/runtime-mode.ts'
 import { SaveLoadFailure } from '../services/save-load.ts'
 import type { SaveSlotId, SaveStore } from '../services/save-store.ts'
 import { wakePauseButton } from '../services/scene-touch.ts'
@@ -73,6 +73,21 @@ export class RunControl {
     else if (!this.isOn()) this.host.loader.started()
     this.turn(active, start)
     if (!active) for (const tell of this.atRunEnd?.splice(0) ?? []) tell()
+  }
+
+  /**
+   * Whoever is at this device takes the tools into the run that is on, or puts
+   * them away and plays again. The world goes on either way, for those who play
+   * along from other devices. No-op without a run.
+   */
+  build(isBuilding: boolean): void {
+    const scene = this.host.activeScene()
+    if (!scene || !isWorldAlive(scene) || areToolsHere(scene) === isBuilding) return
+    // Their pause held the world for everybody, and its menu is nobody's now.
+    if (isBuilding) resumeRun(scene)
+    setToolsHere(scene, isBuilding)
+    refreshWallOverlayFor(scene)
+    this.host.turned()
   }
 
   /** Resolves when the run that is on ends; `null` when none is. */

@@ -17,6 +17,12 @@ export interface SceneNavigatorContext {
   reportMapMissing(sceneId: string): void
   /** The map did not come up. Leave the editor, and say so with a way to try again. */
   leaveUnopenedMap(scene: SampleScene): void
+  /**
+   * Whether another map than the open one may come now. Not while the person here
+   * builds in a run: opening a map puts every map of the run away, and friends
+   * play on one. `false` has said why.
+   */
+  mayOpenAnother(): boolean
   /** Switch the window to the scene-editor page. */
   showSceneEditorPage(): void
   /** Push the scene's header + floating chips into the editor view. */
@@ -107,6 +113,7 @@ export class SceneNavigator {
       this.ctx.reportMapMissing(sceneId)
       return
     }
+    if (sceneId !== this._currentSceneId && !this.ctx.mayOpenAnother()) return
     this._currentSceneId = sceneId
     this.ctx.setScene(scene)
     this.ctx.showSceneEditorPage()

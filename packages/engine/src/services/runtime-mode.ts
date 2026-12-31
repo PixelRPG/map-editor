@@ -21,9 +21,9 @@ import { finishStroke } from './open-stroke.ts'
  * | {@link isPlayedHere} | what is for the hands, eyes and ears of a player at this device: keys, hearts, camera, sound, menus | the world is alive and the tools are not here |
  * | {@link areToolsHere} | what the editor draws and hears: selection, the edge of the map, a tap that paints | `EditorModeComponent` |
  *
- * Play and Stop turn the first and the third together, so today exactly one
- * marker is there. `scripts/check-run-questions.mjs` keeps every other file
- * from naming a marker. See `docs/concepts/runtime-modes.md` § The three questions.
+ * Play and Stop turn the first and the third together. Both markers are there
+ * for somebody who builds while friends play on ({@link isBuiltInRun}).
+ * `scripts/check-run-questions.mjs` keeps every other file from naming a marker. See `docs/concepts/runtime-modes.md` § The three questions.
  */
 
 type Unsubscribe = () => void
@@ -44,6 +44,14 @@ export function areToolsHere(scene: Scene): boolean {
  */
 export function isPlayedHere(scene: Scene): boolean {
   return isWorldAlive(scene) && !areToolsHere(scene)
+}
+
+/**
+ * Whether somebody builds on `scene` while its world is alive: friends play
+ * on in it, and whoever is here has the tools and no hero.
+ */
+export function isBuiltInRun(scene: Scene): boolean {
+  return isWorldAlive(scene) && areToolsHere(scene)
 }
 
 /**
@@ -75,6 +83,24 @@ export function whenPlayTurns(scene: Scene, hear: (isPlayed: boolean) => void): 
     SessionState.subscribe(scene, EditorModeComponent, () => {
       if (isPlayedHere(scene) !== last) tell()
     }),
+  ]
+  return () => {
+    for (const stop of stops) stop()
+  }
+}
+
+/** Hear building in a run begin and end on `scene` ({@link isBuiltInRun}): once at once, and then when the answer is another. */
+export function whenBuildingInRunTurns(scene: Scene, hear: (isBuilt: boolean) => void): Unsubscribe {
+  let last: boolean | null = null
+  const tell = () => {
+    const now = isBuiltInRun(scene)
+    if (now === last) return
+    last = now
+    hear(now)
+  }
+  const stops = [
+    SessionState.subscribe(scene, RuntimeModeComponent, tell),
+    SessionState.subscribe(scene, EditorModeComponent, tell),
   ]
   return () => {
     for (const stop of stops) stop()

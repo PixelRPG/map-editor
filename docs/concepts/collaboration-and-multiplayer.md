@@ -439,7 +439,7 @@ The way in is part of the game, and the host decides whether there is one: `Engi
 
 #### Between two runs
 
-Whoever builds plays their game for a moment, changes something and plays again. Friends who were in stay connected over that (`RunDoor.runEnded` and `runBegan`):
+Whoever builds plays their game for a moment, changes something and plays again. Friends who were in stay connected over that (`RunDoor.runEnded` and `runBegan`). With friends in, the Stop of the maker ends nothing: it brings the tools into the run, and the friends [play on](#the-leader-builds-while-the-others-play). The run ends for them by the ■ beside the tools (`win.stop-for-all`), when the leader leaves the map, and what follows is this:
 
 - **The leader says that they build** (`play/building`) and nothing else. Nothing of what is built crosses, not even the sound that was on its way: the game goes over once more when the next run begins, as it is then, and only if it has changed. `play/building` is said again to anybody who asks for something meanwhile, so whoever comes back over a new line learns it as well.
 - **The door rests** (`DeviceRoom.rest`). The game is in no list, and whoever types the code or stood at the door with their question open reads "Mia is building right now. Try again in a moment." (`is-building`; the refusal says the name, for whoever only typed the code does not know it). Nobody is asked about anybody in the middle of building. A ticket still brings its owner back, and the place of somebody who is away is kept as long as in a run.
@@ -488,6 +488,21 @@ From there on it is one page (`GuestView`), and `RunGuest` tells it where things
 - **Called off** at any time: the knock is taken back, and the question disappears at the other device.
 - The **pause button** in the picture of a guest opens [their own menu](#their-own-menu): nobody there can stop the run of somebody else. The screen stays on, as at the leader, and between two runs for ten minutes. A device that sleeps after that asks when it wakes up whether the leader is still there, and else comes back like after any lost line.
 - **`QUIT_REQUESTED`** from the guest's own engine ends it without another question: a menu that has "Quit" asks itself.
+
+#### The leader builds while the others play
+
+The one edit that crosses a run: whoever leads takes the tools into it ([`runtime-modes.md`](runtime-modes.md#building-while-friends-play-on)) and paints the ground, and the others play on.
+
+- **`play/edit`** is one edit of a map in the words two people build together with: `{ mapId, kind, payload, direction, edit? }`, an `Operation` without who and when. The leader says it in the frame it is done, on the sure channel, so it is there before the step of that frame. Undo and Redo are edits like any other (`direction`).
+- **Only the ground** (`mayChangeInRun`): `tile.paint`, `tile.erase`, `tile.fill`, `tile.cells`. The leader does no other edit in a run, and a guest does none that comes all the same (`ledEditIn`, `play-line/led-edit.ts`), so a newer app that says more is told so by its version and not obeyed.
+- **Everybody gets every edit, whatever map they see.** Each device has a copy of every map and comes to this one sooner or later, so a guest does the edit to its copy, shown or not (`Engine.applyLedEdit`: the map on the screen through the history, any other in its data). The mark of the map the leader says with the next `play/scene` is then the one the guest has, and there is nothing to fetch.
+- **In the order the leader said it.** A guest reads a map from its files, which takes a moment. An edit that overtook the look at a map would give it a mark the leader did not say, so the look at a map, an edit and the showing of a scene wait for each other (`Onlooker.inTurn`).
+- **Whoever comes later** has the game as the door gave it, which may be older than an edit (`GameGiver` packs once in a run). Before their first scene they get every map that was changed in the run, whole and as it is now: the same `play/edit` with the kind `map.take-over` and a `MapCopy` without who built what, checked like the copy of a friend who builds along (`EditsOfRun.wholeMaps`). `EditsOfRun` hears the edits for the whole run, with or without a guest.
+- **A guest never says it.** Nothing a guest sends is read as an edit, and a host that hands the onlooker no `edit` passes one over.
+- **Between two runs nothing is said**: the game is built, and the next run brings all of it.
+- **Two numbers went up for it**: `PLAY_VERSION` 10 and `LINE_VERSION` 6. An app of before would pass `play/edit` over in silence, and the map there would be another one.
+
+A friend who builds along in an editing session paints through the same history, so their stroke on the map that is shown crosses the run as well (`REMOTE_COMMAND_APPLIED`). Their edit of a map that is closed at the leader does not yet.
 
 #### The game comes along
 

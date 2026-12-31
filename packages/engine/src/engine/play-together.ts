@@ -1,9 +1,12 @@
 import type { Engine as ExcaliburEngine } from 'excalibur'
+import { EditsOfRun } from '../play-line/edits-of-run.ts'
+import { ledEditIn } from '../play-line/led-edit.ts'
 import type { LedMap } from '../play-line/led-run.ts'
 import type { PlayLine } from '../play-line/long-messages.ts'
 import { gameMark } from '../play-line/marks.ts'
+import type { EditWord } from '../play-line/messages.ts'
 import { Onlooker } from '../play-line/onlooker.ts'
-import { OpenMoments } from '../play-line/open-moments.ts'
+import { OpenMoments, runIn } from '../play-line/open-moments.ts'
 import { type AwaitedPlayer, type GuestOptions, type GuestSeats, RunLeader } from '../play-line/run-leader.ts'
 import type { GameProjectResource } from '../resource/GameProjectResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
@@ -12,6 +15,7 @@ import { endLinesWith, keepPlayers, leaveLineSeat, setLineSeatAway, takeLineSeat
 import { type DoorNow, noteDoor, noteKnock, offerOtherDevices } from '../services/other-devices.ts'
 import { placesLeft } from '../services/play-along.ts'
 import { livingMaps } from '../services/scene-life.ts'
+import type { DecodedOperation } from '../sync/apply-operation.ts'
 import type { Knock } from '../sync/door-questions.ts'
 import type { GuestSeat } from '../sync/guest-seats.ts'
 import type { EngineBus } from '../utils/engine-bus.ts'
@@ -26,6 +30,8 @@ export interface PlayTogetherHost {
   localPlayerId(): string
   /** In ms; only a test has another one than the page. */
   readonly now?: () => number
+  /** Do an edit of the device that leads to the copy of that map here: on the screen, loaded, or still in its file. */
+  applyLedEdit(mapId: string, edit: DecodedOperation): void | Promise<void>
 }
 
 /** A page nobody sees gets no frames; the others still have to hear that somebody is there. */
@@ -40,9 +46,16 @@ export class PlayTogether {
   private readonly steering = new Map<string, () => void>()
 
   private readonly moments: OpenMoments
+  private readonly edits: EditsOfRun
 
   constructor(private readonly host: PlayTogetherHost) {
     this.moments = new OpenMoments(host.events, () => this.scenes())
+    this.edits = new EditsOfRun(host.events, {
+      isRunOn: () => this.scenes().some((scene) => runIn(scene) !== null),
+      shownMapId: () => this.sceneOnScreen()?.mapResource.mapData.id,
+      mapNow: (mapId) => host.loader.copyOf(mapId),
+      tell: (word) => this.leader?.tellEdit(word),
+    })
     endLinesWith(host.excalibur, (playerId) => this.leader?.sendAway(playerId))
     host.excalibur.on('postupdate', this.afterFrame)
     host.excalibur.on('preupdate', this.beforeFrame)
@@ -83,6 +96,7 @@ export class PlayTogether {
         open: (scene) => this.moments.on(scene),
         gameMark: () => this.gameMark(),
         mapMark: (mapId) => this.host.loader.markOf(mapId),
+        changedMaps: () => this.edits.wholeMaps,
         seats: this.seats,
       },
       this.host.now,
@@ -107,12 +121,20 @@ export class PlayTogether {
         prepare: (mapId, homes) => loader.prepareMap(mapId, homes),
         show: (start) => loader.lookOn(start),
         steer: (playerId, through) => steerOverLine(excalibur, playerId, through),
+        edit: (word) => this.takeEdit(word),
       },
       line,
       this.host.now,
       wantsToPlay,
     )
     return this.onlooker
+  }
+
+  /** Whoever leads says the ground and nothing else; a newer app that says more is told so by its version. */
+  private takeEdit({ mapId, ...op }: EditWord): void | Promise<void> {
+    const edit = ledEditIn(op)
+    if (!edit) throw new Error(`No edit for a run: ${op.kind}`)
+    return this.host.applyLedEdit(mapId, edit)
   }
 
   /**
@@ -146,6 +168,7 @@ export class PlayTogether {
   dispose(): void {
     this.stopLeading()
     this.moments.stop()
+    this.edits.stop()
     this.onlooker?.dispose()
     this.onlooker = null
     this.host.excalibur.off('postupdate', this.afterFrame)

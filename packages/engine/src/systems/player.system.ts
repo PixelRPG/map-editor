@@ -39,6 +39,7 @@ import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { actorTile, FOOT_COLLIDER_HEIGHT, type FootPoint, type TileCoord } from '../services/actor-tile.ts'
 import { looksOn } from '../services/looks-on.ts'
+import { mapWaitingFor } from '../services/map-waits.ts'
 import { heroToFilm, whoseEyes } from '../services/whose-eyes.ts'
 
 /** For the many ticks in which nothing holds anybody. */
@@ -110,7 +111,10 @@ export class PlayerSystem extends System {
     SessionState.set(scene, new PlayerSessionComponent())
     // Where the run is only shown, whoever hears the leader brings everybody.
     // On a map beside the one they are on, `SeatedHeroesSystem` brings who comes in.
-    if (!looksOn(scene) && !hasHeroInRun(scene, this.localPlayerId)) this.bringHero(scene, this.localPlayerId)
+    // Whoever builds on another map of the run has no hero, and gets none here.
+    const isAway = mapWaitingFor(scene, this.localPlayerId) !== null
+    if (!looksOn(scene) && !isAway && !hasHeroInRun(scene, this.localPlayerId))
+      this.bringHero(scene, this.localPlayerId)
 
     this.subscriptions.add(
       // A defeat interrupts whatever the camera was showing: the person has to

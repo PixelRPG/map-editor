@@ -167,6 +167,13 @@ export class DeletedParts {
     if (deletedAt !== undefined) this.put({ ...part, deletedAt }, picture)
   }
 
+  /** Another one needs the id of `part`: it stays as `next`, from the same day and with the same picture. */
+  rename(part: DeletedPart, next: DeletedPart): void {
+    const [kind, id] = [part.kind, partId(part)]
+    this.put(next, this.pictureOf(kind, id) ?? undefined)
+    this.drop(kind, id)
+  }
+
   private put(part: DeletedPart, picture?: Uint8Array): void {
     // A copy: whoever still holds the old one may write in it.
     const kept = JSON.parse(JSON.stringify(part)) as DeletedPart

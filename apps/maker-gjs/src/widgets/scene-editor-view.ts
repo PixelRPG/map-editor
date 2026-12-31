@@ -772,6 +772,16 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /**
+   * Whoever is here takes the tools into a run that goes on for their friends, or puts
+   * them away and plays again. `isRunOn` is `false` when the run ended while they built:
+   * {@link setPlaying} says that itself.
+   */
+  setBuilding(isBuilding: boolean, isRunOn: boolean): void {
+    this._editor.setBuiltInRun(isBuilding)
+    if (isRunOn) this.setPlaying(!isBuilding)
+  }
+
+  /**
    * Mirror an engine-side layer-flag change (the `LAYER_FLAG_CHANGED`
    * event — fired for local toggles, undo/redo AND inbound peer ops)
    * into this view's `_layers` cache + the Layers page's eye/padlock

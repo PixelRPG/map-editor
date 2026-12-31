@@ -18,6 +18,7 @@ import {
   presentWayBackDialog,
 } from '@pixelrpg/gjs'
 
+import { drawFigure } from '../services/draw-figure.ts'
 import { drawPicture } from '../services/draw-picture.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import type { GuestStage } from '../services/run-guest.ts'
@@ -480,6 +481,9 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
       'where to draw',
       () => void askWhere(window, { picture: lantern, ground: null, why: 'This picture is in the game 915 times.' }),
     )
+    await open('draw a figure', () => {
+      void drawFigure(parts._projectStore, window, { spriteSetId: 'people-child', name: 'Child' })
+    })
     await open('draw a hat', () => {
       const pictures = ['Front', 'Side', 'Back'].map((name) => ({ name }))
       void drawPicture(parts._projectStore, window, () => {}, { name: 'Child', pictures, keep: async () => null })

@@ -7,7 +7,9 @@
  *
  * The guest has a hero of their own: they answer Granny, go through a door,
  * close the game for ten seconds and come back, search, and buy something with
- * the coins of the mayor, while the leader walks about and does the rest. The
+ * the coins of the mayor, while the leader walks about and does the rest. Once they
+ * are together again the leader takes the tools into the run: the guest walks on,
+ * and what is painted and its undo are on their screen. The
  * two screens have to be the same whenever both stand. Then both walk about at
  * random for as long as `--stroll` says, and it tells how often the guest's hero
  * was put right. `--short` leaves out the search and ends when the guest has come back. `--late` is for there and back, on top of what this machine takes.
@@ -140,6 +142,46 @@ const byFinger = (device, hand) => {
 }
 
 /** Where every hero stands on that device, in pixels. */
+/** `mapMark` of the map on the screen: the same number wherever that map is the same. */
+const MARK = `pixelrpg.loader.markOf(pixelrpg.excalibur.currentScene.mapResource.mapData.id)`
+/** Takes the first tile of the first layer off the open map, as a stroke of the eraser does. */
+const ERASE = `(() => {
+  const [layer] = pixelrpg.excalibur.currentScene.mapResource.mapData.layers
+  const { x, y } = layer.sprites[0]
+  return pixelrpg.paintTileAt(layer.id, x, y, 0)
+})()`
+/** How many heroes are on the map that is shown. */
+const HEROES_SHOWN = `pixelrpg.excalibur.currentScene.actors.filter((actor) =>
+  actor.name === 'player' && actor.getComponents().some((part) => typeof part.playerId === 'string')).length`
+
+/**
+ * The leader builds while the guest plays on: both are on one map and stand. The guest
+ * walks while the leader has the tools, a stroke and its undo are on both screens, and
+ * the hero of the leader is back where it was.
+ */
+async function buildMeanwhile({ leader, guest }, asGuest, home) {
+  const [before, theirs] = await Promise.all([leader.evaluate(MARK), guest.evaluate(MARK)])
+  if (before !== theirs) throw new Error('The two have other maps before anything is built')
+  const { playerTile: stood } = await look(leader)
+  if (!(await leader.evaluate(`(pixelrpg.buildInRun(true), pixelrpg.areToolsHere() && pixelrpg.isWorldAlive())`)))
+    throw new Error('The leader did not get the tools in the run')
+  await sees(guest, 'the map without the hero of the leader', `${HEROES_SHOWN} === 1`)
+  if (!(await leader.evaluate(ERASE))) throw new Error('The stroke of the leader was not done')
+  const painted = await leader.evaluate(MARK)
+  if (painted === before) throw new Error('The stroke of the leader changed nothing')
+  await sees(guest, 'the stroke of the leader', `${MARK} === ${JSON.stringify(painted)}`)
+  await asGuest.walkOnto(home[0] + 2, home[1])
+  await leader.evaluate('pixelrpg.undo()')
+  await sees(guest, 'the undo of the leader', `${MARK} === ${JSON.stringify(before)}`)
+  await leader.evaluate('(pixelrpg.buildInRun(false), true)')
+  await until(
+    leader,
+    'the hero of the leader',
+    ({ playerTile }) => playerTile?.x === stood.x && playerTile?.y === stood.y,
+  )
+  await sees(guest, 'the hero of the leader', `${HEROES_SHOWN} === 2`)
+}
+
 const HEROES = `(() => {
   const heroes = {}
   for (const [id, course] of Object.entries(globalThis.courses)) heroes[id] = course.at(-1)
@@ -343,6 +385,10 @@ async function play({ kinds, url, relay, peer, folder, weather, strollMs, isShor
   await settleBoth()
   await same('together again')
   await picture('back')
+  await buildMeanwhile(both, asGuest, HOMES[isShort ? 'garden' : 'village'])
+  await settleBoth()
+  await same('after the leader built')
+  say('the leader built, and the guest played on')
   if (isShort) return
 
   for (const place of ['p-carrot-tree', 'carrot-barrel']) await guestDoes(() => asGuest.talk(place))

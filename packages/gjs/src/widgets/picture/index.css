@@ -27,16 +27,21 @@
   }
 }
 
-.drawing-pictures {
+.drawing-papers {
   margin: 0 8px 8px;
-
-  & > toggle {
-    padding: 0 6px;
-  }
 }
 
-.drawing-side .drawing-pictures {
+.drawing-side .drawing-papers {
   margin: 0;
+}
+
+.drawing-pictures > toggle {
+  padding: 0 6px;
+}
+
+/* Seven of them on a phone: a figure whose right side is no mirrored left. */
+.drawing-pictures.alone > toggle {
+  padding: 0 3px;
 }
 
 .drawing-hint {

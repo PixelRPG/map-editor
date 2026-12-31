@@ -56,6 +56,7 @@ import collabIdentitySuite from './services/collab-identity.gjs.spec.js'
 import starterNamesSuite from './services/starter-names.probe.spec.js'
 import ownCopySuite from './services/own-copy.gjs.spec.js'
 import pieceWordsSuite from './services/piece-words.gjs.spec.js'
+import buildingInRunSuite from './services/building-in-run.gjs.spec.js'
 import leftOverFilesSuite from './services/left-over-files.gjs.spec.js'
 import deletedPartsDiskSuite from './services/deleted-parts.disk.gjs.spec.js'
 import earlierDaysSuite from './services/earlier-days.gjs.spec.js'
@@ -266,6 +267,7 @@ const PARTS = {
     starterNamesSuite,
     ownCopySuite,
     pieceWordsSuite,
+    buildingInRunSuite,
     leftOverFilesSuite,
     deletedPartsDiskSuite,
     earlierDaysSuite,
