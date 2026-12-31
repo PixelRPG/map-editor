@@ -116,6 +116,8 @@ export class ObjectsView extends Adw.Bin {
   openItems: () => void = () => {}
   /** Set by the controller: the picture that fits the name of an item. */
   pictureForName: NewThingOptions['pictureForName']
+  /** Set by the controller: the page to draw a new thing on. */
+  drawOwnLook: NewThingOptions['drawOwnLook']
   /** The sheet the hero wears. */
   heroLook: () => string | null = () => null
   private _templates: readonly OfferedTemplate[] = ENTITY_TEMPLATES
@@ -712,6 +714,7 @@ export class ObjectsView extends Adw.Bin {
         pictureSheet: this._refOptions?.pictureSheet,
         pictures: this._refOptions,
         pictureForName: this.pictureForName,
+        drawOwnLook: this.drawOwnLook,
         items: this._items,
         switches: this._switches,
         freeKey: this._freeKey,

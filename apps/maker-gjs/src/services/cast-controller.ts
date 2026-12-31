@@ -26,7 +26,8 @@ import {
   retimeAnimation,
 } from './cast-controller-animations.ts'
 import { DEFAULT_SPEED_TILES_PER_SEC } from './cast-view-model.ts'
-import { drawNewFigure, forgetNewFigure } from './draw-new-figure.ts'
+import { drawNewFigure } from './draw-new-look.ts'
+import { bringOwnLook } from './own-look.ts'
 import { figureStep, stepNow, takeStepBack } from './figure-pictures.ts'
 import { newFigure } from './new-figure.ts'
 import type { ThingPicture } from './new-thing.ts'
@@ -410,15 +411,8 @@ export class CastController {
   }
 
   /** The picture a new figure stands on; `null` when it could not be brought. */
-  private async _lookOf({ look, name, ownPicture, isDrawn }: NewFigureAnswers): Promise<ThingPicture | null> {
-    if (ownPicture) {
-      const added = await this.store.importSpriteSet(
-        isDrawn ? { ...ownPicture, data: { ...ownPicture.data, name } } : ownPicture,
-        { quiet: true },
-      )
-      if (added && isDrawn) forgetNewFigure(this.store)
-      return added && { spriteSetId: added.id, ids: [firstSpriteId(ownPicture.data)] }
-    }
+  private async _lookOf({ look, name, ownLook }: NewFigureAnswers): Promise<ThingPicture | null> {
+    if (ownLook) return (await bringOwnLook(this.store, ownLook, name))?.picture ?? null
     const set = look ? this.store.resource?.spriteSets.get(look) : undefined
     if (look && set) return { spriteSetId: look, ids: [set.data ? firstSpriteId(set.data) : 0] }
     const entry = loadStarterPacks().find(({ pack }) => pack.id === look)

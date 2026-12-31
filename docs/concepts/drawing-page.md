@@ -264,15 +264,22 @@ on one of them in between, whose pixels stay. For the friends it is one op for e
 
 ## A new figure
 
-"Draw it yourself" stands beside "Own picture…" in the window "New character" (`draw-new-figure.ts`). The page opens over
-the window, "Done" leads back with the drawing as the look, and "Create" makes the figure and its sheet.
+"Draw it yourself" stands beside "Own picture…" in the windows "New character" and "New thing" (`draw-new-look.ts`). The
+page opens over the window, "Done" leads back with the drawing as the look, and "Create" brings it into the game
+(`own-look.ts`): a figure gets a sheet with its name, the picture of a thing goes to the other drawings. Until then nothing
+is in the game. An Undo of the new thing takes the drawing out again and back onto the page, unless something else shows
+it by now. Whoever walks is drawn as a figure in both windows, everything else as one tile. Something to pick up has a row
+for its picture, and the page is there.
+
+For a figure:
 
 - **The paper is empty, and the look that is picked lies faintly on it** (`PaperStart.guide`), from the same side. It gives
   the size and shows where head and feet go. In the small pictures it is only while
   nothing is drawn there, or nobody could tell the sides apart on a phone; it is never in the game. A copy would only be
   recoloured; whoever wants that has the pencil on a figure that is there.
 - **Each stroke is kept beside the game** (`figure-draft.ts`), as one file for all pictures, until the figure is made. One
-  for a game, whoever it will be. It keeps its size, also when another look is picked the next time.
+  for a game, whoever it will be, and one for each kind of thing. It keeps its size and how tall it is in the game
+  (`worldHeight`, in a note beside the picture), also when another look is picked the next time.
 - **Each picture has an Undo of its own.** Whoever empties a step gets the one that is made for them again.
 
 Somebody draws a figure standing, from the front, the side and the back, and one of these is enough. `figurePictures`

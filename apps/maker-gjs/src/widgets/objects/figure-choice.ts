@@ -8,6 +8,7 @@ import { pixelsOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 import { gettext as _ } from 'gettext'
 
 import { standingCell } from '../../services/clothes-drawing.ts'
+import type { OwnLook } from '../../services/own-look.ts'
 import { choiceButton, ChoiceRows } from '../choice-rows.ts'
 
 /** One look to choose, `label` as it is read on screen. */
@@ -21,11 +22,11 @@ export interface FigureCard {
 /** Lets the person choose a picture file; answers when there is one. */
 export type AskOwnPicture = (parent: Gtk.Widget, onChosen: (picture: SpriteSetImportResult) => void) => void
 
-/** Lets the person draw a figure with `look` faintly below; answers when they are done, `null` when nothing is drawn. */
+/** Lets the person draw with `look` faintly below; answers when they are done, `null` when nothing is drawn. */
 export type DrawOwnLook = (
   parent: Gtk.Widget,
   look: string | undefined,
-  onDrawn: (picture: SpriteSetImportResult | null) => void,
+  onDrawn: (look: OwnLook | null) => void,
 ) => void
 
 /** The ways to a look that is not among the figures. */
@@ -44,11 +45,7 @@ const PICTURE_PX = 48
 export class FigureChoiceGroup extends Adw.PreferencesGroup {
   private readonly _rows: ChoiceRows
   private readonly _buttons = new Map<string, Gtk.ToggleButton>()
-  private _own: {
-    readonly button: Gtk.ToggleButton
-    readonly picture: SpriteSetImportResult
-    readonly isDrawn: boolean
-  } | null = null
+  private _own: { readonly button: Gtk.ToggleButton; readonly look: OwnLook } | null = null
   /** The figure that was picked when somebody went to draw. */
   private _lookBefore: string | undefined
 
@@ -82,19 +79,19 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
     content.append(label)
     const button = new Gtk.ToggleButton({ child: content, group, visible: false, marginTop })
     const ask = new Gtk.Button({ label: _('Own picture…'), hexpand: true })
-    const take = (picture: SpriteSetImportResult, isDrawn: boolean) => {
-      this._own = { button, picture, isDrawn }
-      image.set_from_paintable(pictureOfImport(picture))
+    const take = (look: OwnLook) => {
+      const isDrawn = look.drawing !== undefined
+      this._own = { button, look }
+      image.set_from_paintable(pictureOfImport(look.sheet))
       // Translators: on the button of a picture somebody drew in the app just now.
       label.set_label(isDrawn ? _('Own drawing') : _('Own picture'))
       button.set_visible(true)
       button.set_active(true)
       ask.set_label(isDrawn ? _('Own picture…') : _('Another picture…'))
     }
-    signalsOf(ask).connect(ask, 'clicked', () => askOwn(this, (picture) => take(picture, false)))
+    signalsOf(ask).connect(ask, 'clicked', () => askOwn(this, (sheet) => take({ sheet })))
     const ways = new Adw.WrapBox({ childSpacing: 12, lineSpacing: 12, marginTop, justify: Adw.JustifyMode.FILL })
-    if (drawOwn)
-      ways.append(this._drawButton(drawOwn, (picture) => (picture ? take(picture, true) : this._dropDrawn())))
+    if (drawOwn) ways.append(this._drawButton(drawOwn, (look) => (look ? take(look) : this._dropDrawn())))
     ways.append(ask)
     this.add(button)
     this.add(ways)
@@ -111,7 +108,7 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
 
   /** They wiped all of it again. */
   private _dropDrawn(): void {
-    if (!this._own?.isDrawn) return
+    if (!this._own?.look.drawing) return
     const { button } = this._own
     const wasPicked = button.get_active()
     this._own = null
@@ -127,14 +124,9 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
     this._rows.bringIntoSight(button)
   }
 
-  /** The picture of their own the person brought, while it is the pick on screen. */
-  getOwnPicture(): SpriteSetImportResult | undefined {
-    return this._own?.button.get_active() ? this._own.picture : undefined
-  }
-
-  /** Whether {@link getOwnPicture} is one they drew here. */
-  get isOwnDrawn(): boolean {
-    return this._own?.isDrawn ?? false
+  /** The picture of their own the person brought or drew, while it is the pick on screen. */
+  getOwnLook(): OwnLook | undefined {
+    return this._own?.button.get_active() ? this._own.look : undefined
   }
 
   /** Another picture was picked elsewhere; the one of their own stays there to be taken again. */

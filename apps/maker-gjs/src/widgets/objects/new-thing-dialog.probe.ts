@@ -373,8 +373,8 @@ export function newThingWithOwnPicture(templateId: string, figures: readonly str
   if (back) (page && find(page, (w) => w instanceof Gtk.ToggleButton))?.set_active(true)
   press('Create')
   window.destroy()
-  const { figure, ownPicture } = (answers ?? {}) as NewThingAnswers
-  return { isAsked, figure, isOwn: ownPicture === picture }
+  const { figure, ownLook } = (answers ?? {}) as NewThingAnswers
+  return { isAsked, figure, isOwn: ownLook?.sheet === picture }
 }
 
 /** Open the card for a thing to pick up and choose `item`, with or without a name typed before; what comes out. */
