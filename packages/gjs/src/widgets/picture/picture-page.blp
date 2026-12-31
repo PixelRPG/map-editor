@@ -416,7 +416,16 @@ template $PixelRpgPicturePage : Adw.Bin {
         }
 
         [game]
-        $PixelRpgInGameView in_game {}
+        Gtk.Overlay {
+          halign: center;
+          valign: center;
+
+          child: $PixelRpgInGameView in_game {};
+
+          // A figure walks there; a tap lets it stand.
+          [overlay]
+          $PixelRpgWalkButton walk_button {}
+        }
 
         [tools]
         Gtk.Box tools {

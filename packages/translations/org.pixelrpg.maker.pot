@@ -5852,6 +5852,9 @@ msgstr ""
 msgid "Pause a run or go on"
 msgstr ""
 
+msgid "Pause the walk"
+msgstr ""
+
 msgid "Pause — show idle pose for the active direction"
 msgstr ""
 
@@ -6110,6 +6113,9 @@ msgstr ""
 #. Translators: the title of an action that plays a scene; %1$s is its name.
 #, javascript-format
 msgid "Play the scene “%1$s”"
+msgstr ""
+
+msgid "Play the walk"
 msgstr ""
 
 msgid "Player 1 walks, the others stand still."

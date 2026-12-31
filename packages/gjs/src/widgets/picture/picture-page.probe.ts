@@ -3,12 +3,15 @@
 import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
+import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
 import { type Area, colourAt, type Picture, type PictureInGame, rampsOf, withChange } from '@pixelrpg/drawing'
 import { until } from '@pixelrpg/engine/until'
 
-import { pixelsOf } from '../cast/drawing-picture.ts'
+import { pixelsOf, textureOf } from '../cast/drawing-picture.ts'
+import type { GameAround } from './in-game-view.ts'
 import { type PaperStart, PicturePage } from './picture-page.ts'
+import type { PicturePart } from './picture-part.ts'
 
 const RAMPS = rampsOf(new Map())
 export const SIZE = 5
@@ -27,6 +30,10 @@ interface CanvasInternals {
   readonly _lens: { isShown: boolean }
   readonly _below: Gdk.Texture | null
 }
+interface ViewInternals extends Gtk.Widget {
+  _moment: { part: PicturePart; isMirrored: boolean } | null
+  _sign: string | null
+}
 interface PageInternals {
   _onKey(key: number, held: Gdk.ModifierType): boolean
   _colour: string
@@ -37,6 +44,8 @@ interface PageInternals {
   _hint: Gtk.Label
   _part_buttons: Gtk.Widget
   _mirror_button: Gtk.ToggleButton
+  _walk_button: Gtk.Button
+  _in_game: ViewInternals
   _picture_row: Gtk.Widget & Record<'_sides' | '_steps', Gtk.Widget & { _group: Adw.ToggleGroup }>
 }
 
@@ -94,13 +103,22 @@ export const SIZES: readonly PaperStart[] = [
 ].map((tiles) => ({ name: `${tiles.columns} × ${tiles.rows}`, tiles }))
 
 /** The page with a small square picture, or several, in a window, and hands for it. */
-export function openPage(size = SIZE, papers: readonly PaperStart[] = [{}], [width, height] = [360, 640]) {
+export function openPage(
+  size = SIZE,
+  papers: readonly PaperStart[] = [{}],
+  [width, height] = [360, 640],
+  hero: GameAround['hero'] = null,
+  isMoving = true,
+) {
   Adw.init()
+  const settings = Gtk.Settings.get_default()
+  const wasMoving = settings?.gtkEnableAnimations ?? true
+  settings?.set_property('gtk-enable-animations', isMoving)
   const page = new PicturePage({
     size: { width: size, height: size },
     papers,
     ramps: RAMPS,
-    around: { tile: { width: 16, height: 16 }, ground: null, hero: null },
+    around: { tile: { width: 16, height: 16 }, ground: null, hero },
   })
   const window = new Adw.Window({ content: page, defaultWidth: width, defaultHeight: height })
   window.present()
@@ -275,9 +293,61 @@ export function openPage(size = SIZE, papers: readonly PaperStart[] = [{}], [wid
     /** The colour that lies faintly below the first pixel of the canvas. */
     below: () => canvas._below && colourAt(pixelsOf(canvas._below), 0, 0),
     drawn: () => drawn,
-    close: () => window.destroy(),
+    /** The view of the game: which picture of the walk is there, by the red of its first pixel. */
+    walk: () => {
+      const { _moment: moment, _sign: sign } = inside._in_game
+      const red = moment && pixelsOf(moment.part.texture).data[0]
+      const button = inside._walk_button
+      const name = button.get_visible() ? button.get_tooltip_text() : null
+      return { red, isMirrored: moment?.isMirrored ?? null, sign, name }
+    },
+    tapWalk: () => inside._walk_button.emit('clicked'),
+    pointAtWalk: (isAt: boolean) => {
+      if (isAt) inside._walk_button.set_state_flags(Gtk.StateFlags.PRELIGHT, false)
+      else inside._walk_button.unset_state_flags(Gtk.StateFlags.PRELIGHT)
+    },
+    /** From where to where something of each of these reds is in the view of the game, once it is drawn. */
+    columns: async <T extends Readonly<Record<string, number>>>(colours: T) => {
+      const view = inside._in_game
+      await until(() => view.get_width() > 0)
+      await nextFrames(page)
+      const picture = pictureOfWidget(view)
+      const names = Object.keys(colours)
+      const at = Object.fromEntries(names.map((name) => [name, columnsOf(picture, colours[name])]))
+      return { ...at, width: picture.width } as { [name in keyof T]: [number, number] } & { width: number }
+    },
+    close: () => {
+      window.destroy()
+      settings?.set_property('gtk-enable-animations', wasMoving)
+    },
   }
 }
+
+function pictureOfWidget(widget: Gtk.Widget): Picture {
+  const [width, height] = [widget.get_width(), widget.get_height()]
+  const snapshot = new Gtk.Snapshot()
+  new Gtk.WidgetPaintable({ widget }).snapshot(snapshot, width, height)
+  const node = snapshot.to_node()
+  const renderer = widget.get_native()?.get_renderer()
+  if (!node || !renderer) throw new Error('nothing to see')
+  return pixelsOf(renderer.render_texture(node, new Graphene.Rect().init(0, 0, width, height)))
+}
+
+/** The first and the last column with a pixel of this red. */
+function columnsOf({ data, width, height, stride = width * 4 }: Picture, red: number): [number, number] {
+  const found: number[] = []
+  for (let x = 0; x < width; x++) {
+    for (let y = 0; y < height; y++) if (data[y * stride + x * 4] === red) found.push(x)
+  }
+  return [found[0] ?? -1, found[found.length - 1] ?? -1]
+}
+
+/** Somebody of one colour. */
+export const heroOf = (red: number): GameAround['hero'] => ({
+  texture: textureOf(plain(16, red)),
+  area: { x: 0, y: 0, width: 16, height: 16 },
+  height: 16,
+})
 
 function pressable(root: Gtk.Widget): Gtk.Button[] {
   const found: Gtk.Button[] = []

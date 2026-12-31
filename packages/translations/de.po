@@ -5853,6 +5853,9 @@ msgstr "Pause"
 msgid "Pause a run or go on"
 msgstr "Spiel anhalten oder weiterspielen"
 
+msgid "Pause the walk"
+msgstr "Gehen anhalten"
+
 msgid "Pause — show idle pose for the active direction"
 msgstr "Pause — Ruhepose für die aktive Richtung zeigen"
 
@@ -6112,6 +6115,9 @@ msgstr "Klang abspielen: %1$s"
 #, javascript-format
 msgid "Play the scene “%1$s”"
 msgstr "Szene „%1$s“ spielen"
+
+msgid "Play the walk"
+msgstr "Gehen abspielen"
 
 msgid "Player 1 walks, the others stand still."
 msgstr "Nummer 1 läuft, die anderen bleiben stehen."

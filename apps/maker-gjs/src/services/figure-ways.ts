@@ -22,7 +22,11 @@ export interface FigurePicture {
 export interface FigureWay {
   readonly side: FigureSide
   readonly pictures: readonly FigurePicture[]
+  /** How it walks there, with every step the game shows; empty for one that only stands. */
+  readonly walk: readonly FigureFrame[]
 }
+
+export type FigureFrame = Pick<AnimationFrame, 'spriteId' | 'mirrored' | 'duration'>
 
 type Facing = 'down' | 'left' | 'right' | 'up'
 type Frame = Pick<AnimationFrame, 'spriteId' | 'mirrored'>
@@ -62,7 +66,9 @@ export function figureWays(
       steps.push(spriteId)
     }
     const stand = { spriteId: standing.spriteId, along: found(standing, allBut(animations, facing, standing), read) }
-    return [{ side, pictures: [stand, ...steps.map((id) => stepOf(animations, facing, id, read))] }]
+    const walk = framesOf(animations, `walk-${facing}`).filter(({ spriteId }) => read(spriteId))
+    const pictures = [stand, ...steps.map((id) => stepOf(animations, facing, id, read))]
+    return [{ side, pictures, walk: walk.length > 1 ? walk : [] }]
   }
   const side = sideFacing(animations)
   const isOwnRight = side === 'left' && !isMirror(animations, read)
@@ -74,7 +80,7 @@ export function figureWays(
   ]
 }
 
-const framesOf = (animations: readonly CharacterAnimation[], role: string): readonly Frame[] =>
+const framesOf = (animations: readonly CharacterAnimation[], role: string): readonly FigureFrame[] =>
   animations.find(({ id }) => id === role)?.frames ?? []
 
 const standingOf = (animations: readonly CharacterAnimation[], facing: Facing): Frame | undefined =>

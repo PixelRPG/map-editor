@@ -15,7 +15,7 @@ export default async () => {
       await it.skip('needs GJS + a display: the page to draw a picture on')
       return
     }
-    const { figureOf, inGame, lieIn, openPage, plain, SIDES, SIZE, SIZES, usual } = await import(
+    const { figureOf, heroOf, inGame, lieIn, openPage, plain, SIDES, SIZE, SIZES, usual } = await import(
       './picture-page.probe.ts'
     )
 
@@ -456,6 +456,75 @@ export default async () => {
       page.keys('Page_Down')
       expect(page.below()).toBe(red(10))
       page.close()
+    })
+
+    /** A figure whose steps are of these reds, the other foot turned round. */
+    const walkOf = (reds: readonly number[]) => () =>
+      reds.map((red, at) => ({ picture: plain(16, red), ms: 40, isMirrored: at === 2 }))
+
+    await it('lets a figure walk in the game, new after each stroke, and stops it at a tap', async () => {
+      const reds = [100, 110, 120]
+      const walk = walkOf(reds)
+      const page = openPage(16, [
+        ...figureOf('Front').map((paper) => ({ ...paper, walk })),
+        { name: 'Back', step: 'Stand', start: plain(16, 7) },
+      ])
+      const seen: string[] = []
+      const goesBy = (red: number) => until(() => page.walk().red === red)
+      for (const red of [100, 110, 120, 100]) {
+        await goesBy(red)
+        seen.push(`${page.walk().red}${page.walk().isMirrored ? ' turned' : ''}`)
+      }
+      expect(seen).toStrictEqual(['100', '110', '120 turned', '100'])
+      expect([page.walk().sign, page.walk().name]).toStrictEqual([null, 'Pause the walk'])
+      page.pointAtWalk(true)
+      expect(page.walk().sign).toBe('media-playback-pause-symbolic')
+      page.pointAtWalk(false)
+      expect(page.walk().sign).toBe(null)
+
+      reds[1] = 200
+      page.finger.down(0, 0)
+      page.finger.up()
+      await goesBy(200)
+      expect(page.walk().red).toBe(200)
+
+      // Then the picture one draws on stands there.
+      page.tapWalk()
+      const still = { red: null, isMirrored: null, sign: 'media-playback-start-symbolic', name: 'Play the walk' }
+      expect(page.walk()).toStrictEqual(still)
+      page.keys('Page_Down')
+      expect(page.walk()).toStrictEqual(still)
+      page.tapWalk()
+      expect([page.walk().red !== null, page.walk().sign]).toStrictEqual([true, null])
+      // From behind it only stands.
+      page.press('side', 1)
+      expect(page.walk()).toStrictEqual({ red: null, isMirrored: null, sign: null, name: null })
+      page.close()
+    })
+
+    await it('lets a figure stand for whoever wants less motion, until they tap', async () => {
+      const page = openPage(16, [{ ...figureOf('Front')[0], walk: walkOf([100, 110]) }], undefined, null, false)
+      expect([page.walk().red, page.walk().sign]).toStrictEqual([null, 'media-playback-start-symbolic'])
+      page.tapWalk()
+      expect([page.walk().red, page.walk().sign]).toStrictEqual([100, null])
+      page.close()
+    })
+
+    await it('gives a figure that is alone the middle, and the sign never lies on somebody', async () => {
+      // The icon and its circle are drawn over the meadow: white there is nowhere else.
+      const reds = { figure: 200, hero: 30, sign: 255 }
+      for (const size of [16, 32]) {
+        for (const hero of [null, heroOf(reds.hero)]) {
+          const start = plain(size, reds.figure)
+          const page = openPage(size, [{ start, walk: walkOf([100, 110]) }], undefined, hero)
+          page.tapWalk()
+          const { width, figure, hero: other, sign } = await page.columns(reds)
+          if (!hero) expect(Math.abs(figure[0] - (width - 1 - figure[1])) <= 1).toBe(true)
+          const isFree = sign[0] - 4 > figure[1] && sign[1] + 4 < (hero ? other[0] : width)
+          expect([size, !!hero, isFree || [width, figure, other, sign]]).toStrictEqual([size, !!hero, true])
+          page.close()
+        }
+      }
     })
 
     await it('says one line about a stroke until the next one', async () => {

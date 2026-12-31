@@ -252,6 +252,7 @@ export default async () => {
         async () => {
           expect(await probe.drawOnFigure()).toStrictEqual({
             inSteps: [RED, RED, RED],
+            isWalkingWithIt: [true, true],
             quiet: null,
             top: [RED],
             said: 'The steps have no room up there.',

@@ -242,6 +242,11 @@ The pencil on the picture of a figure in the Library opens it (`draw-figure.ts`)
 - **Everybody with that look changes**, and "Seen on: …" below the name says who, if there are several.
 - **A stroke in the top row stays on the standing picture**, where a step has no room for it. One line says so, once
   each time the page is opened.
+- **The walk plays in the view of the game** (`walk-button.ts`), with every step the game shows, and new after each
+  stroke: the pictures are read when the next one is due. A tap lets the figure stand, and then it is the picture one
+  draws on. With animations switched off in the system it stands until somebody taps.
+- **No sign lies on a figure.** A walk that plays has none, unless somebody points at it or comes with the keys; one that
+  stands has the sign to play beside it. Whoever is alone there, as the hero is, has the middle.
 - Words stand beside the small pictures only on a desk with room for them; a screen reader says them everywhere.
 
 Nobody draws twelve pictures. What somebody draws on the standing one goes along into its steps, and from the side
@@ -278,7 +283,7 @@ small that each of its pixels is a decision.
 | Clothes for a figure, from the front, the side and the back | **landed** |
 | What is drawn on a standing figure goes along into its steps (`goes-along.ts`, `FigurePlace`) | **landed** |
 | A figure that is there: its sides and steps, the step before shown pale | **landed** |
-| The walk plays beside it | planned |
+| The walk plays beside it, with a pause | **landed** |
 | A new figure drawn by hand | planned |
 | Friends at one picture: their cursor and their strokes as they grow | planned |
 | The assistant proposes beside the picture, and nothing of a person's changes without their yes; earlier versions | planned |

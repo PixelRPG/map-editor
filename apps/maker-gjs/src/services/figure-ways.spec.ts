@@ -72,6 +72,15 @@ export default async () => {
       expect(words(down)).toStrictEqual([[FigureSide.Front, '3: 4', '4:']])
     })
 
+    await it('come with the walk as the game shows it, with further steps and the turned foot', async () => {
+      const shown = (animations: readonly CharacterAnimation[]) =>
+        waysOf(animations).map(({ walk }) => walk.map((one) => `${one.spriteId}${one.mirrored ? 'm' : ''}`).join(' '))
+      expect(shown(ANIMATIONS)).toStrictEqual(['4 3 5 3', '7 6 8 6', '1 0 2 0'])
+      const long = [...frames(4, 3, 5, 9), { ...frames(4)[0], mirrored: true }, ...frames(99)]
+      expect(shown([walk('down', 3)[0], { id: 'walk-down', frames: long }])).toStrictEqual(['4 3 5 9 4m'])
+      expect(shown([walk('down', 3)[0], { id: 'walk-down', frames: frames(3) }])).toStrictEqual([''])
+    })
+
     await it('are one alone for a figure that looks the same from everywhere', async () => {
       const same = ['up', 'down', 'left', 'right'].map((way) => ({ id: `idle-${way}`, frames: frames(3) }))
       expect(words(same)).toStrictEqual([[FigureSide.Front, '3:']])
