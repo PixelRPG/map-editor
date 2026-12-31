@@ -1,0 +1,114 @@
+/** The Checkup of the maker, as an assistant reads it. GJS only: the words come from gettext. */
+import GLib from '@girs/glib-2.0'
+import type { ComponentData, GameProjectData, MapData } from '@pixelrpg/engine'
+import { describe, expect, it, on } from '@gjsify/unit'
+
+import type { CheckupLink } from '../services/game-checkup.model.ts'
+import { FolderDigest } from '../services/folder-digest.ts'
+import { benchAt, harvestCopy } from './bench.fixture.ts'
+import { checkWords } from './check-words.ts'
+import { callTool } from './tool-list.ts'
+
+const PATIENT = { timeout: 30_000 }
+
+const readJson = (path: string) => JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1]))
+
+/** A copy of the harvest after `spoil`, and what `check` says of it. */
+async function checked(spoil: (game: GameProjectData, village: MapData) => void) {
+  const folder = harvestCopy()
+  const [gamePath, villagePath] = [`${folder}/game-project.json`, `${folder}/maps/village.json`]
+  const [game, village]: [GameProjectData, MapData] = [readJson(gamePath), readJson(villagePath)]
+  spoil(game, village)
+  GLib.file_set_contents(gamePath, JSON.stringify(game))
+  GLib.file_set_contents(villagePath, JSON.stringify(village))
+  const before = new FolderDigest().of(folder)
+  const { text, pictures } = await callTool(await benchAt(folder, 'full'), 'check', {})
+  return { text, pictures, isUntouched: new FolderDigest().of(folder) === before }
+}
+
+const partOfThing = (components: readonly ComponentData[] | undefined, type: string) =>
+  components?.find((one) => one.type === type) ?? {}
+
+export default async () => {
+  await on('Gjs', async () => {
+    await describe('check', async () => {
+      await it(
+        'finds nothing in a game that is done',
+        async () => {
+          const { text, pictures, isUntouched } = await checked(() => {})
+          expect(text).toBe(
+            'The Checkup of harvest (Runaway Harvest): 0 wrong, 0 maybe wrong. Places are map column,row.\n' +
+              '- Ready to play. Everything a game needs is here.',
+          )
+          expect(pictures).toBe(undefined)
+          expect(isUntouched).toBe(true)
+        },
+        PATIENT,
+      )
+
+      await it(
+        'says that nobody gets to the end, what is in the way and where',
+        async () => {
+          const { text } = await checked((_game, village) => {
+            village.objectPlacements = village.objectPlacements?.filter(({ id }) => id !== 'p-to-forest')
+          })
+          expect(text).toContain(': 1 wrong, ')
+          expect(text).toContain(
+            '\nWRONG, the game does not work there:\n' +
+              '- Nobody can finish the game. “The feast begins” waits until the game remembers “The small King comes to the feast”. ' +
+              'But the hero cannot get to where that happens. Look at: The feast begins, village 27,15; The small King, hall 9,4.\n',
+          )
+          expect(text).toContain('; Glasshouse, map glasshouse; ')
+        },
+        PATIENT,
+      )
+
+      await it(
+        'tells what is wrong before what is only maybe so, and what nobody uses by its id',
+        async () => {
+          const { text } = await checked((game, village) => {
+            game.items?.push({ ...game.items[0], id: 'pebble', name: { en: 'Little stone' } })
+            const door = village.objectPlacements?.find(({ id }) => id === 'p-inn-door')
+            Object.assign(partOfThing(door?.inline?.components, 'teleport'), { targetMapId: 'cloud-castle' })
+          })
+          const order = [
+            '“Inn door” goes nowhere. On Village square. Give it a map to lead to. Look at: village 14,9.',
+            '\nMAYBE wrong, unless it is meant so:\n',
+            '- Nothing leads to The inn. No door goes there, so the hero cannot reach it. Look at: map inn.',
+            '\nNOT DONE YET or not used, and no fault:\n',
+            '- 1 item is not used: pebble (Little stone).',
+          ].map((words) => text.indexOf(words))
+          expect(order.includes(-1)).toBe(false)
+          expect(order).toStrictEqual([...order].sort((a, b) => a - b))
+          expect(text).toContain('Deutsch: 1 text is missing.')
+        },
+        PATIENT,
+      )
+
+      await it('names everybody a row is about, with the place of each', async () => {
+        const at = (ownerName: string, link: CheckupLink | null) =>
+          ({ ownerKind: 'thing', ownerName, mapName: null, link }) as const
+        const places = [
+          at('Pea', { action: 'win.open-character', target: 'pea' }),
+          at('', { action: 'win.focus-placement', target: ['attic', 'gone'] }),
+          at('Somebody', null),
+        ]
+        const fact = { kind: 'more-doors', count: 3 } as const
+        const facts = { data: { id: 'g', name: 'G', maps: [] } as unknown as GameProjectData, maps: [] }
+        expect(checkWords(facts, [{ id: 'more-doors', fact, severity: 'problem', link: null, places }])).toContain(
+          ' Look at: Pea, pea in the library; a door, attic; Somebody.',
+        )
+      })
+
+      await it(
+        'refuses a field it does not have',
+        async () => {
+          const { text, isRefused } = await callTool(await benchAt(harvestCopy()), 'check', { map: 'village' })
+          expect(isRefused).toBe(true)
+          expect(text).toContain('There is no "map". It takes no fields.')
+        },
+        PATIENT,
+      )
+    })
+  })
+}

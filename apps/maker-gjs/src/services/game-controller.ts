@@ -1,23 +1,16 @@
 import { renameFlag } from './flags-edit.ts'
 import {
-  countGroundHoles,
   DEFAULT_ROLE_SOUNDS,
   EDITOR_CONSTANTS,
   effectiveLanguages,
-  findArrivals,
   GAME_UI,
-  hasTextIn,
   heroOfPlayer,
-  localeLabel,
   type GameProjectData,
   type MapData,
   playersOf,
   textLanguages,
   type UiSkin,
-  missingTextCount,
   resolveText,
-  unreadEntriesOf,
-  unreadNameOf,
   resolveTitle,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
@@ -33,10 +26,10 @@ import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import type { HeroOption, StartMapOption } from '../widgets/game/game-dialogs.ts'
 import { pictureOf } from '../widgets/objects/object-gallery.ts'
 import type { TitleModel, TitlePictureChoice } from '../widgets/game/title-picture-row.ts'
-import type { GameView, GameViewModel, LanguageRow } from '../widgets/game-view.ts'
+import type { GameView, GameViewModel } from '../widgets/game-view.ts'
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
-import { arrivalsInWalls } from './arrivals-in-walls.ts'
-import { buildGameCheckup, type CheckupLink } from './game-checkup.model.ts'
+import { checkupOf, gameLists } from './game-checkup.ts'
+import type { CheckupLink } from './game-checkup.model.ts'
 import { editSkin } from './look-edit.ts'
 import { editScreen } from './look-screen-edit.ts'
 import { lookScreenModel } from './look-screen.model.ts'
@@ -44,43 +37,13 @@ import { lookChoices, withDefaultColours, withLetters, withPicture, withSkin, wi
 import { lettersOn, SkinCheck } from './skin-check.ts'
 import { importSkinFile, type SkinFileProblem, skinTemplate } from './skin-import.ts'
 import { loadStarterPacks } from './starter-pack-catalog.ts'
-import { givePictures, type UnseenKind, unseenEnemies, unseenPeople } from './thing-pictures.ts'
-import { selfTeleports } from './self-teleports.ts'
-import { neverHappens } from './never-happens.ts'
-import { systemsOffButUsed } from './systems-off-but-used.ts'
-import { askForGoneAnswers } from './answers-asked-for.ts'
-import { askForAbsent, askForGoneTasks, askForNobody, askForTooMany } from './people-asked-for.ts'
-import { needGoneThings } from './things-steps-need.ts'
-import { unfinishedThings } from './unfinished-things.ts'
-import { askForGoldInVain, goldInVain } from './gold-in-vain.ts'
-import { mendOldBridges, oldBridges } from './old-bridges.ts'
+import { givePictures, type UnseenKind } from './thing-pictures.ts'
+import { mendOldBridges } from './old-bridges.ts'
 import { starterOf } from './starter-names.ts'
-import { seenAtTheStart } from './seen-at-the-start.ts'
-import { halfEnemies, mendEnemies } from './half-enemies.ts'
-import { isMeantSo, leftToDo } from './left-to-do.ts'
-import { neverLifted } from './never-lifted.ts'
-import { mendSilent, silentThings } from './silent-things.ts'
-import { walkersWithoutStops } from './walkers-without-stops.ts'
-import { emptyLines, withoutWords } from './without-words.ts'
-import {
-  type FightingHost,
-  FIGHTING,
-  giveHeroKit,
-  givePlayerKit,
-  heroCannotFight,
-  othersWhoCannotFight,
-  turnFightingOn,
-} from './hero-kit.ts'
-import { buildFlagRows } from './game-flags.model.ts'
-import { endFinding } from './reach/end-finding.ts'
-import { goneFinding } from './reach/gone-finding.ts'
-import { severalFinding } from './reach/several-finding.ts'
+import { mendEnemies } from './half-enemies.ts'
+import { mendSilent } from './silent-things.ts'
+import { type FightingHost, FIGHTING, giveHeroKit, givePlayerKit, turnFightingOn } from './hero-kit.ts'
 import { EndWatch } from './reach/end-watch.ts'
-import { itemsNobodyGives } from './items-nobody-gives.ts'
-import { tooFewKeys } from './too-few-keys.ts'
-import { lostTaskRefs } from './lost-task-refs.ts'
-import { startsTooMany } from './starts-too-many.ts'
-import { tasksNeverDone } from './tasks-never-done.ts'
 import {
   createTask,
   dropLeftoverFlag,
@@ -91,17 +54,11 @@ import {
   TASKS,
   tasksOn,
 } from './tasks-edit.ts'
-import { unreadOnMaps } from './unread-on-maps.ts'
-import { spriteSetLabel } from './figures.ts'
-import { buildItemRows } from './game-items.model.ts'
-import { buildGameSounds } from './game-sounds.model.ts'
 import { removeSoundWithUndo, renameSound, type SoundRemoveHost } from './sound-bank-edit.ts'
-import { buildRoutineRows } from './game-routines.model.ts'
 import { type RoutineRemoveHost, removeRoutineWithUndo, saveRoutine } from './routines-edit.ts'
 import { followItemPicture } from './item-picture.ts'
 import { type ItemForm, type ItemRemoveHost, removeItemWithUndo, saveItemForm } from './items-edit.ts'
 import { buildGameRulesModel, HeartsEmpty } from './game-rules-model.ts'
-import { collectAtlasTeleports } from './project-loader.ts'
 import { playerOptionsSummary } from './player-options-summary.model.ts'
 import { pictureOptions } from './picture-options.ts'
 import type { ProjectStore } from './project-store.ts'
@@ -112,31 +69,8 @@ import { removeCreditWithUndo } from './credits-edit.ts'
 import { TextsPageModel } from './texts-page.model.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import type { RenameHost } from './same-name.ts'
-import { type UsagePlace, usageOwnerLookup } from './usage-owner.model.ts'
-import { walledIn } from './walled-in.ts'
 
 const REBUILD_AFTER_MS = 150
-
-/**
- * The map data currently in memory. Placements in unloaded maps are not
- * counted by the Game-rules usage numbers — the alternative is parsing
- * every map file to draw one subtitle.
- */
-function loadedMapData(maps: Iterable<{ mapData?: MapData | null }>): MapData[] {
-  return [...maps].flatMap((m) => (m.mapData ? [m.mapData] : []))
-}
-
-/** The Languages section's rows: default first, each with its missing-text count. */
-function languageRows(data: GameProjectData, maps: readonly MapData[]): LanguageRow[] {
-  const { default: fallback, others } = effectiveLanguages(data.languages)
-  return [fallback, ...others].map((code) => ({
-    code,
-    label: localeLabel(code),
-    isDefault: code === fallback,
-    missing: missingTextCount(data, maps, code),
-    hasText: hasTextIn(data, maps, code),
-  }))
-}
 
 /** One map, as the start-map picker and the title-card cover read it. */
 function mapOption(data: MapData): StartMapOption {
@@ -594,7 +528,9 @@ export class GameController {
     const data = resource.data
     const props = data.properties ?? {}
 
-    const maps = loadedMapData(resource.maps.values())
+    const lists = gameLists(resource, { soundUsages: this.store.soundUsages(), locale: uiLanguage() })
+    const { languages, neverDone, flags, items, routines, sounds } = lists
+    const { maps } = lists.users
     const mapOptions = maps.map(mapOption)
     const looks = new Map(data.entityLibrary?.map((entity) => [entity.id, pictureOf(entity)]))
     const characters: HeroOption[] = listCharacterViewModels(data).map(({ id, name }) => ({
@@ -611,26 +547,7 @@ export class GameController {
         ? props.defaultTileSize
         : EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
 
-    const languages = languageRows(data, maps)
-    const doors = collectAtlasTeleports(maps, data.entityLibrary ?? [])
-    const users = { project: data, maps, characterIds: characters.map((c) => c.id) }
-    const neverDone = tasksNeverDone(users)
     const walked = this._endWatch.look(resource.path, { project: data, maps: [...resource.maps.values()] })
-    const ownerOf = usageOwnerLookup(users)
-    const placedAt = (place: UsagePlace) => ({
-      mapId: place.mapId ?? '',
-      placementId: place.placementId ?? '',
-      name: ownerOf(place).ownerName,
-    })
-    const flags = buildFlagRows(users)
-    const items = buildItemRows(users)
-    const routines = buildRoutineRows(users)
-    const sounds = buildGameSounds({
-      ...users,
-      usages: this.store.soundUsages(),
-      sheetName: (id) => spriteSetLabel(id, resource.spriteSets.get(id)?.data),
-      locale: uiLanguage(),
-    })
     const model: GameViewModel = {
       name: data.name ?? '',
       author: typeof props.author === 'string' ? props.author : '',
@@ -639,63 +556,7 @@ export class GameController {
       tileSize,
       path: resource.path,
       gameRules: buildGameRulesModel({ project: data, maps, spriteSets: resource.spriteSets }),
-      checkup: buildGameCheckup({
-        playerActorId: heroId,
-        startMapId,
-        maps: maps.map((map) => ({ ...mapOption(map), spriteSetIds: map.spriteSets?.map(({ id }) => id) })),
-        doors,
-        ways: findArrivals(data, maps).map(({ mapId, from }) => ({ from: from?.mapId ?? null, to: mapId })),
-        arrivalsInWalls: arrivalsInWalls(doors, resource.maps),
-        noEnd: endFinding(walked.end, users),
-        goneTooEarly: goneFinding(walked.gone, users),
-        forSeveral: severalFinding(walked.several, users),
-        outOfReach: walked.shutIn.map(placedAt),
-        walledIn: walledIn(data, resource.maps.values()),
-        characterIds: characters.map((c) => c.id),
-        missingPictures: resource.missingPictures(),
-        unreadPieces: resource.sheetsWithUnreadPieces().map(({ spriteSetId, name, pieces }) => ({
-          spriteSetId,
-          pieces,
-          name: spriteSetLabel(spriteSetId, resource.spriteSets.get(spriteSetId)?.data ?? { name }),
-        })),
-        missingMaps: resource.missingMaps(),
-        unreadEntries: unreadEntriesOf(data).map(unreadNameOf),
-        unreadOnMaps: unreadOnMaps(data, maps),
-        hardToRead: this.skinCheck.hardToRead(resource),
-        heroCannotFight: heroCannotFight(data),
-        othersCannotFight: othersWhoCannotFight(data),
-        oldBridges: oldBridges(resource.spriteSets, maps, starterOf).length > 0,
-        halfEnemies: halfEnemies(data, maps),
-        silentThings: silentThings(data, maps),
-        withoutWords: withoutWords(data, maps),
-        emptyLines: emptyLines(data, maps),
-        neverLifted: neverLifted(data, maps),
-        goldInVain: goldInVain(users),
-        askForGoldInVain: askForGoldInVain(users),
-        seenAtTheStart: seenAtTheStart(data, maps),
-        systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),
-        unseenEnemies: unseenEnemies(data).length,
-        unseenPeople: unseenPeople(data).length,
-        lostTaskRefs: lostTaskRefs(data, maps),
-        tasksNeverDone: neverDone,
-        groundHoles: [...resource.maps].map(([mapId, map]) => ({ mapId, count: countGroundHoles(map) })),
-        languages,
-        startsTooMany: startsTooMany(data, maps),
-        withoutStops: walkersWithoutStops(data, maps),
-        selfTeleports: selfTeleports(data, maps),
-        neverHappens: neverHappens(users),
-        itemsNobodyGives: itemsNobodyGives(users),
-        tooFewKeys: tooFewKeys(users),
-        askForNobody: askForNobody(users),
-        askForAbsent: askForAbsent(users),
-        askForTooMany: askForTooMany(users),
-        askForGoneTasks: askForGoneTasks(users),
-        askForGoneAnswers: askForGoneAnswers(users),
-        needGoneThings: needGoneThings(users),
-        unfinished: unfinishedThings(users),
-        left: leftToDo({ project: data, maps, items, sounds: sounds.own, routines, flags }),
-        isMeantSo: (left) => isMeantSo(data.properties, left),
-      }),
+      checkup: checkupOf(resource, lists, { walked, hardToRead: this.skinCheck.hardToRead(resource) }),
       startMap: mapOptions.find((m) => m.id === startMapId) ?? null,
       hero: characters.find((c) => c.id === heroId) ?? null,
       moreHeroes: Array.from({ length: playersOf(data) - 1 }, (_none, i) => {

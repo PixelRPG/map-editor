@@ -2,7 +2,7 @@
 
 import { describe, expect, it, on } from '@gjsify/unit'
 
-import { checkupRowText } from './checkup-list.ts'
+import { checkupRowText } from './checkup-words.ts'
 
 export default async () => {
   await on('Gjs', async () => {

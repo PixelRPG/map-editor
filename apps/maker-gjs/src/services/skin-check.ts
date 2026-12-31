@@ -112,3 +112,12 @@ export class SkinCheck {
     if (this.own === own) this.onLoaded()
   }
 }
+
+/** The answer of {@link SkinCheck.hardToRead} for whoever can wait for a picture of the project's own. */
+export async function isHardToRead(resource: Pick<GameProjectResource, 'data' | 'resolvePath'>): Promise<boolean> {
+  const skin = resource.data.ui?.skin
+  if (!skin?.palette) return false
+  const resolved = resolveUiSkin(skin)
+  const own = resolved.image && (await loadSkinPicture(resource.resolvePath(resolved.image.path)).catch(() => null))
+  return hardToReadOn(own || paintBaseSkin(resolved), skin)
+}
