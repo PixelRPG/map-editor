@@ -32,12 +32,22 @@ export class GameHolds {
     private readonly limitMs = LIMIT_MS,
   ) {}
 
-  /** Before the app reads a game: answers how to let go of it, `null` while somebody else still writes to it. */
+  /**
+   * Before the app reads a game: answers how to let go of it, `null` while
+   * somebody else still writes to it. A bus that fails counts as none, for a
+   * person must get at their game.
+   */
   async open(projectPath: string): Promise<(() => void) | null> {
     const [names, game] = [this.names(), busNameOf(projectPath)]
     if (!names || !game) return () => {}
-    const letGo = this.take(names, `${game}.Open`)
-    if (await this.comesTrue(() => !names.isTakenByOther(`${game}.Writing`))) return letGo
+    const letGo = this.count(names, `${game}.Open`)
+    try {
+      names.own(`${game}.Open`, true)
+      if (await this.comesTrue(() => !names.isTakenByOther(`${game}.Writing`))) return letGo
+    } catch (error) {
+      console.warn('[GameHolds] The session bus failed, so the game opens without it:', error)
+      return letGo
+    }
     letGo()
     return null
   }
@@ -46,21 +56,33 @@ export class GameHolds {
   async write<T>(projectPath: string, work: () => Promise<T>): Promise<{ readonly done: T } | Refused> {
     const [names, game] = [this.names(), busNameOf(projectPath)]
     if (!names || !game) return 'unknown'
-    if (!(await this.comesTrue(() => names.own(`${game}.Writing`)))) return 'busy'
     try {
-      return names.isTakenByOther(`${game}.Open`) ? 'open' : { done: await work() }
+      return (await this.refusal(names, game)) ?? { done: await work() }
     } finally {
-      names.release(`${game}.Writing`)
+      release(names, `${game}.Writing`)
     }
   }
 
-  private take(names: BusNames, name: string): () => void {
+  private async refusal(names: BusNames, game: string): Promise<Refused | null> {
+    try {
+      if (!(await this.comesTrue(() => names.own(`${game}.Writing`)))) return 'busy'
+      return names.isTakenByOther(`${game}.Open`) ? 'open' : null
+    } catch (error) {
+      console.warn('[GameHolds] The session bus failed, so nothing is written:', error)
+      return 'unknown'
+    }
+  }
+
+  /** One more who has `name`. Answers how to take that back; the last one gives the name back. */
+  private count(names: BusNames, name: string): () => void {
     this.held.set(name, (this.held.get(name) ?? 0) + 1)
-    names.own(name, true)
+    let isLetGo = false
     return () => {
+      if (isLetGo) return
+      isLetGo = true
       const left = (this.held.get(name) ?? 1) - 1
       this.held.set(name, left)
-      if (left === 0) names.release(name)
+      if (left === 0) release(names, name)
     }
   }
 
@@ -71,6 +93,15 @@ export class GameHolds {
       await new Promise((resolve) => setTimeout(resolve, ASK_AGAIN_MS))
     }
     return true
+  }
+}
+
+/** Never throws: a name that cannot be given back must not keep a game from closing. */
+function release(names: BusNames, name: string): void {
+  try {
+    names.release(name)
+  } catch (error) {
+    console.warn('[GameHolds] The session bus did not take a name back:', error)
   }
 }
 

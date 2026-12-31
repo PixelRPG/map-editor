@@ -15,7 +15,7 @@ import { hasProjectFile, scaffoldProjectFrom } from './project-scaffold.ts'
 import { recordRecentProject } from './recent-projects.ts'
 import { findBlankTemplate, findTemplateById, type ProjectTemplate } from './templates.ts'
 
-/** What became of a request to open a game. `stayed`: the one that was open is, for the person kept it or somebody writes to the new one. */
+/** What became of a request to open a game. `stayed`: the one that was open is, for the person kept it, somebody writes to the new one, or another one was asked for since. */
 export type LoadOutcome = 'opened' | 'failed' | 'stayed'
 
 /** What opening and closing a project needs from the window. */
@@ -81,6 +81,8 @@ export class ProjectLifecycle {
   private givenUp: string | null = null
   /** Lets other programs write to the open game again. */
   private letGo: (() => void) | null = null
+  /** Counts the games asked for: only the last one opens. */
+  private turn = 0
 
   constructor(
     private readonly ctx: ProjectLifecycleContext,
@@ -226,15 +228,18 @@ export class ProjectLifecycle {
     this.withdrawOffer?.()
     this.withdrawOffer = null
     const loaded = this.ctx.showToast(_('Loading project…'))
-    // Before it is read: what somebody writes after that would be lost with our next save.
-    const letGo = await this.holds.open(projectPath)
-    if (!letGo) {
-      loaded()
-      this.ctx.showNotice(_('An assistant is changing this game just now. Try again in a moment.'))
-      return 'stayed'
-    }
+    const turn = ++this.turn
+    let letGo: (() => void) | null = null
     try {
+      // Before it is read: what somebody writes after that would be lost with our next save.
+      letGo = await this.holds.open(projectPath)
+      if (!letGo) {
+        this.ctx.showNotice(_('An assistant is changing this game just now. Try again in a moment.'))
+        return 'stayed'
+      }
       const project = await loadProjectAsAtlas(projectPath)
+      // Waiting can take seconds, and what somebody chose since then is what they want.
+      if (turn !== this.turn) return 'stayed'
       // Again for edits made while it loaded: from here on the old project is gone.
       if (!(await this.mayGo('other-game'))) return 'stayed'
       // What is shared is the game that was open until now.
@@ -270,8 +275,8 @@ export class ProjectLifecycle {
       if (!options.quietFailure) this.sayFailure(error, projectPath)
       return 'failed'
     } finally {
-      if (this.letGo !== letGo) letGo()
       loaded()
+      if (this.letGo !== letGo) letGo?.()
     }
   }
 

@@ -33,7 +33,7 @@ The app has a game in memory while it is open, and writes that over what is in t
 - **While a tool changes the game, the app waits with opening it**, up to ten seconds; then it says that an assistant is changing it.
 - **What a tool sees is what is in the folder.** The game is read again when a file changed since the last call, and always before a change (`game-on-disk.ts`). Outside of a change the store cannot write at all, not even what an old game gets when it is opened.
 
-Both say it with a name on the session bus, made of the identity of the folder: `org.pixelrpg.maker.Game.<…>.Open` and `.Writing`. The bus takes a name back when its program ends, also when it crashes, so no lock is ever left behind. Each takes its own name first and then looks for the other one; when both begin at once, the assistant gives way. Without a session bus the app opens as ever and a tool does not write.
+Both say it with a name on the session bus, made of the identity of the folder: `org.pixelrpg.maker.Game.<…>.Open` and `.Writing`. The bus takes a name back when its program ends, also when it crashes, so no lock is ever left behind. Each takes its own name first and then looks for the other one; when both begin at once, the assistant gives way. Without a session bus, or with one that fails, the app opens as ever and a tool does not write. Of several games asked for while one waits, only the last opens.
 
 The better answer comes later: the open app takes the picture over the bus and keeps it itself, as one Undo.
 

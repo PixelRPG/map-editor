@@ -14,7 +14,7 @@ const WHY: Readonly<Record<Refused, string>> = {
   busy: 'Another assistant is changing this game. Papers stay as they are; call again in a moment.',
   unknown:
     'Nobody here can tell whether the game is open in the maker, and what is changed would be lost then: ' +
-    'this program has no connection to the session bus (DBUS_SESSION_BUS_ADDRESS). Papers stay as they are.',
+    'the session bus (DBUS_SESSION_BUS_ADDRESS) is missing or does not answer. Papers stay as they are.',
 }
 
 /**
