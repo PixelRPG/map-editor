@@ -26,9 +26,10 @@ import { mapOnData } from './map-canvas.ts'
 import { calledNow, renameIn } from './names-changed.ts'
 import { sizeAsked } from './new-maps.ts'
 import { around, resize } from './sizes.ts'
+import { GAME_FIELDS, setHeroes, setPlayers } from './who-plays.ts'
 import type { Work } from './work.ts'
 
-/** What a map takes beside a new name; the game itself takes only that. */
+/** What a map takes beside a new name. */
 export const MAP_FIELDS = {
   size: 'of a map: columns x rows, "24x14", which come or go at the right and below; or tiles more on a side, fewer with a minus, {"left": 4, "top": -2}. All that stays keeps its column and row',
   with_all: 'true where a map gets smaller and what is on the part that goes may go along',
@@ -36,18 +37,20 @@ export const MAP_FIELDS = {
 const SIDES = Object.keys(NO_CHANGE) as (keyof SideChange)[]
 
 /**
- * Another name for a map or the game, or another size for a map. It is done
- * before the rest of the call, so that one can paint on the new part; what is
- * cut off goes last.
+ * Another name for a map or the game, another size for a map, or how many can
+ * play the game. It is done before the rest of the call, so that one can paint
+ * on the new part; what is cut off goes last. Answers what can only be done once
+ * everybody new in the call has a name.
  */
-export function changeWhole(kind: 'map' | 'game', name: string, asked: Asked, work: Work): void {
+export function changeWhole(kind: 'map' | 'game', name: string, asked: Asked, work: Work): () => void {
   const { names } = work
   const { draft } = names
-  const takes = kind === 'map' ? Object.keys(MAP_FIELDS) : []
+  const takes = Object.keys(kind === 'map' ? MAP_FIELDS : GAME_FIELDS)
   const strange = asked.written().find((key) => !['change', 'name', 'kind', ...takes].includes(key))
   if (strange)
     refuse(asked.nameOf(strange), `${kind === 'map' ? 'a map' : 'the game'} takes: ${['name', ...takes].join(', ')}`)
-  if (!asked.has('name') && !asked.has('size')) refuse(asked.nameOf('change'), 'says nothing to change')
+  if (!['name', 'size', 'players', 'heroes'].some((key) => asked.has(key)))
+    refuse(asked.nameOf('change'), 'says nothing to change')
   const mapId = kind === 'map' ? names.get('map', name, asked.nameOf('change')) : null
   const faults = new Faults()
   if (asked.has('name')) faults.try(() => giveName(mapId, asked, work))
@@ -56,7 +59,9 @@ export function changeWhole(kind: 'map' | 'game', name: string, asked: Asked, wo
     if (map) faults.try(() => giveSize(map, asked, work))
     else faults.try(() => asked.refuse('change', 'is a map whose file cannot be read'))
   }
+  if (asked.has('players')) faults.try(() => setPlayers(asked, draft.data))
   faults.end()
+  return () => setHeroes(asked, names)
 }
 
 function giveName(mapId: string | null, asked: Asked, { names }: Work): void {

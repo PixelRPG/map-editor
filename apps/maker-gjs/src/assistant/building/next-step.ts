@@ -5,6 +5,7 @@ import {
   initialSaveRecord,
   isThere,
   type ObjectPlacement,
+  playersOf,
   resolvePlacementDefinition,
   sameJsonValue,
 } from '@pixelrpg/engine'
@@ -12,6 +13,7 @@ import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
 
 import type { GameFacts } from '../game-facts.ts'
 import type { Difference } from './difference.ts'
+import { whoPlaysTold } from './who-plays.ts'
 
 /**
  * The call that lets one see what was just written, for the first whose talk,
@@ -41,6 +43,10 @@ export function nextStep(before: GameFacts, after: GameFacts, { records, places,
       return now !== undefined && !sameJsonValue(now, old)
     })
     if (heard) return `Next: play ${JSON.stringify({ map: map.id, do: [deedFor(heard.thing, heard.placement)] })}`
+  }
+  const players = playersOf(after.data)
+  if (players > 1 && whoPlaysTold(before.data, after.data).length > 0) {
+    return `Next: play ${JSON.stringify({ players, do: ['look'] })}`
   }
   return start ? 'Next: play {"do":["look"]}' : null
 }

@@ -14,6 +14,7 @@ import panelMemorySuite from './widgets/scene-editor/panel-memory.spec.js'
 import appFilesSuite from './app-files.spec.js'
 import conditionWordsSuite from './assistant/condition-words.spec.js'
 import startOptionsSuite from './assistant/start-options.spec.js'
+import systemsTakenBackSuite from './assistant/building/systems-taken-back.spec.js'
 import talkRowsSuite from './assistant/building/talk-rows.spec.js'
 import writtenMapSuite from './assistant/building/written-map.spec.js'
 import accelsSuite from './actions/accels.spec.js'
@@ -362,6 +363,7 @@ const PARTS = {
   editor: {
     conditionWordsSuite,
     startOptionsSuite,
+    systemsTakenBackSuite,
     talkRowsSuite,
     writtenMapSuite,
     accelsSuite,

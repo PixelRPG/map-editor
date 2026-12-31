@@ -14,7 +14,7 @@ export default async () => {
       await it.skip('needs GJS + a display: the page to draw a picture on')
       return
     }
-    const { lieIn, openPage, plain, usual } = await import('./picture-page.probe.ts')
+    const { lieIn, openPage, plain, SIDES, SIZES, usual } = await import('./picture-page.probe.ts')
 
     await it('is drawn on by keys alone: dots, a line, the rubber, and back again', async () => {
       const page = openPage()
@@ -92,8 +92,29 @@ export default async () => {
     ] as const) {
       await it(`has room for a row of three pictures on ${name}`, async () => {
         for (const letters of [1, 1.25]) {
-          const seen = await lieIn(width, height, letters, true)
+          const seen = await lieIn(width, height, letters, SIDES)
           expect({ ...seen, pixel: seen.pixel >= pixel }).toStrictEqual({ pixel: true, outOfSight: 0, small: 0 })
+        }
+      })
+    }
+
+    // So large is a dot of a picture of three by three tiles, and of one beside the choice of a size.
+    for (const [name, width, height, ofPiece, ofNew] of [
+      ['a phone', 360, 610, 7, 20],
+      ['a phone on its side', 580, 330, 6, 18],
+      ['a tablet held upright', 696, 810, 10, 28],
+      ['a large window', 1080, 680, 11, 32],
+    ] as const) {
+      await it(`has room for three by three tiles, and for the choice of a size, on ${name}`, async () => {
+        for (const letters of [1, 1.25]) {
+          const piece = await lieIn(width, height, letters, [{ tiles: { columns: 3, rows: 3 } }])
+          const fresh = await lieIn(width, height, letters, SIZES)
+          const seen = [piece, fresh].map(({ pixel, ...hidden }, at) => [
+            pixel >= [ofPiece, ofNew][at] || pixel,
+            hidden,
+          ])
+          const whole = [true, { outOfSight: 0, small: 0 }]
+          expect(seen).toStrictEqual([whole, whole])
         }
       })
     }

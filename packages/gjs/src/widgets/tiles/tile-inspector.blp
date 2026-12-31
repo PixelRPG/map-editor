@@ -45,10 +45,19 @@ template $PixelRpgTileInspector : Adw.Bin {
       visible: false;
       styles ["pill"]
 
-      child: Adw.ButtonContent {
-        icon-name: "pencil-symbolic";
-        label: _("Draw on it");
-        can-shrink: true;
+      child: Gtk.Box {
+        spacing: 6;
+        halign: center;
+
+        Gtk.Image {
+          icon-name: "pencil-symbolic";
+        }
+
+        // The end says whether it is the whole picture or one tile, so nothing is cut off.
+        Gtk.Label draw_words {
+          wrap: true;
+          justify: center;
+        }
       };
     }
 

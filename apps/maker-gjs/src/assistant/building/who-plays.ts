@@ -1,0 +1,96 @@
+import {
+  applyMoreHeroesSet,
+  GAME_UI,
+  type GameProjectData,
+  heroOfPlayer,
+  isCharacterEntity,
+  MAX_SEATS,
+  playersOf,
+  withGameSystemConfig,
+} from '@pixelrpg/engine'
+
+import type { Asked } from '../asked.ts'
+import { eachOf, refuse, shown } from './faults.ts'
+import type { Names } from './names.ts'
+
+/** What the game itself takes beside a new name. */
+export const GAME_FIELDS = {
+  players: `of the game: how many can play together, 1 to ${MAX_SEATS}`,
+  heroes: 'of the game: who the 2nd to 4th player are, {"2": "Anna", "3": null}; null looks like the hero',
+}
+
+const FURTHER = Array.from({ length: MAX_SEATS - 1 }, (_, i) => i + 2)
+
+/** Who a further player is, by the id of a figure; `null` looks like the hero. */
+export interface HeroChange {
+  readonly player: number
+  readonly before: string | null
+  readonly after: string | null
+}
+
+export function heroesBetween(before: GameProjectData, after: GameProjectData): HeroChange[] {
+  return FURTHER.map((player) => ({
+    player,
+    before: heroOfPlayer(before, player),
+    after: heroOfPlayer(after, player),
+  })).filter((change) => change.before !== change.after)
+}
+
+/** Says how many can play, as the row of the Game page does: one is the default, which is not written down. */
+export function setPlayers(asked: Asked, data: GameProjectData): void {
+  const most = asked.numberFrom('players', 1, MAX_SEATS)
+  if (most === playersOf(data)) return
+  data.gameSystems = withGameSystemConfig(data.gameSystems, GAME_UI, 'players', most > 1 ? most : undefined)
+}
+
+/** Says who the players after the first are. Somebody new in the same call has a name by then. */
+export function setHeroes(asked: Asked, names: Names): void {
+  const { data } = names.draft
+  eachOf(Object.entries(asked.record('heroes') ?? {}), ([number, value]) => {
+    const at = `${asked.nameOf('heroes')}.${number}`
+    const player = FURTHER.find((one) => String(one) === number)
+    if (player === undefined) {
+      return refuse(
+        at,
+        number === '1'
+          ? 'the first player is the hero, whom a person chooses in the maker'
+          : `expected the number of a player, 2 to ${MAX_SEATS}`,
+      )
+    }
+    const entityId = value === null ? null : figureCalled(value, at, names)
+    if (entityId !== null && player > playersOf(data)) {
+      return refuse(at, `this game is for ${howMany(data)}. Say "players": ${player} as well`)
+    }
+    applyMoreHeroesSet(data, { player, entityId })
+  })
+}
+
+/** One of those the Game page offers. */
+function figureCalled(name: unknown, at: string, names: Names): string {
+  if (typeof name !== 'string') return refuse(at, `expected the name of a person, or null, not ${shown(name)}`)
+  if (!names.isCalled('person', name) && names.isCalled('thing', name)) {
+    return refuse(at, `"${name}" is a thing, and one can only play a person`)
+  }
+  const id = names.get('person', name, at)
+  const entity = names.draft.data.entityLibrary?.find((one) => one.id === id)
+  return entity && isCharacterEntity(entity)
+    ? id
+    : refuse(at, `"${name}" is not among the characters of the game, so nobody can play them`)
+}
+
+/** `one`, or `1 to 3`: for how many a game is. */
+export function howMany(data: GameProjectData): string {
+  const most = playersOf(data)
+  return most === 1 ? 'one' : `1 to ${most}`
+}
+
+/** What changed of both, for the answer. */
+export function whoPlaysTold(before: GameProjectData, after: GameProjectData): string[] {
+  const nameOf = (id: string) => after.entityLibrary?.find((one) => one.id === id)?.name ?? id
+  return [
+    ...(playersOf(before) === playersOf(after) ? [] : [`the game is for ${howMany(after)} now`]),
+    ...heroesBetween(before, after).map(
+      ({ player, after: id }) => `player ${player} ${id ? `is ${nameOf(id)}` : 'looks like the hero'}`,
+    ),
+  ]
+}

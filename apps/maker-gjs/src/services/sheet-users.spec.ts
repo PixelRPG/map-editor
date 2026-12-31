@@ -114,6 +114,25 @@ export default async () => {
       })
     })
 
+    await it('counts one of several tiles once for each place, whatever layers it is on and also in part', async () => {
+      const tile = (x: number, y: number, spriteId: number) => ({ x, y, ...visual('art'), spriteId })
+      const garden = map('Garden', {
+        layers: [
+          { id: 'ground', sprites: [tile(4, 6, 20), tile(8, 6, 20), tile(1, 1, 7)] },
+          // A crown alone, whose trunk is behind the house.
+          { id: 'above', sprites: [tile(4, 5, 12), tile(8, 5, 12), tile(2, 2, 12)] },
+        ],
+      })
+      const tree = { spriteSetId: 'art', spriteIds: [12, 20], columns: 1 }
+      expect(pictureUse(tree, { entityLibrary: [], items: [] }, [garden])).toStrictEqual({
+        maps: 1,
+        times: 3,
+        things: 0,
+        items: 0,
+        choices: 3,
+      })
+    })
+
     await it('is an item too, and nowhere at all where nobody has it', async () => {
       expect(pictureUse({ spriteSetId: 'art', spriteId: 2 }, project, [])).toStrictEqual({
         maps: 0,

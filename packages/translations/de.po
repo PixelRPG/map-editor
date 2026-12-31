@@ -2688,6 +2688,13 @@ msgstr "Auf beiden Seiten zugleich malen"
 msgid "Draw on it"
 msgstr "Weitermalen"
 
+#. Translators: in the menu of a tile that is a part of a larger picture, below "Draw on this picture".
+msgid "Draw on just this tile"
+msgstr "Nur auf dieser Kachel malen"
+
+msgid "Draw on the whole picture"
+msgstr "Auf dem ganzen Bild malen"
+
 msgid "Draw on this picture"
 msgstr "An diesem Bild weitermalen"
 
@@ -3480,6 +3487,9 @@ msgstr "Hilfe"
 msgid "Helps in a fight"
 msgstr "Hilft im Kampf"
 
+msgid "Here is only a part of it."
+msgstr "Hier ist nur ein Teil davon."
+
 msgid "Hero"
 msgstr "Spielfigur"
 
@@ -3540,6 +3550,10 @@ msgstr "Wie es früher war"
 
 msgid "How large in the game"
 msgstr "So groß im Spiel"
+
+#. Translators: a screen reader says it of the choice between a picture of one tile, of two and of four.
+msgid "How large the picture is"
+msgstr "Wie groß das Bild ist"
 
 msgid "How long"
 msgstr "Wie lange"
@@ -5447,6 +5461,10 @@ msgstr "Nur für die Figur, die das ausgelöst hat."
 msgid "Only here"
 msgstr "Nur hier"
 
+#. Translators: below the name of a picture, where it is seen: only a part of the picture stands in that place.
+msgid "Only here, a part of it"
+msgstr "Nur hier, ein Teil davon"
+
 msgid "Only if …"
 msgstr "Nur wenn …"
 
@@ -5626,6 +5644,10 @@ msgstr "Eigene Farbe"
 #. Translators: the set of pictures of a game that somebody drew in the app.
 msgid "Own drawings"
 msgstr "Selbst gemalt"
+
+#. Translators: the set of the pictures somebody drew in the app that are larger than one tile.
+msgid "Own large drawings"
+msgstr "Große eigene Bilder"
 
 #. Whoever it is for is there already: no new figure comes of it.
 msgid "Own picture"
@@ -8063,6 +8085,10 @@ msgstr "Fliesen Boden"
 
 msgid "Tiles per second"
 msgstr "Kacheln pro Sekunde"
+
+#, javascript-format
+msgid "Tiles: %1$s × %2$s"
+msgstr "Kacheln: %1$s × %2$s"
 
 msgid "Tilesets"
 msgstr "Kachelsätze"

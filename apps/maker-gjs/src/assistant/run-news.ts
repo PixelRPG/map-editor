@@ -1,5 +1,6 @@
 import {
   type GameProjectData,
+  heroOfPlayer,
   effectiveLanguages,
   playedText,
   type RuntimeSnapshot,
@@ -130,9 +131,9 @@ const isMoved = ({ place: was }: HeroState, { place: is }: HeroState) => is && (
 const at = ({ place }: HeroState) => (place ? `${place.x},${place.y}` : 'nowhere')
 
 /** The first one's figure, or that of a further player. */
-function figureName(number: number, { playerActorId, moreHeroes, entityLibrary }: GameProjectData): string | undefined {
-  const id = number === 1 ? playerActorId : moreHeroes?.[number - 2]
-  return entityLibrary?.find((one) => one.id === id)?.name
+function figureName(number: number, data: GameProjectData): string | undefined {
+  const id = heroOfPlayer(data, number)
+  return data.entityLibrary?.find((one) => one.id === id)?.name
 }
 
 function changed<T>(was: Readonly<Record<string, T>>, is: Readonly<Record<string, T>>): [string, T][] {

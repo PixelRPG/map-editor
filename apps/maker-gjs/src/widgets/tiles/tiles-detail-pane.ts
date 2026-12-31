@@ -78,7 +78,8 @@ export interface PiecesView {
  * the active selection and the persistence callbacks.
  */
 export interface TilesDetailActions {
-  selectTile(tileId: number): void
+  /** `isAlone`: just that tile, also where it is a part of a larger picture. */
+  selectTile(tileId: number, isAlone: boolean): void
   clearTileSelection(): void
   setCollision(preset: string): void
   /** One Wall-brush stroke: the same preset on every tile it crossed. */
@@ -280,7 +281,7 @@ export class TilesDetailPane extends Adw.Bin {
     })
     this.signals.connect(this._sheet, 'tile-selected', (_s: TileSheet, tileId: number) => {
       if (this._isMarking) this._actions?.markPiece(null)
-      else this._actions?.selectTile(tileId)
+      else this._actions?.selectTile(tileId, this._sheet.isTileAlone)
     })
     // Only while pictures are marked: else the sheet takes one tile at a time.
     this.signals.connect(this._sheet, 'stamp-selected', (_s: TileSheet, { span }: SheetStampPick) =>
@@ -434,9 +435,9 @@ export class TilesDetailPane extends Adw.Bin {
     this._inspector.setSprite(def, paintable, tileSize)
   }
 
-  /** Whether one can draw on the pictures of the shown sheet. */
-  setCanDraw(canDraw: boolean): void {
-    this._inspector.setCanDraw(canDraw)
+  /** What the button to draw on the selected picture says, `null` where one cannot. */
+  setDrawing(words: string | null): void {
+    this._inspector.setDrawing(words)
   }
 
   /**

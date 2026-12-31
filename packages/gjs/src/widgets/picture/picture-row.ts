@@ -13,6 +13,13 @@ import { rect } from './canvas-paint.ts'
 import { FINGERTIP } from './pixel-canvas.geometry.ts'
 
 const HEIGHT = 32
+const LINE_PX = 1
+
+/** How a picture is made of tiles. */
+export interface TileCount {
+  readonly columns: number
+  readonly rows: number
+}
 
 /** A picture small, on what lies below it. */
 class SmallPicture extends Gtk.Widget {
@@ -21,6 +28,14 @@ class SmallPicture extends Gtk.Widget {
 
   static {
     GObject.registerClass({ GTypeName: 'PixelRpgSmallPicture' }, SmallPicture)
+  }
+
+  /** With lines around its tiles, for whoever chooses how many there are. */
+  constructor(
+    private readonly _tiles?: TileCount,
+    params: Partial<Gtk.Widget.ConstructorProps> = {},
+  ) {
+    super({ halign: Gtk.Align.CENTER, valign: Gtk.Align.CENTER, ...params })
   }
 
   setLayers(picture: Picture, below: Picture | null): void {
@@ -32,13 +47,27 @@ class SmallPicture extends Gtk.Widget {
 
   vfunc_measure(orientation: Gtk.Orientation): [number, number, number, number] {
     const { width, height } = this._size
-    const size = orientation === Gtk.Orientation.VERTICAL ? HEIGHT : Math.round((HEIGHT * width) / height)
+    // Of several sizes the longest side is as long, or a wide one would push the others away.
+    const zoom = HEIGHT / (this._tiles ? Math.max(width, height) : height)
+    const size = Math.round(zoom * (orientation === Gtk.Orientation.VERTICAL ? height : width))
     return [size, size, -1, -1]
   }
 
   vfunc_snapshot(snapshot: Gtk.Snapshot): void {
     const area = rect(0, 0, this.get_width(), this.get_height())
     for (const layer of this._layers) snapshot.append_scaled_texture(layer, Gsk.ScalingFilter.NEAREST, area)
+    if (this._tiles) this._drawTiles(snapshot, this._tiles)
+  }
+
+  private _drawTiles(snapshot: Gtk.Snapshot, { columns, rows }: TileCount): void {
+    const colour = this.get_color()
+    const [width, height] = [this.get_width() - LINE_PX, this.get_height() - LINE_PX]
+    for (let at = 0; at <= columns; at++) {
+      snapshot.append_color(colour, rect(Math.round((at * width) / columns), 0, LINE_PX, height + LINE_PX))
+    }
+    for (let at = 0; at <= rows; at++) {
+      snapshot.append_color(colour, rect(0, Math.round((at * height) / rows), width + LINE_PX, LINE_PX))
+    }
   }
 }
 
@@ -53,6 +82,7 @@ export class PictureRow extends Adw.Bin {
   private _small: readonly SmallPicture[] = []
   private _names: readonly string[] = []
   private _isNamesOnly = false
+  private _isOfSizes = false
 
   static {
     GObject.registerClass(
@@ -86,17 +116,25 @@ export class PictureRow extends Adw.Bin {
   set namesOnly(isNamesOnly: boolean) {
     if (this._isNamesOnly === isNamesOnly) return
     this._isNamesOnly = isNamesOnly
-    for (const small of this._small) small.set_visible(!isNamesOnly)
+    for (const small of this._small) small.set_visible(!isNamesOnly || this._isOfSizes)
     this.notify('names-only')
   }
 
-  setNames(names: readonly string[]): void {
-    this._names = names
-    this._small = names.map(() => new SmallPicture({ visible: !this._isNamesOnly }))
-    names.forEach((name, at) => {
+  /** Those with `tiles` are the same picture in several sizes: the drawing says more than a name would. */
+  setPictures(pictures: readonly { readonly name: string; readonly tiles?: TileCount }[]): void {
+    this._names = pictures.map(({ name }) => name)
+    this._isOfSizes = pictures.some(({ tiles }) => tiles)
+    if (this._isOfSizes) {
+      // Translators: a screen reader says it of the choice between a picture of one tile, of two and of four.
+      this._group.update_property([Gtk.AccessibleProperty.LABEL], [_('How large the picture is')])
+      this._group.set_halign(Gtk.Align.CENTER)
+    }
+    this._small = pictures.map(({ tiles }) => new SmallPicture(tiles, { visible: !this._isNamesOnly || !!tiles }))
+    pictures.forEach(({ name, tiles }, at) => {
       const box = new Gtk.Box({ spacing: 6, halign: Gtk.Align.CENTER, heightRequest: FINGERTIP })
       box.append(this._small[at])
-      box.append(new Gtk.Label({ label: name, ellipsize: Pango.EllipsizeMode.END }))
+      if (tiles) box.set_size_request(FINGERTIP, FINGERTIP)
+      else box.append(new Gtk.Label({ label: name, ellipsize: Pango.EllipsizeMode.END }))
       this._group.add(new Adw.Toggle({ child: box, tooltip: name }))
     })
   }

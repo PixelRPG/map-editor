@@ -1,7 +1,10 @@
 import { createSpriteSetPixelsOp, editNameOf, type SpriteSetData, type SpriteSetPixelsOp } from '@pixelrpg/engine'
 import {
   type ChangedPixel,
+  changesByTile,
   colourAt,
+  joinedPicture,
+  type OwnStep,
   OwnSteps,
   packedChange,
   type Picture,
@@ -23,6 +26,17 @@ export interface PicturePlace {
   readonly spriteId: number
 }
 
+/** One picture made of several tiles of a sheet, row by row, wherever each of them is. */
+export interface PiecePlace {
+  readonly spriteSetId: string
+  readonly spriteIds: readonly number[]
+  /** How many of them are beside each other. */
+  readonly columns: number
+}
+
+export const tilesOf = (place: PicturePlace | PiecePlace): readonly number[] =>
+  'spriteIds' in place ? place.spriteIds : [place.spriteId]
+
 /** A sheet as it is now, with the file of its picture: one of the game, or one that was deleted and can come back. */
 export interface DrawnSheet {
   readonly data: SpriteSetData
@@ -31,17 +45,24 @@ export interface DrawnSheet {
 
 /** What {@link PictureEdits} needs of the open project. */
 export interface PictureEditsHost {
-  io(): Pick<ProjectStoreIo, 'editedPicture' | 'readPicture'>
+  io(): Pick<ProjectStoreIo, 'editedPictures' | 'readPictures'>
   sheet(id: string): DrawnSheet | null
   /** The way out to the friends, `null` without a session. */
   out(): ProjectOpSender | null
   /** The file of a sheet is another one now: whoever draws from it reads it again. */
-  written(place: PicturePlace): void
+  written(spriteSetId: string): void
 }
 
-interface Drawn {
-  readonly history: PixelHistory
-  readonly own: OwnSteps
+/** What was drawn on the pictures of one sheet. */
+class Drawn {
+  readonly histories = new Map<number, PixelHistory>()
+  readonly own = new OwnSteps(({ edit, pictures }) => pictures.every((id) => this.histories.get(id)?.has(edit)))
+
+  of(spriteId: number): PixelHistory {
+    const history = this.histories.get(spriteId) ?? new PixelHistory()
+    this.histories.set(spriteId, history)
+    return history
+  }
 }
 
 /** How the history of one picture travels, see `ProjectSnapshot.drawn`. */
@@ -58,9 +79,12 @@ interface DrawnCopy extends PicturePlace {
  * the friends at once. {@link PixelHistory} says what a pixel shows when several
  * drew on it, so an undo here leaves alone what a friend drew. Who drew what is
  * known as long as the game is open; after that the picture is what it is.
+ *
+ * A stroke over several tiles has one name in all of them: one Undo here, and
+ * for the friends one op for each tile, all sent together.
  */
 export class PictureEdits {
-  private readonly drawn = new Map<string, Map<number, Drawn>>()
+  private readonly drawn = new Map<string, Drawn>()
 
   constructor(
     private readonly host: PictureEditsHost,
@@ -68,60 +92,73 @@ export class PictureEdits {
   ) {}
 
   /** The picture as it is now, `null` when it is not there or cannot be read. */
-  read({ spriteSetId, spriteId }: PicturePlace): Picture | null {
-    const sheet = this.host.sheet(spriteSetId)
+  read(place: PicturePlace | PiecePlace): Picture | null {
+    const tiles = this.readTiles(place)
+    return tiles && ('columns' in place ? joinedPicture(tiles, place.columns) : tiles[0])
+  }
+
+  /** The same, tile by tile. */
+  readTiles(place: PicturePlace | PiecePlace): readonly Picture[] | null {
+    const sheet = this.host.sheet(place.spriteSetId)
     const image = sheet?.file.read()
-    return sheet && image ? this.host.io().readPicture(image, sheet.data, spriteId) : null
+    return sheet && image ? this.host.io().readPictures(image, sheet.data, tilesOf(place)) : null
   }
 
   /**
    * Give pixels of a picture other colours, counted from its top left. Answers
    * the name of the edit, `null` when nothing changed or it could not be stored.
    */
-  change(place: PicturePlace, change: PixelChange): string | null {
-    const sheet = this.host.sheet(place.spriteSetId)
-    if (!sheet || !hasPicture(sheet.data, place.spriteId)) return null
-    const { history, own } = this.of(place)
+  change(place: PicturePlace | PiecePlace, change: PixelChange): string | null {
+    const { spriteSetId } = place
+    const sheet = this.host.sheet(spriteSetId)
+    if (!sheet || !tilesOf(place).every((id) => hasPicture(sheet.data, id))) return null
+    const changes = changesOf(place, change, sheet.data)
+    const pictures = [...changes.keys()]
+    const drawn = this.of(spriteSetId)
     const edit = editNameOf({})
-    const turn = history.nextTurn
-    const centred = shifted(change, -middleOf(sheet.data))
-    const outcome = this.write(place, sheet, (under) => history.record({ edit, turn, change: centred }, under))
+    // One turn for all, or a friend's stroke could be above this one in one tile and below it in the next.
+    const turn = Math.max(0, ...pictures.map((id) => drawn.of(id).nextTurn))
+    const outcome = this.write(spriteSetId, sheet, pictures, (id, under) =>
+      drawn.of(id).record({ edit, turn, change: changes.get(id) ?? NOTHING }, under),
+    )
     if (outcome !== 'written') {
-      history.forget(edit)
+      for (const id of pictures) drawn.of(id).forget(edit)
       if (outcome === 'failed') this.sayNotSaved()
       return null
     }
-    own.add(edit)
-    this.send({ ...place, edit, turn, pixels: packedChange(centred) })
+    drawn.own.add({ edit, pictures })
+    for (const [spriteId, cells] of changes) {
+      this.send({ spriteSetId, spriteId, edit, turn, pixels: packedChange(cells) })
+    }
     return edit
   }
 
-  canUndo(place: PicturePlace): boolean {
-    return this.known(place)?.own.canUndo ?? false
+  canUndo(place: PicturePlace | PiecePlace): boolean {
+    return this.drawn.get(place.spriteSetId)?.own.canUndo(tilesOf(place)) ?? false
   }
 
-  canRedo(place: PicturePlace): boolean {
-    return this.known(place)?.own.canRedo ?? false
+  canRedo(place: PicturePlace | PiecePlace): boolean {
+    return this.drawn.get(place.spriteSetId)?.own.canRedo(tilesOf(place)) ?? false
   }
 
-  /** Take back the last own edit of the picture. Answers whether there was one. */
-  undo(place: PicturePlace): boolean {
-    return this.switchOwn(place, this.known(place)?.own.undo() ?? null, false)
+  /** Take back the last own edit of the picture, in all the tiles it is in. Answers whether there was one. */
+  undo(place: PicturePlace | PiecePlace): boolean {
+    return this.switchOwn(place, (own) => own.undo(tilesOf(place)), false)
   }
 
-  redo(place: PicturePlace): boolean {
-    return this.switchOwn(place, this.known(place)?.own.redo() ?? null, true)
+  redo(place: PicturePlace | PiecePlace): boolean {
+    return this.switchOwn(place, (own) => own.redo(tilesOf(place)), true)
   }
 
   /** What a friend drew or undid. Nothing in it can be trusted. */
   receive({ payload }: SpriteSetPixelsOp): void {
     const { spriteSetId, spriteId, edit, turn, isOn, pixels } = payload
     if (!Number.isSafeInteger(spriteId) || typeof edit !== 'string') return
-    const place = { spriteSetId, spriteId }
     const sheet = this.host.sheet(spriteSetId)
     if (!sheet || !hasPicture(sheet.data, spriteId)) return
     if (typeof isOn === 'boolean') {
-      this.keep(place, sheet, () => this.known(place)?.history.switch(edit, isOn) ?? { cells: [] })
+      const history = this.drawn.get(spriteSetId)?.histories.get(spriteId)
+      if (history) this.keep(spriteSetId, sheet, [spriteId], () => history.switch(edit, isOn))
       return
     }
     const change = unpackedChange(pixels, boxOf(sheet.data))
@@ -129,14 +166,17 @@ export class PictureEdits {
       console.warn('[PictureEdits] left out an edit of a picture that cannot be used:', spriteSetId, spriteId)
       return
     }
-    this.keep(place, sheet, (under) => this.of(place).history.record({ edit, turn: turn as number, change }, under))
+    const history = this.of(spriteSetId).of(spriteId)
+    this.keep(spriteSetId, sheet, [spriteId], (_id, under) =>
+      history.record({ edit, turn: turn as number, change }, under),
+    )
   }
 
   /** Who drew what, for somebody who joins or for a sheet that goes back to the friends. `null` when nobody has drawn. */
   copy(of?: string): readonly DrawnCopy[] | null {
-    const all = [...this.drawn].flatMap(([spriteSetId, pictures]) =>
+    const all = [...this.drawn].flatMap(([spriteSetId, { histories }]) =>
       of === undefined || of === spriteSetId
-        ? [...pictures].flatMap(([spriteId, { history }]) => {
+        ? [...histories].flatMap(([spriteId, history]) => {
             const copy = history.copy()
             return copy ? [{ spriteSetId, spriteId, history: copy }] : []
           })
@@ -162,8 +202,10 @@ export class PictureEdits {
         console.warn('[PictureEdits] left out a history that cannot be used:', spriteSetId, spriteId)
         continue
       }
-      this.put({ spriteSetId, spriteId }, known)
-      this.keep({ spriteSetId, spriteId }, sheet, () => known.shown())
+      const drawn = this.of(spriteSetId)
+      drawn.own.forget([spriteId])
+      drawn.histories.set(spriteId, known)
+      this.keep(spriteSetId, sheet, [spriteId], () => known.shown())
     }
   }
 
@@ -174,31 +216,31 @@ export class PictureEdits {
 
   /** The sheet, or some of its places, have other pictures now: what was drawn there before says nothing about them. */
   forget(spriteSetId: string, spriteIds?: readonly number[]): void {
+    const drawn = this.drawn.get(spriteSetId)
     if (!spriteIds) this.drawn.delete(spriteSetId)
-    else for (const id of spriteIds) this.drawn.get(spriteSetId)?.delete(id)
+    else {
+      drawn?.own.forget(spriteIds)
+      for (const id of spriteIds) drawn?.histories.delete(id)
+    }
   }
 
-  private known({ spriteSetId, spriteId }: PicturePlace): Drawn | undefined {
-    return this.drawn.get(spriteSetId)?.get(spriteId)
-  }
-
-  private of(place: PicturePlace): Drawn {
-    return this.known(place) ?? this.put(place, new PixelHistory())
-  }
-
-  private put({ spriteSetId, spriteId }: PicturePlace, history: PixelHistory): Drawn {
-    const drawn = { history, own: new OwnSteps(history) }
-    const pictures = this.drawn.get(spriteSetId) ?? new Map<number, Drawn>()
-    this.drawn.set(spriteSetId, pictures.set(spriteId, drawn))
+  private of(spriteSetId: string): Drawn {
+    const drawn = this.drawn.get(spriteSetId) ?? new Drawn()
+    this.drawn.set(spriteSetId, drawn)
     return drawn
   }
 
-  private switchOwn(place: PicturePlace, edit: string | null, isOn: boolean): boolean {
-    const sheet = this.host.sheet(place.spriteSetId)
-    const history = this.known(place)?.history
-    if (edit === null || !sheet || !history) return false
-    this.keep(place, sheet, () => history.switch(edit, isOn))
-    this.send({ ...place, edit, isOn })
+  private switchOwn(
+    { spriteSetId }: PicturePlace | PiecePlace,
+    next: (own: OwnSteps) => OwnStep | null,
+    isOn: boolean,
+  ): boolean {
+    const [sheet, drawn] = [this.host.sheet(spriteSetId), this.drawn.get(spriteSetId)]
+    const step = sheet && drawn ? next(drawn.own) : null
+    if (!sheet || !drawn || !step) return false
+    const { edit, pictures } = step
+    this.keep(spriteSetId, sheet, pictures, (id) => drawn.of(id).switch(edit, isOn))
+    for (const spriteId of pictures) this.send({ spriteSetId, spriteId, edit, isOn })
     return true
   }
 
@@ -211,27 +253,29 @@ export class PictureEdits {
     this.events.emit('notice', { kind: 'sprite-set-save-failed' })
   }
 
-  /** Draw into the file of the sheet what `edit` answers. `same`: nothing looks different. */
+  /** Draw into the file of the sheet what `edit` answers for each of these pictures. `same`: nothing looks different. */
   private write(
-    place: PicturePlace,
+    spriteSetId: string,
     { data, file }: DrawnSheet,
-    edit: (under: Under) => PixelChange,
+    pictures: readonly number[],
+    edit: (spriteId: number, under: Under) => PixelChange,
   ): 'written' | 'same' | 'failed' {
+    if (pictures.length === 0) return 'same'
     const image = file.read()
     const middle = middleOf(data)
     let isSame = false
     const written =
       image &&
-      this.host.io().editedPicture(image, data, place.spriteId, (picture) => {
+      this.host.io().editedPictures(image, data, pictures, (picture, id) => {
         const isInside = ([x, y]: ChangedPixel) => x >= 0 && y >= 0 && x < picture.width && y < picture.height
-        const change = edit((x, y) => (isInside([x + middle, y, null]) ? colourAt(picture, x + middle, y) : null))
+        const change = edit(id, (x, y) => (isInside([x + middle, y, null]) ? colourAt(picture, x + middle, y) : null))
         const cells = shifted(change, middle).cells.filter(isInside)
-        isSame = cells.length === 0
+        isSame = (id === pictures[0] || isSame) && cells.length === 0
         return { cells }
       })
     if (isSame) return 'same'
     if (!written || !file.write(written)) return 'failed'
-    this.host.written(place)
+    this.host.written(spriteSetId)
     return 'written'
   }
 
@@ -239,6 +283,8 @@ export class PictureEdits {
     this.host.out()?.sendProjectOp((stamp) => createSpriteSetPixelsOp({ ...stamp, ...payload }))
   }
 }
+
+const NOTHING: PixelChange = { cells: [] }
 
 type Under = (x: number, y: number) => ReturnType<typeof colourAt>
 
@@ -257,3 +303,15 @@ const shifted = ({ cells }: PixelChange, by: number): PixelChange => ({
 })
 
 const hasPicture = ({ sprites }: SpriteSetData, id: number): boolean => sprites.some((sprite) => sprite.id === id)
+
+/** A change by the number of the tile, its columns counted as a history counts them. */
+function changesOf(
+  place: PicturePlace | PiecePlace,
+  change: PixelChange,
+  data: SpriteSetData,
+): Map<number, PixelChange> {
+  const middle = -middleOf(data)
+  if (!('columns' in place)) return new Map([[place.spriteId, shifted(change, middle)]])
+  const tiles = changesByTile(change, place.columns, { width: data.spriteWidth, height: data.spriteHeight })
+  return new Map([...tiles].map(([at, cells]) => [place.spriteIds[at], shifted(cells, middle)]))
+}

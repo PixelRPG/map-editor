@@ -64,6 +64,7 @@ export class TileInspector extends Adw.Bin {
   declare _preview_frame: Gtk.Frame
   declare _title_label: Gtk.Label
   declare _draw_button: Gtk.Button
+  declare _draw_words: Gtk.Label
   declare _words_group: Adw.PreferencesGroup
   declare _words_row: Adw.EntryRow
   declare _done_button: Gtk.Button
@@ -103,6 +104,7 @@ export class TileInspector extends Adw.Bin {
           'preview_frame',
           'title_label',
           'draw_button',
+          'draw_words',
           'words_group',
           'words_row',
           'done_button',
@@ -313,9 +315,10 @@ export class TileInspector extends Adw.Bin {
     this._showParts(this._isOfOneTile)
   }
 
-  /** Whether one can draw on the pictures of this sheet. */
-  setCanDraw(canDraw: boolean): void {
-    this._canDraw = canDraw
+  /** What the button to draw on the shown picture says, `null` where one cannot. */
+  setDrawing(words: string | null): void {
+    this._canDraw = words !== null
+    if (words) this._draw_words.set_label(words)
     this._showDrawButton()
   }
 

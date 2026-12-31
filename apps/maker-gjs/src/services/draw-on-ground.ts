@@ -2,47 +2,93 @@ import type Gtk from '@girs/gtk-4.0'
 import { picturesAt } from '@pixelrpg/engine'
 import { type CellsAround, loadPictureSheet } from '@pixelrpg/gjs'
 
-import { drawOnPicture } from './draw-on-picture.ts'
-import type { GroundCell } from './ground-cell.ts'
+import { copyPicture, copyPiece } from './copy-picture.ts'
+import { drawOn } from './draw-on-picture.ts'
+import { type Exchange, type GroundCell, type LyingTile, tilesStanding } from './ground-cell.ts'
+import { tilesOf } from './picture-edits.ts'
 import type { ProjectStore } from './project-store.ts'
-import type { PictureRef } from './sheet-users.ts'
+import type { PictureRef, PieceRef } from './sheet-users.ts'
+import { wholePicture } from './whole-picture.ts'
 
-/** Draw on the picture that lies on top at `cell`, everywhere or there alone. Alone is one step of the map, with an Undo there. */
-export function drawOnGround(
-  store: ProjectStore,
-  parent: Gtk.Widget,
-  { mapId, cell, picture }: { mapId: string; cell: GroundCell; picture: PictureRef },
-): Promise<void> {
-  const place = {
-    isStored: true,
-    isThere: () => store.liesOnGround(mapId, cell, picture),
-    cells: () => cellsAround(store, mapId, cell),
-    onCopied: (copy: PictureRef) => void store.layOnGround(mapId, cell, picture, copy),
-  }
-  return drawOnPicture(store, parent, picture, { place, onClosed() {} })
+export interface GroundPicture {
+  readonly mapId: string
+  readonly cell: GroundCell
+  /** The one that lies on top there. */
+  readonly picture: PictureRef
+  /** Just this tile, also where it is a part of a larger picture. */
+  readonly isAlone?: boolean
 }
 
-/** The cell with the eight around it, as somebody sees them on the map; `null` for the picture that lies on top at `cell`. */
+/** Draw on the picture that lies on top at `cell`, everywhere or there alone. Alone is one step of the map, with an Undo there. */
+export async function drawOnGround(
+  store: ProjectStore,
+  parent: Gtk.Widget,
+  { mapId, cell, picture, isAlone = false }: GroundPicture,
+): Promise<void> {
+  if (!store.liesOnGround(mapId, cell, picture)) return
+  const { spriteSetId, spriteId } = picture
+  const sheet = store.resource?.spriteSets.get(spriteSetId)
+  const map = store.resource?.maps.get(mapId)?.mapData
+  const whole = sheet?.data && map && !isAlone ? wholePicture({ data: sheet.data, path: sheet.path }, picture) : null
+  const tiles = whole && map ? tilesStanding(map, cell, picture, whole) : [{ cell, at: 0 }]
+  const piece: PieceRef = whole ?? { spriteSetId, spriteIds: [spriteId], columns: 1 }
+  return drawOn(store, parent, whole ?? picture, {
+    isStored: true,
+    isPart: tiles.length < piece.spriteIds.length,
+    isOnMap: true,
+    isThere: () => store.liesOnGround(mapId, cell, picture),
+    async copy() {
+      const copy = whole ? await copyPiece(store, whole) : await copyPicture(store, picture)
+      if (!copy) return null
+      const own = tilesOf(copy)
+      const exchanges = tiles.map(
+        ({ cell, at }): Exchange => ({
+          cell,
+          before: { spriteSetId, spriteId: piece.spriteIds[at] },
+          now: { spriteSetId: copy.spriteSetId, spriteId: own[at] },
+        }),
+      )
+      const cells = await cellsAround(store, mapId, tiles, piece)
+      return { place: copy, cells, take: () => void store.layOnGround(mapId, exchanges) }
+    },
+  })
+}
+
+/** The cells the picture stands in with those around it, as somebody sees them on the map; `null` for each tile of the picture that is there. */
 async function cellsAround(
   store: ProjectStore,
   mapId: string,
-  { layerId, tileX, tileY }: GroundCell,
-): Promise<CellsAround> {
+  tiles: readonly LyingTile[],
+  { spriteSetId, spriteIds, columns }: PieceRef,
+): Promise<CellsAround | undefined> {
   const map = store.resource?.maps.get(mapId)
-  if (!map) return []
-  const places = [-1, 0, 1].flatMap((down) => [-1, 0, 1].map((right) => [tileX + right, tileY + down] as const))
+  if (!map) return undefined
+  const [{ cell, at }] = tiles
+  const [left, top] = [cell.tileX - (at % columns) - 1, cell.tileY - Math.floor(at / columns) - 1]
+  const [across, down] = [columns + 2, Math.ceil(spriteIds.length / columns) + 2]
+  const places = Array.from({ length: across * down }, (_, i) => [left + (i % across), top + Math.floor(i / across)])
   const cells = places.map(([x, y]) => [...picturesAt(map, x, y)].reverse())
-  const ids = [...new Set(cells.flat().map(({ spriteSetId }) => spriteSetId))]
+  const ids = [...new Set(cells.flat().map((picture) => picture.spriteSetId))]
   const load = async (id: string) => [id, await loadPictureSheet(store.resource?.spriteSets.get(id))] as const
   const sheets = new Map(await Promise.all(ids.map(load)))
-  return cells.map((pictures, at) => {
-    const own = at === 4 ? pictures.findLastIndex((picture) => picture.layerId === layerId) : -1
-    return pictures.flatMap(({ spriteSetId, spriteId }, index) => {
-      if (index === own) return [null]
-      const sprite = sheets.get(spriteSetId)?.getSprite(spriteId)
-      if (!sprite?.sourceTexture) return []
-      const { x, y, width, height } = sprite
-      return [{ texture: sprite.sourceTexture, area: { x, y, width, height } }]
-    })
-  })
+  return {
+    columns: across,
+    cells: cells.map((pictures, i) => {
+      const [x, y] = places[i]
+      const tile = tiles.find((one) => one.cell.tileX === x && one.cell.tileY === y)
+      const own = pictures.findLastIndex(
+        (picture) =>
+          picture.layerId === tile?.cell.layerId &&
+          picture.spriteSetId === spriteSetId &&
+          picture.spriteId === spriteIds[tile.at],
+      )
+      return pictures.flatMap((picture, index) => {
+        if (index === own) return [null]
+        const sprite = sheets.get(picture.spriteSetId)?.getSprite(picture.spriteId)
+        if (!sprite?.sourceTexture) return []
+        const { x, y, width, height } = sprite
+        return [{ texture: sprite.sourceTexture, area: { x, y, width, height } }]
+      })
+    }),
+  }
 }

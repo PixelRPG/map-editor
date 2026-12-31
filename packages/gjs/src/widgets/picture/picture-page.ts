@@ -37,10 +37,12 @@ GObject.type_ensure(ColourRows.$gtype)
 GObject.type_ensure(InGameView.$gtype)
 GObject.type_ensure(PictureRow.$gtype)
 
-/** One picture to draw. All of its pictures are as large as the page says. */
+/** One picture to draw, as large as the page says. */
 export interface PaperStart {
   /** What it shows, "Front". Seen when there are several. */
   readonly name?: string
+  /** So many times as large as the page says. Then the row of pictures is a choice of sizes, in little drawings alone. */
+  readonly tiles?: { readonly columns: number; readonly rows: number }
   /** Lies faintly below, to draw along it. Never part of the picture. */
   readonly below?: Picture | null
   /** To go on with; empty without it. */
@@ -53,7 +55,7 @@ export interface PaperStart {
 
 /** What the page is opened with. */
 export interface PicturePageStart {
-  /** How large each picture is. */
+  /** How large each picture is, or a tile of it. */
   readonly size: Size
   /** Whose pictures they will be, in the words of the game. */
   readonly name?: string
@@ -180,7 +182,7 @@ export class PicturePage extends Adw.Bin {
     this._colourBefore = ramps.at(-1)?.colours[0] ?? this._colour
     this._in_game.setAround(around)
     this._in_game.update_property([Gtk.AccessibleProperty.LABEL], [_('How it looks in the game')])
-    this._fillRow(papers.map((paper) => paper.name ?? ''))
+    this._fillRow(papers)
     this._addActions()
     this._listen()
     this._showColours()
@@ -285,12 +287,12 @@ export class PicturePage extends Adw.Bin {
 
   // ── several pictures ──────────────────────────────────────
 
-  private _fillRow(names: readonly string[]): void {
-    const isOne = names.length < 2
+  private _fillRow(papers: readonly PaperStart[]): void {
+    const isOne = papers.length < 2
     this._picture_row.set_visible(!isOne)
     this._low_title.set_visible(isOne)
     if (isOne) return
-    this._picture_row.setNames(names)
+    this._picture_row.setPictures(papers.map(({ name = '', tiles }) => ({ name, tiles })))
     this._papers.forEach(({ strokes, below }, at) => {
       this._picture_row.setPicture(at, strokes.picture, below)
     })
@@ -564,8 +566,9 @@ export class PicturePage extends Adw.Bin {
   }
 }
 
-function paperOf({ below = null, start = null, unfinished, inGame }: PaperStart, size: Size): Paper {
-  const beginning = start ?? emptyPicture(size)
+function paperOf({ below = null, start = null, unfinished, inGame, tiles }: PaperStart, tile: Size): Paper {
+  const { columns, rows } = tiles ?? { columns: 1, rows: 1 }
+  const beginning = start ?? emptyPicture({ width: tile.width * columns, height: tile.height * rows })
   const strokes = inGame ? new StrokesInGame(inGame, beginning) : new Strokes(beginning)
   const isGoingOn = !!unfinished && strokes.put(unfinished)
   const invitation = start ? null : _('Just start drawing.')

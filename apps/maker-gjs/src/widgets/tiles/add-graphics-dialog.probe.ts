@@ -93,6 +93,18 @@ export async function reasonInSight(id: string, before: MapSheet[], now: MapShee
   return seen
 }
 
+/** Tap the two ways to a picture of one's own; what is asked for. */
+export function tapsForOwn(): string[] {
+  const asked: string[] = []
+  for (const row of ['_draw_row', '_import_row'] as const) {
+    const dialog = new AddGraphicsDialog()
+    dialog.connect('draw-requested', () => asked.push('draw'))
+    dialog.connect('import-requested', () => asked.push('import'))
+    dialog[row].emit('activated')
+  }
+  return asked
+}
+
 /** The cards of a shelf with one sheet and two figures one sees at first, after asking for the figures, and with new cards then. */
 export async function figuresOnShelf(): Promise<string[][]> {
   const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 640 })
