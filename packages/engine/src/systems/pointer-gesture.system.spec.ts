@@ -104,6 +104,38 @@ export default async () => {
     })
   })
 
+  await describe('PointerGestureSystem and a drag that is over within one frame', async () => {
+    for (const running of [false, true]) {
+      await it(`is no tap where it began (running: ${running})`, async () => {
+        const { send, heard, panned } = touchScreen({ running })
+        send('down', 0, A)
+        // Excalibur hands out every "up" of a frame before every "move".
+        send('up', 0, below(A, 50))
+        send('move', 0, below(A, 50))
+        expect(heard).toStrictEqual(['start', 'end'])
+        expect(panned()).toBe(50)
+      })
+
+      await it(`goes to where the finger left (running: ${running})`, async () => {
+        const { send, heard, panned } = touchScreen({ running })
+        send('down', 0, A)
+        send('move', 0, below(A, 20))
+        send('up', 0, below(A, 50))
+        send('move', 0, below(A, 50))
+        expect(heard).toStrictEqual(['start', 'end'])
+        expect(panned()).toBe(50)
+      })
+    }
+
+    await it('leaves a finger that only trembles a tap', async () => {
+      const { send, heard } = touchScreen()
+      send('down', 0, A)
+      send('up', 0, below(A, 2))
+      send('move', 0, below(A, 2))
+      expect(heard).toStrictEqual(['tap'])
+    })
+  })
+
   await describe('PointerGestureSystem and a second finger in a run', async () => {
     await it('goes on with the first', async () => {
       const { send, heard, panned } = touchScreen({ running: true })

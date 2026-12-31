@@ -1,5 +1,5 @@
 /** A player with a finger on the screen, for whom the game draws a stick and buttons. */
-import { frames, settle, STEP_MS, until } from './player.mjs'
+import { frames, look, settle, STEP_MS, until } from './player.mjs'
 import { wait } from './wire.mjs'
 
 /**
@@ -90,7 +90,11 @@ export function finger(page, thumb = null) {
       const [x, y] = await middleOf(page, `${menu.page}-window`)
       // By the clock: a page that has just come hears no finger yet.
       const end = Date.now() + STEP_MS
-      for (let by = await wayTo(page, menu, row); by !== 0 && Date.now() < end; by = await wayTo(page, menu, row)) {
+      for (let by = await wayTo(page, menu, row); by !== 0; by = await wayTo(page, menu, row)) {
+        if (Date.now() > end) {
+          const { menu: now } = await look(page)
+          throw new Error(`No finger brings "${row}" of "${menu.page}" into sight; "${now?.page}" is open`)
+        }
         await page.fingerDown(x, y)
         await page.fingerMove(x, y + 40 * by)
         await page.fingerMove(x, y + 80 * by)
