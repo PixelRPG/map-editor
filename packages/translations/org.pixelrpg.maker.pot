@@ -522,6 +522,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d thing on “%s” is no longer in the Library"
+msgid_plural "%d things on “%s” are no longer in the Library"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d thing stays where it is now"
 msgid_plural "%d things stay where they are now"
 msgstr[0] ""
@@ -946,6 +952,11 @@ msgstr[1] ""
 
 #, javascript-format
 msgid "%s: a part of it never happens"
+msgstr ""
+
+#. Translators: %s is the name of a thing, an item or a scene.
+#, javascript-format
+msgid "%s: a picture in it is gone"
 msgstr ""
 
 #. Translators: the name of a flag that says a task is done; %s is the task's title.
@@ -4978,7 +4989,10 @@ msgstr ""
 msgid "Nobody else is here yet."
 msgstr ""
 
-#. Translators: %s is a person on a map, with water or walls all around them.
+msgid "Nobody gets there. Put it on the map, or delete it."
+msgstr ""
+
+#. Translators: %s is a person, a sign or a chest on a map, with water or walls all around.
 #, javascript-format
 msgid "Nobody gets to “%s”"
 msgstr ""
@@ -5038,6 +5052,9 @@ msgid "Nobody sees it. Your hero steps on it and comes out somewhere else."
 msgstr ""
 
 msgid "Nobody sees it. Your hero steps on it and something happens: somebody speaks, a gate opens."
+msgstr ""
+
+msgid "Nobody sees that in the game. What you deleted you can bring back in the Library."
 msgstr ""
 
 msgid "Nobody sees this yet."
@@ -6836,6 +6853,9 @@ msgstr ""
 msgid "Somebody could not get into your game. Try it once more."
 msgstr ""
 
+msgid "Somebody deleted the picture or its tileset. Choose another one there."
+msgstr ""
+
 msgid "Somebody else"
 msgstr ""
 
@@ -7550,6 +7570,9 @@ msgstr ""
 msgid "The game shows another language there."
 msgstr ""
 
+msgid "The game shows nothing there. Paint something else over it."
+msgstr ""
+
 msgid "The game skips that part."
 msgstr ""
 
@@ -7708,6 +7731,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "The picture of %d tile on “%s” is gone"
+msgid_plural "The pictures of %d tiles on “%s” are gone"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "The picture “%s” did not load"
 msgstr ""
 
@@ -7828,6 +7857,9 @@ msgstr[1] ""
 msgid "There are not enough of “%s”"
 msgstr ""
 
+msgid "There are walls or water all around. Paint a way there, or choose another place."
+msgstr ""
+
 msgid "There are words or actions, but nothing starts them."
 msgstr ""
 
@@ -7844,9 +7876,6 @@ msgstr ""
 
 #, javascript-format
 msgid "There is already one called “%s”."
-msgstr ""
-
-msgid "There is no free tile beside them. Put them somewhere else, or paint a way there."
 msgstr ""
 
 msgid "There is no free tile next to this door for the hero to come out on."
@@ -10056,6 +10085,10 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” is back"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” is beyond the edge of the map"
 msgstr ""
 
 #, javascript-format

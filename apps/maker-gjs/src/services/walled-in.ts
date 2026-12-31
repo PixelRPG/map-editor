@@ -54,7 +54,8 @@ export function walledIn(
     if (!data) return []
     const ways = (data.objectPlacements ?? []).flatMap((placement) => {
       const thing = resolvePlacementDefinition(placement, library)
-      if (!thing) return []
+      // Beyond the edge there are no walls, and that has a row of its own (`beyondTheEdge`).
+      if (!thing || !isInBounds(data, placement.tileX, placement.tileY)) return []
       const components = thing.components.filter(({ type }) => type in registry)
       const isGate = opensTheWay(components, thing.states)
       const leadsOn = leadsSomewhere(components)
@@ -120,7 +121,7 @@ const partOf = (components: readonly ComponentData[], type: string) =>
   components.find((component) => component.type === type) as Record<string, unknown> | undefined
 
 /** Whether the hero is taken to another place there, wherever that is. A door without one is another row of the Checkup. */
-function leadsSomewhere(components: readonly ComponentData[]): boolean {
+export function leadsSomewhere(components: readonly ComponentData[]): boolean {
   const on = partOf(components, 'trigger')?.on
   if (on !== 'walk-onto' && on !== 'action-button') return false
   const leads = (list: readonly ActionData[]): boolean =>

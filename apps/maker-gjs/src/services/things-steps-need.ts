@@ -7,6 +7,18 @@ import { type UsageOwnerRow, type UsageOwnersInput, usageOwnerLookup } from './u
 const thingOf = (action: ActionData): string | null =>
   ('targetPlacementId' in action && action.target === 'placement' && action.targetPlacementId) || null
 
+/** The ids of all things on maps that a step anywhere in the game is about. */
+export function thingsInSteps(input: UsageOwnersInput): ReadonlySet<string> {
+  const found = new Set<string>()
+  const read = (action: ActionData): void => {
+    const thing = thingOf(action)
+    if (thing) found.add(thing)
+    for (const body of blockBodies(action)) body.forEach(read)
+  }
+  for (const { lists } of ownLists(input)) for (const list of lists) list.forEach(read)
+  return found
+}
+
 function whoHas(input: UsageOwnersInput, isMeant: (action: ActionData) => boolean): UsageOwnerRow[] {
   const isIn = (list: readonly ActionData[]): boolean =>
     list.some((action) => isMeant(action) || blockBodies(action).some(isIn))

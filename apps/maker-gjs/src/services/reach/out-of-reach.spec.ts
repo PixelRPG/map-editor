@@ -27,14 +27,24 @@ const KINDS: Record<string, Kind> = {
   N: { ...npc, components: [body, button] },
   W: { ...npc, components: [body, button, words, { type: 'npc-route', behavior: 'wander' }] },
   C: { components: [body, button, words] },
+  K: {
+    components: [
+      { type: 'trigger', on: 'walk-onto' },
+      { type: 'item', itemId: 'key' },
+    ],
+  },
+  // Leads on, or begins by itself, or nothing ever begins it.
+  D: { components: [body, button, words, { type: 'teleport', targetMapId: 'map0', targetTileX: 0, targetTileY: 0 }] },
+  A: { components: [body, { type: 'trigger', on: 'map-enter' }, words] },
+  E: { components: [body, words] },
   G: {
-    components: [body, button],
+    components: [body, button, words],
     states: [{ id: 'open', when: { flag: 'f' }, components: [{ type: 'collision', blocking: false }] }],
   },
 }
 
 /** Maps drawn with letters: `#` wall, `~` water, `.` free, else the thing of that name; in small, it stands in a wall. */
-function find(rows: string[], more: object = {}, otherRows?: string[]): string {
+function find(rows: string[], more: object = {}, otherRows?: string[], alsoThere: object[] = []): string {
   const maps = [rows, ...(otherRows ? [otherRows] : [])].map((drawn, n) => {
     const cells = drawn.flatMap((row, y) => [...row].map((letter, x) => ({ letter, x, y })))
     const mapData = {
@@ -50,10 +60,13 @@ function find(rows: string[], more: object = {}, otherRows?: string[]): string {
           }),
         },
       ],
-      objectPlacements: cells.flatMap(({ letter, x: tileX, y: tileY }) => {
-        const defId = letter.toUpperCase()
-        return defId in KINDS ? [{ id: `${defId}${tileX}${tileY}`, defId, layerId: 'l', tileX, tileY }] : []
-      }),
+      objectPlacements: [
+        ...cells.flatMap(({ letter, x: tileX, y: tileY }) => {
+          const defId = letter.toUpperCase()
+          return defId in KINDS ? [{ id: `${defId}${tileX}${tileY}`, defId, layerId: 'l', tileX, tileY }] : []
+        }),
+        ...alsoThere,
+      ],
     }
     return { mapData, tileMaps: () => [], getSpriteSetResource: () => sheet } as unknown as MapResource
   })
@@ -72,7 +85,7 @@ function find(rows: string[], more: object = {}, otherRows?: string[]): string {
 }
 
 export default async () => {
-  await describe('people nobody gets to', async () => {
+  await describe('people, signs and chests nobody gets to', async () => {
     await it('finds somebody in a lake or a wall, who talks or sells', async () => {
       expect(find(['S....', '.~~~.', '.~P~.', '.~~~.'])).toBe('P22')
       expect(find(['S....', '.###.', '.#v#.', '.###.'], { gameSystems: { economy: { enabled: true } } })).toBe('V22')
@@ -101,9 +114,23 @@ export default async () => {
       expect(find(rows, { tasks })).toBe('N22')
     })
 
-    await it('leaves alone who goes about, and who is no person', async () => {
-      expect(find(['S....', '.###.', '.#W#.', '.###.'])).toBe('')
-      expect(find(['S....', '.###.', '.#C#.', '.###.'])).toBe('')
+    await it('finds a sign or a chest in a wall, and something to pick up', async () => {
+      expect(find(['S....', '.###.', '.#C#.', '.###.'])).toBe('C22')
+      expect(find(['S....', '.###.', '.#c#.', '.###.'])).toBe('C22')
+      expect(find(['S....', '.~~~.', '.~K~.', '.~~~.'])).toBe('K22')
+      // In the wall of a house one reads it from below.
+      expect(find(['S....', '.###.', '.#c#.', '.....'])).toBe('')
+    })
+
+    await it('leaves alone who goes about, and what has a row of its own or does not wait for the hero', async () => {
+      for (const letter of 'WDAEG') {
+        expect(`${letter}: ${find(['S....', '.###.', `.#${letter}#.`, '.###.'])}`).toBe(`${letter}: `)
+      }
+    })
+
+    await it('leaves alone what is beyond the edge, which has a row of its own', async () => {
+      const beyond = { id: 'far', defId: 'P', layerId: 'l', tileX: 9, tileY: 9 }
+      expect(find(['S.'], {}, undefined, [beyond])).toBe('')
     })
 
     await it('says nothing of a map nobody gets to, which has a row of its own', async () => {

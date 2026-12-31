@@ -80,7 +80,11 @@ export class Playing {
     }
     if (deed.verb === 'choose') return this.choose(deed.answer)
     if (deed.verb === 'leave') return hands.leave()
-    if (deed.verb === 'look') return
+    if (deed.verb === 'look') {
+      // One who is on no tile has nothing around them.
+      hands.standsOn()
+      return
+    }
     if (this.choice) throw new StuckError('Something waits for "choose" or "leave" first')
     switch (deed.verb) {
       case 'go':

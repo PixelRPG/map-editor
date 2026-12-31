@@ -315,12 +315,21 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
       return {
         title:
           others === 0
-            ? // Translators: %s is a person on a map, with water or walls all around them.
+            ? // Translators: %s is a person, a sign or a chest on a map, with water or walls all around.
               _('Nobody gets to “%s”').replace('%s', () => name)
             : ngettext('Nobody gets to “%s” and %d more', 'Nobody gets to “%s” and %d more', others)
                 .replace('%d', String(others))
                 .replace('%s', () => name),
-        subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('There is no free tile beside them. Put them somewhere else, or paint a way there.')}`,
+        subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('There are walls or water all around. Paint a way there, or choose another place.')}`,
+      }
+    }
+    case 'beyond-map': {
+      const what = _('Nobody gets there. Put it on the map, or delete it.')
+      const more = ngettext('%d more thing is like that.', '%d more things are like that.', fact.others)
+      const where = _('On the map “%s”.').replace('%s', () => fact.mapName)
+      return {
+        title: _('“%s” is beyond the edge of the map').replace('%s', () => fact.name),
+        subtitle: `${where} ${fact.others > 0 ? `${what} ${countText(more, fact.others)}` : what}`,
       }
     }
     case 'seen-at-start': {
@@ -435,6 +444,18 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         ),
         subtitle: _('Nobody can see them in the game.'),
       }
+    case 'picture-gone': {
+      const what = _('Somebody deleted the picture or its tileset. Choose another one there.')
+      const more = ngettext('%d more place is like that.', '%d more places are like that.', fact.others)
+      const { ownerKind, ownerName } = fact.owner
+      // Of an item it is the picture in the bag, and not what using it does.
+      const name = ownerKind === 'item' ? ownerName : usageTitle(fact.owner)
+      return {
+        // Translators: %s is the name of a thing, an item or a scene.
+        title: _('%s: a picture in it is gone').replace('%s', () => name),
+        subtitle: fact.others > 0 ? `${what} ${countText(more, fact.others)}` : what,
+      }
+    }
     case 'task-lost-ref':
       return {
         // Translators: a task is something there is to do in the game; %s is its title.
@@ -507,6 +528,32 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
           _('Your hero gives an item away'),
         ),
       }
+    case 'things-gone': {
+      const what = _('Nobody sees that in the game. What you deleted you can bring back in the Library.')
+      const more = ngettext('%d more map is like that.', '%d more maps are like that.', fact.others)
+      const title = ngettext(
+        '%d thing on “%s” is no longer in the Library',
+        '%d things on “%s” are no longer in the Library',
+        fact.count,
+      )
+      return {
+        title: countText(title, fact.count).replace('%s', () => fact.mapName),
+        subtitle: fact.others > 0 ? `${what} ${countText(more, fact.others)}` : what,
+      }
+    }
+    case 'tiles-gone': {
+      const what = _('The game shows nothing there. Paint something else over it.')
+      const more = ngettext('%d more map is like that.', '%d more maps are like that.', fact.others)
+      const title = ngettext(
+        'The picture of %d tile on “%s” is gone',
+        'The pictures of %d tiles on “%s” are gone',
+        fact.count,
+      )
+      return {
+        title: countText(title, fact.count).replace('%s', () => fact.mapName),
+        subtitle: fact.others > 0 ? `${what} ${countText(more, fact.others)}` : what,
+      }
+    }
     case 'ground-holes': {
       const what = _('It is black there in the game. If you do not want that, paint over it.')
       const more = ngettext('%d more map is like that.', '%d more maps are like that.', fact.others)

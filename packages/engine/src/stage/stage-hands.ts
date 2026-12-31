@@ -11,6 +11,7 @@ import { type TapDeed, TapWalkComponent } from '../components/tap-walk.component
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
 import { heroOf, sitsOut } from '../services/heroes.ts'
+import { isInBounds } from '../services/map-bounds.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
 import { doorTiles, planTapWay } from '../services/tap-way.ts'
 import { SITS_OUT_MS } from '../services/sitting-out.ts'
@@ -58,6 +59,9 @@ const STAYED: Led = { tiles: [], isHeld: false }
 /** Whoever stands idle is brought along, so this is about somebody who is not. */
 const HELD =
   'One picture shows all who play, and it does not reach that far: one of them stays behind, who holds something down or has an enemy near'
+
+/** A door led there, or the start is there: from no tile of the map one gets back. */
+const BEYOND = 'The hero is beyond the edge of the map, and nothing leads back'
 
 const NO_HEARTS = `The hero has no hearts left and comes back after ${SITS_OUT_MS / 1000} s`
 
@@ -177,11 +181,16 @@ export class StageHands {
     await this.confirm('leave')
   }
 
+  /** The tile their hero is on; without one there is nothing they could do. */
+  standsOn(): MapTile {
+    const { tileX, tileY } = this.tile(this.hero)
+    return [tileX, tileY]
+  }
+
   /** The way to a tile over the whole map, or as near as one gets. */
   wayTo(goal: MapTile, isGoal = ([x, y]: MapTile) => x === goal[0] && y === goal[1]): WayOnMap {
     const doors = this.doors()
-    const { tileX, tileY } = this.tile(this.hero)
-    return wayOnMap(this.scene.mapResource, [tileX, tileY], isGoal, goal, (tile) => doors.has(tile.join()))
+    return wayOnMap(this.scene.mapResource, this.standsOn(), isGoal, goal, (tile) => doors.has(tile.join()))
   }
 
   // ── on the way ────────────────────────────────────────────────────
@@ -308,6 +317,8 @@ export class StageHands {
   private get hero(): Actor {
     const hero = heroOf(this.scene, this.playerId)
     if (!hero) throw new StuckError('Nobody has a hero here')
+    const { tileX, tileY } = this.tile(hero)
+    if (!isInBounds(this.scene.mapResource.mapData, tileX, tileY)) throw new StuckError(BEYOND)
     return hero
   }
 

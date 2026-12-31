@@ -14,6 +14,7 @@ import {
 
 import { askForGoneAnswers } from './answers-asked-for.ts'
 import { arrivalsInWalls } from './arrivals-in-walls.ts'
+import { beyondTheEdge } from './beyond-the-edge.ts'
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { spriteSetLabel } from './figures.ts'
 import { flagsNeverSet } from './flags-never-set.ts'
@@ -33,6 +34,7 @@ import { neverHappens } from './never-happens.ts'
 import { neverLifted } from './never-lifted.ts'
 import { oldBridges } from './old-bridges.ts'
 import { askForAbsent, askForGoneTasks, askForNobody, askForTooMany } from './people-asked-for.ts'
+import { GonePictures, picturesGone, tilesGone } from './pictures-gone.ts'
 import { collectAtlasTeleports, type LoadedProject } from './project-loader.ts'
 import { endFinding } from './reach/end-finding.ts'
 import { goneFinding } from './reach/gone-finding.ts'
@@ -46,6 +48,7 @@ import { startsTooMany } from './starts-too-many.ts'
 import { systemsOffButUsed } from './systems-off-but-used.ts'
 import { tasksNeverDone } from './tasks-never-done.ts'
 import { unseenEnemies, unseenPeople } from './thing-pictures.ts'
+import { thingsGone } from './things-gone.ts'
 import { needGoneThings } from './things-steps-need.ts'
 import { tooFewKeys } from './too-few-keys.ts'
 import { unfinishedThings } from './unfinished-things.ts'
@@ -108,6 +111,8 @@ export function checkupOf(
     placementId: place.placementId ?? '',
     name: ownerOf(place).ownerName,
   })
+  const missingPictures = resource.missingPictures()
+  const gone = new GonePictures(sheetsOf(resource), new Set(missingPictures.map(({ spriteSetId }) => spriteSetId)))
   return buildGameCheckup({
     playerActorId: data.playerActorId ?? null,
     startMapId: data.startup?.initialMapId ?? null,
@@ -120,10 +125,14 @@ export function checkupOf(
     start: walked.start,
     goneTooEarly: goneFinding(walked.gone, users),
     forSeveral: severalFinding(walked.several, users),
+    beyondTheEdge: beyondTheEdge(users),
     outOfReach: walked.shutIn.map(placedAt),
     walledIn: walledIn(data, resource.maps.values()),
     characterIds,
-    missingPictures: resource.missingPictures(),
+    missingPictures,
+    picturesGone: picturesGone(users, gone),
+    tilesGone: tilesGone(maps, gone),
+    thingsGone: thingsGone(data, maps),
     unreadPieces: resource.sheetsWithUnreadPieces().map(({ spriteSetId, name, pieces }) => ({
       spriteSetId,
       pieces,
@@ -168,6 +177,13 @@ export function checkupOf(
     left: leftToDo({ project: data, maps, items, sounds: sounds.own, routines, flags }),
     isMeantSo: (left) => isMeantSo(data.properties, left),
   })
+}
+
+/** Every sheet that is open, also one that only a map still names. */
+function* sheetsOf({ maps, spriteSets }: Resource) {
+  for (const map of maps.values())
+    for (const [id, { data }] of map.getAllSpriteSetResources()) yield [id, data] as const
+  for (const [id, { data }] of spriteSets) yield [id, data] as const
 }
 
 /**
