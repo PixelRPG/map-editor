@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { Command, MapData } from '@pixelrpg/engine'
 
-import { RoomsMade, type RoomStore } from './rooms-made.ts'
+import { MadeWithSteps } from './made-with-steps.ts'
+import { roomMade, type RoomStore } from './room-made.ts'
 
 const STEP = { kind: 'step' } as Command
 const map = (id: string, name = id) => ({ id, name, layers: [] }) as unknown as MapData
@@ -27,8 +28,11 @@ function project() {
       }
     },
   }
-  const rooms = new RoomsMade(store, (name) => void kept.push(name))
-  rooms.made(STEP, 'room')
+  const rooms = new MadeWithSteps()
+  rooms.add(
+    STEP,
+    roomMade(store, 'room', (name) => void kept.push(name)),
+  )
   return {
     rooms,
     kept,

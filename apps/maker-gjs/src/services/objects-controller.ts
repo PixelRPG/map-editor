@@ -57,7 +57,7 @@ import { pictureOptions } from './picture-options.ts'
 import { type ManyChangedHost, manyActions } from './many-at-once.ts'
 import type { ProjectStore } from './project-store.ts'
 import { itemChoices } from './project-store-entities.ts'
-import { searchedPictures } from './starter-names.ts'
+import { searchedPicture, searchedPictures } from './starter-names.ts'
 import { loadStarterPacks, type StarterPackEntry } from './starter-pack-catalog.ts'
 import type { StarterPack } from './starter-packs.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -321,7 +321,10 @@ export class ObjectsController {
     packs: readonly StarterPack[],
     brought: readonly BroughtPack[],
   ): void {
-    const created = createThing(this.store, packs, templateId, _, choices)
+    const created = createThing(this.store, packs, templateId, _, {
+      ...choices,
+      tagsOf: (picture) => searchedPicture(this.store.resource, picture)?.tags ?? [],
+    })
     if (!created) return
     this.refresh()
     this.host.showNewThing(created.id)

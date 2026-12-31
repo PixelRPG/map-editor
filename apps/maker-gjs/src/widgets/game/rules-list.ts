@@ -6,6 +6,7 @@ import { gettext as _, ngettext } from 'gettext'
 import { type GameRuleRow, type GameRulesModel, type HeartsEmpty, isUnused } from '../../services/game-rules-model.ts'
 import { severalCanPlay, playAsSeveral } from '@pixelrpg/gjs'
 import { ATMOSPHERE } from '@pixelrpg/gjs/mood-picker'
+import { CARRYING } from '../../services/carried-things.ts'
 import { FIGHTING } from '../../services/hero-kit.ts'
 import { confirmRuleSwitchOff } from './game-dialogs.ts'
 import { HeartsEmptyRow } from './hearts-empty-row.ts'
@@ -57,6 +58,7 @@ export class RulesList {
     this._rows.set(rule.id, row)
     this._group.add(row.widget)
     if (rule.id === ATMOSPHERE) this._group.add(moodOfMapRow())
+    if (rule.id === CARRYING) this._group.add(carriedThingsRow())
     if (rule.id !== FIGHTING) return
     // Below the switch it goes with, greyed while that is off.
     this._heartsRow = new HeartsEmptyRow((choice) => this._callbacks.onHeartsEmpty(choice))
@@ -77,6 +79,14 @@ function moodOfMapRow(): Adw.ActionRow {
   row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic' }))
   row.set_action_target_value(GLib.Variant.new_string(''))
   row.set_action_name('win.map-mood')
+  return row
+}
+
+/** Below the switch for carrying: which things, all in one place. Choosing one turns it on. */
+function carriedThingsRow(): Adw.ActionRow {
+  const row = new Adw.ActionRow({ title: _('What can be carried…'), activatable: true })
+  row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic' }))
+  row.set_action_name('win.carried-things')
   return row
 }
 

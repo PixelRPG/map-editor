@@ -35,6 +35,15 @@ export function searchedPictures({ data, path }: SearchedSet): SpriteSetData {
   return named
 }
 
+/** One picture as the search reads it; `undefined` when the game has no such picture. */
+export function searchedPicture(
+  game: { readonly spriteSets: ReadonlyMap<string, SearchedSet> } | null | undefined,
+  { spriteSetId, spriteId }: { readonly spriteSetId: string; readonly spriteId: number },
+) {
+  const set = game?.spriteSets.get(spriteSetId)
+  return set && searchedPictures(set).sprites.find(({ id }) => id === spriteId)
+}
+
 const copied = new WeakMap<SpriteSetData, StarterCopy | null>()
 
 interface StarterCopy {

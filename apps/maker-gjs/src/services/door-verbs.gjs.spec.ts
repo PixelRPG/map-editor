@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { type MapData, type ObjectPlacement, PlaceObjectCommand, RemoveObjectCommand } from '@pixelrpg/engine'
 
 import { DoorVerbs, type DoorVerbsHost } from './door-verbs.ts'
+import { MadeWithSteps } from './made-with-steps.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 const WAY = { id: 'way', name: 'Way', components: [{ type: 'trigger', on: 'walk-onto' }, { type: 'teleport' }] }
@@ -65,6 +66,7 @@ function setUp({ things = [] as ObjectPlacement[], inCave = [] as ObjectPlacemen
     },
     mapVerbs: { presentNew: async () => {} },
     mapLists: { ready: Promise.resolve() },
+    madeWithSteps: new MadeWithSteps(),
     engine: () => ({
       nextStep: () => state.newest,
       joinNewestStep: (id: string, command: unknown) => say(`join ${id} ${command === taken}`),

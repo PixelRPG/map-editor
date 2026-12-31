@@ -515,4 +515,33 @@ export default async () => {
       expect(economyOn(data)).toBe(true)
     })
   })
+
+  await describe('new thing — in a game that carries', async () => {
+    const carrying = (): GameProjectData => ({ ...newGame(), gameSystems: { carrying: { enabled: true } } })
+    const own = { spriteSetId: 'roguelike', ids: [7] as const }
+    const carriable = (data: GameProjectData) => getComponentData(data.entityLibrary![0], 'carriable')
+    const made = (data: GameProjectData, template: string, tags: readonly string[] = []) => {
+      createThing(makeStore(data).store, packs, template, plain, { picture: own, tagsOf: () => tags })
+      return carriable(data)
+    }
+
+    await it('is a sign one can pull out of the earth, and only there', async () => {
+      expect(made(carrying(), 'sign')?.leaves).toBe('hole')
+      expect(made(newGame(), 'sign')).toBe(undefined)
+    })
+
+    await it('leaves a hole when a plant is lifted, and none for a pot', async () => {
+      expect(made(carrying(), 'carriable', ['nature', 'bush'])).toStrictEqual({ type: 'carriable', leaves: 'hole' })
+      expect(made(carrying(), 'carriable', ['nature', 'pot'])).toStrictEqual({ type: 'carriable' })
+      expect(made(carrying(), 'breakable', ['flower'])).toStrictEqual({
+        type: 'carriable',
+        breaks: true,
+        leaves: 'hole',
+      })
+    })
+
+    await it('leaves a chest and a door where they stand', async () => {
+      for (const template of ['chest', 'door']) expect(made(carrying(), template, ['nature'])).toBe(undefined)
+    })
+  })
 }
