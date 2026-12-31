@@ -1,6 +1,7 @@
 /** The widget half of `game-view.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
 
 import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
@@ -262,6 +263,51 @@ export function visitRoutines() {
   const stays = view.section === section
   window.destroy()
   return { open, back, stays }
+}
+
+/** An unused item gets its picture after the page is there, while the keyboard is on its row. */
+export function pictureOfUnusedItem() {
+  Adw.init()
+  const view = new GameView()
+  const window = new Adw.Window({ content: view, defaultWidth: 1280, defaultHeight: 720 })
+  window.present()
+  view.openSection('checkup')
+  const inner = view as unknown as { _setCheckup(rows: readonly CheckupRow[]): void }
+  const named = (id: string, name: string): LeftToDo => ({
+    kind: 'item',
+    id,
+    name,
+    link: { action: 'win.edit-item', target: id },
+  })
+  const left = [named('key', 'Key'), named('lamp', 'Lamp')]
+  const fact = { kind: 'left-to-do', what: 'item', count: 2 } as const
+  inner._setCheckup([{ id: 'left:item', severity: 'note', link: null, left, fact }])
+  const group = view._left_list.get_first_child() as Adw.ExpanderRow
+  group.set_expanded(true)
+  const button = meantSoButton(view._left_list, left[0])
+  button?.grab_focus()
+  const pictures = () =>
+    left.map((one) => {
+      const row = meantSoButton(view._left_list, one)?.get_ancestor(Adw.ActionRow.$gtype)
+      const picture = row && imageIn(row as Gtk.Widget)
+      return picture?.iconName ?? (picture?.paintable ? 'its own' : 'none')
+    })
+  const seen = [pictures()]
+  view.setItemIcons(new Map([['key', Gdk.Paintable.new_empty(16, 16)]]))
+  seen.push(pictures())
+  const staysThere = window.get_focus() === button
+  window.destroy()
+  return { seen, staysThere }
+}
+
+/** The first picture in `widget`. */
+function imageIn(widget: Gtk.Widget): Gtk.Image | null {
+  if (widget instanceof Gtk.Image) return widget
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+    const found = imageIn(child)
+    if (found) return found
+  }
+  return null
 }
 
 /** Put the first of two unused items away and bring it back: what "Not finished yet" shows, and who has the keyboard. */

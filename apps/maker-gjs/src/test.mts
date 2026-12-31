@@ -252,8 +252,11 @@ import selfTeleportsSuite from './services/self-teleports.spec.js'
 import doorSidesSuite from './services/door-sides.spec.js'
 import freeArrivalSuite from './services/free-arrival.spec.js'
 import arrivalsInWallsSuite from './services/arrivals-in-walls.spec.js'
+import leadsBeyondSuite from './services/leads-beyond.spec.js'
+import flagsNeverSetSuite from './services/flags-never-set.spec.js'
 import walledInSuite from './services/walled-in.spec.js'
 import canBeFinishedSuite from './services/reach/can-be-finished.spec.js'
+import lockedDoorsSuite from './services/reach/locked-doors.spec.js'
 import endFindingSuite from './services/reach/end-finding.spec.js'
 import goneTooEarlySuite from './services/reach/gone-too-early.spec.js'
 import outOfReachSuite from './services/reach/out-of-reach.spec.js'
@@ -530,8 +533,11 @@ const PARTS = {
     doorSidesSuite,
     freeArrivalSuite,
     arrivalsInWallsSuite,
+    leadsBeyondSuite,
+    flagsNeverSetSuite,
     walledInSuite,
     canBeFinishedSuite,
+    lockedDoorsSuite,
     endFindingSuite,
     goneTooEarlySuite,
     outOfReachSuite,

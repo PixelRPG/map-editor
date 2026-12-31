@@ -45,6 +45,19 @@ export default async () => {
       })
     })
 
+    await describe('somebody who waits for what never happens', async () => {
+      const owner = { ownerKind: 'thing', ownerName: 'Owl', mapName: 'Yard', link: null } as const
+
+      await it('is told with the name of it, as it is written', async () => {
+        const fact = { kind: 'waits-in-vain', owner, flagName: 'Pay $& go', others: 1 } as const
+        expect(checkupRowText(fact)).toStrictEqual({
+          title: 'Owl: it waits for something that never happens',
+          subtitle:
+            'No step in the game remembers “Pay $& go”. Add one that does, or pick something else there. 1 more place is like that.',
+        })
+      })
+    })
+
     await describe('somebody who may be gone too early', async () => {
       await it('is told with what they have, and how they go', async () => {
         const gone = { kind: 'gone-too-early', name: 'Berta', mapName: 'Meadow', itemName: 'Key', others: 0 } as const

@@ -24,6 +24,7 @@ import { leafCan, type Possible } from '../leaf-can.ts'
 import type { LinkRow } from '../link-row.ts'
 import { itemsOf } from '../lists-in-game.ts'
 import type { UsagePlace } from '../usage-owner.model.ts'
+import { isDoor, waysThrough } from './door-lock.ts'
 import { cellOf, type ReachMap, type ReachThing, type ReachWorld } from './reach-world.ts'
 import { askerAt } from './who-asks.ts'
 
@@ -53,6 +54,8 @@ export interface Walked {
   readonly met: ReadonlySet<ReachThing>
   /** The gates that are open by then. */
   readonly open: ReadonlySet<ReachThing>
+  /** The doors they get to and not through. */
+  readonly locked: ReadonlySet<ReachThing>
   /** What is asked in vain, each key once, where it is asked first. */
   readonly asked: ReadonlyMap<WaitKey, Asked>
   /** What waits for more to play than {@link WalkOptions.players}. */
@@ -76,8 +79,10 @@ export interface WalkOptions {
    * they step on nothing but doors.
    */
   readonly asItBegins?: boolean
-  /** Gates that no state opens, only a step that takes them away. */
+  /** Gates that no state opens, only a step that takes them away, and doors that let nobody through. */
   readonly shut?: ReadonlySet<ReachThing>
+  /** `door` alone does not see what these plates do to `flag`, as if nobody stood on them. */
+  readonly up?: { readonly door: ReachThing; readonly flag: string; readonly plates: ReadonlySet<ReachThing> }
   /** How many play; absent = as many as anything waits for. */
   readonly players?: number
 }
@@ -158,9 +163,12 @@ class Walker {
   /** Whom a step takes away, or makes walk: no longer in the way, and to be met anywhere. */
   private readonly _moved = new Set<ReachThing>()
   private readonly _open = new Set<ReachThing>()
+  private readonly _locked = new Set<ReachThing>()
   private readonly _asked = new Map<WaitKey, Asked>()
   private readonly _askedOfMore = new Map<WaitKey, AskedOfMore>()
   private readonly _values: Map<string, Set<FlagValue>>
+  /** Of the flag of {@link WalkOptions.up}: every value it can have while those plates are up. */
+  private readonly _loose = new Set<FlagValue>()
   private readonly _counted = new Set<string>()
   private readonly _items = new Set<string>()
   private readonly _friends = new Set<string>()
@@ -179,6 +187,7 @@ class Walker {
     private readonly _options: WalkOptions,
   ) {
     this._values = new Map(_world.flags.map(({ id, initial }) => [id, new Set([initial])]))
+    for (const { id, initial } of _world.flags) if (id === _options.up?.flag) this._loose.add(initial)
     this._possible = {
       values: this._values,
       counted: this._counted,
@@ -199,6 +208,7 @@ class Walker {
       maps: this._maps,
       met: this._met,
       open: this._open,
+      locked: this._locked,
       asked: this._asked,
       askedOfMore: this._askedOfMore,
     }
@@ -279,6 +289,7 @@ class Walker {
     this._add(this._met, thing)
     this._add(this._talkedTo, place.owner.id)
     for (const component of components) this._use(component, thing)
+    if (isDoor(thing)) this._goThrough(thing, active)
   }
 
   private _begin(): void {
@@ -407,11 +418,22 @@ class Walker {
 
   private _use(component: ComponentData, thing: ReachThing): void {
     for (const id of itemsOf(component)) this._add(this._items, id)
-    const { type, targetMapId, targetTileX, targetTileY, actions } = component
-    if (type === 'teleport' && typeof targetMapId === 'string') {
-      this._enter(targetMapId, Number(targetTileX), Number(targetTileY))
-    }
+    const { type, actions } = component
     if (type === 'actions' && Array.isArray(actions)) this._run(actions, { thing, place: thing.place })
+  }
+
+  /** Takes the hero to where a door leads, unless it is locked by now. */
+  private _goThrough(door: ReachThing, active: ReachThing['states']): void {
+    const can = (condition: Condition) => this._holds(condition, door.place.placementId)
+    const isExact = this._options.asItBegins
+    const ways = this._options.shut?.has(door)
+      ? []
+      : waysThrough(door, active, { can, isExact, routines: this._routines })
+    if (ways.length === 0) this._locked.add(door)
+    else this._locked.delete(door)
+    for (const { targetMapId, targetTileX, targetTileY } of ways) {
+      this._enter(String(targetMapId), Number(targetTileX), Number(targetTileY))
+    }
   }
 
   private _run(
@@ -482,6 +504,9 @@ class Walker {
       case 'set-flag': {
         const values = this._ownOf(teller, action.flag)?.values ?? this._values.get(action.flag)
         if (values) this._add(values, action.value)
+        if (action.flag === this._options.up?.flag && !(teller && this._options.up.plates.has(teller))) {
+          this._add(this._loose, action.value)
+        }
         break
       }
       case 'change-counter': {
@@ -559,6 +584,13 @@ class Walker {
   }
 
   private _possibleFor(placementId: string | null): Possible {
+    const { up } = this._options
+    const all = this._withOwn(placementId)
+    if (!up || placementId !== up.door.place.placementId) return all
+    return { ...all, values: { get: (id) => (id === up.flag ? this._loose : all.values.get(id)) } }
+  }
+
+  private _withOwn(placementId: string | null): Possible {
     const own = placementId === null ? undefined : this._own.get(placementId)
     if (!own) return this._possible
     return {
@@ -608,7 +640,7 @@ const oppositeOf = (leaf: ConditionLeaf): ConditionLeaf | null =>
   'equals' in leaf && leaf.equals === false ? { ...leaf, equals: true } : null
 
 /** From how many tiles away it waits for a hero to come near; 0 when it does not. */
-function nearTiles(components: readonly ComponentData[]): number {
+export function nearTiles(components: readonly ComponentData[]): number {
   return Math.max(
     0,
     ...components.flatMap(({ type, on, tiles }) =>

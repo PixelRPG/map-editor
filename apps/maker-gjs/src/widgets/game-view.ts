@@ -80,6 +80,7 @@ import type { Letters } from '../services/look-page.model.ts'
 import type { LookScreenEdit } from '../services/look-screen.model.ts'
 import type { LookScreen } from './game/look-screen.ts'
 import { type LookModel, LookSection, type SkinCut } from './game/look-section.ts'
+import { ItemPictures } from './game/item-pictures.ts'
 import { ItemListRow, type ItemWithIcon } from './game/items-list.ts'
 import { KeptRows } from './game/kept-rows.ts'
 import { LanguageListRow } from './game/language-row.ts'
@@ -784,6 +785,7 @@ export class GameView extends ResponsiveEditorView {
   /** What is no fault, below the rest: the game has no end yet, and what nobody uses. */
   private _setLeft(notes: readonly CheckupRow[]): void {
     discardChildren(this._left_list)
+    this._itemPictures.letGo()
     const count = notes.reduce((sum, { left = [] }) => sum + left.length, 0)
     for (const row of notes) {
       const { left } = row
@@ -793,6 +795,7 @@ export class GameView extends ResponsiveEditorView {
               follow: (link) => this._activateLink(link),
               setMeantSo: (one, isMeant) => this._putAway(left, one, isMeant),
               opened: this._leftOpened,
+              pictures: this._itemPictures,
             })
           : buildCheckupRow(row, this._checkupActivation(row)),
       )
@@ -1148,7 +1151,7 @@ export class GameView extends ResponsiveEditorView {
   }
 
   private _itemRows: readonly ItemRow[] = []
-  private _itemIcons = new Map<string, Gdk.Paintable>()
+  private readonly _itemPictures = new ItemPictures()
   private readonly _itemListRows = new KeptRows<ItemWithIcon>(
     () => this._items_list,
     ({ row }) => row.id,
@@ -1162,13 +1165,13 @@ export class GameView extends ResponsiveEditorView {
 
   /** Pictures for the rows, which arrive after the page itself. */
   setItemIcons(icons: Map<string, Gdk.Paintable>): void {
-    this._itemIcons = icons
+    this._itemPictures.set(icons)
     this._untilShown.items.fillWith(() => this._showItems())
   }
 
   private _showItems(): void {
     const rows = this._itemRows
-    this._itemListRows.show(rows.map((row) => ({ row, icon: this._itemIcons.get(row.id) ?? null })))
+    this._itemListRows.show(rows.map((row) => ({ row, icon: this._itemPictures.iconOf(row.id) })))
     this._items_list.set_visible(rows.length > 0)
     this._items_empty.set_visible(rows.length === 0)
   }

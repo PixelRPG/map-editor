@@ -9,11 +9,9 @@ import type { CheckupLink } from '../../services/game-checkup.model.ts'
 import type { ItemRow, ItemUsageRow } from '../../services/game-items.model.ts'
 import { linkNaming } from '../../services/link-row.ts'
 import type { FlagListRow } from './flags-list.ts'
+import { newItemPicture, setItemPicture } from './item-pictures.ts'
 import { type KeptRow, KeptRows } from './kept-rows.ts'
 import { UsageRow } from './usage-row.ts'
-
-/** Side of the picture in an item's row, in px. */
-const ICON_SIZE = 32
 
 /** The three plain choices of "What kind", in the order the dialog lists them. */
 export function itemKindLabels(): Record<ItemKind, string> {
@@ -67,15 +65,7 @@ export interface ItemWithIcon {
  */
 export class ItemListRow implements KeptRow<ItemWithIcon> {
   readonly widget = new Adw.ExpanderRow({ useMarkup: false, titleLines: 1, subtitleLines: 0 })
-  // One fixed slot for every row, so the names line up whether the row
-  // has a sprite or only the fallback symbol. The sprite paintable draws
-  // itself nearest-neighbour at whatever size the slot gives it.
-  private readonly _picture = new Gtk.Image({
-    widthRequest: ICON_SIZE,
-    heightRequest: ICON_SIZE,
-    valign: Gtk.Align.CENTER,
-    overflow: Gtk.Overflow.HIDDEN,
-  })
+  private readonly _picture = newItemPicture()
   private readonly _badge = new Gtk.Label({ valign: Gtk.Align.CENTER, cssClasses: ['caption-heading', 'accent'] })
   private _row: ItemRow
   /** `null` until the row was open once. */
@@ -117,9 +107,7 @@ export class ItemListRow implements KeptRow<ItemWithIcon> {
     this._row = row
     this.widget.set_title(row.name)
     this.widget.set_subtitle(itemUsageSummary(row.usages.length))
-    this._picture.set_pixel_size(icon ? ICON_SIZE : 16)
-    if (icon) this._picture.set_from_paintable(icon)
-    else this._picture.set_from_icon_name('package-x-generic-symbolic')
+    setItemPicture(this._picture, icon)
     // A plain thing needs no word beside it.
     this._badge.set_visible(row.kind !== 'thing')
     this._badge.set_label(row.kind === 'key' ? _('Key') : _('Gear'))

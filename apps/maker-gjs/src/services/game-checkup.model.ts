@@ -22,7 +22,8 @@
 import { type EntityDefinition, isCharacterEntity, type UnreadPiece } from '@pixelrpg/engine'
 
 import type { ArrivalInWall } from './arrivals-in-walls.ts'
-import { ifSeveral, ownersRow, placedRow } from './checkup-rows.ts'
+import { ifSeveral, ownersRow, placedRow, waitsRow } from './checkup-rows.ts'
+import type { FlagNeverSet } from './flags-never-set.ts'
 import type { ItemNobodyGives } from './items-nobody-gives.ts'
 import { LEFT_KINDS, type LeftKind, type LeftToDo } from './left-to-do.ts'
 import type { LinkRow } from './link-row.ts'
@@ -199,7 +200,16 @@ export type CheckupFact =
     }
   /** A list or a state asks about a question or an answer that is gone. `others` do that, too. */
   | { readonly kind: 'asks-for-gone-answer'; readonly owner: UsageOwnerRow; readonly others: number }
-  /** A step is about a thing that stands on no map any more. `others` have one, too. */
+  /** A list or a state waits for a flag that no step sets. `others` wait for such a one, too. */
+  | {
+      readonly kind: 'waits-in-vain'
+      readonly owner: UsageOwnerRow
+      readonly flagName: string
+      readonly others: number
+    }
+  /** A door or a step leads beyond the edge of a map. `others` do, too. */
+  | { readonly kind: 'leads-beyond'; readonly owner: UsageOwnerRow; readonly others: number }
+  /** A step is about a thing that stands on no map any more, or a scene that is gone. `others` have one, too. */
   | { readonly kind: 'needs-gone-thing'; readonly owner: UsageOwnerRow; readonly others: number }
   /** A list goes on behind a step that takes the hero away or ends the game. `others` have that, too. */
   | { readonly kind: 'never-happens'; readonly owner: NeverHappens['owner']; readonly others: number }
@@ -381,7 +391,11 @@ export interface GameCheckupInput {
   readonly askForGoneTasks?: readonly UsageOwnerRow[]
   /** Lists and states that ask about a question or an answer that is gone (`askForGoneAnswers`). */
   readonly askForGoneAnswers?: readonly UsageOwnerRow[]
-  /** Whose steps are about a thing that is gone (`needGoneThings`). */
+  /** Who waits for a flag that no step sets (`flagsNeverSet`). */
+  readonly flagsNeverSet?: readonly FlagNeverSet[]
+  /** Whatever leads beyond the edge of a map (`leadBeyond`). */
+  readonly leadBeyond?: readonly UsageOwnerRow[]
+  /** Whose steps are about a thing or a scene that is gone (`needGoneThings`). */
   readonly needGoneThings?: readonly UsageOwnerRow[]
   /** Everybody with something still to choose (`unfinishedThings`), and where each is edited. */
   readonly unfinished?: readonly UnfinishedThing[]
@@ -561,6 +575,8 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
         .map(({ from, placementId, label }) => onMap({ mapId: from, placementId, name: label?.trim() ?? '' })),
     })
   }
+
+  problems.push(...ownersRow('leads-beyond', input.leadBeyond, 'problem'))
 
   for (const isForEver of [true, false]) {
     const inWalls = (input.arrivalsInWalls ?? []).filter((door) => door.isForEver === isForEver)
@@ -773,6 +789,7 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
 
   hints.push(...ownersRow('asks-for-nobody', input.askForNobody))
   hints.push(...ownersRow('asks-for-absent', input.askForAbsent))
+  hints.push(...waitsRow(input.flagsNeverSet, [noEnd?.row, noEnd?.shut]))
 
   if (input.askForTooMany) {
     const { owners, atLeast, players } = input.askForTooMany

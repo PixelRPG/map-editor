@@ -17,12 +17,16 @@ export interface Known {
   readonly answers: { has(id: string): boolean }
 }
 
-/** What flags, bags and people can come to. */
-export interface Possible {
+/** What flags can come to. */
+export interface FlagsPossible {
   /** Every value a flag of the project can have. */
   readonly values: { get(id: string): ReadonlySet<FlagValue> | undefined }
   /** Number flags something counts up or down: they may get anywhere. */
   readonly counted: { has(id: string): boolean }
+}
+
+/** What flags, bags and people can come to. */
+export interface Possible extends FlagsPossible {
   readonly items: ReadonlySet<string>
   /** Whom each condition about people can be true for; `null` = it may be anybody. */
   readonly people: Readonly<Record<PersonCondition['type'], ReadonlySet<string> | null>>
@@ -53,7 +57,12 @@ export function leafCan(leaf: ConditionLeaf, known: Known, possible: Possible): 
   if ('atLeast' in leaf) return true
   // A game without any coins is a row of its own, too.
   if ('amount' in leaf) return true
-  const values = possible.values.get(leaf.flag)
-  if (!values || possible.counted.has(leaf.flag)) return true
-  return [...values].some((value) => evaluateCondition(leaf, { flags: { [leaf.flag]: value }, bag: {}, gold: 0 }))
+  return flagCan(leaf, possible)
+}
+
+/** The same for a question about a flag. */
+export function flagCan(leaf: Extract<ConditionLeaf, { flag: string }>, { values, counted }: FlagsPossible): boolean {
+  const reached = values.get(leaf.flag)
+  if (!reached || counted.has(leaf.flag)) return true
+  return [...reached].some((value) => evaluateCondition(leaf, { flags: { [leaf.flag]: value }, bag: {}, gold: 0 }))
 }

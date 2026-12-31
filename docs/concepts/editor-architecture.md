@@ -363,9 +363,13 @@ one, because a child believes the app.
   does not know (`ACTION_TYPES`), or the missing part belongs to a game system that is off, which has a row of its own.
 - **A game without an end** (no `end-game` that somebody on a map, or an item somebody gives, can start) is no fault. It
   gets a `note`, which stands below the rest and leaves "Ready to play" as it is. The walk is done all the same.
-- **A gate that never opens** is a hint, in a game without an end and beside the way to one: it may be meant to stay
+- **A gate or a door that never opens** is a hint, in a game without an end and beside the way to one: it may be meant to stay
   shut. `whatStaysShut` tells one the hero gets to, the plainest first, worked out like the reason below; the walk goes on
   behind the end for it. In a game nobody can finish only the reason for that is told.
+- **A door is locked** where its list ends at "Stop here", because a door leads away behind its list (`waysThrough`, `door-lock.ts`). It
+  stays shut only when the hero stands at it and every way through the list stops. A list that leads away by a step of
+  its own counts as open, and so does one that never lets anybody through, whatever happens: that one is meant so. What sets its flag is
+  asked in the same way for a lever, a talk and a plate: nobody does, or the hero cannot get there.
 - **Why** (`whyNoEnd`): the walk is done again with what was asked for in vain handed to the hero, items first, then
   people and their answers, then flags. If that leads to the end, the one of them it does not go without is the reason: nobody gives it,
   it lies behind what asks for it, or the hero cannot get to who has it. If nothing helps, something is in the way: of
@@ -378,14 +382,14 @@ one, because a child believes the app.
 - **Who stands in a lake or a wall** (`outOfReach`): somebody who talks, gives or sells, or whom a task asks for, with a
   wall on each of the eight tiles around them. That happens when somebody paints there later. Only those tiles are looked
   at, and only who is not met on the walk is told; one on an island of free tiles is not.
-- **A gate somebody holds open for others** (`heldGates`): its states wait for a flag that one plate sets as a hero
+- **A gate or a door somebody holds open for others** (`heldGates`, `heldDoors`): it waits for a flag that one plate sets as a hero
   steps on it and takes back at once as they step off, on the same tile. It takes one hero for each such plate and one who goes through. Its row is a
   problem when that is more than can play. It is a hint when plate and gate are on two maps in a game for several, for
   [a door takes all who share a screen](runtime-modes.md#a-hero-for-everybody), and when no picture of the map shows both (`canBeSoFarApart`): two at one screen never get that far apart, two at
   two screens do. **Nothing is said when anything else could open it or keep it open**: another step that sets the flag, a
   plate that comes up late, only once or only at times, a plate right beside the gate, and anybody but a hero who walks or can be pushed on that
   map or can be brought there, since [no gate shuts on somebody](state-overlays.md#nobody-is-caught). Nor when there is another
-  way round, or nothing behind it. A locked door that asks for such a flag is not looked at.
+  way round, or nothing behind it. Only a hero holds a plate down: a crate, a friend or an enemy on it does nothing in the game.
 - **Whoever plays alone does not get to the end** (`forSeveral`), in a game for several: the walk is done once more for one,
   with those gates shut and "at least 2 play" never true. It is a hint, for a game may be meant for two only. When
   nobody gets there, only the row about that is shown.
@@ -394,6 +398,11 @@ one, because a child believes the app.
   waited for. That is a problem, and the row that nobody gets to the end stays out when it says the same. Nothing is said
   when a scene that begins by itself takes them away, when the game ends there, or when every door has a row about its own
   walls. A start on a wall is a hint as long as the hero can walk out of it.
+- **Who waits for what never happens** (`flagsNeverSet`): a question, a state or somebody only there at times asks for a flag
+  that no step in the game sets. No walk is needed for that, so it is told of everybody, but for whoever the rows above
+  name already. A flag that is set, only never to the right value, is left alone.
+- **What leads beyond the edge of a map** (`leadBeyond`), a door or a step, is a problem: the hero is nowhere then. It happens
+  when a map gets smaller.
 - **The games in `games/` have none of these rows**, for one and for more (`shipped-games.spec.ts`).
 - **Rooms that only lead to each other** have one row for the whole group (`mapsApart`), not one for each: they lack one
   door. A map without any way in keeps its own row, and nothing is said of what lies only behind it.
@@ -692,7 +701,7 @@ Nothing a person deletes leaves cells, people or lists behind that point at noth
 | Somebody a condition asks for (`comes-along`, `talked-to`) | The condition stays and names somebody who is gone; the Checkup has it, a task under its own name, everything else together (`services/people-asked-for.ts`). Taken off its only map, somebody is still in the Library: the Checkup says that nobody can talk to who stands on no map. |
 | A question or an answer a condition asks for (`answered`) | The condition stays and is no longer true; the Checkup has it (`services/answers-asked-for.ts`). |
 | A task a condition asks for (`task-done`) | The condition stays and is never true; the Checkup has it, like that of a person who is gone. |
-| A thing on a map that a step is about (who walks or comes along, what the camera looks at) | The step stays, a run skips it, and its row says so. The question before the delete names the scenes, and the Checkup has them (`services/things-steps-need.ts`). |
+| A thing on a map that a step is about (who walks or comes along, what the camera looks at) | The step stays, a run skips it, and its row says so. The question before the delete names the scenes, and the Checkup has them (`services/things-steps-need.ts`), like those that run a scene that is gone. |
 | The music of a map | Only the choice is taken back. The sound bank has no Delete. |
 
 An id that something still names is not free (`services/placed-things.ts`): a new person with the id of a deleted one would stand where that one stood, with its words. (A map is another matter: one made again under the old name gets its doors back.) The id of a thing deleted here stays taken as long as it can come back, and at least until the game is closed, because an undo on a map can bring one back to its place.

@@ -18,7 +18,7 @@ import { differenceWords } from './build-words.ts'
 import { workOut } from './changes.ts'
 import { changeGame, type Difference, differenceBetween, isNothing } from './difference.ts'
 import { Draft } from './draft.ts'
-import { newlyHalfUsed } from './half-used.ts'
+import { newlyNeverAsked } from './never-asked.ts'
 import { newHeroNotes } from './hero-notes.ts'
 import { newlyInTheWay, newlyInWalls, walkedThrough } from './in-the-way.ts'
 import type { Sheets } from './map-canvas.ts'
@@ -116,7 +116,7 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
       ...newlyInTheWay(before, after),
       ...newlyInWalls(before, after, difference.painted, sheets),
       ...(through ? [through] : []),
-      ...newlyHalfUsed(before, after),
+      ...newlyNeverAsked(before, after),
       ...(isUndo ? [] : newHeroNotes(before, after)),
       ...words,
       ...(news.length > 0 ? ['The Checkup says since then:', ...news] : ['The Checkup finds nothing new.']),

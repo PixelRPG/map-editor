@@ -12,6 +12,7 @@ import { answerId } from '../answers-asked-for.ts'
 import type { LinkRow } from '../link-row.ts'
 import { itemsOf } from '../lists-in-game.ts'
 import type { UsagePlace } from '../usage-owner.model.ts'
+import { isDoor } from './door-lock.ts'
 import { type ReachInput, type ReachThing, type ReachWorld, readWorld } from './reach-world.ts'
 import { type Asked, type WaitKey, walk, type Walked } from './walk.ts'
 import { askerAt } from './who-asks.ts'
@@ -44,7 +45,7 @@ export type EndOutOfReach =
 
 type Waits = Extract<EndOutOfReach, { why: 'waits' }>
 
-/** A gate the hero gets to that never opens, whatever they do. */
+/** A gate or a door the hero gets to that never opens, whatever they do. */
 export interface ShutGate {
   readonly gate: UsagePlace
   readonly waits: Waits
@@ -104,10 +105,12 @@ const MOST_GATES = 8
 
 /** The gate that is shut for the plainest reason: nobody does what it waits for, or only somebody behind it. */
 function* whatStaysShut(world: ReachWorld, plain: Walked): Generator<void, ShutGate | null> {
-  const gates = [...plain.met].filter((thing) => thing.isGate && !plain.open.has(thing))
+  const isOpen = (thing: ReachThing, { met, open, locked }: Walked) =>
+    isDoor(thing) ? met.has(thing) && !locked.has(thing) : open.has(thing)
+  const gates = [...plain.met].filter((thing) => (thing.isGate || isDoor(thing)) && !isOpen(thing, plain))
   let found: ShutGate | null = null
   for (const gate of gates.slice(0, MOST_GATES)) {
-    const { waits } = yield* whatHelps(world, plain, ({ open }) => open.has(gate), true)
+    const { waits } = yield* whatHelps(world, plain, (walked) => isOpen(gate, walked), true)
     // An item nobody gives has a row of its own.
     if (!waits || (waits.giver === 'nobody' && 'itemId' in waits.leaf)) continue
     if (!found || GIVERS.indexOf(waits.giver) < GIVERS.indexOf(found.waits.giver)) {
