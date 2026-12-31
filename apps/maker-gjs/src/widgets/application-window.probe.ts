@@ -74,11 +74,14 @@ interface Internals {
   _session: { ctx: { showNotice(message: string): void }; goodbye(): Promise<void> }
   _revealFullView(): void
   _gateKey: { thingsChanged(): void }
-  _mapRemoved(mapId: string, friend: string | null): void
+  _mapLists: {
+    _timer: number
+    ready: Promise<void>
+    mapEdited(): void
+    _drop(mapId: string, friend: string | null): void
+  }
   _router: { currentView: string | null; setView(name: string): void }
   _closeQuestion: Adw.AlertDialog | null
-  _atlasRefresh: number
-  _refreshShownAtlas(): void
 }
 
 /** The one thing the window needs of the app beyond `Adw.Application`, without the real one's startup. */
@@ -196,7 +199,7 @@ export function deletedMap(which: 'here' | 'elsewhere', byPeer: boolean): { page
   ])
   internals._router.setView('map')
   scenes._currentSceneId = 'cave'
-  internals._mapRemoved(which === 'here' ? 'cave' : 'room', byPeer ? 'Somebody' : null)
+  internals._mapLists._drop(which === 'here' ? 'cave' : 'room', byPeer ? 'Somebody' : null)
   const label = [...internals._toasts._liveToasts].at(-1)?.get_custom_title() as Gtk.Label | null | undefined
   const answer = { page: internals._router.currentView, text: label?.get_label() ?? null }
   window.destroy()
@@ -225,10 +228,10 @@ export function atlasTimerAfterClosing(): { waiting: boolean; left: number } {
   window.present()
   settle()
   internals._router.setView('world')
-  internals._refreshShownAtlas()
-  const waiting = internals._atlasRefresh !== 0
+  internals._mapLists.mapEdited()
+  const waiting = internals._mapLists._timer !== 0
   window.destroy()
-  return { waiting, left: internals._atlasRefresh }
+  return { waiting, left: internals._mapLists._timer }
 }
 
 /** How often what had the focus when the window became narrow is disposed while the window closes. */
@@ -1883,7 +1886,7 @@ export async function newMapWithoutItsPack(): Promise<{ maps: number; answered: 
   await _createMap.call(window, request, () => {
     answered++
   })
-  await (window as unknown as { _mapsRefresh: Promise<void> })._mapsRefresh
+  await internals._mapLists.ready
   settle()
   const seen = {
     maps: _projectStore.mapDatas().length - maps,
