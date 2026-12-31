@@ -62,6 +62,27 @@ export default async () => {
       )
 
       await it(
+        'says who else is on a tile at another time, and when',
+        async () => {
+          const own = await benchAt(harvestCopy())
+          const at = ['garden', 12, 14]
+          const changes = [
+            { person: 'Ada', looks: 'people-merchant', at, talk: 'Early.', only_while: { not: 'it is late' } },
+            { person: 'Bo', looks: 'people-merchant', at, talk: 'Late.', only_while: 'it is late' },
+          ]
+          const made = await callTool(own, 'build', { why: 'two on a tile', changes })
+          expect(made.isRefused ? made.text : '').toBe('')
+          const { text } = await callTool(own, 'look_at_place', { map: 'garden', near: [12, 14] })
+          const line = text.split('\n').find((one) => one.startsWith('12,14: '))
+          expect(line).toContain('Ada [p-ada], there now, only while not ')
+          expect(line).toContain(' | Bo [p-bo], only while ')
+          const elsewhere = await callTool(own, 'look_at_place', { map: 'garden', area: 'row 1-4 column 1-4' })
+          expect(elsewhere.text).not.toContain('More than one')
+        },
+        PATIENT,
+      )
+
+      await it(
         'refuses what the game does not have, and says what it has',
         async () => {
           const refused = async (input: unknown) => {

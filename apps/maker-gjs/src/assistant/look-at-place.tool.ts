@@ -1,9 +1,11 @@
 import { type Picture, scaledUp, withTileNumbers } from '@pixelrpg/drawing'
-import type { Stage, TileArea } from '@pixelrpg/engine/stage'
+import type { PlaceLetters, Stage, TileArea } from '@pixelrpg/engine/stage'
 
 import { Asked } from './asked.ts'
+import { thingsThere } from './game-facts.ts'
 import { MOMENT_INPUT, MOMENT_KEYS, playersAsked, startAsked } from './moment-asked.ts'
 import { placeWords } from './place-words.ts'
+import { sharedTileLines } from './shared-tiles.ts'
 import type { Answer, Tool } from './tool.ts'
 import type { Workbench } from './workbench.ts'
 
@@ -36,13 +38,21 @@ export const lookAtPlaceTool: Tool = {
     const players = playersAsked(asked, moment, bench.store.data)
     return bench.onStage(async (stage) => {
       await stage.begin(moment, players)
-      return placeShown(stage, areaAsked(asked, stage.tell().area), bench)
+      const things = thingsThere({ data: bench.store.data, maps: bench.store.mapDatas() })
+      return placeShown(stage, areaAsked(asked, stage.tell().area), bench, (place) =>
+        placeWords(place, sharedTileLines(place, things)),
+      )
     })
   },
 }
 
 /** A part of the map on the stage, in letters and for whoever looks at pictures in one. */
-export function placeShown(stage: Stage, area: TileArea, bench: Workbench, words = placeWords): Answer {
+export function placeShown(
+  stage: Stage,
+  area: TileArea,
+  bench: Workbench,
+  words: (place: PlaceLetters) => string,
+): Answer {
   const text = words(stage.tell(area))
   if (bench.pictures === 'none') return { text }
   const { pixels, width, height } = stage.look(area)

@@ -63,10 +63,32 @@ function told(
   if (parts.length === 0 && cells.every(looksTheSame)) return []
   const behind = [...tall].map(([name, above]) => `${name} (the upper ${above === 1 ? 'row' : `${above} rows`})`)
   return [
+    ...brokenInto(gone, come),
     `Painted on ${mapId}: ${parts.length > 0 ? parts.join('; ') : 'only edges'}.`,
     ...(behind.length > 0 ? [`One walks behind ${behind.join(', ')}.`] : []),
   ]
 }
+
+/**
+ * A bush on the trunk of a tree takes all of the tree away, for half of one is worse than none. Told first and by
+ * itself, as nobody who paints one tile expects it. What was put in the place of the whole was meant.
+ */
+function brokenInto(gone: readonly Standing[], come: readonly Standing[]): string[] {
+  return gone.flatMap((one) => {
+    const tiles = tilesIn(one)
+    const isIn = (other: Standing) => (tile: Tile) => tilesIn(other).some(({ x, y }) => x === tile.x && y === tile.y)
+    const over = come.filter((other) => tiles.some(isIn(other)))
+    if (over.length === 0 || tiles.every((tile) => over.some((other) => isIn(other)(tile)))) return []
+    return [
+      `${byName([one], boxWords)} is gone as a whole, for ${byName(over, boxWords)} stands on a part of it. Beside it both stay.`,
+    ]
+  })
+}
+
+const tilesIn = ({ from: [left, top], to: [right, bottom] }: Standing): Tile[] =>
+  Array.from({ length: bottom - top + 1 }, (_, r) =>
+    Array.from({ length: right - left + 1 }, (_, c) => ({ x: left + c, y: top + r })),
+  ).flat()
 
 function looksTheSame({ sprites, previousSprites }: PaintChange['cells'][number]): boolean {
   const [now, before] = [sprites, previousSprites].map((all) => all.map(({ solid: _, ...picture }) => picture))

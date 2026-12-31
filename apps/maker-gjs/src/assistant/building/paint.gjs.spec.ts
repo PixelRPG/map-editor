@@ -296,6 +296,31 @@ export default async () => {
       )
 
       await it(
+        'names the tree first that goes because something small is painted on its trunk',
+        async () => {
+          const bench = await benchAt(harvestCopy())
+          const tree = {
+            paint: 'garden',
+            shapes: { nothing: 'box row 13-17 column 17-22', Tree: 'dots row 13 column 19' },
+          }
+          const planted = await paint(bench, tree)
+          expect(planted.isRefused ? planted.text : '').toBe('')
+          const bush = (row: number, column: number, more?: object) =>
+            paint(bench, { paint: 'garden', shapes: { Bush: `dots row ${row} column ${column}` } }, more)
+          const { text } = await bush(15, 19, { only_try: true })
+          expect(text.split('\n')[1]).toBe(
+            'Tree 19,13..20,15 is gone as a whole, for Bush 19,15 stands on a part of it. Beside it both stay.',
+          )
+          expect((await bush(15, 18)).text).not.toContain('is gone as a whole')
+          // A tree in the place of a tree is what was asked for.
+          const other = await paint(bench, { paint: 'garden', shapes: { Fir: 'dots row 13 column 19' } })
+          expect(other.text).toContain('gone: Tree 19,13..20,15')
+          expect(other.text).not.toContain('is gone as a whole')
+        },
+        PATIENT,
+      )
+
+      await it(
         'keeps the wall behind what hangs on it or stands in it, and takes only that away again',
         async () => {
           const folder = harvestCopy()
