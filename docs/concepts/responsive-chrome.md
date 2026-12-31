@@ -1349,7 +1349,7 @@ Deep links are the other half of § 3.4: `win.open-object` /
 `win.focus-placement(mapId, placementId)` opens a map *with* a
 selection. Entering by link and pressing back must land where
 navigating by hand would, which is why those actions push real pages
-instead of swapping content, and why the window's `_focusPlacement` waits for
+instead of swapping content, and why `toPlacement` in `services/ways.ts` waits for
 `SceneNavigator.open` to say the map is up — a selection written while
 the scene is still loading lands
 on the scene the load then replaces and vanishes silently.

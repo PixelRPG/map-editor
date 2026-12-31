@@ -236,7 +236,7 @@ Twenty guards get another speed in one go. In Characters and in Things several r
 - **The Undo leaves a friend's edit alone**: it takes back that one value, and only where it still is what the change made of it.
 - **The hero is never deleted this way.** With the hero among them "Delete" is off, and a line says why.
 
-**One way leads to what a link is about**: the window's `goTo(link)`, for "Find", the Checkup, "Used in" and the texts of a language.
+**One way leads to what a link is about**: `toLink(link)` of `services/ways.ts`, for "Find", the Checkup, "Used in" and the texts of a language.
 
 - **A thing on a map** is chosen, its page is the one shown, nothing is in the hand that would paint with the next tap, and a yellow frame says "here" for 2.8 s (`markFound`; it does not pulse where less motion is wanted). The camera moves only if the thing is out of sight, and shows no more beside the map than it must (`EditorCamera.goTo`). On a phone the page stays down, or it would lie over the thing.
 - **A row of a page**: a link may carry one (`LinkRow` in `services/link-row.ts`): a text by its path, the step that names a flag or an item, a step itself, the condition of a state, the button that mends a thing nothing sets off, the picture to choose anew where one is gone (`revealNamed`, by the name of the widget), or a row in a list of the Game page, which opens (`openNamed`). `widgets/reveal-row.ts` knows the row for each. It is looked up when somebody goes there and not before, so it is right after an edit. `revealAction` opens the pages on the way to a step, `revealWords` finds the field of a text, opens the rows around it and puts the cursor into it.

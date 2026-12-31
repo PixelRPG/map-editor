@@ -51,7 +51,7 @@ async function openAtMap() {
   act('open-scene-by-id', 'kitchen')
   act('tool', 'pencil')
   await until(() => parts._scene_editor_view._mapData?.id === 'kitchen')
-  const goTo = (link: CheckupLink) => (window as unknown as { goTo(link: CheckupLink): void }).goTo(link)
+  const goTo = (link: CheckupLink) => window.ways.toLink(link)
   return { window, parts, act, goTo, close }
 }
 

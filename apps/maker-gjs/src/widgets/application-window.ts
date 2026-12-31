@@ -15,7 +15,6 @@ import {
   effectiveGameSystems,
   gameSystemUses,
   type EditorTool,
-  isCharacterEntity,
   isLayerPlane,
   type LayerData,
   type LayerPlane,
@@ -34,8 +33,6 @@ import {
 import {
   AddAnimationDialog,
   type ActionMapAsk,
-  type ActionPlace,
-  type AskingPlace,
   type CollaboratorEntry,
   Engine,
   type MapAnswer,
@@ -152,9 +149,8 @@ import { turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
 import { MadeWithSteps } from '../services/made-with-steps.ts'
 import { RunEnding } from '../services/run-ending.ts'
-import { FindController, type FindOrigin, placeOf } from '../services/find-controller.ts'
-import type { CheckupLink } from '../services/game-checkup.model.ts'
-import { holderOf, stepOf } from '../services/link-row.ts'
+import { FindController, type FindOrigin } from '../services/find-controller.ts'
+import { Ways } from '../services/ways.ts'
 import { marksOf } from '../services/tell-apart.ts'
 import type { GameSection } from '../services/game-section.ts'
 import { SceneNavigator } from '../services/scene-navigator.ts'
@@ -179,7 +175,6 @@ import { PlayOn } from '../services/play-on.ts'
 import { gameAt, newRunId, RunFilesOnDisk, RunNamesOnBus } from '../services/run-files.ts'
 import { RunKeeper } from '../services/run-keeper.ts'
 import { askToPlayOn } from './play-on-question.ts'
-import { revealRow } from './reveal-row.ts'
 import { placeEnds, RunGuest, type RunTarget } from '../services/run-guest.ts'
 import { StayAwake } from '../services/stay-awake.ts'
 import { TestRun } from '../services/test-run.ts'
@@ -708,6 +703,20 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     },
     refreshAtlasWorld: (project) => this._mapLists.showWorld(project),
   })
+
+  readonly ways: Ways = new Ways({
+    window: this,
+    store: this._projectStore,
+    scenes: this._scenes,
+    router: this._router,
+    mapView: () => this._scene_editor_view,
+    libraryView: () => this._library_view,
+    gameView: () => this._game_view,
+    act: (name, target) => this.activateAction('win', name, target),
+    choose: (placementId) => this._selectPlacement(placementId),
+    takeArrow: () => this._actions?.tool.change_state(GLib.Variant.new_string('select')),
+    showLibrary: (chip) => this._showLibrary(chip),
+  })
   private readonly _mapLists: MapLists = new MapLists({
     store: this._projectStore,
     scenes: this._scenes,
@@ -775,7 +784,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     isFullView: () => this._fullView,
     refreshHistory: () => this._refreshHistory(),
     select: (placementId) => this._selectPlacement(placementId),
-    focusPlacement: (mapId, placementId) => this._focusPlacement(mapId, placementId),
+    focusPlacement: (mapId, placementId) => this.ways.toPlacement(mapId, placementId),
     collectPaintedTiles: (mapId) => void this._collectPaintedTiles(mapId),
     // Not now: the stroke that put it down is still being drawn.
     emptyTheHand: () =>
@@ -840,7 +849,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
           this._scene_editor_view.answerAction(placementId, place, answer),
         itemActions: () => this._game_view.itemActions(),
         setItemActions: (actions) => this._game_view.setItemActions(actions),
-        show: (at, place, then) => this._showAction(at, place, then),
+        show: (at, place, then) => this.ways.toAction(at, place, then),
         keepItemForm: (form, place) => this._game_view.keepItemForm(form, place),
         reportCancelled: () => void this._toasts.showToast(_('Left it as it was')),
         reportSet: (answer, offer, moved) => {
@@ -863,33 +872,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         return _('The camera looks there now')
       case 'way':
         return _('The new way is set')
-    }
-  }
-
-  /** Go to the page or dialog `home` names and open what asked at `place` there. */
-  private _showAction(home: ActionHome, place: AskingPlace, then: () => void): void {
-    switch (home.kind) {
-      case 'placement':
-        this._selectPlacement(home.placementId)
-        this._scene_editor_view.revealAction(place, then)
-        return
-      case 'entity': {
-        const { castView, objectsView } = this._library_view
-        const entity = this._projectStore.findEntity(home.id)
-        const isCharacter = !!entity && isCharacterEntity(entity)
-        this._showLibrary(isCharacter ? 'characters' : 'things')
-        if (isCharacter) castView.focusCharacter(home.id)
-        else objectsView.focusObject(home.id)
-        ;(isCharacter ? castView : objectsView).revealAction(place, then)
-        return
-      }
-      case 'routine':
-        this._router.setView('game')
-        if (place) this._game_view.showRoutineAction(home.id, place, then)
-        return
-      case 'item':
-        this._router.setView('game')
-        if (place) this._game_view.showItemAction(home, place, then)
     }
   }
 
@@ -1436,7 +1418,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     for (const view of [this._scene_editor_view, castView, objectsView, this._game_view]) {
       view.askOnMap = (home, ask) => this._askOnMap(home, ask)
     }
-    objectsView.openItems = () => this.goTo({ action: 'win.game-section', target: 'items' })
+    objectsView.openItems = () => this.ways.toLink({ action: 'win.game-section', target: 'items' })
     for (const view of [this._scene_editor_view, objectsView]) {
       view.askForLock = (...asked) => this._objectsCtl?.askForLock(this, ...asked)
     }
@@ -1514,7 +1496,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       isPaintingWith: (spriteSetId) =>
         this._router.currentView === 'map' && this._scene_editor_view.sheetInHand === spriteSetId,
       paintOnMap: (spriteSetId) => this._hand.paintWithSheet(spriteSetId, () => void this._paintWithSheet(spriteSetId)),
-      openEntity: (id) => this._openEntity(id),
+      openEntity: (id) => this.ways.toEntity(id),
     })
     this._projectStore.isWritingOver = isWritingOver
     // The Library's honesty banner is derived from content, so recompute
@@ -1683,7 +1665,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     const { unsaved } = this._projectStore
     const entityId = unsaved?.kind === 'entity-save-failed' ? unsaved.entityId : null
     this._closeQuestion?.force_close()
-    const onOpen = entityId ? { onOpen: () => this._openEntity(entityId) } : {}
+    const onOpen = entityId ? { onOpen: () => this.ways.toEntity(entityId) } : {}
     this._closeQuestion = askBeforeLeaving(this, lost, way, { ...on, ...onOpen })
   }
 
@@ -2206,7 +2188,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         if (this._isTestRunOn()) this._toasts.showToast(_('Stop the game first.'))
         else this._find.present()
       },
-      focusPlacement: (mapId, placementId) => this._focusPlacement(mapId, placementId),
+      focusPlacement: (mapId, placementId) => this.ways.toPlacement(mapId, placementId),
       showFullView: () => this._revealFullView(),
       showShortcuts: () => presentShortcutsDialog(this, this.players),
       editCredit: (target) => this._game_view.editCredit(target),
@@ -2593,7 +2575,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     },
     say: (text) => this._toasts.showToast(text),
     showMap: (id) => void this._mapLists.ready.then(() => this._atlas_view.showReturned(id)),
-    showEntity: (id) => this._openEntity(id),
+    showEntity: (id) => this.ways.toEntity(id),
     showSheet: (id) => this._library_view.tilesView.showReturned(id),
   })
 
@@ -2694,89 +2676,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   private _openFromWorld(sceneId: string): void {
     this._places.ask(sceneId, this._atlas_view.spotOf(sceneId))
     this._scenes.open(sceneId)
-  }
-
-  /**
-   * THE way to what a link is about, wherever somebody taps it: "Find", the
-   * Checkup, "Used in", the texts of a language. The page opens, and the row the
-   * link means is open, in sight, and has the focus.
-   */
-  goTo(link: CheckupLink): void {
-    const { action, target, row } = link
-    if (action === 'win.focus-placement' && Array.isArray(target)) {
-      const [mapId, placementId] = target
-      this._focusPlacement(mapId, placementId, () => this._revealRow(link))
-      return
-    }
-    // The pages of a task and an item lie on the Game page, and do not lead there by themselves.
-    if (placeOf(link)?.view === 'game') this._router.setView('game')
-    this.activateAction('win', action.replace('win.', ''), target)
-    if (row) this._revealRow(link)
-  }
-
-  private _revealRow(link: CheckupLink): void {
-    const { row } = link
-    const store = this._projectStore
-    if (!row || !store.data) return
-    const { currentView } = this._router
-    const isStillHere = () => this._router.currentView === currentView
-    const show = () => revealRow(row, () => this.get_visible_dialog() ?? this._pageOf(currentView), isStillHere)
-    const step = stepOf(holderOf(link, store.data, store.mapDatas()), row)
-    if (step) this._revealStep(link, step, show)
-    else {
-      if (currentView === 'map') this._scene_editor_view.showSheetPage('selected')
-      show()
-    }
-  }
-
-  /** Show the step at `place` of what `link` has just opened. */
-  private _revealStep({ action, target }: CheckupLink, place: ActionPlace, then: () => void): void {
-    const { castView, objectsView } = this._library_view
-    switch (action) {
-      case 'win.focus-placement':
-        this._scene_editor_view.revealAction(place, then)
-        return
-      case 'win.open-character':
-        castView.revealAction(place, then)
-        return
-      case 'win.open-object':
-        objectsView.revealAction(place, then)
-        return
-      case 'win.edit-routine':
-        this._game_view.showRoutineAction(String(target), place, then)
-        return
-      case 'win.edit-item':
-        this._game_view.revealItemAction(place, then)
-    }
-  }
-
-  private _pageOf(view: ViewName | null): Gtk.Widget | null {
-    switch (view) {
-      case 'map':
-        return this._scene_editor_view
-      case 'library':
-        return this._library_view
-      case 'game':
-        return this._game_view
-      default:
-        return null
-    }
-  }
-
-  /**
-   * `win.focus-placement(mapId, placementId)` — land on one thing on one map:
-   * chosen, marked, its page open, and nothing in the hand that would paint with
-   * the next tap (REDESIGN.md § 3.4). Only once the map is up, also for the one
-   * on screen: a selection is state of the ACTIVE SCENE, and one written while
-   * that scene is still loading goes with it.
-   */
-  private _focusPlacement(mapId: string, placementId: string, then: () => void = () => {}): void {
-    this._scenes.open(mapId, () => {
-      if (this._scenes.currentSceneId !== mapId || this._router.currentView !== 'map') return
-      this._actions?.tool.change_state(GLib.Variant.new_string('select'))
-      this._scene_editor_view.arriveAt(placementId)
-      then()
-    })
   }
 
   /** The first screen's list: what was opened last, and the way to all the others. */
@@ -3085,11 +2984,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this._toasts.showFriendsDeed(fillPlaceholders(sentence, this._friendNow(), gone.name))
   }
 
-  private _openEntity(id: string): void {
-    const entity = this._projectStore.entities().find((e) => e.id === id)
-    if (entity) this.activateAction('win', isCharacterEntity(entity) ? 'open-character' : 'open-object', id)
-  }
-
   private _mapNotSaved(mapId: string): string {
     const name = this._loadedProject?.resource.maps.get(mapId)?.mapData?.name || mapId
     return _('The map “%s” could not be saved. Is its folder still there?').replace('%s', () => name)
@@ -3150,7 +3044,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     },
     selection: () => this._selection(),
     mapOrder: () => this._places.ordered(this._scenes.scenes).map(({ id }) => id),
-    activate: (link) => this.goTo(link),
+    activate: (link) => this.ways.toLink(link),
     goBack: (origin) => this._goBackTo(origin),
     offerBack: ({ id }) => {
       if (!id || this._library_view.inspectorCollapsed) return null
@@ -3173,7 +3067,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       })
     } else if (view === 'library') {
       this._showLibrary(chip)
-      if (id && chip !== 'graphics') this._openEntity(id)
+      if (id && chip !== 'graphics') this.ways.toEntity(id)
     } else if (view === 'game') {
       this._router.setView('game')
       this._game_view.openSection(section)
@@ -3468,7 +3362,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     isInLibrary: () => this._router.currentView === 'library',
     newestStep: () => this._engineCtl.engine?.excalibur?.nextStep('undo') ?? null,
     undoStep: () => this.activateAction('win', 'undo'),
-    openThing: (id) => this._openEntity(id),
+    openThing: (id) => this.ways.toEntity(id),
     find: (words) => this._find.present(words),
   })
 
