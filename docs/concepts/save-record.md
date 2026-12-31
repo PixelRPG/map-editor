@@ -39,6 +39,7 @@ interface WorldRecord {
   removedThings: string[]
   defeatedOnce?: string[]   // enemies whose list on a defeat is done for good; absent = none
   doneOnce?: string[]       // actions marked "only the first time" that ran: '<placement id>/<action id>', and '<placement id>' for a whole list on entering the map; absent = none
+  wentOff?: Record<string, string[]> // map id → placement ids that cannot go off again on this visit to it, see "Loading"
   mapMusic?: Record<string, MapMusic | null> // map id → the music an action gave it; null = none is to play; absent = its own
   mapMood?: Record<string, MapMood>          // map id → the mood an action gave it; absent = its own
   /** Placement id → component type → data, for components declared `saved: 'world'`. */
@@ -59,8 +60,6 @@ interface PlayerRecord {
   equipped: Record<string, string>
   /** Component type → data of this player's hero, for components declared `saved: 'player'`. */
   components: Record<string, unknown>
-  /** Placement ids that cannot go off again on this visit to the map, see "Loading". */
-  wentOff: string[]
   /** Who comes along with this player; absent = nobody. `helps`: in a fight, absent = no. */
   friend?: { mapId: string; placementId: string; entityId: string; helps?: boolean }
   /** Who comes along beside `friend`, in the order they came. */
@@ -181,6 +180,7 @@ a start.
 | `world.removedThings` | `PresenceSystem` | `THING_REMOVED` (emitted by `ItemPickupSystem` for the placement it consumed, by `EventActionSystem` for whoever [goes away](action-sequencer.md#somebody-goes-away), and by `DefeatSystem` for an enemy that does not come back; `TriggerSystem` emits it for one with a [list on its defeat](action-sequencer.md#lists-on-a-defeat), when that list begins) |
 | `world.defeatedOnce` | `TriggerSystem` | a list on a defeat with `once` begins |
 | `world.doneOnce` | `EventActionSystem`, `TriggerSystem` | an `auto` list with `once` begins (`<placement id>`), or an action with `once` runs for a thing on the map (`<placement id>/<action id>`, with the routine's id between them inside a routine) |
+| `world.wentOff` | `TriggerSystem`, each for its own map | an `auto` list begins, a `once` trigger fires; the list of a map is emptied when a visit to it begins |
 | `world.mapMusic` | `HeldMusicSystem` | a `change-music` step runs; `'map'` takes the entry out |
 | `world.mapMood` | `HeldMoodSystem` | a `change-mood` step runs; `'map'` takes the entry out |
 | `players[id].mapId/tileX/tileY/facing` | `PlayerSystem`, `SeatedHeroesSystem` (`rememberStanding`) | when the hero arrives on a map, enters a tile or turns (`placePlayer`); a step does not raise the `revision` ([why](state-overlays.md#the-version-skip)) |
@@ -188,7 +188,6 @@ a start.
 | `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`, the panel's `setGold`; `economy`'s shop and inn emit the same event, they never write the record) |
 | `players[id].leftThings`, and with it `bag` and `gold` of two players at once | `LeftThingsSystem` | somebody has belongings and no seat, or has a seat again ([whoever stops](runtime-modes.md#whoever-stops-leaves-their-things)) |
 | `players[id].equipped` | `EquipmentSystem` | `EQUIP_REQUESTED` / `UNEQUIP_REQUESTED` (`equip`, `unequip`, the panel's `setEquipped`), `INVENTORY_CHANGED` (first gear into an empty slot equips; the last copy leaving empties it) |
-| `players[id].wentOff` | `TriggerSystem` | an `auto` list begins, a `once` trigger fires; emptied when a visit begins |
 | `players[id].friend`, `.moreFriends` | `CompanionSystem`, for whoever asked the friend; for the local player when they stop | `FRIEND_JOIN_REQUESTED` / `FRIEND_LEAVE_REQUESTED` ([a friend](game-systems.md#a-friend-who-comes-along)). An older build keeps the fields and shows the person at home. One that knows a single friend goes on with `friend` and keeps the others in the file; if it says goodbye, `friend` is gone and the others do not count any more (`friendsOf`) |
 | `players[id].talkedTo` | `FlagSystem` | `TALK_FINISHED` ([conditions about people](game-systems.md#conditions-about-people)). It needs no newer record version: an older save has no such key and an older build keeps it |
 | `players[id].doneTasks` | `TaskSystem`, for the local player only; what stands in anybody's half is done for all | the first time a task the player knows about is done ([tasks](game-systems.md#tasks)). Like `talkedTo` it needs no newer record version. In an older save a task counts as done if it is so when the save is loaded |
@@ -198,7 +197,7 @@ a start.
 | `world.components[placementId].carriable` | `CarrySystem`, `MoveRouteSystem`, `NpcMovementSystem` (`rememberTile`) | a thing is lifted, put down or gives way, and while its hero walks: `{ tileX, tileY, homeX, homeY }`, where it is or would be put, and where the map had it ([carrying](game-systems.md#carrying-things)). Gone once it is home. It needs no newer record version: an older save has no such key and an older build keeps it |
 
 **The host owns `world`.** In a session with peers, the host is the only peer that writes
-`world.flags`, `world.things`, `world.removedThings`, `world.defeatedOnce`, `world.doneOnce`, `world.mapMusic`, `world.mapMood` and `world.components`; other peers receive the result. The same goes for every player's half, `players[id]`: whoever plays along sends what
+`world.flags`, `world.things`, `world.removedThings`, `world.defeatedOnce`, `world.doneOnce`, `world.wentOff`, `world.mapMusic`, `world.mapMood` and `world.components`; other peers receive the result. The same goes for every player's half, `players[id]`: whoever plays along sends what
 they press, and the device that leads writes what comes of it. All heroes of today are led by
 this device, so a capture reads and a restore writes each of them; a player without a hero on the map keeps their entry unchanged.
 
@@ -517,8 +516,11 @@ An item, a flag or a gear the project no longer has stays in the record without 
 does not know. So do unknown keys in the header (`SaveSessionComponent.saves.header`); the next save has them again.
 
 **The visit goes on.** Arriving by a load is no door: no autosave, and an `auto` list that has already begun on
-this visit does not begin again, nor does a `once` trigger that fired. `players[id].wentOff` names them. Every start
-of a run and every door empties it (`TriggerSystem`); the loader marks the one exception with `VisitGoesOnComponent`.
+this visit does not begin again, nor does a `once` trigger that fired. `world.wentOff[mapId]` names them. Every start
+of a run empties the list of its map, and so does every door to a map nobody plays on (`TriggerSystem`); the loader marks the one exception with `VisitGoesOnComponent`.
+A visit is one of its map and not of a player, for the players may be on [several maps](runtime-modes.md#time). An older
+build kept the list with the first player; it is read as the one of the map they were on, and needs no newer record
+version. An older build that opens a newer save tells the lists of that map once more.
 A save taken by itself after a door comes when the lists of that map are over, so loading that one does not play them again.
 
 **On another installation** the person who saved goes on: the entry `playerId` of the header takes the place of the

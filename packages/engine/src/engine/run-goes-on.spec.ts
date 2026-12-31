@@ -2,20 +2,25 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import type { SaveFile } from '../format/save-file.ts'
+import { PlayerSessionComponent } from '../components/player-session.component.ts'
 import { memorySaves } from '../services/memory-save-store.ts'
 import { parseSlot } from '../services/save-store.ts'
 import type { DeviceLine } from '../sync/device-line.ts'
 import { GuestSeats } from '../sync/guest-seats.ts'
+import { EngineEvent } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
 import { atADoor } from './door-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { GUEST, playTwo, type TwoDevices } from './two-devices-rig.ts'
 import { ME } from './two-heroes-rig.ts'
+import { CONTINUE_ROW } from '../services/menu-build.ts'
+import { ARRIVED_PAGE } from '../services/save-menu.ts'
 
 const RIGHT = { moveX: 1, moveY: 0 }
 const EDITOR_LOOKS = { x: 41, y: 23, zoom: 1.5 }
 
 /** Fox played and had two apples when it happened. `begin` with another engine at the leader, where the save is loaded already. */
-async function afterACrash(ground: TwoDevices = {}, next: TwoDevices = ground) {
+async function afterACrash(ground: TwoDevices = {}, next: TwoDevices = ground, stoodOn?: string) {
   const texts: string[] = []
   const rig = await playTwo(ground)
   const first = rig.leader.game.engine
@@ -27,6 +32,7 @@ async function afterACrash(ground: TwoDevices = {}, next: TwoDevices = ground) {
   const kept = door.tickets
   const parsed = parseSlot(texts.at(-1) ?? null, first.gameProjectResource?.data.id ?? '')
   if (!parsed || !('file' in parsed)) throw new Error('there is no save')
+  if (stoodOn) for (const player of Object.values(parsed.file.record.players)) player.mapId = stoodOn
   fox.line.hangUp()
 
   const second = await playTwo(next)
@@ -83,6 +89,22 @@ export default async () => {
       run.guest.wish = RIGHT
       await run.pass(500)
       expect((run.hero(run.leader, GUEST)?.pos.x ?? 0) > from + 10).toBe(true)
+    })
+
+    await it('goes on where the game begins when the map they stood on was deleted, with all they had', async () => {
+      const run = await afterACrash({}, {}, 'deleted')
+      run.expects()
+      const back = await run.comes(run.fox.ticket)
+      expect([run.engine.currentMapId, back.plays]).toStrictEqual(['room', GUEST])
+      // It says so first. Whoever is back has no hero before that, and sees where the leader is.
+      const [here, there] = [run.leader, run.guest].map(({ game }) => game.scene().camera.pos.toString())
+      expect(there).toBe(here)
+      run.engine.mapEvents?.emit(EngineEvent.MENU_ROW_PICKED, { page: ARRIVED_PAGE, row: CONTINUE_ROW })
+      await run.pass(300)
+      expect(run.hero(run.leader, GUEST) !== null).toBe(true)
+      const films = SessionState.get(run.guest.game.scene(), PlayerSessionComponent)?.films
+      expect(films === run.hero(run.guest, GUEST)).toBe(true)
+      expect(run.bags()).toStrictEqual([{}, { apple: 2 }])
     })
 
     await it('gives their things to the first player when the door waits for nobody', async () => {

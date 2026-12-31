@@ -170,7 +170,7 @@ export const coreGameSystem: GameSystemSpec = {
     new DepthSortSystem(ctx.mapResource),
     // Here and not beside those who use it: a figure has one place to draw from, whatever is switched on.
     new FigureLayersSystem(),
-    new TriggerSystem(ctx.events, ctx.localPlayerId),
+    new TriggerSystem(ctx.events, ctx.mapResource),
     new EventActionSystem(
       ctx.events,
       ctx.languages,

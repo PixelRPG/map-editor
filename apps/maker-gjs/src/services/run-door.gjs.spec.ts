@@ -119,6 +119,10 @@ function person({
         look = null
         await forgets?.promise
       },
+      breakOff: async () => {
+        seen.push(`kept for the next app: ${look?.()?.friends.map(({ name }) => name)}`)
+        await forgets?.promise
+      },
     },
   } as unknown as RunDoorContext
   const gives: Array<() => Promise<unknown>> = []
@@ -224,7 +228,7 @@ export default async () => {
   await describe('a run that is kept in case the app goes away', async () => {
     const FOX = { seat: 1, ticket: 'ticket-1', name: 'Fox', playerId: 'player-2' }
 
-    await it('begins with the first who comes in, and ends with the run', async () => {
+    await it('begins with the first who comes in, and ends when nobody waits for the next run any more', async () => {
       const { door, pick, comes, kept, wishes } = person()
       door.runBegan()
       await pick()
@@ -236,18 +240,25 @@ export default async () => {
         gameName: 'Garden',
         code: 'k7m2p9qr',
         friends: [FOX],
+        isBuilding: false,
       })
       // So that they are in the save as well.
       expect(wishes()).toBe(1)
       fox.breaks()
       expect(kept()?.friends).toStrictEqual([FOX])
       door.runEnded()
+      // They wait for the next one, as who they were.
+      expect([kept()?.isBuilding, kept()?.friends]).toStrictEqual([true, [FOX]])
+      door.letGo(1)
       expect(kept()).toBe(null)
-      // They wait for the next one, which is kept from its beginning.
       door.runBegan()
-      expect([kept()?.friends, wishes()]).toStrictEqual([[FOX], 2])
+      await pick()
+      comes('Fox')
+      door.runEnded()
       door.runBegan()
-      expect(wishes()).toBe(3)
+      expect([kept()?.isBuilding, kept()?.friends, wishes()]).toStrictEqual([false, [FOX], 3])
+      door.runBegan()
+      expect(wishes()).toBe(4)
       await door.close()
       expect(kept()).toBe(null)
     })
@@ -264,6 +275,32 @@ export default async () => {
       expect(isClosed).toBe(false)
       isDone()
       await closing
+    })
+
+    await it('breaks off without a word when the system ends the app, in a run and while they build', async () => {
+      for (const isBuilding of [false, true]) {
+        const { door, pick, comes, kept, seen, slowToForget } = person()
+        door.runBegan()
+        await pick()
+        const fox = comes('Fox')
+        if (isBuilding) door.runEnded()
+        seen.length = 0
+        const isWritten = slowToForget()
+        let isDone = false
+        const going = door.breakOff().then(() => {
+          isDone = true
+        })
+        await settled()
+        expect(isDone).toBe(false)
+        isWritten()
+        await going
+        // The window takes its run and its game down on the way out.
+        door.runEnded()
+        await door.close()
+        fox.goes()
+        expect(seen.filter((one) => one !== 'may sleep')).toStrictEqual(['kept for the next app: Fox'])
+        expect(kept()).toBe(null)
+      }
     })
 
     await it('stays when whoever was in says goodbye, for the run goes on', async () => {
@@ -336,6 +373,7 @@ export default async () => {
         gameName: 'Garden',
         code: 'abcd2345',
         friends: [FOX, OWL],
+        isBuilding: false,
       })
       opens()
       await going

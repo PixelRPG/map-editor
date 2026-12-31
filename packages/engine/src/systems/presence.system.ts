@@ -28,6 +28,7 @@ import { willBeRemovedByList } from '../services/defeat-list.ts'
 import { tileInRun } from '../services/moved-things.ts'
 import { buildInRun, isThere } from '../services/presence.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { wentOffOn } from '../services/went-off.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { sitsOut } from '../services/heroes.ts'
@@ -40,7 +41,6 @@ export interface PresenceWorld {
   readonly mapResource: MapResource
   readonly entityLibrary: readonly EntityDefinition[]
   readonly componentRegistry?: ComponentSpecRegistry
-  readonly localPlayerId: string
 }
 
 /** Something that nobody can bump into, talk to or take. */
@@ -159,9 +159,8 @@ export class PresenceSystem extends System {
       return
     }
     const body = buildInRun(scene, placement, definition, mapResource, componentRegistry)
-    const wentOff = SessionState.get(scene, GameSaveStateComponent)?.players[this.game.localPlayerId]?.wentOff
     // It is the same visit, so what goes off once in a visit does not again.
-    if (body.get(TriggerComponent)?.once && wentOff?.includes(placement.id)) {
+    if (body.get(TriggerComponent)?.once && wentOffOn(scene, mapResource.mapData?.id).includes(placement.id)) {
       body.addComponent(new TriggerFiredComponent())
     }
     scene.add(body as Actor)

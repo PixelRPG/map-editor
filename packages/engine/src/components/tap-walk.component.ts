@@ -19,8 +19,8 @@ export class TapWalkComponent extends Component {
     /** The tile that was tapped, or the one the thing stands on. */
     public goal: { tileX: number; tileY: number },
     public readonly target: TapTarget | null = null,
-    /** They stay where they are, and the button counts as pressed once. */
-    public readonly isPress = false,
+    /** They stay where they are, and this button counts as pressed once. */
+    public readonly press: 'action' | 'attack' | null = null,
   ) {
     super()
   }

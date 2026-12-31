@@ -557,6 +557,11 @@ export class Engine extends Adw.Bin {
     void this._excalibur?.spriteSetsChanged(changed)
   }
 
+  /** Forward to `Engine.pictureChanged`: somebody drew on a picture of this sheet. */
+  public pictureChanged(spriteSetId: string): void {
+    void this._excalibur?.pictureChanged(spriteSetId)
+  }
+
   /** Forward to `Engine.leaveMenu`. */
   public leaveMenu(): void {
     this._excalibur?.leaveMenu()

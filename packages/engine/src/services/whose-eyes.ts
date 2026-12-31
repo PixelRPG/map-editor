@@ -3,7 +3,7 @@ import { LedBodyComponent } from '../components/led-body.component.ts'
 import { LooksOnComponent } from '../components/looks-on.component.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { whose } from './hero-arrival.ts'
-import { heroesIn, sitsOut } from './heroes.ts'
+import { heroesIn, heroOf, sitsOut } from './heroes.ts'
 import { isSeatedOverLine } from './seats.ts'
 import { whoLeadsOn } from './sitting-out.ts'
 
@@ -23,6 +23,15 @@ import { whoLeadsOn } from './sitting-out.ts'
 export function whoseEyes(scene: Scene, localPlayerId: string): string | null {
   const looking = SessionState.get(scene, LooksOnComponent)
   return looking ? (looking.plays ?? looking.watches) : localPlayerId
+}
+
+/**
+ * The hero the camera is to follow. Whoever comes back while the run stands still has none yet:
+ * until then it is the one they would watch, or they would see any part of the map, or none of it.
+ */
+export function heroToFilm(scene: Scene, localPlayerId: string): Actor | null {
+  const watches = SessionState.get(scene, LooksOnComponent)?.watches ?? null
+  return heroOf(scene, whoseEyes(scene, localPlayerId)) ?? heroOf(scene, watches)
 }
 
 /** Whom the hands at this device play. `null` = nobody: whoever is here only watches. */

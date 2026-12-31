@@ -8,7 +8,8 @@ import type { SheetPicture } from './sheet-profile.ts'
 
 type Grid = Pick<SpriteSetData, 'spriteWidth' | 'spriteHeight' | 'columns' | 'rows' | 'spacing' | 'margin'>
 
-const placeOf = ({ spriteWidth, spriteHeight, columns, spacing = 0, margin = 0 }: Grid, id: number) => ({
+/** Where a picture of a sheet is in its file, in px. */
+export const placeOf = ({ spriteWidth, spriteHeight, columns, spacing = 0, margin = 0 }: Grid, id: number) => ({
   x: margin + (id % columns) * (spriteWidth + spacing),
   y: margin + Math.floor(id / columns) * (spriteHeight + spacing),
   width: spriteWidth,
