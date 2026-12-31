@@ -116,6 +116,7 @@ import fileFormSuite from './services/file-form.spec.js'
 import fileIoSuite from './services/file-io.gjs.spec.js'
 import crossedSheetsSuite from './services/crossed-sheets.spec.js'
 import aSheetThatComesBackSuite from './services/a-sheet-that-comes-back.gjs.spec.js'
+import deletedSheetsSuite from './services/deleted-sheets.gjs.spec.js'
 import sheetComesBackSuite from './services/sheet-comes-back.gjs.spec.js'
 import staysInTheFolderSuite from './services/stays-in-the-folder.gjs.spec.js'
 import nothingBehindALinkGoesOutSuite from './services/nothing-behind-a-link-goes-out.gjs.spec.js'
@@ -297,6 +298,7 @@ const PARTS = {
   crossedSheets: {
     aSheetThatComesBackSuite,
     crossedSheetsSuite,
+    deletedSheetsSuite,
   },
   // How a shared session is found, started and ended.
   session: {

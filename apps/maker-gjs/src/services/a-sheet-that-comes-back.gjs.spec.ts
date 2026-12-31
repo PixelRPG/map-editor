@@ -8,7 +8,6 @@ import { describe, expect, it, on } from '@gjsify/unit'
 import {
   CollisionPreset,
   createSpriteSetUpdateOp,
-  GameProjectResource,
   PaintCellsCommand,
   type SheetPoints,
   type SpriteSetData,
@@ -19,13 +18,11 @@ import { until } from '@pixelrpg/engine/until'
 
 import { editClosedMap } from './collab-map-ops.ts'
 import { closedMapsOf } from './closed-maps.ts'
-import { deletedPartsDisk } from './deleted-parts.disk.ts'
-import { DeletedParts } from './deleted-parts.ts'
-import type { LoadedProject } from './project-loader.ts'
 import type { UndoOffer } from './undo-toasts.ts'
-import { gameOnDisk, type Person, personOf, picture } from './random-game.test-data.ts'
+import { type Person, picture } from './random-game.test-data.ts'
 import { compare } from './same-game.test-data.ts'
-import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
+import { wait } from './two-games.test-data.ts'
+import { openAgain, smallSheet, Two } from './two-people.test-data.ts'
 
 type Deed = (person: Person, sheet: string) => void
 
@@ -76,10 +73,7 @@ const putsOnMap: Deed = ({ store }, sheet) => void store.putSheetOnMap('cave', s
 
 /** Bring in a small sheet; answers its id, while its picture is still being read. */
 function bringIn({ store }: Person): { sheet: string; isRead: Promise<unknown> } {
-  const sprites = Array.from({ length: 4 }, (_, id) => ({ id, col: id % 2, row: Math.floor(id / 2) }))
-  const size = { spriteWidth: 16, spriteHeight: 16, columns: 2, rows: 2 }
-  const data = { version: '1.0.0', id: 'rope', name: 'Rope', ...size, sprites }
-  const isRead = store.importSpriteSet({ data, sourcePath: '', image: picture(dice(3), 32) } as never)
+  const isRead = store.importSpriteSet(smallSheet('rope', 'Rope', 3))
   return { sheet: store.data?.spriteSets.at(-1)?.id ?? '', isRead }
 }
 
@@ -159,135 +153,43 @@ function orders(ours: number, theirs: number, isFirst = true): Step[][] {
 const textOf = (steps: readonly Step[]) =>
   steps.map(({ byGuest, hears }) => `${hears ? 'hears, ' : ''}${byGuest ? 'guest' : 'host'}`).join(' > ')
 
-/** Two people in one game, and a line that only carries when it is told to. */
-class Two {
-  private held: Record<'host' | 'guest', (() => void) | null> = { host: null, guest: null }
-  private made = 0
-
-  private constructor(
-    readonly rig: Rig,
-    readonly host: Person,
-    readonly guest: Person,
-  ) {}
-
-  private get people(): Person[] {
-    return [this.host, this.guest, ...this.others]
+/**
+ * Do what `scenes` say in the order of `steps`, each with a sheet of its own;
+ * answers what is not as it should be in the end. `isSlow`: every sheet is
+ * read before anything else happens.
+ */
+async function play(two: Two, { steps, isSlow }: Game, scenes: Readonly<Record<string, Scene>>): Promise<string[]> {
+  const plays: { what: string; sheet: string; scene: Scene; left: { host: Deed[]; guest: Deed[] } }[] = []
+  for (const [what, scene] of Object.entries(scenes)) {
+    const left = { host: [...scene.host()], guest: [...scene.guest()] }
+    plays.push({ what, sheet: await two.sheet(), scene, left })
   }
-
-  /** Who came later. */
-  private readonly others: Person[] = []
-
-  static async meet(friends = 1): Promise<Two> {
-    const rig = await twoGames({ friends })
-    rig.host.resource = await gameOnDisk()
-    const host = personOf(rig.host, new DeletedParts(deletedPartsDisk()))
-    rig.host.attach = (session) => host.store.setCollabSession(session)
-    return new Two(rig, host, await Two.join(rig, rig.guest))
-  }
-
-  private static async join(rig: Rig, side: Side): Promise<Person> {
-    let person: Person | null = null
-    side.attach = (session) => {
-      person = personOf(side)
-      person.store.setCollabSession(session)
+  await two.quiet()
+  two.hold('host')
+  two.hold('guest')
+  for (const { byGuest, hears } of steps) {
+    const [me, other] = byGuest ? (['guest', 'host'] as const) : (['host', 'guest'] as const)
+    if (hears) {
+      await two.hear(other)
+      two.hold(other)
     }
-    await rig.join(side)
-    return person as unknown as Person
+    if (isSlow) await two.read()
+    for (const { left, sheet } of plays) left[me].shift()?.(two[me], sheet)
   }
-
-  /** Somebody else comes in. */
-  async joined(): Promise<Person> {
-    const person = await Two.join(this.rig, this.rig.guests[this.others.length + 1])
-    this.others.push(person)
-    return person
+  for (const from of ['host', 'guest'] as const) {
+    if (isSlow) await two.read()
+    await two.hear(from)
   }
-
-  /** What `from` says waits from now on. */
-  hold(from: 'host' | 'guest'): void {
-    this.held[from] = this.rig.hold(from)
-  }
-
-  /** What waits arrives. A sheet in it is still being read then. */
-  async hear(from: 'host' | 'guest'): Promise<void> {
-    this.held[from]?.()
-    this.held[from] = null
-    await wait()
-  }
-
-  /** Until every sheet that is there has been read from its files. */
-  private async read(): Promise<void> {
-    await until(() =>
-      this.people.every(({ side, store }) =>
-        store.data?.spriteSets.every(({ id }) => side.resource?.spriteSets.get(id)?.data !== undefined),
-      ),
-    )
-    await wait()
-  }
-
-  /** Until nothing is on its way, answers to it included. */
-  async quiet(): Promise<void> {
-    const { people } = this
-    for (let i = 0; i < 2; i++) {
-      for (const from of people) {
-        const word = `${from.side.name} ${this.made++}`
-        from.store.renameProject(word)
-        await until(() => people.every(({ store }) => store.data?.name === word))
-      }
-      await this.read()
-      await until(() => people.every(({ side }) => !side.session?.projectRecord?.isLoading))
-    }
-  }
-
-  /** A sheet both have, on the map `room`. */
-  async sheet(): Promise<string> {
-    const sprites = [0, 1, 2, 3].map((id) => ({ id, col: id % 2, row: Math.floor(id / 2) }))
-    const size = { spriteWidth: 16, spriteHeight: 16, columns: 2, rows: 2 }
-    const data = { version: '1.0.0', id: `sheet-${this.made++}`, name: 'Sheet', ...size, sprites }
-    const image = picture(dice(this.made), 32)
-    const made = await this.host.store.importSpriteSet({ data, sourcePath: '', image } as never)
-    const id = made?.id ?? ''
-    this.host.store.putSheetOnMap('room', id)
-    return id
-  }
-
-  /**
-   * Do what `scenes` say in the order of `steps`, each with a sheet of its own;
-   * answers what is not as it should be in the end. `isSlow`: every sheet is
-   * read before anything else happens.
-   */
-  async play({ steps, isSlow }: Game, scenes: Readonly<Record<string, Scene>>): Promise<string[]> {
-    const plays: { what: string; sheet: string; scene: Scene; left: { host: Deed[]; guest: Deed[] } }[] = []
-    for (const [what, scene] of Object.entries(scenes)) {
-      const left = { host: [...scene.host()], guest: [...scene.guest()] }
-      plays.push({ what, sheet: await this.sheet(), scene, left })
-    }
-    await this.quiet()
-    this.hold('host')
-    this.hold('guest')
-    for (const { byGuest, hears } of steps) {
-      const [me, other] = byGuest ? (['guest', 'host'] as const) : (['host', 'guest'] as const)
-      if (hears) {
-        await this.hear(other)
-        this.hold(other)
-      }
-      if (isSlow) await this.read()
-      for (const { left, sheet } of plays) left[me].shift()?.(this[me], sheet)
-    }
-    for (const from of ['host', 'guest'] as const) {
-      if (isSlow) await this.read()
-      await this.hear(from)
-    }
-    await this.quiet()
-    const order = `${textOf(steps)}${isSlow ? ', slowly' : ''}`
-    const wrong = plays
-      .filter(({ sheet, scene }) => scene.isThere && !has(this.host.store, sheet))
-      .map(({ what }) => `${what}: gone`)
-    const differences = compare(this.host, this.guest).map((one) => {
-      const { what = 'game' } = plays.find(({ sheet }) => one.includes(sheet)) ?? {}
-      return `${what}: ${one.slice(0, 120)}`
-    })
-    return [...wrong, ...differences].map((one) => `${order}: ${one}`)
-  }
+  await two.quiet()
+  const order = `${textOf(steps)}${isSlow ? ', slowly' : ''}`
+  const wrong = plays
+    .filter(({ sheet, scene }) => scene.isThere && !has(two.host.store, sheet))
+    .map(({ what }) => `${what}: gone`)
+  const differences = compare(two.host, two.guest).map((one) => {
+    const { what = 'game' } = plays.find(({ sheet }) => one.includes(sheet)) ?? {}
+    return `${what}: ${one.slice(0, 120)}`
+  })
+  return [...wrong, ...differences].map((one) => `${order}: ${one}`)
 }
 
 /** So many are played side by side: a part of the time each waits. */
@@ -305,7 +207,7 @@ async function wrongOrders(
   const table = async () => {
     let two = await Two.meet()
     for (let game = games.pop(); game; game = games.pop()) {
-      const found = await two.play(game, scenes)
+      const found = await play(two, game, scenes)
       if (found.length === 0) continue
       wrong.push(...found)
       // What is not the same now would be found again and again.
@@ -452,10 +354,7 @@ export default async () => {
         await two.hear('guest')
         await two.quiet()
 
-        const again = new GameProjectResource(host.store.resource?.path ?? '', { preloadAllMaps: true })
-        await again.load()
-        host.side.opened(again)
-        host.store.setProject({ resource: again, projectPath: again.path } as unknown as LoadedProject)
+        await openAgain(host)
         const [offered] = host.store.sheetsToBringBack()
         expect([offered?.sheet.name, deletedAt()]).toStrictEqual(['New name', then])
         expect(await host.store.bringSheetBack(sheet)).toBe(sheet)
