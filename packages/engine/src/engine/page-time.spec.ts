@@ -57,7 +57,7 @@ export default async () => {
         clearTimeout(never)
         setTimeout(() => clearInterval(every), 700)
         for (; now < 1000; now += 10) {
-          if (now % 250 === 0) said.push(String(Math.random()))
+          if (now % 250 === 0) said.push(String(Math.random()), `looked ${performance.now()} ${performance.now()}`)
           chance.frame()
         }
       } finally {
@@ -67,16 +67,22 @@ export default async () => {
     }
 
     await it('go by the clock of the game and not by that of the machine', async () => {
-      const timers = played(1).filter((what) => /^(once|again|never)/.test(what))
+      const all = played(1)
+      const timers = all.filter((what) => /^(once|again|never)/.test(what))
       expect(timers).toStrictEqual(['once 60', 'again 200', 'again 400', 'again 600'])
+      // What is done in one frame takes some of it.
+      expect(all.filter((what) => what.startsWith('looked')).slice(0, 2)).toStrictEqual([
+        'looked 0 0.25',
+        'looked 250 250.25',
+      ])
     })
 
     await it('are the same for the same seed only, and those of the machine are back afterwards', async () => {
-      const machine = [Math.random, setTimeout, setInterval, clearTimeout, clearInterval]
+      const machine = [Math.random, performance.now, setTimeout, setInterval, clearTimeout, clearInterval]
       const one = played(3)
       expect(played(3)).toStrictEqual(one)
       expect(played(4)).not.toStrictEqual(one)
-      const now = [Math.random, setTimeout, setInterval, clearTimeout, clearInterval]
+      const now = [Math.random, performance.now, setTimeout, setInterval, clearTimeout, clearInterval]
       expect(now.every((what, i) => what === machine[i])).toBe(true)
     })
   })
