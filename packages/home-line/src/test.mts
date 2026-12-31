@@ -12,6 +12,7 @@ import homeAddressSuite from './home-address.spec.js'
 import homeServerSuite from './home-server.spec.js'
 import laidOutGameSuite from './laid-out-game.spec.js'
 import perDeviceSuite from './per-device.spec.js'
+import runDoorSuite from './run-door.spec.js'
 import servedFileSuite from './served-file.spec.js'
 
 run({
@@ -23,5 +24,6 @@ run({
   homeServerSuite,
   laidOutGameSuite,
   perDeviceSuite,
+  runDoorSuite,
   servedFileSuite,
 })

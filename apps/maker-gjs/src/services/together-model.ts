@@ -1,6 +1,5 @@
 import type { CollaboratorEntry } from '@pixelrpg/gjs'
-
-import type { WaitingPlayer } from './run-door.ts'
+import type { WaitingPlayer } from '@pixelrpg/home-line'
 
 /**
  * What the Together dialog shows, derived from the session state and the
