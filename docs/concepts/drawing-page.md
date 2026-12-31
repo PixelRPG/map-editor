@@ -227,6 +227,21 @@ point for each dot there, so that all of them stay in sight. The window of the a
 (`application-window.blp`), so
 on a phone on its side it is cut off, whatever the page does.
 
+## A stroke on a figure
+
+Nobody draws twelve pictures. What somebody draws on the standing one goes along into its steps, and from the side
+into the other side: `alongBetween` finds how the other picture shows the figure (a step is the same a pixel higher),
+`changeAlong` says what a stroke is there. Both are in `packages/drawing` and know neither the page nor a sheet.
+
+- A pixel goes along where the other picture showed the same, so what was drawn on a step by hand stays. Where the hand
+  drew the very colour the standing one has, nobody can tell, and it goes along.
+- In the legs only what is drawn there gets another colour; a new pixel beside them would hang in the air.
+- Pictures less than three quarters the same, above the legs, are left alone.
+- A step has no room for what is drawn in the top row; `isCut` says so.
+
+It is one edit in all these pictures (`FigurePlace`), so one Undo takes it back in each of them, also when a friend drew
+on one of them in between, whose pixels stay. For the friends it is one op for each picture, as for one of several tiles.
+
 ## Left out on purpose
 
 Layers, blend modes, transparency in part, brushes wider than a pixel, text, filters. A picture is so
@@ -246,6 +261,7 @@ small that each of its pixels is a decision.
 | Select and move | **landed** |
 | A pen's other end; a rough stroke that becomes a clean shape | planned |
 | Clothes for a figure, from the front, the side and the back | **landed** |
+| What is drawn on a standing figure goes along into its steps (`goes-along.ts`, `FigurePlace`) | **landed**, no page uses it yet |
 | Figures: directions and steps, the step before shown pale, the walk plays beside it | planned |
 | Friends at one picture: their cursor and their strokes as they grow | planned |
 | The assistant proposes beside the picture, and nothing of a person's changes without their yes; earlier versions | planned |

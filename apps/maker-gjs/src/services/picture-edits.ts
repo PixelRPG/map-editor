@@ -1,5 +1,7 @@
 import { createSpriteSetPixelsOp, editNameOf, type SpriteSetData, type SpriteSetPixelsOp } from '@pixelrpg/engine'
 import {
+  type Along,
+  changeAlong,
   type ChangedPixel,
   changesByTile,
   colourAt,
@@ -32,6 +34,14 @@ export interface PiecePlace {
   readonly spriteIds: readonly number[]
   /** How many of them are beside each other. */
   readonly columns: number
+}
+
+/**
+ * One picture of a figure, and the others a stroke on it goes along into, see
+ * {@link changeAlong}. It is one edit in all of them, and one Undo.
+ */
+export interface FigurePlace extends PicturePlace {
+  readonly along: readonly { readonly spriteId: number; readonly how: Along }[]
 }
 
 export const tilesOf = (place: PicturePlace | PiecePlace): readonly number[] =>
@@ -116,11 +126,19 @@ export class PictureEdits {
    * Give pixels of a picture other colours, counted from its top left. Answers
    * the name of the edit, `null` when nothing changed or it could not be stored.
    */
-  change(place: PicturePlace | PiecePlace, change: PixelChange): string | null {
+  change(place: PicturePlace | PiecePlace | FigurePlace, change: PixelChange): string | null {
     const { spriteSetId } = place
     const sheet = this.host.sheet(spriteSetId)
     if (!sheet || !tilesOf(place).every((id) => hasPicture(sheet.data, id))) return null
     const changes = changesOf(place, change, sheet.data)
+    if ('along' in place) {
+      const along = this.changesAlong(place, change, sheet.data)
+      if (!along) {
+        this.sayNotSaved()
+        return null
+      }
+      for (const [spriteId, cells] of along) changes.set(spriteId, cells)
+    }
     const pictures = [...changes.keys()]
     const drawn = this.of(spriteSetId)
     const edit = editNameOf({})
@@ -139,6 +157,31 @@ export class PictureEdits {
       this.send({ spriteSetId, spriteId, edit, turn, pixels: packedChange(cells) })
     }
     return edit
+  }
+
+  /** What the stroke is for the other pictures of the figure; those it does not reach are not named. `null`: the file cannot be read. */
+  private changesAlong(
+    { spriteSetId, spriteId, along }: FigurePlace,
+    change: PixelChange,
+    data: SpriteSetData,
+  ): Map<number, PixelChange> | null {
+    const others = along.filter((other) => other.spriteId !== spriteId && hasPicture(data, other.spriteId))
+    const pictures = this.readTiles({
+      spriteSetId,
+      spriteIds: [spriteId, ...others.map((other) => other.spriteId)],
+      columns: 1,
+    })
+    if (!pictures) return null
+    const [standing, ...now] = pictures
+    const there = others.map((other, at) => ({
+      spriteId: other.spriteId,
+      change: changeAlong(change, other.how, standing, now[at]).change,
+    }))
+    return new Map(
+      there
+        .filter(({ change }) => change.cells.length > 0)
+        .map((one) => [one.spriteId, shifted(one.change, -middleOf(data))]),
+    )
   }
 
   canUndo(place: PicturePlace | PiecePlace): boolean {
