@@ -90,7 +90,6 @@ import { installZoomActions } from '../actions/zoom-actions.ts'
 import { type ActionDescriptor, describeActions, requireActionGroup } from '../services/action-inspector.ts'
 import { AssistantStateService } from '../services/assistant-state.service.ts'
 import { pushedPageFor } from '../services/back-order.ts'
-import { flagOfSwitch } from '../services/openers.ts'
 import {
   askBeforeLeaving,
   chooseSkinFile,
@@ -109,6 +108,7 @@ import { ownOnMaps } from '../services/own-on-maps.ts'
 import { colourForPeer } from '../services/collab-peer-colour.ts'
 import { cannotComeWords, theyWaitWords, waitsWords } from '../services/waiting-words.ts'
 import { DoorVerbs } from '../services/door-verbs.ts'
+import { NewThings } from '../services/new-things.ts'
 import { PlainReports } from '../services/plain-reports.ts'
 import type { PlayerOptionsService } from '../services/player-options.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
@@ -126,11 +126,8 @@ import {
   type EntityUses,
   stepWithDeletion,
 } from '../services/entity-deletion.ts'
-import type { FightingChange, FightingHost } from '../services/hero-kit.ts'
 import type { ManyChangedHost } from '../services/many-at-once.ts'
 import { backWords, deletedWords } from './deleted-words.ts'
-import { GateKeyReminder } from '../services/gate-key-reminder.ts'
-import type { GateKey, NewThingHost } from '../services/objects-controller.ts'
 import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip, openingChip } from '../services/library-chip.ts'
 import type { ListMemory } from '../services/list-order.ts'
@@ -237,7 +234,6 @@ import { presentDeleted } from './deleted-parts-dialog.ts'
 import { DeletedPages } from './deleted-pages.ts'
 import { readGameFacts } from '../services/own-game-files.ts'
 import type { WelcomeView } from './welcome-view.ts'
-import { NewThingInHand } from '../services/new-thing-in-hand.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
 import { thingsCalled } from '../services/things-called.ts'
 import { Matter } from '../services/matters.ts'
@@ -420,14 +416,7 @@ function shownSwitcher(root: Gtk.Widget): Adw.ViewSwitcher | null {
  */
 export class ApplicationWindow
   extends Adw.ApplicationWindow
-  implements
-    EntityDeleteHost,
-    ManyChangedHost,
-    AnimationChangeHost,
-    NewThingHost,
-    FightingHost,
-    RenameHost,
-    PartRemovalHost
+  implements EntityDeleteHost, ManyChangedHost, AnimationChangeHost, RenameHost, PartRemovalHost
 {
   declare _welcome_view: WelcomeView
   declare _atlas_view: AtlasView
@@ -1344,7 +1333,7 @@ export class ApplicationWindow
         waterHint.commandDone(mapId, command, origin)
         groundOnWater.commandDone(mapId, command, origin)
         this._doors.newDoor.commandDone(command, { origin, ...how })
-        this._newThing.commandDone(command, origin)
+        this.newThings.inHand.commandDone(command, origin)
       },
       thingSetOff: (placementId) => this._firstSteps.thingSetOff(placementId),
       thingTouched: (placementId, byPeer) => {
@@ -1357,7 +1346,7 @@ export class ApplicationWindow
         // The sign may be gone, or back.
         this._refreshFirstSteps()
         this._projectStore.thingsChanged()
-        this._gateKey.thingsChanged()
+        this.newThings.gateKey.thingsChanged()
         this._doors.newDoor.thingsChanged()
         this._somethingChanged()
       },
@@ -1578,7 +1567,7 @@ export class ApplicationWindow
     })
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
     this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
-    this._projectStore.on('project-changed', () => this._gateKey.forget())
+    this._projectStore.on('project-changed', () => this.newThings.gateKey.forget())
     this._projectStore.on('project-changed', () => this._testRun.forgetCompany())
     // Whoever waits for the next run waits for one of the game that was open.
     this._projectStore.on('project-changed', () => void this._runDoor.close())
@@ -1882,7 +1871,7 @@ export class ApplicationWindow
     // The zone itself is a step of the map's undo stack, so the toast takes back only the switch.
     this.signals.connect(this._scene_editor_view, 'zone-mood-chosen', (_v: unknown, mood: string) => {
       const offer = isMapMood(mood) ? turnMoodsOn(this._projectStore, mood) : null
-      if (offer) this.reportSystemTurnedOn(_('Mood'), offer)
+      if (offer) this.newThings.reportSystemTurnedOn(_('Mood'), offer)
     })
 
     // The § 6.2 flow's two window-bound ends: the question (from the
@@ -2304,7 +2293,7 @@ export class ApplicationWindow
       setViewTool: (next) => this._scene_editor_view.setActiveTool(next),
       setEngineObjectBrush: (defId) => this._engineCtl.engine?.setObjectBrush(defId),
       setViewObjectBrush: (defId) => {
-        this._newThing.handChanged(defId)
+        this.newThings.inHand.handChanged(defId)
         this._toasts.settle(Matter.ThingInHand)
         if (this._scene_editor_view.setArmedObjectBrush(defId) && !this._isPutItThereSaid) this._sayTapTheMap()
       },
@@ -3630,7 +3619,7 @@ export class ApplicationWindow
     this._projectStore.setGameSystemEnabled(id, true)
     this._brought.bring(id)
     // At once, in the dialog of a scene too: later nobody knows which step it was.
-    this.reportSystemTurnedOn(_(system.editor.label), {
+    this.newThings.reportSystemTurnedOn(_(system.editor.label), {
       undo: () => this._projectStore.setGameSystemEnabled(id, false),
       left: isOn,
     })
@@ -3683,20 +3672,22 @@ export class ApplicationWindow
     return this._router.currentView === 'map' && !this._isTestRunOn() ? this._scenes.currentSceneId : null
   }
 
-  private readonly _newThing = new NewThingInHand({
+  readonly newThings: NewThings = new NewThings({
+    window: this,
+    store: this._projectStore,
+    toasts: this._toasts,
     openMap: () => this._mapForNewThing(),
-    thingsKnown: () => this._scene_editor_view.refreshThings(),
-    isThere: (id) => this._projectStore.findEntity(id) !== null,
+    mapView: () => this._scene_editor_view,
     arm: (id) => {
       // Or the bar of the phone offers to edit and move the thing chosen before.
       this._engineCtl.engine?.setSelectedPlacements([])
       this._scene_editor_view.highlightPlacement(null)
       this._armInSilence(id)
     },
-    sayPutItThere: () => this._sayTapTheMap(),
+    sayTapTheMap: () => this._sayTapTheMap(),
     choose: (placementId) => this._chooseNewThing(placementId),
-    sayAgain: (words) => this._toasts.showToast(words),
-    now: () => Date.now(),
+    showPage: (id) => this._library_view.objectsView.focusNewObject(id),
+    placeOnMap: (id) => this.activateAction('win', 'place-thing', id),
   })
 
   /** After the press that put it down: a tool that changes in the middle of one would take the thing up again. */
@@ -3707,127 +3698,6 @@ export class ApplicationWindow
       this._selectPlacement(placementId)
       this._scene_editor_view.revealForSelection()
     })
-  }
-
-  /** {@link NewThingHost} — beside the map it goes into the hand, in the Library its page opens. */
-  showNewThing(id: string): void {
-    if (!this._newThing.made(id)) this._library_view.objectsView.focusNewObject(id)
-  }
-
-  /**
-   * Two messages in a row would hide what to do with the new thing behind what making
-   * it changed. Both in one are `short`, for a phone has to show the map as well.
-   */
-  private _withNextStep<T>(words: string, short: string, say: (words: string) => T): T {
-    if (!this._newThing.isComing) return say(words)
-    const tap = forInput(this, { mouse: _('Now click the map.'), finger: _('Now tap the map.') })
-    return this._toasts.askForMap(() => say(`${short}\n${tap}`))
-  }
-
-  /** {@link NewThingHost} — picking a thing switched its game system on. */
-  reportSystemTurnedOn(label: string, offer: UndoOffer): void {
-    // Translators: %s is the name of a part of the game, such as "Shops and inns".
-    const text = _('New in your game: %s').replace('%s', () => label)
-    // Translators: the same as "New in your game: %s", as short as it can be.
-    const short = _('New: %s').replace('%s', () => label)
-    this._withNextStep(text, short, (words) => this._undoInLines(words, offer))
-    this._newThing.reported(text)
-  }
-
-  private _undoInLines(words: string, offer: UndoOffer): Adw.Toast {
-    // A toast's own title is one line and cuts off the name on a phone. A long natural width would fold Undo into "…".
-    const toast = this._toasts.showUndoToast(words, offer, UndoLife.Toast, 10)
-    toast.set_custom_title(new Gtk.Label({ label: words, wrap: true, xalign: 0, maxWidthChars: 14 }))
-    return toast
-  }
-
-  /** {@link FightingHost} — everything a fight needs is there, by one tap; Undo takes that tap back. */
-  reportFighting({ turnedOn, hero, name }: FightingChange, step: string, offer: UndoOffer): void {
-    const text = !turnedOn
-      ? name === undefined
-        ? _('Your hero can hit now.')
-        : _('%s can hit now.').replace('%s', () => name)
-      : hero === 'none'
-        ? _('Fighting is on. Now choose a hero.')
-        : _('Fighting is on. Your hero can hit now.')
-    const taken = {
-      undo: () => {
-        offer.undo()
-        this._toasts.showToast(_('Undid: %s').replace('%s', () => step))
-      },
-      left: () => offer.left(),
-    }
-    this._withNextStep(text, turnedOn ? _('Fighting is on.') : text, (words) =>
-      this._toasts.showWrappingUndoToast(words, taken),
-    )
-    this._newThing.reported(text)
-  }
-
-  /** {@link NewThingHost} — the sheet for its picture came along with a new thing. */
-  reportPictureBrought(name: string, offer: UndoOffer): void {
-    // Translators: %s is the name of a set of pictures, such as "Landscape".
-    const text = _('Its picture came along: %s').replace('%s', () => _(name))
-    this._withNextStep(
-      text,
-      _('New picture: %s').replace('%s', () => _(name)),
-      (words) => this._toasts.showWrappingUndoToast(words, offer),
-    )
-    this._newThing.reported(text)
-  }
-
-  /** {@link NewThingHost} — said before what else the tap did, so it does not wait behind that toast. */
-  reportPictureFailed(): void {
-    this._toasts.showNotice(_('The picture could not be copied. Try again in Library › Graphics.'))
-  }
-
-  /** {@link NewThingHost} — an Undo left the sheet where it is. */
-  reportPictureStays(name: string): void {
-    this._toasts.showNotice(_('The pictures “%s” stay, something else uses them.').replace('%s', () => _(name)))
-  }
-
-  private _isPlaced(id: string): boolean {
-    return this._projectStore.mapDatas().some((map) => map.objectPlacements?.some((p) => p.defId === id))
-  }
-
-  private readonly _gateKey = new GateKeyReminder({
-    isPlaced: (id) => this._isPlaced(id),
-    askToHide: (name, keyThingId) => {
-      const thing = this._projectStore.findEntity(keyThingId)
-      const title =
-        thing && flagOfSwitch(thing) !== null
-          ? // Translators: %s is the name of a switch that opens a gate.
-            _('Now put “%s” somewhere')
-          : // Translators: %s is the name of an item, such as Key or Ticket.
-            _('Now hide “%s”')
-      const toast = new Adw.Toast({
-        title: title.replace('%s', () => name),
-        useMarkup: false,
-        buttonLabel: _('Place it'),
-        timeout: 10,
-      })
-      toast.connect('button-clicked', () => this.activateAction('win', 'place-thing', keyThingId))
-      this._toasts.addToast(toast)
-      return toast
-    },
-  })
-
-  /** {@link NewThingHost} — a gate was made, and perhaps its key. */
-  reportGateMade(gateId: string, { name, isNew, isSwitch, thingId }: GateKey, offer: UndoOffer): void {
-    const both = isSwitch ? _('Made a gate and its switch') : _('Made a gate and its key')
-    // Translators: %s is the name of the item or the switch that opens the gate.
-    const title = isNew ? both : _('Made a gate for “%s”').replace('%s', () => name)
-    this._gateKey.gateMade(gateId, name, thingId, offer, (undo) =>
-      this._newThing.isComing
-        ? this._withNextStep(title, title, (words) => this._undoInLines(words, undo))
-        : this._toasts.showUndoToast(title, undo),
-    )
-    // Once it stands, the reminder of the key comes in its place.
-    this._newThing.reported(null)
-  }
-
-  /** {@link NewThingHost} — a door wants an item now; hiding that comes next. */
-  reportDoorLocked(doorId: string, { name, thingId }: GateKey): void {
-    this._gateKey.doorLocked(doorId, name, thingId)
   }
 
   /** {@link GameHost} — "Test in". */

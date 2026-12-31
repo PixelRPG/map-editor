@@ -68,6 +68,7 @@ import { titlePicture } from './title-picture.ts'
 import { removeCreditWithUndo } from './credits-edit.ts'
 import { TextsPageModel } from './texts-page.model.ts'
 import type { UndoOffer } from './undo-toasts.ts'
+import type { NewThingHost } from './objects-controller.ts'
 import type { RenameHost } from './same-name.ts'
 
 const REBUILD_AFTER_MS = 150
@@ -103,8 +104,9 @@ export interface GameReports extends ItemRemoveHost, RoutineRemoveHost, SoundRem
 }
 
 /** The window's side of the Game page. */
-export interface GameHost extends FightingHost, RenameHost {
+export interface GameHost extends RenameHost {
   readonly reports: GameReports
+  readonly newThings: FightingHost & Pick<NewThingHost, 'reportSystemTurnedOn' | 'reportPictureFailed'>
   /** To what a row of the Game page is about, on whatever page that is. */
   goTo(link: CheckupLink): void
   /** "Test in": the language a run speaks (`undefined` = the project default). */
@@ -116,12 +118,8 @@ export interface GameHost extends FightingHost, RenameHost {
   saveSkinTemplate(png: Uint8Array): void
   /** The picked file does not fit: say why and offer the template again. */
   reportSkinFileProblem(problem: SkinFileProblem, saveTemplate: () => void): void
-  /** The sheet a picture is on could not be copied. */
-  reportPictureFailed(): void
   /** The game has another name: whoever was told the old one hears the new one. */
   gameRenamed(): void
-  /** A part of the game was switched on along the way: say so, with Undo. */
-  reportSystemTurnedOn(label: string, offer: UndoOffer): void
 }
 
 /** What the flag a new task gets is named. */
@@ -161,12 +159,12 @@ export class GameController {
       setPlayers: (most) => this.store.setGameSystemConfig(GAME_UI, 'players', most > 1 ? most : undefined),
       giveHeroKit: () => {
         const kit = giveHeroKit(this.store)
-        if (kit) host.reportFighting(kit, _('Ready the hero'), kit)
+        if (kit) host.newThings.reportFighting(kit, _('Ready the hero'), kit)
       },
       givePlayerKit: (characterId) => {
         const kit = givePlayerKit(this.store, characterId)
         if (kit)
-          host.reportFighting(
+          host.newThings.reportFighting(
             kit,
             _('Ready %s').replace('%s', () => kit.name ?? ''),
             kit,
@@ -350,13 +348,13 @@ export class GameController {
     }
     // A hero who was ready before needs no word about it: the switch shows the rest.
     const fight = turnFightingOn(this.store)
-    if (fight && fight.hero !== 'ready') host.reportFighting(fight, _('Turn on fighting'), fight)
+    if (fight && fight.hero !== 'ready') host.newThings.reportFighting(fight, _('Turn on fighting'), fight)
   }
 
   private _createTask(title: string, host: GameHost): { taskId: string; turnedOn: boolean } | null {
     const made = createTask(this.store, title, taskFlagName)
     if (made?.turnedOn) {
-      host.reportSystemTurnedOn(_('Tasks'), {
+      host.newThings.reportSystemTurnedOn(_('Tasks'), {
         undo: () => this.store.setGameSystemEnabled(TASKS, false),
         left: () => !!this.store.data && tasksOn(this.store.data),
       })
@@ -374,7 +372,7 @@ export class GameController {
       const offer = await givePictures(this.store, loadStarterPacks(), kind)
       if (this.store.data !== data) return
       if (offer) host.reports.reportSeen(kind, offer)
-      else host.reportPictureFailed()
+      else host.newThings.reportPictureFailed()
     } finally {
       this._givingPictures = false
     }
