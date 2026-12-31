@@ -4,6 +4,7 @@ import {
   blockBodies,
   blockedTiles,
   boundsIndex,
+  canBeLifted,
   type ComponentData,
   type ComponentSpecRegistry,
   type Condition,
@@ -157,13 +158,16 @@ export function* readWorld(
     const isGate = opensTheWay(base, states)
     const presence = presenceCondition(base)
     const blocks = base.some(({ type, blocking }) => type === 'collision' && blocking !== false)
+    const own = states.map((state) => ({ ...state, components: state.components.filter(isOn) }))
+    // Whoever may not be there, and what goes into the bag or is carried away, leaves the tile free.
+    const makesRoom =
+      presence || base.some(({ type }) => type === 'item') || canBeLifted({ components: base, states: own })
     things.push({
       ...at,
       base,
-      states: states.map((state) => ({ ...state, components: state.components.filter(isOn) })),
+      states: own,
       isGate,
-      // Whoever may not be there, and what goes into the bag, leaves the tile free.
-      isInTheWay: blocks && !isGate && !roams && !presence && !base.some(({ type }) => type === 'item'),
+      isInTheWay: blocks && !isGate && !roams && !makesRoom,
       roams,
       startsAlone: [base, ...states.map((state) => state.components)].some(startsAlone),
       presence,

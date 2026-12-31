@@ -285,8 +285,13 @@ async function play(page, hands, picture, served) {
   if (place(on) !== place(saved)) throw new Error(`Saved at ${place(saved)}, goes on at ${place(on)}`)
   const locale = await page.evaluate('window.pixelrpg.playLocale')
   if (locale !== 'de') throw new Error(`German was chosen, after the reload it is "${locale}"`)
-  const up = on.playerTile.y - 1
-  if (!(await walk(page, hands, 'y', up))) throw new Error('The hero does not walk after the reload')
+  // Only whether a held key moves the hero. A way to a tile is put right by steps back, and with long frames those lead out of the door.
+  await hands.steer(WAYS.up)
+  try {
+    await until(page, 'the hero walking after the reload', ({ feet }) => feet && feet.y < on.feet.y - NEAR)
+  } finally {
+    await hands.stop(WAYS.up)
+  }
 }
 
 const EXAMPLE = join(ROOT, 'games/harvest')

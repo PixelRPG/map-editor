@@ -103,15 +103,13 @@ const takenTiles = (mapId, { things }, isTaken) =>
       .map((thing) => tile(things[thing.id]).join()),
   )
 
-/** The same for somebody who sets nothing off: also what goes off under a foot. */
-export const closedTiles = (mapId, ground) =>
-  takenTiles(
-    mapId,
-    ground,
-    (thing) =>
-      isInTheWay(thing) ||
-      partsOf(thing).some(({ type, on }) => type === 'teleport' || type === 'item' || on === 'walk-onto'),
-  )
+/** What nobody walks through, and what goes off under a foot: a door, a thing to take. */
+export const closedTiles = (mapId, ground) => ({
+  walls: takenTiles(mapId, ground, isInTheWay),
+  goOff: takenTiles(mapId, ground, (thing) =>
+    partsOf(thing).some(({ type, on }) => type === 'teleport' || type === 'item' || on === 'walk-onto'),
+  ),
+})
 
 const isBeside =
   (at) =>

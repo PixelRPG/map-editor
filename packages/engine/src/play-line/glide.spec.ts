@@ -15,6 +15,7 @@ const place = (key: number, x: number, more: Partial<Place> = {}): Place => ({
   hearts: null,
   blinkMs: 0,
   restMs: 0,
+  carries: null,
   ...more,
 })
 const state = (number: number, all: Place[], jumps = 0): Places => ({

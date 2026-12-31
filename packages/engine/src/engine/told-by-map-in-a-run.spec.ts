@@ -2,137 +2,16 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import type { Actor } from 'excalibur'
-import { DialogueStateComponent, TouchInputComponent } from '../components/index.ts'
-import { madeUpLine } from '../play-line/made-up-line.fixture.ts'
+import { DialogueStateComponent } from '../components/index.ts'
 import { PLACES_KIND, SCENE_KIND } from '../play-line/messages.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
-import type { GuestOptions } from '../play-line/run-leader.ts'
 import { heroOf } from '../services/heroes.ts'
-import { applyGameSystemsSet } from '../sync/project-operations.ts'
 import { EngineEvent } from '../types/index.ts'
-import type { InputIntent } from '../utils/player-input.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { AT, FRAME_MS, placesOn, type Told, together } from './over-a-line-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
-import type { ProjectLoader } from './project-loader.ts'
-import { later, SECOND, THIRD } from './seated-rig.ts'
-import { field, ME, showOn, tileOf } from './two-heroes-rig.ts'
-
-const FRAME_MS = 16
-const DELAY_MS = 30
-const AT = { tileX: 6, tileY: 5 }
-
-async function oneGame() {
-  const game = await field({ start: [5, 5] })
-  applyGameSystemsSet(game.data, { ...game.data.gameSystems, 'game-ui': { enabled: true, config: { players: 4 } } })
-  game.engine.projectChanged()
-  showOn(game.scene().engine, { width: 384, height: 384 })
-  return game
-}
-
-/** The two words of a message that say which map it is about. */
-interface Told {
-  readonly kind: string
-  readonly scene?: number
-  readonly map?: { readonly id: string } | null
-  readonly byDoor?: boolean
-  readonly jumps?: number
-}
-
-/** I lead, and so many play along, all of us in the room. */
-async function together(guests: number) {
-  const clock = { now: 0 }
-  const leader = await oneGame()
-  const { engine } = leader
-  const { loader } = engine as unknown as { loader: ProjectLoader }
-  // As `Engine` does it, whose constructor a played project goes without.
-  engine.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => loader.teleport(door))
-  await engine.loadMap('room')
-  engine.setRuntimeMode(true)
-  leader.frame(2)
-
-  const devices: Awaited<ReturnType<typeof sit>>[] = []
-  const sit = async (options?: GuestOptions, isPlaying = true) => {
-    const game = await oneGame()
-    const line = madeUpLine(() => clock.now, { delayMs: DELAY_MS })
-    const told: Told[] = []
-    const note = ({ kind, payload }: { kind: string; payload?: unknown }) =>
-      void told.push({ ...(payload as Omit<Told, 'kind'>), kind })
-    line.guest.events.on('message', note)
-    line.guest.events.on('fast-message', note)
-    const texts: unknown[] = []
-    game.engine.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void texts.push(text))
-    const leave = engine.together.lead(line.host, options)
-    const { together: way } = game.engine
-    const along = isPlaying ? way.playAlong(line.guest) : way.lookOn(line.guest)
-    const wish: Partial<InputIntent> = {}
-    return {
-      game,
-      line,
-      along,
-      leave,
-      wish,
-      texts,
-      /** What came since the last time this was asked. */
-      told: () => told.splice(0),
-      isTextOpen: () => SessionState.get(game.scene(), DialogueStateComponent) !== null,
-      /** Which map they see, and where on it everybody is. */
-      sees: () => [game.engine.currentMapId, placesOn(game.scene())],
-    }
-  }
-  const comes = async (options?: GuestOptions, isPlaying = true) => {
-    const one = await sit(options, isPlaying)
-    devices.push(one)
-    await pass()
-    return one
-  }
-  const pass = async (ms = 600) => {
-    for (let passed = 0; passed < ms; passed += FRAME_MS) {
-      clock.now += FRAME_MS
-      leader.frame(1, FRAME_MS)
-      for (const { line, game, wish } of devices) {
-        line.deliver()
-        const touch = SessionState.get(game.scene(), TouchInputComponent)
-        if (touch) Object.assign(touch, { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false }, wish)
-        game.frame(1, FRAME_MS)
-      }
-      if (passed % 64 === 0) await later()
-    }
-  }
-  for (let i = 0; i < guests; i++) await comes({ place: i + 1 })
-  const cave = () => loader.mapElsewhere('cave') as MapScene
-  return {
-    engine,
-    leader,
-    devices,
-    comes,
-    pass,
-    cave,
-    loader,
-    /** `playerIds` go on in the cave without the others, and are there when this is over. */
-    async go(...playerIds: string[]) {
-      let isOver = false
-      const going = loader.playElsewhere('cave', playerIds, AT).finally(() => {
-        isOver = true
-      })
-      for (let i = 0; i < 100 && !isOver; i++) await pass(FRAME_MS)
-      expect(await going).toBe(true)
-    },
-    /** The same, and everybody sees it. */
-    async part(...playerIds: string[]) {
-      await this.go(...playerIds)
-      await pass()
-    },
-    say: (scene: MapScene, text: string) => scene.mapEvents.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text } as never),
-    sees: () => [engine.currentMapId, placesOn(leader.scene())],
-    seesCave: () => ['cave', placesOn(cave())],
-  }
-}
-
-const placesOn = (scene: MapScene) =>
-  [ME, SECOND, THIRD].flatMap((playerId) => {
-    const hero = heroOf(scene, playerId) as Actor | null
-    return hero ? [[playerId, ...tileOf(hero)]] : []
-  })
+import { SECOND, THIRD } from './seated-rig.ts'
+import { ME, tileOf } from './two-heroes-rig.ts'
 
 const scenesOf = (told: readonly Told[]) => told.filter(({ kind }) => kind === SCENE_KIND).map(({ map }) => map?.id)
 const numbersOf = (told: readonly Told[]) => [...new Set(told.flatMap(({ scene }) => scene ?? []))]

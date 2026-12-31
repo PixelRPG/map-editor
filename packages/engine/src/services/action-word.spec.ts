@@ -13,7 +13,10 @@ import {
   TeleportComponent,
 } from '../components/index.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
-import { ACTION_WORDS, actionWord } from './action-word.ts'
+import type { ComponentData } from '../types/data/EntityDefinition.ts'
+import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
+import { canBeLifted } from '../entity/can-be-lifted.ts'
+import { ACTION_WORDS, actionWord, isLiftable } from './action-word.ts'
 
 const wordFor = (...components: Component[]) => actionWord(new Entity(components))
 const list = (...actions: Record<string, unknown>[]) =>
@@ -36,6 +39,43 @@ export default async () => {
       expect(wordFor(new CarriableComponent())).toBe(ACTION_WORDS.lift)
       expect(wordFor(new CarriableComponent(), new DialogueComponent(['Hello']))).toBe(ACTION_WORDS.read)
       expect(wordFor(new CarriableComponent(), list(GIVE))).toBe(ACTION_WORDS.take)
+    })
+
+    await it('lifts what the maker says can be lifted, and nothing else', async () => {
+      const beside: Record<string, unknown>[] = [
+        { type: 'dialogue', lines: ['Hello'] },
+        { type: 'dialogue', lines: [' '] },
+        { type: 'actions', actions: [{ id: 'a', ...GIVE }] },
+        { type: 'actions', actions: [] },
+        { type: 'shop', stock: [] },
+        { type: 'inn', price: 5 },
+        { type: 'item', itemId: 'apple', qty: 1 },
+        { type: 'teleport', targetMapId: 'm', targetTileX: 0, targetTileY: 0 },
+        { type: 'movement', tilesPerSec: 3 },
+        { type: 'collision' },
+      ]
+      const answers = beside.map((more) => {
+        const components = [{ type: 'carriable' }, { type: 'trigger', on: 'action-button' }, more] as ComponentData[]
+        const thing = new Entity()
+        for (const { type, ...data } of components) {
+          const part = BUILT_IN_COMPONENT_SPECS[type].build({ type, ...data }, {} as never)
+          for (const one of [part].flat()) if (one) thing.addComponent(one)
+        }
+        return [more.type, isLiftable(thing), canBeLifted({ components })]
+      })
+      for (const [type, runs, said] of answers) expect([type, said]).toStrictEqual([type, runs])
+      expect(answers.map(([, runs]) => runs)).toStrictEqual([
+        false,
+        true,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+      ])
     })
 
     await it('reads a sign and talks to somebody', async () => {

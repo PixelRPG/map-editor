@@ -4509,6 +4509,16 @@ msgstr "Niemand kann das Spiel zu Ende spielen"
 msgid "Nobody can finish the task “%s”"
 msgstr "Die Aufgabe „%s“ kann niemand schaffen"
 
+#, javascript-format
+msgid "Nobody can lift “%s”"
+msgstr "„%s“ kann niemand hochheben"
+
+#, javascript-format
+msgid "Nobody can lift “%s” and %d more"
+msgid_plural "Nobody can lift “%s” and %d more"
+msgstr[0] "„%s“ und %d weiteres Ding kann niemand hochheben"
+msgstr[1] "„%s“ und %d weitere Dinge kann niemand hochheben"
+
 msgid "Nobody can see them in the game."
 msgstr "Im Spiel kann sie niemand sehen."
 
@@ -6292,6 +6302,9 @@ msgstr "Etwas Kleines, das Glück bringt"
 msgid "Something stands behind the step that takes the hero away or ends the game."
 msgstr "Etwas steht hinter dem Schritt, der die Spielfigur wegbringt oder das Spiel beendet."
 
+msgid "Something to carry"
+msgstr "Etwas zum Tragen"
+
 msgid "Something to remember"
 msgstr "Etwas zum Merken"
 
@@ -6751,6 +6764,9 @@ msgstr "Der größte König von allen"
 #, javascript-format
 msgid "The bin does not work here. “%s” is still there."
 msgstr "Der Papierkorb geht hier nicht. „%s“ ist noch da."
+
+msgid "The button already does something else there."
+msgstr "Die Taste macht dort schon etwas anderes."
 
 msgid "The camera comes back by itself when the scene ends."
 msgstr "Die Kamera kommt von selbst zurück, wenn die Szene endet."
@@ -8609,6 +8625,9 @@ msgstr "Deine Spielfigur gibt %1$s× %2$s ab"
 
 msgid "Your hero goes through it to another place."
 msgstr "Deine Spielfigur geht hindurch an einen anderen Ort."
+
+msgid "Your hero lifts it and puts it down somewhere else."
+msgstr "Deine Spielfigur hebt es hoch und stellt es woanders wieder ab."
 
 msgid "Your hero lifts it with the button and puts it down somewhere else."
 msgstr "Deine Spielfigur hebt es mit der Taste hoch und stellt es woanders wieder ab."
