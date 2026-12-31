@@ -257,6 +257,7 @@ import broughtSystemsSuite from './services/brought-systems.spec.js'
 import gateKeyReminderSuite from './services/gate-key-reminder.spec.js'
 import removedPartsSuite from './services/removed-parts.spec.js'
 import undoToastsSuite from './services/undo-toasts.spec.js'
+import whenCalmSuite from './services/when-calm.spec.js'
 import mattersSuite from './services/matters.spec.js'
 import viewModeMapSuite from './services/view-mode-map.spec.js'
 import welcomeModelSuite from './services/welcome-model.spec.js'
@@ -524,6 +525,7 @@ const PARTS = {
     broughtSystemsSuite,
     removedPartsSuite,
     undoToastsSuite,
+    whenCalmSuite,
     mattersSuite,
     gateKeyReminderSuite,
   },

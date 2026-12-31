@@ -63,6 +63,7 @@ import { loadStarterPacks, type StarterPackEntry } from './starter-pack-catalog.
 import type { StarterPack } from './starter-packs.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import { renamedFrom, type RenameHost } from './same-name.ts'
+import { whenCalm } from './when-calm.ts'
 
 /** What opens a new gate. */
 export interface GateKey {
@@ -133,6 +134,10 @@ export class ObjectsController {
     store.on('languages-changed', () => this.refresh())
     store.on('items-changed', () => this.refresh())
     store.on('game-systems-changed', () => this.refresh())
+    store.on(
+      'picture-changed',
+      whenCalm(() => this.refresh(true)),
+    )
     store.on('sprite-sets-changed', () => {
       if (!store.data) return
       this.view.setTemplates(this._templates(store.data))
