@@ -9,8 +9,8 @@ const NARROW = 'max-width: 320sp'
  * over the edge of a phone. For a dialog with a button on both sides.
  */
 export function titleGivesWay(dialog: Adw.Dialog, header: Adw.HeaderBar): void {
-  // A dialog with a breakpoint has to say how small it gets.
-  dialog.set_size_request(300, 200)
+  // A dialog with a breakpoint has to say how small it gets. The keyboard of a phone on its side leaves this much.
+  dialog.set_size_request(300, 150)
   const narrow = new Adw.Breakpoint({ condition: Adw.BreakpointCondition.parse(NARROW) })
   const hidden = new GObject.Value()
   hidden.init(GObject.TYPE_BOOLEAN)

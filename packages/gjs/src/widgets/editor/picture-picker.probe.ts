@@ -4,21 +4,30 @@ import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import { until } from '@pixelrpg/engine/until'
 
+import packageStyle from '../../index.css'
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import { presentPicturePicker } from './picture-picker-dialog.ts'
+import { spanOfIndex } from './tile-sheet.geometry.ts'
 import { TileSheet } from './tile-sheet.ts'
 
 const TILE = 16
 
-/** A sheet of one row; the cells in `drawn` have a picture. */
-function sheetOf(columns: number, drawn: readonly number[]): GdkSpriteSetResource {
-  const width = columns * TILE
-  const pixels = new Uint8Array(width * TILE * 4)
-  for (const cell of drawn) pixels[(5 * width + cell * TILE + 5) * 4 + 3] = 255
-  const texture = Gdk.MemoryTexture.new(width, TILE, Gdk.MemoryFormat.R8G8B8A8, new GLib.Bytes(pixels), width * 4)
-  const sprites = Array.from({ length: columns }, (_cell, id) => ({ id, col: id, row: 0 }))
-  const data = { columns, rows: 1, spriteWidth: TILE, spriteHeight: TILE, margin: 0, spacing: 0, sprites }
+/** A sheet of `rows` rows; the cells in `drawn` have a picture, in each of them. */
+function sheetOf(columns: number, drawn: readonly number[], rows = 1): GdkSpriteSetResource {
+  const [width, height] = [columns * TILE, rows * TILE]
+  const pixels = new Uint8Array(width * height * 4)
+  for (let row = 0; row < rows; row++) {
+    for (const cell of drawn) pixels[((row * TILE + 5) * width + cell * TILE + 5) * 4 + 3] = 255
+  }
+  const texture = Gdk.MemoryTexture.new(width, height, Gdk.MemoryFormat.R8G8B8A8, new GLib.Bytes(pixels), width * 4)
+  const sprites = Array.from({ length: columns * rows }, (_cell, id) => ({
+    id,
+    col: id % columns,
+    row: Math.floor(id / columns),
+  }))
+  const data = { columns, rows, spriteWidth: TILE, spriteHeight: TILE, margin: 0, spacing: 0, sprites }
   return { data, imageTexture: { texture } } as unknown as GdkSpriteSetResource
 }
 
@@ -225,4 +234,79 @@ export async function carriedOffers(isCarried: boolean) {
   offers[1]?.emit('clicked')
   window.destroy()
   return { count: offers.length, picked }
+}
+
+/** What the keyboard of a phone leaves of it: on its side, and upright. */
+export const ABOVE_KEYBOARD = { 'on its side': { width: 640, height: 180 }, upright: { width: 360, height: 340 } }
+
+/** Somebody looks for the last picture of a high sheet, with the keyboard up. */
+export async function lookWithKeyboard(phone: keyof typeof ABOVE_KEYBOARD) {
+  Adw.init()
+  const { width, height } = ABOVE_KEYBOARD[phone]
+  const window = new Adw.Window({
+    content: new Adw.Bin(),
+    widthRequest: 300,
+    heightRequest: 150,
+    defaultWidth: width,
+    defaultHeight: height,
+  })
+  const style = new Gtk.CssProvider()
+  style.load_from_string(packageStyle)
+  const display = window.get_display()
+  Gtk.StyleContext.add_provider_for_display(display, style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+  window.present()
+  const sheet = sheetOf(4, [0, 1, 2, 3], 12)
+  const last = sheet.data.sprites.length - 1
+  Object.assign(sheet.data.sprites[last], { name: 'Tree', tags: ['tree'] })
+  Object.assign(sheet.data.sprites[0], { tags: ['gem'] })
+  await presentPicturePicker(window, {
+    sets: [{ value: 'nature', label: 'All that grows and stands in the wood behind the house' }],
+    load: async () => ({ ...sheet, getSprite: () => null }) as unknown as GdkSpriteSetResource,
+    current: { setId: 'nature', data: { type: 'visual', spriteId: 20 } },
+    isFor: 'thing',
+    isCarried: true,
+    importPicture: () => {},
+    drawPicture: () => {},
+    onPick: () => {},
+  })
+  const dialog = window.get_visible_dialog() as Adw.Dialog
+  const entry = findA(dialog, Gtk.SearchEntry, (widget) => widget.placeholderText === 'Search')
+  const pictures = findA(dialog, TileSheet)
+  const own = () => {
+    const button = findA(dialog, Gtk.Button, (widget) => widget.get_child() instanceof Adw.ButtonContent)
+    return {
+      isInHeader: button?.get_ancestor(Adw.HeaderBar.$gtype) != null,
+      says: (button?.get_child() as Adw.ButtonContent | undefined)?.get_label() || button?.get_tooltip_text(),
+    }
+  }
+  /** What does not come is told by the test itself. */
+  const soon = async (is: () => boolean) => {
+    const end = Date.now() + 1000
+    await until(() => is() || Date.now() > end)
+  }
+  const isSeen = (widget: Gtk.Widget | null, inside = { x: 0, y: 0, width: 0, height: 0 }) => {
+    const [ok, { origin }] = widget?.compute_bounds(window) ?? [false, { origin: { x: 0, y: 0 } }]
+    const [x, y] = [origin.x + inside.x, origin.y + inside.y]
+    const [w, h] = [inside.width || (widget?.get_width() ?? 0), inside.height || (widget?.get_height() ?? 0)]
+    return ok && x >= 0 && y >= 0 && x + w <= window.get_width() && y + h <= window.get_height()
+  }
+  try {
+    // It opens on the picture the thing has now, in the sixth row.
+    const way = (pictures?.get_parent() as Gtk.Viewport | null)?.vadjustment
+    await until(() => window.get_height() === height && (way?.value ?? 0) > 0)
+    await soon(() => own().isInHeader)
+    entry?.set_text('tree')
+    entry?.emit('search-changed')
+    const found = pictures?.grid ? pictures.rectOfSpan(spanOfIndex(pictures.grid, last)) : null
+    const isFound = () => found !== null && isSeen(pictures, found)
+    await soon(isFound)
+    const low = { isFieldSeen: isSeen(entry), isFoundSeen: isFound(), own: own() }
+    // The keyboard goes down again, on a phone held upright.
+    window.set_default_size(360, 640)
+    await soon(() => !own().isInHeader)
+    return { low, high: own() }
+  } finally {
+    Gtk.StyleContext.remove_provider_for_display(display, style)
+    window.destroy()
+  }
 }

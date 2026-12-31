@@ -77,8 +77,19 @@ not made smaller, it is cut off at the lower edge, and one cannot scroll
 there. The window asks for 150 px, the canvas of World and that of the
 map editor for nothing, the detail panes of the Library for nothing
 either. Its column cannot be lower than its rows of buttons, so there it
-scrolls as a whole. The walk below fails for a page with a field that
-needs more than the keyboard leaves.
+scrolls as a whole. A dialog stands on the lower edge, so what is too much
+is cut off at its top, where the search and the buttons are: one with a
+breakpoint asks for 150 px (`titleGivesWay`). The walk below fails for a
+page or a dialog with a field that needs more than the keyboard leaves.
+
+**One row above the choices.** A chooser has its header and the search
+above the list, 100 px, and the first hit is in sight above the keyboard
+(`addSearch`). "Picture" (`picture-picker-dialog.ts`) has more than that. In
+a low window the ways to a picture of one's own go into its header, and the
+set stands beside the search. Where that is too narrow, as on a phone held
+upright with the keyboard up, the buttons in the header are icons and the
+set keeps a row of its own. The row of what one can carry goes, for those
+pictures stand in the sheet as well.
 
 **Whoever types goes on typing** when the keyboard comes up
 (`keepTypingPlace`, `typing-place.ts`, once for the window and its

@@ -1,0 +1,9 @@
+/*
+ * Its bar would keep the pictures higher than the room above a phone's keyboard, and the lowest of them out of sight.
+ * In one step: while it shrank, what a search has just found would slide over the edge.
+ */
+.pictures > scrollbar.vertical > range > trough > slider,
+.pictures > scrollbar.overlay-indicator.vertical > range > trough > slider {
+  min-height: 24px;
+  transition: none;
+}
