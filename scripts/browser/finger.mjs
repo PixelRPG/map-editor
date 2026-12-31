@@ -21,10 +21,18 @@ export async function middleOf(page, name, row = 0, rows = 1, ms = STEP_MS) {
       return [x, y]
     })()`)
     if (at) return at
-    if (Date.now() > end) throw new Error(`Not on the screen: ${name}`)
+    if (Date.now() > end) throw new Error(`Not on the screen: ${name}, but ${await seenOn(page)}`)
     await wait(30)
   }
 }
+
+/** What the game shows instead, for whoever reads the log. */
+const seenOn = (page) =>
+  page.evaluate(`(() => {
+    const { currentScene } = window.pixelrpg.excalibur
+    const names = currentScene.actors.filter(({ name, graphics }) => name && graphics.isVisible).map(({ name }) => name)
+    return names.filter((name) => !name.startsWith('entity:')).join(', ')
+  })()`)
 
 /** Which way a finger has to move the rows until `row` is seen: up (-1), down (1), or not at all (0). */
 const wayTo = (page, menu, row) =>
