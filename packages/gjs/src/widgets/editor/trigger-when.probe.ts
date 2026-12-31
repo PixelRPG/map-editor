@@ -17,12 +17,15 @@ function find(widget: Gtk.Widget, match: (w: Gtk.Widget) => boolean): Gtk.Widget
 }
 
 /** The "When…" row of a thing with the components `types`, in a project with or without fighting. */
-export function openWhen(on: string, types: readonly string[], options: { fighting?: boolean } = {}) {
+export function openWhen(on: string, types: readonly string[], options: { fighting?: boolean; once?: boolean } = {}) {
   Adw.init()
   const { hostile: _off, ...peaceful } = BUILT_IN_COMPONENT_SPECS
   const editor = new EntityComponentsEditor()
   editor.setRegistry(options.fighting === false ? peaceful : { ...BUILT_IN_COMPONENT_SPECS })
-  const components: ComponentData[] = [...types.map((type) => ({ type })), { type: 'trigger', on }]
+  const components: ComponentData[] = [
+    ...types.map((type) => ({ type })),
+    { type: 'trigger', on, ...(options.once && { once: true }) },
+  ]
   const thing = (parts: ComponentData[]) => ({ id: 'slime', name: 'Slime', components: parts })
   editor.setEntity(thing(components))
   let stored: ComponentData | undefined

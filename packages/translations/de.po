@@ -2421,6 +2421,9 @@ msgstr "Anzeigen"
 msgid "Displays as they were at first"
 msgstr "Anzeigen wie am Anfang"
 
+msgid "Distance for “Your hero comes near”"
+msgstr "Entfernung für „Deine Spielfigur kommt in die Nähe“"
+
 msgid "Do something"
 msgstr "Etwas tun"
 
@@ -2874,6 +2877,9 @@ msgstr "Aus einer neueren Version"
 
 msgid "From dot to dot"
 msgstr "Von Punkt zu Punkt"
+
+msgid "From how many tiles away"
+msgstr "Ab wie vielen Kacheln Entfernung"
 
 msgid "From map to map"
 msgstr "Von Karte zu Karte"
@@ -7280,6 +7286,12 @@ msgstr "Das passiert beim Betreten der Karte, nur beim ersten Mal."
 msgid "This happens when it is defeated."
 msgstr "Das passiert, wenn es besiegt ist."
 
+msgid "This happens when your hero comes near, and again when they come back."
+msgstr "Das passiert, wenn deine Spielfigur in die Nähe kommt, und wieder, wenn sie zurückkommt."
+
+msgid "This happens when your hero comes near, once per visit."
+msgstr "Das passiert, wenn deine Spielfigur in die Nähe kommt, einmal pro Besuch."
+
 msgid "This is a bridge"
 msgstr "Das ist eine Brücke"
 
@@ -8585,6 +8597,9 @@ msgstr "Deine Spielfigur kommt nicht darüber und auch nicht durch eine offene T
 
 msgid "Your hero cannot walk on this yet."
 msgstr "Darauf kann deine Spielfigur noch nicht gehen."
+
+msgid "Your hero comes near"
+msgstr "Deine Spielfigur kommt in die Nähe"
 
 #, javascript-format
 msgid "Your hero gets %1$s× %2$s"

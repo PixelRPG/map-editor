@@ -2422,6 +2422,9 @@ msgstr ""
 msgid "Displays as they were at first"
 msgstr ""
 
+msgid "Distance for “Your hero comes near”"
+msgstr ""
+
 msgid "Do something"
 msgstr ""
 
@@ -2873,6 +2876,9 @@ msgid "From a newer version"
 msgstr ""
 
 msgid "From dot to dot"
+msgstr ""
+
+msgid "From how many tiles away"
 msgstr ""
 
 msgid "From map to map"
@@ -7279,6 +7285,12 @@ msgstr ""
 msgid "This happens when it is defeated."
 msgstr ""
 
+msgid "This happens when your hero comes near, and again when they come back."
+msgstr ""
+
+msgid "This happens when your hero comes near, once per visit."
+msgstr ""
+
 msgid "This is a bridge"
 msgstr ""
 
@@ -8583,6 +8595,9 @@ msgid "Your hero cannot walk on them, nor through an open door."
 msgstr ""
 
 msgid "Your hero cannot walk on this yet."
+msgstr ""
+
+msgid "Your hero comes near"
 msgstr ""
 
 #, javascript-format
