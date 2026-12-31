@@ -130,6 +130,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
 
   CarriableComponent: AUTHORED,
   FliesComponent: DECIDING,
+  SeesStarsComponent: DECIDING,
   BrokenThingsComponent: DECIDING,
   CarriesComponent: state('what a hero has over the head, and whether there is room to throw it or to put it down'),
   CollisionComponent: AUTHORED,
@@ -150,6 +151,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   SpriteRefComponent: AUTHORED,
   StatsComponent: AUTHORED,
   TeleportComponent: AUTHORED,
+  ThrowTargetComponent: AUTHORED,
   TileMapPlaneComponent: AUTHORED,
   TriggerComponent: AUTHORED,
   WeaponComponent: AUTHORED,

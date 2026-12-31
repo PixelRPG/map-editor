@@ -3428,6 +3428,9 @@ msgstr "Ruhe nach oben"
 msgid "If %1$s"
 msgstr "Wenn: %1$s"
 
+msgid "If it hits an enemy"
+msgstr "Wenn es einen Gegner trifft"
+
 msgid "If you close now, that change is lost."
 msgstr "Wenn du jetzt schließt, ist diese Änderung weg."
 
@@ -4845,6 +4848,9 @@ msgstr "Zu „%s“ gibt es nichts. Meintest du das hier?"
 
 msgid "Nothing found. Tiles drawn on a solid background cannot be told apart this way — use New brush… instead."
 msgstr "Nichts gefunden. Kacheln auf einfarbigem Hintergrund lassen sich so nicht unterscheiden — verwende stattdessen „Neuer Pinsel …“."
+
+msgid "Nothing happens"
+msgstr "Nichts passiert"
 
 #. Translators: a thing has words or actions, but nothing in the game ever starts them.
 msgid "Nothing happens here in the game yet"
@@ -6977,6 +6983,12 @@ msgstr "Die Verbindung zu %s war zu langsam. Du hast eine Kopie."
 #, javascript-format
 msgid "The copy is called “%s”"
 msgstr "Die Kopie heißt „%s“"
+
+msgid "The enemy loses a heart"
+msgstr "Er verliert ein Herz"
+
+msgid "The enemy only sees stars"
+msgstr "Er sieht nur Sterne"
 
 #, javascript-format
 msgid "The eraser leaves “%s” there."

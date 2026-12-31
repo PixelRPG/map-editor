@@ -1,4 +1,5 @@
 import { asObject, type FriendRecord } from '../format/save-record.ts'
+import type { TileCoord } from '../services/actor-tile.ts'
 import type { BodyName } from '../types/body-name.ts'
 import type { SpriteRef } from '../types/MenuPage.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
@@ -53,6 +54,13 @@ export function textIn(value: unknown): LocalizedText | null {
   if (typeof value === 'string') return value
   const raw = rawOf(value)
   return raw && Object.values(raw).every((words) => typeof words === 'string') ? (raw as Record<string, string>) : null
+}
+
+/** A tile, also one beside the map. */
+export function tileIn(value: unknown): TileCoord | null {
+  const raw = rawOf(value)
+  const [tileX, tileY] = [numberIn(raw?.tileX), numberIn(raw?.tileY)]
+  return tileX === null || tileY === null ? null : { tileX, tileY }
 }
 
 export function bodyNameIn(value: unknown): BodyName | null {

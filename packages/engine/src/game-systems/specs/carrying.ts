@@ -51,7 +51,7 @@ export const carryingGameSystem: GameSystemSpec = {
   ],
   runtime: (ctx) => [
     new CarrySystem(ctx),
-    new CarriedLookSystem(ctx.events, ctx.reducedMotion),
+    new CarriedLookSystem(ctx.mapResource, ctx.events, ctx.reducedMotion),
     new BrokenLookSystem(ctx.events, ctx.reducedMotion),
   ],
 }

@@ -1,5 +1,6 @@
 import { Actor, CollisionType, type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import { CarriableComponent } from '../components/carriable.component.ts'
+import { FigureLayersComponent } from '../components/figure-layers.component.ts'
 import { bodyOf } from '../services/body-name.ts'
 import { type PiecesGraphic, PIECES_MS, piecesOf } from '../services/pieces-graphic.ts'
 import { insideOf, middleOf } from '../services/placed-picture.ts'
@@ -65,7 +66,10 @@ export class BrokenLookSystem extends System {
     const inside = insideOf(thing)
     const picture = inside && piecesOf(inside, this.reducedMotion())
     if (!picture || !thing.graphics.isVisible) return
-    const { x, y } = middleOf(thing)
+    // One that hit somebody is still in the air.
+    const move = thing.get(FigureLayersComponent)?.move
+    const middle = middleOf(thing)
+    const [x, y] = [middle.x + (move?.x ?? 0), middle.y + (move?.y ?? 0)]
     const pieces = new Actor({ name: 'pieces', x, y, z: thing.z, collisionType: CollisionType.PreventCollision })
     pieces.graphics.use(picture)
     this.broken.set(pieces, { picture, ageMs: 0 })

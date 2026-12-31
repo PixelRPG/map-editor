@@ -15,7 +15,9 @@ import { HitEffectSystem } from '../../systems/hit-effect.system.ts'
 import { LungeSystem } from '../../systems/lunge.system.ts'
 import { KnockbackSystem } from '../../systems/knockback.system.ts'
 import { MeleeAttackSystem } from '../../systems/melee-attack.system.ts'
+import { SeenStarsSystem } from '../../systems/seen-stars.system.ts'
 import { SittingOutSystem } from '../../systems/sitting-out.system.ts'
+import { ThrownHitSystem } from '../../systems/thrown-hit.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
 import { gearPictures } from '../gear-picture.ts'
 import { N_ } from '../../utils/i18n.ts'
@@ -101,6 +103,7 @@ export const combatActionGameSystem: GameSystemSpec = {
   runtime: (ctx) => [
     new FightClockSystem(),
     new MeleeAttackSystem(ctx.mapResource, ctx.events, ctx.localPlayerId),
+    new ThrownHitSystem(ctx.events),
     new HostileAiSystem(ctx.mapResource, ctx.events),
     new FriendFightSystem(ctx.mapResource, ctx.events),
     new KnockbackSystem(ctx.mapResource, ctx.events),
@@ -114,6 +117,7 @@ export const combatActionGameSystem: GameSystemSpec = {
     new SittingOutSystem(ctx.mapResource, ctx.events),
     new LungeSystem(ctx.mapResource, ctx.events, ctx.reducedMotion, ctx.localPlayerId, gearPictures(ctx).icon),
     new HitEffectSystem(ctx.mapResource, ctx.events, ctx.reducedMotion),
+    new SeenStarsSystem(ctx.events, ctx.reducedMotion),
     new EnemyHeartsSystem(ctx.mapResource, ctx.events),
     new AttackHintSystem(ctx.mapResource, ctx.events, ctx.languages, ctx.locale, ctx.localPlayerId),
   ],

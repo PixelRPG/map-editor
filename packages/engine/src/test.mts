@@ -22,8 +22,10 @@ import stepsOfAMapSuite from './engine/steps-of-a-map.spec.js'
 import sceneToItsEndInARunSuite from './engine/scene-to-its-end-in-a-run.spec.js'
 import thingsInARunSuite from './engine/things-in-a-run.spec.js'
 import carryInARunSuite from './engine/carry-in-a-run.spec.js'
+import throwAtAnEnemySuite from './engine/throw-at-an-enemy.spec.js'
 import carryAtRandomSuite from './engine/carry-at-random.spec.js'
 import carryOverALineSuite from './engine/carry-over-a-line.spec.js'
+import seenStarsSuite from './systems/seen-stars.system.spec.js'
 import carriedLookSuite from './systems/carried-look.system.spec.js'
 import brokenLookSuite from './systems/broken-look.system.spec.js'
 import droppedLookSuite from './systems/dropped-look.system.spec.js'
@@ -548,8 +550,10 @@ const PARTS = {
     sceneToItsEndInARunSuite,
     thingsInARunSuite,
     carryInARunSuite,
+    throwAtAnEnemySuite,
     raisedHandsSuite,
     carriedLookSuite,
+    seenStarsSuite,
     brokenLookSuite,
     droppedLookSuite,
     viewModeControllerSuite,

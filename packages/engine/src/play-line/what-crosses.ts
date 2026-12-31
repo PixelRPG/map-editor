@@ -4,7 +4,19 @@ import type { HandedWay } from '../types/left-things.ts'
 import { isHeadSign } from '../types/data/ActionData.ts'
 import { isSlotId } from '../types/data/slots.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { bodyNameIn, countIn, listIn, maybe, nameIn, numberIn, type Raw, rawOf, spriteIn, textIn } from './read.ts'
+import {
+  bodyNameIn,
+  countIn,
+  listIn,
+  maybe,
+  nameIn,
+  numberIn,
+  type Raw,
+  rawOf,
+  spriteIn,
+  textIn,
+  tileIn,
+} from './read.ts'
 
 /**
  * Which events cross the line when one device leads a run and others show it, and
@@ -266,7 +278,20 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
     there: 'shows it in the air; where it lands is state',
     read: (raw) => {
       const [playerId, placementId, steps] = [nameIn(raw.playerId), nameIn(raw.placementId), countIn(raw.steps)]
-      return playerId === null || placementId === null || steps === null ? null : { playerId, placementId, steps }
+      const aim = maybe(raw, 'aim', tileIn)
+      if (playerId === null || placementId === null || steps === null || !aim) return null
+      return { playerId, placementId, steps, ...aim }
+    },
+  },
+  [EngineEvent.THING_HIT]: {
+    crosses: true,
+    there: 'ends its flight and shows the stars; the heart and that the enemy stands still come by themselves',
+    read: (raw) => {
+      const [playerId, placementId, target] = [nameIn(raw.playerId), nameIn(raw.placementId), bodyNameIn(raw.target)]
+      const hit = raw.hit === 'heart' || raw.hit === 'stars' ? raw.hit : null
+      return playerId === null || placementId === null || !target || !hit
+        ? null
+        : { playerId, placementId, target, hit }
     },
   },
   [EngineEvent.THING_BROKE]: {

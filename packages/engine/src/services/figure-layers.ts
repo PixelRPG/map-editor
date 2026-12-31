@@ -36,7 +36,7 @@ export function topOf(actor: Actor): number {
   const layers = actor.get(FigureLayersComponent)?.layers
   if (!layers) return top
   const head = localBounds.top + hair * localBounds.height
-  const above = [layers.head, layers.carried].map((layer) => (layer ? topOfLayer(layer, head) - head : 0))
+  const above = [layers.head, layers.carried, layers.stars].map((layer) => (layer ? topOfLayer(layer, head) - head : 0))
   return top + Math.min(0, ...above) * actor.scale.y
 }
 

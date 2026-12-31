@@ -37,13 +37,13 @@ type Case = keyof typeof CASES
 type Game = Awaited<ReturnType<typeof carryField>>
 
 const TURNS = 120
-/** `#` a wall, `o` a thing to carry, `b` one that breaks and has something in it, `D` a door, `S` a sign, `G` a gate that comes and goes, `P` somebody who walks about, `_` a plate, `~` water. The room at the lower left is walled up: nothing may get in there. */
+/** `#` a wall, `o` a thing to carry, `b` one that breaks and has something in it, `D` a door, `S` a sign, `G` a gate that comes and goes, `P` somebody who walks about, `W` an enemy who comes after whoever is near, `_` a plate, `~` water. The room at the lower left is walled up: nothing may get in there. */
 const PLAN = [
   '..o.#...b.~~~',
   '....#.o.S.~~~',
   '.D..o...._~~~',
   '....#...D.~~~',
-  '###.#..P..~~~',
+  '###.#..P.W~~~',
   '..#.#.b...~~~',
   '..#...o...~~~',
   '..####.##.~~~',
@@ -97,6 +97,17 @@ const begin = (others: readonly string[]) =>
         id: 'gate',
         at: tile,
         components: [{ type: 'collision' }, { type: 'presence', when: { type: 'flag-is', flag: 'plate-down' } }],
+      })),
+      ...at('W').map((tile) => ({
+        id: 'wolf',
+        at: tile,
+        components: [
+          { type: 'collision' },
+          { type: 'movement', tilesPerSec: 2 },
+          { type: 'stats', maxHp: 3 },
+          { type: 'hurtbox' },
+          { type: 'hostile', behaviour: 'chase', aggroTiles: 3, contactDamage: 1, respawn: true },
+        ],
       })),
       ...at('P').map((tile) => ({
         id: 'walker',
@@ -182,7 +193,7 @@ function faultsOf(game: Game, isNewVisit: boolean): string[] {
     taken.add(name)
     const beside = WAYS.some(([dx, dy]) => ways.has(`${kept[0] + dx},${kept[1] + dy}`))
     if (!beside) faults.push(`nobody gets to ${id} on ${name}`)
-    if ('#DSG_P~'.includes(PLAN[kept[1]]?.[kept[0]] ?? '#')) faults.push(`${id} belongs nowhere like ${name}`)
+    if ('#DSG_PW~'.includes(PLAN[kept[1]]?.[kept[0]] ?? '#')) faults.push(`${id} belongs nowhere like ${name}`)
     if (tilePropertiesAt(game.scene().mapResource, kept[0], kept[1]).surface === 'water')
       faults.push(`${id} is in the water`)
   }
@@ -199,8 +210,9 @@ async function play(seed: number, name: Case) {
   const others: readonly string[] = CASES[name]
   const game = await begin(others)
   const log: string[] = []
-  const count = { lifts: 0, throws: 0, breaks: 0, finds: 0, putDowns: 0, doors: 0, loads: 0 }
+  const count = { lifts: 0, throws: 0, hits: 0, breaks: 0, finds: 0, putDowns: 0, doors: 0, loads: 0 }
   game.engine.events.on(EngineEvent.THING_THROWN, () => count.throws++)
+  game.engine.events.on(EngineEvent.THING_HIT, () => count.hits++)
   game.engine.events.on(EngineEvent.THING_BROKE, () => count.breaks++)
   game.engine.events.on(EngineEvent.THING_REMOVED, () => count.finds++)
   let kept: SaveFile | null = null
@@ -214,6 +226,8 @@ async function play(seed: number, name: Case) {
     else game.press(playerId, [])
     game.frame(3)
   }
+  const isSomebodyOn = (x: number, y: number) =>
+    ['walker', 'wolf'].some((id) => game.tileOfThing(id)?.join() === `${x},${y}`)
   const deeds: Record<string, (playerId: string) => unknown> = {
     walk: (playerId) => game.walk(playerId, [...one(WAYS)], 4 + below(40)),
     use: (playerId) => {
@@ -226,8 +240,16 @@ async function play(seed: number, name: Case) {
     fetch: (playerId) => {
       const [side, thing] = [one(SIDES), game.tileOfThing(one(STONES).id)]
       const [x, y] = [(thing?.[0] ?? 0) - TOWARD[side][0], (thing?.[1] ?? 0) - TOWARD[side][1]]
-      const isFree = game.tileOfThing('walker')?.join() !== `${x},${y}`
-      if (thing && isFree && '.o'.includes(PLAN[y]?.[x] ?? '#')) game.stand(playerId, [x, y], side)
+      if (thing && !isSomebodyOn(x, y) && '.o'.includes(PLAN[y]?.[x] ?? '#')) game.stand(playerId, [x, y], side)
+      return deeds.use(playerId)
+    },
+    // They throw what they have at the enemy, from two or three tiles away.
+    aim: (playerId) => {
+      if (!game.carried(playerId)) deeds.fetch(playerId)
+      const [side, wolf, away] = [one(SIDES), game.tileOfThing('wolf'), 2 + below(2)]
+      const [x, y] = [(wolf?.[0] ?? 0) - TOWARD[side][0] * away, (wolf?.[1] ?? 0) - TOWARD[side][1] * away]
+      if (!game.carried(playerId) || !wolf || isSomebodyOn(x, y) || PLAN[y]?.[x] !== '.') return
+      game.stand(playerId, [x, y], side)
       return deeds.use(playerId)
     },
     // They go and take what was in it.
@@ -281,6 +303,8 @@ async function play(seed: number, name: Case) {
     'fetch',
     'use',
     'use',
+    'aim',
+    'aim',
     'both',
     'strike',
     'strike',
@@ -332,7 +356,7 @@ export default async () => {
     }
     const asked = process.env.PIXELRPG_AT_RANDOM ?? ''
     for (const name of casesOf(asked)) {
-      const sum = { lifts: 0, throws: 0, breaks: 0, finds: 0, putDowns: 0, doors: 0, loads: 0 }
+      const sum = { lifts: 0, throws: 0, hits: 0, breaks: 0, finds: 0, putDowns: 0, doors: 0, loads: 0 }
       for (let seed = FROM; seed <= (TO ?? FROM); seed++) {
         await it(
           `${name} (seed ${seed})`,

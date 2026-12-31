@@ -15,6 +15,7 @@ import {
   LedBodyComponent,
   PlacementIdComponent,
   PlayerActorComponent,
+  StatsRuntimeComponent,
 } from '../components/index.ts'
 import { dice, type Weather } from '../play-line/made-up-line.fixture.ts'
 import { sceneInWords } from '../play-line/two-devices.fixture.ts'
@@ -334,6 +335,38 @@ export default async () => {
       const record = SessionState.get(run.leader.scene(), GameSaveStateComponent)
       expect([record?.players[SECOND]?.bag.apple, there.thing('drop:pot')]).toStrictEqual([1, null])
       expect(run.differences()).toStrictEqual([])
+    })
+
+    await it('hit an enemy at every device: the stars, the heart and where the thing falls', async () => {
+      const wolf = {
+        id: 'wolf',
+        at: [5, 5] as Tile,
+        components: [
+          { type: 'movement', tilesPerSec: 2 },
+          { type: 'collision' },
+          { type: 'stats', maxHp: 3 },
+          { type: 'hurtbox' },
+          { type: 'hostile', behaviour: 'stationary', aggroTiles: 3, contactDamage: 0, respawn: false },
+        ],
+      }
+      for (const isPot of [false, true]) {
+        const id = isPot ? 'pot' : 'stone'
+        const run = await carriedOverLine(1, { start: [9, 8], things: [(isPot ? pot : stone)(id, [2, 5]), wolf] })
+        const there = thingsOf(run.devices[0].game.scene())
+        const seen = () => there.thing('wolf')
+        await run.stand(SECOND, [1, 5], 'right')
+        await run.press(SECOND)
+        await run.stand(SECOND, [2, 5], 'right')
+        await run.press(SECOND)
+        await run.pass(600)
+        expect(seen()?.get(FigureLayersComponent)?.layers.stars !== undefined).toBe(true)
+        expect(seen()?.get(StatsRuntimeComponent)?.hp).toBe(2)
+        expect(there.tileOfThing(isPot ? 'drop:pot' : 'stone')).toStrictEqual([4, 5])
+        expect(run.differences()).toStrictEqual([])
+        await run.pass(2000)
+        expect(seen()?.get(FigureLayersComponent)).toBeUndefined()
+        expect(run.differences()).toStrictEqual([])
+      }
     })
 
     await it('are for one of two who grab at once, and everybody sees which', async () => {

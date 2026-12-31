@@ -49,14 +49,15 @@ export function sayMoved(events: EventEmitter<EngineEventMap>, body: Entity, yie
   if (who) events.emit(EngineEvent.NPC_TILE_CHANGED, yields === undefined ? { who } : { who, yields })
 }
 
-/** Say that `source` has hit `target`. Nothing hurts whoever is on the way through a door any more: nobody loses a game that already goes on elsewhere. */
+/** Say that `source` has hit `target`; `null` = whoever it was has left. Nothing hurts whoever is on the way through a door any more: nobody loses a game that already goes on elsewhere. */
 export function sayHit(
   events: EventEmitter<EngineEventMap>,
-  { target, source, amount }: { target: Entity; source: Entity; amount: number },
+  { target, source, amount }: { target: Entity; source: Entity | null; amount: number },
 ): void {
   if (target.scene && isLeaving(target.scene, target.get(PlayerComponent)?.playerId)) return
   const hit = bodyName(target)
-  if (hit) events.emit(EngineEvent.DAMAGE_DEALT, { target: hit, source: bodyName(source) ?? undefined, amount })
+  if (hit)
+    events.emit(EngineEvent.DAMAGE_DEALT, { target: hit, source: (source && bodyName(source)) ?? undefined, amount })
 }
 
 function placed(world: World): readonly Entity[] {
