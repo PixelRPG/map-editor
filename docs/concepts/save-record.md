@@ -194,7 +194,7 @@ a start.
 | `players[id].answers` | `FlagSystem` | `QUESTION_ANSWERED` ([an answer](game-systems.md#a-condition-about-an-answer)). Like `talkedTo` it needs no newer record version |
 | `players[id].components` | `captureSnapshot`, for every hero; `SeatedHeroesSystem` when a hero goes | read from the hero by the spec's `save.read` |
 | `world.components` | `captureSnapshot` | read from the placed things; no component declares `'world'` yet |
-| `world.components[placementId].carriable` | `CarrySystem`, `MoveRouteSystem` (`rememberTile`) | a thing is lifted, put down, breaks or gives way, and while its hero walks: `{ tileX, tileY, homeX, homeY }`, where it is or would be put, and where the map had it ([carrying](game-systems.md#carrying-things)). Gone once it is home. It needs no newer record version: an older save has no such key and an older build keeps it |
+| `world.components[placementId].carriable` | `CarrySystem`, `MoveRouteSystem`, `NpcMovementSystem` (`rememberTile`) | a thing is lifted, put down, breaks or gives way, and while its hero walks: `{ tileX, tileY, homeX, homeY }`, where it is or would be put, and where the map had it ([carrying](game-systems.md#carrying-things)). Gone once it is home. It needs no newer record version: an older save has no such key and an older build keeps it |
 
 **The host owns `world`.** In a session with peers, the host is the only peer that writes
 `world.flags`, `world.things`, `world.removedThings`, `world.defeatedOnce`, `world.doneOnce`, `world.wentOff`, `world.mapMusic`, `world.mapMood` and `world.components`; other peers receive the result. The same goes for every player's half, `players[id]`: whoever plays along sends what

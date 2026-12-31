@@ -57,6 +57,58 @@ export default async () => {
       )
 
       await it(
+        'lets one draw clothes for a hero from the form of the item, go on with them, and wipe them',
+        async () => {
+          expect(await probe.drawApron()).toStrictEqual({
+            wornBefore: 'child-apron',
+            others: 2,
+            offer: 'Draw it yourself',
+            name: 'Child',
+            sheet: { kind: 'clothes', name: 'Thick apron (Child)', size: [16, 16] },
+            isThere: true,
+            isSideEmpty: true,
+            roles: [
+              ['idle-down', 'idle-up'],
+              ['idle-down', 'idle-left', 'idle-up'],
+            ],
+            isNewEachTime: true,
+            afterWiping: null,
+            areOthersLeftAlone: true,
+          })
+        },
+        LIMIT,
+      )
+
+      await it(
+        'keeps of what was drawn in a form only what the item is saved with',
+        async () => {
+          const gone = { areBothThere: true, whileOnTheMap: null, left: [], isWorn: false, canComeBack: ['second'] }
+          expect(await probe.closeAfterDrawing('cancel')).toStrictEqual(gone)
+          expect(await probe.closeAfterDrawing('save')).toStrictEqual({
+            ...gone,
+            left: ['second'],
+            isWorn: true,
+            canComeBack: [],
+          })
+        },
+        2 * LIMIT,
+      )
+
+      await it(
+        'keeps it while the form waits for a tap on the map',
+        async () => {
+          expect(await probe.closeAfterDrawing('map')).toStrictEqual({
+            areBothThere: true,
+            whileOnTheMap: ['first', 'second'],
+            left: [],
+            isWorn: false,
+            canComeBack: ['second'],
+          })
+        },
+        LIMIT,
+      )
+
+      await it(
         'leaves nothing behind when nothing is drawn, and begins with what was not finished',
         async () => {
           expect(await probe.comeBack()).toStrictEqual({
@@ -69,6 +121,6 @@ export default async () => {
         LIMIT,
       )
     },
-    4 * LIMIT,
+    8 * LIMIT,
   )
 }

@@ -163,6 +163,7 @@ import playerCharacterSuite from './services/player-character.spec.js'
 import regionGeometrySuite from './services/region-geometry.spec.js'
 import regionGraphicSuite from './services/region-graphic.spec.js'
 import savingARunSuite from './engine/saving-a-run.spec.js'
+import listNobodySetOffSuite from './engine/list-nobody-set-off.spec.js'
 import loadingARunSuite from './engine/loading-a-run.spec.js'
 import restartInARunSuite from './engine/restart-in-a-run.spec.js'
 import saveFileSuite from './format/save-file.spec.js'
@@ -588,6 +589,7 @@ const PARTS = {
     wallHatchSuite,
     historyRevealSuite,
     savingARunSuite,
+    listNobodySetOffSuite,
     loadingARunSuite,
     saveFileSuite,
     saveStoreSuite,

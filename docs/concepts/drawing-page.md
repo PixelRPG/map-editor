@@ -2,7 +2,7 @@
 
 > Status: active (2026-12-30), the first of several steps. Implementation:
 > `packages/gjs/src/widgets/picture/` (page, canvas),
-> `apps/maker-gjs/src/services/{draw-picture,own-drawings,unfinished-drawing}.ts` (the way into the game),
+> `apps/maker-gjs/src/services/{draw-picture,own-drawings,unfinished-drawing,draw-clothes}.ts` (the way into the game),
 > on top of `packages/drawing` (pictures, changes, places of a shape, tools, strokes, colours).
 
 Where a person draws a picture of the game, pixel by pixel. For a child who never used a paint program,
@@ -32,6 +32,8 @@ front, the side and the back. They stand in a row above the page, each small and
 is one "Done" for all. Each has steps of its own to take back, so Undo never changes one that is out of
 sight. `keep` gets one entry for each: `null` for one that is as it was at the beginning, an empty picture
 for one that was wiped. When none changed, it is not asked at all.
+
+The first to ask for several is the form of an item: clothes for a hero ([game systems](game-systems.md), "Drawing them").
 
 - **`below` lies faintly under a picture**, the figure a hat is for. It is there for the eye alone: no
   colour is picked from it, a fill does not stop at it, and it is never stored. In the small picture and in
@@ -136,6 +138,7 @@ small that each of its pixels is a decision.
 | The page on a picture that is there; where the picture is used | planned |
 | From a map: "everywhere" or "only here"; a tile shown three by three; pictures of several tiles | planned |
 | Line, box, circle; select and move; a pen's other end | planned |
+| Clothes for a figure, from the front, the side and the back | **landed** |
 | Figures: directions and steps, the step before shown pale, the walk plays beside it | planned |
 | Friends at one picture: their cursor and their strokes as they grow | planned |
 | The assistant proposes beside the picture, and nothing of a person's changes without their yes; earlier versions | planned |

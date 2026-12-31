@@ -69,6 +69,7 @@ export interface Parts {
     _pickMoreHero(player: number): void
     _addLanguage(): void
     _editItem(row: null): void
+    editItem(id: string): void
     openTexts(code: string): void
   }
   _library_view: {
