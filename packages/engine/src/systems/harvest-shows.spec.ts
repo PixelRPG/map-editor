@@ -80,7 +80,6 @@ const NOT_SHOWN: readonly (readonly [why: string, ...names: string[]])[] = [
     'for whoever makes the game: nobody who plays sees it',
     'field teleport.label',
     'setting item.note',
-    'setting map.floor',
     'setting map.origin',
   ],
   [

@@ -427,7 +427,7 @@ export default async () => {
     await it('has every number of the camera a run had before, through the whole of Runaway Harvest', async () => {
       const way = await wayThroughHarvest()
       expect(way.length > 5000).toBe(true)
-      expect(new Set(way.map(({ map }) => map.id)).size).toBe(9)
+      expect(new Set(way.map(({ map }) => map.id)).size).toBe(10)
       const wrong: string[] = []
       for (const [name, on] of Object.entries(SURFACES)) {
         let now: ReturnType<typeof runCamera> | null = null
