@@ -3,7 +3,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { until } from '@pixelrpg/engine/until'
-import { discardWhenClosed } from './discard.ts'
+import { discard, discardWhenClosed } from './discard.ts'
 import { disposeLastFocus, rememberLastFocus } from './last-focus.ts'
 import { countAlive, onScreen, turn } from './live-count.probe.ts'
 
@@ -37,15 +37,20 @@ export interface Way {
   staysWide?: boolean
   /** Before the dialog closes, `field` moves somewhere else. */
   movesOut?: boolean
+  /** The row around `field` is taken out of its list while the dialog is open, or as it closes. */
+  thrownAway?: 'before' | 'as it closes'
   /** The dialog is one that opens again. */
   isKept?: boolean
 }
 
-export function inDialog(field: Field, { staysWide, movesOut, isKept }: Way = {}): Promise<Fate> {
+export function inDialog(field: Field, { staysWide, movesOut, thrownAway, isKept }: Way = {}): Promise<Fate> {
   return inWindow(async (window) => {
     const widget = FIELDS[field]()
     const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL })
-    box.append(widget)
+    const list = new Gtk.Box()
+    const row = thrownAway ? new Adw.Bin({ child: widget }) : widget
+    list.append(row)
+    box.append(list)
     const dialog = new Adw.Dialog({ child: box, contentWidth: 600, widthRequest: 200, heightRequest: 200 })
     dialog.add_breakpoint(narrow())
     // The window of the app remembers for those as well.
@@ -55,9 +60,11 @@ export function inDialog(field: Field, { staysWide, movesOut, isKept }: Way = {}
     const fate = await focused(widget, window)
     if (!staysWide) await becomeNarrow(window, dialog)
     if (movesOut) {
-      box.remove(widget)
+      list.remove(widget)
       window.set_content(widget)
     }
+    if (thrownAway === 'before') list.remove(row)
+    if (thrownAway === 'as it closes') dialog.connect('closed', () => list.remove(row))
     const parts = fate.watch(() => dialog.get_child() === box)
     dialog.force_close()
     await until(() => !dialog.get_mapped())
@@ -67,7 +74,7 @@ export function inDialog(field: Field, { staysWide, movesOut, isKept }: Way = {}
     // What stayed would write into freed memory here as well.
     if (movesOut) {
       window.set_content(null)
-      box.append(widget)
+      list.append(widget)
     }
     disposeLastFocus(dialog)
     return answer
@@ -97,6 +104,49 @@ export function inWhatHadTheFocus(field: Field): Promise<{ around: number; field
     await turn(60)
     const [first, second] = fates.map((fate) => fate().disposed)
     return { around: first, field: second }
+  })
+}
+
+/** A row of a list has the focus itself and is thrown away while its dialog is open. How often it was disposed. */
+export function inRowThrownAway(): Promise<number> {
+  return inWindow(async (window) => {
+    const row = new Gtk.ListBoxRow({ child: new Gtk.Label({ label: 'Row' }) })
+    const list = new Gtk.ListBox()
+    list.append(row)
+    const dialog = discardWhenClosed(
+      new Adw.Dialog({ child: list, contentWidth: 600, widthRequest: 200, heightRequest: 200 }),
+    )
+    dialog.add_breakpoint(narrow())
+    dialog.present(window)
+    const fate = await focused(row, window)
+    await becomeNarrow(window, dialog)
+    const parts = fate.watch(() => true)
+    discard(list, row)
+    dialog.force_close()
+    await until(() => !dialog.get_mapped())
+    await turn(60)
+    return parts().disposed
+  })
+}
+
+/** What had the focus in a page of the window is thrown away long before the window closes. */
+export function inPageOfWindow(): Promise<number> {
+  return inWindow(async () => {
+    const button = new Gtk.Button({ label: 'Go' })
+    const box = new Gtk.Box()
+    box.append(button)
+    const window = new Adw.Window({ content: box, defaultWidth: WIDE, defaultHeight: 500, widthRequest: 200 })
+    window.add_breakpoint(narrow())
+    rememberLastFocus(window)
+    window.present()
+    const fate = await focused(button, window)
+    await becomeNarrow(window, window)
+    const parts = fate.watch(() => true)
+    discard(box, button)
+    window.set_visible(false)
+    disposeLastFocus(window)
+    window.destroy()
+    return parts().disposed
   })
 }
 

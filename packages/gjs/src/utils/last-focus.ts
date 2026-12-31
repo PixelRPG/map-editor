@@ -14,8 +14,13 @@ const KNOWN = Symbol('known to last-focus')
 
 type Marked<T> = T & { [KNOWN]?: true }
 
-/** Who had the focus when a bin around them switched. Weak: remembering keeps nothing alive. */
-const had = new Set<WeakRef<Gtk.Widget>>()
+/** `widget` had the focus when `bin` switched. Weak: remembering keeps nothing alive. */
+interface Had {
+  readonly widget: WeakRef<Gtk.Widget>
+  readonly bin: WeakRef<Gtk.Widget>
+}
+
+const had = new Set<Had>()
 
 /** Remember from now on who in `window` has the focus when a breakpoint switches. Before {@link disposeLastFocus}. */
 export function rememberLastFocus(window: Gtk.Root | null): void {
@@ -27,19 +32,23 @@ export function rememberLastFocus(window: Gtk.Root | null): void {
 }
 
 /**
- * Dispose what in `owner` had the focus when a breakpoint switched. For a dialog or a window that is off the screen and
- * never comes back, while it still holds its bins. What was moved out of its bin or out of `owner` stays as it is.
+ * Dispose what had the focus when a breakpoint in `owner` switched. For a dialog or a window that is off the screen and
+ * never comes back, while it still holds its bins. A row that was thrown away in the meantime is in nobody's hands and
+ * goes as well, however it was taken out. What moved to somewhere else on the screen stays as it is.
  */
 export function disposeLastFocus(owner: Gtk.Widget): void {
-  const gone: Gtk.Widget[] = []
-  for (const ref of had) {
-    const widget = ref.deref()
-    if (widget && !widget.is_ancestor(owner)) continue
-    had.delete(ref)
-    if (widget?.get_ancestor(Adw.BreakpointBin.$gtype)?.is_ancestor(owner)) gone.push(widget)
+  const gone = new Set<Gtk.Widget>()
+  for (const one of had) {
+    const widget = one.widget.deref()
+    const bin = one.bin.deref()
+    if (widget && bin && bin !== owner && !bin.is_ancestor(owner)) continue
+    had.delete(one)
+    if (widget && bin && (widget.is_ancestor(owner) || !widget.get_root())) gone.add(widget)
   }
+  // Nobody may ask them anything any more, also not for another bin they were in.
+  for (const one of had) if (gone.has(one.widget.deref() as Gtk.Widget)) had.delete(one)
   // The innermost first: one that is disposed drops its children, and they would be in no bin any more.
-  gone.sort((a, b) => depthOf(b) - depthOf(a)).forEach(disposeInPlace)
+  for (const widget of [...gone].sort((a, b) => depthOf(b) - depthOf(a))) disposeInPlace(widget)
 }
 
 function depthOf(widget: Gtk.Widget): number {
@@ -57,17 +66,21 @@ function watchBins(window: Gtk.Window): void {
 
 function rememberFocusIn(bin: Adw.BreakpointBin): void {
   const focus = bin.get_root()?.get_focus()
-  if (focus?.is_ancestor(bin) && !isKnown(focus)) had.add(new WeakRef(focus))
+  if (!focus?.is_ancestor(bin)) return
+  isKnown(focus)
+  for (const { widget, bin: its } of had) if (widget.deref() === focus && its.deref() === bin) return
+  had.add({ widget: new WeakRef(focus), bin: new WeakRef(bin) })
 }
 
 /** GTK wants no parent around a widget it disposes, and the parent, say the field around its text, still counts on its child. */
 function disposeInPlace(widget: Gtk.Widget): void {
   const parent = widget.get_parent()
-  if (!parent) return
-  const next = widget.get_next_sibling()
-  // The last moment at which GJS still lets us touch it.
-  widget.connect('destroy', () => widget.insert_before(parent, next))
-  widget.unparent()
+  if (parent) {
+    const next = widget.get_next_sibling()
+    // The last moment at which GJS still lets us touch it.
+    widget.connect('destroy', () => widget.insert_before(parent, next))
+    widget.unparent()
+  }
   widget.run_dispose()
 }
 

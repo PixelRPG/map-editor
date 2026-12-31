@@ -215,8 +215,7 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 - **`Adw.BreakpointBin` writes into freed memory** — libadwaita 1.8.0 to 1.10.0 and main at the end of 2026, gjsify/gjsify#2981:
   what had the focus when a breakpoint switched clears a field of the bin when it goes, also when the bin went first.
   `packages/gjs/src/utils/last-focus.ts` disposes it while the bin lives; it can go, with `check:dialogs`, once a release
-  sets `last_focus` (libadwaita issue 1185) and both CI and the runtime of the Flatpak have that release. Left: a row that is thrown away
-  while its dialog stays open, and had the focus at a switch, is not disposed. *owner: external*
+  sets `last_focus` (libadwaita issue 1185) and both CI and the runtime of the Flatpak have that release. *owner: external*
 - **GJS never frees a widget class of ours that a template makes** — GJS 1.90 and its main branch: `gjs_object_constructor()`
   (`gi/gobject.cpp`) gives an object made by native code back with a reference and not floating. `GtkBuilder` then
   calls `g_object_ref_sink()` for a `GInitiallyUnowned`, which takes a second one nobody returns. So each `$Name { }` in a
