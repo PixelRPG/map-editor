@@ -154,10 +154,13 @@ const PARTS = {
     triggerWhenProbeSuite,
     touchSeenSuite,
     engineHandSuite,
-    stageBesideScreenProbeSuite,
     signalScopeSuite,
     inputKindSuite,
     lastFolderSuite,
+  },
+  // A map in a window: a screen with GL, and alone, because the canvas sets the clock of its process anew.
+  gl: {
+    stageBesideScreenProbeSuite,
   },
 }
 

@@ -2,6 +2,7 @@
 // What Excalibur asks a page for; the app has it from its own first line.
 import '@gjsify/dom-elements/register'
 import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
 import GdkPixbuf from '@girs/gdkpixbuf-2.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
@@ -9,10 +10,18 @@ import type { Engine as CoreEngine } from '@pixelrpg/engine'
 import { FRAME_MS, openStage, type StagePicture } from '@pixelrpg/engine/stage'
 import { until } from '@pixelrpg/engine/until'
 
-import { pngDir } from '../editor/pixel-probe.ts'
+import { hasDisplay, pngDir } from '../editor/pixel-probe.ts'
 import { Engine } from './engine.ts'
 
-export { hasDisplay } from '../editor/pixel-probe.ts'
+/** Whether a map can be drawn in a window here. Without GL the canvas would wait for it, and say so only much later. */
+export function hasGl(): boolean {
+  if (!hasDisplay()) return false
+  try {
+    return Gdk.Display.get_default()?.create_gl_context().realize() ?? false
+  } catch {
+    return false
+  }
+}
 
 const SCREEN = { width: 640, height: 480 }
 /** Zero would let the clock measure the time itself. */

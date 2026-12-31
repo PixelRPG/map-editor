@@ -1,6 +1,6 @@
 /**
  * The picture of a stage is made by another half of Excalibur than the one on
- * the screen, so the two could drift apart. Needs GTK and a display.
+ * the screen, so the two could drift apart. Needs GTK and a display with GL.
  */
 
 import { describe, expect, it } from '@gjsify/unit'
@@ -13,8 +13,8 @@ const PATIENT = { timeout: 60_000 }
 export default async () => {
   await describe('a stage beside a real screen', async () => {
     const probe = isGjs ? await import('./stage-beside-screen.probe.ts') : null
-    if (!probe?.hasDisplay()) {
-      await it.skip('needs GJS + a display')
+    if (!probe?.hasGl()) {
+      await it.skip('needs GJS + a display with GL')
       return
     }
 

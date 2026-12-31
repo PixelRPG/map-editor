@@ -41,4 +41,10 @@ for _ in $(seq 50); do
 done
 [ -n "${ready:-}" ] || { echo "with-display: labwc did not come up" >&2; cat "$dir/labwc.log" >&2; exit 2; }
 
-GDK_BACKEND=wayland GDK_DISABLE=gl,vulkan GSK_RENDERER=cairo "$@"
+# Windows draw with cairo, which is quicker here than GL in software. A map in a
+# window needs GL all the same: without it `Gtk.GLArea` waits for ever and says nothing.
+if [ -n "${PIXELRPG_DISPLAY_GL:-}" ]; then
+  GDK_BACKEND=wayland GDK_DISABLE=vulkan GSK_RENDERER=cairo LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe "$@"
+else
+  GDK_BACKEND=wayland GDK_DISABLE=gl,vulkan GSK_RENDERER=cairo "$@"
+fi
