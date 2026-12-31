@@ -99,6 +99,7 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **A name that two share is not guessed.** The fields tell which is meant (only an item has a `price`), or `kind`, or a place; else it is refused (`which.ts`).
 - **The id of something new says what it is**: `p-old-chest`, `p-door-to-mill` (`placement-ids.ts`). Whoever reads the file sees who is meant. No two in the game share one, and one on a deleted map counts, for it comes back with the map.
 - **A name is taken in every language of the game**, `{"en": "Old chest", "de": "Alte Truhe"}`, for all that is new and for `name`. The answer lists what misses a language since the call.
+- **Who is not there yet is named.** The letters and the picture of an answer show the game as it begins, so what a call made with `only_while` is in neither. The answer says when it is there, and the `look_at_place` that shows it (`not-there-at-first.ts`).
 - **Whoever goes to another map keeps their id**, so a save still knows what they gave. What still needs something that is to be removed is named, and it stays.
 
 ### Painting a map
@@ -125,7 +126,7 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **`"room": true`** makes the room the maker offers (`room-behind.ts`). It is made of the starter's sheet; a game without it is told how to make one with `map`.
 - **A door that is there already is led elsewhere** and keeps its looks. When somebody painted a wall over it since, saying it again opens the wall. Whatever still comes out where a door was is told, also after `move` and `remove`.
 - **A new map lies in World beside the map that a door leads there from**, as near to that door as there is room; without a door, near the middle of the world. It is saved as far from the others as is usual there, or the whole world would be drawn farther apart (`newInWorld`, [Where World draws the maps](editor-architecture.md#where-world-draws-the-maps)).
-- **The undo of a new map takes the map away.** Has somebody built on it since, or put a door to it, it is refused and the answer lists what would go with it (`map-taken-back.ts`). Files go last, when all others are written.
+- **The undo of a new map takes the map away.** Has somebody built on it since, or put a door to it, it is refused and the answer lists what would go with it (`map-taken-back.ts`). Maps that came with one call go together, a meadow and the house on it, though each leads to the other. Files go last, when all others are written.
 
 ### Names and sizes, and a map that goes
 

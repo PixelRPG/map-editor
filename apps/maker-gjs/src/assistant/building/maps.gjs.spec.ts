@@ -91,6 +91,31 @@ export default async () => {
       )
 
       await it(
+        'takes a meadow and the house on it back as one, though each leads to the other',
+        async () => {
+          const folder = harvestCopy()
+          const bench = await benchAt(folder)
+          const project = projectIn(folder)
+          const maps = [{ ...MILL, map: 'Yard' }, MILL]
+          const toYard = { door: ['village', 20, 24], to: ['Yard', 2, 3] }
+          await built(bench, ...maps, toYard, { door: ['Yard', 6, 3], to: ['Mill', 5, 6] })
+          const sack = { thing: 'Sack', looks: 'garden#188', at: ['Mill', 3, 3], talk: 'Flour.' }
+          const text = await built(bench, { ...sack, only_while: 'the mill turns' })
+          expect(text).toContain('Not there as the game begins, so not shown: Sack at mill 3,3')
+          const kept = await callTool(bench, 'build', { undo: 'b1' })
+          expect(kept.text).toContain('it would go with it: Sack at 3,3.')
+          expect(kept.text).not.toContain('one still gets by')
+          expect(isMapThere(folder, 'yard') && isMapThere(folder, 'mill')).toBe(true)
+          await callTool(bench, 'build', { undo: 'b2' })
+          const undone = await callTool(bench, 'build', { undo: 'b1' })
+          expect(undone.isRefused ? undone.text : '').toBe('')
+          expect(isMapThere(folder, 'yard') || isMapThere(folder, 'mill')).toBe(false)
+          expect(projectIn(folder)).toStrictEqual(project)
+        },
+        PATIENT,
+      )
+
+      await it(
         'puts a new map beside the one its door is on, as far from it as is usual there',
         async () => {
           const bench = await benchAt(harvestCopy())

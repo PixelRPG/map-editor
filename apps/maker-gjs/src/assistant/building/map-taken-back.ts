@@ -6,21 +6,29 @@ import type { Draft } from './draft.ts'
 import { paintedBetween } from './painted.ts'
 import { wayTold, waysTo } from './ways-to.ts'
 
+/** Puts a map back that an undo took away. */
+export function putMapBack(draft: Draft, { id, before }: MapChange): void {
+  if (before && !draft.maps.some((map) => map.id === id)) putBack(draft, before)
+}
+
 /**
- * Takes a map that a call made out of `draft` again, or puts one back that an
- * undo took away. Answers a line for each reason not to: what somebody built on
- * it since would go with it, and a door there would lead nowhere.
+ * Takes the maps that one call made out of `draft` again. Answers a line for
+ * each reason not to: what somebody built on one since would go with it, and a
+ * door there would lead nowhere. A house and the meadow it stands on lead to
+ * each other and go together.
  */
-export function takeMapBack(draft: Draft, { id, before, after }: MapChange, name: string): string[] {
+export function takeMapsBack(draft: Draft, changes: readonly MapChange[], name: string): string[] {
+  const going = new Set(changes.map(({ id }) => id))
+  return changes.flatMap((change) => takeMapBack(draft, change, name, going))
+}
+
+function takeMapBack(draft: Draft, { id, after }: MapChange, name: string, going: ReadonlySet<string>): string[] {
   const now = draft.maps.find((map) => map.id === id)
-  if (!after) {
-    if (before && !now) putBack(draft, before)
-    return []
-  }
-  if (!now) return []
+  if (!after || !now) return []
   const called = `the map ${draft.data.maps.find((one) => one.id === id)?.name ?? id}`
   const more = moreOn(MapFormat.open(JSON.stringify(after.data)), now, draft)
-  const doors = [...new Set(waysTo(id, draft).map(wayTold))]
+  const fromElsewhere = waysTo(id, draft).filter(({ from }) => !from || !going.has(from.map.id))
+  const doors = [...new Set(fromElsewhere.map(wayTold))]
   const lines = [
     ...(more.length > 0
       ? [`On ${called} there is more since "${name}", and it would go with it: ${more.join(' · ')}.`]
