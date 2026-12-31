@@ -2733,8 +2733,8 @@ msgstr "Runde zeichnen"
 msgid "Draw maps, add heroes and doors, press Play."
 msgstr "Karten zeichnen, Spielfiguren und Türen hinzufügen, auf Spielen drücken."
 
-msgid "Draw on both sides at once"
-msgstr "Auf beiden Seiten zugleich malen"
+msgid "Draw on both sides at once, or mirror the part"
+msgstr "Auf beiden Seiten zugleich malen oder den Teil spiegeln"
 
 msgid "Draw on it"
 msgstr "Weitermalen"
@@ -4461,6 +4461,9 @@ msgstr "Spiegel"
 msgid "Mirror mirrors"
 msgstr "Spiegel"
 
+msgid "Mirror the part"
+msgstr "Den Teil spiegeln"
+
 msgid "Missing item"
 msgstr "Gegenstand fehlt"
 
@@ -5491,6 +5494,9 @@ msgstr "Einmal reicht. Danach geschieht auch ohne, was unter „Dann“ steht."
 
 msgid "Once more"
 msgstr "Noch einmal"
+
+msgid "Once more: a copy of the part"
+msgstr "Noch einmal: eine Kopie des Teils"
 
 msgid "One drawing"
 msgstr "Eine Zeichnung"

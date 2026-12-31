@@ -252,6 +252,79 @@ export default async () => {
       page.close()
     })
 
+    await it('has two buttons beside a frame, on no part of it, and none while the hand moves it', async () => {
+      const all = SIZE - 1
+      for (const size of [
+        [360, 640],
+        [640, 360],
+        [1080, 680],
+      ] as Array<[number, number]>) {
+        for (const [from, to] of [
+          [
+            [1, 1],
+            [2, 2],
+          ],
+          [
+            [0, 0],
+            [all, all],
+          ],
+          [
+            [0, 3],
+            [all, all],
+          ],
+        ] as Array<[[number, number], [number, number]]>) {
+          const page = openPage(SIZE, [{}], size)
+          await page.isReady()
+          page.keys('v')
+          page.finger.down(...from)
+          page.finger.slideTo(...to)
+          expect(page.hasPartButtons()).toBe(false)
+          page.finger.up()
+          const { names, areGood, meets } = await page.partButtons()
+          expect([size, from, areGood, names]).toStrictEqual([size, from, true, ['Once more', 'Clear']])
+          expect([meets(), page.tabsToPart()]).toStrictEqual([[true, true], true])
+          page.finger.down(...from)
+          expect(page.hasPartButtons()).toBe(false)
+          page.finger.up()
+          await page.partButtons()
+          page.keys('b')
+          expect(page.hasPartButtons()).toBe(false)
+          page.close()
+        }
+      }
+    })
+
+    await it('copies the part beside it, and clears it, by button and by key', async () => {
+      const page = openPage()
+      page.keys('Left', 'space', 'v', 'space', 'Right', 'space')
+      const buttons = await page.partButtons()
+      buttons.press(0)
+      expect([page.seen()[2], page.frame(), page.hasFocus()]).toStrictEqual(['a.a..', [2, 0, 2, 1], true])
+      page.keys('Up', 'Ctrl+d')
+      expect([page.seen()[1], page.seen()[2], page.frame()]).toStrictEqual(['a..a.', '..a..', [1, 3, 2, 1]])
+      buttons.press(1)
+      expect([page.seen()[1], page.seen()[2], page.frame()]).toStrictEqual(['a....', '..a..', null])
+      // Nothing is in the hand any more.
+      page.keys('Ctrl+d', 'Delete')
+      expect([page.seen()[1], page.seen()[2]]).toStrictEqual(['a....', '..a..'])
+      page.close()
+    })
+
+    await it('mirrors the part alone, and stays the switch it was', async () => {
+      const page = openPage()
+      page.keys('Left', 'space', 'v', 'space', 'Right', 'Up', 'space')
+      expect(page.mirror()).toStrictEqual([false, 'Mirror the part'])
+      page.pressMirror()
+      expect([page.seen()[2], page.mirror()]).toStrictEqual(['...a.', [false, 'Mirror the part']])
+      page.keys('m')
+      expect(page.seen()[2]).toBe('..a..')
+      page.keys('m', 'b')
+      expect([page.seen()[2], page.drawn(), page.mirror()]).toStrictEqual(['...a.', 2, [false, 'Both sides at once']])
+      page.pressMirror()
+      expect(page.mirror()).toStrictEqual([true, 'Both sides at once'])
+      page.close()
+    })
+
     await it('never loses a part that was moved: another tool, Undo, two fingers, or leaving', async () => {
       for (const go of ['tool', 'undo', 'fingers', 'leave', 'away'] as const) {
         const page = openPage()

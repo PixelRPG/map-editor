@@ -30,6 +30,7 @@ export declare const InternalChildren: [
   "picture_row",
   "canvas",
   "hint",
+  "part_buttons",
   "near_colours",
   "all_colours_button",
   "in_game",
@@ -64,6 +65,7 @@ export interface Children {
   _picture_row: GObject.Object;
   _canvas: GObject.Object;
   _hint: Gtk.Label;
+  _part_buttons: GObject.Object;
   _near_colours: GObject.Object;
   _all_colours_button: Gtk.Button;
   _in_game: GObject.Object;

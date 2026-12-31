@@ -33,6 +33,8 @@ interface PageInternals {
   _shapes_button: Gtk.ToggleButton
   _shapeChoice: Gtk.Popover
   _hint: Gtk.Widget
+  _part_buttons: Gtk.Widget
+  _mirror_button: Gtk.ToggleButton
   _picture_row: Gtk.Widget
 }
 
@@ -123,6 +125,57 @@ export function openPage(size = SIZE, papers: readonly PaperStart[] = [{}], [wid
     takesKey: (name: string) => {
       const key = Gdk.keyval_from_name(name)
       return canvas._onKey(key, 0) || inside._onKey(key, 0)
+    },
+    /** The buttons beside the frame, once the page has laid them out. */
+    partButtons: async () => {
+      const box = inside._part_buttons
+      await until(() => box.get_visible() && box.get_width() > 0)
+      await nextFrames(page)
+      const areaOf = (widget: Gtk.Widget) => {
+        const [, area] = widget.compute_bounds(page.canvas)
+        return { x: area.get_x(), y: area.get_y(), width: area.get_width(), height: area.get_height() }
+      }
+      const { zoom, x, y } = canvas._view
+      const frame = canvas._frame ?? { row: 0, column: 0, width: 0, height: 0 }
+      const part = { x: x + frame.column * zoom, y: y + frame.row * zoom, right: 0, bottom: 0 }
+      part.right = part.x + frame.width * zoom
+      part.bottom = part.y + frame.height * zoom
+      const buttons = pressable(box)
+      return {
+        names: buttons.map((button) => button.get_tooltip_text()),
+        areGood: buttons.map(areaOf).every((one) => {
+          const [right, bottom] = [one.x + one.width, one.y + one.height]
+          const isInside = one.x >= 0 && one.y >= 0
+          const isInCanvas = isInside && right <= page.canvas.get_width() && bottom <= page.canvas.get_height()
+          const isBeside = one.x >= part.right || right <= part.x || one.y >= part.bottom || bottom <= part.y
+          return isInCanvas && isBeside && one.width >= 44 && one.height >= 44
+        }),
+        /** What a finger meets on a button, and in the middle of the part. */
+        meets: () => {
+          const { x, y, width, height } = areaOf(buttons[0])
+          const at = (left: number, top: number) => page.canvas.get_parent()?.pick(left, top, Gtk.PickFlags.DEFAULT)
+          const onButton = at(x + width / 2, y + height / 2)
+          return [
+            onButton === buttons[0] || onButton?.is_ancestor(buttons[0]),
+            at((part.x + part.right) / 2, (part.y + part.bottom) / 2) === page.canvas,
+          ]
+        },
+        press: (at: number) => buttons[at].activate_action(buttons[at].get_action_name() ?? '', null),
+      }
+    },
+    hasPartButtons: () => inside._part_buttons.get_visible(),
+    pressMirror: () => inside._mirror_button.emit('clicked'),
+    mirror: () => [inside._mirror_button.get_active(), inside._mirror_button.get_tooltip_text()],
+    /** Whether Tab leads from the canvas to the buttons of the frame. */
+    tabsToPart: () => {
+      page.canvas.grab_focus()
+      const isIn = () => window.get_focus()?.is_ancestor(inside._part_buttons) ?? false
+      if (!inside._onKey(Gdk.KEY_Tab, 0) || !isIn()) return false
+      // Over both of them, and out again.
+      page.child_focus(Gtk.DirectionType.TAB_FORWARD)
+      const isAtSecond = isIn()
+      page.child_focus(Gtk.DirectionType.TAB_FORWARD)
+      return isAtSecond && !isIn() && !page.canvas.is_focus()
     },
     /** The frame of the part in the hand: row, column, width, height. */
     frame: () => {

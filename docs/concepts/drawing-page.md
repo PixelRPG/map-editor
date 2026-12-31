@@ -162,7 +162,7 @@ same one is in [Collaboration](collaboration-and-multiplayer.md#project-op-chann
 | Shapes: line, box, full box, circle, full circle; pressed again the next one | `U` |
 | Begin a shape, move its end, done; drop it; all sides equally long | `Space`, arrows, `Space`; `Escape`; hold `Shift` |
 | Choose a part with a frame, in the same way as a shape | `V` |
-| Move the part; clear it; put it down | arrows; `Delete`; `Escape`, `Space`, `Enter` |
+| Move the part; a copy of it; clear it; mirror it; put it down | arrows; `Ctrl+D`; `Delete`; `M`; `Escape`, `Space`, `Enter` |
 | Both sides at once: a switch, not a tool, so it goes with each of them | `M` |
 | Shades of the colour in hand; darker, lighter; the colour before | `1` to `5`; `,` `.`; `X` |
 | Where the keys are; use the tool there | arrows; `Space`, `Enter` |
@@ -192,8 +192,13 @@ same one is in [Collaboration](collaboration-and-multiplayer.md#project-op-chann
   until it is put down: the place it came from is clear, and what is below it is still there. All its moves until then
   are one step with one Undo, and nothing of them is in the game before. A tap beside the frame puts it down, and so do
   another tool, Undo, another picture and every way out, so it is never lost. Where nothing is drawn in the part one
-  sees what lies below. What hangs over the edge is cut off when it is put down, not before. The mirror does not count
-  here: moving is no drawing. Clearing a part needs the keyboard so far.
+  sees what lies below. What hangs over the edge is cut off when it is put down, not before.
+- **Two buttons stand beside the frame** (`part-buttons.ts`), on the side with most room, never on the part, and gone while
+  a hand moves it: "Once more" and "Clear". The copy lies one tile beside, or as far as fits, and is in the hand at once;
+  the original stays. Clearing a copy leaves the original alone. Where no side has room, for a frame around the whole
+  picture, the picture moves aside, and only if that is not enough it gets smaller (`viewWithSpot`), until the part is put
+  down. Whoever zoomed so near that the part fills the canvas sees no buttons before they zoom out; the keys do it all.
+- **The mirror button mirrors the part** while there is one, and only that. It stays the switch it was.
 - **What a finger hides is shown above it** (`finger-lens.ts`): five by five pixels in a round lens, the one
   it draws on framed in the middle; beside the finger where there is no room above. It comes after 120 ms, so
   a tap does not make it flicker, and not at all once a pixel is as large as a fingertip. A pen and a mouse hide
