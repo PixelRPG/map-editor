@@ -27,6 +27,8 @@ import {
   type TileSprite,
 } from '@pixelrpg/engine'
 
+import { coversAll, saysWall } from './walls.ts'
+
 export interface Tile {
   readonly x: number
   readonly y: number
@@ -46,6 +48,11 @@ export type Paint =
 
 export const isOnMap = (map: MapData, { x, y }: Tile): boolean => isInBounds(boundsOf(map), x, y)
 export const tileName = ({ x, y }: Tile): string => `${x},${y}`
+const NEW_LAYERS = {
+  hero: { id: 'layer_on_wall', name: 'On the wall' },
+  overlay: { id: 'layer_above', name: 'Above' },
+} as const
+const numbered = (word: string, between: string, i: number) => (i > 1 ? `${word}${between}${i}` : word)
 const planeOf = ({ plane }: LayerData): LayerPlane => plane ?? DEFAULT_LAYER_PLANE
 
 /** `map` with its sheets, to be asked for its walls and changed on its data. Nobody sees it. */
@@ -207,8 +214,12 @@ export class MapCanvas {
     const isIt = this.isIt(paint)
     const all = this.open('ground', 'hero', 'overlay')
     const missing = tiles.filter((tile) => !all.some((one) => this.spritesOn(one, tile).some(isIt)))
-    for (const tile of missing) this.clearFor(layer, tile)
-    this.plan(layer, this.brushed(paint, missing))
+    const isWall = paint.kind === 'tile' && this.saysWall(paint.sprite)
+    const own = (tile: Tile) => this.inFrontOfWalls(layer, [tile], isWall)
+    for (const [onto, some] of Map.groupBy(missing, own)) {
+      for (const tile of some) this.clearFor([layer, onto], tile, isWall)
+      this.plan(onto, this.brushed(paint, some))
+    }
   }
 
   private layPiece({ spriteSetId, piece }: Paint & { kind: 'piece' }, origin: Tile): void {
@@ -224,47 +235,92 @@ export class MapCanvas {
       this.open('ground', 'hero', 'overlay').some((layer) => this.holds(layer, tile, sprite))
     if (parts.every(isThere)) return
     const [crown, trunk] = [parts.filter(({ isCrown }) => isCrown), parts.filter(({ isCrown }) => !isCrown)]
-    const [beside = this.open('ground').at(-1)] = this.open('hero')
-    if (beside) {
-      for (const part of trunk) this.clearFor(beside, part)
+    const isWall = parts.some(({ sprite }) => this.saysWall(sprite))
+    const [things = this.open('ground').at(-1)] = this.open('hero')
+    const beside = things && this.inFrontOfWalls(things, trunk, isWall)
+    if (things && beside) {
+      for (const part of trunk) this.clearFor([things, beside], part, isWall)
       this.plan(
         beside,
         trunk.map(({ x, y, sprite }) => ({ kind: 'tile', x, y, sprite })),
       )
     }
     if (crown.length === 0) return
+    const [first] = this.open('overlay')
+    const lowest = first ? this.inFrontOfWalls(first, crown, isWall) : this.newLayer('overlay')
     const roofs = this.open('overlay')
     const isFree = (layer: LayerData) => crown.every((part) => this.spritesOn(layer, part).length === 0)
     // The crowns of a forest grow into each other, and a map may have two layers for it.
-    const roof = roofs.find(isFree) ?? roofs[0] ?? this.newRoof()
+    const roof = roofs.slice(roofs.indexOf(lowest)).find(isFree) ?? lowest
     this.plan(
       roof,
       crown.map(({ x, y, sprite }) => ({ kind: 'tile', x, y, sprite })),
     )
   }
 
-  /** A layer above the hero, for a map that has none: below them a roof would be a floor. */
-  private newRoof(): LayerData {
+  /** `layer`, or where walls stand on `tiles` the next one above all of them: a shelf hangs on its wall. */
+  private inFrontOfWalls(layer: LayerData, tiles: readonly Tile[], isWall: boolean): LayerData {
+    const plane = planeOf(layer)
+    if (isWall || plane === 'ground') return layer
+    const layers = this.open(plane)
+    const last = layers.findLastIndex((one) =>
+      tiles.some((tile) => this.spritesOn(one, tile).some((sprite) => this.isWall(one, tile, sprite))),
+    )
+    return last < layers.indexOf(layer) ? layer : (layers[last + 1] ?? this.newLayer(plane))
+  }
+
+  /** Whether a tile is a part of a wall: its sheet says so, or it has no holes and goes on beside itself. */
+  private isWall(layer: LayerData, { x, y }: Tile, sprite: TileSprite): boolean {
+    if (this.saysWall(sprite)) return true
+    const { spriteSetId, spriteId } = sprite
+    const [resource, data] = [this.resource.getSpriteSetResource(spriteSetId), this.dataOf(spriteSetId)]
+    const piece = pieceOfSprite(data, spriteId)?.piece
+    if (!resource || !data || !piece) return false
+    const goesOn = [-piece.columns, piece.columns].some((by) => this.holds(layer, { x: x + by, y }, sprite))
+    return goesOn && coversAll({ data, hasHoles: (id) => resource.hasHoles(id) }, piece)
+  }
+
+  private saysWall({ spriteSetId, spriteId }: TileSprite): boolean {
+    return saysWall(this.dataOf(spriteSetId), spriteId)
+  }
+
+  /** One more layer, for a map that has none for it: below the hero a roof would be a floor. */
+  private newLayer(plane: keyof typeof NEW_LAYERS): LayerData {
     const known = new Set(this.map.layers.map(({ id }) => id))
-    const ids = Array.from({ length: known.size + 1 }, (_, i) => `layer_above${this.mark}${i > 0 ? `_${i + 1}` : ''}`)
-    const id = ids.find((one) => !known.has(one)) as string
-    const layer: LayerData = { id, name: 'Above', visible: true, plane: 'overlay' }
+    const { id: word, name } = NEW_LAYERS[plane]
+    const more = Array.from({ length: known.size + 1 }, (_, i) => i + 1).find(
+      (i) => !known.has(numbered(`${word}${this.mark}`, '_', i)),
+    ) as number
+    const id = numbered(`${word}${this.mark}`, '_', more)
+    const layer: LayerData = { id, name: numbered(name, ' ', more), visible: true, plane }
     this.map.layers = [...this.map.layers, layer]
     return layer
   }
 
-  /** Whatever stands on a tile where something else comes: half a tree is worse than none. */
-  private clearFor(layer: LayerData, tile: Tile): void {
-    if (planeOf(layer) === 'ground') return
-    for (const sprite of this.spritesOn(layer, tile)) this.takePiece(layer, tile, sprite)
+  /**
+   * Whatever stands on a tile where something else comes, from the layer it would
+   * lie on up to the one it gets: half a tree is worse than none. Only a wall
+   * takes the place of a wall.
+   */
+  private clearFor([from, to]: readonly [LayerData, LayerData], tile: Tile, isWall: boolean): void {
+    const plane = planeOf(to)
+    if (plane === 'ground') return
+    const layers = this.open(plane)
+    for (const one of layers.slice(layers.indexOf(from), layers.indexOf(to) + 1)) {
+      const stands = this.spritesOn(one, tile)
+      // Asked before any of them goes, for a wall is known by what is beside it.
+      const goes = isWall ? stands : stands.filter((sprite) => !this.isWall(one, tile, sprite))
+      for (const sprite of goes) this.takePiece(one, tile, sprite)
+    }
   }
 
-  /** What stands there, whole. Where nothing does, what lies on the ground. */
+  /** What stands there, whole, and on a wall only what hangs there. Where nothing does, what lies on the ground. */
   private takeAway(tile: Tile): void {
-    const standing = this.open('hero', 'overlay').filter((layer) => this.spritesOn(layer, tile).length > 0)
-    for (const layer of standing) {
-      for (const sprite of this.spritesOn(layer, tile)) this.takePiece(layer, tile, sprite)
-    }
+    const standing = this.open('hero', 'overlay').flatMap((layer) =>
+      this.spritesOn(layer, tile).map((sprite) => ({ layer, sprite, isWall: this.isWall(layer, tile, sprite) })),
+    )
+    const things = standing.filter(({ isWall }) => !isWall)
+    for (const { layer, sprite } of things.length > 0 ? things : standing) this.takePiece(layer, tile, sprite)
     if (standing.length > 0) return
     const lying = this.open('ground').filter((layer) => this.spritesOn(layer, tile).length > 0)
     const top = lying.at(-1)
