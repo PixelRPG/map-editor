@@ -23,7 +23,7 @@ import type { Facing } from '../types/data/index.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { pot, stone, thingsOf } from './carry-rig.ts'
+import { note, pot, stone, thingsOf } from './carry-rig.ts'
 import { carriedOverLine, IDLE, overHeads, watchThings } from './carry-over-a-line-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { SECOND, THIRD } from './seated-rig.ts'
@@ -63,7 +63,7 @@ async function playAtRandom(seed: number, guests: number) {
   const run = await carriedOverLine(
     guests,
     {
-      things: STONES.map((at, i) => (i > 1 ? pot : stone)(`stone-${i}`, at)),
+      things: STONES.map((at, i) => [note, stone, pot, pot][i](`stone-${i}`, at)),
       walls,
     },
     { ...WEATHER, seed },
@@ -78,9 +78,11 @@ async function playAtRandom(seed: number, guests: number) {
   let carried = 0
   const deeds: Record<string, (playerId: string) => unknown> = {
     fetch: async (playerId) => {
-      const at = thingsOf(run.leader.scene()).tileOfThing(`stone-${Math.floor(roll() * STONES.length)}`)
+      const which = Math.floor(roll() * STONES.length)
+      const at = thingsOf(run.leader.scene()).tileOfThing(`stone-${which}`)
       if (at && isOpen([at[0] - 1, at[1]])) await run.stand(playerId, [at[0] - 1, at[1]], 'right')
-      await deeds.use(playerId)
+      // The first of them is read with that button, and the other one lifts it.
+      await (which === 0 ? deeds.strike : deeds.use)(playerId)
     },
     use: (playerId) => (playerId === ME ? run.use(ME) : run.press(playerId)),
     strike: (playerId) => (playerId === ME ? run.putDown() : run.press(playerId, 'attackHeld')),
@@ -101,7 +103,8 @@ async function playAtRandom(seed: number, guests: number) {
   }
   for (let turn = 0; turn < TURNS && faults.length === 0; turn++) {
     // The first one always lifts something, or a game may go by in which nobody does.
-    const next = turn === 0 ? 'fetch' : one(['fetch', 'fetch', 'use', 'strike', 'walk', 'walk', 'both', 'hurt'])
+    const next =
+      turn === 0 ? 'fetch' : one(['fetch', 'fetch', 'fetch', 'use', 'strike', 'walk', 'walk', 'both', 'hurt'])
     const [who, what] = [one(everybody), next]
     log.push(`${turn}: ${who} ${what}`)
     await deeds[what](who)

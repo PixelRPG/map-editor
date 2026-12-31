@@ -15,7 +15,7 @@ import { FliesComponent } from '../components/flies.component.ts'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
-import { PlayerComponent } from '../components/player-actor.component.ts'
+import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
@@ -28,6 +28,7 @@ import { bodyName } from '../services/body-name.ts'
 import { carriedBy, comeDown, lift, moveAside, notePlace, putDown, throwAhead } from '../services/carrying.ts'
 import { whoGoes } from '../services/door-taken.ts'
 import { heroesIn, heroOf, standingHeroes, tileStoodOn } from '../services/heroes.ts'
+import { liftedByOther } from '../services/other-button.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { flightMs, flownAfter, whoIsHit } from '../services/throw-way.ts'
 import { isWaterToSwim } from '../services/tile-entry.ts'
@@ -41,7 +42,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * A press of the action button at a {@link CarriableComponent} lifts it, if nothing on that tile has
  * another word for the button. The next press throws it, unless somebody or something in
  * front has a word, and puts it down where there is no room for that. The attack button always
- * puts it down gently, for there is no swing meanwhile.
+ * puts it down gently, for there is no swing meanwhile. With empty hands it lifts what the action
+ * button only reads out, like a sign (`liftedByOther`).
  *
  * **A thrown thing is where it lands at once** (`throwGoal`); that it flies is only seen, and that
  * nobody can lift it meanwhile (`FliesComponent`). One that breaks does so when it is down (`breakApart`).
@@ -151,13 +153,14 @@ export class CarrySystem extends System {
     if (!scene || !isRuntimeModeActive(scene)) return
     this.land(scene, elapsedMs)
     if (this.hasArrived) this.makeRoomForArrivals(scene)
+    for (const hero of heroesIn(scene)) if (this.pressesOther(hero)) this.useOther(scene, hero)
     const carriers = this.carriers?.entities
     if (!carriers?.length) return
     const revision = SessionState.get(scene, GameSaveStateComponent)?.revision ?? 0
     const isDue = this.isStale || revision !== this.seenRevision
     this.isStale = false
     for (const hero of carriers.slice() as Actor[]) {
-      if (this.isGone(hero) || this.pressesAttack(hero)) putDown(this.mapResource, hero)
+      if (this.isGone(hero)) putDown(this.mapResource, hero)
       else if (isDue) notePlace(scene, this.mapResource, hero)
     }
     this.seenRevision = SessionState.get(scene, GameSaveStateComponent)?.revision ?? 0
@@ -219,15 +222,24 @@ export class CarrySystem extends System {
     if (hero.get(CarriesComponent)?.isInReach) putDown(this.mapResource, hero)
   }
 
-  private pressesAttack(hero: Actor): boolean {
-    const carries = hero.get(CarriesComponent)
+  /** Held since before the lift it does not count. */
+  private pressesOther(hero: Actor): boolean {
+    const pc = hero.get(PlayerActorComponent)
     const isHeld = hero.get(InputSourceComponent)?.attackHeld ?? false
-    if (!carries) return false
-    const isPressed = isHeld && !carries.attackWasHeld
-    carries.attackWasHeld = isHeld
-    if (!isPressed || !this.scene) return false
-    notePlace(this.scene, this.mapResource, hero)
-    return carries.isInReach
+    if (!pc) return false
+    const isPressed = isHeld && !pc.otherWasHeld
+    pc.otherWasHeld = isHeld
+    return isPressed
+  }
+
+  /** The other button puts down what they have, or lifts what the action button only reads out. */
+  private useOther(scene: Scene, hero: Actor): void {
+    if (hero.has(CarriesComponent)) {
+      this.putDownInReach(scene, hero)
+      return
+    }
+    const thing = liftedByOther(scene, this.mapResource, hero)
+    if (thing) lift(scene, this.mapResource, hero, thing)
   }
 
   /** Its own conditions, or a list, have taken the thing out of the world. */

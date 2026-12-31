@@ -8,6 +8,7 @@ import { actionTargets, type Stance } from '../services/action-target.ts'
 import { actionWord, isLiftable } from '../services/action-word.ts'
 import { actorSpawnPosition, type TileCoord } from '../services/actor-tile.ts'
 import { standingOf } from '../services/heroes.ts'
+import { liftedByOther } from '../services/other-button.ts'
 import { placeFor } from '../services/set-down.ts'
 import { throwGoal } from '../services/throw-way.ts'
 import { EngineEvent } from '../types/index.ts'
@@ -75,14 +76,18 @@ export class OwnLoad {
     this.stop.close()
   }
 
-  /** Look after every frame whether the other button was pressed, which puts a thing down gently. */
+  /** Look after every frame whether the other button was pressed, which puts a thing down gently, or lifts one that is read. */
   look(): void {
     const { swings } = this.hands
     if (swings === this.swings) return
     this.swings = swings
     const hero = this.led.ownHero
-    const thing = hero?.get(CarriesComponent)?.thing
-    if (hero && thing) this.putDown(hero, thing)
+    if (!hero || hero.has(LedBodyComponent)) return
+    const thing = hero.get(CarriesComponent)?.thing
+    const wanted = thing ? null : liftedByOther(this.led.scene, this.world.mapResource, hero)
+    const { tileX, tileY, facing = 'down' } = standingOf(hero)
+    if (thing) this.putDown(hero, thing)
+    else if (wanted) this.lift(wanted, { tileX, tileY, facing })
   }
 
   hear({ all, playedMs, atMs }: Places): void {

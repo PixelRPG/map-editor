@@ -47,7 +47,7 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { pickFacing } from '../utils/player-input.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
-import { ACTION_PROMPT_SLOT } from './action-prompt.system.ts'
+import { ACTION_PROMPT_SLOT, OTHER_PROMPT_SLOT } from './action-prompt.system.ts'
 import { isOnHudSlot } from './hud.system.ts'
 
 /** So long after a text or a menu a tap is still one more for it, by somebody who reads fast. */
@@ -201,11 +201,13 @@ export class TapWalkSystem extends System {
     const size = this.size()
     const tile = { tileX: Math.floor(point.x / size.width), tileY: Math.floor(point.y / size.height) }
     const isOnWord = isOnHudSlot(scene, ACTION_PROMPT_SLOT, screenPos)
-    const target = isOnWord ? null : tappedThing(this.things(), point, size)
+    const isOnOther = isOnHudSlot(scene, OTHER_PROMPT_SLOT, screenPos)
+    const target = isOnWord || isOnOther ? null : tappedThing(this.things(), point, size)
     const goal = (target && tileOf(target.thing, size)) ?? tile
     this.end(scene, hero)
     this.clearMarks(scene)
-    const press = isOnWord ? 'action' : !target && this.canPutDownOn(hero, tile) ? 'attack' : null
+    const isForOther = isOnOther || (!target && this.canPutDownOn(hero, tile))
+    const press = isOnWord ? 'action' : isForOther ? 'attack' : null
     if (press) {
       hero.addComponent(new TapWalkComponent(tile, null, press))
       return

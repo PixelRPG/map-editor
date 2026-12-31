@@ -109,7 +109,7 @@ export function thingWords(facts: GameFacts, mapId: string | null): string {
     JSON.stringify([
       name,
       role,
-      breakingWords(definition),
+      carryingWords(definition),
       outfitWords(definition),
       when ? conditionWords(when) : null,
     ]),
@@ -120,7 +120,7 @@ export function thingWords(facts: GameFacts, mapId: string | null): string {
     const at = [...Map.groupBy(some, ({ map }) => map.id)].map(
       ([map, there]) => `${map} ${there.map(({ x, y }) => `${x},${y}`).join(' ')}`,
     )
-    return `${isOne ? called({ id: definition.id, name }) : name}, ${ROLES[role]}${breakingWords(definition)}${outfitWords(definition)}: ${at.join('; ')}${when ? `. Only while ${conditionWords(when)}` : ''}`
+    return `${isOne ? called({ id: definition.id, name }) : name}, ${ROLES[role]}${carryingWords(definition)}${outfitWords(definition)}: ${at.join('; ')}${when ? `. Only while ${conditionWords(when)}` : ''}`
   })
   const title =
     mapId === null
@@ -136,9 +136,16 @@ function outfitWords({ components }: EntityDefinition): string {
   return worn.length > 0 ? `, seen with ${worn.join(', ')}` : ''
 }
 
-/** What a throw does to it, and what lies there then. */
-function breakingWords({ components }: EntityDefinition): string {
-  const carried = components.find(({ type, breaks }) => type === 'carriable' && breaks === true)
+/** What a throw does to it, what lies there then, and what stays where it was lifted. */
+function carryingWords({ components }: EntityDefinition): string {
+  const carried = components.find(({ type }) => type === 'carriable')
   if (!carried) return ''
-  return `, breaks when thrown${carried.dropItemId ? ` with ${carried.dropItemId} in it` : ''}`
+  const breaks = `, breaks when thrown${carried.dropItemId ? ` with ${carried.dropItemId} in it` : ''}`
+  const leaves = LEFT_BEHIND[String(carried.leaves)] ?? ''
+  return `${carried.breaks === true ? breaks : ''}${leaves}`
+}
+
+const LEFT_BEHIND: Readonly<Record<string, string>> = {
+  hole: ', leaves a hole where it stood',
+  picture: ', leaves a picture where it stood',
 }

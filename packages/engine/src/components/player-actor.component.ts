@@ -60,6 +60,8 @@ export class PlayerActorComponent extends Component {
   public lastFacing: Facing | null = null
   /** Edge-trigger for the action button — true while it is held down, locked or not. */
   public actionWasHeld = false
+  /** The same for the attack button, by which things are lifted and put down (`CarrySystem`). */
+  public otherWasHeld = false
   /** The tiles last announced with `WAY_BLOCKED`, while the hero is still held against them. */
   public heldAt: string | null = null
 

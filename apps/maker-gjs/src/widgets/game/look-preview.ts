@@ -56,6 +56,8 @@ export interface LookScene {
   readonly prompt: string
   /** The line an enemy brings up. */
   readonly attackHint: string
+  /** The word beside a sign that can be pulled out. */
+  readonly liftHint: string
   /** The line that says how one walks. */
   readonly walkHint: string
   /** The news about a task. */
@@ -218,7 +220,16 @@ const HEARTS_OF_SEVERAL = [3, 2, 1, 3]
 
 type SampleWords = Pick<
   LookScene,
-  'players' | 'prompt' | 'attackHint' | 'walkHint' | 'taskDone' | 'gained' | 'saved' | 'playsAlong' | 'together'
+  | 'players'
+  | 'prompt'
+  | 'attackHint'
+  | 'liftHint'
+  | 'walkHint'
+  | 'taskDone'
+  | 'gained'
+  | 'saved'
+  | 'playsAlong'
+  | 'together'
 >
 
 function sampleValue({ id, kind }: HudSlotSpec, words: SampleWords): HudSlotValue {
@@ -235,7 +246,7 @@ function sampleValue({ id, kind }: HudSlotSpec, words: SampleWords): HudSlotValu
     return { rows: rows.map((filled, i) => ({ number: i + 1, filled, total: 3 })) }
   }
   if (kind === 'counter') return words.players < 2 ? 25 : { count: 25, player: 1 }
-  const text = id === 'attack-hint' ? words.attackHint : words.prompt
+  const text = { 'attack-hint': words.attackHint, 'other-prompt': words.liftHint }[id] ?? words.prompt
   return isForSeveral ? { lines: [{ text, players: [1] }] } : text
 }
 

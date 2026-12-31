@@ -47,6 +47,19 @@ export default async () => {
       ).toStrictEqual(['flour', 'bubble'])
     })
 
+    await it('is a thing that leaves a picture nobody has picked', async () => {
+      const sign = (id: string, more: object) => thing(id, [{ type: 'carriable', ...more }])
+      const picture = { spriteSetId: 'ground', spriteId: 0 }
+      expect(
+        found(
+          sign('bare', { leaves: 'picture' }),
+          sign('patch', { leaves: 'picture', ...picture }),
+          sign('hole', { leaves: 'hole' }),
+          sign('pot', {}),
+        ),
+      ).toStrictEqual(['bare'])
+    })
+
     await it('passes over an empty chest that is filled wherever it stands', async () => {
       const gives = (itemId: string) => ({ type: 'actions', actions: [{ id: 'g', type: 'give-item', itemId }] })
       const chest = thing('chest', [gives('')])
