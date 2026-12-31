@@ -87,23 +87,22 @@ template $GuestView: Adw.Bin {
           wrap: true;
           justify: center;
           can-target: false;
-          styles ["osd", "toolbar"]
+          styles ["osd", "game-note"]
         }
 
         [overlay]
         Gtk.WindowHandle pill {
           halign: end;
           valign: start;
-          margin-top: 12;
-          margin-end: 12;
+          margin-top: 4;
+          margin-end: 8;
+          styles ["by-finger"]
 
           child: Gtk.Box {
-            spacing: 2;
-            styles ["toolbar", "osd", "context-pill"]
+            styles ["osd", "slim-bar"]
 
             Gtk.Button stop_button {
               label: _("Stop playing");
-              height-request: 44;
               styles ["flat"]
             }
 

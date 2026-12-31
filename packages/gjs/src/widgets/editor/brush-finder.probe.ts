@@ -88,6 +88,8 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
   pumpUntil(() => editor.get_width() > 0, 'editor window')
   editor.openSheet()
   pumpUntil(() => page._sheet.get_height() > 0, 'tile sheet')
+  // It slides up: the first frames show less of it.
+  pumpUntil(() => editor._sheet_view.get_height() >= editor._sheet_view.height_request, 'the open sheet')
 
   const finder = (page as unknown as { _finder: import('./brush-finder.ts').BrushFinder })._finder
   const outer = editor._sheet_scroller

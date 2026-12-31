@@ -14,8 +14,7 @@ template $PixelRpgFirstStepsCard : Adw.Bin {
 
       child: Gtk.Box card {
         accessible-role: group;
-        spacing: 2;
-        styles ["toolbar", "osd", "first-steps"]
+        styles ["osd", "slim-bar"]
 
         Gtk.Label task_label {
           label: bind template.sentence;
@@ -27,21 +26,21 @@ template $PixelRpgFirstStepsCard : Adw.Bin {
           ellipsize: end;
           xalign: 0.0;
           hexpand: true;
-          max-width-chars: 24;
+          max-width-chars: 60;
         }
 
+        // Its word, or an icon where the task would need a second line for it (`fitInto`).
         Gtk.Button help_button {
           label: _("Show me");
-          valign: center;
           clicked => $_onHelp();
+          styles ["flat"]
         }
 
         Gtk.Button fold_button {
           icon-name: "window-close-symbolic";
           tooltip-text: _("Make this small");
-          valign: center;
           clicked => $_onFold();
-          styles ["flat", "circular"]
+          styles ["flat"]
         }
       };
     }
@@ -49,23 +48,27 @@ template $PixelRpgFirstStepsCard : Adw.Bin {
     Gtk.StackPage {
       name: "pill";
 
-      child: Gtk.Button pill_button {
+      child: Gtk.Box {
         halign: start;
-        tooltip-text: _("First steps");
-        clicked => $_onUnfold();
-        styles ["osd", "pill", "first-steps-pill"]
+        styles ["osd", "slim-bar"]
 
-        child: Gtk.Box {
-          spacing: 6;
+        Gtk.Button pill_button {
+          tooltip-text: _("First steps");
+          clicked => $_onUnfold();
+          styles ["flat", "text-button"]
 
-          Gtk.Image {
-            icon-name: "starred-symbolic";
-          }
+          child: Gtk.Box {
+            spacing: 6;
 
-          Gtk.Label {
-            label: bind template.count;
-          }
-        };
+            Gtk.Image {
+              icon-name: "starred-symbolic";
+            }
+
+            Gtk.Label {
+              label: bind template.count;
+            }
+          };
+        }
       };
     }
   }

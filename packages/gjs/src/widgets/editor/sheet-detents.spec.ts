@@ -26,13 +26,13 @@ import {
   snapDetent,
 } from './sheet-detents.ts'
 
-/** A typical phone: 360 × 800 with the two-row bar docked. */
-const PHONE: SheetMetrics = { windowHeight: 800, barHeight: 112 }
+/** A typical phone: 360 × 800. */
+const PHONE: SheetMetrics = { windowHeight: 800 }
 
 /** Window heights from a landscape phone up to a desktop-sized window. */
 const HEIGHTS = [320, 400, 560, 640, 800, 1024, 1200]
 
-const everyMetrics = (): SheetMetrics[] => HEIGHTS.map((windowHeight) => ({ windowHeight, barHeight: 112 }))
+const everyMetrics = (): SheetMetrics[] => HEIGHTS.map((windowHeight) => ({ windowHeight }))
 
 export default async () => {
   await describe('detentHeight', async () => {
@@ -46,9 +46,8 @@ export default async () => {
       }
     })
 
-    await it('makes Peek exactly the docked bar', async () => {
-      expect(detentHeight('peek', PHONE)).toBe(112)
-      expect(detentHeight('peek', { windowHeight: 800, barHeight: 0 })).toBe(0)
+    await it('leaves nothing of the sheet at Peek', async () => {
+      expect(detentHeight('peek', PHONE)).toBe(0)
     })
 
     await it('takes 46 % of the window for Half once that clears the floor', async () => {
@@ -63,17 +62,16 @@ export default async () => {
     })
 
     await it('never lets the floor push Half past Full', async () => {
-      // Full is 320 − 56 = 264 here, below the 320 px floor. A Half
+      // Full is 320 − 56 = 264 here, below the 340 px floor. A Half
       // taller than Full would make dragging UP shrink the sheet.
-      const tiny: SheetMetrics = { windowHeight: 320, barHeight: 112 }
+      const tiny: SheetMetrics = { windowHeight: 320 }
       expect(detentHeight('full', tiny)).toBe(320 - SHEET_FULL_GAP_PX)
       expect(detentHeight('half', tiny)).toBe(detentHeight('full', tiny))
     })
 
-    await it('never lets Full fall below the bar', async () => {
-      const metrics: SheetMetrics = { windowHeight: 100, barHeight: 112 }
-      expect(detentHeight('full', metrics)).toBe(112)
-      expect(detentHeight('half', metrics)).toBe(112)
+    await it('asks for no negative height of a window that is hardly there', async () => {
+      expect(detentHeight('full', { windowHeight: 40 })).toBe(0)
+      expect(detentHeight('half', { windowHeight: 40 })).toBe(0)
     })
 
     await it('leaves Full a strip of map at the top', async () => {
@@ -86,9 +84,8 @@ export default async () => {
       expect(clampSheetHeight(300, PHONE)).toBe(300)
     })
 
-    await it('refuses to drag the sheet shorter than the bar', async () => {
-      expect(clampSheetHeight(0, PHONE)).toBe(112)
-      expect(clampSheetHeight(-900, PHONE)).toBe(112)
+    await it('ends a drag down where the sheet is shut', async () => {
+      expect(clampSheetHeight(-900, PHONE)).toBe(0)
     })
 
     await it('refuses to drag the sheet past Full', async () => {
@@ -265,10 +262,10 @@ export default async () => {
 
   await describe('bottomInsetFor', async () => {
     await it('ducks the camera by the map the sheet covers at Half', async () => {
-      expect(bottomInsetFor('half', PHONE)).toBe(368 - 112)
+      expect(bottomInsetFor('half', PHONE)).toBe(368)
     })
 
-    await it('charges nothing at Peek — the bar already docks the canvas', async () => {
+    await it('charges nothing at Peek, where the sheet is shut', async () => {
       expect(bottomInsetFor('peek', PHONE)).toBe(0)
     })
 

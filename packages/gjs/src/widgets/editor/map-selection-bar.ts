@@ -13,8 +13,8 @@ import Template from './map-selection-bar.blp'
  * the OSD bar that replaced the atlas's right-hand scene inspector
  * (REDESIGN.md § 4.2 / § 5.4).
  *
- * One instance lives in the atlas overlay (bottom centre, `floating`)
- * at every width; the window's view switcher stays up beneath it on
+ * One instance lives in the atlas overlay, at the lower left, and is shown where
+ * the column of the maps is a drawer; the window's view switcher stays up beneath it on
  * phone. Fed by {@link setMap}, and every verb is a stateless `win.*`
  * action reading the current selection — so the bar carries no state
  * beyond what it displays.
@@ -26,7 +26,6 @@ import Template from './map-selection-bar.blp'
 export class MapSelectionBar extends Adw.Bin {
   private _name = ''
   private _facts: MapSelectionFacts | null = null
-  private _floating = true
   private _fullView = false
 
   declare _bar_box: Gtk.Box
@@ -65,13 +64,6 @@ export class MapSelectionBar extends Adw.Bin {
             'Whether a map is selected and the bar has content',
             GObject.ParamFlags.READABLE,
             false,
-          ),
-          floating: GObject.ParamSpec.boolean(
-            'floating',
-            'Floating',
-            'Draw as an OSD pill (canvas overlay) rather than plain (bottom bar)',
-            GObject.ParamFlags.READWRITE,
-            true,
           ),
           'full-view': GObject.ParamSpec.boolean(
             'full-view',
@@ -115,7 +107,7 @@ export class MapSelectionBar extends Adw.Bin {
   // before the class fields above are initialised, so each getter sees
   // `undefined`. Without them `revealed` started out `true` and the bar
   // went up empty with a dead "Open" button until the first `setMap`.
-  // Mirrors the `floating` / `fullView` pattern below.
+  // Mirrors `fullView` below.
   get mapName(): string {
     return this._name ?? ''
   }
@@ -136,25 +128,6 @@ export class MapSelectionBar extends Adw.Bin {
   /** Px from its lower to its upper edge, 0 without a map. Known before it is drawn; it grows with the font. */
   get barHeight(): number {
     return this.revealed ? this._bar_box.measure(Gtk.Orientation.VERTICAL, -1)[1] : 0
-  }
-
-  get floating(): boolean {
-    return this._floating ?? true
-  }
-
-  /**
-   * The pill classes live on the box, not the template, so a host that
-   * embeds the bar in a real bar can drop them — mirrors
-   * `FloatingZoom.compact`.
-   */
-  set floating(value: boolean) {
-    if (this._floating === value) return
-    this._floating = value
-    for (const cls of ['toolbar', 'osd']) {
-      if (value) this._bar_box.add_css_class(cls)
-      else this._bar_box.remove_css_class(cls)
-    }
-    this.notify('floating')
   }
 
   get fullView(): boolean {

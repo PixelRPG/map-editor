@@ -226,7 +226,7 @@ export class RosterChip extends Gtk.Button {
     this._overflow = new Gtk.Label({ visible: false })
     this._overflow.add_css_class('caption')
     this._invite = new Gtk.Image({ icon_name: 'contact-new-symbolic' })
-    const child = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 4 })
+    const child = new Gtk.Box({ spacing: 4, halign: Gtk.Align.CENTER })
     child.append(this._invite)
     child.append(this._stack)
     child.append(this._overflow)

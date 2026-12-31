@@ -94,9 +94,9 @@ export function followBannerCovers(layout: SceneEditorLayout, width: number, hei
   const others = [
     '_editing_handle',
     '_context_handle',
-    '_phone_header',
     '_first_steps',
-    '_history_pill',
+    '_tools_bar_slot_phone',
+    '_history_bar_slot_phone',
     '_floating_play',
   ]
   const covered = others.filter((name) => {

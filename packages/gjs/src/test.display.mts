@@ -24,6 +24,7 @@ import addAnimationDialogProbeSuite from './widgets/cast/add-animation-dialog.pr
 import drawingSizeRowProbeSuite from './widgets/cast/drawing-size-row.probe.spec.js'
 import spriteSetImportDialogProbeSuite from './widgets/cast/sprite-set-import-dialog.probe.spec.js'
 import sequenceStripProbeSuite from './widgets/cast/sequence-strip.probe.spec.js'
+import barsStepBackProbeSuite from './widgets/common/bars-step-back.probe.spec.js'
 import coachMarksProbeSuite from './widgets/common/coach-marks.probe.spec.js'
 import componentRowsProbeSuite from './widgets/editor/component-rows.probe.spec.js'
 import conditionRowsProbeSuite from './widgets/editor/condition-rows.probe.spec.js'
@@ -125,6 +126,7 @@ const PARTS = {
     releaseGesturesProbeSuite,
     revealWordsProbeSuite,
     swipePastFieldsProbeSuite,
+    barsStepBackProbeSuite,
     coachMarksProbeSuite,
     componentRowsProbeSuite,
     conditionRowsProbeSuite,

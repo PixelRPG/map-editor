@@ -229,7 +229,7 @@ export function pullHandle(from: SheetDetent, travel: number): SheetDetent {
   }
   const controller = new SheetDetentController(
     {
-      sheet: { connect: () => 0, set_open() {}, set_modal() {}, get_bottom_bar_height: () => 108 },
+      sheet: { connect: () => 0, set_open() {}, set_modal() {} },
       view: { set_size_request: (_width: number, height: number) => place(height) },
       grabber,
       scroller: new Gtk.ScrolledWindow(),

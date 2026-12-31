@@ -75,93 +75,10 @@
   padding: 1px;
 }
 
-/* A picture with its word below, as high as the row of the phone's bar. */
-.phone-bar button.captioned {
-  padding: 3px 4px;
+/* A picture with its word below, as high as the bar it stands in. */
+.slim-bar > button.captioned {
+  padding: 0 4px;
   min-width: 48px;
-  min-height: 0;
-  border-radius: 9px;
-}
-
-/*
- * The floating pills. Class markers, so the acceptance probes can
- * name what they measure — the geometry itself is Adwaita's
- * `.toolbar.osd` (12px padding, 15px radius, 70% black fill).
- */
-.editing-pill,
-.context-pill,
-.pick-banner,
-.follow-banner {
-  /* marker only */
-}
-
-/*
- * The bottom-left undo/redo pill, phone only. 44 px touch targets
- * OUTER, by the same arithmetic as `.phone-bar button` below: GTK's
- * `min-*` are the content box and Adwaita pads a button 5px, so 34 + 2×5
- * is the 44 the design asks for. The pill itself is Adwaita's
- * `.toolbar.osd`, like the other two.
- */
-.history-pill button {
-  min-width: 34px;
-  min-height: 34px;
-  padding: 5px;
-}
-
-/*
- * The badge is 32px — deliberately larger than the 22px swatch it
- * replaces, because it is now the ONLY picture of the active tile. At
- * Adwaita's default 5px vertical button padding that makes a 42px
- * button and a 66px pill, which breaks the 58px every other piece of
- * floating chrome is; the pill's own 12px padding then eats eight more
- * rows of map across the whole pill. 1px keeps the button at 34px and
- * the pill at 58px, measured.
- *
- * The class sits on the button itself. It used to be a `Gtk.MenuButton`
- * — whose own node is a wrapper around an inner `button` — so the
- * selector read `.badge-button > button`; when the badge became a plain
- * `Gtk.Button` on `win.sheet-page` that child stopped existing, the rule
- * silently stopped matching, and every rung of the editing pill measured
- * 10px wider than `STAGE_EDITING_PILL_PX` (caught by
- * `phone-chrome.probe.spec.ts`, not by any visible breakage).
- */
-.badge-button {
-  min-height: 0;
-  padding: 0 6px 0 4px;
-}
-
-/*
- * Phone: the "‹" is the ONLY supported exit (decision 20), so it is a
- * 44px touch target rather than the 34px an OSD button defaults to.
- */
-.back-circle {
-  min-width: 34px;
-  min-height: 34px;
-  padding: 5px;
-}
-
-/*
- * The first tasks. Narrow sides, because at 360 px every pixel is a letter of
- * the task; 44 px targets, by the same arithmetic as `.history-pill button`.
- */
-.toolbar.osd.first-steps {
-  padding: 6px 4px 6px 12px;
-}
-
-.first-steps button {
-  min-width: 34px;
-  min-height: 34px;
-  padding: 5px;
-}
-
-.first-steps button.text-button {
-  padding-left: 8px;
-  padding-right: 8px;
-}
-
-.first-steps-pill {
-  min-height: 34px;
-  padding: 5px 14px;
 }
 
 /* A tip hung on a control in a see-through pill inherits the see-through
@@ -172,68 +89,17 @@
   color: white;
 }
 
-/* Phone: the map's name beside it, as high as the circle. Narrow sides,
- * because every pixel here is a letter of the name. */
-.toolbar.osd.map-switcher {
-  min-height: 44px;
-  padding: 0;
-}
-
 .map-switcher label {
-  margin: 0 10px;
-}
-
-.map-switcher button {
-  min-height: 44px;
-  padding: 0;
-}
-
-/*
- * The docked bottom bar. It is the sheet's `bottom-bar`, so it sits on
- * the window background rather than over the canvas: the canvas ends
- * where the bar starts (the overlay's margin-bottom is bound to
- * `bottom-bar-height`), which is what keeps the shell's bottom-edge
- * gesture band off paintable tiles.
- */
-.phone-bar {
-  background-color: @headerbar_bg_color;
-  border-top: 1px solid @headerbar_shade_color;
-}
-
-/*
- * 44 px touch targets, OUTER. GTK's `min-width` / `min-height` are the
- * content box and Adwaita pads a button `5px 10px`, so the `44px` floors
- * this replaces made 64×54 px buttons: a 127 px bar where the design and
- * the toast clearance below say 108, and 20 px of the recent
- * strip gone to the "⌃"'s padding — five tiles where six fit. The
- * phone-chrome probe measures these buttons back at exactly 44.
- */
-.phone-bar toggle-group > toggle {
-  /* + the group's own 3 px padding a side = 44 */
-  min-height: 38px;
-}
-
-.phone-bar button {
-  min-width: 34px;
-  min-height: 34px;
-  padding: 5px;
-}
-
-/* The badge is its own 44 px picture; the button around it adds nothing. */
-.phone-bar button.badge-phone {
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
+  margin: 0 10px 0 2px;
 }
 
 /*
  * The recent strip's swatches: a 40 px picture inside the 44 px target,
  * on a 48 px pitch (`RECENT_*_PX` in recent-tiles.geometry.ts).
  */
-.phone-bar button.recent-tile {
+button.recent-tile {
   min-width: 40px;
   min-height: 40px;
-  padding: 2px;
 }
 
 /* Six words side by side on a phone, each one to be read whole. */
@@ -251,12 +117,11 @@
   box-shadow: inset 0 0 0 2px @accent_bg_color;
 }
 
-/* Transient zoom readout + full-view cursor caption: smaller than a
- * button-bearing pill, because neither holds a control. */
-.toolbar.osd.zoom-osd,
-.toolbar.osd.undo-osd,
-.toolbar.osd.cursor-caption {
-  padding: 4px 8px;
+/* Words only: nothing in it to press. */
+.slim-bar.note {
+  border-width: 0;
+  border-radius: 10px;
+  min-height: 28px;
 }
 
 /*
@@ -265,13 +130,13 @@
  * `show-drag-handle` is off because libadwaita's handle is an internal
  * `AdwGizmo` with `can-target: false`, parented outside our template —
  * no gesture can be attached to it. The metrics are copied from
- * libadwaita's own (`_bottom-sheet.scss`: 54×6 pill, 15px margin, so a
- * 36px strip) so the sheet still looks native, and the strip spans the
+ * libadwaita's own (`_bottom-sheet.scss`: 54×6 pill), with less
+ * air around it, for a phone needs the height, and the strip spans the
  * full width because it is the drag target: a 54px-wide handle is a
  * precise aim on a phone.
  */
 .sheet-grabber {
-  padding: 15px;
+  padding: 9px 15px;
 }
 
 .sheet-grabber:focus-visible .sheet-grabber-pill {
@@ -287,19 +152,17 @@
 }
 
 /*
- * `Adw.ToastOverlay` is the window's content, so every toast lands at
- * the window's bottom centre — which on phone is exactly where the
- * docked bar is. A toast raised over the tool chooser is how the
- * measurement round found this. The row with undo and Play floats 12px
- * above the 108px bar and is 68px tall, so 196px puts a toast over both.
+ * `Adw.ToastOverlay` is the window's content, so every toast lands at the
+ * window's bottom centre, and on a phone it is as wide as the window: over the
+ * tools, Play and Undo, which reach 92px up.
  *
  * The class goes on the WINDOW, not on the scene editor: the toast
  * overlay is the editor's ancestor, so a selector rooted at the editor
- * could never reach it. `SceneEditor` sets it on `get_root()` while the
- * phone bar is revealed and drops it on unmap.
+ * could never reach it. `SceneEditor` sets it on `get_root()` while those
+ * bars are there and drops it on unmap.
  */
 window.sheet-peeking toastoverlay > toast {
-  margin-bottom: 196px;
+  margin-bottom: 100px;
 }
 
 /*

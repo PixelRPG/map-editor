@@ -10,7 +10,7 @@ export { hasDisplay } from './pixel-probe.ts'
 
 /** The longest task of the app, in German. */
 export const LONG_TASK: FirstStepsTask = {
-  task: 'Schreib etwas Eigenes aufs Schild',
+  task: 'Stell eine volle Truhe auf',
   number: 2,
   total: 5,
   folded: false,
@@ -42,6 +42,7 @@ export class FirstStepsRig {
     this.window = new Adw.Window({ defaultWidth: width, defaultHeight: height, content: this.editor })
     this.editor.setEngine(this.canvas)
     this.editor.setLayout(layout)
+    if (height < 480) this.editor.setLow(true, null)
     this.editor.firstSteps.connect('help-requested', () => this.heard.push('help'))
     this.editor.firstSteps.connect('folded-changed', (_c, folded) => {
       this.heard.push(folded ? 'fold' : 'unfold')
@@ -60,8 +61,18 @@ export class FirstStepsRig {
     return this.editor.firstSteps.get_visible()
   }
 
+  /** The lines after a new task is laid out. */
+  settledLines(): number {
+    pumpUntil(() => this.lines > 1, 'the longer task is laid out')
+    return this.lines
+  }
+
   get lines(): number {
     return (this.editor.firstSteps as unknown as { _task_label: Gtk.Label })._task_label.get_layout().get_line_count()
+  }
+
+  get helpIsIcon(): boolean {
+    return (this.editor.firstSteps as unknown as { _help_button: Gtk.Button })._help_button.get_icon_name() !== null
   }
 
   get cut(): boolean {
@@ -81,7 +92,13 @@ export class FirstStepsRig {
       }
     }
     const card = box(this.editor.firstSteps)
-    return ['_context_handle', '_phone_header', '_editing_handle', '_history_pill', '_floating_play'].filter((name) => {
+    return [
+      '_context_handle',
+      '_editing_handle',
+      '_tools_bar_slot_phone',
+      '_history_bar_slot_phone',
+      '_floating_play',
+    ].filter((name) => {
       if (!editor[name].get_mapped()) return false
       const other = box(editor[name])
       return card.x < other.right && other.x < card.right && card.y < other.bottom && other.y < card.bottom

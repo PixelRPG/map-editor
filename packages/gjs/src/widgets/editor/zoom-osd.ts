@@ -59,9 +59,7 @@ export class ZoomOsd extends Gtk.Revealer {
     })
     this._label.add_css_class('numeric')
     const box = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL })
-    box.add_css_class('toolbar')
-    box.add_css_class('osd')
-    box.add_css_class('zoom-osd')
+    for (const style of ['osd', 'slim-bar', 'note']) box.add_css_class(style)
     box.append(this._label)
     this.set_child(box)
   }

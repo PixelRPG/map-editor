@@ -8,13 +8,9 @@ template $PixelRpgFloatingZoom : Adw.Bin {
   // WindowHandle wrap — pill padding + the cursor label area pick
   // up window-drag gestures.
   Gtk.WindowHandle {
-  // The "toolbar"/"osd" pill classes are removed in code when
-  // `compact` turns on — the phone layout draws the pill on the single
-  // circular Fit button instead.
-  child: Gtk.Box osd_box {
+  child: Gtk.Box {
     orientation: horizontal;
-    spacing: 2;
-    styles ["toolbar", "osd"]
+    styles ["osd", "slim-bar"]
 
     Gtk.Button zoom_out_button {
       icon-name: "zoom-out-symbolic";
@@ -55,11 +51,6 @@ template $PixelRpgFloatingZoom : Adw.Bin {
 
     // Fit-to-content — only shown where a fit target exists (the atlas
     // turns this on via `show-fit`; the scene editor leaves it hidden).
-    Gtk.Separator fit_separator {
-      orientation: vertical;
-      visible: bind template.show-fit-wide;
-    }
-
     Gtk.Button fit_button {
       label: _("Fit");
       action-name: "win.atlas-fit";
@@ -68,24 +59,17 @@ template $PixelRpgFloatingZoom : Adw.Bin {
       styles ["flat"]
     }
 
-    // Phone: the whole OSD is this one 44 px round button (§ 4.2).
+    // Phone: the whole bar is this one button (§ 4.2).
     Gtk.Button fit_compact_button {
       icon-name: "zoom-fit-best-symbolic";
       action-name: "win.atlas-fit";
       tooltip-text: _("Fit all maps in view");
       visible: bind template.show-fit-compact;
-      width-request: 44;
-      height-request: 44;
-      styles ["osd", "circular"]
+      styles ["flat"]
 
       accessibility {
         label: _("Fit all maps in view");
       }
-    }
-
-    Gtk.Separator {
-      orientation: vertical;
-      visible: bind template.show-cursor;
     }
 
     // Inscription, NOT Label. `Gtk.Label.set_label()` internally
@@ -110,8 +94,6 @@ template $PixelRpgFloatingZoom : Adw.Bin {
       text: bind template.cursor-label;
       visible: bind template.show-cursor;
       styles ["caption", "numeric"]
-      margin-start: 8;
-      margin-end: 8;
       min-chars: 8;
       nat-chars: 8;
       xalign: 0.0;

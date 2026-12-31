@@ -35,7 +35,8 @@ export class MapSwitcher extends Adw.Bin {
   }
 
   constructor() {
-    super({ valign: Gtk.Align.CENTER })
+    super()
+    this.add_css_class('map-switcher')
     const scroller = new Gtk.ScrolledWindow({
       hscrollbarPolicy: Gtk.PolicyType.EXTERNAL,
       maxContentWidth: 280,

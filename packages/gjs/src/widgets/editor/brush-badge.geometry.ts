@@ -9,8 +9,8 @@
 
 import type { EditorTool } from '@pixelrpg/engine'
 
-/** The two sizes the badge ships at: the wide pill's chip and the phone bar's. */
-export const BADGE_SIZES = { wide: 32, phone: 44 } as const
+/** The sizes the badge ships at: in the bar beside the tools, and large where it stands alone. */
+export const BADGE_SIZES = { bar: 30, large: 44 } as const
 
 /** Fraction of the square the tool disc may cover before it hides the tile. */
 export const MAX_DISC_COVERAGE = 0.2

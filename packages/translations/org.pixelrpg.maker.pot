@@ -364,7 +364,7 @@ msgid_plural "%d more things are like that."
 msgstr[0] ""
 msgstr[1] ""
 
-#. Translators: which of the first tasks this is, "2 of 5".
+#. Translators: which of the first tasks this is, "2 of 5", for a screen reader.
 #, javascript-format
 msgid "%d of %d"
 msgstr ""
@@ -5453,7 +5453,7 @@ msgstr ""
 msgid "Paint a path or a sign here to show it, or leave it a secret."
 msgstr ""
 
-msgid "Paint something on the ground"
+msgid "Paint on the ground"
 msgstr ""
 
 msgid "Paint the ground, walls and water"
@@ -5671,7 +5671,7 @@ msgstr ""
 msgid "Place"
 msgstr ""
 
-msgid "Place a chest with something in it"
+msgid "Place a chest with a gift"
 msgstr ""
 
 msgid "Place a door on the other map that leads back here, unless there is one."
@@ -5723,6 +5723,12 @@ msgid "Play a scene that was removed"
 msgstr ""
 
 msgid "Play a scene: none chosen"
+msgstr ""
+
+msgid "Play and open the chest"
+msgstr ""
+
+msgid "Play and read the sign"
 msgstr ""
 
 #. Translators: a button that tries the game out with three or four players at this computer.
@@ -5839,12 +5845,6 @@ msgid "Potatoes potato"
 msgstr ""
 
 msgid "Preferences"
-msgstr ""
-
-msgid "Press Play and open your chest"
-msgstr ""
-
-msgid "Press Play and read the sign"
 msgstr ""
 
 msgid "Press Play to try your game"
@@ -8736,7 +8736,7 @@ msgstr ""
 msgid "Write down what there is to do. Players find the list in the pause menu."
 msgstr ""
 
-msgid "Write your own words on the sign"
+msgid "Write your own sign"
 msgstr ""
 
 msgid "Writes how long each frame took to a file."
