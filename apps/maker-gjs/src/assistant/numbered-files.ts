@@ -12,7 +12,7 @@ export abstract class NumberedFiles<T> {
   /** What one is called, and what makes them. */
   protected abstract readonly kind: { readonly name: string; readonly madeBy: string }
 
-  constructor(private readonly folder: () => string | null) {}
+  constructor(protected readonly folder: () => string | null) {}
 
   /** Gives the name it can be found by. */
   keep(one: T): string {
@@ -30,11 +30,16 @@ export abstract class NumberedFiles<T> {
     const path = folder && this.numberOf(name) ? this.fileOf(folder, name) : null
     const bytes = path && fileExists(path) ? readBinaryFile(path) : null
     if (bytes) return JSON.parse(new TextDecoder().decode(bytes)) as T
-    const names = this.numbers().map((one) => `${this.letter}${one}`)
+    const names = this.names()
     const { name: kind, madeBy } = this.kind
     throw new Refusal(
       `There is no ${kind} "${name}". There are: ${names.join(', ') || `none yet, ${madeBy} makes them`}.`,
     )
+  }
+
+  /** The oldest first. */
+  names(): string[] {
+    return this.numbers().map((one) => `${this.letter}${one}`)
   }
 
   drop(name: string): void {

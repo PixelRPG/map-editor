@@ -19,8 +19,14 @@ import { solidTiles } from './solid-tiles.ts'
 import { figureStepBack, keptForFigure } from './keep-for-figure.ts'
 import { drawnBack, keptInstead } from './keep-instead.ts'
 import type { Paper } from './papers.ts'
+import { answerTo, proposed, withdrawn } from './propose.ts'
 import { type Answer, Refusal, type Tool } from './tool.ts'
 import type { Workbench } from './workbench.ts'
+
+const KEYS = [
+  ...['paper', 'name', 'figure', 'instead_of', 'propose_for', 'why', 'sheet', 'solid', 'undo'],
+  ...['proposal', 'withdraw'],
+]
 
 /** Puts what is on a paper into the game. */
 export const keepPictureTool: Tool = {
@@ -29,8 +35,8 @@ export const keepPictureTool: Tool = {
   description:
     'Put a paper into the game as new pictures. A walk becomes a figure one can choose for a person, a ground a brush for ' +
     'maps, a picture of several tiles one that is painted as a whole. With "figure" a figure of the game gets more ' +
-    'pictures, as raised arms (make_set "carry"). With "instead_of" it takes the place of a picture there is; nothing else ' +
-    'changes one.',
+    'pictures, as raised arms (make_set "carry"). With "instead_of" it takes the place of a picture there is; with ' +
+    '"propose_for" the person sees it beside that picture and decides, also while the game is open. Nothing else changes one.',
   input: {
     type: 'object',
     additionalProperties: false,
@@ -48,6 +54,17 @@ export const keepPictureTool: Tool = {
         description:
           'A picture of a sheet, "garden#188" or "garden:Sign": the paper takes its place everywhere one sees it. As large as that one.',
       },
+      propose_for: {
+        type: 'string',
+        description:
+          'As "instead_of", but only proposed: answers with a name, "p1". A newer one for the same picture takes its place.',
+      },
+      why: { type: 'string', description: 'Beside "propose_for": one line the person reads, in their language.' },
+      proposal: {
+        type: 'string',
+        description: '"p1", alone: what the person did with it, and what they would like to be different.',
+      },
+      withdraw: { type: 'boolean', description: 'Beside "proposal": it is not shown any more.' },
       undo: { type: 'string', description: 'Take back a call with "figure" or "instead_of" by its name, "k1". Alone.' },
       sheet: {
         type: 'string',
@@ -64,10 +81,19 @@ export const keepPictureTool: Tool = {
     },
   },
 
+  onlyReads: (input) => typeof input === 'object' && input !== null && ('propose_for' in input || 'proposal' in input),
+
   isForFigure: (input) => typeof input === 'object' && input !== null && ('figure' in input || 'undo' in input),
 
   async run(input, bench) {
-    const asked = new Asked(input, ['paper', 'name', 'figure', 'instead_of', 'sheet', 'solid', 'undo'])
+    const asked = new Asked(input, KEYS)
+    const proposal = asked.text('proposal')
+    if (proposal !== undefined) {
+      const other = asked.written().find((key) => key !== 'proposal' && key !== 'withdraw')
+      if (other) asked.refuse(other, 'does not go with "proposal"')
+      return asked.flag('withdraw') ? withdrawn(bench, proposal) : answerTo(bench, proposal)
+    }
+    if (asked.has('withdraw')) asked.refuse('withdraw', 'needs "proposal" to say which one, "p1"')
     const undo = asked.text('undo')
     if (undo !== undefined) {
       if (asked.written().length > 1) asked.refuse('undo', 'stands alone')
@@ -77,6 +103,13 @@ export const keepPictureTool: Tool = {
     }
     const from = asked.neededText('paper')
     const paper = bench.papers.find(from) ?? asked.refuse('paper', `is "${from}", and there is no such paper`)
+    const picture = asked.text('propose_for')
+    if (picture !== undefined) {
+      const other = asked.written().find((key) => !['paper', 'propose_for', 'why'].includes(key))
+      if (other) asked.refuse(other, 'does not go with "propose_for": all but the picture stays as it is')
+      return proposed(bench, paper, picture, asked)
+    }
+    if (asked.has('why')) asked.refuse('why', 'goes with "propose_for" only')
     const figure = asked.text('figure')
     if (figure !== undefined) {
       const other = ['name', 'instead_of', 'sheet', 'solid'].find((key) => asked.has(key))

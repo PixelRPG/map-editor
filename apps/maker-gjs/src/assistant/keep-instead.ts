@@ -31,11 +31,17 @@ export interface DrawnOver {
 
 /** Draws `paper` over the picture `name` of the game: whoever shows it shows the new one. */
 export async function keptInstead(bench: Workbench, paper: Paper, name: string): Promise<Answer> {
+  const { found, place, now, change } = await paperOver(bench, paper, name, 'instead_of')
+  return drawnOver(bench, { why: `"${found}" looks as on the paper "${paper.name}"`, name: found, place }, now, change)
+}
+
+/** The picture `name` of the game, and what `paper` would change in it. `field` is where somebody named it. */
+export async function paperOver(bench: Workbench, paper: Paper, name: string, field: string) {
   const views = Object.values(paper.views)
   if (paper.kind !== 'picture' || views.length !== 1) {
-    throw new Refusal(`instead_of takes a paper with one picture, and "${paper.name}" is ${kindOf(paper)}.`)
+    throw new Refusal(`${field} takes a paper with one picture, and "${paper.name}" is ${kindOf(paper)}.`)
   }
-  const { name: found, place } = await placeCalled(bench, name)
+  const { name: found, place } = await placeCalled(bench, name, field)
   const now = readOf(bench, place) ?? gone(found)
   const [next, [own, its]] = [
     pictureOf(views[0]),
@@ -48,7 +54,7 @@ export async function keptInstead(bench: Workbench, paper: Paper, name: string):
   }
   const change = changeBetween(now, next)
   if (change.cells.length === 0) throw new Refusal(`"${found}" looks like that already.`)
-  return drawnOver(bench, { why: `"${found}" looks as on the paper "${paper.name}"`, name: found, place }, now, change)
+  return { found, place, now, next, change }
 }
 
 /** Gives back the picture that `step` drew over, unless somebody drew there since. */
@@ -80,9 +86,9 @@ function drawnOver(
   return { text: `${step.why}, ${seenAt(bench, step.place)}. Done as ${kept}; {"undo": "${kept}"} takes it back.` }
 }
 
-const readOf = ({ store }: Workbench, place: DrawnOver['place']) => store.pictures.read(place)
+export const readOf = ({ store }: Workbench, place: DrawnOver['place']) => store.pictures.read(place)
 
-function gone(name: string): never {
+export function gone(name: string): never {
   throw new Refusal(`The picture "${name}" is not in the game any more, or cannot be read.`)
 }
 
@@ -90,13 +96,17 @@ const kindOf = ({ kind, views }: Paper) =>
   kind === 'picture' ? `${Object.keys(views).length} views: ${Object.keys(views).join(', ')}` : `a ${kind}`
 
 /** Where a picture of a sheet is that somebody named, all its tiles where it has several. */
-async function placeCalled(bench: Workbench, called: string): Promise<Pick<DrawnOver, 'name' | 'place'>> {
+async function placeCalled(
+  bench: Workbench,
+  called: string,
+  field: string,
+): Promise<Pick<DrawnOver, 'name' | 'place'>> {
   const { name } = await pictureNamed(bench, called)
   const [, spriteSetId, number] = /^(.+)#(\d+)$/.exec(name) ?? []
   const sheet = spriteSetId ? bench.store.resource?.spriteSets.get(spriteSetId)?.data : undefined
   if (!sheet || sheet.kind === 'character') {
     throw new Refusal(
-      `instead_of is "${called}", ${sheet ? 'one step of a figure, and it would change in that step only' : 'which is on no sheet of the game'}. ` +
+      `${field} is "${called}", ${sheet ? 'one step of a figure, and it would change in that step only' : 'which is on no sheet of the game'}. ` +
         'It takes a picture of a sheet, "garden#188" or "garden:Sign".',
     )
   }
@@ -111,7 +121,7 @@ async function placeCalled(bench: Workbench, called: string): Promise<Pick<Drawn
 }
 
 /** Who shows the picture now, so nobody is surprised where else it changed. */
-function seenAt({ store }: Workbench, place: DrawnOver['place']): string {
+export function seenAt({ store }: Workbench, place: DrawnOver['place']): string {
   const { maps, times, things, items } = pictureUse(place, store.data ?? {}, store.mapDatas())
   const counted = (count: number, one: string) => (count > 0 ? [`${count} ${count === 1 ? one : `${one}s`}`] : [])
   const parts = [

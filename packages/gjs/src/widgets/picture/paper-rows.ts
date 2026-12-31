@@ -4,7 +4,8 @@ import type { Picture } from '@pixelrpg/drawing'
 import { gettext as _ } from 'gettext'
 
 import { signalsOf } from '../../utils/discard.ts'
-import { PictureRow, type TileCount } from './picture-row.ts'
+import { PictureRow } from './picture-row.ts'
+import type { TileCount } from './small-picture.ts'
 
 /** What a paper is called in the row, see `PaperStart`. */
 export interface PaperName {

@@ -2630,6 +2630,9 @@ msgstr ""
 msgid "Different"
 msgstr ""
 
+msgid "Different…"
+msgstr ""
+
 msgid "Dim other layers"
 msgstr ""
 
@@ -4977,6 +4980,9 @@ msgstr ""
 msgid "No zones yet. Mark an area of the map, for example to give it its own music or mood."
 msgstr ""
 
+msgid "No, thanks"
+msgstr ""
+
 msgid "Nobody can finish the game"
 msgstr ""
 
@@ -6644,6 +6650,9 @@ msgstr ""
 msgid "See all maps, or all of a tileset"
 msgstr ""
 
+msgid "See it on the paper"
+msgstr ""
+
 msgid "Seen in the hand"
 msgstr ""
 
@@ -6730,6 +6739,9 @@ msgstr[1] ""
 #. row, so this is the ONLY way to get hidden Things back — a Simple
 #. view that hid the item would hide the things with it.
 msgid "Show Things"
+msgstr ""
+
+msgid "Show again"
 msgstr ""
 
 msgid "Show all texts"
@@ -7265,6 +7277,10 @@ msgstr ""
 msgid "Table tables desk furniture"
 msgstr ""
 
+msgctxt "proposal"
+msgid "Take"
+msgstr ""
+
 msgid "Take a drawing…"
 msgstr ""
 
@@ -7306,6 +7322,10 @@ msgid "Take them off the maps"
 msgstr ""
 
 msgid "Take this"
+msgstr ""
+
+#. Translators: a button: the marked part of a proposed picture is taken, the rest is not.
+msgid "Take this part"
 msgstr ""
 
 msgid "Take “Enemy” away there and add it again."
@@ -7444,6 +7464,10 @@ msgstr ""
 msgid "Teapot tea pot"
 msgstr ""
 
+#. Translators: a button: what was written goes to the assistant.
+msgid "Tell it"
+msgstr ""
+
 msgid "Template not found"
 msgstr ""
 
@@ -7514,6 +7538,18 @@ msgid "The answer was"
 msgstr ""
 
 msgid "The arrow keys go from tile to tile, Enter uses the tool, Tab leads out of the map."
+msgstr ""
+
+msgid "The assistant proposes this"
+msgstr ""
+
+msgid "The assistant reads it next time."
+msgstr ""
+
+msgid "The assistant reads it when you talk to it next, with the part you marked."
+msgstr ""
+
+msgid "The assistant reads it when you talk to it next."
 msgstr ""
 
 msgid "The basics every game has"
@@ -7850,6 +7886,10 @@ msgid "The rest is fine. Say again which tiles are one picture."
 msgstr ""
 
 msgid "The right side in a mirror"
+msgstr ""
+
+#. Translators: an example of what somebody would like to be different in a picture.
+msgid "The roof in blue"
 msgstr ""
 
 msgid "The size is bigger than the picture"
@@ -8973,6 +9013,9 @@ msgstr ""
 msgid "What plays"
 msgstr ""
 
+msgid "What should be different?"
+msgstr ""
+
 msgid "What should the game remember?"
 msgstr ""
 
@@ -9492,6 +9535,14 @@ msgstr ""
 #. Translators: %s is the name of the figure one plays.
 #, javascript-format
 msgid "You play “%s”. Leave it out to delete the others."
+msgstr ""
+
+msgid "You said no to the proposal."
+msgstr ""
+
+#. Translators: %s is what the person wrote for the assistant, "The roof in blue".
+#, javascript-format
+msgid "You said: “%s”"
 msgstr ""
 
 #, javascript-format

@@ -2,7 +2,7 @@
 
 > Status: active (2026-12-31), several steps are landed. Implementation:
 > `packages/gjs/src/widgets/picture/` (page, canvas),
-> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,own-drawings,own-pieces,whole-picture,draw-to-paint,unfinished-drawing,draw-clothes,draw-figure,draw-new-figure,figure-draft,figure-ways}.ts`
+> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,proposals,own-drawings,own-pieces,whole-picture,draw-to-paint,unfinished-drawing,draw-clothes,draw-figure,draw-new-figure,figure-draft,figure-ways}.ts`
 > (the way into the game),
 > on top of `packages/drawing` (pictures, changes, places of a shape, tools, shapes, a part in the hand, strokes, colours, a picture of several tiles).
 
@@ -213,6 +213,22 @@ same one is in [Collaboration](collaboration-and-multiplayer.md#project-op-chann
 
 Undo of a new picture lives as long as the page. What the picker does afterwards is seen in the form, like any other pick.
 
+## What the assistant proposes
+
+An assistant may propose other pixels for a picture of a thing or a tile
+([its tools](assistant-tools.md#a-proposal-for-a-picture-there-is)). They stand on a card on the same page (`proposal-card.ts`,
+`proposal-beside.ts`): beside the picture in a wide window, above it on a phone. It comes while the page is open, too.
+
+- **Nothing changes without a yes.** "Take" is one step with one Undo, and one draws on from there. After the Undo the
+  card is there again. With a part marked the button says "Take this part", and the rest can still be taken.
+- **Only what the assistant changed is taken** (`leftToTake`), so what one drew elsewhere meanwhile stays, and the card
+  shows just what one gets.
+- **A tap on the small picture lays it on the paper**, another tap or the first touch of the paper puts one's own back.
+  That touch draws nothing.
+- **"Different…"** asks for one line. It waits in a file until the assistant asks, with the part that is marked.
+- **"No, thanks"** leaves one line with "Show again". An answer is over when the page is closed.
+- `ProposalInHand` in `packages/drawing` knows what was taken; it looks at the picture, so Undo needs to know nothing of it.
+
 ## At every size
 
 The picture gets all the room the size gives it; the rest goes where that leaves some
@@ -226,7 +242,8 @@ The picture gets all the room the size gives it; the rest goes where that leaves
 | From 860sp x 540sp, wider than high | Tools with words, the picture, and all ramps. |
 
 `picture-page.probe.spec.ts` holds, for each of them and with large letters, how large a pixel is and that
-no button is out of sight, with a row of three pictures too. On a phone on its side that row has only the
+no button is out of sight, with a row of three pictures too. `proposal-beside.probe.spec.ts` holds the same with a proposal;
+on a phone on its side the column goes on below then. On a phone on its side that row has only the
 names: with the small pictures the column would take the picture a quarter of its size. The six tools cost it one
 point for each dot there, so that all of them stay in sight. The window of the app itself asks for a height of 480
 (`application-window.blp`), so
@@ -323,8 +340,10 @@ small that each of its pixels is a decision.
 | The walk plays beside it, with a pause | **landed** |
 | A new figure drawn by hand | **landed** |
 | Friends at one picture: their cursor and their strokes as they grow | planned |
-| The assistant proposes beside the picture, and nothing of a person's changes without their yes; earlier versions | planned |
-| Asking the assistant for something different, with a mark and a few words | planned |
+| The assistant proposes beside the picture of a thing or a tile, and nothing changes without a yes | **landed** |
+| Asking the assistant for something different, with a mark and a few words | **landed** |
+| The same for a figure with its sides and steps; a line that says there is a proposal | planned |
+| Earlier versions | planned |
 
 ## Related
 

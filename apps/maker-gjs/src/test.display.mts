@@ -23,6 +23,7 @@ import drawingToolsSuite from './assistant/drawing-tools.gjs.spec.js'
 import gameOnDiskSuite from './assistant/game-on-disk.gjs.spec.js'
 import gameHoldsSuite from './services/game-holds.gjs.spec.js'
 import keepInsteadSuite from './assistant/keep-instead.gjs.spec.js'
+import proposeSuite from './assistant/propose.gjs.spec.js'
 import morePicturesSuite from './assistant/more-pictures.gjs.spec.js'
 import lookAtGameSuite from './assistant/look-at-game.gjs.spec.js'
 import lookAtPlaceSuite from './assistant/look-at-place.gjs.spec.js'
@@ -144,6 +145,7 @@ import deletedPartsProbeSuite from './widgets/deleted-parts.probe.spec.js'
 import drawFigureProbeSuite from './widgets/draw-figure.probe.spec.js'
 import drawNewFigureProbeSuite from './widgets/draw-new-figure.probe.spec.js'
 import drawNewThingProbeSuite from './widgets/draw-new-thing.probe.spec.js'
+import proposalProbeSuite from './widgets/proposal.probe.spec.js'
 import newFigureDialogProbeSuite from './widgets/cast/new-figure-dialog.probe.spec.js'
 import newThingPlaceProbeSuite from './widgets/new-thing-place.probe.spec.js'
 import keyboardPlaceProbeSuite from './widgets/keyboard-place.probe.spec.js'
@@ -176,6 +178,7 @@ const PARTS = {
     drawNewFigureProbeSuite,
     drawNewThingProbeSuite,
     newFigureDialogProbeSuite,
+    proposalProbeSuite,
   },
   newParts: { goToProbeSuite, newThingPlaceProbeSuite, carriedThingsProbeSuite },
   window: { applicationSuite, applicationWindowProbeSuite },
@@ -251,6 +254,7 @@ const PARTS = {
     checkSuite,
     drawingToolsSuite,
     keepInsteadSuite,
+    proposeSuite,
     morePicturesSuite,
     gameOnDiskSuite,
     gameHoldsSuite,

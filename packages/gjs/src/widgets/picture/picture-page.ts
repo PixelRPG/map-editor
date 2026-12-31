@@ -5,6 +5,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import {
   changeBetween,
+  clipped,
   type Colour,
   type ColourRamp,
   colourAt,
@@ -35,6 +36,8 @@ import { PartButtons } from './part-buttons.ts'
 import Template from './picture-page.blp'
 import { PaperRows } from './paper-rows.ts'
 import { FAINT_GUIDE, PixelCanvas } from './pixel-canvas.ts'
+import { ProposalBeside, type ProposalSource } from './proposal-beside.ts'
+import { ProposalCard } from './proposal-card.ts'
 import { iconOfShape, nameOfShape, ShapeChoice } from './shape-choice.ts'
 import { type ReadWalk, WalkButton } from './walk-button.ts'
 
@@ -44,6 +47,7 @@ GObject.type_ensure(ColourRows.$gtype)
 GObject.type_ensure(InGameView.$gtype)
 GObject.type_ensure(PaperRows.$gtype)
 GObject.type_ensure(WalkButton.$gtype)
+GObject.type_ensure(ProposalCard.$gtype)
 
 /** One picture to draw, as large as the page says. */
 export interface PaperStart {
@@ -82,6 +86,8 @@ export interface PicturePageStart {
   /** The colours to choose from, see `rampsOf`. */
   readonly ramps: readonly ColourRamp[]
   readonly around: GameAround
+  /** What the assistant proposes for the picture, of a page with one. */
+  readonly proposal?: ProposalSource
 }
 
 export interface PicturePageSignals extends Adw.Bin.SignalSignatures {
@@ -151,6 +157,7 @@ export class PicturePage extends Adw.Bin {
   declare _select_button: Gtk.ToggleButton
   declare _mirror_button: Gtk.ToggleButton
   declare _picture_row: PaperRows
+  declare _proposal_card: ProposalCard
   declare _tools: Gtk.Box
   declare _low_title: Gtk.Label
   declare _low_note: Gtk.Label
@@ -173,6 +180,7 @@ export class PicturePage extends Adw.Bin {
   /** Where the shape in progress began. It is only shown until the hand goes up. */
   private _anchor: Place | null = null
   private readonly _part = new PartInHand(() => this._strokes)
+  private readonly _proposal: ProposalBeside | null = null
   private readonly _shapeChoice = new ShapeChoice()
   private readonly _actions = new Gio.SimpleActionGroup()
 
@@ -200,6 +208,7 @@ export class PicturePage extends Adw.Bin {
           'select_button',
           'mirror_button',
           'picture_row',
+          'proposal_card',
           'tools',
           'low_title',
           'low_note',
@@ -214,7 +223,7 @@ export class PicturePage extends Adw.Bin {
   declare connect_after: GObject.SignalMethods<this, PicturePageSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, PicturePageSignals>['emit']
 
-  constructor({ size, name, note, papers, ramps, around }: PicturePageStart) {
+  constructor({ size, name, note, papers, ramps, around, proposal }: PicturePageStart) {
     super()
     if (papers.some(({ start }) => start)) this._page_title.set_title(_('Picture'))
     if (name) {
@@ -238,6 +247,7 @@ export class PicturePage extends Adw.Bin {
     this._addActions()
     this._listen()
     this._showColours()
+    if (proposal) this._proposal = this._besidePicture(proposal)
     this._showPaper()
   }
 
@@ -376,6 +386,26 @@ export class PicturePage extends Adw.Bin {
     ]
   }
 
+  private _besidePicture(source: ProposalSource): ProposalBeside {
+    const page = this
+    return new ProposalBeside(this._proposal_card, source, {
+      get picture() {
+        return page.picture
+      },
+      get part() {
+        const { frame } = page._part
+        return frame && clipped(frame, page.picture)
+      },
+      finish: () => this.finish(),
+      put: (picture) => this._strokes.put(picture),
+      stepDone: () => {
+        this._afterStep(true)
+        this._canvas.grab_focus()
+      },
+      showPicture: () => this._showPicture(),
+    })
+  }
+
   // ── several pictures ──────────────────────────────────────
 
   private _fillRow(papers: readonly PaperStart[]): void {
@@ -401,6 +431,7 @@ export class PicturePage extends Adw.Bin {
     })
     this._showBehind()
     this._walk_button.readAgain()
+    this._proposal?.pictureChanged()
     this._showPicture()
   }
 
@@ -460,6 +491,8 @@ export class PicturePage extends Adw.Bin {
   // ── drawing ───────────────────────────────────────────────
 
   private _begin(place: Place): void {
+    // Nobody draws on what is only shown: the first touch puts one's own picture back.
+    if (this._proposal?.putAway()) return
     this._last = place
     if (this._tool === DrawingTool.Select) {
       this._part.begin(place)
@@ -523,6 +556,7 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _push(rows: number, columns: number): void {
+    this._proposal?.putAway()
     this._part.push(rows, columns)
     this._showPicture()
     const frame = this._part.frame
@@ -579,6 +613,7 @@ export class PicturePage extends Adw.Bin {
     this._dropHint()
     this._showSmall(this._at)
     this._walk_button.readAgain()
+    this._proposal?.pictureChanged()
     this._remark()
     this.emit('drawn')
   }
@@ -593,10 +628,12 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _showPicture(): void {
-    this._canvas.setPicture(this.picture)
+    const seen = this._proposal?.seen ?? this.picture
+    this._canvas.setPicture(seen)
     this._canvas.setFrame(this._part.frame)
     this._nameMirror()
-    this._in_game.setPicture(this.picture)
+    this._in_game.setPicture(seen)
+    this._proposal?.partChanged()
     this._setEnabled('undo', this._strokes.canUndo)
     this._setEnabled('redo', this._strokes.canRedo)
     this._setEnabled('clear', !this.isClear)

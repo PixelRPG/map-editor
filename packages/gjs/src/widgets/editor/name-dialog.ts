@@ -6,17 +6,18 @@ import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { presentWithField } from '../common/present-with-field.ts'
 
 /**
- * Ask for the name of a new thing over `parent`. Create stays off while the
- * name is empty and Enter in the entry activates it. Resolves `null` on
+ * Ask for one line over `parent`, usually the name of a new thing: then the blue
+ * button says "Create". It stays off while the line is empty and Enter in the
+ * entry activates it. `text` is what stands there already. Resolves `null` on
  * cancel. `below` adds what stands under the field.
  */
 export function promptName(
   parent: Gtk.Widget,
-  words: { heading: string; body: string; placeholder: string },
+  words: { heading: string; body: string; placeholder: string; accept?: string; text?: string },
   below?: (entry: Gtk.Entry) => Gtk.Widget,
 ): Promise<string | null> {
   return new Promise((resolve) => {
-    const entry = new Gtk.Entry({ placeholderText: words.placeholder, activatesDefault: true })
+    const entry = new Gtk.Entry({ placeholderText: words.placeholder, text: words.text ?? '', activatesDefault: true })
     const dialog = new Adw.AlertDialog({ heading: words.heading, body: words.body })
     if (below) {
       const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12 })
@@ -25,9 +26,9 @@ export function promptName(
       dialog.set_extra_child(box)
     } else dialog.set_extra_child(entry)
     dialog.add_response('cancel', _('Cancel'))
-    dialog.add_response('create', _('Create'))
+    dialog.add_response('create', words.accept ?? _('Create'))
     dialog.set_response_appearance('create', Adw.ResponseAppearance.SUGGESTED)
-    dialog.set_response_enabled('create', false)
+    dialog.set_response_enabled('create', !!words.text?.trim())
     dialog.set_default_response('create')
     dialog.set_close_response('cancel')
     signalsOf(entry).connect(entry, 'changed', () =>

@@ -5,13 +5,23 @@ import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
-import { type Area, colourAt, type Picture, type PictureInGame, rampsOf, withChange } from '@pixelrpg/drawing'
+import {
+  type Area,
+  colourAt,
+  type Picture,
+  type PictureInGame,
+  type PixelChange,
+  ProposalState,
+  rampsOf,
+  withChange,
+} from '@pixelrpg/drawing'
 import { until } from '@pixelrpg/engine/until'
 
 import { pixelsOf, textureOf } from '../cast/drawing-picture.ts'
 import type { GameAround } from './in-game-view.ts'
 import { type PaperStart, PicturePage } from './picture-page.ts'
 import type { PicturePart } from './picture-part.ts'
+import type { PageProposal, ProposalAnswered, ProposalSource } from './proposal-beside.ts'
 
 const RAMPS = rampsOf(new Map())
 export const SIZE = 5
@@ -29,6 +39,7 @@ interface CanvasInternals {
   readonly _view: { zoom: number; x: number; y: number }
   readonly _lens: { isShown: boolean }
   readonly _below: Gdk.Texture | null
+  readonly _picture: Picture
 }
 interface ViewInternals extends Gtk.Widget {
   _moment: { part: PicturePart; isMirrored: boolean } | null
@@ -46,6 +57,7 @@ interface PageInternals {
   _mirror_button: Gtk.ToggleButton
   _walk_button: Gtk.Button
   _in_game: ViewInternals
+  _proposal_card: Gtk.Widget & { _picture_button: Gtk.ToggleButton; _take_button: Gtk.Button }
   _picture_row: Gtk.Widget & Record<'_sides' | '_steps', Gtk.Widget & { _group: Adw.ToggleGroup }>
 }
 
@@ -73,6 +85,30 @@ export function inGame(size: number) {
     canRedo: false,
   }
   return { paper: { start: now, inGame: game } satisfies PaperStart, pixels: () => strokes }
+}
+
+/** What the assistant would change, and what it hears of that. `again` proposes something else. */
+export function proposalOf(change: PixelChange, why = 'A red roof') {
+  let there: PageProposal | null = { id: '1', why, change, answer: { state: ProposalState.Open } }
+  let changed = () => {}
+  const said: ProposalAnswered[] = []
+  const source: ProposalSource = {
+    read: () => there,
+    answer: (_id, answer) => void said.push(answer),
+    follow(tell) {
+      changed = tell
+      return () => (changed = () => {})
+    },
+  }
+  return {
+    source,
+    states: () => said.map(({ state }) => state),
+    wish: () => said.at(-1)?.wish,
+    again(next: PageProposal | null) {
+      there = next
+      changed()
+    },
+  }
 }
 
 /** A figure to dress, from three sides. */
@@ -109,6 +145,7 @@ export function openPage(
   [width, height] = [360, 640],
   hero: GameAround['hero'] = null,
   isMoving = true,
+  proposal?: ProposalSource,
 ) {
   Adw.init()
   const settings = Gtk.Settings.get_default()
@@ -119,6 +156,7 @@ export function openPage(
     papers,
     ramps: RAMPS,
     around: { tile: { width: 16, height: 16 }, ground: null, hero },
+    proposal,
   })
   const window = new Adw.Window({ content: page, defaultWidth: width, defaultHeight: height })
   window.present()
@@ -195,6 +233,30 @@ export function openPage(
         },
         press: (at: number) => buttons[at].activate_action(buttons[at].get_action_name() ?? '', null),
       }
+    },
+    /** The buttons of the proposal one can see, by their words, and whether each can be pressed. */
+    proposal: () =>
+      Object.fromEntries(
+        pressable(inside._proposal_card)
+          .filter((one) => one.get_mapped() && one.get_label())
+          .map((one) => [one.get_label(), one.get_sensitive()]),
+      ),
+    pressProposal: (words: string) =>
+      pressable(inside._proposal_card)
+        .find((one) => one.get_label() === words)
+        ?.emit('clicked'),
+    compare: (isShown: boolean) => inside._proposal_card._picture_button.set_active(isShown),
+    /** The colour of this pixel on the paper, whosever picture lies there. */
+    onPaper: (row: number, column: number) => colourAt(canvas._picture, column, row),
+    /** The one line that is asked for, with an answer. */
+    async write(words: string) {
+      await until(() => window.get_visible_dialog() instanceof Adw.AlertDialog)
+      const dialog = window.get_visible_dialog() as Adw.AlertDialog
+      ;(dialog.get_extra_child() as Gtk.Entry).set_text(words)
+      dialog.emit('response', 'create')
+      dialog.force_close()
+      await until(() => !window.get_visible_dialog())
+      return dialog.get_body()
     },
     hasPartButtons: () => inside._part_buttons.get_visible(),
     pressMirror: () => inside._mirror_button.emit('clicked'),
@@ -379,7 +441,13 @@ function buttonsOf(
 }
 
 /** How the page lies in a window of this size: a pixel of a picture of 16, and what is out of sight or too small. */
-export async function lieIn(width: number, height: number, letters = 1, papers: readonly PaperStart[] = [{}]) {
+export async function lieIn(
+  width: number,
+  height: number,
+  letters = 1,
+  papers: readonly PaperStart[] = [{}],
+  proposal?: ProposalSource,
+) {
   Adw.init()
   const settings = Gtk.Settings.get_default()
   const usualLetters = settings?.gtkXftDpi ?? -1
@@ -390,6 +458,7 @@ export async function lieIn(width: number, height: number, letters = 1, papers: 
     papers,
     ramps: RAMPS,
     around: { tile: { width: 16, height: 16 }, ground: null, hero: null },
+    proposal,
   })
   const window = new Adw.Window({ content: page, defaultWidth: width, defaultHeight: height })
   window.present()

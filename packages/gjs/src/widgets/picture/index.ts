@@ -1,6 +1,7 @@
 export { type CellsAround, type GameAround, InGameView } from './in-game-view.ts'
 export type { PicturePart } from './picture-part.ts'
 export { type PictureDialogOptions, presentPictureDialog } from './picture-dialog.ts'
+export type { PageProposal, ProposalAnswered, ProposalSource } from './proposal-beside.ts'
 export { askWhere, Where, type WhereQuestion } from './where-dialog.ts'
 export { type PaperStart, PicturePage, type PicturePageStart } from './picture-page.ts'
 export type { ReadWalk, WalkMoment } from './walk-button.ts'

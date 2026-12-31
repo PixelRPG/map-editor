@@ -20,6 +20,7 @@ import type { GameOnDisk } from './game-on-disk.ts'
 import type { KeptPictures } from './keep-for-figure.ts'
 import type { Moments } from './moments.ts'
 import type { Papers } from './papers.ts'
+import type { KeptProposals } from './propose.ts'
 import { type Pictures, Refusal } from './tool.ts'
 
 /** A sheet of the game with its pixels. */
@@ -40,6 +41,7 @@ export class Workbench {
     readonly moments: Moments,
     readonly pieces: Pieces,
     readonly kept: KeptPictures,
+    readonly proposals: KeptProposals,
     readonly pictures: Pictures,
   ) {}
 

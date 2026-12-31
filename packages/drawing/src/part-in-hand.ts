@@ -190,7 +190,7 @@ export function isWithin({ row, column, width, height }: Area, at: Place): boole
 }
 
 /** What of it lies in the picture; `null` if nothing does. */
-function clipped({ row, column, width, height }: Area, picture: Picture): Area | null {
+export function clipped({ row, column, width, height }: Area, picture: Picture): Area | null {
   const [top, left] = [Math.max(0, row), Math.max(0, column)]
   const [bottom, right] = [Math.min(picture.height, row + height), Math.min(picture.width, column + width)]
   return bottom > top && right > left ? { row: top, column: left, width: right - left, height: bottom - top } : null

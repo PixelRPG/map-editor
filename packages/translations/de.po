@@ -2629,6 +2629,9 @@ msgstr "Dialog"
 msgid "Different"
 msgstr "Gemischt"
 
+msgid "Different…"
+msgstr "Anders …"
+
 msgid "Dim other layers"
 msgstr "Andere Ebenen abdunkeln"
 
@@ -4977,6 +4980,9 @@ msgstr "Noch keine Worte. Schreib welche."
 msgid "No zones yet. Mark an area of the map, for example to give it its own music or mood."
 msgstr "Noch keine Zonen. Markiere einen Bereich der Karte, zum Beispiel für eigene Musik oder Stimmung."
 
+msgid "No, thanks"
+msgstr "Nein, danke"
+
 msgid "Nobody can finish the game"
 msgstr "Niemand kann das Spiel zu Ende spielen"
 
@@ -6645,6 +6651,9 @@ msgstr "Sekunden"
 msgid "See all maps, or all of a tileset"
 msgstr "Alle Karten oder einen ganzen Kachelsatz sehen"
 
+msgid "See it on the paper"
+msgstr "Auf dem Blatt ansehen"
+
 msgid "Seen in the hand"
 msgstr "In der Hand zu sehen"
 
@@ -6732,6 +6741,9 @@ msgstr[1] "%d weitere Einstellungen anzeigen"
 #. view that hid the item would hide the things with it.
 msgid "Show Things"
 msgstr "Dinge anzeigen"
+
+msgid "Show again"
+msgstr "Wieder zeigen"
 
 msgid "Show all texts"
 msgstr "Alle Texte zeigen"
@@ -7266,6 +7278,10 @@ msgstr "Mit Tab kommst du aus dem Spiel heraus."
 msgid "Table tables desk furniture"
 msgstr "Tisch Tische Schreibtisch Möbel"
 
+msgctxt "proposal"
+msgid "Take"
+msgstr "Nehmen"
+
 msgid "Take a drawing…"
 msgstr "Eine Zeichnung nehmen …"
 
@@ -7308,6 +7324,10 @@ msgstr "Von den Karten nehmen"
 
 msgid "Take this"
 msgstr "Das nehmen"
+
+#. Translators: a button: the marked part of a proposed picture is taken, the rest is not.
+msgid "Take this part"
+msgstr "Diesen Teil nehmen"
 
 msgid "Take “Enemy” away there and add it again."
 msgstr "Nimm „Gegner“ dort weg und füge es wieder hinzu."
@@ -7445,6 +7465,10 @@ msgstr "Türkise Matte"
 msgid "Teapot tea pot"
 msgstr "Teekanne Kanne Tee"
 
+#. Translators: a button: what was written goes to the assistant.
+msgid "Tell it"
+msgstr "Sagen"
+
 msgid "Template not found"
 msgstr "Vorlage nicht gefunden"
 
@@ -7516,6 +7540,18 @@ msgstr "Die Antwort war"
 
 msgid "The arrow keys go from tile to tile, Enter uses the tool, Tab leads out of the map."
 msgstr "Mit den Pfeiltasten gehst du von Kachel zu Kachel, Enter benutzt das Werkzeug, mit Tab kommst du aus der Karte heraus."
+
+msgid "The assistant proposes this"
+msgstr "Vorschlag des Assistenten"
+
+msgid "The assistant reads it next time."
+msgstr "Der Assistent liest es beim nächsten Mal."
+
+msgid "The assistant reads it when you talk to it next, with the part you marked."
+msgstr "Der Assistent liest es, wenn du das nächste Mal mit ihm sprichst, zusammen mit dem markierten Teil."
+
+msgid "The assistant reads it when you talk to it next."
+msgstr "Der Assistent liest es, wenn du das nächste Mal mit ihm sprichst."
 
 msgid "The basics every game has"
 msgstr "Das braucht jedes Spiel"
@@ -7852,6 +7888,10 @@ msgstr "Der Rest ist in Ordnung. Sag noch einmal, welche Kacheln ein Bild sind."
 
 msgid "The right side in a mirror"
 msgstr "Die rechte Seite im Spiegel"
+
+#. Translators: an example of what somebody would like to be different in a picture.
+msgid "The roof in blue"
+msgstr "Das Dach in Blau"
 
 msgid "The size is bigger than the picture"
 msgstr "Die Größe passt nicht ins Bild"
@@ -8974,6 +9014,9 @@ msgstr "Was man beim Spielen ändern kann"
 msgid "What plays"
 msgstr "Was gespielt wird"
 
+msgid "What should be different?"
+msgstr "Was soll anders sein?"
+
 msgid "What should the game remember?"
 msgstr "Was soll sich das Spiel merken?"
 
@@ -9494,6 +9537,14 @@ msgstr "Diese Figur spielst du selbst."
 #, javascript-format
 msgid "You play “%s”. Leave it out to delete the others."
 msgstr "Du spielst „%s“. Nimm diese Figur raus, um die anderen zu löschen."
+
+msgid "You said no to the proposal."
+msgstr "Du hast den Vorschlag abgelehnt."
+
+#. Translators: %s is what the person wrote for the assistant, "The roof in blue".
+#, javascript-format
+msgid "You said: “%s”"
+msgstr "Du hast gesagt: „%s“"
 
 #, javascript-format
 msgid "You see gaps on %s."
