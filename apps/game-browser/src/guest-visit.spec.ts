@@ -36,6 +36,7 @@ function visit({
   }[] = []
   const picture = { problem: null as LookOnProblem | null, plays: 'player-2' as string | null, isLooking: true }
   let opened: Promise<void> | null = null
+  let silent: Promise<void> | null = null
   let door: 'yes' | JoinError | Promise<void> = 'yes'
   function line() {
     const events = new LineEvents<DeviceLineEvents>()
@@ -64,6 +65,10 @@ function visit({
     lines.push(one)
     return one
   }
+  const stop = async () => {
+    seen.push('stops')
+    await silent
+  }
   const guest = new GuestVisit(
     {
       join: async (code, { name, ticket, onlyBack, onWaiting }) => {
@@ -81,7 +86,7 @@ function visit({
         seen.push(`opens ${file}`)
         await opened
         if (fails) throw new Error('broken')
-        return { playAlong: () => picture, stop: () => seen.push('stops') }
+        return { playAlong: () => picture, stop }
       },
       show: (stage: VisitStage) => {
         const more = stage.at === 'over' ? stage.why : stage.at === 'code' ? stage.isWrong : null
@@ -134,6 +139,9 @@ function visit({
     },
     opensAfter: (until: Promise<void>) => {
       opened = until
+    },
+    isSilentAfter: (until: Promise<void>) => {
+      silent = until
     },
     comes: (what: string) => until(() => seen.at(-1) === what),
   }
@@ -433,7 +441,7 @@ export default async () => {
       }
       expect(seen).not.toContain('restarts')
       app.tell?.()
-      expect(seen.at(-1)).toBe('restarts')
+      await comes('restarts')
     })
 
     await it('says that nobody is there when the app is gone before the first knock', async () => {
@@ -523,6 +531,27 @@ export default async () => {
       // Without a goodbye: the place is kept for that page.
       await comes('restarts, Ida waits for Mia')
       expect(seen).toStrictEqual(['waiting (Mia)', 'hangs up', 'stops', 'restarts, Ida waits for Mia'])
+    })
+
+    await it('goes to a new page only once the music is let go, or WebKit locks up', async () => {
+      const [first, second] = [visit(), visit()]
+      for (const { guest, seen, lines, comes, isSilentAfter } of [first, second]) {
+        const { promise, resolve } = Promise.withResolvers<void>()
+        isSilentAfter(promise)
+        guest.knock('Ida')
+        await comes('playing')
+        if (guest === first.guest) lines[0].hears('play/building')
+        else {
+          await guest.leave()
+          guest.again()
+        }
+        await until(() => seen.includes('stops'))
+        // Ten times as long as this page takes to see that somebody is there.
+        await new Promise((passed) => setTimeout(passed, 50))
+        expect(seen.some((one) => one.startsWith('restarts'))).toBe(false)
+        resolve()
+        await until(() => seen.at(-1)?.startsWith('restarts') === true)
+      }
     })
 
     await it('does not go to a new page for the next game either when nobody answers, and looks for them instead', async () => {

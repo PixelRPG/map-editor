@@ -25,6 +25,8 @@ export declare const GTypeName: "PixelRpgPicturePage";
 export declare const InternalChildren: [
   "layouts",
   "all_colours",
+  "low_title",
+  "picture_row",
   "canvas",
   "hint",
   "near_colours",
@@ -51,6 +53,8 @@ export declare const InternalChildren: [
 export interface Children {
   _layouts: Adw.MultiLayoutView;
   _all_colours: GObject.Object;
+  _low_title: Gtk.Label;
+  _picture_row: GObject.Object;
   _canvas: GObject.Object;
   _hint: Gtk.Label;
   _near_colours: GObject.Object;

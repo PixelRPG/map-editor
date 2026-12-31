@@ -7461,6 +7461,9 @@ msgstr "Titel"
 msgid "Title page"
 msgstr "Titelseite"
 
+msgid "To the next picture and back"
+msgstr "Zum nächsten Bild und zurück"
+
 msgid "To the next text"
 msgstr "Zum nächsten Text"
 

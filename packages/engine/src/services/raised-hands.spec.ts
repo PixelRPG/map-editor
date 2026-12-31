@@ -4,7 +4,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { Actor, type ExcaliburGraphicsContext, type Graphic } from 'excalibur'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { drawnSprite, spriteOf } from './drawn-sprite.fixture.ts'
-import { restsOnHead, setFigureLayer } from './figure-layers.ts'
+import { hatOver, restsOnHead, setFigureLayer } from './figure-layers.ts'
 import { raisedHands } from './raised-hands.ts'
 
 const DOM_AVAILABLE = typeof document !== 'undefined'
@@ -27,16 +27,17 @@ function person(inside = SKIN, draw: (pen: CanvasRenderingContext2D) => void = (
   return actor
 }
 
-/** Each box that is drawn: its left edge from the middle, and its colour. */
-function boxesOf(hands: Graphic | null): [number, string][] {
-  const boxes: [number, string][] = []
+/** Each box that is drawn: its left edge from the middle, its colour, and its upper and lower edge from the middle. */
+function boxesOf(hands: Graphic | null): [number, string, number, number][] {
+  const boxes: [number, string, number, number][] = []
   const context = {
-    drawRectangle: (at: { x: number }, _width: number, _height: number, colour: { toHex(): string }) =>
-      void boxes.push([at.x, colour.toHex().slice(0, 7).toLowerCase()]),
+    drawRectangle: (at: { x: number; y: number }, _width: number, height: number, colour: { toHex(): string }) =>
+      void boxes.push([at.x, colour.toHex().slice(0, 7).toLowerCase(), at.y, at.y + height]),
   }
   const middle = (hands?.width ?? 0) / 2
+  const centre = (hands?.height ?? 0) / 2
   const drawn = hands as unknown as { _drawImage(ctx: ExcaliburGraphicsContext, x: number, y: number): void } | null
-  drawn?._drawImage(context as unknown as ExcaliburGraphicsContext, -middle, 0)
+  drawn?._drawImage(context as unknown as ExcaliburGraphicsContext, -middle, -centre)
   return boxes
 }
 
@@ -77,6 +78,18 @@ export default async () => {
       expect([at('left')[0][0] < 0, at('right')[0][0] > 0]).toStrictEqual([true, true])
     })
 
+    await it('reach past a hat up to the thing, from where they are without one', async () => {
+      const reach = (hatPx: number) => boxesOf(raisedHands(person(), 'down', box(10), hatPx)).map(([, , ...y]) => y)
+      expect(reach(0).slice(0, 2)).toStrictEqual([
+        [-2, 2],
+        [-1, 1],
+      ])
+      expect(reach(6).slice(0, 2)).toStrictEqual([
+        [-8, 2],
+        [-7, 1],
+      ])
+    })
+
     await it('are where the thing is held, and not where it is widest', async () => {
       const mushroom = drawnSprite([...Array(6).fill('############'), ...Array(5).fill('....####....')])
       const skins = boxesOf(raisedHands(person(), 'down', mushroom)).filter(([, colour]) => colour === SKIN)
@@ -102,6 +115,8 @@ export default async () => {
       // Four px high, with its lower edge on the hair.
       setFigureLayer(actor, 'head', { picture: box(4), at: 'head', x: 0, y: -2 })
       expect(restsOnHead(actor, box(10))).toBe(1 - 5 - 4)
+      expect(hatOver(actor)).toBe(4)
+      expect(hatOver(person())).toBe(0)
     })
   })
 }

@@ -151,6 +151,7 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
       { keys: '1...5', title: N_('Take a shade of this colour') },
       { keys: 'comma period', title: N_('A shade darker or lighter') },
       { keys: 'X', title: N_('Back to the colour before') },
+      { keys: 'Page_Up Page_Down', title: N_('To the next picture and back') },
     ],
   },
   {

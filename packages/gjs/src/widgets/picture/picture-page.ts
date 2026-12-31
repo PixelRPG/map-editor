@@ -4,6 +4,7 @@ import Gio from '@girs/gio-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import {
+  changeBetween,
   type Colour,
   type ColourRamp,
   colourAt,
@@ -14,6 +15,7 @@ import {
   placesReached,
   RAMP_LENGTH,
   rampAround,
+  type Size,
   Strokes,
 } from '@pixelrpg/drawing'
 import { gettext as _ } from 'gettext'
@@ -22,20 +24,34 @@ import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { ColourRows, colourWords } from './colour-rows.ts'
 import { type GameAround, InGameView } from './in-game-view.ts'
 import Template from './picture-page.blp'
+import { PictureRow } from './picture-row.ts'
 import { PixelCanvas } from './pixel-canvas.ts'
 
 GObject.type_ensure(PixelCanvas.$gtype)
 GObject.type_ensure(ColourRows.$gtype)
 GObject.type_ensure(InGameView.$gtype)
+GObject.type_ensure(PictureRow.$gtype)
+
+/** One picture to draw. All of its pictures are as large as the page says. */
+export interface PaperStart {
+  /** What it shows, "Front". Seen when there are several. */
+  readonly name?: string
+  /** Lies faintly below, to draw along it. Never part of the picture. */
+  readonly below?: Picture | null
+  /** To go on with; empty without it. */
+  readonly start?: Picture | null
+  /** What somebody drew the last time and did not get to finish. */
+  readonly unfinished?: Picture | null
+}
 
 /** What the page is opened with. */
 export interface PicturePageStart {
-  /** Nothing on it yet; it says how large the picture is. */
-  readonly empty: Picture
-  /** Whose picture it will be, in the words of the game. */
+  /** How large each picture is. */
+  readonly size: Size
+  /** Whose pictures they will be, in the words of the game. */
   readonly name?: string
-  /** What somebody drew the last time and did not get to finish. */
-  readonly unfinished?: Picture | null
+  /** One at least. */
+  readonly papers: readonly PaperStart[]
   /** The colours to choose from, see `rampsOf`. */
   readonly ramps: readonly ColourRamp[]
   readonly around: GameAround
@@ -46,6 +62,14 @@ export interface PicturePageSignals extends Adw.Bin.SignalSignatures {
   drawn: () => void
   /** Somebody says it is finished. */
   done: () => void
+}
+
+interface Paper {
+  readonly strokes: Strokes
+  readonly start: Picture
+  readonly below: Picture | null
+  /** One line for whoever has not drawn on it yet. */
+  hint: string | null
 }
 
 /** The tools by their key, the same ones as on a map. */
@@ -62,7 +86,8 @@ const FIRST_COLOUR = { ramp: 0, shade: 2 }
 /**
  * Where one draws a picture of the game: the picture large, how it looks in the
  * game, the tools and the colours. It knows no project. What is drawn is in
- * {@link picture}, and `drawn` says each time that it changed.
+ * {@link changedPictures}, and `drawn` says each time that the one on the page changed.
+ * Several that belong together stand in a row, each with steps of its own to take back.
  */
 export class PicturePage extends Adw.Bin {
   declare _page_title: Adw.WindowTitle
@@ -77,8 +102,11 @@ export class PicturePage extends Adw.Bin {
   declare _fill_button: Gtk.ToggleButton
   declare _pick_button: Gtk.ToggleButton
   declare _mirror_button: Gtk.ToggleButton
+  declare _picture_row: PictureRow
+  declare _low_title: Gtk.Label
 
-  private readonly _strokes: Strokes
+  private readonly _papers: readonly Paper[]
+  private _at = 0
   private _ramps: readonly ColourRamp[]
   private _ramp: ColourRamp
   /** The one that stands in the row of the phone. */
@@ -109,6 +137,8 @@ export class PicturePage extends Adw.Bin {
           'fill_button',
           'pick_button',
           'mirror_button',
+          'picture_row',
+          'low_title',
         ],
         Signals: { drawn: {}, done: {} },
       },
@@ -120,30 +150,46 @@ export class PicturePage extends Adw.Bin {
   declare connect_after: GObject.SignalMethods<this, PicturePageSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, PicturePageSignals>['emit']
 
-  constructor({ empty, name, unfinished, ramps, around }: PicturePageStart) {
+  constructor({ size, name, papers, ramps, around }: PicturePageStart) {
     super()
+    if (papers.some(({ start }) => start)) this._page_title.set_title(_('Picture'))
     if (name) {
       this._page_title.set_subtitle(this._page_title.get_title())
       this._page_title.set_title(name)
     }
-    this._strokes = new Strokes(empty)
-    const isGoingOn = !!unfinished && this._strokes.put(unfinished)
+    this._papers = papers.map((paper) => paperOf(paper, size))
     this._ramps = ramps
     this._ramp = ramps[FIRST_COLOUR.ramp]
     this._colour = this._ramp.colours[FIRST_COLOUR.shade]
     this._colourBefore = ramps.at(-1)?.colours[0] ?? this._colour
     this._in_game.setAround(around)
     this._in_game.update_property([Gtk.AccessibleProperty.LABEL], [_('How it looks in the game')])
-    this._hint.set_label(isGoingOn ? _('This is what you drew last time.') : _('Just start drawing.'))
-    this._hint.set_visible(true)
+    this._fillRow(papers.map((paper) => paper.name ?? ''))
     this._addActions()
     this._listen()
     this._showColours()
-    this._showPicture()
+    this._showPaper()
   }
 
+  /** The picture on the page. */
   get picture(): Picture {
     return this._strokes.picture
+  }
+
+  /** Which one of the pictures is on the page. */
+  get at(): number {
+    return this._at
+  }
+
+  /** `null` for each that is as it was at the beginning. One that was wiped is an empty picture. */
+  get changedPictures(): ReadonlyArray<Picture | null> {
+    return this._papers.map(({ start, strokes: { picture } }) =>
+      changeBetween(start, picture).cells.length > 0 ? picture : null,
+    )
+  }
+
+  get title(): string {
+    return this._page_title.get_title()
   }
 
   get isClear(): boolean {
@@ -152,6 +198,14 @@ export class PicturePage extends Adw.Bin {
 
   get canvas(): PixelCanvas {
     return this._canvas
+  }
+
+  private get _paper(): Paper {
+    return this._papers[this._at]
+  }
+
+  private get _strokes(): Strokes {
+    return this._paper.strokes
   }
 
   private _addActions(): void {
@@ -195,6 +249,7 @@ export class PicturePage extends Adw.Bin {
         if (button.get_active()) this._takeTool(tool)
       })
     }
+    signals.connect(this._picture_row, 'chosen', (_r: PictureRow, at: number) => this.goTo(at))
     signals.connect(this._mirror_button, 'toggled', () => canvas.setMirrored(this._mirror_button.get_active()))
     for (const rows of [this._near_colours, this._all_colours]) {
       signals.connect(rows, 'colour-chosen', (_r: ColourRows, colour: Colour) => this._takeColour(colour))
@@ -210,6 +265,51 @@ export class PicturePage extends Adw.Bin {
       [DrawingTool.Fill, this._fill_button],
       [DrawingTool.Pick, this._pick_button],
     ]
+  }
+
+  // ── several pictures ──────────────────────────────────────
+
+  private _fillRow(names: readonly string[]): void {
+    const isOne = names.length < 2
+    this._picture_row.set_visible(!isOne)
+    this._low_title.set_visible(isOne)
+    if (isOne) return
+    this._picture_row.setNames(names)
+    this._papers.forEach(({ strokes, below }, at) => {
+      this._picture_row.setPicture(at, strokes.picture, below)
+    })
+  }
+
+  /** Put another of the pictures on the page. */
+  goTo(at: number): void {
+    if (at === this._at || !this._papers[at]) return
+    // A stroke belongs to the picture it began on.
+    this._end()
+    this._at = at
+    this._picture_row.setActive(at)
+    this._showPaper()
+  }
+
+  private _goBy(step: number): boolean {
+    const at = this._at + step
+    if (!this._papers[at]) return false
+    this.goTo(at)
+    this._canvas.announce(this._picture_row.nameAt(at), Gtk.AccessibleAnnouncementPriority.MEDIUM)
+    return true
+  }
+
+  private _showPaper(): void {
+    const { below, hint } = this._paper
+    this._canvas.setBelow(below)
+    this._in_game.setBelow(below)
+    this._hint.set_label(hint ?? '')
+    this._hint.set_visible(!!hint)
+    this._showPicture()
+  }
+
+  private _dropHint(): void {
+    this._paper.hint = null
+    this._hint.set_visible(false)
   }
 
   // ── drawing ───────────────────────────────────────────────
@@ -237,7 +337,7 @@ export class PicturePage extends Adw.Bin {
   private _reach(from: Place, to: Place): void {
     const places = placesReached(this._tool, this.picture, { from, to }, this._mirror_button.get_active())
     this._strokes.paint(places, this._tool === DrawingTool.Eraser ? null : this._colour)
-    this._hint.set_visible(false)
+    this._dropHint()
     this._showPicture()
   }
 
@@ -253,14 +353,14 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _clear(): void {
-    const { width, height } = this.picture
-    this._afterStep(this._strokes.put({ data: new Uint8Array(width * height * 4), width, height }))
+    this._afterStep(this._strokes.put(emptyPicture(this.picture)))
   }
 
   private _afterStep(isDone: boolean): void {
     this._showPicture()
     if (!isDone) return
-    this._hint.set_visible(false)
+    this._dropHint()
+    this._picture_row.setPicture(this._at, this.picture, this._paper.below)
     this.emit('drawn')
   }
 
@@ -405,6 +505,8 @@ export class PicturePage extends Adw.Bin {
     const tool = TOOL_KEYS[name]
     if (tool) this._takeTool(tool)
     else if (name === 'm') this._mirror_button.set_active(!this._mirror_button.get_active())
+    else if (name === 'Page_Up') return this._goBy(-1)
+    else if (name === 'Page_Down') return this._goBy(1)
     else if (name === 'x') this._takeColour(this._colourBefore)
     else if (name === 'comma') this._goShade(-1)
     else if (name === 'period') this._goShade(1)
@@ -432,6 +534,18 @@ export class PicturePage extends Adw.Bin {
     this._takeColour(colour)
     return true
   }
+}
+
+function emptyPicture({ width, height }: Size): Picture {
+  return { data: new Uint8Array(width * height * 4), width, height }
+}
+
+function paperOf({ below = null, start, unfinished }: PaperStart, size: Size): Paper {
+  const beginning = start ?? emptyPicture(size)
+  const strokes = new Strokes(beginning)
+  const isGoingOn = !!unfinished && strokes.put(unfinished)
+  const invitation = start ? null : _('Just start drawing.')
+  return { strokes, start: beginning, below, hint: isGoingOn ? _('This is what you drew last time.') : invitation }
 }
 
 function colourOf({ red, green, blue }: Gdk.RGBA): Colour {
