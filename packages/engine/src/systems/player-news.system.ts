@@ -115,7 +115,7 @@ export class PlayerNewsSystem extends System {
       news ? { text: this.said(playerNewsWords(news, { items: this.items, languages: this.languages })) } : null,
     )
     // Also while no line is up: after a door this ends one that was there for long enough before it.
-    if (clock.show(told, news ? elapsedMs : 0, news?.what === 'things' ? THINGS_LINE_MS : NEWS_LINE_MS))
+    if (clock.show(told, news ? elapsedMs : 0, told.news[0]?.what === 'things' ? THINGS_LINE_MS : NEWS_LINE_MS))
       told.news.shift()
     if (told.news.length === 0 && !news) SessionState.unset(scene, PlayerNewsComponent)
   }
