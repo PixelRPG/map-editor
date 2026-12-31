@@ -150,6 +150,38 @@ export default async () => {
     })
   })
 
+  await describe('AudioService at its end', async () => {
+    await it('is silent at once and says when music that still loads is let go', async () => {
+      await withFakeAudio(async ({ service }) => {
+        const made: LoadingAudio[] = []
+        class LoadingAudio extends EventTarget {
+          networkState = 2
+          readyState = 0
+          src = 'forest'
+          isPaused = false
+          play = async () => {}
+          pause = () => {
+            this.isPaused = true
+          }
+          constructor() {
+            super()
+            made.push(this)
+          }
+        }
+        Object.assign(globalThis, { Audio: LoadingAudio })
+        service.startMusic({ id: 'forest' } as SoundEntry, 1, 0)
+        const [element] = made
+        let isOver = false
+        const ends = service.dispose().then(() => (isOver = true))
+        await new Promise((passed) => setTimeout(passed, 0))
+        expect([element.isPaused, element.src, isOver]).toStrictEqual([true, 'forest', false])
+        element.dispatchEvent(new Event('canplaythrough'))
+        await ends
+        expect(element.src).toBe('')
+      })
+    })
+  })
+
   await describe('soundUrlResolver', async () => {
     await it('puts builtin sounds under the asset root as file URLs', async () => {
       const url = soundUrlResolver('/pkg/engine/', (p) => p)(entry('builtin:chest'))

@@ -297,7 +297,7 @@ export class ProjectLoader {
     this.startupMapLoad = null
     this.elsewhere.endAll()
     this.hostMapData = options?.mapData
-    this.disposeAudio()
+    void this.disposeAudio()
     this.resource = new GameProjectResource(projectPath, {
       preloadAllSpriteSets: options?.preloadAllSpriteSets ?? true,
       preloadAllMaps: options?.preloadAllMaps ?? false,
@@ -488,7 +488,7 @@ export class ProjectLoader {
     this.elsewhere.endAll()
     const left = this.host.excalibur.currentScene
     await this.show(mapId, mapResource, scene, true, () => Object.assign(this, { taken, audio }))
-    audio?.dispose()
+    void audio?.dispose()
     if (left instanceof MapScene) emptyScene(left)
     this.begun++
     // Out of the editor straight into a save: that is where this run began.
@@ -1058,9 +1058,10 @@ export class ProjectLoader {
   }
 
   /** End the sound: tracks stop, decks release, the audio context closes. */
-  disposeAudio(): void {
-    this.audio?.dispose()
+  async disposeAudio(): Promise<void> {
+    const { audio } = this
     this.audio = null
+    await audio?.dispose()
   }
 
   /** The tail of a project load: announce it, then open its startup map. */

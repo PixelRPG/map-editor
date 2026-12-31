@@ -412,9 +412,10 @@ export class Engine {
     this.detachPeerEditFlash = null
     this.stopOptions?.()
     this.stopOptions = null
-    this.loader.disposeAudio()
+    const soundEnds = this.loader.disposeAudio()
     this.excalibur.stop()
     this.setStatus(EngineStatus.READY)
+    await soundEnds
   }
 
   /**
