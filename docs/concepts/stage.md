@@ -29,7 +29,7 @@ Since Excalibur draws with another half of its code than on the screen, the two 
 
 ## A place in letters
 
-`tell` says all that the picture shows, for whoever cannot see it: one letter for each tile, who stands where and what they are, which houses and trees are painted there, where the doors lead, what was put there and is not there at this moment, and which ground nobody gets to on foot now. The signs are in `place-signs.ts`: `@` the hero, `D` a door, `#` a wall, `=` one walks behind something, small letters for grounds and capital ones for people and things.
+`tell` says all that the picture shows, for whoever cannot see it: one letter for each tile, who stands where and what they are, which houses and trees are painted there, where the doors lead, what somebody carries and what lies there because it was dropped, what was put there and is not there at this moment, and which ground nobody gets to on foot now. The signs are in `place-signs.ts`: `@` the hero, `D` a door, `#` a wall, `=` one walks behind something, small letters for grounds and capital ones for people and things.
 
 It is data. How it is put into words is up to who asks. `words` says what else is written on the screen: what the button does now, news, a hint.
 
