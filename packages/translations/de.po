@@ -8603,14 +8603,14 @@ msgstr "Deine Spielfigur gibt %1$s× %2$s ab"
 msgid "Your hero goes through it to another place."
 msgstr "Deine Spielfigur geht hindurch an einen anderen Ort."
 
-msgid "Your hero lifts it and puts it down somewhere else."
-msgstr "Deine Spielfigur hebt es hoch und stellt es woanders wieder ab."
+msgid "Your hero lifts it with the button, and throws it with the next press."
+msgstr "Deine Spielfigur hebt es mit der Taste hoch und wirft es beim nächsten Druck."
 
-msgid "Your hero lifts it with the button and puts it down somewhere else."
-msgstr "Deine Spielfigur hebt es mit der Taste hoch und stellt es woanders wieder ab."
+msgid "Your hero lifts it, carries it and throws it."
+msgstr "Deine Spielfigur hebt es hoch, trägt es und wirft es."
 
-msgid "Your hero lifts things and carries them"
-msgstr "Deine Spielfigur hebt Dinge hoch und trägt sie"
+msgid "Your hero lifts things, carries and throws them"
+msgstr "Deine Spielfigur hebt Dinge hoch, trägt und wirft sie"
 
 msgid "Your hero opens it and finds something inside."
 msgstr "Deine Spielfigur öffnet sie und findet etwas darin."

@@ -25,6 +25,7 @@ export const ACTION_WORDS = {
   take: { en: 'Take', de: 'Nehmen' },
   look: { en: 'Look', de: 'Ansehen' },
   lift: { en: 'Lift', de: 'Hochheben' },
+  throw: { en: 'Throw', de: 'Werfen' },
   putDown: { en: 'Put down', de: 'Abstellen' },
 } as const satisfies Record<string, LocalizedText>
 

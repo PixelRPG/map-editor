@@ -55,35 +55,7 @@ export function placeFor(
   from: SetDownFrom,
   { reach = SET_DOWN_REACH, keepsOff = [] }: SetDownWish = {},
 ): TileCoord | null {
-  const things = scene.world.queryManager
-    .createQuery([TileTransformComponent])
-    .entities.filter((one) => one !== thing && one.isActive)
-  const at = new Map<string, Entity[]>()
-  for (const one of things) {
-    const name = nameOf(one.get(TileTransformComponent))
-    at.set(name, [...(at.get(name) ?? []), one])
-  }
-  const taken = new Set(keepsOff.map(nameOf))
-  for (const hero of heroesIn(scene)) {
-    const carries = hero.get(CarriesComponent)
-    if (carries && carries.thing !== thing) taken.add(nameOf(carries.place))
-  }
-  const world = SessionState.get(scene, GameSaveStateComponent)?.world
-  const id = thing.get(PlacementIdComponent)?.id
-  const isFree = (tile: TileCoord): boolean =>
-    !taken.has(nameOf(tile)) &&
-    isDryGround(map, tile) &&
-    !(at.get(nameOf(tile)) ?? []).some(needsItsTile) &&
-    !isHeroOn(scene, tile, []) &&
-    !isSpokenFor(map.mapData, tile, id, world)
-  const isPassable = (tile: TileCoord): boolean => {
-    const there = at.get(nameOf(tile)) ?? []
-    if (there.some((one) => one.has(TeleportComponent))) return false
-    // It can be carried away, so it is no wall.
-    if (there.some((one) => one.has(CarriableComponent))) return true
-    return isDryGround(map, tile) && !there.some((one) => one.has(CollisionComponent))
-  }
-
+  const { isFree, isPassable } = groundFor(scene, map, thing, keepsOff)
   const seen = new Set([nameOf(from)])
   let edge: TileCoord[] = [from]
   for (let steps = 0; steps < reach && edge.length > 0; steps++) {
@@ -100,6 +72,52 @@ export function placeFor(
     edge = next
   }
   return null
+}
+
+/** What the tiles are for something that is carried. */
+export interface GroundFor {
+  /** It can be put there, and be lifted again. */
+  readonly isFree: (tile: TileCoord) => boolean
+  /** One gets past there on foot, if need be by carrying something else away. */
+  readonly isPassable: (tile: TileCoord) => boolean
+  /** Nothing stops it there in the air: ground one can walk on, with nobody and nothing on it but heroes. */
+  readonly isOpen: (tile: TileCoord) => boolean
+}
+
+/** Asked once for each place that is looked for: it holds for one moment only. */
+export function groundFor(
+  scene: Scene,
+  map: MapResource,
+  thing: Entity,
+  keepsOff: readonly TileCoord[] = [],
+): GroundFor {
+  const things = scene.world.queryManager
+    .createQuery([TileTransformComponent])
+    .entities.filter((one) => one !== thing && one.isActive)
+  const at = new Map<string, Entity[]>()
+  for (const one of things) {
+    const name = nameOf(one.get(TileTransformComponent))
+    at.set(name, [...(at.get(name) ?? []), one])
+  }
+  const taken = new Set(keepsOff.map(nameOf))
+  for (const hero of heroesIn(scene)) {
+    const carries = hero.get(CarriesComponent)
+    if (carries && carries.thing !== thing) taken.add(nameOf(carries.place))
+  }
+  const world = SessionState.get(scene, GameSaveStateComponent)?.world
+  const id = thing.get(PlacementIdComponent)?.id
+  const isOpen = (tile: TileCoord): boolean =>
+    isDryGround(map, tile) && !(at.get(nameOf(tile)) ?? []).some(needsItsTile)
+  const isFree = (tile: TileCoord): boolean =>
+    !taken.has(nameOf(tile)) && isOpen(tile) && !isHeroOn(scene, tile, []) && !isSpokenFor(map.mapData, tile, id, world)
+  const isPassable = (tile: TileCoord): boolean => {
+    const there = at.get(nameOf(tile)) ?? []
+    if (there.some((one) => one.has(TeleportComponent))) return false
+    // It can be carried away, so it is no wall.
+    if (there.some((one) => one.has(CarriableComponent))) return true
+    return isDryGround(map, tile) && !there.some((one) => one.has(CollisionComponent))
+  }
+  return { isFree, isPassable, isOpen }
 }
 
 /** Whether `thing` cannot share its tile: it is solid, walks, can be taken, or does something. */

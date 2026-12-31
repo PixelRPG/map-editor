@@ -213,7 +213,8 @@ export class ActionPromptSystem extends System {
       if (word) return { word, thing }
     }
     // Where there is no room for it the button does nothing, and says nothing.
-    const word = carries?.isInReach ? this.phrase(ACTION_WORDS.putDown, player) : null
+    const does = carries?.canBeThrown ? ACTION_WORDS.throw : carries?.isInReach ? ACTION_WORDS.putDown : null
+    const word = does && this.phrase(does, player)
     return carries && word ? { word, thing: carries.thing } : null
   }
 

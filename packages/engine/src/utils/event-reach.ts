@@ -91,6 +91,7 @@ export const REACH = {
   [EngineEvent.WORDS_MISSING]: 'map',
   [EngineEvent.ITEM_MISSING]: 'map',
   [EngineEvent.THING_REMOVED]: 'map',
+  [EngineEvent.THING_THROWN]: 'map',
   [EngineEvent.WAY_OPENED]: 'map',
   [EngineEvent.SHOW_TEXT_REQUESTED]: 'map',
   [EngineEvent.TEXT_READ]: 'map',

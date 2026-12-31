@@ -186,14 +186,16 @@ export class LedScene {
 
   private putOver(hero: Actor, thing: Actor | null, { tileX, tileY, carries }: Place): void {
     const before = hero.get(CarriesComponent)
-    const isInReach = carries?.isInReach ?? false
-    if (before ? before.thing === thing && before.isInReach === isInReach : !thing) return
+    const { isInReach = false, canBeThrown = false } = carries ?? {}
+    const isSame = before?.isInReach === isInReach && before.canBeThrown === canBeThrown
+    if (before ? before.thing === thing && isSame : !thing) return
     // Another one each time: whoever shows the word at the button hears of that.
     hero.removeComponent(CarriesComponent, true)
     if (!thing) return
     // Where it would go only the leader works out.
     const now = new CarriesComponent(thing, thing.get(TileTransformComponent)?.layerId ?? '', { tileX, tileY })
     now.isInReach = isInReach
+    now.canBeThrown = canBeThrown
     thing.removeComponent(TileTransformComponent, true)
     hero.addComponent(now)
   }
