@@ -748,10 +748,13 @@ for the figure is that sheet; without one it stays its small picture. Heroes onl
 
 **Drawing them.** A tap on a figure in the form of the item opens [the drawing page](drawing-page.md) with that figure faintly
 below, from the front, the side and the back (`services/draw-clothes.ts`, `clothes-drawing.ts`); what it wears already is there to
-go on with. "Done" puts the three into a sheet of their own, always a new one: the form can still be cancelled, somebody else may
-wear the one before, and an Undo has to find it. When the form closes, a sheet that was drawn in it and that nothing uses goes
+go on with. The first ones become a sheet of their own when somebody presses "Done". From then on one draws on that sheet itself:
+each stroke is in the game at once, also when the form is cancelled later, and its Undo lasts as long as the game is open. When
+another figure or another item wears the same sheet the page asks "Everywhere" or "Only here", and "only here" is a new sheet; so is
+a sheet from elsewhere in which two sides share a picture or one is a mirror (`sidesInPlace`). When the form closes, a sheet that was drawn in it and that nothing uses goes
 again (`drawn-in-form.ts`); what the form held last can be brought back for a month, for somebody may have closed it by mistake. A
-sheet the item had before stays in the game and can be chosen again. When all three are wiped the item goes without. One cannot
+sheet the item had before stays in the game and can be chosen again. When all three are wiped the item goes without, and the empty
+sheet goes with the form unless something still names it. One cannot
 draw on clothes with steps of their own, for those would be lost, nor for a figure larger than 64 px.
 
 `ItemDefinition.look.isHidden` takes one item out, at rest and in the swing ("Seen in the hand", "Seen on the head" or "Seen when somebody wears it" in the item dialog): a

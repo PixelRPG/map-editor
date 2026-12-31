@@ -567,6 +567,13 @@ msgid_plural "%d tiles stay. Somebody changed them since."
 msgstr[0] "%d Kachel bleibt so. Jemand hat sie inzwischen geändert."
 msgstr[1] "%d Kacheln bleiben so. Jemand hat sie inzwischen geändert."
 
+#. Translators: how often a picture is seen on the maps, behind "On 2 maps".
+#, javascript-format
+msgid "%d time"
+msgid_plural "%d times"
+msgstr[0] "%d-mal"
+msgstr[1] "%d-mal"
+
 #, javascript-format
 msgid "%d up"
 msgstr "%d nach oben"
@@ -2562,6 +2569,12 @@ msgstr "Karten zeichnen, Spielfiguren und Türen hinzufügen, auf Spielen drück
 msgid "Draw on both sides at once"
 msgstr "Auf beiden Seiten zugleich malen"
 
+msgid "Draw on it"
+msgstr "Weitermalen"
+
+msgid "Draw on this picture"
+msgstr "An diesem Bild weitermalen"
+
 msgid "Draw one, or bring one of your own."
 msgstr "Male eines, oder nimm ein eigenes."
 
@@ -2707,6 +2720,10 @@ msgstr "Alles"
 
 msgid "Everything a game needs is here."
 msgstr "Hier ist alles, was ein Spiel braucht."
+
+#. Translators: a picture is changed in all places of the game that show it.
+msgid "Everywhere"
+msgstr "Überall"
 
 msgid "Everywhere in the game"
 msgstr "Überall im Spiel"
@@ -2889,6 +2906,20 @@ msgstr "Folgt der Spielfigur"
 
 msgid "Food meal"
 msgstr "Essen Mahlzeit Speise"
+
+#. Translators: a picture is what this many items of the game look like.
+#, javascript-format
+msgid "For %d item"
+msgid_plural "For %d items"
+msgstr[0] "Für %d Gegenstand"
+msgstr[1] "Für %d Gegenstände"
+
+#. One on a map is counted there.
+#, javascript-format
+msgid "For %d thing"
+msgid_plural "For %d things"
+msgstr[0] "Für %d Ding"
+msgstr[1] "Für %d Dinge"
 
 msgid "For every tile of this brush"
 msgstr "Für jede Kachel dieses Pinsels"
@@ -4704,6 +4735,9 @@ msgstr "Noch nicht fertig"
 msgid "Not here right now. The place is still kept."
 msgstr "Gerade nicht da. Der Platz bleibt noch frei."
 
+msgid "Not in use yet"
+msgstr "Noch nicht benutzt"
+
 msgid "Not now"
 msgstr "Jetzt nicht"
 
@@ -4959,6 +4993,13 @@ msgstr "Auf %1$s. Dafür braucht es %2$s, und dein Spiel ist für %3$s."
 msgid "On %1$s. “%2$s” can send them away before that, and nobody else gives it."
 msgstr "Auf %1$s. „%2$s“ kann die Figur vorher wegschicken, und sonst gibt es niemand her."
 
+#. Translators: where a picture is seen in the game. Often followed by how many times: "On 2 maps, 38 times".
+#, javascript-format
+msgid "On %d map"
+msgid_plural "On %d maps"
+msgstr[0] "Auf %d Karte"
+msgstr[1] "Auf %d Karten"
+
 #, javascript-format
 msgid "On %s"
 msgstr "Auf %s"
@@ -5133,6 +5174,10 @@ msgstr "Nur zum Ausprobieren. Sie sind weg, wenn der Testlauf endet."
 #. Translators: below a step such as "Give an item": who of those who play gets it.
 msgid "Only for whoever set this off."
 msgstr "Nur für die Figur, die das ausgelöst hat."
+
+#. Translators: a picture is changed only in the one place somebody came from.
+msgid "Only here"
+msgstr "Nur hier"
 
 msgid "Only if …"
 msgstr "Nur wenn …"
@@ -6094,6 +6139,11 @@ msgstr "So sieht man es an den Figuren"
 
 msgid "Seen on the head"
 msgstr "Auf dem Kopf zu sehen"
+
+#. Translators: who wears the clothes one is about to change: "Seen on: Child, Robin".
+#, javascript-format
+msgid "Seen on: %s"
+msgstr "Zu sehen an: %s"
 
 msgid "Seen when somebody wears it"
 msgstr "Man sieht es, wenn es jemand trägt"
@@ -8390,6 +8440,9 @@ msgstr "Wo auf der Karte"
 
 msgid "Where should it go?"
 msgstr "Wo soll es hin?"
+
+msgid "Where should it look different?"
+msgstr "Wo soll es anders werden?"
 
 msgid "Where to?"
 msgstr "Wohin?"

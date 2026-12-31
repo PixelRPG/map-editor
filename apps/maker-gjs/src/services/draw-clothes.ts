@@ -1,11 +1,32 @@
 import type Gtk from '@girs/gtk-4.0'
-import type { Picture } from '@pixelrpg/drawing'
-import { loadPictureSheet, pixelsOf, pngOf, textureOf } from '@pixelrpg/gjs'
+import { isClear, type Picture } from '@pixelrpg/drawing'
+import type { WornSheet } from '@pixelrpg/engine'
+import {
+  askWhere,
+  loadPictureSheet,
+  pixelsOf,
+  pngOf,
+  presentPictureDialog,
+  textureOf,
+  Where,
+  type WhereQuestion,
+} from '@pixelrpg/gjs'
 import { gettext as _, pgettext } from 'gettext'
 
-import type { Wearer } from './clothes.ts'
-import { canDrawClothes, CLOTHES_SIDES, clothesSheet, sidesAfter, standingCell } from './clothes-drawing.ts'
+import { type ClothesUse, clothesUse, type Wearer, wardrobeOf } from './clothes.ts'
+import {
+  canDrawClothes,
+  CLOTHES_SIDES,
+  clothesSheet,
+  rolesOfSides,
+  sidesAfter,
+  sidesInPlace,
+  standingCell,
+} from './clothes-drawing.ts'
+import { following, inGame } from './draw-on-picture.ts'
 import { drawPicture } from './draw-picture.ts'
+import { drawingAround } from './drawing-around.ts'
+import { useWords } from './picture-use-words.ts'
 import type { ProjectStore } from './project-store.ts'
 
 const SHEET_ID = 'own-clothes'
@@ -19,7 +40,15 @@ export interface ClothesWish {
   readonly wearer: Pick<Wearer, 'figure' | 'name'>
   /** The sheet to go on with. */
   readonly spriteSetId: string | null
+  /** What the item wears in the form now, on every figure. */
+  readonly sheets: readonly WornSheet[]
 }
+
+/**
+ * They are done. `spriteSetId`: what the figure wears now, `null` when everything was wiped. `loose`: a sheet
+ * that is worth nothing unless the item is saved with it.
+ */
+export type OnClothesDrawn = (spriteSetId: string | null, loose: string | null) => void
 
 /** The names of the sides, in the order in which they are drawn. */
 const sideNames = (): string[] => [
@@ -32,16 +61,18 @@ const sideNames = (): string[] => [
 ]
 
 /**
- * Let somebody draw clothes for a figure, which lies faintly below from three sides. `onDrawn` gets the
- * sheet, or `null` when everything was wiped. It is a new one each time: the form can still be
- * cancelled, somebody else may wear the one before, and an Undo has to find it.
+ * Let somebody draw clothes for a figure, which lies faintly below from three sides. Clothes that
+ * are there are drawn on where they are, each stroke at once and with an Undo that lasts. A new sheet is
+ * made for the first ones, for a figure that shall look different from the others who wear them, and for
+ * a sheet in which not every side has a place of its own.
  */
 export async function drawClothes(
   store: ProjectStore,
   parent: Gtk.Widget,
-  { itemId, itemName, wearer, spriteSetId }: ClothesWish,
-  onDrawn: (spriteSetId: string | null) => void,
+  wish: ClothesWish,
+  onDrawn: OnClothesDrawn,
 ): Promise<void> {
+  const { itemId, itemName, wearer, spriteSetId } = wish
   const { resource } = store
   const [figure, clothes] = await Promise.all(
     [wearer.figure, spriteSetId].map((id) => (id ? sheetWithPixels(store, id) : null)),
@@ -50,25 +81,117 @@ export async function drawClothes(
   const seen = (sheet: typeof figure | null) =>
     CLOTHES_SIDES.map((side) => (sheet ? standingCell(sheet.data, sheet.image, side) : undefined))
   const [below, before] = [seen(figure), seen(clothes)]
+  if (spriteSetId && clothes) {
+    const use = clothesUse(spriteSetId, wish, store.items())
+    const places = sidesInPlace(clothes.data)
+    const note = use.isShared ? whoWears(store, use) : null
+    const at = before.findIndex(Boolean)
+    const where =
+      places && note && before[at]
+        ? await whereOf(store, parent, { picture: before[at], below: below[at], note })
+        : Where.Everywhere
+    if (!where || store.resource !== resource || !parent.get_root()) return
+    if (places && where === Where.Everywhere) {
+      await drawOnClothes(store, parent, { spriteSetId, places, below, name: wearer.name, note }, onDrawn)
+      return
+    }
+  }
   let isWiped = false
-  await drawPicture(store, parent, (place) => onDrawn(isWiped ? null : place.spriteSetId), {
-    id: `${itemId}/${wearer.figure}`,
-    name: wearer.name,
-    size: { width: figure.data.spriteWidth, height: figure.data.spriteHeight },
-    pictures: sideNames().map((name, i) => ({ name, below: below[i], start: before[i] })),
-    async keep(pictures) {
-      const sides = sidesAfter(pictures, before)
-      isWiped = !sides
-      // Nothing to see any more: the item goes without, and nothing new is stored.
-      if (!sides) return { spriteSetId: spriteSetId ?? wearer.figure, spriteId: 0 }
-      // Translators: the name of a picture of clothes: the item, and in brackets who it was drawn for. "Hat (Child)".
-      const name = _('%s (%s)')
-        .replace('%s', () => itemName || _('Clothes'))
-        .replace('%s', () => wearer.name)
-      const { data, image } = clothesSheet(sides, { id: SHEET_ID, name, figure: figure.data })
-      const png = pngOf(textureOf(image))
-      const added = png && (await store.importSpriteSet({ sourcePath: '', image: png, data }, { isShown: true }))
-      return added ? { spriteSetId: added.id, spriteId: 0 } : null
+  await drawPicture(
+    store,
+    parent,
+    (place) => (isWiped ? onDrawn(null, null) : onDrawn(place.spriteSetId, place.spriteSetId)),
+    {
+      id: `${itemId}/${wearer.figure}`,
+      name: wearer.name,
+      size: { width: figure.data.spriteWidth, height: figure.data.spriteHeight },
+      pictures: sideNames().map((name, i) => ({ name, below: below[i], start: before[i] })),
+      async keep(pictures) {
+        const sides = sidesAfter(pictures, before)
+        isWiped = !sides
+        // Nothing to see any more: the item goes without, and nothing new is stored.
+        if (!sides) return { spriteSetId: spriteSetId ?? wearer.figure, spriteId: 0 }
+        // Translators: the name of a picture of clothes: the item, and in brackets who it was drawn for. "Hat (Child)".
+        const name = _('%s (%s)')
+          .replace('%s', () => itemName || _('Clothes'))
+          .replace('%s', () => wearer.name)
+        const { data, image } = clothesSheet(sides, { id: SHEET_ID, name, figure: figure.data })
+        const png = pngOf(textureOf(image))
+        const added = png && (await store.importSpriteSet({ sourcePath: '', image: png, data }, { isShown: true }))
+        return added ? { spriteSetId: added.id, spriteId: 0 } : null
+      },
+    },
+  )
+}
+
+async function whereOf(
+  store: ProjectStore,
+  parent: Gtk.Widget,
+  question: Omit<WhereQuestion, 'ground'>,
+): Promise<Where | null> {
+  const { around } = await drawingAround(store)
+  return parent.get_root() ? askWhere(parent, { ...question, ground: around.ground }) : null
+}
+
+/** Who looks different with these clothes, in one line. */
+function whoWears({ resource }: ProjectStore, { items, figures }: ClothesUse): string {
+  const { wearers } = wardrobeOf(resource ?? { data: null, spriteSets: new Map() })
+  const names = wearers.filter(({ figure }) => figures.includes(figure)).map(({ name }) => name)
+  return [
+    ...(items > 1 ? [useWords({ maps: 0, times: 0, things: 0, items })] : []),
+    // Translators: who wears the clothes one is about to change: "Seen on: Child, Robin".
+    ...(names.length > 1 ? [_('Seen on: %s').replace('%s', () => names.join(', '))] : []),
+  ].join(' · ')
+}
+
+interface ClothesThere {
+  readonly spriteSetId: string
+  /** The picture of each side. */
+  readonly places: readonly number[]
+  readonly below: ReadonlyArray<Picture | undefined>
+  readonly name: string
+  readonly note: string | null
+}
+
+/** The page on clothes the game has. */
+async function drawOnClothes(
+  store: ProjectStore,
+  parent: Gtk.Widget,
+  { spriteSetId, places, below, name, note }: ClothesThere,
+  onDrawn: OnClothesDrawn,
+): Promise<void> {
+  const { resource, pictures } = store
+  const { ramps, around } = await drawingAround(store)
+  const sides = places.map((spriteId) => ({ spriteSetId, spriteId }))
+  const now = () => sides.map((side) => pictures.read(side))
+  const [start] = now()
+  if (!start || store.resource !== resource || !parent.get_root()) return
+  presentPictureDialog(parent, {
+    size: start,
+    name,
+    note: note ?? undefined,
+    papers: now().map((picture, at) => ({
+      name: sideNames()[at],
+      below: below[at],
+      // An empty side invites to draw, like a new one.
+      start: picture && !isClear(picture) ? picture : null,
+      inGame: inGame(store, sides[at]),
+    })),
+    ramps,
+    around,
+    follow: following(store, spriteSetId),
+    async onDone() {
+      if (store.resource !== resource) return true
+      const isDrawn = now().map((picture) => !!picture && !isClear(picture))
+      store.sheets.mutateSpriteSetData(spriteSetId, (data) => {
+        const roles = data.characterAnimations ?? []
+        const missing = rolesOfSides(places, isDrawn).filter(({ id }) => !roles.some((role) => role.id === id))
+        if (missing.length === 0) return false
+        data.characterAnimations = [...roles, ...missing]
+      })
+      if (isDrawn.some(Boolean)) onDrawn(spriteSetId, null)
+      else onDrawn(null, spriteSetId)
+      return true
     },
   })
 }

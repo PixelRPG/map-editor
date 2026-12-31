@@ -281,7 +281,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** What a new layer's id has to carry, so that it is not a friend's (`ProjectStore.idMark`). */
   idMark: () => string | undefined = () => undefined
   /** What the "Picture" row of a placed thing can do beyond the project's own pictures. */
-  pictureOptions: Pick<ComponentRefOptions, 'importPicture' | 'drawPicture' | 'mapPicture'> | null = null
+  pictureOptions: Pick<ComponentRefOptions, 'importPicture' | 'drawPicture' | 'drawOnPicture' | 'mapPicture'> | null =
+    null
   /** The sound bank and the preview / import hooks the sound pickers use. */
   soundOptions:
     | (() => Pick<ComponentRefOptions, 'sounds' | 'previewSound' | 'stopSound' | 'importSound' | 'recordSound'>)

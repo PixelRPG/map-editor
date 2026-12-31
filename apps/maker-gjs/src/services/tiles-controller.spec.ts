@@ -48,6 +48,7 @@ function controller() {
     reportBridges: () => {},
     reportWalls: (count, now) => walls.push([count, now]),
     reportPiece: () => {},
+    drawOn: () => {},
   })
   return {
     mapsChanged: (event: object) => heard.get('maps-changed')?.(event),

@@ -21,6 +21,8 @@ export interface PictureRowOptions {
   isFor?(): PictureFor
   /** For something in a bag: the pictures begin with a row of what one can carry. */
   readonly isCarried?: boolean
+  /** Whether what it is for has that picture in the game already; left out where a pick is stored at once. */
+  isStored?(picture: Picture): boolean
   /** Full view also names the sprite's number. */
   readonly fullView: boolean
   onPick(pick: Picture, sheet: GdkSpriteSetResource): void
@@ -40,12 +42,22 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
   const preview = new Gtk.Image({ pixelSize: PREVIEW_PX, valign: Gtk.Align.CENTER })
   const row = new Adw.ActionRow({ title: _('Picture'), activatable: true, useMarkup: false, subtitleLines: 0 })
   row.add_prefix(preview)
+  const pencil = new Gtk.Button({
+    iconName: 'pencil-symbolic',
+    tooltipText: _('Draw on this picture'),
+    valign: Gtk.Align.CENTER,
+    visible: false,
+    cssClasses: ['flat'],
+  })
+  row.add_suffix(pencil)
   row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
 
   const setId = () => {
     const id = data[options.setKey]
     return typeof id === 'string' ? id : ''
   }
+
+  let shownPicture: Picture | null = null
 
   const draw = async () => {
     const shown = data
@@ -63,6 +75,9 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
     if (!note && id && !listed) row.set_subtitle(name ?? _('Missing pictures: %s').replace('%s', id))
     const spriteId = sheet ? shownSpriteId(data, sheet.data) : 0
     const sprite = sheet?.getSprite(spriteId)
+    const { drawOnPicture } = options.refOptions()
+    pencil.set_visible(!!sheet && !!sprite && !!drawOnPicture?.fits(sheet.data))
+    shownPicture = sprite ? { spriteSetId: id, spriteId } : null
     if (sprite) preview.set_from_paintable(sprite.createPaintable({ keepAspectRatio: true }))
     else if (comes) preview.set_from_paintable(comes)
     else preview.set_from_icon_name('image-x-generic-symbolic')
@@ -72,8 +87,16 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
     }
   }
 
+  const drawOn = (parent: Gtk.Widget, picture: Picture) => {
+    const place = { isStored: options.isStored?.(picture) ?? true, onCopied: options.onPick }
+    options.refOptions().drawOnPicture?.open(parent, picture, { place, onClosed: () => void draw() })
+  }
+  signalsOf(row).connect(pencil, 'clicked', () => {
+    if (shownPicture) drawOn(row, shownPicture)
+  })
   signalsOf(row).connect(row, 'activated', () => {
     const refOptions = options.refOptions()
+    const { drawOnPicture } = refOptions
     void presentPicturePicker(row, {
       sets: refOptions.appearances ?? refOptions.spriteSets ?? [],
       load: (id) => refOptions.pictureSheet?.(id) ?? Promise.resolve(null),
@@ -83,6 +106,10 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
       isCarried: options.isCarried,
       importPicture: refOptions.importPicture,
       drawPicture: refOptions.drawPicture,
+      drawOnPicture: drawOnPicture && {
+        fits: (sheet) => drawOnPicture.fits(sheet),
+        open: (parent, picture) => drawOn(parent, picture),
+      },
       onPick: options.onPick,
     })
   })

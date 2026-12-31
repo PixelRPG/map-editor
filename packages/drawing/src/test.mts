@@ -22,6 +22,7 @@ import pixelHistorySuite from './pixel-history.spec.js'
 import placesSuite from './places.spec.js'
 import rulersSuite from './rulers.spec.js'
 import shapeWordsSuite from './shape-words.spec.js'
+import strokesInGameSuite from './strokes-in-game.spec.js'
 import strokesSuite from './strokes.spec.js'
 import turnsSuite from './turns.spec.js'
 import walkSuite from './walk.spec.js'
@@ -47,6 +48,7 @@ run({
   placesSuite,
   rulersSuite,
   shapeWordsSuite,
+  strokesInGameSuite,
   strokesSuite,
   turnsSuite,
   walkSuite,

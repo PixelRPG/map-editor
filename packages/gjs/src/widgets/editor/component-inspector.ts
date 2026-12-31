@@ -20,6 +20,7 @@ import {
   nameText,
   type SoundKind,
   speakerChosen,
+  type SpriteSetData,
   type TextLanguages,
   type MapBounds,
 } from '@pixelrpg/engine'
@@ -121,6 +122,21 @@ export interface LockAsk {
 }
 
 /** Project-scoped options injected by the host for the `*-ref` field pickers. */
+/** The way to the drawing page for a picture that is there. */
+export interface DrawingOn {
+  /** Whether the pictures of the sheet can be drawn on. */
+  fits(sheet: SpriteSetData): boolean
+  /** `place` is what the person came from. Without one the picture changes everywhere, and nobody is asked. */
+  open(parent: Gtk.Widget, picture: Picture, from: { readonly place?: DrawnPlace; onClosed(): void }): void
+}
+
+/** One thing that shows a picture, and can get a picture of its own instead. */
+export interface DrawnPlace {
+  /** It has the picture in the game already, not only in a form that is still open. */
+  readonly isStored: boolean
+  onCopied(picture: Picture, sheet: GdkSpriteSetResource): void
+}
+
 export interface ComponentRefOptions {
   maps?: ReadonlyArray<{ value: string; label: string }>
   appearances?: ReadonlyArray<{ value: string; label: string }>
@@ -135,6 +151,8 @@ export interface ComponentRefOptions {
   importPicture?: (parent: Gtk.Widget, onImported: (pick: Picture, sheet: GdkSpriteSetResource) => void) => void
   /** Let the person draw a picture; like {@link importPicture}. */
   drawPicture?: (parent: Gtk.Widget, onDrawn: (pick: Picture, sheet: GdkSpriteSetResource) => void) => void
+  /** Draw on a picture the project has. */
+  drawOnPicture?: DrawingOn
   /** How large those pictures stand in the game, for the row below it. */
   pictureSizes?: PictureSizes
   /** The project's languages; with 2+ every text row offers a language switch. */

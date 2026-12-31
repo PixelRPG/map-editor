@@ -58,6 +58,15 @@ export function drawingOf(picture: Picture, colours: Colours = {}): Drawing {
   return { rows, colours: legend }
 }
 
+/** Whether nothing is drawn at all. */
+export function isClear(picture: Picture): boolean {
+  const { width, height } = picture
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) if (colourAt(picture, x, y) !== null) return false
+  }
+  return true
+}
+
 /** The colour of a pixel, `null` where nothing is drawn, whatever colour hides there. */
 export function colourAt({ data, width, stride = width * 4 }: Picture, x: number, y: number): Colour | null {
   const at = y * stride + x * 4

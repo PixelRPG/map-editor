@@ -125,7 +125,7 @@ export async function pictureOfItem() {
   settle()
   const rows = all(form.dialog).filter((w): w is Adw.ActionRow => w instanceof Adw.ActionRow)
   const row = rows.find((r) => r.title === 'Picture')
-  const takeAway = row && all(row).find((w): w is Gtk.Button => w instanceof Gtk.Button)
+  const takeAway = row && all(row).find((w): w is Gtk.Button => (w as Gtk.Button).iconName === 'user-trash-symbolic')
   if (!row || !takeAway) throw new Error('item form without its picture row')
   const now = () => ({
     says: row.subtitle,

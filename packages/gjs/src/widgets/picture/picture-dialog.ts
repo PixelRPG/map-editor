@@ -12,6 +12,8 @@ const DIALOG_HEIGHT = 900
 export interface PictureDialogOptions extends PicturePageStart {
   /** The picture at this place after each stroke, `null` while it is as it was at the beginning. */
   onDrawn?(at: number, picture: Picture | null): void
+  /** Tells whenever somebody else drew on a picture that is in the game, until the answer is called. */
+  follow?(changed: () => void): () => void
   /** Finished; `null` for each that is as it was at the beginning. The page stays open when this answers `false`. */
   onDone(pictures: ReadonlyArray<Picture | null>): Promise<boolean>
 }
@@ -45,6 +47,8 @@ export function presentPictureDialog(parent: Gtk.Widget, options: PictureDialogO
   signalsOf(page).connect(page, 'drawn', () => options.onDrawn?.(page.at, page.changedPictures[page.at]))
   signalsOf(page).connect(page, 'done', () => void leave())
   signalsOf(dialog).connect(dialog, 'close-attempt', () => void leave())
+  const stop = options.follow?.(() => page.readAgain())
+  if (stop) signalsOf(dialog).onEnd(stop)
   dialog.set_focus(page.canvas)
   dialog.present(parent)
   return dialog

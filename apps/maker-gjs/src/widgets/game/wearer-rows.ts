@@ -21,7 +21,7 @@ export interface WearerRowsOptions {
   readonly wardrobe: () => Wardrobe
   readonly refOptions: () => Pick<ComponentRefOptions, 'pictureSheet'>
   onChange(sheets: readonly WornSheet[]): void
-  /** Let the person draw it for `wearer`, going on with `spriteSetId`; `onDrawn` gets the new sheet, `null` for none. */
+  /** Let the person draw it for `wearer`, going on with `spriteSetId`; `onDrawn` gets the sheet they wear then, `null` for none. */
   draw(wearer: Wearer, spriteSetId: string | null, onDrawn: (spriteSetId: string | null) => void): void
 }
 
@@ -59,6 +59,12 @@ export function wearerRows({ wardrobe, refOptions, onChange, draw }: WearerRowsO
     rowOf.get(figure)?.grab_focus()
   }
 
+  /** The sheet can be the one before, with other pixels. */
+  const redrawn = (figure: string, spriteSetId: string | null): void => {
+    shown = ''
+    wear(figure, spriteSetId)
+  }
+
   const choose = ({ figure, name }: Wearer): void => {
     const group = new Adw.PreferencesGroup({ title: name })
     const title = _('Choose a picture')
@@ -82,7 +88,7 @@ export function wearerRows({ wardrobe, refOptions, onChange, draw }: WearerRowsO
 
   const ownRow = (line: WearerLine): Gtk.Widget => {
     const { figure, name, spriteSetId, canDraw, canChoose } = line
-    const press = canDraw ? () => draw(line, spriteSetId, (id) => wear(figure, id)) : () => choose(line)
+    const press = canDraw ? () => draw(line, spriteSetId, (id) => redrawn(figure, id)) : () => choose(line)
     const row = new Adw.ActionRow({ title: name, useMarkup: false, activatable: canDraw || canChoose })
     rowOf.set(figure, row)
     row.add_prefix(views(figure, spriteSetId, VIEW_PX))

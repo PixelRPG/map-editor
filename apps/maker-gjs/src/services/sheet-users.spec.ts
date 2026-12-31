@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { GameProjectData, MapData } from '@pixelrpg/engine'
 
-import { countMapsBySheet, isUsed, sheetUsers } from './sheet-users.ts'
+import { countMapsBySheet, isUsed, pictureUse, sheetUsers } from './sheet-users.ts'
 
 const visual = (spriteSetId: string) => ({ type: 'visual', spriteSetId, spriteId: 0 })
 const map = (id: string, rest: object = {}) =>
@@ -70,6 +70,48 @@ export default async () => {
 
     await it('is nobody for a sheet a map only lists', async () => {
       expect(isUsed(sheetUsers('art', { entityLibrary: [], items: [] }, [map('Cave')]))).toBe(false)
+    })
+  })
+
+  await describe('where one picture is seen', async () => {
+    const PICTURE = { spriteSetId: 'art', spriteId: 0 }
+    const on = (...placements: object[]) => ({
+      objectPlacements: placements.map((one, i) => ({ id: `p${i}`, ...one })),
+    })
+
+    await it('counts it on the ground, and every thing as it looks on its map', async () => {
+      const maps = [
+        map('Garden', {
+          layers: [{ id: 'ground', sprites: [visual('art'), visual('art'), { ...visual('art'), spriteId: 1 }] }],
+          ...on({ defId: 'pip' }, { defId: 'tom' }, { defId: 'pip', overrides: { components: [visual('box')] } }),
+        }),
+        map('Hall', on({ defId: 'tom', overrides: { components: [visual('art')] } })),
+        map('Lake', painted),
+      ]
+      expect(pictureUse(PICTURE, project, maps)).toStrictEqual({
+        maps: 2,
+        times: 4,
+        things: 2,
+        items: 0,
+        choices: 5,
+      })
+    })
+
+    await it('is an item too, and nowhere at all where nobody has it', async () => {
+      expect(pictureUse({ spriteSetId: 'art', spriteId: 2 }, project, [])).toStrictEqual({
+        maps: 0,
+        times: 0,
+        things: 0,
+        items: 1,
+        choices: 1,
+      })
+      expect(pictureUse({ spriteSetId: 'art', spriteId: 9 }, project, [map('Cave')])).toStrictEqual({
+        maps: 0,
+        times: 0,
+        things: 0,
+        items: 0,
+        choices: 0,
+      })
     })
   })
 }

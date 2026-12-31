@@ -34,6 +34,8 @@ export interface TileInspectorSignals extends Adw.Bin.SignalSignatures {
   'collecting-done': () => void
   /** "Draw a shape…" — the host opens the Full-view shape editor. */
   'shape-edit-requested': () => void
+  /** Draw on the picture of the shown tile. */
+  'draw-requested': () => void
 }
 
 /** The tile size of the sheet a sprite comes from, in pixels. */
@@ -61,6 +63,7 @@ export class TileInspector extends Adw.Bin {
   declare _preview: Gtk.Picture
   declare _preview_frame: Gtk.Frame
   declare _title_label: Gtk.Label
+  declare _draw_button: Gtk.Button
   declare _words_group: Adw.PreferencesGroup
   declare _words_row: Adw.EntryRow
   declare _done_button: Gtk.Button
@@ -85,6 +88,7 @@ export class TileInspector extends Adw.Bin {
   private _fullView = false
   private _isPhone = false
   private _isOfOneTile = true
+  private _canDraw = false
   /** Set during host-driven refresh so input changes don't loop back. */
   private _silentUpdate = false
   private _signals = new SignalScope()
@@ -98,6 +102,7 @@ export class TileInspector extends Adw.Bin {
           'preview',
           'preview_frame',
           'title_label',
+          'draw_button',
           'words_group',
           'words_row',
           'done_button',
@@ -123,6 +128,7 @@ export class TileInspector extends Adw.Bin {
           'collected-named': {},
           'collecting-done': {},
           'shape-edit-requested': {},
+          'draw-requested': {},
         },
       },
       TileInspector,
@@ -211,6 +217,7 @@ export class TileInspector extends Adw.Bin {
     this._signals.connect(this._shape_button, 'clicked', () => {
       if (this._sprite) this.emit('shape-edit-requested')
     })
+    this._signals.connect(this._draw_button, 'clicked', () => this.emit('draw-requested'))
     this._signals.connect(this._words_row, 'entry-activated', () => {
       this._words.commit()
       if (this._isCollecting && this._words_row.get_text()) this.emit('collected-named')
@@ -306,9 +313,20 @@ export class TileInspector extends Adw.Bin {
     this._showParts(this._isOfOneTile)
   }
 
+  /** Whether one can draw on the pictures of this sheet. */
+  setCanDraw(canDraw: boolean): void {
+    this._canDraw = canDraw
+    this._showDrawButton()
+  }
+
+  private _showDrawButton(): void {
+    this._draw_button.set_visible(this._canDraw && this._isOfOneTile && this._sprite !== null)
+  }
+
   private _showParts(ofOneTile: boolean): void {
     this._isOfOneTile = ofOneTile
     this._preview_frame.set_visible(ofOneTile && !this._isPhone)
+    this._showDrawButton()
     for (const part of [this._collision_group, this._properties_group]) part.set_visible(ofOneTile)
     // Beside one tile the question says enough, and the walls are to stay in sight.
     this._words_group.set_description(
