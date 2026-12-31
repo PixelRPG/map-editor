@@ -3,6 +3,7 @@ import type { Actor, Entity, Scene } from 'excalibur'
 import {
   type ActionRunComponent,
   CameraFocusComponent,
+  CarriesComponent,
   CompanionComponent,
   ControlLockComponent,
   DroppedThingComponent,
@@ -148,7 +149,7 @@ export class SceneWatch {
       if (!body.isActive) continue
       const key = this.keyOf(body)
       if (key === null || !this.isLively(body as Actor, key)) continue
-      all.push(placeOf(body as Actor, key, nowMs))
+      all.push({ ...placeOf(body as Actor, key, nowMs), carries: this.carriedBy(body) })
     }
     return all
   }
@@ -194,6 +195,15 @@ export class SceneWatch {
     return id === undefined ? null : (this.keys.keyOf(id) ?? null)
   }
 
+  private carriedBy(hero: Entity): Place['carries'] {
+    const { thing, isInReach = false } = hero.get(CarriesComponent) ?? {}
+    const key = thing && this.keyOf(thing)
+    if (key === null || key === undefined) return null
+    // It may be put down where the map has it, and whoever saw it over a head has to hear where it is.
+    this.lively.add(key)
+    return { key, isInReach }
+  }
+
   private isLively(body: Actor, key: number): boolean {
     if (key >= this.keys.size || this.lively.has(key)) return true
     const home = this.homes.get(key)
@@ -223,7 +233,7 @@ function whatItIs(body: Entity, seats: readonly Seat[] = []): OtherBody['is'] | 
   return drop ? { drop: drop.thing } : null
 }
 
-function placeOf(body: Actor, key: number, fightMs: number): Place {
+function placeOf(body: Actor, key: number, fightMs: number): Omit<Place, 'carries'> {
   const hero = body.get(PlayerActorComponent)
   const figure = body.get(FigureComponent)
   const at = body.get(TileTransformComponent)

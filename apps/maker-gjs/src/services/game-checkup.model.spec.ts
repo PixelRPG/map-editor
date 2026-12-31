@@ -116,6 +116,17 @@ export default async () => {
       ])
     })
 
+    await it('hints at what can be carried and never is, and leads to each', async () => {
+      const signs = ['sign-1', 'sign-2'].map((placementId) => ({ mapId: 'forest', placementId, name: 'Sign' }))
+      const [found, ...more] = buildGameCheckup({ ...healthy, neverLifted: signs })
+      expect([found.severity, more.length]).toStrictEqual(['hint', 0])
+      expect(found.fact).toStrictEqual({ kind: 'never-lifted', name: 'Sign', mapName: 'Whispering forest', others: 1 })
+      expect(found.places?.map(({ link }) => link?.target)).toStrictEqual([
+        ['forest', 'sign-1'],
+        ['forest', 'sign-2'],
+      ])
+    })
+
     await it('hints at an empty line, and leads to that line', async () => {
       const row = { kind: 'step', place: { path: [], action: 'say' } } as const
       const [found, ...more] = buildGameCheckup({

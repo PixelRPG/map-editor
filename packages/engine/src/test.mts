@@ -22,6 +22,7 @@ import sceneToItsEndInARunSuite from './engine/scene-to-its-end-in-a-run.spec.js
 import thingsInARunSuite from './engine/things-in-a-run.spec.js'
 import carryInARunSuite from './engine/carry-in-a-run.spec.js'
 import carryAtRandomSuite from './engine/carry-at-random.spec.js'
+import carryOverALineSuite from './engine/carry-over-a-line.spec.js'
 import carriedLookSuite from './systems/carried-look.system.spec.js'
 import raisedHandsSuite from './services/raised-hands.spec.js'
 import viewModeControllerSuite from './engine/view-mode.controller.spec.js'
@@ -1037,7 +1038,7 @@ const PARTS = {
   // Each plays a whole game, or much of it.
   forTwo: { harvestForTwoSuite, harvestShowsSuite },
   atRandom: { harvestAtRandomSuite },
-  carried: { carryAtRandomSuite },
+  carried: { carryAtRandomSuite, carryOverALineSuite },
   overALine: { harvestChildSuite, harvestOverALineSuite, madeUpLineSuite, pageTimeSuite },
 }
 

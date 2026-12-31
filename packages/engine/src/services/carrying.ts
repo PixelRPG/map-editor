@@ -43,13 +43,13 @@ export function notePlace(scene: Scene, map: MapResource, hero: Actor): void {
 }
 
 /** What `hero` carries stands on its place again. */
-export function putDown(scene: Scene, map: MapResource, hero: Actor): void {
+export function putDown(map: MapResource, hero: Actor): void {
   const carries = hero.get(CarriesComponent)
   if (!carries) return
   hero.removeComponent(CarriesComponent, true)
   const { thing, place, layerId } = carries
   // Its own conditions may have taken it out of the world.
-  if (thing.isActive && thing.scene) standOn(scene, map, thing, place, layerId)
+  if (thing.isActive && thing.scene) standOn(map, thing, place, layerId)
 }
 
 /**
@@ -66,8 +66,7 @@ export function moveAside(scene: Scene, map: MapResource, tile: TileCoord, way: 
     const wish = { keepsOff: [tile, ...way] }
     const place = placeFor(scene, map, thing, from, wish) ?? placeFarOff(scene, map, thing, from, wish.keepsOff)
     if (!place) continue
-    thing.removeComponent(TileTransformComponent, true)
-    standOn(scene, map, thing, place, at.layerId)
+    standOn(map, thing, place, at.layerId)
     rememberTile(scene, map, id, place)
     hasMoved = true
   }
@@ -96,11 +95,13 @@ function placeFarOff(
   return home ? { tileX: home.tileX, tileY: home.tileY } : null
 }
 
-function standOn(scene: Scene, map: MapResource, thing: Actor, { tileX, tileY }: TileCoord, layerId: string): void {
+/** `thing` is on that tile from now on, whether it was on another one before or over a head. */
+export function standOn(map: MapResource, thing: Actor, { tileX, tileY }: TileCoord, layerId: string): void {
   const { tileWidth, tileHeight } = map.mapData
   const { x, y } = actorSpawnPosition(tileX, tileY, 0, tileWidth, tileHeight)
   thing.pos.x = x
   thing.pos.y = y
+  thing.removeComponent(TileTransformComponent, true)
   // Whoever asks what is on a tile hears of it here: it is solid again, and has its word for the button.
   thing.addComponent(new TileTransformComponent(tileX, tileY, layerId))
   const layer = layerById(map.mapData, layerId)

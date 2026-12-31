@@ -140,6 +140,8 @@ export type CheckupFact =
   | { readonly kind: 'without-words'; readonly name: string; readonly mapName: string; readonly others: number }
   /** A line of what somebody says is still empty. So is one of `others`. */
   | { readonly kind: 'empty-line'; readonly name: string; readonly mapName: string; readonly others: number }
+  /** Something can be carried, but the button does something else there. `others` are like that, too. */
+  | { readonly kind: 'never-lifted'; readonly name: string; readonly mapName: string; readonly others: number }
   /** A shop or an inn wants gold in a game that has none. `others` do, too. */
   | { readonly kind: 'gold-in-vain'; readonly name: string; readonly mapName: string; readonly others: number }
   /** Water or walls on every tile around somebody who has something for the hero. `others` stand like that, too. */
@@ -330,6 +332,8 @@ export interface GameCheckupInput {
   readonly withoutWords?: Lacking['placed']
   /** Who has an empty line among what they say (`emptyLines`). */
   readonly emptyLines?: readonly EmptyLine[]
+  /** What can be carried and never is (`neverLifted`). */
+  readonly neverLifted?: Lacking['placed']
   /** Who wants gold nobody can get (`goldInVain`). */
   readonly goldInVain?: readonly GoldKeeper[]
   /** What waits for coins nobody can get (`askForGoldInVain`). */
@@ -678,6 +682,14 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       link: { action: 'win.focus-placement', target: [mapId, placementId], row },
       ...ifSeveral((input.emptyLines ?? []).map((one) => leadingTo(onMap(one), one.row))),
     })
+  }
+
+  const [stuck, ...otherStuck] = input.neverLifted ?? []
+  if (stuck) {
+    const { mapId, placementId, name } = stuck
+    const fact = { kind: 'never-lifted', name, mapName: mapNameOf(mapId), others: otherStuck.length } as const
+    const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
+    hints.push({ id: 'never-lifted', fact, severity: 'hint', link, ...ifSeveral((input.neverLifted ?? []).map(onMap)) })
   }
 
   const [keeper, ...otherKeepers] = input.goldInVain ?? []

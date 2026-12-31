@@ -263,6 +263,9 @@ async function play(seed: number, name: Case) {
 declare const process: { env: Record<string, string | undefined> }
 const [FROM, TO] = (process.env.PIXELRPG_SEEDS ?? '1-2').split('-').map(Number)
 const isCase = (name: string): name is Case => Object.hasOwn(CASES, name)
+/** Another name than one of these is for another spec of the same run. */
+const casesOf = (asked: string): Case[] =>
+  asked === '' ? (Object.keys(CASES) as Case[]) : isCase(asked) ? [asked] : []
 
 export default async () => {
   await describe('things that are carried about by people who do whatever comes to their mind', async () => {
@@ -277,7 +280,7 @@ export default async () => {
       return
     }
     const asked = process.env.PIXELRPG_AT_RANDOM ?? ''
-    for (const name of isCase(asked) ? [asked] : (Object.keys(CASES) as Case[])) {
+    for (const name of casesOf(asked)) {
       const sum = { lifts: 0, putDowns: 0, doors: 0, loads: 0 }
       for (let seed = FROM; seed <= (TO ?? FROM); seed++) {
         await it(

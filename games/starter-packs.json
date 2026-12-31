@@ -14,6 +14,7 @@
         "sign": [19],
         "switch": [954, 955],
         "item": [682],
+        "carriable": [27],
         "shop": [240],
         "inn": [243]
       },
@@ -64,7 +65,7 @@
       "spriteSet": "harvest/spritesets/forest.json",
       "license": "CC0",
       "cover": { "col": 0, "row": 7, "columns": 6, "rows": 4 },
-      "pictures": {},
+      "pictures": { "carriable": [205] },
       "credit": {
         "id": "forest-pack",
         "role": "art",

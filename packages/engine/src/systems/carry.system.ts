@@ -71,7 +71,7 @@ export class CarrySystem extends System {
     this.carriers = queryManager.createQuery([PlayerComponent, CarriesComponent])
     this.triggers = queryManager.createQuery([TriggerComponent, TileTransformComponent])
     const resting = queryManager.createQuery([CarriesComponent, SitsOutComponent])
-    const drop = (hero: Entity) => putDown(scene, this.mapResource, hero as Actor)
+    const drop = (hero: Entity) => putDown(this.mapResource, hero as Actor)
     // Their hero goes off the map, and the thing stays.
     const leave = (hero: Entity) => {
       if (!hero.isActive || !hero.scene) drop(hero)
@@ -110,6 +110,7 @@ export class CarrySystem extends System {
       this.events.on(EngineEvent.NPC_TILE_CHANGED, () => this.look()),
       this.events.on(EngineEvent.PLAYER_ARRIVED, () => {
         this.hasArrived = true
+        this.isStale = true
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
         this.hasArrived = true
@@ -137,7 +138,7 @@ export class CarrySystem extends System {
     const isDue = this.isStale || revision !== this.seenRevision
     this.isStale = false
     for (const hero of carriers.slice() as Actor[]) {
-      if (this.isGone(hero) || this.pressesAttack(hero)) putDown(scene, this.mapResource, hero)
+      if (this.isGone(hero) || this.pressesAttack(hero)) putDown(this.mapResource, hero)
       else if (isDue) notePlace(scene, this.mapResource, hero)
     }
     this.seenRevision = SessionState.get(scene, GameSaveStateComponent)?.revision ?? 0
@@ -162,7 +163,7 @@ export class CarrySystem extends System {
 
   private putDownInReach(scene: Scene, hero: Actor): void {
     notePlace(scene, this.mapResource, hero)
-    if (hero.get(CarriesComponent)?.isInReach) putDown(scene, this.mapResource, hero)
+    if (hero.get(CarriesComponent)?.isInReach) putDown(this.mapResource, hero)
   }
 
   private pressesAttack(hero: Actor): boolean {
