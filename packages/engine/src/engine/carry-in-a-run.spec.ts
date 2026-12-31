@@ -551,6 +551,46 @@ export default async () => {
       expect([other.isSolid([6, 5]), other.recorded('stone')]).toStrictEqual([true, null])
     })
 
+    await it('beside its tile at home, when they are shut in and somebody has left another thing there', async () => {
+      const things = [stone('stone', [6, 5]), stone('other', [2, 5])]
+      const game = await carryField([], { things, walls: wallsAround([1, 1]) })
+      const move = (from: Tile, to: Tile) => {
+        game.stand(ME, from, 'right')
+        game.use(ME)
+        game.stand(ME, to, 'right')
+        game.putDown(ME)
+      }
+      move([5, 5], [7, 7])
+      move([1, 5], [5, 5])
+      expect([game.tileOfThing('stone'), game.tileOfThing('other')]).toStrictEqual([
+        [8, 7],
+        [6, 5],
+      ])
+      game.stand(ME, [7, 7], 'right')
+      game.use(ME)
+      game.stand(ME, [1, 1], 'right')
+      game.hurt(ME, 1)
+      game.frame()
+      expect([game.carried(ME), game.recorded('stone')]).toStrictEqual([null, [6, 6]])
+      expect([game.tileOfThing('stone'), game.tileOfThing('other')]).toStrictEqual([
+        [6, 6],
+        [6, 5],
+      ])
+    })
+
+    await it('beside its tile at home, when they are shut in and somebody stands there', async () => {
+      const things = [stone('stone', [6, 5])]
+      const game = await carryField([SECOND], { things, walls: wallsAround([1, 1]) })
+      game.stand(ME, [5, 5], 'right')
+      game.use(ME)
+      game.stand(ME, [1, 1], 'right')
+      game.stand(SECOND, [6, 5], 'down')
+      game.hurt(ME, 1)
+      game.frame()
+      expect([game.carried(ME), game.recorded('stone')]).toStrictEqual([null, [6, 6]])
+      expect(game.tileOfThing('stone')).toStrictEqual([6, 6])
+    })
+
     await it('on the shore, before the first stroke', async () => {
       const game = await carrying([], { waterFrom: 8 })
       game.stand(ME, [7, 5], 'right')
