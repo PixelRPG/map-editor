@@ -110,11 +110,11 @@ export interface ReachWorld {
 
 /** How the hero sets something off by coming near. */
 const BY_COMING: ReadonlySet<unknown> = new Set(['walk-onto', 'walk-off', 'action-button', 'near', 'none', undefined])
-const startsAlone = (components: readonly ComponentData[]): boolean =>
+export const startsAlone = (components: readonly ComponentData[]): boolean =>
   components.some(({ type, on }) => type === 'trigger' && !BY_COMING.has(on))
 
 /** An enemy, or a person who does not stand still, as people do unless told otherwise. */
-const goesAbout = ({ type, behavior = 'still' }: ComponentData): boolean =>
+export const goesAbout = ({ type, behavior = 'still' }: ComponentData): boolean =>
   type === 'hostile' || (type === 'npc-route' && behavior !== 'still')
 
 /**

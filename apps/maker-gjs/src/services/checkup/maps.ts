@@ -3,6 +3,7 @@ import type { MissingMap } from '@pixelrpg/engine'
 import { type MapWay, mapsApart } from '../maps-apart.ts'
 import type { EndFinding } from '../reach/end-finding.ts'
 import type { StartTooMany } from '../starts-too-many.ts'
+import type { CountOnMap } from '../things-gone.ts'
 import type { CheckupDoor } from './doors.ts'
 import type { CheckupRow } from './row.ts'
 import { aMap, CHECKUP_MAX_ROWS_PER_KIND, ifSeveral, type MapNames } from './rows.ts'
@@ -27,7 +28,11 @@ export interface MapsInput {
   /** Maps with a second start, which does nothing (`startsTooMany`). */
   readonly startsTooMany?: readonly StartTooMany[]
   /** Maps with a floor and cells that show none (`countGroundHoles`), most of them zero. */
-  readonly groundHoles?: Iterable<{ readonly mapId: string; readonly count: number }>
+  readonly groundHoles?: Iterable<CountOnMap>
+  /** Maps with things whose entry in the Library is gone (`thingsGone`). */
+  readonly thingsGone?: Iterable<CountOnMap>
+  /** Maps with tiles whose picture is gone (`tilesGone`). */
+  readonly tilesGone?: Iterable<CountOnMap>
 }
 
 export function mapRows(input: MapsInput, names: MapNames, end: EndFinding | null): CheckupRow[] {
@@ -42,26 +47,32 @@ export function mapRows(input: MapsInput, names: MapNames, end: EndFinding | nul
         link: { action: 'win.focus-placement', target: [mapId, placementId] },
       }),
     ),
-    ...holesRow(input, names),
+    ...countRow('things-gone', input.thingsGone, names),
+    ...countRow('tiles-gone', input.tilesGone, names),
+    ...countRow('ground-holes', input.groundHoles, names),
     ...unreachableRows(input, ways, names, end),
     ...apartRows(input, ways, names, end),
   ]
 }
 
-/** A hint: a chasm can be meant. */
-function holesRow({ groundHoles = [] }: MapsInput, names: MapNames): CheckupRow[] {
-  const holed = [...groundHoles].filter(({ count }) => count > 0)
-  const [first] = holed
+/** One row for all maps with some of a kind. A hint: the game runs, and a chasm in the ground can be meant. */
+function countRow(
+  kind: 'ground-holes' | 'things-gone' | 'tiles-gone',
+  counts: Iterable<CountOnMap> = [],
+  names: MapNames,
+): CheckupRow[] {
+  const all = [...counts].filter(({ count }) => count > 0)
+  const [first] = all
   if (!first) return []
   const link = (mapId: string) => ({ action: 'win.open-scene-by-id', target: mapId })
   const { mapId, count } = first
   return [
     {
-      id: 'ground-holes',
-      fact: { kind: 'ground-holes', mapName: names.of(mapId), count, others: holed.length - 1 },
+      id: kind,
+      fact: { kind, mapName: names.of(mapId), count, others: all.length - 1 },
       severity: 'hint',
       link: link(mapId),
-      ...ifSeveral(holed.map((one) => aMap(names.of(one.mapId), link(one.mapId)))),
+      ...ifSeveral(all.map((one) => aMap(names.of(one.mapId), link(one.mapId)))),
     },
   ]
 }

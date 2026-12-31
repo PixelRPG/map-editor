@@ -23,6 +23,7 @@ type OwnersKind = Extract<
   | 'asks-for-gold'
   | 'needs-gone-thing'
   | 'leads-beyond'
+  | 'picture-gone'
 >
 
 /** The same for somebody on a map, named with the map. */
@@ -30,6 +31,7 @@ type PlacedKind = Extract<
   CheckupFact['kind'],
   | 'half-enemy-here'
   | 'silent-here'
+  | 'beyond-map'
   | 'out-of-reach'
   | 'without-words'
   | 'empty-line'
