@@ -7905,6 +7905,9 @@ msgstr "Türkis"
 msgid "Twice as large"
 msgstr "Doppelt so groß"
 
+msgid "Twig twigs stick branch wood"
+msgstr "Zweig Zweige Stock Ast Äste Holz"
+
 msgid "Type the code or paste the link that a friend sent you."
 msgstr "Tipp den Code ein oder füge den Link ein, den dir jemand geschickt hat."
 

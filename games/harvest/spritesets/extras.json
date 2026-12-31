@@ -35,7 +35,7 @@
     { "id": 21, "col": 5, "row": 2 },
     { "id": 22, "col": 6, "row": 2 },
     { "id": 23, "col": 7, "row": 2 },
-    { "id": 24, "col": 0, "row": 3, "name": "Twig", "tags": ["plant", "wood"] }
+    { "id": 24, "col": 0, "row": 3, "name": "Twig", "tags": ["prop", "twig"] }
   ],
   "pieces": [
     { "col": 0, "row": 0, "columns": 1, "rows": 2 },
