@@ -5,13 +5,15 @@
  * come to need is missed by the ordinary check, and not first at night.
  */
 import type { GameProjectResource, hostDevices } from '@pixelrpg/engine'
-import { BrowserDoor, type BrowserDoorOptions } from '@pixelrpg/home-line'
+import { BrowserDoor, type BrowserDoorOptions, RunDoor, type RunDoorContext } from '@pixelrpg/home-line'
 
+import { homeDoor } from './home-door.ts'
 import { connectLanJoinerTransport, startLanHostServer } from './lan-signalling.ts'
+import { gameForBrowsers, sourceOf } from './open-game.ts'
 import { PlayedGames } from './played-games.ts'
-import { RunDoor, type RunDoorContext } from './run-door.ts'
 import { type KeptPlace, type PlaceStore, RunGuest, type RunGuestContext } from './run-guest.ts'
 import { roomPass } from './session-advertisement.ts'
+import { doorShutSentence } from './session-sentences.ts'
 import type { HostingHandle, SessionBackend } from './session-service.ts'
 
 type Guest = Parameters<Parameters<HostingHandle['onPeerConnected']>[0]>
@@ -64,10 +66,13 @@ export interface DrivenLeader {
 
 /** The door of a run as the window makes it, for somebody who has a name already. */
 export function drivenDoor({ engine, project, name, address, readPage, home, open }: DrivenLeader): RunDoor {
+  const nearby = home ?? { startHosting: () => Promise.reject(new Error('no app comes in here')) }
   return new RunDoor(
     {
       engine,
       project,
+      sourceOf,
+      gameForBrowsers,
       gameName: () => project().data.name,
       displayName: () => name,
       askName: async () => true,
@@ -75,10 +80,11 @@ export function drivenDoor({ engine, project, name, address, readPage, home, ope
       keepAwake: () => {},
       waiting: () => {},
       cannotCome: () => {},
+      shutWords: doorShutSentence,
       keeper: { keep: () => {}, forget: async () => {}, breakOff: async () => {} },
     },
     new BrowserDoor({ readPage: readPage ?? (() => new Map()), findAddress: () => address }),
-    home ?? { startHosting: () => Promise.reject(new Error('no app comes in here')) },
+    (run) => homeDoor(nearby, run),
     open,
   )
 }

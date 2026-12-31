@@ -1,4 +1,4 @@
-/** The leader's end of a run on several devices. GJS only: the door says its words in the language of the app. */
+/** The leader's end of a run on several devices. */
 
 import { describe, expect, it } from '@gjsify/unit'
 import {
@@ -19,13 +19,17 @@ import {
 import { DOM_AVAILABLE, open as openGame } from '@pixelrpg/engine/played-project'
 import { until } from '@pixelrpg/engine/until'
 
-import { RunDoor, type RunDoorContext } from './run-door.ts'
-import type { BrokenRun, KeptRun } from './run-keeper.ts'
+import type { BrokenRun, KeptRun } from './kept-run.ts'
+import { RunDoor, type RunDoorContext, type ShutWhy, type WaitingPlayer } from './run-door.ts'
 
 /** What the engine has to let somebody go on with the run on another map; no door does it yet. */
 interface Elsewhere {
   playElsewhere(mapId: string, playerIds: string[], at: { tileX: number; tileY: number }): Promise<boolean>
   mapElsewhere(mapId: string): MapScene | undefined
+}
+
+const nowhere = (): never => {
+  throw new Error('nowhere')
 }
 
 const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
@@ -101,16 +105,20 @@ function person({
         path: '/nowhere/game-project.json',
         data: { id: 'garden-1', maps: plays?.gameProjectResource?.data.maps ?? [{ id: 'garden' }] },
       }) as unknown as GameProjectResource,
+    // There is no such game here.
+    sourceOf: () => ({ pack: async () => nowhere(), read: () => null }),
+    gameForBrowsers: async () => nowhere(),
     gameName: () => 'Garden',
     displayName: () => 'Mia',
     askName: async () => named,
     isVisibleNearby: () => true,
     keepAwake: (isNeeded: boolean) => seen.push(isNeeded ? 'awake' : 'may sleep'),
-    waiting: (players) => {
+    waiting: (players: readonly WaitingPlayer[]) => {
       const now = players.map(({ seat, name, isHere }) => `${seat} ${name}${isHere ? '' : ' away'}`).join()
       if (now !== (waits.at(-1) ?? '')) waits.push(now)
     },
-    cannotCome: (name) => lost.push(name),
+    cannotCome: (name: string | null) => lost.push(name),
+    shutWords: (why: ShutWhy) => why,
     keeper: {
       keep: (now: () => KeptRun | null) => {
         look = now
@@ -135,7 +143,6 @@ function person({
     takeBack: () => takenBack++,
     tells: (sign: () => unknown) => signs.push(sign),
   } as unknown as ConstructorParameters<typeof RunDoor>[1]
-  const backend = { startHosting: async () => Promise.reject(new Error('unused')) }
   const open = async (options: HostDevicesOptions) => {
     room = options
     await opened?.promise
@@ -156,7 +163,13 @@ function person({
       close: () => seen.push('closed'),
     } as unknown as DeviceRoom
   }
-  const door = new RunDoor(ctx, browsers, backend, open, () => reachesApps)
+  const door = new RunDoor(
+    ctx,
+    browsers,
+    () => async () => nowhere(),
+    open,
+    () => reachesApps,
+  )
   const nowAtDoor = (guests: GuestSeat[]) => {
     atDoor = guests
     room?.onGuests?.(guests)
@@ -796,11 +809,11 @@ export default async () => {
         await pick()
         return seen.at(-1)
       }
-      expect(await words({ named: false })).toBe('failed: First you need a name. Go back and try again.')
-      expect(await words({ fails: new Error('no port') })).toBe('failed: That did not work. Go back and try again.')
-      expect(await words({ fails: new JoinError('unsupported') })).toContain('GStreamer')
+      expect(await words({ named: false })).toBe('failed: nameless')
+      expect(await words({ fails: new Error('no port') })).toBe('failed: other')
+      expect(await words({ fails: new JoinError('unsupported') })).toBe('failed: unsupported')
       // Neither a browser nor an app: what an app lacks is what one can do something about.
-      expect(await words({ fails: new Error('no port'), reachesApps: false })).toContain('cannot connect')
+      expect(await words({ fails: new Error('no port'), reachesApps: false })).toBe('failed: unsupported')
     })
   })
 }

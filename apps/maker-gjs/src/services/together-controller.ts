@@ -3,6 +3,7 @@ import type Gdk from '@girs/gdk-4.0'
 import type Gtk from '@girs/gtk-4.0'
 import { JoinError } from '@pixelrpg/engine'
 import { type CollaboratorEntry, makeTogether } from '@pixelrpg/gjs'
+import type { WaitingPlayer } from '@pixelrpg/home-line'
 import { gettext as _ } from 'gettext'
 
 import { TogetherDialog } from '../widgets/together-dialog.ts'
@@ -11,7 +12,6 @@ import { buildPixelrpgJoinUrl } from './pixelrpg-url.ts'
 import { cannotConnectSentence } from './session-sentences.ts'
 import { MAX_GUESTS, type SessionEvents, type SessionService } from './session-service.ts'
 import { buildTogetherPresentation } from './together-model.ts'
-import type { WaitingPlayer } from './run-door.ts'
 import type { WayBack } from './way-back.ts'
 
 /**
