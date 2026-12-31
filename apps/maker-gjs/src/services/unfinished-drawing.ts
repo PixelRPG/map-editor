@@ -67,7 +67,7 @@ export class UnfinishedDrawing {
     }
   }
 
-  /** Keep one that is finished no longer, unless another was begun since. */
+  /** The page begins again with one that was finished, unless another was begun since. */
   putBack(picture: Picture | null, note = ''): void {
     if (!this.find()) this.write(picture, note)
   }
