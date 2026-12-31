@@ -163,13 +163,8 @@ const PARTS = {
   assistantBuilds: { wholeMapsSuite, buildThingsSuite, carryingSuite, buildMapsSuite },
   assistantPaints: { paintSuite, buildSuite, buildMapAirSuite, playSuite, lookAtPlaceSuite },
   names: { namesProbeSuite, deletedPartsProbeSuite, earlierDaysProbeSuite },
-  newParts: {
-    goToProbeSuite,
-    newFigureDialogProbeSuite,
-    drawPictureProbeSuite,
-    newThingPlaceProbeSuite,
-    carriedThingsProbeSuite,
-  },
+  drawing: { drawPictureProbeSuite, newFigureDialogProbeSuite },
+  newParts: { goToProbeSuite, newThingPlaceProbeSuite, carriedThingsProbeSuite },
   window: { applicationSuite, applicationWindowProbeSuite },
   // Not behind the suites of `window`: after them a whole game took five times as long to open.
   wholeGame: {
