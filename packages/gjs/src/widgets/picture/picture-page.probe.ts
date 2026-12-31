@@ -4,10 +4,9 @@ import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { colourAt } from '@pixelrpg/drawing'
+import { colourAt, rampsOf } from '@pixelrpg/drawing'
 import { until } from '@pixelrpg/engine/until'
 
-import { rampsOf } from './colour-ramps.ts'
 import { PicturePage } from './picture-page.ts'
 
 const RAMPS = rampsOf(new Map())

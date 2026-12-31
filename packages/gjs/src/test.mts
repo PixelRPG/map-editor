@@ -103,10 +103,7 @@ import engineEventsSuite from './widgets/engine/engine-events.spec.js'
 import frameRestSuite from './widgets/engine/frame-rest.spec.js'
 import stillPictureSuite from './widgets/engine/still-picture.spec.js'
 import zoneListModelSuite from './widgets/editor/zone-list.model.spec.js'
-import colourRampsSuite from './widgets/picture/colour-ramps.spec.js'
-import drawingToolSuite from './widgets/picture/drawing-tool.spec.js'
 import pixelCanvasGeometrySuite from './widgets/picture/pixel-canvas.geometry.spec.js'
-import strokesSuite from './widgets/picture/strokes.spec.js'
 
 run({
   picturePickerModelSuite,
@@ -199,8 +196,5 @@ run({
   stillPictureSuite,
   engineEventsSuite,
   zoneListModelSuite,
-  colourRampsSuite,
-  drawingToolSuite,
   pixelCanvasGeometrySuite,
-  strokesSuite,
 })

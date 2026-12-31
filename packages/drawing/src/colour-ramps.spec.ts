@@ -1,7 +1,9 @@
-import { drawing, pictureOf, rgbaOf } from '@pixelrpg/drawing'
 import { describe, expect, it } from '@gjsify/unit'
 
+import { rgbaOf } from './colour.ts'
 import { coloursIn, RAMP_LENGTH, rampAround, rampsOf } from './colour-ramps.ts'
+import { drawing } from './drawing.ts'
+import { pictureOf } from './picture.ts'
 
 const brightness = (colour: string) => rgbaOf(colour).reduce((sum, value) => sum + value, 0)
 

@@ -3,17 +3,26 @@ import Gdk from '@girs/gdk-4.0'
 import Gio from '@girs/gio-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { type Colour, colourAt, colourOfRgba, type Picture, type Place } from '@pixelrpg/drawing'
+import {
+  type Colour,
+  type ColourRamp,
+  colourAt,
+  colourOfRgba,
+  DrawingTool,
+  type Picture,
+  type Place,
+  placesReached,
+  RAMP_LENGTH,
+  rampAround,
+  Strokes,
+} from '@pixelrpg/drawing'
 import { gettext as _ } from 'gettext'
 
 import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
-import { type ColourRamp, RAMP_LENGTH, rampAround } from './colour-ramps.ts'
 import { ColourRows, colourWords } from './colour-rows.ts'
-import { DrawingTool, placesReached } from './drawing-tool.ts'
 import { type GameAround, InGameView } from './in-game-view.ts'
 import Template from './picture-page.blp'
 import { PixelCanvas } from './pixel-canvas.ts'
-import { Strokes } from './strokes.ts'
 
 GObject.type_ensure(PixelCanvas.$gtype)
 GObject.type_ensure(ColourRows.$gtype)

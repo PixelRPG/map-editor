@@ -2,12 +2,11 @@ import Gdk from '@girs/gdk-4.0'
 import GObject from '@girs/gobject-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
-import type { Colour } from '@pixelrpg/drawing'
+import type { Colour, ColourRamp, RampName } from '@pixelrpg/drawing'
 import { gettext as _ } from 'gettext'
 
 import { discardChildren, signalsOf } from '../../utils/discard.ts'
 import { sayChosen } from '../../utils/say-chosen.ts'
-import type { ColourRamp, RampName } from './colour-ramps.ts'
 
 const NAMES: Readonly<Record<RampName, () => string>> = {
   red: () => _('Red'),
