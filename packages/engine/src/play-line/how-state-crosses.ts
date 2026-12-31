@@ -126,9 +126,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   MoveRouteComponent: self('the place of a body shows how it is walked'),
 
   CarriableComponent: AUTHORED,
-  CarriesComponent: self(
-    'not yet: whoever looks on sees nothing over a head, so the editor does not offer it (`isNotOffered`)',
-  ),
+  CarriesComponent: state('what a hero has over the head, and whether there is room to put it down'),
   CollisionComponent: AUTHORED,
   CustomDataComponent: AUTHORED,
   DialogueComponent: AUTHORED,

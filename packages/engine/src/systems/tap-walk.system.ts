@@ -42,7 +42,7 @@ import { actionWord } from '../services/action-word.ts'
 import { cornersToTalk } from '../services/way-to-talk.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { deedOf, tappedThing, tileOf } from '../services/tapped-thing.ts'
-import { triggerAt } from '../services/trigger-at.ts'
+import { adjacentTile, triggerAt } from '../services/trigger-at.ts'
 import { findWay } from '../services/walk-way.ts'
 import { wayMarkGraphic, type WayMarkPicture } from '../services/way-mark.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
@@ -50,6 +50,8 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { pickFacing } from '../utils/player-input.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+import { ACTION_PROMPT_SLOT } from './action-prompt.system.ts'
+import { isOnHudSlot } from './hud.system.ts'
 
 /** So long after a text or a menu a tap is still one more for it, by somebody who reads fast. */
 const AFTER_BUSY_MS = 350
@@ -85,6 +87,9 @@ const LEAN = 0.001
  * devices say. So doors, plates, enemies and water are as with the stick. A way
  * past a door does not lead through it. Whoever is behind a counter is spoken to
  * across it, where the counter has the words.
+ *
+ * **Without a step:** a tap on the word that says what the button does is that button, and so is
+ * one on the tile in front of a hero who can put down there what they carry. A phone needs no other button.
  *
  * Any input of the player's own ends it, and a hit, a text, a menu, a scene, a
  * door, a pause and the next tap. While something is open a tap belongs to that.
@@ -191,13 +196,16 @@ export class TapWalkSystem extends System {
     if (this.calmMs < AFTER_BUSY_MS || !hero || !point || !this.speed(hero)) return
     if (hero.has(MoveRouteComponent) || sitsOut(hero)) return
     const size = this.size()
-    const target = tappedThing(this.things(), point, size)
-    const goal = (target && tileOf(target.thing, size)) ?? {
-      tileX: Math.floor(point.x / size.width),
-      tileY: Math.floor(point.y / size.height),
-    }
+    const tile = { tileX: Math.floor(point.x / size.width), tileY: Math.floor(point.y / size.height) }
+    const isOnWord = isOnHudSlot(scene, ACTION_PROMPT_SLOT, screenPos)
+    const target = isOnWord ? null : tappedThing(this.things(), point, size)
+    const goal = (target && tileOf(target.thing, size)) ?? tile
     this.end(scene)
     this.clearMarks(scene)
+    if (isOnWord || (!target && this.canPutDownOn(hero, tile))) {
+      hero.addComponent(new TapWalkComponent(tile, null, true))
+      return
+    }
     const walk = new TapWalkComponent(goal, target)
     const end = this.plan(hero, walk)
     if (!walk.arrives) {
@@ -210,6 +218,15 @@ export class TapWalkSystem extends System {
     }
     hero.addComponent(walk)
     this.mark(scene, target ? goal : end, 'here', target?.thing ?? null)
+  }
+
+  /** The tile in front. Where that is taken it goes beside it, as with the button. */
+  private canPutDownOn(hero: Actor, { tileX, tileY }: TileCoord): boolean {
+    if (!hero.get(CarriesComponent)?.isInReach) return false
+    const { facing } = hero.get(PlayerActorComponent) ?? {}
+    const at = this.tileUnder(hero)
+    const ahead = facing && adjacentTile(at.tileX, at.tileY, facing)
+    return ahead?.tileX === tileX && ahead.tileY === tileY
   }
 
   /** What one can go to. No hero is among them: nobody talks to or strikes another player's. */
@@ -275,6 +292,11 @@ export class TapWalkSystem extends System {
   ): void {
     if (walk.isThere) {
       this.end(scene)
+      return
+    }
+    if (walk.isPress) {
+      input.actionHeld = true
+      walk.isThere = true
       return
     }
     this.followTarget(hero, walk, elapsedMs)

@@ -15,6 +15,7 @@ import { sceneTouchLayout } from '../services/scene-touch.ts'
 import { hasLargeLetters } from '../services/large-letters.ts'
 import { claimedUi, coveredUi, scenePixelRatio, sceneSurface, setOccupiedUi } from '../services/scene-ui.ts'
 import { figuresOnScreen } from '../services/talk-place.ts'
+import { onRect } from '../services/touch-layout.ts'
 import { overlaps, toUiRect, type UiRect, type UiSafeArea, uiSafeArea } from '../services/ui-anchor.ts'
 import { getUiInset, type UiInset } from '../services/ui-inset.ts'
 import { whoseEyes } from '../services/whose-eyes.ts'
@@ -281,6 +282,14 @@ function show(scene: Scene, hud: HudResource, id: string, value: DrawnValue | nu
   element.graphics.use(value.graphic)
   if (!drawn) scene.add(element)
   hud.slots.set(id, { element, picture: value.picture })
+}
+
+/** Whether slot `id` is on the screen at that place. */
+export function isOnHudSlot(scene: Scene, id: string, { x, y }: { readonly x: number; readonly y: number }): boolean {
+  const element = resources.get(scene)?.slots.get(id)?.element
+  const picture = element?.graphics.current
+  if (!element || !picture) return false
+  return onRect({ x: element.pos.x, y: element.pos.y, width: picture.width, height: picture.height }, x, y)
 }
 
 function clear(scene: Scene): void {

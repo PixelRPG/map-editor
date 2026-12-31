@@ -23,6 +23,7 @@ import { SessionState } from '../utils/session-state.ts'
 import { steeringOf } from '../utils/heroes.fixture.ts'
 import { heard } from '../utils/heard.fixture.ts'
 import { DOM_AVAILABLE, open, place } from './played-project.ts'
+import { showOn } from './two-heroes-rig.ts'
 
 const TILE = 16
 const SIZE = 12
@@ -36,7 +37,15 @@ interface Setup {
   fighting?: boolean
   /** Where the hero swims. */
   water?: [number, number][]
+  carrying?: boolean
 }
+
+const stone = (id: string, x: number, y: number) => ({
+  id,
+  x,
+  y,
+  components: [{ type: 'collision' }, { type: 'trigger', on: 'action-button' }, { type: 'carriable' }],
+})
 
 async function play({
   hero: [heroX, heroY] = [1, 5],
@@ -44,6 +53,7 @@ async function play({
   things = [],
   fighting = false,
   water = [],
+  carrying = false,
 }: Setup = {}) {
   Logger.getInstance().clearAppenders()
   const isIn = (tiles: [number, number][], x: number, y: number) =>
@@ -80,7 +90,11 @@ async function play({
     { type: 'hurtbox' },
     { type: 'weapon', damage: 1, reachTiles: 1, swingMs: 250 },
   ])
-  applyGameSystemsSet(data, { 'combat-action': { enabled: fighting }, swimming: { enabled: water.length > 0 } })
+  applyGameSystemsSet(data, {
+    'combat-action': { enabled: fighting },
+    swimming: { enabled: water.length > 0 },
+    carrying: { enabled: carrying },
+  })
   game.maps.room.objectPlacements = [{ ...place('spawn', heroX), tileY: heroY }]
   for (const { id, x, y, components } of things) {
     define(id, components)
@@ -152,6 +166,23 @@ export default async () => {
         expect([frameMs, game.tile(), inWall]).toStrictEqual([frameMs, [9, 9], []])
         expect([game.isWalking(), game.marks()]).toStrictEqual([false, []])
       }
+    })
+
+    await it('stops on the tile before a door, however uneven the frames are', async () => {
+      const wayOut = { type: 'teleport', targetMapId: 'room', targetTileX: 1, targetTileY: 1 }
+      const door = { id: 'door', x: 6, y: 9, components: [{ type: 'trigger', on: 'walk-onto' }, wayOut] }
+      const game = await play({ hero: [6, 2], things: [door] })
+      let furthest = 0
+      const look = () => {
+        furthest = Math.max(furthest, actorFoot(game.hero).y)
+      }
+      for (let turn = 0; turn < 24; turn++) {
+        game.tap(6, turn % 2 ? 2 : 8)
+        // One long frame wherever on the way, and short ones around it.
+        for (let i = 0; i < 90; i++) game.wait(1, i % 23 === turn % 23 ? 250 : [17, 90, 40][turn % 3], look)
+        expect([turn, game.tile(), game.fired]).toStrictEqual([turn, [6, turn % 2 ? 2 : 8], []])
+      }
+      expect(furthest < 8.6 * TILE).toBe(true)
     })
 
     await it('gets wherever it says it gets, from any spot between any walls', async () => {
@@ -348,6 +379,61 @@ export default async () => {
         expect([frameMs, game.said, game.fired]).toStrictEqual([frameMs, ['Hello'], ['sign']])
         expect(steeringOf(game.scene())?.actionHeld).toBe(false)
       }
+    })
+
+    await it('lifts a stone, puts it down in front, and walks on by a tap anywhere else', async () => {
+      const run = await play({ carrying: true, things: [stone('stone', 6, 5), stone('other', 6, 9)] })
+      const at = () => {
+        const { tileX, tileY } = run.thing('stone').get(TileTransformComponent) ?? {}
+        return [tileX, tileY]
+      }
+      run.tap(6, 5)
+      run.frame(200)
+      expect([run.tile(), at(), run.isWalking()]).toStrictEqual([[5, 5], [undefined, undefined], false])
+      run.tap(3, 5)
+      run.frame(200)
+      expect([run.tile(), at()]).toStrictEqual([
+        [3, 5],
+        [undefined, undefined],
+      ])
+      // They look to the left now. One tile further is in no way in front.
+      run.tap(1, 5)
+      run.frame(200)
+      expect(run.tile()).toStrictEqual([1, 5])
+      run.tap(2, 5)
+      run.frame(200)
+      expect([run.tile(), at()]).toStrictEqual([
+        [2, 5],
+        [undefined, undefined],
+      ])
+      run.tap(3, 5)
+      run.frame(20)
+      expect([run.tile(), at(), run.isWalking()]).toStrictEqual([[2, 5], [3, 5], false])
+      // Without anything over the head it is a way as ever.
+      run.tap(2, 4)
+      run.frame(200)
+      expect(run.tile()).toStrictEqual([2, 4])
+    })
+
+    await it('presses the button by a tap on its word, wherever that is', async () => {
+      const run = await play({ carrying: true, things: [stone('stone', 6, 5)] })
+      showOn(run.scene().engine, { width: 384, height: 384 })
+      const tapWord = () => {
+        const word = run.entities().find(({ name, isActive }) => name === 'hud-prompt' && isActive) as Actor
+        const { width = 0, height = 0 } = word.graphics.current ?? {}
+        run.engine.mapEvents?.emit(EngineEvent.POINTER_TAP, {
+          screenPos: { x: word.pos.x + width / 2, y: word.pos.y + height / 2 },
+        })
+        run.frame(20)
+      }
+      const isCarried = () => !run.thing('stone').has(TileTransformComponent)
+      run.tap(5, 5)
+      run.frame(200)
+      expect([run.tile(), isCarried()]).toStrictEqual([[5, 5], false])
+      tapWord()
+      expect([run.tile(), isCarried()]).toStrictEqual([[5, 5], true])
+      tapWord()
+      expect([run.tile(), isCarried()]).toStrictEqual([[5, 5], false])
     })
 
     await it('goes beside somebody who has no words yet, not onto them, and tells the maker', async () => {

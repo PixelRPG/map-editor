@@ -13,6 +13,7 @@ import {
   TileTransformComponent,
   TriggerFiredComponent,
 } from '../components/index.ts'
+import type { MapScene } from '../scenes/map.scene.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
 import { EngineEvent } from '../types/index.ts'
 import { carriedBy } from '../services/carrying.ts'
@@ -319,6 +320,33 @@ export default async () => {
         (one) => one.has(CarriableComponent) && one.has(TileTransformComponent),
       )
       expect(standing.map((one) => one.get(PlacementIdComponent)?.id)).toStrictEqual(['one'])
+    })
+
+    await it('and so is one on the screen, whether the screen goes along or stays', async () => {
+      for (const goes of [ME, SECOND]) {
+        const { cave, frame, setOff, there, loader, scene } = await apart({
+          canCarry: true,
+          things: [stone('one', [2, 9]), stone('two', [9, 9])],
+        })
+        const takes = async (playerId: string, targetMapId: string, from: MapScene) => {
+          const door = { targetMapId, targetTileX: 8, targetTileY: 8, playerId }
+          from.mapEvents.emit(EngineEvent.TELEPORT_REQUESTED, door)
+          for (let i = 0; i < 60 && loader.isChanging; i++) await later()
+          frame(2)
+        }
+        await takes(ME, 'cave', scene() as MapScene)
+        setOff('one', ME)
+        setOff('two', SECOND)
+        frame(2)
+        const [mine, second] = [there(ME), there(SECOND)]
+        const carried = () => [mine, second].map((hero) => carriedBy(hero)?.get(PlacementIdComponent)?.id)
+        expect(carried()).toStrictEqual(['one', 'two'])
+        await takes(goes, 'room', cave as MapScene)
+        expect([goes, ...carried()]).toStrictEqual(goes === ME ? [ME, undefined, 'two'] : [SECOND, 'one', undefined])
+        const left = goes === ME ? 'one' : 'two'
+        const thing = cave.world.entities.find((one) => one.get(PlacementIdComponent)?.id === left)
+        expect([thing?.has(TileTransformComponent), thing?.isActive]).toStrictEqual([true, true])
+      }
     })
   })
 

@@ -15,6 +15,7 @@ import { startsTooMany } from './starts-too-many.ts'
 import { systemsOffButUsed } from './systems-off-but-used.ts'
 import { unfinishedThings } from './unfinished-things.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
+import { neverLifted } from './never-lifted.ts'
 import { emptyLines, withoutWords } from './without-words.ts'
 
 const read = <T>(file: string): T => JSON.parse(readFileSync(`../../games/harvest/${file}`, 'utf8')) as T
@@ -42,6 +43,7 @@ export default async () => {
         systemsOff: systemsOffButUsed({ ...users, spriteSets }),
         startsTooMany: startsTooMany(project, maps),
         withoutStops: walkersWithoutStops(project, maps),
+        neverLifted: neverLifted(project, maps),
         goldInVain: goldInVain(users),
         neverHappens: neverHappens(users),
         itemsNobodyGives: itemsNobodyGives(users),

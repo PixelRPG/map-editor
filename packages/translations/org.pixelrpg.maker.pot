@@ -4494,6 +4494,16 @@ msgstr ""
 msgid "Nobody can finish the task “%s”"
 msgstr ""
 
+#, javascript-format
+msgid "Nobody can lift “%s”"
+msgstr ""
+
+#, javascript-format
+msgid "Nobody can lift “%s” and %d more"
+msgid_plural "Nobody can lift “%s” and %d more"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "Nobody can see them in the game."
 msgstr ""
 
@@ -6271,6 +6281,9 @@ msgstr ""
 msgid "Something stands behind the step that takes the hero away or ends the game."
 msgstr ""
 
+msgid "Something to carry"
+msgstr ""
+
 msgid "Something to remember"
 msgstr ""
 
@@ -6729,6 +6742,9 @@ msgstr ""
 
 #, javascript-format
 msgid "The bin does not work here. “%s” is still there."
+msgstr ""
+
+msgid "The button already does something else there."
 msgstr ""
 
 msgid "The camera comes back by itself when the scene ends."
@@ -8587,6 +8603,9 @@ msgid "Your hero gives away %1$s× %2$s"
 msgstr ""
 
 msgid "Your hero goes through it to another place."
+msgstr ""
+
+msgid "Your hero lifts it and puts it down somewhere else."
 msgstr ""
 
 msgid "Your hero lifts it with the button and puts it down somewhere else."
