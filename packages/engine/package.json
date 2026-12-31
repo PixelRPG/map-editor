@@ -7,8 +7,8 @@
   "private": true,
   "scripts": {
     "clear": "rm -rf dist tsconfig.tsbuildinfo",
-    "build:barrels": "gjsify barrels src/systems src/components src/services src/scenes src/format src/resource src/commands src/sync src/entity src/entity/specs src/game-systems src/game-systems/specs --exclude '\\.spec\\.' --exclude '\\.test\\.' --exclude '\\.test-data\\.' --exclude '\\.fixture\\.'",
-    "check:barrels": "gjsify barrels --check src/systems src/components src/services src/scenes src/format src/resource src/commands src/sync src/entity src/entity/specs src/game-systems src/game-systems/specs --exclude '\\.spec\\.' --exclude '\\.test\\.' --exclude '\\.test-data\\.' --exclude '\\.fixture\\.'",
+    "build:barrels": "gjsify barrels src/systems src/components src/services src/scenes src/format src/resource src/commands src/sync src/entity src/entity/specs src/game-systems src/game-systems/specs src/stage --exclude '\\.spec\\.' --exclude '\\.test\\.' --exclude '\\.test-data\\.' --exclude '\\.fixture\\.'",
+    "check:barrels": "gjsify barrels --check src/systems src/components src/services src/scenes src/format src/resource src/commands src/sync src/entity src/entity/specs src/game-systems src/game-systems/specs src/stage --exclude '\\.spec\\.' --exclude '\\.test\\.' --exclude '\\.test-data\\.' --exclude '\\.fixture\\.'",
     "build": "gjsify run build:barrels && tsc --noEmit",
     "check": "gjsify run build:barrels && tsc --noEmit",
     "test": "node ../../scripts/run-test-parts.mjs",
@@ -23,6 +23,7 @@
     "./old-games": "./src/old-games.test-data.ts",
     "./relay": "./src/relay.ts",
     "./played-project": "./src/engine/played-project.ts",
+    "./stage": "./src/stage/index.ts",
     "./until": "./src/until.test-data.ts",
     "./package.json": "./package.json"
   },

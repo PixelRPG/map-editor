@@ -70,6 +70,7 @@ import animationPickerRowProbeSuite from './widgets/editor/animation-picker-row.
 import sheetZoomProbeSuite from './widgets/editor/sheet-zoom.probe.spec.js'
 import tileReachProbeSuite from './widgets/editor/tile-reach.probe.spec.js'
 import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
+import stageBesideScreenProbeSuite from './widgets/engine/stage-beside-screen.probe.spec.js'
 import engineHandSuite from './widgets/engine/engine-hand.gjs.spec.js'
 import discardProbeSuite from './utils/discard.probe.spec.js'
 import rowsLetGoProbeSuite from './utils/rows-let-go.probe.spec.js'
@@ -156,6 +157,10 @@ const PARTS = {
     signalScopeSuite,
     inputKindSuite,
     lastFolderSuite,
+  },
+  // A map in a window: a screen with GL, and alone, because the canvas sets the clock of its process anew.
+  gl: {
+    stageBesideScreenProbeSuite,
   },
 }
 

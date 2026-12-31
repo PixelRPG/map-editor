@@ -1,0 +1,47 @@
+# The stage: a game played without a window
+
+> Status: see [Where this is implemented](#where-this-is-implemented).
+
+Whoever changes a game without looking at a screen (the assistant, a tool, a test) needs to know how it looks and what happens in it. The **stage** plays the game for them: `openStage(path)` from `@pixelrpg/engine/stage`.
+
+```ts
+const stage = await openStage('/home/me/harvest/game-project.json')
+await stage.begin({ map: 'village', flags: { 'feast-on': true } }, 2)
+await stage.pass(1000)
+stage.look()                                    // the screen of a player, RGBA
+stage.look({ x: 14, y: 8, columns: 12, rows: 8 }) // a part of the map, nothing over it
+stage.tell()                                    // the same place in letters
+```
+
+## The engine as it is
+
+A stage is the real `Engine`, not a second one: loader, scenes, systems, text box, hearts and save files are those of the game. Three things are different, and only because nobody looks:
+
+- **The canvas says it has no WebGL** (`stage-canvas.ts`). Excalibur then draws with its 2D context, which needs no window, no screen and no graphics card.
+- **The clock goes on by hand** (`hand-clock.ts`), in frames of 1/60 s. A minute of play takes as long as it takes to work out, some seconds, and the speed of the machine changes nothing.
+- **A frame is drawn only when somebody asks for a picture** (`scene-picture.ts`), because drawing is most of its cost.
+
+Since Excalibur draws with another half of its code than on the screen, the two could drift apart. `stage-beside-screen.probe.spec.ts` in `packages/gjs` plays the same second of `harvest` in a real window and on the stage and compares the pictures, square by square.
+
+## A moment of the story
+
+`begin` takes what has come true (`Moment`: map, tile, flags, bag, gold), or a save, or nothing for a new game. A moment becomes a save file (`momentAsSave`) and is loaded like one, so who is there and which gate is open is decided by the same rules as in a game somebody saved. What does not fit is refused with what there is instead: a save forgives an unknown name, a tool must not.
+
+## A place in letters
+
+`tell` says all that the picture shows, for whoever cannot see it: one letter for each tile, who stands where and what they are, where the doors lead, what was put there and is not there at this moment, and which ground nobody gets to on foot now. The signs are in `place-signs.ts`: `@` the hero, `D` a door, `#` a wall, `=` one walks behind something, small letters for grounds and capital ones for people and things.
+
+It is data. How it is put into words is up to who asks.
+
+## What it does not do
+
+- Nothing sounds, and nobody presses anything: a stage has no hands yet. What needs one goes through `stage.engine`.
+- Water and other ground that moves is always in the first of its pictures.
+- `outOfReach` is about now. Whether the story opens the way later is what the Checkup asks (`apps/maker-gjs/src/services/reach/`).
+- Players at other devices: with several, all sit at this one.
+
+## Where this is implemented
+
+- `packages/engine/src/stage/`: `stage.ts` (`openStage`, `Stage`), `moment.ts`, `scene-picture.ts`, `scene-letters.ts`, `place-reach.ts`, `thing-role.ts`, `place-signs.ts`, `stage-canvas.ts`, `hand-clock.ts`
+- `BakedChunksComponent.budgetMs`: the ground of a stage is baked at once
+- Specs: `stage/stage.spec.ts` (played on `harvest`; GJS, Node has no canvas), `stage/stage-words.spec.ts`, `packages/gjs/src/widgets/engine/stage-beside-screen.probe.spec.ts` (needs a display; `PIXELRPG_STAGE_PNG=<folder>` keeps both pictures)

@@ -45,6 +45,8 @@ export class BakedChunksComponent extends Component {
   /** Dirty visible chunks of the current draw, nearest the view centre first. */
   public readonly scratchPending: number[] = []
   public readonly scratchDistance: Float64Array
+  /** How long one draw may bake, in ms; what is left shows its flat colour until the next one. */
+  public budgetMs = 12
   /** Grows with every change of what the tiles show. */
   public revision = 0
 

@@ -41,6 +41,9 @@ const SCREEN = isShared ? [] : [process.env.PIXELRPG_DISPLAY ?? join(SCRIPTS, 'w
 /** Tests that cannot run on CI's display: the name `it.skip` prints → why not. */
 const MAY_BE_IGNORED = new Map([])
 
+/** The part that opens a map in a window. Its screen has GL (`with-display.sh`), that of the others has none. */
+const GL_PART = 'gl'
+
 function isInstalled(program) {
   return (process.env.PATH ?? '').split(delimiter).some((folder) => existsSync(join(folder, program)))
 }
@@ -96,7 +99,7 @@ async function runPart({ dir, part }) {
   // command that makes the screen, which may turn them off.
   const names = ['env', 'GTK_A11Y=test']
   const test = [...names, 'gjsify', 'test', '--no-build', '--runtime', 'gjs', '--entry', ENTRY, '--outdir', OUT]
-  const env = { ...RUN_LIMIT, PIXELRPG_TEST_PART: part }
+  const env = { ...RUN_LIMIT, PIXELRPG_TEST_PART: part, ...(part === GL_PART && { PIXELRPG_DISPLAY_GL: '1' }) }
   const { status, lines } = await runLogged([...SCREEN, ...test], dir, log, env)
   const result = {
     dir,

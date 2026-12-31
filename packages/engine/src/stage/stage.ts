@@ -1,0 +1,204 @@
+import type { SaveFile } from '../format/save-file.ts'
+import { Engine } from '../engine.ts'
+import { playersOf } from '../game-systems/how-many-players.ts'
+import { MapScene } from '../scenes/map.scene.ts'
+import { captureSnapshot } from '../services/save-snapshot.ts'
+import { newPlayerId, type Seat, type SeatSource } from '../services/seats.ts'
+import type { GameProjectData } from '../types/data/GameProjectData.ts'
+import { EngineEvent, type ProjectLoadOptions } from '../types/index.ts'
+import { FRAME_MS, HandClock } from './hand-clock.ts'
+import { knownIn, type Moment, momentAsSave } from './moment.ts'
+import { lettersOf, type PlaceHero, type PlaceLetters } from './scene-letters.ts'
+import { drawOnRequest, pictureOfArea, pictureOfScreen } from './scene-picture.ts'
+import { StageError } from './stage.error.ts'
+import { type PictureSize, StageCanvas, type StagePicture } from './stage-canvas.ts'
+import type { TileArea } from './tile-area.ts'
+
+export interface StageOptions extends Pick<ProjectLoadOptions, 'projectData' | 'mapData'> {
+  /** How large the screen of whoever plays is, in pixels of the game. */
+  readonly screen?: PictureSize
+  /** The language of the texts; absent = the one the game was written in. */
+  readonly language?: string
+}
+
+/** Half a small laptop: a hero with ten tiles on each side. */
+const SCREEN: PictureSize = { width: 640, height: 480 }
+
+/** What each player beside the first plays with. Nobody presses anything on it: a stage is told where to go. */
+const OTHER_SOURCES: readonly SeatSource[] = [
+  { kind: 'keyboard', part: 'right' },
+  { kind: 'gamepad', place: 0 },
+  { kind: 'gamepad', place: 1 },
+]
+
+/**
+ * A game played without a window, for whoever wants to know how it looks and
+ * what happens in it: the engine as it is, on a canvas nobody sees, with a
+ * clock that goes on when it is told to.
+ *
+ * ```ts
+ * const stage = await openStage('games/harvest/game-project.json')
+ * await stage.begin({ map: 'forest', flags: { 'feast-on': true } })
+ * await stage.pass(1000)
+ * const { pixels } = stage.look()
+ * const { rows } = stage.tell()
+ * stage.close()
+ * ```
+ */
+export class Stage {
+  private readonly clock: HandClock
+
+  /** Use {@link openStage}. */
+  constructor(
+    /** For what the stage has no word for. */
+    readonly engine: Engine,
+    private readonly canvas: StageCanvas,
+  ) {
+    this.clock = new HandClock(engine.excalibur)
+    drawOnRequest(engine.excalibur)
+  }
+
+  /**
+   * Begin a run: a new game, from a {@link Moment}, or from what {@link save}
+   * gave. One that is on is left. One frame has gone by when this answers: things
+   * and heroes come onto a map with it.
+   *
+   * @param players how many play, at one device.
+   * @throws StageError when it cannot begin like that; what is on the stage then is no moment anybody asked for.
+   */
+  async begin(from: Moment | SaveFile = {}, players = 1): Promise<void> {
+    this.seat(players)
+    if ('record' in from) await this.goOnFrom(from)
+    else if (Object.keys(from).some((key) => key !== 'map')) await this.beginAt(from)
+    else await this.beginAnew(from.map)
+  }
+
+  private async beginAt(moment: Moment): Promise<void> {
+    const { project, engine } = this
+    // Refuses a wrong name before anything is begun.
+    momentAsSave(project, moment, engine.localPlayerId)
+    const at = moment.at ?? (await this.wayIn(moment.map))
+    await this.goOnFrom(momentAsSave(project, { ...moment, at }, engine.localPlayerId))
+    const hero = this.ownHero()
+    if (hero?.x === at.x && hero.y === at.y) return
+    const instead = hero ? `; they came in at ${hero.x},${hero.y} instead` : ''
+    throw new StageError(`The hero cannot stand on ${at.x},${at.y} at this moment${instead}`)
+  }
+
+  /** Where the hero of a new game on that map stands. */
+  private async wayIn(map: string | undefined): Promise<Required<Moment>['at']> {
+    await this.beginAnew(map)
+    const hero = this.ownHero()
+    if (!hero) throw new StageError('Nobody has a hero on this map')
+    return { x: hero.x, y: hero.y, facing: hero.facing }
+  }
+
+  private ownHero(): PlaceHero | undefined {
+    return this.tell().heroes.find(({ playerId }) => playerId === this.engine.localPlayerId)
+  }
+
+  private async beginAnew(mapId: string | undefined): Promise<void> {
+    if (mapId !== undefined) knownIn('map', this.project.maps, mapId)
+    await this.engine.newGame(mapId)
+    await this.pass(FRAME_MS)
+  }
+
+  private async goOnFrom(file: SaveFile): Promise<void> {
+    const failure = await this.engine.loadSave(file)
+    if (failure) throw new StageError(`The run could not begin from there: ${failure}`)
+    await this.pass(FRAME_MS)
+  }
+
+  /** Let `ms` of the game go by. A door that was gone through is through when this answers. */
+  async pass(ms: number): Promise<void> {
+    for (let left = ms; left > 0; left -= FRAME_MS) {
+      this.clock.step()
+      await this.engine.whenSettled()
+    }
+  }
+
+  /** What the player sees, or some tiles of the map without hearts, buttons and text box. */
+  look(area?: TileArea): StagePicture {
+    const { excalibur } = this.engine
+    return area
+      ? pictureOfArea(excalibur, this.canvas, area, this.scene.mapResource.mapData)
+      : pictureOfScreen(excalibur, this.canvas)
+  }
+
+  /** The map the hero is on in letters, or some tiles of it. */
+  tell(area?: TileArea): PlaceLetters {
+    return lettersOf(this.scene, this.project, area)
+  }
+
+  /** This moment, to {@link begin} from it again. */
+  save(): SaveFile {
+    const { scene, project, engine } = this
+    return {
+      ...momentAsSave(project, { map: scene.mapResource.mapData.id }, engine.localPlayerId),
+      record: captureSnapshot(scene, scene.componentRegistry),
+    }
+  }
+
+  /** The game is over, and what it was made from can go. */
+  close(): void {
+    this.engine.dispose()
+  }
+
+  private get project(): GameProjectData {
+    const data = this.engine.gameProjectResource?.data
+    if (!data) throw new StageError('No game is open')
+    return data
+  }
+
+  private get scene(): MapScene {
+    const scene = this.engine.excalibur.currentScene
+    if (!(scene instanceof MapScene)) throw new StageError('No map is on the stage')
+    return scene
+  }
+
+  private seat(players: number): void {
+    const most = playersOf(this.project)
+    if (!Number.isInteger(players) || players < 1 || players > most) {
+      throw new StageError(`This game is for ${most === 1 ? 'one player' : `1 to ${most} players`}, not for ${players}`)
+    }
+    const first: SeatSource = { kind: 'keyboard', part: 'left' }
+    const seats: Seat[] = players === 1 ? [] : [{ playerId: this.engine.localPlayerId, source: first }]
+    for (const source of OTHER_SOURCES.slice(0, players - 1)) {
+      const playerId = newPlayerId(seats)
+      if (playerId) seats.push({ playerId, source })
+    }
+    this.engine.setSeats(seats)
+  }
+}
+
+/**
+ * Open the game whose project file is at `path`, or `projectData` and
+ * `mapData` with the pictures that lie beside that path. No run is on yet.
+ *
+ * @param path from the root of the disk, or an address.
+ * @throws when the game or the map it begins on cannot be read.
+ */
+export async function openStage(path: string, options: StageOptions = {}): Promise<Stage> {
+  const { screen = SCREEN, language, ...project } = options
+  const canvas = new StageCanvas(screen)
+  const engine = new Engine(canvas.element)
+  const stage = new Stage(engine, canvas)
+  // The engine tells its host and goes on, for an editor has more to show than this game.
+  const troubles: Error[] = []
+  const hearing = engine.events.on(EngineEvent.ERROR, ({ message, cause }) =>
+    troubles.push(cause ?? new Error(message)),
+  )
+  try {
+    engine.setPlayLocale(language)
+    await engine.initialize()
+    await engine.loadProject(path, project)
+    if (engine.currentMapId === null)
+      throw troubles[0] ?? new StageError(`No map of the game at ${path} could be opened`)
+  } catch (error) {
+    stage.close()
+    throw error
+  } finally {
+    hearing.close()
+  }
+  return stage
+}
