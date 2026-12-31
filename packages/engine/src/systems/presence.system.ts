@@ -23,12 +23,13 @@ import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { presenceCondition } from '../entity/presence-condition.ts'
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { actorFoot, type TileCoord } from '../services/actor-tile.ts'
+import type { TileCoord } from '../services/actor-tile.ts'
 import { isBroken } from '../services/breaking.ts'
 import { willBeRemovedByList } from '../services/defeat-list.ts'
 import { forgetTile, tileInRun } from '../services/moved-things.ts'
 import { buildInRun, isThere } from '../services/presence.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { isHeroInTile } from '../services/stands-on-tile.ts'
 import { wentOffOn } from '../services/went-off.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -167,17 +168,15 @@ export class PresenceSystem extends System {
     scene.add(body as Actor)
   }
 
-  /** Whether a hero is on that tile, with one foot at least. */
-  private isHeroOn({ tileX, tileY }: TileCoord): boolean {
+  /**
+   * Whether a hero is on that tile, with one foot at least. One who only touches it is beside it: when a lit lamp
+   * takes the place of a dark one, a wait for them would be a gap they walk through, into what the lamp shuts off.
+   */
+  private isHeroOn(tile: TileCoord): boolean {
     const map = this.game.mapResource.mapData
     if (!map) return false
-    const { tileWidth, tileHeight } = map
-    return (this.heroes?.entities ?? []).some((hero) => {
-      if (sitsOut(hero)) return false
-      const { x, y } = actorFoot(hero as Actor)
-      const isBeside = Math.abs(x - (tileX + 0.5) * tileWidth) >= tileWidth
-      return !isBeside && Math.abs(y - (tileY + 0.5) * tileHeight) < tileHeight
-    })
+    const size = { width: map.tileWidth, height: map.tileHeight }
+    return (this.heroes?.entities ?? []).some((hero) => !sitsOut(hero) && isHeroInTile(hero as Actor, tile, size))
   }
 
   private remember(placementId: string): void {
