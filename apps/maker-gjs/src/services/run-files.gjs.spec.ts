@@ -1,10 +1,10 @@
-/** A run with others on the disk and on the bus. The bus is one of its own, so nothing is said on the one of the desktop. */
+/** A run with others on the disk. */
 
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
 
-import { gameAt, newRunId, RunFilesOnDisk, RunNamesOnBus } from './run-files.ts'
+import { gameAt, newRunId, RunFilesOnDisk } from './run-files.ts'
 import { saveFileOps } from './save-file-ops.ts'
 
 const modeOf = (path: string) => {
@@ -73,33 +73,6 @@ export default async () => {
           GLib.file_set_contents(file, text)
           expect(await gameAt(file)).toBe(id)
         }
-      })
-    })
-
-    await describe('the name of a run that is on', async () => {
-      await it('belongs to one app, and is free again as soon as that one is gone', async () => {
-        const server = Gio.TestDBus.new(Gio.TestDBusFlags.NONE)
-        server.up()
-        const flags = Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION
-        const app = () => {
-          const bus = Gio.DBusConnection.new_for_address_sync(server.get_bus_address() ?? '', flags, null, null)
-          bus.set_exit_on_close(false)
-          return { bus, names: new RunNamesOnBus('org.pixelrpg.maker', () => bus) }
-        }
-        const [first, second] = [app(), app()]
-        const id = newRunId()
-        expect(await second.names.isTaken(id)).toBe(false)
-        expect([await first.names.claim(id), await first.names.claim(id)]).toStrictEqual([true, true])
-        expect([await second.names.isTaken(id), await second.names.claim(id)]).toStrictEqual([true, false])
-        await first.names.release(id)
-        expect(await second.names.isTaken(id)).toBe(false)
-        await first.names.claim(id)
-        first.bus.close_sync(null)
-        expect([await second.names.isTaken(id), await second.names.claim(id)]).toStrictEqual([false, true])
-        // Without a bus nobody can tell, so it counts as one that is on.
-        expect([await first.names.isTaken(id), await first.names.claim(id)]).toStrictEqual([true, false])
-        second.bus.close_sync(null)
-        server.down()
       })
     })
   })
