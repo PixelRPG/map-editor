@@ -25,6 +25,7 @@ import characterAnimationSuite from './widgets/cast/character-animation.spec.js'
 import paperSuite from './widgets/cast/paper.model.spec.js'
 import drawnFigureSuite from './widgets/cast/drawn-figure.model.spec.js'
 import drawingSuite from './widgets/cast/drawing.model.spec.js'
+import figurePointsSuite from './widgets/cast/figure-points.model.spec.js'
 import figureGuessSuite from './widgets/cast/figure-guess.spec.js'
 import naturalSizeSuite from './sprite/objects/natural-size.spec.js'
 import sheetGuessSuite from './widgets/cast/sheet-guess.spec.js'
@@ -138,6 +139,7 @@ run({
   actionListPathModelSuite,
   drawnFigureSuite,
   drawingSuite,
+  figurePointsSuite,
   paperSuite,
   figureGuessSuite,
   flagPickerModelSuite,

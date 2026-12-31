@@ -6,6 +6,7 @@ import { ngettext } from 'gettext'
 
 import Template from './cast-inspector.blp'
 import { DrawingSizeRow, type PictureSizes } from './drawing-size-row.ts'
+import { type FigurePointsHost, presentFigurePoints } from './figure-points-dialog.ts'
 import { calmNumberRow, followNumber } from '../common/number-row.ts'
 import { ProjectField } from '../common/project-field.ts'
 import { millisecondsOf, secondsDigits, secondsOf } from '../common/seconds.ts'
@@ -60,6 +61,7 @@ export class CastInspector extends Adw.Bin {
   declare _sheet_row: Adw.ComboRow
   declare _own_picture_row: Adw.ButtonRow
   declare _size_row: DrawingSizeRow
+  declare _points_row: Adw.ActionRow
   declare _edit_appearance_row: Adw.ActionRow
   declare _player_row: Adw.SwitchRow
   declare _speed_row: Adw.SpinRow
@@ -72,6 +74,7 @@ export class CastInspector extends Adw.Bin {
   private _characterId = ''
   private readonly _name: ProjectField
   private readonly _sheetName: ProjectField
+  private _points: { readonly host: FigurePointsHost; readonly id: string } | null = null
   private _sheetIds: string[] = []
   private _sheetModel = new Gtk.StringList()
 
@@ -89,6 +92,7 @@ export class CastInspector extends Adw.Bin {
           'sheet_row',
           'own_picture_row',
           'size_row',
+          'points_row',
           'edit_appearance_row',
           'player_row',
           'speed_row',
@@ -178,6 +182,19 @@ export class CastInspector extends Adw.Bin {
   /** Offer how large the pictures of the character's sheet stand, where that is a question. */
   setSize(sizes: PictureSizes | undefined, spriteSetId: string): void {
     void this._size_row.showSheet(sizes, spriteSetId)
+  }
+
+  /** Offer to put the hand and the head of the character's sheet right, where somebody holds things. */
+  setPoints(host: FigurePointsHost | undefined, spriteSetId: string): void {
+    this._points = host?.isAsked(spriteSetId) ? { host, id: spriteSetId } : null
+    this._points_row.set_visible(this._points !== null)
+  }
+
+  private async _askPoints(): Promise<void> {
+    const asked = this._points
+    const figure = await asked?.host.read(asked.id)
+    if (!asked || !figure || asked !== this._points) return
+    presentFigurePoints(this, figure, (points) => asked.host.change(asked.id, figure.points, points))
   }
 
   /** Populate the sheet-mode name field (sheet detail). */
@@ -275,6 +292,7 @@ export class CastInspector extends Adw.Bin {
       if (id) this.emit('sheet-changed', id)
     })
     this._own_picture_row.connect('activated', () => this.emit('own-picture-requested'))
+    this._points_row.connect('activated', () => void this._askPoints())
     this._edit_appearance_row.connect('activated', () => {
       this.emit('edit-appearance-requested')
     })

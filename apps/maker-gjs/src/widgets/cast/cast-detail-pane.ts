@@ -249,7 +249,9 @@ export class CastDetailPane extends Adw.Bin {
       if (registry) this._advancedEditor.setRegistry(registry)
       this._advancedEditor.setRefOptions(refOptions)
       this._advancedEditor.setEntity(def)
-      this._inspector.setSize(refOptions.pictureSizes, visualOf(def)?.spriteSetId ?? '')
+      const sheetId = visualOf(def)?.spriteSetId ?? ''
+      this._inspector.setSize(refOptions.pictureSizes, sheetId)
+      this._inspector.setPoints(refOptions.figurePoints, sheetId)
     } finally {
       this._silentAdvanced = false
     }

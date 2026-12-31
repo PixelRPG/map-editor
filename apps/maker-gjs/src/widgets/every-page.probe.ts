@@ -8,7 +8,14 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { GameProjectData } from '@pixelrpg/engine'
 import { stillAlive } from '@pixelrpg/gjs/live-count'
-import { PRESENCE_ROW_NAME, presentAddActionDialog, presentWayBackDialog } from '@pixelrpg/gjs'
+import {
+  loadPictureSheet,
+  pointedFigure,
+  PRESENCE_ROW_NAME,
+  presentAddActionDialog,
+  presentFigurePoints,
+  presentWayBackDialog,
+} from '@pixelrpg/gjs'
 
 import { drawPicture } from '../services/draw-picture.ts'
 import type { GuestStage } from '../services/run-guest.ts'
@@ -481,6 +488,8 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     act('library-chip', 'characters')
     await open('new person', () => act('new-character'))
     await open('animation', () => act('new-animation', ''))
+    const child = pointedFigure(await loadPictureSheet(parts._projectStore.resource?.spriteSets.get('people-child')))
+    await open('hand and head', () => child && presentFigurePoints(window, child, () => {}))
     await open('look of a person', () => act('new-spriteset'))
     act('library-chip', 'things')
     await open('speed of several', () => presentSpeedOfMany(window, [2, 4], () => {}))
