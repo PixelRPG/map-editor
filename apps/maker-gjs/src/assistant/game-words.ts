@@ -3,8 +3,10 @@ import {
   effectiveGameSystems,
   effectiveLanguages,
   findArrivals,
-  heroIds,
+  type GameProjectData,
+  heroOfPlayer,
   ITEM_SLOTS,
+  playersOf,
   startFlags,
 } from '@pixelrpg/engine'
 import { ThingRole } from '@pixelrpg/engine/stage'
@@ -37,17 +39,28 @@ export function gameWords(facts: GameFacts, startMapId: string | null): string {
     [data.routines, 'routines'],
   ] as const
   const { default: first, others } = effectiveLanguages(data.languages)
-  const heroes = [...heroIds(data)].map((id) => called(data.entityLibrary?.find((one) => one.id === id) ?? { id }))
   return [
     `${called(data)}: ${counts.map(([list, name]) => `${list?.length ?? 0} ${name}`).join(', ')}.`,
     `Languages: ${[first, ...others].join(', ')}, the first one is what shows where a word is missing.`,
-    `Who plays: ${heroes.join(', ') || 'nobody was chosen'}. The game begins on ${startWords(facts, startMapId)}. ${endWords(facts)}`,
+    `${whoPlays(data)} The game begins on ${startWords(facts, startMapId)}. ${endWords(facts)}`,
     `Switched on: ${effectiveGameSystems(data)
       .map(({ id }) => id)
       .join(', ')}.`,
     'Maps, columns x rows:',
     ...mapLines(facts, startMapId),
   ].join('\n')
+}
+
+/** Who plays, and with whom: `Who plays: 1 hero (Child), 2 like the first. For 1 to 2 players.` */
+function whoPlays(data: GameProjectData): string {
+  const most = playersOf(data)
+  const heroes = Array.from({ length: most }, (_, i) => {
+    const id = heroOfPlayer(data, i + 1)
+    const figure = data.entityLibrary?.find((one) => one.id === id)
+    const words = figure ? called(figure) : i === 0 ? 'nobody was chosen' : 'like the first'
+    return most === 1 ? words : `${i + 1} ${words}`
+  })
+  return `Who plays: ${heroes.join(', ')}. For ${most === 1 ? 'one player' : `1 to ${most} players`}.`
 }
 
 function startWords(facts: GameFacts, mapId: string | null): string {

@@ -1,11 +1,12 @@
 import {
+  applyMoreHeroesSet,
   type EntityDefinition,
   GameProjectFormat,
+  heroOfPlayer,
   renamedThing,
   sameJsonValue,
   takenBack,
   type GameProjectData,
-  withGameSystemEnabled,
 } from '@pixelrpg/engine'
 
 import { Refusal } from '../tool.ts'
@@ -16,6 +17,7 @@ import { takeMapBack } from './map-taken-back.ts'
 import { calledNow, renameIn } from './names-changed.ts'
 import { unpaint } from './painted.ts'
 import { takeRoom, uncut } from './sizes.ts'
+import { systemsTakenBack } from './systems-taken-back.ts'
 
 type Entry = { readonly id: string; readonly name?: unknown; readonly title?: unknown }
 
@@ -26,7 +28,7 @@ type Entry = { readonly id: string; readonly name?: unknown; readonly title?: un
  */
 export function takeBack(
   draft: Draft,
-  { records, maps: whole = [], places, painted, systems, start, sizes = [], names = [] }: Difference,
+  { records, maps: whole = [], places, painted, systems, start, sizes = [], names = [], heroes = [] }: Difference,
   name: string,
   sheets: Sheets,
 ): void {
@@ -78,10 +80,11 @@ export function takeBack(
     if (now !== null && sameJsonValue(now, after)) renameIn(draft, mapId, before)
     else if (now !== null && !sameJsonValue(now, before)) later.add(`the name of ${mapId ?? 'the game'}`)
   }
-  for (const [id, { enabled }] of Object.entries(systems?.after ?? {})) {
-    const was = systems?.before?.[id]?.enabled
-    if (was !== undefined && was !== enabled) data.gameSystems = withGameSystemEnabled(data.gameSystems, id, was)
-    else if (was === undefined && enabled) data.gameSystems = withGameSystemEnabled(data.gameSystems, id, false)
+  if (systems) data.gameSystems = systemsTakenBack(data.gameSystems, systems, (what) => later.add(what))
+  for (const { player, before, after } of heroes) {
+    const now = heroOfPlayer(data, player)
+    if (now === after) applyMoreHeroesSet(data, { player, entityId: before })
+    else if (now !== before) later.add(`who player ${player} is`)
   }
   // The map it began on comes back before it begins there again, and the one it leaves goes after that.
   const [toGo, toCome] = [whole.filter(({ after }) => after), whole.filter(({ after }) => !after)]

@@ -1,4 +1,5 @@
 import {
+  BUILT_IN_GAME_SYSTEMS,
   type ComponentData,
   type EntityDefinition,
   isPerson,
@@ -19,6 +20,7 @@ import type { Difference, MapChange, PlaceChange, RecordChange, WholeMap } from 
 import { edgesTold, lostWith } from './maps-that-go.ts'
 import type { NameChange } from './names-changed.ts'
 import type { SizeChange } from './sizes.ts'
+import { whoPlaysTold } from './who-plays.ts'
 
 /** The fields of a call that a component belongs to, where they have one. */
 const FIELD_OF: Readonly<Record<string, string>> = {
@@ -54,6 +56,7 @@ export function differenceWords(
   const all = [
     ...maps.map((change) => mapTold(change)),
     ...names.map((change) => nameTold(change)),
+    ...whoPlaysTold(before.data, after.data).map((words): Told => ({ title: 'Changed', words })),
     ...sizes.map((size) => sizeTold(size, before, after)),
     ...records.map((change) => recordTold(change, after)),
     ...movesTogether(places).map((change) => placeTold(change, before, after)),
@@ -63,7 +66,7 @@ export function differenceWords(
     return told.length > 0 ? [`${title}: ${told.join(' · ')}.`] : []
   })
   const on = Object.entries(systems?.after ?? {}).filter(
-    ([id, { enabled }]) => enabled && !systems?.before?.[id]?.enabled,
+    ([id, { enabled }]) => enabled && !systems?.before?.[id]?.enabled && !BUILT_IN_GAME_SYSTEMS[id]?.editor.base,
   )
   const began = start?.before ? `, not on ${start.before}` : ''
   const begins = start?.after ? [`The game begins on ${startTold(start.after, after)} now${began}.`] : []

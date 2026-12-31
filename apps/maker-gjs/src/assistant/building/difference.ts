@@ -19,6 +19,7 @@ import type { Sheets } from './map-canvas.ts'
 import { type NameChange, namesBetween, rename } from './names-changed.ts'
 import { type PaintChange, paintMap, paintedBetween } from './painted.ts'
 import { cut, makeRoom, sizeBetween, type SizeChange } from './sizes.ts'
+import { type HeroChange, heroesBetween } from './who-plays.ts'
 
 /** The lists of the project a call can change. What another names comes before it. */
 interface Lists {
@@ -58,6 +59,7 @@ export interface Difference {
   /** Absent in what an older app kept. */
   readonly sizes?: readonly SizeChange[]
   readonly names?: readonly NameChange[]
+  readonly heroes?: readonly HeroChange[]
 }
 
 /** How an entry comes into a list of the game and goes out of it. */
@@ -114,6 +116,7 @@ export function differenceBetween(before: GameFacts, after: GameFacts, sheets: S
   const painted = kept.flatMap(({ map, roomy }) => paintedBetween(roomy, map) ?? [])
   const sizes = kept.flatMap(({ size }) => size ?? [])
   const names = namesBetween(before, after)
+  const heroes = heroesBetween(before.data, after.data)
   const systems = { before: before.data.gameSystems ?? {}, after: after.data.gameSystems ?? {} }
   const start = { before: startOf(before), after: startOf(after) }
   return {
@@ -123,6 +126,7 @@ export function differenceBetween(before: GameFacts, after: GameFacts, sheets: S
     painted,
     ...(sizes.length > 0 ? { sizes } : {}),
     ...(names.length > 0 ? { names } : {}),
+    ...(heroes.length > 0 ? { heroes } : {}),
     ...(sameJsonValue(systems.before, systems.after) ? {} : { systems }),
     ...(start.before === start.after ? {} : { start }),
   }
@@ -154,7 +158,7 @@ export const isNothing = ({ systems, start, ...lists }: Difference): boolean =>
  * is not: the call that made it is taken back, and nobody deleted anything.
  */
 export function changeGame(store: ProjectStore, difference: Difference, { isUnmade = false } = {}): void {
-  const { records, maps, places, painted, systems, start, sizes = [], names = [] } = difference
+  const { records, maps, places, painted, systems, start, sizes = [], names = [], heroes = [] } = difference
   // Now, for the doors go first.
   const ledTo = new Set(
     maps.filter(({ after }) => !after).flatMap(({ id }) => (store.mapsLeadingTo(id).length > 0 ? id : [])),
@@ -164,6 +168,8 @@ export function changeGame(store: ProjectStore, difference: Difference, { isUnma
   for (const size of sizes) makeRoom(store, size)
   for (const change of painted) paintMap(store, change)
   for (const { list, before, after } of records) if (after) handsOf(list).send(store, after, before ?? undefined)
+  // Whoever is new is there by now, and whoever goes is nobody's figure any more.
+  for (const { player, after } of heroes) store.setMoreHero(player, after, 'objects')
   // After who and what stands on them, and before the doors that lead there.
   for (const { after } of maps) if (after) store.putMap(after.reference, structuredClone(after.data))
   // Whoever goes to another map is taken off the first one before.

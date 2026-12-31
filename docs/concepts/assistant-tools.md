@@ -20,7 +20,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 |---|---|
 | `look_at_game` | the game on one page: its maps, where each leads, who is there; and its lists: things, talks, flags, items, tasks, words |
 | `look_at_place` | a map at a moment of the story, a letter for each tile: who stands where and does what, where doors lead, what is painted there, who is not there now, what nobody reaches |
-| `build` | make and change people, things, items and tasks, paint maps, move and remove; one call is one thought, and one Undo |
+| `build` | make and change people, things, items and tasks, paint maps, say how many can play, move and remove; one call is one thought, and one Undo |
 | `play` | the game played deed by deed, and after each what was said, what is asked and what is different |
 | `check` | what is wrong with the game, what may be, and what nobody uses: the maker's own Checkup, each with its place |
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared |
@@ -120,6 +120,16 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **A map that goes is a deleted map of the maker**, for 30 days, like one the person deleted: they may know nothing of `build`. It is off that list once it is back. The undo of the call that made a map keeps nothing, for nobody deleted it; the undo of an undo does. The list is written only after the files of the game are (`GameOnDisk.atOnce`), so a call that is refused or only tried leaves nothing there. It is in the data folder of the person, `pixelrpg/kept`, where the maker of this workspace reads it. An installed maker has a data folder of its own and does not list it, and the answer says so. People, things, items and tasks that `build` removes, and a part that is cut off, come back by its undo only.
 - **The undo gives back** the tiles, the people and the named areas of a part that went. It is refused when the map got another size since, or when somebody built on the new part.
 
+### How many can play, and who they are
+
+`{"change": "game", "players": 2, "heroes": {"2": "Anna"}}` makes a game for two (`who-plays.ts`). It is the row "How many can play together" and the rows of the further players on the Game page, with their operations.
+
+- **A figure is said by the number of the player**, 2 to 4, and may be somebody new in the same call. `null` looks like the hero. Whom one plays alone is up to a person.
+- **Refused with the reason**: a thing, somebody who is not among the characters, a figure for a player the game is not for. A smaller number leaves the figures of the others where they are, as on the page.
+- **`play` with more than the game is for names this call**, and `look_at_game` says how many can play and who each of them is.
+- **The undo takes back settings as it does switches** (`systems-taken-back.ts`), setting by setting: what somebody else chose since stays, and the very same setting chosen anew is a refusal that names it. A system nobody had touched before the call leaves nothing in the file.
+- **Whoever a player is cannot be removed**, unless the same call gives that player another figure.
+
 ### Where a game begins, and how it ends
 
 `{"begin": ["Mill", 3, 4, "up"], "has": "Lamp", "gold": 5, "talk": "Where am I?"}` says where the hero begins, with what, and what is said then (`beginning.ts`).
@@ -187,4 +197,5 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Painting a map that is there | landed |
 | New maps, doors both ways, rooms | landed |
 | Where a game begins, what the hero has then, and how it ends | landed (`beginning.ts`) |
+| How many can play, and who the further players are | landed (`who-plays.ts`) |
 | Names of maps and of the game, other sizes for a map, and removing one | landed (`map-edits.ts`, `sizes.ts`, `maps-that-go.ts`) |
