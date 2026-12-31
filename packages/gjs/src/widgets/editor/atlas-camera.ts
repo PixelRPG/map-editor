@@ -11,13 +11,18 @@
 // - **surface space** — widget pixels inside the `Gtk.Fixed`: card space moved
 //   so that nothing lies left of or above 0 (`surfaceAround`).
 
+import { snapZoomToWholePixel } from '@pixelrpg/engine'
+
 import type { SceneRect } from './atlas-canvas.geometry.ts'
 
 /** Smallest atlas zoom the camera allows (10 %). */
 export const ATLAS_ZOOM_MIN = 0.1
 
-/** Largest atlas zoom the camera allows: one px of the screen for one of the game. */
-export const ATLAS_ZOOM_MAX = 8
+/** One px of the screen for one of the game: what the zoom pill calls 100 %. */
+export const ATLAS_OWN_SIZE = 8
+
+/** Largest atlas zoom the camera allows: four px of the screen for one of the game. */
+export const ATLAS_ZOOM_MAX = 4 * ATLAS_OWN_SIZE
 
 /** The shorter side a map of middling size has at least when a game is opened: enough to know it again. */
 const KNOWN_BY = 64
@@ -25,14 +30,26 @@ const KNOWN_BY = 64
 /** The same on a phone, where that would show two maps and the edges of the next ones. */
 const KNOWN_BY_PHONE = 52
 
+/** Below this one does not know a map again. */
+const KNOWN_AT_ALL = 40
+
 /** The shorter side a finger still hits. */
 const FINGER = 30
 
 /** What a small map that grows leaves free around it. */
 const REACH_GAP = 4
 
-/** What a view of the whole world leaves free on each side: the header lies over the top. */
-const EDGE = { x: 24, y: 48 }
+/** What lies over the top of the window. */
+export const HEADER = 48
+
+/** What a view of the whole world leaves free on each side. */
+const EDGE = { x: 24, y: HEADER }
+
+/** The same between the lowest map and what covers the lower edge. */
+const ABOVE_BUTTONS = 8
+
+/** What a view leaves free at the lower edge, of which `covered` px lie under buttons. */
+const edgeBelow = (covered: number) => Math.max(EDGE.y, covered > 0 ? covered + ABOVE_BUTTONS : 0)
 
 /** The room for the names above the topmost maps, which do not shrink with the world. */
 const NAME_HEIGHT = 20
@@ -57,6 +74,31 @@ interface Size {
 export function clampAtlasZoom(zoom: number): number {
   if (!Number.isFinite(zoom)) return ATLAS_ZOOM_MIN
   return Math.min(ATLAS_ZOOM_MAX, Math.max(ATLAS_ZOOM_MIN, zoom))
+}
+
+/**
+ * Where a zoom comes to rest: beyond a map's own size in whole steps of it, so
+ * that every px of the game is as large as the next.
+ */
+export function restingZoom(zoom: number): number {
+  if (!(zoom > ATLAS_OWN_SIZE)) return clampAtlasZoom(zoom)
+  return snapZoomToWholePixel(zoom / ATLAS_OWN_SIZE, { min: 1, max: ATLAS_ZOOM_MAX / ATLAS_OWN_SIZE }) * ATLAS_OWN_SIZE
+}
+
+/**
+ * One step nearer (`steps` 1) or farther (-1): `factor` times, and beyond a
+ * map's own size by that size. No step passes it.
+ */
+export function steppedZoom(zoom: number, steps: number, factor: number): number {
+  let at = zoom
+  for (let left = Math.abs(steps); left > 0; left -= 1) {
+    if (steps > 0) {
+      at = at < ATLAS_OWN_SIZE ? Math.min(ATLAS_OWN_SIZE, at * factor) : restingZoom(at) + ATLAS_OWN_SIZE
+    } else {
+      at = at > ATLAS_OWN_SIZE ? restingZoom(at) - ATLAS_OWN_SIZE : at / factor
+    }
+  }
+  return clampAtlasZoom(at)
 }
 
 const isDrawn = ({ w, h }: Size) => w > 0 && h > 0
@@ -128,40 +170,83 @@ export function worldFitsViewport(drawn: readonly SceneRect[], viewport: Size): 
   return w <= viewport.w && h <= viewport.h
 }
 
-/** The largest zoom at which the whole world fits the window. */
-export function fitZoom(laid: readonly SceneRect[], page: Size): number {
+/**
+ * The largest zoom at which the whole world fits the window, `covered` px of
+ * which lie under buttons at the lower edge.
+ */
+export function fitZoom(laid: readonly SceneRect[], page: Size, covered = 0): number {
   const { w, h } = boundsOf(laid)
   if (!(w > 0) || !(h > 0)) return clampAtlasZoom(1)
-  return clampAtlasZoom(Math.min((page.w - 2 * EDGE.x) / w, (page.h - 2 * EDGE.y - NAME_HEIGHT) / h))
+  const across = (page.w - 2 * EDGE.x) / w
+  const fits = Math.min(across, (page.h - EDGE.y - edgeBelow(covered) - NAME_HEIGHT) / h)
+  // Larger than the maps are, only a whole number of times.
+  return clampAtlasZoom(fits > ATLAS_OWN_SIZE ? Math.floor(fits / ATLAS_OWN_SIZE) * ATLAS_OWN_SIZE : fits)
+}
+
+/** What a world is opened by besides its maps and the window. */
+export interface Opening {
+  /** Which of the maps the game begins on. */
+  start?: number
+  isPhone?: boolean
+  /** Px at the lower edge of the window that buttons lie over. */
+  covered?: number
+}
+
+/** How many other maps have their middle in view when a world is opened at this zoom. */
+function neighboursSeen(laid: readonly SceneRect[], zoom: number, page: Size, { start = 0, covered }: Opening): number {
+  const cards = drawnRects(laid, zoom)
+  const view = viewOfStart(cards, cards[start], page, covered)
+  const isSeen = ({ x, y, w, h }: SceneRect) =>
+    x + w / 2 > view.x && x + w / 2 < view.x + page.w && y + h / 2 > view.y && y + h / 2 < view.y + page.h
+  return cards.filter((card, index) => index !== start && isDrawn(card) && isSeen(card)).length
 }
 
 /**
- * The zoom a game opens with: the whole world, but no smaller than one knows its
- * maps by. The map of middling size decides, so that one small room makes nothing
- * large and one huge field nothing small.
+ * The zoom a game is opened with: the whole world, or as much of it as one
+ * still knows the maps by. That goes by the map of middling size, for the
+ * largest and the smallest would each decide for all others. Where so much of a
+ * world lies empty that one would hardly see a second map, it is a little farther.
  */
-export function startZoom(laid: readonly SceneRect[], page: Size, isPhone = false): number {
+export function startZoom(laid: readonly SceneRect[], page: Size, opening: Opening = {}): number {
   const sides = laid
     .filter(isDrawn)
     .map(({ w, h }) => Math.min(w, h))
     .sort((a, b) => a - b)
-  const all = fitZoom(laid, page)
+  const all = fitZoom(laid, page, opening.covered)
   if (sides.length === 0) return all
-  const known = isPhone ? KNOWN_BY_PHONE : KNOWN_BY
-  return clampAtlasZoom(Math.max(all, known / sides[Math.floor(sides.length / 2)]))
+  const middling = sides[Math.floor(sides.length / 2)]
+  const known = Math.min(ATLAS_OWN_SIZE, (opening.isPhone ? KNOWN_BY_PHONE : KNOWN_BY) / middling)
+  if (all >= known) return all
+  const least = Math.max(all, KNOWN_AT_ALL / middling)
+  for (let zoom = known; zoom >= least; zoom *= 0.95) {
+    if (neighboursSeen(laid, zoom, page, opening) >= Math.min(2, sides.length - 1)) return clampAtlasZoom(zoom)
+  }
+  return clampAtlasZoom(known)
 }
 
-/** What the window shows with the whole world in its middle. Where that is too high, it begins below the header. */
-export function viewOfAll(cards: readonly SceneRect[], page: Size): SceneRect {
+/**
+ * What the window shows with the whole world in the middle of what is free of
+ * the header and of buttons. Where that is too high, it begins below the header.
+ */
+export function viewOfAll(cards: readonly SceneRect[], page: Size, covered = 0): SceneRect {
   const all = boundsOf(cards)
-  const y = Math.min(all.y + (all.h - page.h) / 2, all.y - EDGE.y)
+  const free = page.h - EDGE.y - edgeBelow(covered)
+  const y = all.y - EDGE.y + Math.min(0, (all.h - free) / 2)
   return { x: all.x + (all.w - page.w) / 2, y, ...page }
 }
 
-/** Where a window of `page` px begins that has `at` in its middle, or all from `from` to `to` if there is room for it. */
-function around(at: number, [from, to]: readonly [from: number, to: number], page: number, edge: number): number {
-  if (to - from + 2 * edge <= page) return (from + to - page) / 2
-  return Math.max(from - edge, Math.min(at - page / 2, to + edge - page))
+/**
+ * Where a window of `page` px begins that has `at` in its middle, or all from
+ * `from` to `to` if there is room for it. `before` and `after` stay free at its ends.
+ */
+function around(
+  at: number,
+  [from, to]: readonly [from: number, to: number],
+  page: number,
+  [before, after]: readonly [before: number, after: number],
+): number {
+  if (to - from + before + after <= page) return (from - before + to + after - page) / 2
+  return Math.max(from - before, Math.min(at - (page + before - after) / 2, to + after - page))
 }
 
 /**
@@ -169,11 +254,11 @@ function around(at: number, [from, to]: readonly [from: number, to: number], pag
  * middle, as far as that does not show the empty edge of the world. On a narrow
  * window the maps one sees are in the middle of its height, not all there are.
  */
-export function viewOfStart(cards: readonly SceneRect[], start: SceneRect, page: Size): SceneRect {
+export function viewOfStart(cards: readonly SceneRect[], start: SceneRect, page: Size, covered = 0): SceneRect {
   const all = boundsOf(cards)
-  const x = around(start.x + start.w / 2, [all.x, all.x + all.w], page.w, EDGE.x)
+  const x = around(start.x + start.w / 2, [all.x, all.x + all.w], page.w, [EDGE.x, EDGE.x])
   const seen = boundsOf([start, ...cards.filter((card) => card.x < x + page.w && x < card.x + card.w)])
-  const y = around(start.y + start.h / 2, [seen.y, seen.y + seen.h], page.h, EDGE.y)
+  const y = around(start.y + start.h / 2, [seen.y, seen.y + seen.h], page.h, [EDGE.y, edgeBelow(covered)])
   return { x, y, ...page }
 }
 
@@ -203,4 +288,39 @@ export function surfaceAround(cards: readonly SceneRect[], view: SceneRect): Sce
   const right = Math.ceil(Math.max(all.x + all.w + ROOM, view.x + view.w))
   const bottom = Math.ceil(Math.max(all.y + all.h + ROOM, view.y + view.h))
   return { x, y, w: right - x, h: bottom - y }
+}
+
+/** A point of a map in px of the game, and how large to show it there: 1 is its own size. */
+export interface MapSpot extends Point {
+  zoom: number
+}
+
+/** The parts of a map as its editor counts them; `laid` gives its size. */
+interface SeenMap {
+  /** Where the map is drawn, in the same space as the view. */
+  body: SceneRect
+  laid: SceneRect
+  /** Its top left in laid px, counted from its cell (0,0). */
+  corner: Point
+}
+
+/**
+ * Which spot of a map somebody looks into: what they `tapped`, or the middle of
+ * what they see of it. `null` when they do not see it, or as a whole: World shows
+ * a small map as large as this by itself, so its zoom says nothing about a wish.
+ */
+export function spotLookedAt(map: SeenMap, view: SceneRect, zoom: number, tapped: Point | null): MapSpot | null {
+  const { body, laid, corner } = map
+  if (!isDrawn(body) || (body.w <= view.w && body.h <= view.h)) return null
+  const [left, right] = [Math.max(body.x, view.x), Math.min(body.x + body.w, view.x + view.w)]
+  const [top, bottom] = [Math.max(body.y, view.y), Math.min(body.y + body.h, view.y + view.h)]
+  if (right <= left || bottom <= top) return null
+  const at = tapped ?? { x: (left + right) / 2, y: (top + bottom) / 2 }
+  const inGame = (px: number, from: number, size: number, laidSize: number, first: number) =>
+    (first + Math.max(0, Math.min(1, (px - from) / size)) * laidSize) * ATLAS_OWN_SIZE
+  return {
+    x: inGame(at.x, body.x, body.w, laid.w, corner.x),
+    y: inGame(at.y, body.y, body.h, laid.h, corner.y),
+    zoom: zoom / ATLAS_OWN_SIZE,
+  }
 }

@@ -1,6 +1,6 @@
 import GLib from '@girs/glib-2.0'
 import { resolvePlacementDefinition } from '@pixelrpg/engine'
-import type { Engine } from '@pixelrpg/gjs'
+import type { Engine, MapSpot } from '@pixelrpg/gjs'
 
 import { loadMapPlaces, type MapPlace, mapsByLastUse, saveMapPlace } from './map-places-store.ts'
 import { PlaceTracker } from './place-tracker.ts'
@@ -23,6 +23,8 @@ export class MapPlaces {
   private _projectPath: string | null = null
   private _written = ''
   private _timer = 0
+  /** Where the next map is opened, if somebody looked into it on the World page. */
+  private _asked: { mapId: string; spot: MapSpot } | null = null
 
   constructor(private readonly ctx: MapPlacesContext) {}
 
@@ -58,13 +60,21 @@ export class MapPlaces {
     return (path && loadMapPlaces(path).find((place) => place.mapId === mapId)) || null
   }
 
+  /** Open `mapId` at this spot the next time, or where it was left, for `null`. */
+  ask(mapId: string, spot: MapSpot | null): void {
+    this._asked = spot && { mapId, spot }
+  }
+
   /**
-   * Point the camera of the map just opened: where it was left, else the hero's
+   * Point the camera of the map just opened: where it was asked for, else where it was left, else the hero's
    * start, else all of it. Follow goes on from there, once the friend points at something.
    */
   show(project: LoadedProject, mapId: string): void {
     const engine = this.ctx.engine()
     if (!engine || engine.currentMapId !== mapId) return
+    const asked = this._asked
+    this._asked = null
+    if (asked?.mapId === mapId && engine.openAtSpot(asked.spot)) return
     const place = this.remembered(mapId)
     if (place) {
       engine.setCameraView(place)

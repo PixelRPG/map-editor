@@ -696,6 +696,11 @@ export class Engine {
     return this.camera.openAt(placementId)
   }
 
+  /** Look at a spot of the map that just opened, see {@link EditorCamera.openAtSpot}. */
+  openAtSpot(spot: { x: number; y: number; zoom: number }): boolean {
+    return this.camera.openAtSpot(spot)
+  }
+
   /** Bring a placement out from behind the chrome, see {@link EditorCamera.uncover}. */
   uncoverPlacement(placementId: string): (() => void) | null {
     return this.camera.uncover(placementId)

@@ -20,5 +20,28 @@ export default async () => {
       places.show({ resource: { data: {}, maps: new Map() } } as unknown as LoadedProject, 'cave')
       expect(framed).toBe(1)
     })
+
+    await it('opens a map once at the spot one looked at in World', async () => {
+      const seen: unknown[] = []
+      const engine = {
+        currentMapId: 'cave',
+        frameMap: () => seen.push('all of it'),
+        openAtSpot: (spot: unknown) => seen.push(spot) > 0,
+      } as unknown as Engine
+      const places = new MapPlaces({
+        engine: () => engine,
+        projectPath: () => null,
+        activeLayerId: () => null,
+        following: () => false,
+      })
+      const project = { resource: { data: {}, maps: new Map() } } as unknown as LoadedProject
+      const spot = { x: 40, y: 56, zoom: 2 }
+      places.ask('meadow', spot)
+      places.show(project, 'cave')
+      places.ask('cave', spot)
+      places.show(project, 'cave')
+      places.show(project, 'cave')
+      expect(seen).toStrictEqual(['all of it', spot, 'all of it'])
+    })
   })
 }

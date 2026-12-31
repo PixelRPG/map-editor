@@ -738,6 +738,7 @@ export class ApplicationWindow
       else this._toasts.showToast(_('Map not found'))
     },
     leaveUnopenedMap: (scene) => {
+      this._places.ask(scene.id, null)
       // Lets go of the engine too: the next map gets a new one.
       this._router.setView('world')
       this._atlas_view.focusScene(scene.id)
@@ -2231,7 +2232,7 @@ export class ApplicationWindow
     this._showGames()
 
     this.signals.connect(this._atlas_view, 'scene-opened', (_v: AtlasView, id: string) => {
-      this._scenes.open(id)
+      this._openFromWorld(id)
     })
     this.signals.connect(this._atlas_view, 'scene-selected', (_v: AtlasView, id: string) => {
       this._scenes.selectedAtlasSceneId = id
@@ -2667,7 +2668,7 @@ export class ApplicationWindow
       setLibraryChip: (chip) => this._landOnChip(chip),
       setGameSection: (section) => this._game_view.openSection(section),
       selectedSceneId: () => this._scenes.selectedAtlasSceneId,
-      openScene: (sceneId) => this._scenes.open(sceneId),
+      openScene: (sceneId) => this._openFromWorld(sceneId),
       selectScene: (sceneId) => this._selectScene(sceneId),
       showInWorld: (sceneId) => {
         this._router.setView('world')
@@ -3492,6 +3493,12 @@ export class ApplicationWindow
     const sceneId = this._scenes.currentSceneId
     this._router.setView('world')
     if (sceneId) this._atlas_view.focusScene(sceneId)
+  }
+
+  /** Open a map at the spot of it somebody looks into in World, else where it was left. */
+  private _openFromWorld(sceneId: string): void {
+    this._places.ask(sceneId, this._atlas_view.spotOf(sceneId))
+    this._scenes.open(sceneId)
   }
 
   private _selectScene(sceneId: string): void {

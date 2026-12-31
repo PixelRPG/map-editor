@@ -22,12 +22,18 @@ import {
 } from './atlas-canvas.geometry.ts'
 import Template from './atlas-canvas.blp'
 import {
+  ATLAS_OWN_SIZE,
   boundsOf,
   clampAtlasZoom,
   drawnRects,
   fitZoom,
+  HEADER,
+  type MapSpot,
+  restingZoom,
   settled,
+  spotLookedAt,
   startZoom,
+  steppedZoom,
   surfaceAround,
   viewAround,
   viewOfAll,
@@ -67,6 +73,9 @@ const FIT_STEP = 0.92
 
 /** Zoom factor applied per Ctrl+scroll notch (≈10 % per step). */
 const ZOOM_WHEEL_FACTOR = 1.1
+
+/** How long a pinch takes to come to rest at whole px. */
+const REST_ZOOM_MS = 150
 
 /** The camera state a host persists and restores per project. */
 export interface AtlasCamera {
@@ -166,6 +175,8 @@ export class AtlasCanvas extends Adw.Bin {
   private _origin = { x: 0, y: 0 }
   private _surfaceW = 0
   private _surfaceH = 0
+  /** Px at the lower edge of the view that lie under buttons, see {@link bottomCover}. */
+  private _bottomCover = 0
   /** Free px below the lowest card. */
   private _padBelow = 0
   /** Px at the bottom of the view that something floats over, see {@link bottomReserve}. */
@@ -206,6 +217,14 @@ export class AtlasCanvas extends Adw.Bin {
   private _chipGesture: Gtk.GestureClick | null = null
   /** Zoom captured when a pinch begins — the gesture reports a ratio. */
   private _pinchBase = 1
+  /** Where the fingers of the pinch were last. */
+  private _pinchAt: { x: number; y: number } | undefined
+  /** The zoom coming to rest after a pinch. */
+  private _resting: Adw.TimedAnimation | null = null
+  /** Parts of a wheel's notch that wait for the rest of it. */
+  private _wheelRest = 0
+  /** The map a double tap is opening, and where on it that was. */
+  private _tapped: { sceneId: string; x: number; y: number } | null = null
   /** Scroll offsets captured at pan start, so the drag delta is absolute. */
   private _panStart = { h: 0, v: 0 }
   /** Whether the finger on the backdrop has gone no further than a tap does. */
@@ -443,6 +462,47 @@ export class AtlasCanvas extends Adw.Bin {
    * world smaller than the window stays in its middle instead.
    */
   setZoom(zoom: number, anchor?: { x: number; y: number }): void {
+    this._stopResting()
+    this._zoomTo(zoom, anchor)
+  }
+
+  /** So many steps nearer, or farther below 0; beyond a map's own size each is a whole one. */
+  stepZoom(steps: number, factor: number, anchor?: { x: number; y: number }): void {
+    this.setZoom(steppedZoom(this._zoom, steps, factor), anchor)
+  }
+
+  /**
+   * Show the maps in their own size, one px of the screen for one of the game.
+   * The middle of the view stays, if there is a map; else the nearest comes there.
+   */
+  showOwnSize(): void {
+    const view = this.viewportRect()
+    const middle = { x: view.x + view.w / 2, y: view.y + view.h / 2 }
+    const away = ({ x, y, w, h }: SceneRect) =>
+      Math.hypot(Math.max(x - middle.x, 0, middle.x - x - w), Math.max(y - middle.y, 0, middle.y - y - h))
+    const [nearest] = [...this._drawn].sort(([, a], [, b]) => away(a) - away(b))
+    this.setZoom(ATLAS_OWN_SIZE)
+    if (nearest && away(nearest[1]) > 0) this.focusScene(nearest[0])
+  }
+
+  /** Beyond a map's own size a pinch ends at whole px. */
+  private _restZoom(): void {
+    const [from, to] = [this._zoom, restingZoom(this._zoom)]
+    if (from === to) return
+    const anchor = this._pinchAt
+    this._stopResting()
+    const target = Adw.CallbackAnimationTarget.new((value) => this._zoomTo(value, anchor))
+    this._resting = Adw.TimedAnimation.new(this, from, to, REST_ZOOM_MS, target) as Adw.TimedAnimation
+    this._resting.play()
+  }
+
+  private _stopResting(): void {
+    const resting = this._resting
+    this._resting = null
+    resting?.pause()
+  }
+
+  private _zoomTo(zoom: number, anchor?: { x: number; y: number }): void {
     const clamped = clampAtlasZoom(zoom)
     if (clamped === this._zoom) return
     const { w, h } = this._seen
@@ -502,13 +562,32 @@ export class AtlasCanvas extends Adw.Bin {
   restoreCamera(camera: AtlasCamera): void {
     this._waiting = []
     this._whenAllocated(() => {
-      this._zoom = clampAtlasZoom(camera.zoom)
+      this._stopResting()
+      this._zoom = restingZoom(camera.zoom)
       this._frame = null
       const drawn = this._zoom / this._closer
       const view = viewAround({ x: camera.x * drawn, y: camera.y * drawn, w: 0, h: 0 }, this._page)
       this._relayout((cards) => settled(view, [...cards.values()]))
       this.emit('camera-changed')
     })
+  }
+
+  /**
+   * Which spot of a map somebody looks into, to open it there; `null` when they
+   * look at it as a whole, or elsewhere. While a double tap opens a map it is
+   * what was tapped.
+   */
+  spotOf(sceneId: string): MapSpot | null {
+    const [scene, laid, body] = [
+      this._scenes.find(({ id }) => id === sceneId),
+      this._laid.get(sceneId),
+      this._drawn.get(sceneId),
+    ]
+    if (!scene || !laid || !body || !this.get_mapped()) return null
+    const { tilePx, origin } = scene
+    const corner = { x: (origin?.x ?? 0) * tilePx, y: (origin?.y ?? 0) * tilePx }
+    const tapped = this._tapped?.sceneId === sceneId ? this._tapped : null
+    return spotLookedAt({ body, laid, corner }, this._clearView(), this._zoom, tapped)
   }
 
   /**
@@ -550,6 +629,23 @@ export class AtlasCanvas extends Adw.Bin {
     if (this._bottomReserve === px) return
     this._bottomReserve = px
     this._layoutBottomRoom()
+  }
+
+  /**
+   * How much of the bottom of the view lies under buttons, with a bar that is
+   * there. The view does not move for it: it is asked when all maps are shown,
+   * and the names of lines keep out of it.
+   */
+  set bottomCover(px: number) {
+    if (this._bottomCover === px) return
+    this._bottomCover = px
+    this._pushViewport()
+  }
+
+  /** What the window shows and nothing covers, in surface coords. */
+  private _clearView(): SceneRect {
+    const { x, y, w, h } = this.viewportRect()
+    return { x, y: y + HEADER, w, h: Math.max(0, h - HEADER - this._bottomCover) }
   }
 
   /** Scroll a map's card up until it is clear of {@link bottomReserve}. Never scrolls sideways. */
@@ -710,11 +806,14 @@ export class AtlasCanvas extends Adw.Bin {
 
     const pinch = this._ensureZoomGesture()
     this._signals.connect(pinch, 'begin', () => {
+      this._stopResting()
       this._pinchBase = this._zoom
     })
+    this._signals.connect(pinch, 'end', () => this._restZoom())
     this._signals.connect(pinch, 'scale-changed', (gesture: Gtk.GestureZoom, scale: number) => {
       this._noteMove()
-      this.setZoom(this._pinchBase * scale, this._pinchAnchor(gesture))
+      this._pinchAt = this._pinchAnchor(gesture)
+      this.setZoom(this._pinchBase * scale, this._pinchAt)
     })
 
     const scroll = this._ensureScrollController()
@@ -764,6 +863,8 @@ export class AtlasCanvas extends Adw.Bin {
     this._scrollPending.disconnectAll()
     this._cancelScrollWrites()
     this._stopLift()
+    // Nobody comes back to a zoom between two steps.
+    if (this._resting) this.setZoom(restingZoom(this._zoom), this._pinchAt)
     if (this._restTimer !== 0) GLib.source_remove(this._restTimer)
     this._restTimer = 0
     this._setMoving(false)
@@ -825,12 +926,16 @@ export class AtlasCanvas extends Adw.Bin {
     try {
       const page = this._page
       const laid = [...this._laid.values()]
+      const covered = this._bottomCover
+      const start = Math.max(0, [...this._laid.keys()].indexOf(this._startMapId ?? ''))
+      this._stopResting()
       this._frame = frame
-      this._zoom = frame === 'all' ? fitZoom(laid, page) : startZoom(laid, page, this.compact)
+      const opening = { start, isPhone: this.compact, covered }
+      this._zoom = frame === 'all' ? fitZoom(laid, page, covered) : startZoom(laid, page, opening)
       this._relayout((cards) => {
         const rects = [...cards.values()]
-        const start = cards.get(this._startMapId ?? '') ?? rects[0]
-        return frame === 'start' && start ? viewOfStart(rects, start, page) : viewOfAll(rects, page)
+        const first = cards.get(this._startMapId ?? '') ?? rects[0]
+        return frame === 'start' && first ? viewOfStart(rects, first, page, covered) : viewOfAll(rects, page, covered)
       })
       if (frame === 'all') this._shrinkUntilItFits(page)
       this._keepClearOfReserve(this._selectedId)
@@ -842,11 +947,12 @@ export class AtlasCanvas extends Adw.Bin {
 
   /** The names do not shrink with the maps, and may reach over the edge. */
   private _shrinkUntilItFits(page: { w: number; h: number }): void {
+    const free = { w: page.w, h: page.h - HEADER - this._bottomCover }
     for (let pass = 0; pass < FIT_PASSES; pass += 1) {
-      const next = clampAtlasZoom(this._zoom * FIT_STEP)
-      if (next === this._zoom || worldFitsViewport([...this._drawnCards.values()], page)) return
+      const next = steppedZoom(this._zoom, -1, 1 / FIT_STEP)
+      if (next === this._zoom || worldFitsViewport([...this._drawnCards.values()], free)) return
       this._zoom = next
-      this._relayout((cards) => viewOfAll([...cards.values()], page))
+      this._relayout((cards) => viewOfAll([...cards.values()], page, this._bottomCover))
     }
   }
 
@@ -1150,7 +1256,7 @@ export class AtlasCanvas extends Adw.Bin {
   /** Hand the overlay the visible region, in the coords it draws in. */
   private _pushViewport(): void {
     const view = this.viewportRect()
-    this._teleports.setViewport(view)
+    this._teleports.setViewport(this._clearView())
     for (const [id, body] of this._drawn) {
       const preview = this._cards.get(id)?.previewWidget
       if (preview instanceof MapPreview) preview.setSeen(seenPart(body, view, SEEN_AHEAD))
@@ -1161,8 +1267,28 @@ export class AtlasCanvas extends Adw.Bin {
     const state = controller.get_current_event_state()
     if (!(state & Gdk.ModifierType.CONTROL_MASK)) return false
     this._noteMove()
-    this.setZoom(this._zoom * ZOOM_WHEEL_FACTOR ** -dy, this._pointerAnchor(controller))
+    this._zoomByWheel(-dy, this._pointerAnchor(controller))
     return true
+  }
+
+  /** A wheel may send a notch in parts. Beyond a map's own size only whole ones count. */
+  private _zoomByWheel(notches: number, anchor?: { x: number; y: number }): void {
+    const next = this._zoom * ZOOM_WHEEL_FACTOR ** notches
+    if (next < ATLAS_OWN_SIZE) {
+      this._wheelRest = 0
+      this.setZoom(this._zoom > ATLAS_OWN_SIZE ? ATLAS_OWN_SIZE : next, anchor)
+      return
+    }
+    // From below it stops at the own size.
+    if (this._zoom < ATLAS_OWN_SIZE) {
+      this.setZoom(ATLAS_OWN_SIZE, anchor)
+      return
+    }
+    this._wheelRest += notches
+    const steps = Math.trunc(this._wheelRest)
+    if (steps === 0) return
+    this._wheelRest -= steps
+    this.stepZoom(steps, ZOOM_WHEEL_FACTOR, anchor)
   }
 
   /** The pinch centre, already in the scroller's (viewport) coordinates. */
@@ -1241,7 +1367,11 @@ export class AtlasCanvas extends Adw.Bin {
         this.emit('scene-selected', scene.id)
       })
       card.connect('scene-activated', () => {
+        const at = card.doubleTapAt
+        const body = this._drawn.get(scene.id)
+        this._tapped = at && body ? { sceneId: scene.id, x: body.x + at.x * body.w, y: body.y + at.y * body.h } : null
         this.emit('scene-opened', scene.id)
+        this._tapped = null
       })
       this._wireDrag(scene.id, card)
       this._wireContextMenu(scene.id, card)
