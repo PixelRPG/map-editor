@@ -1281,7 +1281,8 @@
         {
           "type": "trigger",
           "on": "action-button"
-        }
+        },
+        { "type": "carriable", "leaves": "hole" }
       ],
       "editorData": {
         "template": "sign"
@@ -3852,7 +3853,8 @@
         {
           "type": "trigger",
           "on": "action-button"
-        }
+        },
+        { "type": "carriable", "hit": "stars", "leaves": "hole" }
       ],
       "states": [
         {
@@ -6235,7 +6237,9 @@
         },
         {
           "type": "collision"
-        }
+        },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable" }
       ],
       "names": {
         "de": "Kellerlampe"
@@ -6584,6 +6588,127 @@
         { "type": "collision" },
         { "type": "trigger", "on": "action-button" },
         { "type": "carriable", "breaks": true, "dropItemId": "honey" }
+      ]
+    },
+    {
+      "id": "cabbage",
+      "name": "Cabbage",
+      "names": { "de": "Kohl" },
+      "components": [
+        { "type": "visual", "spriteSetId": "garden", "spriteId": 214 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable", "hit": "stars", "leaves": "hole" }
+      ]
+    },
+    {
+      "id": "chair",
+      "name": "Chair",
+      "names": { "de": "Stuhl" },
+      "components": [
+        { "type": "visual", "spriteSetId": "kitchen", "spriteId": 88 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable" }
+      ]
+    },
+    {
+      "id": "apple-crate",
+      "name": "Crate of apples",
+      "names": { "de": "Apfelkiste" },
+      "components": [
+        { "type": "visual", "spriteSetId": "village", "spriteId": 202 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable" }
+      ]
+    },
+    {
+      "id": "flower-tub",
+      "name": "Flower tub",
+      "names": { "de": "Blumenkübel" },
+      "components": [
+        { "type": "visual", "spriteSetId": "village", "spriteId": 204 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable" }
+      ]
+    },
+    {
+      "id": "barrel",
+      "name": "Barrel",
+      "names": { "de": "Fass" },
+      "components": [
+        { "type": "visual", "spriteSetId": "village", "spriteId": 200 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable" }
+      ]
+    },
+    {
+      "id": "leafy-barrel",
+      "name": "Barrel full of leaves",
+      "names": { "de": "Fass voller Blätter" },
+      "components": [
+        { "type": "visual", "spriteSetId": "village", "spriteId": 201 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable" }
+      ]
+    },
+    {
+      "id": "toadstool",
+      "name": "Toadstool",
+      "names": { "de": "Fliegenpilz" },
+      "components": [
+        { "type": "visual", "spriteSetId": "forest", "spriteId": 206 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable", "leaves": "hole" }
+      ]
+    },
+    {
+      "id": "glowing-mushroom",
+      "name": "Glowing mushroom",
+      "names": { "de": "Leuchtpilz" },
+      "components": [
+        { "type": "visual", "spriteSetId": "forest", "spriteId": 207 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable", "leaves": "hole" }
+      ]
+    },
+    {
+      "id": "flower-pot",
+      "name": "Flower pot",
+      "names": { "de": "Blumentopf" },
+      "components": [
+        { "type": "visual", "spriteSetId": "glasshouse", "spriteId": 291 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable", "breaks": true, "hit": "stars" }
+      ]
+    },
+    {
+      "id": "cactus",
+      "name": "Cactus",
+      "names": { "de": "Kaktus" },
+      "components": [
+        { "type": "visual", "spriteSetId": "glasshouse", "spriteId": 292 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable", "breaks": true, "hit": "stars" }
+      ]
+    },
+    {
+      "id": "herb-pot",
+      "name": "Pot of herbs",
+      "names": { "de": "Kräutertopf" },
+      "components": [
+        { "type": "visual", "spriteSetId": "glasshouse", "spriteId": 293 },
+        { "type": "collision" },
+        { "type": "trigger", "on": "action-button" },
+        { "type": "carriable", "breaks": true, "hit": "stars" }
       ]
     }
   ],

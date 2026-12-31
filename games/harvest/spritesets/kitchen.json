@@ -668,7 +668,8 @@
       "row": 3,
       "name": "Potted plant",
       "tags": [
-        "bush"
+        "bush",
+        "pot"
       ]
     },
     {
@@ -833,7 +834,8 @@
       "row": 4,
       "name": "Potted plant",
       "tags": [
-        "bush"
+        "bush",
+        "pot"
       ],
       "solid": true
     },

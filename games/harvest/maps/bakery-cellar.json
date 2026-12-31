@@ -197,11 +197,8 @@
           "spriteId": 359,
           "solid": false
         },
-        { "x": 1, "y": 3, "spriteSetId": "village", "spriteId": 200 },
         { "x": 1, "y": 6, "spriteSetId": "village", "spriteId": 360 },
-        { "x": 2, "y": 6, "spriteSetId": "village", "spriteId": 361 },
-        { "x": 7, "y": 6, "spriteSetId": "village", "spriteId": 202 },
-        { "x": 8, "y": 6, "spriteSetId": "village", "spriteId": 201 }
+        { "x": 2, "y": 6, "spriteSetId": "village", "spriteId": 361 }
       ]
     },
     {
@@ -417,6 +414,9 @@
       "tileX": 6,
       "tileY": 6,
       "defId": "cellar-lamp"
-    }
+    },
+    { "id": "p-barrel-1", "layerId": "layer_things", "tileX": 1, "tileY": 3, "defId": "barrel" },
+    { "id": "p-apple-crate-3", "layerId": "layer_things", "tileX": 7, "tileY": 6, "defId": "apple-crate" },
+    { "id": "p-leafy-barrel-1", "layerId": "layer_things", "tileX": 8, "tileY": 6, "defId": "leafy-barrel" }
   ]
 }
