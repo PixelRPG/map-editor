@@ -109,7 +109,7 @@ export function wayAside(
  * Whether a hero who was on `place` when it was saved can stand there again. Other
  * heroes do not count, nor what goes off there: they stood there all the same.
  */
-function isStandingRoom(scene: Scene, map: MapResource, place: TileCoord): boolean {
+export function isStandingRoom(scene: Scene, map: MapResource, place: TileCoord): boolean {
   if (!isTileOpen(map, place.tileX, place.tileY, true)) return false
   return !thingsOn(scene).some((thing) => blocks(thing) && isOn(thing, place))
 }

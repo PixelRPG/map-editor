@@ -9503,8 +9503,8 @@ msgstr "Dort wird gerade weitergebaut."
 msgid "Your friends are looking for you and come back by themselves."
 msgstr "Deine Freunde suchen dich gerade und kommen von selbst wieder dazu."
 
-msgid "Your friends are still playing. Only the ground can change now."
-msgstr "Deine Freunde spielen noch. Jetzt kannst du nur den Boden ändern."
+msgid "Your friends are still playing. Stop the game to change this."
+msgstr "Deine Freunde spielen noch. Beende das Spiel, um das zu ändern."
 
 msgid "Your friends are waiting. Press Play and it goes on for everybody."
 msgstr "Deine Freunde warten. Drück Spielen, dann geht es für alle weiter."
@@ -9512,8 +9512,8 @@ msgstr "Deine Freunde warten. Drück Spielen, dann geht es für alle weiter."
 msgid "Your friends can knock again then."
 msgstr "Deine Freunde können dann noch mal anklopfen."
 
-msgid "Your friends keep playing. You can paint the ground."
-msgstr "Deine Freunde spielen weiter. Du kannst den Boden malen."
+msgid "Your friends keep playing. You can paint and place things."
+msgstr "Deine Freunde spielen weiter. Du kannst malen und Dinge hinstellen."
 
 msgid "Your game can remember things, like “The king is awake”. They stand here once you use one."
 msgstr "Dein Spiel kann sich etwas merken, zum Beispiel „Der König ist wach“. Es steht hier, sobald du es benutzt."

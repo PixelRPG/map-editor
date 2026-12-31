@@ -12,6 +12,7 @@ import {
   StatsRuntimeComponent,
   TileTransformComponent,
 } from '../components/index.ts'
+import type { Command } from '../commands/types.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
@@ -25,6 +26,7 @@ import { InputSourceComponent } from '../components/input-source.component.ts'
 import { buildHero } from '../services/build-hero.ts'
 import { takeCamera } from '../services/hero-camera.ts'
 import { rememberStanding, whose } from '../services/hero-arrival.ts'
+import { makeRoomOn } from '../services/room-for-heroes.ts'
 import { arriveTogether } from '../services/come-in.ts'
 import { type HeroStart, heroStart, makeRoomWhereSaved } from '../services/hero-start.ts'
 import { holdInPicture } from '../services/group-edge.ts'
@@ -81,6 +83,8 @@ export class PlayerSystem extends System {
   private readonly footTo: FootPoint = { x: 0, y: 0 }
   private readonly footHalf: FootPoint = { x: 0, y: FOOT_COLLIDER_HEIGHT / 2 }
   private readonly subscriptions = new SubscriptionScope()
+  /** The tiles somebody built on since the last frame. */
+  private built: TileCoord[] = []
 
   constructor(
     private readonly mapResource: MapResource,
@@ -133,7 +137,14 @@ export class PlayerSystem extends System {
           this.emitFacingChange(hero, pc)
         }
       }),
+      this.events.on(EngineEvent.COMMAND_EXECUTED, this.noteBuilt),
+      this.events.on(EngineEvent.COMMAND_REVERTED, this.noteBuilt),
+      this.events.on(EngineEvent.REMOTE_COMMAND_APPLIED, this.noteBuilt),
     )
+  }
+
+  private readonly noteBuilt = ({ command }: { command: Command }): void => {
+    this.built.push(...(command.footprint?.()?.tiles ?? []))
   }
 
   public dispose(): void {
@@ -147,12 +158,21 @@ export class PlayerSystem extends System {
 
     const inRuntime = isWorldAlive(scene)
     const heroes = heroesIn(scene)
+    this.makeRoom(scene, inRuntime)
     for (const hero of heroes) this.lookForRoom(hero)
     if (inRuntime && !session.wasInRuntime) this.beginRun(scene, heroes)
     session.wasInRuntime = inRuntime
     this.handCameraOver(scene, session, inRuntime)
     if (inRuntime) this.holdAll(scene, heroes)
     for (const hero of heroes) this.drive(hero, inRuntime, elapsedMs)
+  }
+
+  /** A wall that was built under somebody while the run goes on: they stand beside it now. */
+  private makeRoom(scene: Scene, inRuntime: boolean): void {
+    if (this.built.length === 0) return
+    const tiles = this.built
+    this.built = []
+    if (inRuntime) makeRoomOn({ scene, mapResource: this.mapResource, events: this.events }, tiles)
   }
 
   private bringHero(scene: Scene, playerId: string): void {

@@ -107,6 +107,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   MenuStateComponent: self('a page of this device; that the one who leads has one open is `PausedComponent`'),
 
   AutoDueComponent: DECIDING,
+  RemovedFromMapComponent: DECIDING,
   ReturningThingsComponent: DECIDING,
   DefeatListComponent: DECIDING,
   FriendFightComponent: DECIDING,

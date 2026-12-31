@@ -150,16 +150,21 @@ const ERASE = `(() => {
   const { x, y } = layer.sprites[0]
   return pixelrpg.paintTileAt(layer.id, x, y, 0)
 })()`
+/** A cabbage more: it lies there until somebody lifts it. Says the id it got. */
+const cabbageOn = ({ x, y }) => `pixelrpg.placeObjectAt('cabbage', 'layer_things', ${x}, ${y})`
+/** The placed thing `id` has a body on the map that is shown. */
+const isThere = (id) => `pixelrpg.excalibur.currentScene.entities.some((body) =>
+  body.isActive && body.getComponents().some((part) => part.id === ${JSON.stringify(id)}))`
 /** How many heroes are on the map that is shown. */
 const HEROES_SHOWN = `pixelrpg.excalibur.currentScene.actors.filter((actor) =>
   actor.name === 'player' && actor.getComponents().some((part) => typeof part.playerId === 'string')).length`
 
 /**
  * The leader builds while the guest plays on: both are on one map and stand. The guest
- * walks while the leader has the tools, a stroke and its undo are on both screens, and
- * the hero of the leader is back where it was.
+ * walks while the leader has the tools, a stroke, a new thing and the undo of each are on
+ * both screens, and the hero of the leader is back where it was.
  */
-async function buildMeanwhile({ leader, guest }, asGuest, home) {
+async function buildMeanwhile({ leader, guest }, asGuest, home, picture) {
   const [before, theirs] = await Promise.all([leader.evaluate(MARK), guest.evaluate(MARK)])
   if (before !== theirs) throw new Error('The two have other maps before anything is built')
   const { playerTile: stood } = await look(leader)
@@ -173,6 +178,13 @@ async function buildMeanwhile({ leader, guest }, asGuest, home) {
   await asGuest.walkOnto(home[0] + 2, home[1])
   await leader.evaluate('pixelrpg.undo()')
   await sees(guest, 'the undo of the leader', `${MARK} === ${JSON.stringify(before)}`)
+  // Where the hero of the leader stood nobody stands now.
+  const thing = await leader.evaluate(cabbageOn(stood))
+  if (!thing) throw new Error('The thing of the leader was not placed')
+  await sees(guest, 'the thing of the leader', isThere(thing))
+  await picture('built')
+  await leader.evaluate('pixelrpg.undo()')
+  await sees(guest, 'the map without that thing', `!${isThere(thing)} && ${MARK} === ${JSON.stringify(before)}`)
   await leader.evaluate('(pixelrpg.buildInRun(false), true)')
   await until(
     leader,
@@ -385,7 +397,7 @@ async function play({ kinds, url, relay, peer, folder, weather, strollMs, isShor
   await settleBoth()
   await same('together again')
   await picture('back')
-  await buildMeanwhile(both, asGuest, HOMES[isShort ? 'garden' : 'village'])
+  await buildMeanwhile(both, asGuest, HOMES[isShort ? 'garden' : 'village'], picture)
   await settleBoth()
   await same('after the leader built')
   say('the leader built, and the guest played on')

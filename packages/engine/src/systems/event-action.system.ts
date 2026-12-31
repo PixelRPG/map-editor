@@ -27,6 +27,7 @@ import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
+import { RemovedFromMapComponent } from '../components/removed-from-map.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { askerOf } from '../format/questions.ts'
@@ -540,6 +541,8 @@ export class EventActionSystem extends System {
     this.tellOfTalk(entity)
     entity.removeComponent(ActionRunComponent, true)
     this.release()
+    // Somebody removed it from the map meanwhile, and it only waited for this.
+    if (entity.has(RemovedFromMapComponent)) this.scene?.world.entityManager.removeEntity(entity)
   }
 
   /**

@@ -66,6 +66,47 @@ export default async () => {
       expect(watch.newCast()).toBe(null)
     })
 
+    await it('names a thing that was placed later by its id, with a number above those of the map', async () => {
+      const stage = new Scene()
+      const built = { ...map, objectPlacements: [...(map.objectPlacements ?? [])] }
+      const watch = new SceneWatch(stage, built)
+      const stand = (id: string, tileX: number) => {
+        const body = new Actor({ x: (tileX + 0.5) * 16, y: 8 })
+        body.addComponent(new PlacementIdComponent(id))
+        stage.world.add(body)
+        return body
+      }
+      for (const [tileX, id] of IDS.entries()) stand(id, tileX)
+      expect([watch.newCast()?.others, watch.since()]).toStrictEqual([[], null])
+      // It sorts before every other id, and the others keep their numbers all the same.
+      built.objectPlacements.push({ id: 'aaa', tileX: 5, tileY: 0 } as never)
+      const first = stand('aaa', 5)
+      watch.mapChanged()
+      expect(watch.newCast()).toStrictEqual({ away: [], others: [{ key: 3, is: { thing: 'aaa' } }], fired: [] })
+      expect(watch.since()).toStrictEqual({ placed: ['aaa'], removed: [] })
+      // An edit builds it anew: another body, the same thing, and no place to tell while it is at home.
+      stage.world.remove(first, false)
+      stand('aaa', 5)
+      expect(watch.newCast()).toBe(null)
+      expect(watch.places()).toStrictEqual([])
+    })
+
+    await it('says who is there again after the map was changed, and knows the new homes', async () => {
+      const stage = new Scene()
+      const built = { ...map, objectPlacements: (map.objectPlacements ?? []).map((one) => ({ ...one })) }
+      const watch = new SceneWatch(stage, built)
+      const door = new Actor({ x: 2.5 * 16, y: 8 })
+      door.addComponent(new PlacementIdComponent('door'))
+      stage.world.add(door)
+      expect(watch.newCast()).not.toBe(null)
+      expect([watch.newCast(), watch.places()]).toStrictEqual([null, []])
+      // Its home is elsewhere now, and it stayed: whoever looks on has to hear where it is.
+      built.objectPlacements[2].tileX = 7
+      watch.mapChanged()
+      expect(watch.newCast()).toStrictEqual({ away: [0, 2], others: [], fired: [] })
+      expect(watch.places().map(({ key, x }) => [key, x])).toStrictEqual([[1, 40]])
+    })
+
     await it('says of a friend where they live and of a dropped thing what it is', async () => {
       const { stage, watch } = scene()
       const home = { mapId: 'other', placementId: 'ben', entityId: 'ben' }

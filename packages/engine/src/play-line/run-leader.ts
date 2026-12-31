@@ -307,8 +307,12 @@ export class RunLeader {
    * channel, so it is there before the step of this frame.
    */
   tellEdit(word: EditWord): void {
-    // Whoever comes to that map next is told the mark it has now.
-    for (const run of this.runs) if (run.mapId === word.mapId) this.words.delete(run)
+    for (const run of this.runs) {
+      if (run.mapId !== word.mapId) continue
+      // Whoever comes to that map next is told the mark it has now.
+      this.words.delete(run)
+      run.watch.mapChanged()
+    }
     for (const guest of this.guests) if (guest.isTold) this.say(guest, EDIT_KIND, word)
   }
 

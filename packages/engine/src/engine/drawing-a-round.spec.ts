@@ -6,6 +6,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, type Entity, EventEmitter } from 'excalibur'
 import { BUILT_IN_COMMANDS, type Command } from '../commands/index.ts'
+import { EraseTileCommand } from '../commands/paint-tile.command.ts'
 import { ActiveToolComponent, NpcRouteComponent, PlacementIdComponent } from '../components/index.ts'
 import { roundStops } from '../entity/round.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
@@ -279,7 +280,9 @@ export default async () => {
         const tile = tiles.getTile(5, 2)
         if (tile) tile.isSolid = false
       }
-      game.engine.events.emit(EngineEvent.REMOTE_COMMAND_APPLIED, {} as never)
+      const [{ id: layerId }] = game.scene().mapResource.mapData.layers
+      const command = new EraseTileCommand({ layerId, tileX: 5, tileY: 2, previousSprites: [] })
+      game.engine.events.emit(EngineEvent.REMOTE_COMMAND_APPLIED, { command, direction: 'apply' })
       expect([game.drawn('dot'), game.drawn('miss')]).toStrictEqual(['0', ''])
     })
   })

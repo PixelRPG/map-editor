@@ -39,7 +39,7 @@ import { notePlaysElsewhere } from '../services/who-is-elsewhere.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { BodyKeys } from './body-keys.ts'
+import { BodyKeys, type ThingsSince } from './body-keys.ts'
 import type { Spot } from './gone-again.ts'
 import type { Cast, FloorTrace, OtherBody, Place, View } from './messages.ts'
 import { OwnBody } from './own-body.ts'
@@ -71,6 +71,8 @@ export type LedWorld = Pick<
  */
 export class LedScene {
   private readonly keys: BodyKeys
+  /** The numbers the leader gave to things that were placed after those of the map, by id. */
+  private readonly late = new Map<string, number>()
   private readonly bodies = new Map<number, Actor>()
   /** The hero of the player at this device. */
   private readonly own: OwnBody
@@ -78,15 +80,27 @@ export class LedScene {
   private readonly blinks = new Map<number, number>()
   private givenBack: number | null = null
 
+  /** `since`: what the leader built on this map before the scene was shown here (`Whole.since`). */
   constructor(
     readonly scene: Scene,
     private readonly world: LedWorld,
+    since?: ThingsSince | null,
   ) {
-    this.keys = new BodyKeys(world.mapResource.mapData)
+    this.keys = new BodyKeys(world.mapResource.mapData, since)
     this.own = new OwnBody(scene, world.mapResource)
-    for (const body of scene.world.entities) {
-      const key = isPlain(body) ? this.keys.keyOf(body.get(PlacementIdComponent)?.id ?? '') : undefined
-      if (key !== undefined && body.isActive) this.bodies.set(key, body as Actor)
+    this.lookAgain()
+  }
+
+  /**
+   * Find the bodies of the things anew. An edit of the leader builds a thing again here, as
+   * it does there, and that is another body for the same number. The leader says who is
+   * there after every edit, so this is asked when that is heard.
+   */
+  private lookAgain(): void {
+    for (const body of this.scene.world.entities) {
+      if (!body.isActive || !isPlain(body)) continue
+      const key = this.keyOf(body)
+      if (key !== undefined && !this.isThere(key)) this.bodies.set(key, body as Actor)
     }
   }
 
@@ -118,8 +132,10 @@ export class LedScene {
   bring({ away, others, elsewhere = [] }: Cast, places: readonly Place[]): void {
     const at = new Map(places.map((place) => [place.key, place]))
     const gone = new Set(away)
+    for (const { key, is } of others) if ('thing' in is && key >= this.keys.size) this.late.set(is.thing, key)
+    this.lookAgain()
     for (let key = 0; key < this.keys.size; key++) {
-      if (!gone.has(key) && !this.isThere(key)) this.add(key, this.buildThing(key), at.get(key))
+      if (!gone.has(key) && !this.isThere(key)) this.add(key, this.buildThing(this.keys.idOf(key)), at.get(key))
     }
     for (const { key, is } of others) {
       // One that is new only here has a key of a placed thing: no leader says that.
@@ -145,6 +161,7 @@ export class LedScene {
       this.bodies.delete(key)
       if (body.isActive) this.scene.world.entityManager.removeEntity(body)
     }
+    for (const [id, key] of this.late) if (!staying.has(key)) this.late.delete(id)
     const spent = new Set(fired)
     for (const [key, body] of this.bodies) {
       if (spent.has(key) === body.has(TriggerFiredComponent)) continue
@@ -199,7 +216,7 @@ export class LedScene {
       // With a tile it was over no head.
       if (thing.has(TileTransformComponent)) continue
       const { mapResource } = this.world
-      const layerId = placementById(mapResource.mapData, this.keys.idOf(place.key))?.layerId ?? ''
+      const layerId = this.homeOf(thing)?.layerId ?? ''
       standOn(mapResource, thing, place, layerId)
     }
   }
@@ -234,7 +251,8 @@ export class LedScene {
 
   /** By which key the leader speaks of a thing of the map. */
   keyOf(thing: Entity): number | undefined {
-    return this.keys.keyOf(thing.get(PlacementIdComponent)?.id ?? '')
+    const id = thing.get(PlacementIdComponent)?.id ?? ''
+    return this.keys.keyOf(id) ?? this.late.get(id)
   }
 
   /** What `places` say of the own hero. */
@@ -284,9 +302,13 @@ export class LedScene {
     this.world.events.emit(EngineEvent.PLAYER_ARRIVED, { playerId, tileX, tileY })
   }
 
-  private buildThing(key: number): Entity | null {
+  private homeOf(thing: Entity) {
+    return placementById(this.world.mapResource.mapData, thing.get(PlacementIdComponent)?.id ?? '')
+  }
+
+  private buildThing(id: string | undefined): Entity | null {
     const { mapResource, entityLibrary, componentRegistry } = this.world
-    const placement = placementById(mapResource.mapData, this.keys.idOf(key) ?? '')
+    const placement = placementById(mapResource.mapData, id ?? '')
     const definition = placement && resolvePlacementDefinition(placement, entityLibrary)
     if (!placement || !definition) return null
     return buildInRun(this.scene, placement, definition, mapResource, componentRegistry)
@@ -296,6 +318,7 @@ export class LedScene {
     const { scene, world } = this
     const { mapResource, entityLibrary, componentRegistry } = world
     if ('drop' in is) return buildDroppedThing(scene, is.drop, mapResource, entityLibrary, componentRegistry)
+    if ('thing' in is) return this.buildThing(is.thing)
     if ('friend' in is) return this.buildFriendOf(is.friend, is.hasLeft, place)
     const { tileX = 0, tileY = 0, facing } = place ?? {}
     const hero = buildHero(

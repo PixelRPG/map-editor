@@ -1,0 +1,71 @@
+import type { Actor, Entity } from 'excalibur'
+import {
+  ActionRunComponent,
+  CarriesComponent,
+  CompanionComponent,
+  PlacementIdComponent,
+  RemovedFromMapComponent,
+  TileTransformComponent,
+} from '../components/index.ts'
+import type { MapScene } from '../scenes/map.scene.ts'
+import type { ObjectPlacement } from '../types/data/index.ts'
+import type { TileCoord } from './actor-tile.ts'
+import { standOn } from './carrying.ts'
+import { heroesIn } from './heroes.ts'
+
+/**
+ * A placed thing was changed while the world is alive: build its body again as the map
+ * has it now, and hurt nobody who plays.
+ *
+ * - **One that is not there stays away.** What was taken, defeated or is not there yet
+ *   comes by the rules of the run, and no edit brings it.
+ * - **Whoever comes along with a hero** is none of this map's until the next door.
+ * - **What is over a head or in the middle of a list** stays as it is, or somebody
+ *   would hold nothing and a talk would break off. It is as the edit has it the next time it is built.
+ * - **One that walked off stays where it is**, and only its home is another. One that
+ *   stands at home comes along with it.
+ */
+export function renewInRun(scene: MapScene, before: ObjectPlacement, now: ObjectPlacement): void {
+  const body = bodyOf(scene, now.id)
+  if (!body || isHeld(scene, body)) return
+  const walkedTo = awayFrom(body, before)
+  body.kill()
+  scene.world.remove(body, false)
+  scene.spawnPlacement(now)
+  const fresh = bodyOf(scene, now.id)
+  if (fresh && walkedTo) standOn(scene.mapResource, fresh as Actor, walkedTo, now.layerId)
+}
+
+/**
+ * A placed thing was removed from the map while the world is alive: its body goes, and that
+ * of whoever came along with a hero from here. One in the middle of a list goes when the
+ * list is over, or a talk would break off and hold whoever reads it.
+ */
+export function leaveInRun(scene: MapScene, placementId: string): void {
+  for (const body of [...scene.world.entities]) {
+    if (!body.isActive || body.get(PlacementIdComponent)?.id !== placementId) continue
+    if (body.has(ActionRunComponent)) body.addComponent(new RemovedFromMapComponent())
+    else {
+      body.kill()
+      scene.world.remove(body, false)
+    }
+  }
+}
+
+/** The body of a placed thing as the map has it; not of somebody who comes along with a hero. */
+function bodyOf(scene: MapScene, placementId: string): Entity | undefined {
+  return scene.world.entities.find(
+    (one) => one.isActive && one.get(PlacementIdComponent)?.id === placementId && !one.has(CompanionComponent),
+  )
+}
+
+function isHeld(scene: MapScene, body: Entity): boolean {
+  return body.has(ActionRunComponent) || heroesIn(scene).some((hero) => hero.get(CarriesComponent)?.thing === body)
+}
+
+/** The tile `body` is on, when that is not where `home` has it. */
+function awayFrom(body: Entity, home: ObjectPlacement): TileCoord | null {
+  const at = body.get(TileTransformComponent)
+  if (!at || (at.tileX === home.tileX && at.tileY === home.tileY)) return null
+  return { tileX: at.tileX, tileY: at.tileY }
+}

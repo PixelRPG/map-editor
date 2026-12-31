@@ -918,8 +918,8 @@ holds that no control which ends the game of friends lies where Stop lay.
 The Play FAB is Play there, because it puts the tools away again. The
 menu leaves out music, mood, the size of the map and the way to another
 map, which would only be refused.
-The tool for things is off (`ToolGroup.groundOnly`), since only the
-ground changes while friends play on
+Every tool is there, the one for things too: the ground and the things
+change while friends play on
 ([`runtime-modes.md`](runtime-modes.md#building-while-friends-play-on)).
 A run that begins with the tools in it (§4.6's "Play here") has no entry
 point yet (`TODO.md`).
