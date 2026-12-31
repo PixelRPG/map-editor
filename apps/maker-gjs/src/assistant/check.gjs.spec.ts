@@ -6,7 +6,7 @@ import { describe, expect, it, on } from '@gjsify/unit'
 import type { CheckupLink } from '../services/game-checkup.model.ts'
 import { FolderDigest } from '../services/folder-digest.ts'
 import { benchAt, harvestCopy } from './bench.fixture.ts'
-import { checkWords } from './check-words.ts'
+import { checkWords, newRows } from './check-words.ts'
 import { callTool } from './tool-list.ts'
 
 const PATIENT = { timeout: 30_000 }
@@ -100,7 +100,9 @@ export default async () => {
           ].map((words) => text.indexOf(words))
           expect(order.includes(-1)).toBe(false)
           expect(order).toStrictEqual([...order].sort((a, b) => a - b))
-          expect(text).toContain('Deutsch: 1 text is missing.')
+          expect(text).toContain(
+            '- Deutsch: 1 text is missing. The game shows another language there. pebble (Little stone), name: en "Little stone".',
+          )
         },
         PATIENT,
       )
@@ -118,6 +120,37 @@ export default async () => {
         expect(checkWords(facts, [{ id: 'more-doors', fact, severity: 'problem', link: null, places }])).toContain(
           ' Look at: Pea, pea in the library; a door, attic; Somebody.',
         )
+      })
+
+      await it('names the first texts that are missing and counts the rest, and after a change only the new ones', async () => {
+        const game = (...names: (string | Record<string, string>)[]) => {
+          const items = names.map((name, i) => ({ id: `i${i}`, name }))
+          const data = { id: 'g', name: 'G', maps: [], languages: { default: 'en', others: ['de'] }, items }
+          return { data: data as unknown as GameProjectData, maps: [] }
+        }
+        const rows = (count: number) => {
+          const fact = { kind: 'texts-missing', code: 'de', label: 'Deutsch', count } as const
+          return [{ id: 'texts-missing:de', fact, severity: 'hint', link: null }] as const
+        }
+        const many = Array.from({ length: 14 }, (_, i) => `${i === 0 ? 'A very long text. '.repeat(9) : 'Pea'} ${i}`)
+        const told = checkWords(game(...many), rows(15))
+        expect(told).toContain('g, name: en "G"; ')
+        expect(told).toContain(' text. A ver…"; i1 (Pea 1), name: en "Pea 1"; ')
+        expect(told).toContain('; and 3 more, look_at_game with "part": "words" has them all.')
+        expect(told.split('; ')).toHaveLength(13)
+
+        const twice = game()
+        const say = { type: 'show-text', text: { en: 'Hi', de: 'Hallo' }, speaker: 'Tom' }
+        Object.assign(twice.data, { routines: [{ id: 'r', name: 'R', actions: [say, say] }] })
+        expect(checkWords(twice, rows(3))).toContain('; r, speaker: en "Tom" (2 times).')
+
+        const news = (before: string[], after: (string | Record<string, string>)[]) =>
+          newRows([game(...before), rows(before.length + 1)], [game(...after), rows(after.length + 1)])
+        expect(news(['Pea'], ['Pea', 'Bean'])).toStrictEqual([
+          '- Deutsch: 3 texts are missing. New: i1 (Bean), name: en "Bean".',
+        ])
+        expect(news(['Pea', 'Bean'], ['Pea'])).toStrictEqual([])
+        expect(news(['Pea', 'Bean'], ['Pea', { en: 'Bean', de: 'Bohne' }])).toStrictEqual([])
       })
 
       await it(

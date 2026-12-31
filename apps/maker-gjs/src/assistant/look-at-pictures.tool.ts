@@ -1,4 +1,6 @@
 import { DrawingError, DrawingProblem, inOneLegend, scaledUp, sizeOf } from '@pixelrpg/drawing'
+import { pieceOfSprite, type SheetPiece } from '@pixelrpg/engine'
+import { namesInPiece } from '@pixelrpg/engine/stage'
 
 import { Asked } from './asked.ts'
 import { pointsAsked, POINTS_FIELD, sidesOf, wayThere, withThings } from './hand-and-head.ts'
@@ -121,6 +123,14 @@ async function overview(bench: Workbench): Promise<Answer> {
 const rolesOn = ({ characterAnimations = [] }: SheetOfGame['data']) =>
   `It is a figure: ${characterAnimations.map(({ id, frames }) => `${id} ${frames.map(({ spriteId }) => `#${spriteId}`).join(' ')}`).join(', ')}.`
 
+/** `#583 Tree 1x2`, and `#40 House 3x4 with Door` where a tile at its foot has a name of its own. */
+function pieceWords({ sprites, columns: across }: SheetOfGame['data'], piece: SheetPiece): string {
+  const { name, parts } = namesInPiece(sprites, piece)
+  const words = [`#${piece.row * across + piece.col}`, ...(name ? [name] : []), `${piece.columns}x${piece.rows}`]
+  const inIt = [...new Set(parts.map((part) => part.name))]
+  return `${words.join(' ')}${inIt.length > 0 ? ` with ${inIt.join(' and ')}` : ''}`
+}
+
 async function ofSheet(bench: Workbench, id: string): Promise<Answer> {
   const sheet = await bench.sheet(id)
   if (!sheet) {
@@ -128,16 +138,18 @@ async function ofSheet(bench: Workbench, id: string): Promise<Answer> {
     throw new Refusal(`There is no sheet "${id}". There are: ${ids}.`)
   }
   const { data, picture } = sheet
-  const pieces = (data.pieces ?? []).map(
-    ({ col, row, columns, rows }) => `#${row * data.columns + col} is ${columns}x${rows} tiles`,
-  )
+  const pieces = (data.pieces ?? []).map((piece) => pieceWords(data, piece))
+  // Their tiles are no pictures of their own, and nothing is told twice.
+  const small = { id, data: { ...data, sprites: data.sprites.filter((one) => !pieceOfSprite(data, one.id)) } }
   const size = `each ${data.spriteWidth}x${data.spriteHeight}`
   const text = [
     data.rows > 1
       ? `${id} (${data.name}), ${data.columns} pictures in a row, ${data.rows} rows, ${size}. Row 1 begins with #${data.columns}.`
       : `${id} (${data.name}), ${data.columns} pictures in one row, ${size}.`,
-    ...(data.characterAnimations?.length ? [rolesOn(data)] : [whatIsOn(sheet)]),
-    ...(pieces.length > 0 ? [`Large ones: ${pieces.join(', ')}.`] : []),
+    ...(data.characterAnimations?.length ? [rolesOn(data)] : [whatIsOn(small)]),
+    ...(pieces.length > 0
+      ? [`Large ones, by their first tile and with their size in tiles: ${pieces.join(', ')}.`]
+      : []),
   ].join('\n')
   if (bench.pictures === 'none') return { text }
   const longest = bench.pictures === 'small' ? 512 : 1024

@@ -3,6 +3,7 @@ import { checkupRowText } from '../widgets/game/checkup-words.ts'
 import { usageTitle } from '../widgets/game/usage-title.ts'
 import type { GameFacts } from './game-facts.ts'
 import { called } from './game-names.ts'
+import { type MissingText, missingTexts } from './text-words.ts'
 
 /** What the rows of each kind have in common, the worst first. */
 const TITLES: Readonly<Record<CheckupSeverity, string>> = {
@@ -34,13 +35,35 @@ export function newRows(
 ): string[] {
   const known = new Set(rowsBefore.map((row) => rowWords(before, row)))
   return SEVERITIES.flatMap((severity) => rowsAfter.filter((row) => row.severity === severity && TITLES[severity]))
-    .map((row) => rowWords(after, row))
-    .filter((line) => !known.has(line))
+    .map((row) => (row.fact.kind === 'texts-missing' ? newlyMissing(before, after, row.fact) : rowWords(after, row)))
+    .filter((line) => line !== null && !known.has(line))
+}
+
+type TextsMissing = Extract<CheckupRow['fact'], { readonly kind: 'texts-missing' }>
+
+/** Texts are made one after the other, so only the new ones are told; none where some were written meanwhile. */
+function newlyMissing(before: GameFacts, after: GameFacts, fact: TextsMissing): string | null {
+  const { code } = fact
+  const known = new Set(missingTexts(before, code).map(({ mark }) => mark))
+  const isNew = missingTexts(after, code).filter(({ mark }) => !known.has(mark))
+  return isNew.length > 0 ? `- ${checkupRowText(fact).title}. New: ${firstOf(isNew)}` : null
+}
+
+/** So many missing texts are named, of a game without any in one language too. */
+const MOST_TEXTS = 12
+
+/** The same words of one holder, as the speaker of each line, are told once. */
+function firstOf(texts: readonly MissingText[]): string {
+  const told = [...Map.groupBy(texts, ({ words }) => words)].slice(0, MOST_TEXTS)
+  const more = told.reduce((left, [, same]) => left - same.length, texts.length)
+  const first = told.map(([words, { length }]) => (length > 1 ? `${words} (${length} times)` : words))
+  return `${first.join('; ')}${more > 0 ? `; and ${more} more, look_at_game with "part": "words" has them all` : ''}.`
 }
 
 function rowWords(facts: GameFacts, { fact, link, places, left }: CheckupRow): string {
   const { title, subtitle } = checkupRowText(fact)
   if (left) return `- ${title}: ${left.map(({ id, name }) => called({ id, name })).join(', ')}.`
+  if (fact.kind === 'texts-missing') return `- ${title}. ${subtitle} ${firstOf(missingTexts(facts, fact.code))}`
   const where = places
     ? places.map((place) => {
         const at = place.link && whereWords(facts, place.link)

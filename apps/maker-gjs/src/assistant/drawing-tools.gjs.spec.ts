@@ -8,7 +8,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 
 import { FolderDigest } from '../services/folder-digest.ts'
-import { benchAt, harvestCopy } from './bench.fixture.ts'
+import { benchAt, harvestCopy, templateCopy } from './bench.fixture.ts'
 import { toolServer } from './mcp-server.ts'
 import { callTool, TOOLS } from './tool-list.ts'
 import type { Workbench } from './workbench.ts'
@@ -358,6 +358,20 @@ export default async () => {
         expect(columns).toBe(8)
         expect(terrains[0].name).toBe('Red carpet')
         expect(terrains[0].overlay).toBe(true)
+      })
+
+      await it('tells the large pictures of a sheet by name, and their tiles nowhere else', async () => {
+        const starter = await textOf(await benchAt(templateCopy('blank-starter')), 'look_at_pictures', {
+          sheet: 'roguelike',
+        })
+        const [, there, large] = starter.split('\n')
+        expect(large).toContain('#583 Tree 1x2, #584 Autumn tree 1x2, ')
+        expect(large).toContain(', #1210 Beige pointed roof 2x3, ')
+        // One tile high, it is no large one.
+        expect(there).toContain('; Tree 526-531')
+        expect(there).not.toContain('Autumn tree')
+        const garden = await textOf(await benchAt(harvestCopy()), 'look_at_pictures', { sheet: 'garden' })
+        expect(garden).toMatch(/ #\d+ House 6x6 with House door, /)
       })
 
       await it('is painted as a whole where it lies over several tiles', async () => {

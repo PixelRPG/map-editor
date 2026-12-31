@@ -1394,6 +1394,9 @@ msgstr "Erscheinungsbild"
 msgid "Appearances"
 msgstr "Erscheinungsbilder"
 
+msgid "Apple tree"
+msgstr "Apfelbaum"
+
 msgid "Apron of Granny"
 msgstr "Schürze von Oma"
 
@@ -1459,8 +1462,14 @@ msgstr "Automatisch"
 msgid "Automatic save"
 msgstr "Automatisch gespeichert"
 
+msgid "Autumn fir"
+msgstr "Herbsttanne"
+
 msgid "Autumn leaves"
 msgstr "Herbstlaub"
+
+msgid "Autumn tree"
+msgstr "Herbstbaum"
 
 msgid "Axe axes"
 msgstr "Axt Äxte Beil"
@@ -1509,6 +1518,27 @@ msgstr "Fahne Fahnen Flagge Flaggen Banner Wimpel"
 msgid "Bar bars"
 msgstr "Balken Leiste"
 
+msgid "Bare tree"
+msgstr "Kahler Baum"
+
+msgid "Barred framed double door"
+msgstr "Vergitterte Doppeltür mit Rahmen"
+
+msgid "Barred grey double door"
+msgstr "Vergitterte graue Doppeltür"
+
+msgid "Barred round framed double door"
+msgstr "Vergitterte runde Doppeltür mit Rahmen"
+
+msgid "Barred round grey double door"
+msgstr "Vergitterte runde graue Doppeltür"
+
+msgid "Barred round wooden double door"
+msgstr "Vergitterte runde Doppeltür aus Holz"
+
+msgid "Barred wooden double door"
+msgstr "Vergitterte Doppeltür aus Holz"
+
 msgid "Barrel barrels"
 msgstr "Fass Fässer Tonne Tonnen"
 
@@ -1547,6 +1577,21 @@ msgstr "Verhalten"
 
 msgid "Behind"
 msgstr "Dahinter"
+
+msgid "Beige archway"
+msgstr "Beiger Torbogen"
+
+msgid "Beige castle wall"
+msgstr "Beige Burgmauer"
+
+msgid "Beige flat roof"
+msgstr "Beiges flaches Dach"
+
+msgid "Beige pointed roof"
+msgstr "Beiges spitzes Dach"
+
+msgid "Beige stone slab"
+msgstr "Beige Steinplatte"
 
 msgid "Below"
 msgstr "Darunter"
@@ -1648,6 +1693,21 @@ msgstr "Besen fegen kehren"
 
 msgid "Brown"
 msgstr "Braun"
+
+msgid "Brown archway"
+msgstr "Brauner Torbogen"
+
+msgid "Brown castle wall"
+msgstr "Braune Burgmauer"
+
+msgid "Brown flat roof"
+msgstr "Braunes flaches Dach"
+
+msgid "Brown pointed roof"
+msgstr "Braunes spitzes Dach"
+
+msgid "Brown stone slab"
+msgstr "Braune Steinplatte"
 
 msgid "Brush"
 msgstr "Pinsel"
@@ -2295,6 +2355,30 @@ msgstr "Das Ziel dieser Tür konnte nicht gesetzt werden"
 msgid "Count something"
 msgstr "Etwas zählen"
 
+msgid "Cracked beige pillar"
+msgstr "Rissige beige Säule"
+
+msgid "Cracked beige wall"
+msgstr "Rissige beige Mauer"
+
+msgid "Cracked brown pillar"
+msgstr "Rissige braune Säule"
+
+msgid "Cracked brown wall"
+msgstr "Rissige braune Mauer"
+
+msgid "Cracked grey pillar"
+msgstr "Rissige graue Säule"
+
+msgid "Cracked grey wall"
+msgstr "Rissige graue Mauer"
+
+msgid "Cracked white pillar"
+msgstr "Rissige weiße Säule"
+
+msgid "Cracked white wall"
+msgstr "Rissige weiße Mauer"
+
 msgid "Crate crates box boxes"
 msgstr "Kiste Kisten Kasten Box"
 
@@ -2316,6 +2400,9 @@ msgstr "Strg+Enter"
 msgid "Cup cups mug glass goblet tea coffee"
 msgstr "Tasse Tassen Becher Kelch Glas Tee Kaffee"
 
+msgid "Cupboard"
+msgstr "Schrank"
+
 msgid "Cupboard cupboards wardrobe closet furniture"
 msgstr "Schrank Schränke Kleiderschrank Möbel"
 
@@ -2333,6 +2420,15 @@ msgstr "Schaden"
 
 msgid "Dark"
 msgstr "Dunkel"
+
+msgid "Dark fir"
+msgstr "Dunkle Tanne"
+
+msgid "Dark hedge"
+msgstr "Dunkle Hecke"
+
+msgid "Dark tree"
+msgstr "Dunkler Baum"
 
 msgid "Data (JSON)"
 msgstr "Daten (JSON)"
@@ -2610,6 +2706,12 @@ msgstr "Schublade Schubladen Kommode Möbel"
 msgid "Drawing a picture"
 msgstr "Ein Bild malen"
 
+msgid "Dressing table"
+msgstr "Frisiertisch"
+
+msgid "Dressing table with a drawer"
+msgstr "Frisiertisch mit Schublade"
+
 msgid "Drop chance"
 msgstr "Chance auf Beute"
 
@@ -2623,6 +2725,15 @@ msgstr "Lässt ihn fallen, auf %s"
 #. The id of a project item, picked by name like `item.itemId`.
 msgid "Drops item"
 msgstr "Lässt Gegenstand fallen"
+
+msgid "Drying rack"
+msgstr "Trockengestell"
+
+msgid "Drying rack with a net"
+msgstr "Trockengestell mit Netz"
+
+msgid "Drying rack with fish"
+msgstr "Trockengestell mit Fischen"
 
 #, javascript-format
 msgid "Each of them can be brought back for %d days."
@@ -2849,6 +2960,9 @@ msgstr "Finde die Laterne"
 msgid "Find tiles"
 msgstr "Kacheln suchen"
 
+msgid "Fir"
+msgstr "Tanne"
+
 msgid "Fireplace fire oven stove"
 msgstr "Kamin Feuer Ofen Herd"
 
@@ -2971,6 +3085,12 @@ msgstr "Springbrunnen Brunnen Wasser"
 msgid "Fox"
 msgstr "Fuchs"
 
+msgid "Framed double door"
+msgstr "Doppeltür mit Rahmen"
+
+msgid "Framed double door with slits"
+msgstr "Doppeltür mit Rahmen und Schlitzen"
+
 msgid "Free — the hero walks straight through"
 msgstr "Frei — die Spielfigur läuft einfach hindurch"
 
@@ -3013,6 +3133,9 @@ msgstr "Vorne"
 
 msgid "Fruit apple apples vegetables"
 msgstr "Obst Apfel Äpfel Frucht Früchte Gemüse"
+
+msgid "Fruit stall"
+msgstr "Obststand"
 
 msgid "Full light"
 msgstr "Volles Licht"
@@ -3220,17 +3343,50 @@ msgstr "Kies"
 msgid "Green"
 msgstr "Grün"
 
+msgid "Green banner"
+msgstr "Grünes Banner"
+
+msgid "Green banner with an emblem"
+msgstr "Grünes Banner mit Wappen"
+
 msgid "Green carpet"
 msgstr "Grüner Teppich"
 
+msgid "Green curtain"
+msgstr "Grüner Vorhang"
+
 msgid "Green rug"
 msgstr "Grüne Matte"
+
+msgid "Green tent"
+msgstr "Grünes Zelt"
 
 msgid "Greeting"
 msgstr "Begrüßung"
 
 msgid "Grey"
 msgstr "Grau"
+
+msgid "Grey archway"
+msgstr "Grauer Torbogen"
+
+msgid "Grey castle wall"
+msgstr "Graue Burgmauer"
+
+msgid "Grey double door"
+msgstr "Graue Doppeltür"
+
+msgid "Grey double door with slits"
+msgstr "Graue Doppeltür mit Schlitzen"
+
+msgid "Grey flat roof"
+msgstr "Graues flaches Dach"
+
+msgid "Grey pointed roof"
+msgstr "Graues spitzes Dach"
+
+msgid "Grey stone slab"
+msgstr "Graue Steinplatte"
 
 #. The first layer is named in the window, not the store: the store is
 #. UI-free and this string is user-visible.
@@ -3251,6 +3407,9 @@ msgstr "Hand und Kopf"
 
 msgid "Hand it over"
 msgstr "Abgeben"
+
+msgid "Hanging signs"
+msgstr "Hängende Schilder"
 
 msgid "Hard"
 msgstr "Schwer"
@@ -3302,6 +3461,9 @@ msgstr "Herzen am Anfang"
 
 msgid "Hearts, strength and growing stronger"
 msgstr "Herzen, Kraft und stärker werden"
+
+msgid "Hedge"
+msgstr "Hecke"
 
 msgid "Hedge hedges bush"
 msgstr "Hecke Hecken Busch"
@@ -5342,6 +5504,9 @@ msgstr "Als Kopie öffnen: %s"
 msgid "Open for everybody"
 msgstr "Für alle offen"
 
+msgid "Open framed double door"
+msgstr "Offene Doppeltür mit Rahmen"
+
 msgid "Open it"
 msgstr "Öffnen"
 
@@ -5350,6 +5515,12 @@ msgstr "Mit einem Schalter öffnen?"
 
 msgid "Open map"
 msgstr "Karte öffnen"
+
+msgid "Open round framed double door"
+msgstr "Offene runde Doppeltür mit Rahmen"
+
+msgid "Open round wooden double door"
+msgstr "Offene runde Doppeltür aus Holz"
 
 msgid "Open the bag"
 msgstr "Beutel öffnen"
@@ -5372,6 +5543,9 @@ msgstr "Diese Karte im Editor öffnen"
 msgid "Open web page"
 msgstr "Webseite öffnen"
 
+msgid "Open wooden double door"
+msgstr "Offene Doppeltür aus Holz"
+
 msgid "Open your game as it was at the end of a day. You get a copy, and today’s game stays as it is."
 msgstr "Öffne dein Spiel so, wie es am Ende eines Tages war. Du bekommst eine Kopie, und das Spiel von heute bleibt, wie es ist."
 
@@ -5390,6 +5564,9 @@ msgstr "Orange"
 
 msgid "Orange carpet"
 msgstr "Oranger Teppich"
+
+msgid "Orange curtain"
+msgstr "Oranger Vorhang"
 
 msgid "Orange rug"
 msgstr "Orange Matte"
@@ -5984,6 +6161,12 @@ msgstr "Rechteck %d × %d"
 msgid "Red"
 msgstr "Rot"
 
+msgid "Red banner"
+msgstr "Rotes Banner"
+
+msgid "Red banner with an emblem"
+msgstr "Rotes Banner mit Wappen"
+
 msgid "Red carpet"
 msgstr "Roter Teppich"
 
@@ -6119,8 +6302,26 @@ msgstr "Zimmer Möbel Raum Räume Stube Einrichtung innen drinnen"
 msgid "Rope ropes"
 msgstr "Seil Seile Leine"
 
+msgid "Round framed double door"
+msgstr "Runde Doppeltür mit Rahmen"
+
+msgid "Round framed double door with slits"
+msgstr "Runde Doppeltür mit Rahmen und Schlitzen"
+
+msgid "Round grey double door"
+msgstr "Runde graue Doppeltür"
+
+msgid "Round grey double door with slits"
+msgstr "Runde graue Doppeltür mit Schlitzen"
+
 msgid "Round to walk"
 msgstr "Runde"
+
+msgid "Round wooden double door"
+msgstr "Runde Doppeltür aus Holz"
+
+msgid "Round wooden double door with slits"
+msgstr "Runde Doppeltür aus Holz mit Schlitzen"
 
 #. Translators: what a screen reader says for one pixel of a picture: %1$s is its row, %2$s its column, %3$s its colour.
 #, javascript-format
@@ -6618,6 +6819,9 @@ msgstr "Treppe Treppen Stufen Stufe"
 msgid "Stall market shop"
 msgstr "Marktstand Markt Laden Stand Geschäft"
 
+msgid "Standing mirror"
+msgstr "Standspiegel"
+
 msgid "Stands still"
 msgstr "Steht still"
 
@@ -6656,6 +6860,9 @@ msgstr "Starterpakete"
 
 msgid "Stats"
 msgstr "Werte"
+
+msgid "Statue"
+msgstr "Statue"
 
 msgid "Statue statues"
 msgstr "Statue Statuen Denkmal"
@@ -6860,6 +7067,24 @@ msgstr "Mit jemandem geredet"
 msgid "Tall"
 msgstr "Hoch"
 
+msgid "Tall fireplace"
+msgstr "Hoher Kamin"
+
+msgid "Tall fireplace with other flames"
+msgstr "Hoher Kamin mit anderen Flammen"
+
+msgid "Tall window"
+msgstr "Hohes Fenster"
+
+msgid "Tall window with green curtains"
+msgstr "Hohes Fenster mit grünen Vorhängen"
+
+msgid "Tall window with orange curtains"
+msgstr "Hohes Fenster mit orangen Vorhängen"
+
+msgid "Tall window with teal curtains"
+msgstr "Hohes Fenster mit türkisen Vorhängen"
+
 msgid "Tap all the tiles that belong to it"
 msgstr "Tippe auf alle Kacheln, die dazugehören"
 
@@ -6936,8 +7161,17 @@ msgstr "Aufgaben sind ausgeschaltet"
 msgid "Tasks are switched on"
 msgstr "Aufgaben sind eingeschaltet"
 
+msgid "Teal banner"
+msgstr "Türkises Banner"
+
+msgid "Teal banner with an emblem"
+msgstr "Türkises Banner mit Wappen"
+
 msgid "Teal carpet"
 msgstr "Türkiser Teppich"
+
+msgid "Teal curtain"
+msgstr "Türkiser Vorhang"
 
 msgid "Teal rug"
 msgstr "Türkise Matte"
@@ -7919,6 +8153,9 @@ msgstr "Handtuch Handtücher Tuch Tücher"
 msgid "Toy toys play"
 msgstr "Spielzeug spielen"
 
+msgid "Tree"
+msgstr "Baum"
+
 #. Translators: this and the next ones are words somebody may type to find pictures, as many as you like, with spaces between them. The first word is shown as an example of what one can look for.
 msgid "Tree trees forest fir"
 msgstr "Baum Bäume Wald Tanne"
@@ -7975,6 +8212,9 @@ msgstr "Nach oben schauen"
 #, javascript-format
 msgid "Turns on: %s"
 msgstr "Schaltet ein: %s"
+
+msgid "Turntable"
+msgstr "Drehscheibe"
 
 msgid "Turquoise"
 msgstr "Türkis"
@@ -8244,6 +8484,9 @@ msgstr "Läuft herum"
 #. Translators: whether somebody wants an item again and again, like a shopkeeper, or only once.
 msgid "Wants it every time"
 msgstr "Will es jedes Mal haben"
+
+msgid "Wardrobe"
+msgstr "Kleiderschrank"
 
 msgid "Water"
 msgstr "Wasser"
@@ -8656,8 +8899,26 @@ msgstr "Hier fängt deine Spielfigur auf einer Karte an."
 msgid "Which item is it?"
 msgstr "Welcher Gegenstand ist es?"
 
+msgid "White archway"
+msgstr "Weißer Torbogen"
+
+msgid "White castle wall"
+msgstr "Weiße Burgmauer"
+
+msgid "White flat roof"
+msgstr "Weißes flaches Dach"
+
 msgid "White flower bed"
 msgstr "Weißes Blumenbeet"
+
+msgid "White pointed roof"
+msgstr "Weißes spitzes Dach"
+
+msgid "White stone slab"
+msgstr "Weiße Steinplatte"
+
+msgid "White tent"
+msgstr "Weißes Zelt"
 
 msgid "Who"
 msgstr "Wer"
@@ -8714,8 +8975,35 @@ msgstr "Vorn ist, wer weiter unten steht"
 msgid "Whose goods?"
 msgstr "Wessen Waren?"
 
+msgid "Wide bookshelf"
+msgstr "Breites Bücherregal"
+
+msgid "Wide chest"
+msgstr "Breite Truhe"
+
+msgid "Wide empty shelf"
+msgstr "Breites leeres Regal"
+
+msgid "Wide full bookshelf"
+msgstr "Breites volles Bücherregal"
+
+msgid "Wide green banner"
+msgstr "Breites grünes Banner"
+
 msgid "Wide house"
 msgstr "Breites Haus"
+
+msgid "Wide open chest"
+msgstr "Breite offene Truhe"
+
+msgid "Wide red banner"
+msgstr "Breites rotes Banner"
+
+msgid "Wide round chest"
+msgstr "Breite runde Truhe"
+
+msgid "Wide teal banner"
+msgstr "Breites türkises Banner"
 
 msgid "Width"
 msgstr "Breite"
@@ -8749,6 +9037,12 @@ msgstr "Ohne Worte"
 
 msgid "Wood"
 msgstr "Holz"
+
+msgid "Wooden double door"
+msgstr "Doppeltür aus Holz"
+
+msgid "Wooden double door with slits"
+msgstr "Doppeltür aus Holz mit Schlitzen"
 
 msgid "Words written in it stay in your game files. Players only see them where nothing else is written."
 msgstr "Die Wörter bleiben in deinen Spieldateien. Man sieht sie im Spiel nur dort, wo sonst nichts geschrieben ist."

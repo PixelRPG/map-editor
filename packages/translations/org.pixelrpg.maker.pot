@@ -1395,6 +1395,9 @@ msgstr ""
 msgid "Appearances"
 msgstr ""
 
+msgid "Apple tree"
+msgstr ""
+
 msgid "Apron of Granny"
 msgstr ""
 
@@ -1460,7 +1463,13 @@ msgstr ""
 msgid "Automatic save"
 msgstr ""
 
+msgid "Autumn fir"
+msgstr ""
+
 msgid "Autumn leaves"
+msgstr ""
+
+msgid "Autumn tree"
 msgstr ""
 
 msgid "Axe axes"
@@ -1510,6 +1519,27 @@ msgstr ""
 msgid "Bar bars"
 msgstr ""
 
+msgid "Bare tree"
+msgstr ""
+
+msgid "Barred framed double door"
+msgstr ""
+
+msgid "Barred grey double door"
+msgstr ""
+
+msgid "Barred round framed double door"
+msgstr ""
+
+msgid "Barred round grey double door"
+msgstr ""
+
+msgid "Barred round wooden double door"
+msgstr ""
+
+msgid "Barred wooden double door"
+msgstr ""
+
 msgid "Barrel barrels"
 msgstr ""
 
@@ -1547,6 +1577,21 @@ msgid "Behaviour"
 msgstr ""
 
 msgid "Behind"
+msgstr ""
+
+msgid "Beige archway"
+msgstr ""
+
+msgid "Beige castle wall"
+msgstr ""
+
+msgid "Beige flat roof"
+msgstr ""
+
+msgid "Beige pointed roof"
+msgstr ""
+
+msgid "Beige stone slab"
 msgstr ""
 
 msgid "Below"
@@ -1648,6 +1693,21 @@ msgid "Broom sweep"
 msgstr ""
 
 msgid "Brown"
+msgstr ""
+
+msgid "Brown archway"
+msgstr ""
+
+msgid "Brown castle wall"
+msgstr ""
+
+msgid "Brown flat roof"
+msgstr ""
+
+msgid "Brown pointed roof"
+msgstr ""
+
+msgid "Brown stone slab"
 msgstr ""
 
 msgid "Brush"
@@ -2296,6 +2356,30 @@ msgstr ""
 msgid "Count something"
 msgstr ""
 
+msgid "Cracked beige pillar"
+msgstr ""
+
+msgid "Cracked beige wall"
+msgstr ""
+
+msgid "Cracked brown pillar"
+msgstr ""
+
+msgid "Cracked brown wall"
+msgstr ""
+
+msgid "Cracked grey pillar"
+msgstr ""
+
+msgid "Cracked grey wall"
+msgstr ""
+
+msgid "Cracked white pillar"
+msgstr ""
+
+msgid "Cracked white wall"
+msgstr ""
+
 msgid "Crate crates box boxes"
 msgstr ""
 
@@ -2317,6 +2401,9 @@ msgstr ""
 msgid "Cup cups mug glass goblet tea coffee"
 msgstr ""
 
+msgid "Cupboard"
+msgstr ""
+
 msgid "Cupboard cupboards wardrobe closet furniture"
 msgstr ""
 
@@ -2333,6 +2420,15 @@ msgid "Damage"
 msgstr ""
 
 msgid "Dark"
+msgstr ""
+
+msgid "Dark fir"
+msgstr ""
+
+msgid "Dark hedge"
+msgstr ""
+
+msgid "Dark tree"
 msgstr ""
 
 msgid "Data (JSON)"
@@ -2611,6 +2707,12 @@ msgstr ""
 msgid "Drawing a picture"
 msgstr ""
 
+msgid "Dressing table"
+msgstr ""
+
+msgid "Dressing table with a drawer"
+msgstr ""
+
 msgid "Drop chance"
 msgstr ""
 
@@ -2623,6 +2725,15 @@ msgstr ""
 
 #. The id of a project item, picked by name like `item.itemId`.
 msgid "Drops item"
+msgstr ""
+
+msgid "Drying rack"
+msgstr ""
+
+msgid "Drying rack with a net"
+msgstr ""
+
+msgid "Drying rack with fish"
 msgstr ""
 
 #, javascript-format
@@ -2849,6 +2960,9 @@ msgstr ""
 msgid "Find tiles"
 msgstr ""
 
+msgid "Fir"
+msgstr ""
+
 msgid "Fireplace fire oven stove"
 msgstr ""
 
@@ -2971,6 +3085,12 @@ msgstr ""
 msgid "Fox"
 msgstr ""
 
+msgid "Framed double door"
+msgstr ""
+
+msgid "Framed double door with slits"
+msgstr ""
+
 msgid "Free — the hero walks straight through"
 msgstr ""
 
@@ -3012,6 +3132,9 @@ msgid "Front"
 msgstr ""
 
 msgid "Fruit apple apples vegetables"
+msgstr ""
+
+msgid "Fruit stall"
 msgstr ""
 
 msgid "Full light"
@@ -3220,16 +3343,49 @@ msgstr ""
 msgid "Green"
 msgstr ""
 
+msgid "Green banner"
+msgstr ""
+
+msgid "Green banner with an emblem"
+msgstr ""
+
 msgid "Green carpet"
 msgstr ""
 
+msgid "Green curtain"
+msgstr ""
+
 msgid "Green rug"
+msgstr ""
+
+msgid "Green tent"
 msgstr ""
 
 msgid "Greeting"
 msgstr ""
 
 msgid "Grey"
+msgstr ""
+
+msgid "Grey archway"
+msgstr ""
+
+msgid "Grey castle wall"
+msgstr ""
+
+msgid "Grey double door"
+msgstr ""
+
+msgid "Grey double door with slits"
+msgstr ""
+
+msgid "Grey flat roof"
+msgstr ""
+
+msgid "Grey pointed roof"
+msgstr ""
+
+msgid "Grey stone slab"
 msgstr ""
 
 #. The first layer is named in the window, not the store: the store is
@@ -3250,6 +3406,9 @@ msgid "Hand and head"
 msgstr ""
 
 msgid "Hand it over"
+msgstr ""
+
+msgid "Hanging signs"
 msgstr ""
 
 msgid "Hard"
@@ -3301,6 +3460,9 @@ msgid "Hearts at the start"
 msgstr ""
 
 msgid "Hearts, strength and growing stronger"
+msgstr ""
+
+msgid "Hedge"
 msgstr ""
 
 msgid "Hedge hedges bush"
@@ -5341,6 +5503,9 @@ msgstr ""
 msgid "Open for everybody"
 msgstr ""
 
+msgid "Open framed double door"
+msgstr ""
+
 msgid "Open it"
 msgstr ""
 
@@ -5348,6 +5513,12 @@ msgid "Open it with a switch?"
 msgstr ""
 
 msgid "Open map"
+msgstr ""
+
+msgid "Open round framed double door"
+msgstr ""
+
+msgid "Open round wooden double door"
 msgstr ""
 
 msgid "Open the bag"
@@ -5371,6 +5542,9 @@ msgstr ""
 msgid "Open web page"
 msgstr ""
 
+msgid "Open wooden double door"
+msgstr ""
+
 msgid "Open your game as it was at the end of a day. You get a copy, and today’s game stays as it is."
 msgstr ""
 
@@ -5388,6 +5562,9 @@ msgid "Orange"
 msgstr ""
 
 msgid "Orange carpet"
+msgstr ""
+
+msgid "Orange curtain"
 msgstr ""
 
 msgid "Orange rug"
@@ -5983,6 +6160,12 @@ msgstr ""
 msgid "Red"
 msgstr ""
 
+msgid "Red banner"
+msgstr ""
+
+msgid "Red banner with an emblem"
+msgstr ""
+
 msgid "Red carpet"
 msgstr ""
 
@@ -6118,7 +6301,25 @@ msgstr ""
 msgid "Rope ropes"
 msgstr ""
 
+msgid "Round framed double door"
+msgstr ""
+
+msgid "Round framed double door with slits"
+msgstr ""
+
+msgid "Round grey double door"
+msgstr ""
+
+msgid "Round grey double door with slits"
+msgstr ""
+
 msgid "Round to walk"
+msgstr ""
+
+msgid "Round wooden double door"
+msgstr ""
+
+msgid "Round wooden double door with slits"
 msgstr ""
 
 #. Translators: what a screen reader says for one pixel of a picture: %1$s is its row, %2$s its column, %3$s its colour.
@@ -6617,6 +6818,9 @@ msgstr ""
 msgid "Stall market shop"
 msgstr ""
 
+msgid "Standing mirror"
+msgstr ""
+
 msgid "Stands still"
 msgstr ""
 
@@ -6654,6 +6858,9 @@ msgid "Starter packs"
 msgstr ""
 
 msgid "Stats"
+msgstr ""
+
+msgid "Statue"
 msgstr ""
 
 msgid "Statue statues"
@@ -6859,6 +7066,24 @@ msgstr ""
 msgid "Tall"
 msgstr ""
 
+msgid "Tall fireplace"
+msgstr ""
+
+msgid "Tall fireplace with other flames"
+msgstr ""
+
+msgid "Tall window"
+msgstr ""
+
+msgid "Tall window with green curtains"
+msgstr ""
+
+msgid "Tall window with orange curtains"
+msgstr ""
+
+msgid "Tall window with teal curtains"
+msgstr ""
+
 msgid "Tap all the tiles that belong to it"
 msgstr ""
 
@@ -6935,7 +7160,16 @@ msgstr ""
 msgid "Tasks are switched on"
 msgstr ""
 
+msgid "Teal banner"
+msgstr ""
+
+msgid "Teal banner with an emblem"
+msgstr ""
+
 msgid "Teal carpet"
+msgstr ""
+
+msgid "Teal curtain"
 msgstr ""
 
 msgid "Teal rug"
@@ -7918,6 +8152,9 @@ msgstr ""
 msgid "Toy toys play"
 msgstr ""
 
+msgid "Tree"
+msgstr ""
+
 #. Translators: this and the next ones are words somebody may type to find pictures, as many as you like, with spaces between them. The first word is shown as an example of what one can look for.
 msgid "Tree trees forest fir"
 msgstr ""
@@ -7973,6 +8210,9 @@ msgstr ""
 #. Translators: %s is the name of a part of the game, such as "Shops and inns".
 #, javascript-format
 msgid "Turns on: %s"
+msgstr ""
+
+msgid "Turntable"
 msgstr ""
 
 msgid "Turquoise"
@@ -8242,6 +8482,9 @@ msgstr ""
 
 #. Translators: whether somebody wants an item again and again, like a shopkeeper, or only once.
 msgid "Wants it every time"
+msgstr ""
+
+msgid "Wardrobe"
 msgstr ""
 
 msgid "Water"
@@ -8655,7 +8898,25 @@ msgstr ""
 msgid "Which item is it?"
 msgstr ""
 
+msgid "White archway"
+msgstr ""
+
+msgid "White castle wall"
+msgstr ""
+
+msgid "White flat roof"
+msgstr ""
+
 msgid "White flower bed"
+msgstr ""
+
+msgid "White pointed roof"
+msgstr ""
+
+msgid "White stone slab"
+msgstr ""
+
+msgid "White tent"
 msgstr ""
 
 msgid "Who"
@@ -8713,7 +8974,34 @@ msgstr ""
 msgid "Whose goods?"
 msgstr ""
 
+msgid "Wide bookshelf"
+msgstr ""
+
+msgid "Wide chest"
+msgstr ""
+
+msgid "Wide empty shelf"
+msgstr ""
+
+msgid "Wide full bookshelf"
+msgstr ""
+
+msgid "Wide green banner"
+msgstr ""
+
 msgid "Wide house"
+msgstr ""
+
+msgid "Wide open chest"
+msgstr ""
+
+msgid "Wide red banner"
+msgstr ""
+
+msgid "Wide round chest"
+msgstr ""
+
+msgid "Wide teal banner"
 msgstr ""
 
 msgid "Width"
@@ -8747,6 +9035,12 @@ msgid "Without words"
 msgstr ""
 
 msgid "Wood"
+msgstr ""
+
+msgid "Wooden double door"
+msgstr ""
+
+msgid "Wooden double door with slits"
 msgstr ""
 
 msgid "Words written in it stay in your game files. Players only see them where nothing else is written."

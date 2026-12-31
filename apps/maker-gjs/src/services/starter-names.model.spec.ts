@@ -13,16 +13,27 @@ export default async () => {
       { id: 1, col: 1, row: 0, tags: ['door'] },
     ])
 
-    await it('gives a cell its tags and nothing else, and leaves the game as it was', async () => {
+    await it('gives a cell its name and its tags and nothing else, and leaves the game as it was', async () => {
       // Another number for the same cell: the place on the picture counts.
       const own = set([{ id: 7, col: 0, row: 0 }])
-      expect(withTagsOf(own, starter).sprites).toStrictEqual([{ id: 7, col: 0, row: 0, tags: ['tree'] }])
+      expect(withTagsOf(own, starter).sprites).toStrictEqual([{ id: 7, col: 0, row: 0, name: 'Tree', tags: ['tree'] }])
       expect(own.sprites).toStrictEqual([{ id: 7, col: 0, row: 0 }])
     })
 
     await it('keeps the tags a cell has', async () => {
       const own = set([{ id: 1, col: 1, row: 0, tags: ['gate'] }])
       expect(withTagsOf(own, starter).sprites[0].tags).toStrictEqual(['gate'])
+    })
+
+    await it('gives a better name to a cell that somebody gave words', async () => {
+      const own = set([
+        { id: 0, col: 0, row: 0, name: 'Plant', tags: ['mine'] },
+        { id: 1, col: 1, row: 0, name: 'Door' },
+      ])
+      expect(withTagsOf(own, starter).sprites).toStrictEqual([
+        { id: 0, col: 0, row: 0, name: 'Tree', tags: ['mine'] },
+        { id: 1, col: 1, row: 0, name: 'Door', tags: ['door'] },
+      ])
     })
 
     await it('leaves a cell without words when somebody took the last one away', async () => {

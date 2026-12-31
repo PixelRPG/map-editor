@@ -22,7 +22,7 @@ import {
   spriteIdAtCell,
   type Typed,
 } from './picture-picker.model.ts'
-import { picturesToLookFor, pictureWords } from './picture-words.ts'
+import { picturesToLookFor, searchWords } from './picture-words.ts'
 import { nothingFound, searchField } from './searchable-choices.ts'
 import { FoundSteps } from './found-steps.ts'
 import { readSheetAlpha } from './sheet-alpha.ts'
@@ -208,7 +208,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   const foundIn = (at: number): Set<number> => {
     const typed = asked()
     const one = searchedSheet(at)
-    return one && typed ? cellsFound(one, typed, pictureWords) : new Set()
+    return one && typed ? cellsFound(one, typed, searchWords) : new Set()
   }
   const searchedSheet = (at: number) => {
     const { label, value } = options.sets[at]
@@ -220,8 +220,8 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     const typed = search?.get_text().trim() ?? ''
     if (typed === lastAsked.typed) return lastAsked.meant
     const all = [...sheets.keys()].flatMap((at) => searchedSheet(at) ?? [])
-    const isThere = !typed || all.some((one) => cellsFound(one, typed, pictureWords).size > 0)
-    lastAsked = { typed, meant: isThere ? typed : (meantOf(typed, all, [], pictureWords) ?? typed) }
+    const isThere = !typed || all.some((one) => cellsFound(one, typed, searchWords).size > 0)
+    lastAsked = { typed, meant: isThere ? typed : (meantOf(typed, all, [], searchWords) ?? typed) }
     return lastAsked.meant
   }
   let lastAsked: { typed: string; meant: Typed } = { typed: '', meant: '' }
@@ -258,7 +258,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
       const typed = asked()
       const isJust = (set: number) => {
         const data = searched[set]
-        return !!data && isCalledJust(data, typed, pictureWords)
+        return !!data && isCalledJust(data, typed, searchWords)
       }
       const at = hits.find(isJust) ?? hits[0] ?? home
       if (at === chooser.get_selected()) return mark()

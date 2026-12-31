@@ -218,6 +218,7 @@
       "id": 17,
       "col": 17,
       "row": 0,
+      "name": "Hanging signs",
       "tags": [
         "sign"
       ],
@@ -227,6 +228,7 @@
       "id": 18,
       "col": 18,
       "row": 0,
+      "name": "Hanging signs",
       "tags": [
         "sign"
       ],
@@ -517,6 +519,7 @@
       "id": 49,
       "col": 49,
       "row": 0,
+      "name": "Red banner",
       "tags": [
         "banner-red"
       ],
@@ -526,6 +529,7 @@
       "id": 50,
       "col": 50,
       "row": 0,
+      "name": "Red banner with an emblem",
       "tags": [
         "banner-red"
       ],
@@ -562,6 +566,7 @@
       "id": 54,
       "col": 54,
       "row": 0,
+      "name": "Orange curtain",
       "tags": [
         "curtain-orange"
       ],
@@ -571,6 +576,7 @@
       "id": 55,
       "col": 55,
       "row": 0,
+      "name": "Green curtain",
       "tags": [
         "curtain-green"
       ],
@@ -580,6 +586,7 @@
       "id": 56,
       "col": 56,
       "row": 0,
+      "name": "Teal curtain",
       "tags": [
         "curtain-teal"
       ],
@@ -1085,6 +1092,7 @@
       "id": 106,
       "col": 49,
       "row": 1,
+      "name": "Red banner",
       "tags": [
         "banner-red"
       ],
@@ -1094,6 +1102,7 @@
       "id": 107,
       "col": 50,
       "row": 1,
+      "name": "Red banner with an emblem",
       "tags": [
         "banner-red"
       ],
@@ -1130,6 +1139,7 @@
       "id": 111,
       "col": 54,
       "row": 1,
+      "name": "Orange curtain",
       "tags": [
         "curtain-orange"
       ],
@@ -1139,6 +1149,7 @@
       "id": 112,
       "col": 55,
       "row": 1,
+      "name": "Green curtain",
       "tags": [
         "curtain-green"
       ],
@@ -1148,6 +1159,7 @@
       "id": 113,
       "col": 56,
       "row": 1,
+      "name": "Teal curtain",
       "tags": [
         "curtain-teal"
       ],
@@ -1591,6 +1603,7 @@
       "id": 158,
       "col": 44,
       "row": 2,
+      "name": "Tall window",
       "tags": [
         "window"
       ],
@@ -1600,6 +1613,7 @@
       "id": 159,
       "col": 45,
       "row": 2,
+      "name": "Tall window with orange curtains",
       "tags": [
         "window"
       ],
@@ -1609,6 +1623,7 @@
       "id": 160,
       "col": 46,
       "row": 2,
+      "name": "Tall window with green curtains",
       "tags": [
         "window"
       ],
@@ -1618,6 +1633,7 @@
       "id": 161,
       "col": 47,
       "row": 2,
+      "name": "Tall window with teal curtains",
       "tags": [
         "window"
       ],
@@ -1636,6 +1652,7 @@
       "id": 163,
       "col": 49,
       "row": 2,
+      "name": "Red banner",
       "tags": [
         "banner-red"
       ],
@@ -1645,6 +1662,7 @@
       "id": 164,
       "col": 50,
       "row": 2,
+      "name": "Red banner with an emblem",
       "tags": [
         "banner-red"
       ],
@@ -1654,6 +1672,7 @@
       "id": 165,
       "col": 51,
       "row": 2,
+      "name": "Wide red banner",
       "tags": [
         "banner-red"
       ],
@@ -1663,6 +1682,7 @@
       "id": 166,
       "col": 52,
       "row": 2,
+      "name": "Wide red banner",
       "tags": [
         "banner-red"
       ],
@@ -1672,6 +1692,7 @@
       "id": 167,
       "col": 53,
       "row": 2,
+      "name": "Wide red banner",
       "tags": [
         "banner-red"
       ],
@@ -1983,6 +2004,7 @@
       "id": 199,
       "col": 28,
       "row": 3,
+      "name": "Wardrobe",
       "tags": [
         "cupboard"
       ],
@@ -1992,6 +2014,7 @@
       "id": 200,
       "col": 29,
       "row": 3,
+      "name": "Dressing table",
       "tags": [
         "mirror"
       ],
@@ -2001,6 +2024,7 @@
       "id": 201,
       "col": 30,
       "row": 3,
+      "name": "Dressing table with a drawer",
       "tags": [
         "mirror"
       ],
@@ -2138,6 +2162,7 @@
       "id": 215,
       "col": 44,
       "row": 3,
+      "name": "Tall window",
       "tags": [
         "window"
       ],
@@ -2147,6 +2172,7 @@
       "id": 216,
       "col": 45,
       "row": 3,
+      "name": "Tall window with orange curtains",
       "tags": [
         "window"
       ],
@@ -2156,6 +2182,7 @@
       "id": 217,
       "col": 46,
       "row": 3,
+      "name": "Tall window with green curtains",
       "tags": [
         "window"
       ],
@@ -2165,6 +2192,7 @@
       "id": 218,
       "col": 47,
       "row": 3,
+      "name": "Tall window with teal curtains",
       "tags": [
         "window"
       ],
@@ -2183,6 +2211,7 @@
       "id": 220,
       "col": 49,
       "row": 3,
+      "name": "Teal banner",
       "tags": [
         "banner-teal"
       ],
@@ -2192,6 +2221,7 @@
       "id": 221,
       "col": 50,
       "row": 3,
+      "name": "Teal banner with an emblem",
       "tags": [
         "banner-teal"
       ],
@@ -2532,6 +2562,7 @@
       "id": 256,
       "col": 28,
       "row": 4,
+      "name": "Wardrobe",
       "tags": [
         "cupboard"
       ],
@@ -2541,6 +2572,7 @@
       "id": 257,
       "col": 29,
       "row": 4,
+      "name": "Dressing table",
       "tags": [
         "table",
         "mirror"
@@ -2551,6 +2583,7 @@
       "id": 258,
       "col": 30,
       "row": 4,
+      "name": "Dressing table with a drawer",
       "tags": [
         "table",
         "drawers",
@@ -2733,6 +2766,7 @@
       "id": 277,
       "col": 49,
       "row": 4,
+      "name": "Teal banner",
       "tags": [
         "banner-teal"
       ],
@@ -2742,6 +2776,7 @@
       "id": 278,
       "col": 50,
       "row": 4,
+      "name": "Teal banner with an emblem",
       "tags": [
         "banner-teal"
       ],
@@ -3045,6 +3080,7 @@
       "id": 311,
       "col": 26,
       "row": 5,
+      "name": "Cupboard",
       "tags": [
         "cupboard"
       ],
@@ -3063,6 +3099,7 @@
       "id": 313,
       "col": 28,
       "row": 5,
+      "name": "Round wooden double door",
       "tags": [
         "door"
       ],
@@ -3072,6 +3109,7 @@
       "id": 314,
       "col": 29,
       "row": 5,
+      "name": "Round wooden double door",
       "tags": [
         "door"
       ],
@@ -3081,6 +3119,7 @@
       "id": 315,
       "col": 30,
       "row": 5,
+      "name": "Wooden double door",
       "tags": [
         "door"
       ],
@@ -3090,6 +3129,7 @@
       "id": 316,
       "col": 31,
       "row": 5,
+      "name": "Wooden double door",
       "tags": [
         "door"
       ],
@@ -3099,6 +3139,7 @@
       "id": 317,
       "col": 32,
       "row": 5,
+      "name": "Round framed double door",
       "tags": [
         "door"
       ],
@@ -3108,6 +3149,7 @@
       "id": 318,
       "col": 33,
       "row": 5,
+      "name": "Round framed double door",
       "tags": [
         "door"
       ],
@@ -3117,6 +3159,7 @@
       "id": 319,
       "col": 34,
       "row": 5,
+      "name": "Framed double door",
       "tags": [
         "door"
       ],
@@ -3126,6 +3169,7 @@
       "id": 320,
       "col": 35,
       "row": 5,
+      "name": "Framed double door",
       "tags": [
         "door"
       ],
@@ -3135,6 +3179,7 @@
       "id": 321,
       "col": 36,
       "row": 5,
+      "name": "Round grey double door",
       "tags": [
         "door"
       ],
@@ -3144,6 +3189,7 @@
       "id": 322,
       "col": 37,
       "row": 5,
+      "name": "Round grey double door",
       "tags": [
         "door"
       ],
@@ -3153,6 +3199,7 @@
       "id": 323,
       "col": 38,
       "row": 5,
+      "name": "Grey double door",
       "tags": [
         "door"
       ],
@@ -3162,6 +3209,7 @@
       "id": 324,
       "col": 39,
       "row": 5,
+      "name": "Grey double door",
       "tags": [
         "door"
       ],
@@ -3252,6 +3300,7 @@
       "id": 334,
       "col": 49,
       "row": 5,
+      "name": "Teal banner",
       "tags": [
         "banner-teal"
       ],
@@ -3261,6 +3310,7 @@
       "id": 335,
       "col": 50,
       "row": 5,
+      "name": "Teal banner with an emblem",
       "tags": [
         "banner-teal"
       ],
@@ -3270,6 +3320,7 @@
       "id": 336,
       "col": 51,
       "row": 5,
+      "name": "Wide teal banner",
       "tags": [
         "banner-teal"
       ],
@@ -3279,6 +3330,7 @@
       "id": 337,
       "col": 52,
       "row": 5,
+      "name": "Wide teal banner",
       "tags": [
         "banner-teal"
       ],
@@ -3288,6 +3340,7 @@
       "id": 338,
       "col": 53,
       "row": 5,
+      "name": "Wide teal banner",
       "tags": [
         "banner-teal"
       ],
@@ -3470,6 +3523,7 @@
       "id": 357,
       "col": 15,
       "row": 6,
+      "name": "Fruit stall",
       "tags": [
         "shelf",
         "stall",
@@ -3481,6 +3535,7 @@
       "id": 358,
       "col": 16,
       "row": 6,
+      "name": "Fruit stall",
       "tags": [
         "shelf",
         "stall",
@@ -3492,6 +3547,7 @@
       "id": 359,
       "col": 17,
       "row": 6,
+      "name": "Fruit stall",
       "tags": [
         "shelf",
         "stall",
@@ -3575,6 +3631,7 @@
       "id": 368,
       "col": 26,
       "row": 6,
+      "name": "Cupboard",
       "tags": [
         "cupboard"
       ],
@@ -3593,6 +3650,7 @@
       "id": 370,
       "col": 28,
       "row": 6,
+      "name": "Round wooden double door with slits",
       "tags": [
         "door"
       ],
@@ -3602,6 +3660,7 @@
       "id": 371,
       "col": 29,
       "row": 6,
+      "name": "Round wooden double door with slits",
       "tags": [
         "door"
       ],
@@ -3611,6 +3670,7 @@
       "id": 372,
       "col": 30,
       "row": 6,
+      "name": "Wooden double door with slits",
       "tags": [
         "door"
       ],
@@ -3620,6 +3680,7 @@
       "id": 373,
       "col": 31,
       "row": 6,
+      "name": "Wooden double door with slits",
       "tags": [
         "door"
       ],
@@ -3629,6 +3690,7 @@
       "id": 374,
       "col": 32,
       "row": 6,
+      "name": "Round framed double door with slits",
       "tags": [
         "door"
       ],
@@ -3638,6 +3700,7 @@
       "id": 375,
       "col": 33,
       "row": 6,
+      "name": "Round framed double door with slits",
       "tags": [
         "door"
       ],
@@ -3647,6 +3710,7 @@
       "id": 376,
       "col": 34,
       "row": 6,
+      "name": "Framed double door with slits",
       "tags": [
         "door"
       ],
@@ -3656,6 +3720,7 @@
       "id": 377,
       "col": 35,
       "row": 6,
+      "name": "Framed double door with slits",
       "tags": [
         "door"
       ],
@@ -3665,6 +3730,7 @@
       "id": 378,
       "col": 36,
       "row": 6,
+      "name": "Round grey double door with slits",
       "tags": [
         "door"
       ],
@@ -3674,6 +3740,7 @@
       "id": 379,
       "col": 37,
       "row": 6,
+      "name": "Round grey double door with slits",
       "tags": [
         "door"
       ],
@@ -3683,6 +3750,7 @@
       "id": 380,
       "col": 38,
       "row": 6,
+      "name": "Grey double door with slits",
       "tags": [
         "door"
       ],
@@ -3692,6 +3760,7 @@
       "id": 381,
       "col": 39,
       "row": 6,
+      "name": "Grey double door with slits",
       "tags": [
         "door"
       ],
@@ -3782,6 +3851,7 @@
       "id": 391,
       "col": 49,
       "row": 6,
+      "name": "Green banner",
       "tags": [
         "banner-green"
       ],
@@ -3791,6 +3861,7 @@
       "id": 392,
       "col": 50,
       "row": 6,
+      "name": "Green banner with an emblem",
       "tags": [
         "banner-green"
       ],
@@ -4124,6 +4195,7 @@
       "id": 424,
       "col": 25,
       "row": 7,
+      "name": "Standing mirror",
       "tags": [
         "mirror"
       ],
@@ -4144,6 +4216,7 @@
       "id": 427,
       "col": 28,
       "row": 7,
+      "name": "Barred round wooden double door",
       "tags": [
         "door"
       ],
@@ -4153,6 +4226,7 @@
       "id": 428,
       "col": 29,
       "row": 7,
+      "name": "Barred round wooden double door",
       "tags": [
         "door"
       ],
@@ -4162,6 +4236,7 @@
       "id": 429,
       "col": 30,
       "row": 7,
+      "name": "Barred wooden double door",
       "tags": [
         "door"
       ],
@@ -4171,6 +4246,7 @@
       "id": 430,
       "col": 31,
       "row": 7,
+      "name": "Barred wooden double door",
       "tags": [
         "door"
       ],
@@ -4180,6 +4256,7 @@
       "id": 431,
       "col": 32,
       "row": 7,
+      "name": "Barred round framed double door",
       "tags": [
         "door"
       ],
@@ -4189,6 +4266,7 @@
       "id": 432,
       "col": 33,
       "row": 7,
+      "name": "Barred round framed double door",
       "tags": [
         "door"
       ],
@@ -4198,6 +4276,7 @@
       "id": 433,
       "col": 34,
       "row": 7,
+      "name": "Barred framed double door",
       "tags": [
         "door"
       ],
@@ -4207,6 +4286,7 @@
       "id": 434,
       "col": 35,
       "row": 7,
+      "name": "Barred framed double door",
       "tags": [
         "door"
       ],
@@ -4216,6 +4296,7 @@
       "id": 435,
       "col": 36,
       "row": 7,
+      "name": "Barred round grey double door",
       "tags": [
         "door"
       ],
@@ -4225,6 +4306,7 @@
       "id": 436,
       "col": 37,
       "row": 7,
+      "name": "Barred round grey double door",
       "tags": [
         "door"
       ],
@@ -4234,6 +4316,7 @@
       "id": 437,
       "col": 38,
       "row": 7,
+      "name": "Barred grey double door",
       "tags": [
         "door"
       ],
@@ -4243,6 +4326,7 @@
       "id": 438,
       "col": 39,
       "row": 7,
+      "name": "Barred grey double door",
       "tags": [
         "door"
       ],
@@ -4348,6 +4432,7 @@
       "id": 448,
       "col": 49,
       "row": 7,
+      "name": "Green banner",
       "tags": [
         "banner-green"
       ],
@@ -4357,6 +4442,7 @@
       "id": 449,
       "col": 50,
       "row": 7,
+      "name": "Green banner with an emblem",
       "tags": [
         "banner-green"
       ],
@@ -4671,6 +4757,7 @@
       "id": 481,
       "col": 25,
       "row": 8,
+      "name": "Standing mirror",
       "tags": [
         "mirror"
       ],
@@ -4694,6 +4781,7 @@
       "id": 484,
       "col": 28,
       "row": 8,
+      "name": "Open round wooden double door",
       "tags": [
         "door"
       ],
@@ -4705,6 +4793,7 @@
       "id": 485,
       "col": 29,
       "row": 8,
+      "name": "Open round wooden double door",
       "tags": [
         "door"
       ],
@@ -4716,6 +4805,7 @@
       "id": 486,
       "col": 30,
       "row": 8,
+      "name": "Open wooden double door",
       "tags": [
         "door"
       ],
@@ -4727,6 +4817,7 @@
       "id": 487,
       "col": 31,
       "row": 8,
+      "name": "Open wooden double door",
       "tags": [
         "door"
       ],
@@ -4738,6 +4829,7 @@
       "id": 488,
       "col": 32,
       "row": 8,
+      "name": "Open round framed double door",
       "tags": [
         "door"
       ],
@@ -4749,6 +4841,7 @@
       "id": 489,
       "col": 33,
       "row": 8,
+      "name": "Open round framed double door",
       "tags": [
         "door"
       ],
@@ -4760,6 +4853,7 @@
       "id": 490,
       "col": 34,
       "row": 8,
+      "name": "Open framed double door",
       "tags": [
         "door"
       ],
@@ -4771,6 +4865,7 @@
       "id": 491,
       "col": 35,
       "row": 8,
+      "name": "Open framed double door",
       "tags": [
         "door"
       ],
@@ -4897,6 +4992,7 @@
       "id": 505,
       "col": 49,
       "row": 8,
+      "name": "Green banner",
       "tags": [
         "banner-green"
       ],
@@ -4906,6 +5002,7 @@
       "id": 506,
       "col": 50,
       "row": 8,
+      "name": "Green banner with an emblem",
       "tags": [
         "banner-green"
       ],
@@ -4915,6 +5012,7 @@
       "id": 507,
       "col": 51,
       "row": 8,
+      "name": "Wide green banner",
       "tags": [
         "banner-green"
       ],
@@ -4924,6 +5022,7 @@
       "id": 508,
       "col": 52,
       "row": 8,
+      "name": "Wide green banner",
       "tags": [
         "banner-green"
       ],
@@ -4933,6 +5032,7 @@
       "id": 509,
       "col": 53,
       "row": 8,
+      "name": "Wide green banner",
       "tags": [
         "banner-green"
       ],
@@ -5286,7 +5386,7 @@
       "id": 540,
       "col": 27,
       "row": 9,
-      "name": "Tree",
+      "name": "Bare tree",
       "tags": [
         "nature",
         "tree"
@@ -5378,7 +5478,7 @@
       "id": 551,
       "col": 38,
       "row": 9,
-      "name": "Chest",
+      "name": "Wide chest",
       "tags": [
         "prop",
         "chest"
@@ -5389,7 +5489,7 @@
       "id": 552,
       "col": 39,
       "row": 9,
-      "name": "Chest",
+      "name": "Wide chest",
       "tags": [
         "prop",
         "chest"
@@ -5522,6 +5622,7 @@
       "id": 567,
       "col": 54,
       "row": 9,
+      "name": "Tall fireplace",
       "tags": [
         "fireplace"
       ],
@@ -5531,6 +5632,7 @@
       "id": 568,
       "col": 55,
       "row": 9,
+      "name": "Tall fireplace with other flames",
       "tags": [
         "fireplace"
       ],
@@ -5720,7 +5822,7 @@
       "id": 584,
       "col": 14,
       "row": 10,
-      "name": "Tree",
+      "name": "Autumn tree",
       "tags": [
         "nature",
         "tree"
@@ -5731,7 +5833,7 @@
       "id": 585,
       "col": 15,
       "row": 10,
-      "name": "Tree",
+      "name": "Dark tree",
       "tags": [
         "nature",
         "tree"
@@ -5742,7 +5844,7 @@
       "id": 586,
       "col": 16,
       "row": 10,
-      "name": "Tree",
+      "name": "Fir",
       "tags": [
         "nature",
         "tree"
@@ -5753,7 +5855,7 @@
       "id": 587,
       "col": 17,
       "row": 10,
-      "name": "Tree",
+      "name": "Autumn fir",
       "tags": [
         "nature",
         "tree"
@@ -5764,7 +5866,7 @@
       "id": 588,
       "col": 18,
       "row": 10,
-      "name": "Tree",
+      "name": "Dark fir",
       "tags": [
         "nature",
         "tree"
@@ -5775,7 +5877,7 @@
       "id": 589,
       "col": 19,
       "row": 10,
-      "name": "Bush",
+      "name": "Hedge",
       "tags": [
         "nature",
         "bush"
@@ -5786,7 +5888,7 @@
       "id": 590,
       "col": 20,
       "row": 10,
-      "name": "Bush",
+      "name": "Hedge",
       "tags": [
         "nature",
         "bush"
@@ -5797,7 +5899,7 @@
       "id": 591,
       "col": 21,
       "row": 10,
-      "name": "Bush",
+      "name": "Hedge",
       "tags": [
         "nature",
         "bush"
@@ -5819,7 +5921,7 @@
       "id": 593,
       "col": 23,
       "row": 10,
-      "name": "Tree",
+      "name": "Apple tree",
       "tags": [
         "nature",
         "tree",
@@ -5865,7 +5967,7 @@
       "id": 597,
       "col": 27,
       "row": 10,
-      "name": "Tree",
+      "name": "Bare tree",
       "tags": [
         "nature",
         "tree"
@@ -5973,7 +6075,7 @@
       "id": 609,
       "col": 39,
       "row": 10,
-      "name": "Chest",
+      "name": "Wide round chest",
       "tags": [
         "prop",
         "chest"
@@ -5984,6 +6086,7 @@
       "id": 610,
       "col": 40,
       "row": 10,
+      "name": "Wide round chest",
       "tags": [
         "chest"
       ],
@@ -6041,6 +6144,7 @@
       "id": 616,
       "col": 46,
       "row": 10,
+      "name": "Green tent",
       "tags": [
         "tent"
       ],
@@ -6050,6 +6154,7 @@
       "id": 617,
       "col": 47,
       "row": 10,
+      "name": "Green tent",
       "tags": [
         "tent"
       ],
@@ -6059,6 +6164,7 @@
       "id": 618,
       "col": 48,
       "row": 10,
+      "name": "White tent",
       "tags": [
         "tent"
       ],
@@ -6068,6 +6174,7 @@
       "id": 619,
       "col": 49,
       "row": 10,
+      "name": "White tent",
       "tags": [
         "tent"
       ],
@@ -6077,6 +6184,7 @@
       "id": 620,
       "col": 50,
       "row": 10,
+      "name": "Statue",
       "tags": [
         "statue"
       ],
@@ -6113,6 +6221,7 @@
       "id": 624,
       "col": 54,
       "row": 10,
+      "name": "Tall fireplace",
       "tags": [
         "fireplace"
       ],
@@ -6122,6 +6231,7 @@
       "id": 625,
       "col": 55,
       "row": 10,
+      "name": "Tall fireplace with other flames",
       "tags": [
         "fireplace"
       ],
@@ -6294,7 +6404,7 @@
       "id": 641,
       "col": 14,
       "row": 11,
-      "name": "Tree",
+      "name": "Autumn tree",
       "tags": [
         "nature",
         "tree"
@@ -6305,7 +6415,7 @@
       "id": 642,
       "col": 15,
       "row": 11,
-      "name": "Tree",
+      "name": "Dark tree",
       "tags": [
         "nature",
         "tree"
@@ -6316,7 +6426,7 @@
       "id": 643,
       "col": 16,
       "row": 11,
-      "name": "Tree",
+      "name": "Fir",
       "tags": [
         "nature",
         "tree"
@@ -6327,7 +6437,7 @@
       "id": 644,
       "col": 17,
       "row": 11,
-      "name": "Tree",
+      "name": "Autumn fir",
       "tags": [
         "nature",
         "tree"
@@ -6338,7 +6448,7 @@
       "id": 645,
       "col": 18,
       "row": 11,
-      "name": "Tree",
+      "name": "Dark fir",
       "tags": [
         "nature",
         "tree"
@@ -6349,7 +6459,7 @@
       "id": 646,
       "col": 19,
       "row": 11,
-      "name": "Bush",
+      "name": "Dark hedge",
       "tags": [
         "nature",
         "bush"
@@ -6360,7 +6470,7 @@
       "id": 647,
       "col": 20,
       "row": 11,
-      "name": "Bush",
+      "name": "Dark hedge",
       "tags": [
         "nature",
         "bush"
@@ -6371,7 +6481,7 @@
       "id": 648,
       "col": 21,
       "row": 11,
-      "name": "Bush",
+      "name": "Dark hedge",
       "tags": [
         "nature",
         "bush"
@@ -6393,7 +6503,7 @@
       "id": 650,
       "col": 23,
       "row": 11,
-      "name": "Tree",
+      "name": "Apple tree",
       "tags": [
         "nature",
         "tree",
@@ -6547,7 +6657,7 @@
       "id": 666,
       "col": 39,
       "row": 11,
-      "name": "Chest",
+      "name": "Wide open chest",
       "tags": [
         "prop",
         "chest"
@@ -6558,6 +6668,7 @@
       "id": 667,
       "col": 40,
       "row": 11,
+      "name": "Wide open chest",
       "tags": [
         "chest"
       ],
@@ -6611,6 +6722,7 @@
       "id": 673,
       "col": 46,
       "row": 11,
+      "name": "Green tent",
       "tags": [
         "tent"
       ],
@@ -6620,6 +6732,7 @@
       "id": 674,
       "col": 47,
       "row": 11,
+      "name": "Green tent",
       "tags": [
         "tent"
       ],
@@ -6629,6 +6742,7 @@
       "id": 675,
       "col": 48,
       "row": 11,
+      "name": "White tent",
       "tags": [
         "tent"
       ],
@@ -6638,6 +6752,7 @@
       "id": 676,
       "col": 49,
       "row": 11,
+      "name": "White tent",
       "tags": [
         "tent"
       ],
@@ -6647,6 +6762,7 @@
       "id": 677,
       "col": 50,
       "row": 11,
+      "name": "Statue",
       "tags": [
         "statue"
       ],
@@ -6897,7 +7013,7 @@
       "id": 700,
       "col": 16,
       "row": 12,
-      "name": "House",
+      "name": "Beige stone slab",
       "tags": [
         "building",
         "wall"
@@ -6908,7 +7024,7 @@
       "id": 701,
       "col": 17,
       "row": 12,
-      "name": "House",
+      "name": "Beige stone slab",
       "tags": [
         "building",
         "wall"
@@ -6974,7 +7090,7 @@
       "id": 707,
       "col": 23,
       "row": 12,
-      "name": "House",
+      "name": "Grey stone slab",
       "tags": [
         "building",
         "wall"
@@ -6985,7 +7101,7 @@
       "id": 708,
       "col": 24,
       "row": 12,
-      "name": "House",
+      "name": "Grey stone slab",
       "tags": [
         "building",
         "wall"
@@ -7051,7 +7167,7 @@
       "id": 714,
       "col": 30,
       "row": 12,
-      "name": "House",
+      "name": "White stone slab",
       "tags": [
         "building",
         "wall"
@@ -7062,7 +7178,7 @@
       "id": 715,
       "col": 31,
       "row": 12,
-      "name": "House",
+      "name": "White stone slab",
       "tags": [
         "building",
         "wall"
@@ -7128,7 +7244,7 @@
       "id": 721,
       "col": 37,
       "row": 12,
-      "name": "House",
+      "name": "Brown stone slab",
       "tags": [
         "building",
         "wall"
@@ -7139,7 +7255,7 @@
       "id": 722,
       "col": 38,
       "row": 12,
-      "name": "House",
+      "name": "Brown stone slab",
       "tags": [
         "building",
         "wall"
@@ -7222,6 +7338,7 @@
       "id": 730,
       "col": 46,
       "row": 12,
+      "name": "Wide bookshelf",
       "tags": [
         "shelf",
         "book"
@@ -7232,6 +7349,7 @@
       "id": 731,
       "col": 47,
       "row": 12,
+      "name": "Wide bookshelf",
       "tags": [
         "shelf",
         "book"
@@ -7242,6 +7360,7 @@
       "id": 732,
       "col": 48,
       "row": 12,
+      "name": "Wide bookshelf",
       "tags": [
         "shelf",
         "book"
@@ -7252,6 +7371,7 @@
       "id": 733,
       "col": 49,
       "row": 12,
+      "name": "Wide bookshelf",
       "tags": [
         "shelf",
         "book"
@@ -7272,6 +7392,7 @@
       "id": 735,
       "col": 51,
       "row": 12,
+      "name": "Drying rack",
       "tags": [
         "rope"
       ],
@@ -7281,6 +7402,7 @@
       "id": 736,
       "col": 52,
       "row": 12,
+      "name": "Drying rack",
       "tags": [
         "rope"
       ],
@@ -7524,7 +7646,7 @@
       "id": 757,
       "col": 16,
       "row": 13,
-      "name": "House",
+      "name": "Beige stone slab",
       "tags": [
         "building",
         "wall"
@@ -7535,7 +7657,7 @@
       "id": 758,
       "col": 17,
       "row": 13,
-      "name": "House",
+      "name": "Beige stone slab",
       "tags": [
         "building",
         "wall"
@@ -7601,7 +7723,7 @@
       "id": 764,
       "col": 23,
       "row": 13,
-      "name": "House",
+      "name": "Grey stone slab",
       "tags": [
         "building",
         "wall"
@@ -7612,7 +7734,7 @@
       "id": 765,
       "col": 24,
       "row": 13,
-      "name": "House",
+      "name": "Grey stone slab",
       "tags": [
         "building",
         "wall"
@@ -7678,7 +7800,7 @@
       "id": 771,
       "col": 30,
       "row": 13,
-      "name": "House",
+      "name": "White stone slab",
       "tags": [
         "building",
         "wall"
@@ -7689,7 +7811,7 @@
       "id": 772,
       "col": 31,
       "row": 13,
-      "name": "House",
+      "name": "White stone slab",
       "tags": [
         "building",
         "wall"
@@ -7755,7 +7877,7 @@
       "id": 778,
       "col": 37,
       "row": 13,
-      "name": "House",
+      "name": "Brown stone slab",
       "tags": [
         "building",
         "wall"
@@ -7766,7 +7888,7 @@
       "id": 779,
       "col": 38,
       "row": 13,
-      "name": "House",
+      "name": "Brown stone slab",
       "tags": [
         "building",
         "wall"
@@ -7844,6 +7966,7 @@
       "id": 787,
       "col": 46,
       "row": 13,
+      "name": "Wide empty shelf",
       "tags": [
         "shelf"
       ],
@@ -7853,6 +7976,7 @@
       "id": 788,
       "col": 47,
       "row": 13,
+      "name": "Wide empty shelf",
       "tags": [
         "shelf"
       ],
@@ -7862,6 +7986,7 @@
       "id": 789,
       "col": 48,
       "row": 13,
+      "name": "Wide empty shelf",
       "tags": [
         "shelf"
       ],
@@ -7871,6 +7996,7 @@
       "id": 790,
       "col": 49,
       "row": 13,
+      "name": "Wide empty shelf",
       "tags": [
         "shelf"
       ],
@@ -7889,6 +8015,7 @@
       "id": 792,
       "col": 51,
       "row": 13,
+      "name": "Drying rack with fish",
       "tags": [
         "rope",
         "fish"
@@ -7899,6 +8026,7 @@
       "id": 793,
       "col": 52,
       "row": 13,
+      "name": "Drying rack with fish",
       "tags": [
         "rope",
         "fish"
@@ -8139,7 +8267,7 @@
       "id": 815,
       "col": 17,
       "row": 14,
-      "name": "House",
+      "name": "Beige castle wall",
       "tags": [
         "building",
         "wall"
@@ -8150,7 +8278,7 @@
       "id": 816,
       "col": 18,
       "row": 14,
-      "name": "House",
+      "name": "Beige castle wall",
       "tags": [
         "building",
         "wall"
@@ -8161,7 +8289,7 @@
       "id": 817,
       "col": 19,
       "row": 14,
-      "name": "House",
+      "name": "Beige castle wall",
       "tags": [
         "building",
         "wall"
@@ -8216,7 +8344,7 @@
       "id": 822,
       "col": 24,
       "row": 14,
-      "name": "House",
+      "name": "Grey castle wall",
       "tags": [
         "building",
         "wall"
@@ -8227,7 +8355,7 @@
       "id": 823,
       "col": 25,
       "row": 14,
-      "name": "House",
+      "name": "Grey castle wall",
       "tags": [
         "building",
         "wall"
@@ -8238,7 +8366,7 @@
       "id": 824,
       "col": 26,
       "row": 14,
-      "name": "House",
+      "name": "Grey castle wall",
       "tags": [
         "building",
         "wall"
@@ -8293,7 +8421,7 @@
       "id": 829,
       "col": 31,
       "row": 14,
-      "name": "House",
+      "name": "White castle wall",
       "tags": [
         "building",
         "wall"
@@ -8304,7 +8432,7 @@
       "id": 830,
       "col": 32,
       "row": 14,
-      "name": "House",
+      "name": "White castle wall",
       "tags": [
         "building",
         "wall"
@@ -8315,7 +8443,7 @@
       "id": 831,
       "col": 33,
       "row": 14,
-      "name": "House",
+      "name": "White castle wall",
       "tags": [
         "building",
         "wall"
@@ -8370,7 +8498,7 @@
       "id": 836,
       "col": 38,
       "row": 14,
-      "name": "House",
+      "name": "Brown castle wall",
       "tags": [
         "building",
         "wall"
@@ -8381,7 +8509,7 @@
       "id": 837,
       "col": 39,
       "row": 14,
-      "name": "House",
+      "name": "Brown castle wall",
       "tags": [
         "building",
         "wall"
@@ -8392,7 +8520,7 @@
       "id": 838,
       "col": 40,
       "row": 14,
-      "name": "House",
+      "name": "Brown castle wall",
       "tags": [
         "building",
         "wall"
@@ -8453,6 +8581,7 @@
       "id": 844,
       "col": 46,
       "row": 14,
+      "name": "Wide full bookshelf",
       "tags": [
         "shelf",
         "book"
@@ -8463,6 +8592,7 @@
       "id": 845,
       "col": 47,
       "row": 14,
+      "name": "Wide full bookshelf",
       "tags": [
         "shelf",
         "book"
@@ -8473,6 +8603,7 @@
       "id": 846,
       "col": 48,
       "row": 14,
+      "name": "Wide full bookshelf",
       "tags": [
         "shelf",
         "book"
@@ -8483,6 +8614,7 @@
       "id": 847,
       "col": 49,
       "row": 14,
+      "name": "Wide full bookshelf",
       "tags": [
         "shelf",
         "book"
@@ -8503,6 +8635,7 @@
       "id": 849,
       "col": 51,
       "row": 14,
+      "name": "Drying rack with a net",
       "tags": [
         "rope",
         "net"
@@ -8513,6 +8646,7 @@
       "id": 850,
       "col": 52,
       "row": 14,
+      "name": "Drying rack with a net",
       "tags": [
         "rope",
         "net"
@@ -8763,7 +8897,7 @@
       "id": 872,
       "col": 17,
       "row": 15,
-      "name": "House",
+      "name": "Beige castle wall",
       "tags": [
         "building",
         "wall"
@@ -8774,7 +8908,7 @@
       "id": 873,
       "col": 18,
       "row": 15,
-      "name": "House",
+      "name": "Beige castle wall",
       "tags": [
         "building",
         "wall"
@@ -8785,7 +8919,7 @@
       "id": 874,
       "col": 19,
       "row": 15,
-      "name": "House",
+      "name": "Beige castle wall",
       "tags": [
         "building",
         "wall"
@@ -8840,7 +8974,7 @@
       "id": 879,
       "col": 24,
       "row": 15,
-      "name": "House",
+      "name": "Grey castle wall",
       "tags": [
         "building",
         "wall"
@@ -8851,7 +8985,7 @@
       "id": 880,
       "col": 25,
       "row": 15,
-      "name": "House",
+      "name": "Grey castle wall",
       "tags": [
         "building",
         "wall"
@@ -8862,7 +8996,7 @@
       "id": 881,
       "col": 26,
       "row": 15,
-      "name": "House",
+      "name": "Grey castle wall",
       "tags": [
         "building",
         "wall"
@@ -8917,7 +9051,7 @@
       "id": 886,
       "col": 31,
       "row": 15,
-      "name": "House",
+      "name": "White castle wall",
       "tags": [
         "building",
         "wall"
@@ -8928,7 +9062,7 @@
       "id": 887,
       "col": 32,
       "row": 15,
-      "name": "House",
+      "name": "White castle wall",
       "tags": [
         "building",
         "wall"
@@ -8939,7 +9073,7 @@
       "id": 888,
       "col": 33,
       "row": 15,
-      "name": "House",
+      "name": "White castle wall",
       "tags": [
         "building",
         "wall"
@@ -8994,7 +9128,7 @@
       "id": 893,
       "col": 38,
       "row": 15,
-      "name": "House",
+      "name": "Brown castle wall",
       "tags": [
         "building",
         "wall"
@@ -9005,7 +9139,7 @@
       "id": 894,
       "col": 39,
       "row": 15,
-      "name": "House",
+      "name": "Brown castle wall",
       "tags": [
         "building",
         "wall"
@@ -9016,7 +9150,7 @@
       "id": 895,
       "col": 40,
       "row": 15,
-      "name": "House",
+      "name": "Brown castle wall",
       "tags": [
         "building",
         "wall"
@@ -9361,7 +9495,7 @@
       "id": 929,
       "col": 17,
       "row": 16,
-      "name": "House",
+      "name": "Beige archway",
       "tags": [
         "building",
         "wall"
@@ -9372,7 +9506,7 @@
       "id": 930,
       "col": 18,
       "row": 16,
-      "name": "House",
+      "name": "Beige archway",
       "tags": [
         "building",
         "wall"
@@ -9383,7 +9517,7 @@
       "id": 931,
       "col": 19,
       "row": 16,
-      "name": "House",
+      "name": "Beige archway",
       "tags": [
         "building",
         "wall"
@@ -9438,7 +9572,7 @@
       "id": 936,
       "col": 24,
       "row": 16,
-      "name": "House",
+      "name": "Grey archway",
       "tags": [
         "building",
         "wall"
@@ -9449,7 +9583,7 @@
       "id": 937,
       "col": 25,
       "row": 16,
-      "name": "House",
+      "name": "Grey archway",
       "tags": [
         "building",
         "wall"
@@ -9460,7 +9594,7 @@
       "id": 938,
       "col": 26,
       "row": 16,
-      "name": "House",
+      "name": "Grey archway",
       "tags": [
         "building",
         "wall"
@@ -9515,7 +9649,7 @@
       "id": 943,
       "col": 31,
       "row": 16,
-      "name": "House",
+      "name": "White archway",
       "tags": [
         "building",
         "wall"
@@ -9526,7 +9660,7 @@
       "id": 944,
       "col": 32,
       "row": 16,
-      "name": "House",
+      "name": "White archway",
       "tags": [
         "building",
         "wall"
@@ -9537,7 +9671,7 @@
       "id": 945,
       "col": 33,
       "row": 16,
-      "name": "House",
+      "name": "White archway",
       "tags": [
         "building",
         "wall"
@@ -9592,7 +9726,7 @@
       "id": 950,
       "col": 38,
       "row": 16,
-      "name": "House",
+      "name": "Brown archway",
       "tags": [
         "building",
         "wall"
@@ -9603,7 +9737,7 @@
       "id": 951,
       "col": 39,
       "row": 16,
-      "name": "House",
+      "name": "Brown archway",
       "tags": [
         "building",
         "wall"
@@ -9614,7 +9748,7 @@
       "id": 952,
       "col": 40,
       "row": 16,
-      "name": "House",
+      "name": "Brown archway",
       "tags": [
         "building",
         "wall"
@@ -9948,7 +10082,7 @@
       "id": 986,
       "col": 17,
       "row": 17,
-      "name": "House",
+      "name": "Beige archway",
       "tags": [
         "building",
         "arch"
@@ -9961,7 +10095,7 @@
       "id": 987,
       "col": 18,
       "row": 17,
-      "name": "House",
+      "name": "Beige archway",
       "tags": [
         "building",
         "arch"
@@ -9974,7 +10108,7 @@
       "id": 988,
       "col": 19,
       "row": 17,
-      "name": "House",
+      "name": "Beige archway",
       "tags": [
         "building",
         "arch"
@@ -10039,7 +10173,7 @@
       "id": 993,
       "col": 24,
       "row": 17,
-      "name": "House",
+      "name": "Grey archway",
       "tags": [
         "building",
         "arch"
@@ -10052,7 +10186,7 @@
       "id": 994,
       "col": 25,
       "row": 17,
-      "name": "House",
+      "name": "Grey archway",
       "tags": [
         "building",
         "arch"
@@ -10065,7 +10199,7 @@
       "id": 995,
       "col": 26,
       "row": 17,
-      "name": "House",
+      "name": "Grey archway",
       "tags": [
         "building",
         "arch"
@@ -10130,7 +10264,7 @@
       "id": 1000,
       "col": 31,
       "row": 17,
-      "name": "House",
+      "name": "White archway",
       "tags": [
         "building",
         "arch"
@@ -10143,7 +10277,7 @@
       "id": 1001,
       "col": 32,
       "row": 17,
-      "name": "House",
+      "name": "White archway",
       "tags": [
         "building",
         "arch"
@@ -10156,7 +10290,7 @@
       "id": 1002,
       "col": 33,
       "row": 17,
-      "name": "House",
+      "name": "White archway",
       "tags": [
         "building",
         "arch"
@@ -10221,7 +10355,7 @@
       "id": 1007,
       "col": 38,
       "row": 17,
-      "name": "House",
+      "name": "Brown archway",
       "tags": [
         "building",
         "arch"
@@ -10234,7 +10368,7 @@
       "id": 1008,
       "col": 39,
       "row": 17,
-      "name": "House",
+      "name": "Brown archway",
       "tags": [
         "building",
         "arch"
@@ -10247,7 +10381,7 @@
       "id": 1009,
       "col": 40,
       "row": 17,
-      "name": "House",
+      "name": "Brown archway",
       "tags": [
         "building",
         "arch"
@@ -10883,6 +11017,7 @@
       "id": 1067,
       "col": 41,
       "row": 18,
+      "name": "Turntable",
       "tags": [
         "rail"
       ]
@@ -10891,6 +11026,7 @@
       "id": 1068,
       "col": 42,
       "row": 18,
+      "name": "Turntable",
       "tags": [
         "rail"
       ]
@@ -11177,7 +11313,7 @@
       "id": 1097,
       "col": 14,
       "row": 19,
-      "name": "House",
+      "name": "Cracked beige pillar",
       "tags": [
         "building",
         "pillar"
@@ -11199,7 +11335,7 @@
       "id": 1099,
       "col": 16,
       "row": 19,
-      "name": "House",
+      "name": "Cracked beige wall",
       "tags": [
         "building",
         "wall"
@@ -11210,7 +11346,7 @@
       "id": 1100,
       "col": 17,
       "row": 19,
-      "name": "House",
+      "name": "Cracked beige wall",
       "tags": [
         "building",
         "wall"
@@ -11221,7 +11357,7 @@
       "id": 1101,
       "col": 18,
       "row": 19,
-      "name": "House",
+      "name": "Cracked beige wall",
       "tags": [
         "building",
         "wall"
@@ -11254,7 +11390,7 @@
       "id": 1104,
       "col": 21,
       "row": 19,
-      "name": "House",
+      "name": "Cracked grey pillar",
       "tags": [
         "building",
         "pillar"
@@ -11276,7 +11412,7 @@
       "id": 1106,
       "col": 23,
       "row": 19,
-      "name": "House",
+      "name": "Cracked grey wall",
       "tags": [
         "building",
         "wall"
@@ -11287,7 +11423,7 @@
       "id": 1107,
       "col": 24,
       "row": 19,
-      "name": "House",
+      "name": "Cracked grey wall",
       "tags": [
         "building",
         "wall"
@@ -11298,7 +11434,7 @@
       "id": 1108,
       "col": 25,
       "row": 19,
-      "name": "House",
+      "name": "Cracked grey wall",
       "tags": [
         "building",
         "wall"
@@ -11331,7 +11467,7 @@
       "id": 1111,
       "col": 28,
       "row": 19,
-      "name": "House",
+      "name": "Cracked white pillar",
       "tags": [
         "building",
         "pillar"
@@ -11353,7 +11489,7 @@
       "id": 1113,
       "col": 30,
       "row": 19,
-      "name": "House",
+      "name": "Cracked white wall",
       "tags": [
         "building",
         "wall"
@@ -11364,7 +11500,7 @@
       "id": 1114,
       "col": 31,
       "row": 19,
-      "name": "House",
+      "name": "Cracked white wall",
       "tags": [
         "building",
         "wall"
@@ -11375,7 +11511,7 @@
       "id": 1115,
       "col": 32,
       "row": 19,
-      "name": "House",
+      "name": "Cracked white wall",
       "tags": [
         "building",
         "wall"
@@ -11408,7 +11544,7 @@
       "id": 1118,
       "col": 35,
       "row": 19,
-      "name": "House",
+      "name": "Cracked brown pillar",
       "tags": [
         "building",
         "pillar"
@@ -11430,7 +11566,7 @@
       "id": 1120,
       "col": 37,
       "row": 19,
-      "name": "House",
+      "name": "Cracked brown wall",
       "tags": [
         "building",
         "wall"
@@ -11441,7 +11577,7 @@
       "id": 1121,
       "col": 38,
       "row": 19,
-      "name": "House",
+      "name": "Cracked brown wall",
       "tags": [
         "building",
         "wall"
@@ -11452,7 +11588,7 @@
       "id": 1122,
       "col": 39,
       "row": 19,
-      "name": "House",
+      "name": "Cracked brown wall",
       "tags": [
         "building",
         "wall"
@@ -11474,6 +11610,7 @@
       "id": 1124,
       "col": 41,
       "row": 19,
+      "name": "Turntable",
       "tags": [
         "rail"
       ]
@@ -11482,6 +11619,7 @@
       "id": 1125,
       "col": 42,
       "row": 19,
+      "name": "Turntable",
       "tags": [
         "rail"
       ]
@@ -11765,7 +11903,7 @@
       "id": 1154,
       "col": 14,
       "row": 20,
-      "name": "House",
+      "name": "Cracked beige pillar",
       "tags": [
         "building",
         "pillar"
@@ -11787,7 +11925,7 @@
       "id": 1156,
       "col": 16,
       "row": 20,
-      "name": "House",
+      "name": "Cracked beige wall",
       "tags": [
         "building",
         "wall"
@@ -11798,7 +11936,7 @@
       "id": 1157,
       "col": 17,
       "row": 20,
-      "name": "House",
+      "name": "Cracked beige wall",
       "tags": [
         "building",
         "wall"
@@ -11809,7 +11947,7 @@
       "id": 1158,
       "col": 18,
       "row": 20,
-      "name": "House",
+      "name": "Cracked beige wall",
       "tags": [
         "building",
         "wall"
@@ -11842,7 +11980,7 @@
       "id": 1161,
       "col": 21,
       "row": 20,
-      "name": "House",
+      "name": "Cracked grey pillar",
       "tags": [
         "building",
         "pillar"
@@ -11864,7 +12002,7 @@
       "id": 1163,
       "col": 23,
       "row": 20,
-      "name": "House",
+      "name": "Cracked grey wall",
       "tags": [
         "building",
         "wall"
@@ -11875,7 +12013,7 @@
       "id": 1164,
       "col": 24,
       "row": 20,
-      "name": "House",
+      "name": "Cracked grey wall",
       "tags": [
         "building",
         "wall"
@@ -11886,7 +12024,7 @@
       "id": 1165,
       "col": 25,
       "row": 20,
-      "name": "House",
+      "name": "Cracked grey wall",
       "tags": [
         "building",
         "wall"
@@ -11919,7 +12057,7 @@
       "id": 1168,
       "col": 28,
       "row": 20,
-      "name": "House",
+      "name": "Cracked white pillar",
       "tags": [
         "building",
         "pillar"
@@ -11941,7 +12079,7 @@
       "id": 1170,
       "col": 30,
       "row": 20,
-      "name": "House",
+      "name": "Cracked white wall",
       "tags": [
         "building",
         "wall"
@@ -11952,7 +12090,7 @@
       "id": 1171,
       "col": 31,
       "row": 20,
-      "name": "House",
+      "name": "Cracked white wall",
       "tags": [
         "building",
         "wall"
@@ -11963,7 +12101,7 @@
       "id": 1172,
       "col": 32,
       "row": 20,
-      "name": "House",
+      "name": "Cracked white wall",
       "tags": [
         "building",
         "wall"
@@ -11996,7 +12134,7 @@
       "id": 1175,
       "col": 35,
       "row": 20,
-      "name": "House",
+      "name": "Cracked brown pillar",
       "tags": [
         "building",
         "pillar"
@@ -12018,7 +12156,7 @@
       "id": 1177,
       "col": 37,
       "row": 20,
-      "name": "House",
+      "name": "Cracked brown wall",
       "tags": [
         "building",
         "wall"
@@ -12029,7 +12167,7 @@
       "id": 1178,
       "col": 38,
       "row": 20,
-      "name": "House",
+      "name": "Cracked brown wall",
       "tags": [
         "building",
         "wall"
@@ -12040,7 +12178,7 @@
       "id": 1179,
       "col": 39,
       "row": 20,
-      "name": "House",
+      "name": "Cracked brown wall",
       "tags": [
         "building",
         "wall"
@@ -12358,7 +12496,7 @@
       "id": 1210,
       "col": 13,
       "row": 21,
-      "name": "House",
+      "name": "Beige pointed roof",
       "tags": [
         "building",
         "roof"
@@ -12369,7 +12507,7 @@
       "id": 1211,
       "col": 14,
       "row": 21,
-      "name": "House",
+      "name": "Beige pointed roof",
       "tags": [
         "building",
         "roof"
@@ -12402,7 +12540,7 @@
       "id": 1214,
       "col": 17,
       "row": 21,
-      "name": "House",
+      "name": "Beige flat roof",
       "tags": [
         "building",
         "roof"
@@ -12413,7 +12551,7 @@
       "id": 1215,
       "col": 18,
       "row": 21,
-      "name": "House",
+      "name": "Beige flat roof",
       "tags": [
         "building",
         "roof"
@@ -12424,7 +12562,7 @@
       "id": 1216,
       "col": 19,
       "row": 21,
-      "name": "House",
+      "name": "Beige flat roof",
       "tags": [
         "building",
         "roof"
@@ -12435,7 +12573,7 @@
       "id": 1217,
       "col": 20,
       "row": 21,
-      "name": "House",
+      "name": "Grey pointed roof",
       "tags": [
         "building",
         "roof"
@@ -12446,7 +12584,7 @@
       "id": 1218,
       "col": 21,
       "row": 21,
-      "name": "House",
+      "name": "Grey pointed roof",
       "tags": [
         "building",
         "roof"
@@ -12479,7 +12617,7 @@
       "id": 1221,
       "col": 24,
       "row": 21,
-      "name": "House",
+      "name": "Grey flat roof",
       "tags": [
         "building",
         "roof"
@@ -12490,7 +12628,7 @@
       "id": 1222,
       "col": 25,
       "row": 21,
-      "name": "House",
+      "name": "Grey flat roof",
       "tags": [
         "building",
         "roof"
@@ -12501,7 +12639,7 @@
       "id": 1223,
       "col": 26,
       "row": 21,
-      "name": "House",
+      "name": "Grey flat roof",
       "tags": [
         "building",
         "roof"
@@ -12512,7 +12650,7 @@
       "id": 1224,
       "col": 27,
       "row": 21,
-      "name": "House",
+      "name": "White pointed roof",
       "tags": [
         "building",
         "roof"
@@ -12523,7 +12661,7 @@
       "id": 1225,
       "col": 28,
       "row": 21,
-      "name": "House",
+      "name": "White pointed roof",
       "tags": [
         "building",
         "roof"
@@ -12556,7 +12694,7 @@
       "id": 1228,
       "col": 31,
       "row": 21,
-      "name": "House",
+      "name": "White flat roof",
       "tags": [
         "building",
         "roof"
@@ -12567,7 +12705,7 @@
       "id": 1229,
       "col": 32,
       "row": 21,
-      "name": "House",
+      "name": "White flat roof",
       "tags": [
         "building",
         "roof"
@@ -12578,7 +12716,7 @@
       "id": 1230,
       "col": 33,
       "row": 21,
-      "name": "House",
+      "name": "White flat roof",
       "tags": [
         "building",
         "roof"
@@ -12589,7 +12727,7 @@
       "id": 1231,
       "col": 34,
       "row": 21,
-      "name": "House",
+      "name": "Brown pointed roof",
       "tags": [
         "building",
         "roof"
@@ -12600,7 +12738,7 @@
       "id": 1232,
       "col": 35,
       "row": 21,
-      "name": "House",
+      "name": "Brown pointed roof",
       "tags": [
         "building",
         "roof"
@@ -12633,7 +12771,7 @@
       "id": 1235,
       "col": 38,
       "row": 21,
-      "name": "House",
+      "name": "Brown flat roof",
       "tags": [
         "building",
         "roof"
@@ -12644,7 +12782,7 @@
       "id": 1236,
       "col": 39,
       "row": 21,
-      "name": "House",
+      "name": "Brown flat roof",
       "tags": [
         "building",
         "roof"
@@ -12655,7 +12793,7 @@
       "id": 1237,
       "col": 40,
       "row": 21,
-      "name": "House",
+      "name": "Brown flat roof",
       "tags": [
         "building",
         "roof"
@@ -12967,7 +13105,7 @@
       "id": 1267,
       "col": 13,
       "row": 22,
-      "name": "House",
+      "name": "Beige pointed roof",
       "tags": [
         "building",
         "roof"
@@ -12978,7 +13116,7 @@
       "id": 1268,
       "col": 14,
       "row": 22,
-      "name": "House",
+      "name": "Beige pointed roof",
       "tags": [
         "building",
         "roof"
@@ -13011,7 +13149,7 @@
       "id": 1271,
       "col": 17,
       "row": 22,
-      "name": "House",
+      "name": "Beige flat roof",
       "tags": [
         "building",
         "roof"
@@ -13022,7 +13160,7 @@
       "id": 1272,
       "col": 18,
       "row": 22,
-      "name": "House",
+      "name": "Beige flat roof",
       "tags": [
         "building",
         "roof"
@@ -13033,7 +13171,7 @@
       "id": 1273,
       "col": 19,
       "row": 22,
-      "name": "House",
+      "name": "Beige flat roof",
       "tags": [
         "building",
         "roof"
@@ -13044,7 +13182,7 @@
       "id": 1274,
       "col": 20,
       "row": 22,
-      "name": "House",
+      "name": "Grey pointed roof",
       "tags": [
         "building",
         "roof"
@@ -13055,7 +13193,7 @@
       "id": 1275,
       "col": 21,
       "row": 22,
-      "name": "House",
+      "name": "Grey pointed roof",
       "tags": [
         "building",
         "roof"
@@ -13088,7 +13226,7 @@
       "id": 1278,
       "col": 24,
       "row": 22,
-      "name": "House",
+      "name": "Grey flat roof",
       "tags": [
         "building",
         "roof"
@@ -13099,7 +13237,7 @@
       "id": 1279,
       "col": 25,
       "row": 22,
-      "name": "House",
+      "name": "Grey flat roof",
       "tags": [
         "building",
         "roof"
@@ -13110,7 +13248,7 @@
       "id": 1280,
       "col": 26,
       "row": 22,
-      "name": "House",
+      "name": "Grey flat roof",
       "tags": [
         "building",
         "roof"
@@ -13121,7 +13259,7 @@
       "id": 1281,
       "col": 27,
       "row": 22,
-      "name": "House",
+      "name": "White pointed roof",
       "tags": [
         "building",
         "roof"
@@ -13132,7 +13270,7 @@
       "id": 1282,
       "col": 28,
       "row": 22,
-      "name": "House",
+      "name": "White pointed roof",
       "tags": [
         "building",
         "roof"
@@ -13165,7 +13303,7 @@
       "id": 1285,
       "col": 31,
       "row": 22,
-      "name": "House",
+      "name": "White flat roof",
       "tags": [
         "building",
         "roof"
@@ -13176,7 +13314,7 @@
       "id": 1286,
       "col": 32,
       "row": 22,
-      "name": "House",
+      "name": "White flat roof",
       "tags": [
         "building",
         "roof"
@@ -13187,7 +13325,7 @@
       "id": 1287,
       "col": 33,
       "row": 22,
-      "name": "House",
+      "name": "White flat roof",
       "tags": [
         "building",
         "roof"
@@ -13198,7 +13336,7 @@
       "id": 1288,
       "col": 34,
       "row": 22,
-      "name": "House",
+      "name": "Brown pointed roof",
       "tags": [
         "building",
         "roof"
@@ -13209,7 +13347,7 @@
       "id": 1289,
       "col": 35,
       "row": 22,
-      "name": "House",
+      "name": "Brown pointed roof",
       "tags": [
         "building",
         "roof"
@@ -13242,7 +13380,7 @@
       "id": 1292,
       "col": 38,
       "row": 22,
-      "name": "House",
+      "name": "Brown flat roof",
       "tags": [
         "building",
         "roof"
@@ -13253,7 +13391,7 @@
       "id": 1293,
       "col": 39,
       "row": 22,
-      "name": "House",
+      "name": "Brown flat roof",
       "tags": [
         "building",
         "roof"
@@ -13264,7 +13402,7 @@
       "id": 1294,
       "col": 40,
       "row": 22,
-      "name": "House",
+      "name": "Brown flat roof",
       "tags": [
         "building",
         "roof"
@@ -13550,7 +13688,7 @@
       "id": 1324,
       "col": 13,
       "row": 23,
-      "name": "House",
+      "name": "Beige pointed roof",
       "tags": [
         "building",
         "roof"
@@ -13561,7 +13699,7 @@
       "id": 1325,
       "col": 14,
       "row": 23,
-      "name": "House",
+      "name": "Beige pointed roof",
       "tags": [
         "building",
         "roof"
@@ -13594,7 +13732,7 @@
       "id": 1328,
       "col": 17,
       "row": 23,
-      "name": "House",
+      "name": "Beige flat roof",
       "tags": [
         "building",
         "roof"
@@ -13605,7 +13743,7 @@
       "id": 1329,
       "col": 18,
       "row": 23,
-      "name": "House",
+      "name": "Beige flat roof",
       "tags": [
         "building",
         "roof"
@@ -13616,7 +13754,7 @@
       "id": 1330,
       "col": 19,
       "row": 23,
-      "name": "House",
+      "name": "Beige flat roof",
       "tags": [
         "building",
         "roof"
@@ -13627,7 +13765,7 @@
       "id": 1331,
       "col": 20,
       "row": 23,
-      "name": "House",
+      "name": "Grey pointed roof",
       "tags": [
         "building",
         "roof"
@@ -13638,7 +13776,7 @@
       "id": 1332,
       "col": 21,
       "row": 23,
-      "name": "House",
+      "name": "Grey pointed roof",
       "tags": [
         "building",
         "roof"
@@ -13671,7 +13809,7 @@
       "id": 1335,
       "col": 24,
       "row": 23,
-      "name": "House",
+      "name": "Grey flat roof",
       "tags": [
         "building",
         "roof"
@@ -13682,7 +13820,7 @@
       "id": 1336,
       "col": 25,
       "row": 23,
-      "name": "House",
+      "name": "Grey flat roof",
       "tags": [
         "building",
         "roof"
@@ -13693,7 +13831,7 @@
       "id": 1337,
       "col": 26,
       "row": 23,
-      "name": "House",
+      "name": "Grey flat roof",
       "tags": [
         "building",
         "roof"
@@ -13704,7 +13842,7 @@
       "id": 1338,
       "col": 27,
       "row": 23,
-      "name": "House",
+      "name": "White pointed roof",
       "tags": [
         "building",
         "roof"
@@ -13715,7 +13853,7 @@
       "id": 1339,
       "col": 28,
       "row": 23,
-      "name": "House",
+      "name": "White pointed roof",
       "tags": [
         "building",
         "roof"
@@ -13748,7 +13886,7 @@
       "id": 1342,
       "col": 31,
       "row": 23,
-      "name": "House",
+      "name": "White flat roof",
       "tags": [
         "building",
         "roof"
@@ -13759,7 +13897,7 @@
       "id": 1343,
       "col": 32,
       "row": 23,
-      "name": "House",
+      "name": "White flat roof",
       "tags": [
         "building",
         "roof"
@@ -13770,7 +13908,7 @@
       "id": 1344,
       "col": 33,
       "row": 23,
-      "name": "House",
+      "name": "White flat roof",
       "tags": [
         "building",
         "roof"
@@ -13781,7 +13919,7 @@
       "id": 1345,
       "col": 34,
       "row": 23,
-      "name": "House",
+      "name": "Brown pointed roof",
       "tags": [
         "building",
         "roof"
@@ -13792,7 +13930,7 @@
       "id": 1346,
       "col": 35,
       "row": 23,
-      "name": "House",
+      "name": "Brown pointed roof",
       "tags": [
         "building",
         "roof"
@@ -13825,7 +13963,7 @@
       "id": 1349,
       "col": 38,
       "row": 23,
-      "name": "House",
+      "name": "Brown flat roof",
       "tags": [
         "building",
         "roof"
@@ -13836,7 +13974,7 @@
       "id": 1350,
       "col": 39,
       "row": 23,
-      "name": "House",
+      "name": "Brown flat roof",
       "tags": [
         "building",
         "roof"
@@ -13847,7 +13985,7 @@
       "id": 1351,
       "col": 40,
       "row": 23,
-      "name": "House",
+      "name": "Brown flat roof",
       "tags": [
         "building",
         "roof"
