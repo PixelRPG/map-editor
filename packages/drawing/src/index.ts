@@ -3,6 +3,7 @@
 export * from './change'
 export * from './colour-ramps'
 export * from './colour'
+export * from './contact-sheet'
 export * from './digits'
 export * from './drawing-tool'
 export * from './drawing.error'
