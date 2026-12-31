@@ -3424,7 +3424,36 @@
           "template": "sign"
         }
       }
-    }
+    },
+    {
+      "id": "p-pumpkin-sign",
+      "layerId": "layer_things",
+      "tileX": 21,
+      "tileY": 8,
+      "inline": {
+        "id": "p-pumpkin-sign-def",
+        "name": "Sign at the pumpkins",
+        "names": { "de": "Schild bei den Kürbissen" },
+        "components": [
+          { "type": "visual", "spriteSetId": "garden", "spriteId": 188 },
+          { "type": "collision" },
+          {
+            "type": "dialogue",
+            "lines": [
+              {
+                "en": "Pumpkins for the feast. They sleep like stones! You may lift them, and throw them, too.",
+                "de": "Kürbisse für das Fest. Die schlafen wie ein Stein! Du darfst sie hochheben und auch werfen."
+              }
+            ]
+          },
+          { "type": "trigger", "on": "action-button" }
+        ],
+        "editorData": { "template": "sign" }
+      }
+    },
+    { "id": "p-ripe-pumpkin-1", "layerId": "layer_things", "tileX": 22, "tileY": 8, "defId": "ripe-pumpkin" },
+    { "id": "p-ripe-pumpkin-2", "layerId": "layer_things", "tileX": 23, "tileY": 8, "defId": "ripe-pumpkin" },
+    { "id": "p-ripe-pumpkin-3", "layerId": "layer_things", "tileX": 22, "tileY": 9, "defId": "ripe-pumpkin" }
   ],
   "editorData": {
     "atlasX": 0,

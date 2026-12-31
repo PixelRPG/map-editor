@@ -381,6 +381,7 @@ import harvestGlasshouseSuite from './systems/harvest-glasshouse.spec.js'
 import harvestRoomsSuite from './systems/harvest-rooms.spec.js'
 import harvestPeopleSuite from './systems/harvest-people.spec.js'
 import harvestSmallAnswersSuite from './systems/harvest-small-answers.spec.js'
+import harvestToLiftSuite from './systems/harvest-to-lift.spec.js'
 import harvestShowsSuite from './systems/harvest-shows.spec.js'
 import looksOnSuite from './systems/looks-on.spec.js'
 import outOfSightSuite from './systems/out-of-sight.spec.js'
@@ -1050,7 +1051,7 @@ const PARTS = {
     pixelScaleSuite,
   },
   // Each plays a whole game, or much of it.
-  forTwo: { harvestForTwoSuite, harvestShowsSuite },
+  forTwo: { harvestForTwoSuite, harvestShowsSuite, harvestToLiftSuite },
   atRandom: { harvestAtRandomSuite },
   carried: { carryAtRandomSuite, carryOverALineSuite },
   overALine: { harvestChildSuite, harvestOverALineSuite, madeUpLineSuite, pageTimeSuite },
