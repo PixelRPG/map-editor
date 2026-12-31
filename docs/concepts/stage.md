@@ -50,17 +50,19 @@ await hands.choose(0)
 - **A walk ends at its goal or on another map.** Who is set down elsewhere on the same map goes on from there, eight times; and nobody is on their feet for more than a minute for one deed. Then the error says that the way is open and the hero is always stopped or brought back.
 - A tap sees 30 tiles far. A longer way is looked for over the whole map (`way-on-map.ts`) and walked in parts.
 - The end of a run and its pages go by the clock on the wall, so the hands wait for that there.
-- One hero is led. With several players the others stand still, and the picture they share holds the first one back.
+- **With several players one hero after the other is led**: `hands.playerId = stage.players.get(2)`. The walk after a tap leads whichever hero it is put on, and a key goes down on what that player has in the hands (`hand-keys.ts`): the left or the right half of the keyboard, or a gamepad the stage makes up. A real gamepad on the desk plays nobody.
+- **Whoever is not led stays where they are**, on a plate or in the light of a lamp, so one after the other is enough and nothing has to go at the same time. A door takes all along, and whoever stands idle is brought once somebody pushes against the edge of the one picture ([the rules](runtime-modes.md#one-picture-for-a-group)). While they hold something down they are not, and the walk of the other one ends with an error that says so.
+- **The one whose talk it is reads on and answers** (`hands.answers`), whoever is led. Who has no hearts left cannot be led until they are back (`isOut` of `tell().heroes`).
 
 ## What it does not do
 
 - Nothing sounds.
 - Water and other ground that moves is always in the first of its pictures.
 - `outOfReach` is about now. Whether the story opens the way later is what the Checkup asks (`apps/maker-gjs/src/services/reach/`).
-- Players at other devices: with several, all sit at this one.
+- Players at other devices: with several, all sit at this one. So heroes never part onto two maps on a stage.
 
 ## Where this is implemented
 
-- `packages/engine/src/stage/`: `stage.ts` (`openStage`, `Stage`), `moment.ts`, `scene-picture.ts`, `scene-letters.ts`, `painted-things.ts`, `place-reach.ts`, `thing-role.ts`, `place-signs.ts`, `stage-canvas.ts`, `hand-clock.ts`, `stage-hands.ts`, `way-on-map.ts`
+- `packages/engine/src/stage/`: `stage.ts` (`openStage`, `Stage`), `moment.ts`, `scene-picture.ts`, `scene-letters.ts`, `painted-things.ts`, `place-reach.ts`, `thing-role.ts`, `place-signs.ts`, `stage-canvas.ts`, `hand-clock.ts`, `hand-keys.ts`, `stage-hands.ts`, `way-on-map.ts`
 - `BakedChunksComponent.budgetMs`: the ground of a stage is baked at once
 - Specs: `stage/stage.spec.ts` (played on `harvest`; GJS, Node has no canvas), `stage/stage-words.spec.ts`, `stage/stage-hands.spec.ts` (plays the whole of `harvest` to its last page), `packages/gjs/src/widgets/engine/stage-beside-screen.probe.spec.ts` (needs a display; `PIXELRPG_STAGE_PNG=<folder>` keeps both pictures)

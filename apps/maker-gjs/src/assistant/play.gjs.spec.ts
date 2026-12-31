@@ -3,7 +3,7 @@ import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
 
 import { FolderDigest } from '../services/folder-digest.ts'
-import { benchAt, harvestCopy } from './bench.fixture.ts'
+import { benchAt, harvestCopy, templateCopy } from './bench.fixture.ts'
 import { callTool } from './tool-list.ts'
 
 const PATIENT = { timeout: 30_000 }
@@ -142,6 +142,115 @@ export default async () => {
           expect(text.match(/Left on the floor by who walked there: .*/g)).toStrictEqual([
             'Left on the floor by who walked there: White footprints 5,5.',
           ])
+        },
+        PATIENT,
+      )
+
+      await it(
+        'takes a map by its name in any language, and of two things with one name the one that does something',
+        async () => {
+          const text = await play({ do: ["go granny's kitchen", 'go to Garten', 'go village square'] })
+          expect(text.match(/now on .*/g)?.map((line) => line.split(' ')[2])).toStrictEqual([
+            'kitchen',
+            'garden',
+            'village',
+          ])
+          const lamp = { map: 'glasshouse', at: [25, 15], flags: { 'chilli-2-awake': true }, do: ['use Flower lamp'] }
+          expect(await play(lamp)).toContain('\n  "The right lamp shines" is true\n')
+        },
+        PATIENT,
+      )
+
+      await it(
+        'says of several who did it, whose it is now and where each of them is',
+        async () => {
+          const text = await play({ players: 2, do: [{ who: 2, talk: 'Granny' }, 'choose 1', 'take Lost spoon'] })
+          expect(text.startsWith('1 hero 2: talk Granny\n')).toBe(true)
+          expect(text).toContain('\n  ASKS hero 2: 1 Yes! | 2 Not yet | or leave\n2 hero 2: choose 1\n')
+          expect(text).toContain('\n3 hero 1: take Lost spoon\n  hero 1: + Big spoon; wears Big spoon (hand)\n')
+          expect(text).toContain(
+            '\nNow: garden.\nHero 1 (Child) 22,17, looks right; has Big spoon; gold 0; hearts 3 of 3.\n' +
+              'Hero 2 (Child with curls) 9,10, looks left; has nothing; gold 0; hearts 3 of 3.\nOpen tasks: ',
+          )
+          const wrong = await play({
+            players: 2,
+            do: [{ who: 2, talk: 'Granny' }, { who: 1, look: true }, { who: 1, choose: 1 }, 'look'],
+          })
+          expect(wrong).toContain('\n2 hero 1: look\n  ASKS hero 2: ')
+          expect(wrong).toContain('  STUCK: Hero 2 is asked, and nobody else can answer.\nNot done any more: look.\n')
+        },
+        PATIENT,
+      )
+
+      await it(
+        'goes on with all of them, and a door takes all along',
+        async () => {
+          const from = momentOf(await play({ players: 2, do: [{ who: 2, take: 'Lost spoon' }] }))
+          const text = await play({
+            from,
+            do: [
+              { who: 2, look: true },
+              { who: 2, go: 'kitchen' },
+            ],
+          })
+          expect(text).toContain('\n@ hero 1 ')
+          expect(text).toContain(' | 2 hero 2 22,17 | ')
+          expect(text).toContain('\n  now on kitchen: hero 1 5,7, hero 2 ')
+          expect(text).toContain('\nHero 2 (Child with curls) ')
+          expect((await callTool(bench, 'look_at_place', { from })).text).toContain('\n2 a hero at 22,17, ')
+          const stops = ['choose Who plays', 'choose Player 2', 'choose Stop for now']
+          const alone = await play({ from, do: [{ who: 2, press: 'menu' }, ...stops, { who: 2, look: true }] })
+          expect(alone).toContain('\n5 hero 2: look\n  STUCK: Hero 2 does not play any more.\nNow: garden 11,11, ')
+          // The things of whoever stopped playing go to the first one.
+          expect(await play({ from, players: 1, do: ['look'] })).toContain(
+            '\nNow: garden 11,11, looks up; has Big spoon; ',
+          )
+        },
+        PATIENT,
+      )
+
+      await it(
+        'shows what is there for two only, and that each has what they took',
+        async () => {
+          const text = await play({
+            ...{ players: 2, map: 'glasshouse', at: [13, 13], has: { 'watering-can': 1 } },
+            flags: { 'can-found': true, 'chilli-awake': true },
+            do: ['use Water wheel', { who: 2, take: 'Second watering can' }, { who: 2, hit: 'Hot chilli' }],
+          })
+          expect(text).toContain('With so many hands the water runs to both sides.')
+          expect(text).toContain('\n  hero 2: + Watering can; wears Watering can (hand)\n')
+          expect(text).toContain('\n  "The hot chilli is awake" is true\n')
+          expect(text.match(/^Hero .* has Watering can; /gm)?.length).toBe(2)
+        },
+        PATIENT,
+      )
+
+      await it(
+        'refuses more than the game is for, and says who can change that',
+        async () => {
+          const refused = async (input: unknown, at = bench) => {
+            const { isRefused, text } = await callTool(at, 'play', input)
+            return isRefused ? text.split('\n')[0] : 'was played'
+          }
+          expect(await refused({ players: 3, do: ['look'] })).toBe(
+            'players cannot be 3: this game is for 1 to 2. A person changes that in the maker, on the Game page under "How many can play together".',
+          )
+          const blank = await benchAt(templateCopy('blank-starter'))
+          expect(await refused({ players: 2, do: ['look'] }, blank)).toContain(
+            'players cannot be 2: this game is for one.',
+          )
+          expect(await refused({ do: [{ who: 2, look: true }] })).toBe(
+            'do 1.who names one of several, and one plays: say "players": 2.',
+          )
+          expect(await refused({ players: 2, do: [{ who: 3, look: true }] })).toBe(
+            'do 1.who has to be from 1 to 2, not 3.',
+          )
+          expect(await refused({ players: 2, do: [{ who: 2, go: 'moon' }] })).toContain('The game has no map "moon".')
+          expect(await refused({ players: 2, do: [{ who: 2, go: 'inn', look: true }] })).toContain(
+            'do 1.look comes after "go": one deed each',
+          )
+          expect(await refused({ players: 2, do: [{ who: 2 }] })).toContain('do 1.go or another deed is missing')
+          expect(await refused({ players: 2, do: [{ who: 2, sing: 'la' }] })).toContain('There is no "do 1.sing".')
         },
         PATIENT,
       )

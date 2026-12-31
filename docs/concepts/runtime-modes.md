@@ -959,7 +959,7 @@ Specs: `services/touch-layout.spec.ts`, `systems/touch-control.system.spec.ts`, 
 
 ## A tap on the ground
 
-*Landed.* One taps or clicks where one wants to go. `TapWalkSystem` (`systems/tap-walk.system.ts`) runs right after `InputSystem` and, while no device says anything, writes the direction into `InputSourceComponent`. So it is the player's own walking: speed, doors, plates, enemies, water and walls are what they are with the stick, and there is no second way to move a hero. The state is `TapWalkComponent` on the hero.
+*Landed.* One taps or clicks where one wants to go. `TapWalkSystem` (`systems/tap-walk.system.ts`) runs right after `InputSystem` and, while no device says anything, writes the direction into `InputSourceComponent`. So it is the player's own walking: speed, doors, plates, enemies, water and walls are what they are with the stick, and there is no second way to move a hero. The state is `TapWalkComponent` on the hero. A finger leads the first one only; the hands of a [stage](stage.md#hands) put it on any of several.
 
 - **The way** is `findWay` (`services/walk-way.ts`): the shortest in eight directions, with the whole width of the feet all along it (`isRoomFor`), so it cuts no corner. A step into water counts for three (`IN_WATER`): a hero who swims takes the bridge that is about as near, and swims where the way round is long. It looks 30 tiles to each side and no further, which is past any screen and the same work on every map. On the 256 × 256 map of the bench a tap takes about 0.1 ms, and one on a place nobody gets to 2 to 7 ms (GJS).
 - **A door is entered only when it was tapped.** On the way elsewhere the hero goes round it. Every other plate is stepped on.

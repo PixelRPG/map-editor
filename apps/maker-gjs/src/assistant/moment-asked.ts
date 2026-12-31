@@ -1,8 +1,9 @@
-import type { FlagValue, GameProjectData, SaveFile } from '@pixelrpg/engine'
+import { type FlagValue, type GameProjectData, playersOf } from '@pixelrpg/engine'
 import type { Moment } from '@pixelrpg/engine/stage'
 
 import type { Asked } from './asked.ts'
 import { oneNamed } from './game-names.ts'
+import type { KeptMoment } from './moments.ts'
 import type { Workbench } from './workbench.ts'
 
 /** The fields of a call that say at which moment of the story one looks. */
@@ -22,12 +23,24 @@ export const MOMENT_INPUT = {
 }
 
 /** Where a run begins: a moment that was kept, or one that is described. */
-export function startAsked(asked: Asked, { moments, store }: Workbench): Moment | SaveFile {
+export function startAsked(asked: Asked, { moments, store }: Workbench): Moment | KeptMoment {
   const from = asked.text('from')
   if (from === undefined) return momentAsked(asked, store.data)
   const others = MOMENT_KEYS.filter((key) => key !== 'from' && key !== 'players' && asked.has(key))
   if (others.length > 0) asked.refuse('from', `says all of a moment: leave out ${others.join(', ')}`)
   return moments.find(from)
+}
+
+/** How many play: as many as are asked for, else as many as did at the moment one goes on from. */
+export function playersAsked(asked: Asked, start: Moment | KeptMoment, game: GameProjectData): number {
+  const most = playersOf(game)
+  const players = asked.number('players') ?? ('record' in start ? start.players : undefined) ?? 1
+  if (players >= 1 && players <= most) return players
+  return asked.refuse(
+    'players',
+    `cannot be ${players}: this game is for ${most === 1 ? 'one' : `1 to ${most}`}. A person changes that in the maker, ` +
+      'on the Game page under "How many can play together"',
+  )
 }
 
 /** Nothing said at all is a new game and no moment: its beginning may be played on its own. */
