@@ -278,7 +278,13 @@ export class TileEditorSystem extends System {
         this.lastMove = vec(event.screenPos.x, event.screenPos.y)
         this.cursor.hide()
         this.pointerAt = event.pointerType === PointerType.Touch ? null : vec(event.screenPos.x, event.screenPos.y)
+        // Excalibur tells of the last move of a quick finger after its lift.
+        if (event.pointerType === PointerType.Touch && !this.engine?.input.pointers.isDown(event.pointerId)) return
         this.hoverAt(this.pointerAt ?? event.screenPos)
+      }),
+      // A finger rests nowhere, so nothing waits where it was: after a tap as after a stroke.
+      pointer.on('up', (event) => {
+        if (event.pointerType === PointerType.Touch) this.overlays.setHover(null)
       }),
       this.onPointerLeft(() => {
         // The ghost of a dragged thing waits on the map for the mouse to come back.

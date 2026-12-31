@@ -43,14 +43,14 @@ export default async () => {
     await it('names the toolbar and the Stop button of a run on wide', async () => {
       const [toolbar, stop] = report.wide
       expect(report.wide.length).toBe(2)
-      expect([toolbar.x + toolbar.width, toolbar.y]).toStrictEqual([1000 - 12, 12])
-      expect([stop.x + stop.width, stop.y + stop.height]).toStrictEqual([1000 - 12, 700 - 12])
+      expect([toolbar.x + toolbar.width, toolbar.y]).toStrictEqual([1000 - 8, 4])
+      expect([stop.x + stop.width, stop.y + stop.height]).toStrictEqual([1000 - 8, 700 - 4])
     })
 
     await it('names the toolbar alone on phone, and follows a resize', async () => {
       expect(report.phone.length).toBe(1)
       expect(report.resized.length).toBe(1)
-      expect(report.resized[0].x + report.resized[0].width).toBe(700 - 12)
+      expect(report.resized[0].x + report.resized[0].width).toBe(700 - 8)
     })
 
     await it('names nothing while another view is shown', async () => {
@@ -104,18 +104,12 @@ export default async () => {
     }
     const report = probe.probeRunCanvas()
 
-    await it('gives the run its full height at once, not as the bar slides', async () => {
-      expect(report.bar).toBeGreaterThan(0)
-      expect(report.atOnce).toBe(probe.RUN_WINDOW.height)
+    await it('has the whole phone while one builds', async () => {
+      expect(report.editing).toBe(probe.RUN_WINDOW.height)
     })
 
-    await it('shows no height in between', async () => {
-      expect(report.starting).toStrictEqual([report.editing, probe.RUN_WINDOW.height])
-    })
-
-    await it('docks the bar under the canvas again on Stop', async () => {
-      expect(report.stoppedBar).toBe(report.bar)
-      expect(report.stopped).toBe(report.editing)
+    await it('is not resized by Play or by Stop: that would be another zoom for a moment', async () => {
+      expect(report.seen).toStrictEqual([probe.RUN_WINDOW.height])
     })
   })
 }

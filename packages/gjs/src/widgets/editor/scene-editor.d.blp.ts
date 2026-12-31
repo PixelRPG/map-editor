@@ -31,17 +31,19 @@ export declare const InternalChildren: [
   "run_frame",
   "editing_handle",
   "editing_pill",
+  "place_bar",
   "back_button",
-  "name_slot_top",
+  "name_slot",
+  "tools_bar_slot_top",
+  "tools_bar",
+  "tools_slot",
+  "badge_button",
+  "badge_slot",
+  "badge_label",
+  "history_bar_slot_top",
+  "history_bar",
   "undo_button",
   "redo_button",
-  "tools_slot_top",
-  "badge_button",
-  "badge_slot_top",
-  "badge_label",
-  "phone_header",
-  "back_circle",
-  "name_slot_phone",
   "context_handle",
   "context_pill",
   "roster_slot",
@@ -62,30 +64,24 @@ export declare const InternalChildren: [
   "follow_label",
   "follow_stop",
   "first_steps",
-  "history_pill",
-  "phone_undo",
-  "phone_redo",
-  "zoom_osd",
-  "undo_osd",
-  "cursor_caption",
-  "cursor_label",
-  "floating_play",
-  "phone_bar",
-  "bar_row_a",
-  "tools_slot_bar",
-  "badge_slot_bar",
-  "bar_row_b",
-  "recent_tiles",
+  "tools_bar_slot_phone",
+  "selection_verbs",
   "delete_button",
   "selection_label",
   "edit_button",
   "copy_button",
   "door_button",
-  "selection_expand",
+  "history_bar_slot_phone",
+  "zoom_osd",
+  "undo_osd",
+  "cursor_caption",
+  "cursor_label",
+  "floating_play",
   "sheet_view",
   "sheet_grabber",
   "follow_slot_sheet",
   "sheet_switcher",
+  "recent_tiles",
   "brush_head_sheet",
   "sheet_scroller",
   "sheet_stack",
@@ -105,17 +101,19 @@ export interface Children {
   _run_frame: Gtk.Box;
   _editing_handle: Gtk.WindowHandle;
   _editing_pill: Gtk.Box;
+  _place_bar: Gtk.Box;
   _back_button: Gtk.Button;
-  _name_slot_top: Adw.Bin;
+  _name_slot: Adw.Bin;
+  _tools_bar_slot_top: Adw.Bin;
+  _tools_bar: Gtk.Box;
+  _tools_slot: Adw.Bin;
+  _badge_button: Gtk.Button;
+  _badge_slot: Adw.Bin;
+  _badge_label: Gtk.Label;
+  _history_bar_slot_top: Adw.Bin;
+  _history_bar: Gtk.Box;
   _undo_button: Gtk.Button;
   _redo_button: Gtk.Button;
-  _tools_slot_top: Adw.Bin;
-  _badge_button: Gtk.Button;
-  _badge_slot_top: Adw.Bin;
-  _badge_label: Gtk.Label;
-  _phone_header: Gtk.Box;
-  _back_circle: Gtk.Button;
-  _name_slot_phone: Adw.Bin;
   _context_handle: Gtk.WindowHandle;
   _context_pill: Gtk.Box;
   _roster_slot: Adw.Bin;
@@ -136,30 +134,24 @@ export interface Children {
   _follow_label: Gtk.Label;
   _follow_stop: Gtk.Button;
   _first_steps: GObject.Object;
-  _history_pill: Gtk.Box;
-  _phone_undo: Gtk.Button;
-  _phone_redo: Gtk.Button;
+  _tools_bar_slot_phone: Adw.Bin;
+  _selection_verbs: Gtk.Box;
+  _delete_button: Gtk.Button;
+  _selection_label: Gtk.Label;
+  _edit_button: Gtk.Button;
+  _copy_button: Gtk.Button;
+  _door_button: Gtk.Button;
+  _history_bar_slot_phone: Adw.Bin;
   _zoom_osd: GObject.Object;
   _undo_osd: GObject.Object;
   _cursor_caption: Gtk.Box;
   _cursor_label: Gtk.Inscription;
   _floating_play: GObject.Object;
-  _phone_bar: Gtk.Box;
-  _bar_row_a: Gtk.Box;
-  _tools_slot_bar: Adw.Bin;
-  _badge_slot_bar: Adw.Bin;
-  _bar_row_b: Gtk.Stack;
-  _recent_tiles: GObject.Object;
-  _delete_button: Gtk.Button;
-  _selection_label: Gtk.Inscription;
-  _edit_button: Gtk.Button;
-  _copy_button: Gtk.Button;
-  _door_button: Gtk.Button;
-  _selection_expand: Gtk.Button;
   _sheet_view: Gtk.Box;
   _sheet_grabber: GObject.Object;
   _follow_slot_sheet: Adw.Bin;
   _sheet_switcher: Adw.InlineViewSwitcher;
+  _recent_tiles: GObject.Object;
   _brush_head_sheet: Adw.Bin;
   _sheet_scroller: Gtk.ScrolledWindow;
   _sheet_stack: Adw.ViewStack;

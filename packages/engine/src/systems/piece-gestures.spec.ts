@@ -304,6 +304,37 @@ export default async () => {
     })
   })
 
+  await describe('the ghost of the pencil', async () => {
+    const isSeen = (t: Awaited<ReturnType<typeof openMap>>) => t.ghost().graphics.isVisible
+
+    await it('waits under a mouse that let go', async () => {
+      const t = await openMap('pencil')
+      t.drag('mouse', [0, 3], [2, 3])
+      expect(isSeen(t)).toBe(true)
+    })
+
+    await it('is under a finger while it is down, and goes with it: after a stroke and after a tap', async () => {
+      for (const to of [2, 0]) {
+        const t = await openMap('pencil')
+        t.press('finger', 0, 3)
+        t.move('finger', to, 3)
+        expect(isSeen(t)).toBe(true)
+        t.lift('finger', to, 3)
+        expect(isSeen(t)).toBe(false)
+        t.history.undo()
+        expect(isSeen(t)).toBe(false)
+      }
+    })
+
+    await it('does not come back with the last move of a quick finger, which is told after its lift', async () => {
+      const t = await openMap('pencil')
+      t.press('finger', 0, 3)
+      t.lift('finger', 2, 3)
+      t.move('finger', 2, 3)
+      expect(isSeen(t)).toBe(false)
+    })
+  })
+
   await describe('the menu of what lies on the ground', async () => {
     const rightClick = (t: Awaited<ReturnType<typeof openMap>>, x: number, y: number) => {
       t.press('right', x, y)

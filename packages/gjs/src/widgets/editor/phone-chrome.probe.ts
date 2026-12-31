@@ -3,7 +3,7 @@ import Gdk from '@girs/gdk-4.0'
 import type Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
 import { effectiveComponentRegistry, SaveRefusal } from '@pixelrpg/engine'
-import type Gio from '@girs/gio-2.0'
+import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { bindtextdomain, textdomain } from 'gettext'
 
@@ -19,6 +19,7 @@ import { SceneEditor } from './scene-editor.ts'
 import { SelectedPage } from './selected-page.ts'
 import { StateCard } from './state-card.ts'
 import type { TileDescriptor } from './tile-palette.ts'
+import { detentHeight } from './sheet-detents.ts'
 import { sheetGridOf } from './tile-sheet.geometry.ts'
 
 /**
@@ -51,7 +52,7 @@ export interface WidthReport {
 export interface PhoneChromeReport {
   /** The ladder's `width-request` — the narrowest window the editor allows. */
   floorPx: number
-  /** The bottom sheet's minimum width: everything below the ladder, bar and page included. */
+  /** The bottom sheet's minimum width: everything below the ladder, bars and page included. */
   sheetMinPx: number
   /** What the sheet was actually allocated at the floor — more than `floorPx` is the overflow. */
   sheetAllocPx: number
@@ -187,17 +188,18 @@ export function probePhoneChrome(): PhoneChromeReport {
   editor.setLayout('phone')
   const pages = populate(editor)
   window.present()
-  pumpUntil(() => editor.get_mapped() && editor._phone_bar.get_width() > 0, 'phone chrome window')
+  pumpUntil(() => editor.get_mapped() && editor._tools_bar.get_width() > 0, 'phone chrome window')
 
+  // The recent tiles are the first row of the sheet, and only an open one lays them out.
+  editor.openSheet()
+  pumpUntil(() => editor.recentTiles.get_width() > 0, 'the row of recent tiles')
   const page = pages.brush
-  const badgeButton = editor._badge_slot_bar.get_child()
   const parts: WidthReport[] = [
     report('bottom sheet', editor._bottom_sheet),
-    report('phone bar', editor._phone_bar),
+    report('tools bar', editor._tools_bar),
     report('  tool group', editor.toolGroup),
-    ...(badgeButton ? [report('  badge button', badgeButton)] : []),
-    report('  recent tiles', editor.recentTiles),
-    report('  row B', editor._bar_row_b),
+    report('  badge button', editor._badge_button),
+    report('recent tiles', editor.recentTiles),
     report('brush page', page),
     report('  plane chips and magnifier', page.head),
     report('  layer row', page._layers_button.get_parent() ?? page._layers_button),
@@ -246,9 +248,9 @@ export function probePhoneChrome(): PhoneChromeReport {
 
 /** Natural widths of the two wide-layout pills: the editing pill per rung, the context pill solo. */
 export interface PillWidths {
-  /** `_editing_pill` itself — the box the table names; its handle's 12 px margin is `PILL_MARGINS_PX`. */
+  /** `_editing_pill` itself — the box the table names; its handle's margin is `PILL_MARGINS_PX`. */
   editing: Record<ChromeStage, number>
-  /** `_context_pill` with no roster — `CONTEXT_PILL_PX.solo`. */
+  /** `_context_pill` with nobody else here — `CONTEXT_PILL_PX`. */
   contextSolo: number
 }
 
@@ -363,7 +365,7 @@ export function probeConditionEditor(): ConditionWidthReport {
   pages.memory.setSections({ game: [], things: [] })
   editor.sheetPage = 'selected'
   window.present()
-  pumpUntil(() => editor.get_mapped() && editor._phone_bar.get_width() > 0, 'condition sheet window')
+  pumpUntil(() => editor.get_mapped() && editor._tools_bar.get_width() > 0, 'condition sheet window')
   const offenders: WidthReport[] = []
   scan(editor._bottom_sheet, floorPx, 0, offenders)
   const cards: StateCard[] = []
@@ -453,7 +455,7 @@ export function probeGameMemory(): ConditionWidthReport {
   editor.setPlaying(true)
   editor.memoryMode = true
   window.present()
-  pumpUntil(() => editor.get_mapped() && editor._phone_bar.get_width() >= 0, 'game memory window')
+  pumpUntil(() => editor.get_mapped(), 'game memory window')
   editor.openSheet()
   pumpUntil(() => editor._bottom_sheet.get_width() > 0, 'game memory sheet')
   const offenders: WidthReport[] = []
@@ -666,18 +668,6 @@ export function overflowMenu(
   return { entries, noKeys }
 }
 
-/** How far Play moves up for a tip of `px` above the bar, and how far up it still is after it. */
-export function liftedPlay(layout: 'phone' | 'wide', px: number): number[] {
-  const editor = new SceneEditor()
-  editor.setLayout(layout)
-  const margin = () => editor.floatingPlay.get_margin_bottom()
-  const rest = margin()
-  const putBack = editor.liftPlay(px)
-  const lifted = margin()
-  putBack()
-  return [lifted - rest, margin() - rest]
-}
-
 /** The phone sheet's page height on the empty Selected page, beside the room the sheet at half height has. */
 export function probeEmptySelectedInSheet(): { page: number; room: number } {
   loadPackageStyles()
@@ -691,44 +681,28 @@ export function probeEmptySelectedInSheet(): { page: number; room: number } {
   window.present()
   pumpUntil(() => editor.get_width() > 0, 'empty sheet window')
   editor.openSheet()
-  pumpUntil(() => editor._sheet_scroller.get_height() > 0, 'empty sheet')
+  const half = detentHeight('half', { windowHeight: 640 })
+  pumpUntil(() => editor._sheet_view.get_height() >= half, 'the empty sheet at half height')
   const page = editor._sheet_stack.measure(Gtk.Orientation.VERTICAL, 360)[1]
   const room = editor._sheet_scroller.get_height()
   window.destroy()
   return { page, room }
 }
 
-/** Where the phone bar's second row has its "⌃" and its bin, at the floor, with the German words. */
+/** The four verbs of a selected thing above the tools, at the floor, with the German words. */
 export function probeSelectionRow(isDoor = false): {
   floorPx: number
   sheetAllocPx: number
-  recentArrowX: number
-  /** How high the row of the recent tiles is, and this one. */
-  recentHeight: number
+  /** How high the row is as one sees it, and the tools below it. */
   height: number
-  arrowX: number
-  binX: number
-  /** Which worded buttons read short, their verb ellipsised. */
+  toolsHeight: number
+  /** Which verbs read short. */
   cut: boolean[]
   /** What the buttons do, in their order. */
   actions: string[]
 } {
-  loadPackageStyles()
-  const editor = new SceneEditor()
-  const floorPx = editor._ladder.width_request
-  const window = new Gtk.Window({ default_width: floorPx, default_height: 640, decorated: false })
-  window.set_child(editor)
-  editor.setLayout('phone')
-  populate(editor)
-  window.present()
-  pumpUntil(() => editor._phone_bar.get_width() > 0, 'selection row window')
-  const x = (widget: Gtk.Widget) => boundsIn(widget, editor._phone_bar)?.get_x() ?? -1
-  const recentArrow = (editor.recentTiles as unknown as { _expand: Gtk.Button })._expand
-  const recentArrowX = x(recentArrow)
-  const recentHeight = editor._bar_row_b.get_height()
-
+  const { editor, window, floorPx } = phoneEditor()
   editor.setPlacementSelected('A name far too long for the bar', isDoor)
-  const row = editor._selection_expand.get_parent() as Gtk.Widget
   const words: Record<string, string> = {
     Delete: 'Löschen',
     Edit: 'Bearbeiten',
@@ -738,31 +712,107 @@ export function probeSelectionRow(isDoor = false): {
   }
   const worded: Gtk.Label[] = []
   const actions: string[] = []
-  let bin: Gtk.Widget | null = null
-  for (let child = row.get_first_child(); child; child = child.get_next_sibling()) {
+  for (let child = editor._selection_verbs.get_first_child(); child; child = child.get_next_sibling()) {
     if (!(child instanceof Gtk.Button) || !child.get_visible()) continue
     actions.push(child.get_action_name() ?? '')
-    if (child.get_action_name() === 'win.delete-placement') bin = child
     const word = child.get_child()?.get_last_child()
-    if (word instanceof Gtk.Label) {
-      word.set_label(words[word.get_label()])
-      worded.push(word)
-    }
+    if (!(word instanceof Gtk.Label)) continue
+    word.set_label(words[word.get_label()])
+    worded.push(word)
   }
-  if (!bin) throw new Error('no bin in the selection row')
-  const trash = bin
-  pumpUntil(() => worded.every((word) => word.get_width() > 0), 'selection row')
+  pumpUntil(() => worded.length > 0 && worded.every((word) => word.get_width() > 0), 'selection row')
   const result = {
     floorPx,
     sheetAllocPx: editor._bottom_sheet.get_width(),
-    recentArrowX,
-    recentHeight,
-    height: editor._bar_row_b.get_height(),
-    arrowX: x(editor._selection_expand),
-    binX: x(trash),
+    height: editor._selection_verbs.get_height(),
+    toolsHeight: editor._tools_bar.get_height(),
     cut: worded.map((word) => word.get_layout().is_ellipsized()),
     actions,
   }
   window.destroy()
   return result
+}
+
+function phoneEditor(width?: number): { editor: SceneEditor; window: Gtk.Window; floorPx: number } {
+  loadPackageStyles()
+  const editor = new SceneEditor()
+  const floorPx = editor._ladder.width_request
+  const window = new Gtk.Window({ default_width: width ?? floorPx, default_height: 640, decorated: false })
+  window.set_child(editor)
+  editor.setLayout('phone')
+  populate(editor)
+  window.present()
+  pumpUntil(() => editor._tools_bar.get_width() > 0, 'phone editor window')
+  return { editor, window, floorPx }
+}
+
+/** How often the name of a selected thing came and went in a second of frames, and whether it is there in the end. */
+export function probeSelectionName(name: string, width: number): { changes: number; isShown: boolean } {
+  const { editor, window } = phoneEditor(width)
+  const label = editor._selection_label
+  let changes = 0
+  label.connect('notify::visible', () => changes++)
+  editor.setPlacementSelected(name)
+  const clock = editor.get_frame_clock()
+  if (!clock) throw new Error('the editor has no frame clock')
+  const from = clock.get_frame_time()
+  const frames = editor.add_tick_callback(() => GLib.SOURCE_CONTINUE)
+  pumpUntil(() => clock.get_frame_time() - from > 1_000_000, 'a second of frames')
+  editor.remove_tick_callback(frames)
+  const result = { changes, isShown: label.get_visible() }
+  window.destroy()
+  return result
+}
+
+/**
+ * Where the tools begin and end with nothing to undo, with something, after an undo and
+ * with nothing again, and which of the two buttons are there.
+ */
+export function probeHistoryComes(
+  layout: 'phone' | 'wide',
+  width: number,
+  low = false,
+): { tools: number[][]; seen: string[] } {
+  loadPackageStyles()
+  const editor = new SceneEditor()
+  const actions = new Gio.SimpleActionGroup()
+  const [undo, redo] = ['undo', 'redo'].map((name) => {
+    const action = new Gio.SimpleAction({ name, enabled: false })
+    actions.add_action(action)
+    return action
+  })
+  const window = new Gtk.Window({ default_width: width, default_height: 640, decorated: false })
+  window.insert_action_group('win', actions)
+  window.set_child(editor)
+  editor.setLayout(layout)
+  if (low) editor.setLow(true, null)
+  populate(editor)
+  window.present()
+  pumpUntil(() => editor._tools_bar.get_width() > 0, 'history window')
+  const tools: number[][] = []
+  const seen: string[] = []
+  for (const [canUndo, canRedo] of [
+    [false, false],
+    [true, false],
+    [false, true],
+    [false, false],
+  ]) {
+    undo.set_enabled(canUndo)
+    redo.set_enabled(canRedo)
+    pumpUntil(() => (canUndo || canRedo ? editor._history_bar.get_width() > 0 : true), 'undo and redo')
+    const settled = editor.get_frame_clock()?.get_frame_counter() ?? 0
+    const frames = editor.add_tick_callback(() => GLib.SOURCE_CONTINUE)
+    pumpUntil(() => (editor.get_frame_clock()?.get_frame_counter() ?? 0) > settled + 2, 'two frames')
+    editor.remove_tick_callback(frames)
+    const bounds = boundsIn(editor._tools_bar, editor)
+    tools.push([bounds?.get_x() ?? -1, bounds?.get_width() ?? -1])
+    seen.push(
+      [editor._undo_button, editor._redo_button]
+        .filter((button) => button.get_mapped())
+        .map((button) => `${button.get_action_name()}${button.get_sensitive() ? '' : ' (dim)'}`)
+        .join(' '),
+    )
+  }
+  window.destroy()
+  return { tools, seen }
 }

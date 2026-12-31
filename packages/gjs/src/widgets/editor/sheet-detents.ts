@@ -1,6 +1,6 @@
 // The phone sheet's three resting heights, as data.
 //
-// `Adw.BottomSheet` has two states — bar and open — and sizes the open
+// `Adw.BottomSheet` has two states — shut and open — and sizes the open
 // sheet to its child's natural height (adw-bottom-sheet.c). There is no
 // detent API. So the detents are built on top: this module owns the
 // arithmetic (which height, which detent a drag lands on, how far the
@@ -18,18 +18,16 @@ export const SHEET_DETENTS: readonly SheetDetent[] = ['peek', 'half', 'full'] as
 /** Which way a drag or fling is taking the sheet. */
 export type SheetDirection = 'up' | 'down'
 
-/** The two measurements every detent height is derived from. */
+/** What every detent height is derived from. */
 export interface SheetMetrics {
   /** The scene editor's own height in px — what Half and Full measure against. */
   readonly windowHeight: number
-  /** The docked bottom bar's height in px. Peek is exactly this tall. */
-  readonly barHeight: number
 }
 
 /** Half is this share of the window… */
 export const SHEET_HALF_FRACTION = 0.46
 /** …but never shorter than this, or the brush palette has no room at all. */
-export const SHEET_HALF_MIN_PX = 320
+export const SHEET_HALF_MIN_PX = 340
 /** Full stops this far below the top edge, so the map stays identifiable behind it. */
 export const SHEET_FULL_GAP_PX = 56
 
@@ -45,24 +43,22 @@ const clamp = (value: number, min: number, max: number): number => Math.min(Math
 /**
  * The height, in px, at which `detent` rests.
  *
- * Every result is clamped into `[barHeight, full]`: on a short window
- * the 320 px floor and the 46 % share can both overshoot Full, and a
+ * Peek is the shut sheet: nothing is docked at the lower edge. Half is
+ * clamped to Full: on a short window the 340 px floor and the 46 % share can both overshoot Full, and a
  * Half taller than Full would make a drag upward shrink the sheet.
  */
 export function detentHeight(detent: SheetDetent, metrics: SheetMetrics): number {
-  const bar = Math.max(0, metrics.barHeight)
-  const full = Math.max(bar, metrics.windowHeight - SHEET_FULL_GAP_PX)
-  if (detent === 'peek') return bar
+  const full = Math.max(0, metrics.windowHeight - SHEET_FULL_GAP_PX)
+  if (detent === 'peek') return 0
   if (detent === 'full') return full
-  return clamp(Math.max(metrics.windowHeight * SHEET_HALF_FRACTION, SHEET_HALF_MIN_PX), bar, full)
+  return clamp(Math.max(metrics.windowHeight * SHEET_HALF_FRACTION, SHEET_HALF_MIN_PX), 0, full)
 }
 
 /**
  * The height a drag in progress is allowed to reach, in px.
  *
- * A drag may not take the sheet shorter than the docked bar or taller
- * than Full: the sheet would either shrink out from under the finger
- * or grow past the gap that keeps the map identifiable.
+ * A drag may not take the sheet taller than Full: it would grow past the
+ * gap that keeps the map identifiable.
  */
 export function clampSheetHeight(height: number, metrics: SheetMetrics): number {
   return clamp(height, detentHeight('peek', metrics), detentHeight('full', metrics))
@@ -171,14 +167,11 @@ export function releaseDetent(release: SheetRelease): SheetDetent {
  * edge so a focused tile is not behind the sheet
  * (`Engine.setViewportInset`).
  *
- * Only Half pays it. At Peek the bar is already docked — the canvas ends
- * where the bar starts (`margin-bottom` bound to `bottom-bar-height`),
- * so nothing covers the map. At Full the sheet is modal and the map is
+ * Only Half pays it. At Peek the sheet is shut. At Full the sheet is modal and the map is
  * dimmed: an inset of nearly the whole canvas would shove the view off
  * the map and jolt it back on the way down, for a map nobody is looking
  * at.
  */
 export function bottomInsetFor(detent: SheetDetent, metrics: SheetMetrics): number {
-  if (detent !== 'half') return 0
-  return Math.max(0, detentHeight('half', metrics) - Math.max(0, metrics.barHeight))
+  return detent === 'half' ? detentHeight('half', metrics) : 0
 }

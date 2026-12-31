@@ -10,19 +10,12 @@
  * app keeps working, the tests keep passing, and the two pills quietly
  * overlap at some window size nobody happened to try.
  *
- * That is the bug this guard covers. It surfaced while measuring the
- * redesign: the design's §2.4 thresholds (604 / 664 / 784 / 1124) were
- * all below what the pills actually measure, so the pills collided at a
- * 620 px and a 784 px canvas. The first measured set (656 / 704 / 856 /
- * 1136) was itself 8 px low below `normal-2`; the map name and window
- * controls then widened the pills to 720 / 808 / 920 / 1224, and
- * dropping the library toggle out of the editing pill (the library is a
- * shell destination now, not a drawer) narrowed it again to the current
- * 672 / 768 / 880 / 1176 — every one of those readings off GTK by
- * `phone-chrome.probe.spec.ts`.
+ * That is the bug this guard covers. The numbers are read off GTK by
+ * `phone-chrome.probe.spec.ts`, never added up from the parts: that came
+ * out too low, and the pills lay on one another at some widths.
  *
- * This guard sees ONLY the wide layout's ladder. It cannot see the phone
- * bar or the sheet: their floor is the ladder's `width-request`, and a
+ * This guard sees ONLY the wide layout's ladder. It cannot see the phone's
+ * bars or the sheet: their floor is the ladder's `width-request`, and a
  * child wider than that overflows the window silently. That class is
  * covered by the display-backed probe, which CI runs on a headless compositor.
  */

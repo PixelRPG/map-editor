@@ -38,11 +38,10 @@ function everyState(): Array<{ stage: ChromeStage; layout: ChromeLayout; playing
 
 export default async () => {
   await describe('chromeFlags — invariants', async () => {
-    await it('offers undo in exactly one place whenever editing is possible', async () => {
+    await it('has the tools and undo at every stage of both layouts while one builds, and in no run', async () => {
+      // They go where `editingPill` goes; whether there is something to undo is what the buttons know.
       for (const { stage, layout, playing } of everyState()) {
-        const f = chromeFlags(stage, layout, playing)
-        const undos = [f.undoButton, f.phoneUndo].filter(Boolean).length
-        expect(undos).toBe(playing ? 0 : 1)
+        expect(chromeFlags(stage, layout, playing).editingPill).toBe(!playing)
       }
     })
 
@@ -52,55 +51,12 @@ export default async () => {
       }
     })
 
-    await it('never hides undo behind the overflow menu', async () => {
-      // The bar this replaces put undo inside "⋯" below 460sp, which on
-      // a phone made the only undo on touch two taps deep.
-      for (const { stage, layout } of everyState()) {
-        const f = chromeFlags(stage, layout, false)
-        expect(f.undoButton || f.phoneUndo).toBe(true)
-      }
-    })
-
-    await it('offers redo in exactly one place whenever editing is possible', async () => {
-      // Redo used to be a "⋯" item on phone. It is a button now, so the
-      // same one-place rule that holds undo honest holds it too.
-      for (const { stage, layout, playing } of everyState()) {
-        const f = chromeFlags(stage, layout, playing)
-        expect([f.redoButton, f.phoneRedo].filter(Boolean).length).toBe(playing ? 0 : 1)
-      }
-    })
-
-    await it('shows the history pill exactly when it has buttons', async () => {
-      // An empty 44 px OSD pill in the corner a thumb owns is worse than
-      // no pill: it covers the map and does nothing.
-      for (const { stage, layout, playing } of everyState()) {
-        const f = chromeFlags(stage, layout, playing)
-        expect(f.historyPill).toBe(f.phoneUndo || f.phoneRedo)
-      }
-    })
-
     await it('keeps the badge on screen wherever the tool group is dropped', async () => {
       // The badge is never hidden by the ladder, so the armed tool is
       // always nameable — its corner disc carries the tool's icon.
       for (const { stage, layout } of everyState()) {
         const f = chromeFlags(stage, layout, false)
         if (!f.toolGroup) expect(layout === 'wide' && stage === 'tight').toBe(true)
-      }
-    })
-
-    await it('shows exactly one of the editing pill and the back circle', async () => {
-      for (const { stage, layout } of everyState()) {
-        const f = chromeFlags(stage, layout, false)
-        expect([f.editingPill, f.backCircle].filter(Boolean).length).toBe(1)
-      }
-    })
-
-    await it('shows neither of them while a run is going', async () => {
-      // Both are editing chrome, and the run is a Test run in both
-      // layouts; Stop, Esc and the system back are what leave it.
-      for (const { stage, layout } of everyState()) {
-        const f = chromeFlags(stage, layout, true)
-        expect([f.editingPill, f.backCircle].filter(Boolean).length).toBe(0)
       }
     })
 
@@ -144,10 +100,7 @@ export default async () => {
 
     await it('gives the run the whole screen on phone', async () => {
       const f = chromeFlags('tight', 'phone', true)
-      expect(f.bottomBar).toBe(false)
       expect(f.playFab).toBe(false)
-      expect(f.backCircle).toBe(false)
-      expect(f.historyPill).toBe(false)
       expect(f.overflowButton).toBe(false)
       expect(f.stopButton).toBe(true)
       expect(f.restartButton).toBe(true)
@@ -164,7 +117,6 @@ export default async () => {
       const f = chromeFlags('roomy', 'wide', true)
       expect(f.editingPill).toBe(false)
       expect(f.toolGroup).toBe(false)
-      expect(f.undoButton).toBe(false)
       expect(f.inspectorToggle).toBe(false)
       expect(f.runBorder).toBe(true)
       // The pill and the FAB stay: Stop is the FAB, ↺ is in the pill.
@@ -184,20 +136,9 @@ export default async () => {
       for (const { stage, layout } of everyState()) {
         const f = chromeFlags(stage, layout, false, true)
         expect(f.pickBanner).toBe(true)
-        const everythingElse = [
-          f.editingPill,
-          f.backCircle,
-          f.undoButton,
-          f.phoneUndo,
-          f.redoButton,
-          f.phoneRedo,
-          f.historyPill,
-          f.toolGroup,
-          f.inspectorToggle,
-          f.overflowButton,
-          f.playFab,
-          f.bottomBar,
-        ].filter(Boolean)
+        const everythingElse = [f.editingPill, f.toolGroup, f.inspectorToggle, f.overflowButton, f.playFab].filter(
+          Boolean,
+        )
         expect(everythingElse.length).toBe(0)
       }
     })
@@ -247,34 +188,25 @@ export default async () => {
       expect(chromeFlags('normal-2', 'wide', false).toolLabels).toBe(false)
       expect(chromeFlags('roomy', 'wide', false).toolLabels).toBe(true)
     })
-
-    await it('gives the phone four tools and the desktop six', async () => {
-      expect(chromeFlags('tight', 'phone', false).toolsArePhoneSet).toBe(true)
-      expect(chromeFlags('roomy', 'wide', false).toolsArePhoneSet).toBe(false)
-    })
   })
 
   await describe('effectiveStage — the fit check', async () => {
-    await it('refuses the two rungs that overlapped in the running app', async () => {
-      // Measured: a 620 px canvas with a roster (192 px context pill)
-      // cannot afford `compact`'s 447 px editing pill, and a 784 px one
-      // cannot afford `normal-2`'s 652 px pill.
-      expect(effectiveStage('compact', 620, CONTEXT_PILL_PX.withRoster)).toBe('tight')
-      expect(effectiveStage('normal-2', 784, CONTEXT_PILL_PX.withRoster)).toBe('normal-1')
-      // And a roster of three, which the thresholds do not carry.
-      expect(effectiveStage('roomy', 1140, 257)).toBe('normal-2')
+    await it('refuses a rung whose bars would lie on one another', async () => {
+      // Three people make the context pill wider, which the thresholds do not carry.
+      expect(effectiveStage('compact', 544, 210)).toBe('tight')
+      expect(effectiveStage('normal-2', 760, 210)).toBe('normal-1')
+      expect(effectiveStage('roomy', 1072, 210)).toBe('normal-2')
     })
 
-    await it('keeps the proposed rung when the pills do fit', async () => {
-      // Solo, `compact` needs 447 + 186 + 32 = 665 px.
-      expect(effectiveStage('compact', 680, CONTEXT_PILL_PX.solo)).toBe('compact')
-      expect(effectiveStage('roomy', 1280, CONTEXT_PILL_PX.withRoster)).toBe('roomy')
-      expect(effectiveStage('normal-1', 768, CONTEXT_PILL_PX.withRoster)).toBe('normal-1')
+    await it('keeps the proposed rung when the bars do fit', async () => {
+      expect(effectiveStage('compact', 544, CONTEXT_PILL_PX)).toBe('compact')
+      expect(effectiveStage('normal-1', 648, CONTEXT_PILL_PX)).toBe('normal-1')
+      expect(effectiveStage('roomy', 1280, CONTEXT_PILL_PX)).toBe('roomy')
     })
 
     await it('never proposes a rung whose pills do not fit', async () => {
       for (const stage of CHROME_STAGES) {
-        for (const contextPx of [CONTEXT_PILL_PX.solo, CONTEXT_PILL_PX.withRoster, 220]) {
+        for (const contextPx of [CONTEXT_PILL_PX, 210, 260]) {
           for (let canvas = 360; canvas <= 1600; canvas += 17) {
             const chosen = effectiveStage(stage, canvas, contextPx)
             if (chosen === 'tight') continue
@@ -285,10 +217,10 @@ export default async () => {
     })
 
     await it('uses a measured editing pill when one is given', async () => {
-      // German at 1440 px: `roomy` measured 1230 px, wider than the table's 952.
-      const wide = (stage: ChromeStage): number => STAGE_EDITING_PILL_PX[stage] + 278
-      expect(effectiveStage('roomy', 1440, CONTEXT_PILL_PX.withRoster)).toBe('roomy')
-      expect(effectiveStage('roomy', 1440, CONTEXT_PILL_PX.withRoster, wide)).toBe('normal-2')
+      // Longer words, as in German: `roomy` no longer fits a window it fits in English.
+      const wide = (stage: ChromeStage): number => STAGE_EDITING_PILL_PX[stage] + 400
+      expect(effectiveStage('roomy', 1440, CONTEXT_PILL_PX)).toBe('roomy')
+      expect(effectiveStage('roomy', 1440, CONTEXT_PILL_PX, wide)).toBe('normal-2')
     })
 
     await it('falls back to tight rather than to nothing', async () => {
@@ -300,7 +232,7 @@ export default async () => {
 
     await it('never climbs above what the bin proposed', async () => {
       for (const stage of CHROME_STAGES) {
-        const chosen = effectiveStage(stage, 4000, CONTEXT_PILL_PX.solo)
+        const chosen = effectiveStage(stage, 4000, CONTEXT_PILL_PX)
         expect(CHROME_STAGES.indexOf(chosen)).toBeLessThan(CHROME_STAGES.indexOf(stage) + 1)
       }
     })
@@ -315,15 +247,10 @@ export default async () => {
       }
     })
 
-    await it('is affordable at its own breakpoint even with a roster', async () => {
-      // The thresholds carry the with-roster case on purpose: the AI
-      // assistant is in the session whenever an agent drives the editor,
-      // so a solo-width threshold would overlap in the common case.
+    await it('is affordable at its own breakpoint', async () => {
       for (const stage of CHROME_STAGES) {
         if (stage === 'tight') continue
-        expect(pillsFit(STAGE_EDITING_PILL_PX[stage], CONTEXT_PILL_PX.withRoster, STAGE_MIN_CANVAS_PX[stage])).toBe(
-          true,
-        )
+        expect(pillsFit(STAGE_EDITING_PILL_PX[stage], CONTEXT_PILL_PX, STAGE_MIN_CANVAS_PX[stage])).toBe(true)
       }
     })
   })
@@ -336,23 +263,12 @@ export default async () => {
     })
 
     await it('stays one stage below its own threshold', async () => {
-      expect(stageForCanvasWidth(671)).toBe('tight')
-      expect(stageForCanvasWidth(767)).toBe('compact')
-      expect(stageForCanvasWidth(879)).toBe('normal-1')
-      expect(stageForCanvasWidth(1175)).toBe('normal-2')
-    })
-
-    await it('places the measured canvas widths where the app showed them', async () => {
-      // Each of these was captured from the running editor. 660 was
-      // `compact` on the first ladder; GTK's own measure of the pills
-      // (`phone-chrome.probe.spec.ts`) moved that rung to 672.
-      expect(stageForCanvasWidth(1300)).toBe('roomy')
-      expect(stageForCanvasWidth(1000)).toBe('normal-2')
-      expect(stageForCanvasWidth(850)).toBe('normal-1')
-      expect(stageForCanvasWidth(750)).toBe('compact')
-      expect(stageForCanvasWidth(700)).toBe('compact')
-      expect(stageForCanvasWidth(464)).toBe('tight')
+      expect(stageForCanvasWidth(543)).toBe('tight')
+      expect(stageForCanvasWidth(647)).toBe('compact')
+      expect(stageForCanvasWidth(759)).toBe('normal-1')
+      expect(stageForCanvasWidth(1071)).toBe('normal-2')
       expect(stageForCanvasWidth(360)).toBe('tight')
+      expect(stageForCanvasWidth(1300)).toBe('roomy')
     })
   })
 }

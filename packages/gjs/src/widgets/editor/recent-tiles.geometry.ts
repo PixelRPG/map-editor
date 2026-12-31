@@ -1,7 +1,7 @@
 // The GTK-free half of `PixelRpgRecentTiles`: its sizes, the recency
-// list, and how many swatches fit the bar WHOLE. Kept apart from the
-// widget so "six 44 px tiles on a 48 px pitch fit a 288 px strip and a
-// seventh does not" is a unit test under the node target rather than a
+// list, and how many swatches fit the row WHOLE. Kept apart from the
+// widget so "seven 44 px tiles on a 48 px pitch fit a 336 px strip and an
+// eighth does not" is a unit test under the node target rather than a
 // screenshot — the widget module pulls `gi://Adw` in and cannot load
 // there.
 
@@ -16,8 +16,8 @@ export const RECENT_BUTTON_PX = 44
 /** The pitch swatches sit on, so `RECENT_PITCH_PX − RECENT_BUTTON_PX` is the gap. */
 export const RECENT_PITCH_PX = 48
 
-/** Most recently used tiles the strip remembers. */
-export const RECENT_TILES_MAX = 8
+/** Most recently used tiles the strip remembers: as many as fit side by side on a phone of 360 px. */
+export const RECENT_TILES_MAX = 7
 
 /**
  * Keep an LRU of brush keys with `id` at the front, capped at
@@ -35,9 +35,8 @@ export function pushRecent<T>(recent: readonly T[], id: T): T[] {
 /**
  * How many of `widths`, laid left to right with `spacing` between them,
  * fit inside `available` px without cutting one. The strip shows exactly
- * this many and hides the rest: a tile sliced by the edge of the bar is
- * not an affordance, and the "⌃" beside the strip is the way to the
- * rest.
+ * this many and hides the rest: a tile sliced by the edge of the sheet is
+ * not an affordance, and all the others are right below.
  */
 export function wholeCount(widths: readonly number[], spacing: number, available: number): number {
   let used = 0

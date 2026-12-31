@@ -66,9 +66,9 @@ toastoverlay.messages.at-page-end.keeps-one .tile-sheet {
   margin-bottom: 78px;
 }
 
-/* World on a phone with a map picked: its bar, 72px up and 68px high, stands above that row. */
+/* World on a phone with a map picked: its bar stands above that row. */
 toastoverlay.messages.above-map-bar > toast {
-  margin-bottom: 214px;
+  margin-bottom: 158px;
 }
 
 /* While the Undo of a delete stays in that place, the others stand above it: one line here, up to three on a phone. */
@@ -112,4 +112,10 @@ toastoverlay.messages.at-top > toast {
 /* Somebody paints below it: what they put down is seen, and the words can still be read. */
 toastoverlay.messages > toast.see-through {
   opacity: 0.5;
+}
+
+/* What the game says at the lower edge of a run one looks on at. */
+.game-note {
+  padding: 6px 12px;
+  border-radius: 10px;
 }

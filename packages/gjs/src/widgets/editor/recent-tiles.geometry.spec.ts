@@ -5,7 +5,7 @@ import { pushRecent, RECENT_BUTTON_PX, RECENT_PITCH_PX, RECENT_TILES_MAX, wholeC
 /** The strip's own numbers: 44 px buttons on a 48 px pitch. */
 const TILE = RECENT_BUTTON_PX
 const GAP = RECENT_PITCH_PX - RECENT_BUTTON_PX
-const eight = Array.from({ length: RECENT_TILES_MAX }, () => TILE)
+const eight = Array.from({ length: 8 }, () => TILE)
 
 export default async () => {
   await describe('pushRecent', async () => {
@@ -24,9 +24,9 @@ export default async () => {
   })
 
   await describe('wholeCount', async () => {
-    await it('fits six tiles into the 288 px a 360 px phone leaves the strip', async () => {
-      // 360 − 24 bar margins − 4 gap − 44 "⌃" = 288; six tiles span 284.
-      expect(wholeCount(eight, GAP, 288)).toBe(6)
+    await it('fits seven tiles into the 336 px a 360 px phone leaves the strip', async () => {
+      // 360 − 24 margins of the sheet = 336; seven tiles span 332.
+      expect(wholeCount(eight, GAP, 336)).toBe(7)
     })
 
     await it('never counts a tile the edge would cut', async () => {

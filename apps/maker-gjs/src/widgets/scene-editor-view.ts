@@ -1588,13 +1588,12 @@ export class SceneEditorView extends ResponsiveEditorView {
           target: () => this._editor.brushBadge,
           // On a phone above the bar: beside the badge are the tools.
           position: () => (this._editor.layout === 'phone' ? Gtk.PositionType.TOP : Gtk.PositionType.BOTTOM),
-          makeRoom: (bubblePx) => this._editor.liftPlay(bubblePx),
         },
         {
           id: 'play',
           text: _('Press Play to try your game'),
           target: () => this._editor.floatingPlay,
-          // On a phone Undo is beside Play.
+          // On a phone the tools are beside Play.
           position: () => (this._editor.layout === 'phone' ? Gtk.PositionType.TOP : Gtk.PositionType.LEFT),
         },
       ],

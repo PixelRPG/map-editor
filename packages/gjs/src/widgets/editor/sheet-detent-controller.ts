@@ -69,8 +69,7 @@ export class SheetDetentController {
     this._onChanged = onChanged
     this._wireGrabber()
     this._wireScroller()
-    // libadwaita's own swipe tracker and a tap on the bottom bar both
-    // move `open` behind our back, so the detent follows it rather than
+    // libadwaita's own swipe tracker moves `open` behind our back, so the detent follows it rather than
     // owning it alone.
     hosts.sheet.connect('notify::open', () => this._onOpenChanged())
   }
@@ -79,12 +78,9 @@ export class SheetDetentController {
     return this._detent
   }
 
-  /** Window height and docked-bar height, as GTK has them right now. */
+  /** What the heights are taken from, as GTK has it right now. */
   get metrics(): SheetMetrics {
-    return {
-      windowHeight: this._hosts.canvas.get_height(),
-      barHeight: this._hosts.sheet.get_bottom_bar_height(),
-    }
+    return { windowHeight: this._hosts.canvas.get_height() }
   }
 
   /** How far the camera has to duck, in px (`Engine.setViewportInset`). */
@@ -107,7 +103,7 @@ export class SheetDetentController {
       this._stopAnimation()
       this._applyHeight(height)
     }
-    // Peek IS the closed sheet: the bar is what a closed sheet shows.
+    // Peek IS the closed sheet.
     this._hosts.sheet.set_open(detent !== 'peek')
     // Only Full takes the input away from the map — at Half a stroke has
     // to still reach the canvas beside the sheet.

@@ -138,12 +138,11 @@ grow past the screen and take the page behind it along.
 When a selection lands and inspector content becomes available,
 the inspector **auto-opens** if it was closed.
 
-The **world view is not in this table** since step 5.4: it has no
-sidebar at any width. Selecting a map reveals a `MapSelectionBar`
-instead — a floating pill bottom-centre over the canvas at every
-width, above the phone's view switcher — so the map the user just pointed at stays in
-view rather than being pushed aside by a drawer. See "The world
-view's selection bar".
+The **world view is not in this table**: a wide window says everything about
+the picked map in its column (`MapSidebar`), and where that column is a
+drawer, on a phone and in a low window, a `MapSelectionBar` appears at the
+lower edge instead, so the map the user just pointed at stays in view. See
+"The world view's selection bar".
 
 | View          | Triggering selection                                          | Inspector content                          |
 |---------------|---------------------------------------------------------------|--------------------------------------------|
@@ -153,10 +152,10 @@ view's selection bar".
 The scene editor is the one exception, and it is deliberate. On phone
 the pages live in the bottom sheet, so "auto-open" would mean sliding a
 sheet up over the placement the user just tapped — hiding the context
-the move and copy verbs need. REDESIGN § 5.4 answers a selection in the
-bottom bar's second row instead (🗑, the placement's name, Edit · Copy ·
-Move, each a picture with its word below; a door has "Where to?" in place
-of Copy), and the sheet opens only when the user asks for it with
+the move and copy verbs need. A selection is answered with a bar above the
+tools instead (🗑, the placement's name, Edit · Copy · Move, each a picture
+with its word below; a door has "Where to?" in place of Copy; the name is
+there whole or not at all, `_fitSelection`), and the sheet opens only when the user asks for it with
 Edit. `SceneEditorView.revealForSelection()` is where that split lives:
 a no-op while `inspector-collapsed`, a plain `show-inspector = true`
 otherwise. The unconditional reveals (`win.focus-placement` as a deep
@@ -311,7 +310,7 @@ two different chrome treatments:
 
 ### Canvas-bearing views (atlas, scene editor)
 
-Floating OSD pills over the canvas. **No central headerbar.**
+Slim bars float over the canvas. **No central headerbar.**
 The headerbar would either cover canvas content (`extend-content-to-top-edge`
 + a transparent flat header) or steal vertical pixels from the
 canvas — both worse than just letting the canvas occupy the
@@ -328,10 +327,10 @@ Adw.ToolbarView               (extend-content-to-top-edge: true)
    └─ Gtk.Overlay
       ├─ [overlay] overview minimap (top-right, only while the world
       │                              is larger than the view, never compact)
-      ├─ [overlay] FloatingFab      ("New map" → win.new-map, bottom-right)
+      ├─ [overlay] page_actions     ("New map" and Play, bottom-right)
       ├─ [overlay] FloatingZoom     (bottom-left, see below)
-      ├─ [overlay] MapSelectionBar  (bottom-centre at every width; lifted
-      │                              above the zoom pill / FAB on phone)
+      ├─ [overlay] MapSelectionBar  (phone and low window only: bottom-left,
+      │                              above the zoom or right of it)
       └─ child: AtlasCanvas         (scene cards + teleport overlay)
 ```
 
@@ -347,30 +346,30 @@ same `content:` slot, and that widget owns its own overlay:
 ```
 $PixelRpgSceneEditor
 └─ Adw.BreakpointBin ladder      (measures the CANVAS, writes `stage`)
-   └─ Adw.BottomSheet bottom_sheet   (inert on wide, docked bar on phone)
-      ├─ content: Gtk.Overlay        (margin-bottom bound to the bar's height)
+   └─ Adw.BottomSheet bottom_sheet   (inert on wide, no docked bar anywhere)
+      ├─ content: Gtk.Overlay
       │  ├─ child: backdrop (diagonal stripes) → engine_holder
       │  │     the canvas has ONE parent for the view's life
       │  │     (see "Engine widget lifecycle")
-      │  ├─ [overlay] Gtk.WindowHandle → editing pill  (halign: start)
-      │  │     back · undo · redo · ToolGroup ·
-      │  │     BrushBadge + its label
-      │  ├─ [overlay] back_circle "‹"   (phone only, top-left)
+      │  ├─ [overlay] Gtk.WindowHandle → editing pill  (halign: start),
+      │  │     three bars: place_bar (back · name of the map) ·
+      │  │     tools_bar (ToolGroup · BrushBadge + its label) ·
+      │  │     history_bar (undo · redo, only while they can do something)
       │  ├─ [overlay] Gtk.WindowHandle → context pill  (halign: end)
       │  │     RosterChip · "⋯" · inspector toggle
       │  ├─ [overlay] first_steps  (under the top pills, left; only with a
       │  │     task open: away in a run, in a pick and while the sheet is up;
       │  │     "×" folds it to a pill, `win.first-steps` (H) brings it back)
-      │  ├─ [overlay] history_pill  (phone only, bottom-left)
-      │  │     undo · redo, in thumb reach above the docked bar
+      │  ├─ [overlay] tools_bar_slot_phone, selection_verbs,
+      │  │     history_bar_slot_phone  (phone only, bottom-left, one above
+      │  │     the other: the same tools_bar and history_bar, moved)
       │  ├─ [overlay] ZoomOsd        (bottom-centre, transient)
       │  ├─ [overlay] cursor_caption (bottom-left, Full view + wide only —
-      │  │     the history pill owns that corner on phone)
+      │  │     the tools own that corner on phone)
       │  └─ [overlay] FloatingPlay   (bottom-right)
       │     (+ a Gtk.PopoverMenu parented to the overlay on first
       │      long press — pointed at the finger, so overlay
       │      coordinates and canvas coordinates must agree)
-      ├─ bottom-bar: phone bar — ToolGroup + BrushBadge + RecentTiles
       └─ sheet: Gtk.Box sheet_view
             its `height-request` IS the sheet's height — see
             "The sheet's three detents"
@@ -389,7 +388,7 @@ Two rules force that shape, and both are written out in
    `vfunc_unroot`, so an `Adw.MultiLayoutView` — which re-slots every
    `Adw.LayoutSlot` child on a layout change — cannot hold it.
    `SceneEditor.setLayout` moves two small GL-free widgets
-   (`ToolGroup`, `BrushBadge`) between slots instead.
+   (`tools_bar`, `history_bar`) between slots instead.
 2. **No single chrome layer may float over the canvas.**
    `gtk_widget_pick` returns before descending into a
    `can-target: false` widget, so one full-size chrome layer would
@@ -397,7 +396,7 @@ Two rules force that shape, and both are written out in
    floating piece is its own `Gtk.Overlay` child.
 
 The `Adw.BottomSheet` is present at every size and costs nothing on
-wide: `reveal-bottom-bar: false` drives `bottom-bar-height` to 0 and
+wide. Its bottom bar is never revealed: `reveal-bottom-bar: false` drives `bottom-bar-height` to 0 and
 `can-open: false` disables the swipe tracker. It is a permanent
 wrapper precisely so turning the phone layout on never changes the
 canvas's parent.
@@ -437,14 +436,14 @@ drawer state to the same place.
 ### The sheet's three detents
 
 `Adw.BottomSheet` has two states — bar and open — and no detent API.
-The design (REDESIGN § 5.2) asks for three: **Peek** (the docked bar,
-which is the closed sheet), **Half** (the map still visible and
+The design (REDESIGN § 5.2) asks for three: **Peek** (the closed
+sheet, of which nothing is seen), **Half** (the map still visible and
 paintable above it) and **Full**. They are built on top, in two halves:
 
 - **`sheet-detents.ts`** owns every number and every decision, and is
-  GTK-free so all of it is a unit test: `detentHeight` (Peek = the bar,
-  Half = `max(0.46 · height, 320)`, Full = `height − 56`, each clamped
-  into `[bar, full]` so a short window cannot order them wrongly),
+  GTK-free so all of it is a unit test: `detentHeight` (Peek = 0,
+  Half = `max(0.46 · height, 340)`, Full = `height − 56`, each clamped
+  into `[0, full]` so a short window cannot order them wrongly),
   `snapDetent` (nearest, ties to the shorter), `releaseDetent` (a fling
   of ≥ 400 px/s takes the next rung in its direction and never skips
   one, otherwise snap), `cycleDetent` for the tap, and
@@ -525,10 +524,6 @@ middle third of what is left between the pills and the sheet, on both axes
 holds for a swipe, the wheel, the keys, another window size, a map cut smaller
 and a remembered place alike. A run has its own camera and is left alone.
 
-**The first tips keep off Play.** On a phone the brush tip stands above
-the bar, where Play rests; `SceneEditor.liftPlay` moves Play up by the
-height of the bubble until the tip goes (`CoachStep.makeRoom`).
-
 **Menus name keys only to somebody with a keyboard.** The last press
 decides (`utils/input-kind.ts`), before the first one the device: for a
 finger the "⋯" and the main menu are copied without shortcuts
@@ -580,35 +575,54 @@ Adw.OverlaySplitView outer_split
 
 ---
 
-## The OSD pill pattern (canvas views)
+## The slim bar (canvas views)
 
-Repeated across the scene editor's editing + context pills,
-`FloatingZoom` (atlas), `FloatingPlay`, `ZoomOsd`, the cursor
-caption and the atlas's inline toggle pills. A pill is a
-`toolbar`+`osd`-styled `Gtk.Box` of buttons, aligned into a corner
-of the overlay.
+Everything that floats over a map has one shape: `styles ["osd", "slim-bar"]`
+on a `Gtk.Box` of flat buttons (`common/slim-bar.css`). The bars of the scene
+editor, `FloatingZoom`, Play with its arrow, "New map", the bar of a picked
+map, the banners and the first-steps card all have it.
 
 ```blp
-// WindowHandle gives empty space inside the pill (between buttons,
-// outer padding) a window-drag affordance. Buttons inside bypass
-// automatically — Gtk widget event semantics.
+// WindowHandle gives empty space inside the bar a window-drag affordance.
+// Buttons inside bypass automatically — Gtk widget event semantics.
 Gtk.WindowHandle {
-  halign: start | end | center;
-  valign: start | end | center;
-  margin-…: 12;
+  halign: start | end;
+  valign: start | end;
+  margin-top: 4;    // seen as 8, see below
+  margin-start: 8;
+  styles ["steps-back"]
 
   child: Gtk.Box {
-    orientation: horizontal | vertical;
-    spacing: 2;
-    styles ["toolbar", "osd"]
+    styles ["osd", "slim-bar"]
 
-    // …buttons, separators, action-bound widgets…
+    // …flat buttons, menu buttons, slots…
   };
 }
 ```
 
 Conventions:
 
+- **No frame in a frame.** The bar is the only frame. Its buttons touch each
+  other and fill it to its edge, and what is on is white from edge to edge.
+- **36 px for the eye, 44 px for a finger.** Bar and buttons have 4 px of
+  border above and below on which nothing is painted, so a press there still
+  counts. Sideways a button is 36 px, and 44 px under the class `by-finger`
+  (phone, low window, or a touchscreen). A margin of 4 px to the edge of the
+  window is seen as 8.
+- **What can do nothing is not there.** Undo comes with the first stroke, Redo
+  after an undo. They stand last in their row, so nothing else moves when they
+  come or go.
+- **The bars step back while somebody draws or moves the view**
+  (`common/bars-step-back.ts`, class `steps-back`): they fade when the finger
+  has moved 8 px and are back 400 ms after it is lifted, or as long after the
+  last turn of the wheel. World's canvas says itself when somebody moves its
+  view (`AtlasCanvas.moving`), so its bars follow that.
+  While the keyboard focus is in a bar they stay, and
+  they come back when it enters one. With reduced motion they go and come
+  without a fade. In a run nothing steps back.
+- **The style names children, never "every button inside"**: a menu or a tip
+  that hangs on a bar is its descendant in CSS, too.
+- **High contrast** paints the bar black with an edge of its own.
 - **One handle per pill, never one across the row.** The bar this
   replaced was a single full-width `Gtk.WindowHandle` with a spacer
   between its two clusters, so at 1280×800 roughly 570 px of visible
@@ -620,13 +634,13 @@ Conventions:
   controls. It is the only sidebar toggle left — the editing pill's
   leftmost slot used to hold a mirroring `library_toggle`, which step
   2.1 removed with the left drawer.
-- **Only pills with empty pixels wrap.** `FloatingPlay` is a single
-  big button, so there is nothing to drag from; `ZoomOsd` and the
+- **Only bars with empty pixels wrap.** Play and its arrow are buttons all
+  over, so there is nothing to drag from; `ZoomOsd` and the
   cursor caption carry no controls at all. `ZoomOsd` additionally
   sets `can-target: false`, because a `Gtk.Revealer` on a crossfade
   transition keeps its allocation while hidden and would otherwise
   swallow strokes aimed at the canvas behind an invisible widget.
-- **Margins**: 12 px from the nearest edge. Top pills + bottom
+- **Margins**: 8 px to the eye from the nearest edge and between two bars. Top pills + bottom
   pills clear each other; left + right clear the sidebars when
   the sidebars are persistent.
 - **Feedback is transient, furniture is permanent.** `ZoomOsd`
@@ -659,18 +673,19 @@ Conventions:
 ## The world view's selection bar
 
 The world view answers a selection with a bar, not a sidebar
-(REDESIGN § 5.4). `MapSelectionBar` (`packages/gjs`) is a one-row
+(REDESIGN § 5.4) wherever its column is a drawer. `MapSelectionBar` (`packages/gjs`) is a one-row
 `Adw.Bin`: the map's name, a `176 × 148 · 2 doors` caption under it, an
 Open button and a "⋯" menu (Rename… · Duplicate · Start the game here ·
 Delete). It carries no editing controls of its own —
 every button is `action-name`-bound, so the bar is a view over the `win.`
 map actions and holds no state the window does not already have.
 
-**One instance, every width.** `selection_bar` is the 4th overlay child in
-`atlas-view.blp`, bottom-centre, `floating: true`. On phone `AtlasView`
-lifts it (`margin-bottom` 72) above the zoom pill / FAB row, and the
-window's `Adw.ViewSwitcherBar` stays revealed beneath it, so the way out
-of World is never replaced. Its buttons are 44 px (`map-selection-bar.css`).
+**Where it stands.** `selection_bar` is an overlay child of `atlas-view.blp`
+and begins at the left edge like the zoom. On a phone it lies above the row
+of zoom, "New map" and Play; in a low window it lies in that row, right of the
+zoom, because above it it would cover the maps (`AtlasView._fitPage`). The
+window's `Adw.ViewSwitcherBar` stays revealed beneath it, so the way out of
+World is never replaced. On wide it is hidden: the column says the same.
 Selecting a card on phone also scrolls it clear of the pill
 (`AtlasCanvas.revealAboveBottom`, pure `scrollClearOfBottom`).
 
@@ -684,10 +699,6 @@ and a right drawer at 768sp takes a third of the canvas width away to
 describe it. Captions degrade instead of wrapping — `max-width-chars`
 18 (name) / 22 (caption) keeps the bar near 290 px, which fits the
 360 px phone floor with the margins.
-
-**Clicking the backdrop pans; it does not deselect.** The atlas has no
-deselection path, so the bar stays up once a map has been picked. That
-is deliberate for now (the verbs stay reachable), not an oversight.
 
 ---
 
@@ -760,47 +771,35 @@ So the ladder sets exactly **one** property — `stage`, a string — and
 | Rung | Canvas ≥ | What it adds |
 |---|---|---|
 | `tight` | 0 px | badge only — no tool group (the inspector open on a small desktop) |
-| `compact` | 672 px | the `Adw.ToggleGroup` tool chooser |
-| `normal-1` | 768 px | the map name beside the back arrow |
-| `normal-2` | 880 px | the brush sentence beside the badge ("Paint · Ground") |
-| `roomy` | 1176 px | verbs beside the six tool icons |
+| `compact` | 544 px | the `Adw.ToggleGroup` tool chooser |
+| `normal-1` | 648 px | the map name beside the back arrow |
+| `normal-2` | 760 px | the brush sentence beside the badge ("Paint · Ground") |
+| `roomy` | 1072 px | verbs beside the six tool icons |
 
 Three things about those numbers:
 
 - They are **measured** — `measure()` on the real pills with the
   package stylesheet loaded, which `phone-chrome.probe.spec.ts` reads
-  back on every display-backed run — not derived per button. The
-  design's §2.4 arithmetic lands low at every rung — 604 / 664 / 784 /
-  1124 against measured pills — because a labelled `Adw.Toggle` is
-  wider than the sum of an icon and a word; and the first measured set
-  (656 / 704 / 856 / 1136) was 8 px low again below `normal-2`, because
-  both pill tables had been read 8 px short. The probe pins the UI font
-  to GNOME's default, "Adwaita Sans 11", so the two rungs with text in
-  them read the same on a workstation and in CI. The
-  numbers move whenever the pill gains or loses a control, and the probe
-  is what notices: dropping the library toggle (step 2.1 — the library
-  became a shell destination) took 42 px off the editing pill at every
-  rung and the whole ladder down from 720 / 808 / 920 / 1224.
-- They assume a **roster in the context pill** (192 px, versus 186 px
-  solo — the window controls are part of both). The AI assistant joins whenever an agent drives the editor,
-  so with-roster is the common case; keying on the solo width means
-  the pills overlap the moment anyone joins. The two numbers used to be
-  192 and 150, because the chip hid itself while the roster was empty;
-  redesign step 8.2 made it an always-present invite button, so the only
-  difference left is an icon versus an avatar and `solo` was
-  **re-measured** through `phone-chrome.probe.ts` rather than adjusted by
-  hand.
+  back on every display-backed run — not added up from the buttons: a
+  labelled `Adw.Toggle` is wider than the sum of an icon and a word. The
+  probe pins the UI font to GNOME's default, "Adwaita Sans 11", so the two
+  rungs with text in them read the same on a workstation and in CI. The
+  numbers move whenever a bar gains or loses a control, and the probe is
+  what notices. Undo and redo are counted in, although they come only when
+  needed: nothing may move when they do.
+- They hold for **one person or none beside you** (`CONTEXT_PILL_PX`, 144 px):
+  the button that invites somebody is as wide as one face.
 - `effectiveStage(proposed, canvasPx, contextPillPx)` demotes further
   when the pills still would not fit — a roster of three is wider than
-  a roster of one, and no width table can know that. `SceneEditor`
+  a roster of one, and a button for a finger wider than one for a mouse, and no width table can know that. `SceneEditor`
   re-runs it on the chip's `notify::roster-size`.
 
 Two invariants the spec pins, because the layout this replaced broke
-both: **undo is reachable at every stage and in both layouts** (the
+both: **undo is reachable at every stage and in both layouts**, as long as
+there is something to undo (the
 old ladder pushed it into an overflow menu below 460sp, which on a
 phone put the only undo on touch two taps deep), **redo is offered in
-exactly one place** (the pill on phone, the editing pill or "⋯" on
-wide — two visible redos is a bug the spec catches), and **the armed tool
+exactly one place** (beside undo — two visible redos is a bug), and **the armed tool
 is nameable at every stage** — where the tool group is hidden the badge
 still carries the tool's icon and its popover opens with the group.
 Below `roomy` the verbs are gone, so the keyboard is an expert's
@@ -824,11 +823,15 @@ The layout switch is a different axis from the ladder and hangs off
 `inspector-collapsed` (`max-width: 767sp`). `SceneEditor.setLayout` moves two
 widgets and flips three flags:
 
-- the `ToolGroup` from the editing pill into the phone bar's first row
-  (and from six tools to four: Paint · Fill · Erase · Select — Pick is
-  the long press, the object brush is armed by choosing a Thing);
-- the `BrushBadge` from beside its label into the bar's button, at
-  44 px instead of 32.
+- `tools_bar`, with the `ToolGroup` and the `BrushBadge`, from beside the
+  name of the map to the lower left corner (and from six tools to four:
+  Paint · Fill · Erase · Select — Pick is the long press, the object brush
+  is armed by choosing a Thing);
+- `history_bar` from behind the tools to above them, or above the verbs of a
+  picked thing.
+
+`_stackLowerEdge` lays each bar on the one below it by what that one
+measures, so larger letters push them up instead of over each other.
 
 The three inspector pages switch host on the same axis, but they are
 not `setLayout`'s business. `EditorPages`
@@ -843,16 +846,14 @@ badge is now a plain button on `win.sheet-page('brush')`. A fifth slot,
 `brushHead`, lies above the scroller of each layout and holds the three
 heights, so they stay in reach while the tiles below them scroll.
 
-The editing pill itself is gone on phone: only a circular "‹" remains
-top-left (the system back gesture is shared with the shell, so it is a
-bonus, not the contract), undo and redo move into their own OSD
-history pill in the bottom-left corner, a thumb's reach above the
-docked bar — never into "⋯", because they are the only undo and redo
-on touch — and the sheet's docked bar carries the tools, the badge and
-a recent-tiles strip. The pill costs that corner: `cursor_caption`
-reads a pointer the phone does not have, so it is wide-only and the
-two never stack. While a phone run is on, the bar, the FAB and the
-"‹" all give way and the context pill becomes Stop · Restart: during a
+On a phone the name of the map stays at the top left, with the back arrow,
+and nothing is docked at the lower edge: the map goes on to the end of the
+window between the bars. Undo and redo stand above the tools, a thumb's reach
+away — never in "⋯", because they are the only undo and redo on touch. The
+recent tiles are the first row of the sheet's *Brush* page, so taking one is
+two taps and the row costs the map nothing. `cursor_caption`
+reads a pointer the phone does not have, so it is wide-only. While a phone run is on, the tools, Play and
+the name all give way and the context pill becomes Stop · Restart: during a
 run the finger is the joystick, not a brush.
 
 **A run takes the editing affordances away on wide too**, because the
@@ -941,7 +942,7 @@ for all kinds, because on a phone it is all that is left to leave.
 
 The entry points of the door's pick are three and they converge on one road:
 `win.door-target`, the canvas placement menu's "Goes to…" (appended
-only while the selection is a door, like the button of the phone bar) and the *Selected* page's "Goes
+only while the selection is a door, like the button in the bar of a picked thing) and the *Selected* page's "Goes
 to" row all reach `SceneEditorView.requestDoorTargetForSelection()`,
 which emits `door-target-requested`. The window's `ArrivalFlow`
 answers it with the map picker, and only then arms the pick.
@@ -967,9 +968,9 @@ end-aligned piece (context pill, Play FAB, the badge) pushed off the
 right. Two rules follow, both measured by `phone-chrome.probe.spec.ts`
 with GTK's `measure()` rather than by eye:
 
-- The **sheet's minimum is the wider of its page and its bar, at all
-  times.** `Adw.BottomSheet` keeps both in one homogeneous `Gtk.Stack`,
-  so the Brush page's width reaches the docked bar and the canvas with
+- The **sheet's minimum is that of its page, at all times.**
+  `Adw.BottomSheet` keeps the page and an empty bar in one homogeneous
+  `Gtk.Stack`, so the Brush page's width reaches the canvas with
   the sheet closed, and every one of the three pages has to clear that
   floor, not just the Brush page. Its Things palette therefore `wrap`s
   with six columns as the cap (one column minimum, six natural) and its
@@ -995,14 +996,10 @@ with GTK's `measure()` rather than by eye:
   width, so the name gets the remainder, and at 280 px the remainder
   was ~30 px — every layer read "De…". The tablet still clears the
   canvas floor at 320 (768 − 320 = 448).
-- The **recent strip shows a whole number of tiles** — six at 360 px —
-  and hides the rest; a swatch sliced by the edge of the bar reads as
-  a defect, not as "more". `RecentTilesLayout` decides the count at
-  every allocation from the real button widths and reports one swatch
-  as the strip's minimum. The bar's buttons are 44 px OUTER targets:
-  GTK's `min-width` is the content box, and `44px` plus Adwaita's
-  padding had made 64×54 px buttons, a 127 px bar, and five tiles
-  where six fit.
+- The **recent strip shows a whole number of tiles** — seven, as many as a phone of 360 px has room for —
+  and hides the rest; a swatch sliced by the edge reads as a defect, not as
+  "more". `RecentTilesLayout` decides the count at every allocation from the
+  real button widths and reports one swatch as the strip's minimum.
 
 ---
 
@@ -1307,7 +1304,7 @@ Three shapes of this are easy to get wrong:
   long would skip a scene and then stop the run it is in.
 
 **The editor's visible back button is the one gesture that does NOT go
-through this.** `back_circle` and the editing pill's arrow bind
+through this.** The arrow beside the name of the map binds
 `win.back-to-atlas`, which leaves the map unconditionally. REDESIGN
 § 3.4 argues the split: a labelled control has to do what it says, so
 the steps in front of "leave" belong to the paths with nothing to
@@ -1443,11 +1440,11 @@ on the scene the load then replaces and vanishes silently.
 | Scope | Status |
 |---|---|
 | Chrome architecture as described (breakpoints, sidebars, OSD pills, engine-resize handling) — ships in `apps/maker-gjs` | **landed** (PRs #48–#64) |
-| Scene-editor chrome: two pills + Play FAB + transient zoom, the `stage` ladder, and the phone bottom sheet | **landed** |
+| Scene-editor chrome: bars at the top + Play + transient zoom, the `stage` ladder, and the phone bottom sheet | **landed** |
 | Scene-editor thresholds re-measured against real pill widths, with `check-chrome-stages.mjs` holding the two declarations together | **landed** |
-| Phone bar + Brush sheet fit the 360 px floor; recent strip shows whole tiles; pill tables and ladder corrected by GTK measurement (`phone-chrome.probe.spec.ts`, run in CI on a headless labwc) | **landed** |
+| The bars of a phone + Brush sheet fit the 360 px floor; recent strip shows whole tiles; pill tables and ladder corrected by GTK measurement (`phone-chrome.probe.spec.ts`, run in CI on a headless labwc) | **landed** |
 | Two-finger pinch + pan on the canvas, whole-pixel zoom snap on release, stroke cancel by the second finger (REDESIGN § 9 steps 1.1 / 1.2) | **landed** |
-| Phone history pill: undo + redo as 44 px OSD buttons in the bottom-left corner, out of the context pill and out of "⋯"; two-finger tap undoes, three-finger tap redoes (REDESIGN § 9 step 1.3) | **landed** |
+| Undo + redo on a phone in a bar of their own above the tools, out of the context pill and out of "⋯"; two-finger tap undoes, three-finger tap redoes (REDESIGN § 9 step 1.3) | **landed** |
 | Long press on the canvas: a paint tool picks the tile under the finger and the brush badge pops; `select` / `object` open a placement menu (Edit · Copy · Delete) at the finger (REDESIGN § 9 step 1.4) | **landed** |
 | Navigation shell: `root_stack` / `shell_stack`, `Adw.ViewSwitcherBar` on phone and `Adw.ViewSwitcher` in the headers on wide, `ModeRail` + both left drawers + the tablet breakpoint deleted, `library-collapsed` → `compact` (REDESIGN § 9 step 2.1) | **landed** |
 | Roster chip on all four destinations, not just the map editor's context pill; the chip's Follow click reaches the presence controller from every view (REDESIGN § 3.3 / § 9 step 2.2) | **landed** |
@@ -1461,7 +1458,7 @@ on the scene the load then replaces and vanishes silently.
 | "Goes to" in the phone selection bar (REDESIGN § 5.4): for a door it stands in the place of Copy, as a glyph, because at 360 px the German words leave no room for one more button. Copy is in the long-press menu | **landed** |
 | One-finger drag paints a stroke (REDESIGN § 5.5) | **landed** |
 | On phone every inspector reveal lands on the sheet, never the editor's drawer (`_onShowInspectorChanged`) | **landed** |
-| The *Selected* page edits a placement (name + component overrides, Duplicate, Delete) and the phone bar's second row becomes the contextual action bar — a canvas selection fills both and does NOT open the sheet (REDESIGN § 5.4 / § 9 step 3.3) | **landed** |
+| The *Selected* page edits a placement (name + component overrides, Duplicate, Delete) and on a phone a bar with its verbs comes above the tools — a canvas selection fills both and does NOT open the sheet (REDESIGN § 5.4 / § 9 step 3.3) | **landed** |
 | Dragging a thing with the mouse to move it (`systems/thing-drag.ts`); a finger uses `Move`, a one-shot tap (REDESIGN § 5.4) | **landed** |
 | The *Brush* page is a `Tiles \| Things` toggle over the tileset drawn as one contiguous sheet, with the map's tilesets as chips above it and `win.select-tileset(s)` as the only way to change sheets (REDESIGN § 5.3 / § 9 step 3.4) | **landed** |
 | A drag on the sheet picking a multi-tile stamp, and the same on the map: "Pick" and a mouse drag, or hold and slide with a finger (REDESIGN § 5.3, § 5.5) | **landed** |
@@ -1473,14 +1470,15 @@ on the scene the load then replaces and vanishes silently.
 | On-screen joystick and buttons of a run, drawn by the engine ([`runtime-modes.md`](runtime-modes.md#on-screen-controls)); a run on phone also collapses the sheet, so nothing rests over the thumb | **landed** |
 | A run clears the editing affordances in the wide layout as well and frames the canvas in accent (`stopButton` / `restartButton` / `runBorder`, REDESIGN § 4.6 / § 9 step 4.2); `TileEditorSystem` gates its pointer handlers on `EditorModeComponent`, so a focus-seeking click during a run can no longer paint | **landed** |
 | A wide *Live* Run that keeps the tools while the hero walks (REDESIGN § 4.6) — needs a second entry point and an engine holding both markers | deferred, tracked in `TODO.md` |
-| The world view has no sidebar at any width: `SceneInspector` is deleted and a selection reveals `MapSelectionBar` instead — a floating pill bottom-centre over the canvas at every width, above the phone's view switcher (REDESIGN § 5.4 / § 9 step 5.4) | **landed** |
+| The world view has no sidebar at any width: `SceneInspector` is deleted and a selection reveals `MapSelectionBar` instead, today only where the column of the maps is a drawer (REDESIGN § 5.4 / § 9 step 5.4) | **landed** |
 | Atlas connections: the overlay draws (`can_target = false`) and the canvas feeds it hover, viewport and zoom; an edge chip is the tap target that pans to an off-screen map (REDESIGN § 6.2 / § 9 step 5.6) | **landed** |
 | A press on a connection opens a popover naming both ends, with *Go to the door* per end, *Remove* and — on a broken one — the same `Goes to…` the scene editor's placement menu carries; the items are window actions with targets (`win.unlink-door` as `a(ss)` clears both ends of a pair, `win.fix-door`, and the existing `win.focus-placement`), so the canvas needs no wide signal (REDESIGN § 6.2 / § 9 step 5.7) | **landed** |
 | Drag-to-connect: a press on a door handle re-aims the existing `scene-drag-*` stream instead of moving the card, so the expert path adds no competing gesture; only the selected map's outgoing doors grow handles, and a drop on the backdrop cancels (REDESIGN § 6.2 / § 9 step 5.7) | **landed** |
 | The line somebody tapped stands out alone, with its name, for as long as its popover is open: a finger does not hover, and the popover does not say which of several lines it is about | **landed** |
 | Deselecting a map in the world view: a tap on the backdrop or Escape | **landed** |
 | Every page and dialog fits a phone on its side (640 x 360), the `low` state of the window | **landed** |
-| Two panes at 640 x 360 as at 800 x 360, tiles in sight in the drawer | planned |
+| Two panes at 640 x 360: map and brushes side by side, the tools in the open panel, World with its list shut | **landed** |
+| One slim shape for everything that floats over a map and World, 36 px to the eye and 44 px to a finger; Undo only when it can do something; the bars step back while one draws or moves the view | **landed** |
 | Maps in World as fine as the screen at every zoom, made in pieces of what is seen ([Pictures of maps](editor-architecture.md#pictures-of-maps)) | **landed** |
 | Larger maps in World, in their true proportions, and the zoom on to a map's own size ([Where World draws the maps](editor-architecture.md#where-world-draws-the-maps)) | **landed** |
 | Zooming in World beyond a map's own size, in whole steps, with "100 %" for that size, and "Open" at the place one looks at ([Where World draws the maps](editor-architecture.md#where-world-draws-the-maps)) | **landed** |

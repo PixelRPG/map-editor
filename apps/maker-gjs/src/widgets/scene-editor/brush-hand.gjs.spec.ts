@@ -45,7 +45,7 @@ export default async () => {
     await it('start with the first tiles of a sheet nobody has painted with', async () => {
       const { hand } = makeHand()
       expect(hand.takeUp(false)).toBe('tile:0')
-      expect(hand.recent).toStrictEqual([0, 1, 2, 3, 4, 5, 6, 7].map((id) => `tile:${id}`))
+      expect(hand.recent).toStrictEqual([0, 1, 2, 3, 4, 5, 6].map((id) => `tile:${id}`))
     })
 
     await it('are there again on the next visit, without the pieces and what the sheet has no more', async () => {

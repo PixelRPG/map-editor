@@ -1,7 +1,7 @@
 /**
  * The scene editor's chrome, measured by GTK instead of by eye.
  *
- * Phone: the docked bar and the Brush sheet must fit the ladder's floor
+ * Phone: the bars and the Brush sheet must fit the ladder's floor
  * width, because `Adw.BreakpointBin` ignores its child's minimum — a
  * child that wants more is allocated past the window's edge with a
  * warning nobody reads, not refused. The wide layout's pill table is
@@ -68,28 +68,39 @@ export default async () => {
       expect(report.sheetAllocPx).toBe(report.floorPx)
     })
 
-    await it('keeps every part of the bar and the sheet page within the floor', async () => {
+    await it('keeps every part of the bars and the sheet page within the floor', async () => {
       for (const part of report.parts) expect(part.min).toBeLessThanOrEqual(report.floorPx)
     })
 
-    await it('lets the hidden selection verbs stay out of the bar minimum', async () => {
-      // A homogeneous stack made the unseen Edit/Copy/Move/Delete page
-      // (397 px in German) the bar's minimum, so the whole editor was
-      // allocated wider than a 360 px window and clipped on the right.
-      const rowB = report.parts.find((p) => p.name.trim() === 'row B')
-      const recent = report.parts.find((p) => p.name.trim() === 'recent tiles')
-      expect(rowB).toBeDefined()
-      expect(rowB?.min).toBe(recent?.min)
-    })
-
-    await it('keeps the "⌃" in its place while something is selected, and the bin away from it', async () => {
+    await it('has the verbs of a selected thing in one row as slim as the tools, every word whole in German', async () => {
       const row = probe.probeSelectionRow()
       expect(row.sheetAllocPx).toBe(row.floorPx)
-      expect(row.arrowX).toBe(row.recentArrowX)
-      expect(row.binX).toBeLessThan(row.floorPx / 4)
-      // Every verb has its word, and in German it is read whole.
       expect(row.cut).toStrictEqual([false, false, false, false])
-      expect(row.height).toBeLessThanOrEqual(row.recentHeight)
+      expect(row.height).toBe(row.toolsHeight)
+    })
+
+    await it('comes to rest with a name that does not fit beside the verbs', async () => {
+      // Hidden, the label measured 0 px: it fitted, was shown, did not fit, and so on in every frame.
+      const long = probe.probeSelectionName('A name far too long for the bar', 360)
+      expect(long.isShown).toBe(false)
+      expect(long.changes).toBeLessThanOrEqual(1)
+      const short = probe.probeSelectionName('Sign', 560)
+      expect(short.isShown).toBe(true)
+      expect(short.changes).toBeLessThanOrEqual(1)
+    })
+
+    await it('never moves the tools when undo and redo come and go', async () => {
+      for (const [layout, width, low] of [
+        ['phone', 360, false],
+        ['wide', 640, true],
+        ['wide', 1000, false],
+        ['wide', 1280, false],
+      ] as const) {
+        const { tools, seen } = probe.probeHistoryComes(layout, width, low)
+        expect(seen).toStrictEqual(['', 'win.undo', 'win.undo (dim) win.redo', ''])
+        expect(tools[0][1]).toBeGreaterThan(0)
+        for (const place of tools) expect(place).toStrictEqual(tools[0])
+      }
     })
 
     await it('offers where a door leads in place of its copy, and every word still fits', async () => {
@@ -117,27 +128,25 @@ export default async () => {
     await it('shows a whole number of recent tiles at the floor, none sliced', async () => {
       const strip = report.parts.find((p) => p.name.trim() === 'recent tiles')
       expect(strip).toBeDefined()
-      // The "⌃" and its gap come off the strip's allocation; the rest is swatches.
-      const expandPx = 44 + 4
       const expected = wholeCount(
         Array.from({ length: RECENT_TILES_MAX }, () => RECENT_BUTTON_PX),
         RECENT_PITCH_PX - RECENT_BUTTON_PX,
-        (strip?.alloc ?? 0) - expandPx,
+        strip?.alloc ?? 0,
       )
       expect(report.recent.shown).toBe(expected)
-      expect(report.recent.shown).toBeGreaterThanOrEqual(6)
+      expect(report.recent.shown).toBeGreaterThanOrEqual(7)
       expect(report.recent.allWhole).toBe(true)
     })
 
     await it('measures both pills within a few px of the tables chrome-stages.ts reasons with', async () => {
       const pills = probe.probePillWidths()
       console.log(
-        `[phone-chrome] editing pill natural width per rung: ${CHROME_STAGES.map((s) => `${s} ${pills.editing[s]} (table ${STAGE_EDITING_PILL_PX[s]})`).join(' · ')} · context pill solo ${pills.contextSolo} (table ${CONTEXT_PILL_PX.solo})`,
+        `[phone-chrome] editing pill natural width per rung: ${CHROME_STAGES.map((s) => `${s} ${pills.editing[s]} (table ${STAGE_EDITING_PILL_PX[s]})`).join(' · ')} · context pill solo ${pills.contextSolo} (table ${CONTEXT_PILL_PX})`,
       )
       for (const stage of CHROME_STAGES) {
         expect(Math.abs(pills.editing[stage] - STAGE_EDITING_PILL_PX[stage])).toBeLessThanOrEqual(EXACT_PX)
       }
-      expect(Math.abs(pills.contextSolo - CONTEXT_PILL_PX.solo)).toBeLessThanOrEqual(EXACT_PX)
+      expect(Math.abs(pills.contextSolo - CONTEXT_PILL_PX)).toBeLessThanOrEqual(EXACT_PX)
     })
 
     await it('keeps a selected gate with a condition and a counter action within the floor', async () => {
@@ -222,15 +231,11 @@ export default async () => {
       expect(finger.noKeys).toBe(finger.entries.length)
     })
 
-    await it('has Play out of the way of a tip above the bar, on a phone only', async () => {
-      expect(probe.liftedPlay('phone', 60)).toStrictEqual([60, 0])
-      expect(probe.liftedPlay('wide', 60)).toStrictEqual([0, 0])
-    })
-
     await it('says how much of the map the bar at the top hides, and nothing where a door is asked for', async () => {
       const bar = probe.probePickBanner()
       expect(bar.round).toBeGreaterThan(44)
-      expect(bar.withNote).toBeGreaterThan(bar.round)
+      // The note is small enough for a second line in the same bar.
+      expect(bar.withNote).toBeGreaterThanOrEqual(bar.round)
       expect(bar.door).toBe(0)
       expect(bar.pills).toBeGreaterThan(44)
       expect(bar.pills).toBeLessThan(80)
