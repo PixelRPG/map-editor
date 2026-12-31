@@ -40,9 +40,15 @@ export const keepPictureTool: Tool = {
       name: { type: 'string', description: 'What people read: "Snowy fir".' },
       sheet: {
         type: 'string',
-        description: 'An own sheet to put it on, with pictures of this size. Without it there is one for all drawings.',
+        description:
+          'A sheet that is there, with pictures of this size. Without it a picture of one tile goes to the sheet of all ' +
+          'drawings, and a larger one gets a sheet of its own.',
       },
-      solid: { type: 'boolean', description: 'Whether nobody can walk through it.' },
+      solid: {
+        type: 'boolean',
+        description:
+          'Whether it is in the way, as a post or a wall. Of a tall picture only the lower tiles are; one walks behind the rest.',
+      },
     },
   },
 
@@ -75,11 +81,13 @@ async function keptAsSheet(bench: Workbench, paper: Paper, name: string, asked: 
   const { picture, look, says } =
     paper.kind === 'walk' ? walkSheetOf(paper) : paper.kind === 'ground' ? groundOf(paper, name) : tilesOf(paper, bench)
   const isFigure = look.kind === 'character'
+  // Who stands behind a tree is seen under its crown, so only the trunk is in the way.
+  const above = look.pieces?.[0]?.above ?? 0
   if (isFigure && isSolid)
     asked.refuse('solid', 'is for things on a map. Whether one walks through a person is said there')
   const sprites = isFigure
     ? look.sprites
-    : look.sprites.map((sprite) => ({ ...sprite, name, ...(isSolid ? { solid: true } : {}) }))
+    : look.sprites.map((sprite) => ({ ...sprite, name, ...(isSolid && sprite.row >= above ? { solid: true } : {}) }))
   const data: SpriteSetData = { version: '1.0.0', id: paper.name, name, ...look, sprites }
   const image = pngOf(textureOf(picture)) ?? cannotStore()
   const added = await bench.store.importSpriteSet({ data, sourcePath: '', image }, { isShown: true, quiet: true })
@@ -144,7 +152,10 @@ function tilesOf({ views }: Paper, bench: Workbench) {
     sprites: cellsOf(columns * rows, columns),
     pieces: [{ col: 0, row: 0, columns, rows, ...(above ? { above } : {}) }],
   }
-  const says = `It is painted as a whole, ${columns}x${rows} tiles; one walks behind the upper ${above} of its rows.`
+  const behind = above
+    ? ` Who goes behind it is hidden by its upper ${above === 1 ? 'row' : `${above} rows`} of tiles.`
+    : ''
+  const says = `One paints it on a map as a whole, ${columns}x${rows} tiles.${behind}`
   return { picture: pictureOf(drawing), look, says }
 }
 

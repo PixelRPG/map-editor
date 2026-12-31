@@ -16,7 +16,6 @@ function record(): GameSaveRecord {
     gold: 7,
     equipped: {},
     components: {},
-    wentOff: [],
   }
   out.players.bo = {
     mapId: null,
@@ -27,7 +26,6 @@ function record(): GameSaveRecord {
     gold: 1,
     equipped: {},
     components: {},
-    wentOff: [],
   }
   return out
 }

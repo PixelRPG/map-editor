@@ -1213,9 +1213,23 @@ export class Engine {
     return this.syncingSheets
   }
 
-  private redrawPictures(resource: GameProjectResource): void {
+  /** Somebody drew on a picture of a sheet: read its file again and draw everything with it anew. */
+  pictureChanged(spriteSetId: string): Promise<void> {
+    this.syncingSheets = (this.syncingSheets ?? Promise.resolve()).then(async () => {
+      const resource = this.gameProjectResource
+      const sheet = resource?.spriteSets.get(spriteSetId)
+      if (!resource || !sheet?.data || !(await sheet.takePictures(sheet.data))) return
+      if (resource === this.gameProjectResource) this.redrawPictures(resource, spriteSetId)
+    })
+    return this.syncingSheets
+  }
+
+  /** `of`: only this sheet looks different, and maps without it stay as they are. */
+  private redrawPictures(resource: GameProjectResource, of?: string): void {
     // Every map, not only the open one: a map builds its tiles once and keeps them.
     for (const map of resource.maps.values()) {
+      const sheets = map.mapData?.spriteSets
+      if (of !== undefined && sheets && !sheets.some(({ id }) => id === of)) continue
       for (const tileMap of map.tileMaps()) refreshAllTileGraphics(tileMap, map)
       // What a sheet says about its walls comes and goes with it.
       map.refreshAllTileSolids()

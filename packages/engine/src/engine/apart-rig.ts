@@ -36,6 +36,8 @@ export interface Apart {
   readonly tells?: string
   /** More things in the cave. */
   readonly things?: Field['things']
+  /** What there is in the room. */
+  readonly inRoom?: Field['things']
   readonly figures?: Field['figures']
   readonly tasks?: Field['tasks']
   /** Things of the game beside its own. */
@@ -53,6 +55,7 @@ export async function apart({
   slimeAt,
   tells,
   things = [],
+  inRoom,
   figures,
   tasks,
   items = [],
@@ -62,6 +65,7 @@ export async function apart({
   const everybody = [...others, ...here]
   const game = await play(everybody, {
     figures: { slime: SLIME, ...figures, ...Object.fromEntries(things.map((one) => [one.id, one.components])) },
+    things: inRoom,
     tasks,
     getsUp: false,
     canCarry,

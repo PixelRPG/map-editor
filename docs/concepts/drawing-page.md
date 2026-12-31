@@ -2,7 +2,7 @@
 
 > Status: active (2026-12-30), the first of several steps. Implementation:
 > `packages/gjs/src/widgets/picture/` (page, canvas),
-> `apps/maker-gjs/src/services/{draw-picture,own-drawings,unfinished-drawing}.ts` (the way into the game),
+> `apps/maker-gjs/src/services/{draw-picture,own-drawings,unfinished-drawing,draw-clothes}.ts` (the way into the game),
 > on top of `packages/drawing` (pictures, changes, places of a shape, tools, strokes, colours).
 
 Where a person draws a picture of the game, pixel by pixel. For a child who never used a paint program,
@@ -33,6 +33,8 @@ is one "Done" for all. Each has steps of its own to take back, so Undo never cha
 sight. `keep` gets one entry for each: `null` for one that is as it was at the beginning, an empty picture
 for one that was wiped. When none changed, it is not asked at all.
 
+The first to ask for several is the form of an item: clothes for a hero ([game systems](game-systems.md), "Drawing them").
+
 - **`below` lies faintly under a picture**, the figure a hat is for. It is there for the eye alone: no
   colour is picked from it, a fill does not stop at it, and it is never stored. In the small picture and in
   the game beside it one sees the two as they will be, one worn by the other.
@@ -58,6 +60,17 @@ row). So they are found together, and a map can be painted with them. The first 
 (`ProjectStore.importSpriteSet`), each other one is added behind the last (`sheets.addPictures`). Both are
 operations that exist, so a friend gets a drawing like any imported picture, and the file format knows
 nothing new. A picture is as large as a tile of the start map, 64 px at most.
+
+## Drawing on a picture that is there
+
+What is below the page for it is there, the page itself is not yet. `ProjectStore.pictures`
+(`picture-edits.ts`) is the one way in, for the page, for a friend's strokes and for a proposal of the
+assistant that somebody takes: `read(place)`, `change(place, change)`, `undo(place)`, `redo(place)`, with
+`{ spriteSetId, spriteId }` for a place. One change is one step with one Undo. It is in the file and with the
+friends at once, and Undo is still there when the page is opened again.
+
+`pixel-history.ts` in `packages/drawing` knows who drew which pixel. How two people at one picture come to the
+same one is in [Collaboration](collaboration-and-multiplayer.md#project-op-channel--project-level-edits-no-scene).
 
 ## Tools, colours, keys
 
@@ -121,9 +134,11 @@ small that each of its pixels is a decision.
 | Step | Status |
 |---|---|
 | A new picture of one tile for a thing or an item | **landed** |
-| Drawing on a picture that is there: a project op in single pixels, so two people keep both their pixels; Undo that lasts; where the picture is used | planned |
+| A project op in single pixels, so two people keep both their pixels; Undo that lasts as long as the game is open | **landed** |
+| The page on a picture that is there; where the picture is used | planned |
 | From a map: "everywhere" or "only here"; a tile shown three by three; pictures of several tiles | planned |
 | Line, box, circle; select and move; a pen's other end | planned |
+| Clothes for a figure, from the front, the side and the back | **landed** |
 | Figures: directions and steps, the step before shown pale, the walk plays beside it | planned |
 | Friends at one picture: their cursor and their strokes as they grow | planned |
 | The assistant proposes beside the picture, and nothing of a person's changes without their yes; earlier versions | planned |

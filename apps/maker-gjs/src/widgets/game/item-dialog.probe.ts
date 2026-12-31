@@ -271,6 +271,7 @@ export function dressingFigures() {
       { figure: 'granny', name: 'Granny', isHero: false },
     ],
     fitting: (figure) => (figure === 'owl' ? [] : [{ id: 'apron', name: 'Apron' }]),
+    canDraw: () => false,
   }
   let saved: ItemDraft['sheets'] = []
   const draft: ItemDraft = { ...EMPTY_ITEM_DRAFT, name: 'Apron', kind: 'gear', slot: 'body' }
@@ -308,6 +309,10 @@ export function dressingFigures() {
   if (!chooser || chooser === form.dialog) throw new Error('nothing to choose from')
   row(chooser, 'Apron').emit('activated')
   settle()
+  states.push(now())
+  all(group)
+    .find((w): w is Adw.ExpanderRow => w instanceof Adw.ExpanderRow)
+    ?.set_expanded(true)
   states.push(now())
   row(group, 'Granny').emit('activated')
   settle()

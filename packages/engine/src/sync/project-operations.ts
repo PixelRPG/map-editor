@@ -102,6 +102,7 @@ export const MAP_SPRITESETS_SET_KIND = '__project/map.spritesets.set'
 export const SPRITESET_ADD_CHUNK_KIND = '__project/spriteset.add.chunk'
 export const SPRITESET_UPDATE_KIND = '__project/spriteset.update'
 export const SPRITESET_REMOVE_KIND = '__project/spriteset.remove'
+export const SPRITESET_PIXELS_KIND = '__project/spriteset.pixels'
 export const MAP_CREATE_CHUNK_KIND = '__project/map.create.chunk'
 export const MAP_RENAME_KIND = '__project/map.rename'
 export const MAP_REMOVE_KIND = '__project/map.remove'
@@ -304,6 +305,8 @@ export interface SpriteSetAddPayload {
   /** The game had it before it was deleted: it goes back on the maps it was on. */
   isBack?: boolean
   marks?: FileMarks
+  /** Who drew what on its pictures, for the undos to come: see `ProjectSnapshot.drawn`. */
+  drawn?: unknown
 }
 
 /**
@@ -403,6 +406,26 @@ export interface SpriteSetRemoveOp {
   kind: typeof SPRITESET_REMOVE_KIND
   /** `sheetsSeen`: how many whole sheets of the receiver the sender had got. An older app does not say it. */
   payload: { spriteSetId: string; sheetsSeen?: number }
+  peerId: string
+  seq: number
+}
+
+/**
+ * Peer → peers: somebody drew on a picture of a sheet: the pixels of one edit,
+ * or with `isOn` alone that this edit is undone or done again. Only the pixels
+ * travel, so two people can draw on one picture in the same moment and both keep
+ * theirs. `edit` is the name of the edit and `turn` its place in the order all
+ * work out alone (`PixelHistory` in `@pixelrpg/drawing`), so nothing here has
+ * to be counted. `pixels` is what `packedChange` there makes; read it with
+ * `unpackedChange`, it comes from somebody else. Columns count from the middle
+ * of the picture, because a cell can get wider on both sides.
+ */
+export interface SpriteSetPixelsOp {
+  kind: typeof SPRITESET_PIXELS_KIND
+  payload: { spriteSetId: string; spriteId: number; edit: string } & (
+    | { turn: number; pixels: unknown; isOn?: undefined }
+    | { isOn: boolean; turn?: undefined; pixels?: undefined }
+  )
   peerId: string
   seq: number
 }
@@ -675,6 +698,7 @@ export type ProjectOp = (
   | SpriteSetAddChunkOp
   | SpriteSetUpdateOp
   | SpriteSetRemoveOp
+  | SpriteSetPixelsOp
 ) & {
   /**
    * How many project ops of the guest the host had taken in when it sent this
@@ -1673,6 +1697,15 @@ export function createSpriteSetRemoveOp(args: { peerId: string; seq: number; spr
     peerId: args.peerId,
     seq: args.seq,
   }
+}
+
+/** Build the envelope for one edit of a picture, or for its undo. */
+export function createSpriteSetPixelsOp({
+  peerId,
+  seq,
+  ...payload
+}: { peerId: string; seq: number } & SpriteSetPixelsOp['payload']): SpriteSetPixelsOp {
+  return { kind: SPRITESET_PIXELS_KIND, payload, peerId, seq }
 }
 
 /**

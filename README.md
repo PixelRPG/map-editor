@@ -45,7 +45,7 @@ The previous architecture (PR #5 and earlier) used a WebKit WebView with RPC bet
 | [`apps/game-browser`](apps/game-browser) | Browser-runtime template — seed for multi-platform game export |
 | [`apps/mcp-bridge`](apps/mcp-bridge) | Dev-only MCP↔D-Bus bridge for agent-driving the editor (`org.pixelrpg.maker.Control`) |
 | [`apps/signalling-server`](apps/signalling-server) | Stateless WebSocket relay for cross-network WebRTC signalling |
-| [`games/harvest`](games/harvest) | "Runaway Harvest": our own example game, on the start page, in the storybook and in the tests, with the five first steps; every picture drawn for PixelRPG (`scripts/draw-garden.py`, `scripts/draw-figures.py`) |
+| [`games/harvest`](games/harvest) | "Runaway Harvest": our own example game, on the start page, in the storybook and in the tests, with the five first steps; every picture drawn for PixelRPG |
 | [`games/blank-starter`](games/blank-starter) | Empty starter template ("New Project" opens it) |
 
 The maker stays GJS-only. Exported games target multiple platforms — Browser is the first export target (`apps/game-browser` is the runtime seed).

@@ -42,7 +42,7 @@ import {
 import { CollabLink, type CollabLinkOwner, LAST_EDITS_MS, type LinkSink } from './collab-link.ts'
 import { type ClosedMaps, MAX_WAITING_EDITS } from './collab-map-ops.ts'
 import { colourForPeer } from './collab-peer-colour.ts'
-import type { FileSink, LastGiver, ProjectOpContext, SharedRecord } from './project-store-broadcast.ts'
+import type { DrawnPictures, FileSink, LastGiver, ProjectOpContext, SharedRecord } from './project-store-broadcast.ts'
 import { RecentWords, textsOf } from './recent-words.ts'
 import { gameIdOf } from './game-id.ts'
 import { filesOf, folderOf } from './project-files.ts'
@@ -441,7 +441,23 @@ export class CollabSession implements CollabLinkOwner {
   /** What came with the copy beside its maps, by map, until the maps are open. */
   private readonly pasts = new Map<string, Pick<ProjectSnapshot['maps'][number], 'taken' | 'history'>>()
 
-  private rememberPast({ project, maps }: ProjectSnapshot): void {
+  private pictures: DrawnPictures | null = null
+  /** What came with the copy about its pictures, until the sheets are open. */
+  private drawnThere: unknown = null
+
+  /** Who drew what on the pictures of the open project. */
+  get drawn(): DrawnPictures | null {
+    return this.pictures
+  }
+  set drawn(pictures: DrawnPictures | null) {
+    this.pictures = pictures
+    if (!pictures || !this.drawnThere) return
+    pictures.takeOver(this.drawnThere)
+    this.drawnThere = null
+  }
+
+  private rememberPast({ project, maps, drawn }: ProjectSnapshot): void {
+    this.drawnThere = drawn ?? null
     for (const { path, taken, history } of maps) {
       const id = project.maps.find((map) => map.path === path)?.id
       if ((taken || history) && id !== undefined) this.pasts.set(id, { taken, history })
@@ -552,8 +568,12 @@ export class CollabSession implements CollabLinkOwner {
     const gameId = gameIdOf(folderOf(resource))
     const projectNextSeq = this.projectRecord?.shared(link.id) ?? 0
     const opWatermark = { peerId: this.peerId, nextSeq: link.sentEdits, projectNextSeq }
+    const game = await captureProjectSnapshot(resource, filesOf(resource))
+    // After the files: a stroke from between the two is then in here, and nobody misses it.
+    const drawn = this.pictures?.copy()
     return {
-      ...(await captureProjectSnapshot(resource, filesOf(resource))),
+      ...game,
+      ...(drawn ? { drawn } : {}),
       opWatermark,
       gameId,
       keepsWork: true,

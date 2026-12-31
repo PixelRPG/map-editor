@@ -69,8 +69,10 @@ export default async () => {
       const owl = ['Owl', 'There are no clothes of this size in the game yet.', false]
       expect(states).toStrictEqual([
         { says: 'Nobody sees this yet.', rows: [['Nia', 'Choose a picture', true], owl] },
-        { says: '', rows: [['Nia', '', true], owl, ['Granny', '', true]] },
-        { says: '', rows: [['Nia', '', true], owl, ['Granny', '', true]] },
+        // In the closed row nothing is made yet: a game may have a hundred figures.
+        { says: '', rows: [['Nia', '', false], owl] },
+        { says: '', rows: [['Nia', '', false], owl, ['Granny', '', true]] },
+        { says: '', rows: [['Nia', '', false], owl, ['Granny', '', false]] },
       ])
       expect(saved).toStrictEqual([{ figure: 'granny', spriteSetId: 'apron' }])
     })

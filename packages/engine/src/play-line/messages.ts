@@ -147,7 +147,7 @@ export interface Place {
   /** How much longer a hero sits out while others play on; 0 = they do not. */
   readonly restMs: number
   /** What a hero has over the head; `null` = nothing. The place of that thing is where it was lifted, until it stands again. */
-  readonly carries: { readonly key: number; readonly isInReach: boolean } | null
+  readonly carries: { readonly key: number; readonly isInReach: boolean; readonly canBeThrown: boolean } | null
 }
 
 /** Where everybody is who ever moved: the newest counts and the others are worth nothing any more. */
@@ -435,8 +435,8 @@ export function packPlace(place: Place): PackedPlace {
     hearts?.maxHp ?? 0,
     Math.ceil(blinkMs),
     Math.ceil(restMs),
-    // Counted from one, and below zero where there is no room to put it down.
-    carries ? (carries.key + 1) * (carries.isInReach ? 1 : -1) : 0,
+    // Two numbers for each thing, from two on: without and with room to throw it. Below zero there is none to put it down.
+    carries ? (carries.key * 2 + (carries.canBeThrown ? 3 : 2)) * (carries.isInReach ? 1 : -1) : 0,
   ]
   while (packed.length > 3 && packed[packed.length - 1] === 0) packed.pop()
   return packed
@@ -464,8 +464,14 @@ export function placeIn(value: unknown): Place | null {
     hearts: hp === 0 ? null : { hp: hp - 1, maxHp },
     blinkMs: Math.max(0, blinkMs),
     restMs: Math.max(0, restMs),
-    carries: over === 0 ? null : { key: Math.abs(over) - 1, isInReach: over > 0 },
+    carries: carriesIn(over),
   }
+}
+
+function carriesIn(over: number): Place['carries'] {
+  const number = Math.abs(over)
+  if (number < 2) return null
+  return { key: Math.floor(number / 2) - 1, isInReach: over > 0, canBeThrown: number % 2 === 1 }
 }
 
 /** `places` as they are sent. */

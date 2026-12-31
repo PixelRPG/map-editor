@@ -102,6 +102,19 @@ export default async () => {
         )
       })
 
+      await it('take the size of a new picture from its rows, if those fill whole tiles', async () => {
+        const bench = await benchAt(harvestCopy())
+        const post = Array<string>(32).fill('.....ooo ooo.....')
+        const draw = (paper: string, rows: readonly string[]) =>
+          textOf(bench, 'draw', { paper, colours: COLOURS, rows })
+        expect(await draw('post', post)).toContain('post, 16x32')
+        expect(await draw('short', post.with(3, '.....ooo ooo....'))).toContain(
+          'Row 3 has 15 letters, not 16 (1 too few)',
+        )
+        expect(await draw('tall', [...FACE, FACE[0]])).toContain('17 rows, not 16')
+        expect(await draw('none', [])).toContain('at least one row')
+      })
+
       await it('tell only the hints the last step brought', async () => {
         const bench = await benchAt(harvestCopy())
         await callTool(bench, 'draw', { paper: 'one', colours: COLOURS, rows: FACE })
@@ -128,6 +141,29 @@ export default async () => {
         expect(text.includes('a is hard to see on what lies underneath: row 8, column 5')).toBe(true)
         // Its own side lies below each view: the eye of the left one is at the edge.
         expect(text.includes(' 5| ...,,,,, ,,,,,...   ...oyggg ggggo...')).toBe(true)
+      })
+
+      await it('say where the game sees head, hand and feet of a figure, also of one underneath', async () => {
+        const bench = await benchAt(harvestCopy())
+        const text = await textOf(bench, 'draw', FIGURE)
+        const lines = text.split('\n').filter((line) => line.startsWith('As a figure'))
+        expect(lines).toStrictEqual([
+          'As a figure: head from row 1, column 3-12; hand at row 12, column 3; feet on row 15.',
+          'As a figure: head from row 1, column 3-12; hand at row 12, column 12, behind the body; feet on row 15.',
+          'As a figure: head from row 1, column 3-12; hand at row 12, column 3; feet on row 15.',
+        ])
+        const hat = await textOf(bench, 'draw', {
+          paper: 'hat',
+          under: 'box',
+          colours: COLOURS,
+          views: { up: { dots: { w: 'row 1 column 5-9' } } },
+        })
+        expect(
+          hat.includes('As a figure underneath: head from row 1, column 3-12; hand at row 12, column 12, behind'),
+        ).toBe(true)
+        expect(
+          (await textOf(bench, 'draw', { paper: 'cup', colours: COLOURS, rows: FACE })).includes('As a figure'),
+        ).toBe(false)
       })
 
       await it('store nothing of a step that is refused', async () => {
@@ -212,7 +248,11 @@ export default async () => {
         const again = await benchAt(folder)
         const { pieces = [], sprites = [] } = (await again.sheet('fir'))?.data ?? {}
         expect(pieces.map(({ columns, rows }) => [columns, rows])).toStrictEqual([[2, 3]])
-        expect(sprites.every(({ name, solid }) => name === 'Fir' && solid)).toBe(true)
+        expect(sprites.every(({ name }) => name === 'Fir')).toBe(true)
+        // One walks behind its crown, and into its trunk.
+        expect(sprites.map(({ row, solid }) => [row, solid ?? false])).toStrictEqual(
+          sprites.map(({ row }) => [row, row >= (pieces?.[0].above ?? 0)]),
+        )
         expect((await textOf(again, 'look_at_pictures', { pictures: ['fir#0'] })).includes('fir#0, 32x48')).toBe(true)
       })
 

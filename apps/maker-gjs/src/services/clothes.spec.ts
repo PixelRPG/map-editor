@@ -3,7 +3,7 @@
 import type { EntityDefinition, SpriteSetData } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
-import { wardrobeOf, wearerLines, wornBy } from './clothes.ts'
+import { type Wardrobe, wardrobeOf, wearerLines, wornBy } from './clothes.ts'
 
 const person = (id: string, name: string, spriteSetId: string): EntityDefinition => ({
   id,
@@ -73,7 +73,29 @@ export default async () => {
 
       const worn = wearerLines(wardrobe, [{ figure: 'child', spriteSetId: 'apron' }])
       expect(worn.own.map(({ spriteSetId }) => spriteSetId)).toStrictEqual(['apron', null])
+      const onlyThat: Wardrobe = { ...wardrobe, fitting: () => [{ id: 'apron', name: 'Apron' }] }
+      const [nia, ada] = wearerLines(onlyThat, [{ figure: 'child', spriteSetId: 'apron' }]).own
+      expect([nia.canChoose, ada.canChoose]).toStrictEqual([false, true])
       expect(worn.alsoFor).toStrictEqual([{ figure: 'granny', name: 'Granny', isHero: false, spriteSetId: 'apron' }])
+    })
+
+    await it('lets one draw for a figure, and go on with clothes that only stand', async () => {
+      const frame = { spriteId: 0, duration: 100 }
+      const [, { data }] = sheet('apron', 'clothes')
+      const moving = (id: string, role: string, frames: (typeof frame)[]) =>
+        [id, { data: { ...data, characterAnimations: [{ id: role, frames }] } as SpriteSetData }] as const
+      const more = [
+        sheet('large', 'character', 96),
+        moving('still', 'idle-down', [frame]),
+        moving('walking', 'walk-down', [frame]),
+        moving('breathing', 'idle-down', [frame, frame]),
+      ]
+      const { canDraw } = wardrobeOf({ ...game, spriteSets: new Map([...game.spriteSets, ...more]) })
+      const can = [canDraw('child', null), canDraw('child', 'still'), canDraw('tall', null)]
+      expect(can).toStrictEqual([true, true, true])
+      // Steps somebody drew elsewhere would be lost, and there is nobody to draw for.
+      const cannot = [canDraw('child', 'walking'), canDraw('child', 'breathing'), canDraw('large', null)]
+      expect([...cannot, canDraw('gone', null)]).toStrictEqual([false, false, false, false])
     })
 
     await it('shows somebody else among them once they wear it', async () => {

@@ -19,6 +19,8 @@ import {
   withRulers,
 } from '@pixelrpg/drawing'
 
+import { type Facing, pointsOf } from '@pixelrpg/engine'
+
 import type { NamedPicture } from './picture-names.ts'
 import type { Pictures } from './tool.ts'
 
@@ -49,6 +51,7 @@ export function inWords(views: readonly Seen[], hero: Drawing | null): string {
       withRulers(drawing, under),
       ...(isOneLegend ? [] : [legendWords([view])]),
       ...sizeWords(drawing, hero),
+      ...pointWords(view),
       ...hintWords(view),
     ].join('\n')
   })
@@ -102,12 +105,38 @@ const shortly = ({ name, drawing }: Seen) =>
   [`${name}: ${boxWords(drawing) ?? 'empty'}`, ...remarksOn(drawing).map(({ text }) => `  ${text}`)].join('\n')
 
 export function hintsOf(remarks: readonly Remark[]): string[] {
-  return remarks.length > 0 ? [`Maybe look again: ${remarks.map(({ text }) => text).join(' ')}`] : []
+  return remarks.length > 0
+    ? [`Maybe look again, if it is not meant so: ${remarks.map(({ text }) => text).join(' ')}`]
+    : []
 }
 
 function sizeWords(drawing: Drawing, hero: Drawing | null): string[] {
   const [own, of] = [boxWords(drawing), hero && boxWords(hero)]
-  return own && of ? [`It is ${own}; the hero is ${of}.`] : []
+  return own && of ? [`What is drawn is ${own}. To compare, the hero of the game: ${of}.`] : []
+}
+
+/** `down` of a figure, or `down-1` of its walk. */
+const WAY = /(?:^|\/)(up|down|left|right)(?:-\d)?$/
+
+/**
+ * Where the engine sees head, hand and feet of a figure, for a sword and a hat
+ * go there. It asks the picture each time, so whoever finds the hand in a wrong
+ * place draws the arm more clearly.
+ */
+function pointWords({ name, drawing, under }: Seen): string[] {
+  const facing = WAY.exec(name)?.[1] as Facing | undefined
+  if (!facing) return []
+  const { data, width, height } = pictureOf(under ?? drawing)
+  const points = pointsOf({ words: new Uint32Array(data.buffer), width }, { x: 0, y: 0, width, height }, facing)
+  if (!points) return []
+  const { head, hand, feet, headWidth, isHandBehind } = points
+  const [from, to] = [head.x - headWidth / 2, head.x + headWidth / 2 - 1]
+  // The points lie on the edges between pixels; a hand on the right ends where the next pixel begins.
+  const column = facing === 'up' || facing === 'right' ? hand.x - 1 : hand.x
+  return [
+    `As a figure${under ? ' underneath' : ''}: head from row ${head.y}, column ${from}-${to}; ` +
+      `hand at row ${Math.floor(hand.y)}, column ${column}${isHandBehind ? ', behind the body' : ''}; feet on row ${feet.y - 1}.`,
+  ]
 }
 
 /** How much of the picture is used. */
@@ -125,8 +154,9 @@ export function contrastWords(drawing: Drawing, ground: Drawing): string {
     return letters.reduce((sum, letter) => sum + lightnessOf(of.colours[letter]), 0) / Math.max(1, letters.length)
   }
   const by = Math.round(lightness(drawing) - lightness(ground))
-  if (Math.abs(by) < 15) return `It is about as light as the ground (${by}), so only colour and outline tell it apart.`
-  return `It is ${by > 0 ? 'lighter' : 'darker'} than the ground by ${Math.abs(by)} of 255.`
+  if (Math.abs(by) < 15)
+    return `On the ground of the game it is hard to see: about as light (${by} of 255), so only colour and outline tell it apart.`
+  return `On the ground of the game it is easy to see: ${by > 0 ? 'lighter' : 'darker'} by ${Math.abs(by)} of 255.`
 }
 
 /** So many pixels the body of a figure goes up and down or aside from one step to the next. */

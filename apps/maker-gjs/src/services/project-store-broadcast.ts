@@ -101,6 +101,12 @@ export type Afterwards = (run: () => void) => void
 
 export type LastGiver = (send: (build: (ctx: ProjectOpContext) => ProjectOp) => void) => (op: FileWantedOp) => void
 
+/** What `PictureEdits` gives to somebody who joins, and takes over from there. */
+export interface DrawnPictures {
+  copy(): unknown
+  takeOver(copy: unknown): void
+}
+
 export interface ProjectSyncSession {
   /** The game came from the other side, so files it names may still be missing here. */
   readonly isGuest?: boolean
@@ -121,6 +127,8 @@ export interface ProjectSyncSession {
   onSkinPictureReceived: FileSink<SkinPicturePayload> | null
   /** Where edits of a map go that no engine shows. */
   closedMaps?: ClosedMaps | null
+  /** Who drew what on the pictures of the sheets: a guest gets it with the copy of the game. */
+  drawn?: DrawnPictures | null
   /** Everything of the host below this number is in the copy of the game a guest opened. */
   readonly recordStart?: number
   /** The project record, to compare it with the other side's. */
@@ -166,6 +174,7 @@ export interface ProjectOpSinks {
   skinPicture: FileSink<SkinPicturePayload>
   closedMaps?: ClosedMaps
   projectRecord?: SharedRecord
+  drawn?: DrawnPictures
   isWritingOver?: () => boolean
   mapWrittenOver?: (mapId: string, command: Command) => void
   mapEditLost?: (lost: LostEdit) => void
@@ -179,6 +188,8 @@ export interface ProjectOpSinks {
  * applier is ready for them.
  */
 export function bindProjectSinks(session: ProjectSyncSession, sinks: ProjectOpSinks | null): void {
+  // First: what waited can be an undo of a stroke in there.
+  session.drawn = sinks?.drawn ?? null
   session.onSkinPictureReceived = sinks?.skinPicture ?? null
   session.onSpriteSetAddReceived = sinks?.spriteSetAdd ?? null
   session.onProjectOpReceived = sinks?.projectOp ?? null
@@ -366,9 +377,15 @@ export function broadcastSpriteSetAdd(
   session: ProjectSyncSession | null,
   data: SpriteSetData,
   imageBase64: string,
-  { isBack = false, marks }: Pick<SpriteSetAddPayload, 'isBack' | 'marks'> = {},
+  { isBack = false, marks, drawn }: Pick<SpriteSetAddPayload, 'isBack' | 'marks' | 'drawn'> = {},
 ): void {
-  session?.sendSpriteSetAdd({ data, imageBase64, ...(isBack && { isBack }), ...(marks && { marks }) })
+  session?.sendSpriteSetAdd({
+    data,
+    imageBase64,
+    ...(isBack && { isBack }),
+    ...(marks && { marks }),
+    ...(drawn ? { drawn } : {}),
+  })
 }
 
 /** Broadcast a sheet's descriptor and the one `before`, so peers keep their own changes; they have all pictures but the new ones. */

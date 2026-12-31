@@ -23,7 +23,7 @@ export default async () => {
 
     await it('lights a body from the upper left and outlines it, as in the pictures of our games', async () => {
       const body = withBody(clearDrawing({ width: 9, height: 9 }), placesOf('oval row 0-8 column 0-8'), LEAF)
-      // What `solid` of `scripts/draw-garden.py` draws for the same circle.
+      // The same pixels the pictures of `games/harvest` were drawn with.
       expect(shadesOf(body)).toStrictEqual([
         '...ooo...',
         '.oollloo.',

@@ -36,7 +36,7 @@ const hurt: Place = {
   hearts: { hp: 0, maxHp: 4 },
   blinkMs: 120,
   restMs: 6400,
-  carries: { key: 0, isInReach: false },
+  carries: { key: 0, isInReach: false, canBeThrown: false },
 }
 const still: Place = {
   key: 0,
