@@ -183,7 +183,22 @@ export default async () => {
         },
         LIMIT,
       )
+
+      await it(
+        'draws on a tile of a map there alone, among what is really around it',
+        async () => {
+          expect(await probe.drawOnTile()).toStrictEqual({
+            there: [96, 96],
+            sideBySide: [96, 96],
+            isLeftAlone: true,
+            isAlone: true,
+            isGrassKept: true,
+            isCopy: true,
+          })
+        },
+        LIMIT,
+      )
     },
-    11 * LIMIT,
+    12 * LIMIT,
   )
 }

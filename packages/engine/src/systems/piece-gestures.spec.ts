@@ -144,6 +144,10 @@ async function openMap(tool: EditorTool, change: (map: MapData) => void = () => 
     EngineEvent.PLACEMENT_CONTEXT_REQUESTED,
     ({ placementId, held }) => void heard.push(`${held ? 'held ' : ''}menu ${placementId}`),
   )
+  const ground: string[] = []
+  events.on(EngineEvent.GROUND_CONTEXT_REQUESTED, ({ layerId, coords, spriteId }) => {
+    ground.push(`${layerId} ${coords.x},${coords.y}: ${spriteId}`)
+  })
   events.on(EngineEvent.PIECE_TAKEN, ({ stamp, things, atLimit }) => {
     heard.push(stamp ? `${stamp.columns}x${stamp.rows}` : 'nothing', `${things} things`)
     if (atLimit) heard.push('at the limit')
@@ -227,6 +231,7 @@ async function openMap(tool: EditorTool, change: (map: MapData) => void = () => 
     },
     ring: () => entities.find(({ name }) => name === 'map-cursor') as Actor,
     heard,
+    ground,
     press,
     hold,
     move,
@@ -296,6 +301,66 @@ export default async () => {
       expect(right('walls').sort()).toStrictEqual(['4,0:3', '4,1:3'])
       expect(t.tiles('walls').length).toBe(3)
       expect(t.sent()).toBe(1)
+    })
+  })
+
+  await describe('the menu of what lies on the ground', async () => {
+    const rightClick = (t: Awaited<ReturnType<typeof openMap>>, x: number, y: number) => {
+      t.press('right', x, y)
+      t.lift('right', x, y)
+    }
+
+    await it('is about the picture one sees on top, and there is none where nothing lies or a thing stands', async () => {
+      const t = await openMap('pencil', ({ layers }) => {
+        // The lower one of the two comes last in the list.
+        layers.reverse()
+      })
+      for (const [x, y] of [
+        [1, 1],
+        [2, 1],
+        [6, 3],
+        [4, 1],
+      ])
+        rightClick(t, x, y)
+      expect(t.ground).toStrictEqual(['walls 1,1: 3', 'grass 2,1: 2'])
+      expect(t.heard).toStrictEqual(['menu sign'])
+      expect(t.sent()).toBe(0)
+    })
+
+    await it('says nothing about a layer that is locked, and nothing about what lies below it', async () => {
+      const t = await openMap('select', ({ layers }) => {
+        layers[1].locked = true
+      })
+      rightClick(t, 1, 1)
+      rightClick(t, 2, 1)
+      expect(t.ground).toStrictEqual(['grass 2,1: 2'])
+    })
+
+    await it('comes by the menu key', async () => {
+      const t = await openMap('pencil')
+      t.goTo(2, 1)
+      t.key({ kind: 'menu' })
+      expect(t.ground).toStrictEqual(['grass 2,1: 2'])
+    })
+
+    await it('comes when a finger that held the cell lifts, and not when it went on to frame a piece', async () => {
+      const t = await openMap('select')
+      t.hold(2, 1)
+      expect(t.ground).toStrictEqual([])
+      t.lift('finger', 2, 1)
+      expect(t.ground).toStrictEqual(['grass 2,1: 2'])
+      t.hold(1, 1)
+      t.move('finger', 2, 1)
+      t.lift('finger', 2, 1)
+      expect(t.ground.length).toBe(1)
+      expect(t.heard).toStrictEqual(['2x1', '0 things'])
+    })
+
+    await it('stays away with a tool in the hand that a held finger takes the tile for', async () => {
+      const t = await openMap('pencil')
+      t.hold(2, 1)
+      t.lift('finger', 2, 1)
+      expect([t.ground, t.heard]).toStrictEqual([[], ['tile 2']])
     })
   })
 

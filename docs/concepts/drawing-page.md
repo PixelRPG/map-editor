@@ -2,7 +2,7 @@
 
 > Status: active (2026-12-31), the first of several steps. Implementation:
 > `packages/gjs/src/widgets/picture/` (page, canvas),
-> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,drawing-around,own-drawings,unfinished-drawing,draw-clothes}.ts`
+> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,own-drawings,unfinished-drawing,draw-clothes}.ts`
 > (the way into the game),
 > on top of `packages/drawing` (pictures, changes, places of a shape, tools, strokes, colours).
 
@@ -76,11 +76,24 @@ one the thing has now, and on the page of a tile in the Library (`ComponentRefOp
 - **Whoever comes from one of several that show it is asked first**: "Everywhere" or "Only here", two little maps to
   tap (`where-dialog.ts`). "Only here" puts a copy behind the others on the same sheet, with its walls and words
   (`copyPicture`), and gives it to that one thing or item. From the sheet in the Library nobody is asked, for there
-  the picture itself is meant. A cell of the ground is not asked about yet.
+  the picture itself is meant.
 - **What was there when the page was opened lies faintly below**, so one sees what one rubbed out. The game beside it
   shows only what is really there.
 - **A friend who draws on it as well** is seen while one draws. The stroke in the hand stays on top (`StrokesInGame`
   in `packages/drawing`).
+
+**From a map**, a right click on the ground opens a menu with "Draw on this picture" (`GROUND_CONTEXT_REQUESTED`,
+`draw-on-ground.ts`). So does the menu key, and a finger that holds a cell with Select and lifts there; with a
+painting tool in the hand such a finger takes the tile, as ever. It is about the picture one sees on top, on
+whatever layer. A locked layer has no such menu, nor has a cell with a thing on it, whose own form has the pencil.
+
+- **"Only here" is one step of the map**: the copy goes to the sheet, and the cell shows it instead, with its wall and
+  over the same ground (`ground-cell.ts`). The strokes on it have an Undo each on the page, laying it has one on the
+  map. A cell that something else was painted on meanwhile is left alone.
+- An animated tile stands still there from then on: its animation would go on showing the pictures it always had. And a
+  ground brush does not know the copy, so one that is painted along the place lays its own piece again.
+- A map numbers the tiles of all its sheets in one row, and a sheet that grows may meet the next one:
+  [Collaboration](collaboration-and-multiplayer.md) says how each keeps its number (`tileNumbers`).
 
 **Clothes** are drawn on in the same way, from the front, the side and the back at once (`draw-clothes.ts`,
 [game systems](game-systems.md), "Drawing them").
@@ -120,7 +133,9 @@ same one is in [Collaboration](collaboration-and-multiplayer.md#project-op-chann
   others; where a game has few of a kind, usual ones fill the ramp. Any other colour can be chosen, and
   brings a ramp of its own.
 - **Beside the picture stands how it looks in the game**: in its real size next to the hero, on the
-  game's own ground (`in-game-view.ts`).
+  game's own ground (`in-game-view.ts`). A tile of ground, one that nothing shines through, lies three by three beside
+  and below itself instead, so one sees whether its edges fit. And a picture for one place of a map stands in that place, with what
+  is really around it.
 - **Fingers**: one draws; two move and zoom (`attachPinchZoom`, shared with the map) and take back what
   the first had drawn meanwhile; a tap of two undoes, of three redoes, as on a map. The canvas claims the
   drag, or a phone would pull the dialog down.
@@ -167,7 +182,8 @@ small that each of its pixels is a decision.
 | A new picture of one tile for a thing or an item | **landed** |
 | A project op in single pixels, so two people keep both their pixels; Undo that lasts as long as the game is open | **landed** |
 | The page on a picture that is there; where the picture is used | **landed** |
-| From a map: "everywhere" or "only here"; a tile shown three by three; pictures of several tiles | planned |
+| From a map: "everywhere" or "only here"; a tile shown three by three | **landed** |
+| Pictures of several tiles | planned |
 | Line, box, circle; select and move; a pen's other end | planned |
 | Clothes for a figure, from the front, the side and the back | **landed** |
 | Figures: directions and steps, the step before shown pale, the walk plays beside it | planned |

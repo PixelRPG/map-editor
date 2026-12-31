@@ -53,6 +53,7 @@ import { areObjectsVisible } from '../services/editor-view.ts'
 import { isLayerVisible } from '../services/layer-visibility.ts'
 import { takePiece, type TilePoint } from '../services/map-piece.ts'
 import { pickTopmostPlacementAt } from '../services/placement-picking.ts'
+import { picturesAt } from '../services/tile-surface.ts'
 import { handleAt } from '../services/edge-handles.ts'
 import { worldUnder } from '../services/play-camera.ts'
 import { pieceInHand } from '../services/tall-piece.ts'
@@ -113,6 +114,9 @@ export class TileEditorSystem extends System {
   /** What {@link EngineEvent.PLACEMENT_GRIP_CHANGED} said last. */
   private grip: PlacementGrip = 'none'
 
+  /** The cell a finger holds with a tool that lays nothing: its menu comes when the finger lifts there. */
+  private heldGround: TilePoint | null = null
+
   /** Where the mouse is on the canvas; `null` before it was there, and for a finger, which rests nowhere. */
   private pointerAt: Vector | null = null
   /** Where the pointer moved to last, also after the keys took over. */
@@ -149,8 +153,15 @@ export class TileEditorSystem extends System {
     // negotiation with `Gtk.GestureDrag`.
     this.subscriptions.add(
       this.events.on(EngineEvent.POINTER_TAP, ({ screenPos }) => {
-        // The hold that began a frame has picked its tile already.
-        if (this.frame.drop() || !this.isEditingLive()) return
+        const held = this.heldGround
+        this.heldGround = null
+        const isLive = this.isEditingLive()
+        // The hold that began a frame has picked its tile already, or shows its menu now that the finger is off it.
+        if (this.frame.drop()) {
+          if (held && isLive) this.openGroundMenu(held, screenPos)
+          return
+        }
+        if (!isLive) return
         const hit = this.tileUnder(screenPos)
         if (hit) this.applyClick(hit)
       }),
@@ -161,6 +172,7 @@ export class TileEditorSystem extends System {
         const hit = this.tileUnder(screenPos)
         const thing = hit && this.seenThingAt(hit.coords)
         if (thing) this.openThingMenu(thing, hit.coords, screenPos, false)
+        else if (hit) this.openGroundMenu(hit.coords, screenPos)
       }),
     )
 
@@ -170,6 +182,7 @@ export class TileEditorSystem extends System {
     // previous gesture would freeze the camera for good.
     this.subscriptions.add(
       this.events.on(EngineEvent.POINTER_DRAG_START, ({ screenPos, source }) => {
+        this.heldGround = null
         const intent = this.currentDragIntent(source, screenPos)
         this.setDragIntent(intent)
         if (intent === 'stroke') this.beginStroke(screenPos)
@@ -247,7 +260,9 @@ export class TileEditorSystem extends System {
       this.events.on(EngineEvent.POINTER_LONG_PRESS, ({ screenPos }) => {
         if (!this.isEditingLive() || isTapSpokenFor(this.scene)) return
         const hit = this.tileUnder(screenPos)
-        if (hit && this.applyLongPress(hit, screenPos)) this.frame.begin(hit.coords)
+        if (!hit || !this.applyLongPress(hit, screenPos)) return
+        this.frame.begin(hit.coords)
+        if (!LONG_PRESS_PICK_TOOLS.includes(this.tool)) this.heldGround = hit.coords
       }),
     )
 
@@ -501,14 +516,27 @@ export class TileEditorSystem extends System {
     return false
   }
 
-  /** The menu of the thing under the tile cursor, below its tile. */
+  /** The menu of the thing under the tile cursor, or of the ground, below its tile. */
   private openMenuByKey(at: TilePoint): void {
     const scene = this.scene as MapScene | undefined
     const map = scene?.mapResource?.mapData
+    if (!map || !this.engine) return
     const thing = this.seenThingAt(at)
-    if (!thing || !map || !this.engine) return
     const foot = vec((at.x + 0.5) * map.tileWidth, (at.y + 1) * map.tileHeight)
-    this.openThingMenu(thing, at, this.engine.screen.worldToScreenCoordinates(foot), false)
+    const screenPos = this.engine.screen.worldToScreenCoordinates(foot)
+    if (thing) this.openThingMenu(thing, at, screenPos, false)
+    else this.openGroundMenu(at, screenPos)
+  }
+
+  /** Ask the host for the menu of what lies on the ground at `coords`; nothing where nobody sees a picture. */
+  private openGroundMenu(coords: TilePoint, { x, y }: TilePoint): void {
+    const mapResource = this.scene?.mapResource
+    if (!mapResource || this.zones.active) return
+    const [top] = picturesAt(mapResource, coords.x, coords.y)
+    if (!top || this.isLayerLocked(top.layerId)) return
+    const { layerId, spriteSetId, spriteId } = top
+    const screenPos = { x, y }
+    this.events.emit(EngineEvent.GROUND_CONTEXT_REQUESTED, { layerId, coords, spriteSetId, spriteId, screenPos })
   }
 
   /** Select the thing and ask the host for its menu. */

@@ -59,10 +59,14 @@ export function drawingOf(picture: Picture, colours: Colours = {}): Drawing {
 }
 
 /** Whether nothing is drawn at all. */
-export function isClear(picture: Picture): boolean {
-  const { width, height } = picture
+export const isClear = (picture: Picture): boolean => everyPixel(picture, (alpha) => alpha === 0)
+
+/** Whether nothing shines through anywhere, as with a tile of ground. */
+export const isFull = (picture: Picture): boolean => everyPixel(picture, (alpha) => alpha === 255)
+
+function everyPixel({ data, width, height, stride = width * 4 }: Picture, fits: (alpha: number) => boolean): boolean {
   for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) if (colourAt(picture, x, y) !== null) return false
+    for (let x = 0; x < width; x++) if (!fits(data[y * stride + x * 4 + 3])) return false
   }
   return true
 }

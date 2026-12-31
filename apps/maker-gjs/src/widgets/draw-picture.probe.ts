@@ -7,9 +7,12 @@ import { createSpriteSetPixelsOp, type GameProjectData, type SpriteSetData } fro
 import { until } from '@pixelrpg/engine/until'
 import { PicturePage } from '@pixelrpg/gjs'
 
+import { drawOnGround } from '../services/draw-on-ground.ts'
 import { canDrawOn } from '../services/draw-on-picture.ts'
 import { drawPicture } from '../services/draw-picture.ts'
+import type { GroundCell } from '../services/ground-cell.ts'
 import type { ItemDraft, ItemForm } from '../services/items-edit.ts'
+import type { PictureRef } from '../services/sheet-users.ts'
 import { openGame, settle } from './every-page.probe.ts'
 
 export { hasDisplay } from './display.probe.ts'
@@ -530,3 +533,65 @@ export async function drawWhere() {
   game.close()
   return report
 }
+
+/** Draw on a tile of a map: from its menu, there alone. A meadow lies side by side with itself, one place among what is really around it. */
+export async function drawOnTile() {
+  const game = await openGame({ width: 360, height: 640 }, undefined, false)
+  const { window, parts } = game
+  game.act('mode', 'map')
+  settle()
+  const store = parts._projectStore
+  const map = store.mapDatas().find(({ id }) => id === 'village')
+  if (!map) throw new Error('the harvest has no village')
+  const layerId = map.layers[0].id
+  // The corner of a path: a hole in it, with grass below.
+  const corner = { layerId, tileX: 5, tileY: 10 }
+  const lies = () => picturesOn(map.layers[0].sprites ?? [], corner)
+  const visible = () => window.get_visible_dialog() as Adw.Dialog
+  const [below, picture] = lies()
+  const view = parts._scene_editor_view as unknown as Gtk.Widget
+  const pageAfter = async (cell: GroundCell, ref: PictureRef, words: string) => {
+    void drawOnGround(store, view, { mapId: map.id, cell, picture: ref })
+    await until(() => visible() instanceof Adw.AlertDialog)
+    settle()
+    find(visible(), isButtonWith(words))?.emit('clicked')
+    // The question is gone a moment before the page is there.
+    await until(() => visible() !== null && find(visible(), isPage) !== null)
+    settle()
+    return find(visible(), isPage) as PicturePage
+  }
+  const sizeInGame = (page: PicturePage) => [page._in_game.get_width(), page._in_game.get_height()]
+  const leave = async (page: PicturePage) => {
+    press(page, 'done')
+    await until(() => !visible())
+  }
+
+  const alone = await pageAfter(corner, picture, 'Only here')
+  const there = sizeInGame(alone)
+  draw(alone, [8, 8])
+  await leave(alone)
+  const now = lies()
+  const isAlone = picturesOn(map.layers[0].sprites ?? [], { ...corner, tileX: 6 }).at(-1)?.spriteId !== now[1].spriteId
+
+  const meadow = await pageAfter({ ...corner, tileX: 0, tileY: 0 }, below, 'Everywhere')
+  const sideBySide = sizeInGame(meadow)
+  await leave(meadow)
+
+  // Something else lies there by now: nobody is asked, and no page opens.
+  await drawOnGround(store, view, { mapId: map.id, cell: corner, picture })
+  const isLeftAlone = !visible()
+  game.close()
+  return {
+    there,
+    sideBySide,
+    isLeftAlone,
+    isAlone,
+    isGrassKept: JSON.stringify(now[0]) === JSON.stringify(below),
+    isCopy: now[1].spriteSetId === picture.spriteSetId && now[1].spriteId !== picture.spriteId,
+  }
+}
+
+const picturesOn = (sprites: readonly (PictureRef & { x: number; y: number })[], { tileX, tileY }: GroundCell) =>
+  sprites
+    .filter(({ x, y }) => x === tileX && y === tileY)
+    .map(({ spriteSetId, spriteId }) => ({ spriteSetId, spriteId }))

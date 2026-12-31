@@ -53,6 +53,7 @@ export const REACH = {
   [EngineEvent.MAP_EDGE_DRAGGED]: 'map',
   [EngineEvent.PLACEMENT_SELECTED]: 'map',
   [EngineEvent.PLACEMENT_CONTEXT_REQUESTED]: 'map',
+  [EngineEvent.GROUND_CONTEXT_REQUESTED]: 'map',
   [EngineEvent.PLACEMENT_MOVE_REQUESTED]: 'map',
   [EngineEvent.PLACEMENT_PUT_BACK_REQUESTED]: 'map',
   [EngineEvent.PLACEMENT_GRIP_CHANGED]: 'map',

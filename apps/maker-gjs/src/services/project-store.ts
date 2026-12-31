@@ -148,6 +148,7 @@ import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
 import { asPng } from './png-file.ts'
 import type { ComponentRefOptions, NewItemLook, ShopChoice } from '@pixelrpg/gjs'
+import { type GroundCell, layInstead, liesOnTop } from './ground-cell.ts'
 import { soundsStillPlayed } from './sound-bank-edit.ts'
 import { SoundPreview } from './sound-preview.ts'
 import {
@@ -270,7 +271,7 @@ import { SheetEdits } from './sheet-edits.ts'
 import { overruledNotice, removedNotice, writtenOverNotice } from './lost-words.ts'
 import { SessionLines } from './session-lines.ts'
 import { SharedFiles } from './shared-files.ts'
-import { isUsed, type SheetUsers, sheetUsers } from './sheet-users.ts'
+import { isUsed, type PictureRef, type SheetUsers, sheetUsers } from './sheet-users.ts'
 import { namesFollowLanguage, speakersFollow } from './text-places.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -585,6 +586,24 @@ export class ProjectStore {
    */
   changePlacement(mapId: string, placementId: string, change: PlacementChange): boolean {
     return changePlacement(this._mapEditPorts(), mapId, placementId, change)
+  }
+
+  /** Whether the picture `ref` lies on top at `cell` of the map, with what was painted a moment ago. */
+  liesOnGround(mapId: string, cell: GroundCell, ref: PictureRef): boolean {
+    const map = this._mapWithPaint(mapId)
+    return map !== null && liesOnTop(map, cell, ref)
+  }
+
+  /** Lay the picture `now` on `cell` instead of `before`, as one step of the map. `false` when that is no longer there. */
+  layOnGround(mapId: string, cell: GroundCell, before: PictureRef, now: PictureRef): boolean {
+    this._mapWithPaint(mapId)
+    return editMap(this._mapEditPorts(), mapId, (map) => layInstead(map, cell, before, now))
+  }
+
+  /** What was painted on the open map is only on the screen until somebody asks for it. */
+  private _mapWithPaint(mapId: string): MapData | null {
+    this.liveEngine()?.releaseMap(mapId)
+    return this.resource?.maps.get(mapId)?.mapData ?? null
   }
 
   private _mapEditPorts(): () => MapEditPorts | null {

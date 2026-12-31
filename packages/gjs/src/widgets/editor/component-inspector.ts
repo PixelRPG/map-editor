@@ -52,6 +52,7 @@ import { itemPickerRow, selectItemPickerValue } from './item-picker-row.ts'
 import { pictureFieldOf, withPicture } from './picture-picker.model.ts'
 import type { Picture, PictureSetData } from './picture-picker.model.ts'
 import { pictureRow } from './picture-row.ts'
+import type { CellsAround } from '../picture/in-game-view.ts'
 import { soundPickerRow } from './sound-picker-row.ts'
 import type { RoutineChoice } from './routine-picker.model.ts'
 import type { ThingChoice } from './thing-picker.model.ts'
@@ -135,6 +136,10 @@ export interface DrawingOn {
 export interface DrawnPlace {
   /** It has the picture in the game already, not only in a form that is still open. */
   readonly isStored: boolean
+  /** Whether it still shows the picture; asked again after each wait. */
+  isThere?(): boolean
+  /** What lies around it on the map, where it is a cell of one. */
+  cells?(): Promise<CellsAround>
   onCopied(picture: Picture, sheet: GdkSpriteSetResource): void
 }
 

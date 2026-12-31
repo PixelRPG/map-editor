@@ -124,6 +124,7 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
     deletePlacement: noop,
     doorTarget: noop,
     drawRound: noop,
+    drawOnGround: noop,
     undo: noop,
     redo: noop,
     createLayer: noop,

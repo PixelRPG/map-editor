@@ -253,6 +253,9 @@ export class SceneEditor extends Adw.Bin {
    */
   private _placementMenu = new Gtk.PopoverMenu({ hasArrow: false })
 
+  /** The same for the ground; what is in it depends on the tile, see {@link showGroundMenu}. */
+  private _groundMenu = new Gtk.PopoverMenu({ hasArrow: false })
+
   /**
    * The sheet's three detents. Built in the constructor because it needs
    * the template's children; everything it decides is in
@@ -475,15 +478,23 @@ export class SceneEditor extends Adw.Bin {
    * already pointed at that placement.
    */
   showPlacementMenu(x: number, y: number): void {
+    this._popUp(this._placementMenu, x, y)
+  }
+
+  /** As {@link showPlacementMenu}, with what one can do to the tile there. */
+  showGroundMenu(x: number, y: number, model: Gio.MenuModel): void {
+    this._groundMenu.set_menu_model(model)
+    this._popUp(this._groundMenu, x, y)
+  }
+
+  private _popUp(menu: Gtk.PopoverMenu, x: number, y: number): void {
     // Parented on first use rather than in the constructor: a popover
     // needs its parent only to position against, and attaching it late
     // keeps the widget out of the overlay for every editor that never
     // sees a long press.
-    if (this._placementMenu.get_parent() !== this._overlay) {
-      this._placementMenu.set_parent(this._overlay)
-    }
-    this._placementMenu.set_pointing_to(new Gdk.Rectangle({ x: Math.round(x), y: Math.round(y), width: 1, height: 1 }))
-    this._placementMenu.popup()
+    if (menu.get_parent() !== this._overlay) menu.set_parent(this._overlay)
+    menu.set_pointing_to(new Gdk.Rectangle({ x: Math.round(x), y: Math.round(y), width: 1, height: 1 }))
+    menu.popup()
   }
 
   /**
@@ -1279,10 +1290,11 @@ export class SceneEditor extends Adw.Bin {
     // A `set_parent`ed popover is a real child of the overlay and has to
     // be taken off again by hand, or the overlay is finalized with
     // children still attached. Symmetric with the lazy attach in
-    // `showPlacementMenu`, which re-parents it on the next long press.
-    if (this._placementMenu.get_parent()) {
-      this._placementMenu.popdown()
-      this._placementMenu.unparent()
+    // `_popUp`, which re-parents it on the next long press.
+    for (const menu of [this._placementMenu, this._groundMenu]) {
+      if (!menu.get_parent()) continue
+      menu.popdown()
+      menu.unparent()
     }
     this._signals.disconnectAll()
     this._runFocus.end()

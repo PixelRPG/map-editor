@@ -13,6 +13,7 @@ import { until } from '@pixelrpg/engine/until'
 import { loadPictureSheet } from '@pixelrpg/gjs'
 import { pixelsOf } from '@pixelrpg/gjs/drawing-picture'
 
+import { copyPicture } from './copy-picture.ts'
 import { gameOnDisk, LAND, type Person, personOf, picture } from './random-game.test-data.ts'
 import { compare } from './same-game.test-data.ts'
 import { type Rig, type Side, twoGames } from './two-games.test-data.ts'
@@ -82,8 +83,61 @@ class Table {
   }
 }
 
+/** What lies at `tileX` in the top row of the room, as it would be saved. */
+const lies = ({ side }: Person, tileX: number) => {
+  side.collect()
+  const { sprites = [] } = side.map('room').layers.find(({ id }) => id === 'ground') ?? {}
+  return sprites.find(({ x, y }) => x === tileX && y === 0)?.spriteId
+}
+
+/** Give the cell at `tileX` in the top row of the room a picture of its own. */
+async function ownPictureAt({ store }: Person, tileX: number) {
+  const cell = { layerId: 'ground', tileX, tileY: 0 }
+  const copy = await copyPicture(store, PLACE)
+  return { copy, isLaid: copy !== null && store.layOnGround('room', cell, PLACE, copy) }
+}
+
 export default async () => {
   await on('Gjs', async () => {
+    await describe('a picture for one place of a map alone', async () => {
+      await it('lies there and nowhere else, for a friend with the map open or closed, until Undo', async () => {
+        for (const isOpenThere of [true, false]) {
+          const table = await Table.with(1)
+          const { host, guests } = table
+          await host.side.openMap('room')
+          if (isOpenThere) await guests[0].side.openMap('room')
+          // Painted a moment ago: only the screen knows it so far.
+          for (const x of [1, 2]) host.side.paint(x, PLACE.spriteId)
+          await table.quiet()
+          const { copy, isLaid } = await ownPictureAt(host, 2)
+          await table.quiet()
+          const rows = () => table.people.map((person) => [1, 2].map((x) => lies(person, x)))
+          expect([copy?.spriteSetId, isLaid]).toStrictEqual([LAND, true])
+          expect(copy?.spriteId === PLACE.spriteId).toBe(false)
+          expect(rows()).toStrictEqual(table.people.map(() => [PLACE.spriteId, copy?.spriteId]))
+          host.side.engine?.undo()
+          await table.quiet()
+          expect(rows()).toStrictEqual(table.people.map(() => [PLACE.spriteId, PLACE.spriteId]))
+          expect(table.differences).toStrictEqual([])
+          await table.rig.close()
+        }
+      })
+
+      await it('is not laid over what a friend put there meanwhile', async () => {
+        const table = await Table.with(1)
+        const { host, guests } = table
+        await host.side.openMap('room')
+        await guests[0].side.openMap('room')
+        host.side.paint(1, PLACE.spriteId)
+        await table.quiet()
+        guests[0].side.paint(1, 4, PLACE.spriteId)
+        await table.quiet()
+        expect((await ownPictureAt(host, 1)).isLaid).toBe(false)
+        expect(lies(host, 1)).toBe(4)
+        await table.rig.close()
+      })
+    })
+
     await describe('drawing on a picture that is there', async () => {
       await it('changes these pixels in the file and nothing else, and Undo takes them back', async () => {
         const table = await Table.with(0)

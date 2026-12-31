@@ -189,6 +189,7 @@ import libraryPageStoreSuite from './services/library-page-store.spec.js'
 import firstEnemySuite from './services/first-enemy-in-a-run.spec.js'
 import partComesBackSuite from './services/part-comes-back.spec.js'
 import placedThingsSuite from './services/placed-things.spec.js'
+import groundCellSuite from './services/ground-cell.spec.js'
 import sheetUsersSuite from './services/sheet-users.spec.js'
 import thingPicturesSuite from './services/thing-pictures.spec.js'
 import unfinishedThingsSuite from './services/unfinished-things.spec.js'
@@ -471,6 +472,7 @@ const PARTS = {
     newMapHandSuite,
     partComesBackSuite,
     placedThingsSuite,
+    groundCellSuite,
     sheetUsersSuite,
     recentTimeSuite,
     starterNamesSuite,
