@@ -977,7 +977,7 @@ export async function placeInARun() {
   start._kept_run_row.activate()
   await until(() => internals._router.currentView === 'guest')
   const page = guest._status_page.get_title()
-  const { _guest: run } = window as unknown as { _guest: RunGuest }
+  const { _guest: run } = (window as unknown as { _playingAlong: { _guest: RunGuest } })._playingAlong
   const asked: string[] = []
   const [suspend, stop] = [run.suspend.bind(run), run.stop.bind(run)]
   run.suspend = () => {
