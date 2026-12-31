@@ -105,12 +105,14 @@ const shortly = ({ name, drawing }: Seen) =>
   [`${name}: ${boxWords(drawing) ?? 'empty'}`, ...remarksOn(drawing).map(({ text }) => `  ${text}`)].join('\n')
 
 export function hintsOf(remarks: readonly Remark[]): string[] {
-  return remarks.length > 0 ? [`Maybe look again: ${remarks.map(({ text }) => text).join(' ')}`] : []
+  return remarks.length > 0
+    ? [`Maybe look again, if it is not meant so: ${remarks.map(({ text }) => text).join(' ')}`]
+    : []
 }
 
 function sizeWords(drawing: Drawing, hero: Drawing | null): string[] {
   const [own, of] = [boxWords(drawing), hero && boxWords(hero)]
-  return own && of ? [`It is ${own}; the hero is ${of}.`] : []
+  return own && of ? [`What is drawn is ${own}. To compare, the hero of the game: ${of}.`] : []
 }
 
 /** `down` of a figure, or `down-1` of its walk. */
@@ -152,8 +154,9 @@ export function contrastWords(drawing: Drawing, ground: Drawing): string {
     return letters.reduce((sum, letter) => sum + lightnessOf(of.colours[letter]), 0) / Math.max(1, letters.length)
   }
   const by = Math.round(lightness(drawing) - lightness(ground))
-  if (Math.abs(by) < 15) return `It is about as light as the ground (${by}), so only colour and outline tell it apart.`
-  return `It is ${by > 0 ? 'lighter' : 'darker'} than the ground by ${Math.abs(by)} of 255.`
+  if (Math.abs(by) < 15)
+    return `On the ground of the game it is hard to see: about as light (${by} of 255), so only colour and outline tell it apart.`
+  return `On the ground of the game it is easy to see: ${by > 0 ? 'lighter' : 'darker'} by ${Math.abs(by)} of 255.`
 }
 
 /** So many pixels the body of a figure goes up and down or aside from one step to the next. */
