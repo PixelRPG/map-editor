@@ -15,7 +15,7 @@ import { DOM_AVAILABLE, playthrough, read } from '../utils/shipped-game.fixture.
 
 /** The merchant of the garden stands at 4,12: above, right of and below them. */
 const AROUND = [
-  [4, 10],
+  [4, 11],
   [6, 12],
   [4, 14],
 ] as const
