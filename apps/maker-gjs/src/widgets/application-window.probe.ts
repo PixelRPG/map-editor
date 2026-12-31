@@ -29,7 +29,7 @@ import { TEMPLATES_ROOT } from '../services/templates.ts'
 import type Gdk from '@girs/gdk-4.0'
 import { type EntityDefinition, RETURN_MS, type TileStamp } from '@pixelrpg/engine'
 import type { ActionHome } from '../services/action-asker.ts'
-import type { DoorsOfGame } from '../services/doors-of-game.ts'
+import { DoorsOfGame } from '../services/doors-of-game.ts'
 import type { RunGuest } from '../services/run-guest.ts'
 import type { SessionCoordinatorContext } from '../services/session-coordinator.ts'
 import type { BrushHand } from './scene-editor/brush-hand.ts'
@@ -133,20 +133,16 @@ function standInMap(internals: Internals, newest: { step: object }): void {
 
 /** What "Goes to" says about the map of a new door, before and after that door leads somewhere. */
 export async function doorCounts(): Promise<(string | undefined)[]> {
-  const { window } = openWindow()
   const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
-  const view = window as unknown as { _doors: DoorsOfGame }
-  Object.defineProperty(window, '_loadedProject', { value: project })
-  const said = () => view._doors.targets(false)[0].subtitle
+  const doors = new DoorsOfGame(() => project.resource)
+  const said = () => doors.targets(false)[0].subtitle
   const [map] = [...project.resource.maps.values()].map(({ mapData }) => mapData)
   const door = { type: 'teleport', targetMapId: '', targetTileX: 1, targetTileY: 1 }
   project.resource.data?.entityLibrary?.push({ id: 'way', name: 'Way', components: [door] })
   map?.objectPlacements?.push({ id: 'p', defId: 'way', layerId: map.layers[0].id, tileX: 1, tileY: 1 })
   const before = said()
   door.targetMapId = map?.id ?? ''
-  const answer = [before, said()]
-  window.destroy()
-  return answer
+  return [before, said()]
 }
 
 /** What the window has said by the time a step in an open dialog switched a part of the game on. */
