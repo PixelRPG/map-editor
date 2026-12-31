@@ -4,9 +4,10 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
-import type { GameProjectResource } from '@pixelrpg/engine'
+import { type GameProjectResource, notchesOf, WheelZoom } from '@pixelrpg/engine'
 import type { SampleScene, SampleTeleport } from '../../__demo__/world-sample'
 import { discard, signalsOf } from '../../utils/discard.ts'
+import { pointIn } from '../../utils/point-in.ts'
 import { returnFocusTo } from '../../utils/popup-by-key.ts'
 import { onArrows, onMenuKey } from '../../utils/row-keys.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
@@ -23,6 +24,7 @@ import {
 import Template from './atlas-canvas.blp'
 import {
   ATLAS_OWN_SIZE,
+  ATLAS_ZOOM_RANGE,
   boundsOf,
   clampAtlasZoom,
   drawnRects,
@@ -30,6 +32,7 @@ import {
   HEADER,
   type MapSpot,
   restingZoom,
+  type SeenMap,
   settled,
   spotLookedAt,
   startZoom,
@@ -38,6 +41,7 @@ import {
   viewAround,
   viewOfAll,
   viewOfStart,
+  viewWithSpot,
   withinReach,
   worldFitsViewport,
   zoomedView,
@@ -70,9 +74,6 @@ const FIT_PASSES = 3
 
 /** What each of them is of the one before. */
 const FIT_STEP = 0.92
-
-/** Zoom factor applied per Ctrl+scroll notch (≈10 % per step). */
-const ZOOM_WHEEL_FACTOR = 1.1
 
 /** How long a pinch takes to come to rest at whole px. */
 const REST_ZOOM_MS = 150
@@ -221,8 +222,7 @@ export class AtlasCanvas extends Adw.Bin {
   private _pinchAt: { x: number; y: number } | undefined
   /** The zoom coming to rest after a pinch. */
   private _resting: Adw.TimedAnimation | null = null
-  /** Parts of a wheel's notch that wait for the rest of it. */
-  private _wheelRest = 0
+  private readonly _wheel = new WheelZoom(ATLAS_ZOOM_RANGE)
   /** The map a double tap is opening, and where on it that was. */
   private _tapped: { sceneId: string; x: number; y: number } | null = null
   /** Scroll offsets captured at pan start, so the drag delta is absolute. */
@@ -578,16 +578,53 @@ export class AtlasCanvas extends Adw.Bin {
    * what was tapped.
    */
   spotOf(sceneId: string): MapSpot | null {
+    const map = this._seenMap(sceneId)
+    const root = this.get_root() as Gtk.Widget | null
+    if (!map || !root || !this.get_mapped()) return null
+    const tapped = this._tapped?.sceneId === sceneId ? this._tapped : null
+    const spot = spotLookedAt(map, this._clearView(), this._zoom, tapped)
+    if (!spot) return null
+    const { x, y } = this.viewportRect()
+    const at = pointIn(this._scroller, root, { x: spot.at.x - x, y: spot.at.y - y })
+    return at && { ...spot, at }
+  }
+
+  /**
+   * Somebody comes back from the map, where they saw `spot`. World keeps its
+   * zoom; where the map was shown in the same size, it also stays in its place.
+   */
+  comeBack(sceneId: string, spot: MapSpot | null): void {
+    this._whenAllocated(() => {
+      const root = this.get_root() as Gtk.Widget | null
+      const map = this._seenMap(sceneId)
+      const isSameSize = spot && Math.abs(spot.zoom * ATLAS_OWN_SIZE - this._zoom) < 1e-6
+      const place = isSameSize && root ? pointIn(root, this._scroller, spot.at) : null
+      if (!map || !spot || !place || this._showsAll()) {
+        this.focusScene(sceneId)
+        return
+      }
+      this._frame = null
+      const { x, y, ...page } = viewWithSpot(map, spot, place, this._page)
+      const view = { x: x - this._origin.x, y: y - this._origin.y, ...page }
+      this._relayout((cards) => settled(view, [...cards.values()]))
+      this.emit('camera-changed')
+    })
+  }
+
+  private _seenMap(sceneId: string): SeenMap | null {
     const [scene, laid, body] = [
       this._scenes.find(({ id }) => id === sceneId),
       this._laid.get(sceneId),
       this._drawn.get(sceneId),
     ]
-    if (!scene || !laid || !body || !this.get_mapped()) return null
+    if (!scene || !laid || !body) return null
     const { tilePx, origin } = scene
-    const corner = { x: (origin?.x ?? 0) * tilePx, y: (origin?.y ?? 0) * tilePx }
-    const tapped = this._tapped?.sceneId === sceneId ? this._tapped : null
-    return spotLookedAt({ body, laid, corner }, this._clearView(), this._zoom, tapped)
+    return { body, laid, corner: { x: (origin?.x ?? 0) * tilePx, y: (origin?.y ?? 0) * tilePx } }
+  }
+
+  /** Whether the camera follows the window with every map in sight. */
+  private _showsAll(): boolean {
+    return this._frame !== null && worldFitsViewport([...this._drawn.values()], this._page)
   }
 
   /**
@@ -598,7 +635,7 @@ export class AtlasCanvas extends Adw.Bin {
   focusScene(sceneId: string): void {
     this._whenAllocated(() => {
       if (!this._drawn.has(sceneId)) return
-      if (this._frame && worldFitsViewport([...this._drawn.values()], this._page)) {
+      if (this._frame && this._showsAll()) {
         this._applyFrame(this._frame)
         return
       }
@@ -1267,28 +1304,13 @@ export class AtlasCanvas extends Adw.Bin {
     const state = controller.get_current_event_state()
     if (!(state & Gdk.ModifierType.CONTROL_MASK)) return false
     this._noteMove()
-    this._zoomByWheel(-dy, this._pointerAnchor(controller))
+    const notches = controller.get_unit() === Gdk.ScrollUnit.WHEEL ? dy : notchesOf(dy)
+    this._zoomByWheel(-notches, this._pointerAnchor(controller))
     return true
   }
 
-  /** A wheel may send a notch in parts. Beyond a map's own size only whole ones count. */
   private _zoomByWheel(notches: number, anchor?: { x: number; y: number }): void {
-    const next = this._zoom * ZOOM_WHEEL_FACTOR ** notches
-    if (next < ATLAS_OWN_SIZE) {
-      this._wheelRest = 0
-      this.setZoom(this._zoom > ATLAS_OWN_SIZE ? ATLAS_OWN_SIZE : next, anchor)
-      return
-    }
-    // From below it stops at the own size.
-    if (this._zoom < ATLAS_OWN_SIZE) {
-      this.setZoom(ATLAS_OWN_SIZE, anchor)
-      return
-    }
-    this._wheelRest += notches
-    const steps = Math.trunc(this._wheelRest)
-    if (steps === 0) return
-    this._wheelRest -= steps
-    this.stepZoom(steps, ZOOM_WHEEL_FACTOR, anchor)
+    this.setZoom(this._wheel.turned(this._zoom / ATLAS_OWN_SIZE, notches) * ATLAS_OWN_SIZE, anchor)
   }
 
   /** The pinch centre, already in the scroller's (viewport) coordinates. */
@@ -1311,10 +1333,8 @@ export class AtlasCanvas extends Adw.Bin {
     const [hasPosition, surfaceX, surfaceY] = event.get_position()
     if (!hasPosition) return undefined
     const [offsetX, offsetY] = native.get_surface_transform()
-    const point = new Graphene.Point()
-    point.init(surfaceX - offsetX, surfaceY - offsetY)
-    const [ok, local] = (native as unknown as Gtk.Widget).compute_point(this._scroller, point)
-    return ok ? { x: local.x, y: local.y } : undefined
+    const at = { x: surfaceX - offsetX, y: surfaceY - offsetY }
+    return pointIn(native as unknown as Gtk.Widget, this._scroller, at) ?? undefined
   }
 
   /** Capture the scroll origin, unless the press landed on a card (then deny). */

@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Actor, type Engine, EventEmitter, Scene } from 'excalibur'
+import { Actor, type Engine, EventEmitter, Scene, WheelDeltaMode } from 'excalibur'
 
 import { PlayCameraComponent } from '../components/play-camera.component.ts'
 import { CameraFocusComponent, PlayerSessionComponent } from '../components/index.ts'
@@ -85,7 +85,12 @@ function makeRig({
   }
   /** Device pixels per game pixel on screen right now. */
   const scale = () => scene.camera.zoom * screen.pixelRatio
-  const wheel = (deltaY: number) => pointer.emit('wheel', { deltaY })
+  /** One notch for 1, with the pointer in the middle or so far from it. */
+  const wheel = (notches: number, x = 0, y = 0) => {
+    const { width, height } = screen.resolution
+    const at = { screenX: width / 2 + x, screenY: height / 2 + y }
+    pointer.emit('wheel', { deltaY: notches * 3, deltaMode: WheelDeltaMode.Line, ...at })
+  }
   const resize = (width: number, height: number) => {
     screen.resolution = { width, height }
     screen.events.emit('resize', {})
@@ -367,18 +372,31 @@ export default async () => {
       expect(rig.play()?.restK).toBe(3)
       applyRuntimeMode(rig.scene, false)
       rig.wheel(1)
-      expect(rig.scale()).toBe(3.8)
+      rig.wheel(1)
+      expect(rig.scale()).toBe(2)
       applyRuntimeMode(rig.scene, true)
       expect(rig.scale()).toBe(3)
     })
 
-    await it('keeps its own wheel step outside a run, and is not cut by a resize', async () => {
+    await it('goes by the steps of World outside a run, and is not cut by a resize', async () => {
       const rig = makeRig({ playing: false })
       rig.wheel(-1)
-      expect(rig.scene.camera.zoom).toBe(1.5)
+      expect(rig.scene.camera.zoom).toBe(2)
       rig.resize(1200, 800)
-      expect(rig.scene.camera.zoom).toBe(1.5)
+      expect(rig.scene.camera.zoom).toBe(2)
       expect(stepPlayCamera(rig.scene, 1)).toBe(false)
+    })
+
+    await it('keeps what lies under the pointer there outside a run', async () => {
+      const rig = makeRig({ playing: false })
+      const { camera } = rig.scene
+      const under = () => [camera.pos.x + 200 / camera.zoom, camera.pos.y - 90 / camera.zoom].map(Math.round)
+      const before = under()
+      for (const notches of [-1, -1, 1, 1, 1]) {
+        rig.wheel(notches, 200, -90)
+        expect(under()).toStrictEqual(before)
+      }
+      expect(camera.zoom < 1).toBe(true)
     })
   })
 }

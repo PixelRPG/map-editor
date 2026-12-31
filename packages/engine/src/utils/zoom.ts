@@ -78,6 +78,52 @@ export function openingZoom(room: { width: number; height: number }, map: { widt
   return clampZoom(step, { min: 1, max: LARGEST_OPENING })
 }
 
+/**
+ * One step nearer (`steps` 1) or farther (-1): `factor` times, and beyond the
+ * own size of a map to the next whole one. No step passes the own size.
+ */
+export function steppedZoom(zoom: number, steps: number, factor: number, range: ZoomRange): number {
+  let at = zoom
+  for (let left = Math.abs(steps); left > 0; left -= 1) {
+    if (steps > 0) at = at < 1 ? Math.min(1, at * factor) : Math.floor(at) + 1
+    else at = at > 1 ? Math.ceil(at) - 1 : at / factor
+  }
+  return clampZoom(at, range)
+}
+
+/** One notch of the wheel. */
+const WHEEL_FACTOR = 1.1
+
+/** A touchpad scrolls by pixels, and this many are as far as one notch of a wheel. */
+const NOTCH_PX = 30
+
+/**
+ * How far a wheel is turned zooms in and out alike wherever one looks at a map:
+ * freely below its own size, where it stops, and by {@link steppedZoom} beyond it.
+ */
+export class WheelZoom {
+  /** Parts of a notch that wait for the rest of it. */
+  private rest = 0
+
+  constructor(private readonly range: ZoomRange) {}
+
+  /** The zoom after `notches` more, in for a number above 0. */
+  turned(zoom: number, notches: number): number {
+    const next = zoom * WHEEL_FACTOR ** notches
+    if (zoom < 1 || next < 1) {
+      this.rest = 0
+      return clampZoom(zoom < 1 ? Math.min(1, next) : zoom > 1 ? 1 : next, this.range)
+    }
+    this.rest += notches
+    const steps = Math.trunc(this.rest)
+    this.rest -= steps
+    return steps === 0 ? zoom : steppedZoom(zoom, steps, WHEEL_FACTOR, this.range)
+  }
+}
+
+/** How many notches of a wheel so many px of a touchpad are. */
+export const notchesOf = (px: number): number => px / NOTCH_PX
+
 /** Hold a zoom inside its range. */
 export function clampZoom(zoom: number, range: ZoomRange): number {
   return Math.min(range.max, Math.max(range.min, zoom))

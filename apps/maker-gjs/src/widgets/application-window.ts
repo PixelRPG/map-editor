@@ -3162,14 +3162,16 @@ export class ApplicationWindow
    * `scripts/smoke/drive.py`) and `win.back` — so the header button and
    * `Esc` cannot land in different places.
    *
-   * Centring only, no zoom: the atlas is a `Gtk.Fixed` surface whose
-   * zoom is the card-preview scale the user chose, not a camera.
+   * World keeps the zoom the user chose there; where the map has the same,
+   * it does not move either.
    */
   private _leaveMap(): void {
     this._scene_editor_view.finishRound()
     const sceneId = this._scenes.currentSceneId
+    // The engine goes with the page.
+    const spot = this._engineCtl.engine?.currentMapId === sceneId ? this._engineCtl.engine.getSpot() : null
     this._router.setView('world')
-    if (sceneId) this._atlas_view.focusScene(sceneId)
+    if (sceneId) this._atlas_view.comeBack(sceneId, spot)
   }
 
   /** Open a map at the spot of it somebody looks into in World, else where it was left. */

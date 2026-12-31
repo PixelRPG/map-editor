@@ -11,7 +11,7 @@
 // - **surface space** — widget pixels inside the `Gtk.Fixed`: card space moved
 //   so that nothing lies left of or above 0 (`surfaceAround`).
 
-import { snapZoomToWholePixel } from '@pixelrpg/engine'
+import { steppedZoom as nextZoom, snapZoomToWholePixel, type ZoomRange } from '@pixelrpg/engine'
 
 import type { SceneRect } from './atlas-canvas.geometry.ts'
 
@@ -23,6 +23,12 @@ export const ATLAS_OWN_SIZE = 8
 
 /** Largest atlas zoom the camera allows: four px of the screen for one of the game. */
 export const ATLAS_ZOOM_MAX = 4 * ATLAS_OWN_SIZE
+
+/** The same limits as a map of its own counts them, where 1 is its own size. */
+export const ATLAS_ZOOM_RANGE: ZoomRange = {
+  min: ATLAS_ZOOM_MIN / ATLAS_OWN_SIZE,
+  max: ATLAS_ZOOM_MAX / ATLAS_OWN_SIZE,
+}
 
 /** The shorter side a map of middling size has at least when a game is opened: enough to know it again. */
 const KNOWN_BY = 64
@@ -85,20 +91,9 @@ export function restingZoom(zoom: number): number {
   return snapZoomToWholePixel(zoom / ATLAS_OWN_SIZE, { min: 1, max: ATLAS_ZOOM_MAX / ATLAS_OWN_SIZE }) * ATLAS_OWN_SIZE
 }
 
-/**
- * One step nearer (`steps` 1) or farther (-1): `factor` times, and beyond a
- * map's own size by that size. No step passes it.
- */
+/** The steps of the engine's `steppedZoom` for a zoom of World. */
 export function steppedZoom(zoom: number, steps: number, factor: number): number {
-  let at = zoom
-  for (let left = Math.abs(steps); left > 0; left -= 1) {
-    if (steps > 0) {
-      at = at < ATLAS_OWN_SIZE ? Math.min(ATLAS_OWN_SIZE, at * factor) : restingZoom(at) + ATLAS_OWN_SIZE
-    } else {
-      at = at > ATLAS_OWN_SIZE ? restingZoom(at) - ATLAS_OWN_SIZE : at / factor
-    }
-  }
-  return clampAtlasZoom(at)
+  return clampAtlasZoom(nextZoom(zoom / ATLAS_OWN_SIZE, steps, factor, ATLAS_ZOOM_RANGE) * ATLAS_OWN_SIZE)
 }
 
 const isDrawn = ({ w, h }: Size) => w > 0 && h > 0
@@ -290,13 +285,18 @@ export function surfaceAround(cards: readonly SceneRect[], view: SceneRect): Sce
   return { x, y, w: right - x, h: bottom - y }
 }
 
-/** A point of a map in px of the game, and how large to show it there: 1 is its own size. */
+/**
+ * A point of a map in px of the game, how large it is shown (1 is its own size)
+ * and where: so another page shows it in the same place.
+ */
 export interface MapSpot extends Point {
   zoom: number
+  /** In px of the window. */
+  at: Point
 }
 
 /** The parts of a map as its editor counts them; `laid` gives its size. */
-interface SeenMap {
+export interface SeenMap {
   /** Where the map is drawn, in the same space as the view. */
   body: SceneRect
   laid: SceneRect
@@ -306,7 +306,7 @@ interface SeenMap {
 
 /**
  * Which spot of a map somebody looks into: what they `tapped`, or the middle of
- * what they see of it. `null` when they do not see it, or as a whole: World shows
+ * what they see of it, with its place `at` in the space of the view. `null` when they do not see it, or as a whole: World shows
  * a small map as large as this by itself, so its zoom says nothing about a wish.
  */
 export function spotLookedAt(map: SeenMap, view: SceneRect, zoom: number, tapped: Point | null): MapSpot | null {
@@ -315,12 +315,24 @@ export function spotLookedAt(map: SeenMap, view: SceneRect, zoom: number, tapped
   const [left, right] = [Math.max(body.x, view.x), Math.min(body.x + body.w, view.x + view.w)]
   const [top, bottom] = [Math.max(body.y, view.y), Math.min(body.y + body.h, view.y + view.h)]
   if (right <= left || bottom <= top) return null
-  const at = tapped ?? { x: (left + right) / 2, y: (top + bottom) / 2 }
-  const inGame = (px: number, from: number, size: number, laidSize: number, first: number) =>
-    (first + Math.max(0, Math.min(1, (px - from) / size)) * laidSize) * ATLAS_OWN_SIZE
+  const { x, y } = tapped ?? { x: (left + right) / 2, y: (top + bottom) / 2 }
+  const at = {
+    x: Math.max(body.x, Math.min(body.x + body.w, x)),
+    y: Math.max(body.y, Math.min(body.y + body.h, y)),
+  }
   return {
-    x: inGame(at.x, body.x, body.w, laid.w, corner.x),
-    y: inGame(at.y, body.y, body.h, laid.h, corner.y),
+    x: (corner.x + ((at.x - body.x) / body.w) * laid.w) * ATLAS_OWN_SIZE,
+    y: (corner.y + ((at.y - body.y) / body.h) * laid.h) * ATLAS_OWN_SIZE,
     zoom: zoom / ATLAS_OWN_SIZE,
+    at,
+  }
+}
+
+/** The view that shows `spot` of a map at `place` in it. */
+export function viewWithSpot({ body, laid, corner }: SeenMap, spot: Point, place: Point, page: Size): SceneRect {
+  return {
+    x: body.x + ((spot.x / ATLAS_OWN_SIZE - corner.x) / laid.w) * body.w - place.x,
+    y: body.y + ((spot.y / ATLAS_OWN_SIZE - corner.y) / laid.h) * body.h - place.y,
+    ...page,
   }
 }

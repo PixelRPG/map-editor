@@ -2,13 +2,14 @@ import { Color, type Engine as ExcaliburEngine, Vector } from 'excalibur'
 import type { Command } from '../commands/index.ts'
 import { MapCursorComponent } from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
+import { CameraGlide } from '../services/camera-glide.ts'
 import { flashTiles } from '../services/edit-flash.ts'
 import { markFound } from '../services/found-mark.ts'
 import { type CameraView, revealEdit } from '../services/history-reveal.ts'
 import { boundsOf, mapPixelRect, nearestInBounds } from '../services/map-bounds.ts'
 import { keepMapInReach } from '../services/map-in-reach.ts'
 import { placementTileCentre } from '../services/placement-geometry.ts'
-import { tileToWorldCenter } from '../services/tile-geometry.ts'
+import { type Point2, tileToWorldCenter } from '../services/tile-geometry.ts'
 import { findTileMapForLayer } from '../services/tile-paint.service.ts'
 import {
   EMPTY_VIEWPORT_INSET,
@@ -26,6 +27,14 @@ import { wholeMapZoom } from '../utils/play-camera.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { clampZoom, openingZoom } from '../utils/zoom.ts'
 
+/** A spot of the map in px of it, how large to show it, and where on the canvas. */
+export interface CanvasSpot {
+  readonly x: number
+  readonly y: number
+  readonly zoom: number
+  readonly at: Point2
+}
+
 /** Empty border per side, as a fraction of the view, that {@link EditorCamera.frameMap} leaves around the map. */
 const FRAME_MARGIN = 0.1
 
@@ -37,6 +46,8 @@ const FRAME_MARGIN = 0.1
 export class EditorCamera {
   /** Canvas edges the host's chrome covers, see {@link setInset}. */
   private inset: ViewportInset = EMPTY_VIEWPORT_INSET
+
+  private glide: CameraGlide | null = null
 
   constructor(
     private readonly excalibur: Pick<ExcaliburEngine, 'screen'>,
@@ -105,13 +116,23 @@ export class EditorCamera {
     return true
   }
 
-  /** Look at a spot of the map that just opened, in px of the map and as large as asked. `false` without a map. */
-  openAtSpot({ x, y, zoom }: { x: number; y: number; zoom: number }): boolean {
+  /**
+   * Show a spot of the map that just opened, in px of the map, as large as asked
+   * and `at` this place of the canvas, so that it does not move for somebody who
+   * saw it there on another page. Where that shows more beside the map than there
+   * has to be, the camera glides away from it. `false` without a map.
+   */
+  openAtSpot({ x, y, zoom, at }: CanvasSpot, reducedMotion: boolean): boolean {
     const scene = this.activeScene()
     if (!scene?.mapResource.mapData) return false
-    scene.camera.zoom = clampZoom(zoom, { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM })
-    const at = this.aimAt({ x, y })
-    scene.camera.pos = new Vector(at.x, at.y)
+    const { camera } = scene
+    const { width, height } = this.excalibur.screen.resolution
+    camera.zoom = clampZoom(zoom, { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM })
+    camera.pos = new Vector(x - (at.x - width / 2) / camera.zoom, y - (at.y - height / 2) / camera.zoom)
+    const { left, top, ...seen } = uncoveredView(this.view(scene))
+    const to = this.aimAt({ x: left + seen.width / 2, y: top + seen.height / 2 })
+    if (reducedMotion) camera.pos = new Vector(to.x, to.y)
+    else this.glide = new CameraGlide(camera, to)
     return true
   }
 
@@ -214,9 +235,11 @@ export class EditorCamera {
     camera.pos = new Vector(x, y)
   }
 
-  /** Before each frame, see {@link keepMapInReach}. */
-  keepMapInReach(): void {
+  /** Before each frame: glide on, and see {@link keepMapInReach}. */
+  beforeFrame(elapsedMs: number): void {
     const scene = this.activeScene()
+    if (scene && this.glide?.goOn(scene.camera, elapsedMs)) return
+    this.glide = null
     const map = scene?.mapResource?.mapData
     if (scene && map) keepMapInReach(scene, map, this.inset)
   }

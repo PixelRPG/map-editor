@@ -1,4 +1,14 @@
-import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
+import {
+  type Camera,
+  type EventEmitter,
+  type Resolution,
+  type Scene,
+  System,
+  SystemType,
+  WheelDeltaMode,
+  type WheelEvent,
+  type World,
+} from 'excalibur'
 import { DragIntentComponent, PlayCameraComponent } from '../components/index.ts'
 import { whenPlayTurns } from '../services/runtime-mode.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -15,6 +25,10 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+import { notchesOf, WheelZoom } from '../utils/zoom.ts'
+
+/** A wheel tells of lines, three for each notch. */
+const NOTCH_LINES = 3
 
 /**
  * Camera pan and zoom for the editor scene, and the zoom of a run.
@@ -34,7 +48,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * and read here off `DragIntentComponent` — see the pan handler.
  *
  * Zoom still rides on raw `pointer.on('wheel')` since the wheel
- * doesn't participate in tap/drag negotiation.
+ * doesn't participate in tap/drag negotiation. In the editor it goes by the
+ * steps of the World page and keeps what lies under the pointer there.
  *
  * For the length of a run the zoom is not free: it stands on a whole step
  * and eases to the next (`PlayCameraComponent`, see
@@ -53,6 +68,8 @@ export class CameraControlSystem extends System {
   public readonly systemType = SystemType.Update
 
   private readonly subscriptions = new SubscriptionScope()
+
+  private readonly wheel = new WheelZoom({ min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM })
 
   private scene: Scene | null = null
 
@@ -92,15 +109,8 @@ export class CameraControlSystem extends System {
 
       engine.input.pointers.primary.on('wheel', (event) => {
         if (event.deltaY === 0 || areHandsTaken(engine.currentScene)) return
-        const camera = engine.currentScene.camera
-        const direction = event.deltaY > 0 ? -1 : 1
-        if (stepPlayCamera(engine.currentScene, direction)) return
-        let zoom = camera.zoom
-        zoom += direction * EDITOR_CONSTANTS.ZOOM_STEP
-        if (zoom <= EDITOR_CONSTANTS.MIN_ZOOM) {
-          zoom = EDITOR_CONSTANTS.MIN_ZOOM
-        }
-        camera.zoom = Math.round(zoom * 10) / 10
+        if (stepPlayCamera(engine.currentScene, event.deltaY > 0 ? -1 : 1)) return
+        this.zoomByWheel(engine.currentScene.camera, engine.screen.resolution, event)
       }),
 
       whenPlayTurns(scene, (isPlayed) => {
@@ -114,6 +124,17 @@ export class CameraControlSystem extends System {
       engine.screen.events.on('resize', cut),
       engine.screen.events.on('pixelratio', cut),
     )
+  }
+
+  private zoomByWheel(camera: Camera, { width, height }: Resolution, event: WheelEvent): void {
+    const { deltaY, deltaMode, screenX, screenY } = event
+    const notches = deltaMode === WheelDeltaMode.Pixel ? notchesOf(deltaY) : deltaY / NOTCH_LINES
+    const zoom = this.wheel.turned(camera.zoom, -notches)
+    if (zoom === camera.zoom) return
+    const nearer = 1 / camera.zoom - 1 / zoom
+    camera.zoom = zoom
+    camera.x += (screenX - width / 2) * nearer
+    camera.y += (screenY - height / 2) * nearer
   }
 
   public dispose(): void {

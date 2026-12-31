@@ -13,15 +13,10 @@ export const EDITOR_CONSTANTS = {
   // the engine's tilemap construction.
   DEFAULT_TILE_SIZE: 16,
 
-  // `CameraControlSystem.handleZoomEvent`: per-wheel-notch zoom delta
-  // and the absolute floor the camera clamps to (avoid an inverted /
-  // imperceptibly-small viewport).
-  ZOOM_STEP: 0.2,
-  MIN_ZOOM: 0.1,
-  // Pinch-zoom's ceiling. The wheel has none because a notch moves zoom
-  // by a fixed 0.2 and a user stops when the view looks right; a pinch
-  // multiplies, so two fingers crossing the screen can ask for 20x in one
+  // The camera's floor (avoid an inverted / imperceptibly-small viewport)
+  // and ceiling: two fingers crossing the screen can ask for 20x in one
   // gesture and strand the user in a viewport showing four tiles.
+  MIN_ZOOM: 0.1,
   MAX_ZOOM: 8,
 
   // `TileEditorSystem.resolveLayerId`: fallback id when the active
