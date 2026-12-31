@@ -10,14 +10,14 @@ import {
   rampsOf,
 } from '@pixelrpg/drawing'
 import { EDITOR_CONSTANTS, floorSpriteIdOf, type SpriteSetData } from '@pixelrpg/engine'
-import { openStage, type Stage, type StageOptions } from '@pixelrpg/engine/stage'
+import { openStage, type Stage, StageError, type StageOptions } from '@pixelrpg/engine/stage'
 import { pixelsOf, readPictureFile } from '@pixelrpg/gjs/drawing-picture'
 
 import { listCharacterViewModels } from '../services/cast-controller-view-model.ts'
 import type { ProjectStore } from '../services/project-store.ts'
 import type { GameOnDisk } from './game-on-disk.ts'
 import type { Papers } from './papers.ts'
-import type { Pictures } from './tool.ts'
+import { type Pictures, Refusal } from './tool.ts'
 
 /** A sheet of the game with its pixels. */
 export interface SheetOfGame {
@@ -84,10 +84,16 @@ export class Workbench {
     return { width: map?.tileWidth ?? usual, height: map?.tileHeight ?? usual }
   }
 
-  /** The game as it is now, to be played without a window. Whoever opens it closes it. */
-  openStage(options: StageOptions = {}): Promise<Stage> {
-    const { path = '' } = this.store.resource ?? {}
-    return openStage(path, options)
+  /** Plays the game as it is now, without a window, for as long as `look` takes. What the stage refuses is a refusal. */
+  async onStage<T>(look: (stage: Stage) => Promise<T>, options: StageOptions = {}): Promise<T> {
+    const stage = await openStage(this.store.resource?.path ?? '', options)
+    try {
+      return await look(stage)
+    } catch (error) {
+      throw error instanceof StageError ? new Refusal(error.message) : error
+    } finally {
+      stage.close()
+    }
   }
 }
 

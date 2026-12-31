@@ -84,6 +84,13 @@ export class Asked {
     return this.read(key, 'texts by name, as {"o": "…"}', isTable)
   }
 
+  /** Anything by a name, for whoever checks each of them. */
+  record(key: string): Readonly<Record<string, unknown>> | undefined {
+    const isRecord = (value: unknown): value is Record<string, unknown> =>
+      typeof value === 'object' && value !== null && !Array.isArray(value)
+    return this.read(key, 'an object', isRecord)
+  }
+
   refuse(key: string, why: string): never {
     throw new Refusal(`${this.nameOf(key)} ${why}.`)
   }

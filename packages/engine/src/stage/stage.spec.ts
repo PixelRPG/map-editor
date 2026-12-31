@@ -66,6 +66,25 @@ export default async () => {
     )
 
     await it(
+      'says of somebody who begins a step where one sees them, as the picture does',
+      async () => {
+        await stage.begin({ map: 'village', flags: { 'feast-on': true } })
+        const peas = () =>
+          stage.tell().things.flatMap(({ name, x, y }) => (name === 'Pea at the feast' ? [[x, y]] : []))
+        const put = [
+          [22, 15],
+          [23, 12],
+          [8, 13],
+        ]
+        expect(peas()).toStrictEqual(put)
+        // Half a second for each tile.
+        await stage.pass(3000)
+        expect(peas()).not.toStrictEqual(put)
+      },
+      PATIENT,
+    )
+
+    await it(
       'tells and shows a part of the map with the numbers of the whole',
       async () => {
         await stage.begin()
@@ -77,6 +96,25 @@ export default async () => {
         expect(things.some(({ name }) => name === 'Plum')).toBe(false)
         const { width, height } = stage.look(area)
         expect([width, height]).toStrictEqual([96, 80])
+      },
+      PATIENT,
+    )
+
+    await it(
+      'tells the houses and trees that are painted there, each by its name and its box',
+      async () => {
+        await stage.begin({ map: 'village' })
+        const { painted } = stage.tell()
+        const boxes = (name: string) =>
+          painted.filter((one) => one.name === name).map(({ from, to }) => [...from, ...to].join(' '))
+        expect(boxes('Bakery')).toStrictEqual(['19 4 24 9'])
+        // Two trees that touch are two.
+        const trees = boxes('Fir')
+        expect(trees.length).toBeGreaterThan(10)
+        expect(trees.every((box) => box.split(' ').length === 4)).toBe(true)
+        // A part of it is enough to know the whole.
+        const corner = stage.tell({ x: 24, y: 9, columns: 1, rows: 1 })
+        expect(corner.painted).toStrictEqual([{ name: 'Bakery', from: [19, 4], to: [24, 9] }])
       },
       PATIENT,
     )
