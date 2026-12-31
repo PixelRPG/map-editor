@@ -26,7 +26,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared |
 | `draw` | one step on a paper, and what became of it |
 | `make_set` | the 12 steps of a walk out of three views, a figure with raised arms on the legs of its own walk, or the 47 pieces of a ground out of two |
-| `keep_picture` | a walk becomes a figure, a ground a brush, a picture of several tiles one that is painted as a whole, anything else a picture on a sheet; `sheet` names one that is there, also for a picture of several tiles (`keepPiece`, `own-pieces.ts`); with `figure`, more pictures for a figure of the game; with `instead_of`, the new look of a picture there is |
+| `keep_picture` | a walk becomes a figure, a ground a brush, a picture of several tiles one that is painted as a whole, anything else a picture on a sheet; without `sheet` they go where the maker puts them, a picture of several tiles to "Own large drawings" (`keepPiece`, `own-pieces.ts`); with `figure`, more pictures for a figure of the game; with `instead_of`, the new look of a picture there is |
 
 `draw` does its fields in a fixed order, whatever the order in the call (`STEP_KEYS`): letters first, then what is painted with them, turns last.
 

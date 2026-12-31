@@ -394,16 +394,29 @@ export default async () => {
           size: '32x48',
           shapes: [{ material: 'green', body: 'oval row 2-46 column 2-29' }],
         })
-        await callTool(bench, 'keep_picture', { paper: 'fir', name: 'Fir', solid: true })
+        const kept = await textOf(bench, 'keep_picture', { paper: 'fir', name: 'Fir', solid: true })
+        expect(kept).toContain('"Fir" is in the game, as own-pieces#0. One paints it on a map as a whole, 2x3 tiles.')
         const again = await benchAt(folder)
-        const { pieces = [], sprites = [] } = (await again.sheet('fir'))?.data ?? {}
+        const { pieces = [], sprites = [] } = (await again.sheet('own-pieces'))?.data ?? {}
         expect(pieces.map(({ columns, rows }) => [columns, rows])).toStrictEqual([[2, 3]])
         expect(sprites.every(({ name }) => name === 'Fir')).toBe(true)
         // One walks behind its crown, and into its trunk.
         expect(sprites.map(({ row, solid }) => [row, solid ?? false])).toStrictEqual(
           sprites.map(({ row }) => [row, row >= (pieces?.[0].above ?? 0)]),
         )
-        expect((await textOf(again, 'look_at_pictures', { pictures: ['fir#0'] })).includes('fir#0, 32x48')).toBe(true)
+        expect((await textOf(again, 'look_at_pictures', { pictures: ['own-pieces#0'] })).includes('#0, 32x48')).toBe(
+          true,
+        )
+
+        // The next one goes beside it, and no sheet is made for it.
+        const sheets = again.store.resource?.spriteSets.size
+        await callTool(again, 'draw', {
+          paper: 'post',
+          size: '16x32',
+          shapes: [{ colour: 'red 3', fill: 'box row 0-31 column 0-15' }],
+        })
+        expect(await textOf(again, 'keep_picture', { paper: 'post', name: 'Post' })).toContain('as own-pieces#2. One')
+        expect(again.store.resource?.spriteSets.size).toBe(sheets)
       })
 
       await it('goes as a whole on a sheet that is there, beside the one before if there is room', async () => {

@@ -59,8 +59,8 @@ export const keepPictureTool: Tool = {
       sheet: {
         type: 'string',
         description:
-          'A sheet that is there, with tiles of this size. Without it a picture of one tile goes to the sheet of all ' +
-          'drawings, and a larger one gets a sheet of its own.',
+          'A sheet that is there, with tiles of this size. Without it a picture goes to the sheet of all drawings, ' +
+          'and one of several tiles to that of the large ones.',
       },
       solid: {
         type: 'boolean',
@@ -97,13 +97,11 @@ export const keepPictureTool: Tool = {
     }
     if (paper.kind === 'carry') asked.refuse('figure', 'is missing: whose raised arms these are, as "people-child"')
     const name = asked.neededText('name').trim() || asked.refuse('name', 'is empty')
-    const isWhole = isSetOfItsOwn(paper, bench)
-    if (asked.has('sheet') && isWhole) {
-      if (paper.kind !== 'picture') asked.refuse('sheet', 'does not go with this paper: it gets a sheet of its own')
-      return keptAsPiece(bench, paper, name, asked)
-    }
+    const isSet = paper.kind !== 'picture'
+    if (isSet && asked.has('sheet')) asked.refuse('sheet', 'does not go with this paper: it gets a sheet of its own')
+    const keep = isSet ? keptAsSheet : isOfTiles(paper, bench) ? keptAsPiece : keptOnSheet
     const before = sheetCount(bench)
-    const { text, ...more } = await (isWhole ? keptAsSheet : keptOnSheet)(bench, paper, name, asked)
+    const { text, ...more } = await keep(bench, paper, name, asked)
     const hint = sheetCount(bench) > before && comesAlong(bench) ? NEEDS_A_PACK : ''
     return { ...more, text: text + hint }
   },
@@ -121,30 +119,30 @@ function comesAlong({ game }: Workbench): boolean {
   return GLib.file_test(`${games}/starter-packs.json`, GLib.FileTest.EXISTS)
 }
 
-/** A walk, a ground, and a picture that lies over several tiles. */
-function isSetOfItsOwn({ kind, views }: Paper, bench: Workbench): boolean {
-  return kind !== 'picture' || (Object.keys(views).length === 1 && isOfTiles(Object.values(views)[0], bench))
-}
-
-function isOfTiles(drawing: Drawing, bench: Workbench): boolean {
+/** Whether it is one picture that lies over several tiles. */
+function isOfTiles({ views }: Paper, bench: Workbench): boolean {
+  const [drawing, ...others] = Object.values(views)
   const [{ width, height }, tile] = [sizeOf(drawing), bench.tile()]
-  return width % tile.width === 0 && height % tile.height === 0 && (width > tile.width || height > tile.height)
+  return (
+    others.length === 0 &&
+    width % tile.width === 0 &&
+    height % tile.height === 0 &&
+    (width > tile.width || height > tile.height)
+  )
 }
 
 type Look = Omit<SpriteSetData, 'version' | 'id' | 'name' | 'image'>
 
+/** A walk or a ground: the pictures of a whole sheet. */
 async function keptAsSheet(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Answer> {
   const isSolid = asked.flag('solid')
-  const { picture, look, says } =
-    paper.kind === 'walk' ? walkSheetOf(paper) : paper.kind === 'ground' ? groundOf(paper, name) : tilesOf(paper, bench)
+  const { picture, look, says } = paper.kind === 'walk' ? walkSheetOf(paper) : groundOf(paper, name)
   const isFigure = look.kind === 'character'
-  // Who stands behind a tree is seen under its crown, so only the trunk is in the way.
-  const above = look.pieces?.[0]?.above ?? 0
   if (isFigure && isSolid)
     asked.refuse('solid', 'is for things on a map. Whether one walks through a person is said there')
   const sprites = isFigure
     ? look.sprites
-    : look.sprites.map((sprite) => ({ ...sprite, name, ...(isSolid && sprite.row >= above ? { solid: true } : {}) }))
+    : look.sprites.map((sprite) => ({ ...sprite, name, ...(isSolid ? { solid: true } : {}) }))
   const data: SpriteSetData = { version: '1.0.0', id: paper.name, name, ...look, sprites }
   const image = pngOf(textureOf(picture)) ?? cannotStore()
   const added = await bench.store.importSpriteSet({ data, sourcePath: '', image }, { isShown: true, quiet: true })
@@ -152,21 +150,27 @@ async function keptAsSheet(bench: Workbench, paper: Paper, name: string, asked: 
   return { text: `"${name}" is in the game: sheet ${added.id}. ${says}` }
 }
 
-/** Behind the pictures of a sheet that is there, as one that is painted as a whole. */
+/** As one that is painted as a whole, on the sheet somebody named or on that of all large drawings, as the maker does it. */
 async function keptAsPiece(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Answer> {
   const isSolid = asked.flag('solid')
-  const { picture, look, says } = tilesOf(paper, bench)
-  const [{ columns, above = 0 }] = look.pieces
-  const tile = bench.tile()
+  const [drawing] = Object.values(paper.views)
+  const [{ width, height }, tile] = [sizeOf(drawing), bench.tile()]
+  const [columns, rows] = [width / tile.width, height / tile.height]
+  const above = usualAbove(rows)
   const sheet = sheetFor(bench, tile, asked)
   if (sheet && sheet.columns < columns) {
     asked.refuse('sheet', `is "${sheet.id}" with ${sheet.columns} tiles in a row, and this picture has ${columns}`)
   }
-  const tiles = tilesOfPicture(picture, tile).map((one, i) => ({
+  const tiles = tilesOfPicture(pictureOf(drawing), tile).map((one, i) => ({
     picture: one,
+    // Who stands behind a tree is seen under its crown, so only the trunk is in the way.
     like: { name, ...(isSolid && Math.floor(i / columns) >= above ? { solid: true } : {}) },
   }))
   const { spriteSetId, spriteIds } = (await keepPiece(bench.store, { tiles, columns, above }, sheet)) ?? cannotStore()
+  const behind = above
+    ? ` Who goes behind it is hidden by its upper ${above === 1 ? 'row' : `${above} rows`} of tiles.`
+    : ''
+  const says = `One paints it on a map as a whole, ${columns}x${rows} tiles.${behind}`
   return { text: `"${name}" is in the game, as ${spriteSetId}#${spriteIds[0]}. ${says}` }
 }
 
@@ -215,24 +219,6 @@ function groundOf({ views: { pieces } }: Paper, name: string) {
     ],
   }
   return { picture: pictureOf(pieces), look, says: 'It is a brush for maps: the edges find themselves.' }
-}
-
-function tilesOf({ views }: Paper, bench: Workbench) {
-  const [drawing] = Object.values(views)
-  const [{ width, height }, tile] = [sizeOf(drawing), bench.tile()]
-  const [columns, rows] = [width / tile.width, height / tile.height]
-  const above = usualAbove(rows)
-  const look = {
-    kind: 'tileset' as const,
-    ...{ spriteWidth: tile.width, spriteHeight: tile.height, columns, rows },
-    sprites: cellsOf(columns * rows, columns),
-    pieces: [{ col: 0, row: 0, columns, rows, ...(above ? { above } : {}) }],
-  }
-  const behind = above
-    ? ` Who goes behind it is hidden by its upper ${above === 1 ? 'row' : `${above} rows`} of tiles.`
-    : ''
-  const says = `One paints it on a map as a whole, ${columns}x${rows} tiles.${behind}`
-  return { picture: pictureOf(drawing), look, says }
 }
 
 /** Behind the other pictures of a sheet, one for each view. */
