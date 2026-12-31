@@ -14,14 +14,15 @@ import {
 
 import { Asked } from './asked.ts'
 import { afterSteps, coloursNamed, sizeIn, STEP_KEYS } from './drawing-steps.ts'
+import { isStanding, pointsAsked, POINTS_FIELD, sidesOf, withThings } from './hand-and-head.ts'
 import { contrastWords, inWords, onGround, repeated, seamWords, type Seen, together, withGrid } from './looks.ts'
-import { ONLY_VIEW, type Paper, type Views } from './papers.ts'
+import { ONLY_VIEW, type Paper, type PaperState, type Views } from './papers.ts'
 import { HOW_TO_NAME, pictureNamed, picturesNamed } from './picture-names.ts'
 import { type Answer, Refusal, type Tool } from './tool.ts'
 import type { Workbench } from './workbench.ts'
 
 const VIEW = /^[a-z0-9-]+$/
-const PAPER_KEYS = ['paper', 'revision', 'from', 'under', 'colours', 'views', 'undo', 'repeated', 'on_map']
+const PAPER_KEYS = ['paper', 'revision', 'from', 'under', 'colours', 'views', 'points', 'undo', 'repeated', 'on_map']
 
 const shapeWords = 'as "oval row 2-17 column 7-23", "box …", "polygon row 1 column 8 to row 14 column 2 to …", "line …"'
 const STEPS = {
@@ -96,6 +97,7 @@ export const drawTool: Tool = {
           'The fields below for each view: {"down":{"rows":[…]},"left":{…}}. Names as you like; down, up, left for a figure.',
       },
       ...STEPS,
+      points: POINTS_FIELD,
       undo: { type: 'integer', description: 'Take back so many steps, and nothing else.' },
       repeated: { type: 'boolean', description: 'Look at it as a ground, side by side with itself.' },
       on_map: { type: 'array', description: 'Look at it on a map: ["village", column, row] of the tile it stands on.' },
@@ -113,9 +115,10 @@ export const drawTool: Tool = {
       const paper = bench.papers.back(last, undo)
       return answerFor(bench, paper, { names: Object.keys(paper.views), before: last.views }, asked)
     }
-    const { views, ...changed } = await drawn(bench, asked, last)
+    const { views, points: known, ...changed } = await drawn(bench, asked, last)
     const under = asked.text('under') ?? last?.under
-    const next = { name, kind: last?.kind ?? ('picture' as const), views, ...(under ? { under } : {}) }
+    const points = asked.has('points') ? setPoints(asked, { name, views, under }, known) : known
+    const next = { name, kind: last?.kind ?? ('picture' as const), views, points, ...(under ? { under } : {}) }
     const paper = bench.papers.next(next, last)
     // Before it is stored: what cannot be shown is not kept.
     const answer = await answerFor(bench, paper, changed, asked)
@@ -133,14 +136,25 @@ function checkRevision(asked: Asked, last: Paper | null): void {
   )
 }
 
+/** Where the hand and the head of the figure on it are from now on. */
+function setPoints(
+  asked: Asked,
+  { name, views, under }: Pick<Paper, 'name' | 'views' | 'under'>,
+  known: PaperState['points'],
+) {
+  if (under) asked.refuse('points', `is for the figure itself, and this paper lies on ${under}`)
+  const pictures = Object.entries(views).map(([view, drawing]) => ({ name: `${name}/${view}`, drawing }))
+  return pointsAsked(asked, known, sidesOf(pictures))
+}
+
 /** What a step changed: the views it drew on, and how they were. */
 interface Changed {
   readonly names: readonly string[]
   readonly before: Views
 }
 
-async function drawn(bench: Workbench, asked: Asked, last: Paper | null): Promise<Changed & { views: Views }> {
-  const before = await beginning(bench, asked, last)
+async function drawn(bench: Workbench, asked: Asked, last: Paper | null): Promise<Changed & PaperState> {
+  const { views: before, points } = await beginning(bench, asked, last)
   const ramps = await bench.ramps()
   const around = {
     ramps,
@@ -156,8 +170,12 @@ async function drawn(bench: Workbench, asked: Asked, last: Paper | null): Promis
   }
   const views = Object.entries({ ...before, ...drawnOn }).map(([view, { rows }]) => [view, { rows, colours }])
   // New colours alone change every view.
-  const names = Object.keys(drawnOn).length > 0 && !asked.has('colours') ? Object.keys(drawnOn) : views.map(nameOfView)
-  return { views: Object.fromEntries(views) as Views, names, before }
+  const isDrawnOn = Object.keys(drawnOn).length > 0 && !asked.has('colours')
+  const all = views.map(nameOfView)
+  // Where hand and head are is asked of a figure that stands.
+  const areOnlyPoints = asked.has('points') && !asked.has('colours') && !asked.has('from')
+  const names = isDrawnOn ? Object.keys(drawnOn) : areOnlyPoints ? all.filter(isStanding) : all
+  return { views: Object.fromEntries(views) as Views, points, names, before }
 }
 
 const nameOfView = ([view]: readonly unknown[]) => String(view)
@@ -195,16 +213,17 @@ const pictureless = ({ width, height }: Size): Drawing => ({
   colours: {},
 })
 
-/** The views a paper has before this step. */
-async function beginning(bench: Workbench, asked: Asked, last: Paper | null): Promise<Views> {
+/** What a paper is before this step. */
+async function beginning(bench: Workbench, asked: Asked, last: Paper | null): Promise<PaperState> {
   const from = asked.text('from')
-  if (from === undefined) return last?.views ?? {}
+  if (from === undefined) return last ?? { views: {} }
   if (last) asked.refuse('from', `begins a new paper, but "${last.name}" is there. Take another name, or "copy"`)
   const pictures = await picturesNamed(bench, from)
-  if (pictures.length === 1) return { [ONLY_VIEW]: pictures[0].drawing }
+  if (pictures.length === 1) return { views: { [ONLY_VIEW]: pictures[0].drawing } }
   const drawings = inOneLegend(pictures.map(({ drawing }) => drawing))
   const viewOf = (name: string) => name.slice(name.lastIndexOf('/') + 1).replace('#', 'step-')
-  return Object.fromEntries(pictures.map(({ name }, i) => [viewOf(name), drawings[i]]))
+  const views = Object.fromEntries(pictures.map(({ name }, i) => [viewOf(name), drawings[i]]))
+  return { views, points: pictures[0].figure?.points }
 }
 
 /** What one sees of the views that were drawn on. */
@@ -213,6 +232,7 @@ async function answerFor(bench: Workbench, paper: Paper, { names, before }: Chan
   const [hero, ground] = [await bench.hero(), await bench.ground()]
   const dressed = views.map(({ drawing, under }) => (under ? onTopOf(under, drawing) : drawing))
   const isRepeated = asked.flag('repeated')
+  const sides = asked.has('points') ? sidesOf(views) : []
   const place = asked.has('on_map') ? await onMap(bench, dressed, asked) : null
   const text = [
     `Paper "${paper.name}", revision ${paper.revision}, not in the game yet.`,
@@ -226,7 +246,7 @@ async function answerFor(bench: Workbench, paper: Paper, { names, before }: Chan
   if (bench.pictures === 'none') return { text }
   const pictures = [
     ...withGrid(views, bench.pictures),
-    ...onGround([dressed], { ground, hero }, bench.pictures),
+    ...onGround([dressed, ...(sides.length > 0 ? [sides.map(withThings)] : [])], { ground, hero }, bench.pictures),
     ...(isRepeated ? repeated(views[0].drawing, bench.pictures) : []),
     ...(place ? [place.picture] : []),
   ]
@@ -237,14 +257,19 @@ const onTopOf = (under: Drawing, drawing: Drawing): Drawing =>
   drawingOf(withLaidOn(pictureOf(under), [{ place: { row: 0, column: 0 } as Place, picture: pictureOf(drawing) }]))
 
 async function seen(bench: Workbench, paper: Paper, view: string, before?: Drawing): Promise<Seen> {
-  const { name, views, under } = paper
+  const { name, views, under, points } = paper
   const drawing = views[view]
-  const own = { name: view === ONLY_VIEW ? name : `${name}/${view}`, drawing, before: before ?? null }
+  const own = {
+    name: view === ONLY_VIEW ? name : `${name}/${view}`,
+    drawing,
+    before: before ?? null,
+    figure: { points },
+  }
   if (!under) return own
   // A figure or a paper with the same views has the right one for each.
   const [first] = await picturesNamed(bench, `${under}/${view}`).catch(() => picturesNamed(bench, under))
   const [, below] = inOneLegend([drawing, first.drawing])
-  return { ...own, under: below }
+  return { ...own, under: below, figure: first.figure }
 }
 
 const AROUND = { columns: 12, rows: 9 }

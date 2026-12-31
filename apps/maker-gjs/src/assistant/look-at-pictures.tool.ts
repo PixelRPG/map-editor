@@ -1,6 +1,7 @@
 import { DrawingError, DrawingProblem, inOneLegend, scaledUp, sizeOf } from '@pixelrpg/drawing'
 
 import { Asked } from './asked.ts'
+import { pointsAsked, POINTS_FIELD, sidesOf, wayThere, withThings } from './hand-and-head.ts'
 import { differenceWords, inWords, onGround, together, walkWords, withGrid } from './looks.ts'
 import { HOW_TO_NAME, type NamedPicture, picturesNamed, whatIsOn } from './picture-names.ts'
 import { type Answer, Refusal, type Tool } from './tool.ts'
@@ -23,43 +24,69 @@ export const lookAtPicturesTool: Tool = {
     properties: {
       sheet: { type: 'string' },
       pictures: { type: 'array', items: { type: 'string' }, description: HOW_TO_NAME },
+      points: {
+        ...POINTS_FIELD,
+        description: `Only to try, with "people-child/standing". ${POINTS_FIELD.description}`,
+      },
     },
   },
 
   async run(input, bench) {
-    const asked = new Asked(input, ['sheet', 'pictures'])
+    const asked = new Asked(input, ['sheet', 'pictures', 'points'])
     const names = asked.texts('pictures')
-    if (names) return ofPictures(bench, names)
+    if (names) return ofPictures(bench, names, asked)
+    if (asked.has('points')) asked.refuse('points', 'needs "pictures" to say of whom, as ["people-child/standing"]')
     const id = asked.text('sheet')
     return id === undefined ? overview(bench) : ofSheet(bench, id)
   },
 }
 
-async function ofPictures(bench: Workbench, names: readonly string[]): Promise<Answer> {
+async function ofPictures(bench: Workbench, names: readonly string[], asked: Asked): Promise<Answer> {
   const found: NamedPicture[] = []
   for (const name of names) found.push(...(await picturesNamed(bench, name)))
   if (found.length === 0 || found.length > MOST) {
     throw new Refusal(`These are ${found.length} pictures. Ask for 1 to ${MOST} at once.`)
   }
-  const pictures = lettered(found)
+  const tried = asked.has('points') ? withPointsTried(asked, found) : null
+  const pictures = lettered(tried?.pictures ?? found)
   const [hero, ground] = [await bench.hero(), await bench.ground()]
   const isWalk = names.length === 1 && pictures.length === 12
   const threes = isWalk ? [0, 3, 6, 9].map((at) => pictures.slice(at, at + 3)) : [pictures]
   const text = [
+    ...(tried ? [tried.says] : []),
     inWords(pictures, hero),
     ...(isWalk ? threes.map(walkWords) : []),
     ...(names.length === 2 && isSameSize(pictures) ? [differenceWords(pictures[0], pictures[1])] : []),
   ].join('\n\n')
-  const rows = threes.map((row) => row.map(({ drawing }) => drawing))
+  const sides = sidesOf(pictures)
+  const rows = [
+    ...threes.map((row) => row.map(({ drawing }) => drawing)),
+    ...(sides.length > 0 ? [sides.map(withThings)] : []),
+  ]
   const seen = [...withGrid(pictures, bench.pictures), ...onGround(rows, { ground, hero }, bench.pictures)]
   return { text, pictures: together(seen, bench.pictures) }
+}
+
+/** The pictures as if that was said of their figure, and how a person makes it so. */
+function withPointsTried(asked: Asked, found: readonly NamedPicture[]) {
+  const [first] = found
+  if (!first.figure?.sheetId || found.some(({ figure }) => figure?.sheetId !== first.figure?.sheetId)) {
+    asked.refuse(
+      'points',
+      'is for one figure of the game here, as "people-child/standing". On a paper they are set with draw',
+    )
+  }
+  const before = sidesOf(found)
+  const points = pointsAsked(asked, first.figure?.points, before)
+  const pictures = found.map((picture) => ({ ...picture, figure: { ...picture.figure, points } }))
+  return { pictures, says: wayThere(before, sidesOf(pictures)) }
 }
 
 /** With the same letters in all of them, if there are enough letters for that. */
 function lettered(pictures: readonly NamedPicture[]): readonly NamedPicture[] {
   try {
     const drawings = inOneLegend(pictures.map(({ drawing }) => drawing))
-    return pictures.map(({ name }, i) => ({ name, drawing: drawings[i] }))
+    return pictures.map((picture, i) => ({ ...picture, drawing: drawings[i] }))
   } catch (error) {
     if (error instanceof DrawingError && error.problem === DrawingProblem.TooManyColours) return pictures
     throw error
