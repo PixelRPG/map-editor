@@ -17,6 +17,11 @@ interface CanvasInternals {
   _onFingers(count: number): void
   _begin(place: { row: number; column: number }): void
   _isDown: boolean
+  _touch(x: number, y: number): void
+  _slide(x: number, y: number): void
+  _end(): void
+  readonly _view: { zoom: number; x: number; y: number }
+  readonly _lens: { isShown: boolean }
 }
 interface PageInternals {
   _onKey(key: number, held: Gdk.ModifierType): boolean
@@ -25,11 +30,11 @@ interface PageInternals {
   _hint: Gtk.Widget
 }
 
-/** The page with a picture of 5 x 5, in a window, and hands for it. */
-export function openPage() {
+/** The page with a small square picture, in a window, and hands for it. */
+export function openPage(size = SIZE) {
   Adw.init()
   const page = new PicturePage({
-    empty: { data: new Uint8Array(SIZE * SIZE * 4), width: SIZE, height: SIZE },
+    empty: { data: new Uint8Array(size * size * 4), width: size, height: size },
     ramps: RAMPS,
     around: { tile: { width: 16, height: 16 }, ground: null, hero: null },
   })
@@ -40,12 +45,16 @@ export function openPage() {
   const canvas = page.canvas as unknown as CanvasInternals
   let drawn = 0
   page.connect('drawn', () => drawn++)
+  const middleOf = (row: number, column: number): [number, number] => {
+    const { zoom, x, y } = canvas._view
+    return [x + (column + 0.5) * zoom, y + (row + 0.5) * zoom]
+  }
   const letters = new Map<string, string>()
   return {
     /** The picture, `a` for the first colour that was used, `b` for the next. */
     seen: () =>
-      Array.from({ length: SIZE }, (_, y) =>
-        Array.from({ length: SIZE }, (_x, x) => {
+      Array.from({ length: size }, (_, y) =>
+        Array.from({ length: size }, (_x, x) => {
           const colour = colourAt(page.picture, x, y)
           if (!colour) return '.'
           if (!letters.has(colour)) letters.set(colour, 'abcdef'[letters.size])
@@ -69,6 +78,23 @@ export function openPage() {
     },
     secondFinger: () => canvas._onFingers(2),
     isDrawing: () => canvas._isDown,
+    /** One finger, as the canvas hears of it: a place is a row and a column. */
+    finger: {
+      down: (row: number, column: number) => {
+        canvas._onFingers(1)
+        canvas._touch(...middleOf(row, column))
+      },
+      slideTo: (row: number, column: number) => canvas._slide(...middleOf(row, column)),
+      up: () => {
+        canvas._end()
+        canvas._onFingers(0)
+      },
+    },
+    hasLens: () => canvas._lens.isShown,
+    isReady: () => until(() => page.canvas.zoom > 1),
+    zoomIn: () => {
+      while (page.canvas.zoom < 64) page.canvas.zoomBy(1)
+    },
     pickAt: (row: number, column: number) => page.canvas.emit('colour-picked', column, row),
     colour: () => inside._colour,
     tool: () => inside._tool,
