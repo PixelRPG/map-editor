@@ -17,6 +17,7 @@ const {
   MENU_OPENED,
   MENU_ROW_PICKED,
   PLACEMENT_GRIP_CHANGED,
+  PLAYER_ACTION_PRESSED,
   SAVE_SLOTS_READ,
   SKIP_REQUESTED,
   TELEPORT_REQUESTED,
@@ -45,6 +46,10 @@ const OUTSIDE: Record<string, Outside> = {
   'packages/engine/src/play-line/onlooker.ts': {
     does: 'tells the leader what is said to the text and the question on this screen, what is picked in the bag, and a press on Skip',
     hears: [TEXT_READ, ANSWER_PICKED, BAG_ROW_PICKED, SKIP_REQUESTED],
+  },
+  'packages/engine/src/play-line/own-load.ts': {
+    does: 'shows at once what the player here lifts and throws. It listens on the map it was made for and not on the bus',
+    hears: [PLAYER_ACTION_PRESSED],
   },
   'packages/engine/src/services/end-scene.ts': {
     does: 'takes the door of a scene in the save record. It listens on the map that is held and not on the bus',

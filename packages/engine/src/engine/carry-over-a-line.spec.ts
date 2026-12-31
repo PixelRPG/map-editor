@@ -67,6 +67,9 @@ async function playAtRandom(seed: number, guests: number) {
     { ...WEATHER, seed },
   )
   const everybody = [ME, SECOND, THIRD].slice(0, guests + 1)
+  // A bad line takes up to 1.3 s until somebody is in, and nobody does anything before that.
+  const areIn = () => everybody.every((playerId) => heroOf(run.leader.scene(), playerId))
+  for (let i = 0; i < 50 && !areIn(); i++) await run.pass(64)
   const watched = run.devices.map(({ game }) => watchThings(game.scene()))
   const log: string[] = []
   const faults: string[] = []
