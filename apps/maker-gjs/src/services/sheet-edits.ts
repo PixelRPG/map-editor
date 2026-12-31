@@ -469,9 +469,14 @@ export class SheetEdits {
   }
 
   private _freeIds(spriteSetId: string, sheet: SpriteSetData, count: number): readonly number[] {
+    return freePictureIds(sheet, count, this.pictureTurn, this.unnamedIn(spriteSetId))
+  }
+
+  /** The places of a sheet that have something drawn in them and no number: nothing new may go there. */
+  unnamedIn(spriteSetId: string): ReadonlySet<number> {
+    const sheet = this.resource?.spriteSets.get(spriteSetId)?.data
     const image = this.pictureFile(spriteSetId)?.read()
-    const taken = image ? this.io.unnamedPictures(image, sheet) : undefined
-    return freePictureIds(sheet, count, this.pictureTurn, taken)
+    return sheet && image ? this.io.unnamedPictures(image, sheet) : new Set()
   }
 
   /** Whose pictures these are among several people, `null` alone. */

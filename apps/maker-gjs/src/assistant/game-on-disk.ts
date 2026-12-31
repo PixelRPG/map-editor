@@ -3,6 +3,7 @@ import GLib from '@girs/glib-2.0'
 import { DeletedParts, type DeletedPartsDisk } from '../services/deleted-parts.ts'
 import { deletedPartsDisk } from '../services/deleted-parts.disk.ts'
 import { askOpenApp, doForFigure, type FigureDeed, type FigureOutcome } from '../services/figure-door.ts'
+import { inTheFormOf, inTheFormOfAnother } from '../services/file-form.ts'
 import { FolderDigest } from '../services/folder-digest.ts'
 import { GameHolds, type Refused } from '../services/game-holds.ts'
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
@@ -105,6 +106,7 @@ export class GameOnDisk {
         // One that was painted and is gone again has its file taken away.
         return map === undefined || writeMapData(io, this.path, map.sourcePath, map.mapData)
       })
+      this.writeNewMapsAsOthers(held)
       isWritten = areReady && store.unsaved === null && writeAll(held)
       if (!isWritten) throw new Refusal('The files of the game could not be written.')
       return answer
@@ -114,6 +116,17 @@ export class GameOnDisk {
       this.heldParts = null
       if (isWritten) for (const keep of parts) keep()
       else this.current = null
+    }
+  }
+
+  /** A map that is new has no form yet, so it gets that of one that is there. */
+  private writeNewMapsAsOthers(files: Map<string, string | null>): void {
+    const maps = [...(this.store.resource?.maps.values() ?? [])].map(({ sourcePath }) => sourcePath)
+    const other = maps.map(textIn).find((text) => text !== null)
+    if (!other) return
+    for (const path of maps) {
+      const text = files.get(path)
+      if (text && !DEFAULT_PROJECT_STORE_IO.exists(path)) files.set(path, inTheFormOfAnother(other, text))
     }
   }
 
@@ -147,13 +160,30 @@ export class GameOnDisk {
     }
     return {
       ...io,
-      writeText: only((path, text) => (this.held ? this.held.set(path, text) !== undefined : io.writeText(path, text))),
+      writeText: only((path, text) =>
+        this.held ? this.held.set(path, text) !== undefined : writeInForm(io, path, text),
+      ),
       writeBinary: only(io.writeBinary),
       copy: only(io.copy),
       remove: only((path) => (this.held ? this.held.set(path, null) !== undefined : io.remove(path))),
       addInFolder: only(io.addInFolder),
     }
   }
+}
+
+function textIn(path: string): string | null {
+  const bytes = DEFAULT_PROJECT_STORE_IO.exists(path) ? DEFAULT_PROJECT_STORE_IO.readBinary(path) : null
+  return bytes && new TextDecoder().decode(bytes)
+}
+
+/** Writes a file so that only what changed in it looks changed to somebody who reads it. */
+function writeInForm(
+  io: Pick<ProjectStoreIo, 'exists' | 'readBinary' | 'writeText'>,
+  path: string,
+  text: string,
+  before = io.exists(path) ? io.readBinary(path) : null,
+): boolean {
+  return io.writeText(path, before ? inTheFormOf(new TextDecoder().decode(before), text) : text)
 }
 
 /** Writes all of `files` and then takes away those that go, or puts back what it wrote when one cannot be. */
@@ -165,7 +195,7 @@ export function writeAll(
   for (const [path, text] of files) {
     if (text === null) continue
     const before = io.exists(path) ? io.readBinary(path) : null
-    if (!io.writeText(path, text)) {
+    if (!writeInForm(io, path, text, before)) {
       for (const [file, old] of written) {
         if (old) io.writeBinary(file, old)
         else io.remove(file)

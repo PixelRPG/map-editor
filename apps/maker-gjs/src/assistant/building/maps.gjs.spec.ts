@@ -66,6 +66,11 @@ export default async () => {
           expect(leadsFrom(mill, 5, 7)).toStrictEqual(['village', 30, 23, 'down'])
           expect(mill.layers.map(({ plane }) => plane)).toStrictEqual(['ground', 'hero', 'overlay'])
           expect(mill.floor !== undefined).toBe(true)
+          // Each tile on a line of its own, as the other maps of the game have them.
+          const file = new TextDecoder().decode(GLib.file_get_contents(`${folder}/maps/mill.json`)[1])
+          expect(file.match(/^ {8}\{ "x": .*\},?$/gm)?.length).toBe(
+            mill.layers.flatMap((one) => one.sprites ?? []).length,
+          )
           expect(projectIn(folder).maps.at(-1)).toStrictEqual({
             ...{ id: 'mill', path: './maps/mill.json', type: 'map', name: 'Mill' },
           })

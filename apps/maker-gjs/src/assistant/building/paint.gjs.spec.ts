@@ -49,6 +49,26 @@ export default async () => {
   await on('Gjs', async () => {
     await describe('build: paint a map', async () => {
       await it(
+        'changes the lines of what it painted, and no other line of the files',
+        async () => {
+          const folder = harvestCopy()
+          const names = ['maps/forest.json', 'maps/village.json', 'game-project.json']
+          const read = (name: string) =>
+            new TextDecoder().decode(GLib.file_get_contents(`${folder}/${name}`)[1]).split('\n')
+          const before = names.map(read)
+          const bench = await benchAt(folder)
+          expect((await paint(bench, CLEARING)).isRefused).toBe(false)
+          const [forest, ...others] = names.map(read)
+          const known = new Set(before[0])
+          const added = forest.filter((line) => !known.has(line))
+          expect(added.length > 0 && added.length < 400).toBe(true)
+          expect(added.filter((line) => !/^ {8}\{ "x": \d+, "y": \d+, .*\},?$/.test(line))).toStrictEqual([])
+          expect(others).toStrictEqual(before.slice(1))
+        },
+        PATIENT,
+      )
+
+      await it(
         'takes what look_at_place shows of every map, and changes nothing',
         async () => {
           const folder = harvestCopy()
@@ -169,6 +189,22 @@ export default async () => {
           )
           expect(text).toContain('still standing on it or above it: ')
           expect(text).toContain('Only tried')
+        },
+        PATIENT,
+      )
+
+      await it(
+        'lays what one sees the ground through beside the ground, so the eraser leaves the ground there',
+        async () => {
+          const folder = harvestCopy()
+          const change = { paint: 'village', shapes: { 'forest:Small mushrooms': 'row 22 column 5' } }
+          expect((await paint(await benchAt(folder), change)).isRefused).toBe(false)
+          const at = mapIn(folder, 'village').layers.flatMap(({ plane, sprites = [] }) =>
+            sprites.filter(({ x, y }) => x === 5 && y === 22).map(({ spriteSetId }) => `${plane} ${spriteSetId}`),
+          )
+          expect(at).toStrictEqual(['ground garden', 'hero forest'])
+          const again = await paint(await benchAt(folder), change)
+          expect(again.text).toContain('Nothing')
         },
         PATIENT,
       )
