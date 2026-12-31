@@ -579,15 +579,10 @@ export class ActionDirectionMatrix extends Adw.Bin {
   }
 
   private _cellContent(animId: string, byId: ReadonlyMap<string, CharacterAnimation>, state: CellState): Gtk.Widget {
-    const box = new Gtk.Box({
-      orientation: Gtk.Orientation.VERTICAL,
-      spacing: 4,
-      marginTop: 6,
-      marginBottom: 6,
-      // Beside a cell with a longer caption the pictures stay on one line.
-      valign: Gtk.Align.START,
-    })
-    box.append(this._thumb(animId, byId, CELL_THUMB))
+    const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 4, marginTop: 6, marginBottom: 6 })
+    // A picture asks for its own size, and would take the room that a longer caption beside it makes.
+    const thumb = this._thumb(animId, byId, CELL_THUMB)
+    box.append(new Adw.Clamp({ orientation: Gtk.Orientation.VERTICAL, maximumSize: CELL_THUMB, child: thumb }))
     box.append(
       new Gtk.Label({
         label: this._captionFor(animId, state, '\n'),
