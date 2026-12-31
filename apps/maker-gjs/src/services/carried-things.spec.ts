@@ -213,6 +213,18 @@ export default async () => {
       expect(change?.left() === left).toBe(false)
     })
 
+    await it('says how many are carried now, also those that were given to be carried before the game carried', async () => {
+      const { store, data } = gameWith([thing('bale'), thing('pot'), madeFrom('lock')])
+      const homes = [at('bale'), at('pot'), at('lock')]
+      setCarried(store, homes, true, TAGS([]))
+      data.gameSystems = {}
+      const again = setCarried(store, homes, true, TAGS([]))
+      expect([again?.count, again?.turnedOn]).toStrictEqual([2, true])
+      data.gameSystems = {}
+      setCarried(store, [at('pot')], false, TAGS([]))
+      expect(setCarried(store, homes, true, TAGS([]))?.count).toBe(2)
+    })
+
     await it('changes what only one map has on that map', async () => {
       const { store, maps, writes } = gameWith([])
       const home: CarriedHome = { kind: 'placement', mapId: 'wood', id: 'c' }

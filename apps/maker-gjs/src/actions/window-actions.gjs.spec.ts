@@ -36,6 +36,7 @@ import {
   WINDOW_ACTION_NAMES_BY_MODULE,
 } from './action-registry.ts'
 import { installBackActions } from './back-actions.ts'
+import { installCarrying } from './carrying-actions.ts'
 import { installEditingActions } from './editing-actions.ts'
 import { installInspectorActions } from './inspector-actions.ts'
 import { installPlaytestActions } from './playtest-actions.ts'
@@ -43,7 +44,7 @@ import { installSessionActions } from './session-actions.ts'
 import { installZoomActions } from './zoom-actions.ts'
 
 /** The modules this spec can install; the rest are gettext-bound (see the file header). */
-const COVERED_MODULES = ['zoom', 'editing', 'inspector', 'playtest', 'session', 'back'] as const
+const COVERED_MODULES = ['zoom', 'editing', 'inspector', 'playtest', 'session', 'back', 'carrying'] as const
 
 const coveredNames = (): string[] => COVERED_MODULES.flatMap((key) => [...WINDOW_ACTION_NAMES_BY_MODULE[key]])
 
@@ -125,8 +126,6 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
     doorTarget: noop,
     drawRound: noop,
     drawOnGround: noop,
-    carryPlacement: noop,
-    carryPainted: noop,
     undo: noop,
     redo: noop,
     createLayer: noop,
@@ -182,6 +181,7 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
     putToolAway: noop,
     leaveFound: noop,
   })
+  installCarrying(group, { presentList: noop, toggleChosen: noop, carryPainted: noop })
   installSessionActions(group, {
     presentShareDialog: noop,
     presentJoinDialog: noop,

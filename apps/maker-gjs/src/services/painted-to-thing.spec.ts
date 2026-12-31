@@ -3,7 +3,8 @@ import { type MapData, PaintCellsCommand, type SpriteSetData } from '@pixelrpg/e
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 
 import { PictureKind, pictureKind } from './loose-picture.ts'
-import { placesOfPicture, ThingsMade, thingInstead } from './painted-to-thing.ts'
+import { MadeWithSteps } from './made-with-steps.ts'
+import { placesOfPicture, thingInstead, thingMade } from './painted-to-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
 import { type Side, twoGames, wait } from './two-games.test-data.ts'
@@ -60,7 +61,7 @@ async function painted() {
   engine.executeCommand(new PaintCellsCommand({ layerId: 'ground', cells }))
   // Until the friend has them, too.
   await wait(20)
-  const things = new ThingsMade(mine)
+  const things = new MadeWithSteps()
   const map = () => {
     engine.releaseMap('room')
     return rig.host.map('room')
@@ -71,7 +72,7 @@ async function painted() {
     const run = (command: Parameters<typeof engine.executeCommand>[0], partOf?: typeof command) =>
       engine.executeCommand(command, undefined, partOf)
     const made = thingInstead(mine, { map: map(), places, run }, { ...BALE, name: 'Bale', tags: ['hay'] }, (id) => id)
-    if (made?.made) things.made(made.step, made.made)
+    if (made?.made) things.add(made.step, thingMade(mine, made.made))
     return made
   }
   const step = (which: 'undo' | 'redo') => {

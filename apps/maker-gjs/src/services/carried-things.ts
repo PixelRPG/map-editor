@@ -258,7 +258,7 @@ export type CarriedStore = Pick<
 >
 
 export interface CarriedChange extends UndoOffer {
-  /** How many things are another now than before. */
+  /** How many of them are carried now and were not before, or the other way round. */
   readonly count: number
   /** The system was off, and went on with it. */
   readonly turnedOn: boolean
@@ -326,8 +326,13 @@ export function setCarried(
   // The system first: a peer must know it when the things arrive.
   const turnOff = wasOff ? turnSystemOn(store, CARRYING) : null
   write(store, changes)
+  // While the game does not carry nothing is carried, also what was given to be carried before.
+  const isCarriedAt = (home: CarriedHome) => {
+    const thing = thingAt(store, home)
+    return thing !== null && isCarried(thing, registry)
+  }
   return {
-    count: changes.length,
+    count: wasOff ? homes.filter(isCarriedAt).length : changes.length,
     turnedOn: wasOff,
     left: () =>
       store.data === data && JSON.stringify([changes.map(({ home }) => thingAt(store, home)), data.gameSystems]),

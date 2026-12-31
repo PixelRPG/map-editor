@@ -16,6 +16,7 @@ import {
 
 import { CARRYING, carryingRegistry, doesCarry, holeFor, withCarrying } from './carried-things.ts'
 import { findEntityTemplate } from './entity-templates.ts'
+import type { MadeWithStep } from './made-with-steps.ts'
 import { seedThing } from './new-thing.ts'
 import { nextThingName } from './new-thing-draft.ts'
 import { uniqueIdFrom } from './project-store-sprite-sets.ts'
@@ -178,29 +179,16 @@ function named(store: PaintedStore, thing: EntityDefinition): EntityDefinition {
 /** What undo and redo of such a step need of the project. */
 export type MadeStore = Pick<ProjectStore, 'findEntity' | 'upsertEntity' | 'removeEntity' | 'mapsWith'>
 
-/**
- * The things of the library that came with a step of a map. They go and come back with it: the library
- * is no part of a map, so its history cannot do that.
- */
-export class ThingsMade {
-  private readonly things = new WeakMap<Command, EntityDefinition>()
-
-  constructor(private readonly store: MadeStore) {}
-
-  made(step: Command, thing: EntityDefinition): void {
-    this.things.set(step, thing)
-  }
-
-  /** `step` is about to be done again. The thing comes first, or nobody would know what stands there. */
-  beforeRedo(step: Command | null): void {
-    const thing = step && this.things.get(step)
-    if (thing && !this.store.findEntity(thing.id)) this.store.upsertEntity(thing, 'game')
-  }
-
-  /** `step` was undone. One that stands somewhere else by now stays, and so does one that somebody has worked on. */
-  undone(step: Command | null): void {
-    const thing = step && this.things.get(step)
-    if (!thing || !sameJsonValue(this.store.findEntity(thing.id), thing)) return
-    if (this.store.mapsWith(thing.id).length === 0) this.store.removeEntity(thing.id, 'game')
+/** `thing` of the library, which came with a step of a map. */
+export function thingMade(store: MadeStore, thing: EntityDefinition): MadeWithStep {
+  return {
+    // One that stands somewhere else by now stays, and so does one that somebody has worked on.
+    undone() {
+      if (!sameJsonValue(store.findEntity(thing.id), thing) || store.mapsWith(thing.id).length > 0) return
+      store.removeEntity(thing.id, 'game')
+    },
+    beforeRedo() {
+      if (!store.findEntity(thing.id)) store.upsertEntity(thing, 'game')
+    },
   }
 }

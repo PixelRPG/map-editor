@@ -150,7 +150,7 @@ import { storedListMemory } from '../services/list-order-store.ts'
 import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store.ts'
 import { LiveRefresh } from '../services/live-refresh.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
-import { type AskedGround, wireEngineEvents } from '../services/engine-event-bridge.ts'
+import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { type KnownThing, laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
 import { doorForHouse } from '../services/ready-made.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
@@ -187,7 +187,8 @@ import { placeOnMap, type PlaceOnMapContext } from '../services/place-on-map.ts'
 import { turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
 import { roomMap } from '../services/room-behind.ts'
-import { RoomsMade } from '../services/rooms-made.ts'
+import { MadeWithSteps } from '../services/made-with-steps.ts'
+import { roomMade } from '../services/room-made.ts'
 import { RunEnding } from '../services/run-ending.ts'
 import { FindController, type FindOrigin, placeOf } from '../services/find-controller.ts'
 import type { CheckupLink } from '../services/game-checkup.model.ts'
@@ -228,7 +229,6 @@ import { UndoLife, type UndoOffer } from '../services/undo-toasts.ts'
 import { WindowToasts } from './window-toasts.ts'
 import { BridgeNotice } from '../services/bridge-notice.ts'
 import { BroughtSystems } from '../services/brought-systems.ts'
-import { wholePicture } from '../services/whole-picture.ts'
 import { ViewRouter } from '../services/view-router.ts'
 import { textsWithOldName } from '../services/old-name-in-words.ts'
 import { type GroundOnWater, GroundOnWaterHint } from '../services/ground-on-water.ts'
@@ -253,6 +253,7 @@ import { presentDeleted } from './deleted-parts-dialog.ts'
 import { CarriedThings } from './carried-things.ts'
 import { DeletedPages } from './deleted-pages.ts'
 import { readGameFacts } from '../services/own-game-files.ts'
+import { openGroundMenu } from './ground-menu.ts'
 import type { WelcomeView } from './welcome-view.ts'
 import { NewDoorQuestion } from '../services/new-door-question.ts'
 import { NewThingInHand } from '../services/new-thing-in-hand.ts'
@@ -274,7 +275,7 @@ import { MOST_NOISE_SECONDS, MOST_SOUND_MB, type SoundFileProblem } from '../ser
 import { SoundMaker } from '../services/sound-maker.ts'
 import { presentRecordSound } from './record-sound-dialog.ts'
 import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
-import { canDrawOn, drawOn } from '../services/draw-on-picture.ts'
+import { drawOn } from '../services/draw-on-picture.ts'
 import { drawOnGround } from '../services/draw-on-ground.ts'
 import { drawToPaint } from '../services/draw-to-paint.ts'
 import type { PicturePlace, PiecePlace } from '../services/picture-edits.ts'
@@ -805,6 +806,18 @@ export class ApplicationWindow
     isTestRunOn: () => this._isTestRunOn(),
     finishStroke: () => this._engineCtl.engine?.excalibur?.finishStroke(true),
   })
+  private readonly _madeWithSteps = new MadeWithSteps()
+  private readonly _carried: CarriedThings = new CarriedThings({
+    window: this,
+    store: this._projectStore,
+    toasts: this._toasts,
+    madeWithSteps: this._madeWithSteps,
+    engine: () => this._engineCtl.engine?.excalibur ?? null,
+    mapView: () => this._scene_editor_view,
+    choose: (placementId) => this._selectPlacement(placementId),
+    sayStep: (message) => this._offerStepBack(message),
+    broughtCarrying: () => this._brought.bring(CARRYING),
+  })
   /**
    * REDESIGN § 6.2's "Goes to" flow: the picker, the trip to the target
    * map in pick mode, the optional door back, the trip home and the
@@ -880,7 +893,10 @@ export class ApplicationWindow
         this._toasts.showToast(_('Could not set where this door leads'))
         return
       }
-      this._roomsMade.made(step, mapId)
+      const sayKept = (name: string) =>
+        // Translators: said after an undo; %s is the name of a map.
+        this._toasts.showToast(_('“%s” is still there, because something was changed in it.').replace('%s', () => name))
+      this._madeWithSteps.add(step, roomMade(this._projectStore, mapId, sayKept))
       this._toasts.offer(_('There is a room behind this door now.'), _('Open the room'), () => this._scenes.open(mapId))
     },
     reportDoorBackFailed: (hasRoom) =>
@@ -984,28 +1000,15 @@ export class ApplicationWindow
     return { about: _(room.about), picture: paintable, isFirst: belongs, make }
   }
 
-  private readonly _roomsMade = new RoomsMade(this._projectStore, (name) =>
-    this._toasts.showToast(
-      // Translators: said after an undo; %s is the name of a map.
-      _('“%s” is still there, because something was changed in it.').replace('%s', () => name),
-    ),
-  )
-
-  /** One step back or forward, with the room that came with it, or the thing that was deleted in the Library. */
+  /** One step back or forward, with what came with it, or the thing that was deleted in the Library. */
   private _step<T>(which: 'undo' | 'redo', go: () => T, origin?: string): T {
     const next = (way: typeof which) => this._engineCtl.engine?.excalibur?.nextStep(way) ?? null
     // A stroke that is still being drawn is a step of its own and goes first. The assistant leaves it alone.
     if (origin === undefined) this._engineCtl.engine?.excalibur?.finishStroke()
     const step = next(which)
-    if (which === 'redo') {
-      this._roomsMade.beforeRedo(step)
-      this._carried.beforeRedo(step)
-    }
+    if (which === 'redo') this._madeWithSteps.beforeRedo(step)
     const done = stepWithDeletion(this._projectStore, which, step, go)
-    if (step && next('redo') === step) {
-      this._roomsMade.undone(step)
-      this._carried.undone(step)
-    }
+    if (step && next('redo') === step) this._madeWithSteps.undone(step)
     return done
   }
 
@@ -1571,7 +1574,8 @@ export class ApplicationWindow
       selectionEmptied: () => this._scene_editor_view.dropEmptiedSelection(),
       selectionMade: () => this._scene_editor_view.followSelection(),
       requestPlacementContext: (screenX, screenY) => this._scene_editor_view.showPlacementMenu(screenX, screenY),
-      requestGroundContext: (asked) => this._openGroundMenu(asked),
+      requestGroundContext: (asked) =>
+        openGroundMenu(this._projectStore, this._scene_editor_view, this._carried, asked),
       placementMoved: (placementId, moved) => {
         if (moved) this._scene_editor_view.placementMoved(placementId)
         // The only refusals are a padlocked layer, a tile off the map
@@ -1706,6 +1710,7 @@ export class ApplicationWindow
     this._projectStore.onFlagCreated = (flag) =>
       this._toasts.showToast(_('The game can remember “%s” now').replace('%s', () => flag.name))
     this._mapSettings.start()
+    this._carried.start()
     this._scene_editor_view.itemCreator = (name, look) => this._projectStore.createItem(name, look)
     this._scene_editor_view.routineCreator = (name) => this._projectStore.createRoutine(name)
     const soundOptions = () => {
@@ -1752,9 +1757,6 @@ export class ApplicationWindow
     this._scene_editor_view.onThingShown = () => {
       this._toasts.pageMoved()
       this._carried.showChoice()
-    }
-    for (const event of ['entity-library-changed', 'things-changed', 'game-systems-changed'] as const) {
-      this._projectStore.on(event, () => this._carried.refresh())
     }
     this._scene_editor_view.onSheetMoved = () => this._toasts.sheetMoved()
     this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
@@ -2564,7 +2566,7 @@ export class ApplicationWindow
       },
     })
 
-    const { tool, carry, undo, redo } = installEditingActions(group, {
+    const { tool, undo, redo } = installEditingActions(group, {
       setEngineTool: (next) => this._engineCtl.engine?.setActiveTool(next),
       setViewTool: (next) => this._scene_editor_view.setActiveTool(next),
       setEngineObjectBrush: (defId) => this._engineCtl.engine?.setObjectBrush(defId),
@@ -2600,11 +2602,8 @@ export class ApplicationWindow
       drawRound: () => this._scene_editor_view.drawRoundForSelection(),
       drawOnGround: (cell, picture, isAlone) => {
         const mapId = this._engineCtl.engine?.currentMapId
-        const view = this._scene_editor_view
-        if (mapId) void drawOnGround(this._projectStore, view, { mapId, cell, picture, isAlone })
+        if (mapId) void drawOnGround(this._projectStore, this._scene_editor_view, { mapId, cell, picture, isAlone })
       },
-      carryPlacement: () => this._carried.toggle(),
-      carryPainted: (cell, picture) => this._carried.carryPainted(cell, picture),
       undo: () => {
         if (this._arrivals.undoTap()) return
         const step = this._step('undo', () => this._engineCtl.engine?.undo())
@@ -2793,11 +2792,11 @@ export class ApplicationWindow
       deleteThing: (id) => library.objectsView.deleteThing(id),
       copyThing: (id) => this._presentCopy('things', id || library.objectsView.activeItemId),
       placeOnMap: (defId) => this._placeOnMap(defId),
-      presentCarriedThings: () => this._carried.present(),
     })
 
     this._mapVerbs.install(group)
     this._mapSettings.install(group)
+    this._carried.install(group)
     installSidePanelActions(group, {
       mapSidebarOwner: this._atlas_view.sidebarSplit,
       toggleSidebar: () => {
@@ -2843,7 +2842,6 @@ export class ApplicationWindow
       libraryChip,
       gameSection,
       tool,
-      carry,
       play,
       playAsSeveral,
       objects,
@@ -2900,26 +2898,6 @@ export class ApplicationWindow
       )
     })
   }
-
-  private readonly _carried = new CarriedThings(this, this._projectStore, {
-    map: () => {
-      const { currentMapId, excalibur } = this._engineCtl.engine ?? {}
-      return currentMapId && excalibur ? { mapId: currentMapId, engine: excalibur } : null
-    },
-    chosen: () => {
-      const id = this._scene_editor_view.selectedPlacementId
-      return id ? this._scene_editor_view.placementNow(id) : null
-    },
-    choose: (placementId) => this._selectPlacement(placementId),
-    showChoice: (choice) => {
-      const { carry } = this._actions ?? {}
-      carry?.set_enabled(choice !== null)
-      carry?.set_state(GLib.Variant.new_boolean(choice?.isCarried ?? false))
-    },
-    sayWithUndo: (message, offer) => this._toasts.showUndoToast(message, offer),
-    sayStep: (message) => this._offerStepBack(message),
-    broughtCarrying: () => this._brought.bring(CARRYING),
-  })
 
   private readonly _deletedPages = new DeletedPages(this, this._projectStore, {
     showDeleted: (pages) => {
@@ -3568,34 +3546,6 @@ export class ApplicationWindow
   /** {@link TilesHost}: somebody draws on a tile. */
   drawOn(place: PicturePlace | PiecePlace): void {
     void drawOn(this._projectStore, this._library_view, place)
-  }
-
-  /** For a picture one can draw on, or that can be carried off: a menu with nothing to choose is none. */
-  private _openGroundMenu({ layerId, coords, spriteSetId, spriteId, screenPos }: AskedGround): void {
-    const { data, path } = this._projectStore.resource?.spriteSets.get(spriteSetId) ?? {}
-    if (!data || !path) return
-    const menu = new Gio.Menu()
-    const { x: tileX, y: tileY } = coords
-    const canBeCarried = this._carried.offersFor({ layerId, tileX, tileY }, { spriteSetId, spriteId })
-    const offer = (words: string, isAlone: boolean) => {
-      const entry = Gio.MenuItem.new(words, null)
-      const target = new GLib.Variant('(siisib)', [layerId, coords.x, coords.y, spriteSetId, spriteId, isAlone])
-      entry.set_action_and_target_value('win.draw-on-tile', target)
-      menu.append_item(entry)
-    }
-    if (canDrawOn(data)) offer(_('Draw on this picture'), false)
-    if (canDrawOn(data) && wholePicture({ data, path }, { spriteSetId, spriteId })) {
-      // Translators: in the menu of a tile that is a part of a larger picture, below "Draw on this picture".
-      offer(_('Draw on just this tile'), true)
-    }
-    if (canBeCarried) {
-      const entry = Gio.MenuItem.new(_('Can be carried'), null)
-      const target = new GLib.Variant('(siisi)', [layerId, tileX, tileY, spriteSetId, spriteId])
-      entry.set_action_and_target_value('win.carry-tile', target)
-      menu.append_item(entry)
-    }
-    if (menu.get_n_items() === 0) return
-    this._scene_editor_view.showGroundMenu(screenPos.x, screenPos.y, menu)
   }
 
   private readonly _runEnding = new RunEnding({
