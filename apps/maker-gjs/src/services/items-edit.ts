@@ -240,6 +240,8 @@ export interface ItemForm {
   readonly id: string | null
   readonly draft: ItemDraft
   readonly opened: ItemDraft
+  /** The sheets somebody drew in the form so far. They go with it unless the item is saved with them. */
+  readonly drawn?: readonly string[]
 }
 
 /**

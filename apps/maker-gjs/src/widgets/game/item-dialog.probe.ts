@@ -271,6 +271,7 @@ export function dressingFigures() {
       { figure: 'granny', name: 'Granny', isHero: false },
     ],
     fitting: (figure) => (figure === 'owl' ? [] : [{ id: 'apron', name: 'Apron' }]),
+    canDraw: () => false,
   }
   let saved: ItemDraft['sheets'] = []
   const draft: ItemDraft = { ...EMPTY_ITEM_DRAFT, name: 'Apron', kind: 'gear', slot: 'body' }
