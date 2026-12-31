@@ -73,6 +73,7 @@ import {
   buildLeftGroup,
   meantSoButton,
 } from './game/checkup-list.ts'
+import { takeOffWords } from './game/checkup-words.ts'
 import { CreditRow } from './game/credit-row.ts'
 import { FlagListRow } from './game/flags-list.ts'
 import { type ItemDialog, presentItemDialog } from './game/item-dialog.ts'
@@ -186,6 +187,7 @@ export interface GameViewCallbacks {
   mendEnemies: () => void
   /** Let the hero start those whose words and actions nothing starts; the window shows a toast with Undo. */
   mendSilent: () => void
+  takeGoneOff: () => void
   /** Something nobody uses is meant to be so, or is to be shown again. */
   setMeantSo: (left: LeftToDo, isMeant: boolean) => void
   /** Let the hero walk over the bridges of an older game; the window shows a toast with Undo. */
@@ -849,6 +851,8 @@ export class GameView extends ResponsiveEditorView {
         return { title: _('Fix'), press: () => this._callbacks?.mendEnemies() }
       case 'silent':
         return { title: _('Fix'), press: () => this._callbacks?.mendSilent() }
+      case 'things-gone':
+        return { title: takeOffWords(fact), press: () => this._callbacks?.takeGoneOff() }
       case 'system-off':
         return {
           title: _('Turn on “%s”').replace('%s', () => _(fact.label)),

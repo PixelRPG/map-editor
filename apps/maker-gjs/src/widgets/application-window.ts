@@ -54,13 +54,6 @@ import {
   finishTyping,
   withoutSizeButtons,
   chooseSoundFile,
-  openNamed,
-  revealNamed,
-  revealWords,
-  START_BUTTON_NAME,
-  FIRST_LINE_NAME,
-  PRESENCE_ROW_NAME,
-  stateRowName,
   TileSheet,
 } from '@pixelrpg/gjs'
 import { fillPlaceholders } from '@pixelrpg/gjs/placeholders'
@@ -160,7 +153,7 @@ import { MadeWithSteps } from '../services/made-with-steps.ts'
 import { RunEnding } from '../services/run-ending.ts'
 import { FindController, type FindOrigin, placeOf } from '../services/find-controller.ts'
 import type { CheckupLink } from '../services/game-checkup.model.ts'
-import { holderOf, listedRowName, stepOf } from '../services/link-row.ts'
+import { holderOf, stepOf } from '../services/link-row.ts'
 import { marksOf } from '../services/tell-apart.ts'
 import type { GameSection } from '../services/game-section.ts'
 import { SceneNavigator } from '../services/scene-navigator.ts'
@@ -185,6 +178,7 @@ import { PlayOn } from '../services/play-on.ts'
 import { gameAt, newRunId, RunFilesOnDisk, RunNamesOnBus } from '../services/run-files.ts'
 import { RunKeeper } from '../services/run-keeper.ts'
 import { askToPlayOn } from './play-on-question.ts'
+import { revealRow } from './reveal-row.ts'
 import { placeEnds, RunGuest, type RunTarget } from '../services/run-guest.ts'
 import { StayAwake } from '../services/stay-awake.ts'
 import { TestRun } from '../services/test-run.ts'
@@ -2720,21 +2714,12 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     if (!row || !store.data) return
     const { currentView } = this._router
     const isStillHere = () => this._router.currentView === currentView
-    const showWords = () => {
-      if (row.kind !== 'text') return
-      revealWords(() => this.get_visible_dialog() ?? this._pageOf(currentView), row.words, isStillHere)
-    }
+    const show = () => revealRow(row, () => this.get_visible_dialog() ?? this._pageOf(currentView), isStillHere)
     const step = stepOf(holderOf(link, store.data, store.mapDatas()), row)
-    if (step) this._revealStep(link, step, showWords)
+    if (step) this._revealStep(link, step, show)
     else {
       if (currentView === 'map') this._scene_editor_view.showSheetPage('selected')
-      const page = () => this._pageOf(currentView)
-      if (row.kind === 'state') revealNamed(page, stateRowName(row.state), isStillHere)
-      else if (row.kind === 'presence') revealNamed(page, PRESENCE_ROW_NAME, isStillHere)
-      else if (row.kind === 'start') revealNamed(page, START_BUTTON_NAME, isStillHere)
-      else if (row.kind === 'words') revealNamed(page, FIRST_LINE_NAME, isStillHere)
-      else if (row.kind === 'listed') openNamed(page, listedRowName(row.id), isStillHere)
-      else showWords()
+      show()
     }
   }
 

@@ -9,6 +9,7 @@ import { DrawingSizeRow, type PictureSizes } from './drawing-size-row.ts'
 import { type FigurePointsHost, presentFigurePoints } from './figure-points-dialog.ts'
 import { calmNumberRow, followNumber } from '../common/number-row.ts'
 import { ProjectField } from '../common/project-field.ts'
+import { GONE_PICTURE_NAME } from '../editor/picture-row.ts'
 import { millisecondsOf, secondsDigits, secondsOf } from '../common/seconds.ts'
 
 GObject.type_ensure(DrawingSizeRow.$gtype)
@@ -214,7 +215,9 @@ export class CastInspector extends Adw.Bin {
         this._sheetModel.splice(0, this._sheetModel.get_n_items(), names)
       }
       const idx = selectedId ? this._sheetIds.indexOf(selectedId) : -1
-      if (idx >= 0) this._sheet_row.set_selected(idx)
+      // One whose pictures are gone has none of these, and each of them can be picked.
+      this._sheet_row.set_selected(idx >= 0 ? idx : Gtk.INVALID_LIST_POSITION)
+      this._sheet_row.set_name(selectedId && idx < 0 ? GONE_PICTURE_NAME : '')
     } finally {
       this._silentUpdate = false
     }

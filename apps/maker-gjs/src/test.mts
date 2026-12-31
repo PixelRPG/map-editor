@@ -258,6 +258,7 @@ import arrivalsInWallsSuite from './services/arrivals-in-walls.spec.js'
 import leadsBeyondSuite from './services/leads-beyond.spec.js'
 import beyondTheEdgeSuite from './services/beyond-the-edge.spec.js'
 import thingsGoneSuite from './services/things-gone.spec.js'
+import takeGoneOffSuite from './services/take-gone-off.spec.js'
 import picturesGoneSuite from './services/pictures-gone.spec.js'
 import flagsNeverSetSuite from './services/flags-never-set.spec.js'
 import walledInSuite from './services/walled-in.spec.js'
@@ -545,6 +546,7 @@ const PARTS = {
     leadsBeyondSuite,
     beyondTheEdgeSuite,
     thingsGoneSuite,
+    takeGoneOffSuite,
     picturesGoneSuite,
     flagsNeverSetSuite,
     walledInSuite,

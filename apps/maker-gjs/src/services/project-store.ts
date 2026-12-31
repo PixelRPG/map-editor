@@ -160,6 +160,7 @@ import {
   type PlacementChange,
   resizeMap,
   undoStep,
+  commandOnMap,
 } from './own-map-edit.ts'
 import { askersFor } from './people-asked-for.ts'
 import { neededBy } from './things-steps-need.ts'
@@ -481,7 +482,7 @@ export class ProjectStore {
     this._unsaved = null
     this._deletedSheets.clear()
     this.pictures.clear()
-    this._deletedThings.clear()
+    this.goneThings.clear()
     this.deletionSteps.clear()
     this._saveMigratedSheets()
     this.deleted.open(project?.resource.path ?? null)
@@ -676,21 +677,16 @@ export class ProjectStore {
 
   /** Take one thing off its map. The command that did it, or `null` when it was gone. */
   takeOffMap(place: PlacedThing): Command | null {
-    let done: Command | null = null
-    const take = takingOff(place)
-    editMap(this._mapEditPorts(), place.mapId, (map) => {
-      done = take(map)
-      return done
-    })
-    return done
+    return commandOnMap(this._mapEditPorts(), place.mapId, takingOff(place))
   }
 
-  putOnMaps(places: readonly PlacedThing[]): void {
-    for (const place of places) editMap(this._mapEditPorts(), place.mapId, puttingBack(place))
+  /** Put them back where they were. The commands that did it. */
+  putOnMaps(places: readonly PlacedThing[]): Command[] {
+    return places.flatMap((place) => commandOnMap(this._mapEditPorts(), place.mapId, puttingBack(place)) ?? [])
   }
 
-  /** The things deleted here. An undo on a map can still bring one back to its place there. */
-  private readonly _deletedThings = new Set<string>()
+  /** The ids of things that are gone, and that an Undo can still bring back to their place on a map. */
+  readonly goneThings = new Set<string>()
 
   /** The ids a new thing must not get, see {@link takenThingIds}. */
   takenThingIds(): Set<string> {
@@ -699,7 +695,7 @@ export class ProjectStore {
     const taken = this.data ? takenThingIds(this.data, maps) : []
     // Whatever still names a deleted one finds it again when it comes back.
     const canComeBack = this.deleted.list('entity').map(({ entity }) => entity.id)
-    return new Set([...taken, ...canComeBack, ...this._deletedThings])
+    return new Set([...taken, ...canComeBack, ...this.goneThings])
   }
 
   private _stepPorts(): MapStepPorts | null {
@@ -1078,7 +1074,7 @@ export class ProjectStore {
     if (!data || known.length === 0) return false
     for (const id of known) {
       applyEntityRemove(data, id)
-      this._deletedThings.add(id)
+      this.goneThings.add(id)
     }
     this._persistProject()
     for (const id of known) broadcastEntityRemove(this._out, id)

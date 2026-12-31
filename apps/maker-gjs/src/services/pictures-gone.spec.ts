@@ -66,6 +66,35 @@ export default async () => {
     })
   })
 
+  await describe('the way to a picture that is gone', async () => {
+    const trace = { id: 't', type: 'leave-trace', spriteSetId: 'forest', spriteId: 3, tiles: 2 }
+    const inside = { id: 'i', type: 'ask', options: [{ id: 'o', label: 'Snow', actions: [trace] }] }
+    const wayTo = (...components: object[]) => {
+      const project = { entityLibrary: [thing('lamp', ...components)] } as unknown as GameProjectData
+      return picturesGone({ project, maps: [], characterIds: [] }, gone).map(({ link }) => link?.row)
+    }
+
+    await it('leads into the step that shows it', async () => {
+      const steps = { type: 'actions', actions: [{ id: 'w', type: 'wait', ms: 100 }, inside] }
+      const [row] = wayTo(visual('town', 7), steps)
+      expect(row).toStrictEqual({ kind: 'picture', place: { path: [{ action: 'i', body: 'o' }], action: 't' } })
+    })
+
+    await it('leads to what the thing looks like first', async () => {
+      expect(wayTo({ type: 'actions', actions: [inside] }, visual('forest', 0))).toStrictEqual([{ kind: 'picture' }])
+    })
+
+    await it('leads to the state that has it, for the page shows no more of one', async () => {
+      const states = [
+        { id: 'off', components: [visual('town', 7)] },
+        { id: 'on', components: [visual('forest', 0)] },
+      ]
+      const project = { entityLibrary: [{ ...thing('lamp', visual('town', 7)), states }] } as unknown as GameProjectData
+      const [{ link }] = picturesGone({ project, maps: [], characterIds: [] }, gone)
+      expect(link?.row).toStrictEqual({ kind: 'state', state: 'on' })
+    })
+  })
+
   await describe('tiles whose picture is gone', async () => {
     await it('are counted by cells, on what the game shows', async () => {
       const at = (x: number, y: number, spriteSetId: string, spriteId: number) => ({ x, y, spriteSetId, spriteId })

@@ -48,6 +48,16 @@ export default async () => {
       ])
     })
 
+    await it('say how many things came off which maps', async () => {
+      const { reports, said } = setUp()
+      reports.reportTakenOff({ count: 1, mapNames: ['$& Beach'], offer: OFFER })
+      reports.reportTakenOff({ count: 7, mapNames: ['A', 'B', 'C', 'D', 'E'], offer: OFFER })
+      expect(said).toStrictEqual([
+        'deleted with Undo: Took 1 thing off “$& Beach”',
+        'deleted with Undo: Took 7 things off “A” and 4 more maps',
+      ])
+    })
+
     await it('say what tiles are for the hero now', async () => {
       const { reports, said } = setUp()
       reports.reportWalls(1, 'wall', OFFER)

@@ -38,6 +38,11 @@ export class DeletionSteps {
     this.steps.delete(entityId)
   }
 
+  /** `steps` are none a map can undo or do again: what they are about has no entry in the Library. */
+  leaveOut(steps: readonly (Command | null)[]): void {
+    for (const step of steps) if (step) this.histories()?.drop(step)
+  }
+
   /** Another game is open. */
   clear(): void {
     this.steps.clear()
