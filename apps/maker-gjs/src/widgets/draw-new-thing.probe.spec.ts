@@ -58,6 +58,16 @@ export default async () => {
     )
 
     await it(
+      'does not come back over another that was begun since',
+      async () => {
+        for (const template of ['door', 'npc']) {
+          expect([template, await probe.beginAnother(template)]).toStrictEqual([template, { isOut: true, rows: [9] }])
+        }
+      },
+      LONG,
+    )
+
+    await it(
       'stays as tall in the game as it was begun, whatever look is picked later',
       async () => {
         expect(await probe.goOnOver({ first: 8 })).toStrictEqual([8, 8])

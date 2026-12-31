@@ -134,6 +134,26 @@ export async function takeBack() {
   return { answers, isBack, whileUsed, last, isOne: ids.length === 1 }
 }
 
+/** Make a drawn `template`, begin the next one, and only then take the first back: which rows are on the page. */
+export async function beginAnother(template: string) {
+  const way = await openNewThing(template)
+  const { store, close } = way
+  const form = way.open()
+  const rows: number[] = []
+  const onPage = (strokes: (page: PicturePage) => void) =>
+    drawn(way, form, (on) => drawNewThing(store, templateOf(template), form.group, undefined, on), strokes)
+  const first = await onPage((page) => draw(page, [2, 5], [8, 5]))
+  const made = await bringOwnLook(store, first.look, 'One')
+  await onPage((page) => draw(page, [2, 9], [8, 9]))
+  const isOut = made?.undo()
+  const { look } = await onPage(({ picture }) => {
+    for (const y of [5, 9]) if (colourAt(picture, 2, y) !== null) rows.push(y)
+  })
+  look.drawing?.finished()
+  close()
+  return { isOut, rows }
+}
+
 /** Begin over the look `first`, go on over `second`: how large the page is and how tall the sheet says it is, both times. */
 export async function goOnOver(heights: { readonly first?: number; readonly second?: number }) {
   const way = await openNewThing('npc')

@@ -18,7 +18,7 @@ export interface OwnDrawing {
   readonly picture?: Picture
   /** It is in the game, so the next one begins on empty paper. */
   finished(): void
-  /** It is out of the game again, and the page begins with it. */
+  /** It is out of the game again, and the page begins with it, unless another was begun since. */
   unfinished(): void
 }
 

@@ -186,6 +186,7 @@ import entityCopySuite from './services/entity-copy.spec.js'
 import entityDeletionSuite from './services/entity-deletion.spec.js'
 import chosenSuite from './services/chosen.spec.js'
 import figureDraftSuite from './services/figure-draft.spec.js'
+import ownFigureSuite from './services/own-figure.spec.js'
 import figureSheetSuite from './services/figure-sheet.spec.js'
 import figuresSuite from './services/figures.spec.js'
 import entityTemplatesSuite from './services/entity-templates.spec.js'
@@ -454,6 +455,7 @@ const PARTS = {
     entityDeletionSuite,
     chosenSuite,
     figureDraftSuite,
+    ownFigureSuite,
     figureSheetSuite,
     figuresSuite,
     entityTemplatesSuite,
