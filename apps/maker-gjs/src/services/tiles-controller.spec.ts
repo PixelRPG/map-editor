@@ -43,11 +43,13 @@ function controller() {
   }
   const cast = { on: () => {} } as unknown as Args[2]
   new TilesController(view as unknown as Args[0], store as unknown as Args[1], cast, {
-    reportDeleted: () => {},
-    reportNamed: () => {},
-    reportBridges: () => {},
-    reportWalls: (count, now) => walls.push([count, now]),
-    reportPiece: () => {},
+    reports: {
+      reportDeleted: () => {},
+      reportNamed: () => {},
+      reportBridges: () => {},
+      reportWalls: (count, now) => walls.push([count, now]),
+      reportPiece: () => {},
+    },
     drawOn: () => {},
   })
   return {

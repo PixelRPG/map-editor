@@ -77,6 +77,59 @@ function mapOption(data: MapData): StartMapOption {
   return { id: data.id, name: data.name?.trim() || data.id }
 }
 
+/** What the Game page says after a change, mostly with the way back. */
+export interface GameReports extends ItemRemoveHost, RoutineRemoveHost, SoundRemoveHost, TaskRemoveHost {
+  reportCreditRemoved(name: string, offer: UndoOffer): void
+  reportFlagRemoved(name: string, offer: UndoOffer): void
+  /** Another flag has that name already. */
+  reportFlagNameTaken(name: string): void
+  /** A flag was kept because `count` places still name it. */
+  reportFlagInUse(name: string, count: number): void
+  /** The project's own text colours were dropped. */
+  reportDefaultColours(offer: UndoOffer): void
+  /** The windows have another look. */
+  reportLookChanged(offer: UndoOffer): void
+  /** The title page is another one now, or is switched on or off. */
+  reportTitleChanged(offer: UndoOffer): void
+  reportPictureUnreadable(): void
+  /** The enemies or the people without a picture have one now. */
+  reportSeen(kind: UnseenKind, offer: UndoOffer): void
+  /** The enemies have what a hit needs. */
+  reportMended(offer: UndoOffer): void
+  /** What was silent has something that starts it: the button, or its defeat for an enemy. */
+  reportStarted(offer: UndoOffer): void
+  /** One can walk over the bridges of an older game now. */
+  reportBridgesOpen(offer: UndoOffer): void
+}
+
+/** The window's side of the Game page. */
+export interface GameHost extends FightingHost, RenameHost {
+  readonly reports: GameReports
+  /** To what a row of the Game page is about, on whatever page that is. */
+  goTo(link: CheckupLink): void
+  /** "Test in": the language a run speaks (`undefined` = the project default). */
+  testLocale(): string | undefined
+  setTestLocale(locale: string): void
+  /** Let the user pick a file for the windows; `null` when it cannot be read. */
+  chooseSkinFile(onChosen: (bytes: Uint8Array | null) => void): void
+  /** Let the user save the picture to paint on. */
+  saveSkinTemplate(png: Uint8Array): void
+  /** The picked file does not fit: say why and offer the template again. */
+  reportSkinFileProblem(problem: SkinFileProblem, saveTemplate: () => void): void
+  /** The sheet a picture is on could not be copied. */
+  reportPictureFailed(): void
+  /** The game has another name: whoever was told the old one hears the new one. */
+  gameRenamed(): void
+  /** A part of the game was switched on along the way: say so, with Undo. */
+  reportSystemTurnedOn(label: string, offer: UndoOffer): void
+}
+
+/** What the flag a new task gets is named. */
+function taskFlagName(title: string): string {
+  // Translators: the name of a flag that says a task is done; %s is the task's title.
+  return _('%s: done').replace('%s', () => title)
+}
+
 /**
  * Owns the Game page's model: project metadata (name / author / version /
  * description / tile size) routed into the {@link ProjectStore} (the
@@ -86,63 +139,6 @@ function mapOption(data: MapData): StartMapOption {
  * `game-systems-changed` / `entity-library-changed` / `maps-changed`
  * events re-hydrate this view.
  */
-/** The window's side of removing a credit: a toast with Undo. */
-export interface CreditRemoveHost {
-  /** To what a row of the Game page is about, on whatever page that is. */
-  goTo(link: CheckupLink): void
-  reportCreditRemoved(name: string, offer: UndoOffer): void
-  /** "Test in": the language a run speaks (`undefined` = the project default). */
-  testLocale(): string | undefined
-  setTestLocale(locale: string): void
-  /** A flag was removed: a toast with Undo. */
-  reportFlagRemoved(name: string, offer: UndoOffer): void
-  /** The project's own text colours were dropped: a toast with Undo. */
-  reportDefaultColours(offer: UndoOffer): void
-  /** The windows have another look: a toast with Undo. */
-  reportLookChanged(offer: UndoOffer): void
-  /** Let the user pick a file for the windows; `null` when it cannot be read. */
-  chooseSkinFile(onChosen: (bytes: Uint8Array | null) => void): void
-  /** Let the user save the picture to paint on. */
-  saveSkinTemplate(png: Uint8Array): void
-  /** The picked file does not fit: say why and offer the template again. */
-  reportSkinFileProblem(problem: SkinFileProblem, saveTemplate: () => void): void
-  /** Another flag has that name already. */
-  reportFlagNameTaken(name: string): void
-  /** A flag was kept because `count` places still name it. */
-  reportFlagInUse(name: string, count: number): void
-  /** The enemies without a picture have one now; `undo` takes it back. */
-  reportSeen(kind: UnseenKind, offer: UndoOffer): void
-  reportMended(offer: UndoOffer): void
-  reportStarted(offer: UndoOffer): void
-  /** One can walk over the bridges now. */
-  reportBridgesOpen(offer: UndoOffer): void
-  /** The sheet a picture is on could not be copied. */
-  reportPictureFailed(): void
-}
-
-/** The window's side of removing an item, as {@link ItemRemoveHost}. */
-export type GameHost = CreditRemoveHost &
-  ItemRemoveHost &
-  RoutineRemoveHost &
-  SoundRemoveHost &
-  TaskRemoveHost &
-  FightingHost &
-  RenameHost & {
-    /** The game has another name: whoever was told the old one hears the new one. */
-    gameRenamed(): void
-    /** A part of the game was switched on along the way: say so, with Undo. */
-    reportSystemTurnedOn(label: string, offer: UndoOffer): void
-    /** The title page is another one now: say so, with Undo. */
-    reportTitleChanged(offer: UndoOffer): void
-    reportPictureUnreadable(): void
-  }
-
-/** What the flag a new task gets is named. */
-function taskFlagName(title: string): string {
-  // Translators: the name of a flag that says a task is done; %s is the task's title.
-  return _('%s: done').replace('%s', () => title)
-}
-
 export class GameController {
   private readonly skinCheck = new SkinCheck(() => this._fill())
 
@@ -178,7 +174,7 @@ export class GameController {
       },
       mendEnemies: () => {
         const offer = mendEnemies(this.store)
-        if (offer) host.reportMended(offer)
+        if (offer) host.reports.reportMended(offer)
       },
       setMeantSo: (left, isMeant) => {
         this.store.setMeantSo(left, isMeant)
@@ -186,11 +182,11 @@ export class GameController {
       },
       mendSilent: () => {
         const offer = mendSilent(this.store, this.store.mapDatas())
-        if (offer) host.reportStarted(offer)
+        if (offer) host.reports.reportStarted(offer)
       },
       mendOldBridges: () => {
         const offer = mendOldBridges(this.store, starterOf)
-        if (offer) host.reportBridgesOpen(offer)
+        if (offer) host.reports.reportBridgesOpen(offer)
       },
       drawClothes: (parent, wish, onDrawn) => void drawClothes(this.store, parent, wish, onDrawn),
       clearDrawings: (project, drawn, worn) => {
@@ -201,20 +197,21 @@ export class GameController {
       setStartMap: (mapId) => {
         this.store.setStartMap(mapId)
       },
-      setTitlePage: (isOn) => editTitle(this.store, { skip: !isOn }, (offer) => host.reportTitleChanged(offer)),
+      setTitlePage: (isOn) => editTitle(this.store, { skip: !isOn }, (offer) => host.reports.reportTitleChanged(offer)),
       setTitlePicture: (picture) => this._setTitlePicture(host, picture),
       setHero: (characterId) => this.store.setPlayerActor(characterId, 'cast'),
       setMoreHero: (player, characterId) => this.store.setMoreHero(player, characterId, 'cast'),
-      useDefaultColours: () => editSkin(this.store, withDefaultColours, (offer) => host.reportDefaultColours(offer)),
+      useDefaultColours: () =>
+        editSkin(this.store, withDefaultColours, (offer) => host.reports.reportDefaultColours(offer)),
       chooseSkin: (id) => this._changeLook(host, (skin) => withSkin(skin, id)),
       chooseTint: (colour) => this._changeLook(host, (skin) => withTint(skin, colour)),
       chooseLetters: (letters) => this._changeLook(host, (skin) => withLetters(skin, letters)),
       setSkinCut: (cut) => this._changeLook(host, (skin) => ({ ...skin, ...cut })),
       saveSkinTemplate: () => this._saveSkinTemplate(host),
       chooseSkinPicture: () => host.chooseSkinFile((bytes) => this._useSkinPicture(host, bytes)),
-      editScreen: (edit) => editScreen(this.store, edit, (offer) => host.reportLookChanged(offer)),
+      editScreen: (edit) => editScreen(this.store, edit, (offer) => host.reports.reportLookChanged(offer)),
       setCredits: (credits) => this.store.setCredits(credits),
-      removeCredit: (id) => removeCreditWithUndo(this.store, host, id),
+      removeCredit: (id) => removeCreditWithUndo(this.store, host.reports, id),
       setLanguages: (languages) => {
         const before = textLanguages(this.store.data)
         if (!this.store.setLanguages({ ...this.store.data?.languages, ...languages })) return
@@ -228,25 +225,25 @@ export class GameController {
         ),
       testLocale: () => host.testLocale(),
       setTestLocale: (locale) => host.setTestLocale(locale),
-      removeFlag: (flagId) => this._removeFlag(flagId, host),
+      removeFlag: (flagId) => this._removeFlag(flagId, host.reports),
       renameFlag: (flagId, name) => {
-        if (renameFlag(this.store, flagId, name) === 'taken') host.reportFlagNameTaken(name)
+        if (renameFlag(this.store, flagId, name) === 'taken') host.reports.reportFlagNameTaken(name)
       },
       saveItem: (form) => this._saveItem(form, host),
       refOptions,
-      removeItem: (itemId) => this._removeItem(itemId, host),
+      removeItem: (itemId) => this._removeItem(itemId, host.reports),
       tasks: {
         create: (title) => this._createTask(title, host),
         save: (task) => void saveTask(this.store, task, taskFlagName),
         left: (taskId) => dropLeftoverFlag(this.store, taskId, taskFlagName),
         move: (taskId, by) => void moveTask(this.store, taskId, by),
-        remove: (taskId) => void removeTaskWithUndo(this.store, host, taskId),
+        remove: (taskId) => void removeTaskWithUndo(this.store, host.reports, taskId),
         turnOn: () => this.store.setGameSystemEnabled(TASKS, true),
         refOptions,
       },
       sounds: {
         rename: (id, name) => renameSound(this.store, id, name, uiLanguage()),
-        remove: (id) => void removeSoundWithUndo(this.store, host, id, uiLanguage()),
+        remove: (id) => void removeSoundWithUndo(this.store, host.reports, id, uiLanguage()),
         setRole: (role, soundId) =>
           this.store.setGameSystemConfig('audio', role, soundId === DEFAULT_ROLE_SOUNDS[role] ? undefined : soundId),
         refOptions: () => this.store.refOptions(),
@@ -256,7 +253,7 @@ export class GameController {
         saveRoutine(this.store, routine)
       },
       removeRoutine: (routineId) => {
-        removeRoutineWithUndo(this.store, host, routineId)
+        removeRoutineWithUndo(this.store, host.reports, routineId)
       },
     })
     store.on('project-changed', (project) => {
@@ -376,7 +373,7 @@ export class GameController {
     try {
       const offer = await givePictures(this.store, loadStarterPacks(), kind)
       if (this.store.data !== data) return
-      if (offer) host.reportSeen(kind, offer)
+      if (offer) host.reports.reportSeen(kind, offer)
       else host.reportPictureFailed()
     } finally {
       this._givingPictures = false
@@ -384,7 +381,7 @@ export class GameController {
   }
 
   private _changeLook(host: GameHost, change: (skin: UiSkin) => UiSkin): void {
-    editSkin(this.store, change, (offer) => host.reportLookChanged(offer))
+    editSkin(this.store, change, (offer) => host.reports.reportLookChanged(offer))
   }
 
   private _saveSkinTemplate(host: GameHost): void {
@@ -403,7 +400,7 @@ export class GameController {
   }
 
   private _setTitlePicture(host: GameHost, picture: TitlePictureChoice): void {
-    const report = (offer: UndoOffer) => host.reportTitleChanged(offer)
+    const report = (offer: UndoOffer) => host.reports.reportTitleChanged(offer)
     if (!picture) {
       editTitle(this.store, { image: null }, report)
       return
@@ -412,7 +409,7 @@ export class GameController {
     const file = 'file' in picture ? picture.file : drawing?.path
     const png = file ? titlePicture(file) : null
     if (!file || !png) {
-      host.reportPictureUnreadable()
+      host.reports.reportPictureUnreadable()
       return
     }
     const name = drawing?.label ?? GLib.path_get_basename(file).replace(/\.\w+$/, '')
@@ -457,16 +454,16 @@ export class GameController {
     return true
   }
 
-  private _removeItem(itemId: string, host: ItemRemoveHost): void {
-    removeItemWithUndo(this.store, host, itemId, this._defaultLocale())
+  private _removeItem(itemId: string, reports: ItemRemoveHost): void {
+    removeItemWithUndo(this.store, reports, itemId, this._defaultLocale())
   }
 
-  private _removeFlag(flagId: string, host: CreditRemoveHost): void {
+  private _removeFlag(flagId: string, reports: GameReports): void {
     const result = this.store.removeFlag(flagId)
     if (result.removed) {
       const previous = result.previous
       this.store.deleted.keep({ kind: 'flag', flag: previous })
-      host.reportFlagRemoved(previous.name, {
+      reports.reportFlagRemoved(previous.name, {
         undo: () => {
           if (this.store.upsertFlag(previous)) this.store.deleted.drop('flag', flagId)
         },
@@ -474,7 +471,7 @@ export class GameController {
       })
     } else if ('reason' in result && result.reason === 'in-use') {
       const name = this.store.flags().find((f) => f.id === flagId)?.name ?? flagId
-      host.reportFlagInUse(name, result.usage.length)
+      reports.reportFlagInUse(name, result.usage.length)
     }
   }
 
