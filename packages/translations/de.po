@@ -3840,6 +3840,9 @@ msgstr "Schau, eine Höhle! Gehen wir hinein?"
 msgid "Looks"
 msgstr "Aussehen"
 
+msgid "Looks at whoever comes near"
+msgstr "Schaut an, wer in die Nähe kommt"
+
 msgid "Looks like the hero"
 msgstr "Sieht aus wie die Spielfigur"
 

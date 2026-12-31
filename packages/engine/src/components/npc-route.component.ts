@@ -33,6 +33,8 @@ export class NpcRouteComponent extends Component {
     public facing?: Facing,
     /** `still` is the default: data that predates the field keeps standing where it was placed. */
     public behavior: NpcBehavior = 'still',
+    /** Looks at a hero who comes near (`LookUpSystem`). Data that predates the field does not. */
+    public looksUp = false,
   ) {
     super()
   }

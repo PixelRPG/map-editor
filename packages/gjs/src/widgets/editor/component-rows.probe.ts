@@ -17,6 +17,7 @@ const GERMAN: Record<string, string> = {
   'Follows the hero': 'Folgt deiner Spielfigur',
   Behaviour: 'Verhalten',
   'Initial facing': 'Blickrichtung am Anfang',
+  'Looks at whoever comes near': 'Schaut an, wer in die Nähe kommt',
 }
 
 function german(spec: ComponentSpec): ComponentSpec {

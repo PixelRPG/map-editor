@@ -7,6 +7,7 @@ import { isHeroOf } from '../services/heroes.ts'
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { HomeTileComponent } from '../components/home-tile.component.ts'
+import { LookingUpComponent } from '../components/looking-up.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
@@ -77,7 +78,8 @@ const BLOCKED_SKIPS_WAYPOINT = 4
  * step they are in, turns to that player and stands until the list is over,
  * however it ends. Whoever a move route led somewhere stands there until no
  * list holds the game up any more: they may still be talking. Everybody else
- * goes on walking.
+ * goes on walking. Whoever looks at a hero who came near ({@link LookingUpComponent})
+ * stands a moment for it, once, and goes on.
  *
  * A person never enters a wall (any plane), a tile another solid thing
  * holds, or the one a player is on. One that chooses its own way (`wander`,
@@ -172,7 +174,7 @@ export class NpcMovementSystem extends System {
       } else if (!walk.held) {
         walk.waitMs -= elapsedMs
       }
-      if (this.holdForTalk(actor, walk, at) || this.holdForScene(walk)) continue
+      if (this.holdForTalk(actor, walk, at) || this.holdForScene(walk) || holdForLook(actor, elapsedMs)) continue
       if (walk.waitMs > 0) continue
       this.decide(actor, route, walk, at)
     }
@@ -456,6 +458,14 @@ export class NpcMovementSystem extends System {
   private tileHeight(): number {
     return this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
   }
+}
+
+/** Whether this person stands a moment for a hero who came near. `LookUpSystem` turns them. */
+function holdForLook(actor: Actor, elapsedMs: number): boolean {
+  const look = actor.get(LookingUpComponent)
+  if (!look || look.holdMs <= 0) return false
+  look.holdMs -= elapsedMs
+  return true
 }
 
 /** Whether the person has reached (or passed) the centre of the tile it is walking to. */
