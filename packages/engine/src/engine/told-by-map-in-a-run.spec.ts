@@ -2,10 +2,11 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import type { Actor } from 'excalibur'
-import { DialogueStateComponent, HudStateComponent, type HudPipRows } from '../components/index.ts'
+import { DialogueStateComponent, HudStateComponent, type HudPipRows, MenuStateComponent } from '../components/index.ts'
 import { PLACES_KIND, SCENE_KIND } from '../play-line/messages.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { heroOf } from '../services/heroes.ts'
+import { topMenuPage } from '../services/menu-state.ts'
 import { playsElsewhere } from '../services/who-is-elsewhere.ts'
 import { PLAYER_NEWS_SLOT } from '../systems/player-news.system.ts'
 import { HEALTH_SLOT } from '../systems/stats.system.ts'
@@ -205,6 +206,23 @@ export default async () => {
       const back = await run.comes({ place: 1, isBack: true })
       expect([back.along.plays, scenesOf(back.told())]).toStrictEqual([SECOND, ['cave']])
       expect(back.sees()).toStrictEqual(run.seesCave())
+    })
+
+    await it('sees the closing words when the story ended meanwhile, on either map', async () => {
+      for (const isElsewhere of [false, true]) {
+        const run = await together(1)
+        const [ben] = run.devices
+        if (isElsewhere) await run.part(SECOND)
+        ben.line.cut(true)
+        // Longer than it takes until their hero waits off the map (`AWAY_MS`).
+        await run.pass(4000)
+        run.leader.scene().mapEvents.emit(EngineEvent.ENDING_REACHED, { text: 'They all ate cake.' })
+        await run.pass(2000)
+        ben.line.cut(false)
+        await run.pass(3000)
+        const menu = SessionState.get(ben.game.scene(), MenuStateComponent)
+        expect(menu && topMenuPage(menu).id).toBe('looks-on-over')
+      }
     })
   })
 
