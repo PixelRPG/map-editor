@@ -12,6 +12,7 @@ import {
   type DrawingSteps,
   DrawingTool,
   emptyPicture,
+  isFull,
   type Picture,
   type PictureInGame,
   type Place,
@@ -324,9 +325,11 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _showPaper(): void {
-    const { below, behind, hint } = this._paper
+    const { below, behind, hint, start } = this._paper
     this._canvas.setBelow(behind)
     this._in_game.setBelow(below)
+    // What it began as decides: a hole on the way would make the view jump.
+    this._in_game.setGround(isFull(start))
     this._hint.set_label(hint ?? '')
     this._hint.set_visible(!!hint)
     this._showPicture()

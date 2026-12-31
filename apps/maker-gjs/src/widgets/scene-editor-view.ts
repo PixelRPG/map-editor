@@ -1,4 +1,5 @@
 import type Adw from '@girs/adw-1'
+import type Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import { gettext as _ } from 'gettext'
@@ -1004,6 +1005,11 @@ export class SceneEditorView extends ResponsiveEditorView {
    */
   showPlacementMenu(screenX: number, screenY: number): void {
     this._editor.showPlacementMenu(screenX, screenY)
+  }
+
+  /** The menu of the ground at a canvas position. */
+  showGroundMenu(screenX: number, screenY: number, model: Gio.MenuModel): void {
+    this._editor.showGroundMenu(screenX, screenY, model)
   }
 
   /** Confirm a pick at the brush badge — see `BrushBadge.pop`. */
