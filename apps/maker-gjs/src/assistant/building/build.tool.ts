@@ -22,6 +22,7 @@ import { newlyNeverAsked } from './never-asked.ts'
 import { newHeroNotes } from './hero-notes.ts'
 import { newlyInTheWay, newlyInWalls, walkedThrough } from './in-the-way.ts'
 import type { Sheets } from './map-canvas.ts'
+import { notThereAtFirst } from './not-there-at-first.ts'
 import { keptMaps } from './maps-that-go.ts'
 import { Names } from './names.ts'
 import { nextStep } from './next-step.ts'
@@ -123,6 +124,7 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
       ...newlyNeverAsked(before, after),
       ...(isUndo ? [] : newHeroNotes(before, after)),
       ...words,
+      ...notThereAtFirst(after, difference),
       ...(news.length > 0 ? ['The Checkup says since then:', ...news] : ['The Checkup finds nothing new.']),
       ...(gone ? [gone] : []),
       ...(next ? [next] : []),

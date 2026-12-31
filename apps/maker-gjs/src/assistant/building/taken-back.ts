@@ -13,7 +13,7 @@ import type { Changed, Difference } from './difference.ts'
 import type { Draft } from './draft.ts'
 import { airTakenBack } from './map-air.ts'
 import type { Sheets } from './map-canvas.ts'
-import { takeMapBack } from './map-taken-back.ts'
+import { putMapBack, takeMapsBack } from './map-taken-back.ts'
 import { calledNow, renameIn } from './names-changed.ts'
 import { unpaint } from './painted.ts'
 import { takeRoom, uncut } from './sizes.ts'
@@ -101,14 +101,14 @@ export function takeBack(
   }
   // The map it began on comes back before it begins there again, and the one it leaves goes after that.
   const [toGo, toCome] = [whole.filter(({ after }) => after), whole.filter(({ after }) => !after)]
-  for (const change of toCome) takeMapBack(draft, change, name)
+  for (const change of toCome) putMapBack(draft, change)
   if (start?.before && data.startup.initialMapId === start.after) {
     if (data.maps.some(({ id }) => id === start.before)) {
       data.startup = { ...data.startup, initialMapId: start.before }
     } else later.add(`the map ${start.before}, where the game began and which is gone`)
   } else if (start && data.startup.initialMapId !== start.before) later.add('where the game begins')
   // The doors of this piece of work are gone by now; those that are left came later.
-  const onMaps = toGo.flatMap((change) => takeMapBack(draft, change, name))
+  const onMaps = takeMapsBack(draft, toGo, name)
   if (later.size === 0 && onMaps.length === 0) return
   const mend =
     onMaps.length > 0
