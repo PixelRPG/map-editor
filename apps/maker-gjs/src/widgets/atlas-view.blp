@@ -23,7 +23,6 @@ template $AtlasView : $PixelRpgResponsiveEditorView {
     // person closed stays closed when the window grows again.
     pin-sidebar: true;
     show-sidebar: true;
-    collapsed: bind template.inspector-collapsed;
 
     sidebar: Adw.ToolbarView {
       top-bar-style: flat;
@@ -31,7 +30,6 @@ template $AtlasView : $PixelRpgResponsiveEditorView {
       [top]
       $PixelRpgShellSidebarHeader shell_header {
         title: _("World");
-        compact: bind template.compact;
       }
 
       content: $PixelRpgMapSidebar map_sidebar {};
@@ -46,14 +44,19 @@ template $AtlasView : $PixelRpgResponsiveEditorView {
         styles ["flat", "atlas-headerbar"]
 
         // The bar below says "World" on the phone; beside "Maps" and the
-        // buttons a title does not fit into 360 px.
+        // buttons a title does not fit into 360 px. In a low window there is
+        // no such bar and the column is shut, so the switcher stands here.
         show-title: false;
+
+        title-widget: Adw.ViewSwitcher view_switcher {
+          policy: wide;
+        };
 
         // Wide: hides and shows the sidebar (F9). Phone: the way to the
         // maps, named, because an icon alone is easy to miss there.
         [start]
         Gtk.ToggleButton sidebar_toggle {
-          visible: bind template.compact inverted;
+          visible: bind maps_button.visible inverted;
           icon-name: "sidebar-show-symbolic";
           action-name: "win.toggle-map-sidebar";
           tooltip-text: _("Show or hide the maps");
@@ -61,7 +64,7 @@ template $AtlasView : $PixelRpgResponsiveEditorView {
 
         [start]
         Gtk.Button maps_button {
-          visible: bind template.compact;
+          visible: false;
           label: _("Maps");
           action-name: "win.toggle-map-sidebar";
           tooltip-text: _("Show the maps");
@@ -73,13 +76,15 @@ template $AtlasView : $PixelRpgResponsiveEditorView {
       //
       // The zoom pill (233 px) shares the lower edge with "New map" and
       // Play, so "New map" drops to its icon where the width runs out.
-      content: Adw.BreakpointBin {
+      content: Adw.BreakpointBin canvas_bin {
         width-request: 360;
         height-request: 1;
 
-        // With both labels the row takes about 500 px in German.
+        // With both labels the row takes about 500 px in German. The code makes the
+        // zoom one button with it: at 468 px, beside the maps of a tablet, it still
+        // touched "New map". A low page has one row for all, with the picked map in it.
         Adw.Breakpoint {
-          condition ("max-width: 539sp")
+          condition ("max-width: 539sp or max-height: 479sp")
 
           setters {
             new_map_content.label: "";

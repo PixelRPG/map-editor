@@ -24,10 +24,14 @@ export declare const GTypeName: "PixelRpgRightInspector";
 export declare const InternalChildren: [
   "scroller",
   "stack",
+  "brush_box",
+  "brush_head_scrolled",
   "brush_slot",
   "layers_slot",
   "selected_slot",
   "memory_slot",
+  "header",
+  "tools_slot",
   "switcher",
   "brush_head",
 ];
@@ -36,10 +40,14 @@ export declare const InternalChildren: [
 export interface Children {
   _scroller: Gtk.ScrolledWindow;
   _stack: Adw.ViewStack;
+  _brush_box: Gtk.Box;
+  _brush_head_scrolled: Adw.Bin;
   _brush_slot: Adw.Bin;
   _layers_slot: Adw.Bin;
   _selected_slot: Adw.Bin;
   _memory_slot: Adw.Bin;
+  _header: Adw.HeaderBar;
+  _tools_slot: Adw.Bin;
   _switcher: Adw.InlineViewSwitcher;
   _brush_head: Adw.Bin;
 }

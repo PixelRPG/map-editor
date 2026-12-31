@@ -33,8 +33,14 @@ The height has [its own](#low--a-phone-on-its-side).
 
 | Tier    | Condition                          | Setters apply                                                                                                     |
 |---------|------------------------------------|-------------------------------------------------------------------------------------------------------------------|
-| Phone   | `max-width: 767sp`                 | `view_switcher_bar.reveal: true` + `compact: true` on the three shell views (world, library, game) + `inspector-collapsed: true` on every view that has an inspector (library, scene-editor, welcome; the world view lost its inspector in step 5.4, game never had one) (the switcher bar stays up whatever is selected; the map selection bar floats over the canvas) |
+| Phone   | `max-width: 767sp and (min-height: 480sp or max-width: 599sp)` | `view_switcher_bar.reveal: true` + `compact: true` on the three shell views (world, library, game) + `inspector-collapsed: true` on every view that has an inspector (library, scene-editor, welcome; the world view lost its inspector in step 5.4, game never had one) (the switcher bar stays up whatever is selected; the map selection bar floats over the canvas) |
 | Desktop | (no breakpoint, template defaults) | `reveal: false` — the header switchers carry navigation; `compact: false`, `inspector-collapsed: false` — splits and the inspector persistent |
+
+The second half of the condition leaves a phone on its side out: 640 x 360
+has the two panes of 800 x 360, for a bar at the bottom costs more there
+than the room beside the map. `sp` grows with the letters, so with large
+ones (512sp at 1.25) it is a phone as before, and so is one held upright
+whose keyboard makes the window low.
 
 The **tablet** tier is gone (redesign step 2.1). It existed to
 collapse the left mode rail while keeping the right inspector
@@ -45,7 +51,7 @@ from a persistent side-panel to an overlay drawer — opens with
 the toggle button, dismisses on outside-tap, doesn't reserve
 layout space.
 
-Under the same breakpoint the window shows only its close button. A
+Under the same breakpoint, and in a [low](#low--a-phone-on-its-side) window, the window shows only its close button. A
 desktop whose windows have three (minimize, maximize, close) would take
 75 px from the title bars of a phone's width, more than large letters
 leave. `ApplicationWindow` says it once for all pages and dialogs, in
@@ -70,6 +76,23 @@ own size (`tile-shape-dialog.blp`).
 not made smaller, it is cut off at the lower edge, and one cannot scroll
 there. The window asks for 150 px, the canvas of World and that of the
 map editor for nothing.
+
+**What moves on a page** in a low window that is not a phone's by width:
+
+- **World**: the maps are a drawer, shut at first, so the world has the
+  whole width. With the column shut its switcher would be out of sight, so
+  the page's own header has one. The bar of the picked map stands in the
+  row of the buttons, right of the zoom, and not above them.
+- **Map editor**: the pages stand in the panel in their small form
+  (`BrushPage.setSmall`, the one of the phone's sheet) and the heads of the
+  Brush page scroll with it (`RightInspector.setLow`), so two rows of tiles
+  are in sight when it opens. The tools, four of them as on a phone, stand
+  in the header of the open panel (`SceneEditor.setLow`), for the 320 px of
+  map beside it have no room for them. A tile takes the pencil by itself,
+  so nobody shuts the panel to paint. The badge, which only opens the
+  panel, and the people chip are gone from the pills until it is shut.
+
+`two-panes.probe.spec.ts` measures that at 640 x 360 and 800 x 360.
 
 `phone-on-its-side-{de,en}.probe.spec.ts` goes through every page and
 dialog at 640 x 360, with letters of 1, 1.25 and 1.5: everything is in the
@@ -1450,7 +1473,7 @@ on the scene the load then replaces and vanishes silently.
 | The line somebody tapped stands out alone, with its name, for as long as its popover is open: a finger does not hover, and the popover does not say which of several lines it is about | **landed** |
 | Deselecting a map in the world view: a tap on the backdrop or Escape | **landed** |
 | Every page and dialog fits a phone on its side (640 x 360), the `low` state of the window | **landed** |
-| Two panes at 640 x 360 as at 800 x 360, tiles in sight in the drawer | planned |
+| Two panes at 640 x 360, the tools in the open panel, World with its list shut | **landed** |
 
 Cross-references:
 - [Editor architecture](editor-architecture.md) — view-model-controller
