@@ -17,9 +17,6 @@ import { TerrainThumbnail } from './terrain-thumbnail.ts'
 import type { TileDescriptor } from './tile-palette.ts'
 import { createSwatchWidget } from './tile-swatch.ts'
 
-/** Gap between the strip and its "⌃". */
-const EXPAND_GAP_PX = 4
-
 /**
  * One entry of the strip: a single tile, or a terrain brush shown as the
  * 3×3 it paints.
@@ -52,30 +49,25 @@ export type RecentBrushDescriptor =
  */
 export interface RecentTilesSignals extends Adw.Bin.SignalSignatures {
   'brush-selected': (key: string) => void
-  'expand-requested': () => void
 }
 
 /**
- * The phone bar's second row: the tiles this session has used, biggest
- * first, with the active one ringed.
+ * The first row of the phone's sheet: the tiles this session has used, the
+ * latest first, with the active one ringed.
  *
  * It exists so the commonest move on a phone — swapping between the two
- * or three tiles a meadow is made of — costs one tap instead of opening
- * the sheet, picking, and dismissing it. The trailing "⌃" opens the
- * sheet for everything else.
+ * or three tiles a meadow is made of — is two taps and no search.
  *
- * The strip shows a WHOLE number of swatches: at 360 px six fit and the
- * seventh is not drawn at all, rather than sliced by the edge of the bar
+ * The strip shows a WHOLE number of swatches: at 360 px seven fit and the
+ * eighth is not drawn at all, rather than sliced by the edge of the bar
  * — a cut tile is not an affordance, it reads as a defect. The strip it
- * replaces clipped through a `Gtk.ScrolledWindow`, and the eighth tile
- * ended up half under the "⌃". {@link RecentTilesLayout} decides the
- * count at every allocation from the real button widths, and reports one
+ * replaces clipped through a `Gtk.ScrolledWindow`. {@link RecentTilesLayout}
+ * decides the count at every allocation from the real button widths, and reports one
  * swatch as the minimum so the strip can never be what holds the window
  * above the phone width.
  */
 export class RecentTiles extends Adw.Bin {
   private _row: Gtk.Box
-  private _expand: Gtk.Button
   private _buttons = new Map<string, Gtk.ToggleButton>()
   private _activeKey: string | null = null
   /** Set while a programmatic check is in flight, so it never re-emits. */
@@ -88,8 +80,15 @@ export class RecentTiles extends Adw.Bin {
         Signals: {
           // A swatch was tapped — the `key` of the entry, not an id.
           'brush-selected': { param_types: [GObject.TYPE_STRING] },
-          // The "⌃" button was tapped — the host opens the brush sheet.
-          'expand-requested': { param_types: [] },
+        },
+        Properties: {
+          'has-brushes': GObject.ParamSpec.boolean(
+            'has-brushes',
+            'Has brushes',
+            'Whether there is anything to show',
+            GObject.ParamFlags.READABLE,
+            false,
+          ),
         },
       },
       RecentTiles,
@@ -108,20 +107,17 @@ export class RecentTiles extends Adw.Bin {
       hexpand: true,
     })
     this._row.add_css_class('recent-tiles')
-    const outer = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: EXPAND_GAP_PX })
-    outer.append(this._row)
-
-    this._expand = new Gtk.Button({ icon_name: 'go-up-symbolic', tooltip_text: _('More tiles') })
-    this._expand.add_css_class('flat')
-    this._expand.connect('clicked', () => this.emit('expand-requested'))
-    outer.append(this._expand)
-    this.set_child(outer)
+    this.set_child(this._row)
     this.set_layout_manager(new RecentTilesLayout())
   }
 
   /** The swatch buttons in strip order — the probe reads their widths. */
   get tileButtons(): readonly Gtk.ToggleButton[] {
     return [...this._buttons.values()]
+  }
+
+  get hasBrushes(): boolean {
+    return this._buttons.size > 0
   }
 
   /** How many swatches the last allocation showed whole. */
@@ -150,6 +146,7 @@ export class RecentTiles extends Adw.Bin {
       this._buttons.set(brush.key, button)
     }
     this.setActive(this._activeKey)
+    this.notify('has-brushes')
   }
 
   /** Ring the swatch for `key` without re-emitting; `null` clears. */
@@ -170,10 +167,6 @@ export class RecentTiles extends Adw.Bin {
   firstTileMinPx(): number {
     const first = this.tileButtons[0]
     return first ? first.measure(Gtk.Orientation.HORIZONTAL, -1)[0] : 0
-  }
-
-  reservedPx(): number {
-    return EXPAND_GAP_PX + this._expand.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
   }
 
   fitTiles(rowPx: number): void {

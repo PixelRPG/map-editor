@@ -9,14 +9,13 @@ template $PixelRpgMapSelectionBar : Adw.Bin {
 
   child: Gtk.Box bar_box {
     orientation: horizontal;
-    spacing: 6;
     visible: bind template.revealed;
-    styles ["toolbar", "osd", "map-selection-bar"]
+    styles ["osd", "slim-bar"]
 
     Gtk.Box {
       orientation: vertical;
-      margin-start: 6;
-      margin-end: 6;
+      margin-start: 12;
+      margin-end: 4;
       valign: center;
 
       // Ellipsized and capped: the desktop instance lives in the gap
@@ -44,7 +43,7 @@ template $PixelRpgMapSelectionBar : Adw.Bin {
       label: _("Open");
       action-name: "win.open-scene";
       tooltip-text: _("Open this map in the editor");
-      styles ["suggested-action", "pill"]
+      styles ["flat"]
     }
 
     Gtk.MenuButton menu_button {

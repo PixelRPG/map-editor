@@ -1,6 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gio from '@girs/gio-2.0'
 import GObject from '@girs/gobject-2.0'
+import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
 import { FloatingFab } from '../common/floating-fab'
@@ -27,6 +28,7 @@ export class FloatingPlay extends Adw.Bin {
 
   private _playing = false
   private _showMenu = false
+  private _showsWord = true
   private _players = 1
 
   static {
@@ -68,12 +70,25 @@ export class FloatingPlay extends Adw.Bin {
     // beside Stop while a run is going). "Pause" promised a resume the
     // action never had.
     this._fab.iconName = value ? 'media-playback-stop-symbolic' : 'media-playback-start-symbolic'
-    this._fab.label = value ? _('Stop') : _('Play')
+    this._applyWord()
     this._fab.tooltipText = value ? _('Stop the playtest') : _('Play')
     // The menu is about starting a run; while one is going the arrow
     // would offer nothing the Stop button does not already cover.
     this._syncMenu()
     this.notify('playing')
+  }
+
+  /** Without its word only the picture is left, and a screen reader still hears it. */
+  set showsWord(value: boolean) {
+    if (this._showsWord === value) return
+    this._showsWord = value
+    this._applyWord()
+  }
+
+  private _applyWord(): void {
+    const word = this._playing ? _('Stop') : _('Play')
+    this._fab.label = this._showsWord ? word : ''
+    this._fab.button.update_property([Gtk.AccessibleProperty.LABEL], [word])
   }
 
   get showMenu(): boolean {

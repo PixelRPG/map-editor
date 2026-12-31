@@ -7,6 +7,7 @@ import Gtk from '@girs/gtk-4.0'
 import type { Command, GameProjectResource, UiRect } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
+import { BarsStepBack } from '../common/bars-step-back.ts'
 import { playAsSeveral, severalCanPlay } from '../common/several-words.ts'
 import { BADGE_SIZES } from './brush-badge.geometry.ts'
 import {
@@ -39,6 +40,7 @@ import { ZoomOsd } from './zoom-osd.ts'
 import { forInput, onInputChanged, usesFinger } from '../../utils/input-kind.ts'
 import { withoutKeys } from '../../utils/menu-keys.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
+import { hasTouchscreen } from '../engine/touch-seen.ts'
 
 import Template from './scene-editor.blp'
 
@@ -80,15 +82,16 @@ const CANVAS_FLOOR_PX = 360
 const LOW_CANVAS_FLOOR_PX = 300
 
 /**
- * How far above the bar the words after an undo stand: on a phone above the
- * toast, which itself stands above undo and Play (`scene-editor.css`).
+ * How far above the lower edge the words after an undo stand: above a toast, which
+ * itself stands above undo and Play (`scene-editor.css`).
  */
-const UNDO_OSD_MARGIN_PX = { phone: 144, wide: 138 } as const
+const UNDO_OSD_MARGIN_PX = { phone: 156, wide: 138 } as const
+
+/** Between the edge of the window and a bar. What is painted of the bar begins 4 px further in. */
+const EDGE_PX = 4
 
 /** `win.sheet-page`'s target for every affordance that means "the brush". */
 const BRUSH_PAGE_TARGET = GLib.Variant.new_string('brush')
-/** Room for a few letters and the ellipsis. */
-const SELECTION_NAME_MIN_PX = 48
 const MEMORY_PAGE_TARGET = GLib.Variant.new_string('memory')
 
 /**
@@ -104,9 +107,9 @@ export interface SceneEditorSignals extends Adw.Bin.SignalSignatures {
 }
 
 /** Where the first row under the top pills begins, as `scene-editor.blp` has it. */
-const UNDER_PILLS_PX = 78
-/** The same below the follow banner, which is 58 px high. */
-const UNDER_FOLLOW_BANNER_PX = UNDER_PILLS_PX + 58 + 8
+const UNDER_PILLS_PX = 48
+/** The same below the follow banner, which is 44 px high. */
+const UNDER_FOLLOW_BANNER_PX = UNDER_PILLS_PX + 44
 
 /** Between the follow banner on a full sheet and the pages under it. */
 const SHEET_GAP = 12
@@ -115,17 +118,13 @@ const SHEET_GAP = 12
  * Scene-editor content surface: the striped backdrop, the engine slot,
  * and the floating chrome over it.
  *
- * Four things exist on a wide layout — an editing pill at the top left,
- * a context pill at the top right, the Play FAB at the bottom right, and
- * a transient zoom readout — and nothing else stands between the person
- * and the map. On phone the two pills shrink to a "‹" and a three-button
- * pill, and the tool chooser, brush badge and recent tiles move into a
- * docked bottom bar.
+ * Three slim bars at the top left (where one is, the tools, undo), one at the top
+ * right and Play at the bottom right: nothing else stands between the person and
+ * the map, and all of it steps back while they draw. On a phone the tools and undo
+ * are the same bars at the lower edge.
  *
- * The four things a stroke needs — which tool, which tile, which layer,
- * and undo — used to be spread over three of five clusters. Tool, tile
- * and layer are now one compound {@link BrushBadge} beside the tool
- * chooser, and undo is a button at every width.
+ * Tool, tile and layer are one compound {@link BrushBadge} beside the tool
+ * chooser, and undo is a button at every width, as long as it can do something.
  *
  * `setLayout` is the whole wide↔phone switch, and it moves exactly two
  * widgets. The engine canvas is not one of them: it tears down in
@@ -139,21 +138,26 @@ export class SceneEditor extends Adw.Bin {
   declare _ladder: Adw.BreakpointBin
   declare _bottom_sheet: Adw.BottomSheet
   declare _overlay: Gtk.Overlay
+  declare _backdrop: Adw.Bin
   declare _run_frame: Gtk.Box
   declare _engine_holder: Gtk.Box
 
   declare _editing_handle: Gtk.WindowHandle
+  declare _editing_pill: Gtk.Box
   declare _back_button: Gtk.Button
-  declare _name_slot_top: Adw.Bin
-  declare _phone_header: Gtk.Box
-  declare _name_slot_phone: Adw.Bin
+  declare _name_slot: Adw.Bin
+  declare _tools_bar: Gtk.Box
+  declare _tools_bar_slot_top: Adw.Bin
+  declare _tools_bar_slot_phone: Adw.Bin
+  declare _tools_slot: Adw.Bin
+  declare _badge_slot: Adw.Bin
+  declare _history_bar: Gtk.Box
+  declare _history_bar_slot_top: Adw.Bin
+  declare _history_bar_slot_phone: Adw.Bin
   declare _undo_button: Gtk.Button
   declare _redo_button: Gtk.Button
-  declare _tools_slot_top: Adw.Bin
   declare _badge_button: Gtk.Button
-  declare _badge_slot_top: Adw.Bin
   declare _badge_label: Gtk.Label
-  declare _back_circle: Gtk.Button
 
   declare _context_handle: Gtk.WindowHandle
   declare _context_pill: Gtk.Box
@@ -181,22 +185,15 @@ export class SceneEditor extends Adw.Bin {
 
   declare _first_steps: FirstStepsCard
 
-  declare _history_pill: Gtk.Box
-  declare _phone_undo: Gtk.Button
-  declare _phone_redo: Gtk.Button
 
   declare _zoom_osd: ZoomOsd
   declare _undo_osd: UndoOsd
   declare _cursor_caption: Gtk.Box
   declare _floating_play: FloatingPlay
 
-  declare _phone_bar: Gtk.Box
-  declare _tools_slot_bar: Adw.Bin
-  declare _badge_slot_bar: Adw.Bin
-  declare _bar_row_b: Gtk.Stack
   declare _recent_tiles: RecentTiles
-  declare _selection_label: Gtk.Inscription
-  declare _selection_expand: Gtk.Button
+  declare _selection_verbs: Gtk.Box
+  declare _selection_label: Gtk.Label
   declare _copy_button: Gtk.Button
   declare _delete_button: Gtk.Button
   declare _door_button: Gtk.Button
@@ -227,7 +224,7 @@ export class SceneEditor extends Adw.Bin {
   private _contextPillPx = 0
   /** Whether the selected placement is a door — see {@link _buildPlacementMenu}. */
   private _selectionIsDoor = false
-  private _selectionName = ''
+  private _selectionName: string | null = null
   private _brushLabel = ''
   private _mapName = ''
   private _cursorText = ''
@@ -239,14 +236,13 @@ export class SceneEditor extends Adw.Bin {
   private readonly _mapKeys = new MapKeys(() => this._engineWidget)
 
   /** The widgets `setLayout` moves, plus the surfaces they move between. */
-  private _badge = new BrushBadge({ size: BADGE_SIZES.wide })
+  private _badge = new BrushBadge({ size: BADGE_SIZES.bar })
   private _toolGroup = new ToolGroup()
   private _musicName = ''
   private _moodName = ''
   private _rosterChip = new RosterChip()
   private _players = 1
   private _mapSwitcher = new MapSwitcher()
-  private _phoneBadgeButton = new Gtk.Button()
 
   /**
    * The context menu a long press on a placement opens, at the finger.
@@ -268,6 +264,7 @@ export class SceneEditor extends Adw.Bin {
    * `sheet-detents.ts`, so this widget only forwards the result on.
    */
   private _detents: SheetDetentController
+  private _stepBack: BarsStepBack
 
   static {
     GObject.registerClass(
@@ -305,20 +302,25 @@ export class SceneEditor extends Adw.Bin {
           'ladder',
           'bottom_sheet',
           'overlay',
+          'backdrop',
           'run_frame',
           'engine_holder',
           'editing_handle',
+          'editing_pill',
           'back_button',
-          'name_slot_top',
-          'phone_header',
-          'name_slot_phone',
+          'name_slot',
+          'tools_bar',
+          'tools_bar_slot_top',
+          'tools_bar_slot_phone',
+          'tools_slot',
+          'badge_slot',
+          'history_bar',
+          'history_bar_slot_top',
+          'history_bar_slot_phone',
           'undo_button',
           'redo_button',
-          'tools_slot_top',
           'badge_button',
-          'badge_slot_top',
           'badge_label',
-          'back_circle',
           'context_handle',
           'context_pill',
           'roster_slot',
@@ -340,20 +342,13 @@ export class SceneEditor extends Adw.Bin {
           'follow_label',
           'follow_stop',
           'first_steps',
-          'history_pill',
-          'phone_undo',
-          'phone_redo',
           'zoom_osd',
           'undo_osd',
           'cursor_caption',
           'floating_play',
-          'phone_bar',
-          'tools_slot_bar',
-          'badge_slot_bar',
-          'bar_row_b',
           'recent_tiles',
+          'selection_verbs',
           'selection_label',
-          'selection_expand',
           'copy_button',
           'delete_button',
           'door_button',
@@ -422,26 +417,23 @@ export class SceneEditor extends Adw.Bin {
         canvas: this,
       },
       (detent) => {
-        this._applyToastClearance()
-        this._applyFirstSteps()
+        // Under the sheet the keyboard would still find them.
+        this._applyVisibility()
         this._placeFollowBanner()
         this.emit('detent-changed', detent)
       },
     )
-    // libadwaita puts the bar into a button that opens the sheet, and gives it no name.
-    this._phone_bar
-      .get_ancestor(Gtk.Button.$gtype)
-      ?.update_property([Gtk.AccessibleProperty.LABEL], [_('Make this larger or smaller')])
     // One scroller serves every page: a page switched to would otherwise open at the
     // offset the previous, longer one was left at, and a shorter page shows empty.
     this._sheet_stack.connect('notify::visible-child', () => this.scrollSheetToTop())
-    this._sheet_stack.connect('notify::visible-child', () =>
-      this._brush_head_sheet.set_visible(this.sheetPage === 'brush'),
-    )
+    this._sheet_stack.connect('notify::visible-child', () => {
+      this._brush_head_sheet.set_visible(this.sheetPage === 'brush')
+      this._applyRecentTiles()
+    })
     this._sheet_stack.connect('notify::visible-child', () => this.emit('sheet-page-changed'))
-    this._badge_slot_top.set_child(this._badge)
-    this._tools_slot_top.set_child(this._toolGroup)
-    this._name_slot_top.set_child(this._mapSwitcher)
+    this._badge_slot.set_child(this._badge)
+    this._tools_slot.set_child(this._toolGroup)
+    this._name_slot.set_child(this._mapSwitcher)
     this._roster_slot.set_child(this._rosterChip)
 
     // Blueprint has no GVariant literal, so every `win.sheet-page`
@@ -450,14 +442,23 @@ export class SceneEditor extends Adw.Bin {
     this._badge_button.set_action_target_value(BRUSH_PAGE_TARGET)
     this._memory_button.set_action_target_value(MEMORY_PAGE_TARGET)
 
-    this._phoneBadgeButton.add_css_class('flat')
-    this._phoneBadgeButton.add_css_class('badge-phone')
-    this._phoneBadgeButton.set_tooltip_text(_('Brush'))
-    this._phoneBadgeButton.set_action_name('win.sheet-page')
-    this._phoneBadgeButton.set_action_target_value(BRUSH_PAGE_TARGET)
-    const openBrushes = () => this.activate_action('win.sheet-page', BRUSH_PAGE_TARGET)
-    this._recent_tiles.connect('expand-requested', openBrushes)
-    this._selection_expand.connect('clicked', openBrushes)
+    // Undo is there only while it can do something, and that is what the action says.
+    for (const button of [this._undo_button, this._redo_button])
+      button.connect('notify::sensitive', () => this._applyHistory())
+    this._recent_tiles.connect('notify::has-brushes', () => this._applyRecentTiles())
+    this._stepBack = new BarsStepBack({
+      canvas: this._backdrop,
+      bars: [
+        this._editing_handle,
+        this._context_handle,
+        this._tools_bar_slot_phone,
+        this._history_bar_slot_phone,
+        this._selection_verbs,
+        this._first_steps,
+        this._floating_play,
+      ],
+      mayStepBack: () => !this._playing && !this._picking,
+    })
     // The roster chip's WIDTH is what decides whether the tool group
     // still fits beside it, and that width changes whenever someone
     // joins or leaves — one avatar is narrower than three plus a "+N".
@@ -625,24 +626,27 @@ export class SceneEditor extends Adw.Bin {
   }
 
   /**
-   * Which of the phone bar's two second rows is showing: the selection's
-   * verbs while `name` is a placement's name, the recent-tile strip on
-   * `null` (REDESIGN § 5.4). No sheet opens either way — the point of
-   * the bar is that the map stays visible.
-   *
-   * The row exists at every width; on wide layouts the whole docked bar
-   * is hidden, so this is a no-op there rather than a special case.
+   * On a phone what one can do with the picked thing stands above the tools while
+   * `name` is that of a placement (REDESIGN § 5.4). No sheet opens: the point is
+   * that the map stays visible. Elsewhere the inspector says all of it.
    */
   setPlacementSelected(name: string | null, isDoor = false): void {
-    this._selectionName = name ?? ''
-    this._bar_row_b.set_visible_child_name(name === null ? 'recent' : 'selection')
+    this._selectionName = name
+    this._selection_label.set_label(name ?? '')
     // There is no room for a fifth button, and of a door one asks more often where it leads.
     this._door_button.set_visible(isDoor)
     const wasDoor = this._selectionIsDoor
     this._selectionIsDoor = isDoor
-    this._fitSelection()
+    this._applySelectionVerbs()
     if (isDoor === wasDoor) return
     this._buildPlacementMenu()
+  }
+
+  private _applySelectionVerbs(): void {
+    const isFree = !this._playing && !this._picking && !this.sheetOpen
+    this._selection_verbs.set_visible(this._layout === 'phone' && isFree && this._selectionName !== null)
+    this._fitSelection()
+    this._stackLowerEdge()
   }
 
   /**
@@ -650,19 +654,43 @@ export class SceneEditor extends Adw.Bin {
    * Copy gives way to the words beside it: it is in the menu of a long press too.
    */
   private _fitSelection(): void {
-    const row = this._selection_label.get_parent() as Gtk.Box
-    const needs = (child: Gtk.Widget): number => child.measure(Gtk.Orientation.HORIZONTAL, -1)[1] + row.get_spacing()
-    let room = row.get_width()
-    for (let child = row.get_first_child(); child; child = child.get_next_sibling()) {
+    const needs = (child: Gtk.Widget): number => {
+      const [, natural] = child.measure(Gtk.Orientation.HORIZONTAL, -1)
+      return natural
+    }
+    let room = this._ladder.get_width() - 2 * this._selection_verbs.get_margin_start()
+    for (let child = this._selection_verbs.get_first_child(); child; child = child.get_next_sibling()) {
       if (child !== this._selection_label && child !== this._copy_button) room -= needs(child)
     }
     // Not tried by showing it: that asks for the next layout, and each layout comes here.
     const copyNeeds = needs(this._delete_button)
-    const hasCopy = !this._selectionIsDoor && (row.get_width() === 0 || room >= copyNeeds)
+    const hasCopy = !this._selectionIsDoor && room >= copyNeeds
     if (hasCopy) room -= copyNeeds
     if (this._copy_button.get_visible() !== hasCopy) this._copy_button.set_visible(hasCopy)
-    const text = room >= SELECTION_NAME_MIN_PX ? this._selectionName : ''
-    if (this._selection_label.get_text() !== text) this._selection_label.set_text(text)
+    const hasName = this._selectionName !== null && room >= needs(this._selection_label)
+    if (this._selection_label.get_visible() !== hasName) this._selection_label.set_visible(hasName)
+  }
+
+  /** Above the tools the verbs, above them undo: what each stands on follows the letters. */
+  private _stackLowerEdge(): void {
+    let bottom = EDGE_PX
+    for (const bar of [this._tools_bar_slot_phone, this._selection_verbs, this._history_bar_slot_phone]) {
+      if (bar.get_margin_bottom() !== bottom) bar.set_margin_bottom(bottom)
+      const [, natural] = bar.measure(Gtk.Orientation.VERTICAL, -1)
+      if (bar.get_visible()) bottom += Math.max(0, natural - bar.get_margin_bottom())
+    }
+  }
+
+  /** Undo is gone while it could do nothing; it keeps its place as long as Redo stands beside it. */
+  private _applyHistory(): void {
+    const canRedo = this._redo_button.get_sensitive()
+    this._redo_button.set_visible(canRedo)
+    this._history_bar.set_visible(canRedo || this._undo_button.get_sensitive())
+  }
+
+  /** The recent tiles are the first row of the sheet's Brush page. */
+  private _applyRecentTiles(): void {
+    this._recent_tiles.set_visible(this.sheetPage === 'brush' && this._recent_tiles.hasBrushes)
   }
 
   /** The box the engine canvas fills — what a tip about the map points at. */
@@ -672,17 +700,6 @@ export class SceneEditor extends Adw.Bin {
 
   get floatingPlay(): FloatingPlay {
     return this._floating_play
-  }
-
-  /**
-   * Move Play up on a phone while a tip of `px` lies where it is, right above
-   * the docked bar. What this returns puts it back.
-   */
-  liftPlay(px: number): () => void {
-    if (this._layout !== 'phone') return () => {}
-    const rest = this._floating_play.get_margin_bottom()
-    this._floating_play.set_margin_bottom(rest + px)
-    return () => this._floating_play.set_margin_bottom(rest)
   }
 
   /** Where the context pill and the Play / Stop button lie on the canvas, in its pixels; none while unmapped. */
@@ -859,12 +876,11 @@ export class SceneEditor extends Adw.Bin {
     this._first_steps.set_halign(wide ? Gtk.Align.FILL : Gtk.Align.START)
   }
 
-  /** The back button of the layout that is up. */
   get backButton(): Gtk.Widget {
-    return this._layout === 'phone' ? this._back_circle : this._back_button
+    return this._back_button
   }
 
-  /** The selection's "Edit" in the phone bar. */
+  /** The selection's "Edit" on a phone. */
   get editButton(): Gtk.Widget {
     return this._edit_button
   }
@@ -927,6 +943,7 @@ export class SceneEditor extends Adw.Bin {
     // from Half had controls drawn behind the brush palette. Collapsing
     // is enough: `bottomBar` then takes the peek bar away too.
     if (playing) {
+      this._stepBack.comeBack()
       this.collapseSheet()
       this._zoom_osd.dismiss()
     }
@@ -1086,32 +1103,18 @@ export class SceneEditor extends Adw.Bin {
     this._layout = layout
     const phone = layout === 'phone'
 
-    // 1. The tool chooser: editing pill ↔ bar row A.
+    // 1. The tools and undo: at the top beside the name ↔ at the lower edge.
+    reparent(this._tools_bar, phone ? this._tools_bar_slot_phone : this._tools_bar_slot_top)
+    reparent(this._history_bar, phone ? this._history_bar_slot_phone : this._history_bar_slot_top)
     this._placeTools()
-    // 2. The badge: beside the label in the pill ↔ inside the bar's button.
-    if (phone) {
-      this._badge_slot_top.set_child(null)
-      this._phoneBadgeButton.set_child(this._badge)
-      this._badge_slot_bar.set_child(this._phoneBadgeButton)
-    } else {
-      this._badge_slot_bar.set_child(null)
-      this._phoneBadgeButton.set_child(null)
-      this._badge_slot_top.set_child(this._badge)
-    }
-    this._badge.size = phone ? BADGE_SIZES.phone : BADGE_SIZES.wide
-    // The map's name: in the editing pill ↔ beside the back circle.
-    reparent(this._mapSwitcher, phone ? this._name_slot_phone : this._name_slot_top)
-    // On wide the tools stand behind it.
+    // 2. On wide the tools stand behind the name of the map, and Play has room for its word.
     this._mapSwitcher.keepsWidth = !phone
-    for (const style of ['toolbar', 'osd', 'map-switcher']) {
-      if (phone) this._mapSwitcher.add_css_class(style)
-      else this._mapSwitcher.remove_css_class(style)
-    }
+    this._floating_play.showsWord = !phone
     // 3. The sheet stops being inert.
     // `can-open` only refuses gestures: an open sheet would stay up, emptied of its pages.
     if (!phone) this.collapseSheet()
     this._bottom_sheet.set_can_open(phone)
-    // 4. Which buttons the pills carry, from `chrome-stages.ts`.
+    // 4. Which buttons the bars carry, from `chrome-stages.ts`.
     this._applyVisibility()
     this._updateCursorCaption()
     this._updateOverflowMenu()
@@ -1133,14 +1136,22 @@ export class SceneEditor extends Adw.Bin {
     this._applyVisibility()
   }
 
-  /** The one tool group: in the pill, in the bar of a phone or in the open panel. Four tools where it is small. */
+  /** The one tool group: in its bar or in the open panel. Four tools where it is small. */
   private _placeTools(): void {
     const phone = this._layout === 'phone'
-    reparent(this._toolGroup, phone ? this._tools_slot_bar : (this._toolsBeside ?? this._tools_slot_top))
+    reparent(this._toolGroup, phone ? this._tools_slot : (this._toolsBeside ?? this._tools_slot))
     this._toolGroup.phone = phone || this._low
   }
 
+  /** 44 px sideways, too, where fingers are at work. */
+  private _applyFinger(): void {
+    const isTouched = this._layout === 'phone' || this._low || hasTouchscreen(this)
+    if (isTouched) this.add_css_class('by-finger')
+    else this.remove_css_class('by-finger')
+  }
+
   private _applyVisibility(): void {
+    this._applyFinger()
     const canvas = this._ladder.get_width()
     // The pill's real natural width, not the table's estimate: a roster
     // of three is wider than a roster of one, and the ladder has to know.
@@ -1172,10 +1183,7 @@ export class SceneEditor extends Adw.Bin {
     // on `tight` — the right floor to start from.
     // The editing pill is measured too, rung by rung: its width follows
     // the language and the brush sentence, which no table can know.
-    const livePillPx = (candidate: ChromeStage): number => {
-      this._applyFlags(chromeFlags(candidate, 'wide', false))
-      return this._editing_handle.get_child()?.get_preferred_size()[1]?.width ?? STAGE_EDITING_PILL_PX[candidate]
-    }
+    const livePillPx = (candidate: ChromeStage): number => this._editingPillPx(candidate)
     const editing = !this._playing && !this._picking
     const stage =
       this._layout === 'phone'
@@ -1184,7 +1192,7 @@ export class SceneEditor extends Adw.Bin {
     this._applyFlags(chromeFlags(stage, this._layout, this._playing, this._picking !== null))
     // Phone: the map's name ends before the context pill and ellipsizes.
     const reserved = this._context_pill.get_preferred_size()[1]?.width ?? 0
-    this._phone_header.set_margin_end(this._layout === 'phone' ? reserved + 18 : 0)
+    this._editing_handle.set_margin_end(this._layout === 'phone' ? reserved + 2 * this._context_handle.margin_end : 0)
     if (!this._playing && !this._picking) this._updateOverflowMenu()
   }
 
@@ -1198,33 +1206,34 @@ export class SceneEditor extends Adw.Bin {
    * here at startup and dropping the table is tracked in TODO.md.
    */
   measureEditingPillWidths(): Record<ChromeStage, number> {
-    const pill = this._editing_handle.get_child()
     const widths = {} as Record<ChromeStage, number>
-    for (const stage of CHROME_STAGES) {
-      this._applyFlags(chromeFlags(stage, 'wide', false))
-      widths[stage] = pill?.measure(Gtk.Orientation.HORIZONTAL, -1)[1] ?? 0
-    }
+    for (const stage of CHROME_STAGES) widths[stage] = this._editingPillPx(stage)
     this._applyVisibility()
     return widths
+  }
+
+  /** With undo and redo, whether they are there now or not: else the tools would move when they come. */
+  private _editingPillPx(stage: ChromeStage): number {
+    this._applyFlags(chromeFlags(stage, 'wide', false))
+    for (const part of [this._history_bar, this._undo_button, this._redo_button]) part.set_visible(true)
+    const [, natural] = this._editing_pill.measure(Gtk.Orientation.HORIZONTAL, -1)
+    this._undo_button.set_visible(true)
+    this._applyHistory()
+    return natural
   }
 
   /** Make one visible set real — every flag `chromeFlags` names, on its widget. */
   private _applyFlags(f: ChromeFlags): void {
     this._editing_handle.set_visible(f.editingPill)
-    this._back_circle.set_visible(f.backCircle)
-    this._mapSwitcher.set_visible(f.backCircle || f.backLabel)
-    // An empty slot would still cost the pill its spacing.
-    this._name_slot_top.set_visible(f.backLabel)
-    this._undo_button.set_visible(f.undoButton)
-    this._redo_button.set_visible(f.redoButton)
+    this._mapSwitcher.set_visible(f.backLabel)
     this._badge_label.set_visible(f.badgeLabel)
     // Four of them fit at every rung, and with the panel open they are not in the pill at all.
     this._toolGroup.set_visible(f.toolGroup || (this._low && f.editingPill))
     this._toolGroup.showLabels = f.toolLabels
+    for (const slot of [this._tools_bar_slot_phone, this._history_bar_slot_phone])
+      slot.set_visible(this._layout === 'phone' && f.editingPill && !this.sheetOpen)
+    this._applyHistory()
 
-    this._history_pill.set_visible(f.historyPill)
-    this._phone_undo.set_visible(f.phoneUndo)
-    this._phone_redo.set_visible(f.phoneRedo)
     this._stop_button.set_visible(f.stopButton)
     this._restart_button.set_visible(f.restartButton)
     this._memory_button.set_visible(f.memoryButton)
@@ -1241,7 +1250,9 @@ export class SceneEditor extends Adw.Bin {
     // only opens that panel, and who is here is seen again as soon as it is shut.
     const isBesidePanel = this._toolsBeside !== null
     this._roster_slot.set_visible(f.overflowButton && !isBesidePanel)
-    this._badge_button.set_visible(!isBesidePanel)
+    // All that would be left is an empty bar.
+    this._tools_bar_slot_top.set_visible(this._layout === 'wide' && !isBesidePanel)
+    this._history_bar_slot_top.set_visible(this._layout === 'wide')
 
     this._pick_banner.set_visible(f.pickBanner)
     // At 360 px the words need its place.
@@ -1251,11 +1262,6 @@ export class SceneEditor extends Adw.Bin {
     const isPillEmpty = this._layout === 'phone' || this._inspector_toggle.get_active()
     this._context_handle.set_visible(!f.pickBanner || !isPillEmpty)
 
-    // Hidden, not only slid away: the canvas ends where the bar starts, so a
-    // sliding bar would resize the canvas on every frame, and a run that
-    // begins meanwhile could change its scale in full view.
-    this._phone_bar.set_visible(f.bottomBar)
-    this._bottom_sheet.set_reveal_bottom_bar(f.bottomBar)
     this._floating_play.set_visible(f.playFab)
     // Its own overlay child above the canvas, because GTK draws a
     // widget's border under its children and the engine fills the
@@ -1264,12 +1270,13 @@ export class SceneEditor extends Adw.Bin {
     // (and the canvas a different whole-pixel zoom) for a decoration.
     this._run_frame.set_visible(f.runBorder)
     this._undo_osd.set_margin_bottom(UNDO_OSD_MARGIN_PX[this._layout])
+    this._applySelectionVerbs()
     this._applyFirstSteps()
     this._applyToastClearance()
   }
 
   /**
-   * Lift the window's toasts clear of the docked bar, and in a run clear
+   * Lift the window's toasts clear of the tools and undo, and in a run clear
    * of the buttons the game draws for the thumb. The class has to
    * sit on the WINDOW: `Adw.ToastOverlay` is this widget's ancestor
    * (`application-window.blp`), so a selector rooted here could never
@@ -1280,9 +1287,8 @@ export class SceneEditor extends Adw.Bin {
     const root = this.get_root()
     // The layout is set before the first map is open, when nothing here is on screen.
     if (!root || !this.get_mapped()) return
-    // Follows the bar, not the layout: `bottomBar` is false for a pick,
-    // and a toast lifted clear of a bar that is not there floats for no
-    // reason.
+    // Follows the bars, not the layout: a pick has none, and a toast lifted clear of
+    // nothing floats for no reason.
     // Nor while the sheet is up: it hides that row, and a lifted toast would lie on its controls.
     const wanted = this._layout === 'phone' && !this._playing && !this._picking && !this.sheetOpen
     if (wanted) root.add_css_class('sheet-peeking')
@@ -1312,6 +1318,7 @@ export class SceneEditor extends Adw.Bin {
     this._detents.followCanvas()
     this._updateCoveredAreas()
     this._fitSelection()
+    this._stackLowerEdge()
   }
 
   vfunc_unmap(): void {

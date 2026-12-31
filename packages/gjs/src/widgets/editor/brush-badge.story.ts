@@ -28,7 +28,7 @@ export class BrushBadgeStory extends StoryWidget {
   constructor() {
     super({
       story: 'Default',
-      args: { tool: 'pencil', plane: 'ground', size: BADGE_SIZES.phone },
+      args: { tool: 'pencil', plane: 'ground', size: BADGE_SIZES.large },
       meta: BrushBadgeStory.getMetadata(),
     })
   }
@@ -71,13 +71,13 @@ export class BrushBadgeStory extends StoryWidget {
 
     const tools = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 12, halign: Gtk.Align.CENTER })
     for (const tool of TOOLS) {
-      tools.append(new BrushBadge({ tool, plane: 'ground', size: BADGE_SIZES.wide, tilePaintable: tile }))
+      tools.append(new BrushBadge({ tool, plane: 'ground', size: BADGE_SIZES.bar, tilePaintable: tile }))
     }
     column.append(tools)
 
     const planes = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 12, halign: Gtk.Align.CENTER })
     for (const plane of GLYPH_PLANES) {
-      planes.append(new BrushBadge({ tool: 'pencil', plane, size: BADGE_SIZES.phone, tilePaintable: tile }))
+      planes.append(new BrushBadge({ tool: 'pencil', plane, size: BADGE_SIZES.large, tilePaintable: tile }))
     }
     column.append(planes)
 

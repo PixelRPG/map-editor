@@ -1,0 +1,142 @@
+/*
+ * The one shape of everything that floats over a map: `styles ["osd", "slim-bar"]`
+ * on a box. The bar is the only frame. Its buttons touch each other and fill it to
+ * its edge, so what is seen is 36px high.
+ *
+ * What can be pressed is 44px high: the bar and its buttons have 4px of border
+ * above and below that nothing is painted on, and the negative margin lays the
+ * border of the button over that of the bar. A bar that stands 4px from the edge
+ * of the window looks 8px away from it.
+ *
+ * Only children are meant, never every button inside: a menu or a tip that hangs
+ * on a bar is its descendant, too.
+ */
+.slim-bar {
+  --slim-key-width: 36px;
+  /* Seen as a round 10px: GTK 4.24 takes the 4px of the upper and lower border off the width. */
+  --slim-corner: 14px / 10px;
+
+  border: 0 solid transparent;
+  border-width: 4px 0;
+  border-radius: var(--slim-corner);
+  padding: 0;
+  background-color: rgb(28 28 32 / 86%);
+  background-clip: padding-box;
+  color: white;
+  box-shadow: none;
+}
+
+/* A finger needs 44px sideways as well. */
+.by-finger .slim-bar,
+.slim-bar.by-finger {
+  --slim-key-width: 44px;
+}
+
+.slim-bar > button,
+.slim-bar > menubutton > button,
+.slim-bar > windowcontrols > button,
+.slim-bar > widget > button,
+.slim-bar > widget > widget > menubutton > button,
+.slim-bar > widget > widget > toggle-group > toggle {
+  min-width: var(--slim-key-width);
+  min-height: 36px;
+  margin: -4px 0;
+  padding: 0;
+  border: 0 solid transparent;
+  border-width: 4px 0;
+  border-radius: var(--slim-corner);
+  background-clip: padding-box;
+  box-shadow: none;
+  outline: none;
+}
+
+.slim-bar > button.text-button,
+.slim-bar > widget > widget > toggle-group > toggle.image-text-button {
+  padding: 0 10px;
+}
+
+/* An icon alone stands in the middle, one with a word has the edge of a word on both sides. */
+.slim-bar > button > buttoncontent > box > image:not(:last-child) {
+  margin-left: 10px;
+}
+
+.slim-bar > button > buttoncontent > box > label {
+  margin-right: 10px;
+}
+
+/* The ring of the keyboard. An outline would go around the 44px. */
+.slim-bar > button:focus:focus-visible,
+.slim-bar > menubutton > button:focus:focus-visible,
+.slim-bar > windowcontrols > button:focus:focus-visible,
+.slim-bar > widget > button:focus:focus-visible,
+.slim-bar > widget > widget > menubutton > button:focus:focus-visible,
+.slim-bar > widget > widget > toggle-group > toggle:focus:focus-visible {
+  box-shadow: inset 0 0 0 2px white;
+}
+
+.slim-bar > widget > widget > toggle-group > toggle:checked:focus:focus-visible {
+  box-shadow: inset 0 0 0 2px white, inset 0 0 0 4px rgb(0 0 0 / 80%);
+}
+
+/* The armed tool is white up to the edge of the bar; the group itself is not drawn. */
+.slim-bar > widget > widget > toggle-group {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.slim-bar > widget > widget > toggle-group > separator {
+  min-width: 0;
+  margin: 0;
+  background: none;
+}
+
+.slim-bar > windowcontrols {
+  border-spacing: 0;
+}
+
+.slim-bar > windowcontrols > button > image {
+  background: none;
+  box-shadow: none;
+}
+
+.slim-bar > label,
+.slim-bar > inscription {
+  margin: 0 10px;
+}
+
+.slim-bar > image,
+.slim-bar > spinner {
+  margin: 0 0 0 10px;
+}
+
+@media (prefers-contrast: more) {
+  .slim-bar {
+    background-color: black;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 60%);
+  }
+}
+
+/* The one thing a page is about. It has a bar of its own, and the bar is what is painted. */
+.slim-bar.main {
+  background-color: @accent_bg_color;
+  color: @accent_fg_color;
+}
+
+/* The bars step back while the map is painted or moved (`bars-step-back.ts`). */
+.steps-back {
+  transition: opacity 150ms ease-out;
+}
+
+.steps-back.stepped-back {
+  opacity: 0;
+}
+
+/* A menu that opens from a bar inherits the bar's see-through ground, and
+ * the map shows between its words. It looks like every other menu instead. */
+.osd popover > contents,
+.osd popover > arrow {
+  background-color: var(--popover-bg-color);
+  color: var(--popover-fg-color);
+}

@@ -54,7 +54,7 @@ const CHECKER_DARK = 'rgba(0,0,0,0.30)'
  * whose probes `brush-badge.probe.ts` reads back from real pixels.
  */
 export class BrushBadge extends Gtk.Widget {
-  private _size: number = BADGE_SIZES.wide
+  private _size: number = BADGE_SIZES.bar
   private _tool: EditorTool = 'select'
   private _plane: LayerPlane = 'ground'
   private _tilePaintable: Gdk.Paintable | null = null
@@ -75,7 +75,7 @@ export class BrushBadge extends Gtk.Widget {
             GObject.ParamFlags.READWRITE,
             16,
             96,
-            BADGE_SIZES.wide,
+            BADGE_SIZES.bar,
           ),
           tool: GObject.ParamSpec.string(
             'tool',
@@ -125,7 +125,7 @@ export class BrushBadge extends Gtk.Widget {
   }
 
   get size(): number {
-    return this._size ?? BADGE_SIZES.wide
+    return this._size ?? BADGE_SIZES.bar
   }
 
   set size(value: number) {

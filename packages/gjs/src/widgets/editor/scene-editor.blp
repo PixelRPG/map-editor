@@ -93,12 +93,11 @@ template $PixelRpgSceneEditor : Adw.Bin {
       }
     }
 
-    // Present at every size, inert on wide: `reveal-bottom-bar: false`
-    // drives `bottom-bar-height` to 0 through the progress lerp, the
-    // sheet is translated off-screen, and `can-open: false` disables the
-    // swipe tracker (adw-bottom-sheet.c). The wide layout pays nothing
-    // for the wrapper, and the canvas never changes parent when the
-    // phone layout turns it on.
+    // Present at every size, inert on wide: the sheet is translated
+    // off-screen, and `can-open: false` disables the swipe tracker
+    // (adw-bottom-sheet.c). The wide layout pays nothing for the wrapper,
+    // and the canvas never changes parent when the phone layout turns it
+    // on. It has no bottom bar: the tools float over the map at every size.
     child: Adw.BottomSheet bottom_sheet {
       modal: false;
       full-width: true;
@@ -108,15 +107,7 @@ template $PixelRpgSceneEditor : Adw.Bin {
       can-open: false;
       reveal-bottom-bar: false;
 
-      // libadwaita allocates the sheet's content at FULL height and lays
-      // the bar over it (adw-bottom-sheet.c), so the bar would cover the
-      // bottom of the map. Binding the overlay's bottom margin to the
-      // bar's height docks it instead: the canvas ends where the bar
-      // starts, and the shell's bottom-edge gesture band lands on the
-      // bar rather than on paintable tiles.
       content: Gtk.Overlay overlay {
-        margin-bottom: bind bottom_sheet.bottom-bar-height;
-
         child: Adw.Bin backdrop {
           // Diagonal-stripe scratchpad — visible wherever the engine
           // canvas doesn't cover the area.
@@ -157,120 +148,100 @@ template $PixelRpgSceneEditor : Adw.Bin {
         }
 
         // ============================================================
-        // EDITING PILL - start-aligned, wide layouts only.
+        // EDITING PILL - three slim bars at the start: where one is, the
+        // tools, and undo. On a phone only the first stands here; the other
+        // two are the same widgets at the lower edge (`setLayout`).
         //
-        // `halign: start`, NOT `fill`. The bar it replaces was one
-        // full-width `Gtk.WindowHandle` with a spacer between its two
-        // pills, so 571 px of visible map at 1280x800 started a window
-        // drag instead of a stroke. Each pill now wraps only itself, and
-        // the gap between them is canvas again.
+        // `halign: start`, NOT `fill`: a full-width handle would start a
+        // window drag where a stroke belongs.
         // ============================================================
         [overlay]
         Gtk.WindowHandle editing_handle {
           halign: start;
           valign: start;
-          margin-top: 12;
-          margin-start: 12;
+          margin-top: 4;
+          margin-start: 8;
+          styles ["steps-back"]
 
           child: Gtk.Box editing_pill {
             orientation: horizontal;
-            spacing: 2;
-            styles ["toolbar", "osd", "editing-pill"]
+            spacing: 8;
 
-            // A box around the image: `icon-name` would size it as an icon
-            // button, and `chrome-stages.ts` counts on this width.
-            Gtk.Button back_button {
-              action-name: "win.back-to-atlas";
-              tooltip-text: _("Back to World");
-              styles ["flat"]
+            Gtk.Box place_bar {
+              styles ["osd", "slim-bar"]
 
-              child: Gtk.Box {
-                Gtk.Image {
-                  icon-name: "go-previous-symbolic";
+              Gtk.Button back_button {
+                icon-name: "go-previous-symbolic";
+                action-name: "win.back-to-atlas";
+                tooltip-text: _("Back to World");
+                styles ["flat"]
+              }
+
+              // The map's name.
+              Adw.Bin name_slot {}
+            }
+
+            Adw.Bin tools_bar_slot_top {
+              child: Gtk.Box tools_bar {
+                styles ["osd", "slim-bar"]
+
+                // The tool group lives here, and in the open panel of a
+                // low window - the SAME instance, moved by `setLow`, so
+                // there is one armed-tool state.
+                Adw.Bin tools_slot {}
+
+                // Not a `Gtk.MenuButton` with its own popover copy of the
+                // brush surface: it opens the ONE Brush page where the
+                // current layout keeps it — the inspector here, the sheet on
+                // phone. `action-target` is set in TS: Blueprint has no
+                // syntax for a GVariant literal.
+                Gtk.Button badge_button {
+                  action-name: "win.sheet-page";
+                  tooltip-text: _("Brush");
+                  styles ["flat"]
+
+                  child: Gtk.Box {
+                    halign: center;
+
+                    Adw.Bin badge_slot {
+                      valign: center;
+                    }
+
+                    Gtk.Label badge_label {
+                      visible: false;
+                      margin-start: 8;
+                      margin-end: 10;
+                      label: bind template.brush-label;
+                      ellipsize: end;
+                      max-width-chars: 24;
+                    }
+                  };
                 }
               };
             }
 
-            // The map's name, on wide. The same widget moves to
-            // `name_slot_phone` on phone (`setLayout`).
-            Adw.Bin name_slot_top {}
+            // Last, so that nothing moves when it comes: it is there only
+            // while there is something to undo or to redo.
+            Adw.Bin history_bar_slot_top {
+              child: Gtk.Box history_bar {
+                styles ["osd", "slim-bar"]
 
-            Gtk.Separator {
-              orientation: vertical;
-            }
+                Gtk.Button undo_button {
+                  icon-name: "edit-undo-symbolic";
+                  action-name: "win.undo";
+                  tooltip-text: _("Undo (Ctrl+Z)");
+                  styles ["flat"]
+                }
 
-            Gtk.Button undo_button {
-              icon-name: "edit-undo-symbolic";
-              action-name: "win.undo";
-              tooltip-text: _("Undo (Ctrl+Z)");
-              styles ["flat"]
-            }
-
-            Gtk.Button redo_button {
-              icon-name: "edit-redo-symbolic";
-              action-name: "win.redo";
-              tooltip-text: _("Redo (Ctrl+Shift+Z)");
-              styles ["flat"]
-            }
-
-            Gtk.Separator {
-              orientation: vertical;
-            }
-
-            // The tool group lives here on wide and in the phone bar's
-            // first row on phone - the SAME instance, moved by
-            // `setLayout`, so there is one armed-tool state.
-            Adw.Bin tools_slot_top {}
-
-            // Not a `Gtk.MenuButton` with its own popover copy of the
-            // brush surface: it opens the ONE Brush page where the
-            // current layout keeps it — the inspector here, the sheet on
-            // phone. `action-target` is set in TS: Blueprint has no
-            // syntax for a GVariant literal.
-            Gtk.Button badge_button {
-              action-name: "win.sheet-page";
-              tooltip-text: _("Brush");
-              styles ["flat", "badge-button"]
-
-              child: Gtk.Box {
-                spacing: 8;
-                margin-start: 2;
-
-                Adw.Bin badge_slot_top {}
-
-                Gtk.Label badge_label {
-                  visible: false;
-                  label: bind template.brush-label;
-                  ellipsize: end;
-                  max-width-chars: 24;
+                Gtk.Button redo_button {
+                  icon-name: "edit-redo-symbolic";
+                  action-name: "win.redo";
+                  tooltip-text: _("Redo (Ctrl+Shift+Z)");
+                  styles ["flat"]
                 }
               };
             }
           };
-        }
-
-        // Phone's only exit (decision 20): a 44 px circular target at
-        // the top-left corner. The system back gesture may also work,
-        // but measurement showed the shell SHARES that gesture rather
-        // than the app owning it, so it is a bonus, not a contract.
-        [overlay]
-        Gtk.Box phone_header {
-          halign: start;
-          valign: start;
-          margin-top: 12;
-          margin-start: 12;
-          spacing: 6;
-
-          Gtk.Button back_circle {
-            visible: false;
-            valign: center;
-            icon-name: "go-previous-symbolic";
-            action-name: "win.back-to-atlas";
-            tooltip-text: _("Back to World");
-            styles ["osd", "back-circle"]
-          }
-
-          Adw.Bin name_slot_phone {}
         }
 
         // ============================================================
@@ -280,13 +251,13 @@ template $PixelRpgSceneEditor : Adw.Bin {
         Gtk.WindowHandle context_handle {
           halign: end;
           valign: start;
-          margin-top: 12;
-          margin-end: 12;
+          margin-top: 4;
+          margin-end: 8;
+          styles ["steps-back"]
 
           child: Gtk.Box context_pill {
             orientation: horizontal;
-            spacing: 2;
-            styles ["toolbar", "osd", "context-pill"]
+            styles ["osd", "slim-bar"]
 
             Adw.Bin roster_slot {}
 
@@ -365,8 +336,8 @@ template $PixelRpgSceneEditor : Adw.Bin {
         // Top-CENTRE is affordable because `picking` clears the rest of
         // the chrome (`chrome-stages.ts`): at `valign: start` this would
         // otherwise sit between the editing pill and the context pill,
-        // and a 56 px pill peeks out of a 48 px gap on a narrow canvas.
-        // The 12 px side margins and the wrapping label are what keep it
+        // and a pill peeks out of a narrow gap on a narrow canvas.
+        // The side margins and the wrapping label are what keep it
         // inside the window on a phone.
         // ============================================================
         [overlay]
@@ -374,11 +345,10 @@ template $PixelRpgSceneEditor : Adw.Bin {
           visible: false;
           halign: center;
           valign: start;
-          margin-top: 12;
-          margin-start: 12;
-          margin-end: 12;
-          spacing: 6;
-          styles ["toolbar", "osd", "pick-banner"]
+          margin-top: 4;
+          margin-start: 8;
+          margin-end: 8;
+          styles ["osd", "slim-bar"]
 
           Gtk.Image pick_icon {
             icon-name: "map-symbolic";
@@ -388,6 +358,8 @@ template $PixelRpgSceneEditor : Adw.Bin {
             orientation: vertical;
             valign: center;
             hexpand: true;
+            margin-start: 12;
+            margin-end: 4;
 
             Gtk.Label pick_label {
               xalign: 0.0;
@@ -408,7 +380,6 @@ template $PixelRpgSceneEditor : Adw.Bin {
           // a drawing is many taps.
           Gtk.Button pick_undo {
             visible: false;
-            valign: center;
             icon-name: "edit-undo-symbolic";
             action-name: "win.undo";
             tooltip-text: _("Undo");
@@ -420,7 +391,6 @@ template $PixelRpgSceneEditor : Adw.Bin {
           // because the pick was armed on a map the person was sent to,
           // and Cancel owes them the map they came from.
           Gtk.Button pick_cancel {
-            valign: center;
             styles ["flat"]
           }
         }
@@ -448,15 +418,14 @@ template $PixelRpgSceneEditor : Adw.Bin {
         Adw.Bin follow_slot_map {
           halign: center;
           valign: start;
-          margin-top: 78;
-          margin-start: 12;
-          margin-end: 12;
+          margin-top: 48;
+          margin-start: 8;
+          margin-end: 8;
 
           child: Gtk.Box follow_banner {
             visible: false;
             halign: center;
-            spacing: 6;
-            styles ["toolbar", "osd", "follow-banner"]
+            styles ["osd", "slim-bar"]
 
             Gtk.Image {
               icon-name: "find-location-symbolic";
@@ -480,44 +449,154 @@ template $PixelRpgSceneEditor : Adw.Bin {
           visible: false;
           halign: start;
           valign: start;
-          margin-top: 78;
-          margin-start: 12;
-          margin-end: 12;
+          margin-top: 48;
+          margin-start: 8;
+          margin-end: 8;
+          styles ["steps-back"]
         }
 
         // ============================================================
-        // HISTORY PILL - phone only, bottom-left, floating 12 px above
-        // the docked bar (the overlay's margin-bottom is bound to the
-        // sheet's bottom-bar-height). Undo is a visible button at every
-        // width and never inside "..." (decision 18 - it is the ONLY
-        // undo on touch, so it may not be two taps away); here it is
-        // also in thumb reach, which the top-right corner is not.
-        // Redo joins it: with the pill in the corner a thumb owns, the
-        // "..." item it used to be is strictly worse.
+        // THE LOWER EDGE OF A PHONE - at the start, from the edge up: the
+        // tools, what one can do with the picked thing, and undo. Each is a
+        // child of its own, for a box around them would take the strokes
+        // between them. How high the upper ones stand: `_stackLowerEdge`.
         // ============================================================
         [overlay]
-        Gtk.Box history_pill {
+        Adw.Bin tools_bar_slot_phone {
+          halign: start;
+          valign: end;
+          margin-start: 8;
+          margin-bottom: 4;
+          styles ["steps-back"]
+        }
+
+        // Only while a thing is picked. Each verb is a picture with its word
+        // below: side by side the words of two filled the row, and the others
+        // had none. The bin is at the start, where nothing else stood a moment
+        // ago at the place of a thumb on Play.
+        [overlay]
+        Gtk.Box selection_verbs {
           visible: false;
           halign: start;
           valign: end;
-          margin-start: 12;
-          margin-bottom: 12;
-          spacing: 2;
-          styles ["toolbar", "osd", "history-pill"]
+          margin-start: 8;
+          margin-end: 8;
+          styles ["osd", "slim-bar", "steps-back"]
 
-          Gtk.Button phone_undo {
-            icon-name: "edit-undo-symbolic";
-            action-name: "win.undo";
-            tooltip-text: _("Undo");
-            styles ["flat"]
+          Gtk.Button delete_button {
+            tooltip-text: _("Delete");
+            action-name: "win.delete-placement";
+            styles ["flat", "captioned"]
+
+            child: Gtk.Box {
+              orientation: vertical;
+              valign: center;
+
+              Gtk.Image { icon-name: "user-trash-symbolic"; }
+
+              Gtk.Label {
+                label: _("Delete");
+                ellipsize: end;
+                styles ["caption"]
+              }
+            };
           }
 
-          Gtk.Button phone_redo {
-            icon-name: "edit-redo-symbolic";
-            action-name: "win.redo";
-            tooltip-text: _("Redo");
-            styles ["flat"]
+          // Which thing the verbs apply to, where there is room for it: the
+          // buttons have the right of way (`_fitSelection`).
+          Gtk.Label selection_label {
+            visible: false;
+            ellipsize: end;
+            max-width-chars: 14;
+            styles ["heading"]
           }
+
+          Gtk.Button edit_button {
+            tooltip-text: _("Edit");
+            action-name: "win.edit-placement";
+            styles ["flat", "captioned"]
+
+            child: Gtk.Box {
+              orientation: vertical;
+              valign: center;
+
+              Gtk.Image { icon-name: "document-edit-symbolic"; }
+
+              Gtk.Label {
+                label: _("Edit");
+                ellipsize: end;
+                styles ["caption"]
+              }
+            };
+          }
+
+          // A door has the next one in its place, and large text the words beside it:
+          // Copy is in the menu of a long press too.
+          Gtk.Button copy_button {
+            tooltip-text: _("Copy");
+            action-name: "win.copy-placement";
+            styles ["flat", "captioned"]
+
+            child: Gtk.Box {
+              orientation: vertical;
+              valign: center;
+
+              Gtk.Image { icon-name: "edit-copy-symbolic"; }
+
+              Gtk.Label {
+                label: _("Copy");
+                ellipsize: end;
+                styles ["caption"]
+              }
+            };
+          }
+
+          Gtk.Button door_button {
+            tooltip-text: _("Goes to…");
+            action-name: "win.door-target";
+            visible: false;
+            styles ["flat", "captioned"]
+
+            child: Gtk.Box {
+              orientation: vertical;
+              valign: center;
+
+              Gtk.Image { icon-name: "go-jump-symbolic"; }
+
+              Gtk.Label {
+                label: _("Where to?");
+                ellipsize: end;
+                styles ["caption"]
+              }
+            };
+          }
+
+          Gtk.Button {
+            tooltip-text: _("Move");
+            action-name: "win.move-placement";
+            styles ["flat", "captioned"]
+
+            child: Gtk.Box {
+              orientation: vertical;
+              valign: center;
+
+              Gtk.Image { icon-name: "move-symbolic"; }
+
+              Gtk.Label {
+                label: _("Move");
+                ellipsize: end;
+                styles ["caption"]
+              }
+            };
+          }
+        }
+
+        [overlay]
+        Adw.Bin history_bar_slot_phone {
+          halign: start;
+          valign: end;
+          margin-start: 8;
+          styles ["steps-back"]
         }
 
         // Zoom as feedback, not furniture: bottom-centre, shown for
@@ -544,9 +623,9 @@ template $PixelRpgSceneEditor : Adw.Bin {
           visible: false;
           halign: start;
           valign: end;
-          margin-start: 12;
-          margin-bottom: 12;
-          styles ["toolbar", "osd", "cursor-caption"]
+          margin-start: 8;
+          margin-bottom: 8;
+          styles ["osd", "slim-bar", "note"]
 
           Gtk.Inscription cursor_label {
             text: bind template.cursor-text;
@@ -558,183 +637,8 @@ template $PixelRpgSceneEditor : Adw.Bin {
         }
 
         [overlay]
-        $PixelRpgFloatingPlay floating_play {}
-      };
-
-      // ============================================================
-      // PHONE BAR - docked, full width, two 44 px rows (108 px with the
-      // 6 px margins and gap). Everything in it fits 360 px: the four
-      // tools and the badge in row A, and in row B as many WHOLE recent
-      // tiles as the width allows beside the "⌃" - six at the floor.
-      // ============================================================
-      bottom-bar: Gtk.Box phone_bar {
-        orientation: vertical;
-        spacing: 6;
-        margin-top: 6;
-        margin-bottom: 6;
-        margin-start: 12;
-        margin-end: 12;
-        styles ["phone-bar"]
-
-        Gtk.Box bar_row_a {
-          orientation: horizontal;
-          spacing: 8;
-
-          Adw.Bin tools_slot_bar {
-            hexpand: true;
-          }
-
-          Adw.Bin badge_slot_bar {}
-        }
-
-        // Row B is contextual (REDESIGN § 5.4): the recent-tile strip
-        // normally, the selection's verbs while a placement is picked.
-        // A stack rather than two `visible` flags so the row keeps one
-        // height and the bar above the canvas never jumps.
-        Gtk.Stack bar_row_b {
-          // Not horizontally homogeneous: the HIDDEN selection page (four
-          // verbs, wider in German) would otherwise set the bar's minimum
-          // to 397 px, and `Adw.BreakpointBin` then allocates the whole
-          // editor that wide - header, play row and map clip at 360 px.
-          hhomogeneous: false;
-          transition-type: crossfade;
-          transition-duration: 120;
-
-          Gtk.StackPage {
-            name: "recent";
-
-            child: $PixelRpgRecentTiles recent_tiles {};
-          }
-
-          Gtk.StackPage {
-            name: "selection";
-
-            child: Gtk.Box {
-              orientation: horizontal;
-              // Every px counts: both German verbs, three glyphs and no more than 336.
-              spacing: 2;
-
-              // Each verb is a picture with its word below: side by side the words of
-              // two filled the row, and the others had none.
-              // The bin is far from the "⌃", which keeps its place at the end: a tap
-              // there out of habit must not delete.
-              Gtk.Button delete_button {
-                tooltip-text: _("Delete");
-                action-name: "win.delete-placement";
-                valign: center;
-                styles ["captioned", "destructive-action"]
-
-                child: Gtk.Box {
-                  orientation: vertical;
-
-                  Gtk.Image { icon-name: "user-trash-symbolic"; }
-
-                  Gtk.Label {
-                    label: _("Delete");
-                    ellipsize: end;
-                    styles ["caption"]
-                  }
-                };
-              }
-
-              // Which thing the verbs apply to, where there is room for it:
-              // the buttons have the right of way (`_fitSelection`).
-              Gtk.Inscription selection_label {
-                min-chars: 0;
-                nat-chars: 0;
-                xalign: 0.0;
-                hexpand: true;
-                valign: center;
-                styles ["heading"]
-              }
-
-              Gtk.Button edit_button {
-                tooltip-text: _("Edit");
-                action-name: "win.edit-placement";
-                valign: center;
-                styles ["flat", "captioned"]
-
-                child: Gtk.Box {
-                  orientation: vertical;
-
-                  Gtk.Image { icon-name: "document-edit-symbolic"; }
-
-                  Gtk.Label {
-                    label: _("Edit");
-                    ellipsize: end;
-                    styles ["caption"]
-                  }
-                };
-              }
-
-              // A door has the next one in its place, and large text the words beside it:
-              // Copy is in the menu of a long press too.
-              Gtk.Button copy_button {
-                tooltip-text: _("Copy");
-                action-name: "win.copy-placement";
-                valign: center;
-                styles ["flat", "captioned"]
-
-                child: Gtk.Box {
-                  orientation: vertical;
-
-                  Gtk.Image { icon-name: "edit-copy-symbolic"; }
-
-                  Gtk.Label {
-                    label: _("Copy");
-                    ellipsize: end;
-                    styles ["caption"]
-                  }
-                };
-              }
-
-              Gtk.Button door_button {
-                tooltip-text: _("Goes to…");
-                action-name: "win.door-target";
-                visible: false;
-                valign: center;
-                styles ["flat", "captioned"]
-
-                child: Gtk.Box {
-                  orientation: vertical;
-
-                  Gtk.Image { icon-name: "go-jump-symbolic"; }
-
-                  Gtk.Label {
-                    label: _("Where to?");
-                    ellipsize: end;
-                    styles ["caption"]
-                  }
-                };
-              }
-
-              Gtk.Button {
-                tooltip-text: _("Move");
-                action-name: "win.move-placement";
-                valign: center;
-                styles ["flat", "captioned"]
-
-                child: Gtk.Box {
-                  orientation: vertical;
-
-                  Gtk.Image { icon-name: "move-symbolic"; }
-
-                  Gtk.Label {
-                    label: _("Move");
-                    ellipsize: end;
-                    styles ["caption"]
-                  }
-                };
-              }
-
-              Gtk.Button selection_expand {
-                icon-name: "go-up-symbolic";
-                tooltip-text: _("More tiles");
-                valign: center;
-                styles ["flat"]
-              }
-            };
-          }
+        $PixelRpgFloatingPlay floating_play {
+          styles ["steps-back"]
         }
       };
 
@@ -793,6 +697,14 @@ template $PixelRpgSceneEditor : Adw.Bin {
           margin-bottom: 6;
           margin-start: 12;
           margin-end: 12;
+        }
+
+        // What was painted with a moment ago, in sight as soon as the sheet
+        // opens: from the map it is two taps to another one.
+        $PixelRpgRecentTiles recent_tiles {
+          margin-start: 12;
+          margin-end: 12;
+          margin-bottom: 6;
         }
 
         // The heights stay while the pictures below them scroll.

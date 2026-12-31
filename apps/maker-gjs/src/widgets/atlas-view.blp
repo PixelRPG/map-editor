@@ -74,7 +74,7 @@ template $AtlasView : $PixelRpgResponsiveEditorView {
       // The bin measures the CANVAS, not the window — the window's own
       // breakpoints cannot see what the sidebar leaves the OSDs.
       //
-      // The zoom pill (233 px) shares the lower edge with "New map" and
+      // The zoom pill shares the lower edge with "New map" and
       // Play, so "New map" drops to its icon where the width runs out.
       content: Adw.BreakpointBin canvas_bin {
         width-request: 360;
@@ -109,16 +109,17 @@ template $AtlasView : $PixelRpgResponsiveEditorView {
           // Play stands where the map page has it, and is the one accent
           // of the page; "New map" is a pill like the zoom beside it.
           [overlay]
-          Gtk.Box {
+          Gtk.Box page_actions {
             halign: end;
             valign: end;
-            margin-end: 12;
-            margin-bottom: 12;
+            margin-end: 8;
+            margin-bottom: 4;
             spacing: 8;
+            styles ["steps-back"]
 
-            Gtk.Box new_map_pill {
+            Gtk.Box {
               valign: center;
-              styles ["toolbar", "osd"]
+              styles ["osd", "slim-bar"]
 
               Gtk.Button new_map_button {
                 action-name: "win.new-map";
@@ -149,8 +150,9 @@ template $AtlasView : $PixelRpgResponsiveEditorView {
           $PixelRpgFloatingZoom preview_zoom {
             halign: start;
             valign: end;
-            margin-start: 12;
-            margin-bottom: 12;
+            margin-start: 8;
+            margin-bottom: 4;
+            styles ["steps-back"]
           }
 
           // Phone only: the selected map's quick path to "Open". On wide
@@ -159,7 +161,8 @@ template $AtlasView : $PixelRpgResponsiveEditorView {
           $PixelRpgMapSelectionBar selection_bar {
             halign: center;
             valign: end;
-            margin-bottom: 12;
+            margin-bottom: 4;
+            styles ["steps-back"]
             full-view: bind template.full-view;
           }
 

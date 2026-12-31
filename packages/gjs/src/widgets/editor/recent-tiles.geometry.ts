@@ -36,8 +36,7 @@ export function pushRecent<T>(recent: readonly T[], id: T): T[] {
  * How many of `widths`, laid left to right with `spacing` between them,
  * fit inside `available` px without cutting one. The strip shows exactly
  * this many and hides the rest: a tile sliced by the edge of the bar is
- * not an affordance, and the "⌃" beside the strip is the way to the
- * rest.
+ * not an affordance, and all the others are right below.
  */
 export function wholeCount(widths: readonly number[], spacing: number, available: number): number {
   let used = 0

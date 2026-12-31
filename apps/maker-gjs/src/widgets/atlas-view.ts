@@ -6,10 +6,12 @@ import type { GameProjectResource } from '@pixelrpg/engine'
 import {
   AtlasCanvas,
   AtlasOverview,
+  BarsStepBack,
   buildPlayMenu,
   finishTyping,
   FloatingFab,
   FloatingZoom,
+  hasTouchscreen,
   MapSelectionBar,
   mapSelectionFacts,
   SAMPLE_SCENES,
@@ -39,12 +41,12 @@ GObject.type_ensure(FloatingZoom.$gtype)
 GObject.type_ensure(AtlasOverview.$gtype)
 
 /** Phone: the selection pill floats above the zoom pill / FAB row. */
-const PHONE_PILL_LIFT_PX = 72
+const PHONE_PILL_LIFT_PX = 48
 /** What stays free between it and the selected card: the label of a line below that card has room there. */
 const PHONE_PILL_GAP_PX = 44
-const WIDE_PILL_LIFT_PX = 12
-/** Past the round zoom button at the start of the lower edge. */
-const BESIDE_ZOOM_PX = 68
+const WIDE_PILL_LIFT_PX = 4
+/** Past the zoom button at the start of the lower edge. */
+const BESIDE_ZOOM_PX = 60
 
 /**
  * Typed view of the signals {@link AtlasView} registers, layered on the parent's
@@ -86,9 +88,8 @@ export class AtlasView extends ResponsiveEditorView {
   declare _maps_button: Gtk.Button
   declare _canvas_bin: Adw.BreakpointBin
   declare _preview_zoom: FloatingZoom
-  declare _new_map_pill: Gtk.Box
+  declare _page_actions: Gtk.Box
   declare _play_fab: FloatingFab
-  declare _new_map_button: Gtk.Button
   declare _atlas_overview: AtlasOverview
   declare _overview_frame: Adw.Bin
   declare _split: Adw.OverlaySplitView
@@ -121,9 +122,8 @@ export class AtlasView extends ResponsiveEditorView {
           'atlas',
           'selection_bar',
           'preview_zoom',
-          'new_map_pill',
+          'page_actions',
           'play_fab',
-          'new_map_button',
           'atlas_overview',
           'overview_frame',
         ],
@@ -171,6 +171,7 @@ export class AtlasView extends ResponsiveEditorView {
     this._atlas.showStart()
     applyShellSidebarWidth(this._split)
     this._selection_bar.set_visible(this.compact)
+    new BarsStepBack({ canvas: this._atlas, bars: [this._page_actions, this._preview_zoom, this._selection_bar] })
   }
 
   /**
@@ -232,11 +233,10 @@ export class AtlasView extends ResponsiveEditorView {
     const isInRow = this.low && !this.compact
     this._selection_bar.set_halign(isInRow ? Gtk.Align.START : Gtk.Align.CENTER)
     this._selection_bar.set_margin_start(isInRow ? BESIDE_ZOOM_PX : 0)
-    // One round button like the zoom's across from it.
-    this._new_map_pill.set_css_classes(isSmall ? [] : ['toolbar', 'osd'])
-    this._new_map_button.set_css_classes(isSmall ? ['osd', 'circular'] : ['flat'])
-    const size = isSmall ? 44 : -1
-    this._new_map_button.set_size_request(size, size)
+    // 44 px sideways, too, where fingers are at work.
+    const isTouched = isSmall || hasTouchscreen(this)
+    if (isTouched) this.add_css_class('by-finger')
+    else this.remove_css_class('by-finger')
     this._fitZoom()
     this._reserveForBar()
   }

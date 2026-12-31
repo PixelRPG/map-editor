@@ -3,10 +3,8 @@ import Gtk from '@girs/gtk-4.0'
 
 /** What the layout needs from the strip it lays out — `RecentTiles` implements it. */
 export interface RecentTilesHost extends Gtk.Widget {
-  /** The strip's minimum: one swatch, so the bar never asks the window for more than that. */
+  /** The strip's minimum: one swatch, so the sheet never asks the window for more than that. */
   firstTileMinPx(): number
-  /** Width the row cannot use for swatches: the gap and the "⌃" button. */
-  reservedPx(): number
   /** Show the first swatches that fit `rowPx` whole, hide the rest. */
   fitTiles(rowPx: number): void
 }
@@ -42,14 +40,14 @@ export class RecentTilesLayout extends Gtk.LayoutManager {
     const [min, nat] = child.measure(orientation, forSize)
     if (orientation === Gtk.Orientation.VERTICAL) return [min, nat, -1, -1]
     const host = widget as RecentTilesHost
-    return [Math.min(min, host.firstTileMinPx() + host.reservedPx()), nat, -1, -1]
+    return [Math.min(min, host.firstTileMinPx()), nat, -1, -1]
   }
 
   vfunc_allocate(widget: Gtk.Widget, width: number, height: number, baseline: number): void {
     const child = widget.get_first_child()
     if (!child) return
     const host = widget as RecentTilesHost
-    host.fitTiles(width - host.reservedPx())
+    host.fitTiles(width)
     child.allocate(width, height, baseline, null)
   }
 }

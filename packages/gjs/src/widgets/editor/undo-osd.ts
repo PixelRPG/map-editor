@@ -36,9 +36,7 @@ export class UndoOsd extends Gtk.Revealer {
       justify: Gtk.Justification.CENTER,
     })
     const box = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL })
-    box.add_css_class('toolbar')
-    box.add_css_class('osd')
-    box.add_css_class('undo-osd')
+    for (const style of ['osd', 'slim-bar', 'note']) box.add_css_class(style)
     box.append(this._label)
     this.set_child(box)
   }

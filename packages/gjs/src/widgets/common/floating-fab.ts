@@ -9,12 +9,8 @@ import Template from './floating-fab.blp'
  * Bottom-right floating accent pill — a generalised Floating Action
  * Button for editor canvases.
  *
- * A `Gtk.Button` wrapped in the same `toolbar` + `osd` Box every other
- * floating chrome widget uses, so the pill inherits identical height /
- * padding / radius / shadow. `floating-fab-frame` overrides the OSD
- * background to a translucent accent color and strips the inner
- * button's own background so the whole pill reads as one accent
- * surface — see `floating-fab.css`.
+ * The accent-coloured slim bar (`slim-bar.css`): the action and the arrow
+ * beside it are one shape.
  *
  * The four template-bound properties (`label`, `icon-name`,
  * `action-name`, `tooltip-text`) cover the primary call-to-action use

@@ -113,28 +113,14 @@ export const STAGE_EDITING_PILL_PX: Record<ChromeStage, number> = {
 
 /** What the two pills and the bar show, for one state of the chrome. */
 export interface ChromeFlags {
-  /** The whole start-aligned editing pill — wide only; on phone nothing is left in it. */
+  /** Name, tools and undo, wherever the layout has them. */
   editingPill: boolean
-  /** The circular "‹", phone's only supported exit (decision 20). */
-  backCircle: boolean
-  /** "World" beside the back arrow. */
+  /** The map's name beside the back arrow. */
   backLabel: boolean
-  /** Undo in the editing pill (wide) … */
-  undoButton: boolean
-  /** … and undo in the bottom-left history pill (phone). Exactly one of the two. */
-  phoneUndo: boolean
-  /** Redo in the editing pill (wide) … */
-  redoButton: boolean
-  /** … and redo beside the phone undo. Travels with it, never alone. */
-  phoneRedo: boolean
-  /** The history pill itself — shown exactly when it has buttons to carry. */
-  historyPill: boolean
   /** The tool chooser. */
   toolGroup: boolean
   /** Verbs beside the six tool icons. */
   toolLabels: boolean
-  /** Four tools instead of six. */
-  toolsArePhoneSet: boolean
   /** The sentence beside the badge, "Paint · Ground". */
   badgeLabel: boolean
   /** The inspector toggle — on phone the sheet is the inspector. */
@@ -153,8 +139,6 @@ export interface ChromeFlags {
   runBorder: boolean
   /** The Play FAB. */
   playFab: boolean
-  /** The docked bottom bar. */
-  bottomBar: boolean
   /** "Tap where the hero arrives · Cancel" and its like — the only chrome a pick leaves (§6.2). */
   pickBanner: boolean
 }
@@ -181,8 +165,8 @@ export function withoutSizeButtons(decorationLayout: string): string {
   return withoutButtons(decorationLayout, ['minimize', 'maximize'])
 }
 
-/** The 12 px margin each pill sits inside, plus the gap S1 asks to keep between them. */
-export const PILL_MARGINS_PX = 24
+/** The 8 px margin each pill sits inside, plus the gap S1 asks to keep between them. */
+export const PILL_MARGINS_PX = 16
 export const MIN_PILL_GAP_PX = 8
 
 /**
@@ -228,7 +212,8 @@ export function effectiveStage(
  * Two invariants the spec pins, because both were broken by the layout
  * this replaces:
  *
- * - **Undo is reachable at every stage and in both layouts.** The old
+ * - **Undo is reachable at every stage and in both layouts**, as long as
+ *   there is something to undo: it goes wherever `editingPill` goes. The old
  *   ladder pushed it into an overflow menu below 460sp, which on a phone
  *   made the only undo on touch two taps deep.
  * - **The armed tool is nameable at every stage.** Where the tool group
@@ -271,19 +256,12 @@ export function chromeFlags(stage: ChromeStage, layout: ChromeLayout, playing: b
   const phoneRun = phone && playing
   const rank = CHROME_STAGES.indexOf(stage)
   return {
-    editingPill: !phone && editing,
-    backCircle: phone && editing,
-    backLabel: !phone && editing && rank >= CHROME_STAGES.indexOf('normal-1'),
-    undoButton: !phone && editing,
-    phoneUndo: phone && editing,
-    redoButton: !phone && editing,
-    phoneRedo: phone && editing,
-    historyPill: phone && editing,
+    editingPill: editing,
+    backLabel: editing && (phone || rank >= CHROME_STAGES.indexOf('normal-1')),
     // On phone the bar always carries the four tools; on wide the group
     // is the first thing the ladder drops, because the badge covers it.
     toolGroup: phone ? editing : editing && rank >= CHROME_STAGES.indexOf('compact'),
     toolLabels: !phone && editing && stage === 'roomy',
-    toolsArePhoneSet: phone,
     badgeLabel: !phone && editing && rank >= CHROME_STAGES.indexOf('normal-2'),
     inspectorToggle: !phone && editing,
     // Both run entry points go while a pick is out: starting a run from
@@ -296,7 +274,6 @@ export function chromeFlags(stage: ChromeStage, layout: ChromeLayout, playing: b
     closeButton: !playing,
     runBorder: !phone && playing,
     playFab: !phoneRun && !picking,
-    bottomBar: phone && editing,
     pickBanner: picking,
   }
 }

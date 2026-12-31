@@ -1,0 +1,106 @@
+import Gdk from '@girs/gdk-4.0'
+import GLib from '@girs/glib-2.0'
+import Gtk from '@girs/gtk-4.0'
+
+/** A tap wanders less than this. */
+const DRAG_FROM_PX = 8
+/** So long the bars stay away after the last movement: one stroke is mostly followed by the next. */
+export const BARS_RETURN_MS = 400
+
+const PRESSED: readonly Gdk.EventType[] = [Gdk.EventType.BUTTON_PRESS, Gdk.EventType.TOUCH_BEGIN]
+const MOVED: readonly Gdk.EventType[] = [Gdk.EventType.MOTION_NOTIFY, Gdk.EventType.TOUCH_UPDATE]
+const LET_GO: readonly Gdk.EventType[] = [
+  Gdk.EventType.BUTTON_RELEASE,
+  Gdk.EventType.TOUCH_END,
+  Gdk.EventType.TOUCH_CANCEL,
+]
+const SCROLLED: readonly Gdk.EventType[] = [Gdk.EventType.SCROLL, Gdk.EventType.TOUCHPAD_PINCH]
+
+export interface BarsStepBackHosts {
+  /** Where one paints or moves the view. */
+  readonly canvas: Gtk.Widget
+  /** What floats over it; each has the class `steps-back` in its template. */
+  readonly bars: readonly Gtk.Widget[]
+  /** `false` while a finger on the canvas means something else, as in a run. */
+  readonly mayStepBack?: () => boolean
+}
+
+/**
+ * Lets the bars over a canvas fade out while somebody draws on it or moves the
+ * view, and brings them back right after. It only listens: every event goes on
+ * to the canvas.
+ */
+export class BarsStepBack {
+  private _from: readonly [number, number] | null = null
+  private _isBack = false
+  private _timeout = 0
+
+  constructor(private readonly _hosts: BarsStepBackHosts) {
+    const events = new Gtk.EventControllerLegacy({ propagationPhase: Gtk.PropagationPhase.CAPTURE })
+    events.connect('event', (_events, event) => {
+      this._onEvent(event)
+      return Gdk.EVENT_PROPAGATE
+    })
+    _hosts.canvas.add_controller(events)
+    _hosts.canvas.connect('unmap', () => this.comeBack())
+  }
+
+  get areBack(): boolean {
+    return this._isBack
+  }
+
+  private _onEvent(event: Gdk.Event): void {
+    const type = event.get_event_type()
+    if (PRESSED.includes(type)) this._from = positionOf(event)
+    else if (MOVED.includes(type)) this._onMoved(event)
+    else if (LET_GO.includes(type)) {
+      this._from = null
+      if (this._isBack) this._returnSoon()
+    } else if (SCROLLED.includes(type)) {
+      this._stepBack()
+      if (this._isBack) this._returnSoon()
+    }
+  }
+
+  private _onMoved(event: Gdk.Event): void {
+    if (!this._from) return
+    const [x, y] = positionOf(event)
+    if (Math.hypot(x - this._from[0], y - this._from[1]) >= DRAG_FROM_PX) this._stepBack()
+  }
+
+  private _stepBack(): void {
+    if (this._hosts.mayStepBack?.() === false) return
+    this._stopWaiting()
+    if (this._isBack) return
+    this._isBack = true
+    for (const bar of this._hosts.bars) bar.add_css_class('stepped-back')
+  }
+
+  /** Bring the bars back at once. */
+  comeBack(): void {
+    this._stopWaiting()
+    this._from = null
+    if (!this._isBack) return
+    this._isBack = false
+    for (const bar of this._hosts.bars) bar.remove_css_class('stepped-back')
+  }
+
+  private _returnSoon(): void {
+    this._stopWaiting()
+    this._timeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, BARS_RETURN_MS, () => {
+      this._timeout = 0
+      this.comeBack()
+      return GLib.SOURCE_REMOVE
+    })
+  }
+
+  private _stopWaiting(): void {
+    if (this._timeout) GLib.source_remove(this._timeout)
+    this._timeout = 0
+  }
+}
+
+function positionOf(event: Gdk.Event): readonly [number, number] {
+  const [, x, y] = event.get_position()
+  return [x, y]
+}
