@@ -638,7 +638,7 @@ jobs:
           GI_TYPELIB_PATH=$(find "$PWD/node_modules" -type d -path '*/prebuilds/linux-x64' | tr '\n' ':')
           export GI_TYPELIB_PATH
           export LD_LIBRARY_PATH="$GI_TYPELIB_PATH"
-          dbus-run-session -- node scripts/smoke-open-map.mjs --runs 3
+          dbus-run-session -- node scripts/smoke-open-map.mjs --runs 3 --pictures apps/maker-gjs/dist/test-logs/open-a-map
 
       - name: Run the suite of the widgets (what needs no display)
         # Here because this job has the time.

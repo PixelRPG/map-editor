@@ -272,7 +272,7 @@ export default async () => {
       room.mapEvents.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Drip.', playerId: THIRD } as never)
       Object.assign(SessionState.get(room, SaveSessionComponent) ?? {}, { momentDue: true })
       SessionState.set(room, new SaveNewsComponent('saved'))
-      SessionState.set(room, new PlayCameraComponent(3, 2, 5))
+      SessionState.set(room, new PlayCameraComponent(2, 3))
       learnedIn(room).swung.add(ME)
       takes(ME, 'cellar')
       await arrived()
@@ -284,10 +284,8 @@ export default async () => {
         [false, false, false],
         [true, true, true],
       ])
-      expect([
-        learnedIn(scene()).swung.has(ME),
-        SessionState.get(scene(), PlayCameraComponent)?.editorZoom,
-      ]).toStrictEqual([true, 3])
+      const { wishK = 0, restK = 0 } = SessionState.get(scene(), PlayCameraComponent) ?? {}
+      expect([learnedIn(scene()).swung.has(ME), wishK - restK]).toStrictEqual([true, 1])
     })
 
     await it('is nobody who was away already: they come back where they were', async () => {

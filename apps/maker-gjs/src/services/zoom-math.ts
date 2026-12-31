@@ -5,9 +5,11 @@
  * can't run headlessly).
  */
 
-/** Camera zoom is clamped to this range (1 = 100%). */
-export const ZOOM_MIN = 0.1
-export const ZOOM_MAX = 4
+import { EDITOR_CONSTANTS } from '@pixelrpg/engine'
+
+/** Camera zoom is clamped to this range (1 = 100%), which has room for every zoom a run can end with. */
+export const ZOOM_MIN = EDITOR_CONSTANTS.MIN_ZOOM
+export const ZOOM_MAX = EDITOR_CONSTANTS.MAX_ZOOM
 
 /**
  * Bump `currentZoom` by `delta` and snap the result to the engine's
@@ -33,8 +35,8 @@ export function shouldReportZoomChange(newZoom: number, lastReportedZoom: number
 
 /**
  * Which zoom changes the readout tells: the ones somebody asked for. A run sets
- * its own zoom as it begins, on another map or surface, and gives the editor's
- * back as it ends; `cut` is another value after each of these.
+ * its own zoom as it begins and on another map or surface; `cut` is another value
+ * after each of these. As it ends the zoom stays, and is nothing to tell either.
  */
 export class ZoomReport {
   private last = 1

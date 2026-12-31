@@ -42,7 +42,6 @@ import { placementById } from '../services/map-lookup.ts'
 import { startFlags } from '../services/start-flag.ts'
 import { resolveMoreCharacters, resolvePlayerCharacter } from '../services/player-character.ts'
 import { gameNamed, type MapData, nameText, textLanguages } from '../types/data/index.ts'
-import { borrowCamera } from '../services/play-camera.ts'
 import { pauseRun } from '../services/run-pause.ts'
 import { isHeld, isPutAway, shownMapOf } from '../services/scene-life.ts'
 import { saveSessionOfRun } from '../services/save-session.ts'
@@ -1263,11 +1262,9 @@ function throughDoor({ targetTileX: tileX, targetTileY: tileY, facing, playerId 
 
 const whereTheyStand = (hero: Actor) => ({ playerId: whose(hero), at: standingOf(hero) })
 
-/** Out of the editor straight into a save there is none yet, and the new scene would not know where the editor looked. */
 function handOnCamera(scene: Scene, left: Scene): void {
-  const borrow = () => (left instanceof MapScene ? borrowCamera(left, left.mapResource.mapData.id) : null)
-  const play = SessionState.get(left, PlayCameraComponent) ?? borrow()
-  if (play) SessionState.set(scene, new PlayCameraComponent(play.editorZoom, play.restK, play.wishK, play.editorPlace))
+  const play = SessionState.get(left, PlayCameraComponent)
+  if (play) SessionState.set(scene, new PlayCameraComponent(play.restK, play.wishK))
 }
 
 /** Whoever sat out is back with the others behind a door, and nothing hurts them for a moment. */

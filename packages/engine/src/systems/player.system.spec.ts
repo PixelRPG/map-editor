@@ -351,17 +351,6 @@ export default async () => {
       expect(frame(scene)).toBe(hero.pos.x)
     })
 
-    await it('comes back when the test run is left, and leaves the editor camera free', async () => {
-      if (!DOM_AVAILABLE) return
-      const { scene, hero } = makeRig(2)
-      look(scene, 5)
-      frame(scene)
-      applyRuntimeMode(scene, false)
-      expect(frame(scene)).toBe(hero.pos.x)
-      expect(looking(scene)).toBe(false)
-      expect(scene.camera.strategies.length).toBe(0)
-    })
-
     await it('comes back on a restart, which leaves and re-enters within one tick', async () => {
       if (!DOM_AVAILABLE) return
       const { scene, hero } = makeRig(2)

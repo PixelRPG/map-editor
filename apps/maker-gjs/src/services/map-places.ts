@@ -49,6 +49,12 @@ export class MapPlaces {
     if (!this.ctx.engine()?.isRuntimeMode() && !this.ctx.following()) this._tracker.touch()
   }
 
+  /** A run ended on `mapId`: its camera is the person's from here, as after a pan. */
+  keep(mapId: string): void {
+    this.touch()
+    this.arrive(mapId)
+  }
+
   /** The maps in the order they were last used. */
   ordered<T extends { id: string }>(maps: readonly T[]): T[] {
     const path = this.ctx.projectPath()

@@ -34,10 +34,9 @@ export function applyRuntimeMode(scene: Scene, active: boolean): void {
   setCollisionActive(scene, active)
   // A run neither ends nor begins paused.
   SessionState.unset(scene, PausedComponent)
+  // A scene leads the camera no longer than its run: the next one starts on the hero.
+  SessionState.unset(scene, CameraFocusComponent)
   if (active) {
-    // A run starts with the camera on the hero. Restart leaves and re-enters
-    // within one tick, so `PlayerSystem` never sees the run end in between.
-    SessionState.unset(scene, CameraFocusComponent)
     SessionState.unset(scene, EditorModeComponent)
     SessionState.set(scene, new RuntimeModeComponent())
     return

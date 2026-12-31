@@ -4,8 +4,9 @@ export type CameraView = Pick<MapPlace, 'x' | 'y' | 'zoom'>
 
 /**
  * Decides which camera is the person's own. A run or a followed peer moves
- * the camera too; what it leaves behind stays theirs to ignore until the
- * person moves it or touches the map.
+ * the camera too. What a peer leaves behind stays theirs to ignore until the
+ * person moves it or touches the map; where a run ends the person goes on
+ * working, so its host says {@link touch}.
  */
 export class PlaceTracker {
   private _mapId: string | null = null

@@ -97,8 +97,8 @@ export default async () => {
             expect(game.thing.has(ActionRunComponent)).toBe(false)
             expect(SessionState.get(game.scene, ControlLockComponent)).toBe(null)
             expect(SessionState.get(game.scene, CameraFocusComponent)).toBe(null)
-            // A stopped run puts the camera back on the hero; a restarted one follows them anyway.
-            if (name === 'Stop') expect(game.scene.camera.pos.x > 0).toBe(true)
+            // A stopped run leaves the camera where the scene led it; a restarted one follows the hero.
+            if (name === 'Stop') expect(game.scene.camera.pos.x).toBe(0)
             // A press afterwards answers nothing that is gone: it is a new talk, if there is a run.
             DEVICES.gamepad(game, true)
             game.tick()

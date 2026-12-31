@@ -46,7 +46,7 @@ function run({ screen, map, zoom = 3, finger = true, hand = 'right' }: Setup) {
   if (finger) noteTouch(engine)
   setTouchHand(engine, hand)
   setCoveredAreas(engine, covers(screen))
-  const play = new PlayCameraComponent(zoom, zoom, zoom)
+  const play = new PlayCameraComponent(zoom, zoom)
   Object.assign(play.group, { step: zoom, scale: zoom })
   SessionState.set(scene, play)
   scene.camera.zoom = zoom

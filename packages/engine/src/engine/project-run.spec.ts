@@ -151,20 +151,20 @@ export default async () => {
       expect(Math.floor(start / 16)).toBe(2)
     })
 
-    await it('keeps undo, selection and zoom over "edit the project, play, stop"', async () => {
+    await it('keeps undo and selection, and the zoom of the run, over "edit the project, play, stop"', async () => {
       const game = await open()
       const scene = game.scene()
       game.engine.executeCommand(new PlaceObjectCommand({ placement: place('second', 3, 'counter') }))
       SessionState.set(scene, new SelectedPlacementsComponent(['second']))
-      scene.camera.zoom = 3
       game.editAll()
       game.engine.setRuntimeMode(true)
       game.observe()
+      const { zoom } = scene.camera
       game.engine.setRuntimeMode(false)
 
       expect(game.scene()).toBe(scene)
       expect(SessionState.get(scene, SelectedPlacementsComponent)?.placementIds).toStrictEqual(['second'])
-      expect(scene.camera.zoom).toBe(3)
+      expect(scene.camera.zoom).toBe(zoom)
       expect(game.engine.undo()).toBe(true)
       expect(game.maps.room.objectPlacements?.map((p) => p.id)).toStrictEqual(['counter', 'caller'])
       expect(game.engine.redo()).toBe(true)

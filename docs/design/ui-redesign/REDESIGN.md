@@ -382,7 +382,7 @@ column, not a re-introduced `SceneInspector`: it adds no editing beyond the name
 | Sidebar content | same | shared header · boxed list of maps (thumbnail, name, start flag, peer dots, "⋯") · "New map" row · details of the selected map (name, size, things, doors with "Go to the door", "Open map") |
 | Context pill (top right, OSD) | roster chip · "⋯" | roster chip · "⋯" · `Gtk.WindowControls` |
 | Zoom | pinch; "Fit" is a 44 px circular OSD button bottom-left | `−  74 %  +  Fit` OSD cluster bottom-left; the minimap joins it only while the world is larger than the canvas |
-| Play from the start | FAB bottom-right, where the map page has Play; F5 does the same, and the end of the run leads back | same |
+| Play from the start | FAB bottom-right, where the map page has Play; F5 does the same, and the run ends on the map it is on then | same |
 | New map | round button left of Play; also a row in the sidebar | pill left of Play (icon + label ≥ 540 px, icon only below); also a row in the sidebar |
 | Selection | contextual bar replaces the nav bar | the sidebar's details group; the contextual bar is not shown |
 

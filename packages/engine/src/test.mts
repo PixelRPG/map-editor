@@ -48,6 +48,7 @@ import mapEntriesSuite from './format/map-entries.spec.js'
 import unreadEntriesSuite from './format/unread-entries.spec.js'
 import unreadPiecesSuite from './format/unread-pieces.spec.js'
 import stopInARunSuite from './engine/stop-in-a-run.spec.js'
+import stopKeepsThePlaceSuite from './engine/stop-keeps-the-place.spec.js'
 import layerContentCommandSuite from './commands/layer-content.command.spec.js'
 import layerFlagCommandSuite from './commands/layer-flag.command.spec.js'
 import layerLifecycleCommandSuite from './commands/layer-lifecycle.command.spec.js'
@@ -802,6 +803,7 @@ const PARTS = {
     localizedTextSuite,
     zoneCellsSuite,
     stopInARunSuite,
+    stopKeepsThePlaceSuite,
     zoneOperationsSuite,
     uiScreenSuite,
     widestPictureSuite,

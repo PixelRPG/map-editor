@@ -26,16 +26,12 @@ export class PlayCameraComponent extends Component {
   public readonly group: GroupCamera = newGroupCamera()
 
   /**
-   * @param editorZoom the zoom the editor gets back when the run ends
    * @param restK the step this surface and map ask for
    * @param wishK the step the player wants; `wishK - restK` is what they took away from it
-   * @param editorPlace where the editor looked, and on which map
    */
   constructor(
-    public readonly editorZoom: number,
     public restK = 1,
     public wishK = 1,
-    public readonly editorPlace: { mapId: string; x: number; y: number } | null = null,
   ) {
     super()
   }
