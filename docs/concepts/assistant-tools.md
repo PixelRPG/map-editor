@@ -26,7 +26,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared |
 | `draw` | one step on a paper, and what became of it |
 | `make_set` | the 12 steps of a walk out of three views, a figure with raised arms on the legs of its own walk, or the 47 pieces of a ground out of two |
-| `keep_picture` | a walk becomes a figure, a ground a brush, a picture of several tiles one that is painted as a whole, anything else a picture on a sheet; without `sheet` they go where the maker puts them, a picture of several tiles to "Own large drawings" (`keepPiece`, `own-pieces.ts`); `solid` names some tiles where not all are in the way (`solid-tiles.ts`); with `figure`, more pictures for a figure of the game; with `instead_of`, the new look of a picture there is |
+| `keep_picture` | a walk becomes a figure, a ground a brush, a picture of several tiles one that is painted as a whole, anything else a picture on a sheet; without `sheet` they go where the maker puts them, a picture of several tiles to "Own large drawings" (`keepPiece`, `own-pieces.ts`); `solid` names some tiles where not all are in the way (`solid-tiles.ts`); with `grows`, a building or a fence of any size ([below](#a-building-somebody-draws)); with `figure`, more pictures for a figure of the game; with `instead_of`, the new look of a picture there is |
 
 `draw` does its fields in a fixed order, whatever the order in the call (`STEP_KEYS`): letters first, then what is painted with them, turns last. `from` beside `views` begins the whole paper; inside of a view it begins that one, so a pose that is on a sheet gets the name of the side it is to be: `{"carry-up": {"from": "people-child#12"}}`. It takes the letters the other views have for its colours.
 
@@ -61,6 +61,18 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **Taken back as with `build`**: the answer ends with `Done as k1; {"undo": "k1"} takes it back.` It is refused when somebody drew on the pictures or changed the animations since, and when something else of the game shows them, by name.
 - **Also while the game is open in the app.** The app has it in memory, so it does it itself: the assistant asks over the session bus (`services/figure-door.ts`, `org.pixelrpg.maker.Figures`), by the name the open game has there anyway. The person sees the pictures at once, with a message that has Undo. The door takes pictures for a figure and takes back what came through it, and nothing else; while the person has paused the assistant it takes nothing. All other tools that change something are still refused while the game is open.
 - **One way for all**: `services/figure-pictures.ts` is the step of the figure's page and of the assistant. For others in the session it is an ordinary change of a sheet, so an app of yesterday understands it.
+
+## A building somebody draws
+
+`{"paper": "hut", "name": "Hut", "solid": true, "grows": {"wider": "column 1 3", "taller": "row 2", "door": "column 2 row 3"}}` makes a building of a paper (`grows.ts`, `keep-large.ts`), which `build` then paints as big as its box. A fence or a wall is one with `wider` only.
+
+- **The paper is the smallest size**, with each column and row of tiles once, counted from 0 like `solid` and all else here. The picture and the building are one thing on the sheet ([the sheet says which buildings it has](editor-architecture.md#houses-of-any-size)), so the Brush page shows it as any other, and a proposal that is taken changes both.
+- **The answer says what was understood**, `gets wider by columns 1 and 3 and taller by row 2, smallest 5x4, next 7x5`, and shows both sizes, in letters to a model that sees no pictures. A wrong form is refused with the right one, and a wrong number with what the paper has.
+- **Edges that do not fit are told**: `column 1 beside column 1: 4 of 64 pixels at the edge jump, rows 12-15 of the paper`. A pixel jumps where the two that meet have different colours, and neither of them has such a neighbour on that side on the paper. Only tiles are looked at that come side by side by growing.
+- **The door is the one that is drawn.** The thing that stands there looks like that tile, and nobody has to draw it twice (`doorOfBuilding` in `services/ready-made.ts`). So its column and its row cannot repeat. It has one picture, open or shut.
+- **One step:** `undo` takes back picture and building together, and brings back what was there before. It is refused where somebody changed it since, or where a map still shows it. This goes for every picture of several tiles.
+- **The same name again takes the place of the building before**, on the maps too, where it is as large. With another size it goes as long as no map shows the old one; a map has its tiles, and they would be cut apart.
+- **A name another sheet has as well is told**, with the one to paint it by, `own-pieces:Fence`: a map takes the sheets it has before others.
 
 ## Another picture in the place of one there is
 
@@ -239,6 +251,8 @@ The better answer comes later: the open app takes the picture over the bus and k
 | What | State |
 |---|---|
 | Drawing, walks, grounds, keeping new pictures, over MCP without a window | landed |
+| A building or a fence of any size out of one paper, with undo | landed (`grows.ts`, `keep-large.ts`) |
+| Windows and other colours for such a building | planned |
 | A paper in the place of a picture of a sheet, where the call names it, with undo | landed (`keep-instead.ts`) |
 | Changing a picture that is there, as a proposal a person says yes to | landed (`propose.ts`, `services/proposals.ts`) |
 | The same for a figure, with its sides and steps, and a line in the app that says there is a proposal | landed (`propose-for-figure.ts`, `services/proposal-line.ts`) |

@@ -6,7 +6,7 @@ import type { NewThingStore } from './new-thing.ts'
 import { noFiles } from './no-files.test-data.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore } from './project-store.ts'
-import { doorForHouse, doorPicture, ROOMS, readyMadeStamp } from './ready-made.ts'
+import { doorForHouse, doorOfBuilding, doorPicture, ROOMS, readyMadeStamp, starterDoor } from './ready-made.ts'
 
 const STARTER = JSON.parse(
   new TextDecoder().decode(readFileSync('../../games/blank-starter/spritesets/roguelike.json')),
@@ -26,7 +26,7 @@ const door = (id: string, extra: Partial<EntityDefinition> = {}, targetMapId = '
   }) as EntityDefinition
 
 const doorIn = (entityLibrary: EntityDefinition[]) =>
-  doorForHouse({ data: { entityLibrary } } as unknown as NewThingStore, STARTER, (word) => word)
+  doorForHouse({ data: { entityLibrary } } as unknown as NewThingStore, starterDoor(STARTER), (word) => word)
 
 export default async () => {
   await describe('a room somebody looks for', async () => {
@@ -66,12 +66,39 @@ export default async () => {
       store.setProject({
         resource: { path: '/tmp/ready-made-spec/game-project.json', data, spriteSets: new Map(), maps: new Map() },
       } as unknown as LoadedProject)
-      const made = doorForHouse(store, STARTER, (word) => word)
+      const made = doorForHouse(store, starterDoor(STARTER), (word) => word)
       const thing = store.findEntity(made ?? '')
       const part = (type: string) => thing?.components.find((component) => component.type === type)
       expect([part('visual')?.spriteSetId, part('visual')?.spriteId]).toStrictEqual(['roguelike', 152])
       expect(part('teleport')?.targetMapId).toBe('')
-      expect(doorForHouse(store, STARTER, (word) => word)).toBe(made)
+      expect(doorForHouse(store, starterDoor(STARTER), (word) => word)).toBe(made)
+    })
+
+    await it('is the drawn one in a building of another sheet, one for all that look so', async () => {
+      const plan = {
+        id: 'hut',
+        tiles: [
+          [
+            [0, 1],
+            [8, 9],
+          ],
+        ],
+        door: { x: 1, y: 1 },
+      }
+      const look = doorOfBuilding({ plan, spriteSetId: 'own-pieces' }, null)
+      expect(look).toStrictEqual({ picture: { spriteSetId: 'own-pieces', ids: [9] }, isDrawn: true })
+      const store = new ProjectStore(noFiles())
+      const entityLibrary = [door('plain')]
+      const data = { id: 'p', name: 'P', maps: [], spriteSets: [], gameSystems: {}, entityLibrary }
+      store.setProject({
+        resource: { path: '/tmp/ready-made-spec/game-project.json', data, spriteSets: new Map(), maps: new Map() },
+      } as unknown as LoadedProject)
+      const made = doorForHouse(store, look, (word) => word)
+      expect(made === 'plain').toBe(false)
+      expect(doorForHouse(store, look, (word) => word)).toBe(made)
+      // Of the starter's sheet it is the door of the starter, and any the game has will do.
+      expect(doorOfBuilding({ plan, spriteSetId: 'roguelike' }, STARTER)).toStrictEqual(starterDoor(STARTER))
+      expect(doorForHouse(store, starterDoor(STARTER), (word) => word)).toBe('plain')
     })
 
     await it('looks like the door of the starter, shut and open', async () => {

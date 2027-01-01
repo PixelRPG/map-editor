@@ -1,3 +1,4 @@
+import { picturesOfBuildings } from '../resource/sheet-building.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { picturesAt } from '../services/tile-surface.ts'
 import type { SheetPiece, SpriteSetData } from '../types/data/index.ts'
@@ -29,6 +30,8 @@ interface Cell {
   readonly name: string | null
   /** The whole of it, where the sheet says which cells belong together. */
   readonly whole?: PaintedThing
+  /** What the cells of one building have in common: it is as big as somebody made it, and `whole` only its smallest size. */
+  readonly building?: string
 }
 
 /**
@@ -42,20 +45,50 @@ export function paintedIn(mapResource: MapResource, area: TileArea): PaintedThin
     for (let x = area.x; x < area.x + area.columns; x++) {
       for (const { plane, spriteSetId, spriteId } of picturesAt(mapResource, x, y)) {
         const sheet = mapResource.getSpriteSetResource(spriteSetId)?.data
-        if (plane !== 'ground' && sheet) cells.push(cellOf(sheet, spriteId, x, y))
+        // What of a building is not above the hero lies on the ground.
+        if (!sheet || (plane === 'ground' && picturesOfBuildings(sheet).size === 0)) continue
+        const cell = cellOf(sheet, spriteId, x, y)
+        if (plane !== 'ground' || cell.building) cells.push(cell)
       }
     }
   }
-  const pieces = new Map(cells.flatMap(({ kind, whole }) => (whole ? [[kind, whole] as const] : [])))
+  const pieces = new Map(
+    cells.flatMap(({ kind, whole, building }) => (whole && !building ? [[kind, whole] as const] : [])),
+  )
+  const buildings = Map.groupBy(
+    cells.filter(({ building }) => building),
+    ({ building }) => building,
+  )
   const others = Map.groupBy(
     cells.filter(({ whole }) => !whole),
     ({ kind }) => kind,
   )
-  const found = [...pieces.values(), ...[...others.values()].flatMap(touching)]
+  const built = [...buildings.values()].flatMap((some) => asBuilt(some.flatMap(({ whole }) => whole ?? [])))
+  const found = [...pieces.values(), ...built, ...[...others.values()].flatMap(touching)]
   return found.sort((a, b) => a.from[1] - b.from[1] || a.from[0] - b.from[0])
 }
 
-function cellOf({ id, sprites, pieces = [] }: SpriteSetData, spriteId: number, x: number, y: number): Cell {
+/**
+ * The buildings that `all` are parts of, all of one picture: each tile of a
+ * building that grew belongs to a smallest size somewhere in it, and those lie on each other.
+ */
+export function asBuilt<T extends Pick<PaintedThing, 'from' | 'to'>>(all: readonly T[]): T[] {
+  const liesOn = (a: T, b: T) =>
+    [0, 1].every((side) => a.from[side as 0 | 1] <= b.to[side as 0 | 1] && b.from[side as 0 | 1] <= a.to[side as 0 | 1])
+  return all.reduce<T[]>((built, one) => {
+    const touched = built.filter((other) => liesOn(one, other))
+    const whole = [one, ...touched]
+    const corner = (at: 'from' | 'to', pick: (...numbers: number[]) => number) =>
+      [0, 1].map((side) => pick(...whole.map((it) => it[at][side as 0 | 1]))) as [number, number]
+    return [
+      ...built.filter((other) => !touched.includes(other)),
+      { ...one, from: corner('from', Math.min), to: corner('to', Math.max) },
+    ]
+  }, [])
+}
+
+function cellOf(sheet: SpriteSetData, spriteId: number, x: number, y: number): Cell {
+  const { id, sprites, pieces = [] } = sheet
   const sprite = sprites.find((one) => one.id === spriteId)
   const name = sprite?.name ?? null
   const index = pieces.findIndex(
@@ -69,7 +102,12 @@ function cellOf({ id, sprites, pieces = [] }: SpriteSetData, spriteId: number, x
   const box = { name: called, from: [left, top], to: [left + columns - 1, top + rows - 1] } as const
   const there = parts.map((part) => ({ ...part, x: left + part.x, y: top + part.y }))
   const whole = there.length > 0 ? { ...box, parts: there } : box
-  return { x, y, name, kind: `${id}:${index}:${left},${top}`, whole }
+  const isBuilding = picturesOfBuildings(sheet).has(pieces[index])
+  return {
+    ...{ x, y, name, whole },
+    kind: `${id}:${index}:${left},${top}`,
+    ...(isBuilding ? { building: `${id}:${index}` } : {}),
+  }
 }
 
 /** What a picture of several tiles is called, and what at its foot has another name, counted from its top left tile. */

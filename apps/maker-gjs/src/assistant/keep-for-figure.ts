@@ -13,6 +13,7 @@ import { type FigureDeed, type FigureOutcome, readDeed, writtenDeed } from '../s
 import type { FigurePictures, FigureStep } from '../services/figure-pictures.ts'
 import { NumberedFiles } from './numbered-files.ts'
 import type { DrawnOver } from './keep-instead.ts'
+import type { LargeStep } from './keep-large.ts'
 import type { Paper } from './papers.ts'
 import { sideNotes, usualFrames, usualSteps } from './raised-arms.ts'
 import { type Answer, Refusal } from './tool.ts'
@@ -25,10 +26,13 @@ export interface KeptDeed {
   readonly back: string
 }
 
-/** The last pictures the assistant gave figures of a game, or drew over others, beside the game. */
-export class KeptPictures extends NumberedFiles<KeptDeed | DrawnOver> {
+/** The last pictures the assistant gave a game and can take back, beside the game. */
+export class KeptPictures extends NumberedFiles<KeptDeed | DrawnOver | LargeStep> {
   protected readonly letter = 'k'
-  protected readonly kind = { name: 'step with pictures', madeBy: '"keep_picture" with "figure" or "instead_of"' }
+  protected readonly kind = {
+    name: 'step with pictures',
+    madeBy: '"keep_picture" with "figure" or "instead_of", or for a picture of several tiles,',
+  }
 }
 
 const STEP_MS = 200

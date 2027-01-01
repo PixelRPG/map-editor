@@ -61,7 +61,7 @@ const NEW_LAYERS = {
   overlay: { id: 'layer_above', name: 'Above' },
 } as const
 const numbered = (word: string, between: string, i: number) => (i > 1 ? `${word}${between}${i}` : word)
-const planeOf = ({ plane }: LayerData): LayerPlane => plane ?? DEFAULT_LAYER_PLANE
+export const planeOf = ({ plane }: LayerData): LayerPlane => plane ?? DEFAULT_LAYER_PLANE
 
 /** `map` with its sheets, to be asked for its walls and changed on its data. Nobody sees it. */
 export function mapOnData(map: MapData, sheets: Sheets): MapResource {

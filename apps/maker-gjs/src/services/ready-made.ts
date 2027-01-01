@@ -5,9 +5,11 @@
  */
 
 import {
+  type BuildingInHand,
   type EntityDefinition,
   isPieceStamp,
   N_,
+  NO_TILE,
   type PieceLayer,
   type PieceStamp,
   type SpriteSetData,
@@ -162,18 +164,46 @@ export function doorPicture(sheet: SpriteSetData): ThingPicture | null {
   return shut === undefined ? null : { spriteSetId: sheet.id, ids: open === undefined ? [shut] : [shut, open] }
 }
 
+/** What the door of a building or a room looks like. */
+export interface DoorLook {
+  readonly picture: ThingPicture | null
+  /** It is the one drawn in the building, and no other door fits there. */
+  readonly isDrawn: boolean
+}
+
+export const starterDoor = (sheet: SpriteSetData | null): DoorLook => ({
+  picture: sheet && doorPicture(sheet),
+  isDrawn: false,
+})
+
+/** The door in `building`: that of the starter where `starter` is the sheet it is made of, else the one in its drawing. */
+export function doorOfBuilding({ plan, spriteSetId }: BuildingInHand, starter: SpriteSetData | null): DoorLook {
+  if (starter) return starterDoor(starter)
+  const { door, inside, tiles } = plan
+  // In a doorway one goes through from inside there is only the floor.
+  const drawn = door && !inside ? tiles.map((layer) => layer[door.y][door.x]).filter((tile) => tile !== NO_TILE) : []
+  const highest = drawn.at(-1)
+  return highest === undefined
+    ? { picture: null, isDrawn: false }
+    : { picture: { spriteSetId, ids: [highest] }, isDrawn: true }
+}
+
 /**
  * The door for a ready-made house: one the game has that leads nowhere yet and
- * that no key opens, else a new one, as it looks on `sheet`, a game's own copy of the starter's. Where it leads is asked of the door on the map.
+ * that no key opens, else a new one that looks like `look`. Where it leads is asked of the door on the map.
  */
 export function doorForHouse(
   store: NewThingStore,
-  sheet: SpriteSetData | null,
+  { picture, isDrawn }: DoorLook,
   translate: (msgid: string) => string,
 ): string | null {
-  const known = store.data?.entityLibrary?.find(isPlainDoor)
-  const picture = (sheet && doorPicture(sheet)) ?? undefined
-  return known?.id ?? createThing(store, [], 'door', translate, { picture })?.id ?? null
+  const isLike = ({ components }: EntityDefinition) =>
+    components.some(
+      ({ type, spriteSetId, spriteId }) =>
+        type === 'visual' && spriteSetId === picture?.spriteSetId && spriteId === picture?.ids[0],
+    )
+  const known = store.data?.entityLibrary?.find((thing) => isPlainDoor(thing) && (!isDrawn || isLike(thing)))
+  return known?.id ?? createThing(store, [], 'door', translate, { picture: picture ?? undefined })?.id ?? null
 }
 
 function isPlainDoor({ editorData, components }: EntityDefinition): boolean {

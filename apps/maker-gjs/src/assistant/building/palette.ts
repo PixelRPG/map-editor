@@ -5,6 +5,7 @@ import {
   getSpriteGidSpan,
   type MapData,
   pictureOfBuilding,
+  picturesOfBuildings,
   pieceOfSprite,
   planOf,
   spriteOfPiece,
@@ -103,6 +104,10 @@ export class Palette {
     if (!sprite) return refuse(at, `the sheet "${sheet.id}" has no picture ${rest}`)
     const piece = pieceOfSprite(sheet, spriteId)?.piece
     const called = sprite.name ?? `${sheet.id}#${spriteId}`
+    // The picture of a building is the building in its smallest size, whichever way somebody names it.
+    const set = piece && picturesOfBuildings(sheet).has(piece) && this.sheets.get(sheet.id)
+    const building = set && buildingsOf(set).find((one) => pictureOfBuilding(sheet, one.stamp.building.plan) === piece)
+    if (building) return building
     if (piece) return { kind: 'piece', name: called, spriteSetId: sheet.id, piece }
     return { kind: 'tile', name: called, sprite: { spriteSetId: sheet.id, spriteId }, isAnyOfTheName: false }
   }
@@ -184,14 +189,16 @@ function sheetOf(paint: Paint): string | null {
   }
 }
 
-const built = new WeakMap<SpriteSetData, readonly Paint[]>()
+export type BuildingPaint = Extract<Paint, { readonly kind: 'building' }>
+
+const built = new WeakMap<SpriteSetData, readonly BuildingPaint[]>()
 
 /** What one pulls to any size in the maker: the buildings of `set`, also those an older game's copy of the starter's sheet borrows. */
-function buildingsOf(set: SpriteSetResource): readonly Paint[] {
+export function buildingsOf(set: SpriteSetResource): readonly BuildingPaint[] {
   const before = built.get(set.data)
   if (before) return before
   const sheet = ownCopyOf(READY_MADE_SHEET, set) ?? set.data
-  const all = buildingsIn(sheet).flatMap((building): Paint[] => {
+  const all = buildingsIn(sheet).flatMap((building): BuildingPaint[] => {
     const planned = planOf(building, sheet)
     if (!planned) return []
     const stamp = buildingStamp({ plan: planned.plan, spriteSetId: set.data.id })
@@ -201,6 +208,10 @@ function buildingsOf(set: SpriteSetResource): readonly Paint[] {
   return all
 }
 
+/** Whether one can paint with something of `set` that is called `name`. */
+export const hasPaint = (set: SpriteSetResource, name: string): boolean =>
+  [...buildingsOf(set), ...paintsOf(set.data)].some((one) => isSame(one.name, name))
+
 const known = new WeakMap<SpriteSetData, readonly Paint[]>()
 
 /** Everything of a sheet one can paint with. */
@@ -209,8 +220,7 @@ function paintsOf(sheet: SpriteSetData): readonly Paint[] {
   if (before) return before
   const { id: spriteSetId, terrains = [], sprites } = sheet
   // A building is one thing, also where its smallest size is a picture of the sheet.
-  const built = new Set(buildingsIn(sheet).map((building) => pictureOfBuilding(sheet, building)))
-  const pieces = (sheet.pieces ?? []).filter((piece) => !built.has(piece))
+  const pieces = (sheet.pieces ?? []).filter((piece) => !picturesOfBuildings(sheet).has(piece))
   const inTerrain = terrainIndexOf(sheet)
   const nameOf = (spriteId: number) => sprites.find(({ id }) => id === spriteId)?.name ?? ''
   const all: Paint[] = [

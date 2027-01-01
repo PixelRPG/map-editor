@@ -22,7 +22,6 @@ import {
   type SpriteDataSet,
   spriteSetCollisionRefs,
   type TerrainData,
-  type SpriteSetData,
   type SpriteSetReference,
   tileNumbers,
   type TileStamp,
@@ -102,6 +101,7 @@ import Template from './scene-editor-view.blp'
 import { paintableFor } from './scene-editor/object-descriptors.ts'
 import { BrushHand } from './scene-editor/brush-hand.ts'
 import { type HeldPiece, HeldPieces } from './scene-editor/held-pieces.ts'
+import type { DoorLook } from '../services/ready-made.ts'
 import { type ListedSheet, type PicturedRoom, ReadyMadeShelf } from './scene-editor/ready-made-shelf.ts'
 import { SheetBlocks } from './scene-editor/sheet-blocks.ts'
 import { mapAskOf } from './scene-editor/map-ask.model.ts'
@@ -2068,7 +2068,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /** Take a ready-made house into the hand; `doorOf` says which thing is its door. Answers what was taken, `null` where none is called so. */
-  takeReadyMade(id: string, doorOf: (sheet: SpriteSetData | null) => string | null): TileStamp | null {
+  takeReadyMade(id: string, doorOf: (look: DoorLook) => string | null): TileStamp | null {
     const taken = this._readyMade.take(id, doorOf)
     if (!taken) return null
     this.adoptPiece(taken.stamp, { name: taken.name })

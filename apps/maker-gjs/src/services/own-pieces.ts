@@ -1,14 +1,11 @@
-import type { Picture } from '@pixelrpg/drawing'
+import { joinedPicture, type Picture, type Size } from '@pixelrpg/drawing'
 import type { PictureTurn, SheetPiece, SpriteDataSet, SpriteSetData } from '@pixelrpg/engine'
-import { withPiece } from '@pixelrpg/engine'
-import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
-import { gettext as _ } from 'gettext'
 
-import { type DrawingStore, sheetOf } from './own-drawings.ts'
+import type { DrawingStore } from './own-drawings.ts'
 import type { PiecePlace } from './picture-edits.ts'
+import { OWN_PIECES, placeOfPiece, putPiece } from './piece-on-sheet.ts'
 import type { ProjectStore } from './project-store.ts'
 
-const SHEET_ID = 'own-pieces'
 const COLUMNS = 8
 
 /** A picture of several tiles on its way into the game. */
@@ -38,58 +35,63 @@ export async function keepPiece(
   { tiles, columns, above }: NewPiece,
   into?: SpriteSetData,
 ): Promise<PiecePlace | null> {
-  const rows = Math.ceil(tiles.length / columns)
-  const sheetId = idFor(store.sheets.pictureTurn)
-  const sheet = into ?? ownSheet(store, sheetId, tiles[0].picture, columns)
-  const grid = sheet ?? { columns: Math.max(COLUMNS, columns), sprites: [] }
-  const drawn = [...(into ? store.sheets.unnamedIn(into.id) : [])].map((id) => cellOf(id, grid.columns))
-  const { col, row } = freeBlock(grid.columns, [...grid.sprites, ...drawn], columns)
-  const piece: SheetPiece = { col, row, columns, rows, ...(above ? { above } : {}) }
-  const spriteIds = tiles.map((_tile, at) => (row + Math.floor(at / columns)) * grid.columns + col + (at % columns))
-  if (!sheet) {
-    const first = sheetOf(
-      // Translators: the set of the pictures somebody drew in the app that are larger than one tile.
-      { id: sheetId, name: _('Own large drawings'), columns: grid.columns },
-      tiles.map(({ picture, like }, at) => ({ id: spriteIds[at], picture, like })),
-    )
-    const added =
-      first && (await store.comingSheets.import({ ...first, data: { ...first.data, pieces: [piece] } }, SHOWN))
-    return added ? { spriteSetId: added.id, spriteIds, columns } : null
+  const picture = joinedPicture(
+    tiles.map((tile) => tile.picture),
+    columns,
+  )
+  const { width, height } = tiles[0].picture
+  const place = placeForPiece(store, { width, height, columns, rows: tiles.length / columns }, into)
+  const whole = {
+    ...place,
+    piece: { ...place.piece, ...(above ? { above } : {}) },
+    sprites: place.cells.map((cell, at) => ({ ...tiles[at].like, ...cell })),
+    picture,
   }
-  const added = tiles.flatMap(({ picture }, id) => {
-    const png = pngOf(textureOf(picture))
-    return png ? [{ id, png }] : []
-  })
-  if (added.length < tiles.length) return null
-  const show = (draft: SpriteSetData) => {
-    draft.pieces = withPiece(draft.pieces ?? [], piece)
-    for (const sprite of draft.sprites) {
-      const { id, col, row } = sprite
-      const at = spriteIds.indexOf(id)
-      if (at >= 0) Object.assign(sprite, tiles[at].like, { id, col, row })
-    }
-  }
-  const ids = await store.sheets.addPictures(sheet.id, added, show, spriteIds)
-  return ids && { spriteSetId: sheet.id, spriteIds: ids, columns }
+  const spriteSetId = await putPiece(store, null, whole, place.isNew)
+  return spriteSetId === null ? null : placeOfPiece({ ...whole, spriteSetId })
 }
 
-const SHOWN = { isShown: true }
+/**
+ * Where a picture of several tiles goes: on the sheet `into`, or the one that is for the large drawings of
+ * whoever asks, there already or not. `instead` is one whose tiles are free by then.
+ */
+export function placeForPiece(
+  store: PieceStore,
+  { width, height, columns, rows }: PieceSize,
+  into?: SpriteSetData,
+  instead: readonly Pick<SpriteDataSet, 'id'>[] = [],
+) {
+  const isWide = (sheet: SpriteSetData) =>
+    sheet.spriteWidth === width && sheet.spriteHeight === height && sheet.columns >= columns
+  const sheet = into ?? sheetsOfPieces(store).find(isWide)
+  const across = sheet?.columns ?? Math.max(COLUMNS, columns)
+  const drawn = [...(into ? store.sheets.unnamedIn(into.id) : [])].map((id) => cellOf(id, across))
+  const used = (sheet?.sprites ?? []).filter(({ id }) => !instead.some((one) => one.id === id))
+  const { col, row } = freeBlock(across, [...used, ...drawn], columns)
+  const cells = Array.from({ length: columns * rows }, (_one, at) => {
+    const cell = { col: col + (at % columns), row: row + Math.floor(at / columns) }
+    return { id: cell.row * across + cell.col, ...cell }
+  })
+  const spriteSetId = sheet?.id ?? idFor(store.sheets.pictureTurn)
+  return { spriteSetId, isNew: !sheet, across, piece: { col, row, columns, rows } satisfies SheetPiece, cells }
+}
+
+interface PieceSize extends Size {
+  readonly columns: number
+  readonly rows: number
+}
 
 /** Alone and as the host one has the plain name, each guest the one of their seat. */
 const idFor = (turn: PictureTurn | null): string =>
-  turn === null || turn === 'host' ? SHEET_ID : `${SHEET_ID}-seat-${turn}`
+  turn === null || turn === 'host' ? OWN_PIECES : `${OWN_PIECES}-seat-${turn}`
 
-function ownSheet({ resource }: DrawingStore, id: string, { width, height }: Picture, columns: number) {
-  const seat = `${SHEET_ID}-seat-`
+/** The sheets with the large drawings of whoever asks: more than one where tiles have several sizes, or a drawing was very wide. */
+export function sheetsOfPieces({ resource, sheets }: PieceStore): SpriteSetData[] {
+  const [id, seat] = [idFor(sheets.pictureTurn), `${OWN_PIECES}-seat-`]
   // Behind the name stands only what makes it unique.
   const isOwn = (sheet: SpriteSetData) =>
     `${sheet.id}-`.startsWith(`${id}-`) && sheet.id.startsWith(seat) === id.startsWith(seat)
-  return [...(resource?.spriteSets.values() ?? [])]
-    .flatMap(({ data }) => data ?? [])
-    .find(
-      (sheet) =>
-        isOwn(sheet) && sheet.spriteWidth === width && sheet.spriteHeight === height && sheet.columns >= columns,
-    )
+  return [...(resource?.spriteSets.values() ?? [])].flatMap(({ data }) => (data && isOwn(data) ? [data] : []))
 }
 
 type Cell = Pick<SpriteDataSet, 'col' | 'row'>
