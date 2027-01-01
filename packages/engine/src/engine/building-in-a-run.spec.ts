@@ -662,7 +662,7 @@ export default async () => {
     })
 
     await it('is another version of the line than the one without it', async () => {
-      expect(PLAY_VERSION).toBe(13)
+      expect(PLAY_VERSION).toBe(14)
     })
 
     await it('has a friend back where they were, and not where whoever built came back', async () => {
