@@ -595,7 +595,8 @@ export class ProjectLoader {
       const { resource } = this
       if (!resource || !this.host.isWorldAlive()) return false
       const isSameRun = this.untilStopped()
-      const mapResource = await resource.loadMap(mapId)
+      // Before anything is looked at: the run may have gone on meanwhile, and a map that does not load is an error.
+      await resource.loadMap(mapId)
       const from = this.host.excalibur.currentScene
       if (!(from instanceof MapScene) || mapId === this.activeMapId || this.elsewhere.has(mapId)) return false
       if (playerIds.length === 0 || playerIds.includes(this.host.localPlayerId())) return false

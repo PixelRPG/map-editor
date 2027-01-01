@@ -198,7 +198,8 @@ export class MapOpRouter {
   /** `null` = dealt with; otherwise what to wait for before trying again. */
   private apply(entry: Waiting): Promise<unknown> | 'blocked' | null {
     const { op } = entry
-    const { engine, maps } = this
+    const engine = this.engine
+    const maps = this.maps
     const settling = engine?.whenSettled()
     // A map change under way: the scene being built may or may not see an edit made now.
     if (settling) return settling
