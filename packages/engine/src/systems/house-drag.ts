@@ -109,6 +109,12 @@ export class HouseDrag {
     return this.armed !== null
   }
 
+  /** Where the marked one is seen: in its place, or where it is held. */
+  get area(): PieceArea | null {
+    const area = this.marked?.house.area
+    return area ? { ...area, ...this.lifted?.origin } : null
+  }
+
   /** Whether `tile` is under the frame of the marked one. */
   covers(tile: TilePoint): boolean {
     return !!this.marked && isInArea(this.marked.house.area, tile)

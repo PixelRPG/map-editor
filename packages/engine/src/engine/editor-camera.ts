@@ -249,7 +249,9 @@ export class EditorCamera {
       const to = nearestInBounds(mapData, x + 1, y + 1)
       const around = { columns: to.x - from.x + 1, rows: to.y - from.y + 1, origin: from }
       const { tileWidth, tileHeight } = mapData
-      const by = scrollAlong(mapPixelRect({ ...around, tileWidth, tileHeight }), view)
+      // As it is now: for a house the keys hold, the view has gone along already.
+      const seen = uncoveredView(this.view(scene))
+      const by = scrollAlong(mapPixelRect({ ...around, tileWidth, tileHeight }), seen)
       if (by.x || by.y) camera.pos = new Vector(camera.pos.x + by.x, camera.pos.y + by.y)
     }
     return { x, y }
