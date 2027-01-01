@@ -7347,7 +7347,7 @@ msgstr "Das nehmen"
 
 #. Translators: a button: the marked part of a proposed picture is taken, the rest is not.
 msgid "Take this part"
-msgstr "Diesen Teil nehmen"
+msgstr "Teil nehmen"
 
 msgid "Take “Enemy” away there and add it again."
 msgstr "Nimm „Gegner“ dort weg und füge es wieder hinzu."

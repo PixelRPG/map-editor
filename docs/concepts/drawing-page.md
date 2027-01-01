@@ -194,8 +194,8 @@ same one is in [Collaboration](collaboration-and-multiplayer.md#project-op-chann
   are one step with one Undo, and nothing of them is in the game before. A tap beside the frame puts it down, and so do
   another tool, Undo, another picture and every way out, so it is never lost. Where nothing is drawn in the part one
   sees what lies below. What hangs over the edge is cut off when it is put down, not before.
-- **Two buttons stand beside the frame** (`part-buttons.ts`), on the side with most room, never on the part, and gone while
-  a hand moves it: "Once more" and "Clear". The copy lies one tile beside, or as far as fits, and is in the hand at once;
+- **Two buttons stand beside the frame** (`part-buttons.ts`), never on the part, and gone while a hand moves it. Where the edge of
+  the picture is near they stand beside the whole of it and cover nothing, else on the side with most room: "Once more" and "Clear". The copy lies one tile beside, or as far as fits, and is in the hand at once;
   the original stays. Clearing a copy leaves the original alone. Where no side has room, for a frame around the whole
   picture, the picture moves aside, and only if that is not enough it gets smaller (`viewWithSpot`), until the part is put
   down. Whoever zoomed so near that the part fills the canvas sees no buttons before they zoom out; the keys do it all.
