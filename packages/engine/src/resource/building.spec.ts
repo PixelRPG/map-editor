@@ -1,6 +1,13 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { type BuildingInHand, type BuildingPlan, buildingSize, buildingStamp, tilesOfBuilding } from './building.ts'
+import {
+  type BuildingInHand,
+  type BuildingPlan,
+  buildingSize,
+  buildingStamp,
+  drawnSize,
+  tilesOfBuilding,
+} from './building.ts'
 import { HOUSE, ROOM } from './building.test-data.ts'
 
 /** Row by row the tiles of every height, `9` on a wall as `41+9`. */
@@ -86,6 +93,30 @@ export default async () => {
       expect(row(gable, 4)).toBe('1 3 4 6')
       expect(row(gable, 7)).toBe('1 2 3 4 5 6')
       expect(row(gable, 8)).toBe('1 2 2 3 4 5 5 6')
+    })
+
+    await it('is as wide as it says, whichever columns come again and whichever are in its smallest size', async () => {
+      const tiles = [[[0, 1, 2, 3, 4]]]
+      const picks = Array.from({ length: 31 }, (_, at) => [0, 1, 2, 3, 4].filter((x) => ((at + 1) >> x) & 1))
+      for (const columns of picks) {
+        for (const wider of picks) {
+          const plan = { id: 'wall', tiles, columns, wider }
+          const across = (more: number) =>
+            drawnSize(plan, { columns: columns.length + more * wider.length, rows: 1 }).across
+          expect(across(0)).toStrictEqual(columns)
+          expect(across(2).length).toBe(columns.length + 2 * wider.length)
+        }
+      }
+    })
+
+    await it('keeps the ends of its smallest size where only a part of a block is in it', async () => {
+      const across = (wider: number[]) =>
+        drawnSize({ id: 'wall', tiles: [[[0, 1, 2, 3, 4]]], columns: [0, 2, 4], wider }, { columns: 5, rows: 1 }).across
+      expect([across([0, 1]), across([1, 2]), across([3, 4])]).toStrictEqual([
+        [0, 1, 0, 2, 4],
+        [0, 2, 1, 2, 4],
+        [0, 2, 4, 3, 4],
+      ])
     })
 
     await it('has a floor with walls on it where one is inside, and only the floor in its way out', async () => {

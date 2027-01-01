@@ -107,8 +107,11 @@ function columnsOf(plan: BuildingPlan, width: number): number[] {
     if (wider.includes(column - 1)) return []
     const block = range(wider.length)
       .map((i) => column + i)
-      .filter((next, i, all) => wider.includes(next) && (i === 0 || wider.includes(all[i - 1])))
-    return range(times + (least.includes(column) ? 1 : 0)).flatMap(() => block)
+      .filter((_next, i, all) => all.slice(0, i + 1).every((one) => wider.includes(one)))
+    const often = range(times).flatMap(() => block)
+    // Once it is there as in the smallest size, where a part of the block may not be.
+    const own = block.filter((one) => least.includes(one))
+    return own[0] === column ? [...often, ...own] : [...own, ...often]
   })
 }
 
