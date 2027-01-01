@@ -453,3 +453,12 @@ export function broadcastRoutineRemove(session: ProjectOpSender | null, routineI
 export function broadcastTaskOrder(session: ProjectOpSender | null, taskIds: string[]): void {
   session?.sendProjectOp(({ peerId, seq }) => createTaskOrderOp({ peerId, seq, taskIds }))
 }
+
+/**
+ * What an edit that writes `next` over `previous` starts from, for the peer.
+ * Nothing for a new record, and nothing when a caller changed the stored one
+ * in place: what it was before is gone then, so the whole record has to travel.
+ */
+export function startOf<T>(previous: T | null, next: T): T | undefined {
+  return previous === null || previous === next ? undefined : previous
+}
