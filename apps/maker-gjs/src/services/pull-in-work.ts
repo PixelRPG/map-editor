@@ -1,9 +1,10 @@
-import { isSamePicture, type Picture, type Size } from '@pixelrpg/drawing'
+import { type Colour, type HousePart, isSamePicture, type Picture, type Size } from '@pixelrpg/drawing'
 import { smallestSize } from '@pixelrpg/engine'
 import type { PullOnPage } from '@pixelrpg/gjs'
 
-import { pullNow } from './keep-pull.ts'
+import { type LooksHost, LooksInWork } from './looks-in-work.ts'
 import type { PieceOnSheet } from './piece-on-sheet.ts'
+import { pullNow } from './pull-on-sheet.ts'
 import {
   arePiecesOfApp,
   getsLarger,
@@ -26,18 +27,40 @@ export class PullInWork {
   private _isGuess: boolean
   private _picture: Picture
   private readonly _tile: Size
+  private readonly _looks: LooksInWork
 
-  constructor(private _on: PieceOnSheet) {
+  constructor(
+    private _on: PieceOnSheet,
+    looks: LooksHost,
+  ) {
     const { piece, picture } = _on
     this._tile = { width: picture.width / piece.columns, height: picture.height / piece.rows }
     this._picture = picture
     const there = pullNow(_on)
     this._isGuess = !there
     this._pulled = there ?? this._guess()
+    this._looks = new LooksInWork(looks)
+    this._looks.take(there?.looks)
   }
 
+  /** As it is kept: with the looks somebody chose, and where they chose none without a word of any. */
   get pulled(): PulledPicture {
-    return this._pulled
+    const { plan, tiles } = this._pulled
+    const looks = this._looks.chosenOf(this._pulled)
+    return { plan, tiles, ...(looks && { looks }) }
+  }
+
+  tapLook(at: number): void {
+    this._looks.tap(this._pulled, at)
+  }
+
+  /** Begin a look of their own, or be done with it. */
+  tapOwnLook(): void {
+    this._looks.tapOwn()
+  }
+
+  takeColour(part: HousePart, colour: Colour): void {
+    this._looks.takeColour(this._pulled, part, colour)
   }
 
   private _guess(): PulledPicture {
@@ -75,9 +98,12 @@ export class PullInWork {
   follow(on: PieceOnSheet): void {
     const isNew = !isSamePicture(on.picture, this._picture)
     const isSaid = JSON.stringify(on.building) !== JSON.stringify(this._on.building)
+    if (isNew) this._looks.carry(this._picture, on.picture)
     this._on = on
     this._picture = on.picture
-    const there = isSaid && this._isGuess ? pullNow(on) : null
+    const said = isSaid ? pullNow(on) : null
+    this._looks.take(said?.looks)
+    const there = this._isGuess ? said : null
     if (there) this._pulled = there
     else if (isNew) this._pulled = this._isGuess ? this._guess() : redrawn(this._pulled, on.picture)
   }
@@ -86,6 +112,7 @@ export class PullInWork {
     const pulled = this._pulled
     const { tiles, door = null, wider = [], taller = [] } = pulled.plan
     const pieces = piecesOf(pulled)
+    const shown = this._looks.shownOf(pulled)
     return {
       picture: wholeDrawing(pulled),
       columns: tiles[0][0].map((_at, x) => ({ comesAgain: wider.includes(x), canComeAgain: x !== door?.x })),
@@ -93,11 +120,12 @@ export class PullInWork {
       door,
       shape: {
         step: { width: wider.length * this._tile.width, height: taller.length > 0 ? this._tile.height : 0 },
-        picture: (steps) => pulledTo(pulled, steps),
+        picture: (steps) => pulledTo(shown, steps),
       },
       pieces: pieces.used.length,
       arePiecesOwn: pieces.used.length > 0 && !arePiecesOfApp(pulled),
       getsLarger: getsLarger(pulled),
+      looks: this._looks.onPage(pulled),
     }
   }
 }

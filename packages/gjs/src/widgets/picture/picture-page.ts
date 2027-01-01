@@ -9,7 +9,6 @@ import {
   type Colour,
   type ColourRamp,
   colourAt,
-  colourOfRgba,
   type DrawingSteps,
   type Meant,
   DrawingTool,
@@ -32,6 +31,7 @@ import {
 } from '@pixelrpg/drawing'
 import { gettext as _ } from 'gettext'
 
+import { chooseColour } from '../../utils/choose-colour.ts'
 import { wholeSubtitle } from '../../utils/whole-title.ts'
 import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import type { CoachStore } from '../common/coach-marks.ts'
@@ -1029,7 +1029,7 @@ export class PicturePage extends Adw.Bin {
     const own = new Gtk.Button({ label: _('Colour of your own…'), heightRequest: 44 })
     signalsOf(own).connect(own, 'clicked', () => {
       dialog.close()
-      this._askOwnColour()
+      void this._askOwnColour()
     })
     const box = new Gtk.Box({
       orientation: Gtk.Orientation.VERTICAL,
@@ -1052,21 +1052,9 @@ export class PicturePage extends Adw.Bin {
     dialog.present(this)
   }
 
-  private _askOwnColour(): void {
-    const root = this.get_root()
-    if (!(root instanceof Gtk.Window)) return
-    const now = new Gdk.RGBA()
-    now.parse(this._colour)
-    const chooser = new Gtk.ColorDialog({ title: _('Colour of your own'), withAlpha: false, modal: true })
-    chooser.choose_rgba(root, now, null, (_source, result) => {
-      let chosen: Gdk.RGBA | null = null
-      try {
-        chosen = chooser.choose_rgba_finish(result)
-      } catch {
-        // Closed without choosing.
-      }
-      if (chosen && this.get_root()) this._takeColour(colourOf(chosen))
-    })
+  private async _askOwnColour(): Promise<void> {
+    const chosen = await chooseColour(this, this._colour)
+    if (chosen && this.get_root()) this._takeColour(chosen)
   }
 
   // ── keys ──────────────────────────────────────────────────
@@ -1154,8 +1142,4 @@ function paperOf(
     isInvitation: !isGoingOn,
     hint: isGoingOn ? _('This is what you drew last time.') : invitation,
   }
-}
-
-function colourOf({ red, green, blue }: Gdk.RGBA): Colour {
-  return colourOfRgba([Math.round(red * 255), Math.round(green * 255), Math.round(blue * 255), 255])
 }

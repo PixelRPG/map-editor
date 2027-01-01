@@ -253,6 +253,12 @@ template $PixelRpgPullPage : Adw.Bin {
               }
             }
 
+            $PixelRpgLooksRow looks_row {
+              look-tapped => $_onLook();
+              own-tapped => $_onOwnLook();
+              colour-taken => $_onColour();
+            }
+
             Adw.PreferencesGroup {
               Adw.EntryRow name_row {
                 title: _("Name");

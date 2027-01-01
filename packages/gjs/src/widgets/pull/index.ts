@@ -1,3 +1,5 @@
+export { lookWords } from './look-words.ts'
+export type { LooksOnPage } from './looks-row.ts'
 export { DoorPicture } from './door-picture.ts'
 export { type PullDialogOptions, presentPullDialog } from './pull-dialog.ts'
 export { type PullOnPage, PullPage } from './pull-page.ts'

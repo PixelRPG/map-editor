@@ -97,7 +97,8 @@ async function openWithHut(drawn: Hut, size?: { width: number; height: number })
     },
     view: () => all(dialog(), (one) => one instanceof PulledView)[0],
     door: () => all(dialog(), (one) => one instanceof DoorPicture)[0],
-    handles: () => all(dialog(), (one) => one instanceof Gtk.ToggleButton),
+    handles: () =>
+      all(dialog(), (one) => one instanceof Gtk.ToggleButton).filter((one) => one.has_css_class('pull-handle')),
     async done() {
       const button = labelled(dialog(), 'Done')
       button?.emit('clicked')
@@ -180,6 +181,53 @@ export async function pullWithLargeLetters() {
   } finally {
     app.leave()
     settings.gtk_xft_dpi = before
+  }
+}
+
+/** What a hut can look like is chosen by keys alone, and what is chosen is told without its colour. */
+export async function chooseLooks() {
+  const app = await openWithHut({ columns: 5, rows: 4, door: 2, windows: [1] }, { width: 360, height: 640 })
+  const cards = () =>
+    all(app.dialog(), (one) => one instanceof Gtk.Button).filter((one) => one.has_css_class('look-card'))
+  const ticked = () =>
+    cards().flatMap((one) =>
+      all(one, (child) => child instanceof Gtk.Image).some(
+        (tick) => tick.has_css_class('look-tick') && tick.get_mapped(),
+      )
+        ? [one.tooltip_text]
+        : [],
+    )
+  try {
+    await app.open()
+    const isHandleInSight = (() => {
+      const [page, [handle]] = [all(app.dialog(), (one) => one instanceof PullPage)[0], app.handles()]
+      const [isThere, rect] = handle.compute_bounds(page)
+      return isThere && rect.get_y() + rect.get_height() < page.get_height()
+    })()
+    const sizes = cards().map((one) => Math.min(one.get_width(), one.get_height()))
+    const names = cards().flatMap((one) => one.tooltip_text ?? [])
+    const before = ticked()
+    for (const at of [0, 2]) {
+      const card = cards()[at]
+      card.grab_focus()
+      card.activate()
+      await pause(300)
+    }
+    const hasKeys = app.window.get_focus() === cards()[2]
+    const after = ticked()
+    cards()[6].activate()
+    await pause(300)
+    const words = all(app.dialog(), (one) => one instanceof Gtk.Label).filter((one) => one.get_mapped())
+    const parts = ['Roof', 'Wall', 'Door'].filter((part) => words.some((one) => one.label === part))
+    await app.done()
+    await until(() => app.building() !== null)
+    return {
+      ...{ isHandleInSight, names, before, after, hasKeys, parts },
+      smallest: Math.min(...sizes),
+      kept: app.building()?.colours?.[0].names,
+    }
+  } finally {
+    app.leave()
   }
 }
 
