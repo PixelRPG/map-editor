@@ -72,6 +72,7 @@ import buildingInRunSuite from './services/building-in-run.gjs.spec.js'
 import leftOverFilesSuite from './services/left-over-files.gjs.spec.js'
 import deletedPartsDiskSuite from './services/deleted-parts.disk.gjs.spec.js'
 import earlierDaysSuite from './services/earlier-days.gjs.spec.js'
+import strokesTogetherSuite from './services/strokes-together.gjs.spec.js'
 import earlierPicturesSuite from './services/earlier-pictures.gjs.spec.js'
 import keptGamesSuite from './services/kept-games.gjs.spec.js'
 import unfinishedDrawingSuite from './services/unfinished-drawing.gjs.spec.js'
@@ -326,6 +327,7 @@ const PARTS = {
     leftOverFilesSuite,
     deletedPartsDiskSuite,
     earlierDaysSuite,
+    strokesTogetherSuite,
     earlierPicturesSuite,
     keptGamesSuite,
     unfinishedDrawingSuite,

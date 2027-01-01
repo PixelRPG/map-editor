@@ -150,6 +150,7 @@ import pieceTogetherSuite from './services/piece-together.spec.js'
 import sessionSizeSuite from './services/session-size.spec.js'
 import sessionOfManySuite from './services/session-of-many.spec.js'
 import sessionUndoSuite from './services/session-undo.spec.js'
+import strokeFramesSuite from './services/stroke-frames.spec.js'
 import friendsAtPictureSuite from './services/friends-at-picture.spec.js'
 import friendsWorkSuite from './services/friends-work.spec.js'
 import sessionTextsSuite from './services/session-texts.spec.js'
@@ -310,6 +311,7 @@ const PARTS = {
     pieceTogetherSuite,
     sessionOfManySuite,
     sessionUndoSuite,
+    strokeFramesSuite,
     friendsAtPictureSuite,
     friendsWorkSuite,
     sessionTextsSuite,

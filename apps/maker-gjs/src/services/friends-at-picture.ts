@@ -1,8 +1,9 @@
-import type { Place, Size } from '@pixelrpg/drawing'
+import type { ChangedPixel, Place, Size } from '@pixelrpg/drawing'
 import type { AwarenessManager, AwarenessPeerState } from '@pixelrpg/engine'
 import type { FriendAtPicture, FriendsSource } from '@pixelrpg/gjs'
 
 import type { PicturePlace, PiecePlace } from './picture-edits.ts'
+import { StrokeListener, StrokeTeller, type TileHere } from './stroke-frames.ts'
 
 /** How often we say again where we are: a word may be lost on the way, and somebody may have come since. */
 const SAY_AGAIN_MS = 2_000
@@ -13,15 +14,22 @@ const RESTING_MS = 3_000
 const LOOK_MS = 500
 /** Longer than the pause between two words about a pen that moves. */
 const LAST_WORD_MS = 40
+/** So often a stroke under way is told of. */
+const STROKE_MS = 100
 
 /** What is asked of those who build with us. */
-export type People = Pick<AwarenessManager, 'sendCursor' | 'flushCursor' | 'hideCursor' | 'getPeers' | 'on'>
+export type People = Pick<
+  AwarenessManager,
+  'sendCursor' | 'sendStroke' | 'flushCursor' | 'hideCursor' | 'getPeers' | 'on'
+>
 
 export interface FriendsAtPictureHost {
   /** Who builds with us now; `null` alone. */
   people(): People | null
   /** How large the tiles of this sheet are. */
   tileOf(spriteSetId: string): Size | null
+  /** Tells whenever something was drawn on this sheet, until the answer is called. */
+  onDrawn?(spriteSetId: string, drawn: () => void): () => void
   now?(): number
 }
 
@@ -48,7 +56,7 @@ interface Tile {
  * and an app that knows nothing of it sees a pointer on no map it has.
  */
 export function friendsAtPicture(
-  { people, tileOf, now = Date.now }: FriendsAtPictureHost,
+  { people, tileOf, onDrawn, now = Date.now }: FriendsAtPictureHost,
   places: readonly (PicturePlace | PiecePlace)[],
 ): FriendsSource {
   const tiles = tilesOf(places)
@@ -59,6 +67,39 @@ export function friendsAtPicture(
   let stopHearing: (() => void)[] = []
   let saidAt = 0
   let shown = ''
+  let drawings: readonly unknown[] = []
+  const teller = new StrokeTeller()
+  const strokes = new StrokeListener()
+  let telling: ReturnType<typeof setInterval> | null = null
+
+  const here = (place: string): TileHere | null => {
+    const tile = tiles.get(place)
+    const size = tile ? tileOf(places[tile.at].spriteSetId) : null
+    return tile && size ? { at: tile.at, left: tile.column * size.width, top: tile.row * size.height, size } : null
+  }
+
+  /** The tile a pixel of the picture `own.at` lies in. */
+  const tileAt = ([x, y, colour]: ChangedPixel) => {
+    const { spriteSetId } = places[own.at]
+    const size = tileOf(spriteSetId)
+    if (!size) return null
+    const { ids, columns } = idsOf(places[own.at])
+    const id = ids[Math.floor(y / size.height) * columns + Math.floor(x / size.width)]
+    return id === undefined
+      ? null
+      : { place: keyOf(spriteSetId, id), cell: [x % size.width, y % size.height, colour] as const }
+  }
+
+  const stopTelling = () => {
+    if (telling) clearInterval(telling)
+    telling = null
+  }
+  const tellStroke = () => {
+    // For nobody there is nothing to say.
+    const stroke = line && (!teller.isDrawing || friends().length > 0) ? teller.next(tileAt, now()) : null
+    if (stroke) line?.sendStroke(stroke)
+    if (teller.isQuiet) stopTelling()
+  }
 
   const say = () => {
     if (!line) return
@@ -85,12 +126,18 @@ export function friendsAtPicture(
     const was = heard.get(peerId)
     if (!cursor || !tiles.has(cursor.sceneId)) {
       heard.delete(peerId)
+      strokes.forget(peerId)
       return
     }
     if (was?.cursor === cursor) return
     const spot = `${cursor.sceneId} ${cursor.x} ${cursor.y}`
     const at = now()
     heard.set(peerId, { cursor, spot, at, movedAt: was?.spot === spot ? was.movedAt : at })
+  }
+
+  const drawingOf = (peerId: string, at: number) => {
+    const drawing = strokes.of(peerId)
+    return { drawing: drawing?.at === at ? drawing.cells : null }
   }
 
   const friends = (): FriendAtPicture[] =>
@@ -112,6 +159,7 @@ export function friendsAtPicture(
           at: tile.at,
           place: place || null,
           isResting: now() - last.movedAt > RESTING_MS,
+          ...drawingOf(peer.peerId, tile.at),
         },
       ]
     })
@@ -120,9 +168,12 @@ export function friendsAtPicture(
     come(changed) {
       const show = () => {
         const there = friends()
-        const words = JSON.stringify(there)
-        if (words === shown) return
+        // A stroke is another object whenever it grew; written out it would be long.
+        const words = JSON.stringify(there.map((friend) => ({ ...friend, drawing: null })))
+        const now = there.map(({ drawing }) => drawing)
+        if (words === shown && now.every((drawing, at) => drawing === drawings[at])) return
         shown = words
+        drawings = now
         changed(there)
       }
       const listen = () => {
@@ -130,6 +181,7 @@ export function friendsAtPicture(
         if (next === line) return
         for (const stop of stopHearing) stop()
         heard.clear()
+        strokes.clear()
         line = next
         stopHearing = line
           ? [
@@ -137,8 +189,13 @@ export function friendsAtPicture(
                 hear(peer)
                 show()
               }),
+              line.on('peer-stroke', ({ peerId, stroke }) => {
+                strokes.take(peerId, stroke, here, now())
+                show()
+              }),
               line.on('peer-left', ({ peerId }) => {
                 heard.delete(peerId)
+                strokes.forget(peerId)
                 show()
               }),
             ]
@@ -150,12 +207,25 @@ export function friendsAtPicture(
       const look = () => {
         listen()
         if (now() - saidAt >= SAY_AGAIN_MS) say()
+        strokes.look(now())
         show()
       }
       look()
       const looking = setInterval(look, LOOK_MS)
+      const sheets = [...new Set(places.map(({ spriteSetId }) => spriteSetId))]
+      const stopDrawn = sheets.map((id) =>
+        onDrawn?.(id, () => {
+          strokes.pictureChanged()
+          show()
+        }),
+      )
       return () => {
         clearInterval(looking)
+        for (const stop of stopDrawn) stop?.()
+        // Closed in the middle of a stroke: that one is in the picture, and its last word goes with us.
+        teller.lift(true)
+        tellStroke()
+        stopTelling()
         if (lastWord) clearTimeout(lastWord)
         for (const stop of stopHearing) stop()
         line?.hideCursor()
@@ -166,6 +236,15 @@ export function friendsAtPicture(
       if (own.at === at && own.place?.row === place?.row && own.place?.column === place?.column) return
       own = { at, place }
       say()
+    },
+    draw(at, cells) {
+      if (own.at !== at) own = { at, place: own.place }
+      teller.draw(cells, now())
+      telling ??= setInterval(tellStroke, STROKE_MS)
+    },
+    lift(isDone) {
+      teller.lift(isDone)
+      tellStroke()
     },
   }
 }
