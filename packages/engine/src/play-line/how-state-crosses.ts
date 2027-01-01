@@ -50,6 +50,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   DragIntentComponent: EDITOR,
   EditorModeComponent: EDITOR,
   EditorViewModeComponent: EDITOR,
+  HeldByHandComponent: EDITOR,
   MapCursorComponent: EDITOR,
   MapEditorComponent: EDITOR,
   PendingArrivalPickComponent: EDITOR,

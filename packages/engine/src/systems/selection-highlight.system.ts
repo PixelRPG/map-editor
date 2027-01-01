@@ -1,5 +1,7 @@
 import { type Scene, System, SystemType, type World } from 'excalibur'
 import { SelectedPlacementsComponent, SelectionHighlightPoolComponent } from '../components/index.ts'
+import type { MapScene } from '../scenes/map.scene.ts'
+import { refreshHomeMarks } from '../services/home-mark.ts'
 import { areToolsHere } from '../services/runtime-mode.ts'
 import { refreshSelectionHighlights, syncSelectionHighlightPositions } from '../services/selection-highlight.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -11,6 +13,9 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * coloured outline ring overlay; rings track their target's
  * position every tick so future drag-to-move flows update
  * automatically without re-syncing this system.
+ *
+ * Where one was placed gets a mark of its own while a run has it elsewhere
+ * (`services/home-mark.ts`).
  *
  * A run hides the rings and keeps the selection: they are the editor's, not
  * part of the game, and Stop brings them back.
@@ -54,7 +59,11 @@ export class SelectionHighlightSystem extends System {
 
   public onUpdate(_elapsed: number): void {
     const pool = this.scene && SessionState.get(this.scene, SelectionHighlightPoolComponent)
-    if (!this.scene || !pool || pool.pool.size === 0) return
+    if (!this.scene || !pool) return
+    const selected = SessionState.get(this.scene, SelectedPlacementsComponent)?.placementIds ?? []
+    if (selected.length > 0 || pool.homes.size > 0)
+      refreshHomeMarks(this.scene, (this.scene as MapScene).mapResource?.mapData, pool.homes, selected)
+    if (pool.pool.size === 0) return
     if ([...pool.pool.values()].some(({ target }) => !target.isActive)) this.refresh()
     const editing = areToolsHere(this.scene)
     for (const { ring } of pool.pool.values()) ring.graphics.isVisible = editing

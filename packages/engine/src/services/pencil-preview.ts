@@ -68,6 +68,8 @@ import { isInBounds, type MapBounds } from './map-bounds.ts'
 export interface PencilPreviewHover {
   tileMap: TileMap
   coords: { x: number; y: number }
+  /** Where the pointer is, in px of the world; the keys are on a tile only. */
+  point?: { x: number; y: number }
 }
 
 /**

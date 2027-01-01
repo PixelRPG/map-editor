@@ -51,12 +51,12 @@ import { isUnseenInPlay } from '../entity/placement-graphic.ts'
 import { areObjectsVisible } from '../services/editor-view.ts'
 import { isLayerVisible } from '../services/layer-visibility.ts'
 import { takePiece, type TilePoint } from '../services/map-piece.ts'
-import { pickTopmostPlacementAt } from '../services/placement-picking.ts'
+import { type MapSpot, thingSeenAt, thingToSelectAt } from '../services/things-seen.ts'
 import { picturesAt } from '../services/tile-surface.ts'
 import { handleAt } from '../services/edge-handles.ts'
 import { worldUnder } from '../services/play-camera.ts'
 import { pieceInHand } from '../services/tall-piece.ts'
-import { areToolsHere, whenToolsTurn } from '../services/runtime-mode.ts'
+import { areToolsHere, isBuiltInRun, whenToolsTurn } from '../services/runtime-mode.ts'
 import type { ObjectPlacement } from '../types/data/index.ts'
 import { type DragSource, EngineEvent, type EngineEventMap, type PlacementGrip } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -126,7 +126,7 @@ export class TileEditorSystem extends System {
     super()
     const execute = (scene: MapScene, command: Command, partOf?: Command) =>
       executeCommandOnScene(scene, events, command, undefined, partOf)
-    const thingAt = (coords: TilePoint) => this.movableThingAt(coords)
+    const thingAt = (coords: TilePoint) => this.movableThingAt({ coords })
     const select = (coords: TilePoint, placementId: string) => this.selectPlacement(coords, placementId, true)
     this.tools = new TileTools(events, { execute, thingAt, select })
     const spent = () => this.setDragIntent('spent')
@@ -152,7 +152,7 @@ export class TileEditorSystem extends System {
     // crossing the drag threshold, mirroring `Gtk.GestureClick`'s
     // negotiation with `Gtk.GestureDrag`.
     this.subscriptions.add(
-      this.events.on(EngineEvent.POINTER_TAP, ({ screenPos }) => {
+      this.events.on(EngineEvent.POINTER_TAP, ({ screenPos, source }) => {
         const held = this.heldGround
         this.heldGround = null
         const isLive = this.isEditingLive()
@@ -163,14 +163,14 @@ export class TileEditorSystem extends System {
         }
         if (!isLive) return
         const hit = this.tileUnder(screenPos)
-        if (hit) this.applyClick(hit)
+        if (hit) this.applyClick({ ...hit, isByFinger: source === 'finger' || source === 'held' })
       }),
 
       // On the release, as a tap: pressed and moved, the right button moves the view.
       this.events.on(EngineEvent.POINTER_RIGHT_TAP, ({ screenPos }) => {
         if (!this.isEditingLive() || isTapSpokenFor(this.scene)) return
         const hit = this.tileUnder(screenPos)
-        const thing = hit && this.seenThingAt(hit.coords)
+        const thing = hit && this.thingWithMenuAt(hit)
         if (thing) this.openThingMenu(thing, hit.coords, screenPos, false)
         else if (hit) this.openGroundMenu(hit.coords, screenPos)
       }),
@@ -320,7 +320,7 @@ export class TileEditorSystem extends System {
   private hoverAt(screenPos: Vector): void {
     const free = this.hoverHit(this.isEditingLive() ? this.tileUnder(screenPos) : null)
     if (this.drag.placementId) return
-    const movable = this.pointerAt && free && this.tool === 'select' && this.movableThingAt(free.coords)
+    const movable = this.pointerAt && free && this.tool === 'select' && this.movableThingAt(free)
     this.setGrip(movable || (this.pointerAt && this.isOnEdge(screenPos)) ? 'open' : 'none')
   }
 
@@ -343,9 +343,9 @@ export class TileEditorSystem extends System {
       !this.stroke.isOpen &&
       !this.zones.active &&
       !this.pieceInHand('taken')
-        ? this.thingMeantAt(free.coords)
+        ? this.thingMeantAt(free)
         : null
-    this.overlays.setHover(free && !onThing ? { tileMap: free.tileMap, coords: free.coords } : null)
+    this.overlays.setHover(free && !onThing ? { tileMap: free.tileMap, coords: free.coords, point: free.point } : null)
     return free
   }
 
@@ -426,7 +426,7 @@ export class TileEditorSystem extends System {
    * (selection is read-only), so keeping it out of the way lets the
    * mutating-tool guards below stay tight.
    */
-  private applyClick(hit: TileHit): void {
+  private applyClick(hit: TileHit & MapSpot): void {
     const scene = this.scene
     if (!scene) return
     // First, whatever tool is armed.
@@ -459,7 +459,7 @@ export class TileEditorSystem extends System {
 
     // Who points at a thing with the pencil, or with another thing in the hand,
     // means the thing. A stroke across it paints below it.
-    const thing = TOOLS_TAKING_THINGS.includes(tool) ? this.thingMeantAt(hit.coords) : null
+    const thing = TOOLS_TAKING_THINGS.includes(tool) ? this.thingMeantAt(hit) : null
     if (thing) {
       this.selectPlacement(hit.coords, thing.id)
       this.emitTileClicked(hit)
@@ -499,7 +499,7 @@ export class TileEditorSystem extends System {
         this.zones.pick(hit.coords)
         return false
       }
-      const hidden = tool === 'pencil' ? this.seenThingAt(hit.coords) : null
+      const hidden = tool === 'pencil' ? this.thingWithMenuAt(hit) : null
       if (hidden && this.isHiddenThing(hidden)) {
         this.openThingMenu(hidden, hit.coords, screenPos, true)
         return false
@@ -511,8 +511,7 @@ export class TileEditorSystem extends System {
       return true
     }
 
-    const placements = scene.mapResource?.mapData?.objectPlacements ?? []
-    const picked = pickTopmostPlacementAt(placements, hit.coords.x, hit.coords.y)
+    const picked = thingToSelectAt(scene, { ...hit, isByFinger: true })
     // Deliberately NOT clearing the selection on an empty-space hold:
     // the tap already does that, and a hold that finds nothing should
     // leave the map as the user left it.
@@ -526,7 +525,7 @@ export class TileEditorSystem extends System {
     const scene = this.scene as MapScene | undefined
     const map = scene?.mapResource?.mapData
     if (!map || !this.engine) return
-    const thing = this.seenThingAt(at)
+    const thing = this.thingWithMenuAt({ coords: at })
     const foot = vec((at.x + 0.5) * map.tileWidth, (at.y + 1) * map.tileHeight)
     const screenPos = this.engine.screen.worldToScreenCoordinates(foot)
     if (thing) this.openThingMenu(thing, at, screenPos, false)
@@ -550,27 +549,24 @@ export class TileEditorSystem extends System {
     this.events.emit(EngineEvent.PLACEMENT_CONTEXT_REQUESTED, { placementId: id, coords, screenPos, held })
   }
 
-  /**
-   * The thing a mouse means at `coords`: the selected one where several lie on
-   * each other, else the topmost. One that is not shown is not meant.
-   */
-  private seenThingAt({ x, y }: TilePoint): ObjectPlacement | null {
-    const scene = this.scene
-    const mapResource = scene?.mapResource
-    if (!mapResource || !areObjectsVisible(scene)) return null
-    const seen = (mapResource.mapData?.objectPlacements ?? []).filter(
-      ({ tileX, tileY, layerId }) => tileX === x && tileY === y && isLayerVisible(mapResource, layerId),
-    )
-    const selected = SessionState.get(scene, SelectedPlacementsComponent)?.placementIds ?? []
-    return seen.find(({ id }) => selected.includes(id)) ?? seen.at(-1) ?? null
+  private seenThingAt(spot: MapSpot): ObjectPlacement | null {
+    return this.scene ? thingSeenAt(this.scene, spot) : null
+  }
+
+  /** The thing whose menu opens there: in a run also one that begins there and is elsewhere by now. */
+  private thingWithMenuAt(spot: MapSpot): ObjectPlacement | null {
+    const seen = this.seenThingAt(spot)
+    if (seen || !this.scene || !isBuiltInRun(this.scene) || !areObjectsVisible(this.scene)) return seen
+    const begins = thingToSelectAt(this.scene, spot)
+    return begins && isLayerVisible(this.scene.mapResource, begins.layerId) ? begins : null
   }
 
   /**
    * The thing a tap of a tool means. The pencil paints below one that nobody
    * sees in the game: stairs have to come under a hidden door.
    */
-  private thingMeantAt(coords: TilePoint): ObjectPlacement | null {
-    const thing = this.seenThingAt(coords)
+  private thingMeantAt(spot: MapSpot): ObjectPlacement | null {
+    const thing = this.tool === 'pencil' ? this.seenThingAt(spot) : this.thingWithMenuAt(spot)
     return thing && this.tool === 'pencil' && this.isHiddenThing(thing) ? null : thing
   }
 
@@ -579,9 +575,11 @@ export class TileEditorSystem extends System {
     return definition !== null && isUnseenInPlay(definition)
   }
 
-  private movableThingAt(coords: TilePoint): ObjectPlacement | null {
-    const thing = this.seenThingAt(coords)
-    return thing && !this.isLayerLocked(thing.layerId) ? thing : null
+  /** What is moved is where it begins: not one that walked off, where it is by now, and nothing that nobody sees. */
+  private movableThingAt(spot: MapSpot): ObjectPlacement | null {
+    const thing = this.seenThingAt(spot)
+    const isPlacedHere = thing?.tileX === spot.coords.x && thing.tileY === spot.coords.y
+    return isPlacedHere && !this.isLayerLocked(thing.layerId) ? thing : null
   }
 
   private showDraggedThing(at: TilePoint | null): void {
@@ -638,7 +636,7 @@ export class TileEditorSystem extends System {
     if (!scene || isTapSpokenFor(this.scene)) return 'pan'
     const tool = activeTool(scene)
     const layerId = activeLayerId(scene)
-    const thing = pressed && this.movableThingAt(pressed.coords)
+    const thing = pressed && this.movableThingAt(pressed)
     const intent = resolveDragIntent({
       editing: this.isEditingLive(),
       tool,
@@ -767,16 +765,15 @@ export class TileEditorSystem extends System {
 
   /**
    * Select-tool click handler. Writes the pick from
-   * {@link pickTopmostPlacementAt} to `SelectedPlacementsComponent` on
+   * {@link thingToSelectAt} to `SelectedPlacementsComponent` on
    * the session-singleton (the highlight system reacts via its own
    * subscription) and emits {@link EngineEvent.PLACEMENT_SELECTED} for
    * the host UI to mirror in the inspector. An empty-tile click clears
-   * the selection.
+   * the selection, and so does one on a hero.
    */
-  private applySelect(hit: TileHit): void {
+  private applySelect(hit: TileHit & MapSpot): void {
     if (!this.scene) return
-    const placements = this.scene.mapResource?.mapData?.objectPlacements ?? []
-    const picked = pickTopmostPlacementAt(placements, hit.coords.x, hit.coords.y)
+    const picked = thingToSelectAt(this.scene, hit)
     this.selectPlacement(hit.coords, picked?.id ?? null)
   }
 
