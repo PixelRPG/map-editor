@@ -162,6 +162,8 @@ import layerOrderSuite from './services/layer-order.spec.js'
 import tileHistorySuite from './services/tile-history.spec.js'
 import tileHistoryCopySuite from './services/tile-history-copy.spec.js'
 import tileChunksSuite from './services/tile-chunks.spec.js'
+import pictureStepsSuite from './services/picture-steps.spec.js'
+import movingSpriteSuite from './services/moving-sprite.spec.js'
 import layerVisibilitySuite from './services/layer-visibility.spec.js'
 import historyRevealSuite from './services/history-reveal.spec.js'
 import peerEditFlashSuite from './services/peer-edit-flash.spec.js'
@@ -955,6 +957,8 @@ const PARTS = {
     tileHistorySuite,
     tileHistoryCopySuite,
     tileChunksSuite,
+    pictureStepsSuite,
+    movingSpriteSuite,
     inMemoryTransportSuite,
     opCategorySuite,
     opWatermarkSuite,

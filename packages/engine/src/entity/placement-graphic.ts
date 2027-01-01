@@ -10,6 +10,7 @@ import {
 } from 'excalibur'
 import type { MapResource } from '../resource/MapResource.ts'
 import { figureAnchorY } from '../services/actor-tile.ts'
+import { MovingSprite } from '../services/moving-sprite.ts'
 import { renewFigure, standingPicture } from '../services/figure-picture.ts'
 import type { ComponentData, EntityDefinition, Facing } from '../types/data/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -299,6 +300,11 @@ export function applyPlacementGraphic(
   const tileHeight = mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
   const picture = buildPlacementGraphic(def, mapResource, tileWidth, tileHeight, registry, options)
   const stands = options.runtime && isFigure(def.components, mapResource)
+  const cell = { x: Math.floor(actor.pos.x / tileWidth), y: Math.floor(actor.pos.y / tileHeight) }
+  for (const member of picture.members) {
+    const graphic = 'graphic' in member ? member.graphic : member
+    if (graphic instanceof MovingSprite) graphic.cell = cell
+  }
   actor.graphics.use(picture)
   actor.graphics.anchor = vec(0.5, stands ? figureAnchorY(picture.height, tileHeight) : 0.5)
   renewFigure(actor, mapResource)

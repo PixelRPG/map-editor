@@ -58,7 +58,7 @@ await hands.choose(0)
 ## What it does not do
 
 - Nothing sounds.
-- Water and other ground that moves is always in the first of its pictures.
+- A cell that names an animation is always in the first of its pictures. [Pictures that move](moving-pictures.md) by themselves go on.
 - `outOfReach` is about now. Whether the story opens the way later is what the Checkup asks (`apps/maker-gjs/src/services/reach/`).
 - Players at other devices: with several, all sit at this one. So heroes never part onto two maps on a stage.
 

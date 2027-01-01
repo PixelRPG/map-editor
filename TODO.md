@@ -95,6 +95,8 @@ Conventions:
 
 ## Engine / runtime
 
+- **A picture that moves does not move in the Library and the palette** — GTK draws those, and its sheet knows the still pictures only (`GdkSpriteSetResource`). *owner: gjs, why: it comes with "Moves" on the drawing page* · *added: 2027-01-01*
+- **Strokes on a picture that moves are seen only while it stands still** — its steps are pictures of their own. "Moves" on the drawing page makes them anew after a stroke; the order is in [`docs/concepts/moving-pictures.md`](docs/concepts/moving-pictures.md#what-comes-next). *owner: gjs + maker* · *added: 2027-01-01*
 - **On the stage a mirrored picture is upside down** ([the stage](docs/concepts/stage.md)): the 2D canvas of gjsify loses the mirror of a whole matrix (`transform` in `@gjsify/canvas2d-core`), so whoever carries something and looks right is seen turned over in `play` and `look_at_place`. The screen of the maker and the browser are right. *owner: gjsify*
 - **The stream of `harvest` sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*
 - **No step opens a shop or an inn** — both have a greeting, but a merchant who asks something, or tells a story before the list, needs a second person beside them. *owner: engine + maker*

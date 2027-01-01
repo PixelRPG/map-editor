@@ -70,5 +70,13 @@ export default async () => {
       })
       expect(withoutUnusedPictures(shown, [2, 3]).sprites.map(({ id }) => id)).toStrictEqual([0, 1, 2])
     })
+
+    await it('keeps the steps of a picture that moves, until that one goes too', async () => {
+      const still = sheet(1, 4)
+      const moves = { frames: [0, 2, 3].map((spriteId) => ({ spriteId, duration: 250 })) }
+      const moving = { ...still, sprites: still.sprites.map((one) => (one.id === 0 ? { ...one, moves } : one)) }
+      const left = (ids: number[]) => withoutUnusedPictures(moving, ids).sprites.map(({ id }) => id)
+      expect([left([1, 2, 3]), left([0, 2, 3])]).toStrictEqual([[0, 2, 3], [1]])
+    })
   })
 }

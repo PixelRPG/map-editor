@@ -1,4 +1,4 @@
-import type { SpriteDataBase, TileProperties } from './index'
+import type { PictureMovement, SpriteDataBase, TileProperties } from './index'
 
 /**
  * Represents a sprite definition in a sprite set
@@ -44,4 +44,7 @@ export interface SpriteDataSet extends SpriteDataBase {
    * dispatch.)
    */
   tileProperties?: TileProperties
+
+  /** How the picture moves by itself. Absent = it stands still. */
+  moves?: PictureMovement
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { ImageSource } from 'excalibur'
 import type { SpriteSetData } from '../types/index.ts'
+import { MovingSprite } from '../services/moving-sprite.ts'
 import { GameProjectResource } from './GameProjectResource.ts'
 import { SpriteSetResource } from './SpriteSetResource.ts'
 
@@ -86,6 +87,35 @@ export default async () => {
       expect(set.sprites[1]?.sourceView.width).toBe(16)
       expect(set.takeSize(undefined)).toBe(true)
       expect(sizes(set)).toStrictEqual([16, 16, 16].map((edge) => [edge, edge]))
+    })
+  })
+
+  await describe('a picture that moves by itself', async () => {
+    const moves = { frames: [0, 1].map((spriteId) => ({ spriteId, duration: 250 })) }
+    const moving = { ...DATA, sprites: DATA.sprites.map((one) => (one.id === 0 ? { ...one, moves } : one)) }
+    const isMoving = ({ sprites }: SpriteSetResource) => [0, 1].map((id) => sprites[id] instanceof MovingSprite)
+
+    await it('is cut out as one, and as large as the others', async () => {
+      const set = setWithFile({ good: true }, moving)
+      await set.load()
+      expect(isMoving(set)).toStrictEqual([true, false])
+      set.takeSize(48)
+      expect([0, 1].map((id) => set.sprites[id].width)).toStrictEqual([48, 48])
+    })
+
+    await it('begins and ends while the sheet is loaded', async () => {
+      const set = setWithFile({ good: true })
+      await set.load()
+      const seen = [moving, structuredClone(moving), DATA].map(({ sprites }) => [
+        set.takeMovement(sprites),
+        isMoving(set),
+      ])
+      expect(seen).toStrictEqual([
+        [true, [true, false]],
+        [false, [true, false]],
+        [true, [false, false]],
+      ])
+      expect(set.data).toStrictEqual(DATA)
     })
   })
 

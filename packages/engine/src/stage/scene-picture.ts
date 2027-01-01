@@ -1,6 +1,7 @@
 import { Actor, Engine as ExcaliburEngine, GraphicsComponent, type Scene, TransformComponent, vec } from 'excalibur'
 import { BakedChunksComponent } from '../components/baked-chunks.component.ts'
 import type { MapData } from '../types/data/MapData.ts'
+import { pictureClockOf } from '../services/picture-clock.ts'
 import { pictureOfPixels } from '../services/small-picture.ts'
 import { MOOD_Z } from '../systems/mood.system.ts'
 import { PICTURE_BORDER_Z } from '../systems/picture-border.system.ts'
@@ -106,14 +107,15 @@ function seeFromNow({ currentScene: { camera } }: Pick<Drawable, 'currentScene'>
 /**
  * From now on the frames of `excalibur` are not drawn, which is most of what
  * they cost, until somebody asks for a picture. Figures go on with their steps
- * all the same: Excalibur counts those while it draws. Water and other ground
- * that moves stands still.
+ * all the same: Excalibur counts those while it draws. So do pictures that move
+ * by themselves; only a cell that names an animation stands still.
  */
 export function drawOnRequest(excalibur: ExcaliburEngine): void {
   let frame = 0
   ;(excalibur as unknown as Draws)._draw = (elapsedMs) => {
     frame++
     seeFromNow(excalibur)
+    pictureClockOf(excalibur.graphicsContext).ms += elapsedMs
     for (const entity of excalibur.currentScene.world.entities) entity.get(GraphicsComponent)?.update(elapsedMs, -frame)
   }
 }

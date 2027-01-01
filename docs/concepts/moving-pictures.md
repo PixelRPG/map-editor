@@ -1,0 +1,88 @@
+# Pictures that move
+
+> Status: active (2027-01-01). Implementation: see [Where this is implemented](#where-this-is-implemented).
+
+Flowers sway, water glitters, a fire burns. **The movement belongs to the picture**: it is said once on the sheet, and
+then every cell of the ground, every thing, every state of a thing and every picture in a hand that shows it moves.
+Nobody has to name an animation in a cell.
+
+## On the sheet
+
+```jsonc
+{ "id": 180, "col": 12, "row": 7, "name": "Sunflower",
+  "moves": {
+    "frames": [{ "spriteId": 180, "duration": 500 }, { "spriteId": 402, "duration": 250 }],
+    "neighbours": "wind" } }
+```
+
+- **The steps are pictures of the same sheet**, so they can be drawn on, and whoever gets the game gets them as well.
+- **The picture itself is the one that stands still**: for somebody who wants no motion, from afar, and in an app that
+  does not know the field. It is one of the steps only where `frames` names it.
+- **`neighbours`** says how the same picture in the next cell goes along: `apart` (each begins elsewhere, as flames do;
+  this is what an absent field means), `wind` (one after the other, so that it goes over a meadow), `together` (water
+  that flows from one cell into the next).
+- **A picture of several tiles** has steps for each of its tiles, and all of them begin as one, by the corner of the
+  block (`SpriteSetData.pieces`).
+- **What cannot be read stands still**, and so does a picture with more than 64 steps. A step that is not on the sheet is left out, and a picture without any stays
+  as it is, with a warning on the console. The sheet stays usable and the field stays in the file.
+
+A cell or a thing may still name an animation of its sheet (`animationId`, `SpriteSetData.animations`). That one wins
+over `moves`. No page of the maker makes such a cell, so it is for games that have them; an animation costs an object
+and a live cell each.
+
+## One object, one clock
+
+`SpriteSetResource.sprites` holds a `MovingSprite` for such a picture. It is a `Sprite`, so whoever shows one needs to
+know nothing of it, and whoever looks into it (walls, colours, previews) sees the picture that stands still. All cells
+share the one object: **where it is drawn says which step it is at**. A thing is drawn in a place of its own, so it is
+told its cell once (`applyPlacementGraphic`), and keeps its beginning when it is carried away.
+
+The time comes from one clock per screen (`pictureClockOf`), which `MapScene.draw` turns. It stands in a pause, and
+says that nothing moves for somebody who wants no motion. Each device has its own: two friends need not see the same
+step, and nothing of it goes over the line.
+
+**Neighbours begin whole steps apart**, never a part of one. With steps of the same length all pictures on the map
+then change in the same moments, and the maker, which draws only when something changes, rests in between
+(`untilNextPicture`). So a shorter step costs more at rest than more flowers do.
+
+## What is drawn in each frame
+
+The ground is baked in chunks ([the numbers](../design/excalibur-1.md)). Of a cell with a picture that moves, what lies
+below it is baked as ever, and only that picture and what lies over it is drawn live, if it is in sight. Below zoom 1
+pictures that move are baked too: from so far off nobody sees it, and there are thousands of cells. § 6.8 of the same
+page has the measurements.
+
+## Two people, older apps
+
+- `moves` is a part of the sheet and goes the way of every edit of one (`__project/spriteset.update`). An open map takes
+  it at once (`SpriteSetResource.takeMovement`).
+- An app from before it shows the picture standing still and keeps the field when it writes the sheet. It cannot build
+  or play together with one that knows it (`PROJECT_SNAPSHOT_VERSION` 17, `LINE_VERSION` 8).
+- Taking pictures off a sheet leaves those another picture needs as a step (`withoutUnusedPictures`).
+- A copy of a picture that moves stands still: its steps would go on showing the one it is a copy of.
+
+## What comes next
+
+| Step | Status |
+|---|---|
+| The field, the engine, the editor at rest, two people | **landed** |
+| Ready-made ways (sways, flows, flickers, glitters, bobs) in `packages/drawing`, and some of them in `games/harvest` | planned |
+| "Moves" on the drawing page; steps of one's own; the steps follow a stroke on the picture, and a copy gets its own | planned |
+| The same for the assistant | planned |
+
+## Open questions
+
+- Two people who change how a picture moves in the same moment: both lists of steps are joined, as lists without ids
+  are, and nobody chose what comes out (of two who let it move for the first time, the later one wins). To be settled
+  with "Moves", which is the first place to choose one.
+- The pictures in the Library and in the palette stand still (`GdkSpriteSetResource`).
+
+## Where this is implemented
+
+- `packages/engine/src/types/data/PictureMovement.ts`, `utils/picture-movement.ts`
+- `packages/engine/src/services/picture-steps.ts` (which step, when the next one), `picture-clock.ts`, `moving-sprite.ts`,
+  `baked-chunks.ts`, `next-picture.ts`
+- `packages/engine/src/resource/spriteset-graphics.ts` (`withMovement`), `SpriteSetResource.ts`
+- Specs: `services/picture-steps.spec.ts`, `services/moving-sprite.spec.ts`, `resource/sprite-set-picture.spec.ts`,
+  `scenes/paused-run.spec.ts` (the clock)
+- `scripts/bench/make-large-map.mjs --flowers 400 --moving picture`, `frame-bench.py … near`

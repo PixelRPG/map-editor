@@ -12,6 +12,7 @@ import { alongBetween, colourAt } from '@pixelrpg/drawing'
 import {
   CollisionPreset,
   createSpriteSetPixelsOp,
+  MovingSprite,
   type PictureTurn,
   type SpriteSetData,
   type SpriteSetPixelsOp,
@@ -132,6 +133,18 @@ export default async () => {
           expect(table.differences).toStrictEqual([])
           await table.rig.close()
         }
+      })
+
+      await it('stands still where the other one moves, for its steps show that one', async () => {
+        const table = await Table.with(0)
+        const { store } = table.host
+        const pictures = () => store.resource?.spriteSets.get(LAND)?.data?.sprites ?? []
+        const known = pictures().find(({ id }) => id === PLACE.spriteId)
+        Object.assign(known ?? {}, { solid: true, moves: { frames: [{ spriteId: 1, duration: 250 }] } })
+        const copy = await copyPicture(store, PLACE)
+        const own = pictures().find(({ id }) => id === copy?.spriteId)
+        expect([own?.solid, own && 'moves' in own]).toStrictEqual([true, false])
+        await table.rig.close()
       })
 
       await it('is not laid over what a friend put there meanwhile', async () => {
@@ -497,6 +510,32 @@ export default async () => {
           await table.rig.close()
         })
       }
+
+      await it('moves as soon as somebody says so', async () => {
+        const table = await Table.with(0)
+        const { store } = table.host
+        const now = () => store.resource?.spriteSets.get(LAND)?.data
+        const stage = await openStage(store.resource?.path ?? '')
+        await stage.begin({ map: 'room' })
+        const isMoving = () =>
+          stage.engine.gameProjectResource?.spriteSets.get(LAND)?.sprites[PLACE.spriteId] instanceof MovingSprite
+        const moves = { frames: [1, 2].map((spriteId) => ({ spriteId, duration: 250 })) }
+        const moving = (data: SpriteSetData) => ({
+          ...data,
+          sprites: data.sprites.map((one) => (one.id === PLACE.spriteId ? { ...one, moves } : one)),
+        })
+        const seen = [isMoving()]
+        for (const change of [moving, (data: SpriteSetData) => data]) {
+          await stage.engine.spriteSetsChanged(LAND, () => {
+            const data = now()
+            return data && change(data)
+          })
+          seen.push(isMoving())
+        }
+        expect(seen).toStrictEqual([false, true, false])
+        stage.close()
+        await table.rig.close()
+      })
 
       await it('has the hand where somebody put it, with and without a new picture', async () => {
         const table = await Table.with(0)

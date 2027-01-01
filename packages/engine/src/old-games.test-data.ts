@@ -7,6 +7,7 @@ import july from '../../../fixtures/old-games/2026-07-03.json' with { type: 'jso
 import november from '../../../fixtures/old-games/2026-11-22.json' with { type: 'json' }
 import december23 from '../../../fixtures/old-games/2026-12-23.json' with { type: 'json' }
 import december26 from '../../../fixtures/old-games/2026-12-26.json' with { type: 'json' }
+import december31 from '../../../fixtures/old-games/2026-12-31.json' with { type: 'json' }
 
 /** The files of a game by their path in its folder, `save.json` being a save of it. */
 export type GameFiles = Record<string, unknown>
@@ -67,6 +68,8 @@ export const OLD_GAMES: readonly OldGame[] = [
   },
   { day: '2026-12-23', files: december23, moved: [] },
   { day: '2026-12-26', files: december26, moved: [] },
+  // A cell and a thing name an animation of their sheet; since then a picture can move by itself.
+  { day: '2026-12-31', files: december31, moved: [] },
 ]
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null

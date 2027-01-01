@@ -45,7 +45,7 @@ function ground(...graphics: Graphic[]): Entity {
 
 function water(...graphics: Graphic[]): BakedChunksComponent {
   const baked = new BakedChunksComponent(makeChunkGrid({ columns: 4, rows: 4 }))
-  const live = [{ getGraphics: () => graphics }] as unknown as Tile[]
+  const live = [{ tile: { getGraphics: () => graphics } as unknown as Tile, from: 0 }]
   const slot = { canvas: null, live, width: 1, height: 1, placeholder: null }
   baked.slots[0][0] = slot
   baked.liveInSight.push(slot)

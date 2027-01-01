@@ -34,7 +34,8 @@ function written(resource: GameProjectResource): GameFiles {
 }
 
 /** Pictures are left out here, see {@link withoutPictures}. */
-const ABOUT_PICTURES = /spritesheet|SpriteSet has no image|any sprites/
+const ABOUT_PICTURES =
+  /spritesheet|SpriteSet has no image|any sprites|Animation .* (references missing sprite|has no valid frames)/
 
 /** What was said while `run` ran. */
 async function heard(run: () => Promise<unknown>): Promise<string[]> {

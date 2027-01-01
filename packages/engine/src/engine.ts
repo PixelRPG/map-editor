@@ -1293,10 +1293,12 @@ export class Engine {
       const resized = isGrown
         ? await sheet.takePictures(() => latest() ?? sheet.data)
         : sheet?.takeSize(changed?.worldHeight)
+      const movesNow = latest()?.sprites
+      const movesOtherwise = sheet && movesNow ? sheet.takeMovement(movesNow) : false
       // Asked once more: a hand can have been put right while the picture was read.
       const now = latest()
       const hasOtherPoints = now && sheet ? sheet.takePoints(now.points) : false
-      if ((!synced && !resized && !hasOtherPoints) || resource !== this.gameProjectResource) return
+      if ((!synced && !resized && !movesOtherwise && !hasOtherPoints) || resource !== this.gameProjectResource) return
       this.redrawPictures(resource)
     })
     return this.syncingSheets

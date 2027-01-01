@@ -6,6 +6,7 @@
  *          [--size 256] [--props 2000] [--people 50] [--hostiles 20]
  *          [--fill-ground 1] [--fill-hero 0.35] [--fill-overlay 0.15]
  *          [--zones 0] [--water 0] [--chasing] [--mood night]
+ *          [--flowers 0] [--moving none|cells|picture]
  *          [--no-validate]
  *
  * Prints the path of the written `game-project.json` on stdout (everything
@@ -35,9 +36,12 @@
  * on: a run then starts with the hero in the water.
  * `--chasing` puts the hostiles around the spawn and lets them run after the hero,
  * as fast as the hero is, so that all of them ask for walls all the time.
+ * `--flowers` covers a square around the spawn with that many flowers, on a layer of their own over
+ * the ground and clear of everything else. `--moving` says who lets them and the pond move: nobody,
+ * each cell by naming an animation of the sheet, or the picture itself (`SpriteDataSet.moves`).
  */
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -59,6 +63,8 @@ function parseArgs(argv) {
     fillOverlay: 0.15,
     zones: 0,
     water: 0,
+    flowers: 0,
+    moving: 'none',
     chasing: false,
     mood: null,
     validate: true,
@@ -74,11 +80,13 @@ function parseArgs(argv) {
     '--fill-overlay': 'fillOverlay',
     '--zones': 'zones',
     '--water': 'water',
+    '--flowers': 'flowers',
   }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '--out') opts.out = argv[++i]
     else if (arg === '--mood') opts.mood = argv[++i]
+    else if (arg === '--moving') opts.moving = argv[++i]
     else if (arg === '--no-validate') opts.validate = false
     else if (arg === '--chasing') opts.chasing = true
     else if (arg in numeric) {
@@ -224,6 +232,44 @@ function pond({ size, water }) {
   return (x, y) => inside(x) && inside(y)
 }
 
+const FLOWER_TILE = 213
+/** Any other tiles do for the steps: what is measured is how often they are drawn. */
+const STEPS = { [FLOWER_TILE]: [213, 214, 213, 215], [WATER_TILE]: [134, 135, 134, 136] }
+const STEP_MS = 250
+
+/** The same pictures move, once because the cells say so and once because the sheet does. */
+function setMoving(layers, sheet, who) {
+  const framesOf = (spriteId) => STEPS[spriteId].map((id) => ({ spriteId: id, duration: STEP_MS }))
+  const ids = Object.keys(STEPS).map(Number)
+  if (who === 'cells') {
+    sheet.animations = ids.map((id) => ({ id: `moves-${id}`, strategy: 'loop', frames: framesOf(id) }))
+    for (const sprite of layers.flatMap(({ sprites }) => sprites))
+      if (ids.includes(sprite.spriteId)) sprite.animationId = `moves-${sprite.spriteId}`
+  } else if (who === 'picture') {
+    const neighbours = { [FLOWER_TILE]: 'wind', [WATER_TILE]: 'together' }
+    for (const sprite of sheet.sprites)
+      if (ids.includes(sprite.id)) sprite.moves = { frames: framesOf(sprite.id), neighbours: neighbours[sprite.id] }
+  } else if (who !== 'none') throw new Error(`--moving none, cells or picture, and not ${who}`)
+}
+
+/** A square of `count` flowers in the middle, over the ground; nothing else stands there. */
+function meadow(layers, { size, flowers }) {
+  const side = Math.ceil(Math.sqrt(flowers))
+  const first = Math.floor((size - side) / 2)
+  const inside = ({ x, y }) => x >= first && x < first + side && y >= first && y < first + side
+  const sprites = Array.from({ length: flowers }, (_, i) => ({
+    x: first + (i % side),
+    y: first + Math.floor(i / side),
+    spriteId: FLOWER_TILE,
+    spriteSetId: 'garden',
+  }))
+  const clear = layers.map((layer) =>
+    layer.plane === 'ground' ? layer : { ...layer, sprites: layer.sprites.filter((sprite) => !inside(sprite)) },
+  )
+  clear.splice(1, 0, { id: 'layer_flowers', name: 'Flowers', visible: true, plane: 'ground', sprites })
+  return clear
+}
+
 /** Replaces the ground in the pond and drops what stood on it. Draws no numbers, so the rest stays. */
 function flood(layers, wet) {
   return layers.map((layer) => ({
@@ -325,6 +371,7 @@ function buildMap(opts, rng) {
   if (opts.water > 0) {
     map.layers = flood(map.layers, wet)
   }
+  if (opts.flowers > 0) map.layers = meadow(map.layers, opts)
   return map
 }
 
@@ -407,6 +454,14 @@ async function main() {
   const projectPath = join(out, 'game-project.json')
   writeFileSync(join(out, 'maps/large-map.json'), `${JSON.stringify(map)}\n`)
   writeFileSync(projectPath, `${JSON.stringify(project, null, 2)}\n`)
+
+  if (opts.moving !== 'none') {
+    const path = join(out, 'spritesets/garden.json')
+    const sheet = JSON.parse(readFileSync(path, 'utf8'))
+    setMoving(map.layers, sheet, opts.moving)
+    writeFileSync(path, `${JSON.stringify(sheet)}\n`)
+    writeFileSync(join(out, 'maps/large-map.json'), `${JSON.stringify(map)}\n`)
+  }
 
   const count = (plane) => map.layers.find((l) => l.plane === plane).sprites.length
   process.stderr.write(
