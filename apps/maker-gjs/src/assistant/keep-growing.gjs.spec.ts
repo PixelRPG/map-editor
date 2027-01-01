@@ -86,7 +86,7 @@ export default async () => {
           const sheet = await t.sheet()
           const [building] = buildingsIn(sheet ?? {})
           expect([building.id, building.name, building.above, building.door]).toStrictEqual([
-            ...['hut', 'Hut', 2],
+            ...['picture-0', 'Hut', 2],
             { x: 1, y: 3 },
           ])
           expect(pictureOfBuilding(sheet ?? { columns: 1 }, building)).toStrictEqual(sheet?.pieces?.[0] ?? null)
@@ -145,7 +145,7 @@ export default async () => {
           expect(again).toContain('as own-pieces#0 in the place of the one before, also where it is painted: ')
           const second = await t.sheet()
           expect(second?.buildings?.map(({ id, wider, taller, door }) => [id, wider, taller, door])).toStrictEqual([
-            ['hut', [3], undefined, undefined],
+            ['picture-0', [3], undefined, undefined],
           ])
           expect([second?.pieces?.length, second?.sprites.length]).toStrictEqual([1, 16])
           // A map has its tiles, so another size needs another name there.

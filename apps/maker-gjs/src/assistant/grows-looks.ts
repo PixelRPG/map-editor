@@ -1,10 +1,11 @@
 import { type ColourRamp, cutOut, type Drawing, nameOf, type Size, sizeOf, withColours } from '@pixelrpg/drawing'
 import type { BuildingPlan, SheetBuildingColours } from '@pixelrpg/engine'
 
+import type { Grows, TilesOfPicture } from '../services/growing-picture.ts'
 import type { Asked } from './asked.ts'
 import { shown } from './building/faults.ts'
 import { coloursNamed } from './drawing-steps.ts'
-import { type Grows, growsFields, partAsked, type TilesOfPaper } from './grows.ts'
+import { growsFields, partAsked } from './grows.ts'
 
 /** A tile of a building that its paper does not show: a window, or one in another colour. */
 export interface MoreTile {
@@ -28,7 +29,7 @@ export interface Around {
 }
 
 /** `"windows"` and `"colours"` of a building that is drawn on `paper`. */
-export function looksAsked(call: Asked, paper: Drawing, size: TilesOfPaper, grows: Grows, around: Around): Looks {
+export function looksAsked(call: Asked, paper: Drawing, size: TilesOfPicture, grows: Grows, around: Around): Looks {
   const asked = growsFields(call)
   const tile = { width: sizeOf(paper).width / size.columns, height: sizeOf(paper).height / size.rows }
   const first = size.columns * size.rows
@@ -55,10 +56,10 @@ export function looksAsked(call: Asked, paper: Drawing, size: TilesOfPaper, grow
   }
 }
 
-const tileOn = (paper: Drawing, at: number, { columns }: TilesOfPaper, { width, height }: Size): Drawing =>
+const tileOn = (paper: Drawing, at: number, { columns }: TilesOfPicture, { width, height }: Size): Drawing =>
   cutOut(paper, { column: (at % columns) * width, row: Math.floor(at / columns) * height, width, height })
 
-function windowsAsked(asked: Asked, size: TilesOfPaper, tile: Size, { door }: Grows, { paper }: Around) {
+function windowsAsked(asked: Asked, size: TilesOfPicture, tile: Size, { door }: Grows, { paper }: Around) {
   const windows = asked.within('windows', ['paper', 'row', 'column'])
   const name = windows.neededText('paper')
   const drawing = paper(name) ?? windows.refuse('paper', `is "${name}", and there is no such paper with one picture`)
@@ -92,7 +93,7 @@ interface PartOfPaper {
 
 const FORM = 'as {"roof": {"blue": {"r": "blue 2"}}}: letters of the paper and what they are then'
 
-function partsAsked(asked: Asked, paper: Drawing, size: TilesOfPaper, tile: Size, { ramps }: Around): PartOfPaper[] {
+function partsAsked(asked: Asked, paper: Drawing, size: TilesOfPicture, tile: Size, { ramps }: Around): PartOfPaper[] {
   const wanted = asked.record('colours') ?? {}
   const colours = asked.within('colours', Object.keys(wanted))
   const seen = Array.from({ length: size.columns * size.rows }, (_, at) => lettersOf(tileOn(paper, at, size, tile)))
@@ -122,7 +123,7 @@ function partsAsked(asked: Asked, paper: Drawing, size: TilesOfPaper, tile: Size
 }
 
 /** Each part changes by itself, so a tile with two of them would need one for every pair. */
-function checkApart(asked: Asked, parts: readonly PartOfPaper[], { columns }: TilesOfPaper): void {
+function checkApart(asked: Asked, parts: readonly PartOfPaper[], { columns }: TilesOfPicture): void {
   for (const [i, one] of parts.entries()) {
     for (const other of parts.slice(i + 1)) {
       const at = one.tiles.find((tile) => other.tiles.includes(tile))
