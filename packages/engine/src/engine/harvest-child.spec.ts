@@ -272,5 +272,48 @@ export default async () => {
       },
       PATIENT,
     )
+    await it(
+      'is past a door whose map comes late, and waits there instead of walking back',
+      async () => {
+        let deliver = () => {}
+        const time = pageTime(() => deliver())
+        const line = madeUpLine(() => time.now(), { delayMs: 200 })
+        deliver = line.deliver
+        const leader = await harvestPage(2, { time })
+        const guest = await harvestPage(2, { time, me: SECOND, frameMs: SLOW_FRAME_MS })
+        leader.engine.together.lead(line.host)
+        const along = guest.engine.together.playAlong(line.guest)
+        while (!along.isLooking || !guest.find(SECOND)) await leader.page.clock?.wait(100)
+        await (await child(leader.page, nothing)).settle()
+        const { loader } = guest.engine as unknown as { loader: ProjectLoader }
+        const show = loader.lookOn.bind(loader)
+        let isBack = false
+        loader.lookOn = async (start) => {
+          // As long as a slow device builds, or until they have turned round.
+          for (const end = time.now() + 1000; !isBack && time.now() < end; ) await leader.page.clock?.wait(50)
+          await show(start)
+        }
+        const keyDown = async (code: string) => {
+          const run = await look(guest.page)
+          // The door to the village is at 14, 22, and the meadow goes on behind it.
+          if (code === 'ArrowUp' && mapOf(run) === 'garden' && Number(run?.playerTile?.y) > 22) isBack = true
+          await guest.page.keyDown(code)
+        }
+        const far = farAway(guest.page, 1)
+        const ben = await child(far, nothing, keyboard({ ...far, keyDown }))
+        const ends: unknown[] = []
+        for (const from of [18, 17, 16]) {
+          await ben.walkOnto(14, from)
+          await ben.go('village')
+          await leader.page.clock?.wait(2000)
+          const end = [isBack, mapOf(await look(guest.page))]
+          ends.push(end)
+          if (end[0] || end[1] !== 'village') break
+          await ben.go('garden')
+        }
+        expect(ends).toStrictEqual(Array(3).fill([false, 'village']))
+      },
+      PATIENT,
+    )
   })
 }

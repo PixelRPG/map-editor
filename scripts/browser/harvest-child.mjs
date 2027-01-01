@@ -32,6 +32,8 @@ export const GAME = gameFolder()
 const TASK_MS = 120_000
 /** Over a line an answer takes there and back. */
 const HEARD_MS = 1000
+/** So long the map behind a door may take to come. After that the leader never saw them in it. */
+const THROUGH_MS = 5000
 /** So long whoever is off the map is waited for: their line may be gone for a while. After that they have stopped. */
 const AWAY_MS = 15_000
 /** So many frames without a word, and the scene is over. */
@@ -268,6 +270,15 @@ export async function child(
         walk(page, hands, which, to, clock.now() + 5000, near, place.mapId, !(isDoorAhead && which === axis))
       await goes(axis, straight.at(-1)[along], NEAR)
       const { feet } = await look(page)
+      // On a slow device they are past the door before its map is there. They know that they went through and
+      // wait: whoever turns round still walks when the map comes, and is out of its door again.
+      const went = feet
+        ? (Math.floor(feet[axis]) - straight.at(-1)[along]) * Math.sign(first[along] - run.playerTile[axis])
+        : 0
+      if (isDoorAhead && straight.length === way.length && went > 0) {
+        await until(page, 'the map behind the door', (run) => mapOf(run) !== place.mapId, THROUGH_MS).catch(() => {})
+        continue
+      }
       const isStuck = feet && run.feet && Math.hypot(feet.x - run.feet.x, feet.y - run.feet.y) < 0.05
       stuck = isStuck ? stuck + 1 : 0
       // A foot in the next row hangs on whoever stands there: to the middle of the own one first.
