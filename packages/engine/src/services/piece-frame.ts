@@ -5,6 +5,7 @@ import { getCoveredAreas } from './covered-areas.ts'
 import { enginePixelRatio } from './game-picture.ts'
 import type { PieceArea, TilePoint } from './map-piece.ts'
 import { rasterNameTag } from './name-tag.ts'
+import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { loadPixelFont, pixelFontReady } from './pixel-font.ts'
 import type { UiRect } from './ui-anchor.ts'
 import { getHostInset } from './ui-inset.ts'
@@ -12,6 +13,7 @@ import { getHostInset } from './ui-inset.ts'
 /** The frame around a piece of the map that is being taken, with its size in tiles. */
 
 const LINE = Color.fromHex('#ffffff')
+const CHOSEN = Color.fromHex(EDITOR_CONSTANTS.SELECTION_HIGHLIGHT_COLOR)
 const RIM = Color.fromHex('#1a1a1a')
 /** In screen pixels, whatever the zoom. */
 const LINE_WIDTH = 2
@@ -23,8 +25,12 @@ const KNOB_COLOUR = Color.fromHex('#3584e4')
 export interface FrameLook {
   /** The size stands below it and not above, where there is room for it. */
   readonly below?: boolean
-  /** No size. */
-  readonly isBare?: boolean
+  /** What it says in the place of its size, longer and shorter: the first that fits on the screen. None for nothing. */
+  readonly words?: readonly string[]
+  /** Whether the row of tiles below it has something to show, which a label below it leaves free. */
+  readonly keepsRowBelow?: boolean
+  /** In the colour of what is chosen. */
+  readonly isChosen?: boolean
   /** A corner that can be pulled, as a point between the tiles. */
   readonly knob?: TilePoint
 }
@@ -64,12 +70,14 @@ export function labelTop(
 
 /** Drawn on the screen and not on the map: seen from far away the lines and the size stay readable. */
 class PieceFrameGraphic extends Graphic {
-  private label: { text: string; k: number; picture: HTMLCanvasElement } | null = null
+  private label: { k: number; max: number; picture: HTMLCanvasElement } | null = null
 
   constructor(
     private readonly engine: Engine,
-    private readonly text: string,
-    private readonly look: Pick<FrameLook, 'below'> & {
+    private readonly words: readonly string[],
+    private readonly look: Pick<FrameLook, 'below' | 'isChosen'> & {
+      /** So many pixels of the map below it are left free. */
+      readonly free?: number
       readonly knob?: { readonly right: boolean; readonly down: boolean }
     },
     size: { width: number; height: number },
@@ -78,10 +86,11 @@ class PieceFrameGraphic extends Graphic {
     void loadPixelFont()
   }
 
-  private labelAt(k: number): HTMLCanvasElement | null {
-    if (this.label?.k !== k) {
-      const picture = this.text && pixelFontReady() ? rasterNameTag(this.text, LINE, k) : null
-      this.label = picture && { text: this.text, k, picture }
+  /** With `k` pixels of the screen for one of its own, and no wider than `max` of these. */
+  private labelAt(k: number, max: number): HTMLCanvasElement | null {
+    if (this.label?.k !== k || this.label.max !== max) {
+      const picture = this.words.length > 0 && pixelFontReady() ? rasterNameTag(this.words, LINE, k, max) : null
+      this.label = picture && { k, max, picture }
     }
     return this.label?.picture ?? null
   }
@@ -89,6 +98,7 @@ class PieceFrameGraphic extends Graphic {
   protected _drawImage(ctx: ExcaliburGraphicsContext, x: number, y: number): void {
     const from = ctx.getTransform().multiply(vec(x, y))
     const to = ctx.getTransform().multiply(vec(x + this.width, y + this.height))
+    const end = ctx.getTransform().multiply(vec(x, y + this.height + (this.look.free ?? 0)))
     ctx.save()
     ctx.resetTransform()
     const box = (outset: number, colour: Color, thickness: number) =>
@@ -101,22 +111,23 @@ class PieceFrameGraphic extends Graphic {
         thickness,
       )
     box(LINE_WIDTH, RIM, 2 * LINE_WIDTH)
-    box(1, LINE, LINE_WIDTH)
+    box(1, this.look.isChosen ? CHOSEN : LINE, LINE_WIDTH)
     const { knob } = this.look
     if (knob) {
       const at = vec(knob.right ? to.x : from.x, knob.down ? to.y : from.y)
       ctx.drawCircle(at, KNOB, KNOB_COLOUR, LINE, LINE_WIDTH)
     }
     const ratio = enginePixelRatio(this.engine)
-    const label = this.labelAt(Math.max(1, Math.ceil(ratio)))
+    const k = Math.max(1, Math.ceil(ratio))
+    const inset = getHostInset(this.engine)
+    const screen = this.engine.screen.resolution
+    const label = this.labelAt(k, Math.floor(((screen.width - inset.left - inset.right) * ratio) / k))
     if (label) {
       const width = label.width / ratio
       const height = label.height / ratio
-      const inset = getHostInset(this.engine)
-      const screen = this.engine.screen.resolution
       const within = (value: number, low: number, high: number) => Math.max(low, Math.min(value, high))
       const left = within((from.x + to.x - width) / 2, inset.left, screen.width - inset.right - width)
-      const top = labelTop({ from: from.y, to: to.y }, { left, width, height }, this.look.below ?? false, {
+      const top = labelTop({ from: from.y, to: end.y }, { left, width, height }, this.look.below ?? false, {
         top: inset.top,
         bottom: screen.height - inset.bottom,
         covered: getCoveredAreas(this.engine),
@@ -127,7 +138,7 @@ class PieceFrameGraphic extends Graphic {
   }
 
   clone(): PieceFrameGraphic {
-    return new PieceFrameGraphic(this.engine, this.text, this.look, { width: this.width, height: this.height })
+    return new PieceFrameGraphic(this.engine, this.words, this.look, { width: this.width, height: this.height })
   }
 }
 
@@ -153,7 +164,7 @@ export function refreshMapCursor(actor: Actor, scene: MapScene, at: TilePoint | 
   const { tileWidth: width, tileHeight: height } = map
   const drawn = actor.graphics.current
   if (drawn?.width !== width || drawn.height !== height) {
-    actor.graphics.use(new PieceFrameGraphic(scene.engine, '', {}, { width, height }))
+    actor.graphics.use(new PieceFrameGraphic(scene.engine, [], {}, { width, height }))
   }
   actor.pos = vec(at.x * width, at.y * height)
 }
@@ -165,10 +176,16 @@ export function refreshPieceFrame(actor: Actor, scene: MapScene, area: PieceArea
     return
   }
   const size = { width: area.columns * map.tileWidth, height: area.rows * map.tileHeight }
-  const { below, isBare, knob } = look
+  const { below, isChosen, keepsRowBelow, knob, words = [pieceSizeLabel(area)] } = look
   const corner = knob && { right: knob.x > area.x, down: knob.y > area.y }
-  const text = isBare ? '' : pieceSizeLabel(area)
-  actor.graphics.use(new PieceFrameGraphic(scene.engine, text, { below, ...(corner ? { knob: corner } : {}) }, size))
+  actor.graphics.use(
+    new PieceFrameGraphic(
+      scene.engine,
+      words,
+      { below, isChosen, free: keepsRowBelow ? map.tileHeight : 0, ...(corner ? { knob: corner } : {}) },
+      size,
+    ),
+  )
   actor.pos = vec(area.x * map.tileWidth, area.y * map.tileHeight)
   actor.graphics.isVisible = true
 }

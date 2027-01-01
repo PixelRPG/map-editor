@@ -72,6 +72,8 @@ export interface PencilPreviewHover {
   point?: { x: number; y: number }
   /** What is shown in the place of the brush in the hand, whatever tool is taken: a building that is being pulled. */
   piece?: PieceStamp
+  /** How much of `piece` one sees, where it is not the usual. */
+  opacity?: number
 }
 
 /**
@@ -153,7 +155,7 @@ function pieceToShow(scene: MapScene, pulled?: PieceStamp): PieceInHand | null {
 function pieceBlock(
   actor: Actor,
   { stamp, map, library }: PieceInHand,
-  { tileMap }: PencilPreviewHover,
+  { tileMap, opacity: wanted }: PencilPreviewHover,
 ): PreviewBlock | null {
   const { layers: here } = map.mapData
   const layers = JSON.stringify([
@@ -163,7 +165,8 @@ function pieceBlock(
   const drawn = drawnPieces.get(actor)
   if (drawn?.stamp === stamp && drawn.layers === layers) return drawn.block
   const { targets, things } = fitPiece(map.mapData, stamp.piece)
-  const opacity = stamp.building ? EDITOR_CONSTANTS.BUILDING_PREVIEW_OPACITY : EDITOR_CONSTANTS.PAINT_PREVIEW_OPACITY
+  const usual = stamp.building ? EDITOR_CONSTANTS.BUILDING_PREVIEW_OPACITY : EDITOR_CONSTANTS.PAINT_PREVIEW_OPACITY
+  const opacity = wanted ?? usual
   const tiles = Array.from({ length: stamp.columns * stamp.rows }, (_, index) => {
     const offset = new Vector(
       (index % stamp.columns) * tileMap.tileWidth,

@@ -11,6 +11,7 @@ import type {
   WayTap,
 } from '@pixelrpg/engine'
 import type { EngineController } from './engine-controller.ts'
+import type { HouseMoves } from './house-moves.ts'
 
 /** A tile somebody wants the menu of. */
 export type AskedGround = EngineEventMap[EngineEvent.GROUND_CONTEXT_REQUESTED]
@@ -23,6 +24,8 @@ export interface EngineEventBridgeContext {
   showToast(message: string): void
   /** The person tapped a tile of the map with whatever tool is taken. */
   tileTapped(): void
+  /** What is done for a house that somebody marks and moves. */
+  readonly houses: Pick<HouseMoves, 'buildingsWanted' | 'held' | 'marked' | 'moved' | 'roomWanted' | 'stays'>
   /** Mirror engine-driven zoom (scroll-wheel, Ctrl+= etc.) into the OSD label. */
   setZoom(zoom: number): void
   /** The `12, 7`-style tile readout next to the zoom buttons. */
@@ -174,6 +177,15 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('piece-laid', (laid) => ctx.afterFrame(() => ctx.pieceLaid(laid)))
   engine.on('map-edge-dragged', ({ change }) => ctx.afterFrame(() => ctx.mapEdgeDragged(change)))
   engine.on('thing-not-erased', ({ placementId }) => ctx.afterFrame(() => ctx.thingNotErased(placementId)))
+  engine.on('house-marked', ({ isMarked }) => ctx.afterFrame(() => ctx.houses.marked(isMarked)))
+  engine.on('house-stays', () => ctx.afterFrame(() => ctx.houses.stays()))
+  engine.on('house-moved', (moved) => ctx.afterFrame(() => ctx.houses.moved(moved)))
+  engine.on('house-room-wanted', (wanted) => {
+    // Answered at once: the engine draws with the answer.
+    ctx.houses.roomWanted(wanted)
+    ctx.afterFrame(() => ctx.houses.held())
+  })
+  engine.on('sheet-buildings-wanted', (wanted) => ctx.houses.buildingsWanted(wanted))
   engine.on('friends-hero-tapped', (friend) => ctx.afterFrame(() => ctx.friendsHeroTapped(friend)))
   engine.on('hero-followed', ({ hero }) => ctx.afterFrame(() => ctx.heroFollowed(hero)))
   engine.on('placement-selected', ({ placementId, quiet }) => ctx.selectPlacement(placementId, quiet))

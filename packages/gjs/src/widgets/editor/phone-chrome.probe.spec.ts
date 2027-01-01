@@ -104,11 +104,13 @@ export default async () => {
     })
 
     await it('offers where a door leads in place of its copy, and every word still fits', async () => {
-      const verbs = (isDoor: boolean) => probe.probeSelectionRow(isDoor).actions.filter((action) => action !== '')
+      const verbs = (of: 'thing' | 'door' | 'house') =>
+        probe.probeSelectionRow(of).actions.filter((action) => action !== '')
       const [first, last] = [['win.delete-placement', 'win.edit-placement'], 'win.move-placement']
-      expect(verbs(false)).toStrictEqual([...first, 'win.copy-placement', last])
-      expect(verbs(true)).toStrictEqual([...first, 'win.door-target', last])
-      const door = probe.probeSelectionRow(true)
+      expect(verbs('thing')).toStrictEqual([...first, 'win.copy-placement', last])
+      expect(verbs('door')).toStrictEqual([...first, 'win.door-target', last])
+      expect(verbs('house')).toStrictEqual([last])
+      const door = probe.probeSelectionRow('door')
       expect([door.sheetAllocPx, ...door.cut]).toStrictEqual([door.floorPx, false, false, false, false])
     })
 

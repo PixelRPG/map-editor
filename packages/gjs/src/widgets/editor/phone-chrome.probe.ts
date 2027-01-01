@@ -737,8 +737,8 @@ export function probeEmptySelectedInSheet(): { page: number; room: number } {
   return { page, room }
 }
 
-/** The four verbs of a selected thing above the tools, at the floor, with the German words. */
-export function probeSelectionRow(isDoor = false): {
+/** What one can do with a chosen thing, above the tools, at the floor, with the German words; `of` a marked house there is less. */
+export function probeSelectionRow(of: 'thing' | 'door' | 'house' = 'thing'): {
   floorPx: number
   sheetAllocPx: number
   /** How high the row is as one sees it, and the tools below it. */
@@ -750,7 +750,8 @@ export function probeSelectionRow(isDoor = false): {
   actions: string[]
 } {
   const { editor, window, floorPx } = phoneEditor()
-  editor.setPlacementSelected('A name far too long for the bar', isDoor)
+  if (of === 'house') editor.setHouseMarked(true)
+  else editor.setPlacementSelected('A name far too long for the bar', of === 'door')
   const words: Record<string, string> = {
     Delete: 'Löschen',
     Edit: 'Bearbeiten',

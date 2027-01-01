@@ -604,6 +604,11 @@ export class Engine {
     this.session.pendingPlacementMove = placementId
   }
 
+  /** The next tap says where the marked house goes. */
+  armHouseMove(): void {
+    this.mapEvents?.emit(EngineEvent.HOUSE_MOVE_ARMED, {})
+  }
+
   /**
    * Draw the round of `placementId`: until `null` ends it, every tap on the
    * canvas is a stop and reaches no tool. The system emits
@@ -677,13 +682,13 @@ export class Engine {
     return target ? missedStopsOf(scene, scene.mapResource, target, placementId).size : 0
   }
 
-  /** Whether the mouse is moving a thing right now. */
+  /** Whether a thing or a house is being dragged right now. */
   isDraggingThing(): boolean {
     const scene = this.activeMapScene()
     return !!scene && SessionState.get(scene, DragIntentComponent)?.intent === 'move'
   }
 
-  /** Put a thing the mouse is moving back where it was; `false` when there is none. */
+  /** Put what is being dragged back where it was; `false` when there is none. */
   putThingBack(): boolean {
     if (!this.isDraggingThing()) return false
     this.mapEvents?.emit(EngineEvent.PLACEMENT_PUT_BACK_REQUESTED, {})

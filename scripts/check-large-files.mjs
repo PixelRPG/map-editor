@@ -22,8 +22,8 @@ const LARGE = 2000
 /** The store, the window and the view have a few lines of room for branches that are under way. */
 const LIMITS = {
   'apps/maker-gjs/src/services/project-store.ts': 2400,
-  'apps/maker-gjs/src/widgets/application-window.ts': 3610,
-  'apps/maker-gjs/src/widgets/scene-editor-view.ts': 2464,
+  'apps/maker-gjs/src/widgets/application-window.ts': 3598,
+  'apps/maker-gjs/src/widgets/scene-editor-view.ts': 2462,
   'packages/gjs/src/widgets/editor/event-action-list-editor.ts': 2151,
 }
 

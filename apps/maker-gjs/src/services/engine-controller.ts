@@ -185,6 +185,11 @@ export interface EngineControllerEvents {
   'thing-triggered': { placementId: string }
   'item-missing': EngineEventMap[EngineEvent.ITEM_MISSING]
   'edit-waits': EngineEventMap[EngineEvent.EDIT_WAITS]
+  'house-marked': EngineEventMap[EngineEvent.HOUSE_MARKED]
+  'house-moved': EngineEventMap[EngineEvent.HOUSE_MOVED]
+  'house-room-wanted': EngineEventMap[EngineEvent.HOUSE_ROOM_WANTED]
+  'house-stays': EngineEventMap[EngineEvent.HOUSE_STAYS]
+  'sheet-buildings-wanted': EngineEventMap[EngineEvent.SHEET_BUILDINGS_WANTED]
   'target-missing': EngineEventMap[EngineEvent.TARGET_MISSING]
   'words-missing': EngineEventMap[EngineEvent.WORDS_MISSING]
   'way-blocked': EngineEventMap[EngineEvent.WAY_BLOCKED]
@@ -232,6 +237,7 @@ export const ENGINE_HOOKS = [
   'undo',
   'tile-picked',
   'pieces',
+  'houses',
   'friends-heroes',
   'placement-selected',
   'selection',
@@ -503,6 +509,7 @@ export class EngineController {
     this._attachUndoHook()
     this._attachTilePickedHook()
     this._attachPiecesHook()
+    this._attachHousesHook()
     this._attachFriendsHeroesHook()
     this._attachPlacementSelectedHook()
     this._attachSelectionHook()
@@ -619,6 +626,21 @@ export class EngineController {
         engine.events.on(EngineEvent.LAYER_WANTED, (payload) => this._events.emit('layer-wanted', payload)),
         engine.events.on(EngineEvent.MAP_EDGE_DRAGGED, (payload) => this._events.emit('map-edge-dragged', payload)),
         engine.events.on(EngineEvent.THING_NOT_ERASED, (payload) => this._events.emit('thing-not-erased', payload)),
+      )
+      return true
+    })
+  }
+
+  private _attachHousesHook(): void {
+    this._attachOnce('houses', ({ events }) => {
+      this._hookSubs.push(
+        events.on(EngineEvent.HOUSE_MARKED, (payload) => this._events.emit('house-marked', payload)),
+        events.on(EngineEvent.HOUSE_MOVED, (payload) => this._events.emit('house-moved', payload)),
+        events.on(EngineEvent.HOUSE_ROOM_WANTED, (payload) => this._events.emit('house-room-wanted', payload)),
+        events.on(EngineEvent.HOUSE_STAYS, (payload) => this._events.emit('house-stays', payload)),
+        events.on(EngineEvent.SHEET_BUILDINGS_WANTED, (payload) =>
+          this._events.emit('sheet-buildings-wanted', payload),
+        ),
       )
       return true
     })

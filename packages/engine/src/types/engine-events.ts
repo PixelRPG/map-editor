@@ -7,7 +7,9 @@ import type { PixelRect, SideChange } from '../services/map-bounds.ts'
 import type { SaveFailure } from '../services/save-refusal.ts'
 import type { SaveHeader, SaveReplace, SaveSlotId } from '../services/save-store.ts'
 import type { Command, CommandDirection } from '../commands/types.ts'
+import type { NamedBuilding } from '../resource/sheet-building.ts'
 import type { TileStamp } from '../resource/tile-stamp.ts'
+import type { HouseWay } from '../services/move-house.ts'
 import type { Facing, LayerData, LayerPlane, MapMood, MapMusic, SlotId } from './data/index.ts'
 import type { ResolvedUiSkin } from '../services/ui-skin.ts'
 import type { EngineStatus } from './engine-status.ts'
@@ -57,6 +59,12 @@ export enum EngineEvent {
   FRIENDS_HERO_TAPPED = 'friends-hero-tapped',
   HERO_FOLLOWED = 'hero-followed',
   MAP_EDGE_DRAGGED = 'map-edge-dragged',
+  HOUSE_MARKED = 'house-marked',
+  HOUSE_MOVE_ARMED = 'house-move-armed',
+  HOUSE_ROOM_WANTED = 'house-room-wanted',
+  HOUSE_MOVED = 'house-moved',
+  HOUSE_STAYS = 'house-stays',
+  SHEET_BUILDINGS_WANTED = 'sheet-buildings-wanted',
   PLACEMENT_SELECTED = 'placement-selected',
   PLACEMENT_CONTEXT_REQUESTED = 'placement-context-requested',
   GROUND_CONTEXT_REQUESTED = 'ground-context-requested',
@@ -276,6 +284,24 @@ export interface EngineEventMap {
    * before it returns, and not at all where the step stays.
    */
   [EngineEvent.STEP_BACK_WANTED]: { command: Command; done: () => void }
+  /** A house or a tree of several tiles was marked with the select tool, or none is any more. */
+  [EngineEvent.HOUSE_MARKED]: { isMarked: boolean }
+  /** The next tap says where the marked house goes; see `Engine.armHouseMove`. */
+  [EngineEvent.HOUSE_MOVE_ARMED]: Record<string, never>
+  /**
+   * A house is held over another place. `gone` are the pictures that would make room for it, one tile of each. A host that knows their names
+   * calls `use` before it returns, with the same said longer and shorter: the first that fits is shown.
+   */
+  [EngineEvent.HOUSE_ROOM_WANTED]: { gone: readonly SpriteRef[]; use: (words: readonly string[]) => void }
+  /**
+   * Somebody moved a house on this map by hand, in `step`. What leads to it or looks at it, here and on other
+   * maps, is where it was: that is the host's, and goes with the step.
+   */
+  [EngineEvent.HOUSE_MOVED]: { step: Command; way: HouseWay }
+  /** A house cannot be moved: a part of it is on a layer that is locked or hidden. */
+  [EngineEvent.HOUSE_STAYS]: Record<string, never>
+  /** Which buildings are in a sheet, where the host knows of more than the sheet says itself. It calls `use` before it returns. */
+  [EngineEvent.SHEET_BUILDINGS_WANTED]: { spriteSetId: string; use: (buildings: readonly NamedBuilding[]) => void }
   /** The eraser went over a thing, which stays: it takes tiles. Once per stroke, for the first one it met. */
   [EngineEvent.THING_NOT_ERASED]: { placementId: string }
   /** Whoever builds in a run tapped on the hero of somebody at another device. No `name`: they have not said one. */
@@ -330,6 +356,8 @@ export interface EngineEventMap {
     spriteSetId: string
     spriteId: number
     screenPos: { x: number; y: number }
+    /** Whether it is of a house or a tree that can be moved, which is marked now. */
+    isHouse: boolean
   }
   /**
    * Emitted by `TileEditorSystem` when a thing dragged with the mouse was

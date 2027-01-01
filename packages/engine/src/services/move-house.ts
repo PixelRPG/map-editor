@@ -5,7 +5,7 @@
  */
 
 import { type ArrivalPlace, findArrivals } from '../format/arrivals.ts'
-import { type BuildingPlan, drawnSize, NO_TILE } from '../resource/building.ts'
+import { type BuildingPlan, drawnSize, NO_TILE, tilesOfBuilding } from '../resource/building.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { NamedBuilding } from '../resource/sheet-building.ts'
 import { type CellOfPiece, pieceOfSprite } from '../resource/sheet-piece.ts'
@@ -61,9 +61,12 @@ export interface HouseInHand {
   readonly things: readonly ObjectPlacement[]
 }
 
-/** Finds the buildings on a map as it is now, by what one can change. */
-export function buildingsOn({ map, buildingsOf }: Pick<HouseMap, 'map' | 'buildingsOf'>): BuildingFinder {
-  const locked = new Set(map.mapData.layers.flatMap(({ id, locked: isLocked }) => (isLocked ? [id] : [])))
+/** Finds the buildings on a map as it is now, by what one can change, or with `andLocked` by all that is seen. */
+export function buildingsOn(
+  { map, buildingsOf }: Pick<HouseMap, 'map' | 'buildingsOf'>,
+  { andLocked = false } = {},
+): BuildingFinder {
+  const locked = new Set(map.mapData.layers.flatMap(({ id, locked }) => (locked && !andLocked ? [id] : [])))
   return new BuildingFinder({
     picturesAt: (x, y) => [...picturesAt(map, x, y)].filter(({ layerId }) => !locked.has(layerId)),
     buildingsOf,
@@ -71,13 +74,33 @@ export function buildingsOn({ map, buildingsOf }: Pick<HouseMap, 'map' | 'buildi
 }
 
 /** The house at a tile. Of what stands on each other the topmost counts: a tree before a house is a tree. */
-export function houseAt(on: HouseMap, { x, y }: TilePoint): HouseOnMap | null {
-  const finder = buildingsOn(on)
+export function houseAt(
+  on: Pick<HouseMap, 'map' | 'buildingsOf'>,
+  { x, y }: TilePoint,
+  look: { readonly andLocked?: boolean } = {},
+): HouseOnMap | null {
+  const finder = buildingsOn(on, look)
   const building = finder.at(x, y)
   const [top] = finder.cellsAt(x, y)
   const picture = top && !building?.cells.includes(top) ? pictureAt(on.map, finder, top) : null
   if (picture) return picture
   return building && { ...building, above: building.plan.above ?? 0 }
+}
+
+/**
+ * Whether a layer that is locked or hidden has tiles like those of the house where it stands: a roof, or
+ * the trunk of a tree. They would stay behind.
+ */
+export function isPartlyClosed(map: MapResource, { area, plan, cells }: HouseOnMap): boolean {
+  const closed = map.mapData.layers.filter((layer) => layer.locked || !isLayerDataVisible(layer))
+  const own = new Set(plan && tilesOfBuilding(plan))
+  const [first] = cells
+  const piece = first && !plan && partOf(map, first)?.piece
+  const isLike = ({ spriteSetId, spriteId }: TileSprite) =>
+    spriteSetId === first?.spriteSetId &&
+    (own.has(spriteId) ||
+      (!!piece && pieceOfSprite(map.getSpriteSetResource(spriteSetId)?.data, spriteId)?.piece === piece))
+  return closed.some(({ id }) => tilesOf(area).some((tile) => stackOn(map, id, tile).some(isLike)))
 }
 
 /** The whole picture `cell` is a part of, with the tiles of it that lie there. */
@@ -104,8 +127,9 @@ const partOf = (map: MapResource, { spriteSetId, spriteId }: TileSprite): CellOf
  * Takes a house off its map, with what was painted on it and put into it: a shelf on its wall, its
  * door, a table and whoever sits there. What only reaches over it stays, as the top of a tree before
  * it. The ground closes behind it; the things are still in the data, for they go with a command of their own.
+ * `strangers` are the ids of those that stood there before the house came, and stay.
  */
-export function takeHouse(on: HouseMap, house: HouseOnMap): HouseInHand {
+export function takeHouse(on: HouseMap, house: HouseOnMap, strangers: ReadonlySet<string> = new Set()): HouseInHand {
   const { map } = on
   const { area, plan, spriteSetId } = house
   const cells = [...new Set([...house.cells, ...paintedOn(on, house)])]
@@ -117,7 +141,7 @@ export function takeHouse(on: HouseMap, house: HouseOnMap): HouseInHand {
     return { layerId, plane, level: Math.max(0, level) }
   }
   const own = Map.groupBy(cells, ({ layerId }) => layerId)
-  const things = thingsIn(map, house)
+  const things = thingsOfHouse(map, house).filter(({ id }) => !strangers.has(id))
   const piece = {
     mapId: map.mapData.id,
     layers: layers.flatMap(({ id }) => {
@@ -144,6 +168,22 @@ export function takeHouse(on: HouseMap, house: HouseOnMap): HouseInHand {
   const { columns, rows } = area
   const stamp = { columns, rows, spriteIds: tilesOf(area).map(() => 0), piece }
   return { stamp: plan ? { ...stamp, building: { plan, spriteSetId } } : stamp, things }
+}
+
+/**
+ * The tile of its door, counted from its top left one: a drawing says where it is, and a house that is one
+ * picture has whatever thing leads away from its lowest row.
+ */
+export function doorwayOf(
+  { plan, area }: Pick<HouseOnMap, 'area' | 'plan'>,
+  things: readonly ObjectPlacement[],
+  library: readonly EntityDefinition[],
+): TilePoint | undefined {
+  if (plan) return drawnSize(plan, area).door
+  const ways = findArrivals({ entityLibrary: [...library] }, [{ id: '', objectPlacements: [...things] }])
+  const doors = new Set(ways.map(({ from }) => from?.placementId))
+  const door = things.find(({ id, tileY }) => tileY === area.y + area.rows - 1 && doors.has(id))
+  return door && { x: door.tileX - area.x, y: area.rows - 1 }
 }
 
 /** Which way a house went. */
@@ -317,7 +357,10 @@ function drawnIn({ plan, area }: HouseOnMap): (tile: TilePoint) => boolean {
 }
 
 /** Who and what stands in the house, or hangs on its roof. What is on a locked layer stays. */
-function thingsIn({ mapData }: MapResource, { area, above }: HouseOnMap): ObjectPlacement[] {
+export function thingsOfHouse(
+  { mapData }: MapResource,
+  { area, above }: Pick<HouseOnMap, 'area' | 'above'>,
+): ObjectPlacement[] {
   const layers = new Map(mapData.layers.map((layer) => [layer.id, layer]))
   return (mapData.objectPlacements ?? []).filter(({ tileX, tileY, layerId }) => {
     const [column, row, layer] = [tileX - area.x, tileY - area.y, layers.get(layerId)]

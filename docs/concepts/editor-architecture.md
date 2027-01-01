@@ -111,6 +111,16 @@ When a house is moved (`services/move-house.ts`), its tiles and the things on it
 - **An area** goes along if it touches the house and no tile of it is more than one tile from it. So one around the bakery with the tile before its door goes, and one over the whole square stays. It goes as a whole or not at all. At the new place it counts before the area that is there, as if it was painted, and the edge of the map cuts it. On another map it gets another id where that one is taken. `zoneSteps` makes the commands of it.
 - **Where the camera looks**: a tile of the house, its roof too, for a scene that shows the roof means the house. The step does not name its map, it is the one its list runs on (`listPlaces` in `format/looks.ts`). So the look goes along only where the list runs on this map alone: of a thing there, of one of the library that stands nowhere else, of a routine only such things call. An item is used anywhere. What is not certain stays.
 
+### Moving a house by hand
+
+With the Select tool, a house or a picture of several tiles like a tree is **marked first and then dragged** (`HouseDrag` in `systems/house-drag.ts`), the same for mouse, finger and keys. A drag on one that is not marked moves the view, as everywhere. Where a thing stands on the house the first tap is for the thing, and a second one on the same place is for the house. "Move" is in the menu of a right click or a long press, and on a phone above the tools; then the next tap says where the tapped tile goes, and the view may be moved in between.
+
+- **While it is held** it is off the map, so its old place is empty with a dashed line, and it is seen through at the new one (`services/house-marks.ts`). `lookAtPlace` (`services/house-place.ts`) says what it would do there, by the rules by which it is then laid: red lines on what goes, with the names of it above the frame (`HOUSE_ROOM_WANTED`, the host knows the words), a red box on signs and other things that would be in its walls and stay, and an arrow where one comes out, red where nobody can. It stops at the edge of the map.
+- **Nobody hears of it before it stands.** The house is taken out of its `StrokeSession` and laid by `layHouse`; the tiles are one command, and the things, the area and whoever steps aside are parts of it (`partOf`), so one Undo takes all of it back. A friend sees only the pointer until then. It follows the rules of [a stroke](#a-stroke-in-progress), with one difference: it never becomes a step before somebody lets go. Saving and an edit by the assistant find it where it stood, and the next move of the pointer takes it up again; an edit of a friend goes in below it, and where that changed the house itself, the drag is over and the mark goes.
+- **What leads to it or looks at it, on every map**, is the project's and not the map's. The host hears `HOUSE_MOVED` and lets it follow (`services/house-followers.ts` in the maker): on the open map as parts of the step, everywhere else through the project store, back with Undo and there again with Redo (`MadeWithSteps`). What somebody else changed since stays. Where all lists of a game are, and where they run, is in `services/list-owners.ts`; the `move` of the assistant walks over the same ones.
+- **What it was put down on is not its own.** While it stays marked, moving it on leaves that there. Whoever marks it later means all that is in it.
+- **One with a part on a locked layer** can be marked and says why it stays. While its roof is hidden it is no house to a tap. In a run with friends a house with an area of its own waits as a whole, for an area [cannot change there](runtime-modes.md).
+
 ### Furnished rooms, and what all of them share
 
 A furnished room is a piece of a map in one size (`apps/maker-gjs/src/services/ready-made.ts`). For the rooms and the buildings of any size:
@@ -212,7 +222,7 @@ Somebody without a mouse or a finger builds the map with a **tile cursor**.
 | Tab, Shift+Tab | into the map and out again, to Play and the side pages or to the header |
 | arrows | the cursor goes one tile; the view goes along, no further than it has to |
 | Enter, Space | a tap with the tool in the hand; held down it is still one |
-| Shift + arrows | the mouse button held down until Shift is let go: a line with Paint and Erase, a frame with Pick, a thing taken along with Select; with the other tools the cursor only moves |
+| Shift + arrows | the mouse button held down until Shift is let go: a line with Paint and Erase, a frame with Pick, a thing or a marked house taken along with Select; with the other tools the cursor only moves |
 | Menu, Shift+F10 | the menu of the thing below the cursor, or of the ground there, as a right click opens it |
 
 - **One path for both.** `KeyCursor` (`systems/key-cursor.ts`) names tiles, a pointer names places on the screen; `TileEditorSystem` turns both into a `TileHit`, and from there on everything is the same: guards, commands, one undo step for one line, what friends see. It goes by tiles because a place behind the chrome is still a place.

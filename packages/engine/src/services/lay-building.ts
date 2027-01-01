@@ -107,10 +107,16 @@ export function layBuilding(request: LayBuildingRequest, execute: Execute): Comm
 }
 
 /** The tiles that show a part of the building, its ridge too, but not the floor somebody can stand on inside. */
-function tilesUnder({ stamp, origin }: BuildingOnMap): TilePoint[] {
+export function tilesCovered({ stamp, origin }: BuildingOnMap): TilePoint[] {
   // Inside, a tile with the floor and nothing on it has one picture.
   const least = stamp.building?.plan.inside ? 1 : 0
   return cellsUnder(stamp, origin).filter((_, i) => stamp.piece.layers.some(({ cells }) => cells[i].length > least))
+}
+
+/** The tile before the door of a building, or in a room the one inside it: where one comes out. */
+export function beforeDoor({ stamp, origin }: BuildingOnMap): TilePoint | null {
+  const { doorway, building } = stamp
+  return doorway ? { x: origin.x + doorway.x, y: origin.y + doorway.y + (building?.plan.inside ? -1 : 1) } : null
 }
 
 /**
@@ -118,21 +124,20 @@ function tilesUnder({ stamp, origin }: BuildingOnMap): TilePoint[] {
  * start to the one before its door, in a room to the one inside it, and everybody else to the nearest
  * free one, but not before the door, where they would be in the way. Inside a wall nobody gets out, and
  * behind the ridge nobody sees them. A locked layer keeps whoever is on it, and the stops of a round stay.
+ * `own` are the ids of the things that came with it, and stay in it.
  */
 export function whoStepsAside(
   map: MapResource,
   library: readonly EntityDefinition[],
   building: BuildingOnMap,
+  own: ReadonlySet<string> = new Set(),
 ): { readonly placement: ObjectPlacement; readonly to: TilePoint; readonly isStart: boolean }[] {
-  const { stamp, origin } = building
-  const { doorway } = stamp
-  const step = stamp.building?.plan.inside ? -1 : 1
-  const before = doorway && { x: origin.x + doorway.x, y: origin.y + doorway.y + step }
-  const tiles = tilesUnder(building)
+  const before = beforeDoor(building)
+  const tiles = tilesCovered(building)
   const under = new Set(tiles.map(({ x, y }) => tileKey(x, y)))
   const locked = new Set(map.mapData.layers.flatMap(({ id, locked }) => (locked ? [id] : [])))
-  const isUnder = ({ tileX, tileY, layerId }: ObjectPlacement) =>
-    under.has(tileKey(tileX, tileY)) && !locked.has(layerId)
+  const isUnder = ({ id, tileX, tileY, layerId }: ObjectPlacement) =>
+    under.has(tileKey(tileX, tileY)) && !locked.has(layerId) && !own.has(id)
   const all = (map.mapData.objectPlacements ?? []).flatMap((placement) => {
     const thing = resolvePlacementDefinition(placement, library)
     const isStart = !!thing && getComponentData(thing, 'spawn-point') !== undefined

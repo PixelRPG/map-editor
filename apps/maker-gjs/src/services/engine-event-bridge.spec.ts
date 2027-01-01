@@ -19,6 +19,14 @@ function wire() {
   wireEngineEvents(engine, {
     showToast: noop,
     tileTapped: () => toasts.push('tapped'),
+    houses: {
+      marked: (isMarked) => toasts.push(`house:${isMarked}`),
+      held: () => toasts.push('house held'),
+      stays: () => toasts.push('house stays'),
+      moved: ({ way }) => toasts.push(`house to:${way.to.x}`),
+      roomWanted: ({ use }) => use(['room']),
+      buildingsWanted: ({ use }) => use([]),
+    },
     setZoom: noop,
     setCursorTile: noop,
     setHistoryEnabled: noop,
@@ -99,6 +107,19 @@ export default async () => {
       expect(b.toasts).toStrictEqual(['sheets:m:town'])
       b.endFrame()
       expect(b.toasts).toStrictEqual(['sheets:m:town', 'piece:2', 'laid:true'])
+    })
+
+    await it('answers the engine at once what a held house asks, and does the rest after the frame', async () => {
+      const b = wire()
+      const answers: unknown[] = []
+      const use = (answer: unknown) => answers.push(answer)
+      b.fire('house-marked', { isMarked: true })
+      b.fire('house-moved', { way: { to: { x: 4 } } })
+      b.fire('house-room-wanted', { gone: [], use })
+      b.fire('sheet-buildings-wanted', { spriteSetId: 's', use })
+      expect([answers, b.toasts]).toStrictEqual([[['room'], []], []])
+      b.endFrame()
+      expect(b.toasts).toStrictEqual(['house:true', 'house to:4', 'house held'])
     })
 
     await it('names the layer a tree needs before it is laid', async () => {

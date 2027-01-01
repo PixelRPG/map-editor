@@ -14,12 +14,13 @@ export function openGroundMenu(
   store: Pick<ProjectStore, 'resource'>,
   view: Pick<SceneEditorView, 'showGroundMenu'>,
   carried: Pick<CarriedThings, 'offersFor'>,
-  { layerId, coords, spriteSetId, spriteId, screenPos }: AskedGround,
+  { layerId, coords, spriteSetId, spriteId, screenPos, isHouse }: AskedGround,
 ): void {
   const { data, path } = store.resource?.spriteSets.get(spriteSetId) ?? {}
   if (!data || !path) return
   const menu = new Gio.Menu()
   const picture = { spriteSetId, spriteId }
+  if (isHouse) menu.append(_('Move'), 'win.move-placement')
   const offer = (words: string, action: string, target: GLib.Variant) => {
     const entry = Gio.MenuItem.new(words, null)
     entry.set_action_and_target_value(action, target)

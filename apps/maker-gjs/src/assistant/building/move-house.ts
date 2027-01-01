@@ -1,10 +1,9 @@
 import {
   blockedTiles,
   boundsOf,
-  drawnSize,
-  type EntityDefinition,
-  freeArrival,
+  doorwayOf,
   houseAt,
+  type HouseWay,
   type HouseOnMap,
   isClosedFor,
   layHouse,
@@ -12,21 +11,19 @@ import {
   pieceOfSprite,
   type PieceArea,
   resolvePlacementDefinition,
-  resolveText,
   takeHouse,
   tileKey,
-  type ListPlace,
   type ListPlaces,
   listPlaces,
   type LookedAtHouse,
   looksWithHouse,
   withLooks,
   withZonesMoved,
-  waysWith,
   withArrivals,
 } from '@pixelrpg/engine'
 import { groundNameAt, namesInPiece } from '@pixelrpg/engine/stage'
 
+import { type ListOwner, listOwners, waysToHouse } from '../../services/list-owners.ts'
 import type { Asked } from '../asked.ts'
 import { boxWords } from '../place-words.ts'
 import { putAreas } from './areas.ts'
@@ -94,7 +91,7 @@ export function moveHouse(asked: Asked, work: Work): () => void {
     `${name} ${boxWords(boxOf(area))} stands ${where}at ${said} now${along.length > 0 ? `, with ${along.join(', ')}` : ''}.${nearest}`,
   )
   // Asked before its own things are there, for a start in a room came with it.
-  const doorway = house.plan && drawnSize(house.plan, area).door
+  const doorway = doorwayOf(house, hand.things, library)
   const stamp = { ...hand.stamp, ...(doorway ? { doorway } : {}) }
   stepAside({ name, stamp, origin: { x, y } }, { map: to.map, painted, work })
   if (laid.things.length > 0) {
@@ -114,7 +111,7 @@ export function moveHouse(asked: Asked, work: Work): () => void {
 
   const way = { mapId: from.map.id, from: house, to: { mapId: to.map.id, x, y }, things: hand.things }
   // By then the doors of the call lead somewhere.
-  return () => leadThere(waysWith(way, library), to.map, work)
+  return () => leadThere(way, work)
 }
 
 /** One that the same call built is told where it is in the end. */
@@ -127,45 +124,25 @@ function followBuilt(built: Built[], old: HouseMoved['from'], now: HouseMoved['f
 }
 
 /** Leads all ways that went to the house to where it is now, and says which. */
-function leadThere(wayOf: ReturnType<typeof waysWith>, map: MapData, { names, ground }: Work): void {
-  const { draft } = names
-  const { data, maps, notes } = draft
-  const library = data.entityLibrary ?? []
-  const painted = ground.get(map.id)
-  const led = <T>(one: T, onMaps: readonly string[], who: string): T => {
+function leadThere(way: HouseWay, { names, ground }: Work): void {
+  const { data, maps, notes } = names.draft
+  const leads = waysToHouse(way, data.entityLibrary ?? [], ground.get(way.to.mapId))
+  for (const owner of listOwners(data, maps, listPlaces(data, maps))) {
     const told = new Set<string>()
-    const now = withArrivals(one, (at) => {
-      const to = wayOf(onMaps)(at)
-      if (!to) return null
-      // Inside all is as it was; before the door something else may stand.
-      const free =
-        painted && !to.isInside
-          ? freeArrival(painted, library, { x: to.tileX, y: to.tileY })
-          : { x: to.tileX, y: to.tileY }
-      told.add(`${map.id} ${free.x},${free.y}`)
-      return { mapId: to.mapId, tileX: free.x, tileY: free.y }
+    const now = withArrivals(owner.record, (at) => {
+      const to = leads(owner.onMaps)(at)
+      if (to) told.add(`${to.mapId} ${to.tileX},${to.tileY}`)
+      return to
     })
-    if (told.size > 0) notes.push(`${who} leads to ${[...told].join(' and ')} now.`)
-    return now
+    if (told.size === 0) continue
+    put(now, owner, names.draft)
+    notes.push(`"${owner.name}"${whereIs(owner)} leads to ${[...told].join(' and ')} now.`)
   }
-  const called = (thing: EntityDefinition | null | undefined) => `"${thing?.name ?? ''}"`
-  data.entityLibrary = data.entityLibrary?.map((entity) => {
-    const on = maps.flatMap(({ id, objectPlacements = [] }) =>
-      objectPlacements.some(({ defId }) => defId === entity.id) ? [id] : [],
-    )
-    return led(entity, on, `${called(entity)}${on.length > 0 ? ` on ${on.join(', ')}` : ''}`)
-  })
-  data.items = data.items?.map((item) => led(item, [], `"${item.name}"`))
-  data.routines = data.routines?.map((routine) => led(routine, [], `"${routine.name}"`))
-  for (const one of maps) {
-    one.objectPlacements = one.objectPlacements?.map((thing) =>
-      led(
-        thing,
-        [one.id],
-        `${called(resolvePlacementDefinition(thing, library))} at ${one.id} ${thing.tileX},${thing.tileY}`,
-      ),
-    )
-  }
+}
+
+function whereIs(owner: ListOwner): string {
+  if (owner.kind === 'placement') return ` at ${owner.mapId} ${owner.record.tileX},${owner.record.tileY}`
+  return owner.onMaps.length > 0 ? ` on ${owner.onMaps.join(', ')}` : ''
 }
 
 /** Lets the camera of every scene that showed the house look at it where it is now, and says where that is not certain. */
@@ -173,32 +150,44 @@ function lookThere(house: LookedAtHouse, places: ListPlaces, { names }: Work): v
   const { data, maps, notes } = names.draft
   const way = looksWithHouse(house)
   const gone = new Set(house.things.map(({ id }) => id))
-  const led = <T>(one: T, name: string | undefined, runsAt: readonly ListPlace[] | null): T => {
-    const { isCertain, moved } = way(runsAt)
+  for (const owner of listOwners(data, maps, places)) {
+    const isGone = owner.kind === 'placement' && gone.has(owner.record.id)
+    const { isCertain, moved } = way(isGone ? [{ mapId: house.mapId, placementId: owner.record.id }] : owner.runsAt)
     const seen = new Set<string>()
-    const now = withLooks(one, (at) => {
+    const now = withLooks(owner.record, (at) => {
       const to = moved(at)
       const { tileX, tileY } = (isCertain && to) || at
       if (to) seen.add(`${tileX},${tileY}`)
       return isCertain ? to : null
     })
+    if (seen.size === 0) continue
     const tiles = [...seen].join(' and ')
-    if (seen.size > 0 && isCertain) notes.push(`The camera of "${name}" looks at ${tiles} now.`)
-    else if (seen.size > 0) {
+    if (isCertain) {
+      put(now, owner, names.draft)
+      notes.push(`The camera of "${owner.name}" looks at ${tiles} now.`)
+    } else {
       notes.push(
-        `The camera of "${name}" still looks at ${tiles}, for that scene may run on another map than the house.`,
+        `The camera of "${owner.name}" still looks at ${tiles}, for that scene may run on another map than the house.`,
       )
     }
-    return now
   }
-  data.entityLibrary = data.entityLibrary?.map((entity) => led(entity, entity.name, places.ofEntity(entity.id)))
-  data.items = data.items?.map((item) => led(item, resolveText(item.name, 'en', 'en'), null))
-  data.routines = data.routines?.map((routine) => led(routine, routine.name, places.ofRoutine(routine.id)))
-  for (const map of maps) {
-    map.objectPlacements = map.objectPlacements?.map((thing) => {
-      const name = resolvePlacementDefinition(thing, data.entityLibrary ?? [])?.name
-      return led(thing, name, [{ mapId: gone.has(thing.id) ? house.mapId : map.id, placementId: thing.id }])
-    })
+}
+
+/** Puts a record into the draft in the place of `owner`'s. */
+function put(
+  now: ListOwner['record'],
+  { kind, record: { id }, ...owner }: ListOwner,
+  { data, maps }: Work['names']['draft'],
+): void {
+  const into = <T extends { id: string }>(list: readonly T[] | undefined) =>
+    list?.map((one) => (one.id === id ? (now as unknown as T) : one))
+  if (kind === 'entity') data.entityLibrary = into(data.entityLibrary)
+  else if (kind === 'item') data.items = into(data.items)
+  else if (kind === 'routine') data.routines = into(data.routines)
+  else {
+    for (const map of maps) {
+      if ('mapId' in owner && map.id === owner.mapId) map.objectPlacements = into(map.objectPlacements)
+    }
   }
 }
 
