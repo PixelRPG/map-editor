@@ -14,15 +14,13 @@ import { TARGET_PX } from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import {
   cellOfSprite,
-  cellsFound,
-  isCalledJust,
-  meantOf,
   type Picture,
   type PictureSetData,
   shownSpriteId,
   spriteIdAtCell,
-  type Typed,
 } from './picture-picker.model.ts'
+import { type OwnPictureButton, PickerRows } from './picture-picker-rows.ts'
+import { PictureSearch } from './picture-search.model.ts'
 import { picturesToLookFor, searchWords } from './picture-words.ts'
 import { nothingFound, searchField } from './searchable-choices.ts'
 import { FoundSteps } from './found-steps.ts'
@@ -33,13 +31,8 @@ import { fillPlaceholders } from '../../utils/placeholders.ts'
 
 const DIALOG_WIDTH = 720
 const DIALOG_HEIGHT = 640
-/** A phone on its side, or the keyboard on its screen. In px: what stands above the pictures is as high with any letters. */
-const LOW = 'max-height: 479px'
 /** A dialog with breakpoints has to say how small it gets. */
 const LEAST = { widthRequest: 300, heightRequest: 150 }
-/** Low, and wide enough for words in the header and for the set beside the search. */
-const LOW_AND_WIDE = `${LOW} and min-width: 480px`
-
 /** What the name of a set asks for, in characters; it gets more where there is room. */
 const SET_CHARS = 14
 
@@ -76,36 +69,28 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     new Adw.Dialog({ title: _('Picture'), contentWidth: DIALOG_WIDTH, contentHeight: DIALOG_HEIGHT, ...LEAST }),
   )
   const view = new Adw.ToolbarView()
-  const header = new Adw.HeaderBar()
-  view.add_top_bar(header)
   dialog.set_child(view)
 
   if (options.sets.length === 0) {
+    view.add_top_bar(new Adw.HeaderBar())
     view.set_content(noPictures(dialog, options))
     dialog.present(parent)
     return
   }
 
-  const now = options.sets.findIndex(({ value }) => value === options.current.setId)
-  const drawOn = drawOnButton(sheets[now] ?? null, options, (picture) => {
-    // Back from the page one is where the picture is wanted.
-    dialog.close()
-    const place = { isStored: true, onCopied: options.onPick }
-    options.drawOnPicture?.open(parent, picture, { place, onClosed: () => {} })
-  })
-  const own = ownPictureButtons(dialog, options)
-  // One below the other where large letters leave no room for both.
-  const ownRow = new Adw.WrapBox({
-    childSpacing: 6,
-    lineSpacing: 6,
-    justify: Adw.JustifyMode.FILL,
-    justifyLastLine: true,
-    marginStart: 12,
-    marginEnd: 12,
-    marginBottom: 6,
-  })
-  for (const { button } of own) ownRow.append(button)
-  view.add_top_bar(ownRow)
+  /** The sets as the search reads them. */
+  const searched = sheets.map((s) => s && (options.searched?.(s) ?? s.data))
+  const search = new PictureSearch(
+    options.sets.map(({ value, label }, at) => {
+      const data = searched[at]
+      return data ? { id: value, label, data } : null
+    }),
+    searchWords,
+  )
+  const field = search.tags.size > 0 ? searchField(() => dialog.close()) : null
+  field?.set_key_capture_widget(dialog)
+  const typed = () => field?.get_text().trim() ?? ''
+  const steps = new FoundSteps()
 
   const chooser = new Gtk.DropDown({
     model: Gtk.StringList.new(options.sets.map((s) => s.label)),
@@ -114,11 +99,31 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   })
   chooser.update_property([Gtk.AccessibleProperty.LABEL], [_('Set of pictures')])
   shortenChosen(chooser)
+  const start = { own: options.current.setId, isFor: options.isFor, last: lastSet }
+  chooser.set_selected(
+    startSetOf(
+      options.sets.map(({ value }, i) => ({ id: value, data: searched[i] ?? null })),
+      start,
+    ),
+  )
+  const active = () => sheets[chooser.get_selected()] ?? null
+  const activeSet = () => options.sets[chooser.get_selected()]
+
   const ofSet = new Gtk.Box({ spacing: 6 })
   ofSet.append(chooser)
+  const now = options.sets.findIndex(({ value }) => value === options.current.setId)
+  const drawOn = drawOnButton(sheets[now] ?? null, options, (picture) => {
+    // Back from the page one is where the picture is wanted.
+    dialog.close()
+    const place = { isStored: true, onCopied: options.onPick }
+    options.drawOnPicture?.open(parent, picture, { place, onClosed: () => {} })
+  })
   if (drawOn) ofSet.append(drawOn)
-  const setRow = new Adw.Bin({ child: ofSet, marginStart: 12, marginEnd: 12, marginBottom: 6 })
-  view.add_top_bar(setRow)
+  const rows = new PickerRows(view, {
+    own: ownPictureButtons(dialog, options),
+    ofSet,
+    search: field ? [field, steps.label] : [],
+  })
 
   const sheet = new TileSheet({ pickOne: true })
   // A function made here holds everything in here, and the sheet with it.
@@ -135,10 +140,11 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   const stack = new Gtk.Stack({ vhomogeneous: false })
   stack.add_named(scroller, 'sheet')
   stack.add_named(empty, 'empty')
+  if (field) stack.add_named(nothingFound(picturesToLookFor(search.tags)), 'nothing')
   view.set_content(stack)
 
   const take = (spriteId: number) => {
-    const [loaded, set] = [active(), options.sets[chooser.get_selected()]]
+    const [loaded, set] = [active(), activeSet()]
     if (!loaded || !set) return
     lastSet = set.value
     dialog.close()
@@ -152,40 +158,35 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     hscrollbarPolicy: Gtk.PolicyType.EXTERNAL,
     visible: false,
   })
-
-  let isLow = false
+  view.add_top_bar(carriedRow)
   const showCarried = () => {
     discardChildren(carried)
     const [loaded, data] = [active(), searched[chooser.get_selected()]]
     const things = options.isCarried && loaded && data ? carriedSprites(data) : []
     if (loaded) for (const sprite of things) carried.append(carriedButton(sprite, loaded, take))
-    carriedRow.set_visible(things.length > 0 && !isLow)
+    // What one can carry is among the pictures as well, so a low window does without the row.
+    carriedRow.set_visible(things.length > 0 && !rows.isLow)
+  }
+  rows.follow(dialog, showCarried)
+
+  /** Show on the open set what was searched for, from its first picture on. */
+  const mark = () => {
+    if (stack.get_visible_child_name() === 'empty') return
+    if (!typed()) {
+      stack.set_visible_child_name('sheet')
+      sheet.setFound(null)
+      steps.set(null)
+      return
+    }
+    const found = search.foundIn(chooser.get_selected(), typed())
+    steps.set([...found].sort((a, b) => a - b))
+    stack.set_visible_child_name(found.size > 0 ? 'sheet' : 'nothing')
+    if (found.size === 0) return
+    sheet.setFound(found)
+    scrollTo(scroller, sheet, steps.first ?? 0)
   }
 
-  const active = () => sheets[chooser.get_selected()] ?? null
-
-  const rectOf = (cell: number) => (sheet.grid ? sheet.rectOfSpan(spanOfIndex(sheet.grid, cell)) : null)
-
-  const describe = (cell: number) => {
-    const grid = sheet.grid
-    if (!grid) return ''
-    return fillPlaceholders(
-      // Translators: what a screen reader says for one picture: %1$s is the set, %2$s of %3$s the row, %4$s of %5$s the column.
-      _('%1$s, row %2$s of %3$s, column %4$s of %5$s'),
-      options.sets[chooser.get_selected()]?.label ?? '',
-      Math.floor(cell / grid.columns) + 1,
-      grid.rows,
-      (cell % grid.columns) + 1,
-      grid.columns,
-    )
-  }
-
-  /** The set the person was in: a search goes away from it, but half a word must not take them elsewhere for good. */
-  let home = 0
-
-  /** The cell of the picture the thing has now, where the shown set is its own. */
-  let chosen: number | null = null
-  /** The cell to begin with: that one, or where the things to carry are. */
+  /** The cell to begin with: that of the picture the thing has now, or where the things to carry are. */
   let inView: number | null = null
 
   const show = () => {
@@ -202,9 +203,9 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     sheet.setSheet(texture, grid)
     // A thing with a see-through picture is not to be seen in the game.
     sheet.setPickable((cell) => cells.has(cell))
-    sheet.update_property([Gtk.AccessibleProperty.LABEL], [options.sets[chooser.get_selected()]?.label ?? ''])
-    const own = options.sets[chooser.get_selected()]?.value === options.current.setId
-    chosen = own ? cellOfSprite(loaded.data, shownSpriteId(options.current.data, loaded.data)) : null
+    sheet.update_property([Gtk.AccessibleProperty.LABEL], [activeSet()?.label ?? ''])
+    const isOwn = activeSet()?.value === options.current.setId
+    const chosen = isOwn ? cellOfSprite(loaded.data, shownSpriteId(options.current.data, loaded.data)) : null
     inView =
       chosen ?? (options.isFor === 'thing' ? carriedCellOf(searched[chooser.get_selected()] ?? loaded.data) : null)
     if (chosen !== null) sheet.selectTile(chosen)
@@ -213,140 +214,31 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     showCarried()
     mark()
   }
+  show()
 
-  /** The sets as the search reads them. */
-  const searched = sheets.map((s) => s && (options.searched?.(s) ?? s.data))
-  const tags = new Set(searched.flatMap((s) => s?.sprites.flatMap((sprite) => sprite.tags ?? []) ?? []))
-  const search = tags.size > 0 ? searchField(() => dialog.close()) : null
-  const steps = new FoundSteps()
-
-  /** The found cells of set `at`. */
-  const foundIn = (at: number): Set<number> => {
-    const typed = asked()
-    const one = searchedSheet(at)
-    return one && typed ? cellsFound(one, typed, searchWords) : new Set()
-  }
-  const searchedSheet = (at: number) => {
-    const { label, value } = options.sets[at]
-    const data = searched[at]
-    return data ? { id: value, label, data } : null
-  }
-  /** What is in the field, or what was meant by it where no set has that. */
-  const asked = (): Typed => {
-    const typed = search?.get_text().trim() ?? ''
-    if (typed === lastAsked.typed) return lastAsked.meant
-    const all = [...sheets.keys()].flatMap((at) => searchedSheet(at) ?? [])
-    const isThere = !typed || all.some((one) => cellsFound(one, typed, searchWords).size > 0)
-    lastAsked = { typed, meant: isThere ? typed : (meantOf(typed, all, [], searchWords) ?? typed) }
-    return lastAsked.meant
-  }
-  let lastAsked: { typed: string; meant: Typed } = { typed: '', meant: '' }
-
-  /** Show on the open set what was searched for, from its first picture on. */
-  const mark = () => {
-    if (stack.get_visible_child_name() === 'empty') return
-    if (!search?.get_text().trim()) {
-      stack.set_visible_child_name('sheet')
-      sheet.setFound(null)
-      steps.set(null)
-      return
-    }
-    const found = foundIn(chooser.get_selected())
-    steps.set([...found].sort((a, b) => a - b))
-    stack.set_visible_child_name(found.size > 0 ? 'sheet' : 'nothing')
-    if (found.size === 0) return
-    sheet.setFound(found)
-    goTo(steps.first ?? 0)
-  }
-
-  const goTo = (cell: number) => {
-    const rect = rectOf(cell)
-    if (!rect) return
-    for (const [way, from, size] of [
-      [scroller.get_hadjustment(), rect.x, rect.width],
-      [scroller.get_vadjustment(), rect.y, rect.height],
-    ] as const) {
-      // With some of what is around it, where there is room for that.
-      way.set_value(from - Math.min(TARGET_PX, Math.max(0, (way.get_page_size() - size) / 2)))
-    }
-  }
-
-  const searchRow = new Gtk.Box({ spacing: 12, marginStart: 12, marginEnd: 12, marginBottom: 6 })
-  if (search) {
-    stack.add_named(nothingFound(picturesToLookFor(tags)), 'nothing')
-    search.set_key_capture_widget(dialog)
-    signalsOf(search).connect(search, 'search-changed', () => {
-      const hits = [home, ...sheets.keys()].filter((set) => foundIn(set).size > 0)
-      const typed = asked()
-      const isJust = (set: number) => {
-        const data = searched[set]
-        return !!data && isCalledJust(data, typed, searchWords)
-      }
-      const at = hits.find(isJust) ?? hits[0] ?? home
+  /** The set the person was in: a search goes away from it, but half a word must not take them elsewhere for good. */
+  let home = chooser.get_selected()
+  signalsOf(chooser).connect(chooser, 'notify::selected', () => {
+    home = chooser.get_selected()
+    show()
+  })
+  if (field) {
+    signalsOf(field).connect(field, 'search-changed', () => {
+      const at = search.setFor(typed(), home)
       if (at === chooser.get_selected()) return mark()
       const stays = home
       chooser.set_selected(at)
       home = stays
     })
-    signalsOf(search).connect(search, 'activate', () => {
+    signalsOf(field).connect(field, 'activate', () => {
       const cell = steps.next()
       if (cell === null) return
       sheet.selectTile(cell)
-      goTo(cell)
+      scrollTo(scroller, sheet, cell)
       // The only one: the next Enter takes it. Else that goes on, and the arrow down leads to the pictures.
       if (steps.isAlone) sheet.grab_focus()
     })
-    searchRow.append(search)
-    searchRow.append(steps.label)
-    view.add_top_bar(searchRow)
   }
-
-  view.add_top_bar(carriedRow)
-
-  /**
-   * A low window has room for one row above the pictures, or two where it is narrow. So the ways to a picture of
-   * one's own go into the header, and the set stands beside the search. What one can carry is among the pictures as well.
-   */
-  const arrange = (low: boolean, wide: boolean) => {
-    isLow = low
-    ownRow.set_visible(!low && own.length > 0)
-    for (const { button, content, label } of own) {
-      const isInHeader = button.get_ancestor(Adw.HeaderBar.$gtype) !== null
-      if (low !== isInHeader) {
-        if (isInHeader) header.remove(button)
-        else ownRow.remove(button)
-        if (low) header.pack_start(button)
-        else ownRow.append(button)
-      }
-      const isIconOnly = low && !wide
-      // The header is not higher for them, or the row of pictures under it would be gone.
-      button.set_size_request(-1, low ? -1 : TARGET_PX)
-      content.set_label(isIconOnly ? '' : label)
-      button.set_tooltip_text(isIconOnly ? label : null)
-    }
-    const isBeside = low && wide && search !== null
-    if (isBeside !== (ofSet.get_parent() === searchRow)) {
-      if (isBeside) {
-        setRow.set_child(null)
-        searchRow.prepend(ofSet)
-      } else {
-        searchRow.remove(ofSet)
-        setRow.set_child(ofSet)
-      }
-      setRow.set_visible(!isBeside)
-    }
-    showCarried()
-  }
-  const [narrowLow, wideLow] = [LOW, LOW_AND_WIDE].map((size) =>
-    Adw.Breakpoint.new(Adw.BreakpointCondition.parse(size)),
-  )
-  dialog.add_breakpoint(narrowLow)
-  dialog.add_breakpoint(wideLow)
-  signalsOf(dialog).connect(dialog, 'notify::current-breakpoint', () => {
-    const now = dialog.currentBreakpoint
-    arrange(now !== null, now === wideLow)
-  })
-  arrange(false, false)
 
   signalsOf(sheet).connect(sheet, 'tile-selected', (_s: TileSheet, cell: number) => {
     const loaded = active()
@@ -354,32 +246,53 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     if (spriteId !== null) take(spriteId)
   })
   signalsOf(sheet).connect(sheet, 'cursor-moved', (_s: TileSheet, cell: number) => {
-    const words = describe(cell)
+    const words = sheet.grid ? wordsForCell(activeSet()?.label ?? '', sheet.grid, cell) : ''
     sheet.update_property([Gtk.AccessibleProperty.LABEL], [words])
     sheet.announce(words, Gtk.AccessibleAnnouncementPriority.MEDIUM)
   })
 
-  const start = { own: options.current.setId, isFor: options.isFor, last: lastSet }
-  chooser.set_selected(
-    startSetOf(
-      options.sets.map(({ value }, i) => ({ id: value, data: searched[i] ?? null })),
-      start,
-    ),
-  )
-  show()
-  home = chooser.get_selected()
-  signalsOf(chooser).connect(chooser, 'notify::selected', () => {
-    home = chooser.get_selected()
-    show()
-  })
+  centreWhenSized(scroller, sheet, () => inView)
+  dialog.set_focus(sheet)
+  dialog.present(parent)
+}
 
-  // Scroll to the current picture in the first frame the sheet has its full size.
+/** What a screen reader says for the picture in `cell`. */
+function wordsForCell(label: string, grid: SheetGrid, cell: number): string {
+  return fillPlaceholders(
+    // Translators: what a screen reader says for one picture: %1$s is the set, %2$s of %3$s the row, %4$s of %5$s the column.
+    _('%1$s, row %2$s of %3$s, column %4$s of %5$s'),
+    label,
+    Math.floor(cell / grid.columns) + 1,
+    grid.rows,
+    (cell % grid.columns) + 1,
+    grid.columns,
+  )
+}
+
+const rectOf = (sheet: TileSheet, cell: number) => (sheet.grid ? sheet.rectOfSpan(spanOfIndex(sheet.grid, cell)) : null)
+
+/** Scroll to `cell`, from its top left on. */
+function scrollTo(scroller: Gtk.ScrolledWindow, sheet: TileSheet, cell: number): void {
+  const rect = rectOf(sheet, cell)
+  if (!rect) return
+  for (const [way, from, size] of [
+    [scroller.get_hadjustment(), rect.x, rect.width],
+    [scroller.get_vadjustment(), rect.y, rect.height],
+  ] as const) {
+    // With some of what is around it, where there is room for that.
+    way.set_value(from - Math.min(TARGET_PX, Math.max(0, (way.get_page_size() - size) / 2)))
+  }
+}
+
+/** Bring the cell to the middle, in the first frame the sheet has its full size. `null`: there is none to go to. */
+function centreWhenSized(scroller: Gtk.ScrolledWindow, sheet: TileSheet, cellInView: () => number | null): void {
   const scrolling = scroller.add_tick_callback(() => {
-    if (inView === null) return GLib.SOURCE_REMOVE
+    const cell = cellInView()
+    if (cell === null) return GLib.SOURCE_REMOVE
     const [width, height] = [sheet.get_width(), sheet.get_height()]
     const [h, v] = [scroller.get_hadjustment(), scroller.get_vadjustment()]
     if (width <= 0 || h.get_upper() < width || v.get_upper() < height) return GLib.SOURCE_CONTINUE
-    const rect = rectOf(inView)
+    const rect = rectOf(sheet, cell)
     if (rect) {
       h.set_value(rect.x + (rect.width - h.get_page_size()) / 2)
       v.set_value(rect.y + (rect.height - v.get_page_size()) / 2)
@@ -388,9 +301,6 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   })
   // Closed before that frame, it would wait for ever and hold every set of pictures.
   signalsOf(scroller).onEnd(() => scroller.remove_tick_callback(scrolling))
-
-  dialog.set_focus(sheet)
-  dialog.present(parent)
 }
 
 /** A set may have a long name, and the search beside it needs its room. The opened list still says all of it. */
@@ -412,12 +322,6 @@ function drawnCells(set: PictureSetData, texture: Gdk.Texture, grid: SheetGrid):
   const alpha = readSheetAlpha(texture, grid)
   const cells = set.sprites.map((sprite) => sprite.row * set.columns + sprite.col)
   return new Set(cells.filter((cell) => !alpha?.isBlank(cell)))
-}
-
-interface OwnPictureButton {
-  readonly button: Gtk.Button
-  readonly content: Adw.ButtonContent
-  readonly label: string
 }
 
 /** The ways to a picture of one's own: drawn here, or from a file. It is the pick then, and the dialog closes. */
