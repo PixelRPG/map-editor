@@ -8,7 +8,14 @@ import { zonesOfHouse } from './house-belongings.ts'
 import { type BuildingOnMap, roomForBuilding } from './lay-building.ts'
 import { boundsOf } from './map-bounds.ts'
 import { cellsOfPiece } from './map-piece.ts'
-import { buildingsOn, type HouseMap, type HouseOnMap, pictureAt, thingsOfHouse } from './move-house.ts'
+import {
+  buildingsOn,
+  type HouseInHand,
+  type HouseMap,
+  type HouseOnMap,
+  pictureAt,
+  thingsOfHouse,
+} from './move-house.ts'
 
 /** What goes with the houses that make room for another one. */
 export interface GoesWithHouses {
@@ -68,6 +75,21 @@ export function partsOfHouses(
     kept: kept.map(({ placement }) => placement),
     zones: [...new Set(houses.flatMap(({ area }) => zonesOfHouse(map.mapData, area)))],
   }
+}
+
+/** `hand` with only what is a part of the house: nobody is there twice, and nothing can be found twice. */
+export function withPartsOnly(
+  map: MapResource,
+  library: readonly EntityDefinition[],
+  house: HouseThatGoes,
+  { stamp, things }: HouseInHand,
+): HouseInHand {
+  const parts = new Set(partsOfHouses(map, library, [house], () => new Set()).things.map(({ id }) => id))
+  const piece = {
+    ...stamp.piece,
+    things: (stamp.piece.things ?? []).filter(({ placement }) => parts.has(placement.id)),
+  }
+  return { stamp: { ...stamp, piece }, things: things.filter(({ id }) => parts.has(id)) }
 }
 
 /** The houses, and the pictures of several tiles, of which nothing stands once `building` is laid. Half a house is still one. */

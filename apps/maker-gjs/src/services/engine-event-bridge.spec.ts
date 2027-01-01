@@ -23,6 +23,8 @@ function wire() {
       marked: (isMarked) => toasts.push(`house:${isMarked}`),
       held: () => toasts.push('house held'),
       stays: () => toasts.push('house stays'),
+      copied: (things) => toasts.push(`house copied:${things.length}`),
+      deleted: ({ doors }) => toasts.push(`house deleted:${doors.length}`),
       moved: ({ way }) => toasts.push(`house to:${way.to.x}`),
       roomWanted: ({ use }) => use(['room']),
       neededWanted: ({ use }) => use(new Set(['light'])),
@@ -116,12 +118,14 @@ export default async () => {
       const use = (answer: unknown) => answers.push(answer)
       b.fire('house-marked', { isMarked: true })
       b.fire('house-moved', { way: { to: { x: 4 } } })
+      b.fire('house-copied', { things: [{}] })
+      b.fire('house-deleted', { doors: [{}, {}] })
       b.fire('house-room-wanted', { gone: [], use })
       b.fire('sheet-buildings-wanted', { spriteSetId: 's', use })
       b.fire('needed-things-wanted', { use: (ids: ReadonlySet<string>) => answers.push([...ids]) })
       expect([answers, b.toasts]).toStrictEqual([[['room'], [], ['light']], []])
       b.endFrame()
-      expect(b.toasts).toStrictEqual(['house:true', 'house to:4', 'house held'])
+      expect(b.toasts).toStrictEqual(['house:true', 'house to:4', 'house copied:1', 'house deleted:2', 'house held'])
     })
 
     await it('names the layer a tree needs before it is laid', async () => {

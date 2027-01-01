@@ -15,7 +15,7 @@ import type { SceneEditorView } from '../widgets/scene-editor-view.ts'
 import type { WindowToasts } from '../widgets/window-toasts.ts'
 import type { MapPlaces } from './map-places.ts'
 import { Matter } from './matters.ts'
-import { type KnownThing, laidWords, takenWords, withoutThings } from './piece-words.ts'
+import { type KnownThing, laidWords, putItThereWords, takenWords, withoutThings } from './piece-words.ts'
 import { placeOnMap, type PlaceOnMapContext } from './place-on-map.ts'
 import type { ProjectStore } from './project-store.ts'
 import { type DoorLook, doorForHouse } from './ready-made.ts'
@@ -152,9 +152,7 @@ export class HandOnMap {
 
   sayTapTheMap(): void {
     const { window } = this._host
-    this._sayForMap(() =>
-      forInput(window, { mouse: _('Click the map to put it there.'), finger: _('Tap the map to put it there.') }),
-    )
+    this._sayForMap(() => putItThereWords(window))
   }
 
   private _sayForMap(words: () => string): void {

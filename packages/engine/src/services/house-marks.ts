@@ -8,8 +8,8 @@ import { hatchSegments, WALL_HATCH_COLOR, WALL_HATCH_RIM } from './wall-hatch.ts
 
 /** What is seen on the map while a house is held over it, beside the house and its frame. */
 export interface HouseMarks extends HousePlace {
-  /** Where it stood. */
-  readonly from: PieceArea
+  /** Where it stood; absent for a copy, which leaves no gap. */
+  readonly from?: PieceArea
 }
 
 const RED = Color.fromHex(WALL_HATCH_COLOR)
@@ -41,7 +41,7 @@ class HouseMarksGraphic extends Graphic {
       ctx.drawLine(from, to, colour, LINE)
     }
     const { from } = marks
-    const dashes = dashesAround(corner(from), corner({ x: from.x + from.columns, y: from.y + from.rows }))
+    const dashes = from ? dashesAround(corner(from), corner({ x: from.x + from.columns, y: from.y + from.rows })) : []
     for (const [a, b] of dashes) line(a, b, WHITE)
     for (const at of marks.gone) {
       const [a, b] = [corner(at), corner({ x: at.x + 1, y: at.y + 1 })]

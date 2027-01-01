@@ -62,9 +62,39 @@ async function openHamlet(change: (map: MapData, sheet: SpriteSetData) => void =
   return { ...t, said, ways }
 }
 
+const says = (text: string) => ({ type: 'actions', actions: [{ id: 'a', type: 'show-text', text }] })
+const gives = { type: 'actions', actions: [{ id: 'a', type: 'give-item', itemId: 'bread' }] }
+const press = { type: 'trigger', on: 'action-button' }
+/** A shop of 2x2 at 10,2 in one picture: a light, a window to look at, its door, an area, and who and what is only there. */
+const openShop = (more: (map: MapData) => void = () => {}) =>
+  openHamlet((map, sheet) => {
+    sheet.pieces = [{ col: 6, row: 6, columns: 2, rows: 2 }]
+    const tile = (x: number, y: number, spriteId: number) => ({ x, y, spriteSetId: 'tiles', spriteId })
+    map.layers[1].sprites?.push(...[66, 67, 76, 77].map((id, i) => tile(10 + (i % 2), 2 + Math.floor(i / 2), id)))
+    map.objectPlacements?.push(
+      thing('light', 11, 2, [{ type: 'visual', spriteSetId: 'tiles', spriteId: 7 }]),
+      thing('window', 10, 2, [press, says('Bread!')]),
+      thing('shop door', 11, 3, [{ type: 'teleport', targetMapId: 'shop', targetTileX: 1, targetTileY: 1 }]),
+      thing('anna', 11, 3, [{ type: 'movement', speed: 40 }]),
+      thing('chest', 11, 3, [press, gives]),
+      thing('coin', 11, 2, [{ type: 'item', itemId: 'coin' }]),
+      thing('lamp', 13, 3, [{ type: 'visual', spriteSetId: 'tiles', spriteId: 7 }]),
+    )
+    map.zones = [{ id: 'bakery', name: 'Bakery', cells: [[3, 10, 11]] }]
+    more(map)
+  })
+const ids = (t: Rig) => t.things().map((one) => one.replace(/ \S+$/, ''))
+
 const tap = (t: Rig, x: number, y: number, hand: Hand = 'mouse') => {
   t.press(hand, x, y)
   t.lift(hand, x, y)
+}
+
+/** What the menu, a key or a button asks of the marked house; whether there was one. */
+function ask(t: Rig, verb: 'move' | 'copy' | 'delete'): boolean {
+  let isDone = false
+  t.events.emit(EngineEvent.HOUSE_ASKED, { verb, done: () => (isDone = true) })
+  return isDone
 }
 
 /** The top left tile of the house, from its ridge and its foot; they are in two layers. */
@@ -155,7 +185,7 @@ export default async () => {
     await it('goes to the next tap after "Move", by the tile it was tapped at', async () => {
       const t = await openHamlet()
       tap(t, 1, 3, 'finger')
-      t.events.emit(EngineEvent.HOUSE_MOVE_ARMED, {})
+      ask(t, 'move')
       // The view may be moved in between.
       t.drag('finger', [7, 7], [7, 6])
       expect(house(t)).toBe(HOME)
@@ -304,29 +334,6 @@ export default async () => {
   })
 
   await describe('a house that makes room as a whole', async () => {
-    const says = (text: string) => ({ type: 'actions', actions: [{ id: 'a', type: 'show-text', text }] })
-    const gives = { type: 'actions', actions: [{ id: 'a', type: 'give-item', itemId: 'bread' }] }
-    const press = { type: 'trigger', on: 'action-button' }
-    /** A shop of 2x2 at 10,2 in one picture: a light, a window to look at, its door, an area, and who and what is only there. */
-    const openShop = (more: (map: MapData) => void = () => {}) =>
-      openHamlet((map, sheet) => {
-        sheet.pieces = [{ col: 6, row: 6, columns: 2, rows: 2 }]
-        const tile = (x: number, y: number, spriteId: number) => ({ x, y, spriteSetId: 'tiles', spriteId })
-        map.layers[1].sprites?.push(...[66, 67, 76, 77].map((id, i) => tile(10 + (i % 2), 2 + Math.floor(i / 2), id)))
-        map.objectPlacements?.push(
-          thing('light', 11, 2, [{ type: 'visual', spriteSetId: 'tiles', spriteId: 7 }]),
-          thing('window', 10, 2, [press, says('Bread!')]),
-          thing('shop door', 11, 3, [{ type: 'teleport', targetMapId: 'shop', targetTileX: 1, targetTileY: 1 }]),
-          thing('anna', 11, 3, [{ type: 'movement', speed: 40 }]),
-          thing('chest', 11, 3, [press, gives]),
-          thing('coin', 11, 2, [{ type: 'item', itemId: 'coin' }]),
-          thing('lamp', 13, 3, [{ type: 'visual', spriteSetId: 'tiles', spriteId: 7 }]),
-        )
-        map.zones = [{ id: 'bakery', name: 'Bakery', cells: [[3, 10, 11]] }]
-        more(map)
-      })
-    const ids = (t: Rig) => t.things().map((one) => one.replace(/ \S+$/, ''))
-
     await it('takes its light, its window, its door and its area along, in the same step', async () => {
       const t = await openShop()
       const before = [everything(t), t.zones()]
@@ -370,6 +377,163 @@ export default async () => {
       t.drag('mouse', [1, 3], [7, 4])
       expect(ids(t).length).toBe(8)
       expect(t.zones()).toBe('bakery 10,3 to 11,3')
+    })
+  })
+
+  await describe('a marked house that is deleted', async () => {
+    await it('goes with its light, its window, its door and its area, and the ground closes, in one step', async () => {
+      const t = await openShop()
+      const before = [everything(t), t.zones()]
+      const gone: string[] = []
+      t.events.on(EngineEvent.HOUSE_DELETED, ({ doors, house: { plan } }) => {
+        gone.push(`${plan ? 'building' : 'picture'} ${doors.map(({ id }) => id)}`)
+      })
+      tap(t, 10, 3)
+      expect(ask(t, 'delete')).toBe(true)
+      expect(t.tiles('walls').filter((one) => /:(66|67|76|77)$/.test(one))).toStrictEqual([])
+      expect(ids(t)).toStrictEqual(['door', 'anna', 'chest', 'coin', 'lamp'])
+      expect([t.zones(), frame(t), gone.join()]).toStrictEqual(['', 'none', 'picture shop door'])
+      const after = everything(t)
+      t.history.undo()
+      expect([everything(t).length, t.zones()]).toStrictEqual([before[0].length, before[1]])
+      expect(t.history.canUndo()).toBe(false)
+      t.history.redo()
+      expect(everything(t)).toBe(after)
+    })
+
+    await it('leaves grass where its walls were', async () => {
+      const t = await openHamlet()
+      tap(t, 1, 3)
+      ask(t, 'delete')
+      expect(house(t)).toBe(' foot ')
+      expect(t.tiles('grass').filter((one) => one.endsWith(`:${GRASS}`)).length).toBe(140)
+    })
+
+    await it('leaves what the rest of the game needs', async () => {
+      const t = await openShop()
+      t.events.on(EngineEvent.NEEDED_THINGS_WANTED, ({ use }) => use(new Set(['light'])))
+      tap(t, 10, 3)
+      ask(t, 'delete')
+      expect(ids(t)).toStrictEqual(['door', 'light', 'anna', 'chest', 'coin', 'lamp'])
+    })
+
+    await it('stays with a part on a locked layer, and nothing happens where none is marked', async () => {
+      const t = await openHamlet((map) => Object.assign(map.layers[2], { locked: true }))
+      expect(ask(t, 'delete')).toBe(false)
+      tap(t, 1, 3)
+      expect([ask(t, 'delete'), ask(t, 'copy')]).toStrictEqual([false, false])
+      expect([house(t), t.said.at(-1), t.sent()]).toStrictEqual([HOME, 'stays', 0])
+    })
+  })
+
+  await describe('a marked house that is copied', async () => {
+    const parts = (t: Rig) =>
+      t
+        .things()
+        .filter(
+          (one) =>
+            !['door', 'light', 'window', 'shop door', 'anna', 'chest', 'coin', 'lamp'].some((id) =>
+              one.startsWith(`${id} `),
+            ),
+        )
+
+    await it('stands twice, with light, window, door and area, and without people and items, in one step', async () => {
+      const t = await openShop()
+      const before = [everything(t), t.zones()]
+      const copied: string[] = []
+      t.events.on(EngineEvent.HOUSE_COPIED, ({ things }) => {
+        copied.push(...things.map(({ inline, tileX, tileY }) => `${inline?.name} ${tileX},${tileY}`))
+      })
+      tap(t, 10, 3)
+      expect(ask(t, 'copy')).toBe(true)
+      expect(t.sent()).toBe(0)
+      tap(t, 6, 7)
+      const walls = t.tiles('walls').filter((one) => /:(66|67|76|77)$/.test(one))
+      expect(walls.sort()).toStrictEqual(
+        ['10,2:66', '11,2:67', '10,3:76', '11,3:77', '6,6:66', '7,6:67', '6,7:76', '7,7:77'].sort(),
+      )
+      expect(copied.sort()).toStrictEqual(['light 7,6', 'shop door 7,7', 'window 6,6'])
+      expect([ids(t).slice(0, 8).join(), parts(t).length]).toStrictEqual([
+        'door,light,window,shop door,anna,chest,coin,lamp',
+        3,
+      ])
+      expect(new Set(ids(t)).size).toBe(11)
+      expect(t.zones()).toBe('bakery 10,3 to 11,3,bakery-2 6,7 to 7,7')
+      expect(frame(t)).toBe('6,6')
+      expect(t.ways).toStrictEqual([])
+      const after = everything(t)
+      t.history.undo()
+      expect([everything(t), t.zones()]).toStrictEqual(before)
+      expect(t.history.canUndo()).toBe(false)
+      t.history.redo()
+      expect(everything(t)).toBe(after)
+    })
+
+    await it('is one copy: the next tap marks again, and the first stays where it is', async () => {
+      const t = await openHamlet()
+      tap(t, 1, 3)
+      ask(t, 'copy')
+      tap(t, 9, 7)
+      tap(t, 6, 7)
+      expect(house(t)).toBe('1,1,9,5 foot 1,4,9,8')
+      expect(frame(t)).toBe('none')
+    })
+
+    await it('hangs on the mouse meanwhile, and Delete lets go of it', async () => {
+      const t = await openHamlet()
+      const before = everything(t)
+      tap(t, 1, 3)
+      ask(t, 'copy')
+      t.move('mouse', 9, 7)
+      expect(frame(t)).toBe('9,5')
+      expect(everything(t)).toBe(before)
+      ask(t, 'delete')
+      expect([frame(t), everything(t), t.sent()]).toStrictEqual(['1,1', before, 0])
+      tap(t, 9, 7)
+      expect(everything(t)).toBe(before)
+    })
+
+    await it('does nothing to the first one while the pointer is still on it, nor by a tap there', async () => {
+      const t = await openHamlet()
+      const before = everything(t)
+      let asked = 0
+      t.events.on(EngineEvent.HOUSE_ROOM_WANTED, () => (asked += 1))
+      tap(t, 1, 3)
+      ask(t, 'copy')
+      t.move('mouse', 1, 3)
+      expect(asked).toBe(0)
+      t.move('mouse', 9, 7)
+      t.move('mouse', 1, 3)
+      expect([frame(t), asked]).toStrictEqual(['1,1', 1])
+      tap(t, 1, 3)
+      expect([everything(t), t.sent(), frame(t)]).toStrictEqual([before, 0, '1,1'])
+    })
+
+    await it('may be a move after all', async () => {
+      const t = await openHamlet()
+      tap(t, 1, 3)
+      ask(t, 'copy')
+      t.move('mouse', 6, 7)
+      ask(t, 'move')
+      tap(t, 9, 7)
+      expect(house(t)).toBe('9,5 foot 9,8')
+    })
+
+    await it('makes room like a move', async () => {
+      const t = await openShop()
+      tap(t, 1, 3)
+      ask(t, 'copy')
+      tap(t, 9, 4)
+      expect(ids(t).filter((id) => ['light', 'window', 'shop door'].includes(id))).toStrictEqual([])
+      expect(t.zones()).toBe('')
+    })
+
+    await it('stays with a part on a locked layer', async () => {
+      const t = await openHamlet((map) => Object.assign(map.layers[2], { locked: true }))
+      tap(t, 1, 3)
+      ask(t, 'copy')
+      tap(t, 9, 7)
+      expect([house(t), t.said.includes('stays')]).toStrictEqual([HOME, true])
     })
   })
 

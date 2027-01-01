@@ -48,6 +48,11 @@ export class NewDoorQuestion {
 
   constructor(private readonly ctx: NewDoorQuestionContext) {}
 
+  /** Whether the question on the screen is about this one. */
+  isAbout(placementId: string): boolean {
+    return this.open?.placementId === placementId
+  }
+
   /** A command was applied; `origin` = by somebody else, who is asked on their own screen. */
   commandDone(command: Command, { origin, partOf, redo }: DoneHow = {}): void {
     if (origin !== undefined) return

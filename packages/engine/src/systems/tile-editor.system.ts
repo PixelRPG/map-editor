@@ -197,8 +197,8 @@ export class TileEditorSystem extends System {
       this.building.friendDid()
       this.house.mapChanged()
     }
-    const armHouse = () => {
-      this.house.arm()
+    const askOfHouse = ({ verb, done }: EngineEventMap[EngineEvent.HOUSE_ASKED]) => {
+      if (this.house.ask(verb)) done()
       this.hoverAgain()
     }
     this.toolBefore = this.tool
@@ -206,7 +206,7 @@ export class TileEditorSystem extends System {
       events.on(EngineEvent.COMMAND_EXECUTED, stepDone),
       events.on(EngineEvent.COMMAND_REVERTED, stepDone),
       events.on(EngineEvent.REMOTE_COMMAND_APPLIED, friendDid),
-      events.on(EngineEvent.HOUSE_MOVE_ARMED, armHouse),
+      events.on(EngineEvent.HOUSE_ASKED, askOfHouse),
       // A thing or a house: one of them is chosen.
       SessionState.subscribe(scene, SelectedPlacementsComponent, () => this.selectedId && this.house.unmark()),
       SessionState.subscribe(scene, ActiveToolComponent, () => this.onToolSet(scene)),

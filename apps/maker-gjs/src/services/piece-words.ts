@@ -1,3 +1,4 @@
+import type Gtk from '@girs/gtk-4.0'
 import {
   type EngineEvent,
   type EngineEventMap,
@@ -5,10 +6,15 @@ import {
   type ObjectPlacement,
   type TileStamp,
 } from '@pixelrpg/engine'
+import { forInput } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 type Taken = EngineEventMap[EngineEvent.PIECE_TAKEN]
 type Laid = EngineEventMap[EngineEvent.PIECE_LAID]
+
+/** What the next tap does with what is in the hand. */
+export const putItThereWords = (window: Gtk.Widget): string =>
+  forInput(window, { mouse: _('Click the map to put it there.'), finger: _('Tap the map to put it there.') })
 
 /** What a piece of the map is called where its picture alone does not say it. Short: it stands in the top bar. */
 export function pieceName({ columns, rows }: { columns: number; rows: number }): string {

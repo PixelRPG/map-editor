@@ -753,12 +753,15 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   })
   private readonly _madeWithSteps = new MadeWithSteps()
   private readonly _houses: HouseMoves = new HouseMoves({
+    window: this,
     store: this._projectStore,
     seen: { isSeen: (id) => this._coachMarks.isSeen(id), markSeen: (id) => this._coachMarks.markSeen(id) },
     toasts: this._toasts,
     madeWithSteps: this._madeWithSteps,
     engine: () => this._engineCtl.engine?.excalibur ?? null,
     mapView: () => this._scene_editor_view,
+    isAskedAbout: (placementId) => this._doors.newDoor.isAbout(placementId),
+    offerStepBack: (message) => this._offerStepBack(message),
   })
   private readonly _carried: CarriedThings = new CarriedThings({
     window: this,
@@ -2191,13 +2194,13 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       // inspector — so naming the page is enough; revealing the drawer
       // by hand here would fight the sheet on phone.
       editPlacement: () => this._scene_editor_view.showSheetPage('selected'),
-      copyPlacement: () => this._scene_editor_view.copySelectedPlacement(),
+      copyPlacement: () => void (this._scene_editor_view.copySelectedPlacement() && this._houses.sayTapForCopy()),
       movePlacement: () => this._scene_editor_view.armPlacementMove(),
-      deletePlacement: () => this._scene_editor_view.deleteSelectedPlacement(),
-      // Through the view's signal rather than straight into the flow:
-      // the action, the canvas menu and the Selected page's row then
-      // all arrive by one road, and only the view knows what is
-      // selected.
+      deletePlacement: () => {
+        this._houses.held()
+        this._scene_editor_view.deleteSelectedPlacement()
+      },
+      // Through the view's signal, as from the canvas menu and the Selected page's row: only it knows what is selected.
       doorTarget: () => this._scene_editor_view.requestDoorTargetForSelection(),
       drawRound: () => this._scene_editor_view.drawRoundForSelection(),
       drawOnGround: (cell, picture, isAlone) => {
@@ -2242,7 +2245,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         picking: this._scene_editor_view.isPicking,
         sheetOpen: this._scene_editor_view.sheetOpen,
         movingThing: this._engineCtl.engine?.excalibur?.isDraggingThing() ?? false,
-        hasSelection: this._scene_editor_view.hasSelection(),
+        hasSelection: this._scene_editor_view.hasSelection() || this._houses.isMarked,
         toolTaken: this._actions !== null && stringState(this._actions.tool) !== 'select',
         foundHere: this._find.isFoundHere,
         foundSelected: this._find.isFoundSelected,
@@ -2259,7 +2262,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       endPick: () => this._scene_editor_view.endPick(),
       putThingBack: () => void this._engineCtl.engine?.excalibur?.putThingBack(),
       collapseSheet: () => void this._scene_editor_view.collapseSheet(),
-      clearSelection: () => void this._scene_editor_view.clearSelection(),
+      clearSelection: () => this._scene_editor_view.clearSelection() || this._houses.letGo(),
       putToolAway: () => this._putToolAway(),
       leaveFound: () => void this._find.goBack(),
       popPage: () => {

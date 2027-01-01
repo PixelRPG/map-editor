@@ -40,11 +40,19 @@ export function zonesOfHouse({ zones = [] }: Pick<MapData, 'zones'>, area: Piece
 /**
  * The areas of both maps once the house that stood on `area` has its top left tile at `at`. One of its own
  * goes as a whole, or not at all: a part of one over the whole square would be a hole in it. Where
- * it comes to, it counts before another one; what reaches over the edge of the map is cut.
+ * it comes to, it counts before another one; what reaches over the edge of the map is cut. A copy leaves the
+ * first where it is, and has a name of its own.
  */
-export function withZonesMoved(from: ZonedMap, to: ZonedMap, area: PieceArea, at: TilePoint): MovedZones {
+export function withZonesMoved(
+  from: ZonedMap,
+  to: ZonedMap,
+  area: PieceArea,
+  at: TilePoint,
+  how: 'move' | 'copy' = 'move',
+): MovedZones {
   const own = zonesOfHouse(from, area)
-  const isSameMap = from.id === to.id
+  const isCopy = how === 'copy'
+  const isMoveHere = from.id === to.id && !isCopy
   const [dx, dy] = [at.x - area.x, at.y - area.y]
   const shifted = ({ cells }: ZoneData): ZoneRun[] =>
     runsInside(
@@ -53,7 +61,9 @@ export function withZonesMoved(from: ZonedMap, to: ZonedMap, area: PieceArea, at
     )
   const taken = [...(to.zones ?? [])]
   const along = own.map((zone): ZoneData => {
-    const moved = { ...zone, id: isSameMap ? zone.id : unusedId(taken, zone.id), cells: shifted(zone) }
+    const cells = shifted(zone)
+    const id = isMoveHere ? zone.id : unusedId(taken, zone.id)
+    const moved = { ...zone, id, name: isCopy ? unusedName(taken, zone.name) : zone.name, cells }
     taken.push(moved)
     return moved
   })
@@ -61,15 +71,24 @@ export function withZonesMoved(from: ZonedMap, to: ZonedMap, area: PieceArea, at
     ...zone,
     cells: along.reduce<ZoneRun[]>((left, { cells }) => removeCells(left, cells), [...zone.cells]),
   })
-  if (isSameMap) {
+  if (isMoveHere) {
     const now = (from.zones ?? []).map((zone) => along[own.indexOf(zone)] ?? without(zone))
     return { from: now, to: now, along }
   }
   return {
-    from: (from.zones ?? []).filter((zone) => !own.includes(zone)),
+    from: isCopy ? (from.zones ?? []) : (from.zones ?? []).filter((zone) => !own.includes(zone)),
     to: [...(to.zones ?? []).map(without), ...along],
     along,
   }
+}
+
+/** "Bakery 2" beside "Bakery": a number is the same in every language. */
+function unusedName(taken: readonly ZoneData[], name: string): string {
+  const names = new Set(taken.map((zone) => zone.name))
+  const base = name.replace(/ \d+$/, '')
+  let number = 2
+  while (names.has(`${base} ${number}`)) number += 1
+  return `${base} ${number}`
 }
 
 /** Which way a house went, for what looks at it. */

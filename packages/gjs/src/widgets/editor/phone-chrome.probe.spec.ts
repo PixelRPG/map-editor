@@ -109,9 +109,10 @@ export default async () => {
       const [first, last] = [['win.delete-placement', 'win.edit-placement'], 'win.move-placement']
       expect(verbs('thing')).toStrictEqual([...first, 'win.copy-placement', last])
       expect(verbs('door')).toStrictEqual([...first, 'win.door-target', last])
-      expect(verbs('house')).toStrictEqual([last])
+      expect(verbs('house')).toStrictEqual(['win.delete-placement', 'win.copy-placement', last])
       const door = probe.probeSelectionRow('door')
       expect([door.sheetAllocPx, ...door.cut]).toStrictEqual([door.floorPx, false, false, false, false])
+      expect(probe.probeSelectionRow('house').cut).toStrictEqual([false, false, false])
     })
 
     await it('keeps the Ground chip row inside its height budget', async () => {

@@ -24,10 +24,10 @@ export interface EngineEventBridgeContext {
   showToast(message: string): void
   /** The person tapped a tile of the map with whatever tool is taken. */
   tileTapped(): void
-  /** What is done for a house that somebody marks and moves. */
+  /** What is done for a house that somebody marks. */
   readonly houses: Pick<
     HouseMoves,
-    'buildingsWanted' | 'held' | 'marked' | 'moved' | 'neededWanted' | 'roomWanted' | 'stays'
+    'buildingsWanted' | 'copied' | 'deleted' | 'held' | 'marked' | 'moved' | 'neededWanted' | 'roomWanted' | 'stays'
   >
   /** Mirror engine-driven zoom (scroll-wheel, Ctrl+= etc.) into the OSD label. */
   setZoom(zoom: number): void
@@ -182,6 +182,8 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('thing-not-erased', ({ placementId }) => ctx.afterFrame(() => ctx.thingNotErased(placementId)))
   engine.on('house-marked', ({ isMarked }) => ctx.afterFrame(() => ctx.houses.marked(isMarked)))
   engine.on('house-stays', () => ctx.afterFrame(() => ctx.houses.stays()))
+  engine.on('house-copied', ({ things }) => ctx.afterFrame(() => ctx.houses.copied(things)))
+  engine.on('house-deleted', (gone) => ctx.afterFrame(() => ctx.houses.deleted(gone)))
   engine.on('house-moved', (moved) => ctx.afterFrame(() => ctx.houses.moved(moved)))
   engine.on('house-room-wanted', (wanted) => {
     // Answered at once: the engine draws with the answer.

@@ -669,7 +669,7 @@ export class SceneEditor extends Adw.Bin {
     this._buildPlacementMenu()
   }
 
-  /** A house on the map has no name and no page: on a phone all that stands above the tools is "Move". */
+  /** A house on the map has no name and no page: on a phone all of a thing stands above the tools but "Edit". */
   setHouseMarked(isMarked: boolean): void {
     this._isHouseMarked = isMarked
     this._applySelectionVerbs()
@@ -679,7 +679,7 @@ export class SceneEditor extends Adw.Bin {
     const isFree = !this._playing && !this._picking && !this.sheetOpen
     const isThing = this._selectionName !== null
     this._selection_verbs.set_visible(this._layout === 'phone' && isFree && (isThing || this._isHouseMarked))
-    for (const button of [this._delete_button, this._edit_button]) button.set_visible(isThing)
+    this._edit_button.set_visible(isThing)
     this._fitSelection()
     this._stackLowerEdge()
   }
@@ -699,7 +699,8 @@ export class SceneEditor extends Adw.Bin {
     }
     // Not tried by showing it: that asks for the next layout, and each layout comes here.
     const copyNeeds = needs(this._delete_button)
-    const hasCopy = this._selectionName !== null && !this._selectionIsDoor && room >= copyNeeds
+    const isAny = this._selectionName !== null || this._isHouseMarked
+    const hasCopy = isAny && !this._selectionIsDoor && room >= copyNeeds
     if (hasCopy) room -= copyNeeds
     if (this._copy_button.get_visible() !== hasCopy) this._copy_button.set_visible(hasCopy)
     // The label itself measures 0 while it is hidden: it would fit, be shown, not fit, and so on for ever.
