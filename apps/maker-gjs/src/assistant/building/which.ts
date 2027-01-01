@@ -2,7 +2,7 @@ import type { Asked } from '../asked.ts'
 import { refuse } from './faults.ts'
 import type { NamedKind, Names } from './names.ts'
 import { namesLike } from './near-words.ts'
-import { isAnybodyCalled } from './whom.ts'
+import { isAnybodyCalled, refuseNameAndPlace } from './whom.ts'
 
 /** People and things are looked for together, on the maps as well. */
 export type Meanable = 'somebody' | Exclude<NamedKind, 'person' | 'thing'>
@@ -38,6 +38,7 @@ export function kindMeant(asked: Asked, key: string, names: Names, { kinds, fits
       `several are called "${name}": ${all.join(', ')}. Say which with "kind", as "${all.at(-1)}"`,
     )
   }
+  if (kinds.includes('somebody')) refuseNameAndPlace(name, asked.nameOf(key), names)
   const known = kinds.flatMap((kind) =>
     kind === 'somebody' ? [...names.all('person'), ...names.all('thing')] : names.all(kind),
   )

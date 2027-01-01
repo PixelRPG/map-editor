@@ -34,11 +34,51 @@ const idsOf = (things: readonly EntityDefinition[]) => things.map(({ id }) => id
 export const whereIs = ({ map, placement }: Required<Meant>['there']) =>
   `${map.id} ${placement.tileX},${placement.tileY}`
 
+/** The same as a call takes it, `["village", 9, 7]`. */
+export const placeToSend = ({ map, placement }: Required<Meant>['there']): string =>
+  `["${map.id}", ${placement.tileX}, ${placement.tileY}]`
+
+/** Somebody and where they stand, as the answers tell it and as `play` takes it: "Baker at village 9,7". */
+const NAME_AT = /^(.+?)(?:\s+\([^)]*\))?\s+at\s+(?:(.+?)\s+)?(-?\d+)\s*,\s*(-?\d+)$/i
+
+export function nameAndPlace(words: string) {
+  const [, name, map, x, y] = NAME_AT.exec(words.trim()) ?? []
+  return name === undefined ? null : { name, map, x: Number(x), y: Number(y) }
+}
+
+/**
+ * Who reads "Door at village 9,7" writes it back as one name. Shows that call as the field `at` wants it, where such
+ * a thing stands there; else whoever asks says what is wrong.
+ */
+export function refuseNameAndPlace(words: string, at: string, { draft }: Names): void {
+  const said = nameAndPlace(words)
+  if (!said) return
+  const library = draft.data.entityLibrary ?? []
+  const standing = draft.maps
+    .filter((map) => said.map === undefined || isMapCalled(map, said.map, draft))
+    .flatMap((map) => (map.objectPlacements ?? []).map((placement) => ({ map, placement })))
+    .filter(({ placement }) => placement.tileX === said.x && placement.tileY === said.y)
+    .filter(({ placement }) => {
+      const entity = resolvePlacementDefinition(placement, library)
+      return entity !== null && isCalled(entity, said.name)
+    })
+  const [there] = standing
+  if (!there || new Set(standing.map(({ map }) => map)).size > 1) return
+  const key = at.split('.').at(-1)
+  refuse(at, `the place goes into a field of its own: "${key}": "${said.name}", "at": ${placeToSend(there)}`)
+}
+
+const isMapCalled = ({ id }: MapData, word: string, { data }: Names['draft']): boolean => {
+  const { name = '', names = {} } = data.maps.find((one) => one.id === id) ?? {}
+  return [id, name, ...Object.values(names)].some((one) => one.toLowerCase() === word.toLowerCase())
+}
+
 /**
  * Who is called `name`. One of the library is meant wherever it stands, unless
  * a place is said; what only stands on a map is known by its place.
  */
-export function whoIsMeant(name: string, place: Place | null, at: string, { draft }: Names): Meant {
+export function whoIsMeant(name: string, place: Place | null, at: string, names: Names): Meant {
+  const { draft } = names
   const library = draft.data.entityLibrary ?? []
   const standing = draft.maps.flatMap((map) =>
     (map.objectPlacements ?? []).flatMap((placement): Standing[] => {
@@ -47,6 +87,8 @@ export function whoIsMeant(name: string, place: Place | null, at: string, { draf
     }),
   )
   const called = standing.filter(({ entity }) => isCalled(entity, name))
+  // `talks` of look_at_game takes name and place in one.
+  const toSend = at === 'of' ? whereIs : placeToSend
   if (place) {
     const here = called.filter(
       ({ map, placement }) => map === place.map && placement.tileX === place.x && placement.tileY === place.y,
@@ -58,7 +100,7 @@ export function whoIsMeant(name: string, place: Place | null, at: string, { draf
         at,
         `several called "${name}" are there. Say which by its id: ${idsOf(here.map(({ entity }) => entity))}`,
       )
-    const others = called.map(whereIs).join(' · ')
+    const others = called.map(toSend).join(' · ')
     return refuse(
       at,
       `"${name}" is not at ${place.map.id} ${place.x},${place.y}. ${others ? `It is at: ${others}` : 'It is on no map'}`,
@@ -69,10 +111,12 @@ export function whoIsMeant(name: string, place: Place | null, at: string, { draf
   const [only, ...others] = called.filter(({ placement }) => placement.inline)
   if (!known && only && others.length === 0) return { entity: only.entity, there: only }
   if (known || only) {
-    const places = called.map(whereIs).slice(0, 8).join(' · ')
+    const places = called.map(toSend).slice(0, 8).join(' · ')
     const byId = more.length > 0 ? ` by its id, ${idsOf([known, ...more])}, or` : ''
-    return refuse(at, `several are called "${name}". Say which${byId} by its place: ${places}`)
+    const byPlace = at === 'of' ? `by its place, "${name} at …"` : 'with "at"'
+    return refuse(at, `several are called "${name}". Say which${byId} ${byPlace}: ${places}`)
   }
+  refuseNameAndPlace(name, at, names)
   const all = [...library, ...standing.map(({ entity }) => entity)].map((entity) => entity.name)
   return refuse(at, `there is nobody and nothing called "${name}". There are: ${namesLike(name, all)}`)
 }

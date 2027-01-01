@@ -13,6 +13,7 @@ import { namesInPiece } from '@pixelrpg/engine/stage'
 import { wholePicture } from '../services/whole-picture.ts'
 import { Asked } from './asked.ts'
 import { colourWords } from './building/building-colours.ts'
+import { coloursSeen } from './building/colours-seen.ts'
 import { type BuildingPaint, buildingsOf } from './building/palette.ts'
 import { pointsAsked, POINTS_FIELD, sidesOf, wayThere, withThings } from './hand-and-head.ts'
 import { differenceWords, inWords, onGround, together, walkWords, withGrid } from './looks.ts'
@@ -205,6 +206,7 @@ async function ofSheet(bench: Workbench, id: string): Promise<Answer> {
   const { data, picture } = sheet
   const set = bench.store.resource?.spriteSets.get(id)
   const buildings = set ? buildingsOf(set) : []
+  const seen = coloursSeen(buildings, sheet)
   const pieces = (data.pieces ?? [])
     .filter((piece) => !picturesOfBuildings(data).has(piece))
     .map((piece) => pieceWords(data, piece))
@@ -221,6 +223,7 @@ async function ofSheet(bench: Workbench, id: string): Promise<Answer> {
     ...(buildings.length > 0
       ? [`Buildings, as big as their box in tiles: ${buildings.map((one) => buildingWords(one, data)).join('; ')}.`]
       : []),
+    ...(seen ? [`How their colours look where the name does not say it: ${seen}.`] : []),
     ...(pieces.length > 0
       ? [`Large ones, by their first tile and with their size in tiles: ${pieces.join(', ')}.`]
       : []),
