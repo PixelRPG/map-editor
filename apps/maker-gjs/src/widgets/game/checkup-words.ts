@@ -268,6 +268,11 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         title: _('Your hero cannot fight yet'),
         subtitle: _('Fighting is on, but your hero has nothing to hit with.'),
       }
+    case 'hero-holds-nothing':
+      return {
+        title: _('Your hero cannot fight yet'),
+        subtitle: _('Your hero only hits with something in the hand, and nobody in the game gives such a thing.'),
+      }
     case 'player-cannot-fight':
       return {
         title: _('%s cannot fight yet').replace('%s', () => fact.name),

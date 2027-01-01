@@ -143,7 +143,7 @@ export default async () => {
           const project = projectIn(folder)
           await callTool(bench, 'play', { do: ['take Lost spoon'] })
           const text = await built(bench, { change: 'game', heroes: { 1: 'Mayor' } })
-          expect(text).toContain('the hero is Mayor now · Mayor (person): hearts, weapon.')
+          expect(text).toContain('the hero is Mayor now · Mayor (person): hearts, fights.')
           expect(text).toContain('\nPotato on guard in town-hall waits for something with Mayor, whom one plays now.')
           expect(text).toContain('\n"Child" is still named by Owl in forest. Is that the hero?')
           expect(text).toContain('\nNot to be seen on Mayor, who can wear it: apron.')

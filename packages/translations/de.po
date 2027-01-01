@@ -9651,6 +9651,9 @@ msgstr "Deine Spielfigur hebt es hoch, trägt es und wirft es."
 msgid "Your hero lifts things, carries and throws them"
 msgstr "Deine Spielfigur hebt Dinge hoch, trägt und wirft sie"
 
+msgid "Your hero only hits with something in the hand, and nobody in the game gives such a thing."
+msgstr "Deine Spielfigur schlägt nur mit etwas in der Hand, und niemand im Spiel gibt ihr so etwas."
+
 msgid "Your hero opens it and finds something inside."
 msgstr "Deine Spielfigur öffnet sie und findet etwas darin."
 

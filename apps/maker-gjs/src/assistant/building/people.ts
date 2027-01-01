@@ -1,7 +1,8 @@
 import { type EntityDefinition, type NpcBehavior, withNameText } from '@pixelrpg/engine'
 
-import { withBehaviour } from '../../services/behaviour-choice.ts'
+import { withBehaviour, withChoice } from '../../services/behaviour-choice.ts'
 import { newFigure } from '../../services/new-figure.ts'
+import { FIGHTING_TRAITS, isEnemy } from './fighting.ts'
 import { somebodyNew } from './newcomer.ts'
 import { aboutOf, blocks, looks, onlyWhile, talk, type Traits, withTraits } from './traits.ts'
 import { A_NEW_NAME, type ChangeKind } from './work.ts'
@@ -10,11 +11,27 @@ const MOVES: Readonly<Record<string, NpcBehavior>> = { still: 'still', wander: '
 
 export const PERSON: Traits<EntityDefinition> = {
   looks: { about: 'the sheet of a figure, "people-merchant"; look_at_pictures shows them', make: looks },
+  enemy: FIGHTING_TRAITS.enemy,
   moves: {
-    about: 'still, wander or follow; still without it',
-    make: (entity, asked) => withBehaviour(entity, MOVES[asked.oneOf('moves', Object.keys(MOVES)) ?? 'still']),
+    about: 'still, wander or follow; still without it, and an enemy follows',
+    make(entity, asked) {
+      const moves = asked.oneOf('moves', Object.keys(MOVES)) ?? 'still'
+      if (!isEnemy(entity)) return withBehaviour(entity, MOVES[moves])
+      if (moves === 'wander') asked.refuse('moves', 'of an enemy is still or follow')
+      return withChoice(entity, moves === 'still' ? 'stationary' : 'chase')
+    },
   },
-  talk: { about: 'what is said: words, or rows, see "talk"', make: talk },
+  talk: {
+    about: 'what is said: words, or rows, see "talk"',
+    make(entity, asked, work) {
+      if (isEnemy(entity))
+        asked.refuse('talk', 'is for whoever is no enemy. "defeated" is what comes when it is beaten')
+      return talk(entity, asked, work)
+    },
+  },
+  defeated: FIGHTING_TRAITS.defeated,
+  hearts: FIGHTING_TRAITS.hearts,
+  fights: FIGHTING_TRAITS.fights,
   blocks,
   only_while: onlyWhile,
 }

@@ -32,8 +32,15 @@ const END = `The game ends with the word "end", closing words or true, in a talk
 The words of "end" come on a page of their own, then the credits. It may have several ends.
 check says when nobody ends it yet, or nobody can get there, and why. Where it begins: see "begin".`
 
+const FIGHT = `An enemy is a person with "enemy": easy (2 hearts, slow), normal (3) or hard (5, fast). It comes for the hero from 4 tiles away and takes a heart by touch.
+[{"person": "Snapping beetle", "looks": "beetle", "at": ["ruins", 6, 10], "enemy": "easy", "defeated": {"say": "It crawls away.", "set": "the ruins are free"}}]
+- With the first one in a game the hero gets 3 hearts and can hit. {"change": "Anna", "hearts": 5, "fights": "held"}: only with something in the hand.
+- Such a thing: {"item": "Sword", "looks": "sword#0", "worn": "hand", "strength": 1}; somebody or something has to "give" it. {"heal": 2} in a talk or a "use" gives hearts back.
+- Beaten it is gone for good, and "when" can ask for what "defeated" has "set". Put nobody else in its way, and it not near a door.
+play has "hit Snapping beetle" and tells the hearts of both. check says when the hero cannot fight, or an enemy sees them at once.`
+
 /** What {@link helpAbout} can be asked for. */
-export const TOPICS: readonly string[] = [...Object.keys(KINDS), 'talk', 'when', 'end']
+export const TOPICS: readonly string[] = [...Object.keys(KINDS), 'talk', 'when', 'fight', 'end']
 
 /** All about each of `topics`, and once what holds for all kinds of change. */
 export function helpAbout(topics: readonly string[]): string {
@@ -48,6 +55,7 @@ function aboutOne(topic: string): string {
   if (topic === 'talk') return TALK
   if (topic === 'when') return WHEN
   if (topic === 'end') return END
+  if (topic === 'fight') return FIGHT
   const { itself = '"a name"', fields, takes = [], about = [], example } = KINDS[topic]
   return [
     `{"${topic}": ${itself}, …} with any of these:`,

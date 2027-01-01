@@ -54,6 +54,7 @@ export function nextStep(before: GameFacts, after: GameFacts, { records, places,
 /** What one does with it who plays. What nobody sees one can only walk onto, or it comes by itself. */
 function deedFor(thing: EntityDefinition, { tileX, tileY }: ObjectPlacement): string {
   if (getComponentData(thing, 'trigger')?.on === 'auto') return 'look'
+  if (getComponentData(thing, 'hostile')) return `hit ${thing.name}`
   if (isPerson(thing)) return `talk ${thing.name}`
   if (getComponentData(thing, 'item')) return `take ${thing.name}`
   return getComponentData(thing, 'visual') ? `use ${thing.name}` : `walk ${tileX},${tileY}`

@@ -1,4 +1,4 @@
-import { Actor } from 'excalibur'
+import { Actor, type Entity } from 'excalibur'
 
 import { CarriesComponent } from '../components/carries.component.ts'
 import { DroppedThingComponent } from '../components/dropped-thing.component.ts'
@@ -45,6 +45,8 @@ export interface PlaceThing {
   readonly leadsTo: readonly { readonly map: string; readonly x: number; readonly y: number }[]
   /** Whether a hero gets to its tile or to one beside it, on foot and as the map is now. */
   readonly isInReach: boolean
+  /** Of an enemy one can beat. */
+  readonly hearts: PlaceHero['hearts']
 }
 
 export interface PlaceHero {
@@ -168,13 +170,17 @@ function heroesOf(scene: MapScene, { entityLibrary = [] }: GameProjectData): Pla
     const facing = hero.get(PlayerActorComponent)?.facing ?? 'down'
     const number = seatNumber(seats, whose(hero), i + 1)
     const letter = number === 1 ? SIGNS.hero : String(number)
-    const { hp, maxHp } = hero.get(StatsRuntimeComponent) ?? {}
     return {
       ...{ playerId: whose(hero), letter, x: tileX, y: tileY, facing, carries: carriedBy(hero) },
-      hearts: hp === undefined || maxHp === undefined ? null : { hp, maxHp },
+      hearts: heartsOf(hero),
       isOut: sitsOut(hero),
     }
   })
+}
+
+function heartsOf(entity: Entity): PlaceHero['hearts'] {
+  const { hp, maxHp } = entity.get(StatsRuntimeComponent) ?? {}
+  return hp === undefined || maxHp === undefined ? null : { hp, maxHp }
 }
 
 type Placed = Omit<PlaceThing, 'letter' | 'leadsTo' | 'isInReach'>
@@ -182,6 +188,7 @@ type Placed = Omit<PlaceThing, 'letter' | 'leadsTo' | 'isInReach'>
 function placementsOf(scene: MapScene, project: GameProjectData, placements: readonly ObjectPlacement[]) {
   const { tileWidth, tileHeight } = scene.mapResource.mapData
   const tiles = new Map<string, Pick<TileTransformComponent, 'tileX' | 'tileY'>>()
+  const hearts = new Map<string, PlaceThing['hearts']>()
   for (const entity of scene.world.entities) {
     const [id, tile] = [entity.get(PlacementIdComponent)?.id, entity.get(TileTransformComponent)]
     if (id === undefined || !tile) continue
@@ -189,13 +196,23 @@ function placementsOf(scene: MapScene, project: GameProjectData, placements: rea
     const seen =
       entity instanceof Actor && actorTile(entity.pos.x, entity.pos.y, actorFootOffset(entity), tileWidth, tileHeight)
     tiles.set(id, seen || tile)
+    hearts.set(id, heartsOf(entity))
   }
   const [there, away]: [Placed[], Placed[]] = [[], []]
   for (const placement of placements) {
     const definition = resolvePlacementDefinition(placement, project.entityLibrary ?? [])
     if (!definition) continue
     const { tileX, tileY } = tiles.get(placement.id) ?? placement
-    const thing = { id: placement.id, name: definition.name, x: tileX, y: tileY, role: roleOf(definition, project) }
+    const { id } = placement
+    const role = roleOf(definition, project)
+    const thing = {
+      id,
+      name: definition.name,
+      x: tileX,
+      y: tileY,
+      role,
+      hearts: (role === ThingRole.Enemy && hearts.get(id)) || null,
+    }
     ;(tiles.has(placement.id) ? there : away).push(thing)
   }
   return { there: [...there, ...droppedOn(scene, project)], away }
@@ -209,7 +226,7 @@ function droppedOn(scene: MapScene, { entityLibrary = [], items, languages }: Ga
     const { id, itemId, tileX: x, tileY: y } = thing
     const item = items?.find((one) => one.id === itemId)?.name
     const name = entityLibrary.find((one) => one.id === itemId)?.name ?? playedText(item, languages, undefined)
-    return [{ id, name: name || itemId, x, y, role: ThingRole.Item }]
+    return [{ id, name: name || itemId, x, y, role: ThingRole.Item, hearts: null }]
   })
 }
 

@@ -9,6 +9,8 @@ import {
 } from '@pixelrpg/engine'
 import type { PlaceHero, PlaceThing, Stage } from '@pixelrpg/engine/stage'
 
+import { byName, heartsTold } from './place-words.ts'
+
 type PlayerThings = Pick<RuntimeSnapshot['players'][string], 'bag' | 'gold' | 'equipped'>
 
 /** One who plays, and what is theirs alone. */
@@ -17,6 +19,8 @@ export interface HeroState extends PlayerThings {
   readonly number: number
   /** What their figure is called. */
   readonly name: string | undefined
+  /** The id of that figure. */
+  readonly figure: string | null
   /** `null` while they have no hero on the map. */
   readonly place: PlaceHero | null
 }
@@ -37,7 +41,7 @@ export function runState(stage: Stage, data: GameProjectData): RunState | null {
   const everybody = [...stage.players].map(([number, playerId]): HeroState => {
     const { bag, gold, equipped } = run.players[playerId] ?? { bag: {}, gold: 0, equipped: {} }
     const place = heroes.find((hero) => hero.playerId === playerId) ?? null
-    return { number, name: figureName(number, data), place, bag, gold, equipped }
+    return { number, name: figureName(number, data), figure: heroOfPlayer(data, number), place, bag, gold, equipped }
   })
   return { run, map, things, heroes: everybody, tasks: taskStatuses(data.tasks ?? [], stage.save().record) }
 }
@@ -74,6 +78,9 @@ export function newsBetween(before: RunState, after: RunState, data: GameProject
 export function stateWords(state: RunState, data: GameProjectData): string {
   const open = [...state.tasks].filter(([, status]) => status === 'open').map(([id]) => taskName(id, data))
   const [first, ...others] = state.heroes
+  const foes = state.things.flatMap(({ name, x, y, hearts }) =>
+    hearts ? [{ name: `${name} ${heartsTold(hearts)}`, x, y }] : [],
+  )
   return [
     ...(others.length > 0
       ? [
@@ -84,6 +91,7 @@ export function stateWords(state: RunState, data: GameProjectData): string {
           }),
         ]
       : [`Now: ${state.map} ${heroWords(first, data)}.`]),
+    ...(foes.length > 0 ? [`Enemies here: ${byName(foes, ({ x, y }) => `${x},${y}`)}.`] : []),
     ...(state.tasks.size > 0 ? [`Open tasks: ${open.join(', ') || 'none'}.`] : []),
   ].join('\n')
 }
@@ -187,7 +195,12 @@ function peopleNews(before: RunState, after: RunState): string[] {
   const turned = Object.entries(after.run.placementStates).filter(
     ([id, state]) => was.has(id) && is.has(id) && before.run.placementStates[id] !== state,
   )
+  const hit = after.things.flatMap(({ id, name, hearts }) => {
+    const old = before.things.find((one) => one.id === id)?.hearts
+    return hearts && old && old.hp !== hearts.hp ? [`${name}: hearts ${old.hp} -> ${hearts.hp}`] : []
+  })
   return [
+    ...hit,
     ...(came.length > 0 ? [`there now: ${names(came.map(([, name]) => name))}`] : []),
     ...(left.length > 0 ? [`gone: ${names(left.map(([, name]) => name))}`] : []),
     ...(turned.length > 0 ? [`changed: ${names(turned.map(([id]) => is.get(id) ?? id))}`] : []),

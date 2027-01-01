@@ -89,6 +89,8 @@ export type CheckupFact =
   | { readonly kind: 'hard-to-read' }
   /** Fighting is on, and the hero has nothing to hit with. */
   | { readonly kind: 'hero-cannot-fight' }
+  /** There are enemies, the hero hits only with something in the hand, and nobody gives anything for it. */
+  | { readonly kind: 'hero-holds-nothing' }
   /** The same for the figure of a further player. */
   | { readonly kind: 'player-cannot-fight'; readonly player: number; readonly id: string; readonly name: string }
   /** The game is older than the bridges of its sheet (`oldBridges`). */

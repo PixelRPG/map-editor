@@ -37,6 +37,7 @@ const KINDS = everyKind([
   'silent',
   'silent-here',
   'hero-cannot-fight',
+  'hero-holds-nothing',
   'player-cannot-fight',
   'old-bridges',
   'half-enemy',

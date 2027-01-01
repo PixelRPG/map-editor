@@ -10,6 +10,7 @@ import {
   playersOf,
 } from '@pixelrpg/engine'
 
+import { type InGameInput, itemsGiven, knowsEveryMap, listsInGame } from './lists-in-game.ts'
 import type { ProjectStore } from './project-store.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
@@ -64,6 +65,23 @@ export function heroCannotFight(project: Project | null): boolean {
   return hero !== null && !isArmed(hero) && effectiveGameSystems(project).some((system) => system.id === FIGHTING)
 }
 
+/**
+ * The hero who only hits with something in the hand, while an enemy waits and
+ * nobody in the game gives anything for it; `null` when all is well or not certain.
+ */
+export function heroWithoutSwing(input: InGameInput & { readonly project: Project }): EntityDefinition | null {
+  const { project } = input
+  const hero = heroOf(project)
+  if (!hero?.components.some(({ type, needsHeldItem }) => type === 'weapon' && needsHeldItem === true)) return null
+  if (!knowsEveryMap(input) || !effectiveGameSystems(project).some(({ id }) => id === FIGHTING)) return null
+  const inGame = listsInGame(input)
+  if (!inGame.some(({ components }) => components.some(({ type }) => type === 'hostile'))) return null
+  const given = itemsGiven(inGame)
+  const begun = hero.components.find(({ type }) => type === 'outfit')?.hand
+  const isHeld = (project.items ?? []).some(({ id, slot }) => slot === 'hand' && (given.has(id) || id === begun))
+  return isHeld ? null : hero
+}
+
 /** The figure of a further player who cannot hit. */
 export interface UnarmedPlayer {
   readonly player: number
@@ -92,6 +110,12 @@ export const kitSpecs = () => [
   BUILT_IN_COMPONENT_SPECS.stats,
   ...BUILT_IN_GAME_SYSTEMS[FIGHTING].components.filter((spec) => spec.type !== 'hostile'),
 ]
+
+/** `hero` with every part of a fight they lack, but those of `without`. */
+export function withHeroKit(hero: EntityDefinition, without: readonly string[] = []): EntityDefinition {
+  const added = missingKit(hero).filter(({ type }) => !without.includes(type))
+  return added.length > 0 ? { ...hero, components: [...hero.components, ...added] } : hero
+}
 
 /** The parts of a fight `hero` lacks. */
 function missingKit(hero: EntityDefinition): ComponentData[] {
