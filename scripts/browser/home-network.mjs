@@ -69,7 +69,9 @@ async function layCable(here, number) {
   }
 }
 
+/** A browser that is ended breaks its line off, and that is no fault: whoever reads the log would take it for one. */
 const HAND_ON = `const there = require('node:net').connect(Number(process.argv[1]), '127.0.0.1')
+there.on('error', ({ code, message }) => code === 'ECONNRESET' || console.error(message))
 process.stdin.pipe(there).pipe(process.stdout)
 there.on('close', () => process.exit())`
 
