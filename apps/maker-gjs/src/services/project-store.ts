@@ -4,15 +4,7 @@ import {
   type AudioSettings,
   applyCreditsSet,
   applySoundsSet,
-  applyFlagRemove,
-  applyFlagUpsert,
-  applyItemRemove,
-  applyItemUpsert,
-  applyRoutineRemove,
-  applyRoutineUpsert,
   applyTaskOrder,
-  applyTaskRemove,
-  applyTaskUpsert,
   applyEntityRemove,
   applyEntityUpsert,
   applyGameSystemsSet,
@@ -44,14 +36,11 @@ import {
   type TaskData,
   type RoutineDefinition,
   type ItemDefinition,
-  findItemUsages,
   newIdMark,
   type FlagData,
   type FlagKind,
   type FlagScope,
-  findFlagUsages,
   findSoundUsages,
-  findRoutineUsages,
   newRoutineId,
   type CreditEntry,
   copyRecord,
@@ -168,15 +157,7 @@ import {
   broadcastSounds,
   broadcastEntityRemove,
   broadcastEntityUpsert,
-  broadcastFlagRemove,
-  broadcastFlagUpsert,
-  broadcastItemRemove,
-  broadcastItemUpsert,
-  broadcastRoutineRemove,
-  broadcastRoutineUpsert,
   broadcastTaskOrder,
-  broadcastTaskRemove,
-  broadcastTaskUpsert,
   broadcastGameSystems,
   broadcastLanguages,
   broadcastUi,
@@ -194,6 +175,7 @@ import {
   broadcastTitle,
   type ProjectOpSender,
   type ProjectSyncSession,
+  startOf,
 } from './project-store-broadcast.ts'
 import {
   buildRefOptions,
@@ -209,6 +191,16 @@ import {
 } from './project-store-entities.ts'
 import { CHOICE_EVENTS, RECORD_EVENTS } from './project-store-events.ts'
 import type { EntityLibraryChangeSource, ProjectSaveNotice, ProjectStoreEvents } from './project-store-events.ts'
+import {
+  FLAGS,
+  ITEMS,
+  type ListPorts,
+  putInList,
+  ROUTINES,
+  TASKS,
+  takeOutIfUnused,
+  takeOutOfList,
+} from './project-store-lists.ts'
 import {
   draftMapData,
   duplicateMapData,
@@ -1276,46 +1268,28 @@ export class ProjectStore {
     this._events.emit('sounds-changed', undefined)
   }
 
+  private readonly _listPorts: ListPorts = {
+    data: () => this.data,
+    maps: () => this.mapDatas(),
+    out: () => this._out,
+    save: () => this._persistProject(),
+    say: (changed) => this._events.emit(changed, undefined),
+  }
+
   /** The project's flags in file order; empty for a project without any. */
   flags(): readonly FlagData[] {
     return this.data?.flags ?? []
   }
 
-  /**
-   * Create or replace a flag by id: persist + broadcast a
-   * `__project/flag.upsert` + notify. Returns the stored flag and the one
-   * it replaced (the undo step: put `previous` back, or remove the flag
-   * when it is `null`); `null` for a malformed flag (nothing changed).
-   */
+  /** Create or replace a flag by id. `previous` is the undo step, see {@link putInList}. */
   upsertFlag(flag: FlagData, from?: FlagData): FlagEditResult | null {
-    const data = this.data
-    if (!data) return null
-    const previous = data.flags?.find((f) => f.id === flag.id) ?? null
-    const stored = applyFlagUpsert(data, flag, from)
-    if (!stored) return null
-    this._persistProject()
-    broadcastFlagUpsert(this._out, stored, startOf(previous, flag))
-    this._events.emit('flags-changed', undefined)
-    return { flag: stored, previous: previous ? { ...previous } : null }
+    const put = putInList(this._listPorts, FLAGS, flag, from)
+    return put && { flag: put.stored, previous: put.previous }
   }
 
-  /**
-   * Remove a flag: persist + broadcast a `__project/flag.remove` +
-   * notify. A flag a door, chest or state still names is REFUSED —
-   * removing it would leave those pointing at nothing — and the result
-   * says where it is used so the UI can say so.
-   */
+  /** Remove a flag, unless a door, chest or state still names it. */
   removeFlag(flagId: string): FlagRemoveResult {
-    const data = this.data
-    const previous = data?.flags?.find((f) => f.id === flagId)
-    if (!data || !previous) return { removed: false, reason: 'unknown' }
-    const usage = findFlagUsages(data, this.mapDatas()).get(flagId) ?? []
-    if (usage.length > 0) return { removed: false, reason: 'in-use', usage }
-    applyFlagRemove(data, flagId)
-    this._persistProject()
-    broadcastFlagRemove(this._out, flagId)
-    this._events.emit('flags-changed', undefined)
-    return { removed: true, previous: { ...previous } }
+    return takeOutIfUnused(this._listPorts, FLAGS, flagId)
   }
 
   /** The project's items in file order; empty for a project without any. */
@@ -1323,39 +1297,15 @@ export class ProjectStore {
     return this.data?.items ?? []
   }
 
-  /**
-   * Create or replace an item by id: persist + broadcast a
-   * `__project/item.upsert` + notify. Returns the stored item and the one
-   * it replaced (the undo step); `null` for a malformed item (nothing changed).
-   */
+  /** Create or replace an item by id. `previous` is the undo step, see {@link putInList}. */
   upsertItem(item: ItemDefinition, from?: ItemDefinition): ItemEditResult | null {
-    const data = this.data
-    if (!data) return null
-    const previous = data.items?.find((i) => i.id === item.id) ?? null
-    const stored = applyItemUpsert(data, item, from)
-    if (!stored) return null
-    this._persistProject()
-    broadcastItemUpsert(this._out, stored, startOf(previous, item))
-    this._events.emit('items-changed', undefined)
-    return { item: stored, previous: previous ? { ...previous } : null }
+    const put = putInList(this._listPorts, ITEMS, item, from)
+    return put && { item: put.stored, previous: put.previous }
   }
 
-  /**
-   * Remove an item: persist + broadcast a `__project/item.remove` +
-   * notify. An item a chest, drop or condition still names is REFUSED,
-   * and the result says where it is used.
-   */
+  /** Remove an item, unless a chest, drop or condition still names it. */
   removeItem(itemId: string): ItemRemoveResult {
-    const data = this.data
-    const previous = data?.items?.find((i) => i.id === itemId)
-    if (!data || !previous) return { removed: false, reason: 'unknown' }
-    const usage = findItemUsages(data, this.mapDatas()).get(itemId) ?? []
-    if (usage.length > 0) return { removed: false, reason: 'in-use', usage }
-    applyItemRemove(data, itemId)
-    this._persistProject()
-    broadcastItemRemove(this._out, itemId)
-    this._events.emit('items-changed', undefined)
-    return { removed: true, previous: { ...previous } }
+    return takeOutIfUnused(this._listPorts, ITEMS, itemId)
   }
 
   /** The project's routines in file order; empty for a project without any. */
@@ -1363,39 +1313,15 @@ export class ProjectStore {
     return this.data?.routines ?? []
   }
 
-  /**
-   * Create or replace a routine by id: persist + broadcast a
-   * `__project/routine.upsert` + notify. Returns the stored routine and the
-   * one it replaced (the undo step); `null` for a malformed one (nothing changed).
-   */
+  /** Create or replace a routine by id. `previous` is the undo step, see {@link putInList}. */
   upsertRoutine(routine: RoutineDefinition, from?: RoutineDefinition): RoutineEditResult | null {
-    const data = this.data
-    if (!data) return null
-    const previous = data.routines?.find((r) => r.id === routine.id) ?? null
-    const stored = applyRoutineUpsert(data, routine, from)
-    if (!stored) return null
-    this._persistProject()
-    broadcastRoutineUpsert(this._out, stored, startOf(previous, routine))
-    this._events.emit('routines-changed', undefined)
-    return { routine: stored, previous: previous ? { ...previous } : null }
+    const put = putInList(this._listPorts, ROUTINES, routine, from)
+    return put && { routine: put.stored, previous: put.previous }
   }
 
-  /**
-   * Remove a routine: persist + broadcast a `__project/routine.remove` +
-   * notify. A routine something still calls is REFUSED, and the result
-   * says where.
-   */
+  /** Remove a routine, unless something still calls it. */
   removeRoutine(routineId: string): RoutineRemoveResult {
-    const data = this.data
-    const previous = data?.routines?.find((r) => r.id === routineId)
-    if (!data || !previous) return { removed: false, reason: 'unknown' }
-    const usage = findRoutineUsages(data, this.mapDatas()).get(routineId) ?? []
-    if (usage.length > 0) return { removed: false, reason: 'in-use', usage }
-    applyRoutineRemove(data, routineId)
-    this._persistProject()
-    broadcastRoutineRemove(this._out, routineId)
-    this._events.emit('routines-changed', undefined)
-    return { removed: true, previous: { ...previous } }
+    return takeOutIfUnused(this._listPorts, ROUTINES, routineId)
   }
 
   /** What there is to do, in the author's order; empty for a project without any. */
@@ -1403,33 +1329,15 @@ export class ProjectStore {
     return this.data?.tasks ?? []
   }
 
-  /**
-   * Create or replace a task by id: persist + broadcast a
-   * `__project/task.upsert` + notify. Returns the stored task and the one it
-   * replaced (the undo step); `null` for a malformed one (nothing changed).
-   */
+  /** Create or replace a task by id. `previous` is the undo step, see {@link putInList}. */
   upsertTask(task: TaskData, from?: TaskData): { task: TaskData; previous: TaskData | null } | null {
-    const data = this.data
-    if (!data) return null
-    const previous = this.tasks().find((t) => t.id === task.id) ?? null
-    const stored = applyTaskUpsert(data, task, from)
-    if (!stored) return null
-    this._persistProject()
-    broadcastTaskUpsert(this._out, stored, startOf(previous, task))
-    this._events.emit('tasks-changed', undefined)
-    return { task: stored, previous }
+    const put = putInList(this._listPorts, TASKS, task, from)
+    return put && { task: put.stored, previous: put.previous }
   }
 
-  /** Remove a task: persist + broadcast a `__project/task.remove` + notify. Returns it, `null` if there was none. */
+  /** Remove a task. Returns it, `null` if there was none. */
   removeTask(taskId: string): TaskData | null {
-    const data = this.data
-    const previous = this.tasks().find((t) => t.id === taskId)
-    if (!data || !previous) return null
-    applyTaskRemove(data, taskId)
-    this._persistProject()
-    broadcastTaskRemove(this._out, taskId)
-    this._events.emit('tasks-changed', undefined)
-    return previous
+    return takeOutOfList(this._listPorts, TASKS, taskId)
   }
 
   /** Put the tasks in this order: persist + broadcast a `__project/task.order` + notify. */
@@ -2470,15 +2378,6 @@ export class ProjectStore {
 
 function entityOf(notice: ProjectSaveNotice | null): string | null {
   return notice?.kind === 'entity-save-failed' ? notice.entityId : null
-}
-
-/**
- * What an edit that writes `next` over `previous` starts from, for the peer.
- * Nothing for a new record, and nothing when a caller changed the stored one
- * in place: what it was before is gone then, so the whole record has to travel.
- */
-function startOf<T>(previous: T | null, next: T): T | undefined {
-  return previous === null || previous === next ? undefined : previous
 }
 
 /**
