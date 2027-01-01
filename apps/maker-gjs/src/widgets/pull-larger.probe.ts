@@ -37,7 +37,7 @@ function press(widget: Gtk.Widget, key: number): void {
 interface Hands {
   readonly _engineCtl: { readonly engine: { readonly excalibur: Engine | null } | null }
   _mapPictures: { _hold(place: PiecePlace): Promise<void> }
-  _scene_editor_view: { _engine: object | null; pictureToPull: PiecePlace | null }
+  _scene_editor_view: { _engine: object | null; brushes: { pictureToPull: PiecePlace | null } }
 }
 
 /** The game with a map open and a hut somebody drew in the hand. */
@@ -73,7 +73,7 @@ async function openWithHut(drawn: Hut, size?: { width: number; height: number })
     store,
     place,
     dialog,
-    inHand: () => hands._scene_editor_view.pictureToPull,
+    inHand: () => hands._scene_editor_view.brushes.pictureToPull,
     building: () => pictureAt(store, place)?.building ?? null,
     keep,
     hold: (one: PiecePlace) => hands._mapPictures._hold(one),

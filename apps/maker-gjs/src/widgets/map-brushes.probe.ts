@@ -160,7 +160,7 @@ export async function openBrushes() {
   return {
     view,
     /** What the parts that take a brush are called on. */
-    brushes: brushesOf(view),
+    brushes: view.brushes,
     project,
     shown,
     worded,
@@ -203,8 +203,7 @@ const sheetOf = (project: LoadedProject) => {
 type Hand = {
   memory: { load(path: string, sheet: string): string[]; save(p: string, s: string, k: readonly string[]): void }
 }
-const handOf = (view: SceneEditorView) => (view as unknown as { _hand: Hand })._hand
-const brushesOf = (view: SceneEditorView) => view
+const handOf = (view: SceneEditorView) => view.brushes.hand as Hand
 
 /** One tile of the sheet with the grounds, taken from a map. */
 export const piece = (spriteId: number): TileStamp => ({
