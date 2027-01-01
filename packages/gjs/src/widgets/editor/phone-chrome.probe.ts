@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import type Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
+import Pango from '@girs/pango-1.0'
 import { effectiveComponentRegistry, SaveRefusal } from '@pixelrpg/engine'
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
@@ -643,29 +644,75 @@ export function probePickBanner(): { round: number; withNote: number; door: numb
   return { round, withNote, door, pills }
 }
 
-/** The entries of the "⋯" over a map, and how many of them bring their own (empty) keys. */
+/**
+ * The entries of the "⋯" over a map, how many of them bring their own (empty) keys,
+ * and those that are there only while they can do something.
+ */
 export function overflowMenu(
   finger: boolean,
   music: string,
   layout: 'phone' | 'wide' = 'wide',
-): { entries: string[]; noKeys: number } {
+): { entries: string[]; noKeys: number; nowAndThen: string[] } {
   noteInput(finger)
   const editor = new SceneEditor()
   editor.setLayout(layout)
   editor.fullView = true
   editor.setMusicName(music)
   const entries: string[] = []
+  const nowAndThen: string[] = []
   let noKeys = 0
   const read = (model: Gio.MenuModel | null): void => {
     for (let i = 0; model && i < model.get_n_items(); i++) {
       const label = model.get_item_attribute_value(i, 'label', null)
       if (label) entries.push(label.get_string()[0])
+      if (label && model.get_item_attribute_value(i, 'hidden-when', null)) nowAndThen.push(label.get_string()[0])
       if (model.get_item_attribute_value(i, 'accel', null)?.get_string()[0] === '') noKeys++
       read(model.get_item_link(i, 'section'))
     }
   }
   read(editor._overflow_button.get_menu_model())
-  return { entries, noKeys }
+  return { entries, noKeys, nowAndThen }
+}
+
+/**
+ * Where the "⋯" of a phone ends when it has all it can have before a game runs: a list of maps, two who can
+ * play and a proposal that waits, in letters `scale` times as large. GTK makes it higher than the
+ * window where it has to, so nobody would see it scroll here.
+ */
+export function phoneMenuEnd(scale: number): { usual: number; whileOneWaits: number } {
+  const settings = Gtk.Settings.get_default()
+  if (!settings) throw new Error('No screen')
+  const usualLetters = settings.gtk_xft_dpi
+  settings.gtk_xft_dpi = Math.round(96 * Pango.SCALE * scale)
+  noteInput(true)
+  const { editor, window } = phoneEditor()
+  editor.setMaps(
+    ['Village', 'Forest'].map((name) => ({ id: name, name })),
+    'Village',
+    null,
+  )
+  // As in a bar too narrow for the name: the maps are in the menu then.
+  editor._mapSwitcher.visible = false
+  editor.players = 2
+  const button = editor._overflow_button
+  const proposals = new Gio.SimpleAction({ name: 'show-proposals' })
+  const actions = new Gio.SimpleActionGroup()
+  actions.add_action(proposals)
+  window.insert_action_group('win', actions)
+  const endWith = (isWaiting: boolean): number => {
+    proposals.enabled = isWaiting
+    button.popup()
+    const menu = button.get_popover()
+    pumpUntil(() => (menu?.get_height() ?? 0) > 0, 'the menu of a phone')
+    const at = boundsIn(button, editor)
+    const end = (at?.get_y() ?? 0) + (at?.get_height() ?? 0) + (menu?.measure(Gtk.Orientation.VERTICAL, -1)[1] ?? 0)
+    button.popdown()
+    return end
+  }
+  const ends = { usual: endWith(false), whileOneWaits: endWith(true) }
+  window.destroy()
+  settings.gtk_xft_dpi = usualLetters
+  return ends
 }
 
 /** The phone sheet's page height on the empty Selected page, beside the room the sheet at half height has. */

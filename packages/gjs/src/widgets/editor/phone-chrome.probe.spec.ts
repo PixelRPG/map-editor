@@ -216,10 +216,20 @@ export default async () => {
     })
 
     await it('fits a phone: what is about the map in sight, the rest in two submenus', async () => {
-      const phone = probe.overflowMenu(true, '', 'phone').entries
-      expect(phone.length <= 12).toBe(true)
-      expect(phone).toContain('Size of the map…')
-      expect(phone.slice(-2)).toStrictEqual(['Zoom', 'More'])
+      const { entries, nowAndThen } = probe.overflowMenu(true, '', 'phone')
+      expect(nowAndThen).toStrictEqual(['Proposals of the assistant'])
+      expect(entries.length - nowAndThen.length).toBeLessThanOrEqual(12)
+      expect(entries).toContain('Size of the map…')
+      expect(entries.slice(-2)).toStrictEqual(['Zoom', 'More'])
+    })
+
+    await it('has the whole menu on a phone of 640 px, also while a proposal waits and with large letters', async () => {
+      for (const letters of [1, 1.5]) {
+        const { usual, whileOneWaits } = probe.phoneMenuEnd(letters)
+        console.log(`[phone-chrome] the menu ends at ${usual} px, ${whileOneWaits} px while a proposal waits`)
+        expect(whileOneWaits).toBeGreaterThan(usual)
+        expect(whileOneWaits).toBeLessThanOrEqual(640)
+      }
     })
 
     await it('names no keys to a finger, and leaves out the list of them', async () => {

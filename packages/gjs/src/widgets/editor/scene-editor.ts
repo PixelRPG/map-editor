@@ -260,7 +260,7 @@ export class SceneEditor extends Adw.Bin {
   private _moodName = ''
   private _rosterChip = new RosterChip()
   private _players = 1
-  private _mapSwitcher = new MapSwitcher()
+  readonly _mapSwitcher = new MapSwitcher()
 
   /**
    * The context menu a long press on a placement opens, at the finger.
