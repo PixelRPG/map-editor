@@ -17,6 +17,7 @@ import type { Steps } from '../movement-words.ts'
 import type { BridgeChange } from './bridges.ts'
 import type { Built } from './buildings.ts'
 import { refuse, shown } from './faults.ts'
+import type { HouseMoved } from './move-house.ts'
 import type { MoveChange } from './picture-moves.ts'
 import { newPlacementId, placementIdsOn } from './placement-ids.ts'
 import type { RoundAsked } from './rounds.ts'
@@ -60,6 +61,9 @@ export class Draft implements GameFacts {
 
   /** The houses this call built, told as what they are and not tile by tile. */
   readonly built: Built[] = []
+
+  /** Those it moved. */
+  readonly movedHouses: HouseMoved[] = []
 
   constructor(
     { data, maps }: GameFacts,

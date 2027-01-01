@@ -5,6 +5,7 @@ import { noteLeftBehind } from './doors.ts'
 import type { Draft } from './draft.ts'
 import { refuse } from './faults.ts'
 import { leaveRoundBehind } from './rounds.ts'
+import { isHouseMeant, moveHouse } from './move-house.ts'
 import { layerFor, placeAsked, putThere, roomFor } from './places.ts'
 import { kindMeant, type Meanable } from './which.ts'
 import { type Meant, placeToSend, standingOf, whoIsMeant } from './whom.ts'
@@ -12,12 +13,18 @@ import type { ChangeKind, Work } from './work.ts'
 
 /** Somebody or something there is, on another tile or another map. */
 export const move: ChangeKind = {
+  itself:
+    'a name, or the place of a house or a tree, ["map", column, row]: any tile of it, and that tile comes to "to"',
   fields: {
     to: 'where it stands from now on, ["map", column, row]',
     at: 'which one, by where it stands now; needed when it stands in several places',
   },
+  about: [
+    'What is in a house or on it goes along: its door, signs, furniture, people. The ways into it lead to where it stands then. Houses are moved in turn with what is painted.',
+  ],
   example: { move: 'Baker', to: ['village', 14, 17] },
   begin(asked, work) {
+    if (isHouseMeant(asked.value('move'))) return moveHouse(asked, work)
     const { names } = work
     const name = asked.neededText('move')
     if (!asked.has('to')) asked.refuse('to', 'is missing')

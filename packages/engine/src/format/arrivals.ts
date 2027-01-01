@@ -14,6 +14,8 @@ export interface Arrival {
   from: { mapId: string; placementId: string } | null
 }
 
+export type ArrivalPlace = Omit<Arrival, 'from'>
+
 type RawTarget = { targetMapId?: unknown; targetTileX?: unknown; targetTileY?: unknown }
 
 function* arrivalOf(raw: RawTarget, from: Arrival['from']): Generator<Arrival> {
@@ -58,6 +60,24 @@ export function findArrivals(
     }
   }
   return found
+}
+
+/**
+ * `data` with its arrivals led elsewhere: `to` answers the new place of one, or `null` where it stays.
+ * Takes anything that has things or steps in it, and gives back the same where nothing changed.
+ */
+export function withArrivals<T>(data: T, to: (at: ArrivalPlace) => ArrivalPlace | null): T {
+  if (Array.isArray(data)) {
+    const all = data.map((one) => withArrivals(one, to))
+    return all.every((one, i) => one === data[i]) ? data : (all as T)
+  }
+  if (typeof data !== 'object' || data === null) return data
+  const entries = Object.entries(data).map(([key, value]) => [key, withArrivals(value, to)] as const)
+  const before = data as Record<string, unknown>
+  const now = entries.every(([key, value]) => value === before[key]) ? data : (Object.fromEntries(entries) as T)
+  const [at] = before.type === 'teleport' ? arrivalOf(before, null) : []
+  const moved = at && to(at)
+  return moved ? { ...now, targetMapId: moved.mapId, targetTileX: moved.tileX, targetTileY: moved.tileY } : now
 }
 
 /** What {@link waysInto} has to know about the project. */
