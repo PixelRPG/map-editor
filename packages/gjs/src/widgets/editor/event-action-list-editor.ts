@@ -4,7 +4,6 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import {
   type ActionData,
-  AS_THE_MAP,
   BLOCK_MAX_DEPTH,
   CAMERA_EASE_DEFAULT_MS,
   type CameraLookTarget,
@@ -12,21 +11,10 @@ import {
   endBefore,
   endsRun,
   type FlagKind,
-  type FriendTarget,
-  HEAD_SIGNS,
-  type HeadSign,
-  isHeadSign,
-  type GoAwayTarget,
-  type GoodbyeTarget,
   ITEM_SLOTS,
   type LocalizedText,
-  MAP_MOODS,
   type Named,
   type MoveRouteTarget,
-  type MusicChange,
-  SIGN_PICTURES,
-  TRACE_MAX_TILES,
-  type SignTarget,
   REPEAT_MAX_TIMES,
   isInBounds,
   mapBottom,
@@ -74,40 +62,30 @@ import type { ActionMapQuestion, ComponentRefOptions } from './component-inspect
 import { firstQuestion } from './condition-model.ts'
 import { ConditionRows } from './condition-rows.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
-import {
-  actionCountLabel,
-  meantWords,
-  outlineWords,
-  signWords,
-  slotLabels,
-  summaryText,
-} from './event-action-summary.ts'
+import { actionCountLabel, meantWords, outlineWords, slotLabels, summaryText } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
-import { personLabel, personPickerRow } from './person-picker-row.ts'
+import { personLabel } from './person-picker-row.ts'
 import { answeredLabel } from './question-picker-rows.ts'
 import { taskLabel } from './task-picker-row.ts'
-import {
-  type FriendJoinAction,
-  type FriendLeaveAction,
-  setFriendTarget,
-  setGoodbyeTarget,
-  setHelps,
-} from './friend.model.ts'
-import { type GoAwayAction, setAwayTarget } from './go-away.model.ts'
-import {
-  type ChangeMoodAction,
-  type ChangeMusicAction,
-  changesNothing,
-  isSystemOff,
-  setMusicChange,
-  systemNeededBy,
-} from './music-and-mood.model.ts'
-import { moodWord } from './mood-picker-row.ts'
+import { changesNothing, isSystemOff, systemNeededBy } from './music-and-mood.model.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
 import { askIn, asksOn } from './question-outline.model.ts'
 import { runsItself } from './routine-picker.model.ts'
 import { routinePickerRow } from './routine-picker-row.ts'
+import {
+  awayRows,
+  friendRows,
+  goodbyeRows,
+  moodRows,
+  musicRows,
+  signRows,
+  type StepHost,
+  traceRows,
+  warningRow,
+  whomRows,
+  whoRows,
+} from './step-rows.ts'
 import { soundPickerRow } from './sound-picker-row.ts'
 import { systemOffRow } from './system-off-row.ts'
 import { soundDisplayName } from './sound-picker.model.ts'
@@ -125,15 +103,11 @@ import {
   setMoveTarget,
   thingProblem,
   walkerProblem,
-  type WalkerProblem,
 } from './move-route.model.ts'
 import { describeWay } from './move-route-words.ts'
 import { MoveStepList } from './move-step-list.ts'
 import { thingPickerRow } from './thing-picker-row.ts'
-import { setSign, setSignPicture, setSignTarget, type ShowSignAction, showsNoSign } from './show-sign.model.ts'
-import type { Picture } from './picture-picker.model.ts'
-import { pictureRow } from './picture-row.ts'
-import { pixelTexture } from '../../utils/pixel-texture.ts'
+import { showsNoSign } from './show-sign.model.ts'
 import { whomStepMeans } from './whom-it-means.model.ts'
 import { OpenWalks, walkLineage } from './walk-preview.model.ts'
 import {
@@ -175,12 +149,7 @@ const WAIT_RANGE = { min: 0, max: 100, step: 0.1 }
 const FLAG_NUMBER_RANGE = { min: -100000, max: 100000, step: 1 }
 /** As much of a name as the menu of a card has room for on a phone. */
 const PLACE_LENGTH = 20
-type LeaveTraceAction = Extract<ActionData, { type: 'leave-trace' }>
 
-/** How large the picture of a sign is in its row, and one of its pixels before that. */
-const SIGN_PX = 32
-const SIGN_PIXEL = 8
-const TRACE_RANGE = { min: 1, max: TRACE_MAX_TILES, step: 1 }
 const REPEAT_RANGE = { min: 0, max: REPEAT_MAX_TIMES, step: 1 }
 
 /** Teleport facing choices — a function so the labels follow the active locale. */
@@ -338,6 +307,22 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _chooser: Adw.Dialog | null = null
   private _expanded = new Set<string>()
   private readonly _drag: DragState = { drag: null }
+  private readonly _stepHost: StepHost = {
+    refOptions: () => this._refOptions,
+    facts: () => this._placeFacts(),
+    thingName: () => this._ctx.session.thingName,
+    whoIsThis: () => {
+      if (this._ctx.hostRoutine() !== null) return _('The thing that starts this scene')
+      return this._ctx.session.ofItem ? _('The thing whose list opened the bag') : null
+    },
+    whomItMeans: (action) => {
+      const { players } = this._refOptions
+      const line = whomStepMeans(action, { players, startsByItself: this._ctx.startsByItself() })
+      return line && meantWords(line)
+    },
+    fullView: () => this._ctx.fullView(),
+    replaceLater: (id, change) => this._replaceLater(id, change),
+  }
   private _removeButton: Gtk.Button
   /** Suppresses `data-changed` while (re)building rows from data. */
   private _silent = false
@@ -1099,12 +1084,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const action = list[index]
     // "Stop here" says it anyway, and whoever puts it there means it.
     if (action.type !== 'stop' && index < list.length - 1 && endsRun(action, this._routineEnds)) {
-      row.add_row(this._warningRow(_('Nothing after this happens. Move this step to the bottom.')))
+      row.add_row(warningRow(_('Nothing after this happens. Move this step to the bottom.')))
     }
     if (action.type === 'if') this._addIfRows(row, list, index, afterEdit)
     else for (const fieldRow of this._buildFields(action, list, index, afterEdit)) row.add_row(fieldRow)
     // A walk says it right below who walks.
-    if (action.type !== 'move-route') for (const line of this._whomItMeans(action)) row.add_row(line)
+    if (action.type !== 'move-route') for (const line of whomRows(this._stepHost, action)) row.add_row(line)
     // An item's use belongs to no thing that could remember it.
     if ((mayBeOnce(action.type) || (action.once && isReward(action.type))) && !this._ctx.session.ofItem) {
       row.add_row(
@@ -1306,13 +1291,13 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
           }).row,
         ]
       case 'show-sign':
-        return this._buildSignRows(action)
+        return signRows(this._stepHost, action)
       case 'leave-trace':
-        return this._buildTraceRows(action, (tiles) => patch({ tiles }))
+        return traceRows(this._stepHost, action, (tiles) => patch({ tiles }))
       case 'change-music':
-        return [...this._buildMusicRows(action), ...this._systemOffRows(action)]
+        return [...musicRows(this._stepHost, action), ...this._systemOffRows(action)]
       case 'change-mood':
-        return [...this._buildMoodRows(action), ...this._systemOffRows(action)]
+        return [...moodRows(this._stepHost, action), ...this._systemOffRows(action)]
       case 'wait':
         return [
           spinRow(
@@ -1360,11 +1345,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       case 'move-route':
         return this._buildMoveRows(list, index)
       case 'go-away':
-        return this._buildAwayRows(action)
+        return awayRows(this._stepHost, action)
       case 'friend-join':
-        return [...this._buildFriendRows(action), ...this._systemOffRows(action)]
+        return [...friendRows(this._stepHost, action), ...this._systemOffRows(action)]
       case 'friend-leave':
-        return [...this._buildGoodbyeRows(action), ...this._systemOffRows(action)]
+        return [...goodbyeRows(this._stepHost, action), ...this._systemOffRows(action)]
       case 'end-game':
         return this._buildEndRows(list, index, patch)
       default:
@@ -1479,9 +1464,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     )
     return [
       picker,
-      ...(this._runsItself(routineId)
-        ? [this._warningRow(_('This scene would start itself. The game skips it.'))]
-        : []),
+      ...(this._runsItself(routineId) ? [warningRow(_('This scene would start itself. The game skips it.'))] : []),
       ...this._buildVisitRows(id, routineId),
     ]
   }
@@ -1581,10 +1564,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     ).row
     const { placements = [], currentMap } = this._refOptions
     if (current && !findThing(placements, current)) {
-      return [picker, this._warningRow(_('The game skips this step. Pick another thing.'))]
+      return [picker, warningRow(_('The game skips this step. Pick another thing.'))]
     }
     if (isOnAnotherMap(placements, current, currentMap?.id)) {
-      return [picker, this._warningRow(_('This thing is on another map. The game skips this step here.'))]
+      return [picker, warningRow(_('This thing is on another map. The game skips this step here.'))]
     }
     return [picker]
   }
@@ -1622,7 +1605,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       )
     }
     if (map && !isInBounds(map, tileX, tileY)) {
-      rows.push(this._warningRow(_('This place is outside the map. The game skips this step here.')))
+      rows.push(warningRow(_('This place is outside the map. The game skips this step here.')))
     }
     return rows
   }
@@ -1638,26 +1621,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       { value: 'player', label: _('The player') },
       { value: 'placement', label: _('Another thing') },
     ]
-    const who = comboRow(_('Who walks'), targets, action.target, (value) =>
-      this._replaceLater(action.id, (held) => setMoveTarget(held as MoveAction, value as MoveRouteTarget)),
-    )
-    if (action.target === 'this') {
-      if (this._ctx.hostRoutine() !== null) who.set_subtitle(_('The thing that starts this scene'))
-      else if (this._ctx.session.ofItem) who.set_subtitle(_('The thing whose list opened the bag'))
-    }
-    const rows: Adw.PreferencesRow[] = [who, ...this._whomItMeans(action)]
-    if (action.target === 'placement') {
-      const current = action.targetPlacementId ?? ''
-      rows.push(
-        thingPickerRow(
-          this._refOptions,
-          _('Thing'),
-          current,
-          (picked) => this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
-          `${action.id}/thing`,
-        ).row,
-      )
-    }
+    const rows = whoRows(this._stepHost, action, {
+      title: _('Who walks'),
+      targets,
+      set: (held, target) => setMoveTarget(held, target),
+      saysWhom: true,
+    })
 
     const problems = this._moveProblems(action)
     const warnings: Record<MoveProblem, string> = {
@@ -1668,7 +1637,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       'no-steps': _('Open “The way” and add a step, or nobody moves.'),
     }
     const warningRows = (wanted: (problem: MoveProblem) => boolean) =>
-      problems.filter(wanted).map((problem) => this._warningRow(warnings[problem]))
+      problems.filter(wanted).map((problem) => warningRow(warnings[problem]))
     rows.push(...warningRows((problem) => problem !== 'no-steps'))
 
     const canDraw = this._refOptions.askOnMap !== undefined
@@ -1718,234 +1687,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     return { placements, currentMapId: currentMap?.id, ownerWalks: this._ctx.ownerWalks() }
   }
 
-  /** "Comes along": who, and why they would not. */
-  private _buildFriendRows(action: FriendJoinAction): Adw.PreferencesRow[] {
-    const targets: { value: FriendTarget; label: string }[] = [
-      { value: 'this', label: this._ctx.session.thingName || _('This thing') },
-      { value: 'placement', label: _('Another thing') },
-    ]
-    const who = comboRow(_('Who comes along'), targets, action.target, (value) =>
-      this._replaceLater(action.id, (held) => setFriendTarget(held as FriendJoinAction, value as FriendTarget)),
-    )
-    if (action.target === 'this') this._sayWhoIsMeant(who)
-    const rows: Adw.PreferencesRow[] = [who]
-    if (action.target === 'placement') {
-      rows.push(
-        thingPickerRow(
-          this._refOptions,
-          _('Thing'),
-          action.targetPlacementId ?? '',
-          (picked) => this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
-          `${action.id}/thing`,
-        ).row,
-      )
-    }
-    const problem = walkerProblem(action, this._placeFacts())
-    const warnings: Record<WalkerProblem, string> = {
-      removed: _('Pick another thing, or the game skips this step.'),
-      'other-map': _('Pick a thing on this map, or the game skips this step here.'),
-      'thing-cannot-walk': _('Give this thing “Movement” or pick another one: it cannot walk.'),
-      'self-cannot-walk': _('Give this thing “Movement” or pick another one: it cannot walk.'),
-    }
-    if (problem) rows.push(this._warningRow(warnings[problem]))
-    if (this._refOptions.hasFights) {
-      const helps = switchRow(_('Helps in a fight'), action.helps === true, (on) =>
-        this._replaceLater(action.id, (held) => setHelps(held as FriendJoinAction, on)),
-      )
-      helps.set_subtitle(_('Goes for enemies near the hero. Nothing can hurt a friend.'))
-      rows.push(helps)
-    }
-    return rows
-  }
-
-  /** "Somebody goes away": who, and for how long. */
-  private _buildAwayRows(action: GoAwayAction): Adw.PreferencesRow[] {
-    const targets: { value: GoAwayTarget; label: string }[] = [
-      { value: 'this', label: this._ctx.session.thingName || _('This thing') },
-      { value: 'placement', label: _('Another thing') },
-    ]
-    const who = comboRow(_('Who goes away'), targets, action.target, (value) =>
-      this._replaceLater(action.id, (held) => setAwayTarget(held as GoAwayAction, value as GoAwayTarget)),
-    )
-    if (action.target === 'this') this._sayWhoIsMeant(who)
-    const rows: Adw.PreferencesRow[] = [who]
-    if (action.target === 'placement') {
-      const pick = (targetPlacementId: string) =>
-        this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId }) as ActionData)
-      const picked = action.targetPlacementId ?? ''
-      rows.push(thingPickerRow(this._refOptions, _('Thing'), picked, pick, `${action.id}/thing`).row)
-    }
-    const problem = thingProblem(action, this._placeFacts())
-    if (problem === 'removed') rows.push(this._warningRow(_('Pick another thing, or the game skips this step.')))
-    if (problem === 'other-map')
-      rows.push(this._warningRow(_('Pick a thing on this map, or the game skips this step here.')))
-    rows.push(
-      new Adw.ActionRow({
-        title: _('Gone until somebody starts a new game'),
-        subtitle: _('What follows in this list still happens'),
-        titleLines: 0,
-        subtitleLines: 0,
-      }),
-    )
-    return rows
-  }
-
-  /** "Show something over a head": over whose, what, and the picture where it is one of the game. */
-  private _buildSignRows(action: ShowSignAction): Adw.PreferencesRow[] {
-    const targets: { value: SignTarget; label: string }[] = [
-      { value: 'this', label: this._ctx.session.thingName || _('This thing') },
-      { value: 'player', label: _('The player') },
-      { value: 'placement', label: _('Another thing') },
-    ]
-    const change = (how: (held: ShowSignAction) => ActionData) =>
-      this._replaceLater(action.id, (held) => how(held as ShowSignAction))
-    // Translators: over whose head a small picture is shown.
-    const who = comboRow(_('Over whom'), targets, action.target, (value) =>
-      change((held) => setSignTarget(held, value as SignTarget)),
-    )
-    if (action.target === 'this') this._sayWhoIsMeant(who)
-    const rows: Adw.PreferencesRow[] = [who, ...this._whomItMeans(action)]
-    if (action.target === 'placement') {
-      const pick = (targetPlacementId: string) => change((held) => ({ ...held, targetPlacementId }))
-      const picked = action.targetPlacementId ?? ''
-      rows.push(thingPickerRow(this._refOptions, _('Thing'), picked, pick, `${action.id}/thing`).row)
-    }
-    const problem = thingProblem(action, this._placeFacts())
-    if (problem === 'removed') rows.push(this._warningRow(_('Pick another thing, or the game skips this step.')))
-    if (problem === 'other-map')
-      rows.push(this._warningRow(_('Pick a thing on this map, or the game skips this step here.')))
-
-    const words = signWords()
-    const signs: RowOption[] = HEAD_SIGNS.map((value) => ({ value, label: words[value] }))
-    // One of a newer version stays until somebody picks another one.
-    if (!isHeadSign(action.sign)) signs.push({ value: action.sign, label: _('From a newer version') })
-    const what = comboRow(_('What one sees'), signs, action.sign, (value) =>
-      change((held) => setSign(held, value as HeadSign)),
-    )
-    if (isHeadSign(action.sign) && action.sign !== 'own') {
-      const paintable = pixelTexture(SIGN_PICTURES[action.sign], SIGN_PIXEL)
-      what.add_prefix(new Gtk.Image({ paintable, pixelSize: SIGN_PX, valign: Gtk.Align.CENTER }))
-    }
-    rows.push(what)
-    if (action.sign === 'own') {
-      rows.push(this._pictureOf(action, (pick) => change((held) => setSignPicture(held, pick))))
-    }
-    rows.push(new Adw.ActionRow({ title: _('It goes by itself after a moment'), titleLines: 0 }))
-    return rows
-  }
-
-  /** "Leave a trace": what lies on the floor afterwards, and on how many tiles. */
-  private _buildTraceRows(action: LeaveTraceAction, setTiles: (tiles: number) => void): Adw.PreferencesRow[] {
-    const picture = this._pictureOf(action, ({ spriteSetId, spriteId }) =>
-      this._replaceLater(action.id, (held) => ({ ...held, spriteSetId, spriteId }) as ActionData),
-    )
-    const tiles = spinRow(_('For how many tiles'), action.tiles, TRACE_RANGE, setTiles)
-    // Translators: below the step "Leave a trace".
-    const goes = _('It lies there until the game ends. A game that is loaded begins with a clean floor.')
-    // Translators: below it. "It" is the picture somebody leaves on the floor, as a footprint.
-    const points = _('It points the way they walk. So the picture for it has to point up.')
-    const about = new Adw.ActionRow({ title: goes, titleLines: 0, subtitle: points, subtitleLines: 0 })
-    return [picture, tiles, ...this._whomItMeans(action), about]
-  }
-
-  /** The row with the picture of the game a step shows. */
-  private _pictureOf(
-    { type, spriteSetId, spriteId }: ShowSignAction | LeaveTraceAction,
-    onPick: (pick: Picture) => void,
-  ): Adw.PreferencesRow {
-    const { row, show } = pictureRow({
-      refOptions: () => this._refOptions,
-      setKey: 'spriteSetId',
-      isCarried: true,
-      fullView: this._ctx.fullView(),
-      onPick,
-    })
-    show({ type, spriteSetId, spriteId })
-    return row
-  }
-
-  /** A list that belongs to no thing of its own: which thing "this" is. */
-  private _sayWhoIsMeant(row: Adw.ComboRow): void {
-    if (this._ctx.hostRoutine() !== null) row.set_subtitle(_('The thing that starts this scene'))
-    else if (this._ctx.session.ofItem) row.set_subtitle(_('The thing whose list opened the bag'))
-  }
-
-  private _buildGoodbyeRows(action: FriendLeaveAction): Adw.PreferencesRow[] {
-    const targets: { value: GoodbyeTarget | 'all'; label: string }[] = [
-      { value: 'all', label: _('All friends') },
-      { value: 'this', label: this._ctx.session.thingName || _('This thing') },
-      { value: 'person', label: _('Somebody else') },
-    ]
-    const who = comboRow(_('Who goes home'), targets, action.target ?? 'all', (value) =>
-      this._replaceLater(action.id, (held) =>
-        setGoodbyeTarget(held as FriendLeaveAction, value as GoodbyeTarget | 'all'),
-      ),
-    )
-    if (action.target === 'this') this._sayWhoIsMeant(who)
-    const rows: Adw.PreferencesRow[] = [who]
-    if (action.target === 'person') {
-      const pick = (entityId: string) => this._replaceLater(action.id, (held) => ({ ...held, entityId }) as ActionData)
-      rows.push(
-        personPickerRow(this._refOptions, 'comes-along', action.entityId ?? '', pick, `${action.id}/person`).row,
-      )
-    }
-    rows.push(
-      new Adw.ActionRow({
-        title: _('Whoever goes home stops here'),
-        subtitle: _('After the next door they are at home again'),
-        subtitleLines: 0,
-      }),
-    )
-    return rows
-  }
-
   /** What the action needs was switched off after it came: why nothing happens, and the way back. */
   private _systemOffRows(action: ActionData): Adw.PreferencesRow[] {
     const system = systemNeededBy(action.type)
     return system && isSystemOff(system, this._refOptions) ? [systemOffRow(system)] : []
-  }
-
-  /** "Change the music": a piece, none, or what the map has. */
-  private _buildMusicRows(action: ChangeMusicAction): Adw.PreferencesRow[] {
-    const choices: { value: MusicChange; label: string }[] = [
-      { value: 'sound', label: _('Other music') },
-      { value: 'silence', label: _('No music') },
-      { value: AS_THE_MAP, label: _('The music of the map') },
-    ]
-    const what = comboRow(_('What plays'), choices, action.to, (to) =>
-      this._replaceLater(action.id, (held) => setMusicChange(held as ChangeMusicAction, to as MusicChange)),
-    )
-    if (action.to === AS_THE_MAP) return [what]
-    const stays = this._staysRow(_('An area with its own music keeps it'))
-    if (action.to === 'silence') return [what, stays]
-    const pick = (soundId: string) => this._replaceLater(action.id, (held) => ({ ...held, soundId }) as ActionData)
-    // Not "(None)": that would be the silence of the choice above.
-    const words = { place: `${action.id}/music`, none: _('Not picked yet') }
-    return [what, soundPickerRow(this._refOptions, 'music', action.soundId ?? '', _('Music'), pick, words).row, stays]
-  }
-
-  /** "Change the mood": one of them, or the one the map has. */
-  private _buildMoodRows(action: ChangeMoodAction): Adw.PreferencesRow[] {
-    const choices: RowOption[] = [
-      ...MAP_MOODS.map((value) => ({ value, label: moodWord(value) })),
-      { value: AS_THE_MAP, label: _('The mood of the map') },
-    ]
-    // A mood of a newer version stays until somebody picks another one.
-    const isKnown = choices.some(({ value }) => value === action.mood)
-    if (!isKnown) choices.push({ value: action.mood, label: _('From a newer version') })
-    const mood = comboRow(_('Mood'), choices, action.mood, (value) =>
-      this._replaceLater(action.id, (held) => ({ ...held, mood: value }) as ActionData),
-    )
-    return action.mood === AS_THE_MAP ? [mood] : [mood, this._staysRow(_('An area with its own mood keeps it'))]
-  }
-
-  private _staysRow(subtitle: string): Adw.ActionRow {
-    return new Adw.ActionRow({
-      title: _('Stays on this map until a step changes it again'),
-      subtitle,
-      titleLines: 0,
-      subtitleLines: 0,
-    })
   }
 
   /** A combo over named timings; picking one stores its milliseconds, which are never shown. */
@@ -1960,20 +1705,6 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       store(timing.choices.find((choice) => choice.key === key)?.value)
       this._emitChange()
     })
-  }
-
-  /** In a game for several: whom this step is for, see `whom-it-means.model.ts`. */
-  private _whomItMeans(action: ActionData): Adw.PreferencesRow[] {
-    const { players } = this._refOptions
-    const line = whomStepMeans(action, { players, startsByItself: this._ctx.startsByItself() })
-    if (!line) return []
-    return [new Adw.ActionRow({ title: meantWords(line), titleLines: 0, cssClasses: ['dim-label', 'caption'] })]
-  }
-
-  private _warningRow(text: string): Adw.ActionRow {
-    const row = new Adw.ActionRow({ title: text, titleLines: 0, useMarkup: false })
-    row.add_prefix(new Gtk.Image({ iconName: 'dialog-warning-symbolic', cssClasses: ['warning'] }))
-    return row
   }
 
   /**
