@@ -7,7 +7,7 @@ import { discard, signalsOf } from '../../utils/discard.ts'
 import { wholeTitle } from '../../utils/whole-title.ts'
 import { ACTION_ICONS } from './event-action-model.ts'
 import { putKeyboard, rememberFocus } from './keep-focus.ts'
-import { localizedEntryRow } from './language-text-row.ts'
+import { localizedEntryRow, ROWS_OF_A_LINE } from './language-text-row.ts'
 import { attachReorder, type DragState, rowMenu } from './list-row-edits.ts'
 import type { TextLanguageState } from './text-language.model.ts'
 import { addLine, moveLine, removeLine, replaceLine } from './text-list.model.ts'
@@ -120,6 +120,7 @@ export class TextList {
     const { row, dispose } = localizedEntryRow({
       title: _('Line %d').replace('%d', String(index + 1)),
       state: this._host.language,
+      mostRows: ROWS_OF_A_LINE,
       get: () => this._lines[index],
       set: (next) => {
         this._lines = replaceLine(this._lines, index, next)

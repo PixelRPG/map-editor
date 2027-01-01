@@ -9,13 +9,15 @@ import Pango from '@girs/pango-1.0'
 
 import { signalsOf } from '../../utils/discard.ts'
 
-/** How many rows of its words a closed line shows. */
-const ROWS = 2
+/** How many rows of its words a closed line shows at most. */
+const USUAL_ROWS = 2
+/** What is free above the title and below the words then; a row of one has it from its least height. */
+const EDGE_PX = 8
 
 const OPAQUE = new Gdk.RGBA({ red: 0, green: 0, blue: 0, alpha: 1 })
 
 /**
- * An entry row that shows a second row of a text too long for one: on a phone
+ * An entry row that shows further rows of a text too long for one, two in all or as many as `mostRows` says: on a phone
  * fourteen letters are all one row holds, and many lines begin alike. A
  * `Gtk.Text` knows neither a second row nor dots at its end, so while nobody
  * types, its place is masked out and the words are drawn there. The room for
@@ -23,6 +25,7 @@ const OPAQUE = new Gdk.RGBA({ red: 0, green: 0, blue: 0, alpha: 1 })
  */
 export class TextRow extends Adw.EntryRow {
   private _settleId = 0
+  private _mostRows = USUAL_ROWS
 
   static {
     GObject.registerClass({ GTypeName: 'PixelRpgTextRow' }, this)
@@ -33,16 +36,22 @@ export class TextRow extends Adw.EntryRow {
     signalsOf(this).connect(this, 'changed', () => this._settleSoon())
   }
 
-  /** Whether the words are shown in two rows now. */
-  get isInTwoRows(): boolean {
-    return this._hasRoom && !this._text?.has_focus
+  /** What does not fit into this many rows ends in "…". */
+  set mostRows(rows: number) {
+    this._mostRows = rows
+    this._settleSoon()
+  }
+
+  /** Whether the words are shown in more than one row now. */
+  get isInRows(): boolean {
+    return this._room > 0 && !this._text?.has_focus
   }
 
   vfunc_snapshot(snapshot: Gtk.Snapshot): void {
     // A new width is told to nobody but the layout of the row; it is always drawn after it, though.
-    if (this._isLong !== this._hasRoom) this._settleSoon()
     const text = this._text
-    const [found, bounds] = text && this.isInTwoRows ? text.compute_bounds(this) : [false, null]
+    if (text && this._roomFor(text) !== this._room) this._settleSoon()
+    const [found, bounds] = text && this.isInRows ? text.compute_bounds(this) : [false, null]
     if (!text || !found || !bounds) {
       super.vfunc_snapshot(snapshot)
       return
@@ -68,15 +77,16 @@ export class TextRow extends Adw.EntryRow {
     return text instanceof Gtk.Text ? text : null
   }
 
-  /** Whether the text goes on behind the edge of the one row it has. */
-  private get _isLong(): boolean {
-    const text = this._text
-    if (!text || text.get_width() <= 0) return false
-    return this._layoutOf(text).get_pixel_size()[0] > text.get_width()
+  /** What the rows after the first one have below the text. */
+  private get _room(): number {
+    return this._text?.margin_bottom ?? 0
   }
 
-  private get _hasRoom(): boolean {
-    return (this._text?.get_parent()?.margin_bottom ?? 0) > 0
+  /** What they need: nothing while the text does not go on behind the edge of the one row it has. */
+  private _roomFor(text: Gtk.Text): number {
+    if (text.get_width() <= 0) return 0
+    const [width, height] = this._layoutOf(text).get_pixel_size()
+    return width > text.get_width() ? height * (this._wordsIn(text).get_line_count() - 1) : 0
   }
 
   private _layoutOf(text: Gtk.Text): Pango.Layout {
@@ -88,7 +98,7 @@ export class TextRow extends Adw.EntryRow {
     const layout = this._layoutOf(text)
     layout.set_width(text.get_width() * Pango.SCALE)
     layout.set_wrap(Pango.WrapMode.WORD_CHAR)
-    layout.set_height(-ROWS)
+    layout.set_height(-this._mostRows)
     layout.set_ellipsize(Pango.EllipsizeMode.END)
     return layout
   }
@@ -101,21 +111,15 @@ export class TextRow extends Adw.EntryRow {
       const text = this._text
       const area = text?.get_parent()
       if (!text || !area || text.get_width() <= 0) return GLib.SOURCE_REMOVE
-      const row = this._layoutOf(text).get_pixel_size()[1]
-      const room = this._isLong ? row * (ROWS - 1) : 0
-      area.set_margin_bottom(room)
-      // The room is below the area, and the pencil in it stands in the middle of the whole line.
-      pencilIn(area)?.set_margin_top(room)
+      const room = this._roomFor(text)
+      // On the text and not around the area, or the pencil in it would stand beside the first row.
+      text.set_margin_bottom(room)
+      const edge = room > 0 ? EDGE_PX : 0
+      area.set_margin_top(edge)
+      area.set_margin_bottom(edge)
       return GLib.SOURCE_REMOVE
     })
   }
-}
-
-function pencilIn(area: Gtk.Widget): Gtk.Widget | null {
-  for (let child = area.get_first_child(); child; child = child.get_next_sibling()) {
-    if (child.has_css_class('edit-icon')) return child
-  }
-  return null
 }
 
 GObject.type_ensure(TextRow.$gtype)
