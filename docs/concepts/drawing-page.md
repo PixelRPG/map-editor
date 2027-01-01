@@ -2,7 +2,7 @@
 
 > Status: active (2027-01-01), several steps are landed. Implementation:
 > `packages/gjs/src/widgets/picture/` (page, canvas),
-> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,proposals,own-drawings,own-pieces,whole-picture,earlier-pictures,picture-keeper,friends-at-picture,draw-to-paint,unfinished-drawing,draw-clothes,draw-figure,draw-new-figure,figure-draft,figure-ways}.ts`
+> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,proposals,own-drawings,own-pieces,whole-picture,earlier-pictures,picture-keeper,friends-at-picture,stroke-frames,draw-to-paint,unfinished-drawing,draw-clothes,draw-figure,draw-new-figure,figure-draft,figure-ways}.ts`
 > (the way into the game),
 > on top of `packages/drawing` (pictures, changes, places of a shape, tools, shapes, a part in the hand, strokes, colours, a picture of several tiles).
 
@@ -125,7 +125,14 @@ whatever layer. A locked layer has no such menu, nor has a cell with a thing on 
 Somebody else who has the picture open has a disc in the header, and a frame in their colour where their pen is
 (`friends-here.ts`, `friend-pens.ts`; who it is comes from `friends-at-picture.ts`).
 
-- **What they draw comes stroke by stroke**, as soon as their hand goes up. While it is down one sees the frame move.
+- **One sees their stroke grow**, about ten times a second, and it is theirs when their hand goes up. Until then it is
+  only shown: it lies on the canvas alone (`FriendsHere.over`), not in the picture, the small view or any Undo, no
+  colour is taken from it, and our own stroke stays on top. The finished one comes as the edit it always was and
+  takes its place. One that is broken off leaves nothing behind: dropped, the page closed, the friend gone, or
+  nobody spoke of it for two and a half seconds.
+- **Not every stroke is seen early:** a fill is done at once, and a shape or a part with more in it than one message
+  holds (`MOST_LETTERS`, for example a box larger than 64 pixels) comes when it is done. So do the other steps of a
+  figure, which a stroke goes along into.
 - **Their name stands at the frame while it moves**, and goes after three seconds: it lies over the picture one draws
   on. The frame stays. A finger that was lifted is still where it drew, a mouse that left the picture is nowhere.
 - **Three discs at most**: a fourth would push "Done" out of the header of a small phone with very large letters. The
@@ -337,7 +344,7 @@ The picture gets all the room the size gives it; the rest goes where that leaves
 | A tablet held upright | As on a phone, with words under the tools. |
 | From 860sp x 540sp, wider than high | Tools with words, the picture, and all ramps. |
 
-`picture-page.probe.spec.ts` holds, for each of them and with large letters, how large a pixel is and that
+`picture-page.probe.spec.ts` holds, for each of them, in the style and the font of the app and with large letters, how large a pixel is and that
 no button is out of sight, with a row of three pictures too. `proposal-beside.probe.spec.ts` holds the same with a proposal;
 on a phone on its side the column goes on below then. On a phone on its side that row has only the
 names: with the small pictures the column would take the picture a quarter of its size. The six tools cost it one
@@ -436,7 +443,7 @@ small that each of its pixels is a decision.
 | The walk plays beside it, with a pause | **landed** |
 | A new figure drawn by hand | **landed** |
 | Friends at one picture: who is there, and their pen | landed |
-| Friends at one picture: their strokes as they grow, before the hand goes up | planned |
+| Friends at one picture: their strokes as they grow, before the hand goes up | landed |
 | The assistant proposes beside the picture of a thing or a tile, and nothing changes without a yes | **landed** |
 | Asking the assistant for something different, with a mark and a few words | **landed** |
 | The same for a figure with its sides and steps; a line that says there is a proposal | **landed** |

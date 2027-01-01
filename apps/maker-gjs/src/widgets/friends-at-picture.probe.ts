@@ -49,7 +49,7 @@ export function friendOf(store: ProjectStore, name: string, color: string) {
     /** Where the friend sees us. */
     sees: () => friend.getPeer('me')?.cursor ?? null,
     opens: (...places: (PicturePlace | PiecePlace)[]) =>
-      friendsAt({ resource: store.resource, people } as unknown as ProjectStore, places),
+      friendsAt({ resource: store.resource, people, on: () => () => {} } as unknown as ProjectStore, places),
   }
 }
 
@@ -171,4 +171,42 @@ export async function drawWhileItMoves() {
   await both.leave(page)
   both.close()
   return { before, after, isMoving: shapes > 1 }
+}
+
+/** A friend draws on our page while our own hand is down: what the canvas shows, and what the picture has. */
+export async function watchAStroke() {
+  const both = await openBoth()
+  const { store } = both
+  const mia = friendOf(store, 'Mia', '#d2504f')
+  const page = await both.openPage(SIGN)
+  const hers = mia.opens(SIGN)
+  const leave = hers.come(() => {})
+  await until(() => discsOf(page).get_visible())
+  const [red, was] = ['#12ab34', colourAt(page.picture, 5, 6)]
+  const onCanvas = (x: number, y: number) => colourAt((page.canvas as unknown as { _picture: Picture })._picture, x, y)
+  const before = store.pictures.read(SIGN)?.data.join()
+  page.canvas.emit('stroke-began', 5, 6)
+  const mine = onCanvas(5, 6)
+  const cells = new Map([
+    [6 * 16 + 5, [5, 6, red] as const],
+    [6 * 16 + 6, [6, 6, red] as const],
+  ])
+  hers.draw(0, cells)
+  await until(() => onCanvas(6, 6) === red)
+  const during = {
+    theirs: onCanvas(6, 6) === red,
+    isOursOnTop: onCanvas(5, 6) === mine,
+    isInPicture: colourAt(page.picture, 6, 6) === red,
+    isInGame: store.pictures.read(SIGN)?.data.join() !== before,
+  }
+  // Escape, a second finger: our own stroke is none, and hers is still there below it.
+  page.canvas.emit('stroke-dropped')
+  const below = onCanvas(5, 6) === red
+  hers.lift(false)
+  await until(() => onCanvas(6, 6) !== red)
+  const after = { isBack: onCanvas(5, 6) === was, canUndo: store.pictures.canUndo(SIGN) }
+  leave()
+  await both.leave(page)
+  both.close()
+  return { during, below, after }
 }

@@ -6,18 +6,19 @@
  * maker with our worktrees. The runners gave their parts a home of their own,
  * everything beside them did not.
  *
- * This guard runs, in each package, an entry of one spec that knows nothing of
- * homes, as somebody writes it to try one thing. It has no XDG folders and a
+ * This guard runs, in each package, a spec that knows nothing of homes, through
+ * an entry like that of every test (`specs.mjs`). It has no XDG folders and a
  * `HOME` and a temp folder made for this check, and it writes into every folder
  * a test could reach. It fails (exit 1) when anything lies in one of the two
- * afterwards (every second run is red, which must not matter), or when a lasting entry does not import `needs-test-home`.
+ * afterwards (every second run is red, which must not matter), or when the entry does not import `needs-test-home`.
  */
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
+import { writeEntry } from './specs.mjs'
 import { runJobs } from './test-parts.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -28,14 +29,14 @@ const PACKAGES = [
   'packages/home-line',
   'apps/maker-gjs',
   'apps/game-browser',
+  'apps/signalling-server',
 ]
-const ENTRIES = ['src/test.mts', 'src/test.display.mts']
 const OUT = 'dist/test-home'
 const problems = []
 
 const SPEC = `import Gio from 'gi://Gio?version=2.0'
 import GLib from 'gi://GLib?version=2.0'
-import { describe, expect, it, run } from '@gjsify/unit'
+import { describe, expect, it } from '@gjsify/unit'
 
 const folders = {
   data: GLib.get_user_data_dir(),
@@ -45,7 +46,7 @@ const folders = {
   temp: GLib.get_tmp_dir(),
   documents: GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) ?? GLib.get_home_dir(),
 }
-const homeSuite = async () => {
+export default async () => {
   await describe('home', async () => {
     await it('writes everywhere', async () => {
       for (const folder of Object.values(folders)) {
@@ -58,12 +59,11 @@ const homeSuite = async () => {
     })
   })
 }
-run({ homeSuite })
 `
 
 function runEntry(dir, env) {
   return new Promise((resolve) => {
-    const args = ['test', '--runtime', 'gjs', '--entry', `${OUT}/one.test.mts`, '--outdir', OUT]
+    const args = ['test', '--runtime', 'gjs', '--entry', `${OUT}/entry.mts`, '--outdir', OUT]
     const child = spawn('gjsify', args, { cwd: dir, env })
     let output = ''
     const add = (chunk) => {
@@ -85,15 +85,13 @@ const filesIn = (folder) =>
 
 async function check(name, scratch, isRed) {
   const dir = join(ROOT, name)
-  for (const entry of ENTRIES.filter((file) => existsSync(join(dir, file)))) {
-    if (!/^import '@pixelrpg\/(?:drawing|engine)\/needs-test-home'$/m.test(readFileSync(join(dir, entry), 'utf8')))
-      problems.push(`${name}/${entry} does not import needs-test-home from @pixelrpg/engine or drawing`)
-  }
-
   const home = join(scratch, name, 'home')
   const temp = join(scratch, name, 'tmp')
   for (const folder of [home, temp, join(dir, OUT)]) mkdirSync(folder, { recursive: true })
-  writeFileSync(join(dir, OUT, 'one.test.mts'), SPEC)
+  writeFileSync(join(dir, OUT, 'home.spec.ts'), SPEC)
+  const entry = writeEntry(dir, `${OUT}/entry.mts`, 'gjs', new Map([['1', [`${OUT}/home.spec.ts`]]]))
+  if (!/^import '@pixelrpg\/(?:drawing|engine)\/needs-test-home'$/m.test(readFileSync(join(dir, entry), 'utf8')))
+    problems.push(`${name}: the entry of its tests does not import needs-test-home from @pixelrpg/engine or drawing`)
 
   const env = { ...process.env, HOME: home, TMPDIR: temp }
   for (const kind of ['DATA', 'CONFIG', 'CACHE', 'STATE']) delete env[`XDG_${kind}_HOME`]
@@ -129,4 +127,4 @@ if (problems.length > 0) {
   )
   process.exit(1)
 }
-console.log(`✓ Tests of ${PACKAGES.length} packages write into a throwaway home, also from an entry of one spec`)
+console.log(`✓ Tests of ${PACKAGES.length} packages write into a throwaway home, also from a run of one spec`)

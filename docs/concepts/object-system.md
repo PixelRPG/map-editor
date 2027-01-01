@@ -304,7 +304,7 @@ These citations update as the work lands. Anything referenced here must exist in
 - `packages/engine/src/types/data/MapData.ts` — `objectPlacements?: ObjectPlacement[]` field
 - `packages/engine/src/types/data/LayerData.ts` — every layer is a tile layer (the legacy `type` + `objects[]` fields are deleted)
 - `packages/engine/src/format/{GameProjectFormat,MapFormat,SpriteSetFormat}.ts` — validators accept new fields, reject malformed shapes, catch orphaned layer refs + duplicate ids
-- `packages/engine/src/types/data/object-system.spec.ts`, `packages/engine/src/format/object-system-validation.spec.ts` — spec coverage (registered in `src/test.mts`)
+- `packages/engine/src/types/data/object-system.spec.ts`, `packages/engine/src/format/object-system-validation.spec.ts` — spec coverage
 
 **Phases 2–7 — landed** (paths corrected in the 2026-06-09 docs audit; this block had drifted while the phases table above was already accurate):
 - Migration scripts: `scripts/migrate-objects-and-teleports.mjs`, `scripts/migrate-to-entity-components.mjs`

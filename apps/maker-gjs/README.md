@@ -38,7 +38,7 @@ src/
                             # control D-Bus service, …
 ```
 
-UI is defined declaratively in Blueprint (`.blp`) files; widget classes wire signals via `@Gtk.Template.Callback`. Unit tests are `*.spec.ts` registered in one of the `PARTS` of `src/test.mts` (`gjsify workspace @pixelrpg/maker-gjs run test:logic`).
+UI is defined declaratively in Blueprint (`.blp`) files; widget classes wire signals via `@Gtk.Template.Callback`. Unit tests are `*.spec.ts` beside the code (`gjsify workspace @pixelrpg/maker-gjs run test:logic`, one alone: `node scripts/test-one.mjs <name>`).
 
 ## Build pipeline
 

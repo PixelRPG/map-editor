@@ -1,6 +1,6 @@
 /**
  * Every change to an animation is stored at once and named with an Undo. GJS
- * only, so it runs from `test.display.mts`: the controller draws pictures.
+ * only, so it runs where there is a screen: the controller draws pictures.
  */
 
 import { describe, expect, it, on } from '@gjsify/unit'

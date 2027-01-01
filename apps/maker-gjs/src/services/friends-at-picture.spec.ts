@@ -18,6 +18,11 @@ function twoAt(mia: readonly (PicturePlace | PiecePlace)[], tom: readonly (Pictu
   const clock = { now: 1_000 }
   const line = { isLosing: false }
   const sent: AwarenessMessage[] = []
+  const drawn = new Set<() => void>()
+  const onDrawn = (_: string, told: () => void) => {
+    drawn.add(told)
+    return () => void drawn.delete(told)
+  }
   const now = () => clock.now
   const people = new Map<string, AwarenessManager>()
   const personOf = (name: string, other: string, color: string) => {
@@ -33,7 +38,7 @@ function twoAt(mia: readonly (PicturePlace | PiecePlace)[], tom: readonly (Pictu
   both.mia.announce()
   both.tom.announce()
   const pageOf = (person: () => AwarenessManager | null, places: typeof mia) => {
-    const source = friendsAtPicture({ people: person, tileOf: () => TILE, now }, places)
+    const source = friendsAtPicture({ people: person, tileOf: () => TILE, onDrawn, now }, places)
     const page = {
       source,
       seen: [] as readonly FriendAtPicture[],
@@ -56,6 +61,7 @@ function twoAt(mia: readonly (PicturePlace | PiecePlace)[], tom: readonly (Pictu
       resting: () => page.seen.map(({ isResting }) => isResting),
       colours: () => page.seen.map(({ colour }) => colour),
       times: () => page.times,
+      drawings: () => page.seen.map(({ drawing }) => drawing?.length ?? 0),
     }
   }
   const session = { isOn: true }
@@ -64,6 +70,10 @@ function twoAt(mia: readonly (PicturePlace | PiecePlace)[], tom: readonly (Pictu
     line,
     sent,
     session,
+    /** The pictures of the sheet were changed. */
+    tellDrawn: () => {
+      for (const told of drawn) told()
+    },
     mia: pageOf(() => (session.isOn ? both.mia : null), mia),
     tom: pageOf(() => both.tom, tom),
   }
@@ -105,6 +115,22 @@ export default async () => {
       mia.source.tell(1, { row: 2, column: 30 })
       // That is the tile above.
       expect(tom.short()).toStrictEqual([])
+      mia.close()
+      tom.close()
+    })
+
+    await it('see a stroke until the picture itself has it, and not a moment longer', async () => {
+      const { mia, tom, tellDrawn } = twoAt([SIGN], [SIGN])
+      mia.open()
+      tom.open()
+      await until(() => tom.short().length > 0)
+      tom.source.draw(0, new Map([[17, [1, 1, '#3a6fb0']]]))
+      await until(() => mia.drawings()[0] === 1)
+      tom.source.lift(true)
+      // The clock stands still here, so nothing goes only because time went by.
+      const isWaiting = mia.drawings()
+      tellDrawn()
+      expect([isWaiting, mia.drawings()]).toStrictEqual([[1], [0]])
       mia.close()
       tom.close()
     })

@@ -7,8 +7,8 @@ import { hasTouchscreen } from '../widgets/engine/touch-seen.ts'
 let lastWasFinger: boolean | null = null
 const listeners = new Set<() => void>()
 
-/** Take note of what a press was made with. */
-export function noteInput(finger: boolean): void {
+/** Take note of what a press was made with; `null`: as before the first one. */
+export function noteInput(finger: boolean | null): void {
   if (finger === lastWasFinger) return
   lastWasFinger = finger
   for (const listener of [...listeners]) listener()

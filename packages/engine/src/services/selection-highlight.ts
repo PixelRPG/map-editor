@@ -26,7 +26,7 @@ import { isSign, showsBeginning, signName } from './as-it-begins.ts'
  * so the ring sits above every tile (and above the placement actor
  * itself, which renders at its layer's plane z).
  */
-export function createSelectionRing(placementId: string, target: Actor, strokeColor: Color, lineWidth: number): Actor {
+function createSelectionRing(placementId: string, target: Actor, strokeColor: Color): Actor {
   const ring = new Actor({
     name: `selection-highlight:${placementId}`,
     pos: target.pos.clone(),
@@ -39,7 +39,7 @@ export function createSelectionRing(placementId: string, target: Actor, strokeCo
     height: target.height,
     color: Color.Transparent,
     strokeColor,
-    lineWidth,
+    lineWidth: EDITOR_CONSTANTS.SELECTION_HIGHLIGHT_LINE_WIDTH,
   })
   ring.graphics.use(rect)
   ring.graphics.anchor = vec(0.5, 0.5)
@@ -83,11 +83,14 @@ export function isRingTarget(scene: Scene, target: Actor): boolean {
  * calls so the overlay actors persist between selection changes
  * (avoids churn when the same placement re-appears in the next
  * selection set).
+ *
+ * New rings are in `color`: one's own selection has the default, a friend's theirs.
  */
 export function refreshSelectionHighlights(
   scene: Scene,
   pool: Map<string, HighlightPoolEntry>,
   selectedIds: readonly string[],
+  color: Color = Color.fromHex(EDITOR_CONSTANTS.SELECTION_HIGHLIGHT_COLOR),
 ): void {
   const want = new Set(selectedIds)
 
@@ -102,12 +105,7 @@ export function refreshSelectionHighlights(
     if (pool.has(id)) continue
     const target = findPlacementActor(scene, id)
     if (!target) continue
-    const ring = createSelectionRing(
-      id,
-      target,
-      Color.fromHex(EDITOR_CONSTANTS.SELECTION_HIGHLIGHT_COLOR),
-      EDITOR_CONSTANTS.SELECTION_HIGHLIGHT_LINE_WIDTH,
-    )
+    const ring = createSelectionRing(id, target, color)
     scene.add(ring)
     pool.set(id, { ring, target })
   }

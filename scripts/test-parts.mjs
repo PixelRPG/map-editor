@@ -1,21 +1,5 @@
-/**
- * The part lists of a test entry that runs in several processes:
- *
- *     const PARTS = {
- *       name: {
- *         someSuite,
- *       },
- *     }
- *
- * Read from the source, because the runner and the spec guard both need them
- * without building the entry.
- */
-import { existsSync, readdirSync } from 'node:fs'
+/** How many test processes run side by side, and how long one may take. What is in them: `specs.mjs`. */
 import { availableParallelism, freemem } from 'node:os'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** What the largest of them takes: bundling a test entry of the maker, 1.3 GB. */
 const PROCESS_BYTES = 1.5 * 1024 ** 3
@@ -86,24 +70,4 @@ export function runTasks(tasks, atOnce = SIDE_BY_SIDE) {
     }
     goOn()
   })
-}
-
-/** @returns {Map<string, string[]> | undefined} part name → suite names, or undefined without `PARTS`. */
-export function readParts(source) {
-  const block = source.replace(/\/\/.*$/gm, '').match(/^const PARTS = \{\n([\s\S]*?)^\}/m)
-  if (!block) return undefined
-  const parts = new Map()
-  for (const [, name, body] of block[1].matchAll(/^ {2}(\w+): \{([^}]*)\}/gm)) {
-    parts.set(name, body.split(/[\s,]+/).filter(Boolean))
-  }
-  return parts
-}
-
-/** Every package that has this entry: `packages/engine` and so on, from the root. */
-export function packagesWithTests(entry = 'src/test.mts') {
-  return ['packages', 'apps'].flatMap((group) =>
-    readdirSync(join(ROOT, group))
-      .map((name) => `${group}/${name}`)
-      .filter((folder) => existsSync(join(ROOT, folder, entry))),
-  )
 }

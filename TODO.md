@@ -71,7 +71,7 @@ Conventions:
 - **The drawing tools of the assistant are for the workspace only** — `node scripts/assistant.mjs` draws, makes walks and grounds and keeps them, reads a game and its maps, plays it and checks it ([`docs/concepts/assistant-tools.md`](docs/concepts/assistant-tools.md), its tracker has the rest). Missing first: a place in the installed app behind a switch. *owner: maker, why: it waits for a decision of its own*
 - **An installed maker does not see what the assistant of the workspace keeps** — the Flatpak has its own data folder, so a map that `build` removed is in the "Deleted maps" of a maker from the workspace only, and what it proposes for a picture is seen in that one alone (`GameOnDisk`, `services/kept-games.ts`); the answer of the tool says so. It is one place as soon as the assistant is a part of the installed app. Writing into the other folder from outside is no way: nobody knows which of the two makers the person opens. *owner: maker, why: waits for the entry above*
 - **One game, two writers: what is not covered yet** — two makers with the same game (a second one with `PIXELRPG_INSTANCE`, or two computers at one shared folder), and a game outside the home folder in the Flatpak, which sees it through the document portal under another identity ([`game-holds.ts`](apps/maker-gjs/src/services/game-holds.ts)). *owner: maker, why: rare; the first case is a developer's*
-- **The drawing page, what comes next** — the strokes of a friend as they grow. The line below the name of a picture ends in "…" on a phone with large text when it is long. A tile that is a frame of an animation changes alone, too. The order is in [`docs/concepts/drawing-page.md`](docs/concepts/drawing-page.md#what-comes-next). *owner: gjs + maker*
+- **The drawing page, what comes next** — The line below the name of a picture ends in "…" on a phone with large text when it is long. A tile that is a frame of an animation changes alone, too. The order is in [`docs/concepts/drawing-page.md`](docs/concepts/drawing-page.md#what-comes-next). *owner: gjs + maker*
 - **A rough stroke becomes a clean shape** — whoever holds the finger still at the end of a stroke with the pencil gets the line, box or circle it looks like (`shapes.ts` has them; what is missing is telling which one was meant). With the finger still down a held pencil takes a colour today, but only one that has not moved. *owner: gjs, why: a nice extra to the shapes behind their button*
 - **Some pictures of a figure cannot be drawn on by themselves** — the page shows standing and two steps for each side (`figureWays`). Further steps and the pictures of carrying change only along with the standing one. *owner: maker, why: more small pictures do not fit beside each other on a phone*
 - **A hat has no room above a tall figure** — a sheet cannot grow taller, so in a step the top row of a stroke is cut off, and the page says so. *owner: maker + drawing*
@@ -85,7 +85,6 @@ Conventions:
 - **Typing after a click beside a line sets off the keys of the tools**: on the map a letter then takes a tool, and one rubbed out a tile without a word. It needs a rule for when a letter is meant for a field. *found by the eleventh play test*
 
 - **Nobody can say in the app what a building is** — a sheet lists its buildings (`SpriteSetData.buildings`), and a page for it beside "Say which tiles are one picture" is missing. The assistant can for a picture it keeps (`grows` in `keep_picture`); for a sheet that is there somebody writes the list into its file. With that page two people can make one at the same moment, and then the list has to be merged by `id` (`SHEET_LISTS` in `project-operations.ts`). *owner: maker*
-- **`"nothing"` over a house takes two calls** — a wall with a window lies twice on one tile of the ground, and `nothing` takes the upper one (`takeAway` in `map-canvas.ts`); the door stays as well. The undo of the call that built it takes all. *owner: maker*
 - **A door thing is one tile high** — the house of `games/harvest` has a door of two tiles. A thing shows one cell, so a door that opens would change its lower half only. There it stands open for good: both halves are tiles of the map, and the thing on the lower one has no picture and leads in. *owner: human decides, then engine + maker*
 - **A chest in one place cannot say its own "already open" words** — a placement has `components` of its own but no states, so every chest made from one library entry says the same once it is open (`resolvePlacementDefinition`). A child who fills one with cookies cannot leave crumbs in it. *owner: human decides, then engine + maker*
 - **The Checkup does not know who cannot walk** — a step "Somebody walks" for a person without a speed is passed over in the game. The card of the step says so (`moveProblems`), the Checkup says "ready". *owner: maker*
@@ -277,11 +276,10 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
   both still start at 0 under the same `peerId`. Namespace the project-op sequence — stamp the
   category on the envelope, or offset the counter — so the two families cannot collide regardless
   of routing. Today only `CollabSession`'s routing keeps them apart. *owner: maker*
-- **Half the `win.*` action table is not checked in CI** — `window-actions.gjs.spec.ts` installs five
-  of the ten `install*Actions` modules; the others import `gettext`, which the node target cannot
-  resolve. A double name is caught everywhere (`DuplicateActionError`), an action missing from
-  `WINDOW_ACTION_NAMES_BY_MODULE` is not. Needs a `gettext` stub for node or entry points per
-  target; `SceneNavigatorContext` could then call `showToast(_('…'))` itself. *owner: maker + gjsify*
+- **Half the `win.*` action table is not checked in CI** — `window-actions.gjs.spec.ts` installs seven
+  of the `install*Actions` modules. A double name is caught everywhere (`DuplicateActionError`), an
+  action of the others missing from `WINDOW_ACTION_NAMES_BY_MODULE` is not. It runs under GJS alone by
+  now, so nothing is in the way but their contexts. *owner: maker*
 - **`application-window.ts` has some 3,600 lines**, the largest file of the maker. `_installActions`
   belongs in `src/actions/`, which owns the registry; the move hands a wide context across a new
   seam. *owner: maker*

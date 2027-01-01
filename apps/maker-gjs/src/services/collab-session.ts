@@ -690,7 +690,7 @@ export class CollabSession implements CollabLinkOwner {
       return
     }
     this.gone.delete(data.peerId)
-    this.remember(link, data)
+    if (data.type !== 'stroke') this.remember(link, data)
     this.awareness.handleInbound(data)
     this.eachOther(link, (other) => other.peer.sendAwareness(data))
   }

@@ -10,18 +10,11 @@
  * dead and every `Gtk.ToggleButton` wired to the action had no state to
  * reflect — with nothing anywhere reporting it.
  *
- * SCOPE — six of the eleven `install*Actions` modules are exercised here.
- * The other five (`view`, `project`, `cast`, `tile`, `object`) import
- * `gettext` for their toast msgids, which the node test target resolves
- * through `@gjsify/node-gi` — a package this workspace does not install,
- * and `src/test.mts` builds ONE graph for both targets. Their names are
- * still covered by the cross-module duplicate check in
- * `action-registry.spec.ts` and by `addAction`'s throw at registration
- * time; only the "declared set == installed set" reconciliation is
- * narrower than it should be. See TODO.md.
- *
- * GJS-only otherwise: `Gio.SimpleActionGroup` + `GObject.registerClass`
- * need the real gi stack, which the node target stubs. Skips there.
+ * Seven of the `install*Actions` modules are installed here
+ * ({@link COVERED_MODULES}). The names of the others are covered by the
+ * duplicate check across the modules in `action-registry.spec.ts` and by
+ * `addAction`'s throw at registration; only "declared set == installed
+ * set" is narrower than it should be. See TODO.md.
  */
 
 import Gio from '@girs/gio-2.0'
@@ -43,20 +36,10 @@ import { installPlaytestActions } from './playtest-actions.ts'
 import { installSessionActions } from './session-actions.ts'
 import { installZoomActions } from './zoom-actions.ts'
 
-/** The modules this spec can install; the rest are gettext-bound (see the file header). */
+/** The modules this spec installs (see the file header for the rest). */
 const COVERED_MODULES = ['zoom', 'editing', 'inspector', 'playtest', 'session', 'back', 'carrying'] as const
 
 const coveredNames = (): string[] => COVERED_MODULES.flatMap((key) => [...WINDOW_ACTION_NAMES_BY_MODULE[key]])
-
-/** A real `Gio.SimpleActionGroup`, or `null` under the node target. */
-function realActionGroup(): Gio.SimpleActionGroup | null {
-  try {
-    const group = new Gio.SimpleActionGroup()
-    return typeof group.lookup_action === 'function' && typeof group.list_actions === 'function' ? group : null
-  } catch {
-    return null
-  }
-}
 
 /** Read a boolean GObject property (GJS's `get_property` is the out-param form). */
 function readBool(object: GObject.Object, property: string): boolean {
@@ -68,8 +51,7 @@ function readBool(object: GObject.Object, property: string): boolean {
 
 /**
  * Stand-in for the window as the owner of the shared `show-inspector`
- * property the `toggle-inspector` PropertyAction wraps. Registered lazily
- * so the node target never reaches it.
+ * property the `toggle-inspector` PropertyAction wraps.
  */
 let sidebarOwnerClass: (new () => GObject.Object) | null = null
 function makeSidebarOwner(): GObject.Object {
@@ -205,8 +187,7 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
 export default async () => {
   await describe('win.* action group', async () => {
     await it('installs its modules without a duplicate registration', async () => {
-      const group = realActionGroup()
-      if (!group) return
+      const group = new Gio.SimpleActionGroup()
       // A second registration of any name now throws instead of silently
       // replacing the first — so reaching this line at all is half the
       // assertion.
@@ -215,15 +196,13 @@ export default async () => {
     })
 
     await it('installs exactly the declared names — no undeclared action, no missing one', async () => {
-      const group = realActionGroup()
-      if (!group) return
+      const group = new Gio.SimpleActionGroup()
       installCovered(group, makeSidebarOwner())
       expect([...group.list_actions()].sort()).toStrictEqual(coveredNames().sort())
     })
 
     await it('refuses a same-named re-registration after the group is built', async () => {
-      const group = realActionGroup()
-      if (!group) return
+      const group = new Gio.SimpleActionGroup()
       installCovered(group, makeSidebarOwner())
 
       let thrown: unknown = null
@@ -238,8 +217,7 @@ export default async () => {
     })
 
     await it('gives win.toggle-inspector boolean STATE bound to the sidebar property', async () => {
-      const group = realActionGroup()
-      if (!group) return
+      const group = new Gio.SimpleActionGroup()
       const owner = makeSidebarOwner()
       installCovered(group, owner)
 
@@ -263,8 +241,7 @@ export default async () => {
       // button wired to a non-existent action is silently insensitive,
       // which is exactly the class of bug `check-blp-actions.mjs`
       // exists for — assert the absence instead of trusting the grep.
-      const group = realActionGroup()
-      if (!group) return
+      const group = new Gio.SimpleActionGroup()
       installCovered(group, makeSidebarOwner())
       expect(group.has_action('toggle-library')).toBe(false)
     })
@@ -275,8 +252,7 @@ export default async () => {
       // the one the first accidental tap applies. `select` pans on a
       // one-finger drag and selects on a tap — neither writes to the
       // map. A mutating default paints before the user has aimed.
-      const group = realActionGroup()
-      if (!group) return
+      const group = new Gio.SimpleActionGroup()
       installCovered(group, makeSidebarOwner())
       expect(group.get_action_state('set-tool')?.get_string()[0]).toBe('select')
     })

@@ -44,6 +44,11 @@
   padding: 0 3px;
 }
 
+/* On a phone on its side seven of them make the column wider than all else in it, and the picture smaller. */
+.drawing-side.low .drawing-pictures.alone > toggle {
+  padding: 0;
+}
+
 .drawing-hint {
   padding: 6px 14px;
   border-radius: 999px;

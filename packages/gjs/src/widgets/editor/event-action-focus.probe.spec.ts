@@ -74,6 +74,22 @@ export default async () => {
       ])
     })
 
+    await it('says whom a step means once, below who it is where the step has that', async () => {
+      const steps: ActionData[] = [
+        { id: 'a', type: 'leave-trace', tiles: 4 },
+        { id: 'b', type: 'show-sign', target: 'player', sign: 'heart' },
+        { id: 'c', type: 'move-route', target: 'player', steps: [] },
+      ]
+      const said = probe
+        .cardsOf(steps, { players: 2 })
+        .map(({ rows }) => rows.flatMap((title, at) => (/whoever set this off/i.test(title) ? [rows[at - 1]] : [])))
+      expect(said).toStrictEqual([
+        ['It lies there until the game ends. A game that is loaded begins with a clean floor.'],
+        ['Over whom'],
+        ['Who walks'],
+      ])
+    })
+
     await it('shows an action of a newer version and leaves it as it was', async () => {
       const { title, skipped, info, stored } = probe.openNewerAction()
       expect([title, skipped, info]).toStrictEqual(['From a newer version', true, 'This app does not know this action'])

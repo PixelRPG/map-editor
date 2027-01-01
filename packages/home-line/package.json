@@ -10,7 +10,7 @@
     "build:barrels": "gjsify barrels src --exclude '\\.spec\\.' --exclude '\\.test\\.' --exclude '\\.test-data\\.' --exclude '\\.fixture\\.' --exclude '^test\\.mts$'",
     "check:barrels": "gjsify barrels --check src --exclude '\\.spec\\.' --exclude '\\.test\\.' --exclude '\\.test-data\\.' --exclude '\\.fixture\\.' --exclude '^test\\.mts$'",
     "check": "gjsify run build:barrels && tsc --noEmit",
-    "test": "node ../../scripts/run-test.mjs --runtime gjs"
+    "test": "node ../../scripts/run-test-parts.mjs gjs"
   },
   "author": "Pascal Garber <pascal@artandcode.studio>",
   "license": "MIT",

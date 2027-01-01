@@ -76,6 +76,21 @@ export interface AwarenessSelection {
 }
 
 /**
+ * A stroke that is being drawn. Only something to look at: the finished one is
+ * an edit of its own, and a lost or late frame does no harm.
+ */
+export interface AwarenessStroke {
+  /** A later stroke of the same peer has a higher one. */
+  readonly id: number
+  /** Counts the frames of the stroke: they may overtake each other. */
+  readonly seq: number
+  /** `more`: these pixels, too. `whole`: these and no others. `done`: it is in the picture. `gone`: it was broken off. */
+  readonly state: 'more' | 'whole' | 'done' | 'gone'
+  /** The pixels by the picture they are in. Both are opaque here, as the id of a scene is. */
+  readonly tiles: readonly { readonly place: string; readonly pixels: unknown }[]
+}
+
+/**
  * Discriminated union of every awareness frame. Each variant carries
  * the originating peer's id explicitly so receivers don't have to
  * thread sender metadata through a side channel.
@@ -92,6 +107,9 @@ export interface AwarenessSelection {
  *
  *  - `selection` — placement-id set changed.
  *
+ *  - `stroke` — a part of a stroke on a picture while the hand is still
+ *    down. Kept nowhere here: whoever shows it listens to `peer-stroke`.
+ *
  *  - `leave` — peer explicitly disconnects (UI removes the cursor
  *    immediately rather than waiting for the connection-close timeout).
  */
@@ -99,6 +117,7 @@ export type AwarenessMessage =
   | { type: 'presence'; peerId: string; info: AwarenessPeerInfo }
   | { type: 'cursor'; peerId: string; cursor: AwarenessCursor }
   | { type: 'selection'; peerId: string; selection: AwarenessSelection }
+  | { type: 'stroke'; peerId: string; stroke: AwarenessStroke }
   | { type: 'leave'; peerId: string }
 
 /**
@@ -119,6 +138,8 @@ export interface AwarenessPeerState {
 export interface AwarenessEventMap {
   /** A peer's tracked state changed (cursor moved, selection toggled, presence updated). */
   'peer-changed': AwarenessPeerState
+  /** A peer draws on a picture. */
+  'peer-stroke': { peerId: string; stroke: AwarenessStroke }
   /** A peer left the session — UI removes its cursor / chip. */
   'peer-left': { peerId: string }
 }
@@ -152,6 +173,18 @@ function isAwarenessPlace(value: unknown): value is AwarenessPlace {
   return id === undefined || typeof id === 'string'
 }
 
+/** More than fit in what one message may hold. */
+const MOST_STROKE_TILES = 64
+const STROKE_STATES: ReadonlySet<unknown> = new Set(['more', 'whole', 'done', 'gone'])
+
+function isAwarenessStroke(value: unknown): value is AwarenessStroke {
+  if (!value || typeof value !== 'object') return false
+  const { id, seq, state, tiles } = value as Record<string, unknown>
+  if (!Number.isSafeInteger(id) || !Number.isSafeInteger(seq) || !STROKE_STATES.has(state)) return false
+  if (!Array.isArray(tiles) || tiles.length > MOST_STROKE_TILES) return false
+  return tiles.every((tile) => typeof tile?.place === 'string')
+}
+
 export function isAwarenessMessage(value: unknown): value is AwarenessMessage {
   if (!value || typeof value !== 'object') return false
   const m = value as { type?: unknown; peerId?: unknown }
@@ -176,6 +209,8 @@ export function isAwarenessMessage(value: unknown): value is AwarenessMessage {
       const { placementIds } = sel as { placementIds?: unknown }
       return Array.isArray(placementIds) && placementIds.every((id) => typeof id === 'string')
     }
+    case 'stroke':
+      return isAwarenessStroke((m as { stroke?: unknown }).stroke)
     case 'leave':
       return true
     default:
@@ -363,6 +398,11 @@ export class AwarenessManager {
     this.opts.send({ type: 'selection', peerId: this.opts.localPeerId, selection })
   }
 
+  /** Tell of a stroke that is being drawn. Whoever draws it says how often. */
+  sendStroke(stroke: AwarenessStroke): void {
+    this.opts.send({ type: 'stroke', peerId: this.opts.localPeerId, stroke })
+  }
+
   /** Explicit leave broadcast. Call on session close so peers can drop our cursor right away. */
   leave(): void {
     this.opts.send({ type: 'leave', peerId: this.opts.localPeerId })
@@ -405,6 +445,9 @@ export class AwarenessManager {
         return
       case 'selection':
         this.updatePeer(payload.peerId, { selection: payload.selection })
+        return
+      case 'stroke':
+        this.emit('peer-stroke', { peerId: payload.peerId, stroke: payload.stroke })
         return
       case 'leave':
         if (!this.peers.delete(payload.peerId)) return

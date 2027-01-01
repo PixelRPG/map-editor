@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Runs the display suites (`src/test.display.mts`) in the parts they declare
- * (see `test-parts.mjs`), and fails when a test left itself out: without a
- * display they skip, and for a long time CI was green with 39 of them never run.
+ * Runs the specs that need a screen, spread over parts (see `specs.mjs`), and
+ * fails when a test left itself out: without a display they skip, and for a long
+ * time CI was green with 39 of them never run. One spec alone: `test-one.mjs`.
  *
  * Two ways:
  *
@@ -18,35 +18,38 @@
  * failures are printed at the end, and the tests that are half way to their limit.
  */
 import { spawn } from 'node:child_process'
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeSync } from 'node:fs'
-import { basename, delimiter, dirname, join } from 'node:path'
+import { closeSync, mkdirSync, openSync, readFileSync, writeSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 import { claim } from './one-run.mjs'
-import { annotate, failureLines, ignoredTests, outOfTime, passedTests, TestTimes, warnOfLimit } from './test-output.mjs'
-import { packagesWithTests, RUN_LIMIT, readParts, runTasks, shareOfLimit } from './test-parts.mjs'
+import { hasScreens, screenFor } from './screen.mjs'
+import { entryFor, isGlPart, packagesWithSpecs } from './specs.mjs'
+import {
+  annotate,
+  failureLines,
+  ignoredTests,
+  outOfTime,
+  passedTests,
+  specProblems,
+  TestTimes,
+  tellTimes,
+  warnOfLimit,
+} from './test-output.mjs'
+import { RUN_LIMIT, runTasks, shareOfLimit } from './test-parts.mjs'
 
-const SCRIPTS = dirname(fileURLToPath(import.meta.url))
-const ROOT = join(SCRIPTS, '..')
-const ENTRY = 'src/test.display.mts'
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = 'dist/display'
 const isHere = process.argv.includes('--here')
-const PACKAGES = isHere ? [process.cwd()] : packagesWithTests(ENTRY).map((folder) => join(ROOT, folder))
-const hasScreens = Boolean(process.env.PIXELRPG_DISPLAY || process.env.CI || isInstalled('labwc'))
+const PACKAGES = isHere ? [process.cwd()] : packagesWithSpecs('display').map((folder) => join(ROOT, folder))
 /** The parts share the display that is there. */
 const isShared = isHere || !hasScreens
 if (!isHere && isShared) console.log('No labwc here: the display tests run one after the other on your own display.')
-const SCREEN = isShared ? [] : [process.env.PIXELRPG_DISPLAY ?? join(SCRIPTS, 'with-display.sh')]
 
 /** Tests that cannot run on CI's display: the name `it.skip` prints → why not. */
-const MAY_BE_IGNORED = new Map([])
-
-/** The part that opens a map in a window. Its screen has GL (`with-display.sh`), that of the others has none. */
-const GL_PART = 'gl'
-
-function isInstalled(program) {
-  return (process.env.PATH ?? '').split(delimiter).some((folder) => existsSync(join(folder, program)))
-}
+const MAY_BE_IGNORED = new Map([
+  ['needs a running Avahi daemon', 'the container of CI has no system bus; it runs at a desk'],
+])
 
 /** A test that takes longer has half of what it may take behind it: the next slow computer makes it red. */
 const SLOW_MS = Number(RUN_LIMIT.GJSIFY_TEST_TIMEOUT) / 2
@@ -91,31 +94,38 @@ async function runLogged(command, dir, log, env = {}) {
 }
 
 /** Builds the display suites of a package; its parts come next. */
-async function build({ dir, parts }) {
+async function build({ dir, entry, parts }) {
   const start = Date.now()
   const log = join(dir, 'dist/test-logs/display-build.log')
-  const command = ['gjsify', 'build', ENTRY, '--app', 'gjs', '--outfile', `${OUT}/test.gjs.mjs`]
+  const command = ['gjsify', 'build', entry, '--app', 'gjs', '--outfile', `${OUT}/test.gjs.mjs`]
   const { status, lines } = await runLogged(command, dir, log)
   console.log(`${status === 0 ? '✔' : '✗'} ${basename(dir)} built after ${since(start)} s`)
-  if (status === 0) return parts.map((part) => () => runPart({ dir, part }))
+  if (status === 0)
+    return [...parts].map(
+      ([part, specs]) =>
+        () =>
+          runPart({ dir, entry, part, specs }),
+    )
   results.push({ dir, name: `${basename(dir)}: build`, log, problems: lines.slice(-40), tests: 0, ignored: 0 })
   return []
 }
 
-async function runPart({ dir, part }) {
+async function runPart({ dir, entry, part, specs }) {
   const start = Date.now()
   const log = join(dir, 'dist/test-logs', `display-${part}.log`)
   // GTK keeps the names a screen reader would get, for the spec that asks for them. After the
   // command that makes the screen, which may turn them off.
   const names = ['env', 'GTK_A11Y=test']
-  const test = [...names, 'gjsify', 'test', '--no-build', '--runtime', 'gjs', '--entry', ENTRY, '--outdir', OUT]
-  const env = { ...RUN_LIMIT, PIXELRPG_TEST_PART: part, ...(part === GL_PART && { PIXELRPG_DISPLAY_GL: '1' }) }
-  const { status, lines, slow } = await runLogged([...SCREEN, ...test], dir, log, env)
+  const test = [...names, 'gjsify', 'test', '--no-build', '--runtime', 'gjs', '--entry', entry, '--outdir', OUT]
+  const screen = isShared ? { command: [], env: {} } : screenFor(isGlPart(part))
+  const env = { ...RUN_LIMIT, ...screen.env, PIXELRPG_TEST_PART: part }
+  const { status, lines, slow } = await runLogged([...screen.command, ...test], dir, log, env)
   const result = {
     dir,
     name: `${basename(dir)}: ${part}`,
     log,
-    problems: problemsOf(status, lines),
+    problems: [...problemsOf(status, lines), ...specProblems(dir, specs, lines, status === 0)],
+    lines,
     tests: passedTests(lines),
     ignored: ignoredTests(lines).count,
     late: outOfTime(lines),
@@ -126,13 +136,8 @@ async function runPart({ dir, part }) {
   results.push(result)
 }
 
-const packages = PACKAGES.map((dir) => {
-  if (!existsSync(join(dir, ENTRY))) throw new Error(`no ${ENTRY} in ${dir}`)
-  const parts = readParts(readFileSync(join(dir, ENTRY), 'utf8'))
-  if (!parts?.size) throw new Error(`${dir}/${ENTRY} declares no PARTS`)
-  return { dir, parts: [...parts.keys()] }
-})
-claim(packages.map(({ dir }) => join(dir, OUT)))
+claim(PACKAGES.map((dir) => join(dir, OUT)))
+const packages = PACKAGES.map((dir) => ({ dir, ...entryFor(dir, 'display') }))
 const results = []
 await runTasks(
   packages.map((one) => () => build(one)),
@@ -154,7 +159,7 @@ for (const { name, problems, tests, ignored, late, seconds } of results) {
   const outcome = late ?? (seconds ? `${tests} passed, ${ignored} ignored, ${share} (${seconds} s)` : 'FAILED')
   console.log(`  ${problems.length === 0 ? '✔' : '✗'} ${name}: ${outcome}`)
 }
-for (const { dir } of packages) {
+for (const dir of PACKAGES) {
   const own = results.filter((result) => result.dir === dir)
   const sum = (key) => own.reduce((total, one) => total + one[key], 0)
   console.log(`  ${basename(dir)}: ${sum('tests')} passed, ${sum('ignored')} ignored in all`)
@@ -171,3 +176,4 @@ if (slow.length > 0) {
   )
   for (const { part, name, ms } of slow) console.log(`  ${(ms / 1000).toFixed(1)} s  ${part} › ${name}`)
 }
+tellTimes(results)

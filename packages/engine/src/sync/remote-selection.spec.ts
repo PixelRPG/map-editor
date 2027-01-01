@@ -1,7 +1,7 @@
 /** The frame around what a friend has selected, on a map that is really played. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import type { Actor } from 'excalibur'
+import { type Actor, Color, type Rectangle } from 'excalibur'
 
 import { PlaceObjectCommand } from '../commands/index.ts'
 import { DOM_AVAILABLE, open } from '../engine/played-project.ts'
@@ -59,6 +59,16 @@ export default async () => {
       engine.applyRemote({ command: at(4), direction: 'apply' })
       expect(framed()[0] === second).toBe(false)
       expect(framed()[0] === caller()[0]).toBe(true)
+      renderer.close()
+    })
+
+    await it('has the colour of the friend, not the one of my own', async () => {
+      const { engine, scene } = await open()
+      const awareness = { on: () => () => {}, getPeers: () => [TOM] }
+      const renderer = new RemoteCursorRenderer(engine, awareness as unknown as AwarenessManager)
+      const ring = scene().actors.find(({ name }) => name === 'selection-highlight:caller')
+      const frame = ring?.graphics.current as Rectangle | undefined
+      expect(frame?.strokeColor?.toHex()).toBe(Color.fromHex(TOM.info.color).toHex())
       renderer.close()
     })
 

@@ -15,7 +15,7 @@ import { mapReferenceFor, uniqueMapId } from '../../services/project-store-maps.
 import type { GameFacts } from '../game-facts.ts'
 import type { Steps } from '../movement-words.ts'
 import type { BridgeChange } from './bridges.ts'
-import type { Built } from './buildings.ts'
+import type { Built, Emptied } from './buildings.ts'
 import { refuse, shown } from './faults.ts'
 import type { MoveChange } from './picture-moves.ts'
 import { newPlacementId, placementIdsOn } from './placement-ids.ts'
@@ -60,6 +60,9 @@ export class Draft implements GameFacts {
 
   /** The houses this call built, told as what they are and not tile by tile. */
   readonly built: Built[] = []
+
+  /** Where it took one away, told the same way. */
+  readonly emptied: Emptied[] = []
 
   constructor(
     { data, maps }: GameFacts,

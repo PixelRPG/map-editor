@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * Runs `src/test.mts` of a package in the parts it declares (see
- * `test-parts.mjs`), side by side: one process for everything takes minutes on a
- * busy machine. A part that goes over `RUN_LIMIT` is ended, and the summary says so.
+ * Runs the specs of a package that need no screen, spread over parts that run
+ * side by side (`specs.mjs`): one process for everything takes minutes on a busy
+ * machine. A part that goes over `RUN_LIMIT` is ended, and the summary says so.
+ * One spec alone: `test-one.mjs`.
  *
  * From the package directory: `node ../../scripts/run-test-parts.mjs [gjs|node]`.
  * From the root, several packages out of one queue, so that no core waits while
  * another package is bundled: `node scripts/run-test-parts.mjs packages/engine
- * apps/maker-gjs`, or `--all` for every package that has tests. One without
- * `PARTS` is one part.
+ * apps/maker-gjs`, or `--all` for every package that has tests.
  *
  * Each runtime is built once; every part is its own process. Output goes to
  * `dist/test-logs/`, and only the summaries and the failures are printed, at
@@ -19,26 +19,32 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { basename, join, relative, resolve } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 import { claim } from './one-run.mjs'
-import { annotate, failureLines, ignoredTests, outOfTime, passedTests, warnOfLimit } from './test-output.mjs'
-import { packagesWithTests, RUN_LIMIT, readParts, runTasks, shareOfLimit } from './test-parts.mjs'
+import { entryFor, packagesWithSpecs } from './specs.mjs'
+import {
+  annotate,
+  failureLines,
+  ignoredTests,
+  outOfTime,
+  passedTests,
+  specProblems,
+  tellTimes,
+  warnOfLimit,
+} from './test-output.mjs'
+import { RUN_LIMIT, runTasks, shareOfLimit } from './test-parts.mjs'
 
 const RUNTIMES = ['gjs', 'node']
-/** The one part of a package that declares none. */
-const WHOLE = 'whole'
 
 const asked = process.argv.slice(2)
 const runtimes = RUNTIMES.filter((runtime) => asked.includes(runtime))
 const folders = asked.filter((word) => word !== '--all' && !RUNTIMES.includes(word))
 const isAll = asked.includes('--all')
-const packages = (isAll ? packagesWithTests() : folders.length > 0 ? folders : ['.']).map((folder) => {
+const packages = (isAll ? packagesWithSpecs() : folders.length > 0 ? folders : ['.']).map((folder) => {
   const dir = resolve(folder)
-  const parts = readParts(readFileSync(join(dir, 'src', 'test.mts'), 'utf8'))
-  if (parts?.size === 0) throw new Error(`${folder}/src/test.mts declares PARTS and none is in it`)
   // One that lives on GLib says in its own script that there is no Node for it.
   const own = join(dir, 'package.json')
   const { scripts } = existsSync(own) ? JSON.parse(readFileSync(own, 'utf8')) : {}
-  const isGjsOnly = /--runtime gjs\b/.test(scripts?.test ?? '')
-  return { dir, name: basename(dir), parts: parts ? [...parts.keys()] : [WHOLE], isGjsOnly }
+  const isGjsOnly = /run-test-parts\.mjs gjs$/.test(scripts?.test ?? '')
+  return { dir, name: basename(dir), isGjsOnly }
 })
 /** Whose test it is, where there are several packages. */
 const titleOf = ({ name }, what) => (packages.length > 1 ? `${name}: ${what}` : what)
@@ -65,12 +71,18 @@ const logOf = ({ dir }, name) => relative('.', join(dir, 'dist', 'test-logs', `$
 
 const results = []
 
-async function runPart(pkg, runtime, part) {
+async function runPart(pkg, runtime, { entry, part, specs }) {
   const log = logOf(pkg, `${runtime}-${part}`)
-  const env = { ...RUN_LIMIT, ...(part === WHOLE ? {} : { PIXELRPG_TEST_PART: part }) }
-  const { status, lines, seconds } = await gjsify(pkg.dir, ['test', '--no-build', '--runtime', runtime], log, env)
+  const env = { ...RUN_LIMIT, PIXELRPG_TEST_PART: part }
+  const { status, lines, seconds } = await gjsify(
+    pkg.dir,
+    ['test', '--no-build', '--runtime', runtime, '--entry', entry],
+    log,
+    env,
+  )
   const tests = passedTests(lines)
-  const ok = status === 0 && tests > 0
+  const unheard = specProblems(pkg.dir, specs, lines, status === 0)
+  const ok = status === 0 && tests > 0 && unheard.length === 0
   const title = titleOf(pkg, `${runtime} ${part}`)
   const ignored = ignoredTests(lines).count
   results.push({
@@ -82,20 +94,26 @@ async function runPart(pkg, runtime, part) {
     tests,
     ignored,
     seconds,
-    said: failureLines(lines),
+    said: status === 0 ? unheard : [...failureLines(lines), ...unheard],
+    lines,
     late: outOfTime(lines),
   })
   console.log(`${ok ? '✔' : '✗'} ${title} finished after ${seconds} s`)
 }
 
 /** Builds the tests of a package for one runtime; its parts come next. */
-async function build(pkg, runtime) {
+async function build(pkg, runtime, { entry, parts }) {
   const log = logOf(pkg, `${runtime}-build`)
-  const args = ['build', 'src/test.mts', '--app', runtime, '--outfile', `dist/test.${runtime}.mjs`]
+  const args = ['build', entry, '--app', runtime, '--outfile', `dist/test.${runtime}.mjs`]
   const { status, lines, seconds } = await gjsify(pkg.dir, args, log)
   const title = titleOf(pkg, `${runtime} bundle`)
   console.log(`${status === 0 ? '✔' : '✗'} ${title} built after ${seconds} s`)
-  if (status === 0) return pkg.parts.map((part) => () => runPart(pkg, runtime, part))
+  if (status === 0)
+    return [...parts].map(
+      ([part, specs]) =>
+        () =>
+          runPart(pkg, runtime, { entry, part, specs }),
+    )
   results.push({ pkg, runtime, title, log, ok: false, tests: 0, ignored: 0, seconds, said: lines.slice(-60) })
   return []
 }
@@ -113,8 +131,18 @@ for (const { dir } of packages) {
 // GJS first, everywhere: it takes several times as long, and what is long must not come last.
 const runsOn = ({ isGjsOnly }, runtime) => runtime === 'gjs' || !isGjsOnly
 const wanted = runtimes.length > 0 ? runtimes : RUNTIMES
+const builds = wanted.flatMap((runtime) =>
+  packages
+    .filter((pkg) => runsOn(pkg, runtime))
+    // Written for all before the first is built: a spec that exports nothing stops the run at once.
+    .map((pkg) => ({ pkg, runtime, written: entryFor(pkg.dir, runtime) })),
+)
 await runTasks(
-  wanted.flatMap((runtime) => packages.filter((pkg) => runsOn(pkg, runtime)).map((pkg) => () => build(pkg, runtime))),
+  builds.map(
+    ({ pkg, runtime, written }) =>
+      () =>
+        build(pkg, runtime, written),
+  ),
 )
 results.sort((a, b) => a.title.localeCompare(b.title))
 
@@ -139,6 +167,7 @@ for (const pkg of packages) {
   }
 }
 warnOfLimit(results.filter((result) => result.ok))
+tellTimes(results)
 if (failed.length > 0) {
   console.log(`\n✗ ${failed.length} of ${results.length} parts failed`)
   // Not `process.exit`: a pipe is written to later, and it would drop what is still waiting.
