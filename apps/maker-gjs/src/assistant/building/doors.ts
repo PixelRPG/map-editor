@@ -16,6 +16,7 @@ import {
   type TileSprite,
   withNameText,
 } from '@pixelrpg/engine'
+import { lockOf } from '@pixelrpg/gjs/door-lock'
 import {
   planDoorBack,
   readDoorTeleport,
@@ -28,6 +29,7 @@ import { doorLeftBehind, doorRoom, doorsTo, isBeside, standingRoom } from '../..
 import type { PlacedThing } from '../../services/placed-things.ts'
 import type { Asked } from '../asked.ts'
 import { roomBehind } from './door-room.ts'
+import { asksForLock, LOCK_FIELDS, withLock } from './door-locks.ts'
 import type { Draft } from './draft.ts'
 import { refuse, shown } from './faults.ts'
 import { mapOnData } from './map-canvas.ts'
@@ -58,31 +60,64 @@ export const door: ChangeKind = {
     to: 'where one comes out, ["map", column, row]; "up", "down", "left" or "right" behind it is where one looks then',
     room: 'in place of "to": true makes a room behind the door of a house or a cave, with furniture and a door back; or the name for it',
     back: 'the door back is made by itself beside "to". false for none, ["map", column, row] for its place, true for one more where a door leads back from elsewhere',
+    ...LOCK_FIELDS,
     ...aboutOf(DOOR),
     name: 'also {"en": "…", "de": "…"}; without it the name of the map it leads to',
   },
   about: [
-    '"door" is where it is; a list of such places for a wide way. A door that is there already leads there from now on.',
+    '"door" is where it is; a list of such places for a wide way. A door that is there already leads there from now on; without "to" it still leads where it did, and only the rest changes.',
     'look_at_place names the painted door of a house. A wall one walks into there is opened.',
   ],
   example: { door: ['village', 30, 20], to: ['garden', 20, 12] },
   begin(asked, work) {
-    const { names } = work
     const at = asked.nameOf('door')
-    const places = placesAsked(asked.value('door'), at, names)
-    if (asked.has('to') === asked.has('room')) {
-      return refuse(at, 'expected "to", ["map", column, row], or "room": true, and not both')
+    const places = placesAsked(asked.value('door'), at, work.names)
+    if (asked.has('to') && asked.has('room')) return refuse(at, 'expected "to" or "room", and not both')
+    const begun = asked.has('to') || asked.has('room') ? makeDoors : changeDoors
+    begun(places, asked, work)
+    // An item that is made further down has its name by then. The way back stays open.
+    return () => {
+      if (asksForLock(asked)) lockDoors(places, asked, work)
     }
-    const [first] = places
-    const from = headed(first, work)
-    const made = asked.has('room')
-      ? roomBehind(asked, from, work, { definition: backDoor(from, asked, work), out: wayOut(from, at, work) })
-      : null
-    const target = made ?? targetAsked(asked, from, work)
-    for (const place of places) putDoor(headed(place, work), target, asked, work)
-    if (!made) wayBack(from, target, asked, work)
-    return () => {}
   },
+}
+
+/** What is another way with doors that still lead where they did. */
+function changeDoors(places: readonly Place[], asked: Asked, work: Work): void {
+  const at = asked.nameOf('door')
+  if (asked.written().length === 1) refuse(at, 'expected "to", ["map", column, row], or "room": true')
+  if (asked.has('back')) refuse(asked.nameOf('back'), 'goes with "to"')
+  for (const place of places) {
+    if (!doorOn(place.map, place, work)) {
+      refuse(at, `no door is at ${place.map.id} ${place.x},${place.y} yet. "to" says where a new one leads`)
+    }
+    putDoor(headed(place, work), null, asked, work)
+  }
+}
+
+function lockDoors(places: readonly Place[], asked: Asked, work: Work): void {
+  const { names } = work
+  for (const place of places) {
+    const old = doorOn(place.map, place, work)
+    if (!old) continue
+    const entity = withLock(old.entity, asked, names)
+    if (places.length > 1 && lockOf(entity)?.itemId) {
+      refuse(asked.nameOf('locked'), 'an item opens one door. Lock a wide way with what the game remembers')
+    }
+    putBack({ entity: old.entity, there: { map: place.map, placement: old.placement } }, entity, names)
+  }
+}
+
+function makeDoors(places: readonly Place[], asked: Asked, work: Work): void {
+  const at = asked.nameOf('door')
+  const [first] = places
+  const from = headed(first, work)
+  const made = asked.has('room')
+    ? roomBehind(asked, from, work, { definition: backDoor(from, asked, work), out: wayOut(from, at, work) })
+    : null
+  const target = made ?? targetAsked(asked, from, work)
+  for (const place of places) putDoor(headed(place, work), target, asked, work)
+  if (!made) wayBack(from, target, asked, work)
 }
 
 function targetAsked(asked: Asked, { heading }: DoorPlace, work: Work): DoorPlace {
@@ -140,20 +175,22 @@ function mapName(id: string, { data, languages }: Draft): LocalizedText {
   return nameText(data.maps.find((one) => one.id === id) ?? { name: id }, languages)
 }
 
-function putDoor(from: DoorPlace, to: DoorPlace, asked: Asked, work: Work): void {
+/** Without `to` the door is there, and leads where it did. */
+function putDoor(from: DoorPlace, to: DoorPlace | null, asked: Asked, work: Work): void {
   const { draft } = work.names
   const { map, x, y } = from
   const at = asked.nameOf('door')
   const old = doorOn(map, { x, y }, work)
   const called = asked.has('name') ? draft.words(asked.value('name'), asked.nameOf('name')) : undefined
-  const name = called ?? (old ? undefined : mapName(to.map.id, draft))
+  const name = called ?? (old || !to ? undefined : mapName(to.map.id, draft))
   const begun = old?.entity ?? { id: '', name: '', components: [] }
   const named = name === undefined ? begun : withNameText(begun, name, draft.languages)
   const looking = withTraits(named, DOOR, asked, work)
-  const entity = withTarget(old ? looking : finished(looking), to)
+  const whole = old ? looking : finished(looking)
+  const entity = to ? withTarget(whole, to) : whole
   if (old) {
     putBack({ entity: old.entity, there: { map, placement: old.placement } }, entity, work.names)
-    noteLeftBehind({ mapId: map.id, placement: old.placement }, draft)
+    if (to) noteLeftBehind({ mapId: map.id, placement: old.placement }, draft)
     // Somebody may have painted a wall over it since.
     openFor(entity, from, work)
   } else {

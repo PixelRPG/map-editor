@@ -1,3 +1,5 @@
+import { listedLocales, textLanguages } from '@pixelrpg/engine'
+
 import type { CheckupLink, CheckupRow, CheckupSeverity } from '../services/game-checkup.model.ts'
 import type { LeftToDo } from '../services/left-to-do.ts'
 import { checkupRowText } from '../widgets/game/checkup-words.ts'
@@ -61,7 +63,10 @@ function newlyMissing(before: GameFacts, after: GameFacts, fact: TextsMissing): 
   const { code } = fact
   const known = new Set(missingTexts(before, code).map(({ mark }) => mark))
   const isNew = missingTexts(after, code).filter(({ mark }) => !known.has(mark))
-  return isNew.length > 0 ? `- ${checkupRowText(fact).title}. New: ${firstOf(isNew)}` : null
+  if (isNew.length === 0) return null
+  const same = Object.fromEntries(listedLocales(textLanguages(after.data)).map((locale) => [locale, 'Pip']))
+  const hint = isNew.some(({ isName }) => isName) ? ` A name that is the same in all: ${JSON.stringify(same)}.` : ''
+  return `- ${checkupRowText(fact).title}. New: ${firstOf(isNew)}${hint}`
 }
 
 /** So many missing texts are named, of a game without any in one language too. */

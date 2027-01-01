@@ -26,6 +26,7 @@
     "./atlas-geometry": "./src/widgets/editor/atlas-canvas.geometry.ts",
     "./atlas-layout": "./src/widgets/editor/atlas-layout.ts",
     "./action-crumbs": "./src/widgets/editor/action-crumbs.model.ts",
+    "./door-lock": "./src/widgets/editor/door-lock.model.ts",
     "./door-target": "./src/widgets/editor/door-target.model.ts",
     "./drawing-picture": "./src/widgets/cast/drawing-picture.ts",
     "./find-words": "./src/utils/find-words.ts",
