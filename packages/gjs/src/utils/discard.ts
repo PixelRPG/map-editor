@@ -20,6 +20,10 @@ const SCOPES = new WeakMap<Gtk.Widget, SignalScope>()
  * a function that is used once back into the place that calls it.
  *
  * A `WeakMap` whose value reaches its own key keeps both as well: take the entry out in `onEnd`.
+ *
+ * So does a getter in an object literal (`{ get at() { return page.at } }`): where one is read, SpiderMonkey remembers
+ * the function for the next time and holds it, and a literal makes a new one each time. Give a function (`at: () => page.at`)
+ * or a plain property. A getter of a class is one function for all and keeps nothing.
  */
 export function signalsOf(widget: Gtk.Widget): SignalScope {
   let scope = SCOPES.get(widget)
@@ -64,7 +68,10 @@ export function discardOnceGone(widget: Gtk.Widget, whenGone?: () => void): void
   }
   // A field in it stores its words only when it leaves the screen.
   signalsOf(widget).connectUntil(widget, 'unmap', () => {
+    // An `Adw.MultiLayoutView` is empty once it is out of its window, so what is in it is noted before.
+    const all = allIn(widget)
     soon(() => {
+      for (const one of all) SCOPES.get(one)?.disconnectAll()
       endSignals(widget)
       whenGone?.()
     })
@@ -99,6 +106,12 @@ function soon(run: () => void): void {
 }
 
 function endSignals(widget: Gtk.Widget): void {
-  SCOPES.get(widget)?.disconnectAll()
-  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) endSignals(child)
+  for (const one of allIn(widget)) SCOPES.get(one)?.disconnectAll()
+}
+
+/** `widget` and all that is in it. */
+function allIn(widget: Gtk.Widget): Gtk.Widget[] {
+  const all = [widget]
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) all.push(...allIn(child))
+  return all
 }

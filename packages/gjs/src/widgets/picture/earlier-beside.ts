@@ -58,9 +58,9 @@ export class EarlierBeside {
 
   /** How the picture would look with the chosen one in it, `null` while none lies on the paper. */
   get seen(): Picture | null {
-    const then = this.chosen?.pictures[this.host.at]
+    const then = this.chosen?.pictures[this.host.at()]
     if (!then) return null
-    const { part } = this.host
+    const part = this.host.part()
     return part ? this.withPart(then, part) : then
   }
 
@@ -107,12 +107,13 @@ export class EarlierBeside {
   partChanged(): void {
     if (!this.isOpen) return
     const { seen, host } = this
-    const canTake = !!this.chosen && !!seen && (!host.part || !isSame(seen, this.picture))
-    this.row.setTake({ isPart: !!host.part, canTake })
+    const isPart = host.part() !== null
+    const canTake = !!this.chosen && !!seen && (!isPart || !isSame(seen, this.picture))
+    this.row.setTake({ isPart, canTake })
   }
 
   private get picture(): Picture {
-    return this.host.pictures[this.host.at]
+    return this.host.pictures()[this.host.at()]
   }
 
   private offer(): void {
@@ -123,7 +124,10 @@ export class EarlierBeside {
 
   /** Without those that look as the pictures do now. */
   private show(): void {
-    const { at, below, pictures } = this.host
+    const { host } = this
+    const pictures = host.pictures()
+    const at = host.at()
+    const below = host.below()
     const others = this.versions.filter((version) => version.pictures.some((then, one) => !isSame(pictures[one], then)))
     this.row.setCards(others.map(({ id, name, pictures: then }) => ({ id, name, picture: then[at], below })))
     this.partChanged()
@@ -132,10 +136,11 @@ export class EarlierBeside {
   private choose(id: string): void {
     const { host } = this
     const version = this.versions.find((one) => one.id === id) ?? null
-    const differs = (at: number) => !!version && !isSame(host.pictures[at], version.pictures[at])
+    const pictures = host.pictures()
+    const differs = (at: number) => !!version && !isSame(pictures[at], version.pictures[at])
     // Of a figure only the back may have been different, and here one would see nothing.
-    if (version && !host.part && !differs(host.at)) {
-      host.goTo([...host.pictures.keys()].find(differs) ?? host.at)
+    if (version && !host.part() && !differs(host.at())) {
+      host.goTo([...pictures.keys()].find(differs) ?? host.at())
       this.row.setChosen(id)
       this.row.focusCard()
     }
@@ -146,7 +151,7 @@ export class EarlierBeside {
   private take(): void {
     const { host, chosen, seen } = this
     if (!chosen || !seen) return
-    const isPart = host.part !== null
+    const isPart = host.part() !== null
     const { isInHand } = this.row
     this.isTaking = true
     host.finish()
