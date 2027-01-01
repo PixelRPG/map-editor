@@ -27,6 +27,7 @@ import keepInsteadSuite from './assistant/keep-instead.gjs.spec.js'
 import morePicturesSuite from './assistant/more-pictures.gjs.spec.js'
 import lookAtGameSuite from './assistant/look-at-game.gjs.spec.js'
 import lookAtPlaceSuite from './assistant/look-at-place.gjs.spec.js'
+import seenInWordsSuite from './assistant/seen-in-words.gjs.spec.js'
 import playSuite from './assistant/play.gjs.spec.js'
 import oldFirstHeroSuite from './services/old-first-hero.gjs.spec.js'
 import oldGamesSuite from './services/old-games.gjs.spec.js'
@@ -170,7 +171,15 @@ const PARTS = {
   onItsSideInEnglish: { onItsSideInEnglishSuite },
   // What the assistant does to a game, tool by tool.
   assistantBuilds: { wholeMapsSuite, newMapToldSuite, buildThingsSuite, carryingSuite, buildMapsSuite },
-  assistantPaints: { paintSuite, buildSuite, buildMapAirSuite, fightingSuite, playSuite, lookAtPlaceSuite },
+  assistantPaints: {
+    paintSuite,
+    buildSuite,
+    buildMapAirSuite,
+    fightingSuite,
+    playSuite,
+    seenInWordsSuite,
+    lookAtPlaceSuite,
+  },
   names: { namesProbeSuite, deletedPartsProbeSuite, earlierDaysProbeSuite },
   drawing: {
     drawPictureProbeSuite,

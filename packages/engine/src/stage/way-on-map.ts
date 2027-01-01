@@ -12,13 +12,17 @@ export interface WayOnMap {
   readonly arrives: boolean
 }
 
-/** The shortest way over tiles one gets onto now. `isAvoided`: a door one would be gone through. */
+/**
+ * The shortest way over tiles one gets onto now. `isAvoided`: a door one would be gone through.
+ * `isOpened`: shut now, and would be open once what stands there is gone.
+ */
 export function wayOnMap(
   map: MapResource,
   from: MapTile,
   isGoal: (tile: MapTile) => boolean,
   goal: MapTile,
   isAvoided: (tile: MapTile) => boolean = () => false,
+  isOpened: (tile: MapTile) => boolean = () => false,
 ): WayOnMap {
   const cameFrom = new Map<string, MapTile | null>([[from.join(), null]])
   const waiting: MapTile[] = [from]
@@ -38,7 +42,7 @@ export function wayOnMap(
     for (const next of beside) {
       if (cameFrom.has(next.join())) continue
       if (!isGoal(next) && isAvoided(next)) continue
-      if (!isTileOpen(map, next[0], next[1], true)) continue
+      if (!isTileOpen(map, next[0], next[1], true) && !isOpened(next)) continue
       cameFrom.set(next.join(), at)
       waiting.push(next)
     }

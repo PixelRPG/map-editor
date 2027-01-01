@@ -35,7 +35,7 @@ import { worldUnder } from '../services/play-camera.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
 import { whoGoes } from '../services/door-taken.ts'
 import { areHandsTaken, whenMenuOverRunTurns } from '../services/menu-state.ts'
-import { actionWord } from '../services/action-word.ts'
+import { actionWord, isLiftable } from '../services/action-word.ts'
 import { isPlayedHere, whenPlayTurns } from '../services/runtime-mode.ts'
 import { deedOf, tappedThing, tileOf } from '../services/tapped-thing.ts'
 import { doorTiles, planTapWay } from '../services/tap-way.ts'
@@ -371,10 +371,13 @@ export class TapWalkSystem extends System {
     return inReach.includes(target.thing) || (!arrives && this.isBetween(inReach[0], { tileX, tileY }, target.thing))
   }
 
-  /** Whether `thing` has a word for the button and lies in a straight line before `behind`. */
+  /**
+   * Whether `thing` has a word for the button and lies in a straight line before `behind`. A stone in the way
+   * speaks for nobody: whoever goes to somebody behind it did not ask to lift it.
+   */
   private isBetween(thing: Entity | undefined, from: TileCoord, behind: Entity): boolean {
     const [at, to] = [thing && tileOf(thing, this.size()), tileOf(behind, this.size())]
-    if (!thing || !at || !to || !actionWord(thing)) return false
+    if (!thing || !at || !to || !actionWord(thing) || isLiftable(thing)) return false
     const isOneFrom = Math.abs(at.tileX - from.tileX) + Math.abs(at.tileY - from.tileY) === 1
     const isOneFurther = to.tileX - at.tileX === at.tileX - from.tileX && to.tileY - at.tileY === at.tileY - from.tileY
     return isOneFrom && isOneFurther

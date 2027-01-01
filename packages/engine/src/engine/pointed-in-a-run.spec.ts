@@ -528,6 +528,15 @@ export default async () => {
       }
     })
 
+    await it('does not lift a stone that lies before somebody it cannot get to', async () => {
+      const keeper = { id: 'keeper', x: 8, y: 5, components: [solid, button, says('Good day')] }
+      const walls: [number, number][] = [4, 6].flatMap((y) => [6, 7, 8, 9].map((x): [number, number] => [x, y]))
+      const game = await play({ carrying: true, walls: [...walls, [9, 5]], things: [keeper, stone('stone', 7, 5)] })
+      game.tap(8, 5)
+      game.wait(3000)
+      expect([game.tile(), game.said, game.fired, game.isWalking()]).toStrictEqual([[6, 5], [], [], false])
+    })
+
     await it('catches up with somebody who walks about', async () => {
       const ann = {
         id: 'ann',

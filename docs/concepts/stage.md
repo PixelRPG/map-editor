@@ -30,7 +30,7 @@ Since Excalibur draws with another half of its code than on the screen, the two 
 
 ## A place in letters
 
-`tell` says all that the picture shows, for whoever cannot see it: one letter for each tile, who stands where and what they are, which houses and trees are painted there, where the doors lead, how many hearts an enemy has left, what somebody carries and what lies there because it was dropped, the footprints on the floor, what was put there and is not there at this moment, and which ground nobody gets to on foot now. The signs are in `place-signs.ts`: `@` the hero, `D` a door, `#` a wall, `=` one walks behind something, small letters for grounds and capital ones for people and things.
+`tell` says all that the picture shows, for whoever cannot see it: one letter for each tile, who stands where and what they are, which houses and trees are painted there, where the doors lead, how many hearts an enemy has left, who comes along, what one can lift (`canBeLifted`), what somebody carries and what lies there because it was dropped, the footprints on the floor, what was put there and is not there at this moment, and which ground nobody gets to on foot now. The signs are in `place-signs.ts`: `@` the hero, `D` a door, `#` a wall, `=` one walks behind something, small letters for grounds and capital ones for people and things.
 
 It is data. How it is put into words is up to who asks. `words` says what else is written on the screen: what the button does now, news, a hint.
 
@@ -47,7 +47,7 @@ await hands.choose(0)
 ```
 
 - **Texts are read at once, a question waits.** While something waits to be chosen nothing else can be done.
-- **What cannot be done is a `StuckError`**, and the run goes on from where it is. `wayTo` says how near one gets.
+- **What cannot be done is a `StuckError`**, and the run goes on from where it is. `wayTo` says how near one gets, and `inTheWay` what one has to lift or beat to get on.
 - **A walk ends at its goal or on another map.** Who is set down elsewhere on the same map goes on from there, eight times; and nobody is on their feet for more than a minute for one deed. Then the error says that the way is open and the hero is always stopped or brought back.
 - A tap sees 30 tiles far. A longer way is looked for over the whole map (`way-on-map.ts`) and walked in parts.
 - The end of a run and its pages go by the clock on the wall, so the hands wait for that there.

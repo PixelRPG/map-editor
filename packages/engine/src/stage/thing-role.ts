@@ -10,6 +10,8 @@ export enum ThingRole {
   Inn = 'inn',
   Item = 'item',
   Talks = 'talks',
+  /** Somebody who comes along with a hero. Of a run only: nobody is placed as one. */
+  Friend = 'friend',
   /** Something happens there, without a word. */
   Acts = 'acts',
   /** Where the hero begins. */
@@ -27,6 +29,15 @@ const BY_COMPONENT: ReadonlyArray<readonly [type: string, role: ThingRole]> = [
   ['dialogue', ThingRole.Talks],
   ['spawn-point', ThingRole.Start],
 ]
+
+/** Whether a thing is only there: nobody does anything with it. */
+export const isOnlyThere = ({
+  role,
+  canBeLifted,
+}: {
+  readonly role: ThingRole
+  readonly canBeLifted: boolean
+}): boolean => role === ThingRole.Scenery && !canBeLifted
 
 /** What `definition` is. Who only leads elsewhere in a talk of theirs talks; {@link PlaceThing.leadsTo} says the rest. */
 export function roleOf(

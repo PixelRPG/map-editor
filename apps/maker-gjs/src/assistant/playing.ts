@@ -1,5 +1,5 @@
 import { findArrivals, type GameProjectData, getComponentData, type MapData, type SaveFile } from '@pixelrpg/engine'
-import { type Choice, type PlaceThing, type Stage, StageHands, StuckError, ThingRole } from '@pixelrpg/engine/stage'
+import { type Choice, type PlaceThing, type Stage, StageHands, StuckError, isOnlyThere } from '@pixelrpg/engine/stage'
 
 import type { Deed } from './deeds.ts'
 import { newsBetween, type RunState, runState } from './run-news.ts'
@@ -90,12 +90,12 @@ export class Playing {
       case 'go':
         return this.go(deed.map)
       case 'walk':
-        return this.onTheWay([deed.x, deed.y], () => hands.walkTo(deed.x, deed.y))
+        return this.onTheWay([deed.x, deed.y], 0, () => hands.walkTo(deed.x, deed.y))
       case 'use':
       case 'hit': {
         const { id, x, y } = this.thingCalled(deed.what)
         if (deed.verb === 'hit') this.needsSwing()
-        return this.onTheWay([x, y], () => (deed.verb === 'hit' ? hands.beat(id) : hands.use(id)))
+        return this.onTheWay([x, y], 1, () => (deed.verb === 'hit' ? hands.beat(id) : hands.use(id)))
       }
       case 'press':
         await hands.press(deed.key)
@@ -147,7 +147,7 @@ export class Playing {
     const doors = this.stage.tell().things.filter(({ leadsTo }) => leadsTo.some((to) => to.map === map))
     if (doors.length === 0) throw new StuckError(`No door of ${from} leads to ${map} now.${this.routeWords(from, map)}`)
     const door = this.nearest(doors)
-    await this.onTheWay([door.x, door.y], () => this.hands.use(door.id))
+    await this.onTheWay([door.x, door.y], 1, () => this.hands.use(door.id))
     await this.hands.settle()
     if (!this.choice && this.stage.tell().map === from) throw new StuckError(`"${door.name}" did not lead away`)
   }
@@ -170,16 +170,24 @@ export class Playing {
     return ' None of the doors of the game leads there from here.'
   }
 
-  private thingCalled(name: string): PlaceThing {
-    const word = name.trim().toLowerCase()
+  /** By its name or id, and with its tile behind that where several are called so: `Rock at 7,10`. */
+  private thingCalled(words: string): PlaceThing {
     const { things, away, map } = this.stage.tell()
+    const [, called, x, y] = /^(.+?)\s+(?:at\s+)?(-?\d+)\s*,\s*(-?\d+)$/.exec(words.trim()) ?? []
+    const name = called ?? words
+    const word = name.trim().toLowerCase()
     const isMeant = (one: Pick<PlaceThing, 'id' | 'name'>) => [one.id, one.name].some((it) => it.toLowerCase() === word)
-    const found = things.filter(isMeant)
+    const alike = things.filter(isMeant)
+    const found = called ? alike.filter((one) => one.x === Number(x) && one.y === Number(y)) : alike
+    if (alike.length > 0 && found.length === 0) {
+      const places = alike.map((one) => `${one.x},${one.y}`).join(' ')
+      throw new StuckError(`"${name}" is not at ${x},${y}. On ${map} it is at ${places}`)
+    }
     // The upper half of a lamp has its name too, and nothing happens at it.
-    const able = found.filter(({ role }) => role !== ThingRole.Scenery)
+    const able = found.filter((one) => !isOnlyThere(one))
     if (found.length > 0) return this.nearest(able.length > 0 ? able : found)
     if (away.some(isMeant)) throw new StuckError(`"${name}" is not on ${map} at this moment`)
-    const names = [...new Set(things.filter(({ role }) => role !== ThingRole.Scenery).map((one) => one.name))]
+    const names = [...new Set(things.filter((one) => !isOnlyThere(one)).map((one) => one.name))]
     throw new StuckError(`Nobody and nothing on ${map} is called "${name}". There are: ${names.join(', ')}`)
   }
 
@@ -196,8 +204,8 @@ export class Playing {
     return things.reduce((best, one) => (far(one) < far(best) ? one : best))
   }
 
-  /** Says of a way that is none where it ends, and at what. */
-  private async onTheWay(goal: readonly [number, number], walk: () => Promise<void>): Promise<void> {
+  /** Says of a way that is none where it ends, and at what. `reach`: one goes beside a thing, and onto a tile. */
+  private async onTheWay(goal: readonly [number, number], reach: 0 | 1, walk: () => Promise<void>): Promise<void> {
     const led = this.numberOf(this.hands.playerId)
     const from = this.now?.heroes.find(({ number }) => number === led)?.place
     try {
@@ -208,9 +216,22 @@ export class Playing {
       if (arrives) throw error
       const start = from ? ` from ${from.x},${from.y}` : ''
       throw new StuckError(
-        `${error.message}${start} to ${goal.join(',')}. One gets as near as ${end.join(',')}${this.barrierWords(end, goal)}`,
+        `${error.message}${start} to ${goal.join(',')}. One gets as near as ${end.join(',')}${this.clearWords(goal, reach) ?? this.barrierWords(end, goal)}`,
       )
     }
+  }
+
+  /** What one can lift or beat to get there, if that is all it takes. */
+  private clearWords(goal: readonly [number, number], reach: 0 | 1): string | null {
+    const id = this.hands.inTheWay(goal, reach)
+    const { things, heroes } = this.stage.tell()
+    const thing = things.find((one) => one.id === id)
+    if (!thing) return null
+    const place = `${thing.name} at ${thing.x},${thing.y}`
+    if (!thing.canBeLifted) return `. ${place} is in the way: "hit ${thing.name}"`
+    const load = heroes.find(({ playerId }) => playerId === this.hands.playerId)?.carries
+    const first = load ? `put ${load.name} down, then ` : ''
+    return `. ${place} is in the way and can be lifted: ${first}"take ${place}"`
   }
 
   /** What stands beside `end` on the side of `goal`. */

@@ -82,6 +82,27 @@ export default async () => {
     )
 
     await it(
+      'tells what one can lift with a letter of its own, and keeps the letters of the others',
+      async () => {
+        await stage.begin({ map: 'village' })
+        const { things, rows } = stage.tell()
+        const at = (id: string) => things.find((thing) => thing.id === id)
+        const tub = at('p-flower-tub-1')
+        expect([tub?.canBeLifted, tub?.role]).toStrictEqual([true, ThingRole.Scenery])
+        expect(rows[tub?.y ?? 0][tub?.x ?? 0]).toBe(tub?.letter)
+        // Read by the one button, lifted by the other.
+        expect([at('p-stall-note')?.canBeLifted, at('p-stall-note')?.role]).toStrictEqual([true, ThingRole.Talks])
+        const letters = new Set(things.filter(({ role }) => role !== ThingRole.Scenery).map(({ letter }) => letter))
+        expect(
+          things.filter((thing) => thing.role === ThingRole.Scenery && letters.has(thing.letter ?? '')),
+        ).toStrictEqual([])
+        const only = things.filter(({ letter }) => letter === null)
+        expect(only.some(({ canBeLifted }) => canBeLifted)).toBe(false)
+      },
+      PATIENT,
+    )
+
+    await it(
       'says of somebody who begins a step where one sees them, as the picture does',
       async () => {
         await stage.begin({ map: 'village', flags: { 'feast-on': true } })
