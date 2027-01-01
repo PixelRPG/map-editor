@@ -133,11 +133,8 @@ export async function openMap(tool: EditorTool, change: (map: MapData, sheet: Sp
     closedMap: () => null,
   })
   SessionState.set(scene, new EditorModeComponent())
-  for (const system of [
-    new PointerGestureSystem(events),
-    new TileEditorSystem(events),
-    new CameraControlSystem(events, mapResource),
-  ]) {
+  const editing = new TileEditorSystem(events)
+  for (const system of [new PointerGestureSystem(events), editing, new CameraControlSystem(events, mapResource)]) {
     system.onInitialize({} as World, scene)
   }
   session.activeTool = tool
@@ -221,6 +218,7 @@ export async function openMap(tool: EditorTool, change: (map: MapData, sheet: Sp
   }
   return {
     scene,
+    editing,
     events,
     session,
     history,

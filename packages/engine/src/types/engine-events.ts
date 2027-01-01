@@ -39,14 +39,14 @@ export interface ArrivalPickRequest {
 }
 
 /**
- * Engine event names emitted via the engine's EventEmitter.
- */
-/**
- * What somebody can want of a marked house: the next tap says where it or a copy of it goes, or it goes from the map. `leave`
- * gives up what a tap is waited for, or takes the mark off.
+ * What somebody can want of a marked house: the next tap says where it or a copy of it goes, or it goes from the map.
+ * `leave` gives up what a tap is waited for, or takes the mark off.
  */
 export type HouseVerb = 'move' | 'copy' | 'delete' | 'leave'
 
+/**
+ * Engine event names emitted via the engine's EventEmitter.
+ */
 export enum EngineEvent {
   STATUS_CHANGED = 'status-changed',
   PROJECT_LOADED = 'project-loaded',

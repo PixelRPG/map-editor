@@ -51,6 +51,7 @@ import { EdgeDrag } from './edge-drag.ts'
 import { answerWithTap, isTapSpokenFor } from './tap-questions.ts'
 import { ThingDrag } from './thing-drag.ts'
 import { TileTools } from './tile-tools.ts'
+import { ViewAtEdge } from './view-at-edge.ts'
 import { ZoneEditing } from './zone-editing.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { isUnseenInPlay } from '../entity/placement-graphic.ts'
@@ -109,6 +110,7 @@ export class TileEditorSystem extends System {
   private readonly building: BuildingPull
   private readonly house: HouseDrag
   private readonly drag = new ThingDrag((at) => this.showDraggedThing(at))
+  private readonly view = new ViewAtEdge()
   private readonly subscriptions = new SubscriptionScope()
   private readonly cursor = new KeyCursor({
     isLive: () => this.isEditingLive(),
@@ -285,9 +287,11 @@ export class TileEditorSystem extends System {
     const intent = this.currentDragIntent(source, screenPos)
     this.setDragIntent(intent)
     if (intent === 'stroke') this.beginStroke(screenPos)
+    if (intent === 'move' && this.scene) this.view.begin(this.scene, screenPos)
   }
 
   private onDragMove(screenPos: TilePoint): void {
+    this.view.reach(screenPos)
     if (this.frame.isOpen) this.frame.reach(this.nearestTile(screenPos))
     else if (this.drag.placementId) this.drag.reach(this.nearestTile(screenPos))
     else if (this.edge.isOpen) this.reachEdge(screenPos)
@@ -298,6 +302,7 @@ export class TileEditorSystem extends System {
 
   /** `cancelled` is the second finger: it makes a pinch of the touch, and `PointerGestureSystem` ends the drag. */
   private onDragEnd({ cancelled, screenPos }: EngineEventMap[EngineEvent.POINTER_DRAG_END]): void {
+    this.view.end()
     const carried = !cancelled && this.dragIntent() === 'carry'
     this.setDragIntent('pan')
     if (cancelled) this.giveUpDrag()
@@ -329,6 +334,7 @@ export class TileEditorSystem extends System {
 
   /** The dragged thing or house is where it was. The button is still down, and what it does from here on is nothing. */
   private putThingBack(): void {
+    this.view.end()
     const [thing, house] = [this.drag.drop(), this.house.drop()]
     if (thing || house) this.setDragIntent('spent')
   }
@@ -489,8 +495,12 @@ export class TileEditorSystem extends System {
     return areToolsHere(this.scene)
   }
 
-  public onUpdate(_elapsed: number): void {
-    // All work is event-driven.
+  /** All else is driven by events. */
+  public onUpdate(elapsedMs: number): void {
+    // Somebody else may have ended what is held.
+    if (!this.scene || !(this.drag.placementId || this.house.isOpen)) return
+    const at = this.view.goOn(this.scene, elapsedMs)
+    if (at) this.onDragMove(at)
   }
 
   private tileUnder({ x, y }: TilePoint): TileHit | null {
@@ -853,8 +863,10 @@ export class TileEditorSystem extends System {
     if (this.frame.isOpen) this.frame.reach(at)
     else if (this.drag.placementId) this.drag.reach(at)
     else if (this.building.isOpen) this.building.reach(at)
-    else if (this.house.isOpen) this.house.reach(at)
-    else if (hit) this.stroke.paint([hit])
+    else if (this.house.isOpen) {
+      this.house.reach(at)
+      if (this.scene && this.house.area) this.view.show(this.scene, this.house.area)
+    } else if (hit) this.stroke.paint([hit])
   }
 
   private finishByKey(): void {
