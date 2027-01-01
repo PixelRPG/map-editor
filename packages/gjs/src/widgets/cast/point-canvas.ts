@@ -1,14 +1,15 @@
-import Gdk from '@girs/gdk-4.0'
+import type Gdk from '@girs/gdk-4.0'
 import GObject from '@girs/gobject-2.0'
 import Graphene from '@girs/graphene-1.0'
-import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import type { Facing, FigurePoints, Point, SetPoint, SheetPoint } from '@pixelrpg/engine'
 
 import { signalsOf } from '../../utils/discard.ts'
 import { onArrows } from '../../utils/row-keys.ts'
+import { colour, LIGHT_RIM, ring } from '../picture/canvas-paint.ts'
 import { type PictureSize, placeAt } from './figure-points.model.ts'
 
+const DARK = colour('#1e1e1e')
 /** Three of them stand side by side on a phone. */
 const WIDTH = 96
 const [LOWEST, HIGHEST] = [64, 144]
@@ -140,17 +141,9 @@ export class PointCanvas extends Gtk.Widget {
     const { x, y } = this.dot
     // Light in dark, so one sees it on every picture; larger while the arrows move it.
     const radius = this.has_visible_focus() ? RADIUS + 2 : RADIUS
-    ring(snapshot, x, y, radius, 4, '#1e1e1e')
-    ring(snapshot, x, y, radius - 1, 2, '#ffffff')
+    ring(snapshot, x, y, radius, 4, DARK)
+    ring(snapshot, x, y, radius - 1, 2, LIGHT_RIM)
   }
-}
-
-function ring(snapshot: Gtk.Snapshot, x: number, y: number, radius: number, thick: number, colour: string): void {
-  const area = new Graphene.Rect().init(x - radius, y - radius, 2 * radius, 2 * radius)
-  const outline = new Gsk.RoundedRect().init_from_rect(area, radius)
-  const paint = new Gdk.RGBA()
-  paint.parse(colour)
-  snapshot.append_border(outline, Array(4).fill(thick), Array(4).fill(paint))
 }
 
 GObject.type_ensure(PointCanvas.$gtype)

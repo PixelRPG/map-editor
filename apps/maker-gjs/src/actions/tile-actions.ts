@@ -13,6 +13,8 @@ export interface TileActionsContext {
   presentTilesetImport(): void
   /** Draw a picture to paint with. */
   drawTiles(): void
+  /** Say how the picture in the hand gets larger as one pulls it. */
+  pullLarger(): void
   /** The choice behind the Tilesets "+": a starter pack or an image. */
   presentAddGraphics(): void
   /** The choice behind the "+" beside the open map's tilesets. */
@@ -69,6 +71,10 @@ export function installTileActions(group: Gio.SimpleActionGroup, ctx: TileAction
     ctx.drawTiles()
   })
   addAction(group, drawTiles)
+
+  const pullLarger = new Gio.SimpleAction({ name: 'pull-larger' })
+  pullLarger.connect('activate', () => ctx.pullLarger())
+  addAction(group, pullLarger)
 
   const addGraphics = new Gio.SimpleAction({ name: 'add-graphics' })
   addGraphics.connect('activate', () => {

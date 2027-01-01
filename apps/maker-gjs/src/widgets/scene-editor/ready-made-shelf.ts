@@ -174,6 +174,12 @@ export class ReadyMadeShelf {
     return stamp ? { stamp, name: _(room.name) } : null
   }
 
+  /** What the building of `spriteSetId` is called here, `null` while it is not offered. */
+  idOf(spriteSetId: string, building: string): string | null {
+    const isIt = ({ inHand }: OfferedBuilding) => inHand.spriteSetId === spriteSetId && inHand.plan.id === building
+    return this._buildings.find(isIt)?.id ?? null
+  }
+
   /** The building in the hand with another colour for one of its parts; from now on the others have it too. */
   recoloured({ building }: TileStamp, part: string, colour: number): TakenPiece | null {
     if (!building) return null
@@ -197,7 +203,8 @@ export class ReadyMadeShelf {
   private _building(building: BuildingInHand): PieceStamp {
     const { plan, spriteSetId, doorId } = building
     const colours = (plan.colours ?? []).map(({ id, tiles }) => this._colourOf(id, tiles.length))
-    const stamp = this._kept([plan.id, spriteSetId, doorId, colours], () => buildingStamp({ ...building, colours }))
+    // With all of its plan: somebody may say anew how it gets larger.
+    const stamp = this._kept([plan, spriteSetId, doorId, colours], () => buildingStamp({ ...building, colours }))
     return stamp as PieceStamp
   }
 

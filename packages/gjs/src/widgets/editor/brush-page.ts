@@ -203,6 +203,7 @@ export class BrushPage extends Adw.Bin {
   declare _terrain_box: Gtk.Box
   declare _building_line: Gtk.Separator
   declare _building_row: Gtk.ScrolledWindow
+  declare _pull_button: Gtk.Button
   declare _building_box: Gtk.Box
   declare _sheet_scroller: Gtk.ScrolledWindow
   declare _sheet_bar: Gtk.Scrollbar
@@ -284,6 +285,7 @@ export class BrushPage extends Adw.Bin {
           'terrain_box',
           'building_line',
           'building_row',
+          'pull_button',
           'building_box',
           'sheet_scroller',
           'sheet_bar',
@@ -593,17 +595,27 @@ export class BrushPage extends Adw.Bin {
     this._syncParts()
   }
 
+  /** Whether a picture of several tiles is in the hand that somebody can say of how it is pulled larger. */
+  setCanPull(canPull: boolean): void {
+    if (this._pull_button.get_visible() === canPull) return
+    this._pull_button.set_visible(canPull)
+    this._syncParts()
+  }
+
   /**
    * The buildings have a row of their own, with their colours below. On a phone that would take the
    * last row of tiles: there they begin the row of the ground brushes, the last used one and a button for all, and the colours in the place of the planes.
    */
   private _placeBuildings(): void {
     const { row, colours } = this._buildings
-    for (const widget of [row, colours]) (widget.get_parent() as Gtk.Box | null)?.remove(widget)
-    if (this._isSmall) this._terrain_box.prepend(row)
-    else {
+    for (const widget of [row, colours, this._pull_button]) (widget.get_parent() as Gtk.Box | null)?.remove(widget)
+    if (this._isSmall) {
+      this._terrain_box.prepend(row)
+      this._terrain_box.prepend(this._pull_button)
+    } else {
       this._building_box.append(row)
       this._tiles_pane.insert_child_after(colours, this._building_row)
+      this._tiles_pane.insert_child_after(this._pull_button, colours)
     }
     this._buildings.setRoom(this._isSmall, (this._isSmall ? SHEET_THUMB : CHIP_THUMB).height)
   }
@@ -795,7 +807,7 @@ export class BrushPage extends Adw.Bin {
     this._building_row.set_visible(isThere && !this._isSmall)
     this._building_line.set_visible(isThere && this._isSmall && hasTerrains)
     this._terrain_chips.set_visible(hasTerrains)
-    this._terrain_row.set_visible(hasTerrains || (isThere && this._isSmall))
+    this._terrain_row.set_visible(hasTerrains || (this._isSmall && (isThere || this._pull_button.get_visible())))
     if (this._isSmall) this._finder.setInsteadOfPlanes(isHeld ? this._buildings.colours : null)
   }
 

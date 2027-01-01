@@ -39,7 +39,7 @@
   padding: 0 6px;
 }
 
-/* Seven of them on a phone: a figure whose right side is no mirrored left. */
+/* Seven of them on a phone: a figure whose right side is no mirrored left. Or six sizes. */
 .drawing-pictures.alone > toggle {
   padding: 0 3px;
 }

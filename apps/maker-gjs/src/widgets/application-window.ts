@@ -197,12 +197,12 @@ import { playSamples } from '../services/own-voice.ts'
 import { MOST_NOISE_SECONDS, MOST_SOUND_MB, type SoundFileProblem } from '../services/sound-file-check.ts'
 import { SoundMaker } from '../services/sound-maker.ts'
 import { presentRecordSound } from './record-sound-dialog.ts'
-import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
 import { drawOn } from '../services/draw-on-picture.ts'
 import { listProposals, openProposal } from '../services/open-proposal.ts'
 import { ProposalLine } from '../services/proposal-line.ts'
 import { drawOnGround } from '../services/draw-on-ground.ts'
 import { drawToPaint } from '../services/draw-to-paint.ts'
+import { MapPictures } from '../services/map-pictures.ts'
 import type { PicturePlace, PiecePlace } from '../services/picture-edits.ts'
 import { PictureKeeper } from '../services/picture-keeper.ts'
 import { pictureOptions } from '../services/picture-options.ts'
@@ -1485,7 +1485,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       focus: () => this.get_focus(),
       isPaintingWith: (spriteSetId) =>
         this._router.currentView === 'map' && this._scene_editor_view.sheetInHand === spriteSetId,
-      paintOnMap: (spriteSetId) => this._hand.paintWithSheet(spriteSetId, () => void this._paintWithSheet(spriteSetId)),
+      paintOnMap: (spriteSetId) =>
+        this._hand.paintWithSheet(spriteSetId, () => void this._mapPictures.paintWith(spriteSetId)),
       openEntity: (id) => this.ways.toEntity(id),
     })
     this._projectStore.isWritingOver = isWritingOver
@@ -2312,16 +2313,17 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       showGraphics: () => this._showLibrary('graphics'),
       presentAppearanceImport: () => library.tilesView.presentAppearanceImportDialog(),
       presentTilesetImport: () => {
-        if (this._router.currentView === 'map') this._importForMap()
+        if (this._router.currentView === 'map') this._mapPictures.import()
         else library.tilesView.presentTilesetImportDialog()
       },
       drawTiles: () => {
-        if (this._router.currentView === 'map') this._drawForMap()
+        if (this._router.currentView === 'map') this._mapPictures.draw()
         else
           void drawToPaint(this._projectStore, this, ({ spriteSetId }) => library.tilesView.focusTileset(spriteSetId))
       },
+      pullLarger: () => void this._mapPictures.pullLarger(),
       presentMoreTiles: () => this._presentMoreTiles(),
-      paintWithSheet: (spriteSetId) => void this._paintWithSheet(spriteSetId),
+      paintWithSheet: (spriteSetId) => void this._mapPictures.paintWith(spriteSetId),
       presentAddGraphics: () => library.tilesView.presentAddGraphicsDialog(),
       focusTileset: (id) => library.tilesView.focusTileset(id),
       focusAppearance: (id) => library.tilesView.focusAppearance(id),
@@ -2592,8 +2594,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       onMap: () => this._projectStore.mapSheets.of(mapId),
       showTiles: (id) => this._scene_editor_view.showTilesOf(id),
       pack: (id) => this.activateAction('win', 'add-starter-pack', id),
-      import: () => this._importForMap(),
-      draw: () => this._drawForMap(),
+      import: () => this._mapPictures.import(),
+      draw: () => this._mapPictures.draw(),
     })
   }
 
@@ -2608,48 +2610,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         offer,
       )
     return offer !== null || !this._projectStore.mapSheets.has(mapId, spriteSetId)
-  }
-
-  /** Import a picture to paint this map with: it is on the map and in the hand at once. */
-  private _importForMap(): void {
-    presentSpriteSetImport(this, 'tileset', (result) => {
-      void this._projectStore.comingSheets.import(result, { isShown: true }).then((sheet) => {
-        if (sheet) return this._paintWithSheet(sheet.id)
-      })
-    })
-  }
-
-  /** Draw a picture to paint this map with: it is on the map and in the hand at once. */
-  private _drawForMap(): void {
-    const mapId = this._scenes.currentSceneId
-    void drawToPaint(this._projectStore, this, (place) => {
-      if (mapId !== this._scenes.currentSceneId) return
-      void this._paintWithSheet(place.spriteSetId).then(() => this._scene_editor_view.holdPicture(place))
-    })
-  }
-
-  /**
-   * `win.add-tileset(id)` — put a sheet of the game on the open map, if it is
-   * not there yet, and paint with it.
-   */
-  private async _paintWithSheet(spriteSetId: string): Promise<void> {
-    const project = this._loadedProject
-    const mapId = this._scenes.currentSceneId
-    if (!project || !mapId) return
-    const offer = this._projectStore.mapSheets.put(mapId, spriteSetId)
-    if (!this._projectStore.mapSheets.has(mapId, spriteSetId)) {
-      this._toasts.showToast(_('These pictures cannot be opened'))
-      return
-    }
-    await this._scene_editor_view.showAddedTileset(project, mapId, spriteSetId)
-    if (!offer) return
-    const name = spriteSetLabel(spriteSetId, project.resource.spriteSets.get(spriteSetId)?.data)
-    // Translators: %s is the name of a sheet of tiles that was just put on the open map.
-    const words = _('“%s” is on this map now')
-    this._toasts.showUndoToast(
-      words.replace('%s', () => name),
-      offer,
-    )
   }
 
   /**
@@ -3056,6 +3016,16 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     mapView: () => this._scene_editor_view,
     takeThing: (id) => this.activateAction('win', 'set-object-brush', id),
     takePencil: () => this._actions?.tool.change_state(GLib.Variant.new_string('pencil')),
+  })
+
+  private readonly _mapPictures: MapPictures = new MapPictures({
+    window: this,
+    store: this._projectStore,
+    scenes: this._scenes,
+    toasts: this._toasts,
+    hand: this._hand,
+    project: () => this._loadedProject,
+    mapView: () => this._scene_editor_view,
   })
 
   readonly things: ThingReports = new ThingReports({

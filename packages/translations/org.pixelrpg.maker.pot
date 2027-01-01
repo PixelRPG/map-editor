@@ -2481,6 +2481,11 @@ msgstr ""
 msgid "Colours"
 msgstr ""
 
+#. Translators: a button above a drawing of a house. Pressed, this column of it may come more than once as the house gets wider.
+#, javascript-format
+msgid "Column %d may come more often"
+msgstr ""
+
 #, javascript-format
 msgid "Column %d, row %d"
 msgstr ""
@@ -2869,6 +2874,9 @@ msgstr ""
 msgid "Distance for “Your hero comes near”"
 msgstr ""
 
+msgid "Do not pull it any more"
+msgstr ""
+
 msgid "Do something"
 msgstr ""
 
@@ -2997,6 +3005,11 @@ msgid "Drawers drawer dresser furniture"
 msgstr ""
 
 msgid "Drawing a picture"
+msgstr ""
+
+#. Translators: what the app calls a house somebody drew, until they call it something else; %d counts them.
+#, javascript-format
+msgid "Drawn by me %d"
 msgstr ""
 
 msgid "Dressing table"
@@ -3982,7 +3995,7 @@ msgstr ""
 msgid "How large in the game"
 msgstr ""
 
-#. Translators: a screen reader says it of the choice between a picture of one tile, of two and of four.
+#. Translators: a screen reader says it of the choice between a picture of one tile and of several.
 msgid "How large the picture is"
 msgstr ""
 
@@ -4198,6 +4211,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Is in it, on %s"
+msgstr ""
+
+msgid "Is there a door? Tap it in the picture, and it comes only once."
 msgstr ""
 
 msgid "Is this one picture?"
@@ -5713,6 +5729,15 @@ msgstr ""
 msgid "Nothing changes until you take one."
 msgstr ""
 
+msgid "Nothing comes more often yet. Tap a handle at the edge: what is blue then comes more often."
+msgstr ""
+
+msgid "Nothing fitted yet. So the app painted one more piece."
+msgstr ""
+
+msgid "Nothing fitted yet. So the app painted two more pieces."
+msgstr ""
+
 msgid "Nothing found"
 msgstr ""
 
@@ -5835,7 +5860,13 @@ msgstr ""
 msgid "Now hide “%s”"
 msgstr ""
 
+msgid "Now it gets as large as you pull it"
+msgstr ""
+
 msgid "Now it happens in the game."
+msgstr ""
+
+msgid "Now it stays as large as it is"
 msgstr ""
 
 #. Translators: %s is the name of a switch that opens a gate.
@@ -6393,6 +6424,9 @@ msgstr ""
 msgid "Paint the middle of the boxes lighter or darker."
 msgstr ""
 
+msgid "Paint the pieces yourself"
+msgstr ""
+
 msgid "Paint with it"
 msgstr ""
 
@@ -6573,6 +6607,9 @@ msgid "Piece %s"
 msgstr ""
 
 msgid "Pieces"
+msgstr ""
+
+msgid "Pieces in between"
 msgstr ""
 
 msgid "Pier"
@@ -6831,6 +6868,15 @@ msgstr ""
 
 #. Translators: the title of a list: pictures the assistant would draw otherwise.
 msgid "Proposals of the assistant"
+msgstr ""
+
+msgid "Pull at the corner, and tap the handles at the edge until it looks good."
+msgstr ""
+
+msgid "Pull it larger"
+msgstr ""
+
+msgid "Pull it larger…"
 msgstr ""
 
 msgid "Pull the line. The hero walks behind what is above it."
@@ -7201,6 +7247,11 @@ msgstr ""
 #. Translators: what a screen reader says for one pixel of a picture: %1$s is its row, %2$s its column, %3$s its colour.
 #, javascript-format
 msgid "Row %1$s, column %2$s: %3$s"
+msgstr ""
+
+#. Translators: a button beside a drawing of a house. Pressed, this row of it may come more than once as the house gets taller.
+#, javascript-format
+msgid "Row %d may come more often"
 msgstr ""
 
 msgid "Rows"
@@ -8399,6 +8450,14 @@ msgstr ""
 msgid "The copy is called “%s”"
 msgstr ""
 
+msgid "The door comes only once. Tap the picture if it is somewhere else."
+msgstr ""
+
+#. Translators: said of a tile of a drawing; %1$s is its column and %2$s its row.
+#, javascript-format
+msgid "The door, column %1$s, row %2$s"
+msgstr ""
+
 msgid "The enemy loses a heart"
 msgstr ""
 
@@ -9061,6 +9120,9 @@ msgid "This picture is on this map already."
 msgid_plural "This picture is on this map %d times."
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "This picture was deleted"
+msgstr ""
 
 msgid "This piece is borrowed from another one. Choose the tile it should use."
 msgstr ""
@@ -9843,6 +9905,9 @@ msgstr ""
 msgid "What kind"
 msgstr ""
 
+msgid "What may come more often?"
+msgstr ""
+
 msgid "What one sees"
 msgstr ""
 
@@ -10084,6 +10149,11 @@ msgid "Where does this door lead?"
 msgstr ""
 
 msgid "Where is it?"
+msgstr ""
+
+#. Translators: said of a tile of a drawing; %1$s is its column and %2$s its row.
+#, javascript-format
+msgid "Where is the door? Column %1$s, row %2$s"
 msgstr ""
 
 msgid "Where it is drawn"
@@ -10405,6 +10475,9 @@ msgstr ""
 msgid "You make them in Game › Tasks."
 msgstr ""
 
+msgid "You painted the pieces in between."
+msgstr ""
+
 msgid "You play this one"
 msgstr ""
 
@@ -10635,6 +10708,9 @@ msgid "Your name"
 msgstr ""
 
 msgid "Your own picture keeps its colours."
+msgstr ""
+
+msgid "Your picture, pulled larger. The arrow keys pull its corner."
 msgstr ""
 
 msgid "Your place is kept for now."
