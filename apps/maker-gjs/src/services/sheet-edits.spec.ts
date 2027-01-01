@@ -2,6 +2,7 @@ import { bytesToBase64, type GameProjectResource, type ProjectOp, type SpriteSet
 import { describe, expect, it } from '@gjsify/unit'
 import { noFiles } from './no-files.test-data.ts'
 import { SheetEdits } from './sheet-edits.ts'
+import { sheetOf } from './sheet.fixture'
 
 const PNG = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10)
 const [OLD, GROWN] = [Uint8Array.of(1), Uint8Array.of(2)]
@@ -27,7 +28,7 @@ function sheet(): SpriteSetData {
 function edits(isDescriptorWritten = true, unnamed: readonly number[] = []) {
   const log: string[] = []
   const live = {
-    data: sheet(),
+    ...sheetOf(sheet()),
     takePictures: async () => void log.push('picture read'),
   }
   const io = noFiles({

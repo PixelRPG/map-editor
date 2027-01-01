@@ -104,6 +104,7 @@ import {
 import type { TileChange } from './tile-change.ts'
 import { type DeletedPart, DeletedParts, type DeletedPartsDisk, partId } from './deleted-parts.ts'
 import type { UndoOffer } from './undo-toasts.ts'
+import { sheetOf } from './sheet.fixture'
 
 /**
  * Minimal in-memory `GameProjectData` for store tests — shaped to pass
@@ -1688,7 +1689,7 @@ export default async () => {
    */
   function makeStoreWithSpriteSet(behaviour: 'ok' | 'fail' | 'throw' = 'ok') {
     const { store, io, toasts } = makeStore(makeProjectData(), behaviour)
-    const engineSet = { data: spriteSetData(), path: '/tmp/project-store-spec/spritesets/tiles.json' }
+    const engineSet = { ...sheetOf(spriteSetData()), path: '/tmp/project-store-spec/spritesets/tiles.json' }
     store.resource?.spriteSets.set('tiles', engineSet as never)
     const session = makeSession()
     store.setCollabSession(session)

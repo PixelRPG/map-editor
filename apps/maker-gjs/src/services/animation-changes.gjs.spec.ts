@@ -12,6 +12,7 @@ import { noFiles } from './no-files.test-data.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore } from './project-store.ts'
 import type { UndoOffer } from './undo-toasts.ts'
+import { sheetOf } from './sheet.fixture'
 
 const anim = (id: string, ...sprites: number[]): CharacterAnimation => ({
   id,
@@ -25,6 +26,8 @@ function open(...animations: CharacterAnimation[]) {
     version: '1',
     id: 'bird',
     name: 'Bird',
+    spriteWidth: 16,
+    spriteHeight: 16,
     sprites: [],
     columns: 3,
     rows: 1,
@@ -32,7 +35,7 @@ function open(...animations: CharacterAnimation[]) {
   }
   const data = { id: 'game', name: 'Game', version: '1', maps: [], entityLibrary: [], spriteSets: [] as object[] }
   data.spriteSets.push({ id: 'bird', path: './spritesets/bird.json', type: 'spriteset' })
-  const spriteSets = new Map([['bird', { data: sheet }]])
+  const spriteSets = new Map([['bird', sheetOf(sheet)]])
   const resource = { path: '/tmp/none/game-project.json', data, spriteSets, maps: new Map() }
   store.setProject({ projectPath: resource.path, scenes: [], teleports: [], resource } as unknown as LoadedProject)
   const view = new Proxy({}, { get: () => () => 0 }) as CastView
