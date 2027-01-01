@@ -1,12 +1,4 @@
-import {
-  type Area,
-  leftToTake,
-  type Picture,
-  type PixelChange,
-  ProposalInHand,
-  ProposalState,
-  withChange,
-} from '@pixelrpg/drawing'
+import { type Area, type Picture, type PixelChange, ProposalInHand, ProposalState, withChange } from '@pixelrpg/drawing'
 import { gettext as _ } from 'gettext'
 
 import { signalsOf } from '../../utils/discard.ts'
@@ -17,6 +9,8 @@ import type { ProposalCard } from './proposal-card.ts'
 export interface ProposalWish {
   readonly words: string
   readonly part: Area | null
+  /** Which of the pictures on the page they had before them. */
+  readonly at: number
 }
 
 export interface ProposalAnswered {
@@ -24,44 +18,59 @@ export interface ProposalAnswered {
   readonly wish?: ProposalWish
 }
 
-/** What the assistant proposes for the picture on the page. */
+/** What the assistant proposes for the pictures on the page. */
 export interface PageProposal {
   /** Another one with every new proposal. */
   readonly id: string
   readonly why: string
-  readonly change: PixelChange
+  /** One for each of them, in their order; without a pixel where it leaves one as it is. */
+  readonly changes: readonly PixelChange[]
   readonly answer: ProposalAnswered
 }
 
-/** Where the proposals for a picture come from, and where the answers go. */
+/** Where the proposals for the pictures come from, and where the answers go. */
 export interface ProposalSource {
   read(): PageProposal | null
   answer(id: string, answer: ProposalAnswered): void
+  /** Takes all that is left of it in one step, for pictures that belong together, also those that are not on the page. Answers whether that could be done. */
+  takeAll?(id: string): boolean
   /** Tells whenever {@link read} may have another one, until the answer is called. */
   follow(changed: () => void): () => void
 }
 
 /** What a proposal needs of the page it is on. */
 export interface ProposalHost {
-  readonly picture: Picture
+  /** All of them as they are now. */
+  readonly pictures: readonly Picture[]
+  /** The one that is seen. */
+  readonly at: number
+  /** What each one shows, "Front"; several may show the same side. */
+  readonly names: readonly string[]
   /** The marked part. */
   readonly part: Area | null
   /** What was marked or is being drawn is done with. */
   finish(): void
-  /** Another picture as one step. Answers whether that could be done. */
+  /** Another picture in place of the one that is seen, as one step. Answers whether that could be done. */
   put(picture: Picture): boolean
+  /** They were changed where they are kept. */
+  readAgain(): void
   /** That step is done, tell everybody. */
   stepDone(): void
   /** Another picture is to be seen on the paper, see {@link ProposalBeside.seen}. */
   showPicture(): void
 }
 
-/** The proposal beside the picture somebody draws on: shows it, takes it or a part of it, and keeps what they say. */
+/**
+ * The proposal beside the pictures somebody draws on: shows it for the one that
+ * is seen, takes all of it or a part there, and keeps what they say.
+ */
 export class ProposalBeside {
   private there: PageProposal | null = null
   private hand: ProposalInHand | null = null
   private wish: ProposalWish | undefined
   private isCompared = false
+  /** The pictures change by what is taken just now, which is no step somebody did. */
+  private isTaking = false
 
   constructor(
     private readonly card: ProposalCard,
@@ -78,6 +87,16 @@ export class ProposalBeside {
     this.readAgain()
   }
 
+  /** The first picture there is something to say to, `null` without one. */
+  get firstAt(): number | null {
+    const at = this.host.pictures.findIndex((picture, one) => this.hand?.isOpen(one, picture))
+    return at < 0 ? null : at
+  }
+
+  private get picture(): Picture {
+    return this.host.pictures[this.host.at]
+  }
+
   /** The picture with the proposal in it while somebody compares, else `null`. */
   get seen(): Picture | null {
     return this.isCompared ? this.proposed() : null
@@ -90,10 +109,11 @@ export class ProposalBeside {
     return true
   }
 
-  /** The picture is another one, by a stroke, an undo or a friend. */
+  /** The picture is another one, by a stroke, an undo or a friend, or another one of them is on the page. */
   pictureChanged(): void {
+    if (this.isTaking) return
     this.putAway()
-    if (this.hand?.stepped(this.host.picture)) this.say()
+    if (this.hand?.stepped(this.host.at, this.picture)) this.say()
     this.show()
   }
 
@@ -101,9 +121,22 @@ export class ProposalBeside {
   partChanged(): void {
     const { hand, there, host } = this
     if (!hand || !there) return
-    const { part, picture } = host
-    const canTake = leftToTake(hand.change, picture, part).cells.length > 0
-    this.card.setWords({ why: there.why, wish: this.wish?.words ?? null, isPart: !!part, canTake })
+    const { part, at } = host
+    const canTake = hand.left(at, this.picture, part).cells.length > 0
+    const scope = part ? null : this.scope(hand)
+    this.card.setWords({ why: there.why, wish: this.wish?.words ?? null, isPart: !!part, canTake, scope })
+  }
+
+  /** What else changes with the picture one sees, before somebody takes it; nothing for one alone. */
+  private scope({ changes }: ProposalInHand): string | null {
+    const { names } = this.host
+    if (names.length < 2) return null
+    const sides = new Set(names)
+    const changed = new Set(names.filter((_name, at) => (changes[at]?.cells.length ?? 0) > 0))
+    // Translators: what happens when one takes a proposal for a figure: it looks different from every side.
+    if (changed.size === sides.size) return _('Changes all sides and steps.')
+    // Translators: %s are sides of a figure that a proposal changes, "Front, Back".
+    return _('Changes %s and the steps.').replace('%s', () => [...changed].join(', '))
   }
 
   private readAgain(): void {
@@ -113,23 +146,23 @@ export class ProposalBeside {
     this.putAway()
     this.there = there
     // Answered the last time: that is over, whatever was said.
-    this.hand = there?.answer.state === ProposalState.Open ? new ProposalInHand(there.change) : null
+    this.hand = there?.answer.state === ProposalState.Open ? new ProposalInHand(there.changes) : null
     this.wish = there?.answer.wish
     this.show()
   }
 
   private show(): void {
-    const { hand, host, card } = this
-    const isOpen = hand?.isOpen(host.picture) ?? false
+    const { hand, host, card, picture } = this
+    const isOpen = hand?.isOpen(host.at, picture) ?? false
     card.setView(isOpen ? 'question' : hand?.state === ProposalState.TurnedDown ? 'no' : null)
     if (!isOpen) return
-    card.setPicture(this.proposed() ?? host.picture)
+    card.setPicture(this.proposed() ?? picture)
     this.partChanged()
   }
 
   private proposed(): Picture | null {
-    const { picture } = this.host
-    return this.hand && withChange(picture, leftToTake(this.hand.change, picture))
+    const { hand, host, picture } = this
+    return hand && withChange(picture, hand.left(host.at, picture))
   }
 
   private compare(isShown: boolean): void {
@@ -138,19 +171,30 @@ export class ProposalBeside {
   }
 
   private take(): void {
-    const { hand, host } = this
-    if (!hand) return
+    const { hand, host, there } = this
+    if (!hand || !there) return
     const { part } = host
     host.finish()
-    const before = host.picture
-    if (!host.put(withChange(before, leftToTake(hand.change, before, part)))) return
-    hand.took(before, host.picture)
+    const before = host.pictures
+    this.isTaking = true
+    const isDone = this.takeIn(there.id, hand, part)
+    // Also after a part: in a figure it went along into the steps.
+    if (isDone) host.readAgain()
+    this.isTaking = false
+    if (!isDone) return
+    hand.took(before, host.pictures)
     this.say()
     host.stepDone()
   }
 
+  private takeIn(id: string, hand: ProposalInHand, part: Area | null): boolean {
+    const { source, host, picture } = this
+    if (!part && source.takeAll) return source.takeAll(id)
+    return host.put(withChange(picture, hand.left(host.at, picture, part)))
+  }
+
   private async askWhatElse(): Promise<void> {
-    const { part } = this.host
+    const { part, at } = this.host
     const { there } = this
     const words = await promptName(this.card, {
       heading: _('What should be different?'),
@@ -165,7 +209,7 @@ export class ProposalBeside {
     })
     // Meanwhile another proposal may have come, and the words are about this one.
     if (!words || this.there !== there) return
-    this.wish = { words, part }
+    this.wish = { words, part, at }
     this.say()
     this.partChanged()
   }

@@ -15,18 +15,22 @@ import { deleteFile } from '../services/file-io.ts'
 import {
   answerFile,
   changeOf,
-  isSamePlace,
+  isForSame,
+  picturesOf,
   type Proposal,
   type ProposalAnswer,
   readAnswer,
+  type Wish,
 } from '../services/proposals.ts'
 import type { Asked } from './asked.ts'
+import { viewOf } from './figure-views.ts'
 import { gone, paperOver, readOf, seenAt } from './keep-instead.ts'
 import { inWords } from './looks.ts'
 import { NumberedFiles } from './numbered-files.ts'
 import type { Paper } from './papers.ts'
+import { figureChange } from './propose-for-figure.ts'
 import { type Answer, Refusal } from './tool.ts'
-import type { Workbench } from './workbench.ts'
+import type { SheetOfGame, Workbench } from './workbench.ts'
 
 /** It stands beside the picture, on a phone in up to three lines. */
 const LONGEST_WHY = 90
@@ -37,7 +41,7 @@ export class KeptProposals extends NumberedFiles<Proposal> {
   protected readonly kind = { name: 'proposal', madeBy: '"keep_picture" with "propose_for"' }
 
   override keep(proposal: Proposal): string {
-    const older = this.names().filter((name) => isSamePlace(this.find(name).place, proposal.place))
+    const older = this.names().filter((name) => isForSame(this.find(name), proposal))
     // First the new one: its number is above all there are, so no name means two proposals.
     const name = super.keep(proposal)
     for (const one of older) this.drop(one)
@@ -56,10 +60,20 @@ export class KeptProposals extends NumberedFiles<Proposal> {
   }
 }
 
-/** Shows `paper` to the person beside the picture `called`, and changes nothing. */
+/** Shows `paper` to the person beside the picture or the figure `called`, and changes nothing. */
 export async function proposed(bench: Workbench, paper: Paper, called: string, asked: Asked): Promise<Answer> {
   const why = asked.neededText('why').replace(/\s+/g, ' ').trim() || asked.refuse('why', 'is empty')
   if (why.length > LONGEST_WHY) asked.refuse('why', `has ${why.length} letters, and there is room for ${LONGEST_WHY}`)
+  const [, id, rest] = /^([^#:/]+)(.*)$/.exec(called.trim()) ?? []
+  const sheet = id ? await bench.sheet(id) : null
+  if (sheet?.data.kind === 'character') {
+    if (rest)
+      asked.refuse(
+        'propose_for',
+        `is "${called}", a part of a figure. Name all of it, "${id}"; the views say which side they are`,
+      )
+    return proposedForFigure(bench, paper, sheet, why)
+  }
   const { found, place, now, next, change } = await paperOver(bench, paper, called, 'propose_for')
   const name = bench.proposals.keep({
     ...{ called: found, place, why },
@@ -68,39 +82,79 @@ export async function proposed(bench: Workbench, paper: Paper, called: string, a
     whole: packedChange(changeBetween(emptyPicture(now), next)),
     at: Date.now(),
   })
+  return { text: `Proposed as ${name} for "${found}", ${seenAt(bench, place)}. ${nothingYet(name)}` }
+}
+
+function proposedForFigure(bench: Workbench, paper: Paper, sheet: SheetOfGame, why: string): Answer {
+  const { id, data } = sheet
+  const { pictures, isCut } = figureChange(bench, paper, sheet)
+  const [first, ...more] = pictures
+  if (!first) throw new Refusal(`"${id}" looks like that already.`)
+  const name = bench.proposals.keep({
+    ...{ called: id, ...first, more, why },
+    ...{ width: data.spriteWidth, height: data.spriteHeight },
+    at: Date.now(),
+  })
+  const drawn = Object.keys(paper.views).length
+  const along = pictures.length > drawn ? ' What is on no view goes along with the side it belongs to.' : ''
+  const cut = isCut
+    ? ' In some steps the uppermost row has no room and is left out; a view "down-1" shows that step.'
+    : ''
   return {
-    text:
-      `Proposed as ${name} for "${found}", ${seenAt(bench, place)}. Nothing is changed: the person sees it when they ` +
-      `draw on that picture in the maker. {"proposal": "${name}"} says what they did with it.`,
+    text: `Proposed as ${name} for "${id}", ${pictures.length} of its pictures.${along}${cut} ${nothingYet(name)}`,
   }
 }
+
+const nothingYet = (name: string) =>
+  'Nothing is changed: the maker tells the person, who sees it on the drawing page. ' +
+  `{"proposal": "${name}"} says what they did with it.`
 
 export function withdrawn({ proposals }: Workbench, name: string): Answer {
   const { called } = proposals.find(name)
   const { state } = proposals.answerTo(name)
   proposals.drop(name)
-  const isIn = state === ProposalState.Taken || state === ProposalState.Part
-  return { text: `"${name}" for "${called}" is not shown any more.${isIn ? ' What was taken of it stays.' : ''}` }
+  return {
+    text: `"${name}" for "${called}" is not shown any more.${isIn(state) ? ' What was taken of it stays.' : ''}`,
+  }
 }
 
 /** What the person did with it, for whoever asks: nobody can tell a model by itself. */
 export function answerTo(bench: Workbench, name: string): Answer {
   const proposal = bench.proposals.find(name)
-  const { called, place, why } = proposal
-  const now = readOf(bench, place) ?? gone(called)
-  const [change, whole] = [changeOf(proposal.change, proposal), changeOf(proposal.whole, proposal)]
-  if (!change || !whole || now.width !== proposal.width || now.height !== proposal.height) {
-    throw new Refusal(`"${name}" does not fit "${called}" any more. Propose again for it as it is now.`)
-  }
+  const { called, why, width, height } = proposal
+  const seen = picturesOf(proposal).map(({ place, change: packed, whole: all }) => {
+    const now = readOf(bench, place) ?? gone(called)
+    const [change, whole] = [changeOf(packed, proposal), changeOf(all, proposal)]
+    if (!change || !whole || now.width !== width || now.height !== height) {
+      throw new Refusal(`"${name}" does not fit "${called}" any more. Propose again for it as it is now.`)
+    }
+    return { now, change, isAsIs: changeBetween(now, withChange(emptyPicture(now), whole)).cells.length === 0 }
+  })
   const { state, wish } = bench.proposals.answerTo(name)
-  const isAsIs = changeBetween(now, withChange(emptyPicture(now), whole)).cells.length === 0
-  const said = wish && `The person says what should be different: "${wish.words}"${whereWords(wish.part)}.`
+  const isAsIs = seen.every((one) => one.isAsIs)
+  const side = wish && proposal.more ? sideWords(bench, proposal, wish) : ''
+  const said = wish && `The person says what should be different: "${wish.words}"${side}${whereWords(wish.part)}.`
   const text = [
-    `"${name}" for "${called}" ("${why}"): ${stateWords(state, isAsIs, countWords(change, now))}`,
-    ...(said ? [said, 'Propose again for the same picture; it takes the place of this one.'] : []),
-    ...(isIn(state) && !isAsIs ? ['As it is now:', inWords([{ name: called, drawing: drawingOf(now) }], null)] : []),
+    `"${name}" for "${called}" ("${why}"): ${stateWords(state, isAsIs, countWords(seen))}`,
+    ...(said
+      ? [said, `Propose again for the same ${proposal.more ? 'figure' : 'picture'}; it takes the place of this one.`]
+      : []),
+    ...(isIn(state) && !isAsIs ? [asItIs(proposal, seen[0].now)] : []),
   ]
   return { text: text.join('\n') }
+}
+
+/** A figure has more pictures than an answer has room for. */
+const asItIs = ({ called, more }: Proposal, now: Picture): string =>
+  more
+    ? `Look at "${called}/standing" and "${called}/walk" to see it as it is now.`
+    : ['As it is now:', inWords([{ name: called, drawing: drawingOf(now) }], null)].join('\n')
+
+/** Which picture of the figure they had before them. */
+function sideWords({ store }: Workbench, { place }: Proposal, { spriteId }: Wish): string {
+  const data = store.resource?.spriteSets.get(place.spriteSetId)?.data
+  const view = data && spriteId !== undefined ? viewOf(data, spriteId) : undefined
+  return view ? `, looking at "${view}"` : ''
 }
 
 const isIn = (state: ProposalState) => state === ProposalState.Taken || state === ProposalState.Part
@@ -114,12 +168,14 @@ function stateWords(state: ProposalState, isAsIs: boolean, count: string): strin
     case ProposalState.TurnedDown:
       return 'turned down.'
     default:
-      return 'neither taken nor turned down yet. It is seen when the person draws on that picture in the maker.'
+      return 'neither taken nor turned down yet. The person sees it on the drawing page of the maker.'
   }
 }
 
-function countWords(change: PixelChange, now: Picture): string {
-  const [all, left] = [change.cells.length, leftToTake(change, now).cells.length]
+function countWords(seen: readonly { readonly change: PixelChange; readonly now: Picture }[]): string {
+  const sum = (count: (one: (typeof seen)[number]) => number) => seen.reduce((all, one) => all + count(one), 0)
+  const all = sum(({ change }) => change.cells.length)
+  const left = sum(({ change, now }) => leftToTake(change, now).cells.length)
   return left === all ? 'Nothing of it is there any more.' : `${all - left} of its ${all} pixels are there.`
 }
 

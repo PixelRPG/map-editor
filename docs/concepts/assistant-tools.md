@@ -80,7 +80,8 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **"The person says what should be different: …"** comes the same way, with the part they had marked. A new proposal for the same picture takes the place of the old one, so there is one at a time. `"withdraw": true` takes it away.
 - **Also while the game is open in the app**, for nothing of the game is written. A proposal is a file beside the game (`services/proposals.ts`, in the folder of `KeptGames`), and the answer is another one that only the app writes: no file has two writers.
 - **Nobody tells the assistant by itself.** MCP has no way to call a model, so it asks when the person talks to it next. The page says so.
-- **Not for a figure yet**: one step of it alone would change.
+- **A whole figure at once**: `"propose_for": "people-child"`, never one step of it. The views of the paper say what they show, `down`, `left`, `right`, `up`, and `down-1`, `down-2` for the steps; `make_set` "walk" names them so, too. A side without views of its steps goes along into them as a stroke of a person does, and into what else the figure does there, as carrying (`propose-for-figure.ts`). The answer says when a step has no room for the uppermost row. A wish comes with the side the person had before them.
+- **The maker says that it is there**, once for each (`services/proposal-line.ts`): see [the drawing page](drawing-page.md#how-one-hears-of-it).
 
 ## Talks as rows
 
@@ -226,8 +227,8 @@ The better answer comes later: the open app takes the picture over the bus and k
 |---|---|
 | Drawing, walks, grounds, keeping new pictures, over MCP without a window | landed |
 | A paper in the place of a picture of a sheet, where the call names it, with undo | landed (`keep-instead.ts`) |
-| Changing a picture that is there, as a proposal a person says yes to | landed for things and tiles (`propose.ts`, `services/proposals.ts`) |
-| The same for a figure, with its sides and steps, and a line in the app that says there is a proposal | planned |
+| Changing a picture that is there, as a proposal a person says yes to | landed (`propose.ts`, `services/proposals.ts`) |
+| The same for a figure, with its sides and steps, and a line in the app that says there is a proposal | landed (`propose-for-figure.ts`, `services/proposal-line.ts`) |
 | Where hand and head of a figure are: said for a new one, tried on one that is there | landed (`hand-and-head.ts`) |
 | The same for a figure that is there, as a proposal | planned |
 | Clothes: a paper drawn on a figure becomes gear for it | planned |

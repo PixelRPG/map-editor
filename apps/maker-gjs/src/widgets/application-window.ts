@@ -206,6 +206,8 @@ import { SoundMaker } from '../services/sound-maker.ts'
 import { presentRecordSound } from './record-sound-dialog.ts'
 import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
 import { drawOn } from '../services/draw-on-picture.ts'
+import { openProposal } from '../services/open-proposal.ts'
+import { ProposalLine } from '../services/proposal-line.ts'
 import { drawOnGround } from '../services/draw-on-ground.ts'
 import { drawToPaint } from '../services/draw-to-paint.ts'
 import type { PicturePlace, PiecePlace } from '../services/picture-edits.ts'
@@ -773,6 +775,12 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     choose: (placementId) => this._selectPlacement(placementId),
     sayStep: (message) => this._offerStepBack(message),
     broughtCarrying: () => this._brought.bring(CARRYING),
+  })
+  private readonly _proposalLine: ProposalLine = new ProposalLine({
+    store: this._projectStore,
+    toasts: this._toasts,
+    isBusy: () => this._ownRun.isOn || this._router.currentView === 'guest' || !!this.get_visible_dialog(),
+    open: (proposal) => void openProposal(this._projectStore, this, proposal),
   })
   private readonly _doors: DoorVerbs = new DoorVerbs({
     window: this,
@@ -1695,6 +1703,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
 
     this.signals.connect(this, 'notify::visible-dialog', () => {
       this._scene_editor_view.tips.setUnderDialog(this.get_visible_dialog() !== null)
+      this._proposalLine.freed()
     })
     // On a phone an app in the background can be stopped without a word.
     this.signals.connect(this, 'notify::is-active', () => {
@@ -1934,6 +1943,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this.saveEdits()
     this._places.stop()
     this._worldAndMap.stop()
+    this._proposalLine.close()
     this.signals.disconnectAll()
     Gtk.Settings.get_default()?.reset_property('gtk-decoration-layout')
     this._session.stop()
@@ -2547,6 +2557,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
    */
   private _broadcastPlace(): void {
     this._toasts.pageMoved()
+    this._proposalLine.freed()
     this._find.moved()
     this._toasts.syncMap()
     this._placesOfPeople.announce()

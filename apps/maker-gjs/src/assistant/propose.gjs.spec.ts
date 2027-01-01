@@ -43,7 +43,7 @@ async function both(names = fakeBus()()) {
       const there = app.for(LAMP, SIZE)
       await game.change(async () => {
         const now = bench.store.pictures.read(LAMP)
-        if (there && now) bench.store.pictures.change(LAMP, leftToTake(there.change, now, part))
+        if (there && now) bench.store.pictures.change(LAMP, leftToTake([...there.changes.values()][0], now, part))
       })
       app.answer(there?.name ?? '', { state: part ? ProposalState.Part : ProposalState.Taken })
     },
@@ -146,7 +146,100 @@ export default async () => {
         expect(await say({ proposal: 'p1', paper: 'red' })).toContain('paper does not go with "proposal"')
         expect(await say({ paper: 'red', name: 'Red', withdraw: true })).toContain('withdraw needs "proposal"')
         expect(await say({ ...PROPOSE, propose_for: 'people-child#3' })).toContain('propose_for is "people-child#3"')
+        expect(await say({ ...PROPOSE, propose_for: 'people-child' })).toContain('has the view')
       })
+    })
+
+    await describe('keep_picture as a proposal for a whole figure', async () => {
+      const CHILD = 'people-child'
+      const WHY = 'With a red hat'
+      const hat = (row: string) => ({ shapes: [{ colour: 'R', fill: `box row ${row} column 5-10` }] })
+      const rig = async (views: Record<string, object>) => {
+        const one = await both()
+        const { bench } = one
+        const drawn = await callTool(bench, 'draw', {
+          ...{ paper: 'hat', colours: { R: '#d2504f' } },
+          views: Object.fromEntries(Object.entries(views).map(([view, steps]) => [view, steps])),
+        })
+        return {
+          ...one,
+          drawn: drawn.text,
+          propose: () => one.say({ paper: 'hat', propose_for: CHILD, why: WHY }),
+          there: () => one.app.forFigure(CHILD, SIZE),
+          read: (spriteId: number) => bench.store.pictures.read({ spriteSetId: CHILD, spriteId }),
+        }
+      }
+      const from = (side: string) => `${CHILD}/${side}`
+
+      await it(
+        'goes from the sides into the steps, and is taken and taken back in all of them',
+        async () => {
+          const { propose, there, say, app, change, read } = await rig({
+            down: { from: from('down'), ...hat('4') },
+            up: { from: from('up'), ...hat('4') },
+            left: { from: from('left'), ...hat('4') },
+          })
+          expect(await propose()).toMatch(
+            /^Proposed as p1 for "people-child", \d+ of its pictures\. What is on no view goes along/,
+          )
+          const changes = there()?.changes ?? new Map()
+          // Standing and walking to each side, the right one, too, which nobody drew.
+          expect(Array.from({ length: 12 }, (_, id) => id).filter((id) => !changes.has(id))).toStrictEqual([])
+          expect([there()?.why, app.for({ spriteSetId: CHILD, spriteId: 3 }, SIZE)]).toStrictEqual([WHY, null])
+          const before = [...changes.keys()].map(read)
+          await change(({ pictures }) => {
+            pictures.changeAll(CHILD, changes)
+            pictures.undo({ spriteSetId: CHILD, spriteId: 10 })
+            expect([...changes.keys()].map(read)).toStrictEqual(before)
+            pictures.changeAll(CHILD, changes)
+          })
+          app.answer('p1', { state: ProposalState.Taken })
+          expect(await say({ proposal: 'p1' })).toBe(`"p1" for "people-child" ("${WHY}"): taken as it is.`)
+          await change(({ pictures }) =>
+            pictures.change({ spriteSetId: CHILD, spriteId: 3 }, { cells: [[0, 0, '#3a6fb0']] }),
+          )
+          expect(await say({ proposal: 'p1' })).toContain('Look at "people-child/standing" and "people-child/walk"')
+        },
+        PATIENT,
+      )
+
+      await it(
+        'takes a step as it was drawn, one side alone, and says which one a wish is about',
+        async () => {
+          const { propose, there, say, app } = await rig({
+            front: { from: from('down'), ...hat('4') },
+            'down-1': { from: `${CHILD}#4`, ...hat('12') },
+          })
+          await propose()
+          const changes = there()?.changes
+          expect([0, 6, 9].map((id) => changes?.has(id))).toStrictEqual([false, false, false])
+          const rowsOf = (id: number) => [...new Set(changes?.get(id)?.cells.map(([, y]) => y))]
+          expect([rowsOf(3), rowsOf(4)]).toStrictEqual([[4], [12]])
+          app.answer('p1', { state: ProposalState.Open, wish: { words: 'Less', part: null, spriteId: 4 } })
+          expect(await say({ proposal: 'p1' })).toContain(
+            '"Less", looking at "down-1".\nPropose again for the same figure',
+          )
+          // A newer one for the figure, whatever sides it has.
+          expect(await propose()).toContain('Proposed as p2')
+          expect(await say({ proposal: 'p1' })).toContain('There is no proposal "p1"')
+        },
+        PATIENT,
+      )
+
+      await it(
+        'says what a view has to be called, and that a part of a figure is not enough',
+        async () => {
+          const { propose, say } = await rig({ hat: { from: from('down'), ...hat('4') } })
+          expect(await propose()).toContain(
+            'has the view "hat". For the figure people-child each view says what it shows: up, up-1',
+          )
+          const part = await say({ paper: 'hat', propose_for: `${CHILD}/down`, why: WHY })
+          expect(part).toContain('a part of a figure. Name all of it, "people-child"')
+          const same = await rig({ down: { from: from('down') } })
+          expect(await same.propose()).toContain('"people-child" looks like that already.')
+        },
+        PATIENT,
+      )
     })
 
     await describe('the proposals the app follows', async () => {

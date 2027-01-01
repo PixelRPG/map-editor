@@ -20,6 +20,8 @@ export enum Matter {
   SameName,
   /** What somebody can build while friends play on: the ground, and nothing else yet. */
   BuildingInRun,
+  /** What the assistant proposes and nobody has answered. */
+  Proposal,
 }
 
 /** When a message is over, besides {@link Matters.settle} and a newer one. */

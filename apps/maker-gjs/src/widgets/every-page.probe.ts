@@ -19,7 +19,7 @@ import {
   presentWayBackDialog,
 } from '@pixelrpg/gjs'
 
-import { drawFigure } from '../services/draw-figure.ts'
+import { drawFigure, drawLook } from '../services/draw-figure.ts'
 import { drawOn } from '../services/draw-on-picture.ts'
 import { drawPicture } from '../services/draw-picture.ts'
 import { writeJsonFile } from '../services/file-io.ts'
@@ -500,6 +500,20 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
       }
       writeJsonFile(join(folder, 'p1.json'), { ...proposal, change, whole: change, at: 1 })
       void drawOn(store, window, place)
+    })
+    await open('what the assistant proposes for a figure', () => {
+      const store = parts._projectStore
+      const change = packedChange({ cells: [[7, 4, '#d2504f']] })
+      const folder = proposalFolder(new KeptGames().claim(store.resource?.path ?? '') ?? '')
+      const picture = (spriteId: number) => ({
+        place: { spriteSetId: 'people-child', spriteId },
+        change,
+        whole: change,
+      })
+      const proposal = { called: 'people-child', why: 'With a red hat, as in the village', width: 16, height: 16 }
+      const more = Array.from({ length: 11 }, (_, id) => picture(id + 1))
+      writeJsonFile(join(folder, 'p2.json'), { ...proposal, ...picture(0), more, at: 2 })
+      void drawLook(store, window, 'people-child')
     })
     await open('draw a figure', () => {
       void drawFigure(parts._projectStore, window, { id: 'hero', spriteSetId: 'people-child', name: 'Child' })

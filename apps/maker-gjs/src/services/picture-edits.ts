@@ -139,6 +139,23 @@ export class PictureEdits {
       }
       for (const [spriteId, cells] of along) changes.set(spriteId, cells)
     }
+    return this.record(spriteSetId, sheet, changes)
+  }
+
+  /** The same for several pictures of a sheet, by their number: one edit with one Undo for all of them. */
+  changeAll(spriteSetId: string, all: ReadonlyMap<number, PixelChange>): string | null {
+    const sheet = this.host.sheet(spriteSetId)
+    if (!sheet || ![...all.keys()].every((id) => hasPicture(sheet.data, id))) return null
+    const changed = [...all].filter(([, { cells }]) => cells.length > 0)
+    return this.record(
+      spriteSetId,
+      sheet,
+      new Map(changed.map(([id, change]) => [id, shifted(change, -middleOf(sheet.data))])),
+    )
+  }
+
+  /** `changes` are counted as a history counts them. */
+  private record(spriteSetId: string, sheet: DrawnSheet, changes: ReadonlyMap<number, PixelChange>): string | null {
     const pictures = [...changes.keys()]
     const drawn = this.of(spriteSetId)
     const edit = editNameOf({})

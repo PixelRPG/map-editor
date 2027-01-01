@@ -38,7 +38,7 @@ export const FAINT_GUIDE = 0.27
 const LINES_FROM = 8
 const SMALLEST = 200
 /** With a card beside it: on a small phone with very large letters the words need the room. */
-const SMALLEST_BESIDE = 130
+const SMALLEST_BESIDE = 110
 const WHEEL_STEP = 40
 
 const STEPS: ReadonlyMap<number, readonly [number, number]> = new Map([

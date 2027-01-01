@@ -18,6 +18,7 @@ import { giveOwnSheet, whoLooksLike } from './own-figure.ts'
 import type { FigurePlace } from './picture-edits.ts'
 import { seenOn } from './picture-use-words.ts'
 import type { ProjectStore } from './project-store.ts'
+import { proposedForFigure } from './proposals-on-page.ts'
 import { nameOfSide, nameOfStep } from './side-names.ts'
 
 /**
@@ -32,10 +33,21 @@ export async function drawFigure(
   parent: Gtk.Widget,
   { id, spriteSetId: worn, name }: { readonly id: string; readonly spriteSetId: string; readonly name: string },
 ): Promise<void> {
+  const beside = await drawingAround(store)
+  const spriteSetId = await sheetToDrawOn(store, parent, { id, spriteSetId: worn }, beside.around.ground)
+  if (spriteSetId) await drawLook(store, parent, spriteSetId, { name, beside })
+}
+
+/** The same for everybody who looks like that, without a question. */
+export async function drawLook(
+  store: ProjectStore,
+  parent: Gtk.Widget,
+  spriteSetId: string,
+  { name, beside }: { readonly name?: string; readonly beside?: Awaited<ReturnType<typeof drawingAround>> } = {},
+): Promise<void> {
   const { resource, pictures } = store
-  const { ramps, around } = await drawingAround(store)
-  const spriteSetId = await sheetToDrawOn(store, parent, { id, spriteSetId: worn }, around.ground)
-  const data = spriteSetId && resource?.spriteSets.get(spriteSetId)?.data
+  const { ramps, around } = beside ?? (await drawingAround(store))
+  const data = resource?.spriteSets.get(spriteSetId)?.data
   if (!data || !canDrawFigure(data) || store.resource !== resource || !parent.get_root()) return
   const ways = figureWays(data.characterAnimations ?? [], (spriteId) => pictures.read({ spriteSetId, spriteId }))
   const cut = new CutLine()
@@ -58,12 +70,16 @@ export async function drawFigure(
   const isHero = listCharacterViewModels(store.data).some((one) => one.isPlayer && one.spriteSetId === spriteSetId)
   presentPictureDialog(parent, {
     size: first.start,
-    name,
+    name: name ?? names[0] ?? data.name,
     note: seenOn(names),
     papers,
     ramps,
     // The hero would stand beside themselves.
     around: isHero ? { ...around, hero: null } : around,
+    proposal: proposedForFigure(store, resource.path, spriteSetId, {
+      spriteIds: ways.flatMap((way) => way.pictures.map(({ spriteId }) => spriteId)),
+      size: first.start,
+    }),
     follow: following(store, spriteSetId),
     onDone: async () => true,
   })
