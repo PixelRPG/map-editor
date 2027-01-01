@@ -23,6 +23,7 @@ import type { Difference, MapChange, PlaceChange, RecordChange, WholeMap } from 
 import { airTold, airWords } from './map-air.ts'
 import { edgesTold, lostWith } from './maps-that-go.ts'
 import type { NameChange } from './names-changed.ts'
+import { movesTold } from './picture-moves.ts'
 import type { SizeChange } from './sizes.ts'
 import { whoPlaysTold } from './who-plays.ts'
 
@@ -68,7 +69,19 @@ const PART_OF: Readonly<Record<string, string>> = {
 export function differenceWords(
   before: GameFacts,
   after: GameFacts,
-  { records, maps, places, systems, start, sizes = [], names = [], airs = [], floors = [], bridges = [] }: Difference,
+  {
+    records,
+    maps,
+    places,
+    systems,
+    start,
+    sizes = [],
+    names = [],
+    airs = [],
+    floors = [],
+    bridges = [],
+    moves = [],
+  }: Difference,
 ): string[] {
   const all = [
     ...maps.map((change) => mapTold(change, after)),
@@ -76,6 +89,7 @@ export function differenceWords(
     ...whoPlaysTold(before.data, after.data).map((words): Told => ({ title: 'Changed', words })),
     ...sizes.map((size) => sizeTold(size, before, after)),
     ...bridges.map((one): Told => ({ title: 'Changed', words: bridgeTold(one) })),
+    ...moves.map((one): Told => ({ title: 'Changed', words: movesTold(one) })),
     ...airs.map((air): Told => ({ title: 'Changed', words: `the map ${air.mapId}: ${airTold(air, after)}` })),
     ...floors.map(({ mapId }): Told => ({ title: 'Changed', words: `the map ${mapId}: its ground` })),
     ...records.map((change) => recordTold(change, after)),

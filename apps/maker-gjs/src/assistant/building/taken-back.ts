@@ -11,6 +11,7 @@ import type { Sheets } from './map-canvas.ts'
 import { putMapBack, startTakenBack, takeMapsBack } from './map-taken-back.ts'
 import { nameTakenBack } from './names-changed.ts'
 import { type PaintChange, unpaint } from './painted.ts'
+import { movesTakenBack } from './picture-moves.ts'
 import { type SizeChange, takeRoom, uncut } from './sizes.ts'
 import { systemsTakenBack } from './systems-taken-back.ts'
 import { heroTakenBack } from './who-plays.ts'
@@ -23,7 +24,7 @@ import { heroTakenBack } from './who-plays.ts'
 export function takeBack(draft: Draft, difference: Difference, name: string, sheets: Sheets): void {
   const { data, maps } = draft
   const { records, maps: whole = [], places, painted, systems, start } = difference
-  const { sizes = [], names = [], heroes = [], airs = [], floors = [], bridges = [] } = difference
+  const { sizes = [], names = [], heroes = [], airs = [], floors = [], bridges = [], moves = [] } = difference
   const again = new Set<string>()
   const later: Later = (what) => again.add(what)
 
@@ -36,6 +37,7 @@ export function takeBack(draft: Draft, difference: Difference, name: string, she
   for (const change of names) nameTakenBack(draft, change, later)
   for (const change of floors) if (!floorTakenBack(maps, change)) later(`the ground of ${change.mapId}`)
   draft.bridges.push(...bridges.flatMap((change) => bridgesTakenBack(change, sheets)))
+  draft.moves.push(...moves.map((change) => movesTakenBack(change, sheets, later)))
   for (const change of airs) if (!airTakenBack(maps, change)) later(`the ${change.part} of ${change.mapId}`)
   if (systems) data.gameSystems = systemsTakenBack(data.gameSystems, systems, later)
   for (const change of heroes) heroTakenBack(data, change, later)

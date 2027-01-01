@@ -20,7 +20,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 |---|---|
 | `look_at_game` | the game on one page: its maps, where each leads, who is there; and its lists: things, talks, flags, items, tasks, words |
 | `look_at_place` | a map at a moment of the story, a letter for each tile: who stands where and does what, where doors lead, what is painted there, who is not there now, what nobody reaches (of the part asked for) |
-| `build` | make and change people, things, items and tasks, paint maps, say who plays, move and remove; one call is one thought, and one Undo |
+| `build` | make and change people, things, items and tasks, paint maps, let pictures move, say who plays, move and remove; one call is one thought, and one Undo |
 | `play` | the game played deed by deed, and after each what was said, what is asked and what is different |
 | `check` | what is wrong with the game, what may be, and what nobody uses: the maker's own Checkup, each with its place |
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared |
@@ -166,6 +166,16 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **Every place is told in both ways**, `row 3-8 column 4-11 (4,3 to 11,8)`, because a model mixes them up. A place beyond the map that would be on it the other way round is asked about.
 - **All tiles of a call are one edit of the map** (`painted.ts`), so they are one step for a friend and in the maker. The undo goes tile by tile and is refused where somebody painted since.
 
+### Pictures that move
+
+`{"picture": "garden:Pond", "moves": "flows", "speed": "slow"}` lets a [picture move](moving-pictures.md) wherever one sees it (`picture-moves.ts`). It is a field of `build` and no tool of its own, so `only_try`, the Undo and the line for the person are there already.
+
+- **A name means all that is called so**, a ground with its edges: "garden:Pond" is 50 pictures in one call. A number means one picture, and one of several tiles is taken whole.
+- **Only what can move is set.** A way the picture has nothing for is refused, with the ways it has. Of a ground the pictures without it stay still, and the answer names them.
+- **The answer shows the movement.** In words: which step comes when, and where each one differs from the still picture. For a model that reads pictures the steps stand side by side as well. Of a ground that is the picture where most moves (`movement-words.ts`).
+- **`look_at_pictures` says how a picture moves and what else it could do**, with its steps, for up to four at once. Of a sheet it says what moves on it.
+- **Steps somebody drew give way to a ready-made one, and the answer says so.** The Undo brings them back.
+
 ### New maps and doors
 
 `{"map": "Mill", "size": "20x14", "ground": "Grass"}` makes a map, `{"door": ["village", 30, 22], "to": ["Mill", 5, 6]}` leads there. In one call maps are made first, then painted, then get their doors, whatever the order it is written in (`KINDS` in `changes.ts`), so a mill, the house in front of it, the door and the miller are one thought.
@@ -281,6 +291,8 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Making and changing people and their talks (`build`) | landed |
 | Making things, items and tasks, moving and removing | landed |
 | Painting a map that is there | landed |
+| Pictures that move in a ready-made way | landed (`picture-moves.ts`) |
+| Drawing the steps of a movement | planned, with [steps of one's own](moving-pictures.md#what-comes-next) |
 | New maps, doors both ways, rooms | landed |
 | Doors that are locked | landed (`door-locks.ts`) |
 | Where a game begins, what the hero has then, and how it ends | landed (`beginning.ts`) |

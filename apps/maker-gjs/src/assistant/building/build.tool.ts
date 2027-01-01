@@ -10,6 +10,7 @@ import {
 import { Asked } from '../asked.ts'
 import { goneRows, newRows } from '../check-words.ts'
 import { checkupNow } from '../check.tool.ts'
+import { stepWords, strips, stripWords } from '../movement-words.ts'
 import type { GameFacts } from '../game-facts.ts'
 import { type Answer, Refusal, type Tool } from '../tool.ts'
 import type { Workbench } from '../workbench.ts'
@@ -38,7 +39,7 @@ export const buildTool: Tool = {
   name: 'build',
   isReading: false,
   description:
-    'Make a person, thing, item, task, map or door, paint a map, say where the game begins, how it ends and who plays, change, move or remove something, also a map. One call is one thought and is taken back as one: ' +
+    'Make a person, thing, item, task, map or door, paint a map, let pictures move by themselves, say where the game begins, how it ends and who plays, change, move or remove something, also a map. One call is one thought and is taken back as one: ' +
     'all of it is done, or nothing and you hear everything that is wrong. {"why": "a miller", "changes": [{"person": ' +
     '"Miller", "looks": "people-merchant", "at": ["village", 6, 9], "talk": "Good morning!"}]}. "help" with topics ' +
     'first, one or a list: it tells the fields and what a talk can do.',
@@ -81,7 +82,12 @@ export const buildTool: Tool = {
     const changes = asked.list('changes') ?? asked.refuse('changes', 'is missing')
     const { resource } = bench.store
     if (!resource) throw new Refusal('No game is open.')
-    workOut(changes, { names: new Names(draft), ground: new Map(resource.maps), sheets: new Map(resource.spriteSets) })
+    workOut(changes, {
+      names: new Names(draft),
+      ground: new Map(resource.maps),
+      sheets: new Map(resource.spriteSets),
+      pictures: (places) => store.pictures.readAll(places),
+    })
     return done(bench, { why, before, draft, isTry })
   },
 }
@@ -106,8 +112,12 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
   readyForFights(before.data, draft)
   noteIdleHelpers(draft)
   const sheets: Sheets = bench.store.resource?.spriteSets ?? new Map()
-  const { bridges } = draft
-  const difference = { ...differenceBetween(before, draft, sheets), ...(bridges.length > 0 ? { bridges } : {}) }
+  const { bridges, moves, moving } = draft
+  const difference = {
+    ...differenceBetween(before, draft, sheets),
+    ...(bridges.length > 0 ? { bridges } : {}),
+    ...(moves.length > 0 ? { moves } : {}),
+  }
   if (isNothing(difference)) throw new Refusal('It is like that already.')
   const wrong = [...stillUsed(before, draft, difference), ...notToBeSaved(difference)]
   if (wrong.length > 0) throw new Refusal(wrong.join('\n'))
@@ -127,6 +137,8 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
       ...differenceWords(before, after, difference),
       ...paintedWords([before, after], difference.painted, sheets, draft.built),
       ...draft.notes,
+      ...moving.map(stepWords),
+      ...stripWords(moving, bench.pictures),
       ...(kept && !isUnmade ? keptMaps(difference) : []),
       ...newlyInTheWay(before, after),
       ...newlyInWalls(before, after, difference.painted, sheets),
@@ -140,7 +152,7 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
       ...(gone ? [gone] : []),
       ...(next ? [next] : []),
     ].join('\n')
-    return { text, pictures }
+    return { text, pictures: [...pictures, ...strips(moving, bench.pictures)] }
   }
   try {
     return await bench.game.atOnce(answer, isTry)

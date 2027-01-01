@@ -1,4 +1,4 @@
-import { DrawingError, DrawingProblem, inOneLegend, scaledUp, sizeOf } from '@pixelrpg/drawing'
+import { DrawingError, DrawingProblem, inOneLegend, pictureOf, scaledUp, sizeOf } from '@pixelrpg/drawing'
 import {
   type BuildingPlan,
   hasDoor,
@@ -10,16 +10,20 @@ import {
 } from '@pixelrpg/engine'
 import { namesInPiece } from '@pixelrpg/engine/stage'
 
+import { wholePicture } from '../services/whole-picture.ts'
 import { Asked } from './asked.ts'
 import { buildingsOf } from './building/palette.ts'
 import { pointsAsked, POINTS_FIELD, sidesOf, wayThere, withThings } from './hand-and-head.ts'
 import { differenceWords, inWords, onGround, together, walkWords, withGrid } from './looks.ts'
-import { HOW_TO_NAME, type NamedPicture, picturesNamed, whatIsOn } from './picture-names.ts'
+import { chosenWords, couldWords, movementWords, movesNow, stepWords, strips, stripWords } from './movement-words.ts'
+import { HOW_TO_NAME, type NamedPicture, numbersOf, picturesNamed, whatIsOn } from './picture-names.ts'
 import { type Answer, Refusal, type Tool } from './tool.ts'
 import type { SheetOfGame, Workbench } from './workbench.ts'
 
 /** So many pictures at once, or nobody finds their way in the answer. */
 const MOST = 16
+/** Of more pictures it is only said how they move, and not each step. */
+const MOST_WITH_STEPS = 4
 
 /** What pictures there are, and any of them as letters. */
 export const lookAtPicturesTool: Tool = {
@@ -27,7 +31,7 @@ export const lookAtPicturesTool: Tool = {
   isReading: true,
   description:
     'Without fields: the sheets of the game, its papers and the colours it has. With "sheet": what is on that sheet. ' +
-    'With "pictures": each of them as letters, to learn from or to draw on; of two that have one size it is said where the second one differs. ' +
+    'With "pictures": each of them as letters, to learn from or to draw on; of two that have one size it is said where the second one differs, and of each how it moves by itself and how it could. ' +
     'One letter is one colour in the whole answer, and may be another one in the next.',
   input: {
     type: 'object',
@@ -70,12 +74,41 @@ async function ofPictures(bench: Workbench, names: readonly string[], asked: Ask
     ...(names.length === 2 && isSameSize(pictures) ? [differenceWords(pictures[0], pictures[1])] : []),
   ].join('\n\n')
   const sides = sidesOf(pictures)
+  const moving = tried ? { words: [], pictures: [] } : movementOf(bench, found)
   const rows = [
     ...threes.map((row) => row.map(({ drawing }) => drawing)),
     ...(sides.length > 0 ? [sides.map(withThings)] : []),
   ]
-  const seen = [...withGrid(pictures, bench.pictures), ...onGround(rows, { ground, hero }, bench.pictures)]
-  return { text, pictures: together(seen, bench.pictures) }
+  const seen = [
+    ...withGrid(pictures, bench.pictures),
+    ...onGround(rows, { ground, hero }, bench.pictures),
+    ...moving.pictures,
+  ]
+  return { text: [text, ...moving.words].join('\n\n'), pictures: together(seen, bench.pictures) }
+}
+
+/** How they move by themselves now, and what else they could do. A figure moves with its walk. */
+function movementOf(bench: Workbench, found: readonly NamedPicture[]) {
+  const all = found.flatMap(({ name, drawing, figure }) => {
+    const [, spriteSetId, number] = /^(.+)#(\d+)$/.exec(name) ?? []
+    const sheet = spriteSetId ? bench.store.resource?.spriteSets.get(spriteSetId) : undefined
+    if (figure?.sheetId || sheet?.data.kind === 'character' || (!sheet && name.includes('/'))) return []
+    const can = `What it can do: ${couldWords(pictureOf(drawing))}.`
+    if (!sheet) return [{ words: `${name} is no picture of a sheet yet. ${can}`, steps: null }]
+    const place = { spriteSetId, spriteId: Number(number) }
+    const now = movesNow(bench, name, wholePicture(sheet, place) ?? place)
+    return now ? [{ words: `${name} ${chosenWords(now.now)}. ${can}`, steps: now.steps }] : []
+  })
+  if (all.length === 0) return { words: [], pictures: [] }
+  const steps = all.flatMap((one) => one.steps ?? [])
+  const isFew = steps.length <= MOST_WITH_STEPS
+  const words = [
+    'By itself ("moves" of build):',
+    ...all.map((one) => one.words),
+    ...(isFew ? steps.map(stepWords) : []),
+    ...stripWords(steps, bench.pictures),
+  ].join('\n')
+  return { words: [words], pictures: strips(steps, bench.pictures) }
 }
 
 /** The pictures as if that was said of their figure, and how a person makes it so. */
@@ -150,6 +183,16 @@ function buildingWords(name: string, plan: BuildingPlan, sheet: SheetOfGame['dat
   return `${name} from ${columns}x${rows}${at}${grows.length > 0 ? `, grows by ${grows.join(' or ')}` : ''}${hasDoor(plan) ? ', with a door' : ''}`
 }
 
+/** Which of them move by themselves: `flows 8-15, 32-39; sways 161, 180`. */
+function movingOn({ sprites }: SheetOfGame['data']): string[] {
+  const ways = Map.groupBy(
+    sprites.filter(({ moves }) => moves),
+    ({ moves }) => movementWords(moves),
+  )
+  const told = [...ways].map(([words, some]) => `${words} ${numbersOf(some.map(({ id }) => id))}`)
+  return told.length > 0 ? [`What moves by itself: ${told.join('; ')}.`] : []
+}
+
 async function ofSheet(bench: Workbench, id: string): Promise<Answer> {
   const sheet = await bench.sheet(id)
   if (!sheet) {
@@ -180,6 +223,7 @@ async function ofSheet(bench: Workbench, id: string): Promise<Answer> {
     ...(pieces.length > 0
       ? [`Large ones, by their first tile and with their size in tiles: ${pieces.join(', ')}.`]
       : []),
+    ...movingOn(data),
   ].join('\n')
   if (bench.pictures === 'none') return { text }
   const longest = bench.pictures === 'small' ? 512 : 1024

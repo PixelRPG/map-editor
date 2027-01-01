@@ -122,6 +122,19 @@ export class PictureEdits {
     return tiles && ('columns' in place ? joinedPicture(tiles, place.columns) : tiles[0])
   }
 
+  /** The same for several of one sheet, whose file is read once. */
+  readAll(places: readonly (PicturePlace | PiecePlace)[]): readonly Picture[] | null {
+    if (places.length === 0) return []
+    const ids = places.map(tilesOf)
+    const tiles = this.readTiles({ spriteSetId: places[0].spriteSetId, spriteIds: ids.flat(), columns: 1 })
+    if (!tiles) return null
+    const begins = ids.map((_, at) => ids.slice(0, at).flat().length)
+    return places.map((place, at) => {
+      const own = tiles.slice(begins[at], begins[at] + ids[at].length)
+      return 'columns' in place ? joinedPicture(own, place.columns) : own[0]
+    })
+  }
+
   /** The same, tile by tile. */
   readTiles(place: PicturePlace | PiecePlace): readonly Picture[] | null {
     const now = this.readSheet(place.spriteSetId)

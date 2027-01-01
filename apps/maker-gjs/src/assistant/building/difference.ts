@@ -21,6 +21,7 @@ import { type AirChange, airBetween, changeAir } from './map-air.ts'
 import type { Sheets } from './map-canvas.ts'
 import { type NameChange, namesBetween, rename } from './names-changed.ts'
 import { type PaintChange, paintMap, paintedBetween } from './painted.ts'
+import { changeMoves, type MoveChange } from './picture-moves.ts'
 import { cut, makeRoom, sizeBetween, type SizeChange } from './sizes.ts'
 import { type HeroChange, heroesBetween } from './who-plays.ts'
 
@@ -69,6 +70,7 @@ export interface Difference {
   readonly airs?: readonly AirChange[]
   readonly floors?: readonly FloorChange[]
   readonly bridges?: readonly BridgeChange[]
+  readonly moves?: readonly MoveChange[]
 }
 
 /** How an entry comes into a list of the game and goes out of it. */
@@ -172,7 +174,7 @@ export const isNothing = ({ systems, start, ...lists }: Difference): boolean =>
  */
 export function changeGame(store: ProjectStore, difference: Difference, { isUnmade = false } = {}): void {
   const { records, maps, places, painted, systems, start } = difference
-  const { sizes = [], names = [], heroes = [], airs = [], floors = [], bridges = [] } = difference
+  const { sizes = [], names = [], heroes = [], airs = [], floors = [], bridges = [], moves = [] } = difference
   // Now, for the doors go first.
   const ledTo = new Set(
     maps.filter(({ after }) => !after).flatMap(({ id }) => (store.mapsLeadingTo(id).length > 0 ? id : [])),
@@ -183,6 +185,7 @@ export function changeGame(store: ProjectStore, difference: Difference, { isUnma
   // Before the tiles, so that the first Undo in the maker is one that somebody sees.
   for (const change of floors) changeFloor(store, change)
   for (const change of bridges) changeBridges(store, change)
+  for (const change of moves) changeMoves(store, change)
   for (const change of painted) paintMap(store, change)
   for (const { list, before, after } of records) if (after) handsOf(list).send(store, after, before ?? undefined)
   // Whoever is new is there by now, and whoever goes is nobody's figure any more.

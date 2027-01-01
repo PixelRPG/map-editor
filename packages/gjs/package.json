@@ -34,6 +34,7 @@
     "./map-connections": "./src/widgets/editor/map-connections.model.ts",
     "./map-summary": "./src/widgets/editor/map-summary.model.ts",
     "./mood-picker": "./src/widgets/editor/mood-picker.model.ts",
+    "./picture-moves": "./src/widgets/picture/picture-moves.ts",
     "./placeholders": "./src/utils/placeholders.ts",
     "./sheet-layout": "./src/widgets/cast/sheet-layout.ts",
     "./shop-stock": "./src/widgets/editor/shop-stock.model.ts",
