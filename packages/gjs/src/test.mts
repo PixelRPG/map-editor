@@ -89,6 +89,7 @@ import mapPreviewOpsSuite from './widgets/editor/map-preview.ops.spec.js'
 import mapPreviewPictureSuite from './widgets/editor/map-preview.picture.spec.js'
 import pieceStoreSuite from './widgets/editor/piece-store.spec.js'
 import picturePickerModelSuite from './widgets/editor/picture-picker.model.spec.js'
+import pictureSearchModelSuite from './widgets/editor/picture-search.model.spec.js'
 import mapSummaryModelSuite from './widgets/editor/map-summary.model.spec.js'
 import recentTilesGeometrySuite from './widgets/editor/recent-tiles.geometry.spec.js'
 import sceneCardDragSuite from './widgets/editor/scene-card.drag.spec.js'
@@ -116,6 +117,7 @@ import pixelCanvasGeometrySuite from './widgets/picture/pixel-canvas.geometry.sp
 
 run({
   picturePickerModelSuite,
+  pictureSearchModelSuite,
   findWordsSuite,
   hasDisplaySuite,
   addAnimationDialogModelSuite,
