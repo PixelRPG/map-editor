@@ -98,6 +98,10 @@ export interface DragState {
   drag: { list: unknown; from: number } | null
 }
 
+/** The edge of a row at which the dragged one will land: below this one on its way down, above it on its way up. */
+const LANDS_ABOVE = 'row-lands-above'
+const LANDS_BELOW = 'row-lands-below'
+
 /** A drag handle prefix plus a drop target on `row`: a drop moves the dragged row here, within its own list. */
 export function attachReorder(
   row: Adw.ExpanderRow | Adw.EntryRow,
@@ -122,20 +126,30 @@ export function attachReorder(
   handle.add_controller(source)
   row.add_prefix(handle)
 
+  /** From where the row comes that may be let go here: another one of this list. */
+  const comesFrom = (): number | null => {
+    const { drag } = state
+    return drag && drag.list === list && drag.from !== index ? drag.from : null
+  }
+  const unmark = () => {
+    row.remove_css_class(LANDS_ABOVE)
+    row.remove_css_class(LANDS_BELOW)
+  }
   const drop = new Gtk.DropTarget({ actions: Gdk.DragAction.MOVE })
   drop.set_gtypes([GObject.TYPE_INT])
   signals.connect(drop, 'enter', () => {
-    if (state.drag?.list !== list) return 0
-    row.add_css_class('action-drop-active')
+    const from = comesFrom()
+    if (from === null) return 0
+    row.add_css_class(from < index ? LANDS_BELOW : LANDS_ABOVE)
     return Gdk.DragAction.MOVE
   })
-  signals.connect(drop, 'leave', () => row.remove_css_class('action-drop-active'))
+  signals.connect(drop, 'leave', unmark)
   signals.connect(drop, 'drop', () => {
-    row.remove_css_class('action-drop-active')
-    const drag = state.drag
-    if (!drag || drag.list !== list) return false
+    unmark()
+    const from = comesFrom()
+    if (from === null) return false
     state.drag = null
-    move(drag.from, index)
+    move(from, index)
     return true
   })
   row.add_controller(drop)

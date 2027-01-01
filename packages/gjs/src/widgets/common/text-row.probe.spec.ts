@@ -16,9 +16,17 @@ export default async () => {
     await it('goes on in a second row, and only then takes room for it', async () => {
       const isPencilInTheMiddle = true
       const line = 'Woof! Take my sword, the dragon waits.'
-      expect(probe.twoRows(line, 180)).toStrictEqual({ isInTwoRows: true, isHigher: true, isPencilInTheMiddle })
-      expect(probe.twoRows(line, 600)).toStrictEqual({ isInTwoRows: false, isHigher: false, isPencilInTheMiddle })
-      expect(probe.twoRows('Woof!', 180)).toStrictEqual({ isInTwoRows: false, isHigher: false, isPencilInTheMiddle })
+      expect(probe.rowsOf(line, 180)).toStrictEqual({ rows: 2, isPencilInTheMiddle })
+      expect(probe.rowsOf(line, 600)).toStrictEqual({ rows: 1, isPencilInTheMiddle })
+      expect(probe.rowsOf('Woof!', 180)).toStrictEqual({ rows: 1, isPencilInTheMiddle })
+    })
+
+    await it('takes a third row where it may, and only if it needs it', async () => {
+      const isPencilInTheMiddle = true
+      const long = 'Woof! Take my sword, the dragon waits. And take the shield, and the bread, and my old hat.'
+      expect(probe.rowsOf(long, 180)).toStrictEqual({ rows: 2, isPencilInTheMiddle })
+      expect(probe.rowsOf(long, 180, 3)).toStrictEqual({ rows: 3, isPencilInTheMiddle })
+      expect(probe.rowsOf('Woof! Take my sword.', 180, 3)).toStrictEqual({ rows: 2, isPencilInTheMiddle })
     })
   })
 }

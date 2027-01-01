@@ -8,6 +8,8 @@ import { type CellOfPiece, pieceOfSprite, spriteOfPiece } from '../resource/shee
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { EngineEventMap } from '../types/index.ts'
 import { getComponentData, resolvePlacementDefinition } from '../entity/data-access.ts'
+import type { PieceStamp } from '../resource/tile-stamp.ts'
+import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { freeArrival } from './free-arrival.ts'
 import { isLayerDataVisible } from './layer-visibility.ts'
@@ -56,7 +58,11 @@ export function smallestBuildingAt(building: BuildingInHand, at: TilePoint, boun
 }
 
 /** On a map smaller than the building its top left corner counts, and the rest is cut. */
-function onMap(at: TilePoint, { columns, rows }: Pick<PieceArea, 'columns' | 'rows'>, bounds: MapBounds): TilePoint {
+export function onMap(
+  at: TilePoint,
+  { columns, rows }: Pick<PieceArea, 'columns' | 'rows'>,
+  bounds: MapBounds,
+): TilePoint {
   const within = (value: number, first: number, size: number, all: number) =>
     Math.max(first, Math.min(value, first + all - size))
   return {
@@ -65,9 +71,9 @@ function onMap(at: TilePoint, { columns, rows }: Pick<PieceArea, 'columns' | 'ro
   }
 }
 
-/** A building and where its top left corner goes. */
+/** A building and where its top left corner goes; also one that was taken off a map as it stood there. */
 export interface BuildingOnMap {
-  readonly stamp: BuildingStamp
+  readonly stamp: PieceStamp & Partial<Pick<BuildingStamp, 'building' | 'doorway'>>
   readonly origin: TilePoint
 }
 
@@ -102,7 +108,7 @@ export function layBuilding(request: LayBuildingRequest, execute: Execute): Comm
 /** The tiles that show a part of the building, its ridge too, but not the floor somebody can stand on inside. */
 function tilesUnder({ stamp, origin }: BuildingOnMap): TilePoint[] {
   // Inside, a tile with the floor and nothing on it has one picture.
-  const least = stamp.building.plan.inside ? 1 : 0
+  const least = stamp.building?.plan.inside ? 1 : 0
   return cellsUnder(stamp, origin).filter((_, i) => stamp.piece.layers.some(({ cells }) => cells[i].length > least))
 }
 
@@ -124,7 +130,7 @@ export function startsUnder(
   building: BuildingOnMap,
 ): { readonly placement: ObjectPlacement; readonly to: TilePoint }[] {
   const { stamp, origin } = building
-  const step = stamp.building.plan.inside ? -1 : 1
+  const step = stamp.building?.plan.inside ? -1 : 1
   const tiles = tilesUnder(building)
   const under = new Set(tiles.map(({ x, y }) => tileKey(x, y)))
   const locked = new Set(map.mapData.layers.flatMap(({ id, locked }) => (locked ? [id] : [])))
@@ -158,9 +164,14 @@ export function roomForBuilding(
   const data = map.mapData
   const target = fitPiece(data, stamp.piece).targets.find(({ plane }) => plane !== 'overlay')
   if (!target) return []
-  const covered = cellsUnder(stamp, origin).filter((_, i) => stamp.piece.layers[0].cells[i].length > 0)
+  const walls = stamp.piece.layers.filter(({ plane }) => plane !== 'overlay')
+  const covered = cellsUnder(stamp, origin).filter((_, i) => walls.some(({ cells }) => cells[i].length > 0))
   const open = data.layers.filter((layer) => isLayerDataVisible(layer) && !layer.locked)
-  const standing = open.filter(({ plane }) => plane !== 'overlay')
+  // A picture of several tiles stands on its ground, and that stays.
+  const isPicture = target.plane !== 'ground'
+  const standing = open.filter(
+    ({ plane }) => plane !== 'overlay' && !(isPicture && (plane ?? DEFAULT_LAYER_PLANE) === 'ground'),
+  )
   const spritesOn = (layerId: string, { x, y }: TilePoint): readonly TileSprite[] => {
     const editor = editorOfLayer(map, layerId)
     return editor ? getSpritesAt(editor, x, y, layerId) : []
@@ -182,7 +193,7 @@ export function roomForBuilding(
         )
         if (picture) for (const part of picture) take(part.layerId, part.at, part.sprite)
         // What lies on its own layer the walls replace, with the ground under them kept.
-        else if (id !== target.layerId) take(id, at, sprite)
+        else if (isPicture || id !== target.layerId) take(id, at, sprite)
       }
     }
   }
@@ -217,7 +228,7 @@ function wholePictureAt(
 }
 
 /** The cells of one layer without what was taken, and the edges of the grounds around them closed. */
-function clearedCells(
+export function clearedCells(
   { map, bounds }: { map: MapResource; bounds: MapBounds },
   layerId: string,
   changed: readonly { readonly at: TilePoint; readonly sprites: readonly TileSprite[] }[],
