@@ -748,6 +748,11 @@ msgstr[1] "%s hat %d Karten gelöscht."
 msgid "%s deleted the map “%s”."
 msgstr "%s hat die Karte „%s“ gelöscht."
 
+#. Translators: one of the pictures something moves through; %s is the other person.
+#, javascript-format
+msgid "%s deleted the step you just drew on."
+msgstr "%s hat den Schritt gelöscht, auf dem du gerade gezeichnet hast."
+
 #. Translators: first the name of the other person, then of a picture with tiles that was in the hand here.
 #, javascript-format
 msgid "%s deleted the tiles “%s”."
@@ -1126,6 +1131,10 @@ msgstr "Ein neuer Schalter"
 
 msgid "A number"
 msgstr "Eine Zahl"
+
+#. Translators: somebody tried to drag a house on the map.
+msgid "A part of it is on a layer that is locked or hidden."
+msgstr "Ein Teil davon liegt auf einer gesperrten oder ausgeblendeten Ebene."
 
 msgid "A person who talks to your hero and can walk around."
 msgstr "Eine Person, die mit deiner Spielfigur spricht und herumlaufen kann."
@@ -2926,6 +2935,10 @@ msgstr "Zieh für mehrere. Mit dem Finger: erst halten, dann ziehen."
 msgid "Drag from the centre outwards to place a circle."
 msgstr "Von der Mitte nach außen ziehen, um einen Kreis zu setzen."
 
+#. Translators: said once, after somebody tapped a house or a tree on the map and it got a frame.
+msgid "Drag it to move it."
+msgstr "Zieh daran, um es zu verschieben."
+
 msgid "Drag on the map to build it as big as you like."
 msgstr "Zieh es auf der Karte so groß, wie du möchtest."
 
@@ -4213,6 +4226,9 @@ msgstr "Steckt darin"
 msgid "Is in it, on %s"
 msgstr "Steckt darin, auf %s"
 
+msgid "Is it a house?"
+msgstr "Ist das ein Haus?"
+
 msgid "Is there a door? Tap it in the picture, and it comes only once."
 msgstr "Gibt es eine Tür? Tippe im Bild darauf, dann kommt sie nur einmal."
 
@@ -4874,6 +4890,16 @@ msgstr "Zusammen bauen — wer mit dir baut"
 #. Translators: "Make together" is building a game with a friend, in a game that several can also play together.
 msgid "Make together…"
 msgstr "Zusammen bauen …"
+
+#. Translators: on the map, over a house that is dragged. First names like "Tree, Fence, Bench", then how many others.
+#, javascript-format
+msgid "Makes room: %1$s and %2$s more"
+msgstr "Macht Platz: %1$s und %2$s mehr"
+
+#. Translators: on the map, over a house that is dragged. %s is one name or a few, like "Tree, Fence".
+#, javascript-format
+msgid "Makes room: %s"
+msgstr "Macht Platz: %s"
 
 msgid "Map"
 msgstr "Karte"

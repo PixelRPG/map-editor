@@ -43,6 +43,7 @@ import {
 } from '../services/tile-hit.ts'
 import { BrushStroke } from './brush-stroke.ts'
 import { BuildingPull, type SeenBuilding } from './building-pull.ts'
+import { HouseDrag, type SeenHouse } from './house-drag.ts'
 import { HoverOverlays } from './hover-overlays.ts'
 import { KeyCursor } from './key-cursor.ts'
 import { PieceFraming } from './piece-framing.ts'
@@ -64,6 +65,7 @@ import { pieceInHand } from '../services/tall-piece.ts'
 import { areToolsHere, isBuiltInRun, whenToolsTurn } from '../services/runtime-mode.ts'
 import type { ObjectPlacement } from '../types/data/index.ts'
 import { type DragSource, EngineEvent, type EngineEventMap, type PlacementGrip } from '../types/index.ts'
+import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -105,6 +107,7 @@ export class TileEditorSystem extends System {
   private readonly frame = new PieceFraming((area, below) => this.overlays.setFrame(area, { below }))
   private readonly edge = new EdgeDrag((area, below) => this.overlays.setFrame(area, { below }))
   private readonly building: BuildingPull
+  private readonly house: HouseDrag
   private readonly drag = new ThingDrag((at) => this.showDraggedThing(at))
   private readonly subscriptions = new SubscriptionScope()
   private readonly cursor = new KeyCursor({
@@ -139,6 +142,7 @@ export class TileEditorSystem extends System {
     this.tools = new TileTools(events, { execute, thingAt, select })
     const spent = () => this.setDragIntent('spent')
     this.building = new BuildingPull(events, { execute, show: (seen) => this.showBuilding(seen) })
+    this.house = new HouseDrag(events, { execute, show: (seen) => this.showHouse(seen), spent })
     this.stroke = new BrushStroke(events, this.zones, this.tools, { execute, thingAt, spent })
   }
 
@@ -185,12 +189,26 @@ export class TileEditorSystem extends System {
   private hearChanges(scene: MapScene): void {
     const { events } = this
     const brushChanged = () => this.onBrushChanged()
-    const stepDone = () => this.building.end()
+    const stepDone = () => {
+      this.building.end()
+      this.house.mapChanged()
+    }
+    const friendDid = () => {
+      this.building.friendDid()
+      this.house.mapChanged()
+    }
+    const armHouse = () => {
+      this.house.arm()
+      this.hoverAgain()
+    }
     this.toolBefore = this.tool
     this.subscriptions.add(
       events.on(EngineEvent.COMMAND_EXECUTED, stepDone),
       events.on(EngineEvent.COMMAND_REVERTED, stepDone),
-      events.on(EngineEvent.REMOTE_COMMAND_APPLIED, () => this.building.friendDid()),
+      events.on(EngineEvent.REMOTE_COMMAND_APPLIED, friendDid),
+      events.on(EngineEvent.HOUSE_MOVE_ARMED, armHouse),
+      // A thing or a house: one of them is chosen.
+      SessionState.subscribe(scene, SelectedPlacementsComponent, () => this.selectedId && this.house.unmark()),
       SessionState.subscribe(scene, ActiveToolComponent, () => this.onToolSet(scene)),
       SessionState.subscribe(scene, PendingPlacementMoveComponent, () => this.showMovedThing()),
       SessionState.subscribe(scene, ActiveLayerComponent, brushChanged),
@@ -210,12 +228,13 @@ export class TileEditorSystem extends System {
       pointer.on('move', (event) => this.onPointerMove(event)),
       // A finger rests nowhere, so nothing waits where it was: after a tap as after a stroke.
       pointer.on('up', (event) => {
-        if (event.pointerType === PointerType.Touch) this.overlays.setHover(null)
+        if (event.pointerType === PointerType.Touch && !this.house.isOpen) this.overlays.setHover(null)
       }),
       this.onPointerLeft(() => {
         // The ghost of a dragged thing waits on the map for the mouse to come back.
-        if (this.drag.placementId) return
+        if (this.drag.placementId || this.house.isOpen) return
         this.pointerAt = null
+        this.house.point(null)
         this.overlays.setHover(null)
       }),
     )
@@ -226,7 +245,7 @@ export class TileEditorSystem extends System {
     this.heldGround = null
     const isLive = this.isEditingLive()
     // The hold that began a frame has picked its tile already, or shows its menu now that the finger is off it.
-    if (this.frame.drop()) {
+    if (this.frame.drop() || held) {
       if (held && isLive) this.openGroundMenu(held, screenPos)
       return
     }
@@ -249,8 +268,11 @@ export class TileEditorSystem extends System {
     if (this.isOnCorner(screenPos)) return
     const hit = this.tileUnder(screenPos)
     if (!hit || !this.applyLongPress(hit, screenPos)) return
-    this.frame.begin(hit.coords)
     if (!LONG_PRESS_PICK_TOOLS.includes(this.tool)) this.heldGround = hit.coords
+    // Whoever takes the house slowly holds it first.
+    if (this.isOnHouse(hit)) return
+    this.house.unmark()
+    this.frame.begin(hit.coords)
   }
 
   /**
@@ -269,6 +291,7 @@ export class TileEditorSystem extends System {
     if (this.frame.isOpen) this.frame.reach(this.nearestTile(screenPos))
     else if (this.drag.placementId) this.drag.reach(this.nearestTile(screenPos))
     else if (this.edge.isOpen) this.reachEdge(screenPos)
+    else if (this.house.isOpen) this.house.reach(this.nearestTile(inSight(this.scene, screenPos)))
     else if (this.building.isOpen) this.building.reach(this.nearestTile(inSight(this.scene, screenPos)))
     else this.stroke.extend(screenPos)
   }
@@ -291,6 +314,7 @@ export class TileEditorSystem extends System {
     this.drag.drop()
     this.edge.drop()
     this.building.drop()
+    this.house.drop()
   }
 
   private finishDrag(): void {
@@ -300,11 +324,13 @@ export class TileEditorSystem extends System {
     const change = this.edge.finish()
     if (change) this.events.emit(EngineEvent.MAP_EDGE_DRAGGED, { change })
     this.building.finish()
+    this.house.finish()
   }
 
-  /** The dragged thing is where it was. The button is still down, and what it does from here on is nothing. */
+  /** The dragged thing or house is where it was. The button is still down, and what it does from here on is nothing. */
   private putThingBack(): void {
-    if (this.drag.drop()) this.setDragIntent('spent')
+    const [thing, house] = [this.drag.drop(), this.house.drop()]
+    if (thing || house) this.setDragIntent('spent')
   }
 
   private onPointerMove({ screenPos, pointerType, pointerId }: PointerEvent): void {
@@ -334,6 +360,7 @@ export class TileEditorSystem extends System {
     // "Move" was meant for the next tap, not for one much later with another tool.
     SessionState.unset(scene, PendingPlacementMoveComponent)
     this.putThingBack()
+    this.house.unmark()
     this.edge.drop()
     if (LAYING_TOOLS.includes(tool)) this.letGoOfThing()
     this.hoverAgain()
@@ -350,6 +377,7 @@ export class TileEditorSystem extends System {
     this.frame.drop()
     this.putThingBack()
     this.edge.drop()
+    this.house.unmark()
     this.building.end()
     this.overlays.setHover(null)
     this.setGrip('none')
@@ -366,8 +394,9 @@ export class TileEditorSystem extends System {
   private hoverAt(screenPos: Vector): void {
     const onCorner = this.isOnCorner(screenPos)
     const free = this.hoverHit(this.isEditingLive() && !onCorner ? this.tileUnder(screenPos) : null)
-    if (this.drag.placementId || this.building.isOpen) return
-    const movable = this.pointerAt && free && this.tool === 'select' && this.movableThingAt(free)
+    if (this.isHolding) return
+    const movable =
+      this.pointerAt && free && this.tool === 'select' && (this.isOnHouse(free) || this.movableThingAt(free))
     this.setGrip(movable || (this.pointerAt && (onCorner || this.isOnEdge(screenPos))) ? 'open' : 'none')
   }
 
@@ -381,7 +410,12 @@ export class TileEditorSystem extends System {
   private hoverHit(hit: TileHit | null): TileHit | null {
     if (hit) this.applyHover(hit)
     // The ghost of a dragged thing stays on the map where the pointer leaves it, and a building is where it is pulled.
-    if (this.drag.placementId || this.building.isOpen) return null
+    if (this.isHolding) return null
+    if (this.house.isArmed) {
+      // A finger moves the view between the two taps.
+      if (this.pointerAt || this.cursor.at) this.house.point(hit?.coords ?? null)
+      return null
+    }
     const free = hit && !isTapSpokenFor(this.scene) && !this.frame.isOpen ? hit : null
     // A click there takes the thing, so nothing else is shown; a stroke goes on below it.
     const onThing =
@@ -400,6 +434,15 @@ export class TileEditorSystem extends System {
     return free
   }
 
+  /** Whether something follows the pointer that has a picture of its own. */
+  private get isHolding(): boolean {
+    return this.drag.placementId !== null || this.building.isOpen || this.house.isOpen
+  }
+
+  private get selectedId(): string | null {
+    return (this.scene && SessionState.get(this.scene, SelectedPlacementsComponent)?.placementIds[0]) ?? null
+  }
+
   private setGrip(grip: PlacementGrip): void {
     if (grip === this.grip) return
     this.grip = grip
@@ -412,6 +455,7 @@ export class TileEditorSystem extends System {
     this.drag.drop()
     this.edge.drop()
     this.building.end()
+    this.house.unmark()
     this.setGrip('none')
     this.overlays.detach()
     this.zones.detach()
@@ -485,6 +529,11 @@ export class TileEditorSystem extends System {
     if (answerWithTap(scene, this.events, hit.coords)) return
     // Whatever tool is taken: a right click offers "Move" with all of them.
     if (this.consumePendingMove(hit.coords)) {
+      this.emitTileClicked(hit)
+      return
+    }
+    if (this.house.isArmed) {
+      this.house.tap(hit.coords)
       this.emitTileClicked(hit)
       return
     }
@@ -593,7 +642,9 @@ export class TileEditorSystem extends System {
     if (!top || this.isLayerLocked(top.layerId)) return
     const { layerId, spriteSetId, spriteId } = top
     const screenPos = { x, y }
-    this.events.emit(EngineEvent.GROUND_CONTEXT_REQUESTED, { layerId, coords, spriteSetId, spriteId, screenPos })
+    const isHouse = this.markHouse(coords)
+    const asked = { layerId, coords, spriteSetId, spriteId, screenPos, isHouse }
+    this.events.emit(EngineEvent.GROUND_CONTEXT_REQUESTED, asked)
   }
 
   /** Select the thing and ask the host for its menu. */
@@ -695,6 +746,7 @@ export class TileEditorSystem extends System {
     const tool = activeTool(scene)
     const layerId = activeLayerId(scene)
     const thing = pressed && this.movableThingAt(pressed)
+    const onHouse = pressed !== null && this.isOnHouse(pressed)
     const building = this.pieceInHand('taken')?.building ?? null
     const intent = resolveDragIntent({
       editing: this.isEditingLive(),
@@ -703,15 +755,17 @@ export class TileEditorSystem extends System {
       framing: this.frame.isOpen,
       zones: this.zones.active,
       onThing: thing !== null,
+      onHouse,
       onEdge,
       onCorner,
       building: building !== null,
       piece: this.pieceInHand('taken') !== null,
       blocked: this.zones.active ? !this.zones.canStroke(tool) : this.isLayerLocked(layerId),
     })
-    if (intent === 'move' && thing) {
+    if (intent === 'move') {
       SessionState.unset(scene, PendingPlacementMoveComponent)
-      this.drag.begin(thing)
+      if (onHouse && pressed) return this.house.begin(pressed.coords) ? 'move' : 'spent'
+      if (thing) this.drag.begin(thing)
     }
     if (intent === 'build') return this.beginBuilding(building, pressed, onCorner)
     // To look around is not to do something else.
@@ -719,6 +773,7 @@ export class TileEditorSystem extends System {
     if (intent !== 'frame' || this.frame.isOpen) return intent
     // Beside the map there is nothing to put a frame around.
     if (!pressed) return 'pan'
+    this.house.unmark()
     this.frame.begin(pressed.coords)
     this.overlays.setHover(null)
     return intent
@@ -741,9 +796,36 @@ export class TileEditorSystem extends System {
   /** The building as it is pulled, and then its frame, with the corner it can be pulled by once more. */
   private showBuilding(seen: SeenBuilding | null): void {
     const tileMap = this.scene && activeTileMap(this.scene)
-    this.overlays.setFrame(seen?.area ?? null, { isBare: !seen?.stamp, knob: seen?.corner })
+    this.overlays.setFrame(seen?.area ?? null, { words: seen?.stamp ? undefined : [], knob: seen?.corner })
     const piece = seen?.stamp
     this.overlays.setHover(tileMap && piece ? { tileMap, coords: seen.area, piece } : null)
+  }
+
+  /** The marked house in its frame; held, where it would stand, and what makes room for it. */
+  private showHouse(seen: SeenHouse | null): void {
+    const tileMap = this.scene && activeTileMap(this.scene)
+    const held = seen?.held
+    this.overlays.setFrame(seen?.area ?? null, {
+      isChosen: true,
+      words: held?.words ?? [],
+      keepsRowBelow: held?.exit?.isInward === false,
+    })
+    this.overlays.setHouse(held ?? null)
+    const opacity = EDITOR_CONSTANTS.MOVED_PREVIEW_OPACITY
+    this.overlays.setHover(tileMap && held && seen ? { tileMap, coords: seen.area, piece: held.stamp, opacity } : null)
+    if (this.house.isOpen) this.setGrip('closed')
+    else if (this.grip === 'closed') this.setGrip('none')
+  }
+
+  private isOnHouse({ coords }: TileHit): boolean {
+    return this.tool === 'select' && !this.zones.active && this.house.covers(coords)
+  }
+
+  /** Mark the house at a tile in the place of a thing; `false` where none is. */
+  private markHouse(coords: TilePoint): boolean {
+    if (!this.scene || this.tool !== 'select' || this.zones.active || !this.house.mark(this.scene, coords)) return false
+    if (this.selectedId) this.selectPlacement(coords, null, true)
+    return true
   }
 
   private tapAt(at: TilePoint): void {
@@ -771,6 +853,7 @@ export class TileEditorSystem extends System {
     if (this.frame.isOpen) this.frame.reach(at)
     else if (this.drag.placementId) this.drag.reach(at)
     else if (this.building.isOpen) this.building.reach(at)
+    else if (this.house.isOpen) this.house.reach(at)
     else if (hit) this.stroke.paint([hit])
   }
 
@@ -780,6 +863,7 @@ export class TileEditorSystem extends System {
     this.takeFrame()
     this.dropThing()
     this.building.finish()
+    this.house.finish()
   }
 
   private isOnEdge(screenPos: { x: number; y: number }): boolean {
@@ -858,13 +942,17 @@ export class TileEditorSystem extends System {
    * the session-singleton (the highlight system reacts via its own
    * subscription) and emits {@link EngineEvent.PLACEMENT_SELECTED} for
    * the host UI to mirror in the inspector. An empty-tile click clears
-   * the selection, and so does one on a hero; of a friend's the host is told.
+   * the selection, and so does one on a hero; of a friend's the host is told. A house is marked
+   * where no thing is in the way, or by a second click on the thing.
    */
   private applySelect(hit: TileHit & MapSpot): void {
     if (!this.scene) return
     const picked = thingToSelectAt(this.scene, hit)
-    this.selectPlacement(hit.coords, picked?.id ?? null)
     const hero = friendSeenAt(this.scene, hit)
+    const mayBeHouse = !hero && (!picked || picked.id === this.selectedId)
+    if (mayBeHouse && this.markHouse(hit.coords)) return
+    this.house.unmark()
+    this.selectPlacement(hit.coords, picked?.id ?? null)
     if (hero) this.events.emit(EngineEvent.FRIENDS_HERO_TAPPED, hero)
   }
 

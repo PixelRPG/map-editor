@@ -189,4 +189,62 @@ export default async () => {
       expect([...placesOf(flower)].filter((place) => placesOf(stone).has(place))).toStrictEqual([])
     })
   })
+
+  await describe('a picture with steps somebody drew on it', async () => {
+    const OWN = '#d02020'
+    const moves = (...steps: object[]) => ({
+      steps: [{ id: 'picture', duration: 200 }, ...steps],
+      neighbours: 'together',
+    })
+    const dot = { id: 'dot', duration: 100, x: 0, y: 3, colours: { r: OWN }, rows: ['r'] }
+    const redsOf = (sprite: Sprite, image: ImageSource) => {
+      const canvas = shownOf(sprite).find(({ from }) => from !== image.image)?.from as HTMLCanvasElement
+      const { data } = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height) ?? { data: [] }
+      return Array.from(data).filter((value, i) => i % 4 === 0 && value === 0xd0 && data[i + 1] === 0x20).length
+    }
+
+    await it('shows them for as long as each says, and only where something is drawn', async () => {
+      const image = pictureOf()
+      const { 0: head, 4: foot } = spritesOf(sheetOf(moves(dot)), image)
+      const untilNext = (ms: number) => (head as MovingSprite).untilNextStep({ ms, isStill: false })
+      expect([untilNext(0), untilNext(200), untilNext(300)]).toStrictEqual([200, 100, 200])
+      expect([head, foot].map((sprite) => sprite instanceof MovingSprite && sprite.canMove)).toStrictEqual([
+        true,
+        false,
+      ])
+      expect(redsOf(head, image)).toBe(1)
+    })
+
+    await it('follows a stroke on the picture in every step, except where that has a pixel of its own', async () => {
+      const ready = new ReadySteps()
+      const sheet = sheetOf(moves(dot, { ...dot, id: 'beside', x: -6 }))
+      const before = pictureOf()
+      expect(redsOf(spritesOf(sheet, before, ready)[0], before)).toBe(2)
+      // Under the pixel of the first step, and plain to see in the second one.
+      const after = pictureOf({ x: 8, y: 3, colour: OWN })
+      expect(redsOf(spritesOf(sheet, after, ready)[0], after)).toBe(3)
+    })
+
+    await it('is drawn anew when somebody draws on a step', async () => {
+      const [ready, image] = [new ReadySteps(), pictureOf()]
+      expect(redsOf(spritesOf(sheetOf(moves(dot)), image, ready)[0], image)).toBe(1)
+      const more = { ...dot, rows: ['rrr'] }
+      expect(redsOf(spritesOf(sheetOf(moves(more)), image, ready)[0], image)).toBe(3)
+    })
+
+    await it('stands still with steps that are none, or in which nobody drew', async () => {
+      const wrong = [
+        { steps: [] },
+        { steps: [{ id: 'picture', duration: 300 }, dot, dot] },
+        moves({ ...dot, rows: 7 }),
+        moves({ ...dot, id: '' }),
+        moves({ ...dot, duration: 'long' }),
+        moves({ id: 'none', duration: 100 }),
+      ]
+      for (const one of wrong) {
+        const sprite = spritesOf(sheetOf(one), pictureOf())[0]
+        expect(sprite instanceof MovingSprite && sprite.canMove).toBe(false)
+      }
+    })
+  })
 }

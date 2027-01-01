@@ -10,7 +10,9 @@ import {
   tileHistoryOf,
 } from '@pixelrpg/engine'
 
+import { movesInGame } from './moves-in-game.ts'
 import { LAND, type Person, picture } from './random-game.test-data.ts'
+import { stepsInGame } from './steps-in-game.ts'
 
 /** What the deed being done now is about, for the log. */
 export const touched: string[] = []
@@ -202,6 +204,30 @@ export function deeds({ side, store }: Person, random: () => number, undoAfter: 
       const colour = one(['#d2504f', '#3a6fb0', '#4fa35a', null]) ?? null
       const [x, y] = [below(4), below(4)]
       if (picture) store.pictures.change(place, { cells: [0, 1, 2].map((dx) => [x + dx, y, colour]) })
+    },
+    drawStep: () => {
+      const steps = stepsInGame(store, drawing()[0])
+      const step = one(steps?.list().slice(1) ?? [])
+      const [x, y] = [below(4), below(2)]
+      if (step)
+        steps?.change(step.id, { cells: [0, 1].map((dx) => [x + dx, y, one(['#d2504f', '#3a6fb0', null]) ?? null]) })
+    },
+    changeSteps: () => {
+      const [place] = drawing()
+      const steps = stepsInGame(store, place)
+      const list = steps?.list() ?? []
+      const id = one(list)?.id ?? ''
+      if (!steps) return
+      if (list.length === 0) steps.begin()
+      else
+        one([
+          () => steps.add(id),
+          () => steps.add(id),
+          () => steps.remove(id),
+          () => steps.move(id, one([-1, 1] as const) ?? 1),
+          () => steps.stay(id, 100 * (1 + below(5))),
+          () => movesInGame(store, place)?.choose({ way: 'bobs', speed: 'usual' }),
+        ])?.()
     },
     undoDrawing: () => void store.pictures.undo(drawing()[0]),
     redoDrawing: () => void store.pictures.redo(drawing()[0]),

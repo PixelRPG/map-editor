@@ -114,9 +114,14 @@ export interface Parts {
   _atlas_view: { _atlas: { selectedId: string | null } }
 }
 
+/** In milliseconds: less than a message stays. */
+const SETTLE_LIMIT = 1000
+
 export function settle(): void {
   const context = GLib.MainContext.default()
-  for (let i = 0; i < 300 && context.iteration(false); i++);
+  // A world that plays has the next picture ready at once where drawing is slow, and 300 of them take 20 seconds.
+  const end = Date.now() + SETTLE_LIMIT
+  for (let i = 0; i < 300 && Date.now() < end && context.iteration(false); i++);
 }
 
 /** The game that is open, one of the templates. */

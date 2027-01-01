@@ -259,6 +259,8 @@ export async function walk(
     const run = await look(page)
     if (mapOf(run) !== map) return false
     const { feet, playerTile } = run
+    // Their line is gone, and they are off the map until it is back.
+    if (!feet) return false
     const ahead = middle - feet[axis]
     // Near the middle, or the next way brushes what stands beside it; after some goes the tile will do.
     if (playerTile[axis] === to && (Math.abs(ahead) < near || turn > 5)) return true
@@ -271,12 +273,13 @@ export async function walk(
       await hands.stop(way)
       await frames(page, 2)
       // Too short for the game to see: the next one is held.
-      if ((await look(page)).feet[axis] === feet[axis]) coast = 0
+      if ((await look(page)).feet?.[axis] === feet[axis]) coast = 0
       continue
     }
     const left = await steerTo(page, hands, axis, middle, sign, coast, map)
     await frames(page, 2)
     const now = await look(page)
+    if (!now.feet) return false
     if (left === null) return now.playerTile[axis] === to
     coast = Math.abs(now.feet[axis] - left)
   }

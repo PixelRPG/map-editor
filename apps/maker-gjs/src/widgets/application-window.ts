@@ -87,6 +87,7 @@ import { keepFocusOutOfToasts } from '../services/toast-focus.ts'
 import { ownOnMaps } from '../services/own-on-maps.ts'
 import { DoorVerbs } from '../services/door-verbs.ts'
 import { HandOnMap } from '../services/hand-on-map.ts'
+import { HouseMoves } from '../services/house-moves.ts'
 import { NewThings } from '../services/new-things.ts'
 import { ThingReports } from '../services/thing-reports.ts'
 import { PlainReports } from '../services/plain-reports.ts'
@@ -167,6 +168,7 @@ import { ViewRouter } from '../services/view-router.ts'
 import { type GroundOnWater, GroundOnWaterHint } from '../services/ground-on-water.ts'
 import { CARRYING } from '../services/carried-things.ts'
 import { SWIMMING, WaterHint } from '../services/water-hint.ts'
+import { sayWhatWaterDoes, type WaterSwitch } from '../services/water-words.ts'
 import Template from './application-window.blp'
 import type { AtlasView } from './atlas-view.ts'
 import { GameView } from './game-view.ts'
@@ -197,11 +199,8 @@ import { playSamples } from '../services/own-voice.ts'
 import { MOST_NOISE_SECONDS, MOST_SOUND_MB, type SoundFileProblem } from '../services/sound-file-check.ts'
 import { SoundMaker } from '../services/sound-maker.ts'
 import { presentRecordSound } from './record-sound-dialog.ts'
-import { drawOn } from '../services/draw-on-picture.ts'
 import { listProposals, openProposal } from '../services/open-proposal.ts'
 import { ProposalLine } from '../services/proposal-line.ts'
-import { drawOnGround } from '../services/draw-on-ground.ts'
-import { drawToPaint } from '../services/draw-to-paint.ts'
 import { MapPictures } from '../services/map-pictures.ts'
 import type { PicturePlace, PiecePlace } from '../services/picture-edits.ts'
 import { PictureKeeper } from '../services/picture-keeper.ts'
@@ -753,6 +752,14 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     finishStroke: () => this._engineCtl.engine?.excalibur?.finishStroke(true),
   })
   private readonly _madeWithSteps = new MadeWithSteps()
+  private readonly _houses: HouseMoves = new HouseMoves({
+    store: this._projectStore,
+    seen: { isSeen: (id) => this._coachMarks.isSeen(id), markSeen: (id) => this._coachMarks.markSeen(id) },
+    toasts: this._toasts,
+    madeWithSteps: this._madeWithSteps,
+    engine: () => this._engineCtl.engine?.excalibur ?? null,
+    mapView: () => this._scene_editor_view,
+  })
   private readonly _carried: CarriedThings = new CarriedThings({
     window: this,
     store: this._projectStore,
@@ -1201,20 +1208,12 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         return map ? tilePropertiesAt(map, tileX, tileY) : undefined
       },
       canSwim: () => this._isSystemOn(SWIMMING),
-      say: (canSwim) => this._sayWhatWaterDoes(canSwim),
+      say: (canSwim) => sayWhatWaterDoes(canSwim, this._swimming, this._toasts),
     })
     wireEngineEvents(this._engineCtl, {
       showToast: (message) => this._toasts.showToast(message),
-      tileTapped: () => {
-        if (!this._scene_editor_view.lacksThing) return
-        this._scene_editor_view.offerThings()
-        this._toasts.showToast(
-          forInput(this, {
-            mouse: _('First choose a thing, then click the map'),
-            finger: _('First choose a thing, then tap the map'),
-          }),
-        )
-      },
+      tileTapped: () => this._hand.mapTapped(),
+      houses: this._houses,
       setZoom: (zoom) => this._scene_editor_view.setZoom(zoom),
       setCursorTile: (tileX, tileY) => this._scene_editor_view.setCursorTile(tileX, tileY),
       setHistoryEnabled: (_canUndo, canRedo) => {
@@ -1441,11 +1440,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     ] as const) {
       this._projectStore.on(event, () => this._engineCtl.engine?.projectChanged())
     }
+    const sheetNow = (id?: string) => (id ? this._projectStore.resource?.spriteSets.get(id)?.data : undefined)
     // An open map draws from sheets of its own: also what a peer sent, which comes after the thing it is for.
     this._projectStore.on('sprite-sets-changed', ({ spriteSetId }) => {
-      this._engineCtl.engine?.spriteSetsChanged(spriteSetId, () =>
-        spriteSetId ? this._projectStore.resource?.spriteSets.get(spriteSetId)?.data : undefined,
-      )
+      this._engineCtl.engine?.spriteSetsChanged(spriteSetId, () => sheetNow(spriteSetId))
       this._emptyHand()
       const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
       if (project && mapId) void this._scene_editor_view.refreshTilesets(project, mapId)
@@ -1456,7 +1454,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     })
     // The map follows each stroke; what is in the hand stays there.
     this._projectStore.on('picture-changed', ({ spriteSetId }) => {
-      this._engineCtl.engine?.pictureChanged(spriteSetId)
+      this._engineCtl.engine?.pictureChanged(spriteSetId, () => sheetNow(spriteSetId))
       this._worldAndMap.projectChanged()
       refreshBrushes()
     })
@@ -2204,7 +2202,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       drawRound: () => this._scene_editor_view.drawRoundForSelection(),
       drawOnGround: (cell, picture, isAlone) => {
         const mapId = this._engineCtl.engine?.currentMapId
-        if (mapId) void drawOnGround(this._projectStore, this._scene_editor_view, { mapId, cell, picture, isAlone })
+        if (mapId) this._mapPictures.drawOnGround({ mapId, cell, picture, isAlone })
       },
       undo: () => {
         if (this._doors.arrivals.undoTap()) return
@@ -2316,11 +2314,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         if (this._router.currentView === 'map') this._mapPictures.import()
         else library.tilesView.presentTilesetImportDialog()
       },
-      drawTiles: () => {
-        if (this._router.currentView === 'map') this._mapPictures.draw()
-        else
-          void drawToPaint(this._projectStore, this, ({ spriteSetId }) => library.tilesView.focusTileset(spriteSetId))
-      },
+      drawTiles: () => this._mapPictures.draw(),
       pullLarger: () => void this._mapPictures.pullLarger(),
       presentMoreTiles: () => this._presentMoreTiles(),
       paintWithSheet: (spriteSetId) => void this._mapPictures.paintWith(spriteSetId),
@@ -2759,7 +2753,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
 
   /** {@link TilesHost}: somebody draws on a tile. */
   drawOn(place: PicturePlace | PiecePlace): void {
-    void drawOn(this._projectStore, this._library_view, place)
+    this._mapPictures.drawOn(place)
   }
 
   private readonly _find = new FindController({
@@ -2983,23 +2977,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     return effectiveGameSystems(this._projectStore.data ?? {}).some((on) => on.id === id)
   }
 
-  /** The first water of this person: what the hero can do in it, and the other way with one tap. */
-  private _sayWhatWaterDoes(canSwim: boolean): void {
-    if (!canSwim) {
-      this._toasts.showNotice(_('Water stops your hero.'), {
-        label: _('Change'),
-        press: () => this._useGameSystem(SWIMMING),
-      })
-      return
-    }
-    this._toasts.showNotice(_('Your hero can swim in water.'), {
-      label: _('Change'),
-      press: () => {
-        if (!this._isSystemOn(SWIMMING)) return
-        this._projectStore.setGameSystemEnabled(SWIMMING, false)
-        this._toasts.showToast(_('Water stops your hero now.'))
-      },
-    })
+  private readonly _swimming: WaterSwitch = {
+    isOn: () => this._isSystemOn(SWIMMING),
+    turnOn: () => this._useGameSystem(SWIMMING),
+    turnOff: () => void this._projectStore.setGameSystemEnabled(SWIMMING, false),
   }
 
   /** The map a new thing goes on at once; `null` where nobody can put one down now. */
@@ -3024,6 +3005,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     scenes: this._scenes,
     toasts: this._toasts,
     hand: this._hand,
+    showSheet: (id) => this._library_view.tilesView.focusTileset(id),
+    isAtMap: () => this._router.currentView === 'map',
+    sheetsAreRead: async () => this._engineCtl.engine?.excalibur?.sheetsAreRead(),
     project: () => this._loadedProject,
     mapView: () => this._scene_editor_view,
   })

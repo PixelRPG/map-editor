@@ -1149,10 +1149,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _syncSelectedObjectProps(placementId: string | null): void {
     const desc = placementId ? this._placementDescriptor(placementId) : null
     this._pages.selected.setPlacement(desc)
-    // The phone bar's second row names the selection and offers its
-    // verbs; with nothing selected it goes back to the recent tiles.
-    // A door also gets the canvas menu's "Goes to…" entry, which is the
-    // same test the Selected page's row uses — a teleport component.
+    // The bar of the phone names it and offers its verbs, and a door says where it leads.
     this._editor.setPlacementSelected(desc?.definition.name ?? null, desc?.doorTarget != null)
     this._rounds.selectionShown(desc ? placementId : null)
     this.onThingShown?.()
@@ -1302,15 +1299,17 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /**
-   * Arm the one-shot tap-to-move: the next tap with the select tool
-   * moves this placement to the tapped tile instead of selecting what
-   * is there. The engine holds the armed state (a session component) and
-   * the system only ASKS for the move — `engine-controller` answers with
-   * `Engine.movePlacement`, so the layer guard runs in one place.
+   * The next tap with the select tool says where the chosen thing goes, or the marked house. For a thing the
+   * system only asks: `engine-controller` answers with `Engine.movePlacement`, so the layer guard runs in one place.
    */
   armPlacementMove(): void {
     const placementId = this._selectedPlacementId()
     if (placementId) this._engine?.excalibur?.armPlacementMove(placementId)
+    else this._engine?.excalibur?.armHouseMove()
+  }
+
+  setHouseMarked(isMarked: boolean): void {
+    this._editor.setHouseMarked(isMarked)
   }
 
   /**

@@ -22,6 +22,7 @@ const EDGES = ['openMap', 'resizeOpen', 'resize', 'paintEdge', 'paintMore', 'pla
 const TILES = ['openMap', 'switchMap', 'closeMap', 'resizeOpen', 'paint', 'paintEdge', 'paintMore', 'undo', 'redo']
 
 const DRAWS = ['draw', 'undoDrawing', 'redoDrawing']
+const STEPS = ['drawStep', 'changeSteps']
 const SHEETS = ['addSheet', 'removeSheet', 'renameSheet', 'tagTiles']
 
 type Run = Parameters<typeof twoAtRandom>[0]
@@ -35,6 +36,7 @@ const CASES = {
   covered: (seed) => ({ seed, friends: 3, comeBack: true, only: [...TILES, 'copyLayer', 'moveLayer'] }),
   edges: (seed) => ({ seed, only: EDGES, friends: 2 }),
   drawn: (seed) => ({ seed, friends: 3, comeBack: true, only: [...DRAWS, ...SHEETS] }),
+  steps: (seed) => ({ seed, friends: 3, comeBack: true, only: [...DRAWS, ...STEPS, ...STEPS, ...SHEETS] }),
   spoilt: (seed) => ({ seed, friends: 2, spoils: true }),
   slow: (seed) => ({ seed, rounds: 2, delay: 1_000, friends: 2 }),
 } satisfies Record<string, (seed: number) => Run>
@@ -49,6 +51,7 @@ const ALSO: readonly (readonly [name: keyof typeof CASES, seed: number, what: st
   ['covered', COVERED, 'friends come and go and all of them only paint, resize and undo'],
   ['edges', FIRST, 'one moves the edges of a map where the other paints'],
   ['drawn', FIRST, 'friends come and go and all of them draw on the same pictures'],
+  ['steps', FIRST, 'friends come and go and all of them draw on the steps of the same pictures'],
   ['spoilt', FIRST, 'a map of a guest is changed by no edit'],
   ['slow', FIRST, 'a message is more than a second on its way'],
 ]

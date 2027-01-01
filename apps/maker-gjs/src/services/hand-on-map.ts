@@ -30,6 +30,8 @@ export interface HandOnMapHost {
   mapView(): Pick<
     SceneEditorView,
     | 'adoptPiece'
+    | 'lacksThing'
+    | 'offerThings'
     | 'popBrushBadge'
     | 'selectTerrainBrush'
     | 'selectTileByGlobalId'
@@ -132,6 +134,20 @@ export class HandOnMap {
     const said = `${mapId} ${words}`
     if (words && (laid.sheetGone || said !== this._saidOfPiece)) this._host.toasts.showToast(words)
     this._saidOfPiece = said
+  }
+
+  /** Somebody tapped the map, with whatever tool is taken. */
+  mapTapped(): void {
+    const { toasts, window } = this._host
+    const view = this._host.mapView()
+    if (!view.lacksThing) return
+    view.offerThings()
+    toasts.showToast(
+      forInput(window, {
+        mouse: _('First choose a thing, then click the map'),
+        finger: _('First choose a thing, then tap the map'),
+      }),
+    )
   }
 
   sayTapTheMap(): void {

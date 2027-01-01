@@ -68,9 +68,9 @@ export async function gameOnDisk(
 }
 
 /** A picture of its own for every call. */
-export function picture(random: () => number, side: number): Uint8Array {
-  const data = Uint8Array.from({ length: side * side * 4 }, (_, at) => (at % 4 === 3 ? 255 : random() * 256))
-  return textureOf({ data, width: side, height: side }).save_to_png_bytes().get_data() as Uint8Array
+export function picture(random: () => number, width: number, height = width): Uint8Array {
+  const data = Uint8Array.from({ length: width * height * 4 }, (_, at) => (at % 4 === 3 ? 255 : random() * 256))
+  return textureOf({ data, width, height }).save_to_png_bytes().get_data() as Uint8Array
 }
 
 /** One of the players with a real store, for the game their side has open now. */

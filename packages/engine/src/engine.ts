@@ -604,6 +604,11 @@ export class Engine {
     this.session.pendingPlacementMove = placementId
   }
 
+  /** The next tap says where the marked house goes. */
+  armHouseMove(): void {
+    this.mapEvents?.emit(EngineEvent.HOUSE_MOVE_ARMED, {})
+  }
+
   /**
    * Draw the round of `placementId`: until `null` ends it, every tap on the
    * canvas is a stop and reaches no tool. The system emits
@@ -677,13 +682,13 @@ export class Engine {
     return target ? missedStopsOf(scene, scene.mapResource, target, placementId).size : 0
   }
 
-  /** Whether the mouse is moving a thing right now. */
+  /** Whether a thing or a house is being dragged right now. */
   isDraggingThing(): boolean {
     const scene = this.activeMapScene()
     return !!scene && SessionState.get(scene, DragIntentComponent)?.intent === 'move'
   }
 
-  /** Put a thing the mouse is moving back where it was; `false` when there is none. */
+  /** Put what is being dragged back where it was; `false` when there is none. */
   putThingBack(): boolean {
     if (!this.isDraggingThing()) return false
     this.mapEvents?.emit(EngineEvent.PLACEMENT_PUT_BACK_REQUESTED, {})
@@ -1365,12 +1370,17 @@ export class Engine {
     return this.syncingSheets
   }
 
-  /** Somebody drew on a picture of a sheet: read its file again and draw everything with it anew. */
-  pictureChanged(spriteSetId: string): Promise<void> {
+  /** Waits until the maps have every picture the host told of: before that, one that was just made cannot be laid. */
+  async sheetsAreRead(): Promise<void> {
+    await this.syncingSheets
+  }
+
+  /** Somebody drew on a picture of a sheet: read its file again and draw everything with it anew. `latest` as above. */
+  pictureChanged(spriteSetId: string, latest: () => SpriteSetData | undefined = () => undefined): Promise<void> {
     this.syncingSheets = (this.syncingSheets ?? Promise.resolve()).then(async () => {
       const resource = this.gameProjectResource
       const sheet = resource?.spriteSets.get(spriteSetId)
-      if (!resource || !sheet?.data || !(await sheet.takePictures())) return
+      if (!resource || !sheet?.data || !(await sheet.takePictures(() => latest() ?? sheet.data))) return
       if (resource === this.gameProjectResource) this.redrawPictures(resource, spriteSetId)
     })
     return this.syncingSheets

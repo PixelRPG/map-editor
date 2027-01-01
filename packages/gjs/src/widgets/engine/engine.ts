@@ -668,8 +668,8 @@ export class Engine extends Adw.Bin {
   }
 
   /** Forward to `Engine.pictureChanged`: somebody drew on a picture of this sheet. */
-  public pictureChanged(spriteSetId: string): void {
-    void this._excalibur?.pictureChanged(spriteSetId)
+  public pictureChanged(...sheet: Parameters<ExcaliburEngine['pictureChanged']>): void {
+    void this._excalibur?.pictureChanged(...sheet)
   }
 
   /** Forward to `Engine.leaveMenu`. */

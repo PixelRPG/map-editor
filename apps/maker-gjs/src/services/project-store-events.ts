@@ -68,6 +68,8 @@ export type ProjectStoreNotice =
   | { kind: 'sheet-deleted'; name: string; spriteSetId: string }
   /** The friend deleted a sheet that something here is drawn with: it stays. */
   | { kind: 'sheet-kept'; name: string }
+  /** A friend deleted a step of a picture that moves while somebody here drew on it. */
+  | { kind: 'step-gone' }
   /** A sheet deleted here came back, because the friend had just used it. */
   | { kind: 'sheet-back'; name: string }
   | { kind: 'map-save-failed' }

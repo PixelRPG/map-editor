@@ -3,6 +3,9 @@
  * person's edit leaves alone what another changed in the same object.
  */
 
+import type { OwnMovementStep } from '../types/data/index.ts'
+import { isOwnMovement, withoutPixels } from './picture-movement.ts'
+
 type Json = Record<string, unknown>
 
 /** A value somebody else had put where an edit now writes `next`: what they chose there no longer holds. */
@@ -136,9 +139,28 @@ function hasIds(list: readonly unknown[]): boolean {
 /** How a picture moves is one choice: half of one and half of another is what nobody chose. */
 const ONE_VALUE: ReadonlySet<string | undefined> = new Set(['moves'])
 
+/**
+ * Two lists of steps somebody drew are no two choices: each step is somebody's work. They are matched by id, and what
+ * is drawn in them is nobody's business here, for strokes cross on their own (`SpriteSetPixelsOp.step`).
+ */
+function editedSteps(now: unknown, from: unknown, to: unknown, way: Way): unknown {
+  if (!isOwnMovement(now) || !isOwnMovement(from) || !isOwnMovement(to)) return undefined
+  const [ours, was, wanted] = [now, from, to].map(withoutPixels)
+  const { steps, ...rest } = editedObject(
+    ours as unknown as Json,
+    was as unknown as Json,
+    wanted as unknown as Json,
+    way,
+  )
+  const drawn = new Map([...to.steps, ...now.steps].map((step) => [step.id, step]))
+  return { ...rest, steps: (steps as OwnMovementStep[]).map((step) => ({ ...drawn.get(step.id), ...step })) }
+}
+
 function edited(now: unknown, from: unknown, to: unknown, way: Way): unknown {
   if (sameJsonValue(from, to)) return now
-  if (ONE_VALUE.has(way.path.at(-1))) return overrule(now, from, to, way) ? now : to
+  if (ONE_VALUE.has(way.path.at(-1))) {
+    return editedSteps(now, from, to, way) ?? (overrule(now, from, to, way) ? now : to)
+  }
   if (isObject(now) && isObject(from) && isObject(to)) return editedObject(now, from, to, way)
   // The first entry of a list makes the list, too.
   const was = from ?? []

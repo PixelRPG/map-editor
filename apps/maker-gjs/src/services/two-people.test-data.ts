@@ -10,9 +10,20 @@ import type { LoadedProject } from './project-loader.ts'
 import { gameOnDisk, type Person, personOf, picture } from './random-game.test-data.ts'
 import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
 
-/** A sheet of four tiles, ready to be brought in. */
+/** Steps somebody drew on a picture of it. */
+const STEPS = [
+  { id: 'picture', duration: 400 },
+  { id: 'one', duration: 200, x: 0, y: 0, colours: { a: '#3a6fb0' }, rows: ['a'] },
+]
+
+/** A sheet of four tiles, ready to be brought in. The last one moves. */
 export function smallSheet(id: string, name: string, seed: number) {
-  const sprites = [0, 1, 2, 3].map((tile) => ({ id: tile, col: tile % 2, row: Math.floor(tile / 2) }))
+  const sprites = [0, 1, 2, 3].map((tile) => ({
+    id: tile,
+    col: tile % 2,
+    row: Math.floor(tile / 2),
+    ...(tile === 3 && { moves: { steps: STEPS } }),
+  }))
   const size = { spriteWidth: 16, spriteHeight: 16, columns: 2, rows: 2 }
   const data = { version: '1.0.0', id, name, ...size, sprites }
   return { data, sourcePath: '', image: picture(dice(seed), 32) } as never

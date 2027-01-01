@@ -34,7 +34,7 @@ const WORDS: Record<string, (payload: unknown) => string> = {
   'tile.fill': () => N_('Fill'),
   // One kind for every brush, so the payload says which.
   'tile.cells': (payload) =>
-    ({ paint: N_('Paint'), erase: N_('Erase'), fill: N_('Fill'), stamp: N_('Paint') })[
+    ({ paint: N_('Paint'), erase: N_('Erase'), fill: N_('Fill'), stamp: N_('Paint'), move: N_('Move') })[
       (payload as PaintCellsPayload).label?.verb ?? 'paint'
     ],
   // Moving and editing put the thing down again, with what was there before.

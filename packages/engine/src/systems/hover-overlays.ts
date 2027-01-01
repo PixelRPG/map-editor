@@ -14,6 +14,7 @@ import { createObjectPreviewActor, drawThingGhost, refreshObjectPreview } from '
 import { createPencilPreviewActor, type PencilPreviewHover, refreshPencilPreview } from '../services/pencil-preview.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { PieceArea } from '../services/map-piece.ts'
+import { createHouseMarksActor, type HouseMarks, refreshHouseMarks } from '../services/house-marks.ts'
 import { createPieceFrameActor, type FrameLook, refreshPieceFrame } from '../services/piece-frame.ts'
 import { createSelectHoverBorderActor, refreshSelectHoverBorder } from '../services/select-hover-border.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
@@ -48,6 +49,7 @@ export class HoverOverlays {
   private fillActor: Actor | null = null
   private eraserActor: Actor | null = null
   private frameActor: Actor | null = null
+  private houseActor: Actor | null = null
   /** All of them, and the handles at the edges of the map. */
   private actors: Actor[] = []
   private hover: PencilPreviewHover | null = null
@@ -69,6 +71,7 @@ export class HoverOverlays {
     this.fillActor = createFillPreviewActor()
     this.eraserActor = createEraserPreviewActor()
     this.frameActor = createPieceFrameActor()
+    this.houseActor = createHouseMarksActor()
     this.actors = [
       this.pencilActor,
       this.objectActor,
@@ -76,6 +79,7 @@ export class HoverOverlays {
       this.fillActor,
       this.eraserActor,
       this.frameActor,
+      this.houseActor,
       createEdgeHandlesActor(scene as MapScene),
     ]
     for (const actor of this.actors) scene.add(actor)
@@ -147,6 +151,11 @@ export class HoverOverlays {
   /** Draw the frame of a piece being taken, of a building, or of the map while its edge is dragged, or none with `null`. */
   setFrame(area: PieceArea | null, look: FrameLook = {}): void {
     if (this.frameActor && this.scene) refreshPieceFrame(this.frameActor, this.scene as MapScene, area, look)
+  }
+
+  /** Draw what a house that is held does to the map, or nothing with `null`. */
+  setHouse(marks: HouseMarks | null): void {
+    if (this.houseActor && this.scene) refreshHouseMarks(this.houseActor, this.scene as MapScene, marks)
   }
 
   private refresh(): void {

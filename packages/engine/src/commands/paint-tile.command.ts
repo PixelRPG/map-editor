@@ -393,7 +393,7 @@ export interface PaintCellsPayload {
    * Undo-label hint only — never read by `apply`/`revert`. The terrain
    * is named so the stack reads "Paint Path" instead of "Paint 9 tiles".
    */
-  label?: { verb: 'paint' | 'erase' | 'fill' | 'stamp'; terrain?: { spriteSetId: string; terrainId: string } }
+  label?: { verb: 'paint' | 'erase' | 'fill' | 'stamp' | 'move'; terrain?: { spriteSetId: string; terrainId: string } }
   cells: PaintedCell[]
 }
 

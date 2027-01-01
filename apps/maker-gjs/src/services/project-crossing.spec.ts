@@ -421,6 +421,22 @@ function crossedFiles(one: Edit[], two: Edit[], look: (store: ProjectStore) => u
 }
 
 export default async () => {
+  await describe('how a picture moves, and the rest of its sheet', async () => {
+    await itWithFiles('are two things: a new name for the sheet does not take back how it moves', async () => {
+      const { host, guest } = pair()
+      guest.store.sheets.renameSpriteSet('tiles', 'Garden')
+      host.store.sheets.setMovement('tiles', new Map([[0, { way: 'bobs' }]]))
+      host.store.sheets.setTileTags('tiles', new Map([[1, ['Lamp']]]))
+      guest.receive()
+      host.receive()
+      const of = ({ store }: Person) => {
+        const { name, sprites = [] } = theSheet(store) ?? {}
+        return [name, sprites[0].moves, sprites[1].tags]
+      }
+      expect([host, guest].map(of)).toStrictEqual([0, 1].map(() => ['Garden', { way: 'bobs' }, ['Lamp']]))
+    })
+  })
+
   await describe('two people edit the project in the same moment', async () => {
     await it('keeps two fields of one thing, item, routine and task', async () => {
       expect(
