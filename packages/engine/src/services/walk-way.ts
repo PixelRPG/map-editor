@@ -36,6 +36,8 @@ const ground = new Uint8Array(SIDE * SIDE)
 const cost = new Int32Array(SIDE * SIDE)
 const cameBy = new Int8Array(SIDE * SIDE)
 const settled = new Uint8Array(SIDE * SIDE)
+/** Where the hero stands: in the middle. */
+const FIRST = WAY_REACH * SIDE + WAY_REACH
 
 export interface WayRequest {
   readonly map: MapResource
@@ -70,10 +72,7 @@ export function findWay({ map, feet, goal, beside = false, isInWall = false, isA
   const start = { tileX: Math.floor(feet.x / tileWidth), tileY: Math.floor(feet.y / tileHeight) }
   const [left, top] = [start.tileX - WAY_REACH, start.tileY - WAY_REACH]
   const [goalX, goalY] = [goal.tileX - left, goal.tileY - top]
-  const first = WAY_REACH * SIDE + WAY_REACH
   ground.fill(UNSEEN)
-  cost.fill(-1)
-  settled.fill(0)
 
   const middle = (x: number, y: number): FootBox => ({
     ...feet,
@@ -105,7 +104,6 @@ export function findWay({ map, feet, goal, beside = false, isInWall = false, isA
     return isRoomFor(map, around(middle(x, y), middle(toX, toY)))
   }
 
-  /** What the step into `(x, y)` costs. */
   const stepTo = (x: number, y: number, dir: number): number =>
     (dir > 3 ? SLANTED : STRAIGHT) * (groundAt(x, y) === WET ? IN_WATER : 1)
 
@@ -126,72 +124,16 @@ export function findWay({ map, feet, goal, beside = false, isInWall = false, isA
   }
   const isGoal = (x: number, y: number): boolean => Math.abs(x - goalX) + Math.abs(y - goalY) <= (beside ? 1 : 0)
 
-  const buckets: number[][] = Array.from({ length: BUCKETS }, () => [])
-  cost[first] = 0
-  let guessed = guess(WAY_REACH, WAY_REACH)
-  buckets[guessed % BUCKETS].push(first)
-  let waiting = 1
-  let end = first
-  let nearest = Number.POSITIVE_INFINITY
-  let arrives = false
   // Beside something nobody can stand on is as near as one gets.
   const isShut =
     !beside &&
     Math.max(Math.abs(goalX - WAY_REACH), Math.abs(goalY - WAY_REACH)) < WAY_REACH &&
     groundAt(goalX, goalY) === SHUT
-  while (waiting > 0) {
-    const bucket = buckets[guessed % BUCKETS]
-    const at = bucket.pop()
-    if (at === undefined) {
-      guessed++
-      continue
-    }
-    waiting--
-    if (settled[at]) continue
-    settled[at] = 1
-    const [x, y] = [at % SIDE, Math.floor(at / SIDE)]
-    const farness = (x - goalX) ** 2 + (y - goalY) ** 2
-    if (farness < nearest || (farness === nearest && cost[at] < cost[end])) {
-      nearest = farness
-      end = at
-    }
-    if (isGoal(x, y)) {
-      end = at
-      arrives = true
-      break
-    }
-    if (isShut && nearest === 1) break
-    for (let dir = 0; dir < 8; dir++) {
-      const [toX, toY] = [x + DX[dir], y + DY[dir]]
-      if (toX < 0 || toY < 0 || toX >= SIDE || toY >= SIDE) continue
-      const to = toY * SIDE + toX
-      if (settled[to]) continue
-      const walked = cost[at] + stepTo(toX, toY, dir)
-      if (cost[to] >= 0 && cost[to] <= walked) continue
-      if (at === first ? !(centres && isFree(x, y, dir)) && !goesDirect(dir) : !isFree(x, y, dir)) continue
-      cost[to] = walked
-      cameBy[to] = dir
-      buckets[(walked + guess(toX, toY)) % BUCKETS].push(to)
-      waiting++
-    }
-  }
+  const canGo = (x: number, y: number, dir: number): boolean =>
+    x === WAY_REACH && y === WAY_REACH ? (centres && isFree(x, y, dir)) || goesDirect(dir) : isFree(x, y, dir)
 
-  const steps: number[] = []
-  for (let at = end; at !== first; ) {
-    const [x, y] = [at % SIDE, Math.floor(at / SIDE)]
-    let dir = cameBy[at]
-    // Straight on where that is as short, so the hero does not zigzag.
-    const last = steps[steps.length - 1]
-    if (last !== undefined && last !== dir) {
-      const before = (y - DY[last]) * SIDE + x - DX[last]
-      const known = x - DX[last] >= 0 && x - DX[last] < SIDE && before !== first && settled[before]
-      if (known && cost[before] + stepTo(x, y, last) === cost[at] && isFree(x - DX[last], y - DY[last], last))
-        dir = last
-    }
-    steps.push(dir)
-    at -= DY[dir] * SIDE + DX[dir]
-  }
-  steps.reverse()
+  const { end, arrives } = search({ goalX, goalY, isShut, isGoal, guess, stepTo, canGo })
+  const steps = stepsTo(end, { stepTo, isFree })
 
   const corners: { x: number; y: number }[] = []
   const add = ({ x, y }: FootBox) => corners.push({ x, y })
@@ -203,6 +145,90 @@ export function findWay({ map, feet, goal, beside = false, isInWall = false, isA
     if (steps[i + 1] !== dir || (i === 0 && !isCentred)) add(middle(x, y))
   })
   return { corners, end: { tileX: left + x, tileY: top + y }, arrives }
+}
+
+/** What the search asks about the ground. `dir` is the way a step goes, see {@link DX}. */
+interface Ground {
+  /** What the step into `(x, y)` costs. */
+  stepTo(x: number, y: number, dir: number): number
+  canGo(x: number, y: number, dir: number): boolean
+  /** At least so much is left from `(x, y)` to the goal. */
+  guess(x: number, y: number): number
+  isGoal(x: number, y: number): boolean
+  readonly goalX: number
+  readonly goalY: number
+  /** Nobody can stand on the goal, so beside it is as near as one gets. */
+  readonly isShut: boolean
+}
+
+/**
+ * Goes out from {@link FIRST}, the cheapest way first, until it is at the goal or has seen all there is.
+ * `end` is the goal or the place nearest to it; {@link cost} and {@link cameBy} tell how one gets there.
+ */
+function search({ goalX, goalY, isShut, isGoal, guess, stepTo, canGo }: Ground): { end: number; arrives: boolean } {
+  cost.fill(-1)
+  settled.fill(0)
+  const buckets: number[][] = Array.from({ length: BUCKETS }, () => [])
+  cost[FIRST] = 0
+  let guessed = guess(WAY_REACH, WAY_REACH)
+  buckets[guessed % BUCKETS].push(FIRST)
+  let waiting = 1
+  let end = FIRST
+  let nearest = Number.POSITIVE_INFINITY
+  while (waiting > 0) {
+    const at = buckets[guessed % BUCKETS].pop()
+    if (at === undefined) {
+      guessed++
+      continue
+    }
+    waiting--
+    if (settled[at]) continue
+    settled[at] = 1
+    const [x, y] = [at % SIDE, Math.floor(at / SIDE)]
+    if (isGoal(x, y)) return { end: at, arrives: true }
+    const farness = (x - goalX) ** 2 + (y - goalY) ** 2
+    if (farness < nearest || (farness === nearest && cost[at] < cost[end])) {
+      nearest = farness
+      end = at
+    }
+    if (isShut && nearest === 1) break
+    for (let dir = 0; dir < 8; dir++) {
+      const [toX, toY] = [x + DX[dir], y + DY[dir]]
+      if (toX < 0 || toY < 0 || toX >= SIDE || toY >= SIDE) continue
+      const to = toY * SIDE + toX
+      if (settled[to]) continue
+      const walked = cost[at] + stepTo(toX, toY, dir)
+      if (cost[to] >= 0 && cost[to] <= walked) continue
+      if (!canGo(x, y, dir)) continue
+      cost[to] = walked
+      cameBy[to] = dir
+      buckets[(walked + guess(toX, toY)) % BUCKETS].push(to)
+      waiting++
+    }
+  }
+  return { end, arrives: false }
+}
+
+/** The steps from {@link FIRST} to `end` after a {@link search}. Straight on where that is as short, so the hero does not zigzag. */
+function stepsTo(
+  end: number,
+  { stepTo, isFree }: Pick<Ground, 'stepTo'> & { isFree(x: number, y: number, dir: number): boolean },
+): number[] {
+  const isAsShort = (at: number, dir: number): boolean => {
+    const [x, y] = [at % SIDE, Math.floor(at / SIDE)]
+    const [fromX, fromY] = [x - DX[dir], y - DY[dir]]
+    const from = fromY * SIDE + fromX
+    if (fromX < 0 || fromX >= SIDE || from === FIRST || !settled[from]) return false
+    return cost[from] + stepTo(x, y, dir) === cost[at] && isFree(fromX, fromY, dir)
+  }
+  const steps: number[] = []
+  for (let at = end; at !== FIRST; ) {
+    const last = steps.at(-1)
+    const dir = last !== undefined && last !== cameBy[at] && isAsShort(at, last) ? last : cameBy[at]
+    steps.push(dir)
+    at -= DY[dir] * SIDE + DX[dir]
+  }
+  return steps.reverse()
 }
 
 function look(map: MapResource, tileX: number, tileY: number): number {
