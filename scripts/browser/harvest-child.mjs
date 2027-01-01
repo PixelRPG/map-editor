@@ -227,6 +227,8 @@ export async function child(
    */
   const walkTo = async (goal, what, { isDoor, stretch = 8 } = {}) => {
     const end = clock.now() + TASK_MS
+    const isThrough = () =>
+      until(page, 'the map behind the door', (run) => mapOf(run) !== place.mapId, THROUGH_MS).catch(() => {})
     let stuck = 0
     while (clock.now() < end) {
       const run = await look(page)
@@ -247,7 +249,12 @@ export async function child(
         continue
       }
       const now = await ground()
-      if (goal(now)(run.playerTile.x, run.playerTile.y)) return
+      if (goal(now)(run.playerTile.x, run.playerTile.y)) {
+        if (!isDoor) return
+        // By their own screen. The leader may not have them there, and puts them back: then they go again.
+        await isThrough()
+        continue
+      }
       const taken = takenTiles(place.mapId, now, (thing) => isInTheWay(thing) || (doorOf(thing) && !isDoor?.(thing)))
       const way = findWay(
         [run.playerTile.x, run.playerTile.y],
@@ -276,7 +283,7 @@ export async function child(
         ? (Math.floor(feet[axis]) - straight.at(-1)[along]) * Math.sign(first[along] - run.playerTile[axis])
         : 0
       if (isDoorAhead && straight.length === way.length && went > 0) {
-        await until(page, 'the map behind the door', (run) => mapOf(run) !== place.mapId, THROUGH_MS).catch(() => {})
+        await isThrough()
         continue
       }
       const isStuck = feet && run.feet && Math.hypot(feet.x - run.feet.x, feet.y - run.feet.y) < 0.05
