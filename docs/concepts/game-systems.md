@@ -390,7 +390,7 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 | the time limit | `time-limit` | `MoveRouteSystem`, before the next tile |
 | the actor leaves the world | `despawned` | the query's removal |
 | another route on the same actor | `replaced` | the query's removal; the new route finishes the tile first |
-| Stop or Restart | `stopped` | the end of the world of the run (`whenWorldTurns`), heard at once because a restart begins the next run in the same tick |
+| The run ends, or Restart | `stopped` | the end of the world of the run (`whenWorldTurns`), heard at once because a restart begins the next run in the same tick |
 | the map is left | `map-changed` | the system's `dispose` |
 
 **Handing back.** `NpcMovementSystem` hears the event and decides afresh from the tile the person stands on: a patrol goes on to its next stop, a follower follows, a wanderer wanders around that tile. When the run ends, everything that was moved goes back to the tile it was placed on. `HomeTileComponent` remembers that tile, attached by whichever system moves the thing first, and `NpcMovementSystem` puts them back.
@@ -421,7 +421,7 @@ People and enemies show the eight roles of their sheet (`idle-*`, `walk-*`, `Cha
 - **A figure that stands** keeps looking where it went. One that has not moved shows the authored picture, or the way its `npc-route.facing` says.
 - **A picture of its own** (`visual.animationId` that is no role, or a sprite that is in none of them) comes back whenever the figure stands. A `face` step goes before it until the next walk.
 - **What the sheet lacks:** a direction with only a walk stands on its first picture; one with only a standing picture turns without moving the feet. A direction without either shows the authored picture. So does one that still has the single picture an import puts into all roles; turned round for one side (`mirrored`) it is another picture, and that side shows it. The hero's placeholder squares never show here.
-- **Another look by a state** goes on the same way at once. Stop builds every thing anew, and with it the authored picture.
+- **Another look by a state** goes on the same way at once. The end of the run builds every thing anew, and with it the authored picture.
 - **Reduced motion** changes nothing: walking is what happens, not decoration. The hero does the same.
 - **A shared session** sends nothing for it. Each side works the picture out from the walk it computes.
 

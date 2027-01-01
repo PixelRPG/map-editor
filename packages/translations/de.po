@@ -4490,6 +4490,9 @@ msgstr "Tür unverändert gelassen"
 msgid "Less than a minute"
 msgstr "Unter einer Minute"
 
+msgid "Let everything move again"
+msgstr "Alles wieder weitergehen lassen"
+
 msgid "Let go"
 msgstr "Gehen lassen"
 
@@ -4704,6 +4707,9 @@ msgstr "Mach zuerst Kleidung"
 
 msgid "Make default"
 msgstr "Zum Standard machen"
+
+msgid "Make everything stand still while you build"
+msgstr "Alles anhalten, solange du baust"
 
 msgid "Make it happen"
 msgstr "Etwas bewirken"

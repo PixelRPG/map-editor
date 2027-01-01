@@ -14,6 +14,7 @@ import {
   type ChromeFlags,
   type ChromeStage,
   CHROME_STAGES,
+  type BuiltRun,
   builtInRun,
   chromeFlags,
   CONTEXT_PILL_PX,
@@ -232,7 +233,7 @@ export class SceneEditor extends Adw.Bin {
   private _stage: ChromeStage = 'tight'
   private _fullView = false
   private _playing = false
-  private _builtInRun = false
+  private _builtInRun: BuiltRun | null = null
   private _picking: PickKind | null = null
   /** How far the sheet was out when the question on the map began. */
   private _detentBeforePick: SheetDetent = 'half'
@@ -989,13 +990,13 @@ export class SceneEditor extends Adw.Bin {
   }
 
   /**
-   * The person here has the tools in a run that goes on for friends at other devices, or
-   * has them no more. Beside {@link setPlaying}, which is `false` for as long as they build:
-   * the chrome is the editor's, with the frame of the run and the ■ that ends it for all.
+   * The person here has the tools in a run that goes on, alone or with friends at other
+   * devices, or has them no more (`null`). Beside {@link setPlaying}, which is `false` for
+   * as long as they build: the chrome is the editor's, with what `builtInRun` adds.
    */
-  setBuiltInRun(isBuilt: boolean): void {
-    if (isBuilt === this._builtInRun) return
-    this._builtInRun = isBuilt
+  setBuiltInRun(who: BuiltRun | null): void {
+    if (who === this._builtInRun) return
+    this._builtInRun = who
     this._applyVisibility()
     this._updateOverflowMenu()
   }
@@ -1151,7 +1152,7 @@ export class SceneEditor extends Adw.Bin {
     this._placeTools()
     // 2. On wide the tools stand behind the name of the map, and Play has room for its word.
     this._mapSwitcher.keepsWidth = !phone
-    this._floating_play.showsWord = !phone
+    this._floating_play.isNarrow = phone
     // 3. The sheet stops being inert.
     // `can-open` only refuses gestures: an open sheet would stay up, emptied of its pages.
     if (!phone) this.collapseSheet()
@@ -1226,7 +1227,7 @@ export class SceneEditor extends Adw.Bin {
         ? this._stage
         : effectiveStage(this._stage, canvas, contextPill, editing ? livePillPx : undefined)
     const flags = chromeFlags(stage, this._layout, this._playing, this._picking !== null)
-    this._applyFlags(this._builtInRun && editing ? builtInRun(flags, this._layout) : flags)
+    this._applyFlags(this._builtInRun && editing ? builtInRun(flags, this._layout, this._builtInRun) : flags)
     // Phone: the map's name ends before the context pill and ellipsizes.
     const reserved = this._context_pill.get_preferred_size()[1]?.width ?? 0
     this._editing_handle.set_margin_end(this._layout === 'phone' ? reserved + 2 * this._context_handle.margin_end : 0)
@@ -1301,6 +1302,7 @@ export class SceneEditor extends Adw.Bin {
     this._context_handle.set_visible(!f.pickBanner || !isPillEmpty)
 
     this._floating_play.set_visible(f.playFab)
+    this._floating_play.showsHold = f.holdButton
     // Its own overlay child above the canvas, because GTK draws a
     // widget's border under its children and the engine fills the
     // backdrop — and because a border on the backdrop would shrink the
@@ -1448,7 +1450,7 @@ export class SceneEditor extends Adw.Bin {
     root.append_section(null, view)
 
     // What waits for the end of a run that friends play on is not offered in it.
-    const mayChangeMap = !this._playing && !this._picking && !this._builtInRun
+    const mayChangeMap = !this._playing && !this._picking && this._builtInRun !== 'with-friends'
     if (mayChangeMap) {
       const music = new Gio.Menu()
       const label = this._musicName ? _('Music: %s').replace('%s', () => this._musicName) : _('Music: none yet')
@@ -1491,7 +1493,7 @@ export class SceneEditor extends Adw.Bin {
     // Translators: "Make together" is building a game with a friend, in a game that several can also play together.
     play.append(severalCanPlay(this._players) ? _('Make together…') : _('Together…'), 'win.share-session')
     root.append_section(null, play)
-    if (this._builtInRun) {
+    if (this._builtInRun === 'with-friends') {
       // On a phone the only way: a button would lie where Stop was a moment ago (`builtInRun`).
       const end = new Gio.Menu()
       end.append(_('Stop the game for everyone'), 'win.stop-for-all')

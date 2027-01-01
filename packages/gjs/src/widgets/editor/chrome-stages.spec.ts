@@ -278,7 +278,7 @@ export default async () => {
       for (const stage of CHROME_STAGES) {
         for (const layout of LAYOUTS) {
           const editing = chromeFlags(stage, layout, false)
-          const { stopForAllButton: _, runBorder: __, ...rest } = builtInRun(editing, layout)
+          const { stopForAllButton: _, runBorder: __, ...rest } = builtInRun(editing, layout, 'with-friends')
           const { stopForAllButton: ___, runBorder: ____, ...before } = editing
           expect(rest).toStrictEqual(before)
           expect([rest.editingPill, rest.playFab, rest.closeButton]).toStrictEqual([true, true, true])
@@ -286,9 +286,21 @@ export default async () => {
       }
     })
 
+    await it('is the editing chrome and the button that holds the world for somebody alone', async () => {
+      for (const stage of CHROME_STAGES) {
+        for (const layout of LAYOUTS) {
+          const editing = chromeFlags(stage, layout, false)
+          expect(builtInRun(editing, layout, 'alone')).toStrictEqual({ ...editing, holdButton: true })
+          expect(builtInRun(editing, layout, 'with-friends').holdButton).toBe(false)
+          // A question on the map takes Play away, and this with it.
+          expect(builtInRun(chromeFlags(stage, layout, false, true), layout, 'alone').holdButton).toBe(false)
+        }
+      }
+    })
+
     await it('says that a run is on by its frame, and has the stop for all in the pill of a wide screen only', async () => {
-      const wide = builtInRun(chromeFlags('roomy', 'wide', false), 'wide')
-      const phone = builtInRun(chromeFlags('tight', 'phone', false), 'phone')
+      const wide = builtInRun(chromeFlags('roomy', 'wide', false), 'wide', 'with-friends')
+      const phone = builtInRun(chromeFlags('tight', 'phone', false), 'phone', 'with-friends')
       expect([wide.stopForAllButton, wide.runBorder]).toStrictEqual([true, true])
       // The pill of a phone has Stop in a run, and comes up in the same place afterwards.
       expect([phone.stopForAllButton, phone.runBorder]).toStrictEqual([false, true])

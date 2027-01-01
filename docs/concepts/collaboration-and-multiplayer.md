@@ -371,7 +371,7 @@ The `prev` fields are captured at op-creation time and ride along with the op. T
 - **An undo never cuts off a friend's work** on ground that was added (`wouldTakeOthers`): it says that there is nothing to undo.
 - **A step that is wrong does nothing**: `resizeError` looks at the whole payload before the map is touched, also at how much it would unpack to.
 - **Before it happens** the dialog (`win.map-size`, `services/map-size.ts`) counts what would go, and refuses a cut that would leave the hero's start or an arrival (`findArrivals`) outside. That is asked once more when the person agrees, since a friend may have built meanwhile.
-- **Who plays the map gets it after the run**: `MapOpRouter` waits for `Engine.whenRunEnds`.
+- **Who plays the map gets it after the run**: `MapOpRouter` waits for `Engine.whenMapIsFree`, the end of the run or the moment whoever plays builds alone in it.
 - **An app that does not know this** cannot take part. It would refuse the edit and lose every tile left of or above (0,0) on its next save. `PROJECT_SNAPSHOT_VERSION` is 3 since then ([what that does](#two-versions-of-the-app)).
 
 ### A run on several devices
@@ -439,7 +439,7 @@ The way in is part of the game, and the host decides whether there is one: `Engi
 
 #### Between two runs
 
-Whoever builds plays their game for a moment, changes something and plays again. Friends who were in stay connected over that (`RunDoor.runEnded` and `runBegan`). With friends in, the Stop of the maker ends nothing: it brings the tools into the run, and the friends [play on](#the-leader-builds-while-the-others-play). The run ends for them by "Stop the game for everyone" (`win.stop-for-all`: the "⋯" menu, and a ■ beside the tools on a wide screen), when the leader leaves the map, and what follows is this:
+Whoever builds plays their game for a moment, changes something and plays again. Friends who were in stay connected over that (`RunDoor.runEnded` and `runBegan`). With friends in, the Stop of the maker ends nothing: it brings the tools into the run, and the friends [play on](#the-leader-builds-while-the-others-play). The run ends for them by "Stop the game for everyone" (`win.stop-for-all`: the "⋯" menu, and a ■ beside the tools on a wide screen), or when the leader leaves the map. The leader goes on building in the same world, [alone](runtime-modes.md#building-alone-in-the-same-world), and with the next Play everybody is in it again. What follows for the friends is this:
 
 - **The leader says that they build** (`play/building`) and nothing else. Nothing of what is built crosses, not even the sound that was on its way: the game goes over once more when the next run begins, as it is then, and only if it has changed. `play/building` is said again to anybody who asks for something meanwhile, so whoever comes back over a new line learns it as well.
 - **The door rests** (`DeviceRoom.rest`). The game is in no list, and whoever types the code or stood at the door with their question open reads "Mia is building right now. Try again in a moment." (`is-building`; the refusal says the name, for whoever only typed the code does not know it). Nobody is asked about anybody in the middle of building. A ticket still brings its owner back, and the place of somebody who is away is kept as long as in a run.

@@ -13,13 +13,38 @@ template $PixelRpgFloatingPlay : Adw.Bin {
   margin-end: 8;
   margin-bottom: 4;
 
-  // Composes the shared FloatingFab. The Play-specific logic
-  // (icon/label swap on `playing`) lives in `floating-play.ts`; the
-  // OSD pill chrome + accent paint come from the FAB.
-  $PixelRpgFloatingFab fab {
-    action-name: "win.play";
-    tooltip-text: _("Play");
-    icon-name: "media-playback-start-symbolic";
-    label: _("Play");
+  Gtk.Box places {
+    spacing: 8;
+
+    // A bar of its own, and pressed in while the world is held: one button
+    // that says what it does, and not a second Play beside the first.
+    Gtk.Box hold_bar {
+      visible: false;
+      halign: end;
+      valign: end;
+      styles ["osd", "slim-bar"]
+
+      Gtk.ToggleButton hold_button {
+        action-name: "win.hold-world";
+        icon-name: "media-playback-pause-symbolic";
+        focus-on-click: false;
+        styles ["flat"]
+
+        // The same pressed or not, for a screen reader says that by itself.
+        accessibility {
+          label: _("Make everything stand still while you build");
+        }
+      }
+    }
+
+    // Composes the shared FloatingFab. The Play-specific logic
+    // (icon/label swap on `playing`) lives in `floating-play.ts`; the
+    // OSD pill chrome + accent paint come from the FAB.
+    $PixelRpgFloatingFab fab {
+      action-name: "win.play";
+      tooltip-text: _("Play");
+      icon-name: "media-playback-start-symbolic";
+      label: _("Play");
+    }
   }
 }

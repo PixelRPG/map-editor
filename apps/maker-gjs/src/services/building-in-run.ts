@@ -1,3 +1,4 @@
+import type { BuiltRun } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { WindowToasts } from '../widgets/window-toasts.ts'
@@ -8,13 +9,13 @@ import type { TestRun } from './test-run.ts'
 export interface BuildingInRunHost {
   readonly run: Pick<TestRun, 'isBuilding' | 'setBuilding'>
   readonly toasts: Pick<WindowToasts, 'about' | 'settle' | 'showToast'>
-  /** The map page shows the tools in the run, or a run again. */
-  show(isBuilding: boolean): void
-  /** Friends who build along are told what this person does now. */
-  placeChanged(): void
+  /** Whether somebody of another device is in the run. */
+  areFriendsIn(): boolean
+  /** The map page shows the tools in the run, or a run again (`null`). */
+  show(who: BuiltRun | null): void
 }
 
-/** Somebody takes the tools into a run that goes on for their friends: what the window shows and says. */
+/** Somebody takes the tools into a run that goes on: what the window shows and says. */
 export class BuildingInRun {
   constructor(private readonly _host: BuildingInRunHost) {}
 
@@ -23,18 +24,29 @@ export class BuildingInRun {
     return this._host.run.isBuilding
   }
 
-  set(isBuilding: boolean): void {
-    const { run, toasts } = this._host
-    run.setBuilding(isBuilding)
-    this._host.show(isBuilding)
-    if (isBuilding) toasts.about(Matter.BuildingInRun, () => toasts.showToast(friendsPlayOnToastText()))
-    else toasts.settle(Matter.BuildingInRun)
-    this._host.placeChanged()
+  /** For whom the run goes on that is built in; `null` when none is. */
+  get who(): BuiltRun | null {
+    if (!this.isOn) return null
+    return this._host.areFriendsIn() ? 'with-friends' : 'alone'
   }
 
-  /** The run of the friends is on this map, so no other opens. */
+  set(isBuilding: boolean): void {
+    this._host.run.setBuilding(isBuilding)
+    this.show()
+  }
+
+  /** Show and say how it is now. */
+  show(): void {
+    const { toasts } = this._host
+    const { who } = this
+    this._host.show(who)
+    if (who === 'with-friends') toasts.about(Matter.BuildingInRun, () => toasts.showToast(friendsPlayOnToastText()))
+    else toasts.settle(Matter.BuildingInRun)
+  }
+
+  /** The run of the friends is on this map, so no other opens. Alone one builds on any map of the same world. */
   mayOpenAnother(): boolean {
-    if (!this.isOn) return true
+    if (this.who !== 'with-friends') return true
     this._host.toasts.showToast(_('Stop the game first.'))
     return false
   }

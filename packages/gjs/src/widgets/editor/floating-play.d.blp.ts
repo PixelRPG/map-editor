@@ -2,6 +2,7 @@
 // Regenerate with `gjsify blueprint types`; `scripts/check-blueprint-sidecars.mjs` holds it.
 
 import type GObject from "gi://GObject?version=2.0";
+import type Gtk from "gi://Gtk?version=4.0";
 
 /** The GtkBuilder XML this `.blp` compiles to. */
 declare const xml: string;
@@ -20,9 +21,12 @@ export declare const GTypeName: "PixelRpgFloatingPlay";
  * which is the property that matters. `status/open-todos/blueprint.md` carries the
  * upstream half.
  */
-export declare const InternalChildren: ["fab"];
+export declare const InternalChildren: ["places", "hold_bar", "hold_button", "fab"];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
+  _places: Gtk.Box;
+  _hold_bar: Gtk.Box;
+  _hold_button: Gtk.ToggleButton;
   _fab: GObject.Object;
 }

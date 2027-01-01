@@ -144,6 +144,7 @@ import onItsSideInGermanSuite from './widgets/phone-on-its-side-de.probe.spec.js
 import onItsSideInEnglishSuite from './widgets/phone-on-its-side-en.probe.spec.js'
 import goToProbeSuite from './widgets/go-to.probe.spec.js'
 import mapKeepsItsPlaceProbeSuite from './widgets/map-keeps-its-place.probe.spec.js'
+import buildAloneProbeSuite from './widgets/build-alone.probe.spec.js'
 import orderOfARunProbeSuite from './widgets/order-of-a-run.probe.spec.js'
 import stopKeepsThePlaceProbeSuite from './widgets/stop-keeps-the-place.probe.spec.js'
 import zoomIntoTheMapProbeSuite from './widgets/zoom-into-the-map.probe.spec.js'
@@ -333,7 +334,13 @@ const PARTS = {
     zonesPageProbeSuite,
   },
   // A game that is really played: a screen with GL (`scripts/with-display.sh`).
-  gl: { mapKeepsItsPlaceProbeSuite, orderOfARunProbeSuite, stopKeepsThePlaceProbeSuite, zoomIntoTheMapProbeSuite },
+  gl: {
+    buildAloneProbeSuite,
+    mapKeepsItsPlaceProbeSuite,
+    orderOfARunProbeSuite,
+    stopKeepsThePlaceProbeSuite,
+    zoomIntoTheMapProbeSuite,
+  },
 }
 
 // Unset, every part runs in this one process.

@@ -70,7 +70,7 @@ export function runRefusal(scene: Scene, localPlayerId: string): RunRefusal | nu
   if (refusal) return refusal
   const others = mapsOfRun(scene).filter((map) => map !== scene && isSceneUnderWay(map))
   if (others.some((map) => !isHeld(map))) return SaveRefusal.Elsewhere
-  return others.every(canEndWithoutThem) ? null : SaveRefusal.Away
+  return others.every((map) => canEndWithoutThem(map)) ? null : SaveRefusal.Away
 }
 
 /** Who is away in the middle of something on another map, so that nothing can be saved. */

@@ -24,6 +24,7 @@ import {
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
+import { doesNothingBegin } from '../services/building-alone.ts'
 import { defeatListOf } from '../services/defeat-list.ts'
 import { isLeaving, whoGoes } from '../services/door-taken.ts'
 import { whose } from '../services/hero-arrival.ts'
@@ -87,6 +88,9 @@ type TriggerQuery = Query<typeof TriggerComponent | typeof TileTransformComponen
  * one frame. A door does not take along who was only pushed onto it. Everything
  * else goes off at once. Once a door was taken (`isLeaving`) nothing begins
  * for whoever goes through it.
+ *
+ * **While somebody builds here and no hero is on the map** (`isNobodyThere`) it is the
+ * same as with such a list: what begins by itself waits for the next Play.
  *
  * Re-fire policy: triggers with `once: true` get a
  * {@link TriggerFiredComponent} marker attached after firing and
@@ -293,6 +297,7 @@ export class TriggerSystem extends System {
   }
 
   private isHeldUp(): boolean {
+    if (this.scene && doesNothingBegin(this.scene)) return true
     return hasBlockingRun(this.runQuery?.entities ?? [])
   }
 

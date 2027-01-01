@@ -43,11 +43,12 @@ export interface OrderReport {
   readonly play: readonly string[]
   readonly restart: readonly string[]
   readonly stop: readonly string[]
+  readonly playOn: readonly string[]
   readonly leaveMap: readonly string[]
   readonly otherGame: readonly string[]
 }
 
-/** Play on the village, restart, stop, play again and leave the map, then open another game. */
+/** Play on the village, restart, stop, play on and leave the map, then open another game. */
 export async function ordersOfARun(): Promise<OrderReport> {
   const { window, parts: all, act, close } = await openGame()
   const parts = all as unknown as Parts
@@ -113,13 +114,11 @@ export async function ordersOfARun(): Promise<OrderReport> {
     const restart = await during(now('restart'), isHeard('place told'))
     await until(isOn)
     const stop = await during(now('play'), isHeard('friends caught up'))
-    await until(() => !isOn())
-    now('play')()
-    await until(isOn)
+    const playOn = await during(now('play'), isHeard('place told'))
     const leaveMap = await during(() => parts._router.setView('world'), isHeard('friends caught up'))
     const other = join(TEMPLATES_ROOT, 'blank-starter', 'game-project.json')
     const otherGame = await during(() => void parts._projects.load(other), isHeard('door closes'))
-    return { play, restart, stop, leaveMap, otherGame }
+    return { play, restart, stop, playOn, leaveMap, otherGame }
   } finally {
     for (const back of undo) back()
     close()

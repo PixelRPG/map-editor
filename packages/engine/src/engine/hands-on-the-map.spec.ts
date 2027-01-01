@@ -102,13 +102,14 @@ export default async () => {
       expect(await drag()).toStrictEqual(ALONG)
     })
 
-    await it('is the camera of the run again as soon as they play on', async () => {
+    await it('is the camera of the run again as soon as they play on, in the middle of what they saw', async () => {
       const { rig, engine, view, drag } = await buildWithFriend()
       const before = view()
       await drag()
       engine.buildInRun(false)
       await rig.pass(600)
-      expect([view().x, view().y]).toStrictEqual([before.x, before.y])
+      // Two and a half tiles to the left and one and a half up, to the nearest tile; the camera stands to the hero as before.
+      expect([view().x - before.x, view().y - before.y]).toStrictEqual([-48, -32])
     })
   })
 }

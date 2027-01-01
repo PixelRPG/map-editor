@@ -45,7 +45,6 @@ export default async () => {
       expect(probe.press('p', beside)).toStrictEqual(['pause'])
       expect(probe.press('p', { ...beside, times: 3 })).toStrictEqual(['pause'])
       expect(probe.press('p', { phase: 'capture', focus: 'game', running: true })).toStrictEqual([])
-      expect(probe.press('p', { phase: 'bubble', focus: 'beside' })).toStrictEqual([])
     })
 
     await it('deletes the thing only while the map has the keys, and never in a run', async () => {

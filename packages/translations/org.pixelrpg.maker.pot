@@ -4490,6 +4490,9 @@ msgstr ""
 msgid "Less than a minute"
 msgstr ""
 
+msgid "Let everything move again"
+msgstr ""
+
 msgid "Let go"
 msgstr ""
 
@@ -4703,6 +4706,9 @@ msgid "Make clothes first"
 msgstr ""
 
 msgid "Make default"
+msgstr ""
+
+msgid "Make everything stand still while you build"
 msgstr ""
 
 msgid "Make it happen"

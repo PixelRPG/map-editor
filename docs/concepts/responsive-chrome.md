@@ -903,10 +903,20 @@ back at Stop, resizing the engine for a decoration. It is the one
 full-size layer the "no chrome layer over the canvas" rule allows,
 because it has nothing to click.
 
-**Somebody who builds in a run has the editing chrome, and two things of
-the run** (`builtInRun(flags, layout)`, applied by
-`SceneEditor.setBuiltInRun`): the accent frame, and a way to end the run
-for everybody (`win.stop-for-all`). That way is "Stop the game for
+**Somebody who builds in a run has the editing chrome**
+(`builtInRun(flags, layout, who)`, applied by `SceneEditor.setBuiltInRun`),
+which is what Stop brings as soon as a run was on.
+
+**Alone** (`who` is `'alone'`) there is one thing more: the pause symbol
+beside Play (`holdButton`, `win.hold-world`), which lets everything stand
+still while one builds: left of it, and on a phone, where the tools fill
+the row, above it. It is white like the armed tool as long as the world
+stands, and its tooltip says for whom. No
+frame and no ■, because nobody else plays, and the menu is whole.
+
+**While friends play on** (`'with-friends'`) there are two things of the
+run, and no pause symbol, so there are never two that look alike: the
+accent frame, and a way to end the run for everybody (`win.stop-for-all`). That way is "Stop the game for
 everyone" in the "⋯" menu, and on a wide screen also a ■ in the context
 pill (`stopForAllButton`). **A phone has no ■ there.** Its pill of a run
 has Stop, and the pill of the editor comes up in the same place when Stop
@@ -1511,6 +1521,7 @@ on the scene the load then replaces and vanishes silently.
 | On-screen joystick and buttons of a run, drawn by the engine ([`runtime-modes.md`](runtime-modes.md#on-screen-controls)); a run on phone also collapses the sheet, so nothing rests over the thumb | **landed** |
 | A run clears the editing affordances in the wide layout as well and frames the canvas in accent (`stopButton` / `restartButton` / `runBorder`, REDESIGN § 4.6 / § 9 step 4.2); `TileEditorSystem` gates its pointer handlers on `areToolsHere`, so a focus-seeking click during a run can no longer paint | **landed** |
 | The tools in a run that goes on for friends at other devices: the editing chrome with the frame of the run, "Stop the game for everyone" in the "⋯" menu and, on a wide screen only, a ■ for it (`builtInRun`, `stopForAllButton`) | **landed** |
+| The tools in a world that goes on for nobody else: the whole editing chrome, and the pause symbol beside Play (`builtInRun`, `holdButton`) | **landed** |
 | A run that begins with the tools in it, where the hero of the author walks while they paint (REDESIGN § 4.6 "Play here") | deferred, tracked in `TODO.md` |
 | The world view has no sidebar at any width: `SceneInspector` is deleted and a selection reveals `MapSelectionBar` instead, today only where the column of the maps is a drawer (REDESIGN § 5.4 / § 9 step 5.4) | **landed** |
 | Atlas connections: the overlay draws (`can_target = false`) and the canvas feeds it hover, viewport and zoom; an edge chip is the tap target that pans to an off-screen map (REDESIGN § 6.2 / § 9 step 5.6) | **landed** |

@@ -34,8 +34,9 @@ import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
 import { applyEditorViewMode, areObjectsVisible } from '../services/editor-view.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
+import { isWorldHeld } from '../services/building-alone.ts'
 import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
-import { heroOf } from '../services/heroes.ts'
+import { heroesIn, heroOf } from '../services/heroes.ts'
 import { pictureClockOf } from '../services/picture-clock.ts'
 import { placementById } from '../services/map-lookup.ts'
 import type { HeroFigure } from '../services/player-character.ts'
@@ -44,6 +45,7 @@ import { isThere } from '../services/presence.ts'
 import { isWorldAlive, setToolsHere } from '../services/runtime-mode.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import { isPutAway } from '../services/scene-life.ts'
+import { renewInRun } from '../services/thing-in-run.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import { enterStep, stepsIn } from '../services/frame-steps.ts'
 import { gearPictures } from '../game-systems/gear-picture.ts'
@@ -58,6 +60,7 @@ import {
   PointerGestureSystem,
   RouteOverlaySystem,
   SelectionHighlightSystem,
+  SignsInRunSystem,
   TileEditorSystem,
   type ZoomByWheel,
 } from '../systems/index.ts'
@@ -82,6 +85,7 @@ import type { Bits } from '../utils/in-slices.ts'
 import { holdsMap } from '../utils/holds-map.ts'
 import { RunRecord } from '../utils/run-record.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { stepHeldScene } from './held-step.ts'
 import { stepPausedScene } from './paused-step.ts'
 
 /**
@@ -321,6 +325,11 @@ export class MapScene extends Scene {
       stepPausedScene(this, engine)
       return
     }
+    // Not before whoever builds is off the map: a world that is held takes nobody off it.
+    if (isWorldHeld(this) && this.stood && heroesIn(this).length === 0) {
+      stepHeldScene(this, engine, this.ownSystems, elapsedMs)
+      return
+    }
     super.update(engine, paused ? 0 : elapsedMs)
     this.stood = this.isInitialized
     if (!paused && isWorldAlive(this)) this.countPlayTime(elapsedMs)
@@ -333,7 +342,7 @@ export class MapScene extends Scene {
 
   /** Everything is drawn in a pause, and no picture moves on. */
   public override draw(ctx: ExcaliburGraphicsContext, elapsedMs: number): void {
-    const passedMs = isRunPaused(this) ? 0 : elapsedMs
+    const passedMs = isRunPaused(this) || isWorldHeld(this) ? 0 : elapsedMs
     const clock = pictureClockOf(ctx)
     clock.ms += passedMs
     clock.isStill = this.options.reducedMotion?.() ?? false
@@ -356,6 +365,7 @@ export class MapScene extends Scene {
       new TileEditorSystem(events),
       new HoldWalkerSystem(),
       new SelectionHighlightSystem(),
+      new SignsInRunSystem(events),
       new RouteOverlaySystem(mapResource, events),
     ]
   }
@@ -567,6 +577,11 @@ export class MapScene extends Scene {
       if (id) live.set(id, entity)
     }
     for (const thing of things) {
+      // Somebody may have walked off in the world that goes on, or not be there any more.
+      if (isWorldAlive(this)) {
+        renewInRun(this, thing, thing)
+        continue
+      }
       const entity = live.get(thing.id)
       if (entity) this.removeEntity(entity)
       this.spawnPlacement(thing)

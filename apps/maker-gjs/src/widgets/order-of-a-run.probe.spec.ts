@@ -21,10 +21,8 @@ const BEGUN = [
   'state read',
   'place told',
 ]
-const ENDED = [
-  'engine plays false false',
-  'page plays false',
-  'state hidden',
+/** The same after Stop, which ends nothing, and after the end of a run. */
+const TOOLS_BACK = [
   'door: run ended',
   'door closes',
   'held messages',
@@ -33,6 +31,7 @@ const ENDED = [
   'name of the game',
   'place told',
 ]
+const ENDED = ['engine plays false false', 'page plays false', 'state hidden', ...TOOLS_BACK]
 
 export default async () => {
   await describe('the order of a run', async () => {
@@ -59,13 +58,21 @@ export default async () => {
       expect(orders?.restart.slice(0, order.length)).toStrictEqual(order)
     })
 
-    await it('ends for the door before it is said who waits, and for the friends last', async () => {
+    await it('brings the tools with Stop: for the door before it is said who waits, and for the friends last', async () => {
       const [heard, last] = [orders?.stop ?? [], 'friends caught up']
-      expect(heard.slice(0, ENDED.length)).toStrictEqual(ENDED)
+      const order = ['building true', 'page plays false', ...TOOLS_BACK]
+      expect(heard.slice(0, order.length)).toStrictEqual(order)
       expect(heard.at(-1)).toBe(last)
+      // The world goes on, and so does what is shown of it.
+      expect(heard.filter((word) => word === 'state hidden' || word.startsWith('engine'))).toStrictEqual([])
     })
 
-    await it('ends the same way when the map is left', async () => {
+    await it('goes on with Play as a run begins, but for the engine', async () => {
+      const order = [...PREPARED, 'new door dropped', 'building false', ...BEGUN]
+      expect(orders?.playOn.slice(0, order.length)).toStrictEqual(order)
+    })
+
+    await it('ends when the map is left', async () => {
       const heard = orders?.leaveMap ?? []
       const start = heard.indexOf(ENDED[0])
       expect(heard.slice(0, start)).toStrictEqual(['new door dropped', 'edits saved', 'place saved'])

@@ -837,7 +837,7 @@ export function afterStopWithFriends(layout: 'phone' | 'wide'): {
   const stop = boundsIn(stopButton, editor)
   if (!stop) throw new Error('The stop of a run has no place')
   // As the page does it when Stop is pressed with friends in.
-  editor.setBuiltInRun(true)
+  editor.setBuiltInRun('with-friends')
   editor.setPlaying(false)
   pumpUntil(() => editor._editing_handle.get_mapped() && editor._overflow_button.get_width() > 0, 'the tools in a run')
   const enders = boundTo(editor, ENDS_FOR_ALL).map((ender) => {
@@ -862,6 +862,37 @@ export function afterStopWithFriends(layout: 'phone' | 'wide'): {
   }
   window.destroy()
   return result
+}
+
+/** Where the button lies that holds the world while somebody builds alone, and which of its neighbours it covers. */
+export function whereHoldLies(layout: 'phone' | 'wide'): { width: number; covers: string[] } {
+  loadPackageStyles()
+  const editor = new SceneEditor()
+  const [width, height] = layout === 'phone' ? [editor._ladder.width_request, 640] : [1000, 700]
+  const window = new Gtk.Window({ default_width: width, default_height: height, decorated: false })
+  const actions = new Gio.SimpleActionGroup()
+  actions.add_action(new Gio.SimpleAction({ name: 'undo' }))
+  window.insert_action_group('win', actions)
+  window.set_child(editor)
+  editor.setLayout(layout)
+  populate(editor)
+  window.present()
+  // The widest Play has: with the arrow of its menu.
+  editor.fullView = true
+  editor.setBuiltInRun('alone')
+  const held = () => boundTo(editor, ['win.hold-world'])[0]
+  pumpUntil(
+    () => (held()?.get_width() ?? 0) > 0 && editor._history_bar.get_width() > 0,
+    'the button that holds the world',
+  )
+  const at = boundsIn(held(), editor)
+  const beside = { tools: editor._tools_bar, undo: editor._history_bar, play: boundTo(editor, ['win.play'])[0] }
+  const covers = Object.entries(beside).flatMap(([name, widget]) => {
+    const other = boundsIn(widget, editor)
+    return at && other?.intersection(at)[0] ? [name] : []
+  })
+  window.destroy()
+  return { width: at?.get_width() ?? 0, covers }
 }
 
 function phoneEditor(width?: number): { editor: SceneEditor; window: Gtk.Window; floorPx: number } {

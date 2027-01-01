@@ -47,6 +47,7 @@ import {
   type Engine,
   GdkSpriteSetResource,
   type GdkSpriteSheet,
+  type BuiltRun,
   type LayerDescriptor,
   planeOf,
   populatedPlanes,
@@ -778,13 +779,13 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /**
-   * Whoever is here takes the tools into a run that goes on for their friends, or puts
-   * them away and plays again. `isRunOn` is `false` when the run ended while they built:
-   * {@link setPlaying} says that itself.
+   * Whoever is here has the tools in a run that goes on, alone or with friends, or put
+   * them away (`null`) and plays again. `isRunOn` is `false` when the run ended while they
+   * built: {@link setPlaying} says that itself.
    */
-  setBuilding(isBuilding: boolean, isRunOn: boolean): void {
-    this._editor.setBuiltInRun(isBuilding)
-    if (isRunOn) this.setPlaying(!isBuilding)
+  setBuilding(who: BuiltRun | null, isRunOn: boolean): void {
+    this._editor.setBuiltInRun(who)
+    if (isRunOn) this.setPlaying(who === null)
   }
 
   /**

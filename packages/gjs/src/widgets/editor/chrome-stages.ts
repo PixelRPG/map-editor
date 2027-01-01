@@ -114,6 +114,8 @@ export interface ChromeFlags {
   runBorder: boolean
   /** The Play FAB. */
   playFab: boolean
+  /** ⏸ beside it: whoever builds alone in a run holds its world ({@link builtInRun}). */
+  holdButton: boolean
   /** "Tap where the hero arrives · Cancel" and its like — the only chrome a pick leaves (§6.2). */
   pickBanner: boolean
 }
@@ -199,7 +201,7 @@ export function effectiveStage(
  * `playing` takes the editing affordances away in BOTH layouts: Play
  * sends the tools away as the world begins (`setToolsHere`,
  * `setWorldAlive`), so `areToolsHere` is `false` while somebody plays
- * here. Whoever takes the tools into a run that goes on for friends is
+ * here. Whoever takes the tools into a run that goes on is
  * not `playing`; {@link builtInRun} is their chrome.
  *
  * `picking` is §6.2's pick mode: the target map is open and waiting for
@@ -246,20 +248,28 @@ export function chromeFlags(stage: ChromeStage, layout: ChromeLayout, playing: b
     closeButton: !playing,
     runBorder: !phone && playing,
     playFab: !phoneRun && !picking,
+    holdButton: false,
     pickBanner: picking,
   }
 }
 
+/** Who is in a run that is built in: nobody else, or friends who play on at other devices. */
+export type BuiltRun = 'alone' | 'with-friends'
+
 /**
- * The chrome of somebody who has the tools in a run that goes on for friends at other
- * devices (`isBuiltInRun`): all of `flags`, the editing chrome, and of the run what says
- * that it is on and what ends it for everybody. The Play FAB puts the tools away again.
+ * The chrome of somebody who has the tools in a run that goes on (`isBuiltInRun`): all of
+ * `flags`, the editing chrome. The Play FAB puts the tools away again.
  *
+ * Alone there is only the button that holds the world beside Play. It is gone with friends
+ * in, whom it would hold, too: for them there is one pause, in the menu of the game.
+ *
+ * With friends there is what says that the run is on, and what ends it for everybody.
  * The ■ is in the pill of a wide screen only. On a phone the pill of a run has its Stop
  * there, and the pill of the editor comes up in the same place when Stop is pressed: a
  * second tap would end the game of every friend. There the "⋯" menu ends it, and the
  * frame says that the run is on, which a phone that plays has no need of.
  */
-export function builtInRun(flags: ChromeFlags, layout: ChromeLayout): ChromeFlags {
+export function builtInRun(flags: ChromeFlags, layout: ChromeLayout, who: BuiltRun): ChromeFlags {
+  if (who === 'alone') return { ...flags, holdButton: flags.playFab }
   return { ...flags, stopForAllButton: layout !== 'phone', runBorder: true }
 }

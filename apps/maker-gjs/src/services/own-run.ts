@@ -1,7 +1,7 @@
 import type Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import { type Engine, finishTyping } from '@pixelrpg/gjs'
+import { type BuiltRun, type Engine, finishTyping } from '@pixelrpg/gjs'
 
 import { installPlaytestActions, type Playtest, type PlaytestActionsContext } from '../actions/playtest-actions.ts'
 import type { WindowToasts } from '../widgets/window-toasts.ts'
@@ -44,7 +44,7 @@ export interface OwnRunHost {
   readonly sounds: Pick<SoundMaker<Gtk.Widget>, 'stopListening'>
   /** A new one for each map. */
   engine(): RunEngine | null
-  mapView(): { setPlaying(isPlaying: boolean): void; setBuilding(isBuilding: boolean, isRunOn: boolean): void }
+  mapView(): { setPlaying(isPlaying: boolean): void; setBuilding(who: BuiltRun | null, isRunOn: boolean): void }
   view: RunEndingContext['view']
   takeUp: RunEndingContext['takeUp']
   saveEdits(): void
@@ -65,6 +65,8 @@ export class OwnRun {
   readonly building: BuildingInRun
   private readonly _ending: RunEnding
   private _actions: Playtest | null = null
+  /** Who the page shows to be in a run that is built in. */
+  private _shownWho: BuiltRun | null = null
 
   constructor(private readonly _host: OwnRunHost) {
     const { engine, friends, places, toasts } = _host
@@ -72,12 +74,15 @@ export class OwnRun {
     this.building = new BuildingInRun({
       run: this.inEngine,
       toasts,
-      show: (isBuilding) => _host.mapView().setBuilding(isBuilding, this.isOn),
-      placeChanged: () => _host.placeChanged(),
+      areFriendsIn: () => friends.door.hasFriendsIn,
+      show: (who) => {
+        this._shownWho = who
+        _host.mapView().setBuilding(who, this.isOn)
+      },
     })
     this._ending = new RunEnding({
       view: () => _host.view(),
-      playing: () => this.isOn,
+      playing: () => this._isPlayedHere,
       shownMapId: () => engine()?.currentMapId ?? null,
       selection: () => engine()?.getSelectedPlacements() ?? [],
       select: (ids) => engine()?.setSelectedPlacements(ids),
@@ -99,6 +104,18 @@ export class OwnRun {
     return this._actions?.play.get_state()?.get_boolean() ?? false
   }
 
+  /**
+   * Whether the map belongs to a run: somebody plays on it, here or from another device.
+   * Whoever builds alone in the world that goes on has the map back, and every page with it.
+   */
+  get hasTheMap(): boolean {
+    return this.isOn && this.building.who !== 'alone'
+  }
+
+  private get _isPlayedHere(): boolean {
+    return this._actions?.isPlayedHere() ?? false
+  }
+
   /** Put the actions of a run into the window's group. */
   install(group: Gio.SimpleActionGroup): Playtest {
     this._actions = installPlaytestActions(group, this._context())
@@ -110,7 +127,26 @@ export class OwnRun {
     this._host.store.on('project-changed', () => this.inEngine.forgetCompany())
   }
 
-  /** End the run, whoever is in it: the map it is on goes. */
+  /**
+   * The map page goes, and its engine with it. A run with friends ends for them. One that is
+   * played or built in alone waits: it goes on with the tools once a map is open again ({@link mapIsUp}).
+   */
+  putAway(): void {
+    if (!this.isOn || this._host.friends.door.hasFriendsIn || this.inEngine.isOver) return
+    if (!this.building.isOn) this.inEngine.setBuilding(true)
+    this.inEngine.putAway()
+  }
+
+  /** A map was opened. */
+  mapIsUp(): void {
+    if (this.isOn || !this.inEngine.takeUp()) return
+    this._actions?.goesOn()
+    this.building.show()
+    this._host.liveState.start()
+    this._host.placeChanged()
+  }
+
+  /** End the run, whoever is in it. */
   stop(): void {
     this._actions?.play.change_state(GLib.Variant.new_boolean(false))
   }
@@ -120,17 +156,21 @@ export class OwnRun {
     this._actions?.leaveRun()
   }
 
-  /** Whoever pauses wants the game's menu next, so the keyboard goes there too. */
+  /**
+   * Whoever pauses wants the game's menu next, so the keyboard goes there too. Whoever builds alone
+   * holds the world with the same key; with friends in there is nothing to hold from here.
+   */
   togglePause(): boolean {
+    if (this.building.isOn) return this._actions?.toggleHold() ?? false
     const engine = this._host.engine()
     const toggled = !!engine && (engine.excalibur?.pauseRun() || engine.excalibur?.resumeRun() || false)
     if (toggled) engine.grab_focus()
     return toggled
   }
 
-  /** The engine opened a map. `false` outside a run, where that is only the echo of what the window opened. */
+  /** The engine opened a map. `false` where that is only the echo of what the window opened. */
   mapOpened(): boolean {
-    if (!this.isOn) return false
+    if (!this.hasTheMap) return false
     this._ending.opened()
     return true
   }
@@ -138,12 +178,7 @@ export class OwnRun {
   private _context(): PlaytestActionsContext {
     const { _host: host } = this
     return {
-      saveEdits: () => {
-        host.saveEdits()
-        // The run may end on another map, and this one opens again where it is now.
-        host.places.save()
-        this._ending.begins()
-      },
+      saveEdits: () => this._save(),
       setRuntimeMode: (isPlaying, asSeveral) => {
         if (isPlaying) host.dropNewDoor()
         // The run shows what is being typed, too.
@@ -152,6 +187,8 @@ export class OwnRun {
       },
       togglePause: () => void this.togglePause(),
       setViewPlaying: (isPlaying) => {
+        // It ended while they built, or begins anew, and whoever begins it plays.
+        if (this._shownWho) this.building.show()
         host.mapView().setPlaying(isPlaying)
         if (isPlaying) this._hasBegun()
         else this._hasEnded()
@@ -159,7 +196,12 @@ export class OwnRun {
       },
       friendsAreIn: () => host.friends.door.hasFriendsIn,
       isBuilding: () => this.building.isOn,
-      setBuilding: (isBuilding) => this.building.set(isBuilding),
+      isRunOver: () => !host.friends.door.hasFriendsIn && this.inEngine.isOver,
+      changeHands: (isBuilding) => this._changeHands(isBuilding),
+      letFriendsWait: () => host.friends.door.runEnded(),
+      friendsChanged: () => this._friendsChanged(),
+      isWorldHeld: () => this.inEngine.isHeld,
+      holdWorld: (isHeld) => this.inEngine.hold(isHeld),
       playPlace: () => host.playFromStart.place(),
       reachStartMap: () => host.playFromStart.reachMap(),
       newGame: (asSeveral) => {
@@ -170,6 +212,37 @@ export class OwnRun {
         return this.inEngine.beginAnew(asSeveral)
       },
     }
+  }
+
+  private _save(): void {
+    const { _host: host } = this
+    host.saveEdits()
+    // The run may end on another map, and this one opens again where it is now.
+    host.places.save()
+    this._ending.begins()
+  }
+
+  /** Stop and Play in a world that goes on: for everybody around it the same as an end and a beginning. */
+  private _changeHands(isBuilding: boolean): void {
+    const { _host: host } = this
+    if (!isBuilding) {
+      this._save()
+      host.dropNewDoor()
+      finishTyping(host.window)
+    }
+    this.building.set(isBuilding)
+    if (isBuilding) this._toolsAreBack()
+    else this._hasBegun()
+    host.placeChanged()
+  }
+
+  /** The last friend left, or was sent to wait: whoever builds does so alone from now on. */
+  private _friendsChanged(): void {
+    if (this._shownWho !== 'with-friends' || this.building.who !== 'alone') return
+    this.building.show()
+    this._host.friends.door.runEnded()
+    this._host.friends.sayWhoWaits()
+    this.inEngine.friendsLeft()
   }
 
   private _hasBegun(): void {
@@ -185,9 +258,15 @@ export class OwnRun {
   }
 
   private _hasEnded(): void {
+    this._host.liveState.stop()
+    this._toolsAreBack()
+  }
+
+  /** After the run, or in the middle of one that goes on without the person here. */
+  private _toolsAreBack(): void {
     const { _host: host } = this
-    host.liveState.stop()
-    host.friends.door.runEnded()
+    // Nobody comes in while one builds alone, and whoever was in waits for the next Play.
+    if (this.building.who !== 'with-friends') host.friends.door.runEnded()
     host.toasts.runEnded()
     host.friends.sayWhoWaits()
     this._ending.ended()
