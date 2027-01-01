@@ -52,7 +52,8 @@ export async function keepPiece(
       { id: sheetId, name: _('Own large drawings'), columns: grid.columns },
       tiles.map(({ picture, like }, at) => ({ id: spriteIds[at], picture, like })),
     )
-    const added = first && (await store.importSpriteSet({ ...first, data: { ...first.data, pieces: [piece] } }, SHOWN))
+    const added =
+      first && (await store.comingSheets.import({ ...first, data: { ...first.data, pieces: [piece] } }, SHOWN))
     return added ? { spriteSetId: added.id, spriteIds, columns } : null
   }
   const added = tiles.flatMap(({ picture }, id) => {

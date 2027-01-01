@@ -174,7 +174,7 @@ export function deeds({ side, store }: Person, random: () => number, undoAfter: 
       const size = { spriteWidth: 16, spriteHeight: 16, columns: cells, rows: cells }
       const data = { version: '1.0.0', id: name.toLowerCase().replace(' ', '-'), name, ...size, sprites }
       // Not waited for: the other one goes on while it is read.
-      void store.importSpriteSet({ data, sourcePath: '', image: picture(random, isBig ? 256 : 32) } as never)
+      void store.comingSheets.import({ data, sourcePath: '', image: picture(random, isBig ? 256 : 32) } as never)
     },
     // Few different files, so that both bring in the same one now and then.
     addSound: () => {

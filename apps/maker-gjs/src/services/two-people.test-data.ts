@@ -106,7 +106,7 @@ export class Two {
 
   /** A sheet both have, on the map `room`. */
   async sheet(): Promise<string> {
-    const made = await this.host.store.importSpriteSet(smallSheet(`sheet-${this.made++}`, 'Sheet', this.made))
+    const made = await this.host.store.comingSheets.import(smallSheet(`sheet-${this.made++}`, 'Sheet', this.made))
     const id = made?.id ?? ''
     this.host.store.mapSheets.put('room', id)
     return id

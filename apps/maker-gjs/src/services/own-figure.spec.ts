@@ -28,9 +28,11 @@ function game() {
   const store = {
     resource: { spriteSets: new Map([['child', { data }]]) },
     pictures: { readSheet: (id: string) => (id === 'child' ? { data, image: new Uint8Array([1]) } : null) },
-    async importSpriteSet({ data }: { data: SpriteSetData }) {
-      imported.push(data)
-      return { id: 'copy', name: data.name }
+    comingSheets: {
+      import: async ({ data }: { data: SpriteSetData }) => {
+        imported.push(data)
+        return { id: 'copy', name: data.name }
+      },
     },
     findEntity: (id: string) => entities.find((one) => one.id === id),
     upsertEntity: (one: EntityDefinition) => put(entities, one),

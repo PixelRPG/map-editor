@@ -183,7 +183,7 @@ async function keptAsSheet(bench: Workbench, paper: Paper, name: string, asked: 
     : look.sprites.map((sprite) => ({ ...sprite, name, ...(isSolid ? { solid: true } : {}) }))
   const data: SpriteSetData = { version: '1.0.0', id: paper.name, name, ...look, sprites }
   const image = pngOf(textureOf(picture)) ?? cannotStore()
-  const added = await bench.store.importSpriteSet({ data, sourcePath: '', image }, { isShown: true, quiet: true })
+  const added = await bench.store.comingSheets.import({ data, sourcePath: '', image }, { isShown: true, quiet: true })
   if (!added) return cannotStore()
   return { sheet: added.id, text: `"${name}" is in the game: sheet ${added.id}. ${says}` }
 }

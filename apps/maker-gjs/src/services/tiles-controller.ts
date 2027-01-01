@@ -80,7 +80,7 @@ export class TilesController {
     // Sprite-set CRUD from the view's gallery → the store, so the
     // copy/register + collab broadcast live in a single place.
     view.connect('spriteset-imported', (_v: TilesView, result: SpriteSetImportResult) => {
-      void this.store.importSpriteSet(result)
+      void this.store.comingSheets.import(result)
     })
     view.connect('spriteset-rename-requested', (_v: TilesView, id: string, name: string) => {
       this.store.sheets.renameSpriteSet(id, name)

@@ -70,7 +70,7 @@ export class DeletedPages {
 
   private async _bringSheetBack(part: DeletedSheet): Promise<void> {
     const { resource } = this.store
-    const id = await this.store.bringSheetBack(part.sheet.id)
+    const id = await this.store.comingSheets.bringBack(part.sheet.id)
     if (id === null || this.store.resource !== resource) return
     this.host.showSheet(id)
     this._tell(deletedPartName(part, this.store), [])

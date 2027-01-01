@@ -279,6 +279,17 @@ export function writeSpriteSetDescriptor(io: ProjectStoreIo, descriptorPath: str
   }
 }
 
+/** Read `spritesets/<id>.json` of the game, or the one of a starter pack; `null` when it cannot be read. */
+export function readSpriteSetDescriptor(path: string): SpriteSetData | null {
+  try {
+    const [ok, bytes] = GLib.file_get_contents(path)
+    return ok ? (JSON.parse(new TextDecoder().decode(bytes)) as SpriteSetData) : null
+  } catch (err) {
+    console.warn('[ProjectStore] Could not read the starter pack descriptor:', err)
+    return null
+  }
+}
+
 /**
  * Delete a project sprite set's `<id>.png` + `<id>.json`. Best-effort —
  * a failed delete doesn't abort the in-memory removal (the reference is

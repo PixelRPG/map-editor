@@ -272,7 +272,7 @@ export default async () => {
         const sheet = sent.findIndex((op) => typeof op === 'object' && op.data.id === figure)
         expect(sheet >= 0 && sheet < sent.indexOf('__project/entity.upsert')).toBe(true)
         const peer = editor()
-        peer.store.applyRemoteSpriteSetAdd(sent[sheet] as SpriteSetAddPayload)
+        peer.store.comingSheets.receive(sent[sheet] as SpriteSetAddPayload)
         expect(peer.data.spriteSets.map(({ id }) => id)).toStrictEqual([figure])
 
         made.undo()
@@ -291,7 +291,7 @@ export default async () => {
       expect(notices).toStrictEqual([])
 
       const peer = editor()
-      peer.store.applyRemoteSpriteSetAdd(sent[sheet] as SpriteSetAddPayload)
+      peer.store.comingSheets.receive(sent[sheet] as SpriteSetAddPayload)
       expect(peer.data.spriteSets.map(({ id }) => id)).toStrictEqual(['plum'])
     })
 

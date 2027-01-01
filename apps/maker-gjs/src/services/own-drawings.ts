@@ -22,7 +22,7 @@ export interface DrawingPlace {
 export interface DrawingStore {
   readonly resource: { readonly spriteSets: ReadonlyMap<string, { readonly data?: SpriteSetData }> } | null
   readonly sheets: Pick<ProjectStore['sheets'], 'addPictures'>
-  importSpriteSet: ProjectStore['importSpriteSet']
+  readonly comingSheets: Pick<ProjectStore['comingSheets'], 'import'>
 }
 
 /** The sheet with the drawings of this size, `null` while there is none. */
@@ -71,7 +71,7 @@ export async function keepDrawings(
       { id: SHEET_ID, name: _('Own drawings'), columns: COLUMNS },
       drawings.map((drawing, id) => ({ id, picture: drawing.picture, like: wordsOf(drawing) })),
     )
-    const added = first && (await store.importSpriteSet(first, { isShown: true }))
+    const added = first && (await store.comingSheets.import(first, { isShown: true }))
     return added ? drawings.map((_drawing, spriteId) => ({ spriteSetId: added.id, spriteId })) : null
   }
   const added = drawings.flatMap(({ picture }, id): NewPicture[] => {

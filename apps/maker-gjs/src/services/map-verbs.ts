@@ -130,7 +130,7 @@ export class MapVerbs {
     const { project } = store
     const pack = loadTilesetPacks().find(({ pack }) => pack.id === ground?.spriteSetId)
     // `isShown`: the map shows that it worked, but a failure is said.
-    const isThere = !pack || (await store.addStarterPack(pack.pack, pack.descriptorPath, null, { isShown: true }))
+    const isThere = !pack || (await store.comingSheets.addPack(pack.pack, pack.descriptorPath, null, { isShown: true }))
     if (!isThere || store.project !== project) return
     const id = store.createMap(name, size, _('Ground'), ground)
     if (id) void lists.ready.then(() => goOn(id))

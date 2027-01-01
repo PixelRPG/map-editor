@@ -1,12 +1,15 @@
 import {
   type ColliderShape,
   CollisionPreset,
+  getSpriteGidSpan,
   keepingUnreadPieces,
   markedId,
+  nextFirstGid,
   REQUIRED_ROLES,
   isSpriteRefSolid,
   type SpriteSetData,
   type SpriteSetReference,
+  type SpriteSetResource,
   tileCollisionForPreset,
   writableCollisionPreset,
 } from '@pixelrpg/engine'
@@ -76,6 +79,22 @@ export function buildImportedSpriteSetData(data: SpriteSetData, id: string, imag
           ? data.characterAnimations
           : undefined,
   }
+}
+
+/** Numbers kept free behind a sheet whose file is missing: nobody knows how many tiles it has when it is back. */
+const UNREAD_SHEET_SPAN = 4096
+
+type SheetsRead = ReadonlyMap<string, SpriteSetResource>
+
+/** How many numbers the tiles of a sheet take; 0 as long as it is not read. */
+export function gidSpanOf(sheets: SheetsRead | undefined, id: string): number {
+  const set = sheets?.get(id)
+  return set?.data?.sprites ? getSpriteGidSpan(set) : 0
+}
+
+/** Next non-overlapping `firstGid` for a new sprite set behind `references`. */
+export function nextFreeGid(references: readonly SpriteSetReference[], sheets: SheetsRead): number {
+  return nextFirstGid(references, (id) => gidSpanOf(sheets, id) || UNREAD_SHEET_SPAN)
 }
 
 /**

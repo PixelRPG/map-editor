@@ -451,7 +451,7 @@ export default async () => {
           const store = {
             resource: { spriteSets: new Map(ids.map((id) => [id, sheet(id, 8, side)])) },
             sheets: { pictureTurn, addPictures: say },
-            importSpriteSet: ({ data }: { data: SpriteSetData }) => say(`new ${data.id}`),
+            comingSheets: { import: ({ data }: { data: SpriteSetData }) => say(`new ${data.id}`) },
           }
           await keepPiece(store as never, { tiles: Array.from({ length: columns }, () => tile), columns })
           return into
