@@ -78,6 +78,8 @@ export class PresenceSystem extends System {
   private things: Query<typeof PlacementIdComponent> | null = null
   private seenRevision = -1
   private someoneWaits = false
+  /** Kept away by what they wait for: they come, too, when an edit takes that from them. */
+  private readonly missing = new Set<string>()
 
   constructor(private readonly game: PresenceWorld) {
     super()
@@ -119,7 +121,10 @@ export class PresenceSystem extends System {
     const live = new Map(this.things?.entities.map((entity) => [entity.get(PlacementIdComponent)?.id, entity]))
     for (const [placement, definition] of conditional) {
       const body = live.get(placement.id)
-      if (isThere(placement, definition, store)) {
+      const isIn = isThere(placement, definition, store)
+      if (isIn) this.missing.delete(placement.id)
+      else this.missing.add(placement.id)
+      if (isIn) {
         if (!body) this.bring(scene, placement, definition)
       } else if (body) this.take(scene, body)
     }
@@ -133,10 +138,11 @@ export class PresenceSystem extends System {
     )
     return (mapResource.mapData?.objectPlacements ?? []).flatMap((placement) => {
       const own = placement.inline?.components ?? placement.overrides?.components ?? []
-      if (!presenceCondition(own) && !(placement.defId && inLibrary.has(placement.defId))) return []
+      const isMissing = this.missing.has(placement.id)
+      if (!isMissing && !presenceCondition(own) && !(placement.defId && inLibrary.has(placement.defId))) return []
       const definition = resolvePlacementDefinition(placement, entityLibrary)
       // The place may say "always" where the library does not.
-      return definition && presenceCondition(definition.components) ? [[placement, definition]] : []
+      return definition && (isMissing || presenceCondition(definition.components)) ? [[placement, definition]] : []
     })
   }
 

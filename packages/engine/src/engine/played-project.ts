@@ -238,6 +238,7 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
       project: () => engine.gameProjectResource,
       saveStore: () => engine.saveStore,
       turned: () => (engine as unknown as { paintClearColour(): void }).paintClearColour(),
+      renewed: (edits) => engine.together.projectChanged(edits),
     }),
     history,
     otherMaps,
@@ -257,6 +258,8 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
       project: () => engine.gameProjectResource,
       localPlayerId: () => 'local',
       now: () => clock.now,
+      drawAgain: () =>
+        (engine as unknown as { redrawPictures(of: unknown): void }).redrawPictures(engine.gameProjectResource),
       applyLedEdit: (mapId, edit) =>
         (engine as unknown as Pick<PlayTogetherHost, 'applyLedEdit'>).applyLedEdit(mapId, edit),
     }),

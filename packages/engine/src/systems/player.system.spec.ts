@@ -119,7 +119,7 @@ function makeRig(tileX: number | null, record = initialSaveRecord([]), ...walls:
   if (tileX !== null) SessionState.set(scene, new SpawnOverrideComponent(tileX, ROW))
   scene.world.add(new CollisionRegionSystem())
   scene.world.add(new SolidThingSystem(mapResource))
-  scene.world.add(new PlayerSystem(mapResource, events, HERO, HERO_SPRITES))
+  scene.world.add(new PlayerSystem(mapResource, events, () => ({ character: HERO, spriteSet: HERO_SPRITES })))
   const played: string[] = []
   const step = {
     id: 'step',

@@ -27,10 +27,10 @@ import type { GameSaveRecord } from '../components/game-save-state.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
+import type { EntryChange } from '../engine/project-of-run.ts'
 import { applyPlacementGraphic } from '../entity/placement-graphic.ts'
 import { buildPlacementEntity } from '../entity/spawn-placement.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
 import { applyEditorViewMode, areObjectsVisible } from '../services/editor-view.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
@@ -40,13 +40,14 @@ import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
 import { heroesIn, heroOf } from '../services/heroes.ts'
 import { pictureClockOf } from '../services/picture-clock.ts'
 import { placementById } from '../services/map-lookup.ts'
-import type { HeroFigure } from '../services/player-character.ts'
+import { renewLooks } from '../services/come-in.ts'
+import type { HeroFigureOf } from '../services/player-character.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { isThere } from '../services/presence.ts'
 import { isWorldAlive, setToolsHere } from '../services/runtime-mode.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import { isPutAway } from '../services/scene-life.ts'
-import { renewInRun } from '../services/thing-in-run.ts'
+import { renewInRun, takeLibraryInRun } from '../services/thing-in-run.ts'
 import { staySpent } from '../services/went-off.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import { enterStep, stepsIn } from '../services/frame-steps.ts'
@@ -67,7 +68,6 @@ import {
   type ZoomByWheel,
 } from '../systems/index.ts'
 import type {
-  CharacterDefinition,
   CreditEntry,
   EngineEventMap,
   EntityDefinition,
@@ -135,12 +135,8 @@ export interface MapSceneOptions {
   localPlayerId?: string
   /** Where this game is saved; absent = it cannot be. */
   saves?: SaveHost
-  /** The resolved player definition, when the project names one. */
-  playerCharacter?: CharacterDefinition
-  /** The player's sprite set, when it resolved. */
-  playerSpriteSet?: SpriteSetResource
-  /** The figures of the players after the first. */
-  moreFigures?: readonly (HeroFigure | null)[]
+  /** See `GameSystemRuntimeContext.heroFigure`. */
+  heroFigure?: HeroFigureOf
   /** A picture of any sheet of the project. */
   sprite?: GameSystemRuntimeContext['sprite']
   sheet?: GameSystemRuntimeContext['sheet']
@@ -451,9 +447,7 @@ export class MapScene extends Scene {
       brings: options.brings,
       isOnTheirWay: options.isOnTheirWay,
       saves: options.saves,
-      playerCharacter: options.playerCharacter,
-      playerSpriteSet: options.playerSpriteSet,
-      moreFigures: options.moreFigures,
+      heroFigure: options.heroFigure,
       sprite: options.sprite,
       sheet: options.sheet,
       hudSlots: specs.flatMap((spec) => spec.hud ?? []),
@@ -478,6 +472,14 @@ export class MapScene extends Scene {
     this.takeFlags(before.flags)
     this.rebuildChangedThings(before.library, before.registry)
     this.refreshOutfits()
+  }
+
+  /** These entries of the library were changed in a run that goes on, and the lists of it have them already. */
+  takeLibrary(changes: ReadonlyMap<string, EntryChange>): void {
+    // Whatever is not there yet will be built from the same lists.
+    if (!this.ownSystems.some((system) => system instanceof ObjectSpawnSystem && system.isDone)) return
+    takeLibraryInRun(this, changes)
+    renewLooks(this, this.systemContext(), changes)
   }
 
   /** What people on the map have on is seen while building, too, and as it looks by now. */
@@ -658,6 +660,13 @@ export class MapScene extends Scene {
       applyPlacementGraphic(entity, def, this.mapResource, this.componentRegistry, { runtime })
     }
     if (!runtime) this.refreshOutfits()
+  }
+
+  /** The pictures of the sheets are others now: whoever stands or walks here is drawn from them. */
+  refreshPictures(): void {
+    const isAlive = isWorldAlive(this)
+    this.refreshPlacementGraphicsForMode(isAlive)
+    if (isAlive) renewLooks(this, this.systemContext())
   }
 
   /** Despawn the live entity for a placement id (used by `RemoveObjectCommand`). */

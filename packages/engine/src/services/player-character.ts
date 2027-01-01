@@ -22,18 +22,19 @@ export interface HeroFigure {
   readonly spriteSet?: SpriteSetResource
 }
 
-/**
- * The player's view model for `project`, or `null` when the project
- * declares no usable player entity.
- */
-export function resolvePlayerCharacter(project: GameProjectData | null | undefined): CharacterDefinition | null {
-  return characterOf(project, project?.playerActorId)
-}
+/** The figure of a player by their number, 1 being the first. Empty for a game that names no hero. */
+export type HeroFigureOf = (number: number) => HeroFigure
 
-/** Those of the further players, the second player's first. `null` for one who looks like the first. */
-export function resolveMoreCharacters(project: GameProjectData | null | undefined): (CharacterDefinition | null)[] {
-  const ids = Array.isArray(project?.moreHeroes) ? project.moreHeroes : []
-  return ids.map((id) => characterOf(project, id))
+/**
+ * The character of the player with this number. One the project names nobody for looks like the
+ * first, and that one is `null` when the project declares no usable player entity.
+ */
+export function resolvePlayerCharacter(
+  project: GameProjectData | null | undefined,
+  number = 1,
+): CharacterDefinition | null {
+  const more = Array.isArray(project?.moreHeroes) ? project.moreHeroes : []
+  return (number > 1 ? characterOf(project, more[number - 2]) : null) ?? characterOf(project, project?.playerActorId)
 }
 
 function characterOf(project: GameProjectData | null | undefined, id: string | undefined): CharacterDefinition | null {

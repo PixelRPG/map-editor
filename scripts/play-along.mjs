@@ -141,9 +141,17 @@ const byFinger = (device, hand) => {
   }
 }
 
-/** Where every hero stands on that device, in pixels. */
-/** `mapMark` of the map on the screen: the same number wherever that map is the same. */
-const MARK = `pixelrpg.loader.markOf(pixelrpg.excalibur.currentScene.mapResource.mapData.id)`
+/** The mark of the map on the screen, and of the project of the run: the same one wherever they are the same. */
+const MARK = `Object.values(pixelrpg.together.game.marks(pixelrpg.excalibur.currentScene.mapResource.mapData.id, []).maps)[0]`
+const GAME_MARK = `pixelrpg.together.game.marks(pixelrpg.excalibur.currentScene.mapResource.mapData.id, []).game`
+/** Every cabbage is called something else from now on, as after an edit in the library. */
+const RENAME = `(() => {
+  const { entityLibrary } = pixelrpg.gameProjectResource.data
+  const at = entityLibrary.findIndex(({ id }) => id === 'cabbage')
+  entityLibrary[at] = { ...entityLibrary[at], name: 'Big cabbage' }
+  pixelrpg.projectChanged()
+  return true
+})()`
 /** Takes the first tile of the first layer off the open map, as a stroke of the eraser does. */
 const ERASE = `(() => {
   const [layer] = pixelrpg.excalibur.currentScene.mapResource.mapData.layers
@@ -162,7 +170,7 @@ const HEROES_SHOWN = `pixelrpg.excalibur.currentScene.actors.filter((actor) =>
 /**
  * The leader builds while the guest plays on: both are on one map and stand. The guest
  * walks while the leader has the tools, a stroke, a new thing and the undo of each are on
- * both screens, and the hero of the leader is back where it was.
+ * both screens, an edit of the library is in the run of both, and the hero of the leader is back where it was.
  */
 async function buildMeanwhile({ leader, guest }, asGuest, home, picture) {
   const [before, theirs] = await Promise.all([leader.evaluate(MARK), guest.evaluate(MARK)])
@@ -185,6 +193,12 @@ async function buildMeanwhile({ leader, guest }, asGuest, home, picture) {
   await picture('built')
   await leader.evaluate('pixelrpg.undo()')
   await sees(guest, 'the map without that thing', `!${isThere(thing)} && ${MARK} === ${JSON.stringify(before)}`)
+  const game = await leader.evaluate(GAME_MARK)
+  await sees(guest, 'the game of the leader', `${GAME_MARK} === ${JSON.stringify(game)}`)
+  await leader.evaluate(RENAME)
+  const changed = await leader.evaluate(GAME_MARK)
+  if (changed === game) throw new Error('The edit of the library is not in the run of the leader')
+  await sees(guest, 'the edit of the library', `${GAME_MARK} === ${JSON.stringify(changed)}`)
   await leader.evaluate('(pixelrpg.buildInRun(false), true)')
   await until(
     leader,
@@ -194,6 +208,7 @@ async function buildMeanwhile({ leader, guest }, asGuest, home, picture) {
   await sees(guest, 'the hero of the leader', `${HEROES_SHOWN} === 2`)
 }
 
+/** Where every hero stands on that device, in pixels. */
 const HEROES = `(() => {
   const heroes = {}
   for (const [id, course] of Object.entries(globalThis.courses)) heroes[id] = course.at(-1)
