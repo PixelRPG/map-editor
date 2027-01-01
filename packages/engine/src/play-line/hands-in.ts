@@ -15,8 +15,13 @@ export const HANDS_SILENCE_MS = 300
 const CATCH_UP = 0.1
 /** So far off, the two clocks have to find each other anew: one of the runs stood still. */
 const LEAP_MS = 250
-/** What is told that late is still gone, one step after the other. What is over that is left out, and the rest is gone. */
+/** So many ms of steps are still gone when they are told late, one after the other. What is over that is left out, and the rest is gone. */
 const MOST_LATE_MS = 1000
+/**
+ * No step is gone that is older, however few there are: whoever leads would see a hero go a way of long ago.
+ * Less than that costs a guest whose words come late three tiles a minute for each half second, more saves next to none.
+ */
+export const OLDEST_MS = 2500
 /**
  * A frame counts for 250 ms at most and says a word, so on a line that lives two words are never
  * further apart by the clock of the guest, however late they come. Where they are, those between them are lost.
@@ -113,21 +118,34 @@ export class HandsIn {
   }
 
   /**
-   * Where the step begins. Nobody is followed further behind than {@link MOST_LATE_MS}: on a line that
-   * lives only what is over it is left out, and what they pressed in that is done at once. After one
+   * Where the step begins. On a line that lives only what is over {@link MOST_LATE_MS} of steps, or older
+   * than {@link OLDEST_MS}, is left out, and what they pressed in that is done at once. After a line
    * that was gone they go on from where they are.
    */
   private goesOnFrom(untilMs: number): number {
     const { played } = this
-    const sinceMs = untilMs - MOST_LATE_MS
-    const isNew = played === null || (this.wasGone && played < sinceMs)
+    const isNew = played === null || (this.wasGone && played < untilMs - MOST_LATE_MS)
     this.wasGone = false
     if (isNew) return untilMs
+    const sinceMs = this.followedSince(untilMs)
     const from = this.afterStanding(played, untilMs)
     if (from >= sinceMs) return from
     this.action.comeTo(sinceMs)
     this.attack.comeTo(sinceMs)
     return sinceMs
+  }
+
+  /** From where on everything they did is still gone. Time in which they stood is no step, and costs nothing. */
+  private followedSince(untilMs: number): number {
+    const oldestMs = untilMs - OLDEST_MS
+    let leftMs = MOST_LATE_MS
+    for (let i = this.ways.length - 1, endMs = untilMs; i >= 0 && endMs > oldestMs; i--) {
+      const { atMs, strength } = this.ways[i]
+      if (strength > 0 && endMs - atMs >= leftMs) return Math.max(oldestMs, endMs - leftMs)
+      if (strength > 0) leftMs -= Math.max(0, endMs - atMs)
+      endMs = Math.min(endMs, atMs)
+    }
+    return oldestMs
   }
 
   private isLongSilent(nowMs: number): boolean {

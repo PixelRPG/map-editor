@@ -228,6 +228,43 @@ export default async () => {
       expect(gone(false)).toBe(Math.round(until - 1000 + 16 * 1.1 - before))
     })
 
+    for (const [stoodMs, walks] of [
+      [0, 'all of it'],
+      [1500, 'all of it'],
+      [2600, 'nothing'],
+    ] as const)
+      await it(`goes ${walks} of a short way that is told after they stood for ${stoodMs} ms`, async () => {
+        const into = new HandsIn()
+        const [from, to] = [1000, 1400]
+        const ways = [
+          { atMs: 0, turn: 0, strength: 0 },
+          { atMs: from, turn: 0, strength: 8 },
+          { atMs: to, turn: 0, strength: 0 },
+        ]
+        const toldBy = (atMs: number) =>
+          told(
+            atMs,
+            ways.filter((way) => way.atMs <= atMs),
+          )
+        for (let now = 0; now < from; now += 50) {
+          into.hear(toldBy(now), now)
+          into.next(50, now)
+        }
+        const comes = to + stoodMs
+        for (let atMs = from; atMs <= comes; atMs += 50) into.hear(toldBy(atMs), comes)
+        let far = 0
+        let lasts = 0
+        for (let now = comes; now < comes + 1000; now += 25) {
+          into.hear(toldBy(now + 1), now + 1)
+          const { moveX } = into.next(25, now + 2)
+          far += moveX * 25
+          if (moveX > 0) lasts += 25
+        }
+        expect(Math.round(far)).toBe(walks === 'nothing' ? 0 : to - from)
+        // No longer than they went themselves: whoever leads sees it for that long.
+        expect(lasts).toBeLessThanOrEqual(to - from)
+      })
+
     await it('finds its clock again when the run of the guest stood still', async () => {
       const into = new HandsIn()
       const way = [{ atMs: 0, turn: 0, strength: 8 }]

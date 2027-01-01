@@ -2,10 +2,16 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import type { Actor } from 'excalibur'
+import { child } from '../../../../scripts/browser/harvest-child.mjs'
+import { look, mapOf, until } from '../../../../scripts/browser/player.mjs'
 import { InputSourceComponent } from '../components/index.ts'
+import { madeUpLine } from '../play-line/made-up-line.fixture.ts'
 import type { RunLeader } from '../play-line/run-leader.ts'
 import type { InputIntent } from '../utils/player-input.ts'
+import { harvestPage } from './harvest-page.fixture.ts'
+import { pageTime } from './page-time.fixture.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
+import { SECOND } from './seated-rig.ts'
 import { GUEST, playTwo } from './two-devices-rig.ts'
 
 type Rig = Awaited<ReturnType<typeof playTwo>>
@@ -148,6 +154,46 @@ export default async () => {
       expect(there.pos.x - before).toBeLessThan(100 * SPEED)
       expect(seen.attackHeld).toBe(0)
       expect(Math.abs(hero(rig, 'guest').pos.x - there.pos.x)).toBeLessThan(1)
+    })
+
+    await it('is through the door they walked to, and not put back while they stand on it', async () => {
+      let deliver = () => {}
+      let watches = () => {}
+      const time = pageTime(() => deliver())
+      const line = madeUpLine(() => time.now(), { delayMs: 20 })
+      deliver = line.deliver
+      const leader = await harvestPage(2, { time })
+      const guest = await harvestPage(2, { time, me: SECOND, onFrame: () => watches() })
+      leader.engine.together.lead(line.host)
+      const along = guest.engine.together.playAlong(line.guest)
+      const wait = async (ms: number) => leader.page.clock?.wait(ms)
+      while (!along.isLooking || !guest.find(SECOND)) await wait(100)
+      const nothing = async () => {}
+      await (await child(leader.page, nothing)).settle()
+      // Six tiles above the door to the village, which is at 14, 22.
+      await (await child(guest.page, nothing)).walkOnto(14, 16)
+      await wait(500)
+      let back = 0
+      let last = 0
+      const since = time.now()
+      line.sleep('host')
+      await guest.page.keyDown('ArrowDown')
+      watches = () => {
+        const y = guest.engine.currentMapId === 'garden' ? (guest.find(SECOND)?.pos.y ?? last) : last
+        back = Math.max(back, last - y)
+        last = y
+      }
+      await until(guest.page, 'the door', (run) => Number(run.playerTile?.y) >= 22)
+      await guest.page.keyUp('ArrowDown')
+      const walked = time.now() - since
+      await wait(1600 - walked)
+      // They went for less than a second, and stood for the rest.
+      expect(walked).toBeLessThan(FOLLOWED_MS + 100)
+      expect(mapOf(await look(guest.page))).toBe('garden')
+      line.sleep(null)
+      await wait(2500)
+      expect(back).toBeLessThan(1)
+      expect(mapOf(await look(guest.page))).toBe('village')
     })
   })
 }
