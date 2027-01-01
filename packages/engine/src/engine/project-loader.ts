@@ -65,7 +65,6 @@ import {
   type ProjectLoadOptions,
 } from '../types/index.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
-import type { KeptRun } from './kept-run.ts'
 import { ProjectLoadInProgressError } from './project-load-in-progress.error.ts'
 import { ProjectScreenLoader } from './project-screen-loader.ts'
 import type { ZoomByWheel } from '../systems/camera-control.system.ts'
@@ -1055,17 +1054,6 @@ export class ProjectLoader {
     arrived.momentDue ||= left.momentDue
     arrived.msSinceAutosave = left.msSinceAutosave
     arrived.movedSinceAutosave ||= left.movedSinceAutosave
-  }
-
-  /** What the run on `scene` remembers, as a door would hand it on. */
-  remembered(scene: MapScene): Pick<KeptRun, 'record' | 'traces'> {
-    const record = captureSnapshot(scene, effectiveComponentRegistry(this.taken))
-    return { record: structuredClone(record), traces: this.memory.traces }
-  }
-
-  /** The next run on the open map goes on with what `run` remembers. */
-  remember({ record, traces }: Pick<KeptRun, 'record' | 'traces'>): void {
-    this.memory.begin(structuredClone(record), traces)
   }
 
   /** Hand `scene` the project as it is now. Not while a run is played: that keeps what it started with. */

@@ -19,9 +19,13 @@ export interface MapPassageContext {
   isWorldFree(): boolean
   /** The same for the open map: no run, no stroke, nothing on its way. */
   isMapFree(): boolean
-  /** An engine with `mapId` behind World, `null` when it did not come up. */
+  /** Whether this map may be opened now. `false` has said why. */
+  mayEnter(mapId: string): boolean
+  /** An engine with `mapId` behind World, `null` when it did not come up. One whose run lies there goes on to it. */
   warmUp(mapId: string): Promise<Engine | null>
   letGo(): void
+  /** Nobody zooms towards a map any more, so the one behind World need not be drawn for that. */
+  settled(): void
   /** Open the map at this spot. */
   open(mapId: string, spot: MapSpot | null): void
   /** Go back to World, which shows the map in the same place and as large. */
@@ -62,7 +66,7 @@ export class MapPassage {
       mayEnter: () => this.ctx.isWorldFree(),
       came: (at, mapId) => {
         if (at === 'reached') this._hint('in', mapId)
-        else this._enter(mapId)
+        else if (this.ctx.mayEnter(mapId)) this._enter(mapId)
       },
     }
   }
@@ -195,10 +199,12 @@ export class MapPassage {
   }
 
   private _giveUp(): void {
-    this._entering?.stopCounting?.()
+    if (!this._entering) return
+    this._entering.stopCounting?.()
     this._entering = null
     if (this._tick) this.ctx.canvas().remove_tick_callback(this._tick)
     this._tick = 0
+    this.ctx.settled()
   }
 
   private _leave(fingers: { x: number; y: number } | null): void {

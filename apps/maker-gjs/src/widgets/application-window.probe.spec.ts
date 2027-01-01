@@ -81,7 +81,7 @@ export default async () => {
     })
 
     await it('goes on with a shared session when the close was refused', async () => {
-      expect(probe.refusedClose()).toStrictEqual({ refused: 0, closed: 1 })
+      expect(await probe.refusedClose()).toStrictEqual({ refused: 0, closed: 1 })
     })
 
     await it('leads back to the place in a friend’s run, which waits when the window closes', async () => {
@@ -182,13 +182,13 @@ export default async () => {
     })
 
     await it('asks before it closes with something unsaved, and names it', async () => {
-      expect(probe.closeWithUnsaved('keep')).toStrictEqual({
+      expect(await probe.closeWithUnsaved('keep')).toStrictEqual({
         stayed: true,
         names: true,
         open: true,
         ran: ['open-object shop'],
       })
-      expect(probe.closeWithUnsaved('leave')).toStrictEqual({ stayed: true, names: true, open: false, ran: [] })
+      expect(await probe.closeWithUnsaved('leave')).toStrictEqual({ stayed: true, names: true, open: false, ran: [] })
       expect(probe.closeWithNothingUnsaved()).toBe(false)
     })
 

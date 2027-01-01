@@ -72,15 +72,21 @@ export default async () => {
       expect(orders?.playOn.slice(0, order.length)).toStrictEqual(order)
     })
 
-    await it('ends when the map is left', async () => {
+    await it('goes on without the player when they leave the map, as with Stop', async () => {
       const heard = orders?.leaveMap ?? []
-      const start = heard.indexOf(ENDED[0])
-      expect(heard.slice(0, start)).toStrictEqual(['new door dropped', 'edits saved', 'place saved'])
-      expect(heard.slice(start, start + ENDED.length)).toStrictEqual(ENDED)
+      const order = ['new door dropped', 'building true', 'page plays false', ...TOOLS_BACK, 'edits saved']
+      expect(heard.slice(0, order.length)).toStrictEqual(order)
+      expect(heard.filter((word) => word === 'state hidden' || word.startsWith('engine'))).toStrictEqual([])
     })
 
-    await it('forgets who played before the door of the old game closes', async () => {
-      expect(orders?.otherGame.slice(-2)).toStrictEqual(['company forgotten', 'door closes'])
+    await it('ends with its game, and the next game knows nobody who played', async () => {
+      const heard = orders?.otherGame ?? []
+      const start = heard.indexOf(ENDED[0])
+      // Its door is closed since the tools came back.
+      const order = ENDED.filter((word) => word !== 'door closes')
+      expect(heard.slice(start, start + order.length)).toStrictEqual(order)
+      const ofOldGame = heard.slice(start + order.length).filter((word) => /company|door/.test(word))
+      expect(ofOldGame).toStrictEqual(['company forgotten', 'door closes'])
     })
   })
 }

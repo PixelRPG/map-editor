@@ -11,7 +11,7 @@ const VERBS = ['rename-map', 'duplicate-map', 'delete-map', 'start-map'] as cons
 function setUp(ids: string[] = ['cave', 'room'], { isOpen = true } = {}) {
   const log: string[] = []
   const project = {}
-  const state = { startId: ids[0], listsReady: () => {} }
+  const state = { startId: ids[0], listsReady: () => {}, mayChange: true }
   const ready = new Promise<void>((resolve) => {
     state.listsReady = resolve
   })
@@ -42,6 +42,7 @@ function setUp(ids: string[] = ['cave', 'room'], { isOpen = true } = {}) {
     scenes,
     toasts: { showToast: (text: string) => void log.push(text) },
     lists: { ready },
+    mayChangeMaps: () => state.mayChange || void log.push('not now') === null,
     atlas: () => ({ focusScene: (id: string) => void log.push(`show ${id}`) }),
   } as unknown as MapVerbsHost)
   const group = new Gio.SimpleActionGroup()
@@ -98,6 +99,18 @@ export default async () => {
       expect(led).toStrictEqual(['new'])
       expect(log.includes('open new')).toBe(false)
       expect(verbs.takeNew('new')).toBe(false)
+    })
+
+    await it('makes, copies and deletes no map while the maps are played', async () => {
+      const { verbs, group, log, state } = setUp()
+      state.mayChange = false
+      verbs.picked('room')
+      for (const name of ['new-map', 'duplicate-map', 'delete-map']) group.activate_action(name, null)
+      group.activate_action('new-map-with', new GLib.Variant('(ssi)', ['Hut', 'forest', 0]))
+      expect(log).toStrictEqual(['not now', 'not now', 'not now', 'not now'])
+      // Nobody plays the map a game starts on by changing it.
+      group.activate_action('start-map', null)
+      expect(state.startId).toBe('room')
     })
 
     await it('asks for a game before it makes a map', async () => {

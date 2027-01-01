@@ -35,6 +35,8 @@ export interface PlaytestActionsContext {
   showBeginning(isShown: boolean): void
   /** Where `win.play` begins a run now; `null` where there is nothing to play. */
   playPlace(): PlayPlace | null
+  /** Show the map of the run again that lies below another page; `null` when the map is in front. */
+  backToRun(): Promise<boolean> | null
   /**
    * Make sure there is a map a new game can begin on, opening the start map
    * from the other pages. `false` when no game is to begin.
@@ -62,8 +64,6 @@ export interface Playtest {
   leaveRun(): void
   /** Who is in the run changed: one that is built in is the builder's alone when the last friend left. */
   friendsChanged(): void
-  /** A run that waited for this map goes on, with the tools. */
-  goesOn(): void
   /** Hold the world one builds alone in, or let it go on. `false` where there is none to hold. */
   toggleHold(): boolean
 }
@@ -78,7 +78,8 @@ export interface Playtest {
  * Its state says that a run is on, not that somebody plays here. Stop ends nothing:
  * the person here gets the tools, the world goes on with whoever is in it from other
  * devices (`changeHands`), and Play puts the tools away again. Only a game that
- * has come to its end is over with Stop. `win.play-from-start` is the way to a new world.
+ * has come to its end is over with Stop. From another page Play leads back into the world that goes on, and
+ * `win.play-from-start` is the way to a new one.
  *
  * `win.stop-for-all` sends the friends to wait for the next Play, and the builder goes on alone.
  */
@@ -109,10 +110,17 @@ export function installPlaytestActions(group: Gio.SimpleActionGroup, ctx: Playte
     sync()
   }
   const stop = () => play.change_state(GLib.Variant.new_boolean(false))
+  const fromStart = () => group.activate_action('play-from-start', null)
+  /** Put the tools away, on any page: the world goes on, so Play leads back into it. */
+  const playOn = () => {
+    const way = ctx.backToRun()
+    if (way === null) build(false)
+    else void way.then((isThere) => (isThere ? isBuilding() && build(false) : fromStart()))
+  }
   play.connect('activate', () => {
-    if (!running() && ctx.playPlace() === 'from-start') group.activate_action('play-from-start', null)
+    if (!running() && ctx.playPlace() === 'from-start') fromStart()
     else if (!running()) play.change_state(GLib.Variant.new_boolean(true))
-    else if (isBuilding()) build(false)
+    else if (isBuilding()) playOn()
     else if (ctx.isRunOver()) stop()
     else build(true)
   })
@@ -192,10 +200,6 @@ export function installPlaytestActions(group: Gio.SimpleActionGroup, ctx: Playte
     friendsChanged: () => {
       if (!isBuilding()) return
       ctx.friendsChanged()
-      sync()
-    },
-    goesOn: () => {
-      play.set_state(GLib.Variant.new_boolean(true))
       sync()
     },
     toggleHold: () => {

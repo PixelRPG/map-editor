@@ -24,10 +24,10 @@ import {
   type PointerTileEvent,
   type PointerWorldEvent,
 } from './engine/pointer-observers.ts'
+import { OtherMaps } from './engine/other-maps.ts'
 import { PlayTogether } from './engine/play-together.ts'
 import { type MapLoadOptions, ProjectLoader } from './engine/project-loader.ts'
 import { synthesizePointerMoveAtTile } from './engine/pointer-synthesis.ts'
-import type { KeptRun } from './engine/kept-run.ts'
 import { RunControl, type RunStart } from './engine/run-control.ts'
 import { type RuntimeSnapshot, runtimeSnapshot } from './engine/runtime-snapshot.ts'
 import { announceSkinChange, skinKey } from './engine/skin-change.ts'
@@ -38,6 +38,8 @@ import { ViewModeController } from './engine/view-mode.controller.ts'
 import type { GameProjectResource, MissingPicture } from './resource/GameProjectResource.ts'
 import type { TerrainAddress } from './resource/terrain.ts'
 import type { TileStamp } from './resource/tile-stamp.ts'
+import { mayEditNow } from './play-line/edit-in-run.ts'
+import type { MapResource } from './resource/MapResource.ts'
 import { MapScene } from './scenes/map.scene.ts'
 import { AssistantPresenceController } from './services/assistant-presence.ts'
 import { ASSISTANT_PEER_ID } from './sync/awareness.ts'
@@ -70,7 +72,6 @@ import { refreshWallOverlayFor } from './services/wall-overlay.ts'
 import type { ViewportInset } from './services/viewport-inset.ts'
 import { type TileContent, whatLiesAt } from './services/what-lies-there.ts'
 import { followUiSkin } from './services/scene-skin.ts'
-import { livingMaps } from './services/scene-life.ts'
 import {
   holdsTouchControl,
   isOnTouchControl,
@@ -128,7 +129,6 @@ import {
 // re-exported so existing `@pixelrpg/engine` import sites keep working.
 export { DEFAULT_ASSISTANT_INFO } from './services/assistant-presence.ts'
 export type { MapLoadOptions } from './engine/project-loader.ts'
-export type { KeptRun } from './engine/kept-run.ts'
 export type { RunStart } from './engine/run-control.ts'
 export { BUILDING_KIND, CANNOT_KIND, SENT_AWAY_KIND } from './play-line/messages.ts'
 export type { LookOnProblem, Onlooker } from './play-line/onlooker.ts'
@@ -174,6 +174,7 @@ export class Engine {
   private readonly session: EditorSession
   private readonly viewMode: ViewModeController
   private readonly history: CommandHistory
+  private readonly otherMaps: OtherMaps
   private readonly layers: LayerOperations
   private readonly zones: ZoneOperations
   private readonly edits: EditOperations
@@ -270,7 +271,7 @@ export class Engine {
     // `this` to reach the engine.
     const self = this
 
-    this.camera = new EditorCamera(this.excalibur, activeScene, () => this.isWorldAlive())
+    this.camera = new EditorCamera(this.excalibur, activeScene, () => this.isPlayedHere())
 
     // The assistant-presence subsystem reads the active scene + camera from
     // the engine and builds its cursor renderer bound to this engine.
@@ -314,12 +315,20 @@ export class Engine {
     })
     this.session = new EditorSession(activeScene, this.events)
     this.viewMode = new ViewModeController(this.excalibur, activeScene, this.events)
+    this.otherMaps = new OtherMaps({
+      excalibur: this.excalibur,
+      map: (mapId) => this.gameProjectResource?.getMapResource(mapId),
+      currentMapId: () => this.currentMapId,
+      isChanging: () => this.loader.isChanging,
+      built: (mapId, command, direction) => this.together.builtOn(mapId, command, direction),
+    })
     this.history = new CommandHistory(activeScene, this.events, {
       currentMapId: () => this.currentMapId,
       closedMap: (mapId) => {
         this.releaseMap(mapId)
         return this.gameProjectResource?.getMapForData(mapId) ?? null
       },
+      on: (map, work) => this.otherMaps.on(map, work),
     })
     this.layers = new LayerOperations(activeScene, (command, origin) => this.executeCommand(command, origin))
     this.zones = new ZoneOperations(activeScene, (command, origin) => this.executeCommand(command, origin))
@@ -409,10 +418,23 @@ export class Engine {
    * would paint past the data.
    */
   releaseMap(mapId: string): void {
-    const map = this.gameProjectResource?.getMapResource(mapId)
-    const isAlive = livingMaps(this.excalibur).some((one) => one instanceof MapScene && one.mapResource === map)
-    if (mapId === this.currentMapId || isAlive || this.loader.isChanging) map?.syncShadowToMapData()
-    else map?.releaseTileMaps()
+    this.otherMaps.release(mapId)
+  }
+
+  /**
+   * Do an edit to a map that is not on the screen, one's own or a friend's who builds along. Whoever
+   * plays along is told of it. `own` as in {@link CommandHistory.applyRemote}.
+   */
+  editOtherMap(map: MapResource, mapId: string, edit: DecodedOperation, own: readonly OwnEdit[] = []): void {
+    this.otherMaps.edit(map, mapId, edit, own)
+  }
+
+  /** Whether `command` may be done now, on whichever map. Said to the host when it has to wait, as by {@link executeCommand}. */
+  mayEdit(command: Command): boolean {
+    const scene = this.activeMapScene()
+    if (!scene || mayEditNow(scene, command)) return true
+    this.events.emit(EngineEvent.EDIT_WAITS, { kind: command.kind })
+    return false
   }
 
   async start(): Promise<void> {
@@ -1210,16 +1232,6 @@ export class Engine {
   isWorldHeld(): boolean {
     const scene = this.activeMapScene()
     return scene !== null && isWorldHeld(scene)
-  }
-
-  /** What another engine needs to go on with the run that is on, see {@link RunControl.keep}. */
-  keepRun(): KeptRun | null {
-    return this.run.keep()
-  }
-
-  /** Go on with a run another engine kept, with the tools, see {@link RunControl.goOn}. */
-  goOnWith(run: KeptRun): boolean {
-    return this.run.goOn(run)
   }
 
   /**

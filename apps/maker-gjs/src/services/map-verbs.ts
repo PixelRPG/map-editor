@@ -25,6 +25,8 @@ export interface MapVerbsHost {
   readonly lists: Pick<MapLists, 'ready'>
   atlas(): Pick<AtlasView, 'focusScene' | 'showReturned'>
   isFullView(): boolean
+  /** Whether maps may come, go or be copied now. `false` has said why. */
+  mayChangeMaps(): boolean
   /** The names of who has this map open. */
   visitors(mapId: string): string[]
   reportDeleted(name: string, offer: UndoOffer): void
@@ -92,6 +94,7 @@ export class MapVerbs {
 
   /** `goOn`: what a door does with the map it asked for, instead of opening it. */
   async presentNew(goOn?: (mapId: string) => void): Promise<void> {
+    if (!this._host.mayChangeMaps()) return
     const { store, scenes, window } = this._host
     const refs = store.data?.spriteSets ?? []
     const found = await Promise.all(refs.map((ref) => this._tilesetChoice(ref.id)))
@@ -137,6 +140,7 @@ export class MapVerbs {
   }
 
   private async _createWith(name: string, spriteSetId: string, floorSpriteId: number): Promise<void> {
+    if (!this._host.mayChangeMaps()) return
     const isInGame = this._host.store.data?.spriteSets.some(({ id }) => id === spriteSetId)
     const set = isInGame
       ? await this._tilesetChoice(spriteSetId)
@@ -169,7 +173,7 @@ export class MapVerbs {
   /** The copy is not opened, that would lose the place on the World page: its card is shown there. */
   private _presentCopy(): void {
     const { selected } = this
-    if (!selected) return
+    if (!selected || !this._host.mayChangeMaps()) return
     const { store, lists, window } = this._host
     const current = store.suggestDuplicateName(selected.id, _('Copy of %s'))
     void promptRename(window, { heading: _('Copy map'), current, confirmLabel: _('Copy') }).then((name) => {
@@ -185,7 +189,7 @@ export class MapVerbs {
   /** The question names the maps with doors that break, and who is on the map. */
   private _confirmDelete(): void {
     const { selected } = this
-    if (!selected) return
+    if (!selected || !this._host.mayChangeMaps()) return
     const { store, window, visitors, reportDeleted } = this._host
     const { id, name } = selected
     confirmMapDelete(window, { name, doorsOn: store.mapsLeadingTo(id), visitors: visitors(id) }, () => {

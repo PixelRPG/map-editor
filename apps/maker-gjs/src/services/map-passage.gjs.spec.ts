@@ -7,9 +7,10 @@ import { MapPassage } from './map-passage.ts'
 const SPOT: MapSpot = { x: 100, y: 80, zoom: 3, at: { x: 640, y: 400 } }
 
 /** World with a garden, and an engine behind it that draws when it is told to. */
-function rig({ comesUp = true } = {}) {
+function rig({ comesUp = true, isRefused = false } = {}) {
   const said: string[] = []
   const looked: MapSpot[] = []
+  const settled: true[] = []
   let tick: (() => boolean) | null = null
   let onFrame: () => void = () => {}
   let wayOut: MapWayOut | null = null
@@ -53,11 +54,16 @@ function rig({ comesUp = true } = {}) {
     engine: () => open,
     isWorldFree: () => true,
     isMapFree: () => true,
+    mayEnter: (mapId) => {
+      if (isRefused) said.push(`not ${mapId}`)
+      return !isRefused
+    },
     warmUp: async (mapId) => {
       said.push(`warm ${mapId}`)
       return comesUp ? (map as unknown as Engine) : null
     },
     letGo: () => void said.push('let go'),
+    settled: () => void settled.push(true),
     open: (mapId, spot) => void said.push(`open ${mapId} ${spot?.zoom}`),
     leave: (spot) => void said.push(`leave ${spot?.zoom}`),
     hint: (which) => void said.push(`hint ${which}`),
@@ -77,6 +83,7 @@ function rig({ comesUp = true } = {}) {
     map,
     said,
     looked,
+    settled,
     frame,
     opened,
     enter: () => canvas.wayIn?.came('through', 'garden'),
@@ -137,9 +144,17 @@ export default async () => {
         goAway(all)
         all.map.isDrawn = true
         for (let turn = 0; turn < 4; turn += 1) await all.frame()
-        expect([all.opened(), all.passage.isEntering]).toStrictEqual([[], false])
+        // World says that nobody needs the map behind it any more.
+        expect([all.opened(), all.passage.isEntering, all.settled]).toStrictEqual([[], false, [true]])
         all.passage.stop()
       }
+    })
+
+    await it('does not begin to enter a map that may not be opened now', async () => {
+      const { passage, said, frame, enter } = rig({ isRefused: true })
+      enter()
+      await frame()
+      expect([said, passage.isEntering]).toStrictEqual([['not garden'], false])
     })
 
     await it('brings another engine up for a project that changed meanwhile', async () => {
