@@ -17,6 +17,7 @@ import groundSuite from './ground.spec.js'
 import lettersSuite from './letters.spec.js'
 import materialSuite from './material.spec.js'
 import montageSuite from './montage.spec.js'
+import movedBySuite from './moved-by.spec.js'
 import ownStepsSuite from './own-steps.spec.js'
 import packedChangeSuite from './packed-change.spec.js'
 import partInHandSuite from './part-in-hand.spec.js'
@@ -50,6 +51,7 @@ run({
   lettersSuite,
   materialSuite,
   montageSuite,
+  movedBySuite,
   ownStepsSuite,
   packedChangeSuite,
   partInHandSuite,

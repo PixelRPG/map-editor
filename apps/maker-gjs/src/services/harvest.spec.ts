@@ -112,6 +112,33 @@ export default async () => {
       expect(others.includes('people-child')).toBe(false)
     })
 
+    await it('lets a few things move and the rest stand, with every step on the same sheet', async () => {
+      const moving = project.spriteSets.flatMap(({ path }) => {
+        const { sprites } = read<SpriteSetData>(path)
+        const ids = new Set(sprites.map(({ id }) => id))
+        return sprites
+          .filter(({ moves }) => moves)
+          .map(({ name, moves }) => ({
+            name,
+            isWhole: moves?.frames.every(({ spriteId }) => ids.has(spriteId)),
+          }))
+      })
+      expect(moving.filter(({ isWhole }) => !isWhole)).toStrictEqual([])
+      expect([...new Set(moving.map(({ name }) => name))].sort()).toStrictEqual([
+        ...[
+          'Candle',
+          'Candlestick',
+          'Coins in the water',
+          'Falling water',
+          'Fast stream',
+          'Fire in the oven',
+          'Fireflies',
+        ],
+        ...['Flower tub', 'Flower tub with a guest', 'Fountain', 'Glitter', 'Night flowers', 'Oven', 'Pond', 'Reeds'],
+        ...['Shiny nail', 'Sunflower', 'Tuft of grass', 'Waterfall', 'Well'],
+      ])
+    })
+
     await it('says of all its pictures where they come from in one row, in both languages', async () => {
       const [row, ...more] = (project.credits ?? []).filter(({ role }) => role === 'art')
       expect(more).toStrictEqual([])

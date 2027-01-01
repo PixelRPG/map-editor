@@ -3918,8 +3918,7 @@
           {
             "type": "visual",
             "spriteSetId": "glasshouse",
-            "spriteId": 301,
-            "animationId": "nail-glints"
+            "spriteId": 301
           },
           {
             "type": "item",

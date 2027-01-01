@@ -764,6 +764,14 @@ One round says nothing about a few per cent; the images per frame and the times 
 over nothing but water is the worst there is: 15 ms, about six times a second. A run is nearer and sees a fraction
 of it, so one texture for each step of a chunk is not worth its memory yet.
 
+The forest of `games/harvest`, its largest map (40×30), before and after its water, reeds, flowers and fireflies moved;
+the same build, load 17 to 28, two rounds before and one after:
+
+| | before | after |
+|---|---|---|
+| the editor at rest, all of it in the window: frames a second / images per frame / draw ms / share of a core | 4 / 154 / 3.4–5.8 / 11–17 % | 8 / 355 / 4.3 / 12 % |
+| a test run: images per frame / draw ms / p50 ms | 11 / 1.8–2.5 / 16.7–17.6 | 52 / 1.4 / 16.7 |
+
 ---
 
 ## 7. Questions for the owner

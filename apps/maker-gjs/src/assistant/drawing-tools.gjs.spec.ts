@@ -475,25 +475,27 @@ export default async () => {
         await fir('post', '16x32')
         await fir('hedge', '128x32')
         const before = (await bench.sheet('garden'))?.data
-        const [columns, rows] = [before?.columns ?? 0, before?.rows ?? 0]
+        const columns = before?.columns ?? 0
+        const free = Math.max(...(before?.sprites ?? []).map(({ id }) => id)) + 1
+        const [col, row] = [free % columns, Math.floor(free / columns)]
+        // So both have room beside what is there.
+        expect(col <= columns - 3).toBe(true)
         const keep = (paper: string, name: string, sheet = 'garden') =>
           callTool(bench, 'keep_picture', { paper, name, sheet, solid: true })
-        expect((await keep('fir', 'Fir tree')).text).toContain(
-          `"Fir tree" is in the game, as garden#${rows * columns}. One`,
-        )
-        expect((await keep('post', 'Post')).text).toContain(`as garden#${rows * columns + 2}. One`)
+        expect((await keep('fir', 'Fir tree')).text).toContain(`"Fir tree" is in the game, as garden#${free}. One`)
+        expect((await keep('post', 'Post')).text).toContain(`as garden#${free + 2}. One`)
         const wide = await keep('hedge', 'Hedge', 'child-apron')
         expect(wide.isRefused).toBe(true)
         expect(wide.text).toContain('is "child-apron" with 3 tiles in a row, and this picture has 8')
 
         const after = (await (await benchAt(folder)).sheet('garden'))?.data
-        expect([after?.columns, after?.rows]).toStrictEqual([columns, rows + 3])
+        expect([after?.columns, after?.rows]).toStrictEqual([columns, row + 3])
         expect(after?.sprites.slice(0, before?.sprites.length)).toStrictEqual(before?.sprites)
-        expect(after?.pieces?.filter(({ row }) => row >= rows)).toStrictEqual([
-          { col: 0, row: rows, columns: 2, rows: 3, above: 1 },
-          { col: 2, row: rows, columns: 1, rows: 2, above: 1 },
+        expect(after?.pieces?.slice(before?.pieces?.length)).toStrictEqual([
+          { col, row, columns: 2, rows: 3, above: 1 },
+          { col: col + 2, row, columns: 1, rows: 2, above: 1 },
         ])
-        const post = after?.sprites.filter(({ name }) => name === 'Post').map(({ row, solid }) => [row - rows, solid])
+        const post = after?.sprites.filter(({ name }) => name === 'Post').map(({ row: at, solid }) => [at - row, solid])
         expect(post).toStrictEqual([
           [0, undefined],
           [1, true],
