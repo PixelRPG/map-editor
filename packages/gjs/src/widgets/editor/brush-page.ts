@@ -6,6 +6,7 @@ import Pango from '@girs/pango-1.0'
 import { type BrushStops, LAYER_PLANES, type LayerPlane, type TileCollisionRef } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
+import type { GdkSprite } from '../../sprite/objects/GdkSprite.ts'
 import { discardToggles } from '../../utils/discard.ts'
 import { findAmong } from '../../utils/find-words.ts'
 import { forInput, onInputChanged } from '../../utils/input-kind.ts'
@@ -69,6 +70,10 @@ export interface TilesetChipDescriptor {
   sheet?: Gdk.Texture | null
   /** What its tiles are called, for the search. */
   pictures?: PictureSetData
+  /** All of its tiles in their order: those that move by themselves do so on the page. */
+  sprites?: readonly GdkSprite[]
+  /** Where they are on it. */
+  grid?: SheetGrid
   /** The picture of one of its tiles. */
   tile?: (cell: number) => Gdk.Paintable | null
   /** What its ground brushes are called, for the search. */
@@ -923,7 +928,9 @@ export class BrushPage extends Adw.Bin {
     } finally {
       this._tilesetEcho = false
     }
-    this._sheet.setPieces(this._openTileset?.pictures?.pieces ?? [])
+    const open = this._openTileset
+    this._sheet.setPieces(open?.pictures?.pieces ?? [])
+    if (open?.sheet && open.grid && open.sprites) this._sheet.setPictures(open.sheet, open.grid, open.sprites)
   }
 
   /**

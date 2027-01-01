@@ -7,9 +7,11 @@ import { gettext as _ } from 'gettext'
 
 import { type HatchSegment, type TileCollisionRef, wallHatchSegments } from '@pixelrpg/engine'
 
+import type { GdkSprite } from '../../sprite/objects/GdkSprite.ts'
 import { isMenuKey } from '../../utils/row-keys.ts'
 import { scrollRectAlong } from '../../utils/scroll-into-view.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
+import { MovingTiles } from './moving-tiles.ts'
 import type { SheetZoom } from './sheet-zoom.ts'
 import {
   firstIndexOfSpan,
@@ -103,6 +105,7 @@ export class TileSheet extends Gtk.Widget {
   /** Tile index → what that tile blocks, for the "Show walls" hatch. */
   private _collision: ReadonlyMap<number, TileCollisionRef> | null = null
   private _showWalls = false
+  private _moving: MovingTiles | null = null
   /** The pictures that are more than one tile large. */
   private _pieces: readonly SheetSpan[] = []
   private _takes: SheetTakes = 'block'
@@ -183,6 +186,7 @@ export class TileSheet extends Gtk.Widget {
 
   vfunc_map(): void {
     super.vfunc_map()
+    this._moveOrStand()
     const drag = this._ensureDragGesture()
     this._signals.connect(drag, 'drag-begin', (g: Gtk.GestureDrag, x: number, y: number) => this._onDragBegin(g, x, y))
     this._signals.connect(drag, 'drag-update', (_g: Gtk.GestureDrag, dx: number, dy: number) =>
@@ -229,6 +233,7 @@ export class TileSheet extends Gtk.Widget {
 
   vfunc_unmap(): void {
     this._signals.disconnectAll()
+    this._moving?.end()
     this._forgetMarked()
     this._clearDrag()
     super.vfunc_unmap()
@@ -284,6 +289,7 @@ export class TileSheet extends Gtk.Widget {
     if (this._showWalls === value) return
     this._showWalls = value
     this.notify('show-walls')
+    this._moveOrStand()
     this.queue_draw()
   }
 
@@ -305,6 +311,8 @@ export class TileSheet extends Gtk.Widget {
    * the sheet — the host swaps in its own "no tiles yet" state.
    */
   setSheet(texture: Gdk.Texture | null, grid: SheetGrid | null): void {
+    this._moving?.end()
+    this._moving = null
     this._texture = texture
     this._grid = grid
     this._scale = grid ? (this.zoom?.scaleFor(grid) ?? sheetScale(grid.tileWidth, grid.tileHeight)) : 1
@@ -319,6 +327,32 @@ export class TileSheet extends Gtk.Widget {
     this._clearDrag()
     this.queue_resize()
     this.queue_draw()
+  }
+
+  /**
+   * The sheet that is shown as it is now: somebody drew on it, or let a picture on it move. What is picked and marked
+   * stays. Of `sprites`, one for each tile in their order, those that move do so here as well.
+   */
+  setPictures(texture: Gdk.Texture, grid: SheetGrid, sprites: readonly GdkSprite[]): void {
+    this._moving?.end()
+    this._texture = texture
+    // It may have got a row more.
+    this._grid = grid
+    this.queue_resize()
+    const rectOf = (index: number) =>
+      this._grid ? spanRect(this._grid, this._scale, spanOfIndex(this._grid, index)) : null
+    this._moving = new MovingTiles(this, texture, sprites, rectOf)
+    this._moveOrStand()
+    this.queue_draw()
+  }
+
+  /**
+   * Under a search or the walls the pictures stand still: whoever searches looks at what is pale, and the walls would
+   * be painted anew with each step, which takes more of the computer than all the pictures do.
+   */
+  private _moveOrStand(): void {
+    if (this.get_mapped() && !this._found && !this._showWalls) this._moving?.begin()
+    else this._moving?.end()
   }
 
   /**
@@ -338,6 +372,7 @@ export class TileSheet extends Gtk.Widget {
   /** Draw everything pale but these tiles; `null` draws all of the sheet as it is. */
   setFound(found: ReadonlySet<number> | null): void {
     this._found = found
+    this._moveOrStand()
     this.queue_draw()
   }
 
@@ -430,7 +465,8 @@ export class TileSheet extends Gtk.Widget {
     const [width, height] = sheetSize(grid, this._scale)
     const dest = new Graphene.Rect()
     dest.init(0, 0, width, height)
-    snapshot.append_scaled_texture(texture, this._filter, dest)
+    if (!this._moving?.snapshot(snapshot, dest, this._filter))
+      snapshot.append_scaled_texture(texture, this._filter, dest)
 
     this._snapshotFound(snapshot, grid, texture, dest)
 

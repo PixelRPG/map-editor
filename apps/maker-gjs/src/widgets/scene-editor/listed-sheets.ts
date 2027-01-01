@@ -1,5 +1,5 @@
 import type { SpriteSetReference } from '@pixelrpg/engine'
-import { GdkSpriteSetResource, terrainLabel, type TilesetChipDescriptor } from '@pixelrpg/gjs'
+import { GdkSpriteSetResource, sheetGridOf, terrainLabel, type TilesetChipDescriptor } from '@pixelrpg/gjs'
 
 import { spriteSetLabel } from '../../services/figures.ts'
 import type { LoadedProject } from '../../services/project-loader.ts'
@@ -18,11 +18,14 @@ export async function listedSheets(
     const set = engineSet && (await GdkSpriteSetResource.fromEngineResource(engineSet).catch(() => null))
     if (!set) continue
     sheets.push({ id, set })
+    const sheet = set.imageTexture?.texture ?? null
     chips.push({
       id,
       name: spriteSetLabel(id, engineSet.data),
-      sheet: set.imageTexture?.texture ?? null,
+      sheet,
+      grid: sheet ? sheetGridOf(set.data, sheet.get_width(), sheet.get_height()) : undefined,
       pictures: searchedPictures(set),
+      sprites: set.spriteSheet?.sprites,
       tile: (cell) => set.spriteSheet?.sprites[cell]?.createPaintable() ?? null,
       grounds: set.data.terrains?.map((terrain) => ({
         id: terrain.id,

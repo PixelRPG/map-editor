@@ -1,5 +1,6 @@
 import Gtk from '@girs/gtk-4.0'
 import type { SpriteRef } from '@pixelrpg/engine'
+import { letMove } from '../../sprite/moving/let-move.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 
 export const ITEM_PICTURE_PX = 24
@@ -42,6 +43,7 @@ export function itemPictureImage(
   pictureSheet: ComponentRefOptions['pictureSheet'],
 ): Gtk.Image {
   const image = new Gtk.Image({ pixelSize: ITEM_PICTURE_PX, valign: Gtk.Align.CENTER })
+  letMove(image)
   void drawItemPicture(image, picture, pictureSheet)
   return image
 }

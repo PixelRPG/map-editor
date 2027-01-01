@@ -1003,7 +1003,8 @@ export class TilesView extends Adw.Bin {
       return sprite ? wordOfTile(sprite) : null
     }
     const grid = sheetGridOf(data, texture.get_width(), texture.get_height())
-    return { texture, grid, collision: this._collisionFor(active.id), describe }
+    const sprites = active.gdk?.spriteSheet?.sprites ?? []
+    return { texture, grid, sprites, collision: this._collisionFor(active.id), describe }
   }
 
   /**

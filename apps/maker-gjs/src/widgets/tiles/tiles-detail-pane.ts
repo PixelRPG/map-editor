@@ -11,6 +11,7 @@ import {
 } from '@pixelrpg/engine'
 import {
   CharacterPreview,
+  type GdkSprite,
   type GdkSpriteSetResource,
   PieceEditor,
   reparentWidget,
@@ -57,6 +58,8 @@ export interface AppearanceGlance {
 export interface ShownTiles {
   readonly texture: Gdk.Texture
   readonly grid: SheetGrid
+  /** One for each tile, in their order. */
+  readonly sprites: readonly GdkSprite[]
   /** Comes with the picture, so that the walls are never those of the sheet before. */
   readonly collision: TileCollisionMap | null
   /** What a tile is called, for a screen reader. */
@@ -393,7 +396,10 @@ export class TilesDetailPane extends Adw.Bin {
 
   /** Show a sheet in one, as it was drawn. The same one again keeps its place and what is chosen on it. */
   showTiles(tiles: ShownTiles): void {
-    if (!isSameSheet(this._tiles, tiles)) this._sheet.setSheet(tiles.texture, tiles.grid)
+    if (!isSameSheet(this._tiles, tiles)) {
+      this._sheet.setSheet(tiles.texture, tiles.grid)
+      this._sheet.setPictures(tiles.texture, tiles.grid, tiles.sprites)
+    }
     this._tiles = tiles
     this._sheet.setWords(tiles.describe)
     this._sheet.setCollision(tiles.collision)

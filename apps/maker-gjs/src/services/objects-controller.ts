@@ -130,11 +130,11 @@ export class ObjectsController {
     store.on('languages-changed', () => this.refresh())
     store.on('items-changed', () => this.refresh())
     store.on('game-systems-changed', () => this.refresh())
-    store.on(
-      'picture-changed',
-      whenCalm(() => this.refresh(true)),
-    )
+    const picturesChanged = whenCalm(() => this.refresh(true))
+    store.on('picture-changed', picturesChanged)
     store.on('sprite-sets-changed', () => {
+      // The picture of a thing may move now, or stand still.
+      picturesChanged()
       if (!store.data) return
       this.view.setTemplates(this._templates(store.data))
     })

@@ -4,6 +4,7 @@ import Graphene from '@girs/graphene-1.0'
 import Gsk from '@girs/gsk-4.0'
 import type Gtk from '@girs/gtk-4.0'
 
+import type { GdkSprite } from './GdkSprite.ts'
 import { isLargeCell, naturalSize } from './natural-size.ts'
 
 /**
@@ -38,6 +39,8 @@ export interface GdkSpritePaintableOptions {
   keepAspectRatio?: boolean
   /** Draw the sprite turned round, left to right. */
   mirrored?: boolean
+  /** What it was made of. */
+  sprite?: GdkSprite
 }
 
 export class GdkSpritePaintable extends GObject.Object implements Gdk.Paintable.Interface {
@@ -48,6 +51,8 @@ export class GdkSpritePaintable extends GObject.Object implements Gdk.Paintable.
   private _height: number
   private _keepAspectRatio: boolean
   private _mirrored: boolean
+  /** The sprite it was made of, which says how it moves. */
+  readonly sprite: GdkSprite | null
   /** Draws since construction — lets a spec prove a swap went through the paintable, not the widget. */
   contentChanges = 0
 
@@ -97,6 +102,28 @@ export class GdkSpritePaintable extends GObject.Object implements Gdk.Paintable.
     this._height = height
     this._keepAspectRatio = options.keepAspectRatio ?? false
     this._mirrored = options.mirrored ?? false
+    this.sprite = options.sprite ?? null
+  }
+
+  /** Another one of the same picture, for a widget that changes what is in it. */
+  copy(): GdkSpritePaintable {
+    return new GdkSpritePaintable(this._sourceTexture, this._x, this._y, this._width, this._height, {
+      keepAspectRatio: this._keepAspectRatio,
+      mirrored: this._mirrored,
+      sprite: this.sprite ?? undefined,
+    })
+  }
+
+  /** All of `texture` in place of its sprite, turned round as the sprite was. */
+  showStep(texture: Gdk.Texture): void {
+    this.setSource(texture, 0, 0, texture.get_width(), texture.get_height(), this._mirrored)
+  }
+
+  /** Its sprite again, after {@link showStep}. */
+  showStill(): void {
+    if (!this.sprite) return
+    const { sourceTexture, x, y, width, height } = this.sprite
+    this.setSource(sourceTexture, x, y, width, height, this._mirrored)
   }
 
   /**

@@ -2,8 +2,9 @@ import Gdk from '@girs/gdk-4.0'
 import type GdkPixbuf from '@girs/gdkpixbuf-2.0'
 import Gio from '@girs/gio-2.0'
 import type { SpriteSetData, SpriteSetResource } from '@pixelrpg/engine'
-import { SpriteSetFormat } from '@pixelrpg/engine'
+import { MovingSprite, SpriteSetFormat } from '@pixelrpg/engine'
 import { type GdkSprite, GdkSpriteSheet } from '../objects/index.ts'
+import { pictureInSteps } from '../moving/picture-in-steps.ts'
 import { loadTextFile } from '../utils'
 import { GdkImageTexture } from './GdkImageTexture.ts'
 
@@ -96,6 +97,7 @@ export class GdkSpriteSetResource {
         rgbaPixbuf.get_rowstride(),
       )
       this._takeTexture(texture)
+      this._takeMovement(engineResource)
     } else {
       console.warn(
         `[GdkSpriteSetResource] No _pixbuf on HTMLImageElement for "${this._data.image.id}" — falling back to disk load`,
@@ -108,6 +110,14 @@ export class GdkSpriteSetResource {
     this._imageTexture = GdkImageTexture.fromTexture(texture)
     this._spriteSheet = new GdkSpriteSheet(this._data, this._imageTexture)
     this._sprites = this._buildNamedSprites()
+  }
+
+  /** What moves in the game moves here by the same steps. */
+  private _takeMovement({ sprites }: SpriteSetResource): void {
+    for (const { id, col, row } of this._data.sprites) {
+      const sprite = sprites[id]
+      if (sprite instanceof MovingSprite) this._sprites[id]?.letMove(() => pictureInSteps(sprite, { x: col, y: row }))
+    }
   }
 
   /** Load the image from disk (standalone path or fallback). */

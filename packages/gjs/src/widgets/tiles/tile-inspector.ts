@@ -4,6 +4,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { CollisionPreset, collisionPresetOf, type SpriteDataSet, spriteCollisionRef } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
+import { letMove } from '../../sprite/moving/let-move.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 
 import { ProjectField } from '../common/project-field.ts'
@@ -152,6 +153,7 @@ export class TileInspector extends Adw.Bin {
     this._preview.set_can_shrink(false)
     this._preview.set_content_fit(Gtk.ContentFit.FILL)
     this._preview.set_size_request(80, 80)
+    letMove(this._preview)
     this._preview.set_hexpand(false)
     this._preview.set_vexpand(false)
     this._preview.set_halign(Gtk.Align.CENTER)

@@ -756,6 +756,8 @@ export class SheetEdits {
       this._events.emit('notice', { kind: 'sprite-set-save-failed' })
       return false
     }
+    // Whoever shows the sheet in a list cuts nothing out of it anew, so its pictures are told here.
+    engineSet.takeMovement(committed.sprites)
     engineSet.data = committed
     return true
   }
