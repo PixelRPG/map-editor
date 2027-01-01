@@ -211,7 +211,7 @@ export default async () => {
           expect(built).toContain('Hut row 1-5 column 1-7 (1,1 to 7,5) with its door at 2,5')
           const shown = (await t.call('look_at_place', { map: t.mapId })).split('\n')
           const painted = shown.find((line) => line.startsWith('Painted there: ')) ?? ''
-          expect(painted).toMatch(/Hut 1,1\.\.7,5[;.]/)
+          expect(painted).toMatch(/Hut, blue roof 1,1\.\.7,5[;.]/)
           expect(painted.split('Hut').length).toBe(2)
           expect(await t.build({ Hut: 'box row 1-5 column 1-7' })).not.toContain('REFUSED')
           await t.call('build', { undo: 'b2' })
@@ -253,8 +253,9 @@ export default async () => {
           const box = 'box row 1-5 column 1-7'
           await t.build({ 'Hut, blue roof': box })
           const told = await t.build({ nothing: box })
-          expect(told).toMatch(/gone: .*Hut 1,1\.\.7,5/)
-          expect(told).not.toContain('the building at')
+          expect(told).toContain('gone: Hut, blue roof 1,1..7,5;')
+          // What of the house beside it lies over the marks is not meant.
+          expect(told).toMatch(/still standing on it or above it: .*Red house 3,3\.\.8,8/)
           expect(told).toContain('" at 2,5 went with its building.')
           const own = t
             .map()

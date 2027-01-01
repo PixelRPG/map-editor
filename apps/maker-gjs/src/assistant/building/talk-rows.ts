@@ -176,7 +176,7 @@ export function withRowsChanged(rows: readonly Row[], value: Row, at: string): P
 const MOST_SAID = 40
 
 /** The first words of a row, also those under `do`. */
-function saidIn({ say, ask, do: steps }: Row): LocalizedText | undefined {
+export function saidIn({ say, ask, do: steps }: Row): LocalizedText | undefined {
   const [words] = [say ?? ask].flat()
   if (words !== undefined || !Array.isArray(steps)) return words as LocalizedText | undefined
   return steps

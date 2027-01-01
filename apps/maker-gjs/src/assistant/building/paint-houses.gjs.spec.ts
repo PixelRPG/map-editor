@@ -172,10 +172,12 @@ export default async () => {
             await t.build({ paint: MAP, shapes: { [name]: at } })
             const told = await t.build({ paint: MAP, shapes: { nothing: at } })
             expect([name, now()]).toStrictEqual([name, before])
-            expect(told.find((line) => line.startsWith('Painted'))).toMatch(/: the building at row 1-\d .* is gone\.$/)
+            const gone = `: gone: ${name.replace('blue', 'light blue')} 1,1..${name === 'Gable house' ? 6 : 7},${name === 'Market stall' ? 3 : 7}; Grass lies there now.`
+            expect(told.find((line) => line.startsWith('Painted'))).toContain(gone)
             const hasDoor = !['Cave', 'Market stall'].includes(name)
             expect(told.some((line) => /^"Door" at \d,7 went with its building\.$/.test(line))).toBe(hasDoor)
-            await t.undo(/Done as (b[0-9]+)/.exec(told[0])?.[1] ?? '')
+            const again = (await t.undo(/Done as (b[0-9]+)/.exec(told[0])?.[1] ?? '')).text
+            expect(again.split('\n').find((line) => line.startsWith('Painted'))).toMatch(/: new there: [A-Z][^;]*\.$/)
             expect(placesOf(t.map()).some((one) => one.startsWith('door'))).toBe(hasDoor)
             await t.build({ paint: MAP, shapes: { nothing: at } })
           }
@@ -184,31 +186,75 @@ export default async () => {
       )
 
       await it(
-        'takes a window alone from its wall, gives the map its ground back, and keeps the door where a new house comes',
+        'takes the whole house from any tile of it, tells where its door led, and keeps the door where a new house comes',
         async () => {
           const t = await openField()
-          const spritesAt = (x: number, y: number) =>
-            t.map().layers.flatMap(({ sprites = [] }) => sprites.filter((one) => one.x === x && one.y === y))
+          const ground = t.map().layers[0].sprites
           const house = { House: 'box row 3-7 column 4-10' }
-          const ground = spritesAt(5, 5)
+          const doorAt = () => t.map().objectPlacements?.filter(({ tileX, tileY }) => tileX === 7 && tileY === 7)
           await t.build({ paint: MAP, shapes: house }, { door: [MAP, 7, 7], room: true })
-          const door = JSON.stringify(
-            t.map().objectPlacements?.filter(({ tileX, tileY }) => tileX === 7 && tileY === 7),
-          )
-          const wall = spritesAt(5, 5).length
-          await t.build({ paint: MAP, shapes: { nothing: 'row 5 column 5' } })
-          expect(spritesAt(5, 5).length).toBe(wall - 1)
-
+          await t.build({ change: 'Door', at: [MAP, 7, 7], talk: 'The bell rings.' })
+          const door = doorAt()
           await t.build({ paint: MAP, shapes: { nothing: house.House, 'House, grey wall': house.House } })
-          expect(placesOf(t.map())).toContain('door 7,7')
-          expect(
-            JSON.stringify(t.map().objectPlacements?.filter(({ tileX, tileY }) => tileX === 7 && tileY === 7)),
-          ).toBe(door)
-          const told = await t.build({ paint: MAP, shapes: { nothing: house.House } })
-          expect(placesOf(t.map())).not.toContain('door 7,7')
-          // The way out of the room behind it is still there.
-          expect(told.some((line) => line.includes(`still leads to ${MAP}, beside 7,7.`))).toBe(true)
-          expect(spritesAt(5, 5)).toStrictEqual(ground)
+          expect(doorAt()).toStrictEqual(door)
+          // A ridge, a roof, a window and the wall beside the door.
+          for (const tile of ['row 3 column 4', 'row 4 column 6', 'row 6 column 5', 'row 7 column 8']) {
+            const told = await t.build({ paint: MAP, shapes: { nothing: tile } })
+            expect([tile, doorAt(), t.map().layers[0].sprites]).toStrictEqual([tile, [], ground])
+            expect(told.some((line) => line.includes('gone: House, grey wall 4,3..10,7'))).toBe(true)
+            expect(
+              told.some((line) =>
+                /^"Door" at 7,7 went with its building\. It led to \S+ \d+,\d+\. It said: 0 "The bell rings\."\.$/.test(
+                  line,
+                ),
+              ),
+            ).toBe(true)
+            // The way out of the room behind it is still there.
+            expect(told.some((line) => line.includes(`still leads to ${MAP}, beside 7,7.`))).toBe(true)
+            await t.undo(/Done as (b[0-9]+)/.exec(told[0])?.[1] ?? '')
+            expect(doorAt()).toStrictEqual(door)
+          }
+        },
+        PATIENT,
+      )
+
+      await it(
+        'leaves the house beside it, a fir in front of it, and takes walls nobody built as a house tile by tile',
+        async () => {
+          const t = await openField()
+          const two = { 'House, blue roof': 'box row 1-5 column 1-5', House: 'box row 1-5 column 6-10' }
+          await t.build({ paint: MAP, shapes: { House: two.House } })
+          const alone = t.map().layers
+          // Its top lies over the foot of the house, and it stands below the marks.
+          const fir = { paint: MAP, shapes: { 'Apple tree': 'dots row 5 column 2' } }
+          await t.build({ paint: MAP, shapes: { 'House, blue roof': two['House, blue roof'] } }, fir)
+          const told = await t.build({ paint: MAP, shapes: { nothing: two['House, blue roof'] } })
+          expect(told.some((line) => line.includes('gone: House, light blue roof 1,1..5,5;'))).toBe(true)
+          expect(placesOf(t.map()).filter((one) => one.startsWith('door'))).toStrictEqual(['door 8,5'])
+          const isFir = ({ x = 0, y = 0 }) => x === 2 && (y === 5 || y === 6)
+          const tiles = (layers = alone) =>
+            layers
+              .flatMap(({ sprites = [], id }) => sprites.map((one) => ({ id, one })))
+              .map(({ id, one }) => `${id} ${one.y},${one.x} ${one.spriteId}`)
+              .toSorted()
+          const more = tiles(t.map().layers).filter((one) => !tiles().includes(one))
+          expect(more.length).toBe(2)
+          expect(tiles().filter((one) => !tiles(t.map().layers).includes(one))).toStrictEqual([])
+          expect(t.map().layers.flatMap(({ sprites = [] }) => sprites.filter(isFir)).length).toBe(4)
+
+          // The ridge of one before it lies over its foot.
+          await t.build({ paint: MAP, shapes: { 'House, brown roof': 'box row 5-9 column 7-9' } })
+          const behind = await t.build({ paint: MAP, shapes: { nothing: two.House } })
+          expect(behind.find((line) => line.startsWith('Painted'))).toContain(
+            'gone: House 6,1..10,5; Grass lies there now; still standing on it or above it: House, brown roof 7,5..9,9',
+          )
+
+          // Three pieces of a wall are no house.
+          const wall = { paint: MAP, shapes: { 'roguelike#873': 'box row 12-13 column 2-4' } }
+          await t.build(wall)
+          const before = tiles(t.map().layers)
+          await t.build({ paint: MAP, shapes: { nothing: 'row 12 column 3' } })
+          expect(before.filter((one) => !tiles(t.map().layers).includes(one)).length).toBe(1)
         },
         PATIENT,
       )
