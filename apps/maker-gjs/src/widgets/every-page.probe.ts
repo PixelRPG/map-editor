@@ -518,7 +518,7 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     })
     await open('all that the assistant proposes', () => listProposals(parts._projectStore, window))
     await open('draw a figure', () => {
-      void drawFigure(parts._projectStore, window, { id: 'hero', spriteSetId: 'people-child', name: 'Child' })
+      void drawFigure(parts._projectStore, window, { id: 'hero', spriteSetId: 'people-child' })
     })
     await open('draw a hat', () => {
       const pictures = ['Front', 'Side', 'Back'].map((name) => ({ name }))

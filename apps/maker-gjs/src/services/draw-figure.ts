@@ -8,6 +8,7 @@ import {
   Where,
   type WhereQuestion,
 } from '@pixelrpg/gjs'
+import { uiLocale } from '@pixelrpg/gjs/ui-locale'
 
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { CutLine } from './cut-line.ts'
@@ -16,6 +17,7 @@ import { drawingAround } from './drawing-around.ts'
 import { canDrawFigure, type FigureFrame, figureWays } from './figure-ways.ts'
 import { giveOwnSheet, whoLooksLike } from './own-figure.ts'
 import type { FigurePlace } from './picture-edits.ts'
+import { nameHere, namesOfLook } from './picture-name.ts'
 import { seenOn } from './picture-use-words.ts'
 import type { ProjectStore } from './project-store.ts'
 import { proposedForFigure } from './proposals-on-page.ts'
@@ -31,11 +33,13 @@ import { nameOfSide, nameOfStep } from './side-names.ts'
 export async function drawFigure(
   store: ProjectStore,
   parent: Gtk.Widget,
-  { id, spriteSetId: worn, name }: { readonly id: string; readonly spriteSetId: string; readonly name: string },
+  { id, spriteSetId: worn }: { readonly id: string; readonly spriteSetId: string },
 ): Promise<void> {
   const beside = await drawingAround(store)
   const spriteSetId = await sheetToDrawOn(store, parent, { id, spriteSetId: worn }, beside.around.ground)
   const copyOf = spriteSetId === worn ? undefined : worn
+  const entity = store.findEntity(id)
+  const name = entity && store.data ? nameHere(entity, store.data, uiLocale()) : undefined
   if (spriteSetId) await drawLook(store, parent, spriteSetId, { name, beside, copyOf })
 }
 
@@ -74,7 +78,7 @@ export async function drawLook(
   })
   const [first] = papers
   if (!first?.start) return
-  const names = whoLooksLike(store.data ?? {}, spriteSetId).map((one) => one.name)
+  const names = store.data ? namesOfLook(store.data, spriteSetId, uiLocale()) : []
   const isHero = listCharacterViewModels(store.data).some((one) => one.isPlayer && one.spriteSetId === spriteSetId)
   presentPictureDialog(parent, {
     size: first.start,
@@ -102,14 +106,17 @@ async function sheetToDrawOn(
   ground: WhereQuestion['ground'],
 ): Promise<string | null> {
   const { resource, data } = store
-  const looks = whoLooksLike(data ?? {}, spriteSetId)
-  if (!looks.some((one) => one.id !== id)) return spriteSetId
+  if (!data || !whoLooksLike(data, spriteSetId).some((one) => one.id !== id)) return spriteSetId
   const sheet = resource?.spriteSets.get(spriteSetId)?.data
   const read = (spriteId: number) => store.pictures.read({ spriteSetId, spriteId })
   const [front] = sheet && canDrawFigure(sheet) ? figureWays(sheet.characterAnimations ?? [], read) : []
   const picture = front && read(front.pictures[0].spriteId)
   if (!picture || !parent.get_root()) return null
-  const where = await askWhere(parent, { picture, ground, why: seenOn(looks.map(({ name }) => name)) ?? '' })
+  const where = await askWhere(parent, {
+    picture,
+    ground,
+    why: seenOn(namesOfLook(data, spriteSetId, uiLocale())) ?? '',
+  })
   if (where !== Where.Here) return where && spriteSetId
   return store.resource === resource ? giveOwnSheet(store, id, spriteSetId) : null
 }

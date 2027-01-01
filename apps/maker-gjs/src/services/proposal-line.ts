@@ -1,11 +1,12 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
+import { shippedPictureName } from '@pixelrpg/gjs'
+import { uiLocale } from '@pixelrpg/gjs/ui-locale'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { WindowToasts } from '../widgets/window-toasts.ts'
 import { Matter } from './matters.ts'
-import { whoLooksLike } from './own-figure.ts'
-import { tilesOf } from './picture-edits.ts'
+import { nameOfPicture, namesOfLook } from './picture-name.ts'
 import type { ProjectStore } from './project-store.ts'
 import { Proposals, type WaitingProposal } from './proposals.ts'
 
@@ -116,10 +117,9 @@ export class ProposalLine {
 
 /** What the picture shows, or who the figure is. */
 export function nameOfProposal(
-  { data, resource }: Pick<ProjectStore, 'data' | 'resource'>,
+  store: Pick<ProjectStore, 'data' | 'resource'>,
   { place, isForFigure }: WaitingProposal,
 ): string | undefined {
-  if (isForFigure) return whoLooksLike(data ?? {}, place.spriteSetId)[0]?.name
-  const [first] = tilesOf(place)
-  return resource?.spriteSets.get(place.spriteSetId)?.data?.sprites.find(({ id }) => id === first)?.name
+  if (!isForFigure) return nameOfPicture(store, place, uiLocale(), shippedPictureName)
+  return store.data ? namesOfLook(store.data, place.spriteSetId, uiLocale())[0] : undefined
 }
