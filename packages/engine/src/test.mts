@@ -61,6 +61,7 @@ import layerOrderCommandSuite from './commands/layer-order.command.spec.js'
 import objectPlacementCommandSuite from './commands/object-placement.command.spec.js'
 import buildingPullSuite from './systems/building-pull.spec.js'
 import pieceGesturesSuite from './systems/piece-gestures.spec.js'
+import gestureCutShortSuite from './systems/gesture-cut-short.spec.js'
 import mapPieceSuite from './services/map-piece.spec.js'
 import tallPieceSuite from './services/tall-piece.spec.js'
 import sheetPieceSuite from './resource/sheet-piece.spec.js'
@@ -598,6 +599,7 @@ const PARTS = {
     unreadPiecesSuite,
     buildingPullSuite,
     pieceGesturesSuite,
+    gestureCutShortSuite,
     mapPieceSuite,
     tallPieceSuite,
     sheetPieceSuite,
