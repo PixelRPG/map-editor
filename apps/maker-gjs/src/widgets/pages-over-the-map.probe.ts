@@ -1,4 +1,4 @@
-/** The widget half of `pages-over-the-map.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
+/** The widget half of `pages-over-the-map.gl.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
 
 import type Gio from '@girs/gio-2.0'
 import type Adw from '@girs/adw-1'
