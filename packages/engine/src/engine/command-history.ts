@@ -176,10 +176,9 @@ export class CommandHistory {
    * origin-agnostic — AI edits land on the host's stack so the human
    * can Ctrl+Z an AI mistake.
    */
-  execute(command: Command, origin?: string, partOf?: Command): void {
+  execute(command: Command, origin?: string, partOf?: Command): boolean {
     const scene = this.activeScene()
-    if (!scene) return
-    executeCommandOnScene(scene, this.events, command, origin, partOf)
+    return scene !== null && executeCommandOnScene(scene, this.events, command, origin, partOf)
   }
 
   /**

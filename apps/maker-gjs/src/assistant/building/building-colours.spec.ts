@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { buildingStamp } from '@pixelrpg/engine'
+import { buildingStamp, nameInColours } from '@pixelrpg/engine'
 
 import { colourWords, inColours } from './building-colours.ts'
 
@@ -35,6 +35,22 @@ const why = (text: string): string => {
 
 export default async () => {
   await describe('a building in other colours', async () => {
+    await it('is the same again by the name it is told with', async () => {
+      const all = ALL.flatMap((one) => {
+        const [first = { colours: [] }, second = { colours: [0] }] = one.parts
+        return [...first.colours.keys()].flatMap((a) =>
+          [...second.colours.keys()].map((b) => ({ ...one, plan: one.stamp.building.plan, colours: [a, b] })),
+        )
+      })
+      for (const { colours, ...one } of all) {
+        const text = nameInColours(one, colours)
+        const isPlain = !text.includes(',')
+        expect(isPlain ? text : read(text)).toStrictEqual(
+          isPlain ? one.name : [one.name, ...colours.slice(0, one.parts.length)],
+        )
+      }
+    })
+
     await it('is found by every way somebody says it', async () => {
       for (const text of [
         'House, blue roof, grey walls',

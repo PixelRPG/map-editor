@@ -1,84 +1,60 @@
-import { EngineEvent, type EngineEventMap } from '@pixelrpg/engine'
+import { EngineEvent, type EngineEventMap, EngineStatus } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 import { EventEmitter } from 'excalibur'
-import { forwardEngineEvents } from './engine-events.ts'
+import { type EngineEventSink, forwardEngineEvents } from './engine-events.ts'
+
+type Said = { emit(type: string, event: unknown): void; on(type: string, heard: (event: unknown) => void): void }
+
+function relayed() {
+  const events = new EventEmitter<EngineEventMap>()
+  const signals: unknown[][] = []
+  const sink: EngineEventSink = {
+    events: new EventEmitter<EngineEventMap>(),
+    emit: (...signal) => void signals.push(signal),
+    status: EngineStatus.INITIALIZING,
+  }
+  const subscriptions = forwardEngineEvents({ events } as unknown as Parameters<typeof forwardEngineEvents>[0], sink)
+  return { engine: events as unknown as Said, host: sink.events as unknown as Said, signals, sink, subscriptions }
+}
 
 export default async () => {
   await describe('forwardEngineEvents', async () => {
-    // A host hears only what is relayed: an event left out of the list is silent in the maker.
-    await it('relays what happens to items in a run, and a door that leads nowhere', async () => {
-      const events = new EventEmitter<EngineEventMap>()
-      const sink = new EventEmitter<EngineEventMap>()
-      forwardEngineEvents({ events } as unknown as Parameters<typeof forwardEngineEvents>[0], {
-        events: sink,
-        emit: () => {},
-        status: undefined as never,
-      })
-      const heard: string[] = []
-      sink.on(EngineEvent.ITEM_PICKED_UP, ({ itemId }) => heard.push(`picked:${itemId}`))
-      sink.on(EngineEvent.ITEM_MISSING, ({ itemId }) => heard.push(`missing:${itemId}`))
-      sink.on(EngineEvent.TARGET_MISSING, () => heard.push('nowhere'))
-      sink.on(EngineEvent.WORDS_MISSING, () => heard.push('no words'))
-      sink.on(EngineEvent.WAY_BLOCKED, ({ tiles }) => heard.push(`blocked:${tiles.length}`))
-      events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'key', qty: 1 })
-      events.emit(EngineEvent.ITEM_MISSING, { itemId: '' })
-      events.emit(EngineEvent.TARGET_MISSING, {})
-      events.emit(EngineEvent.WORDS_MISSING, {})
-      events.emit(EngineEvent.WAY_BLOCKED, { mapId: 'm', tiles: [{ tileX: 1, tileY: 2 }] })
-      expect(heard).toStrictEqual(['picked:key', 'missing:', 'nowhere', 'no words', 'blocked:1'])
+    await it('passes on every event there is, once and as it was said', async () => {
+      const { engine, host } = relayed()
+      const heard: unknown[][] = []
+      const all = Object.values(EngineEvent)
+      for (const event of all) host.on(event, (said) => heard.push([event, said]))
+      const words = all.map((event) => [event, { event }])
+      for (const [event, said] of words) engine.emit(event as string, said)
+      expect(heard.length).toBe(all.length)
+      expect(heard.every(([event, said], at) => event === words[at][0] && said === words[at][1])).toBe(true)
     })
 
-    await it('relays the taps that move a thing, point a door and set a stop', async () => {
-      const events = new EventEmitter<EngineEventMap>()
-      const sink = new EventEmitter<EngineEventMap>()
-      forwardEngineEvents({ events } as unknown as Parameters<typeof forwardEngineEvents>[0], {
-        events: sink,
-        emit: () => {},
-        status: undefined as never,
-      })
-      const heard: string[] = []
-      sink.on(EngineEvent.PLACEMENT_MOVE_REQUESTED, ({ placementId }) => heard.push(`move:${placementId}`))
-      sink.on(EngineEvent.ARRIVAL_PICK_REQUESTED, ({ targetMapId }) => heard.push(`arrive:${targetMapId}`))
-      sink.on(EngineEvent.ROUND_STOP_REQUESTED, ({ placementId }) => heard.push(`stop:${placementId}`))
-      const coords = { x: 3, y: 4 }
-      events.emit(EngineEvent.PLACEMENT_MOVE_REQUESTED, { placementId: 'sign', coords })
-      events.emit(EngineEvent.ARRIVAL_PICK_REQUESTED, {
-        askId: 'ask-1',
-        targetMapId: 'house',
-        coords,
-      })
-      events.emit(EngineEvent.ROUND_STOP_REQUESTED, { placementId: 'guard', coords })
-      expect(heard).toStrictEqual(['move:sign', 'arrive:house', 'stop:guard'])
+    await it('says four of them as a signal, and knows the status before anybody hears of it', async () => {
+      const { engine, host, signals, sink } = relayed()
+      const known: EngineStatus[] = []
+      host.on(EngineEvent.STATUS_CHANGED, () => known.push(sink.status))
+      engine.emit(EngineEvent.STATUS_CHANGED, { status: EngineStatus.READY })
+      engine.emit(EngineEvent.PROJECT_LOADED, { projectPath: 'game-project.json' })
+      engine.emit(EngineEvent.MAP_LOADED, { mapId: 'village' })
+      engine.emit(EngineEvent.ERROR, { message: 'no' })
+      engine.emit(EngineEvent.QUIT_REQUESTED, {})
+      expect(known).toStrictEqual([EngineStatus.READY])
+      expect(signals).toStrictEqual([
+        [EngineEvent.STATUS_CHANGED, EngineStatus.READY],
+        [EngineEvent.PROJECT_LOADED, 'game-project.json'],
+        [EngineEvent.MAP_LOADED, 'village'],
+        [EngineEvent.ERROR, 'no'],
+      ])
     })
 
-    await it('relays that a thing went off and that its text box closed', async () => {
-      const events = new EventEmitter<EngineEventMap>()
-      const sink = new EventEmitter<EngineEventMap>()
-      forwardEngineEvents({ events } as unknown as Parameters<typeof forwardEngineEvents>[0], {
-        events: sink,
-        emit: () => {},
-        status: undefined as never,
-      })
-      const heard: string[] = []
-      sink.on(EngineEvent.TRIGGER_FIRED, ({ entityId }) => heard.push(`fired:${entityId}`))
-      sink.on(EngineEvent.DIALOGUE_CLOSED, () => heard.push('closed'))
-      events.emit(EngineEvent.TRIGGER_FIRED, { entityId: 7, by: 'action-button' })
-      events.emit(EngineEvent.DIALOGUE_CLOSED, {})
-      expect(heard).toStrictEqual(['fired:7', 'closed'])
-    })
-
-    await it('relays that the story of a run is over', async () => {
-      const events = new EventEmitter<EngineEventMap>()
-      const sink = new EventEmitter<EngineEventMap>()
-      forwardEngineEvents({ events } as unknown as Parameters<typeof forwardEngineEvents>[0], {
-        events: sink,
-        emit: () => {},
-        status: undefined as never,
-      })
-      const heard: string[] = []
-      sink.on(EngineEvent.ENDING_REACHED, ({ text }) => heard.push(String(text)))
-      events.emit(EngineEvent.ENDING_REACHED, { text: 'The End' })
-      expect(heard).toStrictEqual(['The End'])
+    await it('is silent once it was let go', async () => {
+      const { engine, host, subscriptions } = relayed()
+      let heard = 0
+      host.on(EngineEvent.EDIT_WAITS, () => void heard++)
+      for (const subscription of subscriptions) subscription.close()
+      engine.emit(EngineEvent.EDIT_WAITS, { kind: 'layer.add' })
+      expect(heard).toBe(0)
     })
   })
 }

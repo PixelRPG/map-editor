@@ -244,6 +244,7 @@ There is **one bus** (`utils/engine-bus.ts`), so all who listen are told in the 
 | `run` | every map | a flag, a save that was written, things that change hands between two players, the end of the game, the engine and the project, an edit (which may be of a map that is closed) |
 
 - **From outside** (the maker, the page of a game, the loader, whoever leads a run for others) one listens on `engine.events` and hears what concerns the run and the **map on the screen**, of no other map anything. `event-reach.spec.ts` keeps the list of who listens there to an event of a map, and what for; it is red for one that is not on it. `hearAll` hears every map and is told which it was: `RunLeader` and `OpenMoments` pass on only what is said on the map that is led (`isSaidOn`).
+- **The widget of the maker** (`Engine` in `packages/gjs`) says every one of these on to its own `events` (`forwardEngineEvents`), so whoever listens there has nothing to add anywhere.
 - **To say something from outside** say it on the map it is for: `engine.mapEvents` is the one on the screen, `scene.mapEvents` any. On `engine.events` itself only an event of the run can be said: another one does not compile, and throws `EventWithoutMapError` where the types do not reach.
 - **While a door swaps the maps** both are heard outside, but neither hears the other. The map that is left keeps what it still says about a player to itself (`leave`), and is closed with its scene (`retireScene`): from then on it neither says nor hears anything.
 

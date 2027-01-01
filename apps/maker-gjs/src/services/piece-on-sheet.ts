@@ -145,7 +145,8 @@ function say(draft: SpriteSetData, from: PieceOnSheet | null, to: PieceOnSheet |
   const [before, now] = [from?.building, to?.building]
   if (!before && !now) return
   const all: SheetBuilding[] = Array.isArray(draft.buildings) ? draft.buildings : []
-  const at = before ? all.findIndex((one) => one?.id === before.id) : -1
+  // One of that id which is no longer a building of this picture makes room, too.
+  const at = all.findIndex((one) => one?.id === (before ?? now)?.id)
   const buildings = at < 0 ? [...all, ...(now ? [now] : [])] : all.toSpliced(at, 1, ...(now ? [now] : []))
   if (buildings.length > 0) draft.buildings = buildings
   else delete draft.buildings

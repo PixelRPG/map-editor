@@ -848,10 +848,10 @@ export class Engine {
    * driven via Control/MCP. Deliberately a per-call parameter rather
    * than a stored "current actor" flag, so it cannot leak across async
    * boundaries. `partOf` is the step just made that `command` belongs to:
-   * one undo takes both back.
+   * one undo takes both back. `false` where it was not done: no map is open, or it waits for the end of a run.
    */
-  executeCommand(command: Command, origin?: string, partOf?: Command): void {
-    this.history.execute(command, origin, partOf)
+  executeCommand(command: Command, origin?: string, partOf?: Command): boolean {
+    return this.history.execute(command, origin, partOf)
   }
 
   /**

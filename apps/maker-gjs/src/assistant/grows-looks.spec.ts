@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@gjsify/unit'
 
+import { planOfPicture } from '../services/growing-picture.ts'
 import { Asked } from './asked.ts'
-import { planOfPaper, sizesOf } from './grows.ts'
+import { sizesOf } from './grows.ts'
 import { looksAsked } from './grows-looks.ts'
 
 const COLOURS = { r: '#a8483a', w: '#c9b27c', d: '#3b2a1e', s: '#7a2f26' }
@@ -76,7 +77,7 @@ export default async () => {
         { windows: { paper: 'pane', row: 1 }, colours: { roof: { blue: { r: 'blue 2' } } } },
         { x: 1, y: 1 },
       )
-      const plan = planOfPaper(SIZE, { ...GROWS, door: { x: 1, y: 1 }, ...looks })
+      const plan = planOfPicture(SIZE, { ...GROWS, door: { x: 1, y: 1 }, ...looks })
       const { least, next, recoloured } = sizesOf(
         HUT,
         plan,
