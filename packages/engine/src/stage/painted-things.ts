@@ -1,4 +1,4 @@
-import { picturesOfBuildings } from '../resource/sheet-building.ts'
+import { picturesOfBuildings, tilesBesidePictures } from '../resource/sheet-building.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { picturesAt } from '../services/tile-surface.ts'
 import type { SheetPiece, SpriteSetData } from '../types/data/index.ts'
@@ -47,7 +47,10 @@ export function paintedIn(mapResource: MapResource, area: TileArea): PaintedThin
         const sheet = mapResource.getSpriteSetResource(spriteSetId)?.data
         // What of a building is not above the hero lies on the ground.
         if (!sheet || (plane === 'ground' && picturesOfBuildings(sheet).size === 0)) continue
-        const cell = cellOf(sheet, spriteId, x, y)
+        const own = tilesBesidePictures(sheet).get(spriteId)
+        // A window lies on a wall, which is told.
+        if (own === null) continue
+        const cell = cellOf(sheet, own ?? spriteId, x, y)
         if (plane !== 'ground' || cell.building) cells.push(cell)
       }
     }

@@ -1,6 +1,7 @@
 import {
   type MapData,
   picturesOfBuildings,
+  tilesBesidePictures,
   pieceOfSprite,
   sameJsonValue,
   type SpriteSetData,
@@ -153,7 +154,10 @@ function standingOn(canvas: MapCanvas, tiles: readonly Tile[]): Map<string, Stan
   for (const tile of tiles) {
     for (const layer of layers) {
       for (const sprite of canvas.spritesOn(layer, tile)) {
-        const standing = standingOf(canvas.resource.getSpriteSetResource(sprite.spriteSetId)?.data, sprite, tile)
+        const sheet = canvas.resource.getSpriteSetResource(sprite.spriteSetId)?.data
+        // A window lies on a wall, which is told.
+        if (sheet && tilesBesidePictures(sheet).get(sprite.spriteId) === null) continue
+        const standing = standingOf(sheet, sprite, tile)
         if (standing.isBuilding) buildings.push(standing)
         // What else lies on the ground is what one walks on.
         else if (planeOf(layer) !== 'ground') found.set(`${standing.what}:${standing.from.join()}`, standing)
@@ -177,7 +181,8 @@ function standingOf(
   { spriteSetId, spriteId }: TileSprite,
   { x, y }: Tile,
 ): PartStanding {
-  const part = sheet && pieceOfSprite(sheet, spriteId)
+  // In another colour it is a part of the same picture.
+  const part = sheet && pieceOfSprite(sheet, tilesBesidePictures(sheet).get(spriteId) ?? spriteId)
   const what = `${spriteSetId}#${part ? spriteOfPiece(sheet, part.piece, 0, 0) : spriteId}`
   if (!part) {
     const name = sheet?.sprites.find(({ id }) => id === spriteId)?.name ?? what

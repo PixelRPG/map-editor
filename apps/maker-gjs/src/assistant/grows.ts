@@ -1,12 +1,12 @@
 import { type BuildingPlan, buildingStamp, NO_TILE, smallestSize } from '@pixelrpg/engine'
-import { type Drawing, sizeOf } from '@pixelrpg/drawing'
+import { CLEAR, cutOut, type Drawing, inOneLegend, sizeOf } from '@pixelrpg/drawing'
 
-import { Asked } from './asked.ts'
+import type { Asked } from './asked.ts'
 import { shown } from './building/faults.ts'
 import { tileAsked } from './building/written-map.ts'
 
 /** How many tiles a paper has, and how many of its rows are above the hero. */
-interface TilesOfPaper {
+export interface TilesOfPaper {
   readonly columns: number
   readonly rows: number
   readonly above: number
@@ -15,9 +15,12 @@ interface TilesOfPaper {
 /** What repeats as it grows, and where its door is: in tiles of the paper, counted from 0. */
 export type Grows = Pick<BuildingPlan, 'wider' | 'taller' | 'door'>
 
+export const growsFields = (call: Asked): Asked =>
+  call.within('grows', ['wider', 'taller', 'door', 'windows', 'colours'])
+
 /** `"grows"` as somebody wrote it, for a paper that has each column and row once. */
 export function growsAsked(call: Asked, paper: TilesOfPaper): Grows {
-  const asked = new Asked(call.value('grows'), ['wider', 'taller', 'door'], 'grows')
+  const asked = growsFields(call)
   const wider = partAsked(asked, 'wider', 'column', paper.columns)
   const taller = partAsked(asked, 'taller', 'row', paper.rows)
   if (!wider && !taller) call.refuse('grows', 'needs "wider", as "column 1-2", or "taller", as "row 2", or both')
@@ -30,7 +33,7 @@ export function growsAsked(call: Asked, paper: TilesOfPaper): Grows {
 }
 
 /** The columns or rows a field names: `"column 1-2"`, `"1 and 3"`, `2` or `[1, 3]`. */
-function partAsked(asked: Asked, key: string, word: 'column' | 'row', count: number): number[] | undefined {
+export function partAsked(asked: Asked, key: string, word: 'column' | 'row', count: number): number[] | undefined {
   if (!asked.has(key)) return undefined
   const value = asked.value(key)
   const text = (Array.isArray(value) ? value.join(' ') : String(value)).trim().toLowerCase()
@@ -89,19 +92,18 @@ function rangesOf(numbers: readonly number[]): string {
 }
 
 /** A building whose tiles are numbered as they stand on its paper. */
-export function planOfPaper({ columns, rows, above }: TilesOfPaper, grows: Grows): BuildingPlan {
+export function planOfPaper(
+  { columns, rows, above }: TilesOfPaper,
+  grows: Grows & Pick<BuildingPlan, 'windows' | 'colours'>,
+): BuildingPlan {
   const tiles = [Array.from({ length: rows }, (_row, y) => Array.from({ length: columns }, (_, x) => y * columns + x))]
   return { id: 'paper', tiles, ...(above ? { above } : {}), ...grows }
 }
 
 /** Which column and which row of its paper each of a building shows, `steps` sizes larger than the smallest. */
-function shownIn(plan: BuildingPlan, steps: { readonly wider: number; readonly taller: number }) {
+function shownIn(plan: BuildingPlan, steps: Steps) {
+  const { columns, rows, piece } = stampIn(plan, steps)
   const least = smallestSize(plan)
-  const wanted = {
-    columns: least.columns + steps.wider * (plan.wider?.length ?? 0),
-    rows: least.rows + (plan.taller?.length ? steps.taller : 0),
-  }
-  const { columns, rows, piece } = buildingStamp({ plan, spriteSetId: '' }, wanted)
   const at = (i: number) => piece.layers.flatMap(({ cells }) => cells[i].map(({ spriteId }) => spriteId))[0] ?? NO_TILE
   return {
     across: Array.from({ length: columns }, (_, x) => at(x) % least.columns),
@@ -109,16 +111,62 @@ function shownIn(plan: BuildingPlan, steps: { readonly wider: number; readonly t
   }
 }
 
-/** The paper in the next size: once wider and once taller. */
-export function nextSizeOf(paper: Drawing, plan: BuildingPlan): { readonly drawing: Drawing; readonly size: string } {
-  const { across, down } = shownIn(plan, { wider: 1, taller: 1 })
-  const tile = tileOf(paper, plan)
-  const rows = down.flatMap((row) =>
-    paper.rows
-      .slice(row * tile.height, (row + 1) * tile.height)
-      .map((line) => across.map((column) => line.slice(column * tile.width, (column + 1) * tile.width)).join('')),
+/** How often it got wider and taller. */
+interface Steps {
+  readonly wider: number
+  readonly taller: number
+}
+
+function stampIn(plan: BuildingPlan, steps: Steps, colours?: readonly number[]) {
+  const least = smallestSize(plan)
+  const wanted = {
+    columns: least.columns + steps.wider * (plan.wider?.length ?? 0),
+    rows: least.rows + (plan.taller?.length ? steps.taller : 0),
+  }
+  return buildingStamp({ plan, spriteSetId: '', ...(colours && { colours }) }, wanted)
+}
+
+/** What a building of a paper looks like, and how many tiles it has. */
+export interface InSize {
+  readonly drawing: Drawing
+  readonly size: string
+}
+
+/**
+ * The building of `paper` in its smallest size and in the next one, once wider and once taller, with its
+ * windows, and the smallest one in the last colour of each part where there are others. `more` are the tiles its plan has beside those of the paper.
+ */
+export function sizesOf(paper: Drawing, plan: BuildingPlan, more: readonly Drawing[] = []) {
+  const size = tileOf(paper, plan)
+  const [{ columns, rows }, all] = [smallestSize(plan), inOneLegend([paper, ...more])]
+  const own = Array.from({ length: columns * rows }, (_, at) =>
+    cutOut(all[0], { column: (at % columns) * size.width, row: Math.floor(at / columns) * size.height, ...size }),
   )
-  return { drawing: { ...paper, rows }, size: `${across.length}x${down.length}` }
+  const tiles = [...own, ...all.slice(1)]
+  const inSize = (steps: Steps, colours?: readonly number[]): InSize => {
+    const stamp = stampIn(plan, steps, colours)
+    const pixelAt = (x: number, y: number) => {
+      const cell = Math.floor(y / size.height) * stamp.columns + Math.floor(x / size.width)
+      const letters = stamp.piece.layers.flatMap(({ cells }) =>
+        cells[cell].map(({ spriteId }) => tiles[spriteId].rows[y % size.height][x % size.width]),
+      )
+      return letters.findLast((letter) => letter !== CLEAR) ?? CLEAR
+    }
+    const drawn = Array.from({ length: stamp.rows * size.height }, (_row, y) =>
+      Array.from({ length: stamp.columns * size.width }, (_, x) => pixelAt(x, y)).join(''),
+    )
+    return { drawing: { rows: drawn, colours: all[0].colours }, size: `${stamp.columns}x${stamp.rows}` }
+  }
+  return {
+    least: inSize({ wider: 0, taller: 0 }),
+    next: inSize({ wider: 1, taller: 1 }),
+    ...(plan.colours?.length && {
+      recoloured: inSize(
+        { wider: 0, taller: 0 },
+        plan.colours.map(({ tiles: looks }) => looks.length - 1),
+      ),
+    }),
+  }
 }
 
 function tileOf(paper: Drawing, plan: BuildingPlan) {

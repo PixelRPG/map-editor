@@ -9,6 +9,7 @@ import {
   buildingsIn,
   isSheetBuilding,
   pictureOfBuilding,
+  tilesBesidePictures,
   planOf,
   type SheetBuilding,
   unreadBuildingsOf,
@@ -111,6 +112,35 @@ export default async () => {
       expect(buildingsIn(STARTER).map((building) => pictureOfBuilding(STARTER, building))).toStrictEqual(
         Array(6).fill(null),
       )
+    })
+  })
+
+  await describe('a building that is a picture too', async () => {
+    const hut = {
+      ...{ id: 'hut', name: 'Hut', tiles: [[[0, 1]]] },
+      windows: { tiles: [4], rows: [0] },
+      colours: [
+        {
+          id: 'wall',
+          name: 'Wall',
+          names: ['Red', 'Blue'],
+          tiles: [
+            [0, 1],
+            [5, 6],
+          ],
+        },
+      ],
+    }
+    const sheet = { columns: 4, pieces: [{ col: 0, row: 0, columns: 2, rows: 1 }], buildings: [hut] }
+
+    await it('stays one with windows, and knows its other tiles', async () => {
+      expect(pictureOfBuilding(sheet, hut)).toBe(sheet.pieces[0])
+      expect([...tilesBesidePictures(sheet)]).toStrictEqual([
+        [4, null],
+        [5, 0],
+        [6, 1],
+      ])
+      expect(tilesBesidePictures({ ...sheet, pieces: [] }).size).toBe(0)
     })
   })
 

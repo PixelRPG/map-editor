@@ -129,6 +129,28 @@ export default async () => {
         PATIENT,
       )
 
+      await it(
+        'paints one in the colours somebody names, over the one before too, and says which there are',
+        async () => {
+          const t = await openField()
+          const shapes = (name: string) => ({ paint: MAP, shapes: { [name]: 'box row 3-7 column 4-10' } })
+          await t.build(shapes('House'))
+          const plain = JSON.stringify(t.map().layers)
+          const told = await t.build(shapes('House, blue roof, grey walls'))
+          expect(told.some((line) => line.includes('House row 3-7 column 4-10'))).toBe(true)
+          const blue = JSON.stringify(t.map().layers)
+          expect(blue).not.toBe(plain)
+          // The first colours are the plain one.
+          await t.build(shapes('House with an orange roof and sand walls'))
+          expect(JSON.stringify(t.map().layers)).toBe(plain)
+          expect(placesOf(t.map()).filter((one) => one.startsWith('door'))).toStrictEqual(['door 7,7'])
+          expect(String(await t.build(shapes('House, pink roof')).catch(String))).toContain(
+            'House has no pink roof, as "House, brown roof". It has wall in sand, grey, light blue or brown; roof in orange, sand, light blue or brown',
+          )
+        },
+        PATIENT,
+      )
+
       await it('is among the names one hears', async () => {
         const t = await openField()
         const told = await t.build({ paint: MAP }).catch(String)

@@ -6,6 +6,7 @@ import {
   type MapData,
   pictureOfBuilding,
   picturesOfBuildings,
+  tilesBesidePictures,
   pieceOfSprite,
   planOf,
   spriteOfPiece,
@@ -17,6 +18,7 @@ import {
 import { READY_MADE_SHEET } from '../../services/starter-cells.ts'
 import { ownCopyOf } from '../../services/starter-names.ts'
 import { attachSpriteSetReference, mapReferenceForSpriteSet } from '../../services/starter-packs.ts'
+import { type ColouredBuilding, inColours } from './building-colours.ts'
 import { refuse } from './faults.ts'
 import type { Paint, Sheets } from './map-canvas.ts'
 import { namesLike } from './near-words.ts'
@@ -98,7 +100,7 @@ export class Palette {
         )}`,
       )
     }
-    if (sign === ':') return this.oneOf(sheet, rest) ?? this.unknown(name, [sheet], at)
+    if (sign === ':') return this.oneOf(sheet, rest, at) ?? this.unknown(name, [sheet], at)
     const spriteId = Number(rest)
     const sprite = sheet.sprites.find(({ id }) => id === spriteId)
     if (!sprite) return refuse(at, `the sheet "${sheet.id}" has no picture ${rest}`)
@@ -115,7 +117,7 @@ export class Palette {
   private anywhere(name: string, at: string): Paint {
     for (const sheets of [this.own, this.others]) {
       const found = sheets.flatMap((sheet) => {
-        const paint = this.oneOf(sheet, name)
+        const paint = this.oneOf(sheet, name, at)
         return paint ? [{ sheet, paint, there: this.countOf(sheet.id, paint.name) }] : []
       })
       const [most, next] = found.sort((a, b) => b.there - a.there)
@@ -140,10 +142,14 @@ export class Palette {
   }
 
   /** A building before a ground, a ground before a picture, a picture before a tile; of several tiles the one the map has most of. */
-  private oneOf(sheet: SpriteSetData, name: string): Paint | undefined {
+  private oneOf(sheet: SpriteSetData, name: string, at: string): Paint | undefined {
     const called = this.paintsOf(sheet).filter((one) => isSame(one.name, name))
     const [first] = called
-    if (first?.kind !== 'tile') return first
+    if (!first) {
+      const set = this.sheets.get(sheet.id)
+      return set && inColours(buildingsOf(set), name, at)
+    }
+    if (first.kind !== 'tile') return first
     const counts = Map.groupBy(
       this.map.layers.flatMap(({ sprites = [] }) => sprites).filter(({ spriteSetId }) => spriteSetId === sheet.id),
       ({ spriteId }) => spriteId,
@@ -189,7 +195,7 @@ function sheetOf(paint: Paint): string | null {
   }
 }
 
-export type BuildingPaint = Extract<Paint, { readonly kind: 'building' }>
+export type BuildingPaint = Extract<Paint, { readonly kind: 'building' }> & ColouredBuilding
 
 const built = new WeakMap<SpriteSetData, readonly BuildingPaint[]>()
 
@@ -202,7 +208,7 @@ export function buildingsOf(set: SpriteSetResource): readonly BuildingPaint[] {
     const planned = planOf(building, sheet)
     if (!planned) return []
     const stamp = buildingStamp({ plan: planned.plan, spriteSetId: set.data.id })
-    return [{ kind: 'building', name: building.name, stamp }]
+    return [{ kind: 'building', name: building.name, stamp, parts: planned.parts }]
   })
   built.set(set.data, all)
   return all
@@ -222,6 +228,7 @@ function paintsOf(sheet: SpriteSetData): readonly Paint[] {
   // A building is one thing, also where its smallest size is a picture of the sheet.
   const pieces = (sheet.pieces ?? []).filter((piece) => !picturesOfBuildings(sheet).has(piece))
   const inTerrain = terrainIndexOf(sheet)
+  const ofBuilding = tilesBesidePictures(sheet)
   const nameOf = (spriteId: number) => sprites.find(({ id }) => id === spriteId)?.name ?? ''
   const all: Paint[] = [
     ...terrains.map(({ id, name }) => ({
@@ -234,7 +241,7 @@ function paintsOf(sheet: SpriteSetData): readonly Paint[] {
       return { kind: 'piece' as const, name, spriteSetId, piece }
     }),
     ...sprites
-      .filter(({ id }) => !inTerrain.has(id) && !pieceOfSprite(sheet, id))
+      .filter(({ id }) => !inTerrain.has(id) && !ofBuilding.has(id) && !pieceOfSprite(sheet, id))
       .map(({ id, name = '' }) => ({
         kind: 'tile' as const,
         name,

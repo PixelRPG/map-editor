@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import { Asked } from './asked.ts'
-import { edgeWords, growsAsked, growsWords, nextSizeOf, planOfPaper } from './grows.ts'
+import { edgeWords, growsAsked, growsWords, planOfPaper, sizesOf } from './grows.ts'
 
 /** Four columns and five rows of tiles, the upper two above the hero. */
 const HUT = { columns: 4, rows: 5, above: 2 }
@@ -38,7 +38,9 @@ export default async () => {
       expect(why({ wider: 'column 3-4' })).toBe(
         'grows.wider names column 4, and this paper has columns 0 to 3 of tiles.',
       )
-      expect(why({ width: '2' })).toContain('There is no "grows.width". There are: wider, taller, door.')
+      expect(why({ width: '2' })).toContain(
+        'There is no "grows.width". There are: wider, taller, door, windows, colours.',
+      )
       expect(why({ wider: 1, door: 'left' })).toContain('grows.door: expected "row 3 column 4", not "left"')
       expect(why({ wider: 1, door: 'column 2 row 5' })).toContain('this paper has rows 0 to 4 of tiles')
       expect(why({ wider: 1, door: 'column 2 row 1' })).toContain('above the hero')
@@ -60,7 +62,7 @@ export default async () => {
     const plan = (grows: object) => planOfPaper({ columns: 3, rows: 1, above: 0 }, grows)
 
     await it('has the columns in once more, in the letters of the paper', async () => {
-      const { drawing, size } = nextSizeOf(fence, plan({ wider: [1] }))
+      const { drawing, size } = sizesOf(fence, plan({ wider: [1] })).next
       expect(size).toBe('4x1')
       expect(drawing.rows).toStrictEqual(['p..p.ppp', 'prrrrrrp'])
     })
@@ -79,7 +81,7 @@ export default async () => {
     await it('grows upwards the same way, with every row that comes in', async () => {
       const wall = { rows: ['aa', 'aa', 'bb', 'bc', 'cc', 'cc'], colours: { a: '#111111', b: '#222222', c: '#333333' } }
       const high = planOfPaper({ columns: 1, rows: 3, above: 1 }, { taller: [1] })
-      expect(nextSizeOf(wall, high).drawing.rows).toStrictEqual(['aa', 'aa', 'bb', 'bc', 'bb', 'bc', 'cc', 'cc'])
+      expect(sizesOf(wall, high).next.drawing.rows).toStrictEqual(['aa', 'aa', 'bb', 'bc', 'bb', 'bc', 'cc', 'cc'])
       expect(edgeWords(wall, high)).toStrictEqual([
         'row 1 below row 1: 1 of 2 pixels at the edge jump, column 1 of the paper',
       ])

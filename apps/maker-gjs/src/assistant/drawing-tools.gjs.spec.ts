@@ -390,7 +390,9 @@ export default async () => {
           sheet: 'roguelike',
         })
         const [, there, buildings, large] = starter.split('\n')
-        expect(buildings).toContain('Gable house from 4x5, grows by 2 wider or 1 taller, with a door; ')
+        expect(buildings).toContain(
+          'Gable house from 4x5, grows by 2 wider or 1 taller, with a door (wall in sand, grey, light blue or brown; roof in ',
+        )
         expect(large).toContain('#583 Tree 1x2, #584 Autumn tree 1x2, ')
         expect(large).toContain(', #1210 Beige pointed roof 2x3, ')
         // One tile high, it is no large one.

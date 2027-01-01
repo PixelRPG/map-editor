@@ -1,17 +1,18 @@
 import { DrawingError, DrawingProblem, inOneLegend, scaledUp, sizeOf } from '@pixelrpg/drawing'
 import {
-  type BuildingPlan,
   hasDoor,
   pieceOfSprite,
   pictureOfBuilding,
   picturesOfBuildings,
+  tilesBesidePictures,
   type SheetPiece,
   smallestSize,
 } from '@pixelrpg/engine'
 import { namesInPiece } from '@pixelrpg/engine/stage'
 
 import { Asked } from './asked.ts'
-import { buildingsOf } from './building/palette.ts'
+import { colourWords } from './building/building-colours.ts'
+import { type BuildingPaint, buildingsOf } from './building/palette.ts'
 import { pointsAsked, POINTS_FIELD, sidesOf, wayThere, withThings } from './hand-and-head.ts'
 import { differenceWords, inWords, onGround, together, walkWords, withGrid } from './looks.ts'
 import { HOW_TO_NAME, type NamedPicture, picturesNamed, whatIsOn } from './picture-names.ts'
@@ -141,13 +142,15 @@ function pieceWords({ sprites, columns: across }: SheetOfGame['data'], piece: Sh
 }
 
 /** `Hut from 4x5 (#0), grows by 2 wider or 1 taller, with a door`. */
-function buildingWords(name: string, plan: BuildingPlan, sheet: SheetOfGame['data']): string {
+function buildingWords({ name, stamp, parts }: BuildingPaint, sheet: SheetOfGame['data']): string {
+  const { plan } = stamp.building
+  const colours = colourWords(parts)
   const { columns, rows } = smallestSize(plan)
   const piece = pictureOfBuilding(sheet, plan)
   const at = piece ? ` (#${piece.row * sheet.columns + piece.col})` : ''
   const wider = plan.wider?.length ?? 0
   const grows = [...(wider > 0 ? [`${wider} wider`] : []), ...(plan.taller?.length ? ['1 taller'] : [])]
-  return `${name} from ${columns}x${rows}${at}${grows.length > 0 ? `, grows by ${grows.join(' or ')}` : ''}${hasDoor(plan) ? ', with a door' : ''}`
+  return `${name} from ${columns}x${rows}${at}${grows.length > 0 ? `, grows by ${grows.join(' or ')}` : ''}${hasDoor(plan) ? ', with a door' : ''}${colours && ` (${colours})`}`
 }
 
 async function ofSheet(bench: Workbench, id: string): Promise<Answer> {
@@ -158,12 +161,12 @@ async function ofSheet(bench: Workbench, id: string): Promise<Answer> {
   }
   const { data, picture } = sheet
   const set = bench.store.resource?.spriteSets.get(id)
-  const buildings = set ? buildingsOf(set).map(({ name, stamp }) => ({ name, plan: stamp.building.plan })) : []
+  const buildings = set ? buildingsOf(set) : []
   const pieces = (data.pieces ?? [])
     .filter((piece) => !picturesOfBuildings(data).has(piece))
     .map((piece) => pieceWords(data, piece))
   // Their tiles are no pictures of their own, and nothing is told twice.
-  const sprites = data.sprites.filter((one) => !pieceOfSprite(data, one.id))
+  const sprites = data.sprites.filter(({ id: own }) => !pieceOfSprite(data, own) && !tilesBesidePictures(data).has(own))
   const small =
     sprites.length > 0 || pieces.length + buildings.length === 0 ? [whatIsOn({ id, data: { ...data, sprites } })] : []
   const size = `each ${data.spriteWidth}x${data.spriteHeight}`
@@ -173,9 +176,7 @@ async function ofSheet(bench: Workbench, id: string): Promise<Answer> {
       : `${id} (${data.name}), ${data.columns} pictures in one row, ${size}.`,
     ...(data.characterAnimations?.length ? [rolesOn(data)] : small),
     ...(buildings.length > 0
-      ? [
-          `Buildings, as big as their box in tiles: ${buildings.map(({ name, plan }) => buildingWords(name, plan, data)).join('; ')}.`,
-        ]
+      ? [`Buildings, as big as their box in tiles: ${buildings.map((one) => buildingWords(one, data)).join('; ')}.`]
       : []),
     ...(pieces.length > 0
       ? [`Large ones, by their first tile and with their size in tiles: ${pieces.join(', ')}.`]
