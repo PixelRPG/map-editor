@@ -7,12 +7,12 @@ import {
   boundsOf,
   cellsOfPiece,
   copyTileSprite,
-  drawnSize,
   DEFAULT_LAYER_PLANE,
   floorOnLayer,
   getSpritesAt,
   holesOnLayer,
   type HouseMap,
+  housesThatGo,
   isBareFloor,
   isInBounds,
   isLayerDataVisible,
@@ -43,6 +43,7 @@ import {
 import { namesInPiece } from '@pixelrpg/engine/stage'
 
 import { plansOf } from '../../services/sheet-buildings.ts'
+import type { GoneHouse } from './gone-houses.ts'
 import { coversAll, saysWall } from './walls.ts'
 import { groupsOf } from './written-map.ts'
 
@@ -90,12 +91,6 @@ interface PiecePart extends Tile {
 const isSamePicture = (a: TileSprite, b: TileSprite): boolean =>
   a.spriteSetId === b.spriteSetId && a.spriteId === b.spriteId
 
-/** A tile with the door of something that is gone. */
-export interface Doorway extends Tile {
-  /** What had it, where that is a picture with a name. */
-  readonly of?: string
-}
-
 const tilesOf = ({ columns, rows, origin: { x, y } = { x: 0, y: 0 } }: ReturnType<typeof boundsOf>): Tile[] =>
   Array.from({ length: columns * rows }, (_, i) => ({ x: x + (i % columns), y: y + Math.floor(i / columns) }))
 
@@ -106,11 +101,8 @@ const tilesOf = ({ columns, rows, origin: { x, y } = { x: 0, y: 0 } }: ReturnTyp
  */
 export class MapCanvas {
   readonly resource: MapResource
-  /**
-   * Where a door is the door of a house that was taken: in its walls, of a room, which has things inside,
-   * only in the doorway, and of a house that is one picture at the foot of it.
-   */
-  readonly doorways: Doorway[] = []
+  /** The houses that were taken, the pictures of several tiles one stands before, and walls nobody built as a house. */
+  readonly gone: GoneHouse[] = []
   /** The same map for whoever takes or moves a house. */
   readonly houses: HouseMap
 
@@ -294,12 +286,9 @@ export class MapCanvas {
   private layBuilding(stamp: BuildingStamp, origin: Tile): void {
     const at = { stamp, origin, bounds: boundsOf(this.map) }
     const room = roomForBuilding(this.resource, at)
-    for (const { layerId, tileX: x, tileY: y, sprites } of room) {
-      const layer = this.map.layers.find(({ id }) => id === layerId)
-      const left = sprites.map(({ spriteSetId, spriteId }) => `${spriteSetId}#${spriteId}`)
-      for (const one of layer ? this.spritesOn(layer, { x, y }) : []) {
-        if (!left.includes(`${one.spriteSetId}#${one.spriteId}`)) this.noteDoorways({ x, y }, one)
-      }
+    for (const { area, above, plan, cells } of housesThatGo(this.houses, at)) {
+      if (plan) this.gone.push({ area, above })
+      else if (cells[0]) this.noteGone(cells[0], cells[0])
     }
     this.houses.write(room)
     if (needsRoof(this.map, at)) this.houses.bringRoof()
@@ -469,16 +458,15 @@ export class MapCanvas {
     if (layer && stands.includes(true) && this.holds(layer, picture, picture)) this.takePiece(layer, picture, picture)
   }
 
-  private takeBuilding({ plan, area, cells }: FoundBuilding): void {
+  private takeBuilding({ plan: { above = 0 }, area, cells }: FoundBuilding): void {
     takeCells(this.houses, cells)
-    const { door } = drawnSize(plan, area)
-    const doorway = door ? [{ x: area.x + door.x, y: area.y + door.y }] : []
-    this.doorways.push(...(plan.inside ? doorway : onGround(cells)))
+    this.gone.push({ area, above })
   }
 
   private takeWall(cells: readonly BuildingCell[], all: readonly BuildingCell[]): void {
     takeCells(this.houses, cells)
-    if (cells.length === all.length) this.doorways.push(...onGround(cells))
+    if (cells.length < all.length) return
+    this.gone.push(...onGround(cells).map(({ x, y }) => ({ area: { x, y, columns: 1, rows: 1 }, above: 0 })))
   }
 
   /** What stands there, whole, and on a wall only what hangs there. Where nothing does, what lies on the ground. */
@@ -515,7 +503,7 @@ export class MapCanvas {
       this.takeSprite(layer, tile, sprite)
       return
     }
-    this.noteDoorways(tile, sprite)
+    this.noteGone(tile, sprite)
     const layers = new Set([layer, ...this.open('hero', 'overlay')])
     for (let i = 0; i < box.columns * box.rows; i++) {
       const at = { x: box.x + (i % box.columns), y: box.y + Math.floor(i / box.columns) }
@@ -527,13 +515,12 @@ export class MapCanvas {
     }
   }
 
-  /** Before a picture goes: a door at its foot is its door. On a rug one only walks, and the door there is another one's. */
-  private noteDoorways(tile: Tile, sprite: TileSprite): void {
+  /** Before a picture goes. On a rug one only walks, and what is there is not the rug's. */
+  private noteGone(tile: Tile, sprite: TileSprite): void {
     const box = this.boxOf(tile, sprite)
     const sheet = this.dataOf(sprite.spriteSetId)
     const piece = pieceOfSprite(sheet, sprite.spriteId)?.piece
     if (!box || !sheet || !piece) return
-    const all = tilesOf({ ...box, origin: box })
     const own = new Set(
       tilesOf({ ...piece, origin: { x: 0, y: 0 } }).map((part) => spriteOfPiece(sheet, piece, part.x, part.y)),
     )
@@ -542,11 +529,10 @@ export class MapCanvas {
       sheet.sprites.some(({ id, solid }) => solid && own.has(id)) ||
       blockedTiles(
         this.resource,
-        all.map(({ x, y }) => ({ tileX: x, tileY: y })),
+        tilesOf({ ...box, origin: box }).map(({ x, y }) => ({ tileX: x, tileY: y })),
       ).size > 0
     if (!isInTheWay) return
-    const of = namesInPiece(sheet.sprites, piece).name ?? undefined
-    this.doorways.push(...all.slice(-box.columns).map((one) => ({ ...one, of })))
+    this.gone.push({ area: box, above: piece.above ?? 0, name: namesInPiece(sheet.sprites, piece).name ?? undefined })
   }
 
   /** Where the picture lies that a tile is a part of, `null` for a tile by itself. */

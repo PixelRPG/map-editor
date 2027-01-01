@@ -102,8 +102,8 @@ interface Worked {
   readonly isUnmade?: boolean
 }
 
-const toldWithHouses = ({ movedHouses, steppedAside }: Draft) =>
-  new Set([...movedHouses.flatMap(({ things }) => things), ...steppedAside])
+const toldWithHouses = ({ movedHouses, steppedAside, wentAlong }: Draft) =>
+  new Set([...movedHouses.flatMap(({ things }) => things), ...steppedAside, ...wentAlong])
 
 /** Checks the copy as a whole, does to the game what makes it the same, and says what is there now. */
 async function done(bench: Workbench, worked: Worked): Promise<Answer> {
