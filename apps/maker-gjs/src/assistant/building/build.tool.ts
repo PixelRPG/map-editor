@@ -102,6 +102,9 @@ interface Worked {
   readonly isUnmade?: boolean
 }
 
+const toldWithHouses = ({ movedHouses, steppedAside }: Draft) =>
+  new Set([...movedHouses.flatMap(({ things }) => things), ...steppedAside])
+
 /** Checks the copy as a whole, does to the game what makes it the same, and says what is there now. */
 async function done(bench: Workbench, worked: Worked): Promise<Answer> {
   const { why, before: now, draft, isTry, isUndo = false, isUnmade = false } = worked
@@ -134,7 +137,7 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
     const through = isUndo ? null : walkedThrough(before, after)
     const text = [
       kept ? `${why}. Done as ${kept}; {"undo": "${kept}"} takes it back.` : `${why}. Only tried, nothing was changed.`,
-      ...differenceWords(before, after, difference, new Set(draft.movedHouses.flatMap(({ things }) => things))),
+      ...differenceWords(before, after, difference, toldWithHouses(draft)),
       ...paintedWords([before, after], difference.painted, sheets, draft),
       ...draft.notes,
       ...moving.map(stepWords),

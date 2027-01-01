@@ -5,7 +5,7 @@ import type { Command } from '../commands/types.ts'
 import type { BuildingInHand, BuildingStamp } from '../resource/building.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { buildingBetween, layBuilding, smallestBuildingAt } from '../services/lay-building.ts'
-import { type Execute, type PieceArea, takePiece, type TilePoint } from '../services/map-piece.ts'
+import { type Execute, isInArea, type PieceArea, takePiece, type TilePoint } from '../services/map-piece.ts'
 import { setOpenStroke } from '../services/open-stroke.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 
@@ -71,9 +71,9 @@ export class BuildingPull {
   }
 
   /** Whether `tile` is under the frame of the one that stands. */
-  covers({ x, y }: TilePoint): boolean {
+  covers(tile: TilePoint): boolean {
     const area = this.standing?.area
-    return !!area && x >= area.x && y >= area.y && x < area.x + area.columns && y < area.y + area.rows
+    return !!area && isInArea(area, tile)
   }
 
   /** Whether the corner of the one that stands is at `world`, a point of it in px. */

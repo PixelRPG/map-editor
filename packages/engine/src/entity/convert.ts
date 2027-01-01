@@ -213,6 +213,16 @@ export function isPerson({ editorData }: Pick<EntityDefinition, 'editorData'>): 
   return editorData?.template === 'character' || editorData?.template === 'npc'
 }
 
+const SOMEBODY: ReadonlySet<string> = new Set(['movement', 'npc-route', 'hostile'])
+
+/** Whether a thing with this is somebody. One without a name, who stands still, is known by their clothes. */
+export const isOfSomebody = ({ type, ...data }: ComponentData): boolean =>
+  SOMEBODY.has(type) || (type === 'outfit' && Object.values(data).some(Boolean))
+
+/** Whether it is a person, an enemy or an animal, however it was made. */
+export const isFigure = (def: Pick<EntityDefinition, 'editorData' | 'components'>): boolean =>
+  isPerson(def) || def.components.some(isOfSomebody)
+
 /**
  * Apply a character view model's friendly fields (name + appearance +
  * speed) onto an EXISTING entity, **preserving every other component**.

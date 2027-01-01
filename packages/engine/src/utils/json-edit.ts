@@ -321,3 +321,20 @@ function hasTypes(list: readonly unknown[]): boolean {
   const types = list.map((item) => (isObject(item) ? item.type : undefined))
   return types.every((type) => typeof type === 'string') && new Set(types).size === types.length
 }
+
+/**
+ * `data` with the keys `change` answers written into each of its parts, however deep; `null` leaves a part
+ * as it is. Gives back the very same where nothing changed.
+ */
+export function withParts<T>(data: T, change: (part: Readonly<Json>) => Json | null): T {
+  if (Array.isArray(data)) {
+    const all = data.map((one) => withParts(one, change))
+    return all.every((one, i) => one === data[i]) ? data : (all as T)
+  }
+  if (typeof data !== 'object' || data === null) return data
+  const before = data as Json
+  const entries = Object.entries(before).map(([key, value]) => [key, withParts(value, change)] as const)
+  const now = entries.every(([key, value]) => value === before[key]) ? data : (Object.fromEntries(entries) as T)
+  const changed = change(before)
+  return changed ? { ...now, ...changed } : now
+}

@@ -5,7 +5,6 @@ import {
   type EntityDefinition,
   freeArrival,
   houseAt,
-  type HouseInHand,
   type HouseOnMap,
   isClosedFor,
   layHouse,
@@ -13,9 +12,16 @@ import {
   pieceOfSprite,
   type PieceArea,
   resolvePlacementDefinition,
-  startsUnder,
+  resolveText,
   takeHouse,
   tileKey,
+  type ListPlace,
+  type ListPlaces,
+  listPlaces,
+  type LookedAtHouse,
+  looksWithHouse,
+  withLooks,
+  withZonesMoved,
   waysWith,
   withArrivals,
 } from '@pixelrpg/engine'
@@ -23,9 +29,10 @@ import { groundNameAt, namesInPiece } from '@pixelrpg/engine/stage'
 
 import type { Asked } from '../asked.ts'
 import { boxWords } from '../place-words.ts'
-import type { Built } from './buildings.ts'
+import { putAreas } from './areas.ts'
+import { type Built, stepAside } from './buildings.ts'
 import { refuse } from './faults.ts'
-import { MapCanvas, mapOnData, type Tile } from './map-canvas.ts'
+import { MapCanvas, mapOnData } from './map-canvas.ts'
 import type { HouseThere } from './painted-words.ts'
 import { bringSheet } from './palette.ts'
 import { type Place, placeAsked } from './places.ts'
@@ -70,6 +77,7 @@ export function moveHouse(asked: Asked, work: Work): () => void {
   const laid = layHouse(onto.houses, hand, wanted, library)
   onto.done()
 
+  const places = listPlaces(draft.data, draft.maps)
   const order = from.map.objectPlacements?.map(({ id }) => id) ?? []
   const gone = new Set(hand.things.map(({ id }) => id))
   from.map.objectPlacements = from.map.objectPlacements?.filter(({ id }) => !gone.has(id))
@@ -86,7 +94,9 @@ export function moveHouse(asked: Asked, work: Work): () => void {
     `${name} ${boxWords(boxOf(area))} stands ${where}at ${said} now${along.length > 0 ? `, with ${along.join(', ')}` : ''}.${nearest}`,
   )
   // Asked before its own things are there, for a start in a room came with it.
-  clearStarts({ name, house, hand, origin: { x, y } }, to.map, work)
+  const doorway = house.plan && drawnSize(house.plan, area).door
+  const stamp = { ...hand.stamp, ...(doorway ? { doorway } : {}) }
+  stepAside({ name, stamp, origin: { x, y } }, { map: to.map, painted, work })
   if (laid.things.length > 0) {
     const all = [...(to.map.objectPlacements ?? []), ...laid.things]
     // On its own map everything keeps its turn.
@@ -97,30 +107,14 @@ export function moveHouse(asked: Asked, work: Work): () => void {
   followBuilt(draft.built, old, { mapId: to.map.id, area: laid.area })
   draft.movedHouses.push({ mapId: to.map.id, name, area: laid.area, plan: { above }, from: old, things: [...gone] })
 
+  const zones = withZonesMoved(from.map, to.map, area, laid.area)
+  putAreas(from.map, zones.from)
+  putAreas(to.map, zones.to)
+  lookThere({ mapId: from.map.id, area, to: { mapId: to.map.id, x, y }, things: hand.things }, places, work)
+
   const way = { mapId: from.map.id, from: house, to: { mapId: to.map.id, x, y }, things: hand.things }
   // By then the doors of the call lead somewhere.
   return () => leadThere(waysWith(way, library), to.map, work)
-}
-
-interface LaidThere {
-  readonly name: string
-  readonly house: HouseOnMap
-  readonly hand: HouseInHand
-  readonly origin: Tile
-}
-
-/** Nobody begins inside its walls. */
-function clearStarts({ name, house, hand, origin }: LaidThere, map: MapData, { names, ground }: Work): void {
-  const { data, notes } = names.draft
-  const painted = ground.get(map.id)
-  if (!painted) return
-  const doorway = house.plan && drawnSize(house.plan, house.area).door
-  const stamp = { ...hand.stamp, ...(doorway ? { doorway } : {}) }
-  for (const { placement, to } of startsUnder(painted, data.entityLibrary ?? [], { stamp, origin })) {
-    const moved = { ...placement, tileX: to.x, tileY: to.y }
-    map.objectPlacements = map.objectPlacements?.map((one) => (one.id === placement.id ? moved : one))
-    notes.push(`The start was where ${name} stands now, and is at ${to.x},${to.y}.`)
-  }
 }
 
 /** One that the same call built is told where it is in the end. */
@@ -171,6 +165,40 @@ function leadThere(wayOf: ReturnType<typeof waysWith>, map: MapData, { names, gr
         `${called(resolvePlacementDefinition(thing, library))} at ${one.id} ${thing.tileX},${thing.tileY}`,
       ),
     )
+  }
+}
+
+/** Lets the camera of every scene that showed the house look at it where it is now, and says where that is not certain. */
+function lookThere(house: LookedAtHouse, places: ListPlaces, { names }: Work): void {
+  const { data, maps, notes } = names.draft
+  const way = looksWithHouse(house)
+  const gone = new Set(house.things.map(({ id }) => id))
+  const led = <T>(one: T, name: string | undefined, runsAt: readonly ListPlace[] | null): T => {
+    const { isCertain, moved } = way(runsAt)
+    const seen = new Set<string>()
+    const now = withLooks(one, (at) => {
+      const to = moved(at)
+      const { tileX, tileY } = (isCertain && to) || at
+      if (to) seen.add(`${tileX},${tileY}`)
+      return isCertain ? to : null
+    })
+    const tiles = [...seen].join(' and ')
+    if (seen.size > 0 && isCertain) notes.push(`The camera of "${name}" looks at ${tiles} now.`)
+    else if (seen.size > 0) {
+      notes.push(
+        `The camera of "${name}" still looks at ${tiles}, for that scene may run on another map than the house.`,
+      )
+    }
+    return now
+  }
+  data.entityLibrary = data.entityLibrary?.map((entity) => led(entity, entity.name, places.ofEntity(entity.id)))
+  data.items = data.items?.map((item) => led(item, resolveText(item.name, 'en', 'en'), null))
+  data.routines = data.routines?.map((routine) => led(routine, routine.name, places.ofRoutine(routine.id)))
+  for (const map of maps) {
+    map.objectPlacements = map.objectPlacements?.map((thing) => {
+      const name = resolvePlacementDefinition(thing, data.entityLibrary ?? [])?.name
+      return led(thing, name, [{ mapId: gone.has(thing.id) ? house.mapId : map.id, placementId: thing.id }])
+    })
   }
 }
 

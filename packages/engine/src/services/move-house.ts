@@ -22,6 +22,7 @@ import {
   cellsOfPiece,
   editorOfLayer,
   fitPiece,
+  isInArea,
   type LayerCell,
   needsRoof,
   type PieceArea,
@@ -283,8 +284,7 @@ function paintedOn(on: HouseMap, house: HouseOnMap): BuildingCell[] {
   const finder = buildingsOn(on)
   const isOwn = (one: BuildingCell) =>
     cells.some((own) => own.x === one.x && own.y === one.y && own.layerId === one.layerId && isSame(own, one))
-  const isIn = ({ x, y }: TilePoint) =>
-    x >= area.x && y >= area.y && x < area.x + area.columns && y < area.y + area.rows
+  const isIn = (tile: TilePoint) => isInArea(area, tile)
   const wallLayers = new Set(cells.flatMap(({ plane, layerId }) => (plane === 'ground' ? [layerId] : [])))
   const isDrawn = drawnIn(house)
   return tilesOf(area)

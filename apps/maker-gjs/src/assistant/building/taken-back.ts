@@ -2,6 +2,7 @@ import type { MapData } from '@pixelrpg/engine'
 
 import { Refusal } from '../tool.ts'
 import { bridgesTakenBack } from './bridges.ts'
+import { areasTakenBack } from './areas.ts'
 import type { Difference, Later } from './difference.ts'
 import type { Draft } from './draft.ts'
 import { placeTakenBack, recordTakenBack } from './entries-taken-back.ts'
@@ -24,7 +25,16 @@ import { heroTakenBack } from './who-plays.ts'
 export function takeBack(draft: Draft, difference: Difference, name: string, sheets: Sheets): void {
   const { data, maps } = draft
   const { records, maps: whole = [], places, painted, systems, start } = difference
-  const { sizes = [], names = [], heroes = [], airs = [], floors = [], bridges = [], moves = [] } = difference
+  const {
+    sizes = [],
+    names = [],
+    heroes = [],
+    airs = [],
+    areas = [],
+    floors = [],
+    bridges = [],
+    moves = [],
+  } = difference
   const again = new Set<string>()
   const later: Later = (what) => again.add(what)
 
@@ -32,6 +42,7 @@ export function takeBack(draft: Draft, difference: Difference, name: string, she
   for (const change of records) recordTakenBack(draft, change, later)
   for (const change of places) placeTakenBack(maps, change, later)
   for (const change of painted) paintTakenBack(maps, change, later)
+  for (const change of areas) if (!areasTakenBack(maps, change)) later(`the areas of ${change.mapId}`)
   // Nothing of this piece of work is on the new part any more: what is there came later.
   for (const size of ofThatSize) roomTakenBack(maps, size, sheets, later)
   for (const change of names) nameTakenBack(draft, change, later)
