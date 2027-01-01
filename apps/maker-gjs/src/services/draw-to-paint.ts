@@ -22,6 +22,9 @@ const SIZES: readonly Tiles[] = [
   { columns: 2, rows: 1 },
   { columns: 1, rows: 2 },
   { columns: 2, rows: 2 },
+  // A hut with its door in the middle, and one with a wall beside it.
+  { columns: 3, rows: 3 },
+  { columns: 5, rows: 4 },
 ]
 
 /**

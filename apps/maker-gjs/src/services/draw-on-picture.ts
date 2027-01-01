@@ -17,6 +17,7 @@ import { copyPicture } from './copy-picture.ts'
 import { drawingAround } from './drawing-around.ts'
 import { LARGEST_DRAWING } from './drawing-sizes.ts'
 import { earlierPictures } from './earlier-pictures.ts'
+import { PiecesBeside } from './keep-pull.ts'
 import { friendsAtPicture } from './friends-at-picture.ts'
 import type { PicturePlace, PiecePlace } from './picture-edits.ts'
 import { movesInGame } from './moves-in-game.ts'
@@ -126,6 +127,8 @@ export async function drawOn(
   // Translators: below the name of a picture, where it is seen: only a part of the picture stands in that place.
   const partHere = _('Only here, a part of it')
   const here = one?.isPart ? partHere : _('Only here')
+  const beside = 'columns' in place ? new PiecesBeside(store, place) : null
+  const follow = following(store, place.spriteSetId)
   presentPictureDialog(parent, {
     size: start,
     name: nameOfPicture(store, picture, uiLocale(), shippedPictureName),
@@ -136,8 +139,13 @@ export async function drawOn(
     proposal: proposedForPicture(resource.path, { place, copyOf: picture }, start),
     earlier: earlierPictures(store, [place]),
     friends: friendsAt(store, [place]),
-    follow: following(store, place.spriteSetId),
+    follow: (changed) =>
+      follow(() => {
+        beside?.look()
+        changed()
+      }),
     async onDone() {
+      beside?.keepUp()
       onClosed()
       return true
     },

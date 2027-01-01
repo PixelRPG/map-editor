@@ -146,6 +146,13 @@ export class SheetEdits {
     return changed
   }
 
+  /** What a sheet says of a picture that gets larger as one pulls it. */
+  setBuilding(spriteSetId: string, edit: (data: SpriteSetData) => boolean | void): boolean {
+    const changed = this.mutateSpriteSetData(spriteSetId, edit)
+    if (changed) this._events.emit('sprite-sets-changed', { spriteSetId })
+    return changed
+  }
+
   /** Say how pictures of a sheet move by themselves, by their number; `undefined` for one that stands still. */
   setMovement(spriteSetId: string, moves: ReadonlyMap<number, PictureMovement | undefined>): boolean {
     // Which tiles are one picture is borrowed as well, and the first of them speaks for all.
@@ -498,7 +505,7 @@ export class SheetEdits {
     const before = this.resource?.spriteSets.get(spriteSetId)?.data
     const own = this._withBorrowed(spriteSetId)
     if (!before || !own) return null
-    const ids = at ?? this._freeIds(spriteSetId, before, pictures.length)
+    const ids = at ?? this.freeIds(spriteSetId, pictures.length)
     const width = Math.max(...pictures.map(({ png }) => pngSize(png)?.width ?? 0))
     const next = draftSpriteSetData(grownSheet(own, ids, width))
     if (edit(next, new Map(pictures.map(({ id }, i) => [id, ids[i]]))) === false) return null
@@ -518,8 +525,10 @@ export class SheetEdits {
     return ids
   }
 
-  private _freeIds(spriteSetId: string, sheet: SpriteSetData, count: number): readonly number[] {
-    return freePictureIds(sheet, count, this.pictureTurn, this.unnamedIn(spriteSetId))
+  /** The numbers the next pictures of a sheet get here, none that a friend may take in the same moment. */
+  freeIds(spriteSetId: string, count: number): readonly number[] {
+    const sheet = this.resource?.spriteSets.get(spriteSetId)?.data
+    return sheet ? freePictureIds(sheet, count, this.pictureTurn, this.unnamedIn(spriteSetId)) : []
   }
 
   /** The places of a sheet that have something drawn in them and no number: nothing new may go there. */

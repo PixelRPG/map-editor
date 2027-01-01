@@ -1,5 +1,5 @@
 import { type Jump, jumpsAtEdges, newNeighbours, type Picture } from '@pixelrpg/drawing'
-import { type BuildingPlan, buildingStamp, NO_TILE, type SheetBuilding, smallestSize } from '@pixelrpg/engine'
+import { type BuildingPlan, buildingStamp, drawnSize, type SheetBuilding, smallestSize } from '@pixelrpg/engine'
 
 /** A building or a fence that is made of one picture: its smallest size, with each column and row of tiles once. */
 
@@ -45,10 +45,10 @@ export function tilesInSize(plan: BuildingPlan, steps: Steps, colours?: readonly
 /** Where its edges do not fit once it is larger; `plan` is one of {@link planOfPicture}. */
 export function jumpsOfPlan(picture: Picture, plan: BuildingPlan): { readonly [along in 'columns' | 'rows']: Jump[] } {
   const least = smallestSize(plan)
-  const { columns, rows, cells } = tilesInSize(plan, { wider: 1, taller: plan.taller?.length ?? 0 })
-  const at = (cell: number) => cells[cell][0] ?? NO_TILE
-  const across = Array.from({ length: columns }, (_, x) => at(x) % least.columns)
-  const down = Array.from({ length: rows }, (_, y) => Math.floor(at(y * columns) / least.columns))
+  const { across, down } = drawnSize(plan, {
+    columns: least.columns + (plan.wider?.length ?? 0),
+    rows: least.rows + (plan.taller?.length ?? 0),
+  })
   return {
     columns: jumpsAtEdges(picture, newNeighbours(across), { along: 'columns', long: picture.width / least.columns }),
     rows: jumpsAtEdges(picture, newNeighbours(down), { along: 'rows', long: picture.height / least.rows }),

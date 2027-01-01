@@ -59,7 +59,6 @@ import {
   type SheetStampPick,
   terrainLabel,
   type TileDescriptor,
-  type TilesetChipDescriptor,
   type Tile,
   loadPictureSheet,
   type BrushMode,
@@ -102,7 +101,9 @@ import { paintableFor } from './scene-editor/object-descriptors.ts'
 import { BrushHand } from './scene-editor/brush-hand.ts'
 import { type HeldPiece, HeldPieces } from './scene-editor/held-pieces.ts'
 import type { DoorLook } from '../services/ready-made.ts'
-import { type ListedSheet, type PicturedRoom, ReadyMadeShelf } from './scene-editor/ready-made-shelf.ts'
+import { listedSheets } from './scene-editor/listed-sheets.ts'
+import { pictureToPull } from './scene-editor/picture-to-pull.ts'
+import { type PicturedRoom, ReadyMadeShelf } from './scene-editor/ready-made-shelf.ts'
 import { SheetBlocks } from './scene-editor/sheet-blocks.ts'
 import { mapAskOf } from './scene-editor/map-ask.model.ts'
 import { wireBrushPage, wireLayersPage, wireSelectedPage } from './scene-editor/inspector-wiring.ts'
@@ -1739,23 +1740,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   private async _populateTilesets(project: LoadedProject, mapData: MapData): Promise<ReadonlySet<string> | null> {
     const run = ++this._tilesetRun
     const refs = mapData.spriteSets ?? project.resource.data?.spriteSets ?? []
-    const chips: TilesetChipDescriptor[] = []
-    const sheets: ListedSheet[] = []
-    for (const ref of refs) {
-      const engineSet = await project.resource.getSpriteSet(ref.id).catch(() => null)
-      if (!engineSet) continue
-      const gdkSet = await GdkSpriteSetResource.fromEngineResource(engineSet).catch(() => null)
-      if (!gdkSet) continue
-      sheets.push({ id: ref.id, set: gdkSet })
-      chips.push({
-        id: ref.id,
-        name: spriteSetLabel(ref.id, engineSet.data),
-        sheet: gdkSet.imageTexture?.texture ?? null,
-        pictures: searchedPictures(gdkSet),
-        tile: (cell) => gdkSet.spriteSheet?.sprites[cell]?.createPaintable() ?? null,
-        grounds: gdkSet.data.terrains?.map(({ id, name }) => ({ id, name: terrainLabel(name ?? id) })),
-      })
-    }
+    const { chips, sheets } = await listedSheets(refs, project.resource)
     if (run !== this._tilesetRun) return null
     this._pages.brush.setTilesets(chips, null)
     this._pages.brush.setReadyMade(this._readyMade.fill(sheets, project.resource))
@@ -2064,6 +2049,23 @@ export class SceneEditorView extends ResponsiveEditorView {
       this._refreshRecentTiles()
       this._syncContextChip()
     })
+  }
+
+  /** The picture of several tiles in the hand that can be pulled larger, or is already; `null` with any other brush. */
+  get pictureToPull(): PiecePlace | null {
+    const key = this._armedBlockKey
+    const block = key ? this._hand.spanOf(key) : null
+    const sheet = this._hand.sheetId
+    return pictureToPull(
+      this._refProject?.resource.spriteSets,
+      this._pieceToLay?.stamp,
+      sheet && block && { sheet, block },
+    )
+  }
+
+  /** What the shelf calls a building of a sheet, `null` while it is not offered. */
+  readyMadeId(spriteSetId: string, building: string): string | null {
+    return this._readyMade.idOf(spriteSetId, building)
   }
 
   /** Take a ready-made house into the hand; `doorOf` says which thing is its door. Answers what was taken, `null` where none is called so. */
@@ -2376,6 +2378,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     }
     const piece = this._pieceToLay
     this._pages.brush.setBuilding(this._readyMade.held(piece?.stamp))
+    this._pages.brush.setCanPull(this.pictureToPull !== null)
     if (piece) {
       this._editor.brushBadge.tilePaintable = piece.picture
       this._editor.recentTiles.setActive(this._activeBrushKey)

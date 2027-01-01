@@ -28,6 +28,10 @@ export function changeBetween(before: Picture, after: Picture): PixelChange {
   return { cells }
 }
 
+/** Whether both look the same, whatever colour hides where nothing is drawn. */
+export const isSamePicture = (one: Picture, other: Picture): boolean =>
+  one.width === other.width && one.height === other.height && changeBetween(one, other).cells.length === 0
+
 /** The picture with the change in it, as a new one. Throws for a pixel that is not inside. */
 export function withChange(picture: Picture, { cells }: PixelChange): Picture {
   const { width, height } = picture

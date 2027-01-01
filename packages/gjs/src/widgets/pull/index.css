@@ -1,0 +1,29 @@
+/* The page that says how a picture gets larger. */
+.pull-handle {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 8px;
+
+  &:checked {
+    background-color: @accent_bg_color;
+    color: @accent_fg_color;
+  }
+
+  /* One that is not chosen is there to be tapped, but says nothing yet. */
+  &:not(:checked) image {
+    opacity: 0.35;
+  }
+}
+
+.pulled-view {
+  border-radius: 0;
+}
+
+/* As the frame around the door in the drawing. */
+.door-mark {
+  min-width: 14px;
+  min-height: 16px;
+  border: 3px solid #e66100;
+  border-radius: 3px;
+}

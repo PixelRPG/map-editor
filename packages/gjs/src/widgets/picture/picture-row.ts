@@ -66,7 +66,12 @@ export class PictureRow extends Adw.Bin {
   set picturesOnly(isPicturesOnly: boolean) {
     this._isPicturesOnly = isPicturesOnly
     for (const word of this._words) word.set_visible(!isPicturesOnly)
-    if (isPicturesOnly) this._group.add_css_class('alone')
+    this._moveTogether()
+  }
+
+  /** Closer together where there are no words: the sizes never have any. */
+  private _moveTogether(): void {
+    if (this._isPicturesOnly || this._isOfSizes) this._group.add_css_class('alone')
     else this._group.remove_css_class('alone')
   }
 
@@ -80,8 +85,9 @@ export class PictureRow extends Adw.Bin {
     this._isFilling = true
     this._group.remove_all()
     this._isOfSizes = pictures.some(({ tiles }) => tiles)
+    this._moveTogether()
     if (this._isOfSizes) {
-      // Translators: a screen reader says it of the choice between a picture of one tile, of two and of four.
+      // Translators: a screen reader says it of the choice between a picture of one tile and of several.
       this._group.update_property([Gtk.AccessibleProperty.LABEL], [_('How large the picture is')])
       this._group.set_halign(Gtk.Align.CENTER)
     }

@@ -1,0 +1,177 @@
+/** The widget half of `pull-larger.gl.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
+
+import type Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
+import Gtk from '@girs/gtk-4.0'
+import { tilesOfPicture } from '@pixelrpg/drawing'
+import { type Hut, hut } from '@pixelrpg/drawing/huts'
+import { until } from '@pixelrpg/engine/until'
+import { DoorPicture, PulledView, PullPage } from '@pixelrpg/gjs'
+
+import { pictureAt } from '../services/keep-pull.ts'
+import { keepPiece } from '../services/own-pieces.ts'
+import type { PiecePlace } from '../services/picture-edits.ts'
+import { MAP, mapIsOpen, openGame, pause, settle } from './every-page.probe.ts'
+
+export { hasGl } from './stop-keeps-the-place.probe.ts'
+
+function all<T extends Gtk.Widget>(root: Gtk.Widget | null, isMeant: (widget: Gtk.Widget) => widget is T): T[] {
+  const found = root && isMeant(root) ? [root] : []
+  for (let child = root?.get_first_child(); child; child = child.get_next_sibling()) {
+    found.push(...all(child, isMeant))
+  }
+  return found
+}
+
+function press(widget: Gtk.Widget, key: number): void {
+  const controllers = widget.observe_controllers()
+  for (let i = 0; i < controllers.get_n_items(); i++) {
+    const keys = controllers.get_item(i)
+    if (!(keys instanceof Gtk.EventControllerKey)) continue
+    if (keys.emit('key-pressed', key, 0, 0 as Gdk.ModifierType) as unknown as boolean) return
+  }
+  throw new Error(`Nothing takes the key ${Gdk.keyval_name(key)}`)
+}
+
+interface Hands {
+  _mapPictures: { _hold(place: PiecePlace): Promise<void> }
+  _scene_editor_view: { _engine: object | null; pictureToPull: PiecePlace | null }
+}
+
+/** The game with a map open and a hut somebody drew in the hand. */
+async function openWithHut(drawn: Hut, size?: { width: number; height: number }) {
+  const game = await openGame(size)
+  const { window, parts, act } = game
+  act('open-scene-by-id', MAP)
+  await mapIsOpen(parts)
+  const store = parts._projectStore
+  const tiles = tilesOfPicture(hut(drawn), { width: 16, height: 16 }).map((picture) => ({ picture }))
+  const place = await keepPiece(store, { tiles, columns: drawn.columns, above: 1 })
+  if (!place) throw new Error('The hut was not kept')
+  const hands = parts as unknown as Hands
+  // The brush is the engine's.
+  await until(() => !!hands._scene_editor_view._engine)
+  await hands._mapPictures._hold(place)
+  act('sheet-page', 'brush')
+  settle()
+  const labelled = (root: Gtk.Widget | null, label: string) =>
+    all(root, (one) => one instanceof Gtk.Label)
+      .find((one) => one.label === label && one.get_mapped())
+      ?.get_ancestor(Gtk.Button.$gtype) as Gtk.Button | undefined
+  const dialog = () => window.get_visible_dialog() as Adw.Dialog | null
+  return {
+    ...game,
+    store,
+    place,
+    dialog,
+    inHand: () => hands._scene_editor_view.pictureToPull,
+    building: () => pictureAt(store, place)?.building ?? null,
+    button: () => labelled(window, 'Pull it larger…'),
+    async open() {
+      act('pull-larger')
+      await until(() => (this.view()?.get_width() ?? 0) > 0)
+      await pause(400)
+      settle()
+    },
+    view: () => all(dialog(), (one) => one instanceof PulledView)[0],
+    door: () => all(dialog(), (one) => one instanceof DoorPicture)[0],
+    handles: () => all(dialog(), (one) => one instanceof Gtk.ToggleButton),
+    async done() {
+      const button = labelled(dialog(), 'Done')
+      button?.emit('clicked')
+      await until(() => dialog() === null)
+      settle()
+    },
+    labelled,
+    leave() {
+      dialog()?.force_close()
+      game.close()
+    },
+  }
+}
+
+const blue = (handles: readonly Gtk.ToggleButton[]) =>
+  handles.flatMap((one) => (one.active ? [one.get_tooltip_text()] : []))
+
+/** From the picture in the hand to a house in the hand, with the keys alone, and back with Undo. */
+export async function pullByKeys() {
+  const app = await openWithHut({ columns: 5, rows: 4, door: 2 })
+  try {
+    const isOffered = app.button()?.get_sensitive() ?? false
+    await app.open()
+    const view = app.view()
+    const guess = blue(app.handles())
+    const before = { ...view.steps }
+    press(view, Gdk.KEY_Right)
+    const after = { ...view.steps }
+    press(view, Gdk.KEY_Left)
+    press(view, Gdk.KEY_Left)
+    const smallest = { ...view.steps }
+
+    press(app.door(), Gdk.KEY_Right)
+    press(app.door(), Gdk.KEY_Return)
+    const movedDoor = app.handles().findIndex((one) => !one.sensitive)
+    press(app.door(), Gdk.KEY_Left)
+    press(app.door(), Gdk.KEY_Return)
+
+    const [first] = app.handles()
+    first.grab_focus()
+    first.activate()
+    await pause(300)
+    const hasKeys = app.window.get_focus() === first
+    await app.done()
+    await until(() => app.building() !== null)
+    const kept = app.building()
+    await until(() => app.inHand() !== null)
+    const isInHand = app.inHand() !== null
+    return {
+      ...{ isOffered, guess, before, after, smallest, hasKeys, movedDoor, isInHand },
+      kept: kept && { wider: kept.wider, door: kept.door, name: kept.name },
+    }
+  } finally {
+    app.leave()
+  }
+}
+
+/** On a small phone with letters twice as large: nothing is wider than the page, and its verbs are all there. */
+export async function pullWithLargeLetters() {
+  const settings = Gtk.Settings.get_default() as Gtk.Settings
+  const before = settings.gtk_xft_dpi
+  settings.gtk_xft_dpi = 2 * 96 * 1024
+  const app = await openWithHut({ columns: 3, rows: 3, door: 1, hasPlanks: true }, { width: 360, height: 640 })
+  try {
+    await app.open()
+    const page = all(app.dialog(), (one) => one instanceof PullPage)[0]
+    const reach = (widget: Gtk.Widget | undefined) => {
+      const [isThere, rect] = widget?.compute_bounds(page) ?? [false]
+      return isThere && rect ? rect.get_x() + rect.get_width() : Number.NaN
+    }
+    const width = page.get_width()
+    const verbs = ['Cancel', 'Done', 'Paint the pieces yourself'].map((name) => app.labelled(page, name))
+    const looked = [...verbs, ...app.handles()]
+    const cutOff = looked.flatMap((one) =>
+      reach(one) <= width ? [] : [`${one?.tooltip_text ?? one?.label}: ${reach(one)}`],
+    )
+    const words = all(page, (one) => one instanceof Gtk.Label)
+    const shortened = words.flatMap((one) => (one.get_mapped() && one.get_layout().is_ellipsized() ? [one.label] : []))
+    return { width, shortened, cutOff, count: looked.length }
+  } finally {
+    app.leave()
+    settings.gtk_xft_dpi = before
+  }
+}
+
+/** Somebody deletes the picture while the page is open. */
+export async function pullWhatIsGone() {
+  const app = await openWithHut({ columns: 5, rows: 4, door: 2 })
+  try {
+    await app.open()
+    app.store.sheets.takeOutPictures(app.place.spriteSetId, app.place.spriteIds, (data) => {
+      data.pieces = []
+    })
+    await until(() => app.dialog() === null)
+    return { isOpen: app.dialog() !== null }
+  } finally {
+    app.leave()
+  }
+}

@@ -1,4 +1,4 @@
-import { changeBetween, type PixelChange } from './change.ts'
+import { isSamePicture, type PixelChange } from './change.ts'
 import type { Area } from './drawing.ts'
 import { isWithin } from './part-in-hand.ts'
 import { colourAt, type Picture } from './picture.ts'
@@ -31,9 +31,6 @@ interface Take {
   readonly was: ProposalState
   readonly is: ProposalState
 }
-
-const isSame = (one: Picture, other: Picture) =>
-  one.width === other.width && one.height === other.height && changeBetween(one, other).cells.length === 0
 
 /**
  * Pixels somebody else proposes for a picture one draws on, or for several that
@@ -94,10 +91,10 @@ export class ProposalInHand {
   stepped(at: number, picture: Picture): boolean {
     const [last, next] = [this.takes[this.count - 1], this.takes[this.count]]
     const before = this.now
-    if (last && isChanged(last, at) && isSame(picture, last.before[at])) {
+    if (last && isChanged(last, at) && isSamePicture(picture, last.before[at])) {
       this.count--
       this.now = last.was
-    } else if (next && isChanged(next, at) && isSame(picture, next.after[at])) {
+    } else if (next && isChanged(next, at) && isSamePicture(picture, next.after[at])) {
       this.count++
       this.now = next.is
     }
@@ -106,4 +103,4 @@ export class ProposalInHand {
 }
 
 /** Whether the take can be seen there at all. */
-const isChanged = ({ before, after }: Take, at: number) => !isSame(before[at], after[at])
+const isChanged = ({ before, after }: Take, at: number) => !isSamePicture(before[at], after[at])

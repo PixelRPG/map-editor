@@ -67,10 +67,11 @@ export default async () => {
           const { cards, held } = probe.houses()
           phone.page.setReadyMade(cards)
           phone.waitFor(() => phone.buildings().names.length > 0, 'the houses')
-          const before = [phone.planesHeight(), phone.tilesInSight()]
+          const room = () => phone.settled(() => [phone.planesHeight(), phone.tilesInSight()])
+          const before = room()
           phone.page.setBuilding(held)
           phone.waitFor(() => phone.colours().length > 0, 'the colours')
-          expect([phone.planesHeight(), phone.tilesInSight()]).toStrictEqual(before)
+          expect(room()).toStrictEqual(before)
           phone.close()
         })
       })

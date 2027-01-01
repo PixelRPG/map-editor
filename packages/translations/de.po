@@ -2480,6 +2480,11 @@ msgstr "Eigene Farbe …"
 msgid "Colours"
 msgstr "Farben"
 
+#. Translators: a button above a drawing of a house. Pressed, this column of it may come more than once as the house gets wider.
+#, javascript-format
+msgid "Column %d may come more often"
+msgstr "Spalte %d darf öfter kommen"
+
 #, javascript-format
 msgid "Column %d, row %d"
 msgstr "Spalte %d, Zeile %d"
@@ -2868,6 +2873,9 @@ msgstr "Anzeigen wie am Anfang"
 msgid "Distance for “Your hero comes near”"
 msgstr "Entfernung für „Deine Spielfigur kommt in die Nähe“"
 
+msgid "Do not pull it any more"
+msgstr "Nicht mehr ziehen"
+
 msgid "Do something"
 msgstr "Etwas tun"
 
@@ -2997,6 +3005,11 @@ msgstr "Schublade Schubladen Kommode Möbel"
 
 msgid "Drawing a picture"
 msgstr "Ein Bild malen"
+
+#. Translators: what the app calls a house somebody drew, until they call it something else; %d counts them.
+#, javascript-format
+msgid "Drawn by me %d"
+msgstr "Selbst gemalt %d"
 
 msgid "Dressing table"
 msgstr "Frisiertisch"
@@ -3982,7 +3995,7 @@ msgstr "Wie es früher war"
 msgid "How large in the game"
 msgstr "So groß im Spiel"
 
-#. Translators: a screen reader says it of the choice between a picture of one tile, of two and of four.
+#. Translators: a screen reader says it of the choice between a picture of one tile and of several.
 msgid "How large the picture is"
 msgstr "Wie groß das Bild ist"
 
@@ -4199,6 +4212,9 @@ msgstr "Steckt darin"
 #, javascript-format
 msgid "Is in it, on %s"
 msgstr "Steckt darin, auf %s"
+
+msgid "Is there a door? Tap it in the picture, and it comes only once."
+msgstr "Gibt es eine Tür? Tippe im Bild darauf, dann kommt sie nur einmal."
 
 msgid "Is this one picture?"
 msgstr "Ist das ein Bild?"
@@ -5713,6 +5729,15 @@ msgstr "Danach passiert nichts mehr. Verschiebe diesen Schritt ans Ende."
 msgid "Nothing changes until you take one."
 msgstr "Nichts ändert sich, bevor du einen nimmst."
 
+msgid "Nothing comes more often yet. Tap a handle at the edge: what is blue then comes more often."
+msgstr "Noch kommt nichts öfter. Tippe auf einen Griff am Rand: Was dann blau ist, kommt öfter."
+
+msgid "Nothing fitted yet. So the app painted one more piece."
+msgstr "Hier passte noch nichts. Darum hat die App ein Stück dazugemalt."
+
+msgid "Nothing fitted yet. So the app painted two more pieces."
+msgstr "Hier passte noch nichts. Darum hat die App zwei Stücke dazugemalt."
+
 msgid "Nothing found"
 msgstr "Nichts gefunden"
 
@@ -5835,8 +5860,14 @@ msgstr "Jetzt kann man deine Personen sehen."
 msgid "Now hide “%s”"
 msgstr "Versteck jetzt „%s“"
 
+msgid "Now it gets as large as you pull it"
+msgstr "Jetzt wird es so groß, wie du ziehst"
+
 msgid "Now it happens in the game."
 msgstr "Jetzt passiert es im Spiel."
+
+msgid "Now it stays as large as it is"
+msgstr "Jetzt bleibt es so groß, wie es ist"
 
 #. Translators: %s is the name of a switch that opens a gate.
 #, javascript-format
@@ -6394,6 +6425,9 @@ msgstr "Male Boden, Wände und Wasser"
 msgid "Paint the middle of the boxes lighter or darker."
 msgstr "Mal die Mitte der Kästen heller oder dunkler."
 
+msgid "Paint the pieces yourself"
+msgstr "Stücke selbst malen"
+
 msgid "Paint with it"
 msgstr "Damit malen"
 
@@ -6575,6 +6609,9 @@ msgstr "Stück %s"
 
 msgid "Pieces"
 msgstr "Teile"
+
+msgid "Pieces in between"
+msgstr "Stücke dazwischen"
 
 msgid "Pier"
 msgstr "Steg"
@@ -6833,6 +6870,15 @@ msgstr "Projekte"
 #. Translators: the title of a list: pictures the assistant would draw otherwise.
 msgid "Proposals of the assistant"
 msgstr "Vorschläge des Assistenten"
+
+msgid "Pull at the corner, and tap the handles at the edge until it looks good."
+msgstr "Zieh an der Ecke und tippe auf die Griffe am Rand, bis es gut aussieht."
+
+msgid "Pull it larger"
+msgstr "Größer ziehen"
+
+msgid "Pull it larger…"
+msgstr "Größer ziehen …"
 
 msgid "Pull the line. The hero walks behind what is above it."
 msgstr "Zieh die Linie. Die Spielfigur geht hinter dem vorbei, was darüber ist."
@@ -7203,6 +7249,11 @@ msgstr "Rundes Fenster aus Holz"
 #, javascript-format
 msgid "Row %1$s, column %2$s: %3$s"
 msgstr "Zeile %1$s, Spalte %2$s: %3$s"
+
+#. Translators: a button beside a drawing of a house. Pressed, this row of it may come more than once as the house gets taller.
+#, javascript-format
+msgid "Row %d may come more often"
+msgstr "Zeile %d darf öfter kommen"
 
 msgid "Rows"
 msgstr "Zeilen"
@@ -8400,6 +8451,14 @@ msgstr "Die Verbindung zu %s war zu langsam. Du hast eine Kopie."
 msgid "The copy is called “%s”"
 msgstr "Die Kopie heißt „%s“"
 
+msgid "The door comes only once. Tap the picture if it is somewhere else."
+msgstr "Die Tür kommt nur einmal. Tippe auf das Bild, wenn sie woanders ist."
+
+#. Translators: said of a tile of a drawing; %1$s is its column and %2$s its row.
+#, javascript-format
+msgid "The door, column %1$s, row %2$s"
+msgstr "Die Tür, Spalte %1$s, Zeile %2$s"
+
 msgid "The enemy loses a heart"
 msgstr "Er verliert ein Herz"
 
@@ -9062,6 +9121,9 @@ msgid "This picture is on this map already."
 msgid_plural "This picture is on this map %d times."
 msgstr[0] "Dieses Bild gibt es auf dieser Karte schon."
 msgstr[1] "Dieses Bild gibt es auf dieser Karte %d-mal."
+
+msgid "This picture was deleted"
+msgstr "Dieses Bild wurde gelöscht"
 
 msgid "This piece is borrowed from another one. Choose the tile it should use."
 msgstr "Dieses Teil ist von einem anderen geliehen. Wähle die Kachel, die es verwenden soll."
@@ -9844,6 +9906,9 @@ msgstr "Was es sagt, steht auch hier drin."
 msgid "What kind"
 msgstr "Art"
 
+msgid "What may come more often?"
+msgstr "Was darf öfter kommen?"
+
 msgid "What one sees"
 msgstr "Was man sieht"
 
@@ -10086,6 +10151,11 @@ msgstr "Wohin führt diese Tür?"
 
 msgid "Where is it?"
 msgstr "Wo ist es?"
+
+#. Translators: said of a tile of a drawing; %1$s is its column and %2$s its row.
+#, javascript-format
+msgid "Where is the door? Column %1$s, row %2$s"
+msgstr "Wo ist die Tür? Spalte %1$s, Zeile %2$s"
 
 msgid "Where it is drawn"
 msgstr "Wo es gezeichnet wird"
@@ -10406,6 +10476,9 @@ msgstr "Du bist gegangen. Eine Kopie des Spiels bleibt bei dir, auf der Startsei
 msgid "You make them in Game › Tasks."
 msgstr "Du machst sie unter Spiel › Aufgaben."
 
+msgid "You painted the pieces in between."
+msgstr "Die Stücke dazwischen hast du gemalt."
+
 msgid "You play this one"
 msgstr "Du spielst diese Figur"
 
@@ -10637,6 +10710,9 @@ msgstr "Dein Name"
 
 msgid "Your own picture keeps its colours."
 msgstr "Dein eigenes Bild behält seine Farben."
+
+msgid "Your picture, pulled larger. The arrow keys pull its corner."
+msgstr "Dein Bild, größer gezogen. Die Pfeiltasten ziehen an der Ecke."
 
 msgid "Your place is kept for now."
 msgstr "Dein Platz bleibt noch frei."

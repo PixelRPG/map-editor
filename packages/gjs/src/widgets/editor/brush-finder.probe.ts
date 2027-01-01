@@ -145,7 +145,8 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
     buildings() {
       const { chips } = strip
       const names = Array.from({ length: chips.get_n_toggles() }, (_, i) => chips.get_toggle(i)?.get_name())
-      const first = page._terrain_box.get_first_child()
+      let first = page._terrain_box.get_first_child()
+      while (first && !first.get_visible()) first = first.get_next_sibling()
       const grounds = Array.from({ length: page._terrain_chips.get_n_toggles() }, (_, i) =>
         page._terrain_chips.get_toggle(i)?.get_child(),
       )
@@ -258,6 +259,19 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
       pumpUntil(() => page.get_mapped(), 'the page to come back')
     },
     waitFor: (holds: () => boolean, what: string) => pumpUntil(holds, what),
+    /** What `read` answers once it has been the same for a while: a busy machine lays the rows out in several frames. */
+    settled<T>(read: () => T): T {
+      let [now, since] = [JSON.stringify(read()), Date.now()]
+      // The pump sleeps until something happens.
+      const tick = setInterval(() => {}, 20)
+      pumpUntil(() => {
+        const next = JSON.stringify(read())
+        if (next !== now) [now, since] = [next, Date.now()]
+        return Date.now() - since > 200
+      }, 'the rows to settle')
+      clearInterval(tick)
+      return read()
+    },
     isTyping: () => window.get_focus()?.is_ancestor(finder.field) ?? false,
     raise: () => editor.fillWithSheet(),
     height: () => editor.detent,
