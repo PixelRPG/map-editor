@@ -28,6 +28,11 @@ msgstr ""
 msgid "%1 of %2 seconds"
 msgstr ""
 
+#. Translators: two parts of a house with their colours, as "blue roof" and "yellow door".
+#, javascript-format
+msgid "%1$s and %2$s"
+msgstr ""
+
 #. Translators: %1$s is a gate or a person, with quotes around it; %2$s is an item.
 #, javascript-format
 msgid "%1$s asks for “%2$s”."
@@ -2478,6 +2483,7 @@ msgstr ""
 msgid "Color Scheme"
 msgstr ""
 
+#. Translators: a house somebody drew comes in several colours. The first is what all of them are called together, the second the one it was drawn in.
 msgid "Colour"
 msgstr ""
 
@@ -4180,6 +4186,9 @@ msgid "In the game it also says what is missing, like the key."
 msgstr ""
 
 msgid "In the hand"
+msgstr ""
+
+msgid "In which colours does it come as well?"
 msgstr ""
 
 msgid "Initial facing"
@@ -9905,6 +9914,9 @@ msgstr ""
 msgid "What follows in this list still happens"
 msgstr ""
 
+msgid "What gets another colour?"
+msgstr ""
+
 msgid "What happens when you use it"
 msgstr ""
 
@@ -10781,6 +10793,10 @@ msgstr ""
 msgid "Your name"
 msgstr ""
 
+#. Translators: a button behind pictures of a house in several colours: choose the colours yourself. Short, it stands below an icon.
+msgid "Your own"
+msgstr ""
+
 msgid "Your own picture keeps its colours."
 msgstr ""
 
@@ -10873,6 +10889,24 @@ msgstr ""
 msgid "blue"
 msgstr ""
 
+msgid "blue door"
+msgstr ""
+
+msgid "blue roof"
+msgstr ""
+
+msgid "blue walls"
+msgstr ""
+
+msgid "brown door"
+msgstr ""
+
+msgid "brown roof"
+msgstr ""
+
+msgid "brown walls"
+msgstr ""
+
 msgid "camera show"
 msgstr ""
 
@@ -10928,6 +10962,24 @@ msgid "gone leave send away disappear vanish fly hide remove open"
 msgstr ""
 
 msgid "green"
+msgstr ""
+
+msgid "green door"
+msgstr ""
+
+msgid "green roof"
+msgstr ""
+
+msgid "green walls"
+msgstr ""
+
+msgid "grey door"
+msgstr ""
+
+msgid "grey roof"
+msgstr ""
+
+msgid "grey walls"
 msgstr ""
 
 msgid "hearts life health eat drink"
@@ -11017,7 +11069,25 @@ msgstr ""
 msgid "orange"
 msgstr ""
 
+msgid "orange door"
+msgstr ""
+
+msgid "orange roof"
+msgstr ""
+
+msgid "orange walls"
+msgstr ""
+
 msgid "pause time"
+msgstr ""
+
+msgid "pink door"
+msgstr ""
+
+msgid "pink roof"
+msgstr ""
+
+msgid "pink walls"
 msgstr ""
 
 msgid "purple"
@@ -11025,6 +11095,15 @@ msgstr ""
 
 #. Translators: this and the next ones are colours somebody may type to find pictures; all the forms of the word help.
 msgid "red"
+msgstr ""
+
+msgid "red door"
+msgstr ""
+
+msgid "red roof"
+msgstr ""
+
+msgid "red walls"
 msgstr ""
 
 msgid "remember switch note"
@@ -11072,10 +11151,28 @@ msgstr ""
 msgid "trace footprint footstep shoes mud flour wet snow floor"
 msgstr ""
 
+msgid "turquoise door"
+msgstr ""
+
+msgid "turquoise roof"
+msgstr ""
+
+msgid "turquoise walls"
+msgstr ""
+
 msgid "very dark"
 msgstr ""
 
 msgid "very light"
+msgstr ""
+
+msgid "violet door"
+msgstr ""
+
+msgid "violet roof"
+msgstr ""
+
+msgid "violet walls"
 msgstr ""
 
 msgid "wait"
@@ -11094,6 +11191,15 @@ msgid "windows"
 msgstr ""
 
 msgid "yellow"
+msgstr ""
+
+msgid "yellow door"
+msgstr ""
+
+msgid "yellow roof"
+msgstr ""
+
+msgid "yellow walls"
 msgstr ""
 
 msgid "yesterday"
@@ -11170,6 +11276,11 @@ msgstr ""
 #. Translators: %1$s is a person or a thing with a step “Go to another place”, %2$s is the map it is on.
 #, javascript-format
 msgid "“%1$s” on %2$s never takes the hero to another place"
+msgstr ""
+
+#. Translators: %1$s is a house in another colour such as "Blue roof", %2$s the names of maps, with commas between them.
+#, javascript-format
+msgid "“%1$s” stands on a map (%2$s), so it stays."
 msgstr ""
 
 #. Translators: a name in quotation marks.

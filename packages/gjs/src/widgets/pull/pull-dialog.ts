@@ -1,5 +1,6 @@
 import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
+import type { Colour, HousePart } from '@pixelrpg/drawing'
 
 import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import type { PicturePart } from '../picture/picture-part.ts'
@@ -21,6 +22,9 @@ export interface PullDialogOptions {
   tapColumn(column: number): void
   tapRow(row: number): void
   tapDoor(x: number, y: number): void
+  tapLook(at: number): void
+  tapOwnLook(): void
+  takeColour(part: HousePart, colour: Colour): void
   /** Paint the pieces oneself; answers once that is done. */
   drawPieces(parent: Gtk.Widget): Promise<void>
   /** Tells whenever somebody else changed it; `null` = it is gone. Until the answer is called. */
@@ -68,6 +72,20 @@ export function presentPullDialog(parent: Gtk.Widget, options: PullDialogOptions
     'door-tapped',
     after((x, y) => options.tapDoor(x, y)),
   )
+  signals.connect(
+    page,
+    'look-tapped',
+    after((at) => options.tapLook(at)),
+  )
+  signals.connect(
+    page,
+    'own-look-tapped',
+    after(() => options.tapOwnLook()),
+  )
+  signals.connect(page, 'colour-taken', (_page, part, colour) => {
+    options.takeColour(part as HousePart, colour)
+    show()
+  })
   signals.connect(page, 'pieces-wanted', () => void options.drawPieces(page).then(show))
   signals.connect(page, 'cancelled', () => dialog.close())
   signals.connect(page, 'stopped', () => void leave(null))

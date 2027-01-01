@@ -120,7 +120,8 @@ export default async () => {
       const building = buildingOfPull(pulled, 'Hut', 'picture-40', ids)
       expect([isSheetBuilding(building), isPlainPull(building)]).toStrictEqual([true, true])
       expect(buildingsIn({ buildings: [JSON.parse(JSON.stringify(building))] })).toStrictEqual([building])
-      const again = pullOf(building, new Map(pulled.tiles.map((tile, at) => [ids[at], tile])))
+      const again = pullOf(building, ids.slice(0, 6), new Map(pulled.tiles.map((tile, at) => [ids[at], tile])))
+      if (!again) throw new Error('It did not come back')
       expect(isSamePicture(pulledTo(again, { wider: 2, taller: 0 }), pulledTo(pulled, { wider: 2, taller: 0 }))).toBe(
         true,
       )

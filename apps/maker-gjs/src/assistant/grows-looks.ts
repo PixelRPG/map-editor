@@ -2,6 +2,7 @@ import { type ColourRamp, cutOut, type Drawing, nameOf, type Size, sizeOf, withC
 import type { BuildingPlan, SheetBuildingColours } from '@pixelrpg/engine'
 
 import type { Grows, TilesOfPicture } from '../services/growing-picture.ts'
+import { looksBeside } from '../services/looks-beside.ts'
 import type { Asked } from './asked.ts'
 import { shown } from './building/faults.ts'
 import { coloursNamed } from './drawing-steps.ts'
@@ -37,18 +38,16 @@ export function looksAsked(call: Asked, paper: Drawing, size: TilesOfPicture, gr
   const begin = pane ? [{ key: 'window', like: null, drawing: pane.drawing }] : []
   const parts = asked.has('colours') ? partsAsked(asked, paper, size, tile, around) : []
   const more: MoreTile[] = [...begin]
-  const colours = parts.map(({ id, name, drawn, tiles, others }) => ({
-    ...{ id, name, names: [drawn, ...others.map((one) => one.name)] },
-    tiles: [
-      tiles,
-      ...others.map((other) =>
-        tiles.map((like) => {
-          const drawing = tileOn(other.drawing, like, size, tile)
-          return first + more.push({ key: `${id}/${other.name.toLowerCase()}/${like}`, like, drawing }) - 1
-        }),
-      ),
-    ],
-  }))
+  const colours = parts.map(({ id, name, drawn, tiles, others }) => {
+    const names = [drawn, ...others.map((one) => one.name)]
+    const beside = looksBeside({ id, name, names }, tiles, first + more.length)
+    for (const { look, like } of beside.more) {
+      const other = others[look]
+      const key = `${id}/${other.name.toLowerCase()}/${like}`
+      more.push({ key, like, drawing: tileOn(other.drawing, like, size, tile) })
+    }
+    return beside.colours
+  })
   return {
     ...(pane && { windows: { tiles: [first], rows: pane.rows, ...(pane.among && { among: pane.among }) } }),
     ...(colours.length > 0 && { colours }),

@@ -27,3 +27,21 @@
   border: 3px solid #e66100;
   border-radius: 3px;
 }
+
+/* A house in another colour. One that is chosen has a frame and a tick besides. */
+.look-card {
+  padding: 6px;
+  border-radius: 10px;
+
+  &:checked {
+    box-shadow: inset 0 0 0 2px @accent_bg_color;
+  }
+}
+
+.look-tick {
+  min-width: 18px;
+  min-height: 18px;
+  border-radius: 9px;
+  background-color: @accent_bg_color;
+  color: @accent_fg_color;
+}

@@ -106,6 +106,19 @@ export default async () => {
       phone.close()
     })
 
+    await it('is no wider than the phone where a house has very many colours', async () => {
+      const phone = probe.openPhone()
+      const { cards, held } = probe.houses()
+      phone.page.setReadyMade(cards)
+      const [{ colours }] = held.parts
+      const many = Array.from({ length: 14 }, (_, at) => ({ ...colours[at % colours.length], name: `Colour ${at}` }))
+      phone.page.setBuilding({ ...held, parts: [{ id: 'colour', name: 'Colour', colours: many, chosen: 13 }] })
+      phone.waitFor(() => phone.colours().length > 0, 'the colours')
+      expect(phone.colours()).toStrictEqual([[14, 13]])
+      expect(phone.wide()).toBeLessThanOrEqual(360)
+      phone.close()
+    })
+
     await it('says what a finger can do with the tiles once the sheet is pulled up', async () => {
       const phone = probe.openPhone()
       const low = [phone.saysHow(), phone.layerNamed()]

@@ -5,9 +5,11 @@ import { type ChangedPixel, colourAt, isSamePicture, pulledLine } from '@pixelrp
 import { buildingsIn } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 
-import { keepPull, pictureAt, PiecesBeside, pullNow } from './keep-pull.ts'
+import { keepPull, MadeOfPicture, pictureAt } from './keep-pull.ts'
+import { looksHost } from './looks.fixture.ts'
 import { takePieceOut } from './piece-on-sheet.ts'
 import { PullInWork } from './pull-in-work.ts'
+import { pullNow } from './pull-on-sheet.ts'
 import { piecesOf } from './pulled-picture.ts'
 import type { Person } from './random-game.test-data.ts'
 import { Two } from './two-people.test-data.ts'
@@ -39,7 +41,7 @@ async function atOnePicture() {
     open({ store }: Person) {
       const on = there({ store } as Person)
       if (!on) throw new Error('No picture to open the page for')
-      const work = new PullInWork(on)
+      const work = new PullInWork(on, looksHost())
       let isGone = false
       const look = () => {
         const now = pictureAt(store, place)
@@ -172,7 +174,7 @@ export default async () => {
           [two.guest, RED],
           [two.host, '#3584e4'],
         ] as const) {
-          const beside = new PiecesBeside(person.store, place)
+          const beside = new MadeOfPicture(person.store, place)
           person.store.pictures.change(place, { cells: [[15, 3, colour]] })
           beside.keepUp()
           await two.quiet()
@@ -192,7 +194,7 @@ export default async () => {
         page.work.drawPieces(new Map([[1, tall]]))
         expect(page.work.onPage().arePiecesOwn).toBe(true)
         await page.done()
-        const beside = new PiecesBeside(two.host.store, place)
+        const beside = new MadeOfPicture(two.host.store, place)
         two.host.store.pictures.change(place, { cells: [[15, 3, RED]] })
         beside.keepUp()
         const kept = there(two.host)?.more?.picture

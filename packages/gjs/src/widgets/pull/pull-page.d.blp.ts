@@ -33,6 +33,7 @@ export declare const InternalChildren: [
   "drawing",
   "door_mark",
   "door_words",
+  "looks_row",
   "name_row",
   "stop_group",
   "header_bar",
@@ -52,6 +53,7 @@ export interface Children {
   _drawing: GObject.Object;
   _door_mark: Gtk.Box;
   _door_words: Gtk.Label;
+  _looks_row: GObject.Object;
   _name_row: Adw.EntryRow;
   _stop_group: Adw.PreferencesGroup;
   _header_bar: Adw.HeaderBar;

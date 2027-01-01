@@ -1,4 +1,5 @@
 import {
+  changesCarried,
   isSamePicture,
   joinedPicture,
   likelyDoor,
@@ -10,9 +11,10 @@ import {
   type TileOfPicture,
   tilesOfPicture,
 } from '@pixelrpg/drawing'
-import { type BuildingPlan, type SheetBuilding, smallestSize } from '@pixelrpg/engine'
+import { type BuildingPlan, type SheetBuilding, type SheetBuildingColours, smallestSize } from '@pixelrpg/engine'
 
 import { planOfPicture, tilesInSize, type Steps } from './growing-picture.ts'
+import { looksOf, type PulledLooks } from './pulled-looks.ts'
 
 /**
  * A picture somebody drew that gets larger as they pull it, while they say how. `plan` counts through `tiles`: first
@@ -21,6 +23,8 @@ import { planOfPicture, tilesInSize, type Steps } from './growing-picture.ts'
 export interface PulledPicture {
   readonly plan: BuildingPlan
   readonly tiles: readonly Picture[]
+  /** The other colours there are of it. */
+  readonly looks?: PulledLooks
 }
 
 const range = (length: number) => Array.from({ length }, (_, i) => i)
@@ -70,18 +74,30 @@ export function guessedPull(
   }
 }
 
-/** Whether the page can show all there is to `building`: a room, windows and colours are more than it knows. */
-export function isPlainPull({ tiles, inside, rows, windows, mixed, colours }: BuildingPlan): boolean {
+/** Whether the page can show all there is to `building`: a room, windows and parts with colours of their own are more than it knows. */
+export function isPlainPull({ tiles, inside, rows, windows, mixed, colours = [] }: BuildingPlan): boolean {
   const isPlain = tiles.length === 1 && !tiles[0].flat().includes(-1)
-  return isPlain && !inside && !rows && !windows && !mixed?.length && !colours?.length
+  return isPlain && !inside && !rows && !windows && !mixed?.length && colours.length <= 1
 }
 
-/** What gets larger already, with the tiles it has: `tiles` by their numbers on the sheet, those of its picture first. */
-export function pullOf(building: SheetBuilding, tiles: ReadonlyMap<number, Picture>): PulledPicture {
+/** The numbers on the sheet of the tiles `building` is drawn with, in the order of {@link PulledPicture.tiles}: `own` are those of its picture. */
+export const idsOfPull = ({ tiles }: SheetBuilding, own: readonly number[]): number[] => [
+  ...new Set([...own, ...tiles[0].flat()]),
+]
+
+/** What gets larger already: `pictures` are all its tiles by their numbers on the sheet, `own` the numbers of its picture. */
+export function pullOf(
+  building: SheetBuilding,
+  own: readonly number[],
+  pictures: ReadonlyMap<number, Picture>,
+): PulledPicture | null {
   const { name: _name, words: _words, colours: _colours, ...plan } = building
-  const ids = [...tiles.keys()]
-  const drawing = plan.tiles[0].map((row) => row.map((id) => ids.indexOf(id)))
-  return { plan: { ...plan, tiles: [drawing] }, tiles: [...tiles.values()] }
+  const ids = idsOfPull(building, own)
+  const tiles = ids.flatMap((id) => pictures.get(id) ?? [])
+  if (tiles.length < ids.length) return null
+  const pulled = { plan: { ...plan, tiles: [plan.tiles[0].map((row) => row.map((id) => ids.indexOf(id)))] }, tiles }
+  const looks = looksOf(building, pulled, ids, pictures)
+  return looks ? { ...pulled, looks } : pulled
 }
 
 /** Let a column come again, or only once; none with the door in it. */
@@ -180,7 +196,7 @@ export const arePiecesOfApp = (pulled: PulledPicture): boolean => {
 }
 
 /**
- * The same with `picture` as it is now. A piece the app made of the old picture is made anew of the same line;
+ * The same with `picture` as it is now, in all its looks. A piece the app made of the old picture is made anew of the same line;
  * one somebody drew on stays.
  */
 export function redrawn(pulled: PulledPicture, picture: Picture): PulledPicture {
@@ -191,12 +207,17 @@ export function redrawn(pulled: PulledPicture, picture: Picture): PulledPicture 
     return line === undefined ? [] : [[column, pulledLine(picture, line, tile.width)] as const]
   })
   const own = tilesOfPicture(picture, tile)
-  return withPieces({ ...pulled, tiles: [...own, ...pulled.tiles.slice(own.length)] }, new Map(pieces))
+  const looks = pulled.looks && {
+    ...pulled.looks,
+    all: pulled.looks.all.map((look) => ({ ...look, changes: changesCarried(look.changes, old, picture) })),
+  }
+  const next = { ...pulled, tiles: [...own, ...pulled.tiles.slice(own.length)], ...(looks && { looks }) }
+  return withPieces(next, new Map(pieces))
 }
 
 /** Without the pieces nobody wanted, as it is kept. */
 export function trimmed(pulled: PulledPicture): PulledPicture {
-  const { plan, tiles } = pulled
+  const { plan, tiles, looks } = pulled
   const { all, used } = piecesOf(pulled)
   if (used.length === all.length) return pulled
   const left = range(plan.tiles[0][0].length).filter((column) => !all.includes(column) || used.includes(column))
@@ -213,23 +234,27 @@ export function trimmed(pulled: PulledPicture): PulledPicture {
       ...(door && { door: { ...door, x: left.indexOf(door.x) } }),
     },
     tiles: kept.map((at) => tiles[at]),
+    ...(looks && { looks }),
   }
 }
 
-/** It in the numbers of its sheet. */
+/** It in the numbers of its sheet; `colours` count as the plan does, and go on behind its tiles. */
 export function buildingOfPull(
   { plan }: PulledPicture,
   name: string,
   id: string,
   ids: readonly number[],
+  colours?: SheetBuildingColours,
 ): SheetBuilding {
   const { colours: _colours, wider, taller, ...rest } = plan
+  const idsOf = (tiles: readonly number[]) => tiles.map((at) => ids[at])
   return {
     ...rest,
     id,
     name,
-    tiles: plan.tiles.map((rows) => rows.map((row) => row.map((at) => ids[at]))),
+    tiles: plan.tiles.map((rows) => rows.map(idsOf)),
     ...(wider?.length && { wider }),
     ...(taller?.length && { taller }),
+    ...(colours && { colours: [{ ...colours, tiles: colours.tiles.map(idsOf) }] }),
   }
 }

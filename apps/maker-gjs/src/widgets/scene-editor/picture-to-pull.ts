@@ -15,7 +15,7 @@ type Sheets = ReadonlyMap<string, { readonly data?: SpriteSetData }>
 
 /**
  * The picture in the hand somebody can say of how it gets larger: a `block` of a sheet that is one picture, or the
- * building in `stamp`. `null` for a single tile, and for a house with rooms or colours, which the page cannot show.
+ * building in `stamp`. `null` for a single tile, and for a house the page cannot show, as one with rooms.
  */
 export function pictureToPull(
   sheets: Sheets | undefined,

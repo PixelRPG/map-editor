@@ -37,6 +37,31 @@ export default async () => {
       )
 
       await it(
+        'comes in other colours, which one takes by keys and sees by a tick',
+        async () => {
+          const { smallest, ...seen } = await probe.chooseLooks()
+          expect(seen).toStrictEqual({
+            isHandleInSight: true,
+            names: [
+              'Blue roof',
+              'Green roof',
+              'Violet roof and yellow door',
+              'Blue walls',
+              'Orange roof and green walls',
+              'Grey roof and red door',
+            ],
+            before: [],
+            after: ['Blue roof', 'Violet roof and yellow door'],
+            hasKeys: true,
+            parts: ['Roof', 'Wall', 'Door'],
+            kept: ['As it was drawn', 'Blue roof', 'Violet roof and yellow door'],
+          })
+          expect(smallest).toBeGreaterThanOrEqual(44)
+        },
+        { timeout: 60_000 },
+      )
+
+      await it(
         'is known to the map before it is in the hand, or the first tap would lay nothing',
         async () => {
           expect(await probe.holdWhileTheMapReads()).toStrictEqual({ before: 'stops', after: 'stops', isInHand: true })

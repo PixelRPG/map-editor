@@ -4,12 +4,14 @@ import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
 import type { PicturePart } from '../picture/picture-part.ts'
+import { type LooksOnPage, LooksRow } from './looks-row.ts'
 import Template from './pull-page.blp'
 import { type DrawnPull, PulledDrawing } from './pulled-drawing.ts'
 import { type PulledShape, PulledView } from './pulled-view.ts'
 
 GObject.type_ensure(PulledView.$gtype)
 GObject.type_ensure(PulledDrawing.$gtype)
+GObject.type_ensure(LooksRow.$gtype)
 
 /** What the page shows. */
 export interface PullOnPage extends DrawnPull {
@@ -20,6 +22,8 @@ export interface PullOnPage extends DrawnPull {
   readonly arePiecesOwn: boolean
   /** Whether it gets larger at all. */
   readonly getsLarger: boolean
+  /** Its other colours; `null` where nothing of it can have another one. */
+  readonly looks: LooksOnPage | null
 }
 
 export interface PullPageStart {
@@ -33,6 +37,10 @@ interface PullPageSignals extends Adw.Bin.SignalSignatures {
   'column-tapped': (column: number) => void
   'row-tapped': (row: number) => void
   'door-tapped': (x: number, y: number) => void
+  'look-tapped': (at: number) => void
+  'own-look-tapped': () => void
+  /** A part of the house, and the colour somebody chose for it. */
+  'colour-taken': (part: string, colour: string) => void
   'pieces-wanted': () => void
   cancelled: () => void
   stopped: () => void
@@ -51,6 +59,7 @@ export class PullPage extends Adw.Bin {
   private declare _pieces_words: Gtk.Label
   private declare _door_mark: Gtk.Widget
   private declare _door_words: Gtk.Label
+  private declare _looks_row: LooksRow
   private declare _name_row: Adw.EntryRow
   private declare _stop_group: Gtk.Widget
   private declare _done_button: Gtk.Button
@@ -70,6 +79,7 @@ export class PullPage extends Adw.Bin {
           'pieces_words',
           'door_mark',
           'door_words',
+          'looks_row',
           'name_row',
           'stop_group',
           'done_button',
@@ -79,6 +89,9 @@ export class PullPage extends Adw.Bin {
           'column-tapped': { param_types: [GObject.TYPE_INT] },
           'row-tapped': { param_types: [GObject.TYPE_INT] },
           'door-tapped': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
+          'look-tapped': { param_types: [GObject.TYPE_INT] },
+          'own-look-tapped': {},
+          'colour-taken': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
           'pieces-wanted': {},
           cancelled: {},
           stopped: {},
@@ -122,6 +135,7 @@ export class PullPage extends Adw.Bin {
   setPull(now: PullOnPage): void {
     this._pulled_view.setShape(now.shape)
     this._drawing.setPull(now)
+    this._looks_row.setLooks(now.looks)
     this._how.set_label(
       now.getsLarger
         ? _('Pull at the corner, and tap the handles at the edge until it looks good.')
@@ -148,6 +162,18 @@ export class PullPage extends Adw.Bin {
 
   protected _onDoor(_drawing: PulledDrawing, x: number, y: number): void {
     this.emit('door-tapped', x, y)
+  }
+
+  protected _onLook(_row: LooksRow, at: number): void {
+    this.emit('look-tapped', at)
+  }
+
+  protected _onOwnLook(): void {
+    this.emit('own-look-tapped')
+  }
+
+  protected _onColour(_row: LooksRow, part: string, colour: string): void {
+    this.emit('colour-taken', part, colour)
   }
 
   protected _onPieces(): void {

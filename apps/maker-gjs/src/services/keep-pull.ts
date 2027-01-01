@@ -1,25 +1,21 @@
-import { changeBetween, isClear, isSamePicture, joinedPicture, type Picture, tilesOfPicture } from '@pixelrpg/drawing'
-import { buildingsIn, pieceOfSprite, type SheetBuilding, type SpriteDataSet } from '@pixelrpg/engine'
+import { changeBetween, isClear, isSamePicture, type Picture, tilesOfPicture } from '@pixelrpg/drawing'
+import { buildingsIn, pieceOfSprite, type SheetBuilding } from '@pixelrpg/engine'
 import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
 import type { PiecePlace } from './picture-edits.ts'
 import { type PieceOnSheet, pieceOnSheet, sayBuilding } from './piece-on-sheet.ts'
 import type { ProjectStore } from './project-store.ts'
 import {
-  arePiecesOfApp,
-  buildingOfPull,
-  getsLarger,
-  isPlainPull,
-  piecesOf,
-  type PulledPicture,
-  pullOf,
-  redrawn,
-  trimmed,
-} from './pulled-picture.ts'
-import { isUsed, pictureUsers } from './sheet-users.ts'
-
-/** What a picture that is pulled larger is on its sheet, beside itself: the picture never changes here. */
-export type PullOnSheet = Pick<PieceOnSheet, 'building' | 'more'>
+  idOfPull,
+  lookIds,
+  picturesBeside,
+  picturesOfPull,
+  pullNow,
+  type PullOnSheet,
+  pullOnSheet,
+} from './pull-on-sheet.ts'
+import { arePiecesOfApp, getsLarger, type PulledPicture, redrawn } from './pulled-picture.ts'
+import { isUsed, pictureUsers, type SheetUsers } from './sheet-users.ts'
 
 export type PullStore = Pick<ProjectStore, 'resource' | 'pictures' | 'sheets' | 'data' | 'mapDatas' | 'liveEngine'>
 
@@ -31,63 +27,6 @@ export function pictureAt(store: Pick<ProjectStore, 'resource' | 'pictures'>, pl
   const isIt = piece?.columns === place.columns && piece.columns * piece.rows === place.spriteIds.length
   const now = isIt && cell?.x === 0 && cell.y === 0 ? pieceOnSheet(store, place.spriteSetId, piece) : null
   return now?.sprites.every(({ id }, at) => id === place.spriteIds[at]) ? now : null
-}
-
-const tilesOf = ({ piece, picture }: PieceOnSheet) =>
-  tilesOfPicture(picture, { width: picture.width / piece.columns, height: picture.height / piece.rows })
-
-/** How it is pulled larger already; `null` where it is not, or in a way the page cannot show. */
-export function pullNow(on: PieceOnSheet): PulledPicture | null {
-  const { building, sprites, more } = on
-  if (!building || !isPlainPull(building)) return null
-  const tiles = tilesOf(on)
-  const [{ width, height }] = tiles
-  const others = more ? tilesOfPicture(more.picture, { width, height }) : []
-  return pullOf(
-    building,
-    new Map([
-      ...sprites.map(({ id }, at) => [id, tiles[at]] as const),
-      ...(more?.sprites ?? []).map(({ id }, at) => [id, others[at]] as const),
-    ]),
-  )
-}
-
-/** A building is known by its picture, so two people who say it of the same one have made one and not two. */
-const idOf = ({ building, sprites }: PieceOnSheet) => building?.id ?? `picture-${sprites[0].id}`
-
-/** `pulled` as its sheet has it: a piece that is there already and looks the same keeps its number, the others get new ones. */
-function onSheet(store: PullStore, on: PieceOnSheet, pulled: PulledPicture, name: string): PullOnSheet {
-  const kept = trimmed(pulled)
-  const own = on.sprites.length
-  const pieces = kept.tiles.slice(own)
-  const [tile] = kept.tiles
-  const there = on.more ? tilesOfPicture(on.more.picture, tile) : []
-  const free = new Set(there.keys())
-  const known = pieces.map((piece) => {
-    const at = [...free].find((i) => isSamePicture(there[i], piece))
-    if (at !== undefined) free.delete(at)
-    return at === undefined ? undefined : on.more?.sprites[at]
-  })
-  const fresh = [...store.sheets.freeIds(on.spriteSetId, known.filter((one) => !one).length)]
-  const columns = piecesOf(kept).all
-  const shown = kept.plan.tiles[0]
-  const like = (at: number) => {
-    const row = shown.findIndex((tiles) => tiles.includes(own + at))
-    const column = columns.find((x) => shown[row][x] === own + at) ?? 0
-    // Nobody walks through it where nobody walks through the picture beside it.
-    const beside = shown[row].slice(0, column).findLast((one) => one < own) ?? shown[row][column + 1]
-    return on.sprites[beside]?.solid ? { solid: true } : {}
-  }
-  const sprites = known.map((sprite, at): SpriteDataSet => {
-    if (sprite) return sprite
-    const id = fresh.shift() ?? 0
-    return { ...like(at), id, col: id % on.across, row: Math.floor(id / on.across) }
-  })
-  const ids = [...on.sprites, ...sprites].map(({ id }) => id)
-  return {
-    building: buildingOfPull(kept, name, idOf(on), ids),
-    ...(sprites.length > 0 && { more: { sprites, picture: joinedPicture(pieces, 1) } }),
-  }
 }
 
 /** What takes a change back. */
@@ -109,9 +48,10 @@ export async function keepPull(
 ): Promise<PullKept | null> {
   const on = pictureAt(store, place)
   if (!on) return null
-  const next = pulled && getsLarger(pulled) ? onSheet(store, on, pulled, name) : {}
+  const freeIds = (count: number) => store.sheets.freeIds(place.spriteSetId, count)
+  const next = pulled && getsLarger(pulled) ? pullOnSheet(on, withLooksInUse(store, on, pulled), name, freeIds) : {}
   if (!(await change(store, on, next))) return null
-  const left = () => JSON.stringify(entryOf(store, place.spriteSetId, idOf(on)) ?? null)
+  const left = () => JSON.stringify(entryOf(store, place.spriteSetId, idOfPull(on)) ?? null)
   const now = left()
   return {
     left,
@@ -129,9 +69,9 @@ const entryOf = ({ resource }: PullStore, spriteSetId: string, id: string): Shee
 
 async function change(store: PullStore, on: PieceOnSheet, next: PullOnSheet): Promise<boolean> {
   const { spriteSetId } = on
-  const before = new Set(on.more?.sprites.map(({ id }) => id))
+  const before = picturesBeside(on)
   const wanted = new Set(next.more?.sprites.map(({ id }) => id))
-  const added = next.more ? pngsOf(next.more).filter(({ sprite }) => !before.has(sprite.id)) : []
+  const added = next.more ? pngsOf(next.more, before) : []
   const say = (draft: Parameters<typeof sayBuilding>[0]) => sayBuilding(draft, on.building, next.building)
   if (added.length > 0) {
     const kept = await store.sheets.addPictures(
@@ -146,59 +86,83 @@ async function change(store: PullStore, on: PieceOnSheet, next: PullOnSheet): Pr
     )
     if (!kept) return false
   } else if (!store.sheets.setBuilding(spriteSetId, say)) return false
-  const gone = [...before].filter((id) => !wanted.has(id))
+  const gone = [...before.keys()].filter((id) => !wanted.has(id))
   const free = gone.filter((id) => !isShown(store, spriteSetId, id))
   if (free.length > 0) store.sheets.takeOutPictures(spriteSetId, free, () => {})
   return true
 }
 
-function pngsOf({ sprites, picture }: NonNullable<PullOnSheet['more']>) {
+/** Those that are not there yet, or look different. */
+function pngsOf({ sprites, picture }: NonNullable<PullOnSheet['more']>, before: ReadonlyMap<number, Picture>) {
   const tile = { width: picture.width, height: picture.height / sprites.length }
   return tilesOfPicture(picture, tile).flatMap((one, at) => {
-    const png = pngOf(textureOf(one))
+    const there = before.get(sprites[at].id)
+    const png = there && isSamePicture(there, one) ? null : pngOf(textureOf(one))
     return png ? [{ sprite: sprites[at], png }] : []
   })
 }
 
-function isShown(store: PullStore, spriteSetId: string, id: number): boolean {
+/** Who shows one of these tiles now. */
+function usersOf(store: PullStore, spriteSetId: string, ids: readonly number[]): SheetUsers {
   // What was painted on the open map counts as well.
   const engine = store.liveEngine()
   if (engine?.currentMapId) engine.releaseMap(engine.currentMapId)
-  return isUsed(pictureUsers({ spriteSetId, ids: [id], animations: [] }, store.data ?? {}, store.mapDatas()))
+  return pictureUsers({ spriteSetId, ids, animations: [] }, store.data ?? {}, store.mapDatas())
+}
+
+const isShown = (store: PullStore, spriteSetId: string, id: number) => isUsed(usersOf(store, spriteSetId, [id]))
+
+/** The maps with a house on them in the look `name` of `on`. */
+export function mapsInLook(store: PullStore, on: PieceOnSheet, name: string): readonly string[] {
+  const ids = [...(lookIds(on).get(name)?.values() ?? [])]
+  return ids.length > 0 ? usersOf(store, on.spriteSetId, ids).maps : []
+}
+
+/** With the looks a map has meanwhile, or a house there would be no house any more. */
+function withLooksInUse(store: PullStore, on: PieceOnSheet, pulled: PulledPicture): PulledPicture {
+  const there = pullNow(on)?.looks
+  const names = new Set(pulled.looks?.all.map(({ name }) => name))
+  const missing = there?.all.filter(({ name }) => !names.has(name) && mapsInLook(store, on, name).length > 0) ?? []
+  if (!there || missing.length === 0) return pulled
+  return { ...pulled, looks: { ...there, all: [...missing, ...(pulled.looks?.all ?? [])] } }
 }
 
 /**
- * Keeps the pieces the app painted beside a picture like it, while somebody draws on that picture: they are made of a
- * line of it. A piece somebody drew on is theirs and stays.
+ * Keeps what the app made of a picture like it, while somebody draws on that picture: the pieces it painted beside it,
+ * which are made of a line of it, and its other colours. What somebody drew there themselves is theirs and stays.
  */
-export class PiecesBeside {
-  /** The picture the pieces there are made of. */
-  private _made: Picture | null = null
+export class MadeOfPicture {
+  /** The picture all of it is made of. */
+  private _picture: Picture | null
 
   constructor(
     private readonly _store: PullStore,
     private readonly _place: PiecePlace,
   ) {
-    this.look()
+    this._picture = pictureAt(_store, _place)?.picture ?? null
   }
 
   /** Something on the sheet changed. A friend may have made them anew. */
   look(): void {
     const on = pictureAt(this._store, this._place)
     const pulled = on && pullNow(on)
-    if (on && pulled && arePiecesOfApp(pulled)) this._made = on.picture
+    const isLike = pulled && arePiecesOfApp(pulled) && !pulled.looks?.all.some(({ own }) => own)
+    if (isLike) this._picture = on.picture
   }
 
   /** Make them like the picture is now. */
   keepUp(): void {
     const on = pictureAt(this._store, this._place)
-    if (!on?.more || !this._made || isClear(on.picture)) return
-    const pulled = pullNow({ ...on, picture: this._made })
-    if (!pulled) return
-    const next = redrawn(pulled, on.picture).tiles.slice(on.sprites.length)
-    const now = tilesOfPicture(on.more.picture, pulled.tiles[0])
+    if (!on?.building || !on.more || !this._picture || isClear(on.picture)) return
+    const before = pullNow({ ...on, picture: this._picture })
+    if (!before) return
+    const pulled = redrawn(before, on.picture)
+    const now = picturesBeside(on)
     // As strokes, which a friend who draws in the same moment gets one by one.
-    const changes = on.more.sprites.map(({ id }, at) => [id, changeBetween(now[at], next[at])] as const)
+    const changes = [...picturesOfPull(on, pulled)].flatMap(([id, picture]) => {
+      const there = now.get(id)
+      return there ? [[id, changeBetween(there, picture)] as const] : []
+    })
     this._store.pictures.changeAll(on.spriteSetId, new Map(changes))
   }
 }

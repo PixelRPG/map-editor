@@ -27,6 +27,11 @@ msgstr " oder "
 msgid "%1 of %2 seconds"
 msgstr "%1 von %2 Sekunden"
 
+#. Translators: two parts of a house with their colours, as "blue roof" and "yellow door".
+#, javascript-format
+msgid "%1$s and %2$s"
+msgstr "%1$s und %2$s"
+
 #. Translators: %1$s is a gate or a person, with quotes around it; %2$s is an item.
 #, javascript-format
 msgid "%1$s asks for “%2$s”."
@@ -2477,6 +2482,7 @@ msgstr "Kacheln sammeln und sagen, was sie sind"
 msgid "Color Scheme"
 msgstr "Farbschema"
 
+#. Translators: a house somebody drew comes in several colours. The first is what all of them are called together, the second the one it was drawn in.
 msgid "Colour"
 msgstr "Farbe"
 
@@ -4181,6 +4187,9 @@ msgstr "Im Spiel steht dabei auch, was fehlt, zum Beispiel der Schlüssel."
 
 msgid "In the hand"
 msgstr "In der Hand"
+
+msgid "In which colours does it come as well?"
+msgstr "In welchen Farben gibt es das noch?"
 
 msgid "Initial facing"
 msgstr "Blickrichtung am Anfang"
@@ -9906,6 +9915,9 @@ msgstr "Wie sieht es aus?"
 msgid "What follows in this list still happens"
 msgstr "Was danach in der Liste steht, passiert trotzdem"
 
+msgid "What gets another colour?"
+msgstr "Was soll eine andere Farbe haben?"
+
 msgid "What happens when you use it"
 msgstr "Was passiert, wenn du es benutzt"
 
@@ -10782,6 +10794,10 @@ msgstr "Darüber kann deine Spielfigur laufen."
 msgid "Your name"
 msgstr "Dein Name"
 
+#. Translators: a button behind pictures of a house in several colours: choose the colours yourself. Short, it stands below an icon.
+msgid "Your own"
+msgstr "Eigene"
+
 msgid "Your own picture keeps its colours."
 msgstr "Dein eigenes Bild behält seine Farben."
 
@@ -10874,6 +10890,24 @@ msgstr "Herbst"
 msgid "blue"
 msgstr "blau blaue blaues"
 
+msgid "blue door"
+msgstr "blaue Tür"
+
+msgid "blue roof"
+msgstr "blaues Dach"
+
+msgid "blue walls"
+msgstr "blaue Wände"
+
+msgid "brown door"
+msgstr "braune Tür"
+
+msgid "brown roof"
+msgstr "braunes Dach"
+
+msgid "brown walls"
+msgstr "braune Wände"
+
 msgid "camera show"
 msgstr "Kamera zeigen schauen"
 
@@ -10930,6 +10964,24 @@ msgstr "weg weggehen geh weg wegschicken verschwinden fliegt fliegen fort verlas
 
 msgid "green"
 msgstr "grün grüne grüner"
+
+msgid "green door"
+msgstr "grüne Tür"
+
+msgid "green roof"
+msgstr "grünes Dach"
+
+msgid "green walls"
+msgstr "grüne Wände"
+
+msgid "grey door"
+msgstr "graue Tür"
+
+msgid "grey roof"
+msgstr "graues Dach"
+
+msgid "grey walls"
+msgstr "graue Wände"
 
 msgid "hearts life health eat drink"
 msgstr "Herzen Leben gesund essen trinken"
@@ -11018,8 +11070,26 @@ msgstr "nur einer spielt"
 msgid "orange"
 msgstr "orange"
 
+msgid "orange door"
+msgstr "orangefarbene Tür"
+
+msgid "orange roof"
+msgstr "orangefarbenes Dach"
+
+msgid "orange walls"
+msgstr "orangefarbene Wände"
+
 msgid "pause time"
 msgstr "Pause Zeit"
+
+msgid "pink door"
+msgstr "rosafarbene Tür"
+
+msgid "pink roof"
+msgstr "rosafarbenes Dach"
+
+msgid "pink walls"
+msgstr "rosafarbene Wände"
 
 msgid "purple"
 msgstr "lila violett"
@@ -11027,6 +11097,15 @@ msgstr "lila violett"
 #. Translators: this and the next ones are colours somebody may type to find pictures; all the forms of the word help.
 msgid "red"
 msgstr "rot rote rotes"
+
+msgid "red door"
+msgstr "rote Tür"
+
+msgid "red roof"
+msgstr "rotes Dach"
+
+msgid "red walls"
+msgstr "rote Wände"
 
 msgid "remember switch note"
 msgstr "merken Schalter Notiz"
@@ -11073,11 +11152,29 @@ msgstr "heute, %s"
 msgid "trace footprint footstep shoes mud flour wet snow floor"
 msgstr "spur fußspur fußabdruck abdruck schuhe matsch mehl nass schnee boden"
 
+msgid "turquoise door"
+msgstr "türkise Tür"
+
+msgid "turquoise roof"
+msgstr "türkises Dach"
+
+msgid "turquoise walls"
+msgstr "türkise Wände"
+
 msgid "very dark"
 msgstr "sehr dunkel"
 
 msgid "very light"
 msgstr "sehr hell"
+
+msgid "violet door"
+msgstr "violette Tür"
+
+msgid "violet roof"
+msgstr "violettes Dach"
+
+msgid "violet walls"
+msgstr "violette Wände"
 
 msgid "wait"
 msgstr "warten"
@@ -11096,6 +11193,15 @@ msgstr "kaesten"
 
 msgid "yellow"
 msgstr "gelb gelbe gelbes"
+
+msgid "yellow door"
+msgstr "gelbe Tür"
+
+msgid "yellow roof"
+msgstr "gelbes Dach"
+
+msgid "yellow walls"
+msgstr "gelbe Wände"
 
 msgid "yesterday"
 msgstr "gestern"
@@ -11172,6 +11278,11 @@ msgstr "„%1$s“ auf %2$s geht nie auf"
 #, javascript-format
 msgid "“%1$s” on %2$s never takes the hero to another place"
 msgstr "„%1$s“ auf %2$s bringt deine Spielfigur nie an einen anderen Ort"
+
+#. Translators: %1$s is a house in another colour such as "Blue roof", %2$s the names of maps, with commas between them.
+#, javascript-format
+msgid "“%1$s” stands on a map (%2$s), so it stays."
+msgstr "„%1$s“ steht auf einer Karte (%2$s), darum bleibt es dabei."
 
 #. Translators: a name in quotation marks.
 #, javascript-format
