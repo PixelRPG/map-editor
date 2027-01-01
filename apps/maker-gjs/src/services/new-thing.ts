@@ -357,6 +357,11 @@ function thatGives(thing: EntityDefinition, { id, icon }: ItemDefinition, keepsL
   return { ...thing, components }
 }
 
+interface MadeItem {
+  readonly item: ItemDefinition
+  readonly isNew: boolean
+}
+
 /**
  * What a thing called `name` gives: the item that was chosen, the one that
  * already has that name, or a new one. Without this the thing had a name and
@@ -372,7 +377,7 @@ function itemFor(
     picture,
     strength,
   }: { name: string; itemId?: string; picture: ThingPicture | null; strength?: number },
-): { item: ItemDefinition; isNew: boolean } | null {
+): MadeItem | null {
   const same = (a: string) => a.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase()
   const items = store.items()
   const fits = (item: ItemDefinition) => strength === undefined || isWeapon(item)
@@ -393,6 +398,14 @@ function namesOf({ name }: ItemDefinition): string[] {
   return typeof name === 'string' ? [name] : Object.values(name)
 }
 
+/** What everything that is made for one new thing goes through. */
+interface Making {
+  readonly store: NewThingStore
+  readonly data: GameProjectData
+  readonly packs: readonly StarterPack[]
+  readonly translate: (msgid: string) => string
+}
+
 /**
  * Create a thing in the project. `null` without a project or for a
  * template it is not offered.
@@ -404,87 +417,146 @@ export function createThing(
   translate: (msgid: string) => string,
   choices: NewThingChoices = {},
 ): CreatedThing | null {
-  const {
-    name,
-    behaviour,
-    itemId,
-    switchFlag,
-    strength,
-    newItem,
-    newItemPicture,
-    figure,
-    picture: own,
-    tagsOf = () => [],
-  } = choices
   const data = store.data
   if (!data) return null
   const template: OfferedTemplate | undefined = findEntityTemplate(templateId, data)
   if (!template) return null
-  const turnedOn = template.turnsOn ?? null
-  const isEnemy = template.components.some((component) => component.type === 'hostile')
-  const system = isEnemy ? BUILT_IN_GAME_SYSTEMS[FIGHTING] : (turnedOn ?? undefined)
-  const users = usersOf(system, data)
-  // Before the thing: a peer must know the system when the thing arrives.
-  const fighting: FightingReport | null = isEnemy ? readyForEnemy(store) : null
-  const undoSystem = fighting?.undo ?? (turnedOn && !isEnemy ? turnSystemOn(store, turnedOn.id) : null)
-  const key = makesKey(template.id, choices) ? makeKey(store, data, packs, translate) : null
-  const lever = makesSwitch(template.id, choices) ? makeSwitch(store, data, packs, translate) : null
+  const making: Making = { store, data, packs, translate }
+  const name = choices.name ?? translate(template.label)
+  const picture = choices.picture ?? thingPicture(packs, data, template.id, choices.figure)
+
+  // Before the thing: a peer must know the system when the thing arrives, and the rest as well.
+  const system = systemFor(making, template)
+  const opener = openerFor(making, template.id, choices)
   const id = uniqueIdFrom(template.label, store.takenThingIds(), 'object', store.idMark())
-  const bySwitch = template.id === LOCK_TEMPLATE_ID && switchFlag !== undefined
-  const wanted = bySwitch ? [] : (template.flags ?? [])
-  const newFlags: FlagData[] = wanted.filter((flag) => !store.flags().some((f) => f.id === flag.id))
-  for (const flag of newFlags) store.upsertFlag({ ...flag, name: translate(flag.name) })
-  const picture = own ?? thingPicture(packs, data, template.id, figure)
-  const called = name ?? translate(template.label)
-  const ownFlag = template.id === SWITCH_TEMPLATE_ID ? newSwitchFlag(store, called, translate) : null
-  if (ownFlag) newFlags.push(ownFlag)
-  const sets = ownFlag?.id ?? (bySwitch ? lever?.flag.id || switchFlag : undefined)
-  const seed = seedThing(id, bySwitch ? { ...template, ...GATE_BY_SWITCH } : template, called, picture)
-  const plain = sets ? withFlag(seed, sets) : seed
-  const isChest = template.id === CHEST_TEMPLATE_ID
-  const gives = givesItem(template.id)
-    ? itemFor(store, data, {
-        name: called,
-        itemId,
-        picture,
-        ...(template.id === WEAPON_TEMPLATE_ID && { strength: strength ?? NEW_WEAPON_STRENGTH }),
-      })
-    : isChest && newItem
-      ? itemFor(store, data, { name: newItem, picture: newItemPicture ?? null })
-      : null
-  const named = isChest || template.id === LOCK_TEMPLATE_ID ? gives?.item.id || itemId || key?.item.id : undefined
-  const seeded = named ? withItem(plain, named) : gives ? thatGives(plain, gives.item, own !== undefined) : plain
-  const chosen = behaviour ? withChoice(seeded, behaviour) : seeded
-  store.upsertEntity(carriedWhenNew(chosen, data, tagsOf), 'objects')
+  const flags = flagsFor(making, template, name, choices)
+  const gives = itemGivenBy(making, template.id, name, picture, choices)
+
+  const isBySwitch = opensBySwitch(template.id, choices)
+  const seed = seedThing(id, isBySwitch ? { ...template, ...GATE_BY_SWITCH } : template, name, picture)
+  const flag = isBySwitch ? opener?.flag || choices.switchFlag : flags.own
+  const seeded = withItsItem(flag ? withFlag(seed, flag) : seed, template.id, gives, opener, choices)
+  const chosen = choices.behaviour ? withChoice(seeded, choices.behaviour) : seeded
+  store.upsertEntity(carriedWhenNew(chosen, data, choices.tagsOf ?? (() => [])), 'objects')
 
   return {
     id,
-    turnedOn,
-    fighting: fighting && { turnedOn: fighting.turnedOn, hero: fighting.hero },
-    keyThingId: key?.thing.id ?? lever?.thing.id ?? null,
+    turnedOn: system.turnedOn,
+    fighting: system.fighting,
+    keyThingId: opener?.thingId ?? null,
     left() {
       if (store.data !== data) return null
-      const made = (data.entityLibrary ?? []).filter((entity) =>
-        [id, key?.thing.id, lever?.thing.id].includes(entity.id),
-      )
-      const switches = turnedOn && !isEnemy ? data.gameSystems?.[turnedOn.id] : fighting?.left()
+      const made = (data.entityLibrary ?? []).filter((entity) => [id, opener?.thingId].includes(entity.id))
       // On a map it is work of its own by now, which the undo would leave without its thing.
       const maps = made.map((entity) => store.mapsWith(entity.id))
-      return JSON.stringify([made, usersOf(system, data), switches, maps])
+      return JSON.stringify([made, ...system.left(), maps])
     },
     undo() {
       // The toast can outlive its project.
       if (store.data !== data) return
       store.removeEntity(id, 'objects')
-      if (key) takeKeyBack(store, key)
-      if (lever) takeSwitchBack(store, lever)
+      opener?.undo()
       if (gives?.isNew) store.removeItem(gives.item.id)
-      // One that a second chest made meanwhile uses stays: the store refuses.
-      for (const flag of newFlags) store.removeFlag(flag.id)
+      flags.undo()
+      system.undo()
+    },
+  }
+}
+
+/** Switch on what a thing from `template` needs, and for an enemy ready the hero as well. */
+function systemFor({ store, data }: Making, template: OfferedTemplate) {
+  const turnedOn = template.turnsOn ?? null
+  const isEnemy = template.components.some((component) => component.type === 'hostile')
+  const system = isEnemy ? BUILT_IN_GAME_SYSTEMS[FIGHTING] : (turnedOn ?? undefined)
+  const users = usersOf(system, data)
+  const fighting: FightingReport | null = isEnemy ? readyForEnemy(store) : null
+  const undoSystem = fighting?.undo ?? (turnedOn && !isEnemy ? turnSystemOn(store, turnedOn.id) : null)
+  return {
+    turnedOn,
+    fighting: fighting && { turnedOn: fighting.turnedOn, hero: fighting.hero },
+    /** Who needs the system, and how it is switched: what a later change is seen by. */
+    left: () => [usersOf(system, data), turnedOn && !isEnemy ? data.gameSystems?.[turnedOn.id] : fighting?.left()],
+    undo() {
       // A second shop or enemy made meanwhile still needs it.
       if (usersOf(system, data).every((user) => users.includes(user))) undoSystem?.()
     },
   }
+}
+
+/** The key or the switch that is made along with a gate: the item or the flag the gate waits for. */
+interface MadeOpener {
+  readonly thingId: string
+  readonly itemId?: string
+  readonly flag?: string
+  undo(): void
+}
+
+/** What a gate opens by where nothing was chosen; `null` for any other thing. */
+function openerFor(
+  { store, data, packs, translate }: Making,
+  templateId: string,
+  choices: NewThingChoices,
+): MadeOpener | null {
+  if (makesKey(templateId, choices)) {
+    const key = makeKey(store, data, packs, translate)
+    return key && { thingId: key.thing.id, itemId: key.item.id, undo: () => takeKeyBack(store, key) }
+  }
+  if (makesSwitch(templateId, choices)) {
+    const lever = makeSwitch(store, data, packs, translate)
+    return lever && { thingId: lever.thing.id, flag: lever.flag.id, undo: () => takeSwitchBack(store, lever) }
+  }
+  return null
+}
+
+/** Whether it is a gate that waits for a switch. It remembers nothing: it is open as long as the switch is on. */
+function opensBySwitch(templateId: string, { switchFlag }: NewThingChoices): boolean {
+  return templateId === LOCK_TEMPLATE_ID && switchFlag !== undefined
+}
+
+/** The flags a thing needs that are not in the game yet, and the `own` one of a switch, called after it. */
+function flagsFor({ store, translate }: Making, template: OfferedTemplate, name: string, choices: NewThingChoices) {
+  const wanted = opensBySwitch(template.id, choices) ? [] : (template.flags ?? [])
+  const made: FlagData[] = wanted.filter((flag) => !store.flags().some((f) => f.id === flag.id))
+  for (const flag of made) store.upsertFlag({ ...flag, name: translate(flag.name) })
+  const own = template.id === SWITCH_TEMPLATE_ID ? newSwitchFlag(store, name, translate) : null
+  if (own) made.push(own)
+  return {
+    own: own?.id,
+    undo() {
+      // One that a second chest made meanwhile uses stays: the store refuses.
+      for (const flag of made) store.removeFlag(flag.id)
+    },
+  }
+}
+
+/** The item a thing to pick up gives, or the new one that lies in a chest; `null` where there is none. */
+function itemGivenBy(
+  { store, data }: Making,
+  templateId: string,
+  name: string,
+  picture: ThingPicture | null,
+  { itemId, strength = NEW_WEAPON_STRENGTH, newItem, newItemPicture = null }: NewThingChoices,
+): MadeItem | null {
+  if (templateId === ITEM_TEMPLATE_ID) return itemFor(store, data, { name, itemId, picture })
+  if (templateId === WEAPON_TEMPLATE_ID) return itemFor(store, data, { name, itemId, picture, strength })
+  if (templateId === CHEST_TEMPLATE_ID && newItem)
+    return itemFor(store, data, { name: newItem, picture: newItemPicture })
+  return null
+}
+
+/** `thing` with the item it is about: what lies in a chest, what opens a gate, or what one picks up. */
+function withItsItem(
+  thing: EntityDefinition,
+  templateId: string,
+  gives: MadeItem | null,
+  opener: MadeOpener | null,
+  choices: NewThingChoices,
+): EntityDefinition {
+  if (templateId === CHEST_TEMPLATE_ID || templateId === LOCK_TEMPLATE_ID) {
+    const itemId = gives?.item.id || choices.itemId || opener?.itemId
+    return itemId ? withItem(thing, itemId) : thing
+  }
+  return gives ? thatGives(thing, gives.item, choices.picture !== undefined) : thing
 }
 
 /** Remove a gate's key, unless something else made meanwhile needs it. */
