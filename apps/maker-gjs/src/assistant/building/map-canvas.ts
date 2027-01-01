@@ -33,7 +33,9 @@ import {
   type TileSprite,
 } from '@pixelrpg/engine'
 
+import { type BuildingPart, buildingTiles } from './building-tiles.ts'
 import { coversAll, saysWall } from './walls.ts'
+import { groupsOf } from './written-map.ts'
 
 export interface Tile {
   readonly x: number
@@ -86,6 +88,8 @@ const isSamePicture = (a: TileSprite, b: TileSprite): boolean =>
  */
 export class MapCanvas {
   readonly resource: MapResource
+  /** Where a building was taken away. */
+  readonly emptied: Tile[] = []
 
   constructor(
     readonly map: MapData,
@@ -109,7 +113,7 @@ export class MapCanvas {
   paint(paint: Paint, tiles: readonly Tile[]): void {
     if (paint.kind === 'building') for (const tile of tiles) this.layBuilding(paint.stamp, tile)
     else if (paint.kind === 'piece') for (const tile of tiles) this.layPiece(paint, tile)
-    else if (paint.kind === 'nothing') for (const tile of tiles) this.takeAway(tile)
+    else if (paint.kind === 'nothing') for (const group of groupsOf(tiles)) this.takeAll(group)
     else {
       const layer = this.layerFor(paint)
       if (planeOf(layer) === 'ground') this.layGround(paint, layer, tiles)
@@ -375,6 +379,73 @@ export class MapCanvas {
     }
   }
 
+  /**
+   * Whoever marks a wall means the building, with its windows, its floor and what stands in it. On a
+   * window alone, or on a table in a room, only that is meant.
+   */
+  private takeAll(tiles: readonly Tile[]): void {
+    const isIn = (layer: LayerData, tile: Tile) => this.spritesOn(layer, tile).some((sprite) => this.partOf(sprite))
+    // All looked up before anything goes: a corner of a roof takes the tiles beside it along.
+    const seen = tiles.map((tile) => ({
+      tile,
+      built: this.builtOn(tile),
+      isBare: this.open('hero', 'overlay').every((layer) => this.spritesOn(layer, tile).length === 0),
+      isRidge: this.open('overlay').some((layer) => isIn(layer, tile)),
+    }))
+    const isWall = (part?: BuildingPart) => part === 'wall' || part === 'inside'
+    const isMeant = seen.some(({ built, isBare }) => isBare && isWall(built.at(-1)))
+    const hasFloor = seen.some(({ built }) => built.includes('inside'))
+    for (const { tile, built, isRidge } of seen) {
+      const own = isMeant ? built.filter((part) => hasFloor || part !== 'floor') : []
+      if (own.length > 0 || (isMeant && isRidge)) this.takeBuilding(tile, own.length)
+      else this.takeAway(tile)
+    }
+    if (isMeant) this.groundUnder(tiles)
+  }
+
+  /** A map that names no ground has only a wall left there, and gets what lies most around the building. */
+  private groundUnder(tiles: readonly Tile[]): void {
+    const own = new Set(tiles.map(tileName))
+    const ring = tiles
+      .flatMap(({ x, y }) => [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => ({ x: x + dx, y: y + dy }))))
+      .filter((tile) => !own.has(tileName(tile)))
+    const around = [...new Map(ring.map((tile) => [tileName(tile), tile])).values()].flatMap((tile) =>
+      this.builtOn(tile).length > 0
+        ? []
+        : this.open('ground').flatMap((layer) => this.spritesOn(layer, tile).slice(0, 1)),
+    )
+    const [most] = [...Map.groupBy(around, ({ spriteSetId, spriteId }) => `${spriteSetId}#${spriteId}`).values()]
+      .toSorted((a, b) => b.length - a.length)
+      .map(([first]) => first)
+    for (const tile of tiles) {
+      if (!this.builtOn(tile).some((part) => part !== 'floor')) continue
+      for (const layer of this.open('ground')) {
+        if (this.spritesOn(layer, tile).length > 0) this.write(layer, tile, most ? [most] : [])
+      }
+    }
+  }
+
+  /** What of a building lies on the ground there, the lowest first. */
+  private builtOn(tile: Tile): BuildingPart[] {
+    return this.open('ground').flatMap((layer) =>
+      this.spritesOn(layer, tile).flatMap((sprite) => this.partOf(sprite) ?? []),
+    )
+  }
+
+  /** What a tile is where a building has it. */
+  partOf({ spriteSetId, spriteId }: TileSprite): BuildingPart | undefined {
+    const set = this.resource.getSpriteSetResource(spriteSetId)
+    return set ? buildingTiles(set).get(spriteId) : undefined
+  }
+
+  private takeBuilding(tile: Tile, count: number): void {
+    for (const layer of this.open('hero', 'overlay')) {
+      for (const sprite of this.spritesOn(layer, tile)) this.takePiece(layer, tile, sprite)
+    }
+    for (let i = 0; i < count; i++) this.takeGround(tile)
+    this.emptied.push(tile)
+  }
+
   /** What stands there, whole, and on a wall only what hangs there. Where nothing does, what lies on the ground. */
   private takeAway(tile: Tile): void {
     const standing = this.open('hero', 'overlay').flatMap((layer) =>
@@ -382,7 +453,11 @@ export class MapCanvas {
     )
     const things = standing.filter(({ isWall }) => !isWall)
     for (const { layer, sprite } of things.length > 0 ? things : standing) this.takePiece(layer, tile, sprite)
-    if (standing.length > 0) return
+    if (standing.length === 0) this.takeGround(tile)
+  }
+
+  /** The top one of what lies on the ground. */
+  private takeGround(tile: Tile): void {
     const lying = this.open('ground').filter((layer) => this.spritesOn(layer, tile).length > 0)
     const top = lying.at(-1)
     if (!top) return

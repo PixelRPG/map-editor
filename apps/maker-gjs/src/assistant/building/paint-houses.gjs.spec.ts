@@ -16,8 +16,14 @@ const placesOf = ({ objectPlacements = [] }: MapData): string[] =>
     return `${isDoor ? 'door' : id} ${tileX},${tileY}`
   })
 
-async function openField() {
+/** `isBare`: its map does not say which ground lies under everything, as those of older games. */
+async function openField(isBare = false) {
   const folder = templateCopy('blank-starter')
+  if (isBare) {
+    const file = `${folder}/maps/${MAP}.json`
+    const { floor: _floor, ...map } = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(file)[1]))
+    GLib.file_set_contents(file, JSON.stringify(map))
+  }
   const bench = await benchAt(folder)
   return {
     async build(...changes: object[]) {
@@ -147,6 +153,76 @@ export default async () => {
           expect(String(await t.build(shapes('House, pink roof')).catch(String))).toContain(
             'House has no pink roof, as "House, brown roof". It has wall in sand, grey, light blue or brown; roof in orange, sand, light blue or brown',
           )
+        },
+        PATIENT,
+      )
+
+      await it(
+        'takes a building away in one call, with its door and what stands in it, and leaves the ground',
+        async () => {
+          const t = await openField()
+          const before = [t.map().layers, placesOf(t.map()).filter((one) => !one.startsWith('start'))]
+          const now = () => [
+            t.map().layers.slice(0, (before[0] as unknown[]).length),
+            placesOf(t.map()).filter((one) => !one.startsWith('start')),
+          ]
+          const box = 'box row 1-7 column 1-7'
+          for (const name of ['House, blue roof', 'Gable house', 'Castle', 'Room', 'Cave', 'Market stall']) {
+            const at = name === 'Market stall' ? 'box row 1-3 column 1-7' : box
+            await t.build({ paint: MAP, shapes: { [name]: at } })
+            const told = await t.build({ paint: MAP, shapes: { nothing: at } })
+            expect([name, now()]).toStrictEqual([name, before])
+            expect(told.find((line) => line.startsWith('Painted'))).toMatch(/: the building at row 1-\d .* is gone\.$/)
+            const hasDoor = !['Cave', 'Market stall'].includes(name)
+            expect(told.some((line) => /^"Door" at \d,7 went with its building\.$/.test(line))).toBe(hasDoor)
+            await t.undo(/Done as (b[0-9]+)/.exec(told[0])?.[1] ?? '')
+            expect(placesOf(t.map()).some((one) => one.startsWith('door'))).toBe(hasDoor)
+            await t.build({ paint: MAP, shapes: { nothing: at } })
+          }
+        },
+        { timeout: 110_000 },
+      )
+
+      await it(
+        'takes a window alone from its wall, gives the map its ground back, and keeps the door where a new house comes',
+        async () => {
+          const t = await openField()
+          const spritesAt = (x: number, y: number) =>
+            t.map().layers.flatMap(({ sprites = [] }) => sprites.filter((one) => one.x === x && one.y === y))
+          const house = { House: 'box row 3-7 column 4-10' }
+          const ground = spritesAt(5, 5)
+          await t.build({ paint: MAP, shapes: house }, { door: [MAP, 7, 7], room: true })
+          const door = JSON.stringify(
+            t.map().objectPlacements?.filter(({ tileX, tileY }) => tileX === 7 && tileY === 7),
+          )
+          const wall = spritesAt(5, 5).length
+          await t.build({ paint: MAP, shapes: { nothing: 'row 5 column 5' } })
+          expect(spritesAt(5, 5).length).toBe(wall - 1)
+
+          await t.build({ paint: MAP, shapes: { nothing: house.House, 'House, grey wall': house.House } })
+          expect(placesOf(t.map())).toContain('door 7,7')
+          expect(
+            JSON.stringify(t.map().objectPlacements?.filter(({ tileX, tileY }) => tileX === 7 && tileY === 7)),
+          ).toBe(door)
+          const told = await t.build({ paint: MAP, shapes: { nothing: house.House } })
+          expect(placesOf(t.map())).not.toContain('door 7,7')
+          // The way out of the room behind it is still there.
+          expect(told.some((line) => line.includes(`still leads to ${MAP}, beside 7,7.`))).toBe(true)
+          expect(spritesAt(5, 5)).toStrictEqual(ground)
+        },
+        PATIENT,
+      )
+
+      await it(
+        'leaves no wall on a map that does not name its ground',
+        async () => {
+          const t = await openField(true)
+          const ground = t.map().layers[0].sprites
+          const box = 'box row 3-7 column 4-10'
+          await t.build({ paint: MAP, shapes: { House: box } })
+          await t.build({ paint: MAP, shapes: { nothing: box } })
+          const inOrder = (sprites = ground) => sprites?.map(({ x, y, spriteId }) => `${y},${x} ${spriteId}`).toSorted()
+          expect(inOrder(t.map().layers[0].sprites)).toStrictEqual(inOrder())
         },
         PATIENT,
       )

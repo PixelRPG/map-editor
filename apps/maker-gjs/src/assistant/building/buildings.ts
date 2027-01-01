@@ -15,7 +15,7 @@ import { seedThing } from '../../services/new-thing.ts'
 import { doorOfBuilding } from '../../services/ready-made.ts'
 import { READY_MADE_SHEET } from '../../services/starter-cells.ts'
 import { ownCopyOf } from '../../services/starter-names.ts'
-import { doorOn, leadsSomewhere } from './doors.ts'
+import { doorOn, leadsSomewhere, noteLeftBehind } from './doors.ts'
 import type { Paint, Tile } from './map-canvas.ts'
 import { layerFor } from './places.ts'
 import type { Stroke } from './strokes.ts'
@@ -31,6 +31,12 @@ export interface Built {
   readonly area: PieceArea
   readonly way?: Tile
   readonly plan: BuildingPlan
+}
+
+/** The tiles of a map a building was taken from. */
+export interface Emptied {
+  readonly mapId: string
+  readonly tiles: readonly Tile[]
 }
 
 /** One building for each group of marks that touch, as big as the box around them. */
@@ -57,6 +63,31 @@ export function buildingsIn(
 export function furnish(strokes: readonly Stroke[], onto: Onto): void {
   for (const { paint, tiles } of strokes) {
     if (paint.kind === 'building') for (const origin of tiles) furnishOne(paint, origin, onto)
+  }
+}
+
+/** The doors in walls that are gone now go with them, unless a building of the same call has its doorway there. */
+export function takeDoors(
+  emptied: readonly Tile[],
+  strokes: readonly Stroke[],
+  { map, work }: Omit<Onto, 'painted'>,
+): void {
+  const { draft } = work.names
+  if (emptied.length > 0) draft.emptied.push({ mapId: map.id, tiles: emptied })
+  const locked = new Set(map.layers.flatMap(({ id, locked: isLocked }) => (isLocked ? [id] : [])))
+  const ways = new Set(
+    strokes.flatMap(({ paint, tiles }) => {
+      const doorway = paint.kind === 'building' ? paint.stamp.doorway : undefined
+      return doorway ? tiles.map(({ x, y }) => `${x + doorway.x},${y + doorway.y}`) : []
+    }),
+  )
+  for (const tile of emptied) {
+    const door = doorOn(map, tile, work)
+    if (!door || locked.has(door.placement.layerId) || ways.has(`${tile.x},${tile.y}`)) continue
+    const { placement, entity } = door
+    map.objectPlacements = map.objectPlacements?.filter(({ id }) => id !== placement.id)
+    draft.notes.push(`"${entity.name}" at ${tile.x},${tile.y} went with its building.`)
+    noteLeftBehind({ mapId: map.id, placement }, draft)
   }
 }
 
