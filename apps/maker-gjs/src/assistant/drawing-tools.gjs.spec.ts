@@ -66,6 +66,17 @@ export default async () => {
           })
         expect(on(1, 2, 3, 7)).toBe('On attic are: Tree 0; without a name 1-3, 7.')
         expect(on(1, 3, 5, 7, 9, 12, 13)).toBe('On attic are: Tree 0; without a name 7 between 1 and 13.')
+        const data = {
+          sprites: [
+            { id: 4, tags: ['ladder'] },
+            { id: 5, tags: ['ladder'] },
+            { id: 8, tags: ['rock', 'water'] },
+            { id: 9 },
+          ],
+        }
+        expect(whatIsOn({ id: 'attic', data: data as never })).toBe(
+          'On attic are: without a name, by the words of the sheet, each to take as "attic#4": ladder 4-5, rock/water 8; without a name 9.',
+        )
         const chest = whatIsOn({ id: 'chest', data: { sprites: [] } as never })
         expect(chest).toBe('chest has no pictures.')
       })

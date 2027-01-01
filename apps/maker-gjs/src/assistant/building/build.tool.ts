@@ -81,7 +81,7 @@ export const buildTool: Tool = {
     const changes = asked.list('changes') ?? asked.refuse('changes', 'is missing')
     const { resource } = bench.store
     if (!resource) throw new Refusal('No game is open.')
-    workOut(changes, { names: new Names(draft), ground: new Map(resource.maps), sheets: resource.spriteSets })
+    workOut(changes, { names: new Names(draft), ground: new Map(resource.maps), sheets: new Map(resource.spriteSets) })
     return done(bench, { why, before, draft, isTry })
   },
 }
@@ -106,7 +106,8 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
   readyForFights(before.data, draft)
   noteIdleHelpers(draft)
   const sheets: Sheets = bench.store.resource?.spriteSets ?? new Map()
-  const difference = differenceBetween(before, draft, sheets)
+  const { bridges } = draft
+  const difference = { ...differenceBetween(before, draft, sheets), ...(bridges.length > 0 ? { bridges } : {}) }
   if (isNothing(difference)) throw new Refusal('It is like that already.')
   const wrong = [...stillUsed(before, draft, difference), ...notToBeSaved(difference)]
   if (wrong.length > 0) throw new Refusal(wrong.join('\n'))

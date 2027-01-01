@@ -1,8 +1,10 @@
-import type { MapData } from '@pixelrpg/engine'
+import { effectiveGameSystems, type MapData } from '@pixelrpg/engine'
 import { groundNameAt, SIGNS } from '@pixelrpg/engine/stage'
 
+import { SWIMMING } from '../../services/water-hint.ts'
 import { Asked } from '../asked.ts'
 import { Refusal } from '../tool.ts'
+import { giveBridges, waterBelow } from './bridges.ts'
 import { eachOf, Faults, refuse, shown } from './faults.ts'
 import { isOnMap, MapCanvas, mapOnData, type Paint, type Tile } from './map-canvas.ts'
 import { NOTHING, Palette } from './palette.ts'
@@ -23,6 +25,8 @@ export const paint: ChangeKind = {
     shapes:
       'the same without letters, done before the block: {"Path": "line row 4 column 6 to row 9 column 6", "Pond": ' +
       '["oval row 2-6 column 3-9"], "Tree": "dots row 5 column 3 7"}. Shapes are box, oval, line, polygon and dots, as in "draw"',
+    bridge:
+      'a ground, "Sand", or a list: one walks on it from now on where it lies on water, on every map. Needs nothing beside it',
   },
   about: [
     'A ground joins its edges by itself. A picture of several tiles goes where its top left tile is marked, or once for each time it fits into the marks; along a row of marks side by side.',
@@ -39,11 +43,12 @@ export const paint: ChangeKind = {
     const map = draft.maps.find((one) => one.id === id)
     if (!map) return asked.refuse('paint', 'is a map whose file cannot be read')
     const palette = new Palette(map, work.sheets)
-    if (!asked.has('block') && !asked.has('shapes')) {
+    if (!['block', 'shapes', 'bridge'].some((key) => asked.has(key))) {
       return refuse(asked.nameOf('paint'), `expected "block" or "shapes". For "${id}":\n${palette.told()}`)
     }
     const faults = new Faults()
     const letters = faults.try(() => lettersAsked(asked, palette))
+    faults.try(() => giveBridges(asked, palette, work))
     const shapes = faults.try(() => shapesAsked(asked, palette, map, draft.notes))
     faults.end()
     const canvas = new MapCanvas(map, work.sheets, draft.mark)
@@ -60,6 +65,9 @@ export const paint: ChangeKind = {
     const inOrder = fromBackToFront(strokes, canvas)
     for (const { paint: one, tiles } of inOrder) canvas.paint(one, tiles)
     draft.notes.push(...pushedOut(inOrder, canvas))
+    if (!effectiveGameSystems(draft.data).some(({ id: on }) => on === SWIMMING)) {
+      draft.notes.push(...waterBelow(inOrder, canvas))
+    }
     canvas.done()
     // Whoever is put there in the same call stands on what was painted.
     work.ground.set(id, mapOnData(map, work.sheets))

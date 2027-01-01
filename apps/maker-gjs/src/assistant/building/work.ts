@@ -1,7 +1,6 @@
-import type { MapResource } from '@pixelrpg/engine'
+import type { MapResource, SpriteSetResource } from '@pixelrpg/engine'
 
 import type { Asked } from '../asked.ts'
-import type { Sheets } from './map-canvas.ts'
 import type { Names } from './names.ts'
 
 /** What a change is worked out with: the copy of the game, and what stays as it is in its files. */
@@ -9,7 +8,8 @@ export interface Work {
   readonly names: Names
   /** The maps for their walls: as they are in the game, or as this call painted them. */
   readonly ground: Map<string, MapResource>
-  readonly sheets: Sheets
+  /** Those of the game, until the call makes a bridge of a ground. */
+  readonly sheets: Map<string, SpriteSetResource>
 }
 
 /** What help says of a name for something new. */

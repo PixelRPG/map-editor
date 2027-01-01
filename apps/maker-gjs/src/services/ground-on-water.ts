@@ -53,12 +53,28 @@ export class GroundOnWaterHint {
       const key = JSON.stringify([spriteSetId, terrain?.id])
       if (!data || !terrain || asked.has(key)) continue
       asked.add(key)
-      const ids = terrainSpriteIds(terrain)
-      const isMeant = (sprite: Sprite) => ids.has(sprite.id) && !isSpriteRefSolid(sprite)
-      this._ctx.say({ spriteSetId, tileIds: data.sprites.filter(isMeant).map(({ id }) => id) })
+      this._ctx.say({ spriteSetId, tileIds: bridgeTilesOf(data, terrain) })
       return
     }
   }
+}
+
+/** The tiles that become bridges when a ground does: a wall among them stays one. */
+export function bridgeTilesOf({ sprites }: SpriteSetData, terrain: Parameters<typeof terrainSpriteIds>[0]): number[] {
+  const ids = terrainSpriteIds(terrain)
+  return sprites.filter((sprite) => ids.has(sprite.id) && !isSpriteRefSolid(sprite)).map(({ id }) => id)
+}
+
+/** What lies on water on these tiles and looks as if one could walk there: the names of the grounds, one for each tile. */
+export function groundsOnWater(
+  map: MapResource,
+  tiles: readonly { readonly x: number; readonly y: number }[],
+): string[] {
+  const sheetOf = sheetsOf(map)
+  return tiles.flatMap(({ x, y }) => {
+    const ground = groundOnWaterAt(map, sheetOf, x, y)
+    return ground ? (sheetOf(ground.spriteSetId).terrains.get(ground.spriteId)?.name ?? []) : []
+  })
 }
 
 type Sprite = SpriteSetData['sprites'][number]

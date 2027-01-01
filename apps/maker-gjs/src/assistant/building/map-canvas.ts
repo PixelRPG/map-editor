@@ -5,6 +5,7 @@ import {
   floorOnLayer,
   getSpritesAt,
   holesOnLayer,
+  isBareFloor,
   isInBounds,
   isLayerDataVisible,
   type LayerData,
@@ -368,8 +369,13 @@ export class MapCanvas {
     if (standing.length > 0) return
     const lying = this.open('ground').filter((layer) => this.spritesOn(layer, tile).length > 0)
     const top = lying.at(-1)
-    // Without the last one there would be no ground.
-    if (top && (lying.length > 1 || this.spritesOn(top, tile).length > 1)) this.plan(top, [{ kind: 'clear', ...tile }])
+    if (!top) return
+    // Without the last one there would be no ground, unless the map names what lies under everything.
+    const sprites = this.spritesOn(top, tile)
+    const floor = floorOnLayer(this.resource, top.id)
+    // Cleared once more, the neighbours of the bare ground would get an edge towards it.
+    if (isBareFloor(sprites, floor)) return
+    if (floor || lying.length > 1 || sprites.length > 1) this.plan(top, [{ kind: 'clear', ...tile }])
   }
 
   /**

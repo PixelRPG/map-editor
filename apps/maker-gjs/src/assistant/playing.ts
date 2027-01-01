@@ -2,7 +2,7 @@ import { findArrivals, type GameProjectData, getComponentData, type MapData, typ
 import { type Choice, type PlaceThing, type Stage, StageHands, StuckError, isOnlyThere } from '@pixelrpg/engine/stage'
 
 import type { Deed } from './deeds.ts'
-import { newsBetween, type RunState, runState } from './run-news.ts'
+import { itemName, newsBetween, type RunState, runState } from './run-news.ts'
 
 /** What happened with one deed. */
 export interface Played {
@@ -177,7 +177,8 @@ export class Playing {
     const name = called ?? words
     const word = name.trim().toLowerCase()
     const isMeant = (one: Pick<PlaceThing, 'id' | 'name'>) => [one.id, one.name].some((it) => it.toLowerCase() === word)
-    const alike = things.filter(isMeant)
+    const named = things.filter(isMeant)
+    const alike = named.length > 0 ? named : things.filter(({ id }) => this.givesItem(id, word))
     const found = called ? alike.filter((one) => one.x === Number(x) && one.y === Number(y)) : alike
     if (alike.length > 0 && found.length === 0) {
       const places = alike.map((one) => `${one.x},${one.y}`).join(' ')
@@ -189,6 +190,15 @@ export class Playing {
     if (away.some(isMeant)) throw new StuckError(`"${name}" is not on ${map} at this moment`)
     const names = [...new Set(things.filter((one) => !isOnlyThere(one)).map((one) => one.name))]
     throw new StuckError(`Nobody and nothing on ${map} is called "${name}". There are: ${names.join(', ')}`)
+  }
+
+  /** Whether one gets the item called `word` by walking onto a thing, whatever that is called itself. */
+  private givesItem(placementId: string, word: string): boolean {
+    const placed = this.maps.flatMap(({ objectPlacements = [] }) => objectPlacements)
+    const defId = placed.find(({ id }) => id === placementId)?.defId
+    const entity = this.data.entityLibrary?.find(({ id }) => id === defId)
+    const itemId = entity && getComponentData(entity, 'item')?.itemId
+    return typeof itemId === 'string' && [itemId, itemName(itemId, this.data)].some((it) => it.toLowerCase() === word)
   }
 
   /** The one with the shortest way; one that can be got to before all others. */
