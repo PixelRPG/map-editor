@@ -1,6 +1,7 @@
 import type { Actor, Entity } from 'excalibur'
 
 import { AskStateComponent } from '../components/ask-state.component.ts'
+import { CarriesComponent } from '../components/carries.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { GameOverStateComponent } from '../components/game-over-state.component.ts'
 import { GroupStepComponent } from '../components/group-step.component.ts'
@@ -10,7 +11,8 @@ import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { type TapDeed, TapWalkComponent } from '../components/tap-walk.component.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
-import { heroOf, sitsOut } from '../services/heroes.ts'
+import { isLiftable } from '../services/action-word.ts'
+import { heroesIn, heroOf, sitsOut } from '../services/heroes.ts'
 import { isInBounds } from '../services/map-bounds.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
 import { doorTiles, planTapWay } from '../services/tap-way.ts'
@@ -191,6 +193,34 @@ export class StageHands {
   wayTo(goal: MapTile, isGoal = ([x, y]: MapTile) => x === goal[0] && y === goal[1]): WayOnMap {
     const doors = this.doors()
     return wayOnMap(this.scene.mapResource, this.standsOn(), isGoal, goal, (tile) => doors.has(tile.join()))
+  }
+
+  /**
+   * The id of the first thing one has to lift or beat to get within `reach` of a tile;
+   * `null` where that does not help.
+   */
+  inTheWay(goal: MapTile, reach: 0 | 1): string | null {
+    const doors = this.doors()
+    // What somebody has over the head keeps its old tile, and is in nobody's way.
+    const carried = new Set<Entity | undefined>(heroesIn(this.scene).map((hero) => hero.get(CarriesComponent)?.thing))
+    const movable = new Map(
+      this.scene.world.entities
+        .filter((thing) => !carried.has(thing) && (isLiftable(thing) || deedOf(thing) === 'strike'))
+        .map((thing) => {
+          const { tileX, tileY } = this.tile(thing)
+          return [`${tileX},${tileY}`, thing.get(PlacementIdComponent)?.id]
+        }),
+    )
+    const { tiles, arrives } = wayOnMap(
+      this.scene.mapResource,
+      this.standsOn(),
+      ([x, y]) => Math.abs(x - goal[0]) + Math.abs(y - goal[1]) <= reach,
+      goal,
+      (tile) => doors.has(tile.join()),
+      (tile) => movable.has(tile.join()),
+    )
+    const first = arrives ? tiles.find((tile) => movable.has(tile.join())) : undefined
+    return (first && movable.get(first.join())) ?? null
   }
 
   // ── on the way ────────────────────────────────────────────────────

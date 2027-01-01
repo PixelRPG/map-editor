@@ -96,7 +96,6 @@ Conventions:
 ## Engine / runtime
 
 - **On the stage a mirrored picture is upside down** ([the stage](docs/concepts/stage.md)): the 2D canvas of gjsify loses the mirror of a whole matrix (`transform` in `@gjsify/canvas2d-core`), so whoever carries something and looks right is seen turned over in `play` and `look_at_place`. The screen of the maker and the browser are right. *owner: gjsify*
-- **The stage does not tell what lies on the ground** ([the stage](docs/concepts/stage.md)) — `tell` lists what the map has, so what an enemy or a broken pot left behind is in the picture and not in the letters. *owner: engine*
 - **The stream of `harvest` sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*
 - **No step opens a shop or an inn** — both have a greeting, but a merchant who asks something, or tells a story before the list, needs a second person beside them. *owner: engine + maker*
 - **Somebody whose place is taken stays away in silence** — `PresenceSystem` holds back whoever would appear under the hero (what is only to be seen comes at once), also from a neighbouring tile with one foot on it, and a "Somebody walks" for them is passed over. `games/harvest` lets its carrots come up two tiles away, and its golden door has a way in that is always there: one that came with the open leaf was not there for whoever walked straight on. The Checkup could name such a scene. *owner: engine + maker*

@@ -40,6 +40,8 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 - **The first deed that cannot be done ends it** and says why, and what there is instead: the way ends at a gate, the forest is behind the village, nobody here is called that.
 - **An answer is taken by its name, and else by its place in the list**: `"choose 3"` is the answer that is called "3", where there is one.
 - **What no game could do is refused before anything is played**: a word that is no deed, a map there is not.
+- **The words say what the picture shows.** Who comes along has a letter and a line, on every map, and so does what one can lift, for it opens the way where it stood. Of several with one name `"take Rock at 7,10"` means the one there.
+- **Nothing is lifted on the way.** Where only things to lift or an enemy keep the hero from somewhere, `STUCK` names the first of them and the deed that clears it: `Rock at 8,10 is in the way and can be lifted: "take Rock at 8,10"`.
 - **Where it ended is kept** (`moments.ts`), beside the papers and not among the saves of a player. `from` goes on there, also in `look_at_place`, and there `map` or `at` beside it show the same moment elsewhere, as if the hero had just come. `play` refuses that, for it would go past the way there. What waits to be chosen is in no save, so such a moment is from before it. It also says how many played, and all of them go on.
 - **Several play with `"players": 2`**, at most as many as the game is for, all on one screen as where friends sit at one device. A line is a deed of the first one, `{"who": 2, "go": "kitchen"}` of another. An answer needs no `who`: it comes from whoever is asked, and nobody else can give it.
 - **One after the other is enough.** Who does nothing stays where they are, so one stands on the plate and the next deed is that of the other one. There is no word for "at the same time", because nothing in `games/` needs it.
@@ -110,7 +112,7 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **`enemy` turns a person into one and back.** The look and when it is there stay. What it said goes, for an enemy does not talk, and the answer says so.
 - **`defeated` is a talk without a talker**: the same rows, run when it is beaten. It is gone for good then, so what comes after asks for what `defeated` has `set`.
 - **The first enemy of a game switches fighting on and arms the hero**, as in the maker, and the answer names it. Later on a hero without a weapon is meant so, and only the Checkup speaks of it.
-- **`hearts` and `fights` are for whoever one plays.** `"fights": "held"` is a hero who hits only with something in the hand. As long as nobody in the game gives such a thing, the Checkup says that the enemies cannot be beaten (`heroWithoutSwing`).
+- **`hearts` and `fights` are for whoever one plays**, `hearts` for an enemy as well. For anybody else they are refused, companions too: nothing hurts a friend, and how hard one who helps hits is the same for all ([A friend who helps](game-systems.md#a-friend-who-helps)). `"fights": "held"` is a hero who hits only with something in the hand. As long as nobody in the game gives such a thing, the Checkup says that the enemies cannot be beaten (`heroWithoutSwing`).
 - **`play` tells the fight in numbers**: the hearts of everybody at `look`, at the end and wherever they became fewer. `hit` with nothing to hit with is `STUCK` with the reason, not a minute of hitting the air.
 
 ### Painting a map
@@ -229,6 +231,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Checking (`check`): what the maker's Checkup knows | landed |
 | Checking what it does not: a player that tries by itself, texts too long for their box, contrast, fights | planned |
 | Enemies: making them, what happens when they are beaten, and who can fight | landed (`fighting.ts`) |
+| A friend who helps in a fight: `comes_along` has no word for it | planned |
 | Rounds an enemy walks, and what it leaves behind | planned |
 | Talks as rows: read by `look_at_game`, and made back into steps | landed |
 | Making and changing people and their talks (`build`) | landed |

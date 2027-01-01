@@ -1,6 +1,7 @@
 import { Actor, type Entity } from 'excalibur'
 
 import { CarriesComponent } from '../components/carries.component.ts'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { DroppedThingComponent } from '../components/dropped-thing.component.ts'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
@@ -11,6 +12,7 @@ import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { findArrivals } from '../format/arrivals.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
+import { isLiftable, isReadAndLifted } from '../services/action-word.ts'
 import { actorFootOffset, actorTile } from '../services/actor-tile.ts'
 import { whose } from '../services/hero-arrival.ts'
 import { heroesIn, sitsOut } from '../services/heroes.ts'
@@ -27,7 +29,7 @@ import { SessionState } from '../utils/session-state.ts'
 import { type PaintedThing, paintedIn } from './painted-things.ts'
 import { givenLetters, SIGNS } from './place-signs.ts'
 import { type OpenPatch, reachIn, type TileReach } from './place-reach.ts'
-import { ThingRole, roleOf } from './thing-role.ts'
+import { isOnlyThere, ThingRole, roleOf } from './thing-role.ts'
 import type { TileArea } from './tile-area.ts'
 
 /** A placed thing or a person. */
@@ -39,6 +41,8 @@ export interface PlaceThing {
   readonly x: number
   readonly y: number
   readonly role: ThingRole
+  /** A hero can take it over the head, which opens the way where it stood. */
+  readonly canBeLifted: boolean
   /** Its letter in the rows; `null` for scenery, which is a wall there or nothing, and when all letters are taken. */
   readonly letter: string | null
   /** Where one gets to through it. */
@@ -130,17 +134,25 @@ export function lettersOf(scene: MapScene, project: GameProjectData, area?: Tile
 
 type At = { readonly x: number; readonly y: number }
 
-/** Doors have all the same letter, whoever has the same name shares one, and scenery needs none. */
+/**
+ * Doors have all the same letter, whoever has the same name shares one, and scenery needs none.
+ * What one can only lift chooses last, for of crates and pots there may be many.
+ */
 function withLetters(things: readonly Placed[]): (Placed & Pick<PlaceThing, 'letter'>)[] {
-  const named = things.filter(({ role }) => role !== ThingRole.Door && role !== ThingRole.Scenery)
-  const letters = givenLetters(
-    named.map(({ name }) => name),
-    'upper',
-    [SIGNS.door],
+  const named = things.filter((thing) => thing.role !== ThingRole.Door && !isOnlyThere(thing))
+  const [loose, others] = [true, false].map((isLoose) =>
+    named.filter(({ role }) => (role === ThingRole.Scenery) === isLoose).map(({ name }) => name),
   )
-  const letterOf = ({ role, name }: Placed) => {
-    if (role === ThingRole.Door) return SIGNS.door
-    return role === ThingRole.Scenery ? null : (letters.get(name) ?? null)
+  const first = givenLetters(others, 'upper', [SIGNS.door])
+  const taken = [SIGNS.door, ...first.values()]
+  const more = givenLetters(
+    loose.filter((name) => !first.has(name)),
+    'upper',
+    taken,
+  )
+  const letterOf = (thing: Placed) => {
+    if (thing.role === ThingRole.Door) return SIGNS.door
+    return isOnlyThere(thing) ? null : (first.get(thing.name) ?? more.get(thing.name) ?? null)
   }
   return things.map((thing) => ({ ...thing, letter: letterOf(thing) }))
 }
@@ -185,37 +197,60 @@ function heartsOf(entity: Entity): PlaceHero['hearts'] {
 
 type Placed = Omit<PlaceThing, 'letter' | 'leadsTo' | 'isInReach'>
 
-function placementsOf(scene: MapScene, project: GameProjectData, placements: readonly ObjectPlacement[]) {
+/** What a run knows of a thing, and its definition does not. */
+type Body = Pick<Placed, 'x' | 'y' | 'hearts' | 'canBeLifted'> & { readonly friend: CompanionComponent | null }
+
+function bodiesIn(scene: MapScene): Map<string, Body> {
   const { tileWidth, tileHeight } = scene.mapResource.mapData
-  const tiles = new Map<string, Pick<TileTransformComponent, 'tileX' | 'tileY'>>()
-  const hearts = new Map<string, PlaceThing['hearts']>()
+  const bodies = new Map<string, Body>()
   for (const entity of scene.world.entities) {
     const [id, tile] = [entity.get(PlacementIdComponent)?.id, entity.get(TileTransformComponent)]
     if (id === undefined || !tile) continue
     // Whoever takes a step has the next tile already, and is seen on the one they come from.
     const seen =
       entity instanceof Actor && actorTile(entity.pos.x, entity.pos.y, actorFootOffset(entity), tileWidth, tileHeight)
-    tiles.set(id, seen || tile)
-    hearts.set(id, heartsOf(entity))
+    const { tileX: x, tileY: y } = seen || tile
+    const companion = entity.get(CompanionComponent)
+    const friend = companion?.following ? companion : null
+    bodies.set(id, {
+      x,
+      y,
+      friend,
+      hearts: heartsOf(entity),
+      canBeLifted: isLiftable(entity) || isReadAndLifted(entity),
+    })
   }
+  return bodies
+}
+
+function placementsOf(scene: MapScene, project: GameProjectData, placements: readonly ObjectPlacement[]) {
+  const bodies = bodiesIn(scene)
   const [there, away]: [Placed[], Placed[]] = [[], []]
   for (const placement of placements) {
     const definition = resolvePlacementDefinition(placement, project.entityLibrary ?? [])
     if (!definition) continue
-    const { tileX, tileY } = tiles.get(placement.id) ?? placement
-    const { id } = placement
-    const role = roleOf(definition, project)
-    const thing = {
+    const { id, tileX, tileY } = placement
+    const body = bodies.get(id)
+    const { x, y } = body ?? { x: tileX, y: tileY }
+    const role = body?.friend ? ThingRole.Friend : roleOf(definition, project)
+    const hearts = (role === ThingRole.Enemy && body?.hearts) || null
+    ;(body ? there : away).push({
       id,
       name: definition.name,
-      x: tileX,
-      y: tileY,
+      x,
+      y,
       role,
-      hearts: (role === ThingRole.Enemy && hearts.get(id)) || null,
-    }
-    ;(tiles.has(placement.id) ? there : away).push(thing)
+      hearts,
+      canBeLifted: body?.canBeLifted ?? false,
+    })
   }
-  return { there: [...there, ...droppedOn(scene, project)], away }
+  const known = new Set(placements.map(({ id }) => id))
+  const fromElsewhere = [...bodies].flatMap(([id, { friend, x, y }]): Placed[] => {
+    if (!friend || known.has(id)) return []
+    const name = playedText(friend.name, project.languages, undefined)
+    return [{ id, name, x, y, role: ThingRole.Friend, hearts: null, canBeLifted: false }]
+  })
+  return { there: [...there, ...fromElsewhere, ...droppedOn(scene, project)], away }
 }
 
 /** What an enemy let fall or a broken thing had in it. It lies there, and is in no file. */
@@ -226,7 +261,7 @@ function droppedOn(scene: MapScene, { entityLibrary = [], items, languages }: Ga
     const { id, itemId, tileX: x, tileY: y } = thing
     const item = items?.find((one) => one.id === itemId)?.name
     const name = entityLibrary.find((one) => one.id === itemId)?.name ?? playedText(item, languages, undefined)
-    return [{ id, name: name || itemId, x, y, role: ThingRole.Item, hearts: null }]
+    return [{ id, name: name || itemId, x, y, role: ThingRole.Item, hearts: null, canBeLifted: false }]
   })
 }
 

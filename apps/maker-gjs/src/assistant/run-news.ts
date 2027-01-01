@@ -7,7 +7,7 @@ import {
   type TaskStatus,
   taskStatuses,
 } from '@pixelrpg/engine'
-import type { PlaceHero, PlaceThing, Stage } from '@pixelrpg/engine/stage'
+import { type PlaceHero, type PlaceThing, type Stage, ThingRole } from '@pixelrpg/engine/stage'
 
 import { byName, heartsTold } from './place-words.ts'
 
@@ -81,6 +81,7 @@ export function stateWords(state: RunState, data: GameProjectData): string {
   const foes = state.things.flatMap(({ name, x, y, hearts }) =>
     hearts ? [{ name: `${name} ${heartsTold(hearts)}`, x, y }] : [],
   )
+  const friends = state.things.filter(isFriend)
   return [
     ...(others.length > 0
       ? [
@@ -91,6 +92,7 @@ export function stateWords(state: RunState, data: GameProjectData): string {
           }),
         ]
       : [`Now: ${state.map} ${heroWords(first, data)}.`]),
+    ...(friends.length > 0 ? [`Comes along: ${friends.map(({ name }) => name).join(', ')}.`] : []),
     ...(foes.length > 0 ? [`Enemies here: ${byName(foes, ({ x, y }) => `${x},${y}`)}.`] : []),
     ...(state.tasks.size > 0 ? [`Open tasks: ${open.join(', ') || 'none'}.`] : []),
   ].join('\n')
@@ -184,6 +186,8 @@ function wornNews(worn: Readonly<Record<string, string | null | undefined>>, dat
 
 const memoryName = (id: string, { flags }: GameProjectData): string => flags?.find((one) => one.id === id)?.name || id
 
+const isFriend = ({ role }: PlaceThing) => role === ThingRole.Friend
+
 /** Who came onto the map or left it, and what is in another state than before. */
 function peopleNews(before: RunState, after: RunState): string[] {
   const [was, is] = [before, after].map(({ things }) => new Map(things.map(({ id, name }) => [id, name])))
@@ -199,8 +203,15 @@ function peopleNews(before: RunState, after: RunState): string[] {
     const old = before.things.find((one) => one.id === id)?.hearts
     return hearts && old && old.hp !== hearts.hp ? [`${name}: hearts ${old.hp} -> ${hearts.hp}`] : []
   })
+  const friends = (from: RunState, to: RunState) =>
+    to.things.filter(
+      (one) => isFriend(one) && from.things.some(({ id, role }) => id === one.id && role !== ThingRole.Friend),
+    )
+  const [joined, stayed] = [friends(before, after), friends(after, before)].map((all) => all.map(({ name }) => name))
   return [
     ...hit,
+    ...(joined.length > 0 ? [`comes along: ${names(joined)}`] : []),
+    ...(stayed.length > 0 ? [`does not come along any more: ${names(stayed)}`] : []),
     ...(came.length > 0 ? [`there now: ${names(came.map(([, name]) => name))}`] : []),
     ...(left.length > 0 ? [`gone: ${names(left.map(([, name]) => name))}`] : []),
     ...(turned.length > 0 ? [`changed: ${names(turned.map(([id]) => is.get(id) ?? id))}`] : []),

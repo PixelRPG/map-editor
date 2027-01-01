@@ -1,4 +1,4 @@
-import { type PlaceLetters, type PlaceThing, SIGNS, ThingRole } from '@pixelrpg/engine/stage'
+import { isOnlyThere, type PlaceLetters, type PlaceThing, SIGNS, ThingRole } from '@pixelrpg/engine/stage'
 
 /** So many letters stand together between two blanks. */
 const GROUP = 8
@@ -11,6 +11,7 @@ export const ROLES: Readonly<Record<ThingRole, string>> = {
   [ThingRole.Inn]: 'one can sleep there',
   [ThingRole.Item]: 'to take',
   [ThingRole.Talks]: 'talks',
+  [ThingRole.Friend]: 'comes along',
   [ThingRole.Acts]: 'something happens there',
   [ThingRole.Start]: 'the hero begins there',
   [ThingRole.Scenery]: 'scenery',
@@ -39,7 +40,7 @@ export function placeRows({ rows, area }: Pick<PlaceLetters, 'rows' | 'area'>): 
 export function placeWords(place: PlaceLetters, shared: readonly string[] = []): string {
   const { heroes, things, painted, away } = place
   const outOfReach = place.outOfReach.filter((patch) => touches(patch, place.area))
-  const [scenery, others] = [things.filter(isScenery), things.filter((thing) => !isScenery(thing))]
+  const [scenery, others] = [things.filter(isOnlyThere), things.filter((thing) => !isOnlyThere(thing))]
   const [seen, unlettered] = [others.filter(({ letter }) => letter), others.filter(({ letter }) => !letter)]
   const lost = others.filter(({ isInReach }) => !isInReach)
   return [
@@ -60,7 +61,7 @@ export function placeWords(place: PlaceLetters, shared: readonly string[] = []):
 
 /** Only the letters, and who and what they stand for: enough to see where something came. */
 export function placeInShort(place: PlaceLetters): string {
-  const seen = place.things.filter((thing) => thing.letter && !isScenery(thing))
+  const seen = place.things.filter((thing) => thing.letter && !isOnlyThere(thing))
   return [...letterWords(place), ...thingLines(seen)].join('\n')
 }
 
@@ -86,19 +87,28 @@ function letterWords(place: PlaceLetters): string[] {
 export const traceWords = ({ traces }: Pick<PlaceLetters, 'traces'>): string[] =>
   traces.length > 0 ? [`Left on the floor by who walked there: ${byName(traces, ({ x, y }) => `${x},${y}`)}.`] : []
 
-const isScenery = ({ role }: PlaceThing) => role === ThingRole.Scenery
-
 /** Things of one name that do the same share a line, for a path of footprints is one thing to who reads it. */
 function thingLines(things: readonly PlaceThing[]): string[] {
-  const does = ({ role, leadsTo, hearts }: PlaceThing) =>
-    [ROLES[role], ...(hearts ? [heartsTold(hearts)] : []), ...leadsTo.map((to) => `to ${to.map} ${to.x},${to.y}`)].join(
-      ' ',
-    )
+  const does = (thing: PlaceThing) =>
+    [
+      rolesTold(thing),
+      ...(thing.hearts ? [heartsTold(thing.hearts)] : []),
+      ...thing.leadsTo.map((to) => `to ${to.map} ${to.x},${to.y}`),
+    ].join(' ')
   const alike = Map.groupBy(things, (thing) => JSON.stringify([thing.letter, thing.name, does(thing)]))
   return [...alike.values()].map((some) => {
     const places = some.map(({ id, x, y }) => `${x},${y} [${id}]`).join(', ')
     return `${some[0].letter ?? '-'} ${some[0].name}, ${does(some[0])}: ${places}`
   })
+}
+
+export const isOnlyToLift = ({ role, canBeLifted }: Pick<PlaceThing, 'role' | 'canBeLifted'>): boolean =>
+  canBeLifted && role === ThingRole.Scenery
+
+/** What one can do with it. What has words is read by the one button and lifted by the other. */
+export function rolesTold(thing: Pick<PlaceThing, 'role' | 'canBeLifted'>): string {
+  if (isOnlyToLift(thing)) return 'can be lifted'
+  return `${ROLES[thing.role]}${thing.canBeLifted ? ', "press hit" lifts it' : ''}`
 }
 
 /** `with 2 hearts`, and `with 1 of 2 hearts` once somebody hit it. */

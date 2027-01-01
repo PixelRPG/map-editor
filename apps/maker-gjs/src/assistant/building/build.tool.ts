@@ -19,7 +19,7 @@ import { differenceWords } from './build-words.ts'
 import { workOut } from './changes.ts'
 import { changeGame, type Difference, differenceBetween, isNothing } from './difference.ts'
 import { Draft } from './draft.ts'
-import { readyForFights } from './fighting.ts'
+import { readyForFights, refuseIdleKit } from './fighting.ts'
 import { newlyNeverAsked } from './never-asked.ts'
 import { newHeroNotes } from './hero-notes.ts'
 import { newlyInTheWay, newlyInWalls, walkedThrough } from './in-the-way.ts'
@@ -101,6 +101,7 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
   const { why, before: now, draft, isTry, isUndo = false, isUnmade = false } = worked
   // The game itself changes below, and the answer needs both.
   const before: GameFacts = { data: structuredClone(now.data), maps: structuredClone(now.maps) }
+  refuseIdleKit(draft)
   switchOnWhatIsUsed(before, draft)
   readyForFights(before.data, draft)
   const sheets: Sheets = bench.store.resource?.spriteSets ?? new Map()

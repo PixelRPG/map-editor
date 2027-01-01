@@ -33,6 +33,8 @@ export class Draft implements GameFacts {
   readonly languages: TextLanguages
   /** What whoever called should hear, though nothing is wrong. */
   readonly notes: string[] = []
+  /** Who got what only a player can use, and where in the call: one may become a player further down in it. */
+  readonly meantForPlayers: { readonly entityId: string; readonly at: string }[] = []
   /** The ids of the maps this call makes. */
   readonly newMaps = new Set<string>()
   /** What goes at the end of the call, once all else in it is done, see `maps-that-go.ts`. */
