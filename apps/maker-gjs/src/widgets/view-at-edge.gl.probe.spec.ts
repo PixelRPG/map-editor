@@ -28,14 +28,15 @@ export default async () => {
         `is carried on by a finger that lies still, ${size.width} px wide, and one Undo brings it back`,
         async () => {
           const { went, offsets, after, doors } = await probe.holdAtTheLowerEdge(size)
-          expect(went > 200).toBe(true)
+          expect(went).toBeGreaterThan(200)
           const [taken, held] = offsets
-          expect(Math.abs(held[0] - taken[0]) <= TILE_PX).toBe(true)
-          expect(Math.abs(held[1] - taken[1]) <= TILE_PX).toBe(true)
+          const besides = held.map((px, i) => Math.abs(px - taken[i]))
+          // By less than half a tile, however long a picture takes to draw.
+          expect(Math.max(...besides)).toBeLessThanOrEqual(TILE_PX / 2 + 1)
           expect(after[1]).toBe(after[0])
           const [before, put, undone] = doors
           // The way of the finger and that of the view.
-          expect(put[1] - before[1] > 200 / TILE_PX).toBe(true)
+          expect(put[1] - before[1]).toBeGreaterThan(200 / TILE_PX)
           expect(undone).toStrictEqual(before)
         },
         PATIENT,

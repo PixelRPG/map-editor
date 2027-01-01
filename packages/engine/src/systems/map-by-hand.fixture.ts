@@ -87,7 +87,7 @@ export async function openMap(tool: EditorTool, change: (map: MapData, sheet: Sp
   let leave = () => {}
   const entities: Entity[] = []
   const scene = Object.create(MapScene.prototype) as MapScene
-  const camera = { zoom: 1, x: 0, y: 0 }
+  const camera = { zoom: 1, x: 0, y: 0, updateTransform: () => {} }
   Object.assign(scene, {
     engine: {
       currentScene: scene as Scene,

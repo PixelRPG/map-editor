@@ -41,7 +41,7 @@ export class ViewAtEdge {
     if (map && (speed.x || speed.y)) {
       moveBy(scene, scrollBy(speed, elapsedMs, scene.camera.zoom, mapPixelRect(map), seenIn(scene, room)))
     }
-    // What is asked where the pointer is may know of this frame only in the next one.
+    // Whoever else moved it may have done so after the systems of the last frame.
     return viewOf(scene) === before ? null : held.at
   }
 
@@ -74,6 +74,9 @@ function seenIn({ camera: { x, y, zoom }, engine }: Scene, room: Room): PixelRec
 }
 
 function moveBy({ camera }: Scene, { x, y }: Point2): void {
-  if (x) camera.x += x
-  if (y) camera.y += y
+  if (!x && !y) return
+  camera.x += x
+  camera.y += y
+  // Else it is told after the systems, and what is held would be a whole frame behind the view: on a slow phone a tile.
+  camera.updateTransform(camera.pos)
 }

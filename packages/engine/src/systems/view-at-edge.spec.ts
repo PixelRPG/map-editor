@@ -14,13 +14,19 @@ const HEIGHT = 128
 async function openSmallWindow() {
   const t = await openHamlet()
   const { scene } = t
-  const camera = scene.camera as unknown as { x: number; y: number; zoom: number }
-  Object.assign(camera, { x: WIDTH / 2, y: HEIGHT / 2 })
+  const camera = scene.camera as unknown as { x: number; y: number; zoom: number; updateTransform(): void }
+  // As in Excalibur: where a point of the screen is on the map is known from the last frame, until the camera is told.
+  let known = { x: 0, y: 0 }
+  const updateTransform = () => {
+    known = { x: camera.x, y: camera.y }
+  }
+  Object.assign(camera, { x: WIDTH / 2, y: HEIGHT / 2, updateTransform })
+  updateTransform()
   Object.assign(scene.engine.screen, {
     resolution: { width: WIDTH, height: HEIGHT },
     screenToWorldCoordinates: ({ x, y }: Vector) => ({
-      x: camera.x + (x - WIDTH / 2) / camera.zoom,
-      y: camera.y + (y - HEIGHT / 2) / camera.zoom,
+      x: known.x + (x - WIDTH / 2) / camera.zoom,
+      y: known.y + (y - HEIGHT / 2) / camera.zoom,
     }),
   })
   return {
@@ -32,8 +38,8 @@ async function openSmallWindow() {
 }
 type Small = Awaited<ReturnType<typeof openSmallWindow>>
 
-const frames = (t: Small, count: number) => {
-  for (let i = 0; i < count; i += 1) t.editing.onUpdate(16)
+const frames = (t: Small, count: number, ms = 16) => {
+  for (let i = 0; i < count; i += 1) t.editing.onUpdate(ms)
 }
 
 /** The house is marked and taken by its left wall, and dragged to the right edge. */
@@ -43,7 +49,7 @@ async function heldAtTheEdge(hand: Hand = 'mouse') {
   t.press(hand, 1, 3)
   t.move(hand, 5, 3)
   t.move(hand, 9, 3)
-  return { t, go: (count: number) => frames(t, count) }
+  return { t, go: (count: number, ms?: number) => frames(t, count, ms) }
 }
 
 export default async () => {
@@ -65,12 +71,14 @@ export default async () => {
       })
     }
 
-    await it('stays under the pointer on the way', async () => {
+    await it('is under the pointer in every frame, also in long ones', async () => {
       const { t, go } = await heldAtTheEdge()
-      while (t.view()[0] < 20) go(1)
-      const [left] = t.view()
-      expect(left < 32).toBe(true)
-      expect(frame(t)).toBe(`${Math.floor((left + 9 * 16 + 8) / 16)},1`)
+      while (t.view()[0] < 60) {
+        go(1, 50)
+        expect(frame(t)).toBe(`${Math.min(11, Math.floor((t.camera.x - WIDTH / 2 + 9 * 16 + 8) / 16))},1`)
+        // What Excalibur does once the systems are through.
+        t.camera.updateTransform()
+      }
     })
 
     await it('stops with Escape, and with a second finger', async () => {
@@ -99,6 +107,7 @@ export default async () => {
     await it('leaves the view alone in the middle, and where it was taken at the edge', async () => {
       const t = await openSmallWindow()
       t.camera.x += 16
+      t.camera.updateTransform()
       tap(t, 0, 3)
       expect(frame(t)).toBe('1,1')
       t.press('mouse', 0, 3)
