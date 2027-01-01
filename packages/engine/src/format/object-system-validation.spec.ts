@@ -100,6 +100,32 @@ export default async () => {
       })
       expect(() => GameProjectFormat.validate(project)).toThrow(/Duplicate entity definition id "x"/)
     })
+
+    await it('refuses every other list that is none, or has an entry that is unreadable or there twice', async () => {
+      const entries = {
+        credits: { id: 'x', role: 'art', name: 'Ada' },
+        sounds: { id: 'x', name: 'Bell', path: './sounds/bell.ogg', kind: 'sfx' },
+        flags: { id: 'x', name: 'Lit', kind: 'yes-no', initial: false, scope: 'game' },
+        items: { id: 'x', name: 'Bell', kind: 'thing' },
+        routines: { id: 'x', name: 'Scene', actions: [] },
+        tasks: { id: 'x', title: 'Find the bell', steps: [], doneWhen: { type: 'flag-is', flag: 'x', equals: true } },
+      }
+      for (const [list, entry] of Object.entries(entries)) {
+        const refusal = (value: unknown) => {
+          try {
+            GameProjectFormat.validate(makeProject({ [list]: value }))
+          } catch (error) {
+            return (error as Error).message
+          }
+          return null
+        }
+        const what = list.slice(0, -1)
+        expect(refusal({})).toBe(`Game project ${list} must be an array`)
+        expect(refusal([entry, null])).toContain(`Invalid ${what} at ${list}[1]: `)
+        expect(refusal([entry, entry])).toBe(`Duplicate ${what} id "x" in ${list}`)
+        expect(refusal([entry])).toBe(null)
+      }
+    })
   })
 
   await describe('MapFormat — objectPlacements', async () => {

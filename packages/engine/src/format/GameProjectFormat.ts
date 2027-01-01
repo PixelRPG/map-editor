@@ -108,83 +108,12 @@ export class GameProjectFormat {
       })
     }
 
-    if (data.credits !== undefined) {
-      if (!Array.isArray(data.credits)) {
-        throw new Error('Game project credits must be an array')
-      }
-      const seenCreditIds = new Set<string>()
-      data.credits.forEach((entry, index) => {
-        const error = creditEntryError(entry)
-        if (error) throw new Error(`Invalid credit at credits[${index}]: ${error}`)
-        if (seenCreditIds.has(entry.id)) throw new Error(`Duplicate credit id "${entry.id}" in credits`)
-        seenCreditIds.add(entry.id)
-      })
-    }
-
-    if (data.sounds !== undefined) {
-      if (!Array.isArray(data.sounds)) {
-        throw new Error('Game project sounds must be an array')
-      }
-      const seenSoundIds = new Set<string>()
-      data.sounds.forEach((entry, index) => {
-        const error = soundEntryError(entry)
-        if (error) throw new Error(`Invalid sound at sounds[${index}]: ${error}`)
-        if (seenSoundIds.has(entry.id)) throw new Error(`Duplicate sound id "${entry.id}" in sounds`)
-        seenSoundIds.add(entry.id)
-      })
-    }
-
-    if (data.flags !== undefined) {
-      if (!Array.isArray(data.flags)) {
-        throw new Error('Game project flags must be an array')
-      }
-      const seenFlagIds = new Set<string>()
-      data.flags.forEach((flag, index) => {
-        const error = flagError(flag)
-        if (error) throw new Error(`Invalid flag at flags[${index}]: ${error}`)
-        if (seenFlagIds.has(flag.id)) throw new Error(`Duplicate flag id "${flag.id}" in flags`)
-        seenFlagIds.add(flag.id)
-      })
-    }
-
-    if (data.items !== undefined) {
-      if (!Array.isArray(data.items)) {
-        throw new Error('Game project items must be an array')
-      }
-      const seenItemIds = new Set<string>()
-      data.items.forEach((item, index) => {
-        const error = itemError(item)
-        if (error) throw new Error(`Invalid item at items[${index}]: ${error}`)
-        if (seenItemIds.has(item.id)) throw new Error(`Duplicate item id "${item.id}" in items`)
-        seenItemIds.add(item.id)
-      })
-    }
-
-    if (data.routines !== undefined) {
-      if (!Array.isArray(data.routines)) {
-        throw new Error('Game project routines must be an array')
-      }
-      const seenRoutineIds = new Set<string>()
-      data.routines.forEach((routine, index) => {
-        const error = routineError(routine)
-        if (error) throw new Error(`Invalid routine at routines[${index}]: ${error}`)
-        if (seenRoutineIds.has(routine.id)) throw new Error(`Duplicate routine id "${routine.id}" in routines`)
-        seenRoutineIds.add(routine.id)
-      })
-    }
-
-    if (data.tasks !== undefined) {
-      if (!Array.isArray(data.tasks)) {
-        throw new Error('Game project tasks must be an array')
-      }
-      const seenTaskIds = new Set<string>()
-      data.tasks.forEach((task, index) => {
-        const error = taskError(task)
-        if (error) throw new Error(`Invalid task at tasks[${index}]: ${error}`)
-        if (seenTaskIds.has(task.id)) throw new Error(`Duplicate task id "${task.id}" in tasks`)
-        seenTaskIds.add(task.id)
-      })
-    }
+    checkEntries('credits', 'credit', data.credits, creditEntryError)
+    checkEntries('sounds', 'sound', data.sounds, soundEntryError)
+    checkEntries('flags', 'flag', data.flags, flagError)
+    checkEntries('items', 'item', data.items, itemError)
+    checkEntries('routines', 'routine', data.routines, routineError)
+    checkEntries('tasks', 'task', data.tasks, taskError)
 
     if (data.languages !== undefined) {
       const error = languagesError(data.languages)
@@ -323,4 +252,22 @@ export class GameProjectFormat {
     const data = migrateProjectDefinitions(JSON.parse(json) as GameProjectData)
     return migrateProjectItems(migrateProjectFlags(migrateProjectDialogue(data)))
   }
+}
+
+/** Refuse a `list` of the project that is none, or in which an entry cannot be read or has the id of another. It may be absent. */
+function checkEntries<T extends { readonly id: string }>(
+  list: string,
+  what: string,
+  entries: readonly T[] | undefined,
+  errorOf: (entry: T) => string | null,
+): void {
+  if (entries === undefined) return
+  if (!Array.isArray(entries)) throw new Error(`Game project ${list} must be an array`)
+  const seen = new Set<string>()
+  entries.forEach((entry: T, index) => {
+    const error = errorOf(entry)
+    if (error) throw new Error(`Invalid ${what} at ${list}[${index}]: ${error}`)
+    if (seen.has(entry.id)) throw new Error(`Duplicate ${what} id "${entry.id}" in ${list}`)
+    seen.add(entry.id)
+  })
 }

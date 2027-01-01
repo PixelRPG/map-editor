@@ -101,6 +101,7 @@ import manyAtOnceSuite from './services/many-at-once.gjs.spec.js'
 import choicesFollowSuite from './services/choices-follow.gjs.spec.js'
 import coverKeySuite from './widgets/game/cover-key.gjs.spec.js'
 import gameForSeveralProbeSuite from './widgets/game-for-several.probe.spec.js'
+import gameControllerSuite from './services/game-controller.gjs.spec.js'
 import gameViewProbeSuite from './widgets/game-view.probe.spec.js'
 import playersRowProbeSuite from './widgets/game/players-row.probe.spec.js'
 import moreHeroesRowsProbeSuite from './widgets/game/more-heroes-rows.probe.spec.js'
@@ -245,6 +246,7 @@ const PARTS = {
     coverKeySuite,
     checkupWordsSuite,
     gameForSeveralProbeSuite,
+    gameControllerSuite,
     gameViewProbeSuite,
     castDetailSuite,
     longNameProbeSuite,
