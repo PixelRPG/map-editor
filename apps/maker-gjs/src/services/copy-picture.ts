@@ -6,7 +6,7 @@ import type { PicturePlace, PiecePlace } from './picture-edits.ts'
 import type { ProjectStore } from './project-store.ts'
 import type { WholePicture } from './whole-picture.ts'
 
-type CopyStore = Pick<ProjectStore, 'pictures' | 'sheets' | 'resource' | 'importSpriteSet'>
+type CopyStore = Pick<ProjectStore, 'pictures' | 'sheets' | 'resource' | 'comingSheets'>
 
 /** What is known of a picture, for its copy. It stands still: the steps would go on showing the one it is a copy of. */
 function knownOf(picture: SpriteDataSet): SpriteDataSet {

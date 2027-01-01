@@ -47,7 +47,7 @@ export async function bringOwnLook(
 }
 
 async function bringSheet(store: ProjectStore, sheet: SpriteSetImportResult): Promise<BroughtLook | null> {
-  const added = await store.importSpriteSet(sheet, { quiet: true })
+  const added = await store.comingSheets.import(sheet, { quiet: true })
   return (
     added && {
       isOwn: true,

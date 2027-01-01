@@ -38,7 +38,7 @@ function deletesAndTakesBack(): Deed[] {
 }
 
 /** The same, but from the list of what was deleted. */
-const deletesAndFindsAgain = (): Deed[] => [deletes, ({ store }, sheet) => void store.bringSheetBack(sheet)]
+const deletesAndFindsAgain = (): Deed[] => [deletes, ({ store }, sheet) => void store.comingSheets.bringBack(sheet)]
 
 const deletes: Deed = ({ store }, sheet) => void store.deleteSpriteSet(sheet)
 const renames: Deed = ({ store }, sheet) => store.sheets.renameSpriteSet(sheet, 'New name')
@@ -73,7 +73,7 @@ const putsOnMap: Deed = ({ store }, sheet) => void store.mapSheets.put('cave', s
 
 /** Bring in a small sheet; answers its id, while its picture is still being read. */
 function bringIn({ store }: Person): { sheet: string; isRead: Promise<unknown> } {
-  const isRead = store.importSpriteSet(smallSheet('rope', 'Rope', 3))
+  const isRead = store.comingSheets.import(smallSheet('rope', 'Rope', 3))
   return { sheet: store.data?.spriteSets.at(-1)?.id ?? '', isRead }
 }
 
@@ -357,7 +357,7 @@ export default async () => {
         await openAgain(host)
         const [offered] = host.store.deletedSheets.toBringBack()
         expect([offered?.sheet.name, deletedAt()]).toStrictEqual(['New name', then])
-        expect(await host.store.bringSheetBack(sheet)).toBe(sheet)
+        expect(await host.store.comingSheets.bringBack(sheet)).toBe(sheet)
         await two.quiet()
         expect([nameOf(host, sheet), nameOf(guest, sheet)]).toStrictEqual(['New name', 'New name'])
         expect(compare(host, guest)).toStrictEqual([])
@@ -439,13 +439,13 @@ export default async () => {
         await it(`has the words of the friend who read it before its ${who} did`, async () => {
           const two = await Two.meet()
           const [person, friend] = byGuest ? [two.guest, two.host] : [two.host, two.guest]
-          const store = person.store as unknown as { _loadSpriteSetLive(...args: unknown[]): Promise<void> }
-          const read = store._loadSpriteSetLive.bind(person.store)
+          const store = person.store.comingSheets as unknown as { _loadLive(...args: unknown[]): Promise<void> }
+          const read = store._loadLive.bind(person.store.comingSheets)
           let goOn = (): void => {}
           const isSlow = new Promise<void>((resolve) => {
             goOn = resolve
           })
-          store._loadSpriteSetLive = async (...args) => {
+          store._loadLive = async (...args) => {
             await isSlow
             return read(...args)
           }

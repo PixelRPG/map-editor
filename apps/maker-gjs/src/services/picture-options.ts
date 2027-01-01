@@ -46,9 +46,9 @@ export function pictureOptions(store: ProjectStore): PictureOptions {
     },
     importPicture(parent, onImported) {
       const data = store.data
-      const add = async (result: Parameters<ProjectStore['importSpriteSet']>[0]) => {
+      const add = async (result: Parameters<ProjectStore['comingSheets']['import']>[0]) => {
         // Only the picture: whoever it is for is there already, and nobody new is made of it.
-        const added = await store.importSpriteSet(result, { isShown: true })
+        const added = await store.comingSheets.import(result, { isShown: true })
         const sheet = added && (await pictureSheet(added.id))
         if (sheet && store.data === data)
           onImported({ spriteSetId: added.id, spriteId: firstSpriteId(sheet.data) }, sheet)

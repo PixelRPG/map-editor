@@ -31,7 +31,6 @@ import {
   applyPlayerSet,
   applyProjectMetaUpdate,
   applyRecordOp,
-  applySpriteSetReference,
   applySpriteSetRemove,
   applyStartupSet,
   applyTitleSet,
@@ -63,13 +62,10 @@ import {
   type ImageReference,
   FILE_PART_KIND,
   FILE_WANTED_KIND,
-  isProjectRelativePath,
   isSkinFile,
   isSkinFilePath,
-  licenceFileOf,
   MAX_SKIN_FILE_BYTES,
   projectPathFrom,
-  receivedFile,
   receivedSkinFile,
   resolveText,
   resolveUiSkin,
@@ -85,8 +81,6 @@ import {
   type MapMood,
   type MapMusic,
   type MapReference,
-  getSpriteGidSpan,
-  nextFirstGid,
   MAP_REMOVE_KIND,
   type MapCreatePayload,
   type MapBounds,
@@ -100,12 +94,10 @@ import {
   type ValueOp,
   type ValueRef,
   valueRefOf,
-  type SpriteSetAddPayload,
   type SpriteSetPixelsOp,
   type SpriteSetData,
   type SpriteSetReference,
   type SpriteSetUpdateOp,
-  SpriteSetResource,
   textLanguages,
   withGameSystemConfig,
   withGameSystemEnabled,
@@ -140,10 +132,11 @@ import {
   withNameText,
   withTypedName,
 } from '@pixelrpg/engine'
-import type { SampleScene, SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
+import type { SampleScene } from '@pixelrpg/gjs'
 import { importedSound, soundChoices, soundFileExtension } from '@pixelrpg/gjs/sound-picker'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
+import { ComingSheets } from './coming-sheets.ts'
 import { asPng } from './png-file.ts'
 import type { ComponentRefOptions, NewItemLook, ShopChoice } from '@pixelrpg/gjs'
 import { type Exchange, type GroundCell, layInstead, liesOnTop } from './ground-cell.ts'
@@ -167,7 +160,7 @@ import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
 import type { ItemEditResult, ItemRemoveResult } from './items-edit.ts'
 import { buildAtlasScenes, type LoadedProject, savedAtlasPlace } from './project-loader.ts'
-import { mergePackCredit, type StarterPack } from './starter-packs.ts'
+import { mergePackCredit } from './starter-packs.ts'
 import {
   bindProjectSinks,
   broadcastCredits,
@@ -201,7 +194,6 @@ import {
   broadcastTitle,
   type ProjectOpSender,
   type ProjectSyncSession,
-  type Afterwards,
 } from './project-store-broadcast.ts'
 import {
   buildRefOptions,
@@ -216,12 +208,7 @@ import {
   type RefOption,
 } from './project-store-entities.ts'
 import { CHOICE_EVENTS, RECORD_EVENTS } from './project-store-events.ts'
-import type {
-  EntityLibraryChangeSource,
-  ProjectSaveNotice,
-  ProjectStoreEvents,
-  ProjectStoreNotice,
-} from './project-store-events.ts'
+import type { EntityLibraryChangeSource, ProjectSaveNotice, ProjectStoreEvents } from './project-store-events.ts'
 import {
   draftMapData,
   duplicateMapData,
@@ -244,6 +231,7 @@ import {
   newSkinPicturePath,
   projectFile,
   type ProjectStoreIo,
+  readSpriteSetDescriptor,
   type SpriteSetPaths,
   spriteSetPaths,
   writeMapData,
@@ -251,12 +239,7 @@ import {
   writeSkinPicture,
   writeSpriteSetDescriptor,
 } from './project-store-persistence.ts'
-import {
-  buildImportedSpriteSetData,
-  orderSpriteSetReferences,
-  uniqueIdFrom,
-  withImagePath,
-} from './project-store-sprite-sets.ts'
+import { gidSpanOf, orderSpriteSetReferences } from './project-store-sprite-sets.ts'
 import { contentMark } from './content-mark.ts'
 import { type DrawnSheet, PictureEdits } from './picture-edits.ts'
 import { SheetEdits } from './sheet-edits.ts'
@@ -272,7 +255,7 @@ import { type DeletedMap, DeletedParts, type PartToKeep } from './deleted-parts.
 import { DeletedSheets, type ReadSheet } from './deleted-sheets.ts'
 import { DeletionSteps } from './deletion-steps.ts'
 import { doorsToNowhere, type NotMended, onFreeSpot, withoutWhatIsGone } from './map-comes-back.ts'
-import { SHIPPED_SHEET_IDS, spriteSetLabel } from './figures.ts'
+import { spriteSetLabel } from './figures.ts'
 import { type LeftToDo, meantSoKey } from './left-to-do.ts'
 import { shopsInGame } from './shops-in-game.ts'
 import { askedOptions } from './question-choices.ts'
@@ -281,9 +264,6 @@ export { uniqueIdFrom } from './project-store-sprite-sets.ts'
 export type { ProjectStoreIo } from './project-store-persistence.ts'
 export type { ProjectSyncSession } from './project-store-broadcast.ts'
 export type { EntityLibraryChangeSource, ProjectStoreEvents, ProjectStoreNotice } from './project-store-events.ts'
-
-/** Numbers kept free behind a sheet whose file is missing: nobody knows how many tiles it has when it is back. */
-const UNREAD_SHEET_SPAN = 4096
 
 /** The two ways to a sound that is not in the bank yet: a file, and the microphone. */
 export type SoundWays = Pick<ComponentRefOptions, 'importSound' | 'recordSound'>
@@ -296,15 +276,15 @@ export type SoundWays = Pick<ComponentRefOptions, 'importSound' | 'recordSound'>
  *   - persistence of `game-project.json` + `spritesets/<id>.json`
  *     (atomic Gio writes via `project-store-persistence.ts`),
  *   - every `entityLibrary` / `playerActorId` mutation,
- *   - sprite-set CRUD (import / delete / reorder here, edits of one sheet
- *     in {@link SheetEdits}, which map has which in {@link SheetsOnMaps})
+ *   - sprite-set CRUD (delete / reorder here, how one comes in {@link ComingSheets},
+ *     edits of one in {@link SheetEdits}, which map has which in {@link SheetsOnMaps})
  *     including the on-disk `<id>.png` + `<id>.json` pair,
  *   - map CRUD (create / duplicate / rename / delete / start map)
  *     including the on-disk `maps/<id>.json`,
  *   - the collab broadcast for all of the above
  *     (`project-store-broadcast.ts`), and
  *   - the application of inbound peer ops (the single-applier role) —
- *     {@link applyRemoteProjectOp} / {@link applyRemoteSpriteSetAdd} /
+ *     {@link applyRemoteProjectOp} / {@link ComingSheets.receive} /
  *     {@link applyRemoteMapCreate} / {@link applyRemoteSkinPicture}.
  *
  * The class itself is the coordinator: it holds the state, the write
@@ -351,7 +331,9 @@ export class ProjectStore {
   readonly pictures: PictureEdits
   /** Which sheets lie ready on which map. */
   readonly mapSheets: SheetsOnMaps
-  /** The sheets that were deleted, as they would come back. {@link bringSheetBack} does it. */
+  /** Every way a sheet comes into the game: by hand, in a starter pack, from a friend, or back. */
+  readonly comingSheets: ComingSheets
+  /** The sheets that were deleted, as they would come back. {@link ComingSheets.bringBack} does it. */
   readonly deletedSheets: DeletedSheets
   private readonly _files: SharedFiles
   private readonly _lines: SessionLines
@@ -399,7 +381,7 @@ export class ProjectStore {
         maps: () => this.mapDatas(),
         liveEngine: () => this.liveEngine(),
         isThere: (id) => this._isListed(id),
-        gidSpan: (id) => this._gidSpan(id),
+        gidSpan: (id) => gidSpanOf(this.resource?.spriteSets, id),
         save: (map) => this._persistMap(map),
         out: () => this._out,
       },
@@ -409,7 +391,7 @@ export class ProjectStore {
       parts: this.deleted,
       isThere: (id) => this._isListed(id),
       read: (id) => this._readSheet(id),
-      beside: (sheet) => this._besideTheOther(sheet),
+      beside: (sheet) => this.comingSheets.beside(sheet),
       takeTheirPictures: (...args) => this.sheets.takeTheirPictures(...args),
     })
     this.pictures = new PictureEdits(
@@ -423,6 +405,29 @@ export class ProjectStore {
         written: (spriteSetId) => {
           if (this._isListed(spriteSetId)) void this.sheets.rereadPicture(spriteSetId)
         },
+      },
+      this._events,
+    )
+    this.comingSheets = new ComingSheets(
+      {
+        io: () => this.io,
+        resource: () => this.resource,
+        maps: () => this.mapDatas(),
+        session: () => this._session,
+        idMark: () => this.idMark(),
+        isThere: (id) => this._isListed(id),
+        paths: (id) => this._spriteSetPaths(id),
+        read: (id) => this._readSheet(id),
+        saveProject: () => this._persistProject(),
+        addCredit: (credit) => {
+          const credits = mergePackCredit(this.credits(), credit)
+          if (credits !== this.credits()) this.setCredits(credits)
+        },
+        files: this._files,
+        pictures: this.pictures,
+        mapSheets: this.mapSheets,
+        deletedSheets: this.deletedSheets,
+        deleted: this.deleted,
       },
       this._events,
     )
@@ -549,13 +554,13 @@ export class ProjectStore {
       this._project
         ? {
             projectOp: (op, from) => this.applyRemoteProjectOp(op, from),
-            spriteSetAdd: (payload, from, afterwards) => this.applyRemoteSpriteSetAdd(payload, from, afterwards),
+            spriteSetAdd: (payload, from, afterwards) => this.comingSheets.receive(payload, from, afterwards),
             mapCreate: (payload) => this.applyRemoteMapCreate(payload),
             skinPicture: (payload) => this.applyRemoteSkinPicture(payload),
             closedMaps: this._closedMaps(this._project.resource),
             projectRecord: this._lines.sharedRecord(this._project.resource.data, {
               valueNow: (ref) => this._valueNow(ref),
-              isLoading: () => this._sheetsLoading.size > 0,
+              isLoading: () => this.comingSheets.isLoading,
               isFetching: (line) => this._files.isFetching(line),
               gone: (line) => this._files.gone(line),
             }),
@@ -1835,7 +1840,7 @@ export class ProjectStore {
    */
   private _applyRemoteValue(op: ValueOp, from?: string): void {
     const ref = valueRefOf(op)
-    const loading = ref.what === 'sheet' ? this._sheetsLoading.get(ref.id) : undefined
+    const loading = ref.what === 'sheet' ? this.comingSheets.loading(ref.id) : undefined
     if (loading) {
       void loading.then(() => this._applyRemoteValue(op, from))
       return
@@ -1873,7 +1878,7 @@ export class ProjectStore {
 
   /** What a friend drew. A sheet that is being read just now has to be there first. */
   private _applyRemotePixels(op: SpriteSetPixelsOp, from?: string): void {
-    const loading = this._sheetsLoading.get(op.payload.spriteSetId)
+    const loading = this.comingSheets.loading(op.payload.spriteSetId)
     if (loading) {
       void loading.then(() => this._applyRemotePixels(op, from))
       return
@@ -2176,254 +2181,16 @@ export class ProjectStore {
     return spriteSetLabel(id, this.resource?.spriteSets.get(id)?.data)
   }
 
-  /**
-   * Apply an inbound sprite-set import from a peer: write the image +
-   * descriptor into this project's `spritesets/`, register the
-   * reference (keeping the sender's id so characters that reference it
-   * still resolve), load it live, persist, and notify. Idempotent —
-   * re-applying overwrites the same files + replaces the ref by id.
-   */
-  applyRemoteSpriteSetAdd(
-    sent: SpriteSetAddPayload,
-    from?: string,
-    afterwards: Afterwards = (run) => run(),
-  ): Partial<SpriteSetAddPayload> | boolean {
-    const resource = this.resource
-    if (!resource?.data) return false
-    const id = sent.data.id
-    // SECURITY: `id` is peer-supplied and feeds filesystem paths. The
-    // path builder is gated on `isPlainFilename` so a malicious peer
-    // can't escape `spritesets/` (path traversal). We also DERIVE the
-    // image filename from the validated id rather than trusting the
-    // peer's `image.path`, and normalise the descriptor to match — so
-    // the only peer string that touches the FS is the vetted id.
-    const paths = this._spriteSetPaths(id)
-    // `http:a.example?x` is one plain segment, and an address once `.png` is behind it.
-    if (!paths || !isProjectRelativePath(paths.imageFile)) {
-      console.warn('[ProjectStore] Rejected peer sprite-set with unsafe id:', id)
-      return false
-    }
-    // Ours has every edit that is in theirs, and maybe one that is still on its way to them.
-    const ours = sent.isBack ? this._sheetAsItWas(id) : null
-    const payload = { ...sent, ...ours }
-    // Both took it back, or it never went here.
-    if (ours && this._isListed(id)) return ours
-    if (!ours) this.pictures.forget(id)
-    const picture = receivedFile(paths.imageFile, 'picture', payload.imageBase64)
-    if (!picture) {
-      console.warn('[ProjectStore] Left out the picture of a sprite set from a peer:', id)
-      this._events.emit('notice', { kind: 'files-left-out', names: [payload.data.name || id] })
-    } else if (!this.io.writeBinary(paths.image, picture)) {
-      console.warn('[ProjectStore] Failed to write peer sprite-set image:', paths.image)
-      this._events.emit('notice', { kind: 'sprite-set-save-failed' })
-      return false
-    }
-    const theirs = withImagePath(this._files.theirSheet(payload.data, payload.marks), paths.imageFile)
-    if (!writeSpriteSetDescriptor(this.io, paths.descriptor, theirs))
-      this._events.emit('notice', { kind: 'sprite-set-save-failed' })
-    // gid space is per-peer; the sender's value may collide with ours, so we
-    // assign our own. On re-apply REUSE the existing firstGid — recomputing
-    // would shift it (once the set's sprites are loaded `_nextFirstGid` counts
-    // this set too), breaking the documented idempotency and the tile-id space.
-    const existingRef = resource.data.spriteSets.find((r) => r.id === id)
-    const firstGid = typeof existingRef?.firstGid === 'number' ? existingRef.firstGid : this._nextFirstGid()
-    applySpriteSetReference(resource.data, {
-      id,
-      path: `./spritesets/${id}.json`,
-      type: 'spriteset',
-      firstGid,
-    })
-    this._persistProject()
-    const deleted = this.deletedSheets.take(id)
-    // It is as it was, so nothing is left to bring back.
-    if (ours) this.deleted.drop('sheet', id)
-    // A friend who came while it was gone does not have it before it is passed on, and would leave it off the maps.
-    if (payload.isBack && deleted) afterwards(() => this.mapSheets.putBack(id, deleted.onMaps))
-    void (async () => {
-      await this._readBack(paths.descriptor, id, 'Peer', () => {
-        if (!ours) this.pictures.takeOver(payload.drawn, id)
-      })
-      this._events.emit('sprite-sets-changed', { spriteSetId: id })
-      const licence = licenceFileOf(`spritesets/${id}.json`, payload.data)
-      if (licence) this._files.want([licence], from)
-      if (deleted?.by === 'us') this._events.emit('notice', { kind: 'sheet-back', name: payload.data.name || id })
-    })()
-    return ours ?? true
-  }
-
-  /** A sheet that is here or was, as an add carries it; `null` when that is not known any more. */
-  private _sheetAsItWas(id: string): Pick<SpriteSetAddPayload, 'data' | 'imageBase64' | 'drawn'> | null {
-    const isHere = this._isListed(id)
-    const sheet = isHere ? this._readSheet(id) : this.deletedSheets.of(id)
-    // One that is here stays as it is, also when its picture is missing; one that is not is no use without.
-    if (!sheet?.data || (!sheet.image && !isHere)) return null
-    const imageBase64 = sheet.image ? GLib.base64_encode(asPng(sheet.image)) : ''
-    return { data: { ...sheet.data, id }, imageBase64, drawn: this.pictures.copy(id) }
-  }
-
   /** The sheet and its picture. One that is still being read is taken from its file. */
   private _readSheet(id: string): ReadSheet {
     const paths = this._spriteSetPaths(id)
-    const data = this.resource?.spriteSets.get(id)?.data ?? (paths && this._readSpriteSetFile(paths.descriptor))
+    const data = this.resource?.spriteSets.get(id)?.data ?? (paths && readSpriteSetDescriptor(paths.descriptor))
     return { data: data ?? undefined, image: paths && this.io.readBinary(paths.image) }
   }
 
   // ────────────────────────────────────────────────────────────
   // Sprite-set CRUD
   // ────────────────────────────────────────────────────────────
-
-  /**
-   * Import a sprite set into the project: finalise a unique id + a
-   * non-overlapping `firstGid`, copy the source image into
-   * `spritesets/<id>.png`, write `spritesets/<id>.json`, register the
-   * reference in `game-project.json`, and load it into the live
-   * resource map so it's usable without reopening the project. Returns
-   * the new set as a {@link SpriteSetChoice} for the character dialog to
-   * select, or `null` if the copy/write failed. Broadcasts the set to
-   * peers (chunked — carries the image bytes). `quiet` leaves it to the
-   * caller to say how it went. `isPack` keeps the id: a pack is found by it,
-   * and two people who add the same one add the same thing. `isShown`: what
-   * becomes of it is on screen at once, so only a failure is told.
-   */
-  async importSpriteSet(
-    { data, sourcePath, image }: SpriteSetImportResult,
-    { quiet = false, isPack = false, isShown = false }: { quiet?: boolean; isPack?: boolean; isShown?: boolean } = {},
-  ): Promise<SpriteSetChoice | null> {
-    const notify = (notice: ProjectStoreNotice) => {
-      if (!quiet) this._events.emit('notice', notice)
-    }
-    const resource = this.resource
-    if (!resource?.data) return null
-    const taken = isPack ? resource.spriteSets.keys() : [...this._namedSheets(resource), ...SHIPPED_SHEET_IDS]
-    const id = uniqueIdFrom(data.id, new Set(taken), 'item', isPack ? undefined : this.idMark())
-    const paths = spriteSetPaths(resource.path, id)
-    const finalData = buildImportedSpriteSetData(data, id, paths.imageFile)
-    const licence = licenceFileOf(`spritesets/${id}.json`, finalData)
-    if (licence) this._files.own(licence)
-
-    const isThere = image ? this.io.writeBinary(paths.image, image) : this.io.copy(sourcePath, paths.image)
-    if (!isThere) {
-      notify({ kind: 'image-copy-failed' })
-      return null
-    }
-    if (!writeSpriteSetDescriptor(this.io, paths.descriptor, finalData)) {
-      notify({ kind: 'sprite-set-save-failed' })
-      return null
-    }
-
-    resource.data.spriteSets.push({
-      id,
-      path: `./spritesets/${id}.json`,
-      type: 'spriteset',
-      firstGid: this._nextFirstGid(),
-    })
-    // A pack keeps its id, and this is a new one.
-    this.deletedSheets.take(id)
-    this.pictures.forget(id)
-    this._persistProject()
-    // Sync to peers (chunked — carries the image bytes). Best-effort:
-    // a read failure just means peers won't get this set live. Before it is
-    // loaded here: from then on it can be edited, and an edit that overtakes
-    // its sheet is lost for them.
-    if (this._session) {
-      const bytes = this.io.readBinary(paths.image)
-      if (bytes)
-        broadcastSpriteSetAdd(
-          this._session,
-          finalData,
-          GLib.base64_encode(asPng(bytes)),
-          this._files.marksOfSheet(finalData),
-        )
-    }
-    await this._readBack(paths.descriptor, id, 'Imported')
-    // Deleted meanwhile, or another game is open.
-    if (resource !== this.resource || !this._isListed(id)) return null
-    this._events.emit('sprite-sets-changed', { spriteSetId: id })
-    if (!isShown)
-      notify({
-        kind: 'sprite-set-imported',
-        name: spriteSetLabel(id, finalData),
-        tilesetId: finalData.kind === 'tileset' ? id : null,
-      })
-    return { id, name: finalData.name }
-  }
-
-  /** The sheets there are, and the ones whose file is missing or that were deleted: those come back, and are not another picture then. */
-  private _namedSheets(resource: GameProjectResource): string[] {
-    const listed = [resource.data, ...this.mapDatas()].flatMap(
-      ({ spriteSets }) => spriteSets?.map(({ id }) => id) ?? [],
-    )
-    // Tiles of a deleted map name them, too, and it can come back.
-    const gone = this.deleted.list('sheet').map(({ sheet }) => sheet.id)
-    return [...resource.spriteSets.keys(), ...listed, ...gone]
-  }
-
-  /**
-   * Put a starter pack on the open map: copy it into the project when it
-   * is not there yet (the ordinary chunked sprite-set add, so peers get
-   * it too), write its credit, and add the set to the map `mapId`.
-   *
-   * Idempotent — every step checks before it writes, so a second call
-   * changes nothing and a pack the project already holds (the
-   * `blank-starter` one) is only attached. Returns the set's id, or `null`
-   * when the copy failed.
-   *
-   * The map's reference is persisted and broadcast whole
-   * (`map.spritesets.set`), so peers converge on the same map JSON.
-   */
-  async addStarterPack(
-    pack: StarterPack,
-    descriptorPath: string,
-    mapId: string | null,
-    options: { quiet?: boolean; isShown?: boolean } = {},
-  ): Promise<{ spriteSetId: string } | null> {
-    const resource = this.resource
-    if (!resource?.data) return null
-    let spriteSetId = pack.id
-    if (!resource.data.spriteSets.some((s) => s.id === pack.id)) {
-      const data = this._readSpriteSetFile(descriptorPath)
-      if (!data) {
-        if (!options.quiet) this._events.emit('notice', { kind: 'image-copy-failed' })
-        return null
-      }
-      const sourcePath = GLib.build_filenamev([GLib.path_get_dirname(descriptorPath), data.image?.path ?? ''])
-      // Before the set is sent: whoever gets it asks for the licence at once.
-      this._copyLicenseFile(descriptorPath, data, pack.id)
-      const imported = await this.importSpriteSet(
-        { data: { ...data, id: pack.id }, sourcePath },
-        { ...options, isPack: true },
-      )
-      if (!imported) return null
-      spriteSetId = imported.id
-    }
-    const credits = mergePackCredit(this.credits(), pack.credit)
-    if (credits !== this.credits()) this.setCredits(credits)
-
-    if (mapId) this.mapSheets.name(mapId, spriteSetId)
-    return { spriteSetId }
-  }
-
-  private _readSpriteSetFile(path: string): SpriteSetData | null {
-    try {
-      const [ok, bytes] = GLib.file_get_contents(path)
-      return ok ? (JSON.parse(new TextDecoder().decode(bytes)) as SpriteSetData) : null
-    } catch (err) {
-      console.warn('[ProjectStore] Could not read the starter pack descriptor:', err)
-      return null
-    }
-  }
-
-  /**
-   * The descriptor names its licence file (`properties.licenseFile`); the
-   * copy in the project carries it along, so the licence travels with the art.
-   */
-  private _copyLicenseFile(descriptorPath: string, data: SpriteSetData, id: string): void {
-    const file = data.properties?.licenseFile
-    const paths = this._spriteSetPaths(id)
-    if (typeof file !== 'string' || !isPlainFilename(file) || !paths) return
-    const from = GLib.build_filenamev([GLib.path_get_dirname(descriptorPath), file])
-    this.io.copy(from, GLib.build_filenamev([GLib.path_get_dirname(paths.descriptor), file]))
-  }
 
   /** Who draws with the sheet, with what is painted on the open map at this moment. */
   sheetUsers(id: string): SheetUsers {
@@ -2438,7 +2205,7 @@ export class ProjectStore {
    * would be empty for good. `null` when nothing was deleted. Built-in sets
    * (`built-in:*`, which have no project files) are guarded by the caller —
    * the Sheets view never offers a delete affordance for them. It can come back
-   * for a month, see {@link bringSheetBack}; `isUndo`: it was never more than a
+   * for a month, see {@link ComingSheets.bringBack}; `isUndo`: it was never more than a
    * step that is undone now.
    */
   deleteSpriteSet(id: string, { isUndo = false } = {}): UndoOffer | null {
@@ -2462,66 +2229,10 @@ export class ProjectStore {
       undo: () => {
         const { data, image } = deleted() ?? {}
         if (!data || !image) return
-        void this._bringSheetBack({ ...data, id }, image)
+        void this.comingSheets.comeBack({ ...data, id }, image)
         if (this._isListed(id)) this.deleted.drop('sheet', id)
       },
     }
-  }
-
-  /**
-   * Bring a sheet of {@link DeletedSheets.toBringBack} back, on the maps that had it.
-   * Beside another one with its id it gets one of its own. Answers the id once
-   * its picture is loaded, `null` when it is not back.
-   */
-  async bringSheetBack(sheetId: string): Promise<string | null> {
-    const kept = this.deletedSheets.toBringBack().find(({ sheet }) => sheet.id === sheetId)
-    const image = kept && this.deletedSheets.pictureOf(sheetId)
-    if (!kept || !image) return null
-    const sheet = this._isListed(sheetId) ? this._besideTheOther(kept.sheet) : kept.sheet
-    const { id } = sheet
-    this.deletedSheets.comesBack(sheet, image, kept.onMaps)
-    const isLoaded = this._bringSheetBack(sheet, image)
-    // It is in the game before its picture is loaded, or it could not be written.
-    if (!this._isListed(id)) return null
-    this.deletedSheets.cameBack(kept)
-    await isLoaded
-    return id
-  }
-
-  /** `sheet` with an id and a name that no other has. */
-  private _besideTheOther(sheet: SpriteSetData): SpriteSetData {
-    const taken = this.resource ? this._namedSheets(this.resource) : []
-    const id = uniqueIdFrom(sheet.id, new Set(taken), 'item', this.idMark())
-    const names = [...(this.resource?.spriteSets.values() ?? [])].map(({ data }) => data.name)
-    const name = names.includes(sheet.name) ? duplicateMapName(sheet.name, names, '%s') : sheet.name
-    return { ...withImagePath(sheet, `${id}.png`), id, name }
-  }
-
-  private async _bringSheetBack(data: SpriteSetData, image: Uint8Array): Promise<void> {
-    const { id } = data
-    const resource = this.resource
-    const paths = this._spriteSetPaths(id)
-    if (!resource || !paths) return
-    if (!this.io.writeBinary(paths.image, image) || !writeSpriteSetDescriptor(this.io, paths.descriptor, data)) {
-      this._events.emit('notice', { kind: 'sprite-set-save-failed' })
-      return
-    }
-    const onMaps = this.deletedSheets.take(id)?.onMaps ?? []
-    resource.data.spriteSets.push({
-      id,
-      path: `./spritesets/${id}.json`,
-      type: 'spriteset',
-      firstGid: this._nextFirstGid(),
-    })
-    this._persistProject()
-    broadcastSpriteSetAdd(this._session, data, GLib.base64_encode(asPng(image)), {
-      isBack: true,
-      drawn: this.pictures.copy(id),
-      ...this._files.marksOfSheet(data),
-    })
-    this.mapSheets.putBack(id, onMaps)
-    await this._readBack(paths.descriptor, id, 'Imported')
-    if (resource === this.resource && this._isListed(id)) this._events.emit('sprite-sets-changed', { spriteSetId: id })
   }
 
   private _isListed(id: string): boolean {
@@ -2689,55 +2400,6 @@ export class ProjectStore {
     }
   }
 
-  /** Sheets that are being loaded; an edit a peer makes of one waits for it. */
-  private readonly _sheetsLoading = new Map<string, Promise<void>>()
-
-  /**
-   * {@link _loadSpriteSetLive}, with edits of the sheet waiting until it is there and `first` is done.
-   * A sheet that is deleted and taken back while it is being read is read twice. Only the last one counts:
-   * what somebody did to the sheet of the first would be gone when the second takes its place.
-   */
-  private async _readBack(
-    descriptorPath: string,
-    id: string,
-    origin: 'Peer' | 'Imported',
-    first: () => void = () => {},
-  ): Promise<void> {
-    const isLast = () => this._sheetsLoading.get(id) === loading
-    const loading: Promise<void> = this._loadSpriteSetLive(descriptorPath, id, origin, isLast).then(first)
-    this._sheetsLoading.set(id, loading)
-    await loading
-    if (isLast()) this._sheetsLoading.delete(id)
-    else await this._sheetsLoading.get(id)
-  }
-
-  /**
-   * Load a freshly-written descriptor into the live resource map so the
-   * set is usable without reopening the project. Best-effort: a load
-   * failure leaves the files + the reference in place, only the live
-   * preview is missing until the project is reopened.
-   */
-  private async _loadSpriteSetLive(
-    descriptorPath: string,
-    id: string,
-    origin: 'Peer' | 'Imported',
-    isLast: () => boolean,
-  ): Promise<void> {
-    const resource = this.resource
-    if (!resource) return
-    try {
-      const engineSet = new SpriteSetResource(descriptorPath, { headless: false })
-      await engineSet.load()
-      // Deleted while it loaded, and maybe taken back.
-      if (!isLast() || !resource.data.spriteSets.some((ref) => ref.id === id)) return
-      resource.spriteSets.set(id, engineSet)
-      // One can name the sheet since before it was here.
-      for (const map of resource.maps.values()) map.takeSpriteSets()
-    } catch (err) {
-      console.warn(`[ProjectStore] ${origin} sprite-set written but failed to load live:`, err)
-    }
-  }
-
   /** See `GameProjectResource.missingPictures`; empty with no project open. */
   missingPictures(): MissingPicture[] {
     return this.resource?.missingPictures() ?? []
@@ -2771,20 +2433,6 @@ export class ProjectStore {
   private _removeSpriteSetFiles(id: string): void {
     const paths = this._spriteSetPaths(id)
     if (paths) deleteSpriteSetFiles(this.io, paths)
-  }
-
-  /** Next non-overlapping `firstGid` for a new sprite set in this project. */
-  private _nextFirstGid(): number {
-    return this._gidBehind(this.data?.spriteSets ?? [])
-  }
-
-  private _gidBehind(references: readonly SpriteSetReference[]): number {
-    return nextFirstGid(references, (id) => this._gidSpan(id) || UNREAD_SHEET_SPAN)
-  }
-
-  private _gidSpan(id: string): number {
-    const set = this.resource?.spriteSets.get(id)
-    return set?.data?.sprites ? getSpriteGidSpan(set) : 0
   }
 
   /**

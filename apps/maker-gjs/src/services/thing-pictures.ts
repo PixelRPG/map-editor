@@ -23,7 +23,7 @@ import type { UndoOffer } from './undo-toasts.ts'
 
 export type PictureStore = Pick<
   ProjectStore,
-  'data' | 'addStarterPack' | 'deleteSpriteSet' | 'credits' | 'setCredits' | 'upsertEntity'
+  'data' | 'comingSheets' | 'deleteSpriteSet' | 'credits' | 'setCredits' | 'upsertEntity'
 >
 
 type PackFiles = Pick<StarterPackEntry, 'pack' | 'descriptorPath'>
@@ -75,7 +75,7 @@ export async function bringPack(store: PictureStore, { pack, descriptorPath }: P
   const data = store.data
   if (!data) return null
   const credited = new Set(store.credits().map(({ id }) => id))
-  const added = await store.addStarterPack(pack, descriptorPath, null, { quiet: true }).catch(() => null)
+  const added = await store.comingSheets.addPack(pack, descriptorPath, null, { quiet: true }).catch(() => null)
   if (!added) return null
   return {
     name: pack.name,

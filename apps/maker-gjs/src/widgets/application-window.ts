@@ -2719,7 +2719,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   /** Import a picture to paint this map with: it is on the map and in the hand at once. */
   private _importForMap(): void {
     presentSpriteSetImport(this, 'tileset', (result) => {
-      void this._projectStore.importSpriteSet(result, { isShown: true }).then((sheet) => {
+      void this._projectStore.comingSheets.import(result, { isShown: true }).then((sheet) => {
         if (sheet) return this._paintWithSheet(sheet.id)
       })
     })
@@ -2774,7 +2774,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     if (!sceneId || entry.pack.figure) {
       this._library_view.tilesView.setStarterPackBusy(packId)
       try {
-        const added = await this._projectStore.addStarterPack(entry.pack, entry.descriptorPath, null)
+        const added = await this._projectStore.comingSheets.addPack(entry.pack, entry.descriptorPath, null)
         if (added && entry.pack.figure) this._library_view.tilesView.focusAppearance(added.spriteSetId)
         else if (added) this._library_view.tilesView.focusTileset(added.spriteSetId)
       } finally {
@@ -2784,7 +2784,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     }
     this._scene_editor_view.setStarterPackBusy(packId)
     try {
-      const added = await this._projectStore.addStarterPack(entry.pack, entry.descriptorPath, sceneId)
+      const added = await this._projectStore.comingSheets.addPack(entry.pack, entry.descriptorPath, sceneId)
       if (added) await this._scene_editor_view.showAddedTileset(project, sceneId, added.spriteSetId)
     } finally {
       this._scene_editor_view.setStarterPackBusy(null)

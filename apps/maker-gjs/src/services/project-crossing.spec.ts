@@ -822,7 +822,7 @@ export default async () => {
           user.store.duplicateMap('map-1', 'Copy')
           user.store.removeMap('map-1')
           await both(people)
-          expect(await deleter.store.bringSheetBack('tiles')).toBe('tiles')
+          expect(await deleter.store.comingSheets.bringBack('tiles')).toBe('tiles')
           const without = { 'map-2': [], Copy: [] }
           expect(await both(people)).toStrictEqual([without, without])
           for (const { data } of [deleter, user]) expect(data.spriteSets.map(({ id }) => id)).toStrictEqual(['tiles'])
@@ -833,7 +833,7 @@ export default async () => {
           const people = sharedSheet(byGuest)
           people.deleter.store.deleteSpriteSet('tiles')
           await both(people)
-          await people.deleter.store.bringSheetBack('tiles')
+          await people.deleter.store.comingSheets.bringBack('tiles')
           const there = { 'map-1': ['tiles'], 'map-2': [] }
           expect(await both(people)).toStrictEqual([there, there])
           expect(people.deleter.notices).toStrictEqual([])
@@ -846,9 +846,9 @@ export default async () => {
         const data = { ...theSheet(user.store), name: 'New' }
         deleter.store.deleteSpriteSet('tiles')
         await both(people)
-        await user.store.importSpriteSet({ data, sourcePath: '', image: PICTURE() } as never, { isPack: true })
+        await user.store.comingSheets.import({ data, sourcePath: '', image: PICTURE() } as never, { isPack: true })
         await both(people)
-        const id = await deleter.store.bringSheetBack('tiles')
+        const id = await deleter.store.comingSheets.bringBack('tiles')
         const there = { 'map-1': [id], 'map-2': [] }
         expect(await both(people)).toStrictEqual([there, there])
         for (const one of [deleter, user]) expect(one.data.spriteSets.map((ref) => ref.id)).toStrictEqual(['tiles', id])
@@ -861,7 +861,7 @@ export default async () => {
         deleter.store.deleteSpriteSet('tiles')
         user.receive()
         const image = PICTURE()
-        await deleter.store.importSpriteSet({ data, sourcePath: '', image } as never, { isPack: true })
+        await deleter.store.comingSheets.import({ data, sourcePath: '', image } as never, { isPack: true })
         const none = { 'map-1': [], 'map-2': [] }
         expect(await both(people)).toStrictEqual([none, none])
         expect(user.data.spriteSets.map(({ id }) => id)).toStrictEqual(['tiles'])

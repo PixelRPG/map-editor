@@ -34,7 +34,7 @@ const WAYS: Record<string, (person: Person, sheet: string) => () => unknown> = {
   },
   list: ({ store }, sheet) => {
     store.deleteSpriteSet(sheet)
-    return () => store.bringSheetBack(sheet)
+    return () => store.comingSheets.bringBack(sheet)
   },
 }
 
@@ -122,7 +122,7 @@ export default async () => {
         await two.quiet()
         await openAgain(host)
         expect(offered(host)).toStrictEqual([sheet])
-        expect(await host.store.bringSheetBack(sheet)).toBe(sheet)
+        expect(await host.store.comingSheets.bringBack(sheet)).toBe(sheet)
         await two.quiet()
         expect([drawnOn(host, sheet), drawnOn(guest, sheet)]).toStrictEqual([
           [RED, BLUE],
@@ -149,13 +149,13 @@ export default async () => {
           expect(offered(host).sort()).toStrictEqual([one, other].sort())
           const kept = host.store.deletedSheets.pictureOf(other)
           expect(kept).not.toBe(null)
-          expect(await host.store.bringSheetBack(one)).toBe(one)
+          expect(await host.store.comingSheets.bringBack(one)).toBe(one)
           await two.quiet()
           expect([drawnOn(host, one)?.[0], drawnOn(guest, one)?.[0]]).toStrictEqual([RED, RED])
           expect([has(host, other), has(guest, other), offered(host)]).toStrictEqual([false, false, [other]])
           expect(host.store.deletedSheets.pictureOf(other)).toStrictEqual(kept)
           if (isOpenedAgain) await openAgain(host)
-          expect(await host.store.bringSheetBack(other)).toBe(other)
+          expect(await host.store.comingSheets.bringBack(other)).toBe(other)
           await two.quiet()
           for (const person of [host, guest]) {
             expect([drawnOn(person, one)?.[0], drawnOn(person, other)?.[0]]).toStrictEqual([RED, GREEN])
@@ -178,13 +178,13 @@ export default async () => {
           host.store.deleteSpriteSet(sheet)
           await two.quiet()
           const adding = (byFriend ? guest : host).store
-          expect((await adding.importSpriteSet(smallSheet(sheet, 'New', 99), { isPack: true }))?.id).toBe(sheet)
+          expect((await adding.comingSheets.import(smallSheet(sheet, 'New', 99), { isPack: true }))?.id).toBe(sheet)
           await two.quiet()
           expect([drawnOn(host, sheet)?.[0] === RED, host.store.pictures.canUndo(tileOf(sheet))]).toStrictEqual([
             false,
             false,
           ])
-          const id = (await host.store.bringSheetBack(sheet)) ?? ''
+          const id = (await host.store.comingSheets.bringBack(sheet)) ?? ''
           await two.quiet()
           expect(id === sheet).toBe(false)
           for (const person of [host, guest]) {
@@ -201,7 +201,7 @@ export default async () => {
     // A pack has the same id each time it is added.
     await describe('a sheet of a pack that was drawn on, deleted and added again', async () => {
       const addPack = async ({ store }: Person) =>
-        (await store.importSpriteSet(smallSheet('pack', 'Pack', 7), { isPack: true }))?.id
+        (await store.comingSheets.import(smallSheet('pack', 'Pack', 7), { isPack: true }))?.id
       /** The host drew on it and deleted it; `adding` has just added it again. Answers the picture with the stroke. */
       const addedAgain = async (two: Two, adding: Person) => {
         await addPack(two.host)
@@ -226,7 +226,7 @@ export default async () => {
           const { host, guest } = two
           const drawn = await addedAgain(two, byFriend ? guest : host)
           expect(drawnInList(host, drawn)).toStrictEqual([true])
-          const id = (await host.store.bringSheetBack('pack')) ?? ''
+          const id = (await host.store.comingSheets.bringBack('pack')) ?? ''
           await two.quiet()
           expect([offered(host), id === 'pack']).toStrictEqual([[], false])
           for (const person of [host, guest]) {
@@ -249,7 +249,7 @@ export default async () => {
             if (isOpenedAgain) await openAgain(host)
             // The new one is in the list of who deleted it.
             expect(drawnInList(host, drawn).sort()).toStrictEqual(byFriend ? [true] : [false, true])
-            for (const sheet of offered(host)) await host.store.bringSheetBack(sheet)
+            for (const sheet of offered(host)) await host.store.comingSheets.bringBack(sheet)
             await two.quiet()
             expect(offered(host)).toStrictEqual([])
             const reds = (person: Person) =>

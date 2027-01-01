@@ -468,7 +468,7 @@ export async function deleteOpenSheet(kind: 'tileset' | 'character', by: 'us' | 
     const after = look()
     // Only who deleted it has it in the list to bring back.
     if (by === 'friend') return { id, before, after, back: '' }
-    await store.bringSheetBack(id)
+    await store.comingSheets.bringBack(id)
     await until(() => view.activeItemId === id)
     return { id, before, after, back: look().open }
   } finally {

@@ -67,7 +67,7 @@ up among the boots.
 
 All drawings of one size share a sheet, "Own drawings" (`own-drawings.ts`, id `own-drawings`, eight in a
 row). So they are found together, and a map can be painted with them. The first drawing makes the sheet
-(`ProjectStore.importSpriteSet`), each other one is added behind the last (`sheets.addPictures`). Both are
+(`ComingSheets.import`), each other one is added behind the last (`sheets.addPictures`). Both are
 operations that exist, so a friend gets a drawing like any imported picture, and the file format knows
 nothing new. A picture is as large as a tile of the start map, 64 px at most.
 
@@ -137,7 +137,7 @@ it. The form of a thing opens the one tile it shows.
 There is no pencil for pictures of more than 64 px. A figure has one on its own page, for all its pictures together:
 [a stroke on a figure](#a-stroke-on-a-figure).
 
-**A picture from a starter pack** is the game's own as soon as the pack is in the game: `addStarterPack` copies the
+**A picture from a starter pack** is the game's own as soon as the pack is in the game: `ComingSheets.addPack` copies the
 sheet. So drawing changes this game alone, not the pack in the app and no other game. The line in the credits stays
 as it is, for the sheet is still the work of whoever drew it, also with some pixels of somebody else. Our packs are
 CC0 and ask for nothing; whoever wants to be named, too, writes a line of their own in Game › About. Undo leads back

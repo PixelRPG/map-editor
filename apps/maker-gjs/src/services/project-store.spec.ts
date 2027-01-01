@@ -1059,7 +1059,7 @@ export default async () => {
 
     await it('is there without its picture when that is none, and the person is told', async () => {
       const { store, io, data, toasts } = makeStore()
-      store.applyRemoteSpriteSetAdd({ data: sheet('plum'), imageBase64: noPicture })
+      store.comingSheets.receive({ data: sheet('plum'), imageBase64: noPicture })
       expect(io.files.size).toBe(0)
       expect(toasts).toStrictEqual(['files-left-out'])
       expect(data.spriteSets.map(({ id }) => id)).toStrictEqual(['plum'])
@@ -1069,7 +1069,7 @@ export default async () => {
 
     await it('is refused when its id reads as an address on the web', async () => {
       const { store, io, data } = makeStore()
-      store.applyRemoteSpriteSetAdd({ data: sheet('http:a.example?plum'), imageBase64: noPicture })
+      store.comingSheets.receive({ data: sheet('http:a.example?plum'), imageBase64: noPicture })
       expect(data.spriteSets).toHaveLength(0)
       expect(io.writes).toHaveLength(0)
     })
@@ -1296,7 +1296,7 @@ export default async () => {
       const { mia, tom } = pair({})
       mia.io.files.set(`${DIR}spritesets/diary.txt`, new TextEncoder().encode('Dear diary'))
       mia.store.setCollabSession(mia.session)
-      mia.store.applyRemoteSpriteSetAdd({
+      mia.store.comingSheets.receive({
         data: {
           id: 'plum',
           name: 'Plum',
@@ -2226,7 +2226,7 @@ export default async () => {
     })
   })
 
-  await describe('ProjectStore — applyRemoteSpriteSetAdd idempotency', async () => {
+  await describe('ProjectStore — a sheet of a friend that comes twice', async () => {
     const makeSpriteSetData = (id: string, spriteCount: number) =>
       ({
         version: '1.0.0',
@@ -2243,13 +2243,13 @@ export default async () => {
       }) as unknown as SpriteSetAddPayload['data']
 
     await it('reuses an existing firstGid on re-apply (idempotent gid space)', async () => {
-      // applyRemoteSpriteSetAdd uses GLib path helpers — only real under the
+      // `comingSheets.receive` uses GLib path helpers — only real under the
       // GJS target. Skip gracefully on node where gi:// is stubbed.
       if (typeof (GLib as { path_get_dirname?: unknown }).path_get_dirname !== 'function') return
       const { store, data } = makeStore()
       const payload: SpriteSetAddPayload = { data: makeSpriteSetData('imported', 3), imageBase64: '' }
 
-      store.applyRemoteSpriteSetAdd(payload)
+      store.comingSheets.receive(payload)
       const firstGid1 = data.spriteSets.find((r) => r.id === 'imported')?.firstGid
       expect(firstGid1).toBe(1)
 
@@ -2258,7 +2258,7 @@ export default async () => {
       // next apply.
       store.resource?.spriteSets.set('imported', { data: { sprites: [{}, {}, {}] } } as never)
 
-      store.applyRemoteSpriteSetAdd(payload)
+      store.comingSheets.receive(payload)
       const firstGid2 = data.spriteSets.find((r) => r.id === 'imported')?.firstGid
       expect(firstGid2).toBe(firstGid1) // unchanged — re-apply is idempotent
     })
@@ -3470,7 +3470,7 @@ export default async () => {
       store.setCollabSession(null)
       const grid = { spriteWidth: 16, spriteHeight: 16, columns: 1, rows: 1, sprites: [{ id: 0, col: 0, row: 0 }] }
       const picture = (id: string) => ({ data: { version: '1', id, name: id, ...grid }, sourcePath: '/x.png' })
-      const add = (id: string) => store.importSpriteSet(picture(id) as unknown as SpriteSetImportResult)
+      const add = (id: string) => store.comingSheets.import(picture(id) as unknown as SpriteSetImportResult)
       expect((await add('broken'))?.id).toBe('broken-2')
       const last = data.spriteSets.at(-1)?.firstGid ?? 0
       expect(last > 1000).toBe(true)
@@ -3490,8 +3490,8 @@ export default async () => {
         kind: 'character',
         ...grid,
       } as unknown as SpriteSetData
-      await store.importSpriteSet({ data, sourcePath: '/dragon.png', image: new Uint8Array(7) })
-      await store.importSpriteSet({ data, sourcePath: '/dragon.png' })
+      await store.comingSheets.import({ data, sourcePath: '/dragon.png', image: new Uint8Array(7) })
+      await store.comingSheets.import({ data, sourcePath: '/dragon.png' })
       expect(seen).toStrictEqual(['7 bytes', '/dragon.png'])
     })
 
@@ -3500,7 +3500,7 @@ export default async () => {
       store.setCollabSession(null)
       const grid = { spriteWidth: 24, spriteHeight: 24, columns: 1, rows: 1, sprites: [{ id: 0, col: 0, row: 0 }] }
       const dragon = { version: '1', id: 'dragon', name: 'Dragon', kind: 'character', ...grid } as SpriteSetData
-      const added = await store.importSpriteSet({ data: dragon, sourcePath: '/dragon.png' }, { isShown: true })
+      const added = await store.comingSheets.import({ data: dragon, sourcePath: '/dragon.png' }, { isShown: true })
       const visual = { type: 'visual', spriteSetId: added?.id, spriteId: 0 }
       const creditsOf = (author: string) =>
         shownCredits(

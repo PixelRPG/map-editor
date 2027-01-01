@@ -97,14 +97,14 @@ export default async () => {
         expect(pictureIn(dir, 'trees')).toBe(null)
         const store = await open(dir)
         expect(offered(store)).toStrictEqual(['trees'])
-        expect(await store.bringSheetBack('trees')).toBe('trees')
+        expect(await store.comingSheets.bringBack('trees')).toBe('trees')
         expect(pictureIn(dir, 'trees')).toStrictEqual([...PNG()])
         expect(store.resource?.spriteSets.get('trees')?.data.name).toBe('Trees')
         const again = await open(dir)
         for (const now of [store, again]) {
           expect([offered(now), sheets(now), sheetsOf(now, 'room')]).toStrictEqual([[], ['trees'], ['trees']])
         }
-        expect(await store.bringSheetBack('trees')).toBe(null)
+        expect(await store.comingSheets.bringBack('trees')).toBe(null)
       })
 
       await it('is not listed any more once the message took it back', async () => {
@@ -126,7 +126,7 @@ export default async () => {
 
       await it('leaves its id to no other, for a map that is deleted still names it', async () => {
         const store = await open(await deleted())
-        const added = await store.importSpriteSet({ data: sheet('trees'), sourcePath: '', image: PNG() } as never)
+        const added = await store.comingSheets.import({ data: sheet('trees'), sourcePath: '', image: PNG() } as never)
         expect(added?.id).toBe('trees-2')
       })
 
@@ -134,8 +134,8 @@ export default async () => {
         const dir = await deleted()
         const store = await open(dir)
         const data = { ...sheet('trees'), columns: 1, author: 'Somebody' } as SpriteSetData
-        await store.importSpriteSet({ data, sourcePath: '', image: PNG() } as never, { isPack: true })
-        expect(await store.bringSheetBack('trees')).toBe('trees-2')
+        await store.comingSheets.import({ data, sourcePath: '', image: PNG() } as never, { isPack: true })
+        expect(await store.comingSheets.bringBack('trees')).toBe('trees-2')
         expect(sheets(store)).toStrictEqual(['trees', 'trees-2'])
         const names = ['trees', 'trees-2'].map((id) => store.resource?.spriteSets.get(id)?.data.name)
         expect(names).toStrictEqual(['Trees', 'Trees 2'])
@@ -151,7 +151,7 @@ export default async () => {
         put(join(dir, 'spritesets'), new Uint8Array([1]))
         const notices: string[] = []
         store.on('notice', ({ kind }) => notices.push(kind))
-        expect(await store.bringSheetBack('trees')).toBe(null)
+        expect(await store.comingSheets.bringBack('trees')).toBe(null)
         expect([offered(store), sheets(store), notices]).toStrictEqual([['trees'], [], ['sprite-set-save-failed']])
       })
 

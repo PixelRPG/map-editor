@@ -22,7 +22,7 @@ const importSheet = async ({ store, root, png }: Game) => {
   put(join(root, 'pack', 'LICENSE.txt'), 'free')
   const data = { ...sheet('new'), properties: { licenseFile: 'LICENSE.txt' } } as SpriteSetData
   put(join(root, 'pack', 'new.json'), data)
-  await store.addStarterPack(
+  await store.comingSheets.addPack(
     { id: 'new', name: 'New', credit: { id: 'new', name: 'New' } } as never,
     join(root, 'pack', 'new.json'),
     null,
@@ -34,7 +34,7 @@ const THEIRS = 'R0lGODlhAQABAIAAAP8AAAAAACwAAAAAAQABAAACAkQBADs='
 
 const theirSheet = ({ store }: Game, id: string) => {
   const imageBase64 = GLib.base64_encode(asPng(GLib.base64_decode(THEIRS)))
-  return store.applyRemoteSpriteSetAdd({ data: { ...sheet(id), name: 'From Tom' }, imageBase64 } as never)
+  return store.comingSheets.receive({ data: { ...sheet(id), name: 'From Tom' }, imageBase64 } as never)
 }
 
 /** What the person does, by its name, and what the app says when it was refused. */

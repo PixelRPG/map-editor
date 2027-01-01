@@ -102,7 +102,7 @@ export async function drawClothes(
         const name = fillPlaceholders(_('%s (%s)'), itemName || _('Clothes'), wearer.name)
         const { data, image } = clothesSheet(sides, { id: SHEET_ID, name, figure: figure.data })
         const png = pngOf(textureOf(image))
-        const added = png && (await store.importSpriteSet({ sourcePath: '', image: png, data }, { isShown: true }))
+        const added = png && (await store.comingSheets.import({ sourcePath: '', image: png, data }, { isShown: true }))
         return added ? { spriteSetId: added.id, spriteId: 0 } : null
       },
     },

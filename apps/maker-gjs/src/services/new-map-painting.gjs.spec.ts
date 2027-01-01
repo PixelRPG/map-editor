@@ -181,7 +181,7 @@ export default async () => {
         expect(grounds.length).toBe(7)
         for (const { pack, descriptorPath } of loadTilesetPacks().filter(({ pack }) => grounds.includes(pack.id))) {
           const game = await newGame()
-          await game.store.addStarterPack(pack, descriptorPath, null)
+          await game.store.comingSheets.addPack(pack, descriptorPath, null)
           const ground = choiceOfPackNamed(pack.id)?.ground
           if (ground === undefined) throw new Error(`${pack.id} has no ground`)
           const id = game.store.createMap('Map 2', MAP_SIZE_PRESETS.small, 'Ground', {
@@ -198,9 +198,12 @@ export default async () => {
         const forest = loadTilesetPacks().find(({ pack }) => pack.id === 'forest')
         if (!forest) throw new Error('no such pack')
         const data = { ...sheetOfPack(forest), id: 'forest', name: 'forest' } as SpriteSetData
-        const own = await store.importSpriteSet({ data, sourcePath: forest.descriptorPath.replace('.json', '.png') })
+        const own = await store.comingSheets.import({
+          data,
+          sourcePath: forest.descriptorPath.replace('.json', '.png'),
+        })
         expect(own?.id).toBe('forest-2')
-        expect(await store.addStarterPack(forest.pack, forest.descriptorPath, null)).toStrictEqual({
+        expect(await store.comingSheets.addPack(forest.pack, forest.descriptorPath, null)).toStrictEqual({
           spriteSetId: 'forest',
         })
       })
@@ -211,7 +214,7 @@ export default async () => {
         await game.project.resource.loadMap(id)
         const entry = loadStarterPacks().find(({ pack }) => pack.id === 'roguelike')
         if (!entry) throw new Error('no such pack')
-        expect(await game.store.addStarterPack(entry.pack, entry.descriptorPath, id)).toBeTruthy()
+        expect(await game.store.comingSheets.addPack(entry.pack, entry.descriptorPath, id)).toBeTruthy()
         const map = await openMap(game, id)
         map.paint(1, 1, WATER)
         expect(map.drawn(1, 1)).toBe(WATER)

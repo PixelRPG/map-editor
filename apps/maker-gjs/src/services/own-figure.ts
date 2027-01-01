@@ -14,7 +14,7 @@ export function whoLooksLike(
 
 type FigureStore = Pick<
   ProjectStore,
-  'resource' | 'pictures' | 'importSpriteSet' | 'findEntity' | 'upsertEntity' | 'items' | 'upsertItem'
+  'resource' | 'pictures' | 'comingSheets' | 'findEntity' | 'upsertEntity' | 'items' | 'upsertItem'
 >
 
 /**
@@ -35,7 +35,7 @@ export async function giveOwnSheet(store: FigureStore, id: string, spriteSetId: 
     // The list of looks would have two that nobody can tell apart.
     name: names.includes(name) ? duplicateMapName(name, names, '%s') : name,
   }
-  const added = await store.importSpriteSet({ sourcePath: '', image: now.image, data }, { isShown: true })
+  const added = await store.comingSheets.import({ sourcePath: '', image: now.image, data }, { isShown: true })
   const entity = store.findEntity(id)
   if (!added || !entity || store.resource !== resource) return null
   const inIt = <T>(parts: T): T =>

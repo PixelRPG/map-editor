@@ -14,7 +14,7 @@ import {
  * it, points at a sprite set already in the repo and records the credit
  * the licence asks for. This module is the pure half — parsing that
  * file, deciding what a card shows, and merging the credit — so the rules
- * can be specced headlessly; the copy itself is `ProjectStore.addStarterPack`.
+ * can be specced headlessly; the copy itself is `ComingSheets.addPack`.
  *
  * Idempotency rule: a pack's id IS the id of the sprite set it adds and
  * of the credit it writes. Adding a pack that is already there changes
