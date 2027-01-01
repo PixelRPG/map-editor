@@ -16,7 +16,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { screenFor } from './screen.mjs'
+import { hasScreens, screenFor } from './screen.mjs'
 import { needsGl, needsScreen, packagesWithSpecs, specsIn, writeEntry } from './specs.mjs'
 import { RUN_LIMIT } from './test-parts.mjs'
 
@@ -77,6 +77,10 @@ const run = ([command, ...args], env = {}) =>
 
 const entry = writeEntry(dir, `${out}/entry.mts`, kind, new Map([['1', specs]]))
 const built = await run(['gjsify', 'build', entry, '--app', runtime, '--outfile', `${out}/test.${runtime}.mjs`])
+if (onScreen.length > 0 && !hasScreens)
+  console.log(
+    'No labwc here: this test runs on your own display; PIXELRPG_DISPLAY=<command> takes another headless screen.',
+  )
 const screen = onScreen.length > 0 ? screenFor(specs.some(needsGl)) : { command: [], env: {} }
 const test = ['gjsify', 'test', '--no-build', '--runtime', runtime, '--entry', entry, '--outdir', out]
 // GTK keeps the names a screen reader would get, as in the whole suite.
