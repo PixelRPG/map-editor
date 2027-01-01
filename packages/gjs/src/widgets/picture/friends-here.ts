@@ -14,6 +14,8 @@ export interface FriendAtPicture {
   readonly colour: string
   /** Which of the pictures of the page. */
   readonly at: number
+  /** Which step of it, for one that moves; `null` for the picture itself. */
+  readonly step: string | null
   /** Where their pen is on it; `null` while it is nowhere. */
   readonly place: Place | null
   /** The pen has not moved for a while. */
@@ -26,10 +28,10 @@ export interface FriendAtPicture {
 export interface FriendsSource {
   /** We are at the page from now on. Tells who else is, whenever that changes, until the answer is called. */
   come(changed: (friends: readonly FriendAtPicture[]) => void): () => void
-  /** Where our own pen is, and on which picture. */
-  tell(at: number, place: Place | null): void
+  /** Where our own pen is, on which picture and on which step of it. */
+  tell(at: number, step: string | null, place: Place | null): void
   /** Our own stroke as it is now, by the number of each pixel. Each stroke is a map of its own. */
-  draw(at: number, cells: ReadonlyMap<number, ChangedPixel>): void
+  draw(at: number, step: string | null, cells: ReadonlyMap<number, ChangedPixel>): void
   /** The hand went up. `isDone`: the stroke is in the picture; else it was broken off. */
   lift(isDone: boolean): void
 }
@@ -42,7 +44,11 @@ export interface FriendsHost {
   readonly discs: readonly AvatarStack[]
   /** Which of the pictures is on the page. */
   at(): number
+  /** Which step of it, `null` for the picture itself. */
+  step(): string | null
   picture(): Picture
+  /** In which colours somebody is at which step of this picture, `null` for the picture itself. */
+  markSteps(colours: ReadonlyMap<string | null, readonly string[]>): void
   /** The stroke in our own hand, empty without one. */
   inHand(): ReadonlyMap<number, ChangedPixel>
   /** A friend drew on: put the picture on the canvas again. */
@@ -83,7 +89,7 @@ export class FriendsHere {
     const cells = this.host.inHand()
     if (cells.size > 0) {
       this.last = cells
-      this.source.draw(this.host.at(), cells)
+      this.source.draw(this.host.at(), this.host.step(), cells)
       return
     }
     if (!this.last) return
@@ -95,8 +101,7 @@ export class FriendsHere {
 
   /** The picture with the strokes the others are at. What we draw ourselves stays on top. */
   over(picture: Picture): Picture {
-    const at = this.host.at()
-    const theirs = this.friends.flatMap((friend) => (friend.at === at && friend.drawing ? friend.drawing : []))
+    const theirs = this.friends.flatMap((friend) => (this.isHere(friend) && friend.drawing ? friend.drawing : []))
     if (theirs.length === 0) return picture
     // A sheet may just have got wider tiles here or there.
     const cells = theirs.filter(([x, y]) => x < picture.width && y < picture.height)
@@ -104,7 +109,12 @@ export class FriendsHere {
   }
 
   private tell(): void {
-    this.source.tell(this.host.at(), this.host.canvas.penPlace)
+    this.source.tell(this.host.at(), this.host.step(), this.host.canvas.penPlace)
+  }
+
+  /** Whether they are at the picture that is seen, and at the same step of it. */
+  private isHere({ at, step }: FriendAtPicture): boolean {
+    return at === this.host.at() && step === this.host.step()
   }
 
   private show(friends: readonly FriendAtPicture[]): void {
@@ -127,10 +137,16 @@ export class FriendsHere {
   }
 
   private showPens(): void {
-    const at = this.host.at()
     this.host.canvas.setFriendPens(
-      this.friends.flatMap(({ place, ...friend }) => (place && friend.at === at ? [{ ...friend, place }] : [])),
+      this.friends.flatMap((friend) =>
+        friend.place && this.isHere(friend) ? [{ ...friend, place: friend.place }] : [],
+      ),
     )
+    const colours = new Map<string | null, readonly string[]>()
+    for (const { at, step, colour } of this.friends) {
+      if (at === this.host.at()) colours.set(step, [...(colours.get(step) ?? []), colour])
+    }
+    this.host.markSteps(colours)
   }
 }
 

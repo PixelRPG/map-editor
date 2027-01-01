@@ -83,6 +83,11 @@ export class PartInHand {
     else this.part = this.before
   }
 
+  /** The picture it was cut out of is gone, and the part with it. */
+  letGo(): void {
+    this.part = this.before = this.from = null
+  }
+
   push(rows: number, columns: number): void {
     if (!this.part) return
     const { by } = this.part

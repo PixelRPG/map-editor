@@ -120,6 +120,7 @@ whatever layer. A locked layer has no such menu, nor has a cell with a thing on 
 [game systems](game-systems.md), "Drawing them").
 
 **How it moves by itself** is chosen here as well, with the same Undo: [moving pictures](moving-pictures.md#on-the-drawing-page).
+There one can [draw the steps](moving-pictures.md#steps-of-ones-own-there), too.
 
 ### Friends at one picture
 
@@ -140,7 +141,8 @@ Somebody else who has the picture open has a disc in the header, and a frame in 
   tooltip and the screen reader name everybody.
 - **The small view shows their strokes like ours**: where the picture moves, from its next step on.
 - **Whoever has the whole tree open and whoever has one tile of it meet**, for what is told is the tile. At another
-  side of the same figure a friend has a disc here, and no frame.
+  side of the same figure a friend has a disc here, and no frame. So has one at another step of a picture that moves, and
+  a dot in their colour at that step. The place they tell names the step: nothing of it is ever seen on the standing picture.
 - **Undo takes back one's own strokes only**, and leaves what a friend drew over them.
 - **A proposal or an earlier version that a friend takes is one of their strokes**, over everything that was there
   when they took it, also over ours; only they can take it back. A stroke in our hand stays on top of it.
@@ -450,6 +452,7 @@ small that each of its pixels is a decision.
 | The same for a figure with its sides and steps; a line that says there is a proposal | **landed** |
 | A list of all proposals that wait; "only here" brings one along to the copy | **landed** |
 | Earlier versions, and the beginning of a picture of our packs | **landed** |
+| Steps of one's own for a picture that moves | **landed** |
 
 ## Related
 

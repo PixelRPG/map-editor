@@ -8,11 +8,11 @@ import { gettext as _ } from 'gettext'
 import { discardOnceGone, discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { fillPlaceholders } from '../../utils/placeholders.ts'
 import type { GameAround } from './in-game-view.ts'
-import { MovementChoice, wordOf, wordsOfMovement } from './movement-choice.ts'
+import { MovementChoice, ROOM, wordOf, wordsOfMovement } from './movement-choice.ts'
 import { type ChosenMovement, type Moment, type MovesInGame, readyMoments } from './picture-moves.ts'
 
 const MARGIN = 12
-const WIDTH = 330
+const WIDTH = ROOM + 2 * MARGIN
 
 /** The page the button is on. Functions and no getters: a getter in a literal would keep the closed page. */
 export interface MovesHost {
@@ -27,6 +27,9 @@ export interface MovesHost {
   begin(): void
   /** Something else is chosen. */
   changed(): void
+  /** Whether somebody can begin to draw steps for it. */
+  canDrawSteps(): boolean
+  drawSteps(): void
 }
 
 /**
@@ -133,6 +136,7 @@ export class MovesButton extends Gtk.Button {
       moves,
       around: host.around,
       isGround: host.isGround(),
+      canDrawSteps: host.canDrawSteps(),
     })
     signalsOf(choice).connect(choice, 'chosen', () => {
       moves.choose(choice.movement)
@@ -142,12 +146,16 @@ export class MovesButton extends Gtk.Button {
     signalsOf(choice).connect(choice, 'unmap', () => {
       this._choice = null
     })
-    if (this.hasWords) this._openBeside(choice)
-    else presentMovement(this, choice)
+    const close = this.hasWords ? this._openBeside(choice) : presentMovement(this, choice)
+    signalsOf(choice).connect(choice, 'draw-steps', () => {
+      close()
+      host.drawSteps()
+    })
     choice.focusChosen()
   }
 
-  private _openBeside(choice: MovementChoice): void {
+  /** Answers how to close it. */
+  private _openBeside(choice: MovementChoice): () => void {
     choice.set_size_request(WIDTH, -1)
     const popover = new Gtk.Popover({ child: choice, position: Gtk.PositionType.LEFT })
     popover.update_property([Gtk.AccessibleProperty.LABEL], [_('Movement')])
@@ -159,6 +167,7 @@ export class MovesButton extends Gtk.Button {
     popover.set_parent(this)
     popover.set_pointing_to(this._edgeOfSide())
     popover.popup()
+    return () => popover.popdown()
   }
 
   /** Where the column with the button begins: beside it the choice leaves the view of the game free. */
@@ -170,8 +179,8 @@ export class MovesButton extends Gtk.Button {
   }
 }
 
-/** The choice over the page, on a phone from below and as high as it needs. It stays there, so that one can try one way after the other. */
-export function presentMovement(parent: Gtk.Widget, choice: MovementChoice): void {
+/** The choice over the page, on a phone from below and as high as it needs. It stays there, so that one can try one way after the other. Answers how to close it. */
+export function presentMovement(parent: Gtk.Widget, choice: MovementChoice): () => void {
   choice.set_margin_start(MARGIN)
   choice.set_margin_end(MARGIN)
   choice.set_margin_bottom(MARGIN)
@@ -183,7 +192,9 @@ export function presentMovement(parent: Gtk.Widget, choice: MovementChoice): voi
     }),
   })
   view.add_top_bar(new Adw.HeaderBar())
-  discardWhenClosed(new Adw.Dialog({ title: _('Movement'), child: view, contentWidth: WIDTH })).present(parent)
+  const dialog = discardWhenClosed(new Adw.Dialog({ title: _('Movement'), child: view, contentWidth: WIDTH }))
+  dialog.present(parent)
+  return () => void dialog.close()
 }
 
 GObject.type_ensure(MovesButton.$gtype)

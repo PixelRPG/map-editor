@@ -46,6 +46,8 @@ import { FAINT_GUIDE, PixelCanvas } from './pixel-canvas.ts'
 import { ProposalBeside, type ProposalHost, type ProposalSource } from './proposal-beside.ts'
 import { ProposalCard } from './proposal-card.ts'
 import { iconOfShape, nameOfShape, ShapeChoice } from './shape-choice.ts'
+import { OwnStepsRow } from './own-steps-row.ts'
+import { StepsBeside, type StepsOnPage } from './steps-beside.ts'
 import { type ReadWalk, WalkButton } from './walk-button.ts'
 
 GObject.type_ensure(PixelCanvas.$gtype)
@@ -53,6 +55,7 @@ GObject.type_ensure(PartButtons.$gtype)
 GObject.type_ensure(ColourRows.$gtype)
 GObject.type_ensure(InGameView.$gtype)
 GObject.type_ensure(PaperRows.$gtype)
+GObject.type_ensure(OwnStepsRow.$gtype)
 GObject.type_ensure(WalkButton.$gtype)
 GObject.type_ensure(MovesButton.$gtype)
 GObject.type_ensure(ProposalCard.$gtype)
@@ -81,6 +84,8 @@ export interface PaperStart {
   readonly walk?: ReadWalk
   /** How it moves by itself in the game, for a picture that can. */
   readonly moves?: MovesInGame
+  /** The steps somebody draws for it, for the one picture of a page. */
+  readonly steps?: StepsOnPage
   /** Asked after each stroke: one line about it, if there is something to say. It stays until the next one. */
   remark?(): string | null
 }
@@ -175,6 +180,7 @@ export class PicturePage extends Adw.Bin {
   declare _select_button: Gtk.ToggleButton
   declare _mirror_button: Gtk.ToggleButton
   declare _picture_row: PaperRows
+  declare _own_steps: OwnStepsRow
   declare _proposal_card: ProposalCard
   declare _proposal_place: Adw.Bin
   declare _earlier_row: EarlierRow
@@ -207,6 +213,7 @@ export class PicturePage extends Adw.Bin {
   private readonly _proposal: ProposalBeside | null = null
   private readonly _earlier: EarlierBeside | null = null
   private readonly _friends: FriendsHere | null = null
+  private readonly _steps: StepsBeside | null = null
   private readonly _shapeChoice = new ShapeChoice()
   private readonly _movesHost: MovesHost
   private readonly _actions = new Gio.SimpleActionGroup()
@@ -235,7 +242,7 @@ export class PicturePage extends Adw.Bin {
           'pick_button',
           'select_button',
           'mirror_button',
-          'picture_row',
+          ...['picture_row', 'own_steps'],
           ...['proposal_card', 'proposal_place', 'earlier_row', 'earlier_button', 'dock', 'friend_discs'],
           'tools',
           'low_title',
@@ -279,12 +286,16 @@ export class PicturePage extends Adw.Bin {
     this._showColours()
     if (proposal) this._proposal = this._besidePicture(proposal, papers)
     if (earlier) this._earlier = this._usedToBe(earlier, papers)
+    const [{ steps }] = papers
+    if (steps && papers.length === 1) this._steps = this._ownSteps(steps)
     const discs = [this._friend_discs, this._low_friend_discs]
     const friendsHost = {
       signals: signalsOf(this),
       canvas: this._canvas,
       discs,
       at: () => this._at,
+      step: () => this._steps?.id ?? null,
+      markSteps: (colours: ReadonlyMap<string | null, readonly string[]>) => this._steps?.setMarks(colours),
       picture: () => this.picture,
       inHand: () => inHandOf(this._strokes),
       showAgain: () => this._showCanvas(),
@@ -308,9 +319,7 @@ export class PicturePage extends Adw.Bin {
 
   /** `null` for each that is as it was at the beginning. One that was wiped is an empty picture. */
   get changedPictures(): ReadonlyArray<Picture | null> {
-    return this._papers.map(({ start, strokes: { picture } }) =>
-      changeBetween(start, picture).cells.length > 0 ? picture : null,
-    )
+    return this._papers.map(({ start, strokes: { picture } }) => (isOther(start, picture) ? picture : null))
   }
 
   get title(): string {
@@ -329,8 +338,9 @@ export class PicturePage extends Adw.Bin {
     return this._papers[this._at]
   }
 
+  /** What a stroke goes to: the picture itself, or one of the steps somebody draws for it. */
   private get _strokes(): DrawingSteps {
-    return this._paper.strokes
+    return this._steps?.strokes ?? this._paper.strokes
   }
 
   private _addActions(): void {
@@ -380,6 +390,10 @@ export class PicturePage extends Adw.Bin {
         if (button.get_active()) this._takeTool(tool)
       })
     }
+    // On a phone on its side the row of steps takes the place of the name, as the pictures of a figure do.
+    signals.connect(this._own_steps, 'notify::visible', () =>
+      this._low_title.set_visible(!this._own_steps.get_visible()),
+    )
     signals.connect(this._picture_row, 'chosen', (_r: PaperRows, at: number) => this.goTo(at))
     signals.connect(canvas, 'spot-changed', () => this._part_buttons.standAt(canvas.frameSpot, canvas))
     signals.connect(this._mirror_button, 'toggled', () => this._onMirror())
@@ -446,18 +460,57 @@ export class PicturePage extends Adw.Bin {
     return new EarlierBeside(this._earlier_row, source, this._host(papers))
   }
 
+  private _ownSteps(source: StepsOnPage): StepsBeside {
+    return new StepsBeside(this._own_steps, source, {
+      below: () => this._paper.below,
+      finish: () => this.finish(),
+      letGo: () => {
+        this._last = this._anchor = null
+        this._part.letGo()
+      },
+      wentTo: (name) => this._onStep(name),
+      stepDone: () => this._afterStep(true, true),
+    })
+  }
+
+  /** What the assistant proposes and how it used to be are about the picture itself. */
+  private _onStep(name: string): void {
+    if (this._steps?.id) {
+      this._earlier?.close()
+      this._proposal?.putAway()
+    }
+    this._proposal_place.set_visible(!this._steps?.id)
+    this._makeRoom()
+    this._dropHint()
+    this._showBehind()
+    this._friends?.paperChanged()
+    this._showPicture()
+    this._canvas.announce(name, Gtk.AccessibleAnnouncementPriority.MEDIUM)
+  }
+
+  /** From the choice how the picture moves. */
+  private _drawSteps(): void {
+    if (!this._steps?.begin()) return
+    this._tell(_('Tap a step once more to move it or delete it.'))
+    this._canvas.grab_focus()
+  }
+
   /** One thing at a time beside the picture. */
   private _onEarlier(isOpen: boolean): void {
-    if (isOpen) this._proposal?.putAway()
+    if (isOpen) {
+      this._steps?.goTo(0)
+      this._proposal?.putAway()
+    }
     this._earlier_button.set_active(isOpen)
-    this._proposal_place.set_visible(!isOpen)
+    this._proposal_place.set_visible(!isOpen && !this._steps?.id)
     this._dock.set_visible(!isOpen)
     this._makeRoom()
     if (!isOpen) this._canvas.grab_focus()
   }
 
   private _makeRoom(): void {
-    this._canvas.setBeside(this._proposal_card.get_visible() || this._earlier_button.get_active())
+    const hasProposal = this._proposal_place.get_visible() && this._proposal_card.get_visible()
+    this._canvas.setBeside(hasProposal || this._earlier_button.get_active())
   }
 
   /** The page for what stands beside the picture. */
@@ -519,13 +572,18 @@ export class PicturePage extends Adw.Bin {
 
   /** Somebody else drew on one that is in the game. */
   readAgain(): void {
-    for (const { strokes } of this._papers) if (strokes instanceof StrokesInGame) strokes.readAgain()
+    this._readPapers()
+    this._steps?.readAgain()
     this._showAllSmall()
     this._showBehind()
     this._showMovement()
     this._proposal?.pictureChanged()
     this._earlier?.pictureChanged()
     this._showPicture()
+  }
+
+  private _readPapers(): void {
+    for (const { strokes } of this._papers) if (strokes instanceof StrokesInGame) strokes.readAgain()
   }
 
   /** What is still being drawn is a stroke like any other, also when somebody leaves in the middle of it. */
@@ -550,6 +608,7 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _goBy(step: number): boolean {
+    if (this._steps?.areThere) return this._steps.goBy(step)
     const at = this._at + step
     if (!this._papers[at]) return false
     this.goTo(at)
@@ -590,7 +649,7 @@ export class PicturePage extends Adw.Bin {
   private _hostMoves(around: GameAround): MovesHost {
     return {
       around,
-      picture: () => this.picture,
+      picture: () => this._paper.strokes.picture,
       shown: () => this._shown,
       isGround: () => this._isGround && !around.isPiece,
       begin: () => {
@@ -598,12 +657,16 @@ export class PicturePage extends Adw.Bin {
         this._putAway()
       },
       changed: () => this.readAgain(),
+      canDrawSteps: () => !!this._steps && !this._steps.areThere,
+      drawSteps: () => this._drawSteps(),
     }
   }
 
   private _showBehind(): void {
     const { before, behind, guide } = this._paper
-    if (before && !before.isClear) this._canvas.setBelow(before.picture)
+    const step = this._steps?.before
+    if (step) this._canvas.setBelow(step)
+    else if (before && !before.isClear) this._canvas.setBelow(before.picture)
     else if (guide) this._canvas.setBelow(guide, FAINT_GUIDE)
     else this._canvas.setBelow(behind)
   }
@@ -736,11 +799,22 @@ export class PicturePage extends Adw.Bin {
 
   private _clear(): void {
     this.finish()
-    this._afterStep(this._strokes.put(emptyPicture(this.picture)))
+    this._afterStep(this._strokes.put(this._beginning))
+  }
+
+  /** Where one starts over: an empty picture, and for a step the picture it is one of. */
+  private get _beginning(): Picture {
+    return this._steps?.strokes ? this._paper.strokes.picture : emptyPicture(this.picture)
   }
 
   /** `isForAll`: the step may have changed the other pictures, too. */
   private _afterStep(isDone: boolean, isForAll = false): void {
+    if (isDone && this._steps) {
+      // A stroke on the picture is in its steps as well, and what was taken back may have been one of them.
+      this._readPapers()
+      this._steps.readAgain()
+      this._showBehind()
+    }
     this._showPicture()
     if (!isDone) return
     this._dropHint()
@@ -756,10 +830,13 @@ export class PicturePage extends Adw.Bin {
   /** Said once and calmly, where the invitation of an empty picture stands. */
   private _remark(): void {
     const remark = this._paper.remark()
-    if (!remark) return
-    this._hint.set_label(remark)
+    if (remark) this._tell(remark)
+  }
+
+  private _tell(line: string): void {
+    this._hint.set_label(line)
     this._hint.set_visible(true)
-    this._canvas.announce(remark, Gtk.AccessibleAnnouncementPriority.MEDIUM)
+    this._canvas.announce(line, Gtk.AccessibleAnnouncementPriority.MEDIUM)
   }
 
   /** What only lies over the picture: a proposal, or how it used to be. */
@@ -783,7 +860,7 @@ export class PicturePage extends Adw.Bin {
     this._earlier?.partChanged()
     this._setEnabled('undo', this._strokes.canUndo)
     this._setEnabled('redo', this._strokes.canRedo)
-    this._setEnabled('clear', !this.isClear)
+    this._setEnabled('clear', this._steps?.strokes ? isOther(this.picture, this._beginning) : !this.isClear)
   }
 
   private _nameMirror(): void {
@@ -981,6 +1058,8 @@ export class PicturePage extends Adw.Bin {
     return true
   }
 }
+
+const isOther = (one: Picture, other: Picture): boolean => changeBetween(one, other).cells.length > 0
 
 const inHandOf = (strokes: DrawingSteps) => (strokes instanceof StrokesInGame ? strokes.inHand : NO_CELLS)
 const NO_CELLS: StrokesInGame['inHand'] = new Map()

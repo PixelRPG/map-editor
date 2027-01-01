@@ -43,6 +43,13 @@ interface Heard {
   readonly movedAt: number
 }
 
+/** Where a pen of ours is. */
+interface Own {
+  readonly at: number
+  readonly step: string | null
+  readonly place: Place | null
+}
+
 interface Tile {
   readonly at: number
   readonly row: number
@@ -53,7 +60,8 @@ interface Tile {
  * Who else has one of these pictures open, and where their pen is. It goes the
  * way of the pointer on a map, with a tile of a sheet in the place of the map:
  * so one who has the whole tree open and one who has a single tile of it meet,
- * and an app that knows nothing of it sees a pointer on no map it has.
+ * and an app that knows nothing of it sees a pointer on no map it has. On a step
+ * of a picture that moves the step is named behind the tile.
  */
 export function friendsAtPicture(
   { people, tileOf, onDrawn, now = Date.now }: FriendsAtPictureHost,
@@ -61,7 +69,7 @@ export function friendsAtPicture(
 ): FriendsSource {
   const tiles = tilesOf(places)
   const heard = new Map<string, Heard>()
-  let own: { readonly at: number; readonly place: Place | null } = { at: 0, place: null }
+  let own: Own = { at: 0, step: null, place: null }
   let lastWord: ReturnType<typeof setTimeout> | null = null
   let line: People | null = null
   let stopHearing: (() => void)[] = []
@@ -72,11 +80,15 @@ export function friendsAtPicture(
   const strokes = new StrokeListener()
   let telling: ReturnType<typeof setInterval> | null = null
 
-  const here = (place: string): TileHere | null => {
+  const here = (said: string): TileHere | null => {
+    const { place, step } = spotIn(said)
     const tile = tiles.get(place)
     const size = tile ? tileOf(places[tile.at].spriteSetId) : null
-    return tile && size ? { at: tile.at, left: tile.column * size.width, top: tile.row * size.height, size } : null
+    return tile && size
+      ? { at: tile.at, step, left: tile.column * size.width, top: tile.row * size.height, size }
+      : null
   }
+  const ownKey = (spriteId: number) => keyOf(places[own.at].spriteSetId, spriteId, own.step)
 
   /** The tile a pixel of the picture `own.at` lies in. */
   const tileAt = ([x, y, colour]: ChangedPixel) => {
@@ -85,9 +97,7 @@ export function friendsAtPicture(
     if (!size) return null
     const { ids, columns } = idsOf(places[own.at])
     const id = ids[Math.floor(y / size.height) * columns + Math.floor(x / size.width)]
-    return id === undefined
-      ? null
-      : { place: keyOf(spriteSetId, id), cell: [x % size.width, y % size.height, colour] as const }
+    return id === undefined ? null : { place: ownKey(id), cell: [x % size.width, y % size.height, colour] as const }
   }
 
   const stopTelling = () => {
@@ -109,11 +119,11 @@ export function friendsAtPicture(
     const size = tileOf(spriteSetId)
     const { place } = own
     if (!place || !size) {
-      line.sendCursor({ sceneId: keyOf(spriteSetId, ids[0]), x: -1, y: -1 })
+      line.sendCursor({ sceneId: ownKey(ids[0]), x: -1, y: -1 })
     } else {
       const tile = Math.floor(place.row / size.height) * columns + Math.floor(place.column / size.width)
       const [x, y] = [place.column % size.width, place.row % size.height]
-      line.sendCursor({ sceneId: keyOf(spriteSetId, ids[tile] ?? ids[0]), x, y })
+      line.sendCursor({ sceneId: ownKey(ids[tile] ?? ids[0]), x, y })
     }
     // The line leaves out words that come too fast, but the last one is where the pen stays.
     lastWord ??= setTimeout(() => {
@@ -124,7 +134,7 @@ export function friendsAtPicture(
 
   const hear = ({ peerId, cursor }: AwarenessPeerState) => {
     const was = heard.get(peerId)
-    if (!cursor || !tiles.has(cursor.sceneId)) {
+    if (!cursor || !tiles.has(spotIn(cursor.sceneId).place)) {
       heard.delete(peerId)
       strokes.forget(peerId)
       return
@@ -135,15 +145,16 @@ export function friendsAtPicture(
     heard.set(peerId, { cursor, spot, at, movedAt: was?.spot === spot ? was.movedAt : at })
   }
 
-  const drawingOf = (peerId: string, at: number) => {
+  const drawingOf = (peerId: string, at: number, step: string | null) => {
     const drawing = strokes.of(peerId)
-    return { drawing: drawing?.at === at ? drawing.cells : null }
+    return { drawing: drawing?.at === at && drawing.step === step ? drawing.cells : null }
   }
 
   const friends = (): FriendAtPicture[] =>
     (line?.getPeers() ?? []).flatMap((peer) => {
       const last = heard.get(peer.peerId)
-      const tile = last && peer.cursor && tiles.get(peer.cursor.sceneId)
+      const spot = peer.cursor && spotIn(peer.cursor.sceneId)
+      const tile = spot && tiles.get(spot.place)
       if (!last || !tile || !peer.cursor || now() - last.at > GONE_MS) return []
       const size = tileOf(places[tile.at].spriteSetId)
       const { x, y } = peer.cursor
@@ -157,9 +168,10 @@ export function friendsAtPicture(
           name,
           colour,
           at: tile.at,
+          step: spot.step,
           place: place || null,
           isResting: now() - last.movedAt > RESTING_MS,
-          ...drawingOf(peer.peerId, tile.at),
+          ...drawingOf(peer.peerId, tile.at, spot.step),
         },
       ]
     })
@@ -232,13 +244,14 @@ export function friendsAtPicture(
         line = null
       }
     },
-    tell(at, place) {
-      if (own.at === at && own.place?.row === place?.row && own.place?.column === place?.column) return
-      own = { at, place }
+    tell(at, step, place) {
+      const isSamePlace = own.place?.row === place?.row && own.place?.column === place?.column
+      if (own.at === at && own.step === step && isSamePlace) return
+      own = { at, step, place }
       say()
     },
-    draw(at, cells) {
-      if (own.at !== at) own = { at, place: own.place }
+    draw(at, step, cells) {
+      if (own.at !== at || own.step !== step) own = { at, step, place: own.place }
       teller.draw(cells, now())
       telling ??= setInterval(tellStroke, STROKE_MS)
     },
@@ -249,7 +262,15 @@ export function friendsAtPicture(
   }
 }
 
-const keyOf = (spriteSetId: string, spriteId: number) => `picture:${spriteSetId}/${spriteId}`
+const keyOf = (spriteSetId: string, spriteId: number, step: string | null = null) =>
+  `picture:${spriteSetId}/${spriteId}${step === null ? '' : `#${step}`}`
+
+/** The way back: the tile, and the step of its picture. */
+function spotIn(said: string): { readonly place: string; readonly step: string | null } {
+  // The name of a sheet may have any sign in it, but behind the last `/` there is only the number of the tile.
+  const at = said.indexOf('#', said.lastIndexOf('/'))
+  return at < 0 ? { place: said, step: null } : { place: said.slice(0, at), step: said.slice(at + 1) }
+}
 
 const idsOf = (place: PicturePlace | PiecePlace) =>
   'spriteIds' in place ? { ids: place.spriteIds, columns: place.columns } : { ids: [place.spriteId], columns: 1 }

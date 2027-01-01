@@ -5,7 +5,7 @@ import { type ChangedPixel, colourAt, StrokesInGame } from '@pixelrpg/drawing'
 import { until } from '@pixelrpg/engine/until'
 import type { FriendAtPicture } from '@pixelrpg/gjs'
 
-import { friendsAt, inGame } from './draw-on-picture.ts'
+import { friendsAt, inGame, stepsOn } from './draw-on-picture.ts'
 import { LAND, type Person } from './random-game.test-data.ts'
 import { Two } from './two-people.test-data.ts'
 
@@ -13,11 +13,13 @@ const [RED, BLUE] = ['#d2504f', '#3a6fb0']
 const PLACE = { spriteSetId: LAND, spriteId: 9 }
 
 /** Somebody at the picture, as the page does it. */
-function at({ store }: Person, place = PLACE) {
-  const start = store.pictures.read(place)
-  if (!start) throw new Error('no picture')
-  const strokes = new StrokesInGame(inGame(store, place), start)
+function at({ store }: Person, place = PLACE, step: string | null = null) {
+  const game = step === null ? inGame(store, place) : stepsOn(store, place)?.inGame(step)
+  const start = game?.read()
+  if (!game || !start) throw new Error('no picture')
+  const strokes = new StrokesInGame(game, start)
   const source = friendsAt(store, [place])
+  source.tell(0, step, null)
   let friends: readonly FriendAtPicture[] = []
   const close = source.come((now) => {
     friends = now
@@ -26,15 +28,17 @@ function at({ store }: Person, place = PLACE) {
   return {
     strokes,
     friends: () => friends.length,
+    /** The step somebody draws on just now. */
+    strokeOn: () => friends.find(({ drawing }) => drawing)?.step,
     /** What the others are at, as one sees it. */
     sees: () =>
       friends
-        .flatMap(({ drawing }) => drawing ?? [])
+        .flatMap((friend) => (friend.step === step && friend.drawing) || [])
         .map(([x, y, colour]) => `${x},${y} ${colour}`)
         .sort(),
     paint(...cells: ChangedPixel[]) {
       strokes.lay(cells)
-      source.draw(0, strokes.inHand)
+      source.draw(0, step, strokes.inHand)
     },
     lift() {
       strokes.end()
@@ -50,7 +54,7 @@ function at({ store }: Person, place = PLACE) {
     },
     pixels: () => [0, 1, 2].map((x) => colourAt(strokes.picture, x, 0)),
     inGame: () => {
-      const now = store.pictures.read(place)
+      const now = game.read()
       return now && [0, 1, 2].map((x) => colourAt(now, x, 0))
     },
     canUndo: () => store.pictures.canUndo(place),
@@ -112,6 +116,32 @@ export default async () => {
         expect(mia.inGame()).toStrictEqual(before)
         tom.close()
         mia.close()
+      })
+
+      await it('on a step are seen by whoever has that step before them, and by nobody else', async () => {
+        const two = await Two.meet(2)
+        const lea = await two.joined()
+        stepsOn(two.host.store, PLACE)?.begin()
+        stepsOn(two.host.store, PLACE)?.add('picture')
+        const idsOf = ({ store }: Person) =>
+          stepsOn(store, PLACE)
+            ?.list()
+            .map(({ id }) => id) ?? []
+        await until(() => [two.guest, lea].every((one) => idsOf(one).length === 3))
+        const [, first, second] = idsOf(two.guest)
+        const tom = at(two.guest, PLACE, second)
+        const [same, other, standing] = [at(two.host, PLACE, second), at(lea, PLACE, first), at(two.host)]
+        await until(() => [same, other, standing].every((one) => one.friends() > 0))
+        const before = [other.inGame(), standing.inGame()]
+        tom.paint([0, 0, BLUE], [2, 0, BLUE])
+        await until(() => same.sees().length === 2)
+        // Lea's page heard of the same message: it is at the first step, and the third at the picture itself.
+        await until(() => other.strokeOn() === second)
+        expect([other.sees(), standing.sees()]).toStrictEqual([[], []])
+        tom.lift()
+        await until(() => same.pixels()[2] === BLUE && same.sees().length === 0)
+        expect([other.inGame(), standing.inGame()]).toStrictEqual(before)
+        for (const one of [tom, same, other, standing]) one.close()
       })
 
       await it('reach a third one past the host, who is at another picture', async () => {

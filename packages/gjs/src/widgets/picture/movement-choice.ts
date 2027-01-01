@@ -21,10 +21,13 @@ import {
   readyMoments,
   waysOf,
 } from './picture-moves.ts'
+import { keepWords } from './whole-words.ts'
 
 /** Half of the shortest step: no picture is late for the eye. */
 const LOOK_MS = 50
-const PER_LINE = 3
+/** So wide it is where there is room, on a small phone and beside a page. */
+export const ROOM = 306
+const MOST_PER_LINE = 3
 
 export interface MovementChoiceStart {
   readonly picture: Picture
@@ -32,11 +35,15 @@ export interface MovementChoiceStart {
   readonly around: GameAround
   /** Whether the picture lies side by side with itself. */
   readonly isGround: boolean
+  /** Whether somebody can begin to draw steps for it. */
+  readonly canDrawSteps?: boolean
 }
 
 interface MovementChoiceSignals extends Gtk.Box.SignalSignatures {
   /** Another way or another speed. */
   chosen: () => void
+  /** Somebody wants to draw the steps, beginning with what is chosen now. */
+  'draw-steps': () => void
 }
 
 interface Card {
@@ -55,8 +62,7 @@ export class MovementChoice extends Gtk.Box {
   private readonly _cards = new Map<ChosenWay, Card>()
   private readonly _speeds = new Adw.ToggleGroup({ homogeneous: true, hexpand: true })
   private readonly _flow = new Gtk.FlowBox({
-    minChildrenPerLine: PER_LINE,
-    maxChildrenPerLine: PER_LINE,
+    maxChildrenPerLine: MOST_PER_LINE,
     homogeneous: true,
     rowSpacing: 8,
     columnSpacing: 8,
@@ -68,14 +74,17 @@ export class MovementChoice extends Gtk.Box {
   private _timer = 0
 
   static {
-    GObject.registerClass({ GTypeName: 'PixelRpgMovementChoice', Signals: { chosen: {} } }, MovementChoice)
+    GObject.registerClass(
+      { GTypeName: 'PixelRpgMovementChoice', Signals: { chosen: {}, 'draw-steps': {} } },
+      MovementChoice,
+    )
   }
 
   declare connect: GObject.SignalMethods<this, MovementChoiceSignals>['connect']
   declare connect_after: GObject.SignalMethods<this, MovementChoiceSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, MovementChoiceSignals>['emit']
 
-  constructor({ picture, moves, around, isGround }: MovementChoiceStart) {
+  constructor({ picture, moves, around, isGround, canDrawSteps }: MovementChoiceStart) {
     super({ orientation: Gtk.Orientation.VERTICAL, spacing: 12 })
     this._picture = picture
     this._movement = moves.read()
@@ -90,6 +99,7 @@ export class MovementChoice extends Gtk.Box {
     this.append(this._flow)
     this._addSpeeds()
     if (this._cards.size === 1) this.append(nothingMoves())
+    if (canDrawSteps) this._addDrawing()
     const signals = signalsOf(this)
     signals.connect(this, 'map', () => this._play())
     signals.connect(this, 'unmap', () => this._stop())
@@ -153,7 +163,15 @@ export class MovementChoice extends Gtk.Box {
       const speed = MOVING_SPEEDS.find((name) => name === this._speeds.get_active_name())
       if (speed) this._choose({ ...this._movement, speed })
     })
+    keepWords(this._speeds, ROOM)
     this.append(this._speeds)
+  }
+
+  private _addDrawing(): void {
+    const label = new Gtk.Label({ label: _('Draw the steps'), wrap: true, justify: Gtk.Justification.CENTER })
+    const button = new Gtk.Button({ child: label, heightRequest: 44 })
+    signalsOf(this).connect(button, 'clicked', () => this.emit('draw-steps'))
+    this.append(button)
   }
 
   private _choose(movement: ChosenMovement): void {

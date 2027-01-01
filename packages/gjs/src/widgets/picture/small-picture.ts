@@ -5,11 +5,12 @@ import Gtk from '@girs/gtk-4.0'
 import { isClear, type Picture, type Size } from '@pixelrpg/drawing'
 
 import { textureOf } from '../cast/drawing-picture.ts'
-import { rect } from './canvas-paint.ts'
+import { colour as colourFrom, LIGHT_RIM, rect } from './canvas-paint.ts'
 import { FAINT_GUIDE } from './pixel-canvas.ts'
 
 const HEIGHT = 32
 const LINE_PX = 1
+const DOT_PX = 8
 
 /** How a picture is made of tiles. */
 export interface TileCount {
@@ -23,6 +24,7 @@ export class SmallPicture extends Gtk.Widget {
   private _layers: readonly Gdk.Texture[] = []
   private _guide: Gdk.Texture | null = null
   private _side: number | null = null
+  private _marks: readonly string[] = []
 
   static {
     GObject.registerClass({ GTypeName: 'PixelRpgSmallPicture' }, SmallPicture)
@@ -41,6 +43,13 @@ export class SmallPicture extends Gtk.Widget {
     if (side === this._side) return
     this._side = side
     this.queue_resize()
+  }
+
+  /** A dot in each of these colours above the picture: who else is at it. */
+  setMarks(colours: readonly string[]): void {
+    if (colours.join() === this._marks.join()) return
+    this._marks = colours
+    this.queue_draw()
   }
 
   /** While nothing is drawn the `guide` is there, too pale to be taken for a drawing. */
@@ -69,6 +78,9 @@ export class SmallPicture extends Gtk.Widget {
     }
     for (const layer of this._layers) snapshot.append_scaled_texture(layer, Gsk.ScalingFilter.NEAREST, area)
     if (this._tiles) this._drawTiles(snapshot, this._tiles)
+    for (const [at, mark] of this._marks.entries()) {
+      drawDot(snapshot, mark, this.get_width() - DOT_PX - at * (DOT_PX + 1))
+    }
   }
 
   private _drawTiles(snapshot: Gtk.Snapshot, { columns, rows }: TileCount): void {
@@ -80,6 +92,21 @@ export class SmallPicture extends Gtk.Widget {
     for (let at = 0; at <= rows; at++) {
       snapshot.append_color(colour, rect(0, Math.round((at * height) / rows), width + LINE_PX, LINE_PX))
     }
+  }
+}
+
+/** With a light rim, so that it is seen on every picture. */
+function drawDot(snapshot: Gtk.Snapshot, mark: string, x: number): void {
+  for (const [colour, rim] of [
+    [LIGHT_RIM, 0],
+    [colourFrom(mark), 1],
+  ] as const) {
+    const size = DOT_PX - 2 * rim
+    const circle = new Gsk.RoundedRect()
+    circle.init_from_rect(rect(x + rim, rim, size, size), size / 2)
+    snapshot.push_rounded_clip(circle)
+    snapshot.append_color(colour, rect(x + rim, rim, size, size))
+    snapshot.pop()
   }
 }
 

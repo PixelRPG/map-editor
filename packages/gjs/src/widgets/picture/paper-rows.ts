@@ -20,7 +20,7 @@ export interface PaperRowsSignals extends Gtk.Box.SignalSignatures {
 }
 
 /** So many have room for words beside them in a large window, in two groups. */
-const MOST_WITH_WORDS = 6
+export const MOST_WITH_WORDS = 6
 
 interface Shown {
   readonly picture: Picture

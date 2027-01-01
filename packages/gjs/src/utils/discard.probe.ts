@@ -19,6 +19,7 @@ import { GameMemoryPage } from '../widgets/editor/game-memory-page.ts'
 import type { LayerRow } from '../widgets/editor/layer-row.ts'
 import { LayersPage } from '../widgets/editor/layers-page.ts'
 import { openPicker } from '../widgets/editor/picture-picker.probe.ts'
+import { gameOf, lookAtSteps } from '../widgets/picture/own-steps.probe.ts'
 import { presentPictureDialog } from '../widgets/picture/picture-dialog.ts'
 import type { PicturePage } from '../widgets/picture/picture-page.ts'
 import {
@@ -216,9 +217,10 @@ export function drawingPagesAlive(size?: [width: number, height: number]): Promi
       countAlive(3, async () => {
         const { moves } = movesOf()
         moves.choose({ way: 'bobs', speed: 'usual' })
+        const game = gameOf(plain(16, 90), 2)
         const dialog = presentPictureDialog(window, {
           size: { width: 16, height: 16 },
-          papers: [{ start: plain(16, 90), moves }],
+          papers: [{ start: plain(16, 90), moves, inGame: game.inGame, steps: game.steps }],
           ramps: RAMPS,
           around: { tile: { width: 16, height: 16 }, ground: null, hero: null },
           proposal: proposalOf({ cells: [[0, 0, '#d2504f']] }).source,
@@ -233,6 +235,7 @@ export function drawingPagesAlive(size?: [width: number, height: number]): Promi
                   name: 'Mia',
                   colour: '#c061cb',
                   at: 0,
+                  step: null,
                   place: { row: 2, column: 2 },
                   isResting: false,
                   drawing: null,
@@ -251,6 +254,7 @@ export function drawingPagesAlive(size?: [width: number, height: number]): Promi
         const page = dialog.child as PicturePage
         layEarlier(page, 5)
         await lookAtMoves(page)
+        await lookAtSteps(page)
         await turn(10)
         page.activate_action('picture.done', null)
         await turn(10)

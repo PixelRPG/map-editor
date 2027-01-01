@@ -158,5 +158,21 @@ export default async () => {
       drag([-2, 3], [9, 9])
       expect(hand.frame).toStrictEqual({ row: 0, column: 3, width: 2, height: 3 })
     })
+
+    await it('comes to no other picture when the one it was cut out of is gone', async () => {
+      const other = new Strokes(emptyPicture({ width: 5, height: 3 }))
+      const { strokes } = rig()
+      let now = strokes
+      const held = new PartInHand(() => now)
+      held.begin(at(0, 0))
+      held.move(at(1, 1))
+      held.end()
+      held.begin(at(0, 0))
+      now = other
+      held.letGo()
+      // The hand is still down.
+      held.move(at(1, 1))
+      expect([held.end(), held.putDown(), held.frame, other.isClear]).toStrictEqual([false, false, null, true])
+    })
   })
 }

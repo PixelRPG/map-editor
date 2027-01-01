@@ -37,7 +37,9 @@ export default async () => {
       await it.skip('needs GJS + a display: how a picture moves, on the page')
       return
     }
-    const { earlierOf, lieIn, movesOf, openPage, proposalOf, wearStyles } = await import('./picture-page.probe.ts')
+    const { earlierOf, lieIn, movesOf, openPage, proposalOf, wearLetters, wearStyles } = await import(
+      './picture-page.probe.ts'
+    )
     const openWith = (own: typeof OWN | [] = [], size = PHONE, isMoving = true) => {
       const { moves, chosen } = movesOf(own)
       return { ...openPage(16, [{ start: BALL, moves }], size, null, isMoving), chosen, moves }
@@ -154,6 +156,50 @@ export default async () => {
       ])
       expect(page.walk().name).toBe('Play the movement')
       page.close()
+    })
+
+    for (const [where, size] of [
+      ['a small phone', PHONE],
+      ['a large window', DESK],
+    ] as const) {
+      await it(`says every word to its end on ${where}, with letters twice as large too`, async () => {
+        const takeOff = wearStyles()
+        const said: unknown[] = []
+        for (const letters of [1, 1.25, 1.5, 2, 2.5]) {
+          const giveBack = wearLetters(letters)
+          const page = openWith(OWN, size)
+          await page.isReady()
+          const choice = await page.openMoves()
+          said.push([letters, choice.cutOff(), letters === 1 ? choice.perLine() : 'enough'])
+          page.close()
+          giveBack()
+        }
+        takeOff()
+        expect(said).toStrictEqual([
+          [1, [], 3],
+          [1.25, [], 'enough'],
+          [1.5, [], 'enough'],
+          [2, [], 'enough'],
+          // German words are as long in letters twice as large.
+          [2.5, [], 'enough'],
+        ])
+      })
+    }
+
+    await it('says every word to its end when the letters grow and shrink while it is open', async () => {
+      const takeOff = wearStyles()
+      const page = openWith(OWN)
+      await page.isReady()
+      const choice = await page.openMoves()
+      const speedsOnce = choice.areSpeedsBeside()
+      const giveBack = wearLetters(2.5)
+      await until(() => !choice.areSpeedsBeside() && choice.cutOff().length === 0)
+      const large = [choice.cutOff(), choice.areSpeedsBeside()]
+      giveBack()
+      await until(() => choice.areSpeedsBeside())
+      expect([speedsOnce, large, choice.areSpeedsBeside()]).toStrictEqual([true, [[], false], true])
+      page.close()
+      takeOff()
     })
 
     await it('is not offered for a picture that is not in the game yet', async () => {
