@@ -13,11 +13,11 @@ import {
 } from '@pixelrpg/engine'
 import { buildingThing, groundPictureAt, namesInPiece, type PaintedPart } from '@pixelrpg/engine/stage'
 
+import type { PaintChange } from '../../services/painted-between.ts'
 import { boxWords, byName, partWords } from '../place-words.ts'
 import type { GameFacts } from '../game-facts.ts'
 import { MapCanvas, tileName, type Sheets, type Tile } from './map-canvas.ts'
 import type { HouseMoved } from './move-house.ts'
-import type { PaintChange } from './painted.ts'
 import { areaWords } from './written-map.ts'
 
 /** A house that this call put somewhere. */

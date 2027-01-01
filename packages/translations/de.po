@@ -3851,6 +3851,12 @@ msgstr "Boden"
 msgid "Ground brushes"
 msgstr "Boden-Pinsel"
 
+msgid "Ground of the map"
+msgstr "Boden der Karte"
+
+msgid "Ground of the map…"
+msgstr "Boden der Karte …"
+
 msgid "Hall and feast"
 msgstr "Saal und Fest"
 
@@ -4243,6 +4249,9 @@ msgstr "Steckt darin, auf %s"
 
 msgid "Is it a house?"
 msgstr "Ist das ein Haus?"
+
+msgid "Is on this map already. You cannot tell the two apart then."
+msgstr "Gibt es auf dieser Karte schon. Dann sieht man keinen Unterschied mehr."
 
 msgid "Is there a door? Tap it in the picture, and it comes only once."
 msgstr "Gibt es eine Tür? Tippe im Bild darauf, dann kommt sie nur einmal."
@@ -5309,6 +5318,14 @@ msgstr "Neue Figur"
 msgid "New game"
 msgstr "Neues Spiel"
 
+msgid "New ground"
+msgstr "Neuer Boden"
+
+#. Translators: %s is a ground with an edge drawn around it, such as "Water", or several of them: "Water, Pond".
+#, javascript-format
+msgid "New ground. The edge stays as it was: %s"
+msgstr "Neuer Boden. Der Rand bleibt, wie er war: %s"
+
 #. Translators: %s is the name of a part of the game, such as "Shops and inns".
 #, javascript-format
 msgid "New in your game: %s"
@@ -5577,6 +5594,9 @@ msgid "Nobody can step on “%s” and %d more"
 msgid_plural "Nobody can step on “%s” and %d more"
 msgstr[0] "Auf „%s“ und %d weiteres Ding kann niemand treten"
 msgstr[1] "Auf „%s“ und %d weitere Dinge kann niemand treten"
+
+msgid "Nobody can walk on it."
+msgstr "Darauf kann niemand gehen."
 
 msgid "Nobody else fits in right now."
 msgstr "Gerade ist kein Platz mehr frei."
@@ -8697,6 +8717,11 @@ msgstr "Die Ebene bleibt, %s hat darauf gemalt."
 msgid "The layer stays, %s put something on it."
 msgstr "Die Ebene bleibt, %s hat etwas darauf gestellt."
 
+#. Translators: %s is the name of a layer of the map, such as "Background".
+#, javascript-format
+msgid "The layer “%s” is locked or hidden. Change that first."
+msgstr "Die Ebene „%s“ ist gesperrt oder versteckt. Ändere das zuerst."
+
 msgid "The left side in a mirror"
 msgstr "Die linke Seite im Spiegel"
 
@@ -8894,6 +8919,9 @@ msgstr "Dann kommt die Frage: %s"
 msgid "Then it says"
 msgstr "Dann heißt es"
 
+msgid "There are holes in the ground of this map. Fill them first."
+msgstr "Der Boden dieser Karte hat Löcher. Fülle sie zuerst."
+
 msgid "There are no clothes of this size in the game yet."
 msgstr "In dieser Größe gibt es im Spiel noch keine Kleidung."
 
@@ -9073,6 +9101,9 @@ msgstr "Dieser Gegner hat eigene Zahlen. Wähle eine Stärke, um sie zu ändern.
 
 msgid "This file does not work here"
 msgstr "Diese Datei geht hier nicht"
+
+msgid "This game has no tiles that can be ground yet."
+msgstr "Dieses Spiel hat noch keine Kacheln, die Boden sein können."
 
 msgid "This game is being played right now, not built. You can join when your friend builds again."
 msgstr "Dieses Spiel wird gerade gespielt, nicht gebaut. Du kannst mitmachen, sobald wieder daran gebaut wird."

@@ -1,6 +1,6 @@
 import type Gdk from '@girs/gdk-4.0'
-import { floorSpriteIdOf, type SpriteSetData } from '@pixelrpg/engine'
-import { GdkSprite, type GdkSpriteSetResource, type SheetPart, terrainLabel } from '@pixelrpg/gjs'
+import { floorSpriteIdOf, type GameProjectResource, type SpriteSetData } from '@pixelrpg/engine'
+import { GdkSprite, GdkSpriteSetResource, type SheetPart, terrainLabel } from '@pixelrpg/gjs'
 
 import { spriteSetLabel } from '../../services/figures.ts'
 import { floorCandidates, floorName } from '../../services/project-store-maps.ts'
@@ -21,8 +21,19 @@ export interface TilesetChoice {
   ground?: number
 }
 
-/** A sheet of the game as a choice. */
-export function choiceOfSheet(id: string, sheet: GdkSpriteSetResource): TilesetChoice {
+/** A sheet of the game as a choice; `null` for figures and clothes, or when it cannot be read. */
+export async function choiceOfSheet(resource: GameProjectResource | null, id: string): Promise<TilesetChoice | null> {
+  try {
+    const sheet = await resource?.getSpriteSet(id)
+    if (!sheet || (sheet.data.kind ?? 'tileset') !== 'tileset') return null
+    return choiceOfRead(id, await GdkSpriteSetResource.fromEngineResource(sheet))
+  } catch (error) {
+    console.warn(`[TilesetChoice] the pictures of "${id}" cannot be read:`, error)
+    return null
+  }
+}
+
+function choiceOfRead(id: string, sheet: GdkSpriteSetResource): TilesetChoice {
   const pack = loadTilesetPacks().find((entry) => entry.pack.id === id)?.pack
   return {
     ...choiceOf(id, sheet.data, (spriteId) => sheet.getSprite(spriteId)?.createPaintable() ?? null),

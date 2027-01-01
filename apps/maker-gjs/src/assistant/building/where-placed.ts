@@ -1,5 +1,6 @@
 import { boundsOf, type ObjectPlacement, sameJsonValue } from '@pixelrpg/engine'
 
+import type { PaintChange } from '../../services/painted-between.ts'
 import type { GameFacts } from '../game-facts.ts'
 import { placeShown } from '../look-at-place.tool.ts'
 import { placeInShort, placeOfNewMap } from '../place-words.ts'
@@ -7,7 +8,6 @@ import type { Answer } from '../tool.ts'
 import type { Workbench } from '../workbench.ts'
 import type { Difference } from './difference.ts'
 import type { Tile } from './map-canvas.ts'
-import type { PaintChange } from './painted.ts'
 import { boxAround } from './written-map.ts'
 
 /** So many tiles around what came or changed, to each side, and on so many maps: the rest is a call of look_at_place. */

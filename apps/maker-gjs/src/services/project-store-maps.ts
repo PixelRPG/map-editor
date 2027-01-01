@@ -6,7 +6,7 @@ import {
   resolvePlacementDefinition,
   type SpriteSetData,
   TERRAIN_MASK_FULL,
-  resolveTerrainTile,
+  type TerrainData,
   withAskers,
 } from '@pixelrpg/engine'
 import { savedAtlasPlace } from './project-loader.ts'
@@ -122,10 +122,12 @@ export interface MapGround {
 /** How many floor tiles the New-map dialog offers per tileset. */
 const FLOOR_CHOICES = 8
 
+/** The inner tile of a terrain, which lies seamless beside itself; `undefined` for one of lines alone, such as a fence. */
+export const innerTileOf = ({ tiles }: TerrainData): number | undefined => tiles[String(TERRAIN_MASK_FULL)]
+
 /**
  * The tiles the Floor row offers for a tileset: the set's declared
- * ground first, then the inner tile of each terrain (path, sand, water …),
- * the one that lies seamless beside itself. A sheet that
+ * ground first, then the inner tile of each terrain (path, sand, water …). A sheet that
  * declares neither falls back to its first tiles, so the row is never
  * empty for a set that has any.
  */
@@ -136,7 +138,7 @@ export function floorCandidates(data: Pick<SpriteSetData, 'floorSpriteId' | 'spr
     ids.push(id)
   }
   add(floorSpriteIdOf(data))
-  for (const terrain of data.terrains ?? []) add(resolveTerrainTile(terrain, TERRAIN_MASK_FULL))
+  for (const terrain of data.terrains ?? []) add(innerTileOf(terrain))
   if (ids.length === 0) for (const sprite of data.sprites) add(sprite.id)
   return ids.slice(0, FLOOR_CHOICES)
 }
@@ -144,7 +146,7 @@ export function floorCandidates(data: Pick<SpriteSetData, 'floorSpriteId' | 'spr
 /** What the ground `spriteId` is called: by its own name, else like its brush; `null` where nobody gave it one. */
 export function floorName(data: Pick<SpriteSetData, 'sprites' | 'terrains'>, spriteId: number): string | null {
   const own = data.sprites.find(({ id }) => id === spriteId)?.name
-  const brush = data.terrains?.find((terrain) => resolveTerrainTile(terrain, TERRAIN_MASK_FULL) === spriteId)
+  const brush = data.terrains?.find((terrain) => innerTileOf(terrain) === spriteId)
   return own || brush?.name || null
 }
 

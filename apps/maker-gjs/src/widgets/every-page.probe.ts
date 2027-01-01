@@ -684,6 +684,7 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     })
     await open('music of a map', () => act('map-music'))
     await open('mood of a map', () => act('map-mood', ''))
+    await open('ground of a map', () => act('map-ground'))
     await open('zone', () => parts._scene_editor_view._openZoneSettings(map.zones[0].id))
     await open('door', () =>
       presentDoorTargetDialog(

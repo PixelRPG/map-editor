@@ -1,13 +1,13 @@
 import type Gio from '@girs/gio-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import { GdkSpriteSetResource, promptRename } from '@pixelrpg/gjs'
+import { promptRename } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { installMapVerbs, type MapVerbActions } from '../actions/map-actions.ts'
 import type { AtlasView } from '../widgets/atlas-view.ts'
 import type { WindowToasts } from '../widgets/window-toasts.ts'
 import { confirmMapDelete, type NewMapRequest, presentNewMapDialog } from '../widgets/world/map-dialogs.ts'
-import { choiceOfSheet, choicesOfPacks, type TilesetChoice } from '../widgets/world/tileset-choice.ts'
+import { choiceOfSheet, choicesOfPacks } from '../widgets/world/tileset-choice.ts'
 import type { MapLists } from './map-lists.ts'
 import type { ProjectStore } from './project-store.ts'
 import type { SceneNavigator } from './scene-navigator.ts'
@@ -97,7 +97,7 @@ export class MapVerbs {
     if (!this._host.mayChangeMaps()) return
     const { store, scenes, window } = this._host
     const refs = store.data?.spriteSets ?? []
-    const found = await Promise.all(refs.map((ref) => this._tilesetChoice(ref.id)))
+    const found = await Promise.all(refs.map((ref) => choiceOfSheet(store.resource, ref.id)))
     const tilesets = found.filter((choice) => choice !== null)
     // Preselect what the open map (else the start map) already paints with.
     const reference = store.mapDatas().find(({ id }) => id === (scenes.currentSceneId ?? store.maps.startMapId()))
@@ -143,23 +143,11 @@ export class MapVerbs {
     if (!this._host.mayChangeMaps()) return
     const isInGame = this._host.store.data?.spriteSets.some(({ id }) => id === spriteSetId)
     const set = isInGame
-      ? await this._tilesetChoice(spriteSetId)
+      ? await choiceOfSheet(this._host.store.resource, spriteSetId)
       : choicesOfPacks(new Set()).find(({ id }) => id === spriteSetId)
     if (!set) return
     const ground = { spriteSetId: set.id, floorSpriteId: floorSpriteId >= 0 ? floorSpriteId : undefined }
     await this.create({ name, size: SMALL, ground })
-  }
-
-  /** A sheet of the game to paint a new map with; `null` for figures and clothes, or when it cannot be read. */
-  private async _tilesetChoice(spriteSetId: string): Promise<TilesetChoice | null> {
-    try {
-      const engineSet = await this._host.store.resource?.getSpriteSet(spriteSetId)
-      if (!engineSet || (engineSet.data.kind ?? 'tileset') !== 'tileset') return null
-      return choiceOfSheet(spriteSetId, await GdkSpriteSetResource.fromEngineResource(engineSet))
-    } catch (error) {
-      console.warn('[MapVerbs] Tileset preview failed:', error)
-      return null
-    }
   }
 
   private _presentRename(): void {

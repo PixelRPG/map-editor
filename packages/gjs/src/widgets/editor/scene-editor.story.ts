@@ -138,6 +138,7 @@ export class SceneEditorStory extends StoryWidget {
       'share-session',
       'map-music',
       'map-size',
+      'map-ground',
       'map-mood',
       'show-help-overlay',
       'toggle-assistant-paused',

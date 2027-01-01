@@ -1,18 +1,11 @@
-import {
-  type EntityDefinition,
-  type MapData,
-  MAX_MAP_SIDE,
-  resolvePlacementDefinition,
-  resolveTerrainTile,
-  TERRAIN_MASK_FULL,
-} from '@pixelrpg/engine'
+import { type EntityDefinition, type MapData, MAX_MAP_SIDE, resolvePlacementDefinition } from '@pixelrpg/engine'
 import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
 
 import { newInWorld } from '../../services/map-comes-back.ts'
+import { groundsOfSheet } from '../../services/map-ground.ts'
 import {
   draftMapData,
-  floorCandidates,
-  floorName,
+  innerTileOf,
   type MapGround,
   MAP_SIZE_PRESETS,
   type MapSize,
@@ -92,7 +85,7 @@ export function floorAsked(asked: Asked, sheets: Sheets, map = draftMapData('', 
     const terrain = data?.terrains?.find(({ id }) => id === terrainId)
     // The tile the sheet itself names as its floor, where that is called so: the meadow of the starter is that one.
     const own = data?.sprites.find(({ id }) => id === data.floorSpriteId)
-    const floorSpriteId = own?.name === paint.name ? own.id : terrain && resolveTerrainTile(terrain, TERRAIN_MASK_FULL)
+    const floorSpriteId = own?.name === paint.name ? own.id : terrain && innerTileOf(terrain)
     if (floorSpriteId != null) return { spriteSetId, floorSpriteId }
   }
   return refuse(at, `"${name}" is nothing that can lie everywhere. There are: ${groundsOf(sheets)}`)
@@ -102,10 +95,8 @@ export function floorAsked(asked: Asked, sheets: Sheets, map = draftMapData('', 
 function groundsOf(sheets: Sheets): string {
   return [...sheets.values()]
     .flatMap(({ data }) => {
-      // A sheet of furniture has none, and the maker offers its first tiles.
-      if (!data || data.kind === 'character' || (!data.terrains?.length && data.floorSpriteId === undefined)) return []
-      const names = floorCandidates(data).flatMap((id) => floorName(data, id) ?? [])
-      return names.length > 0 ? [[...new Set(names)].map((name) => `${data.id}:${name}`).join(', ')] : []
+      const names = data ? groundsOfSheet(data).map(({ name }) => `${data.id}:${name}`) : []
+      return names.length > 0 ? [names.join(', ')] : []
     })
     .join('; ')
 }

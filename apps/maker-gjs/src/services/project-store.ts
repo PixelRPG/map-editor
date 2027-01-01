@@ -129,6 +129,7 @@ import {
   type MapStepPorts,
   type PlacementChange,
   resizeMap,
+  stepOnOpenMap,
   undoStep,
   commandOnMap,
 } from './own-map-edit.ts'
@@ -695,13 +696,18 @@ export class ProjectStore {
     return resizeMap(this._stepPorts(), mapId, bounds)
   }
 
-  /** Take a resize back while it is the newest step of its map. */
-  undoResize(mapId: string, command: ResizeMapCommand): boolean {
+  /** Do several commands on the open map as one step, see {@link stepOnOpenMap}. */
+  stepOnOpenMap(mapId: string, make: (map: MapData) => readonly Command[], prepare: () => void): Command | null {
+    return stepOnOpenMap(this._stepPorts(), mapId, make, prepare)
+  }
+
+  /** Take a step back while it is the newest one of its map. */
+  undoStep(mapId: string, command: Command): boolean {
     return undoStep(this._stepPorts(), mapId, command)
   }
 
   /** Whether `command` still is what an undo on this map would take back. */
-  isNewestStep(mapId: string, command: ResizeMapCommand): boolean {
+  isNewestStep(mapId: string, command: Command): boolean {
     return this._project?.editHistories.newest(mapId) === command
   }
 

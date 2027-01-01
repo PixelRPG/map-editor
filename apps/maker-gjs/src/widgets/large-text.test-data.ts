@@ -8,7 +8,7 @@ import { STAGE_LIMIT, WALK_GIVES_UP_EARLIER, WALKS_LIMIT } from './walk.test-dat
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 
 /** How many places each stage has: all of them were looked at. A new page counts here. */
-const PLACES = { pages: [12, 14, 16], dialogs: [17, 24, 6, 16, 14] } as const
+const PLACES = { pages: [12, 14, 16], dialogs: [17, 24, 6, 16, 15] } as const
 
 /** `newGame` is "New game" in `language`: words that stay English would find nothing. */
 export async function largeLettersIn(language: string, newGame: string, isOnItsSide = false): Promise<void> {

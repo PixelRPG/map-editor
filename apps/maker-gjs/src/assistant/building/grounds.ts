@@ -1,19 +1,9 @@
-import {
-  DEFAULT_LAYER_PLANE,
-  fillOf,
-  isLayerDataVisible,
-  type MapData,
-  type MapFloor,
-  type MapResource,
-  sameJsonValue,
-  SetMapFloorCommand,
-  terrainCatalogForMap,
-  type TileSprite,
-} from '@pixelrpg/engine'
+import { type MapData, type MapFloor, type MapResource, sameJsonValue, SetMapFloorCommand } from '@pixelrpg/engine'
 
+import { edgesThatStay, groundProblem, withGround, withOwnEdges } from '../../services/map-ground.ts'
 import type { ProjectStore } from '../../services/project-store.ts'
 import type { Asked } from '../asked.ts'
-import { mapOnData, type Sheets, type Tile } from './map-canvas.ts'
+import { mapOnData, type Tile } from './map-canvas.ts'
 import { floorAsked } from './new-maps.ts'
 import type { Work } from './work.ts'
 
@@ -24,56 +14,25 @@ export interface FloorChange {
   readonly after: MapFloor | null
 }
 
-/**
- * Lays another ground on all of a map of the copy. It comes in the place of the old one under whatever lies or stands
- * there: a path with its edges stays a path.
- */
+/** Lays another ground on all of a map of the copy, as the maker does it by hand ({@link withGround}). */
 export function giveGround(map: MapData, asked: Asked, { names, ground, sheets }: Work): void {
-  const old = fillOf(map)
-  if (!old) asked.refuse('ground', `has nothing to take the place of: the ground of ${map.id} has holes. "paint" it`)
-  const { spriteSetId, floorSpriteId: spriteId } = floorAsked(asked, sheets, map)
-  const layers = map.layers.filter((layer) => (layer.plane ?? DEFAULT_LAYER_PLANE) === 'ground')
-  const shut = layers.find((layer) => layer.locked || !isLayerDataVisible(layer))
-  if (shut) asked.refuse('ground', `is on the layer "${shut.name}", which is locked in the maker, or hidden`)
-  const isOld = oldGround(old.sprite, sheets)
-  for (const layer of layers) {
-    layer.sprites = layer.sprites?.map((sprite) => {
-      if (!isOld(sprite)) return sprite
-      // An animation would show the pictures it always had.
-      const { animationId: _, ...kept } = sprite
-      return { ...kept, spriteSetId, spriteId }
-    })
+  const problem = groundProblem(map)
+  if (problem?.kind === 'holes') {
+    asked.refuse('ground', `has nothing to take the place of: the ground of ${map.id} has holes. "paint" it`)
   }
-  map.floor = { layerId: old.layerId, spriteSetId, spriteId }
+  const { spriteSetId, floorSpriteId: spriteId } = floorAsked(asked, sheets, map)
+  if (problem?.kind === 'shut') {
+    asked.refuse('ground', `is on the layer "${problem.layer}", which is locked in the maker, or hidden`)
+  }
+  Object.assign(map, withGround(map, { spriteSetId, spriteId }, sheets))
   const resource = mapOnData(map, sheets)
   ground.set(map.id, resource)
-  const edged = withOwnEdges(
-    layers.flatMap(({ sprites = [] }) => sprites),
-    resource,
-  )
+  const edged = edgesThatStay(resource)
   if (edged.length > 0) {
     names.draft.notes.push(
       `${edged.join(', ')} on ${map.id} ${edged.length > 1 ? 'have' : 'has'} edges drawn with a ground of their own, and they stay as they are.`,
     )
   }
-}
-
-/** Whether a tile is the old ground: that picture, or another one of the name, for a meadow has several. */
-function oldGround({ spriteSetId, spriteId }: TileSprite, sheets: Sheets): (sprite: TileSprite) => boolean {
-  const sprites = sheets.get(spriteSetId)?.data?.sprites ?? []
-  const name = sprites.find(({ id }) => id === spriteId)?.name
-  const ids = new Set([spriteId, ...sprites.filter((one) => name && one.name === name).map(({ id }) => id)])
-  return (sprite) => sprite.spriteSetId === spriteSetId && ids.has(sprite.spriteId)
-}
-
-/** The grounds whose edge is among `sprites` and hides the floor, as a pond whose shore is drawn with grass. */
-function withOwnEdges(sprites: readonly TileSprite[], resource: MapResource): string[] {
-  const catalog = terrainCatalogForMap(resource)
-  const edged = sprites.flatMap(({ spriteSetId, spriteId }) => {
-    const terrain = catalog.terrainOfSprite(spriteSetId, spriteId)
-    return terrain && !terrain.overlay && !terrain.members?.includes(spriteId) ? [terrain.name] : []
-  })
-  return [...new Set(edged)]
 }
 
 /** What is seen of `map` once `tiles` were painted and the letters do not show: the shore of a lake has a ground too. */
