@@ -22,10 +22,9 @@ import { SignalScope } from './signal-scope.ts'
  * being measured — handler ids, `disconnect` of a stale id, and emission
  * all come from GLib, which is where the scope's bugs would live.
  *
- * It also puts the suite on the GJS-only entry. `@girs/gobject-2.0`'s
+ * It also makes this a `*.gjs.spec.ts`. `@girs/gobject-2.0`'s
  * runtime module IS `gi://GObject`, so a value import of it cannot load
- * under Node at all — the same reason `test.mts` admits only GTK-free
- * modules, one step earlier in the dependency chain.
+ * under Node at all.
  */
 const TestEmitter = GObject.registerClass(
   {

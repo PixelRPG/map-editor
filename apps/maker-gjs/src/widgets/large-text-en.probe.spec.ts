@@ -1,4 +1,4 @@
-/** Large letters on a phone, in English. A part of its own (`test.display.mts`): it needs GTK and a display. */
+/** Large letters on a phone, in English. A spec of its own, so that it can run beside the other language. */
 
 import { largeLettersIn } from './large-text.test-data.ts'
 

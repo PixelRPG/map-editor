@@ -10,8 +10,6 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { PlayPlace } from '../services/play-from-start.ts'
 import { installPlaytestActions, type PlaytestActionsContext } from './playtest-actions.ts'
 
-const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
-
 /** A window on some page: there is nothing to begin a game on until a map was reached. */
 function install(canReach: boolean, place: PlayPlace | null = null) {
   const calls: string[] = []
@@ -97,8 +95,6 @@ function install(canReach: boolean, place: PlayPlace | null = null) {
 
 export default async () => {
   await describe('win.play-from-start', async () => {
-    if (!isGjs) return
-
     await it('goes to the start map first, then begins', async () => {
       const window = install(true)
       await window.start()
@@ -115,8 +111,6 @@ export default async () => {
   })
 
   await describe('a run that begins in another way', async () => {
-    if (!isGjs) return
-
     await it('is one like any other, and none when it did not begin', async () => {
       const window = install(true, 'here')
       expect(await window.begin(async () => window.calls.push('from a save') > 0)).toBe(true)
@@ -129,8 +123,6 @@ export default async () => {
   })
 
   await describe('win.play-as-several', async () => {
-    if (!isGjs) return
-
     await it('is there only once the game is for several', async () => {
       const window = install(true, 'here')
       await window.start('play-as-several')
@@ -167,8 +159,6 @@ export default async () => {
   })
 
   await describe('win.play, whose key works on every page', async () => {
-    if (!isGjs) return
-
     await it('begins a run on the open map, then changes between the game and the tools in it', async () => {
       const window = install(true, 'here')
       await window.start('play')
@@ -220,8 +210,6 @@ export default async () => {
   })
 
   await describe('Stop in a run with friends from other devices in it', async () => {
-    if (!isGjs) return
-
     /** A run on the open map with one friend in it, and nothing said so far. */
     const withFriend = async () => {
       const window = install(true, 'here')
@@ -287,8 +275,6 @@ export default async () => {
   })
 
   await describe('win.hold-world', async () => {
-    if (!isGjs) return
-
     await it('holds the world for somebody who builds alone in it, and lets it go on', async () => {
       const window = install(true, 'here')
       await window.start('hold-world')
@@ -316,8 +302,6 @@ export default async () => {
   })
 
   await describe('win.show-beginning', async () => {
-    if (!isGjs) return
-
     await it('is there only while one builds in a run, alone or with friends, and goes back with Play', async () => {
       const { group, run, start, friends } = install(true, 'here')
       const shown = () => [

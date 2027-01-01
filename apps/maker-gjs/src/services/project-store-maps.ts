@@ -56,7 +56,7 @@ export type MapSizePresetKey = keyof typeof MAP_SIZE_PRESETS
  * dialog is never a duplicate of a visible name.
  *
  * `template` carries the translated msgid with an `%d` placeholder —
- * the store is UI-free (see `src/test.mts`), so the caller supplies it.
+ * the store is UI-free (its specs run under Node, too), so the caller supplies it.
  */
 export function nextMapName(existingNames: readonly string[], template = 'Map %d'): string {
   const taken = new Set(existingNames.map((n) => n.trim()))

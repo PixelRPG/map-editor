@@ -27,21 +27,22 @@ gjsify foreach check -v -t     # type-check every package
 
 Then run the editor: `gjsify workspace @pixelrpg/maker-gjs start`.
 
-## The two traps
+## Tests, and a trap
 
-Both of these produce a **green build and broken behaviour**, which is why they are first.
+### A spec runs because it is there
 
-### A spec that is not registered never runs
+Unit tests sit next to the code they cover (`foo.ts`, `foo.spec.ts`), each with a default
+export. Nobody lists them. The name says where a spec runs:
 
-Unit tests sit next to the code they cover (`foo.ts`, `foo.spec.ts`). That is not enough.
-You must also import the suite in that package's `src/test.mts` and pass it to `run()`.
-In the engine and the maker, list it in one of the `PARTS` instead; `gjsify workspace @pixelrpg/engine test`
-and `gjsify workspace @pixelrpg/maker-gjs run test:logic` run them side by side and print the
-failed tests last (full logs in `dist/test-logs/`).
-`test.mts` is hand-maintained. An unregistered spec is silently skipped, and the package
-still reports green, so the failure mode is "my tests pass" when nothing ran.
+- `foo.spec.ts`: under GJS and Node, so nothing it imports may lead to GTK
+- `foo.gjs.spec.ts`, `foo.probe.spec.ts`: under GJS, where there is a screen
+- `foo.gl.probe.spec.ts`: the same with GL, for a map in a window
 
-`node scripts/check-spec-registration.mjs` catches it, and CI gates on it.
+One spec by hand: `node scripts/test-one.mjs <path or name> [node] [--times 20]`.
+All of a package: `gjsify workspace @pixelrpg/engine test`, for the maker
+`gjsify workspace @pixelrpg/maker-gjs run test:logic`. They run as parts side by side and
+print the failed tests last (full logs in `dist/test-logs/`). `scripts/specs.mjs` spreads
+the specs over the parts, by the times in `scripts/test-times.json`.
 
 ### A scene mutation that is not a registered `Command` desyncs
 

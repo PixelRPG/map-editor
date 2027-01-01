@@ -8,7 +8,7 @@
 // makes "a fling down from Full stops at Half" a unit test instead of a
 // thing you can only find out by flinging.
 //
-// GTK-free on purpose — see the note at the top of `src/test.mts`.
+// GTK-free on purpose: its spec runs under Node, too.
 
 /** The three resting heights, shortest first. */
 export type SheetDetent = 'peek' | 'half' | 'full'

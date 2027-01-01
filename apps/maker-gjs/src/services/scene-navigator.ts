@@ -7,8 +7,8 @@ import { cardCorner, type LoadedProject } from './project-loader.ts'
  *
  * The two failure reports are callbacks rather than `showToast(_('…'))`
  * calls inside the navigator on purpose: a module that imports `gettext`
- * cannot be reached from `src/test.mts`, which builds ONE graph for both
- * the GJS and the node test target and only the former resolves it. The
+ * cannot be reached from a spec that runs under Node as well, which does
+ * not resolve it. The
  * msgids live in the window, which imports `gettext` anyway. See TODO.md.
  */
 export interface SceneNavigatorContext {

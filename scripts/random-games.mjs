@@ -31,56 +31,48 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs, stripVTControlCharacters } from 'node:util'
 import { claim } from './one-run.mjs'
+import { needsScreen, writeEntry } from './specs.mjs'
 import { RUN_LIMIT, runJobs, SIDE_BY_SIDE } from './test-parts.mjs'
 
 const SCRIPTS = dirname(fileURLToPath(import.meta.url))
 const MAKER = join(SCRIPTS, '../apps/maker-gjs')
 const LOGS = join(MAKER, 'dist/random-games')
 const OUT = 'dist/random-games-app'
+const ENTRY = `${OUT}/entry.mts`
 const SCREEN = process.env.PIXELRPG_DISPLAY ?? join(SCRIPTS, 'with-display.sh')
 /**
  * Where the games are, the start of the command that plays them, and how many go into
- * one process: more save starts, fewer lose less when one hangs. `part`: where in `PARTS` of the entry the spec is.
+ * one process: more save starts, fewer lose less when one hangs.
  * `limit`: where one process may take longer than `RUN_LIMIT`.
  */
 const KINDS = [
   {
     folder: MAKER,
     spec: 'src/services/two-at-random.gjs.spec.ts',
-    entry: 'src/test.display.mts',
-    part: 'atRandom',
     command: [SCREEN],
     piece: 8,
   },
   {
     folder: join(SCRIPTS, '../packages/engine'),
     spec: 'src/engine/harvest-at-random.spec.ts',
-    entry: 'src/test.mts',
-    part: 'atRandom',
     command: [],
     piece: 3,
   },
   {
     folder: join(SCRIPTS, '../packages/engine'),
     spec: 'src/engine/carry-at-random.spec.ts',
-    entry: 'src/test.mts',
-    part: 'carried',
     command: [],
     piece: 10,
   },
   {
     folder: join(SCRIPTS, '../packages/engine'),
     spec: 'src/engine/carry-over-a-line.spec.ts',
-    entry: 'src/test.mts',
-    part: 'carried',
     command: [],
     piece: 4,
   },
   {
     folder: join(SCRIPTS, '../packages/engine'),
     spec: 'src/engine/harvest-over-a-line.spec.ts',
-    entry: 'src/test.mts',
-    part: 'overALine',
     command: [],
     // Two or three whole engines, for minutes: just longer than the game itself may take.
     limit: { GJSIFY_RUN_TIMEOUT: String(11 * 60 * 1000) },
@@ -146,12 +138,12 @@ function* piecesOf({ cases, first, last, times }) {
 /** What became of each game of a piece. One that was not even named hung, or the process fell over before it. */
 async function play({ name, from, to, time }) {
   const log = join(LOGS, `${name}-${from}-${to}${time > 1 ? `-${time}` : ''}.log`)
-  const { folder, entry, part, command, limit } = CASES.get(name)
-  const test = ['gjsify', 'test', '--no-build', '--runtime', 'gjs', '--entry', entry, '--outdir', OUT]
+  const { folder, spec, command, limit } = CASES.get(name)
+  const test = ['gjsify', 'test', '--no-build', '--runtime', 'gjs', '--entry', ENTRY, '--outdir', OUT]
   const env = {
     ...RUN_LIMIT,
     ...limit,
-    PIXELRPG_TEST_PART: part,
+    PIXELRPG_TEST_PART: spec,
     PIXELRPG_AT_RANDOM: name,
     PIXELRPG_SEEDS: `${from}-${to}`,
   }
@@ -190,15 +182,18 @@ function report(games, cases, minutes) {
 
 const order = asked()
 const kinds = [...new Set(order.cases.map((name) => CASES.get(name)))]
-// Two kinds may be parts of one bundle.
-const bundles = [...new Map(kinds.map((kind) => [kind.folder, kind])).values()]
-claim(bundles.map(({ folder }) => join(folder, OUT)))
+// Kinds of the same package are parts of one bundle, each called by its spec.
+const folders = [...new Set(kinds.map(({ folder }) => folder))]
+claim(folders.map((folder) => join(folder, OUT)))
 rmSync(LOGS, { recursive: true, force: true })
 mkdirSync(LOGS, { recursive: true })
 
-for (const { folder, entry } of bundles) {
+for (const folder of folders) {
+  const specs = kinds.filter((kind) => kind.folder === folder).map(({ spec }) => spec)
+  const isOnScreen = specs.some(needsScreen)
+  writeEntry(folder, ENTRY, isOnScreen ? 'display' : 'gjs', new Map(specs.map((spec) => [spec, [spec]])))
   const log = join(LOGS, 'build.log')
-  const built = await run(folder, ['gjsify', 'build', entry, '--app', 'gjs', '--outfile', `${OUT}/test.gjs.mjs`], log)
+  const built = await run(folder, ['gjsify', 'build', ENTRY, '--app', 'gjs', '--outfile', `${OUT}/test.gjs.mjs`], log)
   if (built !== 0) {
     console.error(textOf(log).split('\n').slice(-40).join('\n'))
     process.exit(1)

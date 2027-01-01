@@ -1,4 +1,5 @@
 /** Reads what `@gjsify/unit` prints, for the runners that keep it in a file. Lines come without colours. */
+import { notRun, specsSaid } from './specs.mjs'
 import { shareOfLimit } from './test-parts.mjs'
 
 const TAIL_LINES = 60
@@ -79,6 +80,26 @@ export function outOfTime(lines) {
   return `ran out of time after ${Number(limit[1]) / 1000} s, ${passed + failed} tests done, ${failed} of them failed`
 }
 
+/**
+ * What is wrong with the specs of a run, each by its name: those with a red
+ * test, with the command that runs them alone, and after a run that says it is
+ * `green` those nobody heard of.
+ */
+export function specProblems(dir, specs, lines, green) {
+  const silent = green ? notRun(dir, specs, lines).map((path) => `✖ ${path} did not run, and nothing said why`) : []
+  const red = [...specsSaid(lines).values()].filter(({ failed }) => failed > 0)
+  return [...silent, ...red.map(({ kind, path }) => `  again: node scripts/test-one.mjs ${path} ${kind}`)]
+}
+
+/** In CI, every spec of these `results` with its time, for `keep-test-times.mjs`. */
+export function tellTimes(results) {
+  if (!process.env.CI) return
+  console.log('::group::Every spec and its time')
+  // One by one: under GJS and under Node a spec has the same name.
+  for (const { lines = [] } of results) for (const { line } of specsSaid(lines).values()) console.log(line)
+  console.log('::endgroup::')
+}
+
 /** The tests that left themselves out: their names, and how many the run counted. */
 export function ignoredTests(lines) {
   const names = lines.flatMap((line) => line.match(/^\s*- (.+) \(skipped(?:: .*)?\)$/)?.[1] ?? [])
@@ -104,9 +125,11 @@ export function annotate(title, late, said) {
 export function warnOfLimit(parts) {
   const near = parts.map(({ title, seconds }) => ({ title, ...shareOfLimit(seconds) })).filter((part) => part.isNear)
   if (near.length === 0) return
-  console.log('\n⚠ Near the time limit. Move suites to another part, or make a new one, before a slow runner ends it:')
+  console.log(
+    '\n⚠ Near the time limit. Take the times of this run with scripts/keep-test-times.mjs, or make a spec shorter:',
+  )
   for (const { title, said } of near) {
     console.log(`  ${title}: ${said}`)
-    annotation('warning', title, `took ${said}: move some of its suites to another part`)
+    annotation('warning', title, `took ${said}: take the times anew (scripts/keep-test-times.mjs)`)
   }
 }

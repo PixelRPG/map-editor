@@ -320,7 +320,7 @@ jobs:
             run: gjsify foreach check:barrels -v -t
 
       - name: Run the suites of the engine and the maker
-        # Under gjs and node, each in the parts it declares, all out of one
+        # Under gjs and node, each spread over parts, all out of one
         # queue with four places (`scripts/run-test-parts.mjs`): whoever has
         # bundled goes on with the parts while the next one is still bundled.
         # A red part has its name and first failure at the top of the run, its
@@ -351,7 +351,7 @@ jobs:
           - name: Verify no test writes into the app data of who runs it
             # `gjsify test` started by hand filled the "recently opened" list of a
             # real maker with our worktrees. `scripts/test-home.mjs` gives every
-            # run a throwaway home; this runs an entry of one spec per package,
+            # run a throwaway home; this runs one spec per package,
             # which knows nothing of that, and fails if it leaves a file behind.
             run: node scripts/check-test-home.mjs
 
@@ -363,24 +363,11 @@ jobs:
       - name: Verify every suite and every guard runs in here
         run: node scripts/check-ci.mjs
 
-      - name: Verify every spec is registered in its package test.mts
-        # `gjsify test` runs only the suites imported + passed to run() in
-        # each package's hand-maintained src/test.mts. A *.spec.ts that
-        # isn't registered there silently never runs (CI green, testing
-        # nothing) — this trap has bitten the repo twice. Fails if any
-        # spec file is missing from its package's test.mts.
-        run: node scripts/check-spec-registration.mjs
-
-      - name: Verify the node-test window shim is the first import
-        # `@pixelrpg/engine`'s node-test-globals defines `window` for
-        # excalibur's module-init polyfill, and only works as the FIRST import
-        # of a test entry — ESM runs every imported body before the importing
-        # one, so anywhere else it lands after the excalibur body and the node
-        # leg dies at load. The inline-shim version of this sat at the top of
-        # the engine's test.mts and could never fire; nothing caught it until
-        # gjsify 0.53 stopped defining `window` for `--app node`. Fails if an
-        # entry drops the import or moves it off first position.
-        run: node scripts/check-test-globals.mjs
+      - name: Verify no spec leaves tests out without a word
+        # Every *.spec.ts runs without being listed (`scripts/specs.mjs`), and a
+        # silent one turns the suites red. This says in a moment which spec has
+        # no default export, or drops tests where there is no display.
+        run: node scripts/check-specs.mjs
 
       - name: Verify every declared gjsify asset path exists
         # package.json#gjsify blocks (flatpak/ship/storybook) name source
@@ -652,7 +639,7 @@ jobs:
         run: gjsify workspace @pixelrpg/translations build
 
       - name: Run display tests (real widgets of gjs + maker)
-        # `test.display.mts` of both packages in the parts they declare, four at
+        # The specs of both packages that need a screen, spread over parts, four at
         # once, each on a headless labwc of its own (`scripts/with-display.sh`
         # says why labwc). A test
         # that leaves itself out turns this red: that is how 39 tests went
