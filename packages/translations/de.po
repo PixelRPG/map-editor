@@ -435,6 +435,13 @@ msgid_plural "%d placed"
 msgstr[0] "%d platziert"
 msgstr[1] "%d platziert"
 
+#. Translators: %d is two or more; one alone is said with the name of its picture.
+#, javascript-format
+msgid "%d proposal of the assistant"
+msgid_plural "%d proposals of the assistant"
+msgstr[0] "%d Vorschlag des Assistenten"
+msgstr[1] "%d Vorschläge des Assistenten"
+
 #, javascript-format
 msgid "%d right"
 msgstr "%d nach rechts"
@@ -1978,6 +1985,15 @@ msgstr "Geändert, was über der Spielfigur ist"
 #, javascript-format
 msgid "Changed “%s”"
 msgstr "„%s“ geändert"
+
+#. Translators: %s are sides of a figure that a proposal changes, "Front, Back".
+#, javascript-format
+msgid "Changes %s and the steps."
+msgstr "Ändert %s und die Schritte."
+
+#. Translators: what happens when one takes a proposal for a figure: it looks different from every side.
+msgid "Changes all sides and steps."
+msgstr "Ändert alle Seiten und Schritte."
 
 msgid "Changes it"
 msgstr "Ändert sie"
@@ -6763,6 +6779,7 @@ msgstr "Raster standardmäßig anzeigen"
 msgid "Show it again"
 msgstr "Wieder anzeigen"
 
+#. Translators: a button: it opens the picture that the assistant would draw otherwise.
 msgid "Show me"
 msgstr "Zeig mir"
 
@@ -7541,6 +7558,15 @@ msgstr "Die Antwort war"
 msgid "The arrow keys go from tile to tile, Enter uses the tool, Tab leads out of the map."
 msgstr "Mit den Pfeiltasten gehst du von Kachel zu Kachel, Enter benutzt das Werkzeug, mit Tab kommst du aus der Karte heraus."
 
+msgid "The assistant has a proposal for a picture."
+msgstr "Der Assistent hat einen Vorschlag für ein Bild."
+
+#. Translators: the assistant would draw a picture of the game otherwise; %s is what it shows, "Sign" or the name of a person.
+#, javascript-format
+msgid "The assistant has a proposal for “%s”."
+msgstr "Der Assistent hat einen Vorschlag für „%s“."
+
+#. In one place, or a phone has no room for both. Who said something knows whose proposal it is.
 msgid "The assistant proposes this"
 msgstr "Vorschlag des Assistenten"
 

@@ -86,7 +86,7 @@ export interface PicturePageStart {
   /** The colours to choose from, see `rampsOf`. */
   readonly ramps: readonly ColourRamp[]
   readonly around: GameAround
-  /** What the assistant proposes for the picture, of a page with one. */
+  /** What the assistant proposes for the pictures. */
   readonly proposal?: ProposalSource
 }
 
@@ -247,8 +247,11 @@ export class PicturePage extends Adw.Bin {
     this._addActions()
     this._listen()
     this._showColours()
-    if (proposal) this._proposal = this._besidePicture(proposal)
-    this._showPaper()
+    if (proposal) this._proposal = this._besidePicture(proposal, papers)
+    // Of a figure it may change only the back, and nobody would look for it there.
+    const at = this._proposal?.firstAt ?? 0
+    if (at > 0) this.goTo(at)
+    else this._showPaper()
   }
 
   /** The picture on the page. */
@@ -386,20 +389,25 @@ export class PicturePage extends Adw.Bin {
     ]
   }
 
-  private _besidePicture(source: ProposalSource): ProposalBeside {
+  private _besidePicture(source: ProposalSource, papers: readonly PaperStart[]): ProposalBeside {
     const page = this
     const card = this._proposal_card
     signalsOf(this).connect(card, 'notify::visible', () => this._canvas.setBeside(card.get_visible()))
     return new ProposalBeside(card, source, {
-      get picture() {
-        return page.picture
+      get pictures() {
+        return page._papers.map(({ strokes }) => strokes.picture)
       },
+      get at() {
+        return page._at
+      },
+      names: papers.map(({ name }) => name ?? ''),
       get part() {
         const { frame } = page._part
         return frame && clipped(frame, page.picture)
       },
       finish: () => this.finish(),
       put: (picture) => this._strokes.put(picture),
+      readAgain: () => this.readAgain(),
       stepDone: () => {
         this._afterStep(true)
         this._canvas.grab_focus()
@@ -475,6 +483,7 @@ export class PicturePage extends Adw.Bin {
     this._walk_button.setWalk(walk, this._in_game)
     this._hint.set_label(hint ?? '')
     this._hint.set_visible(!!hint && !(isInvitation && !strokes.isClear))
+    this._proposal?.pictureChanged()
     this._showPicture()
   }
 

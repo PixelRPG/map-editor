@@ -34,30 +34,55 @@ export default async () => {
     })
 
     await it('is taken in two parts, and an undo of each of them asks again', async () => {
-      const hand = new ProposalInHand(CHANGE)
+      const hand = new ProposalInHand([CHANGE])
       const some = withChange(BASE, leftToTake(CHANGE, BASE, { row: 0, column: 2, width: 2, height: 2 }))
-      hand.took(BASE, some)
-      expect([hand.state, hand.isOpen(some)]).toStrictEqual([ProposalState.Part, true])
-      hand.took(some, PROPOSED)
-      expect([hand.state, hand.isOpen(PROPOSED)]).toStrictEqual([ProposalState.Taken, false])
-      expect([hand.stepped(some), hand.state]).toStrictEqual([true, ProposalState.Part])
-      expect([hand.stepped(BASE), hand.state]).toStrictEqual([true, ProposalState.Open])
-      expect([hand.stepped(some), hand.stepped(PROPOSED), hand.state]).toStrictEqual([true, true, ProposalState.Taken])
+      hand.took([BASE], [some])
+      expect([hand.state, hand.isOpen(0, some)]).toStrictEqual([ProposalState.Part, true])
+      hand.took([some], [PROPOSED])
+      expect([hand.state, hand.isOpen(0, PROPOSED)]).toStrictEqual([ProposalState.Taken, false])
+      expect([hand.stepped(0, some), hand.state]).toStrictEqual([true, ProposalState.Part])
+      expect([hand.stepped(0, BASE), hand.state]).toStrictEqual([true, ProposalState.Open])
+      expect([hand.stepped(0, some), hand.stepped(0, PROPOSED), hand.state]).toStrictEqual([
+        true,
+        true,
+        ProposalState.Taken,
+      ])
     })
 
     await it('stays taken whatever is drawn on it then', async () => {
-      const hand = new ProposalInHand(CHANGE)
-      hand.took(BASE, PROPOSED)
+      const hand = new ProposalInHand([CHANGE])
+      hand.took([BASE], [PROPOSED])
       const over = picture('.br.', '..b.')
-      expect([hand.stepped(over), hand.isOpen(over), hand.state]).toStrictEqual([false, false, ProposalState.Taken])
+      expect([hand.stepped(0, over), hand.isOpen(0, over), hand.state]).toStrictEqual([
+        false,
+        false,
+        ProposalState.Taken,
+      ])
+    })
+
+    await it('belongs to several pictures, and is taken back in all of them from each one it changed', async () => {
+      const same = picture('b...', 'b...')
+      const hand = new ProposalInHand([CHANGE, CHANGE, { cells: [] }])
+      expect([0, 1, 2].map((at) => hand.isOpen(at, [BASE, BASE, same][at]))).toStrictEqual([true, true, false])
+      hand.took([BASE, BASE, same], [PROPOSED, BASE, same])
+      expect([hand.state, hand.isOpen(0, PROPOSED), hand.isOpen(1, BASE)]).toStrictEqual([
+        ProposalState.Part,
+        false,
+        true,
+      ])
+      hand.took([PROPOSED, BASE, same], [PROPOSED, PROPOSED, same])
+      expect(hand.state).toBe(ProposalState.Taken)
+      // It looks as before and after there, so it says nothing.
+      expect([hand.stepped(2, same), hand.state]).toStrictEqual([false, ProposalState.Taken])
+      expect([hand.stepped(1, BASE), hand.state]).toStrictEqual([true, ProposalState.Part])
     })
 
     await it('is asked again after a no', async () => {
-      const hand = new ProposalInHand(CHANGE)
+      const hand = new ProposalInHand([CHANGE])
       hand.turnDown()
-      expect(hand.isOpen(BASE)).toBe(false)
+      expect(hand.isOpen(0, BASE)).toBe(false)
       hand.askAgain()
-      expect([hand.state, hand.isOpen(BASE)]).toStrictEqual([ProposalState.Open, true])
+      expect([hand.state, hand.isOpen(0, BASE)]).toStrictEqual([ProposalState.Open, true])
     })
   })
 }

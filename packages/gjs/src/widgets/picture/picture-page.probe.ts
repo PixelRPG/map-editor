@@ -57,7 +57,7 @@ interface PageInternals {
   _mirror_button: Gtk.ToggleButton
   _walk_button: Gtk.Button
   _in_game: ViewInternals
-  _proposal_card: Gtk.Widget & { _picture_button: Gtk.ToggleButton; _take_button: Gtk.Button }
+  _proposal_card: Gtk.Widget & { _picture_button: Gtk.ToggleButton; _take_button: Gtk.Button; _scope: Gtk.Label }
   _picture_row: Gtk.Widget & Record<'_sides' | '_steps', Gtk.Widget & { _group: Adw.ToggleGroup }>
 }
 
@@ -88,12 +88,18 @@ export function inGame(size: number) {
 }
 
 /** What the assistant would change, and what it hears of that. `again` proposes something else. */
-export function proposalOf(change: PixelChange, why = 'A red roof') {
-  let there: PageProposal | null = { id: '1', why, change, answer: { state: ProposalState.Open } }
+export function proposalOf(
+  change: PixelChange | readonly PixelChange[],
+  why = 'A red roof',
+  takeAll?: ProposalSource['takeAll'],
+) {
+  const changes = 'cells' in change ? [change] : change
+  let there: PageProposal | null = { id: '1', why, changes, answer: { state: ProposalState.Open } }
   let changed = () => {}
   const said: ProposalAnswered[] = []
   const source: ProposalSource = {
     read: () => there,
+    takeAll,
     answer: (_id, answer) => void said.push(answer),
     follow(tell) {
       changed = tell
@@ -248,6 +254,8 @@ export function openPage(
       pressable(inside._proposal_card)
         .find((one) => wordsOf(one) === words)
         ?.emit('clicked'),
+    /** What else the proposal says it changes. */
+    scope: () => (inside._proposal_card._scope.get_mapped() ? inside._proposal_card._scope.get_label() : null),
     compare: (isShown: boolean) => inside._proposal_card._picture_button.set_active(isShown),
     /** The colour of this pixel on the paper, whosever picture lies there. */
     onPaper: (row: number, column: number) => colourAt(canvas._picture, column, row),

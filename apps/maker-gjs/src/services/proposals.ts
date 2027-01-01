@@ -2,10 +2,12 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import {
   type Area,
+  leftToTake,
   type packedChange,
   type Picture,
   type PixelChange,
   ProposalState,
+  type Size,
   unpackedChange,
 } from '@pixelrpg/drawing'
 
@@ -15,19 +17,25 @@ import { type PicturePlace, type PiecePlace, tilesOf } from './picture-edits.ts'
 
 type Packed = ReturnType<typeof packedChange>
 
-/** What the assistant would make of a picture of the game, as its file has it. */
-export interface Proposal {
-  /** The picture as an answer names it, "garden#188". */
-  readonly called: string
+/** One picture of the game, and what the assistant would make of it. */
+export interface ProposedPicture {
   readonly place: PicturePlace | PiecePlace
-  /** One line for the person. */
-  readonly why: string
-  readonly width: number
-  readonly height: number
   /** The pixels that are to be others than they were. */
   readonly change: Packed
   /** All of it, to tell whether it was taken as it is. */
   readonly whole: Packed
+}
+
+/** What the assistant proposes for a picture or for a whole figure, as its file has it. */
+export interface Proposal extends ProposedPicture {
+  /** The picture as an answer names it, "garden#188", or the figure, "people-child". */
+  readonly called: string
+  /** The other pictures of a figure, all of its sheet; not there for a thing. */
+  readonly more?: readonly ProposedPicture[]
+  /** One line for the person. */
+  readonly why: string
+  readonly width: number
+  readonly height: number
   /** When it was made: a name may come again after somebody took a proposal back. */
   readonly at: number
 }
@@ -37,6 +45,8 @@ export interface Wish {
   readonly words: string
   /** The part they had marked. */
   readonly part: Area | null
+  /** Which picture of a figure they had before them. */
+  readonly spriteId?: number
 }
 
 export interface ProposalAnswer {
@@ -51,7 +61,7 @@ export const proposalFolder = (kept: string): string => GLib.build_filenamev([ke
 export const answerFile = (folder: string, name: string): string =>
   GLib.build_filenamev([folder, `${name}.answer.json`])
 
-export function changeOf(packed: Packed, { width, height }: Pick<Picture, 'width' | 'height'>): PixelChange | null {
+export function changeOf(packed: Packed, { width, height }: Size): PixelChange | null {
   return unpackedChange(packed, { left: 0, top: 0, width, height })
 }
 
@@ -65,19 +75,38 @@ export function isSamePlace(one: PicturePlace | PiecePlace, other: PicturePlace 
   )
 }
 
+export const picturesOf = (proposal: Proposal): readonly ProposedPicture[] => [proposal, ...(proposal.more ?? [])]
+
+/** Whether both are for the same picture, or for the same figure. */
+export function isForSame(one: Proposal, other: Proposal): boolean {
+  if (one.more && other.more) return one.place.spriteSetId === other.place.spriteSetId
+  return !one.more && !other.more && isSamePlace(one.place, other.place)
+}
+
 export function readAnswer(folder: string, name: string): ProposalAnswer {
   const read = readJson<ProposalAnswer>(answerFile(folder, name))
   return read && Object.values(ProposalState).includes(read.state) ? read : { state: ProposalState.Open }
 }
 
-/** A proposal for the picture somebody draws on. */
+/** A proposal for the picture or the figure somebody draws on. */
 export interface ProposalThere {
   readonly name: string
   readonly at: number
   readonly why: string
-  readonly change: PixelChange
+  /** By the number of the picture, of one over several tiles by that of the first. */
+  readonly changes: ReadonlyMap<number, PixelChange>
   readonly answer: ProposalAnswer
 }
+
+/** A proposal nobody has said anything to. */
+export interface WaitingProposal {
+  readonly at: number
+  readonly place: PicturePlace | PiecePlace
+  readonly isForFigure: boolean
+}
+
+/** Which ones the person knows of, by when they were made. Written by the app alone, as the answers are. */
+const TOLD = 'told.json'
 
 /** The proposals for one game, for whoever is asked. */
 export class Proposals {
@@ -87,17 +116,43 @@ export class Proposals {
   ) {}
 
   /** The one for this picture, as large as it is now; `null` without one. */
-  for(place: PicturePlace | PiecePlace, { width, height }: Pick<Picture, 'width' | 'height'>): ProposalThere | null {
+  for(place: PicturePlace | PiecePlace, size: Size): ProposalThere | null {
+    return this.latest(size, (proposal) => !proposal.more && isSamePlace(proposal.place, place))
+  }
+
+  /** The one for the figure on this sheet, whose pictures are so large now. */
+  forFigure(spriteSetId: string, size: Size): ProposalThere | null {
+    return this.latest(size, (proposal) => !!proposal.more && proposal.place.spriteSetId === spriteSetId)
+  }
+
+  /** Those nobody has answered, the latest first. `read` gives a picture as it is now: one that looks like that already is no proposal any more. */
+  waiting(read: (place: PicturePlace | PiecePlace) => Picture | null): WaitingProposal[] {
+    return this.all().flatMap(({ proposal, answer }) => {
+      if (answer.state !== ProposalState.Open || answer.wish) return []
+      const isLeft = picturesOf(proposal).some(({ place, change: packed }) => {
+        const [now, change] = [read(place), changeOf(packed, proposal)]
+        const fits = now?.width === proposal.width && now.height === proposal.height
+        return fits && !!change && leftToTake(change, now).cells.length > 0
+      })
+      return isLeft ? [{ at: proposal.at, place: proposal.place, isForFigure: !!proposal.more }] : []
+    })
+  }
+
+  /** When those were made that the person has seen or was told of. */
+  get told(): readonly number[] {
     const folder = this.find()
-    if (!folder) return null
-    for (const name of this.names(folder)) {
-      const proposal = readJson<Proposal>(GLib.build_filenamev([folder, `${name}.json`]))
-      if (!proposal?.place || !isSamePlace(proposal.place, place)) continue
-      const change = proposal.width === width && proposal.height === height ? changeOf(proposal.change, proposal) : null
-      if (!change) continue
-      return { name, at: proposal.at, why: String(proposal.why), change, answer: readAnswer(folder, name) }
-    }
-    return null
+    const told = folder && readJson<{ told?: unknown }>(GLib.build_filenamev([folder, TOLD]))?.told
+    return Array.isArray(told) ? told : []
+  }
+
+  /** The person has seen those that were made then, or was told of them. */
+  tell(...made: readonly number[]): void {
+    const [folder, told] = [this.find(), this.told]
+    if (!folder || made.every((at) => told.includes(at))) return
+    // Nobody asks for those that are gone.
+    const there = this.all().map(({ proposal }) => proposal.at)
+    const all = there.filter((at) => told.includes(at) || made.includes(at))
+    writeJsonFile(GLib.build_filenamev([folder, TOLD]), { told: all })
   }
 
   answer(name: string, answer: ProposalAnswer): void {
@@ -110,21 +165,52 @@ export class Proposals {
 
   /** Tells whenever a proposal came or went, until the answer is called. */
   follow(changed: () => void): () => void {
-    const kept = this.kept.claim(this.projectPath)
-    if (!kept) return () => {}
-    try {
-      // The folder need not be there yet.
-      const flags = Gio.FileMonitorFlags.WATCH_MOVES
-      const monitor = Gio.File.new_for_path(proposalFolder(kept)).monitor_directory(flags, null)
-      const id = monitor.connect('changed', () => changed())
-      return () => {
-        monitor.disconnect(id)
-        monitor.cancel()
-      }
-    } catch (error) {
-      console.warn('[Proposals] What comes later is seen when the page is opened again:', error)
-      return () => {}
+    let stop = () => {}
+    const begin = () => {
+      stop()
+      const kept = this.kept.claim(this.projectPath)
+      stop = kept ? this.watch(kept, begin, changed) : () => {}
     }
+    begin()
+    return () => stop()
+  }
+
+  /** The first one makes the folder, and GLib looks only every few seconds for one that is not there yet. */
+  private watch(kept: string, begin: () => void, changed: () => void): () => void {
+    const folder = proposalFolder(kept)
+    const inside = fileExists(folder) ? monitored(folder, changed) : () => {}
+    const beside = monitored(kept, (path) => {
+      // As long as nothing is kept of a game its place is cleared away now and then, see `KeptGames.tidy`.
+      if (path === kept ? fileExists(kept) : path !== folder) return
+      begin()
+      changed()
+    })
+    return () => {
+      beside()
+      inside()
+    }
+  }
+
+  private latest({ width, height }: Size, isMeant: (proposal: Proposal) => boolean): ProposalThere | null {
+    for (const { name, proposal, answer } of this.all()) {
+      if (proposal.width !== width || proposal.height !== height || !isMeant(proposal)) continue
+      const changes = new Map<number, PixelChange>()
+      for (const { place, change: packed } of picturesOf(proposal)) {
+        const change = changeOf(packed, proposal)
+        if (change) changes.set(tilesOf(place)[0], change)
+      }
+      if (changes.size > 0) return { name, at: proposal.at, why: String(proposal.why), changes, answer }
+    }
+    return null
+  }
+
+  private all(): { name: string; proposal: Proposal; answer: ProposalAnswer }[] {
+    const folder = this.find()
+    if (!folder) return []
+    return this.names(folder).flatMap((name) => {
+      const proposal = readJson<Proposal>(GLib.build_filenamev([folder, `${name}.json`]))
+      return proposal?.place ? [{ name, proposal, answer: readAnswer(folder, name) }] : []
+    })
   }
 
   /** The latest first. */
@@ -136,6 +222,21 @@ export class Proposals {
   private find(): string | null {
     const kept = this.kept.find(this.projectPath)
     return kept && proposalFolder(kept)
+  }
+}
+
+/** Tells of each file that comes, goes or changes in `folder`, until the answer is called. */
+function monitored(folder: string, changed: (path: string | null) => void): () => void {
+  try {
+    const monitor = Gio.File.new_for_path(folder).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null)
+    const id = monitor.connect('changed', (_monitor, file) => changed(file.get_path()))
+    return () => {
+      monitor.disconnect(id)
+      monitor.cancel()
+    }
+  } catch (error) {
+    console.warn('[Proposals] What comes later is seen when the game is opened again:', error)
+    return () => {}
   }
 }
 

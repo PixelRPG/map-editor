@@ -215,7 +215,7 @@ Undo of a new picture lives as long as the page. What the picker does afterwards
 
 ## What the assistant proposes
 
-An assistant may propose other pixels for a picture of a thing or a tile
+An assistant may propose other pixels for a picture of a thing or a tile, or for a whole figure
 ([its tools](assistant-tools.md#a-proposal-for-a-picture-there-is)). They stand on a card on the same page (`proposal-card.ts`,
 `proposal-beside.ts`): beside the picture in a wide window, above it on a phone. It comes while the page is open, too.
 
@@ -230,6 +230,24 @@ An assistant may propose other pixels for a picture of a thing or a tile
   at once, by one line with "Show again". An answer is over when the page is closed.
 - **The paper may get smaller beside the card** (`PixelCanvas.setBeside`), only where very large letters leave no room.
 - `ProposalInHand` in `packages/drawing` knows what was taken; it looks at the picture, so Undo needs to know nothing of it.
+
+**For a figure** the card shows the side or the step that is on the page, and is not there beside one the proposal leaves
+as it is. The page opens on the first one it changes. One sees one side and changes all, so the card says so before:
+"Changes all sides and steps.", or which sides. "Take" is one edit over all pictures of the sheet
+(`PictureEdits.changeAll`), and one Undo on any of them takes all of it back. A marked part is taken as a stroke: it goes
+along from a side into its steps, and the other sides can still be taken. Whoever asks for "only here" draws on a copy,
+and the proposal is for the figure as the game has it: it stays with that one.
+
+### How one hears of it
+
+`services/proposal-line.ts` says it in one line at the bottom of the window, "The assistant has a proposal for “Child”.",
+and "Show me" opens the page with the picture, without the question where it is to change.
+
+- **Once for each proposal**, also over a restart (`told.json` beside them): a line that comes again and again is one
+  nobody reads. It stays 10 seconds. After that the proposal is on the page of its picture as before.
+- **Never over a game or a dialog.** It waits until the game stops or the dialog is closed. Who has the page of that
+  picture open sees the card, so nothing is said.
+- **Several are one line** that says how many, and it leads to the newest.
 
 ## At every size
 
@@ -344,7 +362,7 @@ small that each of its pixels is a decision.
 | Friends at one picture: their cursor and their strokes as they grow | planned |
 | The assistant proposes beside the picture of a thing or a tile, and nothing changes without a yes | **landed** |
 | Asking the assistant for something different, with a mark and a few words | **landed** |
-| The same for a figure with its sides and steps; a line that says there is a proposal | planned |
+| The same for a figure with its sides and steps; a line that says there is a proposal | **landed** |
 | Earlier versions | planned |
 
 ## Related

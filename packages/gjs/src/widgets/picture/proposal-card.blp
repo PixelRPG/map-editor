@@ -32,7 +32,7 @@ template $PixelRpgProposalCard : Adw.Bin {
         hexpand: true;
 
         Gtk.Box {
-          Gtk.Label {
+          Gtk.Label heading {
             label: _("The assistant proposes this");
             wrap: true;
             xalign: 0;
@@ -64,9 +64,8 @@ template $PixelRpgProposalCard : Adw.Bin {
           hexpand: true;
         }
 
-        // Below what one said would be different: who hears it when.
-        Gtk.Label heard {
-          label: _("The assistant reads it next time.");
+        // Before somebody takes it: of a figure one sees only one side.
+        Gtk.Label scope {
           wrap: true;
           xalign: 0;
           // As wide as the card is, however long the words are.

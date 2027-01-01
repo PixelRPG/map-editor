@@ -84,6 +84,7 @@ import newThingsSuite from './services/new-things.gjs.spec.js'
 import thingReportsSuite from './services/thing-reports.gjs.spec.js'
 import plainReportsSuite from './services/plain-reports.gjs.spec.js'
 import placesOfPeopleSuite from './services/places-of-people.gjs.spec.js'
+import proposalLineSuite from './services/proposal-line.gjs.spec.js'
 import storeNoticesSuite from './services/store-notices.gjs.spec.js'
 import twoAtRandomSuite from './services/two-at-random.gjs.spec.js'
 import applicationWindowProbeSuite from './widgets/application-window.probe.spec.js'
@@ -270,6 +271,7 @@ const PARTS = {
     drawingToolsSuite,
     keepInsteadSuite,
     proposeSuite,
+    proposalLineSuite,
     morePicturesSuite,
     gameOnDiskSuite,
     gameHoldsSuite,

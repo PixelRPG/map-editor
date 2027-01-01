@@ -20,6 +20,8 @@ export interface CardWords {
   readonly isPart: boolean
   /** Whether there is something to take: the marked part may be one the proposal leaves as it is. */
   readonly canTake: boolean
+  /** What else changes when it is taken, `null` for nothing. */
+  readonly scope: string | null
 }
 
 export interface ProposalCardSignals extends Adw.Bin.SignalSignatures {
@@ -35,8 +37,9 @@ export interface ProposalCardSignals extends Adw.Bin.SignalSignatures {
 export class ProposalCard extends Adw.Bin {
   declare _question: Gtk.Box
   declare _picture_button: Gtk.ToggleButton
+  declare _heading: Gtk.Label
   declare _why: Gtk.Label
-  declare _heard: Gtk.Label
+  declare _scope: Gtk.Label
   declare _take_button: Gtk.Button
   declare _different_button: Gtk.Button
   declare _no_button: Gtk.Button
@@ -52,7 +55,8 @@ export class ProposalCard extends Adw.Bin {
         GTypeName: 'PixelRpgProposalCard',
         Template,
         InternalChildren: [
-          ...['question', 'picture_button', 'why', 'heard', 'take_button', 'different_button', 'no_button'],
+          ...['question', 'picture_button', 'heading', 'why', 'scope'],
+          ...['take_button', 'different_button', 'no_button'],
           ...['no_line', 'again_button'],
         ],
         Properties: {
@@ -109,15 +113,18 @@ export class ProposalCard extends Adw.Bin {
     this._small.setLayers(picture, null, null)
   }
 
-  setWords({ why, wish, isPart, canTake }: CardWords): void {
+  setWords({ why, wish, isPart, canTake, scope }: CardWords): void {
     // Translators: %s is what the person wrote for the assistant, "The roof in blue".
     const said = _('You said: “%s”')
     // In the place of the reason, or a phone has no room for the picture.
     this._why.set_label(wish === null ? why : said.replace('%s', () => wish))
-    // Who hears it stands below, and both have to fit.
-    this._why.set_lines(wish === null ? 3 : 2)
+    // Another line stands below, and both have to fit.
+    this._why.set_lines(wish === null && scope === null ? 3 : 2)
     this._why.set_tooltip_text(this._why.get_label())
-    this._heard.set_visible(wish !== null)
+    // In one place, or a phone has no room for both. Who said something knows whose proposal it is.
+    this._heading.set_label(wish === null ? _('The assistant proposes this') : _('The assistant reads it next time.'))
+    this._scope.set_label(scope ?? '')
+    this._scope.set_visible(scope !== null)
     // Translators: a button: the marked part of a proposed picture is taken, the rest is not.
     const part = _('Take this part')
     this._take_button.set_label(isPart ? part : pgettext('proposal', 'Take'))

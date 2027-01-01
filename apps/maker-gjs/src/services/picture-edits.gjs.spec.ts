@@ -366,6 +366,34 @@ export default async () => {
         }
       })
 
+      await it('changes several pictures as one step, here and at a friend', async () => {
+        const table = await child(1)
+        const { pictures: edits } = table.host.store
+        const before = pictures(table.host)
+        const nothing = { cells: [] }
+        const change = new Map([
+          [STEP, strokeOf(RED)],
+          [STAND, strokeOf(BLUE)],
+          [OTHER_STEP, nothing],
+        ])
+        expect(edits.changeAll(LAND, change) !== null).toBe(true)
+        expect(edits.changeAll(LAND, new Map([[STAND, nothing]]))).toBe(null)
+        expect(edits.changeAll(LAND, new Map([[999, strokeOf(RED)]]))).toBe(null)
+        await table.quiet()
+        for (const person of table.people) {
+          const seen = BAND.map((x) => [STAND, STEP].map((id) => colour(person, x, ROW, at(id))))
+          expect(seen).toStrictEqual(BAND.map(() => [BLUE, RED]))
+        }
+        expect([edits.canUndo(at(OTHER_STEP)), edits.undo(at(STEP)), edits.canUndo(at(STAND))]).toStrictEqual([
+          false,
+          true,
+          false,
+        ])
+        await table.quiet()
+        expect(table.people.map(pictures)).toStrictEqual([before, before])
+        await table.rig.close()
+      })
+
       await it('does not draw over what somebody drew on a step by hand, a friend or oneself', async () => {
         const table = await child(1)
         const figure = figureOf(table.host)

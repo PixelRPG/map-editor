@@ -1,15 +1,8 @@
 import type Gtk from '@girs/gtk-4.0'
-import type { PictureInGame, Size } from '@pixelrpg/drawing'
+import type { PictureInGame } from '@pixelrpg/drawing'
 import type { SpriteSetData } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
-import {
-  askWhere,
-  type CellsAround,
-  type ComponentRefOptions,
-  presentPictureDialog,
-  type ProposalSource,
-  Where,
-} from '@pixelrpg/gjs'
+import { askWhere, type CellsAround, type ComponentRefOptions, presentPictureDialog, Where } from '@pixelrpg/gjs'
 
 import { copyPicture } from './copy-picture.ts'
 import { drawingAround } from './drawing-around.ts'
@@ -17,7 +10,7 @@ import { LARGEST_DRAWING } from './drawing-sizes.ts'
 import { type PicturePlace, type PiecePlace, tilesOf } from './picture-edits.ts'
 import { useWords, whyAsked } from './picture-use-words.ts'
 import type { ProjectStore } from './project-store.ts'
-import { Proposals } from './proposals.ts'
+import { proposedForPicture } from './proposals-on-page.ts'
 import { sheetNow } from './sheet-now.ts'
 import { pictureUse } from './sheet-users.ts'
 
@@ -124,30 +117,13 @@ export async function drawOn(
     papers: [{ start, inGame: inGame(store, place) }],
     ramps,
     around: { ...around, cells, isPiece: 'columns' in place },
-    proposal: proposedFor(resource.path, place, start),
+    proposal: proposedForPicture(resource.path, place, start),
     follow: following(store, place.spriteSetId),
     async onDone() {
       onClosed()
       return true
     },
   })
-}
-
-/** What the assistant proposes for this picture, for the page it is drawn on. */
-function proposedFor(projectPath: string, place: PicturePlace | PiecePlace, size: Size): ProposalSource {
-  const proposals = new Proposals(projectPath)
-  const names = new Map<string, string>()
-  return {
-    read() {
-      const there = proposals.for(place, size)
-      if (!there) return null
-      const id = `${there.name} ${there.at}`
-      names.set(id, there.name)
-      return { ...there, id }
-    },
-    answer: (id, answer) => proposals.answer(names.get(id) ?? '', answer),
-    follow: (changed) => proposals.follow(changed),
-  }
 }
 
 /** Tells of whatever is drawn on a sheet, by whom ever. */
