@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { CollisionPreset, collisionPresetOf, type SpriteDataSet } from '@pixelrpg/engine'
+import { CollisionPreset, collisionPresetOf, type SpriteDataSet, spriteCollisionRef } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 import { SignalScope } from '../../utils/signal-scope.ts'
 
@@ -331,10 +331,18 @@ export class TileInspector extends Adw.Bin {
     this._preview_frame.set_visible(ofOneTile && !this._isPhone)
     this._showDrawButton()
     for (const part of [this._collision_group, this._properties_group]) part.set_visible(ofOneTile)
-    // Beside one tile the question says enough, and the walls are to stay in sight.
-    this._words_group.set_description(
-      ofOneTile ? null : _('With a word you find it again when you paint. You can write more than one, with commas.'),
-    )
+  }
+
+  /** What the words are for. Beside one tile the question says enough, and the walls are to stay in sight. */
+  private _wordsHint(sprites: readonly SpriteDataSet[]): string | null {
+    // Translators: "Table" and "Stall" are words somebody writes for a tile; use the first words of "Table tables desk furniture" and "Stall market shop".
+    const counter = _('One can talk over a "Table" or a "Stall" to whoever stands behind it.')
+    if (!this._isOfOneTile) {
+      const search = _('With a word you find it again when you paint. You can write more than one, with commas.')
+      return `${search} ${counter}`
+    }
+    const isCounter = sprites.map((sprite) => spriteCollisionRef(sprite)).some((ref) => ref.solid && ref.isCounter)
+    return isCounter ? counter : null
   }
 
   private _showWords(sprites: readonly SpriteDataSet[], isCollecting = false): void {
@@ -344,6 +352,7 @@ export class TileInspector extends Adw.Bin {
     // One more tile was forgotten: the word already typed is for it as well.
     const isKept = isCollecting && this._isCollecting && this._words.isTouched
     this._named = named
+    this._words_group.set_description(this._wordsHint(sprites))
     this._isCollecting = isCollecting
     if (this._isStoring) this._words.show(words)
     else if (!isKept) {

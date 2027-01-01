@@ -304,6 +304,8 @@ import harvestForTwoSuite from './engine/harvest-for-two-in-a-run.spec.js'
 import ledPastOthersInARunSuite from './engine/led-past-others-in-a-run.spec.js'
 import beginningTogetherInARunSuite from './engine/beginning-together-in-a-run.spec.js'
 import playAlongInARunSuite from './engine/play-along-in-a-run.spec.js'
+import overACounterInARunSuite from './engine/over-a-counter-in-a-run.spec.js'
+import counterSuite from './services/counter.spec.js'
 import otherDevicesInARunSuite from './engine/other-devices-in-a-run.spec.js'
 import heartsOfEachSuite from './engine/hearts-of-each-in-a-run.spec.js'
 import hintsInARunSuite from './engine/hints-in-a-run.spec.js'
@@ -1010,6 +1012,7 @@ const PARTS = {
     againInARunSuite,
     clearWaySuite,
     walkWaySuite,
+    counterSuite,
     roundCornerSuite,
     friendFightInARunSuite,
     personUsagesSuite,
@@ -1119,6 +1122,7 @@ const PARTS = {
     twoHereAfterACrashSuite,
     playAlongInARunSuite,
     otherDevicesInARunSuite,
+    overACounterInARunSuite,
     heartsOfEachSuite,
     sittingOutSuite,
     whoseTurnInARunSuite,

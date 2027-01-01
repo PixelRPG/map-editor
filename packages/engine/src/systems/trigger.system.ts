@@ -176,7 +176,7 @@ export class TriggerSystem extends System {
       this.events.on(EngineEvent.PLAYER_ACTION_PRESSED, (hero) => {
         if (isLeaving(scene, hero.playerId)) return
         const carries = heroOf(scene, hero.playerId)?.has(CarriesComponent)
-        for (const entity of actionTargets(this.triggerQuery?.entities ?? [], hero, carries)) {
+        for (const entity of actionTargets(this.triggerQuery?.entities ?? [], hero, this.mapResource, carries)) {
           const trigger = entity.get(TriggerComponent)
           // The controls are taken from everybody, but not before the next frame.
           if (!trigger || (this.isHeldUp() && canWait(entity))) continue

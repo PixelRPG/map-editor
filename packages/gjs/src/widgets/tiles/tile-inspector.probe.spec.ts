@@ -71,6 +71,13 @@ export default async () => {
       expect(report.bridgesSaid).toStrictEqual([true, false])
     })
 
+    await it('says what a table does where it is in the way, and to whoever gives words to many tiles', async () => {
+      const counter = 'One can talk over a "Table" or a "Stall" to whoever stands behind it.'
+      const [table, rug, other, collected] = report.wordsHints
+      expect([table, rug || null, other || null]).toStrictEqual([counter, null, null])
+      expect(collected?.endsWith(` ${counter}`)).toBe(true)
+    })
+
     await it('marks a preset shape and leaves a custom one unmarked', async () => {
       expect(report.presetActiveName).toBe(probe.EXPECTED_PRESET)
       // Three widgets, one answer: the half must not stay lit next to a

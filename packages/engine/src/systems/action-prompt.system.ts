@@ -114,7 +114,7 @@ export class ActionPromptSystem extends System {
     /** The project's maps: a door to any other has nothing to enter. */
     private readonly mapIds?: readonly string[],
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
-    /** Without it nobody is told of the other button. */
+    /** Without it nobody is told of the other button, or of somebody behind a counter. */
     private readonly mapResource?: MapResource,
   ) {
     super()
@@ -210,7 +210,7 @@ export class ActionPromptSystem extends System {
   }
 
   private isBeforeWords(hero: Actor): boolean {
-    return this.scene !== null && readAhead(this.scene, hero) !== null
+    return this.scene !== null && readAhead(this.scene, this.mapResource, hero) !== null
   }
 
   /** An enemy who comes near or goes changes no tile, so it is asked in every frame, but only before such a thing. */
@@ -275,7 +275,7 @@ export class ActionPromptSystem extends System {
     const ahead = adjacentTile(tileX, tileY, facing)
     const carries = hero.get(CarriesComponent)
     const stance = { tileX, tileY, facing }
-    for (const thing of actionTargets(this.things?.entities ?? [], stance, carries !== undefined)) {
+    for (const thing of actionTargets(this.things?.entities ?? [], stance, this.mapResource, carries !== undefined)) {
       if (followsHero(thing) && !triggerAt(thing, ahead.tileX, ahead.tileY, 'action-button')) continue
       const word = this.phrase(actionWord(thing, this.languages, this.locale, this.mapIds), player)
       if (word) return { word, thing }
@@ -289,7 +289,7 @@ export class ActionPromptSystem extends System {
   private wordOfOther(player: HintedPlayer): Said | null {
     const { hero } = player
     if (!this.scene || !this.readers.includes(hero) || this.forABlow.includes(hero)) return null
-    const thing = readAhead(this.scene, hero)
+    const thing = readAhead(this.scene, this.mapResource, hero)
     const word = thing && this.phrase(ACTION_WORDS.lift, player, 'attack')
     if (!thing || !word) return null
     // The sword is on the button then, also on a screen one touches. Whoever has none has never seen it.

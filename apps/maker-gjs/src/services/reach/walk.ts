@@ -1,5 +1,7 @@
 import {
   type ActionData,
+  canAnswerOverCounter,
+  type CounterGround,
   type BlockAction,
   type ComponentData,
   type Condition,
@@ -12,6 +14,8 @@ import {
   findArrivals,
   type MapData,
   NEAR_TILES,
+  placesOverCounter,
+  type TileCoord,
   type HasGoldCondition,
   type PlayersCondition,
   waysInto,
@@ -280,7 +284,7 @@ class Walker {
   /** Does everything the hero can do with `thing`, if they get to it. */
   visit(thing: ReachThing): void {
     const parts = [...thing.base, ...thing.states.flatMap((state) => state.components)]
-    if (!this._isNear(thing, Math.max(1, nearTiles(parts)))) return
+    if (!this._isNear(thing, Math.max(1, nearTiles(parts))) && !this._isOverCounter(thing, parts)) return
     const { base, states, presence, place } = thing
     const teller = { thing, place }
     if (presence && !this._can(presence, teller, { kind: 'presence' })) return
@@ -289,7 +293,8 @@ class Walker {
     const components = [...base, ...active.flatMap((state) => state.components)]
     const modes = components.flatMap(({ type, on }) => (type === 'trigger' ? [on] : []))
     if (modes.length > 0 && modes.every((mode) => mode === 'none')) return
-    if (!this._isNear(thing, isSteppedOn(components, modes) ? 0 : nearTiles(components) || 1)) return
+    const within = isSteppedOn(components, modes) ? 0 : nearTiles(components) || 1
+    if (!this._isNear(thing, within) && !this._isOverCounter(thing, components)) return
     this._add(this._met, thing)
     this._add(this._talkedTo, place.owner.id)
     for (const component of components) this._use(component, thing)
@@ -355,6 +360,19 @@ class Walker {
       for (let x = tileX - within; x <= tileX + within; x++) if (isReached(x, y)) return true
     }
     return false
+  }
+
+  /** Whether the hero gets to a place from where they talk to it over a counter. */
+  private _isOverCounter({ place, tileX, tileY }: ReachThing, components: readonly ComponentData[]): boolean {
+    const map = this._world.maps.get(place.mapId ?? '')
+    const reached = this._maps.get(place.mapId ?? '')
+    if (!map || !reached || !canAnswerOverCounter(components)) return false
+    const groundAt = (at: TileCoord): CounterGround => {
+      const cell = cellOf(map.data, at.tileX, at.tileY)
+      if (cell < 0) return 'wall'
+      return map.counters[cell] ? 'counter' : map.walls[cell] ? 'wall' : 'free'
+    }
+    return placesOverCounter({ tileX, tileY }, groundAt).some((at) => reached[cellOf(map.data, at.tileX, at.tileY)])
   }
 
   /** Whether it is still in the way. */

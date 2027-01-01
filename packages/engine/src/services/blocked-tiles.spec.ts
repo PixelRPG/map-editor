@@ -2,11 +2,12 @@ import { describe, expect, it } from '@gjsify/unit'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import type { MapData } from '../types/data/index.ts'
-import { blockedTiles } from './blocked-tiles.ts'
+import { blockedTiles, collisionsAt } from './blocked-tiles.ts'
 
 const FREE = 1
 const WALL = 2
 const TRUNK = 3
+const TABLE = 4
 
 /** A map of two layers on two planes that no scene has shown. */
 function closedMap(
@@ -21,6 +22,7 @@ function closedMap(
         { id: FREE, solid: false },
         { id: WALL, solid: true },
         { id: TRUNK, solid: true, colliders: [shape] },
+        { id: TABLE, solid: true, tags: ['wood', 'table'] },
       ],
     },
     sprites: {},
@@ -42,7 +44,7 @@ function closedMap(
     spriteSets: [],
     layers: [
       { id: 'ground', name: 'Ground', type: 'tile', visible: true, plane: 'ground', sprites: at([FREE]) },
-      { id: 'over', name: 'Over', type: 'tile', visible: true, plane: 'overlay', sprites: at([WALL, TRUNK]) },
+      { id: 'over', name: 'Over', type: 'tile', visible: true, plane: 'overlay', sprites: at([WALL, TRUNK, TABLE]) },
     ],
   } as unknown as MapData
   return map
@@ -60,6 +62,20 @@ export default async () => {
       [4, 1, WALL, false],
       [7, 7, WALL],
     ] as const
+
+    await it('is a counter where a tile with that word blocks the way', async () => {
+      const map = closedMap([
+        [1, 1, TABLE],
+        [2, 1, TABLE, false],
+        [3, 1, WALL],
+      ])
+      expect([...collisionsAt(map, tiles)].map(([key, { isCounter }]) => [key, !!isCounter])).toStrictEqual([
+        ['1,1', true],
+        ['2,1', false],
+        ['3,1', false],
+        ['4,1', false],
+      ])
+    })
 
     await it('is read off a map nobody has opened, and says how much of the tile', async () => {
       expect([...blockedTiles(closedMap(painted), tiles)]).toStrictEqual([

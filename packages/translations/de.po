@@ -5976,6 +5976,10 @@ msgstr "Noch einmal"
 msgid "Once more: a copy of the part"
 msgstr "Noch einmal: eine Kopie des Teils"
 
+#. Translators: "Table" and "Stall" are words somebody writes for a tile; use the first words of "Table tables desk furniture" and "Stall market shop".
+msgid "One can talk over a \"Table\" or a \"Stall\" to whoever stands behind it."
+msgstr "Über einen „Tisch“ oder „Marktstand“ kann man mit jemandem reden, der dahinter steht."
+
 msgid "One drawing"
 msgstr "Eine Zeichnung"
 

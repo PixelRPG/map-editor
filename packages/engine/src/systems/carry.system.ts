@@ -206,7 +206,8 @@ export class CarrySystem extends System {
     const thing = carriedBy(hero)
     if (!hero || !thing) return
     // Somebody in front has a word for it, though a list of another player keeps it from being heard now.
-    if (actionTargets(this.triggers?.entities ?? [], stance, true).some((thing) => actionWord(thing))) return
+    if (actionTargets(this.triggers?.entities ?? [], stance, this.mapResource, true).some((thing) => actionWord(thing)))
+      return
     const goal = throwAhead(scene, this.mapResource, hero, playerId)
     const placementId = thing.get(PlacementIdComponent)?.id
     if (!goal) this.putDownInReach(scene, hero)

@@ -24,7 +24,7 @@ import { foldShadowToLayerSprites } from './shadow-fold.ts'
 import { isAboveHero } from './sheet-piece.ts'
 import { SpriteSetResource } from './SpriteSetResource.ts'
 import {
-  type TileCollisionData,
+  type PaintedCollision,
   type TileCollisionRef,
   fromBridgeUp,
   spriteCollisionRef,
@@ -644,7 +644,7 @@ export class MapResource implements Loadable<TileMap> {
     tileX: number,
     tileY: number,
     memo?: Map<string, TileCollisionRef>,
-  ): TileCollisionData {
+  ): PaintedCollision {
     return tileCollisionOf(
       this.refsToTouch(editor, tileX, tileY, (r) => {
         if (!memo) return this.collisionRef(r.spriteSetId, r.spriteId, r.solid)

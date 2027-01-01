@@ -2,6 +2,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { LAYER_PLANES } from '../types/data/LayerData.ts'
 import type { TileCoord } from './actor-tile.ts'
 import { isRoomFor } from './foot-room.ts'
+import { COUNTER_TILES } from './counter.ts'
 import type { FootBox } from './round-corner.ts'
 import { isOnMap, isWaterToSwim } from './tile-entry.ts'
 
@@ -39,6 +40,9 @@ const settled = new Uint8Array(SIDE * SIDE)
 /** Where the hero stands: in the middle. */
 const FIRST = WAY_REACH * SIDE + WAY_REACH
 
+/** As far as one talks over a counter. */
+const AS_WELL_TILES = COUNTER_TILES + 1
+
 export interface WayRequest {
   readonly map: MapResource
   /** What the hero stands on now, not always the middle of a tile. */
@@ -46,6 +50,8 @@ export interface WayRequest {
   readonly goal: Readonly<TileCoord>
   /** The goal is a thing: beside it is there. */
   readonly beside?: boolean
+  /** Here is there, too, no more than {@link AS_WELL_TILES} from the goal. */
+  readonly asWell?: readonly TileCoord[]
   /** The hero stands in something solid and may leave it (`PlayerActorComponent.isInWall`). */
   readonly isInWall?: boolean
   /** Nobody is led over these on the way elsewhere, a door for one. */
@@ -67,7 +73,15 @@ export interface Way {
  * width all along it, so it touches nothing that blocks. A bridge
  * that is about as near is taken; where the way round is long they swim.
  */
-export function findWay({ map, feet, goal, beside = false, isInWall = false, isAvoided }: WayRequest): Way {
+export function findWay({
+  map,
+  feet,
+  goal,
+  beside = false,
+  asWell = [],
+  isInWall = false,
+  isAvoided,
+}: WayRequest): Way {
   const { tileWidth, tileHeight } = map.mapData
   const start = { tileX: Math.floor(feet.x / tileWidth), tileY: Math.floor(feet.y / tileHeight) }
   const [left, top] = [start.tileX - WAY_REACH, start.tileY - WAY_REACH]
@@ -120,9 +134,11 @@ export function findWay({ map, feet, goal, beside = false, isInWall = false, isA
   const guess = (x: number, y: number): number => {
     const [dx, dy] = [Math.abs(x - goalX), Math.abs(y - goalY)]
     const whole = STRAIGHT * Math.max(dx, dy) + (SLANTED - STRAIGHT) * Math.min(dx, dy)
-    return beside ? Math.max(0, whole - STRAIGHT) : whole
+    return Math.max(0, whole - STRAIGHT * (asWell.length > 0 ? AS_WELL_TILES : Number(beside)))
   }
-  const isGoal = (x: number, y: number): boolean => Math.abs(x - goalX) + Math.abs(y - goalY) <= (beside ? 1 : 0)
+  const isGoal = (x: number, y: number): boolean =>
+    Math.abs(x - goalX) + Math.abs(y - goalY) <= Number(beside) ||
+    asWell.some(({ tileX, tileY }) => tileX - left === x && tileY - top === y)
 
   // Beside something nobody can stand on is as near as one gets.
   const isShut =

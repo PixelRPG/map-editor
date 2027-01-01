@@ -5975,6 +5975,10 @@ msgstr ""
 msgid "Once more: a copy of the part"
 msgstr ""
 
+#. Translators: "Table" and "Stall" are words somebody writes for a tile; use the first words of "Table tables desk furniture" and "Stall market shop".
+msgid "One can talk over a \"Table\" or a \"Stall\" to whoever stands behind it."
+msgstr ""
+
 msgid "One drawing"
 msgstr ""
 
