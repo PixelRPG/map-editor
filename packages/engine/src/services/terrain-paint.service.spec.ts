@@ -238,6 +238,15 @@ export default async function terrainPaintServiceSuite(): Promise<void> {
       // exactly two sprites, floor first.
       expect(idsAt(editor, 2, 2)).toStrictEqual([GRASS.spriteId, tileFor(MOSS, 4)])
     })
+
+    await it('leaves what lies above the ground above it when it is painted again', async () => {
+      const editor = makeEditor()
+      const moss = { spriteSetId: SET, spriteId: tileFor(MOSS, 0) }
+      setSpritesAt(editor, 2, 2, LAYER, [moss, GRASS])
+      paint(editor, 'moss', 2, 2)
+      paint(editor, 'moss', 3, 2)
+      expect(idsAt(editor, 2, 2)).toStrictEqual([tileFor(MOSS, 4), GRASS.spriteId])
+    })
   })
 
   await describe('planTerrainEdit — the eraser (§6.2)', async () => {
@@ -328,6 +337,32 @@ export default async function terrainPaintServiceSuite(): Promise<void> {
       commit(editor, plan(editor, [{ kind: 'stack', x: 2, y: 1, sprites: [GRASS, lone] }]))
       expect(idsAt(editor, 2, 1)).toStrictEqual([GRASS.spriteId, lone.spriteId])
       expect(idsAt(editor, 1, 1)).toStrictEqual([tileFor(PATH, 4)])
+    })
+
+    await it('lays a copied piece of two lone tiles without joining them', async () => {
+      const editor = makeEditor()
+      const sprites = [{ spriteSetId: SET, spriteId: tileFor(PATH, 0) }]
+      commit(
+        editor,
+        plan(editor, [
+          { kind: 'stack', x: 2, y: 1, sprites },
+          { kind: 'stack', x: 3, y: 1, sprites },
+        ]),
+      )
+      expect(row(editor, 1)).toStrictEqual([[], [tileFor(PATH, 0)], [tileFor(PATH, 0)], []])
+    })
+
+    await it('joins a tile of the ground the same edit paints', async () => {
+      const editor = makeEditor()
+      const lone = { spriteSetId: SET, spriteId: tileFor(PATH, 0) }
+      commit(
+        editor,
+        plan(editor, [
+          { kind: 'terrain', x: 1, y: 1, terrain: { spriteSetId: SET, terrainId: 'path' } },
+          { kind: 'tile', x: 2, y: 1, sprite: lone },
+        ]),
+      )
+      expect(row(editor, 1)).toStrictEqual([[tileFor(PATH, 4)], [tileFor(PATH, 64)], [], []])
     })
 
     await it('leaves tiles laid by hand alone when one beside them changes or goes', async () => {
