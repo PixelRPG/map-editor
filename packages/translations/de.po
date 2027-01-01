@@ -4665,9 +4665,6 @@ msgstr "Linie"
 msgid "Line %d"
 msgstr "Zeile %d"
 
-msgid "Line options"
-msgstr "Zeilenoptionen"
-
 msgid "Line removed"
 msgstr "Zeile entfernt"
 

@@ -7,6 +7,7 @@ import type { EntityDefinition } from '@pixelrpg/engine'
 import { finishTyping } from '../common/project-field.ts'
 import type { EditToUndo } from './component-inspector.ts'
 import { ShopStockEditor } from './shop-stock-editor.ts'
+import { landsAt, letGoOver, takeRow } from './row-drag.probe.ts'
 import type { ShopChoice } from './shop-stock.model.ts'
 
 export { hasDisplay } from './pixel-probe.ts'
@@ -22,8 +23,8 @@ const isGreeting = (widget: Gtk.Widget): widget is Adw.EntryRow =>
 const isTake = (widget: Gtk.Widget): widget is Adw.ButtonRow =>
   widget instanceof Adw.ButtonRow && widget.title.startsWith('Take')
 
-/** The editor of Mia's shop, who sells an apple, in a game with `shops`. */
-export function openShop(shops: readonly ShopChoice[]) {
+/** The editor of Mia's shop, who sells `stock`, in a game with `shops`. */
+export function openShop(shops: readonly ShopChoice[], stock: object[] = [{ itemId: 'apple' }]) {
   Adw.init()
   const editor = new ShopStockEditor()
   const window = new Adw.Window({ content: editor, defaultWidth: 360, defaultHeight: 640 })
@@ -32,7 +33,7 @@ export function openShop(shops: readonly ShopChoice[]) {
   let mia: EntityDefinition = {
     id: 'mia',
     name: 'Mia',
-    components: [{ type: 'shop', stock: [{ itemId: 'apple' }] }],
+    components: [{ type: 'shop', stock }],
   }
   const edits: EditToUndo[] = []
   const items = ['Apple', 'Rope', 'Lamp'].map((label) => ({ value: label.toLowerCase(), label }))
@@ -52,7 +53,17 @@ export function openShop(shops: readonly ShopChoice[]) {
     const dialog = window.get_visible_dialog()
     return dialog ? [...within(dialog)].filter((widget) => widget instanceof Adw.ActionRow) : []
   }
+  const goods = (name: string) => {
+    const row = [...within(editor)].find((one) => one instanceof Adw.ExpanderRow && one.title === name)
+    if (!row) throw new Error(`“${name}” is not for sale`)
+    return row as Adw.ExpanderRow
+  }
   return {
+    drag: (name: string) => takeRow(goods(name)),
+    landsAt: (name: string) => landsAt(goods(name)),
+    letGoOver: (name: string) => letGoOver(goods(name)),
+    open: (name: string) => goods(name).set_expanded(true),
+    isOpen: (name: string) => goods(name).expanded,
     offers: () => button()?.visible ?? false,
     /** What the list says; it stays open. */
     list: () => {

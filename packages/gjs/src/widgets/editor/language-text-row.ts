@@ -19,6 +19,9 @@ export interface LocalizedEntryRow {
   refresh: () => void
 }
 
+/** A line of a talk is a sentence or two, with a handle and up to three buttons beside it on a phone. */
+export const ROWS_OF_A_LINE = 3
+
 /**
  * THE row every authored text uses (a single text, a line of a list, a
  * show-text line, an ask prompt or answer). With 2+ project languages a
@@ -30,12 +33,15 @@ export interface LocalizedEntryRow {
 export function localizedEntryRow(options: {
   title: string
   state: TextLanguageState
+  /** How many rows a long text may take, see {@link TextRow}. */
+  mostRows?: number
   get: () => LocalizedText | undefined
   /** `false` = it could not be stored: the words stay in the row. */
   set: (next: LocalizedText) => unknown
 }): LocalizedEntryRow {
   const { state } = options
   const row = new TextRow({ title: options.title })
+  if (options.mostRows) row.mostRows = options.mostRows
   let toggle: Gtk.Button | null = null
   let { locale } = state
   // Words belong to the language they were typed in.
