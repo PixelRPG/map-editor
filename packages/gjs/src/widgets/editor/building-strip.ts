@@ -121,7 +121,7 @@ export class BuildingStrip {
     signalsOf(group).connect(group, 'notify::active', () => {
       if (!this._echo) this._page.onColour(id, group.get_active())
     })
-    const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 3 })
+    const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL })
     box.append(new Gtk.Label({ label: name, xalign: 0, cssClasses: ['caption'] }))
     box.append(group)
     return box

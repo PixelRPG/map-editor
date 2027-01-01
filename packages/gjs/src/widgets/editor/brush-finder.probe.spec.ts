@@ -40,6 +40,22 @@ export default async () => {
       }
     })
 
+    for (const scale of [1, 1.25]) {
+      await it(`leaves the tiles where they are when a house is taken, with letters ${scale} times as large`, async () => {
+        probe.withLetters(scale, () => {
+          const phone = probe.openPhone()
+          const { cards, held } = probe.houses()
+          phone.page.setReadyMade(cards)
+          phone.waitFor(() => phone.buildings().names.length > 0, 'the houses')
+          const before = [phone.planesHeight(), phone.tilesInSight()]
+          phone.page.setBuilding(held)
+          phone.waitFor(() => phone.colours().length > 0, 'the colours')
+          expect([phone.planesHeight(), phone.tilesInSight()]).toStrictEqual(before)
+          phone.close()
+        })
+      })
+    }
+
     await it('shows the colours of the building in the hand where the planes are, and only then', async () => {
       const phone = probe.openPhone()
       const { cards, held } = probe.houses()

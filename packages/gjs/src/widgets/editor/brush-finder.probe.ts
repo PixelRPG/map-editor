@@ -138,16 +138,18 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
     buildings() {
       const { chips } = strip
       const names = Array.from({ length: chips.get_n_toggles() }, (_, i) => chips.get_toggle(i)?.get_name())
-      return { names: chips.get_mapped() ? names : [], behindGrounds: chips.is_ancestor(page._terrain_row) }
+      return { names: chips.get_height() > 0 ? names : [], behindGrounds: chips.is_ancestor(page._terrain_row) }
     },
     tapBuilding: (id: string) => strip.chips.set_active_name(id),
     chosenBuilding: () => strip.chips.get_active_name(),
     /** The colours on show, part by part: how many, and which is chosen. */
     colours: () =>
-      strip.colours.get_mapped() ? colourGroups().map((one) => [one.get_n_toggles(), one.get_active()]) : [],
+      strip.colours.get_height() > 0 ? colourGroups().map((one) => [one.get_n_toggles(), one.get_active()]) : [],
     tapColour: (part: number, colour: number) => colourGroups()[part].set_active(colour),
     /** How wide all of it is: more than the screen of 360 px, and its right edge is cut off. */
     wide: () => editor.measure(Gtk.Orientation.HORIZONTAL, -1)[0],
+    /** What a phone pays for the planes, or for the colours in their place. */
+    planesHeight: () => (finder as unknown as { _planesRow: Gtk.Box })._planesRow.get_height(),
     planesShown: () => page.planeChips.get_mapped(),
     layerNamed: () => page._layers_button.get_mapped(),
     saysHow: () => page._sheet_hint.get_mapped(),
