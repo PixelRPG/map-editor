@@ -4,13 +4,11 @@ import type { Engine } from '../engine.ts'
 import { NameTagGraphic } from '../services/name-tag-graphic.ts'
 import { isPlayedHere, whenPlayTurns } from '../services/runtime-mode.ts'
 import {
-  createSelectionRing,
-  findPlacementActor,
   isRingTarget,
+  refreshSelectionHighlights,
   syncSelectionHighlightPositions,
 } from '../services/selection-highlight.ts'
 import { EngineEvent } from '../types/engine-events.ts'
-import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { type AwarenessManager, type AwarenessPeerState, DEFAULT_PEER_COLOR } from './awareness.ts'
 
 /**
@@ -193,23 +191,7 @@ export class RemoteCursorRenderer {
       pool = new Map()
       this.selectionPools.set(peer.peerId, pool)
     }
-    // Drop rings for placements no longer selected, or no longer drawn by that actor.
-    for (const [id, entry] of pool) {
-      if (!want.includes(id) || !isRingTarget(scene, entry.target)) {
-        entry.ring.kill()
-        pool.delete(id)
-      }
-    }
-    // Add rings for newly-selected placements, in the peer's colour.
-    const colour = parseAwarenessColour(peer.info.color)
-    for (const id of want) {
-      if (pool.has(id)) continue
-      const target = findPlacementActor(scene, id)
-      if (!target) continue
-      const ring = createSelectionRing(id, target, colour, EDITOR_CONSTANTS.SELECTION_HIGHLIGHT_LINE_WIDTH)
-      scene.add(ring)
-      pool.set(id, { ring, target })
-    }
+    refreshSelectionHighlights(scene, pool, want, parseAwarenessColour(peer.info.color))
   }
 
   /** Remove everything for a peer (cursor + selection rings) — on peer-left. */
