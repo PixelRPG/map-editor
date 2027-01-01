@@ -25,6 +25,11 @@ export function shortenName(name: string, width: (text: string) => number, max =
   return `${letters.join('').trimEnd()}…`
 }
 
+/** The first of `names` that fits in `max`, or the last one cut. None is measured beyond what {@link shortenName} looks at. */
+export function firstThatFits(names: readonly string[], width: (text: string) => number, max = MAX_TEXT_WIDTH): string {
+  return names.find((one) => shortenName(one, width, max) === one) ?? shortenName(names.at(-1) ?? '', width, max)
+}
+
 /** White or black, whichever has more contrast on `ground` (WCAG relative luminance). */
 export function inkOn({ r, g, b }: Pick<Color, 'r' | 'g' | 'b'>): '#ffffff' | '#000000' {
   const linear = (channel: number) => {
@@ -72,13 +77,22 @@ function canvasOf(width: number, height: number) {
   return ctx && { canvas, ctx }
 }
 
-/** The name on a plate of the peer's colour with a rim in the ink's, `k` device pixels per UI pixel. */
-export function rasterNameTag(name: string, colour: Color, k: number): HTMLCanvasElement | null {
+/**
+ * The name on a plate of the peer's colour with a rim in the ink's, `k` device pixels per UI pixel and no wider than
+ * `max` of these. Of several names it is the first that fits.
+ */
+export function rasterNameTag(
+  name: string | readonly string[],
+  colour: Color,
+  k: number,
+  max = MAX_TEXT_WIDTH + 2 * (PAD_X + RIM),
+): HTMLCanvasElement | null {
   const measure = canvasOf(1, 1)
   if (!measure) return null
   measure.ctx.font = `${FUSION_PIXEL_12_METRICS.size}px "${PIXEL_FONT_FAMILY}", sans-serif`
   const widthOf = (text: string) => Math.ceil(measure.ctx.measureText(text).width)
-  const text = shortenName(name, widthOf)
+  const room = max - 2 * (PAD_X + RIM)
+  const text = firstThatFits(typeof name === 'string' ? [name] : name, widthOf, room)
   const width = widthOf(text) + 2 * (PAD_X + RIM)
   const tag = canvasOf(width * k, NAME_TAG_HEIGHT * k)
   if (!tag) return null

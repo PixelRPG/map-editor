@@ -1,6 +1,4 @@
 import {
-  namedBuildingsOf,
-  type NamedBuilding,
   buildingStamp,
   firstGidOfAdded,
   getSpriteGidSpan,
@@ -15,8 +13,7 @@ import {
   terrainIndexOf,
 } from '@pixelrpg/engine'
 
-import { READY_MADE_SHEET } from '../../services/starter-cells.ts'
-import { ownCopyOf } from '../../services/starter-names.ts'
+import { plansOf } from '../../services/sheet-buildings.ts'
 import { attachSpriteSetReference, mapReferenceForSpriteSet } from '../../services/starter-packs.ts'
 import { type ColouredBuilding, inColours } from './building-colours.ts'
 import { refuse } from './faults.ts'
@@ -202,19 +199,7 @@ function sheetOf(paint: Paint): string | null {
 
 export type BuildingPaint = Extract<Paint, { readonly kind: 'building' }> & ColouredBuilding
 
-const planned = new WeakMap<SpriteSetData, readonly NamedBuilding[]>()
-
-/** What one pulls to any size in the maker: the buildings of `set`, also those an older game's copy of the starter's sheet borrows. */
-export function plansOf(set: SpriteSetResource): readonly NamedBuilding[] {
-  let all = planned.get(set.data)
-  if (!all) {
-    all = namedBuildingsOf(ownCopyOf(READY_MADE_SHEET, set) ?? set.data)
-    planned.set(set.data, all)
-  }
-  return all
-}
-
-/** The same as something to paint with. */
+/** The buildings of `set` as something to paint with. */
 export const buildingsOf = (set: SpriteSetResource): readonly BuildingPaint[] =>
   plansOf(set).map(({ name, plan, parts }) => {
     const stamp = buildingStamp({ plan, spriteSetId: set.data.id })

@@ -4,9 +4,10 @@ import { cellsNow } from '../commands/paint-tile.command.ts'
 import type { Command } from '../commands/types.ts'
 import type { BuildingInHand, BuildingStamp } from '../resource/building.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
-import { buildingBetween, layBuilding, smallestBuildingAt } from '../services/lay-building.ts'
+import { buildingBetween, smallestBuildingAt } from '../services/lay-building.ts'
 import { type Execute, isInArea, type PieceArea, takePiece, type TilePoint } from '../services/map-piece.ts'
 import { setOpenStroke } from '../services/open-stroke.ts'
+import { layBuilding } from '../services/put-up-building.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 
 /** How big the corner is for a finger, from its middle, in screen px. */

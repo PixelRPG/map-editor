@@ -32,6 +32,8 @@ export const EDITOR_CONSTANTS = {
   PAINT_PREVIEW_OPACITY: 0.5,
   /** A building is looked at while it is pulled: what it covers matters less than how it will be. */
   BUILDING_PREVIEW_OPACITY: 0.8,
+  /** One that is moved: what goes away below it has to be seen. */
+  MOVED_PREVIEW_OPACITY: 0.6,
 
   // `selection-highlight.attachSelectionRing`: bright-orange ring on
   // top of the selected placement actor. Colour picked for contrast

@@ -77,7 +77,10 @@ export function saysSomethingNew(texts: readonly string[], before: readonly stri
 
 export function isPaint(command: Pick<Command, 'kind' | 'payload'>): boolean {
   if (command.kind === 'tile.paint' || command.kind === 'tile.fill') return true
-  return command.kind === 'tile.cells' && (command.payload as PaintCellsPayload).label?.verb !== 'erase'
+  if (command.kind !== 'tile.cells') return false
+  const { verb } = (command.payload as PaintCellsPayload).label ?? {}
+  // Whoever moves a house paints nothing new.
+  return verb !== 'erase' && verb !== 'move'
 }
 
 /** What `command` did to a thing on the map; no `before` = it put a new one there. */
