@@ -168,6 +168,10 @@ const EDITS: Record<string, { payload: unknown; holds: (map: MapData) => boolean
     },
     holds: (map) => map.zones?.length === 1,
   },
+  'map.floor': {
+    payload: { before: null, after: { layerId: 'ground', ...ref(3) } },
+    holds: (map) => map.floor?.spriteId === 3,
+  },
   'map.resize': {
     payload: {
       before: { columns: 4, rows: 4 },
