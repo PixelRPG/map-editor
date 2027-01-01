@@ -33,6 +33,15 @@ const STAGE = `(() => {
   return visit?.stage ?? null
 })()`
 
+/**
+ * Where "Yes, full screen" is while the page asks for it: a page that came by itself, as for the next run, has to ask, and
+ * takes every key until it is answered (`full-screen-ask.ts`).
+ */
+const YES = `(() => {
+  const yes = document.querySelector('#full button')?.getBoundingClientRect()
+  return yes ? [yes.x + yes.width / 2, yes.y + yes.height / 2] : null
+})()`
+
 /** As `pace` of the window. */
 const paceOf = (ms) => `(() => {
   const now = Date.now()
@@ -54,8 +63,18 @@ export async function openRunPage({ through, hear }) {
         hear(`shown: ${JSON.stringify(stage)}`)
       }
       for (const error of page.errors.splice(0)) hear(`error: ${error}`)
+      const yes = await page.evaluate(YES).catch(() => null)
+      if (yes) {
+        hear('asked about the full screen, and says yes')
+        // The page may be gone in this moment, and the next one asks again.
+        await click(yes).catch(() => {})
+      }
       await wait(LOOK_MS)
     }
+  }
+  const click = async ([x, y]) => {
+    await page.mouseDown(Math.round(x), Math.round(y))
+    await page.mouseUp()
   }
   watch()
   const close = page.close
@@ -90,11 +109,11 @@ export async function openRunPage({ through, hear }) {
       await page.evaluate('Boolean((globalThis.pixelrpgVisit = null))')
       await page.reload()
       await untilStage('back')
-      const [x, y] = await page.evaluate(
-        `(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.getElementById('go').getBoundingClientRect())`,
+      await click(
+        await page.evaluate(
+          `(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.getElementById('go').getBoundingClientRect())`,
+        ),
       )
-      await page.mouseDown(Math.round(x), Math.round(y))
-      await page.mouseUp()
     },
     async close() {
       isOpen = false
