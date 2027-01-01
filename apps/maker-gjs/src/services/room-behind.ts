@@ -1,4 +1,5 @@
 import {
+  buildingsIn,
   type EntityDefinition,
   makePlacementId,
   type MapData,
@@ -15,7 +16,6 @@ import { withDoorTargetComponents } from '@pixelrpg/gjs/door-target'
 
 import { draftMapData } from './project-store-maps.ts'
 import { type ReadyMadeRoom, ROOMS, readyMadeStamp } from './ready-made.ts'
-import { inDrawnColour } from './starter-buildings.ts'
 import { cellsOf } from './starter-cells.ts'
 
 /** A ready-made room as one door is offered it. */
@@ -33,16 +33,44 @@ export function roomFor(map: MapResource, tile: Tile, sheet: SpriteSetData): Roo
   const most = Math.max(...counts)
   const room = ROOMS[counts.indexOf(most)]
   const stamp = readyMadeStamp({ tiles: room.tiles }, sheet)
-  return stamp && { room, stamp, belongs: most > 0 && !ROOMS.some((inside) => isWayOutOf(inside, around)) }
+  const drawn = drawnColours(sheet)
+  return stamp && { room, stamp, belongs: most > 0 && !ROOMS.some((inside) => isWayOutOf(inside, around, drawn)) }
+}
+
+/**
+ * The cells of the rooms and caves of `sheet` in every colour, and of the rocks that take turns,
+ * each with the one cell that stands for it. What is not in it stands for itself.
+ */
+function drawnColours(sheet: SpriteSetData): ReadonlyMap<string, string> {
+  const cells = new Map(sheet.sprites.map(({ id, col, row }) => [id, `${col},${row}`]))
+  const inside = buildingsIn(sheet).filter((building) => building.inside)
+  const pairs = inside.flatMap(({ colours = [], mixed = [] }) =>
+    colours.flatMap(({ tiles: [drawn, ...others] }) =>
+      drawn.flatMap((tile, i) => {
+        const one = cells.get(mixed.includes(tile) ? mixed[0] : tile)
+        return [tile, ...others.map((colour) => colour[i])].flatMap((other) => {
+          const cell = cells.get(other)
+          return one && cell ? [[cell, one] as const] : []
+        })
+      }),
+    ),
+  )
+  return new Map(pairs)
 }
 
 /** Whether the door these tiles are `around` stands in the doorway of a room, whatever its colours. Its walls speak for a house, too. */
-function isWayOutOf({ tiles, door }: ReadyMadeRoom, around: readonly SheetTile[]): boolean {
+function isWayOutOf(
+  { tiles, door }: ReadyMadeRoom,
+  around: readonly SheetTile[],
+  drawn: ReadonlyMap<string, string>,
+): boolean {
   const inWall = [-1, 0, 1].flatMap((x) => [-1, 0].map((y) => ({ x, y })))
   return tiles.map(cellsOf).every((drawing) =>
     inWall.every(({ x, y }) => {
       const cell = drawing[door.y + y][door.x + x]
-      return cell === '.' || around.some((tile) => tile.at === inDrawnColour(cell) && tile.x === x && tile.y === y)
+      return (
+        cell === '.' || around.some((tile) => tile.at === (drawn.get(cell) ?? cell) && tile.x === x && tile.y === y)
+      )
     }),
   )
 }
@@ -57,7 +85,9 @@ interface SheetTile {
 }
 
 /** What is painted on the tile and on the eight around it. */
-function tilesAround(map: MapResource, { x, y }: Tile, { id, sprites }: SpriteSetData): SheetTile[] {
+function tilesAround(map: MapResource, { x, y }: Tile, sheet: SpriteSetData): SheetTile[] {
+  const { id, sprites } = sheet
+  const drawn = drawnColours(sheet)
   map.syncShadowToMapData()
   const byId = new Map(sprites.map((sprite) => [sprite.id, sprite]))
   return map.mapData.layers
@@ -66,7 +96,9 @@ function tilesAround(map: MapResource, { x, y }: Tile, { id, sprites }: SpriteSe
     .flatMap((tile) => {
       const sprite = byId.get(tile.spriteId)
       const from = { x: tile.x - x, y: tile.y - y }
-      return sprite ? [{ ...from, at: inDrawnColour(`${sprite.col},${sprite.row}`), tags: sprite.tags ?? [] }] : []
+      if (!sprite) return []
+      const cell = `${sprite.col},${sprite.row}`
+      return [{ ...from, at: drawn.get(cell) ?? cell, tags: sprite.tags ?? [] }]
     })
 }
 

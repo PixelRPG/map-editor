@@ -149,6 +149,7 @@ import bridgeSuite from './resource/bridge.spec.js'
 import tileCollisionSuite from './resource/tile-collision.spec.js'
 import tileShapeDraftSuite from './resource/tile-shape-draft.spec.js'
 import buildingSuite from './resource/building.spec.js'
+import sheetBuildingSuite from './resource/sheet-building.spec.js'
 import tileStampSuite from './resource/tile-stamp.spec.js'
 import freeCornersSuite from './runtime/free-corners.spec.js'
 import playCameraStrategySuite from './runtime/play-camera.strategy.spec.js'
@@ -856,6 +857,7 @@ const PARTS = {
     spriteSetPictureSuite,
     tileShapeDraftSuite,
     buildingSuite,
+    sheetBuildingSuite,
     tileStampSuite,
     placementGeometrySuite,
     mirroredSideSuite,

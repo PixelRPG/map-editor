@@ -389,10 +389,16 @@ export class BrushPage extends Adw.Bin {
     this._stopHints = onInputChanged(() => this._syncSheetHint())
     this._sheetZoom.connect(this._signals)
     this._sheet.setWords((cell) => wordOf(this._openTileset, cell))
-    this._signals.connect(this._sheet, 'tile-selected', (_s: TileSheet, tileId: number) => this._takeTile(tileId))
-    this._signals.connect(this._sheet, 'stamp-selected', (_s: TileSheet, pick: SheetStampPick) =>
-      this.emit('stamp-selected', pick),
-    )
+    this._signals.connect(this._sheet, 'tile-selected', (_s: TileSheet, tileId: number) => {
+      const building = this._readyMadeOn(this._sheet.selectedSpan)
+      if (!building) return this._takeTile(tileId)
+      this._takeReadyMade(building.id)
+      // What was tapped stays framed, as any picture of several tiles.
+      this._sheet.selectStamp(building.block)
+    })
+    this._signals.connect(this._sheet, 'stamp-selected', (_s: TileSheet, pick: SheetStampPick) => {
+      if (!this._readyMadeOn(pick.span)) this.emit('stamp-selected', pick)
+    })
     this._signals.connect(this._object_palette, 'tile-selected', (_p: TilePalette, idx: number) => {
       this._chooseObject(this._shownBrushes[idx])
     })
@@ -522,14 +528,18 @@ export class BrushPage extends Adw.Bin {
     const word = this._asked(this._finder.word)
     const open = this._openTileset
     this._sheet.setPieces(open?.pictures?.pieces ?? [])
-    this._found = word && open ? cellsIn(open, word) : new Set()
+    const ready = word ? this._readyMadeCalled(word) : []
+    const whole = this._cellsOf(ready)
+    // All of it, or its door stays pale because that is called a door.
+    this._found = word && open ? new Set([...cellsIn(open, word), ...whole]) : new Set()
     const terrains = word ? groundsCalled(this._terrains, word, searchWords, open?.pictures) : this._terrains
     this._sheet.setFound(word ? this._found : null)
     const isHouse = word !== null && !!open?.pictures && isHouseInParts(open.pictures, word)
     const first = isHouse ? 'whole' : word && meansWall(word) ? 'walls' : null
-    this._finder.steps.set(word ? this._sheet.picturesIn(this._found, first) : null)
+    // What is found whole is no other hit on the sheet.
+    const others = new Set([...this._found].filter((cell) => !whole.has(cell)))
+    this._finder.steps.set(word ? this._sheet.picturesIn(others, first) : null)
     this._setTerrainChips(terrains)
-    const ready = word ? this._readyMadeCalled(word) : []
     if (ready.map(({ id }) => id).join() !== this._shownReadyMade.map(({ id }) => id).join()) this._readyMadeTaken = 0
     this._shownReadyMade = ready
     this._finder.setReadyMade(ready)
@@ -604,6 +614,26 @@ export class BrushPage extends Adw.Bin {
     return called.map(({ card }) => card)
   }
 
+  /** The whole things whose smallest size is a picture on the open tileset. */
+  private get _readyMadeHere() {
+    const open = this._openTileset?.id
+    return this._readyMade.flatMap(({ id, onSheet }) =>
+      onSheet && onSheet.spriteSetId === open ? [{ id, block: onSheet.block }] : [],
+    )
+  }
+
+  /** What is offered whole and is this block of the open tileset. */
+  private _readyMadeOn(span: SheetSpan | null) {
+    return span && this._readyMadeHere.find(({ block }) => isSameBlock(block, span))
+  }
+
+  /** The tiles of the open tileset that are one of `cards` in its smallest size. */
+  private _cellsOf(cards: readonly ReadyMadeCard[]): ReadonlySet<number> {
+    const grid = this._sheet.grid
+    const shown = this._readyMadeHere.filter(({ id }) => cards.some((card) => card.id === id))
+    return new Set(grid ? shown.flatMap(({ block }) => indicesOfSpan(grid, block)) : [])
+  }
+
   private _takeReadyMade(id: string): void {
     this._finder.releaseKeys()
     this.emit('ready-made-selected', id)
@@ -626,7 +656,7 @@ export class BrushPage extends Adw.Bin {
     if (what === this._scrolledFor) return
     this._scrolledFor = what
     if (this._found.size === 0) return
-    this._scrollTo(() => this._finder.steps.first)
+    this._scrollTo(() => this._finder.steps.first ?? Math.min(...this._found))
   }
 
   private _scrollTo(cell: () => number | null): void {
@@ -667,6 +697,11 @@ export class BrushPage extends Adw.Bin {
       const tile = this._finder.steps.next()
       if (tile === null) return
       const piece = this._sheet.pieceAt(tile)
+      const building = this._readyMadeOn(piece)
+      if (building) {
+        this.emit('ready-made-selected', building.id)
+        return
+      }
       const grid = this._sheet.grid
       this._sheet.selectTile(tile)
       this._scrollTo(() => tile)
@@ -1092,6 +1127,9 @@ function isHouseInParts(pictures: PictureSetData, word: Typed): boolean {
 
 /** Whether `word` is one for something that stands in the way: then a floor of the same name comes after it. */
 const meansWall = (word: Typed): boolean => WALL_TAGS.some((tag) => hasWord(pictureWords(tag), word, true))
+
+const isSameBlock = (a: SheetSpan, b: SheetSpan): boolean =>
+  a.col === b.col && a.row === b.row && a.columns === b.columns && a.rows === b.rows
 
 /** A whole thing as the search of the ground brushes reads one. */
 const asGround = (card: ReadyMadeCard) => ({ id: '', name: card.words, card })

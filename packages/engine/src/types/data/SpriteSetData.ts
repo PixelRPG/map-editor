@@ -1,3 +1,4 @@
+import type { SheetBuilding } from '../../resource/sheet-building.ts'
 import type { ImageReference } from '../reference/index'
 import type { CharacterAnimation } from './CharacterDefinition'
 import type { AnimationData, EditorMetadata, Properties, SheetPoints, SpriteDataSet, TerrainData } from './index'
@@ -143,6 +144,13 @@ export interface SpriteSetData {
    * the brush. A map stores the tiles one by one, as ever.
    */
   pieces?: SheetPiece[]
+
+  /**
+   * The buildings one makes of its tiles, as big as one likes. Only the editor reads it, and only what
+   * `isSheetBuilding` says is one; the maps have plain tiles. Absent on the starter's sheet of an older game,
+   * which borrows the starter's; an empty list is a sheet without any.
+   */
+  buildings?: SheetBuilding[]
 
   /**
    * Editor-specific metadata

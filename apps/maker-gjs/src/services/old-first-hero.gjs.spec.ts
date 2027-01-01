@@ -96,7 +96,7 @@ async function heroIn(dir: string) {
   return {
     hero: [hero?.id, hero?.spriteSetId, hero?.name],
     cell: [sheet?.columns, sheet?.spriteWidth, sheet?.spriteHeight],
-    missing: [...resource.missingPictures(), ...resource.missingMaps(), ...resource.sheetsWithUnreadPieces()],
+    missing: [...resource.missingPictures(), ...resource.missingMaps(), ...resource.unreadOnSheets()],
   }
 }
 

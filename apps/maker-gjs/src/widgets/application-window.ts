@@ -1584,7 +1584,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     const resource = this._projectStore.resource
     if (!resource) return
     const isWhole = [...resource.maps.values()].every(({ mapData }) => unreadMapEntriesOf(mapData).length === 0)
-    const isLess = [resource.missingMaps(), unreadEntriesOf(resource.data), resource.sheetsWithUnreadPieces()].some(
+    const isLess = [resource.missingMaps(), unreadEntriesOf(resource.data), resource.unreadOnSheets()].some(
       (missing) => missing.length > 0,
     )
     if (isWhole && !isLess) return

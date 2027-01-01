@@ -134,9 +134,10 @@ export function checkupOf(
     picturesGone: picturesGone(users, gone),
     tilesGone: tilesGone(maps, gone),
     thingsGone: thingsGone(data, maps),
-    unreadPieces: resource.sheetsWithUnreadPieces().map(({ spriteSetId, name, pieces }) => ({
+    unreadOnSheets: resource.unreadOnSheets().map(({ spriteSetId, name, pieces, buildings }) => ({
       spriteSetId,
       pieces,
+      buildings,
       name: spriteSetLabel(spriteSetId, resource.spriteSets.get(spriteSetId)?.data ?? { name }),
     })),
     missingMaps: resource.missingMaps(),

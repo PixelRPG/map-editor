@@ -66,13 +66,19 @@ export function starterOf(set: SearchedSet): SpriteSetData | null {
 /**
  * A game's own copy of the starter's sheet called `id`, for what is made of its
  * tiles; `null` when the set is another one. What somebody drew on a tile is in
- * it, as it is on every map; a tile they wiped is gone from it.
+ * it, as it is on every map; a tile they wiped is gone from it. A copy from before
+ * the sheet had buildings borrows them, also once it was drawn on: `keepBorrowed` has no need to write them.
  */
 export function ownCopyOf(id: string, set: SearchedSet): SpriteSetData | null {
   const copy = copyOf(set)
   if (copy?.starter.id !== id) return null
   const { data } = set
-  return { ...data, sprites: data.sprites.filter((sprite) => !copy.cells.wiped.has(cellName(sprite))) }
+  const { buildings = copy.starter.buildings } = data
+  return {
+    ...data,
+    ...(buildings && { buildings }),
+    sprites: data.sprites.filter((sprite) => !copy.cells.wiped.has(cellName(sprite))),
+  }
 }
 
 /** A stroke gives a set new data, so what is known of the old one is never asked again. */

@@ -170,19 +170,27 @@ export default async () => {
     })
 
     await it('have no name that is on no picture, on two, or without German', async () => {
-      const ofPieces = (sheet.pieces ?? []).flatMap(({ col, row, columns, rows }) =>
-        Array.from({ length: columns * rows }, (_cell, i) =>
-          [col + (i % columns), row + Math.floor(i / columns)].join(),
-        ),
-      )
-      const inPieces = new Set(ofPieces)
+      const inPiecesOf = ({ pieces = [] }: PictureSetData) =>
+        new Set(
+          pieces.flatMap(({ col, row, columns, rows }) =>
+            Array.from({ length: columns * rows }, (_cell, i) =>
+              [col + (i % columns), row + Math.floor(i / columns)].join(),
+            ),
+          ),
+        )
+      const inPieces = inPiecesOf(sheet)
       const names = [...SHIPPED_PICTURE_NAMES]
       const single = names.map(
         (name) => sheet.sprites.filter((one) => one.name === name && !inPieces.has([one.col, one.row].join())).length,
       )
-      const isLarge = (name: string) =>
-        sheet.sprites.some((one) => one.name === name && inPieces.has([one.col, one.row].join()))
-      expect(names.filter((name, i) => !isLarge(name) && single[i] !== 1)).toStrictEqual([])
+      // One of several tiles may be on another sheet that comes with the app, as the house of the harvest.
+      const large = new Set(
+        packs.flatMap((pack) => {
+          const cells = inPiecesOf(pack)
+          return pack.sprites.flatMap((one) => (cells.has([one.col, one.row].join()) ? one.name : []))
+        }),
+      )
+      expect(names.filter((name, i) => !large.has(name) && single[i] !== 1)).toStrictEqual([])
       expect(names.filter((name) => !german.get(name))).toStrictEqual([])
       expect(new Set(names.map((name) => german.get(name))).size).toBe(names.length)
     })

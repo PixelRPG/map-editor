@@ -53,7 +53,9 @@ export const ALL_WRONG: Required<GameCheckupInput> = {
   onWall: placed('coin'),
   walledIn: (['around', 'behind'] as const).map((walled) => ({ ...placed(walled)[0], walled })),
   missingPictures: [{ spriteSetId: 'trees', name: 'Trees', file: 'trees.png' }],
-  unreadPieces: [{ spriteSetId: 'trees', name: 'Trees', pieces: [{ index: 0, at: null }] }],
+  unreadOnSheets: [
+    { spriteSetId: 'trees', name: 'Trees', pieces: [{ index: 0, at: null }], buildings: [{ index: 0, name: 'Hut' }] },
+  ],
   missingMaps: [],
   unreadEntries: ['q'],
   unreadOnMaps: [{ mapId: 'yard', names: ['z'] }],

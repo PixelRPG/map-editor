@@ -1,4 +1,4 @@
-import type { MissingMap, UnreadPiece } from '@pixelrpg/engine'
+import type { MissingMap, UnreadBuilding, UnreadPiece } from '@pixelrpg/engine'
 
 import type { UnreadOnMap } from '../unread-on-maps.ts'
 import type { CheckupMap } from './maps.ts'
@@ -16,11 +16,12 @@ export interface NotOpenInput {
   readonly unreadEntries?: readonly string[]
   /** The sprite sets whose picture did not load (`GameProjectResource.missingPictures`). */
   readonly missingPictures?: Iterable<{ readonly spriteSetId: string; readonly name: string; readonly file: string }>
-  /** The sheets that opened without some of their pictures (`GameProjectResource.sheetsWithUnreadPieces`). */
-  readonly unreadPieces?: Iterable<{
+  /** The sheets that opened without some of their pictures or buildings (`GameProjectResource.unreadOnSheets`). */
+  readonly unreadOnSheets?: Iterable<{
     readonly spriteSetId: string
     readonly name: string
     readonly pieces: readonly Pick<UnreadPiece, 'index' | 'at'>[]
+    readonly buildings: readonly UnreadBuilding[]
   }>
 }
 
@@ -63,14 +64,19 @@ export function notOpenRows(input: NotOpenInput, names: MapNames): CheckupRow[] 
     })
   }
 
-  for (const { spriteSetId, name, pieces } of input.unreadPieces ?? []) {
+  for (const { spriteSetId, name, pieces, buildings } of input.unreadOnSheets ?? []) {
+    const link = { action: 'win.open-tileset', target: spriteSetId }
     const places = pieces.map(({ index, at }) => (at ? { column: at.col + 1, row: at.row + 1 } : { number: index + 1 }))
-    rows.push({
-      id: `pieces-unread:${spriteSetId}`,
-      fact: { kind: 'pieces-unread', name, places },
-      severity: 'problem',
-      link: { action: 'win.open-tileset', target: spriteSetId },
-    })
+    if (places.length > 0) {
+      const fact = { kind: 'pieces-unread', name, places } as const
+      rows.push({ id: `pieces-unread:${spriteSetId}`, fact, severity: 'problem', link })
+    }
+    if (buildings.length > 0) {
+      const named = buildings.flatMap((building) => building.name || [])
+      const fact = { kind: 'buildings-unread', name, names: named, count: buildings.length } as const
+      // Nobody can mend one in the app, so it leads nowhere.
+      rows.push({ id: `buildings-unread:${spriteSetId}`, fact, severity: 'problem', link: null })
+    }
   }
   return rows
 }

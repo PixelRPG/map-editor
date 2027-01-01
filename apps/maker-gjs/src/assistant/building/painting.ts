@@ -35,7 +35,7 @@ export const paint: ChangeKind = {
     'Trees of one change may overlap, in any order: what stands lower is in front. One may begin above the map, "dots row -2 column 5", and is cut there.',
     `Left as it is: "${SIGNS.ground}", "${SIGNS.wall}", "${SIGNS.behind}", "${SIGNS.hero}", a blank, and every letter that is not in "letters".`,
     `"${NOTHING}" takes away what stands there, a tree as a whole; where nothing stands, what lies on the ground.`,
-    '"House", "Gable house", "Castle", "Market stall", "Room" and "Cave" of the starter sheet are as big as their box: {"House": "box row 3-7 column 4-10"}. A box for each; all but stall and cave come with a door. In a room and a cave one is inside: a floor with walls around it.',
+    'The buildings of a sheet are as big as their box, those of the starter are "House", "Gable house", "Castle", "Market stall", "Room" and "Cave": {"House": "box row 3-7 column 4-10"}. A box for each; of these all but stall and cave come with a door. In a room and a cave one is inside: a floor with walls around it.',
     'A shelf, a window or an arch painted on a wall keeps the wall behind it, so the wall comes first.',
     'Without "block" and "shapes" you hear what the sheets of the map have.',
   ],

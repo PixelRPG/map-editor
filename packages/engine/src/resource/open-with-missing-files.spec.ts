@@ -106,16 +106,22 @@ export default async () => {
       { col: 1, row: 0, columns: 1, rows: 1 },
     ]
 
-    await it('opens with all the tiles and the other pictures, and says which one it was', async () => {
+    await it('opens with all the tiles and the other pictures, and says which one it was, and which building', async () => {
       const name = 'Drawings'
-      await withDisk({ ...files(), 'drawings.json': { ...sheet('drawings', name), pieces } }, async () => {
+      const buildings = [{ name: 'Hut' }]
+      await withDisk({ ...files(), 'drawings.json': { ...sheet('drawings', name), pieces, buildings } }, async () => {
         const resource = await open()
         expect(resource.missingPictures().map(({ spriteSetId }) => spriteSetId)).toStrictEqual([])
         const drawings = resource.getMapResource('garden')?.getSpriteSetResource('drawings')
         expect(drawings?.data.pieces).toStrictEqual([pieces[1]])
         expect(solidity(drawings)).toBe(true)
-        expect(resource.sheetsWithUnreadPieces()).toStrictEqual([
-          { spriteSetId: 'drawings', name, pieces: [{ index: 0, at: { col: 0, row: 0 }, piece: pieces[0] }] },
+        expect(resource.unreadOnSheets()).toStrictEqual([
+          {
+            spriteSetId: 'drawings',
+            name,
+            pieces: [{ index: 0, at: { col: 0, row: 0 }, piece: pieces[0] }],
+            buildings: [{ index: 0, name: 'Hut' }],
+          },
         ])
       })
     })

@@ -33,6 +33,7 @@ const KINDS = everyKind([
   'walled-in',
   'picture-missing',
   'pieces-unread',
+  'buildings-unread',
   'hard-to-read',
   'silent',
   'silent-here',

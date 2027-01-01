@@ -11,13 +11,15 @@ import { loadTextFile } from '../utils'
 import { extractDirectoryPath, getFilename, joinPaths } from '../utils/url'
 import { MapResource } from './MapResource'
 import { readingProjectFile } from './project-file.error.ts'
+import { type UnreadBuilding, unreadBuildingsOf } from './sheet-building.ts'
 import { SpriteSetResource } from './SpriteSetResource'
 
-/** A sheet that opened without some of what it calls one picture. */
-export interface SheetWithUnreadPieces {
+/** A sheet that opened without some of what it calls one picture, or a building. */
+export interface UnreadOnSheet {
   readonly spriteSetId: string
   readonly name: string
   readonly pieces: readonly UnreadPiece[]
+  readonly buildings: readonly UnreadBuilding[]
 }
 
 /** A sprite set nothing can be drawn from: its picture did not load, or the sheet itself could not be read. */
@@ -413,12 +415,13 @@ export class GameProjectResource {
     return [...pictures, ...sheets]
   }
 
-  /** The project's sheets, and those only a map still names, that opened without some of their pictures. */
-  sheetsWithUnreadPieces(): SheetWithUnreadPieces[] {
+  /** The project's sheets, and those only a map still names, that opened without some of their pictures or buildings. */
+  unreadOnSheets(): UnreadOnSheet[] {
     const onMaps = [...this.mapResources.values()].flatMap((map) => [...map.getAllSpriteSetResources()])
     return [...new Map([...onMaps, ...this.spriteSetResources])].flatMap(([spriteSetId, { data }]) => {
-      const pieces = unreadPiecesOf(data)
-      return pieces.length > 0 ? [{ spriteSetId, name: data.name || spriteSetId, pieces }] : []
+      const [pieces, buildings] = [unreadPiecesOf(data), unreadBuildingsOf(data)]
+      if (pieces.length + buildings.length === 0) return []
+      return [{ spriteSetId, name: data.name || spriteSetId, pieces, buildings }]
     })
   }
 
