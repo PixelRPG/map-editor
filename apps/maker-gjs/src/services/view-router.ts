@@ -15,13 +15,13 @@ export interface ViewRouterContext {
   getMode(): string | null
   /** Write `win.mode` without re-entering its change-state handler. */
   setModeState(mode: EditorMode): void
-  /** Navigation is leaving the map editor — drop the engine + play state. */
+  /** Another page is about to come over the map editor. */
   onLeaveSceneEditor(): void
 }
 
 /**
  * Routes the window's two stacks and keeps the `win.mode` action state and
- * the map editor's engine lifetime in step with whichever page is visible.
+ * what lies below the pages in step with whichever page is visible.
  *
  * The shell's view switchers need no pushing: they are wired to the shell
  * `Adw.ViewStack` itself, so selecting a page updates every switcher that
@@ -41,17 +41,9 @@ export class ViewRouter {
 
   /** `atOnce`: the new page looks like the one before it, and nothing fades. */
   setView(name: ViewName, atOnce = false): void {
-    // The gjs Engine widget nulls out its Excalibur instance in
-    // `vfunc_unmap` (so an off-screen map editor doesn't hold a GL
-    // context), which leaves a cached reference pointing at a dead
-    // wrapper. Forcing a fresh engine on re-entry sidesteps that.
-    //
-    // `SceneEditorView` itself stays where it is throughout, below
-    // `root_stack` — only its mapped state changes, never its parent
-    // (REDESIGN.md § 10, risk 4).
-    if (this.currentView === 'map' && name !== 'map') {
-      this.ctx.onLeaveSceneEditor()
-    }
+    // `SceneEditorView` stays where it is throughout, below `root_stack`, and so does the engine in it while a run
+    // is on (`MapBehind`). Only whether it is shown changes, never its parent (REDESIGN.md § 10, risk 4).
+    if (this.currentView === 'map' && name !== 'map') this.ctx.onLeaveSceneEditor()
 
     // Shell page first, then the root page: selecting the destination
     // before the shell becomes visible means the switcher never shows the

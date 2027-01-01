@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Node guard: what a spec of `src/test.mts` imports does not lead to `gettext` or
- * to the widgets, unless it is a `*.gjs.spec.ts`.
+ * to the widgets, whatever it is called.
  *
  * The same entry is bundled for Node. With a static import of `gettext` left in
  * it the bundler takes `@gjsify/node-gi`, which is not installed, and every
@@ -10,7 +10,7 @@
  *
  * Fails (exit 1) with the way there. Let the caller pass the words or the
  * language in, import a module without widgets (`@pixelrpg/gjs/placeholders`),
- * or make it a `*.gjs.spec.ts` when it is about GTK.
+ * or list it in `src/test.display.mts`, which runs in GJS alone, when it is about GTK.
  */
 import { readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
@@ -68,7 +68,7 @@ for (const folder of packagesWithTests()) {
   const entry = join(ROOT, folder, 'src/test.mts')
   for (const specifier of importsOf(entry)) {
     const spec = fileOf(specifier, entry)
-    if (spec?.endsWith('.spec.ts') && !spec.endsWith('.gjs.spec.ts')) specs.add(spec)
+    if (spec?.endsWith('.spec.ts')) specs.add(spec)
   }
 }
 

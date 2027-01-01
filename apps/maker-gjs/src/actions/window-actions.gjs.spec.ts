@@ -148,6 +148,7 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
     reachStartMap: async () => true,
     newGame: async () => true,
     playPlace: () => null,
+    backToRun: () => null,
     friendsAreIn: () => false,
     isBuilding: () => false,
     isRunOver: () => false,

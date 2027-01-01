@@ -441,7 +441,7 @@ The way in is part of the game, and the host decides whether there is one: `Engi
 
 #### Between two runs
 
-Whoever builds plays their game for a moment, changes something and plays again. Friends who were in stay connected over that (`RunDoor.runEnded` and `runBegan`). With friends in, the Stop of the maker ends nothing: it brings the tools into the run, and the friends [play on](#the-leader-builds-while-the-others-play). The run ends for them by "Stop the game for everyone" (`win.stop-for-all`: the "⋯" menu, and a ■ beside the tools on a wide screen), or when the leader leaves the map. The leader goes on building in the same world, [alone](runtime-modes.md#building-alone-in-the-same-world), and with the next Play everybody is in it again. What follows for the friends is this:
+Whoever builds plays their game for a moment, changes something and plays again. Friends who were in stay connected over that (`RunDoor.runEnded` and `runBegan`). With friends in, the Stop of the maker ends nothing: it brings the tools into the run, and the friends [play on](#the-leader-builds-while-the-others-play). The run ends for them by "Stop the game for everyone" (`win.stop-for-all`: the "⋯" menu, and a ■ beside the tools on a wide screen), or with the game of the leader, [after a question](runtime-modes.md#building-while-friends-play-on). Other pages of the app lie over it. The leader goes on building in the same world, [alone](runtime-modes.md#building-alone-in-the-same-world), and with the next Play everybody is in it again. What follows for the friends is this:
 
 - **The leader says that they build** (`play/building`) and nothing else. Nothing of what is built crosses, not even the sound that was on its way: the game goes over once more when the next run begins, as it is then, and only if it has changed. `play/building` is said again to anybody who asks for something meanwhile, so whoever comes back over a new line learns it as well.
 - **The door rests** (`DeviceRoom.rest`). The game is in no list, and whoever types the code or stood at the door with their question open reads "Mia is building right now. Try again in a moment." (`is-building`; the refusal says the name, for whoever only typed the code does not know it). Nobody is asked about anybody in the middle of building. A ticket still brings its owner back, and the place of somebody who is away is kept as long as in a run.
@@ -823,10 +823,11 @@ Every map edit of the peer goes through one queue, `MapOpRouter`, one after the 
 | Its map is… | The edit goes to |
 |---|---|
 | on screen | the engine (`applyRemote`) |
-| not on screen, or there is no engine | the map's data, through a throwaway scene (`applyToClosedMap`), and the `ProjectStore` saves the map |
+| not on screen, and somebody plays on it | its world and its data (`Engine.editOtherMap`, `engine/other-maps.ts`), on to everybody in the run, and the `ProjectStore` saves the map |
+| not on screen, or there is no engine | the map's data, through a throwaway scene (`applyToClosedMap`), on to everybody in the run, and the `ProjectStore` saves the map |
 | deleted meanwhile | nowhere |
 
-One's own edit of a map that is not on screen (`ProjectStore.changePlacement`: the page of missing texts translates a sign, or an Undo in a toast) takes the second row as well: the same `editClosedMap`, the same saving, and `CollabSession.sendMapEdit` sends it with the same count as the edits made in an engine.
+One's own edit of a map that is not on screen (`ProjectStore.changePlacement`: the page of missing texts translates a sign, or an Undo in a toast) takes the same way: the same `editClosedMap`, the same saving, and `CollabSession.sendMapEdit` sends it with the same count as the edits made in an engine.
 
 The queue stands still while an engine is coming, a map is being loaded or no project is open. That is what makes "lost" and "painted twice" impossible: the data of a map and its tiles on screen are never written at the same time. When the engine still holds the tiles of a map it does not show, `Engine.releaseMap` folds them into the data first, and lets go of them unless somebody plays on that map. In the middle of a map change it lets go of nothing: the scene being built already holds the tiles of its map, and what is painted there would no longer reach the data (a friend can ask for a copy at any moment).
 

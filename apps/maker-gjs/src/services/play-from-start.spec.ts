@@ -4,10 +4,10 @@ import { PlayFromStart } from './play-from-start.ts'
 import type { ViewName } from './view-mode-map.ts'
 
 /** A window on `view`, whose map takes until `arrive` to open. */
-function window(view: ViewName, project: { startMapId: string | null; hasHero: boolean } | null = ready) {
+function window(view: ViewName, project: { startMapId: string | null; hasHero: boolean } | null = ready, run = NO_RUN) {
   const said: string[] = []
   let arrive = () => {}
-  const state = { view, mapIsUp: true, mapId: 'cave' }
+  const state = { view, mapIsUp: true, mapId: 'cave', runOn: run.mapId }
   const trip = new PlayFromStart({
     view: () => state.view,
     mapIsUp: () => state.mapIsUp,
@@ -19,6 +19,12 @@ function window(view: ViewName, project: { startMapId: string | null; hasHero: b
       arrive = onReady
     },
     hasMap: (mapId) => mapId === 'room',
+    mapOfRun: () => (state.view === 'map' ? null : state.runOn),
+    endRun: async () => {
+      said.push('the run may end?')
+      if (run.mayEnd) state.runOn = null
+      return run.mayEnd
+    },
     reportNoStartMap: () => void said.push('map'),
     reportNoHero: () => void said.push('hero'),
   })
@@ -30,6 +36,8 @@ function window(view: ViewName, project: { startMapId: string | null; hasHero: b
   }
   return { trip, state, said, reach, arrive: () => arrive() }
 }
+
+const NO_RUN = { mapId: null as string | null, mayEnd: true }
 
 const ready = { startMapId: 'room', hasHero: true }
 
@@ -95,10 +103,38 @@ export default async () => {
       }
     })
 
+    await it('ends the run below the page first, unless the person keeps it for their friends', async () => {
+      for (const mayEnd of [true, false]) {
+        const w = window('world', ready, { mapId: 'room', mayEnd })
+        const there = w.trip.reachMap()
+        // A second press while that is asked.
+        expect(await w.trip.reachMap()).toBe(false)
+        for (let i = 0; i < 5; i++) await settled()
+        w.arrive()
+        expect([await there, w.said, w.state.view]).toStrictEqual([
+          mayEnd,
+          ['the run may end?'],
+          mayEnd ? 'map' : 'world',
+        ])
+        expect(w.trip.isOnTheWay).toBe(false)
+      }
+    })
+
     await it('does nothing without a project', async () => {
       const w = window('welcome', null)
       expect(await w.reach()).toBe(false)
       expect(w.said).toStrictEqual([])
+    })
+  })
+
+  await describe('back to the run that lies below another page', async () => {
+    await it('opens its map, and nothing when it is in front or gone', async () => {
+      const w = window('library', ready, { mapId: 'room', mayEnd: false })
+      const there = w.trip.backToRun()
+      w.arrive()
+      expect([await there, w.state.view, w.state.mapId, w.said]).toStrictEqual([true, 'map', 'room', []])
+      expect(w.trip.backToRun()).toBe(null)
+      expect(await window('game', ready, { mapId: 'gone', mayEnd: false }).trip.backToRun()).toBe(false)
     })
   })
 

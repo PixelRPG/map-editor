@@ -123,7 +123,7 @@ refs: https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/css-variables
   - `check:filled-texts` (what goes into a `%s` is a function, or `$&` in a name would be read as a pattern; several values: `fillPlaceholders` from `@pixelrpg/gjs/placeholders`)
   - `check:browser-imports` (drawing + engine + game-browser import nothing of GJS or Node)
   - `check:command-circle` (a file a command imports takes the one `*.command.ts`, never `commands/index.ts`)
-  - `check:node-tests` (a spec in `src/test.mts` that is no `*.gjs.spec.ts` leads to neither `gettext` nor the index of `@pixelrpg/gjs`, or the Node bundle of the whole package does not start: let the caller pass the words in)
+  - `check:node-tests` (a spec in `src/test.mts` leads to neither `gettext` nor the index of `@pixelrpg/gjs`, or the Node bundle of the whole package does not start: let the caller pass the words in, or list it in `src/test.display.mts`)
   - `check:run-questions` (nobody names `RuntimeModeComponent` or `EditorModeComponent`: ask `isWorldAlive`, `isPlayedHere` or `areToolsHere` from `services/runtime-mode.ts`, whichever you mean)
   - `check:large-files` (the few source files over 2000 lines only shrink, and no other grows so long: take something out into a module of its own first, then lower the limit)
   - `check:installed` (needs a built maker: files beside the program in `dist/app/`, reasons for permissions)

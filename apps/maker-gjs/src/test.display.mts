@@ -80,6 +80,7 @@ import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
 import friendsMapsSuite from './services/friends-maps.gjs.spec.js'
 import mapListsSuite from './services/map-lists.gjs.spec.js'
+import mapBehindSuite from './services/map-behind.gjs.spec.js'
 import mapSettingsSuite from './services/map-settings.gjs.spec.js'
 import mapVerbsSuite from './services/map-verbs.gjs.spec.js'
 import doorVerbsSuite from './services/door-verbs.gjs.spec.js'
@@ -152,6 +153,7 @@ import onItsSideInEnglishSuite from './widgets/phone-on-its-side-en.probe.spec.j
 import goToProbeSuite from './widgets/go-to.probe.spec.js'
 import mapKeepsItsPlaceProbeSuite from './widgets/map-keeps-its-place.probe.spec.js'
 import buildAloneProbeSuite from './widgets/build-alone.probe.spec.js'
+import pagesOverTheMapProbeSuite from './widgets/pages-over-the-map.probe.spec.js'
 import orderOfARunProbeSuite from './widgets/order-of-a-run.probe.spec.js'
 import stopKeepsThePlaceProbeSuite from './widgets/stop-keeps-the-place.probe.spec.js'
 import zoomIntoTheMapProbeSuite from './widgets/zoom-into-the-map.probe.spec.js'
@@ -237,6 +239,7 @@ const PARTS = {
     sessionSentencesSuite,
     friendsMapsSuite,
     mapListsSuite,
+    mapBehindSuite,
     mapSettingsSuite,
     mapVerbsSuite,
     doorVerbsSuite,
@@ -356,6 +359,7 @@ const PARTS = {
     buildAloneProbeSuite,
     mapKeepsItsPlaceProbeSuite,
     orderOfARunProbeSuite,
+    pagesOverTheMapProbeSuite,
     stopKeepsThePlaceProbeSuite,
     zoomIntoTheMapProbeSuite,
   },

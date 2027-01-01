@@ -9,6 +9,7 @@ const WIDER = { left: 0, right: 2, top: 0, bottom: 0 }
 function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
   const said: { text: string; offer?: UndoOffer }[] = []
   const names: string[] = []
+  const rows: string[] = []
   const heard = new Map<string, (event: { mapId: string }) => void>()
   const state = {
     isRunning: false,
@@ -60,7 +61,7 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
       showToast: (text: string) => void said.push({ text }),
       showUndoToast: (text: string, offer: UndoOffer) => void said.push({ text, offer }),
     },
-    atlas: () => ({ refreshMusic: () => {}, refreshMood: () => {} }),
+    atlas: () => ({ refreshMusic: () => void rows.push('music'), refreshMood: () => void rows.push('mood') }),
     mapView: () => ({
       setMusicName: (name: string) => void names.push(name),
       setMoodName: () => {},
@@ -69,7 +70,7 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
     isTestRunOn: () => state.isRunning,
   } as unknown as MapSettingsHost)
   settings.start()
-  return { settings, said, names, heard, state }
+  return { settings, said, names, rows, heard, state }
 }
 
 export default async () => {
@@ -113,6 +114,16 @@ export default async () => {
       state.isRunning = false
       said[0].offer?.undo()
       expect(state.isUndone).toBe(true)
+    })
+
+    await it('keeps the music and the mood of a map somebody plays on, and the rows say so again', async () => {
+      const { settings, said, rows, state } = setUp()
+      state.isRunning = true
+      settings.chooseMusic('cave', 'wind')
+      settings.chooseMood('cave', 'night')
+      expect([state.music, state.mood]).toStrictEqual([{ soundId: 'rain', volume: 0.5 }, null])
+      expect(said.map(({ text }) => text)).toStrictEqual(['Stop the game first.', 'Stop the game first.'])
+      expect(rows).toStrictEqual(['music', 'mood'])
     })
 
     await it('says so when the size stayed as it was', async () => {

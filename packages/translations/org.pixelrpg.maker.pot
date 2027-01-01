@@ -4053,11 +4053,20 @@ msgstr ""
 msgid "If you close now, that change is lost."
 msgstr ""
 
+msgid "If you close now, the game ends for them."
+msgstr ""
+
 #, javascript-format
 msgid "If you go on alone, %s does not see what you change."
 msgstr ""
 
 msgid "If you open another game now, that change is lost."
+msgstr ""
+
+msgid "If you open another game now, this one ends for them."
+msgstr ""
+
+msgid "If you play from the start now, it starts again for them too."
 msgstr ""
 
 msgid "Image"
@@ -10449,6 +10458,9 @@ msgid "Your friend is building some more."
 msgstr ""
 
 msgid "Your friends are looking for you and come back by themselves."
+msgstr ""
+
+msgid "Your friends are still playing"
 msgstr ""
 
 msgid "Your friends are still playing. Stop the game to change this."

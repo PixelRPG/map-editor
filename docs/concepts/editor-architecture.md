@@ -571,7 +571,7 @@ Stability rule: command payloads reference **stable identifiers** (`layerId`, ti
 
 ### Where the steps are kept
 
-Each map has its own undo stack, for as long as the project is open: a visit to the Library (which ends the engine), another map or a test game through a door changes nothing about it. The stacks are in `EditHistories` (`packages/engine/src/utils/edit-histories.ts`), one per open project (`LoadedProject.editHistories`). `EngineController` hands it to every engine it starts; `CommandHistory` puts the stack of a map onto its scene when the map is loaded, so `UndoStackComponent` on the scene **is** the kept stack and no copy.
+Each map has its own undo stack, for as long as the project is open: a visit to the Library (which ends the engine, unless [a run is on](runtime-modes.md#building-alone-in-the-same-world)), another map or a test game through a door changes nothing about it. The stacks are in `EditHistories` (`packages/engine/src/utils/edit-histories.ts`), one per open project (`LoadedProject.editHistories`). `EngineController` hands it to every engine it starts; `CommandHistory` puts the stack of a map onto its scene when the map is loaded, so `UndoStackComponent` on the scene **is** the kept stack and no copy.
 
 It has two limits: 200 steps a map (`MAX_STEPS`), and a number of values all maps hold together (`MAX_VALUES`, about 120,000 painted cells). Without the second one, 200 fills of a 100 x 100 map held 420 MB. The oldest steps go first, those of the map that was left longest ago before the others; the newest step always stays. A map that is deleted takes its steps along.
 

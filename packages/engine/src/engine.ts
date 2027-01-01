@@ -28,7 +28,6 @@ import { OtherMaps } from './engine/other-maps.ts'
 import { PlayTogether } from './engine/play-together.ts'
 import { type MapLoadOptions, ProjectLoader } from './engine/project-loader.ts'
 import { synthesizePointerMoveAtTile } from './engine/pointer-synthesis.ts'
-import type { KeptRun } from './engine/kept-run.ts'
 import { RunControl, type RunStart } from './engine/run-control.ts'
 import { type RuntimeSnapshot, runtimeSnapshot } from './engine/runtime-snapshot.ts'
 import { announceSkinChange, skinKey } from './engine/skin-change.ts'
@@ -130,7 +129,6 @@ import {
 // re-exported so existing `@pixelrpg/engine` import sites keep working.
 export { DEFAULT_ASSISTANT_INFO } from './services/assistant-presence.ts'
 export type { MapLoadOptions } from './engine/project-loader.ts'
-export type { KeptRun } from './engine/kept-run.ts'
 export type { RunStart } from './engine/run-control.ts'
 export { BUILDING_KIND, CANNOT_KIND, SENT_AWAY_KIND } from './play-line/messages.ts'
 export type { LookOnProblem, Onlooker } from './play-line/onlooker.ts'
@@ -1234,16 +1232,6 @@ export class Engine {
   isWorldHeld(): boolean {
     const scene = this.activeMapScene()
     return scene !== null && isWorldHeld(scene)
-  }
-
-  /** What another engine needs to go on with the run that is on, see {@link RunControl.keep}. */
-  keepRun(): KeptRun | null {
-    return this.run.keep()
-  }
-
-  /** Go on with a run another engine kept, with the tools, see {@link RunControl.goOn}. */
-  goOnWith(run: KeptRun): boolean {
-    return this.run.goOn(run)
   }
 
   /**

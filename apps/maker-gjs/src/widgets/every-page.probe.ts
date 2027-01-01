@@ -48,6 +48,7 @@ import { openWindow } from './application-window.probe.ts'
 import { presentTaskDialog } from './game/task-dialog.ts'
 import { JoinDialog } from './join-dialog.ts'
 import { askWayBack } from './way-back-dialog.ts'
+import { askToEndForFriends } from './friends-question.ts'
 import { askToPlayOn } from './play-on-question.ts'
 import type { CastView } from './cast-view.ts'
 import type { WelcomeView } from './welcome-view.ts'
@@ -457,6 +458,8 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
       const run = { gameName: 'Runaway Harvest', aliveAt, friends, isBuilding: true, save: { savedAt: null } }
       void askToPlayOn(window, run)
     })
+    // The one with the longest words.
+    await open('friends are still playing', () => void askToEndForFriends(window, 'from-start'))
     await open('preferences', () => {
       const dialog = new PreferencesDialog()
       dialog.setUiTierService(new UiTierService())

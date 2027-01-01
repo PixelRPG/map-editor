@@ -118,8 +118,16 @@ export function openWindow() {
 
 /** An open map with an undo stack of which only the newest step matters. */
 function standInMap(internals: Internals, newest: { step: object }): void {
-  const excalibur = { nextStep: () => newest.step, finishStroke: () => {} }
+  const excalibur = {
+    nextStep: () => newest.step,
+    finishStroke: () => {},
+    getPendingWay: () => null,
+    canUndo: () => true,
+    canRedo: () => false,
+  }
   Object.defineProperty(internals._engineCtl, 'engine', { configurable: true, get: () => ({ excalibur }) })
+  // Only the map one sees has something to undo.
+  Object.defineProperty(internals._router, 'currentView', { configurable: true, value: 'map' })
 }
 
 /** What "Goes to" says about the map of a new door, before and after that door leads somewhere. */
@@ -195,7 +203,7 @@ export function deletedMap(which: 'here' | 'elsewhere', byPeer: boolean): { page
 }
 
 /** Close the window when something is unsaved, then choose "Close anyway"; report the goodbyes after each. */
-export function refusedClose(): { refused: number; closed: number } {
+export async function refusedClose(): Promise<{ refused: number; closed: number }> {
   const { window, internals } = openWindow()
   let goodbyes = 0
   internals._session.goodbye = async () => void goodbyes++
@@ -206,7 +214,7 @@ export function refusedClose(): { refused: number; closed: number } {
   settle()
   const refused = goodbyes
   internals._closeQuestion?.emit('response', 'leave')
-  settle()
+  await until(() => goodbyes > refused)
   return { refused, closed: goodbyes }
 }
 
@@ -1562,7 +1570,7 @@ export function sidePanelKey(): boolean[][] {
 }
 
 /** Close with a thing the file did not take, and press `answer`; report the dialog, what ran and whether the window is gone. */
-export function closeWithUnsaved(answer: 'leave' | 'keep') {
+export async function closeWithUnsaved(answer: 'leave' | 'keep') {
   const { window, internals, ran, record } = openWindow()
   window.present()
   settle()
@@ -1578,7 +1586,8 @@ export function closeWithUnsaved(answer: 'leave' | 'keep') {
   const dialog = window.get_visible_dialog() as Adw.AlertDialog | null
   const asked = { stayed: window.get_visible(), names: dialog?.get_body().includes('Shop') ?? false }
   dialog?.emit('response', answer)
-  settle()
+  // The window goes a turn after the answer, and stays where nothing makes it go.
+  await new Promise((resolve) => setTimeout(resolve, 50))
   const open = window.get_visible()
   window.destroy()
   return { ...asked, open, ran }
