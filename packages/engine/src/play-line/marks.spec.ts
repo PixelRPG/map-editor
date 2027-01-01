@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { SpriteSetData } from '../types/data/SpriteSetData.ts'
 import type { GameProjectData, MapData } from '../types/data/index.ts'
-import { gameMark, mapMark } from './marks.ts'
+import { gameMark, mapMark, sheetMark } from './marks.ts'
 
 type Json = Record<string, unknown>
 
@@ -67,7 +67,7 @@ export default async () => {
     await it('is the same where another app leaves out what is empty, or writes it', async () => {
       const plain = project()
       expect(gameMark(project({ items: [], notes: null, startup: {}, editorData: { zoom: 3 } }))).toBe(gameMark(plain))
-      expect(mapMark(map({ zones: [], editorData: { a: 1 } }), [])).toBe(mapMark(map(), []))
+      expect(mapMark(map({ zones: [], editorData: { a: 1 } }))).toBe(mapMark(map()))
     })
 
     await it('is another one for another game', async () => {
@@ -84,7 +84,7 @@ export default async () => {
       expect(new Set([gameMark(plain), ...others]).size).toBe(5)
     })
 
-    await it('is another one for another map: a thing moved, a tile, the order of what lies on each other, the sheet', async () => {
+    await it('is another one for another map: a thing moved, a tile, the order of what lies on each other', async () => {
       const [first, second, third] = [1, 2, 1].map((spriteId, i) => ({ x: i === 2 ? 1 : 0, y: 0, spriteId }))
       const ground = (sprites: unknown[]) =>
         map({
@@ -93,34 +93,33 @@ export default async () => {
             { id: 'top', sprites: [] },
           ],
         })
-      const plain = mapMark(map(), [sheet()])
+      const plain = mapMark(map())
       // Where the tiles stand in the file says nothing.
-      expect(mapMark(ground([third, first, second]), [sheet()])).toBe(plain)
+      expect(mapMark(ground([third, first, second]))).toBe(plain)
       const others = [
-        mapMark(ground([second, first, third]), [sheet()]),
-        mapMark(ground([first, second]), [sheet()]),
-        mapMark(
-          map({
-            layers: [
-              { id: 'top', sprites: [] },
-              { id: 'ground', sprites: [first, second, third] },
-            ],
-          }),
-          [sheet()],
-        ),
-        mapMark(
-          map({
-            objectPlacements: [
-              { id: 't1', tileX: 1, tileY: 0 },
-              { id: 't2', tileX: 0, tileY: 0 },
-            ],
-          }),
-          [sheet()],
-        ),
-        mapMark(map(), [sheet({ sprites: [{ id: 0, tileProperties: { walkable: false } }, { id: 1 }] })]),
-        mapMark(map(), [undefined]),
-      ]
-      expect(new Set([plain, ...others]).size).toBe(7)
+        ground([second, first, third]),
+        ground([first, second]),
+        map({
+          layers: [
+            { id: 'top', sprites: [] },
+            { id: 'ground', sprites: [first, second, third] },
+          ],
+        }),
+        map({
+          objectPlacements: [
+            { id: 't1', tileX: 1, tileY: 0 },
+            { id: 't2', tileX: 0, tileY: 0 },
+          ],
+        }),
+      ].map(mapMark)
+      expect(new Set([plain, ...others]).size).toBe(5)
+    })
+
+    await it('is another one for a sheet with other walls, and the same wherever its picture lies', async () => {
+      const walls = sheet({ sprites: [{ id: 0, tileProperties: { walkable: false } }, { id: 1 }] })
+      expect(sheetMark(walls)).not.toBe(sheetMark(sheet()))
+      const [here, there] = ['a.png', 'data:image/png;base64,AAAA'].map((path) => sheet({ image: { id: 'i', path } }))
+      expect(sheetMark(here)).toBe(sheetMark(there))
     })
   })
 }

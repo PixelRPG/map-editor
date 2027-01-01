@@ -5,7 +5,6 @@ import { InOrder } from '../play-line/in-order.ts'
 import { ledEditIn } from '../play-line/led-edit.ts'
 import type { LedMap } from '../play-line/led-run.ts'
 import type { PlayLine } from '../play-line/long-messages.ts'
-import { gameMark } from '../play-line/marks.ts'
 import type { EditWord } from '../play-line/messages.ts'
 import { Onlooker } from '../play-line/onlooker.ts'
 import { OpenMoments, runIn } from '../play-line/open-moments.ts'
@@ -20,8 +19,11 @@ import { livingMaps } from '../services/scene-life.ts'
 import type { DecodedOperation } from '../sync/apply-operation.ts'
 import type { Knock } from '../sync/door-questions.ts'
 import type { GuestSeat } from '../sync/guest-seats.ts'
+import type { SpriteSetData } from '../types/data/index.ts'
 import type { EngineBus } from '../utils/engine-bus.ts'
+import { GameOfRun } from './game-of-run.ts'
 import type { ProjectLoader } from './project-loader.ts'
+import type { RecordEdit } from './project-of-run.ts'
 
 export interface PlayTogetherHost {
   readonly excalibur: ExcaliburEngine
@@ -32,6 +34,8 @@ export interface PlayTogetherHost {
   localPlayerId(): string
   /** In ms; only a test has another one than the page. */
   readonly now?: () => number
+  /** Whatever shows a picture of a sheet is drawn anew. */
+  drawAgain(): void
   /** Do an edit of the device that leads to the copy of that map here: on the screen, loaded, or still in its file. */
   applyLedEdit(mapId: string, edit: DecodedOperation): void | Promise<void>
 }
@@ -51,14 +55,19 @@ export class PlayTogether {
 
   private readonly moments: OpenMoments
   private readonly edits: EditsOfRun
+  private readonly game: GameOfRun
 
   constructor(private readonly host: PlayTogetherHost) {
     this.moments = new OpenMoments(host.events, () => this.scenes())
     this.edits = new EditsOfRun(host.events, {
-      isRunOn: () => this.scenes().some((scene) => runIn(scene) !== null),
       shownMapId: () => this.sceneOnScreen()?.mapResource.mapData.id,
-      mapNow: (mapId) => host.loader.copyOf(mapId),
       tell: (word) => this.leader?.tellEdit(word),
+    })
+    this.game = new GameOfRun({
+      loader: host.loader,
+      project: () => host.project(),
+      isRunOn: () => this.scenes().some((scene) => runIn(scene) !== null),
+      drawAgain: () => host.drawAgain(),
     })
     endLinesWith(host.excalibur, (playerId) => this.leader?.sendAway(playerId))
     host.excalibur.on('postupdate', this.afterFrame)
@@ -96,6 +105,17 @@ export class PlayTogether {
     this.edits.hear(command, direction, mapId)
   }
 
+  /** This was changed of the project, and the run here has it already. */
+  projectChanged(edits: readonly RecordEdit[]): void {
+    this.leader?.tellGame(this.game.projectChanged(edits))
+  }
+
+  /** Somebody changed a sheet, see {@link GameOfRun.sheetChanged}. */
+  sheetChanged(id: string, latest: () => SpriteSetData | undefined): void {
+    const word = this.game.sheetChanged(id, latest)
+    if (word) this.leader?.tellGame(word)
+  }
+
   private leading(): RunLeader {
     this.leader ??= new RunLeader(
       {
@@ -103,9 +123,9 @@ export class PlayTogether {
         maps: () => this.maps(),
         isChanging: () => this.host.loader.isChanging,
         open: (scene) => this.moments.on(scene),
-        gameMark: () => this.gameMark(),
-        mapMark: (mapId) => this.host.loader.markOf(mapId),
-        changedMaps: () => this.edits.wholeMaps,
+        gameId: () => this.game.id,
+        marks: (mapId, homes) => this.game.marks(mapId, homes),
+        bring: (lacks) => this.game.bring(lacks),
         seats: this.seats,
       },
       this.host.now,
@@ -127,8 +147,9 @@ export class PlayTogether {
       {
         events,
         order: this.order,
-        gameMark: () => this.gameMark(),
-        prepare: (mapId, homes) => loader.prepareMap(mapId, homes),
+        gameId: () => this.game.id,
+        prepare: (needs) => this.game.prepare(needs),
+        take: (word) => this.game.take(word),
         show: (start) => loader.lookOn(start),
         steer: (playerId, through) => steerOverLine(excalibur, playerId, through),
         edit: (word) => this.takeEdit(word),
@@ -215,11 +236,6 @@ export class PlayTogether {
     this.leader = null
     if (this.timer) clearInterval(this.timer)
     this.timer = null
-  }
-
-  private gameMark(): string {
-    const project = this.host.project()
-    return project ? gameMark(project.data) : ''
   }
 
   /** Every map that is played, the one on the screen first. */

@@ -268,8 +268,7 @@ async function rig(actions: readonly ActionData[], setting: Setting = {}) {
     sounds: [{ id: 'ding', name: 'Ding' }] as unknown as GameSystemRuntimeContext['sounds'],
     audio: { play: (entry: { id: string }) => void heard.push(entry.id) } as unknown as AudioPlayer,
     localPlayerId: 'me',
-    playerCharacter: HERO,
-    playerSpriteSet: HERO_SPRITES,
+    heroFigure: () => ({ character: HERO, spriteSet: HERO_SPRITES }),
   }
   const systems: System[] = ['core', 'stats', 'inventory', 'economy', 'audio'].flatMap((id) =>
     BUILT_IN_GAME_SYSTEMS[id].runtime(context),

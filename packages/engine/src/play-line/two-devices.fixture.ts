@@ -24,16 +24,17 @@ import {
   TriggerFiredComponent,
 } from '../components/index.ts'
 import { friendsOf } from '../format/save-record.ts'
-import type { MapData } from '../types/data/index.ts'
+import type { MapData, SpriteSetData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EngineBus } from '../utils/engine-bus.ts'
 import type { Walker } from '../utils/harvest-game.fixture.ts'
 import { heard } from '../utils/heard.fixture.ts'
 import { FRAME_MS, playthrough, read, stand, type Visit, wholeGame } from '../utils/shipped-game.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
+import type { GameMarks } from './game-marks.ts'
 import { InOrder } from './in-order.ts'
 import { dice, madeUpLine, type Weather } from './made-up-line.fixture.ts'
-import { gameMark, mapMark } from './marks.ts'
+import { gameMark, mapMark, sheetMark } from './marks.ts'
 import { Onlooker } from './onlooker.ts'
 import { OpenMoments } from './open-moments.ts'
 import { RunLeader } from './run-leader.ts'
@@ -125,9 +126,9 @@ function device(game: string, clock: { now: number }, leader: RunLeader, marks: 
     new Onlooker(
       {
         events,
+        gameId: () => marks.game,
+        prepare: ({ maps }) => marks.of(Object.keys(maps)),
         order,
-        gameMark: () => marks.game,
-        prepare: (mapId) => marks.ofMap(mapId),
         show: ({ mapId, record, watches, playing, begin }) => {
           stage?.dispose()
           stage = stand(game, { mapId, record, events, playing, looksOn: { watches, begin } })
@@ -180,30 +181,31 @@ export type Device = ReturnType<typeof device>
 
 interface Marks {
   readonly game: string
-  ofMap(id: string): string
+  of(mapIds: readonly string[]): GameMarks
 }
 
 /** Every device has the files, so it makes them out once for all. */
 function marksOf(game: string): Marks {
   const { project, maps } = wholeGame(game)
   const known = new Map<string, string>()
-  const sheet = (id: string) => {
-    const ref = project.spriteSets.find((set) => set.id === id)
-    return ref && read<never>(`${game}/${ref.path}`)
+  const once = (key: string, mark: () => string) => {
+    if (!known.has(key)) known.set(key, mark())
+    return known.get(key) as string
+  }
+  const mapOf = (id: string) => maps.find((one) => one.id === id) as MapData
+  const sheetAt = (id: string) => {
+    const path = project.spriteSets.find((set) => set.id === id)?.path
+    return once(`sheet ${id}`, () => sheetMark(read<SpriteSetData>(`${game}/${path}`)))
   }
   return {
-    game: gameMark(project),
-    ofMap: (id) => {
-      const map = maps.find((one) => one.id === id) as MapData
-      const mark =
-        known.get(id) ??
-        mapMark(
-          map,
-          (map.spriteSets ?? []).map((set) => sheet(set.id)),
-        )
-      known.set(id, mark)
-      return mark
-    },
+    game: project.id,
+    of: (mapIds) => ({
+      game: once('game', () => gameMark(project)),
+      maps: Object.fromEntries(mapIds.map((id) => [id, once(`map ${id}`, () => mapMark(mapOf(id)))])),
+      sheets: Object.fromEntries(
+        mapIds.flatMap((id) => (mapOf(id).spriteSets ?? []).map((set) => [set.id, sheetAt(set.id)])),
+      ),
+    }),
   }
 }
 
@@ -222,8 +224,8 @@ export async function twoDevices(game: string, visit: Omit<Visit, 'events' | 'on
       events,
       maps: () => (led ? [led] : []),
       open: (scene) => moments.on(scene),
-      gameMark: () => marks.game,
-      mapMark: (id) => marks.ofMap(id),
+      gameId: () => marks.game,
+      marks: (mapId, homes) => marks.of([mapId, ...homes]),
     },
     () => clock.now,
   )

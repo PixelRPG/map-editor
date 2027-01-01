@@ -137,7 +137,7 @@ function makeRig(options: { walls?: readonly Tile[]; heroAt?: Tile } = {}): Rig 
     motion,
     new InputSystem(),
     new MoveRouteSystem(mapResource, events),
-    ...(heroAt ? [new PlayerSystem(mapResource, events, HERO, HERO_SPRITES)] : []),
+    ...(heroAt ? [new PlayerSystem(mapResource, events, () => ({ character: HERO, spriteSet: HERO_SPRITES }))] : []),
     new NpcMovementSystem(mapResource, events),
   ]
   // Only these: the scene's own systems need a screen.

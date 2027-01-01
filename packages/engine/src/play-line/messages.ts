@@ -7,6 +7,7 @@ import { type Facing, isFacing } from '../types/data/index.ts'
 import type { PlaysElsewhere } from '../types/plays-elsewhere.ts'
 import { MAX_SEATS } from '../utils/seats.ts'
 import type { ThingsSince } from './body-keys.ts'
+import { type GameMarks, gameMarksIn, type Lacks, lacksIn } from './game-marks.ts'
 import { countIn, friendIn, listIn, maybe, nameIn, numberIn, type Raw, rawOf, spriteIn } from './read.ts'
 import { type Said, saidIn } from './what-crosses.ts'
 
@@ -20,7 +21,7 @@ import { type Said, saidIn } from './what-crosses.ts'
  */
 
 /** Two apps with another number do not understand each other. */
-export const PLAY_VERSION = 12
+export const PLAY_VERSION = 13
 
 /** The guest's first word. The leader keeps quiet before it, for the game may still have to be opened here. */
 export const LOOK_ON_KIND = 'play/look-on'
@@ -51,6 +52,9 @@ export const CANNOT_KIND = 'play/cannot'
  * says it, and nobody listens to one that a guest sends.
  */
 export const EDIT_KIND = 'play/edit'
+/** The same for the project (`ProjectWord`) and for a sheet with its picture (`SheetWord`). */
+export const PROJECT_KIND = 'play/project'
+export const SHEET_KIND = 'play/sheet'
 
 /** What somebody says who comes. */
 export interface LookOn {
@@ -58,7 +62,7 @@ export interface LookOn {
   readonly plays: boolean
 }
 
-/** The first word: which game is played, by {@link gameMark}. */
+/** The first word: which game is played, by its id. How it is now the {@link SceneWord} says. */
 export interface GameWord {
   readonly version: number
   readonly game: string
@@ -87,14 +91,16 @@ export interface SceneWord {
   /** On the clock of the leader, in ms, like every `atMs`. */
   readonly atMs: number
   /** `null` = there is nothing to look at now. */
-  readonly map: { readonly id: string; readonly mark: string } | null
-  /** The other maps somebody who comes along lives on. */
-  readonly homes: readonly string[]
+  readonly map: string | null
+  /** What it takes: also the maps somebody who comes along lives on, and the sheets that were changed in the run. */
+  readonly needs: GameMarks
   readonly byDoor: boolean
 }
 
+/** "I have what it takes", or with `lacks` "not before I get that": then the scene is said once more behind it. */
 export interface Ready {
   readonly scene: number
+  readonly lacks?: Lacks
 }
 
 /**
@@ -280,17 +286,22 @@ export function editWordIn(value: unknown): EditWord | null {
 export function sceneWordIn(value: unknown): SceneWord | null {
   const raw = rawOf(value)
   const at = raw && momentIn(raw)
-  const homes = listIn(raw?.homes, nameIn, 16)
-  if (!raw || !at || !homes) return null
-  const rest = { ...at, homes, byDoor: raw.byDoor === true }
+  const needs = gameMarksIn(raw?.needs)
+  if (!raw || !at || !needs) return null
+  const rest = { ...at, needs, byDoor: raw.byDoor === true }
   if (raw.map === null) return { ...rest, map: null }
-  const [id, mark] = [nameIn(rawOf(raw.map)?.id), nameIn(rawOf(raw.map)?.mark)]
-  return id === null || mark === null ? null : { ...rest, map: { id, mark } }
+  const map = nameIn(raw.map)
+  return map === null ? null : { ...rest, map }
 }
 
-export function readyIn(value: unknown): Ready | null {
-  const scene = countIn(rawOf(value)?.scene)
-  return scene === null ? null : { scene }
+/** `needs`: what the scene takes that the leader has said last. */
+export function readyIn(value: unknown, needs: GameMarks): Ready | null {
+  const raw = rawOf(value)
+  const scene = countIn(raw?.scene)
+  if (!raw || scene === null) return null
+  if (raw.lacks === undefined) return { scene }
+  const lacks = lacksIn(raw.lacks, needs)
+  return lacks && { scene, lacks }
 }
 
 export function replyIn(value: unknown): ReplyWord | null {

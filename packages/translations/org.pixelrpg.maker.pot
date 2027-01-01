@@ -3986,6 +3986,12 @@ msgstr ""
 msgid "Hold a tile to take just that one, then slide to take more. On the map too."
 msgstr ""
 
+msgid "Hold still at the end for a moment, and it gets round."
+msgstr ""
+
+msgid "Hold still at the end for a moment, and it gets straight."
+msgstr ""
+
 msgid "Hole holes pit burrow"
 msgstr ""
 

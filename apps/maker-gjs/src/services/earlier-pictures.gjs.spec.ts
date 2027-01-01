@@ -1,5 +1,6 @@
 /** How pictures used to be, out of real files. GJS only: the node target stubs `gi`. */
 
+import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
 import { type ChangedPixel, colourAt, packedChange, type Picture } from '@pixelrpg/drawing'
@@ -11,7 +12,7 @@ import { readBinaryFile } from './file-io.ts'
 import { KeptGames } from './kept-games.ts'
 import { movesInGame } from './moves-in-game.ts'
 import type { FigurePlace, PicturePlace, PiecePlace } from './picture-edits.ts'
-import { DrawnPictures, PictureKeeper, sheetFiles } from './picture-keeper.ts'
+import { DrawnPictures, PictureKeeper, sheetFiles, sheetPicture } from './picture-keeper.ts'
 import { gameOnDisk, LAND, personOf } from './random-game.test-data.ts'
 import type { Side } from './two-games.test-data.ts'
 
@@ -131,6 +132,24 @@ export default async () => {
         w.draw(RED)
         w.clock.now += 31 * DAY
         expect([w.earlier().isThere(), w.earlier().read()]).toStrictEqual([false, []])
+      })
+
+      await it('goes to a friend who plays as it is on the disk, and never another file', async () => {
+        const w = await world()
+        const file = `${GLib.path_get_dirname(w.path)}/${sheetFiles(w.store, LAND)?.image}`
+        const before = sheetPicture(w.store, LAND)
+        expect([...(before?.slice(1, 4) ?? [])].map((byte) => String.fromCharCode(byte)).join('')).toBe('PNG')
+        w.draw(RED)
+        expect(sheetPicture(w.store, LAND)).toStrictEqual(readBinaryFile(file))
+        expect(sheetPicture(w.store, 'nobody')).toBe(null)
+        const secret = `${GLib.path_get_dirname(w.path)}/secret.txt`
+        GLib.file_set_contents(secret, 'mine')
+        GLib.unlink(file)
+        GLib.file_set_contents(file, 'no picture')
+        expect(sheetPicture(w.store, LAND)).toBe(null)
+        GLib.unlink(file)
+        Gio.File.new_for_path(file).make_symbolic_link(secret, null)
+        expect(sheetPicture(w.store, LAND)).toBe(null)
       })
 
       await it('leaves out a sheet with other tiles, another name or without the picture', async () => {

@@ -7,6 +7,11 @@
 export class InOrder {
   private last: Promise<void> | null = null
 
+  /** Something asked for is still under way. */
+  get isBusy(): boolean {
+    return this.last !== null
+  }
+
   /** Go on with what `ask` answers, after everything asked before it. */
   next<T>(ask: () => T | Promise<T>, then: (answer: T) => void, failed: () => void): void {
     const go = (): void | Promise<void> => {

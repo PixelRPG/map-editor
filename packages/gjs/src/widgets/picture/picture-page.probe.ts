@@ -26,6 +26,7 @@ import type { MovesButton } from './moves-button.ts'
 import type { ChosenMovement, Moment, MovesInGame } from './picture-moves.ts'
 import { type PaperStart, PicturePage } from './picture-page.ts'
 import type { PicturePart } from './picture-part.ts'
+import type { CoachStore } from '../common/coach-marks.ts'
 import type { EarlierSource, EarlierVersion } from './earlier-beside.ts'
 import type { FriendsSource } from './friends-here.ts'
 import type { PageProposal, ProposalAnswered, ProposalSource } from './proposal-beside.ts'
@@ -220,6 +221,7 @@ export function openPage(
   proposal?: ProposalSource,
   earlier?: EarlierSource,
   friends?: FriendsSource,
+  tips?: CoachStore,
 ) {
   Adw.init()
   const settings = Gtk.Settings.get_default()
@@ -233,6 +235,7 @@ export function openPage(
     proposal,
     earlier,
     friends,
+    tips,
   })
   const window = new Adw.Window({ content: page, defaultWidth: width, defaultHeight: height })
   window.present()
@@ -393,6 +396,26 @@ export function openPage(
         canvas._end()
         canvas._onFingers(0)
       },
+    },
+    /** The same with parts of a pixel, and by the mouse: it goes this way and is still down at the end. */
+    drag: (way: ReadonlyArray<readonly [row: number, column: number]>, isFinger = false) => {
+      if (isFinger) canvas._onFingers(1)
+      canvas._touch(...middleOf(...way[0]))
+      for (const [row, column] of way.slice(1)) canvas._slide(...middleOf(row, column))
+    },
+    /** The app is busy for so long, and hears only then that the hand went on. */
+    stallThenSlide: (ms: number, row: number, column: number) => {
+      const end = Date.now() + ms
+      while (Date.now() < end);
+      GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+        canvas._slide(...middleOf(row, column))
+        return GLib.SOURCE_REMOVE
+      })
+    },
+    /** It goes on from there, in pixels of the screen. */
+    slideFrom: ([row, column]: readonly [number, number], dx: number, dy: number) => {
+      const [x, y] = middleOf(row, column)
+      canvas._slide(x + dx, y + dy)
     },
     shift: (isHeld: boolean) => canvas._setEven(isHeld),
     /** The shapes to choose from, by their button in the row of tools. */

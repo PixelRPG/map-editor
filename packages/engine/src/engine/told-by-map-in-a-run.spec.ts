@@ -17,7 +17,7 @@ import { DOM_AVAILABLE } from './played-project.ts'
 import { SECOND, THIRD } from './seated-rig.ts'
 import { ME, tileOf } from './two-heroes-rig.ts'
 
-const scenesOf = (told: readonly Told[]) => told.filter(({ kind }) => kind === SCENE_KIND).map(({ map }) => map?.id)
+const scenesOf = (told: readonly Told[]) => told.filter(({ kind }) => kind === SCENE_KIND).map(({ map }) => map)
 const numbersOf = (told: readonly Told[]) => [...new Set(told.flatMap(({ scene }) => scene ?? []))]
 
 export default async () => {

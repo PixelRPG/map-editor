@@ -24,6 +24,7 @@ import { buildCharacterAnimations } from '../utils/character.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { applyActorDepth } from './actor-depth.ts'
 import { actorSpawnPosition, FOOT_COLLIDER_HEIGHT, footOffsetY, type TileCoord } from './actor-tile.ts'
+import { showHero } from './hero-picture.ts'
 import type { HeroStart } from './hero-start.ts'
 import { depthMap } from './tile-cover.ts'
 
@@ -47,61 +48,79 @@ export function buildHero(playerId: string, at: HeroStart, from: HeroSource): Ac
   const th = mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
   const initialFacing: Facing = at.facing ?? DEFAULT_FACING
 
-  const resolved = heroAnimations(from)
-  const actorWidth = resolved.spriteWidth ?? tw
-  const actorHeight = resolved.spriteHeight ?? th
+  const look = lookOf(from)
   const speedPxPerSec = (character?.speedTilesPerSec ?? DEFAULT_SPEED_TILES_PER_SEC) * tw
   const initialRole: CharacterAnimationRole = `idle-${initialFacing}`
 
-  const foot = footOffsetY(actorHeight)
-  const pos = actorSpawnPosition(at.tileX, at.tileY, foot, tw, th)
+  const pos = actorSpawnPosition(at.tileX, at.tileY, footOffsetY(look.height), tw, th)
   const actor = new Actor({
     name: 'player',
     x: pos.x,
     y: pos.y,
-    width: actorWidth,
-    height: actorHeight,
+    width: look.width,
+    height: look.height,
     // `Active` actors get pushed back by static tilemap colliders
     // (the ones flagged `tile.solid = true`). Default `Passive`
     // would walk through walls.
     collisionType: CollisionType.Active,
   })
 
-  // Foot-sized collider so the sprite-set's `head` half of a
-  // 16×32 sprite doesn't bump tiles directly above the player's
-  // standing tile. Anchor stays centered (so spawn math is
-  // unchanged); the offset pushes the collider down to where the
-  // feet are.
-  const footWidth = Math.min(FOOT_COLLIDER_MAX_WIDTH, actorWidth - 2)
-  actor.collider.use(Colliders.Box(footWidth, FOOT_COLLIDER_HEIGHT, vec(0.5, 0.5), vec(0, foot)))
-
   actor.addComponent(new PlayerComponent(playerId))
-  const pc = new PlayerActorComponent(resolved.animations, initialFacing, speedPxPerSec, initialRole, foot)
-  if (resolved.carrying) pc.carrying = resolved.carrying
-  pc.footHalfX = footWidth / 2
-  pc.sheetId = character?.spriteSetId ?? null
-  pc.points = resolved.points ?? null
+  const pc = new PlayerActorComponent(look.animations, initialFacing, speedPxPerSec, initialRole)
+  wear(actor, pc, look)
   pc.lastTileX = at.tileX
   pc.lastTileY = at.tileY
   actor.addComponent(pc)
   actor.addComponent(new InputSourceComponent())
   actor.addComponent(new GroupStepComponent())
-  const initialGraphic = resolved.animations[initialRole]
+  const initialGraphic = look.animations[initialRole]
   if (initialGraphic) actor.graphics.use(initialGraphic)
   actor.graphics.isVisible = false
   attachDefinition(actor, from, { tileX: at.tileX, tileY: at.tileY, tileWidth: tw, tileHeight: th })
   // MovementComponent is what DepthSortSystem looks for; the speed is
   // read from the view model, so this one is only the marker.
   actor.addComponent(new MovementComponent(speedPxPerSec / tw))
-  // The foot is the bottom of the sprite, not of the 8 px foot collider
-  // that replaced the actor's box above.
-  applyActorDepth(actor, 'hero', depthMap(mapResource), 0, actorHeight / 2)
+  sortByFoot(actor, mapResource, look)
 
   actor.on('precollision', ({ other, contact }) => {
     // Heroes walk through each other: nobody shuts another one in.
     if ((pc.isInWall && other.owner instanceof PlaneTileMap) || other.owner?.has(PlayerComponent)) contact.cancel()
   })
   return actor
+}
+
+/** A hero who is on the map already looks like `from` from now on. Their feet stay where they are, and so does all they can do. */
+export function changeLook(hero: Actor, from: HeroSource): void {
+  const pc = hero.get(PlayerActorComponent)
+  if (!pc) return
+  const before = pc.footOffsetY
+  const look = lookOf(from)
+  wear(hero, pc, look)
+  hero.pos.y += before - pc.footOffsetY
+  pc.sunkPictures = null
+  sortByFoot(hero, from.mapResource, look)
+  showHero(hero)
+}
+
+function wear(hero: Actor, pc: PlayerActorComponent, look: HeroLook): void {
+  // Foot-sized collider so the sprite-set's `head` half of a
+  // 16×32 sprite doesn't bump tiles directly above the player's
+  // standing tile. Anchor stays centered (so spawn math is
+  // unchanged); the offset pushes the collider down to where the
+  // feet are.
+  const footWidth = Math.min(FOOT_COLLIDER_MAX_WIDTH, look.width - 2)
+  pc.footOffsetY = footOffsetY(look.height)
+  pc.footHalfX = footWidth / 2
+  hero.collider.use(Colliders.Box(footWidth, FOOT_COLLIDER_HEIGHT, vec(0.5, 0.5), vec(0, pc.footOffsetY)))
+  pc.animationsByRole = look.animations
+  pc.carrying = look.carrying ?? { byRole: {}, still: new Set() }
+  pc.sheetId = look.sheetId
+  pc.points = look.points ?? null
+}
+
+/** The foot is the bottom of the sprite, not of the 8 px foot collider that replaced the actor's box. */
+function sortByFoot(hero: Actor, mapResource: MapResource, { height }: HeroLook): void {
+  applyActorDepth(hero, 'hero', depthMap(mapResource), 0, height / 2)
 }
 
 /**
@@ -139,19 +158,28 @@ function attachDefinition(
   }
 }
 
+interface HeroLook {
+  readonly animations: Partial<Record<CharacterAnimationRole, Animation>>
+  readonly points?: SheetPoints
+  readonly carrying?: CarryPictures
+  readonly sheetId: string | null
+  /** Of one picture, in px. */
+  readonly width: number
+  readonly height: number
+}
+
 /**
  * Resolve the player's animation map. Prefers the configured
  * character; falls back to the procedural placeholder if no
  * character is bound or its sprite-set isn't loaded.
  */
-function heroAnimations({ mapResource, character, spriteSet: chosen }: HeroSource): {
-  animations: Partial<Record<CharacterAnimationRole, Animation>>
-  points?: SheetPoints
-  carrying?: CarryPictures
-  spriteWidth?: number
-  spriteHeight?: number
-} {
-  if (!character) return { animations: buildPlaceholderAnimations() }
+function lookOf({ mapResource, character, spriteSet: chosen }: HeroSource): HeroLook {
+  const size = {
+    width: mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE,
+    height: mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE,
+  }
+  const sheetId = character?.spriteSetId ?? null
+  if (!character) return { animations: buildPlaceholderAnimations(), sheetId, ...size }
 
   // Sprite-set priority: the one named for the hero first (engine
   // injects this for characters whose sprite-set lives on the
@@ -162,7 +190,8 @@ function heroAnimations({ mapResource, character, spriteSet: chosen }: HeroSourc
     Logger.getInstance().warn(
       `[PlayerSystem] character ${character.id} references unknown spriteSetId "${character.spriteSetId}" — placeholder`,
     )
-    return { animations: buildPlaceholderAnimations() }
+    return { animations: buildPlaceholderAnimations(), sheetId, ...size }
   }
-  return { ...built, points: spriteSet?.data?.points }
+  const { animations, carrying, spriteWidth: width = size.width, spriteHeight: height = size.height } = built
+  return { animations, carrying, points: spriteSet?.data?.points, sheetId, width, height }
 }

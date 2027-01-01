@@ -3,7 +3,6 @@ import type { ComponentSpec, ComponentSpecRegistry } from '../entity/component-s
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import type {
-  CharacterDefinition,
   ActionData,
   ComponentData,
   EntityDefinition,
@@ -20,7 +19,7 @@ import type {
 } from '../types/data/index.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
 import type { FindPlacement } from '../services/friend-home.ts'
-import type { HeroFigure } from '../services/player-character.ts'
+import type { HeroFigureOf } from '../services/player-character.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import type { ConditionLeaf } from '../types/data/Condition.ts'
@@ -127,12 +126,8 @@ export interface GameSystemRuntimeContext {
   readonly isOnTheirWay?: (playerId: string) => boolean
   /** Where this game is saved; absent = it cannot be. */
   readonly saves?: SaveHost
-  /** The resolved player definition, when the project names one. */
-  readonly playerCharacter?: CharacterDefinition
-  /** The player's sprite set, when it resolved. */
-  readonly playerSpriteSet?: SpriteSetResource
-  /** The figures the project names for the players after the first (`GameProjectData.moreHeroes`); absent or `null` = like the first. */
-  readonly moreFigures?: readonly (HeroFigure | null)[]
+  /** Who the hero of that player is now, by their number from 1 on. Absent = nobody has a figure of the game. */
+  readonly heroFigure?: HeroFigureOf
   /** A picture of any sheet of the project, not only of those of the map; a new one each time. */
   readonly sprite?: (ref: SpriteRef) => Graphic | undefined
   /** Any picture sheet of the project, not only one of the map; nothing while it is not loaded. */

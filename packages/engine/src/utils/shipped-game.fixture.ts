@@ -217,8 +217,9 @@ export function stand(
   if (at) SessionState.set(scene, new SpawnOverrideComponent(at.x, at.y, 'down'))
 
   const hero = project.entityLibrary?.find((def) => def.id === project.playerActorId)
-  const playerCharacter = hero && entityToCharacter(hero, hero.id)
-  if (!playerCharacter) throw new Error(`fixture: ${game} has no hero`)
+  const character = hero && entityToCharacter(hero, hero.id)
+  if (!character) throw new Error(`fixture: ${game} has no hero`)
+  const figure = { character, spriteSet: setOf(character.spriteSetId) }
   // A friend may live on another map than this one.
   const findPlacement: FindPlacement = (ofMap, placementId) => {
     const ref = project.maps.find(({ id }) => id === ofMap)
@@ -241,8 +242,7 @@ export function stand(
     routines: project.routines,
     tasks: project.tasks,
     localPlayerId: 'me',
-    playerCharacter,
-    playerSpriteSet: setOf(playerCharacter.spriteSetId),
+    heroFigure: () => figure,
     findPlacement,
   }
   /** Where nobody says who is there, the one who is played here is made by hand. */
@@ -252,8 +252,7 @@ export function stand(
       heroStart(scene, mapResource, () => []),
       {
         mapResource,
-        character: playerCharacter,
-        spriteSet: context.playerSpriteSet,
+        ...figure,
         library: context.entityLibrary,
         registry: context.componentRegistry,
       },

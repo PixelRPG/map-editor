@@ -59,9 +59,7 @@ export type LedWorld = Pick<
   | 'locale'
   | 'plainTextLanguage'
   | 'findPlacement'
-  | 'playerCharacter'
-  | 'playerSpriteSet'
-  | 'moreFigures'
+  | 'heroFigure'
 >
 
 /**
@@ -326,10 +324,7 @@ export class LedScene {
       { tileX, tileY, facing: facing ?? undefined },
       {
         mapResource,
-        ...(world.moreFigures?.[is.number - 2] ?? {
-          character: world.playerCharacter,
-          spriteSet: world.playerSpriteSet,
-        }),
+        ...world.heroFigure?.(is.number),
         library: entityLibrary,
         registry: componentRegistry,
       },

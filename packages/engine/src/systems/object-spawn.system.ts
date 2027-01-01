@@ -1,6 +1,6 @@
 import { Actor, type Entity, Logger, type Scene, System, SystemType, type World } from 'excalibur'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
-import { resolvePlacementDefinition } from '../entity/data-access.ts'
+import { basePlacementDefinition, resolvePlacementDefinition } from '../entity/data-access.ts'
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import { buildPlacementEntity, placementSpawnWarnings } from '../entity/spawn-placement.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -14,6 +14,8 @@ import { SessionState } from '../utils/session-state.ts'
 
 /** A thing that is built and not on the map yet. */
 interface Prepared {
+  /** Its entry in the library as it was then. */
+  readonly entry: EntityDefinition | null
   readonly def: EntityDefinition | null
   readonly body: Entity
   /** Of the save record it was built for, see {@link followsRecord}. */
@@ -35,6 +37,7 @@ export class ObjectSpawnSystem extends System {
   public readonly systemType = SystemType.Update
   private readonly logger = Logger.getInstance()
   private readonly prepared = new Map<ObjectPlacement, Prepared>()
+  private hasSpawned = false
   private layersById: ReadonlyMap<string, LayerData> | null = null
 
   constructor(
@@ -64,7 +67,7 @@ export class ObjectSpawnSystem extends System {
 
   /**
    * Build the things of a map that nobody plays yet, before the scene begins, which puts them there.
-   * The run goes on meanwhile: whoever it matters to is built anew then.
+   * The run goes on meanwhile, and somebody may build in the library: whoever it matters to is built anew then.
    */
   *prepare(scene: Scene): Bits<void> {
     const store = SessionState.get(scene, GameSaveStateComponent)
@@ -73,6 +76,7 @@ export class ObjectSpawnSystem extends System {
       if (thing.def && this.isHere(scene, placement, thing.def)) {
         this.prepared.set(placement, {
           ...thing,
+          entry: this.entryOf(placement),
           body: this.build(scene, placement, thing.def),
           revision: store?.revision,
         })
@@ -88,7 +92,8 @@ export class ObjectSpawnSystem extends System {
     const away = this.awayIds()
     for (const placement of placements) {
       if (away.has(placement.id)) continue
-      const prepared = this.prepared.get(placement)
+      const built = this.prepared.get(placement)
+      const prepared = built?.entry === this.entryOf(placement) ? built : undefined
       const { def } = prepared ?? this.lookUp(placement)
       if (!def || !this.isHere(scene, placement, def)) continue
       const isAsBuilt = prepared && (prepared.revision === revision || !followsRecord(def))
@@ -98,6 +103,16 @@ export class ObjectSpawnSystem extends System {
       scene.add(entity)
     }
     this.prepared.clear()
+    this.hasSpawned = true
+  }
+
+  /** Whether the things are on the map: from then on somebody else keeps them as the library has them. */
+  get isDone(): boolean {
+    return this.hasSpawned
+  }
+
+  private entryOf(placement: ObjectPlacement): EntityDefinition | null {
+    return basePlacementDefinition(placement, this.entityLibrary)
   }
 
   /** What `placement` is, with a warning for every gap in it (a dangling `defId`, a required field without a value). */
