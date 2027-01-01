@@ -1,6 +1,7 @@
 /** The widget half of `brush-finder.probe.spec.ts`, loaded lazily so the node test bundle never sees `gi://`. */
 
 import type Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
 
@@ -50,6 +51,18 @@ export function withLetters(scale: number, run: () => void): void {
   }
 }
 
+/** The sheet swings a few pixels past its height and back, and a slow machine measures it on the way. */
+function withoutSliding(run: () => void): void {
+  const settings = Gtk.Settings.get_default()
+  const usual = settings?.gtk_enable_animations ?? true
+  if (settings) settings.gtk_enable_animations = false
+  try {
+    run()
+  } finally {
+    if (settings) settings.gtk_enable_animations = usual
+  }
+}
+
 /** A phone with the Brush page on show, and what the page says to the app. */
 export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
   loadPackageStyles()
@@ -90,10 +103,9 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
   page.setLow(true)
   window.present()
   pumpUntil(() => editor.get_width() > 0, 'editor window')
-  editor.openSheet()
+  withoutSliding(() => editor.openSheet())
   pumpUntil(() => page._sheet.get_height() > 0, 'tile sheet')
-  // It slides up: the first frames show less of it.
-  pumpUntil(() => editor._sheet_view.get_height() >= editor._sheet_view.height_request, 'the open sheet')
+  pumpUntil(() => editor._sheet_view.get_height() === editor._sheet_view.height_request, 'the open sheet')
 
   const finder = (page as unknown as { _finder: import('./brush-finder.ts').BrushFinder })._finder
   const outer = editor._sheet_scroller
@@ -259,17 +271,17 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
       pumpUntil(() => page.get_mapped(), 'the page to come back')
     },
     waitFor: (holds: () => boolean, what: string) => pumpUntil(holds, what),
-    /** What `read` answers once it has been the same for a while: a busy machine lays the rows out in several frames. */
+    /** What `read` answers once ten pictures in a row did not change it: the rows are laid out in several. */
     settled<T>(read: () => T): T {
-      let [now, since] = [JSON.stringify(read()), Date.now()]
-      // The pump sleeps until something happens.
-      const tick = setInterval(() => {}, 20)
-      pumpUntil(() => {
+      let [now, same] = [JSON.stringify(read()), 0]
+      const tick = editor.add_tick_callback(() => {
         const next = JSON.stringify(read())
-        if (next !== now) [now, since] = [next, Date.now()]
-        return Date.now() - since > 200
-      }, 'the rows to settle')
-      clearInterval(tick)
+        same = next === now ? same + 1 : 0
+        now = next
+        return GLib.SOURCE_CONTINUE
+      })
+      pumpUntil(() => same >= 10, 'the rows to settle')
+      editor.remove_tick_callback(tick)
       return read()
     },
     isTyping: () => window.get_focus()?.is_ancestor(finder.field) ?? false,
