@@ -25,7 +25,7 @@ import {
   sidesInPlace,
   standingCell,
 } from './clothes-drawing.ts'
-import { following, inGame } from './draw-on-picture.ts'
+import { following, friendsAt, inGame } from './draw-on-picture.ts'
 import { drawPicture } from './draw-picture.ts'
 import { drawingAround } from './drawing-around.ts'
 import { earlierPictures } from './earlier-pictures.ts'
@@ -194,6 +194,7 @@ async function drawOnClothes(
     name: title,
     proposal,
     earlier: earlierPictures(store, sides),
+    friends: friendsAt(store, sides),
     note: note ?? undefined,
     papers: now().map((picture, at) => ({
       name: sideNames()[at],

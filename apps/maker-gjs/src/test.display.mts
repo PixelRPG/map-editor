@@ -161,6 +161,7 @@ import deletedPartsProbeSuite from './widgets/deleted-parts.probe.spec.js'
 import drawFigureProbeSuite from './widgets/draw-figure.probe.spec.js'
 import drawNewFigureProbeSuite from './widgets/draw-new-figure.probe.spec.js'
 import drawNewThingProbeSuite from './widgets/draw-new-thing.probe.spec.js'
+import friendsAtPictureProbeSuite from './widgets/friends-at-picture.probe.spec.js'
 import earlierPicturesProbeSuite from './widgets/earlier-pictures.probe.spec.js'
 import proposalProbeSuite from './widgets/proposal.probe.spec.js'
 import newFigureDialogProbeSuite from './widgets/cast/new-figure-dialog.probe.spec.js'
@@ -207,6 +208,7 @@ const PARTS = {
     drawNewThingProbeSuite,
     newFigureDialogProbeSuite,
     earlierPicturesProbeSuite,
+    friendsAtPictureProbeSuite,
     proposalProbeSuite,
   },
   newParts: { goToProbeSuite, newThingPlaceProbeSuite, carriedThingsProbeSuite },

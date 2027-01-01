@@ -28,6 +28,7 @@ export declare const InternalChildren: [
   "proposal_column",
   "all_colours",
   "low_title",
+  "low_friend_discs",
   "low_note",
   "picture_row",
   "proposal_place",
@@ -61,6 +62,7 @@ export declare const InternalChildren: [
   "header_bar",
   "page_title",
   "clear_button",
+  "friend_discs",
   "done_button",
 ];
 
@@ -71,6 +73,7 @@ export interface Children {
   _proposal_column: Adw.Clamp;
   _all_colours: GObject.Object;
   _low_title: Gtk.Label;
+  _low_friend_discs: GObject.Object;
   _low_note: Gtk.Label;
   _picture_row: GObject.Object;
   _proposal_place: Adw.Bin;
@@ -104,5 +107,6 @@ export interface Children {
   _header_bar: Adw.HeaderBar;
   _page_title: Adw.WindowTitle;
   _clear_button: Gtk.Button;
+  _friend_discs: GObject.Object;
   _done_button: Gtk.Button;
 }

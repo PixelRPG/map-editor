@@ -6,6 +6,7 @@ import {
   askWhere,
   type CellsAround,
   type ComponentRefOptions,
+  type FriendsSource,
   presentPictureDialog,
   shippedPictureName,
   Where,
@@ -16,6 +17,7 @@ import { copyPicture } from './copy-picture.ts'
 import { drawingAround } from './drawing-around.ts'
 import { LARGEST_DRAWING } from './drawing-sizes.ts'
 import { earlierPictures } from './earlier-pictures.ts'
+import { friendsAtPicture } from './friends-at-picture.ts'
 import type { PicturePlace, PiecePlace } from './picture-edits.ts'
 import { movesInGame } from './moves-in-game.ts'
 import { nameOfPicture } from './picture-name.ts'
@@ -133,6 +135,7 @@ export async function drawOn(
     around: { ...around, cells, isPiece: 'columns' in place },
     proposal: proposedForPicture(resource.path, { place, copyOf: picture }, start),
     earlier: earlierPictures(store, [place]),
+    friends: friendsAt(store, [place]),
     follow: following(store, place.spriteSetId),
     async onDone() {
       onClosed()
@@ -153,6 +156,15 @@ export const following =
       for (const stop of stops) stop()
     }
   }
+
+/** Who else is at one of these pictures, for the page that shows them in this order. */
+export function friendsAt(store: ProjectStore, places: readonly (PicturePlace | PiecePlace)[]): FriendsSource {
+  const tileOf = (id: string) => {
+    const sheet = store.resource?.spriteSets.get(id)?.data
+    return sheet ? { width: sheet.spriteWidth, height: sheet.spriteHeight } : null
+  }
+  return friendsAtPicture({ people: () => store.people(), tileOf }, places)
+}
 
 /** A picture for the page that is drawn on where it is. */
 export function inGame({ pictures }: ProjectStore, place: PicturePlace | PiecePlace): PictureInGame {
