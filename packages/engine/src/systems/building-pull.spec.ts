@@ -6,7 +6,46 @@ import type { GraphicsGroup } from 'excalibur'
 import { buildingStamp } from '../resource/building.ts'
 import { HOUSE } from '../resource/building.test-data.ts'
 import type { MapData, SpriteSetData } from '../types/data/index.ts'
+import type { Engine } from '../engine.ts'
+import type { DecodedOperation, OwnEdit } from '../sync/apply-operation.ts'
+import { createConnectedSessionPair, flushMicrotasks } from '../sync/in-memory-transport.ts'
+import { SessionController } from '../sync/session-controller.ts'
+import { PlaceObjectCommand } from '../commands/index.ts'
+import { EngineEvent } from '../types/index.ts'
 import { DOM_AVAILABLE, type Hand, openMap } from './map-by-hand.fixture.ts'
+
+/** The same plot on the devices of two people, over a line that is real but for the network. */
+async function openTwoPlots(change?: (map: MapData, sheet: SpriteSetData) => void) {
+  const [mine, friend, line] = await Promise.all([openPlot(change), openPlot(change), createConnectedSessionPair()])
+  const controllers = ([mine, friend] as const).map(
+    ({ events, history }, i) =>
+      new SessionController({
+        engine: {
+          events,
+          currentMapId: 'field',
+          applyRemote: (edit: DecodedOperation, own?: readonly OwnEdit[]) => history.applyRemote(edit, own),
+        } as unknown as Engine,
+        session: i === 0 ? line.host : line.joiner,
+        peerId: i === 0 ? 'mine' : 'friend',
+      }),
+  )
+  return {
+    mine,
+    friend,
+    /** What both have on their maps, once everything has arrived. */
+    async both() {
+      await flushMicrotasks()
+      return [mine, friend].map((t) => ({
+        tiles: ['grass', 'walls', 'roofs'].map((id) => t.tiles(id).sort()),
+        things: t.things().sort(),
+      }))
+    },
+    close() {
+      for (const controller of controllers) controller.close()
+      line.close()
+    },
+  }
+}
 
 type Rig = Awaited<ReturnType<typeof openMap>>
 
@@ -218,6 +257,80 @@ export default async () => {
       expect(built(t)).toBe('nothing')
       t.history.redo()
       expect(built(t)).toBe('2,1 to 8,8, door 5,8')
+    })
+  })
+
+  await describe('a building a friend works on', async () => {
+    const paint = (t: Rig, x: number, y: number) => {
+      t.session.activeTile = 8
+      tap(t, x, y)
+    }
+    const acts: [string, (friend: Rig) => void][] = [
+      ['paints a tile of it', (friend) => paint(friend, 3, 4)],
+      [
+        'puts a thing on it',
+        (friend) => {
+          const placement = { id: 'theirs', layerId: 'grass', tileX: 4, tileY: 4, defId: 'sign' }
+          friend.history.execute(new PlaceObjectCommand({ placement }))
+        },
+      ],
+      [
+        'moves its door away',
+        (friend) => {
+          const placementId = friend.things()[0].split(' ')[0]
+          friend.events.emit(EngineEvent.PLACEMENT_MOVE_REQUESTED, { placementId, coords: { x: 9, y: 8 } })
+        },
+      ],
+    ]
+    for (const [what, act] of acts) {
+      await it(`stays as it is when the friend ${what}, and its corner is gone`, async () => {
+        const two = await openTwoPlots()
+        const { mine, friend } = two
+        mine.drag('mouse', [2, 1], [5, 5])
+        const [before] = await two.both()
+        act(friend)
+        const [now, theirs] = await two.both()
+        expect(now).toStrictEqual(theirs)
+        expect(JSON.stringify(now) === JSON.stringify(before)).toBe(false)
+        expect(mine.framed().graphics.isVisible).toBe(false)
+        mine.session.activeTool = 'select'
+        mine.drag('mouse', [5, 5], [8, 7])
+        expect(await two.both()).toStrictEqual([now, now])
+        two.close()
+      })
+    }
+
+    await it('can be pulled again when the friend works somewhere else', async () => {
+      const two = await openTwoPlots()
+      const { mine, friend } = two
+      mine.drag('mouse', [2, 1], [5, 5])
+      await two.both()
+      paint(friend, 10, 8)
+      const theirs = (await two.both())[1].tiles.flat().find((tile) => tile.startsWith('10,8')) ?? 'nothing'
+      expect(mine.framed().graphics.isVisible).toBe(true)
+      mine.drag('mouse', [5, 5], [8, 7])
+      const [now, seen] = await two.both()
+      expect(now).toStrictEqual(seen)
+      expect(now.things.map((thing) => thing.split(' ')[1])).toStrictEqual(['5,7'])
+      expect(undoAll(mine)).toBe(1)
+      const gone = { tiles: [[theirs], [], []], things: [] }
+      expect(await two.both()).toStrictEqual([gone, gone])
+      two.close()
+    })
+
+    await it('stands again when its step cannot be taken back whole', async () => {
+      const two = await openTwoPlots()
+      const { mine, friend } = two
+      mine.drag('mouse', [2, 1], [5, 5])
+      await two.both()
+      acts[2][1](friend)
+      const [now] = await two.both()
+      const command = mine.history.next('undo')
+      const told: string[] = []
+      if (command) mine.events.emit(EngineEvent.STEP_BACK_WANTED, { command, done: () => void told.push('back') })
+      expect(told).toStrictEqual([])
+      expect(await two.both()).toStrictEqual([now, now])
+      two.close()
     })
   })
 

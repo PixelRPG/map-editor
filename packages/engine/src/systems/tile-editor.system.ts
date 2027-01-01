@@ -258,6 +258,7 @@ export class TileEditorSystem extends System {
     this.subscriptions.add(
       this.events.on(EngineEvent.COMMAND_EXECUTED, stepDone),
       this.events.on(EngineEvent.COMMAND_REVERTED, stepDone),
+      this.events.on(EngineEvent.REMOTE_COMMAND_APPLIED, () => this.building.friendDid()),
       SessionState.subscribe(scene, ActiveToolComponent, toolChanged),
       SessionState.subscribe(scene, PendingPlacementMoveComponent, () => this.showMovedThing()),
       SessionState.subscribe(scene, ActiveLayerComponent, brushChanged),

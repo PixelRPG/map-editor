@@ -1,9 +1,10 @@
 import type { EventEmitter } from 'excalibur'
+import { cellsNow } from '../commands/paint-tile.command.ts'
 import type { Command } from '../commands/types.ts'
 import type { BuildingInHand, BuildingStamp } from '../resource/building.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { buildingBetween, layBuilding, smallestBuildingAt } from '../services/lay-building.ts'
-import type { Execute, PieceArea, TilePoint } from '../services/map-piece.ts'
+import { type Execute, type PieceArea, takePiece, type TilePoint } from '../services/map-piece.ts'
 import { setOpenStroke } from '../services/open-stroke.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 
@@ -40,6 +41,9 @@ interface Standing extends Pulled {
   /** The step that laid it. */
   readonly step: Command
   readonly area: PieceArea
+  /** What the map has now where it was laid, as one text. */
+  look(): string
+  readonly left: string
 }
 
 /**
@@ -94,7 +98,12 @@ export class BuildingPull {
     this.pull({ scene, building, from: at, to: at })
   }
 
-  /** Take the corner of the one that stands; `false` where its step is no longer the newest. */
+  /** A friend did something: a building they have worked on stays as it is now, or pulling it would take their work. */
+  friendDid(): void {
+    if (this.standing && this.standing.look() !== this.standing.left) this.end()
+  }
+
+  /** Take the corner of the one that stands; `false` where its step is no longer the newest, or cannot be taken back whole. */
   beginAgain(): boolean {
     const { standing } = this
     this.end()
@@ -170,11 +179,15 @@ export class BuildingPull {
     const bounds = scene.mapResource?.mapData
     if (!bounds) return
     const { area, stamp } = buildingBetween(building, from, to, bounds)
-    const step = layBuilding({ scene, stamp, origin: area, bounds, events: this.events }, (command, partOf) =>
-      this.hands.execute(scene, command, partOf),
-    )
+    const commands: Command[] = []
+    const step = layBuilding({ scene, stamp, origin: area, bounds, events: this.events }, (command, partOf) => {
+      commands.push(command)
+      this.hands.execute(scene, command, partOf)
+    })
     if (!step) return
-    this.standing = { ...pulled, step, area }
+    // Also beside the walls, where a tree went as a whole.
+    const look = () => JSON.stringify([takePiece(scene, area), commands.map((command) => cellsNow(scene, command))])
+    this.standing = { ...pulled, step, area, look, left: look() }
     this.hands.show({ area, corner: cornerPoint(area, pulled) })
   }
 

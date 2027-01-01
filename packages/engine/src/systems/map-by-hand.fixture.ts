@@ -218,6 +218,7 @@ export async function openMap(tool: EditorTool, change: (map: MapData, sheet: Sp
     return at?.shown ? `${at.x},${at.y}` : null
   }
   return {
+    events,
     session,
     history,
     key,

@@ -78,7 +78,10 @@ export class CommandHistory {
     events.on(EngineEvent.STEP_BACK_WANTED, ({ command, done }) => {
       if (this.next('undo') !== command) return
       const step = this.step('revert')
-      if (step?.changed && !step.kept) done()
+      if (!step) return
+      if (step.changed && !step.kept) done()
+      // Half of it stays for a friend's sake: then all of it does.
+      else this.step('redo')
     })
     events.on(EngineEvent.COMMAND_EXECUTED, ({ command, partOf, redo, abandoned = [] }) => {
       if (redo) return
