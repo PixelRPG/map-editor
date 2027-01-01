@@ -4,6 +4,7 @@
  */
 
 import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
@@ -256,6 +257,51 @@ export async function pictureOfForm(isNew: boolean, start: Partial<ItemDraft>, n
   form.dialog.force_close()
   window.destroy()
   return { shown, picked }
+}
+
+/**
+ * Press the pencil on the picture of an item, new or not, as the form opens and after another one is
+ * chosen: whether the game has the item with that picture already, which whoever draws on it has to know.
+ */
+export async function pencilOnPicture(isNew: boolean): Promise<boolean[]> {
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 720 })
+  const host = new Adw.Bin()
+  window.set_content(host)
+  window.present()
+  const told: boolean[] = []
+  const sprites = [['fish'], ['coin']].map((tags, i) => ({ id: i + 1, col: i, row: 0, tags }))
+  const getSprite = () => ({ createPaintable: () => Gdk.Paintable.new_empty(16, 16) })
+  const refOptions = {
+    spriteSets: [{ value: 'town', label: 'Town' }],
+    pictureSheet: async () => ({ data: { id: 'town', columns: 2, sprites }, getSprite }),
+    drawOnPicture: {
+      fits: () => true,
+      open: (_parent: unknown, _picture: unknown, { place }: { place: { isStored: boolean } }) =>
+        told.push(place.isStored),
+    },
+  } as unknown as ComponentRefOptions
+  const draft = { ...EMPTY_ITEM_DRAFT, name: 'Net', spriteSetId: 'town', spriteId: 1 }
+  const form = presentItemDialog(
+    host,
+    { title: 'Item', draft, saveLabel: 'Save', isNew, refOptions, fullView: false },
+    () => true,
+  )
+  const press = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    const pencil = all(form.dialog).find((w) => w instanceof Gtk.Button && w.iconName === 'pencil-symbolic')
+    if (!pencil?.get_visible()) throw new Error('no pencil on the picture')
+    ;(pencil as Gtk.Button).emit('clicked')
+  }
+  await press()
+  const few = all(form.dialog).find((w): w is Gtk.FlowBox => w instanceof Gtk.FlowBox)
+  const other = few?.get_child_at_index(1)?.get_child()
+  if (other instanceof Gtk.Button) {
+    other.emit('clicked')
+    await press()
+  }
+  form.dialog.force_close()
+  window.destroy()
+  return told
 }
 
 /** The form of an apron nobody has a picture of: one is chosen for the hero, somebody else gets it too, then the hero's is taken away. */
