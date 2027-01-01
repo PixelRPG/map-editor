@@ -312,10 +312,11 @@ export class WindowToasts {
     const last = this._lastGone
     const isSame = byPeer && last?.name === name && this._liveToasts.has(last.toast)
     const all = isSame ? [...new Set([last.words, words])].filter(Boolean).join('\n') : words
-    if (isSame) last.toast.dismiss()
     // It may still be there: a page says it before the store has done it.
     const fewest = this._host.thingsCalled(name)
     this._lastGone = { name, words: all, toast: this._goneNotice(name, all, byPeer), fewest }
+    // After the newer one, see `Matters`.
+    if (isSame) last.toast.dismiss()
   }
 
   /** Somebody brought back what the last {@link sayGone} was about. The words typed into it are still nowhere else. */
@@ -430,11 +431,14 @@ export class WindowToasts {
   }
 
   private _offerNewestStroke(of: string): void {
-    this._strokeToasts.get(of)?.dismiss()
+    const older = this._strokeToasts.get(of)
     const strokes = (this._strokes.get(of) ?? []).filter(({ offer }) => offer.left())
     this._strokes.set(of, strokes)
     const newest = strokes.at(-1)
-    if (!newest) return
+    if (!newest) {
+      older?.dismiss()
+      return
+    }
     const undo = () => {
       this._strokes.set(
         of,
@@ -455,6 +459,8 @@ export class WindowToasts {
       of ? UndoLife.KeptByThing : UndoLife.Kept,
       true,
     )
+    // After the newer one, see `Matters`.
+    older?.dismiss()
   }
 
   /**

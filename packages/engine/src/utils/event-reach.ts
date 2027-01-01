@@ -142,6 +142,9 @@ export const REACH = {
   [EngineEvent.DAMAGE_DEALT]: 'map',
   [EngineEvent.ENTITY_DEFEATED]: 'map',
 
+  // Each map of the run is told for itself, like the things on it.
+  [EngineEvent.ITEMS_RENEWED]: 'map',
+
   // What a player gets, has and wears; a list may be for everybody, wherever they are.
   [EngineEvent.ITEM_PICKED_UP]: 'player',
   [EngineEvent.ITEM_TAKEN]: 'player',

@@ -232,7 +232,8 @@ const SETTINGS: Readonly<Record<string, readonly string[]>> = {
   }),
   zone: keysOf<OptionalKey<ZoneData>>({ music: true, mood: true }),
   task: keysOf<OptionalKey<TaskData>>({ note: true, showWhen: true }),
-  item: keysOf<OptionalKey<ItemDefinition>>({
+  // `isGone` is in no file: only a run has it.
+  item: keysOf<Exclude<OptionalKey<ItemDefinition>, 'isGone'>>({
     note: true,
     icon: true,
     price: true,

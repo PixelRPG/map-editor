@@ -41,7 +41,7 @@ export default async () => {
         entity('ann', { components: [] }),
         entity('new'),
       ]
-      expect([...takeRecordEdits(run, editsForRun(run, now))]).toStrictEqual([
+      expect([...takeRecordEdits(run, editsForRun(run, now)).entries]).toStrictEqual([
         ['hero', 'changed'],
         ['ann', 'changed'],
         ['new', 'new'],
@@ -63,32 +63,55 @@ export default async () => {
       expect(run.entityLibrary?.find(({ id }) => id === 'ann')?.name).toBe('Ann')
     })
 
-    await it('has of a hero the look and the name at once, and what they can do in the next run', async () => {
+    await it('keeps a hero who was deleted, whom somebody plays', async () => {
       const now = project()
       const run = projectOfRun(now)
-      const components = [
-        { type: 'visual', spriteSetId: 'coat' },
-        { type: 'movement', tilesPerSec: 1 },
-      ]
-      now.entityLibrary = [entity('hero', { name: 'Ida', components }), entity('ann')]
+      now.entityLibrary = [entity('hero', { name: 'Ida', components: [] }), entity('ann')]
       takeRecordEdits(run, editsForRun(run, now))
-      const hero = { name: 'Ida', components: [components[0], { type: 'movement', tilesPerSec: 6 }] }
-      // The hero of a further player was deleted, and somebody plays them.
-      expect(run.entityLibrary).toStrictEqual([entity('hero', hero), entity('bo'), entity('ann')])
+      expect(run.entityLibrary).toStrictEqual([
+        entity('hero', { name: 'Ida', components: [] }),
+        entity('bo'),
+        entity('ann'),
+      ])
       expect(editsForRun(run, now)).toStrictEqual([])
     })
 
-    await it('leaves an item, a flag and a list that was there as it is, and takes a new one', async () => {
+    await it('has an item as it is now, and leaves a flag and a list that was there as it is', async () => {
       const now = project()
+      const flag = { id: 'open', name: 'open', kind: 'yes-no', initial: false, scope: 'game' }
+      Object.assign(now, { flags: [flag] })
       const run = projectOfRun(now)
       now.items = [
         { ...PEAR, name: 'Big pear' },
         { ...PEAR, id: 'plum' },
       ] as GameProjectData['items']
-      takeRecordEdits(run, editsForRun(run, now))
-      expect(run.items?.map(({ id, name }) => `${id} ${name}`)).toStrictEqual(['pear Pear', 'plum Pear'])
-      now.items = []
+      Object.assign(now, { flags: [{ ...flag, name: 'shut' }] })
+      const { items } = takeRecordEdits(run, editsForRun(run, now))
+      expect([...items]).toStrictEqual(['pear', 'plum'])
+      expect(run.items?.map(({ id, name }) => `${id} ${name}`)).toStrictEqual(['pear Big pear', 'plum Pear'])
+      expect(run.flags?.map(({ name }) => name)).toStrictEqual(['open'])
       expect(editsForRun(run, now)).toStrictEqual([])
+    })
+
+    await it('remembers a deleted item and what it looks like, for whoever has one, until it is there again', async () => {
+      const now = project()
+      const lying = [
+        { type: 'visual', spriteSetId: 'fruit', spriteId: 3 },
+        { type: 'item', itemId: 'pear' },
+      ]
+      now.entityLibrary?.push(entity('lying', { components: lying }))
+      const run = projectOfRun(now)
+      const { items, entityLibrary } = structuredClone(now)
+      now.items = []
+      now.entityLibrary = now.entityLibrary?.filter(({ id }) => id !== 'lying')
+      takeRecordEdits(run, editsForRun(run, now))
+      expect(run.items).toStrictEqual([
+        { ...PEAR, icon: { spriteSetId: 'fruit', spriteId: 3 }, isGone: true },
+      ] as unknown as GameProjectData['items'])
+      expect(editsForRun(run, now)).toStrictEqual([])
+      Object.assign(now, { items, entityLibrary })
+      takeRecordEdits(run, editsForRun(run, now))
+      expect(run.items).toStrictEqual([PEAR] as GameProjectData['items'])
     })
   })
 }

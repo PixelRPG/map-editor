@@ -6,7 +6,7 @@ import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { WornGearComponent } from '../components/worn-gear.component.ts'
 import type { PlayerRecord } from '../format/save-record.ts'
-import { gearSlot, type ItemDefinition, swingOf } from '../types/data/items.ts'
+import { gearSlot, type ItemDefinition, itemIn, swingOf } from '../types/data/items.ts'
 import { ITEM_SLOTS, type SlotId } from '../types/data/slots.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -40,7 +40,6 @@ export class EquipmentSystem extends System {
 
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()
-  private readonly items = new Map<string, ItemDefinition>()
   private readonly refused = new Set<string>()
   private scene: Scene | null = null
   /** A hero has come whose slots were not looked at yet. */
@@ -48,11 +47,11 @@ export class EquipmentSystem extends System {
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
-    items: readonly ItemDefinition[] = [],
+    /** The list of the run, in which an item may be another one tomorrow. */
+    private readonly items: readonly ItemDefinition[] = [],
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
   ) {
     super()
-    for (const item of items) this.items.set(item.id, item)
   }
 
   public onInitialize(world: World, scene: Scene): void {
@@ -68,6 +67,7 @@ export class EquipmentSystem extends System {
       this.events.on(EngineEvent.EQUIP_REQUESTED, ({ itemId, playerId }) => this.equip(itemId, playerId)),
       this.events.on(EngineEvent.UNEQUIP_REQUESTED, ({ slot, playerId }) => this.unequip(slot, playerId)),
       this.events.on(EngineEvent.EQUIPMENT_CHANGED, ({ playerId }) => this.syncHero(playerId)),
+      this.events.on(EngineEvent.ITEMS_RENEWED, () => this.syncHero(null)),
       this.events.on(EngineEvent.INVENTORY_CHANGED, ({ playerId, itemId, qty, total, handed }) => {
         if (qty < 0 && total === 0) this.release(playerId, itemId)
         // Whoever gets their things back uses what they used before, which `LeftThingsSystem` asks for.
@@ -85,7 +85,7 @@ export class EquipmentSystem extends System {
   /** `auto`: the request is a pickup equipping itself, which only ever fills an EMPTY slot and stays quiet when it cannot. */
   private equip(itemId: string, requested: string | undefined, auto = false): void {
     const store = this.scene ? SessionState.get(this.scene, GameSaveStateComponent) : undefined
-    const slot = gearSlot(this.items.get(itemId))
+    const slot = gearSlot(itemIn(this.items, itemId))
     if (this.scene && looksOn(this.scene)) return
     if (!this.scene || !store || slot === null) {
       if (!auto && this.scene && store) this.refuse(`"${itemId}" is not gear that has a slot`)
@@ -151,7 +151,7 @@ export class EquipmentSystem extends System {
       if (entity.has(WornGearComponent)) entity.removeComponent(WornGearComponent, true)
       const { hand, ...worn } = this.inUse(store.record.players[owner])
       if (hand) {
-        const { reachTiles, swingMs, knockbackTiles } = swingOf(this.items.get(hand))
+        const { reachTiles, swingMs, knockbackTiles } = swingOf(itemIn(this.items, hand))
         entity.addComponent(new EquippedHandComponent(hand, reachTiles, swingMs, knockbackTiles))
       }
       if (Object.keys(worn).length > 0) entity.addComponent(new WornGearComponent(worn))
@@ -162,7 +162,7 @@ export class EquipmentSystem extends System {
   private inUse(player: Pick<PlayerRecord, 'bag' | 'equipped'> | undefined): Partial<Record<SlotId, string>> {
     const used = ITEM_SLOTS.flatMap((slot) => {
       const itemId = player?.equipped[slot]
-      if (itemId === undefined || gearSlot(this.items.get(itemId)) !== slot) return []
+      if (itemId === undefined || gearSlot(itemIn(this.items, itemId)) !== slot) return []
       return (player?.bag[itemId] ?? 0) >= 1 ? [[slot, itemId] as const] : []
     })
     return Object.fromEntries(used)

@@ -16,6 +16,8 @@ let nextRouteId = 1
  * to the save record or over the wire.
  */
 export class MoveRouteComponent extends Component {
+  static readonly isUnderway = true
+
   /** Names this one route in `MOVE_ROUTE_FINISHED`. Unique in this process, never persisted or sent. */
   public readonly id = nextRouteId++
   /** The step to take next. */

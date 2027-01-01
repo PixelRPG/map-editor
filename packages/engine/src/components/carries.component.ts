@@ -8,6 +8,8 @@ import type { TileCoord } from '../services/actor-tile.ts'
  * nobody can use it, and nobody else needs to know that it is carried.
  */
 export class CarriesComponent extends Component {
+  static readonly isUnderway = true
+
   /** Where the thing would be put down now. The save record says the same, so it is never lost. */
   public place: TileCoord
   /** `place` is near enough to put it there by the button. */

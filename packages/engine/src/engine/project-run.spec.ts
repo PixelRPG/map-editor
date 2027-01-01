@@ -370,7 +370,7 @@ export default async () => {
       game.observe()
       expect(hearts()).toStrictEqual({ filled: 2, total: 5 })
       expect(game.engine.getRuntimeSnapshot()?.players.local.components).toStrictEqual({
-        stats: { hp: 2, level: 1, exp: 0 },
+        stats: { hp: 2, outOf: 5, level: 1, exp: 0 },
       })
       await door('room')
       game.observe()

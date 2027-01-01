@@ -140,7 +140,7 @@ export const coreGameSystem: GameSystemSpec = {
     }),
     // Before anything moves, so whoever is walked over a line goes as far as they went.
     new LineStepSystem(),
-    new WaitingEditsSystem(ctx.mapResource),
+    new WaitingEditsSystem(ctx),
     // InputSystem BEFORE PlayerSystem (insertion order = tick order at
     // equal priority): the player consumes the intent the same frame.
     new InputSystem(ctx.localPlayerId, ctx.events),

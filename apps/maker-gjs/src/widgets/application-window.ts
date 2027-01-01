@@ -638,7 +638,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     mapView: () => this._scene_editor_view,
     page: () => this._router.currentView,
     selected: () => this._mapVerbs.selected,
-    isTestRunOn: () => this._ownRun.hasTheMap,
+    waitsForStop: () => this._ownRun.waitsForStop(),
     finishStroke: () => this._engineCtl.engine?.excalibur?.finishStroke(true),
   })
   private readonly _madeWithSteps = new MadeWithSteps()
@@ -2039,8 +2039,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         if (this._router.currentView !== 'map' || !this._find.goBack()) this._worldAndMap.leaveMap()
       },
       find: () => {
-        if (this._ownRun.hasTheMap) this._toasts.showToast(_('Stop the game first.'))
-        else this._find.present()
+        if (!this._ownRun.waitsForStop()) this._find.present()
       },
       focusPlacement: (mapId, placementId) => this.ways.toPlacement(mapId, placementId),
       showFullView: () => this._revealFullView(),
@@ -2785,6 +2784,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._lookForPictures()
       return pages
     },
+    toMap: () => this._router.setView('map'),
     saveEdits: () => this.saveEdits(),
     dropNewDoor: () => this._doors.newDoor.drop(),
     placeChanged: () => this._broadcastPlace(),

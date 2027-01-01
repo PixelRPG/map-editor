@@ -12,6 +12,8 @@ import { Component } from 'excalibur'
  * where it lasts is the entity.
  */
 export class KnockbackComponent extends Component {
+  static readonly isUnderway = true
+
   constructor(
     public readonly velX: number,
     public readonly velY: number,

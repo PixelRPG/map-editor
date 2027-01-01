@@ -27,6 +27,7 @@ export default async () => {
       const building = new BuildingInRun({
         run,
         toasts,
+        sayStopFirst: () => void open.push('Stop the game first.'),
         areFriendsIn: () => run.hasFriends,
         show: (who) => did.push(who ?? 'run'),
       })
@@ -52,6 +53,7 @@ export default async () => {
           settle: () => {},
           showToast: () => null,
         } as unknown as BuildingInRunHost['toasts'],
+        sayStopFirst: () => {},
         areFriendsIn: () => true,
         show: () => seen.push(run.isBuilding),
       })

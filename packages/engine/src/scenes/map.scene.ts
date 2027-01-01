@@ -27,7 +27,7 @@ import type { GameSaveRecord } from '../components/game-save-state.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
-import type { EntryChange } from '../engine/project-of-run.ts'
+import type { RunChanges } from '../engine/project-of-run.ts'
 import { applyPlacementGraphic } from '../entity/placement-graphic.ts'
 import { buildPlacementEntity } from '../entity/spawn-placement.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -67,18 +67,19 @@ import {
   TileEditorSystem,
   type ZoomByWheel,
 } from '../systems/index.ts'
-import type {
-  CreditEntry,
-  EngineEventMap,
-  EntityDefinition,
-  FlagData,
-  ItemDefinition,
-  ObjectPlacement,
-  ProjectLanguages,
-  RoutineDefinition,
-  SoundEntry,
-  TaskData,
-  UiHud,
+import {
+  type CreditEntry,
+  EngineEvent,
+  type EngineEventMap,
+  type EntityDefinition,
+  type FlagData,
+  type ItemDefinition,
+  type ObjectPlacement,
+  type ProjectLanguages,
+  type RoutineDefinition,
+  type SoundEntry,
+  type TaskData,
+  type UiHud,
 } from '../types/index.ts'
 import { mapEventsOf } from '../utils/engine-bus.ts'
 import type { SceneChoice } from '../components/action-run.component.ts'
@@ -475,14 +476,17 @@ export class MapScene extends Scene {
   }
 
   /** These entries of the library were changed in a run that goes on, and the lists of it have them already. */
-  takeLibrary(changes: ReadonlyMap<string, EntryChange>): void {
+  takeLibrary({ entries, items }: RunChanges): void {
     // Whatever is not there yet will be built from the same lists.
     if (!this.ownSystems.some((system) => system instanceof ObjectSpawnSystem && system.isDone)) return
-    takeLibraryInRun(this, changes)
-    renewLooks(this, this.systemContext(), changes)
+    takeLibraryInRun(this, entries)
+    renewLooks(this, this.systemContext(), entries)
+    if (items.size === 0) return
+    this.mapEvents.emit(EngineEvent.ITEMS_RENEWED, { itemIds: [...items] })
+    this.refreshOutfits()
   }
 
-  /** What people on the map have on is seen while building, too, and as it looks by now. */
+  /** What people on the map have on is seen while building, too, and as it looks by now, also in a run. */
   private refreshOutfits(): void {
     const pictures = gearPictures(this.systemContext())
     for (const system of this.gameSystems) if (system instanceof GearLookSystem) system.takePictures(pictures)

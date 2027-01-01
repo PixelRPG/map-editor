@@ -115,7 +115,9 @@ save?: { read(entity): unknown; apply(entity, data: unknown): void }
 
 `saved` names the half of the record. `save` gets the data out as plain JSON (`undefined` = this entity
 has none) and back. The two are declared together or not at all; `entity/registry.spec.ts` checks it.
-`stats` is the only component that declares it: `'player'`, with `{ hp, level, exp }`. The maximum and the
+`stats` is the only component that declares it: `'player'`, with `{ hp, outOf, level, exp }`. `outOf` is how
+many hearts there were: whoever had all of them is whole with any later number, and so is whoever has no `hp`
+written. The maximum of today and the
 next threshold are not saved. They follow from the hero the project describes today, the level and the
 equipped gear, so a file cannot name a maximum of its own. A placed thing with a stat block starts anew
 with its map, as before.

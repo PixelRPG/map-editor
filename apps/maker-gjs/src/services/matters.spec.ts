@@ -21,11 +21,11 @@ export default async () => {
       expect(open).toStrictEqual(['The tree stays', 'Mia is back'])
     })
 
-    await it('takes the older away before the newer comes', async () => {
+    await it('has the newer there before the older goes, so that nothing else comes up in between', async () => {
       const { matters, open, show } = setUp()
       matters.say(Matter.NotErased, show('one'))
       matters.say(Matter.NotErased, () => {
-        expect(open).toStrictEqual([])
+        expect(open).toStrictEqual(['one'])
         return show('two')()
       })
       expect(open).toStrictEqual(['two'])

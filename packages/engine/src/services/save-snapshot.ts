@@ -77,6 +77,13 @@ function applySaved(entity: Entity, [type, save]: SavedSpec, saved: SavedCompone
   if (saved && Object.hasOwn(saved, type)) save.apply(entity, saved[type])
 }
 
+/** What a hero lived through so far, put on them again after `change` made something else of them. */
+export function keepingLived(hero: Actor, registry: ComponentSpecRegistry, change: () => void): void {
+  const lived = savedSpecs(registry, 'player').map((spec) => [spec, spec[1].read(hero)] as const)
+  change()
+  for (const [[, save], data] of lived) if (data !== undefined) save.apply(hero, data)
+}
+
 /** Whoever goes on from `record` has all their hearts: one of whom none are written gets them in `restoredStats`. */
 export function restHeroes(record: GameSaveRecord): void {
   for (const { components } of Object.values(record.players)) {

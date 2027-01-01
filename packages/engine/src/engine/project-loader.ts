@@ -67,7 +67,7 @@ import {
 } from '../types/index.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { ProjectLoadInProgressError } from './project-load-in-progress.error.ts'
-import { editsForRun, type EntryChange, projectOfRun, type RecordEdit, takeRecordEdits } from './project-of-run.ts'
+import { editsForRun, projectOfRun, type RecordEdit, type RunChanges, takeRecordEdits } from './project-of-run.ts'
 import { ProjectScreenLoader } from './project-screen-loader.ts'
 import type { ZoomByWheel } from '../systems/camera-control.system.ts'
 import { type EngineBus, mapEventsOf } from '../utils/engine-bus.ts'
@@ -842,8 +842,8 @@ export class ProjectLoader {
     return edits
   }
 
-  private inRun(changes: ReadonlyMap<string, EntryChange>): void {
-    if (changes.size === 0) return
+  private inRun(changes: RunChanges): void {
+    if (changes.entries.size + changes.items.size === 0) return
     for (const scene of livingMaps(this.host.excalibur)) if (scene instanceof MapScene) scene.takeLibrary(changes)
   }
 

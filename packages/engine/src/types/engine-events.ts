@@ -117,6 +117,7 @@ export enum EngineEvent {
   GOLD_CHANGE_REQUESTED = 'gold-change-requested',
   HEAL_REQUESTED = 'heal-requested',
   INVENTORY_CHANGED = 'inventory-changed',
+  ITEMS_RENEWED = 'items-renewed',
   THINGS_CHANGED_HANDS = 'things-changed-hands',
   WAY_OPENED = 'way-opened',
   GOLD_CHANGED = 'gold-changed',
@@ -658,6 +659,8 @@ export interface EngineEventMap {
     total: number
     handed?: HandedWay
   }
+  /** Whoever builds changed these items of the game while somebody plays. For what is worn and held. */
+  [EngineEvent.ITEMS_RENEWED]: { itemIds: readonly string[] }
   /** `LeftThingsSystem` moved the things of a player who stopped, or who is back. For the line of news alone. */
   [EngineEvent.THINGS_CHANGED_HANDS]: LeftThingsNews
   /** `StateSystem` opened a gate during a run. `x` and `y` are the middle of its tile, in world pixels. */

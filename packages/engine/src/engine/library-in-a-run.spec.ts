@@ -6,7 +6,6 @@ import {
   EditWaitsComponent,
   GameSaveStateComponent,
   PlacementIdComponent,
-  PlayerActorComponent,
   StatsRuntimeComponent,
 } from '../components/index.ts'
 import { livingMaps } from '../services/scene-life.ts'
@@ -160,27 +159,6 @@ export default async () => {
       expect([far, rig.along.problem]).toStrictEqual([[4, 4], null])
     })
 
-    await it('shows a hero as they look now at once, and lets them be as fast as they were', async () => {
-      const rig = await friendBefore(speaks('Old'))
-      const heroes = () =>
-        [rig.leader, rig.guest].map((one) => {
-          const hero = rig.hero(one, GUEST)?.get(PlayerActorComponent)
-          return hero && [hero.sheetId, hero.speedPxPerSec]
-        })
-      const [before] = heroes()
-      await rig.edit((data) => {
-        const hero = data.entityLibrary?.find(({ id }) => id === data.playerActorId) as EntityDefinition
-        const components = hero.components.map((one) => {
-          if (one.type === 'visual') return { ...one, spriteSetId: 'coat' }
-          return one.type === 'movement' ? { ...one, tilesPerSec: 1 } : one
-        })
-        applyEntityUpsert(data, { ...hero, name: 'Ida', components })
-      })
-      const now = ['coat', before?.[1]]
-      expect(heroes()).toStrictEqual([now, now])
-      expect(rig.along.problem).toBe(null)
-    })
-
     await it('asks anew who is only there at times', async () => {
       const rig = await friendBefore(speaks('Old'))
       const there = () => rig.bodies().map((one) => one !== undefined)
@@ -206,24 +184,6 @@ export default async () => {
       await rig.edit((led) => void applyEntityUpsert(led, thing(speaks('New'))))
       expect(await rig.asks()).toStrictEqual(['New'])
       expect(JSON.stringify(data.entityLibrary)).toContain('Mine')
-    })
-
-    await it('leaves an item as it was until the next run, and knows a new one at once', async () => {
-      const pear = { id: 'pear', name: 'Pear', kind: 'key' } as const
-      const rig = await friendBefore(speaks('Old'), { items: [pear] })
-      await rig.edit((data) => {
-        applyItemUpsert(data, { ...pear, name: 'Big pear' })
-        applyItemUpsert(data, { id: 'plum', name: 'Plum', kind: 'key' })
-      })
-      const names = () => rig.runProjects().map((project) => project?.items?.map(({ name }) => name))
-      expect(names()).toStrictEqual([
-        ['Pear', 'Plum'],
-        ['Pear', 'Plum'],
-      ])
-      await rig.engine.restart()
-      await rig.pass(800)
-      const next = ['Big pear', 'Plum']
-      expect([names(), rig.along.problem]).toStrictEqual([[next, next], null])
     })
   })
 }

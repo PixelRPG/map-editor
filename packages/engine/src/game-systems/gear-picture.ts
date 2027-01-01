@@ -1,6 +1,6 @@
 import type { Graphic } from 'excalibur'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
-import { itemPicture } from '../services/bag-menu.ts'
+import { itemPicture } from '../services/item-picture.ts'
 import { type ItemDefinition, wornSheetOf } from '../types/data/index.ts'
 import type { GameSystemRuntimeContext } from './game-system-spec.ts'
 

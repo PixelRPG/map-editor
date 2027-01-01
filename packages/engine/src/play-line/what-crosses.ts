@@ -328,6 +328,7 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
       return target === null || amount === null || !source ? null : { target, amount, ...source }
     },
   },
+  [EngineEvent.ITEMS_RENEWED]: stays('every device of the run is told of the items themselves, and says it at home'),
   [EngineEvent.INVENTORY_CHANGED]: {
     crosses: true,
     there: 'tells what the player one watches got',

@@ -174,6 +174,12 @@ export default async () => {
   })
 
   await describe('economy — selling', async () => {
+    await it('sells none of an item that was deleted in the run, and takes the one somebody has', async () => {
+      const items = [{ ...herb(1, 5), isGone: true }]
+      expect(resolveStock([{ itemId: 'herb-1' }], items)).toStrictEqual({ offers: [], skipped: ['herb-1'] })
+      expect(sellOffers(items, { 'herb-1': 1 }).map(({ price }) => price)).toStrictEqual([2])
+    })
+
     await it('a key never appears in a sell list, anything else sells at half, rounded down', async () => {
       expect(canSell(KEY)).toBe(false)
       expect(canSell(herb(1))).toBe(true)

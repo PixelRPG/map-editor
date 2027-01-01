@@ -119,7 +119,7 @@ export default async () => {
       })
       expect(Number.isNaN(Date.parse(savedAt ?? ''))).toBe(false)
       expect(record).toStrictEqual(captureSnapshot(game.scene(), game.scene().componentRegistry, 'local'))
-      expect(record.players.local.components).toStrictEqual({ stats: { hp: 3, level: 1, exp: 0 } })
+      expect(record.players.local.components).toStrictEqual({ stats: { hp: 3, outOf: 5, level: 1, exp: 0 } })
     })
 
     await it('names the map as the project does, never by its id', async () => {
@@ -310,7 +310,7 @@ export default async () => {
       expect([game.answers[0], bag, components]).toStrictEqual([
         'auto written',
         { apple: 1 },
-        { stats: { level: 1, exp: 0 } },
+        { stats: { outOf: 5, level: 1, exp: 0 } },
       ])
       expect(await after(game, GAP_FRAMES)).toBe(1)
       got(game)
@@ -440,7 +440,7 @@ export default async () => {
       expect(game.answers).toStrictEqual(['auto written'])
       const { mapId, tileX, tileY, facing, components } = game.written[0].file.record.players.local
       expect([mapId, tileX, tileY, facing]).toStrictEqual(['cave', 3, 2, 'left'])
-      expect(components).toStrictEqual({ stats: { hp: 2, level: 1, exp: 0 } })
+      expect(components).toStrictEqual({ stats: { hp: 2, outOf: 5, level: 1, exp: 0 } })
       expect(game.written[0].replace).toBeUndefined()
     })
 

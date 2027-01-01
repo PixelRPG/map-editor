@@ -15,6 +15,7 @@ import { TEMPLATES_ROOT } from '../services/templates.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
 import { openGame, pause } from './every-page.probe.ts'
 import type { SceneEditorView } from './scene-editor-view.ts'
+import type { WindowToasts } from './window-toasts.ts'
 
 export { hasGl } from './stop-keeps-the-place.probe.ts'
 
@@ -27,7 +28,7 @@ interface Parts {
   readonly _mapBehind: MapBehind
   readonly _friendsInRun: { readonly door: { readonly hasFriendsIn: boolean } }
   readonly _projects: { load(path: string): Promise<string> }
-  readonly _toasts: { showToast(words: string): Adw.Toast }
+  readonly _toasts: Pick<WindowToasts, 'answer' | 'showToast'>
   readonly _winActions: Gio.SimpleActionGroup
   readonly _projectStore: ProjectStore
 }
@@ -52,7 +53,14 @@ async function builtRun(withFriend: boolean) {
   act('play')
   await until(() => parts._ownRun.building.who === (withFriend ? 'with-friends' : 'alone'))
   const said: string[] = []
-  const { showToast } = parts._toasts
+  const { showToast, answer: offer } = parts._toasts
+  /** The last message with a button. */
+  const offered: { toast: Adw.Toast | null } = { toast: null }
+  parts._toasts.answer = (...what) => {
+    said.push(what[0])
+    offered.toast = offer.apply(parts._toasts, what)
+    return offered.toast
+  }
   parts._toasts.showToast = (words) => {
     said.push(words)
     return showToast.call(parts._toasts, words)
@@ -90,13 +98,13 @@ async function builtRun(withFriend: boolean) {
     await until(() => window.get_visible_dialog() === null)
     return [heading, body]
   }
-  return { window, parts, act, close, engine, page, friends, said, walkers, goesOn, picturesInALook, answer }
+  return { window, parts, act, close, engine, page, friends, said, offered, walkers, goesOn, picturesInALook, answer }
 }
 
 /** Somebody builds while a friend plays, and looks at every page. */
 export async function friendsPlayOnBelow() {
   const game = await builtRun(true)
-  const { parts, act, engine, page, friends, said, goesOn, picturesInALook } = game
+  const { parts, act, engine, page, friends, said, offered, goesOn, picturesInALook } = game
   const editor = parts._scene_editor_view
   const run = engine()
   const isSame = () => engine() === run && run?.isWorldAlive() === true && !run.isPlayedHere()
@@ -118,6 +126,10 @@ export async function friendsPlayOnBelow() {
     act('play-from-start')
     const askedForStart = await game.answer('keep')
     const refused = { said: [...said], page: page(), isSame: isSame() }
+    const button = offered.toast?.get_button_label()
+    offered.toast?.emit('button-clicked')
+    await until(() => page() === 'map')
+    const led = { button, isSame: isSame(), who: parts._ownRun.building.who }
     act('play')
     await until(() => engine()?.isPlayedHere() === true)
     const playsOn = [page(), engine() === run]
@@ -130,7 +142,7 @@ export async function friendsPlayOnBelow() {
     // Not before the page has faded in.
     await until(() => !editor.visible)
     const alone = [isSame(), await picturesInALook()]
-    return { undoOnMap, pages, askedForStart, refused, playsOn, alone }
+    return { undoOnMap, pages, askedForStart, refused, led, playsOn, alone }
   } finally {
     friends.areIn = false
     game.close()

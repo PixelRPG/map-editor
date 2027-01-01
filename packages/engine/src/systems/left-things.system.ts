@@ -11,7 +11,7 @@ import { isPlayerBusy } from '../services/player-busy.ts'
 import { isWorldAlive } from '../services/runtime-mode.ts'
 import { isHeld, mapsOfRun } from '../services/scene-life.ts'
 import { nameOfPlayer, seatsOf } from '../services/seats.ts'
-import { DEFAULT_ITEM_STACK, type ItemDefinition } from '../types/data/items.ts'
+import { type ItemDefinition, stackIn } from '../types/data/items.ts'
 import type { HandedWay } from '../types/left-things.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { numberOfPlayer } from '../utils/players.ts'
@@ -49,8 +49,7 @@ export class LeftThingsSystem extends System {
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
   ) {
     super()
-    const stacks = new Map(items.map(({ id, stack = DEFAULT_ITEM_STACK }) => [id, stack]))
-    this.stackOf = (itemId) => stacks.get(itemId)
+    this.stackOf = (itemId) => stackIn(items, itemId)
   }
 
   public onInitialize(world: World, scene: Scene): void {

@@ -1,7 +1,7 @@
 /** Which message gives way to which, and when. */
 
 import Adw from '@girs/adw-1'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
 import { afterEach, describe, expect, it } from '@gjsify/unit'
 import { Matter } from '../services/matters.ts'
 import type { ToastHost, ToastWindow } from './window-toasts.ts'
@@ -433,6 +433,31 @@ export default async () => {
       expect([added, [...live]]).toStrictEqual([[], [kept]])
       present(null)
       expect(added).toStrictEqual([kept])
+    })
+
+    await it('brings nothing up from behind while a newer message takes the place of an older', async () => {
+      const offer = { undo: () => {}, left: () => 'still there' }
+      type Say = (toasts: ReturnType<typeof setUp>['toasts'], words: string) => void
+      const again: readonly Say[] = [
+        (toasts, words) => toasts.about(Matter.StopFirst, () => toasts.answer(words, 'To the map', () => {})),
+        (toasts, words) => toasts.showStroke(words, offer),
+        (toasts, words) => toasts.sayGone('Bob', words, true),
+      ]
+      const cameUp = again.map((say) => {
+        const { toasts } = setUp()
+        let times = 0
+        const waits = (toast: Adw.Toast) => {
+          toast.set_custom_title(new Gtk.Label({ label: 'waits' }))
+          toast.get_custom_title()?.connect('notify::parent', () => times++)
+        }
+        waits(toasts.showToast('Mia plays on'))
+        toasts.showDeleted('Deleted “Key”', offer, waits)
+        say(toasts, 'one')
+        times = 0
+        say(toasts, 'two')
+        return times
+      })
+      expect(cameUp).toStrictEqual([0, 0, 0])
     })
   })
 }

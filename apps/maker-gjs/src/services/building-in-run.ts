@@ -1,5 +1,4 @@
 import type { BuiltRun } from '@pixelrpg/gjs'
-import { gettext as _ } from 'gettext'
 
 import type { WindowToasts } from '../widgets/window-toasts.ts'
 import { Matter } from './matters.ts'
@@ -9,6 +8,8 @@ import type { TestRun } from './test-run.ts'
 export interface BuildingInRunHost {
   readonly run: Pick<TestRun, 'isBuilding' | 'setBuilding'>
   readonly toasts: Pick<WindowToasts, 'about' | 'settle' | 'showToast'>
+  /** Say that the game has to be stopped first. */
+  sayStopFirst(): void
   /** Whether somebody of another device is in the run. */
   areFriendsIn(): boolean
   /** The map page shows the tools in the run, or a run again (`null`). */
@@ -41,13 +42,13 @@ export class BuildingInRun {
     const { who } = this
     this._host.show(who)
     if (who === 'with-friends') toasts.about(Matter.BuildingInRun, () => toasts.showToast(friendsPlayOnToastText()))
-    else toasts.settle(Matter.BuildingInRun)
+    else toasts.settle(Matter.BuildingInRun, Matter.StopFirst)
   }
 
   /** The run of the friends is on this map, so no other opens. Alone one builds on any map of the same world. */
   mayOpenAnother(): boolean {
     if (this.who !== 'with-friends') return true
-    this._host.toasts.showToast(_('Stop the game first.'))
+    this._host.sayStopFirst()
     return false
   }
 
