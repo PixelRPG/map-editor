@@ -710,13 +710,13 @@ jobs:
           name: display-logs
           path: *test-logs
 
-  # The runner itself and no container: its image brings Chrome, so it costs no
-  # install, and nothing of GNOME is there to lean on. Chrome alone: it draws on
-  # all four cores, and beside Firefox both took twice as long.
+  # The runner itself and no container: its image brings both, so they cost no
+  # install, and nothing of GNOME is there to lean on. First the one, then the
+  # other: each draws on all four cores, and side by side both took twice as long.
   chrome:
-    name: play in Chrome
+    name: play in Chrome and Firefox
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         shell: bash -e {0}
@@ -769,6 +769,24 @@ jobs:
         run: |
           gjsify workspace @pixelrpg/game-browser run test:browser
           gjsify workspace @pixelrpg/engine run test:browser
+
+      # Here because it needs nothing of GNOME and this job has the time.
+      - name: Play in Firefox
+        if: ${{ !cancelled() }}
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          firefox --version
+          node scripts/play-in-browser.mjs firefox
+
+      - name: Begin "Runaway Harvest" for two in Firefox
+        if: ${{ !cancelled() }}
+        timeout-minutes: 4
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+        run: node scripts/play-harvest.mjs short two firefox
 
       - name: Keep what was on screen
         if: failure()
@@ -859,26 +877,6 @@ jobs:
           rpm -q webkitgtk6.0
           scripts/with-display.sh node scripts/play-in-browser.mjs webkit
 
-      - name: Play in Firefox
-        if: ${{ !cancelled() }}
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          GALLIUM_DRIVER: llvmpipe
-        # Firefox refuses to run as root in the home of somebody else, which the
-        # home of a container is.
-        run: |
-          firefox --version
-          HOME="$(mktemp -d)" node scripts/play-in-browser.mjs firefox
-
-      - name: Begin "Runaway Harvest" for two in Firefox
-        if: ${{ !cancelled() }}
-        timeout-minutes: 4
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          GALLIUM_DRIVER: llvmpipe
-        run: |
-          HOME="$(mktemp -d)" node scripts/play-harvest.mjs short two firefox
-
       # The app and the browser game find each other. Fedora builds its WebKitGTK
       # without WebRTC, so there a person has to hear that it cannot be done.
       - name: Find each other by a code, pages and a GJS process
@@ -888,6 +886,8 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
           GALLIUM_DRIVER: llvmpipe
           WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS: '1'
+        # Firefox refuses to run as root in the home of somebody else, which the
+        # home of a container is.
         run: |
           HOME="$(mktemp -d)" node scripts/line-in-browser.mjs firefox gjs
           scripts/with-display.sh node scripts/line-in-browser.mjs webkit
