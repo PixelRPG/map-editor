@@ -30,6 +30,7 @@ import { EngineEvent } from '../types/index.ts'
 import { isShared } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
+import type { ProjectLoader } from './project-loader.ts'
 import { ME, tileOf } from './two-heroes-rig.ts'
 import { GUEST, playTwo } from './two-devices-rig.ts'
 
@@ -411,6 +412,36 @@ export default async () => {
       await rig.pass(500)
       expect(pos(rig).x).toBeGreaterThan(stood + 10)
       expect(most()).toBeLessThan(4)
+    })
+
+    await it('goes on when the scene was over before their map stood here', async () => {
+      const rig = await playTwo()
+      const { engine } = rig.leader.game
+      const { loader } = rig.guest.game.engine as unknown as { loader: ProjectLoader }
+      const show = loader.lookOn.bind(loader)
+      let stands = () => {}
+      let isBuilding = false
+      // A slow device: the leader goes on while it builds the map.
+      loader.lookOn = async (start) => {
+        isBuilding = true
+        await new Promise<void>((resolve) => {
+          stands = resolve
+        })
+        await show(start)
+      }
+      await engine.loadMap('cave', { keepRuntimeMode: true, spawnOverride: { tileX: 5, tileY: 5, facing: 'right' } })
+      SessionState.set(rig.leader.game.scene(), new ControlLockComponent())
+      await rig.pass(400)
+      expect(isBuilding).toBe(true)
+      SessionState.unset(rig.leader.game.scene(), ControlLockComponent)
+      await rig.pass(300)
+      stands()
+      await rig.pass(400)
+      const from = pos(rig).x
+      rig.guest.wish = RIGHT
+      await rig.pass(400)
+      expect(pos(rig).x).toBeGreaterThan(from + 25)
+      expect(hero(rig, 'leader').pos.x).toBeGreaterThan(from + 10)
     })
 
     await it('goes where a scene walks them, without a jump, and is their own again after it', async () => {

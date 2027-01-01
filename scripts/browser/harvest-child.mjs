@@ -31,6 +31,8 @@ export const GAME = gameFolder()
 const TASK_MS = 120_000
 /** Over a line an answer takes there and back. */
 const HEARD_MS = 1000
+/** So long whoever is off the map is waited for: their line may be gone for a while. After that they have stopped. */
+const AWAY_MS = 15_000
 /** So many frames without a word, and the scene is over. */
 const QUIET_FRAMES = 12
 /** A blow reaches so far, in tiles. */
@@ -210,6 +212,12 @@ export async function child(
     }
   }
 
+  /** Until their hero is on the map again. */
+  const comeBack = () =>
+    until(page, 'the hero back on the map', ({ playerTile }) => playerTile, AWAY_MS).catch(() => {
+      throw new Error('Whoever wanted to go there has stopped playing')
+    })
+
   /**
    * Walk until the hero is on a tile that `goal` likes, looking anew at every bend: people
    * walk about. `goal` gets the ground as it is at that moment.
@@ -231,7 +239,10 @@ export async function child(
         await settle()
         continue
       }
-      if (!run.playerTile) throw new Error('Whoever wanted to go there has stopped playing')
+      if (!run.playerTile) {
+        await comeBack()
+        continue
+      }
       const now = await ground()
       if (goal(now)(run.playerTile.x, run.playerTile.y)) return
       const taken = takenTiles(place.mapId, now, (thing) => isInTheWay(thing) || (doorOf(thing) && !isDoor?.(thing)))
@@ -364,6 +375,7 @@ export async function child(
           await frames(page, 10)
           continue
         }
+        if (!feet) continue
         await face(things[id].x - feet.x, things[id].y - feet.y)
         const before = traces(await look(page))
         const isAnswer = (run) => run.dialogueOpen || run.ask || run.skipOffered || traces(run) !== before
@@ -420,6 +432,10 @@ export async function child(
         }
         const { things, feet } = await ground()
         if (!things[id]) break
+        if (!feet) {
+          await comeBack()
+          continue
+        }
         const [dx, dy] = [things[id].x - feet.x, things[id].y - feet.y]
         if (Math.hypot(dx, dy) < REACH) {
           // Turned and struck in one go: they walk on meanwhile.

@@ -381,6 +381,8 @@ export class Onlooker {
     if (!whole || !scene || scene.mapId === null || whole.scene !== scene.number) return
     const [first] = whole.cast.others.flatMap(({ is }) => ('hero' in is ? [is.hero] : []))
     this.due = []
+    // Now, and not when the map stands: a step that comes while it is built knows better.
+    this.newestView = whole.view
     this.glide.clear()
     this.clock.hear(whole.atMs, this.now())
     this.inTurn(
@@ -419,7 +421,6 @@ export class Onlooker {
     led.litter(whole.traces)
     this.glide.hear(whole.places)
     this.look(whole.view)
-    this.newestView = whole.view
     this.takeHands(whole.scene, led, world)
     for (const said of whole.open) this.emit(said, false)
   }
