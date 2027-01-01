@@ -1,5 +1,6 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
+import type { Picture } from '@pixelrpg/drawing'
 import { discard, discardWhenClosed, signalsOf, SmallPicture } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
@@ -12,6 +13,8 @@ export interface ProposalsDialogHost {
   waiting(): readonly WaitingProposal[]
   /** What its picture shows, if somebody gave it a name. */
   nameOf(proposal: WaitingProposal): string | undefined
+  /** What it is worn on, for clothes. */
+  below(proposal: WaitingProposal): Picture | null
   /** Shows the page with it, above `parent`. */
   open(parent: Gtk.Widget, proposal: WaitingProposal): void
   /** Tells whenever one came, went or was answered, until the answer is called. */
@@ -63,7 +66,7 @@ export function presentProposals(parent: Gtk.Widget, host: ProposalsDialogHost):
 
 function rowFor(
   proposal: WaitingProposal,
-  { nameOf }: Pick<ProposalsDialogHost, 'nameOf'>,
+  { nameOf, below }: Pick<ProposalsDialogHost, 'nameOf' | 'below'>,
   onOpen: () => void,
 ): Adw.ActionRow {
   const row = new Adw.ActionRow({
@@ -76,7 +79,7 @@ function rowFor(
   })
   const picture = new SmallPicture()
   picture.setSide(PICTURE_PX)
-  picture.setLayers(proposal.picture, null, null)
+  picture.setLayers(proposal.picture, below(proposal), null)
   // All names begin at one line, however narrow the picture is.
   const place = { widthRequest: PICTURE_PX, heightRequest: PICTURE_PX, marginTop: 6, marginBottom: 6 }
   row.add_prefix(new Adw.Bin({ ...place, child: picture }))

@@ -1,6 +1,6 @@
 import type Gtk from '@girs/gtk-4.0'
 import type { Picture, Size } from '@pixelrpg/drawing'
-import { type ComponentRefOptions, presentPictureDialog } from '@pixelrpg/gjs'
+import { type ComponentRefOptions, presentPictureDialog, type ProposalSource } from '@pixelrpg/gjs'
 
 import { drawingAround } from './drawing-around.ts'
 import { type DrawingPlace, keepDrawing } from './own-drawings.ts'
@@ -16,6 +16,10 @@ export interface DrawingWish {
   readonly size?: Size
   /** Whose picture it will be; it stands above the page. */
   readonly name?: string
+  /** What stands above the page in place of `name`, which is also where an unfinished drawing is found. */
+  readonly title?: string
+  /** What the assistant proposes for it. */
+  readonly proposal?: ProposalSource
   /**
    * Puts the pictures somewhere else than on the sheet of the drawings, `null` for each that is as it was
    * at the beginning. Answers where the first one is; `null` when it failed, and the page stays.
@@ -60,7 +64,8 @@ export async function drawPicture(
   const papers = papersOf(wish, resource.path)
   presentPictureDialog(parent, {
     size,
-    name: wish.name,
+    name: wish.title ?? wish.name,
+    proposal: wish.proposal,
     papers: papers.map(({ draft, ...paper }) => ({ ...paper, unfinished: draft.read(size) })),
     ramps,
     around,

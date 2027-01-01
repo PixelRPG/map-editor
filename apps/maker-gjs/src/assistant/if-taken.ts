@@ -16,6 +16,11 @@ const GAP = 8
 /** A part of a map as it is and as if the person had taken the proposal `name`, side by side. Nothing is changed. */
 export async function ifTaken(bench: Workbench, name: string, asked: Asked): Promise<Answer> {
   const proposal = forCopy(bench.proposals.find(name), bench.proposals.answerTo(name).place)
+  if (proposal.clothes) {
+    throw new Refusal(
+      `"${name}" is for clothes, which nobody wears on a map before a game runs. Look at the paper on its figure.`,
+    )
+  }
   const tile = tileAsked(asked)
   const sheet = sheetWith(bench, proposal)
   return bench.onStage(async (stage) => {

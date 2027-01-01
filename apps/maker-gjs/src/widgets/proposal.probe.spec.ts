@@ -68,6 +68,28 @@ export default async () => {
         },
         { timeout: 60_000 },
       )
+
+      await it(
+        'is for clothes, new ones and those that are there, and the item wears them at once',
+        async () => {
+          expect(await probe.dressFromTheList()).toStrictEqual({
+            words: 'The assistant has a proposal for “Mushroom hat (Child)”.',
+            title: 'Mushroom hat (Child)',
+            scope: 'Changes all sides.',
+            taken: 3,
+            // One undo for all of them, whichever one sees.
+            undone: [0, true],
+            told: '"p1" for "mushroom-hat on people-child" ("A red brim"): taken as it is.',
+            hatOnChild: [8, 8, 8],
+            name: 'Thick apron (Child)',
+            apronScope: 'Changes all sides.',
+            isSame: true,
+            collar: [8, 8, 8],
+            collarAfter: [0, 0, 0],
+          })
+        },
+        { timeout: 60_000 },
+      )
     },
     { timeout: 240_000 },
   )

@@ -3,6 +3,7 @@ import { describe, expect, it, on } from '@gjsify/unit'
 import { type Area, changeBetween, leftToTake, ProposalState } from '@pixelrpg/drawing'
 
 import { copyPicture } from '../services/copy-picture.ts'
+import { readProposed } from '../services/clothes-now.ts'
 import { KeptGames } from '../services/kept-games.ts'
 import { openNameOf } from '../services/game-holds.ts'
 import { proposalFolder, Proposals } from '../services/proposals.ts'
@@ -163,7 +164,7 @@ export default async () => {
             (drawn) => app.for(drawn, SIZE)?.answer.state,
           )
           expect(states).toStrictEqual(['taken', 'open', 'open'])
-          expect(app.waiting((place) => bench.store.pictures.read(place))).toStrictEqual([])
+          expect(app.waiting(readProposed(bench.store))).toStrictEqual([])
           app.answer('p1', { state: ProposalState.Open, place: copy, wish: { words: 'More', part: null } })
           expect(await say({ proposal: 'p1' })).toContain(
             `Propose again for "${called}"; it takes the place of this one.`,
@@ -229,6 +230,61 @@ export default async () => {
           const elsewhere = await say({ proposal: 'p1', on_map: ['kitchen', 3, 3] })
           expect(elsewhere).toContain('Nothing would look different there with "p1"')
           expect(await say({ paper: 'bale', on_map: ['village', 1, 1] })).toContain('on_map needs "proposal"')
+        },
+        PATIENT,
+      )
+
+      await it(
+        'is for what an item looks like on a figure, also where nothing is drawn yet',
+        async () => {
+          const { bench, app, say, change } = await both()
+          const hat = { item: 'mushroom-hat', figure: 'people-child' }
+          const drawHat = (views: readonly string[], under = 'people-child') =>
+            callTool(bench, 'draw', {
+              ...{ paper: 'hat', under, colours: { R: '#d2504f' } },
+              views: Object.fromEntries(
+                views.map((view) => [
+                  view,
+                  { size: '16x16', shapes: [{ colour: 'R', fill: 'box row 2 column 5-10' }] },
+                ]),
+              ),
+            })
+          const forHat = { paper: 'hat', propose_for: 'mushroom-hat', why: 'A red brim' }
+          const drawn = (await drawHat(['down', 'left'])).text
+          expect(drawn).not.toContain('went wrong')
+          expect(await say(forHat)).toContain('Proposed as p1 for "mushroom-hat on people-child": down, left. Nothing')
+          const waiting = () =>
+            app.waiting(readProposed(bench.store)).map(({ clothes, isForFigure }) => [clothes, isForFigure])
+          expect(waiting()).toStrictEqual([[hat, false]])
+          expect(app.forFigure('people-child', SIZE)).toBe(null)
+          expect(app.forClothes({ ...hat, figure: 'people-granny' }, SIZE)).toBe(null)
+          expect([...(app.forClothes(hat, SIZE)?.changes.keys() ?? [])]).toStrictEqual([0, 1])
+
+          // They would rather have another back, and take it as it is then.
+          app.answer('p1', { state: ProposalState.Open, wish: { words: 'A bow', part: null, spriteId: 2 } })
+          expect(await say({ proposal: 'p1' })).toContain('"A bow", looking at "up"')
+          expect(await say(forHat)).toContain('Proposed as p2')
+          expect(await say({ proposal: 'p1' })).toContain('no proposal')
+          app.answer('p2', { state: ProposalState.Taken })
+          const bare = await say({ proposal: 'p2' })
+          expect(bare).toContain('Nothing of it is there any more.')
+          await change((store) => {
+            const item = store.items().find(({ id }) => id === hat.item)
+            // Somebody chose the apron of the child for it meanwhile.
+            const sheets = [{ figure: hat.figure, spriteSetId: 'child-apron' }]
+            if (item) store.upsertItem({ ...item, look: { sheets } }, item)
+          })
+          const other = await say({ proposal: 'p2' })
+          expect([bare, other].map((text) => text.includes('down, 16x16'))).toStrictEqual([true, true])
+          expect(other === bare).toBe(false)
+
+          // On the clothes that are there only what differs is proposed.
+          await callTool(bench, 'draw', {
+            paper: 'apron',
+            under: 'people-child',
+            views: { up: { from: 'child-apron#2' } },
+          })
+          expect(await say({ paper: 'apron', propose_for: 'apron', why: 'x' })).toContain('looks like that already')
         },
         PATIENT,
       )

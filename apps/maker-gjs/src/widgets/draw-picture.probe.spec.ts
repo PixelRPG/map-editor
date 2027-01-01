@@ -65,7 +65,7 @@ export default async () => {
             wornBefore: 'child-apron',
             others: 2,
             offer: 'Draw it yourself',
-            name: 'Child',
+            name: 'Thick apron (Child)',
             sheet: { kind: 'clothes', name: 'Thick apron (Child)', size: [16, 16] },
             isThere: true,
             isSideEmpty: true,

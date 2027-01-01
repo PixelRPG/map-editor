@@ -19,6 +19,7 @@ import {
   type PictureInGame,
   type Place,
   placesReached,
+  putTogether,
   RAMP_LENGTH,
   rampAround,
   Shape,
@@ -400,6 +401,9 @@ export class PicturePage extends Adw.Bin {
       get at() {
         return page._at
       },
+      get below() {
+        return page._paper.below
+      },
       names: papers.map(({ name }) => name ?? ''),
       get part() {
         const { frame } = page._part
@@ -407,6 +411,7 @@ export class PicturePage extends Adw.Bin {
       },
       finish: () => this.finish(),
       put: (picture) => this._strokes.put(picture),
+      putAll: (pictures) => this._putAll(pictures),
       readAgain: () => this.readAgain(),
       stepDone: () => {
         this._afterStep(true)
@@ -414,6 +419,13 @@ export class PicturePage extends Adw.Bin {
       },
       showPicture: () => this._showPicture(),
     })
+  }
+
+  private _putAll(pictures: readonly Picture[]): boolean {
+    const all = this._papers.map(({ strokes }) => strokes)
+    const own = all.filter((strokes) => strokes instanceof Strokes)
+    // Those in the game have their steps there, and whoever proposes for several of them takes them there.
+    return own.length === all.length ? putTogether(own, pictures) : this._strokes.put(pictures[this._at])
   }
 
   // ── several pictures ──────────────────────────────────────
@@ -424,6 +436,10 @@ export class PicturePage extends Adw.Bin {
     this._low_title.set_visible(isOne)
     if (isOne) return
     this._picture_row.setPapers(papers)
+    this._showAllSmall()
+  }
+
+  private _showAllSmall(): void {
     for (const at of this._papers.keys()) this._showSmall(at)
   }
 
@@ -434,11 +450,8 @@ export class PicturePage extends Adw.Bin {
 
   /** Somebody else drew on one that is in the game. */
   readAgain(): void {
-    this._papers.forEach(({ strokes }, at) => {
-      if (!(strokes instanceof StrokesInGame)) return
-      strokes.readAgain()
-      this._showSmall(at)
-    })
+    for (const { strokes } of this._papers) if (strokes instanceof StrokesInGame) strokes.readAgain()
+    this._showAllSmall()
     this._showBehind()
     this._walk_button.readAgain()
     this._proposal?.pictureChanged()
@@ -481,9 +494,11 @@ export class PicturePage extends Adw.Bin {
     // What it began as decides: a hole on the way would make the view jump.
     this._in_game.setGround(!walk && isFull(start))
     this._walk_button.setWalk(walk, this._in_game)
-    this._hint.set_label(hint ?? '')
-    this._hint.set_visible(!!hint && !(isInvitation && !strokes.isClear))
     this._proposal?.pictureChanged()
+    // A proposal beside empty paper is invitation enough.
+    const isInvited = strokes.isClear && !this._proposal_card.get_visible()
+    this._hint.set_label(hint ?? '')
+    this._hint.set_visible(!!hint && (!isInvitation || isInvited))
     this._showPicture()
   }
 
@@ -605,12 +620,12 @@ export class PicturePage extends Adw.Bin {
 
   private _undo(): void {
     this.finish()
-    this._afterStep(this._strokes.undo())
+    this._afterStep(this._strokes.undo(), true)
   }
 
   private _redo(): void {
     this.finish()
-    this._afterStep(this._strokes.redo())
+    this._afterStep(this._strokes.redo(), true)
   }
 
   private _clear(): void {
@@ -618,11 +633,13 @@ export class PicturePage extends Adw.Bin {
     this._afterStep(this._strokes.put(emptyPicture(this.picture)))
   }
 
-  private _afterStep(isDone: boolean): void {
+  /** `isForAll`: the step may have changed the other pictures, too. */
+  private _afterStep(isDone: boolean, isForAll = false): void {
     this._showPicture()
     if (!isDone) return
     this._dropHint()
-    this._showSmall(this._at)
+    if (isForAll) this._showAllSmall()
+    else this._showSmall(this._at)
     this._walk_button.readAgain()
     this._proposal?.pictureChanged()
     this._remark()

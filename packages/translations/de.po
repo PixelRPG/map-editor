@@ -2110,6 +2110,10 @@ msgstr "Ändert %s und die Schritte."
 msgid "Changes all sides and steps."
 msgstr "Ändert alle Seiten und Schritte."
 
+#. Translators: what happens when one takes a proposal for clothes: they look different from every side.
+msgid "Changes all sides."
+msgstr "Ändert alle Seiten."
+
 msgid "Changes it"
 msgstr "Ändert sie"
 
@@ -2123,6 +2127,11 @@ msgstr "Stellt die Musik darauf um"
 #, javascript-format
 msgid "Changes the music to it, on %s"
 msgstr "Stellt die Musik darauf um, auf %s"
+
+#. Translators: %s are sides of clothes that a proposal changes, "Front, Back".
+#, javascript-format
+msgid "Changes: %s."
+msgstr "Ändert: %s."
 
 #. The host's detail header takes its title from here — also when the
 #. pane is not attached yet, so a roster that arrives during

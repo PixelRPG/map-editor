@@ -2,7 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import { clearDrawing, drawing } from './drawing.ts'
 import { colourAt, type Picture, pictureOf } from './picture.ts'
-import { Strokes } from './strokes.ts'
+import { putTogether, Strokes } from './strokes.ts'
 
 const at = (row: number, column: number) => ({ row, column })
 const RED = '#d2504f'
@@ -76,6 +76,21 @@ export default async () => {
       strokes.paint([at(1, 1)], BLUE)
       strokes.end()
       expect(strokes.canRedo).toBe(false)
+    })
+
+    await it('on several pictures at once are one step, and what was drawn on one since stays', async () => {
+      const [front, side, back] = [empty(), empty(), empty()]
+      const red = pictureOf(drawing(['rr.', '...'], { r: RED }))
+      expect(putTogether([front, side, back], [red, red, back.picture])).toBe(true)
+      expect([front, side, back].map(({ canUndo }) => canUndo)).toStrictEqual([true, true, false])
+      side.undo()
+      expect([front.isClear, side.isClear]).toStrictEqual([true, true])
+      front.redo()
+      expect([front.isClear, side.isClear]).toStrictEqual([false, false])
+      side.paint([at(1, 2)], BLUE)
+      side.end()
+      front.undo()
+      expect([front.isClear, seen(side.picture)]).toStrictEqual([true, ['rr.', '..b']])
     })
 
     await it('make a whole other picture one step', async () => {

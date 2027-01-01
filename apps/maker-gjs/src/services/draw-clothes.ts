@@ -1,8 +1,18 @@
 import type Gtk from '@girs/gtk-4.0'
 import { isClear, type Picture } from '@pixelrpg/drawing'
 import type { WornSheet } from '@pixelrpg/engine'
-import { askWhere, pixelsOf, pngOf, presentPictureDialog, textureOf, Where, type WhereQuestion } from '@pixelrpg/gjs'
+import {
+  askWhere,
+  pixelsOf,
+  pngOf,
+  presentPictureDialog,
+  type ProposalSource,
+  textureOf,
+  Where,
+  type WhereQuestion,
+} from '@pixelrpg/gjs'
 import { fillPlaceholders } from '@pixelrpg/gjs/placeholders'
+import { uiLocale } from '@pixelrpg/gjs/ui-locale'
 import { gettext as _, ngettext } from 'gettext'
 
 import { type ClothesUse, clothesUse, type Wearer, wardrobeOf } from './clothes.ts'
@@ -21,6 +31,7 @@ import { drawingAround } from './drawing-around.ts'
 import { FigureSide } from './figure-ways.ts'
 import { seenOn, useWords } from './picture-use-words.ts'
 import type { ProjectStore } from './project-store.ts'
+import { proposedForClothes } from './proposals-on-page.ts'
 import { sheetNow } from './sheet-now.ts'
 import { nameOfSide } from './side-names.ts'
 
@@ -37,6 +48,8 @@ export interface ClothesWish {
   readonly spriteSetId: string | null
   /** What the item wears in the form now, on every figure. */
   readonly sheets: readonly WornSheet[]
+  /** They come for what the game has, as to a proposal: it changes for everybody who wears it, and nobody asks. */
+  readonly isForAll?: boolean
 }
 
 /**
@@ -62,10 +75,13 @@ export async function drawClothes(
 ): Promise<void> {
   const { itemId, itemName, wearer, spriteSetId } = wish
   const { resource } = store
+  const clothesOf = { item: itemId, figure: wearer.figure }
+  const title = clothesName(itemName, wearer.name)
   const [figure, clothes] = [wearer.figure, spriteSetId].map((id) => (id ? sheetWithPixels(store, id) : null))
-  if (!figure || !canDrawClothes(figure.data, clothes?.data)) return
+  if (!resource || !figure || !canDrawClothes(figure.data, clothes?.data)) return
   const seen = (sheet: typeof figure | null) =>
     CLOTHES_SIDES.map((side) => (sheet ? standingCell(sheet.data, sheet.image, side) : undefined))
+  const size = { width: figure.data.spriteWidth, height: figure.data.spriteHeight }
   const [below, before] = [seen(figure), seen(clothes)]
   if (spriteSetId && clothes) {
     const use = clothesUse(spriteSetId, wish, store.items())
@@ -74,12 +90,13 @@ export async function drawClothes(
     const why = whyAskedAboutClothes(store, use)
     const at = before.findIndex(Boolean)
     const where =
-      places && note && before[at]
+      places && note && !wish.isForAll && before[at]
         ? await whereOf(store, parent, { picture: before[at], below: below[at], why })
         : Where.Everywhere
     if (!where || store.resource !== resource || !parent.get_root()) return
     if (places && where === Where.Everywhere) {
-      await drawOnClothes(store, parent, { spriteSetId, places, below, name: wearer.name, note }, onDrawn)
+      const proposal = proposedForClothes(store, resource.path, clothesOf, { size, there: { spriteSetId, places } })
+      await drawOnClothes(store, parent, { spriteSetId, places, below, title, note, proposal }, onDrawn)
       return
     }
   }
@@ -91,16 +108,16 @@ export async function drawClothes(
     {
       id: `${itemId}/${wearer.figure}`,
       name: wearer.name,
-      size: { width: figure.data.spriteWidth, height: figure.data.spriteHeight },
+      title,
+      size,
+      proposal: proposedForClothes(store, resource.path, clothesOf, { size }),
       pictures: sideNames().map((name, i) => ({ name, below: below[i], start: before[i] })),
       async keep(pictures) {
         const sides = sidesAfter(pictures, before)
         isWiped = !sides
         // Nothing to see any more: the item goes without, and nothing new is stored.
         if (!sides) return { spriteSetId: spriteSetId ?? wearer.figure, spriteId: 0 }
-        // Translators: the name of a picture of clothes: the item, and in brackets who it was drawn for. "Hat (Child)".
-        const name = fillPlaceholders(_('%s (%s)'), itemName || _('Clothes'), wearer.name)
-        const { data, image } = clothesSheet(sides, { id: SHEET_ID, name, figure: figure.data })
+        const { data, image } = clothesSheet(sides, { id: SHEET_ID, name: title, figure: figure.data })
         const png = pngOf(textureOf(image))
         const added = png && (await store.comingSheets.import({ sourcePath: '', image: png, data }, { isShown: true }))
         return added ? { spriteSetId: added.id, spriteId: 0 } : null
@@ -108,6 +125,11 @@ export async function drawClothes(
     },
   )
 }
+
+/** What an item looks like on somebody, by name. */
+export const clothesName = (item: string, wearer: string): string =>
+  // Translators: the name of a picture of clothes: the item, and in brackets who it was drawn for. "Hat (Child)".
+  fillPlaceholders(_('%s (%s)'), item || _('Clothes'), wearer)
 
 async function whereOf(
   store: ProjectStore,
@@ -119,7 +141,7 @@ async function whereOf(
 }
 
 function namesOf({ resource }: ProjectStore, { figures }: ClothesUse): string[] {
-  const { wearers } = wardrobeOf(resource ?? { data: null, spriteSets: new Map() })
+  const { wearers } = wardrobeOf(resource ?? { data: null, spriteSets: new Map() }, uiLocale())
   return wearers.filter(({ figure }) => figures.includes(figure)).map(({ name }) => name)
 }
 
@@ -148,15 +170,16 @@ interface ClothesThere {
   /** The picture of each side. */
   readonly places: readonly number[]
   readonly below: ReadonlyArray<Picture | undefined>
-  readonly name: string
+  readonly title: string
   readonly note: string | null
+  readonly proposal: ProposalSource
 }
 
 /** The page on clothes the game has. */
 async function drawOnClothes(
   store: ProjectStore,
   parent: Gtk.Widget,
-  { spriteSetId, places, below, name, note }: ClothesThere,
+  { spriteSetId, places, below, title, note, proposal }: ClothesThere,
   onDrawn: OnClothesDrawn,
 ): Promise<void> {
   const { resource, pictures } = store
@@ -167,7 +190,8 @@ async function drawOnClothes(
   if (!start || store.resource !== resource || !parent.get_root()) return
   presentPictureDialog(parent, {
     size: start,
-    name,
+    name: title,
+    proposal,
     note: note ?? undefined,
     papers: now().map((picture, at) => ({
       name: sideNames()[at],

@@ -45,7 +45,13 @@ export function presentPictureDialog(parent: Gtk.Widget, options: PictureDialogO
       isLeaving = false
     }
   }
-  signalsOf(page).connect(page, 'drawn', () => options.onDrawn?.(page.at, page.changedPictures[page.at]))
+  let before = page.changedPictures
+  signalsOf(page).connect(page, 'drawn', () => {
+    const now = page.changedPictures
+    // One step can change several: a proposal is taken on all sides.
+    for (const [at, picture] of now.entries()) if (picture !== before[at]) options.onDrawn?.(at, picture)
+    before = now
+  })
   signalsOf(page).connect(page, 'done', () => void leave())
   signalsOf(dialog).connect(dialog, 'close-attempt', () => void leave())
   const stop = options.follow?.(() => page.readAgain())

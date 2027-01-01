@@ -11,6 +11,10 @@ import {
   withChange,
 } from '@pixelrpg/drawing'
 
+import type { ItemDefinition } from '@pixelrpg/engine'
+
+import { readProposed } from '../services/clothes-now.ts'
+import { CLOTHES_SIDES } from '../services/clothes-drawing.ts'
 import { deleteFile } from '../services/file-io.ts'
 import { tilesOf } from '../services/picture-edits.ts'
 import {
@@ -30,6 +34,7 @@ import { gone, paperOver, readOf, seenAt } from './keep-instead.ts'
 import { inWords } from './looks.ts'
 import { NumberedFiles } from './numbered-files.ts'
 import type { Paper } from './papers.ts'
+import { clothesChange } from './propose-for-clothes.ts'
 import { figureChange } from './propose-for-figure.ts'
 import { type Answer, Refusal } from './tool.ts'
 import type { SheetOfGame, Workbench } from './workbench.ts'
@@ -79,6 +84,14 @@ export async function proposed(bench: Workbench, paper: Paper, called: string, a
       )
     return proposedForFigure(bench, paper, sheet, why)
   }
+  const item = !sheet && !rest ? bench.store.items().find((one) => one.id === id) : undefined
+  if (item) return proposedForClothes(bench, paper, item, why)
+  if (sheet?.data.kind === 'clothes') {
+    asked.refuse(
+      'propose_for',
+      `is "${called}", clothes. Name the item they belong to, and lay the paper on the figure`,
+    )
+  }
   const { found, place, now, next, change } = await paperOver(bench, paper, called, 'propose_for')
   const name = bench.proposals.keep({
     ...{ called: found, place, why },
@@ -109,6 +122,17 @@ function proposedForFigure(bench: Workbench, paper: Paper, sheet: SheetOfGame, w
     text: `Proposed as ${name} for "${id}", ${pictures.length} of its pictures.${along}${cut} ${nothingYet(name)}`,
   }
 }
+
+function proposedForClothes(bench: Workbench, paper: Paper, item: ItemDefinition, why: string): Answer {
+  const { pictures, ...clothes } = clothesChange(bench, paper, item)
+  const [first, ...more] = pictures
+  if (!first) throw new Refusal(`"${clothes.called}" looks like that already.`)
+  const name = bench.proposals.keep({ ...clothes, ...first, more, why, at: Date.now() })
+  const sides = pictures.map(({ place }) => sideNameOf(place)).join(', ')
+  return { text: `Proposed as ${name} for "${clothes.called}": ${sides}. ${nothingYet(name)}` }
+}
+
+const sideNameOf = (place: Proposal['place']): string => CLOTHES_SIDES[tilesOf(place)[0]]
 
 const nothingYet = (name: string) =>
   'Nothing is changed: the maker tells the person, who sees it on the drawing page. ' +
@@ -143,8 +167,8 @@ export function allAnswers(bench: Workbench): Answer {
 
 /** What the person did with it, for whoever asks: nobody can tell a model by itself. */
 export function answerTo(bench: Workbench, name: string): Answer {
-  const { text, here, now, isChanged } = answered(bench, name)
-  return { text: [text, ...(isChanged ? [asItIs(here, now)] : [])].join('\n') }
+  const { text, here, seen, isChanged } = answered(bench, name)
+  return { text: [text, ...(isChanged ? [asItIs(here, seen)] : [])].join('\n') }
 }
 
 function answered(bench: Workbench, name: string) {
@@ -152,25 +176,28 @@ function answered(bench: Workbench, name: string) {
   const { state, wish, place: copy } = bench.proposals.answerTo(name)
   const { why, width, height } = proposal
   const here = { ...forCopy(proposal, copy), called: copy ? nameOfCopy(proposal, copy) : proposal.called }
+  const read = (place: Proposal['place']) =>
+    proposal.clothes ? readProposed(bench.store)(place, proposal.clothes) : readOf(bench, place)
   const seen = picturesOf(here).map(({ place, change: packed, whole: all }) => {
-    const now = readOf(bench, place) ?? gone(here.called)
+    const now = read(place) ?? gone(here.called)
     const [change, whole] = [changeOf(packed, proposal), changeOf(all, proposal)]
     if (!change || !whole || now.width !== width || now.height !== height) {
       throw new Refusal(`"${name}" does not fit "${here.called}" any more. Propose again for it as it is now.`)
     }
-    return { now, change, isAsIs: changeBetween(now, withChange(emptyPicture(now), whole)).cells.length === 0 }
+    return { place, now, change, isAsIs: changeBetween(now, withChange(emptyPicture(now), whole)).cells.length === 0 }
   })
   const isAsIs = seen.every((one) => one.isAsIs)
+  // The one the person had before them may be one that stays as it is.
   const side = wish && proposal.more ? sideWords(bench, here, wish) : ''
   const said = wish && `The person says what should be different: "${wish.words}"${side}${whereWords(wish.part)}.`
-  const kind = proposal.more ? 'figure' : 'picture'
+  const kind = proposal.clothes ? 'item and figure' : proposal.more ? 'figure' : 'picture'
   const where = copy ? `for one place alone, which has a ${kind} of its own now, "${here.called}": ` : ''
   const again = copy ? `for "${here.called}"` : `for the same ${kind}`
   const lines = [
     `"${name}" for "${proposal.called}" ("${why}"): ${where}${stateWords(state, isAsIs, countWords(seen))}`,
     ...(said ? [said, `Propose again ${again}; it takes the place of this one.`] : []),
   ]
-  return { text: lines.join('\n'), here, now: seen[0].now, isChanged: isIn(state) && !isAsIs }
+  return { text: lines.join('\n'), here, seen, isChanged: isIn(state) && !isAsIs }
 }
 
 /** As an answer names a picture, or a figure. */
@@ -178,13 +205,21 @@ const nameOfCopy = ({ more }: Proposal, copy: NonNullable<ProposalAnswer['place'
   more ? copy.spriteSetId : `${copy.spriteSetId}#${tilesOf(copy)[0]}`
 
 /** A figure has more pictures than an answer has room for. */
-const asItIs = ({ called, more }: Proposal, now: Picture): string =>
-  more
-    ? `Look at "${called}/standing" and "${called}/walk" to see it as it is now.`
-    : ['As it is now:', inWords([{ name: called, drawing: drawingOf(now) }], null)].join('\n')
+function asItIs(
+  { called, more, clothes }: Proposal,
+  seen: readonly { readonly place: Proposal['place']; readonly now: Picture }[],
+): string {
+  if (more && !clothes) return `Look at "${called}/standing" and "${called}/walk" to see it as it is now.`
+  const pictures = seen.map(({ place, now }) => ({
+    name: clothes ? sideNameOf(place) : called,
+    drawing: drawingOf(now),
+  }))
+  return ['As it is now:', inWords(pictures, null)].join('\n')
+}
 
 /** Which picture of the figure they had before them. */
-function sideWords({ store }: Workbench, { place }: Proposal, { spriteId }: Wish): string {
+function sideWords({ store }: Workbench, { place, clothes }: Proposal, { spriteId }: Wish): string {
+  if (clothes) return spriteId === undefined ? '' : `, looking at "${CLOTHES_SIDES[spriteId]}"`
   const data = store.resource?.spriteSets.get(place.spriteSetId)?.data
   const view = data && spriteId !== undefined ? viewOf(data, spriteId) : undefined
   return view ? `, looking at "${view}"` : ''
