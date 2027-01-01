@@ -110,12 +110,15 @@ need(
   'the build of every package, the maker in a job of its own,',
 )
 
-for (const line of lines) {
+/** Only main keeps the downloaded packages, and only once a week: no check hangs on it. */
+const KEEPS_PACKAGES = "${{ github.ref == 'refs/heads/main' && steps.packages.outputs.cache-hit != 'true' }}"
+lines.forEach((line, at) => {
   if (/continue-on-error|\|\|\s*true\s*$/.test(line)) problems.push(`"${line.trim()}" lets a step be red in silence`)
   const condition = line.match(/^\s*(?:- )?if: (.*)$/)?.[1]
-  if (condition && !/^(failure\(\)|\$\{\{ !cancelled\(\) \}\})$/.test(condition))
+  const isKeeping = condition === KEEPS_PACKAGES && lines[at + 1].includes('uses: actions/cache/save@')
+  if (condition && !isKeeping && !/^(failure\(\)|\$\{\{ !cancelled\(\) \}\})$/.test(condition))
     problems.push(`"if: ${condition}" can leave a step out`)
-}
+})
 
 const barrels = ci.indexOf('gjsify foreach check:barrels')
 const writers = ['gjsify foreach check -v', 'gjsify foreach build -v'].map((command) => ci.indexOf(command))
