@@ -79,6 +79,7 @@ const GUEST_STAGES: readonly (readonly [string, GuestStage])[] = [
 
 export interface Parts {
   readonly _engineCtl: { ensureForMap(): Promise<void> }
+  readonly _mapBehind: { end(): void }
   _guest_view: GuestView
   _welcome_view: WelcomeView
   _router: { setView(view: ViewName): void }
@@ -182,6 +183,8 @@ export async function openGame(
     settle()
   }
   const close = () => {
+    // Also the world of a run, which would go on drawing into a window that is gone.
+    parts._mapBehind.end()
     window.destroy()
     rmSync(folder, { recursive: true, force: true })
   }
