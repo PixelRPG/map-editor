@@ -93,3 +93,41 @@
   border-radius: 6px;
   background: none;
 }
+
+.proposal-card {
+  margin: 0 8px 4px;
+  padding: 6px;
+  border-radius: 12px;
+  background-color: @card_bg_color;
+  box-shadow: inset 0 0 0 1px alpha(currentColor, 0.12);
+
+  /* Two of them fit beside the picture. */
+  & button.text-button {
+    padding: 5px 10px;
+  }
+}
+
+.drawing-side .proposal-card {
+  margin: 0;
+}
+
+/* Large enough for a finger, and in the corner, so the line beside it gets no higher for it. */
+.proposal-no {
+  min-width: 32px;
+  min-height: 32px;
+  margin: -4px -4px -12px 0;
+  padding: 0;
+}
+
+/* The paper it would lie on: what is clear in a picture is no hole in the window. */
+.proposal-picture {
+  padding: 4px;
+  background-color: #ffffff;
+  border-radius: 8px;
+  outline: 1px solid alpha(currentColor, 0.3);
+
+  &:checked {
+    background-color: #ffffff;
+    outline: 3px solid @accent_bg_color;
+  }
+}

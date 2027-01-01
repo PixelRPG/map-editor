@@ -12,12 +12,14 @@ import { KeptPictures } from './assistant/keep-for-figure.ts'
 import { serveTools } from './assistant/mcp-server.ts'
 import { Moments } from './assistant/moments.ts'
 import { Papers } from './assistant/papers.ts'
+import { KeptProposals } from './assistant/propose.ts'
 import { startOptions, type StartOptions, USAGE } from './assistant/start-options.ts'
 import type { Answer } from './assistant/tool.ts'
 import { callTool, TOOLS } from './assistant/tool-list.ts'
 import { Workbench } from './assistant/workbench.ts'
 import { writeBinaryFile } from './services/file-io.ts'
 import { KeptGames } from './services/kept-games.ts'
+import { proposalFolder } from './services/proposals.ts'
 
 declare const __PACKAGE_VERSION__: string
 
@@ -46,7 +48,12 @@ async function openedBench({ game, pictures, papers }: StartOptions): Promise<Wo
     new Pieces(kept('pieces')),
     new KeptPictures(kept('kept')),
   ]
-  return new Workbench(onDisk, papersOf, moments, pieces, pictureSteps, pictures)
+  // Always beside the game, wherever the papers are: there the app looks for them.
+  const proposals = new KeptProposals(() => {
+    const folder = new KeptGames().claim(path)
+    return folder && proposalFolder(folder)
+  })
+  return new Workbench(onDisk, papersOf, moments, pieces, pictureSteps, proposals, pictures)
 }
 
 async function oneCall(bench: Workbench, { tool, input, out }: NonNullable<StartOptions['call']>): Promise<number> {

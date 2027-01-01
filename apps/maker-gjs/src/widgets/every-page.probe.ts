@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import type Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import { packedChange } from '@pixelrpg/drawing'
 import type { GameProjectData } from '@pixelrpg/engine'
 import {
   askWhere,
@@ -19,7 +20,11 @@ import {
 } from '@pixelrpg/gjs'
 
 import { drawFigure } from '../services/draw-figure.ts'
+import { drawOn } from '../services/draw-on-picture.ts'
 import { drawPicture } from '../services/draw-picture.ts'
+import { writeJsonFile } from '../services/file-io.ts'
+import { KeptGames } from '../services/kept-games.ts'
+import { proposalFolder } from '../services/proposals.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import type { GuestStage } from '../services/run-guest.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
@@ -481,6 +486,21 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
       'where to draw',
       () => void askWhere(window, { picture: lantern, ground: null, why: 'This picture is in the game 915 times.' }),
     )
+    await open('what the assistant proposes', () => {
+      const store = parts._projectStore
+      const place = { spriteSetId: 'garden', spriteId: 188 }
+      const change = packedChange({ cells: [[0, 0, '#d2504f']] })
+      const folder = proposalFolder(new KeptGames().claim(store.resource?.path ?? '') ?? '')
+      const proposal = {
+        called: 'kitchen#94',
+        place,
+        why: 'With a red corner, as in the village',
+        width: 16,
+        height: 16,
+      }
+      writeJsonFile(join(folder, 'p1.json'), { ...proposal, change, whole: change, at: 1 })
+      void drawOn(store, window, place)
+    })
     await open('draw a figure', () => {
       void drawFigure(parts._projectStore, window, { id: 'hero', spriteSetId: 'people-child', name: 'Child' })
     })

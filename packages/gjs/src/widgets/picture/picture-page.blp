@@ -14,6 +14,7 @@ template $PixelRpgPicturePage : Adw.Bin {
         layouts.layout-name: "low";
         header_bar.visible: false;
         picture_row.names-only: true;
+        proposal_card.picture-size: 48;
       }
     }
 
@@ -42,6 +43,7 @@ template $PixelRpgPicturePage : Adw.Bin {
         tools.orientation: vertical;
         tools.homogeneous: false;
         tools.valign: start;
+        proposal_card.picture-size: 144;
         in_game.scale: 4;
         pencil_word.visible: true;
         shapes_word.visible: true;
@@ -62,6 +64,8 @@ template $PixelRpgPicturePage : Adw.Bin {
         tools.orientation: vertical;
         tools.homogeneous: false;
         tools.valign: start;
+        proposal_card.picture-size: 192;
+        proposal_column.maximum-size: 228;
         picture_row.has-room: true;
         in_game.scale: 4;
         pencil_word.visible: true;
@@ -108,6 +112,10 @@ template $PixelRpgPicturePage : Adw.Bin {
 
             Adw.LayoutSlot {
               id: "pictures";
+            }
+
+            Adw.LayoutSlot {
+              id: "proposal";
             }
 
             Adw.LayoutSlot {
@@ -192,8 +200,19 @@ template $PixelRpgPicturePage : Adw.Bin {
                 id: "pictures";
               }
 
-              Adw.LayoutSlot {
-                id: "canvas";
+              Gtk.Box {
+                Adw.LayoutSlot {
+                  id: "canvas";
+                }
+
+                Adw.Clamp proposal_column {
+                  hexpand: false;
+                  maximum-size: 176;
+
+                  Adw.LayoutSlot {
+                    id: "proposal";
+                  }
+                }
               }
 
               Adw.LayoutSlot {
@@ -310,6 +329,16 @@ template $PixelRpgPicturePage : Adw.Bin {
                   }
                 }
 
+                // Or its words would make the column wider, and the picture smaller.
+                Adw.Clamp {
+                  maximum-size: 262;
+                  unit: px;
+
+                  Adw.LayoutSlot {
+                    id: "proposal";
+                  }
+                }
+
                 Gtk.CenterBox {
                   [start]
                   Adw.LayoutSlot {
@@ -344,6 +373,9 @@ template $PixelRpgPicturePage : Adw.Bin {
         $PixelRpgPaperRows picture_row {
           visible: false;
         }
+
+        [proposal]
+        $PixelRpgProposalCard proposal_card {}
 
         [canvas]
         Gtk.Overlay {

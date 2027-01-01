@@ -1,0 +1,164 @@
+/** What the assistant proposes, beside the picture one draws on. Needs GTK and a display, so it skips under headless runners. */
+
+import { describe, expect, it } from '@gjsify/unit'
+import { type PixelChange, ProposalState } from '@pixelrpg/drawing'
+
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+const RED = '#d2504f'
+/** The upper row of a picture of five. */
+const ROOF: PixelChange = { cells: [0, 1, 2, 3, 4].map((x) => [x, 0, RED]) }
+const [EMPTY, FULL] = ['.....', 'aaaaa']
+const CARD = { Take: true, 'Different…': true, 'No, thanks': true }
+
+export default async () => {
+  await describe('a proposal beside the picture', async () => {
+    const rig = isGjs ? await import('../editor/pixel-probe.ts') : null
+    if (!rig?.hasDisplay()) {
+      await it.skip('needs GJS + a display: a proposal beside the picture')
+      return
+    }
+    const { heightNeeded, lieIn, openPage, proposalOf } = await import('./picture-page.probe.ts')
+    const openWith = (proposal: ReturnType<typeof proposalOf>) =>
+      openPage(5, [{}], [360, 640], null, true, proposal.source)
+
+    await it('is taken as one step, and is there again after an undo', async () => {
+      const proposal = proposalOf(ROOF)
+      const page = openWith(proposal)
+      expect(page.proposal()).toStrictEqual(CARD)
+      page.pressProposal('Take')
+      expect([page.seen()[0], page.drawn(), page.proposal()]).toStrictEqual([FULL, 1, {}])
+      page.keys('Ctrl+z')
+      expect([page.seen()[0], page.proposal()]).toStrictEqual([EMPTY, CARD])
+      page.keys('Ctrl+Shift+z')
+      expect([page.seen()[0], page.proposal()]).toStrictEqual([FULL, {}])
+      expect(proposal.states()).toStrictEqual(['taken', 'open', 'taken'])
+      page.close()
+    })
+
+    await it('leaves alone what one drew oneself, and is drawn on like any picture', async () => {
+      const page = openWith(proposalOf(ROOF))
+      page.keys('5', 'Left', 'space')
+      page.pressProposal('Take')
+      page.keys('Down', 'space')
+      const [first, , third, fourth] = page.seen()
+      expect([new Set(first).size, third, fourth]).toStrictEqual([1, '..b..', '..b..'])
+      page.close()
+    })
+
+    await it('is taken in the marked part alone, and the rest can still be', async () => {
+      const proposal = proposalOf(ROOF)
+      const page = openWith(proposal)
+      page.keys('v')
+      page.finger.down(3, 0)
+      page.finger.slideTo(4, 1)
+      page.finger.up()
+      // It proposes nothing for there.
+      expect(page.proposal()).toStrictEqual({ 'Take this part': false, 'Different…': true, 'No, thanks': true })
+      page.finger.down(0, 3)
+      page.finger.slideTo(1, 4)
+      page.finger.up()
+      page.pressProposal('Take this part')
+      expect([page.seen()[0], page.frame(), page.proposal()]).toStrictEqual(['...aa', null, CARD])
+      page.pressProposal('Take')
+      expect([page.seen()[0], proposal.states()]).toStrictEqual([FULL, ['part', 'taken']])
+      page.close()
+    })
+
+    await it('lies on the paper while one compares, and the first touch puts it away', async () => {
+      const page = openWith(proposalOf(ROOF))
+      page.compare(true)
+      expect([page.onPaper(0, 2), page.seen()[0]]).toStrictEqual([RED, EMPTY])
+      page.finger.down(3, 1)
+      page.finger.slideTo(3, 3)
+      page.finger.up()
+      expect([page.onPaper(0, 2), page.seen().join(''), page.drawn()]).toStrictEqual([null, '.'.repeat(25), 0])
+      page.finger.down(3, 1)
+      page.finger.up()
+      expect(page.seen()[3]).toBe('.a...')
+      page.close()
+    })
+
+    await it('goes with a no and comes again', async () => {
+      const proposal = proposalOf(ROOF)
+      const page = openWith(proposal)
+      page.compare(true)
+      page.pressProposal('No, thanks')
+      expect([page.proposal(), page.onPaper(0, 2)]).toStrictEqual([{ 'Show again': true }, null])
+      page.pressProposal('Show again')
+      expect([page.proposal(), proposal.states()]).toStrictEqual([CARD, ['turned-down', 'open']])
+      page.close()
+    })
+
+    await it('hears what should be different, with the marked part', async () => {
+      const proposal = proposalOf(ROOF)
+      const page = openWith(proposal)
+      page.keys('v')
+      page.finger.down(0, 1)
+      page.finger.slideTo(2, 3)
+      page.finger.up()
+      page.pressProposal('Different…')
+      expect(await page.write('  In blue ')).toContain('with the part you marked')
+      const part = { row: 0, column: 1, width: 3, height: 3 }
+      expect(proposal.wish()).toStrictEqual({ words: 'In blue', part })
+      // One can still take it, and what was said is not lost by that.
+      page.keys('Escape')
+      page.pressProposal('Take')
+      expect([proposal.states(), proposal.wish()?.words]).toStrictEqual([['open', 'taken'], 'In blue'])
+      page.close()
+    })
+
+    await it('makes room for a newer one, and goes when it is withdrawn', async () => {
+      const proposal = proposalOf(ROOF)
+      const page = openWith(proposal)
+      page.compare(true)
+      const change: PixelChange = { cells: [[0, 4, RED]] }
+      proposal.again({ id: '2', why: 'A stone', change, answer: { state: ProposalState.Open } })
+      expect([page.onPaper(0, 2), page.proposal()]).toStrictEqual([null, CARD])
+      page.pressProposal('Take')
+      expect(page.seen()).toStrictEqual([EMPTY, EMPTY, EMPTY, EMPTY, 'a....'])
+      proposal.again({ id: '3', why: 'A stone', change: ROOF, answer: { state: ProposalState.Open } })
+      expect(page.proposal()).toStrictEqual(CARD)
+      proposal.again(null)
+      expect(page.proposal()).toStrictEqual({})
+      page.close()
+    })
+
+    await it('is over when it was answered the last time', async () => {
+      const proposal = proposalOf(ROOF)
+      proposal.again({ id: '1', why: 'A roof', change: ROOF, answer: { state: ProposalState.Part } })
+      const page = openWith(proposal)
+      expect(page.proposal()).toStrictEqual({})
+      page.close()
+    })
+
+    // In the app a phone of 640 leaves about 570 for it, and letters are not as high everywhere.
+    await it('has room to spare on a phone with very large letters, also below what one said', async () => {
+      const why = 'A roof with red tiles and a small round window above the door, as in the village'
+      const said = { words: 'The roof in blue, and please a door that is green', part: null }
+      for (const wish of [undefined, said]) {
+        const proposal = proposalOf(ROOF, why)
+        proposal.again({ id: '1', why, change: ROOF, answer: { state: ProposalState.Open, wish } })
+        const lowest = await heightNeeded(360, 640, 1.5, [{}], proposal.source)
+        expect(lowest > 300 && lowest <= 540 ? 'room' : lowest).toBe('room')
+      }
+    })
+
+    // So large is a pixel of a picture of 16 with a proposal beside it. On a phone on its side the column goes on below.
+    for (const [name, width, height, least, isAllSeen] of [
+      ['a phone', 360, 610, 13, true],
+      ['a phone on its side', 580, 330, 15, false],
+      ['a tablet held upright', 696, 810, 24, true],
+      ['a window just wide enough', 870, 560, 20, false],
+      ['a large window', 1080, 680, 30, true],
+    ] as const) {
+      await it(`leaves room for the picture on ${name}, with large letters too`, async () => {
+        const why = 'A roof with red tiles and a small round window above the door, as in the village'
+        for (const letters of [1, 1.25]) {
+          const { outOfSight, pixel, small } = await lieIn(width, height, letters, [{}], proposalOf(ROOF, why).source)
+          expect([pixel >= least || pixel, small]).toStrictEqual([true, 0])
+          if (isAllSeen) expect(outOfSight).toBe(0)
+        }
+      })
+    }
+  })
+}

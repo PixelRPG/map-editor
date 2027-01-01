@@ -23,6 +23,7 @@ import partInHandSuite from './part-in-hand.spec.js'
 import pictureSuite from './picture.spec.js'
 import pixelHistorySuite from './pixel-history.spec.js'
 import placesSuite from './places.spec.js'
+import proposalSuite from './proposal.spec.js'
 import raisedArmsSuite from './raised-arms.spec.js'
 import rulersSuite from './rulers.spec.js'
 import shapeWordsSuite from './shape-words.spec.js'
@@ -55,6 +56,7 @@ run({
   pictureSuite,
   pixelHistorySuite,
   placesSuite,
+  proposalSuite,
   raisedArmsSuite,
   rulersSuite,
   shapeWordsSuite,

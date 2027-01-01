@@ -9,6 +9,7 @@ import { GameOnDisk } from './game-on-disk.ts'
 import { KeptPictures } from './keep-for-figure.ts'
 import { Moments } from './moments.ts'
 import { Papers } from './papers.ts'
+import { KeptProposals } from './propose.ts'
 import type { Pictures } from './tool.ts'
 import { Workbench } from './workbench.ts'
 
@@ -32,7 +33,8 @@ export async function benchAt(
   await game.refresh()
   const [papers, moments] = [new Papers(() => `${folder}/papers`), new Moments(() => `${folder}/moments`)]
   const [pieces, kept] = [new Pieces(() => `${folder}/pieces`), new KeptPictures(() => `${folder}/kept`)]
-  return new Workbench(game, papers, moments, pieces, kept, pictures)
+  const proposals = new KeptProposals(() => `${folder}/proposals`)
+  return new Workbench(game, papers, moments, pieces, kept, proposals, pictures)
 }
 
 /** A bus without a bus: each call of the answer is another program on it. */

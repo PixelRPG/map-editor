@@ -37,6 +37,8 @@ export const FAINT_GUIDE = 0.27
 /** From this size of a pixel on lines between them help; below they would hide the picture. */
 const LINES_FROM = 8
 const SMALLEST = 200
+/** With a card beside it: on a small phone with very large letters the words need the room. */
+const SMALLEST_BESIDE = 130
 const WHEEL_STEP = 40
 
 const STEPS: ReadonlyMap<number, readonly [number, number]> = new Map([
@@ -96,6 +98,7 @@ export class PixelCanvas extends Gtk.Widget {
   private _view: CanvasView = { zoom: 1, x: 0, y: 0 }
   /** Somebody zoomed: a window of another size does not take that away. */
   private _isZoomed = false
+  private _isBeside = false
   private _isDown = false
   /** What is in hand goes from one point to another. */
   private _isSpanning = false
@@ -248,7 +251,15 @@ export class PixelCanvas extends Gtk.Widget {
   }
 
   vfunc_measure(): [number, number, number, number] {
-    return [SMALLEST, SMALLEST, -1, -1]
+    const smallest = this._isBeside ? SMALLEST_BESIDE : SMALLEST
+    return [smallest, smallest, -1, -1]
+  }
+
+  /** Something else needs room on the page, so this may get smaller than usual. It still takes all there is. */
+  setBeside(isBeside: boolean): void {
+    if (isBeside === this._isBeside) return
+    this._isBeside = isBeside
+    this.queue_resize()
   }
 
   vfunc_unmap(): void {

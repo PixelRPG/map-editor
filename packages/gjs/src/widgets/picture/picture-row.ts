@@ -1,84 +1,13 @@
 import Adw from '@girs/adw-1'
-import type Gdk from '@girs/gdk-4.0'
 import GObject from '@girs/gobject-2.0'
-import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
-import { isClear, type Picture, type Size } from '@pixelrpg/drawing'
+import type { Picture } from '@pixelrpg/drawing'
 import { gettext as _ } from 'gettext'
 
 import { signalsOf } from '../../utils/discard.ts'
-import { textureOf } from '../cast/drawing-picture.ts'
-import { rect } from './canvas-paint.ts'
 import { FINGERTIP } from './pixel-canvas.geometry.ts'
-import { FAINT_GUIDE } from './pixel-canvas.ts'
-
-const HEIGHT = 32
-const LINE_PX = 1
-
-/** How a picture is made of tiles. */
-export interface TileCount {
-  readonly columns: number
-  readonly rows: number
-}
-
-/** A picture small, on what lies below it. */
-class SmallPicture extends Gtk.Widget {
-  private _size: Size = { width: 1, height: 1 }
-  private _layers: readonly Gdk.Texture[] = []
-  private _guide: Gdk.Texture | null = null
-
-  static {
-    GObject.registerClass({ GTypeName: 'PixelRpgSmallPicture' }, SmallPicture)
-  }
-
-  /** With lines around its tiles, for whoever chooses how many there are. */
-  constructor(
-    private readonly _tiles?: TileCount,
-    params: Partial<Gtk.Widget.ConstructorProps> = {},
-  ) {
-    super({ halign: Gtk.Align.CENTER, valign: Gtk.Align.CENTER, ...params })
-  }
-
-  /** While nothing is drawn the `guide` is there, too pale to be taken for a drawing. */
-  setLayers(picture: Picture, below: Picture | null, guide: Picture | null): void {
-    this._size = picture
-    this._layers = [...(below ? [below] : []), picture].map(textureOf)
-    this._guide = guide && isClear(picture) ? textureOf(guide) : null
-    this.queue_resize()
-    this.queue_draw()
-  }
-
-  vfunc_measure(orientation: Gtk.Orientation): [number, number, number, number] {
-    const { width, height } = this._size
-    // Of several sizes the longest side is as long, or a wide one would push the others away.
-    const zoom = HEIGHT / (this._tiles ? Math.max(width, height) : height)
-    const size = Math.round(zoom * (orientation === Gtk.Orientation.VERTICAL ? height : width))
-    return [size, size, -1, -1]
-  }
-
-  vfunc_snapshot(snapshot: Gtk.Snapshot): void {
-    const area = rect(0, 0, this.get_width(), this.get_height())
-    if (this._guide) {
-      snapshot.push_opacity(FAINT_GUIDE)
-      snapshot.append_scaled_texture(this._guide, Gsk.ScalingFilter.NEAREST, area)
-      snapshot.pop()
-    }
-    for (const layer of this._layers) snapshot.append_scaled_texture(layer, Gsk.ScalingFilter.NEAREST, area)
-    if (this._tiles) this._drawTiles(snapshot, this._tiles)
-  }
-
-  private _drawTiles(snapshot: Gtk.Snapshot, { columns, rows }: TileCount): void {
-    const colour = this.get_color()
-    const [width, height] = [this.get_width() - LINE_PX, this.get_height() - LINE_PX]
-    for (let at = 0; at <= columns; at++) {
-      snapshot.append_color(colour, rect(Math.round((at * width) / columns), 0, LINE_PX, height + LINE_PX))
-    }
-    for (let at = 0; at <= rows; at++) {
-      snapshot.append_color(colour, rect(0, Math.round((at * height) / rows), width + LINE_PX, LINE_PX))
-    }
-  }
-}
+import { SmallPicture, type TileCount } from './small-picture.ts'
 
 export interface PictureRowSignals extends Adw.Bin.SignalSignatures {
   /** Somebody goes to the picture at this place of the row. */

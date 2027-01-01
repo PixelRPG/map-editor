@@ -72,6 +72,16 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **Not one step of a figure**: a hero with a hat in every fourth step is what nobody means. The page for people says the same (`canDrawOn`).
 - **The game has to be closed in the app**, as for all that writes files.
 
+## A proposal for a picture there is
+
+`{"paper": "snowy-sign", "propose_for": "garden#188", "why": "With snow, for the winter"}` changes nothing. The person sees it beside that picture when they draw on it, and decides ([the drawing page](drawing-page.md#what-the-assistant-proposes)).
+
+- **It answers with a name**, and `{"proposal": "p1"}` says what became of it: nothing yet, taken as it is, taken and drawn on besides, a part of it, or turned down. Where the picture is not what was proposed, it comes along in letters.
+- **"The person says what should be different: …"** comes the same way, with the part they had marked. A new proposal for the same picture takes the place of the old one, so there is one at a time. `"withdraw": true` takes it away.
+- **Also while the game is open in the app**, for nothing of the game is written. A proposal is a file beside the game (`services/proposals.ts`, in the folder of `KeptGames`), and the answer is another one that only the app writes: no file has two writers.
+- **Nobody tells the assistant by itself.** MCP has no way to call a model, so it asks when the person talks to it next. The page says so.
+- **Not for a figure yet**: one step of it alone would change.
+
 ## Talks as rows
 
 `look_at_game` with `"part": "talks"` says who says something, and with `"of"` what: `{"when": {"has": "Flour"}, "say": "Flour!", "take": "Flour", "give": "Cookie"}`. A row is one thing somebody may say, and the first whose `when` is so is said. The engine keeps the same as questions within questions (`ActionData`), which nobody reads easily.
@@ -196,7 +206,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 - **Hints are about the last step.** At most three, and only what that step brought; `look_at_pictures` tells all. A hint is no fault: a white pixel may be a glint.
 - **One letter is one colour in all views**, so front, side and back are read and changed together. What lies underneath is shown in the same letters.
 - **For a figure the answer says where the game sees head, hand and feet**, for a sword and a hat go there. The engine asks the picture each time (`services/figure-points.ts`). A wrong guess is mended by drawing, or said with `points` in `draw`: `{"down":{"hand":"row 11 column 3"}}`, and `"guess"` gives it back. It is a step like the others, goes along into the walk and into the new sheet (`SpriteSetData.points`), and undo takes it back. The answer then also shows all sides with a stick in the hand and a hat on.
-- **A figure that is in the game is only tried on**: `look_at_pictures` takes the same `points`, shows what they would do and says what a person does for it under "Hand and head", arrow key by arrow key. It changes nothing, for a picture that is there waits for a yes, and there is no list of proposals yet.
+- **A figure that is in the game is only tried on**: `look_at_pictures` takes the same `points`, shows what they would do and says what a person does for it under "Hand and head", arrow key by arrow key. It changes nothing, for a picture that is there waits for a yes, and a proposal is for pixels only.
 - **A refusal says where, what was expected and what is there**, and nothing was changed. A field nobody knows is refused, too: the model would take it for done.
 - **Rows may come back as they were read**, with `7| ` in front and `,` for what lies underneath. The number has to be the right one.
 - **One call after the other.** Two steps on one paper at once would both begin from the same state.
@@ -213,9 +223,10 @@ The better answer comes later: the open app takes the picture over the bus and k
 |---|---|
 | Drawing, walks, grounds, keeping new pictures, over MCP without a window | landed |
 | A paper in the place of a picture of a sheet, where the call names it, with undo | landed (`keep-instead.ts`) |
-| Changing a picture that is there, as a proposal a person says yes to | planned, waits for the list of proposals; the edit itself is there (`ProjectStore.pictures`) |
+| Changing a picture that is there, as a proposal a person says yes to | landed for things and tiles (`propose.ts`, `services/proposals.ts`) |
+| The same for a figure, with its sides and steps, and a line in the app that says there is a proposal | planned |
 | Where hand and head of a figure are: said for a new one, tried on one that is there | landed (`hand-and-head.ts`) |
-| The same for a figure that is there, as a proposal | planned, waits for the list of proposals |
+| The same for a figure that is there, as a proposal | planned |
 | Clothes: a paper drawn on a figure becomes gear for it | planned |
 | More pictures for a figure that is there, as those with raised arms | landed (`raised-arms.ts`, `keep-for-figure.ts`) |
 | One writer at a time: a game that is open in the app is not changed from outside | landed |

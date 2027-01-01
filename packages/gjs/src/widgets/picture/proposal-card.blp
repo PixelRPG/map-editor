@@ -1,0 +1,115 @@
+using Gtk 4.0;
+using Adw 1;
+
+// What the assistant proposes for the picture on the page: how it would look, why, and what one can say to it.
+template $PixelRpgProposalCard : Adw.Bin {
+  visible: false;
+  // Its words would ask for as much room as the picture gets.
+  hexpand: false;
+  valign: start;
+
+  child: Gtk.Box {
+    orientation: vertical;
+    styles ["proposal-card"]
+
+    Gtk.Box question {
+      spacing: 10;
+
+      Gtk.ToggleButton picture_button {
+        halign: center;
+        valign: start;
+        tooltip-text: _("See it on the paper");
+        styles ["flat", "proposal-picture"]
+
+        accessibility {
+          label: _("See it on the paper");
+        }
+      }
+
+      Gtk.Box {
+        orientation: vertical;
+        spacing: 4;
+        hexpand: true;
+
+        Gtk.Box {
+          Gtk.Label {
+            label: _("The assistant proposes this");
+            wrap: true;
+            xalign: 0;
+            hexpand: true;
+            styles ["caption-heading"]
+          }
+
+          // In the corner: beside the others it takes a row of its own, and the picture gets smaller for it.
+          Gtk.Button no_button {
+            icon-name: "window-close-symbolic";
+            tooltip-text: _("No, thanks");
+            valign: start;
+            styles ["flat", "circular", "proposal-no"]
+
+            accessibility {
+              label: _("No, thanks");
+            }
+          }
+        }
+
+        Gtk.Label why {
+          lines: 3;
+          ellipsize: end;
+          wrap: true;
+          wrap-mode: word_char;
+          xalign: 0;
+          // As wide as the card is, however long the words are.
+          max-width-chars: 1;
+          hexpand: true;
+        }
+
+        // Below what one said would be different: who hears it when.
+        Gtk.Label heard {
+          label: _("The assistant reads it next time.");
+          wrap: true;
+          xalign: 0;
+          // As wide as the card is, however long the words are.
+          max-width-chars: 1;
+          hexpand: true;
+          visible: false;
+          styles ["caption"]
+        }
+
+        Adw.WrapBox {
+          child-spacing: 6;
+          line-spacing: 6;
+
+          Gtk.Button take_button {
+            label: C_("proposal", "Take");
+            styles ["suggested-action"]
+          }
+
+          Gtk.Button different_button {
+            label: _("Different…");
+          }
+        }
+      }
+    }
+
+    Gtk.Box no_line {
+      spacing: 10;
+      visible: false;
+
+      Gtk.Label {
+        label: _("You said no to the proposal.");
+        wrap: true;
+        xalign: 0;
+        hexpand: true;
+        styles ["caption"]
+      }
+
+      Gtk.Button again_button {
+        label: _("Show again");
+        valign: center;
+        halign: start;
+        styles ["flat"]
+      }
+    }
+  };
+}

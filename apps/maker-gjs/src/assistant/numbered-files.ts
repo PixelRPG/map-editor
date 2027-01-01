@@ -1,6 +1,6 @@
 import GLib from '@girs/glib-2.0'
 
-import { fileExists, readBinaryFile, writeJsonFile } from '../services/file-io.ts'
+import { fileExists, namesIn, readBinaryFile, writeJsonFile } from '../services/file-io.ts'
 import { Refusal } from './tool.ts'
 
 /** So many are kept; the oldest go first. */
@@ -12,7 +12,7 @@ export abstract class NumberedFiles<T> {
   /** What one is called, and what makes them. */
   protected abstract readonly kind: { readonly name: string; readonly madeBy: string }
 
-  constructor(private readonly folder: () => string | null) {}
+  constructor(protected readonly folder: () => string | null) {}
 
   /** Gives the name it can be found by. */
   keep(one: T): string {
@@ -30,11 +30,16 @@ export abstract class NumberedFiles<T> {
     const path = folder && this.numberOf(name) ? this.fileOf(folder, name) : null
     const bytes = path && fileExists(path) ? readBinaryFile(path) : null
     if (bytes) return JSON.parse(new TextDecoder().decode(bytes)) as T
-    const names = this.numbers().map((one) => `${this.letter}${one}`)
+    const names = this.names()
     const { name: kind, madeBy } = this.kind
     throw new Refusal(
       `There is no ${kind} "${name}". There are: ${names.join(', ') || `none yet, ${madeBy} makes them`}.`,
     )
+  }
+
+  /** The oldest first. */
+  names(): string[] {
+    return this.numbers().map((one) => `${this.letter}${one}`)
   }
 
   drop(name: string): void {
@@ -52,12 +57,7 @@ export abstract class NumberedFiles<T> {
 
   private numbers(): number[] {
     const folder = this.folder()
-    if (!folder || !GLib.file_test(folder, GLib.FileTest.IS_DIR)) return []
-    const [dir, numbers] = [GLib.Dir.open(folder, 0), [] as number[]]
-    for (let file = dir.read_name(); file; file = dir.read_name()) {
-      const number = this.numberOf(file.replace(/\.json$/, ''))
-      if (number) numbers.push(number)
-    }
-    return numbers.sort((a, b) => a - b)
+    const numbers = (folder ? namesIn(folder) : []).map((file) => this.numberOf(file.replace(/\.json$/, '')))
+    return numbers.filter((number) => number > 0).sort((a, b) => a - b)
   }
 }
