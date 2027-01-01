@@ -3,7 +3,7 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _, ngettext } from 'gettext'
-import { discard, MapPreview, ProjectHeroIcon, SignalScope, signalsOf } from '@pixelrpg/gjs'
+import { discard, MapPreview, ProjectHeroIcon, SignalScope, signalsOf, wholeTitle } from '@pixelrpg/gjs'
 import { countAllGames } from '../services/all-games.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
@@ -317,7 +317,7 @@ export class WelcomeView extends Adw.Bin {
       '%d games could not be found — Tidy up',
       missingCount,
     ).replace('%d', String(missingCount))
-    const tidy = new Adw.ButtonRow({ title: label })
+    const tidy = wholeTitle(new Adw.ButtonRow({ title: label }))
     tidy.connect('activated', () => {
       forgetMissingRecents()
       this.setRecentProjects(loadRecentProjects(), countAllGames(), areDeleted)
