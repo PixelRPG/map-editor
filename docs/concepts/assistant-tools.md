@@ -64,7 +64,7 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 
 ## A building somebody draws
 
-`{"paper": "hut", "name": "Hut", "solid": true, "grows": {"wider": "column 1 3", "taller": "row 2", "door": "column 2 row 3"}}` makes a building of a paper (`grows.ts`, `keep-large.ts`), which `build` then paints as big as its box. A fence or a wall is one with `wider` only.
+`{"paper": "hut", "name": "Hut", "solid": true, "grows": {"wider": "column 1 3", "taller": "row 2", "door": "column 2 row 3"}}` makes a building of a paper (`grows.ts`, `keep-large.ts`, and `services/growing-picture.ts`, which is for the app as well), which `build` then paints as big as its box. A fence or a wall is one with `wider` only.
 
 - **The paper is the smallest size**, with each column and row of tiles once, counted from 0 like `solid` and all else here. The picture and the building are one thing on the sheet ([the sheet says which buildings it has](editor-architecture.md#houses-of-any-size)), so the Brush page shows it as any other, and a proposal that is taken changes both.
 - **The answer says what was understood**, `gets wider by columns 1 and 3 and taller by row 2, smallest 5x4, next 7x5`, and shows both sizes, in letters to a model that sees no pictures. A wrong form is refused with the right one, and a wrong number with what the paper has.
@@ -266,7 +266,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 | What | State |
 |---|---|
 | Drawing, walks, grounds, keeping new pictures, over MCP without a window | landed |
-| A building or a fence of any size out of one paper, with undo | landed (`grows.ts`, `keep-large.ts`) |
+| A building or a fence of any size out of one paper, with undo | landed (`grows.ts`, `keep-large.ts`, `services/growing-picture.ts`) |
 | Windows and other colours for such a building, and a house in `paint` by its colours | landed |
 | A paper in the place of a picture of a sheet, where the call names it, with undo | landed (`keep-instead.ts`) |
 | Changing a picture that is there, as a proposal a person says yes to | landed (`propose.ts`, `services/proposals.ts`) |

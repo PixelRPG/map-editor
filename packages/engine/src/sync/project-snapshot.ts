@@ -60,6 +60,8 @@
  * 19: a picture can move in a ready-made way that is kept by its name (`ReadyMovement`). An older app would show it standing still.
  * 20: a sheet says which buildings one makes of it (`SpriteSetData.buildings`). An older app would drop the list with
  *     an edit that gives the whole sheet.
+ * 22: a building has the id of its picture, and the lists of two people are merged by it. An older app would make two
+ *     of one that both make in the same moment.
  */
 
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
@@ -76,7 +78,7 @@ import { historyCopyError, historyLength, MOST_HISTORY } from './received-histor
 import { assertProjectPaths, assertSnapshotFiles } from './project-paths.ts'
 import { assertProjectFilename, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
 
-export const PROJECT_SNAPSHOT_VERSION = 20
+export const PROJECT_SNAPSHOT_VERSION = 22
 
 export interface ProjectSnapshot {
   /** Schema version. Receivers reject mismatched versions. */

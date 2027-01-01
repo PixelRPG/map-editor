@@ -87,6 +87,23 @@ export function editedById<T extends { id: string | number }>(
 }
 
 /**
+ * {@link editedById} for a list out of a file, where anything may stand: an entry without an id is
+ * the same one as long as nothing in it changed, and what is no list has no entries.
+ */
+export function editedEntries(now: unknown, from: unknown, to: unknown, tell?: OnOverruled): unknown[] {
+  return editedById(allNamed(now), allNamed(from), allNamed(to), tell).map((entry) =>
+    UNNAMED in entry ? entry[UNNAMED] : entry,
+  )
+}
+
+const UNNAMED = Symbol('an entry without an id')
+
+const allNamed = (list: unknown): ({ id: string } | { id: string; [UNNAMED]: unknown })[] =>
+  (Array.isArray(list) ? list : []).map((entry: unknown) =>
+    hasIds([entry]) ? (entry as { id: string }) : { id: JSON.stringify(entry), [UNNAMED]: entry },
+  )
+
+/**
  * Each value that is another one in `to` than in `from`. Lists are matched like
  * in {@link editedLike} and {@link editedById}; one that cannot be is one value.
  */
