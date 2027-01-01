@@ -15,6 +15,10 @@ export interface PlayFromStartContext {
   /** Open a map in the map editor; `ready` once a game can begin on it. */
   openMap(mapId: string, ready: () => void): void
   hasMap(mapId: string): boolean
+  /** The map of the run that lies below the page; `null` where none does. */
+  mapOfRun(): string | null
+  /** End that run, so that one can begin on another map. `false`: friends play in it, and the person keeps it. */
+  endRun(): Promise<boolean>
   reportNoStartMap(): void
   reportNoHero(): void
 }
@@ -43,22 +47,43 @@ export class PlayFromStart {
     return this.travelling
   }
 
+  /**
+   * To the map whose run lies below the page; `true` once it is there. `null` when none does, so
+   * that the map is in front already. `false` when somebody who builds along has deleted it.
+   */
+  backToRun(): Promise<boolean> | null {
+    const mapId = this.ctx.mapOfRun()
+    if (mapId === null) return null
+    return this.travelling || !this.ctx.hasMap(mapId) ? Promise.resolve(false) : this.travelTo(mapId)
+  }
+
   /** `true` once a new game can begin; `false` when none should, said where it matters. */
-  reachMap(): Promise<boolean> {
+  async reachMap(): Promise<boolean> {
     // On a map the game begins right there.
     if (this.ctx.view() === 'map') return this.waitForMap()
     const project = this.ctx.project()
-    if (!project || this.travelling) return Promise.resolve(false)
+    if (!project || this.travelling) return false
     const mapId = project.startMapId
     if (!mapId || !this.ctx.hasMap(mapId)) {
       this.ctx.reportNoStartMap()
-      return Promise.resolve(false)
+      return false
     }
     if (!project.hasHero) {
       this.ctx.reportNoHero()
-      return Promise.resolve(false)
+      return false
     }
+    if (this.ctx.mapOfRun() !== null && !(await this.endRun())) return false
     return this.travelTo(mapId)
+  }
+
+  /** A second press while that is asked asks nothing more. */
+  private async endRun(): Promise<boolean> {
+    this.travelling = true
+    try {
+      return await this.ctx.endRun()
+    } finally {
+      this.travelling = false
+    }
   }
 
   /** The map page is there a moment before its map, like when a game opens on its first task. */

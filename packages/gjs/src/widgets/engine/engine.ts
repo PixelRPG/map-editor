@@ -15,7 +15,6 @@ import {
   EngineStatus,
   Engine as ExcaliburEngine,
   formatError,
-  type KeptRun,
   type LayerData,
   type LayerPlane,
   type MapMood,
@@ -597,16 +596,6 @@ export class Engine extends Adw.Bin {
   /** Forward to `Engine.friendsLeft`. */
   public friendsLeft(): void {
     this._excalibur?.friendsLeft()
-  }
-
-  /** Forward to `Engine.keepRun`: the engine goes with this widget, and the run may go on in the next one. */
-  public keepRun(): KeptRun | null {
-    return this._excalibur?.keepRun() ?? null
-  }
-
-  /** Forward to `Engine.goOnWith`. */
-  public goOnWith(run: KeptRun): boolean {
-    return this._excalibur?.goOnWith(run) ?? false
   }
 
   /** Forward to `Engine.setRuntimeMode` — toggles editor ↔ playtest. */

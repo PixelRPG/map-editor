@@ -6,7 +6,7 @@ import type { MapScene } from '../scenes/map.scene.ts'
 import { EditorCamera } from './editor-camera.ts'
 
 /** A map of 40 × 40 tiles, seen through a window of 10 × 10, looking at its middle. */
-function rig(tileX: number, tileY: number, isWorldAlive = false) {
+function rig(tileX: number, tileY: number, isPlayedHere = false) {
   const moves: { x: number; y: number }[] = []
   const camera = {
     zoom: 1,
@@ -21,7 +21,7 @@ function rig(tileX: number, tileY: number, isWorldAlive = false) {
   const editor = new EditorCamera(
     engine as unknown as ExcaliburEngine,
     () => scene as unknown as MapScene,
-    () => isWorldAlive,
+    () => isPlayedHere,
   )
   const moveTo = (x: number, y: number) => {
     camera.pos = new Vector(x, y)
@@ -150,7 +150,7 @@ export default async () => {
       expect(rig(1, 1).editor.borderOut()).toBe(null)
     })
 
-    await it('is not there while the world is alive, and the zoom ends as on a map without one', async () => {
+    await it('is not there for whoever plays, and the zoom ends as on a map without one', async () => {
       const { editor, zoom } = rig(1, 1, true)
       const came: string[] = []
       editor.setWayOut({ mayLeave: () => true, came: (at) => void came.push(at) })

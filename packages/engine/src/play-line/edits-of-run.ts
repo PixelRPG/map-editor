@@ -53,7 +53,7 @@ export class EditsOfRun {
     for (const stop of this.stops) stop.close()
   }
 
-  private hear(command: Command, direction: CommandDirection, mapId = this.host.shownMapId()): void {
+  hear(command: Command, direction: CommandDirection, mapId = this.host.shownMapId()): void {
     if (!this.host.isRunOn()) this.changed.clear()
     else if (mapId !== undefined && mayChangeInRun(command)) {
       this.changed.add(mapId)

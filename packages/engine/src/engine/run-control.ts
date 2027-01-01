@@ -16,10 +16,7 @@ import { areFriendsIn, holdWorld, isBuiltAlone } from '../services/building-alon
 import { forgetBuilder } from '../services/builder-leaves.ts'
 import { endBeforeBuilding } from '../services/end-before-building.ts'
 import { gamepadsNow } from '../services/gamepads.ts'
-import { whose } from '../services/hero-arrival.ts'
 import { freePlaceNear } from '../services/hero-places.ts'
-import { heroesIn, standingOf } from '../services/heroes.ts'
-import { waitFor } from '../services/map-waits.ts'
 import { forgetCompany, isForSeveral, noteCompany } from '../services/play-along.ts'
 import { noteSeats } from '../services/keyboard-seen.ts'
 import { RunHome, setRunHome } from '../services/run-home.ts'
@@ -35,7 +32,6 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { seatsAgain } from '../utils/coming-in.ts'
 import type { Seat } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
-import type { KeptRun } from './kept-run.ts'
 import type { ProjectLoader } from './project-loader.ts'
 
 const viewOf = ({ camera }: MapScene): BuilderView => ({ x: camera.pos.x, y: camera.pos.y, zoom: camera.zoom })
@@ -58,8 +54,6 @@ interface Turn extends RunStart {
   readonly isSilent?: boolean
   /** The next run begins at once, so nobody sees the map as the editor shows it. */
   readonly isBetweenRuns?: boolean
-  /** The tools stay: nobody plays yet. */
-  readonly isBuilding?: boolean
 }
 
 export interface RunControlHost {
@@ -172,43 +166,6 @@ export class RunControl {
     const isAlive = isWorldAlive(scene)
     if (isAlive) this.hasEdits = true
     if (!isAlive || isBuiltAlone(scene)) this.host.loader.updateScene(scene)
-  }
-
-  /** What is needed to go on later, in another engine, with the run that is on; `null` when nobody is to. */
-  keep(): KeptRun | null {
-    const scene = this.host.activeScene()
-    const project = this.host.project()
-    if (!scene || !project || !isWorldAlive(scene) || areFriendsIn(this.host.excalibur) || this.isOver) return null
-    const { view = viewOf(scene), stoodOn = [] } = SessionState.get(scene, BuilderAwayComponent) ?? {}
-    const onTheMap = heroesIn(scene).map((hero) => [whose(hero), standingOf(hero)] as const)
-    return {
-      projectId: project.data.id,
-      mapId: scene.mapResource.mapData.id,
-      view,
-      stoodOn: new Map([...stoodOn, ...onTheMap]),
-      company: seatsOf(this.host.excalibur),
-      playTimeMs: SessionState.get(scene, SaveSessionComponent)?.playTimeMs ?? 0,
-      ...this.host.loader.remembered(scene),
-    }
-  }
-
-  /** Go on with `run` on the map that is open, with the tools. `false` when it is of another project, or a run is on. */
-  goOn(run: KeptRun): boolean {
-    const scene = this.host.activeScene()
-    if (!scene || isWorldAlive(scene) || run.projectId !== this.host.project()?.data.id) return false
-    this.host.loader.remember(run)
-    this.host.loader.started()
-    this.seatAgain(run.company)
-    const isSameMap = run.mapId === scene.mapResource.mapData.id
-    const away = new BuilderAwayComponent(isSameMap ? run.view : null)
-    if (isSameMap) for (const [playerId, at] of run.stoodOn) away.stoodOn.set(playerId, at)
-    SessionState.set(scene, away)
-    const seated = seatsOf(this.host.excalibur).map(({ playerId }) => playerId)
-    for (const playerId of new Set([this.host.localPlayerId(), ...seated])) waitFor(scene, playerId, true)
-    this.turn(true, { isBuilding: true })
-    const saving = SessionState.get(scene, SaveSessionComponent)
-    if (saving) saving.playTimeMs = run.playTimeMs
-    return true
   }
 
   /** Whether the run that is on is over, or has not begun yet: then there is no world to build in. */
@@ -346,22 +303,17 @@ export class RunControl {
     this.turn(true, start)
   }
 
-  private turn(
-    active: boolean,
-    { isSilent = false, isBetweenRuns = false, isBuilding = false, company }: Turn = {},
-  ): void {
+  private turn(active: boolean, { isSilent = false, isBetweenRuns = false, company }: Turn = {}): void {
     const scene = this.host.activeScene()
     if (!scene) return
     const isTurning = active !== this.isOn()
-    if (isTurning && !isBuilding) forgetBuilder(scene)
+    if (isTurning) forgetBuilder(scene)
     let asks = false
     if (active && isTurning) {
       this.hasEdits = false
       this.host.loader.updateScene(scene)
       // Before the systems, which put a hero for each seat where the run begins.
       asks = company !== undefined && !this.seatAgain(company)
-      // Or the systems would bring somebody who builds where a run begins, and write that down.
-      if (isBuilding) setWorldAlive(scene, true)
       scene.renewGameSystems()
     }
     // Who plays along does so for one run in the editor; a new game or a save goes on with everybody.
@@ -373,7 +325,7 @@ export class RunControl {
     if (!active) void this.host.loader.disposeAudio()
     else if (!isSilent) void this.host.loader.loadAudio()
     // Play and Stop turn both: the tools go before the world begins and come after it has ended.
-    if (active && !isBuilding) setToolsHere(scene, false)
+    if (active) setToolsHere(scene, false)
     setWorldAlive(scene, active)
     if (!active) setToolsHere(scene, true)
     refreshWallOverlayFor(scene)

@@ -28,6 +28,7 @@ export interface MapSettingsHost {
   page(): string | null
   /** The map that is selected on the World page, whatever page is open. */
   selected(): { readonly id: string } | null
+  /** Whether a run is played on the maps, here or from another device. */
   isTestRunOn(): boolean
   /** Put down what the pencil is drawing just now. */
   finishStroke(): void
@@ -62,6 +63,13 @@ export class MapSettings {
     }
   }
 
+  /** Whether this has to wait for the end of a run, and says so. */
+  private _waits(): boolean {
+    if (!this._host.isTestRunOn()) return false
+    this._host.toasts.showToast(_('Stop the game first.'))
+    return true
+  }
+
   /** Say the music and the mood of the open map in the menu over it. */
   say(): void {
     this._sayMusic()
@@ -71,6 +79,10 @@ export class MapSettings {
   /** Give a map its music, or none with an empty id, and offer the way back. */
   chooseMusic(mapId: string, soundId: string): void {
     const { store, toasts } = this._host
+    if (this._waits()) {
+      this._host.atlas().refreshMusic(mapId)
+      return
+    }
     const previous = store.mapMusic(mapId)
     const volume = previous?.volume
     const music = soundId ? { soundId, ...(volume !== undefined ? { volume } : {}) } : null
@@ -83,6 +95,10 @@ export class MapSettings {
 
   chooseMood(mapId: string, mood: MapMood | null): void {
     const { store, toasts } = this._host
+    if (this._waits()) {
+      this._host.atlas().refreshMood()
+      return
+    }
     const made = chooseMapMood(store, mapId, mood)
     if (!made) return
     // The map one builds on stays bright, and nothing on it says why.
@@ -118,8 +134,8 @@ export class MapSettings {
       _('The map now has %s tiles').replace('%s', () => sizeText(bounds)),
       {
         undo: () => {
-          if (this._host.isTestRunOn()) toasts.showToast(_('Stop the game first.'))
-          else if (!store.undoResize(mapId, step)) toasts.showToast(_('Somebody has built there since, so it stays.'))
+          if (this._waits()) return
+          if (!store.undoResize(mapId, step)) toasts.showToast(_('Somebody has built there since, so it stays.'))
         },
         left: () => store.isNewestStep(mapId, step),
       },
@@ -162,7 +178,7 @@ export class MapSettings {
     const chosen = this._host.page() === 'world' ? this._host.selected()?.id : null
     const mapId = id || this._shown || chosen || places.ordered(scenes.scenes)[0]?.id
     const data = mapId ? project?.resource.maps.get(mapId)?.mapData : undefined
-    if (!project || !mapId || !data || this._host.isTestRunOn()) return
+    if (!project || !mapId || !data || this._waits()) return
     presentMoodPicker(
       window,
       {
@@ -180,8 +196,8 @@ export class MapSettings {
   /** The open map in the editor, the selected one everywhere else. */
   private _presentSize(change?: SideChange): void {
     const { store, window } = this._host
+    if (this._waits()) return
     const isOpen = this._host.page() === 'map'
-    if (isOpen && this._host.isTestRunOn()) return
     const { project, data } = store
     const mapId = isOpen ? this._shown : this._host.selected()?.id
     const resource = mapId ? project?.resource.maps.get(mapId) : undefined

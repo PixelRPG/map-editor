@@ -103,9 +103,6 @@ export async function stopAfter(
   }
   act('zoom-in')
   const nearer = engine()?.getCameraZoom() ?? null
-  // Lets go of the engine, which would draw one more frame into a window that is gone.
-  act('back-to-atlas')
-  await until(() => engine() === null)
   close()
   return { ...report, nearer }
 }
