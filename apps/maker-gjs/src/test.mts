@@ -222,6 +222,7 @@ import oldBridgesSuite from './services/old-bridges.spec.js'
 import bridgeNoticeSuite from './services/bridge-notice.spec.js'
 import heroKitSuite from './services/hero-kit.spec.js'
 import newThingDraftSuite from './services/new-thing-draft.spec.js'
+import newThingItemSuite from './services/new-thing-item.spec.js'
 import newThingSuite from './services/new-thing.spec.js'
 import readyMadeSuite from './services/ready-made.spec.js'
 import roomBehindSuite from './services/room-behind.spec.js'
@@ -507,6 +508,7 @@ const PARTS = {
     thingPicturesSuite,
     unfinishedThingsSuite,
     newThingDraftSuite,
+    newThingItemSuite,
     newThingSuite,
     readyMadeSuite,
     roomBehindSuite,

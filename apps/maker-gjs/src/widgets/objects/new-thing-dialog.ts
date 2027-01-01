@@ -30,6 +30,7 @@ import { choicesFor } from '../../services/behaviour-choice.ts'
 import { figureFor } from '../../services/figures.ts'
 import type { OwnLook } from '../../services/own-look.ts'
 import { nextThingName, resolveThingName } from '../../services/new-thing-draft.ts'
+import { NewThingItem } from '../../services/new-thing-item.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
 import { cardGrid, choiceCard } from './choice-card.ts'
 import { type AskOwnPicture, type DrawOwnLook, type FigureCard, FigureChoiceGroup } from './figure-choice.ts'
@@ -42,9 +43,9 @@ import { openerRow } from './opener-row.ts'
  *
  * Built imperatively like `door-target-dialog.ts` and
  * `add-component-dialog.ts` — a throwaway form with no state worth
- * keeping between presentations. The only part with a rule behind it is
- * the name it opens on, and that lives in `services/new-thing-draft.ts`
- * with its own spec.
+ * keeping between presentations. The rules behind it have specs of their
+ * own: the name it opens on (`services/new-thing-draft.ts`), and which
+ * item and picture go with a name (`services/new-thing-item.ts`).
  */
 
 /** Smallest size the dialog gets; the grid scrolls inside it. */
@@ -289,78 +290,67 @@ function namePage(
     group.add(row)
   }
 
-  // A key that waits for its gate comes first. Without one the gate gets a key of its own.
-  let itemId = template.id === LOCK_TEMPLATE_ID ? freeKey : (inside?.itemId ?? '')
-  if (template.id === LOCK_TEMPLATE_ID) {
-    const onPick = (value: string) => {
-      itemId = value
-    }
-    group.add(openerRow({ items, switches: options.switches, pictureSheet }, itemId, onPick))
+  const isGate = template.id === LOCK_TEMPLATE_ID
+  const isPictured = givesItem(template.id) && pictures !== undefined
+  const thing = new NewThingItem({
+    items,
+    // A key that waits for its gate comes first. Without one the gate gets a key of its own.
+    itemId: isGate ? freeKey : (inside?.itemId ?? ''),
+    suggestion,
+    pictureForName: isPictured ? pictureForName : undefined,
+  })
+  if (isGate) {
+    const onPick = (value: string) => thing.choose(value)
+    group.add(openerRow({ items, switches: options.switches, pictureSheet }, thing.itemId, onPick))
   }
 
   let itemRow: Adw.ActionRow | null = null
-  // The item and the thing that gives it share a name, so one answer fills both.
   if (givesItem(template.id) && items.length > 0) {
-    let filled = suggestion
     const onPick = (value: string) => {
-      itemId = value
-      // A name somebody typed stays.
-      if (entry.get_text() === filled) {
-        filled = items.find((item) => item.value === value)?.label ?? suggestion
-        entry.set_text(filled)
-      }
+      thing.choose(value)
+      const name = thing.nameToFill(entry.get_text())
+      if (name !== null) entry.set_text(name)
       showPicture()
     }
-    itemRow = itemPickerRow({ items, pictureSheet }, itemId, _('Which item is it?'), onPick, _('A new one'))
+    itemRow = itemPickerRow({ items, pictureSheet }, thing.itemId, _('Which item is it?'), onPick, _('A new one'))
     group.add(itemRow)
   }
 
   // What one picks up is seen before it is made: by its name, until somebody picks a picture.
-  let picked: Picture | null = null
-  const sameName = (label: string) => label.trim().toLocaleLowerCase() === entry.get_text().trim().toLocaleLowerCase()
-  const known = () => items.find(({ value, label }) => (itemId ? value === itemId : sameName(label)))
-  const chosenPicture = () => {
-    // Without the row nobody sees one: a person or a chest does not look like its name.
-    if (picked || !look || known()) return picked
-    return pictureForName?.(entry.get_text()) ?? null
-  }
-  const look =
-    givesItem(template.id) && pictures
-      ? pictureRow({
-          refOptions: () => pictures,
-          setKey: 'spriteSetId',
-          isCarried: true,
-          isStored: () => false,
-          fullView: false,
-          onPick: (pick) => takePicture(pick),
-        })
-      : null
+  const look = isPictured
+    ? pictureRow({
+        refOptions: () => pictures,
+        setKey: 'spriteSetId',
+        isCarried: true,
+        isStored: () => false,
+        fullView: false,
+        onPick: (pick) => takePicture(pick),
+      })
+    : null
   function takePicture(pick: Picture): void {
-    picked = pick
+    thing.pick(pick)
     figure?.dropOwnPicture()
     showPicture()
   }
   // Without these every thing that no picture is called like would look the same.
   const few = look && template.id === ITEM_TEMPLATE_ID ? fewCarriedPictures(pictures ?? {}, takePicture) : null
+  const fewBox = few && new Adw.Bin({ child: few })
   const strength = isWeapon ? strengthRow() : null
   function showPicture(): void {
+    const { known, picture, isUnknown } = thing.seenAs(entry.get_text())
     // A name the game knows already is that item, so the row does not say that it will be a new one.
-    if (itemRow && !itemId) selectItemPickerValue(itemRow, known()?.value ?? '')
-    const own = chosenPicture() ?? known()?.picture
-    // Said only of a name somebody typed: the one it opens with asks for nothing yet.
-    const isUnknown = !own && !known() && ![suggestion, ''].includes(entry.get_text().trim())
+    if (itemRow && !thing.itemId) selectItemPickerValue(itemRow, known?.value ?? '')
     const note = isUnknown ? noPictureHasIt(entry) : undefined
-    const comes = (!own && !template.picture && options.pictureToCome?.(template.id)) || undefined
+    const comes = (!picture && !template.picture && options.pictureToCome?.(template.id)) || undefined
     // Translators: said of a picture that comes with a new thing, below the word "Picture".
     const comesNote = _('Comes with it')
-    look?.show({ type: 'visual', ...(own ?? template.picture) }, note ?? (comes && comesNote), comes)
+    look?.show({ type: 'visual', ...(picture ?? template.picture) }, note ?? (comes && comesNote), comes)
     // An item there is already has its picture and its strength.
-    fewBox?.set_visible(!known())
-    strength?.set_visible(!known())
+    fewBox?.set_visible(!known)
+    strength?.set_visible(!known)
   }
   if (look) group.add(look.row)
   if (strength) group.add(strength)
-  const fewBox = few && new Adw.Bin({ child: few })
   if (fewBox) group.add(fewBox)
   signalsOf(entry).connect(entry, 'changed', showPicture)
 
@@ -384,18 +374,20 @@ function namePage(
   if (figures.length === 0) figure?.suggest(looks[0]?.id)
 
   const create = new Gtk.Button({ label: _('Create'), cssClasses: ['suggested-action'] })
-  const commit = () =>
+  const commit = () => {
+    const switchFlag = switchFlagOf(thing.itemId)
     onCreate({
       name: resolveThingName(entry.get_text(), suggestion),
       behaviour: choice?.getBehaviour(),
-      ...(switchFlagOf(itemId) === null ? { itemId } : { switchFlag: switchFlagOf(itemId) ?? '' }),
+      ...(switchFlag === null ? { itemId: thing.itemId } : { switchFlag }),
       ...(strength && { strength: Math.round(strength.get_value()) }),
       newItem: inside?.newItem,
       newItemPicture: inside?.newItemPicture,
       figure: figures.length > 0 ? figure?.getFigure() : undefined,
       ownLook: figure?.getOwnLook(),
-      picture: look ? asThingPicture(chosenPicture()) : undefined,
+      picture: look ? asThingPicture(thing.pictureOf(entry.get_text())) : undefined,
     })
+  }
   showPicture()
   signalsOf(create).connect(create, 'clicked', commit)
   signalsOf(entry).connect(entry, 'entry-activated', commit)
