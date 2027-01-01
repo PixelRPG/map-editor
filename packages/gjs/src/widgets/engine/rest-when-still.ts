@@ -11,7 +11,7 @@ interface Screen {
 }
 
 /**
- * Let `engine` rest while a map stands still in the editor, see {@link FrameRest}.
+ * Let `engine` rest while a map stands still in the editor, also one in a run that is held, see {@link FrameRest}.
  * Install it over the calls of the canvas and before the clock starts.
  * An event of the engine wakes it, and whoever has {@link watchInput} call `wake`.
  */
@@ -22,7 +22,7 @@ export function restWhenStill(
 ): { wake(): void; close(): void } {
   const picture = new StillPicture(gl)
   const { requestAnimationFrame, cancelAnimationFrame } = screen
-  const mayRest = () => !engine.isWorldAlive()
+  const mayRest = () => !engine.isWorldAlive() || engine.isWorldHeld()
   const rest = new FrameRest({
     request: (frame) => requestAnimationFrame(frame),
     cancel: (id) => cancelAnimationFrame(id),

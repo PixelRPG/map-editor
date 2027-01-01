@@ -1,4 +1,4 @@
-import { memorySaves, type OpenSaveStore, type SaveFile, type Seat } from '@pixelrpg/engine'
+import { type KeptRun, memorySaves, type OpenSaveStore, type SaveFile, type Seat } from '@pixelrpg/engine'
 import type { Engine } from '@pixelrpg/gjs'
 
 import { scopedLogger } from './collab-log.ts'
@@ -8,7 +8,20 @@ const log = scopedLogger('test-run')
 /** The part of the engine widget a test run needs. */
 export type TestRunEngine = Pick<
   Engine,
-  'areToolsHere' | 'buildInRun' | 'isWorldAlive' | 'loadSave' | 'restart' | 'setRuntimeMode' | 'setSaveStore' | 'seats'
+  | 'areToolsHere'
+  | 'buildInRun'
+  | 'friendsLeft'
+  | 'goOnWith'
+  | 'holdWorld'
+  | 'isRunOver'
+  | 'isWorldAlive'
+  | 'isWorldHeld'
+  | 'keepRun'
+  | 'loadSave'
+  | 'restart'
+  | 'setRuntimeMode'
+  | 'setSaveStore'
+  | 'seats'
 >
 
 /**
@@ -30,6 +43,8 @@ export class TestRun {
   private sat: readonly Seat[] = []
   /** The run that is on was begun as several. */
   private isAsSeveral = false
+  /** What the next engine goes on with, and its saves; `null` while no run waits for that. */
+  private kept: { readonly run: KeptRun; readonly saves: OpenSaveStore | null } | null = null
 
   constructor(
     private readonly engine: () => TestRunEngine | null,
@@ -50,6 +65,7 @@ export class TestRun {
   setPlaying(playing: boolean, asSeveral = false): void {
     const engine = this.engine()
     if (!engine) return
+    this.kept = null
     if (playing) this.giveSaves(engine)
     // Ending the run forgets who sat there.
     else this.noteCompany(engine)
@@ -64,15 +80,56 @@ export class TestRun {
     return !!engine && engine.isWorldAlive() && engine.areToolsHere()
   }
 
-  /** Take the tools into the run that is on while friends play on, or put them away and play again. */
+  /** Take the tools into the run that is on, or put them away and play again. */
   setBuilding(isBuilding: boolean): void {
     this.engine()?.buildInRun(isBuilding)
+  }
+
+  /** Whether the run that is on has come to its end, so that there is no world to build in. */
+  get isOver(): boolean {
+    return this.engine()?.isRunOver() ?? false
+  }
+
+  get isHeld(): boolean {
+    return this.engine()?.isWorldHeld() ?? false
+  }
+
+  /** Hold the world while one builds alone in it, or let it go on. */
+  hold(isHeld: boolean): void {
+    this.engine()?.holdWorld(isHeld)
+  }
+
+  /** The last friend left a run that is built in. */
+  friendsLeft(): void {
+    this.engine()?.friendsLeft()
+  }
+
+  /** The engine goes with its page: what somebody plays alone goes on in the next one, see {@link takeUp}. */
+  putAway(): void {
+    const engine = this.engine()
+    const run = engine?.keepRun() ?? null
+    if (!engine || !run) return
+    this.noteCompany(engine)
+    this.kept = { run, saves: this.saves }
+  }
+
+  /** A new engine shows a map: the run that waits for one goes on in it, with the tools. `false` when none does. */
+  takeUp(): boolean {
+    const { kept } = this
+    const engine = this.engine()
+    this.kept = null
+    if (!kept || !engine?.goOnWith(kept.run)) return false
+    this.holder = engine
+    this.saves = kept.saves
+    engine.setSaveStore(kept.saves)
+    return true
   }
 
   /** A new game: during a run where it began, else on the open map. `false` when none began. */
   async beginAnew(asSeveral = false): Promise<boolean> {
     const engine = this.engine()
     if (!engine) return false
+    this.kept = null
     this.giveSaves(engine)
     if (!asSeveral) return engine.restart()
     // Whoever plays right now goes on; the run before may have been one player's.
@@ -85,6 +142,7 @@ export class TestRun {
   async goOn(save: SaveFile, company?: readonly Seat[]): Promise<boolean> {
     const engine = this.engine()
     if (!engine) return false
+    this.kept = null
     this.giveSaves(engine)
     // Whoever loses before the next save goes on from this one, too.
     await this.saves?.(save.projectId)?.write('auto', save)
@@ -98,8 +156,9 @@ export class TestRun {
     return false
   }
 
-  /** Another project is open: nobody knows who plays that one. */
+  /** Another project is open: nobody knows who plays that one, and no run of it waits. */
   forgetCompany(): void {
+    this.kept = null
     this.company = []
     this.sat = []
   }

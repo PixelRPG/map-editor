@@ -245,6 +245,15 @@ export default async () => {
       }
     })
 
+    await it('has room for the button that holds the world while one builds alone', async () => {
+      for (const layout of ['phone', 'wide'] as const) {
+        const hold = probe.whereHoldLies(layout)
+        console.log(`hold, ${layout}:`, JSON.stringify(hold))
+        expect(hold.width).toBeGreaterThan(30)
+        expect(hold.covers).toStrictEqual([])
+      }
+    })
+
     await it('says how much of the map the bar at the top hides, and nothing where a door is asked for', async () => {
       const bar = probe.probePickBanner()
       expect(bar.round).toBeGreaterThan(44)

@@ -587,7 +587,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     goToPlace: (place) => {
       if (place.view !== 'map' || !place.id) return true
       // Nobody is taken out of their own run, and a new map can take longer than the word of who is on it.
-      if (this._ownRun.isOn || !this._scenes.getScene(place.id)) return false
+      if (this._ownRun.hasTheMap || !this._scenes.getScene(place.id)) return false
       // The map that was open last is still the current one on every other page.
       if (place.id === this._scenes.currentSceneId && this._router.currentView === 'map') return true
       this._scenes.open(place.id)
@@ -611,10 +611,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       // Each of these is about the map that was left.
       this._toasts.settle(Matter.EmptyMap, Matter.ThingInHand, Matter.PieceInHand, Matter.NotErased)
       this._doors.newDoor.drop()
+      this._ownRun.putAway()
       this._disposeEngine()
       this._mapLists.catchUp()
-      // The engine is gone; a re-entry starts a fresh MapScene in editor
-      // mode, so leaving "playing" set would cost an extra click.
       this._ownRun.stop()
     },
   })
@@ -686,6 +685,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       const layerId = this._places.remembered(sceneId)?.layerId
       await this._scene_editor_view.populateFromProject(project, sceneId, layerId)
       this._places.arrive(sceneId, !this._playFromStart.isOnTheWay)
+      if (!this._playFromStart.isOnTheWay) this._ownRun.mapIsUp()
       this._beginMap(sceneId)
       this._mapLists.showList()
       this._refreshFirstSteps()
@@ -738,7 +738,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       hint: this._border_hint,
     }),
     projectPath: () => this._loadedProject?.projectPath ?? null,
-    isTestRunOn: () => this._ownRun.isOn,
+    isTestRunOn: () => this._ownRun.hasTheMap,
   })
   private readonly _mapVerbs: MapVerbs = new MapVerbs({
     window: this,
@@ -761,7 +761,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     mapView: () => this._scene_editor_view,
     page: () => this._router.currentView,
     selected: () => this._mapVerbs.selected,
-    isTestRunOn: () => this._ownRun.isOn,
+    isTestRunOn: () => this._ownRun.hasTheMap,
     finishStroke: () => this._engineCtl.engine?.excalibur?.finishStroke(true),
   })
   private readonly _madeWithSteps = new MadeWithSteps()
@@ -2188,7 +2188,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         if (this._router.currentView !== 'map' || !this._find.goBack()) this._worldAndMap.leaveMap()
       },
       find: () => {
-        if (this._ownRun.isOn) this._toasts.showToast(_('Stop the game first.'))
+        if (this._ownRun.hasTheMap) this._toasts.showToast(_('Stop the game first.'))
         else this._find.present()
       },
       focusPlacement: (mapId, placementId) => this.ways.toPlacement(mapId, placementId),
@@ -2437,12 +2437,12 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         !this._engineCtl.engine?.excalibur?.isDraggingThing() &&
         this._scene_editor_view.deleteSelectedPlacement(),
       game: () => this._guest_view.game ?? this._engineCtl.engine,
-      running: () => this._ownRun.isOn || this._guest_view.game !== null,
+      running: () => this._ownRun.actions?.isPlayedHere() || this._guest_view.game !== null,
     })
     keepKeyboardPlace(this, {
       page: () => this._worldAndMap.shownPage,
       home: () => this._keyboardHome(),
-      running: () => this._ownRun.isOn || this._guest_view.game !== null,
+      running: () => this._ownRun.actions?.isPlayedHere() || this._guest_view.game !== null,
     })
     keepTypingPlace(this)
 
@@ -2472,7 +2472,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     // The thing the eraser left is on the map before.
     this._toasts.settle(Matter.EmptyMap, Matter.NotErased)
     const map = this._loadedProject?.resource.maps.get(mapId)?.mapData
-    if (!map || this._ownRun.isOn || this._scene_editor_view.isPicking) return
+    if (!map || this._ownRun.hasTheMap || this._scene_editor_view.isPicking) return
     const isBlank = isBlankMap(map)
     if (isNew || isBlank) {
       const tool = toolForNewMap(isBlank, this._actions ? (stringState(this._actions.tool) as EditorTool | null) : null)
@@ -3160,7 +3160,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
 
   /** The map a new thing goes on at once; `null` where nobody can put one down now. */
   private _mapForNewThing(): string | null {
-    return this._router.currentView === 'map' && !this._ownRun.isOn ? this._scenes.currentSceneId : null
+    return this._router.currentView === 'map' && !this._ownRun.hasTheMap ? this._scenes.currentSceneId : null
   }
 
   private readonly _hand: HandOnMap = new HandOnMap({

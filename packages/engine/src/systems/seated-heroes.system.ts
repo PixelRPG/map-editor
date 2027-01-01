@@ -1,13 +1,15 @@
 import { type Actor, type Scene, System, SystemType, type World } from 'excalibur'
+import { BuilderAwayComponent } from '../components/builder-away.component.ts'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { PlayerSessionComponent } from '../components/player-session.component.ts'
 import { SpawnOverrideComponent } from '../components/spawn-override.component.ts'
+import { isBuiltAlone } from '../services/building-alone.ts'
 import { addHero, type HeroWorld } from '../services/come-in.ts'
 import { arriveAt, whose } from '../services/hero-arrival.ts'
-import { takeHeroOff } from '../services/hero-leaves.ts'
+import { takeAcross, takeHeroOff } from '../services/hero-leaves.ts'
 import { placeBesideHero, placesWithFirst } from '../services/hero-places.ts'
 import type { HeroStart } from '../services/hero-start.ts'
-import { hasHeroInRun, heroesIn, heroOf, isHeroOf, standingOf } from '../services/heroes.ts'
+import { hasHeroInRun, heroesIn, heroOf, isHeroOf, isHeroOn, standingOf } from '../services/heroes.ts'
 import { mapWaitingFor, waitedForOn, waitFor } from '../services/map-waits.ts'
 import { isBuiltInRun } from '../services/runtime-mode.ts'
 import { placeOf } from '../services/save-load.ts'
@@ -40,10 +42,11 @@ export interface SeatedHeroesWorld extends HeroWorld {
  * Whoever is away for a moment (`isAway`) comes back to the map they were on, if it is
  * still played: beside the first player, or where they were if that one is elsewhere.
  *
- * Whoever builds at this device while the others play on (`isBuiltInRun`) is away
- * in the same way: their hero is off the map, and back where it was when they play again.
- * So is everybody else who sits at this device, whose keys are tools then: back beside
- * the first, as after any time away.
+ * Whoever builds at this device while the run goes on (`isBuiltInRun`) is away
+ * in the same way, alone as with friends: their hero is off the map with whoever goes along with
+ * them, and back when they play again, in the middle of what they see by then or where they were
+ * (`RunControl.build`). So is everybody else who sits at this device, whose keys are tools then:
+ * back beside the first, as after any time away.
  *
  * After `PlayerSystem`, which has to bring the first hero before it.
  */
@@ -84,9 +87,20 @@ export class SeatedHeroesSystem extends System {
       const isMine = playerId === localPlayerId
       const sits = isMine || seats.some((seat) => seat.playerId === playerId)
       if (sits && !this.buildsHere(scene, playerId)) continue
-      takeHeroOff({ ...this.game, scene }, hero)
+      if (this.buildsHere(scene, playerId)) this.leaveToBuild(scene, hero)
+      else takeHeroOff({ ...this.game, scene }, hero)
       if (isMine || hasSeat(scene, playerId)) waitFor(scene, playerId, true)
     }
+  }
+
+  /**
+   * They are gone as through a door. But where nobody else is in the run the tiles they stood on hear
+   * nothing of it, or a plate would come up because somebody builds: it does when they are back elsewhere.
+   */
+  private leaveToBuild(scene: Scene, hero: Actor): void {
+    const away = SessionState.get(scene, BuilderAwayComponent)
+    if (away && isBuiltAlone(scene)) away.stoodOn.set(whose(hero), standingOf(hero))
+    takeAcross({ ...this.game, scene }, hero, { isSilent: isBuiltAlone(scene) })
   }
 
   /** Whether `playerId` sits at this device while it has the tools in the run: nobody plays for them then. */
@@ -119,7 +133,8 @@ export class SeatedHeroesSystem extends System {
   private bring(scene: Scene, playerId: string): void {
     const first = heroOf(scene, this.game.localPlayerId)
     const { mapResource, events, componentRegistry: registry } = this.game
-    const at = first ? standingOf(first) : this.whereTheyWere(scene, playerId)
+    const away = SessionState.get(scene, BuilderAwayComponent)
+    const at = first ? standingOf(first) : (away?.comesTo ?? this.whereTheyWere(scene, playerId))
     if (!at) return
     waitFor(scene, playerId, false)
     const hero = addHero(scene, this.game, playerId, at)
@@ -128,6 +143,10 @@ export class SeatedHeroesSystem extends System {
     const record = SessionState.get(scene, GameSaveStateComponent)?.record
     if (record) restoreHero(hero, record, registry)
     const place = first ? placeBesideHero(scene, mapResource, first, hero) : this.placeAgain(scene, hero, at)
+    const stood = away?.stoodOn.get(playerId)
+    away?.stoodOn.delete(playerId)
+    if (stood && !isSameTile(stood, place) && !isHeroOn(scene, stood, [playerId]))
+      events.emit(EngineEvent.TILE_LET_GO, { playerId, tileX: stood.tileX, tileY: stood.tileY })
     arriveAt({ scene, mapResource, events }, hero, place)
     // The others may be in the middle of a fight there.
     if (!first) events.emit(EngineEvent.PLAYER_BACK, { playerId })
@@ -155,6 +174,8 @@ export class SeatedHeroesSystem extends System {
 function hasSeat({ engine }: Scene, playerId: string): boolean {
   return seatsOf(engine).some((seat) => seat.playerId === playerId)
 }
+
+const isSameTile = (a: HeroStart, b: HeroStart): boolean => a.tileX === b.tileX && a.tileY === b.tileY
 
 /** The tile somebody comes in on; `PlayerSystem` puts them down there. */
 function whereItBegins(scene: Scene): HeroStart {

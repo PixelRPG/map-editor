@@ -27,6 +27,7 @@ import {
 import { PlayTogether } from './engine/play-together.ts'
 import { type MapLoadOptions, ProjectLoader } from './engine/project-loader.ts'
 import { synthesizePointerMoveAtTile } from './engine/pointer-synthesis.ts'
+import type { KeptRun } from './engine/kept-run.ts'
 import { RunControl, type RunStart } from './engine/run-control.ts'
 import { type RuntimeSnapshot, runtimeSnapshot } from './engine/runtime-snapshot.ts'
 import { announceSkinChange, skinKey } from './engine/skin-change.ts'
@@ -41,6 +42,7 @@ import { MapScene } from './scenes/map.scene.ts'
 import { AssistantPresenceController } from './services/assistant-presence.ts'
 import { ASSISTANT_PEER_ID } from './sync/awareness.ts'
 import { type BrushStops, brushStops } from './services/brush-stops.ts'
+import { holdWorld, isWorldHeld } from './services/building-alone.ts'
 import { areToolsHere, isPlayedHere, isWorldAlive } from './services/runtime-mode.ts'
 import { applyEditorViewMode } from './services/editor-view.ts'
 import type { SaveFile } from './format/save-file.ts'
@@ -126,6 +128,7 @@ import {
 // re-exported so existing `@pixelrpg/engine` import sites keep working.
 export { DEFAULT_ASSISTANT_INFO } from './services/assistant-presence.ts'
 export type { MapLoadOptions } from './engine/project-loader.ts'
+export type { KeptRun } from './engine/kept-run.ts'
 export type { RunStart } from './engine/run-control.ts'
 export { BUILDING_KIND, CANNOT_KIND, SENT_AWAY_KIND } from './play-line/messages.ts'
 export type { LookOnProblem, Onlooker } from './play-line/onlooker.ts'
@@ -1177,9 +1180,41 @@ export class Engine {
     this.run.build(isBuilding)
   }
 
-  /** Resolves when the run that is on ends; `null` when none is. */
-  whenRunEnds(): Promise<void> | null {
-    return this.run.whenEnds()
+  /** Whether the run that is on is over, or still at its title page, see {@link RunControl.isOver}. */
+  isRunOver(): boolean {
+    return this.run.isOver
+  }
+
+  /** See {@link RunControl.whenMapIsFree}. */
+  whenMapIsFree(): Promise<void> | null {
+    return this.run.whenMapIsFree()
+  }
+
+  /** See {@link RunControl.friendsLeft}. */
+  friendsLeft(): void {
+    this.run.friendsLeft()
+  }
+
+  /** Hold the world somebody builds alone in, or let it go on. Answers whether it is held now. */
+  holdWorld(isHeld: boolean): boolean {
+    const scene = this.activeMapScene()
+    return scene !== null && holdWorld(scene, isHeld)
+  }
+
+  /** Whether whoever builds holds the world: nothing moves by itself then. */
+  isWorldHeld(): boolean {
+    const scene = this.activeMapScene()
+    return scene !== null && isWorldHeld(scene)
+  }
+
+  /** What another engine needs to go on with the run that is on, see {@link RunControl.keep}. */
+  keepRun(): KeptRun | null {
+    return this.run.keep()
+  }
+
+  /** Go on with a run another engine kept, with the tools, see {@link RunControl.goOn}. */
+  goOnWith(run: KeptRun): boolean {
+    return this.run.goOn(run)
   }
 
   /**
@@ -1246,8 +1281,7 @@ export class Engine {
   projectChanged(): void {
     const data = this.gameProjectResource?.data
     if (!data) return
-    const scene = this.activeMapScene()
-    if (scene && !this.isWorldAlive()) this.loader.updateScene(scene)
+    this.run.projectChanged()
     this.announcedSkin = announceSkinChange(data, this.events, this.announcedSkin)
     setPictureSize(this.excalibur, resolveUiScreen(data.ui?.screen))
   }
@@ -1600,7 +1634,8 @@ export class Engine {
   /** Milliseconds until the map in the editor looks different by itself, see {@link untilNextPicture}. */
   untilNextPicture(): number {
     const scene = this.activeMapScene()
-    return scene ? untilNextPicture(scene) : Number.POSITIVE_INFINITY
+    // While somebody holds the world no picture moves on.
+    return scene && !isWorldHeld(scene) ? untilNextPicture(scene) : Number.POSITIVE_INFINITY
   }
 
   /** Whether the world of the map on the screen is alive, see {@link isWorldAlive} (`false` without a map). */

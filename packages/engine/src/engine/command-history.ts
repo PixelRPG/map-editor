@@ -5,13 +5,13 @@ import { cellsNow, TileCommand } from '../commands/paint-tile.command.ts'
 import { ResizeMapCommand } from '../commands/resize-map.command.ts'
 import { runEdit } from '../commands/run-edit.ts'
 import { UndoStackComponent } from '../components/index.ts'
-import { mayChangeInRun } from '../play-line/edit-in-run.ts'
+import { mayEditNow } from '../play-line/edit-in-run.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { executeCommandOnScene } from '../services/command-dispatch.ts'
 import { type FriendsWork, markOwn, takeNews } from '../services/friends-work.ts'
 import { mirrorChange } from '../services/layer-flag-event.ts'
 import { finishStroke, underStroke } from '../services/open-stroke.ts'
-import { isBuiltInRun, whenBuildingInRunTurns } from '../services/runtime-mode.ts'
+import { whenBuildingInRunTurns } from '../services/runtime-mode.ts'
 import { editNameOf } from '../services/edit-names.ts'
 import { tileHistoryOf } from '../services/tile-history.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
@@ -241,15 +241,14 @@ export class CommandHistory {
   }
 
   /**
-   * Whether the next step that way can be taken now. While somebody builds in a run
-   * that goes on, only a step of the ground can, with every part of it (`mayChangeInRun`).
+   * Whether the next step that way can be taken now, with every part of it (`mayEditNow`).
    */
   mayStep(direction: 'redo' | 'revert'): boolean {
     const ctx = this.context()
     const step = this.next(direction === 'revert' ? 'undo' : 'redo')
     if (!ctx || !step) return false
-    if (!isBuiltInRun(ctx.scene)) return true
-    return [step, ...this.histories.joinedTo(step).map(({ command }) => command)].every(mayChangeInRun)
+    const parts = [step, ...this.histories.joinedTo(step).map(({ command }) => command)]
+    return parts.every((command) => mayEditNow(ctx.scene, command))
   }
 
   /** Do one half of `step` on the map on screen and tell everybody. */

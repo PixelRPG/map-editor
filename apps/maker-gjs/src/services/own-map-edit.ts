@@ -26,7 +26,7 @@ export interface MapEditPorts {
 export interface MapStepPorts extends MapEditPorts {
   readonly engine: Pick<
     Engine,
-    'currentMapId' | 'releaseMap' | 'executeCommand' | 'whenSettled' | 'isWorldAlive' | 'undo'
+    'currentMapId' | 'releaseMap' | 'executeCommand' | 'whenSettled' | 'whenMapIsFree' | 'undo'
   > | null
   readonly histories: EditHistories
 }
@@ -101,7 +101,7 @@ function mapForStep(ports: MapStepPorts | null, mapId: string) {
   const map = ports?.maps.find(mapId)
   if (!ports || !map || map instanceof Promise || ports.engine?.whenSettled()) return null
   const isOpen = ports.engine?.currentMapId === mapId
-  return isOpen && ports.engine?.isWorldAlive() ? null : { ports, map, isOpen }
+  return isOpen && ports.engine?.whenMapIsFree() ? null : { ports, map, isOpen }
 }
 
 /**

@@ -11,6 +11,7 @@ import type { TileCoord } from './actor-tile.ts'
 import { filmedMap, groupStage, memberOn } from './group-film.ts'
 import type { HeroStart } from './hero-start.ts'
 import { heroesIn, standingOf } from './heroes.ts'
+import { mapLeft, mapTop } from './map-bounds.ts'
 import { isTileOpen, isWaterToSwim } from './tile-entry.ts'
 import { adjacentTile, triggerAt } from './trigger-at.ts'
 import { heroesPlayedHere } from './whose-eyes.ts'
@@ -85,6 +86,24 @@ export function placesWithFirst(
 }
 
 /**
+ * The free tile nearest to a place of the map (`x` and `y` in tiles), wherever that is: for somebody who begins to play
+ * in the middle of what they see. Not in water, not on or behind anything that goes off under a step, and on
+ * nobody's tile. `null` = the whole map has none.
+ */
+export function freePlaceNear(scene: Scene, map: MapResource, { x, y }: { x: number; y: number }): TileCoord | null {
+  const { columns, rows } = map.mapData
+  const [left, top] = [mapLeft(map.mapData), mapTop(map.mapData)]
+  const isFree = freeTiles(scene, map, null)
+  const taken = new Set(heroesIn(scene).map(standingOf).map(nameOf))
+  const tiles = Array.from({ length: columns * rows }, (_, i) => ({
+    tileX: left + (i % columns),
+    tileY: top + Math.floor(i / columns),
+  }))
+  const far = ({ tileX, tileY }: TileCoord) => Math.hypot(tileX + 0.5 - x, tileY + 0.5 - y)
+  return tiles.sort((a, b) => far(a) - far(b)).find((tile) => !taken.has(nameOf(tile)) && isFree(tile)) ?? null
+}
+
+/**
  * The way for `hero` from where they stand to the nearest free tile, for somebody who
  * needs theirs: off the `way` of that one, on none of `taken`, and in the picture they
  * share. `null` = there is none. They stand at `at`, and go to the sides of its facing first.
@@ -143,9 +162,9 @@ function reachable(first: HeroStart, isFree: (tile: TileCoord) => boolean): Tile
 }
 
 /** What tells whether a hero can be put on a tile. In water only when `from` is in some. */
-function freeTiles(scene: Scene, map: MapResource, from: TileCoord): (tile: TileCoord) => boolean {
+function freeTiles(scene: Scene, map: MapResource, from: TileCoord | null): (tile: TileCoord) => boolean {
   const things = thingsOn(scene).filter((thing) => blocks(thing) || goesOff(thing))
-  const swims = isWaterToSwim(map, from.tileX, from.tileY)
+  const swims = from !== null && isWaterToSwim(map, from.tileX, from.tileY)
   return (tile) =>
     isTileOpen(map, tile.tileX, tile.tileY, swims) &&
     (swims || !isWaterToSwim(map, tile.tileX, tile.tileY)) &&

@@ -298,19 +298,20 @@ export default async () => {
       expect(probe.tipsInRun()).toStrictEqual([true, false])
     })
 
-    await it('has the tools and what says that a run is on, while one builds and friends play on', async () => {
+    await it('has the tools while one builds in a run, and what says that it is on for friends, or holds it for one alone', async () => {
       // Every tool, the one for things too: what is placed is on the screens of the friends at once.
       const editing = { tools: true, thingTool: true, restart: false, stop: false, fabPlays: false }
-      const alone = { stopForAll: false, menuStopsForAll: false }
+      const alone = { stopForAll: false, menuStopsForAll: false, hold: false }
       for (const layout of ['wide', 'phone'] as const) {
         const isWide = layout === 'wide'
         const playing = { tools: false, thingTool: true, frame: isWide, stop: !isWide, ...alone }
-        const { played, built, playedAgain, ended } = probe.chromeWhileBuildingInARun(layout)
+        const { played, built, playedAgain, builtAlone, ended } = probe.chromeWhileBuildingInARun(layout)
         expect(played).toStrictEqual({ ...playing, restart: true, fabPlays: true })
         // The pill of a phone had Stop in this place a moment ago: there the menu alone ends it for all.
-        const forAll = { frame: true, stopForAll: isWide, menuStopsForAll: true }
+        const forAll = { frame: true, stopForAll: isWide, menuStopsForAll: true, hold: false }
         expect(built).toStrictEqual({ ...editing, ...forAll })
         expect(playedAgain).toStrictEqual(played)
+        expect(builtAlone).toStrictEqual({ ...editing, frame: false, ...alone, hold: true })
         expect(ended).toStrictEqual({ ...editing, frame: false, ...alone })
       }
     })

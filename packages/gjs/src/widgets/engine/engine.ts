@@ -15,6 +15,7 @@ import {
   EngineStatus,
   Engine as ExcaliburEngine,
   formatError,
+  type KeptRun,
   type LayerData,
   type LayerPlane,
   type MapMood,
@@ -569,6 +570,37 @@ export class Engine extends Adw.Bin {
   /** Forward to `Engine.buildInRun`: the tools come into the run that is on, or go again. */
   public buildInRun(isBuilding: boolean): void {
     this._excalibur?.buildInRun(isBuilding)
+    this._setPlaying(this.isPlayedHere())
+  }
+
+  /** Forward to `Engine.holdWorld`. */
+  public holdWorld(isHeld: boolean): boolean {
+    return this._excalibur?.holdWorld(isHeld) ?? false
+  }
+
+  /** Forward to `Engine.isWorldHeld`. */
+  public isWorldHeld(): boolean {
+    return this._excalibur?.isWorldHeld() ?? false
+  }
+
+  /** Forward to `Engine.isRunOver`. */
+  public isRunOver(): boolean {
+    return this._excalibur?.isRunOver() ?? false
+  }
+
+  /** Forward to `Engine.friendsLeft`. */
+  public friendsLeft(): void {
+    this._excalibur?.friendsLeft()
+  }
+
+  /** Forward to `Engine.keepRun`: the engine goes with this widget, and the run may go on in the next one. */
+  public keepRun(): KeptRun | null {
+    return this._excalibur?.keepRun() ?? null
+  }
+
+  /** Forward to `Engine.goOnWith`. */
+  public goOnWith(run: KeptRun): boolean {
+    return this._excalibur?.goOnWith(run) ?? false
   }
 
   /** Forward to `Engine.setRuntimeMode` — toggles editor ↔ playtest. */

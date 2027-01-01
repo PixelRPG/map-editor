@@ -40,6 +40,7 @@ import { isPagedAsk } from '../services/paged-ask.ts'
 import type { FindPlacement } from '../services/friend-home.ts'
 import { isLineFullFor, LINE_IS_FULL } from '../services/friend-line.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
+import { isNobodyThere } from '../services/building-alone.ts'
 import { type HandedOver, handOver } from '../services/hand-over.ts'
 import { whose } from '../services/hero-arrival.ts'
 import { heroesByNumber } from '../services/whose-turn.ts'
@@ -343,6 +344,8 @@ export class EventActionSystem extends System {
     this.moodAgeMs += elapsed
     const runs = this.runs
     if (!runs || runs.entities.length === 0) return
+    // A list is for somebody: it goes on where it stood when a hero is here again.
+    if (this.scene && isNobodyThere(this.scene)) return
     // A finishing run removes itself from the query mid-loop.
     for (const entity of runs.entities.slice()) {
       const run = entity.get(ActionRunComponent)

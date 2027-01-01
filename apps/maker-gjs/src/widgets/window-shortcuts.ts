@@ -33,7 +33,7 @@ export interface WindowShortcutsHost {
 export function installWindowShortcuts(window: Adw.ApplicationWindow, host: WindowShortcutsHost): void {
   const back = onePerPress(window, [Gdk.KEY_Left], () => host.performBack())
   const esc = onePerPress(window, [Gdk.KEY_Escape], () => host.performBack(true))
-  const pause = onePerPress(window, [Gdk.KEY_p, Gdk.KEY_P], () => host.running() && host.togglePause())
+  const pause = onePerPress(window, [Gdk.KEY_p, Gdk.KEY_P], () => host.togglePause())
   const gameHasFocus = (): boolean => {
     const game = host.game()
     const focus = window.get_focus()

@@ -89,7 +89,7 @@ An answer's list runs when its question is gone: `AskSystem` takes the rows away
 - **Cancel is the cancel of the inner question.** It picks that one's own answer, and what follows in the outer answer goes on.
 - **Each answer is remembered by itself** from the moment it is given ([`answered`](game-systems.md#a-condition-about-an-answer)). An inner question nobody came to keeps what it was answered before.
 - **Nobody can save in the middle,** as in any scene, so a file never has half a talk.
-- **Whoever asks may go away in it.** The list is told to its end. A door, Stop and Restart end all of it at once.
+- **Whoever asks may go away in it.** The list is told to its end. A door, Restart and the end of the run end all of it at once. Somebody alone who [stops to build](runtime-modes.md#building-alone-in-the-same-world) ends it as a skip does, or finds it waiting.
 
 ### Blocks in the editor
 
@@ -195,7 +195,7 @@ Nothing else refers to a look's target: placement ids survive a map copy, and a 
 The step hands the actor to `startMoveRoute`; how a route walks, what stops it and who yields to it is in [`game-systems.md`](game-systems.md#who-moves-an-actor).
 
 - **Waiting** is the `ack` token `move-route:<routeId>`, released by `MOVE_ROUTE_FINISHED`. The token names the route and not the actor, because a replaced route and a route on the map being left end on the same event bus. The end never comes before `startMoveRoute` has returned, so the token is always set in time. `MoveRouteSystem` runs before the sequencer: the list goes on in the frame the walk ends. Any end releases it, whatever its `reason`; a blocked or cut walk does not stop the scene.
-- **Without waiting** the step is `done` at once, so two people can walk together. Such a walk goes on after the last step, a `stop` or a defeat. Stop, Restart and leaving the map end it.
+- **Without waiting** the step is `done` at once, so two people can walk together. Such a walk goes on after the last step, a `stop` or a defeat. Restart, the end of the run and leaving the map end it.
 - **`this`** is the thing the run is attached to, the same one a `scope: 'thing'` flag is filed under. In a routine that is the thing that called it, in an item's use the thing whose list opened the bag. A sign cannot walk, so there the step is skipped.
 - **`player`** is the hero of the player whose trigger started the run (`run.playerId`), never everyone. A second hero needs a second list. The others [make room](game-systems.md#who-moves-an-actor) for whoever is led.
 - **`placement`** is looked up on the map the run is on, like a camera look.
@@ -405,7 +405,7 @@ A `teleport` **step** is terminal: it ends the run (and releases the lock) becau
 
 An `auto` trigger ("On entering the map" in the editor) starts its list without the hero doing anything:
 
-- **When:** once when a run begins on the map, and once each time the run enters it, by a door included. It waits one frame, so the hero stands there and the map has been drawn. Never while editing. Stop and Play or Restart starts it again; a loaded save goes on with the visit and does not ([loading](save-record.md#loading)).
+- **When:** once when a run begins on the map, and once each time the run enters it, by a door included. It waits one frame, so the hero stands there and the map has been drawn. Never while editing. Restart starts it again, and Stop and Play does not, for that is [the same world](runtime-modes.md#building-alone-in-the-same-world); a loaded save goes on with the visit and does not ([loading](save-record.md#loading)).
 - **Several on one map** run one after another, in the order their things were placed (the order the map file lists them). Each starts when no blocking run is left, so none is refused as a re-trigger and none interrupts another. At most one starts per frame, so a [state](state-overlays.md) switched by a flag the previous list set already holds: a thing whose state has an empty list then plays nothing.
 - **Leaving the map** drops the lists still waiting, whether the first one or the hero left. They start on the next visit. A list on the map that is left ends with its scene, and the new map's lists start afresh.
 - **`once`** ("Only the first time") tells the list one time in the whole game, on any map and after any save: the placement's id stands in [`world.doneOnce`](save-record.md) from the moment the list begins. A state with an empty list tells nothing and is not remembered. The editor switches it on for whoever chooses "On entering the map" (`FieldOption.sets`); a thing from before has no mark and tells it on every visit. The next Play goes on from the same record, so an author who wants to see the scene again presses Restart.

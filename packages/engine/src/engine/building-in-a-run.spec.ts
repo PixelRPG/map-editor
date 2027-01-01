@@ -684,6 +684,34 @@ export default async () => {
       expect(PLAY_VERSION).toBe(11)
     })
 
+    await it('goes on for whoever builds when the last friend leaves, and their things are there with Play', async () => {
+      const items = [{ id: 'apple', name: 'Apple', kind: 'key' as const }]
+      const rig = await playTwo({ hasEconomy: true, items, things: [{ id: 'ann', at: [2, 2], components: WALKER }] })
+      const { engine } = rig.leader.game
+      const scene = rig.leader.game.scene()
+      engine.setBagItem(GUEST, 'apple', 2)
+      engine.buildInRun(true)
+      await rig.pass(400)
+      let isFree = false
+      const free = engine.whenMapIsFree()?.then(() => (isFree = true))
+      expect(engine.holdWorld(true)).toBe(false)
+      rig.leave()
+      engine.friendsLeft()
+      await free
+      await rig.pass(400)
+      expect([isFree, engine.isWorldAlive(), engine.areToolsHere()]).toStrictEqual([true, true, true])
+      const places = new Set<string>()
+      for (let look = 0; look < 60 && places.size < 2; look++) {
+        places.add(bodiesOf(rig, 'ann')[0].join())
+        await rig.pass(200)
+      }
+      expect([places.size, rig.leader.game.scene() === scene]).toStrictEqual([2, true])
+      expect(engine.holdWorld(true)).toBe(true)
+      engine.buildInRun(false)
+      await rig.pass(400)
+      expect(engine.getRuntimeSnapshot()?.players[ME]?.bag).toStrictEqual({ apple: 2 })
+    })
+
     await it('does nothing without a run', async () => {
       const rig = await playTwo()
       const { engine } = rig.leader.game

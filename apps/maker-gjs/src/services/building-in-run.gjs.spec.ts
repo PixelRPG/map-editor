@@ -11,6 +11,7 @@ export default async () => {
       const matters = new Matters<string>((toast) => void open.splice(open.indexOf(toast), 1))
       const run = {
         isBuilding: false,
+        hasFriends: true,
         setBuilding(isBuilding: boolean) {
           run.isBuilding = isBuilding
         },
@@ -26,18 +27,18 @@ export default async () => {
       const building = new BuildingInRun({
         run,
         toasts,
-        show: (isBuilding) => did.push(isBuilding ? 'tools' : 'run'),
-        placeChanged: () => did.push('place'),
+        areFriendsIn: () => run.hasFriends,
+        show: (who) => did.push(who ?? 'run'),
       })
       return { building, run, open, did }
     }
 
-    await it('takes the tools into the run, shows them, says why and tells the friends', async () => {
+    await it('takes the tools into the run, shows them and says why', async () => {
       const { building, run, open, did } = setUp()
       building.set(true)
       expect(run.isBuilding).toBe(true)
       expect(building.isOn).toBe(true)
-      expect(did).toStrictEqual(['tools', 'place'])
+      expect(did).toStrictEqual(['with-friends'])
       expect(open).toStrictEqual([friendsPlayOnToastText()])
     })
 
@@ -51,8 +52,8 @@ export default async () => {
           settle: () => {},
           showToast: () => null,
         } as unknown as BuildingInRunHost['toasts'],
+        areFriendsIn: () => true,
         show: () => seen.push(run.isBuilding),
-        placeChanged: () => {},
       })
       late.set(true)
       expect(seen).toStrictEqual([true])
@@ -64,7 +65,7 @@ export default async () => {
       building.set(true)
       building.set(false)
       expect(building.isOn).toBe(false)
-      expect(did).toStrictEqual(['tools', 'place', 'run', 'place'])
+      expect(did).toStrictEqual(['with-friends', 'run'])
       expect(open).toStrictEqual([])
     })
 
@@ -76,7 +77,22 @@ export default async () => {
       expect(open).toStrictEqual([editWaitsToastText()])
     })
 
-    await it('opens no other map while they build, says so, and any map otherwise', async () => {
+    await it('says nothing to somebody who builds alone, and opens any map', async () => {
+      const { building, run, open, did } = setUp()
+      run.hasFriends = false
+      building.set(true)
+      expect([building.who, did, open, building.mayOpenAnother()]).toStrictEqual(['alone', ['alone'], [], true])
+    })
+
+    await it('takes its words back when the last friend left', async () => {
+      const { building, run, open, did } = setUp()
+      building.set(true)
+      run.hasFriends = false
+      building.show()
+      expect([did, open]).toStrictEqual([['with-friends', 'alone'], []])
+    })
+
+    await it('opens no other map while friends play on, says so, and any map otherwise', async () => {
       const { building, open } = setUp()
       expect(building.mayOpenAnother()).toBe(true)
       expect(open).toStrictEqual([])

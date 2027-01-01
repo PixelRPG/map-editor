@@ -62,7 +62,7 @@ export function editClosedMap(
 }
 
 /** What the router needs of a live engine. */
-export type MapOpEngine = Pick<Engine, 'currentMapId' | 'whenSettled' | 'whenRunEnds' | 'releaseMap' | 'applyRemote'>
+export type MapOpEngine = Pick<Engine, 'currentMapId' | 'whenSettled' | 'whenMapIsFree' | 'releaseMap' | 'applyRemote'>
 
 export interface MapOpRouterOptions {
   /** Edits of our own that the sender of `op` had not seen, oldest first; they are put on top again. */
@@ -200,7 +200,7 @@ export class MapOpRouter {
     if (settling) return settling
     // The ground must not change under a hero who walks on it.
     const isOfGround = op.kind === ResizeMapCommand.KIND || !entry.isEdit
-    const running = isOfGround && engine?.currentMapId === op.mapId && engine?.whenRunEnds()
+    const running = isOfGround && engine?.currentMapId === op.mapId && engine?.whenMapIsFree()
     if (running) return running
     if (engine && (op.mapId === undefined || op.mapId === engine.currentMapId)) {
       this.attempt(op, () => engine.applyRemote(decoded(entry), this.crossed(op)))

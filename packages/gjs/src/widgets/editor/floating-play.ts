@@ -17,6 +17,9 @@ GObject.type_ensure(FloatingFab.$gtype)
  * Bottom-right floating "Play" pill — the editor's primary Call-to-
  * Action over the canvas overlay.
  *
+ * Left of it, above it where it is narrow, stands the button that holds
+ * the world for somebody who builds alone in it ({@link showsHold}).
+ *
  * Composes the shared {@link FloatingFab} and adds a single piece of
  * state: `playing`. Toggling that property swaps icon + label +
  * tooltip on the underlying FAB so the user knows clicking again will
@@ -25,10 +28,13 @@ GObject.type_ensure(FloatingFab.$gtype)
  */
 export class FloatingPlay extends Adw.Bin {
   declare _fab: FloatingFab
+  declare _hold_bar: Gtk.Box
+  declare _hold_button: Gtk.ToggleButton
+  declare _places: Gtk.Box
 
   private _playing = false
   private _showMenu = false
-  private _showsWord = true
+  private _isNarrow = false
   private _players = 1
 
   static {
@@ -36,7 +42,7 @@ export class FloatingPlay extends Adw.Bin {
       {
         GTypeName: 'PixelRpgFloatingPlay',
         Template,
-        InternalChildren: ['fab'],
+        InternalChildren: ['fab', 'hold_bar', 'hold_button', 'places'],
         Properties: {
           playing: GObject.ParamSpec.boolean(
             'playing',
@@ -56,6 +62,23 @@ export class FloatingPlay extends Adw.Bin {
       },
       FloatingPlay,
     )
+  }
+
+  constructor(params: Partial<Adw.Bin.ConstructorProps> = {}) {
+    super(params)
+    this._hold_button.connect('notify::active', () => this._sayWhatHoldDoes())
+    this._sayWhatHoldDoes()
+  }
+
+  /** Whether the world can be held here, see `ChromeFlags.holdButton`. */
+  set showsHold(value: boolean) {
+    this._hold_bar.set_visible(value)
+  }
+
+  private _sayWhatHoldDoes(): void {
+    this._hold_button.tooltipText = this._hold_button.active
+      ? _('Let everything move again')
+      : _('Make everything stand still while you build')
   }
 
   get playing(): boolean {
@@ -78,16 +101,22 @@ export class FloatingPlay extends Adw.Bin {
     this.notify('playing')
   }
 
-  /** Without its word only the picture is left, and a screen reader still hears it. */
-  set showsWord(value: boolean) {
-    if (this._showsWord === value) return
-    this._showsWord = value
+  /**
+   * On a phone the tools are in the same row. Only the picture is left of Play then, which a
+   * screen reader still hears as the word, and the world is held by a button above it.
+   */
+  set isNarrow(value: boolean) {
+    if (this._isNarrow === value) return
+    this._isNarrow = value
+    this._places.orientation = value ? Gtk.Orientation.VERTICAL : Gtk.Orientation.HORIZONTAL
+    // Both have 4px above and below that nothing is painted on.
+    this._places.spacing = value ? 0 : 8
     this._applyWord()
   }
 
   private _applyWord(): void {
     const word = this._playing ? _('Stop') : _('Play')
-    this._fab.label = this._showsWord ? word : ''
+    this._fab.label = this._isNarrow ? '' : word
     this._fab.button.update_property([Gtk.AccessibleProperty.LABEL], [word])
   }
 

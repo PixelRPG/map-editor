@@ -1,13 +1,12 @@
 import type { EventEmitter, Scene } from 'excalibur'
 import { runEdit } from '../commands/run-edit.ts'
 import type { Command } from '../commands/types.ts'
-import { mayChangeInRun } from '../play-line/edit-in-run.ts'
+import { mayEditNow } from '../play-line/edit-in-run.ts'
 import { UndoStackComponent } from '../components/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { mirrorChange } from './layer-flag-event.ts'
 import { finishStroke } from './open-stroke.ts'
-import { isBuiltInRun } from './runtime-mode.ts'
 
 /**
  * Single-owner command dispatch: apply the command, push it onto the
@@ -41,7 +40,7 @@ import { isBuiltInRun } from './runtime-mode.ts'
  * of its own, and `CommandHistory` undoes and does both together.
  *
  * Whoever builds while friends play on changes the ground and the things on it
- * (`mayChangeInRun`): any other command is passed over and said, on the console
+ * (`mayEditNow`): any other command is passed over and said, on the console
  * and as `EDIT_WAITS` for a host that tells the person.
  */
 export function executeCommandOnScene(
@@ -51,7 +50,7 @@ export function executeCommandOnScene(
   origin?: string,
   partOf?: Command,
 ): void {
-  if (isBuiltInRun(scene) && !mayChangeInRun(command)) {
+  if (!mayEditNow(scene, command)) {
     console.warn(
       `[edit] ${command.kind} waits for the end of the run: only the ground and the things change while it goes on`,
     )

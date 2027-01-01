@@ -215,6 +215,8 @@ export interface PlacementGraphicOptions {
    * diamonds). In editor mode (default) the frame + marker/sprite show.
    */
   runtime?: boolean
+  /** The thing is not there now, in a run somebody builds in: it looks like one that is only there at times. */
+  isAway?: boolean
 }
 
 /**
@@ -243,7 +245,7 @@ export function buildPlacementGraphic(
   // Editor-only cell frame — omitted in runtime so the player sees no
   // outline around placed objects.
   // One that is only there at times looks like it: in the game it may not be where it stands here.
-  const isSometimesThere = !options.runtime && presenceCondition(def.components) !== undefined
+  const isSometimesThere = !options.runtime && (options.isAway || presenceCondition(def.components) !== undefined)
   if (!options.runtime) {
     members.push({ offset: vec(0, 0), graphic: cellFrame(mapResource, tileWidth, tileHeight, isSometimesThere) })
   }

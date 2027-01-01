@@ -16,6 +16,7 @@ import { run } from '@gjsify/unit'
 // the others, or the runner warns that it comes near its time limit. Most of the
 // long ones skip on Node: each part needs suites that run there too, a part
 // without a passed test is red.
+import buildingAloneInARunSuite from './engine/building-alone-in-a-run.spec.js'
 import stageSuite from './stage/stage.spec.js'
 import stageHandsSuite from './stage/stage-hands.spec.js'
 import stageWordsSuite from './stage/stage-words.spec.js'
@@ -1071,6 +1072,7 @@ const PARTS = {
     runGoesOnSuite,
     backOnTheirOwnMapSuite,
     waitingForTheNextRunSuite,
+    buildingAloneInARunSuite,
     buildingInARunSuite,
     chooseInARunSuite,
     handsOnTheMapSuite,

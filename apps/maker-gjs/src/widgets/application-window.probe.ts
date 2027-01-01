@@ -623,6 +623,7 @@ interface RunChrome {
   menuStopsForAll: boolean
   restart: boolean
   fabPlays: boolean
+  hold: boolean
 }
 
 /** Every action the entries of a menu are bound to, those of its sections too. */
@@ -637,13 +638,13 @@ function actionsOf(model: Gio.MenuModel | null, found: string[] = []): string[] 
 
 /**
  * A run is on, the person here takes the tools into it while friends play on, plays
- * again, builds once more, and the run ends for all. Reports the chrome after each.
+ * again, builds once more, the friends leave, and the run ends. Reports the chrome after each.
  */
 export function chromeWhileBuildingInARun(layout: 'wide' | 'phone'): Record<string, RunChrome> {
   const { window } = openWindow()
   const view = (window as unknown as { _scene_editor_view: unknown })._scene_editor_view as {
     setPlaying(playing: boolean): void
-    setBuilding(isBuilding: boolean, isRunOn: boolean): void
+    setBuilding(who: 'alone' | 'with-friends' | null, isRunOn: boolean): void
     _editor: SceneEditor
   }
   const editor = view._editor as unknown as {
@@ -654,7 +655,7 @@ export function chromeWhileBuildingInARun(layout: 'wide' | 'phone'): Record<stri
     _stop_for_all_button: Gtk.Button
     _overflow_button: Gtk.MenuButton
     _restart_button: Gtk.Widget
-    _floating_play: { playing: boolean }
+    _floating_play: { playing: boolean; _hold_bar: Gtk.Widget }
     _toolGroup: { _group: Adw.ToggleGroup; phone: boolean }
   }
   editor.setLayout(layout)
@@ -670,20 +671,23 @@ export function chromeWhileBuildingInARun(layout: 'wide' | 'phone'): Record<stri
     menuStopsForAll: actionsOf(editor._overflow_button.get_menu_model()).includes('win.stop-for-all'),
     restart: editor._restart_button.get_visible(),
     fabPlays: editor._floating_play.playing,
+    hold: editor._floating_play._hold_bar.get_visible(),
   })
   view.setPlaying(true)
   const played = look()
-  view.setBuilding(true, true)
+  view.setBuilding('with-friends', true)
   const built = look()
-  view.setBuilding(false, true)
+  view.setBuilding(null, true)
   const playedAgain = look()
-  view.setBuilding(true, true)
+  view.setBuilding('with-friends', true)
+  view.setBuilding('alone', true)
+  const builtAlone = look()
   // The run ends while they build: the tools stay, what said that a run is on goes.
-  view.setBuilding(false, false)
+  view.setBuilding(null, false)
   view.setPlaying(false)
   const ended = look()
   window.destroy()
-  return { played, built, playedAgain, ended }
+  return { played, built, playedAgain, builtAlone, ended }
 }
 
 /** Open a dialog over the map while the tips run, and close it; report what they are told. */

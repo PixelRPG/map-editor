@@ -30,6 +30,8 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene, type MapSceneOptions } from '../scenes/map.scene.ts'
 import type { AudioSettings } from '../services/audio-settings.ts'
 import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
+import { arriveAsBuilder, handOnHold, leaveAsBuilder } from '../services/builder-leaves.ts'
+import { isBuiltAlone } from '../services/building-alone.ts'
 import { clearColour } from '../services/clear-colour.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
 import { handOnLearned } from '../services/hinted-players.ts'
@@ -63,6 +65,7 @@ import {
   type ProjectLoadOptions,
 } from '../types/index.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
+import type { KeptRun } from './kept-run.ts'
 import { ProjectLoadInProgressError } from './project-load-in-progress.error.ts'
 import { ProjectScreenLoader } from './project-screen-loader.ts'
 import type { ZoomByWheel } from '../systems/camera-control.system.ts'
@@ -100,6 +103,8 @@ interface SceneStart {
   record?: GameSaveRecord
   /** The run is on when the scene appears, and the hero is as the record says. */
   running: boolean
+  /** Whoever is here builds in it, and goes on doing so on this map. */
+  isBuilding?: boolean
   /** The same run goes on, through a door: what lies on its floors stays. */
   goesOn?: boolean
   spawnOverride?: SpawnOverrideComponent
@@ -837,13 +842,16 @@ export class ProjectLoader {
       throw new Error('Project not loaded')
     }
     // Capture BEFORE the switch — it reads the current scene.
-    const carryRuntime = (options?.keepRuntimeMode ?? false) && this.host.isWorldAlive()
+    const isAlive = this.host.isWorldAlive()
+    const isBuilding = isAlive && isBuiltAlone(this.host.excalibur.currentScene)
+    const carryRuntime = isBuilding || ((options?.keepRuntimeMode ?? false) && isAlive)
 
     this.logger.info(`Loading map: ${mapId}`)
     const mapResource = await resource.loadMap(mapId)
     // The playthrough is one memory across rooms: the new scene inherits
     // the old one's record (flags, thing state, players) instead of a fresh one.
     const current = this.host.excalibur.currentScene
+    if (isBuilding && current instanceof MapScene) leaveAsBuilder(current, current.mapEvents)
     const { taken, beginning } = this
     // Mid-run that includes the hit points of every hero; a map opened in the editor starts its own run.
     const registry = effectiveComponentRegistry(this.taken)
@@ -868,6 +876,7 @@ export class ProjectLoader {
     const start = {
       record: carried ?? undefined,
       running: carryRuntime,
+      isBuilding,
       goesOn: carryRuntime,
       leavesThings: options?.leavesThings,
       spawnOverride: spawn && new SpawnOverrideComponent(spawn.tileX, spawn.tileY, spawn.facing),
@@ -877,7 +886,8 @@ export class ProjectLoader {
 
     const left = carryRuntime ? SessionState.get(current, SaveSessionComponent) : null
     const asBefore = () => Object.assign(this, { taken, beginning })
-    await this.show(mapId, mapResource, scene, { running: carryRuntime, asBefore })
+    await this.show(mapId, mapResource, scene, { running: carryRuntime && !isBuilding, asBefore })
+    if (isBuilding) handOnHold(scene, current)
     if (played) {
       // They are seen and heard as they arrive.
       played.setOutOfSight(false)
@@ -922,7 +932,7 @@ export class ProjectLoader {
 
   private makeScene(
     mapResource: MapResource,
-    { record, running, spawnOverride, leavesThings, looksOn, playing, brings, isOutOfSight }: SceneStart,
+    { record, running, isBuilding, spawnOverride, leavesThings, looksOn, playing, brings, isOutOfSight }: SceneStart,
   ): MapScene {
     const options = {
       ...this.sceneOptions(this.memory),
@@ -942,7 +952,8 @@ export class ProjectLoader {
     // scene's systems read it during their initialize pass.
     if (spawnOverride) SessionState.set(scene, spawnOverride)
     if (running) {
-      setToolsHere(scene, false)
+      if (isBuilding) arriveAsBuilder(scene, this.host.excalibur.currentScene)
+      else setToolsHere(scene, false)
       setWorldAlive(scene, true)
     }
     // On the screen `teleport` hears it. A map can leave the screen while it is played.
@@ -1046,7 +1057,18 @@ export class ProjectLoader {
     arrived.movedSinceAutosave ||= left.movedSinceAutosave
   }
 
-  /** Hand `scene` the project as it is now. Not during a run: that keeps what it started with. */
+  /** What the run on `scene` remembers, as a door would hand it on. */
+  remembered(scene: MapScene): Pick<KeptRun, 'record' | 'traces'> {
+    const record = captureSnapshot(scene, effectiveComponentRegistry(this.taken))
+    return { record: structuredClone(record), traces: this.memory.traces }
+  }
+
+  /** The next run on the open map goes on with what `run` remembers. */
+  remember({ record, traces }: Pick<KeptRun, 'record' | 'traces'>): void {
+    this.memory.begin(structuredClone(record), traces)
+  }
+
+  /** Hand `scene` the project as it is now. Not while a run is played: that keeps what it started with. */
   updateScene(scene: MapScene): void {
     if (!this.resource) return
     this.taken = structuredClone(this.resource.data)
