@@ -31,6 +31,7 @@ import type { Walker } from '../utils/harvest-game.fixture.ts'
 import { heard } from '../utils/heard.fixture.ts'
 import { FRAME_MS, playthrough, read, stand, type Visit, wholeGame } from '../utils/shipped-game.fixture.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { InOrder } from './in-order.ts'
 import { dice, madeUpLine, type Weather } from './made-up-line.fixture.ts'
 import { gameMark, mapMark } from './marks.ts'
 import { Onlooker } from './onlooker.ts'
@@ -119,10 +120,12 @@ function device(game: string, clock: { now: number }, leader: RunLeader, marks: 
   let stage: Stage | null = null
   let frames = 0
   let line = madeUpLine(() => clock.now, weather)
+  const order = new InOrder()
   const lookOn = () =>
     new Onlooker(
       {
         events,
+        order,
         gameMark: () => marks.game,
         prepare: (mapId) => marks.ofMap(mapId),
         show: ({ mapId, record, watches, playing, begin }) => {
