@@ -7,6 +7,7 @@ import {
   clockOf,
   feetOf,
   frames,
+  framesOn,
   keyboard,
   look,
   mapOf,
@@ -275,7 +276,8 @@ export async function child(
       // They hang on the corner of somebody who waits for them: a step in another direction.
       const aside = Object.values(WAYS)[stuck % 4]
       await hands.steer(aside)
-      await frames(page, 8)
+      // They may have stood because they are through a door already, and its map is only on its way.
+      await framesOn(page, 8, place.mapId)
       await hands.stop(aside)
     }
     const { feet } = await look(page)
