@@ -35,7 +35,8 @@ Unit tests sit next to the code they cover (`foo.ts`, `foo.spec.ts`), each with 
 export. Nobody lists them. The name says where a spec runs:
 
 - `foo.spec.ts`: under GJS and Node, so nothing it imports may lead to GTK
-- `foo.gjs.spec.ts`, `foo.probe.spec.ts`: under GJS, where there is a screen
+- `foo.gjs.spec.ts`, `foo.probe.spec.ts`: under GJS, on a headless screen: `labwc` with `wlr-randr`, or
+  the command in `PIXELRPG_DISPLAY`; on your own desktop only with `--on-my-desktop`
 - `foo.gl.probe.spec.ts`: the same with GL, for a map in a window
 
 One spec by hand: `node scripts/test-one.mjs <path or name> [node] [--times 20]`.

@@ -4,14 +4,11 @@
  * fails when a test left itself out: without a display they skip, and for a long
  * time CI was green with 39 of them never run. One spec alone: `test-one.mjs`.
  *
- * Two ways:
- *
- * - `node scripts/run-display-tests.mjs` from the workspace root: the parts of
- *   both packages side by side, each on a screen of its own (`with-display.sh`,
- *   or the command in `PIXELRPG_DISPLAY`). Outside CI and without labwc: as below.
- * - `--here` from a package: its parts one after the other on the display that
- *   is there, because parts side by side would take the focus from each other.
- *   Without a display its tests skip.
+ * `node scripts/run-display-tests.mjs` from the workspace root runs the parts of
+ * both packages side by side, `--here` from a package its own, each on a screen of
+ * its own (`with-display.sh`, or the command in `PIXELRPG_DISPLAY`). With
+ * `--on-my-desktop` they run one after the other on the display that is there,
+ * because parts side by side would take the focus from each other.
  *
  * Each package is built once, and each part has settings and games of its own
  * (`test-home.mjs`). Output goes to `dist/test-logs/display-<part>.log`; the
@@ -23,7 +20,7 @@ import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 import { claim } from './one-run.mjs'
-import { hasScreens, screenFor } from './screen.mjs'
+import { ON_DESKTOP, screens } from './screen.mjs'
 import { entryFor, isGlPart, packagesWithSpecs } from './specs.mjs'
 import {
   annotate,
@@ -43,8 +40,8 @@ const OUT = 'dist/display'
 const isHere = process.argv.includes('--here')
 const PACKAGES = isHere ? [process.cwd()] : packagesWithSpecs('display').map((folder) => join(ROOT, folder))
 /** The parts share the display that is there. */
-const isShared = isHere || !hasScreens
-if (!isHere && isShared) console.log('No labwc here: the display tests run one after the other on your own display.')
+const isShared = process.argv.includes(`--${ON_DESKTOP}`)
+const screenFor = screens(isShared)
 
 /** Tests that cannot run on CI's display: the name `it.skip` prints → why not. */
 const MAY_BE_IGNORED = new Map([
@@ -117,7 +114,7 @@ async function runPart({ dir, entry, part, specs }) {
   // command that makes the screen, which may turn them off.
   const names = ['env', 'GTK_A11Y=test']
   const test = [...names, 'gjsify', 'test', '--no-build', '--runtime', 'gjs', '--entry', entry, '--outdir', OUT]
-  const screen = isShared ? { command: [], env: {} } : screenFor(isGlPart(part))
+  const screen = screenFor(isGlPart(part))
   const env = { ...RUN_LIMIT, ...screen.env, PIXELRPG_TEST_PART: part }
   const { status, lines, slow } = await runLogged([...screen.command, ...test], dir, log, env)
   const result = {

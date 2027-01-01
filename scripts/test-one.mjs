@@ -6,6 +6,7 @@
  *     node scripts/test-one.mjs drawing-tools            by its name, when only one is called so
  *     node scripts/test-one.mjs save-record node         under Node; what needs no screen runs under GJS else
  *     node scripts/test-one.mjs two-at-random --times 5  again and again, until one is red
+ *     node scripts/test-one.mjs names --on-my-desktop    its windows open where you work, not on a screen of their own
  *
  * Only what the spec needs is bundled. It gets the time limits, the throwaway
  * home and the screen it has in the whole suite. Several runs side by side do
@@ -16,14 +17,14 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { hasScreens, screenFor } from './screen.mjs'
+import { ON_DESKTOP, screens } from './screen.mjs'
 import { needsGl, needsScreen, packagesWithSpecs, specsIn, writeEntry } from './specs.mjs'
 import { RUN_LIMIT } from './test-parts.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { times: { type: 'string', default: '1' } },
+  options: { times: { type: 'string', default: '1' }, [ON_DESKTOP]: { type: 'boolean', default: false } },
 })
 const asked = positionals.filter((word) => word !== 'gjs' && word !== 'node' && word !== 'display')
 const isNode = positionals.includes('node')
@@ -49,13 +50,14 @@ function find(word) {
 }
 
 if (asked.length === 0 || !(Number(values.times) > 0))
-  stop('node scripts/test-one.mjs <path or name of a spec>… [gjs|node] [--times 1]')
+  stop(`node scripts/test-one.mjs <path or name of a spec>… [gjs|node] [--times 1] [--${ON_DESKTOP}]`)
 const found = asked.map(find)
 const [{ folder }] = found
 const specs = found.map(({ spec }) => spec)
 if (found.some((one) => one.folder !== folder)) stop('Specs of several packages: run each package alone.')
 const onScreen = specs.filter(needsScreen)
 if (isNode && onScreen.length > 0) stop(`${onScreen.join(', ')} runs under GJS alone: its name says so.`)
+const screen = onScreen.length > 0 ? screens(values[ON_DESKTOP])(specs.some(needsGl)) : { command: [], env: {} }
 
 const dir = join(ROOT, folder)
 mkdirSync(join(dir, 'dist'), { recursive: true })
@@ -77,11 +79,6 @@ const run = ([command, ...args], env = {}) =>
 
 const entry = writeEntry(dir, `${out}/entry.mts`, kind, new Map([['1', specs]]))
 const built = await run(['gjsify', 'build', entry, '--app', runtime, '--outfile', `${out}/test.${runtime}.mjs`])
-if (onScreen.length > 0 && !hasScreens)
-  console.log(
-    'No labwc here: this test runs on your own display; PIXELRPG_DISPLAY=<command> takes another headless screen.',
-  )
-const screen = onScreen.length > 0 ? screenFor(specs.some(needsGl)) : { command: [], env: {} }
 const test = ['gjsify', 'test', '--no-build', '--runtime', runtime, '--entry', entry, '--outdir', out]
 // GTK keeps the names a screen reader would get, as in the whole suite.
 const command = [...screen.command, 'env', 'GTK_A11Y=test', ...test]

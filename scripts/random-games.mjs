@@ -21,7 +21,8 @@
  * timing needs `--times`.
  *
  * Each few games are a process, side by side, and where somebody builds one with
- * a screen of its own (`with-display.sh`, or the command in `PIXELRPG_DISPLAY`). A red one keeps its log in
+ * a screen of its own (`with-display.sh`, or the command in `PIXELRPG_DISPLAY`; with
+ * `--on-my-desktop` one after the other on yours). A red one keeps its log in
  * `apps/maker-gjs/dist/random-games/`, and what came out goes into the summary
  * of the GitHub run when there is one.
  */
@@ -31,6 +32,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs, stripVTControlCharacters } from 'node:util'
 import { claim } from './one-run.mjs'
+import { ON_DESKTOP, screens } from './screen.mjs'
 import { needsScreen, writeEntry } from './specs.mjs'
 import { RUN_LIMIT, runJobs, SIDE_BY_SIDE } from './test-parts.mjs'
 
@@ -39,41 +41,34 @@ const MAKER = join(SCRIPTS, '../apps/maker-gjs')
 const LOGS = join(MAKER, 'dist/random-games')
 const OUT = 'dist/random-games-app'
 const ENTRY = `${OUT}/entry.mts`
-const SCREEN = process.env.PIXELRPG_DISPLAY ?? join(SCRIPTS, 'with-display.sh')
 /**
- * Where the games are, the start of the command that plays them, and how many go into
- * one process: more save starts, fewer lose less when one hangs.
+ * Where the games are, and how many go into one process: more save starts, fewer lose less when one hangs.
  * `limit`: where one process may take longer than `RUN_LIMIT`.
  */
 const KINDS = [
   {
     folder: MAKER,
     spec: 'src/services/two-at-random.gjs.spec.ts',
-    command: [SCREEN],
     piece: 8,
   },
   {
     folder: join(SCRIPTS, '../packages/engine'),
     spec: 'src/engine/harvest-at-random.spec.ts',
-    command: [],
     piece: 3,
   },
   {
     folder: join(SCRIPTS, '../packages/engine'),
     spec: 'src/engine/carry-at-random.spec.ts',
-    command: [],
     piece: 10,
   },
   {
     folder: join(SCRIPTS, '../packages/engine'),
     spec: 'src/engine/carry-over-a-line.spec.ts',
-    command: [],
     piece: 4,
   },
   {
     folder: join(SCRIPTS, '../packages/engine'),
     spec: 'src/engine/harvest-over-a-line.spec.ts',
-    command: [],
     // Two or three whole engines, for minutes: just longer than the game itself may take.
     limit: { GJSIFY_RUN_TIMEOUT: String(11 * 60 * 1000) },
     piece: 1,
@@ -106,18 +101,22 @@ const CASES = readCases()
 function asked() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { minutes: { type: 'string', default: '5' }, times: { type: 'string', default: '1' } },
+    options: {
+      minutes: { type: 'string', default: '5' },
+      times: { type: 'string', default: '1' },
+      [ON_DESKTOP]: { type: 'boolean', default: false },
+    },
   })
   const [cases, seeds] = [positionals[0]?.split(',') ?? [], positionals[1]?.match(/^(\d+)(-(\d*))?$/)]
   const [minutes, times] = [Number(values.minutes), Number(values.times)]
   if (!seeds || !cases.length || !cases.every((name) => CASES.has(name)) || !(minutes > 0) || !(times > 0)) {
-    console.error(`random-games.mjs <case>[,<case>…] <first>-[<last>] [--minutes 5] [--times 1]
+    console.error(`random-games.mjs <case>[,<case>…] <first>-[<last>] [--minutes 5] [--times 1] [--${ON_DESKTOP}]
 cases: ${[...CASES.keys()].join(', ')}`)
     process.exit(2)
   }
   const first = Number(seeds[1])
   const last = seeds[2] ? Number(seeds[3] || Number.POSITIVE_INFINITY) : first
-  return { cases, first, last, minutes, times }
+  return { cases, first, last, minutes, times, isOnDesktop: values[ON_DESKTOP] }
 }
 
 /** The cases in turn, so that each gets as many games when the time is over. */
@@ -138,7 +137,7 @@ function* piecesOf({ cases, first, last, times }) {
 /** What became of each game of a piece. One that was not even named hung, or the process fell over before it. */
 async function play({ name, from, to, time }) {
   const log = join(LOGS, `${name}-${from}-${to}${time > 1 ? `-${time}` : ''}.log`)
-  const { folder, spec, command, limit } = CASES.get(name)
+  const { folder, spec, limit } = CASES.get(name)
   const test = ['gjsify', 'test', '--no-build', '--runtime', 'gjs', '--entry', ENTRY, '--outdir', OUT]
   const env = {
     ...RUN_LIMIT,
@@ -147,7 +146,7 @@ async function play({ name, from, to, time }) {
     PIXELRPG_AT_RANDOM: name,
     PIXELRPG_SEEDS: `${from}-${to}`,
   }
-  const status = await run(folder, [...command, ...test], log, env)
+  const status = await run(folder, [...commandFor(spec), ...test], log, env)
   const text = textOf(log)
   const games = []
   for (let seed = from; seed <= to; seed++) {
@@ -182,6 +181,8 @@ function report(games, cases, minutes) {
 
 const order = asked()
 const kinds = [...new Set(order.cases.map((name) => CASES.get(name)))]
+const screenFor = kinds.some(({ spec }) => needsScreen(spec)) ? screens(order.isOnDesktop) : null
+const commandFor = (spec) => (needsScreen(spec) ? screenFor(false).command : [])
 // Kinds of the same package are parts of one bundle, each called by its spec.
 const folders = [...new Set(kinds.map(({ folder }) => folder))]
 claim(folders.map((folder) => join(folder, OUT)))
@@ -205,7 +206,7 @@ const start = Date.now()
 const pieces = piecesOf(order)
 const games = []
 // Each place takes the next piece for as long as there is time.
-await runJobs(Array.from({ length: SIDE_BY_SIDE }), async () => {
+await runJobs(Array.from({ length: screenFor && order.isOnDesktop ? 1 : SIDE_BY_SIDE }), async () => {
   while (Date.now() - start < order.minutes * 60_000) {
     const { value } = pieces.next()
     if (!value) return

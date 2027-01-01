@@ -81,7 +81,7 @@ def on_a_slow_computer(options):
     # A short period: with the usual 100 ms the maker would run at full speed, then not at all.
     limits = [f"CPUQuota={options.quota}%", "CPUQuotaPeriodSec=10ms", "MemoryMax=4G", "MemorySwapMax=0"]
     scope = ["systemd-run", "--user", "--scope", "-q", *(part for limit in limits for part in ("-p", limit))]
-    command = [*scope, "--", "taskset", "-c", options.cores, screen, sys.executable, os.path.abspath(__file__), *sys.argv[1:], "--inside"]
+    command = [*scope, "--", "taskset", "-c", options.cores, "sh", "-c", f'exec {screen} "$@"', "sh", sys.executable, os.path.abspath(__file__), *sys.argv[1:], "--inside"]
     try:
         return subprocess.run(command, env=env).returncode
     finally:
