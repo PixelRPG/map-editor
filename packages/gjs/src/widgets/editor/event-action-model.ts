@@ -415,63 +415,74 @@ export type WordsOf = (text: LocalizedText | undefined) => string
 
 const PLAIN_WORDS: WordsOf = (text) => resolveText(text, DEFAULT_LANGUAGES.default, DEFAULT_LANGUAGES.default)
 
+/** What the project calls the things an action is about; an id says itself where nothing is given. */
+export interface ActionNames {
+  map(id: string): string
+  flag(id: string): string
+  item(id: string): string
+  sound(id: string): string
+  /** `null` for a routine the project no longer has. */
+  routine(id: string): string | null
+  /** `null` for a thing the maps no longer have. */
+  placement(id: string): string | null
+  person(id: string): string
+  task(id: string): string
+  answered?: AnsweredWords
+  words: WordsOf
+}
+
+const itself = (id: string): string => id
+
+const PLAIN_NAMES: ActionNames = {
+  map: itself,
+  flag: itself,
+  item: itself,
+  sound: itself,
+  routine: itself,
+  placement: itself,
+  person: itself,
+  task: itself,
+  words: PLAIN_WORDS,
+}
+
+/** What `id` is called, `…` while nothing is chosen. */
+const named = <T>(id: string | undefined, nameOf: (id: string) => T): T | '…' => (id ? nameOf(id) : '…')
+
 /** A short, human summary of an action for the collapsed row title. */
 export function actionSummary(
   a: ActionData,
-  mapLabel: (id: string) => string,
-  flagLabel: (id: string) => string = (id) => id,
+  given: Partial<ActionNames> = {},
   text: SummaryText = ENGLISH_SUMMARY,
-  itemLabel: (id: string) => string = (id) => id,
-  soundLabel: (id: string) => string = (id) => id,
-  /** `null` for a routine the project no longer has. */
-  routineLabel: (id: string) => string | null = (id) => id,
-  /** `null` for a thing the maps no longer have. */
-  placementLabel: (id: string) => string | null = (id) => id,
-  words: WordsOf = PLAIN_WORDS,
-  personLabel: (id: string) => string = (id) => id,
-  taskLabel: (id: string) => string = (id) => id,
-  answeredWords?: AnsweredWords,
 ): string {
-  if (a.once) {
-    const things = [
-      itemLabel,
-      soundLabel,
-      routineLabel,
-      placementLabel,
-      words,
-      personLabel,
-      taskLabel,
-      answeredWords,
-    ] as const
-    return text.onlyOnce(actionSummary({ ...a, once: false }, mapLabel, flagLabel, text, ...things))
-  }
+  if (a.once) return text.onlyOnce(actionSummary({ ...a, once: false }, given, text))
+  const names: ActionNames = { ...PLAIN_NAMES, ...given }
   switch (a.type) {
     case 'show-text': {
-      const shown = words(a.text) || '…'
-      const speaker = words(a.speaker)
+      const shown = names.words(a.text) || '…'
+      const speaker = names.words(a.speaker)
       return speaker ? `${speaker}: ${shown}` : text.showText(shown)
     }
     case 'teleport':
       return a.targetMapId
-        ? text.teleport(mapLabel(a.targetMapId), a.targetTileX, a.targetTileY)
+        ? text.teleport(names.map(a.targetMapId), a.targetTileX, a.targetTileY)
         : text.teleportNowhere()
     case 'give-item':
-      return text.giveItem(a.qty ?? 1, a.itemId ? itemLabel(a.itemId) : '…')
+      return text.giveItem(a.qty ?? 1, named(a.itemId, names.item))
     case 'take-item':
-      return text.takeItem(a.qty ?? 1, a.itemId ? itemLabel(a.itemId) : '…')
+      return text.takeItem(a.qty ?? 1, named(a.itemId, names.item))
     case 'change-gold':
       return text.changeGold(a.amount)
     case 'set-flag': {
-      const flag = a.flag ? flagLabel(a.flag) : '…'
+      const flag = named(a.flag, names.flag)
       return typeof a.value === 'boolean' ? text.setFlagYesNo(flag, a.value) : text.setFlagValue(flag, String(a.value))
     }
     case 'change-counter':
-      return text.changeCounter(a.flag ? flagLabel(a.flag) : '…', a.amount)
+      return text.changeCounter(named(a.flag, names.flag), a.amount)
     case 'play-sfx':
-      return text.playSound(a.sound ? soundLabel(a.sound) : '…')
+      return text.playSound(named(a.sound, names.sound))
     case 'change-music':
       if (a.to === 'silence') return text.stopMusic()
-      return a.to === 'map' ? text.ownMusic() : text.changeMusic(a.soundId ? soundLabel(a.soundId) : '…')
+      return a.to === 'map' ? text.ownMusic() : text.changeMusic(named(a.soundId, names.sound))
     case 'change-mood':
       if (a.mood === 'map') return text.ownMood()
       return isMapMood(a.mood) ? text.changeMood(a.mood) : text.newerAction()
@@ -481,8 +492,7 @@ export function actionSummary(
       if (!isHeadSign(a.sign)) return text.newerAction()
       if (a.target === 'this') return text.signOverThis(a.sign)
       if (a.target === 'player') return text.signOverPlayer(a.sign)
-      if (!a.targetPlacementId) return text.signOver(a.sign, '…')
-      const name = placementLabel(a.targetPlacementId)
+      const name = named(a.targetPlacementId, names.placement)
       return name === null ? text.signOverMissing(a.sign) : text.signOver(a.sign, name)
     }
     case 'wait':
@@ -494,22 +504,20 @@ export function actionSummary(
     case 'save-game':
       return text.saveGame()
     case 'equip':
-      return text.equip(a.itemId ? itemLabel(a.itemId) : '…')
+      return text.equip(named(a.itemId, names.item))
     case 'unequip':
       return text.unequip(a.slot)
     case 'ask':
-      return text.ask(words(a.prompt) || '…', a.options.length)
+      return text.ask(names.words(a.prompt) || '…', a.options.length)
     case 'if':
-      return text.ifBlock(
-        ifCondition(a.condition, flagLabel, text.conditionText, itemLabel, personLabel, taskLabel, answeredWords),
-      )
+      return text.ifBlock(ifCondition(a.condition, names, text.conditionText))
     case 'repeat':
       return text.repeatBlock(a.times)
     case 'stop':
       return text.stopHere()
     case 'call-routine': {
       if (!a.routineId) return text.callNoRoutine()
-      const name = routineLabel(a.routineId)
+      const name = names.routine(a.routineId)
       return name === null ? text.callMissingRoutine() : text.callRoutine(name)
     }
     case 'camera-look-at': {
@@ -517,54 +525,43 @@ export function actionSummary(
       if (a.target === 'tile' && a.tileX !== undefined && a.tileY !== undefined) {
         return text.lookAtTile(a.tileX, a.tileY)
       }
-      if (a.target !== 'placement' || !a.targetPlacementId) return text.lookAtThing('…')
-      const name = placementLabel(a.targetPlacementId)
+      if (a.target !== 'placement') return text.lookAtThing('…')
+      const name = named(a.targetPlacementId, names.placement)
       return name === null ? text.lookAtMissingThing() : text.lookAtThing(name)
     }
     case 'move-route': {
       // No count: a walk of five tiles is one entry. The way is the row's subtitle.
       if (a.target === 'this') return text.walks(text.thisThing())
       if (a.target === 'player') return text.walks(text.thePlayer())
-      if (!a.targetPlacementId) return text.walks('…')
-      const name = placementLabel(a.targetPlacementId)
+      const name = named(a.targetPlacementId, names.placement)
       return name === null ? text.walksMissingThing() : text.walks(name)
     }
     case 'go-away': {
       if (a.target === 'this') return text.goesAway(text.thisThing())
-      if (!a.targetPlacementId) return text.goesAway('…')
-      const name = placementLabel(a.targetPlacementId)
+      const name = named(a.targetPlacementId, names.placement)
       return name === null ? text.missingGoesAway() : text.goesAway(name)
     }
     case 'friend-join': {
       if (a.target === 'this') return text.comesAlong(text.thisThing())
-      if (!a.targetPlacementId) return text.comesAlong('…')
-      const name = placementLabel(a.targetPlacementId)
+      const name = named(a.targetPlacementId, names.placement)
       return name === null ? text.missingComesAlong() : text.comesAlong(name)
     }
     case 'friend-leave':
       if (!a.target) return text.friendsGoHome()
       if (a.target === 'this') return text.goesHome(text.thisThing())
-      return text.goesHome(a.entityId ? personLabel(a.entityId) : '…')
+      return text.goesHome(named(a.entityId, names.person))
     case 'end-game':
-      return text.endGame(words(a.text))
+      return text.endGame(names.words(a.text))
     default:
       return text.newerAction()
   }
 }
 
-function ifCondition(
-  condition: Condition,
-  flagLabel: (id: string) => string,
-  text: ConditionText,
-  itemLabel: (id: string) => string,
-  personLabel: (id: string) => string,
-  taskLabel: (id: string) => string,
-  answeredWords?: AnsweredWords,
-): string {
+function ifCondition(condition: Condition, names: ActionNames, text: ConditionText): string {
   const flags = leavesOf(condition).flatMap((leaf) =>
-    'flag' in leaf && leaf.flag ? [{ value: leaf.flag, label: flagLabel(leaf.flag) }] : [],
+    'flag' in leaf && leaf.flag ? [{ value: leaf.flag, label: names.flag(leaf.flag) }] : [],
   )
-  return conditionSummary(condition, flags, text, itemLabel, personLabel, taskLabel, answeredWords)
+  return conditionSummary(condition, flags, text, names.item, names.person, names.task, names.answered)
 }
 
 /**

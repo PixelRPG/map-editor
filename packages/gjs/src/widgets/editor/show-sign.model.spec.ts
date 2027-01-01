@@ -26,8 +26,7 @@ export default async () => {
     })
 
     await it('is named by what one sees and over whom', async () => {
-      const title = (action: ActionData) =>
-        actionSummary(action, String, String, undefined, String, String, String, (id) => (id === 'owl' ? 'Owl' : null))
+      const title = (action: ActionData) => actionSummary(action, { placement: (id) => (id === 'owl' ? 'Owl' : null) })
       const newer = { ...own, sign: 'fireworks' } as never
       expect([own, setSignTarget(own, 'player'), over('owl'), over('gone'), over(''), newer].map(title)).toStrictEqual([
         'heart over this thing',

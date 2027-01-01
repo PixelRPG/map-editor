@@ -138,6 +138,7 @@ import { whomStepMeans } from './whom-it-means.model.ts'
 import { OpenWalks, walkLineage } from './walk-preview.model.ts'
 import {
   actionIcon,
+  type ActionNames,
   isKnownAction,
   type AskAction,
   actionSummary,
@@ -1022,20 +1023,19 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   /** The row title of `action`: a sentence with the project's names in it, its words in the `language` being written. */
   private _summary(action: ActionData, language = this._textLanguage): string {
-    return actionSummary(
-      action,
-      (id) => this._mapLabel(id),
-      (id) => this._flagLabel(id),
-      this._summaryText(),
-      (id) => this._itemLabel(id),
-      (id) => this._soundLabel(id),
-      (id) => this._routineLabel(id),
-      (id) => this._placementLabel(id),
-      language.words,
-      (id) => personLabel(this._refOptions, id),
-      (id) => taskLabel(this._refOptions, id),
-      (leaf) => answeredLabel(this._refOptions, leaf),
-    )
+    const names: ActionNames = {
+      map: (id) => this._mapLabel(id),
+      flag: (id) => this._flagLabel(id),
+      item: (id) => this._itemLabel(id),
+      sound: (id) => this._soundLabel(id),
+      routine: (id) => this._routineLabel(id),
+      placement: (id) => this._placementLabel(id),
+      person: (id) => personLabel(this._refOptions, id),
+      task: (id) => taskLabel(this._refOptions, id),
+      answered: (leaf) => answeredLabel(this._refOptions, leaf),
+      words: language.words,
+    }
+    return actionSummary(action, names, this._summaryText())
   }
 
   /** The language was switched: whatever repeats authored words says them in the new one. */
