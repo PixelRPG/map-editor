@@ -15,8 +15,13 @@ export const HANDS_SILENCE_MS = 300
 const CATCH_UP = 0.1
 /** So far off, the two clocks have to find each other anew: one of the runs stood still. */
 const LEAP_MS = 250
-/** What is told that late is still gone, one step after the other. More than that is left out: the line was gone. */
+/** What is told that late is still gone, one step after the other. What is over that is left out, and the rest is gone. */
 const MOST_LATE_MS = 1000
+/**
+ * A frame counts for 250 ms at most and says a word, so on a line that lives two words are never
+ * further apart by the clock of the guest, however late they come. Where they are, those between them are lost.
+ */
+const HOLE_MS = 300
 /** A press that is older than that is none any more: nobody wants a blow of a moment ago. */
 const OLD_PRESS_MS = 300
 /** So many presses of one button wait at most. */
@@ -48,6 +53,8 @@ export class HandsIn {
   private newestMs = -1
   private heardAt = Number.NEGATIVE_INFINITY
   private played: number | null = null
+  /** The line was gone since the last step: what they did meanwhile is not known. */
+  private wasGone = false
   private readonly action = new WaitingPresses()
   private readonly attack = new WaitingPresses()
 
@@ -65,6 +72,10 @@ export class HandsIn {
     // One that was overtaken has nothing the newer one does not say.
     if (atMs <= this.newestMs) return
     this.findClock(atMs, nowMs)
+    if (this.newestMs >= 0 && atMs - this.newestMs > HOLE_MS) {
+      this.wasGone = true
+      if (this.isLongSilent(nowMs)) this.forgetPresses()
+    }
     this.newestMs = atMs
     this.heardAt = nowMs
     for (const way of ways) if (!this.ways.some((known) => known.atMs === way.atMs)) this.ways.push(way)
@@ -78,13 +89,9 @@ export class HandsIn {
     const wanted = this.clock.at(nowMs)
     if (wanted === null || !(elapsedMs > 0)) return NOTHING
     // One frame of theirs can take that long. What they did in it comes with the next word.
-    if (this.isSilent(nowMs)) {
-      if (nowMs - this.heardAt > MOST_LATE_MS) this.forgetPresses()
-      return NOTHING
-    }
+    if (this.isSilent(nowMs)) return NOTHING
     const until = Math.min(wanted, this.newestMs + PAST_TOLD_MS)
-    const isLeap = this.played === null || until - this.played > MOST_LATE_MS
-    const from = isLeap ? until : this.afterStanding(this.played ?? until, until)
+    const from = this.goesOnFrom(until)
     const to = Math.max(from, Math.min(until, from + elapsedMs * (1 + CATCH_UP)))
     this.played = to
     const { moveX, moveY } = this.gone(from, to)
@@ -103,6 +110,28 @@ export class HandsIn {
     const isOff = wanted !== null && Math.abs(atMs - HANDS_LATE_MS - wanted) > LEAP_MS
     if (isOff) this.clock = new PlayClock(HANDS_LATE_MS)
     this.clock.hear(atMs, nowMs)
+  }
+
+  /**
+   * Where the step begins. Nobody is followed further behind than {@link MOST_LATE_MS}: on a line that
+   * lives only what is over it is left out, and what they pressed in that is done at once. After one
+   * that was gone they go on from where they are.
+   */
+  private goesOnFrom(untilMs: number): number {
+    const { played } = this
+    const sinceMs = untilMs - MOST_LATE_MS
+    const isNew = played === null || (this.wasGone && played < sinceMs)
+    this.wasGone = false
+    if (isNew) return untilMs
+    const from = this.afterStanding(played, untilMs)
+    if (from >= sinceMs) return from
+    this.action.comeTo(sinceMs)
+    this.attack.comeTo(sinceMs)
+    return sinceMs
+  }
+
+  private isLongSilent(nowMs: number): boolean {
+    return nowMs - this.heardAt > MOST_LATE_MS
   }
 
   /** Nobody waits for time in which they only stood: that is where a hero who is late catches up. */
@@ -170,6 +199,11 @@ class WaitingPresses {
     this.wasHeld = isDue && !this.wasHeld && this.done < this.told.count
     if (this.wasHeld) this.done++
     return this.wasHeld
+  }
+
+  /** Nothing before that moment is gone any more, and what waits from then is due in it. */
+  comeTo(atMs: number): void {
+    if (this.done < this.told.count && this.told.atMs < atMs) this.told = { ...this.told, atMs }
   }
 
   forget(): void {
