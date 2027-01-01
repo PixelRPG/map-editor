@@ -65,7 +65,20 @@ page has the measurements.
 ## Ready-made ways
 
 `movedBy(drawing, way)` in `packages/drawing` makes the steps of a picture, and how long each stays, out of the picture
-alone. It answers `null` where nothing in it can move that way, so nobody is offered a stone that flows.
+alone. It answers `null` where nothing in it can move that way. `waysToMove(drawing)` are all ways a picture can move,
+the one that moves most of it first. `glitters` and `bobs` come last, because nearly everything can do them.
+
+**No way is offered that nobody would believe of a picture.** There is no more to go by than colours and shapes:
+
+| Way | Where it is offered | Taken for it before |
+|---|---|---|
+| `sways` | a good part is leaf green, and it is no ground (covers a whole side of its picture) and nothing large with straight edges | door mats, books, glass walls, moss |
+| `flows` | the blue or turquoise of water, neither as light as a pane nor as red as blue cloth, and no light around it | windows, houses, beds, watering cans |
+| `flickers` | a coloured light around something of the same colour, or red up to the tip with yellow in it | bread, coins, carpets, trees with a shadow |
+
+These rules were tried on all pictures of `games/harvest` and the starter sheets. Green cloth still sways, as it may in
+the wind. Where a rule is in doubt it offers less: a pane that flows looks like a mistake of the maker, and a flame that
+is not known can have steps of its own.
 
 | Way | What it moves | What it leaves alone |
 |---|---|---|
@@ -133,7 +146,7 @@ What it costs:
 | The field, the engine, the editor at rest, two people | **landed** |
 | Ready-made ways (sways, flows, flickers, glitters, bobs) in `packages/drawing`, and some of them in `games/harvest` | **landed** |
 | A ready-made way is kept by its name; its steps follow a stroke on the picture, and a copy has its own | **landed** |
-| No way is offered that nobody would believe of a picture | planned |
+| No way is offered that nobody would believe of a picture | **landed** |
 | "Moves" on the drawing page | planned |
 | Steps of one's own on that page; they belong to their picture and are in no list | planned |
 | The same for the assistant | planned |
@@ -151,7 +164,7 @@ What it costs:
   `ready-steps.ts` (those of a ready-made way),
   `baked-chunks.ts`, `next-picture.ts`
 - `packages/engine/src/resource/spriteset-graphics.ts` (`withMovement`), `SpriteSetResource.ts`
-- `packages/drawing/src/moved-by.ts`, `movement.ts` (beats, neighbours), one file for each way, `pixel-map.ts`,
+- `packages/drawing/src/moved-by.ts` (`movedBy`, `waysToMove`), `movement.ts` (beats, neighbours), one file for each way, `pixel-map.ts`,
   `colour-kinds.ts`
 - Specs: `packages/drawing/src/moved-by.spec.ts`, `services/picture-steps.spec.ts`, `services/moving-sprite.spec.ts`, `services/ready-steps.spec.ts`, `resource/sprite-set-picture.spec.ts`,
   `scenes/paused-run.spec.ts` (the clock)

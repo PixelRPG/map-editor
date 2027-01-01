@@ -1,9 +1,11 @@
 import { bobs } from './bobs.ts'
+import { isOutline } from './colour-kinds.ts'
 import type { Drawing } from './drawing.ts'
 import { flickers } from './flickers.ts'
 import { flows } from './flows.ts'
 import { glitters } from './glitters.ts'
-import { type Movement, type MovingStep, type MovingWay, NEIGHBOURS_OF } from './movement.ts'
+import { type Movement, type MovingStep, MOVING_WAYS, type MovingWay, NEIGHBOURS_OF } from './movement.ts'
+import { type Dot, dotsOf, letterAt } from './pixel-map.ts'
 import { sways } from './sways.ts'
 
 const WAYS: Readonly<Record<MovingWay, (drawing: Drawing) => Movement | null>> = {
@@ -22,6 +24,34 @@ export function movedBy(drawing: Drawing, way: MovingWay): Movement | null {
   if (pictures.length === 0) return null
   // The wind takes one step from cell to cell, so there each has to stay as long as the others.
   return { pictures, steps: NEIGHBOURS_OF[way] === 'wind' ? steps : joined(steps) }
+}
+
+/** A way a picture can move, and its steps. */
+export interface WayToMove {
+  readonly way: MovingWay
+  readonly movement: Movement
+}
+
+/** Nearly everything can do these, so they say nothing about what a picture is. */
+const FOR_EVERYTHING: readonly MovingWay[] = ['glitters', 'bobs']
+
+/** All ready-made ways `drawing` can move, the likeliest first: the one that moves most of it. What everything can do comes last. */
+export function waysToMove(drawing: Drawing): WayToMove[] {
+  return MOVING_WAYS.flatMap((way) => {
+    const movement = movedBy(drawing, way)
+    if (!movement) return []
+    const moving = FOR_EVERYTHING.includes(way) ? -1 - FOR_EVERYTHING.indexOf(way) : dotsThatMove(drawing, movement)
+    return [{ way, movement, moving }]
+  })
+    .sort((one, other) => other.moving - one.moving)
+    .map(({ way, movement }) => ({ way, movement }))
+}
+
+/** How many pixels of it are different in some step. Its edge is no part of what it is made of. */
+function dotsThatMove(drawing: Drawing, { pictures }: Movement): number {
+  const isElsewhere = ({ x, y, letter }: Dot) =>
+    pictures.some((step) => step.colours[letterAt(step, x, y)] !== drawing.colours[letter])
+  return dotsOf(drawing).filter((dot) => !isOutline(drawing.colours[dot.letter]) && isElsewhere(dot)).length
 }
 
 /** Each picture once, and none that looks as `drawing` does. */

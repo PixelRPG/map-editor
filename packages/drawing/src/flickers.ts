@@ -1,5 +1,5 @@
 import { colourOfRgba, rgbaOf } from './colour.ts'
-import { isGreen, isHot, isOutline, isSeeThrough } from './colour-kinds.ts'
+import { isEmber, isFlameLight, isGlow, isGreen, isHot, isOutline, isSeeThrough, isSourceOf } from './colour-kinds.ts'
 import { CLEAR, type Drawing, sizeOf } from './drawing.ts'
 import { type Movement, stepsOf } from './movement.ts'
 import { type Dot, dotsOf, letterAt, patchesOf, withPixels } from './pixel-map.ts'
@@ -21,8 +21,8 @@ const GLOW = [1.25, 0.8, 1]
  * breathes. A lamp has no flame one sees, so there it is the light alone. `null` where nothing burns.
  */
 export function flickers(drawing: Drawing): Movement | null {
-  const hasGlow = dotsOf(drawing).some(({ letter }) => isSeeThrough(drawing.colours[letter]))
-  const flames = flamesOf(drawing).filter((flame) => !hasGlow || !isInLamp(drawing, flame))
+  const hasGlow = glows(drawing)
+  const flames = flamesOf(drawing).filter((flame) => (hasGlow ? !isInLamp(drawing, flame) : isFire(flame, drawing)))
   if (flames.length === 0) {
     if (!hasGlow) return null
     return { pictures: [glowing(drawing, 1.25), glowing(drawing, 0.8)], steps: stepsOf([0, 4], [1, 3], [0, 2], [2, 3]) }
@@ -32,6 +32,12 @@ export function flickers(drawing: Drawing): Movement | null {
     return glowing(burning, GLOW[step])
   })
   return { pictures, steps: stepsOf([0, 1], [1, 1], [2, 1], [0, 1], [3, 1], [2, 1], [1, 1], [3, 1]) }
+}
+
+/** Whether light goes out from something in it. A shadow, a cobweb and a pane let something through as well. */
+export function glows(drawing: Drawing): boolean {
+  const colours = [...new Set(dotsOf(drawing).map(({ letter }) => drawing.colours[letter]))]
+  return colours.some((glow) => isGlow(glow) && colours.some((source) => isSourceOf(source, glow)))
 }
 
 /** What is hot, has nothing hot above it, and is small or ends in a tip. A lamp has a flat light, its foot may shine. */
@@ -54,6 +60,15 @@ function flamesOf(drawing: Drawing): Dot[][] {
     const isSpark = patch.length <= 2 && Math.max(...sizes) > SMALL_FLAME
     return !isCovered && !isSpark && (patch.length <= SMALL_FLAME || isPointed)
   })
+}
+
+/** Red or orange, up to its tip, with a light in it. Gold is yellow at its edge, and bread is brown all over. */
+function isFire(patch: readonly Dot[], drawing: Drawing): boolean {
+  const embers = patch.filter(({ letter }) => isEmber(drawing.colours[letter]))
+  const light = patch.filter(({ letter }) => isFlameLight(drawing.colours[letter]))
+  const top = Math.min(...patch.map(({ y }) => y))
+  const isTipRed = patch.every((dot) => dot.y > top || embers.includes(dot))
+  return isTipRed && light.length * 10 >= patch.length && embers.length * 4 >= patch.length
 }
 
 /** With light around it and an edge over it, what burns is behind glass. */

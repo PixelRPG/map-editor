@@ -53,9 +53,10 @@ function lightest(drawing: Drawing): Dot[] {
     .filter(
       ({ x, y, letter }) => x > 0 && y > 0 && x < width - 1 && y < height - 1 && !isSeeThrough(drawing.colours[letter]),
     )
-    .sort((a, b) => lightness(b) - lightness(a) || a.y - b.y || a.x - b.x)
+    .map((dot) => ({ dot, light: lightness(dot) }))
+    .sort((a, b) => b.light - a.light || a.dot.y - b.dot.y || a.dot.x - b.dot.x)
   const [first] = inside
   if (!first) return []
-  const other = inside.find(({ x, y }) => Math.abs(x - first.x) + Math.abs(y - first.y) >= APART)
-  return other && lightness(other) > lightness(first) - 25 ? [first, other] : [first]
+  const other = inside.find(({ dot: { x, y } }) => Math.abs(x - first.dot.x) + Math.abs(y - first.dot.y) >= APART)
+  return other && other.light > first.light - 25 ? [first.dot, other.dot] : [first.dot]
 }
