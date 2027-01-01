@@ -1132,7 +1132,7 @@ msgstr "Ein neuer Schalter"
 msgid "A number"
 msgstr "Eine Zahl"
 
-#. Translators: somebody tried to drag a house on the map.
+#. Translators: somebody tried to drag, copy or delete a house on the map.
 msgid "A part of it is on a layer that is locked or hidden."
 msgstr "Ein Teil davon liegt auf einer gesperrten oder ausgeblendeten Ebene."
 
@@ -2836,6 +2836,9 @@ msgstr "Klang „%s“ gelöscht"
 msgid "Deleted tasks"
 msgstr "Gelöschte Aufgaben"
 
+msgid "Deleted the building"
+msgstr "Gebäude gelöscht"
+
 msgid "Deleted things"
 msgstr "Gelöschte Dinge"
 
@@ -4400,6 +4403,12 @@ msgstr "Gegenstände: %s."
 
 msgid "Its colours are too much like the window behind it."
 msgstr "Seine Farben sind dem Fenster dahinter zu ähnlich."
+
+#. Translators: said after a house was deleted.
+msgid "Its door went with it."
+msgid_plural "Its doors went with it."
+msgstr[0] "Die Tür ist mit weg."
+msgstr[1] "Die Türen sind mit weg."
 
 #, javascript-format
 msgid "Its file is “%s”. What you build with it is kept."
@@ -8479,6 +8488,11 @@ msgstr "Die Kopie heißt „%s“"
 
 msgid "The door comes only once. Tap the picture if it is somewhere else."
 msgstr "Die Tür kommt nur einmal. Tippe auf das Bild, wenn sie woanders ist."
+
+#. Translators: said after a house was deleted; %s is the name of the map its door led to.
+#, javascript-format
+msgid "The door to “%s” went with it."
+msgstr "Die Tür zu „%s“ ist mit weg."
 
 #. Translators: said of a tile of a drawing; %1$s is its column and %2$s its row.
 #, javascript-format

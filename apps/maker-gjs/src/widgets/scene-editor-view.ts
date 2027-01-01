@@ -1055,23 +1055,21 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /**
-   * Duplicate the selected placement onto a neighbouring tile and move
-   * the selection to the copy — the "Copy" entry of the long-press
-   * placement menu (REDESIGN § 9 step 1.4).
-   *
-   * Selecting the copy rather than leaving the original selected is what
-   * makes a repeated Copy lay down a row: the next one duplicates the
-   * one just made.
+   * Put a copy of the selected placement onto a neighbouring tile and select it, so a repeated Copy lays a row.
+   * With a marked house the next tap says where its copy goes: then `true`.
    */
-  copySelectedPlacement(): void {
+  copySelectedPlacement(): boolean {
     const placementId = this._selectedPlacementId()
-    if (placementId) this._duplicatePlacement(placementId)
+    if (!placementId) return this._engine?.excalibur?.askOfHouse('copy') ?? false
+    this._duplicatePlacement(placementId)
+    return false
   }
 
-  /** Remove the selected placement — the menu's "Delete" entry and the key. `false` when nothing went. */
+  /** Remove the selected placement or the marked house — the menu's "Delete" entry and the key. `false` when nothing went. */
   deleteSelectedPlacement(): boolean {
     const placementId = this._selectedPlacementId()
-    return placementId !== null && this.things.remove(placementId)
+    if (placementId === null) return this._engine?.excalibur?.askOfHouse('delete') ?? false
+    return this.things.remove(placementId)
   }
 
   /**
@@ -1305,7 +1303,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   armPlacementMove(): void {
     const placementId = this._selectedPlacementId()
     if (placementId) this._engine?.excalibur?.armPlacementMove(placementId)
-    else this._engine?.excalibur?.armHouseMove()
+    else this._engine?.excalibur?.askOfHouse('move')
   }
 
   setHouseMarked(isMarked: boolean): void {

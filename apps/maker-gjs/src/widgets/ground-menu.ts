@@ -20,7 +20,11 @@ export function openGroundMenu(
   if (!data || !path) return
   const menu = new Gio.Menu()
   const picture = { spriteSetId, spriteId }
-  if (isHouse) menu.append(_('Move'), 'win.move-placement')
+  // The words of a thing, in their order.
+  if (isHouse) {
+    menu.append(_('Copy'), 'win.copy-placement')
+    menu.append(_('Move'), 'win.move-placement')
+  }
   const offer = (words: string, action: string, target: GLib.Variant) => {
     const entry = Gio.MenuItem.new(words, null)
     entry.set_action_and_target_value(action, target)
@@ -37,5 +41,6 @@ export function openGroundMenu(
     const target = new GLib.Variant('(siisi)', [layerId, coords.x, coords.y, spriteSetId, spriteId])
     offer(_('Can be carried'), 'win.carry-tile', target)
   }
+  if (isHouse) menu.append(_('Delete'), 'win.delete-placement')
   if (menu.get_n_items() > 0) view.showGroundMenu(screenPos.x, screenPos.y, menu)
 }

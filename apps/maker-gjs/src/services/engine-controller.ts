@@ -185,6 +185,8 @@ export interface EngineControllerEvents {
   'thing-triggered': { placementId: string }
   'item-missing': EngineEventMap[EngineEvent.ITEM_MISSING]
   'edit-waits': EngineEventMap[EngineEvent.EDIT_WAITS]
+  'house-copied': EngineEventMap[EngineEvent.HOUSE_COPIED]
+  'house-deleted': EngineEventMap[EngineEvent.HOUSE_DELETED]
   'house-marked': EngineEventMap[EngineEvent.HOUSE_MARKED]
   'house-moved': EngineEventMap[EngineEvent.HOUSE_MOVED]
   'house-room-wanted': EngineEventMap[EngineEvent.HOUSE_ROOM_WANTED]
@@ -635,6 +637,8 @@ export class EngineController {
   private _attachHousesHook(): void {
     this._attachOnce('houses', ({ events }) => {
       this._hookSubs.push(
+        events.on(EngineEvent.HOUSE_COPIED, (payload) => this._events.emit('house-copied', payload)),
+        events.on(EngineEvent.HOUSE_DELETED, (payload) => this._events.emit('house-deleted', payload)),
         events.on(EngineEvent.HOUSE_MARKED, (payload) => this._events.emit('house-marked', payload)),
         events.on(EngineEvent.HOUSE_MOVED, (payload) => this._events.emit('house-moved', payload)),
         events.on(EngineEvent.HOUSE_ROOM_WANTED, (payload) => this._events.emit('house-room-wanted', payload)),

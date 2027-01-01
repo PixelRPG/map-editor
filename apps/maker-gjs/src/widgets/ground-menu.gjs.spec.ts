@@ -24,9 +24,11 @@ function offered(isHouse: boolean): string[] | null {
 
 export default async () => {
   await describe('the menu of the ground', async () => {
-    await it('begins with Move on a house', async () => {
-      expect(offered(true)?.[0]).toBe('win.move-placement')
-      expect(offered(false) ?? []).not.toContain('win.move-placement')
+    await it('has the verbs of a thing on a house, and none of them on bare ground', async () => {
+      const verbs = ['win.copy-placement', 'win.move-placement', 'win.delete-placement']
+      const onHouse = offered(true) ?? []
+      expect([...onHouse.slice(0, 2), onHouse.at(-1)]).toStrictEqual(verbs)
+      expect((offered(false) ?? []).filter((action) => verbs.includes(action))).toStrictEqual([])
     })
   })
 }

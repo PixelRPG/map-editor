@@ -33,6 +33,25 @@ export default async () => {
       expect(from[1].cells).toStrictEqual([...box(10, 0, 19, 3), ...box(13, 4, 19, 6), ...box(10, 7, 19, 11)])
     })
 
+    await it('are there twice after a copy, each with a name of its own', async () => {
+      const here = map('village', [zone('bakery', box(4, 4, 7, 6)), zone('wood', box(10, 0, 19, 11))])
+      const { to } = withZonesMoved(here, here, HOUSE, { x: 9, y: 4 }, 'copy')
+      expect(to.map(({ id, name }) => `${id}: ${name}`)).toStrictEqual([
+        'bakery: bakery',
+        'wood: wood',
+        'bakery-2: bakery 2',
+      ])
+      expect([to[0].cells, to[2].cells]).toStrictEqual([box(4, 4, 7, 6), box(9, 4, 12, 6)])
+      const again = withZonesMoved(
+        { ...here, zones: [...to] },
+        { ...here, zones: [...to] },
+        HOUSE,
+        { x: 9, y: 8 },
+        'copy',
+      )
+      expect(again.along[0].name).toBe('bakery 3')
+    })
+
     await it('are cut at the edge of the map, and get a name of their own on another one', async () => {
       const village = map('village', [zone('bakery', box(3, 3, 8, 7))])
       const wood = map('wood', [zone('bakery', box(15, 9, 16, 9))])

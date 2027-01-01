@@ -120,6 +120,7 @@ import {
   type ArrivalPickRequest,
   EngineEvent,
   type EngineEventMap,
+  type HouseVerb,
   type MapCursorAsk,
   EngineStatus,
   type ProjectLoadOptions,
@@ -604,9 +605,14 @@ export class Engine {
     this.session.pendingPlacementMove = placementId
   }
 
-  /** The next tap says where the marked house goes. */
-  armHouseMove(): void {
-    this.mapEvents?.emit(EngineEvent.HOUSE_MOVE_ARMED, {})
+  /** Do something with the marked house, see {@link HouseVerb}; `false` where nothing comes of it. */
+  askOfHouse(verb: HouseVerb): boolean {
+    let isDone = false
+    const done = () => {
+      isDone = true
+    }
+    this.mapEvents?.emit(EngineEvent.HOUSE_ASKED, { verb, done })
+    return isDone
   }
 
   /**

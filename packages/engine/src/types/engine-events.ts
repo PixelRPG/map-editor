@@ -9,7 +9,7 @@ import type { SaveHeader, SaveReplace, SaveSlotId } from '../services/save-store
 import type { Command, CommandDirection } from '../commands/types.ts'
 import type { NamedBuilding } from '../resource/sheet-building.ts'
 import type { TileStamp } from '../resource/tile-stamp.ts'
-import type { HouseWay } from '../services/move-house.ts'
+import type { HouseOnMap, HouseWay } from '../services/move-house.ts'
 import type { Facing, LayerData, LayerPlane, MapMood, MapMusic, ObjectPlacement, SlotId } from './data/index.ts'
 import type { ResolvedUiSkin } from '../services/ui-skin.ts'
 import type { EngineStatus } from './engine-status.ts'
@@ -41,6 +41,12 @@ export interface ArrivalPickRequest {
 /**
  * Engine event names emitted via the engine's EventEmitter.
  */
+/**
+ * What somebody can want of a marked house: the next tap says where it or a copy of it goes, or it goes from the map. `leave`
+ * gives up what a tap is waited for, or takes the mark off.
+ */
+export type HouseVerb = 'move' | 'copy' | 'delete' | 'leave'
+
 export enum EngineEvent {
   STATUS_CHANGED = 'status-changed',
   PROJECT_LOADED = 'project-loaded',
@@ -60,10 +66,12 @@ export enum EngineEvent {
   HERO_FOLLOWED = 'hero-followed',
   MAP_EDGE_DRAGGED = 'map-edge-dragged',
   HOUSE_MARKED = 'house-marked',
-  HOUSE_MOVE_ARMED = 'house-move-armed',
+  HOUSE_ASKED = 'house-asked',
   HOUSE_ROOM_WANTED = 'house-room-wanted',
   NEEDED_THINGS_WANTED = 'needed-things-wanted',
   HOUSE_MOVED = 'house-moved',
+  HOUSE_COPIED = 'house-copied',
+  HOUSE_DELETED = 'house-deleted',
   HOUSE_STAYS = 'house-stays',
   SHEET_BUILDINGS_WANTED = 'sheet-buildings-wanted',
   PLACEMENT_SELECTED = 'placement-selected',
@@ -287,8 +295,8 @@ export interface EngineEventMap {
   [EngineEvent.STEP_BACK_WANTED]: { command: Command; done: () => void }
   /** A house or a tree of several tiles was marked with the select tool, or none is any more. */
   [EngineEvent.HOUSE_MARKED]: { isMarked: boolean }
-  /** The next tap says where the marked house goes; see `Engine.armHouseMove`. */
-  [EngineEvent.HOUSE_MOVE_ARMED]: Record<string, never>
+  /** Somebody wants something of the marked house; see `Engine.askOfHouse`. `done` is called before it returns where something comes of it. */
+  [EngineEvent.HOUSE_ASKED]: { verb: HouseVerb; done: () => void }
   /**
    * A house is held over another place. `gone` are the pictures that would make room for it, one tile of each, and `doors` what leads
    * somewhere and would go with them. A host that knows their names calls `use` before it returns, with the same said longer and
@@ -309,7 +317,11 @@ export interface EngineEventMap {
    * maps, is where it was: that is the host's, and goes with the step.
    */
   [EngineEvent.HOUSE_MOVED]: { step: Command; way: HouseWay }
-  /** A house cannot be moved: a part of it is on a layer that is locked or hidden. */
+  /** A copy of a house was laid on this map. `things` came with it: their ids are new, and a door leads where the first one does. */
+  [EngineEvent.HOUSE_COPIED]: { things: readonly ObjectPlacement[] }
+  /** A house was deleted from this map, in the newest step. `doors` are those of the things that went with it that lead somewhere. */
+  [EngineEvent.HOUSE_DELETED]: { house: HouseOnMap; doors: readonly ObjectPlacement[] }
+  /** A house stays as it is: a part of it is on a layer that is locked or hidden. */
   [EngineEvent.HOUSE_STAYS]: Record<string, never>
   /** Which buildings are in a sheet, where the host knows of more than the sheet says itself. It calls `use` before it returns. */
   [EngineEvent.SHEET_BUILDINGS_WANTED]: { spriteSetId: string; use: (buildings: readonly NamedBuilding[]) => void }
