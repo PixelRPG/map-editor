@@ -1503,6 +1503,11 @@ msgstr ""
 msgid "Ask: %1$s"
 msgstr ""
 
+#. Of several that are alike the first one here gives the name: the end of a day says more than a time of it.
+#. Translators: how a picture of the game looked before anybody drew on it.
+msgid "At first"
+msgstr ""
+
 msgid "At hero height"
 msgstr ""
 
@@ -4147,6 +4152,9 @@ msgstr ""
 msgid "It goes to the autosave, never over a save the player made."
 msgstr ""
 
+msgid "It has always looked like this."
+msgstr ""
+
 msgid "It has no picture yet"
 msgstr ""
 
@@ -4339,6 +4347,10 @@ msgid "Jump"
 msgstr ""
 
 msgid "Just a 3×3 square."
+msgstr ""
+
+#. Translators: how a picture looked until an older one was taken in its place a moment ago.
+msgid "Just now"
 msgstr ""
 
 msgid "Just something to keep"
@@ -9081,6 +9093,9 @@ msgid "To the start page"
 msgstr ""
 
 msgid "Toadstool"
+msgstr ""
+
+msgid "Today"
 msgstr ""
 
 msgid "Together"

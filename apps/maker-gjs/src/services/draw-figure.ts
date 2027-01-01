@@ -14,6 +14,7 @@ import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { CutLine } from './cut-line.ts'
 import { following, inGame } from './draw-on-picture.ts'
 import { drawingAround } from './drawing-around.ts'
+import { earlierPictures } from './earlier-pictures.ts'
 import { canDrawFigure, type FigureFrame, figureWays } from './figure-ways.ts'
 import { giveOwnSheet, whoLooksLike } from './own-figure.ts'
 import type { FigurePlace } from './picture-edits.ts'
@@ -93,6 +94,10 @@ export async function drawLook(
       size: first.start,
       copyOf,
     }),
+    earlier: earlierPictures(
+      store,
+      ways.flatMap((way) => way.pictures.map(({ spriteId, along }): FigurePlace => ({ spriteSetId, spriteId, along }))),
+    ),
     follow: following(store, spriteSetId),
     onDone: async () => true,
   })

@@ -36,8 +36,8 @@ function find<T extends Gtk.Widget>(root: Gtk.Widget, isMeant: (widget: Gtk.Widg
 }
 
 /** The game open in the app, an assistant beside it with a line of its own to the same folder, and the way to the page. */
-export async function openBoth(size?: { width: number; height: number }) {
-  const game = await openGame(size, undefined, false)
+export async function openBoth(size?: { width: number; height: number }, within?: string) {
+  const game = await openGame(size, undefined, false, within)
   const { window, parts } = game
   const store = parts._projectStore
   const path = store.resource?.path ?? ''

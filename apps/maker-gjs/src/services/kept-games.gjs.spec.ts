@@ -5,7 +5,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
 
-import { KeptGames } from './kept-games.ts'
+import { DRAWN_ON, KeptGames } from './kept-games.ts'
 import { readGameId } from './own-game-files.ts'
 import { removeTree, scaffoldProjectFrom } from './project-scaffold.ts'
 
@@ -119,6 +119,17 @@ export default async () => {
         GLib.unlink(`${cutOff}/game.json`)
         kept.tidy()
         expect(kept.all()).toStrictEqual([full])
+      })
+
+      await it('has the note of what was drawn on as long as the game is there', async () => {
+        const { kept, make, remove } = world()
+        const dir = kept.claim(make('Berta')) ?? ''
+        GLib.file_set_contents(`${dir}/${DRAWN_ON}`, '{}')
+        kept.tidy()
+        expect(kept.all()).toStrictEqual([dir])
+        remove('Berta')
+        kept.tidy()
+        expect(kept.all()).toStrictEqual([])
       })
     })
   })

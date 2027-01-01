@@ -211,6 +211,7 @@ import { ProposalLine } from '../services/proposal-line.ts'
 import { drawOnGround } from '../services/draw-on-ground.ts'
 import { drawToPaint } from '../services/draw-to-paint.ts'
 import type { PicturePlace, PiecePlace } from '../services/picture-edits.ts'
+import { PictureKeeper } from '../services/picture-keeper.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import { pictureSizes } from '../services/picture-sizes.ts'
 import { doForFigure, type FigureDeed, type FigureOutcome } from '../services/figure-door.ts'
@@ -448,6 +449,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   /** Everything that is written into the open game goes through here. */
   private readonly _gameFiles = keepingDays(DEFAULT_PROJECT_STORE_IO, this._earlierDays)
   private readonly _projectStore = new ProjectStore(this._gameFiles, new DeletedParts(deletedPartsDisk()))
+  protected readonly _pictureKeeper = new PictureKeeper(this._projectStore, this._earlierDays)
   private readonly _sounds: SoundMaker<Gtk.Widget> = new SoundMaker<Gtk.Widget>({
     // Only somebody who wants a sound needs GStreamer's encoders.
     tools: () => import('../services/sound-files.gst.ts'),

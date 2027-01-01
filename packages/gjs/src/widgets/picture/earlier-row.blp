@@ -1,0 +1,67 @@
+using Gtk 4.0;
+using Adw 1;
+
+// How the picture on the page used to be, one small picture beside the other.
+template $PixelRpgEarlierRow : Adw.Bin {
+  visible: false;
+  hexpand: false;
+
+  child: Gtk.Box {
+    orientation: vertical;
+    spacing: 4;
+    styles ["earlier-row"]
+
+    Gtk.Grid top {
+      column-spacing: 6;
+      row-spacing: 4;
+
+      Gtk.Label {
+        label: _("How it used to be");
+        wrap: true;
+        xalign: 0;
+        hexpand: true;
+        styles ["caption-heading"]
+      }
+
+      Gtk.Button take_button {
+        label: C_("proposal", "Take");
+        valign: center;
+        styles ["suggested-action"]
+
+        layout {
+          column: 1;
+        }
+      }
+
+      Gtk.Button close_button {
+        icon-name: "window-close-symbolic";
+        tooltip-text: _("Close");
+        valign: center;
+        styles ["flat", "circular", "earlier-close"]
+
+        accessibility {
+          label: _("Close");
+        }
+
+        layout {
+          column: 2;
+        }
+      }
+    }
+
+    Gtk.ScrolledWindow scroll {
+      vscrollbar-policy: never;
+
+      child: Gtk.Box cards {
+        spacing: 4;
+      };
+    }
+
+    Gtk.Label nothing {
+      label: _("It has always looked like this.");
+      wrap: true;
+      xalign: 0;
+      visible: false;
+    }
+  };
+}

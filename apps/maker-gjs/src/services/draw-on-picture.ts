@@ -15,6 +15,7 @@ import { uiLocale } from '@pixelrpg/gjs/ui-locale'
 import { copyPicture } from './copy-picture.ts'
 import { drawingAround } from './drawing-around.ts'
 import { LARGEST_DRAWING } from './drawing-sizes.ts'
+import { earlierPictures } from './earlier-pictures.ts'
 import type { PicturePlace, PiecePlace } from './picture-edits.ts'
 import { nameOfPicture } from './picture-name.ts'
 import { useWords, whyAsked } from './picture-use-words.ts'
@@ -130,6 +131,7 @@ export async function drawOn(
     ramps,
     around: { ...around, cells, isPiece: 'columns' in place },
     proposal: proposedForPicture(resource.path, { place, copyOf: picture }, start),
+    earlier: earlierPictures(store, [place]),
     follow: following(store, place.spriteSetId),
     async onDone() {
       onClosed()

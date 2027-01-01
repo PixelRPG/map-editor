@@ -24,15 +24,19 @@ export declare const GTypeName: "PixelRpgPicturePage";
  */
 export declare const InternalChildren: [
   "layouts",
+  "dock",
   "proposal_column",
   "all_colours",
   "low_title",
   "low_note",
   "picture_row",
+  "proposal_place",
   "proposal_card",
+  "earlier_row",
   "canvas",
   "hint",
   "part_buttons",
+  "earlier_button",
   "near_colours",
   "all_colours_button",
   "in_game",
@@ -62,15 +66,19 @@ export declare const InternalChildren: [
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
   _layouts: Adw.MultiLayoutView;
+  _dock: Gtk.Box;
   _proposal_column: Adw.Clamp;
   _all_colours: GObject.Object;
   _low_title: Gtk.Label;
   _low_note: Gtk.Label;
   _picture_row: GObject.Object;
+  _proposal_place: Adw.Bin;
   _proposal_card: GObject.Object;
+  _earlier_row: GObject.Object;
   _canvas: GObject.Object;
   _hint: Gtk.Label;
   _part_buttons: GObject.Object;
+  _earlier_button: Gtk.ToggleButton;
   _near_colours: GObject.Object;
   _all_colours_button: Gtk.Button;
   _in_game: GObject.Object;

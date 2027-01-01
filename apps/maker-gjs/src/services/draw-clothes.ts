@@ -28,6 +28,7 @@ import {
 import { following, inGame } from './draw-on-picture.ts'
 import { drawPicture } from './draw-picture.ts'
 import { drawingAround } from './drawing-around.ts'
+import { earlierPictures } from './earlier-pictures.ts'
 import { FigureSide } from './figure-ways.ts'
 import { seenOn, useWords } from './picture-use-words.ts'
 import type { ProjectStore } from './project-store.ts'
@@ -192,6 +193,7 @@ async function drawOnClothes(
     size: start,
     name: title,
     proposal,
+    earlier: earlierPictures(store, sides),
     note: note ?? undefined,
     papers: now().map((picture, at) => ({
       name: sideNames()[at],

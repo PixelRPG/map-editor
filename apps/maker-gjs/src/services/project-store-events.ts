@@ -98,6 +98,8 @@ export interface ProjectStoreEvents {
    * with every stroke, and nobody has to put anything down for it.
    */
   'picture-changed': { spriteSetId: string }
+  /** Somebody drew on these pictures, and the file of the sheet is still as it was. */
+  'picture-changing': { spriteSetId: string; spriteIds: readonly number[] }
   /**
    * A sprite-set descriptor's tile properties changed — a local Solid /
    * Surface edit or an inbound peer descriptor update — so the host can

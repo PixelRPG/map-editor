@@ -1,8 +1,8 @@
 # The drawing page
 
-> Status: active (2026-12-31), several steps are landed. Implementation:
+> Status: active (2027-01-01), several steps are landed. Implementation:
 > `packages/gjs/src/widgets/picture/` (page, canvas),
-> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,proposals,own-drawings,own-pieces,whole-picture,draw-to-paint,unfinished-drawing,draw-clothes,draw-figure,draw-new-figure,figure-draft,figure-ways}.ts`
+> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,proposals,own-drawings,own-pieces,whole-picture,earlier-pictures,picture-keeper,draw-to-paint,unfinished-drawing,draw-clothes,draw-figure,draw-new-figure,figure-draft,figure-ways}.ts`
 > (the way into the game),
 > on top of `packages/drawing` (pictures, changes, places of a shape, tools, shapes, a part in the hand, strokes, colours, a picture of several tiles).
 
@@ -144,8 +144,7 @@ There is no pencil for pictures of more than 64 px. A figure has one on its own 
 sheet. So drawing changes this game alone, not the pack in the app and no other game. The line in the credits stays
 as it is, for the sheet is still the work of whoever drew it, also with some pixels of somebody else. Our packs are
 CC0 and ask for nothing; whoever wants to be named, too, writes a line of their own in Game › About. Undo leads back
-to the untouched pictures as long as the game is open. After that only deleting the sheet and adding the pack again
-does, and a sheet that something is drawn with cannot be deleted: that is what "earlier versions" below is for.
+to the untouched pictures as long as the game is open, and after that [how it used to be](#how-it-used-to-be) does.
 
 `ProjectStore.pictures` (`picture-edits.ts`) is the one way in, for the page, for a friend's strokes and for a proposal of the
 assistant that somebody takes: `read(place)`, `change(place, change)`, `undo(place)`, `redo(place)`, with
@@ -272,6 +271,38 @@ and "Show me" opens the page with the picture, without the question where it is 
 A row opens the page above the list, and "Done" leads back to it, so one goes through them one after the other. It is in
 the main menu of every page and in that of the map, "Proposals of the assistant", and only as long as something waits (`win.show-proposals`).
 
+## How it used to be
+
+A clock beside Undo and Redo leads to the earlier versions of what is on the page. They are a row of small pictures,
+the newest first: "Today, 14:05", "Yesterday", "Monday", "At first". One tap lays a version on the paper, and nothing
+has changed yet; the first touch of the paper puts one's own picture back. "Take" is one step with one Undo, goes to the
+friends like any stroke, and the version one left stands first in the row as "Just now". With a part marked only
+that part comes back. A figure and clothes come back whole, and a figure brings the steps along that are on no paper;
+where the side one sees was no different, the page goes to one that was. By keys: arrows lay one down, Enter takes it,
+Escape closes the row.
+
+On a phone the row lies in the place of the tools and the colours, and whoever draws on has them again. On a wide page it
+is the column a proposal has, in a low one the column beside the paper. A proposal waits until the row is closed.
+
+Three places have them (`services/earlier-pictures.ts`), and of several that look the same one is there:
+
+- **Our starter packs**, as long as the app has the pack (`shippedSheetOf`). Nothing is stored for it.
+- **The days** somebody built, which are kept with all files anyway (`EarlierDays`).
+- **The sheet before the first stroke** since the game was opened (`PictureKeeper`, `EarlierDays.keepSheet`): for who
+  comes back on the same day. The whole sheet and no picture alone, because its content is in the same store as
+  the days, where each is there once.
+
+Kept is 30 days, together with the days within 300 MB, the oldest first. It lies on the device beside the game, is not
+shared with it, and there is none for a game outside the folder of the app. A version counts only when the sheet had
+the same id, the same size of a tile and every picture of the page.
+
+**The page does not open slower for it.** Which pictures were ever drawn on is in one small file (`drawn-on.json`,
+`DrawnPictures`), and that alone says whether the clock is there: about 0.3 ms. The sheets are read when somebody
+presses it. So the clock can be there with nothing different to show, after an Undo for instance; then the row says that it
+has always looked like this. What was drawn before there was such a file is not in it until the next stroke.
+
+Left out: a name for a version, a version for each stroke (that is Undo), deleted pictures.
+
 ## At every size
 
 The picture gets all the room the size gives it; the rest goes where that leaves some
@@ -387,7 +418,7 @@ small that each of its pixels is a decision.
 | Asking the assistant for something different, with a mark and a few words | **landed** |
 | The same for a figure with its sides and steps; a line that says there is a proposal | **landed** |
 | A list of all proposals that wait; "only here" brings one along to the copy | **landed** |
-| Earlier versions | planned |
+| Earlier versions, and the beginning of a picture of our packs | **landed** |
 
 ## Related
 

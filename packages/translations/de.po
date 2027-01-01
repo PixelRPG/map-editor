@@ -1502,6 +1502,11 @@ msgstr "Frage stellen"
 msgid "Ask: %1$s"
 msgstr "Fragen: %1$s"
 
+#. Of several that are alike the first one here gives the name: the end of a day says more than a time of it.
+#. Translators: how a picture of the game looked before anybody drew on it.
+msgid "At first"
+msgstr "Am Anfang"
+
 msgid "At hero height"
 msgstr "Auf Höhe der Spielfigur"
 
@@ -4147,6 +4152,9 @@ msgstr "Gleich geht es wieder los."
 msgid "It goes to the autosave, never over a save the player made."
 msgstr "Das geht in den automatischen Spielstand, nie über einen selbst gespeicherten."
 
+msgid "It has always looked like this."
+msgstr "Es sah schon immer so aus."
+
 msgid "It has no picture yet"
 msgstr "Es hat noch kein Bild"
 
@@ -4340,6 +4348,10 @@ msgstr "Sprung"
 
 msgid "Just a 3×3 square."
 msgstr "Nur ein 3×3-Quadrat."
+
+#. Translators: how a picture looked until an older one was taken in its place a moment ago.
+msgid "Just now"
+msgstr "Gerade eben"
 
 msgid "Just something to keep"
 msgstr "Nur zum Aufbewahren"
@@ -9083,6 +9095,9 @@ msgstr "Zur Startseite"
 
 msgid "Toadstool"
 msgstr "Fliegenpilz"
+
+msgid "Today"
+msgstr "Heute"
 
 msgid "Together"
 msgstr "Gemeinsam"

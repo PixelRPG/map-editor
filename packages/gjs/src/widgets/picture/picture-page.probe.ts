@@ -21,6 +21,7 @@ import { pixelsOf, textureOf } from '../cast/drawing-picture.ts'
 import type { GameAround } from './in-game-view.ts'
 import { type PaperStart, PicturePage } from './picture-page.ts'
 import type { PicturePart } from './picture-part.ts'
+import type { EarlierSource, EarlierVersion } from './earlier-beside.ts'
 import type { PageProposal, ProposalAnswered, ProposalSource } from './proposal-beside.ts'
 
 const RAMPS = rampsOf(new Map())
@@ -58,6 +59,9 @@ interface PageInternals {
   _walk_button: Gtk.Button
   _in_game: ViewInternals
   _proposal_card: Gtk.Widget & { _picture_button: Gtk.ToggleButton; _take_button: Gtk.Button; _scope: Gtk.Label }
+  _earlier_button: Gtk.ToggleButton
+  _earlier_row: Gtk.Widget & { _cards: Gtk.Box; _take_button: Gtk.Button; _onKey(name: string): boolean }
+  _dock: Gtk.Widget
   _picture_row: Gtk.Widget & Record<'_sides' | '_steps', Gtk.Widget & { _group: Adw.ToggleGroup }>
 }
 
@@ -117,6 +121,26 @@ export function proposalOf(
   }
 }
 
+/** One picture for each name as it used to be; `take` answers how the pictures were before it. */
+export function earlierOf(versions: readonly EarlierVersion[], take: EarlierSource['take'] = () => null) {
+  let isThere = true
+  let reads = 0
+  return {
+    source: { isThere: () => isThere, read: () => (reads++, versions), take } satisfies EarlierSource,
+    hide: () => (isThere = false),
+    come: () => (isThere = true),
+    reads: () => reads,
+  }
+}
+
+const cardsOf = (box: Gtk.Box): Gtk.ToggleButton[] => {
+  const cards: Gtk.ToggleButton[] = []
+  for (let child = box.get_first_child(); child; child = child.get_next_sibling()) cards.push(child as Gtk.ToggleButton)
+  return cards
+}
+/** The name of a card, which is the label below its picture. */
+const nameOf = (card: Gtk.ToggleButton) => (card.get_child()?.get_last_child() as Gtk.Label).get_label()
+
 /** A figure to dress, from three sides. */
 export const SIDES: readonly PaperStart[] = ['Front', 'Side', 'Back'].map((name, at) => ({
   name,
@@ -155,6 +179,7 @@ export function openPage(
   hero: GameAround['hero'] = null,
   isMoving = true,
   proposal?: ProposalSource,
+  earlier?: EarlierSource,
 ) {
   Adw.init()
   const settings = Gtk.Settings.get_default()
@@ -166,6 +191,7 @@ export function openPage(
     ramps: RAMPS,
     around: { tile: { width: 16, height: 16 }, ground: null, hero },
     proposal,
+    earlier,
   })
   const window = new Adw.Window({ content: page, defaultWidth: width, defaultHeight: height })
   window.present()
@@ -257,6 +283,26 @@ export function openPage(
     /** What else the proposal says it changes. */
     scope: () => (inside._proposal_card._scope.get_mapped() ? inside._proposal_card._scope.get_label() : null),
     compare: (isShown: boolean) => inside._proposal_card._picture_button.set_active(isShown),
+    /** The button that leads to the earlier versions, if it is there. */
+    clock: () => (inside._earlier_button.get_mapped() ? inside._earlier_button : null),
+    /** What stands below each of the earlier versions, `null` while they are not there. */
+    earlier: () =>
+      inside._earlier_row.get_visible()
+        ? cardsOf(inside._earlier_row._cards).map((card) => (card.get_active() ? `[${nameOf(card)}]` : nameOf(card)))
+        : null,
+    lay: (at: number) => cardsOf(inside._earlier_row._cards)[at].emit('clicked'),
+    /** The button that takes one of them: what it says, and whether it can be pressed. */
+    takeEarlier: () => {
+      const { _take_button: button } = inside._earlier_row
+      return [button.get_label(), button.get_sensitive()]
+    },
+    pressTakeEarlier: () => inside._earlier_row._take_button.emit('clicked'),
+    /** A key in the row of them, and whether the focus is in there after it. */
+    keyInRow: (name: string) => {
+      inside._earlier_row._onKey(name)
+      return window.get_focus()?.is_ancestor(inside._earlier_row._cards) ?? false
+    },
+    hasTools: () => inside._dock.get_mapped(),
     /** The colour of this pixel on the paper, whosever picture lies there. */
     onPaper: (row: number, column: number) => colourAt(canvas._picture, column, row),
     /** The one line that is asked for, with an answer. */
@@ -467,6 +513,7 @@ export async function lieIn(
   letters = 1,
   papers: readonly PaperStart[] = [{}],
   proposal?: ProposalSource,
+  earlier?: EarlierSource,
 ) {
   return lookIn(
     (page) => {
@@ -483,13 +530,14 @@ export async function lieIn(
     letters,
     papers,
     proposal,
+    earlier,
   )
 }
 
 /** What `see` sees of a page that stands still in a window of this size. */
 async function lookIn<T>(
   see: (page: PicturePage) => T,
-  ...[width, height, letters = 1, papers = [{}], proposal]: Lying
+  ...[width, height, letters = 1, papers = [{}], proposal, earlier]: Lying
 ): Promise<T> {
   Adw.init()
   const settings = Gtk.Settings.get_default()
@@ -502,10 +550,12 @@ async function lookIn<T>(
     ramps: RAMPS,
     around: { tile: { width: 16, height: 16 }, ground: null, hero: null },
     proposal,
+    earlier,
   })
   const window = new Adw.Window({ content: page, defaultWidth: width, defaultHeight: height })
   window.present()
   await until(() => page.get_width() === width && page.get_height() === height && page.canvas.zoom > 1)
+  if (earlier) (page as unknown as PageInternals)._earlier_button.set_active(true)
   await nextFrames(page)
   const seen = see(page)
   window.destroy()

@@ -1,4 +1,5 @@
 export { type CellsAround, type GameAround, InGameView } from './in-game-view.ts'
+export type { EarlierSource, EarlierVersion } from './earlier-beside.ts'
 export type { PicturePart } from './picture-part.ts'
 export { type PictureDialogOptions, presentPictureDialog } from './picture-dialog.ts'
 export type { PageProposal, ProposalAnswered, ProposalSource } from './proposal-beside.ts'
