@@ -9,21 +9,26 @@ Nobody has to name an animation in a cell.
 ## On the sheet
 
 ```jsonc
-{ "id": 180, "col": 12, "row": 7, "name": "Sunflower",
-  "moves": {
-    "frames": [{ "spriteId": 180, "duration": 500 }, { "spriteId": 402, "duration": 250 }],
-    "neighbours": "wind" } }
+// A ready-made way, by its name:
+{ "id": 180, "col": 12, "row": 7, "name": "Sunflower", "moves": { "way": "sways", "speed": "slow" } }
+// Steps somebody drew, which are pictures of the same sheet:
+{ "id": 301, "col": 13, "row": 9, "name": "Shiny nail",
+  "moves": { "frames": [{ "spriteId": 301, "duration": 3600 }, { "spriteId": 305, "duration": 200 }] } }
 ```
 
-- **The steps are pictures of the same sheet**, so they can be drawn on, and whoever gets the game gets them as well.
+- **A ready-made way is kept as what was chosen**, and its steps are on no sheet, see
+  [below](#why-the-steps-of-a-ready-made-way-are-on-no-sheet). `speed` is `slow`, `usual` (also when absent) or
+  `fast`. A picture of several tiles says it on its first one, for all of them.
+- **Steps somebody drew are pictures of the same sheet**, so they can be drawn on, and whoever gets the game gets them
+  as well. `neighbours` belongs to them; a ready-made way knows its own.
 - **The picture itself is the one that stands still**: for somebody who wants no motion, from afar, and in an app that
   does not know the field. It is one of the steps only where `frames` names it.
 - **`neighbours`** says how the same picture in the next cell goes along: `apart` (each begins elsewhere, as flames do;
   this is what an absent field means), `wind` (one after the other, so that it goes over a meadow), `together` (water
   that flows from one cell into the next).
-- **A picture of several tiles** has steps for each of its tiles, and all of them begin as one, by the corner of the
-  block (`SpriteSetData.pieces`).
-- **What cannot be read stands still**, and so does a picture with more than 64 steps. A step that is not on the sheet is left out, and a picture without any stays
+- **A picture of several tiles** begins as one, by the corner of the block (`SpriteSetData.pieces`). Drawn steps are
+  said for each of its tiles.
+- **What cannot be read stands still**, also a way that a newer app made up, and a picture with more than 64 steps. A step that is not on the sheet is left out, and a picture without any stays
   as it is, with a warning on the console. The sheet stays usable and the field stays in the file.
 
 A cell or a thing may still name an animation of its sheet (`animationId`, `SpriteSetData.animations`). That one wins
@@ -36,6 +41,11 @@ and a live cell each.
 know nothing of it, and whoever looks into it (walls, colours, previews) sees the picture that stands still. All cells
 share the one object: **where it is drawn says which step it is at**. A thing is drawn in a place of its own, so it is
 told its cell once (`applyPlacementGraphic`), and keeps its beginning when it is carried away.
+
+The steps of a ready-made way are worked out when a picture is first baked or drawn (`ReadySteps`), into a small canvas
+of their own for each picture, and kept as long as the picture has the same pixels. So a stroke on one picture costs
+one picture, and a pond nobody looks at costs nothing. A tile in which nothing moves, like the foot of a stem, is baked
+with the ground.
 
 The time comes from one clock per screen (`pictureClockOf`), which `MapScene.draw` turns. It stands in a pause, and
 says that nothing moves for somebody who wants no motion. Each device has its own: two friends need not see the same
@@ -82,10 +92,39 @@ falls from the bucket, and a ring goes over the water.
 
 - `moves` is a part of the sheet and goes the way of every edit of one (`__project/spriteset.update`). An open map takes
   it at once (`SpriteSetResource.takeMovement`).
+- **How a picture moves is one value.** Of two who choose in the same moment the later one wins as a whole, and nobody
+  gets half of each (`ONE_VALUE` in `utils/json-edit.ts`).
 - An app from before it shows the picture standing still and keeps the field when it writes the sheet. It cannot build
-  or play together with one that knows it (`PROJECT_SNAPSHOT_VERSION` 17, `LINE_VERSION` 8).
+  or play together with one that knows it (`PROJECT_SNAPSHOT_VERSION` 17, for ways by their name 19; `LINE_VERSION` 8 and 10).
 - Taking pictures off a sheet leaves those another picture needs as a step (`withoutUnusedPictures`).
-- A copy of a picture that moves stands still: its steps would go on showing the one it is a copy of.
+- A copy of a picture moves in the same ready-made way. With drawn steps it stands still: they would go on showing the
+  one it is a copy of.
+
+## Why the steps of a ready-made way are on no sheet
+
+The first version put them on the sheet, 380 tiles in `games/harvest`. Each of them would have had to be marked as
+nobody's picture, hidden in the palette, every picker, the Library, the search and the assistant's lists, and drawn
+anew after each stroke, each Undo and each stroke of a friend. Two people who choose at once would both have added
+rows to one picture file. Kept by name there is nothing to hide, nothing to follow and nothing to collide, and the
+sheets are as small as before (the forest: 14 kB for 21).
+
+What it costs:
+
+- **Time**, in ms, for all that moves on a sheet, worked out in one go for the first time. A map only does it for what
+  is in sight.
+
+  | | GJS | Firefox | WebKitGTK | Firefox with a fifth of one core |
+  |---|---|---|---|---|
+  | forest (57 pictures, 169 steps) | 40 | 31 | 50 | 114 |
+  | garden (52 pictures, 105 steps) | 46 | 24 | 39 | 609 |
+
+  The last column stands for a slow phone. The garden comes first there, so it also pays for starting up; the second
+  time it takes 115. No real phone was measured. The pixels are there already, since the ground is baked from them.
+- **The engine needs `packages/drawing`**, in an exported game too: 22 kB of 1.8 MB, 8 kB packed. That package knows
+  neither the engine nor GTK, so nothing goes in a circle.
+- **A way that gets better changes old games.** That is meant: a way says how something moves and not which pixels.
+  Whoever wants these very steps draws them. Two friends may see another step, as they may anyway, for each screen has
+  its own clock.
 
 ## What comes next
 
@@ -93,26 +132,27 @@ falls from the bucket, and a ring goes over the water.
 |---|---|
 | The field, the engine, the editor at rest, two people | **landed** |
 | Ready-made ways (sways, flows, flickers, glitters, bobs) in `packages/drawing`, and some of them in `games/harvest` | **landed** |
-| "Moves" on the drawing page; steps of one's own; the steps follow a stroke on the picture, and a copy gets its own | planned |
+| A ready-made way is kept by its name; its steps follow a stroke on the picture, and a copy has its own | **landed** |
+| No way is offered that nobody would believe of a picture | planned |
+| "Moves" on the drawing page | planned |
+| Steps of one's own on that page; they belong to their picture and are in no list | planned |
 | The same for the assistant | planned |
 
 ## Open questions
 
-- Two people who change how a picture moves in the same moment: both lists of steps are joined, as lists without ids
-  are, and nobody chose what comes out (of two who let it move for the first time, the later one wins). To be settled
-  with "Moves", which is the first place to choose one.
-- The steps lie among the other pictures of a sheet, in the last rows of the palette, where nobody needs them. To be
-  settled with "Moves", which shows them beside the picture they belong to.
+- The drawn steps (the well and the nail of `games/harvest`) lie among the other pictures of a sheet, in the last rows
+  of the palette, where nobody needs them. To be settled with steps of one's own.
 - The pictures in the Library and in the palette stand still (`GdkSpriteSetResource`).
 
 ## Where this is implemented
 
 - `packages/engine/src/types/data/PictureMovement.ts`, `utils/picture-movement.ts`
 - `packages/engine/src/services/picture-steps.ts` (which step, when the next one), `picture-clock.ts`, `moving-sprite.ts`,
+  `ready-steps.ts` (those of a ready-made way),
   `baked-chunks.ts`, `next-picture.ts`
 - `packages/engine/src/resource/spriteset-graphics.ts` (`withMovement`), `SpriteSetResource.ts`
 - `packages/drawing/src/moved-by.ts`, `movement.ts` (beats, neighbours), one file for each way, `pixel-map.ts`,
   `colour-kinds.ts`
-- Specs: `packages/drawing/src/moved-by.spec.ts`, `services/picture-steps.spec.ts`, `services/moving-sprite.spec.ts`, `resource/sprite-set-picture.spec.ts`,
+- Specs: `packages/drawing/src/moved-by.spec.ts`, `services/picture-steps.spec.ts`, `services/moving-sprite.spec.ts`, `services/ready-steps.spec.ts`, `resource/sprite-set-picture.spec.ts`,
   `scenes/paused-run.spec.ts` (the clock)
 - `scripts/bench/make-large-map.mjs --flowers 400 --moving picture`, `frame-bench.py … near`

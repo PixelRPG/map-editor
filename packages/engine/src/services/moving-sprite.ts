@@ -1,16 +1,19 @@
-import { type ExcaliburGraphicsContext, Sprite, type SpriteOptions } from 'excalibur'
-import type { AnimationFrame, PictureMovement } from '../types/data/index.ts'
+import { type ExcaliburGraphicsContext, type HTMLImageSource, Sprite, type SpriteOptions } from 'excalibur'
+import type { AnimationFrame, DrawnMovement } from '../types/data/index.ts'
 import { type PictureClock, pictureClockOf } from './picture-clock.ts'
 import { type Cell, type PictureSteps, pictureSteps, pictureStepAt, untilNextStep } from './picture-steps.ts'
 
-/** One step: how far from the picture itself it is on the sheet. */
+/** One step: how far from the picture itself it is, on the sheet or in `from`. */
 interface ShownStep {
   readonly x: number
   readonly y: number
-  readonly isMirrored: boolean
+  readonly isMirrored?: boolean
+  /** Another picture than the sheet, for steps nobody drew. */
+  readonly from?: HTMLImageSource
 }
 
-interface Movement {
+/** What a sprite shows, and when. */
+export interface SpriteMovement {
   readonly shown: readonly ShownStep[]
   readonly steps: PictureSteps
 }
@@ -27,9 +30,15 @@ export class MovingSprite extends Sprite {
 
   constructor(
     options: SpriteOptions,
-    private readonly movement: Movement,
+    /** Asked when it is first drawn: to work the steps out takes a moment, and most pictures of a sheet are not in sight. */
+    private readonly movement: () => SpriteMovement | null,
   ) {
     super(options)
+  }
+
+  /** Whether anything in it moves. A flower without its stem has nothing to sway with. */
+  get canMove(): boolean {
+    return this.movement() !== null
   }
 
   override clone(): MovingSprite {
@@ -44,9 +53,9 @@ export class MovingSprite extends Sprite {
 
   override draw(ctx: ExcaliburGraphicsContext, x: number, y: number): void {
     const { ms, isStill } = pictureClockOf(ctx)
-    const { shown, steps } = this.movement
+    const movement = isStill ? null : this.movement()
     const cell = this.cell ?? { x: Math.floor(x / this.width), y: Math.floor(y / this.height) }
-    this.step = isStill ? null : shown[pictureStepAt(steps, ms, cell)]
+    this.step = movement && movement.shown[pictureStepAt(movement.steps, ms, cell)]
     super.draw(ctx, x, y)
   }
 
@@ -63,23 +72,34 @@ export class MovingSprite extends Sprite {
     }
     const { width, height } = sourceView
     const [left, top] = [sourceView.x + step.x, sourceView.y + step.y]
-    ctx.drawImage(image.image, left, top, width, height, x, y, destSize.width, destSize.height)
+    ctx.drawImage(step.from ?? image.image, left, top, width, height, x, y, destSize.width, destSize.height)
   }
 
   /** Milliseconds until it, or the same picture in another cell, shows something else. */
   untilNextStep({ ms, isStill }: PictureClock): number {
-    return isStill ? Number.POSITIVE_INFINITY : untilNextStep(this.movement.steps, ms)
+    const movement = isStill ? null : this.movement()
+    return movement ? untilNextStep(movement.steps, ms) : Number.POSITIVE_INFINITY
   }
 }
 
-/** `still` as it moves, or `null` where none of its steps is on the sheet. */
+/** `still` with this movement. It is asked for once. */
+export function spriteThatMoves(still: Sprite, movement: () => SpriteMovement | null): MovingSprite {
+  let known: SpriteMovement | null | undefined
+  const { image, sourceView, destSize } = still
+  return new MovingSprite({ image, sourceView: { ...sourceView }, destSize: { ...destSize } }, () => {
+    if (known === undefined) known = movement()
+    return known
+  })
+}
+
+/** `still` as it moves by steps somebody drew, or `null` where none of them is on the sheet. */
 export function movingSprite(
   still: Sprite,
-  { frames, neighbours }: PictureMovement,
+  { frames, neighbours }: DrawnMovement,
   spriteOf: (id: number) => Sprite | undefined,
   inPiece?: Cell,
 ): MovingSprite | null {
-  const { image, sourceView, destSize } = still
+  const { image, sourceView } = still
   const there = frames.flatMap((frame: AnimationFrame) => {
     const sprite = spriteOf(frame.spriteId)
     return sprite?.image === image ? [{ frame, sprite }] : []
@@ -95,5 +115,5 @@ export function movingSprite(
     neighbours,
     inPiece,
   )
-  return new MovingSprite({ image, sourceView: { ...sourceView }, destSize: { ...destSize } }, { shown, steps })
+  return spriteThatMoves(still, () => ({ shown, steps }))
 }

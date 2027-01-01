@@ -1,10 +1,11 @@
 import { Animation, type AnimationStrategy, type ImageSource, Logger, type Sprite, SpriteSheet } from 'excalibur'
 import type { AnimationData, SpriteDataSet, SpriteSetData } from '../types/index.ts'
-import { movingSprite } from '../services/moving-sprite.ts'
+import { type MovingSprite, movingSprite, spriteThatMoves } from '../services/moving-sprite.ts'
+import type { ReadySteps, TileOfPicture } from '../services/ready-steps.ts'
 import { frameGraphic } from '../utils/character.ts'
-import { isPictureMovement } from '../utils/picture-movement.ts'
+import { isDrawnMovement, isReadyMovement } from '../utils/picture-movement.ts'
 import { shownCellSize, spriteSheetSpacingOf } from '../utils/sprite-set.utils.ts'
-import { pieceOfSprite } from './sheet-piece.ts'
+import { pieceOfSprite, spriteOfPiece } from './sheet-piece.ts'
 
 /**
  * Turning a parsed {@link SpriteSetData} descriptor plus its loaded
@@ -160,17 +161,54 @@ function buildFrames(
 /**
  * `sprites` with those that move by themselves (`SpriteDataSet.moves`) as such, so whoever shows one
  * shows it moving and has to know nothing of it. Steps that are not on the sheet are left out, and a
- * picture without any stands still.
+ * picture without any stands still. What moves in a ready-made way gets its steps from `ready`.
  */
-export function withMovement(data: SpriteSetData, sprites: Record<number, Sprite>): Record<number, Sprite> {
-  const moving: Record<number, Sprite> = {}
+export function withMovement(
+  data: SpriteSetData,
+  sprites: Record<number, Sprite>,
+  ready: ReadySteps,
+): Record<number, Sprite> {
+  const moving: Record<number, MovingSprite> = {}
+  const readyMade: Record<number, MovingSprite> = {}
   for (const { id, moves } of data.sprites) {
     const still = sprites[id]
     if (!still || moves === undefined) continue
+    if (isReadyMovement(moves)) {
+      const tiles = tilesOfPicture(data, sprites, id)
+      const movements = ready.of(
+        id,
+        tiles.map(([, tile]) => tile),
+        moves,
+      )
+      tiles.forEach(([tileId, { sprite }], at) => {
+        readyMade[tileId] = spriteThatMoves(sprite, movements[at])
+      })
+      continue
+    }
     const inPiece = pieceOfSprite(data, id) ?? undefined
-    const sprite = isPictureMovement(moves) && movingSprite(still, moves, (step) => sprites[step], inPiece)
+    const sprite = isDrawnMovement(moves) && movingSprite(still, moves, (step) => sprites[step], inPiece)
     if (sprite) moving[id] = sprite
     else logger.warn(`Sprite ${id} of ${data.id} has no steps to move with and stands still`)
   }
-  return { ...sprites, ...moving }
+  // Of two who let one picture move in the same moment, one may have drawn steps for a tile of it.
+  return { ...sprites, ...moving, ...readyMade }
+}
+
+/** The tiles of the picture that begins with `id`, by their number. None for a tile further inside: the first one speaks for all. */
+function tilesOfPicture(
+  data: SpriteSetData,
+  sprites: Record<number, Sprite>,
+  id: number,
+): (readonly [id: number, tile: TileOfPicture])[] {
+  const inPiece = pieceOfSprite(data, id)
+  if (!inPiece) return [[id, { sprite: sprites[id], cell: { x: 0, y: 0 } }]]
+  const { piece, x, y } = inPiece
+  if (x > 0 || y > 0) return []
+  return Array.from({ length: piece.columns * piece.rows }, (_, at) => ({
+    x: at % piece.columns,
+    y: Math.floor(at / piece.columns),
+  })).flatMap((cell) => {
+    const tileId = spriteOfPiece(data, piece, cell.x, cell.y)
+    return sprites[tileId] ? [[tileId, { sprite: sprites[tileId], cell }] as const] : []
+  })
 }

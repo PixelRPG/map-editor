@@ -13,6 +13,7 @@ import {
   CollisionPreset,
   createSpriteSetPixelsOp,
   MovingSprite,
+  type PictureMovement,
   type PictureTurn,
   type SpriteSetData,
   type SpriteSetPixelsOp,
@@ -135,15 +136,19 @@ export default async () => {
         }
       })
 
-      await it('stands still where the other one moves, for its steps show that one', async () => {
+      await it('moves in the same ready-made way, and not by steps that show the other one', async () => {
         const table = await Table.with(0)
         const { store } = table.host
         const pictures = () => store.resource?.spriteSets.get(LAND)?.data?.sprites ?? []
-        const known = pictures().find(({ id }) => id === PLACE.spriteId)
-        Object.assign(known ?? {}, { solid: true, moves: { frames: [{ spriteId: 1, duration: 250 }] } })
-        const copy = await copyPicture(store, PLACE)
-        const own = pictures().find(({ id }) => id === copy?.spriteId)
-        expect([own?.solid, own && 'moves' in own]).toStrictEqual([true, false])
+        const copied = async (moves: PictureMovement) => {
+          const known = pictures().find(({ id }) => id === PLACE.spriteId)
+          Object.assign(known ?? {}, { solid: true, moves })
+          const copy = await copyPicture(store, PLACE)
+          const own = pictures().find(({ id }) => id === copy?.spriteId)
+          return [own?.solid, own?.moves]
+        }
+        expect(await copied({ frames: [{ spriteId: 1, duration: 250 }] })).toStrictEqual([true, undefined])
+        expect(await copied({ way: 'sways', speed: 'slow' })).toStrictEqual([true, { way: 'sways', speed: 'slow' }])
         await table.rig.close()
       })
 

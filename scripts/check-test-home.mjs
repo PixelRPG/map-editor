@@ -86,8 +86,8 @@ const filesIn = (folder) =>
 async function check(name, scratch, isRed) {
   const dir = join(ROOT, name)
   for (const entry of ENTRIES.filter((file) => existsSync(join(dir, file)))) {
-    if (!/^import '@pixelrpg\/engine\/needs-test-home'$/m.test(readFileSync(join(dir, entry), 'utf8')))
-      problems.push(`${name}/${entry} does not import @pixelrpg/engine/needs-test-home`)
+    if (!/^import '@pixelrpg\/(?:drawing|engine)\/needs-test-home'$/m.test(readFileSync(join(dir, entry), 'utf8')))
+      problems.push(`${name}/${entry} does not import needs-test-home from @pixelrpg/engine or drawing`)
   }
 
   const home = join(scratch, name, 'home')

@@ -3,7 +3,7 @@ import { isWater } from './colour-kinds.ts'
 import { CLEAR, type Drawing, sizeOf } from './drawing.ts'
 import { Legend } from './edits.ts'
 import { type Movement, stepsOf } from './movement.ts'
-import { commonest, type Dot, dotsOf, letterAt, patchesOf, withPixels } from './pixel-map.ts'
+import { commonest, type Dot, dotsOf, letterAt, lettersThat, patchesOf, withPixels } from './pixel-map.ts'
 
 /** A mark falls by about so many pixels at each step. */
 const FALL_PX = 8
@@ -16,10 +16,12 @@ const [FEWEST_STEPS, MOST_STEPS] = [4, 8]
  */
 export function flows(drawing: Drawing): Movement | null {
   const { colours } = drawing
-  const water = dotsOf(drawing).filter(({ letter }) => isWater(colours[letter]))
+  const isWet = lettersThat(drawing, isWater)
+  const water = dotsOf(drawing).filter(({ letter }) => isWet.has(letter))
   const base = commonest(water.map(({ letter }) => letter))
   if (base === null) return null
-  const lighter = water.filter(({ letter }) => lightnessOf(colours[letter]) > lightnessOf(colours[base]) + 6)
+  const isLighter = lettersThat(drawing, (colour) => lightnessOf(colour) > lightnessOf(colours[base]) + 6)
+  const lighter = water.filter(({ letter }) => isLighter.has(letter))
   const patches = patchesOf(lighter)
   // What no water lies beside is a drop in the air or the edge of something.
   const marks = patches.filter((patch) => patch.filter(isInWater).length * 2 >= patch.length)

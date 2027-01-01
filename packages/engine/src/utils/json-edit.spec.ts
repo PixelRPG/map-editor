@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { editedById, editedLike, type Overruled } from './json-edit.ts'
+import { editedById, editedLike, type OnOverruled, type Overruled, takenBack } from './json-edit.ts'
 
 const thing = (x: number, lines: string[], more: object[] = []) => ({
   x,
@@ -102,6 +102,23 @@ export default async () => {
       const mine: { id: string; path: string; licence?: string } = { id: 'n', path: '1', licence: 'l' }
       const theirs = { id: 'n', path: '2' }
       expect(editedById([mine], [], [theirs])).toStrictEqual([theirs])
+    })
+
+    await it('takes how a picture moves as one choice, whoever made it last', async () => {
+      const steps = (...ids: number[]) => ({ frames: ids.map((spriteId) => ({ spriteId, duration: 200 })) })
+      const was = { id: 1, moves: steps(1, 2) }
+      const moving = (moves: unknown) => ({ id: 1, moves })
+      const told: unknown[] = []
+      const tell: OnOverruled = ({ path }) => told.push(path)
+      const now = editedLike(moving(steps(1, 2, 3)) as typeof was, was, moving(steps(4, 1, 2)) as typeof was, tell)
+      expect(now).toStrictEqual(moving(steps(4, 1, 2)))
+      expect(told).toStrictEqual([['moves']])
+      const fast = { way: 'flows', speed: 'fast' }
+      expect(editedLike<object>(moving(fast), { id: 1 }, moving({ way: 'sways' }))).toStrictEqual(
+        moving({ way: 'sways' }),
+      )
+      // Whoever takes their choice back leaves the other one alone.
+      expect(takenBack(moving(fast), moving({ way: 'sways' }), moving(steps(1, 2)))).toStrictEqual(moving(fast))
     })
 
     await it('takes a key away', async () => {

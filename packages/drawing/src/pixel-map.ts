@@ -1,3 +1,4 @@
+import type { Colour } from './colour.ts'
 import { CLEAR, type Drawing } from './drawing.ts'
 
 /** One pixel of a picture that is drawn. */
@@ -11,6 +12,11 @@ export const letterAt = ({ rows }: Pick<Drawing, 'rows'>, x: number, y: number):
 
 export function dotsOf({ rows }: Pick<Drawing, 'rows'>): Dot[] {
   return rows.flatMap((row, y) => [...row].flatMap((letter, x) => (letter === CLEAR ? [] : [{ x, y, letter }])))
+}
+
+/** The letters whose colour is of some kind. There are a few of them, and hundreds of pixels to ask about. */
+export function lettersThat({ colours }: Pick<Drawing, 'colours'>, is: (colour: Colour) => boolean): Set<string> {
+  return new Set(Object.keys(colours).filter((letter) => is(colours[letter])))
 }
 
 /** `drawing` with other letters at some places; the last one of a place counts. */

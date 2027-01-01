@@ -21,6 +21,7 @@ import { setInitialSprites } from './map-editor-shadow.service.ts'
 import { MovingSprite } from './moving-sprite.ts'
 import { untilNextPicture } from './next-picture.ts'
 import { pictureClockOf } from './picture-clock.ts'
+import { ReadySteps } from './ready-steps.ts'
 import { refreshAllTileGraphics } from './tile-graphics.manager.ts'
 
 /** The ground is baked into a canvas; the Node leg has none, so it skips that. */
@@ -52,7 +53,7 @@ function spritesOf(data: SpriteSetData): Record<number, Sprite> {
   const size = { width: 64, height: 16 }
   const picture = DOM_AVAILABLE ? Object.assign(document.createElement('canvas'), size) : size
   const image = { ...size, image: picture, isLoaded: true, ready: new Promise(() => {}) } as unknown as ImageSource
-  return withMovement(data, createSprites(data, new Map([['i', createSpriteSheet(image, data)]])))
+  return withMovement(data, createSprites(data, new Map([['i', createSpriteSheet(image, data)]])), new ReadySteps())
 }
 
 /** Writes down what is drawn: which picture of the sheet, and where. */
