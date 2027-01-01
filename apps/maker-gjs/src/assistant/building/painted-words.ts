@@ -1,4 +1,5 @@
 import {
+  type BuildingCell,
   type MapData,
   pieceOfSprite,
   sameJsonValue,
@@ -23,8 +24,8 @@ interface Standing {
   /** So many of its rows are above the hero. */
   readonly above: number
   readonly parts: readonly PaintedPart[]
-  /** Of a building the tiles of its walls and floors on the ground. */
-  readonly walls?: readonly Tile[]
+  /** Of a building what it is made of. */
+  readonly cells?: readonly BuildingCell[]
 }
 
 /** What a call painted, by names and places: the grounds, what came and went above them, and what still covers them. */
@@ -51,10 +52,12 @@ function told(
 ): string[] {
   const [old, now] = [new MapCanvas(was, sheets), new MapCanvas(is, sheets)]
   const tiles = [...new Map(cells.map(({ tileX: x, tileY: y }) => [`${x},${y}`, { x, y }])).values()]
-  const isBuilt = ({ x, y }: Tile) =>
+  const isBuilt = (tile: Tile) => built.some(({ mapId: id, area }) => id === mapId && isInArea(area, tile))
+  /** Whether a new house has its walls there, and not only its ridge above the hero. */
+  const isWalled = (tile: Tile) =>
     built.some(
-      ({ mapId: id, area }) =>
-        id === mapId && x >= area.x && y >= area.y && x < area.x + area.columns && y < area.y + area.rows,
+      ({ mapId: id, area, plan: { above = 0 } }) =>
+        id === mapId && isInArea({ ...area, y: area.y + above, rows: area.rows - above }, tile),
     )
   const [stood, stands] = [standingOn(old, tiles), standingOn(now, tiles)]
   const without = (all: ReadonlyMap<string, Standing>, others: ReadonlyMap<string, Standing>) =>
@@ -64,11 +67,27 @@ function told(
     const area = { x, y, columns: right - x + 1, rows: bottom - y + 1 }
     return built.some((one) => one.mapId === mapId && sameJsonValue(one.area, area))
   }
-  const gone = without(stood, stands).filter((one) => !isAnew(one))
+  const finder = now.finder()
+  /** What of a house was taken from it and what is left, where there is something of both. */
+  const rest = ({ cells: own = [] }: Standing) => {
+    const isLeft = ({ x, y, layerId, plane, spriteSetId, spriteId }: BuildingCell) =>
+      // The same wall may be one of the new house.
+      (plane === 'overlay' || !isWalled({ x, y })) &&
+      finder
+        .cellsAt(x, y)
+        .some((one) => one.layerId === layerId && one.spriteSetId === spriteSetId && one.spriteId === spriteId)
+    const lost = own.filter((one) => !isLeft(one))
+    return lost.length < own.length ? lost : []
+  }
+  const broken = [...stood.values()].flatMap((one) => {
+    const lost = rest(one)
+    return lost.length > 0 && !isAnew(one) ? [{ one, lost }] : []
+  })
+  const gone = without(stood, stands).filter((one) => !isAnew(one) && !broken.some((part) => part.one === one))
   const unbuilt = tiles.filter((tile) => !isBuilt(tile))
   const come = without(standingOn(now, unbuilt), stood)
   const on = (all: readonly Standing[]) => {
-    const own = new Set(all.flatMap(({ walls = [] }) => walls.map(tileName)))
+    const own = new Set(all.flatMap(({ cells: some = [] }) => onGround(some).map(tileName)))
     return unbuilt.filter((tile) => own.has(tileName(tile)))
   }
   // A house that came or went is told by its name, and not by its walls and roofs.
@@ -106,11 +125,23 @@ function told(
     ),
     ...(used.come.length > 0 ? [`the map draws from ${used.come.join(', ')} now as well`] : []),
   ]
+  const covers = broken.flatMap(({ one, lost }) => {
+    const over = built.filter(({ mapId: id, area }) => id === mapId && lost.some((cell) => isInArea(area, cell)))
+    const names = over.map(
+      ({ name, area: { x, y, columns, rows } }) =>
+        `${name} ${boxWords({ from: [x, y], to: [x + columns - 1, y + rows - 1] })}`,
+    )
+    if (names.length === 0) return []
+    return [
+      `${names.join(' and ')} ${names.length === 1 ? 'covers' : 'cover'} a part of ${byName([one], boxWords)}, and the rest of it still stands.`,
+    ]
+  })
   // A wall that was opened looks as before, and whoever opened it says so.
-  if (parts.length === 0 && (painted.length === 0 || cells.every(looksTheSame))) return []
+  if (parts.length === 0 && (painted.length === 0 || cells.every(looksTheSame))) return covers
   const behind = [...tall].map(([name, above]) => `${name} (the upper ${above === 1 ? 'row' : `${above} rows`})`)
   return [
     ...brokenInto(gone, come),
+    ...covers,
     `Painted on ${mapId}: ${parts.length > 0 ? parts.join('; ') : 'only edges'}.`,
     ...(behind.length > 0 ? [`One walks behind ${behind.join(', ')}.`] : []),
   ]
@@ -151,6 +182,9 @@ function brokenInto(gone: readonly Standing[], come: readonly Standing[]): strin
   })
 }
 
+const isInArea = (area: Built['area'], { x, y }: Tile): boolean =>
+  x >= area.x && y >= area.y && x < area.x + area.columns && y < area.y + area.rows
+
 const tilesIn = ({ from: [left, top], to: [right, bottom] }: Standing): Tile[] =>
   Array.from({ length: bottom - top + 1 }, (_, r) =>
     Array.from({ length: right - left + 1 }, (_, c) => ({ x: left + c, y: top + r })),
@@ -171,7 +205,7 @@ function standingOn(canvas: MapCanvas, tiles: readonly Tile[]): Map<string, Stan
   for (const building of buildings) {
     const { parts = [], ...box } = buildingThing(building, sheetOf(building.spriteSetId) as SpriteSetData)
     const { name, plan } = building
-    const standing = { ...box, name, parts, above: plan.above ?? 0, walls: onGround(building.cells) }
+    const standing = { ...box, name, parts, above: plan.above ?? 0, cells: building.cells }
     found.set(`${name}:${box.from.join()}..${box.to.join()}`, standing)
   }
   for (const { x, y } of tiles) {
