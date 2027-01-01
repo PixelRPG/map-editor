@@ -312,7 +312,7 @@ export function makeKey(
 
 /** The flag with which a door or a gate remembers that it was opened. It comes into the game with the first one that needs it. */
 export function openFlag(
-  store: NewThingStore,
+  store: { flags(): readonly FlagData[]; upsertFlag(flag: FlagData): unknown },
   translate: (msgid: string) => string,
   own: FlagData = DOOR_OPEN_FLAG,
 ): string {

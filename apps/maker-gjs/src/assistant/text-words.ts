@@ -45,6 +45,8 @@ export function textWords(facts: GameFacts, of?: string): string {
 export interface MissingText {
   /** Whose it is and what it says in the others. */
   readonly words: string
+  /** One that may be the same in all languages on purpose, and is missing until somebody says so. */
+  readonly isName: boolean
   /** The same for a text that only moved: a line more above it is no news about it. */
   readonly mark: string
 }
@@ -57,6 +59,7 @@ export function missingTexts(facts: GameFacts, locale: string): MissingText[] {
       .filter(({ text }) => isTextMissing(text, locale, languages))
       .map((place) => ({
         words: `${called(holder)}, ${kindOf(place)}: ${wordsThere(place, languages)}`,
+        isName: kindOf(place) === 'name',
         mark: JSON.stringify([place.owner, place.placement, kindOf(place), place.text]),
       })),
   )

@@ -148,7 +148,7 @@ export default async () => {
         const news = (before: string[], after: (string | Record<string, string>)[]) =>
           newRows([game(...before), rows(before.length + 1)], [game(...after), rows(after.length + 1)])
         expect(news(['Pea'], ['Pea', 'Bean'])).toStrictEqual([
-          '- Deutsch: 3 texts are missing. New: i1 (Bean), name: en "Bean".',
+          '- Deutsch: 3 texts are missing. New: i1 (Bean), name: en "Bean". A name that is the same in all: {"en":"Pip","de":"Pip"}.',
         ])
         expect(news(['Pea', 'Bean'], ['Pea'])).toStrictEqual([])
         expect(news(['Pea', 'Bean'], ['Pea', { en: 'Bean', de: 'Bohne' }])).toStrictEqual([])

@@ -2,6 +2,7 @@ import {
   BUILT_IN_GAME_SYSTEMS,
   type ComponentData,
   type EntityDefinition,
+  type GameProjectData,
   isPerson,
   type MapData,
   type ObjectPlacement,
@@ -17,6 +18,7 @@ import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
 import { placesOf } from '../../services/placed-things.ts'
 import type { GameFacts } from '../game-facts.ts'
 import { bridgeTold } from './bridges.ts'
+import { lockedTold } from './door-locks.ts'
 import type { Difference, MapChange, PlaceChange, RecordChange, WholeMap } from './difference.ts'
 import { airTold, airWords } from './map-air.ts'
 import { edgesTold, lostWith } from './maps-that-go.ts'
@@ -130,7 +132,7 @@ function recordTold(change: RecordChange, after: GameFacts): Told {
 function mapTold({ id, before, after }: MapChange, facts: GameFacts): Told {
   const { reference, data } = (after ?? before) as WholeMap
   const own = (data.objectPlacements ?? []).flatMap((one) =>
-    one.inline ? [`${calledThere(one.inline)} at ${tileOf(one)}`] : [],
+    one.inline ? [`${calledThere(one.inline, facts.data)} at ${tileOf(one)}`] : [],
   )
   const size = [`${data.columns} columns`, `${data.rows} rows`, ...airWords(data, facts)].join(', ')
   const words = `the map ${reference.name ?? id} (${id})`
@@ -159,9 +161,21 @@ function withoutMoved(was: MapData, is?: MapData): MapData {
 }
 
 /** A door is mostly called as the map it leads to, so it says that it is one. */
-function calledThere({ name, components }: EntityDefinition): string {
-  const { targetMapId, targetTileX: x, targetTileY: y } = readDoorTeleport(components) ?? {}
-  return targetMapId ? `the door "${name}" to ${targetMapId} ${x},${y}` : `"${name}"`
+function calledThere(entity: EntityDefinition, data: GameProjectData): string {
+  const { targetMapId, targetTileX: x, targetTileY: y } = readDoorTeleport(entity.components) ?? {}
+  if (!targetMapId) return `"${entity.name}"`
+  const locked = lockedTold(entity, data).map((words) => `, which ${words}`)
+  return `the door "${entity.name}" to ${targetMapId} ${x},${y}${locked.join('')}`
+}
+
+/** What became of the lock of a door, which would be a talk otherwise. */
+function lockChanged(
+  [old, before]: [EntityDefinition, GameFacts],
+  [now, after]: [EntityDefinition, GameFacts],
+): string[] {
+  const [was, is] = [lockedTold(old, before.data), lockedTold(now, after.data)]
+  if (sameJsonValue(was, is)) return []
+  return is.length > 0 ? is : ['is open for everybody']
 }
 
 type Moved = PlaceChange & { readonly fromMap?: string }
@@ -186,7 +200,10 @@ function placeTold(
 ): Told | null {
   const [old, now] = [was && definitionOf(was, before), is && definitionOf(is, after)]
   const thing = now ?? old
-  const [name, called] = [thing?.name ?? 'something', thing ? calledThere(thing) : 'something']
+  const [name, called] = [
+    thing?.name ?? 'something',
+    thing ? calledThere(thing, (now ? after : before).data) : 'something',
+  ]
   const title = titleOf({ before: was, after: is })
   if (!was || !is) {
     const { defId } = (is ?? was) as ObjectPlacement
@@ -195,8 +212,9 @@ function placeTold(
   }
   const isThereStill = !fromMap && tileOf(was) === tileOf(is)
   const moved = isThereStill ? [] : [`from ${fromMap ? `${fromMap} ` : ''}${tileOf(was)}`]
-  const fields = old && now ? fieldsChanged(old, now) : []
-  return { title, words: `${name} at ${mapId} ${tileOf(is)}: ${[...moved, ...fields].join(', ')}` }
+  const lock = old && now ? lockChanged([old, before], [now, after]) : []
+  const fields = old && now ? fieldsChanged(old, now).filter((field) => lock.length === 0 || field !== 'talk') : []
+  return { title, words: `${name} at ${mapId} ${tileOf(is)}: ${[...moved, ...lock, ...fields].join(', ')}` }
 }
 
 const tileOf = ({ tileX, tileY }: ObjectPlacement) => `${tileX},${tileY}`

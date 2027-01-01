@@ -14,6 +14,7 @@ import fightingSuite from './assistant/building/fighting.gjs.spec.js'
 import roundsSuite from './assistant/building/rounds.gjs.spec.js'
 import carryingSuite from './assistant/building/carrying.gjs.spec.js'
 import buildMapAirSuite from './assistant/building/map-air.gjs.spec.js'
+import doorLocksSuite from './assistant/building/door-locks.gjs.spec.js'
 import buildMapsSuite from './assistant/building/maps.gjs.spec.js'
 import whoPlaysSuite from './assistant/building/who-plays.gjs.spec.js'
 import newMapToldSuite from './assistant/building/new-map-told.gjs.spec.js'
@@ -177,7 +178,7 @@ const PARTS = {
   onItsSideInGerman: { onItsSideInGermanSuite },
   onItsSideInEnglish: { onItsSideInEnglishSuite },
   // What the assistant does to a game, tool by tool.
-  assistantBuilds: { wholeMapsSuite, newMapToldSuite, buildThingsSuite, carryingSuite, buildMapsSuite },
+  assistantBuilds: { wholeMapsSuite, newMapToldSuite, buildThingsSuite, carryingSuite, buildMapsSuite, doorLocksSuite },
   assistantPaints: {
     paintSuite,
     groundsSuite,

@@ -64,11 +64,17 @@ export default async () => {
           const folder = templateCopy('blank-starter')
           const bench = await benchAt(folder)
           const before = mapIn(folder, 'blank-scene')
-          await build(
+          const first = await build(
             bench,
             { change: 'blank-scene', ground: 'Sand', size: '24x14' },
             { paint: 'blank-scene', shapes: { Water: 'box row 9-11 column 3-6' } },
           )
+          expect(first.text).toContain('Water has an edge drawn with a ground of its own')
+          const path = await build(bench, {
+            ...{ paint: 'blank-scene', shapes: { Path: 'line row 2 column 2 to row 2 column 9' } },
+            only_try: true,
+          })
+          expect(path.text).not.toContain('has an edge drawn')
           const { floor } = mapIn(folder, 'blank-scene')
           expect(floor?.spriteId === before.floor?.spriteId).toBe(false)
           const { text } = await build(bench, { change: 'blank-scene', size: { bottom: 1 } })
