@@ -1,4 +1,4 @@
-// Bundled by validate-project.mjs; the shim import MUST stay first (see check:test-globals).
+// Bundled by validate-project.mjs; the shim import MUST stay first (see node-test-globals.mts).
 import '@pixelrpg/engine/node-test-globals'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'

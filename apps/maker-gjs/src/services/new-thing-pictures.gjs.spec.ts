@@ -1,7 +1,7 @@
 /**
  * The pictures the shipped catalogue gives a new thing, read off the real
  * sheets: a number that names an empty cell would be an invisible chest.
- * GJS only, so it runs from `test.display.mts`: GdkPixbuf has no node target.
+ * GJS only, so it runs where there is a screen: GdkPixbuf has no node target.
  */
 
 import GdkPixbuf from '@girs/gdkpixbuf-2.0'

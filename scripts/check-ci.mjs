@@ -7,7 +7,7 @@
  * can lose it, and everything stays green. This guard fails (exit 1) when one of
  * these is not in there, outside a comment:
  *
- * - `src/test.mts` of every package, `src/test.display.mts`, `src/test.browser.mts`
+ * - the specs of every package, those that need a screen, `src/test.browser.mts`
  * - every `scripts/check-*.mjs`, and every other `check:*` of the root
  * - the play in every browser `play-in-browser.mjs` knows, and two devices that find each other in each and in GJS, somebody without the app in each, the slow one, the beginning of `games/harvest` alone and for two, the app itself
  *
@@ -17,7 +17,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { packagesWithTests } from './test-parts.mjs'
+import { packagesWithSpecs } from './specs.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (path) => readFileSync(join(ROOT, path), 'utf8')
@@ -36,20 +36,20 @@ const runs = (...words) => {
   return lines.some((line) => pattern.test(line))
 }
 
-for (const folder of packagesWithTests()) {
+for (const folder of packagesWithSpecs()) {
   const { name } = JSON.parse(read(`${folder}/package.json`))
   const isRun = runs('node scripts/run-test-parts.mjs', folder) || runs(`gjsify workspace ${name} test`)
-  need(isRun, `${folder}/src/test.mts`)
+  need(isRun, `the specs of ${folder}`)
 }
-for (const folder of packagesWithTests('src/test.browser.mts')) {
+for (const folder of packagesWithSpecs().filter((one) => existsSync(join(ROOT, one, 'src/test.browser.mts')))) {
   const { name } = JSON.parse(read(`${folder}/package.json`))
   need(runs(`gjsify workspace ${name} run test:browser`), `${folder}/src/test.browser.mts`)
 }
-if (packagesWithTests('src/test.display.mts').length > 0) {
+if (packagesWithSpecs('display').length > 0) {
   // `--here` takes the display that is there, and without one every test skips.
   need(
     lines.some((line) => /node scripts\/run-display-tests\.mjs\s*$/.test(line)),
-    'src/test.display.mts',
+    'the specs that need a screen',
   )
 }
 
@@ -130,5 +130,5 @@ if (problems.length > 0) {
   process.exit(1)
 }
 console.log(
-  `✓ CI runs the suites of ${packagesWithTests().length} packages, ${guards.length} guards and ${known.length} browsers`,
+  `✓ CI runs the suites of ${packagesWithSpecs().length} packages, ${guards.length} guards and ${known.length} browsers`,
 )

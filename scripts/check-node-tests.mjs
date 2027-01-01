@@ -1,21 +1,21 @@
 #!/usr/bin/env node
 /**
- * Node guard: what a spec of `src/test.mts` imports does not lead to `gettext` or
- * to the widgets, unless it is a `*.gjs.spec.ts`.
+ * Node guard: what a spec imports that also runs under Node (`specs.mjs`: a plain
+ * `*.spec.ts`) does not lead to `gettext` or to the widgets.
  *
- * The same entry is bundled for Node. With a static import of `gettext` left in
+ * All of them are in one bundle there. With a static import of `gettext` left in
  * it the bundler takes `@gjsify/node-gi`, which is not installed, and every
  * part of the suite ends before its first line. Nobody sees that who runs the
  * new spec in GJS alone.
  *
  * Fails (exit 1) with the way there. Let the caller pass the words or the
  * language in, import a module without widgets (`@pixelrpg/gjs/placeholders`),
- * or make it a `*.gjs.spec.ts` when it is about GTK.
+ * or call it `*.gjs.spec.ts` when it is about GTK.
  */
 import { readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { packagesWithTests } from './test-parts.mjs'
+import { packagesWithSpecs, specsFor } from './specs.mjs'
 import { importsOf } from './value-imports.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -62,14 +62,10 @@ const importers = new Map()
 const ends = new Map()
 const specs = new Set()
 
-for (const folder of packagesWithTests()) {
+for (const folder of packagesWithSpecs('node')) {
   const { scripts } = JSON.parse(readFileSync(join(ROOT, folder, 'package.json'), 'utf8'))
-  if (/--runtime gjs\b/.test(scripts.test)) continue
-  const entry = join(ROOT, folder, 'src/test.mts')
-  for (const specifier of importsOf(entry)) {
-    const spec = fileOf(specifier, entry)
-    if (spec?.endsWith('.spec.ts') && !spec.endsWith('.gjs.spec.ts')) specs.add(spec)
-  }
+  if (/run-test-parts\.mjs gjs$/.test(scripts.test)) continue
+  for (const spec of specsFor(join(ROOT, folder), 'node')) specs.add(join(ROOT, folder, spec))
 }
 
 // A set goes on over what is added meanwhile.
