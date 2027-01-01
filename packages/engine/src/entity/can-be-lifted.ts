@@ -1,14 +1,13 @@
 import type { ActionData } from '../types/data/ActionData.ts'
 import type { ComponentData, EntityDefinition } from '../types/data/EntityDefinition.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
+import { isOfSomebody } from './convert.ts'
 import { hasWords } from './can-talk.ts'
 import { namesSpeaker, onlyTalks } from './only-talks.ts'
 import { effectiveComponents } from './state-overlay.ts'
 
 /** Whatever has one of these has its own word for the button. */
 const BUSY: ReadonlySet<string> = new Set(['shop', 'inn', 'item', 'teleport'])
-
-const SOMEBODY: ReadonlySet<string> = new Set(['movement', 'npc-route', 'hostile'])
 
 /**
  * Whether the hero can lift a thing of this definition, by itself or in one of its states: what
@@ -22,16 +21,11 @@ export function canBeLifted({ components, states = [] }: Pick<EntityDefinition, 
     if (!all.some(({ type }) => type === 'carriable') || !all.some(waitsForButton)) return false
     if (!all.some(isBusy)) return true
     // A gate that is shut opens some day, whatever it says till then.
-    return !(isGate && id === null) && !all.some(isSomebody) && all.every(isAtMostRead)
+    return !(isGate && id === null) && !all.some(isOfSomebody) && all.every(isAtMostRead)
   })
 }
 
 const waitsForButton = ({ type, on }: ComponentData): boolean => type === 'trigger' && on === 'action-button'
-
-/** Nobody is lifted. One without a name, who stands still, is known by their clothes. */
-function isSomebody({ type, ...data }: ComponentData): boolean {
-  return SOMEBODY.has(type) || (type === 'outfit' && Object.values(data).some(Boolean))
-}
 
 function isBusy({ type, lines, actions }: ComponentData): boolean {
   if (type === 'dialogue') return Array.isArray(lines) && (lines as LocalizedText[]).some(hasWords)

@@ -52,6 +52,10 @@ export interface PieceArea extends TilePoint {
   readonly rows: number
 }
 
+/** Whether a tile is one of `area`. */
+export const isInArea = ({ x: left, y: top, columns, rows }: PieceArea, { x, y }: TilePoint): boolean =>
+  x >= left && y >= top && x < left + columns && y < top + rows
+
 /** The frame from `from` to `to`, both in it, which ends early where it would get too big. */
 export function pieceAreaBetween(from: TilePoint, to: TilePoint): PieceArea {
   const most = MAX_PIECE_SIDE - 1

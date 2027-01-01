@@ -10,6 +10,14 @@ const PATIENT = { timeout: 60_000 }
 const MAP = 'blank-scene'
 const SIX_BY_SIX = 'box row 2-7 column 2-7'
 
+/** Writes into a file of a game before anybody opens it. */
+function edit<T>(folder: string, file: string, change: (data: T) => void): void {
+  const path = `${folder}/${file}`
+  const data: T = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1]))
+  change(data)
+  GLib.file_set_contents(path, JSON.stringify(data))
+}
+
 async function openGame(folder: string) {
   const bench = await benchAt(folder)
   const read = (file: string) => JSON.parse(new TextDecoder().decode(GLib.file_get_contents(`${folder}/${file}`)[1]))
@@ -25,6 +33,7 @@ async function openGame(folder: string) {
             sprites.map((one) => JSON.stringify(one)).toSorted(),
           ]),
           map(id).objectPlacements?.toSorted((a, b) => a.id.localeCompare(b.id)),
+          map(id).zones?.toSorted((a, b) => a.id.localeCompare(b.id)),
         ]),
       ),
     async build(...changes: object[]) {
@@ -152,6 +161,75 @@ export default async () => {
           expect(told.some((line) => /^Built on .*House .*\(11,1 to 15,5\) with its door at 13,5/.test(line))).toBe(
             true,
           )
+        },
+        PATIENT,
+      )
+    })
+
+    await describe('build: what belongs to a house that is moved', async () => {
+      const box = (left: number, top: number, right: number, bottom: number) =>
+        Array.from({ length: bottom - top + 1 }, (_, i): [number, number, number] => [top + i, left, right])
+      const look = (tileX: number, tileY: number) => ({
+        ...{ id: `look-${tileX}`, type: 'camera-look-at', target: 'tile', tileX, tileY },
+      })
+      /** At the end of what happens on a tile of the village. */
+      const letLook = (map: MapData, ...looks: object[]) => {
+        const first = map.objectPlacements?.find(({ id }) => id === 'p-first-look')
+        const list = first?.inline?.components.find(({ type }) => type === 'actions')
+        if (list) list.actions = [...(list.actions as object[]), ...looks]
+      }
+      const looksIn = (value: unknown) =>
+        [...JSON.stringify(value).matchAll(/"target":"tile","tileX":(\d+),"tileY":(\d+)/g)].map(
+          ([, x, y]) => `${x},${y}`,
+        )
+
+      await it(
+        'takes its area and the camera along, lets people step aside, and one Undo takes it all back',
+        async () => {
+          const folder = harvestCopy()
+          edit<MapData>(folder, 'maps/village.json', (map) => {
+            map.zones = [
+              { id: 'oven', name: 'Oven', mood: 'night', cells: box(18, 4, 25, 10) },
+              { id: 'square', name: 'Square', cells: box(4, 11, 26, 18) },
+            ]
+            letLook(map, look(21, 4), look(16, 12))
+          })
+          const t = await openGame(folder)
+          const before = t.all('village', 'bakery')
+          const told = await t.build({ move: ['village', 20, 6], to: ['village', 20, 9] })
+          const zones = t.map('village').zones ?? []
+          expect(zones.find(({ id }) => id === 'oven')?.cells).toStrictEqual(box(18, 7, 25, 13))
+          expect(zones.find(({ id }) => id === 'square')?.cells[0]).toStrictEqual([11, 4, 17])
+          expect(told.some((line) => line.includes('the area "Oven" of village, row 7-13 column 18-25'))).toBe(true)
+          const sign = t.map('village').objectPlacements?.find(({ id }) => id === 'p-first-look')
+          expect(looksIn(sign).slice(-2)).toStrictEqual(['21,7', '16,12'])
+          expect(told.some((line) => /^The camera of ".*" looks at 21,7 now\.$/.test(line))).toBe(true)
+          // The mayor stood at 21,11.
+          expect(told.some((line) => line.startsWith('"Mayor" was where Bakery stands now, and is at '))).toBe(true)
+          expect(t.at('p-mayor', 'village')).not.toBe('21,11')
+          expect(told.some((line) => /^Changed: .*Mayor/.test(line))).toBe(false)
+          await t.undo('b1')
+          expect(t.all('village', 'bakery')).toBe(before)
+        },
+        PATIENT,
+      )
+
+      await it(
+        'takes the area to another map, and says which camera stays',
+        async () => {
+          const folder = harvestCopy()
+          edit<MapData>(folder, 'maps/village.json', (map) => {
+            map.zones = [{ id: 'oven', name: 'Oven', mood: 'night', cells: box(19, 4, 24, 9) }]
+            letLook(map, look(21, 6))
+          })
+          const t = await openGame(folder)
+          const before = t.all('village', 'forest')
+          const told = await t.build({ move: ['village', 20, 6], to: ['forest', 8, 8] })
+          expect(t.map('village').zones).toBe(undefined)
+          expect(t.map('forest').zones?.find(({ id }) => id === 'oven')?.cells).toStrictEqual(box(7, 6, 12, 11))
+          expect(told.some((line) => line.includes('still looks at 21,6'))).toBe(true)
+          await t.undo('b1')
+          expect(t.all('village', 'forest')).toBe(before)
         },
         PATIENT,
       )

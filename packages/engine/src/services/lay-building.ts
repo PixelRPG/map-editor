@@ -8,6 +8,7 @@ import { type CellOfPiece, pieceOfSprite, spriteOfPiece } from '../resource/shee
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { EngineEventMap } from '../types/index.ts'
 import { getComponentData, resolvePlacementDefinition } from '../entity/data-access.ts'
+import { isFigure } from '../entity/convert.ts'
 import type { PieceStamp } from '../resource/tile-stamp.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
@@ -98,7 +99,7 @@ export function layBuilding(request: LayBuildingRequest, execute: Execute): Comm
   const [first] = cells
   if (first) run(new PaintCellsCommand({ layerId: first.layerId, label: { verb: 'stamp' }, cells }))
   layPiece(request, run)
-  for (const { placement, to } of startsUnder(map, entityLibrary, request)) {
+  for (const { placement, to } of whoStepsAside(map, entityLibrary, request)) {
     const moved = { ...placement, tileX: to.x, tileY: to.y }
     run(new PlaceObjectCommand({ placement: moved, replaced: placement }))
   }
@@ -112,43 +113,49 @@ function tilesUnder({ stamp, origin }: BuildingOnMap): TilePoint[] {
   return cellsUnder(stamp, origin).filter((_, i) => stamp.piece.layers.some(({ cells }) => cells[i].length > least))
 }
 
-/** All that says where somebody begins, whichever hero it is. */
-const startsOn = (map: MapResource, library: readonly EntityDefinition[]): ObjectPlacement[] =>
-  (map.mapData.objectPlacements ?? []).filter((placement) => {
-    const thing = resolvePlacementDefinition(placement, library)
-    return !!thing && getComponentData(thing, 'spawn-point') !== undefined
-  })
-
 /**
- * The starts a building that stands on `map` by now was laid over, and where they go: to the tile
- * before its door, in a room to the one inside it, or the nearest free one, each to one of its own.
- * A hero would begin inside a wall, or behind the ridge where nobody sees them. A locked layer keeps its start.
+ * Who stood where a building stands on `map` by now, and where they go, each to a tile of their own: a
+ * start to the one before its door, in a room to the one inside it, and everybody else to the nearest
+ * free one, but not before the door, where they would be in the way. Inside a wall nobody gets out, and
+ * behind the ridge nobody sees them. A locked layer keeps whoever is on it, and the stops of a round stay.
  */
-export function startsUnder(
+export function whoStepsAside(
   map: MapResource,
   library: readonly EntityDefinition[],
   building: BuildingOnMap,
-): { readonly placement: ObjectPlacement; readonly to: TilePoint }[] {
+): { readonly placement: ObjectPlacement; readonly to: TilePoint; readonly isStart: boolean }[] {
   const { stamp, origin } = building
+  const { doorway } = stamp
   const step = stamp.building?.plan.inside ? -1 : 1
+  const before = doorway && { x: origin.x + doorway.x, y: origin.y + doorway.y + step }
   const tiles = tilesUnder(building)
   const under = new Set(tiles.map(({ x, y }) => tileKey(x, y)))
   const locked = new Set(map.mapData.layers.flatMap(({ id, locked }) => (locked ? [id] : [])))
   const isUnder = ({ tileX, tileY, layerId }: ObjectPlacement) =>
     under.has(tileKey(tileX, tileY)) && !locked.has(layerId)
-  const [covered, others] = [true, false].map((wanted) =>
-    startsOn(map, library).filter((start) => isUnder(start) === wanted),
-  )
-  const taken = [...tiles, ...others.map(({ tileX: x, tileY: y }) => ({ x, y }))]
-  return covered.map((placement) => {
-    const { doorway } = stamp
-    const before = doorway
-      ? { x: origin.x + doorway.x, y: origin.y + doorway.y + step }
-      : { x: placement.tileX, y: placement.tileY }
-    const to = freeArrival(map, library, before, { without: placement.id, taken })
-    taken.push(to)
-    return { placement, to }
+  const all = (map.mapData.objectPlacements ?? []).flatMap((placement) => {
+    const thing = resolvePlacementDefinition(placement, library)
+    const isStart = !!thing && getComponentData(thing, 'spawn-point') !== undefined
+    return thing && (isStart || isFigure(thing)) ? [{ placement, isStart }] : []
   })
+  const starts = all.filter(({ isStart }) => isStart)
+  const taken = [
+    ...tiles,
+    ...starts.flatMap(({ placement }) => (isUnder(placement) ? [] : { x: placement.tileX, y: placement.tileY })),
+  ]
+  const aside = (one: (typeof all)[number], wanted: TilePoint, others: readonly TilePoint[] = []) => {
+    const to = freeArrival(map, library, wanted, { without: one.placement.id, taken: [...taken, ...others] })
+    taken.push(to)
+    return { ...one, to }
+  }
+  const ownTile = ({ tileX: x, tileY: y }: ObjectPlacement): TilePoint => ({ x, y })
+  const covered = all.filter(({ placement }) => isUnder(placement))
+  return [
+    ...covered.filter(({ isStart }) => isStart).map((one) => aside(one, before ?? ownTile(one.placement))),
+    ...covered
+      .filter(({ isStart }) => !isStart)
+      .map((one) => aside(one, ownTile(one.placement), before ? [before] : [])),
+  ]
 }
 
 /**
