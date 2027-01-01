@@ -41,6 +41,7 @@ export declare const InternalChildren: [
   "all_colours_button",
   "in_game",
   "walk_button",
+  "moves_button",
   "tools",
   "pencil_button",
   "pencil_word",
@@ -83,6 +84,7 @@ export interface Children {
   _all_colours_button: Gtk.Button;
   _in_game: GObject.Object;
   _walk_button: GObject.Object;
+  _moves_button: GObject.Object;
   _tools: Gtk.Box;
   _pencil_button: Gtk.ToggleButton;
   _pencil_word: Gtk.Label;

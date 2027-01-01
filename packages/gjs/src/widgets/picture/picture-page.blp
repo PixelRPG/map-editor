@@ -43,6 +43,7 @@ template $PixelRpgPicturePage : Adw.Bin {
         earlier_row.is-column: true;
         tools.orientation: vertical;
         tools.homogeneous: false;
+        tools.hexpand: false;
         tools.valign: start;
         proposal_card.picture-size: 144;
         in_game.scale: 4;
@@ -53,6 +54,7 @@ template $PixelRpgPicturePage : Adw.Bin {
         pick_word.visible: true;
         select_word.visible: true;
         mirror_word.visible: true;
+        moves_button.has-words: true;
       }
     }
 
@@ -65,6 +67,7 @@ template $PixelRpgPicturePage : Adw.Bin {
         earlier_row.is-column: true;
         tools.orientation: vertical;
         tools.homogeneous: false;
+        tools.hexpand: false;
         tools.valign: start;
         proposal_card.picture-size: 192;
         proposal_column.maximum-size: 228;
@@ -77,6 +80,7 @@ template $PixelRpgPicturePage : Adw.Bin {
         pick_word.visible: true;
         select_word.visible: true;
         mirror_word.visible: true;
+        moves_button.has-words: true;
       }
     }
 
@@ -135,7 +139,7 @@ template $PixelRpgPicturePage : Adw.Bin {
               }
 
               Adw.LayoutSlot {
-                id: "mirror";
+                id: "moves";
               }
 
               Adw.LayoutSlot {
@@ -165,8 +169,14 @@ template $PixelRpgPicturePage : Adw.Bin {
                 }
               }
 
-              Adw.LayoutSlot {
-                id: "tools";
+              Gtk.Box {
+                Adw.LayoutSlot {
+                  id: "tools";
+                }
+
+                Adw.LayoutSlot {
+                  id: "mirror";
+                }
               }
             }
           };
@@ -249,10 +259,19 @@ template $PixelRpgPicturePage : Adw.Bin {
                 margin-start: 14;
                 margin-end: 14;
 
-                Gtk.Label {
-                  label: _("In the game");
-                  xalign: 0;
-                  styles ["heading"]
+                Gtk.Box {
+                  spacing: 8;
+
+                  Gtk.Label {
+                    label: _("In the game");
+                    xalign: 0;
+                    hexpand: true;
+                    styles ["heading"]
+                  }
+
+                  Adw.LayoutSlot {
+                    id: "moves";
+                  }
                 }
 
                 Adw.LayoutSlot {
@@ -369,8 +388,14 @@ template $PixelRpgPicturePage : Adw.Bin {
                   }
 
                   [center]
-                  Adw.LayoutSlot {
-                    id: "game";
+                  Gtk.Box {
+                    Adw.LayoutSlot {
+                      id: "moves";
+                    }
+
+                    Adw.LayoutSlot {
+                      id: "game";
+                    }
                   }
 
                   [end]
@@ -503,9 +528,15 @@ template $PixelRpgPicturePage : Adw.Bin {
           $PixelRpgWalkButton walk_button {}
         }
 
+        [moves]
+        $PixelRpgMovesButton moves_button {
+          valign: center;
+        }
+
         [tools]
         Gtk.Box tools {
           homogeneous: true;
+          hexpand: true;
 
           Gtk.ToggleButton pencil_button {
             active: true;
@@ -690,8 +721,6 @@ template $PixelRpgPicturePage : Adw.Bin {
         [mirror]
         Gtk.ToggleButton mirror_button {
           valign: center;
-          width-request: 44;
-          height-request: 44;
           tooltip-text: _("Both sides at once");
           styles ["flat", "drawing-tool"]
 

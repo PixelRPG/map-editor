@@ -11,10 +11,12 @@ import type { GameProjectData } from '@pixelrpg/engine'
 import {
   askWhere,
   loadPictureSheet,
+  MovementChoice,
   pointedFigure,
   PRESENCE_ROW_NAME,
   presentAddActionDialog,
   presentFigurePoints,
+  presentMovement,
   presentPicturePicker,
   presentWayBackDialog,
 } from '@pixelrpg/gjs'
@@ -24,6 +26,7 @@ import { drawOn } from '../services/draw-on-picture.ts'
 import { drawPicture } from '../services/draw-picture.ts'
 import { writeJsonFile } from '../services/file-io.ts'
 import { KeptGames } from '../services/kept-games.ts'
+import { movesInGame } from '../services/moves-in-game.ts'
 import { listProposals } from '../services/open-proposal.ts'
 import { proposalFolder } from '../services/proposals.ts'
 import { pictureOptions } from '../services/picture-options.ts'
@@ -498,6 +501,15 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
       'where to draw',
       () => void askWhere(window, { picture: lantern, ground: null, why: 'This picture is in the game 915 times.' }),
     )
+    await open('how a picture moves', () => {
+      const moves = movesInGame(parts._projectStore, { spriteSetId: 'kitchen', spriteId: 94 })
+      if (!moves) throw new Error('the lantern cannot move')
+      const around = { tile: { width: 16, height: 16 }, ground: null, hero: null }
+      // With the longest of its words, as the well has them.
+      const own = () => [{ picture: lantern, ms: 200 }]
+      const start = { picture: lantern, moves: { ...moves, own }, around, isGround: false }
+      presentMovement(window, new MovementChoice(start))
+    })
     await open('what the assistant proposes', () => {
       const store = parts._projectStore
       const place = { spriteSetId: 'garden', spriteId: 188 }

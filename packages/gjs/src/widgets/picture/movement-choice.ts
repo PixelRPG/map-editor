@@ -1,0 +1,247 @@
+import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
+import GObject from '@girs/gobject-2.0'
+import Gtk from '@girs/gtk-4.0'
+import { MOVING_SPEEDS, MOVING_WAYS, type MovingSpeed, type Picture, type WayToMove } from '@pixelrpg/drawing'
+import { gettext as _ } from 'gettext'
+
+import { signalsOf } from '../../utils/discard.ts'
+import { appendCard } from '../../utils/flow-cards.ts'
+import { fillPlaceholders } from '../../utils/placeholders.ts'
+import type { GameAround } from './in-game-view.ts'
+import { MovingCard } from './moving-card.ts'
+import {
+  type ChosenMovement,
+  type ChosenWay,
+  forCard,
+  type Moment,
+  momentAt,
+  momentsOf,
+  type MovesInGame,
+  readyMoments,
+  waysOf,
+} from './picture-moves.ts'
+
+/** Half of the shortest step: no picture is late for the eye. */
+const LOOK_MS = 50
+const PER_LINE = 3
+
+export interface MovementChoiceStart {
+  readonly picture: Picture
+  readonly moves: MovesInGame
+  readonly around: GameAround
+  /** Whether the picture lies side by side with itself. */
+  readonly isGround: boolean
+}
+
+interface MovementChoiceSignals extends Gtk.Box.SignalSignatures {
+  /** Another way or another speed. */
+  chosen: () => void
+}
+
+interface Card {
+  readonly button: Gtk.ToggleButton
+  readonly view: MovingCard
+  moments(speed: MovingSpeed): readonly Moment[]
+  /** As they are shown now. */
+  shown: readonly Moment[]
+}
+
+/**
+ * The ways a picture can move, each as the picture itself that does it. Only those somebody would believe of it;
+ * what it does now is always there.
+ */
+export class MovementChoice extends Gtk.Box {
+  private readonly _cards = new Map<ChosenWay, Card>()
+  private readonly _speeds = new Adw.ToggleGroup({ homogeneous: true, hexpand: true })
+  private readonly _flow = new Gtk.FlowBox({
+    minChildrenPerLine: PER_LINE,
+    maxChildrenPerLine: PER_LINE,
+    homogeneous: true,
+    rowSpacing: 8,
+    columnSpacing: 8,
+    selectionMode: Gtk.SelectionMode.NONE,
+  })
+  private _movement: ChosenMovement
+  private readonly _picture: Picture
+  private _begun = 0
+  private _timer = 0
+
+  static {
+    GObject.registerClass({ GTypeName: 'PixelRpgMovementChoice', Signals: { chosen: {} } }, MovementChoice)
+  }
+
+  declare connect: GObject.SignalMethods<this, MovementChoiceSignals>['connect']
+  declare connect_after: GObject.SignalMethods<this, MovementChoiceSignals>['connect_after']
+  declare emit: GObject.SignalMethods<this, MovementChoiceSignals>['emit']
+
+  constructor({ picture, moves, around, isGround }: MovementChoiceStart) {
+    super({ orientation: Gtk.Orientation.VERTICAL, spacing: 12 })
+    this._picture = picture
+    this._movement = moves.read()
+    const add = (way: ChosenWay, moments: Card['moments']) =>
+      this._addCard(way, new MovingCard(around, isGround), moments)
+    add('still', () => [])
+    const ways = waysOf(picture)
+    this._addHidden(ways, add)
+    for (const { way, movement } of ways) add(way, (speed) => momentsOf(picture, movement, speed))
+    const own = moves.own()
+    if (own.length > 0) add('own', () => own)
+    this.append(this._flow)
+    this._addSpeeds()
+    if (this._cards.size === 1) this.append(nothingMoves())
+    const signals = signalsOf(this)
+    signals.connect(this, 'map', () => this._play())
+    signals.connect(this, 'unmap', () => this._stop())
+    signals.onEnd(() => this._stop())
+    this._show()
+  }
+
+  get movement(): ChosenMovement {
+    return this._movement
+  }
+
+  /** A friend chose meanwhile, and what is marked has to be what the picture does. */
+  follow(movement: ChosenMovement): void {
+    if (isSame(movement, this._movement)) return
+    this._movement = movement
+    this._cards.get(movement.way)?.button.set_active(true)
+    this._speeds.set_active_name(movement.speed)
+    this._show()
+  }
+
+  /** For whoever opens it with the keys. */
+  focusChosen(): void {
+    this._cards.get(this._movement.way)?.button.grab_focus()
+  }
+
+  /** Somebody drew on since, or wrote it into the file: whoever looks still has to find what it is. */
+  private _addHidden(ways: readonly WayToMove[], add: (way: ChosenWay, moments: Card['moments']) => void): void {
+    const now = MOVING_WAYS.find((way) => way === this._movement.way)
+    if (now && !ways.some(({ way }) => way === now)) add(now, (speed) => readyMoments(this._picture, now, speed))
+  }
+
+  private _addCard(way: ChosenWay, view: MovingCard, moments: Card['moments']): void {
+    const inside = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 6 })
+    inside.append(view)
+    const label = new Gtk.Label({
+      label: wordOf(way),
+      wrap: true,
+      justify: Gtk.Justification.CENTER,
+      maxWidthChars: 10,
+      cssClasses: ['caption-heading'],
+    })
+    inside.append(label)
+    const button = new Gtk.ToggleButton({ child: inside, cssClasses: ['movement-card'] })
+    button.update_property([Gtk.AccessibleProperty.LABEL], [wordOf(way)])
+    button.set_group(this._cards.get('still')?.button ?? null)
+    button.set_active(way === this._movement.way)
+    signalsOf(this).connect(button, 'toggled', () => {
+      if (button.get_active()) this._choose({ ...this._movement, way })
+    })
+    view.setPicture(this._picture)
+    this._cards.set(way, { button, view, moments, shown: [] })
+    appendCard(this._flow, button)
+  }
+
+  private _addSpeeds(): void {
+    const words = speedWords()
+    for (const name of MOVING_SPEEDS) this._speeds.add(new Adw.Toggle({ name, label: words[name] }))
+    this._speeds.set_active_name(this._movement.speed)
+    this._speeds.update_property([Gtk.AccessibleProperty.LABEL], [_('How fast it moves')])
+    signalsOf(this).connect(this._speeds, 'notify::active-name', () => {
+      const speed = MOVING_SPEEDS.find((name) => name === this._speeds.get_active_name())
+      if (speed) this._choose({ ...this._movement, speed })
+    })
+    this.append(this._speeds)
+  }
+
+  private _choose(movement: ChosenMovement): void {
+    if (isSame(movement, this._movement)) return
+    this._movement = movement
+    this._show()
+    this.emit('chosen')
+  }
+
+  private _show(): void {
+    const { way, speed } = this._movement
+    // Steps somebody drew have their own times.
+    this._speeds.set_sensitive(way !== 'still' && way !== 'own')
+    for (const card of this._cards.values()) card.shown = forCard(card.moments(speed), this._picture)
+    this._look()
+  }
+
+  private _play(): void {
+    this._begun = now()
+    this._look()
+    if (!this._isPlaying) return
+    this._timer ||= GLib.timeout_add(GLib.PRIORITY_DEFAULT, LOOK_MS, () => {
+      this._look()
+      return GLib.SOURCE_CONTINUE
+    })
+  }
+
+  private _stop(): void {
+    if (this._timer) GLib.source_remove(this._timer)
+    this._timer = 0
+  }
+
+  private get _isPlaying(): boolean {
+    return this.get_settings().gtk_enable_animations
+  }
+
+  /** For whoever wants no motion each card shows the first thing that would change. */
+  private _look(): void {
+    const ms = this._isPlaying ? now() - this._begun : 0
+    for (const { view, shown } of this._cards.values()) view.setPicture(momentAt(shown, ms)?.picture ?? this._picture)
+  }
+}
+
+const isSame = (one: ChosenMovement, other: ChosenMovement): boolean =>
+  one.way === other.way && one.speed === other.speed
+
+const now = (): number => GLib.get_monotonic_time() / 1000
+
+const nothingMoves = (): Gtk.Label =>
+  new Gtk.Label({
+    label: _('Nothing in this picture can move by itself yet.'),
+    wrap: true,
+    justify: Gtk.Justification.CENTER,
+    cssClasses: ['dim-label'],
+  })
+
+const speedWords = (): Readonly<Record<MovingSpeed, string>> => ({
+  slow: _('Slow'),
+  usual: _('Normal'),
+  fast: _('Fast'),
+})
+
+/** What a picture does, in a word. */
+export function wordOf(way: ChosenWay): string {
+  const words: Readonly<Record<ChosenWay, string>> = {
+    still: _('Stands still'),
+    // Translators: how a picture moves: as a flower in the wind.
+    sways: _('Sways'),
+    // Translators: how a picture moves: as water does.
+    flows: _('Flows'),
+    // Translators: how a picture moves: as a flame does.
+    flickers: _('Flickers'),
+    // Translators: how a picture moves: small lights come and go on it, as on gold.
+    glitters: _('Glitters'),
+    // Translators: how a picture moves: slowly up and down in the air.
+    bobs: _('Floats'),
+    // Translators: how a picture moves: in the steps somebody drew for it.
+    own: _('Own steps'),
+  }
+  return words[way]
+}
+
+/** The same with its speed. */
+export function wordsOfMovement({ way, speed }: ChosenMovement): string {
+  const word = wordOf(way)
+  if (way === 'still' || way === 'own' || speed === 'usual') return word
+  // Translators: how a picture moves, %s is a word as "Sways".
+  return fillPlaceholders(speed === 'slow' ? _('%s, slowly') : _('%s, fast'), word)
+}
+
+GObject.type_ensure(MovementChoice.$gtype)

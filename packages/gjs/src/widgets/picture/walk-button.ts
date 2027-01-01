@@ -1,16 +1,14 @@
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { Picture } from '@pixelrpg/drawing'
 import { gettext as _ } from 'gettext'
 
 import { signalsOf } from '../../utils/discard.ts'
 import { InGameSign, type InGameView } from './in-game-view.ts'
+import type { Moment } from './picture-moves.ts'
 
 /** One picture of a walk, and how long it stays. */
-export interface WalkMoment {
-  readonly picture: Picture
-  readonly ms: number
+export interface WalkMoment extends Moment {
   /** It is turned round, as the other foot of many figures is. */
   readonly isMirrored?: boolean
 }
@@ -23,8 +21,8 @@ const MIN_MS = 40
 const POINTED_AT = Gtk.StateFlags.PRELIGHT | Gtk.StateFlags.FOCUS_VISIBLE
 
 /**
- * Lies over the view of the game and lets the figure in it walk; a tap stops
- * it, and the picture one draws on stands there. For whoever wants less motion
+ * Lies over the view of the game and lets the figure in it walk, or the picture
+ * move as it does by itself; a tap stops it, and the one somebody draws on stands there. For whoever wants less motion
  * it stands until they tap.
  */
 export class WalkButton extends Gtk.Button {
@@ -51,7 +49,12 @@ export class WalkButton extends Gtk.Button {
     signals.connect(this, 'map', () => this._goOn())
     signals.connect(this, 'unmap', () => this._stop())
     signals.connect(this, 'state-flags-changed', () => this._showSign())
-    signals.onEnd(() => this._stop())
+    signals.onEnd(() => {
+      this._stop()
+      // GJS keeps this button after its page is closed, and would keep the page with it.
+      this._read = null
+      this._view = null
+    })
   }
 
   get isPlaying(): boolean {
@@ -78,7 +81,7 @@ export class WalkButton extends Gtk.Button {
 
   private _goOn(): void {
     this._stop()
-    const name = this.isPlaying ? _('Pause the walk') : _('Play the walk')
+    const name = this.isPlaying ? _('Pause the movement') : _('Play the movement')
     this.set_tooltip_text(name)
     this.update_property([Gtk.AccessibleProperty.LABEL], [name])
     this._showSign()

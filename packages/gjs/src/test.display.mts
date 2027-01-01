@@ -17,6 +17,7 @@ import atlasCanvasProbeSuite from './widgets/editor/atlas-canvas.probe.spec.js'
 import projectFieldProbeSuite from './widgets/common/project-field.probe.spec.js'
 import pictureRowProbeSuite from './widgets/editor/picture-row.probe.spec.js'
 import stateCardProbeSuite from './widgets/editor/state-card.probe.spec.js'
+import movesButtonProbeSuite from './widgets/picture/moves-button.probe.spec.js'
 import picturePageProbeSuite from './widgets/picture/picture-page.probe.spec.js'
 import earlierBesideProbeSuite from './widgets/picture/earlier-beside.probe.spec.js'
 import proposalBesideProbeSuite from './widgets/picture/proposal-beside.probe.spec.js'
@@ -143,6 +144,7 @@ const PARTS = {
     dialogsProbeSuite,
     picturePageProbeSuite,
     earlierBesideProbeSuite,
+    movesButtonProbeSuite,
     proposalBesideProbeSuite,
     numberRowProbeSuite,
     enterPressesProbeSuite,

@@ -102,6 +102,35 @@ sway, ponds, stream, waterfall and fountain flow, the fires and candles flicker,
 the floors glitter, fireflies fly. Its well has steps of its own, drawn as letters with the assistant's tools: a drop
 falls from the bucket, and a ring goes over the water.
 
+## On the drawing page
+
+A button beside the small view of the game says how the picture moves: a leaf in the wind on a phone, with the word
+next to the heading in a large window. It opens **the picture itself in each way it can move**, on the ground of the
+game, from below on a phone, over the page on a tablet and beside the column in a large window (`moves-button.ts`, `movement-choice.ts`).
+
+- **"Stands still" comes first, then what `waysToMove` believes of this picture**, the likeliest first. What the
+  picture does now is always among them, also where a stroke since has taken away what moved.
+- **A tap is the whole choice.** It is in the game at once, the small view plays it, and the sheet stays open for the
+  next try. Slow, normal and fast are below.
+- **A card begins with the movement and rests 0.6 s at most** (`forCard`): nobody waits for the next breath of wind to
+  see what "sways" means. The small view of the game keeps the true times.
+- **For whoever wants less motion** each card shows the first step that looks different, and the small view waits for
+  a tap.
+- **One choice is one step**, in one row with the strokes on that picture: the same Undo, also the next time the page is
+  opened (`PictureEdits.addStep`). Undo takes back only what is still as one left it. What a friend chose since is theirs.
+- **"Only here"** is asked before the page opens, as for a stroke, and the copy then moves in its own way.
+- **"Own steps"** is a card where somebody drew steps, as for the well. They come back with a tap on it for as long as
+  the page is open, and by Undo after that.
+- **The movement belongs to the picture in the game.** An earlier version or a proposal on the paper plays in the small
+  view in the ready-made way of today; drawn steps show the picture of today, so it stands there. Whoever opens the
+  choice has their own picture on the paper and on the cards again, as at the first touch of a stroke. To take an
+  [earlier version](drawing-page.md#how-it-used-to-be) brings back the picture alone, and it moves as it did a moment ago.
+- **Away** for figures and clothes, for some tiles of a larger picture, which moves as a whole, and for a new picture
+  that is not in the game yet.
+
+It costs the picture no height: on a phone the button stands in the row with Undo, and in a large window in the line
+of the heading. `moves-button.probe.spec.ts` holds that for each size of the page, with the clock and large letters too.
+
 ## Two people, older apps
 
 - `moves` is a part of the sheet and goes the way of every edit of one (`__project/spriteset.update`). An open map takes
@@ -148,8 +177,8 @@ What it costs:
 | Ready-made ways (sways, flows, flickers, glitters, bobs) in `packages/drawing`, and some of them in `games/harvest` | **landed** |
 | A ready-made way is kept by its name; its steps follow a stroke on the picture, and a copy has its own | **landed** |
 | No way is offered that nobody would believe of a picture | **landed** |
-| "Moves" on the drawing page | planned |
-| Steps of one's own on that page; they belong to their picture and are in no list | planned |
+| "Moves" on the drawing page: the ready-made ways, and the way back to steps somebody drew | **landed** |
+| Steps of one's own for any picture on that page: begin with those of a ready-made way and draw on each; they belong to their picture and are in no list | planned |
 | The same for the assistant | planned |
 
 ## Open questions
@@ -157,6 +186,8 @@ What it costs:
 - The drawn steps (the well and the nail of `games/harvest`) lie among the other pictures of a sheet, in the last rows
   of the palette, where nobody needs them. To be settled with steps of one's own.
 - The pictures in the Library and in the palette stand still (`GdkSpriteSetResource`).
+- One tile of a ground moves alone. Whoever draws a pond of their own with a brush of 47 pieces has to say "flows" on each.
+- A new picture can only move once it is in the game.
 
 ## Where this is implemented
 
@@ -167,6 +198,8 @@ What it costs:
 - `packages/engine/src/resource/spriteset-graphics.ts` (`withMovement`), `SpriteSetResource.ts`
 - `packages/drawing/src/moved-by.ts` (`movedBy`, `waysToMove`), `movement.ts` (beats, neighbours), one file for each way, `pixel-map.ts`,
   `colour-kinds.ts`
+- On the drawing page: `packages/gjs/src/widgets/picture/` (`moves-button.ts`, `movement-choice.ts`, `moving-card.ts`, `picture-moves.ts`),
+  `apps/maker-gjs/src/services/moves-in-game.ts`, `SheetEdits.setMovement`
 - Specs: `packages/drawing/src/moved-by.spec.ts`, `services/picture-steps.spec.ts`, `services/moving-sprite.spec.ts`, `services/ready-steps.spec.ts`, `services/shared-canvas.spec.ts`, `resource/sprite-set-picture.spec.ts`,
   `scenes/paused-run.spec.ts` (the clock)
 - `scripts/bench/make-large-map.mjs --flowers 400 --moving picture`, `frame-bench.py … near`

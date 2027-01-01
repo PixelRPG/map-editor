@@ -476,7 +476,7 @@ export default async () => {
         seen.push(`${page.walk().red}${page.walk().isMirrored ? ' turned' : ''}`)
       }
       expect(seen).toStrictEqual(['100', '110', '120 turned', '100'])
-      expect([page.walk().sign, page.walk().name]).toStrictEqual([null, 'Pause the walk'])
+      expect([page.walk().sign, page.walk().name]).toStrictEqual([null, 'Pause the movement'])
       page.pointAtWalk(true)
       expect(page.walk().sign).toBe('media-playback-pause-symbolic')
       page.pointAtWalk(false)
@@ -490,7 +490,7 @@ export default async () => {
 
       // Then the picture one draws on stands there.
       page.tapWalk()
-      const still = { red: null, isMirrored: null, sign: 'media-playback-start-symbolic', name: 'Play the walk' }
+      const still = { red: null, isMirrored: null, sign: 'media-playback-start-symbolic', name: 'Play the movement' }
       expect(page.walk()).toStrictEqual(still)
       page.keys('Page_Down')
       expect(page.walk()).toStrictEqual(still)
