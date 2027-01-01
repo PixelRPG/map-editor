@@ -1,4 +1,4 @@
-import '@pixelrpg/engine/needs-test-home'
+import '@pixelrpg/drawing/needs-test-home'
 import { run } from '@gjsify/unit'
 
 // HAND-MAINTAINED: `gjsify test` runs only what is imported and passed to `run()` (`check:specs` guards it).

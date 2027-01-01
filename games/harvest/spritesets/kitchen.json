@@ -11,7 +11,7 @@
   "spriteWidth": 16,
   "spriteHeight": 16,
   "columns": 16,
-  "rows": 11,
+  "rows": 9,
   "margin": 0,
   "spacing": 0,
   "sprites": [
@@ -166,7 +166,8 @@
         "fireplace",
         "kitchen"
       ],
-      "solid": true
+      "solid": true,
+      "moves": { "way": "flickers" }
     },
     {
       "id": 15,
@@ -330,19 +331,7 @@
         "fireplace",
         "kitchen"
       ],
-      "solid": true,
-      "moves": {
-        "frames": [
-          { "spriteId": 30, "duration": 200 },
-          { "spriteId": 144, "duration": 200 },
-          { "spriteId": 145, "duration": 200 },
-          { "spriteId": 30, "duration": 200 },
-          { "spriteId": 146, "duration": 200 },
-          { "spriteId": 145, "duration": 200 },
-          { "spriteId": 144, "duration": 200 },
-          { "spriteId": 146, "duration": 200 }
-        ]
-      }
+      "solid": true
     },
     {
       "id": 31,
@@ -353,19 +342,7 @@
         "fireplace",
         "kitchen"
       ],
-      "solid": true,
-      "moves": {
-        "frames": [
-          { "spriteId": 31, "duration": 200 },
-          { "spriteId": 147, "duration": 200 },
-          { "spriteId": 148, "duration": 200 },
-          { "spriteId": 31, "duration": 200 },
-          { "spriteId": 149, "duration": 200 },
-          { "spriteId": 148, "duration": 200 },
-          { "spriteId": 147, "duration": 200 },
-          { "spriteId": 149, "duration": 200 }
-        ]
-      }
+      "solid": true
     },
     {
       "id": 32,
@@ -517,19 +494,7 @@
         "fireplace",
         "kitchen"
       ],
-      "solid": true,
-      "moves": {
-        "frames": [
-          { "spriteId": 46, "duration": 200 },
-          { "spriteId": 150, "duration": 200 },
-          { "spriteId": 151, "duration": 200 },
-          { "spriteId": 46, "duration": 200 },
-          { "spriteId": 152, "duration": 200 },
-          { "spriteId": 151, "duration": 200 },
-          { "spriteId": 150, "duration": 200 },
-          { "spriteId": 152, "duration": 200 }
-        ]
-      }
+      "solid": true
     },
     {
       "id": 47,
@@ -540,19 +505,7 @@
         "fireplace",
         "kitchen"
       ],
-      "solid": true,
-      "moves": {
-        "frames": [
-          { "spriteId": 47, "duration": 200 },
-          { "spriteId": 153, "duration": 200 },
-          { "spriteId": 154, "duration": 200 },
-          { "spriteId": 47, "duration": 200 },
-          { "spriteId": 155, "duration": 200 },
-          { "spriteId": 154, "duration": 200 },
-          { "spriteId": 153, "duration": 200 },
-          { "spriteId": 155, "duration": 200 }
-        ]
-      }
+      "solid": true
     },
     {
       "id": 48,
@@ -1067,18 +1020,7 @@
         "fireplace",
         "kitchen"
       ],
-      "moves": {
-        "frames": [
-          { "spriteId": 98, "duration": 200 },
-          { "spriteId": 156, "duration": 200 },
-          { "spriteId": 157, "duration": 200 },
-          { "spriteId": 98, "duration": 200 },
-          { "spriteId": 158, "duration": 200 },
-          { "spriteId": 157, "duration": 200 },
-          { "spriteId": 156, "duration": 200 },
-          { "spriteId": 158, "duration": 200 }
-        ]
-      }
+      "moves": { "way": "flickers" }
     },
     {
       "id": 99,
@@ -1088,19 +1030,7 @@
       "tags": [
         "fireplace",
         "kitchen"
-      ],
-      "moves": {
-        "frames": [
-          { "spriteId": 99, "duration": 200 },
-          { "spriteId": 159, "duration": 200 },
-          { "spriteId": 160, "duration": 200 },
-          { "spriteId": 99, "duration": 200 },
-          { "spriteId": 161, "duration": 200 },
-          { "spriteId": 160, "duration": 200 },
-          { "spriteId": 159, "duration": 200 },
-          { "spriteId": 161, "duration": 200 }
-        ]
-      }
+      ]
     },
     {
       "id": 100,
@@ -1192,19 +1122,7 @@
       "tags": [
         "fireplace",
         "kitchen"
-      ],
-      "moves": {
-        "frames": [
-          { "spriteId": 114, "duration": 200 },
-          { "spriteId": 162, "duration": 200 },
-          { "spriteId": 163, "duration": 200 },
-          { "spriteId": 114, "duration": 200 },
-          { "spriteId": 164, "duration": 200 },
-          { "spriteId": 163, "duration": 200 },
-          { "spriteId": 162, "duration": 200 },
-          { "spriteId": 164, "duration": 200 }
-        ]
-      }
+      ]
     },
     {
       "id": 115,
@@ -1214,19 +1132,7 @@
       "tags": [
         "fireplace",
         "kitchen"
-      ],
-      "moves": {
-        "frames": [
-          { "spriteId": 115, "duration": 200 },
-          { "spriteId": 165, "duration": 200 },
-          { "spriteId": 166, "duration": 200 },
-          { "spriteId": 115, "duration": 200 },
-          { "spriteId": 167, "duration": 200 },
-          { "spriteId": 166, "duration": 200 },
-          { "spriteId": 165, "duration": 200 },
-          { "spriteId": 167, "duration": 200 }
-        ]
-      }
+      ]
     },
     {
       "id": 116,
@@ -1379,126 +1285,6 @@
       "id": 143,
       "col": 15,
       "row": 8
-    },
-    {
-      "id": 144,
-      "col": 0,
-      "row": 9
-    },
-    {
-      "id": 145,
-      "col": 1,
-      "row": 9
-    },
-    {
-      "id": 146,
-      "col": 2,
-      "row": 9
-    },
-    {
-      "id": 147,
-      "col": 3,
-      "row": 9
-    },
-    {
-      "id": 148,
-      "col": 4,
-      "row": 9
-    },
-    {
-      "id": 149,
-      "col": 5,
-      "row": 9
-    },
-    {
-      "id": 150,
-      "col": 6,
-      "row": 9
-    },
-    {
-      "id": 151,
-      "col": 7,
-      "row": 9
-    },
-    {
-      "id": 152,
-      "col": 8,
-      "row": 9
-    },
-    {
-      "id": 153,
-      "col": 9,
-      "row": 9
-    },
-    {
-      "id": 154,
-      "col": 10,
-      "row": 9
-    },
-    {
-      "id": 155,
-      "col": 11,
-      "row": 9
-    },
-    {
-      "id": 156,
-      "col": 12,
-      "row": 9
-    },
-    {
-      "id": 157,
-      "col": 13,
-      "row": 9
-    },
-    {
-      "id": 158,
-      "col": 14,
-      "row": 9
-    },
-    {
-      "id": 159,
-      "col": 15,
-      "row": 9
-    },
-    {
-      "id": 160,
-      "col": 0,
-      "row": 10
-    },
-    {
-      "id": 161,
-      "col": 1,
-      "row": 10
-    },
-    {
-      "id": 162,
-      "col": 2,
-      "row": 10
-    },
-    {
-      "id": 163,
-      "col": 3,
-      "row": 10
-    },
-    {
-      "id": 164,
-      "col": 4,
-      "row": 10
-    },
-    {
-      "id": 165,
-      "col": 5,
-      "row": 10
-    },
-    {
-      "id": 166,
-      "col": 6,
-      "row": 10
-    },
-    {
-      "id": 167,
-      "col": 7,
-      "row": 10
     }
   ],
   "terrains": [

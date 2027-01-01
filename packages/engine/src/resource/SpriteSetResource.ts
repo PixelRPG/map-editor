@@ -9,6 +9,7 @@ import {
   type SpriteSheet,
 } from 'excalibur'
 import { SpriteSetFormat } from '../format/SpriteSetFormat'
+import { ReadySteps } from '../services/ready-steps.ts'
 import { hasTransparency } from '../services/sheet-pixels.ts'
 import type { SheetPoints, SpriteSetData, SpriteSetResourceOptions } from '../types'
 import { loadTextFile, toFetchUrl } from '../utils'
@@ -171,9 +172,12 @@ export class SpriteSetResource {
     }
     const still = createSprites(data, this.spriteSheets)
     this.animations = createAnimations(data, still)
-    this.sprites = withMovement(data, still)
+    this.sprites = withMovement(data, still, this.readySteps)
     this.movements = movementsOf(data)
   }
+
+  /** Kept while the picture is read again: then only what somebody drew on is worked out anew. */
+  private readonly readySteps = new ReadySteps()
 
   get isLoaded(): boolean {
     return !!this.data

@@ -5,7 +5,7 @@
  */
 
 import type { SpriteSetData } from '../types/data/index.ts'
-import { isPictureMovement } from '../utils/picture-movement.ts'
+import { isDrawnMovement } from '../utils/picture-movement.ts'
 
 /**
  * Which numbers one of several people takes, so that all can add a picture in
@@ -63,7 +63,7 @@ export function withRoom(sheet: SpriteSetData): SpriteSetData {
 /** `sheet` without those of the pictures `ids` that no animation and no picture that stays needs as a step. Their places stay empty. */
 export function withoutUnusedPictures(sheet: SpriteSetData, ids: Iterable<number>): SpriteSetData {
   const going = new Set(ids)
-  const moving = sheet.sprites.flatMap(({ id, moves }) => (isPictureMovement(moves) && !going.has(id) ? [moves] : []))
+  const moving = sheet.sprites.flatMap(({ id, moves }) => (isDrawnMovement(moves) && !going.has(id) ? [moves] : []))
   const shown = new Set(
     [...(sheet.characterAnimations ?? []), ...(sheet.animations ?? []), ...moving].flatMap(({ frames }) =>
       frames.map(({ spriteId }) => spriteId),

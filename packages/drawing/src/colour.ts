@@ -21,8 +21,8 @@ export function colourOf(text: string): Colour {
 }
 
 export function rgbaOf(colour: Colour): Rgba {
-  const at = (index: number) => Number.parseInt(colour.slice(index, index + 2), 16)
-  return [at(1), at(3), at(5), colour.length === 9 ? at(7) : 255]
+  const rgb = Number.parseInt(colour.slice(1, 7), 16)
+  return [rgb >> 16, (rgb >> 8) & 255, rgb & 255, colour.length === 9 ? Number.parseInt(colour.slice(7), 16) : 255]
 }
 
 export function colourOfRgba([red, green, blue, alpha]: Rgba): Colour {

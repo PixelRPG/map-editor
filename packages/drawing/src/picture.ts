@@ -37,7 +37,7 @@ export function drawingOf(picture: Picture, colours: Colours = {}): Drawing {
       .map(([letter, colour]) => [colour, letter] as const)
       .reverse(),
   )
-  const counts = coloursIn(picture)
+  const { rows: seen, counts } = coloursIn(picture)
   // The ones there are most of choose first, so the letters say something about them.
   for (const colour of [...counts.keys()].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0))) {
     if (letters.has(colour)) continue
@@ -49,12 +49,7 @@ export function drawingOf(picture: Picture, colours: Colours = {}): Drawing {
     letters.set(colour, letter)
     legend[letter] = colour
   }
-  const rows = Array.from({ length: picture.height }, (_, y) =>
-    Array.from({ length: picture.width }, (_, x) => {
-      const colour = colourAt(picture, x, y)
-      return colour ? (letters.get(colour) ?? CLEAR) : CLEAR
-    }).join(''),
-  )
+  const rows = seen.map((row) => row.map((colour) => (colour ? (letters.get(colour) ?? CLEAR) : CLEAR)).join(''))
   return { rows, colours: legend }
 }
 
@@ -78,13 +73,24 @@ export function colourAt({ data, width, stride = width * 4 }: Picture, x: number
   return colourOfRgba([data[at], data[at + 1], data[at + 2], data[at + 3]] as Rgba)
 }
 
-function coloursIn(picture: Picture): Map<Colour, number> {
+/** The colours row by row, and how often each is there. A colour is put into words once: that is what takes time. */
+function coloursIn({ data, width, height, stride = width * 4 }: Picture): {
+  readonly rows: readonly (readonly (Colour | null)[])[]
+  readonly counts: ReadonlyMap<Colour, number>
+} {
+  const words = new Map<number, Colour>()
   const counts = new Map<Colour, number>()
-  for (let y = 0; y < picture.height; y++) {
-    for (let x = 0; x < picture.width; x++) {
-      const colour = colourAt(picture, x, y)
-      if (colour) counts.set(colour, (counts.get(colour) ?? 0) + 1)
-    }
+  const colourOf = (at: number): Colour | null => {
+    const rgba: Rgba = [data[at], data[at + 1], data[at + 2], data[at + 3]]
+    if (rgba[3] === 0) return null
+    const key = ((rgba[0] * 256 + rgba[1]) * 256 + rgba[2]) * 256 + rgba[3]
+    const colour = words.get(key) ?? colourOfRgba(rgba)
+    words.set(key, colour)
+    counts.set(colour, (counts.get(colour) ?? 0) + 1)
+    return colour
   }
-  return counts
+  const rows = Array.from({ length: height }, (_, y) =>
+    Array.from({ length: width }, (_, x) => colourOf(y * stride + x * 4)),
+  )
+  return { rows, counts }
 }

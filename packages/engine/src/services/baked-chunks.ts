@@ -90,7 +90,7 @@ function firstLive(map: TileMap, tile: Tile, level: number): number {
   while (g < graphics.length) {
     const graphic = graphics[g]
     // From afar nothing moves: nobody would see it, and there are thousands of cells.
-    if (level === 0 && graphic instanceof MovingSprite) break
+    if (level === 0 && graphic instanceof MovingSprite && graphic.canMove) break
     if (!isBakeable(graphic, tile, g, map.tileWidth, map.tileHeight)) break
     g++
   }

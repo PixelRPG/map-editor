@@ -1,4 +1,4 @@
-import type { SpriteDataSet } from '@pixelrpg/engine'
+import { isReadyMovement, type SpriteDataSet } from '@pixelrpg/engine'
 import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
 import { keepPiece } from './own-pieces.ts'
@@ -8,10 +8,13 @@ import type { WholePicture } from './whole-picture.ts'
 
 type CopyStore = Pick<ProjectStore, 'pictures' | 'sheets' | 'resource' | 'comingSheets'>
 
-/** What is known of a picture, for its copy. It stands still: the steps would go on showing the one it is a copy of. */
+/**
+ * What is known of a picture, for its copy. It moves in the same ready-made way. Steps somebody drew
+ * would go on showing the one it is a copy of, so with those it stands still.
+ */
 function knownOf(picture: SpriteDataSet): SpriteDataSet {
-  const { moves: _moves, ...known } = structuredClone(picture)
-  return known
+  const { moves, ...known } = structuredClone(picture)
+  return isReadyMovement(moves) ? { ...known, moves } : known
 }
 
 /**

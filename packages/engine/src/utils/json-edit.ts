@@ -116,8 +116,12 @@ function hasIds(list: readonly unknown[]): boolean {
   return list.every((item) => isObject(item) && typeof item.id === 'string')
 }
 
+/** How a picture moves is one choice: half of one and half of another is what nobody chose. */
+const ONE_VALUE: ReadonlySet<string | undefined> = new Set(['moves'])
+
 function edited(now: unknown, from: unknown, to: unknown, way: Way): unknown {
   if (sameJsonValue(from, to)) return now
+  if (ONE_VALUE.has(way.path.at(-1))) return overrule(now, from, to, way) ? now : to
   if (isObject(now) && isObject(from) && isObject(to)) return editedObject(now, from, to, way)
   // The first entry of a list makes the list, too.
   const was = from ?? []

@@ -2,7 +2,15 @@
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from '@gjsify/unit'
-import { creditName, findArrivals, type GameProjectData, type MapData, type SpriteSetData } from '@pixelrpg/engine'
+import {
+  creditName,
+  findArrivals,
+  type GameProjectData,
+  isDrawnMovement,
+  isReadyMovement,
+  type MapData,
+  type SpriteSetData,
+} from '@pixelrpg/engine'
 
 import { definitionOn, firstStepsMark, hasItemInside, isChest, isOwnFlag } from './first-steps.model.ts'
 import { buildGameCheckup } from './game-checkup.model.ts'
@@ -112,7 +120,7 @@ export default async () => {
       expect(others.includes('people-child')).toBe(false)
     })
 
-    await it('lets a few things move and the rest stand, with every step on the same sheet', async () => {
+    await it('lets a few things move and the rest stand, in a way we know or by steps on the same sheet', async () => {
       const moving = project.spriteSets.flatMap(({ path }) => {
         const { sprites } = read<SpriteSetData>(path)
         const ids = new Set(sprites.map(({ id }) => id))
@@ -120,7 +128,9 @@ export default async () => {
           .filter(({ moves }) => moves)
           .map(({ name, moves }) => ({
             name,
-            isWhole: moves?.frames.every(({ spriteId }) => ids.has(spriteId)),
+            isWhole:
+              isReadyMovement(moves) ||
+              (isDrawnMovement(moves) && moves.frames.every(({ spriteId }) => ids.has(spriteId))),
           }))
       })
       expect(moving.filter(({ isWhole }) => !isWhole)).toStrictEqual([])
