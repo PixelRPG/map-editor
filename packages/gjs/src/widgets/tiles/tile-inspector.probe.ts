@@ -1,10 +1,7 @@
-import Adw from '@girs/adw-1'
-import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { CollisionPreset, type SpriteDataSet } from '@pixelrpg/engine'
 
-import packageStyle from '../../index.css'
-
+import { loadPackageStyles } from '../editor/phone-chrome.probe.ts'
 import { TileInspector } from './tile-inspector.ts'
 
 /**
@@ -35,13 +32,6 @@ export const DETAIL_PANE_MARGIN_PX = 16
 /** What is left for the inspector itself at the floor. */
 export const PHONE_INSPECTOR_PX = PHONE_FLOOR_PX - 2 * DETAIL_PANE_MARGIN_PX
 
-/**
- * Pinned for the same reason `phone-chrome.probe.ts` pins it: GTK
- * otherwise takes the UI font from the session, and a container with a
- * different substitution measures a different widget.
- */
-const PROBE_FONT = 'Adwaita Sans 11'
-
 export interface TileInspectorReport {
   /** Horizontal minimum of the whole inspector — what the pane must grant it. */
   inspectorMinPx: number
@@ -66,21 +56,6 @@ export interface TileInspectorReport {
   wordsHints: (string | null)[]
   /** Picking a half must leave no corner or whole-tile toggle lit. */
   litGroupsAfterPreset: number
-}
-
-let styled = false
-
-function ensureStyles(): void {
-  Adw.init()
-  if (styled) return
-  const display = Gdk.Display.get_default()
-  if (!display) throw new Error('no display for the package stylesheet')
-  const settings = Gtk.Settings.get_for_display(display)
-  settings.gtk_font_name = PROBE_FONT
-  const provider = new Gtk.CssProvider()
-  provider.load_from_string(packageStyle)
-  Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-  styled = true
 }
 
 const TILE_PX = 16
@@ -119,7 +94,7 @@ export function probeTileInspector(): TileInspectorReport {
   // The template names libadwaita types, which only `Adw.init()`
   // registers in a bare test process (the app gets it from
   // `Adw.Application`).
-  ensureStyles()
+  loadPackageStyles()
   const inspector = new TileInspector()
   const window = new Gtk.Window({ default_width: PHONE_INSPECTOR_PX, default_height: 720, decorated: false })
   window.set_child(inspector)

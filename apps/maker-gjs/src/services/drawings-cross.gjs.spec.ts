@@ -1,7 +1,7 @@
 /**
  * New pictures on the sheet of a figure, with real picture files: for the one
  * who adds them, for a friend who does the same in that moment, and with Undo.
- * GJS only, so it runs from `test.display.mts`.
+ * GJS only, so it runs where there is a screen.
  */
 
 import GLib from '@girs/glib-2.0'

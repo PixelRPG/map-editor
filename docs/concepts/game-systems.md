@@ -54,7 +54,7 @@ Every `ComponentSpec` carries `system: string`, the id of the game system that o
 4. a `templates[].components[].type` is always reachable from its system (own components ∪ `requires`' ∪ `core`'s) — a template may not seed a component its system cannot render;
 5. the base layer is exactly `core`, `stats`, `inventory` and `game-ui` (the game's own menus, [`runtime-modes.md`](runtime-modes.md#menus)) — pinned, because a base system is always on and therefore costs every project its components and its runtime; and **every base system contributes at least one ECS system**, because an always-on bundle that runs nothing is the "declared but nobody reads it" shape with a UI row in front of it. `stats` joined this layer only in the commit that gave it a reader; `time` is still out of it for the same reason `stats` used to be.
 
-Discovery is the same barrel trick `entity/registry.spec.ts` uses: every `game-systems/specs/*.ts` export passing `isGameSystemSpec`, with `check:barrels` guaranteeing the barrel is complete and `gjsify run check:specs` guaranteeing the spec file actually runs.
+Discovery is the same barrel trick `entity/registry.spec.ts` uses: every `game-systems/specs/*.ts` export passing `isGameSystemSpec`, with `check:barrels` guaranteeing the barrel is complete and every spec that is there runs (`scripts/specs.mjs`).
 
 `BUILT_IN_COMPONENT_SPECS` is therefore derived — discovered from the `entity/specs/` barrel rather than hand-listed (`entity/registry.ts`). Assertion 2 is what makes that safe: a spec nobody claims fails CI.
 

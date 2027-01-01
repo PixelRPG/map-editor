@@ -1,6 +1,6 @@
 /**
  * What a list offers follows the project, in the Library as on a map. GJS
- * only, so it runs from `test.display.mts`: the controllers draw pictures.
+ * only, so it runs where there is a screen: the controllers draw pictures.
  */
 
 import { describe, expect, it, on } from '@gjsify/unit'

@@ -14,7 +14,7 @@
     "build:app": "gjsify build src/index.ts --app gjs --globals auto --shebang --outfile dist/mcp-bridge.gjs.mjs",
     "build": "gjsify run build:app",
     "check": "tsc --noEmit",
-    "test": "node ../../scripts/run-test.mjs",
+    "test": "node ../../scripts/run-test-parts.mjs",
     "start": "gjsify run dist/mcp-bridge.gjs.mjs"
   },
   "keywords": [

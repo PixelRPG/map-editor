@@ -276,11 +276,10 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
   both still start at 0 under the same `peerId`. Namespace the project-op sequence — stamp the
   category on the envelope, or offset the counter — so the two families cannot collide regardless
   of routing. Today only `CollabSession`'s routing keeps them apart. *owner: maker*
-- **Half the `win.*` action table is not checked in CI** — `window-actions.gjs.spec.ts` installs five
-  of the ten `install*Actions` modules; the others import `gettext`, which the node target cannot
-  resolve. A double name is caught everywhere (`DuplicateActionError`), an action missing from
-  `WINDOW_ACTION_NAMES_BY_MODULE` is not. Needs a `gettext` stub for node or entry points per
-  target; `SceneNavigatorContext` could then call `showToast(_('…'))` itself. *owner: maker + gjsify*
+- **Half the `win.*` action table is not checked in CI** — `window-actions.gjs.spec.ts` installs seven
+  of the `install*Actions` modules. A double name is caught everywhere (`DuplicateActionError`), an
+  action of the others missing from `WINDOW_ACTION_NAMES_BY_MODULE` is not. It runs under GJS alone by
+  now, so nothing is in the way but their contexts. *owner: maker*
 - **`application-window.ts` has some 3,600 lines**, the largest file of the maker. `_installActions`
   belongs in `src/actions/`, which owns the registry; the move hands a wide context across a new
   seam. *owner: maker*
