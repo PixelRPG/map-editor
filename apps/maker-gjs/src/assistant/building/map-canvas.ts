@@ -42,7 +42,7 @@ import {
 } from '@pixelrpg/engine'
 import { namesInPiece } from '@pixelrpg/engine/stage'
 
-import { plansOf } from './palette.ts'
+import { plansOf } from '../../services/sheet-buildings.ts'
 import { coversAll, saysWall } from './walls.ts'
 import { groupsOf } from './written-map.ts'
 

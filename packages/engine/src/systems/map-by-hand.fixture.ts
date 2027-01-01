@@ -118,6 +118,7 @@ export async function openMap(tool: EditorTool, change: (map: MapData, sheet: Sp
     mapResource,
     add: (entity: Entity) => void entities.push(entity),
     world: {
+      entities,
       entityManager: { entities },
       remove: (entity: Entity) => void entities.splice(entities.indexOf(entity), 1),
       clearSystems: () => {},
@@ -219,6 +220,7 @@ export async function openMap(tool: EditorTool, change: (map: MapData, sheet: Sp
     return at?.shown ? `${at.x},${at.y}` : null
   }
   return {
+    scene,
     events,
     session,
     history,
@@ -259,6 +261,10 @@ export async function openMap(tool: EditorTool, change: (map: MapData, sheet: Sp
     grip: () => grip,
     putBack: () => events.emit(EngineEvent.PLACEMENT_PUT_BACK_REQUESTED, {}),
     things: () => (mapData.objectPlacements ?? []).map(({ id, tileX, tileY }) => `${id} ${tileX},${tileY}`),
+    zones: () =>
+      (mapData.zones ?? [])
+        .flatMap(({ id, cells }) => cells.map(([row, first, last]) => `${id} ${first},${row} to ${last},${row}`))
+        .join(),
     thingGhost: () => {
       const { graphics, pos } = entities.find(({ name }) => name === 'object-place-preview') as Actor
       return graphics.isVisible ? `${pos.x / 16},${pos.y / 16}` : null

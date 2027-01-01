@@ -496,6 +496,26 @@ export default async () => {
       expect([t.tiles('walls'), t.tiles('roofs')]).toStrictEqual([['3,4:10'], ['3,3:0']])
     })
 
+    await it('takes what one reads on it and its area along, but not who stands there', async () => {
+      const t = await openPlot((map, sheet) => {
+        withTree(3, 3)(map, sheet)
+        const on = (id: string, type: object) => ({
+          ...{ id, layerId: 'walls', tileX: 3, tileY: 4 },
+          inline: { id, name: id, components: [type] },
+        })
+        map.objectPlacements = [
+          on('carving', { type: 'dialogue', lines: ['A heart.'] }),
+          on('anna', { type: 'movement', speed: 40 }),
+        ] as MapData['objectPlacements']
+        map.zones = [{ id: 'shade', name: 'Shade', cells: [[4, 3, 3]] }]
+      })
+      tap(t, 2, 2)
+      const ids = t.things().map((one) => one.split(' ')[0])
+      expect([ids.includes('anna'), ids.includes('carving'), t.zones()]).toStrictEqual([true, false, ''])
+      expect(undoAll(t)).toBe(1)
+      expect([t.things().sort(), t.zones()]).toStrictEqual([['anna 3,4', 'carving 3,4'], 'shade 3,4 to 3,4'])
+    })
+
     await it('goes from the floor of a room too', async () => {
       const t = await openPlot(withTree(3, 2))
       t.session.activeStamp = buildingStamp({ plan: ROOM, spriteSetId: 'tiles', doorId: 'door' })

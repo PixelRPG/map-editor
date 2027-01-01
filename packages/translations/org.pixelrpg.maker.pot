@@ -1133,6 +1133,10 @@ msgstr ""
 msgid "A number"
 msgstr ""
 
+#. Translators: somebody tried to drag a house on the map.
+msgid "A part of it is on a layer that is locked or hidden."
+msgstr ""
+
 msgid "A person who talks to your hero and can walk around."
 msgstr ""
 
@@ -2932,6 +2936,10 @@ msgstr ""
 msgid "Drag from the centre outwards to place a circle."
 msgstr ""
 
+#. Translators: said once, after somebody tapped a house or a tree on the map and it got a frame.
+msgid "Drag it to move it."
+msgstr ""
+
 msgid "Drag on the map to build it as big as you like."
 msgstr ""
 
@@ -4218,6 +4226,9 @@ msgstr ""
 msgid "Is in it, on %s"
 msgstr ""
 
+msgid "Is it a house?"
+msgstr ""
+
 msgid "Is there a door? Tap it in the picture, and it comes only once."
 msgstr ""
 
@@ -4878,6 +4889,16 @@ msgstr ""
 
 #. Translators: "Make together" is building a game with a friend, in a game that several can also play together.
 msgid "Make together…"
+msgstr ""
+
+#. Translators: on the map, over a house that is dragged. First names like "Tree, Fence, Bench", then how many others.
+#, javascript-format
+msgid "Makes room: %1$s and %2$s more"
+msgstr ""
+
+#. Translators: on the map, over a house that is dragged. %s is one name or a few, like "Tree, Fence".
+#, javascript-format
+msgid "Makes room: %s"
 msgstr ""
 
 msgid "Map"

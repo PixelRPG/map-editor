@@ -11,6 +11,7 @@ const base: DragIntentQuery = {
   framing: false,
   zones: false,
   onThing: false,
+  onHouse: false,
   onEdge: false,
   onCorner: false,
   building: false,
@@ -39,6 +40,16 @@ export default async () => {
       }
       expect(resolveDragIntent({ ...onThing, tool: 'pencil' })).toBe('stroke')
       expect(resolveDragIntent({ ...onThing, editing: false })).toBe('pan')
+    })
+
+    await it('moves a marked house with the select tool, with the mouse, a finger or after a hold', async () => {
+      const onHouse = { ...base, tool: 'select', onHouse: true } as const
+      for (const source of ['mouse', 'finger', 'held'] as const) {
+        expect(resolveDragIntent({ ...onHouse, source })).toBe('move')
+      }
+      expect(resolveDragIntent({ ...onHouse, source: 'middle' })).toBe('pan')
+      expect(resolveDragIntent({ ...onHouse, tool: 'pencil' })).toBe('stroke')
+      expect(resolveDragIntent({ ...onHouse, editing: false })).toBe('pan')
     })
 
     await it('takes an edge of the map with every tool, with the mouse or a finger', async () => {

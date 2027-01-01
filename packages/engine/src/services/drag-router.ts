@@ -19,7 +19,7 @@ import type { DragSource } from '../types/engine-events.ts'
  * where the finger lifts; a tree of the sheet makes a row instead (`piece-row.ts`).
  * `'build'` pulls a building as big as it shall be, or the corner of the one just built.
  * `'spent'` is a stroke or a move that ended before the finger lifted: it does
- * no more, and must not begin to pan either. `'move'` takes a thing along,
+ * no more, and must not begin to pan either. `'move'` takes a thing along, or the marked house,
  * `'edge'` an edge of the map.
  */
 export type DragIntent = 'pan' | 'stroke' | 'frame' | 'carry' | 'build' | 'move' | 'edge' | 'spent'
@@ -58,6 +58,8 @@ export interface DragIntentQuery {
   readonly zones: boolean
   /** Whether it began on a thing that is seen and may be moved. */
   readonly onThing: boolean
+  /** Whether it began on the house that is marked. */
+  readonly onHouse: boolean
   /** Whether it began on a handle beside the map. */
   readonly onEdge: boolean
   /** Whether it began on the corner of the building that was just built. */
@@ -85,6 +87,8 @@ export function resolveDragIntent(query: DragIntentQuery): DragIntent {
   if (!query.editing || query.source === 'middle' || query.source === 'right') return 'pan'
   if (query.framing) return 'frame'
   if (query.onCorner) return 'build'
+  // Whoever marked it means it, by finger too, and with a door or a sign under the pointer.
+  if (query.tool === 'select' && query.onHouse) return 'move'
   // A finger moves the view first of all; for things it has the menu and "Move".
   if (query.tool === 'select' && query.source === 'mouse' && query.onThing) return 'move'
   if (query.onEdge) return 'edge'

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { Color } from 'excalibur'
 import { NameTagGraphic } from './name-tag-graphic.ts'
-import { inkOn, NAME_TAG_HEIGHT, placeNameTag, rasterNameTag, shortenName } from './name-tag.ts'
+import { firstThatFits, inkOn, NAME_TAG_HEIGHT, placeNameTag, rasterNameTag, shortenName } from './name-tag.ts'
 import { loadPixelFont } from './pixel-font.ts'
 
 const width = (text: string) => [...text].length * 6
@@ -21,7 +21,12 @@ export default async () => {
         return width(text)
       }
       expect(shortenName('x'.repeat(100_000), measured, 60)).toBe('xxxxxxxxx…')
+      expect(firstThatFits(['x'.repeat(100_000), 'y'.repeat(90_000)], measured, 60)).toBe('yyyyyyyyy…')
       expect(longest <= 65).toBe(true)
+    })
+
+    await it('takes the first of several that fits', async () => {
+      expect(firstThatFits(['Makes room: Tree, Well', 'Makes room: Tree', 'Tree'], width, 100)).toBe('Makes room: Tree')
     })
 
     await it('takes the ink that reads on the colour', async () => {
