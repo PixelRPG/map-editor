@@ -1,7 +1,8 @@
 import {
   blockedTiles,
   type BuildingCell,
-  BuildingFinder,
+  type BuildingFinder,
+  buildingsOn,
   type BuildingStamp,
   boundsOf,
   cellsOfPiece,
@@ -11,11 +12,11 @@ import {
   floorOnLayer,
   getSpritesAt,
   holesOnLayer,
+  type HouseMap,
   isBareFloor,
   isInBounds,
   isLayerDataVisible,
   type FoundBuilding,
-  type LayerCell,
   type LayerData,
   type LayerPlane,
   type MapData,
@@ -23,12 +24,13 @@ import {
   MapResource,
   needsRoof,
   onFloor,
+  onGround,
   pieceOfSprite,
-  picturesAt,
   planTerrainEdit,
   roomForBuilding,
   sameJsonValue,
   setSpritesAt,
+  takeCells,
   type SheetPiece,
   spriteOfPiece,
   type SpriteSetResource,
@@ -94,12 +96,6 @@ export interface Doorway extends Tile {
   readonly of?: string
 }
 
-/** The tiles on which a building stands, without the roof above the hero. */
-export const onGround = (cells: readonly BuildingCell[]): Tile[] => {
-  const low = cells.filter(({ plane }) => plane !== 'overlay')
-  return [...new Map(low.map(({ x, y }) => [tileName({ x, y }), { x, y }])).values()]
-}
-
 const tilesOf = ({ columns, rows, origin: { x, y } = { x: 0, y: 0 } }: ReturnType<typeof boundsOf>): Tile[] =>
   Array.from({ length: columns * rows }, (_, i) => ({ x: x + (i % columns), y: y + Math.floor(i / columns) }))
 
@@ -115,6 +111,8 @@ export class MapCanvas {
    * only in the doorway, and of a house that is one picture at the foot of it.
    */
   readonly doorways: Doorway[] = []
+  /** The same map for whoever takes or moves a house. */
+  readonly houses: HouseMap
 
   constructor(
     readonly map: MapData,
@@ -124,6 +122,20 @@ export class MapCanvas {
   ) {
     this.resource = mapOnData(map, sheets)
     this.resource.openForData()
+    this.houses = {
+      map: this.resource,
+      buildingsOf: (id) => {
+        const set = this.resource.getSpriteSetResource(id)
+        return set?.data ? plansOf(set) : []
+      },
+      write: (cells) => {
+        for (const { layerId, tileX: x, tileY: y, sprites } of cells) {
+          const editor = this.resource.getTileMapForLayer(layerId)?.get(MapEditorComponent)
+          if (editor) setSpritesAt(editor, x, y, layerId, sprites)
+        }
+      },
+      bringRoof: () => void this.newLayer('overlay'),
+    }
   }
 
   done(): void {
@@ -289,9 +301,9 @@ export class MapCanvas {
         if (!left.includes(`${one.spriteSetId}#${one.spriteId}`)) this.noteDoorways({ x, y }, one)
       }
     }
-    this.writeCells(room)
-    if (needsRoof(this.map, at)) this.newLayer('overlay')
-    this.writeCells(cellsOfPiece(this.resource, at))
+    this.houses.write(room)
+    if (needsRoof(this.map, at)) this.houses.bringRoof()
+    this.houses.write(cellsOfPiece(this.resource, at))
   }
 
   /** Whether a picture of several tiles stands there with all of its tiles that are on the map. */
@@ -414,14 +426,7 @@ export class MapCanvas {
 
   /** Finds the buildings on the map as it is now, by what one can change. */
   finder(): BuildingFinder {
-    const locked = new Set(this.map.layers.flatMap((layer) => (layer.locked ? [layer.id] : [])))
-    return new BuildingFinder({
-      picturesAt: (x, y) => [...picturesAt(this.resource, x, y)].filter(({ layerId }) => !locked.has(layerId)),
-      buildingsOf: (id) => {
-        const set = this.resource.getSpriteSetResource(id)
-        return set?.data ? plansOf(set) : []
-      },
-    })
+    return buildingsOn(this.houses)
   }
 
   /**
@@ -465,66 +470,15 @@ export class MapCanvas {
   }
 
   private takeBuilding({ plan, area, cells }: FoundBuilding): void {
-    this.takeCells(cells)
+    takeCells(this.houses, cells)
     const { door } = drawnSize(plan, area)
     const doorway = door ? [{ x: area.x + door.x, y: area.y + door.y }] : []
     this.doorways.push(...(plan.inside ? doorway : onGround(cells)))
   }
 
   private takeWall(cells: readonly BuildingCell[], all: readonly BuildingCell[]): void {
-    this.takeCells(cells)
+    takeCells(this.houses, cells)
     if (cells.length === all.length) this.doorways.push(...onGround(cells))
-  }
-
-  /** Takes exactly these, and nothing of what stands beside them. */
-  private takeCells(cells: readonly BuildingCell[]): void {
-    const layers = new Map(this.map.layers.map((layer) => [layer.id, layer]))
-    for (const [layerId, some] of Map.groupBy(cells, (one) => one.layerId)) {
-      const layer = layers.get(layerId)
-      if (!layer) continue
-      const clears: TerrainPaintIntent[] = []
-      for (const own of Map.groupBy(some, tileName).values()) {
-        const [{ x, y }] = own
-        const there = this.spritesOn(layer, { x, y })
-        const rest = own.reduce<TileSprite[]>((left, one) => {
-          const at = left.findLastIndex((sprite) => isSamePicture(sprite, one))
-          return at < 0 ? left : left.toSpliced(at, 1)
-        }, there)
-        const isTop = rest.every((one, i) => isSamePicture(one, there[i]))
-        if (isTop) clears.push(...there.slice(rest.length).map(() => ({ kind: 'clear', x, y }) as const))
-        else this.write(layer, { x, y }, onFloor(rest, floorOnLayer(this.resource, layer.id)))
-      }
-      this.plan(layer, clears)
-    }
-    this.groundUnder(onGround(cells))
-  }
-
-  /** A map that names no ground has a hole there now, and gets what lies most around it. */
-  private groundUnder(tiles: readonly Tile[]): void {
-    const grounds = this.open('ground')
-    const holes = tiles.filter((tile) => grounds.every((layer) => this.spritesOn(layer, tile).length === 0))
-    if (holes.length === 0) return
-    const own = new Set(tiles.map(tileName))
-    const around = tiles
-      .flatMap(({ x, y }) => [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => ({ x: x + dx, y: y + dy }))))
-      .filter((tile) => !own.has(tileName(tile)))
-    const ring = [...new Map(around.map((tile) => [tileName(tile), tile])).values()]
-    const most = this.mostOn(ring) ?? this.mostOn(tilesOf(boundsOf(this.map)))
-    if (most) for (const tile of holes) this.write(grounds[0], tile, [most])
-  }
-
-  /** The ground most of `tiles` have, walls aside. */
-  private mostOn(tiles: readonly Tile[]): TileSprite | undefined {
-    const finder = this.finder()
-    const lowest = tiles.flatMap(({ x, y }) => {
-      const there = finder.cellsAt(x, y).filter(({ plane }) => plane === 'ground')
-      const isWall = there.some((one) => finder.kindsOf(one).some((kind) => kind !== 'floor'))
-      return isWall ? [] : there.slice(-1)
-    })
-    const [most] = [...Map.groupBy(lowest, ({ spriteSetId, spriteId }) => `${spriteSetId}#${spriteId}`).values()]
-      .toSorted((a, b) => b.length - a.length)
-      .map(([{ spriteSetId, spriteId }]) => ({ spriteSetId, spriteId }))
-    return most
   }
 
   /** What stands there, whole, and on a wall only what hangs there. Where nothing does, what lies on the ground. */
@@ -580,13 +534,17 @@ export class MapCanvas {
     const piece = pieceOfSprite(sheet, sprite.spriteId)?.piece
     if (!box || !sheet || !piece) return
     const all = tilesOf({ ...box, origin: box })
-    if (
+    const own = new Set(
+      tilesOf({ ...piece, origin: { x: 0, y: 0 } }).map((part) => spriteOfPiece(sheet, piece, part.x, part.y)),
+    )
+    // Steps are in the way by their sheet, and somebody may have opened them on the map, as one walks down there.
+    const isInTheWay =
+      sheet.sprites.some(({ id, solid }) => solid && own.has(id)) ||
       blockedTiles(
         this.resource,
         all.map(({ x, y }) => ({ tileX: x, tileY: y })),
-      ).size === 0
-    )
-      return
+      ).size > 0
+    if (!isInTheWay) return
     const of = namesInPiece(sheet.sprites, piece).name ?? undefined
     this.doorways.push(...all.slice(-box.columns).map((one) => ({ ...one, of })))
   }
@@ -620,14 +578,6 @@ export class MapCanvas {
   private write(layer: LayerData, { x, y }: Tile, sprites: readonly TileSprite[]): void {
     const editor = this.editorOf(layer)
     if (editor) setSpritesAt(editor, x, y, layer.id, sprites)
-  }
-
-  private writeCells(cells: readonly LayerCell[]): void {
-    const layers = new Map(this.map.layers.map((layer) => [layer.id, layer]))
-    for (const { layerId, tileX: x, tileY: y, sprites } of cells) {
-      const layer = layers.get(layerId)
-      if (layer) this.write(layer, { x, y }, sprites)
-    }
   }
 
   private plan(layer: LayerData, intents: readonly TerrainPaintIntent[]): void {
