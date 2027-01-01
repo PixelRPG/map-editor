@@ -31,6 +31,10 @@ and as rows of letters. The pictures here are the originals.
   mouse, twig, the drawings in the town book, the new picture and the new sign of the King,
   drawn as rows of letters with `packages/drawing`.
 - **The title picture** (`title/picture.png`).
+- **The steps of what moves** (the last rows of `garden.png`, `village.png`, `forest.png`, `kitchen.png`,
+  `hall.png` and `glasshouse.png`): flowers in the wind, water, fire, candles, glitter and fireflies are made by
+  `packages/drawing` out of the pictures above. The bucket of the well and its steps are drawn as rows of letters with
+  the assistant's tools.
 - **The figures** (`spritesets/people-child.png`, `people-child-curls.png`, `people-granny.png`,
   `people-merchant.png`, `people-mayor.png`, `people-innkeeper.png`,
   `people-flute-boy.png`, `people-baker.png`, `plum.png`, `corn.png`, `pumpkin.png`, `carrot.png`,

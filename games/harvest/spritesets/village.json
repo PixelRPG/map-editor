@@ -11,7 +11,7 @@
   "spriteWidth": 16,
   "spriteHeight": 16,
   "columns": 32,
-  "rows": 13,
+  "rows": 14,
   "margin": 0,
   "spacing": 0,
   "sprites": [
@@ -703,7 +703,24 @@
         "prop",
         "fountain"
       ],
-      "solid": true
+      "solid": true,
+      "moves": {
+        "frames": [
+          { "spriteId": 61, "duration": 200 },
+          { "spriteId": 418, "duration": 200 },
+          { "spriteId": 61, "duration": 200 },
+          { "spriteId": 418, "duration": 200 },
+          { "spriteId": 61, "duration": 200 },
+          { "spriteId": 418, "duration": 200 },
+          { "spriteId": 419, "duration": 200 },
+          { "spriteId": 420, "duration": 200 },
+          { "spriteId": 419, "duration": 200 },
+          { "spriteId": 420, "duration": 200 },
+          { "spriteId": 419, "duration": 200 },
+          { "spriteId": 420, "duration": 200 }
+        ],
+        "neighbours": "together"
+      }
     },
     {
       "id": 62,
@@ -714,7 +731,14 @@
         "prop",
         "fountain"
       ],
-      "solid": true
+      "solid": true,
+      "moves": {
+        "frames": [
+          { "spriteId": 62, "duration": 1200 },
+          { "spriteId": 421, "duration": 1200 }
+        ],
+        "neighbours": "together"
+      }
     },
     {
       "id": 63,
@@ -725,7 +749,24 @@
         "prop",
         "fountain"
       ],
-      "solid": true
+      "solid": true,
+      "moves": {
+        "frames": [
+          { "spriteId": 63, "duration": 200 },
+          { "spriteId": 422, "duration": 200 },
+          { "spriteId": 63, "duration": 200 },
+          { "spriteId": 422, "duration": 200 },
+          { "spriteId": 63, "duration": 200 },
+          { "spriteId": 422, "duration": 200 },
+          { "spriteId": 423, "duration": 200 },
+          { "spriteId": 424, "duration": 200 },
+          { "spriteId": 423, "duration": 200 },
+          { "spriteId": 424, "duration": 200 },
+          { "spriteId": 423, "duration": 200 },
+          { "spriteId": 424, "duration": 200 }
+        ],
+        "neighbours": "together"
+      }
     },
     {
       "id": 64,
@@ -1070,7 +1111,14 @@
         "prop",
         "fountain"
       ],
-      "solid": true
+      "solid": true,
+      "moves": {
+        "frames": [
+          { "spriteId": 93, "duration": 1200 },
+          { "spriteId": 425, "duration": 1200 }
+        ],
+        "neighbours": "together"
+      }
     },
     {
       "id": 94,
@@ -1081,7 +1129,14 @@
         "prop",
         "fountain"
       ],
-      "solid": true
+      "solid": true,
+      "moves": {
+        "frames": [
+          { "spriteId": 94, "duration": 1200 },
+          { "spriteId": 426, "duration": 1200 }
+        ],
+        "neighbours": "together"
+      }
     },
     {
       "id": 95,
@@ -1092,7 +1147,14 @@
         "prop",
         "fountain"
       ],
-      "solid": true
+      "solid": true,
+      "moves": {
+        "frames": [
+          { "spriteId": 95, "duration": 1200 },
+          { "spriteId": 427, "duration": 1200 }
+        ],
+        "neighbours": "together"
+      }
     },
     {
       "id": 96,
@@ -2281,7 +2343,24 @@
         "prop",
         "flower"
       ],
-      "solid": true
+      "solid": true,
+      "moves": {
+        "frames": [
+          { "spriteId": 204, "duration": 400 },
+          { "spriteId": 204, "duration": 400 },
+          { "spriteId": 204, "duration": 400 },
+          { "spriteId": 204, "duration": 400 },
+          { "spriteId": 204, "duration": 400 },
+          { "spriteId": 204, "duration": 400 },
+          { "spriteId": 416, "duration": 400 },
+          { "spriteId": 416, "duration": 400 },
+          { "spriteId": 416, "duration": 400 },
+          { "spriteId": 204, "duration": 400 },
+          { "spriteId": 204, "duration": 400 },
+          { "spriteId": 204, "duration": 400 }
+        ],
+        "neighbours": "wind"
+      }
     },
     {
       "id": 205,
@@ -2292,7 +2371,24 @@
         "prop",
         "flower"
       ],
-      "solid": true
+      "solid": true,
+      "moves": {
+        "frames": [
+          { "spriteId": 205, "duration": 400 },
+          { "spriteId": 205, "duration": 400 },
+          { "spriteId": 205, "duration": 400 },
+          { "spriteId": 205, "duration": 400 },
+          { "spriteId": 205, "duration": 400 },
+          { "spriteId": 205, "duration": 400 },
+          { "spriteId": 417, "duration": 400 },
+          { "spriteId": 417, "duration": 400 },
+          { "spriteId": 417, "duration": 400 },
+          { "spriteId": 205, "duration": 400 },
+          { "spriteId": 205, "duration": 400 },
+          { "spriteId": 205, "duration": 400 }
+        ],
+        "neighbours": "wind"
+      }
     },
     {
       "id": 206,
@@ -2321,7 +2417,18 @@
       "name": "Candle",
       "tags": [
         "lamp"
-      ]
+      ],
+      "moves": {
+        "frames": [
+          { "spriteId": 208, "duration": 200 },
+          { "spriteId": 442, "duration": 200 },
+          { "spriteId": 208, "duration": 400 },
+          { "spriteId": 443, "duration": 200 },
+          { "spriteId": 208, "duration": 200 },
+          { "spriteId": 442, "duration": 200 },
+          { "spriteId": 443, "duration": 200 }
+        ]
+      }
     },
     {
       "id": 209,
@@ -3117,7 +3224,15 @@
       "tags": [
         "coin",
         "water"
-      ]
+      ],
+      "moves": {
+        "frames": [
+          { "spriteId": 293, "duration": 3200 },
+          { "spriteId": 428, "duration": 200 },
+          { "spriteId": 429, "duration": 200 },
+          { "spriteId": 428, "duration": 200 }
+        ]
+      }
     },
     {
       "id": 294,
@@ -3127,7 +3242,15 @@
       "tags": [
         "coin",
         "water"
-      ]
+      ],
+      "moves": {
+        "frames": [
+          { "spriteId": 294, "duration": 3200 },
+          { "spriteId": 430, "duration": 200 },
+          { "spriteId": 431, "duration": 200 },
+          { "spriteId": 430, "duration": 200 }
+        ]
+      }
     },
     {
       "id": 295,
@@ -3137,7 +3260,15 @@
       "tags": [
         "coin",
         "water"
-      ]
+      ],
+      "moves": {
+        "frames": [
+          { "spriteId": 295, "duration": 3200 },
+          { "spriteId": 432, "duration": 200 },
+          { "spriteId": 433, "duration": 200 },
+          { "spriteId": 432, "duration": 200 }
+        ]
+      }
     },
     {
       "id": 296,
@@ -3147,7 +3278,19 @@
       "tags": [
         "coin",
         "water"
-      ]
+      ],
+      "moves": {
+        "frames": [
+          { "spriteId": 296, "duration": 3200 },
+          { "spriteId": 434, "duration": 200 },
+          { "spriteId": 435, "duration": 200 },
+          { "spriteId": 434, "duration": 200 },
+          { "spriteId": 296, "duration": 1400 },
+          { "spriteId": 436, "duration": 200 },
+          { "spriteId": 437, "duration": 200 },
+          { "spriteId": 436, "duration": 200 }
+        ]
+      }
     },
     {
       "id": 297,
@@ -3157,7 +3300,15 @@
       "tags": [
         "coin",
         "water"
-      ]
+      ],
+      "moves": {
+        "frames": [
+          { "spriteId": 297, "duration": 3200 },
+          { "spriteId": 438, "duration": 200 },
+          { "spriteId": 439, "duration": 200 },
+          { "spriteId": 438, "duration": 200 }
+        ]
+      }
     },
     {
       "id": 298,
@@ -3167,7 +3318,15 @@
       "tags": [
         "coin",
         "water"
-      ]
+      ],
+      "moves": {
+        "frames": [
+          { "spriteId": 298, "duration": 3200 },
+          { "spriteId": 440, "duration": 200 },
+          { "spriteId": 441, "duration": 200 },
+          { "spriteId": 440, "duration": 200 }
+        ]
+      }
     },
     {
       "id": 299,
@@ -3404,7 +3563,35 @@
     { "id": 412, "col": 28, "row": 12 },
     { "id": 413, "col": 29, "row": 12 },
     { "id": 414, "col": 30, "row": 12 },
-    { "id": 415, "col": 31, "row": 12 }
+    { "id": 415, "col": 31, "row": 12 },
+    { "id": 416, "col": 0, "row": 13 },
+    { "id": 417, "col": 1, "row": 13 },
+    { "id": 418, "col": 2, "row": 13 },
+    { "id": 419, "col": 3, "row": 13 },
+    { "id": 420, "col": 4, "row": 13 },
+    { "id": 421, "col": 5, "row": 13 },
+    { "id": 422, "col": 6, "row": 13 },
+    { "id": 423, "col": 7, "row": 13 },
+    { "id": 424, "col": 8, "row": 13 },
+    { "id": 425, "col": 9, "row": 13 },
+    { "id": 426, "col": 10, "row": 13 },
+    { "id": 427, "col": 11, "row": 13 },
+    { "id": 428, "col": 12, "row": 13 },
+    { "id": 429, "col": 13, "row": 13 },
+    { "id": 430, "col": 14, "row": 13 },
+    { "id": 431, "col": 15, "row": 13 },
+    { "id": 432, "col": 16, "row": 13 },
+    { "id": 433, "col": 17, "row": 13 },
+    { "id": 434, "col": 18, "row": 13 },
+    { "id": 435, "col": 19, "row": 13 },
+    { "id": 436, "col": 20, "row": 13 },
+    { "id": 437, "col": 21, "row": 13 },
+    { "id": 438, "col": 22, "row": 13 },
+    { "id": 439, "col": 23, "row": 13 },
+    { "id": 440, "col": 24, "row": 13 },
+    { "id": 441, "col": 25, "row": 13 },
+    { "id": 442, "col": 26, "row": 13 },
+    { "id": 443, "col": 27, "row": 13 }
   ],
   "terrains": [
     {

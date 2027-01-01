@@ -11,7 +11,7 @@
   "spriteWidth": 16,
   "spriteHeight": 16,
   "columns": 32,
-  "rows": 9,
+  "rows": 10,
   "margin": 0,
   "spacing": 0,
   "sprites": [
@@ -359,7 +359,19 @@
       "tags": [
         "prop",
         "lamp"
-      ]
+      ],
+      "moves": {
+        "frames": [
+          { "spriteId": 28, "duration": 200 },
+          { "spriteId": 288, "duration": 200 },
+          { "spriteId": 289, "duration": 200 },
+          { "spriteId": 28, "duration": 200 },
+          { "spriteId": 290, "duration": 200 },
+          { "spriteId": 289, "duration": 200 },
+          { "spriteId": 288, "duration": 200 },
+          { "spriteId": 290, "duration": 200 }
+        ]
+      }
     },
     {
       "id": 29,
@@ -2735,6 +2747,21 @@
       "id": 287,
       "col": 31,
       "row": 8
+    },
+    {
+      "id": 288,
+      "col": 0,
+      "row": 9
+    },
+    {
+      "id": 289,
+      "col": 1,
+      "row": 9
+    },
+    {
+      "id": 290,
+      "col": 2,
+      "row": 9
     }
   ],
   "terrains": [

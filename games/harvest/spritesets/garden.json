@@ -11,7 +11,7 @@
   "spriteWidth": 16,
   "spriteHeight": 16,
   "columns": 24,
-  "rows": 16,
+  "rows": 21,
   "margin": 0,
   "spacing": 0,
   "sprites": [
@@ -132,6 +132,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 8, "duration": 800 },
+          { "spriteId": 399, "duration": 400 },
+          { "spriteId": 400, "duration": 800 },
+          { "spriteId": 399, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -147,6 +156,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 9, "duration": 800 },
+          { "spriteId": 401, "duration": 400 },
+          { "spriteId": 402, "duration": 800 },
+          { "spriteId": 401, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -162,6 +180,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 10, "duration": 800 },
+          { "spriteId": 403, "duration": 400 },
+          { "spriteId": 404, "duration": 800 },
+          { "spriteId": 403, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -177,6 +204,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 11, "duration": 800 },
+          { "spriteId": 405, "duration": 400 },
+          { "spriteId": 406, "duration": 800 },
+          { "spriteId": 405, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -192,6 +228,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 12, "duration": 800 },
+          { "spriteId": 407, "duration": 400 },
+          { "spriteId": 408, "duration": 800 },
+          { "spriteId": 407, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -207,6 +252,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 13, "duration": 800 },
+          { "spriteId": 409, "duration": 400 },
+          { "spriteId": 410, "duration": 800 },
+          { "spriteId": 409, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -222,6 +276,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 14, "duration": 800 },
+          { "spriteId": 411, "duration": 400 },
+          { "spriteId": 412, "duration": 800 },
+          { "spriteId": 411, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -237,6 +300,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 15, "duration": 800 },
+          { "spriteId": 413, "duration": 400 },
+          { "spriteId": 414, "duration": 800 },
+          { "spriteId": 413, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -460,6 +532,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 32, "duration": 800 },
+          { "spriteId": 415, "duration": 400 },
+          { "spriteId": 416, "duration": 800 },
+          { "spriteId": 415, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -475,6 +556,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 33, "duration": 800 },
+          { "spriteId": 417, "duration": 400 },
+          { "spriteId": 418, "duration": 800 },
+          { "spriteId": 417, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -490,6 +580,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 34, "duration": 800 },
+          { "spriteId": 419, "duration": 400 },
+          { "spriteId": 420, "duration": 800 },
+          { "spriteId": 419, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -505,6 +604,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 35, "duration": 800 },
+          { "spriteId": 421, "duration": 400 },
+          { "spriteId": 422, "duration": 800 },
+          { "spriteId": 421, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -520,6 +628,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 36, "duration": 800 },
+          { "spriteId": 423, "duration": 400 },
+          { "spriteId": 424, "duration": 800 },
+          { "spriteId": 423, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -535,6 +652,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 37, "duration": 800 },
+          { "spriteId": 425, "duration": 400 },
+          { "spriteId": 426, "duration": 800 },
+          { "spriteId": 425, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -550,6 +676,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 38, "duration": 800 },
+          { "spriteId": 427, "duration": 400 },
+          { "spriteId": 428, "duration": 800 },
+          { "spriteId": 427, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -565,6 +700,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 39, "duration": 800 },
+          { "spriteId": 429, "duration": 400 },
+          { "spriteId": 430, "duration": 800 },
+          { "spriteId": 429, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -788,6 +932,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 56, "duration": 800 },
+          { "spriteId": 431, "duration": 400 },
+          { "spriteId": 432, "duration": 800 },
+          { "spriteId": 431, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -803,6 +956,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 57, "duration": 800 },
+          { "spriteId": 433, "duration": 400 },
+          { "spriteId": 434, "duration": 800 },
+          { "spriteId": 433, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -818,6 +980,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 58, "duration": 800 },
+          { "spriteId": 435, "duration": 400 },
+          { "spriteId": 436, "duration": 800 },
+          { "spriteId": 435, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -833,6 +1004,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 59, "duration": 800 },
+          { "spriteId": 437, "duration": 400 },
+          { "spriteId": 438, "duration": 800 },
+          { "spriteId": 437, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -848,6 +1028,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 60, "duration": 800 },
+          { "spriteId": 439, "duration": 400 },
+          { "spriteId": 440, "duration": 800 },
+          { "spriteId": 439, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -863,6 +1052,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 61, "duration": 800 },
+          { "spriteId": 441, "duration": 400 },
+          { "spriteId": 442, "duration": 800 },
+          { "spriteId": 441, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -878,6 +1076,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 62, "duration": 800 },
+          { "spriteId": 443, "duration": 400 },
+          { "spriteId": 444, "duration": 800 },
+          { "spriteId": 443, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -893,6 +1100,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 63, "duration": 800 },
+          { "spriteId": 445, "duration": 400 },
+          { "spriteId": 446, "duration": 800 },
+          { "spriteId": 445, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1116,6 +1332,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 80, "duration": 800 },
+          { "spriteId": 447, "duration": 400 },
+          { "spriteId": 448, "duration": 800 },
+          { "spriteId": 447, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1131,6 +1356,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 81, "duration": 800 },
+          { "spriteId": 449, "duration": 400 },
+          { "spriteId": 450, "duration": 800 },
+          { "spriteId": 449, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1146,6 +1380,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 82, "duration": 800 },
+          { "spriteId": 451, "duration": 400 },
+          { "spriteId": 452, "duration": 800 },
+          { "spriteId": 451, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1161,6 +1404,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 83, "duration": 800 },
+          { "spriteId": 453, "duration": 400 },
+          { "spriteId": 454, "duration": 800 },
+          { "spriteId": 453, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1176,6 +1428,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 84, "duration": 800 },
+          { "spriteId": 455, "duration": 400 },
+          { "spriteId": 456, "duration": 800 },
+          { "spriteId": 455, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1191,6 +1452,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 85, "duration": 800 },
+          { "spriteId": 457, "duration": 400 },
+          { "spriteId": 458, "duration": 800 },
+          { "spriteId": 457, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1206,6 +1476,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 86, "duration": 800 },
+          { "spriteId": 459, "duration": 400 },
+          { "spriteId": 460, "duration": 800 },
+          { "spriteId": 459, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1221,6 +1500,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 87, "duration": 800 },
+          { "spriteId": 461, "duration": 400 },
+          { "spriteId": 462, "duration": 800 },
+          { "spriteId": 461, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1444,6 +1732,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 104, "duration": 800 },
+          { "spriteId": 463, "duration": 400 },
+          { "spriteId": 464, "duration": 800 },
+          { "spriteId": 463, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1459,6 +1756,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 105, "duration": 800 },
+          { "spriteId": 465, "duration": 400 },
+          { "spriteId": 466, "duration": 800 },
+          { "spriteId": 465, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1474,6 +1780,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 106, "duration": 800 },
+          { "spriteId": 467, "duration": 400 },
+          { "spriteId": 468, "duration": 800 },
+          { "spriteId": 467, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1489,6 +1804,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 107, "duration": 800 },
+          { "spriteId": 469, "duration": 400 },
+          { "spriteId": 470, "duration": 800 },
+          { "spriteId": 469, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1504,6 +1828,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 108, "duration": 800 },
+          { "spriteId": 471, "duration": 400 },
+          { "spriteId": 472, "duration": 800 },
+          { "spriteId": 471, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1519,6 +1852,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 109, "duration": 800 },
+          { "spriteId": 473, "duration": 400 },
+          { "spriteId": 474, "duration": 800 },
+          { "spriteId": 473, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1534,6 +1876,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 110, "duration": 800 },
+          { "spriteId": 475, "duration": 400 },
+          { "spriteId": 476, "duration": 800 },
+          { "spriteId": 475, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1549,6 +1900,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 111, "duration": 800 },
+          { "spriteId": 477, "duration": 400 },
+          { "spriteId": 478, "duration": 800 },
+          { "spriteId": 477, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1764,6 +2124,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 128, "duration": 800 },
+          { "spriteId": 479, "duration": 400 },
+          { "spriteId": 480, "duration": 800 },
+          { "spriteId": 479, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1779,6 +2148,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 129, "duration": 800 },
+          { "spriteId": 481, "duration": 400 },
+          { "spriteId": 482, "duration": 800 },
+          { "spriteId": 481, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1794,6 +2172,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 130, "duration": 800 },
+          { "spriteId": 483, "duration": 400 },
+          { "spriteId": 484, "duration": 800 },
+          { "spriteId": 483, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1809,6 +2196,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 131, "duration": 800 },
+          { "spriteId": 485, "duration": 400 },
+          { "spriteId": 486, "duration": 800 },
+          { "spriteId": 485, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1824,6 +2220,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 132, "duration": 800 },
+          { "spriteId": 487, "duration": 400 },
+          { "spriteId": 488, "duration": 800 },
+          { "spriteId": 487, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1839,6 +2244,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 133, "duration": 800 },
+          { "spriteId": 489, "duration": 400 },
+          { "spriteId": 490, "duration": 800 },
+          { "spriteId": 489, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -1854,6 +2268,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 134, "duration": 800 },
+          { "spriteId": 491, "duration": 400 },
+          { "spriteId": 492, "duration": 800 },
+          { "spriteId": 491, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -2113,6 +2536,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 155, "duration": 800 },
+          { "spriteId": 493, "duration": 400 },
+          { "spriteId": 494, "duration": 800 },
+          { "spriteId": 493, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -2128,6 +2560,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 156, "duration": 800 },
+          { "spriteId": 495, "duration": 400 },
+          { "spriteId": 496, "duration": 800 },
+          { "spriteId": 495, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -2143,6 +2584,15 @@
       "tileProperties": {
         "surface": "water",
         "swimmable": true
+      },
+      "moves": {
+        "frames": [
+          { "spriteId": 157, "duration": 800 },
+          { "spriteId": 497, "duration": 400 },
+          { "spriteId": 498, "duration": 800 },
+          { "spriteId": 497, "duration": 400 }
+        ],
+        "neighbours": "together"
       }
     },
     {
@@ -2183,7 +2633,24 @@
       "tags": [
         "nature",
         "grass"
-      ]
+      ],
+      "moves": {
+        "frames": [
+          { "spriteId": 161, "duration": 400 },
+          { "spriteId": 161, "duration": 400 },
+          { "spriteId": 161, "duration": 400 },
+          { "spriteId": 161, "duration": 400 },
+          { "spriteId": 161, "duration": 400 },
+          { "spriteId": 161, "duration": 400 },
+          { "spriteId": 396, "duration": 400 },
+          { "spriteId": 397, "duration": 400 },
+          { "spriteId": 396, "duration": 400 },
+          { "spriteId": 161, "duration": 400 },
+          { "spriteId": 398, "duration": 400 },
+          { "spriteId": 161, "duration": 400 }
+        ],
+        "neighbours": "wind"
+      }
     },
     {
       "id": 162,
@@ -2345,7 +2812,24 @@
       "tags": [
         "nature",
         "flower"
-      ]
+      ],
+      "moves": {
+        "frames": [
+          { "spriteId": 180, "duration": 400 },
+          { "spriteId": 180, "duration": 400 },
+          { "spriteId": 180, "duration": 400 },
+          { "spriteId": 180, "duration": 400 },
+          { "spriteId": 180, "duration": 400 },
+          { "spriteId": 180, "duration": 400 },
+          { "spriteId": 393, "duration": 400 },
+          { "spriteId": 394, "duration": 400 },
+          { "spriteId": 393, "duration": 400 },
+          { "spriteId": 180, "duration": 400 },
+          { "spriteId": 180, "duration": 400 },
+          { "spriteId": 180, "duration": 400 }
+        ],
+        "neighbours": "wind"
+      }
     },
     {
       "id": 181,
@@ -2536,7 +3020,17 @@
       "tags": [
         "prop",
         "well"
-      ]
+      ],
+      "moves": {
+        "frames": [
+          { "spriteId": 200, "duration": 4000 },
+          { "spriteId": 384, "duration": 400 },
+          { "spriteId": 200, "duration": 200 },
+          { "spriteId": 200, "duration": 200 },
+          { "spriteId": 200, "duration": 200 },
+          { "spriteId": 200, "duration": 400 }
+        ]
+      }
     },
     {
       "id": 201,
@@ -2546,7 +3040,17 @@
       "tags": [
         "prop",
         "well"
-      ]
+      ],
+      "moves": {
+        "frames": [
+          { "spriteId": 201, "duration": 4000 },
+          { "spriteId": 385, "duration": 400 },
+          { "spriteId": 201, "duration": 200 },
+          { "spriteId": 201, "duration": 200 },
+          { "spriteId": 201, "duration": 200 },
+          { "spriteId": 201, "duration": 400 }
+        ]
+      }
     },
     {
       "id": 202,
@@ -2579,7 +3083,24 @@
         "nature",
         "flower"
       ],
-      "solid": true
+      "solid": true,
+      "moves": {
+        "frames": [
+          { "spriteId": 204, "duration": 400 },
+          { "spriteId": 204, "duration": 400 },
+          { "spriteId": 204, "duration": 400 },
+          { "spriteId": 204, "duration": 400 },
+          { "spriteId": 204, "duration": 400 },
+          { "spriteId": 204, "duration": 400 },
+          { "spriteId": 395, "duration": 400 },
+          { "spriteId": 395, "duration": 400 },
+          { "spriteId": 395, "duration": 400 },
+          { "spriteId": 204, "duration": 400 },
+          { "spriteId": 204, "duration": 400 },
+          { "spriteId": 204, "duration": 400 }
+        ],
+        "neighbours": "wind"
+      }
     },
     {
       "id": 205,
@@ -2781,7 +3302,17 @@
         "prop",
         "well"
       ],
-      "solid": true
+      "solid": true,
+      "moves": {
+        "frames": [
+          { "spriteId": 224, "duration": 4000 },
+          { "spriteId": 224, "duration": 400 },
+          { "spriteId": 386, "duration": 200 },
+          { "spriteId": 387, "duration": 200 },
+          { "spriteId": 388, "duration": 200 },
+          { "spriteId": 389, "duration": 400 }
+        ]
+      }
     },
     {
       "id": 225,
@@ -2792,7 +3323,17 @@
         "prop",
         "well"
       ],
-      "solid": true
+      "solid": true,
+      "moves": {
+        "frames": [
+          { "spriteId": 225, "duration": 4000 },
+          { "spriteId": 225, "duration": 400 },
+          { "spriteId": 225, "duration": 200 },
+          { "spriteId": 390, "duration": 200 },
+          { "spriteId": 391, "duration": 200 },
+          { "spriteId": 392, "duration": 400 }
+        ]
+      }
     },
     {
       "id": 226,
@@ -3864,6 +4405,581 @@
       "id": 383,
       "col": 23,
       "row": 15
+    },
+    {
+      "id": 384,
+      "col": 0,
+      "row": 16
+    },
+    {
+      "id": 385,
+      "col": 1,
+      "row": 16
+    },
+    {
+      "id": 386,
+      "col": 2,
+      "row": 16
+    },
+    {
+      "id": 387,
+      "col": 3,
+      "row": 16
+    },
+    {
+      "id": 388,
+      "col": 4,
+      "row": 16
+    },
+    {
+      "id": 389,
+      "col": 5,
+      "row": 16
+    },
+    {
+      "id": 390,
+      "col": 6,
+      "row": 16
+    },
+    {
+      "id": 391,
+      "col": 7,
+      "row": 16
+    },
+    {
+      "id": 392,
+      "col": 8,
+      "row": 16
+    },
+    {
+      "id": 393,
+      "col": 9,
+      "row": 16
+    },
+    {
+      "id": 394,
+      "col": 10,
+      "row": 16
+    },
+    {
+      "id": 395,
+      "col": 11,
+      "row": 16
+    },
+    {
+      "id": 396,
+      "col": 12,
+      "row": 16
+    },
+    {
+      "id": 397,
+      "col": 13,
+      "row": 16
+    },
+    {
+      "id": 398,
+      "col": 14,
+      "row": 16
+    },
+    {
+      "id": 399,
+      "col": 15,
+      "row": 16
+    },
+    {
+      "id": 400,
+      "col": 16,
+      "row": 16
+    },
+    {
+      "id": 401,
+      "col": 17,
+      "row": 16
+    },
+    {
+      "id": 402,
+      "col": 18,
+      "row": 16
+    },
+    {
+      "id": 403,
+      "col": 19,
+      "row": 16
+    },
+    {
+      "id": 404,
+      "col": 20,
+      "row": 16
+    },
+    {
+      "id": 405,
+      "col": 21,
+      "row": 16
+    },
+    {
+      "id": 406,
+      "col": 22,
+      "row": 16
+    },
+    {
+      "id": 407,
+      "col": 23,
+      "row": 16
+    },
+    {
+      "id": 408,
+      "col": 0,
+      "row": 17
+    },
+    {
+      "id": 409,
+      "col": 1,
+      "row": 17
+    },
+    {
+      "id": 410,
+      "col": 2,
+      "row": 17
+    },
+    {
+      "id": 411,
+      "col": 3,
+      "row": 17
+    },
+    {
+      "id": 412,
+      "col": 4,
+      "row": 17
+    },
+    {
+      "id": 413,
+      "col": 5,
+      "row": 17
+    },
+    {
+      "id": 414,
+      "col": 6,
+      "row": 17
+    },
+    {
+      "id": 415,
+      "col": 7,
+      "row": 17
+    },
+    {
+      "id": 416,
+      "col": 8,
+      "row": 17
+    },
+    {
+      "id": 417,
+      "col": 9,
+      "row": 17
+    },
+    {
+      "id": 418,
+      "col": 10,
+      "row": 17
+    },
+    {
+      "id": 419,
+      "col": 11,
+      "row": 17
+    },
+    {
+      "id": 420,
+      "col": 12,
+      "row": 17
+    },
+    {
+      "id": 421,
+      "col": 13,
+      "row": 17
+    },
+    {
+      "id": 422,
+      "col": 14,
+      "row": 17
+    },
+    {
+      "id": 423,
+      "col": 15,
+      "row": 17
+    },
+    {
+      "id": 424,
+      "col": 16,
+      "row": 17
+    },
+    {
+      "id": 425,
+      "col": 17,
+      "row": 17
+    },
+    {
+      "id": 426,
+      "col": 18,
+      "row": 17
+    },
+    {
+      "id": 427,
+      "col": 19,
+      "row": 17
+    },
+    {
+      "id": 428,
+      "col": 20,
+      "row": 17
+    },
+    {
+      "id": 429,
+      "col": 21,
+      "row": 17
+    },
+    {
+      "id": 430,
+      "col": 22,
+      "row": 17
+    },
+    {
+      "id": 431,
+      "col": 23,
+      "row": 17
+    },
+    {
+      "id": 432,
+      "col": 0,
+      "row": 18
+    },
+    {
+      "id": 433,
+      "col": 1,
+      "row": 18
+    },
+    {
+      "id": 434,
+      "col": 2,
+      "row": 18
+    },
+    {
+      "id": 435,
+      "col": 3,
+      "row": 18
+    },
+    {
+      "id": 436,
+      "col": 4,
+      "row": 18
+    },
+    {
+      "id": 437,
+      "col": 5,
+      "row": 18
+    },
+    {
+      "id": 438,
+      "col": 6,
+      "row": 18
+    },
+    {
+      "id": 439,
+      "col": 7,
+      "row": 18
+    },
+    {
+      "id": 440,
+      "col": 8,
+      "row": 18
+    },
+    {
+      "id": 441,
+      "col": 9,
+      "row": 18
+    },
+    {
+      "id": 442,
+      "col": 10,
+      "row": 18
+    },
+    {
+      "id": 443,
+      "col": 11,
+      "row": 18
+    },
+    {
+      "id": 444,
+      "col": 12,
+      "row": 18
+    },
+    {
+      "id": 445,
+      "col": 13,
+      "row": 18
+    },
+    {
+      "id": 446,
+      "col": 14,
+      "row": 18
+    },
+    {
+      "id": 447,
+      "col": 15,
+      "row": 18
+    },
+    {
+      "id": 448,
+      "col": 16,
+      "row": 18
+    },
+    {
+      "id": 449,
+      "col": 17,
+      "row": 18
+    },
+    {
+      "id": 450,
+      "col": 18,
+      "row": 18
+    },
+    {
+      "id": 451,
+      "col": 19,
+      "row": 18
+    },
+    {
+      "id": 452,
+      "col": 20,
+      "row": 18
+    },
+    {
+      "id": 453,
+      "col": 21,
+      "row": 18
+    },
+    {
+      "id": 454,
+      "col": 22,
+      "row": 18
+    },
+    {
+      "id": 455,
+      "col": 23,
+      "row": 18
+    },
+    {
+      "id": 456,
+      "col": 0,
+      "row": 19
+    },
+    {
+      "id": 457,
+      "col": 1,
+      "row": 19
+    },
+    {
+      "id": 458,
+      "col": 2,
+      "row": 19
+    },
+    {
+      "id": 459,
+      "col": 3,
+      "row": 19
+    },
+    {
+      "id": 460,
+      "col": 4,
+      "row": 19
+    },
+    {
+      "id": 461,
+      "col": 5,
+      "row": 19
+    },
+    {
+      "id": 462,
+      "col": 6,
+      "row": 19
+    },
+    {
+      "id": 463,
+      "col": 7,
+      "row": 19
+    },
+    {
+      "id": 464,
+      "col": 8,
+      "row": 19
+    },
+    {
+      "id": 465,
+      "col": 9,
+      "row": 19
+    },
+    {
+      "id": 466,
+      "col": 10,
+      "row": 19
+    },
+    {
+      "id": 467,
+      "col": 11,
+      "row": 19
+    },
+    {
+      "id": 468,
+      "col": 12,
+      "row": 19
+    },
+    {
+      "id": 469,
+      "col": 13,
+      "row": 19
+    },
+    {
+      "id": 470,
+      "col": 14,
+      "row": 19
+    },
+    {
+      "id": 471,
+      "col": 15,
+      "row": 19
+    },
+    {
+      "id": 472,
+      "col": 16,
+      "row": 19
+    },
+    {
+      "id": 473,
+      "col": 17,
+      "row": 19
+    },
+    {
+      "id": 474,
+      "col": 18,
+      "row": 19
+    },
+    {
+      "id": 475,
+      "col": 19,
+      "row": 19
+    },
+    {
+      "id": 476,
+      "col": 20,
+      "row": 19
+    },
+    {
+      "id": 477,
+      "col": 21,
+      "row": 19
+    },
+    {
+      "id": 478,
+      "col": 22,
+      "row": 19
+    },
+    {
+      "id": 479,
+      "col": 23,
+      "row": 19
+    },
+    {
+      "id": 480,
+      "col": 0,
+      "row": 20
+    },
+    {
+      "id": 481,
+      "col": 1,
+      "row": 20
+    },
+    {
+      "id": 482,
+      "col": 2,
+      "row": 20
+    },
+    {
+      "id": 483,
+      "col": 3,
+      "row": 20
+    },
+    {
+      "id": 484,
+      "col": 4,
+      "row": 20
+    },
+    {
+      "id": 485,
+      "col": 5,
+      "row": 20
+    },
+    {
+      "id": 486,
+      "col": 6,
+      "row": 20
+    },
+    {
+      "id": 487,
+      "col": 7,
+      "row": 20
+    },
+    {
+      "id": 488,
+      "col": 8,
+      "row": 20
+    },
+    {
+      "id": 489,
+      "col": 9,
+      "row": 20
+    },
+    {
+      "id": 490,
+      "col": 10,
+      "row": 20
+    },
+    {
+      "id": 491,
+      "col": 11,
+      "row": 20
+    },
+    {
+      "id": 492,
+      "col": 12,
+      "row": 20
+    },
+    {
+      "id": 493,
+      "col": 13,
+      "row": 20
+    },
+    {
+      "id": 494,
+      "col": 14,
+      "row": 20
+    },
+    {
+      "id": 495,
+      "col": 15,
+      "row": 20
+    },
+    {
+      "id": 496,
+      "col": 16,
+      "row": 20
+    },
+    {
+      "id": 497,
+      "col": 17,
+      "row": 20
+    },
+    {
+      "id": 498,
+      "col": 18,
+      "row": 20
     }
   ],
   "terrains": [
