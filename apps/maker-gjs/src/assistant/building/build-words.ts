@@ -225,6 +225,7 @@ function placeTold(
     thing ? calledThere(thing, (now ? after : before).data) : 'something',
   ]
   const title = titleOf({ before: was, after: is })
+  if (!is && was && along.has(was.id)) return null
   if (!was || !is) {
     const { defId } = (is ?? was) as ObjectPlacement
     const isTold = [before, after].some(({ data }) => defId && !data.entityLibrary?.some(({ id }) => id === defId))

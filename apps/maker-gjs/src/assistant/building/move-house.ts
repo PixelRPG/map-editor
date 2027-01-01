@@ -3,11 +3,13 @@ import {
   boundsOf,
   doorwayOf,
   houseAt,
+  housesThatGo,
   type HouseWay,
   type HouseOnMap,
   isClosedFor,
   layHouse,
   type MapData,
+  onMap,
   pieceOfSprite,
   type PieceArea,
   resolvePlacementDefinition,
@@ -19,6 +21,7 @@ import {
   looksWithHouse,
   withLooks,
   withZonesMoved,
+  zonesOfHouse,
   withArrivals,
 } from '@pixelrpg/engine'
 import { groundNameAt, namesInPiece } from '@pixelrpg/engine/stage'
@@ -29,6 +32,7 @@ import { boxWords } from '../place-words.ts'
 import { putAreas } from './areas.ts'
 import { type Built, stepAside } from './buildings.ts'
 import { refuse } from './faults.ts'
+import { takeAlong } from './gone-houses.ts'
 import { MapCanvas, mapOnData } from './map-canvas.ts'
 import type { HouseThere } from './painted-words.ts'
 import { bringSheet } from './palette.ts'
@@ -71,6 +75,10 @@ export function moveHouse(asked: Asked, work: Work): () => void {
   if (isClosedFor(onto.houses, hand)) refuse(at, `a layer of ${to.map.id} that ${name} needs is locked or hidden`)
   const library = draft.data.entityLibrary ?? []
   const wanted = { x: to.x - (from.x - area.x), y: to.y - (from.y - area.y) }
+  const inTheWay = housesThatGo(onto.houses, { stamp: hand.stamp, origin: onMap(wanted, area, bounds) }).map((one) => ({
+    ...one,
+    name: one.name ?? pictureName(one, work),
+  }))
   const laid = layHouse(onto.houses, hand, wanted, library)
   onto.done()
 
@@ -82,6 +90,8 @@ export function moveHouse(asked: Asked, work: Work): () => void {
   ground.set(to.map.id, painted)
   if (isOtherMap) ground.set(from.map.id, mapOnData(from.map, sheets))
 
+  const own = { own: gone, zones: isOtherMap ? [] : zonesOfHouse(from.map, area) }
+
   const { x, y } = laid.area
   const said = boxWords(boxOf(laid.area))
   const where = isOtherMap ? `on ${to.map.id} ` : ''
@@ -90,6 +100,7 @@ export function moveHouse(asked: Asked, work: Work): () => void {
   draft.notes.push(
     `${name} ${boxWords(boxOf(area))} stands ${where}at ${said} now${along.length > 0 ? `, with ${along.join(', ')}` : ''}.${nearest}`,
   )
+  takeAlong(inTheWay, { map: to.map, resource: painted, work }, own)
   // Asked before its own things are there, for a start in a room came with it.
   const doorway = doorwayOf(house, hand.things, library)
   const stamp = { ...hand.stamp, ...(doorway ? { doorway } : {}) }

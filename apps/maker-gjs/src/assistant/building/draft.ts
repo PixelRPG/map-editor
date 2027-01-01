@@ -68,6 +68,9 @@ export class Draft implements GameFacts {
   /** The ids of whoever stood where a house stands now, told with it. */
   readonly steppedAside: string[] = []
 
+  /** The ids of what went with a house that is gone, told with it. */
+  readonly wentAlong: string[] = []
+
   constructor(
     { data, maps }: GameFacts,
     /** What a new id gets behind its name in a shared game, see `newIdMark`. */

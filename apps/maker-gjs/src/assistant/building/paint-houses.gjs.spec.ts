@@ -324,8 +324,13 @@ export default async () => {
             expect(doors()).toStrictEqual(all)
           }
           // The one that comes in its place has its own door there.
+          const everything = t.map().objectPlacements
           await t.build({ paint: 'village', shapes: { nothing: 'row 6 column 20', Bakery: 'dots row 4 column 19' } })
-          expect(doors()).toStrictEqual(all)
+          expect(t.map().objectPlacements).toStrictEqual(everything)
+          // Another one in the very same place only looks different: its windows are where they were.
+          const other = { nothing: 'row 6 column 20', 'garden:Red house': 'box row 4-9 column 19-24' }
+          await t.build({ paint: 'village', shapes: other })
+          expect(t.map().objectPlacements?.filter(({ id }) => id.startsWith('p-window-2')).length).toBe(10)
         },
         PATIENT,
       )

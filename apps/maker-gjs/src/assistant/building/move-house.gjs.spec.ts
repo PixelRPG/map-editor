@@ -214,6 +214,51 @@ export default async () => {
         PATIENT,
       )
 
+      for (const { how, call } of [
+        { how: 'moved onto it', call: { move: ['village', 14, 9], to: ['village', 18, 9] } },
+        {
+          how: 'painted over it',
+          call: { paint: 'village', shapes: { 'garden:Red house': 'box row 4-9 column 17-22' } },
+        },
+        { how: 'not there any more', call: { paint: 'village', shapes: { nothing: 'row 6 column 20' } } },
+      ]) {
+        await it(
+          `takes the lights, the area and the door of a house along when another one is ${how}`,
+          async () => {
+            const folder = harvestCopy()
+            edit<MapData>(folder, 'maps/village.json', (map) => {
+              map.zones = [{ id: 'oven', name: 'Oven', cells: box(19, 6, 24, 9) }]
+              const list = map.objectPlacements?.find(({ id }) => id === 'p-first-look')?.inline?.components
+              const steps = list?.find(({ type }) => type === 'actions')
+              const target = { type: 'camera-look-at', target: 'placement', targetPlacementId: 'p-window-22-9' }
+              if (steps) steps.actions = [...(steps.actions as object[]), { id: 'look-at-it', ...target }]
+            })
+            const t = await openGame(folder)
+            const before = t.all('village', 'bakery')
+            const told = await t.build(call)
+            const left = t
+              .map('village')
+              .objectPlacements?.flatMap(({ id }) => (/window-2|bakery/.test(id) ? [id] : []))
+            expect(left).toStrictEqual(['p-window-22-9'])
+            expect(t.map('village').zones).toBe(undefined)
+            expect(told.filter((line) => line.includes('went with Bakery'))).toStrictEqual([
+              '"Bakery door" at 23,9 went with Bakery. It led to bakery 5,6.',
+              'Light in a window (9) went with Bakery.',
+            ])
+            expect(told).toContain('"Light in a window" at 22,9 stays: something else in the game needs it.')
+            expect(told.some((line) => line.includes('the area "Oven" of village'))).toBe(true)
+            expect(told.some((line) => line.includes('at bakery') && line.includes('still leads to village'))).toBe(
+              true,
+            )
+            expect(told.some((line) => /^Gone: .*Light in a window/.test(line))).toBe(false)
+            expect(t.at('p-mayor', 'village')).not.toBe(undefined)
+            await t.undo('b1')
+            expect(t.all('village', 'bakery')).toBe(before)
+          },
+          PATIENT,
+        )
+      }
+
       await it(
         'takes the area to another map, and says which camera stays',
         async () => {

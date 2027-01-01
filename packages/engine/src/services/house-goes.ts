@@ -1,6 +1,7 @@
 import { isFigure } from '../entity/convert.ts'
 import { getComponentData, resolvePlacementDefinition } from '../entity/data-access.ts'
 import { onlyTalks } from '../entity/only-talks.ts'
+import type { MapResource } from '../resource/MapResource.ts'
 import type { ActionData, ComponentData, EntityDefinition, ObjectPlacement, ZoneData } from '../types/data/index.ts'
 import type { BuildingCell } from './find-building.ts'
 import { zonesOfHouse } from './house-belongings.ts'
@@ -14,8 +15,13 @@ export interface GoesWithHouses {
   readonly things: readonly ObjectPlacement[]
   /** Those of `things` that lead somewhere. */
   readonly doors: readonly ObjectPlacement[]
+  /** What would go as well if nothing else in the game needed it. */
+  readonly kept: readonly ObjectPlacement[]
   readonly zones: readonly ZoneData[]
 }
+
+/** As much of a house as one has to know when it goes. */
+export type HouseThatGoes = Pick<HouseOnMap, 'above' | 'area'>
 
 /** What a house can have on it. Anything else, also what a later version brings, is only there. */
 const PARTS: ReadonlySet<string> = new Set([
@@ -23,9 +29,8 @@ const PARTS: ReadonlySet<string> = new Set([
 ])
 
 /**
- * What is left without its house when `building` is laid on a map: of every house and every picture that goes
- * as a whole the light in its window, what one reads there, its door and its area. Nobody is taken away, nor what
- * somebody can find, nor what is `needed` elsewhere or came with the building, its `own`. Ask before it is laid.
+ * What is left without its house when `building` is laid on a map, see {@link partsOfHouses}. What came with the
+ * building is its `own`. Ask before it is laid.
  */
 export function goesWithHouses(
   on: Pick<HouseMap, 'map' | 'buildingsOf'>,
@@ -34,24 +39,39 @@ export function goesWithHouses(
   needed: () => ReadonlySet<string>,
   own: ReadonlySet<string> = new Set(),
 ): GoesWithHouses {
-  const { map } = on
-  const gone = housesGone(on, building)
-  const around = new Map(gone.flatMap((house) => thingsOfHouse(map, house)).map((one) => [one.id, one]))
+  return partsOfHouses(on.map, library, housesThatGo(on, building), needed, own)
+}
+
+/**
+ * Of every house and every picture that goes as a whole the light in its window, what one reads there, its door and
+ * its area. Nobody is taken away, nor what somebody can find, nor what is `needed` elsewhere or is somebody's `own`.
+ */
+export function partsOfHouses(
+  map: MapResource,
+  library: readonly EntityDefinition[],
+  houses: readonly HouseThatGoes[],
+  needed: () => ReadonlySet<string>,
+  own: ReadonlySet<string> = new Set(),
+): GoesWithHouses {
+  const around = new Map(houses.flatMap((house) => thingsOfHouse(map, house)).map((one) => [one.id, one]))
   const parts = [...around.values()].flatMap((placement) => {
     const thing = own.has(placement.id) ? null : resolvePlacementDefinition(placement, library)
     return thing && isPartOfHouse(thing) ? [{ placement, isDoor: componentsOf(thing).some(isWay) }] : []
   })
-  const stay = parts.length > 0 ? needed() : new Set()
-  const goes = parts.filter(({ placement }) => !stay.has(placement.id))
+  const stay: ReadonlySet<string> = parts.length > 0 ? needed() : new Set()
+  const [kept = [], goes = []] = [true, false].map((isKept) =>
+    parts.filter(({ placement }) => stay.has(placement.id) === isKept),
+  )
   return {
     things: goes.map(({ placement }) => placement),
     doors: goes.flatMap(({ placement, isDoor }) => (isDoor ? [placement] : [])),
-    zones: [...new Set(gone.flatMap(({ area }) => zonesOfHouse(map.mapData, area)))],
+    kept: kept.map(({ placement }) => placement),
+    zones: [...new Set(houses.flatMap(({ area }) => zonesOfHouse(map.mapData, area)))],
   }
 }
 
-/** The houses, and the pictures of several tiles, of which nothing stands any more. Half a house is still one. */
-function housesGone(on: Pick<HouseMap, 'map' | 'buildingsOf'>, building: BuildingOnMap): HouseOnMap[] {
+/** The houses, and the pictures of several tiles, of which nothing stands once `building` is laid. Half a house is still one. */
+export function housesThatGo(on: Pick<HouseMap, 'map' | 'buildingsOf'>, building: BuildingOnMap): HouseOnMap[] {
   const { map } = on
   const request = { ...building, bounds: boundsOf(map.mapData) }
   const taken = [...roomForBuilding(map, request), ...cellsOfPiece(map, request)].flatMap(
