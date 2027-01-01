@@ -434,6 +434,9 @@ jobs:
       - name: Verify no command leads to a file that reads all commands
         run: node scripts/check-command-circle.mjs
 
+      - name: Verify no spec that runs on Node leads to gettext or the widgets
+        run: node scripts/check-node-tests.mjs
+
       # One marker answered three questions; with somebody who builds in a
       # world that is alive the answers differ, and a file that reads a
       # marker is wrong in silence.
