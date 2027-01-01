@@ -1,10 +1,14 @@
 import type { Actor, Entity } from 'excalibur'
 import {
   ActionRunComponent,
+  AutoDueComponent,
   CarriesComponent,
   CompanionComponent,
+  HeroNearComponent,
   PlacementIdComponent,
   RemovedFromMapComponent,
+  StatsComponent,
+  StatsRuntimeComponent,
   TileTransformComponent,
 } from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
@@ -12,6 +16,7 @@ import type { ObjectPlacement } from '../types/data/index.ts'
 import type { TileCoord } from './actor-tile.ts'
 import { standOn } from './carrying.ts'
 import { heroesIn } from './heroes.ts'
+import { seededStats } from './stats-block.ts'
 
 /**
  * A placed thing was changed while the world is alive: build its body again as the map
@@ -24,6 +29,8 @@ import { heroesIn } from './heroes.ts'
  *   would hold nothing and a talk would break off. It is as the edit has it the next time it is built.
  * - **One that walked off stays where it is**, and only its home is another. One that
  *   stands at home comes along with it.
+ * - **What it lived through stays**: who is hurt keeps the hearts they have, what went off
+ *   once does not go off again, and nobody greets a hero anew who did not go away.
  */
 export function renewInRun(scene: MapScene, before: ObjectPlacement, now: ObjectPlacement): void {
   const body = bodyOf(scene, now.id)
@@ -33,7 +40,11 @@ export function renewInRun(scene: MapScene, before: ObjectPlacement, now: Object
   scene.world.remove(body, false)
   scene.spawnPlacement(now)
   const fresh = bodyOf(scene, now.id)
-  if (fresh && walkedTo) standOn(scene.mapResource, fresh as Actor, walkedTo, now.layerId)
+  if (!fresh) return
+  keepHearts(body, fresh)
+  if (body.has(HeroNearComponent)) fresh.addComponent(new HeroNearComponent())
+  if (body.has(AutoDueComponent)) fresh.addComponent(new AutoDueComponent())
+  if (walkedTo) standOn(scene.mapResource, fresh as Actor, walkedTo, now.layerId)
 }
 
 /**
@@ -69,6 +80,15 @@ function bodyOf(scene: MapScene, placementId: string): Entity | undefined {
   return scene.world.entities.find(
     (one) => one.isActive && one.get(PlacementIdComponent)?.id === placementId && !one.has(CompanionComponent),
   )
+}
+
+/** Who is hurt keeps the hearts they have, never more than there are now; who is whole is whole with the new ones. */
+function keepHearts(old: Entity, fresh: Entity): void {
+  const [was, lived, now] = [old.get(StatsComponent), old.get(StatsRuntimeComponent), fresh.get(StatsComponent)]
+  if (!was || !lived || !now || lived.hp >= seededStats(was).hp) return
+  const live = seededStats(now)
+  live.hp = Math.min(lived.hp, live.maxHp)
+  fresh.addComponent(live)
 }
 
 function isHeld(scene: MapScene, body: Entity): boolean {

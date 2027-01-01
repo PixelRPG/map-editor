@@ -47,6 +47,7 @@ import { isWorldAlive, setToolsHere } from '../services/runtime-mode.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import { isPutAway } from '../services/scene-life.ts'
 import { renewInRun } from '../services/thing-in-run.ts'
+import { staySpent } from '../services/went-off.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import { enterStep, stepsIn } from '../services/frame-steps.ts'
 import { gearPictures } from '../game-systems/gear-picture.ts'
@@ -631,6 +632,8 @@ export class MapScene extends Scene {
       world: store?.world,
       held: heldViewOf(store),
     })
+    // An undo can bring back what went off on this visit.
+    if (isWorldAlive(this)) staySpent(this, mapData.id, placement.id, entity)
     // Respect the global objects toggle for live spawns (place / undo).
     if (entity instanceof Actor && !areObjectsVisible(this)) entity.graphics.isVisible = false
     this.add(entity)
