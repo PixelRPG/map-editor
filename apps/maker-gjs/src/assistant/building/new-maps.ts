@@ -32,7 +32,7 @@ export const map: ChangeKind = {
   itself: A_NEW_NAME,
   fields: {
     size: `columns x rows, "${small.columns}x${small.rows}", which it is without it`,
-    ground: 'what all of it is at first, "Grass"',
+    ground: 'of a new map: what all of it is at first, "Grass"',
     ...AIR_FIELDS,
   },
   about: [
@@ -48,7 +48,7 @@ export const map: ChangeKind = {
     if (names.isCalled('map', name)) {
       return refuse(
         asked.nameOf('map'),
-        `there is a map "${name}" already. {"paint": "${name}", …} and {"change": "${name}", "size": …} change it`,
+        `there is a map "${name}" already. {"paint": "${name}", …} and {"change": "${name}", "size": …, "ground": …} change it`,
       )
     }
     const size = faults.try(() => sizeAsked(asked)) ?? small
@@ -77,18 +77,22 @@ export function sizeAsked(asked: Asked): MapSize {
   return { columns, rows }
 }
 
-function floorAsked(asked: Asked, sheets: Sheets): MapGround {
+/** The tile for a whole `map`, which draws from its sheet from now on. Without a map for one that is still to come. */
+export function floorAsked(asked: Asked, sheets: Sheets, map = draftMapData('', '', small, { x: 0, y: 0 })): MapGround {
   const at = asked.nameOf('ground')
   const name = asked.text('ground') ?? refuse(at, `is missing. There are: ${groundsOf(sheets)}`)
-  const paint = new Palette(draftMapData('', '', small, { x: 0, y: 0 }), sheets).find(name, at)
+  const paint = new Palette(map, sheets).find(name, at)
   if (paint.kind === 'tile') {
     const { spriteSetId, spriteId } = paint.sprite
     return { spriteSetId, floorSpriteId: spriteId }
   }
   if (paint.kind === 'terrain') {
     const { spriteSetId, terrainId } = paint.terrain
-    const terrain = sheets.get(spriteSetId)?.data?.terrains?.find(({ id }) => id === terrainId)
-    const floorSpriteId = terrain && resolveTerrainTile(terrain, TERRAIN_MASK_FULL)
+    const data = sheets.get(spriteSetId)?.data
+    const terrain = data?.terrains?.find(({ id }) => id === terrainId)
+    // The tile the sheet itself names as its floor, where that is called so: the meadow of the starter is that one.
+    const own = data?.sprites.find(({ id }) => id === data.floorSpriteId)
+    const floorSpriteId = own?.name === paint.name ? own.id : terrain && resolveTerrainTile(terrain, TERRAIN_MASK_FULL)
     if (floorSpriteId != null) return { spriteSetId, floorSpriteId }
   }
   return refuse(at, `"${name}" is nothing that can lie everywhere. There are: ${groundsOf(sheets)}`)

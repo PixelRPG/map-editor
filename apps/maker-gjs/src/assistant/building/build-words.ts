@@ -65,7 +65,7 @@ const PART_OF: Readonly<Record<string, string>> = {
 export function differenceWords(
   before: GameFacts,
   after: GameFacts,
-  { records, maps, places, systems, start, sizes = [], names = [], airs = [] }: Difference,
+  { records, maps, places, systems, start, sizes = [], names = [], airs = [], floors = [] }: Difference,
 ): string[] {
   const all = [
     ...maps.map((change) => mapTold(change, after)),
@@ -73,6 +73,7 @@ export function differenceWords(
     ...whoPlaysTold(before.data, after.data).map((words): Told => ({ title: 'Changed', words })),
     ...sizes.map((size) => sizeTold(size, before, after)),
     ...airs.map((air): Told => ({ title: 'Changed', words: `the map ${air.mapId}: ${airTold(air, after)}` })),
+    ...floors.map(({ mapId }): Told => ({ title: 'Changed', words: `the map ${mapId}: its ground` })),
     ...records.map((change) => recordTold(change, after)),
     ...movesTogether(places).map((change) => placeTold(change, before, after)),
   ]

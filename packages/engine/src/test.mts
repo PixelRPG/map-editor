@@ -66,6 +66,7 @@ import paintTileCommandSuite from './commands/paint-tile.command.spec.js'
 import mapBoundsSuite from './services/map-bounds.spec.js'
 import mapContinueSuite from './services/map-continue.spec.js'
 import resizeMapCommandSuite from './commands/resize-map.command.spec.js'
+import mapFloorCommandSuite from './commands/map-floor.command.spec.js'
 import zoneCommandSuite from './commands/zone.command.spec.js'
 import footprintSuite from './commands/footprint.spec.js'
 import registrySuite from './commands/registry.spec.js'
@@ -699,6 +700,7 @@ const PARTS = {
     pointerSynthesisSuite,
     sceneSwapSuite,
     zoneCommandSuite,
+    mapFloorCommandSuite,
     layerOrderCommandSuite,
     gameSystemsCatalogueSuite,
     conditionSuite,

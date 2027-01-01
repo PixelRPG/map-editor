@@ -9,13 +9,13 @@ import * as sessionProtocol from './session-protocol.ts'
 
 /** What an app with this version understands: kinds of messages, and actions in the lists of the game. */
 const WORDS = {
-  version: 17,
+  version: 18,
   project:
     'credits.set entity.remove entity.upsert file.part file.wanted flag.remove flag.upsert item.remove item.upsert languages.set map.create.chunk map.editor-data map.mood.set map.music.set map.remove map.rename map.spritesets.set meta.update more-heroes.set player.set routine.remove routine.upsert sounds.set spriteset.add.chunk spriteset.pixels spriteset.remove spriteset.update startup.set systems.set task.order task.remove task.upsert title.set ui.set ui.skin-picture.chunk',
   session:
     'end map-check map-copy map-differs map-wanted project-check snapshot-chunk snapshot-request snapshot-response',
   commands:
-    'layer.add layer.duplicate layer.remove layer.rename layer.reorder layer.set-locked layer.set-plane layer.set-visibility map.resize object.place object.remove tile.cells tile.erase tile.fill tile.paint zone.edit zone.paint',
+    'layer.add layer.duplicate layer.remove layer.rename layer.reorder layer.set-locked layer.set-plane layer.set-visibility map.floor map.resize object.place object.remove tile.cells tile.erase tile.fill tile.paint zone.edit zone.paint',
   actions:
     'ask call-routine camera-look-at change-counter change-gold change-mood change-music end-game equip friend-join friend-leave give-item go-away heal if leave-trace move-route open-bag play-sfx repeat save-game set-flag show-sign show-text stop take-item teleport unequip wait',
 }

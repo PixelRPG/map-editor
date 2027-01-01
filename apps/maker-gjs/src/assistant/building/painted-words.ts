@@ -58,7 +58,8 @@ function told(
     ...lines,
     ...list('new there', come),
     ...list('gone', gone),
-    ...list('still standing on it or above it', still),
+    // Under all there is on a map, and that would be a list of everything.
+    ...(sameJsonValue(was.floor, is.floor) ? list('still standing on it or above it', still) : []),
     ...layers.come.map(({ plane }) =>
       plane === 'overlay' ? 'the map got a layer above the hero for it' : 'the map got a layer for what is on a wall',
     ),

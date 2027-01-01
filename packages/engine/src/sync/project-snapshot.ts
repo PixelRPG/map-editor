@@ -56,6 +56,7 @@
  * 15: a trace on the floor says which way somebody went (`Trace.towards`). An older app would show it pointing up.
  * 16: a thing that is read can be lifted, and leaves something behind (`carriable.leaves`), also a picture of its own.
  * 17: a picture of a sheet moves by itself (`SpriteDataSet.moves`). An older app would show it standing still.
+ * 18: a map that is there can get another ground (`map.floor`). An older app would rub out to the old one.
  */
 
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
@@ -72,7 +73,7 @@ import { historyCopyError, historyLength, MOST_HISTORY } from './received-histor
 import { assertProjectPaths, assertSnapshotFiles } from './project-paths.ts'
 import { assertProjectFilename, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
 
-export const PROJECT_SNAPSHOT_VERSION = 17
+export const PROJECT_SNAPSHOT_VERSION = 18
 
 export interface ProjectSnapshot {
   /** Schema version. Receivers reject mismatched versions. */

@@ -3,6 +3,7 @@ import * as Commands from './index.ts'
 import { DuplicateLayerCommand, RemoveLayerCommand } from './layer-content.command.ts'
 import { RenameLayerCommand } from './layer-lifecycle.command.ts'
 import { ReorderLayerCommand, SetLayerPlaneCommand } from './layer-order.command.ts'
+import { SetMapFloorCommand } from './map-floor.command.ts'
 import { PlaceObjectCommand, RemoveObjectCommand } from './object-placement.command.ts'
 import { EraseTileCommand, PaintCellsCommand, PaintTileCommand } from './paint-tile.command.ts'
 import { BUILT_IN_COMMANDS } from './registry.ts'
@@ -138,6 +139,13 @@ export default async () => {
       const edit = BUILT_IN_COMMANDS[EditZoneCommand.KIND]?.({ zoneId: 'pond', before: null, after: { name: 'Pond' } })
       expect(edit).toBeInstanceOf(EditZoneCommand)
       expect(edit?.kind).toBe('zone.edit')
+    })
+
+    await it('roundtrips the floor of a map kind → instance', async () => {
+      const floor = { layerId: 'ground', spriteSetId: 'garden', spriteId: 1 }
+      const command = BUILT_IN_COMMANDS[SetMapFloorCommand.KIND]?.({ before: null, after: floor })
+      expect(command).toBeInstanceOf(SetMapFloorCommand)
+      expect(command?.kind).toBe('map.floor')
     })
 
     await it('every shipped Command class is registered in BUILT_IN_COMMANDS', async () => {
