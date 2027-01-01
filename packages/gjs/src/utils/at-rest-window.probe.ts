@@ -42,7 +42,7 @@ export async function widthAfter(width: number): Promise<number> {
   return found
 }
 
-/** Whether {@link quiet} comes back within `limitMs` in a window that always has the next picture ready, and takes `ms` to draw it. */
+/** Whether {@link quiet} comes back within `limitMs` in a window that asks for picture after picture, takes `ms` for each and changes nothing in it. */
 export async function comesBackWhileDrawing(ms: number, limitMs: number): Promise<boolean> {
   const window = new Gtk.Window()
   window.present()

@@ -22,7 +22,7 @@ export default async () => {
       expect(await probe.widthAfter(300)).toBe(300)
     })
 
-    await it('comes back also where the next picture is always ready, as while a world plays on a slow machine', async () => {
+    await it('comes back also where slow pictures follow each other and nothing in them changes', async () => {
       expect(await probe.comesBackWhileDrawing(40, 5000)).toBe(true)
     })
   })

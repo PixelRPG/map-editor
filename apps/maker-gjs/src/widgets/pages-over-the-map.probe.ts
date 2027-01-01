@@ -2,6 +2,7 @@
 
 import type Gio from '@girs/gio-2.0'
 import type Adw from '@girs/adw-1'
+import type Gtk from '@girs/gtk-4.0'
 import { join } from 'node:path'
 import { TileTransformComponent } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
@@ -21,6 +22,7 @@ interface Parts {
   readonly _engineCtl: { readonly engine: Engine | null }
   readonly _router: { readonly currentView: ViewName | null; setView(view: ViewName): void }
   readonly _scene_editor_view: SceneEditorView
+  readonly _root_stack: Gtk.Stack
   readonly _ownRun: OwnRun
   readonly _mapBehind: MapBehind
   readonly _friendsInRun: { readonly door: { readonly hasFriendsIn: boolean } }
@@ -30,7 +32,7 @@ interface Parts {
   readonly _projectStore: ProjectStore
 }
 
-/** So long a world that goes on is looked at. In software it draws fewer frames, and every one of them counts. */
+/** So long a world that stands still is looked at: many pictures, were it to go on. */
 const LOOK_MS = 1000
 const MAP = 'village'
 
@@ -62,14 +64,22 @@ async function builtRun(withFriend: boolean) {
         .filter((one) => one.get(TileTransformComponent))
         .map(({ id, pos }) => [id, pos.x, pos.y]),
     )
-  /** How often the world went on in {@link LOOK_MS}. */
-  const framesNow = async () => {
+  /** How many pictures the world drew until `isOver` is done. */
+  const countPictures = async (isOver: (count: () => number) => Promise<void>) => {
     let count = 0
     const sub = engine()?.excalibur?.excalibur.on('postframe', () => void count++)
-    await pause(LOOK_MS)
+    await isOver(() => count)
     sub?.close()
     return count
   }
+  /** Whether the world goes on, however long a picture takes. */
+  const goesOn = async () => {
+    // While one page fades into the other the map is drawn in any case.
+    await until(() => !parts._root_stack.transition_running)
+    return (await countPictures((count) => until(() => count() > 3))) > 3
+  }
+  /** How often the world went on in {@link LOOK_MS}. */
+  const picturesInALook = () => countPictures(() => pause(LOOK_MS))
   /** The heading of the question that is up; answers it. */
   const answer = async (response: string) => {
     await until(() => window.get_visible_dialog() !== null)
@@ -80,13 +90,13 @@ async function builtRun(withFriend: boolean) {
     await until(() => window.get_visible_dialog() === null)
     return [heading, body]
   }
-  return { window, parts, act, close, engine, page, friends, said, walkers, framesNow, answer }
+  return { window, parts, act, close, engine, page, friends, said, walkers, goesOn, picturesInALook, answer }
 }
 
 /** Somebody builds while a friend plays, and looks at every page. */
 export async function friendsPlayOnBelow() {
   const game = await builtRun(true)
-  const { parts, act, engine, page, friends, said, framesNow } = game
+  const { parts, act, engine, page, friends, said, goesOn, picturesInALook } = game
   const editor = parts._scene_editor_view
   const run = engine()
   const isSame = () => engine() === run && run?.isWorldAlive() === true && !run.isPlayedHere()
@@ -97,8 +107,10 @@ export async function friendsPlayOnBelow() {
     const pages: unknown[] = []
     for (const view of ['library', 'game', 'world'] as const) {
       parts._router.setView(view)
-      const frames = await framesNow()
-      pages.push([page(), isSame(), frames > 3, canUndo(), editor.can_target])
+      const isGoingOn = await goesOn()
+      pages.push([page(), isSame(), isGoingOn, canUndo(), editor.can_target])
+      // One wait that ends in vain says it; three would be the time limit of the spec.
+      if (!isGoingOn) break
     }
     said.length = 0
     act('open-scene-by-id', 'inn')
@@ -117,7 +129,7 @@ export async function friendsPlayOnBelow() {
     parts._ownRun.actions?.friendsChanged()
     // Not before the page has faded in.
     await until(() => !editor.visible)
-    const alone = [isSame(), await framesNow()]
+    const alone = [isSame(), await picturesInALook()]
     return { undoOnMap, pages, askedForStart, refused, playsOn, alone }
   } finally {
     friends.areIn = false
@@ -165,27 +177,30 @@ export async function askedBeforeTheEnd() {
 /** Somebody builds alone, goes to the Library and back, and it is the same world at the same moment. */
 export async function worldWaitsForTheBuilder() {
   const game = await builtRun(false)
-  const { parts, act, engine, page, walkers, framesNow } = game
+  const { parts, act, engine, page, walkers, goesOn, picturesInALook } = game
   const run = engine()
   try {
-    await pause(1500)
+    const first = walkers()
+    await until(() => walkers() !== first)
     parts._router.setView('library')
     await until(() => !parts._scene_editor_view.visible)
     const left = walkers()
-    const frames = await framesNow()
+    const frames = await picturesInALook()
     const isAsLeft = walkers() === left
     act('open-scene-by-id', MAP)
     await until(() => page() === 'map' && parts._scene_editor_view.visible)
     await until(() => walkers() !== left)
     const back = [engine() === run, parts._ownRun.building.who, engine()?.isWorldHeld()]
     act('hold-world')
-    await pause(200)
+    await until(() => engine()?.isWorldHeld() === true)
     const held = walkers()
     parts._router.setView('world')
-    await pause(300)
+    await until(() => !parts._scene_editor_view.visible)
     act('open-scene-by-id', MAP)
     await until(() => page() === 'map' && parts._scene_editor_view.visible)
+    // Nobody may walk now. Half a second is several steps, and on a slow machine there are pictures of it, too.
     await pause(500)
+    await goesOn()
     const stillHeld = [walkers() === held, engine()?.isWorldHeld()]
     // Play leads back from any page, into the same world.
     parts._router.setView('game')

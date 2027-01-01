@@ -13,9 +13,10 @@ const QUIET_LIMIT = 2000
 /**
  * Until everything is done that the app put off to a quiet moment, and every promise that is answered was heard.
  *
- * It ends after {@link QUIET_LIMIT} all the same and says so: where a world plays and drawing is slow, the next
- * picture is always ready, and no quiet moment comes. What was put off is not done then, by the app neither: who
- * needs it there waits for it with `until`.
+ * It ends after {@link QUIET_LIMIT} all the same and says so: a window that asks for the next picture all the time,
+ * is slow to draw it and shows nothing new in it has no quiet moment. Where the pictures change, as in a world that
+ * plays, GTK waits for the screen after each of them, and what was put off has its turn there, also where drawing is
+ * slow. After the limit it may not be done: who needs it then waits for it with `until`.
  */
 export function quiet(): Promise<void> {
   return new Promise((resolve) => {
@@ -36,8 +37,8 @@ export function quiet(): Promise<void> {
 /**
  * Until what somebody did in the window of `widget` is all there: done in the next quiet moment,
  * laid out and drawn, and what the layout put off is done as well. What is still read from
- * somewhere, slides or has a timer is not waited for: that needs `until`. Nor is there rest while a world
- * plays: see {@link quiet}.
+ * somewhere, slides or has a timer is not waited for: that needs `until`. For a window that never rests
+ * see {@link quiet}.
  */
 export async function atRest(widget: Gtk.Widget): Promise<void> {
   await quiet()
