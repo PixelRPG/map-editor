@@ -30,7 +30,7 @@ const ABOVE_KEYBOARD = 180 + 10
 /** A dialog stands on the lower edge, so what is too much is cut off at its top, where a search and the buttons are. */
 const DIALOG_ABOVE_KEYBOARD = 180
 /** GNOME's switch for large text, and one step more, which its settings also offer. */
-const LARGE = 1.25
+export const LARGE = 1.25
 const LARGER = 1.5
 
 /** Place → what is not all there. Only places that have any. */
@@ -80,7 +80,7 @@ function heightOfDialog(dialog: Adw.Dialog): number {
   return Math.max(dialog.heightRequest, least)
 }
 
-function onNextFrame(widget: Gtk.Widget): Promise<void> {
+export function onNextFrame(widget: Gtk.Widget): Promise<void> {
   return new Promise((resolve) => {
     // A screen that draws no frame still lays out in `settle`.
     const patience = setTimeout(resolve, 100)
@@ -93,12 +93,8 @@ function onNextFrame(widget: Gtk.Widget): Promise<void> {
   })
 }
 
-/**
- * The way through the pages or the dialogs on a phone of this `size`, in stages. With large letters every word of ours is there
- * whole; with larger ones a word may end in "…", but nothing is out of reach. A stage that is not done after
- * `limitMs` fails and says where it is. The screen has the letters and the language until `close`.
- */
-export function largeTextTour(language: string, what: 'pages' | 'dialogs', limitMs: number, size = UPRIGHT) {
+/** The screen of somebody who reads `language`, with the looks of the app and letters of any size, until `close`. */
+export function screenIn(language: string) {
   const settings = Gtk.Settings.get_default()
   const display = Gdk.Display.get_default()
   if (!settings || !display) throw new Error('No screen')
@@ -114,9 +110,26 @@ export function largeTextTour(language: string, what: 'pages' | 'dialogs', limit
   style.load_from_string(applicationStyle)
   Gtk.StyleContext.add_provider_for_display(display, style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
   settings.gtk_enable_animations = false
-  letters(LARGE)
   const ownButtons = threeWindowButtons(settings)
   speak(language)
+  const close = () => {
+    settings.gtk_xft_dpi = before.dpi
+    settings.gtk_enable_animations = before.moves
+    ownButtons()
+    Gtk.StyleContext.remove_provider_for_display(display, style)
+    speak(before.language)
+  }
+  return { letters, close }
+}
+
+/**
+ * The way through the pages or the dialogs on a phone of this `size`, in stages. With large letters every word of ours is there
+ * whole; with larger ones a word may end in "…", but nothing is out of reach. A stage that is not done after
+ * `limitMs` fails and says where it is. The screen has the letters and the language until `close`.
+ */
+export function largeTextTour(language: string, what: 'pages' | 'dialogs', limitMs: number, size = UPRIGHT) {
+  const { letters, close: asBefore } = screenIn(language)
+  letters(LARGE)
 
   let walk = new Walk()
   let unseen: Unseen = {}
@@ -181,11 +194,7 @@ export function largeTextTour(language: string, what: 'pages' | 'dialogs', limit
     })),
     close() {
       close()
-      settings.gtk_xft_dpi = before.dpi
-      settings.gtk_enable_animations = before.moves
-      ownButtons()
-      Gtk.StyleContext.remove_provider_for_display(display, style)
-      speak(before.language)
+      asBefore()
     },
   }
 }

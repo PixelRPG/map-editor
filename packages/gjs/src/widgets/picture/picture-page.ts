@@ -30,6 +30,7 @@ import {
 } from '@pixelrpg/drawing'
 import { gettext as _ } from 'gettext'
 
+import { wholeSubtitle } from '../../utils/whole-title.ts'
 import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { ColourRows, colourWords } from './colour-rows.ts'
 import { EarlierBeside, type EarlierHost, type EarlierSource } from './earlier-beside.ts'
@@ -267,6 +268,7 @@ export class PicturePage extends Adw.Bin {
       this._page_title.set_title(name)
     }
     if (note) this._page_title.set_subtitle(note)
+    wholeSubtitle(this._page_title)
     this._low_note.set_visible(!!note)
     this._papers = papers.reduce<Paper[]>((all, paper, at) => {
       const isStep = !!paper.step && at > 0 && papers[at - 1].name === paper.name

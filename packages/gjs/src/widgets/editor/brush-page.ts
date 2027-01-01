@@ -9,6 +9,7 @@ import { gettext as _ } from 'gettext'
 import { discardToggles } from '../../utils/discard.ts'
 import { findAmong } from '../../utils/find-words.ts'
 import { forInput, onInputChanged } from '../../utils/input-kind.ts'
+import { inTwoLines } from '../../utils/two-lines.ts'
 import { rememberScroll, scrollRectToStart } from '../../utils/scroll-into-view.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
@@ -108,8 +109,10 @@ const EXAMPLE_WORDS = 6
 /** Thumbnail box of a tileset chip — landscape, because sheets are wide. */
 const CHIP_THUMB = { width: 56, height: 40 } as const
 
-/** A longer name of a chip is cut. */
-const CAPTION_CHARS = 10
+/** A longer name of a chip is cut: somebody gave it, ours are shorter. The tooltip has all of it. */
+const CAPTION_CHARS = 18
+/** So much of it stands in one line below a picture. */
+const LINE_CHARS = 10
 
 /** The same where a chip is one line high, see {@link BrushPage.setSmall}. */
 const SHEET_THUMB = { width: 34, height: 24 } as const
@@ -1190,18 +1193,20 @@ function named(picture: Gtk.Widget, name: string): Gtk.Widget {
   return picture
 }
 
-/** A picture over an ellipsizing name, or `beside` it. */
+/** A picture with its name below it, in two lines if it has to be, or `beside` it. */
 function chipChild(picture: Gtk.Widget, name: string, beside: boolean): Gtk.Widget {
   const box = beside ? new Gtk.Box({ spacing: 6 }) : new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 2 })
   box.append(picture)
-  const caption = new Gtk.Label({ label: name, cssClasses: ['caption'] })
-  const isLong = [...name].length > CAPTION_CHARS
-  // Below the picture it has the width of that. Beside it nothing holds a name open that may be cut.
-  if (!beside || isLong) {
+  const isCut = [...name].length > CAPTION_CHARS
+  const label = beside || isCut ? name : inTwoLines(name, LINE_CHARS)
+  const caption = new Gtk.Label({ label, cssClasses: ['caption'], justify: Gtk.Justification.CENTER })
+  if (isCut) {
+    const chars = beside ? CAPTION_CHARS : LINE_CHARS
     caption.set_ellipsize(Pango.EllipsizeMode.END)
-    caption.set_max_width_chars(CAPTION_CHARS)
+    // Nothing else holds a name open that may be cut: the row scrolls, and gives each chip the least it takes.
+    caption.set_width_chars(chars)
+    caption.set_max_width_chars(chars)
   }
-  if (beside && isLong) caption.set_width_chars(CAPTION_CHARS)
   box.append(caption)
   return box
 }
