@@ -17,6 +17,7 @@ import callsFileSuite from './assistant/calls-file.spec.js'
 import startOptionsSuite from './assistant/start-options.spec.js'
 import notThereAtFirstSuite from './assistant/building/not-there-at-first.spec.js'
 import readyToPlaySuite from './assistant/building/ready-to-play.spec.js'
+import takenBackSuite from './assistant/building/taken-back.spec.js'
 import systemsTakenBackSuite from './assistant/building/systems-taken-back.spec.js'
 import talkRowsSuite from './assistant/building/talk-rows.spec.js'
 import writtenMapSuite from './assistant/building/written-map.spec.js'
@@ -397,6 +398,7 @@ const PARTS = {
     notThereAtFirstSuite,
     readyToPlaySuite,
     systemsTakenBackSuite,
+    takenBackSuite,
     talkRowsSuite,
     writtenMapSuite,
     sharedTilesSuite,

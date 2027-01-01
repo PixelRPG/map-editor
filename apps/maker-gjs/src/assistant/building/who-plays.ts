@@ -12,6 +12,7 @@ import {
 } from '@pixelrpg/engine'
 
 import type { Asked } from '../asked.ts'
+import type { Later } from './difference.ts'
 import { eachOf, refuse, shown } from './faults.ts'
 import type { Names } from './names.ts'
 import { readyToPlay } from './ready-to-play.ts'
@@ -50,6 +51,14 @@ export function setPlayers(asked: Asked, data: GameProjectData): void {
 export function setHero(data: GameProjectData, player: number, entityId: string | null): void {
   if (player === 1) applyPlayerSet(data, entityId)
   else applyMoreHeroesSet(data, { player, entityId })
+}
+
+/** Makes `player` who they were before the change, unless somebody else was chosen since. */
+export function heroTakenBack(data: GameProjectData, { player, before, after }: HeroChange, later: Later): void {
+  const now = heroOfPlayer(data, player)
+  if (now === before) return
+  if (now === after) setHero(data, player, before)
+  else later(player === 1 ? 'who the hero is' : `who player ${player} is`)
 }
 
 /**

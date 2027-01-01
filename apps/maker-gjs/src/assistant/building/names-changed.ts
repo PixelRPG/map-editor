@@ -14,6 +14,7 @@ import {
 
 import type { ProjectStore } from '../../services/project-store.ts'
 import type { GameFacts } from '../game-facts.ts'
+import type { Later } from './difference.ts'
 import type { Draft } from './draft.ts'
 
 /** Another name for a map, or for the game where `mapId` is `null`. In all its languages. */
@@ -53,4 +54,12 @@ export function renameIn({ data, maps, languages }: Draft, mapId: string | null,
   const named = withNameText(gameNamed(data), text, languages)
   data.name = named.name ?? data.name
   data.properties = withGameNames(data.properties ?? {}, named)
+}
+
+/** Gives a map, or the game, the name it had before the change, unless it got yet another one since. */
+export function nameTakenBack(draft: Draft, { mapId, before, after }: NameChange, later: Later): void {
+  const now = calledNow(draft.data, mapId, draft.languages)
+  if (now === null || sameJsonValue(now, before)) return
+  if (sameJsonValue(now, after)) renameIn(draft, mapId, before)
+  else later(`the name of ${mapId ?? 'the game'}`)
 }

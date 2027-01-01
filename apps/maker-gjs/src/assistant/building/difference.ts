@@ -39,6 +39,9 @@ export interface Changed<T> {
   readonly before: T | null
   readonly after: T | null
 }
+/** Hears of something that an undo would take back and that was changed again since. */
+export type Later = (what: string) => void
+
 export type RecordChange = { [K in ListName]: Changed<Lists[K]> & { readonly list: K; readonly id: string } }[ListName]
 export type PlaceChange = Changed<ObjectPlacement> & { readonly mapId: string; readonly id: string }
 
