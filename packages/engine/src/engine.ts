@@ -1370,6 +1370,11 @@ export class Engine {
     return this.syncingSheets
   }
 
+  /** Waits until the maps have every picture the host told of: before that, one that was just made cannot be laid. */
+  async sheetsAreRead(): Promise<void> {
+    await this.syncingSheets
+  }
+
   /** Somebody drew on a picture of a sheet: read its file again and draw everything with it anew. `latest` as above. */
   pictureChanged(spriteSetId: string, latest: () => SpriteSetData | undefined = () => undefined): Promise<void> {
     this.syncingSheets = (this.syncingSheets ?? Promise.resolve()).then(async () => {

@@ -37,6 +37,25 @@ export default async () => {
       )
 
       await it(
+        'is known to the map before it is in the hand, or the first tap would lay nothing',
+        async () => {
+          expect(await probe.holdWhileTheMapReads()).toStrictEqual({ before: 'stops', after: 'stops', isInHand: true })
+        },
+        { timeout: 60_000 },
+      )
+
+      await it(
+        'is offered once to whoever drew on it, and not for a small picture',
+        async () => {
+          expect(await probe.offerAfterDrawing()).toStrictEqual({
+            ...{ looked: false, drawn: true, isOpened: true },
+            ...{ again: false, bush: false },
+          })
+        },
+        { timeout: 60_000 },
+      )
+
+      await it(
         'closes its page when somebody deletes it',
         async () => {
           expect(await probe.pullWhatIsGone()).toStrictEqual({ isOpen: false })

@@ -207,11 +207,8 @@ import { playSamples } from '../services/own-voice.ts'
 import { MOST_NOISE_SECONDS, MOST_SOUND_MB, type SoundFileProblem } from '../services/sound-file-check.ts'
 import { SoundMaker } from '../services/sound-maker.ts'
 import { presentRecordSound } from './record-sound-dialog.ts'
-import { drawOn } from '../services/draw-on-picture.ts'
 import { listProposals, openProposal } from '../services/open-proposal.ts'
 import { ProposalLine } from '../services/proposal-line.ts'
-import { drawOnGround } from '../services/draw-on-ground.ts'
-import { drawToPaint } from '../services/draw-to-paint.ts'
 import { MapPictures } from '../services/map-pictures.ts'
 import type { PicturePlace, PiecePlace } from '../services/picture-edits.ts'
 import { PictureKeeper } from '../services/picture-keeper.ts'
@@ -2266,7 +2263,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       drawRound: () => this._scene_editor_view.drawRoundForSelection(),
       drawOnGround: (cell, picture, isAlone) => {
         const mapId = this._engineCtl.engine?.currentMapId
-        if (mapId) void drawOnGround(this._projectStore, this._scene_editor_view, { mapId, cell, picture, isAlone })
+        if (mapId) this._mapPictures.drawOnGround({ mapId, cell, picture, isAlone })
       },
       undo: () => {
         if (this._doors.arrivals.undoTap()) return
@@ -2378,11 +2375,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         if (this._router.currentView === 'map') this._mapPictures.import()
         else library.tilesView.presentTilesetImportDialog()
       },
-      drawTiles: () => {
-        if (this._router.currentView === 'map') this._mapPictures.draw()
-        else
-          void drawToPaint(this._projectStore, this, ({ spriteSetId }) => library.tilesView.focusTileset(spriteSetId))
-      },
+      drawTiles: () => this._mapPictures.draw(),
       pullLarger: () => void this._mapPictures.pullLarger(),
       presentMoreTiles: () => this._presentMoreTiles(),
       paintWithSheet: (spriteSetId) => void this._mapPictures.paintWith(spriteSetId),
@@ -2881,7 +2874,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
 
   /** {@link TilesHost}: somebody draws on a tile. */
   drawOn(place: PicturePlace | PiecePlace): void {
-    void drawOn(this._projectStore, this._library_view, place)
+    this._mapPictures.drawOn(place)
   }
 
   private readonly _find = new FindController({
@@ -3133,6 +3126,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     scenes: this._scenes,
     toasts: this._toasts,
     hand: this._hand,
+    showSheet: (id) => this._library_view.tilesView.focusTileset(id),
+    isAtMap: () => this._router.currentView === 'map',
+    sheetsAreRead: async () => this._engineCtl.engine?.excalibur?.sheetsAreRead(),
     project: () => this._loadedProject,
     mapView: () => this._scene_editor_view,
   })

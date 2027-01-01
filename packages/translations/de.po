@@ -4226,6 +4226,9 @@ msgstr "Steckt darin"
 msgid "Is in it, on %s"
 msgstr "Steckt darin, auf %s"
 
+msgid "Is it a house?"
+msgstr "Ist das ein Haus?"
+
 msgid "Is there a door? Tap it in the picture, and it comes only once."
 msgstr "Gibt es eine Tür? Tippe im Bild darauf, dann kommt sie nur einmal."
 

@@ -3,7 +3,7 @@ import { picturesAt } from '@pixelrpg/engine'
 import type { CellsAround } from '@pixelrpg/gjs'
 
 import { copyPicture, copyPiece } from './copy-picture.ts'
-import { drawOn } from './draw-on-picture.ts'
+import { drawOn, type PlaceOfPicture } from './draw-on-picture.ts'
 import { type Exchange, type GroundCell, type LyingTile, tilesStanding } from './ground-cell.ts'
 import { tilesOf } from './picture-edits.ts'
 import type { ProjectStore } from './project-store.ts'
@@ -25,6 +25,7 @@ export async function drawOnGround(
   store: ProjectStore,
   parent: Gtk.Widget,
   { mapId, cell, picture, isAlone = false }: GroundPicture,
+  onClosed?: Parameters<typeof drawOn>[4],
 ): Promise<void> {
   if (!store.liesOnGround(mapId, cell, picture)) return
   const { spriteSetId, spriteId } = picture
@@ -33,7 +34,7 @@ export async function drawOnGround(
   const whole = sheet?.data && map && !isAlone ? wholePicture({ data: sheet.data, path: sheet.path }, picture) : null
   const tiles = whole && map ? tilesStanding(map, cell, picture, whole) : [{ cell, at: 0 }]
   const piece: PieceRef = whole ?? { spriteSetId, spriteIds: [spriteId], columns: 1 }
-  return drawOn(store, parent, whole ?? picture, {
+  const place: PlaceOfPicture = {
     isStored: true,
     isPart: tiles.length < piece.spriteIds.length,
     isOnMap: true,
@@ -52,7 +53,8 @@ export async function drawOnGround(
       const cells = cellsAround(store, mapId, tiles, piece)
       return { place: copy, cells, take: () => void store.layOnGround(mapId, exchanges) }
     },
-  })
+  }
+  return drawOn(store, parent, whole ?? picture, place, onClosed)
 }
 
 /** The cells the picture stands in with those around it, as somebody sees them on the map; `null` for each tile of the picture that is there. */
