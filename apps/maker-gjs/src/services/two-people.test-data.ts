@@ -43,9 +43,10 @@ export class Two {
   /** Who came later. */
   private readonly others: Person[] = []
 
-  static async meet(friends = 1): Promise<Two> {
+  /** In the game of people at random, or in `game`, which the host has open. */
+  static async meet(friends = 1, game?: GameProjectResource): Promise<Two> {
     const rig = await twoGames({ friends })
-    rig.host.resource = await gameOnDisk()
+    rig.host.resource = game ?? (await gameOnDisk())
     const host = personOf(rig.host, new DeletedParts(deletedPartsDisk()))
     rig.host.attach = (session) => host.store.setCollabSession(session)
     return new Two(rig, host, await Two.join(rig, rig.guest))

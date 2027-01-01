@@ -8,7 +8,7 @@ import { leaveRoundBehind } from './rounds.ts'
 import { isHouseMeant, moveHouse } from './move-house.ts'
 import { layerFor, placeAsked, putThere, roomFor } from './places.ts'
 import { kindMeant, type Meanable } from './which.ts'
-import { type Meant, standingOf, whereIs, whoIsMeant } from './whom.ts'
+import { type Meant, placeToSend, standingOf, whoIsMeant } from './whom.ts'
 import type { ChangeKind, Work } from './work.ts'
 
 /** Somebody or something there is, on another tile or another map. */
@@ -34,7 +34,7 @@ export const move: ChangeKind = {
       const [from, ...others] = meant.there ? [meant.there] : standingOf(meant.entity.id, names.draft.maps)
       if (!from) return putThere(meant.entity.id, to, asked.nameOf('to'), work)
       if (others.length > 0) {
-        const places = [from, ...others].map(whereIs).join(' · ')
+        const places = [from, ...others].map(placeToSend).join(' · ')
         return refuse(asked.nameOf('move'), `"${name}" is in several places. Say which with "at": ${places}`)
       }
       // What it says is known by its id, so the id goes along.

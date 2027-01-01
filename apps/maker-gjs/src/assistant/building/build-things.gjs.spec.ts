@@ -228,7 +228,7 @@ export default async () => {
             (mapIn(folder, map).objectPlacements ?? []).filter(({ id }) => id === 'p-old-chest-2')
           const [old] = chestsOn('village')
           expect((await build(bench, { move: 'Old chest', to: ['village', 13, 17] })).text).toContain(
-            '"Old chest" is in several places. Say which with "at": village 14,17 · village 16,17',
+            '"Old chest" is in several places. Say which with "at": ["village", 14, 17] · ["village", 16, 17]',
           )
           const at = ['village', 16, 17]
           expect((await build(bench, { move: 'Old chest', at, to: ['village', 14, 12] })).text).toContain(

@@ -20,7 +20,7 @@ import { eachOf, refuse, shown } from './faults.ts'
 import { isSolid } from './in-the-way.ts'
 import { type Place, placesAsked } from './places.ts'
 import type { Trait } from './traits.ts'
-import { type Meant, putBack, whereIs } from './whom.ts'
+import { type Meant, putBack, placeToSend, whereIs } from './whom.ts'
 import type { Work } from './work.ts'
 
 /** A round somebody is to walk, where it was asked for. */
@@ -113,7 +113,7 @@ function whoWalks({ entityId, name, asked }: RoundAsked, { names }: Work): Someb
   const where = [who, ...others].map(({ there }) => whereIs(there)).join(' · ')
   return refuse(
     at,
-    `is for one of them, and ${name} stands at ${where}. Give each its own: {"change": "${name}", "at": […], "round": […]}`,
+    `is for one of them, and ${name} stands at ${where}. Give each its own: {"change": "${name}", "at": ${placeToSend(who.there)}, "round": […]}`,
   )
 }
 
