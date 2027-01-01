@@ -31,6 +31,7 @@ import { movesInGame } from '../services/moves-in-game.ts'
 import { listProposals } from '../services/open-proposal.ts'
 import { keepPiece } from '../services/own-pieces.ts'
 import { proposalFolder } from '../services/proposals.ts'
+import type { RecentProjectEntry } from '../services/recent-projects.ts'
 import { pullLarger } from '../services/pull-larger.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import type { GuestStage } from '../services/run-guest.ts'
@@ -120,6 +121,17 @@ export function settle(): void {
 
 /** The game that is open, one of the templates. */
 export const GAME = 'harvest'
+
+/** One of the last games, whose folder somebody moved or deleted. */
+const GONE_GAME: RecentProjectEntry = {
+  path: '/nowhere/game-project.json',
+  name: 'Island',
+  caption: '',
+  openedAt: 1,
+  missing: true,
+  shared: false,
+  own: false,
+}
 
 interface Size {
   readonly width: number
@@ -369,6 +381,8 @@ export function tourOfPages(see: Look, size?: Size): Tour {
       await look(`guest: ${place}`)
     }
     parts._router.setView('welcome')
+    // A row that is only there for a game that is gone.
+    parts._welcome_view.setRecentProjects([GONE_GAME], 1, true)
     for (const isOver of [false, true]) {
       parts._welcome_view.setKeptRun({ who: 'Mia', isOver })
       await look(`start page: ${isOver ? 'nobody waits any more' : 'a place is kept'}`)

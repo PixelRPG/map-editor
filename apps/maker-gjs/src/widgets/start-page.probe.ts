@@ -87,6 +87,8 @@ export function openStartPage(...games: string[]) {
     leave: () => signals.disconnectAll(),
     close() {
       window.destroy()
+      // On the list they would be games that are gone, for every spec after this one.
+      for (const name of games) forgetRecent(pathOf(name))
       rmSync(folder, { recursive: true, force: true })
     },
   }
