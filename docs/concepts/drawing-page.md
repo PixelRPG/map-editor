@@ -106,8 +106,9 @@ whatever layer. A locked layer has no such menu, nor has a cell with a thing on 
 - **"Only here" is one step of the map**: the copy goes to the sheet, and the cell shows it instead, with its wall and
   over the same ground (`ground-cell.ts`). The strokes on it have an Undo each on the page, laying it has one on the
   map. A cell that something else was painted on meanwhile is left alone.
-- An animated tile stands still there from then on: its animation would go on showing the pictures it always had. And a
-  ground brush does not know the copy, so one that is painted along the place lays its own piece again.
+- An animated tile stands still there from then on: its animation would go on showing the pictures it always had.
+  So does the copy of a [picture that moves](moving-pictures.md). And a ground brush does not know the copy, so one
+  that is painted along the place lays its own piece again.
 - A map numbers the tiles of all its sheets in one row, and a sheet that grows may meet the next one:
   [Collaboration](collaboration-and-multiplayer.md) says how each keeps its number (`tileNumbers`).
 

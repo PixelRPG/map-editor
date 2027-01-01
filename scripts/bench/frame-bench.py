@@ -2,17 +2,20 @@
 """Measure the map editor's frame pacing, scenario by scenario.
 
 usage: headless-run --size 1920x1200 -- python3 scripts/bench/frame-bench.py <checkout>
-           [--project game-project.json] [--map ID] [--size WxH] [--summary FILE]
+           [--project game-project.json] [--map ID] [--size WxH] [--summary FILE] [--app FILE]
            [scenario ...]
 
   --project  project to open (default games/harvest/game-project.json)
   --map      map to measure (default: the project's startup map)
   --size     ResizeWindow to WxH after the window is up (default: leave the
              compositor's size alone); recorded in the summary
+  --app      another build of the app, to go to and fro between two of them
   --summary  also write the summary JSON to FILE (e.g. scripts/bench/results/…)
 
 Scenarios (all but `zones` when none are named):
   idle    a loaded map, nothing touched            — the floor
+  near    the same at zoom 1, the farthest off at which tiles that move still
+          do: as many of them in sight as there can be
   pan     a 60-step left-button drag across the map
   zoom    20 `win.zoom-in` / `zoom-out` activations
   zoomout the camera at EDITOR_CONSTANTS.MIN_ZOOM (0.1), where a large map is
@@ -55,12 +58,12 @@ import threading
 import time
 
 def parse_cli(argv: list[str]):
-    opts = {"project": None, "map": None, "size": None, "summary": None}
+    opts = {"project": None, "map": None, "size": None, "summary": None, "app": None}
     rest: list[str] = []
     i = 0
     while i < len(argv):
         a = argv[i]
-        if a in ("--project", "--map", "--size", "--summary"):
+        if a in ("--project", "--map", "--size", "--summary", "--app"):
             i += 1
             if i >= len(argv):
                 sys.exit(f"{a} needs a value")
@@ -80,7 +83,7 @@ RIG = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(RIG, "out")
 os.makedirs(OUT, exist_ok=True)
 
-BIN = os.path.join(CHECKOUT, "apps/maker-gjs/org.pixelrpg.maker")
+BIN = os.path.abspath(CLI["app"] or os.path.join(CHECKOUT, "apps/maker-gjs/org.pixelrpg.maker"))
 PROJECT = os.path.abspath(CLI["project"] or os.path.join(CHECKOUT, "games/harvest/game-project.json"))
 if CLI["map"]:
     MAP = CLI["map"]
@@ -194,6 +197,12 @@ def scenario_idle():
     time.sleep(SAMPLE_S)
 
 
+def scenario_near():
+    call("SetZoom", "1", timeout=15)
+    time.sleep(SETTLE_S)
+    time.sleep(SAMPLE_S)
+
+
 def scenario_pan():
     # 200 motions at 16 ms ≈ 3.3 s of continuous dragging. A one-second drag
     # was too short to measure: panning is the slowest scenario, so the few
@@ -275,6 +284,7 @@ def scenario_atlas():
 
 RUNNERS = {
     "idle": scenario_idle,
+    "near": scenario_near,
     "pan": scenario_pan,
     "zoom": scenario_zoom,
     "zoomout": scenario_zoomout,
@@ -365,7 +375,16 @@ log = open(log_path, "wb")
 proc = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=subprocess.STDOUT,
                         start_new_session=True)
 
-windows: list[tuple[str, float, float]] = []
+windows: list[tuple[str, float, float, float]] = []
+
+
+def cpu_seconds() -> float:
+    """What the app has used of the processor so far, all its threads. At rest it says more than a frame does."""
+    with open(f"/proc/{proc.pid}/stat", encoding="utf-8") as fh:
+        fields = fh.read().rsplit(")", 1)[1].split()
+    return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
+
+
 try:
     must_wait_for(lambda s: True, "the Control interface", 60)
     call("PresentWindow")
@@ -388,9 +407,10 @@ try:
 
     for name in SCENARIOS:
         time.sleep(SETTLE_S)
-        started = time.time()
+        started, used = time.time(), cpu_seconds()
         RUNNERS[name]()
-        windows.append((name, started, time.time()))
+        ended = time.time()
+        windows.append((name, started, ended, 100 * (cpu_seconds() - used) / (ended - started)))
     # The probe is killed, not disposed, below. It flushes every 500 ms of
     # frames, so one second of idle drains the last scenario's tail. The
     # window above is cut at the scenario's own end, not at this wait.
@@ -406,20 +426,20 @@ finally:
 
 records = read_probe()
 print(f"\n{len(records)} frames sampled · app log {log_path} · raw {PROBE}\n")
-print("| scenario | frames | mean | p50 | p95 | p99 | max | hitch>2× | ±25% | upd | draw | gap | gap p95 | rAF/f | calls | colliders |")
-print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+print("| scenario | frames | mean | p50 | p95 | p99 | max | hitch>2× | ±25% | upd | draw | gap | gap p95 | rAF/f | calls | images | colliders | cpu |")
+print("|---" * 18 + "|")
 summary: dict[str, dict] = {}
-for name, start, end in windows:
+for name, start, end, cpu in windows:
     window = [r for r in records if start * 1000 <= r["t"] <= end * 1000]
     stats = reduce_window(window)
-    summary[name] = {**stats, "systems": hot_systems(window)}
+    summary[name] = {**stats, "cpu_pct": round(cpu, 1), "systems": hot_systems(window)}
     if not stats["frames"]:
-        print(f"| {name} | 0 | — | — | — | — | — | — | — | — | — | — | — | — | — | — |")
+        print(f"| {name} | 0 |" + " — |" * 16)
         continue
     s = stats
     print(f"| {name} | {s['frames']} | {s['mean']} | {s['p50']} | {s['p95']} | {s['p99']} | "
           f"{s['max']} | {s['hitch_pct']}% | {s['unsteady_pct']}% | {s['update']} | {s['draw']} | "
-          f"{s['gap_mean']} | {s['gap_p95']} | {s['raf_mean']} | {s['draw_calls']} | {s['colliders']} |")
+          f"{s['gap_mean']} | {s['gap_p95']} | {s['raf_mean']} | {s['draw_calls']} | {s['images']} | {s['colliders']} | {cpu:.0f}% |")
 
 print("\nhot ECS systems (mean ms, one frame in 60 sampled):")
 for name in summary:

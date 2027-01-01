@@ -1,0 +1,137 @@
+{
+  "note": "one round each, 1920x1200 headless, load 12 to 16, 2026-12-31. meadow: make-large-map.mjs --size 30 --flowers 400; sea: --size 160 --water 1, nothing else on them. --moving cells on the build before, none and picture on the one after. idle of the sea is fitted to the window, below zoom 1; near is zoom 1",
+  "runs": {
+    "meadow before, cells name an animation": {
+      "idle": {
+        "frames": 37,
+        "p50": 234.25,
+        "p95": 250,
+        "draw": 6.45,
+        "images": 812,
+        "cpu_pct": 13.5
+      },
+      "run": {
+        "frames": 699,
+        "p50": 16.73,
+        "p95": 22.04,
+        "draw": 4.75,
+        "images": 805.2,
+        "cpu_pct": 65.5
+      }
+    },
+    "meadow after, still": {
+      "idle": {
+        "frames": 23,
+        "p50": 250,
+        "p95": 250,
+        "draw": 1.69,
+        "images": 12,
+        "cpu_pct": 7.7
+      },
+      "run": {
+        "frames": 730,
+        "p50": 16.66,
+        "p95": 17.34,
+        "draw": 0.99,
+        "images": 5.3,
+        "cpu_pct": 44.2
+      }
+    },
+    "meadow after, pictures move": {
+      "idle": {
+        "frames": 38,
+        "p50": 236.53,
+        "p95": 250,
+        "draw": 3.64,
+        "images": 412,
+        "cpu_pct": 10.7
+      },
+      "run": {
+        "frames": 729,
+        "p50": 16.66,
+        "p95": 17.4,
+        "draw": 1.56,
+        "images": 133.8,
+        "cpu_pct": 41.3
+      }
+    },
+    "sea before, cells name an animation": {
+      "idle": {
+        "frames": 17,
+        "p50": 250,
+        "p95": 250,
+        "draw": 160.06,
+        "images": 25608,
+        "cpu_pct": 52.2
+      },
+      "zoomout": {
+        "frames": 22,
+        "p50": 250.0,
+        "p95": 250,
+        "draw": 150.82,
+        "images": 25608,
+        "cpu_pct": 52.8
+      },
+      "near": {
+        "frames": 43,
+        "p50": 193.94,
+        "p95": 250,
+        "draw": 46.78,
+        "images": 6152,
+        "cpu_pct": 39.4
+      }
+    },
+    "sea after, still": {
+      "idle": {
+        "frames": 23,
+        "p50": 250,
+        "p95": 250,
+        "draw": 3.69,
+        "images": 108,
+        "cpu_pct": 13.7
+      },
+      "zoomout": {
+        "frames": 74,
+        "p50": 19.16,
+        "p95": 250,
+        "draw": 3.37,
+        "images": 108,
+        "cpu_pct": 23.2
+      },
+      "near": {
+        "frames": 91,
+        "p50": 16.84,
+        "p95": 250,
+        "draw": 4.8,
+        "images": 32,
+        "cpu_pct": 24.1
+      }
+    },
+    "sea after, pictures move": {
+      "idle": {
+        "frames": 22,
+        "p50": 250.0,
+        "p95": 250,
+        "draw": 3.26,
+        "images": 108,
+        "cpu_pct": 13.3
+      },
+      "zoomout": {
+        "frames": 85,
+        "p50": 17.02,
+        "p95": 250,
+        "draw": 2.69,
+        "images": 108,
+        "cpu_pct": 20.2
+      },
+      "near": {
+        "frames": 44,
+        "p50": 229.53,
+        "p95": 250,
+        "draw": 15.21,
+        "images": 4190,
+        "cpu_pct": 22.9
+      }
+    }
+  }
+}

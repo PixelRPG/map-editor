@@ -1,3 +1,4 @@
+import type { SpriteDataSet } from '@pixelrpg/engine'
 import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
 import { keepPiece } from './own-pieces.ts'
@@ -6,6 +7,12 @@ import type { ProjectStore } from './project-store.ts'
 import type { WholePicture } from './whole-picture.ts'
 
 type CopyStore = Pick<ProjectStore, 'pictures' | 'sheets' | 'resource' | 'importSpriteSet'>
+
+/** What is known of a picture, for its copy. It stands still: the steps would go on showing the one it is a copy of. */
+function knownOf(picture: SpriteDataSet): SpriteDataSet {
+  const { moves: _moves, ...known } = structuredClone(picture)
+  return known
+}
 
 /**
  * The same picture once more, behind the others on its sheet, with its walls,
@@ -23,7 +30,7 @@ export async function copyPicture(
   const ids = await sheets.addPictures(spriteSetId, [{ id: 0, png }], (draft, given) => {
     const at = draft.sprites.findIndex(({ id }) => id === given.get(0))
     const { id, col, row } = draft.sprites[at]
-    draft.sprites[at] = { ...structuredClone(like), id, col, row }
+    draft.sprites[at] = { ...knownOf(like), id, col, row }
   })
   return ids ? { spriteSetId, spriteId: ids[0] } : null
 }
@@ -32,9 +39,9 @@ export async function copyPicture(
 export async function copyPiece(store: CopyStore, whole: WholePicture): Promise<PiecePlace | null> {
   const pictures = store.pictures.readTiles(whole)
   const known = store.resource?.spriteSets.get(whole.spriteSetId)?.data?.sprites ?? []
-  const tiles = pictures?.map((picture, at) => ({
-    picture,
-    like: structuredClone(known.find(({ id }) => id === whole.spriteIds[at])),
-  }))
+  const tiles = pictures?.map((picture, at) => {
+    const like = known.find(({ id }) => id === whole.spriteIds[at])
+    return { picture, like: like && knownOf(like) }
+  })
   return tiles ? keepPiece(store, { ...whole, tiles }) : null
 }

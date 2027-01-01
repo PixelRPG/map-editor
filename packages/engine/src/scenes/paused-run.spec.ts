@@ -10,8 +10,10 @@ import {
   Buttons,
   type Engine,
   EventEmitter,
+  type ExcaliburGraphicsContext,
   Keys,
   PointerType,
+  Scene,
   type ScreenElement,
   System,
   SystemType,
@@ -42,6 +44,7 @@ import { setPictureSize } from '../services/game-picture.ts'
 import { setCanQuit } from '../services/host-quit.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { watchKeyTimes } from '../services/key-times.ts'
+import { pictureClockOf } from '../services/picture-clock.ts'
 import { openMenu, topMenuPage } from '../services/menu-state.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { isRunPaused, pauseRun, resumeRun } from '../services/run-pause.ts'
@@ -111,9 +114,10 @@ interface Project {
   readonly items?: readonly ItemDefinition[]
   /** What the hero is made of besides a look. */
   readonly hero?: readonly unknown[]
+  readonly reducedMotion?: () => boolean
 }
 
-async function game(actions: ActionData[] = [], { items, hero: components = [] }: Project = {}) {
+async function game(actions: ActionData[] = [], { items, hero: components = [], reducedMotion }: Project = {}) {
   await loadPixelFont()
   const keys = new Set<Keys>()
   let downBefore = new Set<Keys>()
@@ -199,6 +203,7 @@ async function game(actions: ActionData[] = [], { items, hero: components = [] }
     items,
     playerCharacter: { id: 'ana', name: 'Ana', kind: 'hero', spriteSetId: 'none' },
     gameSystems: Object.values(BUILT_IN_GAME_SYSTEMS),
+    reducedMotion,
   })
   scene.engine = engine
   watchGamepads(engine, () => [standInPad(buttons)])
@@ -293,6 +298,20 @@ async function game(actions: ActionData[] = [], { items, hero: components = [] }
 }
 
 type Game = Awaited<ReturnType<typeof game>>
+
+/** The clock of a screen that got one frame after `step`. What Excalibur draws needs a canvas, and the time does not. */
+function clockAfter({ scene }: Game, step: () => void) {
+  const screen = {} as ExcaliburGraphicsContext
+  const { draw } = Scene.prototype
+  Scene.prototype.draw = () => {}
+  step()
+  try {
+    scene.draw(screen, FRAME)
+  } finally {
+    Scene.prototype.draw = draw
+  }
+  return pictureClockOf(screen)
+}
 
 /** A pause after `before` frames changes nothing about what the game is on any frame after it. */
 async function goesOnWhereItStood(actions: ActionData[], before: number, after: number, prepare?: (g: Game) => void) {
@@ -462,6 +481,24 @@ const STEPPED = [
 ]
 
 export default async () => {
+  await describe('the time of the pictures that move', async () => {
+    if (!DOM_AVAILABLE) return
+
+    await it('goes on with what is drawn, and stands in a pause', async () => {
+      const g = await game()
+      const steps = [() => {}, () => pauseRun(g.scene), () => resumeRun(g.scene)]
+      expect(steps.map((step) => clockAfter(g, step))).toStrictEqual([
+        { ms: FRAME, isStill: false },
+        { ms: 0, isStill: false },
+        { ms: FRAME, isStill: false },
+      ])
+    })
+
+    await it('stands for somebody who wants no motion', async () => {
+      expect(clockAfter(await game([], { reducedMotion: () => true }), () => {}).isStill).toBe(true)
+    })
+  })
+
   await describe('a pause on a slow device', async () => {
     if (!DOM_AVAILABLE) return
 

@@ -5,6 +5,7 @@
  */
 
 import type { SpriteSetData } from '../types/data/index.ts'
+import { isPictureMovement } from '../utils/picture-movement.ts'
 
 /**
  * Which numbers one of several people takes, so that all can add a picture in
@@ -59,13 +60,15 @@ export function withRoom(sheet: SpriteSetData): SpriteSetData {
   return { ...sheet, sprites, rows: sprites.reduce((rows, { row }) => Math.max(rows, row + 1), sheet.rows) }
 }
 
-/** `sheet` without those of the pictures `ids` that no animation shows. Their places stay empty. */
+/** `sheet` without those of the pictures `ids` that no animation and no picture that stays needs as a step. Their places stay empty. */
 export function withoutUnusedPictures(sheet: SpriteSetData, ids: Iterable<number>): SpriteSetData {
+  const going = new Set(ids)
+  const moving = sheet.sprites.flatMap(({ id, moves }) => (isPictureMovement(moves) && !going.has(id) ? [moves] : []))
   const shown = new Set(
-    [...(sheet.characterAnimations ?? []), ...(sheet.animations ?? [])].flatMap(({ frames }) =>
+    [...(sheet.characterAnimations ?? []), ...(sheet.animations ?? []), ...moving].flatMap(({ frames }) =>
       frames.map(({ spriteId }) => spriteId),
     ),
   )
-  const gone = new Set([...ids].filter((id) => !shown.has(id)))
+  const gone = new Set([...going].filter((id) => !shown.has(id)))
   return gone.size === 0 ? sheet : { ...sheet, sprites: sheet.sprites.filter(({ id }) => !gone.has(id)) }
 }

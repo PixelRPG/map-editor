@@ -1,9 +1,19 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { Actor, Animation, GraphicsGroup, type GraphicsGrouping, Polygon, Rectangle, type Sprite } from 'excalibur'
+import {
+  Actor,
+  Animation,
+  GraphicsGroup,
+  type GraphicsGrouping,
+  type ImageSource,
+  Polygon,
+  Rectangle,
+  Sprite,
+} from 'excalibur'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import type { ComponentData, EntityDefinition } from '../types/data/index.ts'
 import { figureAnchorY } from '../services/actor-tile.ts'
+import { type MovingSprite, movingSprite } from '../services/moving-sprite.ts'
 import {
   applyPlacementGraphic,
   buildPlacementGraphic,
@@ -243,6 +253,28 @@ export default async () => {
       expect(group.members.length).toBe(1)
       expect(memberGraphic(group, 0) instanceof Rectangle).toBe(false) // no cell frame
       expect(memberGraphic(group, 0) instanceof Animation).toBe(true)
+    })
+
+    await it('a picture that moves begins where the thing stands, as on the ground', async () => {
+      if (!domAvailable) return
+      const image = { width: 32, height: 16, isLoaded: true, ready: new Promise(() => {}) } as unknown as ImageSource
+      const at = (x: number) => new Sprite({ image, sourceView: { x, y: 0, width: 16, height: 16 } })
+      const frames = [0, 1].map((spriteId) => ({ spriteId, duration: 250 }))
+      const sheet = { sprites: { 0: movingSprite(at(0), { frames }, (id) => at(id * 16)) }, animations: {}, data: {} }
+      const map = { ...characterMapResource, getSpriteSetResource: () => sheet } as unknown as MapResource
+      const components: ComponentData[] = [{ type: 'visual', spriteSetId: 'garden', spriteId: 0 }]
+      const cells = [
+        [8, 8],
+        [56, 24],
+      ].map(([x, y]) => {
+        const actor = new Actor({ x, y })
+        applyPlacementGraphic(actor, { id: 'lamp', name: 'Lamp', components }, map, undefined, { runtime: true })
+        return (memberGraphic(actor.graphics.current as GraphicsGroup, 0) as MovingSprite).cell
+      })
+      expect(cells).toStrictEqual([
+        { x: 0, y: 0 },
+        { x: 3, y: 1 },
+      ])
     })
 
     await it('runtime mode: sprite keeps native pixel scale (same as the hero)', async () => {

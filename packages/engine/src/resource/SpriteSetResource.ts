@@ -16,10 +16,13 @@ import { sameJsonValue } from '../utils/json-edit.ts'
 import { isShrunk, shownCellSize } from '../utils/sprite-set.utils.ts'
 import { extractDirectoryPath, getFilename, isAbsoluteOrUrl, joinPaths } from '../utils/url'
 import { readingProjectFile } from './project-file.error.ts'
-import { createAnimations, createSprites, createSpriteSheet } from './spriteset-graphics.ts'
+import { createAnimations, createSprites, createSpriteSheet, withMovement } from './spriteset-graphics.ts'
 
 /** Pixel art keeps its hard pixels; a picture that stands smaller than it was drawn is blended. */
 const filteringOf = (data: SpriteSetData) => (isShrunk(data) ? ImageFiltering.Blended : ImageFiltering.Pixel)
+
+const movementsOf = ({ sprites }: Pick<SpriteSetData, 'sprites'>) =>
+  sprites.flatMap(({ id, moves }) => (moves ? [{ id, moves }] : []))
 
 /**
  * Resource class for loading custom SpriteSet format into Excalibur
@@ -166,8 +169,10 @@ export class SpriteSetResource {
     for (const [imageId, imageSource] of this.imageLoaders) {
       this.spriteSheets.set(imageId, createSpriteSheet(imageSource, data))
     }
-    this.sprites = createSprites(data, this.spriteSheets)
-    this.animations = createAnimations(data, this.sprites)
+    const still = createSprites(data, this.spriteSheets)
+    this.animations = createAnimations(data, still)
+    this.sprites = withMovement(data, still)
+    this.movements = movementsOf(data)
   }
 
   get isLoaded(): boolean {
@@ -224,12 +229,30 @@ export class SpriteSetResource {
     const { width, height } = shownCellSize(this.data)
     const frames = Object.values(this.animations).flatMap((animation) => animation.frames.map(({ graphic }) => graphic))
     const cells = [...this.spriteSheets.values()].flatMap(({ sprites }) => sprites)
-    for (const graphic of [...cells, ...frames]) {
+    for (const graphic of new Set([...cells, ...Object.values(this.sprites), ...frames])) {
       if (!graphic) continue
       graphic.width = width
       graphic.height = height
     }
     if (filteringOf(this.data) !== filtering) this.filterAgain()
+    return true
+  }
+
+  /** What the pictures in {@link sprites} move by: `data` can have come from the host already, and nobody cut it out. */
+  private movements: unknown = []
+
+  /** Somebody let a picture move, or stand still again, while this set was loaded. Answers whether anything changed. */
+  takeMovement(sprites: SpriteSetData['sprites']): boolean {
+    if (sameJsonValue(this.movements, movementsOf({ sprites }))) return false
+    const moves = new Map(sprites.map((sprite) => [sprite.id, sprite.moves]))
+    this.data = this.spriteSetData = {
+      ...this.data,
+      sprites: this.data.sprites.map(({ moves: _was, ...sprite }) => {
+        const now = moves.get(sprite.id)
+        return now ? { ...sprite, moves: now } : sprite
+      }),
+    }
+    this.cutOut(this.data)
     return true
   }
 

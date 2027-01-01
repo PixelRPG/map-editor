@@ -1,7 +1,7 @@
 import { context2d } from './canvas-2d.ts'
 import { pixelsOf, type SheetPixels } from './sheet-pixels.ts'
 import { Color, type ExcaliburGraphicsContext, type Scene, Sprite, vec, type Tile, type TileMap } from 'excalibur'
-import { BakedChunksComponent, type ChunkSlot } from '../components/baked-chunks.component.ts'
+import { BakedChunksComponent, type ChunkSlot, type LiveTile } from '../components/baked-chunks.component.ts'
 import {
   chunkRangeOfRect,
   boxDownscale,
@@ -13,6 +13,7 @@ import {
   tileRangeOfChunk,
 } from './tile-chunks.ts'
 import { mapLeft, mapTop } from './map-bounds.ts'
+import { MovingSprite } from './moving-sprite.ts'
 
 /**
  * Baking a tile plane into per-chunk textures.
@@ -22,11 +23,12 @@ import { mapLeft, mapTop } from './map-bounds.ts'
  * (`docs/design/excalibur-1.md`). Here each 16×16-tile chunk is drawn
  * ONCE into a canvas, and a frame costs one quad per visible chunk.
  *
- * What cannot be baked is drawn live, exactly as before: a cell holding
- * an animation, or any graphic that is not a plain tile-sized sprite
- * (taller than a cell, flipped, tinted, offset) — baking those would clip
- * them at the chunk border or freeze them. A cell with ANY such graphic
- * goes live as a whole, so the layer order inside it is kept.
+ * What cannot be baked is drawn live: a picture that moves, or any graphic
+ * that is not a plain tile-sized sprite (taller than a cell, flipped,
+ * tinted, offset) — baking those would clip them at the chunk border or
+ * freeze them. What lies over one in its cell is live as well, so the order
+ * of the layers is kept, and what lies below it is baked: of a meadow only
+ * the flowers are drawn in each frame, not the grass.
  *
  * Invalidation is a dirty set on {@link BakedChunksComponent}, filled by
  * the graphics rebuild paths. Dirty chunks are re-baked on the draw that
@@ -81,30 +83,55 @@ function isBakeable(
   return !offset || (offset.x === 0 && offset.y === 0)
 }
 
-/** Whether a cell is drawn live (something in it cannot be baked); such cells never leave a hole. */
-function isLiveCell(map: TileMap, tx: number, ty: number): boolean {
-  const tile = tileAt(map, tx, ty)
-  if (!tile) return false
+/** The first picture of a cell that cannot be baked at `level`, or how many it has where all can. */
+function firstLive(map: TileMap, tile: Tile, level: number): number {
   const graphics = tile.getGraphics()
-  for (let g = 0; g < graphics.length; g++) {
-    if (!isBakeable(graphics[g], tile, g, map.tileWidth, map.tileHeight)) return true
+  let g = 0
+  while (g < graphics.length) {
+    const graphic = graphics[g]
+    // From afar nothing moves: nobody would see it, and there are thousands of cells.
+    if (level === 0 && graphic instanceof MovingSprite) break
+    if (!isBakeable(graphic, tile, g, map.tileWidth, map.tileHeight)) break
+    g++
   }
-  return false
+  return g
 }
 
-function drawTileLive(map: TileMap, tile: Tile, ctx: ExcaliburGraphicsContext, elapsed: number, overlap: number): void {
+/** Whether something in a cell is drawn live; such cells never leave a hole. */
+function isLiveCell(map: TileMap, tx: number, ty: number, level: number): boolean {
+  const tile = tileAt(map, tx, ty)
+  return tile !== undefined && tile !== null && firstLive(map, tile, level) < tile.getGraphics().length
+}
+
+/** What is seen of the map, in its own pixels. */
+interface Sight {
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+}
+
+function drawTileLive(
+  map: TileMap,
+  { tile, from }: LiveTile,
+  ctx: ExcaliburGraphicsContext,
+  elapsed: number,
+  overlap: number,
+  level: number,
+  sight: Sight,
+): void {
   const graphics = tile.getGraphics()
   const offsets = tile.getGraphicsOffsets()
   const token = (map as unknown as TileMapInternals)._token
   // Grow only the edges that border a baked or empty cell (see
   // `liveTileOverlap`). Two live neighbours share an exact edge, and a
   // translucent pair would blend twice in a grown strip.
-  const left = overlap !== 0 && !isLiveCell(map, tile.x - 1, tile.y) ? overlap : 0
-  const right = overlap !== 0 && !isLiveCell(map, tile.x + 1, tile.y) ? overlap : 0
-  const top = overlap !== 0 && !isLiveCell(map, tile.x, tile.y - 1) ? overlap : 0
-  const bottom = overlap !== 0 && !isLiveCell(map, tile.x, tile.y + 1) ? overlap : 0
+  const left = overlap !== 0 && !isLiveCell(map, tile.x - 1, tile.y, level) ? overlap : 0
+  const right = overlap !== 0 && !isLiveCell(map, tile.x + 1, tile.y, level) ? overlap : 0
+  const top = overlap !== 0 && !isLiveCell(map, tile.x, tile.y - 1, level) ? overlap : 0
+  const bottom = overlap !== 0 && !isLiveCell(map, tile.x, tile.y + 1, level) ? overlap : 0
   const grow = left !== 0 || right !== 0 || top !== 0 || bottom !== 0
-  for (let i = 0; i < graphics.length; i++) {
+  for (let i = from; i < graphics.length; i++) {
     const graphic = graphics[i]
     if (!graphic) continue
     const offset = offsets[i]
@@ -112,6 +139,9 @@ function drawTileLive(map: TileMap, tile: Tile, ctx: ExcaliburGraphicsContext, e
     const offsetY = map.renderFromTopOfGraphic ? 0 : graphic.height - map.tileHeight
     const x = tile.x * map.tileWidth + offset.x
     const y = tile.y * map.tileHeight - offsetY + offset.y
+    // A chunk reaches far beyond the edge of a small screen.
+    if (x > sight.right || y > sight.bottom || x + graphic.width < sight.left || y + graphic.height < sight.top)
+      continue
     if (!grow) {
       graphic.draw(ctx, x, y)
       continue
@@ -292,18 +322,9 @@ function bakeChunk(map: TileMap, baked: BakedChunksComponent, level: number, chu
       if (!tile) continue
       const graphics = tile.getGraphics()
       if (graphics.length === 0) continue
-      let allStatic = true
-      for (let g = 0; g < graphics.length; g++) {
-        if (!isBakeable(graphics[g], tile, g, tw, th)) {
-          allStatic = false
-          break
-        }
-      }
-      if (!allStatic) {
-        slot.live.push(tile)
-        continue
-      }
-      for (let g = 0; g < graphics.length; g++) {
+      const from = firstLive(map, tile, level)
+      if (from < graphics.length) slot.live.push({ tile, from })
+      for (let g = 0; g < from; g++) {
         const sprite = graphics[g] as Sprite
         const full = pixelsOf(sprite.image.image as unknown as CanvasImageSource & { width: number; height: number })
         if (!full) continue
@@ -471,6 +492,12 @@ export function drawBakedChunks(
     (bounds.top + bounds.bottom) / 2 - map.pos.y,
   )
 
+  const sight = {
+    left: bounds.left - map.pos.x,
+    top: bounds.top - map.pos.y,
+    right: bounds.right - map.pos.x,
+    bottom: bounds.bottom - map.pos.y,
+  }
   baked.liveInSight.length = 0
   baked.isUnfinished = false
   for (let cy = view.y0; cy < view.y1; cy++) {
@@ -490,7 +517,9 @@ export function drawBakedChunks(
       }
       if (slot.canvas) ctx.drawImage(slot.canvas, 0, 0, slot.width, slot.height, x, y, worldW, worldH)
       if (slot.live.length > 0) baked.liveInSight.push(slot)
-      for (let i = 0; i < slot.live.length; i++) drawTileLive(map, slot.live[i], ctx, elapsed, overlap)
+      for (let i = 0; i < slot.live.length; i++) {
+        drawTileLive(map, slot.live[i], ctx, elapsed, overlap, level, sight)
+      }
     }
   }
 

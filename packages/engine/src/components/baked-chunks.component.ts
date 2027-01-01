@@ -8,12 +8,19 @@ import {
   makeIndexRange,
 } from '../services/tile-chunks.ts'
 
+/** A cell of which only the lower pictures are baked. */
+export interface LiveTile {
+  readonly tile: Tile
+  /** The first of its pictures that is drawn live, as are all above it. */
+  readonly from: number
+}
+
 /** One chunk's baked texture at one level of detail. */
 export interface ChunkSlot {
   /** Baked pixels; `null` while the chunk has nothing static to show. */
   canvas: HTMLCanvasElement | null
-  /** Tiles drawn live on top: animated or oddly shaped content. */
-  live: Tile[]
+  /** What is drawn live on top: moving or oddly shaped pictures, and what lies over them. */
+  live: LiveTile[]
   /** Pixel size of `canvas` (the last chunk of a map may be partial). */
   width: number
   height: number

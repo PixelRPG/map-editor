@@ -745,6 +745,25 @@ with that list made. What else is built and seen by nobody is small (measured wi
 map, the rows of the Layers page, twice, 15 ms; opening a game, the starter shelf of the Library's Graphics page and
 the row of friends on the map page, 5 ms each. Everything else is 5 ms or less.
 
+### 6.8 Pictures that move
+
+A picture that moves by itself ([`docs/concepts/moving-pictures.md`](../concepts/moving-pictures.md)) against a cell
+that names an animation, which is how it was before: one clone for each cell, and the whole cell drawn live at every
+zoom. Generated maps (`make-large-map.mjs`): a meadow of 400 flowers on grass, and a sea of 160×160 cells. 1920×1200
+headless, one round each, load 12 to 16; draw ms / images per frame / share of a core
+(`scripts/bench/results/moving-pictures.json`):
+
+| | before, cells name an animation | after, pictures move | after, nothing moves |
+|---|---|---|---|
+| meadow, the editor at rest | 6.5 / 812 / 13 % | 3.6 / 412 / 11 % | 1.7 / 12 / 8 % |
+| meadow, a test run | 4.8 / 805 / 65 % | 1.6 / 134 / 41 % | 1.0 / 5 / 44 % |
+| sea, all of it in the window, at rest | 160 / 25,608 / 52 % | 3.3 / 108 / 13 % | 3.7 / 108 / 14 % |
+| sea at zoom 1, at rest | 47 / 6,152 / 39 % | 15 / 4,190 / 23 % | 4.8 / 32 / 24 % |
+
+One round says nothing about a few per cent; the images per frame and the times of the sea do not depend on luck. Zoom 1
+over nothing but water is the worst there is: 15 ms, about six times a second. A run is nearer and sees a fraction
+of it, so one texture for each step of a chunk is not worth its memory yet.
+
 ---
 
 ## 7. Questions for the owner

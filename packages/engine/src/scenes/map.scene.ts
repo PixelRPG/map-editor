@@ -36,6 +36,7 @@ import { applyEditorViewMode, areObjectsVisible } from '../services/editor-view.
 import { setCollisionActive } from '../services/collision-mode.ts'
 import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
 import { heroOf } from '../services/heroes.ts'
+import { pictureClockOf } from '../services/picture-clock.ts'
 import { placementById } from '../services/map-lookup.ts'
 import type { HeroFigure } from '../services/player-character.ts'
 import { isRunPaused } from '../services/run-pause.ts'
@@ -332,7 +333,11 @@ export class MapScene extends Scene {
 
   /** Everything is drawn in a pause, and no picture moves on. */
   public override draw(ctx: ExcaliburGraphicsContext, elapsedMs: number): void {
-    super.draw(ctx, isRunPaused(this) ? 0 : elapsedMs)
+    const passedMs = isRunPaused(this) ? 0 : elapsedMs
+    const clock = pictureClockOf(ctx)
+    clock.ms += passedMs
+    clock.isStill = this.options.reducedMotion?.() ?? false
+    super.draw(ctx, passedMs)
   }
 
   /** The editor's, for the pointer, the camera and the edges of the picture. */

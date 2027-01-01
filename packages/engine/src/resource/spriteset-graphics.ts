@@ -1,7 +1,10 @@
 import { Animation, type AnimationStrategy, type ImageSource, Logger, type Sprite, SpriteSheet } from 'excalibur'
 import type { AnimationData, SpriteDataSet, SpriteSetData } from '../types/index.ts'
+import { movingSprite } from '../services/moving-sprite.ts'
 import { frameGraphic } from '../utils/character.ts'
+import { isPictureMovement } from '../utils/picture-movement.ts'
 import { shownCellSize, spriteSheetSpacingOf } from '../utils/sprite-set.utils.ts'
+import { pieceOfSprite } from './sheet-piece.ts'
 
 /**
  * Turning a parsed {@link SpriteSetData} descriptor plus its loaded
@@ -152,4 +155,22 @@ function buildFrames(
     frames.push({ graphic: frameGraphic(sprite, frame), duration: frame.duration })
   }
   return frames
+}
+
+/**
+ * `sprites` with those that move by themselves (`SpriteDataSet.moves`) as such, so whoever shows one
+ * shows it moving and has to know nothing of it. Steps that are not on the sheet are left out, and a
+ * picture without any stands still.
+ */
+export function withMovement(data: SpriteSetData, sprites: Record<number, Sprite>): Record<number, Sprite> {
+  const moving: Record<number, Sprite> = {}
+  for (const { id, moves } of data.sprites) {
+    const still = sprites[id]
+    if (!still || moves === undefined) continue
+    const inPiece = pieceOfSprite(data, id) ?? undefined
+    const sprite = isPictureMovement(moves) && movingSprite(still, moves, (step) => sprites[step], inPiece)
+    if (sprite) moving[id] = sprite
+    else logger.warn(`Sprite ${id} of ${data.id} has no steps to move with and stands still`)
+  }
+  return { ...sprites, ...moving }
 }
