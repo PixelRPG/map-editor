@@ -19,6 +19,19 @@ export function frame(snapshot: Gtk.Snapshot, at: Graphene.Rect, line: Gdk.RGBA,
   snapshot.append_border(outline, [width, width, width, width], [line, line, line, line])
 }
 
+/** A round frame `thick` px wide; as wide as its radius it is a dot. */
+export function ring(
+  snapshot: Gtk.Snapshot,
+  x: number,
+  y: number,
+  radius: number,
+  thick: number,
+  line: Gdk.RGBA,
+): void {
+  const outline = new Gsk.RoundedRect().init_from_rect(rect(x - radius, y - radius, 2 * radius, 2 * radius), radius)
+  snapshot.append_border(outline, Array(4).fill(thick), Array(4).fill(line))
+}
+
 /** Light dashes on a dark line around `at`: something that can be taken away again, and no line of the picture. */
 export function dashes(snapshot: Gtk.Snapshot, at: Graphene.Rect): void {
   const line = new Gsk.PathBuilder()

@@ -16,6 +16,7 @@
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts",
+    "./huts": "./src/huts.test-data.ts",
     "./needs-test-home": "./src/needs-test-home.mts"
   },
   "devDependencies": {

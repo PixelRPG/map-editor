@@ -1,0 +1,273 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $PixelRpgPullPage : Adw.Bin {
+  child: Adw.BreakpointBin {
+    width-request: 1;
+    height-request: 1;
+
+    // Large letters on a phone: what one can press comes first.
+    Adw.Breakpoint {
+      condition ("max-width: 300sp")
+
+      setters {
+        header_bar.show-title: false;
+      }
+    }
+
+    // A phone on its side, a low window: the picture gets the whole height.
+    Adw.Breakpoint {
+      condition ("min-aspect-ratio: 1/1")
+
+      setters {
+        layouts.layout-name: "low";
+        header_bar.visible: false;
+        says_clamp.maximum-size: 320;
+        drawing.space: 200;
+      }
+    }
+
+    // A tablet held upright.
+    Adw.Breakpoint {
+      condition ("min-width: 500sp and min-height: 640sp and max-aspect-ratio: 1/1")
+
+      setters {
+        says_clamp.maximum-size: 480;
+        drawing.space: 400;
+      }
+    }
+
+    // The last one that fits counts.
+    Adw.Breakpoint {
+      condition ("min-width: 740sp and min-height: 440sp and min-aspect-ratio: 1/1")
+
+      setters {
+        layouts.layout-name: "wide";
+        drawing.space: 240;
+      }
+    }
+
+    Adw.Breakpoint {
+      condition ("min-width: 1000sp and min-height: 600sp and min-aspect-ratio: 1/1")
+
+      setters {
+        layouts.layout-name: "wide";
+        says_clamp.maximum-size: 440;
+        drawing.space: 360;
+      }
+    }
+
+    child: Adw.ToolbarView {
+      [top]
+      Adw.HeaderBar header_bar {
+        show-start-title-buttons: false;
+        show-end-title-buttons: false;
+
+        title-widget: Adw.WindowTitle page_title {
+          title: _("Pull it larger");
+        };
+
+        [start]
+        Gtk.Button {
+          label: _("Cancel");
+          can-shrink: true;
+          clicked => $_onCancel();
+        }
+
+        [end]
+        Gtk.Button done_button {
+          label: C_("drawing", "Done");
+          can-shrink: true;
+          clicked => $_onDone();
+          styles ["suggested-action"]
+        }
+      }
+
+      content: Adw.MultiLayoutView layouts {
+        Adw.Layout {
+          name: "narrow";
+
+          content: Gtk.Box {
+            orientation: vertical;
+
+            Adw.LayoutSlot {
+              id: "pulled";
+            }
+
+            Gtk.ScrolledWindow {
+              hscrollbar-policy: never;
+              propagate-natural-height: true;
+
+              child: Adw.LayoutSlot {
+                id: "says";
+              };
+            }
+          };
+        }
+
+        Adw.Layout {
+          name: "wide";
+
+          content: Gtk.Box {
+            Gtk.ScrolledWindow {
+              hexpand: false;
+              hscrollbar-policy: never;
+              propagate-natural-width: true;
+
+              child: Adw.LayoutSlot {
+                id: "says";
+              };
+            }
+
+            Adw.LayoutSlot {
+              id: "pulled";
+            }
+          };
+        }
+
+        Adw.Layout {
+          name: "low";
+
+          content: Gtk.Box {
+            Adw.LayoutSlot {
+              id: "pulled";
+            }
+
+            Gtk.Box {
+              orientation: vertical;
+              hexpand: false;
+              styles ["drawing-side"]
+
+              Gtk.CenterBox {
+                margin-top: 8;
+                margin-bottom: 4;
+                margin-start: 12;
+                margin-end: 12;
+
+                [start]
+                Gtk.Button {
+                  label: _("Cancel");
+                  clicked => $_onCancel();
+                }
+
+                [end]
+                Gtk.Button low_done_button {
+                  label: C_("drawing", "Done");
+                  clicked => $_onDone();
+                  styles ["suggested-action"]
+                }
+              }
+
+              Gtk.ScrolledWindow {
+                hscrollbar-policy: never;
+                propagate-natural-width: true;
+                vexpand: true;
+
+                child: Adw.LayoutSlot {
+                  id: "says";
+                };
+              }
+            }
+          };
+        }
+
+        [pulled]
+        $PixelRpgPulledView pulled_view {
+          hexpand: true;
+          vexpand: true;
+        }
+
+        [says]
+        Adw.Clamp says_clamp {
+          maximum-size: 400;
+
+          child: Gtk.Box {
+            orientation: vertical;
+            spacing: 8;
+            margin-top: 12;
+            margin-bottom: 12;
+            margin-start: 12;
+            margin-end: 12;
+            valign: center;
+
+            Gtk.Label {
+              label: _("What may come more often?");
+              wrap: true;
+              xalign: 0;
+              styles ["heading"]
+            }
+
+            Gtk.Label how {
+              wrap: true;
+              xalign: 0;
+              styles ["caption", "dim-label"]
+            }
+
+            Gtk.Box pieces_row {
+              orientation: vertical;
+              spacing: 6;
+
+              Gtk.Label pieces_words {
+                wrap: true;
+                xalign: 0;
+                styles ["caption"]
+              }
+
+              Gtk.Button {
+                halign: start;
+                clicked => $_onPieces();
+
+                child: Gtk.Label {
+                  label: _("Paint the pieces yourself");
+                  wrap: true;
+                };
+              }
+            }
+
+            // A picture of very many tiles is wider than a phone.
+            Gtk.ScrolledWindow {
+              vscrollbar-policy: never;
+              hscrollbar-policy: automatic;
+              propagate-natural-height: true;
+
+              child: $PixelRpgPulledDrawing drawing {
+                column-tapped => $_onColumn();
+                row-tapped => $_onRow();
+                door-tapped => $_onDoor();
+              };
+            }
+
+            Gtk.Box {
+              spacing: 8;
+
+              Gtk.Box door_mark {
+                valign: center;
+                accessible-role: presentation;
+                styles ["door-mark"]
+              }
+
+              Gtk.Label door_words {
+                wrap: true;
+                xalign: 0;
+                styles ["caption"]
+              }
+            }
+
+            Adw.PreferencesGroup {
+              Adw.EntryRow name_row {
+                title: _("Name");
+              }
+            }
+
+            Adw.PreferencesGroup stop_group {
+              Adw.ButtonRow {
+                title: _("Do not pull it any more");
+                activated => $_onStop();
+              }
+            }
+          };
+        }
+      };
+    };
+  };
+}

@@ -27,8 +27,9 @@ picture that shows through from underneath (`enlarged.ts`, `rulers.ts`), and hin
 (`ComponentRefOptions.drawPicture`, `picture-picker-dialog.ts`). It is in the simple view.
 
 **For painting a map** it stands first in "Add graphics", which the palette and the Library open (`win.draw-tiles`,
-`draw-to-paint.ts`). Only there the page has a row of sizes: 1 × 1, 2 × 1, 1 × 2 and 2 × 2 tiles. The first is on the
-page at once, so one tile needs no extra tap. Each size has a page, steps and an unfinished picture of its own, so
+`draw-to-paint.ts`). Only there the page has a row of sizes: 1 × 1, 2 × 1, 1 × 2, 2 × 2, 3 × 3 and 5 × 4 tiles. The first is on the
+page at once, so one tile needs no extra tap. The last two are for a hut: a door in its middle needs an odd width,
+and it can be [pulled larger](editor-architecture.md#houses-of-any-size) afterwards. Each size has a page, steps and an unfinished picture of its own, so
 looking at another one loses nothing, and all that was drawn is kept. The last one is in the hand as the brush, or
 seen in the Library.
 

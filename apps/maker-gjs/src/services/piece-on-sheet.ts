@@ -142,7 +142,15 @@ function say(draft: SpriteSetData, from: PieceOnSheet | null, to: PieceOnSheet |
   draft.sprites = draft.sprites.filter(({ id }) => !left.has(id)).map((sprite) => own.get(sprite.id) ?? sprite)
   const others = from ? withoutPiece(draft.pieces ?? [], from.piece) : (draft.pieces ?? [])
   draft.pieces = to ? withPiece(others, to.piece) : others
-  const [before, now] = [from?.building, to?.building]
+  sayBuilding(draft, from?.building, to?.building)
+}
+
+/** `now` in the place of `before` among the buildings of a sheet; either may be none. */
+export function sayBuilding(
+  draft: Pick<SpriteSetData, 'buildings'>,
+  before: SheetBuilding | undefined,
+  now: SheetBuilding | undefined,
+): void {
   if (!before && !now) return
   const all: SheetBuilding[] = Array.isArray(draft.buildings) ? draft.buildings : []
   // One of that id which is no longer a building of this picture makes room, too.

@@ -6,7 +6,8 @@ import { join } from 'node:path'
 import type Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { packedChange } from '@pixelrpg/drawing'
+import { packedChange, type Picture, tilesOfPicture } from '@pixelrpg/drawing'
+import { hut as hutOf } from '@pixelrpg/drawing/huts'
 import type { GameProjectData } from '@pixelrpg/engine'
 import {
   askWhere,
@@ -28,7 +29,9 @@ import { writeJsonFile } from '../services/file-io.ts'
 import { KeptGames } from '../services/kept-games.ts'
 import { movesInGame } from '../services/moves-in-game.ts'
 import { listProposals } from '../services/open-proposal.ts'
+import { keepPiece } from '../services/own-pieces.ts'
 import { proposalFolder } from '../services/proposals.ts'
+import { pullLarger } from '../services/pull-larger.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import type { GuestStage } from '../services/run-guest.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
@@ -124,6 +127,9 @@ interface Size {
 const DESK: Size = { width: 1280, height: 800 }
 
 export const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+const tilesIn = (picture: Picture, side: number) =>
+  tilesOfPicture(picture, { width: side, height: side }).map((one) => ({ picture: one }))
 
 /** A figure nobody has: only such a sheet may be deleted. */
 export function addSpareFigure({ spriteSets }: GameProjectData, folder: string): void {
@@ -604,6 +610,11 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     act('open-scene-by-id', MAP)
     walk.does('waits for the map')
     const map = await mapIsOpen(parts)
+    const hut = hutOf({ columns: 3, rows: 3, door: 1 })
+    const place = await keepPiece(parts._projectStore, { tiles: tilesIn(hut, 16), columns: 3, above: 1 })
+    await open('pull it larger', () => {
+      if (place) void pullLarger(parts._projectStore, window, place, { onKept() {}, onGone() {} })
+    })
     await open('music of a map', () => act('map-music'))
     await open('mood of a map', () => act('map-mood', ''))
     await open('zone', () => parts._scene_editor_view._openZoneSettings(map.zones[0].id))
