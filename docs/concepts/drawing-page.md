@@ -344,7 +344,7 @@ The picture gets all the room the size gives it; the rest goes where that leaves
 | A tablet held upright | As on a phone, with words under the tools. |
 | From 860sp x 540sp, wider than high | Tools with words, the picture, and all ramps. |
 
-`picture-page.probe.spec.ts` holds, for each of them and with large letters, how large a pixel is and that
+`picture-page.probe.spec.ts` holds, for each of them, in the style and the font of the app and with large letters, how large a pixel is and that
 no button is out of sight, with a row of three pictures too. `proposal-beside.probe.spec.ts` holds the same with a proposal;
 on a phone on its side the column goes on below then. On a phone on its side that row has only the
 names: with the small pictures the column would take the picture a quarter of its size. The six tools cost it one

@@ -910,7 +910,8 @@ jobs:
       # Its sandbox does not run as root, and the only page it opens is ours.
       - name: Somebody without the app plays along from a browser
         if: ${{ !cancelled() }}
-        timeout-minutes: 4
+        # Three browsers one after the other: 165 to 230 s on GitHub's computers.
+        timeout-minutes: 6
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           GALLIUM_DRIVER: llvmpipe
