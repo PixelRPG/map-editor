@@ -3013,6 +3013,9 @@ msgstr "Male eines, oder nimm ein eigenes."
 msgid "Draw the parts of this tile the hero bumps into."
 msgstr "Zeichne die Teile dieser Kachel, an die die Spielfigur stößt."
 
+msgid "Draw the steps"
+msgstr "Schritte zeichnen"
+
 msgid "Draw with"
 msgstr "Zeichnen mit"
 
@@ -4018,6 +4021,9 @@ msgstr "Wie groß das Bild ist"
 msgid "How long"
 msgstr "Wie lange"
 
+msgid "How long it is seen"
+msgstr "Wie lange es zu sehen ist"
+
 msgid "How long it waits there"
 msgstr "Verweilzeit dort"
 
@@ -4751,6 +4757,10 @@ msgstr "Baumstamm Stamm Holz"
 
 msgid "Logs log wood"
 msgstr "Baumstämme Baumstamm Holz"
+
+#. Translators: how long one step of a picture that moves stays.
+msgid "Long"
+msgstr "Lang"
 
 msgid "Longer"
 msgstr "Länger"
@@ -6136,6 +6146,9 @@ msgstr[1] "Noch %d Leute können mit diesem Code mitmachen."
 msgid "One more picture of this figure…"
 msgstr "Noch ein Bild dieser Figur …"
 
+msgid "One more step"
+msgstr "Noch ein Schritt"
+
 msgid "One of these is true"
 msgstr "Eins davon stimmt"
 
@@ -7484,6 +7497,10 @@ msgstr "Laden"
 msgid "Shops and inns"
 msgstr "Läden und Gasthäuser"
 
+#. Translators: how long one step of a picture that moves stays.
+msgid "Short"
+msgstr "Kurz"
+
 msgid "Short ladder"
 msgstr "Kurze Leiter"
 
@@ -7955,6 +7972,11 @@ msgstr "Bleibt stehen"
 msgid "Steady"
 msgstr "Gleichmäßig"
 
+#. Translators: one of the pictures that come one after the other when something moves; %d is its number.
+#, javascript-format
+msgid "Step %d"
+msgstr "Schritt %d"
+
 #. Translators: a picture of somebody who walks, on a small button. %d is 1 for one foot, 2 for the other.
 #, javascript-format
 msgctxt "picture of a figure"
@@ -8214,6 +8236,9 @@ msgstr "Hohes Fenster mit orangen Vorhängen"
 
 msgid "Tall window with teal curtains"
 msgstr "Hohes Fenster mit türkisen Vorhängen"
+
+msgid "Tap a step once more to move it or delete it."
+msgstr "Tippe noch einmal auf einen Schritt, um ihn zu verschieben oder zu löschen."
 
 msgid "Tap all the tiles that belong to it"
 msgstr "Tippe auf alle Kacheln, die dazugehören"
@@ -8743,6 +8768,9 @@ msgstr "Der Teil der Figur, an den andere stoßen. Er ist in jedem Bild gleich."
 
 msgid "The parts of the picture"
 msgstr "Die Teile des Bildes"
+
+msgid "The picture and its steps"
+msgstr "Das Bild und seine Schritte"
 
 msgid "The picture could not be copied. Try again in Library › Graphics."
 msgstr "Das Bild ließ sich nicht kopieren. Versuch es noch einmal unter Bibliothek › Grafiken."

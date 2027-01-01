@@ -77,7 +77,7 @@ export async function meetAtPictures() {
   }
   // The friend draws, and then we do: with the mouse, a finger and the keys.
   await until(() => {
-    hers.tell(0, { row: 2, column: 3 })
+    hers.tell(0, null, { row: 2, column: 3 })
     return pens().length > 0
   })
   const drawing = pens()
@@ -109,7 +109,7 @@ export async function meetAtPictures() {
   const child = both.page() as PicturePage
   const again = mia.opens(figure)
   const leaveChild = again.come(() => {})
-  again.tell(0, { row: 1, column: 1 })
+  again.tell(0, null, { row: 1, column: 1 })
   await until(() => discsOf(child).get_visible())
   // The first tile of the sheet is not the picture the page begins with.
   const pensAt = () =>
@@ -191,7 +191,7 @@ export async function watchAStroke() {
     [6 * 16 + 5, [5, 6, red] as const],
     [6 * 16 + 6, [6, 6, red] as const],
   ])
-  hers.draw(0, cells)
+  hers.draw(0, null, cells)
   await until(() => onCanvas(6, 6) === red)
   const during = {
     theirs: onCanvas(6, 6) === red,

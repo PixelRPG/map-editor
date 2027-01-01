@@ -3014,6 +3014,9 @@ msgstr ""
 msgid "Draw the parts of this tile the hero bumps into."
 msgstr ""
 
+msgid "Draw the steps"
+msgstr ""
+
 msgid "Draw with"
 msgstr ""
 
@@ -4018,6 +4021,9 @@ msgstr ""
 msgid "How long"
 msgstr ""
 
+msgid "How long it is seen"
+msgstr ""
+
 msgid "How long it waits there"
 msgstr ""
 
@@ -4750,6 +4756,10 @@ msgid "Log logs wood trunk"
 msgstr ""
 
 msgid "Logs log wood"
+msgstr ""
+
+#. Translators: how long one step of a picture that moves stays.
+msgid "Long"
 msgstr ""
 
 msgid "Longer"
@@ -6135,6 +6145,9 @@ msgstr[1] ""
 msgid "One more picture of this figure…"
 msgstr ""
 
+msgid "One more step"
+msgstr ""
+
 msgid "One of these is true"
 msgstr ""
 
@@ -7483,6 +7496,10 @@ msgstr ""
 msgid "Shops and inns"
 msgstr ""
 
+#. Translators: how long one step of a picture that moves stays.
+msgid "Short"
+msgstr ""
+
 msgid "Short ladder"
 msgstr ""
 
@@ -7954,6 +7971,11 @@ msgstr ""
 msgid "Steady"
 msgstr ""
 
+#. Translators: one of the pictures that come one after the other when something moves; %d is its number.
+#, javascript-format
+msgid "Step %d"
+msgstr ""
+
 #. Translators: a picture of somebody who walks, on a small button. %d is 1 for one foot, 2 for the other.
 #, javascript-format
 msgctxt "picture of a figure"
@@ -8212,6 +8234,9 @@ msgid "Tall window with orange curtains"
 msgstr ""
 
 msgid "Tall window with teal curtains"
+msgstr ""
+
+msgid "Tap a step once more to move it or delete it."
 msgstr ""
 
 msgid "Tap all the tiles that belong to it"
@@ -8741,6 +8766,9 @@ msgid "The part of the figure that others bump into. It is the same in every pic
 msgstr ""
 
 msgid "The parts of the picture"
+msgstr ""
+
+msgid "The picture and its steps"
 msgstr ""
 
 msgid "The picture could not be copied. Try again in Library › Graphics."

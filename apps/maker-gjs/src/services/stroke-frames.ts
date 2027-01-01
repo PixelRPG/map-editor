@@ -132,6 +132,8 @@ function packed(cells: readonly ChangedPixel[], tileOf: TileOf): { place: string
 export interface TileHere {
   /** Which of the pictures of the page. */
   readonly at: number
+  /** Which step of a picture that moves, `null` for the picture itself. */
+  readonly step: string | null
   readonly left: number
   readonly top: number
   readonly size: Size
@@ -150,8 +152,7 @@ interface Heard {
   isPictureNew: boolean
 }
 
-export interface FriendDrawing {
-  readonly at: number
+export interface FriendDrawing extends Spot {
   readonly cells: readonly ChangedPixel[]
 }
 
@@ -190,8 +191,8 @@ export class StrokeListener {
       one.wholeSeq = seq
       one.drawing = read
     } else if (read) {
-      const before = one.drawing?.at === read.at ? one.drawing.cells : []
-      one.drawing = { at: read.at, cells: together(before, read.cells) }
+      const before = one.drawing && isSameSpot(one.drawing, read) ? one.drawing.cells : []
+      one.drawing = { ...read, cells: together(before, read.cells) }
     }
   }
 
@@ -221,23 +222,27 @@ export class StrokeListener {
 }
 
 function readTiles(tiles: AwarenessStroke['tiles'], here: (place: string) => TileHere | null): FriendDrawing | null {
-  let at: number | null = null
+  let first: TileHere | null = null
   const cells: ChangedPixel[] = []
   const seen = new Set<string>()
   for (const { place, pixels } of tiles) {
     const tile = here(place)
-    if (!tile || (at !== null && at !== tile.at)) continue
+    if (!tile || (first && !isSameSpot(first, tile))) continue
     // Each tile once, or a short message could hold any number of pixels.
     const corner = `${tile.left} ${tile.top}`
     if (seen.has(corner)) continue
     seen.add(corner)
     const change = unpackedChange(pixels, { left: 0, top: 0, ...tile.size })
     if (!change) continue
-    at = tile.at
+    first ??= tile
     for (const [x, y, colour] of change.cells) cells.push([x + tile.left, y + tile.top, colour])
   }
-  return at === null ? null : { at, cells }
+  return first && { at: first.at, step: first.step, cells }
 }
+
+type Spot = Pick<TileHere, 'at' | 'step'>
+
+const isSameSpot = (one: Spot, other: Spot): boolean => one.at === other.at && one.step === other.step
 
 /** Where both have a pixel, the later one counts. A stroke that goes over itself does not grow without end. */
 function together(before: readonly ChangedPixel[], then: readonly ChangedPixel[]): readonly ChangedPixel[] {

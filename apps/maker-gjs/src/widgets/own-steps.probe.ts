@@ -1,0 +1,74 @@
+/** The widget half of `own-steps.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
+
+import type Gtk from '@girs/gtk-4.0'
+import { colourAt, packedChange, type Picture } from '@pixelrpg/drawing'
+import { createSpriteSetPixelsOp, isOwnMovement, movementOf } from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
+import type { PicturePage } from '@pixelrpg/gjs'
+
+import { stepsOn } from '../services/draw-on-picture.ts'
+import { movesInGame } from '../services/moves-in-game.ts'
+import { openBoth, SIGN } from './proposal.probe.ts'
+
+export { hasDisplay } from './display.probe.ts'
+
+interface PageInternals {
+  readonly _steps: { begin(): boolean; goTo(at: number): boolean; readonly id: string | null }
+  readonly _own_steps: Gtk.Widget & { readonly _add: Gtk.Button }
+  _colour: string
+}
+
+/** Steps drawn for the sign on the real page, in a real game: what the file says of them, and what Undo gives back. */
+export async function drawStepsOfTheSign() {
+  const both = await openBoth()
+  const { store } = both
+  const page: PicturePage = await both.openPage(SIGN)
+  const inside = page as unknown as PageInternals
+  const row = inside._own_steps
+  const said = () => {
+    const moves = movementOf(store.resource?.spriteSets.get(SIGN.spriteSetId)?.data, SIGN.spriteId)
+    return isOwnMovement(moves) ? moves.steps.map(({ rows }) => (rows ? 'drawn' : 'as the picture')) : moves
+  }
+  const at = (picture: Picture | null, x = 0, y = 0) => picture && colourAt(picture, x, y)
+  const corners = () =>
+    stepsOn(store, SIGN)
+      ?.list()
+      .map(({ picture }) => at(picture)) ?? []
+  const paint = (column: number) => {
+    page.canvas.emit('stroke-began', column, 0)
+    page.canvas.emit('stroke-ended')
+  }
+
+  movesInGame(store, SIGN)?.choose({ way: 'bobs', speed: 'usual' })
+  page.readAgain()
+  const ready = [row.get_visible(), said()]
+  inside._steps.begin()
+  await until(() => row.get_mapped())
+  // They begin as it floated until now.
+  const begun = said()
+  const before = at(page.picture)
+  paint(0)
+  const red = inside._colour
+  const painted = { step: corners(), picture: at(store.pictures.read(SIGN)), page: at(page.picture) }
+  // A friend draws on the picture itself where the step has nothing of its own, and it is in both.
+  store.applyRemoteProjectOp(
+    createSpriteSetPixelsOp({
+      peerId: 'Mia',
+      seq: 1,
+      ...SIGN,
+      edit: 'mia-1',
+      turn: 1,
+      pixels: packedChange({ cells: [[7, 1, '#12ab34']] }),
+    }),
+  )
+  await until(() => at(page.picture, 15, 1) === '#12ab34')
+  const withFriend = [at(page.picture), at(page.picture, 15, 1)]
+  const undo = () => page.activate_action('picture.undo', null)
+  undo()
+  const unpainted = [at(page.picture), at(page.picture, 15, 1)]
+  undo()
+  const back = [row.get_visible(), said()]
+  await both.leave(page)
+  both.close()
+  return { ready, begun, before, red, painted, withFriend, unpainted, back }
+}

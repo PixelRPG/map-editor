@@ -1,6 +1,6 @@
 import type Gtk from '@girs/gtk-4.0'
 import { isSamePicture, type PictureInGame } from '@pixelrpg/drawing'
-import type { SpriteSetData } from '@pixelrpg/engine'
+import { isSmallEnough, type SpriteSetData } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import {
   askWhere,
@@ -9,6 +9,7 @@ import {
   type FriendsSource,
   presentPictureDialog,
   shippedPictureName,
+  type StepsOnPage,
   Where,
 } from '@pixelrpg/gjs'
 import { uiLocale } from '@pixelrpg/gjs/ui-locale'
@@ -26,6 +27,7 @@ import { useWords, whyAsked } from './picture-use-words.ts'
 import type { ProjectStore } from './project-store.ts'
 import { proposedForPicture } from './proposals-on-page.ts'
 import { sheetNow } from './sheet-now.ts'
+import { stepsInGame } from './steps-in-game.ts'
 import { pictureUse } from './sheet-users.ts'
 
 /**
@@ -133,7 +135,7 @@ export async function drawOn(
     size: start,
     name: nameOfPicture(store, picture, uiLocale(), shippedPictureName),
     note: place === picture ? useWords(use) : here,
-    papers: [{ start, inGame: inGame(store, place), moves: movesInGame(store, place) }],
+    papers: [{ start, inGame: inGame(store, place), moves: movesInGame(store, place), steps: stepsOn(store, place) }],
     ramps,
     around: { ...around, cells, isPiece: 'columns' in place },
     proposal: proposedForPicture(resource.path, { place, copyOf: picture }, start),
@@ -192,5 +194,28 @@ export function inGame({ pictures }: ProjectStore, place: PicturePlace | PiecePl
     get canRedo() {
       return pictures.canRedo(place)
     },
+  }
+}
+
+/** The steps somebody draws for it. `undefined` for a picture that cannot have any: too large, or a part of one. */
+export function stepsOn(store: ProjectStore, place: PicturePlace | PiecePlace): StepsOnPage | undefined {
+  const { pictures } = store
+  const [steps, picture] = [stepsInGame(store, place), pictures.read(place)]
+  if (!steps || !picture || !isSmallEnough(picture)) return undefined
+  return {
+    ...steps,
+    inGame: (id) => ({
+      read: () => steps.list().find((step) => step.id === id)?.picture ?? null,
+      change: (change) => steps.change(id, change) !== null,
+      // One row of them for the picture and all of its steps.
+      undo: () => pictures.undo(place),
+      redo: () => pictures.redo(place),
+      get canUndo() {
+        return pictures.canUndo(place)
+      },
+      get canRedo() {
+        return pictures.canRedo(place)
+      },
+    }),
   }
 }

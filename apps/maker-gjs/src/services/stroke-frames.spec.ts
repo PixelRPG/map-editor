@@ -10,7 +10,8 @@ const [RED, BLUE] = ['#d2504f', '#3a6fb0']
 const WIDTH = 128
 const SIZE = { width: WIDTH, height: WIDTH }
 const tileOf = (cell: ChangedPixel) => ({ place: 'tree', cell })
-const here = (place: string): TileHere | null => (place === 'tree' ? { at: 0, left: 0, top: 0, size: SIZE } : null)
+const here = (place: string): TileHere | null =>
+  place === 'tree' ? { at: 0, step: null, left: 0, top: 0, size: SIZE } : null
 
 /** A hand, and what it paints. */
 function handOf(teller: StrokeTeller) {

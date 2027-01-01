@@ -31,6 +31,7 @@ export declare const InternalChildren: [
   "low_friend_discs",
   "low_note",
   "picture_row",
+  "own_steps",
   "proposal_place",
   "proposal_card",
   "earlier_row",
@@ -76,6 +77,7 @@ export interface Children {
   _low_friend_discs: GObject.Object;
   _low_note: Gtk.Label;
   _picture_row: GObject.Object;
+  _own_steps: GObject.Object;
   _proposal_place: Adw.Bin;
   _proposal_card: GObject.Object;
   _earlier_row: GObject.Object;

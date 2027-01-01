@@ -46,7 +46,10 @@ function twoAt(mia: readonly (PicturePlace | PiecePlace)[], tom: readonly (Pictu
       close: () => {},
       /** What one sees of the others, in short. */
       short: () =>
-        page.seen.map(({ name, at, place }) => `${name} ${at} ${place ? `${place.column},${place.row}` : 'no pen'}`),
+        page.seen.map(
+          ({ name, at, step, place }) =>
+            `${name} ${at}${step ? ` on ${step}` : ''} ${place ? `${place.column},${place.row}` : 'no pen'}`,
+        ),
     }
     return {
       ...page,
@@ -89,10 +92,10 @@ export default async () => {
       expect([isAlone, mia.short(), mia.colours()]).toStrictEqual([[], ['Tom 0 no pen'], ['#3a6fb0']])
       await until(() => tom.short().length > 0)
       clock.now += 100
-      mia.source.tell(0, { row: 4, column: 7 })
+      mia.source.tell(0, null, { row: 4, column: 7 })
       expect(tom.short()).toStrictEqual(['Mia 0 7,4'])
       // Too fast for the line, but it is where the pen stays.
-      mia.source.tell(0, { row: 5, column: 8 })
+      mia.source.tell(0, null, { row: 5, column: 8 })
       clock.now += 100
       await until(() => tom.short()[0] === 'Mia 0 8,5')
       mia.close()
@@ -107,12 +110,12 @@ export default async () => {
       // Mia's page has the sign before her, so Tom sees nobody yet.
       expect([mia.short(), tom.short()]).toStrictEqual([['Tom 1 no pen'], []])
       clock.now += 100
-      tom.source.tell(0, { row: 3, column: 2 })
+      tom.source.tell(0, null, { row: 3, column: 2 })
       expect(mia.short()).toStrictEqual(['Tom 1 18,19'])
-      mia.source.tell(1, { row: 20, column: 30 })
+      mia.source.tell(1, null, { row: 20, column: 30 })
       expect(tom.short()).toStrictEqual(['Mia 0 14,4'])
       clock.now += 100
-      mia.source.tell(1, { row: 2, column: 30 })
+      mia.source.tell(1, null, { row: 2, column: 30 })
       // That is the tile above.
       expect(tom.short()).toStrictEqual([])
       mia.close()
@@ -124,7 +127,7 @@ export default async () => {
       mia.open()
       tom.open()
       await until(() => tom.short().length > 0)
-      tom.source.draw(0, new Map([[17, [1, 1, '#3a6fb0']]]))
+      tom.source.draw(0, null, new Map([[17, [1, 1, '#3a6fb0']]]))
       await until(() => mia.drawings()[0] === 1)
       tom.source.lift(true)
       // The clock stands still here, so nothing goes only because time went by.
@@ -135,12 +138,35 @@ export default async () => {
       tom.close()
     })
 
+    await it('say which step of a picture they draw on, and are at none of it for an app that knows no steps', async () => {
+      const { mia, tom, clock, sent } = twoAt([TREE], [TREE])
+      mia.open()
+      tom.open()
+      await until(() => tom.short().length > 0)
+      clock.now += 100
+      tom.source.tell(0, 'b2', { row: 20, column: 30 })
+      expect(mia.short()).toStrictEqual(['Tom 0 on b2 30,20'])
+      const said = sent.flatMap((one) => (one.type === 'cursor' && one.cursor ? [one.cursor.sceneId] : []))
+      // An app of yesterday looks for just this tile, and a place it does not know is none of its pictures.
+      expect(said.at(-1)).toBe('picture:garden/21#b2')
+      tom.source.draw(0, 'b2', new Map([[17, [1, 1, '#3a6fb0']]]))
+      await until(() => mia.drawings()[0] === 1)
+      // The next stroke is on the picture itself: nothing of the one on the step is in it.
+      tom.source.lift(false)
+      clock.now += 100
+      tom.source.tell(0, null, { row: 1, column: 1 })
+      tom.source.draw(0, null, new Map([[18, [2, 1, '#3a6fb0']]]))
+      await until(() => mia.short()[0] === 'Tom 0 1,1' && mia.drawings()[0] === 1)
+      mia.close()
+      tom.close()
+    })
+
     await it('lose their name while the pen rests, and go without a goodbye as well', async () => {
       const { mia, tom, clock, line, sent } = twoAt([SIGN], [SIGN])
       mia.open()
       tom.open()
       clock.now += 100
-      tom.source.tell(0, { row: 1, column: 1 })
+      tom.source.tell(0, null, { row: 1, column: 1 })
       expect(mia.resting()).toStrictEqual([false])
       const times = mia.times()
       clock.now += 3_500
@@ -165,7 +191,7 @@ export default async () => {
       const { mia, tom, session, sent } = twoAt([SIGN], [SIGN])
       session.isOn = false
       mia.open()
-      mia.source.tell(0, { row: 1, column: 1 })
+      mia.source.tell(0, null, { row: 1, column: 1 })
       expect(sent.filter(({ type }) => type === 'cursor').length).toBe(0)
       tom.open()
       session.isOn = true

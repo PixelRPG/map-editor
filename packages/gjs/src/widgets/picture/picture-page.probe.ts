@@ -27,6 +27,7 @@ import type { ChosenMovement, Moment, MovesInGame } from './picture-moves.ts'
 import { type PaperStart, PicturePage } from './picture-page.ts'
 import type { PicturePart } from './picture-part.ts'
 import type { EarlierSource, EarlierVersion } from './earlier-beside.ts'
+import type { FriendsSource } from './friends-here.ts'
 import type { PageProposal, ProposalAnswered, ProposalSource } from './proposal-beside.ts'
 
 export const RAMPS = rampsOf(new Map())
@@ -218,6 +219,7 @@ export function openPage(
   isMoving = true,
   proposal?: ProposalSource,
   earlier?: EarlierSource,
+  friends?: FriendsSource,
 ) {
   Adw.init()
   const settings = Gtk.Settings.get_default()
@@ -230,6 +232,7 @@ export function openPage(
     around: { tile: { width: 16, height: 16 }, ground: null, hero },
     proposal,
     earlier,
+    friends,
   })
   const window = new Adw.Window({ content: page, defaultWidth: width, defaultHeight: height })
   window.present()
@@ -244,6 +247,7 @@ export function openPage(
   }
   const letters = new Map<string, string>()
   return {
+    page,
     /** The picture, `a` for the first colour that was used, `b` for the next. */
     seen: () =>
       Array.from({ length: size }, (_, y) =>
@@ -487,6 +491,27 @@ export function openPage(
           const card = cards.find((one) => words(one) === word)
           return card && (childOf(card, MovingCard) as MovingCard).picture
         },
+        /** The words one cannot read to their end, and what reaches over an edge of the window to the side. */
+        cutOff: () => {
+          const isOut = (one: Gtk.Widget) => {
+            const { x, right } = edgesOf(one.compute_bounds(window)[1])
+            return x < 0 || right > window.get_width()
+          }
+          const out = labelsIn(choice).filter(isOut)
+          return [...shortened(choice), ...out.map((one) => one.get_label())]
+        },
+        /** Whether the speeds stand in one line, not below each other. */
+        areSpeedsBeside: () => speeds.get_orientation() === Gtk.Orientation.HORIZONTAL,
+        /** How many of the cards stand beside each other. */
+        perLine: () => {
+          const top = (card: Gtk.Widget) => edgesOf(card.compute_bounds(window)[1]).y
+          return cards.filter((card) => top(card) === top(cards[0])).length
+        },
+        drawSteps: () =>
+          pressable(choice)
+            .find((one) => textsIn(one)[0] === 'Draw the steps')
+            ?.emit('clicked'),
+        canDrawSteps: () => pressable(choice).some((one) => textsIn(one)[0] === 'Draw the steps'),
         outOfSight: () => {
           const area = (widget: Gtk.Widget) => widget.compute_bounds(window)[1]
           return [...cards, speeds].filter((one) => {
@@ -559,13 +584,30 @@ function childOf(root: Gtk.Widget, kind: abstract new (...args: never[]) => Gtk.
 }
 
 /** The words one can read in it. */
-function textsIn(root: Gtk.Widget): string[] {
-  const found: string[] = []
+const textsIn = (root: Gtk.Widget): string[] => labelsIn(root).map((label) => label.get_label())
+
+export function labelsIn(root: Gtk.Widget): Gtk.Label[] {
+  const found: Gtk.Label[] = []
   for (let child = root.get_first_child(); child; child = child.get_next_sibling()) {
-    if (child instanceof Gtk.Label) found.push(child.get_label())
-    else found.push(...textsIn(child))
+    if (child instanceof Gtk.Label) found.push(child)
+    else found.push(...labelsIn(child))
   }
   return found
+}
+
+/** The words that end in an ellipsis. */
+export const shortened = (root: Gtk.Widget): string[] =>
+  labelsIn(root)
+    .filter((one) => one.get_layout().is_ellipsized())
+    .map((one) => one.get_label())
+
+/** Letters so many times as large as usual, until the answer is called. */
+export function wearLetters(times: number): () => void {
+  Adw.init()
+  const settings = Gtk.Settings.get_default()
+  const usual = settings?.gtkXftDpi ?? -1
+  settings?.set_property('gtk-xft-dpi', Math.round(96 * 1024 * times))
+  return () => settings?.set_property('gtk-xft-dpi', usual)
 }
 
 function pressable(root: Gtk.Widget): Gtk.Button[] {

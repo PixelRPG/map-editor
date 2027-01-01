@@ -14,6 +14,7 @@ template $PixelRpgPicturePage : Adw.Bin {
         layouts.layout-name: "low";
         header_bar.visible: false;
         picture_row.names-only: true;
+        own_steps.is-tight: true;
         proposal_card.picture-size: 48;
       }
     }
@@ -72,6 +73,7 @@ template $PixelRpgPicturePage : Adw.Bin {
         proposal_card.picture-size: 192;
         proposal_column.maximum-size: 228;
         picture_row.has-room: true;
+        own_steps.has-room: true;
         in_game.scale: 4;
         pencil_word.visible: true;
         shapes_word.visible: true;
@@ -432,8 +434,15 @@ template $PixelRpgPicturePage : Adw.Bin {
 
         // Several that belong together, a figure from the front, the side and the back, and its steps.
         [pictures]
-        $PixelRpgPaperRows picture_row {
-          visible: false;
+        Gtk.Box {
+          orientation: vertical;
+
+          $PixelRpgPaperRows picture_row {
+            visible: false;
+          }
+
+          // One picture and the steps somebody draws for it.
+          $PixelRpgOwnStepsRow own_steps {}
         }
 
         // Away while the earlier versions are there, whatever the card itself says.

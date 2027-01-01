@@ -25,7 +25,7 @@ import {
 import { atRest } from '@pixelrpg/gjs/at-rest'
 
 import { drawFigure, drawLook } from '../services/draw-figure.ts'
-import { drawOn } from '../services/draw-on-picture.ts'
+import { drawOn, stepsOn } from '../services/draw-on-picture.ts'
 import { drawPicture } from '../services/draw-picture.ts'
 import { writeJsonFile } from '../services/file-io.ts'
 import { KeptGames } from '../services/kept-games.ts'
@@ -61,6 +61,7 @@ import type { WelcomeView } from './welcome-view.ts'
 import type { LibrarySearch } from './library-search.ts'
 import type { ObjectsView } from './objects-view.ts'
 import type { ProjectStore } from '../services/project-store.ts'
+import { wholePicture } from '../services/whole-picture.ts'
 import { offerEarlierDays, presentEarlierDays } from './earlier-days-dialog.ts'
 import { notMendedWords, notReturnedWords, presentDeleted, tellWhatIsMissing } from './deleted-parts-dialog.ts'
 import { presentSpeedOfMany } from './speed-of-many.ts'
@@ -546,8 +547,18 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
       const around = { tile: { width: 16, height: 16 }, ground: null, hero: null }
       // With the longest of its words, as the well has them.
       const own = () => [{ picture: lantern, ms: 200 }]
-      const start = { picture: lantern, moves: { ...moves, own }, around, isGround: false }
+      const start = { picture: lantern, moves: { ...moves, own }, around, isGround: false, canDrawSteps: true }
       presentMovement(window, new MovementChoice(start))
+    })
+    await open('the steps of a picture', () => {
+      const store = parts._projectStore
+      const well = { spriteSetId: 'garden', spriteId: 200 }
+      const { path, data } = store.resource?.spriteSets.get(well.spriteSetId) ?? {}
+      const place = (path && data && wholePicture({ path, data }, well)) || well
+      const steps = stepsOn(store, place)
+      if (!steps?.list().length) steps?.begin()
+      while ((steps?.list().length ?? 8) < 8) steps?.add('picture')
+      void drawOn(store, window, place)
     })
     await open('what the assistant proposes', () => {
       const store = parts._projectStore

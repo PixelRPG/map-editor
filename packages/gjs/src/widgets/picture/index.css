@@ -44,9 +44,31 @@
   padding: 0 3px;
 }
 
+/* Eight: a picture and its steps. */
+.drawing-pictures.many.alone > toggle {
+  padding: 0 2px;
+}
+
 /* On a phone on its side seven of them make the column wider than all else in it, and the picture smaller. */
 .drawing-side.low .drawing-pictures.alone > toggle {
   padding: 0;
+}
+
+/* The button for one more of them is as wide as one of them. */
+.drawing-side.low .drawing-papers > button {
+  padding: 0;
+}
+
+/* Eight have just as much room there as the tools below them, when nothing is between them. */
+.drawing-side.low .drawing-pictures.many {
+  & > toggle {
+    min-width: 32px;
+  }
+
+  & > separator {
+    min-width: 0;
+    margin: 0;
+  }
 }
 
 .drawing-hint {
