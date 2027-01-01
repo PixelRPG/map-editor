@@ -62,6 +62,8 @@ export interface TileInspectorReport {
   bridgesSaid: boolean[]
   /** The switch for: a bridge, another tile, no tile. */
   bridgeShown: [active: boolean, sensitive: boolean][]
+  /** What stands over the words for: a table in the way, one on the floor, other tiles, tiles somebody collects. */
+  wordsHints: (string | null)[]
   /** Picking a half must leave no corner or whole-tile toggle lit. */
   litGroupsAfterPreset: number
 }
@@ -138,6 +140,14 @@ export function probeTileInspector(): TileInspectorReport {
     inspector.setSprite(sprite, null, { width: TILE_PX, height: TILE_PX })
     return [inspector._bridge_row.get_active(), inspector._bridge_row.get_sensitive()]
   })
+  const wordsHints = [{ ...CUSTOM, tags: ['table'] }, { ...CUSTOM, tags: ['table'], solid: false }, CUSTOM].map(
+    (sprite) => {
+      inspector.setSprite(sprite, null, { width: TILE_PX, height: TILE_PX })
+      return inspector._words_group.description
+    },
+  )
+  inspector.setCollected([])
+  wordsHints.push(inspector._words_group.description)
   inspector.setSprite(CUSTOM, null, { width: TILE_PX, height: TILE_PX })
   inspector._bridge_row.set_active(true)
   inspector._bridge_row.set_active(false)
@@ -145,6 +155,7 @@ export function probeTileInspector(): TileInspectorReport {
   const result: TileInspectorReport = {
     bridgesSaid,
     bridgeShown,
+    wordsHints,
     inspectorMinPx: inspector.measure(Gtk.Orientation.HORIZONTAL, -1)[0],
     groupMinPx,
     wrapNatPx: inspector._collision_wrap.measure(Gtk.Orientation.HORIZONTAL, -1)[1],

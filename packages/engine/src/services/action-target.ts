@@ -2,8 +2,10 @@ import type { Entity } from 'excalibur'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
+import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/index.ts'
-import { actionWord, isLiftable } from './action-word.ts'
+import { actionWord, answersOverCounter, isLiftable } from './action-word.ts'
+import { COUNTER_TILES, counterGroundOf, placesOverCounter } from './counter.ts'
 import { adjacentTile, triggerAt } from './trigger-at.ts'
 
 /** Where the hero stands and looks. */
@@ -24,8 +26,15 @@ export interface Stance {
  * What can be lifted has to be faced, and is meant then rather than somebody merely near, or a stone in a
  * narrow way beside a sign would lock it. Whoever `carries` something has no hand free for
  * another, and uses only what they face: else they could put nothing down in a village.
+ *
+ * Where nothing is near that answers, or only a friend who comes along, somebody behind a counter of `map` does.
  */
-export function actionTargets(all: readonly Entity[], hero: Stance, carries = false): readonly Entity[] {
+export function actionTargets(
+  all: readonly Entity[],
+  hero: Stance,
+  map: MapResource | undefined,
+  carries = false,
+): readonly Entity[] {
   const things = all.filter((thing) => !isBusy(thing) && !(carries && isLiftable(thing)))
   const ahead = adjacentTile(hero.tileX, hero.tileY, hero.facing)
   const faced = things.filter((thing) => triggerAt(thing, ahead.tileX, ahead.tileY, 'action-button'))
@@ -42,7 +51,32 @@ export function actionTargets(all: readonly Entity[], hero: Stance, carries = fa
     nearest = thing
     least = distance
   }
-  return nearest ? [...faced, nearest] : faced
+  const keeper = !nearest || followsHero(nearest) ? overCounter(things, hero, map) : null
+  const answers = keeper ?? nearest
+  return answers ? [...faced, answers] : faced
+}
+
+/** Who stands behind the counter the hero faces and answers. The map is asked only where somebody does stand there. */
+function overCounter(things: readonly Entity[], hero: Stance, map: MapResource | undefined): Entity | null {
+  if (!map) return null
+  const isAhead = ({ tileX, tileY }: TileTransformComponent): boolean => {
+    let at = adjacentTile(hero.tileX, hero.tileY, hero.facing)
+    for (let deep = 1; deep <= COUNTER_TILES; deep++) {
+      at = adjacentTile(at.tileX, at.tileY, hero.facing)
+      if (at.tileX === tileX && at.tileY === tileY) return true
+    }
+    return false
+  }
+  const ground = counterGroundOf(map)
+  const found = things.find((thing) => {
+    const at = thing.get(TileTransformComponent)
+    if (!at || !isAhead(at) || followsHero(thing) || !answersOverCounter(thing)) return false
+    if (!triggerAt(thing, at.tileX, at.tileY, 'action-button')) return false
+    return placesOverCounter(at, ground).some(
+      ({ tileX, tileY, facing }) => tileX === hero.tileX && tileY === hero.tileY && facing === hero.facing,
+    )
+  })
+  return found ?? null
 }
 
 /** Whether `thing` is a friend at an enemy, or on the way there. */

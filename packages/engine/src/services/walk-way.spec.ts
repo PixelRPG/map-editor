@@ -84,6 +84,16 @@ export default async () => {
       expect(way(['...H#'], thing)).toStrictEqual({ corners: [], end: [3, 0], arrives: true })
     })
 
+    await it('is there, too, where one talks to them over a counter, if that is nearer', async () => {
+      const rows = ['H..', '##.', '##.', '.G.']
+      const beside = { beside: true }
+      const asWell = [{ tileX: 1, tileY: 0 }]
+      expect(way(rows, beside).end).toStrictEqual([2, 3])
+      expect(way(rows, { ...beside, asWell })).toStrictEqual({ corners: [[1, 0]], end: [1, 0], arrives: true })
+      const near = ['#..', '##.', '##H', '.G.']
+      expect(way(near, { ...beside, asWell }).end).toStrictEqual([2, 3])
+    })
+
     await it('leads over no door, nor over its corner, unless that is the goal', async () => {
       expect(way(['H.D.G', '.....']).corners).toStrictEqual([
         [1, 1],

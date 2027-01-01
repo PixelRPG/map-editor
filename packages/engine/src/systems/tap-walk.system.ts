@@ -38,7 +38,7 @@ import { areHandsTaken, whenMenuOverRunTurns } from '../services/menu-state.ts'
 import { actionWord, isLiftable } from '../services/action-word.ts'
 import { isPlayedHere, whenPlayTurns } from '../services/runtime-mode.ts'
 import { deedOf, tappedThing, tileOf } from '../services/tapped-thing.ts'
-import { doorTiles, planTapWay } from '../services/tap-way.ts'
+import { planTapWay } from '../services/tap-way.ts'
 import { adjacentTile } from '../services/trigger-at.ts'
 import { wayMarkGraphic, type WayMarkPicture } from '../services/way-mark.ts'
 import { whoPlaysHere } from '../services/whose-eyes.ts'
@@ -87,7 +87,7 @@ const LEAN = 1 / 8
  * {@link InputSourceComponent}, right after `InputSystem` has written what the
  * devices say. So doors, plates, enemies and water are as with the stick. A way
  * past a door does not lead through it. Whoever is behind a counter is spoken to
- * across it, where the counter has the words.
+ * over it, from whichever side is nearer; what lies on it and has words goes first.
  *
  * **Without a step:** a tap on the word that says what the button does is that button, and so is
  * one on the tile in front of a hero who can put down there what they carry. A phone needs no other button.
@@ -247,7 +247,7 @@ export class TapWalkSystem extends System {
   // ── the way ───────────────────────────────────────────────────────
 
   private plan(hero: Actor, walk: TapWalkComponent): TileCoord {
-    return planTapWay(this.mapResource, hero, walk, doorTiles(this.triggers?.entities ?? []))
+    return planTapWay(this.mapResource, hero, walk, this.triggers?.entities ?? [])
   }
 
   private lead(
@@ -366,8 +366,8 @@ export class TapWalkSystem extends System {
     const { tileX, tileY } = this.tileUnder(hero)
     const facing = pickFacing(dx, dy, hero.get(PlayerActorComponent)?.facing ?? 'down')
     const stance = { tileX, tileY, facing }
-    const inReach = actionTargets(this.triggers?.entities ?? [], stance, hero.has(CarriesComponent))
-    // Behind a counter nobody gets nearer: the counter in front of them speaks for them.
+    const inReach = actionTargets(this.triggers?.entities ?? [], stance, this.mapResource, hero.has(CarriesComponent))
+    // Something on the counter has the words: it answers before whoever stands behind it, and nobody gets nearer to them.
     return inReach.includes(target.thing) || (!arrives && this.isBetween(inReach[0], { tileX, tileY }, target.thing))
   }
 

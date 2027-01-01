@@ -174,12 +174,26 @@ export function collisionPresetOf(
   return CollisionPreset.Custom
 }
 
+/**
+ * The words of a tile (`SpriteDataSet.tags`) that mean something in the game and not only for a
+ * search: where the tile is a wall, too, one talks over it to whoever stands behind (`services/counter.ts`).
+ */
+export const COUNTER_TAGS: readonly string[] = ['table', 'stall']
+
 /** One sprite stacked on a tile, as the solidity union sees it. */
 export interface TileCollisionRef {
   solid: boolean
   colliders?: readonly ColliderShape[]
   /** One walks on it, see `TileProperties.carries`. */
   carries?: boolean
+  /** It has one of {@link COUNTER_TAGS}. */
+  isCounter?: boolean
+}
+
+/** What all that is painted on one tile does to the hero. */
+export interface PaintedCollision extends TileCollisionData {
+  /** A wall one can talk over. */
+  readonly isCounter?: boolean
 }
 
 /**
@@ -198,6 +212,7 @@ export function spriteCollisionRef(definition: SpriteDataSet | undefined, placem
     solid: isSpriteRefSolid(definition, placementSolid),
     colliders: definition?.colliders,
     ...(definition?.tileProperties?.carries && { carries: true }),
+    ...(definition?.tags?.some((tag) => COUNTER_TAGS.includes(tag)) && { isCounter: true }),
   }
 }
 
@@ -236,14 +251,15 @@ export function spriteSetCollisionRefs(sprites: readonly SpriteDataSet[] | undef
  * anything back out. Returning an empty array for that case is exactly
  * what Excalibur wants: a solid tile with no colliders uses its bounds.
  */
-export function tileCollisionOf(refs: readonly TileCollisionRef[]): TileCollisionData {
+export function tileCollisionOf(refs: readonly TileCollisionRef[]): PaintedCollision {
   const solidRefs = fromBridgeUp(refs).filter((ref) => ref.solid)
   if (solidRefs.length === 0) return { solid: false, colliders: [] }
 
+  const counter = solidRefs.some(({ isCounter }) => isCounter) ? { isCounter: true } : {}
   const shapes: ColliderShape[] = []
   for (const ref of solidRefs) {
-    if (!ref.colliders || ref.colliders.length === 0) return { solid: true, colliders: [] }
+    if (!ref.colliders || ref.colliders.length === 0) return { solid: true, colliders: [], ...counter }
     shapes.push(...ref.colliders)
   }
-  return { solid: true, colliders: shapes }
+  return { solid: true, colliders: shapes, ...counter }
 }

@@ -147,7 +147,7 @@ export class OwnLoad {
     if (!hero || hero.has(LedBodyComponent)) return
     const thing = hero.get(CarriesComponent)?.thing
     const triggers = this.led.scene.world.queryManager.createQuery([TriggerComponent, TileTransformComponent]).entities
-    const targets = actionTargets(triggers, stance, thing !== undefined)
+    const targets = actionTargets(triggers, stance, this.world.mapResource, thing !== undefined)
     if (!thing) {
       const wanted = targets.find(isLiftable)
       if (wanted) this.lift(wanted as Actor, stance)

@@ -15,7 +15,7 @@ import { isLiftable } from '../services/action-word.ts'
 import { heroesIn, heroOf, sitsOut } from '../services/heroes.ts'
 import { isInBounds } from '../services/map-bounds.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
-import { doorTiles, planTapWay } from '../services/tap-way.ts'
+import { doorTiles, placesToTalkOver, planTapWay } from '../services/tap-way.ts'
 import { SITS_OUT_MS } from '../services/sitting-out.ts'
 import { deedOf, tileOf } from '../services/tapped-thing.ts'
 import { whoseTurn } from '../services/whose-turn.ts'
@@ -231,7 +231,9 @@ export class StageHands {
       const { tileX, tileY } = this.tile(this.thing(id))
       return [tileX, tileY]
     }
-    const isBeside = ([x, y]: MapTile) => Math.abs(x - goal()[0]) + Math.abs(y - goal()[1]) <= 1
+    const isBeside = ([x, y]: MapTile) =>
+      Math.abs(x - goal()[0]) + Math.abs(y - goal()[1]) <= 1 ||
+      (deed === 'use' && this.overCounter(id).some(({ tileX, tileY }) => tileX === x && tileY === y))
     await this.walk(
       isBeside,
       goal,
@@ -274,8 +276,13 @@ export class StageHands {
     throw new StuckError(isOpen ? 'The way is open, but the hero is always stopped or brought back' : 'There is no way')
   }
 
+  private overCounter(id: string) {
+    const { mapResource, world } = this.scene
+    return placesToTalkOver(mapResource, this.thing(id), world.entities, this.hero.has(CarriesComponent))
+  }
+
   private planned(walk: TapWalkComponent): TapWalkComponent {
-    planTapWay(this.scene.mapResource, this.hero, walk, this.doors())
+    planTapWay(this.scene.mapResource, this.hero, walk, this.scene.world.entities)
     return walk
   }
 

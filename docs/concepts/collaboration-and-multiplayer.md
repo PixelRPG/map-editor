@@ -502,7 +502,7 @@ The edits that cross a run: whoever leads takes the tools into it ([`runtime-mod
 - **Whoever comes later** has the game as the door gave it, which may be older than an edit (`GameGiver` packs once in a run). Before their first scene they get every map that was changed in the run, whole and as it is now: the same `play/edit` with the kind `map.take-over` and a `MapCopy` without who built what, checked like the copy of a friend who builds along (`EditsOfRun.wholeMaps`). `EditsOfRun` hears the edits for the whole run, with or without a guest.
 - **A guest never says it.** Nothing a guest sends is read as an edit, and a host that hands the onlooker no `edit` passes one over.
 - **Between two runs nothing is said**: the game is built, and the next run brings all of it.
-- **Two numbers go up with what it says**: `PLAY_VERSION` 11 and `LINE_VERSION` 7 since things cross. An app of before does no edit of a thing and knows no `{ thing }`, and the map there would be another one.
+- **Two numbers go up with what it says**: `PLAY_VERSION` (11 since things cross) and `LINE_VERSION` (7). An app of before does no edit of a thing and knows no `{ thing }`, and the map there would be another one.
 
 A friend who builds along in an editing session builds through the same history, so their stroke or thing on the map that is shown crosses the run as well (`REMOTE_COMMAND_APPLIED`). Their edit of a map that is closed at the leader does not yet.
 

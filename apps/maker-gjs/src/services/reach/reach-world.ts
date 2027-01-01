@@ -2,7 +2,7 @@ import {
   ACTION_TYPES,
   type ActionData,
   blockBodies,
-  blockedTiles,
+  collisionsAt,
   boundsIndex,
   canBeLifted,
   type ComponentData,
@@ -70,6 +70,8 @@ export interface ReachMap {
   readonly data: MapData
   /** 1 for a cell with a wall painted all over, by `boundsIndex`. */
   readonly walls: Uint8Array
+  /** 1 for a cell with a counter one talks over. */
+  readonly counters: Uint8Array
 }
 
 export interface ReachInput {
@@ -182,7 +184,7 @@ export function* readWorld(
     maps.set(data.id, {
       id: data.id,
       data,
-      walls: yield* wallsOf(map, data, systems.has('swimming'), data.id === startMapId ? narrow : undefined),
+      ...(yield* groundOf(map, data, systems.has('swimming'), data.id === startMapId ? narrow : undefined)),
     })
     for (const placement of data.objectPlacements ?? []) {
       const thing = resolvePlacementDefinition(placement, library)
@@ -266,15 +268,15 @@ const idsOf = (records: readonly { id: string }[] = []) => new Set(records.map((
 /** How many cells of a map are read at once. */
 const CELLS_AT_ONCE = 3000
 
-/** The cells one cannot step on. One that is only partly blocked counts as free, and water one can swim in. `narrow` gets both kinds that are blocked. */
-function* wallsOf(
+/** The cells one cannot step on, and the counters among them. One that is only partly blocked counts as free, and water one can swim in. `narrow` gets both kinds that are blocked. */
+function* groundOf(
   map: MapResource,
   data: MapData,
   canSwim: boolean,
   narrow?: Set<number>,
-): Generator<void, Uint8Array> {
+): Generator<void, Pick<ReachMap, 'walls' | 'counters'>> {
   const isLake = canSwim ? lakesOf(map, data) : () => false
-  const walls = new Uint8Array(data.columns * data.rows)
+  const [walls, counters] = [0, 1].map(() => new Uint8Array(data.columns * data.rows))
   const rowsAtOnce = Math.max(1, Math.floor(CELLS_AT_ONCE / data.columns))
   for (let top = mapTop(data); top < mapBottom(data); top += rowsAtOnce) {
     if (top > mapTop(data)) yield
@@ -282,16 +284,17 @@ function* wallsOf(
     for (let tileY = top; tileY < Math.min(top + rowsAtOnce, mapBottom(data)); tileY++) {
       for (let tileX = mapLeft(data); tileX < mapRight(data); tileX++) cells.push({ tileX, tileY })
     }
-    const blocked = blockedTiles(map, cells)
+    const painted = collisionsAt(map, cells)
     for (const { tileX, tileY } of cells) {
-      const block = blocked.get(tileKey(tileX, tileY))
-      if (!block || isLake(tileX, tileY)) continue
+      const { solid, colliders, isCounter } = painted.get(tileKey(tileX, tileY)) ?? {}
+      if (!solid || isLake(tileX, tileY)) continue
       const cell = boundsIndex(data, tileX, tileY)
       narrow?.add(cell)
-      if (block === 'whole') walls[cell] = 1
+      if (!colliders?.length) walls[cell] = 1
+      if (isCounter) counters[cell] = 1
     }
   }
-  return walls
+  return { walls, counters }
 }
 
 /** Whether a scene shows it. */

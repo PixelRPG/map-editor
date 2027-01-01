@@ -6,12 +6,13 @@ import { atOnce } from './can-be-finished.ts'
 import { type OutOfReach, outOfReach } from './out-of-reach.ts'
 import { readWorld } from './reach-world.ts'
 
-const [WALL, LAKE] = [1, 2]
+const [WALL, LAKE, TABLE] = [1, 2, 3]
 const sheet = {
   data: {
     sprites: [
       { id: WALL, solid: true },
       { id: LAKE, solid: true, tileProperties: { walkable: true, surface: 'water', swimmable: true } },
+      { id: TABLE, solid: true, tags: ['table'] },
     ],
   },
 }
@@ -58,7 +59,7 @@ const KINDS: Record<string, Kind> = {
   },
 }
 
-/** Maps drawn with letters: `#` wall, `~` water, `.` free, else the thing of that name; in small, it stands in a wall. */
+/** Maps drawn with letters: `#` wall, `~` water, `=` a table, `.` free, else the thing of that name; in small, it stands in a wall. */
 function look(rows: string[], more: object = {}, otherRows?: string[], alsoThere: object[] = []): OutOfReach {
   const maps = [rows, ...(otherRows ? [otherRows] : [])].map((drawn, n) => {
     const cells = drawn.flatMap((row, y) => [...row].map((letter, x) => ({ letter, x, y })))
@@ -71,7 +72,8 @@ function look(rows: string[], more: object = {}, otherRows?: string[], alsoThere
           id: 'l',
           sprites: cells.flatMap(({ letter, x, y }) => {
             const isWall = letter === '#' || (letter !== letter.toUpperCase() && letter.toUpperCase() in KINDS)
-            return isWall || letter === '~' ? [{ x, y, spriteSetId: 's', spriteId: isWall ? WALL : LAKE }] : []
+            const spriteId = isWall ? WALL : { '~': LAKE, '=': TABLE }[letter]
+            return spriteId ? [{ x, y, spriteSetId: 's', spriteId }] : []
           }),
         },
       ],
@@ -122,6 +124,19 @@ export default async () => {
     await it('leaves alone who is spoken to over a counter, and who is behind a gate', async () => {
       expect(find(['####', '#P##', '#c##', 'S...'])).toBe('')
       expect(find(['####', '#P##', '#g##', 'S...'])).toBe('')
+    })
+
+    await it('leaves alone who sells over a table, and finds them behind three, beside it, or where a thing lies', async () => {
+      const economy = { gameSystems: { economy: { enabled: true } } }
+      for (const rows of [
+        ['#V#', '#=#', 'S..'],
+        ['#V#', '#=#', '#=#', 'S..'],
+      ]) {
+        expect(find(rows, economy)).toBe('')
+      }
+      expect(find(['#V#', '#=#', '#=#', '#=#', 'S..'], economy)).toBe('V10')
+      expect(find(['#V##', '##=#', 'S...'], economy)).toBe('V10')
+      expect(find(['#C#', '#=#', 'S..'])).toBe('C10')
     })
 
     await it('leaves alone who has nothing for the hero, unless a task asks for a talk with them', async () => {

@@ -14,6 +14,7 @@ import { TeleportComponent } from '../components/teleport.component.ts'
 import { ThrowTargetComponent } from '../components/throw-target.component.ts'
 import { namesSpeaker, onlyTalks } from '../entity/only-talks.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
+import type { ComponentData } from '../types/data/EntityDefinition.ts'
 import type { LocalizedText, ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { dialogueSteps } from './dialogue-steps.ts'
 
@@ -77,6 +78,21 @@ export function actionWord(
   // A switch: all it does is to be remembered.
   if (actions.every(({ type }) => type === 'set-flag')) return ACTION_WORDS.press
   return gives ? ACTION_WORDS.take : ACTION_WORDS.look
+}
+
+/** Whether `thing` answers over a counter: whoever talks, sells or has rooms, and nothing that only lies there. */
+export function answersOverCounter(thing: Entity): boolean {
+  const word = actionWord(thing)
+  return word === ACTION_WORDS.talk || word === ACTION_WORDS.shop || word === ACTION_WORDS.rest
+}
+
+/** The same for a thing nobody plays with yet: whether it can, in the state these parts are of. */
+export function canAnswerOverCounter(parts: readonly ComponentData[]): boolean {
+  return parts.some(({ type, speaker, actions }) => {
+    if (type === 'shop' || type === 'inn' || type === 'movement' || type === 'npc-route') return true
+    if (type === 'dialogue') return Boolean(speaker)
+    return type === 'actions' && Array.isArray(actions) && (actions as ActionData[]).some(namesSpeaker)
+  })
 }
 
 /** Whether the button lifts `thing`, and does nothing else there. */

@@ -177,8 +177,8 @@ export default async () => {
       const g = game(dog, friend)
       expect(g.shown()).toBe(null)
       const hero = { tileX: 5, tileY: 5, facing: 'right' } as const
-      expect(actionTargets([dog, friend], hero)[0] === friend).toBe(true)
-      expect(actionTargets([dog, friend, sign(4, 4)], hero)[0] !== friend).toBe(true)
+      expect(actionTargets([dog, friend], hero, undefined)[0] === friend).toBe(true)
+      expect(actionTargets([dog, friend, sign(4, 4)], hero, undefined)[0] !== friend).toBe(true)
       g.turn('left')
       expect(g.shown()).toBe('Talk')
     })
@@ -189,7 +189,7 @@ export default async () => {
         return friend.addComponent(new CompanionComponent({} as never, name, 0, { tileX: 6, tileY: 5 })), friend
       })
       const [ahead, keeper] = [sign(6, 5), person(5, 6)]
-      const targets = (...things: Entity[]) => actionTargets(things, { tileX: 5, tileY: 5, facing: 'right' })
+      const targets = (...things: Entity[]) => actionTargets(things, { tileX: 5, tileY: 5, facing: 'right' }, undefined)
       expect(targets(...friends, ahead)[0] === ahead).toBe(true)
       expect(targets(...friends, keeper)[0] === friends[0]).toBe(true)
       // On the hero's own tile, as after a door, they are the last ones meant.
@@ -205,7 +205,7 @@ export default async () => {
         [hole, wanderer],
         [wanderer, hole],
       ]) {
-        expect(actionTargets(things, { tileX: 5, tileY: 5, facing: 'right' })[0] === wanderer).toBe(true)
+        expect(actionTargets(things, { tileX: 5, tileY: 5, facing: 'right' }, undefined)[0] === wanderer).toBe(true)
       }
       expect(game(hole, wanderer).shown()).toBe('Talk')
     })

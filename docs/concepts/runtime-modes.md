@@ -1067,6 +1067,20 @@ A joystick under one thumb and up to two buttons under the other. The engine dra
 
 Specs: `services/touch-layout.spec.ts`, `systems/touch-control.system.spec.ts`, `systems/walk-hint.system.spec.ts`.
 
+## Talking over a counter
+
+*Landed.* Who stands behind a table or the counter of a market stall talks, sells and lets a room over it, without a thing on the counter that has the words.
+
+- **A counter is a tile that blocks the way and is called `table` or `stall`** (`COUNTER_TAGS`, `resource/tile-collision.ts`). These two words are the only ones of a tile that do something in a run. Whoever draws a counter of their own calls it "Table" or "Stall" under *Library › Graphics*, in the language of the app (`tagsWritten` stores the English word), and the field says so beside such a tile and while one collects tiles to name. A desk is a `table` in the starter's sheet. Shelves, cupboards and a `kitchen` are not counters: they stand against a wall.
+- **Straight across, at most two tiles deep** (`placesOverCounter`, `services/counter.ts`): the top of a counter and its front. Three tiles are a table one sits at. Not from a step to the side, and not to somebody who stands in a wall. Everybody who asks goes by this one function: the button, its word, a tap, the hands of a stage, the hands of a guest (`play-line/own-load.ts`) and the Checkup (`reach/walk.ts` in the maker).
+- **Only somebody**: who has words, a shop or a room (`answersOverCounter`, `services/action-word.ts`). A chest or a sign behind a counter stays out of reach.
+- **Things first**: what stands in front of the hero or on the counter answers before the person behind it; only someone who walks along with the hero does not.
+- **Not with full hands**: the button puts down or throws what the hero carries.
+- **Older games** have it as soon as their own sheet has the words. A sheet without them borrows the starter's for the search only, and the engine reads the game's own file.
+- **On several devices** a guest sees the word for the button and talks as the leader does. `PLAY_VERSION` is 12 since then, for an app of before would show no word there.
+
+Specs: `services/counter.spec.ts`, `engine/over-a-counter-in-a-run.spec.ts`, `reach/out-of-reach.spec.ts` in the maker.
+
 ## A tap on the ground
 
 *Landed.* One taps or clicks where one wants to go. `TapWalkSystem` (`systems/tap-walk.system.ts`) runs right after `InputSystem` and, while no device says anything, writes the direction into `InputSourceComponent`. So it is the player's own walking: speed, doors, plates, enemies, water and walls are what they are with the stick, and there is no second way to move a hero. The state is `TapWalkComponent` on the hero. A finger leads the first one only; the hands of a [stage](stage.md#hands) put it on any of several.
@@ -1074,7 +1088,7 @@ Specs: `services/touch-layout.spec.ts`, `systems/touch-control.system.spec.ts`, 
 - **The way** is `findWay` (`services/walk-way.ts`): the shortest in eight directions, with the whole width of the feet all along it (`isRoomFor`), so it cuts no corner. A step into water counts for three (`IN_WATER`): a hero who swims takes the bridge that is about as near, and swims where the way round is long. It looks 30 tiles to each side and no further, which is past any screen and the same work on every map. On the 256 × 256 map of the bench a tap takes about 0.1 ms, and one on a place nobody gets to 2 to 7 ms (GJS).
 - **A door is entered only when it was tapped.** On the way elsewhere the hero goes round it. Every other plate is stepped on.
 - **A place nobody gets to**: the hero goes as near as one gets, and the ring lies there. When they stand there already, a cross says no where the tap was.
-- **Somebody behind a counter** is as far away for a tap as for the button: nobody gets beside them. The hero goes in front of the counter, and if the counter itself has something to say or to do, the tap does that. A stone one can lift is no counter: the hero stops in front of it and leaves it where it is. Nothing is said through a wall.
+- **Somebody behind a counter** is talked to [over it](#talking-over-a-counter): the hero goes in front of it, or beside them where that is nearer. Behind what is no counter they are as far away for a tap as for the button: the hero goes as near as one gets, and if a thing there has something to say or to do, the tap does that. A stone one can lift is no counter: the hero stops in front of it and leaves it where it is. Nothing is said through a wall.
 - **A tap on somebody or something** (`services/tapped-thing.ts`: its tile, else its picture, since a head is over the tile above) goes beside it, turns to it and presses the action button once. Below it the hero stops at the lower edge of the tile (`services/way-to-talk.ts`), so that they do not reach over the face of somebody one tile high. Somebody who walks on is walked after. A person who has no words yet is no ground either: the hero goes beside them.
 - **A tap on an enemy strikes once**, as soon as it is in reach. One tap is one blow, as with the button: a hero who only walked up would stand there and be hit, and one who fought on by themselves would leave nothing to play. An enemy is whoever has hit points and no words, so `core` knows nothing of fighting; without a weapon the button does nothing.
 - **A tap on the word** that says what the button does is the button, wherever the word stands, and no way to the ground behind it. So is a tap on the tile in front while the hero can put down there [what they carry](game-systems.md#carrying-things), unless somebody stands there who has a word for it.

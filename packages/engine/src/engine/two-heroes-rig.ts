@@ -75,6 +75,8 @@ export interface Pair {
 export interface Field
   extends Pick<Pair, 'things' | 'walls' | 'waterFrom' | 'isDeep' | 'getsUp' | 'canCarry' | 'sheets'> {
   readonly start: Tile
+  /** Tables of the first map, which one talks over. */
+  readonly counters?: readonly Tile[]
   /** Columns and rows of both maps. */
   readonly size?: Tile
   /** Walls of the other map. */
@@ -96,6 +98,7 @@ export async function field({
   size: [columns, rows] = [SIZE, SIZE],
   things = [],
   walls = [],
+  counters = [],
   caveWalls = [],
   figures = {},
   tasks,
@@ -121,7 +124,8 @@ export async function field({
     const { room, cave } = maps
     room.columns = cave.columns = columns
     room.rows = cave.rows = rows
-    room.layers[0].sprites = ground(walls)
+    const isCounter = (x: number, y: number) => counters.some((at) => at[0] === x && at[1] === y)
+    room.layers[0].sprites = ground(walls).map((tile) => (isCounter(tile.x, tile.y) ? { ...tile, spriteId: 4 } : tile))
     cave.layers[0].sprites = ground(caveWalls)
     cave.objectPlacements = []
     if (canPaint)
@@ -141,6 +145,7 @@ export async function field({
         { id: 1, tileProperties: { walkable: true, surface: 'water' } },
         { id: 2, solid: true, tileProperties: { walkable: false, swimmable: true, surface: 'water' } },
         { id: 3, solid: true, tileProperties: { walkable: false } },
+        { id: 4, solid: true, tags: ['table'] },
       ],
     },
     sprites: {},

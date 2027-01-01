@@ -25,7 +25,9 @@ export interface SpriteDataSet extends SpriteDataBase {
   name?: string
 
   /**
-   * Optional tags for categorization and filtering
+   * What one sees on it, in words the search goes by. Two of them do something
+   * in the game, on a tile that blocks the way: `COUNTER_TAGS` in
+   * `resource/tile-collision.ts`, over which one talks to whoever stands behind.
    */
   tags?: string[]
 
