@@ -385,6 +385,27 @@ export default async () => {
         expect(terrains[0].overlay).toBe(true)
       })
 
+      await it('makes a brush of one tile and the name of an edge', async () => {
+        const folder = harvestCopy()
+        const bench = await benchAt(folder)
+        const shapes = [{ colour: 'red 3', fill: 'box row 0-15 column 0-15' }]
+        await callTool(bench, 'draw', { paper: 'lava', views: { inside: { shapes } } })
+        const ask = { kind: 'ground', paper: 'lava', name: 'hot' }
+        const bare = await callTool(bench, 'make_set', ask)
+        expect([bare.isRefused, bare.text.includes('Add an "edge"')]).toStrictEqual([true, true])
+        const made = await callTool(bench, 'make_set', { ...ask, edge: 'stones' })
+        expect([made.isRefused, made.text.includes('47 pieces on 128x96 pixels')]).toStrictEqual([false, true])
+        await callTool(bench, 'keep_picture', { paper: 'hot', name: 'Lava' })
+        const { terrains = [] } = (await (await benchAt(folder)).sheet('hot'))?.data ?? {}
+        expect([terrains[0].name, terrains[0].overlay, Object.keys(terrains[0].tiles).length]).toStrictEqual([
+          'Lava',
+          true,
+          47,
+        ])
+        const walk = await callTool(bench, 'make_set', { ...ask, kind: 'walk', name: 'feet', edge: 'line' })
+        expect(walk.text).toContain('is for "ground"')
+      })
+
       await it('tells the large pictures of a sheet by name, and their tiles nowhere else', async () => {
         const starter = await textOf(await benchAt(templateCopy('blank-starter')), 'look_at_pictures', {
           sheet: 'roguelike',
