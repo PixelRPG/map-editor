@@ -10,6 +10,7 @@ import {
   type PieceArea,
   startsUnder,
 } from '@pixelrpg/engine'
+import { namesInPiece } from '@pixelrpg/engine/stage'
 import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
 
 import { findEntityTemplate } from '../../services/entity-templates.ts'
@@ -18,7 +19,7 @@ import { doorOfBuilding } from '../../services/ready-made.ts'
 import { READY_MADE_SHEET } from '../../services/starter-cells.ts'
 import { ownCopyOf } from '../../services/starter-names.ts'
 import { doorOn, leadsSomewhere, noteLeftBehind } from './doors.ts'
-import type { Paint, Tile } from './map-canvas.ts'
+import type { Doorway, Paint, Tile } from './map-canvas.ts'
 import { layerFor } from './places.ts'
 import type { Stroke } from './strokes.ts'
 import { wordsOf } from './talk.ts'
@@ -63,9 +64,9 @@ export function furnish(strokes: readonly Stroke[], onto: Onto): void {
   }
 }
 
-/** The doors in walls that are gone now go with them, unless a building of the same call has its doorway there. */
+/** The doors of houses that are gone now go with them, unless another one of the same call has its door there. */
 export function takeDoors(
-  doorways: readonly Tile[],
+  doorways: readonly Doorway[],
   strokes: readonly Stroke[],
   { map, work }: Omit<Onto, 'painted'>,
 ): void {
@@ -73,8 +74,8 @@ export function takeDoors(
   const locked = new Set(map.layers.flatMap(({ id, locked: isLocked }) => (isLocked ? [id] : [])))
   const ways = new Set(
     strokes.flatMap(({ paint, tiles }) => {
-      const doorway = paint.kind === 'building' ? paint.stamp.doorway : undefined
-      return doorway ? tiles.map(({ x, y }) => `${x + doorway.x},${y + doorway.y}`) : []
+      const own = doorsIn(paint, work)
+      return tiles.flatMap(({ x, y }) => own.map((at) => `${x + at.x},${y + at.y}`))
     }),
   )
   for (const tile of doorways) {
@@ -82,9 +83,18 @@ export function takeDoors(
     if (!door || locked.has(door.placement.layerId) || ways.has(`${tile.x},${tile.y}`)) continue
     const { placement, entity } = door
     map.objectPlacements = map.objectPlacements?.filter(({ id }) => id !== placement.id)
-    draft.notes.push(`"${entity.name}" at ${tile.x},${tile.y} went with its building.${lostWords(entity, work)}`)
+    draft.notes.push(
+      `"${entity.name}" at ${tile.x},${tile.y} went with ${tile.of ?? 'its building'}.${lostWords(entity, work)}`,
+    )
     noteLeftBehind({ mapId: map.id, placement }, draft)
   }
+}
+
+/** Where a house has its door, counted from its top left; one that is a picture has it painted at its foot. */
+function doorsIn(paint: Paint, { sheets }: Work): readonly Tile[] {
+  if (paint.kind === 'building') return paint.stamp.doorway ? [paint.stamp.doorway] : []
+  const sheet = paint.kind === 'piece' ? sheets.get(paint.spriteSetId)?.data : undefined
+  return paint.kind === 'piece' && sheet ? namesInPiece(sheet.sprites, paint.piece).parts : []
 }
 
 /** What somebody gave a door and has to give again to another one. */

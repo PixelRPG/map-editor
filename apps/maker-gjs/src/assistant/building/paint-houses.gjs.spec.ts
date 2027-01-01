@@ -3,7 +3,7 @@ import GLib from '@girs/glib-2.0'
 import type { MapData } from '@pixelrpg/engine'
 import { describe, expect, it, on } from '@gjsify/unit'
 
-import { benchAt, templateCopy } from '../bench.fixture.ts'
+import { benchAt, harvestCopy, templateCopy } from '../bench.fixture.ts'
 import { callTool } from '../tool-list.ts'
 
 const PATIENT = { timeout: 60_000 }
@@ -18,9 +18,12 @@ const placesOf = ({ objectPlacements = [] }: MapData): string[] =>
 
 /** `isBare`: its map does not say which ground lies under everything, as those of older games. */
 async function openField(isBare = false) {
-  const folder = templateCopy('blank-starter')
+  return openMap(templateCopy('blank-starter'), isBare)
+}
+
+async function openMap(folder: string, isBare = false, id = MAP) {
   if (isBare) {
-    const file = `${folder}/maps/${MAP}.json`
+    const file = `${folder}/maps/${id}.json`
     const { floor: _floor, ...map } = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(file)[1]))
     GLib.file_set_contents(file, JSON.stringify(map))
   }
@@ -30,8 +33,10 @@ async function openField(isBare = false) {
       const { text } = await callTool(bench, 'build', { why: 'a village', changes })
       return text.split('\n')
     },
+    tryOut: async (change: object) =>
+      (await callTool(bench, 'build', { why: 'a village', changes: [change], only_try: true })).text.split('\n'),
     undo: (undo: string) => callTool(bench, 'build', { undo }),
-    map: (): MapData => JSON.parse(new TextDecoder().decode(GLib.file_get_contents(`${folder}/maps/${MAP}.json`)[1])),
+    map: (): MapData => JSON.parse(new TextDecoder().decode(GLib.file_get_contents(`${folder}/maps/${id}.json`)[1])),
   }
 }
 
@@ -269,6 +274,58 @@ export default async () => {
           await t.build({ paint: MAP, shapes: { nothing: box } })
           const inOrder = (sprites = ground) => sprites?.map(({ x, y, spriteId }) => `${y},${x} ${spriteId}`).toSorted()
           expect(inOrder(t.map().layers[0].sprites)).toStrictEqual(inOrder())
+        },
+        PATIENT,
+      )
+
+      await it(
+        'says which house a new one covers a part of, also when it is only tried, and nothing of one it only hides',
+        async () => {
+          const t = await openField()
+          await t.build({ paint: MAP, shapes: { House: 'box row 2-7 column 2-8' } })
+          // Its ridge lies over the foot of the other, and its walls begin below.
+          const before = await t.build({ paint: MAP, shapes: { House: 'box row 7-11 column 3-5' } })
+          expect(before.find((line) => line.includes('covers'))).toBe(undefined)
+          await t.undo('b2')
+          const over = { paint: MAP, shapes: { 'House, grey wall': 'box row 5-9 column 6-11' } }
+          const words = 'House 6,5..11,9 covers a part of House 2,2..8,7, and the rest of it still stands.'
+          const tried = await t.tryOut(over)
+          expect(tried).toContain(words)
+          const told = await t.build(over)
+          expect(told).toContain(words)
+          expect(told.some((line) => line.includes('gone: House'))).toBe(false)
+          await t.undo(/Done as (b[0-9]+)/.exec(told[0])?.[1] ?? '')
+          // All of it makes room, and nothing is left.
+          const all = await t.build({ paint: MAP, shapes: { 'House, blue roof': 'box row 2-8 column 1-9' } })
+          expect(all.find((line) => line.includes('covers'))).toBe(undefined)
+          expect(all.some((line) => line.includes('gone: House 2,2..8,7'))).toBe(true)
+        },
+        PATIENT,
+      )
+
+      await it(
+        'takes the door of a house that is one picture along, whatever takes the house, and no door beside it',
+        async () => {
+          const t = await openMap(harvestCopy(), false, 'village')
+          const doors = () => t.map().objectPlacements?.flatMap(({ id }) => (/door|cellar-way/.test(id) ? [id] : []))
+          const all = doors()
+          const others = all?.filter((id) => id !== 'p-bakery-door')
+          const words = 'at 23,9 went with Bakery. It led to bakery 5,6.'
+          for (const shapes of [
+            { nothing: 'row 6 column 20' },
+            { nothing: 'box row 4-9 column 19-24' },
+            { Bush: 'dots row 9 column 20' },
+            { 'garden:Red house': 'box row 4-9 column 17-22' },
+          ]) {
+            const told = await t.build({ paint: 'village', shapes })
+            expect([shapes, doors()]).toStrictEqual([shapes, others])
+            expect(told.some((line) => line.includes(words))).toBe(true)
+            await t.undo(/Done as (b[0-9]+)/.exec(told[0])?.[1] ?? '')
+            expect(doors()).toStrictEqual(all)
+          }
+          // The one that comes in its place has its own door there.
+          await t.build({ paint: 'village', shapes: { nothing: 'row 6 column 20', Bakery: 'dots row 4 column 19' } })
+          expect(doors()).toStrictEqual(all)
         },
         PATIENT,
       )
