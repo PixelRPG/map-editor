@@ -216,6 +216,7 @@ export default async () => {
         expect(card.hasPage()).toBe(false)
         await card.tap('Step by step')
         expect(card.hasPage()).toBe(true)
+        expect(card.shown()).toContain('Walk 2 tiles up')
       })
     })
 

@@ -154,6 +154,8 @@ export async function openSteps(
       return (window.get_focus() as Adw.PreferencesRow | null)?.title ?? null
     },
     hasPage: () => window.get_visible_dialog() !== null,
+    /** The rows of the page, or of the list where none is open. */
+    shown: () => widgetsIn(shown(), isRow).map(({ title }) => title),
     pageClosed: () => until(() => window.get_visible_dialog() === null),
     close: () => window.destroy(),
   }
