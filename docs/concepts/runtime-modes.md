@@ -851,7 +851,7 @@ Stop changes nothing on the screen but that the tools are back: the same map, th
 - **The place is remembered** as if the person had gone there (`MapPlaces.keep`), so the map opens there again.
 - **The next Play** begins on the map that is open, where every Play on it does.
 
-Specs: `engine/stop-keeps-the-place.spec.ts`, `systems/camera-control.system.spec.ts`, and in the maker `services/run-ending.spec.ts` and, in the real window, `widgets/stop-keeps-the-place.probe.spec.ts`.
+Specs: `engine/stop-keeps-the-place.spec.ts`, `systems/camera-control.system.spec.ts`, and in the maker `services/run-ending.spec.ts` and, in the real window, `widgets/stop-keeps-the-place.probe.spec.ts`. Who hears that a run begins or ends, and in which order, is in `services/own-run.ts`, held by `widgets/order-of-a-run.probe.spec.ts`.
 
 **Where a map has no tile it is a calm dark blue.** The clamp keeps the view inside the map's columns and rows, but cells without a tile and the margin around a small map still show. In a run they are `#15192b`, one colour around the map and inside it, or a room with empty corners would stand in a box; the editor shows the host's backdrop there, which follows the app theme and may be light. A `backgroundColor` on the map wins in both (`services/clear-colour.ts`).
 
@@ -960,7 +960,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - The three questions over the two markers in `packages/engine/src/services/runtime-mode.ts`, kept apart by `scripts/check-run-questions.mjs`: `PlayerSystem.update()` asks `isWorldAlive`, `TileEditorSystem.isEditingLive()` asks `areToolsHere` to gate its pointer handlers, `InputSystem` asks `isPlayedHere`; `Engine.setRuntimeMode()` is the host-facing switch and `Engine.isWorldAlive()` / `isPlayedHere()` / `areToolsHere()` the host-facing questions
 
 **Phase 2 — Maker controls (landed)**:
-- Play / Stop wired through `win.play` in `apps/maker-gjs/src/widgets/application-window.ts` → toggles the session markers in the active `MapScene`
+- Play / Stop wired through `win.play` in `apps/maker-gjs/src/services/own-run.ts` → toggles the session markers in the active `MapScene`
 - Reset wired through `win.restart` and `win.play-from-start` (`apps/maker-gjs/src/actions/playtest-actions.ts`) → `Engine.restart()` ([a new game](save-record.md#a-new-game))
 - Editor chrome reacts to `EditorMode` presence in **both** layouts — see [`responsive-chrome.md`](responsive-chrome.md) § Wide ↔ phone for the per-flag table
 - A run on touch gets a second input producer: `TouchControlSystem` writes what the thumbs do into `TouchInputComponent`, and `InputSystem` merges it with what else the player at this device has, the keyboard and the [gamepads](#gamepad) (`mergeInputIntents` in `packages/engine/src/utils/player-input.ts`) before writing the hero's `InputSourceComponent` and, for text boxes and menus, `MenuIntentComponent`. Touch wins the movement vector whenever it is non-neutral, then a gamepad, and the keyboard holds it otherwise, and the action/attack holds are OR-ed — so neither producer can mute the other, and `PlayerSystem` still reads exactly one component. See [On-screen controls](#on-screen-controls).

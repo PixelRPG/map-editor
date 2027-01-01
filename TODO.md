@@ -279,7 +279,7 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
   resolve. A double name is caught everywhere (`DuplicateActionError`), an action missing from
   `WINDOW_ACTION_NAMES_BY_MODULE` is not. Needs a `gettext` stub for node or entry points per
   target; `SceneNavigatorContext` could then call `showToast(_('…'))` itself. *owner: maker + gjsify*
-- **`application-window.ts` has some 4,400 lines**, the largest file of the maker. `_installActions`
+- **`application-window.ts` has some 3,600 lines**, the largest file of the maker. `_installActions`
   belongs in `src/actions/`, which owns the registry; the move hands a wide context across a new
   seam. *owner: maker*
 - **`Engine.captureCanvasPng` holds a render handler + timer through teardown** — its release path

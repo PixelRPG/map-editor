@@ -1,0 +1,198 @@
+import type Gio from '@girs/gio-2.0'
+import GLib from '@girs/glib-2.0'
+import type Gtk from '@girs/gtk-4.0'
+import { type Engine, finishTyping } from '@pixelrpg/gjs'
+
+import { installPlaytestActions, type Playtest, type PlaytestActionsContext } from '../actions/playtest-actions.ts'
+import type { WindowToasts } from '../widgets/window-toasts.ts'
+import type { BridgeNotice } from './bridge-notice.ts'
+import { BuildingInRun } from './building-in-run.ts'
+import type { CollabPresenceController } from './collab-presence-controller.ts'
+import type { FirstSteps } from './first-steps.ts'
+import type { FriendsInRun } from './friends-in-run.ts'
+import type { GameNameQuestion } from './game-name-question.ts'
+import type { LiveRefresh } from './live-refresh.ts'
+import type { LiveStateService } from './live-state.service.ts'
+import type { MapPlaces } from './map-places.ts'
+import type { PlayFromStart } from './play-from-start.ts'
+import type { ProjectStore } from './project-store.ts'
+import { RunEnding, type RunEndingContext } from './run-ending.ts'
+import type { SoundMaker } from './sound-maker.ts'
+import { TestRun, type TestRunEngine } from './test-run.ts'
+
+/** The engine widget as a run needs it. */
+type RunEngine = TestRunEngine &
+  Pick<Engine, 'currentMapId' | 'getSelectedPlacements' | 'grab_focus' | 'setSelectedPlacements'> & {
+    readonly excalibur: { pauseRun(): boolean; resumeRun(): boolean } | null
+  }
+
+export interface OwnRunHost {
+  readonly window: Gtk.Window
+  readonly store: Pick<ProjectStore, 'on'>
+  readonly toasts: Pick<WindowToasts, 'about' | 'dismissToasts' | 'runEnded' | 'settle' | 'showToast'>
+  readonly places: Pick<MapPlaces, 'keep' | 'save'>
+  readonly playFromStart: Pick<PlayFromStart, 'place' | 'reachMap'>
+  readonly friends: Pick<FriendsInRun, 'saved' | 'sayWhoWaits'> & {
+    readonly door: Pick<FriendsInRun['door'], 'hasFriendsIn' | 'runBegan' | 'runEnded'>
+  }
+  readonly presence: Pick<CollabPresenceController, 'catchUp'>
+  readonly firstSteps: Pick<FirstSteps, 'runStarted'>
+  readonly bridges: Pick<BridgeNotice, 'runBegan'>
+  readonly gameName: Pick<GameNameQuestion, 'runEnded'>
+  readonly liveState: Pick<LiveStateService, 'start' | 'stop'>
+  readonly liveRefresh: Pick<LiveRefresh, 'afterTick'>
+  readonly sounds: Pick<SoundMaker<Gtk.Widget>, 'stopListening'>
+  /** A new one for each map. */
+  engine(): RunEngine | null
+  mapView(): { setPlaying(isPlaying: boolean): void; setBuilding(isBuilding: boolean, isRunOn: boolean): void }
+  view: RunEndingContext['view']
+  takeUp: RunEndingContext['takeUp']
+  saveEdits(): void
+  /** The question about a door that was just put down goes. */
+  dropNewDoor(): void
+  /** Friends who build along are told what this person does now. */
+  placeChanged(): void
+}
+
+/**
+ * The run at this device: its actions, its saves, building while it goes on,
+ * and who hears in which order that it begins and ends. The order is held by
+ * `order-of-a-run.probe.spec.ts`, in the real window.
+ */
+export class OwnRun {
+  /** The run as the engine has it, with its saves and who plays it here. */
+  readonly inEngine: TestRun
+  readonly building: BuildingInRun
+  private readonly _ending: RunEnding
+  private _actions: Playtest | null = null
+
+  constructor(private readonly _host: OwnRunHost) {
+    const { engine, friends, places, toasts } = _host
+    this.inEngine = new TestRun(engine, (text) => friends.saved(text))
+    this.building = new BuildingInRun({
+      run: this.inEngine,
+      toasts,
+      show: (isBuilding) => _host.mapView().setBuilding(isBuilding, this.isOn),
+      placeChanged: () => _host.placeChanged(),
+    })
+    this._ending = new RunEnding({
+      view: () => _host.view(),
+      playing: () => this.isOn,
+      shownMapId: () => engine()?.currentMapId ?? null,
+      selection: () => engine()?.getSelectedPlacements() ?? [],
+      select: (ids) => engine()?.setSelectedPlacements(ids),
+      keepView: (mapId) => places.keep(mapId),
+      takeUp: (mapId) => _host.takeUp(mapId),
+    })
+  }
+
+  /** The actions of a run, and what they know of it; `null` until the window has its actions. */
+  get actions(): Playtest | null {
+    return this._actions
+  }
+
+  /**
+   * Whether a run is on, also one somebody builds in. Asked of the action:
+   * Restart is on the way back to its map before the engine runs.
+   */
+  get isOn(): boolean {
+    return this._actions?.play.get_state()?.get_boolean() ?? false
+  }
+
+  /** Put the actions of a run into the window's group. */
+  install(group: Gio.SimpleActionGroup): Playtest {
+    this._actions = installPlaytestActions(group, this._context())
+    return this._actions
+  }
+
+  /** Another game: nobody knows who plays that one. Called in its place among those who listen for it. */
+  followGame(): void {
+    this._host.store.on('project-changed', () => this.inEngine.forgetCompany())
+  }
+
+  /** End the run, whoever is in it: the map it is on goes. */
+  stop(): void {
+    this._actions?.play.change_state(GLib.Variant.new_boolean(false))
+  }
+
+  /** Stop as a person means it: a back out of the run, or "Quit" in its pause menu. */
+  leave(): void {
+    this._actions?.leaveRun()
+  }
+
+  /** Whoever pauses wants the game's menu next, so the keyboard goes there too. */
+  togglePause(): boolean {
+    const engine = this._host.engine()
+    const toggled = !!engine && (engine.excalibur?.pauseRun() || engine.excalibur?.resumeRun() || false)
+    if (toggled) engine.grab_focus()
+    return toggled
+  }
+
+  /** The engine opened a map. `false` outside a run, where that is only the echo of what the window opened. */
+  mapOpened(): boolean {
+    if (!this.isOn) return false
+    this._ending.opened()
+    return true
+  }
+
+  private _context(): PlaytestActionsContext {
+    const { _host: host } = this
+    return {
+      saveEdits: () => {
+        host.saveEdits()
+        // The run may end on another map, and this one opens again where it is now.
+        host.places.save()
+        this._ending.begins()
+      },
+      setRuntimeMode: (isPlaying, asSeveral) => {
+        if (isPlaying) host.dropNewDoor()
+        // The run shows what is being typed, too.
+        if (isPlaying) finishTyping(host.window)
+        this.inEngine.setPlaying(isPlaying, asSeveral)
+      },
+      togglePause: () => void this.togglePause(),
+      setViewPlaying: (isPlaying) => {
+        host.mapView().setPlaying(isPlaying)
+        if (isPlaying) this._hasBegun()
+        else this._hasEnded()
+        host.placeChanged()
+      },
+      friendsAreIn: () => host.friends.door.hasFriendsIn,
+      isBuilding: () => this.building.isOn,
+      setBuilding: (isBuilding) => this.building.set(isBuilding),
+      playPlace: () => host.playFromStart.place(),
+      reachStartMap: () => host.playFromStart.reachMap(),
+      newGame: (asSeveral) => {
+        // Restart does not pass through "stopped": the old run's held toasts go here.
+        host.toasts.runEnded()
+        host.bridges.runBegan()
+        finishTyping(host.window)
+        return this.inEngine.beginAnew(asSeveral)
+      },
+    }
+  }
+
+  private _hasBegun(): void {
+    const { _host: host } = this
+    host.sounds.stopListening()
+    // What was said about the editor would lie over the game.
+    host.toasts.dismissToasts()
+    host.firstSteps.runStarted()
+    host.bridges.runBegan()
+    host.liveState.start()
+    host.friends.door.runBegan()
+    host.liveRefresh.afterTick()
+  }
+
+  private _hasEnded(): void {
+    const { _host: host } = this
+    host.liveState.stop()
+    host.friends.door.runEnded()
+    host.toasts.runEnded()
+    host.friends.sayWhoWaits()
+    this._ending.ended()
+    host.gameName.runEnded()
+    // After the map is the person's again.
+    queueMicrotask(() => host.presence.catchUp())
+  }
+}
