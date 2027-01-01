@@ -258,6 +258,14 @@ export default async () => {
       expect([given(later), later.items]).toStrictEqual(['', undefined])
     })
 
+    await it('holds the new item where both are named, and the chosen one stays as it is', async () => {
+      const bell = { id: 'bell', name: 'Bell', kind: 'thing' as const }
+      const data = { ...newGame(), items: [bell] }
+      createThing(makeStore(data).store, packs, 'chest', plain, { itemId: 'bell', newItem: 'Crown' })
+      expect(data.items.map(({ name }) => name)).toStrictEqual(['Bell', 'Crown'])
+      expect(given(data)).toBe((data.items[1] as { id: string }).id)
+    })
+
     await it('takes the new item back with the chest, and leaves one that was there', async () => {
       const data = newGame()
       const { store } = makeStore(data)
