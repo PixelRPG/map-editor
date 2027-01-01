@@ -10,7 +10,8 @@
  * by themselves, wait while the leader changes the game, stop, and stay on the
  * page until there is a game again. The tap on "Knock" takes them to the whole screen or, where the browser
  * does not let it, the page asks; a page that comes by itself asks, too, and the run goes on behind that. It tells how long the page and the game took, and the longest time the
- * leader saw one picture meanwhile. Build first; needs a screen.
+ * leader saw one picture meanwhile. Build first; it gets
+ * a screen of its own (`screen.mjs`).
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -26,6 +27,7 @@ import { fullScreenOf, keyboard, look, mapOf, sees, until } from './browser/play
 import { bundle } from './browser/relay.mjs'
 import { openWebKit } from './browser/webkit.mjs'
 import { wait } from './browser/wire.mjs'
+import { ON_DESKTOP, moveToScreen } from './screen.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const BROWSERS = { chrome: openChrome, firefox: openFirefox, webkit: openWebKit }
@@ -72,11 +74,13 @@ const { values, positionals } = parseArgs({
     ratio: { type: 'string', default: '1' },
     pictures: { type: 'string' },
     window: { type: 'string' },
+    [ON_DESKTOP]: { type: 'boolean', default: false },
     address: { type: 'string', default: '127.0.0.1' },
   },
 })
 const unknown = positionals.filter((kind) => !BROWSERS[kind])
 if (unknown.length > 0 || positionals.length === 0) throw new Error(`Not a browser this knows: ${unknown}`)
+await moveToScreen(values[ON_DESKTOP])
 const words = WORDS[values.language]
 const [width, height] = values.size.split('x').map(Number)
 const folder = values.pictures ? resolve(values.pictures) : join(ROOT, 'apps/game-browser/dist/played-from-browser')

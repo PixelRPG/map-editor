@@ -34,6 +34,8 @@ labwc_pid=$!
 
 export WAYLAND_DISPLAY=wayland-0
 unset DISPLAY
+# A script that opens windows itself stays here (`screen.mjs`).
+export PIXELRPG_HAS_SCREEN=1
 # Its own size is 1280x720, too low for the tallest window of the specs.
 for _ in $(seq 50); do
   wlr-randr --output HEADLESS-1 --custom-mode 1920x1200 >/dev/null 2>&1 && ready=1 && break

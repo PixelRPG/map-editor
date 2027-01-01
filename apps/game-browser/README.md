@@ -32,10 +32,10 @@ CI runs all three, WebKit in a job of its own. `gh workflow run at-night.yml -f 
 ### WebKit
 
 ```
-scripts/with-display.sh node scripts/play-in-browser.mjs webkit
+node scripts/play-in-browser.mjs webkit
 ```
 
-It has no mode without a screen, so it needs one that nobody sees (`labwc` and `wlr-randr`), and `gjs` and `webkitgtk6.0`, which brings `WebKitWebDriver`. The page is in a window of our own (`scripts/browser/webkit-window.js`). Sound is decoded by GStreamer, so what plays depends on its packages: OGG with those CI installs; MP3, WAV and AAC too on a full desktop.
+It has no mode without a screen, so it gets one that nobody sees (`labwc` and `wlr-randr`, or the command in `PIXELRPG_DISPLAY`; `--on-my-desktop` for yours), and needs `gjs` and `webkitgtk6.0`, which brings `WebKitWebDriver`. The page is in a window of our own (`scripts/browser/webkit-window.js`). Sound is decoded by GStreamer, so what plays depends on its packages: OGG with those CI installs; MP3, WAV and AAC too on a full desktop.
 
 This is the engine of Safari, and of other browsers on an iPhone or iPad too, but not Safari. A green run says nothing about:
 

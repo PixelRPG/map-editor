@@ -1,6 +1,6 @@
 /**
- * WebKitGTK through WebDriver, in `webkit-window.js`. It needs a screen, so it
- * runs under `scripts/with-display.sh`, and `gjs`; `WEBKIT_DRIVER` names the
+ * WebKitGTK through WebDriver, in `webkit-window.js`. It needs a screen, which
+ * the script that opens it has to get (`moveToScreen`), and `gjs`; `WEBKIT_DRIVER` names the
  * driver when it is not `WebKitWebDriver`.
  *
  * This is the engine of Safari, not Safari (`apps/game-browser/README.md`).

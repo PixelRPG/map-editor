@@ -26,7 +26,7 @@
  * what each of them showed and the last pictures. Whether the machine was too
  * slow for it is measured along and said first.
  *
- * Needs a screen, GStreamer's WebRTC, libnice, and Linux (`home-network.mjs`); for
+ * Gets a screen of its own (`screen.mjs`); needs GStreamer's WebRTC, libnice, and Linux (`home-network.mjs`); for
  * `--browser` Firefox and a build of game-browser.
  */
 import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -44,8 +44,7 @@ import { keyboard, look, mapOf, sees, until } from './browser/player.mjs'
 import { bundle } from './browser/relay.mjs'
 import { openRunPage } from './browser/run-page.mjs'
 import { wait } from './browser/wire.mjs'
-
-moveOut()
+import { ON_DESKTOP, moveToScreen } from './screen.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const { values } = parseArgs({
@@ -55,8 +54,11 @@ const { values } = parseArgs({
     browser: { type: 'boolean', default: false },
     pictures: { type: 'string' },
     window: { type: 'string' },
+    [ON_DESKTOP]: { type: 'boolean', default: false },
   },
 })
+await moveToScreen(values[ON_DESKTOP])
+moveOut()
 const steps = values.steps === undefined ? Number.POSITIVE_INFINITY : Number(values.steps)
 const isWhole = steps === Number.POSITIVE_INFINITY
 const folder = values.pictures ? resolve(values.pictures) : join(ROOT, 'apps/maker-gjs/dist/harvest-over-line')
