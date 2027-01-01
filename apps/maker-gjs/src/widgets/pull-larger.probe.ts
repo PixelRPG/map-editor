@@ -5,8 +5,9 @@ import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { tilesOfPicture } from '@pixelrpg/drawing'
 import { type Hut, hut } from '@pixelrpg/drawing/huts'
+import type { Engine } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
-import { DoorPicture, PulledView, PullPage } from '@pixelrpg/gjs'
+import { DoorPicture, PicturePage, PulledView, PullPage } from '@pixelrpg/gjs'
 
 import { pictureAt } from '../services/keep-pull.ts'
 import { keepPiece } from '../services/own-pieces.ts'
@@ -34,6 +35,7 @@ function press(widget: Gtk.Widget, key: number): void {
 }
 
 interface Hands {
+  readonly _engineCtl: { readonly engine: { readonly excalibur: Engine | null } | null }
   _mapPictures: { _hold(place: PiecePlace): Promise<void> }
   _scene_editor_view: { _engine: object | null; pictureToPull: PiecePlace | null }
 }
@@ -45,9 +47,16 @@ async function openWithHut(drawn: Hut, size?: { width: number; height: number })
   act('open-scene-by-id', MAP)
   await mapIsOpen(parts)
   const store = parts._projectStore
-  const tiles = tilesOfPicture(hut(drawn), { width: 16, height: 16 }).map((picture) => ({ picture }))
-  const place = await keepPiece(store, { tiles, columns: drawn.columns, above: 1 })
-  if (!place) throw new Error('The hut was not kept')
+  const keep = async (one: Hut): Promise<PiecePlace> => {
+    const tiles = tilesOfPicture(hut(one), { width: 16, height: 16 }).map((picture) => ({
+      picture,
+      like: { solid: true },
+    }))
+    const place = await keepPiece(store, { tiles, columns: one.columns, above: 1 })
+    if (!place) throw new Error('The hut was not kept')
+    return place
+  }
+  const place = await keep(drawn)
   const hands = parts as unknown as Hands
   // The brush is the engine's.
   await until(() => !!hands._scene_editor_view._engine)
@@ -66,6 +75,19 @@ async function openWithHut(drawn: Hut, size?: { width: number; height: number })
     dialog,
     inHand: () => hands._scene_editor_view.pictureToPull,
     building: () => pictureAt(store, place)?.building ?? null,
+    keep,
+    hold: (one: PiecePlace) => hands._mapPictures._hold(one),
+    get engine() {
+      return hands._engineCtl.engine?.excalibur as Engine
+    },
+    /** The button of the message. */
+    offer: () => {
+      const toasts = all(
+        window,
+        (one): one is Gtk.Widget => (one.constructor as typeof Gtk.Widget).$gtype.name === 'AdwToastWidget',
+      )
+      return toasts.map((toast) => labelled(toast, 'Pull it larger…')).find((one) => one !== undefined)
+    },
     button: () => labelled(window, 'Pull it larger…'),
     async open() {
       act('pull-larger')
@@ -158,6 +180,62 @@ export async function pullWithLargeLetters() {
   } finally {
     app.leave()
     settings.gtk_xft_dpi = before
+  }
+}
+
+/** Another hut comes onto a sheet the map has already, and the map takes its time to read that sheet again. */
+export async function holdWhileTheMapReads() {
+  const app = await openWithHut({ columns: 5, rows: 4, door: 2 })
+  try {
+    const { engine } = app
+    const sheet = engine.gameProjectResource?.spriteSets.get(app.place.spriteSetId)
+    if (!sheet) throw new Error('The map does not have the sheet')
+    const read = sheet.takePictures.bind(sheet)
+    sheet.takePictures = async (...latest) => {
+      await pause(700)
+      return read(...latest)
+    }
+    const before = engine.getBrushStops()
+    await app.hold(await app.keep({ columns: 3, rows: 3, door: 1 }))
+    return { before, after: engine.getBrushStops(), isInHand: app.inHand() !== null }
+  } finally {
+    await app.leave()
+  }
+}
+
+/** Somebody draws on a hut, is asked, says no, draws again; then on a bush of two by two tiles. */
+export async function offerAfterDrawing() {
+  const app = await openWithHut({ columns: 5, rows: 4, door: 2 })
+  let x = 20
+  const drawOn = async (place: PiecePlace, isDrawn: boolean) => {
+    app.window.drawOn(place)
+    await until(() => app.dialog() !== null)
+    await pause(300)
+    if (isDrawn) app.store.pictures.change(place, { cells: [[x++, 24, '#3584e4']] })
+    const page = all(app.dialog(), (one) => one instanceof PicturePage)[0]
+    page.activate_action('picture.done', null)
+    await until(() => app.dialog() === null)
+    await pause(300)
+    settle()
+    return app.offer()
+  }
+  try {
+    const looked = !!(await drawOn(app.place, false))
+    await drawOn(app.place, true)
+    // It may stand behind another message first.
+    await until(() => app.offer() !== undefined)
+    const offer = app.offer()
+    offer?.emit('clicked')
+    await until(() => app.view() !== undefined)
+    const isOpened = app.view() !== undefined
+    app.dialog()?.force_close()
+    await until(() => app.dialog() === null)
+    await pause(300)
+    const again = !!(await drawOn(app.place, true))
+    const bush = !!(await drawOn(await app.keep({ columns: 2, rows: 2 }), true))
+    return { looked, drawn: !!offer, isOpened, again, bush }
+  } finally {
+    await app.leave()
   }
 }
 

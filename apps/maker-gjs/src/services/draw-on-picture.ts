@@ -1,5 +1,5 @@
 import type Gtk from '@girs/gtk-4.0'
-import type { PictureInGame } from '@pixelrpg/drawing'
+import { isSamePicture, type PictureInGame } from '@pixelrpg/drawing'
 import type { SpriteSetData } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import {
@@ -75,7 +75,7 @@ export function drawOnPicture(
       return sheet && { place: copy, take: () => one.onCopied(copy, sheet) }
     },
   }
-  return drawOn(store, parent, picture, place, onClosed)
+  return drawOn(store, parent, picture, place, () => onClosed())
 }
 
 /**
@@ -83,14 +83,14 @@ export function drawOnPicture(
  * stroke is in the game at once and everywhere the picture is seen; the page says
  * where that is. Whoever comes from one of several that show it is asked first,
  * and can have a picture for that one alone. There is nothing to store at the end,
- * `onClosed` only says that they are done looking.
+ * `onClosed` only says that they are done looking, and on which picture they drew, `null` for none.
  */
 export async function drawOn(
   store: ProjectStore,
   parent: Gtk.Widget,
   picture: PicturePlace | PiecePlace,
   one?: PlaceOfPicture,
-  onClosed: () => void = () => {},
+  onClosed: (drawn: PicturePlace | PiecePlace | null) => void = () => {},
 ): Promise<void> {
   const { resource, data } = store
   const sheet = resource?.spriteSets.get(picture.spriteSetId)?.data
@@ -146,7 +146,8 @@ export async function drawOn(
       }),
     async onDone() {
       beside?.keepUp()
-      onClosed()
+      const now = store.pictures.read(place)
+      onClosed(now && !isSamePicture(now, start) ? place : null)
       return true
     },
   })

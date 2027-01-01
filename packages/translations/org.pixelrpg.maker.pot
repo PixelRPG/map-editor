@@ -4218,6 +4218,9 @@ msgstr ""
 msgid "Is in it, on %s"
 msgstr ""
 
+msgid "Is it a house?"
+msgstr ""
+
 msgid "Is there a door? Tap it in the picture, and it comes only once."
 msgstr ""
 
