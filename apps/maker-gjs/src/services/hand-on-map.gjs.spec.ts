@@ -18,7 +18,7 @@ function setUp({ maps = ['village'], terrains = [] as string[] } = {}) {
   }
   const hand: HandOnMap = new HandOnMap({
     window: null,
-    store: { startMapId: () => maps[0] ?? null, data: { entityLibrary: [] }, resource: null },
+    store: { maps: { startMapId: () => maps[0] ?? null }, data: { entityLibrary: [] }, resource: null },
     scenes,
     places: { ordered: (all: object[]) => all, remembered: () => null },
     toasts: {

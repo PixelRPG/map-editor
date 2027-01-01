@@ -23,7 +23,7 @@ interface Parts {
   readonly _ownRun: { readonly building: { readonly isOn: boolean }; stop(): void }
   readonly _friendsInRun: { readonly door: object }
   readonly _projectStore: {
-    renameMap(mapId: string, name: string): unknown
+    readonly maps: { renameMap(mapId: string, name: string): unknown }
     readonly _events: { emit(event: string, change: Record<string, string>): void }
   }
 }
@@ -259,7 +259,7 @@ export async function zoomGame(
       for (let turn = 0; turn < 5; turn += 1) hand._zoomByWheel(1, middle())
       await until(() => parts._engineCtl.ahead?.currentMapId === mapId)
       const before = parts._engineCtl.ahead !== null
-      if (what === 'name') parts._projectStore.renameMap(mapId, 'Another name')
+      if (what === 'name') parts._projectStore.maps.renameMap(mapId, 'Another name')
       else
         parts._projectStore._events.emit(what === 'picture' ? 'picture-changed' : 'closed-map-edited', {
           spriteSetId: 'any',

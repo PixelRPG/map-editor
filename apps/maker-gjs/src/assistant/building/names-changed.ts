@@ -40,7 +40,7 @@ export function namesBetween(before: GameFacts, after: GameFacts): NameChange[] 
 
 export function rename(store: ProjectStore, { mapId, after }: NameChange): void {
   if (mapId === null) store.setGameName(after)
-  else store.setMapName(mapId, after)
+  else store.maps.setMapName(mapId, after)
 }
 
 /** The same on the copy of the game. */

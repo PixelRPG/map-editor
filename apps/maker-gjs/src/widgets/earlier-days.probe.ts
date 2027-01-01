@@ -72,7 +72,7 @@ export async function backToYesterday(): Promise<{
     const game = gameOfYesterday('Berta')
     await parts._projects.load(game)
     const before = mapCount(game)
-    parts._projectStore.createMap('Tower', { columns: 8, rows: 8 })
+    parts._projectStore.maps.createMap('Tower', { columns: 8, rows: 8 })
     const broken = mapCount(game)
     if (broken !== before + 1) throw new Error('the map was not saved')
     GLib.file_set_contents(game, '{ "name": "Berta", ')
@@ -142,10 +142,10 @@ export async function freshAfter(): Promise<Record<string, number>> {
     if (!template) throw new Error('no example')
     const example = gameOfYesterday(template.name, GLib.path_get_basename(GLib.path_get_dirname(template.projectPath)))
     await parts._projects.load(example)
-    parts._projectStore.createMap('Tower', { columns: 8, rows: 8 })
+    parts._projectStore.maps.createMap('Tower', { columns: 8, rows: 8 })
     const own = gameOfYesterday('Berta')
     await parts._projects.load(own)
-    parts._projectStore.createMap('Tower', { columns: 8, rows: 8 })
+    parts._projectStore.maps.createMap('Tower', { columns: 8, rows: 8 })
     for (const game of [example, own]) GLib.file_set_contents(game, '{ "name": ')
     const tryOut = async (name: string, open: () => Promise<unknown>, leave: () => Promise<void>) => {
       offers = 0

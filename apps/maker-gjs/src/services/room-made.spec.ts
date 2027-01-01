@@ -13,19 +13,21 @@ function project() {
   const doors: Record<string, string[]> = {}
   const store: RoomStore = {
     mapDatas: () => maps,
-    mapsLeadingTo: (id) => doors[id] ?? [],
-    startMapId: () => 'village',
-    removeMap: (id) => {
-      const gone = maps.filter((one) => one.id === id)
-      maps = maps.filter((one) => one.id !== id)
-      log.push(`remove ${id}`)
-      return {
-        left: () => !maps.some((one) => one.id === id),
-        undo: () => {
-          log.push(`bring back ${id}`)
-          maps = [...maps, ...gone]
-        },
-      }
+    maps: {
+      mapsLeadingTo: (id) => doors[id] ?? [],
+      startMapId: () => 'village',
+      removeMap: (id) => {
+        const gone = maps.filter((one) => one.id === id)
+        maps = maps.filter((one) => one.id !== id)
+        log.push(`remove ${id}`)
+        return {
+          left: () => !maps.some((one) => one.id === id),
+          undo: () => {
+            log.push(`bring back ${id}`)
+            maps = [...maps, ...gone]
+          },
+        }
+      },
     },
   }
   const rooms = new MadeWithSteps()

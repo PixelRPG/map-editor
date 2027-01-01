@@ -82,7 +82,7 @@ export class MapVerbs {
     renameMap.set_enabled(selected !== null)
     duplicateMap.set_enabled(selected !== null)
     deleteMap.set_enabled(selected !== null && scenes.scenes.length > 1)
-    startMap.set_enabled(selected !== null && store.startMapId() !== selected.id)
+    startMap.set_enabled(selected !== null && store.maps.startMapId() !== selected.id)
   }
 
   /** Whether the map that is up now was just made here. It is new only once. */
@@ -100,12 +100,12 @@ export class MapVerbs {
     const found = await Promise.all(refs.map((ref) => this._tilesetChoice(ref.id)))
     const tilesets = found.filter((choice) => choice !== null)
     // Preselect what the open map (else the start map) already paints with.
-    const reference = store.mapDatas().find(({ id }) => id === (scenes.currentSceneId ?? store.startMapId()))
+    const reference = store.mapDatas().find(({ id }) => id === (scenes.currentSceneId ?? store.maps.startMapId()))
     const selectedTilesetId = reference?.spriteSets?.find((r) => tilesets.some((t) => t.id === r.id))?.id ?? null
     presentNewMapDialog(
       window,
       {
-        suggestedName: store.suggestMapName(_('Map %d')),
+        suggestedName: store.maps.suggestMapName(_('Map %d')),
         // Three named sizes are the whole choice a child has to make.
         fullView: this._host.isFullView(),
         tilesets: [...tilesets, ...choicesOfPacks(new Set(refs.map(({ id }) => id)))],
@@ -135,7 +135,7 @@ export class MapVerbs {
     // `isShown`: the map shows that it worked, but a failure is said.
     const isThere = !pack || (await store.comingSheets.addPack(pack.pack, pack.descriptorPath, null, { isShown: true }))
     if (!isThere || store.project !== project) return
-    const id = store.createMap(name, size, _('Ground'), ground)
+    const id = store.maps.createMap(name, size, _('Ground'), ground)
     if (id) void lists.ready.then(() => goOn(id))
   }
 
@@ -166,7 +166,7 @@ export class MapVerbs {
     const { selected } = this
     if (!selected) return
     void promptRename(this._host.window, { heading: _('Rename map'), current: selected.name }).then((name) => {
-      if (name) this._host.store.renameMap(selected.id, name)
+      if (name) this._host.store.maps.renameMap(selected.id, name)
     })
   }
 
@@ -175,9 +175,9 @@ export class MapVerbs {
     const { selected } = this
     if (!selected || !this._host.mayChangeMaps()) return
     const { store, lists, window } = this._host
-    const current = store.suggestDuplicateName(selected.id, _('Copy of %s'))
+    const current = store.maps.suggestDuplicateName(selected.id, _('Copy of %s'))
     void promptRename(window, { heading: _('Copy map'), current, confirmLabel: _('Copy') }).then((name) => {
-      const id = name && store.duplicateMap(selected.id, name)
+      const id = name && store.maps.duplicateMap(selected.id, name)
       if (!id) return
       void lists.ready.then(() => {
         this.select(id)
@@ -192,15 +192,15 @@ export class MapVerbs {
     if (!selected || !this._host.mayChangeMaps()) return
     const { store, window, visitors, reportDeleted } = this._host
     const { id, name } = selected
-    confirmMapDelete(window, { name, doorsOn: store.mapsLeadingTo(id), visitors: visitors(id) }, () => {
-      const offer = store.removeMap(id)
+    confirmMapDelete(window, { name, doorsOn: store.maps.mapsLeadingTo(id), visitors: visitors(id) }, () => {
+      const offer = store.maps.removeMap(id)
       if (offer) reportDeleted(name, offer)
     })
   }
 
   private _startHere(): void {
     const { selected } = this
-    if (!selected || !this._host.store.setStartMap(selected.id)) return
+    if (!selected || !this._host.store.maps.setStartMap(selected.id)) return
     this._host.toasts.showToast(_('The game now starts on “%s”').replace('%s', () => selected.name))
   }
 }

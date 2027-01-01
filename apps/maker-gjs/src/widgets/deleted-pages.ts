@@ -78,7 +78,7 @@ export class DeletedPages {
 
   private _bringMapBack(map: DeletedMap): void {
     const { id } = map.reference
-    const missing = this.store.bringMapBack(id)
+    const missing = this.store.maps.bringMapBack(id)
     if (!missing) return
     this.host.showMap(id)
     this._tell(deletedPartName(map, this.store), isWhole(missing) ? [] : notMendedWords(missing))

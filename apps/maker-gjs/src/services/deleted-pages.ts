@@ -28,7 +28,7 @@ export function deletedOn(store: ProjectStore, page: DeletedPage): DeletedPart[]
   const isCharacter = ({ entity }: DeletedEntity) => isCharacterEntity(entity)
   switch (page) {
     case 'maps':
-      return store.mapsToBringBack()
+      return store.maps.mapsToBringBack()
     case 'characters':
       return partsToBringBack(store, 'entity').filter(isCharacter)
     case 'things':

@@ -177,7 +177,7 @@ export default async () => {
 
     await it('takes them off a map that was made right before, too, and puts them back there', async () => {
       const { rig, stores, asked, offers, remove } = await roseOnMaps()
-      const copy = stores.host.duplicateMap('room', 'Copy') ?? ''
+      const copy = stores.host.maps.duplicateMap('room', 'Copy') ?? ''
       const there = (side: Side) => side.map(copy).objectPlacements?.filter(({ defId }) => defId === 'npc').length
       remove(stores.host)
       expect(asked[0]).toContain('Copy')

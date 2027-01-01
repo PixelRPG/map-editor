@@ -49,7 +49,7 @@ export const lookAtGameTool: Tool = {
     const facts = { data: store.data, maps: store.mapDatas() }
     if (!part) {
       if (of !== undefined) asked.refuse('of', `needs a "part": one of ${PART_NAMES.join(', ')}`)
-      return { text: gameWords(facts, store.startMapId()) }
+      return { text: gameWords(facts, store.maps.startMapId()) }
     }
     return { text: PARTS[part](facts, of) }
   },
