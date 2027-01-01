@@ -15,9 +15,10 @@ export default async () => {
       await it.skip('needs GJS + a display: the page to draw a picture on')
       return
     }
-    const { figureOf, heroOf, inGame, lieIn, openPage, plain, SIDES, SIZE, SIZES, usual } = await import(
+    const { figureOf, heroOf, inGame, lieIn, openPage, plain, SIDES, SIZE, SIZES, usual, wearStyles } = await import(
       './picture-page.probe.ts'
     )
+    const takeOffStyles = wearStyles()
 
     await it('is drawn on by keys alone: dots, a line, the rubber, and back again', async () => {
       const page = openPage()
@@ -355,7 +356,7 @@ export default async () => {
       ['a phone', 360, 610, 21],
       ['a phone on its side', 580, 330, 17],
       ['a low window', 574, 440, 17],
-      ['a tablet held upright', 696, 810, 31],
+      ['a tablet held upright', 696, 810, 30],
       ['a large window', 1080, 680, 35],
     ] as const) {
       await it(`shows ${name} a large picture and every button, with large letters too`, async () => {
@@ -367,9 +368,9 @@ export default async () => {
     }
 
     for (const [name, width, height, pixel] of [
-      ['a phone', 360, 610, 20],
+      ['a phone', 360, 610, 19],
       ['a phone on its side', 580, 330, 17],
-      ['a tablet held upright', 696, 810, 28],
+      ['a tablet held upright', 696, 810, 27],
       ['a large window', 1080, 680, 32],
     ] as const) {
       await it(`has room for a figure with its steps, also with four sides, on ${name}`, async () => {
@@ -395,9 +396,9 @@ export default async () => {
 
     // So large is a dot of a picture of three by three tiles, and of one beside the choice of a size.
     for (const [name, width, height, ofPiece, ofNew] of [
-      ['a phone', 360, 610, 7, 20],
+      ['a phone', 360, 610, 7, 19],
       ['a phone on its side', 580, 330, 5, 17],
-      ['a tablet held upright', 696, 810, 10, 28],
+      ['a tablet held upright', 696, 810, 10, 27],
       ['a large window', 1080, 680, 11, 32],
     ] as const) {
       await it(`has room for three by three tiles, and for the choice of a size, on ${name}`, async () => {
@@ -524,8 +525,8 @@ export default async () => {
     })
 
     await it('gives a figure that is alone the middle, and the sign never lies on somebody', async () => {
-      // The icon and its circle are drawn over the meadow: white there is nowhere else.
-      const reds = { figure: 200, hero: 30, sign: 255 }
+      // The icon and its circle are drawn over the meadow: white there is nowhere else, and its soft edges are never so dark.
+      const reds = { figure: 10, hero: 30, sign: 255 }
       for (const size of [16, 32]) {
         for (const hero of [null, heroOf(reds.hero)]) {
           const start = plain(size, reds.figure)
@@ -649,5 +650,6 @@ export default async () => {
       expect([page.hasHint(), page.drawn()]).toStrictEqual([false, 1])
       page.close()
     })
+    takeOffStyles()
   })
 }

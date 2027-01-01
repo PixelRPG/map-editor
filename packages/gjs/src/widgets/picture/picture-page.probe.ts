@@ -599,15 +599,21 @@ function buttonsOf(
 
 type Lying = Parameters<typeof lieIn>
 
-/** The app's own styles, until the answer is called: some widths and heights are said there. */
+/** The app's own styles and its font, until the answer is called: most widths and heights are said there. */
 export function wearStyles(): () => void {
   Adw.init()
   const display = Gdk.Display.get_default()
   if (!display) throw new Error('No screen')
+  const settings = Gtk.Settings.get_for_display(display)
+  const usualFont = settings.gtk_font_name
+  settings.gtk_font_name = 'Adwaita Sans 11'
   const style = new Gtk.CssProvider()
   style.load_from_string(packageStyle)
   Gtk.StyleContext.add_provider_for_display(display, style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-  return () => Gtk.StyleContext.remove_provider_for_display(display, style)
+  return () => {
+    Gtk.StyleContext.remove_provider_for_display(display, style)
+    settings.gtk_font_name = usualFont
+  }
 }
 
 /** How high the page has to be at least in a window of this size. */
