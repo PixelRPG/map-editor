@@ -130,7 +130,7 @@ export default async () => {
       const before = figure(8)
       const after = figure(40)
       const entities = [before]
-      const scene = { world: { entityManager: { entities } }, add: () => {} } as unknown as Scene
+      const scene = { entities, world: { entityManager: { entities } }, add: () => {} } as unknown as Scene
       const pool = new Map<string, { ring: Actor; target: Actor }>()
       refreshSelectionHighlights(scene, pool, ['p1'])
       expect(pool.get('p1')?.target).toBe(before)

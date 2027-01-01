@@ -202,6 +202,7 @@ export class OwnRun {
       friendsChanged: () => this._friendsChanged(),
       isWorldHeld: () => this.inEngine.isHeld,
       holdWorld: (isHeld) => this.inEngine.hold(isHeld),
+      showBeginning: (isShown) => this.inEngine.showBeginning(isShown),
       playPlace: () => host.playFromStart.place(),
       reachStartMap: () => host.playFromStart.reachMap(),
       newGame: (asSeveral) => {

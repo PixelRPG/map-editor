@@ -59,6 +59,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   PendingPlacementMoveComponent: EDITOR,
   PendingStopsComponent: EDITOR,
   PendingWayComponent: EDITOR,
+  PointedPlacementComponent: EDITOR,
   RouteOverlayPoolComponent: EDITOR,
   SelectedPlacementsComponent: EDITOR,
   SelectionHighlightPoolComponent: EDITOR,
@@ -78,6 +79,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   InputSourceComponent: self('what a player asks of a hero; somebody at another device tells it over `play/hands`'),
 
   BakedChunksComponent: DRAWN,
+  BesideBodyComponent: DRAWN,
   CollisionRegionsComponent: DRAWN,
   DepthSortComponent: DRAWN,
   DrawnInFrontComponent: DRAWN,

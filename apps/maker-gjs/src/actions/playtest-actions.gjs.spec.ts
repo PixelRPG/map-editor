@@ -17,7 +17,7 @@ function install(canReach: boolean, place: PlayPlace | null = null) {
   const calls: string[] = []
   let onMap = false
   /** As the engine has it: a run is on, and whether the tools are in it. Who is in is the door's to say. */
-  const run = { isOn: false, isBuilt: false, isHeld: false, isOver: false, friends: 0 }
+  const run = { isOn: false, isBuilt: false, isHeld: false, isOver: false, friends: 0, showsBeginning: false }
   const group = new Gio.SimpleActionGroup()
   const context = {
     saveEdits: () => {},
@@ -43,6 +43,9 @@ function install(canReach: boolean, place: PlayPlace | null = null) {
     holdWorld: (isHeld: boolean) => {
       run.isHeld = isHeld
       calls.push(isHeld ? 'hold' : 'let go')
+    },
+    showBeginning: (isShown: boolean) => {
+      run.showsBeginning = isShown
     },
     playPlace: () => place,
     togglePause: () => void calls.push('pause'),
@@ -88,6 +91,7 @@ function install(canReach: boolean, place: PlayPlace | null = null) {
     canStopForAll,
     canHold,
     isHeldShown,
+    group,
   }
 }
 
@@ -308,6 +312,32 @@ export default async () => {
       await window.start('hold-world')
       await window.start('play')
       expect([window.isHeldShown(), window.canHold()]).toStrictEqual([false, false])
+    })
+  })
+
+  await describe('win.show-beginning', async () => {
+    if (!isGjs) return
+
+    await it('is there only while one builds in a run, alone or with friends, and goes back with Play', async () => {
+      const { group, run, start, friends } = install(true, 'here')
+      const shown = () => [
+        group.get_action_enabled('show-beginning'),
+        group.get_action_state('show-beginning')?.get_boolean(),
+        run.showsBeginning,
+      ]
+      expect(shown()[0]).toBe(false)
+      await start('play')
+      expect(shown()).toStrictEqual([false, false, false])
+      await start('play')
+      await start('show-beginning')
+      expect(shown()).toStrictEqual([true, true, true])
+      friends(1)
+      friends(0)
+      await start('hold-world')
+      expect(shown()).toStrictEqual([true, true, true])
+      await start('play')
+      await start('play')
+      expect(shown()).toStrictEqual([true, false, false])
     })
   })
 }

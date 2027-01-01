@@ -14,6 +14,8 @@ import { Component } from 'excalibur'
  * - `showWalls` — diagonal hatching over every blocking tile shape,
  *   the same overlay the tileset sheet and the palette draw. Answers
  *   "where are my walls?" without clicking every tile.
+ * - `showBeginning` — somebody builds in a run and wants to see the map as
+ *   the game begins and not as the world is by now (`services/as-it-begins.ts`).
  *
  * Earlier shape (`mode: 'normal' | 'grid'`) coupled the two — the
  * user could only get the dimming alongside the grid lines, or
@@ -34,6 +36,7 @@ export class EditorViewModeComponent extends Component {
     public dimInactiveLayers: boolean,
     public objectsVisible: boolean = true,
     public showWalls: boolean = false,
+    public showBeginning: boolean = false,
   ) {
     super()
   }
@@ -45,4 +48,5 @@ export interface EditorViewFlags {
   dimInactiveLayers: boolean
   objectsVisible: boolean
   showWalls: boolean
+  showBeginning: boolean
 }

@@ -1,7 +1,7 @@
 /** Somebody alone stops, builds and plays on: the world is not built anew, and nobody is there meanwhile. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { type Actor, Animation, Color, Rectangle, vec } from 'excalibur'
+import { type Actor, Animation, Color, type GraphicsGroup, type GraphicsGrouping, Rectangle, vec } from 'excalibur'
 import { ResizeMapCommand } from '../commands/index.ts'
 import {
   AskStateComponent,
@@ -11,11 +11,13 @@ import {
   PlacementIdComponent,
   TileTransformComponent,
 } from '../components/index.ts'
+import { showsBeginning, withoutBodies } from '../services/as-it-begins.ts'
 import { heroOf } from '../services/heroes.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { until } from '../until.test-data.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import type { Engine } from '../engine.ts'
 import type { ProjectLoader } from './project-loader.ts'
@@ -50,6 +52,34 @@ const QUESTION: ActionData = {
   ],
 }
 
+const PICTURE = { type: 'visual', spriteSetId: 'none', spriteId: 0 }
+const LATER = { type: 'presence', when: { type: 'counter', flag: 'count', op: '≥', value: 3 } }
+/** Somebody who walks up and down, a hidden spot, two on one tile, and two that are not there as the game begins. */
+const PLACED = [
+  { id: 'key', at: [6, 5], components: [PICTURE, ...KEY] },
+  { id: 'late', at: [6, 5], components: [PICTURE, LATER] },
+  {
+    id: 'ann',
+    at: [2, 2],
+    components: [
+      PICTURE,
+      { type: 'collision' },
+      { type: 'movement', tilesPerSec: 8 },
+      {
+        type: 'npc-route',
+        behavior: 'route',
+        waypoints: [
+          { tileX: 4, tileY: 2 },
+          { tileX: 2, tileY: 2 },
+        ],
+      },
+    ],
+  },
+  { id: 'hidden', at: [9, 9], components: [{ type: 'trigger', on: 'step' }] },
+  { id: 'stone', at: [8, 8], components: [PICTURE, { type: 'collision' }] },
+  { id: 'taken', at: [8, 8], components: [PICTURE, LATER] },
+] satisfies Field['things']
+
 /** One person plays a field of 12 by 12 tiles and sees six by six of them. */
 async function play(ground: Partial<Field> = {}) {
   const game = await field({ start: [5, 5], canPaint: true, ...ground })
@@ -69,10 +99,18 @@ async function play(ground: Partial<Field> = {}) {
     for (const map of resource.maps.values()) map.syncShadowToMapData()
     return JSON.stringify([...resource.maps].map(([id, map]) => [id, map.mapData]))
   }
+  /** What of the builder's is drawn, and on which tiles. */
+  const drawn = (name: string) =>
+    game
+      .entities()
+      .filter((one) => one.isActive && one.name.startsWith(name))
+      .map((one) => `${one.name.slice(name.length)} ${tileOf(one as Actor)}`.trim())
+      .sort()
   return {
     ...game,
     hero,
     bodies,
+    drawn,
     /** What would be written down if the person saved their maps now. */
     files,
     /** Where a placed thing is now, or nothing when it is not there. */
@@ -308,53 +346,99 @@ export default async () => {
       expect([game.bodies('key').length, state()]).toStrictEqual([1, null])
     })
 
-    await it('shows whoever builds what the game has nothing to see of: what is hidden, and what was taken', async () => {
-      const seen = { type: 'visual', spriteSetId: 'none', spriteId: 0 }
-      const game = await play({
-        things: [
-          { id: 'key', at: [6, 5], components: [seen, ...KEY] },
-          { id: 'ann', at: [2, 2], components: [seen, ...WALKER] },
-          { id: 'hidden', at: [9, 9], components: [{ type: 'trigger', on: 'step' }] },
-        ],
-      })
-      const { engine } = game
-      const signs = () =>
-        game
-          .entities()
-          .filter(({ isActive, name }) => isActive && name.startsWith('sign:'))
-          .map((sign) => [sign.name.slice(5), ...tileOf(sign as Parameters<typeof tileOf>[0])])
-          .sort()
-      expect(signs()).toStrictEqual([])
+    await it('shows whoever builds what is there, and quietly where something is missing', async () => {
+      const game = await play({ things: PLACED })
+      const { engine, drawn } = game
+      expect([drawn('sign:'), drawn('home-outline')]).toStrictEqual([[], []])
       game.step([6, 5])
       game.frame(2)
+      const ann = () => tileOf(game.bodies('ann')[0] as Actor)
+      await until(() => {
+        game.frame()
+        return ann().join() !== '2,2'
+      })
       game.stop()
-      game.frame(30)
-      expect(signs()).toStrictEqual([
-        ['hidden', 9, 9],
-        ['key', 6, 5],
-        ['spawn', 5, 5],
-      ])
+      game.frame()
+      // Nobody sees a hidden spot in the game: it has its sign. What comes later is missing nowhere.
+      expect(drawn('sign:')).toStrictEqual(['hidden 9,9', 'spawn 5,5'])
+      const MISSING = ['2,2', '6,5']
+      expect(drawn('home-outline')).toStrictEqual(MISSING)
+      // Whoever walks a round comes by at home: their outline does not come and go with it.
+      await until(() => {
+        game.frame()
+        return ann().join() === '2,2'
+      })
+      expect([ann(), drawn('home-outline')]).toStrictEqual([[2, 2], MISSING])
       // A stroke is an edit, too, and there may be hundreds of them.
-      const before = game.entities().filter(({ name }) => name.startsWith('sign:'))
+      const before = game.entities().filter(({ name }) => name.startsWith('sign:') || name === 'home-outline')
       engine.paintTileAt('ground', 3, 3, 4)
       game.frame()
       expect(before.every((sign) => sign.isActive)).toBe(true)
       engine.holdWorld(true)
       engine.movePlacement('key', 7, 8)
+      engine.movePlacement('hidden', 9, 8)
       game.frame()
-      expect(signs()).toStrictEqual([
-        ['hidden', 9, 9],
-        ['key', 7, 8],
-        ['spawn', 5, 5],
+      expect([drawn('sign:'), drawn('home-outline')]).toStrictEqual([
+        ['hidden 9,8', 'spawn 5,5'],
+        ['2,2', '7,8'],
       ])
+      // To where the stone stands.
+      engine.movePlacement('key', 8, 8)
+      game.frame()
+      expect(drawn('home-outline')).toStrictEqual(['2,2'])
       const view = SessionState.get(game.scene(), EditorViewModeComponent) ?? new EditorViewModeComponent(false, false)
       SessionState.set(game.scene(), view)
       view.objectsVisible = false
       game.frame()
-      expect(signs()).toStrictEqual([])
+      expect([drawn('sign:'), drawn('home-outline')]).toStrictEqual([[], []])
       view.objectsVisible = true
       game.play()
-      expect(signs()).toStrictEqual([])
+      expect([drawn('sign:'), drawn('home-outline')]).toStrictEqual([[], []])
+    })
+
+    await it('shows the map as the game begins, with the world held and going on, and what comes later faint', async () => {
+      const game = await play({ things: PLACED })
+      const { engine, drawn } = game
+      const seen = () => {
+        let bodies: unknown[] = []
+        withoutBodies(game.scene(), () => {
+          const signs = game.entities().filter(({ name }) => name === 'head-sign')
+          bodies = [...PLACED.flatMap(({ id }) => game.bodies(id)), ...signs].map(
+            (one) => (one as Actor).graphics.isVisible,
+          )
+        })
+        return bodies.some(Boolean)
+      }
+      game.step([6, 5])
+      game.frame(2)
+      Object.assign(engine.excalibur, { showDebug: () => {} })
+      // While somebody plays, the switch does nothing.
+      engine.setShowBeginning(true)
+      game.frame()
+      expect([drawn('sign:'), showsBeginning(game.scene())]).toStrictEqual([[], false])
+      game.stop()
+      const ALL = ['ann 2,2', 'hidden 9,9', 'key 6,5', 'late 6,5', 'spawn 5,5', 'stone 8,8', 'taken 8,8']
+      for (const isHeld of [false, true]) {
+        engine.holdWorld(isHeld)
+        game.frame()
+        expect([drawn('sign:'), drawn('home-outline')]).toStrictEqual([ALL, []])
+      }
+      const faint = (id: string) => {
+        const { graphics } = game.entities().find(({ name }) => name === `sign:${id}`) as Actor
+        const [, { graphic }] = (graphics.current as GraphicsGroup).members as GraphicsGrouping[]
+        return graphic.opacity < 1
+      }
+      expect(['key', 'ann', 'late'].map(faint)).toStrictEqual([false, false, true])
+      // The bodies are hidden for the picture alone.
+      const ann = game.bodies('ann')[0] as Actor
+      engine.holdWorld(false)
+      engine.mapEvents?.emit(EngineEvent.SIGN_REQUESTED, { who: { placementId: 'ann' }, sign: 'heart' })
+      game.frame(2)
+      const sign = game.entities().find(({ name }) => name === 'head-sign') as Actor
+      expect([seen(), ann.graphics.isVisible, sign.graphics.isVisible]).toStrictEqual([false, true, true])
+      engine.setShowBeginning(false)
+      game.frame()
+      expect([drawn('sign:'), drawn('home-outline').includes('6,5')]).toStrictEqual([['hidden 9,9', 'spawn 5,5'], true])
     })
 
     await it('stands still while whoever builds holds the world, and can be painted', async () => {

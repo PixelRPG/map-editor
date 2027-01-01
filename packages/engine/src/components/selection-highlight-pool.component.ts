@@ -1,5 +1,6 @@
 import type { Actor } from 'excalibur'
 import { Component } from 'excalibur'
+import type { HomeMark } from '../services/home-mark.ts'
 
 export interface HighlightPoolEntry {
   ring: Actor
@@ -19,5 +20,5 @@ export interface HighlightPoolEntry {
 export class SelectionHighlightPoolComponent extends Component {
   public readonly pool = new Map<string, HighlightPoolEntry>()
   /** The marks of those that are elsewhere than where they begin (`services/home-mark.ts`). */
-  public readonly homes = new Map<string, Actor>()
+  public readonly homes = new Map<string, HomeMark>()
 }

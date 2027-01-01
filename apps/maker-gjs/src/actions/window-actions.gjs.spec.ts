@@ -156,6 +156,7 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
     friendsChanged: noop,
     isWorldHeld: () => false,
     holdWorld: noop,
+    showBeginning: noop,
   })
   installBackActions(group, {
     backState: () => ({

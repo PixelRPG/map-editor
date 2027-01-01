@@ -215,8 +215,10 @@ export interface PlacementGraphicOptions {
    * diamonds). In editor mode (default) the frame + marker/sprite show.
    */
   runtime?: boolean
-  /** The thing is not there now, in a run somebody builds in: it looks like one that is only there at times. */
-  isAway?: boolean
+  /** Without the frame of the editor: something else is drawn around it. */
+  isBare?: boolean
+  /** Half see-through, for one that is not there. Without an answer it is so for whatever is only there at times. */
+  isFaint?: boolean
 }
 
 /**
@@ -245,9 +247,10 @@ export function buildPlacementGraphic(
   // Editor-only cell frame — omitted in runtime so the player sees no
   // outline around placed objects.
   // One that is only there at times looks like it: in the game it may not be where it stands here.
-  const isSometimesThere = !options.runtime && (options.isAway || presenceCondition(def.components) !== undefined)
-  if (!options.runtime) {
-    members.push({ offset: vec(0, 0), graphic: cellFrame(mapResource, tileWidth, tileHeight, isSometimesThere) })
+  const isFaint = !options.runtime && (options.isFaint ?? presenceCondition(def.components) !== undefined)
+  const hasFrame = !options.runtime && !options.isBare
+  if (hasFrame) {
+    members.push({ offset: vec(0, 0), graphic: cellFrame(mapResource, tileWidth, tileHeight, isFaint) })
   }
 
   const sprite = pictureOf(def.components, mapResource)
@@ -279,7 +282,7 @@ export function buildPlacementGraphic(
     // invisible logic in-game, so the group renders empty.
     members.push(...markerGraphics(markerShapes(def.components, registry), tileWidth, tileHeight))
   }
-  if (isSometimesThere) for (const { graphic } of members.slice(1)) graphic.opacity = SOMETIMES_THERE_OPACITY
+  if (isFaint) for (const { graphic } of members.slice(hasFrame ? 1 : 0)) graphic.opacity = SOMETIMES_THERE_OPACITY
 
   return new GraphicsGroup({ members })
 }

@@ -12,6 +12,7 @@ import {
   vec,
   type World,
 } from 'excalibur'
+import { BesideBodyComponent } from '../components/beside-body.component.ts'
 import { HeadSignComponent } from '../components/head-sign.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { bodyOf } from '../services/body-name.ts'
@@ -109,9 +110,9 @@ export class HeadSignSystem extends System {
   private show(scene: Scene, body: Actor, sign: HeadSignComponent, surface: SceneSurface): void {
     const { ratio } = surface
     const onMap = Math.max(1, Math.round(scene.camera.zoom * ratio))
-    const size = this.draw(scene, sign, onMap, ratio)
-    const { element } = sign
-    if (!element) return
+    const element = sign.element ?? elementBeside(scene, body)
+    sign.element = element
+    const size = this.draw(element, sign, onMap, ratio)
     const head = headOnScreen(scene, body, ratio)
     const ground = { safe: clearGround(surface), figures: [], taken: [], gap: onMap, wasBelow: sign.isBelow }
     const place = size && body.graphics.isVisible ? barPlace(head, size, ground) : null
@@ -127,10 +128,8 @@ export class HeadSignSystem extends System {
   }
 
   /** The picture of `sign` for this zoom, in its element; how much room it takes, in device pixels. */
-  private draw(scene: Scene, sign: HeadSignComponent, onMap: number, ratio: number) {
-    // Below the hero's own hearts and every box, above the marks of the players and the hearts of an enemy.
-    sign.element ??= add(scene, new ScreenElement({ name: 'head-sign', x: 0, y: 0, z: 991, anchor: vec(0, 0) }))
-    const { element, picture } = sign
+  private draw(element: ScreenElement, sign: HeadSignComponent, onMap: number, ratio: number) {
+    const { picture } = sign
     if (picture instanceof Graphic) {
       const { tileHeight } = this.world.mapResource.mapData
       const scale = onMap * Math.min(1, (LARGEST * tileHeight) / picture.height)
@@ -156,7 +155,10 @@ export class HeadSignSystem extends System {
   }
 }
 
-function add(scene: Scene, element: ScreenElement): ScreenElement {
+function elementBeside(scene: Scene, body: Entity): ScreenElement {
+  // Below the hero's own hearts and every box, above the marks of the players and the hearts of an enemy.
+  const element = new ScreenElement({ name: 'head-sign', x: 0, y: 0, z: 991, anchor: vec(0, 0) })
+  element.addComponent(new BesideBodyComponent(body))
   scene.add(element)
   return element
 }

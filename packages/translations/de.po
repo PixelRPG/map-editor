@@ -7364,6 +7364,10 @@ msgstr "Raster anzeigen"
 msgid "Show grid by default"
 msgstr "Raster standardmäßig anzeigen"
 
+#. Translators: a switch for whoever builds in a game that goes on: the map shows everything where it is as the game begins.
+msgid "Show how it begins"
+msgstr "Anfang anzeigen"
+
 msgid "Show it again"
 msgstr "Wieder anzeigen"
 

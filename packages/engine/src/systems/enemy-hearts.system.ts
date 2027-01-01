@@ -14,6 +14,7 @@ import {
   vec,
   type World,
 } from 'excalibur'
+import { BesideBodyComponent } from '../components/beside-body.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { EnemyHeartsComponent } from '../components/enemy-hearts.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
@@ -154,6 +155,7 @@ export class EnemyHeartsSystem extends System {
       if (!shown.element) {
         // Below the hero's own hearts and every box.
         shown.element = new ScreenElement({ name: 'enemy-hearts', x: 0, y: 0, z: 990, anchor: vec(0, 0) })
+        shown.element.addComponent(new BesideBodyComponent(enemy))
         scene.add(shown.element)
       }
       shown.element.graphics.use(new HudGraphic(canvas, ratio))

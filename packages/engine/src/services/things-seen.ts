@@ -1,12 +1,15 @@
-import { Actor, type BoundingBox, type Scene } from 'excalibur'
+import { Actor, type BoundingBox, type Entity, type Scene } from 'excalibur'
 import { MovementComponent } from '../components/movement.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { SelectedPlacementsComponent } from '../components/selection.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
-import type { MapData, ObjectPlacement } from '../types/data/index.ts'
+import type { ObjectPlacement } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { resolvePlacementDefinition } from '../entity/data-access.ts'
+import { isUnseenInPlay } from '../entity/placement-graphic.ts'
+import { isWorldSeen, showsBeginning } from './as-it-begins.ts'
 import { areObjectsVisible } from './editor-view.ts'
 import { isLayerVisible } from './layer-visibility.ts'
 import { placementById } from './map-lookup.ts'
@@ -16,7 +19,8 @@ import { isWorldAlive } from './runtime-mode.ts'
 
 /**
  * Which placed thing somebody means by a place on the map. Outside a run that is one that was placed
- * there. In a world that is alive they mean what they see: a body, where its picture is by now.
+ * there, and so it is for whoever looks at the map as the game begins. In a world that is alive they mean
+ * what they see: a body, where its picture is by now.
  */
 
 /** A place on the map: a tile, and for a pointer where on it. */
@@ -49,10 +53,11 @@ function distanceTo({ left, top, right, bottom }: BoundingBox, { x, y }: TilePoi
 function bodyAt(scene: Scene, point: TilePoint, reach = 0): Actor | null {
   let found: Actor | null = null
   let least = reach
+  const isOfWorld = isWorldSeen(scene)
   for (const entity of scene.world.entities) {
     // What is off the screen is under no pointer: a large map has thousands of them, and this is asked with every move.
     if (!(entity instanceof Actor) || !entity.isActive || entity.isOffscreen || !entity.graphics.isVisible) continue
-    if (!entity.has(PlacementIdComponent) && !entity.has(PlayerComponent)) continue
+    if (!(isOfWorld && entity.has(PlacementIdComponent)) && !entity.has(PlayerComponent)) continue
     const { bounds } = entity.graphics
     // A hidden door, a start: there is nothing to see of it in a run.
     if (!(bounds.width > 0) || !(bounds.height > 0)) continue
@@ -86,9 +91,16 @@ function seenInRun(scene: MapScene, spot: MapSpot): Seen | null {
   return thing ? { thing } : null
 }
 
+/** Whether nobody ever sees it in the game, so that a run that is built in shows a sign for it. */
+function hasSign({ entityLibrary }: MapScene, thing: ObjectPlacement): boolean {
+  const definition = resolvePlacementDefinition(thing, entityLibrary)
+  return definition !== null && isUnseenInPlay(definition)
+}
+
 /**
  * The thing one sees at `spot`, the topmost; outside a run the selected one where several lie on each other.
- * In a run one that is elsewhere by now has a mark where it begins, while it is selected.
+ * In a run a sign stands for what has no picture in the game. One that is elsewhere by now is there only while
+ * it is selected: its outline is quiet, and a stroke goes over it.
  */
 export function thingSeenAt(scene: MapScene, spot: MapSpot): ObjectPlacement | null {
   const { mapResource } = scene
@@ -99,7 +111,8 @@ export function thingSeenAt(scene: MapScene, spot: MapSpot): ObjectPlacement | n
   const selected = homes.find(({ id }) => selectedIn(scene).includes(id)) ?? null
   if (!isWorldAlive(scene)) return selected ?? homes.at(-1) ?? null
   const seen = seenInRun(scene, spot)
-  return seen ? (seen === 'hero' ? null : seen.thing) : selected
+  if (seen) return seen === 'hero' ? null : seen.thing
+  return selected ?? homes.findLast((thing) => showsBeginning(scene) || hasSign(scene, thing)) ?? null
 }
 
 /** The thing a click to select means: the one that is seen there, else the topmost that was placed there. */
@@ -110,17 +123,16 @@ export function thingToSelectAt(scene: MapScene, spot: MapSpot): ObjectPlacement
   return pickTopmostPlacementAt(scene.mapResource?.mapData?.objectPlacements ?? [], x, y)
 }
 
-/** Where a thing was placed and where its body is; `body` is `null` where the run has none any more. */
-export function homeAndBody(
-  scene: Scene,
-  mapData: MapData | undefined,
-  placementId: string,
-): { home: TilePoint; body: TilePoint | null } | null {
-  const thing = placementById(mapData, placementId)
-  if (!thing) return null
+/** The body of a placed thing in the world as it is now; `null` where the run has none any more. */
+export function bodyOfThing(scene: Scene, placementId: string): Actor | null {
   const body = scene.world.entities.find(
-    (one) => one.isActive && one.get(PlacementIdComponent)?.id === placementId && one.has(TileTransformComponent),
+    (one) => one instanceof Actor && one.isActive && one.get(PlacementIdComponent)?.id === placementId,
   )
+  return (body as Actor | undefined) ?? null
+}
+
+/** Whether a thing is on the tile it was placed on. */
+export function isAtHome({ tileX, tileY }: ObjectPlacement, body: Entity | null | undefined): boolean {
   const at = body?.get(TileTransformComponent)
-  return { home: { x: thing.tileX, y: thing.tileY }, body: at ? { x: at.tileX, y: at.tileY } : null }
+  return body != null && (!at || (at.tileX === tileX && at.tileY === tileY))
 }

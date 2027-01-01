@@ -9,6 +9,8 @@ import {
   PlacementIdComponent,
   SelectedPlacementsComponent,
 } from '../components/index.ts'
+import type { AwarenessManager } from '../sync/awareness.ts'
+import { RemoteCursorRenderer } from '../sync/remote-cursor-renderer.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { buildWithFriend } from './hands-on-the-map.fixture.ts'
@@ -165,15 +167,21 @@ export default async () => {
     })
 
     await it('moves where a thing begins, by its mark, and scrolls the map from anywhere else', async () => {
-      const { rig, hand, at, olaf, asked, drag, middleOf, mark } = await olafIsAway()
+      const { rig, engine, hand, at, olaf, asked, drag, middleOf, mark } = await olafIsAway()
       const ALONG = [
         [40, 24],
         [40, 24],
       ]
-      // Nobody sees yet that he begins there, nor the hidden spot.
+      // He is not chosen yet: the outline of his tile is quiet, and no handle.
       expect(await drag(MOUSE, middleOf(HOME.x, HOME.y))).toStrictEqual(ALONG)
-      expect(await drag(MOUSE, middleOf(17, 23))).toStrictEqual(ALONG)
       expect(asked).toStrictEqual([])
+      // The sign of the hidden spot is as loud as outside a run.
+      expect(await drag(MOUSE, middleOf(17, 23))).toStrictEqual([
+        [0, 0],
+        [0, 0],
+      ])
+      expect(asked.splice(0)).toMatchObject([{ placementId: 'hidden' }])
+      engine.setSelectedPlacements([])
       for (let i = 0; i < 80 && olaf.pos.x < (HOME.x + 2.5) * TILE; i++) await rig.pass(50)
       expect(await drag(MOUSE, at())).toStrictEqual(ALONG)
       expect(asked).toStrictEqual([])
@@ -185,6 +193,88 @@ export default async () => {
       hand.move(middleOf(HOME.x, HOME.y + 3))
       hand.up(middleOf(HOME.x, HOME.y + 3))
       expect(asked).toStrictEqual([{ placementId: 'olaf', coords: { x: HOME.x, y: HOME.y + 3 } }])
+    })
+
+    await it('shows who belongs on an empty tile, and the way to them, under the pointer and while they are chosen', async () => {
+      const { rig, scene, hand, at, middleOf, chosen } = await olafIsAway()
+      const drawn = () => {
+        const home = scene().world.entities.find((one) => one.isActive && one.name === 'home-mark:olaf')
+        const way = scene().world.entities.find((one) => one.isActive && one.name === 'home-way') as Actor | undefined
+        return home ? { hasFrame: home.children.length > 0, hasWay: way?.graphics.isVisible === true } : null
+      }
+      for (const over of [middleOf(HOME.x, HOME.y), at()]) {
+        hand.move(over)
+        await rig.pass(20)
+        expect(drawn()).toStrictEqual({ hasFrame: false, hasWay: true })
+        hand.move(middleOf(18, 25))
+        await rig.pass(20)
+        expect(drawn()).toBe(null)
+      }
+      hand.tap(middleOf(HOME.x, HOME.y))
+      hand.move(middleOf(18, 25))
+      await rig.pass(20)
+      expect([chosen(), drawn()]).toStrictEqual([['olaf'], { hasFrame: true, hasWay: true }])
+    })
+
+    await it('means what lies there as the game begins while that is shown, and friends play on', async () => {
+      const { rig, engine, hand, at, olaf, asked, drag, middleOf, chosen, ring, mark } = await olafIsAway()
+      Object.assign(engine.excalibur, { showDebug: () => {} })
+      engine.setShowBeginning(true)
+      await rig.pass(50)
+      const from = olaf.pos.x
+      hand.tap(at())
+      expect(chosen()).toStrictEqual([])
+      hand.tap(middleOf(HOME.x, HOME.y))
+      await rig.pass(200)
+      const onTile = () => (ring() ? tileOf(ring() as Actor) : null)
+      expect([chosen(), onTile(), mark()]).toStrictEqual([['olaf'], [HOME.x, HOME.y], null])
+      // He goes on with his round, unseen, and nobody holds him.
+      expect(olaf.pos.x === from).toBe(false)
+      // A drag moves at once, as outside a run.
+      engine.setSelectedPlacements([])
+      await drag(MOUSE, middleOf(HOME.x, HOME.y))
+      expect(asked).toMatchObject([{ placementId: 'olaf' }])
+      const friend = rig.hero(rig.leader, GUEST)
+      if (!friend) throw new Error('no friend')
+      engine.setSelectedPlacements([])
+      hand.tap(hand.seen(friend.pos))
+      expect(chosen()).toStrictEqual([])
+      // Back in the world as it is, the ring is around him again.
+      hand.tap(middleOf(HOME.x, HOME.y))
+      engine.setShowBeginning(false)
+      await rig.pass(50)
+      expect(ring()?.pos.x).toBe(olaf.pos.x)
+      expect(rig.along.problem).toBe(null)
+    })
+
+    await it('has the frame of another who builds go along with him, too', async () => {
+      const { rig, engine, olaf, scene } = await olafIsAway()
+      Object.assign(engine.excalibur, { showDebug: () => {} })
+      const tom = {
+        peerId: 'tom',
+        info: { displayName: 'Tom', color: '#3584e4' },
+        cursor: null,
+        selection: { placementIds: ['olaf'] },
+      }
+      let tell = (_peer: typeof tom) => {}
+      const awareness = {
+        on: (name: string, listener: typeof tell) => {
+          if (name === 'peer-changed') tell = listener
+          return () => {}
+        },
+        getPeers: () => [tom],
+      }
+      const renderer = new RemoteCursorRenderer(engine, awareness as unknown as AwarenessManager)
+      const frame = () => scene().world.entities.find((one) => one.name === 'selection-highlight:olaf' && one.isActive)
+      tell(tom)
+      const before = olaf.pos.x
+      await rig.pass(400)
+      expect(olaf.pos.x === before).toBe(false)
+      expect((frame() as Actor).pos.x).toBe(olaf.pos.x)
+      engine.setShowBeginning(true)
+      await rig.pass(100)
+      expect(tileOf(frame() as Actor)).toStrictEqual([HOME.x, HOME.y])
+      renderer.close()
     })
 
     await it('paints where somebody began who has walked off', async () => {

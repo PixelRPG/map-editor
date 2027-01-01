@@ -1,6 +1,6 @@
 import { Actor, Color, type Scene, type TileMap, Vector, vec } from 'excalibur'
 import { RimmedRectangle } from './rimmed-rectangle.ts'
-import { ActiveToolComponent, ActiveZoneComponent, zFor } from '../components/index.ts'
+import { ActiveToolComponent, ActiveZoneComponent, PointedPlacementComponent, zFor } from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -13,7 +13,8 @@ import { thingToSelectAt } from './things-seen.ts'
  *
  * - {@link EDITOR_CONSTANTS.HOVER_OBJECT_BORDER_COLOR} when an
  *   `ObjectPlacement` occupies the hovered tile, or its body is under
- *   the pointer in a run — clicking would select it.
+ *   the pointer in a run — clicking would select it. Whatever tile it is
+ *   on: the select tool is not gated by the active layer.
  * - {@link EDITOR_CONSTANTS.HOVER_TILE_BORDER_COLOR} otherwise —
  *   clicking would clear the current selection.
  *
@@ -75,10 +76,13 @@ export function createSelectHoverBorderActor(): Actor {
  *   are off, and the border marks the cell for every tool.
  *
  * Idempotent — safe to call on every pointer move and on every
- * `ActiveToolComponent` mutation.
+ * `ActiveToolComponent` mutation. Tells which thing is pointed at, too
+ * ({@link PointedPlacementComponent}).
  */
 export function refreshSelectHoverBorder(actor: Actor, scene: Scene, hover: SelectHoverBorderContext | null): void {
   const selects = SessionState.get(scene, ActiveToolComponent)?.tool === 'select'
+  const pointed = hover && selects ? thingToSelectAt(scene as MapScene, hover) : null
+  pointAt(scene, pointed?.id)
   if (!hover || (!selects && !SessionState.get(scene, ActiveZoneComponent))) {
     actor.graphics.isVisible = false
     return
@@ -86,7 +90,7 @@ export function refreshSelectHoverBorder(actor: Actor, scene: Scene, hover: Sele
 
   const rect = ensureRect(actor, hover.tileMap)
   rect.strokeColor = Color.fromHex(
-    selects ? resolveHoverBorderColor(scene, hover) : EDITOR_CONSTANTS.HOVER_TILE_BORDER_COLOR,
+    pointed ? EDITOR_CONSTANTS.HOVER_OBJECT_BORDER_COLOR : EDITOR_CONSTANTS.HOVER_TILE_BORDER_COLOR,
   )
   actor.pos = new Vector(
     hover.tileMap.pos.x + hover.coords.x * hover.tileMap.tileWidth,
@@ -122,13 +126,8 @@ function ensureRect(actor: Actor, tileMap: TileMap): RimmedRectangle {
   return rect
 }
 
-/**
- * Pick the border colour for the current hover. Object placements
- * win over empty tile cells; cross-layer scan because the select
- * tool selects across all layers (not gated by the active layer like
- * paint / erase).
- */
-function resolveHoverBorderColor(scene: Scene, hover: SelectHoverBorderContext): string {
-  const hasObject = thingToSelectAt(scene as MapScene, hover) !== null
-  return hasObject ? EDITOR_CONSTANTS.HOVER_OBJECT_BORDER_COLOR : EDITOR_CONSTANTS.HOVER_TILE_BORDER_COLOR
+function pointAt(scene: Scene, placementId: string | undefined): void {
+  if (SessionState.get(scene, PointedPlacementComponent)?.placementId === placementId) return
+  if (placementId === undefined) SessionState.unset(scene, PointedPlacementComponent)
+  else SessionState.set(scene, new PointedPlacementComponent(placementId))
 }

@@ -1,7 +1,8 @@
 import { Actor, Color, type Scene, vec } from 'excalibur'
 import { RimmedRectangle } from './rimmed-rectangle.ts'
-import { PlacementIdComponent, zFor } from '../components/index.ts'
+import { type HighlightPoolEntry, PlacementIdComponent, zFor } from '../components/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
+import { isSign, showsBeginning, signName } from './as-it-begins.ts'
 
 /**
  * Selection highlight overlay — a coloured ring rendered on top of
@@ -25,9 +26,9 @@ import { EDITOR_CONSTANTS } from '../utils/constants.ts'
  * so the ring sits above every tile (and above the placement actor
  * itself, which renders at its layer's plane z).
  */
-export function createSelectionRing(target: Actor, strokeColor: Color, lineWidth: number): Actor {
+export function createSelectionRing(placementId: string, target: Actor, strokeColor: Color, lineWidth: number): Actor {
   const ring = new Actor({
-    name: `selection-highlight:${target.get(PlacementIdComponent)?.id ?? 'unknown'}`,
+    name: `selection-highlight:${placementId}`,
     pos: target.pos.clone(),
     anchor: target.anchor.clone(),
     width: target.width,
@@ -48,18 +49,28 @@ export function createSelectionRing(target: Actor, strokeColor: Color, lineWidth
 
 /**
  * Scan the scene for the placement actor carrying
- * {@link PlacementIdComponent} matching `placementId`. Returns
+ * {@link PlacementIdComponent} matching `placementId`, or for the sign that
+ * stands for it while the map is shown as the game begins. Returns
  * `null` when no actor matches (placement was unspawned, definition
  * was filtered out, etc.). Linear scan over scene entities — fine
  * for the typical few-dozen-placements-per-map case.
  */
 export function findPlacementActor(scene: Scene, placementId: string): Actor | null {
+  const sign = showsBeginning(scene) ? signName(placementId) : null
   for (const entity of scene.world.entityManager.entities) {
     // A replaced placement's old actor stays in the world until the frame ends.
     if (!(entity instanceof Actor) || !entity.isActive) continue
-    if (entity.get(PlacementIdComponent)?.id === placementId) return entity
+    if (sign ? entity.name === sign : entity.get(PlacementIdComponent)?.id === placementId) return entity
   }
   return null
+}
+
+/**
+ * Whether `target` still is what a ring goes around: a moved or edited placement has a new actor, and with
+ * the map as the game begins it is the sign instead of the body.
+ */
+export function isRingTarget(scene: Scene, target: Actor): boolean {
+  return target.isActive && isSign(target) === showsBeginning(scene)
 }
 
 /**
@@ -75,14 +86,13 @@ export function findPlacementActor(scene: Scene, placementId: string): Actor | n
  */
 export function refreshSelectionHighlights(
   scene: Scene,
-  pool: Map<string, { ring: Actor; target: Actor }>,
+  pool: Map<string, HighlightPoolEntry>,
   selectedIds: readonly string[],
 ): void {
   const want = new Set(selectedIds)
 
   for (const [id, entry] of pool) {
-    // A moved or edited placement has a new actor; the ring goes to that one.
-    if (!want.has(id) || !entry.target.isActive) {
+    if (!want.has(id) || !isRingTarget(scene, entry.target)) {
       entry.ring.kill()
       pool.delete(id)
     }
@@ -93,6 +103,7 @@ export function refreshSelectionHighlights(
     const target = findPlacementActor(scene, id)
     if (!target) continue
     const ring = createSelectionRing(
+      id,
       target,
       Color.fromHex(EDITOR_CONSTANTS.SELECTION_HIGHLIGHT_COLOR),
       EDITOR_CONSTANTS.SELECTION_HIGHLIGHT_LINE_WIDTH,

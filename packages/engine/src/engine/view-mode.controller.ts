@@ -68,7 +68,13 @@ export class ViewModeController {
     if (editorViewFlagsEqual(current, next)) return
     SessionState.set(
       scene,
-      new EditorViewModeComponent(next.showGrid, next.dimInactiveLayers, next.objectsVisible, next.showWalls),
+      new EditorViewModeComponent(
+        next.showGrid,
+        next.dimInactiveLayers,
+        next.objectsVisible,
+        next.showWalls,
+        next.showBeginning,
+      ),
     )
     this.configureGridDebug(next.showGrid)
     const before = readEditorViewFlags(current)

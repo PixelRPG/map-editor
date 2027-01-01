@@ -910,7 +910,9 @@ which is what Stop brings as soon as a run was on.
 **Alone** (`who` is `'alone'`) there is one thing more: the pause symbol
 beside Play (`holdButton`, `win.hold-world`), which lets everything stand
 still while one builds: left of it, and on a phone, where the tools fill
-the row, above it. It is white like the armed tool as long as the world
+the row, above it, and above the bar of a chosen thing while there is one
+(`FloatingPlay.holdLift`, set by `SceneEditor._stackLowerEdge`; the phone
+probe measures that the two never touch). It is white like the armed tool as long as the world
 stands, and its tooltip says for whom. No
 frame and no ■, because nobody else plays, and the menu is whole.
 

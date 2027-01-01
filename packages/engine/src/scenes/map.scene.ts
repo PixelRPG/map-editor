@@ -34,6 +34,7 @@ import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
 import { applyEditorViewMode, areObjectsVisible } from '../services/editor-view.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
+import { showsBeginning, withoutBodies } from '../services/as-it-begins.ts'
 import { isWorldHeld } from '../services/building-alone.ts'
 import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
 import { heroesIn, heroOf } from '../services/heroes.ts'
@@ -346,7 +347,8 @@ export class MapScene extends Scene {
     const clock = pictureClockOf(ctx)
     clock.ms += passedMs
     clock.isStill = this.options.reducedMotion?.() ?? false
-    super.draw(ctx, passedMs)
+    if (showsBeginning(this)) withoutBodies(this, () => super.draw(ctx, passedMs))
+    else super.draw(ctx, passedMs)
   }
 
   /** The editor's, for the pointer, the camera and the edges of the picture. */
@@ -364,8 +366,9 @@ export class MapScene extends Scene {
       new MapEdgeSystem(mapResource),
       new TileEditorSystem(events),
       new HoldWalkerSystem(),
-      new SelectionHighlightSystem(),
+      // Before the ring, which goes around a sign where the thing itself is not seen.
       new SignsInRunSystem(events),
+      new SelectionHighlightSystem(),
       new RouteOverlaySystem(mapResource, events),
     ]
   }
