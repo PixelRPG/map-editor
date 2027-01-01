@@ -39,6 +39,14 @@ async function foxWasInTheCave(change?: (file: SaveFile) => void) {
   )
   const { loader } = run.engine as unknown as { loader: ProjectLoader }
   const cave = () => loader.mapElsewhere('cave')
+  /** It opens in slices of real time, in as many frames as this machine needs, and the guest follows. */
+  const opened = async () => {
+    for (const { game } of [run.leader, run.guest]) {
+      const { loader } = game.engine as unknown as { loader: ProjectLoader }
+      await until(() => !loader.isChanging)
+      await run.pass(300)
+    }
+  }
   const level = () => {
     const scene = cave()
     return scene && heroOf(scene, GUEST)?.get(StatsRuntimeComponent)?.level
@@ -48,7 +56,7 @@ async function foxWasInTheCave(change?: (file: SaveFile) => void) {
     const hero = scene && heroOf(scene, GUEST)
     return hero ? tileOf(hero) : null
   }
-  return { ...run, cave, there, level, maps: () => livingMaps(run.engine.excalibur).length }
+  return { ...run, cave, opened, there, level, maps: () => livingMaps(run.engine.excalibur).length }
 }
 
 /** I am in the room and `others` in the cave, everybody at a device of their own, and that is saved and loaded. */
@@ -77,7 +85,7 @@ export default async () => {
         record.players[GUEST].components = { stats: { level: 3, exp: 1 } }
       })
       expect(run.expects()).toBe(true)
-      await run.pass(300)
+      await run.opened()
       const cave = run.cave()
       expect([run.maps(), cave && isHeld(cave), run.there(), run.hero(run.leader, GUEST)]).toStrictEqual([
         2,
@@ -86,6 +94,7 @@ export default async () => {
         null,
       ])
       const back = await run.comes(run.fox.ticket)
+      await run.opened()
       expect([back.plays, run.guest.game.engine.currentMapId, run.engine.currentMapId]).toStrictEqual([
         GUEST,
         'cave',
@@ -110,13 +119,36 @@ export default async () => {
         for (const playerId of whoIsOn(run.leader.game.scene()) ?? []) seen.add(playerId)
       })
       await run.comes(run.fox.ticket)
+      await run.opened()
       expect([[...seen], run.there()]).toStrictEqual([[ME], [7, 3]])
+    })
+
+    await it('has no hero for them anywhere until that map is open, however long it takes', async () => {
+      const run = await foxWasInTheCave()
+      const resource = run.engine.gameProjectResource as NonNullable<typeof run.engine.gameProjectResource>
+      const loadMap = resource.loadMap.bind(resource)
+      let open = () => {}
+      const isTime = new Promise<void>((resolve) => {
+        open = resolve
+      })
+      resource.loadMap = async (mapId) => {
+        if (mapId === 'cave') await isTime
+        return loadMap(mapId)
+      }
+      run.expects()
+      await run.comes(run.fox.ticket)
+      expect([run.maps(), run.there(), whoIsOn(run.leader.game.scene())]).toStrictEqual([1, null, [ME]])
+      open()
+      await run.opened()
+      expect([run.maps(), run.there(), whoIsOn(run.leader.game.scene())]).toStrictEqual([2, [7, 3], [ME]])
+      expect(run.guest.game.engine.currentMapId).toBe('cave')
     })
 
     await it('lets the map go when nobody waits for them any more, and gives the first player their things', async () => {
       const run = await foxWasInTheCave()
       run.expects()
-      await run.pass(300)
+      await run.opened()
+      expect(run.maps()).toBe(2)
       run.engine.together.doorKeeps([])
       await run.pass(300)
       expect([run.maps(), run.cave(), run.bags()]).toStrictEqual([1, undefined, [{ apple: 2 }, {}]])
@@ -128,6 +160,7 @@ export default async () => {
       })
       run.expects()
       await run.comes(run.fox.ticket)
+      await run.opened()
       expect([run.maps(), whoIsOn(run.leader.game.scene())]).toStrictEqual([1, [ME, GUEST]])
     })
 
@@ -136,7 +169,7 @@ export default async () => {
         record.players[ME].mapId = 'deleted'
       })
       run.expects()
-      await run.pass(300)
+      await run.opened()
       expect([run.engine.currentMapId, run.there()]).toStrictEqual(['room', [7, 3]])
     })
   })
