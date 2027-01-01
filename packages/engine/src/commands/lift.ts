@@ -1,7 +1,7 @@
 /**
  * A command whose result asks what is there must be lifted off before a
  * friend's edit goes in under it (`applyUnder`), and is done anew on top. That
- * is the name of a layer, the size of the map, and every change of the list of
+ * is the name of a layer, the floor and the size of the map, and every change of the list of
  * layers: a place in it means something else once the friend moved, added or
  * removed one. A thing, too: an undo by the friend asks whether it was changed.
  * `null` for a command that asks nothing. Tiles are not lifted, their history
@@ -17,6 +17,7 @@ import type { ObjectPlacement } from '../types/data/index.ts'
 import { DuplicateLayerCommand, RemoveLayerCommand } from './layer-content.command.ts'
 import { AddLayerCommand, RenameLayerCommand } from './layer-lifecycle.command.ts'
 import { ReorderLayerCommand, SetLayerPlaneCommand } from './layer-order.command.ts'
+import { SetMapFloorCommand } from './map-floor.command.ts'
 import { PlaceObjectCommand, RemoveObjectCommand } from './object-placement.command.ts'
 import { paintsOnTaken, TileCommand } from './paint-tile.command.ts'
 import { liftResize, ResizeMapCommand } from './resize-map.command.ts'
@@ -50,7 +51,7 @@ interface Lifts {
   readonly made: Command
   /** Puts back what is there at this moment. */
   readonly now: (scene: MapScene) => Command | null
-  /** `now` is all there is to put back: a name takes nothing off the map. */
+  /** `now` is all there is to put back: a name or a floor takes nothing off the map. */
   readonly isWhole?: true
 }
 
@@ -60,6 +61,11 @@ function liftsOf(command: Command): Lifts | null {
     const { layerId, name, previousName } = command.payload
     const made = new RenameLayerCommand({ layerId, name: previousName, previousName: name })
     return { made, now: (scene) => command.nameNow(scene), isWhole: true }
+  }
+  if (command instanceof SetMapFloorCommand) {
+    const { before, after } = command.payload
+    const made = new SetMapFloorCommand({ before: after, after: before })
+    return { made, now: (scene) => command.floorNow(scene), isWhole: true }
   }
   if (command instanceof PlaceObjectCommand || command instanceof RemoveObjectCommand) {
     const { placement, replaced } = command.payload

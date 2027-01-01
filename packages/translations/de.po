@@ -1900,6 +1900,9 @@ msgstr "Münzen um %1$s ändern"
 msgid "Change coins by +%1$s"
 msgstr "Münzen um +%1$s ändern"
 
+msgid "Change ground of map"
+msgstr "Boden der Karte ändern"
+
 msgid "Change it everywhere, or only here?"
 msgstr "Überall ändern oder nur hier?"
 

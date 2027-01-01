@@ -1901,6 +1901,9 @@ msgstr ""
 msgid "Change coins by +%1$s"
 msgstr ""
 
+msgid "Change ground of map"
+msgstr ""
+
 msgid "Change it everywhere, or only here?"
 msgstr ""
 

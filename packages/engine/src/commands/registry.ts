@@ -17,6 +17,7 @@ import {
   SetLayerPlaneCommand,
   type SetLayerPlanePayload,
 } from './layer-order.command.ts'
+import { SetMapFloorCommand, type SetMapFloorPayload } from './map-floor.command.ts'
 import { type ObjectPlacementPayload, PlaceObjectCommand, RemoveObjectCommand } from './object-placement.command.ts'
 import {
   EraseTileCommand,
@@ -66,6 +67,7 @@ export const BUILT_IN_COMMANDS: CommandRegistry = {
   [RemoveLayerCommand.KIND]: (payload) => new RemoveLayerCommand(payload as LayerContentPayload),
   [PaintZoneCommand.KIND]: (payload) => new PaintZoneCommand(payload as PaintZonePayload),
   [EditZoneCommand.KIND]: (payload) => new EditZoneCommand(payload as EditZonePayload),
+  [SetMapFloorCommand.KIND]: (payload) => new SetMapFloorCommand(payload as SetMapFloorPayload),
   // A copy: a step looks again at what it cut each time, and what was sent must stay as it was.
   [ResizeMapCommand.KIND]: (payload) => new ResizeMapCommand({ ...(payload as ResizeMapPayload) }),
 }

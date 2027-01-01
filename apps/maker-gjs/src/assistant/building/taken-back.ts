@@ -11,6 +11,7 @@ import {
 import { Refusal } from '../tool.ts'
 import type { Changed, Difference } from './difference.ts'
 import type { Draft } from './draft.ts'
+import { floorTakenBack } from './grounds.ts'
 import { airTakenBack } from './map-air.ts'
 import type { Sheets } from './map-canvas.ts'
 import { putMapBack, takeMapsBack } from './map-taken-back.ts'
@@ -40,6 +41,7 @@ export function takeBack(
     names = [],
     heroes = [],
     airs = [],
+    floors = [],
   }: Difference,
   name: string,
   sheets: Sheets,
@@ -92,6 +94,7 @@ export function takeBack(
     if (now !== null && sameJsonValue(now, after)) renameIn(draft, mapId, before)
     else if (now !== null && !sameJsonValue(now, before)) later.add(`the name of ${mapId ?? 'the game'}`)
   }
+  for (const change of floors) if (!floorTakenBack(maps, change)) later.add(`the ground of ${change.mapId}`)
   for (const change of airs) if (!airTakenBack(maps, change)) later.add(`the ${change.part} of ${change.mapId}`)
   if (systems) data.gameSystems = systemsTakenBack(data.gameSystems, systems, (what) => later.add(what))
   for (const { player, before, after } of heroes) {

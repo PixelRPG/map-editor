@@ -67,7 +67,7 @@ export default async () => {
       // is nothing to outline. A new size of the map is seen anyway. A zone has cells but no layer, and a
       // footprint needs one. Absent, not empty — the flash never runs.
       const otherKinds = Object.keys(BUILT_IN_COMMANDS).filter((kind) => !KINDS_WITH_FOOTPRINT.includes(kind))
-      expect(otherKinds.length).toBe(11)
+      expect(otherKinds.length).toBe(12)
       for (const kind of otherKinds) {
         expect(BUILT_IN_COMMANDS[kind]!(payload).footprint).toBe(undefined)
       }

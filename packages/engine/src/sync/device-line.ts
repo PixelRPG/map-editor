@@ -25,7 +25,7 @@ const WAIT_KIND = '__session/wait'
 const REPLACED = 'replaced'
 /** The same at the guest's end, who looks for another way to the host. */
 const DROPPED = 'dropped'
-export const LINE_VERSION = 8
+export const LINE_VERSION = 9
 
 /** Sixty steps a second of a device that plays, with as much again to spare, and room for a state now and then. */
 const PLAY_LIMITS: InboundLimits = {
