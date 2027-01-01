@@ -1,5 +1,5 @@
 /**
- * The houses of the starter's sheet, each as big as somebody wants it
+ * The buildings of the starter's sheet, each as big as somebody wants it
  * (`BuildingPlan` in the engine). They are in the app and not in the sheet, so
  * games with an older copy of the sheet have them too.
  */
@@ -14,13 +14,17 @@ export interface StarterBuilding extends Omit<BuildingPlan, 'tiles' | 'windows' 
   readonly words: string
   /** From the lowest to the highest: rows of `column,row` in the starter's sheet, a dot for no tile. */
   readonly tiles: readonly string[]
-  readonly windows: { readonly cell: string; readonly rows: readonly number[] }
+  readonly windows: {
+    readonly cells: string
+    readonly rows: readonly number[]
+    readonly among?: readonly number[]
+  }
   /** The cells of a part in the colour of the drawing. */
   readonly colours: readonly { readonly id: BuildingPart; readonly cells: string }[]
 }
 
 /** A part of a building that has a colour of its own. */
-export type BuildingPart = 'wall' | 'roof'
+export type BuildingPart = 'wall' | 'roof' | 'stone' | 'flag' | 'awning'
 
 /** What a part is called beside its colours. */
 export const PART_NAMES: Readonly<Record<BuildingPart, string>> = {
@@ -28,13 +32,21 @@ export const PART_NAMES: Readonly<Record<BuildingPart, string>> = {
   wall: N_('Wall'),
   // Translators: a part of a house, above the colours it can have.
   roof: N_('Roof'),
+  stone: N_('Wall'),
+  // Translators: the flags on the towers of a castle, above the colours they can have.
+  flag: N_('Flags'),
+  // Translators: the striped cloth over a market stall, above the colours it can have.
+  awning: N_('Cloth'),
 }
 
 const [SAND, GREY, BLUE, BROWN, ORANGE] = [N_('Sand'), N_('Grey'), N_('Light blue'), N_('Brown'), N_('Orange')]
+const [RED, TURQUOISE, GREEN] = [N_('Red'), N_('Turquoise'), N_('Green')]
 
 interface Colour {
-  /** How many columns of the sheet it is from the one drawn here: all parts are there four times side by side. */
+  /** How many columns of the sheet it is from the one drawn here: most parts are there four times side by side. */
   readonly by: number
+  /** And how many rows. */
+  readonly down?: number
   readonly name: string
 }
 
@@ -51,6 +63,22 @@ export const COLOURS: Readonly<Record<BuildingPart, readonly Colour[]>> = {
     { by: 7, name: BLUE },
     { by: 14, name: BROWN },
   ],
+  // A castle begins grey, and has a colour of its own.
+  stone: [
+    { by: 0, name: GREY },
+    { by: -7, name: SAND },
+    { by: 7, name: BLUE },
+    { by: 14, name: BROWN },
+  ],
+  flag: [
+    { by: 0, name: RED },
+    { by: 0, down: 3, name: TURQUOISE },
+    { by: 0, down: 6, name: GREEN },
+  ],
+  awning: [
+    { by: 0, name: ORANGE },
+    { by: 1, name: GREEN },
+  ],
 }
 
 // Translators: words somebody may type to find a ready-made house, as many as you like, with spaces between them. The first word is shown as an example.
@@ -59,6 +87,8 @@ const HOUSE = N_('House houses building home village')
 // The plain middle comes first: it is the picture of the colour.
 const WALL = '18,15 17,15 19,15 17,16 18,16 19,16'
 const ROOF = '25,22 24,21 25,21 26,21 24,22 26,22 24,23 25,23 26,23'
+
+const STONE = '25,15 24,14 25,14 26,14 24,15 26,15 24,16 25,16 26,16'
 
 /** What rows come in as a house gets taller: a little less than half of them are roof. */
 const wallsAndRoof = (wall: number, roof: number) => [wall, wall, roof, wall, roof]
@@ -81,7 +111,7 @@ export const STARTER_BUILDINGS: readonly StarterBuilding[] = [
     wider: [1],
     taller: wallsAndRoof(3, 1),
     door: { x: 1, y: 4 },
-    windows: { cell: '44,4', rows: [3] },
+    windows: { cells: '44,4', rows: [3] },
     colours: [
       { id: 'wall', cells: WALL },
       { id: 'roof', cells: ROOF },
@@ -112,11 +142,55 @@ export const STARTER_BUILDINGS: readonly StarterBuilding[] = [
     wider: [1, 4],
     taller: wallsAndRoof(4, 2),
     door: { x: 2, y: 5 },
-    windows: { cell: '44,4', rows: [4] },
+    windows: { cells: '44,4', rows: [4] },
     colours: [
       { id: 'wall', cells: WALL },
       { id: 'roof', cells: `${ROOF} 20,21 21,21 20,22 21,22 20,23 21,23` },
     ],
+  },
+  {
+    id: 'castle',
+    name: N_('Castle'),
+    // Translators: words somebody may type to find a ready-made castle, as many as you like, with spaces between them. The first word is shown as an example.
+    words: N_('Castle castles tower towers fortress knight'),
+    // Two towers, and a wall with the gate between them.
+    tiles: [
+      `24,14 25,14 26,14 .     24,14 25,14 26,14
+       24,15 25,15 26,15 .     24,15 25,15 26,15
+       24,15 25,15 26,15 25,14 24,15 25,15 26,15
+       24,15 25,15 26,15 25,15 24,15 25,15 26,15
+       24,16 25,16 26,16 25,16 24,16 25,16 26,16`,
+      `.     .     .     .     .     .     .
+       .     51,0  .     .     .     51,0  .
+       .     .     .     .     .     .     .
+       .     .     .     .     .     .     .
+       .     .     .     .     .     .     .`,
+    ],
+    above: 1,
+    wider: [3],
+    taller: [3],
+    door: { x: 3, y: 4 },
+    windows: { cells: '45,8', rows: [3], among: [3] },
+    colours: [
+      { id: 'stone', cells: STONE },
+      { id: 'flag', cells: '51,0' },
+    ],
+  },
+  {
+    id: 'stall',
+    name: N_('Market stall'),
+    // Translators: words somebody may type to find a ready-made market stall, as many as you like, with spaces between them. The first word is shown as an example.
+    words: N_('Market stall stalls shop booth sell'),
+    // Between the cloth and the counter somebody can stand.
+    tiles: [
+      `10,1 10,0 10,2
+       10,3 .    11,3
+       11,5 10,4 12,6`,
+    ],
+    above: 1,
+    wider: [1],
+    windows: { cells: '13,4 11,4 12,4', rows: [2], among: [1] },
+    colours: [{ id: 'awning', cells: '10,0 10,1 10,2' }],
   },
 ]
 
@@ -137,15 +211,15 @@ export function planOf(
   const isWhole = (found: readonly (number | undefined)[]): found is number[] => !found.includes(undefined)
   const isThere = (layer: readonly (readonly (number | undefined)[])[]): layer is number[][] => layer.every(isWhole)
   const drawn = tiles.map((drawing) => cellsOf(drawing).map((row) => row.map(tileAt)))
-  const window = spriteAt.get(windows.cell)
-  if (!drawn.every(isThere) || window === undefined) return null
+  const inRow = cellsOf(windows.cells).flat().map(tileAt)
+  if (!drawn.every(isThere) || !isWhole(inRow)) return null
   const parts = colours.map(({ id, cells }) => ({
     id,
     // A colour that lacks a tile is not offered.
-    colours: COLOURS[id].flatMap(({ by, name }) => {
+    colours: COLOURS[id].flatMap(({ by, down = 0, name }) => {
       const found = cellsOf(cells)
         .flat()
-        .map((cell) => tileAt(shifted(cell, by)))
+        .map((cell) => tileAt(shifted(cell, by, down)))
       return isWhole(found) ? [{ name, tiles: found }] : []
     }),
   }))
@@ -153,7 +227,7 @@ export function planOf(
     plan: {
       ...rest,
       tiles: drawn,
-      windows: { tile: window, rows: windows.rows },
+      windows: { tiles: inRow, rows: windows.rows, ...(windows.among ? { among: windows.among } : {}) },
       colours: parts.map(({ id, colours }) => ({ id, tiles: colours.map(({ tiles }) => tiles) })),
     },
     parts: parts.map(({ id, colours }) => ({
@@ -163,7 +237,7 @@ export function planOf(
   }
 }
 
-function shifted(cell: string, by: number): string {
+function shifted(cell: string, by: number, down: number): string {
   const [column, row] = cell.split(',').map(Number)
-  return `${column + by},${row}`
+  return `${column + by},${row + down}`
 }

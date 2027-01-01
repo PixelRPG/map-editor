@@ -2,8 +2,11 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import {
+  type BuildingPlan,
+  buildingStamp,
   EngineEvent,
   executeCommandOnScene,
+  layBuilding,
   isPieceStamp,
   layPiece,
   type MapScene,
@@ -62,6 +65,26 @@ function lay(side: Side, stamp: PieceStamp, x: number, y: number): void {
 }
 
 const sceneOf = ({ engine }: Side) => engine?.excalibur?.currentScene as MapScene
+
+const BARN: BuildingPlan = {
+  id: 'barn',
+  tiles: [Array.from({ length: 2 }, () => [2, 2, 2])],
+  wider: [1],
+  taller: [0],
+  door: { x: 1, y: 1 },
+}
+
+/** Build a barn from `x`, `y` on, as big as somebody pulls it. */
+function build(side: Side, [x, y, columns, rows]: readonly [number, number, number, number]): void {
+  const [scene, events] = [sceneOf(side), side.engine?.events]
+  const bounds = scene.mapResource?.mapData
+  if (!events || !bounds) throw new Error('no map')
+  const stamp = buildingStamp({ plan: BARN, spriteSetId: 'terrain' }, { columns, rows })
+  const step = layBuilding({ scene, stamp, origin: { x, y }, bounds, events }, (command, partOf) =>
+    executeCommandOnScene(scene, events, command, undefined, partOf),
+  )
+  if (!step) throw new Error('nothing was built')
+}
 
 /** How many tiles each layer has in the row `y`. */
 function filled(side: Side, y: number): number[] {
@@ -194,6 +217,32 @@ export default async () => {
         expect(filled(side, 0)).toStrictEqual([6, 6])
         expect(side.map('room').layers[0].sprites?.find(({ x, y }) => x === 6 && y === 0)?.spriteId).toBe(4)
       }
+      await rig.close()
+    })
+
+    await it('is one map with one start when both build over it in the same moment', async () => {
+      const rig = await together(3)
+      const inline = { id: 'start', name: 'Start', components: [{ type: 'spawn-point', spawnId: 'start' }] }
+      const placement = { id: 'start', layerId: 'walls', tileX: 20, tileY: 20, inline }
+      rig.host.engine?.executeCommand(new PlaceObjectCommand({ placement }))
+      for (const side of [rig.host, rig.guest])
+        side.engine?.events.on(EngineEvent.PIECE_SHEETS_WANTED, () =>
+          sceneOf(side).mapResource?.mapData?.spriteSets?.push({
+            ...{ id: 'terrain', path: '', type: 'spriteset', firstGid: 1 },
+          } as SpriteSetReference),
+        )
+      await settle()
+      build(rig.host, [18, 18, 5, 5])
+      build(rig.guest, [19, 19, 6, 7])
+      await settle()
+      const startsOf = (side: Side) =>
+        side.map('room').objectPlacements?.flatMap(({ id, tileX, tileY }) => (id === 'start' ? [[tileX, tileY]] : []))
+      expect(rig.guest.digest('room')).toBe(rig.host.digest('room'))
+      expect(startsOf(rig.host)?.length).toBe(1)
+      for (const side of [rig.host, rig.guest]) side.engine?.undo()
+      await settle()
+      expect(rig.guest.digest('room')).toBe(rig.host.digest('room'))
+      expect(startsOf(rig.guest)?.length).toBe(1)
       await rig.close()
     })
   })

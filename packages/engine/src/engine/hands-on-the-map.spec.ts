@@ -4,10 +4,24 @@ import { describe, expect, it } from '@gjsify/unit'
 import { PointerType } from 'excalibur'
 import { MenuStateComponent } from '../components/menu-state.component.ts'
 import { openMenu } from '../services/menu-state.ts'
+import { type BuildingPlan, buildingStamp } from '../resource/building.ts'
 import { isRunPaused, pauseRun } from '../services/run-pause.ts'
+import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { type Point } from './hand.fixture.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { buildWithFriend, MIDDLE } from './hands-on-the-map.fixture.ts'
+
+/** A hut of two rows of wall, and a ridge above the hero, with the tiles of the rig: 3 is a wall. */
+const HUT: BuildingPlan = {
+  id: 'hut',
+  tiles: [Array.from({ length: 3 }, () => [3, 3, 3])],
+  above: 1,
+  wider: [1],
+  taller: [1],
+  door: { x: 1, y: 2 },
+}
+const DOOR = [{ type: 'collision' }]
 
 const RIGHT = { moveX: 1, moveY: 0 }
 const ALONG = [
@@ -110,6 +124,79 @@ export default async () => {
       await rig.pass(600)
       // Two and a half tiles to the left and one and a half up, to the nearest tile; the camera stands to the hero as before.
       expect([view().x - before.x, view().y - before.y]).toStrictEqual([-48, -32])
+    })
+
+    /** A hut in the hand, and where the friend stands on both devices. */
+    async function withHut(hasRoofs: boolean) {
+      const built = await buildWithFriend({ figures: { door: DOOR }, canPaint: true, hasRoofs })
+      const { rig, hand, engine, view } = built
+      engine.setActiveTool('pencil')
+      engine.setActiveStamp(buildingStamp({ plan: HUT, spriteSetId: 'tiles', doorId: 'door' }))
+      const point = ([x, y]: Point): Point => {
+        const { x: left, y: top, zoom } = view()
+        return [MIDDLE[0] + (x * 16 + 8 - left) * zoom, MIDDLE[1] + (y * 16 + 8 - top) * zoom]
+      }
+      return {
+        ...built,
+        friends: () => [rig.leader, rig.guest].map((device) => rig.tiles(device)[1]),
+        /** What both have on the map. */
+        maps: () =>
+          [rig.leader, rig.guest].map(({ game }) => {
+            const { mapResource } = game.scene()
+            mapResource.syncShadowToMapData()
+            const { layers, objectPlacements = [] } = mapResource.mapData
+            const walls = layers.flatMap(({ id, sprites = [] }) =>
+              sprites.flatMap(({ x, y, spriteId }) => (spriteId === 3 ? [`${id} ${x},${y}`] : [])),
+            )
+            return { walls: walls.sort(), doors: objectPlacements.map(({ tileX, tileY }) => `${tileX},${tileY}`) }
+          }),
+        async pull(from: Point, to: Point) {
+          hand.down(point(from))
+          await rig.pass(40)
+          hand.move(point(to))
+          await rig.pass(40)
+          hand.up(point(to))
+          await rig.pass(600)
+        },
+      }
+    }
+
+    await it('takes a house over a friend, who walks out of it, and one undo takes it away for both', async () => {
+      const t = await withHut(true)
+      const [before] = t.maps()
+      const [[x, y]] = t.friends() as [number, number][]
+      await t.pull([x - 1, y - 2], [x + 2, y + 1])
+      const [here, there] = t.maps()
+      expect(here).toStrictEqual(there)
+      expect([here.walls.length, here.walls.filter((one) => one.startsWith('roofs')).length]).toStrictEqual([16, 4])
+      expect(here.doors).toContain(`${x},${y + 1}`)
+      // No free tile within reach: both devices leave them where they are, and they walk out.
+      for (let look = 0; look < 10; look++) {
+        await t.rig.pass(50)
+        expect(t.friends()).toStrictEqual([
+          [x, y],
+          [x, y],
+        ])
+      }
+      t.rig.guest.wish = { moveX: -1, moveY: 0 }
+      await t.rig.pass(600)
+      t.rig.guest.wish = {}
+      await t.rig.pass(400)
+      const [friend, seen] = t.friends() as [number, number][]
+      expect([friend, friend[0] < x - 1]).toStrictEqual([seen, true])
+      expect(t.engine.undo()).toBe(true)
+      await t.rig.pass(400)
+      expect([...t.maps(), t.rig.along.problem]).toStrictEqual([before, before, null])
+    })
+
+    await it('takes no house without its ridge: where the map has no layer for it the house waits for the end of the run', async () => {
+      const t = await withHut(false)
+      const before = t.maps()
+      const waits: string[] = []
+      t.engine.events.on(EngineEvent.EDIT_WAITS, ({ kind }) => void waits.push(kind))
+      const [[x, y]] = t.friends() as [number, number][]
+      await t.pull([x - 1, y - 2], [x + 2, y + 1])
+      expect([waits, t.engine.canUndo(), t.maps()]).toStrictEqual([['layer.add'], false, before])
     })
   })
 }

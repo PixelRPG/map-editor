@@ -20,7 +20,7 @@ export const HOUSE: BuildingPlan = {
   wider: [1],
   taller: [3, 3, 1],
   door: { x: 1, y: 4 },
-  windows: { tile: 9, rows: [3] },
+  windows: { tiles: [9], rows: [3] },
   colours: [
     {
       id: 'wall',

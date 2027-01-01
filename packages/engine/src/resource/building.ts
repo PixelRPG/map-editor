@@ -32,8 +32,16 @@ export interface BuildingPlan {
   readonly taller?: readonly number[]
   /** The cell of the drawing where the door stands. Of a column that repeats it is the middle one, or the one left of it. */
   readonly door?: { readonly x: number; readonly y: number }
-  /** A window in every second column of these rows, the same on both sides of the door. */
-  readonly windows?: { readonly tile: number; readonly rows: readonly number[] }
+  /**
+   * Something in every second column of these rows, the same on both sides of the door: a window in a
+   * wall, or what lies on a counter. Of several each comes after the other. `among` = counted only in
+   * these columns of the drawing; absent = in all.
+   */
+  readonly windows?: {
+    readonly tiles: readonly number[]
+    readonly rows: readonly number[]
+    readonly among?: readonly number[]
+  }
   readonly colours?: readonly BuildingColours[]
 }
 
@@ -104,6 +112,7 @@ function rowsOf(plan: BuildingPlan, height: number): number[] {
 
 /** The columns with a window: every second one, the same from both sides, and with an even width none beside the middle. */
 function windowColumns(width: number): number[] {
+  if (width < 3) return []
   if (width === 3) return [0, 2]
   if (width % 2 === 1) return range(width).filter((x) => x % 2 === 1)
   const left = range(width / 2 - 1).filter((x) => x % 2 === (width % 4 === 0 ? 0 : 1))
@@ -124,14 +133,23 @@ export function buildingStamp(building: BuildingInHand, wanted: BuildingSize = {
   const inColour = new Map(
     (plan.colours ?? []).flatMap(({ tiles }, part) => tiles[0].map((tile, i) => [tile, tiles[colours[part] ?? 0][i]])),
   )
-  const windowsAt = new Set(windowColumns(columns))
+  const { windows } = plan
+  const among = across.flatMap((column, x) => (windows?.among?.includes(column) === false ? [] : [x]))
+  const windowAt = new Map(
+    windowColumns(among.length)
+      .toSorted((a, b) => a - b)
+      .map((at, i) => [among[at], windows?.tiles[i % windows.tiles.length]]),
+  )
   const cells = down.flatMap((row) =>
     across.map((column, x) => {
       const stack = plan.tiles.map((layer) => layer[row][column]).filter((tile) => tile !== NO_TILE)
       const own = stack.map((tile) => inColour.get(tile) ?? tile)
-      const { windows } = plan
-      const all = windows?.rows.includes(row) && windowsAt.has(x) ? [...own, windows.tile] : own
-      return { isAbove: row < (plan.above ?? 0), stack: all.map((spriteId) => ({ spriteSetId, spriteId })) }
+      const window = windows?.rows.includes(row) ? windowAt.get(x) : undefined
+      const isAbove = row < (plan.above ?? 0)
+      // One walks behind it, whatever the sheet says of the tile elsewhere.
+      const open = isAbove ? { solid: false } : {}
+      const all = window === undefined ? own : [...own, window]
+      return { isAbove, stack: all.map((spriteId) => ({ spriteSetId, spriteId, ...open })) }
     }),
   )
   const layer = (plane: PieceLayer['plane'], above: boolean): PieceLayer => ({
@@ -164,6 +182,6 @@ export function buildingStamp(building: BuildingInHand, wanted: BuildingSize = {
 
 /** Every tile of its sheet the building may show, in all its colours. */
 export function tilesOfBuilding({ tiles, windows, colours = [] }: BuildingPlan): number[] {
-  const all = [...tiles.flat(2), ...(windows ? [windows.tile] : []), ...colours.flatMap((part) => part.tiles.flat())]
+  const all = [...tiles.flat(2), ...(windows?.tiles ?? []), ...colours.flatMap((part) => part.tiles.flat())]
   return [...new Set(all)].filter((tile) => tile !== NO_TILE)
 }

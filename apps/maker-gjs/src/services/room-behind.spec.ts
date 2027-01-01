@@ -40,12 +40,13 @@ const live = (mapData: MapData) =>
     getSpriteSetResource: () => ({ data: STARTER }),
   }) as unknown as MapResource
 
-/** The house `id` in a size and with one colour for all of it. */
+/** The building `id` in a size and with one colour for all of it. */
 function houseOf(id: string, size?: BuildingSize, colour = 0) {
   const building = STARTER_BUILDINGS.find((one) => one.id === id)
   const planned = building && planOf(building, STARTER)
   if (!planned) return null
-  return buildingStamp({ plan: planned.plan, spriteSetId: STARTER.id, doorId: 'door', colours: [colour, colour] }, size)
+  const colours = planned.parts.map((part) => Math.min(colour, part.colours.length - 1))
+  return buildingStamp({ plan: planned.plan, spriteSetId: STARTER.id, doorId: 'door', colours }, size)
 }
 
 /** A map with the ready-made thing `id`, or the house in `stamp`, two tiles from its corner. */
@@ -125,6 +126,8 @@ export default async () => {
           for (const colour of [0, 1, 2, 3]) {
             const house = houseOf(id, size, colour)
             const [door] = house?.piece.things ?? []
+            // A market stall leads nowhere.
+            if (!door) continue
             const offer = roomFor(village(id, house ?? undefined), { x: 2 + door.x, y: 2 + door.y }, STARTER)
             expect([id, colour, offer?.room.id, offer?.belongs]).toStrictEqual([id, colour, 'room-house', true])
           }

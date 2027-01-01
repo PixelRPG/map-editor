@@ -33,11 +33,31 @@ export default async () => {
           const before = phone.tilesInSight()
           phone.page.setReadyMade(probe.houses().cards)
           phone.waitFor(() => phone.buildings().names.length > 0, 'the houses')
-          expect(phone.buildings()).toStrictEqual({ names: ['house', 'gable'], beforeGrounds: true, groundsInSight: 2 })
+          expect(phone.buildings()).toStrictEqual({ names: ['house'], beforeGrounds: true, groundsInSight: 2 })
           expect(phone.tilesInSight()).toBe(before)
           phone.close()
         })
       }
+    })
+
+    await it('opens all buildings by one button, and has the last used one beside it', async () => {
+      const phone = probe.openPhone()
+      const { cards, held } = probe.houses()
+      phone.page.setReadyMade(cards)
+      phone.waitFor(() => phone.buildings().names.length > 0, 'the houses')
+      phone.allBuildings.open()
+      phone.waitFor(() => phone.allBuildings.names().length > 0, 'the list')
+      expect(phone.allBuildings.names()).toStrictEqual(['House', 'Gable house', 'Castle'])
+      phone.allBuildings.tap('Castle')
+      phone.page.setBuilding({ ...held, id: 'castle' })
+      expect([phone.heard, phone.buildings().names, phone.chosenBuilding()]).toStrictEqual([
+        ['ready castle'],
+        ['castle'],
+        'castle',
+      ])
+      phone.page.setBuilding(null)
+      expect([phone.buildings().names, phone.chosenBuilding()]).toStrictEqual([['castle'], null])
+      phone.close()
     })
 
     for (const scale of [1, 1.25]) {

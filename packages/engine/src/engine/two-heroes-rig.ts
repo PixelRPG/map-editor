@@ -82,6 +82,8 @@ export interface Field
   readonly tasks?: readonly TaskData[]
   /** The things are on a layer of their own at the height of the heroes, so they are drawn before or behind them. */
   readonly areSorted?: boolean
+  /** The first map has a layer above the hero, called "Roofs". */
+  readonly hasRoofs?: boolean
   /** More of the library, by id. */
   readonly figures?: Readonly<Record<string, readonly unknown[]>>
   /** Both maps name their sheet, so a tile can be painted by its number: 1 is ground, 4 a wall. */
@@ -103,6 +105,7 @@ export async function field({
   canCarry = false,
   areSorted = false,
   canPaint = false,
+  hasRoofs = false,
   sheets = {},
 }: Field) {
   Logger.getInstance().clearAppenders()
@@ -123,6 +126,7 @@ export async function field({
     cave.objectPlacements = []
     if (canPaint)
       room.spriteSets = cave.spriteSets = [{ id: 'tiles', type: 'spriteset', firstGid: 1, path: 'tiles.json' }]
+    if (hasRoofs) room.layers.push({ id: 'roofs', name: 'Roofs', visible: true, plane: 'overlay', sprites: [] })
     if (areSorted) room.layers.push({ id: 'things', name: 'Things', visible: true, plane: 'hero', sprites: [] })
   })
   const { engine, data, maps } = game

@@ -20,9 +20,9 @@ const STARTER = '../../games/blank-starter/spritesets/roguelike'
 const starter = JSON.parse(new TextDecoder().decode(readFileSync(`${STARTER}.json`))) as SpriteSetData
 const png = new Uint8Array(readFileSync(`${STARTER}.png`))
 
-const HOUSES = STARTER_BUILDINGS.map(({ id }) => id)
-const ALL = [...HOUSES, ...SHELF.map(({ id }) => id)]
-/** A tile of the roof of every house. */
+const ALL = [...STARTER_BUILDINGS.map(({ id }) => id), ...SHELF.map(({ id }) => id)]
+/** The two with a roof, and a tile of it. */
+const HOUSES = ['house', 'house-gable']
 const [COL, ROW] = [24, 23]
 const WALL = { spriteSetId: LAND, spriteId: ROW * starter.columns + COL }
 
