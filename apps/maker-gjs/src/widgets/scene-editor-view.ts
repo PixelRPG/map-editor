@@ -641,8 +641,7 @@ export class SceneEditorView extends ResponsiveEditorView {
         this._engine?.editZone(zoneId, { music })
       },
       onMood: (mood) => {
-        this._engine?.editZone(zoneId, { mood })
-        if (mood) this.emit('zone-mood-chosen', mood)
+        if (this._engine?.editZone(zoneId, { mood }) && mood) this.emit('zone-mood-chosen', mood)
       },
       onDelete: () => {
         const name = this._mapData?.zones?.find((z) => z.id === zoneId)?.name ?? zone.name

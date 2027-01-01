@@ -125,8 +125,8 @@ export function chooseMood(entry: string): { edits: unknown[]; heard: string[] }
   internals._refProject = { resource }
   internals._mapData = { ...map.mapData, zones: [{ id: 'pond', name: 'Pond', cells: [] }] }
   const edits: unknown[] = []
-  const engine = (view as unknown as { _engine: { editZone?(id: string, change: unknown): void } })._engine
-  engine.editZone = (id, change) => void edits.push([id, change])
+  const engine = (view as unknown as { _engine: { editZone?(id: string, change: unknown): boolean } })._engine
+  engine.editZone = (id, change) => edits.push([id, change]) > 0
   const heard: string[] = []
   view.connect('zone-mood-chosen', (_v: unknown, mood: string) => void heard.push(mood))
   const window = new Adw.Window({ content: view })

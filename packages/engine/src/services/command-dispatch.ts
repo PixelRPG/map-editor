@@ -41,7 +41,7 @@ import { finishStroke } from './open-stroke.ts'
  *
  * Whoever builds while friends play on changes the ground and the things on it
  * (`mayEditNow`): any other command is passed over and said, on the console
- * and as `EDIT_WAITS` for a host that tells the person.
+ * and as `EDIT_WAITS` for a host that tells the person. Answers whether it was done.
  */
 export function executeCommandOnScene(
   scene: Scene,
@@ -49,13 +49,13 @@ export function executeCommandOnScene(
   command: Command,
   origin?: string,
   partOf?: Command,
-): void {
+): boolean {
   if (!mayEditNow(scene, command)) {
     console.warn(
       `[edit] ${command.kind} waits for the end of the run: only the ground and the things change while it goes on`,
     )
     events.emit(EngineEvent.EDIT_WAITS, { kind: command.kind })
-    return
+    return false
   }
   // Somebody else's edit must not take the brush out of a person's hand.
   finishStroke(scene, { goOn: origin !== undefined })
@@ -64,7 +64,7 @@ export function executeCommandOnScene(
   if (partOf) {
     events.emit(EngineEvent.COMMAND_EXECUTED, { command, origin, partOf })
     mirrorChange(events, command, 'apply')
-    return
+    return true
   }
 
   const existing = SessionState.get(scene, UndoStackComponent)
@@ -80,4 +80,5 @@ export function executeCommandOnScene(
 
   events.emit(EngineEvent.COMMAND_EXECUTED, { command, origin, abandoned })
   mirrorChange(events, command, 'apply')
+  return true
 }
