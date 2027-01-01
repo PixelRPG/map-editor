@@ -44,10 +44,20 @@ export class ReadySteps {
   of(id: number, tiles: readonly TileOfPicture[], moves: ReadyMovement): (() => SpriteMovement | null)[] {
     let made: WorkedOut | null | undefined
     const workedOut = () => {
-      if (made === undefined) made = this.workOut(id, tiles, moves.way)
+      if (made === undefined) made = this.workOutOrStand(id, tiles, moves.way)
       return made
     }
     return tiles.map((tile) => () => movementOf(tile, workedOut(), moves))
+  }
+
+  /** Somebody else's sheet may hold anything, and whatever it is, the map has to be drawn. */
+  private workOutOrStand(...picture: Parameters<ReadySteps['workOut']>): WorkedOut | null {
+    try {
+      return this.workOut(...picture)
+    } catch (error) {
+      Logger.getInstance().warn(`A picture stands still: ${error}`)
+      return null
+    }
   }
 
   private workOut(id: number, tiles: readonly TileOfPicture[], way: ReadyMovement['way']): WorkedOut | null {
@@ -63,7 +73,7 @@ export class ReadySteps {
 
 function stepsOf({ width, height, words }: Words, way: ReadyMovement['way'], sheet: ImageSource) {
   const none = { steps: [], pictures: null, canvas: null }
-  const movement = moved()
+  const movement = movedBy(drawingOf({ data: new Uint8Array(words.buffer), width, height }), way)
   if (!movement) return none
   const pictures: Words = {
     width: width * movement.pictures.length,
@@ -75,16 +85,6 @@ function stepsOf({ width, height, words }: Words, way: ReadyMovement['way'], she
     lay({ width, height, words: new Uint32Array(data.buffer) }, pictures, at * width, 0)
   })
   return { steps: movement.steps, pictures, canvas: canvasOf(pictures, sheet) }
-
-  function moved(): Movement | null {
-    try {
-      return movedBy(drawingOf({ data: new Uint8Array(words.buffer), width, height }), way)
-    } catch (error) {
-      // A photograph has more colours than there are letters. And whatever it is, the map has to be drawn.
-      Logger.getInstance().warn(`A picture stands still: ${error}`)
-      return null
-    }
-  }
 }
 
 function movementOf(
@@ -111,8 +111,8 @@ function movementOf(
   }
 }
 
-/** A house has ten thousand. A friend's sheet says how large its tiles are, and a picture has up to 64 by 64 of them. */
-const MOST_PIXELS = 256 * 256
+/** A house has a hundred. A friend's sheet says how large its tiles are, and a picture has up to 64 by 64 of them. */
+const LONGEST_SIDE = 256
 
 /** The picture out of its tiles: on a sheet with lines between them they do not touch. `null` for one that is too large. */
 function wholeOf(tiles: readonly TileOfPicture[]): Words | null {
@@ -125,7 +125,8 @@ function wholeOf(tiles: readonly TileOfPicture[]): Words | null {
     1 + Math.max(...tiles.map((t) => t.cell.y)),
   ]
   const size = { width: columns * width, height: rows * height }
-  if (!(size.width * size.height <= MOST_PIXELS)) return null
+  if (![size.width, size.height].every((side) => Number.isInteger(side) && side > 0 && side <= LONGEST_SIDE))
+    return null
   const whole = { ...size, words: new Uint32Array(size.width * size.height) }
   const from = { width: sheet.width, height: sheet.data.height, words: sheet.words }
   for (const { sprite: tile, cell } of tiles) {

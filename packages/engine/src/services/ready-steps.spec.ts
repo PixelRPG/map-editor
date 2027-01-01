@@ -131,6 +131,18 @@ export default async () => {
       }
     })
 
+    await it('stands still where a tile is as long as a tower, or ends within a pixel', async () => {
+      const sizes = [
+        [16, 4096],
+        [16.5, 16.5],
+      ]
+      for (const [spriteWidth, spriteHeight] of sizes) {
+        const pieces = spriteHeight > 16.5 ? [] : undefined
+        const sprite = spritesOf({ ...sheetOf(WIND, pieces), spriteWidth, spriteHeight }, pictureOf())[0]
+        expect([sprite instanceof MovingSprite, (sprite as MovingSprite).canMove]).toStrictEqual([true, false])
+      }
+    })
+
     await it('goes as fast as somebody chose', async () => {
       const untilNext = (speed?: string) => {
         const sprite = spritesOf(sheetOf({ way: 'sways', ...(speed && { speed }) }), pictureOf())[0]
