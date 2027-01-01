@@ -53,7 +53,11 @@ export interface BuildingSize {
 }
 
 /** What the brush holds while it is a building: a piece in its smallest size that knows how to grow. */
-export type BuildingStamp = PieceStamp & { readonly building: BuildingInHand }
+export type BuildingStamp = PieceStamp & {
+  readonly building: BuildingInHand
+  /** The cell its door is in, counted from the top left. */
+  readonly doorway?: { readonly x: number; readonly y: number }
+}
 
 const range = (length: number) => Array.from({ length }, (_, i) => i)
 const allColumns = ({ tiles }: BuildingPlan) => range(tiles[0]?.[0]?.length ?? 0)
@@ -155,7 +159,7 @@ export function buildingStamp(building: BuildingInHand, wanted: BuildingSize = {
         }
       : {}),
   }
-  return { columns, rows, spriteIds: cells.map(() => 0), piece, building }
+  return { columns, rows, spriteIds: cells.map(() => 0), piece, building, ...(door ? { doorway: door } : {}) }
 }
 
 /** Every tile of its sheet the building may show, in all its colours. */

@@ -22,6 +22,7 @@ import wholeMapsSuite from './assistant/building/whole-maps.gjs.spec.js'
 import beginningSuite from './assistant/building/beginning.gjs.spec.js'
 import groundsSuite from './assistant/building/grounds.gjs.spec.js'
 import paintSuite from './assistant/building/paint.gjs.spec.js'
+import paintHousesSuite from './assistant/building/paint-houses.gjs.spec.js'
 import checkSuite from './assistant/check.gjs.spec.js'
 import drawingToolsSuite from './assistant/drawing-tools.gjs.spec.js'
 import gameOnDiskSuite from './assistant/game-on-disk.gjs.spec.js'
@@ -183,6 +184,7 @@ const PARTS = {
   assistantBuilds: { wholeMapsSuite, newMapToldSuite, buildThingsSuite, carryingSuite, buildMapsSuite, doorLocksSuite },
   assistantPaints: {
     paintSuite,
+    paintHousesSuite,
     groundsSuite,
     buildSuite,
     buildMapAirSuite,

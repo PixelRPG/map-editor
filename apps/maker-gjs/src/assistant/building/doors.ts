@@ -257,7 +257,7 @@ function openWall({ map, x, y }: Place, work: Work): boolean {
   return true
 }
 
-function doorOn(
+export function doorOn(
   map: MapData,
   { x, y }: Tile,
   work: Work,
@@ -269,6 +269,10 @@ function doorOn(
   }
   return null
 }
+
+/** Whether there is a door on that tile that leads to a map. */
+export const leadsSomewhere = (map: MapData, tile: Tile, work: Work): boolean =>
+  Boolean(readDoorTeleport(doorOn(map, tile, work)?.entity.components)?.targetMapId)
 
 /** One like the door that was asked for, called as the map that one is on. It leads nowhere yet. */
 function backDoor({ map }: Place, asked: Asked, work: Work): EntityDefinition {

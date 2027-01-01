@@ -1,5 +1,7 @@
 import {
+  type BuildingStamp,
   boundsOf,
+  cellsOfPiece,
   copyTileSprite,
   DEFAULT_LAYER_PLANE,
   floorOnLayer,
@@ -8,14 +10,17 @@ import {
   isBareFloor,
   isInBounds,
   isLayerDataVisible,
+  type LayerCell,
   type LayerData,
   type LayerPlane,
   type MapData,
   MapEditorComponent,
   MapResource,
+  needsRoof,
   onFloor,
   pieceOfSprite,
   planTerrainEdit,
+  roomForBuilding,
   sameJsonValue,
   setSpritesAt,
   type SheetPiece,
@@ -44,6 +49,8 @@ export type Paint =
   | { readonly kind: 'tile'; readonly name: string; readonly sprite: TileSprite; readonly isAnyOfTheName: boolean }
   /** A picture of several tiles: a tree, a house. */
   | { readonly kind: 'piece'; readonly name: string; readonly spriteSetId: string; readonly piece: SheetPiece }
+  /** A building in the size of its stamp: a name alone is the smallest one. */
+  | { readonly kind: 'building'; readonly name: string; readonly stamp: BuildingStamp }
   /** Takes away what stands there. */
   | { readonly kind: 'nothing'; readonly name: string }
 
@@ -98,9 +105,10 @@ export class MapCanvas {
     return isOnMap(this.map, tile)
   }
 
-  /** Paints all of `tiles`; of a picture of several tiles each of them is its top left one. */
+  /** Paints all of `tiles`; of a picture of several tiles and of a building each of them is its top left one. */
   paint(paint: Paint, tiles: readonly Tile[]): void {
-    if (paint.kind === 'piece') for (const tile of tiles) this.layPiece(paint, tile)
+    if (paint.kind === 'building') for (const tile of tiles) this.layBuilding(paint.stamp, tile)
+    else if (paint.kind === 'piece') for (const tile of tiles) this.layPiece(paint, tile)
     else if (paint.kind === 'nothing') for (const tile of tiles) this.takeAway(tile)
     else {
       const layer = this.layerFor(paint)
@@ -239,6 +247,14 @@ export class MapCanvas {
       for (const tile of some) this.clearFor([layer, onto], tile, isWall)
       this.plan(onto, this.brushed(paint, some))
     }
+  }
+
+  /** As somebody lays it with the hand: what would stand in its walls makes room. */
+  private layBuilding(stamp: BuildingStamp, origin: Tile): void {
+    const at = { stamp, origin, bounds: boundsOf(this.map) }
+    this.writeCells(roomForBuilding(this.resource, at))
+    if (needsRoof(this.map, at)) this.newLayer('overlay')
+    this.writeCells(cellsOfPiece(this.resource, at))
   }
 
   /** Whether a picture of several tiles stands there with all of its tiles that are on the map. */
@@ -429,6 +445,14 @@ export class MapCanvas {
   private write(layer: LayerData, { x, y }: Tile, sprites: readonly TileSprite[]): void {
     const editor = this.editorOf(layer)
     if (editor) setSpritesAt(editor, x, y, layer.id, sprites)
+  }
+
+  private writeCells(cells: readonly LayerCell[]): void {
+    const layers = new Map(this.map.layers.map((layer) => [layer.id, layer]))
+    for (const { layerId, tileX: x, tileY: y, sprites } of cells) {
+      const layer = layers.get(layerId)
+      if (layer) this.write(layer, { x, y }, sprites)
+    }
   }
 
   private plan(layer: LayerData, intents: readonly TerrainPaintIntent[]): void {

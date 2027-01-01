@@ -134,11 +134,23 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
       const tile = page._sheet.rectOfSpan({ col: 0, row: 0, columns: 1, rows: 1 })?.height ?? 1
       return Math.floor(this.tilesInSight() / tile)
     },
-    /** The chips of the buildings while they are there, and whether they stand in the row of the ground brushes. */
+    /** The chips of the buildings while they are there, whether they stand before the ground brushes, and how many of these are whole in sight. */
     buildings() {
       const { chips } = strip
       const names = Array.from({ length: chips.get_n_toggles() }, (_, i) => chips.get_toggle(i)?.get_name())
-      return { names: chips.get_height() > 0 ? names : [], behindGrounds: chips.is_ancestor(page._terrain_row) }
+      const first = page._terrain_box.get_first_child()
+      const grounds = Array.from({ length: page._terrain_chips.get_n_toggles() }, (_, i) =>
+        page._terrain_chips.get_toggle(i)?.get_child(),
+      )
+      const inSight = grounds.filter((chip) => {
+        const [isKnown, bounds] = chip?.compute_bounds(page._terrain_row) ?? [false]
+        return isKnown && bounds && bounds.get_x() + bounds.get_width() <= page._terrain_row.get_width()
+      })
+      return {
+        names: chips.get_height() > 0 ? names : [],
+        beforeGrounds: first === chips,
+        groundsInSight: inSight.length,
+      }
     },
     tapBuilding: (id: string) => strip.chips.set_active_name(id),
     chosenBuilding: () => strip.chips.get_active_name(),

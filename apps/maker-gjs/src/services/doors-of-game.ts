@@ -1,10 +1,9 @@
-import type { EntityDefinition, GameProjectResource, MapResource } from '@pixelrpg/engine'
+import { type EntityDefinition, freeArrival, type GameProjectResource, type MapResource } from '@pixelrpg/engine'
 import { type DoorFacing, type DoorSide, mapCaption, mapSelectionFacts, type Tile, wayOutOfDoor } from '@pixelrpg/gjs'
 
 import type { DoorTargetMapOption } from '../widgets/scene-editor/door-target-dialog.ts'
 import type { DoorInfo, DoorMaps } from './arrival-flow.ts'
 import { doorRoom, doorTo, standingRoom, wayBackOf } from './door-sides.ts'
-import { freeArrival } from './free-arrival.ts'
 import type { PlacedThing } from './placed-things.ts'
 import { buildAtlasWorld } from './project-loader.ts'
 
@@ -25,7 +24,7 @@ export class DoorsOfGame implements DoorMaps {
   }
 
   freeArrival(mapId: string, tile: Tile, without?: string): Tile {
-    return this._on(mapId, (map, library) => freeArrival(map, library, tile, without)) ?? tile
+    return this._on(mapId, (map, library) => freeArrival(map, library, tile, { without })) ?? tile
   }
 
   wayBackOf(mapId: string, door: DoorInfo): PlacedThing | null {

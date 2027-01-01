@@ -234,6 +234,8 @@ import tileFillServiceSuite from './services/tile-fill.service.spec.js'
 import tileGeometrySuite from './services/tile-geometry.spec.js'
 import startTileSuite from './services/start-tile.spec.js'
 import blockedTilesSuite from './services/blocked-tiles.spec.js'
+import pieceFrameSuite from './services/piece-frame.spec.js'
+import freeArrivalSuite from './services/free-arrival.spec.js'
 import tileHolesSuite from './services/tile-holes.spec.js'
 import hiddenOnSuite from './services/hidden-on.spec.js'
 import tileSurfaceSuite from './services/tile-surface.spec.js'
@@ -735,6 +737,8 @@ const PARTS = {
     tileGeometrySuite,
     startTileSuite,
     blockedTilesSuite,
+    freeArrivalSuite,
+    pieceFrameSuite,
     tileHolesSuite,
     hiddenOnSuite,
     tileSurfaceSuite,

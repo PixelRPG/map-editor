@@ -4,6 +4,7 @@ import {
   type BuildingSize,
   buildingStamp,
   type EntityDefinition,
+  freeArrival,
   type MapData,
   MapFormat,
   type MapResource,
@@ -11,7 +12,6 @@ import {
 } from '@pixelrpg/engine'
 
 import { wayBackOf } from './door-sides.ts'
-import { freeArrival } from './free-arrival.ts'
 import { ROOMS, readyMadeStamp, SHELF } from './ready-made.ts'
 import { isSameRoom, roomFor, roomMap } from './room-behind.ts'
 import { planOf, STARTER_BUILDINGS } from './starter-buildings.ts'

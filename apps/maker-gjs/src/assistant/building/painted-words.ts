@@ -3,6 +3,7 @@ import { groundPictureAt, namesInPiece, type PaintedPart } from '@pixelrpg/engin
 
 import { boxWords, byName, partWords } from '../place-words.ts'
 import type { GameFacts } from '../game-facts.ts'
+import type { Built } from './buildings.ts'
 import { MapCanvas, type Sheets, type Tile, tileName } from './map-canvas.ts'
 import type { PaintChange } from './painted.ts'
 import { areaWords } from './written-map.ts'
@@ -17,23 +18,37 @@ interface Standing {
 }
 
 /** What a call painted, by names and places: the grounds, what came and went above them, and what still covers them. */
-export function paintedWords(before: GameFacts, after: GameFacts, changes: readonly PaintChange[], sheets: Sheets) {
+export function paintedWords(
+  [before, after]: readonly [GameFacts, GameFacts],
+  changes: readonly PaintChange[],
+  sheets: Sheets,
+  built: readonly Built[] = [],
+) {
   return changes.flatMap((change) => {
     const [was, is] = [before, after].map(({ maps }) => maps.find(({ id }) => id === change.mapId))
     // A canvas may fill in what an old map lacks, and this is only to look.
-    return was && is && change.cells.length > 0 ? told(change, structuredClone(was), structuredClone(is), sheets) : []
+    return was && is && change.cells.length > 0
+      ? told(change, [structuredClone(was), structuredClone(is)], sheets, built)
+      : []
   })
 }
 
 function told(
   { mapId, cells, sheets: used, layers }: PaintChange,
-  was: MapData,
-  is: MapData,
+  [was, is]: readonly [MapData, MapData],
   sheets: Sheets,
+  built: readonly Built[],
 ): string[] {
   const [old, now] = [new MapCanvas(was, sheets), new MapCanvas(is, sheets)]
   const tiles = [...new Map(cells.map(({ tileX: x, tileY: y }) => [`${x},${y}`, { x, y }])).values()]
-  const grounds = tiles.flatMap((tile) => {
+  // A house is told by its name, and not by its walls and roofs.
+  const isBuilt = ({ x, y }: Tile) =>
+    built.some(
+      ({ mapId: id, area }) =>
+        id === mapId && x >= area.x && y >= area.y && x < area.x + area.columns && y < area.y + area.rows,
+    )
+  const painted = tiles.filter((tile) => !isBuilt(tile))
+  const grounds = painted.flatMap((tile) => {
     const [from, to] = [old, now].map((canvas) => groundSaid(canvas, tile))
     return from === to ? [] : [{ ...tile, from, to }]
   })
@@ -46,7 +61,8 @@ function told(
   const [stood, stands] = [standingOn(old, tiles), standingOn(now, tiles)]
   const without = (all: ReadonlyMap<string, Standing>, others: ReadonlyMap<string, Standing>) =>
     [...all].flatMap(([key, one]) => (others.has(key) ? [] : [one]))
-  const [come, gone] = [without(stands, stood), without(stood, stands)]
+  const come = without(standingOn(now, painted), stood)
+  const gone = without(stood, stands)
   const still = [...standingOn(now, grounds)].flatMap(([key, one]) => (stood.has(key) ? [one] : []))
   const tall = new Map(come.flatMap(({ name, above }) => (above > 0 ? [[name, above] as const] : [])))
   const list = (title: string, some: readonly Standing[]) => {
@@ -66,7 +82,7 @@ function told(
     ...(used.come.length > 0 ? [`the map draws from ${used.come.join(', ')} now as well`] : []),
   ]
   // A wall that was opened looks as before, and whoever opened it says so.
-  if (parts.length === 0 && cells.every(looksTheSame)) return []
+  if (parts.length === 0 && (painted.length === 0 || cells.every(looksTheSame))) return []
   const behind = [...tall].map(([name, above]) => `${name} (the upper ${above === 1 ? 'row' : `${above} rows`})`)
   return [
     ...brokenInto(gone, come),

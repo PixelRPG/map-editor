@@ -40,6 +40,13 @@ export default async () => {
     }
     const report = probe.probeCoveredAreas()
 
+    await it('names the tools too while one edits, for the size of a building beside its frame', async () => {
+      const [tools, toolbar, play] = report.editing
+      expect(report.editing.length).toBe(3)
+      expect([tools.x, tools.y]).toStrictEqual([8, 4])
+      expect([toolbar.x + toolbar.width, play.x + play.width]).toStrictEqual([1000 - 8, 1000 - 8])
+    })
+
     await it('names the toolbar and the Stop button of a run on wide', async () => {
       const [toolbar, stop] = report.wide
       expect(report.wide.length).toBe(2)
