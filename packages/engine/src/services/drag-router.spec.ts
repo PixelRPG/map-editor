@@ -12,6 +12,8 @@ const base: DragIntentQuery = {
   zones: false,
   onThing: false,
   onEdge: false,
+  onCorner: false,
+  building: false,
   piece: false,
 }
 

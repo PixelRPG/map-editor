@@ -59,6 +59,7 @@ import layerFlagCommandSuite from './commands/layer-flag.command.spec.js'
 import layerLifecycleCommandSuite from './commands/layer-lifecycle.command.spec.js'
 import layerOrderCommandSuite from './commands/layer-order.command.spec.js'
 import objectPlacementCommandSuite from './commands/object-placement.command.spec.js'
+import buildingPullSuite from './systems/building-pull.spec.js'
 import pieceGesturesSuite from './systems/piece-gestures.spec.js'
 import mapPieceSuite from './services/map-piece.spec.js'
 import tallPieceSuite from './services/tall-piece.spec.js'
@@ -146,6 +147,7 @@ import terrainSampleSuite from './resource/terrain-sample.spec.js'
 import bridgeSuite from './resource/bridge.spec.js'
 import tileCollisionSuite from './resource/tile-collision.spec.js'
 import tileShapeDraftSuite from './resource/tile-shape-draft.spec.js'
+import buildingSuite from './resource/building.spec.js'
 import tileStampSuite from './resource/tile-stamp.spec.js'
 import freeCornersSuite from './runtime/free-corners.spec.js'
 import playCameraStrategySuite from './runtime/play-camera.strategy.spec.js'
@@ -591,6 +593,7 @@ const PARTS = {
     mapEntriesSuite,
     unreadEntriesSuite,
     unreadPiecesSuite,
+    buildingPullSuite,
     pieceGesturesSuite,
     mapPieceSuite,
     tallPieceSuite,
@@ -842,6 +845,7 @@ const PARTS = {
     projectFileSuite,
     spriteSetPictureSuite,
     tileShapeDraftSuite,
+    buildingSuite,
     tileStampSuite,
     placementGeometrySuite,
     mirroredSideSuite,

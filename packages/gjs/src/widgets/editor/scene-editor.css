@@ -107,6 +107,16 @@ button.recent-tile {
   padding: 4px 1px;
 }
 
+/*
+ * Two parts with four colours each beside the search of a phone. No taller
+ * than the planes they stand for, or the tiles would jump.
+ */
+.building-colours toggle {
+  min-width: 0;
+  min-height: 22px;
+  padding: 2px 4px;
+}
+
 /* The active tile in the recent strip, ringed in the accent. */
 .recent-tile {
   padding: 2px;

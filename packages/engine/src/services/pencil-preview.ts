@@ -70,6 +70,8 @@ export interface PencilPreviewHover {
   coords: { x: number; y: number }
   /** Where the pointer is, in px of the world; the keys are on a tile only. */
   point?: { x: number; y: number }
+  /** What is shown in the place of the brush in the hand, whatever tool is taken: a building that is being pulled. */
+  piece?: PieceStamp
 }
 
 /**
@@ -104,7 +106,7 @@ export function createPencilPreviewActor(): Actor {
  * mutation.
  */
 export function refreshPencilPreview(actor: Actor, scene: Scene, hover: PencilPreviewHover | null): void {
-  const piece = hover && pieceToShow(scene as MapScene)
+  const piece = hover && pieceToShow(scene as MapScene, hover.piece)
   const preview = piece ? pieceBlock(actor, piece, hover) : resolvePreviewBlock(scene, hover)
   if (!preview || !hover) {
     actor.graphics.isVisible = false
@@ -138,11 +140,11 @@ interface PieceInHand {
 }
 
 /** The piece the pencil lays, with the map it would land on. One taken from a map needs no layer that is chosen or open. */
-function pieceToShow(scene: MapScene): PieceInHand | null {
+function pieceToShow(scene: MapScene, pulled?: PieceStamp): PieceInHand | null {
   const map = scene.mapResource
-  const stamp = map?.mapData && pieceInHand(scene)
+  const stamp = map?.mapData && (pulled ?? pieceInHand(scene))
   if (!stamp) return null
-  return SessionState.get(scene, ActiveToolComponent)?.tool === 'pencil'
+  return pulled || SessionState.get(scene, ActiveToolComponent)?.tool === 'pencil'
     ? { stamp, map, library: scene.entityLibrary ?? [] }
     : null
 }
@@ -161,6 +163,7 @@ function pieceBlock(
   const drawn = drawnPieces.get(actor)
   if (drawn?.stamp === stamp && drawn.layers === layers) return drawn.block
   const { targets, things } = fitPiece(map.mapData, stamp.piece)
+  const opacity = stamp.building ? EDITOR_CONSTANTS.BUILDING_PREVIEW_OPACITY : EDITOR_CONSTANTS.PAINT_PREVIEW_OPACITY
   const tiles = Array.from({ length: stamp.columns * stamp.rows }, (_, index) => {
     const offset = new Vector(
       (index % stamp.columns) * tileMap.tileWidth,
@@ -169,13 +172,13 @@ function pieceBlock(
     return seenFromAbove(
       map,
       targets.flatMap((target) => stackAt(target, index)),
-    ).map((sprite) => ({ offset, graphic: ghostOf(sprite) }))
+    ).map((sprite) => ({ offset, graphic: ghostOf(sprite, { opacity }) }))
   }).flat()
   const standing = things.flatMap(({ thing: { x, y, placement } }) => {
     const def = resolvePlacementDefinition(placement, library)
     if (!def) return []
     const graphic = buildPlacementGraphic(def, map, tileMap.tileWidth, tileMap.tileHeight)
-    graphic.opacity = EDITOR_CONSTANTS.PAINT_PREVIEW_OPACITY
+    graphic.opacity = opacity
     return [{ offset: new Vector(x * tileMap.tileWidth, y * tileMap.tileHeight), graphic }]
   })
   const members = [...tiles, ...standing]
@@ -196,12 +199,15 @@ function seenFromAbove(map: MapResource, stack: readonly TileSprite[]): Sprite[]
   })
 }
 
-function ghostOf(sprite: Sprite, tint?: Color): Sprite {
+function ghostOf(
+  sprite: Sprite,
+  { tint, opacity = EDITOR_CONSTANTS.PAINT_PREVIEW_OPACITY }: { tint?: Color; opacity?: number } = {},
+): Sprite {
   // Clone — sharing one Sprite across draw targets causes per-frame
   // transform corruption (same invariant `tile-graphics.manager`
   // relies on). Cheap at human mouse-move rate.
   const cloned = sprite.clone()
-  cloned.opacity = EDITOR_CONSTANTS.PAINT_PREVIEW_OPACITY
+  cloned.opacity = opacity
   if (tint) cloned.tint = tint
   return cloned
 }
@@ -246,7 +252,7 @@ function resolvePreviewBlock(scene: Scene, hover: PencilPreviewHover | null): Pr
         (cell.tileX - hover.coords.x) * hover.tileMap.tileWidth,
         (cell.tileY - hover.coords.y) * hover.tileMap.tileHeight,
       ),
-      graphic: ghostOf(cell.sprite, tint),
+      graphic: ghostOf(cell.sprite, { tint }),
     })
   }
   return members.length > 0 ? { members } : null

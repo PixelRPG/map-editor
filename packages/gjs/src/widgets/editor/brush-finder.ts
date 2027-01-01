@@ -36,6 +36,8 @@ export interface ReadyMadeCard {
   /** What it is found by; the first one is an example word. */
   readonly words: string
   readonly paintable: Gdk.Paintable | null
+  /** One pulls it to any size, and it is among the chips too. */
+  readonly isBuilding?: boolean
 }
 
 const REACH: Readonly<Record<BrushStops, () => string>> = {
@@ -89,12 +91,12 @@ export class BrushFinder {
   private _focusBefore: Gtk.Widget | null = null
 
   constructor(
-    planes: Gtk.Widget,
+    private readonly _planes: Gtk.Widget,
     private readonly _page: FinderPage,
   ) {
     this.openButton.update_property([Gtk.AccessibleProperty.LABEL], [_('Find tiles')])
-    planes.set_hexpand(true)
-    this._planesRow.append(planes)
+    _planes.set_hexpand(true)
+    this._planesRow.append(_planes)
     this._planesRow.append(this.openButton)
     // An arrow and no ×: the one that closes the window is right above it.
     const leave = new Gtk.Button({
@@ -194,6 +196,15 @@ export class BrushFinder {
   /** A zone is on no plane. */
   showPlanes(isWanted: boolean): void {
     this._planesRow.set_visible(isWanted && !this.isOpen)
+  }
+
+  /** Show `other` where the planes are, or them again with `null`: what is in the hand has its own heights. */
+  setInsteadOfPlanes(other: Gtk.Widget | null): void {
+    const now = this._planesRow.get_first_child()
+    const next = other ?? this._planes
+    if (now === next) return
+    if (now) this._planesRow.remove(now)
+    this._planesRow.prepend(next)
   }
 
   /** What helps with what was found, below the field; `null` for nothing. */

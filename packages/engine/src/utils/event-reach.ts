@@ -46,6 +46,7 @@ export const REACH = {
   [EngineEvent.PIECE_SHEETS_WANTED]: 'run',
   [EngineEvent.PIECE_LAID]: 'run',
   [EngineEvent.LAYER_WANTED]: 'run',
+  [EngineEvent.STEP_BACK_WANTED]: 'run',
 
   // What the hand does on the map under it.
   [EngineEvent.TILE_CLICKED]: 'map',

@@ -77,6 +77,10 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
   page.connect('tile-selected', (_p: unknown, id: number) => void heard.push(`tile ${id}`))
   page.connect('stamp-selected', (_p: unknown, { indices }: SheetStampPick) => void heard.push(indices.join('+')))
   page.connect('ready-made-selected', (_p: unknown, id: string) => void heard.push(`ready ${id}`))
+  page.connect(
+    'building-colour-selected',
+    (_p: unknown, part: string, colour: number) => void heard.push(`${part} ${colour}`),
+  )
   page.connect('terrain-selected', (_p: unknown, id: string) => void heard.push(`ground ${id}`))
   page.connect('tileset-selected', (_p: unknown, id: string) => {
     heard.push(`tileset ${id}`)
@@ -99,6 +103,13 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
     for (let one = row.get_first_child(); one; one = one.get_next_sibling()) buttons.push(one as Gtk.Button)
     return row.get_visible() ? buttons : []
   }
+  const strip = (page as unknown as { _buildings: import('./building-strip.ts').BuildingStrip })._buildings
+  const colourGroups = () => {
+    const groups: Adw.ToggleGroup[] = []
+    for (let box = strip.colours.get_first_child(); box; box = box.get_next_sibling())
+      groups.push(box.get_last_child() as Adw.ToggleGroup)
+    return groups
+  }
   const exampleButtons = () => buttonsIn('_examplesRow')
   const labelIn = (button: Gtk.Button) => (button.get_child()?.get_last_child() as Gtk.Label).get_label()
   const chips = () => {
@@ -118,6 +129,28 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
       const [, bounds] = page._sheet_scroller.compute_bounds(outer)
       return Math.round(outer.get_height() - bounds.get_y())
     },
+    /** How many rows of tiles that is, without the part of one. */
+    rowsInSight(): number {
+      const tile = page._sheet.rectOfSpan({ col: 0, row: 0, columns: 1, rows: 1 })?.height ?? 1
+      return Math.floor(this.tilesInSight() / tile)
+    },
+    /** The chips of the buildings while they are there, and whether they stand in the row of the ground brushes. */
+    buildings() {
+      const { chips } = strip
+      const names = Array.from({ length: chips.get_n_toggles() }, (_, i) => chips.get_toggle(i)?.get_name())
+      return { names: chips.get_height() > 0 ? names : [], behindGrounds: chips.is_ancestor(page._terrain_row) }
+    },
+    tapBuilding: (id: string) => strip.chips.set_active_name(id),
+    chosenBuilding: () => strip.chips.get_active_name(),
+    /** The colours on show, part by part: how many, and which is chosen. */
+    colours: () =>
+      strip.colours.get_height() > 0 ? colourGroups().map((one) => [one.get_n_toggles(), one.get_active()]) : [],
+    tapColour: (part: number, colour: number) => colourGroups()[part].set_active(colour),
+    /** How wide all of it is: more than the screen of 360 px, and its right edge is cut off. */
+    wide: () => editor.measure(Gtk.Orientation.HORIZONTAL, -1)[0],
+    /** What a phone pays for the planes, or for the colours in their place. */
+    planesHeight: () => (finder as unknown as { _planesRow: Gtk.Box })._planesRow.get_height(),
+    planesShown: () => page.planeChips.get_mapped(),
     layerNamed: () => page._layers_button.get_mapped(),
     saysHow: () => page._sheet_hint.get_mapped(),
     type(word: string) {
@@ -220,6 +253,18 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
     },
     close: () => window.destroy(),
   }
+}
+
+/** What the page gets of a map with houses, and the first of them in the hand. */
+export function houses() {
+  const paintable = solidPaintableRect(64, 64, { r: 180, g: 90, b: 60 })
+  const card = (id: string, name: string) => ({ id, name, words: 'House home', paintable, isBuilding: true })
+  const colours = ['Sand', 'Grey', 'Light blue', 'Brown'].map((name) => ({ name, paintable }))
+  const parts = [
+    { id: 'wall', name: 'Wall', colours, chosen: 0 },
+    { id: 'roof', name: 'Roof', colours, chosen: 2 },
+  ]
+  return { cards: [card('house', 'House'), card('gable', 'Gable house')], held: { id: 'house', parts } }
 }
 
 /** A map whose tiles and brushes nobody named. */

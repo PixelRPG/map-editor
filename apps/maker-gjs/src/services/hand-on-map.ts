@@ -93,9 +93,11 @@ export class HandOnMap {
 
   takeReadyMade(id: string): void {
     const doorOf = (sheet: SpriteSetData) => doorForHouse(this._host.store, sheet, _)
-    if (!this._host.mapView().takeReadyMade(id, doorOf)) return
+    const taken = this._host.mapView().takeReadyMade(id, doorOf)
+    if (!taken) return
     this._paintWithPicked()
-    this.sayTapTheMap()
+    if (taken.building) this._sayForMap(() => _('Drag on the map to build it as big as you like.'))
+    else this.sayTapTheMap()
   }
 
   /** A tile of the map was picked up. */
@@ -134,9 +136,14 @@ export class HandOnMap {
   }
 
   sayTapTheMap(): void {
-    const { window, toasts } = this._host
-    const words = () =>
-      forInput(window, { mouse: _('Click the map to put it there.'), finger: _('Tap the map to put it there.') })
+    const { window } = this._host
+    this._sayForMap(() =>
+      forInput(window, { mouse: _('Click the map to put it there.'), finger: _('Tap the map to put it there.') }),
+    )
+  }
+
+  private _sayForMap(words: () => string): void {
+    const { toasts } = this._host
     // It goes with the tap; somebody who looks for the place first can still read it.
     toasts.askForMap(() => toasts.about(Matter.ThingInHand, () => toasts.showNotice(words())))
   }

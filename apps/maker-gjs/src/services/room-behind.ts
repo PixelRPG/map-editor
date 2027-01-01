@@ -14,7 +14,8 @@ import type { DoorFacing, Tile } from '@pixelrpg/gjs'
 import { withDoorTargetComponents } from '@pixelrpg/gjs/door-target'
 
 import { draftMapData } from './project-store-maps.ts'
-import { cellsOf, type ReadyMadeRoom, ROOMS, readyMadeStamp } from './ready-made.ts'
+import { type ReadyMadeRoom, ROOMS, readyMadeStamp } from './ready-made.ts'
+import { cellsOf } from './starter-cells.ts'
 
 /** A ready-made room as one door is offered it. */
 export interface RoomOffer {
