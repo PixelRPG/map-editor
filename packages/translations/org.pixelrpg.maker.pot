@@ -799,6 +799,11 @@ msgstr ""
 msgid "%s is building some more."
 msgstr ""
 
+#. Translators: %s is a friend who has the same picture open.
+#, javascript-format
+msgid "%s is drawing here, too"
+msgstr ""
+
 #, javascript-format
 msgid "%s is in this session"
 msgstr ""

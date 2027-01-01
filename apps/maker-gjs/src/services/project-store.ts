@@ -450,6 +450,9 @@ export class ProjectStore {
     this._events.emit('things-changed', undefined)
   }
 
+  /** Who else builds right now, `null` alone. */
+  readonly people = () => this._session?.awareness ?? null
+
   /** The active project, or `null` when none is open. */
   get project(): LoadedProject | null {
     return this._project
@@ -510,13 +513,10 @@ export class ProjectStore {
   /**
    * Attach/detach the live collab session. While attached, mutations
    * broadcast to peers and the store registers itself as the single
-   * applier of inbound project ops; detaching (null) returns to
-   * local-only editing.
+   * applier of inbound project ops; `null` is editing alone.
    */
   setCollabSession(session: ProjectSyncSession | null): void {
-    if (session !== this._session) {
-      this._lines.attach(session)
-    }
+    if (session !== this._session) this._lines.attach(session)
     this._refreshSessionSinks()
   }
 

@@ -34,6 +34,8 @@ import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { ColourRows, colourWords } from './colour-rows.ts'
 import { EarlierBeside, type EarlierHost, type EarlierSource } from './earlier-beside.ts'
 import { EarlierRow } from './earlier-row.ts'
+import { AvatarStack } from '../editor/roster-chip.ts'
+import { FriendsHere, type FriendsSource } from './friends-here.ts'
 import { type GameAround, InGameView } from './in-game-view.ts'
 import { MovesButton, type MovesHost } from './moves-button.ts'
 import { PartButtons } from './part-buttons.ts'
@@ -55,6 +57,7 @@ GObject.type_ensure(WalkButton.$gtype)
 GObject.type_ensure(MovesButton.$gtype)
 GObject.type_ensure(ProposalCard.$gtype)
 GObject.type_ensure(EarlierRow.$gtype)
+GObject.type_ensure(AvatarStack.$gtype)
 
 /** One picture to draw, as large as the page says. */
 export interface PaperStart {
@@ -99,6 +102,8 @@ export interface PicturePageStart {
   readonly proposal?: ProposalSource
   /** How the pictures used to be, for those that are in the game. */
   readonly earlier?: EarlierSource
+  /** Who else is at these pictures, in a game several build together. */
+  readonly friends?: FriendsSource
 }
 
 export interface PicturePageSignals extends Adw.Bin.SignalSignatures {
@@ -175,6 +180,8 @@ export class PicturePage extends Adw.Bin {
   declare _earlier_row: EarlierRow
   declare _earlier_button: Gtk.ToggleButton
   declare _dock: Gtk.Box
+  declare _friend_discs: AvatarStack
+  declare _low_friend_discs: AvatarStack
   declare _tools: Gtk.Box
   declare _low_title: Gtk.Label
   declare _low_note: Gtk.Label
@@ -199,6 +206,7 @@ export class PicturePage extends Adw.Bin {
   private readonly _part = new PartInHand(() => this._strokes)
   private readonly _proposal: ProposalBeside | null = null
   private readonly _earlier: EarlierBeside | null = null
+  private readonly _friends: FriendsHere | null = null
   private readonly _shapeChoice = new ShapeChoice()
   private readonly _movesHost: MovesHost
   private readonly _actions = new Gio.SimpleActionGroup()
@@ -228,9 +236,10 @@ export class PicturePage extends Adw.Bin {
           'select_button',
           'mirror_button',
           'picture_row',
-          ...['proposal_card', 'proposal_place', 'earlier_row', 'earlier_button', 'dock'],
+          ...['proposal_card', 'proposal_place', 'earlier_row', 'earlier_button', 'dock', 'friend_discs'],
           'tools',
           'low_title',
+          'low_friend_discs',
           'low_note',
         ],
         Signals: { drawn: {}, done: {} },
@@ -243,7 +252,7 @@ export class PicturePage extends Adw.Bin {
   declare connect_after: GObject.SignalMethods<this, PicturePageSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, PicturePageSignals>['emit']
 
-  constructor({ size, name, note, papers, ramps, around, proposal, earlier }: PicturePageStart) {
+  constructor({ size, name, note, papers, ramps, around, proposal, earlier, friends }: PicturePageStart) {
     super()
     if (papers.some(({ start }) => start)) this._page_title.set_title(_('Picture'))
     if (name) {
@@ -270,6 +279,9 @@ export class PicturePage extends Adw.Bin {
     this._showColours()
     if (proposal) this._proposal = this._besidePicture(proposal, papers)
     if (earlier) this._earlier = this._usedToBe(earlier, papers)
+    const discs = [this._friend_discs, this._low_friend_discs]
+    const friendsHost = { signals: signalsOf(this), canvas: this._canvas, discs, at: () => this._at }
+    if (friends) this._friends = new FriendsHere(friendsHost, friends)
     // Of a figure it may change only the back, and nobody would look for it there.
     const at = this._proposal?.firstAt ?? 0
     if (at > 0) this.goTo(at)
@@ -541,6 +553,7 @@ export class PicturePage extends Adw.Bin {
     const { below, hint, isInvitation, strokes } = this._paper
     this._showBehind()
     this._in_game.setBelow(below)
+    this._friends?.paperChanged()
     // What it began as decides: a hole on the way would make the view jump.
     this._in_game.setGround(this._isGround)
     this._moves_button.setMoves(this._paper.moves, this._movesHost)

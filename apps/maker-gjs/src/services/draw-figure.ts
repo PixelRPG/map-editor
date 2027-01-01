@@ -12,7 +12,7 @@ import { uiLocale } from '@pixelrpg/gjs/ui-locale'
 
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { CutLine } from './cut-line.ts'
-import { following, inGame } from './draw-on-picture.ts'
+import { following, friendsAt, inGame } from './draw-on-picture.ts'
 import { drawingAround } from './drawing-around.ts'
 import { earlierPictures } from './earlier-pictures.ts'
 import { canDrawFigure, type FigureFrame, figureWays } from './figure-ways.ts'
@@ -77,6 +77,9 @@ export async function drawLook(
       }
     })
   })
+  const places = ways.flatMap((way) =>
+    way.pictures.map(({ spriteId, along }): FigurePlace => ({ spriteSetId, spriteId, along })),
+  )
   const [first] = papers
   if (!first?.start) return
   const names = store.data ? namesOfLook(store.data, spriteSetId, uiLocale()) : []
@@ -94,10 +97,8 @@ export async function drawLook(
       size: first.start,
       copyOf,
     }),
-    earlier: earlierPictures(
-      store,
-      ways.flatMap((way) => way.pictures.map(({ spriteId, along }): FigurePlace => ({ spriteSetId, spriteId, along }))),
-    ),
+    earlier: earlierPictures(store, places),
+    friends: friendsAt(store, places),
     follow: following(store, spriteSetId),
     onDone: async () => true,
   })

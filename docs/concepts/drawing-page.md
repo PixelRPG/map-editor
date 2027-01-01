@@ -2,7 +2,7 @@
 
 > Status: active (2027-01-01), several steps are landed. Implementation:
 > `packages/gjs/src/widgets/picture/` (page, canvas),
-> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,proposals,own-drawings,own-pieces,whole-picture,earlier-pictures,picture-keeper,draw-to-paint,unfinished-drawing,draw-clothes,draw-figure,draw-new-figure,figure-draft,figure-ways}.ts`
+> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,proposals,own-drawings,own-pieces,whole-picture,earlier-pictures,picture-keeper,friends-at-picture,draw-to-paint,unfinished-drawing,draw-clothes,draw-figure,draw-new-figure,figure-draft,figure-ways}.ts`
 > (the way into the game),
 > on top of `packages/drawing` (pictures, changes, places of a shape, tools, shapes, a part in the hand, strokes, colours, a picture of several tiles).
 
@@ -99,7 +99,7 @@ one the thing has now, and on the page of a tile in the Library (`ComponentRefOp
 - **What was there when the page was opened lies faintly below**, so one sees what one rubbed out. The game beside it
   shows only what is really there.
 - **A friend who draws on it as well** is seen while one draws. The stroke in the hand stays on top (`StrokesInGame`
-  in `packages/drawing`).
+  in `packages/drawing`). See [friends at one picture](#friends-at-one-picture).
 
 **From a map**, a right click on the ground opens a menu with "Draw on this picture" (`GROUND_CONTEXT_REQUESTED`,
 `draw-on-ground.ts`). So does the menu key, and a finger that holds a cell with Select and lifts there; with a
@@ -119,6 +119,25 @@ whatever layer. A locked layer has no such menu, nor has a cell with a thing on 
 [game systems](game-systems.md), "Drawing them").
 
 **How it moves by itself** is chosen here as well, with the same Undo: [moving pictures](moving-pictures.md#on-the-drawing-page).
+
+### Friends at one picture
+
+Somebody else who has the picture open has a disc in the header, and a frame in their colour where their pen is
+(`friends-here.ts`, `friend-pens.ts`; who it is comes from `friends-at-picture.ts`).
+
+- **What they draw comes stroke by stroke**, as soon as their hand goes up. While it is down one sees the frame move.
+- **Their name stands at the frame while it moves**, and goes after three seconds: it lies over the picture one draws
+  on. The frame stays. A finger that was lifted is still where it drew, a mouse that left the picture is nowhere.
+- **Three discs at most**: a fourth would push "Done" out of the header of a small phone with very large letters. The
+  tooltip and the screen reader name everybody.
+- **The small view shows their strokes like ours**: where the picture moves, from its next step on.
+- **Whoever has the whole tree open and whoever has one tile of it meet**, for what is told is the tile. At another
+  side of the same figure a friend has a disc here, and no frame.
+- **Undo takes back one's own strokes only**, and leaves what a friend drew over them.
+- **A proposal or an earlier version that a friend takes is one of their strokes**, over everything that was there
+  when they took it, also over ours; only they can take it back. A stroke in our hand stays on top of it.
+- **What one only looks at goes when a friend draws**: a proposal or an earlier version shown on the paper was
+  compared with a picture that is another one now. One tap shows it again.
 
 ### A picture of several tiles
 
@@ -416,7 +435,8 @@ small that each of its pixels is a decision.
 | A figure that is there: its sides and steps, the step before shown pale | **landed** |
 | The walk plays beside it, with a pause | **landed** |
 | A new figure drawn by hand | **landed** |
-| Friends at one picture: their cursor and their strokes as they grow | planned |
+| Friends at one picture: who is there, and their pen | landed |
+| Friends at one picture: their strokes as they grow, before the hand goes up | planned |
 | The assistant proposes beside the picture of a thing or a tile, and nothing changes without a yes | **landed** |
 | Asking the assistant for something different, with a mark and a few words | **landed** |
 | The same for a figure with its sides and steps; a line that says there is a proposal | **landed** |

@@ -46,6 +46,7 @@ import {
   type MapMood,
   type MapMusic,
   type MapReference,
+  type AwarenessManager,
   type SpriteSetReference,
   type ProjectOp,
   type RecordCounts,
@@ -110,6 +111,8 @@ export interface DrawnPictures {
 export interface ProjectSyncSession {
   /** The game came from the other side, so files it names may still be missing here. */
   readonly isGuest?: boolean
+  /** Who else is there and what they are doing right now. */
+  readonly awareness?: AwarenessManager
   /** Which numbers new pictures get here. */
   readonly pictureTurn: PictureTurn
   /** To everybody, or on the one line `to`. `build` is asked once for each line. */

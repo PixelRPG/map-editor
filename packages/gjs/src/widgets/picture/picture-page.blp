@@ -101,6 +101,13 @@ template $PixelRpgPicturePage : Adw.Bin {
           tooltip-text: _("Start over");
         }
 
+        // Who else is at the picture. The row below it has no room for them on a phone.
+        [start]
+        $PixelRpgAvatarStack friend_discs {
+          accessible-role: img;
+          visible: false;
+        }
+
         [end]
         Gtk.Button done_button {
           label: C_("drawing", "Done");
@@ -342,12 +349,19 @@ template $PixelRpgPicturePage : Adw.Bin {
                 Gtk.Box {
                   orientation: vertical;
 
-                  Gtk.Label low_title {
-                    label: bind page_title.title;
-                    ellipsize: end;
-                    max-width-chars: 1;
-                    hexpand: true;
-                    styles ["heading"]
+                  Gtk.Box {
+                    Gtk.Label low_title {
+                      label: bind page_title.title;
+                      ellipsize: end;
+                      max-width-chars: 1;
+                      hexpand: true;
+                      styles ["heading"]
+                    }
+
+                    $PixelRpgAvatarStack low_friend_discs {
+                      accessible-role: img;
+                      visible: false;
+                    }
                   }
 
                   Gtk.Label low_note {

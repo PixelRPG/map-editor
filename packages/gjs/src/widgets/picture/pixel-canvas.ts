@@ -13,6 +13,7 @@ import { attachPinchZoom } from '../engine/pinch-zoom.ts'
 import { type Spot, spotBeside, viewWithSpot } from './beside-frame.ts'
 import { colour, DARK_RIM, dashes, frame, LIGHT_RIM, rect } from './canvas-paint.ts'
 import { FingerLens } from './finger-lens.ts'
+import { drawFriendPens, type FriendPen } from './friend-pens.ts'
 import {
   type CanvasView,
   FINGERTIP,
@@ -72,6 +73,8 @@ export interface PixelCanvasSignals extends Gtk.Widget.SignalSignatures {
   'colour-picked': (column: number, row: number) => void
   /** The keys went to this pixel. */
   'cursor-moved': (column: number, row: number) => void
+  /** There is another {@link PixelCanvas.penPlace}. */
+  'pen-moved': () => void
   /** Two or three fingers tapped. */
   'fingers-tapped': (fingers: number) => void
 }
@@ -116,6 +119,9 @@ export class PixelCanvas extends Gtk.Widget {
   private _cursor: Place | null = null
   /** Where the pointer is. */
   private _hover: Place | null = null
+  /** Where the hand was seen last, of whatever kind it is. */
+  private _pen: Place | null = null
+  private _friendPens: readonly FriendPen[] = []
   private readonly _lens: FingerLens
   private _canTake = true
 
@@ -133,6 +139,7 @@ export class PixelCanvas extends Gtk.Widget {
           'spot-changed': {},
           'colour-picked': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
           'cursor-moved': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
+          'pen-moved': {},
           'fingers-tapped': { param_types: [GObject.TYPE_INT] },
         },
       },
@@ -230,6 +237,17 @@ export class PixelCanvas extends Gtk.Widget {
     return this._hover ?? (this.has_visible_focus() ? this._cursor : null)
   }
 
+  /** Where somebody else is to see our hand. A finger that was lifted is still there, a mouse that left is not. */
+  get penPlace(): Place | null {
+    return this._pen
+  }
+
+  /** Where the others draw on this picture. */
+  setFriendPens(pens: readonly FriendPen[]): void {
+    this._friendPens = pens
+    this.queue_draw()
+  }
+
   /** One step nearer (above 0) or farther away (below 0), about the keys' pixel or the middle. */
   zoomBy(direction: number): void {
     const at = this._cursor && this.has_visible_focus() ? this._cursor : null
@@ -279,6 +297,7 @@ export class PixelCanvas extends Gtk.Widget {
     const [width, height] = [this._picture.width * zoom, this._picture.height * zoom]
     this._drawPicture(snapshot, this._view)
     if (this._isMirrored) this._drawMirrorLine(snapshot, x + width / 2, y, height)
+    drawFriendPens(this, snapshot, this._friendPens, this._view)
     this._drawCursor(snapshot)
     this._drawFrame(snapshot)
     this._lens.snapshot(snapshot)
@@ -346,6 +365,13 @@ export class PixelCanvas extends Gtk.Widget {
     const [left, top] = [x + at.column * zoom, y + at.row * zoom]
     frame(snapshot, rect(left - 3, top - 3, zoom + 6, zoom + 6), DARK_RIM, 4)
     frame(snapshot, rect(left - 2, top - 2, zoom + 4, zoom + 4), LIGHT_RIM, 2)
+  }
+
+  private _tellPen(place: Place | null): void {
+    const pen = place && this._isInside(place) ? place : null
+    if (pen?.row === this._pen?.row && pen?.column === this._pen?.column) return
+    this._pen = pen
+    this.emit('pen-moved')
   }
 
   private _isInside({ row, column }: Place): boolean {
@@ -472,6 +498,7 @@ export class PixelCanvas extends Gtk.Widget {
     const { row, column } = placeAt(this._view, x, y)
     this._hover = this._fingers > 0 ? null : { row, column }
     this._lens.move(x, y)
+    this._tellPen({ row, column })
     this.emit('stroke-moved', column, row)
   }
 
@@ -480,6 +507,7 @@ export class PixelCanvas extends Gtk.Widget {
     this._end()
     this._isDown = true
     this._isByKeys = isByKeys
+    this._tellPen({ row, column })
     this._tellSpot()
     this._cursor = this._isInside({ row, column }) ? { row, column } : this._cursor
     this.emit('stroke-began', column, row)
@@ -561,6 +589,8 @@ export class PixelCanvas extends Gtk.Widget {
     if (was?.row === place?.row && was?.column === place?.column) return
     this._hover = place
     this._showCursor()
+    // The last finger went up: it is where it drew.
+    if (place || this._fingers === 0) this._tellPen(place)
     this.queue_draw()
   }
 
@@ -637,6 +667,7 @@ export class PixelCanvas extends Gtk.Widget {
     const now = was ? this._heldInside({ row: was.row + dy, column: was.column + dx }) : this._middle
     this._cursor = now
     this._hover = null
+    this._tellPen(now)
     this._look(withPlaceInView(this._view, now, this._room))
     if (this._isSpanning) {
       if (this._isDown) this.emit('stroke-moved', now.column, now.row)

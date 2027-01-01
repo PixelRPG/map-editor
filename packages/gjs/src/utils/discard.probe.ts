@@ -201,6 +201,9 @@ export function wordsStoredOnClose(): Promise<string[]> {
   })
 }
 
+/** What would reach a page from a friend. A page that does not take its own out again stays. */
+const FRIENDS_LINES: Array<() => void> = []
+
 /**
  * Drawing pages that stayed after they were closed, with a proposal and an earlier version beside a picture that moves.
  * A large window lays out its parts in another way. The parts themselves are not counted: GJS keeps them (TODO.md, "Upstream").
@@ -221,6 +224,17 @@ export function drawingPagesAlive(size?: [width: number, height: number]): Promi
           proposal: proposalOf({ cells: [[0, 0, '#d2504f']] }).source,
           earlier: earlierOf([40, 60].map((grey) => ({ id: `${grey}`, name: `${grey}`, pictures: [plain(16, grey)] })))
             .source,
+          // A friend draws here, too, and is still there when the page is closed.
+          friends: {
+            come(changed) {
+              changed([
+                { id: 'mia', name: 'Mia', colour: '#c061cb', at: 0, place: { row: 2, column: 2 }, isResting: false },
+              ])
+              FRIENDS_LINES.push(() => changed([]))
+              return () => void FRIENDS_LINES.pop()
+            },
+            tell() {},
+          },
           onDone: async () => true,
         })
         await onScreen(dialog)
