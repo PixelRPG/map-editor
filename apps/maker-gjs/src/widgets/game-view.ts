@@ -35,6 +35,7 @@ import {
   playAsSeveral,
   severalCanPlay,
 } from '@pixelrpg/gjs'
+import { uiLocale } from '@pixelrpg/gjs/ui-locale'
 import { gettext as _ } from 'gettext'
 
 import type { UnseenKind } from '../services/thing-pictures.ts'
@@ -923,7 +924,7 @@ export class GameView extends ResponsiveEditorView {
             if (this._itemDialog === form) this._drawnInForm.push(loose)
             else clear([loose])
           }),
-        wardrobe: () => wardrobeOf(this._model?.projectResource ?? { data: null, spriteSets: new Map() }),
+        wardrobe: () => wardrobeOf(this._model?.projectResource ?? { data: null, spriteSets: new Map() }, uiLocale()),
       },
       (saved) => callbacks.saveItem({ id, draft: saved, opened }),
     )

@@ -42,7 +42,7 @@ const game = {
 
 export default async () => {
   await describe('clothes in the form of an item', async () => {
-    const wardrobe = wardrobeOf(game)
+    const wardrobe = wardrobeOf(game, 'en')
 
     await it('names each look once, the heroes first, and nobody whose sheet is missing', async () => {
       expect(wardrobe.wearers).toStrictEqual([
@@ -51,7 +51,7 @@ export default async () => {
         { figure: 'granny', name: 'Granny', isHero: false, outfit: [] },
         { figure: 'tall', name: 'Tall', isHero: false, outfit: [] },
       ])
-      expect(wardrobeOf({ data: null, spriteSets: new Map() }).wearers).toStrictEqual([])
+      expect(wardrobeOf({ data: null, spriteSets: new Map() }, 'en').wearers).toStrictEqual([])
     })
 
     await it('offers clothes as large as the figure stands in the game, and no other sheet', async () => {
@@ -60,7 +60,7 @@ export default async () => {
       expect(fitting('tall')).toStrictEqual(['gown'])
       expect(fitting('gone')).toStrictEqual([])
       const shrunk = new Map([...game.spriteSets, sheet('small', 'character', 32, 16)])
-      expect(wardrobeOf({ ...game, spriteSets: shrunk }).fitting('small')).toStrictEqual([])
+      expect(wardrobeOf({ ...game, spriteSets: shrunk }, 'en').fitting('small')).toStrictEqual([])
     })
 
     await it('shows the heroes at once, and offers the item to others only once it has a picture that fits', async () => {
@@ -87,7 +87,7 @@ export default async () => {
       const dressed = { ...granny, states: [{ id: 'feast', when: { type: 'all', of: [] }, components: [outfit] }] }
       const data = { ...game.data, entityLibrary: [dressed as EntityDefinition, ...others] }
       const asked = (itemId?: string) =>
-        wearerLines(wardrobeOf({ ...game, data }), [], itemId).own.map(({ name }) => name)
+        wearerLines(wardrobeOf({ ...game, data }, 'en'), [], itemId).own.map(({ name }) => name)
       expect(asked('apron-item')).toStrictEqual(['Nia, Tom', 'Ada', 'Granny'])
       expect([asked('hat'), asked()]).toStrictEqual([
         ['Nia, Tom', 'Ada'],
@@ -106,7 +106,7 @@ export default async () => {
         moving('walking', 'walk-down', [frame]),
         moving('breathing', 'idle-down', [frame, frame]),
       ]
-      const { canDraw } = wardrobeOf({ ...game, spriteSets: new Map([...game.spriteSets, ...more]) })
+      const { canDraw } = wardrobeOf({ ...game, spriteSets: new Map([...game.spriteSets, ...more]) }, 'en')
       const can = [canDraw('child', null), canDraw('child', 'still'), canDraw('tall', null)]
       expect(can).toStrictEqual([true, true, true])
       // Steps somebody drew elsewhere would be lost, and there is nobody to draw for.

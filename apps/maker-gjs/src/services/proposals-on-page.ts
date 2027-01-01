@@ -1,9 +1,10 @@
 import { leftToTake, type PixelChange, type Size } from '@pixelrpg/drawing'
 import type { ProposalSource } from '@pixelrpg/gjs'
 
+import { CLOTHES_SIDES } from './clothes-drawing.ts'
 import { tilesOf } from './picture-edits.ts'
 import type { ProjectStore } from './project-store.ts'
-import { type DrawnPlace, Proposals, type ProposalThere } from './proposals.ts'
+import { type ClothesOnFigure, type DrawnPlace, Proposals, type ProposalThere } from './proposals.ts'
 
 /** What the assistant proposes for this picture, for the page it is drawn on. A copy made for one place brings that of its picture along. */
 export function proposedForPicture(projectPath: string, drawn: DrawnPlace, size: Size): ProposalSource {
@@ -35,6 +36,39 @@ export function proposedForFigure(
 }
 
 const NOTHING: PixelChange = { cells: [] }
+
+/**
+ * The same for clothes, side by side on the page. `places` are their pictures where they are drawn on in the
+ * game; without them they are on paper still, and the page takes all sides itself.
+ */
+export function proposedForClothes(
+  { pictures }: Pick<ProjectStore, 'pictures'>,
+  projectPath: string,
+  clothes: ClothesOnFigure,
+  { size, there }: { readonly size: Size; readonly there?: { spriteSetId: string; places: readonly number[] } },
+): ProposalSource {
+  const proposals = new Proposals(projectPath)
+  const read = () => proposals.forClothes(clothes, size)
+  const source = onPage(
+    proposals,
+    CLOTHES_SIDES.map((_side, at) => at),
+    read,
+  )
+  if (!there) return source
+  const { spriteSetId, places } = there
+  return {
+    ...source,
+    takeAll(id) {
+      const proposal = read()
+      if (!proposal || idOf(proposal) !== id) return false
+      const left = places.map((spriteId, side) => {
+        const now = pictures.read({ spriteSetId, spriteId })
+        return [spriteId, now ? leftToTake(proposal.changes.get(side) ?? NOTHING, now) : NOTHING] as const
+      })
+      return pictures.changeAll(spriteSetId, new Map(left)) !== null
+    },
+  }
+}
 
 /** A name comes again after a proposal was withdrawn. */
 const idOf = ({ name, at }: ProposalThere) => `${name} ${at}`

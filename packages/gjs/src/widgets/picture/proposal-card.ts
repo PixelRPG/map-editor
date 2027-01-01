@@ -108,9 +108,9 @@ export class ProposalCard extends Adw.Bin {
     this.notify('picture-size')
   }
 
-  /** How the picture would look. */
-  setPicture(picture: Picture): void {
-    this._small.setLayers(picture, null, null)
+  /** How the picture would look, on what it is worn on: a hat alone says little. */
+  setPicture(picture: Picture, below: Picture | null = null): void {
+    this._small.setLayers(picture, below, null)
   }
 
   setWords({ why, wish, isPart, canTake, scope }: CardWords): void {

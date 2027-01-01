@@ -241,6 +241,13 @@ as it is. The page opens on the first one it changes. One sees one side and chan
 (`PictureEdits.changeAll`), and one Undo on any of them takes all of it back. A marked part is taken as a stroke: it goes
 along from a side into its steps, and the other sides can still be taken.
 
+**For clothes** it is about an item on a figure, not about a sheet (`Proposal.clothes`): nobody may have drawn that hat on
+the child yet, and somebody may choose other clothes for the item before they answer. So each look reads anew what the
+item wears there (`clothes-now.ts`), and empty paper is what it begins with where there is nothing. "Take" goes to all
+three sides in one step: in the game as for a figure, on empty paper as one step of all papers (`putTogether`). From the
+line and the list there is no form to save, so "Done" gives the clothes to the item at once; from the form of the item
+they go with it as ever. What is there changes for everybody who wears it, and the line below the title says who.
+
 **"Only here" brings the proposal along to the copy**, of a picture as of a figure. What the person says goes for that
 copy alone (`ProposalAnswer.place`), and the old picture stays as it was. Nothing waits any more then: the line and the
 list are silent. Whoever opens the old picture, or wants a second place of its own, still finds the proposal beside it. A

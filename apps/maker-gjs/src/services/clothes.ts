@@ -13,6 +13,7 @@ import {
 import { canDrawClothes } from './clothes-drawing.ts'
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { spriteSetLabel } from './figures.ts'
+import { nameHere } from './picture-name.ts'
 
 /** A figure of the game that can have something on. People who look alike are one: clothes are drawn for the look. */
 export interface Wearer {
@@ -42,21 +43,26 @@ export interface Wardrobe {
 }
 
 interface Dressed {
-  readonly data: Pick<GameProjectData, 'entityLibrary' | 'playerActorId' | 'moreHeroes'> | null | undefined
+  readonly data:
+    | Pick<GameProjectData, 'entityLibrary' | 'playerActorId' | 'moreHeroes' | 'languages' | 'plainTextLanguage'>
+    | null
+    | undefined
   readonly spriteSets: ReadonlyMap<string, { readonly data?: SpriteSetData | null }>
 }
 
-/** Who can have something on in this game, and which clothes there are for them. */
-export function wardrobeOf({ data, spriteSets }: Dressed): Wardrobe {
+/** Who can have something on in this game, and which clothes there are for them. `locale` is the language of the app. */
+export function wardrobeOf({ data, spriteSets }: Dressed, locale: string): Wardrobe {
   const heroes = new Set([data?.playerActorId, ...(data?.moreHeroes ?? [])])
   const looks = new Map<string, { names: string[]; isHero: boolean; outfit: string[] }>()
-  for (const { id, name, spriteSetId } of data ? listCharacterViewModels(data) : []) {
-    if (!spriteSets.get(spriteSetId)?.data) continue
+  for (const { id, name: plain, spriteSetId } of data ? listCharacterViewModels(data) : []) {
+    if (!data || !spriteSets.get(spriteSetId)?.data) continue
+    const def = data.entityLibrary?.find((one) => one.id === id)
+    const name = nameHere(def ?? { name: plain }, data, locale)
     const look = looks.get(spriteSetId) ?? { names: [], isHero: false, outfit: [] }
     looks.set(spriteSetId, {
       names: look.names.includes(name) ? look.names : [...look.names, name],
       isHero: look.isHero || heroes.has(id),
-      outfit: [...look.outfit, ...outfitOf(data?.entityLibrary?.find((def) => def.id === id))],
+      outfit: [...look.outfit, ...outfitOf(def)],
     })
   }
   const wearers = [...looks].map(([figure, { names, isHero, outfit }]) => ({

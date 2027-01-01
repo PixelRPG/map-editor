@@ -27,11 +27,23 @@ export interface ProposedPicture {
   readonly whole: Packed
 }
 
-/** What the assistant proposes for a picture or for a whole figure, as its file has it. */
+/** What an item looks like on everybody who has this look. */
+export interface ClothesOnFigure {
+  readonly item: string
+  /** The sheet of the figure. */
+  readonly figure: string
+}
+
+/** What the assistant proposes for a picture, for a whole figure or for clothes, as its file has it. */
 export interface Proposal extends ProposedPicture {
   /** The picture as an answer names it, "garden#188", or the figure, "people-child". */
   readonly called: string
-  /** The other pictures of a figure, all of its sheet; not there for a thing. */
+  /**
+   * Set for clothes. They may not be drawn yet, and somebody may choose others for the item, so their pictures
+   * are not places of a sheet but {@link sideOfClothes}; `clothesNow` knows what is there.
+   */
+  readonly clothes?: ClothesOnFigure
+  /** The other pictures of a figure, all of its sheet, or of clothes; not there for a thing. */
   readonly more?: readonly ProposedPicture[]
   /** One line for the person. */
   readonly why: string
@@ -64,6 +76,12 @@ export const proposalFolder = (kept: string): string => GLib.build_filenamev([ke
 export const answerFile = (folder: string, name: string): string =>
   GLib.build_filenamev([folder, `${name}.answer.json`])
 
+/** The place of one of the `CLOTHES_SIDES` in a proposal for clothes. No sheet has this id, so an older app passes it over. */
+export const sideOfClothes = (side: number): PicturePlace => ({ spriteSetId: '', spriteId: side })
+
+const isSameClothes = (one: ClothesOnFigure | undefined, other: ClothesOnFigure | undefined): boolean =>
+  one?.item === other?.item && one?.figure === other?.figure
+
 export function changeOf(packed: Packed, { width, height }: Size): PixelChange | null {
   return unpackedChange(packed, { left: 0, top: 0, width, height })
 }
@@ -82,13 +100,15 @@ export const picturesOf = (proposal: Proposal): readonly ProposedPicture[] => [p
 
 /** Whether both are for the same picture, or for the same figure. */
 export function isForSame(one: Proposal, other: Proposal): boolean {
+  if (one.clothes || other.clothes) return isSameClothes(one.clothes, other.clothes)
   if (one.more && other.more) return one.place.spriteSetId === other.place.spriteSetId
   return !one.more && !other.more && isSamePlace(one.place, other.place)
 }
 
 /** The same proposal for a copy of its picture, or of its whole sheet: that has the same pictures under the same numbers. */
 export function forCopy(proposal: Proposal, copy: PicturePlace | PiecePlace | undefined): Proposal {
-  if (!copy) return proposal
+  // Clothes are found by who wears them.
+  if (!copy || proposal.clothes) return proposal
   const { more } = proposal
   const there = <T extends ProposedPicture>(one: T): T => ({
     ...one,
@@ -128,7 +148,11 @@ export interface WaitingProposal {
   readonly picture: Picture
   readonly place: PicturePlace | PiecePlace
   readonly isForFigure: boolean
+  readonly clothes?: ClothesOnFigure
 }
+
+/** Reads a picture of a proposal as it is now; `null` when there is none to draw on. */
+export type ReadProposed = (place: PicturePlace | PiecePlace, clothes?: ClothesOnFigure) => Picture | null
 
 /** Which ones the person knows of, by when they were made. Written by the app alone, as the answers are. */
 const TOLD = 'told.json'
@@ -152,16 +176,25 @@ export class Proposals {
     return this.latest(drawn, size, ({ more, place }, { spriteSetId: id }) => !!more && place.spriteSetId === id)
   }
 
+  /** The one for what an item looks like on a figure, whose pictures are so large. */
+  forClothes(clothes: ClothesOnFigure, size: Size): ProposalThere | null {
+    return this.latest({ place: sideOfClothes(0) }, size, (proposal) => isSameClothes(proposal.clothes, clothes))
+  }
+
   /** Those nobody has answered, the latest first. `read` gives a picture as it is now: one that looks like that already is no proposal any more. */
-  waiting(read: (place: PicturePlace | PiecePlace) => Picture | null): WaitingProposal[] {
+  waiting(read: ReadProposed): WaitingProposal[] {
     return this.all().flatMap(({ proposal, answer }) => {
       if (answer.state !== ProposalState.Open || answer.wish) return []
-      const { at, why, more } = proposal
+      const { at, why, more, clothes } = proposal
       for (const { place, change: packed } of picturesOf(proposal)) {
-        const [now, change] = [read(place), changeOf(packed, proposal)]
+        const [now, change] = [read(place, clothes), changeOf(packed, proposal)]
         const fits = now?.width === proposal.width && now.height === proposal.height
         if (!fits || !change || leftToTake(change, now).cells.length === 0) continue
-        return [{ at, why: String(why), place: proposal.place, picture: withChange(now, change), isForFigure: !!more }]
+        const isForFigure = !!more && !clothes
+        // Of clothes the side that is seen, for the figure that belongs below it.
+        const shown = clothes ? place : proposal.place
+        const picture = withChange(now, change)
+        return [{ at, why: String(why), place: shown, picture, isForFigure, ...(clothes ? { clothes } : {}) }]
       }
       return []
     })

@@ -23,7 +23,7 @@ export const viewOf = (data: SpriteSetData, spriteId: number): string | undefine
   [...framesByView(data)].find(([, frame]) => frame.spriteId === spriteId)?.[0]
 
 /** "front" is "down", and "down-0", as make_set calls it, too. */
-function plainName(view: string): string {
+export function plainName(view: string): string {
   const [, side, step] = /^([a-z]+)(?:-(\d))?$/.exec(view) ?? []
   const way = WAYS.find((one) => (SIDES[one] as readonly string[]).includes(side))
   return way ? `${way}${step && step !== '0' ? `-${step}` : ''}` : view
@@ -59,7 +59,12 @@ export function viewsOnSheet({ name, views }: Paper, id: string, data: SpriteSet
   })
 }
 
-function checkSize(called: string, drawing: Drawing, id: string, { spriteWidth, spriteHeight }: SpriteSetData): void {
+export function checkSize(
+  called: string,
+  drawing: Drawing,
+  id: string,
+  { spriteWidth, spriteHeight }: SpriteSetData,
+): void {
   const { width, height } = sizeOf(drawing)
   if (width === spriteWidth && height === spriteHeight) return
   throw new Refusal(

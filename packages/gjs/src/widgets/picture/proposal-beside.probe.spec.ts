@@ -17,7 +17,7 @@ export default async () => {
       await it.skip('needs GJS + a display: a proposal beside the picture')
       return
     }
-    const { figureOf, heightNeeded, lieIn, openPage, proposalOf } = await import('./picture-page.probe.ts')
+    const { figureOf, heightNeeded, lieIn, openPage, proposalOf, SIDES } = await import('./picture-page.probe.ts')
     const openWith = (proposal: ReturnType<typeof proposalOf>) =>
       openPage(5, [{}], [360, 640], null, true, proposal.source)
 
@@ -32,6 +32,20 @@ export default async () => {
       page.keys('Ctrl+Shift+z')
       expect([page.seen()[0], page.proposal()]).toStrictEqual([FULL, {}])
       expect(proposal.states()).toStrictEqual(['taken', 'open', 'taken'])
+      page.close()
+    })
+
+    await it('is one step on all sides of clothes nobody drew yet, whichever one sees', async () => {
+      const proposal = proposalOf([ROOF, ROOF, { cells: [] }])
+      const page = openPage(5, SIDES, [360, 640], null, true, proposal.source)
+      const drawn = () => page.changed().filter((one) => one !== null).length
+      expect(page.hint()).toBe(null)
+      page.pressProposal('Take')
+      expect(drawn()).toBe(2)
+      page.press('side', 1)
+      page.keys('Ctrl+z')
+      expect([drawn(), page.proposal()]).toStrictEqual([0, CARD])
+      expect(proposal.states()).toStrictEqual(['taken', 'open'])
       page.close()
     })
 

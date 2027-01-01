@@ -5,8 +5,10 @@ import { uiLocale } from '@pixelrpg/gjs/ui-locale'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { WindowToasts } from '../widgets/window-toasts.ts'
+import { readProposed } from './clothes-now.ts'
+import { clothesName } from './draw-clothes.ts'
 import { Matter } from './matters.ts'
-import { nameOfPicture, namesOfLook } from './picture-name.ts'
+import { itemNameHere, nameOfPicture, namesOfLook } from './picture-name.ts'
 import type { ProjectStore } from './project-store.ts'
 import { Proposals, type WaitingProposal } from './proposals.ts'
 
@@ -17,7 +19,7 @@ const SETTLES_MS = 800
 const SHOWN = 10
 
 export interface ProposalLineHost {
-  readonly store: Pick<ProjectStore, 'on' | 'resource' | 'data' | 'pictures'>
+  readonly store: Pick<ProjectStore, 'on' | 'resource' | 'data' | 'pictures' | 'items'>
   readonly toasts: Pick<WindowToasts, 'about' | 'offer'>
   /** A game runs, or a dialog is open: then nothing is said before {@link ProposalLine.freed}. */
   isBusy(): boolean
@@ -83,7 +85,7 @@ export class ProposalLine {
     const { host, proposals } = this
     this.isHeld = host.isBusy()
     if (!proposals) return
-    const waiting = proposals.waiting((place) => host.store.pictures.read(place))
+    const waiting = proposals.waiting(readProposed(host.store))
     this.action.set_enabled(waiting.length > 0)
     if (this.isHeld) return
     const { told } = proposals
@@ -115,11 +117,17 @@ export class ProposalLine {
   }
 }
 
-/** What the picture shows, or who the figure is. */
+/** What the picture shows, who the figure is, or what is worn by whom. */
 export function nameOfProposal(
   store: Pick<ProjectStore, 'data' | 'resource'>,
-  { place, isForFigure }: WaitingProposal,
+  { place, isForFigure, clothes }: WaitingProposal,
 ): string | undefined {
-  if (!isForFigure) return nameOfPicture(store, place, uiLocale(), shippedPictureName)
-  return store.data ? namesOfLook(store.data, place.spriteSetId, uiLocale())[0] : undefined
+  const { data } = store
+  const locale = uiLocale()
+  const item = clothes && data?.items?.find(({ id }) => id === clothes.item)
+  if (data && item) {
+    return clothesName(itemNameHere(item, data, locale), namesOfLook(data, clothes.figure, locale).join(', '))
+  }
+  if (!isForFigure) return nameOfPicture(store, place, locale, shippedPictureName)
+  return data ? namesOfLook(data, place.spriteSetId, locale)[0] : undefined
 }

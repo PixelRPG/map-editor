@@ -61,7 +61,8 @@ export const keepPictureTool: Tool = {
         description:
           'As "instead_of", but only proposed: answers with a name, "p1". A newer one for the same picture takes its place. ' +
           'Also a whole figure, "people-child": the views are called down, left, right, up, and "down-1", "down-2" for steps. ' +
-          'Steps without a view go along with their side.',
+          'Steps without a view go along with their side. Or what an item looks like when worn, by its id, "mushroom-hat": ' +
+          'for the figure the paper lies on ("under": "people-child"), with the views down, left, up; it may have nothing there yet.',
       },
       why: { type: 'string', description: 'Beside "propose_for": one line the person reads, in their language.' },
       proposal: {

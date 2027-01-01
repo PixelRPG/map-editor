@@ -4,7 +4,7 @@ import Adw from '@girs/adw-1'
 import type Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { changeBetween, drawingOf, emptyPicture, type Picture, withChange } from '@pixelrpg/drawing'
+import { changeBetween, colourAt, drawingOf, emptyPicture, type Picture, withChange } from '@pixelrpg/drawing'
 import { until } from '@pixelrpg/engine/until'
 import { PicturePage } from '@pixelrpg/gjs'
 
@@ -68,6 +68,14 @@ export async function openBoth(size?: { width: number; height: number }) {
       )
       await callTool(bench, 'draw', { paper: 'hat', colours: { R: '#d2504f' }, views })
       return (await callTool(bench, 'keep_picture', { paper: 'hat', propose_for: figure, why })).text
+    },
+    drawPaper: (input: object) => callTool(bench, 'draw', input),
+    /** A red brim on a paper that lies on the child, for an item. */
+    async proposeHat(item: string, why: string) {
+      const shapes = [{ colour: 'R', fill: 'box row 2 column 4-11' }]
+      const views = Object.fromEntries(['down', 'left', 'up'].map((side) => [side, { size: '16x16', shapes }]))
+      await callTool(bench, 'draw', { paper: 'brim', under: 'people-child', colours: { R: '#d2504f' }, views })
+      return (await callTool(bench, 'keep_picture', { paper: 'brim', propose_for: item, why })).text
     },
     /** What the window says of proposals, and a tap on its button. */
     line() {
@@ -316,4 +324,84 @@ export async function followTheLine() {
   const after = both.line()?.words
   both.close()
   return { words, title, says, taken, told, undone, isThereAgain, isSaidAgain, inGame, after }
+}
+
+/** A hat nobody drew on the child yet and the apron that is there: both are taken from the line and the list. */
+export async function dressFromTheList() {
+  const both = await openBoth()
+  const { store } = both
+  both.act('mode', 'map')
+  const worn = (id: string) =>
+    store
+      .items()
+      .find((item) => item.id === id)
+      ?.look?.sheets?.find(({ figure }) => figure === 'people-child')?.spriteSetId
+  const reds = (spriteSetId = '') =>
+    [0, 1, 2].map((spriteId) => {
+      const now = store.pictures.read({ spriteSetId, spriteId })
+      return now
+        ? Array.from({ length: 16 }, (_, x) => colourAt(now, x, 2)).filter((one) => one === '#d2504f').length
+        : null
+    })
+  const open = async () => {
+    await until(() => !!both.page())
+    settle()
+    const page = both.page() as PicturePage
+    await until(() => !!both.button(page, 'Take'))
+    const scope = find(page, (one): one is Gtk.Label => one instanceof Gtk.Label && one.label.startsWith('Changes'))
+    return { page, scope: scope?.label }
+  }
+  const proposed = await both.proposeHat('mushroom-hat', 'A red brim')
+  await until(() => both.line() !== null)
+  const words = both.line()?.words
+  both.line()?.press()
+  const hat = await open()
+  const title = hat.page.title
+  const count = () => hat.page.changedPictures.filter(Boolean).length
+  both.button(hat.page, 'Take')?.emit('clicked')
+  settle()
+  const taken = count()
+  hat.page.goTo(2)
+  hat.page.activate_action('picture.undo', null)
+  settle()
+  const undone = [count(), !!both.button(hat.page, 'Take')]
+  both.button(hat.page, 'Take')?.emit('clicked')
+  await both.leave(hat.page)
+  await until(() => !!worn('mushroom-hat'))
+  const told = await both.ask({ proposal: /p\d+/.exec(proposed)?.[0] })
+  const hatOnChild = reds(worn('mushroom-hat'))
+
+  await both.proposeHat('apron', 'A red collar')
+  const apron = worn('apron')
+  const actions = (both.parts as unknown as { _winActions: Gio.SimpleActionGroup })._winActions
+  await until(() => actions.get_action_enabled('show-proposals'))
+  both.act('show-proposals')
+  await until(() => !!both.visible())
+  settle()
+  const row = find(both.visible(), (one): one is Adw.ActionRow => one instanceof Adw.ActionRow && one.activatable)
+  const name = row?.title
+  row?.emit('activated')
+  const { page, scope } = await open()
+  both.button(page, 'Take')?.emit('clicked')
+  settle()
+  const isSame = worn('apron') === apron
+  const collar = reds(apron)
+  page.activate_action('picture.undo', null)
+  settle()
+  const collarAfter = reds(apron)
+  both.close()
+  return {
+    words,
+    title,
+    scope: hat.scope,
+    taken,
+    undone,
+    told,
+    hatOnChild,
+    name,
+    apronScope: scope,
+    isSame,
+    collar,
+    collarAfter,
+  }
 }

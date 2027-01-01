@@ -44,6 +44,8 @@ export interface ProposalHost {
   readonly pictures: readonly Picture[]
   /** The one that is seen. */
   readonly at: number
+  /** What the one that is seen is worn on. */
+  readonly below: Picture | null
   /** What each one shows, "Front"; several may show the same side. */
   readonly names: readonly string[]
   /** The marked part. */
@@ -52,6 +54,8 @@ export interface ProposalHost {
   finish(): void
   /** Another picture in place of the one that is seen, as one step. Answers whether that could be done. */
   put(picture: Picture): boolean
+  /** The same for all of them at once, still as one step. */
+  putAll(pictures: readonly Picture[]): boolean
   /** They were changed where they are kept. */
   readAgain(): void
   /** That step is done, tell everybody. */
@@ -133,6 +137,13 @@ export class ProposalBeside {
     if (names.length < 2) return null
     const sides = new Set(names)
     const changed = new Set(names.filter((_name, at) => (changes[at]?.cells.length ?? 0) > 0))
+    // Clothes have one picture for each side, and the game moves them along with the steps.
+    if (sides.size === names.length) {
+      // Translators: what happens when one takes a proposal for clothes: they look different from every side.
+      if (changed.size === sides.size) return _('Changes all sides.')
+      // Translators: %s are sides of clothes that a proposal changes, "Front, Back".
+      return _('Changes: %s.').replace('%s', () => [...changed].join(', '))
+    }
     // Translators: what happens when one takes a proposal for a figure: it looks different from every side.
     if (changed.size === sides.size) return _('Changes all sides and steps.')
     // Translators: %s are sides of a figure that a proposal changes, "Front, Back".
@@ -156,7 +167,7 @@ export class ProposalBeside {
     const isOpen = hand?.isOpen(host.at, picture) ?? false
     card.setView(isOpen ? 'question' : hand?.state === ProposalState.TurnedDown ? 'no' : null)
     if (!isOpen) return
-    card.setPicture(this.proposed() ?? picture)
+    card.setPicture(this.proposed() ?? picture, host.below)
     this.partChanged()
   }
 
@@ -189,8 +200,9 @@ export class ProposalBeside {
 
   private takeIn(id: string, hand: ProposalInHand, part: Area | null): boolean {
     const { source, host, picture } = this
-    if (!part && source.takeAll) return source.takeAll(id)
-    return host.put(withChange(picture, hand.left(host.at, picture, part)))
+    if (part) return host.put(withChange(picture, hand.left(host.at, picture, part)))
+    if (source.takeAll) return source.takeAll(id)
+    return host.putAll(host.pictures.map((one, at) => withChange(one, hand.left(at, one))))
   }
 
   private async askWhatElse(): Promise<void> {

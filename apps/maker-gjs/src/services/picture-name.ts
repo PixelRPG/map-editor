@@ -1,4 +1,11 @@
-import { type GameProjectData, type Named, nameText, resolveText, textLanguages } from '@pixelrpg/engine'
+import {
+  type GameProjectData,
+  type ItemDefinition,
+  type Named,
+  nameText,
+  resolveText,
+  textLanguages,
+} from '@pixelrpg/engine'
 
 import { whoLooksLike } from './own-figure.ts'
 import { type PicturePlace, type PiecePlace, tilesOf } from './picture-edits.ts'
@@ -15,6 +22,10 @@ export function nameHere(named: Named, project: Languages, locale: string): stri
 /** Who of the library looks like that, by name. */
 export const namesOfLook = (project: GameProjectData, spriteSetId: string, locale: string): string[] =>
   whoLooksLike(project, spriteSetId).map((one) => nameHere(one, project, locale))
+
+/** An item in the language of the app. */
+export const itemNameHere = ({ name }: Pick<ItemDefinition, 'name'>, project: Languages, locale: string): string =>
+  resolveText(name, locale, textLanguages(project).default)
 
 /**
  * What a picture shows. A sheet has its names in one language only, so the
@@ -38,7 +49,7 @@ export function nameOfPicture(
   )
   if (data && thing?.name) return nameHere(thing, data, locale)
   const item = data?.items?.find(({ icon }) => isIt(icon))
-  if (data && item) return resolveText(item.name, locale, textLanguages(data).default)
+  if (data && item) return itemNameHere(item, data, locale)
   const sprites = resource?.spriteSets.get(place.spriteSetId)?.data?.sprites
   const name = sprites?.find(({ id }) => id === tiles[0])?.name
   return name && (translated(name) ?? name)

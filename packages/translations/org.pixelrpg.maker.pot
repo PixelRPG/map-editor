@@ -2118,6 +2118,10 @@ msgstr ""
 msgid "Changes all sides and steps."
 msgstr ""
 
+#. Translators: what happens when one takes a proposal for clothes: they look different from every side.
+msgid "Changes all sides."
+msgstr ""
+
 msgid "Changes it"
 msgstr ""
 
@@ -2130,6 +2134,11 @@ msgstr ""
 
 #, javascript-format
 msgid "Changes the music to it, on %s"
+msgstr ""
+
+#. Translators: %s are sides of clothes that a proposal changes, "Front, Back".
+#, javascript-format
+msgid "Changes: %s."
 msgstr ""
 
 #. The host's detail header takes its title from here — also when the

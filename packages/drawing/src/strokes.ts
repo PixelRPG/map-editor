@@ -27,6 +27,8 @@ export interface DrawingSteps {
 interface Step {
   readonly there: PixelChange
   readonly back: PixelChange
+  /** The pictures that were changed in the same step, this one among them, see {@link putTogether}. */
+  readonly joint?: readonly Strokes[]
 }
 
 /** Those that are in the picture. */
@@ -92,20 +94,54 @@ export class Strokes implements DrawingSteps {
   }
 
   undo(): boolean {
-    this.end()
-    const step = this.done.pop()
-    if (!step) return false
-    this.undone.push(step)
-    this.now = withChange(this.now, step.back)
-    return true
+    return this.turn(
+      (strokes) => strokes.done,
+      (strokes) => strokes.undoOne(),
+    )
   }
 
   redo(): boolean {
+    return this.turn(
+      (strokes) => strokes.undone,
+      (strokes) => strokes.redoOne(),
+    )
+  }
+
+  /** The step that was just done is one with those of the others. */
+  joinLast(joint: readonly Strokes[]): void {
+    const step = this.done.pop()
+    if (step) this.done.push({ ...step, joint })
+  }
+
+  /** One that was drawn on since keeps what it has: its last step is another one. */
+  private turn(steps: (strokes: Strokes) => readonly Step[], one: (strokes: Strokes) => void): boolean {
     this.end()
-    const step = this.undone.pop()
+    const step = steps(this).at(-1)
     if (!step) return false
-    this.done.push(step)
-    this.now = withChange(this.now, step.there)
+    const { joint } = step
+    const along = joint?.filter((other) => other !== this && steps(other).at(-1)?.joint === joint) ?? []
+    for (const strokes of [this, ...along]) one(strokes)
     return true
   }
+
+  private undoOne(): void {
+    const step = this.done.pop()
+    if (!step) return
+    this.undone.push(step)
+    this.now = withChange(this.now, step.back)
+  }
+
+  private redoOne(): void {
+    const step = this.undone.pop()
+    if (!step) return
+    this.done.push(step)
+    this.now = withChange(this.now, step.there)
+  }
+}
+
+/** Another picture for each of them, as one step: taken back in one it is taken back in all. Answers whether anything changed. */
+export function putTogether(all: readonly Strokes[], pictures: readonly Picture[]): boolean {
+  const changed = all.filter((strokes, at) => strokes.put(pictures[at]))
+  if (changed.length > 1) for (const strokes of changed) strokes.joinLast(changed)
+  return changed.length > 0
 }
