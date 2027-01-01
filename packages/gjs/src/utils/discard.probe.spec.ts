@@ -52,6 +52,11 @@ export default async () => {
       expect(await probe.pictureSheetsAlive({ atOnce: true })).toBe(0)
     })
 
+    await it('frees a closed drawing page, however it is laid out', async () => {
+      expect(await probe.drawingPagesAlive()).toBe(0)
+      expect(await probe.drawingPagesAlive([1280, 900])).toBe(0)
+    })
+
     await it('frees the rows of a bag once the run is over', async () => {
       expect(await probe.memoryRowsAlive()).toBe(0)
     })

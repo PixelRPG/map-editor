@@ -38,16 +38,16 @@ export interface ProposalSource {
   follow(changed: () => void): () => void
 }
 
-/** What stands beside the pictures of a page needs of it. */
+/** What stands beside the pictures of a page needs of it. Functions, for getters would keep the closed page: see {@link signalsOf}. */
 export interface PageHost {
   /** All of them as they are now. */
-  readonly pictures: readonly Picture[]
+  pictures(): readonly Picture[]
   /** The one that is seen. */
-  readonly at: number
+  at(): number
   /** What the one that is seen is worn on. */
-  readonly below: Picture | null
+  below(): Picture | null
   /** The marked part. */
-  readonly part: Area | null
+  part(): Area | null
   /** What was marked or is being drawn is done with. */
   finish(): void
   /** What is being drawn is done with, and what is marked stays so. */
@@ -99,12 +99,12 @@ export class ProposalBeside {
 
   /** The first picture there is something to say to, `null` without one. */
   get firstAt(): number | null {
-    const at = this.host.pictures.findIndex((picture, one) => this.hand?.isOpen(one, picture))
+    const at = this.host.pictures().findIndex((picture, one) => this.hand?.isOpen(one, picture))
     return at < 0 ? null : at
   }
 
   private get picture(): Picture {
-    return this.host.pictures[this.host.at]
+    return this.host.pictures()[this.host.at()]
   }
 
   /** The picture with the proposal in it while somebody compares, else `null`. */
@@ -123,7 +123,7 @@ export class ProposalBeside {
   pictureChanged(): void {
     if (this.isTaking) return
     this.putAway()
-    if (this.hand?.stepped(this.host.at, this.picture)) this.say()
+    if (this.hand?.stepped(this.host.at(), this.picture)) this.say()
     this.show()
   }
 
@@ -131,7 +131,7 @@ export class ProposalBeside {
   partChanged(): void {
     const { hand, there, host } = this
     if (!hand || !there) return
-    const { part, at } = host
+    const [part, at] = [host.part(), host.at()]
     const canTake = hand.left(at, this.picture, part).cells.length > 0
     const scope = part ? null : this.scope(hand)
     this.card.setWords({ why: there.why, wish: this.wish?.words ?? null, isPart: !!part, canTake, scope })
@@ -170,16 +170,16 @@ export class ProposalBeside {
 
   private show(): void {
     const { hand, host, card, picture } = this
-    const isOpen = hand?.isOpen(host.at, picture) ?? false
+    const isOpen = hand?.isOpen(host.at(), picture) ?? false
     card.setView(isOpen ? 'question' : hand?.state === ProposalState.TurnedDown ? 'no' : null)
     if (!isOpen) return
-    card.setPicture(this.proposed() ?? picture, host.below)
+    card.setPicture(this.proposed() ?? picture, host.below())
     this.partChanged()
   }
 
   private proposed(): Picture | null {
     const { hand, host, picture } = this
-    return hand && withChange(picture, hand.left(host.at, picture))
+    return hand && withChange(picture, hand.left(host.at(), picture))
   }
 
   private compare(isShown: boolean): void {
@@ -190,29 +190,29 @@ export class ProposalBeside {
   private take(): void {
     const { hand, host, there } = this
     if (!hand || !there) return
-    const { part } = host
+    const part = host.part()
     host.finish()
-    const before = host.pictures
+    const before = host.pictures()
     this.isTaking = true
     const isDone = this.takeIn(there.id, hand, part)
     // Also after a part: in a figure it went along into the steps.
     if (isDone) host.readAgain()
     this.isTaking = false
     if (!isDone) return
-    hand.took(before, host.pictures)
+    hand.took(before, host.pictures())
     this.say()
     host.stepDone()
   }
 
   private takeIn(id: string, hand: ProposalInHand, part: Area | null): boolean {
     const { source, host, picture } = this
-    if (part) return host.put(withChange(picture, hand.left(host.at, picture, part)))
+    if (part) return host.put(withChange(picture, hand.left(host.at(), picture, part)))
     if (source.takeAll) return source.takeAll(id)
-    return host.putAll(host.pictures.map((one, at) => withChange(one, hand.left(at, one))))
+    return host.putAll(host.pictures().map((one, at) => withChange(one, hand.left(at, one))))
   }
 
   private async askWhatElse(): Promise<void> {
-    const { part, at } = this.host
+    const [part, at] = [this.host.part(), this.host.at()]
     const { there } = this
     const words = await promptName(this.card, {
       heading: _('What should be different?'),

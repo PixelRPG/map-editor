@@ -19,6 +19,9 @@ import { GameMemoryPage } from '../widgets/editor/game-memory-page.ts'
 import type { LayerRow } from '../widgets/editor/layer-row.ts'
 import { LayersPage } from '../widgets/editor/layers-page.ts'
 import { openPicker } from '../widgets/editor/picture-picker.probe.ts'
+import { presentPictureDialog } from '../widgets/picture/picture-dialog.ts'
+import type { PicturePage } from '../widgets/picture/picture-page.ts'
+import { earlierOf, layEarlier, plain, proposalOf, RAMPS } from '../widgets/picture/picture-page.probe.ts'
 import { discard } from './discard.ts'
 import { countAlive, onScreen, turn } from './live-count.probe.ts'
 
@@ -190,13 +193,45 @@ export function wordsStoredOnClose(): Promise<string[]> {
   })
 }
 
-async function inWindow<T>(run: (window: Adw.Window) => Promise<T>): Promise<T> {
+/**
+ * Drawing pages that stayed after they were closed, with a proposal and an earlier version beside the picture.
+ * A large window lays out its parts in another way. The parts themselves are not counted: GJS keeps them (TODO.md, "Upstream").
+ * Three pages and a version laid again and again: the engine only remembers a getter that is read often, and
+ * gives up on a place that has seen many of them.
+ */
+export function drawingPagesAlive(size?: [width: number, height: number]): Promise<number> {
+  return inWindow(
+    (window) =>
+      countAlive(3, async () => {
+        const dialog = presentPictureDialog(window, {
+          size: { width: 16, height: 16 },
+          papers: [{ start: plain(16, 90) }],
+          ramps: RAMPS,
+          around: { tile: { width: 16, height: 16 }, ground: null, hero: null },
+          proposal: proposalOf({ cells: [[0, 0, '#d2504f']] }).source,
+          earlier: earlierOf([40, 60].map((grey) => ({ id: `${grey}`, name: `${grey}`, pictures: [plain(16, grey)] })))
+            .source,
+          onDone: async () => true,
+        })
+        await onScreen(dialog)
+        const page = dialog.child as PicturePage
+        layEarlier(page, 5)
+        await turn(10)
+        page.activate_action('picture.done', null)
+        await turn(10)
+        return page
+      }),
+    size,
+  )
+}
+
+async function inWindow<T>(run: (window: Adw.Window) => Promise<T>, [width, height] = [360, 640]): Promise<T> {
   Adw.init()
   // A dialog that slides away is only gone when it has.
   const settings = Gtk.Settings.get_default() as Gtk.Settings
   const moves = settings.gtk_enable_animations
   settings.gtk_enable_animations = false
-  const window = new Adw.Window({ content: new Adw.Bin(), defaultWidth: 360, defaultHeight: 640 })
+  const window = new Adw.Window({ content: new Adw.Bin(), defaultWidth: width, defaultHeight: height })
   window.present()
   try {
     return await run(window)

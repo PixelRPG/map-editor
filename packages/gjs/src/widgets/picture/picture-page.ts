@@ -432,21 +432,14 @@ export class PicturePage extends Adw.Bin {
 
   /** The page for what stands beside the picture. */
   private _host(papers: readonly PaperStart[]): ProposalHost & EarlierHost {
-    const page = this
     return {
-      get pictures() {
-        return page._papers.map(({ strokes }) => strokes.picture)
-      },
-      get at() {
-        return page._at
-      },
+      pictures: () => this._papers.map(({ strokes }) => strokes.picture),
+      at: () => this._at,
       names: papers.map(({ name }) => name ?? ''),
-      get below() {
-        return page._paper.below
-      },
-      get part() {
-        const { frame } = page._part
-        return frame && clipped(frame, page.picture)
+      below: () => this._paper.below,
+      part: () => {
+        const { frame } = this._part
+        return frame && clipped(frame, this.picture)
       },
       finish: () => this.finish(),
       finishStroke: () => this._canvas.finish(),

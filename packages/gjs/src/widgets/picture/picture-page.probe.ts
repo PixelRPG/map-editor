@@ -24,7 +24,7 @@ import type { PicturePart } from './picture-part.ts'
 import type { EarlierSource, EarlierVersion } from './earlier-beside.ts'
 import type { PageProposal, ProposalAnswered, ProposalSource } from './proposal-beside.ts'
 
-const RAMPS = rampsOf(new Map())
+export const RAMPS = rampsOf(new Map())
 export const SIZE = 5
 
 interface CanvasInternals {
@@ -140,6 +140,13 @@ const cardsOf = (box: Gtk.Box): Gtk.ToggleButton[] => {
 }
 /** The name of a card, which is the label below its picture. */
 const nameOf = (card: Gtk.ToggleButton) => (card.get_child()?.get_last_child() as Gtk.Label).get_label()
+
+/** Opens the earlier versions of this page and lays each of them on the paper, one after the other, so many times. */
+export function layEarlier(page: PicturePage, times: number): void {
+  const inside = page as unknown as PageInternals
+  inside._earlier_button.set_active(true)
+  for (let time = 0; time < times; time++) for (const card of cardsOf(inside._earlier_row._cards)) card.emit('clicked')
+}
 
 /** A figure to dress, from three sides. */
 export const SIDES: readonly PaperStart[] = ['Front', 'Side', 'Back'].map((name, at) => ({
