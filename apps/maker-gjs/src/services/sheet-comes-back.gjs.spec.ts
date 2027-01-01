@@ -79,7 +79,7 @@ const pictureIn = (dir: string, id: string) => {
 async function deleted() {
   const dir = newGame()
   const store = await open(dir)
-  store.removeMap('cave')
+  store.maps.removeMap('cave')
   store.deleteSpriteSet('trees')
   return dir
 }
@@ -110,7 +110,7 @@ export default async () => {
       await it('is not listed any more once the message took it back', async () => {
         const dir = newGame()
         const store = await open(dir)
-        store.removeMap('cave')
+        store.maps.removeMap('cave')
         const offer = store.deleteSpriteSet('trees')
         expect(offered(store)).toStrictEqual(['trees'])
         offer?.undo()
@@ -119,7 +119,7 @@ export default async () => {
 
       await it('is not kept when only "Add" was taken back', async () => {
         const store = await open(newGame())
-        store.removeMap('cave')
+        store.maps.removeMap('cave')
         expect(store.deleteSpriteSet('trees', { isUndo: true })).not.toBe(null)
         expect(offered(store)).toStrictEqual([])
       })
@@ -161,7 +161,7 @@ export default async () => {
         const [cave] = deletedOn(store, 'maps')
         expect(deletedPartName(deletedOn(store, 'graphics')[0], store)).toBe('Trees')
         expect(await bringItsSheetsBack(store, cave)).toBe(true)
-        expect(store.bringMapBack('cave')?.tiles).toBe(0)
+        expect(store.maps.bringMapBack('cave')?.tiles).toBe(0)
         const again = await open(dir)
         expect([sheets(again), sheetsOf(again, 'cave'), offered(again)]).toStrictEqual([['trees'], ['trees'], []])
         expect(theMap(again, 'cave').layers[0].sprites?.length).toBe(1)

@@ -102,7 +102,7 @@ async function openMap({ project }: { project: Awaited<ReturnType<typeof loadPro
 const choiceOfPackNamed = (id: string) => choicesOfPacks(new Set()).find((choice) => choice.id === id)
 
 const makeMap = (store: ProjectStore): string => {
-  const id = store.createMap('Map 2', MAP_SIZE_PRESETS.small, 'Ground', {
+  const id = store.maps.createMap('Map 2', MAP_SIZE_PRESETS.small, 'Ground', {
     spriteSetId: 'roguelike',
     floorSpriteId: GRASS,
   })
@@ -159,7 +159,7 @@ export default async () => {
         const game = await newGame()
         const id = makeMap(game.store)
         await openMap(game, id)
-        const copy = game.store.duplicateMap(id, 'Copy')
+        const copy = game.store.maps.duplicateMap(id, 'Copy')
         const map = await openMap(game, copy ?? '')
         map.paint(0, 0, WATER)
         expect(map.drawn(0, 0)).toBe(WATER)
@@ -184,7 +184,7 @@ export default async () => {
           await game.store.comingSheets.addPack(pack, descriptorPath, null)
           const ground = choiceOfPackNamed(pack.id)?.ground
           if (ground === undefined) throw new Error(`${pack.id} has no ground`)
-          const id = game.store.createMap('Map 2', MAP_SIZE_PRESETS.small, 'Ground', {
+          const id = game.store.maps.createMap('Map 2', MAP_SIZE_PRESETS.small, 'Ground', {
             spriteSetId: pack.id,
             floorSpriteId: ground,
           })
@@ -210,7 +210,7 @@ export default async () => {
 
       await it('paints with a pack that is put on a map without tiles', async () => {
         const game = await newGame()
-        const id = game.store.createMap('Bare', MAP_SIZE_PRESETS.small) ?? ''
+        const id = game.store.maps.createMap('Bare', MAP_SIZE_PRESETS.small) ?? ''
         await game.project.resource.loadMap(id)
         const entry = loadStarterPacks().find(({ pack }) => pack.id === 'roguelike')
         if (!entry) throw new Error('no such pack')

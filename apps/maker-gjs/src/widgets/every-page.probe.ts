@@ -187,6 +187,7 @@ export async function openGame(
   hasEngine = true,
   /** Where the copy goes; in {@link ownGames} it is a game of the person's own. */
   within = tmpdir(),
+  template = GAME,
 ) {
   const { window, internals } = openWindow()
   window.set_default_size(width, height)
@@ -197,7 +198,7 @@ export async function openGame(
   parts._projects.remember = () => {}
   // A copy: some dialogs write what one does in them at once.
   const folder = mkdtempSync(join(within, 'names-'))
-  cpSync(join(TEMPLATES_ROOT, GAME), folder, { recursive: true })
+  cpSync(join(TEMPLATES_ROOT, template), folder, { recursive: true })
   const file = join(folder, 'game-project.json')
   const project = JSON.parse(readFileSync(file, 'utf8')) as GameProjectData
   edit(project, folder)
@@ -346,6 +347,10 @@ function tourOf(size: Size | undefined, ways: Record<string, (game: OpenGame, wa
   return { stages, close: () => game?.close() }
 }
 
+/** The page to draw on and nothing else. */
+export const tourOfDrawing = (see: Look, size?: Size): Tour =>
+  tourOf(size, { 'the page to draw on': (game, walk) => seeDrawing(game, openerOf(see, game, walk)) })
+
 /** Every page of the window. */
 export function tourOfPages(see: Look, size?: Size): Tour {
   const lookOf =
@@ -444,6 +449,78 @@ function openerOf(see: Look, { window }: OpenGame, walk: Walk, closed?: Map<stri
   }
 }
 
+function lanternIn(parts: Parts): Picture {
+  const lantern = parts._projectStore.pictures.read({ spriteSetId: 'kitchen', spriteId: 94 })
+  if (!lantern) throw new Error('the kitchen has no lantern')
+  return lantern
+}
+
+/** The page to draw on, in all the ways one comes to it. */
+async function seeDrawing({ window, parts }: OpenGame, open: ReturnType<typeof openerOf>): Promise<void> {
+  const lantern = lanternIn(parts)
+  await open('draw a picture', () => void drawPicture(parts._projectStore, window, () => {}))
+  // The lantern stands on a map and is an item: much to say below its name.
+  await open('draw on a picture', () => {
+    void drawOn(parts._projectStore, window, { spriteSetId: 'kitchen', spriteId: 94 })
+  })
+  await open('how a picture moves', () => {
+    const moves = movesInGame(parts._projectStore, { spriteSetId: 'kitchen', spriteId: 94 })
+    if (!moves) throw new Error('the lantern cannot move')
+    const around = { tile: { width: 16, height: 16 }, ground: null, hero: null }
+    // With the longest of its words, as the well has them.
+    const own = () => [{ picture: lantern, ms: 200 }]
+    const start = { picture: lantern, moves: { ...moves, own }, around, isGround: false, canDrawSteps: true }
+    presentMovement(window, new MovementChoice(start))
+  })
+  await open('the steps of a picture', () => {
+    const store = parts._projectStore
+    const well = { spriteSetId: 'garden', spriteId: 200 }
+    const { path, data } = store.resource?.spriteSets.get(well.spriteSetId) ?? {}
+    const place = (path && data && wholePicture({ path, data }, well)) || well
+    const steps = stepsOn(store, place)
+    if (!steps?.list().length) steps?.begin()
+    while ((steps?.list().length ?? 8) < 8) steps?.add('picture')
+    void drawOn(store, window, place)
+  })
+  await open('what the assistant proposes', () => {
+    const store = parts._projectStore
+    const place = { spriteSetId: 'garden', spriteId: 188 }
+    const change = packedChange({ cells: [[0, 0, '#d2504f']] })
+    const folder = proposalFolder(new KeptGames().claim(store.resource?.path ?? '') ?? '')
+    const proposal = {
+      called: 'kitchen#94',
+      place,
+      why: 'With a red corner, as in the village',
+      width: 16,
+      height: 16,
+    }
+    writeJsonFile(join(folder, 'p1.json'), { ...proposal, change, whole: change, at: 1 })
+    void drawOn(store, window, place)
+  })
+  await open('what the assistant proposes for a figure', () => {
+    const store = parts._projectStore
+    const change = packedChange({ cells: [[7, 4, '#d2504f']] })
+    const folder = proposalFolder(new KeptGames().claim(store.resource?.path ?? '') ?? '')
+    const picture = (spriteId: number) => ({
+      place: { spriteSetId: 'people-child', spriteId },
+      change,
+      whole: change,
+    })
+    const proposal = { called: 'people-child', why: 'With a red hat, as in the village', width: 16, height: 16 }
+    const more = Array.from({ length: 11 }, (_, id) => picture(id + 1))
+    writeJsonFile(join(folder, 'p2.json'), { ...proposal, ...picture(0), more, at: 2 })
+    void drawLook(store, window, 'people-child')
+  })
+  await open('all that the assistant proposes', () => listProposals(parts._projectStore, window))
+  await open('draw a figure', () => {
+    void drawFigure(parts._projectStore, window, { id: 'hero', spriteSetId: 'people-child' })
+  })
+  await open('draw a hat', () => {
+    const pictures = ['Front', 'Side', 'Back'].map((name) => ({ name }))
+    void drawPicture(parts._projectStore, window, () => {}, { name: 'Child', pictures, keep: async () => null })
+  })
+}
+
 /**
  * Every dialog the window opens over a page. With `closed`, each is opened once more after it closed, and what is
  * noted there is free to go then, or something holds it.
@@ -522,9 +599,6 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     await open('item', () => act('edit-item', 'cookie'))
     await open('clothes', () => act('edit-item', 'apron'))
     await open('texts', () => game.openTexts('de'))
-    await open('draw a picture', () => void drawPicture(parts._projectStore, window, () => {}))
-    const lantern = parts._projectStore.pictures.read({ spriteSetId: 'kitchen', spriteId: 94 })
-    if (!lantern) throw new Error('the kitchen has no lantern')
     await open('choose a picture', () => {
       const options = pictureOptions(parts._projectStore)
       const { sprites = [] } = parts._projectStore.resource?.spriteSets.get('kitchen')?.data ?? {}
@@ -539,64 +613,14 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     })
     await open(
       'where to draw',
-      () => void askWhere(window, { picture: lantern, ground: null, why: 'This picture is in the game 915 times.' }),
+      () =>
+        void askWhere(window, {
+          picture: lanternIn(parts),
+          ground: null,
+          why: 'This picture is in the game 915 times.',
+        }),
     )
-    await open('how a picture moves', () => {
-      const moves = movesInGame(parts._projectStore, { spriteSetId: 'kitchen', spriteId: 94 })
-      if (!moves) throw new Error('the lantern cannot move')
-      const around = { tile: { width: 16, height: 16 }, ground: null, hero: null }
-      // With the longest of its words, as the well has them.
-      const own = () => [{ picture: lantern, ms: 200 }]
-      const start = { picture: lantern, moves: { ...moves, own }, around, isGround: false, canDrawSteps: true }
-      presentMovement(window, new MovementChoice(start))
-    })
-    await open('the steps of a picture', () => {
-      const store = parts._projectStore
-      const well = { spriteSetId: 'garden', spriteId: 200 }
-      const { path, data } = store.resource?.spriteSets.get(well.spriteSetId) ?? {}
-      const place = (path && data && wholePicture({ path, data }, well)) || well
-      const steps = stepsOn(store, place)
-      if (!steps?.list().length) steps?.begin()
-      while ((steps?.list().length ?? 8) < 8) steps?.add('picture')
-      void drawOn(store, window, place)
-    })
-    await open('what the assistant proposes', () => {
-      const store = parts._projectStore
-      const place = { spriteSetId: 'garden', spriteId: 188 }
-      const change = packedChange({ cells: [[0, 0, '#d2504f']] })
-      const folder = proposalFolder(new KeptGames().claim(store.resource?.path ?? '') ?? '')
-      const proposal = {
-        called: 'kitchen#94',
-        place,
-        why: 'With a red corner, as in the village',
-        width: 16,
-        height: 16,
-      }
-      writeJsonFile(join(folder, 'p1.json'), { ...proposal, change, whole: change, at: 1 })
-      void drawOn(store, window, place)
-    })
-    await open('what the assistant proposes for a figure', () => {
-      const store = parts._projectStore
-      const change = packedChange({ cells: [[7, 4, '#d2504f']] })
-      const folder = proposalFolder(new KeptGames().claim(store.resource?.path ?? '') ?? '')
-      const picture = (spriteId: number) => ({
-        place: { spriteSetId: 'people-child', spriteId },
-        change,
-        whole: change,
-      })
-      const proposal = { called: 'people-child', why: 'With a red hat, as in the village', width: 16, height: 16 }
-      const more = Array.from({ length: 11 }, (_, id) => picture(id + 1))
-      writeJsonFile(join(folder, 'p2.json'), { ...proposal, ...picture(0), more, at: 2 })
-      void drawLook(store, window, 'people-child')
-    })
-    await open('all that the assistant proposes', () => listProposals(parts._projectStore, window))
-    await open('draw a figure', () => {
-      void drawFigure(parts._projectStore, window, { id: 'hero', spriteSetId: 'people-child' })
-    })
-    await open('draw a hat', () => {
-      const pictures = ['Front', 'Side', 'Back'].map((name) => ({ name }))
-      void drawPicture(parts._projectStore, window, () => {}, { name: 'Child', pictures, keep: async () => null })
-    })
+    await seeDrawing(opened, open)
     await open('routine', () => act('edit-routine', 'cake-needs'))
     await open('credit', () => act('edit-credit', 'harvest-pictures'))
     await open('task', () => {

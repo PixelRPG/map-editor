@@ -91,7 +91,7 @@ export default async () => {
 
       await it('follow the names of maps, the sounds and the flags', async () => {
         const { store, lists } = open()
-        store.renameMap('meadow', 'Village')
+        store.maps.renameMap('meadow', 'Village')
         expect(lists().map(({ maps }) => maps?.[0].label)).toStrictEqual(['Village', 'Village'])
         store.setSounds([{ id: 'bell', kind: 'sfx', name: 'Bell', path: 'sounds/bell.ogg' } as never])
         expect(lists().map(({ sounds }) => sounds?.some(({ value }) => value === 'bell'))).toStrictEqual([true, true])

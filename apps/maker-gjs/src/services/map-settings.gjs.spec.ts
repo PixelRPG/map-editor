@@ -34,16 +34,18 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
     on: (event: string, listener: (event: { mapId: string }) => void) => heard.set(event, listener),
     mapDatas: () => [mapData],
     refOptions: () => ({ sounds: [{ value: 'rain', label: 'Rain', kind: 'music' }] }),
-    mapMusic: () => state.music,
-    setMapMusic: (_id: string, music: object | null) => {
-      state.music = music
-      return true
-    },
-    mapMood: () => state.mood,
-    setMapMood: (_id: string, mood: string | null) => {
-      const isNew = state.mood !== mood
-      state.mood = mood
-      return isNew
+    maps: {
+      mapMusic: () => state.music,
+      setMapMusic: (_id: string, music: object | null) => {
+        state.music = music
+        return true
+      },
+      mapMood: () => state.mood,
+      setMapMood: (_id: string, mood: string | null) => {
+        const isNew = state.mood !== mood
+        state.mood = mood
+        return isNew
+      },
     },
     setGameSystemEnabled: () => {},
     setGameSystems: () => {},

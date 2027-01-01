@@ -999,7 +999,7 @@ export default async () => {
         [0, 1, 2],
       ]) {
         const { rig, stores } = await withStores(2)
-        const ids = makers.map((i) => stores[i].createMap('Cave', { columns: 20, rows: 14 }) ?? '')
+        const ids = makers.map((i) => stores[i].maps.createMap('Cave', { columns: 20, rows: 14 }) ?? '')
         await settle()
         const places = stores.map((store) =>
           ids.map((id) => {

@@ -129,7 +129,7 @@ export default async () => {
         Object.assign(data.entityLibrary?.[0] ?? {}, { components: [{ type: 'movement' }] })
       })
       translate('holm', 'Herr Holm')
-      store.setMapName('hall', { en: 'Hall', de: 'Saal' })
+      store.maps.setMapName('hall', { en: 'Hall', de: 'Saal' })
       store.setGameName({ en: 'P', de: 'Q' })
       const before = JSON.stringify([data.entityLibrary, data.maps, data.name])
       const spoken = inLibrary()

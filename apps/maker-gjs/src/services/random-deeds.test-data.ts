@@ -150,16 +150,16 @@ export function deeds({ side, store }: Person, random: () => number, undoAfter: 
       const thing = one(store.entities())
       if (thing) store.upsertEntity({ ...thing, name: word() }, 'objects', thing)
     },
-    addMap: () => loaded(store.createMap(word(), { columns: 4, rows: 4, tileWidth: 16, tileHeight: 16 } as never)),
-    copyMap: () => loaded(store.duplicateMap(mapId(), word())),
-    renameMap: () => store.renameMap(mapId(), word()),
-    mood: () => store.setMapMood(mapId(), one(['night', 'evening', null]) as never),
+    addMap: () => loaded(store.maps.createMap(word(), { columns: 4, rows: 4, tileWidth: 16, tileHeight: 16 } as never)),
+    copyMap: () => loaded(store.maps.duplicateMap(mapId(), word())),
+    renameMap: () => store.maps.renameMap(mapId(), word()),
+    mood: () => store.maps.setMapMood(mapId(), one(['night', 'evening', null]) as never),
     // The two that an engine shows stay: whoever is on one that goes is sent away by the window.
     removeMap: () => {
       const id = mapId()
-      if (id !== 'room' && id !== 'cave') store.removeMap(id)
+      if (id !== 'room' && id !== 'cave') store.maps.removeMap(id)
     },
-    startMap: () => store.setStartMap(mapId()),
+    startMap: () => store.maps.setStartMap(mapId()),
     renameGame: () => store.renameProject(word()),
     author: () => store.editProjectProperties({ author: word() }),
     switchRules: () => store.setGameSystemEnabled(one(['tasks', 'swimming', 'shops']) ?? 'tasks', random() < 0.5),

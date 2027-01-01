@@ -66,7 +66,7 @@ function library(count: number) {
     tasks: () => [],
     upsertTask: () => null,
     setGameName: () => false,
-    setMapName: () => false,
+    maps: { setMapName: () => false },
     changePlacement: () => false,
   }
   const lineOf = (id: string, at: number) =>

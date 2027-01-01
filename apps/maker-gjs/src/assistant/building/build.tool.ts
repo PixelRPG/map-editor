@@ -72,7 +72,7 @@ export const buildTool: Tool = {
     const before: GameFacts = { data: bench.store.data, maps: bench.store.mapDatas() }
     const { store } = bench
     const deletedMaps = store.deleted.list('map').map(({ mapData }) => mapData)
-    const draft = new Draft(before, store.idMark(), store.takenMapIds(), deletedMaps)
+    const draft = new Draft(before, store.idMark(), store.maps.takenMapIds(), deletedMaps)
     if (undo !== undefined) {
       const { why, difference, isUndo: wasUndo = false } = bench.pieces.find(undo)
       takeBack(draft, difference, undo, bench.store.resource?.spriteSets ?? new Map())

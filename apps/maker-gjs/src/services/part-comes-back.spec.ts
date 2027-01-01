@@ -280,7 +280,7 @@ export default async () => {
     await it('but not on a map the friend deleted, nor where something else stands now', async () => {
       const { rig, hers, his } = await roseDeleted()
       const [cave, room] = ['cave', 'room'].map((id) => rig.host.map(id).name || id)
-      his.removeMap('cave')
+      his.maps.removeMap('cave')
       his.putOnMaps([{ mapId: 'room', placement: at('chair', 3, 'h1') }])
       await wait(20)
       const missing = bringPartBack(hers, 'entity', 'npc')?.missing

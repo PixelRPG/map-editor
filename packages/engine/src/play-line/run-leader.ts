@@ -148,6 +148,10 @@ interface Guest extends GuestOptions {
   readyFor: number | null
   /** What their scene takes, as it was said to them the last time. Made anew for each answer it would cost a frame. */
   needs: GameMarks
+  /** The maps of friends they were told of for it. */
+  homes: readonly string[]
+  /** The scene was said, and they have not answered yet: one word at a time, or they would lack the same thing twice. */
+  isAsked: boolean
   /** What they were brought for it the last time, each part with its mark. */
   brought: readonly string[]
   /** What they still have to get for that: all of it goes at once, when nothing long is on its way. */
@@ -257,6 +261,8 @@ export class RunLeader {
       isTold: false,
       readyFor: null,
       needs: NOTHING_NEEDED,
+      homes: [],
+      isAsked: false,
       brought: [],
       lacks: null,
       isIn: false,
@@ -349,7 +355,10 @@ export class RunLeader {
     this.follow(nowMs)
     // A door to a map that was played already began none, and the next one there may be another game's.
     if (this.host.isChanging?.() === false) this.doorsTo.clear()
-    for (const run of this.runs) this.tellStep(run, nowMs)
+    for (const run of this.runs) {
+      this.tellHomes(run)
+      this.tellStep(run, nowMs)
+    }
     this.answer()
     for (const { silence } of this.guests) silence.look(nowMs)
     for (const held of this.held) this.lookAfter(held, nowMs)
@@ -482,6 +491,7 @@ export class RunLeader {
     const { run } = guest
     const ready = run && readyIn(payload, guest.needs)
     if (!run || !ready || ready.scene !== run.number) return
+    guest.isAsked = false
     if (ready.lacks) guest.lacks = ready.lacks
     else guest.readyFor = ready.scene
   }
@@ -490,13 +500,13 @@ export class RunLeader {
     const { run, lacks, out } = guest
     if (!run || !lacks || out.isBusy) return
     guest.lacks = null
-    const word = this.wordOf(run)
+    const word = this.wordFor(guest, run)
     const parts = markedParts(lacks, word.needs)
     // It would be no better the second time.
     if (parts.some((part) => guest.brought.includes(part))) return
     guest.brought = parts
     for (const { kind, payload } of this.host.bring?.(lacks) ?? []) this.say(guest, kind, payload)
-    this.sayScene(guest, { ...word, byDoor: guest.byDoor ?? false })
+    this.sayScene(guest, word)
   }
 
   private handsOf(guest: Guest): HandsIn {
@@ -625,27 +635,45 @@ export class RunLeader {
   private show(guest: Guest, run: LedRun | null, byDoor = run?.byDoor ?? false): void {
     Object.assign(guest, { run, byDoor, lacks: null, isIn: false, hands: null, walkedMs: null })
     // A map keeps its number, and may be another one when they are back.
-    Object.assign(guest, { readyFor: null, brought: [] })
-    if (guest.isTold) this.sayScene(guest, run ? { ...this.wordOf(run), byDoor } : this.nothing())
+    Object.assign(guest, { readyFor: null, brought: [], homes: run ? homesOf(run) : [] })
+    if (guest.isTold) this.sayScene(guest, run ? this.wordFor(guest, run) : this.nothing())
+  }
+
+  /** Whoever has come along since may live on a map these have not, or have another one of. They hear of it before the friend comes. */
+  private tellHomes(run: LedRun): void {
+    for (const guest of this.guests) if (guest.run === run && guest.isIn) this.tellNewHomes(guest, run)
+  }
+
+  /** `true`: they were told, and have to answer first. */
+  private tellNewHomes(guest: Guest, run: LedRun): boolean {
+    const homes = homesOf(run)
+    if (guest.isAsked || guest.lacks || homes.every((home) => guest.homes.includes(home))) return false
+    Object.assign(guest, { homes, readyFor: null })
+    this.sayScene(guest, this.wordFor(guest, run))
+    return true
   }
 
   private sayScene(guest: Guest, word: SceneWord): void {
     guest.needs = word.needs
+    guest.isAsked = word.map !== null
     this.say(guest, SCENE_KIND, word)
+  }
+
+  /** To whoever is in only the homes are said: their own map would be built anew around them. */
+  private wordFor({ isIn, homes: [home, ...more], byDoor = false }: Guest, run: LedRun): SceneWord {
+    if (!isIn || home === undefined) return { ...this.wordOf(run), byDoor }
+    return { scene: run.number, atMs: this.now(), map: run.mapId, needs: this.host.marks(home, more), byDoor }
   }
 
   private wordOf(run: LedRun): SceneWord {
     const known = this.words.get(run)
     if (known) return known
-    const { number: scene, store, mapId: id, byDoor } = run
+    const { number: scene, mapId: id, byDoor } = run
     const word: SceneWord = {
       scene,
       atMs: this.now(),
       map: id,
-      needs: this.host.marks(
-        id,
-        friendHomes(store.record).filter((home) => home !== id),
-      ),
+      needs: this.host.marks(id, homesOf(run)),
       byDoor,
     }
     this.words.set(run, word)
@@ -686,7 +714,7 @@ export class RunLeader {
   /** Whoever waits gets everything as it is right after the last step the others got, and the steps from here on. */
   private letIn(run: LedRun, atMs: number): void {
     const isWaiting = (guest: Guest) => guest.run === run && !guest.isIn && guest.readyFor === run.number
-    const waiting = [...this.guests].filter(isWaiting)
+    const waiting = [...this.guests].filter((guest) => isWaiting(guest) && !this.tellNewHomes(guest, run))
     if (waiting.length === 0) return
     const whole = run.whole(atMs, this.host.open(run.scene))
     for (const guest of waiting) guest.isIn = this.say(guest, WHOLE_KIND, whole)
@@ -708,4 +736,9 @@ export class RunLeader {
     out.send({ kind: REFUSED_KIND, payload: {} })
     return false
   }
+}
+
+/** The other maps those live on who come along with anybody, as the record has it now. */
+function homesOf({ store, mapId }: LedRun): string[] {
+  return friendHomes(store.record).filter((home) => home !== mapId)
 }

@@ -108,7 +108,7 @@ export async function rowThroughADelete(): Promise<{ row: boolean[]; isBack: boo
   const look = () => row.push(isRowThere())
   try {
     look()
-    store.removeMap(MAP)
+    store.maps.removeMap(MAP)
     look()
     await parts._projects.load(parts._loadedProject?.projectPath ?? '')
     look()

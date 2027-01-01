@@ -37,7 +37,7 @@ import type { ProjectStore } from './project-store.ts'
 import { sheetsNamedIn } from './sheet-users.ts'
 import { restoreTask } from './tasks-edit.ts'
 
-/** What comes back this way; a map and a sheet are files and have their own (`ProjectStore.bringMapBack`, `ComingSheets.bringBack`). */
+/** What comes back this way; a map and a sheet are files and have their own (`GameMaps.bringMapBack`, `ComingSheets.bringBack`). */
 export type EntryKind = Exclude<PartKind, 'map' | 'sheet'>
 type DeletedEntry = Exclude<DeletedPart, DeletedMap | DeletedSheet>
 

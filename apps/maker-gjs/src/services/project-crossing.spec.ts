@@ -276,7 +276,7 @@ const display =
 const start =
   (mapId: string): Edit =>
   (store) =>
-    void store.setStartMap(mapId)
+    void store.maps.setStartMap(mapId)
 
 /** Two settings of one block, and what the game says once both people have changed one each. */
 const SETTINGS: Record<string, [one: Edit, two: Edit, look: Look, both: unknown]> = {
@@ -513,18 +513,18 @@ export default async () => {
 
     await itWithFiles('gives two new maps of one name an id each', async () => {
       const { host, guest } = pair()
-      const [one, two] = [host, guest].map(({ store }) => store.createMap('Cave', { columns: 4, rows: 4 }))
+      const [one, two] = [host, guest].map(({ store }) => store.maps.createMap('Cave', { columns: 4, rows: 4 }))
       expect([one, two].every((id) => id?.startsWith('cave-'))).toBe(true)
       expect(one === two).toBe(false)
       host.store.setCollabSession(null)
-      expect(host.store.createMap('Cave', { columns: 4, rows: 4 })).toBe('cave')
+      expect(host.store.maps.createMap('Cave', { columns: 4, rows: 4 })).toBe('cave')
     })
 
     await itWithFiles('puts two new maps beside each other, in one place for both', async () => {
       for (const hostFirst of [true, false]) {
         const people = pair()
         const { host, guest } = people
-        const ids = [host, guest].map(({ store }) => store.createMap('Cave', { columns: 20, rows: 14 }) ?? '')
+        const ids = [host, guest].map(({ store }) => store.maps.createMap('Cave', { columns: 20, rows: 14 }) ?? '')
         for (const person of hostFirst ? [host, guest, host, guest] : [guest, host, guest]) person.receive()
         const places = ({ store }: Person) =>
           ids.map((id) => {
@@ -539,9 +539,9 @@ export default async () => {
 
     await itWithFiles('has one name, music and mood of a map, chosen by the guest', async () => {
       const edits = (who: string): Edit[] => [
-        (store) => void store.renameMap('map-1', `Cave ${who}`),
-        (store) => void store.setMapMusic('map-1', { soundId: `song-${who}` }),
-        (store) => void store.setMapMood('map-1', who === 'a' ? 'night' : 'fog'),
+        (store) => void store.maps.renameMap('map-1', `Cave ${who}`),
+        (store) => void store.maps.setMapMusic('map-1', { soundId: `song-${who}` }),
+        (store) => void store.maps.setMapMood('map-1', who === 'a' ? 'night' : 'fog'),
       ]
       const of = (who: string) => [`Cave ${who}`, { soundId: `song-${who}` }, who === 'a' ? 'night' : 'fog']
       const seen = crossedFiles(edits('a'), edits('b'), (store) => {
@@ -553,8 +553,8 @@ export default async () => {
 
     await itWithFiles('tells the host whose name of a map was written over', async () => {
       const { host, guest } = pair()
-      host.store.renameMap('map-1', 'Cave')
-      guest.store.renameMap('map-1', 'Forest')
+      host.store.maps.renameMap('map-1', 'Cave')
+      guest.store.maps.renameMap('map-1', 'Forest')
       host.receive()
       guest.receive()
       expect(host.notices).toStrictEqual([{ kind: 'overruled', words: 'Cave', theirs: 'Forest' }])
@@ -563,11 +563,11 @@ export default async () => {
 
     await itWithFiles('tells the host whose translation of a name was written over', async () => {
       const { host, guest } = pair()
-      host.store.setMapName('map-1', { en: 'Mill', de: 'Mühle' })
+      host.store.maps.setMapName('map-1', { en: 'Mill', de: 'Mühle' })
       guest.receive()
       host.receive()
-      host.store.setMapName('map-1', { en: 'Mill', de: 'Alte Mühle' })
-      guest.store.setMapName('map-1', { en: 'Mill', de: 'Windmühle' })
+      host.store.maps.setMapName('map-1', { en: 'Mill', de: 'Alte Mühle' })
+      guest.store.maps.setMapName('map-1', { en: 'Mill', de: 'Windmühle' })
       host.receive()
       guest.receive()
       host.store.setGameName({ en: 'Bell', de: 'Glocke' })
@@ -604,10 +604,11 @@ export default async () => {
         return state % below
       }
       const edits: ((n: number) => Edit)[] = [
-        (n) => (store) => void store.renameMap('map-1', `Map ${n}`),
-        (n) => (store) => void store.setMapMusic('map-2', n % 3 ? { soundId: `s${n}`, volume: n / 10 } : null),
-        (n) => (store) => void store.setMapMood('map-1', n % 3 ? (['night', 'fog', 'cave'] as const)[n % 3] : null),
-        (n) => (store) => void store.setStartMap(`map-${1 + (n % 3)}`),
+        (n) => (store) => void store.maps.renameMap('map-1', `Map ${n}`),
+        (n) => (store) => void store.maps.setMapMusic('map-2', n % 3 ? { soundId: `s${n}`, volume: n / 10 } : null),
+        (n) => (store) =>
+          void store.maps.setMapMood('map-1', n % 3 ? (['night', 'fog', 'cave'] as const)[n % 3] : null),
+        (n) => (store) => void store.maps.setStartMap(`map-${1 + (n % 3)}`),
         (n) => (store) => store.sheets.renameSpriteSet('tiles', `Tiles ${n}`),
         (n) => (store) => store.sheets.setTileSurface('tiles', n % 2, `kind-${n}`),
         (n) => (store) =>
@@ -625,7 +626,7 @@ export default async () => {
         guest.receive()
         // As it is saved: a list that was emptied may be there as `undefined` on one side.
         const saved = ({ store }: Person) =>
-          JSON.parse(JSON.stringify([store.mapDatas(), theSheet(store), store.startMapId()]))
+          JSON.parse(JSON.stringify([store.mapDatas(), theSheet(store), store.maps.startMapId()]))
         expect(saved(guest)).toStrictEqual(saved(host))
         expect(guest.session.projectRecord?.digest()).toBe(host.session.projectRecord?.digest())
       }
@@ -739,7 +740,7 @@ export default async () => {
       await itWithFiles('and it is gone from the copy of a map that was made in that moment', async () => {
         const { deleter, user } = sharedSheet(true)
         deleter.store.deleteSpriteSet('tiles')
-        user.store.duplicateMap('map-1', 'Copy')
+        user.store.maps.duplicateMap('map-1', 'Copy')
         user.receive()
         expect(user.store.mapDatas().map(({ spriteSets }) => spriteSets ?? [])).toStrictEqual([[], [], []])
       })
@@ -782,7 +783,7 @@ export default async () => {
 
         await itWithFiles(`${who}: also on one that was made right before`, async () => {
           const people = sharedSheet(byGuest)
-          people.deleter.store.duplicateMap('map-1', 'Copy')
+          people.deleter.store.maps.duplicateMap('map-1', 'Copy')
           const offer = people.deleter.store.deleteSpriteSet('tiles')
           await settle()
           offer?.undo()
@@ -792,9 +793,9 @@ export default async () => {
         await itWithFiles(`${who}: also on one that was away meanwhile`, async () => {
           const people = sharedSheet(byGuest)
           const { store } = people.deleter
-          store.duplicateMap('map-1', 'Copy')
+          store.maps.duplicateMap('map-1', 'Copy')
           const id = store.mapDatas()[2]?.id ?? ''
-          const map = store.removeMap(id)
+          const map = store.maps.removeMap(id)
           const sheet = store.deleteSpriteSet('tiles')
           map?.undo()
           expect(onMaps(people.deleter)).toStrictEqual({ 'map-1': [], 'map-2': [], Copy: [] })
@@ -804,7 +805,7 @@ export default async () => {
 
         // What the friend does is under way while the sheet goes and comes back.
         const deeds: Record<string, [Edit, object]> = {
-          'copies a map': [(store) => void store.duplicateMap('map-1', 'Copy'), everywhere],
+          'copies a map': [(store) => void store.maps.duplicateMap('map-1', 'Copy'), everywhere],
           'puts it on another': [
             (store) => void store.mapSheets.put('map-2', 'tiles'),
             { 'map-1': ['tiles'], 'map-2': ['tiles'] },
@@ -835,8 +836,8 @@ export default async () => {
           await both(people)
           expect([deleter, user].map(({ store }) => store.deletedSheets.toBringBack().length)).toStrictEqual([1, 0])
           // The friend goes on: a new map, and the one it was on is gone.
-          user.store.duplicateMap('map-1', 'Copy')
-          user.store.removeMap('map-1')
+          user.store.maps.duplicateMap('map-1', 'Copy')
+          user.store.maps.removeMap('map-1')
           await both(people)
           expect(await deleter.store.comingSheets.bringBack('tiles')).toBe('tiles')
           const without = { 'map-2': [], Copy: [] }
@@ -1163,16 +1164,16 @@ export default async () => {
       for (const editorIsHost of [true, false]) {
         const { host, guest } = pair()
         const [editor, remover] = editorIsHost ? [host, guest] : [guest, host]
-        editor.store.renameMap('map-2', 'Forest')
-        remover.store.removeMap('map-2')
+        editor.store.maps.renameMap('map-2', 'Forest')
+        remover.store.maps.removeMap('map-2')
         editor.receive()
         remover.receive()
         expect(editor.notices).toStrictEqual([{ kind: 'removed-under', name: 'Forest', words: 'Forest' }])
         expect(remover.notices).toStrictEqual([])
         // One the friend had seen is no news.
-        editor.store.renameMap('map-1', 'Cave')
+        editor.store.maps.renameMap('map-1', 'Cave')
         remover.receive()
-        remover.store.removeMap('map-1')
+        remover.store.maps.removeMap('map-1')
         editor.receive()
         expect(editor.notices.length).toBe(1)
       }
@@ -1183,13 +1184,13 @@ export default async () => {
       for (const editorIsHost of [true, false]) {
         const { host, guest } = pair()
         const [editor, remover] = editorIsHost ? [host, guest] : [guest, host]
-        for (const { store } of [host, guest]) store.setStartMap('map-3')
+        for (const { store } of [host, guest]) store.maps.setStartMap('map-3')
         host.receive()
         guest.receive()
-        editor.store.setStartMap('map-2')
-        remover.store.removeMap('map-2')
+        editor.store.maps.setStartMap('map-2')
+        remover.store.maps.removeMap('map-2')
         for (let i = 0; i < 2; i++) for (const person of [host, guest]) person.receive()
-        const starts = [host, guest].map(({ store }) => store.startMapId())
+        const starts = [host, guest].map(({ store }) => store.maps.startMapId())
         expect(starts[1]).toBe(starts[0])
         expect(host.data.maps.some(({ id }) => id === starts[0])).toBe(true)
       }
@@ -1278,7 +1279,7 @@ export default async () => {
       const rename =
         (name: string): Edit =>
         (store) =>
-          void store.renameMap('map-1', name)
+          void store.maps.renameMap('map-1', name)
       for (const firstIsHost of [true, false]) {
         const { host, guest, first, second } = oneLine(rename('Forest'), rename('Meadow'), firstIsHost)
         first.receive()
@@ -1295,7 +1296,7 @@ export default async () => {
       const translate =
         (de: string): Edit =>
         (store) =>
-          void store.setMapName('map-1', { en: 'Mill', de })
+          void store.maps.setMapName('map-1', { en: 'Mill', de })
       const { host, guest, first, second } = oneLine(translate('Mühle'), translate('Windmühle'), true)
       first.receive()
       const [notice] = first.notices

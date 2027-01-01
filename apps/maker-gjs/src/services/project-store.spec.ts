@@ -875,12 +875,12 @@ export default async () => {
 
     await it('keeps the name of the game and of a map in the language each of two people wrote', async () => {
       const { mine, theirs, cross } = two()
-      expect(mine.store.setMapName('map-1', { en: 'Mill', de: 'Mühle' })).toBe(true)
+      expect(mine.store.maps.setMapName('map-1', { en: 'Mill', de: 'Mühle' })).toBe(true)
       cross()
       expect(mine.store.setGameName({ en: 'Test Project', de: 'Der Schatz' })).toBe(true)
       expect(theirs.store.setGameName({ en: 'The treasure', de: 'Testprojekt' })).toBe(true)
-      mine.store.setMapName('map-1', { en: 'Mill', de: 'Alte Mühle' })
-      theirs.store.setMapName('map-1', { en: 'Tower', de: 'Mühle' })
+      mine.store.maps.setMapName('map-1', { en: 'Mill', de: 'Alte Mühle' })
+      theirs.store.maps.setMapName('map-1', { en: 'Tower', de: 'Mühle' })
       cross()
       expect(theirs.data).toStrictEqual(mine.data)
       expect(projectTexts(mine.data).slice(0, 2)).toStrictEqual([
@@ -892,11 +892,11 @@ export default async () => {
     await it('takes a typed name for the first language and keeps the other one', async () => {
       const { mine, theirs, cross } = two()
       mine.store.upsertEntity({ id: 'ann', name: 'Baker', components: [{ type: 'movement' }] }, 'objects')
-      mine.store.setMapName('map-1', { en: 'Mill', de: 'Mühle' })
+      mine.store.maps.setMapName('map-1', { en: 'Mill', de: 'Mühle' })
       mine.store.setLanguages(german)
       const ann = mine.store.findEntity('ann')
       if (ann) mine.store.upsertEntity({ ...ann, name: 'Bäcker' }, 'objects')
-      mine.store.renameMap('map-1', 'Alte Mühle')
+      mine.store.maps.renameMap('map-1', 'Alte Mühle')
       mine.store.renameProject('Der Schatz')
       cross()
       expect(theirs.data).toStrictEqual(mine.data)
@@ -2285,7 +2285,7 @@ export default async () => {
       const added: Array<string | undefined> = []
       store.on('maps-changed', (e) => added.push(e.added))
 
-      const id = store.createMap('Forest', MAP_SIZE_PRESETS.medium)
+      const id = store.maps.createMap('Forest', MAP_SIZE_PRESETS.medium)
 
       expect(id).toBe('forest')
       // Write-then-commit: the map file lands first, the project second.
@@ -2304,27 +2304,27 @@ export default async () => {
       const wide = makeMapData('map-1', 'First', { origin: { x: -8, y: 0 } })
       const { store } = makeStore(makeProjectData(), 'ok', [wide])
       const asked: string[] = []
-      store.placeForNewMap = ({ name }) => {
+      store.maps.placeForNewMap = ({ name }) => {
         asked.push(name)
         return { x: 300, y: 200 }
       }
-      store.createMap('Forest', MAP_SIZE_PRESETS.small)
-      store.duplicateMap('map-1', 'Copy')
+      store.maps.createMap('Forest', MAP_SIZE_PRESETS.small)
+      store.maps.duplicateMap('map-1', 'Copy')
       expect(asked).toStrictEqual(['Forest', 'Copy'])
       const cards = buildAtlasScenes(store.mapDatas().slice(1)).map(({ x, y }) => ({ x, y }))
       expect(cards).toStrictEqual([
         { x: 300, y: 200 },
         { x: 300, y: 200 },
       ])
-      store.placeForNewMap = () => null
-      store.createMap('Cave', MAP_SIZE_PRESETS.small)
+      store.maps.placeForNewMap = () => null
+      store.maps.createMap('Cave', MAP_SIZE_PRESETS.small)
       expect(buildAtlasScenes(store.mapDatas()).at(-1)?.x).toBe(380)
     })
 
     await it('addMap gives a second map of one name a number', async () => {
       if (!hasGLibPaths) return
       const { store, data } = makeStore(makeProjectData(), 'ok', [makeMapData('map-1', 'Inside the house')])
-      const id = store.addMap('Inside the house', (id, name, slot) => ({
+      const id = store.maps.addMap('Inside the house', (id, name, slot) => ({
         ...makeMapData(id, name),
         editorData: { atlasX: slot.x, atlasY: slot.y },
       }))
@@ -2336,7 +2336,7 @@ export default async () => {
       if (!hasGLibPaths) return
       const { store, data, toasts } = makeStore(makeProjectData(), 'fail', [makeMapData('map-1', 'First')])
 
-      expect(store.createMap('Forest', MAP_SIZE_PRESETS.small)).toBe(null)
+      expect(store.maps.createMap('Forest', MAP_SIZE_PRESETS.small)).toBe(null)
 
       expect(data.maps).toHaveLength(1) // not registered, not persisted
       expect(toasts).toStrictEqual(['map-save-failed'])
@@ -2345,7 +2345,7 @@ export default async () => {
     await it('createMap rejects a blank name', async () => {
       if (!hasGLibPaths) return
       const { store, io } = makeStore(makeProjectData(), 'ok', [makeMapData('map-1', 'First')])
-      expect(store.createMap('   ', MAP_SIZE_PRESETS.small)).toBe(null)
+      expect(store.maps.createMap('   ', MAP_SIZE_PRESETS.small)).toBe(null)
       expect(io.writes).toHaveLength(0)
     })
 
@@ -2355,7 +2355,7 @@ export default async () => {
       const session = makeSession()
       store.setCollabSession(session)
 
-      const id = store.createMap('Forest', MAP_SIZE_PRESETS.small)
+      const id = store.maps.createMap('Forest', MAP_SIZE_PRESETS.small)
 
       expect(session.sentMaps).toHaveLength(1)
       expect(session.sentMaps[0].reference.id).toBe(id)
@@ -2373,13 +2373,13 @@ export default async () => {
       } as Partial<MapData>)
       const { store, io, data } = makeStore(makeProjectData(), 'ok', [source])
 
-      const id = store.duplicateMap('map-1', 'Copy of First')
+      const id = store.maps.duplicateMap('map-1', 'Copy of First')
 
       expect(id).toBe('copy-of-first')
       expect(data.maps?.[1].name).toBe('Copy of First')
       // There at once: whoever asks what is on the maps would miss it otherwise.
       expect(store.mapDatas().map((m) => m.id)).toStrictEqual(['map-1', 'copy-of-first'])
-      expect(store.duplicateMap('no-such-map', 'Copy')).toBe(null)
+      expect(store.maps.duplicateMap('no-such-map', 'Copy')).toBe(null)
 
       const written = MapFormat.deserialize(io.writes[0].contents)
       expect(written.id).toBe('copy-of-first')
@@ -2402,27 +2402,27 @@ export default async () => {
       const lastZones = () =>
         JSON.parse(io.writes.findLast(({ path }) => path.includes('/maps/'))?.contents ?? '{}').zones
 
-      store.duplicateMap('map-1', 'Copy')
+      store.maps.duplicateMap('map-1', 'Copy')
       expect(lastZones()).toStrictEqual([pond])
       const [{ reference, mapData }] = session.sentMaps
-      store.removeMap(reference.id)
+      store.maps.removeMap(reference.id)
       io.writes.length = 0
-      store.bringMapBack(reference.id)
+      store.maps.bringMapBack(reference.id)
       expect(lastZones()).toStrictEqual([pond])
 
       const friend = makeStore()
-      expect(friend.store.applyRemoteMapCreate({ reference, mapData: structuredClone(mapData), followedBy: [] })).toBe(
-        true,
-      )
+      expect(
+        friend.store.maps.applyRemoteMapCreate({ reference, mapData: structuredClone(mapData), followedBy: [] }),
+      ).toBe(true)
       const inItsPlace = {
         ...structuredClone(mapData),
         id: 'newer',
         unread: undefined,
         zones: [pond],
       } as unknown as MapData
-      expect(friend.store.applyRemoteMapCreate({ reference: { ...reference, id: 'newer' }, mapData: inItsPlace })).toBe(
-        true,
-      )
+      expect(
+        friend.store.maps.applyRemoteMapCreate({ reference: { ...reference, id: 'newer' }, mapData: inItsPlace }),
+      ).toBe(true)
       const maps = friend.io.writes
         .filter(({ path }) => path.includes('/maps/'))
         .map(({ contents }) => JSON.parse(contents))
@@ -2438,7 +2438,7 @@ export default async () => {
       const renamed: Array<string | undefined> = []
       store.on('maps-changed', (e) => renamed.push(e.renamed))
 
-      expect(store.renameMap('map-1', '  Forest  ')).toBe(true)
+      expect(store.maps.renameMap('map-1', '  Forest  ')).toBe(true)
 
       expect(data.maps?.[0].name).toBe('Forest')
       expect(live.name).toBe('Forest') // both denormalised copies
@@ -2452,9 +2452,9 @@ export default async () => {
       if (!hasGLibPaths) return
       const { store, io } = makeStore(makeProjectData(), 'ok', [makeMapData('map-1', 'First')])
 
-      expect(store.renameMap('map-1', '   ')).toBe(false)
-      expect(store.renameMap('map-1', 'First')).toBe(false)
-      expect(store.renameMap('no-such-map', 'Forest')).toBe(false)
+      expect(store.maps.renameMap('map-1', '   ')).toBe(false)
+      expect(store.maps.renameMap('map-1', 'First')).toBe(false)
+      expect(store.maps.renameMap('no-such-map', 'Forest')).toBe(false)
       expect(io.writes).toHaveLength(0)
     })
 
@@ -2467,7 +2467,7 @@ export default async () => {
       const removed: Array<string | undefined> = []
       store.on('maps-changed', (e) => removed.push(e.removed))
 
-      expect(store.removeMap('map-1')).not.toBe(null)
+      expect(store.maps.removeMap('map-1')).not.toBe(null)
 
       expect(data.maps?.map((m) => m.id)).toStrictEqual(['map-2'])
       expect(io.removes).toStrictEqual([mapFile('map-1')])
@@ -2490,7 +2490,7 @@ export default async () => {
         ['map-2', {}],
       ])
       store.liveEngine = () => ({ gameProjectResource: { maps } }) as never
-      store.removeMap('map-2')
+      store.maps.removeMap('map-2')
       expect([...maps.keys()]).toStrictEqual(['map-1'])
     })
 
@@ -2500,18 +2500,18 @@ export default async () => {
       const { store, io, data } = makeStore(twoMapProject(), 'ok', [first, makeMapData('map-2', 'Second')])
       const maps = JSON.stringify(data.maps)
       const session = makeSession()
-      const offer = store.removeMap('map-1')
+      const offer = store.maps.removeMap('map-1')
       expect(offer?.left()).toBe(true)
       offer?.undo()
       expect(offer?.left()).toBe(false)
       expect(JSON.stringify(data.maps)).toBe(maps)
-      expect(store.startMapId()).toBe('map-1')
+      expect(store.maps.startMapId()).toBe('map-1')
       expect(io.writes.some(({ path }) => path === mapFile('map-1'))).toBe(true)
 
       // A friend puts it before the same map.
       store.setCollabSession(session)
       store.resource?.maps.set('map-1', { mapData: first } as never)
-      store.removeMap('map-1')?.undo()
+      store.maps.removeMap('map-1')?.undo()
       expect(data.maps?.map(({ id }) => id)).toStrictEqual(['map-1', 'map-2'])
       expect(session.sentMaps.map(({ reference, followedBy }) => [reference.id, followedBy])).toStrictEqual([
         ['map-1', ['map-2']],
@@ -2560,19 +2560,24 @@ export default async () => {
         }
         return { data, open }
       }
-      const listed = (store: ProjectStore) => store.mapsToBringBack().map(({ reference }) => reference.id)
+      const listed = (store: ProjectStore) => store.maps.mapsToBringBack().map(({ reference }) => reference.id)
 
       await it('comes back whole after the app was closed, doors and all', async () => {
         const { data, open } = makeWorld(makeDisk().disk)
         const list = JSON.stringify(data.maps)
-        open().removeMap('map-1')
+        open().maps.removeMap('map-1')
         const store = open()
         expect(listed(store)).toStrictEqual(['map-1'])
         const session = makeSession()
         store.setCollabSession(session)
-        expect(store.bringMapBack('map-1')).toStrictEqual({ tiles: 0, things: 0, doorsNowhere: 0, isCutOff: false })
+        expect(store.maps.bringMapBack('map-1')).toStrictEqual({
+          tiles: 0,
+          things: 0,
+          doorsNowhere: 0,
+          isCutOff: false,
+        })
         expect(JSON.stringify(data.maps)).toBe(list)
-        expect(store.mapsLeadingTo('map-1')).toStrictEqual(['Second'])
+        expect(store.maps.mapsLeadingTo('map-1')).toStrictEqual(['Second'])
         expect(session.sentMaps.map(({ reference }) => reference.id)).toStrictEqual(['map-1'])
         expect(listed(store)).toStrictEqual([])
         expect(listed(open())).toStrictEqual([])
@@ -2580,13 +2585,13 @@ export default async () => {
 
       await it('says what of it is gone', async () => {
         const { data, open } = makeWorld(makeDisk().disk)
-        open().removeMap('map-2')
+        open().maps.removeMap('map-2')
         data.spriteSets = []
         data.entityLibrary = []
         const store = open()
-        store.createMap('Third', MAP_SIZE_PRESETS.small)
-        store.removeMap('map-1')
-        expect(store.bringMapBack('map-2')).toStrictEqual({ tiles: 2, things: 1, doorsNowhere: 1, isCutOff: true })
+        store.maps.createMap('Third', MAP_SIZE_PRESETS.small)
+        store.maps.removeMap('map-1')
+        expect(store.maps.bringMapBack('map-2')).toStrictEqual({ tiles: 2, things: 1, doorsNowhere: 1, isCutOff: true })
         const back = store.resource?.maps.get('map-2')?.mapData
         expect(back?.objectPlacements?.map(({ id }) => id)).toStrictEqual(['door-map-1-1'])
         expect([back?.spriteSets, back?.layers[0].sprites]).toStrictEqual([[], []])
@@ -2595,19 +2600,19 @@ export default async () => {
       await it('is not listed any more once the message took it back, or an undo made it go', async () => {
         const { files, disk } = makeDisk()
         const store = makeWorld(disk).open()
-        store.removeMap('map-2')?.undo()
+        store.maps.removeMap('map-2')?.undo()
         expect([listed(store), files.size]).toStrictEqual([[], 0])
-        store.removeMap('map-2', { isUndo: true })
+        store.maps.removeMap('map-2', { isUndo: true })
         expect([listed(store), files.size]).toStrictEqual([[], 0])
       })
 
       await it('keeps its id, so its doors lead to no other map meanwhile', async () => {
         const { data, open } = makeWorld(makeDisk().disk)
         const store = open()
-        const forest = store.createMap('Forest', MAP_SIZE_PRESETS.small) ?? ''
-        store.removeMap(forest)
-        expect(store.createMap('Forest', MAP_SIZE_PRESETS.small)).toBe('forest-2')
-        store.bringMapBack('forest')
+        const forest = store.maps.createMap('Forest', MAP_SIZE_PRESETS.small) ?? ''
+        store.maps.removeMap(forest)
+        expect(store.maps.createMap('Forest', MAP_SIZE_PRESETS.small)).toBe('forest-2')
+        store.maps.bringMapBack('forest')
         expect(data.maps?.map(({ id }) => id)).toStrictEqual(['map-1', 'map-2', 'forest-2', 'forest'])
         const slots = store.mapDatas().map(({ editorData }) => JSON.stringify(editorData))
         expect(new Set(slots.slice(2)).size).toBe(2)
@@ -2620,7 +2625,7 @@ export default async () => {
         const [, reference] = data.maps ?? []
         store.applyRemoteProjectOp(createMapRemoveOp({ peerId: 'mia', seq: 0, mapId: 'map-2' }), 'mia')
         expect(listed(store)).toStrictEqual(['map-2'])
-        store.applyRemoteMapCreate({ reference, mapData: second, followedBy: [] })
+        store.maps.applyRemoteMapCreate({ reference, mapData: second, followedBy: [] })
         expect(listed(store)).toStrictEqual([])
       })
     })
@@ -2628,12 +2633,12 @@ export default async () => {
     await it('removeMap refuses the last map and an unknown id', async () => {
       if (!hasGLibPaths) return
       const lone = makeStore(makeProjectData(), 'ok', [makeMapData('map-1', 'First')])
-      expect(lone.store.removeMap('map-1')).toBe(null)
+      expect(lone.store.maps.removeMap('map-1')).toBe(null)
       expect(lone.data.maps).toHaveLength(1)
       expect(lone.io.removes).toHaveLength(0)
 
       const pair = makeStore(twoMapProject(), 'ok', [])
-      expect(pair.store.removeMap('no-such-map')).toBe(null)
+      expect(pair.store.maps.removeMap('no-such-map')).toBe(null)
       expect(pair.data.maps).toHaveLength(2)
       expect(pair.io.removes).toHaveLength(0)
     })
@@ -2649,10 +2654,10 @@ export default async () => {
         if (e.startupChanged) startupChanges += 1
       })
 
-      expect(store.setStartMap('map-2')).toBe(true)
-      expect(store.startMapId()).toBe('map-2')
-      expect(store.setStartMap('map-2')).toBe(false) // already the start map
-      expect(store.setStartMap('no-such-map')).toBe(false) // unknown map
+      expect(store.maps.setStartMap('map-2')).toBe(true)
+      expect(store.maps.startMapId()).toBe('map-2')
+      expect(store.maps.setStartMap('map-2')).toBe(false) // already the start map
+      expect(store.maps.setStartMap('no-such-map')).toBe(false) // unknown map
       expect(data.startup?.initialMapId).toBe('map-2')
       expect(startupChanges).toBe(1)
       expect(session.sent).toHaveLength(1)
@@ -2669,10 +2674,10 @@ export default async () => {
       ]
       const { store } = makeStore(twoMapProject(), 'ok', maps)
 
-      expect(store.suggestMapName('Map %d')).toBe('Map 3')
-      expect(store.suggestDuplicateName('map-1', 'Copy of %s')).toBe('Copy of First')
-      expect(store.mapsLeadingTo('map-2')).toStrictEqual(['First'])
-      expect(store.mapsLeadingTo('map-1')).toStrictEqual(['Second'])
+      expect(store.maps.suggestMapName('Map %d')).toBe('Map 3')
+      expect(store.maps.suggestDuplicateName('map-1', 'Copy of %s')).toBe('Copy of First')
+      expect(store.maps.mapsLeadingTo('map-2')).toStrictEqual(['First'])
+      expect(store.maps.mapsLeadingTo('map-1')).toStrictEqual(['Second'])
       expect(store.mapDatas().map((m) => m.id)).toStrictEqual(['map-1', 'map-2'])
     })
   })
@@ -2694,7 +2699,7 @@ export default async () => {
         reference: { id: 'peer-map', path: '../../escape.json', type: 'map', name: 'Peer Map' },
         mapData: makeMapData('peer-map', 'Peer Map'),
       }
-      store.applyRemoteMapCreate(payload)
+      store.maps.applyRemoteMapCreate(payload)
 
       expect(io.writes[0].path).toBe(mapFile('peer-map'))
       expect(data.maps?.map((m) => m.id)).toStrictEqual(['map-1', 'peer-map'])
@@ -2711,8 +2716,8 @@ export default async () => {
         mapData: makeMapData('peer-map', 'Peer Map'),
       }
 
-      store.applyRemoteMapCreate(payload)
-      store.applyRemoteMapCreate(payload)
+      store.maps.applyRemoteMapCreate(payload)
+      store.maps.applyRemoteMapCreate(payload)
 
       expect(data.maps?.map((m) => m.id)).toStrictEqual(['map-1', 'peer-map'])
     })
@@ -2721,7 +2726,7 @@ export default async () => {
       if (!hasGLibPaths) return
       const { store, data } = makeStore(makeProjectData(), 'ok', [makeMapData('map-1', 'First')])
       const back = (id: string, followedBy: unknown) =>
-        store.applyRemoteMapCreate({
+        store.maps.applyRemoteMapCreate({
           reference: { id, path: `./maps/${id}.json`, type: 'map' },
           mapData: makeMapData(id, id),
           followedBy,
@@ -2736,7 +2741,7 @@ export default async () => {
       if (!hasGLibPaths) return
       const { store, io, data } = makeStore(makeProjectData(), 'ok', [makeMapData('map-1', 'First')])
 
-      store.applyRemoteMapCreate({
+      store.maps.applyRemoteMapCreate({
         reference: { id: '../../../etc/passwd', path: './maps/x.json', type: 'map' },
         mapData: makeMapData('../../../etc/passwd', 'Evil'),
       })
@@ -2749,7 +2754,7 @@ export default async () => {
       if (!hasGLibPaths) return
       const { store, io, data } = makeStore(makeProjectData(), 'ok', [makeMapData('map-1', 'First')])
       const create = (path: string) =>
-        store.applyRemoteMapCreate({
+        store.maps.applyRemoteMapCreate({
           reference: { id: 'peer-map', path: './maps/peer-map.json', type: 'map' },
           mapData: makeMapData('peer-map', 'Peer', { spriteSets: [{ id: 's', path, type: 'spriteset', firstGid: 1 }] }),
         })
@@ -2810,8 +2815,8 @@ export default async () => {
       await it('gets no second one from a name or its music', async () => {
         if (!hasGLibPaths) return
         const { store, io } = rig()
-        store.renameMap('map-1', 'Forest')
-        store.setMapMusic('map-1', { soundId: 'theme' })
+        store.maps.renameMap('map-1', 'Forest')
+        store.maps.setMapMusic('map-1', { soundId: 'theme' })
         expect(io.writes.map(({ path }) => path)).toStrictEqual([
           file,
           '/tmp/project-store-spec/game-project.json',
@@ -2822,7 +2827,7 @@ export default async () => {
       await it('loses that file when it is deleted, and has it again after Undo', async () => {
         if (!hasGLibPaths) return
         const { store, io, data } = rig()
-        const offer = store.removeMap('map-1')
+        const offer = store.maps.removeMap('map-1')
         expect(io.removes).toStrictEqual([file])
         offer?.undo()
         expect(io.writes.some(({ path }) => path === file)).toBe(true)
@@ -2834,14 +2839,14 @@ export default async () => {
         const data = project()
         data.maps[0].path = '../../home/diary.json'
         const { store, io } = rig(data)
-        store.removeMap('map-1')
+        store.maps.removeMap('map-1')
         expect(io.removes).toStrictEqual([])
       })
 
       await it('is not written over by a new map of that name', async () => {
         if (!hasGLibPaths) return
         const { store, io } = rig()
-        const id = store.createMap('Cave', MAP_SIZE_PRESETS.small)
+        const id = store.maps.createMap('Cave', MAP_SIZE_PRESETS.small)
         expect(id).not.toBe('cave')
         expect(io.writes.some(({ path }) => path === '/tmp/project-store-spec/maps/cave.json')).toBe(false)
       })
@@ -3348,7 +3353,7 @@ export default async () => {
       const { store } = moods({}, systemsOn)
       const offer = chooseMapMood(store, 'map-1', 'cave')?.offer
       const was = offer?.left()
-      store.setMapMood('map-1', 'fog')
+      store.maps.setMapMood('map-1', 'fog')
       expect(offer?.left() === was).toBe(false)
     })
 
