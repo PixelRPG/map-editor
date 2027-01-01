@@ -59,6 +59,10 @@ import {
   type TitleConfig,
   type UiSetPayload,
   type PictureTurn,
+  createSpriteSetMovesOp,
+  isOwnMovement,
+  type PictureMovement,
+  withoutPixels,
 } from '@pixelrpg/engine'
 
 import type { ClosedMaps } from './collab-map-ops.ts'
@@ -401,6 +405,28 @@ export function broadcastSpriteSetUpdate(
   const [data, before] = [change.data, change.before].map((sheet) => ({ ...sheet, id }))
   session?.sendProjectOp(({ peerId, seq }) =>
     createSpriteSetUpdateOp({ peerId, seq, data, before, pictures: change.pictures }),
+  )
+}
+
+/**
+ * Broadcast how a tile of a sheet moves now. What is drawn in a step the
+ * friends have is left out: they know it, and strokes cross on their own.
+ */
+export function broadcastSpriteSetMoves(
+  session: ProjectOpSender | null,
+  place: { readonly spriteSetId: string; readonly spriteId: number },
+  before: PictureMovement | undefined,
+  after: PictureMovement | undefined,
+): void {
+  const known = new Set(isOwnMovement(before) ? before.steps.map(({ id }) => id) : [])
+  const moves = isOwnMovement(after)
+    ? {
+        ...after,
+        steps: after.steps.map((step) => (known.has(step.id) ? { id: step.id, duration: step.duration } : step)),
+      }
+    : (after ?? null)
+  session?.sendProjectOp(({ peerId, seq }) =>
+    createSpriteSetMovesOp({ peerId, seq, ...place, moves, before: withoutPixels(before) ?? null }),
   )
 }
 

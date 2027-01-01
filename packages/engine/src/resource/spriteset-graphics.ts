@@ -3,7 +3,7 @@ import type { AnimationData, SpriteDataSet, SpriteSetData } from '../types/index
 import { type MovingSprite, movingSprite, spriteThatMoves } from '../services/moving-sprite.ts'
 import type { ReadySteps, TileOfPicture } from '../services/ready-steps.ts'
 import { frameGraphic } from '../utils/character.ts'
-import { isDrawnMovement, isReadyMovement } from '../utils/picture-movement.ts'
+import { isDrawnMovement, isOwnMovement, isReadyMovement } from '../utils/picture-movement.ts'
 import { shownCellSize, spriteSheetSpacingOf } from '../utils/sprite-set.utils.ts'
 import { pieceOfSprite, spriteOfPiece } from './sheet-piece.ts'
 
@@ -173,7 +173,7 @@ export function withMovement(
   for (const { id, moves } of data.sprites) {
     const still = sprites[id]
     if (!still || moves === undefined) continue
-    if (isReadyMovement(moves)) {
+    if (isReadyMovement(moves) || isOwnMovement(moves)) {
       const tiles = tilesOfPicture(data, sprites, id)
       const movements = ready.of(
         id,

@@ -1486,7 +1486,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     })
     // The map follows each stroke; what is in the hand stays there.
     this._projectStore.on('picture-changed', ({ spriteSetId }) => {
-      this._engineCtl.engine?.pictureChanged(spriteSetId)
+      const latest = () => this._projectStore.resource?.spriteSets.get(spriteSetId)?.data
+      this._engineCtl.engine?.pictureChanged(spriteSetId, latest)
       this._worldAndMap.projectChanged()
       refreshBrushes()
     })

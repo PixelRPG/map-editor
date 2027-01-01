@@ -1,4 +1,4 @@
-import type { MovingSpeed, MovingWay } from '@pixelrpg/drawing'
+import type { MovingSpeed, MovingWay, StepPixels } from '@pixelrpg/drawing'
 import type { AnimationFrame } from './AnimationFrame.ts'
 
 /**
@@ -30,8 +30,28 @@ export interface ReadyMovement {
   speed?: MovingSpeed
 }
 
+/** One step of an {@link OwnMovement}: what in it is different from the picture. */
+export interface OwnMovementStep extends StepPixels {
+  /** The same for everybody, for as long as the step is there. `picture` is the picture itself, see `PICTURE_STEP`. */
+  readonly id: string
+  /** In ms. */
+  readonly duration: number
+}
+
+/**
+ * Steps somebody drew on the picture itself. They are on no sheet and in no list: a stroke on the picture goes along
+ * into all of them, except where a step has a pixel of its own. A picture of several tiles says it on its first one,
+ * for all of them.
+ */
+export interface OwnMovement {
+  /** Over and over again. The first one is the picture itself, and nobody draws on it here. */
+  steps: readonly OwnMovementStep[]
+  /** Absent = `apart`. */
+  neighbours?: MovesWithNeighbours
+}
+
 /**
  * How a picture moves by itself, wherever it is shown: on the ground, as part of a picture of several
  * tiles, as a thing, in a state of a thing, in the hand. No cell and no thing has to name it.
  */
-export type PictureMovement = DrawnMovement | ReadyMovement
+export type PictureMovement = DrawnMovement | ReadyMovement | OwnMovement

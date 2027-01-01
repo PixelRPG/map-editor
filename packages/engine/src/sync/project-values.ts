@@ -1,7 +1,8 @@
 import { withOwnPlaces } from '../services/sprite-info.resolver.ts'
-import type { SpriteSetData } from '../types/data/index.ts'
+import type { PictureMovement, SpriteSetData } from '../types/data/index.ts'
 import type { SpriteSetReference } from '../types/reference/SpriteSetReference.ts'
 import { editedById, editedLike, type OnOverruled, sameJsonValue } from '../utils/json-edit.ts'
+import { isDrawnMovement, isOwnMovement, isReadyMovement, withMoves } from '../utils/picture-movement.ts'
 import { stableText } from './map-digest.ts'
 import {
   applySpriteSetUpdate,
@@ -14,6 +15,7 @@ import {
   type MapRenameOp,
   type MapSpriteSetsSetOp,
   type ProjectOp,
+  SPRITESET_MOVES_KIND,
   SPRITESET_UPDATE_KIND,
   STARTUP_SET_KIND,
   TITLE_SET_KIND,
@@ -25,6 +27,7 @@ const KINDS = [
   MAP_MOOD_SET_KIND,
   MAP_SPRITESETS_SET_KIND,
   SPRITESET_UPDATE_KIND,
+  SPRITESET_MOVES_KIND,
   STARTUP_SET_KIND,
   TITLE_SET_KIND,
 ] as const
@@ -32,14 +35,31 @@ const KINDS = [
 /** An edit of one value beside the project record: it lives in a file of its own, or points at one. */
 export type ValueOp = Extract<ProjectOp, { kind: (typeof KINDS)[number] }>
 
-/** Which value a {@link ValueOp} edits. `id` is the map's or the sheet's; the game has one start map and one title page. */
+/**
+ * Which value a {@link ValueOp} edits. `id` is the map's or the sheet's, and
+ * for `moves` {@link movesId}; the game has one start map and one title page.
+ */
 export interface ValueRef {
-  readonly what: 'map-name' | 'map-music' | 'map-mood' | 'map-sheets' | 'sheet' | 'start-map' | 'title'
+  readonly what: 'map-name' | 'map-music' | 'map-mood' | 'map-sheets' | 'sheet' | 'moves' | 'start-map' | 'title'
   readonly id: string
 }
 
 export function isValueOp(op: ProjectOp): op is ValueOp {
   return (KINDS as readonly string[]).includes(op.kind)
+}
+
+/** The name of how one tile of a sheet moves. */
+const movesId = (spriteSetId: string, spriteId: number): string => `${spriteSetId}#${spriteId}`
+
+/** The tile {@link movesId} names. */
+export function tileOfMoves(id: string): { readonly spriteSetId: string; readonly spriteId: number } {
+  const at = id.lastIndexOf('#')
+  return { spriteSetId: id.slice(0, at), spriteId: Number(id.slice(at + 1)) }
+}
+
+/** The sheet a value is in, `null` for one that is in none. */
+export function sheetOfValue({ what, id }: ValueRef): string | null {
+  return what === 'sheet' ? id : what === 'moves' ? tileOfMoves(id).spriteSetId : null
 }
 
 export function valueRefOf(op: ValueOp): ValueRef {
@@ -54,6 +74,8 @@ export function valueRefOf(op: ValueOp): ValueRef {
       return { what: 'map-sheets', id: op.payload.mapId }
     case SPRITESET_UPDATE_KIND:
       return { what: 'sheet', id: op.payload.data.id }
+    case SPRITESET_MOVES_KIND:
+      return { what: 'moves', id: movesId(op.payload.spriteSetId, op.payload.spriteId) }
     case STARTUP_SET_KIND:
       return { what: 'start-map', id: '' }
     case TITLE_SET_KIND:
@@ -80,6 +102,8 @@ export function editedValue(now: unknown, op: ValueOp, tell?: OnOverruled): unkn
       return withSheets(now, op.payload)
     case SPRITESET_UPDATE_KIND:
       return now ? applySpriteSetUpdate(now as SpriteSetData, op.payload, tell) : now
+    case SPRITESET_MOVES_KIND:
+      return theirMoves(replaced('moves', now ?? null, op.payload.before, op.payload.moves, tell))
     case STARTUP_SET_KIND:
       return replaced('start', now, op.payload.before, op.payload.initialMapId, tell)
     case TITLE_SET_KIND:
@@ -113,6 +137,10 @@ function withSheets(now: unknown, { spriteSets, before }: MapSpriteSetsSetOp['pa
   if (before === undefined) return next
   return withOwnPlaces(editedById(safeSheetReferences(now), safeSheetReferences(before), next))
 }
+
+/** What comes from a friend and is no movement we know is none. */
+const theirMoves = (moves: unknown): PictureMovement | null =>
+  isReadyMovement(moves) || isDrawnMovement(moves) || isOwnMovement(moves) ? moves : null
 
 function replaced(field: string, now: unknown, before: unknown, next: unknown, tell?: OnOverruled): unknown {
   if (before === undefined) return next
@@ -156,7 +184,7 @@ export class ValueOrder {
     if (!open) return editedValue(now, op, tell)
     open.theirs = editedValue(open.theirs, op, tell)
     const next = open.own.reduce((value, own) => editedValue(value, own), open.theirs)
-    return op.kind === SPRITESET_UPDATE_KIND ? withOwnId(next, now) : next
+    return op.kind === SPRITESET_UPDATE_KIND ? besideOwn(next, now) : next
   }
 
   /** The host has all our edits below `seen`. */
@@ -193,9 +221,16 @@ export class ValueOrder {
   }
 }
 
-/** A sheet with the id its file has here: our own edits carry the one the project knows it by. */
-function withOwnId(sheet: unknown, now: unknown): unknown {
-  return sheet && now ? { ...(sheet as SpriteSetData), id: (now as SpriteSetData).id } : sheet
+/**
+ * An edit of a sheet, done once more on the one the host had, without what such an edit says nothing about: the id its
+ * file has here, for our own edits carry the one the project knows it by, and how each of its pictures moves. That has
+ * an order of its own (`SPRITESET_MOVES_KIND`), and the host's may be from before it.
+ */
+function besideOwn(sheet: unknown, now: unknown): unknown {
+  if (!sheet || !now) return sheet
+  const [next, { id, sprites }] = [sheet as SpriteSetData, now as SpriteSetData]
+  const known = new Map(sprites.map((sprite) => [sprite.id, sprite.moves]))
+  return { ...withMoves(next, known), id }
 }
 
 /** Without what each side has its own way of a sheet: where the picture is, whose licence file is named, and the name in its own file. */

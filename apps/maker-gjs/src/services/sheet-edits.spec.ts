@@ -61,6 +61,7 @@ function edits(isDescriptorWritten = true, unnamed: readonly number[] = []) {
       }),
       pictureTurn: () => null,
       replaced: () => {},
+      settled: (_id, _before, next) => next,
     },
     { emit: (event) => void log.push(`tell ${event}`) },
   )

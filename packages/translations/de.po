@@ -748,6 +748,11 @@ msgstr[1] "%s hat %d Karten gelöscht."
 msgid "%s deleted the map “%s”."
 msgstr "%s hat die Karte „%s“ gelöscht."
 
+#. Translators: one of the pictures something moves through; %s is the other person.
+#, javascript-format
+msgid "%s deleted the step you just drew on."
+msgstr "%s hat den Schritt gelöscht, auf dem du gerade gezeichnet hast."
+
 #. Translators: first the name of the other person, then of a picture with tiles that was in the hand here.
 #, javascript-format
 msgid "%s deleted the tiles “%s”."

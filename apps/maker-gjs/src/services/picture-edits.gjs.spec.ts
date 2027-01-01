@@ -25,11 +25,10 @@ import { loadPictureSheet } from '@pixelrpg/gjs'
 import { pixelsOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
 import { copyPicture, copyPiece } from './copy-picture.ts'
-import { gameOnDisk, LAND, type Person, personOf, picture } from './random-game.test-data.ts'
-import { compare } from './same-game.test-data.ts'
+import { LAND, type Person, picture } from './random-game.test-data.ts'
 import { editedPictures } from './sheet-file.ts'
 import { keepPiece } from './own-pieces.ts'
-import { type Rig, type Side, twoGames } from './two-games.test-data.ts'
+import { Table } from './table.test-data.ts'
 
 const [RED, BLUE] = ['#d2504f', '#3a6fb0']
 const PLACE = { spriteSetId: LAND, spriteId: 9 }
@@ -46,54 +45,6 @@ const all = ({ store }: Person, spriteId: number) => {
   return Array.from({ length: now.width * now.height }, (_, at) =>
     colourAt(now, at % now.width, Math.floor(at / now.width)),
   )
-}
-
-class Table {
-  private made = 0
-
-  private constructor(
-    readonly rig: Rig,
-    readonly host: Person,
-    readonly guests: Person[],
-  ) {}
-
-  static async with(friends: number, later = 0, sheet?: Parameters<typeof gameOnDisk>): Promise<Table> {
-    const rig = await twoGames({ friends: friends + later })
-    rig.host.resource = await gameOnDisk(...(sheet ?? []))
-    const host = personOf(rig.host)
-    rig.host.attach = (session) => host.store.setCollabSession(session)
-    const table = new Table(rig, host, [])
-    for (const side of rig.guests.slice(0, friends)) await table.join(side)
-    return table
-  }
-
-  async join(side: Side = this.rig.guests[this.guests.length]): Promise<Person> {
-    side.attach = (session) => {
-      const person = personOf(side)
-      this.guests.push(person)
-      person.store.setCollabSession(session)
-    }
-    await this.rig.join(side)
-    return this.guests.at(-1) as Person
-  }
-
-  get people(): Person[] {
-    return [this.host, ...this.guests]
-  }
-
-  /** Until everything has come to everybody: messages come in the order they were sent. */
-  async quiet(): Promise<void> {
-    for (const from of this.people) {
-      const word = `${from.side.name} ${this.made++}`
-      from.store.renameProject(word)
-      await until(() => this.people.every(({ store }) => store.data?.name === word))
-    }
-    await until(() => this.people.every(({ side }) => !side.session?.projectRecord?.isLoading))
-  }
-
-  get differences(): string[] {
-    return this.guests.flatMap((guest) => compare(this.host, guest))
-  }
 }
 
 /** What lies at `tileX` in the top row of the room, as it would be saved. */
@@ -136,7 +87,7 @@ export default async () => {
         }
       })
 
-      await it('moves in the same ready-made way, and not by steps that show the other one', async () => {
+      await it('moves in the same way, and not by steps that show the other one', async () => {
         const table = await Table.with(0)
         const { store } = table.host
         const pictures = () => store.resource?.spriteSets.get(LAND)?.data?.sprites ?? []
@@ -149,6 +100,11 @@ export default async () => {
         }
         expect(await copied({ frames: [{ spriteId: 1, duration: 250 }] })).toStrictEqual([true, undefined])
         expect(await copied({ way: 'sways', speed: 'slow' })).toStrictEqual([true, { way: 'sways', speed: 'slow' }])
+        const steps = [
+          { id: 'picture', duration: 400 },
+          { id: 'one', duration: 200, x: 1, y: 1, colours: { a: RED }, rows: ['a'] },
+        ]
+        expect(await copied({ steps })).toStrictEqual([true, { steps }])
         await table.rig.close()
       })
 

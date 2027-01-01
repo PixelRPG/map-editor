@@ -1,5 +1,9 @@
 import {
   isPlainFilename,
+  movementOf,
+  type tileOfMoves,
+  withMoves,
+  withoutPixels,
   type ColliderShape,
   receivedFile,
   CollisionPreset,
@@ -22,7 +26,7 @@ import {
   withoutUnusedPictures,
 } from '@pixelrpg/engine'
 import type { NewPicture } from '@pixelrpg/gjs'
-import { broadcastSpriteSetUpdate, type ProjectOpSender } from './project-store-broadcast.ts'
+import { broadcastSpriteSetMoves, broadcastSpriteSetUpdate, type ProjectOpSender } from './project-store-broadcast.ts'
 import type { ProjectStoreEvents } from './project-store-events.ts'
 import { type ProjectStoreIo, type SpriteSetPaths, writeSpriteSetDescriptor } from './project-store-persistence.ts'
 import {
@@ -34,6 +38,7 @@ import {
   writeTileShapes,
   writeTileSurface,
 } from './project-store-sprite-sets.ts'
+import type { StepEdits } from './step-edits.ts'
 import { blocksOtherwise, changedFacts, isAsLeft, takeBack, type TileChange } from './tile-change.ts'
 import type { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -50,6 +55,7 @@ export interface SheetEditsHost {
   pictureTurn(): PictureTurn | null
   /** These places of a sheet have new pictures. */
   replaced(id: string, pictures: readonly number[]): void
+  settled: StepEdits['settled']
 }
 
 /** Where the picture of a sheet is kept. */
@@ -150,17 +156,32 @@ export class SheetEdits {
   setMovement(spriteSetId: string, moves: ReadonlyMap<number, PictureMovement | undefined>): boolean {
     // Which tiles are one picture is borrowed as well, and the first of them speaks for all.
     this.keepBorrowed(spriteSetId)
-    const changed = this.mutateSpriteSetData(spriteSetId, (data) => {
-      const others = data.sprites.filter(({ id, moves: now }) => moves.has(id) && !sameJsonValue(now, moves.get(id)))
-      for (const sprite of others) {
-        const next = moves.get(sprite.id)
-        if (next) sprite.moves = next
-        else delete sprite.moves
-      }
-      return others.length > 0
-    })
-    if (changed) this._events.emit('sprite-sets-changed', { spriteSetId })
-    return changed
+    const before = this.resource?.spriteSets.get(spriteSetId)?.data
+    const others = (before?.sprites ?? []).filter(
+      ({ id, moves: now }) => moves.has(id) && !sameJsonValue(withoutPixels(now), withoutPixels(moves.get(id))),
+    )
+    const wanted = new Map(others.map(({ id }) => [id, moves.get(id)]))
+    if (others.length === 0 || !this._commitSpriteSet(spriteSetId, (data) => withMoves(data, wanted))) return false
+    const now = this.resource?.spriteSets.get(spriteSetId)?.data
+    for (const { id, moves: was } of others) {
+      broadcastSpriteSetMoves(this._out, { spriteSetId, spriteId: id }, was, movementOf(now, id))
+    }
+    this._events.emit('sprite-sets-changed', { spriteSetId })
+    return true
+  }
+
+  /** The same from a friend. */
+  putTheirMoves({ spriteSetId, spriteId }: ReturnType<typeof tileOfMoves>, moves: PictureMovement | null): boolean {
+    if (!this._commitSpriteSet(spriteSetId, (data) => withMoves(data, new Map([[spriteId, moves]])))) return false
+    this._events.emit('sprite-sets-changed', { spriteSetId })
+    return true
+  }
+
+  /** Somebody drew on a step of a picture, here or at a friend's: `data` is the sheet with it. */
+  putStep(spriteSetId: string, data: SpriteSetData): boolean {
+    if (!this._commitSpriteSet(spriteSetId, () => data, true)) return false
+    this._events.emit('picture-changed', { spriteSetId })
+    return true
   }
 
   /** What of the hand and the head of a figure somebody put right, from `from` to `to`; what a friend did since stays. */
@@ -706,14 +727,22 @@ export class SheetEdits {
    *
    * Returns whether the descriptor changed. `false` means: persisted
    * nothing — so the caller must not broadcast and must not emit.
+   *
+   * What is drawn in the steps of a picture stays as it is, unless this
+   * `isStroke`: see `StepEdits.settled`.
    */
-  private _commitSpriteSet(spriteSetId: string, next: (current: SpriteSetData) => SpriteSetData | null): boolean {
+  private _commitSpriteSet(
+    spriteSetId: string,
+    next: (current: SpriteSetData) => SpriteSetData | null,
+    isStroke = false,
+  ): boolean {
     const engineSet = this.resource?.spriteSets.get(spriteSetId)
     if (!engineSet?.data) return false
     const paths = this.host.paths(spriteSetId)
     if (!paths) return false
-    const committed = next(engineSet.data)
-    if (!committed) return false
+    const wanted = next(engineSet.data)
+    if (!wanted) return false
+    const committed = isStroke ? wanted : this.host.settled(spriteSetId, engineSet.data, wanted)
     if (!writeSpriteSetDescriptor(this.io, paths.descriptor, committed)) {
       this._events.emit('notice', { kind: 'sprite-set-save-failed' })
       return false

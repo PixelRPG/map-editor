@@ -149,15 +149,18 @@ export class PixelHistory {
     }
   }
 
-  /** The history in a copy. It comes from somebody else: `null` when it is none, or not one of a picture in `box`. */
-  static of(copy: unknown, box: PixelBox): PixelHistory | null {
+  /**
+   * The history in a copy. It comes from somebody else: `null` when it is none, or not one of a picture in `box`.
+   * `word` as in {@link unpackedChange}.
+   */
+  static of(copy: unknown, box: PixelBox, word?: string): PixelHistory | null {
     const { ground, edits } = (copy ?? {}) as { [K in keyof PixelHistoryCopy]?: unknown }
     if (!Array.isArray(ground) || !Array.isArray(edits)) return null
     const history = new PixelHistory()
     let room = MOST_PIXELS
     const read = (entry: unknown): (Place & { cells: readonly ChangedPixel[] }) | null => {
       const { edit, turn, pixels } = (entry ?? {}) as { [key: string]: unknown }
-      const cells = unpackedChange(pixels, box)?.cells
+      const cells = unpackedChange(pixels, box, word)?.cells
       if (typeof edit !== 'string' || !Number.isSafeInteger(turn) || !cells) return null
       room -= cells.length
       return room < 0 ? null : { edit, turn: turn as number, cells }

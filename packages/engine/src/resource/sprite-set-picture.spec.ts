@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { ImageSource } from 'excalibur'
 import type { SpriteSetData } from '../types/index.ts'
 import { MovingSprite } from '../services/moving-sprite.ts'
+import { SpriteSetFormat } from '../format/SpriteSetFormat.ts'
 import { GameProjectResource } from './GameProjectResource.ts'
 import { SpriteSetResource } from './SpriteSetResource.ts'
 
@@ -101,6 +102,22 @@ export default async () => {
       expect(isMoving(set)).toStrictEqual([true, false])
       set.takeSize(48)
       expect([0, 1].map((id) => set.sprites[id].width)).toStrictEqual([48, 48])
+    })
+
+    await it('is in the file as it was after a save, also in an app that does not know how it moves', async () => {
+      const steps = [
+        { id: 'picture', duration: 400 },
+        { id: 'a', duration: 200, x: 1, y: 2, colours: { a: '#ffffff' }, rows: ['.a-'] },
+      ]
+      // The second one is what somebody may think of next year.
+      for (const moves of [
+        { steps, neighbours: 'wind' },
+        { path: [1, 2], steps: 'many' },
+      ]) {
+        const file = { ...DATA, sprites: [{ id: 0, col: 0, row: 0, moves }] }
+        const saved = SpriteSetFormat.serialize(SpriteSetFormat.open(JSON.stringify(file)))
+        expect(JSON.parse(saved).sprites[0].moves).toStrictEqual(moves)
+      }
     })
 
     await it('begins and ends while the sheet is loaded', async () => {

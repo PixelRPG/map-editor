@@ -1,6 +1,7 @@
 import { MOVING_SPEEDS, MOVING_WAYS, type MovingSpeed, type MovingWay, type Picture } from '@pixelrpg/drawing'
 import {
   isDrawnMovement,
+  isOwnMovement,
   isReadyMovement,
   type PictureMovement,
   pieceOfSprite,
@@ -92,7 +93,7 @@ function letMove({ name, sheet, places }: Meant, wanted: Wanted, at: string, { n
       chosenFor(now, wanted) ??
       refuse(at, `"${name}" ${movementWords(now)}, and a speed is for a ready-made way: say with "moves" which`)
     const moments = movement.way === 'still' ? [] : readyMoments(seen[i], movement.way as MovingWay, movement.speed)
-    return { ids, movement, picture: seen[i], moments, hadSteps: isDrawnMovement(now) }
+    return { ids, movement, picture: seen[i], moments, hadSteps: !!now && !isReadyMovement(now) }
   })
   const [{ movement }] = each
   const moving = movement.way === 'still' ? each : each.filter(({ moments }) => moments.length > 0)
@@ -117,7 +118,7 @@ function letMove({ name, sheet, places }: Meant, wanted: Wanted, at: string, { n
 
 /** The first tile speaks for a whole picture, unless somebody drew steps for some of them. */
 const saidBy = (tiles: readonly (PictureMovement | undefined)[]) =>
-  isReadyMovement(tiles[0]) ? tiles[0] : tiles.find(isDrawnMovement)
+  isReadyMovement(tiles[0]) || isOwnMovement(tiles[0]) ? tiles[0] : tiles.find(isDrawnMovement)
 
 const tileId = ({ id }: { readonly id: number }) => id
 

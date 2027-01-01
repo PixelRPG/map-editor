@@ -1,5 +1,6 @@
 import { type Colour, colourOf } from './colour.ts'
 import type { ChangedPixel, PixelChange } from './change.ts'
+import type { Size } from './drawing.ts'
 
 /** One colour, `null` for clear, and where it is: `row, first column, last column`, again and again. */
 export type PackedColour = readonly [colour: Colour | null, ...runs: number[]]
@@ -14,6 +15,25 @@ export interface PixelBox {
   readonly width: number
   readonly height: number
 }
+
+/**
+ * The column that is 0 for whoever keeps or sends strokes. Another picture on its sheet can make a picture wider, by as
+ * much on both sides, so this one stays where it is.
+ */
+export const middleColumn = ({ width }: Size): number => Math.floor(width / 2)
+
+/** A picture of this size, its columns counted from {@link middleColumn}. */
+export const boxAround = ({ width, height }: Size): PixelBox => ({
+  left: -middleColumn({ width, height }),
+  top: 0,
+  width,
+  height,
+})
+
+/** The change so many columns further right, or left for less than 0. */
+export const movedAcross = ({ cells }: PixelChange, by: number): PixelChange => ({
+  cells: cells.map(([x, y, colour]): ChangedPixel => [x + by, y, colour]),
+})
 
 export function packedChange({ cells }: PixelChange): PackedChange {
   const sorted = [...cells].sort(([x1, y1], [x2, y2]) => y1 - y2 || x1 - x2)
@@ -30,16 +50,21 @@ export function packedChange({ cells }: PixelChange): PackedChange {
 /**
  * The way back. `packed` comes from somebody else: `null` when it is no change of
  * a picture, or says more than the box holds, which a few numbers could do.
- * Pixels outside the box are left out.
+ * Pixels outside the box are left out. `word`: what else than a colour a pixel
+ * may be, see `AS_PICTURE`.
  */
-export function unpackedChange(packed: unknown, { left, top, width, height }: PixelBox): PixelChange | null {
+export function unpackedChange(
+  packed: unknown,
+  { left, top, width, height }: PixelBox,
+  word?: string,
+): PixelChange | null {
   if (!Array.isArray(packed)) return null
   const cells: ChangedPixel[] = []
   for (const entry of packed) {
     if (!Array.isArray(entry) || entry.length % 3 !== 1) return null
     const [written, ...runs] = entry as [unknown, ...unknown[]]
     if (!runs.every(Number.isSafeInteger)) return null
-    const colour = readColour(written)
+    const colour = word !== undefined && written === word ? word : readColour(written)
     if (colour === undefined) return null
     for (let at = 0; at < runs.length; at += 3) {
       const [y, first, last] = runs.slice(at, at + 3) as number[]

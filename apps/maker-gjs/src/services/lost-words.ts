@@ -27,6 +27,19 @@ export function overruledNotice(all: readonly Overruled[]): ProjectStoreNotice |
   return { kind: 'overruled', words: String(was), theirs: String(next) }
 }
 
+/** Collects what an edit of the friend wrote over, to say it in one message. */
+export function collectLost(emit: (notice: ProjectStoreNotice) => void) {
+  const all: Overruled[] = []
+  return {
+    tell: (one: Overruled) => void all.push(one),
+    say(): boolean {
+      const notice = overruledNotice(all)
+      if (notice) emit(notice)
+      return notice !== null
+    },
+  }
+}
+
 /** The friend saw words and wrote over them. `null` when none of them are ours. */
 export function writtenOverNotice(
   changes: readonly Overruled[],

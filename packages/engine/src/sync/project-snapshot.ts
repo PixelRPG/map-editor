@@ -62,6 +62,8 @@
  *     an edit that gives the whole sheet.
  * 22: a building has the id of its picture, and the lists of two people are merged by it. An older app would make two
  *     of one that both make in the same moment.
+ * 23: a picture can have steps of its own (`OwnMovement`), and somebody draws on them (`SpriteSetPixelsOp.step`,
+ *     `__project/spriteset.moves`). An older app would show it standing still, and take the strokes for the picture's.
  */
 
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
@@ -78,7 +80,7 @@ import { historyCopyError, historyLength, MOST_HISTORY } from './received-histor
 import { assertProjectPaths, assertSnapshotFiles } from './project-paths.ts'
 import { assertProjectFilename, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
 
-export const PROJECT_SNAPSHOT_VERSION = 22
+export const PROJECT_SNAPSHOT_VERSION = 23
 
 export interface ProjectSnapshot {
   /** Schema version. Receivers reject mismatched versions. */

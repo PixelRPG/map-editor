@@ -58,6 +58,7 @@ export class StoreNotices {
       case 'tiles-kept':
       case 'sheet-kept':
       case 'sheet-back':
+      case 'step-gone':
         toasts.showNotice(text)
         break
       default:
