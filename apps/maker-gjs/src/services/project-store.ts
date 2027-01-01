@@ -129,7 +129,6 @@ import {
   type MapStepPorts,
   type PlacementChange,
   resizeMap,
-  stepOnOpenMap,
   undoStep,
   commandOnMap,
 } from './own-map-edit.ts'
@@ -362,6 +361,7 @@ export class ProjectStore {
       {
         io: () => this.io,
         resource: () => this.resource,
+        stepPorts: () => this._stepPorts(),
         maps: () => this.mapDatas(),
         liveEngine: () => this.liveEngine(),
         session: () => this._session,
@@ -694,11 +694,6 @@ export class ProjectStore {
   /** Give a map other edges, see {@link resizeMap}; `null` when nothing was changed. */
   resizeMap(mapId: string, bounds: MapBounds): ResizeMapCommand | null {
     return resizeMap(this._stepPorts(), mapId, bounds)
-  }
-
-  /** Do several commands on the open map as one step, see {@link stepOnOpenMap}. */
-  stepOnOpenMap(mapId: string, make: (map: MapData) => readonly Command[], prepare: () => void): Command | null {
-    return stepOnOpenMap(this._stepPorts(), mapId, make, prepare)
   }
 
   /** Take a step back while it is the newest one of its map. */

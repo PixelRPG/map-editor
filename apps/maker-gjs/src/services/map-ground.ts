@@ -112,12 +112,12 @@ export function groundSteps(map: MapData, ground: PictureRef, sheets: Sheets): C
 
 /** Lay another ground on the open map, as one step; `null` when nothing was changed. */
 export function layGround(
-  store: Pick<ProjectStore, 'mapSheets' | 'resource' | 'stepOnOpenMap'>,
+  store: Pick<ProjectStore, 'maps' | 'mapSheets' | 'resource'>,
   mapId: string,
   ground: PictureRef,
 ): Command | null {
   const sheets: Sheets = store.resource?.spriteSets ?? new Map()
-  return store.stepOnOpenMap(
+  return store.maps.stepOnOpenMap(
     mapId,
     (map) => groundSteps(map, ground, sheets),
     () => store.mapSheets.attach(mapId, [ground.spriteSetId]),

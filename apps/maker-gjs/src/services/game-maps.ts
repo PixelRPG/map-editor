@@ -1,5 +1,6 @@
 import GLib from '@girs/glib-2.0'
 import {
+  type Command,
   applyMapCreate,
   applyMapEditorData,
   applyMapMoodSet,
@@ -34,6 +35,7 @@ import type { SampleScene } from '@pixelrpg/gjs'
 import { type DeletedMap, type DeletedParts, type PartToKeep } from './deleted-parts.ts'
 import type { DeletedSheets } from './deleted-sheets.ts'
 import { doorsToNowhere, type NotMended, onFreeSpot, withoutWhatIsGone } from './map-comes-back.ts'
+import { type MapStepPorts, stepOnOpenMap } from './own-map-edit.ts'
 import { buildAtlasScenes, savedAtlasPlace } from './project-loader.ts'
 import {
   broadcastMapCreate,
@@ -85,6 +87,8 @@ export interface GameMapsHost {
   saveProject(): void
   readonly deleted: DeletedParts
   readonly deletedSheets: DeletedSheets
+  /** What a step on a map needs; `null` without a project. */
+  stepPorts(): MapStepPorts | null
 }
 
 /**
@@ -557,6 +561,11 @@ export class GameMaps {
   /** The mood a map has, or `null`. It may be one this build does not know. */
   mapMood(mapId: string): MapMood | null {
     return this._host.maps().find((m) => m.id === mapId)?.mood ?? null
+  }
+
+  /** Do several commands on the open map as one step, see {@link stepOnOpenMap}. */
+  stepOnOpenMap(mapId: string, make: (map: MapData) => readonly Command[], prepare: () => void): Command | null {
+    return stepOnOpenMap(this._host.stepPorts(), mapId, make, prepare)
   }
 
   /** Display names of every map in the project (reference name, falling back to the id). */

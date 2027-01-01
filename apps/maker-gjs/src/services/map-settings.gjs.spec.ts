@@ -37,6 +37,7 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
     mapDatas: () => [mapData],
     refOptions: () => ({ sounds: [{ value: 'rain', label: 'Rain', kind: 'music' }] }),
     maps: {
+      stepOnOpenMap: () => ({}),
       mapMusic: () => state.music,
       setMapMusic: (_id: string, music: object | null) => {
         state.music = music
@@ -51,7 +52,6 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
     },
     setGameSystemEnabled: () => {},
     setGameSystems: () => {},
-    stepOnOpenMap: () => ({}),
     resizeMap: () => (takesSize ? {} : null),
     undoStep: () => {
       state.isUndone = true
