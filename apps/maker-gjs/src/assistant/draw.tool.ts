@@ -20,6 +20,7 @@ import { isStanding, pointsAsked, POINTS_FIELD, sidesOf, withThings } from './ha
 import { contrastWords, inWords, onGround, repeated, seamWords, type Seen, together, withGrid } from './looks.ts'
 import { ONLY_VIEW, type Paper, type PaperState, type Views } from './papers.ts'
 import { HOW_TO_NAME, pictureNamed, picturesNamed } from './picture-names.ts'
+import { areaAround, nearWords, ON_MAP_WORDS, tileAsked } from './tile-on-map.ts'
 import { type Answer, Refusal, type Tool } from './tool.ts'
 import type { Workbench } from './workbench.ts'
 
@@ -103,7 +104,7 @@ export const drawTool: Tool = {
       points: POINTS_FIELD,
       undo: { type: 'integer', description: 'Take back so many steps, and nothing else.' },
       repeated: { type: 'boolean', description: 'Look at it as a ground, side by side with itself.' },
-      on_map: { type: 'array', description: 'Look at it on a map: ["village", column, row] of the tile it stands on.' },
+      on_map: { type: 'array', description: `Look at it on a map: ${ON_MAP_WORDS} of the tile it stands on.` },
     },
   },
 
@@ -288,41 +289,27 @@ async function seen(bench: Workbench, paper: Paper, view: string, before?: Drawi
   return { ...own, under: below, figure: first.figure }
 }
 
-const AROUND = { columns: 12, rows: 9 }
-
 /** The pictures on a map of the game, side by side from that tile on, the lowest row of each on the ground of its tile. */
 async function onMap(
   bench: Workbench,
   drawings: readonly Drawing[],
   asked: Asked,
 ): Promise<{ text: string; picture: Picture }> {
-  const [map, column, row] = asked.list('on_map') ?? []
-  if (typeof map !== 'string' || !Number.isInteger(column) || !Number.isInteger(row)) {
-    return asked.refuse('on_map', 'has to be a map, a column and a row, as ["village", 8, 9]')
-  }
+  const at = tileAsked(asked)
   return bench.onStage(async (stage) => {
-    await stage.begin({ map })
+    await stage.begin({ map: at.map })
     const tile = bench.tile()
-    const whole = stage.tell().area
-    const from = (at: number, room: number, all: number) => Math.max(0, Math.min(at - Math.floor(room / 2), all - room))
-    const area = {
-      x: from(Number(column), AROUND.columns, whole.columns),
-      y: from(Number(row), AROUND.rows, whole.rows),
-      columns: Math.min(AROUND.columns, whole.columns),
-      rows: Math.min(AROUND.rows, whole.rows),
-    }
+    const area = areaAround(stage, at)
     const held = drawings.map((drawing, i) => {
       const { data: pixels, ...size } = pictureOf(drawing)
-      const right = Number(column) + i * Math.ceil(size.width / tile.width)
+      const right = at.column + i * Math.ceil(size.width / tile.width)
       const x = right * tile.width + Math.floor((tile.width - size.width) / 2)
-      return { ...size, pixels: Uint8Array.from(pixels), x, y: (Number(row) + 1) * tile.height - size.height }
+      return { ...size, pixels: Uint8Array.from(pixels), x, y: (at.row + 1) * tile.height - size.height }
     })
     const { pixels: data, ...size } = stage.look(area, held)
-    const beside = stage
-      .tell(area)
-      .things.filter(({ x, y }) => Math.abs(x - Number(column)) < 4 && Math.abs(y - Number(row)) < 4)
-      .map(({ name, x, y }) => `${name} at ${x},${y}`)
-    const text = `On ${map} at ${column},${row}. Near it: ${beside.join(', ') || 'nothing but the ground'}.`
-    return { text, picture: scaledUp({ data, ...size }, bench.pictures === 'small' ? 2 : 4) }
+    return {
+      text: nearWords(stage, area, at),
+      picture: scaledUp({ data, ...size }, bench.pictures === 'small' ? 2 : 4),
+    }
   })
 }

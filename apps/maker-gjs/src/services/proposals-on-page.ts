@@ -1,14 +1,14 @@
 import { leftToTake, type PixelChange, type Size } from '@pixelrpg/drawing'
 import type { ProposalSource } from '@pixelrpg/gjs'
 
-import { type PicturePlace, type PiecePlace, tilesOf } from './picture-edits.ts'
+import { tilesOf } from './picture-edits.ts'
 import type { ProjectStore } from './project-store.ts'
-import { Proposals, type ProposalThere } from './proposals.ts'
+import { type DrawnPlace, Proposals, type ProposalThere } from './proposals.ts'
 
-/** What the assistant proposes for this picture, for the page it is drawn on. */
-export function proposedForPicture(projectPath: string, place: PicturePlace | PiecePlace, size: Size): ProposalSource {
+/** What the assistant proposes for this picture, for the page it is drawn on. A copy made for one place brings that of its picture along. */
+export function proposedForPicture(projectPath: string, drawn: DrawnPlace, size: Size): ProposalSource {
   const proposals = new Proposals(projectPath)
-  return onPage(proposals, [tilesOf(place)[0]], () => proposals.for(place, size))
+  return onPage(proposals, [tilesOf(drawn.place)[0]], () => proposals.for(drawn, size))
 }
 
 /** The same for a figure; `spriteIds` are the pictures on the page, and it may be for others of the sheet, too. */
@@ -16,10 +16,10 @@ export function proposedForFigure(
   { pictures }: Pick<ProjectStore, 'pictures'>,
   projectPath: string,
   spriteSetId: string,
-  { spriteIds, size }: { readonly spriteIds: readonly number[]; readonly size: Size },
+  { spriteIds, size, copyOf }: { readonly spriteIds: readonly number[]; readonly size: Size; readonly copyOf?: string },
 ): ProposalSource {
   const proposals = new Proposals(projectPath)
-  const read = () => proposals.forFigure(spriteSetId, size)
+  const read = () => proposals.forFigure(spriteSetId, size, copyOf)
   return {
     ...onPage(proposals, spriteIds, read),
     takeAll(id) {
@@ -40,13 +40,13 @@ const NOTHING: PixelChange = { cells: [] }
 const idOf = ({ name, at }: ProposalThere) => `${name} ${at}`
 
 function onPage(proposals: Proposals, spriteIds: readonly number[], find: () => ProposalThere | null): ProposalSource {
-  const names = new Map<string, string>()
+  const shown = new Map<string, ProposalThere>()
   return {
     read() {
       const there = find()
       if (!there) return null
       const id = idOf(there)
-      names.set(id, there.name)
+      shown.set(id, there)
       // Whoever has it before them needs no line that says so.
       proposals.tell(there.at)
       const { why, changes, answer } = there
@@ -55,7 +55,8 @@ function onPage(proposals: Proposals, spriteIds: readonly number[], find: () => 
     },
     answer(id, { state, wish }) {
       const said = wish && { words: wish.words, part: wish.part, spriteId: spriteIds[wish.at] }
-      proposals.answer(names.get(id) ?? '', { state, ...(said ? { wish: said } : {}) })
+      const { name = '', copy } = shown.get(id) ?? {}
+      proposals.answer(name, { state, ...(said ? { wish: said } : {}), ...(copy ? { place: copy } : {}) })
     },
     follow: (changed) => proposals.follow(changed),
   }

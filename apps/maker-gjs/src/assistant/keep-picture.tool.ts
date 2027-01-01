@@ -15,17 +15,19 @@ import { figureSheet, type SheetLook } from '../services/figure-sheet.ts'
 import { keepDrawings } from '../services/own-drawings.ts'
 import { keepPiece } from '../services/own-pieces.ts'
 import { Asked } from './asked.ts'
+import { ifTaken } from './if-taken.ts'
 import { solidTiles } from './solid-tiles.ts'
 import { figureStepBack, keptForFigure } from './keep-for-figure.ts'
 import { drawnBack, keptInstead } from './keep-instead.ts'
 import type { Paper } from './papers.ts'
-import { answerTo, proposed, withdrawn } from './propose.ts'
+import { ALL_PROPOSALS, allAnswers, answerTo, proposed, withdrawn } from './propose.ts'
+import { ON_MAP_WORDS } from './tile-on-map.ts'
 import { type Answer, Refusal, type Tool } from './tool.ts'
 import type { Workbench } from './workbench.ts'
 
 const KEYS = [
   ...['paper', 'name', 'figure', 'instead_of', 'propose_for', 'why', 'sheet', 'solid', 'undo'],
-  ...['proposal', 'withdraw'],
+  ...['proposal', 'withdraw', 'on_map'],
 ]
 
 /** Puts what is on a paper into the game. */
@@ -64,7 +66,14 @@ export const keepPictureTool: Tool = {
       why: { type: 'string', description: 'Beside "propose_for": one line the person reads, in their language.' },
       proposal: {
         type: 'string',
-        description: '"p1", alone: what the person did with it, and what they would like to be different.',
+        description:
+          '"p1": what the person did with it, and what they would like to be different. "all": of each there is.',
+      },
+      on_map: {
+        type: 'array',
+        description:
+          `Beside "proposal": ${ON_MAP_WORDS}, that part of the map as it is and as if it was taken, side by side. ` +
+          'Nothing changes.',
       },
       withdraw: { type: 'boolean', description: 'Beside "proposal": it is not shown any more.' },
       undo: { type: 'string', description: 'Take back a call with "figure" or "instead_of" by its name, "k1". Alone.' },
@@ -91,10 +100,20 @@ export const keepPictureTool: Tool = {
     const asked = new Asked(input, KEYS)
     const proposal = asked.text('proposal')
     if (proposal !== undefined) {
-      const other = asked.written().find((key) => key !== 'proposal' && key !== 'withdraw')
+      const other = asked.written().find((key) => !['proposal', 'withdraw', 'on_map'].includes(key))
       if (other) asked.refuse(other, 'does not go with "proposal"')
-      return asked.flag('withdraw') ? withdrawn(bench, proposal) : answerTo(bench, proposal)
+      if (proposal === ALL_PROPOSALS) {
+        const only = asked.written().find((key) => key !== 'proposal')
+        if (only) asked.refuse(only, 'is for one proposal, "p1"')
+        return allAnswers(bench)
+      }
+      if (asked.flag('withdraw')) {
+        if (asked.has('on_map')) asked.refuse('on_map', 'does not go with "withdraw"')
+        return withdrawn(bench, proposal)
+      }
+      return asked.has('on_map') ? ifTaken(bench, proposal, asked) : answerTo(bench, proposal)
     }
+    if (asked.has('on_map')) asked.refuse('on_map', 'needs "proposal", "p1". For a paper it is a field of draw')
     if (asked.has('withdraw')) asked.refuse('withdraw', 'needs "proposal" to say which one, "p1"')
     const undo = asked.text('undo')
     if (undo !== undefined) {

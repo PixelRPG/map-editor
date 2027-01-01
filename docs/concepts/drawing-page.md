@@ -87,6 +87,9 @@ one the thing has now, and on the page of a tile in the Library (`ComponentRefOp
   picture belongs to the game, not to the form.
 - **Below the name it says where the picture is seen**, "On 2 maps, 38 times" (`pictureUse`, `picture-use-words.ts`).
   It changes at all of these places.
+- **Several things on a map that look like one of the Library count as several**, three hay bales for example: the pencil
+  in the form of one of them asks, for a stroke would change all three. In the Library itself it is one thing, and nobody
+  is asked. "Only here" gives this one thing a picture of its own.
 - **Whoever comes from one of several that show it is asked first**: "Change it everywhere, or only here?", with the
   reason below, "This picture is on this map 3 times." (`whyAsked`; for clothes who wears them). The answers are two
   little maps to tap (`where-dialog.ts`): what changes is pink there, all nine or the one in the middle. A stroke over
@@ -236,8 +239,12 @@ An assistant may propose other pixels for a picture of a thing or a tile, or for
 as it is. The page opens on the first one it changes. One sees one side and changes all, so the card says so before:
 "Changes all sides and steps.", or which sides. "Take" is one edit over all pictures of the sheet
 (`PictureEdits.changeAll`), and one Undo on any of them takes all of it back. A marked part is taken as a stroke: it goes
-along from a side into its steps, and the other sides can still be taken. Whoever asks for "only here" draws on a copy,
-and the proposal is for the figure as the game has it: it stays with that one.
+along from a side into its steps, and the other sides can still be taken.
+
+**"Only here" brings the proposal along to the copy**, of a picture as of a figure. What the person says goes for that
+copy alone (`ProposalAnswer.place`), and the old picture stays as it was. Nothing waits any more then: the line and the
+list are silent. Whoever opens the old picture, or wants a second place of its own, still finds the proposal beside it. A
+second answer takes the place of the first, for the assistant hears one.
 
 ### How one hears of it
 
@@ -248,7 +255,11 @@ and "Show me" opens the page with the picture, without the question where it is 
   nobody reads. It stays 10 seconds. After that the proposal is on the page of its picture as before.
 - **Never over a game or a dialog.** It waits until the game stops or the dialog is closed. Who has the page of that
   picture open sees the card, so nothing is said.
-- **Several are one line** that says how many, and it leads to the newest.
+- **Several are one line** that says how many, and it leads to the list.
+
+**The list** (`proposals-dialog.ts`) has all that wait, each with its picture, its name and what the assistant says to it.
+A row opens the page above the list, and "Done" leads back to it, so one goes through them one after the other. It is in
+the main menu of every page and in that of the map, "Proposals of the assistant", and only as long as something waits (`win.show-proposals`).
 
 ## At every size
 
@@ -364,6 +375,7 @@ small that each of its pixels is a decision.
 | The assistant proposes beside the picture of a thing or a tile, and nothing changes without a yes | **landed** |
 | Asking the assistant for something different, with a mark and a few words | **landed** |
 | The same for a figure with its sides and steps; a line that says there is a proposal | **landed** |
+| A list of all proposals that wait; "only here" brings one along to the copy | **landed** |
 | Earlier versions | planned |
 
 ## Related

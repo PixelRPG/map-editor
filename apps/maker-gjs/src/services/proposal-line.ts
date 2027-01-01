@@ -1,3 +1,4 @@
+import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { gettext as _, ngettext } from 'gettext'
 
@@ -21,10 +22,13 @@ export interface ProposalLineHost {
   isBusy(): boolean
   /** Shows the picture or the figure to draw on, with the proposal beside it. */
   open(proposal: WaitingProposal): void
+  /** Shows the list of all that wait. */
+  openList(): void
 }
 
-/** Says once of each proposal of the assistant that it is there, and leads to it. */
+/** Says once of each proposal of the assistant that it is there, and leads to it. The way to all that wait is in the menu as long as there are some. */
 export class ProposalLine {
+  readonly action = new Gio.SimpleAction({ name: 'show-proposals', enabled: false })
   private proposals: Proposals | null = null
   private stop = () => {}
   private timer = 0
@@ -35,6 +39,9 @@ export class ProposalLine {
     private readonly of: (projectPath: string) => Proposals = (path) => new Proposals(path),
   ) {
     host.store.on('project-changed', () => this.follow())
+    // Somebody may draw by themselves what was proposed.
+    host.store.on('picture-changed', () => this.lookSoon())
+    this.action.connect('activate', () => host.openList())
   }
 
   /** The game may have stopped or the dialog was closed: what had to wait is said, if so. */
@@ -50,6 +57,7 @@ export class ProposalLine {
     this.timer = 0
     this.isHeld = false
     this.proposals = null
+    this.action.set_enabled(false)
   }
 
   private follow(): void {
@@ -62,7 +70,7 @@ export class ProposalLine {
   }
 
   private lookSoon(): void {
-    if (this.timer) return
+    if (this.timer || !this.proposals) return
     this.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SETTLES_MS, () => {
       this.timer = 0
       this.look()
@@ -73,8 +81,10 @@ export class ProposalLine {
   private look(): void {
     const { host, proposals } = this
     this.isHeld = host.isBusy()
-    if (this.isHeld || !proposals) return
+    if (!proposals) return
     const waiting = proposals.waiting((place) => host.store.pictures.read(place))
+    this.action.set_enabled(waiting.length > 0)
+    if (this.isHeld) return
     const { told } = proposals
     if (waiting.every(({ at }) => told.includes(at))) return
     proposals.tell(...waiting.map(({ at }) => at))
@@ -82,7 +92,12 @@ export class ProposalLine {
     // Translators: a button: it opens the picture that the assistant would draw otherwise.
     const show = _('Show me')
     host.toasts.about(Matter.Proposal, () =>
-      host.toasts.offer(this.words(waiting), show, () => host.open(latest), SHOWN),
+      host.toasts.offer(
+        this.words(waiting),
+        show,
+        () => (waiting.length > 1 ? host.openList() : host.open(latest)),
+        SHOWN,
+      ),
     )
   }
 
@@ -92,16 +107,19 @@ export class ProposalLine {
       const count = ngettext('%d proposal of the assistant', '%d proposals of the assistant', waiting.length)
       return count.replace('%d', String(waiting.length))
     }
-    const name = this.nameOf(waiting[0])
+    const name = nameOfProposal(this.host.store, waiting[0])
     // Translators: the assistant would draw a picture of the game otherwise; %s is what it shows, "Sign" or the name of a person.
     if (name) return _('The assistant has a proposal for “%s”.').replace('%s', () => name)
     return _('The assistant has a proposal for a picture.')
   }
+}
 
-  private nameOf({ place, isForFigure }: WaitingProposal): string | undefined {
-    const { data, resource } = this.host.store
-    if (isForFigure) return whoLooksLike(data ?? {}, place.spriteSetId)[0]?.name
-    const [first] = tilesOf(place)
-    return resource?.spriteSets.get(place.spriteSetId)?.data?.sprites.find(({ id }) => id === first)?.name
-  }
+/** What the picture shows, or who the figure is. */
+export function nameOfProposal(
+  { data, resource }: Pick<ProjectStore, 'data' | 'resource'>,
+  { place, isForFigure }: WaitingProposal,
+): string | undefined {
+  if (isForFigure) return whoLooksLike(data ?? {}, place.spriteSetId)[0]?.name
+  const [first] = tilesOf(place)
+  return resource?.spriteSets.get(place.spriteSetId)?.data?.sprites.find(({ id }) => id === first)?.name
 }

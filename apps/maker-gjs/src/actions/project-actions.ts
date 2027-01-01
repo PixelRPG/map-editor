@@ -17,6 +17,8 @@ export interface ProjectActionsContext {
   useGameSystem(id: string): void
   /** What is open here is gone, `byPeer`: a friend removed it. Say so, and hand out the words that were not stored. */
   sayGone(name: string, words: string, byPeer: boolean): void
+  /** The list of what the assistant proposes, there only while something waits. */
+  readonly showProposals: Gio.SimpleAction
 }
 
 /**
@@ -34,6 +36,8 @@ export function installProjectActions(group: Gio.SimpleActionGroup, ctx: Project
   const openProject = new Gio.SimpleAction({ name: 'open-project' })
   openProject.connect('activate', () => ctx.openProject())
   addAction(group, openProject)
+
+  addAction(group, ctx.showProposals)
 
   const createProject = new Gio.SimpleAction({ name: 'create-project' })
   createProject.connect('activate', () => ctx.createProject())

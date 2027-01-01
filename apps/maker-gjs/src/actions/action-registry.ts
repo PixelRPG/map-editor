@@ -92,6 +92,7 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'enable-game-system',
     'use-game-system',
     'say-gone',
+    'show-proposals',
   ],
   zoom: ['zoom-in', 'zoom-out', 'zoom-reset', 'atlas-fit'],
   editing: [

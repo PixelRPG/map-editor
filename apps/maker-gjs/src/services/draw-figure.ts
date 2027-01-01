@@ -35,7 +35,15 @@ export async function drawFigure(
 ): Promise<void> {
   const beside = await drawingAround(store)
   const spriteSetId = await sheetToDrawOn(store, parent, { id, spriteSetId: worn }, beside.around.ground)
-  if (spriteSetId) await drawLook(store, parent, spriteSetId, { name, beside })
+  const copyOf = spriteSetId === worn ? undefined : worn
+  if (spriteSetId) await drawLook(store, parent, spriteSetId, { name, beside, copyOf })
+}
+
+interface LookOptions {
+  readonly name?: string
+  readonly beside?: Awaited<ReturnType<typeof drawingAround>>
+  /** The sheet this one was copied from a moment ago. */
+  readonly copyOf?: string
 }
 
 /** The same for everybody who looks like that, without a question. */
@@ -43,7 +51,7 @@ export async function drawLook(
   store: ProjectStore,
   parent: Gtk.Widget,
   spriteSetId: string,
-  { name, beside }: { readonly name?: string; readonly beside?: Awaited<ReturnType<typeof drawingAround>> } = {},
+  { name, beside, copyOf }: LookOptions = {},
 ): Promise<void> {
   const { resource, pictures } = store
   const { ramps, around } = beside ?? (await drawingAround(store))
@@ -79,6 +87,7 @@ export async function drawLook(
     proposal: proposedForFigure(store, resource.path, spriteSetId, {
       spriteIds: ways.flatMap((way) => way.pictures.map(({ spriteId }) => spriteId)),
       size: first.start,
+      copyOf,
     }),
     follow: following(store, spriteSetId),
     onDone: async () => true,

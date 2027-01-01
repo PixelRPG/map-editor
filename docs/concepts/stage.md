@@ -11,6 +11,7 @@ await stage.pass(1000)
 stage.look()                                    // the screen of a player, RGBA
 stage.look({ x: 14, y: 8, columns: 12, rows: 8 }) // a part of the map, nothing over it
 stage.look(area, [picture])                     // the same with a picture held onto it that is not in the game, in the light there
+await stage.putPicture('village', address)      // from now on that sheet has another picture, on this stage alone
 stage.tell()                                    // the same place in letters
 ```
 

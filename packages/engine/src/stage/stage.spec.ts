@@ -266,6 +266,31 @@ export default async () => {
     stage.close()
   })
 
+  await describe('a stage with another picture of a sheet', async () => {
+    if (!CAN_DRAW) {
+      await it.skip('needs a canvas')
+      return
+    }
+
+    await it(
+      'shows it from then on, and refuses a sheet there is not',
+      async () => {
+        const stage = await openStage(gameAt('harvest'))
+        await stage.begin({ map: 'village' })
+        const area = { x: 20, y: 12, columns: 10, rows: 8 }
+        const before = stage.look(area).pixels
+        expect(stage.look(area).pixels.every((value, at) => value === before[at])).toBe(true)
+        const clear =
+          'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+        await stage.putPicture('village', clear)
+        expect(stage.look(area).pixels.every((value, at) => value === before[at])).toBe(false)
+        expect(await refusal(stage.putPicture('nowhere', clear))).toContain('There is no sheet "nowhere"')
+        stage.close()
+      },
+      PATIENT,
+    )
+  })
+
   await describe('openStage', async () => {
     if (!CAN_DRAW) {
       await it.skip('needs a canvas')

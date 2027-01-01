@@ -36,8 +36,8 @@ async function setUp() {
             entityLibrary: [{ id: 'hero', name: 'Child', components: [{ type: 'visual', spriteSetId: 'people' }] }],
           },
           pictures: { read: () => CLEAR },
-          on: (_event: string, listener: () => void) => {
-            open = listener
+          on: (event: string, listener: () => void) => {
+            if (event === 'project-changed') open = listener
             return () => {}
           },
         } as unknown as ProposalLineHost['store'],
@@ -50,6 +50,7 @@ async function setUp() {
           return isBusy
         },
         open: ({ place, isForFigure }) => void opened.push([place.spriteSetId, isForFigure]),
+        openList: () => void opened.push('list'),
       },
       () => new Proposals(path, kept),
     )
@@ -81,6 +82,7 @@ async function setUp() {
     setBusy: (is: boolean) => {
       isBusy = is
     },
+    action: () => line.action,
     freed: () => line.freed(),
     /** Until it looked once more, whatever it said. */
     async look(begin: () => void) {
@@ -114,11 +116,11 @@ export default async () => {
           game.again()
           await game.look(game.open)
           expect([game.said.length, game.opened]).toStrictEqual([1, [['garden', false]]])
-          // One more: now two wait, and it leads to the newer one.
+          // One more: now two wait, and it leads to the list of them.
           await game.look(() => game.propose('p2', 9, true))
           expect(game.words()[1]).toBe('2 proposals of the assistant')
           game.said[1].press()
-          expect(game.opened[1]).toStrictEqual(['people', true])
+          expect(game.opened[1]).toBe('list')
           game.close()
         },
         PATIENT,
@@ -136,6 +138,24 @@ export default async () => {
           game.setBusy(false)
           await game.look(game.freed)
           expect(game.words()).toStrictEqual(['The assistant has a proposal for “Child”.'])
+          game.close()
+        },
+        PATIENT,
+      )
+
+      await it(
+        'leaves the way to the list in the menu as long as one waits, also while it says nothing',
+        async () => {
+          const game = await setUp()
+          game.propose('p1', 8)
+          game.setBusy(true)
+          expect(game.action().enabled).toBe(false)
+          await game.look(game.open)
+          expect(game.action().enabled).toBe(true)
+          game.action().activate(null)
+          expect(game.opened).toStrictEqual(['list'])
+          game.answer('p1', ProposalState.Taken)
+          await until(() => !game.action().enabled)
           game.close()
         },
         PATIENT,
