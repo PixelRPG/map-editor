@@ -12,7 +12,7 @@ import {
 } from '@pixelrpg/engine'
 
 import { wayBackOf } from './door-sides.ts'
-import { ROOMS, readyMadeStamp, SHELF } from './ready-made.ts'
+import { ROOMS, readyMadeStamp } from './ready-made.ts'
 import { isSameRoom, roomFor, roomMap } from './room-behind.ts'
 import { planOf, STARTER_BUILDINGS } from './starter-buildings.ts'
 
@@ -58,7 +58,7 @@ function village(id: string, stamp = houseOf(id) ?? thingOf(id)): MapResource {
 }
 
 function thingOf(id: string) {
-  const made = SHELF.find((one) => one.id === id)
+  const made = ROOMS.find((one) => one.id === id)
   const stamp = made && readyMadeStamp(made, STARTER)
   if (!stamp) throw new Error(`no ${id}`)
   return stamp
@@ -121,20 +121,28 @@ export default async () => {
         const offer = roomFor(village(id), { x, y }, STARTER)
         return [offer?.room.id, offer?.belongs]
       }
-      for (const { id } of STARTER_BUILDINGS) {
+      for (const { id, inside } of STARTER_BUILDINGS) {
         for (const size of [undefined, { columns: 8, rows: 9 }]) {
           for (const colour of [0, 1, 2, 3]) {
             const house = houseOf(id, size, colour)
             const [door] = house?.piece.things ?? []
-            // A market stall leads nowhere.
-            if (!door) continue
+            // A market stall leads nowhere, and a door of a room leads out.
+            if (!door || inside) continue
             const offer = roomFor(village(id, house ?? undefined), { x: 2 + door.x, y: 2 + door.y }, STARTER)
             expect([id, colour, offer?.room.id, offer?.belongs]).toStrictEqual([id, colour, 'room-house', true])
           }
         }
       }
-      expect(found('cave', 5, 3)).toStrictEqual(['room-cave', true])
-      expect(found('cave', 5, 6)).toStrictEqual(['room-cave', true])
+      // In its back wall and among its rocks, in every colour.
+      for (const colour of [0, 1, 2, 3]) {
+        for (const [x, y] of [
+          [4, 3],
+          [2, 5],
+        ]) {
+          const offer = roomFor(village('cave', houseOf('cave', undefined, colour) ?? undefined), { x, y }, STARTER)
+          expect([offer?.room.id, offer?.belongs]).toStrictEqual(['room-cave', true])
+        }
+      }
       expect(found('cave', 15, 15)).toStrictEqual(['room-house', false])
     })
 
@@ -143,12 +151,23 @@ export default async () => {
         const offer = roomFor(village(id), { x: 2 + door.x, y: 2 + door.y }, STARTER)
         expect([offer?.room.id, offer?.belongs]).toStrictEqual([id, false])
       }
+      // In a pulled one neither, in any size and colour.
+      for (const { id } of STARTER_BUILDINGS.filter(({ inside }) => inside)) {
+        for (const size of [undefined, { columns: 6, rows: 6 }, { columns: 9, rows: 8 }]) {
+          for (const colour of [0, 1, 2, 3]) {
+            const stamp = houseOf(id, size, colour)
+            const { x = 0, y = 0 } = stamp?.doorway ?? {}
+            const offer = roomFor(village(id, stamp ?? undefined), { x: 2 + x, y: 2 + y }, STARTER)
+            expect([id, colour, offer?.belongs]).toStrictEqual([id, colour, false])
+          }
+        }
+      }
     })
 
     await it('is none where the sheet has lost one of its tiles', async () => {
       const cut = { ...STARTER, sprites: STARTER.sprites.filter(({ col, row }) => col !== 15 || row !== 3) }
       expect(roomFor(village('house'), { x: 3, y: 5 }, cut)).toBe(null)
-      expect(roomFor(village('cave'), { x: 5, y: 3 }, cut)?.room.id).toBe('room-cave')
+      expect(roomFor(village('cave'), { x: 4, y: 3 }, cut)?.room.id).toBe('room-cave')
     })
 
     await it('has a door like the first one that leads back out, known as its way back', async () => {

@@ -40,7 +40,7 @@ export default async () => {
           const house = { paint: MAP, shapes: { House: 'box row 3-7 column 4-10' } }
           const told = await t.build(house)
           expect(told).toContain(
-            `Built on ${MAP}: House row 3-7 column 4-10 (4,3 to 10,7) with its door at 7,7. One walks behind the upper row.`,
+            `Built on ${MAP}: House row 3-7 column 4-10 (4,3 to 10,7) with its door at 7,7. One walks behind the upper row of House.`,
           )
           expect(told).toContain('The start was where House stands now, and is at 7,8.')
           expect(told.some((line) => line.includes(`{"door":["${MAP}",7,7],"room":true}`))).toBe(true)
@@ -100,7 +100,7 @@ export default async () => {
             shapes: { Castle: 'box row 1-7 column 1-9', 'Market stall': 'box row 9-11 column 11-15' },
           })
           expect(told).toContain(
-            `Built on ${MAP}: Castle row 1-7 column 1-9 (1,1 to 9,7) with its door at 5,7; Market stall row 9-11 column 11-15 (11,9 to 15,11). One walks behind the upper row.`,
+            `Built on ${MAP}: Castle row 1-7 column 1-9 (1,1 to 9,7) with its door at 5,7; Market stall row 9-11 column 11-15 (11,9 to 15,11). One walks behind the upper row of Castle, Market stall.`,
           )
           // The places of the walls are no news of their own here either.
           expect(
@@ -111,10 +111,30 @@ export default async () => {
         PATIENT,
       )
 
+      await it(
+        'builds a room with a door that leads out, and a cave with a gap',
+        async () => {
+          const t = await openField()
+          const told = await t.build({
+            paint: MAP,
+            shapes: { Room: 'box row 1-6 column 1-7', Cave: 'box row 8-13 column 1-5' },
+          })
+          expect(told).toContain(
+            `Built on ${MAP}: Room row 1-6 column 1-7 (1,1 to 7,6) with its door at 4,6; Cave row 8-13 column 1-5 (1,8 to 5,13) with its way in at 3,13.`,
+          )
+          expect(told).toContain(`The way out of Room leads nowhere yet: {"door":["${MAP}",4,6],"to":["<map>",0,0]}.`)
+          expect(told.some((line) => line.includes('makes a room behind it'))).toBe(false)
+          expect(placesOf(t.map()).filter((one) => one.startsWith('door'))).toStrictEqual(['door 4,6'])
+        },
+        PATIENT,
+      )
+
       await it('is among the names one hears', async () => {
         const t = await openField()
         const told = await t.build({ paint: MAP }).catch(String)
-        expect(String(told)).toContain('buildings as big as their box: House, Gable house, Castle, Market stall')
+        expect(String(told)).toContain(
+          'buildings as big as their box: House, Gable house, Castle, Market stall, Room, Cave',
+        )
       })
     })
   })

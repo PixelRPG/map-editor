@@ -1847,6 +1847,9 @@ msgstr ""
 msgid "Brown stone slab"
 msgstr ""
 
+msgid "Brown with grass"
+msgstr ""
+
 msgid "Brush"
 msgstr ""
 
@@ -3286,6 +3289,7 @@ msgstr ""
 msgid "Flags"
 msgstr ""
 
+#. Translators: the floor of a room, above the colours it can have.
 msgid "Floor"
 msgstr ""
 
@@ -3757,6 +3761,9 @@ msgid "Grey window"
 msgstr ""
 
 msgid "Grey window with teal curtains"
+msgstr ""
+
+msgid "Grey with grass"
 msgstr ""
 
 msgid "Ground"
@@ -7025,6 +7032,10 @@ msgstr ""
 msgid "Rock rocks stone stones mountain cave"
 msgstr ""
 
+#. Translators: the rocks around a cave, above the colours they can have.
+msgid "Rocks"
+msgstr ""
+
 msgid "Rocks, signs, things you walk around"
 msgstr ""
 
@@ -7038,12 +7049,19 @@ msgstr ""
 msgid "Roofs, treetops, bridges you walk under"
 msgstr ""
 
+msgid "Room"
+msgstr ""
+
 #. Translators: words somebody may type to find the inside of a cave, as many as you like, with spaces between them.
 msgid "Room rooms cave caves cavern inside"
 msgstr ""
 
 #. Translators: words somebody may type to find a room with a bed, a table and a fireplace, as many as you like, with spaces between them.
 msgid "Room rooms furniture bed table indoors inside"
+msgstr ""
+
+#. Translators: words somebody may type to find an empty room, as many as you like, with spaces between them. The first word is shown as an example.
+msgid "Room rooms indoors inside walls"
 msgstr ""
 
 msgid "Rope ropes"

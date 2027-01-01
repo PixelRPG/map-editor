@@ -11,7 +11,7 @@ import { loadPictureSheet } from '@pixelrpg/gjs'
 
 import { copyPicture } from '../services/copy-picture.ts'
 import { gameOnDisk, LAND, type Person, personOf } from '../services/random-game.test-data.ts'
-import { SHELF } from '../services/ready-made.ts'
+import { ROOMS } from '../services/ready-made.ts'
 import { STARTER_BUILDINGS } from '../services/starter-buildings.ts'
 import { twoGames } from '../services/two-games.test-data.ts'
 import { ReadyMadeShelf } from './scene-editor/ready-made-shelf.ts'
@@ -20,7 +20,7 @@ const STARTER = '../../games/blank-starter/spritesets/roguelike'
 const starter = JSON.parse(new TextDecoder().decode(readFileSync(`${STARTER}.json`))) as SpriteSetData
 const png = new Uint8Array(readFileSync(`${STARTER}.png`))
 
-const ALL = [...STARTER_BUILDINGS.map(({ id }) => id), ...SHELF.map(({ id }) => id)]
+const ALL = [...STARTER_BUILDINGS.map(({ id }) => id), ...ROOMS.map(({ id }) => id)]
 /** The two with a roof, and a tile of it. */
 const HOUSES = ['house', 'house-gable']
 const [COL, ROW] = [24, 23]

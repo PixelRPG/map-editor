@@ -21,6 +21,11 @@ export interface BuildingPlan {
   readonly id: string
   /** From the lowest to the highest, row by row: every column and row the building can have, once. */
   readonly tiles: readonly (readonly (readonly number[])[])[]
+  /**
+   * One is in it and not before it: its lowest drawing is the floor, all over it, and what stands on
+   * the floor is a wall. At {@link door} the wall is open, with a door in it or as a mere `gap`.
+   */
+  readonly inside?: 'door' | 'gap'
   /** How many rows at the top are above the hero. */
   readonly above?: number
   /** The columns and rows the smallest one has; absent = all. */
@@ -42,6 +47,8 @@ export interface BuildingPlan {
     readonly rows: readonly number[]
     readonly among?: readonly number[]
   }
+  /** Tiles that take turns wherever the drawing has one of them, so that a long row does not repeat itself. */
+  readonly mixed?: readonly number[]
   readonly colours?: readonly BuildingColours[]
 }
 
@@ -63,9 +70,12 @@ export interface BuildingSize {
 /** What the brush holds while it is a building: a piece in its smallest size that knows how to grow. */
 export type BuildingStamp = PieceStamp & {
   readonly building: BuildingInHand
-  /** The cell its door is in, counted from the top left. */
+  /** The cell its door is in, or the gap one walks through, counted from the top left. */
   readonly doorway?: { readonly x: number; readonly y: number }
 }
+
+/** Whether a door belongs in it: a market stall has no place for one, and into a cave one just walks. */
+export const hasDoor = ({ door, inside }: BuildingPlan): boolean => !!door && inside !== 'gap'
 
 const range = (length: number) => Array.from({ length }, (_, i) => i)
 const allColumns = ({ tiles }: BuildingPlan) => range(tiles[0]?.[0]?.length ?? 0)
@@ -125,6 +135,9 @@ const middleOf = (shown: readonly number[], wanted: number): number => {
   return places[Math.floor((places.length - 1) / 2)] ?? -1
 }
 
+/** Which of the tiles that take turns is at a place: no two beside or below each other are the same. */
+const turnAt = (tiles: readonly number[], x: number, y: number) => tiles[(x * 2 + y) % tiles.length]
+
 /** The building as a piece of a map, in the size nearest to `wanted`; without one in its smallest. */
 export function buildingStamp(building: BuildingInHand, wanted: BuildingSize = { columns: 0, rows: 0 }): BuildingStamp {
   const { plan, spriteSetId, doorId, colours = [] } = building
@@ -133,17 +146,22 @@ export function buildingStamp(building: BuildingInHand, wanted: BuildingSize = {
   const inColour = new Map(
     (plan.colours ?? []).flatMap(({ tiles }, part) => tiles[0].map((tile, i) => [tile, tiles[colours[part] ?? 0][i]])),
   )
-  const { windows } = plan
+  const { windows, mixed = [] } = plan
+  const door = plan.door && { x: middleOf(across, plan.door.x), y: middleOf(down, plan.door.y) }
   const among = across.flatMap((column, x) => (windows?.among?.includes(column) === false ? [] : [x]))
   const windowAt = new Map(
     windowColumns(among.length)
       .toSorted((a, b) => a - b)
       .map((at, i) => [among[at], windows?.tiles[i % windows.tiles.length]]),
   )
-  const cells = down.flatMap((row) =>
+  const cells = down.flatMap((row, y) =>
     across.map((column, x) => {
-      const stack = plan.tiles.map((layer) => layer[row][column]).filter((tile) => tile !== NO_TILE)
-      const own = stack.map((tile) => inColour.get(tile) ?? tile)
+      const isOpen = plan.inside && x === door?.x && y === door.y
+      const drawn = isOpen ? plan.tiles.slice(0, 1) : plan.tiles
+      const stack = drawn.map((layer) => layer[row][column]).filter((tile) => tile !== NO_TILE)
+      const own = stack
+        .map((tile) => (mixed.includes(tile) ? turnAt(mixed, x, y) : tile))
+        .map((tile) => inColour.get(tile) ?? tile)
       const window = windows?.rows.includes(row) ? windowAt.get(x) : undefined
       const isAbove = row < (plan.above ?? 0)
       // One walks behind it, whatever the sheet says of the tile elsewhere.
@@ -158,12 +176,11 @@ export function buildingStamp(building: BuildingInHand, wanted: BuildingSize = {
     level: 0,
     cells: cells.map(({ isAbove, stack }) => (isAbove === above ? stack : [])),
   })
-  const door = plan.door && { x: middleOf(across, plan.door.x), y: middleOf(down, plan.door.y) }
   // From no map: every map lays it by the heights of its own layers, and gives the tiles their numbers.
   const piece: MapPiece = {
     mapId: '',
     layers: [layer('ground', false), ...(plan.above ? [layer('overlay', true)] : [])],
-    ...(door && doorId
+    ...(door && doorId && hasDoor(plan)
       ? {
           things: [
             {
@@ -181,7 +198,7 @@ export function buildingStamp(building: BuildingInHand, wanted: BuildingSize = {
 }
 
 /** Every tile of its sheet the building may show, in all its colours. */
-export function tilesOfBuilding({ tiles, windows, colours = [] }: BuildingPlan): number[] {
-  const all = [...tiles.flat(2), ...(windows?.tiles ?? []), ...colours.flatMap((part) => part.tiles.flat())]
+export function tilesOfBuilding({ tiles, windows, mixed = [], colours = [] }: BuildingPlan): number[] {
+  const all = [...tiles.flat(2), ...(windows?.tiles ?? []), ...mixed, ...colours.flatMap((part) => part.tiles.flat())]
   return [...new Set(all)].filter((tile) => tile !== NO_TILE)
 }

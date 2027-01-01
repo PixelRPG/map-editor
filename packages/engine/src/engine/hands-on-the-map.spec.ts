@@ -21,6 +21,22 @@ const HUT: BuildingPlan = {
   taller: [1],
   door: { x: 1, y: 2 },
 }
+/** A floor, and a wall all around it but for the door. */
+const CHAMBER: BuildingPlan = {
+  id: 'chamber',
+  tiles: [
+    Array.from({ length: 3 }, () => [1, 1, 1]),
+    [
+      [3, 3, 3],
+      [3, -1, 3],
+      [3, 3, 3],
+    ],
+  ],
+  inside: 'door',
+  wider: [1],
+  taller: [1],
+  door: { x: 1, y: 2 },
+}
 const DOOR = [{ type: 'collision' }]
 
 const RIGHT = { moveX: 1, moveY: 0 }
@@ -126,12 +142,12 @@ export default async () => {
       expect([view().x - before.x, view().y - before.y]).toStrictEqual([-48, -32])
     })
 
-    /** A hut in the hand, and where the friend stands on both devices. */
-    async function withHut(hasRoofs: boolean) {
+    /** A hut, or what `plan` says, in the hand, and where the friend stands on both devices. */
+    async function withHut(hasRoofs: boolean, plan = HUT) {
       const built = await buildWithFriend({ figures: { door: DOOR }, canPaint: true, hasRoofs })
       const { rig, hand, engine, view } = built
       engine.setActiveTool('pencil')
-      engine.setActiveStamp(buildingStamp({ plan: HUT, spriteSetId: 'tiles', doorId: 'door' }))
+      engine.setActiveStamp(buildingStamp({ plan, spriteSetId: 'tiles', doorId: 'door' }))
       const point = ([x, y]: Point): Point => {
         const { x: left, y: top, zoom } = view()
         return [MIDDLE[0] + (x * 16 + 8 - left) * zoom, MIDDLE[1] + (y * 16 + 8 - top) * zoom]
@@ -187,6 +203,31 @@ export default async () => {
       expect(t.engine.undo()).toBe(true)
       await t.rig.pass(400)
       expect([...t.maps(), t.rig.along.problem]).toStrictEqual([before, before, null])
+    })
+
+    await it('takes a room around a friend, who stays on its floor and cannot walk through its walls', async () => {
+      // It lies flat, so it needs no layer above the hero.
+      const t = await withHut(false, CHAMBER)
+      const [[x, y]] = t.friends() as [number, number][]
+      await t.pull([x - 2, y - 2], [x + 2, y + 2])
+      const [here, there] = t.maps()
+      expect(here).toStrictEqual(there)
+      expect([here.walls.length, here.doors.includes(`${x},${y + 2}`)]).toStrictEqual([15, true])
+      expect(t.friends()).toStrictEqual([
+        [x, y],
+        [x, y],
+      ])
+      t.rig.guest.wish = { moveX: -1, moveY: 0 }
+      await t.rig.pass(1200)
+      t.rig.guest.wish = {}
+      await t.rig.pass(400)
+      expect([t.friends(), t.rig.along.problem]).toStrictEqual([
+        [
+          [x - 1, y],
+          [x - 1, y],
+        ],
+        null,
+      ])
     })
 
     await it('takes no house without its ridge: where the map has no layer for it the house waits for the end of the run', async () => {

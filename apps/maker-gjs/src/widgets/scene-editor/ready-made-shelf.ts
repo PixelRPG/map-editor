@@ -3,6 +3,7 @@ import {
   type BuildingInHand,
   buildingStamp,
   type EntityDefinition,
+  hasDoor,
   type MapResource,
   type PieceStamp,
   type SpriteSetData,
@@ -13,7 +14,7 @@ import { gettext as _ } from 'gettext'
 
 import { visualOf } from '../../services/entity-visuals.ts'
 import type { LoadedProject } from '../../services/project-loader.ts'
-import { doorPicture, type ReadyMade, readyMadeStamp, SHELF } from '../../services/ready-made.ts'
+import { doorPicture, type ReadyMadeRoom, ROOMS, readyMadeStamp } from '../../services/ready-made.ts'
 import { type RoomOffer, roomFor } from '../../services/room-behind.ts'
 import { PART_NAMES, planOf, type PlannedBuilding, STARTER_BUILDINGS } from '../../services/starter-buildings.ts'
 import { READY_MADE_SHEET } from '../../services/starter-cells.ts'
@@ -71,7 +72,11 @@ export class ReadyMadeShelf {
     const drawn = new Map([[sheet.id, starter.set.spriteSheet ?? null]])
     const holes = holesIn(resource)
     this._drawn = { sheets: drawn, holes }
-    const cardOf = ({ id, name, words }: Pick<ReadyMade, 'id' | 'name' | 'words'>, stamp: PieceStamp, door_?: Tile) => {
+    const cardOf = (
+      { id, name, words }: Pick<ReadyMadeRoom, 'id' | 'name' | 'words'>,
+      stamp: PieceStamp,
+      door_?: Tile,
+    ) => {
       const things = door_ && door ? [{ ...door_, spriteSetId: sheet.id, spriteId: door.ids[0] }] : []
       const paintable = pictureOf(stamp, drawn, holes, { things, px: PICTURE_PX })
       return { id, name: _(name), words: _(words), paintable }
@@ -92,9 +97,9 @@ export class ReadyMadeShelf {
       return [{ ...cardOf(building, stamp, stamp.piece.things?.[0]), isBuilding: true }]
     })
     this._buildings = offered
-    const others = SHELF.flatMap((made) => {
-      const stamp = readyMadeStamp(made, sheet)
-      return stamp ? [cardOf(made, stamp, made.door)] : []
+    const others = ROOMS.flatMap((room) => {
+      const stamp = readyMadeStamp(room, sheet)
+      return stamp ? [cardOf(room, stamp, room.door)] : []
     })
     return [...houses, ...others]
   }
@@ -116,13 +121,15 @@ export class ReadyMadeShelf {
     const building = this._buildings.get(id)
     if (building) {
       const { plan, name } = building
-      return { stamp: this._building({ plan, spriteSetId: sheet.id, doorId: doorOf(sheet) }), name }
+      // Asked only then: where the game has no door yet, asking makes one.
+      const doorId = hasDoor(plan) ? doorOf(sheet) : null
+      return { stamp: this._building({ plan, spriteSetId: sheet.id, doorId }), name }
     }
-    const made = SHELF.find((one) => one.id === id)
-    if (!made) return null
-    const doorId = made.door ? doorOf(sheet) : null
-    const stamp = this._kept([made.id, sheet.id, doorId], () => readyMadeStamp(made, sheet, doorId))
-    return stamp ? { stamp, name: made.name } : null
+    const room = ROOMS.find((one) => one.id === id)
+    if (!room) return null
+    const doorId = doorOf(sheet)
+    const stamp = this._kept([room.id, sheet.id, doorId], () => readyMadeStamp(room, sheet, doorId))
+    return stamp ? { stamp, name: room.name } : null
   }
 
   /** The building in the hand with another colour for one of its parts; from now on the others have it too. */

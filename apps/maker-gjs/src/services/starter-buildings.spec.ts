@@ -76,8 +76,42 @@ export default async () => {
       expect([smallest.doorway, smallest.piece.things]).toStrictEqual([undefined, undefined])
     })
 
+    await it('are a room and a cave one is inside of, closed all around but for one way out', async () => {
+      const [smallest, wider] = [0, 4].map((i) => builtOf('room')[i])
+      expect(plainly(smallest)).toStrictEqual(['#####', '#####', '#---#', '#---#', '##-##'])
+      expect(plainly(wider)).toStrictEqual(['######', '######', ...Array(4).fill('#----#'), '##-###'])
+      for (const id of ['room', 'cave']) {
+        for (const stamp of builtOf(id)) {
+          const rows = plainly(stamp)
+          const way = { x: Math.floor((stamp.columns - 1) / 2), y: stamp.rows - 1 }
+          const open = rows.flatMap((row, y) => [...row].flatMap((sign, x) => (sign === '-' ? [{ x, y }] : [])))
+          const isInside = ({ x, y }: { x: number; y: number }) =>
+            x > 0 && x < stamp.columns - 1 && y > 1 && y < stamp.rows - 1
+          expect(open.filter((at) => !isInside(at))).toStrictEqual([way])
+          expect(open.length).toBe((stamp.columns - 2) * (stamp.rows - 3) + 1)
+          expect(stamp.doorway).toStrictEqual(way)
+          // One just walks into a cave.
+          expect(stamp.piece.things?.map(({ x, y }) => ({ x, y }))).toStrictEqual(id === 'room' ? [way] : undefined)
+        }
+      }
+    })
+
+    await it('are a cave whose rocks are never the same beside each other', async () => {
+      const rows = (stamp: ReturnType<typeof buildingStamp>) =>
+        stamp.piece.layers[0].cells.map((stack) => stack.at(1)?.spriteId)
+      for (const stamp of builtOf('cave')) {
+        const rocks = rows(stamp)
+        rocks.forEach((rock, i) => {
+          if (rock === undefined || i < stamp.columns * 2) return
+          const isLast = i % stamp.columns === stamp.columns - 1
+          expect(!isLast && rocks[i + 1] === rock).toBe(false)
+          expect(rocks[i + stamp.columns] === rock).toBe(false)
+        })
+      }
+    })
+
     await it('are open above the hero, whatever the sheet says of their tiles', async () => {
-      for (const { id } of STARTER_BUILDINGS) {
+      for (const { id } of STARTER_BUILDINGS.filter(({ above }) => above)) {
         for (const { piece } of builtOf(id)) {
           const above = piece.layers.find(({ plane }) => plane === 'overlay')?.cells.flat() ?? []
           expect([id, above.length > 0, above.every(({ solid }) => solid === false)]).toStrictEqual([id, true, true])
@@ -105,17 +139,28 @@ export default async () => {
           ({ id, colours }) => `${id} ${new Set(colours.map(({ tile }) => tile)).size}`,
         ),
       )
-      expect(colours).toStrictEqual([['wall 4', 'roof 4'], ['wall 4', 'roof 4'], ['stone 4', 'flag 3'], ['awning 2']])
+      expect(colours).toStrictEqual([
+        ['wall 4', 'roof 4'],
+        ['wall 4', 'roof 4'],
+        ['stone 4', 'flag 3'],
+        ['awning 2'],
+        ['wall 4', 'floor 4'],
+        ['stone 4', 'rock 4'],
+      ])
     })
 
     await it('are not there where a sheet has lost one of their tiles, and have no colour that lacks one', async () => {
-      const there = (sheet: SpriteSetData) => STARTER_BUILDINGS.map((building) => planOf(building, sheet))
-      expect(there(without(18, 15)).map(Boolean)).toStrictEqual([false, false, true, true])
+      const gone = (column: number, row: number) =>
+        STARTER_BUILDINGS.filter((building) => !planOf(building, without(column, row))).map(({ id }) => id)
+      expect(gone(18, 15)).toStrictEqual(['house', 'house-gable'])
       // The gable is on one of them only.
-      expect(there(without(20, 21)).map(Boolean)).toStrictEqual([true, false, true, true])
-      expect(there(without(45, 8)).map(Boolean)).toStrictEqual([true, true, false, true])
-      expect(there(without(13, 4)).map(Boolean)).toStrictEqual([true, true, true, false])
-      const [house] = there(without(32, 16))
+      expect(gone(20, 21)).toStrictEqual(['house-gable'])
+      expect(gone(45, 8)).toStrictEqual(['castle'])
+      expect(gone(13, 4)).toStrictEqual(['stall'])
+      expect(gone(14, 12)).toStrictEqual(['room'])
+      // One of the rocks that take turns.
+      expect(gone(56, 21)).toStrictEqual(['cave'])
+      const house = planOf(STARTER_BUILDINGS[0], without(32, 16))
       expect(house?.parts[0].colours.map(({ name }) => name)).toStrictEqual(['Sand', 'Grey', 'Brown'])
       expect(house?.plan.colours?.map(({ tiles }) => tiles.length)).toStrictEqual([3, 4])
     })

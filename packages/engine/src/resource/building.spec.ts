@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import { type BuildingInHand, type BuildingPlan, buildingSize, buildingStamp, tilesOfBuilding } from './building.ts'
-import { HOUSE } from './building.test-data.ts'
+import { HOUSE, ROOM } from './building.test-data.ts'
 
 /** Row by row the tiles of every height, `9` on a wall as `41+9`. */
 function drawn(plan: BuildingPlan, columns: number, rows: number, more: Partial<BuildingInHand> = {}): string[] {
@@ -86,6 +86,19 @@ export default async () => {
       expect(row(gable, 4)).toBe('1 3 4 6')
       expect(row(gable, 7)).toBe('1 2 3 4 5 6')
       expect(row(gable, 8)).toBe('1 2 2 3 4 5 5 6')
+    })
+
+    await it('has a floor with walls on it where one is inside, and only the floor in its way out', async () => {
+      expect(drawn(ROOM, 5, 4)).toStrictEqual([
+        '1+2 1+2 1+2 1+2 1+2',
+        '1+2 1 1 1 1+2',
+        '1+2 1 1 1 1+2',
+        '1+3 1+5 1 1+3 1+5',
+      ])
+      expect(doorOf(ROOM, 5, 4)).toStrictEqual([2, 3])
+      const gap = buildingStamp({ plan: { ...ROOM, inside: 'gap' }, spriteSetId: 's', doorId: 'door' })
+      expect([gap.piece.things, gap.doorway]).toStrictEqual([undefined, { x: 1, y: 2 }])
+      expect(tilesOfBuilding(ROOM).sort()).toStrictEqual([1, 2, 3, 4, 5])
     })
 
     await it('grows only the way it can', async () => {
