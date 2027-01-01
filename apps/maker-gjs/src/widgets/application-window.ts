@@ -63,7 +63,6 @@ import { installEditingActions } from '../actions/editing-actions.ts'
 import { installInspectorActions } from '../actions/inspector-actions.ts'
 import { installSidePanelActions } from '../actions/map-actions.ts'
 import { installObjectActions } from '../actions/object-actions.ts'
-import { installPlaytestActions, type Playtest } from '../actions/playtest-actions.ts'
 import { installProjectActions } from '../actions/project-actions.ts'
 import { installSessionActions } from '../actions/session-actions.ts'
 import { booleanState, type StatefulWindowActions, stringState } from '../actions/stateful-actions.ts'
@@ -110,7 +109,6 @@ import { storedListMemory } from '../services/list-order-store.ts'
 import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store.ts'
 import { LiveRefresh } from '../services/live-refresh.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
-import { BuildingInRun } from '../services/building-in-run.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
 import {
@@ -144,7 +142,7 @@ import { MapPlaces } from '../services/map-places.ts'
 import { turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
 import { MadeWithSteps } from '../services/made-with-steps.ts'
-import { RunEnding } from '../services/run-ending.ts'
+import { OwnRun } from '../services/own-run.ts'
 import { FindController, type FindOrigin } from '../services/find-controller.ts'
 import { Ways } from '../services/ways.ts'
 import { marksOf } from '../services/tell-apart.ts'
@@ -164,7 +162,6 @@ import { noticeWords } from '../services/store-notice-words.ts'
 import { StoreNotices } from '../services/store-notices.ts'
 import { PlayingAlong } from '../services/playing-along.ts'
 import { StayAwake } from '../services/stay-awake.ts'
-import { TestRun } from '../services/test-run.ts'
 import { TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
 import { UndoLife, type UndoOffer } from '../services/undo-toasts.ts'
@@ -588,7 +585,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     goToPlace: (place) => {
       if (place.view !== 'map' || !place.id) return true
       // Nobody is taken out of their own run, and a new map can take longer than the word of who is on it.
-      if (this._isTestRunOn() || !this._scenes.getScene(place.id)) return false
+      if (this._ownRun.isOn || !this._scenes.getScene(place.id)) return false
       // The map that was open last is still the current one on every other page.
       if (place.id === this._scenes.currentSceneId && this._router.currentView === 'map') return true
       this._scenes.open(place.id)
@@ -616,7 +613,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._mapLists.catchUp()
       // The engine is gone; a re-entry starts a fresh MapScene in editor
       // mode, so leaving "playing" set would cost an extra click.
-      this._stopRun()
+      this._ownRun.stop()
     },
   })
   private readonly _playFromStart: PlayFromStart = new PlayFromStart({
@@ -655,7 +652,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._atlas_view.focusScene(scene.id)
       presentMapDidNotOpen(this, { name: scene.name }, () => this._scenes.open(scene.id))
     },
-    mayOpenAnother: () => this._buildingInRun.mayOpenAnother(),
+    mayOpenAnother: () => this._ownRun.building.mayOpenAnother(),
     showSceneEditorPage: () => this._router.setView('map'),
     // Both scene hooks announce the move: opening a map and being
     // walked through a door by the engine are the same relocation to a
@@ -739,7 +736,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       hint: this._border_hint,
     }),
     projectPath: () => this._loadedProject?.projectPath ?? null,
-    isTestRunOn: () => this._isTestRunOn(),
+    isTestRunOn: () => this._ownRun.isOn,
   })
   private readonly _mapVerbs: MapVerbs = new MapVerbs({
     window: this,
@@ -762,7 +759,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     mapView: () => this._scene_editor_view,
     page: () => this._router.currentView,
     selected: () => this._mapVerbs.selected,
-    isTestRunOn: () => this._isTestRunOn(),
+    isTestRunOn: () => this._ownRun.isOn,
     finishStroke: () => this._engineCtl.engine?.excalibur?.finishStroke(true),
   })
   private readonly _madeWithSteps = new MadeWithSteps()
@@ -1307,12 +1304,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       },
       // Only a run can switch maps behind the window's back; outside one
       // this event is the echo of a load the window itself started, and
-      // following it would re-populate the inspector for no reason. Asked of
-      // the action: Restart is on the way back to its map before the engine runs.
+      // following it would re-populate the inspector for no reason.
       mapLoaded: (mapId) => {
-        if (!this._isTestRunOn()) return
-        this._runEnding.opened()
-        this._scenes.followEngineMap(mapId)
+        if (this._ownRun.mapOpened()) this._scenes.followEngineMap(mapId)
       },
       // Panning or painting ends Follow. Only when something is being
       // followed, so the common case is one comparison per tap.
@@ -1322,13 +1316,13 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         this._places.touch()
       },
       itemMissing: () => this._toasts.showRunToast(itemMissingToastText()),
-      editWaits: () => this._buildingInRun.editWaits(),
+      editWaits: () => this._ownRun.building.editWaits(),
       targetMissing: () => this._toasts.showRunToast(targetMissingToastText()),
       wordsMissing: () => this._toasts.showRunToast(wordsMissingToastText()),
       wayBlocked: (where) => this._bridgeNotice.blocked(where),
       dialogueClosed: () => this._toasts.textBoxClosed(),
       afterFrame: (then) => this._afterFrame(then),
-      quitRequested: () => this._playtest?.leaveRun(),
+      quitRequested: () => this._ownRun.leave(),
       flagSet: (flag, value, placementId) => {
         this._firstSteps.flagSet(flag, value, placementId)
         this._liveRefresh.schedule()
@@ -1526,7 +1520,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
     this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
     this._projectStore.on('project-changed', () => this.newThings.gateKey.forget())
-    this._projectStore.on('project-changed', () => this._testRun.forgetCompany())
+    this._ownRun.followGame()
     this._friendsInRun.followGame()
     for (const event of ['project-changed', 'game-systems-changed'] as const) {
       this._projectStore.on(event, () => this._showPlayers())
@@ -2184,7 +2178,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         if (this._router.currentView !== 'map' || !this._find.goBack()) this._worldAndMap.leaveMap()
       },
       find: () => {
-        if (this._isTestRunOn()) this._toasts.showToast(_('Stop the game first.'))
+        if (this._ownRun.isOn) this._toasts.showToast(_('Stop the game first.'))
         else this._find.present()
       },
       focusPlacement: (mapId, placementId) => this.ways.toPlacement(mapId, placementId),
@@ -2287,7 +2281,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     const { performBack } = installBackActions(group, {
       backState: () => ({
         guest: this._router.currentView === 'guest',
-        running: this._playtest?.isPlayedHere() ?? false,
+        running: this._ownRun.actions?.isPlayedHere() ?? false,
         paused: this._engineCtl.engine?.getRuntimeSnapshot()?.paused ?? false,
         skipOffered: this._engineCtl.engine?.getRuntimeSnapshot()?.skipOffered ?? false,
         questionLeavable: this._engineCtl.engine?.getRuntimeSnapshot()?.ask?.leavable ?? false,
@@ -2309,7 +2303,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       leaveMenu: () => this._engineCtl.engine?.leaveMenu(),
       skipScene: () => this._engineCtl.engine?.skipScene(),
       leaveQuestion: () => this._engineCtl.engine?.leaveQuestion(),
-      stopRun: () => this._playtest?.leaveRun(),
+      stopRun: () => this._ownRun.leave(),
       endPick: () => this._scene_editor_view.endPick(),
       putThingBack: () => void this._engineCtl.engine?.excalibur?.putThingBack(),
       collapseSheet: () => void this._scene_editor_view.collapseSheet(),
@@ -2324,57 +2318,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       closeSidebar: () => this._atlas_view.closeSidebarOverlay(),
     })
 
-    this._playtest = installPlaytestActions(group, {
-      saveEdits: () => {
-        this.saveEdits()
-        // The run may end on another map, and this one opens again where it is now.
-        this._places.save()
-        this._runEnding.begins()
-      },
-      setRuntimeMode: (playing, asSeveral) => {
-        if (playing) this._doors.newDoor.drop()
-        // The run shows what is being typed, too.
-        if (playing) finishTyping(this)
-        this._testRun.setPlaying(playing, asSeveral)
-      },
-      togglePause: () => void this._togglePause(),
-      setViewPlaying: (playing) => {
-        this._scene_editor_view.setPlaying(playing)
-        if (playing) this._sounds.stopListening()
-        if (playing) {
-          // What was said about the editor would lie over the game.
-          this._toasts.dismissToasts()
-          this._firstSteps.runStarted()
-          this._bridgeNotice.runBegan()
-          this._liveState.start()
-          this._friendsInRun.door.runBegan()
-          this._liveRefresh.afterTick()
-        } else {
-          this._liveState.stop()
-          this._friendsInRun.door.runEnded()
-          this._toasts.runEnded()
-          this._friendsInRun.sayWhoWaits()
-          this._runEnding.ended()
-          this._gameName.runEnded()
-          // After the map is the person's again.
-          queueMicrotask(() => this._collabPresenceCtl.catchUp())
-        }
-        this._broadcastPlace()
-      },
-      friendsAreIn: () => this._friendsInRun.door.hasFriendsIn,
-      isBuilding: () => this._buildingInRun.isOn,
-      setBuilding: (isBuilding) => this._buildingInRun.set(isBuilding),
-      playPlace: () => this._playFromStart.place(),
-      reachStartMap: () => this._playFromStart.reachMap(),
-      newGame: (asSeveral) => {
-        // Restart does not pass through "stopped": the old run's held toasts go here.
-        this._toasts.runEnded()
-        this._bridgeNotice.runBegan()
-        finishTyping(this)
-        return this._testRun.beginAnew(asSeveral)
-      },
-    })
-    const { play, playAsSeveral } = this._playtest
+    const { play, playAsSeveral } = this._ownRun.install(group)
 
     const { share, assistantPaused } = installSessionActions(group, {
       presentShareDialog: () => this._session.presentTogether(),
@@ -2476,19 +2420,19 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     swipePastFields(this)
     installWindowShortcuts(this, {
       performBack: (byEsc) => performBack(byEsc) !== 'none',
-      togglePause: () => this._togglePause(),
+      togglePause: () => this._ownRun.togglePause(),
       deleteThing: () =>
         this._router.currentView === 'map' &&
         !this._scene_editor_view.isPicking &&
         !this._engineCtl.engine?.excalibur?.isDraggingThing() &&
         this._scene_editor_view.deleteSelectedPlacement(),
       game: () => this._guest_view.game ?? this._engineCtl.engine,
-      running: () => this._isTestRunOn() || this._guest_view.game !== null,
+      running: () => this._ownRun.isOn || this._guest_view.game !== null,
     })
     keepKeyboardPlace(this, {
       page: () => this._worldAndMap.shownPage,
       home: () => this._keyboardHome(),
-      running: () => this._isTestRunOn() || this._guest_view.game !== null,
+      running: () => this._ownRun.isOn || this._guest_view.game !== null,
     })
     keepTypingPlace(this)
 
@@ -2518,7 +2462,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     // The thing the eraser left is on the map before.
     this._toasts.settle(Matter.EmptyMap, Matter.NotErased)
     const map = this._loadedProject?.resource.maps.get(mapId)?.mapData
-    if (!map || this._isTestRunOn() || this._scene_editor_view.isPicking) return
+    if (!map || this._ownRun.isOn || this._scene_editor_view.isPicking) return
     const isBlank = isBlankMap(map)
     if (isNew || isBlank) {
       const tool = toolForNewMap(isBlank, this._actions ? (stringState(this._actions.tool) as EditorTool | null) : null)
@@ -2622,23 +2566,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     for (const view of [this._atlas_view, this._library_view, this._game_view, this._scene_editor_view]) {
       view.setPlayers(players)
     }
-  }
-
-  private _isTestRunOn(): boolean {
-    return this._actions?.play.get_state()?.get_boolean() ?? false
-  }
-
-  /** End the run: Stop, a back out of it, "Quit" in its pause menu, leaving the editor. */
-  private _stopRun(): void {
-    this._actions?.play.change_state(GLib.Variant.new_boolean(false))
-  }
-
-  /** Whoever pauses wants the game's menu next, so the keyboard goes there too. */
-  private _togglePause(): boolean {
-    const engine = this._engineCtl.engine
-    const toggled = !!engine && (engine.excalibur?.pauseRun() || engine.excalibur?.resumeRun() || false)
-    if (toggled) engine.grab_focus()
-    return toggled
   }
 
   /** The first screen's list: what was opened last, and the way to all the others. */
@@ -2981,21 +2908,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     void drawOn(this._projectStore, this._library_view, place)
   }
 
-  private readonly _runEnding = new RunEnding({
-    view: () => this._router.currentView,
-    playing: () => this._isTestRunOn(),
-    shownMapId: () => this._engineCtl.engine?.currentMapId ?? null,
-    selection: () => this._engineCtl.engine?.getSelectedPlacements() ?? [],
-    select: (ids) => this._engineCtl.engine?.setSelectedPlacements(ids),
-    keepView: (mapId) => this._places.keep(mapId),
-    takeUp: (mapId) => {
-      this._syncEngineUiState()
-      const pages = this._scenes.takeUp(mapId)
-      this._lookForPictures()
-      return pages
-    },
-  })
-
   private readonly _find = new FindController({
     window: this,
     store: this._projectStore,
@@ -3052,19 +2964,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._toasts.offer(words, _('Name it…'), () => void this._nameGame(), 10)
     },
   })
-  private readonly _testRun = new TestRun(
-    () => this._engineCtl.engine,
-    (text) => this._friendsInRun.saved(text),
-  )
-  private readonly _buildingInRun = new BuildingInRun({
-    run: this._testRun,
-    toasts: this._toasts,
-    show: (isBuilding) => this._scene_editor_view.setBuilding(isBuilding, this._isTestRunOn()),
-    placeChanged: () => this._broadcastPlace(),
-  })
   private readonly _awake = new StayAwake(() => this)
-  /** The actions of a run, and what they know of it. */
-  private _playtest: Playtest | null = null
   private readonly _friendsInRun: FriendsInRun = new FriendsInRun({
     window: this,
     store: this._projectStore,
@@ -3072,8 +2972,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     session: this._session,
     toasts: this._toasts,
     awake: this._awake,
-    run: () => this._testRun,
-    playtest: () => this._playtest,
+    run: () => this._ownRun.inEngine,
+    playtest: () => this._ownRun.actions,
     engine: () => this._engineCtl.engine?.excalibur ?? null,
     gameName: () => (this._loadedProject ? gameName(this._loadedProject) : ''),
     identity: () => this._collabIdentity,
@@ -3103,6 +3003,33 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         // It is said once in a run, to somebody who has both hands on the game.
         this._toasts.offer(words, _('Fix'), () => this._openOldBridges(), 10),
       ),
+  })
+  private readonly _ownRun: OwnRun = new OwnRun({
+    window: this,
+    store: this._projectStore,
+    toasts: this._toasts,
+    places: this._places,
+    playFromStart: this._playFromStart,
+    friends: this._friendsInRun,
+    presence: this._collabPresenceCtl,
+    firstSteps: this._firstSteps,
+    bridges: this._bridgeNotice,
+    gameName: this._gameName,
+    liveState: this._liveState,
+    liveRefresh: this._liveRefresh,
+    sounds: this._sounds,
+    engine: () => this._engineCtl.engine,
+    mapView: () => this._scene_editor_view,
+    view: () => this._router.currentView,
+    takeUp: (mapId) => {
+      this._syncEngineUiState()
+      const pages = this._scenes.takeUp(mapId)
+      this._lookForPictures()
+      return pages
+    },
+    saveEdits: () => this.saveEdits(),
+    dropNewDoor: () => this._doors.newDoor.drop(),
+    placeChanged: () => this._broadcastPlace(),
   })
 
   /** The run that is on has the change at once: its walls follow the sheet. */
@@ -3222,7 +3149,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
 
   /** The map a new thing goes on at once; `null` where nobody can put one down now. */
   private _mapForNewThing(): string | null {
-    return this._router.currentView === 'map' && !this._isTestRunOn() ? this._scenes.currentSceneId : null
+    return this._router.currentView === 'map' && !this._ownRun.isOn ? this._scenes.currentSceneId : null
   }
 
   private readonly _hand: HandOnMap = new HandOnMap({

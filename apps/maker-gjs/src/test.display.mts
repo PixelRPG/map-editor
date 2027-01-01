@@ -75,6 +75,7 @@ import mapSettingsSuite from './services/map-settings.gjs.spec.js'
 import mapVerbsSuite from './services/map-verbs.gjs.spec.js'
 import doorVerbsSuite from './services/door-verbs.gjs.spec.js'
 import friendsInRunSuite from './services/friends-in-run.gjs.spec.js'
+import ownRunSuite from './services/own-run.gjs.spec.js'
 import mapThingsSuite from './services/map-things.gjs.spec.js'
 import doorsOfGameSuite from './services/doors-of-game.gjs.spec.js'
 import handOnMapSuite from './services/hand-on-map.gjs.spec.js'
@@ -139,6 +140,7 @@ import onItsSideInGermanSuite from './widgets/phone-on-its-side-de.probe.spec.js
 import onItsSideInEnglishSuite from './widgets/phone-on-its-side-en.probe.spec.js'
 import goToProbeSuite from './widgets/go-to.probe.spec.js'
 import mapKeepsItsPlaceProbeSuite from './widgets/map-keeps-its-place.probe.spec.js'
+import orderOfARunProbeSuite from './widgets/order-of-a-run.probe.spec.js'
 import stopKeepsThePlaceProbeSuite from './widgets/stop-keeps-the-place.probe.spec.js'
 import zoomIntoTheMapProbeSuite from './widgets/zoom-into-the-map.probe.spec.js'
 import namesProbeSuite from './widgets/names.probe.spec.js'
@@ -219,6 +221,7 @@ const PARTS = {
     mapVerbsSuite,
     doorVerbsSuite,
     friendsInRunSuite,
+    ownRunSuite,
     mapThingsSuite,
     doorsOfGameSuite,
     placesOfPeopleSuite,
@@ -323,7 +326,7 @@ const PARTS = {
     zonesPageProbeSuite,
   },
   // A game that is really played: a screen with GL (`scripts/with-display.sh`).
-  gl: { mapKeepsItsPlaceProbeSuite, stopKeepsThePlaceProbeSuite, zoomIntoTheMapProbeSuite },
+  gl: { mapKeepsItsPlaceProbeSuite, orderOfARunProbeSuite, stopKeepsThePlaceProbeSuite, zoomIntoTheMapProbeSuite },
 }
 
 // Unset, every part runs in this one process.

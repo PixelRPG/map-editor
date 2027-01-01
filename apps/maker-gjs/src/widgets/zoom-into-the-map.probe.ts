@@ -20,7 +20,7 @@ interface Parts {
   readonly _root_stack: Gtk.Stack
   readonly _worldAndMap: { readonly _keys: Pick<KeyRepeat, 'pressed' | 'released'> }
   readonly _scene_editor_view: Gtk.Widget
-  readonly _buildingInRun: { readonly isOn: boolean; set(isBuilding: boolean): void }
+  readonly _ownRun: { readonly building: { readonly isOn: boolean; set(isBuilding: boolean): void } }
   readonly _projectStore: {
     renameMap(mapId: string, name: string): unknown
     readonly _events: { emit(event: string, change: Record<string, string>): void }
@@ -264,8 +264,8 @@ export async function zoomGame(
       const border = engine()?.borderOut() ?? Number.NaN
       act('play')
       await until(() => engine()?.isWorldAlive() === true)
-      parts._buildingInRun.set(true)
-      await until(() => parts._buildingInRun.isOn)
+      parts._ownRun.building.set(true)
+      await until(() => parts._ownRun.building.isOn)
       for (let round = 0; round < 3; round += 1) {
         for (let turn = 0; turn < 16; turn += 1) turnOnMap(-1)
         act('zoom-out')
@@ -274,8 +274,12 @@ export async function zoomGame(
       const isFarther = mapZoom() < border
       pinchMap(0.2)
       await pause(500)
-      const left = { page: page(), isRunOn: engine()?.isWorldAlive() === true && parts._buildingInRun.isOn, isFarther }
-      parts._buildingInRun.set(false)
+      const left = {
+        page: page(),
+        isRunOn: engine()?.isWorldAlive() === true && parts._ownRun.building.isOn,
+        isFarther,
+      }
+      parts._ownRun.building.set(false)
       act('play')
       await until(() => engine()?.isWorldAlive() === false)
       return left

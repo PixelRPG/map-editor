@@ -1,0 +1,79 @@
+/**
+ * Who hears of a run in the real window, and in which order. Needs GTK and a display with GL.
+ * A name that stands there twice is heard twice: once of the run, once of a part that heard of it before.
+ */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+/** It opens a whole game, and GL is slow in software. */
+const PATIENT = { timeout: 60_000 }
+const PREPARED = ['edits saved', 'place saved', 'place saved', 'end prepared']
+const BEGUN = [
+  'page plays true',
+  'recorder off',
+  'messages gone',
+  'first steps',
+  'bridges',
+  'state shown',
+  'door: run began',
+  'state read',
+  'place told',
+]
+const ENDED = [
+  'engine plays false false',
+  'page plays false',
+  'state hidden',
+  'door: run ended',
+  'door closes',
+  'held messages',
+  'who waits',
+  'end settled',
+  'name of the game',
+  'place told',
+]
+
+export default async () => {
+  await describe('the order of a run', async () => {
+    const probe = isGjs ? await import('./order-of-a-run.probe.ts') : null
+    if (!probe?.hasGl()) {
+      await it.skip('needs GJS + a display with GL: the order of a run')
+      return
+    }
+    let orders: Awaited<ReturnType<typeof probe.ordersOfARun>> | null = null
+
+    await it(
+      'begins with what is saved, then the engine, then all who hear of it',
+      async () => {
+        orders = await probe.ordersOfARun()
+        const order = [...PREPARED, 'new door dropped', 'engine plays true false', ...BEGUN]
+        // The state may be read once more before the wait is over.
+        expect(orders.play.slice(0, order.length)).toStrictEqual(order)
+      },
+      PATIENT,
+    )
+
+    await it('begins anew without an end, so the held messages and the bridges are told before', async () => {
+      const order = [...PREPARED, 'held messages', 'bridges', 'engine begins anew false', ...BEGUN]
+      expect(orders?.restart.slice(0, order.length)).toStrictEqual(order)
+    })
+
+    await it('ends for the door before it is said who waits, and for the friends last', async () => {
+      const [heard, last] = [orders?.stop ?? [], 'friends caught up']
+      expect(heard.slice(0, ENDED.length)).toStrictEqual(ENDED)
+      expect(heard.at(-1)).toBe(last)
+    })
+
+    await it('ends the same way when the map is left', async () => {
+      const heard = orders?.leaveMap ?? []
+      const start = heard.indexOf(ENDED[0])
+      expect(heard.slice(0, start)).toStrictEqual(['new door dropped', 'edits saved', 'place saved'])
+      expect(heard.slice(start, start + ENDED.length)).toStrictEqual(ENDED)
+    })
+
+    await it('forgets who played before the door of the old game closes', async () => {
+      expect(orders?.otherGame.slice(-2)).toStrictEqual(['company forgotten', 'door closes'])
+    })
+  })
+}
