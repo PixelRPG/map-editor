@@ -188,6 +188,7 @@ export interface EngineControllerEvents {
   'house-marked': EngineEventMap[EngineEvent.HOUSE_MARKED]
   'house-moved': EngineEventMap[EngineEvent.HOUSE_MOVED]
   'house-room-wanted': EngineEventMap[EngineEvent.HOUSE_ROOM_WANTED]
+  'needed-things-wanted': EngineEventMap[EngineEvent.NEEDED_THINGS_WANTED]
   'house-stays': EngineEventMap[EngineEvent.HOUSE_STAYS]
   'sheet-buildings-wanted': EngineEventMap[EngineEvent.SHEET_BUILDINGS_WANTED]
   'target-missing': EngineEventMap[EngineEvent.TARGET_MISSING]
@@ -637,6 +638,7 @@ export class EngineController {
         events.on(EngineEvent.HOUSE_MARKED, (payload) => this._events.emit('house-marked', payload)),
         events.on(EngineEvent.HOUSE_MOVED, (payload) => this._events.emit('house-moved', payload)),
         events.on(EngineEvent.HOUSE_ROOM_WANTED, (payload) => this._events.emit('house-room-wanted', payload)),
+        events.on(EngineEvent.NEEDED_THINGS_WANTED, (payload) => this._events.emit('needed-things-wanted', payload)),
         events.on(EngineEvent.HOUSE_STAYS, (payload) => this._events.emit('house-stays', payload)),
         events.on(EngineEvent.SHEET_BUILDINGS_WANTED, (payload) =>
           this._events.emit('sheet-buildings-wanted', payload),

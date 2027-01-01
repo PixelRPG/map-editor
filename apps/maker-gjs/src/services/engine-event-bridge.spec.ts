@@ -25,6 +25,7 @@ function wire() {
       stays: () => toasts.push('house stays'),
       moved: ({ way }) => toasts.push(`house to:${way.to.x}`),
       roomWanted: ({ use }) => use(['room']),
+      neededWanted: ({ use }) => use(new Set(['light'])),
       buildingsWanted: ({ use }) => use([]),
     },
     setZoom: noop,
@@ -117,7 +118,8 @@ export default async () => {
       b.fire('house-moved', { way: { to: { x: 4 } } })
       b.fire('house-room-wanted', { gone: [], use })
       b.fire('sheet-buildings-wanted', { spriteSetId: 's', use })
-      expect([answers, b.toasts]).toStrictEqual([[['room'], []], []])
+      b.fire('needed-things-wanted', { use: (ids: ReadonlySet<string>) => answers.push([...ids]) })
+      expect([answers, b.toasts]).toStrictEqual([[['room'], [], ['light']], []])
       b.endFrame()
       expect(b.toasts).toStrictEqual(['house:true', 'house to:4', 'house held'])
     })

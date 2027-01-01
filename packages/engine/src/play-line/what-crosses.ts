@@ -105,6 +105,7 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
   [EngineEvent.HOUSE_MARKED]: EDITING,
   [EngineEvent.HOUSE_MOVE_ARMED]: EDITING,
   [EngineEvent.HOUSE_ROOM_WANTED]: EDITING,
+  [EngineEvent.NEEDED_THINGS_WANTED]: EDITING,
   [EngineEvent.HOUSE_MOVED]: EDITING,
   [EngineEvent.HOUSE_STAYS]: EDITING,
   [EngineEvent.SHEET_BUILDINGS_WANTED]: EDITING,

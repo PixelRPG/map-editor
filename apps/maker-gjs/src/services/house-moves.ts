@@ -1,4 +1,4 @@
-import { type Engine, type EngineEvent, type EngineEventMap } from '@pixelrpg/engine'
+import { type Engine, type EngineEvent, type EngineEventMap, resolvePlacementDefinition } from '@pixelrpg/engine'
 import type { CoachStore } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
@@ -6,6 +6,7 @@ import type { SceneEditorView } from '../widgets/scene-editor-view.ts'
 import type { WindowToasts } from '../widgets/window-toasts.ts'
 import { followersOf, letFollow } from './house-followers.ts'
 import type { MadeWithSteps } from './made-with-steps.ts'
+import { thingsNeeded } from './needed-things.ts'
 import type { ProjectStore } from './project-store.ts'
 import { namesOfPictures, roomWords } from './room-words.ts'
 import { plansOf } from './sheet-buildings.ts'
@@ -51,8 +52,16 @@ export class HouseMoves {
     if (set?.data) use(plansOf(set))
   }
 
-  roomWanted({ gone, use }: EngineEventMap[EngineEvent.HOUSE_ROOM_WANTED]): void {
-    use(roomWords(namesOfPictures(this._host.store.resource, gone)))
+  /** A door is named first: what is behind it would be out of reach. */
+  roomWanted({ gone, doors, use }: EngineEventMap[EngineEvent.HOUSE_ROOM_WANTED]): void {
+    const { data, resource } = this._host.store
+    const ways = doors.flatMap((door) => resolvePlacementDefinition(door, data?.entityLibrary ?? [])?.name || [])
+    use(roomWords([...new Set([...ways, ...namesOfPictures(resource, gone)])]))
+  }
+
+  neededWanted({ use }: EngineEventMap[EngineEvent.NEEDED_THINGS_WANTED]): void {
+    const { store } = this._host
+    if (store.data) use(thingsNeeded(store.data, store.mapDatas()))
   }
 
   /** The doors and scenes of the whole game that meant the house mean it where it is now, and go back with its undo. */

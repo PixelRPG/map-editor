@@ -25,7 +25,10 @@ export interface EngineEventBridgeContext {
   /** The person tapped a tile of the map with whatever tool is taken. */
   tileTapped(): void
   /** What is done for a house that somebody marks and moves. */
-  readonly houses: Pick<HouseMoves, 'buildingsWanted' | 'held' | 'marked' | 'moved' | 'roomWanted' | 'stays'>
+  readonly houses: Pick<
+    HouseMoves,
+    'buildingsWanted' | 'held' | 'marked' | 'moved' | 'neededWanted' | 'roomWanted' | 'stays'
+  >
   /** Mirror engine-driven zoom (scroll-wheel, Ctrl+= etc.) into the OSD label. */
   setZoom(zoom: number): void
   /** The `12, 7`-style tile readout next to the zoom buttons. */
@@ -185,6 +188,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
     ctx.houses.roomWanted(wanted)
     ctx.afterFrame(() => ctx.houses.held())
   })
+  engine.on('needed-things-wanted', (wanted) => ctx.houses.neededWanted(wanted))
   engine.on('sheet-buildings-wanted', (wanted) => ctx.houses.buildingsWanted(wanted))
   engine.on('friends-hero-tapped', (friend) => ctx.afterFrame(() => ctx.friendsHeroTapped(friend)))
   engine.on('hero-followed', ({ hero }) => ctx.afterFrame(() => ctx.heroFollowed(hero)))

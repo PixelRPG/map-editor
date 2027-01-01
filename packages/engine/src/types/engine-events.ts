@@ -10,7 +10,7 @@ import type { Command, CommandDirection } from '../commands/types.ts'
 import type { NamedBuilding } from '../resource/sheet-building.ts'
 import type { TileStamp } from '../resource/tile-stamp.ts'
 import type { HouseWay } from '../services/move-house.ts'
-import type { Facing, LayerData, LayerPlane, MapMood, MapMusic, SlotId } from './data/index.ts'
+import type { Facing, LayerData, LayerPlane, MapMood, MapMusic, ObjectPlacement, SlotId } from './data/index.ts'
 import type { ResolvedUiSkin } from '../services/ui-skin.ts'
 import type { EngineStatus } from './engine-status.ts'
 import type { ProjectLoadOptions } from './project-options.ts'
@@ -62,6 +62,7 @@ export enum EngineEvent {
   HOUSE_MARKED = 'house-marked',
   HOUSE_MOVE_ARMED = 'house-move-armed',
   HOUSE_ROOM_WANTED = 'house-room-wanted',
+  NEEDED_THINGS_WANTED = 'needed-things-wanted',
   HOUSE_MOVED = 'house-moved',
   HOUSE_STAYS = 'house-stays',
   SHEET_BUILDINGS_WANTED = 'sheet-buildings-wanted',
@@ -289,10 +290,20 @@ export interface EngineEventMap {
   /** The next tap says where the marked house goes; see `Engine.armHouseMove`. */
   [EngineEvent.HOUSE_MOVE_ARMED]: Record<string, never>
   /**
-   * A house is held over another place. `gone` are the pictures that would make room for it, one tile of each. A host that knows their names
-   * calls `use` before it returns, with the same said longer and shorter: the first that fits is shown.
+   * A house is held over another place. `gone` are the pictures that would make room for it, one tile of each, and `doors` what leads
+   * somewhere and would go with them. A host that knows their names calls `use` before it returns, with the same said longer and
+   * shorter: the first that fits is shown.
    */
-  [EngineEvent.HOUSE_ROOM_WANTED]: { gone: readonly SpriteRef[]; use: (words: readonly string[]) => void }
+  [EngineEvent.HOUSE_ROOM_WANTED]: {
+    gone: readonly SpriteRef[]
+    doors: readonly ObjectPlacement[]
+    use: (words: readonly string[]) => void
+  }
+  /**
+   * Houses may go from this map with what is on them. The host calls `use` before it returns, with the ids of all things
+   * something else in the game is about: a scene, a task, a door elsewhere. They stay.
+   */
+  [EngineEvent.NEEDED_THINGS_WANTED]: { use: (ids: ReadonlySet<string>) => void }
   /**
    * Somebody moved a house on this map by hand, in `step`. What leads to it or looks at it, here and on other
    * maps, is where it was: that is the host's, and goes with the step.

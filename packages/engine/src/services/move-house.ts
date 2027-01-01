@@ -104,7 +104,7 @@ export function isPartlyClosed(map: MapResource, { area, plan, cells }: HouseOnM
 }
 
 /** The whole picture `cell` is a part of, with the tiles of it that lie there. */
-function pictureAt(map: MapResource, finder: BuildingFinder, cell: BuildingCell): HouseOnMap | null {
+export function pictureAt(map: MapResource, finder: BuildingFinder, cell: BuildingCell): HouseOnMap | null {
   const found = cell.plane === 'ground' ? null : partOf(map, cell)
   if (!found) return null
   const { columns, rows, above = 0 } = found.piece

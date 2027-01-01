@@ -59,6 +59,7 @@ export const REACH = {
   [EngineEvent.HOUSE_MARKED]: 'map',
   [EngineEvent.HOUSE_MOVE_ARMED]: 'map',
   [EngineEvent.HOUSE_ROOM_WANTED]: 'map',
+  [EngineEvent.NEEDED_THINGS_WANTED]: 'map',
   [EngineEvent.HOUSE_MOVED]: 'map',
   [EngineEvent.HOUSE_STAYS]: 'map',
   [EngineEvent.SHEET_BUILDINGS_WANTED]: 'map',

@@ -1,14 +1,15 @@
 import type { Actor, EventEmitter } from 'excalibur'
-import { PlaceObjectCommand } from '../commands/object-placement.command.ts'
+import { PlaceObjectCommand, RemoveObjectCommand } from '../commands/object-placement.command.ts'
 import { PaintCellsCommand } from '../commands/paint-tile.command.ts'
 import type { Command } from '../commands/types.ts'
 import { mayEditNow } from '../play-line/edit-in-run.ts'
-import { type NamedBuilding, namedBuildingsOf } from '../resource/sheet-building.ts'
 import type { PieceStamp } from '../resource/tile-stamp.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { withZonesMoved } from '../services/house-belongings.ts'
+import { type GoesWithHouses, goesWithHouses } from '../services/house-goes.ts'
 import type { HouseMarks } from '../services/house-marks.ts'
 import { lookAtPlace } from '../services/house-place.ts'
+import { buildingsKnown, thingsNeeded } from '../services/known-to-host.ts'
 import { type BuildingOnMap, onMap, whoStepsAside } from '../services/lay-building.ts'
 import { boundsOf } from '../services/map-bounds.ts'
 import { editorOfLayer, type Execute, isInArea, type PieceArea, type TilePoint } from '../services/map-piece.ts'
@@ -61,6 +62,8 @@ interface Lifted {
   readonly building: Omit<BuildingOnMap, 'origin'>
   /** Its things, which are only out of sight. */
   readonly hidden: readonly Actor[]
+  /** What the rest of the game needs, asked once: nobody changes it in between. */
+  needed?: ReadonlySet<string>
   origin: TilePoint
 }
 
@@ -206,12 +209,7 @@ export class HouseDrag {
     if (!map?.mapData) return null
     return {
       map,
-      buildingsOf: (spriteSetId) => {
-        const sheet = map.getSpriteSetResource(spriteSetId)?.data
-        let found: readonly NamedBuilding[] = sheet ? namedBuildingsOf(sheet) : []
-        this.events.emit(EngineEvent.SHEET_BUILDINGS_WANTED, { spriteSetId, use: (known) => (found = known) })
-        return found
-      },
+      buildingsOf: buildingsKnown(map, this.events),
       write: (cells) => {
         const [first] = cells
         if (first) session?.apply(new PaintCellsCommand({ layerId: first.layerId, cells: [...cells] }))
@@ -236,17 +234,29 @@ export class HouseDrag {
     this.draw(marked, this.lifted)
   }
 
-  private draw({ scene, house }: Marked, { hand, building, origin }: Lifted): void {
-    const own = new Set(hand.things.map(({ id }) => id))
-    const place = lookAtPlace(scene.mapResource, scene.entityLibrary ?? [], { ...building, origin }, own)
+  private draw({ scene, house }: Marked, lifted: Lifted): void {
+    const { hand, building, origin } = lifted
+    const goes = this.goesWith(scene, lifted)
+    const away = new Set([...hand.things, ...goes.things].map(({ id }) => id))
+    const place = lookAtPlace(scene.mapResource, scene.entityLibrary ?? [], { ...building, origin }, away)
     let words: readonly string[] = []
     const gone = place.gone.map(({ sprite: { spriteSetId, spriteId } }) => ({ spriteSetId, spriteId }))
-    this.events.emit(EngineEvent.HOUSE_ROOM_WANTED, { gone, use: (known) => (words = known) })
+    this.events.emit(EngineEvent.HOUSE_ROOM_WANTED, { gone, doors: goes.doors, use: (known) => (words = known) })
     const { columns, rows } = house.area
     this.hands.show({
       area: { ...origin, columns, rows },
       held: { ...place, from: house.area, stamp: hand.stamp, words },
     })
+  }
+
+  /** Ask while the house is in the hand, and the place as it is. */
+  private goesWith(scene: MapScene, lifted: Lifted): GoesWithHouses {
+    const { hand, building, origin } = lifted
+    const map = scene.mapResource
+    const on = { map, buildingsOf: buildingsKnown(map, this.events) }
+    const own = new Set(hand.things.map(({ id }) => id))
+    const needed = () => (lifted.needed ??= thingsNeeded(this.events))
+    return goesWithHouses(on, scene.entityLibrary ?? [], { ...building, origin }, needed, own)
   }
 
   private lift({ scene, house, strangers }: Marked, origin: TilePoint): Lifted | null {
@@ -314,8 +324,15 @@ export class HouseDrag {
       return
     }
 
+    const goes = this.goesWith(scene, lifted)
     const laid = layHouse(on, lifted.hand, lifted.origin, scene.entityLibrary ?? [])
-    const zones = zoneSteps(map.zones ?? [], withZonesMoved(map, map, area, laid.area).from)
+    const moved = withZonesMoved(map, map, area, laid.area)
+    const gone = new Set(goes.zones.map(({ id }) => id))
+    for (const { id } of moved.along) gone.delete(id)
+    const zones = zoneSteps(
+      map.zones ?? [],
+      moved.from.filter(({ id }) => !gone.has(id)),
+    )
     const zone = zones[0]?.(map)
     if (zone && !mayEditNow(scene, zone)) {
       this.putDown()
@@ -332,6 +349,7 @@ export class HouseDrag {
     this.isLaying = true
     const run = (command: Command | null) => command && this.hands.execute(scene, command, tiles)
     this.hands.execute(scene, tiles)
+    for (const placement of goes.things) run(new RemoveObjectCommand({ placement }))
     for (const placement of laid.things) {
       const replaced = map.objectPlacements?.find(({ id }) => id === placement.id)
       if (replaced) run(new PlaceObjectCommand({ placement, replaced }))

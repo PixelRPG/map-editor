@@ -1,12 +1,6 @@
-import type { EventEmitter } from 'excalibur'
-import { PlaceObjectCommand } from '../commands/object-placement.command.ts'
-import { PaintCellsCommand } from '../commands/paint-tile.command.ts'
-import type { Command } from '../commands/types.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { type BuildingInHand, type BuildingStamp, buildingStamp, smallestSize } from '../resource/building.ts'
 import { type CellOfPiece, pieceOfSprite, spriteOfPiece } from '../resource/sheet-piece.ts'
-import type { MapScene } from '../scenes/map.scene.ts'
-import type { EngineEventMap } from '../types/index.ts'
 import { getComponentData, resolvePlacementDefinition } from '../entity/data-access.ts'
 import { isFigure } from '../entity/convert.ts'
 import type { PieceStamp } from '../resource/tile-stamp.ts'
@@ -18,13 +12,10 @@ import { type MapBounds, mapLeft, mapTop } from './map-bounds.ts'
 import { tileKey } from './blocked-tiles.ts'
 import { copyTileSprite, getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
 import {
-  bringRoof,
   cellsUnder,
   editorOfLayer,
-  type Execute,
   fitPiece,
   type LayerCell,
-  layPiece,
   MAX_PIECE_SIDE,
   type PieceArea,
   type TilePoint,
@@ -76,34 +67,6 @@ export function onMap(
 export interface BuildingOnMap {
   readonly stamp: PieceStamp & Partial<Pick<BuildingStamp, 'building' | 'doorway'>>
   readonly origin: TilePoint
-}
-
-export interface LayBuildingRequest extends BuildingOnMap {
-  readonly scene: MapScene
-  readonly bounds: MapBounds
-  readonly events: EventEmitter<EngineEventMap>
-}
-
-/** Lay a building as one step, which is the answer; `null` when nothing changed. */
-export function layBuilding(request: LayBuildingRequest, execute: Execute): Command | null {
-  let step: Command | null = null
-  const run = (command: Command, partOf?: Command) => {
-    execute(command, partOf ?? step ?? undefined)
-    step ??= command
-  }
-  const { mapResource: map, entityLibrary } = request.scene
-  if (!map?.mapData) return null
-  // First of all: without its ridge it is no house, and what makes room for it stays then.
-  if (!bringRoof(request, run)) return null
-  const cells = roomForBuilding(map, request)
-  const [first] = cells
-  if (first) run(new PaintCellsCommand({ layerId: first.layerId, label: { verb: 'stamp' }, cells }))
-  layPiece(request, run)
-  for (const { placement, to } of whoStepsAside(map, entityLibrary, request)) {
-    const moved = { ...placement, tileX: to.x, tileY: to.y }
-    run(new PlaceObjectCommand({ placement: moved, replaced: placement }))
-  }
-  return step
 }
 
 /** The tiles that show a part of the building, its ridge too, but not the floor somebody can stand on inside. */

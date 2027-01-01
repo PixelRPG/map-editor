@@ -303,6 +303,76 @@ export default async () => {
     })
   })
 
+  await describe('a house that makes room as a whole', async () => {
+    const says = (text: string) => ({ type: 'actions', actions: [{ id: 'a', type: 'show-text', text }] })
+    const gives = { type: 'actions', actions: [{ id: 'a', type: 'give-item', itemId: 'bread' }] }
+    const press = { type: 'trigger', on: 'action-button' }
+    /** A shop of 2x2 at 10,2 in one picture: a light, a window to look at, its door, an area, and who and what is only there. */
+    const openShop = (more: (map: MapData) => void = () => {}) =>
+      openHamlet((map, sheet) => {
+        sheet.pieces = [{ col: 6, row: 6, columns: 2, rows: 2 }]
+        const tile = (x: number, y: number, spriteId: number) => ({ x, y, spriteSetId: 'tiles', spriteId })
+        map.layers[1].sprites?.push(...[66, 67, 76, 77].map((id, i) => tile(10 + (i % 2), 2 + Math.floor(i / 2), id)))
+        map.objectPlacements?.push(
+          thing('light', 11, 2, [{ type: 'visual', spriteSetId: 'tiles', spriteId: 7 }]),
+          thing('window', 10, 2, [press, says('Bread!')]),
+          thing('shop door', 11, 3, [{ type: 'teleport', targetMapId: 'shop', targetTileX: 1, targetTileY: 1 }]),
+          thing('anna', 11, 3, [{ type: 'movement', speed: 40 }]),
+          thing('chest', 11, 3, [press, gives]),
+          thing('coin', 11, 2, [{ type: 'item', itemId: 'coin' }]),
+          thing('lamp', 13, 3, [{ type: 'visual', spriteSetId: 'tiles', spriteId: 7 }]),
+        )
+        map.zones = [{ id: 'bakery', name: 'Bakery', cells: [[3, 10, 11]] }]
+        more(map)
+      })
+    const ids = (t: Rig) => t.things().map((one) => one.replace(/ \S+$/, ''))
+
+    await it('takes its light, its window, its door and its area along, in the same step', async () => {
+      const t = await openShop()
+      const before = [everything(t), t.zones()]
+      tap(t, 1, 3)
+      // Over its left column only.
+      t.drag('mouse', [1, 3], [8, 4])
+      expect(house(t)).toBe('8,2 foot 8,5')
+      expect(t.tiles('walls').filter((one) => /:(66|67|76|77)$/.test(one))).toStrictEqual([])
+      expect(ids(t)).toStrictEqual(['door', 'anna', 'chest', 'coin', 'lamp'])
+      expect(t.things().includes('anna 11,3')).toBe(true)
+      expect(t.zones()).toBe('')
+      const after = everything(t)
+      t.history.undo()
+      expect([everything(t).length, t.things().sort().join(), t.zones()]).toStrictEqual([
+        before[0].length,
+        ['door 2,4', 'light 11,2', 'window 10,2', 'shop door 11,3', 'anna 11,3', 'chest 11,3', 'coin 11,2', 'lamp 13,3']
+          .sort()
+          .join(),
+        before[1],
+      ])
+      expect(t.history.canUndo()).toBe(false)
+      t.history.redo()
+      expect(everything(t)).toBe(after)
+    })
+
+    await it('leaves what the rest of the game needs, and names the doors that go', async () => {
+      const t = await openShop()
+      const doors: string[] = []
+      t.events.on(EngineEvent.HOUSE_ROOM_WANTED, (wanted) => void doors.push(wanted.doors.map(({ id }) => id).join()))
+      t.events.on(EngineEvent.NEEDED_THINGS_WANTED, ({ use }) => use(new Set(['light'])))
+      tap(t, 1, 3)
+      t.drag('mouse', [1, 3], [8, 4])
+      expect(doors.at(-1)).toBe('shop door')
+      expect(ids(t).includes('light')).toBe(true)
+      expect(ids(t).includes('window')).toBe(false)
+    })
+
+    await it('leaves everything where the house only stands beside it', async () => {
+      const t = await openShop()
+      tap(t, 1, 3)
+      t.drag('mouse', [1, 3], [7, 4])
+      expect(ids(t).length).toBe(8)
+      expect(t.zones()).toBe('bakery 10,3 to 11,3')
+    })
+  })
+
   await describe('the place a house is held over', async () => {
     const look = (t: Rig, x: number, y: number, things: readonly string[] = []) => {
       const { mapResource, entityLibrary } = t.scene as unknown as MapScene
