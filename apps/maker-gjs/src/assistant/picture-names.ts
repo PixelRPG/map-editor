@@ -117,7 +117,7 @@ export function spriteCalled({ sprites }: SheetOfGame['data'], sign?: string, wo
 
 const wordsOf = ({ tags = [] }: Sprite) => tags.join('/')
 
-/** Its pictures by name, and those without one by the words the sheet has for them: `Path 0-126`, `ladder 493-495`. */
+/** Its pictures by name, and those without one by the words the sheet has for them: `Path 0-126`, `floor 234-237`. */
 export function whatIsOn({ id, data }: Pick<SheetOfGame, 'id' | 'data'>): string {
   if (data.sprites.length === 0) return `${id} has no pictures.`
   const [named, others] = [data.sprites.filter(({ name }) => name), data.sprites.filter(({ name }) => !name)]

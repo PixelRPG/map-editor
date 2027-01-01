@@ -1434,6 +1434,9 @@ msgstr "Antwort entfernt"
 msgid "Answers"
 msgstr "Antworten"
 
+msgid "Anvil"
+msgstr "Amboss"
+
 msgid "Anvil smith"
 msgstr "Amboss Schmied Schmiede"
 
@@ -1455,6 +1458,9 @@ msgstr "Schürze vom Kind"
 msgid "Arch arches doorway"
 msgstr "Bogen Torbogen Durchgang"
 
+msgid "Arched mirror"
+msgstr "Spiegel mit Bogen"
+
 msgid "Are you in the same Wi-Fi?"
 msgstr "Seid ihr im selben WLAN?"
 
@@ -1466,6 +1472,9 @@ msgstr "Blickrichtung bei der Ankunft"
 
 msgid "Arrow arrows"
 msgstr "Pfeil Pfeile"
+
+msgid "Arrow slit"
+msgstr "Schießscharte"
 
 msgid "As guessed"
 msgstr "Wie geraten"
@@ -1575,25 +1584,43 @@ msgid "Bare tree"
 msgstr "Kahler Baum"
 
 msgid "Barred framed double door"
-msgstr "Vergitterte Doppeltür mit Rahmen"
+msgstr "Verriegelte Doppeltür mit Rahmen"
+
+msgid "Barred grey door"
+msgstr "Verriegelte graue Tür"
 
 msgid "Barred grey double door"
-msgstr "Vergitterte graue Doppeltür"
+msgstr "Verriegelte graue Doppeltür"
 
 msgid "Barred round framed double door"
-msgstr "Vergitterte runde Doppeltür mit Rahmen"
+msgstr "Verriegelte runde Doppeltür mit Rahmen"
 
 msgid "Barred round grey double door"
-msgstr "Vergitterte runde graue Doppeltür"
+msgstr "Verriegelte runde graue Doppeltür"
+
+msgid "Barred round wooden door"
+msgstr "Verriegelte runde Tür aus Holz"
 
 msgid "Barred round wooden double door"
-msgstr "Vergitterte runde Doppeltür aus Holz"
+msgstr "Verriegelte runde Doppeltür aus Holz"
+
+msgid "Barred wooden door"
+msgstr "Verriegelte Tür aus Holz"
 
 msgid "Barred wooden double door"
-msgstr "Vergitterte Doppeltür aus Holz"
+msgstr "Verriegelte Doppeltür aus Holz"
+
+msgid "Barred wooden window"
+msgstr "Verriegeltes Fenster aus Holz"
+
+msgid "Barrel"
+msgstr "Fass"
 
 msgid "Barrel barrels"
 msgstr "Fass Fässer Tonne Tonnen"
+
+msgid "Barrel with iron hoops"
+msgstr "Fass mit Eisenreifen"
 
 msgid "Bars prison cage"
 msgstr "Gitter Gefängnis Käfig"
@@ -1601,8 +1628,23 @@ msgstr "Gitter Gefängnis Käfig"
 msgid "Basics"
 msgstr "Grundlagen"
 
+msgid "Bed"
+msgstr "Bett"
+
 msgid "Bed beds sleep furniture"
 msgstr "Bett Betten Schlafsack schlafen Möbel"
+
+msgid "Bed with the pillow on the left"
+msgstr "Bett mit dem Kissen links"
+
+msgid "Bed with the pillow on the right"
+msgstr "Bett mit dem Kissen rechts"
+
+msgid "Bed without a blanket"
+msgstr "Bett ohne Decke"
+
+msgid "Bedside table"
+msgstr "Nachttisch"
 
 msgid "Beetle"
 msgstr "Käfer"
@@ -1655,8 +1697,14 @@ msgstr "Darunter"
 msgid "Below the hero"
 msgstr "Unter der Spielfigur"
 
+msgid "Bench"
+msgstr "Bank"
+
 msgid "Bench benches furniture"
 msgstr "Bank Bänke Sitzbank Möbel"
+
+msgid "Bench from the side"
+msgstr "Bank von der Seite"
 
 msgid "Berries berry"
 msgstr "Beeren Beere"
@@ -1682,11 +1730,20 @@ msgstr "Versperrt den Weg, bis ein Schlüssel oder ein Schalter es öffnet."
 msgid "Blue"
 msgstr "Blau"
 
+msgid "Blue egg"
+msgstr "Blaues Ei"
+
 msgid "Blue flower bed"
 msgstr "Blaues Blumenbeet"
 
 msgid "Blue house"
 msgstr "Blaues Haus"
+
+msgid "Board without words"
+msgstr "Schild ohne Schrift"
+
+msgid "Boat"
+msgstr "Boot"
 
 msgid "Boat boats ship"
 msgstr "Boot Boote Schiff Schiffe"
@@ -1697,11 +1754,17 @@ msgstr "Körper"
 msgid "Book books"
 msgstr "Buch Bücher Heft lesen"
 
+msgid "Bookshelf"
+msgstr "Bücherregal"
+
 msgid "Both sides at once"
 msgstr "Beide Seiten zugleich"
 
 msgid "Bottle bottles potion drink juice"
 msgstr "Flasche Flaschen Trank Zaubertrank Saft trinken"
+
+msgid "Bottle with a candle"
+msgstr "Flasche mit Kerze"
 
 msgid "Bottom half blocks"
 msgstr "Untere Halbblöcke"
@@ -1720,6 +1783,9 @@ msgstr "Eckblöcke unten links"
 
 msgid "Bottom-right corner blocks"
 msgstr "Eckblöcke unten rechts"
+
+msgid "Bowl"
+msgstr "Schüssel"
 
 msgid "Bowl bowls soup"
 msgstr "Schüssel Schüsseln Schale Suppe"
@@ -1747,6 +1813,9 @@ msgstr "Nimm ein eigenes."
 msgid "Bring “%s” back"
 msgstr "„%s“ zurückholen"
 
+msgid "Bronze throne"
+msgstr "Bronzener Thron"
+
 msgid "Broom sweep"
 msgstr "Besen fegen kehren"
 
@@ -1762,8 +1831,20 @@ msgstr "Braune Burgmauer"
 msgid "Brown flat roof"
 msgstr "Braunes flaches Dach"
 
+msgid "Brown floor tiles"
+msgstr "Braune Fliesen"
+
+msgid "Brown mushroom"
+msgstr "Brauner Pilz"
+
 msgid "Brown pointed roof"
 msgstr "Braunes spitzes Dach"
+
+msgid "Brown rock"
+msgstr "Brauner Fels"
+
+msgid "Brown rock in the water"
+msgstr "Brauner Fels im Wasser"
 
 msgid "Brown stone slab"
 msgstr "Braune Steinplatte"
@@ -1838,8 +1919,14 @@ msgstr "Kaktus Kakteen"
 msgid "Cake cakes"
 msgstr "Torte Kuchen"
 
+msgid "Campfire"
+msgstr "Lagerfeuer"
+
 msgid "Campfire fire wood"
 msgstr "Lagerfeuer Feuer Holz"
+
+msgid "Campfire that is out"
+msgstr "Erloschenes Lagerfeuer"
 
 #. Whoever hosts this knows whether the chosen thing can be, and switches the action off for one that cannot.
 msgid "Can be carried"
@@ -1854,8 +1941,14 @@ msgstr "Kann die Spielfigur hier laufen?"
 msgid "Cancel"
 msgstr "Abbrechen"
 
+msgid "Candle"
+msgstr "Kerze"
+
 msgid "Candle candles light"
 msgstr "Kerze Kerzen Leuchter Licht"
+
+msgid "Candlestick for three"
+msgstr "Kerzenleuchter"
 
 msgid "Carpet rug"
 msgstr "Teppich Teppiche Matte"
@@ -1891,8 +1984,23 @@ msgstr "Höhle"
 msgid "Cave caves cavern"
 msgstr "Höhle Höhlen"
 
+msgid "Chair"
+msgstr "Stuhl"
+
 msgid "Chair chairs stool armchair seat furniture"
 msgstr "Stuhl Stühle Hocker Sessel Sitz Möbel"
+
+msgid "Chair facing left"
+msgstr "Stuhl nach links"
+
+msgid "Chair facing right"
+msgstr "Stuhl nach rechts"
+
+msgid "Chair from behind"
+msgstr "Stuhl von hinten"
+
+msgid "Chair with a cushion"
+msgstr "Stuhl mit Polster"
 
 msgid "Change"
 msgstr "Ändern"
@@ -2077,6 +2185,12 @@ msgstr "Truhe Truhen Schatz Kiste Kisten"
 
 msgid "Chest is open"
 msgstr "Truhe ist offen"
+
+msgid "Chest of drawers"
+msgstr "Kommode"
+
+msgid "Chest with iron bands"
+msgstr "Truhe mit Eisenbändern"
 
 msgid "Child"
 msgstr "Kind"
@@ -2457,8 +2571,23 @@ msgstr "Rissige weiße Säule"
 msgid "Cracked white wall"
 msgstr "Rissige weiße Mauer"
 
+msgid "Crate"
+msgstr "Holzkiste"
+
 msgid "Crate crates box boxes"
 msgstr "Kiste Kisten Kasten Box"
+
+msgid "Crate of green fruit"
+msgstr "Kiste mit grünem Obst"
+
+msgid "Crate of red fruit"
+msgstr "Kiste mit rotem Obst"
+
+msgid "Crate of yellow fruit"
+msgstr "Kiste mit gelbem Obst"
+
+msgid "Crate with iron edges"
+msgstr "Holzkiste mit Eisenkanten"
 
 msgid "Create"
 msgstr "Erstellen"
@@ -2475,8 +2604,17 @@ msgstr "Krone Kronen König Königin"
 msgid "Ctrl+Enter"
 msgstr "Strg+Enter"
 
+msgid "Cuckoo clock"
+msgstr "Kuckucksuhr"
+
+msgid "Cup"
+msgstr "Tasse"
+
 msgid "Cup cups mug glass goblet tea coffee"
 msgstr "Tasse Tassen Becher Kelch Glas Tee Kaffee"
+
+msgid "Cup of coffee"
+msgstr "Tasse Kaffee"
 
 msgid "Cupboard"
 msgstr "Schrank"
@@ -2646,6 +2784,9 @@ msgstr "Gelöscht: %s"
 msgid "Description"
 msgstr "Beschreibung"
 
+msgid "Desk"
+msgstr "Schreibtisch"
+
 msgid "Dialogue"
 msgstr "Dialog"
 
@@ -2707,6 +2848,9 @@ msgstr "Türen"
 #, javascript-format
 msgid "Doors on %s lead here and will stop working."
 msgstr "Türen auf %s führen hierher und gehen dann nicht mehr."
+
+msgid "Doorway"
+msgstr "Türöffnung"
 
 msgid "Down"
 msgstr "Unten"
@@ -2820,6 +2964,9 @@ msgstr "Lässt ihn fallen, auf %s"
 msgid "Drops item"
 msgstr "Lässt Gegenstand fallen"
 
+msgid "Drumstick"
+msgstr "Hähnchenkeule"
+
 msgid "Drying rack"
 msgstr "Trockengestell"
 
@@ -2890,8 +3037,17 @@ msgstr "Inzwischen geleert."
 msgid "Empty"
 msgstr "Leer"
 
+msgid "Empty bed"
+msgstr "Leeres Bett"
+
+msgid "Empty fruit crate"
+msgstr "Leere Obstkiste"
+
 msgid "Empty heart"
 msgstr "Leeres Herz"
+
+msgid "Empty shelf"
+msgstr "Leeres Regal"
 
 msgid "Empty. You choose what it can do."
 msgstr "Leer. Du bestimmst, was es kann."
@@ -3060,8 +3216,17 @@ msgstr "Kacheln suchen"
 msgid "Fir"
 msgstr "Tanne"
 
+msgid "Fireplace"
+msgstr "Kamin"
+
 msgid "Fireplace fire oven stove"
 msgstr "Kamin Feuer Ofen Herd"
+
+msgid "Fireplace with a frame"
+msgstr "Kamin mit Rahmen"
+
+msgid "Fireplace without a fire"
+msgstr "Kamin ohne Feuer"
 
 msgid "First choose a thing, then click the map"
 msgstr "Wähle erst ein Ding, dann klick auf die Karte"
@@ -3102,6 +3267,12 @@ msgstr "Boden Fußboden"
 
 msgid "Floor tile"
 msgstr "Bodenkachel"
+
+msgid "Floorboards"
+msgstr "Dielen"
+
+msgid "Floorboards from left to right"
+msgstr "Dielen von links nach rechts"
 
 msgid "Floors, grass, water, paths"
 msgstr "Böden, Gras, Wasser, Wege"
@@ -3182,6 +3353,9 @@ msgstr "Springbrunnen Brunnen Wasser"
 msgid "Fox"
 msgstr "Fuchs"
 
+msgid "Framed door"
+msgstr "Tür mit Rahmen"
+
 msgid "Framed double door"
 msgstr "Doppeltür mit Rahmen"
 
@@ -3234,6 +3408,9 @@ msgstr "Obst Apfel Äpfel Frucht Früchte Gemüse"
 msgid "Fruit stall"
 msgstr "Obststand"
 
+msgid "Full bookshelf"
+msgstr "Volles Bücherregal"
+
 msgid "Full box"
 msgstr "Voller Kasten"
 
@@ -3284,6 +3461,9 @@ msgstr "Tor ist offen"
 
 msgid "Gear"
 msgstr "Ausrüstung"
+
+msgid "Gems"
+msgstr "Edelsteine"
 
 msgid "Gems gem jewel diamond crystal"
 msgstr "Edelstein Edelsteine Diamant Juwel Kristall"
@@ -3377,6 +3557,12 @@ msgstr "Zur Tür bei %1$s, %2$s gehen"
 msgid "Go to the door in “%s”"
 msgstr "Zur Tür in „%s“ gehen"
 
+msgid "Goblet"
+msgstr "Kelch"
+
+msgid "Goblet of wine"
+msgstr "Kelch mit Wein"
+
 msgid "Goes for enemies near the hero. Nothing can hurt a friend."
 msgstr "Greift Gegner in der Nähe an. Einem Freund kann nichts passieren."
 
@@ -3405,8 +3591,17 @@ msgstr "Führt nach …"
 msgid "Going through a door"
 msgstr "Durch eine Tür gehen"
 
+msgid "Gold coins"
+msgstr "Goldmünzen"
+
 msgid "Gold treasure"
 msgstr "Gold Schatz"
+
+msgid "Golden key"
+msgstr "Goldener Schlüssel"
+
+msgid "Golden throne"
+msgstr "Goldener Thron"
 
 #. Translators: %s is a list of maps.
 #, javascript-format
@@ -3443,6 +3638,12 @@ msgstr "Grab Gräber Grabstein Friedhof Kreuz"
 msgid "Gravel"
 msgstr "Kies"
 
+msgid "Gravestone"
+msgstr "Grabstein"
+
+msgid "Gravestone with words"
+msgstr "Grabstein mit Inschrift"
+
 msgid "Green"
 msgstr "Grün"
 
@@ -3452,14 +3653,29 @@ msgstr "Grünes Banner"
 msgid "Green banner with an emblem"
 msgstr "Grünes Banner mit Wappen"
 
+msgid "Green book"
+msgstr "Grünes Buch"
+
+msgid "Green bottle"
+msgstr "Grüne Flasche"
+
 msgid "Green carpet"
 msgstr "Grüner Teppich"
 
 msgid "Green curtain"
 msgstr "Grüner Vorhang"
 
+msgid "Green painting"
+msgstr "Grünes Gemälde"
+
 msgid "Green rug"
 msgstr "Grüne Matte"
+
+msgid "Green star"
+msgstr "Grüner Stern"
+
+msgid "Green stew"
+msgstr "Grüner Eintopf"
 
 msgid "Green tent"
 msgstr "Grünes Zelt"
@@ -3476,6 +3692,12 @@ msgstr "Grauer Torbogen"
 msgid "Grey castle wall"
 msgstr "Graue Burgmauer"
 
+msgid "Grey door"
+msgstr "Graue Tür"
+
+msgid "Grey door with slits"
+msgstr "Graue Tür mit Schlitzen"
+
 msgid "Grey double door"
 msgstr "Graue Doppeltür"
 
@@ -3485,11 +3707,26 @@ msgstr "Graue Doppeltür mit Schlitzen"
 msgid "Grey flat roof"
 msgstr "Graues flaches Dach"
 
+msgid "Grey floor tiles"
+msgstr "Graue Fliesen"
+
 msgid "Grey pointed roof"
 msgstr "Graues spitzes Dach"
 
+msgid "Grey rock"
+msgstr "Grauer Fels"
+
+msgid "Grey rock in the water"
+msgstr "Grauer Fels im Wasser"
+
 msgid "Grey stone slab"
 msgstr "Graue Steinplatte"
+
+msgid "Grey window"
+msgstr "Graues Fenster"
+
+msgid "Grey window with teal curtains"
+msgstr "Graues Fenster mit türkisen Vorhängen"
 
 msgid "Ground"
 msgstr "Boden"
@@ -3509,8 +3746,14 @@ msgstr "Hand und Kopf"
 msgid "Hand it over"
 msgstr "Abgeben"
 
+msgid "Hanging pans"
+msgstr "Hängende Pfannen"
+
 msgid "Hanging signs"
 msgstr "Hängende Schilder"
+
+msgid "Hanging towels"
+msgstr "Hängende Handtücher"
 
 msgid "Hard"
 msgstr "Schwer"
@@ -3550,6 +3793,9 @@ msgstr[1] "%d Herzen heilen"
 
 msgid "Heal fully"
 msgstr "Ganz heilen"
+
+msgid "Heap of gold"
+msgstr "Haufen Gold"
 
 msgid "Heart"
 msgstr "Herz"
@@ -3801,6 +4047,9 @@ msgstr "In der Hand"
 msgid "Initial facing"
 msgstr "Blickrichtung am Anfang"
 
+msgid "Ink and feather"
+msgstr "Tinte und Feder"
+
 msgid "Ink feather pen"
 msgstr "Tinte Tintenfass Feder"
 
@@ -3834,6 +4083,12 @@ msgstr "Einladungslink kopiert."
 
 msgid "Invite someone to this project"
 msgstr "Jemanden zu diesem Projekt einladen"
+
+msgid "Iron bars"
+msgstr "Gitterfenster"
+
+msgid "Iron gate"
+msgstr "Eisengitter"
 
 msgid "Is"
 msgstr "Ist"
@@ -4119,8 +4374,26 @@ msgstr "Küche"
 msgid "Kitchen cooking"
 msgstr "Küche Küchenschrank kochen"
 
+msgid "Kitchen cupboard"
+msgstr "Küchenschrank"
+
+msgid "Kitchen shelf"
+msgstr "Küchenregal"
+
+msgid "Kitchen shelf with bottles"
+msgstr "Küchenregal mit Flaschen"
+
+msgid "Kitchen shelf with plates"
+msgstr "Küchenregal mit Tellern"
+
+msgid "Kitchen sink"
+msgstr "Spülbecken"
+
 msgid "Knockback (tiles)"
 msgstr "Rückstoß (Kacheln)"
+
+msgid "Ladder"
+msgstr "Leiter"
 
 msgid "Ladder ladders"
 msgstr "Leiter Leitern"
@@ -4136,6 +4409,12 @@ msgstr "Mehr zu dieser Sprache"
 
 msgid "Languages"
 msgstr "Sprachen"
+
+msgid "Lantern"
+msgstr "Laterne"
+
+msgid "Lantern that is out"
+msgstr "Erloschene Laterne"
 
 msgid "Large"
 msgstr "Groß"
@@ -4193,6 +4472,12 @@ msgctxt "side of a figure"
 msgid "Left"
 msgstr "Links"
 
+msgid "Left end of a pier"
+msgstr "Linkes Ende eines Stegs"
+
+msgid "Left end of a table"
+msgstr "Linkes Ende eines Tisches"
+
 msgid "Left half blocks"
 msgstr "Linke Halbblöcke"
 
@@ -4221,11 +4506,23 @@ msgstr "Den Assistenten mit dir zusammen bauen lassen"
 msgid "Letter letters paper ticket"
 msgstr "Brief Briefe Papier Zettel Ticket Fahrkarte Eintrittskarte"
 
+msgid "Letter with a seal"
+msgstr "Brief mit Siegel"
+
 msgid "Level"
 msgstr "Stufe"
 
+msgid "Lever"
+msgstr "Hebel"
+
 msgid "Lever levers switch"
 msgstr "Hebel Schalter"
+
+msgid "Lever to the left"
+msgstr "Hebel nach links"
+
+msgid "Lever to the right"
+msgstr "Hebel nach rechts"
 
 msgid "Library"
 msgstr "Bibliothek"
@@ -4251,6 +4548,9 @@ msgstr "Hinweis zum Hochheben"
 msgid "Light"
 msgstr "Hell"
 
+msgid "Light floor tiles"
+msgstr "Helle Fliesen"
+
 msgid "Like the hero"
 msgstr "Wie die Spielfigur"
 
@@ -4258,6 +4558,9 @@ msgstr "Wie die Spielfigur"
 #, javascript-format
 msgid "Like the hero from then on: %s."
 msgstr "Von da an wie die Spielfigur: %s."
+
+msgid "Lily pad"
+msgstr "Seerosenblatt"
 
 msgid "Line"
 msgstr "Linie"
@@ -4345,6 +4648,18 @@ msgstr "Schaut an, wer in die Nähe kommt"
 
 msgid "Looks like the hero"
 msgstr "Sieht aus wie die Spielfigur"
+
+msgid "Low bookshelf"
+msgstr "Niedriges Bücherregal"
+
+msgid "Low chest of drawers"
+msgstr "Niedrige Kommode"
+
+msgid "Low crate"
+msgstr "Niedrige Holzkiste"
+
+msgid "Low cupboard"
+msgstr "Niedriger Schrank"
 
 msgid "Lucky charm"
 msgstr "Glücksbringer"
@@ -4503,6 +4818,21 @@ msgstr "Händler Händlerin Kaufmann Hut"
 msgid "Mia"
 msgstr "Mia"
 
+msgid "Middle of a table"
+msgstr "Mitte eines Tisches"
+
+msgid "Mine cart"
+msgstr "Lore"
+
+msgid "Mine cart with coal"
+msgstr "Lore mit Kohle"
+
+msgid "Mine cart with gold"
+msgstr "Lore mit Gold"
+
+msgid "Mine cart with silver"
+msgstr "Lore mit Silber"
+
 msgid "Mirror"
 msgstr "Spiegel"
 
@@ -4563,6 +4893,9 @@ msgstr "In diesem Spiel sind Stimmungen aus"
 msgid "Mood…"
 msgstr "Stimmung …"
 
+msgid "Mooring post"
+msgstr "Pfosten mit Tau"
+
 msgid "More"
 msgstr "Mehr"
 
@@ -4598,6 +4931,12 @@ msgstr "Mehr…"
 
 msgid "Moss"
 msgstr "Moos"
+
+msgid "Mossy brown rock"
+msgstr "Brauner Fels mit Moos"
+
+msgid "Mossy grey rock"
+msgstr "Grauer Fels mit Moos"
 
 msgid "Most hearts"
 msgstr "Herzen höchstens"
@@ -4728,6 +5067,12 @@ msgstr "Name, z. B. „Hallo sagen“"
 
 msgid "Name, like “Sword”"
 msgstr "Name, z. B. „Schwert“"
+
+msgid "Narrow chest of drawers"
+msgstr "Schmale Kommode"
+
+msgid "Narrow cupboard"
+msgstr "Schmaler Schrank"
 
 msgid "Navigation"
 msgstr "Navigation"
@@ -5713,11 +6058,20 @@ msgstr "Als Kopie öffnen"
 msgid "Open as a copy: %s"
 msgstr "Als Kopie öffnen: %s"
 
+msgid "Open crate"
+msgstr "Offene Holzkiste"
+
 msgid "Open for everybody"
 msgstr "Für alle offen"
 
 msgid "Open framed double door"
 msgstr "Offene Doppeltür mit Rahmen"
+
+msgid "Open green book"
+msgstr "Offenes grünes Buch"
+
+msgid "Open grey door"
+msgstr "Offene graue Tür"
 
 msgid "Open it"
 msgstr "Öffnen"
@@ -5728,11 +6082,32 @@ msgstr "Mit einem Schalter öffnen?"
 msgid "Open map"
 msgstr "Karte öffnen"
 
+msgid "Open red book"
+msgstr "Offenes rotes Buch"
+
 msgid "Open round framed double door"
 msgstr "Offene runde Doppeltür mit Rahmen"
 
+msgid "Open round teal door"
+msgstr "Offene runde türkise Tür"
+
+msgid "Open round wooden door"
+msgstr "Offene runde Tür aus Holz"
+
 msgid "Open round wooden double door"
 msgstr "Offene runde Doppeltür aus Holz"
+
+msgid "Open sack"
+msgstr "Offener Sack"
+
+msgid "Open scroll"
+msgstr "Offene Schriftrolle"
+
+msgid "Open teal book"
+msgstr "Offenes türkises Buch"
+
+msgid "Open teal door"
+msgstr "Offene türkise Tür"
 
 msgid "Open the bag"
 msgstr "Beutel öffnen"
@@ -5754,6 +6129,9 @@ msgstr "Diese Karte im Editor öffnen"
 
 msgid "Open web page"
 msgstr "Webseite öffnen"
+
+msgid "Open wooden door"
+msgstr "Offene Tür aus Holz"
 
 msgid "Open wooden double door"
 msgstr "Offene Doppeltür aus Holz"
@@ -5780,8 +6158,17 @@ msgstr "Oranger Teppich"
 msgid "Orange curtain"
 msgstr "Oranger Vorhang"
 
+msgid "Orange gem"
+msgstr "Oranger Edelstein"
+
+msgid "Orange painting"
+msgstr "Oranges Gemälde"
+
 msgid "Orange rug"
 msgstr "Orange Matte"
+
+msgid "Orange star"
+msgstr "Oranger Stern"
 
 msgid "Order of the list"
 msgstr "Reihenfolge der Liste"
@@ -6053,6 +6440,9 @@ msgstr "Stück %s"
 msgid "Pieces"
 msgstr "Teile"
 
+msgid "Pier"
+msgstr "Steg"
+
 msgid "Pier jetty bridge"
 msgstr "Steg Brücke Brücken"
 
@@ -6122,8 +6512,14 @@ msgstr "Bretter Brett Dielen Holz"
 msgid "Plant bed"
 msgstr "Beet"
 
+msgid "Plate"
+msgstr "Teller"
+
 msgid "Plate behind the coins"
 msgstr "Schild hinter den Münzen"
+
+msgid "Plate of food"
+msgstr "Teller mit Essen"
 
 msgid "Plate plates dish dishes"
 msgstr "Teller Geschirr"
@@ -6238,6 +6634,9 @@ msgstr "Pflaume"
 msgid "Plum plums fruit"
 msgstr "Pflaume Pflaumen Obst"
 
+msgid "Pointed stone window"
+msgstr "Spitzes Steinfenster"
+
 msgid "Polygon"
 msgstr "Polygon"
 
@@ -6311,8 +6710,17 @@ msgstr "Kürbis Kürbisse Gemüse"
 msgid "Purple"
 msgstr "Lila"
 
+msgid "Purple flower"
+msgstr "Lila Blume"
+
+msgid "Purple gem"
+msgstr "Lila Edelstein"
+
 msgid "Purple leaves"
 msgstr "Violettes Laub"
+
+msgid "Purple star"
+msgstr "Lila Stern"
 
 #. Translators: in the menu of an action that is inside another one, to put it below that; %s is like 'If “Bell” is in the bag'.
 #, javascript-format
@@ -6363,6 +6771,18 @@ msgstr "Hase"
 msgid "Rail rails tracks train"
 msgstr "Schienen Schiene Gleis Gleise Zug"
 
+msgid "Rails"
+msgstr "Gleis"
+
+msgid "Rails from left to right"
+msgstr "Gleis von links nach rechts"
+
+msgid "Raised iron gate"
+msgstr "Hochgezogenes Eisengitter"
+
+msgid "Raised round iron gate"
+msgstr "Hochgezogenes rundes Eisengitter"
+
 msgid "Reach (tiles)"
 msgstr "Reichweite (Kacheln)"
 
@@ -6409,11 +6829,29 @@ msgstr "Rotes Banner"
 msgid "Red banner with an emblem"
 msgstr "Rotes Banner mit Wappen"
 
+msgid "Red book"
+msgstr "Rotes Buch"
+
+msgid "Red book with a cross"
+msgstr "Rotes Buch mit Kreuz"
+
+msgid "Red bottle"
+msgstr "Rote Flasche"
+
 msgid "Red carpet"
 msgstr "Roter Teppich"
 
+msgid "Red flower"
+msgstr "Rote Blume"
+
 msgid "Red flower bed"
 msgstr "Rotes Blumenbeet"
+
+msgid "Red mushroom"
+msgstr "Roter Pilz"
+
+msgid "Red stew"
+msgstr "Roter Eintopf"
 
 #, javascript-format
 msgid "Redid: %s"
@@ -6519,12 +6957,21 @@ msgctxt "side of a figure"
 msgid "Right"
 msgstr "Rechts"
 
+msgid "Right end of a pier"
+msgstr "Rechtes Ende eines Stegs"
+
+msgid "Right end of a table"
+msgstr "Rechtes Ende eines Tisches"
+
 msgid "Right half blocks"
 msgstr "Rechte Halbblöcke"
 
 #, javascript-format
 msgid "Right now %s is sharing this game."
 msgstr "Gerade teilt %s dieses Spiel."
+
+msgid "Roast"
+msgstr "Braten"
 
 msgid "Rock rocks stone stones mountain cave"
 msgstr "Fels Felsen Stein Steine Berg Höhle"
@@ -6549,6 +6996,12 @@ msgstr "Zimmer Möbel Raum Räume Stube Einrichtung innen drinnen"
 msgid "Rope ropes"
 msgstr "Seil Seile Leine"
 
+msgid "Round doorway"
+msgstr "Runde Türöffnung"
+
+msgid "Round framed door"
+msgstr "Runde Tür mit Rahmen"
+
 msgid "Round framed double door"
 msgstr "Runde Doppeltür mit Rahmen"
 
@@ -6561,14 +7014,36 @@ msgstr "Runde graue Doppeltür"
 msgid "Round grey double door with slits"
 msgstr "Runde graue Doppeltür mit Schlitzen"
 
+msgid "Round grey window"
+msgstr "Rundes graues Fenster"
+
+msgid "Round iron gate"
+msgstr "Rundes Eisengitter"
+
+msgid "Round mirror"
+msgstr "Runder Spiegel"
+
+msgid "Round teal door"
+msgstr "Runde türkise Tür"
+
 msgid "Round to walk"
 msgstr "Runde"
+
+#. Of one tile, from `scripts/roguelike-pictures.mjs`.
+msgid "Round wooden door"
+msgstr "Runde Tür aus Holz"
+
+msgid "Round wooden door with slits"
+msgstr "Runde Tür aus Holz mit Schlitzen"
 
 msgid "Round wooden double door"
 msgstr "Runde Doppeltür aus Holz"
 
 msgid "Round wooden double door with slits"
 msgstr "Runde Doppeltür aus Holz mit Schlitzen"
+
+msgid "Round wooden window"
+msgstr "Rundes Fenster aus Holz"
 
 #. Translators: what a screen reader says for one pixel of a picture: %1$s is its row, %2$s its column, %3$s its colour.
 #, javascript-format
@@ -6589,6 +7064,12 @@ msgstr "Die Ernte ist los"
 
 msgid "Runs after your hero when they come near."
 msgstr "Läuft deiner Spielfigur nach, wenn sie in die Nähe kommt."
+
+msgid "Sack"
+msgstr "Sack"
+
+msgid "Sack of potatoes"
+msgstr "Sack mit Kartoffeln"
 
 msgid "Sack sacks bag flour"
 msgstr "Sack Säcke Beutel Mehl"
@@ -6669,6 +7150,9 @@ msgstr "Szenen: %s."
 msgid "Script"
 msgstr "Skript"
 
+msgid "Scroll"
+msgstr "Schriftrolle"
+
 msgid "Scroll scrolls map paper"
 msgstr "Schriftrolle Schriftrollen Papier Karte"
 
@@ -6748,6 +7232,9 @@ msgstr "Teile „%s“, und ein Freund oder eine Freundin kann mit dir daran arb
 msgid "Sharing did not start. Please try again."
 msgstr "Das Teilen hat nicht geklappt. Versuch es bitte noch einmal."
 
+msgid "Sheet of paper"
+msgstr "Blatt Papier"
+
 msgid "Shelf shelves bookcase furniture"
 msgstr "Regal Regale Bücherregal Möbel"
 
@@ -6756,6 +7243,9 @@ msgstr "Laden"
 
 msgid "Shops and inns"
 msgstr "Läden und Gasthäuser"
+
+msgid "Short ladder"
+msgstr "Kurze Leiter"
 
 msgid "Shorter"
 msgstr "Kürzer"
@@ -6866,6 +7356,18 @@ msgstr "Schild"
 msgid "Sign signs board"
 msgstr "Schild Schilder Tafel Wegweiser"
 
+msgid "Silver candlestick for three"
+msgstr "Silberner Kerzenleuchter"
+
+msgid "Silver coins"
+msgstr "Silbermünzen"
+
+msgid "Silver throne"
+msgstr "Silberner Thron"
+
+msgid "Silver weathercock"
+msgstr "Silberner Wetterhahn"
+
 msgid "Single tiles again"
 msgstr "Wieder einzelne Kacheln"
 
@@ -6894,8 +7396,14 @@ msgstr "Größe …"
 msgid "Skipped by the game"
 msgstr "Wird im Spiel übersprungen"
 
+msgid "Skull"
+msgstr "Totenschädel"
+
 msgid "Skull skulls skeleton"
 msgstr "Totenkopf Schädel Skelett"
+
+msgid "Sleeping mat"
+msgstr "Schlafmatte"
 
 msgid "Slide playground"
 msgstr "Rutsche Spielplatz"
@@ -6919,8 +7427,29 @@ msgstr "Klein"
 msgid "Small extras"
 msgstr "Kleine Extras"
 
+msgid "Small fireplace"
+msgstr "Kleiner Kamin"
+
+msgid "Small green banner"
+msgstr "Kleines grünes Banner"
+
+msgid "Small grey window"
+msgstr "Kleines graues Fenster"
+
 msgid "Small house"
 msgstr "Kleines Haus"
+
+msgid "Small mirror"
+msgstr "Kleiner Spiegel"
+
+msgid "Small red banner"
+msgstr "Kleines rotes Banner"
+
+msgid "Small teal banner"
+msgstr "Kleines türkises Banner"
+
+msgid "Small wooden window"
+msgstr "Kleines Fenster aus Holz"
 
 msgid "Smaller tiles"
 msgstr "Kleinere Kacheln"
@@ -7079,6 +7608,15 @@ msgstr "Quadratisches Feld"
 msgid "Squirrel"
 msgstr "Eichhörnchen"
 
+msgid "Stack of gold coins"
+msgstr "Stapel Goldmünzen"
+
+msgid "Stack of silver coins"
+msgstr "Stapel Silbermünzen"
+
+msgid "Stack of wood"
+msgstr "Holzstapel"
+
 msgid "Stairs steps staircase"
 msgstr "Treppe Treppen Stufen Stufe"
 
@@ -7203,9 +7741,27 @@ msgstr "Danach fragt noch: %s."
 msgid "Stone"
 msgstr "Stein"
 
+msgid "Stone bed"
+msgstr "Steinbett"
+
+msgid "Stone chair"
+msgstr "Steinstuhl"
+
+msgid "Stone cross"
+msgstr "Steinkreuz"
+
 #. Not "rock": it is a floor, and who looks for a rock wants to be stopped by it.
 msgid "Stone stones paving"
 msgstr "Stein Steine Pflaster"
+
+msgid "Stone table"
+msgstr "Steintisch"
+
+msgid "Stones in the grass"
+msgstr "Steine im Gras"
+
+msgid "Stool"
+msgstr "Hocker"
 
 msgid "Stop"
 msgstr "Stopp"
@@ -7306,6 +7862,12 @@ msgstr "Schwert Schwerter Waffe Klinge Dolch"
 msgid "Tab leads out of the game."
 msgstr "Mit Tab kommst du aus dem Spiel heraus."
 
+msgid "Table"
+msgstr "Tisch"
+
+msgid "Table on one leg"
+msgstr "Tisch mit einem Fuß"
+
 msgid "Table tables desk furniture"
 msgstr "Tisch Tische Schreibtisch Möbel"
 
@@ -7383,6 +7945,9 @@ msgstr "Mit jemandem geredet"
 
 msgid "Tall"
 msgstr "Hoch"
+
+msgid "Tall candle"
+msgstr "Lange Kerze"
 
 msgid "Tall fireplace"
 msgstr "Hoher Kamin"
@@ -7484,14 +8049,35 @@ msgstr "Türkises Banner"
 msgid "Teal banner with an emblem"
 msgstr "Türkises Banner mit Wappen"
 
+msgid "Teal book"
+msgstr "Türkises Buch"
+
+msgid "Teal bottle"
+msgstr "Türkise Flasche"
+
 msgid "Teal carpet"
 msgstr "Türkiser Teppich"
 
 msgid "Teal curtain"
 msgstr "Türkiser Vorhang"
 
+msgid "Teal door"
+msgstr "Türkise Tür"
+
+msgid "Teal flower"
+msgstr "Türkise Blume"
+
+msgid "Teal gem"
+msgstr "Türkiser Edelstein"
+
+msgid "Teal painting"
+msgstr "Türkises Gemälde"
+
 msgid "Teal rug"
 msgstr "Türkise Matte"
+
+msgid "Teapot"
+msgstr "Teekanne"
 
 msgid "Teapot tea pot"
 msgstr "Teekanne Kanne Tee"
@@ -8394,6 +8980,15 @@ msgstr "Thron König Königin Möbel"
 msgid "Tick it off where it happens: add the action “%s” and choose “%s”."
 msgstr "Hake sie dort ab, wo es passiert: Füge die Aktion „%s“ hinzu und wähle „%s“."
 
+msgid "Tied green curtains"
+msgstr "Gebundene grüne Vorhänge"
+
+msgid "Tied orange curtains"
+msgstr "Gebundene orange Vorhänge"
+
+msgid "Tied teal curtains"
+msgstr "Gebundene türkise Vorhänge"
+
 msgid "Tile"
 msgstr "Kachel"
 
@@ -8471,6 +9066,9 @@ msgstr "Zum nächsten Text"
 msgid "To the start page"
 msgstr "Zur Startseite"
 
+msgid "Toadstool"
+msgstr "Fliegenpilz"
+
 msgid "Together"
 msgstr "Gemeinsam"
 
@@ -8530,6 +9128,12 @@ msgstr "Eckblöcke oben links"
 msgid "Top-right corner blocks"
 msgstr "Eckblöcke oben rechts"
 
+msgid "Torch"
+msgstr "Fackel"
+
+msgid "Torch that is out"
+msgstr "Erloschene Fackel"
+
 msgid "Torch torches fire light"
 msgstr "Fackel Fackeln Feuer Licht"
 
@@ -8547,6 +9151,12 @@ msgstr "Spielzeug spielen"
 
 msgid "Tree"
 msgstr "Baum"
+
+msgid "Tree stump"
+msgstr "Baumstumpf"
+
+msgid "Tree stump with an axe"
+msgstr "Baumstumpf mit Axt"
 
 #. Translators: this and the next ones are words somebody may type to find pictures, as many as you like, with spaces between them. The first word is shown as an example of what one can look for.
 msgid "Tree trees forest fir"
@@ -8617,6 +9227,9 @@ msgstr "Doppelt so groß"
 msgid "Twig twigs stick branch wood"
 msgstr "Zweig Zweige Stock Ast Äste Holz"
 
+msgid "Two bottles"
+msgstr "Zwei Flaschen"
+
 msgid "Type the code or paste the link that a friend sent you."
 msgstr "Tipp den Code ein oder füge den Link ein, den dir jemand geschickt hat."
 
@@ -8643,6 +9256,9 @@ msgstr "%1$s ablegen"
 
 msgid "Unknown"
 msgstr "Unbekannt"
+
+msgid "Unmade bed"
+msgstr "Ungemachtes Bett"
 
 msgid "Until you join again, you are building alone in your copy."
 msgstr "Bis du wieder drin bist, baust du allein in deiner Kopie."
@@ -8858,8 +9474,20 @@ msgstr "Läuft eine Runde"
 msgid "Walks the same way again and again."
 msgstr "Läuft immer wieder denselben Weg."
 
+msgid "Wall cupboard"
+msgstr "Hängeschrank"
+
 msgid "Wall of the hall"
 msgstr "Wand im Saal"
+
+msgid "Wall shelf"
+msgstr "Wandregal"
+
+msgid "Wall shelf with bottles"
+msgstr "Wandregal mit Flaschen"
+
+msgid "Wall shelf with plates"
+msgstr "Wandregal mit Tellern"
 
 msgid "Wall walls house building"
 msgstr "Wand Wände Mauer Mauern Haus Häuser Gebäude"
@@ -9328,6 +9956,9 @@ msgstr "Weiße Burgmauer"
 msgid "White flat roof"
 msgstr "Weißes flaches Dach"
 
+msgid "White flower"
+msgstr "Weiße Blume"
+
 msgid "White flower bed"
 msgstr "Weißes Blumenbeet"
 
@@ -9458,11 +10089,32 @@ msgstr "Ohne Worte"
 msgid "Wood"
 msgstr "Holz"
 
+msgid "Wooden cross"
+msgstr "Holzkreuz"
+
+msgid "Wooden door"
+msgstr "Tür aus Holz"
+
+msgid "Wooden door with slits"
+msgstr "Tür aus Holz mit Schlitzen"
+
 msgid "Wooden double door"
 msgstr "Doppeltür aus Holz"
 
 msgid "Wooden double door with slits"
 msgstr "Doppeltür aus Holz mit Schlitzen"
+
+msgid "Wooden weathercock"
+msgstr "Wetterhahn aus Holz"
+
+msgid "Wooden window"
+msgstr "Fenster aus Holz"
+
+msgid "Wooden window with orange curtains"
+msgstr "Fenster aus Holz mit orangen Vorhängen"
+
+msgid "Wooden window with shutters"
+msgstr "Fenster aus Holz mit Fensterläden"
 
 msgid "Words written in it stay in your game files. Players only see them where nothing else is written."
 msgstr "Die Wörter bleiben in deinen Spieldateien. Man sieht sie im Spiel nur dort, wo sonst nichts geschrieben ist."
@@ -9485,6 +10137,18 @@ msgstr "Sprache: %s. Klicke zum Wechseln."
 
 msgid "Yellow"
 msgstr "Gelb"
+
+msgid "Yellow bottle"
+msgstr "Gelbe Flasche"
+
+msgid "Yellow gem"
+msgstr "Gelber Edelstein"
+
+msgid "Yellow star"
+msgstr "Gelber Stern"
+
+msgid "Yellow stew"
+msgstr "Gelber Eintopf"
 
 #. A short button, so that the question keeps the room on a phone.
 msgid "Yes"

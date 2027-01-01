@@ -37,6 +37,7 @@ import { fileURLToPath } from 'node:url'
 import { inflateSync } from 'node:zlib'
 import { defaultTerrainLayout, terrainTilesForPreset } from '../packages/engine/src/resource/terrain-presets.ts'
 import { TerrainPreset } from '../packages/engine/src/types/data/TerrainData.ts'
+import { PICTURES } from './roguelike-pictures.mjs'
 import { PIECES } from './roguelike-pieces.mjs'
 import { TAGS } from './roguelike-tags.mjs'
 
@@ -456,6 +457,8 @@ function buildSprites(image, terrains) {
     const { col, row, columns, rows } = piece
     for (const cell of cellsOf([col, row, col + columns - 1, row + rows - 1])) describe(idOf(...cell), { name })
   }
+
+  for (const [name, col, row] of PICTURES) describe(idOf(col, row), { name })
 
   // Terrains last: their name, surface and wall flag are the authority
   // for the cells they own, whatever a rect above said.
