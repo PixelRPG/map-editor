@@ -40,6 +40,7 @@ import {
   type ReplyWord,
   SCENE_KIND,
   SENT_AWAY_KIND,
+  type SceneWord,
   sceneWordIn,
   SHEET_KIND,
   SKIP_KIND,
@@ -144,7 +145,8 @@ export class Onlooker {
   private readonly parts = new LongMessagesIn()
   private readonly clock = new PlayClock()
   private readonly glide = new Glide()
-  private scene: { number: number; mapId: string | null; byDoor: boolean } | null = null
+  /** `isGiven`: its whole state has come, so it is shown or being built. */
+  private scene: { number: number; mapId: string | null; byDoor: boolean; isGiven: boolean } | null = null
   private led: LedScene | null = null
   private pages: OnlookerPages | null = null
   private view: View | null = null
@@ -167,6 +169,8 @@ export class Onlooker {
   private _problem: LookOnProblem | null = null
   /** What they asked for the last time, for the scene they are on the way to, each part with its mark. */
   private asked: readonly string[] = []
+  /** The scene that is on takes more than there is here, like the home of somebody who came along. */
+  private lacksMore = false
 
   constructor(
     private readonly host: LookOnHost,
@@ -236,8 +240,8 @@ export class Onlooker {
     this.silence.look(now)
     const atMs = this.clock.at(now)
     if (this.led && atMs !== null) {
-      // Who comes next may look like a picture that is still being read.
-      if (!this.host.order.isBusy) this.play(now, atMs)
+      // Who comes next may look like a picture that is still being read, or live on a map that is.
+      if (!this.host.order.isBusy && !this.lacksMore) this.play(now, atMs)
       // One of the words may have ended it.
       const places = this.glide.at(atMs)
       const { led, own, glide } = this
@@ -351,16 +355,27 @@ export class Onlooker {
   private leave(payload: unknown): void {
     const word = sceneWordIn(payload)
     if (!word) return
+    if (this.scene?.isGiven && word.scene === this.scene.number) {
+      // They are in it: it only takes more than it did.
+      this.lacksMore = true
+      this.haveReady(word)
+      return
+    }
     // The last words before the door are still to be heard, late or not.
     this.playAll()
-    const { scene: number, map, needs, byDoor } = word
+    const { scene: number, map, byDoor } = word
     // A map keeps its number, and may be another one when they are back.
     if (number !== this.scene?.number) this.asked = []
-    this.scene = { number, mapId: map, byDoor }
+    this.scene = { number, mapId: map, byDoor, isGiven: false }
+    this.lacksMore = false
     this.led = null
     this.loseHands()
     this.waitsSince = this.now()
-    if (!map) return
+    if (map) this.haveReady(word)
+  }
+
+  /** Look at what there is here of all it takes, and say what is missing. */
+  private haveReady({ scene: number, needs }: SceneWord): void {
     this.host.order.next(
       () => this.host.prepare(needs),
       (own) => {
@@ -381,6 +396,7 @@ export class Onlooker {
       return
     }
     this.asked = parts
+    this.lacksMore &&= lacks !== null
     const ready: Ready = { scene, ...(lacks && { lacks }) }
     this.line.send({ kind: READY_KIND, payload: ready })
   }
@@ -391,6 +407,7 @@ export class Onlooker {
     if (!whole || !scene || scene.mapId === null || whole.scene !== scene.number) return
     const [first] = whole.cast.others.flatMap(({ is }) => ('hero' in is ? [is.hero] : []))
     this.due = []
+    scene.isGiven = true
     // Now, and not when the map stands: a step that comes while it is built knows better.
     this.newestView = whole.view
     this.glide.clear()
