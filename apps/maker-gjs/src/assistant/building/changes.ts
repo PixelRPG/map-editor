@@ -5,6 +5,7 @@ import { change } from './change.ts'
 import { item } from './items.ts'
 import { door } from './doors.ts'
 import { takeMapsAway } from './maps-that-go.ts'
+import { isHouseMeant } from './move-house.ts'
 import { move, remove } from './moving.ts'
 import { map, placeInWorld } from './new-maps.ts'
 import { paint } from './painting.ts'
@@ -42,7 +43,7 @@ export function workOut(changes: readonly unknown[], work: Work): void {
     .map((entry, i) => ({
       entry,
       i,
-      turn: isRecord(entry) ? NAMES.findIndex((name) => entry[name] !== undefined) : -1,
+      turn: isRecord(entry) ? turnOf(entry) : -1,
     }))
     .sort((a, b) => a.turn - b.turn)
     .map(({ entry, i }) => ({ i, rest: faults.try(() => begin(entry, `changes[${i}]`, work)) }))
@@ -55,6 +56,12 @@ export function workOut(changes: readonly unknown[], work: Work): void {
 }
 
 const NAMES = Object.keys(KINDS)
+
+/** A house is moved among what is painted, in the order of the call: a path goes to where it is by then. */
+function turnOf(entry: Record<string, unknown>): number {
+  const name = NAMES.findIndex((one) => entry[one] !== undefined)
+  return NAMES[name] === 'move' && isHouseMeant(entry.move) ? NAMES.indexOf('paint') : name
+}
 
 function begin(entry: unknown, at: string, work: Work): () => void {
   const [kind, ...more] = isRecord(entry) ? NAMES.filter((name) => entry[name] !== undefined) : []

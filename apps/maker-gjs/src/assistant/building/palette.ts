@@ -168,15 +168,20 @@ export class Palette {
 
   private bring(paint: Paint): void {
     const id = sheetOf(paint)
-    const { spriteSets = [] } = this.map
-    if (id === null || spriteSets.some((one) => one.id === id)) return
-    const span = (one: string) => {
-      const sheet = this.sheets.get(one)
-      return sheet?.data ? getSpriteGidSpan(sheet) : 0
-    }
-    const reference = mapReferenceForSpriteSet(id, firstGidOfAdded(id, spriteSets, span))
-    this.map.spriteSets = [...attachSpriteSetReference(spriteSets, reference)]
+    if (id !== null) bringSheet(this.map, id, this.sheets)
   }
+}
+
+/** Lets `map` draw from a sheet of the game, if it does not yet. */
+export function bringSheet(map: MapData, id: string, sheets: Sheets): void {
+  const { spriteSets = [] } = map
+  if (spriteSets.some((one) => one.id === id)) return
+  const span = (one: string) => {
+    const sheet = sheets.get(one)
+    return sheet?.data ? getSpriteGidSpan(sheet) : 0
+  }
+  const reference = mapReferenceForSpriteSet(id, firstGidOfAdded(id, spriteSets, span))
+  map.spriteSets = [...attachSpriteSetReference(spriteSets, reference)]
 }
 
 /** The sheet it is drawn from, `null` for what takes away. */

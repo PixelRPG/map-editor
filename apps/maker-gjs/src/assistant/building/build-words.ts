@@ -82,6 +82,8 @@ export function differenceWords(
     bridges = [],
     moves = [],
   }: Difference,
+  /** The ids of what went along with a house, which is told with the house. */
+  along: ReadonlySet<string> = new Set(),
 ): string[] {
   const all = [
     ...maps.map((change) => mapTold(change, after)),
@@ -93,7 +95,7 @@ export function differenceWords(
     ...airs.map((air): Told => ({ title: 'Changed', words: `the map ${air.mapId}: ${airTold(air, after)}` })),
     ...floors.map(({ mapId }): Told => ({ title: 'Changed', words: `the map ${mapId}: its ground` })),
     ...records.map((change) => recordTold(change, after)),
-    ...movesTogether(places).map((change) => placeTold(change, before, after)),
+    ...movesTogether(places).map((change) => placeTold(change, before, after, along)),
   ]
   const titled = (['New', 'Changed', 'Gone'] as const).flatMap((title) => {
     const told = [...new Set(all.filter((one) => one?.title === title).map((one) => one?.words))]
@@ -206,11 +208,12 @@ function movesTogether(places: readonly PlaceChange[]): Moved[] {
     })
 }
 
-/** `null` for a place that comes or goes with whoever stands there: it was told with them. */
+/** `null` for a place that comes or goes with whoever stands there, or went along with a house: it was told with them. */
 function placeTold(
   { mapId, fromMap, before: was, after: is }: Moved,
   before: GameFacts,
   after: GameFacts,
+  along: ReadonlySet<string>,
 ): Told | null {
   const [old, now] = [was && definitionOf(was, before), is && definitionOf(is, after)]
   const thing = now ?? old
@@ -228,6 +231,7 @@ function placeTold(
   const moved = isThereStill ? [] : [`from ${fromMap ? `${fromMap} ` : ''}${tileOf(was)}`]
   const lock = old && now ? lockChanged([old, before], [now, after]) : []
   const fields = old && now ? fieldsChanged(old, now).filter((field) => lock.length === 0 || field !== 'talk') : []
+  if (along.has(is.id) && lock.length === 0 && fields.every((field) => field === 'round')) return null
   return { title, words: `${name} at ${mapId} ${tileOf(is)}: ${[...moved, ...lock, ...fields].join(', ')}` }
 }
 
