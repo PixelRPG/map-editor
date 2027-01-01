@@ -27,11 +27,26 @@ export default async () => {
     await it('stand on the side with most room', async () => {
       const room = { width: 400, height: 400 }
       const view = { zoom: 20, x: 40, y: 40 }
-      const at = (row: number, column: number) => spotBeside({ row, column, width: 4, height: 4 }, view, room)
+      const at = (row: number, column: number) => spotBeside({ row, column, width: 4, height: 4 }, view, tile, room)
       expect(at(6, 0)).toStrictEqual({ x: 125, y: 154, isColumn: true })
       expect(at(6, 12)).toStrictEqual({ x: 231, y: 154, isColumn: true })
       expect(at(0, 6)).toStrictEqual({ x: 154, y: 125, isColumn: false })
       expect(at(12, 6)).toStrictEqual({ x: 154, y: 231, isColumn: false })
+    })
+
+    await it('stand beside the whole picture where its edge is near, and beside the frame where it is far', async () => {
+      // The small paper below a card, and one eye of a figure.
+      const small = { width: 344, height: 200 }
+      const view = { zoom: 12, x: 76, y: 4 }
+      const eye = { row: 3, column: 1, width: 6, height: 5 }
+      expect(spotBeside(eye, view, tile, small)).toStrictEqual({ x: 27, y: 24, isColumn: true })
+      const [large, wide] = [
+        { width: 1000, height: 660 },
+        { zoom: 40, x: 180, y: 10 },
+      ]
+      const middle = { row: 6, column: 6, width: 4, height: 4 }
+      // 240 px from every edge.
+      expect(spotBeside(middle, wide, tile, large)).toStrictEqual({ x: 585, y: 284, isColumn: true })
     })
 
     await it('never lie on the part, whatever is chosen, and always find a place', async () => {
@@ -41,7 +56,7 @@ export default async () => {
           const whole = wholeView(picture, room)
           for (const frame of framesOf(picture)) {
             const view = viewWithSpot(frame, whole, picture, room)
-            const spot = spotBeside(frame, view, room)
+            const spot = spotBeside(frame, view, picture, room)
             if (!spot || !isGood(spot, frame, view, room)) bad.push(JSON.stringify({ room, picture, frame }))
           }
         }
