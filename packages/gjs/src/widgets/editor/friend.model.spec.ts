@@ -41,8 +41,7 @@ export default async () => {
     })
 
     await it('is named by who it brings', async () => {
-      const title = (action: ActionData) =>
-        actionSummary(action, String, String, undefined, String, String, String, (id) => (id === 'ann' ? 'Ann' : null))
+      const title = (action: ActionData) => actionSummary(action, { placement: (id) => (id === 'ann' ? 'Ann' : null) })
       const pick = (targetPlacementId: string): ActionData => ({ ...own, target: 'placement', targetPlacementId })
       expect([own, pick('ann'), pick('gone'), pick('')].map(title)).toStrictEqual([
         'This thing comes along',
@@ -52,8 +51,7 @@ export default async () => {
       ])
       const leave = { id: 'b', type: 'friend-leave' } as const
       const persons = (id: string) => (id === 'ann' ? 'Ann' : '?')
-      const goodbye = (action: ActionData) =>
-        actionSummary(action, String, String, undefined, String, String, String, String, undefined, persons)
+      const goodbye = (action: ActionData) => actionSummary(action, { person: persons })
       const to = (entityId: string): ActionData => ({ ...leave, target: 'person', entityId })
       expect([leave, { ...leave, target: 'this' } as const, to('ann'), to('')].map(goodbye)).toStrictEqual([
         'All friends go home',

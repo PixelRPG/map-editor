@@ -19,8 +19,7 @@ export default async () => {
     })
 
     await it('is named by who goes', async () => {
-      const title = (action: ActionData) =>
-        actionSummary(action, String, String, undefined, String, String, String, (id) => (id === 'owl' ? 'Owl' : null))
+      const title = (action: ActionData) => actionSummary(action, { placement: (id) => (id === 'owl' ? 'Owl' : null) })
       expect([own, pick('owl'), pick('gone'), pick('')].map(title)).toStrictEqual([
         'This thing goes away',
         'Owl goes away',

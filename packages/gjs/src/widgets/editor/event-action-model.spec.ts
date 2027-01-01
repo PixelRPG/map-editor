@@ -1,6 +1,13 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { ACTION_TYPES, type ActionData, BLOCK_MAX_DEPTH, isActionData, REPEAT_MAX_TIMES } from '@pixelrpg/engine'
+import {
+  ACTION_TYPES,
+  type ActionData,
+  BLOCK_MAX_DEPTH,
+  type Condition,
+  isActionData,
+  REPEAT_MAX_TIMES,
+} from '@pixelrpg/engine'
 import {
   actionIcon,
   isKnownAction,
@@ -62,9 +69,9 @@ export default async () => {
       expect(defaultAction('heal', 'g')).toStrictEqual({ id: 'g', type: 'heal', amount: 1 })
       expect(defaultAction('open-bag', 'h')).toStrictEqual({ id: 'h', type: 'open-bag' })
       expect(defaultAction('save-game', 's')).toStrictEqual({ id: 's', type: 'save-game' })
-      expect(actionSummary({ id: 's', type: 'save-game' }, (id) => id)).toBe('Save the game')
-      expect(actionSummary({ id: 'g', type: 'heal', amount: 'full' }, (id) => id)).toBe('Heal fully')
-      expect(actionSummary({ id: 'g', type: 'heal', amount: 2 }, (id) => id)).toBe('Heal 2')
+      expect(actionSummary({ id: 's', type: 'save-game' })).toBe('Save the game')
+      expect(actionSummary({ id: 'g', type: 'heal', amount: 'full' })).toBe('Heal fully')
+      expect(actionSummary({ id: 'g', type: 'heal', amount: 2 })).toBe('Heal 2')
     })
 
     await it('keeps a flag value that fits the kind and replaces one that does not', async () => {
@@ -111,63 +118,78 @@ export default async () => {
 
     await it('says in the title that something is only for the first time', async () => {
       const gift: ActionData = { id: '1', type: 'give-item', itemId: 'sword', qty: 1, once: true }
-      expect(actionSummary(gift, String)).toBe('Your hero gets 1× sword, only the first time')
+      expect(actionSummary(gift)).toBe('Your hero gets 1× sword, only the first time')
       expect(isActionData(gift)).toBe(true)
       expect(isActionData({ ...gift, once: 'yes' })).toBe(false)
       const asked = { ...defaultAction('if', '2'), condition: { type: 'comes-along', entityId: 'dog' } } as ActionData
-      const titleOf = (action: ActionData) =>
-        actionSummary(action, String, String, undefined, String, String, String, String, undefined, () => 'Rex')
+      const titleOf = (action: ActionData) => actionSummary(action, { person: () => 'Rex' })
       expect(titleOf(asked)).toContain('Rex')
       expect(titleOf({ ...asked, once: true })).toBe(`${titleOf(asked)}, only the first time`)
     })
 
     await it('summarises each action type for the row title', async () => {
-      const mapLabel = (id: string) => (id === 'cave' ? 'Cave' : id || '(None)')
-      expect(actionSummary({ id: '1', type: 'give-item', itemId: 'potion', qty: 2 }, mapLabel)).toBe(
-        'Your hero gets 2× potion',
-      )
-      expect(actionSummary({ id: '1', type: 'take-item', itemId: 'potion', qty: 2 }, mapLabel)).toBe(
+      const names = { map: (id: string) => (id === 'cave' ? 'Cave' : id) }
+      expect(actionSummary({ id: '1', type: 'give-item', itemId: 'potion', qty: 2 })).toBe('Your hero gets 2× potion')
+      expect(actionSummary({ id: '1', type: 'take-item', itemId: 'potion', qty: 2 })).toBe(
         'Your hero gives away 2× potion',
       )
-      expect(actionSummary({ id: '1', type: 'change-gold', amount: -5 }, mapLabel)).toBe('Change coins by -5')
+      expect(actionSummary({ id: '1', type: 'change-gold', amount: -5 })).toBe('Change coins by -5')
       expect(
-        actionSummary({ id: '2', type: 'teleport', targetMapId: 'cave', targetTileX: 4, targetTileY: 9 }, mapLabel),
+        actionSummary({ id: '2', type: 'teleport', targetMapId: 'cave', targetTileX: 4, targetTileY: 9 }, names),
       ).toBe('Go to Cave (4, 9)')
-      expect(actionSummary({ id: '3', type: 'show-text', text: 'hi', speaker: 'Sign' }, mapLabel)).toBe('Sign: hi')
-      expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: true }, mapLabel)).toBe(
-        'The game remembers: “x”',
-      )
-      expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: false }, mapLabel, () => 'Met Mido')).toBe(
+      expect(actionSummary({ id: '3', type: 'show-text', text: 'hi', speaker: 'Sign' })).toBe('Sign: hi')
+      expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: true })).toBe('The game remembers: “x”')
+      expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: false }, { flag: () => 'Met Mido' })).toBe(
         'The game forgets: “Met Mido”',
       )
-      expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: 3 }, mapLabel)).toBe('Set “x” to 3')
-      expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: 'open' }, mapLabel)).toBe('Set “x” to open')
-      expect(actionSummary({ id: '4', type: 'set-flag', flag: '', value: true }, mapLabel)).toBe(
-        'The game remembers: “…”',
-      )
-      expect(
-        actionSummary({ id: '4', type: 'wait', ms: 5 }, mapLabel, undefined, {
-          ...ENGLISH_SUMMARY,
-          wait: (ms) => `Warte ${ms}`,
-        }),
-      ).toBe('Warte 5') // the text comes from the caller
-      expect(actionSummary({ id: '5', type: 'play-sfx', sound: 'chime' }, mapLabel)).toBe('Play sound: chime')
-      expect(
-        actionSummary(
-          { id: '5', type: 'play-sfx', sound: 'chime' },
-          mapLabel,
-          undefined,
-          undefined,
-          undefined,
-          () => 'Bell',
-        ),
-      ).toBe('Play sound: Bell') // the bank's name, not the id
-      expect(actionSummary({ id: '6', type: 'wait', ms: 500 }, mapLabel)).toBe('Wait 500 milliseconds')
+      expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: 3 })).toBe('Set “x” to 3')
+      expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: 'open' })).toBe('Set “x” to open')
+      expect(actionSummary({ id: '4', type: 'set-flag', flag: '', value: true })).toBe('The game remembers: “…”')
+      const german = { ...ENGLISH_SUMMARY, wait: (ms: number) => `Warte ${ms}` }
+      expect(actionSummary({ id: '4', type: 'wait', ms: 5 }, {}, german)).toBe('Warte 5') // the text comes from the caller
+      expect(actionSummary({ id: '5', type: 'play-sfx', sound: 'chime' })).toBe('Play sound: chime')
+      expect(actionSummary({ id: '5', type: 'play-sfx', sound: 'chime' }, { sound: () => 'Bell' })).toBe(
+        'Play sound: Bell',
+      ) // the bank's name, not the id
+      expect(actionSummary({ id: '6', type: 'wait', ms: 500 })).toBe('Wait 500 milliseconds')
+    })
+
+    await it('asks for each name where it belongs, and says … while nothing is chosen', async () => {
+      const kinds = ['map', 'flag', 'item', 'sound', 'routine', 'placement', 'person', 'task'] as const
+      const names = Object.fromEntries(kinds.map((kind) => [kind, (id: string) => `${kind} ${id}`]))
+      const title = (action: object) => actionSummary({ id: 'a', ...action } as ActionData, names)
+      const thing = (type: string, targetPlacementId = '') =>
+        title({ type, target: 'placement', targetPlacementId, sign: 'heart' })
+      expect(title({ type: 'teleport', targetMapId: 'x', targetTileX: 1, targetTileY: 2 })).toBe('Go to map x (1, 2)')
+      for (const [type, field, name] of [
+        ['give-item', 'itemId', 'item'],
+        ['take-item', 'itemId', 'item'],
+        ['equip', 'itemId', 'item'],
+        ['change-counter', 'flag', 'flag'],
+        ['set-flag', 'flag', 'flag'],
+        ['play-sfx', 'sound', 'sound'],
+        ['change-music', 'soundId', 'sound'],
+      ]) {
+        const own = { type, amount: 1, value: true }
+        expect(title({ ...own, [field]: 'x' })).toContain(`${name} x`)
+        expect(title({ ...own, [field]: '' })).toContain('…')
+      }
+      for (const type of ['show-sign', 'camera-look-at', 'move-route', 'go-away', 'friend-join']) {
+        expect(thing(type, 'x')).toContain('placement x')
+        expect(thing(type)).toContain('…')
+      }
+      expect(title({ type: 'friend-leave', target: 'person', entityId: 'x' })).toContain('person x')
+      expect(title({ type: 'call-routine', routineId: 'x' })).toContain('routine x')
+      const asks = (condition: Condition) => title({ type: 'if', condition, then: [] })
+      expect(asks({ flag: 'x' })).toContain('flag x')
+      expect(asks({ type: 'has-item', itemId: 'x' })).toContain('item x')
+      expect(asks({ type: 'comes-along', entityId: 'x' })).toContain('person x')
+      expect(asks({ type: 'task-done', taskId: 'x' })).toContain('task x')
     })
 
     await it('names an action of a newer version and gives it an icon', async () => {
       const fly = { id: 'f', type: 'fly' } as unknown as ActionData
-      expect(actionSummary(fly, (id) => id)).toBe('From a newer version')
+      expect(actionSummary(fly)).toBe('From a newer version')
       expect(actionIcon(fly)).toBe('dialog-question-symbolic')
       expect([isKnownAction(fly), isKnownAction({ id: 's', type: 'stop' })]).toStrictEqual([false, true])
     })
@@ -254,10 +276,9 @@ export default async () => {
     })
 
     await it('titles the blocks as sentences', async () => {
-      const mapLabel = (id: string) => id
       const flagLabel = (id: string) => (id === 'gate' ? 'Gate open' : id)
       const itemLabel = (id: string) => (id === 'key' ? 'Key' : id)
-      const titled = (action: ActionData) => actionSummary(action, mapLabel, flagLabel, ENGLISH_SUMMARY, itemLabel)
+      const titled = (action: ActionData) => actionSummary(action, { flag: flagLabel, item: itemLabel })
       const block = defaultAction('if', 'if-1') as IfAction
       expect(titled(block)).toBe('If “…” is yes')
       expect(titled(setIfCondition(block, { flag: 'gate' }))).toBe('If “Gate open” is yes')
@@ -268,9 +289,8 @@ export default async () => {
     })
 
     await it('shows a camera look by what it looks at', async () => {
-      const id = (value: string) => value
       const titled = (action: ActionData) =>
-        actionSummary(action, id, id, ENGLISH_SUMMARY, id, id, id, (value) => (value === 'chest-1' ? 'Chest' : null))
+        actionSummary(action, { placement: (value) => (value === 'chest-1' ? 'Chest' : null) })
       const look = (fields: Partial<Extract<ActionData, { type: 'camera-look-at' }>>): ActionData => ({
         id: 'c',
         type: 'camera-look-at',
@@ -300,21 +320,17 @@ export default async () => {
     })
 
     await it('titles the end by its words, and offers it', async () => {
-      const id = (value: string) => value
       const ending = defaultAction('end-game', 'e')
       expect(isActionData(ending)).toBe(true)
-      expect(actionSummary(ending, id)).toBe('The game ends')
-      expect(actionSummary({ ...ending, text: 'Goodbye' } as ActionData, id)).toBe('The game ends: Goodbye')
+      expect(actionSummary(ending)).toBe('The game ends')
+      expect(actionSummary({ ...ending, text: 'Goodbye' } as ActionData)).toBe('The game ends: Goodbye')
       expect(pickableActionTypes(TOP).includes('end-game')).toBe(true)
       expect(pickableActionTypes({ depth: 1 }).includes('end-game')).toBe(true)
     })
 
     await it('titles a move route by who walks, without counting entries, and offers it', async () => {
-      const id = (value: string) => value
       const titled = (action: ActionData) =>
-        actionSummary(action, id, id, ENGLISH_SUMMARY, id, id, id, (value) =>
-          value === 'guard-1' ? 'Chest guard' : null,
-        )
+        actionSummary(action, { placement: (value) => (value === 'guard-1' ? 'Chest guard' : null) })
       const walk = (fields: Partial<Extract<ActionData, { type: 'move-route' }>>): ActionData => ({
         id: 'm',
         type: 'move-route',
@@ -356,10 +372,9 @@ export default async () => {
     })
 
     await it('shows a call-routine by the routine’s name, or says that there is none', async () => {
-      const id = (value: string) => value
       const named = (value: string) => (value === 'greet' ? 'Greeting' : null)
       const titled = (routineId: string) =>
-        actionSummary({ id: 'c', type: 'call-routine', routineId }, id, id, ENGLISH_SUMMARY, id, id, named)
+        actionSummary({ id: 'c', type: 'call-routine', routineId }, { routine: named })
       expect(['greet', 'gone', ''].map(titled)).toStrictEqual([
         'Run “Greeting”',
         'Run a routine that was removed',
