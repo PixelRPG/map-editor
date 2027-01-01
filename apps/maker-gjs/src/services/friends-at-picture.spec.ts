@@ -151,6 +151,17 @@ export default async () => {
       expect(said.at(-1)).toBe('picture:garden/21#b2')
       tom.source.draw(0, 'b2', new Map([[17, [1, 1, '#3a6fb0']]]))
       await until(() => mia.drawings()[0] === 1)
+      // The rough stroke becomes a clean shape: that one is seen, and not both.
+      tom.source.draw(
+        0,
+        'b2',
+        new Map([
+          [18, [2, 1, '#3a6fb0']],
+          [19, [3, 1, '#3a6fb0']],
+        ]),
+      )
+      await until(() => mia.drawings()[0] !== 1)
+      expect(mia.drawings()).toStrictEqual([2])
       // The next stroke is on the picture itself: nothing of the one on the step is in it.
       tom.source.lift(false)
       clock.now += 100

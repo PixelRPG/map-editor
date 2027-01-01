@@ -215,6 +215,38 @@ export default async () => {
       page.close()
     })
 
+    await it('lets a finger tremble as far on a picture that is near as on one that is far', async () => {
+      const page = openPage(16)
+      await page.isReady()
+      const { canvas } = page.page
+      const end = ROUGH_LINE[ROUGH_LINE.length - 1]
+      /** Whether it became clean while the finger went to and fro by so many pixels of the screen. */
+      const isCleanAt = async (by: number) => {
+        page.startOver()
+        page.drag(ROUGH_LINE, true)
+        const rough = page.seen().join()
+        const begun = Date.now()
+        let side = 1
+        await until(() => {
+          side = -side
+          page.slideFrom(end, side * by, 0)
+          // Longer than it has to rest, also where the app is slow.
+          return page.seen().join() !== rough || Date.now() - begun > 1500
+        })
+        const isClean = !page.seen()[5].includes('a')
+        page.finger.up()
+        return isClean
+      }
+      const far = canvas.zoom
+      const whenFar = [await isCleanAt(5), await isCleanAt(16)]
+      while (canvas.zoom < 2 * far) canvas.zoomBy(1)
+      expect([whenFar, [await isCleanAt(5), await isCleanAt(16)]]).toStrictEqual([
+        [true, false],
+        [true, false],
+      ])
+      page.close()
+    })
+
     await it('takes no stall of the app for a hand that rests', async () => {
       const page = openPage(16)
       await page.isReady()
