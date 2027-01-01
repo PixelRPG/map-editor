@@ -705,7 +705,7 @@ into the next save. A run of one player holds one entry, as before.
   `scenes/map.scene.ts`, `game-systems/game-system-spec.ts`,
   `apps/maker-gjs/src/services/player-identity.ts`, `apps/maker-gjs/data/org.pixelrpg.maker.gschema.xml`.
 - **The snapshot** — `engine.ts` `RuntimeSnapshot` + `getRuntimeSnapshot`, surfaced on D-Bus
-  `GetStatus` by `apps/maker-gjs/src/widgets/application-window.ts`.
+  `GetStatus` by `apps/maker-gjs/src/services/window-control.ts`.
 - **The write** — `services/flag-write.ts` (`writeFlag`), `engine.ts` `setFlag`; the panel is
   `packages/gjs/src/widgets/editor/game-memory-page.ts` over the pure `game-memory.model.ts`.
 - **Bag, purse and gear writes** — `services/inventory-write.ts`, `engine.ts` `setBagItem` / `setGold` / `setEquipped`;
