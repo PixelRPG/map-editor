@@ -363,6 +363,26 @@ export default async () => {
       phone.close()
     })
 
+    await it('takes a building for the picture that is its smallest size, and does not find it twice', async () => {
+      const phone = probe.openPhone()
+      const block = { col: 2, row: 0, columns: 2, rows: 1 }
+      const sprites = [2, 9].map((id) => ({ id, col: id, row: 0, tags: ['house'] }))
+      phone.page.setPictures('outside', { columns: 30, sprites, pieces: [block] })
+      const onSheet = { spriteSetId: 'outside', block }
+      phone.page.setReadyMade([{ id: 'red', name: 'Red house', words: 'House', paintable: null, onSheet }])
+      phone.page.openFind()
+      phone.type('house')
+      expect(phone.ready()).toStrictEqual(['Red house'])
+      expect(phone.found()).toStrictEqual([2, 9, 3])
+      expect(phone.count()).toBe('1 picture')
+      for (let i = 0; i < 2; i++) phone.enter()
+      expect(phone.heard).toStrictEqual(['ready red', 'tile 9'])
+      phone.heard.length = 0
+      expect(phone.tapSheet(3)).toStrictEqual(block)
+      expect(phone.heard).toStrictEqual(['ready red'])
+      phone.close()
+    })
+
     await it('offers no words where nothing has one, until somebody gives a tile one', async () => {
       const phone = probe.openPhone(probe.NAMELESS)
       phone.page.openFind()

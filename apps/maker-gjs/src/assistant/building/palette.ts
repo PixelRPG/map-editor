@@ -1,16 +1,18 @@
 import {
+  buildingsIn,
   buildingStamp,
   firstGidOfAdded,
   getSpriteGidSpan,
   type MapData,
+  pictureOfBuilding,
   pieceOfSprite,
+  planOf,
   spriteOfPiece,
   type SpriteSetData,
   type SpriteSetResource,
   terrainIndexOf,
 } from '@pixelrpg/engine'
 
-import { planOf, STARTER_BUILDINGS } from '../../services/starter-buildings.ts'
 import { READY_MADE_SHEET } from '../../services/starter-cells.ts'
 import { ownCopyOf } from '../../services/starter-names.ts'
 import { attachSpriteSetReference, mapReferenceForSpriteSet } from '../../services/starter-packs.ts'
@@ -184,13 +186,13 @@ function sheetOf(paint: Paint): string | null {
 
 const built = new WeakMap<SpriteSetData, readonly Paint[]>()
 
-/** The houses one pulls to any size in the maker, where `set` is the starter's sheet or an older game's copy of it. */
+/** What one pulls to any size in the maker: the buildings of `set`, also those an older game's copy of the starter's sheet borrows. */
 function buildingsOf(set: SpriteSetResource): readonly Paint[] {
   const before = built.get(set.data)
   if (before) return before
-  const own = ownCopyOf(READY_MADE_SHEET, set)
-  const all = STARTER_BUILDINGS.flatMap((building): Paint[] => {
-    const planned = own && planOf(building, own)
+  const sheet = ownCopyOf(READY_MADE_SHEET, set) ?? set.data
+  const all = buildingsIn(sheet).flatMap((building): Paint[] => {
+    const planned = planOf(building, sheet)
     if (!planned) return []
     const stamp = buildingStamp({ plan: planned.plan, spriteSetId: set.data.id })
     return [{ kind: 'building', name: building.name, stamp }]
@@ -205,7 +207,10 @@ const known = new WeakMap<SpriteSetData, readonly Paint[]>()
 function paintsOf(sheet: SpriteSetData): readonly Paint[] {
   const before = known.get(sheet)
   if (before) return before
-  const { id: spriteSetId, terrains = [], pieces = [], sprites } = sheet
+  const { id: spriteSetId, terrains = [], sprites } = sheet
+  // A building is one thing, also where its smallest size is a picture of the sheet.
+  const built = new Set(buildingsIn(sheet).map((building) => pictureOfBuilding(sheet, building)))
+  const pieces = (sheet.pieces ?? []).filter((piece) => !built.has(piece))
   const inTerrain = terrainIndexOf(sheet)
   const nameOf = (spriteId: number) => sprites.find(({ id }) => id === spriteId)?.name ?? ''
   const all: Paint[] = [

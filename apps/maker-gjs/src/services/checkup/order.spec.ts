@@ -26,7 +26,7 @@ export default async () => {
           [
             ...['no-hero', 'no-end', 'held-gate', 'map-parts-unread', 'entries-unread'],
             ...['door-goes-nowhere', 'more-doors', 'leads-beyond', 'arrives-in-wall', 'walled-in'],
-            ...['picture-missing', 'pieces-unread', 'hard-to-read', 'silent', 'silent-here'],
+            ...['picture-missing', 'pieces-unread', 'buildings-unread', 'hard-to-read', 'silent', 'silent-here'],
             ...['beyond-map', 'enemy-unseen', 'person-unseen', 'picture-gone', 'task-lost-ref', 'task-never-done'],
             ...['more-tasks-never-done', 'round-and-round'],
           ],

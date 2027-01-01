@@ -37,6 +37,7 @@ import { fileURLToPath } from 'node:url'
 import { inflateSync } from 'node:zlib'
 import { defaultTerrainLayout, terrainTilesForPreset } from '../packages/engine/src/resource/terrain-presets.ts'
 import { TerrainPreset } from '../packages/engine/src/types/data/TerrainData.ts'
+import { buildingsFor } from './roguelike-buildings.mjs'
 import { PICTURES } from './roguelike-pictures.mjs'
 import { PIECES } from './roguelike-pieces.mjs'
 import { TAGS } from './roguelike-tags.mjs'
@@ -558,6 +559,7 @@ function main() {
     sprites,
     terrains,
     pieces: PIECES.map(({ piece }) => piece),
+    buildings: buildingsFor(SHEET.columns),
     floorSpriteId: idOf(START_FILL[0], START_FILL[1]),
     properties: {
       author: 'Kenney Vleugels for Kenney (www.kenney.nl)',

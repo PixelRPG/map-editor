@@ -1,7 +1,7 @@
 /**
  * The furnished rooms behind a door, and the door of a house. A room is a piece
  * of a map like those one copies, so somebody can lay it on a map that is there
- * already, too. Empty rooms, caves and houses have any size (`starter-buildings.ts`).
+ * already, too. Empty rooms, caves and houses have any size: the sheet has them (`SpriteSetData.buildings`).
  */
 
 import {
@@ -164,15 +164,15 @@ export function doorPicture(sheet: SpriteSetData): ThingPicture | null {
 
 /**
  * The door for a ready-made house: one the game has that leads nowhere yet and
- * that no key opens, else a new one. Where it leads is asked of the door on the map.
+ * that no key opens, else a new one, as it looks on `sheet`, a game's own copy of the starter's. Where it leads is asked of the door on the map.
  */
 export function doorForHouse(
   store: NewThingStore,
-  sheet: SpriteSetData,
+  sheet: SpriteSetData | null,
   translate: (msgid: string) => string,
 ): string | null {
   const known = store.data?.entityLibrary?.find(isPlainDoor)
-  const picture = doorPicture(sheet) ?? undefined
+  const picture = (sheet && doorPicture(sheet)) ?? undefined
   return known?.id ?? createThing(store, [], 'door', translate, { picture })?.id ?? null
 }
 

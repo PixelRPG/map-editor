@@ -43,6 +43,7 @@ import drawingsCrossSuite from './services/drawings-cross.gjs.spec.js'
 import borrowedPicturesSuite from './services/borrowed-pictures.gjs.spec.js'
 import pictureEditsSuite from './services/picture-edits.gjs.spec.js'
 import housesStaySuite from './widgets/houses-stay.gjs.spec.js'
+import buildingsOfSheetsSuite from './widgets/buildings-of-sheets.gjs.spec.js'
 import arrivalFlowSuite from './services/arrival-flow.gjs.spec.js'
 import allGamesSuite from './services/all-games.gjs.spec.js'
 import gameShelfSuite from './services/game-shelf.gjs.spec.js'
@@ -291,6 +292,7 @@ const PARTS = {
     borrowedPicturesSuite,
     pictureEditsSuite,
     housesStaySuite,
+    buildingsOfSheetsSuite,
     beginningSuite,
     whoPlaysSuite,
     lookAtGameSuite,

@@ -178,6 +178,13 @@ msgid_plural "%d brushes"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Translators: a building to pull to any size, like a house; %s is the tileset it is made of.
+#, javascript-format
+msgid "%d building of “%s” did not open"
+msgid_plural "%d buildings of “%s” did not open"
+msgstr[0] ""
+msgstr[1] ""
+
 #, javascript-format
 msgid "%d chosen"
 msgid_plural "%d chosen"
@@ -5747,6 +5754,9 @@ msgstr ""
 msgid "Nothing uses it yet"
 msgstr ""
 
+msgid "Nothing was deleted, it is still in the file. What stands on your maps is fine."
+msgstr ""
+
 msgid "Nothing was deleted. It is still in the file of your game."
 msgstr ""
 
@@ -6913,6 +6923,9 @@ msgid "Red flower"
 msgstr ""
 
 msgid "Red flower bed"
+msgstr ""
+
+msgid "Red house"
 msgstr ""
 
 msgid "Red mushroom"

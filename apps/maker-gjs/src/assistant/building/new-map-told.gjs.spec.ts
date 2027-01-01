@@ -23,7 +23,9 @@ export default async () => {
           expect(isRefused ? text : '').toBe('')
           const lines = linesWith(text, 'To paint ')
           expect(lines.length).toBe(1)
-          expect(lines[0]).toContain('To paint mill and moor with: garden has grounds whose edges join: Path, ')
+          expect(lines[0]).toContain(
+            'To paint mill and moor with: garden has buildings as big as their box: Red house; grounds whose edges join: Path, ',
+          )
           expect(lines[0]).toContain('pictures of several tiles: Tree, ')
         },
         PATIENT,
@@ -52,12 +54,12 @@ export default async () => {
         async () => {
           const { text, isRefused } = await tried(meadow('Mill'), {
             paint: 'Mill',
-            shapes: { 'garden:House': 'dots row 2 column 3', 'garden:Bush': 'dots row 8 column 1' },
+            shapes: { 'garden:Red house': 'dots row 2 column 3', 'garden:Bush': 'dots row 8 column 1' },
           })
           expect(isRefused ? text : '').toBe('')
           expect(linesWith(text, 'To paint ')).toStrictEqual([])
           const [painted] = linesWith(text, 'Painted there: ')
-          expect(painted).toContain('House 3,2..')
+          expect(painted).toContain('Red house 3,2..')
           expect(painted).toContain('Bush 1,8')
         },
         PATIENT,

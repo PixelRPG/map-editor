@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
-import type { BrushStops } from '@pixelrpg/engine'
+import type { BrushStops, SheetPiece } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import { discard, discardChildren } from '../../utils/discard.ts'
@@ -38,6 +38,8 @@ export interface ReadyMadeCard {
   readonly paintable: Gdk.Paintable | null
   /** One pulls it to any size, and it is among the chips too. */
   readonly isBuilding?: boolean
+  /** Where its smallest size is a picture on a sheet, too: both are one thing. */
+  readonly onSheet?: { readonly spriteSetId: string; readonly block: SheetPiece }
 }
 
 const REACH: Readonly<Record<BrushStops, () => string>> = {

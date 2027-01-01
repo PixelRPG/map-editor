@@ -363,6 +363,11 @@ export class TileSheet extends Gtk.Widget {
     return this._isTileAlone
   }
 
+  /** The block that is ringed. */
+  get selectedSpan(): SheetSpan | null {
+    return this._selectedSpan
+  }
+
   /** Ring the tile at `index` without emitting. Off-grid clears the ring. */
   selectTile(index: number): void {
     this.selectStamp(this._grid ? spanOfIndex(this._grid, index) : null)

@@ -74,6 +74,13 @@ export type CheckupFact =
     }
   /** Pictures of more than one tile that a sheet names wrongly, each by where it begins or by its number in the file. */
   | { readonly kind: 'pieces-unread'; readonly name: string; readonly places: readonly PiecePlace[] }
+  /** Buildings of a sheet that are told wrongly; `names` of those that have one. */
+  | {
+      readonly kind: 'buildings-unread'
+      readonly name: string
+      readonly names: readonly string[]
+      readonly count: number
+    }
   /** A map whose file could not be read. */
   | { readonly kind: 'map-missing'; readonly name: string; readonly file: string }
   /** Entries of the project file this build cannot read; `names` of those that have one. */

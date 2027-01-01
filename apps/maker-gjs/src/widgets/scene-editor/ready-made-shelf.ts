@@ -1,11 +1,14 @@
 import type Gdk from '@girs/gdk-4.0'
 import {
   type BuildingInHand,
+  buildingsIn,
   buildingStamp,
   type EntityDefinition,
   hasDoor,
   type MapResource,
+  pictureOfBuilding,
   type PieceStamp,
+  planOf,
   type SpriteSetData,
   type TileStamp,
 } from '@pixelrpg/engine'
@@ -14,9 +17,9 @@ import { gettext as _ } from 'gettext'
 
 import { visualOf } from '../../services/entity-visuals.ts'
 import type { LoadedProject } from '../../services/project-loader.ts'
-import { doorPicture, type ReadyMadeRoom, ROOMS, readyMadeStamp } from '../../services/ready-made.ts'
+import { doorPicture, ROOMS, readyMadeStamp } from '../../services/ready-made.ts'
 import { type RoomOffer, roomFor } from '../../services/room-behind.ts'
-import { PART_NAMES, planOf, type PlannedBuilding, STARTER_BUILDINGS } from '../../services/starter-buildings.ts'
+import { buildingWords } from '../../services/shipped-building-names.ts'
 import { READY_MADE_SHEET } from '../../services/starter-cells.ts'
 import { ownCopyOf } from '../../services/starter-names.ts'
 import { holesIn, pictureOf } from './held-pieces.ts'
@@ -37,71 +40,98 @@ export interface PicturedRoom extends RoomOffer {
 }
 
 /** A building of the open map, with the pictures of its colours. */
-interface OfferedBuilding extends Pick<PlannedBuilding, 'plan'> {
+interface OfferedBuilding {
+  readonly id: string
   readonly name: string
+  readonly inHand: BuildingInHand
   readonly parts: readonly Omit<HeldBuilding['parts'][number], 'chosen'>[]
 }
 
-/** What was taken from the shelf, for the hand. */
+/** What was taken from the shelf, for the hand, with its name in the words of the app. */
 export interface TakenPiece {
   readonly stamp: PieceStamp
   readonly name: string
 }
 
-/** The ready-made houses and rooms of the open map, for the Brush page: a strip of houses, and all of them in its search. */
+/** The buildings and rooms of the open map, for the Brush page: a strip of buildings, and all of them in its search. */
 export class ReadyMadeShelf {
+  /** The map's copy of the starter's sheet: the rooms and the door of a new house are made of it. */
   private _sheet: SpriteSetData | null = null
   private _drawn: { readonly sheets: ObjectSheets; readonly holes: ReturnType<typeof holesIn> } | null = null
-  private _buildings: ReadonlyMap<string, OfferedBuilding> = new Map()
+  private _buildings: readonly OfferedBuilding[] = []
   /** The colour somebody chose last for a part of a house: the next house has it too. */
   private readonly _colours = new Map<string, number>()
   /** The same house again is the same piece, so the strip of the last used shows it once. */
   private readonly _stamps = new Map<string, PieceStamp | null>()
 
-  /** What there is to take on a map with these `sheets`: nothing where none is the starter's, also an older game's copy of it. */
+  /** What there is to take on a map with these `sheets`: the buildings each of them has, and the rooms where one is the starter's, also an older game's copy of it. */
   fill(sheets: readonly ListedSheet[], resource: Pick<LoadedProject['resource'], 'spriteSets'>): ReadyMadeCard[] {
-    const copies = sheets.map(({ set }) => ownCopyOf(READY_MADE_SHEET, set))
+    const copies = sheets.map(({ id, set }) => {
+      const own = ownCopyOf(READY_MADE_SHEET, set)
+      return own && { ...own, id }
+    })
     const at = copies.findIndex(Boolean)
-    const [starter, own] = [sheets.at(at), copies.at(at)]
-    this._sheet = starter && own ? { ...own, id: starter.id } : null
-    this._drawn = null
-    this._buildings = new Map()
-    const sheet = this._sheet
-    if (!starter || !sheet) return []
-    const door = doorPicture(sheet)
-    const drawn = new Map([[sheet.id, starter.set.spriteSheet ?? null]])
+    const sheet = copies.at(at) ?? null
+    const drawn = new Map(sheets.map(({ id, set }) => [id, set.spriteSheet ?? null]))
     const holes = holesIn(resource)
+    this._sheet = sheet
     this._drawn = { sheets: drawn, holes }
-    const cardOf = (
-      { id, name, words }: Pick<ReadyMadeRoom, 'id' | 'name' | 'words'>,
-      stamp: PieceStamp,
-      door_?: Tile,
-    ) => {
-      const things = door_ && door ? [{ ...door_, spriteSetId: sheet.id, spriteId: door.ids[0] }] : []
-      const paintable = pictureOf(stamp, drawn, holes, { things, px: PICTURE_PX })
-      return { id, name: _(name), words: _(words), paintable }
+    this._buildings = []
+    const door = sheet && doorPicture(sheet)
+    const picture = (stamp: PieceStamp, door_?: Tile) => {
+      const things = door_ && door ? [{ ...door_, spriteSetId: door.spriteSetId, spriteId: door.ids[0] }] : []
+      return pictureOf(stamp, drawn, holes, { things, px: PICTURE_PX })
     }
-    const picture = (tile: number) => starter.set.spriteSheet?.sprites[tile]?.createPaintable() ?? null
-    const offered = new Map<string, OfferedBuilding>()
-    const houses = STARTER_BUILDINGS.flatMap((building) => {
+    const houses = sheets.flatMap(({ set, id }, i) =>
+      // A second copy of the starter's sheet has nothing new.
+      copies[i] && i !== at ? [] : this._offer(copies[i] ?? { ...set.data, id }, set, picture),
+    )
+    const rooms = ROOMS.flatMap((room) => {
+      const stamp = sheet && readyMadeStamp(room, sheet)
+      return stamp
+        ? [{ id: room.id, name: _(room.name), words: _(room.words), paintable: picture(stamp, room.door) }]
+        : []
+    })
+    return [...houses, ...rooms]
+  }
+
+  /** The buildings of `sheet`; `pictureOf` draws one, with its door. */
+  private _offer(
+    sheet: SpriteSetData,
+    { spriteSheet }: GdkSpriteSetResource,
+    pictureOf: (stamp: PieceStamp, door?: Tile) => Gdk.Paintable | null,
+  ): ReadyMadeCard[] {
+    const pictureOfTile = (tile: number) => spriteSheet?.sprites[tile]?.createPaintable() ?? null
+    return buildingsIn(sheet).flatMap((building) => {
       const planned = planOf(building, sheet)
       if (!planned) return []
       const { plan } = planned
-      const parts = planned.parts.map(({ id, colours }) => ({
-        id,
-        name: _(PART_NAMES[id]),
-        colours: colours.map(({ name, tile }) => ({ name: _(name), paintable: picture(tile) })),
+      const isTaken = this._buildings.some(({ id }) => id === plan.id)
+      const id = isTaken ? `${sheet.id}/${plan.id}` : plan.id
+      const name = buildingWords(building.name)
+      const parts = planned.parts.map((part) => ({
+        id: part.id,
+        name: buildingWords(part.name),
+        colours: part.colours.map(({ name: colour, tile }) => ({
+          name: buildingWords(colour),
+          paintable: pictureOfTile(tile),
+        })),
       }))
-      offered.set(building.id, { plan, name: building.name, parts })
-      const stamp = buildingStamp({ plan, spriteSetId: sheet.id, doorId: 'door' })
-      return [{ ...cardOf(building, stamp, stamp.piece.things?.[0]), isBuilding: true }]
+      const inHand = { plan, spriteSetId: sheet.id }
+      this._buildings = [...this._buildings, { id, name, inHand, parts }]
+      const stamp = buildingStamp({ ...inHand, doorId: 'door' })
+      const block = pictureOfBuilding(sheet, plan)
+      return [
+        {
+          id,
+          name,
+          words: building.words ? buildingWords(building.words) : name,
+          paintable: pictureOf(stamp, stamp.piece.things?.[0]),
+          isBuilding: true,
+          ...(block && { onSheet: { spriteSetId: sheet.id, block } }),
+        },
+      ]
     })
-    this._buildings = offered
-    const others = ROOMS.flatMap((room) => {
-      const stamp = readyMadeStamp(room, sheet)
-      return stamp ? [cardOf(room, stamp, room.door)] : []
-    })
-    return [...houses, ...others]
   }
 
   /** The room for the door on `tile` of `map`, with a picture of it; `null` where the houses are not offered. */
@@ -114,41 +144,44 @@ export class ReadyMadeShelf {
     return { ...offer, paintable: pictureOf(offer.stamp, drawn.sheets, drawn.holes, { things, px: PICTURE_PX }) }
   }
 
-  /** What is called `id` for the hand, with the door that `doorOf` finds for its sheet; `null` where it is not offered. */
-  take(id: string, doorOf: (sheet: SpriteSetData) => string | null): TakenPiece | null {
+  /**
+   * What is called `id` for the hand; `null` where it is not offered. `doorOf` finds its door, as it looks
+   * on the map's copy of the starter's sheet, where there is one.
+   */
+  take(id: string, doorOf: (sheet: SpriteSetData | null) => string | null): TakenPiece | null {
     const sheet = this._sheet
-    if (!sheet) return null
-    const building = this._buildings.get(id)
+    const building = this._buildings.find((one) => one.id === id)
     if (building) {
-      const { plan, name } = building
+      const { inHand, name } = building
       // Asked only then: where the game has no door yet, asking makes one.
-      const doorId = hasDoor(plan) ? doorOf(sheet) : null
-      return { stamp: this._building({ plan, spriteSetId: sheet.id, doorId }), name }
+      const doorId = hasDoor(inHand.plan) ? doorOf(sheet) : null
+      return { stamp: this._building({ ...inHand, doorId }), name }
     }
     const room = ROOMS.find((one) => one.id === id)
-    if (!room) return null
+    if (!room || !sheet) return null
     const doorId = doorOf(sheet)
     const stamp = this._kept([room.id, sheet.id, doorId], () => readyMadeStamp(room, sheet, doorId))
-    return stamp ? { stamp, name: room.name } : null
+    return stamp ? { stamp, name: _(room.name) } : null
   }
 
   /** The building in the hand with another colour for one of its parts; from now on the others have it too. */
   recoloured({ building }: TileStamp, part: string, colour: number): TakenPiece | null {
     if (!building) return null
     this._colours.set(part, colour)
-    const name = this._buildings.get(building.plan.id)?.name
-    return name ? { stamp: this._building(building), name } : null
+    const offered = this._offered(building)
+    return offered ? { stamp: this._building(building), name: offered.name } : null
   }
 
   /** What the page shows of the building in `stamp`; `null` where it is none, or one of a map that is not open. */
   held(stamp: TileStamp | null | undefined): HeldBuilding | null {
-    const building = stamp?.building && this._buildings.get(stamp.building.plan.id)
-    if (!building || !stamp?.building) return null
+    const offered = stamp?.building && this._offered(stamp.building)
+    if (!offered || !stamp?.building) return null
     const { colours = [] } = stamp.building
-    return {
-      id: building.plan.id,
-      parts: building.parts.map((part, i) => ({ ...part, chosen: colours[i] ?? 0 })),
-    }
+    return { id: offered.id, parts: offered.parts.map((part, i) => ({ ...part, chosen: colours[i] ?? 0 })) }
+  }
+
+  private _offered({ plan, spriteSetId }: BuildingInHand): OfferedBuilding | undefined {
+    return this._buildings.find(({ inHand }) => inHand.plan.id === plan.id && inHand.spriteSetId === spriteSetId)
   }
 
   private _building(building: BuildingInHand): PieceStamp {

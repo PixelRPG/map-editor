@@ -396,7 +396,7 @@ export default async () => {
         expect(there).toContain('; Tree 526-531')
         expect(there).not.toContain('Autumn tree')
         const garden = await textOf(await benchAt(harvestCopy()), 'look_at_pictures', { sheet: 'garden' })
-        expect(garden).toMatch(/ #\d+ House 6x6 with House door, /)
+        expect(garden).toMatch(/ #\d+ Red house 6x6 with House door, /)
       })
 
       await it('is painted as a whole where it lies over several tiles', async () => {

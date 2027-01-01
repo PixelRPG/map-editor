@@ -2068,10 +2068,10 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /** Take a ready-made house into the hand; `doorOf` says which thing is its door. Answers what was taken, `null` where none is called so. */
-  takeReadyMade(id: string, doorOf: (sheet: SpriteSetData) => string | null): TileStamp | null {
+  takeReadyMade(id: string, doorOf: (sheet: SpriteSetData | null) => string | null): TileStamp | null {
     const taken = this._readyMade.take(id, doorOf)
     if (!taken) return null
-    this.adoptPiece(taken.stamp, { name: _(taken.name) })
+    this.adoptPiece(taken.stamp, { name: taken.name })
     return taken.stamp
   }
 
@@ -2079,7 +2079,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _colourBuilding(part: string, colour: number): void {
     const stamp = this._engine?.excalibur?.getActiveStamp()
     const next = stamp && this._readyMade.recoloured(stamp, part, colour)
-    if (next) this.adoptPiece(next.stamp, { instead: stamp, name: _(next.name) })
+    if (next) this.adoptPiece(next.stamp, { instead: stamp, name: next.name })
   }
 
   private _armPiece(key: string): void {

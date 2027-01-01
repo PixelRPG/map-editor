@@ -92,7 +92,7 @@ export class HandOnMap {
   }
 
   takeReadyMade(id: string): void {
-    const doorOf = (sheet: SpriteSetData) => doorForHouse(this._host.store, sheet, _)
+    const doorOf = (sheet: SpriteSetData | null) => doorForHouse(this._host.store, sheet, _)
     const taken = this._host.mapView().takeReadyMade(id, doorOf)
     if (!taken) return
     this._paintWithPicked()

@@ -388,13 +388,32 @@ export default async () => {
         { index: 1, at: { col: 4, row: 2 } },
         { index: 3, at: null },
       ]
-      const rows = buildGameCheckup({ ...healthy, unreadPieces: [{ spriteSetId: 'trees', name: 'Trees', pieces }] })
+      const rows = buildGameCheckup({
+        ...healthy,
+        unreadOnSheets: [{ spriteSetId: 'trees', name: 'Trees', pieces, buildings: [] }],
+      })
       expect(rows).toStrictEqual([
         {
           id: 'pieces-unread:trees',
           fact: { kind: 'pieces-unread', name: 'Trees', places: [{ column: 5, row: 3 }, { number: 4 }] },
           severity: 'problem',
           link: { action: 'win.open-tileset', target: 'trees' },
+        },
+      ])
+    })
+
+    await it('tells the buildings of a tileset that did not open, by the names they have', async () => {
+      const buildings = [
+        { index: 0, name: 'Hut' },
+        { index: 2, name: '' },
+      ]
+      const sheet = { spriteSetId: 'trees', name: 'Trees', pieces: [], buildings }
+      expect(buildGameCheckup({ ...healthy, unreadOnSheets: [sheet] })).toStrictEqual([
+        {
+          id: 'buildings-unread:trees',
+          fact: { kind: 'buildings-unread', name: 'Trees', names: ['Hut'], count: 2 },
+          severity: 'problem',
+          link: null,
         },
       ])
     })

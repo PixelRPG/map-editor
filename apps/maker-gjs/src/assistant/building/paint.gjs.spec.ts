@@ -23,7 +23,7 @@ const CLEARING = {
     'Forest grass': 'box row 2-12 column 8-16',
     'Forest path': 'line row 14 column 10 to row 8 column 10',
     Pond: ['oval row 8-11 column 13-16'],
-    House: 'dots row 2 column 8',
+    'Red house': 'dots row 2 column 8',
   },
 }
 
@@ -204,8 +204,8 @@ export default async () => {
           const before = mapIn(folder, 'forest')
           const { text } = await paint(bench, CLEARING)
           expect(text).toContain('Forest path on 6 tiles, row 8-13 column 10 (10,8 to 10,13), instead of Forest grass')
-          expect(text).toContain('House 8,2..13,7')
-          expect(text).toContain('One walks behind House (the upper row)')
+          expect(text).toContain('Built on forest: Red house row 2-7 column 8-13 (8,2 to 13,7).')
+          expect(text).toContain('One walks behind the upper row of Red house')
           expect(text).toContain('"Mushroom ring" at forest 12,5 is in a wall now.')
           const after = mapIn(folder, 'forest')
           const on = (x: number, y: number) =>
@@ -214,9 +214,9 @@ export default async () => {
                 one.x === x && one.y === y ? [`${plane} ${one.spriteSetId}#${one.spriteId}`] : [],
               ),
             )
-          // The roof is above the hero, the wall at their height, and of the lamp not even the foot is left.
+          // The ridge is above the hero, all below it on the ground, and of the lamp not even the foot is left.
           expect(on(8, 2)).toContain('overlay garden#240')
-          expect(on(8, 3)).toContain('hero garden#264')
+          expect(on(8, 3)).toContain('ground garden#264')
           expect(on(10, 13).some((one) => one.includes('village#'))).toBe(false)
           expect((await callTool(bench, 'play', { map: 'forest', at: [10, 14], do: ['walk 10,8'] })).text).toContain(
             'Now: forest 10,8',

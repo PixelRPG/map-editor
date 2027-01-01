@@ -58,6 +58,8 @@
  * 17: a picture of a sheet moves by itself (`SpriteDataSet.moves`). An older app would show it standing still.
  * 18: a map that is there can get another ground (`map.floor`). An older app would rub out to the old one.
  * 19: a picture can move in a ready-made way that is kept by its name (`ReadyMovement`). An older app would show it standing still.
+ * 20: a sheet says which buildings one makes of it (`SpriteSetData.buildings`). An older app would drop the list with
+ *     an edit that gives the whole sheet.
  */
 
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
@@ -74,7 +76,7 @@ import { historyCopyError, historyLength, MOST_HISTORY } from './received-histor
 import { assertProjectPaths, assertSnapshotFiles } from './project-paths.ts'
 import { assertProjectFilename, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
 
-export const PROJECT_SNAPSHOT_VERSION = 19
+export const PROJECT_SNAPSHOT_VERSION = 20
 
 export interface ProjectSnapshot {
   /** Schema version. Receivers reject mismatched versions. */

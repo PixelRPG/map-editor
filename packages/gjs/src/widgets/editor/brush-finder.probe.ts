@@ -229,6 +229,12 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
       page._walls_toggle.set_active(on)
       return page._walls_legend.get_visible() ? page._walls_legend.get_label() : null
     },
+    /** A tap on a tile as a finger does it: a picture of several is taken whole. */
+    tapSheet(cell: number) {
+      const sheet = page._sheet as unknown as { _take(span: null, cell: number, isTap: boolean): void }
+      sheet._take(null, cell, true)
+      return page._sheet.selectedSpan
+    },
     count: () => finder.steps.label.get_label(),
     /** Look at the top of the sheet of tiles, where the tree is not. */
     scrollAway() {

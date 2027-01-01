@@ -229,6 +229,16 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: `${places.join(' · ')}. ${_('The rest is fine. Say again which tiles are one picture.')}`,
       }
     }
+    case 'buildings-unread': {
+      const kept = _('Nothing was deleted, it is still in the file. What stands on your maps is fine.')
+      return {
+        // Translators: a building to pull to any size, like a house; %s is the tileset it is made of.
+        title: ngettext('%d building of “%s” did not open', '%d buildings of “%s” did not open', fact.count)
+          .replace('%d', String(fact.count))
+          .replace('%s', () => fact.name),
+        subtitle: fact.names.length > 0 ? `${nameList(fact.names)}. ${kept}` : kept,
+      }
+    }
     case 'map-missing':
       return {
         title: _('The map “%s” did not open').replace('%s', () => fact.name),

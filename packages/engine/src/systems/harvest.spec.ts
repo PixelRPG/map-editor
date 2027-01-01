@@ -235,7 +235,7 @@ export default async () => {
       const visit = await open(GAME)
       visit.settle()
       const covers = visit.map.layers.find(({ plane }) => plane === 'overlay')?.sprites ?? []
-      for (const name of ['Tree', 'Apple tree', 'Fir', 'House']) {
+      for (const name of ['Tree', 'Apple tree', 'Fir', 'Red house']) {
         const ids = new Set(
           sheetOf('garden')
             .sprites.filter((sprite) => sprite.name === name)

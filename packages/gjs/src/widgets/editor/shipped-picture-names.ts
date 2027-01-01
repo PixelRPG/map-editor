@@ -2,7 +2,7 @@ import { N_ } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 /**
- * The pictures with a name of their own on the starter's sheet. Their names live
+ * The pictures with a name of their own on the starter's sheet, and the house of the harvest. Their names live
  * in the sheet's JSON as plain English (those of several tiles are from
  * `scripts/roguelike-pieces.mjs`), so the catalogue has to be told about them here.
  */
@@ -328,6 +328,7 @@ export const SHIPPED_PICTURE_NAMES: ReadonlySet<string> = new Set([
   N_('Light floor tiles'),
   N_('Grey floor tiles'),
   N_('Stones in the grass'),
+  N_('Red house'),
 ])
 
 /** What a picture that came with the app is called here; `null` for a name somebody else gave. */
