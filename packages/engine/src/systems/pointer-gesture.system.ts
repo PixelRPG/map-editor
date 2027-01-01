@@ -154,7 +154,7 @@ export class PointerGestureSystem extends System {
     this.subscriptions.add(
       SessionState.subscribe(scene, PausedComponent, (paused) => {
         const session = sessionFor()
-        if (paused && session) cancel(session)
+        if (paused && session && areHandsTaken(scene)) cancel(session)
       }),
       whenMenuOverRunTurns(scene, () => {
         const session = sessionFor()
@@ -212,6 +212,7 @@ export class PointerGestureSystem extends System {
           const isMenu = session.source === 'right' && areToolsHere(scene)
           events.emit(isMenu ? EngineEvent.POINTER_RIGHT_TAP : EngineEvent.POINTER_TAP, {
             screenPos: { x: session.pressX, y: session.pressY },
+            source: session.source,
           })
         }
         resetSession(session)

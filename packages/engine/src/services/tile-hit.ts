@@ -16,6 +16,8 @@ export interface TileHit {
   readonly tileMap: TileMap
   readonly coords: TilePoint
   readonly editor: MapEditorComponent
+  /** Where on it a pointer is, in px of the world. */
+  readonly point?: TilePoint
 }
 
 export function activeTool(scene: MapScene): EditorTool {
@@ -48,7 +50,8 @@ export function tileHitAt(scene: MapScene, { x, y }: TilePoint): TileHit | null 
 export function tileUnder(scene: MapScene, screenPos: Vector): TileHit | null {
   const world = scene.engine ? worldUnder(scene, screenPos) : null
   const at = world && tileAtWorld(scene, world)
-  return at && tileHitAt(scene, at)
+  const hit = at && tileHitAt(scene, at)
+  return hit && { ...hit, point: world }
 }
 
 /** The tile at a point of the world; `null` beside the map. */

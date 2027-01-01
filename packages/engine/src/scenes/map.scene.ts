@@ -51,6 +51,7 @@ import { GearLookSystem } from '../systems/gear-look.system.ts'
 import {
   CameraControlSystem,
   MapEdgeSystem,
+  HoldWalkerSystem,
   ObjectSpawnSystem,
   PictureBorderSystem,
   PointerGestureSystem,
@@ -348,6 +349,7 @@ export class MapScene extends Scene {
       new PictureBorderSystem(),
       new MapEdgeSystem(mapResource),
       new TileEditorSystem(events),
+      new HoldWalkerSystem(),
       new SelectionHighlightSystem(),
       new RouteOverlaySystem(mapResource, events),
     ]

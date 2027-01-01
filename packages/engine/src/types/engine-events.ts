@@ -830,10 +830,11 @@ export interface EngineEventMap {
    * `screenPos` is the original press position (not the release
    * position) so the tap lands where the user pressed, even if a
    * sub-threshold finger wobble shifted the release slightly.
+   * `source` is missing where nobody pressed, as in a spec.
    */
-  [EngineEvent.POINTER_TAP]: { screenPos: { x: number; y: number } }
+  [EngineEvent.POINTER_TAP]: { screenPos: { x: number; y: number }; source?: DragSource }
   /** The same with the right button of the mouse, outside a run. */
-  [EngineEvent.POINTER_RIGHT_TAP]: { screenPos: { x: number; y: number } }
+  [EngineEvent.POINTER_RIGHT_TAP]: { screenPos: { x: number; y: number }; source?: DragSource }
   /**
    * "Press and hold" — the touch equivalent of a right-click, fed IN by
    * the host rather than derived here: `PointerGestureSystem` sees no

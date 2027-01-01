@@ -16,7 +16,7 @@ import type { Command } from '../commands/types.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
-import { isWorldAlive } from '../services/runtime-mode.ts'
+import { isPlayedHere, isWorldAlive } from '../services/runtime-mode.ts'
 import type { CharacterDefinition, EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -162,7 +162,7 @@ export class PlayerSystem extends System {
     for (const hero of heroes) this.lookForRoom(hero)
     if (inRuntime && !session.wasInRuntime) this.beginRun(scene, heroes)
     session.wasInRuntime = inRuntime
-    this.handCameraOver(scene, session, inRuntime)
+    this.handCameraOver(scene, session)
     if (inRuntime) this.holdAll(scene, heroes)
     for (const hero of heroes) this.drive(hero, inRuntime, elapsedMs)
   }
@@ -216,9 +216,9 @@ export class PlayerSystem extends System {
     if (this.scene) rememberStanding({ scene: this.scene, mapResource: this.mapResource }, hero)
   }
 
-  private handCameraOver(scene: Scene, session: PlayerSessionComponent, inRuntime: boolean): void {
-    // After a run the editor has it already, see `leavePlayCamera`.
-    if (!inRuntime) return
+  private handCameraOver(scene: Scene, session: PlayerSessionComponent): void {
+    // Whoever builds has it already (`leavePlayCamera`), also in the frame in which their hero is still on the map.
+    if (!isPlayedHere(scene)) return
     const hero = heroToFilm(scene, this.localPlayerId)
     if (!hero || session.films === hero) return
     // From one hero to the next: the camera follows whoever took it last.

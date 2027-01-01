@@ -44,6 +44,8 @@ export interface TwoDevices extends Partial<Field> {
   readonly names?: readonly [leader: string, guest: string]
   /** The line before anybody says something on it. */
   readonly onLine?: (line: ReturnType<typeof madeUpLine>) => void
+  /** Each game before its first map. */
+  readonly onOpened?: (game: Game, isLeader: boolean) => void
 }
 
 export async function playTwo({
@@ -58,6 +60,7 @@ export async function playTwo({
   items,
   names,
   onLine,
+  onOpened,
   ...ground
 }: TwoDevices = {}) {
   const roll = dice((weather.seed ?? 1) + 77)
@@ -74,6 +77,7 @@ export async function playTwo({
     if (items) game.data.items = [...items]
     game.engine.projectChanged()
     showOn(game.scene().engine, { width: 384, height: 384 })
+    onOpened?.(game, firstMs > 0)
     // Whoever has one more to play with at their own device: it is nobody's in the run of another one.
     if (isGuestShared && fps === guestFps && firstMs === 0) game.engine.setSeats(SHARED)
     return { game, fps, nextMs: firstMs, lastMs: 0, wish: {} as Partial<InputIntent>, isOff: false }

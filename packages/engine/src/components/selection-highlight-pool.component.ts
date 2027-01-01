@@ -18,4 +18,6 @@ export interface HighlightPoolEntry {
  */
 export class SelectionHighlightPoolComponent extends Component {
   public readonly pool = new Map<string, HighlightPoolEntry>()
+  /** The marks of those that are elsewhere than where they begin (`services/home-mark.ts`). */
+  public readonly homes = new Map<string, Actor>()
 }

@@ -4,6 +4,7 @@ import { PausedComponent } from '../components/paused.component.ts'
 import type { MenuPage } from '../types/MenuPage.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { isRunPaused } from './run-pause.ts'
+import { areToolsHere } from './runtime-mode.ts'
 
 /** The page the player sees and moves on. */
 export function topMenuPage({ stack }: MenuStateComponent): MenuPage {
@@ -32,10 +33,11 @@ export function isMenuOverRun(scene: Scene): boolean {
 
 /**
  * Whether what the player presses and touches is not for the game: it is paused, or a menu is
- * open over it. The hero stands then, and there is nothing on the map to tap.
+ * open over it. The hero stands then, and there is nothing on the map to tap. Whoever builds has
+ * no such menu: their hands are for the map, also while its world stands still.
  */
 export function areHandsTaken(scene: Scene): boolean {
-  return isRunPaused(scene) || isMenuOverRun(scene)
+  return !areToolsHere(scene) && (isRunPaused(scene) || isMenuOverRun(scene))
 }
 
 /** Hear when such a menu opens and closes, but not of its pages. */

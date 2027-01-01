@@ -4,6 +4,7 @@ import { ActiveToolComponent, ActiveZoneComponent, zFor } from '../components/in
 import type { MapScene } from '../scenes/map.scene.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { thingToSelectAt } from './things-seen.ts'
 
 /**
  * Select-tool hover border — a single coloured rectangle outlining
@@ -11,8 +12,8 @@ import { SessionState } from '../utils/session-state.ts'
  * The border colour signals what clicking would target:
  *
  * - {@link EDITOR_CONSTANTS.HOVER_OBJECT_BORDER_COLOR} when an
- *   `ObjectPlacement` occupies the hovered tile — clicking would
- *   select it.
+ *   `ObjectPlacement` occupies the hovered tile, or its body is under
+ *   the pointer in a run — clicking would select it.
  * - {@link EDITOR_CONSTANTS.HOVER_TILE_BORDER_COLOR} otherwise —
  *   clicking would clear the current selection.
  *
@@ -31,6 +32,8 @@ import { SessionState } from '../utils/session-state.ts'
 export interface SelectHoverBorderContext {
   tileMap: TileMap
   coords: { x: number; y: number }
+  /** Where the pointer is, in px of the world. */
+  point?: { x: number; y: number }
 }
 
 /** Internal: the cached `Rectangle` graphic so we can re-tint it without rebuilding the actor. */
@@ -126,8 +129,6 @@ function ensureRect(actor: Actor, tileMap: TileMap): RimmedRectangle {
  * paint / erase).
  */
 function resolveHoverBorderColor(scene: Scene, hover: SelectHoverBorderContext): string {
-  const mapResource = (scene as MapScene).mapResource
-  const placements = mapResource?.mapData?.objectPlacements ?? []
-  const hasObject = placements.some((p) => p.tileX === hover.coords.x && p.tileY === hover.coords.y)
+  const hasObject = thingToSelectAt(scene as MapScene, hover) !== null
   return hasObject ? EDITOR_CONSTANTS.HOVER_OBJECT_BORDER_COLOR : EDITOR_CONSTANTS.HOVER_TILE_BORDER_COLOR
 }
