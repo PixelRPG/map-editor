@@ -109,6 +109,7 @@ export async function openMap(tool: EditorTool, change: (map: MapData, sheet: Sp
       },
     },
     camera,
+    events: new EventEmitter(),
     physics: { config: {} },
     entityLibrary: [
       ...['sign', 'chest'].map((id) => ({ id, name: id, components: [] })),
@@ -223,6 +224,12 @@ export async function openMap(tool: EditorTool, change: (map: MapData, sheet: Sp
     history,
     key,
     cursor,
+    /** A run begins and takes the tools away, or it is over and its last frame is drawn. */
+    run: (isOn: boolean) => {
+      if (isOn) return SessionState.unset(scene, EditorModeComponent)
+      SessionState.set(scene, new EditorModeComponent())
+      scene.events.emit('postupdate', {} as never)
+    },
     /** Put the cursor on a tile, without Shift. */
     goTo: (x: number, y: number) => {
       key({ kind: 'show' })
