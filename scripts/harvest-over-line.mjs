@@ -111,6 +111,20 @@ const say = (text) => {
   console.log(`${seconds()} s  ${text}`)
 }
 
+/** The same device, with every key and who pressed it in a log: where somebody went wrong the pictures say, and not why. */
+const noted = (device) => {
+  const note = logOf(`keys-${device.who.replace('the ', '')}`)
+  const noting = (name) => async (code) => {
+    const from = [...new Error().stack.matchAll(/at (?:async )?(\w[\w.]*) \(.*?([\w-]+\.mjs:\d+)/g)].map(
+      (at) => `${at[1]} ${at[2]}`,
+    )
+    note(`${name} ${code}  ${from.slice(1, 6).join(' < ')}`)
+    await device[name](code)
+    note(`${name} ${code}  done`)
+  }
+  return Object.assign(Object.create(device), { keyDown: noting('keyDown'), keyUp: noting('keyUp') })
+}
+
 /** The same choices for the same seed. */
 function dice(seed) {
   let state = seed >>> 0
@@ -288,7 +302,7 @@ async function play({ leader, guests }) {
   /** What the story does not ask: a deed that was begun anew may come to another question. */
   const guess = (ids) => ids[below(ids.length)]
   const personAt = async (who, device) => {
-    const hands = keyboard(device)
+    const hands = keyboard(noted(device))
     const place = { mapId: null, met: new Set() }
     return { who, device, hands, page: device, place, hero: await child(device, nothing, hands, { place, guess }) }
   }
