@@ -570,7 +570,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       // The banner names a person, not a peer id, and the roster is
       // where names live — so it is resolved here, on the same pass,
       // and a rename reaches the banner without its own channel.
-      this._scene_editor_view.setFollowing(
+      this._ownRun.friendOnMap.peerFollowed(
         participants.find((p) => p.peerId === followedPeerId)?.name ?? null,
         this._placesOfPeople.followedAway(followedPeerId),
       )
@@ -628,7 +628,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     engine: () => this._engineCtl.engine,
     projectPath: () => this._loadedProject?.projectPath ?? null,
     activeLayerId: () => this._scene_editor_view.chosenLayerId,
-    following: () => this._collabPresenceCtl.followedPeerId != null,
+    following: () => this._ownRun.friendOnMap.isFollowing,
     isFading: () => this._worldAndMap.isFading,
   })
   /** How this person likes the long lists; nobody else sees it. */
@@ -1258,6 +1258,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       },
       pieceLaid: (laid) => this._hand.pieceLaid(laid),
       thingNotErased: (placementId) => this._offerToDelete(placementId),
+      friendsHeroTapped: (friend) => this._ownRun.friendOnMap.tapped(friend),
+      heroFollowed: (hero) => this._ownRun.friendOnMap.heroFollowed(hero),
       mapEdgeDragged: (change) => {
         const mapId = this._scenes.currentSceneId
         // With nothing to lose agreed to, whatever would go is asked about first.
@@ -1326,10 +1328,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       mapLoaded: (mapId) => {
         if (this._ownRun.mapOpened()) this._scenes.followEngineMap(mapId)
       },
-      // Panning or painting ends Follow. Only when something is being
-      // followed, so the common case is one comparison per tap.
+      // Panning or painting ends Follow.
       pointerInput: () => {
-        if (this._collabPresenceCtl.followedPeerId) this._collabPresenceCtl.followParticipant(null)
+        this._ownRun.friendOnMap.stop()
         // After Follow ended: the camera is the person's again.
         this._places.touch()
       },
@@ -1850,9 +1851,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._foldFirstSteps(folded),
     )
     this.signals.connect(this._scene_editor_view, 'pick-cancelled', () => this._doors.arrivals.end())
-    this.signals.connect(this._scene_editor_view, 'follow-stopped', () =>
-      this._collabPresenceCtl.followParticipant(null),
-    )
+    this.signals.connect(this._scene_editor_view, 'follow-stopped', () => this._ownRun.friendOnMap.stop())
 
     this._ensureControllers()
 

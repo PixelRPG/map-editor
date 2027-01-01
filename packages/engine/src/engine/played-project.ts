@@ -30,6 +30,7 @@ import { EngineEvent, type ProjectLoadOptions } from '../types/index.ts'
 import type { Command } from '../commands/index.ts'
 import { RemoteCursorRenderer } from '../sync/index.ts'
 import { AssistantPresenceController } from '../services/assistant-presence.ts'
+import { HeroFollow } from '../services/hero-follow.ts'
 import { CommandHistory } from './command-history.ts'
 import { EditOperations } from './edit-operations.ts'
 import { EditorCamera } from './editor-camera.ts'
@@ -242,6 +243,7 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
     otherMaps,
     session,
     assistant,
+    heroFollow: new HeroFollow(excalibur, scene, assistant, events),
     layers,
     camera: new EditorCamera(excalibur as unknown as ExcaliburEngine, scene),
     zones: new ZoneOperations(scene, execute),

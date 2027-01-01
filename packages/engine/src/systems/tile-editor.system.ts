@@ -56,7 +56,7 @@ import { isUnseenInPlay } from '../entity/placement-graphic.ts'
 import { areObjectsVisible } from '../services/editor-view.ts'
 import { isLayerVisible } from '../services/layer-visibility.ts'
 import { takePiece, type TilePoint } from '../services/map-piece.ts'
-import { type MapSpot, thingSeenAt, thingToSelectAt } from '../services/things-seen.ts'
+import { friendSeenAt, type MapSpot, thingSeenAt, thingToSelectAt } from '../services/things-seen.ts'
 import { picturesAt } from '../services/tile-surface.ts'
 import { handleAt } from '../services/edge-handles.ts'
 import { worldUnder } from '../services/play-camera.ts'
@@ -858,12 +858,14 @@ export class TileEditorSystem extends System {
    * the session-singleton (the highlight system reacts via its own
    * subscription) and emits {@link EngineEvent.PLACEMENT_SELECTED} for
    * the host UI to mirror in the inspector. An empty-tile click clears
-   * the selection, and so does one on a hero.
+   * the selection, and so does one on a hero; of a friend's the host is told.
    */
   private applySelect(hit: TileHit & MapSpot): void {
     if (!this.scene) return
     const picked = thingToSelectAt(this.scene, hit)
     this.selectPlacement(hit.coords, picked?.id ?? null)
+    const hero = friendSeenAt(this.scene, hit)
+    if (hero) this.events.emit(EngineEvent.FRIENDS_HERO_TAPPED, hero)
   }
 
   /**

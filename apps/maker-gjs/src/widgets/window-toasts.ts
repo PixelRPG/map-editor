@@ -163,8 +163,9 @@ export class WindowToasts {
    * Say something with one thing to do about it. `seconds`: how long, 0 until it is
    * answered or put aside. To be known here: a toast on screen does not take a new time.
    */
-  offer(words: string, buttonLabel: string, onChosen: () => void, seconds = 5): Adw.Toast {
+  offer(words: string, buttonLabel: string, onChosen: () => void, seconds = 5, isAnswer = false): Adw.Toast {
     const toast = new Adw.Toast({ title: words, buttonLabel, useMarkup: false, timeout: seconds })
+    if (isAnswer) toast.set_priority(Adw.ToastPriority.HIGH)
     this._wrapOnPhone(toast, words, buttonLabel.length > LONG_BUTTON ? 9 : 14)
     toast.connect('button-clicked', () => {
       toast.dismiss()
@@ -175,6 +176,11 @@ export class WindowToasts {
     // `addToast` puts it at the top already after a stroke at the bottom.
     if (seconds === 0 && this._mapMessages.place === null) this._questions.add(toast)
     return toast
+  }
+
+  /** The same after a tap that asks: it does not wait behind what was said before. */
+  answer(words: string, buttonLabel: string, onChosen: () => void): Adw.Toast {
+    return this.offer(words, buttonLabel, onChosen, undefined, true)
   }
 
   /** Those that stay until they are answered, at the usual place. */

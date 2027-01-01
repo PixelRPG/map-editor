@@ -83,6 +83,9 @@ export interface EngineControllerEvents {
   'layer-wanted': EngineEventMap[EngineEvent.LAYER_WANTED]
   'map-edge-dragged': MapEdgeDraggedPayload
   'thing-not-erased': ThingNotErasedPayload
+  /** While somebody builds in a run: the hero of a friend was tapped, or the camera goes along with one. */
+  'friends-hero-tapped': EngineEventMap[EngineEvent.FRIENDS_HERO_TAPPED]
+  'hero-followed': EngineEventMap[EngineEvent.HERO_FOLLOWED]
   /**
    * The engine's `PLACEMENT_SELECTED` event (`'select'`-tool click).
    * The host mirrors the pick into the Selected page; the engine-side
@@ -229,6 +232,7 @@ export const ENGINE_HOOKS = [
   'undo',
   'tile-picked',
   'pieces',
+  'friends-heroes',
   'placement-selected',
   'selection',
   'placement-context',
@@ -499,6 +503,7 @@ export class EngineController {
     this._attachUndoHook()
     this._attachTilePickedHook()
     this._attachPiecesHook()
+    this._attachFriendsHeroesHook()
     this._attachPlacementSelectedHook()
     this._attachSelectionHook()
     this._attachPlacementContextHook()
@@ -614,6 +619,16 @@ export class EngineController {
         engine.events.on(EngineEvent.LAYER_WANTED, (payload) => this._events.emit('layer-wanted', payload)),
         engine.events.on(EngineEvent.MAP_EDGE_DRAGGED, (payload) => this._events.emit('map-edge-dragged', payload)),
         engine.events.on(EngineEvent.THING_NOT_ERASED, (payload) => this._events.emit('thing-not-erased', payload)),
+      )
+      return true
+    })
+  }
+
+  private _attachFriendsHeroesHook(): void {
+    this._attachOnce('friends-heroes', (engine) => {
+      this._hookSubs.push(
+        engine.events.on(EngineEvent.FRIENDS_HERO_TAPPED, (friend) => this._events.emit('friends-hero-tapped', friend)),
+        engine.events.on(EngineEvent.HERO_FOLLOWED, (now) => this._events.emit('hero-followed', now)),
       )
       return true
     })

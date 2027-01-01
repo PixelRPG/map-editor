@@ -20,6 +20,7 @@ export type Point = readonly [x: number, y: number]
 /** What of the camera a frame of the app does and the rig, which is put together by hand, leaves out. */
 interface CameraOfFrames {
   readonly camera: { beforeFrame(elapsedMs: number): void }
+  readonly heroFollow: { tick(): void }
   readonly assistant: { tickCameraFollow(elapsedMs: number): void }
 }
 
@@ -37,7 +38,10 @@ export function handOn(engine: Engine) {
   Object.assign(screen, { pageToScreenCoordinates: (at: Vector) => at, screenToWorldCoordinates: toWorld })
   const frames = engine as unknown as CameraOfFrames
   excalibur.on('preupdate', () => frames.camera.beforeFrame(16))
-  excalibur.on('postupdate', () => frames.assistant.tickCameraFollow(16))
+  excalibur.on('postupdate', () => {
+    frames.heroFollow.tick()
+    frames.assistant.tickCameraFollow(16)
+  })
 
   const said = { down: pointers.currentFrameDown, move: pointers.currentFrameMove, up: pointers.currentFrameUp }
   const tell = () => {

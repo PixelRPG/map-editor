@@ -9,6 +9,7 @@ import type { BridgeNotice } from './bridge-notice.ts'
 import { BuildingInRun } from './building-in-run.ts'
 import type { CollabPresenceController } from './collab-presence-controller.ts'
 import type { FirstSteps } from './first-steps.ts'
+import { FriendOnMap, type FriendOnMapHost } from './friend-on-map.ts'
 import type { FriendsInRun } from './friends-in-run.ts'
 import type { GameNameQuestion } from './game-name-question.ts'
 import type { LiveRefresh } from './live-refresh.ts'
@@ -23,19 +24,19 @@ import { TestRun, type TestRunEngine } from './test-run.ts'
 /** The engine widget as a run needs it. */
 type RunEngine = TestRunEngine &
   Pick<Engine, 'currentMapId' | 'getSelectedPlacements' | 'grab_focus' | 'setSelectedPlacements'> & {
-    readonly excalibur: { pauseRun(): boolean; resumeRun(): boolean } | null
+    readonly excalibur: { pauseRun(): boolean; resumeRun(): boolean; followHero(playerId: string | null): void } | null
   }
 
 export interface OwnRunHost {
   readonly window: Gtk.Window
   readonly store: Pick<ProjectStore, 'on'>
-  readonly toasts: Pick<WindowToasts, 'about' | 'dismissToasts' | 'runEnded' | 'settle' | 'showToast'>
+  readonly toasts: Pick<WindowToasts, 'about' | 'answer' | 'dismissToasts' | 'runEnded' | 'settle' | 'showToast'>
   readonly places: Pick<MapPlaces, 'keep' | 'save'>
   readonly playFromStart: Pick<PlayFromStart, 'backToRun' | 'place' | 'reachMap'>
   readonly friends: Pick<FriendsInRun, 'saved' | 'sayWhoWaits'> & {
     readonly door: Pick<FriendsInRun['door'], 'hasFriendsIn' | 'runBegan' | 'runEnded'>
   }
-  readonly presence: Pick<CollabPresenceController, 'catchUp'>
+  readonly presence: Pick<CollabPresenceController, 'catchUp'> & FriendOnMapHost['presence']
   readonly firstSteps: Pick<FirstSteps, 'runStarted'>
   readonly bridges: Pick<BridgeNotice, 'runBegan'>
   readonly gameName: Pick<GameNameQuestion, 'runEnded'>
@@ -44,7 +45,10 @@ export interface OwnRunHost {
   readonly sounds: Pick<SoundMaker<Gtk.Widget>, 'stopListening'>
   /** A new one for each map. */
   engine(): RunEngine | null
-  mapView(): { setPlaying(isPlaying: boolean): void; setBuilding(who: BuiltRun | null, isRunOn: boolean): void }
+  mapView(): ReturnType<FriendOnMapHost['mapView']> & {
+    setPlaying(isPlaying: boolean): void
+    setBuilding(who: BuiltRun | null, isRunOn: boolean): void
+  }
   view: RunEndingContext['view']
   takeUp: RunEndingContext['takeUp']
   saveEdits(): void
@@ -65,6 +69,7 @@ export class OwnRun {
   /** The run as the engine has it, with its saves and who plays it here. */
   readonly inEngine: TestRun
   readonly building: BuildingInRun
+  readonly friendOnMap: FriendOnMap
   private readonly _ending: RunEnding
   private _actions: Playtest | null = null
   /** Who the page shows to be in a run that is built in. */
@@ -82,6 +87,7 @@ export class OwnRun {
         _host.mapView().setBuilding(who, this.isOn)
       },
     })
+    this.friendOnMap = new FriendOnMap({ toasts, presence: _host.presence, engine, mapView: () => _host.mapView() })
     this._ending = new RunEnding({
       view: () => _host.view(),
       playing: () => this._isPlayedHere,
@@ -256,6 +262,7 @@ export class OwnRun {
 
   private _hasEnded(): void {
     this._host.liveState.stop()
+    this.friendOnMap.runEnded()
     this._toolsAreBack()
   }
 

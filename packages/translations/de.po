@@ -847,6 +847,11 @@ msgstr "%s spielt dieses Spiel. Spiel mit!"
 msgid "%s is sharing “%s” again."
 msgstr "%s teilt „%s“ wieder."
 
+#. Translators: a friend who plays the game went through a door; the map on the screen stays. Keep it short: a phone has room for a few words. %s is a name.
+#, javascript-format
+msgid "%s is somewhere else"
+msgstr "%s ist woanders"
+
 #. Translators: first the name of the other person, then of a picture that was deleted here.
 #, javascript-format
 msgid "%s is using “%s”, so it is back."
@@ -7654,6 +7659,9 @@ msgstr "Dort hat inzwischen jemand gebaut, darum bleibt es so."
 msgid "Somebody is building there right now."
 msgstr "Dort wird gerade gebaut."
 
+msgid "Somebody plays with you here."
+msgstr "Hier spielt jemand mit dir."
+
 msgid "Somebody there still has to say Yes."
 msgstr "Dort muss noch jemand Ja sagen."
 
@@ -8278,6 +8286,11 @@ msgstr "Das ging nicht: Es ist nicht mehr da."
 
 msgid "That folder already contains a project."
 msgstr "Dieser Ordner enthält bereits ein Projekt."
+
+#. Translators: %s is the name of a friend who plays along from another device.
+#, javascript-format
+msgid "That is %s."
+msgstr "Das ist %s."
 
 msgid "That is meant so"
 msgstr "Das soll so sein"
