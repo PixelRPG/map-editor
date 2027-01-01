@@ -228,12 +228,22 @@ export function drawingPagesAlive(size?: [width: number, height: number]): Promi
           friends: {
             come(changed) {
               changed([
-                { id: 'mia', name: 'Mia', colour: '#c061cb', at: 0, place: { row: 2, column: 2 }, isResting: false },
+                {
+                  id: 'mia',
+                  name: 'Mia',
+                  colour: '#c061cb',
+                  at: 0,
+                  place: { row: 2, column: 2 },
+                  isResting: false,
+                  drawing: null,
+                },
               ])
               FRIENDS_LINES.push(() => changed([]))
               return () => void FRIENDS_LINES.pop()
             },
             tell() {},
+            draw() {},
+            lift() {},
           },
           onDone: async () => true,
         })

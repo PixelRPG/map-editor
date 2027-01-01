@@ -163,7 +163,11 @@ export function friendsAt(store: ProjectStore, places: readonly (PicturePlace | 
     const sheet = store.resource?.spriteSets.get(id)?.data
     return sheet ? { width: sheet.spriteWidth, height: sheet.spriteHeight } : null
   }
-  return friendsAtPicture({ people: () => store.people(), tileOf }, places)
+  const onDrawn = (id: string, drawn: () => void) =>
+    store.on('picture-changed', ({ spriteSetId }) => {
+      if (spriteSetId === id) drawn()
+    })
+  return friendsAtPicture({ people: () => store.people(), tileOf, onDrawn }, places)
 }
 
 /** A picture for the page that is drawn on where it is. */

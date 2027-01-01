@@ -26,7 +26,7 @@ export class StrokesInGame implements DrawingSteps {
   private there: Picture
   private now: Picture
   /** The stroke in progress, by the number of the pixel. */
-  private readonly drawn = new Map<number, ChangedPixel>()
+  private drawn = new Map<number, ChangedPixel>()
 
   /** `there` is the picture as it is now. */
   constructor(
@@ -39,6 +39,11 @@ export class StrokesInGame implements DrawingSteps {
 
   get picture(): Picture {
     return this.now
+  }
+
+  /** The pixels of the stroke in progress by their number, empty without one. Each stroke has a map of its own. */
+  get inHand(): ReadonlyMap<number, ChangedPixel> {
+    return this.drawn
   }
 
   get canUndo(): boolean {
@@ -66,14 +71,14 @@ export class StrokesInGame implements DrawingSteps {
   end(): boolean {
     const change = changeBetween(this.there, this.now)
     // Before the game says that it changed, or the stroke would be laid over itself.
-    this.drawn.clear()
+    this.drawn = new Map()
     const isDone = change.cells.length > 0 && this.game.change(change)
     this.readAgain()
     return isDone
   }
 
   drop(): void {
-    this.drawn.clear()
+    this.drawn = new Map()
     this.now = this.there
   }
 
@@ -98,7 +103,7 @@ export class StrokesInGame implements DrawingSteps {
     const there = this.game.read()
     if (!there) return
     const isOtherSize = there.width !== this.now.width || there.height !== this.now.height
-    if (isOtherSize) this.drawn.clear()
+    if (isOtherSize) this.drawn = new Map()
     this.there = there
     this.now = this.drawn.size > 0 ? withChange(there, { cells: [...this.drawn.values()] }) : there
   }

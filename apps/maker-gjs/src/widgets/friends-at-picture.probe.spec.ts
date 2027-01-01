@@ -31,6 +31,18 @@ export default async () => {
       )
 
       await it(
+        'are seen drawing before the hand goes up, on the canvas alone and below our own stroke',
+        async () => {
+          expect(await probe.watchAStroke()).toStrictEqual({
+            during: { theirs: true, isOursOnTop: true, isInPicture: false, isInGame: false },
+            below: true,
+            after: { isBack: true, canUndo: false },
+          })
+        },
+        { timeout: 60_000 },
+      )
+
+      await it(
         'are seen in the small view as well, while the picture moves there and our hand is down',
         async () => {
           expect(await probe.drawWhileItMoves()).toStrictEqual({ before: false, after: true, isMoving: true })

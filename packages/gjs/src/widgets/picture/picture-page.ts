@@ -280,7 +280,15 @@ export class PicturePage extends Adw.Bin {
     if (proposal) this._proposal = this._besidePicture(proposal, papers)
     if (earlier) this._earlier = this._usedToBe(earlier, papers)
     const discs = [this._friend_discs, this._low_friend_discs]
-    const friendsHost = { signals: signalsOf(this), canvas: this._canvas, discs, at: () => this._at }
+    const friendsHost = {
+      signals: signalsOf(this),
+      canvas: this._canvas,
+      discs,
+      at: () => this._at,
+      picture: () => this.picture,
+      inHand: () => inHandOf(this._strokes),
+      showAgain: () => this._showCanvas(),
+    }
     if (friends) this._friends = new FriendsHere(friendsHost, friends)
     // Of a figure it may change only the back, and nobody would look for it there.
     const at = this._proposal?.firstAt ?? 0
@@ -759,9 +767,15 @@ export class PicturePage extends Adw.Bin {
     return this._proposal?.seen ?? this._earlier?.seen ?? null
   }
 
+  /** What the friends are at lies on the paper alone: the picture has it when their hand goes up. */
+  private _showCanvas(): void {
+    this._canvas.setPicture(this._shown ?? this._friends?.over(this.picture) ?? this.picture)
+  }
+
   private _showPicture(): void {
     const seen = this._shown ?? this.picture
-    this._canvas.setPicture(seen)
+    this._friends?.tellStroke()
+    this._showCanvas()
     this._canvas.setFrame(this._part.frame)
     this._nameMirror()
     this._in_game.setPicture(seen)
@@ -967,6 +981,9 @@ export class PicturePage extends Adw.Bin {
     return true
   }
 }
+
+const inHandOf = (strokes: DrawingSteps) => (strokes instanceof StrokesInGame ? strokes.inHand : NO_CELLS)
+const NO_CELLS: StrokesInGame['inHand'] = new Map()
 
 function paperOf(
   { below = null, guide = null, start = null, unfinished, inGame, tiles, walk, moves, remark = () => null }: PaperStart,
