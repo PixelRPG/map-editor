@@ -1,6 +1,6 @@
 import { BUILT_IN_GAME_SYSTEMS, GAME_UI, type GameSystemSettings, sameJsonValue, takenBack } from '@pixelrpg/engine'
 
-import type { Changed } from './difference.ts'
+import type { Changed, Later } from './difference.ts'
 
 type System = GameSystemSettings[string]
 
@@ -12,7 +12,7 @@ type System = GameSystemSettings[string]
 export function systemsTakenBack(
   now: GameSystemSettings = {},
   { before, after }: Changed<GameSystemSettings>,
-  later: (what: string) => void,
+  later: Later,
 ): GameSystemSettings {
   const next = { ...now }
   for (const id of new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])) {

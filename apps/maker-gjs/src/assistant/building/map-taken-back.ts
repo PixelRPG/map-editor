@@ -1,7 +1,13 @@
-import { MapFormat, type MapData, resolvePlacementDefinition, sameJsonValue } from '@pixelrpg/engine'
+import {
+  type GameProjectData,
+  MapFormat,
+  type MapData,
+  resolvePlacementDefinition,
+  sameJsonValue,
+} from '@pixelrpg/engine'
 
 import { isSameRoom } from '../../services/room-behind.ts'
-import type { MapChange, WholeMap } from './difference.ts'
+import type { Changed, Later, MapChange, WholeMap } from './difference.ts'
 import type { Draft } from './draft.ts'
 import { paintedBetween } from './painted.ts'
 import { wayTold, waysTo } from './ways-to.ts'
@@ -9,6 +15,15 @@ import { wayTold, waysTo } from './ways-to.ts'
 /** Puts a map back that an undo took away. */
 export function putMapBack(draft: Draft, { id, before }: MapChange): void {
   if (before && !draft.maps.some((map) => map.id === id)) putBack(draft, before)
+}
+
+/** Lets the game begin where it did before the change, unless somebody chose yet another map since. */
+export function startTakenBack(data: GameProjectData, { before, after }: Changed<string>, later: Later): void {
+  const now = data.startup.initialMapId
+  if (now === before) return
+  if (!before || now !== after) later('where the game begins')
+  else if (data.maps.some(({ id }) => id === before)) data.startup = { ...data.startup, initialMapId: before }
+  else later(`the map ${before}, where the game began and which is gone`)
 }
 
 /**
