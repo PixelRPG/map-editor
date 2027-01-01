@@ -11,6 +11,7 @@ import applicationSuite from './application.gjs.spec.js'
 import buildSuite from './assistant/building/build.gjs.spec.js'
 import buildThingsSuite from './assistant/building/build-things.gjs.spec.js'
 import fightingSuite from './assistant/building/fighting.gjs.spec.js'
+import roundsSuite from './assistant/building/rounds.gjs.spec.js'
 import carryingSuite from './assistant/building/carrying.gjs.spec.js'
 import buildMapAirSuite from './assistant/building/map-air.gjs.spec.js'
 import buildMapsSuite from './assistant/building/maps.gjs.spec.js'
@@ -180,6 +181,7 @@ const PARTS = {
     buildSuite,
     buildMapAirSuite,
     fightingSuite,
+    roundsSuite,
     playSuite,
     seenInWordsSuite,
     lookAtPlaceSuite,

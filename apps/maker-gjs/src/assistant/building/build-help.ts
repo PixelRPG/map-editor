@@ -13,7 +13,7 @@ What a row does happens in the order it is written:
 - "take", "give": "Flour", ["Flour", "Milk"] or {"Flour": 2}. "gold": 5, or -5.
 - "set": the game remembers it from now on; {"the gate is open": false} to forget, {"colour": "red"} for a word. "count": "apples" adds one, {"apples": 3} three.
 - "heal": 2 or "full". "sound": its name. "wait": milliseconds. "go": ["map", column, row, "down"] takes the hero there. "run": the name of a scene.
-- "comes_along", "leave" (is gone from the map for good), "save", "stop" (nothing after it), each true. "end": closing words, or true.
+- "comes_along": true, or "helps" for a friend who also fights. "leave" (is gone from the map for good), "save", "stop" (nothing after it), each true. "end": closing words, or true.
 - "if": as "when", with "do": [rows] and "else": [rows]. "repeat": 3 with "do". "do" alone for a word that comes twice.
 - "step": a step as the engine writes it, for what has no word here; look_at_game with "part": "talks" shows some.
 All words: ${STEP_WORDS.join(', ')}.`
@@ -36,7 +36,10 @@ const FIGHT = `An enemy is a person with "enemy": easy (2 hearts, slow), normal 
 [{"person": "Snapping beetle", "looks": "beetle", "at": ["ruins", 6, 10], "enemy": "easy", "defeated": {"say": "It crawls away.", "set": "the ruins are free"}}]
 - With the first one in a game the hero gets 3 hearts and can hit. {"change": "Anna", "hearts": 5, "fights": "held"}: only with something in the hand.
 - Such a thing: {"item": "Sword", "looks": "sword#0", "worn": "hand", "strength": 1}; somebody or something has to "give" it. {"heal": 2} in a talk or a "use" gives hearts back.
-- Beaten it is gone for good, and "when" can ask for what "defeated" has "set". Put nobody else in its way, and it not near a door.
+- Beaten it is gone for good, and "when" can ask for what "defeated" has "set". "comes_back": true and it is there again later. Put nobody else in its way, and it not near a door.
+- "leaves": "Date" and that lies there when it is beaten, {"Date": 0.5} every second time. "defeated" with "give" puts things into the bag at once.
+- "round": [[6, 10], [9, 10]] and it walks between these tiles and does not run after the hero; so can any person.
+- A friend fights with "comes_along": "helps" in their talk. They take one heart from an enemy near the hero every two seconds, the same for all, and nothing hurts them.
 play has "hit Snapping beetle" and tells the hearts of both. check says when the hero cannot fight, or an enemy sees them at once.`
 
 /** What {@link helpAbout} can be asked for. */

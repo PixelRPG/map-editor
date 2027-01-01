@@ -15,6 +15,7 @@ import { mapReferenceFor, uniqueMapId } from '../../services/project-store-maps.
 import type { GameFacts } from '../game-facts.ts'
 import { refuse, shown } from './faults.ts'
 import { newPlacementId, placementIdsOn } from './placement-ids.ts'
+import type { RoundAsked } from './rounds.ts'
 
 /** A map that goes, or with `to` the part of it that lies outside of that. */
 export interface GoingLast {
@@ -35,6 +36,10 @@ export class Draft implements GameFacts {
   readonly notes: string[] = []
   /** Who got what only a player can use, and where in the call: one may become a player further down in it. */
   readonly meantForPlayers: { readonly entityId: string; readonly at: string }[] = []
+  /** Somebody was asked to help in fights. */
+  hasNewHelper = false
+  /** Who got a round to walk, laid once all else in the call is where it will be, see `rounds.ts`. */
+  readonly rounds: RoundAsked[] = []
   /** The ids of the maps this call makes. */
   readonly newMaps = new Set<string>()
   /** What goes at the end of the call, once all else in it is done, see `maps-that-go.ts`. */

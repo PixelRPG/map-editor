@@ -20,6 +20,10 @@ export class Faults {
     }
   }
 
+  get areNone(): boolean {
+    return this.found.length === 0
+  }
+
   /** Throws when something was refused. */
   end(): void {
     if (this.found.length > 0) throw new Refusal([...new Set(this.found)].join('\n'))

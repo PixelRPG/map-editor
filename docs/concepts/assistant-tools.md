@@ -32,7 +32,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 
 `look_at_game` reads what is in the files and plays nothing, so it says **when** somebody is there (`Only while cake-begun and not feast-on`), and `look_at_place` who is there at one such moment. Its lists are those of the maker's own pages (`findFlagUsages`, `findItemUsages`, `textPlaces`, `findArrivals`), so both name the same places. What somebody forgot is in capitals: a flag nobody sets, a map nothing leads to, a word that is missing in a language.
 
-`look_at_place` plays nothing either: it begins a run at the moment one names (`flags`, `has`, `gold`, `at`, as `Moment` of the [stage](stage.md)), looks once and ends it. A part of the map keeps the numbers of the whole. Things and people are told with their ids, for the next call. Where more than one is put on a tile, and one of them is not there now, all of them are told with when each is there (`shared-tiles.ts`): the letters have room for one, and who moves somebody there has to know of the others.
+`look_at_place` plays nothing either: it begins a run at the moment one names (`flags`, `has`, `gold`, `at`, as `Moment` of the [stage](stage.md)), looks once and ends it. A part of the map keeps the numbers of the whole. Things and people are told with their ids, for the next call. Where more than one is put on a tile, and one of them is not there now, all of them are told with when each is there (`shared-tiles.ts`): the letters have room for one, and who moves somebody there has to know of the others. Below that stands who walks a round and where, and what an enemy leaves behind (`by-themselves.ts`): no letter shows either.
 
 `play` takes what a child would do, a line each: `"talk Granny"`, `"choose 1"`, `"go kitchen"`, `"hit Pea"`, `"look"`. The hands of the [stage](stage.md#hands) do it, so nothing works here that would not work for a player.
 
@@ -121,6 +121,9 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 
 - **`enemy` turns a person into one and back.** The look and when it is there stay. What it said goes, for an enemy does not talk, and the answer says so.
 - **`defeated` is a talk without a talker**: the same rows, run when it is beaten. It is gone for good then, so what comes after asks for what `defeated` has `set`.
+- **`leaves` is what lies there afterwards, `comes_back` that it is there again later** (`loot.ts`), the two fields of the maker's enemy. `"Date"` is every time and `{"Date": 0.5}` every second time. A file that does not say how often means every second time; a call that does not say it means always, and that is written down. One enemy leaves one item, and what the hero gets for sure is a `give` in `defeated`.
+- **`round` is for people and enemies** (`rounds.ts`): `[[6, 10], [9, 10]]`, two tiles or more. That somebody walks one belongs to them, the stops to the place they stand at, as when a person draws them on the map. So of several each gets its own with `at`, and who goes to another map leaves the round behind. They are laid last in a call, by the rule the map shows its stops with (`missedStops`): a tile in a wall, or behind a rock of the same call, is refused and the answer asks for the corners of the way. `moves` ends a round, also one of a single place.
+- **A friend who helps is `"comes_along": "helps"`.** `play` says of them that they help in fights, and `build` that there is nobody to fight yet. A number for how hard they hit would be new in the file: it is one heart every two seconds for all.
 - **The first enemy of a game switches fighting on and arms the hero**, as in the maker, and the answer names it. Later on a hero without a weapon is meant so, and only the Checkup speaks of it.
 - **`hearts` and `fights` are for whoever one plays**, `hearts` for an enemy as well. For anybody else they are refused, companions too: nothing hurts a friend, and how hard one who helps hits is the same for all ([A friend who helps](game-systems.md#a-friend-who-helps)). `"fights": "held"` is a hero who hits only with something in the hand. As long as nobody in the game gives such a thing, the Checkup says that the enemies cannot be beaten (`heroWithoutSwing`).
 - **`play` tells the fight in numbers**: the hearts of everybody at `look`, at the end and wherever they became fewer. `hit` with nothing to hit with is `STUCK` with the reason, not a minute of hitting the air.
@@ -242,8 +245,8 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Checking (`check`): what the maker's Checkup knows | landed |
 | Checking what it does not: a player that tries by itself, texts too long for their box, contrast, fights | planned |
 | Enemies: making them, what happens when they are beaten, and who can fight | landed (`fighting.ts`) |
-| A friend who helps in a fight: `comes_along` has no word for it | planned |
-| Rounds an enemy walks, and what it leaves behind | planned |
+| A friend who helps in a fight (`comes_along`) | landed |
+| Rounds people and enemies walk, and what an enemy leaves behind | landed |
 | Talks as rows: read by `look_at_game`, and made back into steps | landed |
 | Making and changing people and their talks (`build`) | landed |
 | Making things, items and tasks, moving and removing | landed |

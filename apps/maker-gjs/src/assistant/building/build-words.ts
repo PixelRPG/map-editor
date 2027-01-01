@@ -44,6 +44,12 @@ const FIELD_OF: Readonly<Record<string, string>> = {
   invulnerable: 'hearts',
 }
 
+/** And where a component holds several of them, by what in it is another way. */
+const FIELD_IN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'npc-route': { waypoints: 'round' },
+  hostile: { behaviour: 'moves', dropItemId: 'leaves', dropChance: 'leaves', respawn: 'comes_back' },
+}
+
 /** The same for what an item, a task or a memory is made of. */
 const PART_OF: Readonly<Record<string, string>> = {
   title: 'name',
@@ -204,14 +210,23 @@ function fieldsChanged(before: EntityDefinition, after: EntityDefinition): strin
   return [
     ...new Set([
       ...(isRenamed ? ['name'] : []),
-      ...changed.map((type) => FIELD_OF[type] ?? type),
+      ...changed.flatMap((type) => fieldsIn(type, of(before, type), of(after, type))),
       ...(isOtherwise ? ['while'] : []),
     ]),
   ]
 }
 
-function partsChanged(before: object, after: object): string[] {
+function fieldsIn(type: string, before?: ComponentData, after?: ComponentData): string[] {
+  const field = FIELD_OF[type] ?? type
+  return before && after ? keysChanged(before, after).map((key) => FIELD_IN[type]?.[key] ?? field) : [field]
+}
+
+const partsChanged = (before: object, after: object): string[] => [
+  ...new Set(keysChanged(before, after).map((key) => PART_OF[key] ?? key)),
+]
+
+function keysChanged(before: object, after: object): string[] {
   const [was, is] = [before, after] as Readonly<Record<string, unknown>>[]
   const keys = [...new Set([...Object.keys(was), ...Object.keys(is)])]
-  return [...new Set(keys.filter((key) => !sameJsonValue(was[key], is[key])).map((key) => PART_OF[key] ?? key))]
+  return keys.filter((key) => !sameJsonValue(was[key], is[key]))
 }

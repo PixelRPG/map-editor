@@ -1,31 +1,12 @@
 /** An enemy, who can beat it and what comes then, on a copy of the smallest game. GJS only: the node target stubs `gi`. */
-import GLib from '@girs/glib-2.0'
-import { type GameProjectData, getComponentData } from '@pixelrpg/engine'
 import { describe, expect, it, on } from '@gjsify/unit'
 
 import { benchAt, templateCopy } from '../bench.fixture.ts'
 import { callTool } from '../tool-list.ts'
-import type { Workbench } from '../workbench.ts'
+import { BUG, build, built, DATE, partOf, played, projectIn, written } from './small-fights.fixture.ts'
 
 const PATIENT = { timeout: 60_000 }
 
-const written = (folder: string) => new TextDecoder().decode(GLib.file_get_contents(`${folder}/game-project.json`)[1])
-const projectIn = (folder: string): GameProjectData => JSON.parse(written(folder))
-const partOf = (folder: string, id: string, type: string) => {
-  const one = projectIn(folder).entityLibrary?.find((entity) => entity.id === id)
-  return one && getComponentData(one, type)
-}
-const build = (bench: Workbench, ...changes: object[]) => callTool(bench, 'build', { why: 'a fight', changes })
-/** The answer, which has to be none of a refusal. */
-async function built(bench: Workbench, ...changes: object[]): Promise<string> {
-  const { text, isRefused } = await build(bench, ...changes)
-  expect(isRefused ? text : '').toBe('')
-  return text
-}
-const played = async (bench: Workbench, ...deeds: string[]) => (await callTool(bench, 'play', { do: deeds })).text
-
-/** Two steps from where the game begins; still, so that it is there when one comes. */
-const BUG = { person: 'Bug', looks: 'beetle', at: ['blank-scene', 7, 7], enemy: 'easy', moves: 'still' }
 const HERO = 'hero'
 const SWORD = { item: 'Sword', looks: 'roguelike#1025', worn: 'hand' }
 
@@ -129,6 +110,47 @@ export default async () => {
       )
 
       await it(
+        'leaves something behind, which one can take, and comes back',
+        async () => {
+          const folder = templateCopy('blank-starter')
+          const bench = await benchAt(folder)
+          await built(bench, DATE, { ...BUG, leaves: 'Date', comes_back: true })
+          expect((await callTool(bench, 'look_at_game', { part: 'things' })).text).toContain('leaves Date, comes back')
+          expect((await callTool(bench, 'look_at_place', {})).text).toContain('Bug [p-bug] leaves Date, comes back.')
+          const went = await played(bench, 'hit Bug', 'look', 'take Date')
+          expect(went).toContain('there now: Date')
+          expect(went).toContain('+ Date')
+
+          expect(await built(bench, { change: 'Bug', leaves: { Date: 0.5 }, comes_back: false })).toContain(
+            'Bug (person): comes_back, leaves',
+          )
+          expect(partOf(folder, 'bug', 'hostile')).toMatchObject({ dropChance: 0.5, respawn: false })
+          await built(bench, { change: 'Bug', leaves: false })
+          expect(partOf(folder, 'bug', 'hostile')?.dropItemId).toBeUndefined()
+        },
+        PATIENT,
+      )
+
+      await it(
+        'is beaten by a friend who helps, for a hero who hits nobody',
+        async () => {
+          const bench = await benchAt(templateCopy('blank-starter'))
+          const fox = { person: 'Fox', looks: 'people-merchant', at: ['blank-scene', 9, 7] }
+          const text = await built(bench, { ...fox, talk: { say: 'Me too!', comes_along: 'helps' } })
+          expect(text).toContain('only comes along for now: the game has no enemy yet')
+          expect((await callTool(bench, 'look_at_game', { part: 'talks', of: 'Fox' })).text).toContain(
+            '"comes_along":"helps"',
+          )
+          expect(await built(bench, BUG)).not.toContain('only comes along for now')
+          const went = await played(bench, 'talk Fox', 'walk 9,7', 'wait 8')
+          expect(went).toContain('comes along: Fox')
+          expect(went).toContain('Comes along: Fox (helps in fights).')
+          expect(went).toContain('gone: Bug')
+        },
+        PATIENT,
+      )
+
+      await it(
         'refuses what an enemy or a person cannot have, and changes nothing',
         async () => {
           const folder = templateCopy('blank-starter')
@@ -140,6 +162,10 @@ export default async () => {
           expect(await why({ fights: 'always' })).toContain('is for whoever one plays')
           expect(await why({ enemy: 'tough' })).toContain('one of easy, normal, hard')
           expect(await why({ enemy: false, defeated: 'Oh.' })).toContain('say "enemy" as well')
+          expect(await why({ enemy: false, leaves: 'Date' })).toContain('leaves: is for an enemy')
+          expect(await why({ leaves: { Date: 2 } })).toContain('0.5 for every second time')
+          expect(await why({ leaves: { Date: 1, Fig: 1 } })).toContain('one enemy leaves one item')
+          expect(await why({ defeated: { comes_along: 'fights' } })).toContain('expected true, or "helps"')
           expect(written(folder)).toBe(before)
         },
         PATIENT,

@@ -12,6 +12,8 @@ export enum ThingRole {
   Talks = 'talks',
   /** Somebody who comes along with a hero. Of a run only: nobody is placed as one. */
   Friend = 'friend',
+  /** The same, and goes for enemies near the hero. */
+  Helper = 'helper',
   /** Something happens there, without a word. */
   Acts = 'acts',
   /** Where the hero begins. */
@@ -38,6 +40,10 @@ export const isOnlyThere = ({
   readonly role: ThingRole
   readonly canBeLifted: boolean
 }): boolean => role === ThingRole.Scenery && !canBeLifted
+
+/** Whether it is somebody who came along with a hero. */
+export const comesAlong = ({ role }: { readonly role: ThingRole }): boolean =>
+  role === ThingRole.Friend || role === ThingRole.Helper
 
 /** What `definition` is. Who only leads elsewhere in a talk of theirs talks; {@link PlaceThing.leadsTo} says the rest. */
 export function roleOf(

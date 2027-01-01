@@ -1,9 +1,9 @@
-import { type EntityDefinition, isPerson, withNameText } from '@pixelrpg/engine'
+import { type EntityDefinition, isPerson, resolvePlacementDefinition, withNameText } from '@pixelrpg/engine'
 
 import type { Asked } from '../asked.ts'
 import { refuse } from './faults.ts'
 import { ITEM } from './items.ts'
-import { PERSON } from './people.ts'
+import { EVERYWHERE, PERSON } from './people.ts'
 import { changeWhole, MAP_FIELDS } from './map-edits.ts'
 import { placeAsked } from './places.ts'
 import { TASK } from './tasks.ts'
@@ -11,7 +11,7 @@ import { THING } from './things.ts'
 import { type Traits, withTraits } from './traits.ts'
 import { kindMeant, type Meanable } from './which.ts'
 import { GAME_FIELDS } from './who-plays.ts'
-import { placesWithOwn, putBack, whoIsMeant } from './whom.ts'
+import { putBack, standingWithOwn, whereIs, whoIsMeant } from './whom.ts'
 import type { ChangeKind, Work } from './work.ts'
 
 const OWN = {
@@ -96,7 +96,13 @@ function changeSomebody(name: string, asked: Asked, work: Work): void {
   const named: EntityDefinition =
     called === undefined ? meant.entity : withNameText(meant.entity, called, draft.languages)
   putBack(meant, changed(named, meant.entity, traits, kind, asked, work), names)
-  const own = asked.has('talk') && !meant.there ? placesWithOwn(meant.entity.id, 'actions', draft.maps) : []
+  if (meant.there) return
+  for (const there of standingWithOwn(meant.entity.id, ['hostile', 'npc-route'], draft.maps)) {
+    const entity = resolvePlacementDefinition(there.placement, draft.data.entityLibrary ?? [])
+    if (entity && kind === 'person') putBack({ entity, there }, withTraits(entity, EVERYWHERE, asked, work), names)
+  }
+  const isTalk = asked.has('talk') || asked.has('defeated')
+  const own = isTalk ? standingWithOwn(meant.entity.id, ['actions'], draft.maps).map(whereIs) : []
   if (own.length > 0) {
     draft.notes.push(`${name} still says something else at ${own.join(' · ')}: change it there with "at".`)
   }

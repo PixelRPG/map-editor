@@ -2,6 +2,7 @@ import { type Picture, scaledUp, withTileNumbers } from '@pixelrpg/drawing'
 import type { PlaceLetters, Stage, TileArea } from '@pixelrpg/engine/stage'
 
 import { Asked } from './asked.ts'
+import { ownWayLines } from './by-themselves.ts'
 import { thingsThere } from './game-facts.ts'
 import { MOMENT_INPUT, MOMENT_KEYS, placeAsked, playersAsked, startAsked } from './moment-asked.ts'
 import { placeWords } from './place-words.ts'
@@ -42,9 +43,10 @@ export const lookAtPlaceTool: Tool = {
     const players = playersAsked(asked, moment, bench.store.data)
     return bench.onStage(async (stage) => {
       await stage.begin(moment, players, placeAsked(asked, bench.store.data))
-      const things = thingsThere({ data: bench.store.data, maps: bench.store.mapDatas() })
+      const { data } = bench.store
+      const things = thingsThere({ data, maps: bench.store.mapDatas() })
       return placeShown(stage, areaAsked(asked, stage.tell().area), bench, (place) =>
-        placeWords(place, sharedTileLines(place, things)),
+        placeWords(place, [...sharedTileLines(place, things), ...ownWayLines(place, things, data)]),
       )
     })
   },

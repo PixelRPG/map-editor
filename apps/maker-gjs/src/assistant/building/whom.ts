@@ -31,7 +31,8 @@ const isCalled = ({ id, name, names = {} }: EntityDefinition, word: string) =>
   [id, name, ...Object.values(names)].some((one) => one.trim().toLowerCase() === word.trim().toLowerCase())
 
 const idsOf = (things: readonly EntityDefinition[]) => things.map(({ id }) => id).join(', ')
-const whereIs = ({ map, placement }: Standing) => `${map.id} ${placement.tileX},${placement.tileY}`
+export const whereIs = ({ map, placement }: Required<Meant>['there']) =>
+  `${map.id} ${placement.tileX},${placement.tileY}`
 
 /**
  * Who is called `name`. One of the library is meant wherever it stands, unless
@@ -109,10 +110,14 @@ function withOwn(placement: ObjectPlacement, base: EntityDefinition, edited: Ent
   return overrides ? { ...rest, overrides } : rest
 }
 
-/** The places where something of the library has a component of its own, which a change for the whole game leaves. */
-export const placesWithOwn = (id: string, type: string, maps: readonly MapData[]): string[] =>
+/** Wherever something of the library stands. */
+export const standingOf = (defId: string, maps: readonly MapData[]): Required<Meant>['there'][] =>
   maps.flatMap((map) =>
-    (map.objectPlacements ?? [])
-      .filter(({ defId, overrides }) => defId === id && overrides?.components?.some((one) => one.type === type))
-      .map(({ tileX, tileY }) => `${map.id} ${tileX},${tileY}`),
+    (map.objectPlacements ?? []).filter((one) => one.defId === defId).map((placement) => ({ map, placement })),
+  )
+
+/** Where it stands and has one of these components of its own, which a change for the whole game leaves. */
+export const standingWithOwn = (defId: string, types: readonly string[], maps: readonly MapData[]) =>
+  standingOf(defId, maps).filter(({ placement }) =>
+    placement.overrides?.components?.some(({ type }) => types.includes(type)),
   )

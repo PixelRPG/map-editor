@@ -223,6 +223,8 @@ function bodiesIn(scene: MapScene): Map<string, Body> {
   return bodies
 }
 
+const friendRole = ({ home }: CompanionComponent) => (home.helps === true ? ThingRole.Helper : ThingRole.Friend)
+
 function placementsOf(scene: MapScene, project: GameProjectData, placements: readonly ObjectPlacement[]) {
   const bodies = bodiesIn(scene)
   const [there, away]: [Placed[], Placed[]] = [[], []]
@@ -232,7 +234,7 @@ function placementsOf(scene: MapScene, project: GameProjectData, placements: rea
     const { id, tileX, tileY } = placement
     const body = bodies.get(id)
     const { x, y } = body ?? { x: tileX, y: tileY }
-    const role = body?.friend ? ThingRole.Friend : roleOf(definition, project)
+    const role = body?.friend ? friendRole(body.friend) : roleOf(definition, project)
     const hearts = (role === ThingRole.Enemy && body?.hearts) || null
     ;(body ? there : away).push({
       id,
@@ -248,7 +250,7 @@ function placementsOf(scene: MapScene, project: GameProjectData, placements: rea
   const fromElsewhere = [...bodies].flatMap(([id, { friend, x, y }]): Placed[] => {
     if (!friend || known.has(id)) return []
     const name = playedText(friend.name, project.languages, undefined)
-    return [{ id, name, x, y, role: ThingRole.Friend, hearts: null, canBeLifted: false }]
+    return [{ id, name, x, y, role: friendRole(friend), hearts: null, canBeLifted: false }]
   })
   return { there: [...there, ...fromElsewhere, ...droppedOn(scene, project)], away }
 }
