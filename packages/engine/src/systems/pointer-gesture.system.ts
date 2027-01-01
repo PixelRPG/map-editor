@@ -1,5 +1,4 @@
 import {
-  type Engine,
   type EventEmitter,
   PointerButton,
   type PointerEvent,
@@ -88,8 +87,7 @@ const DRAG_THRESHOLD_PX = 5
  * pause interrupts is cancelled.
  *
  * Gesture state lives on {@link PointerGestureSessionComponent} so
- * the system instance is stateless beyond the engine ref captured
- * at `initialize()`.
+ * the system instance holds nothing but what it listens to.
  */
 export class PointerGestureSystem extends System {
   public readonly systemType = SystemType.Update
@@ -108,119 +106,18 @@ export class PointerGestureSystem extends System {
       SessionState.set(scene, new PointerGestureSessionComponent())
     }
 
-    const engine: Engine = scene.engine
-    const pointers = engine.input.pointers
-    const events = this.events
-    const sessionFor = () => SessionState.get(scene, PointerGestureSessionComponent)
-
-    const cancel = (session: PointerGestureSessionComponent) => {
-      if (session.dragging || session.source === 'held') {
-        // A cancel says nothing about where; the last-known position
-        // gives consumers a coherent end to clean up against.
-        //
-        // `cancelled: true` is what a brush stroke reads to tell this
-        // apart from a release (§6.3).
-        events.emit(EngineEvent.POINTER_DRAG_END, {
-          screenPos: { x: session.lastX, y: session.lastY },
-          cancelled: true,
-        })
-      }
-      resetSession(session)
-    }
-
-    const follow = (event: PointerEvent) => {
-      const session = sessionFor()
-      if (session?.pointerId !== event.pointerId || session.pressX === null || session.pressY === null) return
-      const { x, y } = event.screenPos
-      if (x === session.lastX && y === session.lastY) return
-      if (!session.dragging && Math.hypot(x - session.pressX, y - session.pressY) > dragsFrom(scene, session.source)) {
-        session.dragging = true
-        events.emit(EngineEvent.POINTER_DRAG_START, {
-          screenPos: { x: session.pressX, y: session.pressY },
-          source: session.source,
-        })
-      }
-      if (session.dragging) {
-        events.emit(EngineEvent.POINTER_DRAG_MOVE, {
-          screenPos: { x, y },
-          deltaX: x - session.lastX,
-          deltaY: y - session.lastY,
-        })
-      }
-      session.lastX = x
-      session.lastY = y
-    }
-
+    const { pointers } = scene.engine.input
     this.subscriptions.add(
       SessionState.subscribe(scene, PausedComponent, (paused) => {
-        const session = sessionFor()
-        if (paused && session && areHandsTaken(scene)) cancel(session)
+        if (paused && areHandsTaken(scene)) this.cancel(scene)
       }),
-      whenMenuOverRunTurns(scene, () => {
-        const session = sessionFor()
-        if (session) cancel(session)
-      }),
-      pointers.on('down', (event) => {
-        const session = sessionFor()
-        if (!session) return
-        if (areToolsHere(scene) && isAnotherDown(pointers, event.pointerId)) {
-          cancel(session)
-          // A mouse makes no pinch. It takes over, also from a finger that a menu
-          // kept from being heard as it lifted.
-          if (event.pointerType !== PointerType.Mouse) return
-        }
-        const busy = session.pressX !== null && session.pointerId !== event.pointerId
-        if (busy && pointers.isDown(session.pointerId)) return
-        // The same button again means that its release was never heard, and begins anew.
-        if (session.pressX !== null && !busy && session.button !== event.button) {
-          cancel(session)
-          return
-        }
-        if (areHandsTaken(scene)) return
-        if (isOnTouchControl(scene, event.screenPos.x, event.screenPos.y, event.pointerType)) return
-        session.pointerId = event.pointerId
-        session.pressX = event.screenPos.x
-        session.pressY = event.screenPos.y
-        session.lastX = event.screenPos.x
-        session.lastY = event.screenPos.y
-        session.dragging = false
-        session.source = sourceOf(event)
-        session.button = event.button
-      }),
-
-      events.on(EngineEvent.POINTER_LONG_PRESS, () => {
-        const session = sessionFor()
-        if (session && session.pressX !== null && !session.dragging) session.source = 'held'
-      }),
-
-      pointers.on('move', follow),
-
-      pointers.on('up', (event) => {
-        const session = sessionFor()
-        if (session?.pointerId !== event.pointerId) return
-        // Excalibur hands out every "up" of a frame before every "move": a quick drag would be a tap where it began.
-        follow(event)
-        if (session.dragging) {
-          events.emit(EngineEvent.POINTER_DRAG_END, {
-            screenPos: { x: event.screenPos.x, y: event.screenPos.y },
-            cancelled: false,
-          })
-        } else if (session.pressX !== null && session.pressY !== null && session.source !== 'middle') {
-          // Tap fires at the ORIGINAL press position, not the release —
-          // a sub-threshold finger wobble shouldn't shift which tile
-          // gets painted.
-          const isMenu = session.source === 'right' && areToolsHere(scene)
-          events.emit(isMenu ? EngineEvent.POINTER_RIGHT_TAP : EngineEvent.POINTER_TAP, {
-            screenPos: { x: session.pressX, y: session.pressY },
-            source: session.source,
-          })
-        }
-        resetSession(session)
-      }),
-
+      whenMenuOverRunTurns(scene, () => this.cancel(scene)),
+      pointers.on('down', (event) => this.press(scene, event)),
+      this.events.on(EngineEvent.POINTER_LONG_PRESS, () => this.hold(scene)),
+      pointers.on('move', (event) => this.follow(scene, event)),
+      pointers.on('up', (event) => this.release(scene, event)),
       pointers.on('cancel', (event) => {
-        const session = sessionFor()
-        if (session?.pointerId === event.pointerId) cancel(session)
+        if (sessionOf(scene)?.pointerId === event.pointerId) this.cancel(scene)
       }),
     )
   }
@@ -232,7 +129,109 @@ export class PointerGestureSystem extends System {
   public onUpdate(_elapsed: number): void {
     // Gesture state is event-driven; no per-frame work.
   }
+
+  private press(scene: Scene, event: PointerEvent): void {
+    const session = sessionOf(scene)
+    if (!session || !this.makesRoom(scene, session, event)) return
+    if (areHandsTaken(scene)) return
+    const { x, y } = event.screenPos
+    if (isOnTouchControl(scene, x, y, event.pointerType)) return
+    session.pointerId = event.pointerId
+    session.pressX = session.lastX = x
+    session.pressY = session.lastY = y
+    session.dragging = false
+    session.source = sourceOf(event)
+    session.button = event.button
+  }
+
+  /** Whether a new gesture may begin with `event`. The one under way is given up where both cannot be. */
+  private makesRoom(scene: Scene, session: PointerGestureSessionComponent, event: PointerEvent): boolean {
+    const { pointers } = scene.engine.input
+    if (areToolsHere(scene) && isAnotherDown(pointers, event.pointerId)) {
+      this.cancel(scene)
+      // A mouse makes no pinch. It takes over, also from a finger that a menu
+      // kept from being heard as it lifted.
+      return event.pointerType === PointerType.Mouse
+    }
+    if (session.pressX === null) return true
+    if (session.pointerId !== event.pointerId) return !pointers.isDown(session.pointerId)
+    // The same button again means that its release was never heard, and begins anew.
+    if (session.button === event.button) return true
+    this.cancel(scene)
+    return false
+  }
+
+  private hold(scene: Scene): void {
+    const session = sessionOf(scene)
+    if (session && session.pressX !== null && !session.dragging) session.source = 'held'
+  }
+
+  private follow(scene: Scene, event: PointerEvent): void {
+    const session = sessionOf(scene)
+    if (session?.pointerId !== event.pointerId || session.pressX === null || session.pressY === null) return
+    const { x, y } = event.screenPos
+    if (x === session.lastX && y === session.lastY) return
+    if (!session.dragging && Math.hypot(x - session.pressX, y - session.pressY) > dragsFrom(scene, session.source)) {
+      session.dragging = true
+      this.events.emit(EngineEvent.POINTER_DRAG_START, {
+        screenPos: { x: session.pressX, y: session.pressY },
+        source: session.source,
+      })
+    }
+    if (session.dragging) {
+      this.events.emit(EngineEvent.POINTER_DRAG_MOVE, {
+        screenPos: { x, y },
+        deltaX: x - session.lastX,
+        deltaY: y - session.lastY,
+      })
+    }
+    session.lastX = x
+    session.lastY = y
+  }
+
+  private release(scene: Scene, event: PointerEvent): void {
+    const session = sessionOf(scene)
+    if (session?.pointerId !== event.pointerId) return
+    // Excalibur hands out every "up" of a frame before every "move": a quick drag would be a tap where it began.
+    this.follow(scene, event)
+    if (session.dragging) {
+      this.events.emit(EngineEvent.POINTER_DRAG_END, {
+        screenPos: { x: event.screenPos.x, y: event.screenPos.y },
+        cancelled: false,
+      })
+    } else if (session.pressX !== null && session.pressY !== null && session.source !== 'middle') {
+      // Tap fires at the ORIGINAL press position, not the release —
+      // a sub-threshold finger wobble shouldn't shift which tile
+      // gets painted.
+      const isMenu = session.source === 'right' && areToolsHere(scene)
+      this.events.emit(isMenu ? EngineEvent.POINTER_RIGHT_TAP : EngineEvent.POINTER_TAP, {
+        screenPos: { x: session.pressX, y: session.pressY },
+        source: session.source,
+      })
+    }
+    resetSession(session)
+  }
+
+  /** Gives up the gesture that is under way, if there is one. */
+  private cancel(scene: Scene): void {
+    const session = sessionOf(scene)
+    if (!session) return
+    if (session.dragging || session.source === 'held') {
+      // A cancel says nothing about where; the last-known position
+      // gives consumers a coherent end to clean up against.
+      //
+      // `cancelled: true` is what a brush stroke reads to tell this
+      // apart from a release (§6.3).
+      this.events.emit(EngineEvent.POINTER_DRAG_END, {
+        screenPos: { x: session.lastX, y: session.lastY },
+        cancelled: true,
+      })
+    }
+    resetSession(session)
+  }
 }
+
+const sessionOf = (scene: Scene) => SessionState.get(scene, PointerGestureSessionComponent)
 
 /** Whether a pointer other than `pointerId` is pressed. */
 function isAnotherDown(pointers: PointerEventReceiver, pointerId: number): boolean {
