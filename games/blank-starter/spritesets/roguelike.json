@@ -173,6 +173,7 @@
       "id": 12,
       "col": 12,
       "row": 0,
+      "name": "Fireplace without a fire",
       "tags": [
         "fireplace"
       ],
@@ -182,6 +183,7 @@
       "id": 13,
       "col": 13,
       "row": 0,
+      "name": "Fireplace",
       "tags": [
         "fireplace"
       ],
@@ -200,6 +202,7 @@
       "id": 15,
       "col": 15,
       "row": 0,
+      "name": "Anvil",
       "tags": [
         "anvil"
       ],
@@ -209,6 +212,7 @@
       "id": 16,
       "col": 16,
       "row": 0,
+      "name": "Board without words",
       "tags": [
         "sign"
       ],
@@ -271,6 +275,7 @@
       "id": 22,
       "col": 22,
       "row": 0,
+      "name": "Barrel",
       "tags": [
         "barrel"
       ],
@@ -289,6 +294,7 @@
       "id": 24,
       "col": 24,
       "row": 0,
+      "name": "Barrel with iron hoops",
       "tags": [
         "barrel"
       ],
@@ -325,6 +331,7 @@
       "id": 28,
       "col": 28,
       "row": 0,
+      "name": "Kitchen sink",
       "tags": [
         "kitchen",
         "sink"
@@ -335,6 +342,7 @@
       "id": 29,
       "col": 29,
       "row": 0,
+      "name": "Kitchen cupboard",
       "tags": [
         "kitchen"
       ],
@@ -344,6 +352,7 @@
       "id": 30,
       "col": 30,
       "row": 0,
+      "name": "Kitchen shelf with plates",
       "tags": [
         "kitchen",
         "plate"
@@ -354,6 +363,7 @@
       "id": 31,
       "col": 31,
       "row": 0,
+      "name": "Kitchen shelf with bottles",
       "tags": [
         "kitchen",
         "bottle"
@@ -364,6 +374,7 @@
       "id": 32,
       "col": 32,
       "row": 0,
+      "name": "Round wooden door",
       "tags": [
         "door"
       ],
@@ -373,6 +384,7 @@
       "id": 33,
       "col": 33,
       "row": 0,
+      "name": "Round wooden door with slits",
       "tags": [
         "door"
       ],
@@ -382,6 +394,7 @@
       "id": 34,
       "col": 34,
       "row": 0,
+      "name": "Barred round wooden door",
       "tags": [
         "door"
       ],
@@ -438,6 +451,7 @@
       "id": 40,
       "col": 40,
       "row": 0,
+      "name": "Wooden window",
       "tags": [
         "window"
       ],
@@ -447,6 +461,7 @@
       "id": 41,
       "col": 41,
       "row": 0,
+      "name": "Grey window",
       "tags": [
         "window"
       ],
@@ -483,6 +498,7 @@
       "id": 45,
       "col": 45,
       "row": 0,
+      "name": "Round wooden window",
       "tags": [
         "window"
       ],
@@ -539,6 +555,7 @@
       "id": 51,
       "col": 51,
       "row": 0,
+      "name": "Small red banner",
       "tags": [
         "banner-red"
       ],
@@ -723,6 +740,7 @@
       "id": 66,
       "col": 9,
       "row": 1,
+      "name": "Stones in the grass",
       "tags": [
         "floor",
         "stone",
@@ -751,6 +769,7 @@
       "id": 69,
       "col": 12,
       "row": 1,
+      "name": "Stone bed",
       "tags": [
         "cot"
       ],
@@ -778,6 +797,7 @@
       "id": 72,
       "col": 15,
       "row": 1,
+      "name": "Bed with the pillow on the right",
       "tags": [
         "cot"
       ],
@@ -811,6 +831,7 @@
       "id": 76,
       "col": 19,
       "row": 1,
+      "name": "Stone chair",
       "tags": [
         "chair"
       ],
@@ -865,6 +886,7 @@
       "id": 82,
       "col": 25,
       "row": 1,
+      "name": "Desk",
       "tags": [
         "table",
         "drawers"
@@ -885,6 +907,7 @@
       "id": 84,
       "col": 27,
       "row": 1,
+      "name": "Low crate",
       "tags": [
         "crate"
       ],
@@ -894,6 +917,7 @@
       "id": 85,
       "col": 28,
       "row": 1,
+      "name": "Kitchen shelf",
       "tags": [
         "kitchen"
       ],
@@ -903,6 +927,7 @@
       "id": 86,
       "col": 29,
       "row": 1,
+      "name": "Wall shelf",
       "tags": [
         "shelf",
         "kitchen"
@@ -913,6 +938,7 @@
       "id": 87,
       "col": 30,
       "row": 1,
+      "name": "Wall shelf with plates",
       "tags": [
         "shelf",
         "kitchen",
@@ -935,6 +961,7 @@
       "id": 89,
       "col": 32,
       "row": 1,
+      "name": "Wooden door",
       "tags": [
         "door"
       ],
@@ -944,6 +971,7 @@
       "id": 90,
       "col": 33,
       "row": 1,
+      "name": "Wooden door with slits",
       "tags": [
         "door"
       ],
@@ -953,6 +981,7 @@
       "id": 91,
       "col": 34,
       "row": 1,
+      "name": "Barred wooden door",
       "tags": [
         "door"
       ],
@@ -971,6 +1000,7 @@
       "id": 93,
       "col": 36,
       "row": 1,
+      "name": "Round doorway",
       "tags": [
         "door"
       ],
@@ -982,6 +1012,7 @@
       "id": 94,
       "col": 37,
       "row": 1,
+      "name": "Open round wooden door",
       "tags": [
         "door"
       ],
@@ -1011,6 +1042,7 @@
       "id": 97,
       "col": 40,
       "row": 1,
+      "name": "Barred wooden window",
       "tags": [
         "window"
       ],
@@ -1029,6 +1061,7 @@
       "id": 99,
       "col": 42,
       "row": 1,
+      "name": "Small wooden window",
       "tags": [
         "window"
       ],
@@ -1038,6 +1071,7 @@
       "id": 100,
       "col": 43,
       "row": 1,
+      "name": "Small grey window",
       "tags": [
         "window"
       ],
@@ -1056,6 +1090,7 @@
       "id": 102,
       "col": 45,
       "row": 1,
+      "name": "Round grey window",
       "tags": [
         "window"
       ],
@@ -1244,6 +1279,7 @@
       "id": 119,
       "col": 5,
       "row": 2,
+      "name": "Brown floor tiles",
       "tags": [
         "floor"
       ]
@@ -1252,6 +1288,7 @@
       "id": 120,
       "col": 6,
       "row": 2,
+      "name": "Grey floor tiles",
       "tags": [
         "floor",
         "stone"
@@ -1261,6 +1298,7 @@
       "id": 121,
       "col": 7,
       "row": 2,
+      "name": "Light floor tiles",
       "tags": [
         "floor"
       ]
@@ -1269,6 +1307,7 @@
       "id": 122,
       "col": 8,
       "row": 2,
+      "name": "Floorboards",
       "tags": [
         "floor",
         "planks"
@@ -1278,6 +1317,7 @@
       "id": 123,
       "col": 9,
       "row": 2,
+      "name": "Floorboards from left to right",
       "tags": [
         "floor",
         "planks"
@@ -1332,6 +1372,7 @@
       "id": 129,
       "col": 15,
       "row": 2,
+      "name": "Bed with the pillow on the left",
       "tags": [
         "cot"
       ],
@@ -1359,6 +1400,7 @@
       "id": 132,
       "col": 18,
       "row": 2,
+      "name": "Bench from the side",
       "tags": [
         "bench"
       ],
@@ -1368,6 +1410,7 @@
       "id": 133,
       "col": 19,
       "row": 2,
+      "name": "Chair with a cushion",
       "tags": [
         "chair"
       ],
@@ -1422,6 +1465,7 @@
       "id": 139,
       "col": 25,
       "row": 2,
+      "name": "Sack",
       "tags": [
         "sack"
       ],
@@ -1431,6 +1475,7 @@
       "id": 140,
       "col": 26,
       "row": 2,
+      "name": "Open sack",
       "tags": [
         "sack"
       ],
@@ -1440,6 +1485,7 @@
       "id": 141,
       "col": 27,
       "row": 2,
+      "name": "Sack of potatoes",
       "tags": [
         "sack",
         "potato"
@@ -1450,6 +1496,7 @@
       "id": 142,
       "col": 28,
       "row": 2,
+      "name": "Wall cupboard",
       "tags": [
         "cupboard",
         "kitchen"
@@ -1460,6 +1507,7 @@
       "id": 143,
       "col": 29,
       "row": 2,
+      "name": "Wall shelf with bottles",
       "tags": [
         "shelf",
         "kitchen",
@@ -1481,6 +1529,7 @@
       "id": 145,
       "col": 31,
       "row": 2,
+      "name": "Hanging towels",
       "tags": [
         "kitchen",
         "towel"
@@ -1491,6 +1540,7 @@
       "id": 146,
       "col": 32,
       "row": 2,
+      "name": "Grey door",
       "tags": [
         "door"
       ],
@@ -1500,6 +1550,7 @@
       "id": 147,
       "col": 33,
       "row": 2,
+      "name": "Grey door with slits",
       "tags": [
         "door"
       ],
@@ -1509,6 +1560,7 @@
       "id": 148,
       "col": 34,
       "row": 2,
+      "name": "Barred grey door",
       "tags": [
         "door"
       ],
@@ -1527,6 +1579,7 @@
       "id": 150,
       "col": 36,
       "row": 2,
+      "name": "Doorway",
       "tags": [
         "door"
       ],
@@ -1538,6 +1591,7 @@
       "id": 151,
       "col": 37,
       "row": 2,
+      "name": "Open wooden door",
       "tags": [
         "door"
       ],
@@ -1549,6 +1603,7 @@
       "id": 152,
       "col": 38,
       "row": 2,
+      "name": "Round framed door",
       "tags": [
         "door"
       ],
@@ -1702,6 +1757,7 @@
       "id": 168,
       "col": 54,
       "row": 2,
+      "name": "Tied orange curtains",
       "tags": [
         "curtain-orange"
       ],
@@ -1711,6 +1767,7 @@
       "id": 169,
       "col": 55,
       "row": 2,
+      "name": "Tied green curtains",
       "tags": [
         "curtain-green"
       ],
@@ -1720,6 +1777,7 @@
       "id": 170,
       "col": 56,
       "row": 2,
+      "name": "Tied teal curtains",
       "tags": [
         "curtain-teal"
       ],
@@ -1860,6 +1918,7 @@
       "id": 183,
       "col": 12,
       "row": 3,
+      "name": "Sleeping mat",
       "tags": [
         "cot"
       ],
@@ -1878,6 +1937,7 @@
       "id": 185,
       "col": 14,
       "row": 3,
+      "name": "Unmade bed",
       "tags": [
         "cot"
       ],
@@ -1887,6 +1947,7 @@
       "id": 186,
       "col": 15,
       "row": 3,
+      "name": "Bed",
       "tags": [
         "cot"
       ],
@@ -1896,6 +1957,7 @@
       "id": 187,
       "col": 16,
       "row": 3,
+      "name": "Empty bed",
       "tags": [
         "cot"
       ],
@@ -1905,6 +1967,7 @@
       "id": 188,
       "col": 17,
       "row": 3,
+      "name": "Bed without a blanket",
       "tags": [
         "cot"
       ],
@@ -1977,6 +2040,7 @@
       "id": 196,
       "col": 25,
       "row": 3,
+      "name": "Stone table",
       "tags": [
         "table"
       ],
@@ -1986,6 +2050,7 @@
       "id": 197,
       "col": 26,
       "row": 3,
+      "name": "Left end of a table",
       "tags": [
         "table"
       ],
@@ -1995,6 +2060,7 @@
       "id": 198,
       "col": 27,
       "row": 3,
+      "name": "Middle of a table",
       "tags": [
         "table"
       ],
@@ -2034,6 +2100,7 @@
       "id": 202,
       "col": 31,
       "row": 3,
+      "name": "Hanging pans",
       "tags": [
         "kitchen",
         "pan"
@@ -2044,6 +2111,7 @@
       "id": 203,
       "col": 32,
       "row": 3,
+      "name": "Round iron gate",
       "tags": [
         "door",
         "bars"
@@ -2054,6 +2122,7 @@
       "id": 204,
       "col": 33,
       "row": 3,
+      "name": "Iron gate",
       "tags": [
         "door",
         "bars"
@@ -2084,6 +2153,7 @@
       "id": 207,
       "col": 36,
       "row": 3,
+      "name": "Round teal door",
       "tags": [
         "door"
       ],
@@ -2093,6 +2163,7 @@
       "id": 208,
       "col": 37,
       "row": 3,
+      "name": "Open round teal door",
       "tags": [
         "door"
       ],
@@ -2104,6 +2175,7 @@
       "id": 209,
       "col": 38,
       "row": 3,
+      "name": "Framed door",
       "tags": [
         "door"
       ],
@@ -2122,6 +2194,7 @@
       "id": 211,
       "col": 40,
       "row": 3,
+      "name": "Iron bars",
       "tags": [
         "bars",
         "window"
@@ -2202,6 +2275,7 @@
       "id": 219,
       "col": 48,
       "row": 3,
+      "name": "Red mushroom",
       "tags": [
         "mushroom"
       ],
@@ -2231,6 +2305,7 @@
       "id": 222,
       "col": 51,
       "row": 3,
+      "name": "Small teal banner",
       "tags": [
         "banner-teal"
       ],
@@ -2481,6 +2556,7 @@
       "id": 247,
       "col": 19,
       "row": 4,
+      "name": "Chair",
       "tags": [
         "chair"
       ],
@@ -2490,6 +2566,7 @@
       "id": 248,
       "col": 20,
       "row": 4,
+      "name": "Chair from behind",
       "tags": [
         "chair"
       ],
@@ -2499,6 +2576,7 @@
       "id": 249,
       "col": 21,
       "row": 4,
+      "name": "Chair facing right",
       "tags": [
         "chair"
       ],
@@ -2508,6 +2586,7 @@
       "id": 250,
       "col": 22,
       "row": 4,
+      "name": "Chair facing left",
       "tags": [
         "chair"
       ],
@@ -2535,6 +2614,7 @@
       "id": 253,
       "col": 25,
       "row": 4,
+      "name": "Table",
       "tags": [
         "table"
       ],
@@ -2616,6 +2696,7 @@
       "id": 261,
       "col": 33,
       "row": 4,
+      "name": "Open grey door",
       "tags": [
         "door"
       ],
@@ -2627,6 +2708,7 @@
       "id": 262,
       "col": 34,
       "row": 4,
+      "name": "Raised round iron gate",
       "tags": [
         "door",
         "bars"
@@ -2639,6 +2721,7 @@
       "id": 263,
       "col": 35,
       "row": 4,
+      "name": "Raised iron gate",
       "tags": [
         "door",
         "bars"
@@ -2651,6 +2734,7 @@
       "id": 264,
       "col": 36,
       "row": 4,
+      "name": "Teal door",
       "tags": [
         "door"
       ],
@@ -2660,6 +2744,7 @@
       "id": 265,
       "col": 37,
       "row": 4,
+      "name": "Open teal door",
       "tags": [
         "door"
       ],
@@ -2671,6 +2756,7 @@
       "id": 266,
       "col": 38,
       "row": 4,
+      "name": "Golden key",
       "tags": [
         "gold",
         "key"
@@ -2712,6 +2798,7 @@
       "id": 271,
       "col": 43,
       "row": 4,
+      "name": "Grey window with teal curtains",
       "tags": [
         "window"
       ],
@@ -2748,6 +2835,7 @@
       "id": 275,
       "col": 47,
       "row": 4,
+      "name": "Wooden window with orange curtains",
       "tags": [
         "window"
       ],
@@ -2972,6 +3060,7 @@
       "id": 299,
       "col": 14,
       "row": 5,
+      "name": "Wooden weathercock",
       "tags": [
         "weathervane"
       ],
@@ -2981,6 +3070,7 @@
       "id": 300,
       "col": 15,
       "row": 5,
+      "name": "Silver weathercock",
       "tags": [
         "weathervane"
       ],
@@ -3008,6 +3098,7 @@
       "id": 303,
       "col": 18,
       "row": 5,
+      "name": "Bench",
       "tags": [
         "bench"
       ],
@@ -3053,6 +3144,7 @@
       "id": 308,
       "col": 23,
       "row": 5,
+      "name": "Low chest of drawers",
       "tags": [
         "drawers"
       ],
@@ -3062,6 +3154,7 @@
       "id": 309,
       "col": 24,
       "row": 5,
+      "name": "Chest of drawers",
       "tags": [
         "drawers"
       ],
@@ -3071,6 +3164,7 @@
       "id": 310,
       "col": 25,
       "row": 5,
+      "name": "Bedside table",
       "tags": [
         "drawers"
       ],
@@ -3090,6 +3184,7 @@
       "id": 312,
       "col": 27,
       "row": 5,
+      "name": "Right end of a table",
       "tags": [
         "table"
       ],
@@ -3282,6 +3377,7 @@
       "id": 332,
       "col": 47,
       "row": 5,
+      "name": "Wooden window with shutters",
       "tags": [
         "window"
       ],
@@ -3291,6 +3387,7 @@
       "id": 333,
       "col": 48,
       "row": 5,
+      "name": "Toadstool",
       "tags": [
         "mushroom"
       ],
@@ -3513,6 +3610,7 @@
       "id": 356,
       "col": 14,
       "row": 6,
+      "name": "Crate of green fruit",
       "tags": [
         "crate",
         "fruit"
@@ -3559,6 +3657,7 @@
       "id": 360,
       "col": 18,
       "row": 6,
+      "name": "Stool",
       "tags": [
         "chair"
       ],
@@ -3568,6 +3667,7 @@
       "id": 361,
       "col": 19,
       "row": 6,
+      "name": "Table on one leg",
       "tags": [
         "table"
       ],
@@ -3604,6 +3704,7 @@
       "id": 365,
       "col": 23,
       "row": 6,
+      "name": "Narrow chest of drawers",
       "tags": [
         "drawers"
       ],
@@ -3613,6 +3714,7 @@
       "id": 366,
       "col": 24,
       "row": 6,
+      "name": "Low cupboard",
       "tags": [
         "cupboard"
       ],
@@ -3622,6 +3724,7 @@
       "id": 367,
       "col": 25,
       "row": 6,
+      "name": "Narrow cupboard",
       "tags": [
         "cupboard"
       ],
@@ -3871,6 +3974,7 @@
       "id": 393,
       "col": 51,
       "row": 6,
+      "name": "Small green banner",
       "tags": [
         "banner-green"
       ],
@@ -3898,6 +4002,7 @@
       "id": 396,
       "col": 54,
       "row": 6,
+      "name": "Small fireplace",
       "tags": [
         "fireplace"
       ],
@@ -4085,6 +4190,7 @@
       "id": 412,
       "col": 13,
       "row": 7,
+      "name": "Crate of red fruit",
       "tags": [
         "crate",
         "fruit"
@@ -4095,6 +4201,7 @@
       "id": 413,
       "col": 14,
       "row": 7,
+      "name": "Crate of yellow fruit",
       "tags": [
         "crate",
         "fruit"
@@ -4105,6 +4212,7 @@
       "id": 414,
       "col": 15,
       "row": 7,
+      "name": "Empty fruit crate",
       "tags": [
         "crate"
       ],
@@ -4114,6 +4222,7 @@
       "id": 415,
       "col": 16,
       "row": 7,
+      "name": "Torch that is out",
       "tags": [
         "torch"
       ],
@@ -4123,6 +4232,7 @@
       "id": 416,
       "col": 17,
       "row": 7,
+      "name": "Torch",
       "tags": [
         "torch"
       ],
@@ -4141,6 +4251,7 @@
       "id": 418,
       "col": 19,
       "row": 7,
+      "name": "Candle",
       "tags": [
         "candle"
       ],
@@ -4150,6 +4261,7 @@
       "id": 419,
       "col": 20,
       "row": 7,
+      "name": "Tall candle",
       "tags": [
         "candle"
       ],
@@ -4177,6 +4289,7 @@
       "id": 422,
       "col": 23,
       "row": 7,
+      "name": "Arched mirror",
       "tags": [
         "mirror"
       ],
@@ -4186,6 +4299,7 @@
       "id": 423,
       "col": 24,
       "row": 7,
+      "name": "Mirror",
       "tags": [
         "mirror"
       ],
@@ -4424,6 +4538,7 @@
       "id": 447,
       "col": 48,
       "row": 7,
+      "name": "Brown mushroom",
       "tags": [
         "mushroom"
       ]
@@ -4649,6 +4764,7 @@
       "id": 469,
       "col": 13,
       "row": 8,
+      "name": "Campfire that is out",
       "tags": [
         "campfire"
       ],
@@ -4658,6 +4774,7 @@
       "id": 470,
       "col": 14,
       "row": 8,
+      "name": "Campfire",
       "tags": [
         "campfire"
       ],
@@ -4703,6 +4820,7 @@
       "id": 475,
       "col": 19,
       "row": 8,
+      "name": "Candlestick for three",
       "tags": [
         "candle"
       ],
@@ -4721,6 +4839,7 @@
       "id": 477,
       "col": 21,
       "row": 8,
+      "name": "Silver candlestick for three",
       "tags": [
         "candle"
       ],
@@ -4739,6 +4858,7 @@
       "id": 479,
       "col": 23,
       "row": 8,
+      "name": "Small mirror",
       "tags": [
         "mirror"
       ],
@@ -4748,6 +4868,7 @@
       "id": 480,
       "col": 24,
       "row": 8,
+      "name": "Round mirror",
       "tags": [
         "mirror"
       ],
@@ -4767,6 +4888,7 @@
       "id": 482,
       "col": 26,
       "row": 8,
+      "name": "Cuckoo clock",
       "tags": [
         "clock"
       ],
@@ -4893,6 +5015,7 @@
       "id": 494,
       "col": 38,
       "row": 8,
+      "name": "Short ladder",
       "tags": [
         "ladder"
       ],
@@ -4904,6 +5027,7 @@
       "id": 495,
       "col": 39,
       "row": 8,
+      "name": "Ladder",
       "tags": [
         "ladder"
       ],
@@ -4915,6 +5039,7 @@
       "id": 496,
       "col": 40,
       "row": 8,
+      "name": "Pointed stone window",
       "tags": [
         "window"
       ]
@@ -4956,6 +5081,7 @@
       "id": 501,
       "col": 45,
       "row": 8,
+      "name": "Arrow slit",
       "tags": [
         "window"
       ],
@@ -5042,6 +5168,7 @@
       "id": 510,
       "col": 54,
       "row": 8,
+      "name": "Fireplace with a frame",
       "tags": [
         "fireplace"
       ],
@@ -5397,6 +5524,7 @@
       "id": 541,
       "col": 28,
       "row": 9,
+      "name": "Teal flower",
       "tags": [
         "flower-teal"
       ]
@@ -5405,6 +5533,7 @@
       "id": 542,
       "col": 29,
       "row": 9,
+      "name": "Red flower",
       "tags": [
         "flower-red"
       ]
@@ -5413,6 +5542,7 @@
       "id": 543,
       "col": 30,
       "row": 9,
+      "name": "Purple flower",
       "tags": [
         "flower-purple"
       ]
@@ -5421,6 +5551,7 @@
       "id": 544,
       "col": 31,
       "row": 9,
+      "name": "White flower",
       "tags": [
         "flower-white"
       ]
@@ -5429,6 +5560,7 @@
       "id": 545,
       "col": 32,
       "row": 9,
+      "name": "Gems",
       "tags": [
         "gem"
       ]
@@ -5437,6 +5569,7 @@
       "id": 546,
       "col": 33,
       "row": 9,
+      "name": "Teal gem",
       "tags": [
         "gem-teal"
       ]
@@ -5445,6 +5578,7 @@
       "id": 547,
       "col": 34,
       "row": 9,
+      "name": "Purple gem",
       "tags": [
         "gem-purple"
       ]
@@ -5453,6 +5587,7 @@
       "id": 548,
       "col": 35,
       "row": 9,
+      "name": "Yellow gem",
       "tags": [
         "gem-yellow"
       ]
@@ -5461,6 +5596,7 @@
       "id": 549,
       "col": 36,
       "row": 9,
+      "name": "Orange gem",
       "tags": [
         "gem-orange"
       ]
@@ -5469,6 +5605,7 @@
       "id": 550,
       "col": 37,
       "row": 9,
+      "name": "Chest with iron bands",
       "tags": [
         "chest"
       ],
@@ -5577,6 +5714,7 @@
       "id": 562,
       "col": 49,
       "row": 9,
+      "name": "Skull",
       "tags": [
         "skull"
       ],
@@ -5586,6 +5724,7 @@
       "id": 563,
       "col": 50,
       "row": 9,
+      "name": "Blue egg",
       "tags": [
         "egg"
       ],
@@ -5604,6 +5743,7 @@
       "id": 565,
       "col": 52,
       "row": 9,
+      "name": "Gravestone",
       "tags": [
         "grave"
       ],
@@ -5613,6 +5753,7 @@
       "id": 566,
       "col": 53,
       "row": 9,
+      "name": "Wooden cross",
       "tags": [
         "grave"
       ],
@@ -5986,6 +6127,7 @@
       "id": 599,
       "col": 29,
       "row": 10,
+      "name": "Green painting",
       "tags": [
         "painting"
       ]
@@ -5994,6 +6136,7 @@
       "id": 600,
       "col": 30,
       "row": 10,
+      "name": "Orange painting",
       "tags": [
         "painting"
       ]
@@ -6002,6 +6145,7 @@
       "id": 601,
       "col": 31,
       "row": 10,
+      "name": "Teal painting",
       "tags": [
         "painting"
       ]
@@ -6037,6 +6181,7 @@
       "id": 605,
       "col": 35,
       "row": 10,
+      "name": "Open crate",
       "tags": [
         "crate"
       ],
@@ -6096,6 +6241,7 @@
       "id": 611,
       "col": 41,
       "row": 10,
+      "name": "Bronze throne",
       "tags": [
         "chair",
         "throne"
@@ -6106,6 +6252,7 @@
       "id": 612,
       "col": 42,
       "row": 10,
+      "name": "Silver throne",
       "tags": [
         "chair",
         "throne"
@@ -6116,6 +6263,7 @@
       "id": 613,
       "col": 43,
       "row": 10,
+      "name": "Golden throne",
       "tags": [
         "chair",
         "throne",
@@ -6127,6 +6275,7 @@
       "id": 614,
       "col": 44,
       "row": 10,
+      "name": "Silver coins",
       "tags": [
         "coin"
       ]
@@ -6135,6 +6284,7 @@
       "id": 615,
       "col": 45,
       "row": 10,
+      "name": "Gold coins",
       "tags": [
         "gold",
         "coin"
@@ -6203,6 +6353,7 @@
       "id": 622,
       "col": 52,
       "row": 10,
+      "name": "Stone cross",
       "tags": [
         "grave"
       ],
@@ -6560,6 +6711,7 @@
       "id": 655,
       "col": 28,
       "row": 11,
+      "name": "Lily pad",
       "tags": [
         "lily"
       ]
@@ -6592,6 +6744,7 @@
       "id": 659,
       "col": 32,
       "row": 11,
+      "name": "Crate with iron edges",
       "tags": [
         "crate"
       ],
@@ -6619,6 +6772,7 @@
       "id": 662,
       "col": 35,
       "row": 11,
+      "name": "Crate",
       "tags": [
         "crate"
       ],
@@ -6687,6 +6841,7 @@
       "id": 669,
       "col": 42,
       "row": 11,
+      "name": "Heap of gold",
       "tags": [
         "gold",
         "coin"
@@ -6705,6 +6860,7 @@
       "id": 671,
       "col": 44,
       "row": 11,
+      "name": "Stack of silver coins",
       "tags": [
         "coin"
       ]
@@ -6713,6 +6869,7 @@
       "id": 672,
       "col": 45,
       "row": 11,
+      "name": "Stack of gold coins",
       "tags": [
         "gold",
         "coin"
@@ -6772,6 +6929,7 @@
       "id": 678,
       "col": 51,
       "row": 11,
+      "name": "Gravestone with words",
       "tags": [
         "grave"
       ],
@@ -6799,6 +6957,7 @@
       "id": 681,
       "col": 54,
       "row": 11,
+      "name": "Two bottles",
       "tags": [
         "bottle"
       ]
@@ -6807,6 +6966,7 @@
       "id": 682,
       "col": 55,
       "row": 11,
+      "name": "Red bottle",
       "tags": [
         "bottle-red"
       ]
@@ -6815,6 +6975,7 @@
       "id": 683,
       "col": 56,
       "row": 11,
+      "name": "Yellow bottle",
       "tags": [
         "bottle-yellow"
       ]
@@ -7308,6 +7469,7 @@
       "id": 727,
       "col": 43,
       "row": 12,
+      "name": "Bookshelf",
       "tags": [
         "shelf",
         "book"
@@ -7412,6 +7574,7 @@
       "id": 737,
       "col": 53,
       "row": 12,
+      "name": "Left end of a pier",
       "tags": [
         "pier"
       ],
@@ -7424,6 +7587,7 @@
       "id": 738,
       "col": 54,
       "row": 12,
+      "name": "Teal bottle",
       "tags": [
         "bottle-teal"
       ]
@@ -7432,6 +7596,7 @@
       "id": 739,
       "col": 55,
       "row": 12,
+      "name": "Bottle with a candle",
       "tags": [
         "bottle-teal"
       ]
@@ -7440,6 +7605,7 @@
       "id": 740,
       "col": 56,
       "row": 12,
+      "name": "Drumstick",
       "tags": [
         "meat",
         "food"
@@ -7939,6 +8105,7 @@
       "id": 784,
       "col": 43,
       "row": 13,
+      "name": "Empty shelf",
       "tags": [
         "shelf"
       ],
@@ -8037,6 +8204,7 @@
       "id": 794,
       "col": 53,
       "row": 13,
+      "name": "Pier",
       "tags": [
         "pier"
       ],
@@ -8049,6 +8217,7 @@
       "id": 795,
       "col": 54,
       "row": 13,
+      "name": "Plate",
       "tags": [
         "plate"
       ]
@@ -8067,6 +8236,7 @@
       "id": 797,
       "col": 56,
       "row": 13,
+      "name": "Plate of food",
       "tags": [
         "food",
         "plate"
@@ -8531,6 +8701,7 @@
       "id": 839,
       "col": 41,
       "row": 14,
+      "name": "Low bookshelf",
       "tags": [
         "shelf",
         "book"
@@ -8551,6 +8722,7 @@
       "id": 841,
       "col": 43,
       "row": 14,
+      "name": "Full bookshelf",
       "tags": [
         "shelf",
         "book"
@@ -8657,6 +8829,7 @@
       "id": 851,
       "col": 53,
       "row": 14,
+      "name": "Right end of a pier",
       "tags": [
         "pier"
       ],
@@ -8669,6 +8842,7 @@
       "id": 852,
       "col": 54,
       "row": 14,
+      "name": "Green bottle",
       "tags": [
         "bottle-green"
       ]
@@ -8677,6 +8851,7 @@
       "id": 853,
       "col": 55,
       "row": 14,
+      "name": "Goblet",
       "tags": [
         "cup"
       ]
@@ -8685,6 +8860,7 @@
       "id": 854,
       "col": 56,
       "row": 14,
+      "name": "Goblet of wine",
       "tags": [
         "cup"
       ]
@@ -9161,6 +9337,7 @@
       "id": 896,
       "col": 41,
       "row": 15,
+      "name": "Sheet of paper",
       "tags": [
         "letter"
       ]
@@ -9169,6 +9346,7 @@
       "id": 897,
       "col": 42,
       "row": 15,
+      "name": "Letter with a seal",
       "tags": [
         "letter"
       ]
@@ -9177,6 +9355,7 @@
       "id": 898,
       "col": 43,
       "row": 15,
+      "name": "Scroll",
       "tags": [
         "scroll"
       ]
@@ -9185,6 +9364,7 @@
       "id": 899,
       "col": 44,
       "row": 15,
+      "name": "Open scroll",
       "tags": [
         "scroll"
       ]
@@ -9193,6 +9373,7 @@
       "id": 900,
       "col": 45,
       "row": 15,
+      "name": "Ink and feather",
       "tags": [
         "ink"
       ]
@@ -9201,6 +9382,7 @@
       "id": 901,
       "col": 46,
       "row": 15,
+      "name": "Red book",
       "tags": [
         "book-red"
       ]
@@ -9209,6 +9391,7 @@
       "id": 902,
       "col": 47,
       "row": 15,
+      "name": "Red book with a cross",
       "tags": [
         "book-red"
       ]
@@ -9217,6 +9400,7 @@
       "id": 903,
       "col": 48,
       "row": 15,
+      "name": "Green book",
       "tags": [
         "book-green"
       ]
@@ -9225,6 +9409,7 @@
       "id": 904,
       "col": 49,
       "row": 15,
+      "name": "Teal book",
       "tags": [
         "book-teal"
       ]
@@ -9233,6 +9418,7 @@
       "id": 905,
       "col": 50,
       "row": 15,
+      "name": "Open red book",
       "tags": [
         "book-red"
       ]
@@ -9241,6 +9427,7 @@
       "id": 906,
       "col": 51,
       "row": 15,
+      "name": "Open green book",
       "tags": [
         "book-green"
       ]
@@ -9249,6 +9436,7 @@
       "id": 907,
       "col": 52,
       "row": 15,
+      "name": "Open teal book",
       "tags": [
         "book-teal"
       ]
@@ -9257,6 +9445,7 @@
       "id": 908,
       "col": 53,
       "row": 15,
+      "name": "Boat",
       "tags": [
         "boat"
       ]
@@ -9265,6 +9454,7 @@
       "id": 909,
       "col": 54,
       "row": 15,
+      "name": "Roast",
       "tags": [
         "meat",
         "food",
@@ -9275,6 +9465,7 @@
       "id": 910,
       "col": 55,
       "row": 15,
+      "name": "Teapot",
       "tags": [
         "teapot"
       ]
@@ -9283,6 +9474,7 @@
       "id": 911,
       "col": 56,
       "row": 15,
+      "name": "Cup of coffee",
       "tags": [
         "cup"
       ]
@@ -9759,6 +9951,7 @@
       "id": 953,
       "col": 41,
       "row": 16,
+      "name": "Lever",
       "tags": [
         "lever"
       ]
@@ -9767,6 +9960,7 @@
       "id": 954,
       "col": 42,
       "row": 16,
+      "name": "Lever to the left",
       "tags": [
         "lever"
       ]
@@ -9775,6 +9969,7 @@
       "id": 955,
       "col": 43,
       "row": 16,
+      "name": "Lever to the right",
       "tags": [
         "lever"
       ]
@@ -9869,6 +10064,7 @@
       "id": 967,
       "col": 55,
       "row": 16,
+      "name": "Bowl",
       "tags": [
         "bowl"
       ]
@@ -9877,6 +10073,7 @@
       "id": 968,
       "col": 56,
       "row": 16,
+      "name": "Red stew",
       "tags": [
         "food",
         "bowl"
@@ -10474,6 +10671,7 @@
       "id": 1020,
       "col": 51,
       "row": 17,
+      "name": "Lantern that is out",
       "tags": [
         "lamp"
       ]
@@ -10482,6 +10680,7 @@
       "id": 1021,
       "col": 52,
       "row": 17,
+      "name": "Lantern",
       "tags": [
         "lamp"
       ]
@@ -10490,6 +10689,7 @@
       "id": 1022,
       "col": 53,
       "row": 17,
+      "name": "Mooring post",
       "tags": [
         "pier",
         "rope"
@@ -10499,6 +10699,7 @@
       "id": 1023,
       "col": 54,
       "row": 17,
+      "name": "Cup",
       "tags": [
         "cup"
       ]
@@ -10507,6 +10708,7 @@
       "id": 1024,
       "col": 55,
       "row": 17,
+      "name": "Green stew",
       "tags": [
         "food",
         "bowl"
@@ -10516,6 +10718,7 @@
       "id": 1025,
       "col": 56,
       "row": 17,
+      "name": "Yellow stew",
       "tags": [
         "food",
         "bowl"
@@ -11035,6 +11238,7 @@
       "id": 1069,
       "col": 43,
       "row": 18,
+      "name": "Rails from left to right",
       "tags": [
         "rail"
       ]
@@ -11083,6 +11287,7 @@
       "id": 1075,
       "col": 49,
       "row": 18,
+      "name": "Mine cart",
       "tags": [
         "cart"
       ],
@@ -11628,6 +11833,7 @@
       "id": 1126,
       "col": 43,
       "row": 19,
+      "name": "Rails",
       "tags": [
         "rail"
       ]
@@ -11712,6 +11918,7 @@
       "id": 1136,
       "col": 53,
       "row": 19,
+      "name": "Tree stump",
       "tags": [
         "stump"
       ],
@@ -11721,6 +11928,7 @@
       "id": 1137,
       "col": 54,
       "row": 19,
+      "name": "Brown rock",
       "tags": [
         "rock"
       ],
@@ -12264,6 +12472,7 @@
       "id": 1189,
       "col": 49,
       "row": 20,
+      "name": "Mine cart with silver",
       "tags": [
         "cart"
       ],
@@ -12309,6 +12518,7 @@
       "id": 1194,
       "col": 54,
       "row": 20,
+      "name": "Mossy brown rock",
       "tags": [
         "rock"
       ],
@@ -12868,6 +13078,7 @@
       "id": 1246,
       "col": 49,
       "row": 21,
+      "name": "Mine cart with gold",
       "tags": [
         "gold",
         "cart"
@@ -12908,6 +13119,7 @@
       "id": 1250,
       "col": 53,
       "row": 21,
+      "name": "Tree stump with an axe",
       "tags": [
         "stump",
         "axe"
@@ -12918,6 +13130,7 @@
       "id": 1251,
       "col": 54,
       "row": 21,
+      "name": "Grey rock",
       "tags": [
         "rock"
       ],
@@ -13468,6 +13681,7 @@
       "id": 1303,
       "col": 49,
       "row": 22,
+      "name": "Mine cart with coal",
       "tags": [
         "cart",
         "coal"
@@ -13508,6 +13722,7 @@
       "id": 1307,
       "col": 53,
       "row": 22,
+      "name": "Stack of wood",
       "tags": [
         "logs"
       ],
@@ -13517,6 +13732,7 @@
       "id": 1308,
       "col": 54,
       "row": 22,
+      "name": "Mossy grey rock",
       "tags": [
         "rock"
       ],
@@ -13996,6 +14212,7 @@
       "id": 1352,
       "col": 41,
       "row": 23,
+      "name": "Purple star",
       "tags": [
         "star"
       ]
@@ -14004,6 +14221,7 @@
       "id": 1353,
       "col": 42,
       "row": 23,
+      "name": "Yellow star",
       "tags": [
         "star"
       ]
@@ -14012,6 +14230,7 @@
       "id": 1354,
       "col": 43,
       "row": 23,
+      "name": "Orange star",
       "tags": [
         "star"
       ]
@@ -14020,6 +14239,7 @@
       "id": 1355,
       "col": 44,
       "row": 23,
+      "name": "Green star",
       "tags": [
         "star"
       ]
@@ -14130,6 +14350,7 @@
       "id": 1365,
       "col": 54,
       "row": 23,
+      "name": "Brown rock in the water",
       "tags": [
         "rock",
         "water"
@@ -14654,6 +14875,7 @@
       "id": 1422,
       "col": 54,
       "row": 24,
+      "name": "Grey rock in the water",
       "tags": [
         "rock",
         "water"

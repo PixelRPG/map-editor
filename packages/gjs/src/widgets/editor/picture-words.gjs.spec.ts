@@ -44,6 +44,8 @@ const ENGLISH: Finds = {
   castle: [24, 15],
   'brown roof': [34, 23],
   'fruit stall': [17, 6],
+  'golden key': [38, 4],
+  lantern: [52, 17],
   curtains: [45, 3],
 }
 
@@ -82,6 +84,9 @@ const GERMAN: Finds = {
   Burgmauer: [24, 15],
   'braunes Dach': [34, 23],
   Obststand: [17, 6],
+  Nachttisch: [25, 5],
+  Fliegenpilz: [48, 5],
+  Küchenregal: [30, 0],
   Vorhängen: [45, 3],
   Zelt: [46, 10],
   Torbogen: [17, 16],
@@ -160,7 +165,24 @@ export default async () => {
         )
         return [...new Set(inIt.map(({ name }) => name))].join(' and ')
       })
-      expect(names).toStrictEqual([...SHIPPED_PICTURE_NAMES].sort((a, b) => names.indexOf(a) - names.indexOf(b)))
+      expect(names.filter((name) => !SHIPPED_PICTURE_NAMES.has(name))).toStrictEqual([])
+      expect(new Set(names).size).toBe(names.length)
+    })
+
+    await it('have no name that is on no picture, on two, or without German', async () => {
+      const ofPieces = (sheet.pieces ?? []).flatMap(({ col, row, columns, rows }) =>
+        Array.from({ length: columns * rows }, (_cell, i) =>
+          [col + (i % columns), row + Math.floor(i / columns)].join(),
+        ),
+      )
+      const inPieces = new Set(ofPieces)
+      const names = [...SHIPPED_PICTURE_NAMES]
+      const single = names.map(
+        (name) => sheet.sprites.filter((one) => one.name === name && !inPieces.has([one.col, one.row].join())).length,
+      )
+      const isLarge = (name: string) =>
+        sheet.sprites.some((one) => one.name === name && inPieces.has([one.col, one.row].join()))
+      expect(names.filter((name, i) => !isLarge(name) && single[i] !== 1)).toStrictEqual([])
       expect(names.filter((name) => !german.get(name))).toStrictEqual([])
       expect(new Set(names.map((name) => german.get(name))).size).toBe(names.length)
     })
