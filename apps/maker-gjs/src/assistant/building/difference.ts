@@ -190,7 +190,7 @@ export function changeGame(store: ProjectStore, difference: Difference, { isUnma
   } = difference
   // Now, for the doors go first.
   const ledTo = new Set(
-    maps.filter(({ after }) => !after).flatMap(({ id }) => (store.mapsLeadingTo(id).length > 0 ? id : [])),
+    maps.filter(({ after }) => !after).flatMap(({ id }) => (store.maps.mapsLeadingTo(id).length > 0 ? id : [])),
   )
   // Before the things: a friend must know the system when they arrive.
   if (systems) store.setGameSystems(systems.after ?? {}, systems.before ?? undefined)
@@ -208,7 +208,7 @@ export function changeGame(store: ProjectStore, difference: Difference, { isUnma
     else store.setMoreHero(player, after, 'objects')
   }
   // After who and what stands on them, and before the doors that lead there.
-  for (const { after } of maps) if (after) store.putMap(after.reference, structuredClone(after.data))
+  for (const { after } of maps) if (after) store.maps.putMap(after.reference, structuredClone(after.data))
   // Whoever goes to another map is taken off the first one before.
   for (const { mapId, id, before, after } of places.toSorted((a, b) => Number(!!a.after) - Number(!!b.after))) {
     if (!after) store.takeOffMap({ mapId, placement: before as ObjectPlacement })
@@ -220,8 +220,8 @@ export function changeGame(store: ProjectStore, difference: Difference, { isUnma
   for (const change of names) rename(store, change)
   for (const change of airs) changeAir(store, change)
   // On a new map it begins once that is there, and off one that goes before it does.
-  if (start?.after) store.setStartMap(start.after)
-  for (const { id, after } of maps) if (!after) store.removeMap(id, { isUndo: isUnmade, wasLedTo: ledTo.has(id) })
+  if (start?.after) store.maps.setStartMap(start.after)
+  for (const { id, after } of maps) if (!after) store.maps.removeMap(id, { isUndo: isUnmade, wasLedTo: ledTo.has(id) })
   // What named them is gone by now, and nothing goes that is still named.
   for (const { list, id, after } of records.toReversed()) if (!after) handsOf(list).take(store, id)
 }

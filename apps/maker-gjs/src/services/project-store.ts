@@ -1,6 +1,5 @@
 import GLib from '@girs/glib-2.0'
 import {
-  resolvePlacementDefinition,
   type AudioSettings,
   applyCreditsSet,
   applySoundsSet,
@@ -10,21 +9,12 @@ import {
   applyGameSystemsSet,
   applyLanguagesSet,
   applyUiSet,
-  assertMapPaths,
   isPlainFilename,
-  applyMapCreate,
-  applyMapEditorData,
-  createMapEditorDataOp,
-  applyMapMoodSet,
-  applyMapMusicSet,
-  applyMapRemove,
-  applyMapRename,
   applyMoreHeroesSet,
   applyPlayerSet,
   applyProjectMetaUpdate,
   applyRecordOp,
   applySpriteSetRemove,
-  applyStartupSet,
   applyTitleSet,
   storedTitle,
   type TitleConfig,
@@ -69,13 +59,10 @@ import {
   MAP_EDITOR_DATA_KIND,
   type MapMood,
   type MapMusic,
-  type MapReference,
   MAP_REMOVE_KIND,
-  type MapCreatePayload,
   type MapBounds,
   type MapData,
   type MissingPicture,
-  type MapEditorDataOp,
   type ProjectOp,
   SPRITESET_PIXELS_KIND,
   SPRITESET_REMOVE_KIND,
@@ -118,7 +105,6 @@ import {
   type RecordOp,
   type ResizeMapCommand,
   gameNamed,
-  isLocalizedText,
   type MapName,
   type Named,
   sameJsonValue,
@@ -126,10 +112,10 @@ import {
   withNameText,
   withTypedName,
 } from '@pixelrpg/engine'
-import type { SampleScene } from '@pixelrpg/gjs'
 import { importedSound, soundChoices, soundFileExtension } from '@pixelrpg/gjs/sound-picker'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
+import { GameMaps } from './game-maps.ts'
 import { ComingSheets } from './coming-sheets.ts'
 import { asPng } from './png-file.ts'
 import type { ComponentRefOptions, NewItemLook, ShopChoice } from '@pixelrpg/gjs'
@@ -153,7 +139,7 @@ import { type PlacedThing, placesOf, puttingBack, takenThingIds, takingOff } fro
 import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
 import type { ItemEditResult, ItemRemoveResult } from './items-edit.ts'
-import { buildAtlasScenes, type LoadedProject, savedAtlasPlace } from './project-loader.ts'
+import { type LoadedProject } from './project-loader.ts'
 import { mergePackCredit } from './starter-packs.ts'
 import {
   bindProjectSinks,
@@ -166,17 +152,11 @@ import {
   broadcastGameSystems,
   broadcastLanguages,
   broadcastUi,
-  broadcastMapCreate,
-  broadcastMapRemove,
-  broadcastMapRename,
-  broadcastMapMood,
-  broadcastMapMusic,
   broadcastMoreHeroesSet,
   broadcastPlayerSet,
   broadcastProjectMeta,
   broadcastSpriteSetAdd,
   broadcastSpriteSetRemove,
-  broadcastStartupSet,
   broadcastTitle,
   type ProjectOpSender,
   type ProjectSyncSession,
@@ -207,31 +187,15 @@ import {
   takeOutOfList,
 } from './project-store-lists.ts'
 import {
-  draftMapData,
-  duplicateMapData,
-  duplicateMapName,
-  freeAtlasSlot,
-  type MapGround,
-  type MapSize,
-  mapReferenceFor,
-  mapsLeadingTo,
-  nextMapName,
-  uniqueMapId,
-} from './project-store-maps.ts'
-import {
   DEFAULT_PROJECT_STORE_IO,
-  deleteMapFile,
   deleteSpriteSetFiles,
   insideGame,
-  type MapPaths,
-  mapPaths,
   newSkinPicturePath,
   projectFile,
   type ProjectStoreIo,
   readSpriteSetDescriptor,
   type SpriteSetPaths,
   spriteSetPaths,
-  writeMapData,
   writeProjectData,
   writeSkinPicture,
   writeSpriteSetDescriptor,
@@ -248,10 +212,9 @@ import { SheetsOnMaps } from './sheets-on-maps.ts'
 import { namesFollowLanguage, speakersFollow } from './text-places.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
-import { type DeletedMap, DeletedParts, type PartToKeep } from './deleted-parts.ts'
+import { DeletedParts } from './deleted-parts.ts'
 import { DeletedSheets, type ReadSheet } from './deleted-sheets.ts'
 import { DeletionSteps } from './deletion-steps.ts'
-import { doorsToNowhere, type NotMended, onFreeSpot, withoutWhatIsGone } from './map-comes-back.ts'
 import { spriteSetLabel } from './figures.ts'
 import { type LeftToDo, meantSoKey } from './left-to-do.ts'
 import { shopsInGame } from './shops-in-game.ts'
@@ -276,21 +239,20 @@ export type SoundWays = Pick<ComponentRefOptions, 'importSound' | 'recordSound'>
  *   - sprite-set CRUD (delete / reorder here, how one comes in {@link ComingSheets},
  *     edits of one in {@link SheetEdits}, which map has which in {@link SheetsOnMaps})
  *     including the on-disk `<id>.png` + `<id>.json` pair,
- *   - map CRUD (create / duplicate / rename / delete / start map)
- *     including the on-disk `maps/<id>.json`,
+ *   - map CRUD including the on-disk `maps/<id>.json`, in {@link GameMaps},
  *   - the collab broadcast for all of the above
  *     (`project-store-broadcast.ts`), and
  *   - the application of inbound peer ops (the single-applier role) —
  *     {@link applyRemoteProjectOp} / {@link ComingSheets.receive} /
- *     {@link applyRemoteMapCreate} / {@link applyRemoteSkinPicture}.
+ *     {@link GameMaps.applyRemoteMapCreate} / {@link applyRemoteSkinPicture}.
  *
  * The class itself is the coordinator: it holds the state, the write
  * ORDER and the event emission. The decisions each step makes are pure
  * module functions in the `project-store-*` siblings and `lost-words.ts`
  * (data transforms, wire construction, disk paths, what a person is told)
  * so they unit-test without a project, a session or a filesystem. What has
- * state of its own that nobody else needs is a part: {@link SheetEdits},
- * {@link SharedFiles} and {@link SessionLines}.
+ * state of its own that nobody else needs, or is a concern of its own, is a
+ * part: {@link SheetEdits}, {@link GameMaps}, {@link SharedFiles} and {@link SessionLines}.
  *
  * Every mutation follows the same sequence: mutate the in-memory
  * `GameProjectData` (via the engine's idempotent `apply*` functions),
@@ -308,7 +270,7 @@ export type SoundWays = Pick<ComponentRefOptions, 'importSound' | 'recordSound'>
  *   on a transient disk error. The in-memory project is the source of
  *   truth for the whole open session.
  * - a NEW `maps/<id>.json` (create / duplicate / inbound peer create):
- *   write-then-commit via {@link _commitNewMap}. The file is written
+ *   write-then-commit, see {@link GameMaps}. The file is written
  *   FIRST and the reference, the persist and the broadcast only follow
  *   once that succeeded — a map that cannot be saved is neither
  *   registered nor broadcast, so no peer ends up holding a reference to
@@ -332,6 +294,8 @@ export class ProjectStore {
   readonly comingSheets: ComingSheets
   /** The sheets that were deleted, as they would come back. {@link ComingSheets.bringBack} does it. */
   readonly deletedSheets: DeletedSheets
+  /** Which maps there are, where the game starts, and the name, music and mood of each. */
+  readonly maps: GameMaps
   private readonly _files: SharedFiles
   private readonly _lines: SessionLines
 
@@ -380,7 +344,7 @@ export class ProjectStore {
         liveEngine: () => this.liveEngine(),
         isThere: (id) => this._isListed(id),
         gidSpan: (id) => gidSpanOf(this.resource?.spriteSets, id),
-        save: (map) => this._persistMap(map),
+        save: (map) => this.maps.persistMap(map),
         out: () => this._out,
       },
       this._events,
@@ -393,6 +357,22 @@ export class ProjectStore {
       takeTheirPictures: (...args) => this.sheets.takeTheirPictures(...args),
       settled: (...sheet) => this.pictures.steps.settled(...sheet),
     })
+    this.maps = new GameMaps(
+      {
+        io: () => this.io,
+        resource: () => this.resource,
+        maps: () => this.mapDatas(),
+        liveEngine: () => this.liveEngine(),
+        session: () => this._session,
+        out: () => this._out,
+        idMark: () => this.idMark(),
+        languages: () => this.languages(),
+        saveProject: () => this._persistProject(),
+        deleted: this.deleted,
+        deletedSheets: this.deletedSheets,
+      },
+      this._events,
+    )
     this.pictures = new PictureEdits(
       {
         io: () => this.io,
@@ -555,7 +535,7 @@ export class ProjectStore {
         ? {
             projectOp: (op, from) => this.applyRemoteProjectOp(op, from),
             spriteSetAdd: (payload, from, afterwards) => this.comingSheets.receive(payload, from, afterwards),
-            mapCreate: (payload) => this.applyRemoteMapCreate(payload),
+            mapCreate: (payload) => this.maps.applyRemoteMapCreate(payload),
             skinPicture: (payload) => this.applyRemoteSkinPicture(payload),
             closedMaps: this._closedMaps(this._project.resource),
             projectRecord: this._lines.sharedRecord(this._project.resource.data, {
@@ -961,9 +941,6 @@ export class ProjectStore {
     return made?.routine.id ?? null
   }
 
-  /** Where the card of a new map goes on the World page; `null` when the page cannot tell. */
-  placeForNewMap: ((map: SampleScene) => { x: number; y: number } | null) | null = null
-
   /** Told after {@link createFlag} made a flag (the window shows a toast). */
   onFlagCreated: ((flag: FlagData) => void) | null = null
 
@@ -1362,203 +1339,13 @@ export class ProjectStore {
   }
 
   // ────────────────────────────────────────────────────────────
-  // Maps (create / duplicate / rename / delete / start map)
+  // Maps and the title
   // ────────────────────────────────────────────────────────────
 
   /** Every loaded map's data, in project order. */
   mapDatas(): MapData[] {
     const maps = this.resource?.maps
     return maps ? [...maps.values()].flatMap((m) => (m.mapData ? [m.mapData] : [])) : []
-  }
-
-  /** The id of the map the game starts on, or `null` when none is set. */
-  startMapId(): string | null {
-    return this.data?.startup?.initialMapId ?? null
-  }
-
-  /** The names of the maps with a way to `mapId`: deleting it leaves them pointing nowhere. */
-  mapsLeadingTo(mapId: string): string[] {
-    return mapsLeadingTo(mapId, this.mapDatas(), this.data?.entityLibrary ?? [])
-  }
-
-  /**
-   * The next default name for a new map (`Map 3`) / for a duplicate of
-   * `mapId` (`Copy of Forest`). The store is UI-free, so the caller
-   * passes the translated template — see {@link nextMapName}.
-   */
-  suggestMapName(template?: string): string {
-    return nextMapName(this._mapNames(), template)
-  }
-
-  /** @see suggestMapName */
-  suggestDuplicateName(mapId: string, template?: string): string {
-    const source = this.mapDatas().find((m) => m.id === mapId)
-    return duplicateMapName(source?.name ?? mapId, this._mapNames(), template)
-  }
-
-  /**
-   * Create a blank map: write `maps/<id>.json` FIRST, then register the
-   * reference, persist, broadcast and notify. Write-then-commit on
-   * purpose — a map whose file cannot be saved is neither registered in
-   * `game-project.json` nor broadcast to peers, so no peer ends up with
-   * a reference to a file that does not exist here.
-   *
-   * Returns the new map's id, or `null` when nothing was created. The
-   * host loads the file into the live resource on `maps-changed`
-   * (`added`) — the store owns no engine loading.
-   */
-  createMap(name: string, size: MapSize, layerName?: string, ground?: MapGround): string | null {
-    const trimmed = name.trim()
-    if (!trimmed) return null
-    return this._commitNewMap(trimmed, (id, slot) => draftMapData(id, trimmed, size, slot, layerName, ground))
-  }
-
-  /** Add a map that is ready to play, such as a room behind a door. `name` is given as it is, or with a number. */
-  addMap(name: string, build: (id: string, name: string, slot: { x: number; y: number }) => MapData): string | null {
-    const free = duplicateMapName(name, this._mapNames(), '%s')
-    return this._commitNewMap(free, (id, slot) => build(id, free, slot))
-  }
-
-  /**
-   * Duplicate a map under a fresh id + name, placed on the next free
-   * atlas slot. Same write-then-commit contract as {@link createMap} —
-   * on the wire a duplicate IS a create (`__project/map.create.chunk`
-   * carrying the copied map data), so peers need no second vocabulary.
-   */
-  duplicateMap(mapId: string, name: string): string | null {
-    const trimmed = name.trim()
-    const source = this.mapDatas().find((m) => m.id === mapId)
-    if (!trimmed || !source) return null
-    return this._commitNewMap(trimmed, (id, slot) => duplicateMapData(source, id, trimmed, slot))
-  }
-
-  /**
-   * Rename a map: both the project-level reference and the live map
-   * data (two denormalised copies of the same name), then persist the
-   * map file + the project, broadcast and notify. The map's `path` is
-   * NOT derived from the name, so no file moves. No-op on a blank
-   * name, an unchanged name or an unknown id.
-   */
-  renameMap(mapId: string, name: string): boolean {
-    const data = this.data
-    const trimmed = name.trim()
-    if (!data || !trimmed) return false
-    if (!(data.maps ?? []).some((m) => m.id === mapId)) return false
-    if (this.mapDatas().find((m) => m.id === mapId)?.name === trimmed) return false
-    const before = this._mapName(mapId)
-    this._setMapName(mapId, withTypedName({ ...before }, before ?? null, trimmed, this.languages()))
-    return true
-  }
-
-  /** The name of a map in all its languages, as the page of a language writes it. */
-  setMapName(mapId: string, text: LocalizedText): boolean {
-    const before = this._mapName(mapId)
-    if (!before) return false
-    this._setMapName(mapId, withNameText(before, text, this.languages()))
-    return true
-  }
-
-  private _setMapName(mapId: string, { name = '', names }: Named): void {
-    const before = this._mapName(mapId)
-    const to = names ? { name, names } : { name }
-    this._putMapName(mapId, to)
-    broadcastMapRename(this._out, mapId, to, before)
-  }
-
-  /**
-   * Delete a map: drop the reference, delete `maps/<id>.json`, evict
-   * the live resource, persist, broadcast and notify. Refuses to remove
-   * the LAST map — a project with no maps has no resolvable
-   * `startup.initialMapId` and would stop validating (the UI keeps
-   * Delete insensitive for a lone map; this is the backstop). Doors
-   * pointing at the map are left alone: the user was told where they
-   * are before confirming, and with the way back they lead there again.
-   * `null` when nothing was deleted. It can come back for a month, see
-   * {@link bringMapBack}; `isUndo`: it was never more than a step that is undone now.
-   * `wasLedTo`: whether something led to it, for a caller who took that away before.
-   */
-  removeMap(mapId: string, { isUndo = false, wasLedTo = this.mapsLeadingTo(mapId).length > 0 } = {}): UndoOffer | null {
-    const data = this.data
-    if (!data?.maps || data.maps.length <= 1) return null
-    const index = data.maps.findIndex(({ id }) => id === mapId)
-    const reference = data.maps[index]
-    const followedBy = data.maps.slice(index + 1).map(({ id }) => id)
-    const mapData = this.mapDatas().find(({ id }) => id === mapId)
-    const wasStart = this.startMapId() === mapId
-    if (!this._applyMapRemoval(mapId, { wasLedTo })) return null
-    if (isUndo) this.deleted.drop('map', mapId)
-    broadcastMapRemove(this._out, mapId)
-    const startSince = this.startMapId()
-    return {
-      left: () => this.data === data && !data.maps.some(({ id }) => id === mapId),
-      undo: () => {
-        if (!mapData || !this._bringMapBack(reference, mapData, followedBy)) return
-        if (wasStart && this.startMapId() === startSince) this.setStartMap(mapId)
-      },
-    }
-  }
-
-  /**
-   * The maps that were deleted here or by a friend, and are not back yet. Each
-   * side keeps what it had, and whoever has a map in this list may bring it back:
-   * it is an edit like any other, and the other one can delete it again.
-   */
-  mapsToBringBack(): DeletedMap[] {
-    const there = new Set(this.data?.maps?.map(({ id }) => id))
-    return this.data ? this.deleted.list('map').filter(({ reference }) => !there.has(reference.id)) : []
-  }
-
-  /** Bring a map of {@link mapsToBringBack} back, as far as it still fits; `null` when it is not there. */
-  bringMapBack(mapId: string): NotMended | null {
-    const data = this.data
-    const kept = this.mapsToBringBack().find(({ reference }) => reference.id === mapId)
-    if (!data || !kept) return null
-    const { map, tiles, things } = withoutWhatIsGone(kept.mapData, data)
-    const placed = onFreeSpot(map, this.mapDatas())
-    if (!this._bringMapBack(kept.reference, placed, kept.followedBy)) return null
-    return {
-      tiles,
-      things,
-      doorsNowhere: doorsToNowhere(map, new Set(data.maps?.map(({ id }) => id)), (placement) =>
-        resolvePlacementDefinition(placement, data.entityLibrary ?? []),
-      ),
-      isCutOff: kept.wasLedTo && this.mapsLeadingTo(mapId).length === 0,
-    }
-  }
-
-  private _bringMapBack(reference: MapReference, removed: MapData, followedBy: readonly string[]): boolean {
-    const data = this.data
-    const { resource } = this
-    if (!data || !resource || !isPlainFilename(reference.id)) return false
-    // A sheet can have been deleted since.
-    const spriteSets = removed.spriteSets && this.deletedSheets.withoutGone(reference.id, removed.spriteSets)
-    const mapData = { ...removed, ...(spriteSets && { spriteSets }) }
-    const paths = mapPaths(resource.path, reference.id, reference.path)
-    if (!writeMapData(this.io, paths.project, paths.file, mapData)) {
-      this._events.emit('notice', { kind: 'map-save-failed' })
-      return false
-    }
-    applyMapCreate(data, reference, followedBy)
-    this._persistProject()
-    broadcastMapCreate(this._session, reference, mapData, followedBy)
-    this._takeNewMap(mapData)
-    this.deleted.drop('map', reference.id)
-    this._events.emit('maps-changed', { added: reference.id })
-    return true
-  }
-
-  /**
-   * Point `startup.initialMapId` at a map — "Start the game here".
-   * Persists, broadcasts and notifies. Returns `false` (changing
-   * nothing) for an unknown map or when it is already the start map.
-   */
-  setStartMap(mapId: string): boolean {
-    const data = this.data
-    const before = data?.startup?.initialMapId
-    if (!data || before === mapId) return false
-    if (!this._putStartMap(mapId)) return false
-    broadcastStartupSet(this._out, mapId, before)
-    return true
   }
 
   /** The title page of the game, `null` for the usual one. */
@@ -1614,7 +1401,7 @@ export class ProjectStore {
     } else if (op.kind === SPRITESET_PIXELS_KIND) {
       this._applyRemotePixels(op, from)
     } else if (op.kind === MAP_EDITOR_DATA_KIND) {
-      this._applyRemoteMapEditorData(op.payload)
+      this.maps.applyRemoteMapEditorData(op.payload)
       this._lines.passOn(op, from)
     } else if (op.kind === FILE_WANTED_KIND) {
       this._files.give(op, from)
@@ -1622,8 +1409,8 @@ export class ProjectStore {
       this._files.take(op, from)
     } else if (op.kind === MAP_REMOVE_KIND) {
       const renamed = this._lines.order(from).renamedUnder(op)
-      const isRemoved = this._applyMapRemoval(op.payload.mapId, {
-        wasLedTo: this.mapsLeadingTo(op.payload.mapId).length > 0,
+      const isRemoved = this.maps.applyMapRemoval(op.payload.mapId, {
+        wasLedTo: this.maps.mapsLeadingTo(op.payload.mapId).length > 0,
         byPeer: true,
         passOn: () => this._lines.passOn(op, from),
       })
@@ -1682,62 +1469,6 @@ export class ProjectStore {
   }
 
   /**
-   * Apply an inbound map CREATE (or duplicate) from a peer: write the
-   * map file into this project's `maps/`, register the reference —
-   * keeping the sender's id so every door that targets it still
-   * resolves — persist, and notify so the host loads it live.
-   * Idempotent: re-applying overwrites the same file and replaces the
-   * reference by id. Does NOT re-broadcast.
-   * A host that had to move it answers with the map as it lies now, for the
-   * others to get (see `FileSink`): they do not know the map yet, so the edit
-   * that tells its maker the new place says nothing to them.
-   */
-  applyRemoteMapCreate(payload: MapCreatePayload): boolean | Pick<MapCreatePayload, 'mapData'> {
-    const data = this.data
-    if (!data) return false
-    const id = payload.reference.id
-    // SECURITY: `id` is peer-supplied and feeds a filesystem path. The
-    // path is DERIVED from the vetted id rather than taken from the
-    // peer's `reference.path`, so the only peer string that reaches the
-    // FS is one that cannot escape `maps/`.
-    const paths = this._mapPaths(id)
-    if (!paths) {
-      console.warn('[ProjectStore] Rejected peer map with unsafe id:', id)
-      return false
-    }
-    const mapData = { ...payload.mapData, id }
-    const others = this.mapDatas().filter((map) => map.id !== id)
-    try {
-      assertMapPaths(mapData)
-      // The copy of a map can come behind the end of a sheet it still names.
-      if (mapData.spriteSets) mapData.spriteSets = this.deletedSheets.withoutGone(id, mapData.spriteSets)
-    } catch (error) {
-      console.warn('[ProjectStore] Rejected peer map:', error)
-      return false
-    }
-    // Two who make a map in the same moment take the same free place; the host knows both maps.
-    const placed = this._session?.isGuest === false ? onFreeSpot(mapData, others) : mapData
-    if (!writeMapData(this.io, paths.project, paths.file, placed)) {
-      console.warn('[ProjectStore] Failed to write peer map:', paths.file)
-      return false
-    }
-    const followedBy = Array.isArray(payload.followedBy) ? payload.followedBy : []
-    applyMapCreate(data, { ...payload.reference, id, path: paths.referencePath }, followedBy)
-    this._persistProject()
-    this._takeNewMap(placed)
-    if (placed !== mapData) this._tellPlace(placed)
-    const isBack = this.deleted.list('map').some(({ reference }) => reference.id === id)
-    this.deleted.drop('map', id)
-    this._events.emit('maps-changed', { added: id, byPeer: true, isBack })
-    return placed === mapData || { mapData: placed }
-  }
-
-  private _tellPlace({ id: mapId, editorData }: MapData): void {
-    const { atlasX, atlasY } = editorData ?? {}
-    this._out?.sendProjectOp((ctx) => createMapEditorDataOp({ ...ctx, mapId, editorData: { atlasX, atlasY } }))
-  }
-
-  /**
    * An edit of a value beside the record: a map's name, music or mood, the
    * start map, a sheet. {@link RecordOrder} says what the value has to be, so
    * both sides end with the same one whichever edit arrived first.
@@ -1773,7 +1504,7 @@ export class ProjectStore {
     }
     const oldPicture = op.kind === SPRITESET_UPDATE_KIND ? this.sheets.takeTheirPictures(op.payload, now, next) : null
     if (!this._putValue(ref, next)) {
-      if (ref.what === 'start-map') this._tellStart()
+      if (ref.what === 'start-map') this.maps.tellStart()
       if (oldPicture) this.sheets.putPictureBack(ref.id, oldPicture)
       return
     }
@@ -1800,23 +1531,6 @@ export class ProjectStore {
     const data = this.resource?.spriteSets.get(id)?.data
     const file = this.sheets.pictureFile(id)
     return data && file ? { data, file } : null
-  }
-
-  private _takeNewMap(mapData: MapData): void {
-    try {
-      this.resource?.addMap(mapData)
-    } catch (error) {
-      console.warn('[ProjectStore] The new map was written but cannot be used:', mapData.id, error)
-    }
-  }
-
-  /**
-   * When the start map goes, the game starts on the first one there is, and
-   * that need not be the same map on both sides. The host says which it is.
-   */
-  private _tellStart(): void {
-    const start = this.startMapId()
-    if (start && this._session && !this._session.isGuest) broadcastStartupSet(this._out, start)
   }
 
   /**
@@ -1911,15 +1625,15 @@ export class ProjectStore {
     const { what, id } = ref
     switch (what) {
       case 'map-name':
-        return this._mapName(id)
+        return this.maps.mapName(id)
       case 'map-music':
-        return this.mapMusic(id)
+        return this.maps.mapMusic(id)
       case 'map-mood':
-        return this.mapMood(id)
+        return this.maps.mapMood(id)
       case 'map-sheets':
         return this.resource?.maps.get(id)?.mapData?.spriteSets
       case 'start-map':
-        return this.startMapId()
+        return this.maps.startMapId()
       case 'title':
         return this.title()
       case 'sheet':
@@ -1933,15 +1647,15 @@ export class ProjectStore {
   private _putValue({ what, id }: ValueRef, value: unknown): boolean {
     switch (what) {
       case 'map-name':
-        return this._putMapName(id, value as MapName)
+        return this.maps.putMapName(id, value as MapName)
       case 'map-music':
-        return this._putMapMusic(id, value as MapMusic | null)
+        return this.maps.putMapMusic(id, value as MapMusic | null)
       case 'map-mood':
-        return this._putMapMood(id, value as MapMood | null)
+        return this.maps.putMapMood(id, value as MapMood | null)
       case 'map-sheets':
         return this.mapSheets.set(id, value as SpriteSetReference[])
       case 'start-map':
-        return this._putStartMap(value as string)
+        return this.maps.putStartMap(value as string)
       case 'title':
         return this._putTitle(value as TitleConfig | null)
       case 'sheet':
@@ -1949,51 +1663,6 @@ export class ProjectStore {
       case 'moves':
         return this.sheets.putTheirMoves(tileOfMoves(id), value as PictureMovement | null)
     }
-  }
-
-  private _mapName(mapId: string): Named | undefined {
-    const reference = this.data?.maps?.find(({ id }) => id === mapId)
-    // The project file may leave the name to the map.
-    const name = reference && (reference.name ?? this.mapDatas().find(({ id }) => id === mapId)?.name)
-    return reference && { name, ...(reference.names && { names: reference.names }) }
-  }
-
-  /** The reference and the map itself both carry the name. */
-  private _putMapName(mapId: string, { name, names }: MapName): boolean {
-    const data = this.data
-    if (typeof name !== 'string' || (names !== undefined && (!isLocalizedText(names) || typeof names === 'string')))
-      return false
-    if (!data?.maps?.some(({ id }) => id === mapId)) return false
-    // The file of the map holds the one string alone.
-    const isInMapFile = this.mapDatas().some((map) => map.id === mapId && map.name !== name)
-    const renamed = applyMapRename(data, this.mapDatas(), { mapId, name, names })
-    if (renamed && isInMapFile) this._persistMap(renamed)
-    this._persistProject()
-    this._events.emit('maps-changed', { renamed: mapId })
-    return true
-  }
-
-  private _putMapMusic(mapId: string, music: MapMusic | null): boolean {
-    const patched = applyMapMusicSet(this.mapDatas(), { mapId, music })
-    if (!patched) return false
-    this._persistMap(patched)
-    this._events.emit('map-music-changed', { mapId })
-    return true
-  }
-
-  private _putMapMood(mapId: string, mood: MapMood | null): boolean {
-    const patched = applyMapMoodSet(this.mapDatas(), { mapId, mood })
-    if (!patched) return false
-    this._persistMap(patched)
-    this._events.emit('map-mood-changed', { mapId })
-    return true
-  }
-
-  private _putStartMap(mapId: string): boolean {
-    if (!this.data || !applyStartupSet(this.data, mapId)) return false
-    this._persistProject()
-    this._events.emit('maps-changed', { startupChanged: true })
-    return true
   }
 
   private _putTitle(title: TitleConfig | null): boolean {
@@ -2007,54 +1676,6 @@ export class ProjectStore {
   private _wantTitlePicture(from?: string): void {
     const picture = this.title()?.image?.path
     if (picture) this._files.want([picture], from)
-  }
-
-  /**
-   * Shallow-merge the patch onto the matching map's `editorData`.
-   * Map-file persistence + atlas refresh belong to the host (the owner
-   * of map IO) — hand it the patched map's id.
-   */
-  private _applyRemoteMapEditorData(payload: MapEditorDataOp['payload']): void {
-    const maps = this.resource?.maps
-    if (!maps) return
-    const mapDatas = [...maps.values()].flatMap((m) => (m.mapData ? [m.mapData] : []))
-    if (applyMapEditorData(mapDatas, payload)) {
-      this._events.emit('map-editor-data-changed', { mapId: payload.mapId })
-    }
-  }
-
-  /**
-   * Set (or clear, with `null`) the music a map plays: patch the live map
-   * data, persist the map file, broadcast and notify. Returns false for an
-   * unknown map, a malformed value or no change.
-   */
-  setMapMusic(mapId: string, music: MapMusic | null): boolean {
-    const before = this.mapMusic(mapId)
-    if (isSameValue(before, music) || !this._putMapMusic(mapId, music)) return false
-    broadcastMapMusic(this._out, mapId, music, before)
-    return true
-  }
-
-  /** The music a map plays now, or `null`. */
-  mapMusic(mapId: string): MapMusic | null {
-    return this.mapDatas().find((m) => m.id === mapId)?.music ?? null
-  }
-
-  /**
-   * Set the mood of a map, or put it back into full light with `null`: patch
-   * the live map data, persist the map file, broadcast and notify. Returns
-   * false for an unknown map or no change.
-   */
-  setMapMood(mapId: string, mood: MapMood | null): boolean {
-    const before = this.mapMood(mapId)
-    if (before === mood || !this._putMapMood(mapId, mood)) return false
-    broadcastMapMood(this._out, mapId, mood, before)
-    return true
-  }
-
-  /** The mood a map has, or `null`. It may be one this build does not know. */
-  mapMood(mapId: string): MapMood | null {
-    return this.mapDatas().find((m) => m.id === mapId)?.mood ?? null
   }
 
   /**
@@ -2188,129 +1809,6 @@ export class ProjectStore {
   // ────────────────────────────────────────────────────────────
   // Internals
   // ────────────────────────────────────────────────────────────
-
-  /** Display names of every map in the project (reference name, falling back to the id). */
-  private _mapNames(): string[] {
-    const loaded = this.mapDatas()
-    return (this.data?.maps ?? []).map((ref) => ref.name ?? loaded.find((m) => m.id === ref.id)?.name ?? ref.id)
-  }
-
-  /**
-   * Where a map's file lives in the OPEN project, by the project's own word if
-   * it knows the map: the maps' other writer, `MapPersistenceController`, goes
-   * by that too, and a map must not get a second file. `null` when no
-   * project is open or the id could escape `maps/`. The one gate every
-   * filesystem path for a (possibly peer-supplied) map id passes
-   * through.
-   */
-  private _mapPaths(id: string): MapPaths | null {
-    const resource = this.resource
-    if (!resource || !isPlainFilename(id)) return null
-    return mapPaths(resource.path, id, resource.data?.maps?.find((map) => map.id === id)?.path)
-  }
-
-  /**
-   * The ONE create path behind {@link createMap} and
-   * {@link duplicateMap}: allocate an id + a place on the atlas, let
-   * `build` shape the map, then write-then-commit — file first, and
-   * only once that succeeded the reference, the persist, the broadcast
-   * and the event. Returns the new id, or `null` when the file could
-   * not be written (nothing registered, nothing broadcast).
-   */
-  private _commitNewMap(name: string, build: (id: string, slot: { x: number; y: number }) => MapData): string | null {
-    const id = uniqueMapId(name, this.takenMapIds(), this.idMark())
-    const map = this._placed(build(id, freeAtlasSlot(buildAtlasScenes(this.mapDatas()))))
-    const reference = withTypedName(mapReferenceFor(id, name, `./maps/${id}.json`), null, name, this.languages())
-    return this.putMap(reference, map) ? id : null
-  }
-
-  /** The ids no new map may get: those of the maps there are, of their files, and of deleted ones that doors still name. */
-  takenMapIds(): Set<string> {
-    const maps = this.data?.maps ?? []
-    const files = maps.map(({ path }) => GLib.path_get_basename(path).replace(/\.json$/, ''))
-    const gone = this.deleted.list('map').map(({ reference }) => reference.id)
-    return new Set([...maps.map(({ id }) => id), ...files, ...gone])
-  }
-
-  /** Adds a map that is ready, with an id that is none of {@link takenMapIds}. `false` when its file could not be written. */
-  putMap(reference: MapReference, mapData: MapData): boolean {
-    const data = this.data
-    const paths = this._mapPaths(reference.id)
-    if (!data || !paths) return false
-    if (!writeMapData(this.io, paths.project, paths.file, mapData)) {
-      this._events.emit('notice', { kind: 'map-save-failed' })
-      return false
-    }
-    applyMapCreate(data, reference)
-    this._persistProject()
-    broadcastMapCreate(this._session, reference, mapData)
-    this._takeNewMap(mapData)
-    this.deleted.drop('map', reference.id)
-    this._events.emit('maps-changed', { added: reference.id })
-    return true
-  }
-
-  /** A new map where somebody looks, if the World page knows where that is. */
-  private _placed(map: MapData): MapData {
-    const corner = this.placeForNewMap?.(buildAtlasScenes([map])[0])
-    if (!corner) return map
-    const { x, y } = savedAtlasPlace(map, corner)
-    return { ...map, editorData: { ...map.editorData, atlasX: x, atlasY: y } }
-  }
-
-  /**
-   * Drop a map everywhere it is held — reference, live resource entry,
-   * its file — then persist and notify. Shared by the local
-   * {@link removeMap} and the inbound `__project/map.remove`, so both
-   * paths leave exactly the same state behind. Returns whether anything
-   * was removed; does NOT broadcast (the local caller does).
-   */
-  private _applyMapRemoval(
-    mapId: string,
-    { wasLedTo, byPeer = false, passOn = () => {} }: { wasLedTo: boolean; byPeer?: boolean; passOn?: () => void },
-  ): boolean {
-    const data = this.data
-    // The reference that names the file goes with the map.
-    const paths = this._mapPaths(mapId)
-    const wasStart = this.startMapId() === mapId
-    const kept = this._asDeleted(mapId, wasLedTo)
-    if (!data || !applyMapRemove(data, mapId)) return false
-    if (kept) this.deleted.keep(kept)
-    if (paths) deleteMapFile(this.io, paths)
-    this.resource?.maps.delete(mapId)
-    // The engine too: when the map comes back it would show the old one, and what is painted there is never saved.
-    this.liveEngine()?.gameProjectResource?.maps.delete(mapId)
-    this._persistProject()
-    // Before we say where the game starts now.
-    passOn()
-    this._events.emit('maps-changed', { removed: mapId, byPeer })
-    if (wasStart) this._tellStart()
-    return true
-  }
-
-  private _asDeleted(mapId: string, wasLedTo: boolean): PartToKeep | null {
-    const maps = this.data?.maps ?? []
-    const index = maps.findIndex(({ id }) => id === mapId)
-    // A friend can delete the map that is open here, with a stroke that is in no file yet.
-    this.liveEngine()?.gameProjectResource?.getMapResource?.(mapId)?.syncShadowToMapData()
-    const mapData = this.mapDatas().find(({ id }) => id === mapId)
-    if (index < 0 || !mapData) return null
-    const followedBy = maps.slice(index + 1).map(({ id }) => id)
-    return { kind: 'map', reference: maps[index], mapData, followedBy, wasLedTo }
-  }
-
-  /**
-   * Write one map back to its file. Best-effort, like the
-   * project file: a failed write toasts but the in-memory map stays
-   * changed, so the UI doesn't snap back on a transient disk error.
-   */
-  private _persistMap(mapData: MapData): void {
-    const paths = this._mapPaths(mapData.id)
-    if (!paths) return
-    if (!writeMapData(this.io, paths.project, paths.file, mapData)) {
-      this._events.emit('notice', { kind: 'map-save-failed' })
-    }
-  }
 
   /** See `GameProjectResource.missingPictures`; empty with no project open. */
   missingPictures(): MissingPicture[] {

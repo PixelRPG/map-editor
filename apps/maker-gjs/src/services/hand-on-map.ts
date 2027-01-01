@@ -167,7 +167,7 @@ export class HandOnMap {
       {
         currentMapId: () => scenes.currentSceneId,
         maps: () => places.ordered(scenes.scenes).map(({ id }) => ({ id, wasOpened: places.remembered(id) !== null })),
-        startMapId: () => store.startMapId(),
+        startMapId: () => store.maps.startMapId(),
         openMap: (mapId, ready) => scenes.open(mapId, ready),
         ...take,
         reportNoMap: () => toasts.showToast(_('Make a map first')),

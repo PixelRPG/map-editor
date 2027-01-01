@@ -189,7 +189,7 @@ export class DoorVerbs {
     if (!offer) return null
     const { room, paintable, belongs } = offer
     const make = (): void => {
-      const made = this._host.store.addMap(_(room.name), (id, name, slot) =>
+      const made = this._host.store.maps.addMap(_(room.name), (id, name, slot) =>
         roomMap(offer, { definition: door.definition, mapId, out }, { id, name, slot, layerName: _('Ground') }),
       )
       if (!made) return
@@ -210,7 +210,7 @@ export class DoorVerbs {
     const { store, scenes, toasts, madeWithSteps } = this._host
     const step = isSet ? this._host.engine()?.nextStep('undo') : null
     if (!step) {
-      store.removeMap(mapId)
+      store.maps.removeMap(mapId)
       toasts.showToast(_('Could not set where this door leads'))
       return
     }

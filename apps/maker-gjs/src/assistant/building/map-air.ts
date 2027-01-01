@@ -69,8 +69,8 @@ export function putAir(maps: readonly MapData[], change: Pick<AirChange, 'mapId'
 
 /** The same in the game, for friends as well. */
 export function changeAir(store: ProjectStore, { mapId, ...change }: AirChange): void {
-  if (change.part === 'music') store.setMapMusic(mapId, change.after)
-  else store.setMapMood(mapId, change.after)
+  if (change.part === 'music') store.maps.setMapMusic(mapId, change.after)
+  else store.maps.setMapMood(mapId, change.after)
 }
 
 const airOf = ({ music = null, mood = null }: MapData): Air => ({ music, mood })

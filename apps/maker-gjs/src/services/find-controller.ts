@@ -179,7 +179,7 @@ export class FindController {
       {
         id: 'mood',
         title: _('Mood of “%s”').replace('%s', () => map.name),
-        now: moodName(store.mapMood(map.id)),
+        now: moodName(store.maps.mapMood(map.id)),
         // Translators: never shown: words somebody may type who wants a place to be dark, as many as you like, with spaces between them.
         words: _('mood dark darkness light bright night evening cave fog'),
         link: { action: 'win.map-mood', target: map.id },

@@ -91,7 +91,10 @@ const EDITS: ReadonlyArray<{
   {
     name: 'a map',
     linked: ['maps', 'maps/room.json'],
-    edit: ({ store }) => [store.renameMap('room', 'Hall'), store.createMap('Cave', { columns: 4, rows: 4 } as never)],
+    edit: ({ store }) => [
+      store.maps.renameMap('room', 'Hall'),
+      store.maps.createMap('Cave', { columns: 4, rows: 4 } as never),
+    ],
   },
   {
     name: 'the project',
@@ -128,7 +131,7 @@ export default async () => {
         const of = await gameWithLinks({ throughLink: true })
         const { store, dir } = of
         store.sheets.renameSpriteSet('tiles', 'Ground')
-        store.renameMap('room', 'Hall')
+        store.maps.renameMap('room', 'Hall')
         store.renameProject('Mine')
         expect(store.addSound('sfx', 'bell.ogg', bytes('OggS bell')) === null).toBe(false)
         await importSheet(of)

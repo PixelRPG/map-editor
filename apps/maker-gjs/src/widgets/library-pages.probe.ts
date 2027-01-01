@@ -442,7 +442,7 @@ export async function deleteOpenSheet(kind: 'tileset' | 'character', by: 'us' | 
     library.fullView = true
     act('library-chip', 'graphics')
     // Its houses go, and nobody draws with their sheets any more.
-    for (const { id } of store.mapDatas()) if (id !== store.data?.startup?.initialMapId) store.removeMap(id)
+    for (const { id } of store.mapDatas()) if (id !== store.data?.startup?.initialMapId) store.maps.removeMap(id)
     const id = store.data?.spriteSets?.find(
       (ref) => (ref.category === 'characters') === (kind === 'character') && !isUsed(store.sheetUsers(ref.id)),
     )?.id

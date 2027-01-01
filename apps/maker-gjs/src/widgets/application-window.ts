@@ -484,7 +484,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     currentMapId: () => this._scenes.currentSceneId,
     project: () => {
       const data = this._projectStore.data
-      return data ? { startMapId: this._projectStore.startMapId(), hasHero: !!resolvePlayerCharacter(data) } : null
+      return data ? { startMapId: this._projectStore.maps.startMapId(), hasHero: !!resolvePlayerCharacter(data) } : null
     },
     openMap: (mapId, ready) => this._scenes.open(mapId, ready),
     hasMap: (mapId) => !!this._scenes.getScene(mapId),
@@ -1280,7 +1280,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this._projectStore.on('project-meta-changed', () => this.gameRenamed())
     this._scene_editor_view.flagCreator = (name, kind, scope) => this._projectStore.createFlag(name, kind, scope)
     // One that is made while a map is open is for a door there.
-    this._projectStore.placeForNewMap = (map) =>
+    this._projectStore.maps.placeForNewMap = (map) =>
       this._atlas_view.placeFor(map, this._router.currentView === 'world' ? null : this._scenes.currentSceneId)
     this._projectStore.onFlagCreated = (flag) =>
       this._toasts.showToast(_('The game can remember “%s” now').replace('%s', () => flag.name))
@@ -1601,7 +1601,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._mapSettings.chooseMood(id, isMapMood(mood) ? mood : null)
     })
     this.signals.connect(this._atlas_view, 'map-renamed', (_v: AtlasView, id: string, name: string) => {
-      this._projectStore.renameMap(id, name)
+      this._projectStore.maps.renameMap(id, name)
     })
     this.signals.connect(this._atlas_view, 'scene-moved', (_v: AtlasView, id: string, x: number, y: number) => {
       const map = this._loadedProject?.resource.maps.get(id)?.mapData

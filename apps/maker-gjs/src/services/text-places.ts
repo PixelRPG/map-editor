@@ -17,6 +17,7 @@ import {
   withPlaceText,
 } from '@pixelrpg/engine'
 
+import type { GameMaps } from './game-maps.ts'
 import type { PlacementChange } from './own-map-edit.ts'
 
 /** The slice of the `ProjectStore` that texts are read and written through. */
@@ -32,7 +33,7 @@ export interface TextsStore {
   tasks(): readonly TaskData[]
   upsertTask(task: TaskData): unknown
   setGameName(text: LocalizedText): boolean
-  setMapName(mapId: string, text: LocalizedText): boolean
+  readonly maps: Pick<GameMaps, 'setMapName'>
   changePlacement(mapId: string, placementId: string, change: PlacementChange): boolean
 }
 
@@ -62,7 +63,7 @@ export function writeTextAt(store: TextsStore, place: TextPlace, text: Localized
     case 'game':
       return store.setGameName(text)
     case 'map':
-      return store.setMapName(owner.id, text)
+      return store.maps.setMapName(owner.id, text)
     default:
       return false
   }

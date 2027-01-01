@@ -18,14 +18,16 @@ function setUp(ids: string[] = ['cave', 'room'], { isOpen = true } = {}) {
   const store = {
     project: isOpen ? project : null,
     data: { spriteSets: [] },
-    startMapId: () => state.startId,
-    setStartMap: (id: string) => {
-      state.startId = id
-      return true
-    },
-    createMap: (name: string, size: object, layer: string, ground?: { spriteSetId: string }) => {
-      log.push(`make ${name} ${Object.values(size).join('×')} ${layer} ${ground?.spriteSetId ?? 'empty'}`)
-      return 'new'
+    maps: {
+      startMapId: () => state.startId,
+      setStartMap: (id: string) => {
+        state.startId = id
+        return true
+      },
+      createMap: (name: string, size: object, layer: string, ground?: { spriteSetId: string }) => {
+        log.push(`make ${name} ${Object.values(size).join('×')} ${layer} ${ground?.spriteSetId ?? 'empty'}`)
+        return 'new'
+      },
     },
   }
   const scenes = {

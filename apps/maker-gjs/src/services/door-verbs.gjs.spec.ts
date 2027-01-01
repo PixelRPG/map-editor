@@ -31,18 +31,20 @@ function setUp({ things = [] as ObjectPlacement[], inCave = [] as ObjectPlacemen
       data,
       resource: { maps, data },
       mapDatas: () => datas,
-      startMapId: () => 'village',
-      mapsLeadingTo: () => [],
+      maps: {
+        startMapId: () => 'village',
+        mapsLeadingTo: () => [],
+        addMap: () => {
+          datas.push(map('room', 'Room', []))
+          say('make a room')
+          return 'room'
+        },
+        removeMap: (id: string) => void say(`remove ${id}`),
+      },
       takeOffMap: ({ mapId, placement }: { mapId: string; placement: ObjectPlacement }) => {
         say(`take ${placement.id} off ${mapId}`)
         return taken
       },
-      addMap: () => {
-        datas.push(map('room', 'Room', []))
-        say('make a room')
-        return 'room'
-      },
-      removeMap: (id: string) => void say(`remove ${id}`),
     },
     scenes: {
       currentSceneId: 'village',

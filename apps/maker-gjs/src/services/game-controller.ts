@@ -238,7 +238,7 @@ export class GameController {
       },
       givePictures: (kind) => void this._givePictures(host, kind),
       setStartMap: (mapId) => {
-        this.store.setStartMap(mapId)
+        this.store.maps.setStartMap(mapId)
       },
       setTitlePage: (isOn) => editTitle(this.store, { skip: !isOn }, (offer) => host.reports.reportTitleChanged(offer)),
       setTitlePicture: (picture) => this._setTitlePicture(host, picture),
@@ -525,7 +525,7 @@ export class GameController {
       name,
       picture: looks.get(id),
     }))
-    const startMapId = this.store.startMapId()
+    const startMapId = this.store.maps.startMapId()
     const heroId = data.playerActorId ?? null
 
     const drawn = this.skinCheck.drawnSkin(resource)
