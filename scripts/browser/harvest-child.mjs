@@ -147,6 +147,8 @@ export async function child(
   place.mapId ??= mapOf(await look(page))
   const clock = clockOf(page)
   let answers = []
+  /** The question that was answered, until it is gone. */
+  let answered = null
   const ground = async () => {
     const now = await groundOf(page)
     // Everybody who was on this map since the hero came.
@@ -165,18 +167,31 @@ export async function child(
       const run = (await look(page)) ?? { paused: true }
       const { ask, dialogue, dialogueOpen, skipOffered, paused, menu } = run
       const theirs = handsOf(run)
+      // Nothing came from the leader for a while: the page goes by itself, and a press now is none for the question.
+      if (menu?.page === 'looks-on-moment') {
+        await frames(page, 3)
+        quiet = 0
+        continue
+      }
       if (menu) return
+      if (answered !== null && !(ask && dialogue?.text === answered)) {
+        answered = null
+        answers.shift()
+      }
       if (dialogueOpen && !theirs) {
         // Another player goes on with this one.
         if (!waits) return
         await frames(page, 3)
       } else if (ask?.rowsOpen) {
         const ids = await page.evaluate(ANSWERS)
+        // Somebody heard the answer between the two looks.
+        if (ids.length === 0) continue
         const row = ids.indexOf(answers[0])
         if (row >= 0) {
-          answers.shift()
+          answered = dialogue?.text ?? ''
           await theirs.answer(row)
-          // Over a line the box stays until the leader has heard it.
+          // Over a line the box stays until the leader has heard it. When it stays longer, the press
+          // went to nobody, as one does that the page to wait came over: they say the same again.
           await until(page, 'the end of the question', (run) => !run.ask, 2000).catch(() => {})
         } else if (ask.leavable && answers.length === 0) await theirs.leave()
         else if (guess) await theirs.answer(ids.indexOf(guess(ids)))

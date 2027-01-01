@@ -185,7 +185,9 @@ export function keyboard(page, half) {
     skip: () => press('Escape'),
     leave: () => press('Escape'),
     async answer(row) {
-      const { ask } = await until(page, 'the answers', ({ ask }) => ask?.rowsOpen)
+      const { ask } = await until(page, 'the answers', ({ ask }) => !ask || ask.rowsOpen)
+      // Another device may just have closed it.
+      if (!ask) return
       for (let at = ask.highlight; at < row; at++) await press(own('ArrowDown'))
       await press(own('Space'))
     },

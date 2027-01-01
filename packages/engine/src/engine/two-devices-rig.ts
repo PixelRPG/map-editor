@@ -89,6 +89,7 @@ export async function playTwo({
   const leave = leader.game.engine.together.lead(line.host, names && { name: names[1] })
   const along = guest.game.engine.together.playAlong({ ...line.guest, otherName: names?.[0] ?? null })
   let heard: () => void = () => {}
+  let asleep: typeof leader | null = null
 
   const frame = (one: typeof leader) => {
     const touch = SessionState.get(one.game.scene(), TouchInputComponent)
@@ -121,6 +122,12 @@ export async function playTwo({
     eachFrame: (hook: () => void) => {
       heard = hook
     },
+    /** Nothing goes on at that device for so long, as where a slow one has to build something. The other one plays on. */
+    standStill(one: typeof leader, ms: number) {
+      asleep = one
+      one.nextMs = real.now + ms
+      line.sleep(one === leader ? 'host' : 'guest')
+    },
     async pass(ms = 500) {
       const until = real.now + ms
       while (real.now < until) {
@@ -129,6 +136,12 @@ export async function playTwo({
         real.now = Math.max(real.now, next.nextMs)
         line.deliver()
         frame(next)
+        // Its first frame comes before what has waited for it.
+        if (next === asleep) {
+          asleep = null
+          line.sleep(null)
+          line.deliver()
+        }
         heard()
         if (Math.floor(real.now / 80) !== before) await settled()
       }

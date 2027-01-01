@@ -21,6 +21,7 @@ export interface Weather {
 
 interface OnTheWay {
   readonly atMs: number
+  readonly to: 'host' | 'guest'
   readonly tell: () => void
 }
 
@@ -31,12 +32,13 @@ export function madeUpLine(
   const roll = dice(seed)
   const sent = { messages: 0, fast: 0, bytes: 0, fastBytes: 0, longest: 0 }
   let isCut = false
+  let asleep: OnTheWay['to'] | null = null
   let underWay: OnTheWay[] = []
-  const end = () => {
+  const end = (who: OnTheWay['to']) => {
     const events = new LineEvents<DeviceLineEvents>()
-    return { events, lastMs: 0 }
+    return { who, events, lastMs: 0 }
   }
-  const [host, guest] = [end(), end()]
+  const [host, guest] = [end('host'), end('guest')]
 
   const lineTo = (from: typeof host, to: typeof host): PlayLine => ({
     events: from.events,
@@ -49,7 +51,11 @@ export function madeUpLine(
       let atMs = now() + delayMs + roll() * jitterMs
       while (losesSure && roll() < loss) atMs += 2 * delayMs + roll() * jitterMs
       to.lastMs = Math.max(to.lastMs, atMs)
-      underWay.push({ atMs: to.lastMs, tell: () => to.events.emit('message', JSON.parse(text) as LineMessage) })
+      underWay.push({
+        atMs: to.lastMs,
+        to: to.who,
+        tell: () => to.events.emit('message', JSON.parse(text) as LineMessage),
+      })
     },
     sendFast(message) {
       const text = JSON.stringify(message)
@@ -57,7 +63,7 @@ export function madeUpLine(
       sent.fastBytes += text.length
       if (isCut || roll() < loss) return
       const atMs = now() + delayMs + roll() * jitterMs
-      underWay.push({ atMs, tell: () => to.events.emit('fast-message', JSON.parse(text) as LineMessage) })
+      underWay.push({ atMs, to: to.who, tell: () => to.events.emit('fast-message', JSON.parse(text) as LineMessage) })
     },
   })
 
@@ -68,10 +74,14 @@ export function madeUpLine(
     /** Hand over what is due. Call it whenever the clock was moved. */
     deliver(): void {
       if (isCut) return
-      const due = underWay.filter(({ atMs }) => atMs <= now())
+      const due = underWay.filter(({ atMs, to }) => atMs <= now() && to !== asleep)
       underWay = underWay.filter((one) => !due.includes(one))
       // As they were sent, where two come in the same moment.
       for (const { tell } of due.sort((a, b) => a.atMs - b.atMs)) tell()
+    },
+    /** That device stands still and reads nothing: what comes waits for it. */
+    sleep(who: OnTheWay['to'] | null): void {
+      asleep = who
     },
     get isCut(): boolean {
       return isCut

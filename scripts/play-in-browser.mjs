@@ -81,18 +81,30 @@ async function gamepad(page) {
 /**
  * Walk to a tile, one axis after the other, and the other one first where that
  * does not get there. Where one is blocked, the hero gets nearer to the middle
- * on the other: it may hang on a corner. A step too far may lead through a door, which ends the way.
+ * on the other: it may hang on a corner. Somebody who walks about may stand in the way and wait for
+ * the hero to go: then the way leads past them, now on one side and now on the other. A step too far
+ * may lead through a door, which ends the way.
  */
 async function goTo(page, hands, x, y, end = Date.now() + WAY_MS) {
   const to = { x, y }
   const map = mapOf(await look(page))
   let blocked = false
+  let before = null
   for (let turn = 0; Date.now() < end; turn++) {
+    let along = null
     for (const axis of turn % 2 ? ['x', 'y'] : ['y', 'x']) {
       blocked = !(await walk(page, hands, axis, to[axis], end, blocked ? NEARER : NEAR))
+      if (blocked) along = axis
     }
     const run = await look(page)
     if (mapOf(run) !== map || (run.playerTile.x === x && run.playerTile.y === y)) return
+    const at = `${run.playerTile.x},${run.playerTile.y}`
+    if (along && at === before) {
+      const aside = along === 'x' ? 'y' : 'x'
+      await walk(page, hands, aside, run.playerTile[aside] + (turn % 4 < 2 ? 1 : -1), end)
+      await walk(page, hands, along, to[along], end)
+    }
+    before = at
   }
   const { playerTile } = await look(page)
   throw new Error(`The hero does not get to ${x}, ${y}, but stands at ${playerTile.x}, ${playerTile.y}`)

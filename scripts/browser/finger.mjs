@@ -79,8 +79,10 @@ export function finger(page, thumb = null) {
       await tapOn('ask-rows', ask.count - 1, ask.count)
     },
     async answer(row) {
-      const { ask } = await until(page, 'the answers', ({ ask }) => ask?.rowsOpen)
-      await tapOn('ask-rows', row, ask.count)
+      const { ask } = await until(page, 'the answers', ({ ask }) => !ask || ask.rowsOpen)
+      // Another device may just have closed it.
+      const at = ask && (await middleOf(page, 'ask-rows', row, ask.count, 500).catch(() => null))
+      if (at) await tap(at)
     },
     pause: () => tapOn('touch-pause'),
     async pick(row) {

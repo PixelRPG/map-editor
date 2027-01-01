@@ -52,6 +52,7 @@ import { type Holds, OnlookerPages } from './onlooker-pages.ts'
 import { OwnHero } from './own-hero.ts'
 import { OwnLoad } from './own-load.ts'
 import { PlayClock } from './play-clock.ts'
+import { Silence } from './silence.ts'
 import type { Said } from './what-crosses.ts'
 
 /** Why somebody cannot look on, or not any more (`sent-away`). The words for it belong to whoever has the screen. */
@@ -147,7 +148,7 @@ export class Onlooker {
   private restsUntil = Number.NEGATIVE_INFINITY
   /** The question somebody here has answered last. */
   private answered: number | null = null
-  private heardAt: number
+  private readonly silence: Silence
   /** Since when the picture is that of a scene the leader has left; `null` = it is not. */
   private waitsSince: number | null
   private say = (text: LocalizedText) => playedText(text, undefined, undefined)
@@ -162,10 +163,11 @@ export class Onlooker {
     /** Ask for a hero of one's own. */
     wantsToPlay = false,
   ) {
-    this.heardAt = this.waitsSince = now()
+    this.waitsSince = now()
+    this.silence = new Silence(this.waitsSince)
     this.stops = [
       line.events.on('message', (message) => {
-        this.heardAt = this.now()
+        this.silence.end()
         const whole = this.parts.take(message)
         if (whole) this.hear(whole.kind, whole.payload)
       }),
@@ -173,8 +175,8 @@ export class Onlooker {
         if (kind !== PLACES_KIND) return
         const places = placesIn(payload)
         if (!places) return
-        this.heardAt = this.now()
-        this.clock.hear(places.atMs, this.heardAt)
+        this.silence.end()
+        this.clock.hear(places.atMs, this.now())
         if (this.led && places.scene === this.scene?.number) this.hearPlaces(places)
       }),
     ]
@@ -207,7 +209,7 @@ export class Onlooker {
 
   /** Whether the picture is the run as it goes on now. */
   get isLooking(): boolean {
-    return this.led !== null && this.waitsSince === null && this.now() - this.heardAt <= SILENCE_MS
+    return this.led !== null && this.waitsSince === null && this.silence.ms <= SILENCE_MS
   }
 
   /** The line is not ours to close, and the last picture stays. */
@@ -219,6 +221,7 @@ export class Onlooker {
 
   tick(): void {
     const now = this.now()
+    this.silence.look(now)
     const atMs = this.clock.at(now)
     if (this.led && atMs !== null) {
       this.play(now, atMs)
@@ -538,7 +541,7 @@ export class Onlooker {
     if (over) return now - over.since < RUN_OVER_QUIET_MS ? null : { by: 'over', ending: over.ending }
     if (waitsSince !== null && now - waitsSince > PATIENCE_MS) return { by: 'moment' }
     if (view?.isTitle) return { by: 'title' }
-    if (now - this.heardAt > SILENCE_MS) return { by: 'moment' }
+    if (this.silence.ms > SILENCE_MS) return { by: 'moment' }
     if (!view?.isPaused) return null
     return { by: view.isAsked ? 'question' : 'pause' }
   }
