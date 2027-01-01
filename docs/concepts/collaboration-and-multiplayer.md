@@ -589,6 +589,8 @@ Camera, purse, news and mood follow one hero; the hearts of all who play stand i
 
 A pause and a page nobody sees still send a sign of life every half second, as far as the browser lets a hidden page do so.
 
+**Only silence counts that a device was awake to hear** (`play-line/silence.ts`, at both ends). A slow phone that builds a map may stand still for three seconds, and what the others said meanwhile is read after its next frame. By the clock alone that frame took them for gone: a guest lost the turn and with it the answer they had given, or had "One moment…" flash up over the question they were tapping on. So one step from frame to frame counts for a second at most.
+
 #### What it costs
 
 `games/harvest`, one minute of walking about in the garden, the village, the forest and the hall, measured under GJS: 2.7 to 4.5 KB a second for each who looks on, 20 messages a second. The leader spends 0.02 ms a frame on it, with one or with three. Coming in takes about 2 KB.

@@ -241,6 +241,31 @@ export default async () => {
       expect(tookMs ?? 9999).toBeLessThan(330)
     })
 
+    await it('hears what they answered while the leader stood still', async () => {
+      const rig = await talkOfTwo([QUESTION])
+      await rig.stand(GUEST)
+      await rig.press('guest')
+      rig.texts()
+      rig.standStill(rig.leader, AWAY_MS + 1000)
+      await rig.press('guest', { actionHeld: true }, AWAY_MS + 2000)
+      expect([rig.texts(), rig.numbers()]).toStrictEqual([
+        ['Red it is', 'Red it is'],
+        [2, 2],
+      ])
+    })
+
+    await it('has no page to wait in front of it because their own device stood still', async () => {
+      const rig = await talkOfTwo([QUESTION])
+      await rig.stand(GUEST)
+      await rig.press('guest')
+      rig.texts()
+      const pages: unknown[] = []
+      rig.eachFrame(() => pages.push(SessionState.get(rig.guest.game.scene(), MenuStateComponent)))
+      rig.standStill(rig.guest, 4000)
+      await rig.pass(5000)
+      expect(pages.filter(Boolean).length).toBe(0)
+    })
+
     await it('waits for them as long as they are there, and for nobody who is away', async () => {
       const rig = await talkOfTwo([say('Hello'), say('Bye'), say('Over')])
       await rig.stand(GUEST)

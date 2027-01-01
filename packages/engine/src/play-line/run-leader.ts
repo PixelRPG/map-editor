@@ -42,6 +42,7 @@ import {
   WHOLE_KIND,
 } from './messages.ts'
 import { runIn } from './open-moments.ts'
+import { Silence } from './silence.ts'
 import { crosses, type Said } from './what-crosses.ts'
 
 /** What {@link RunLeader} needs of the game it leads. */
@@ -134,6 +135,7 @@ interface Guest extends GuestOptions {
   walkedMs: number | null
   /** When anything came from them the last time. */
   heardAt: number
+  readonly silence: Silence
   /** The map they see, `null` while no run is on. */
   run: LedRun | null
   /** They were told which game it is, so they hear of its scenes. */
@@ -238,6 +240,7 @@ export class RunLeader {
       hands: null,
       walkedMs: null,
       heardAt: this.now(),
+      silence: new Silence(this.now()),
       run: null,
       isTold: false,
       readyFor: null,
@@ -246,6 +249,7 @@ export class RunLeader {
     const stops = [
       line.events.on('message', ({ kind, payload }) => {
         guest.heardAt = this.now()
+        guest.silence.end()
         if (kind === LOOK_ON_KIND)
           Object.assign(guest, { isAsking: true, isAwaited: false, wantsToPlay: lookOnIn(payload).plays })
         if (kind === READY_KIND) guest.readyFor = readyIn(payload)?.scene ?? null
@@ -255,6 +259,7 @@ export class RunLeader {
       }),
       line.events.on('fast-message', ({ kind, payload }) => {
         guest.heardAt = this.now()
+        guest.silence.end()
         const hands = kind === HANDS_KIND ? handsIn(payload) : null
         if (hands && hands.scene === guest.run?.number) this.handsOf(guest).hear(hands, guest.heardAt)
       }),
@@ -323,6 +328,7 @@ export class RunLeader {
     if (this.host.isChanging?.() === false) this.doorsTo.clear()
     for (const run of this.runs) this.tellStep(run, nowMs)
     this.answer()
+    for (const { silence } of this.guests) silence.look(nowMs)
     for (const held of this.held) this.lookAfter(held, nowMs)
     for (const run of this.runs) {
       if (!run.stands) continue
@@ -409,7 +415,7 @@ export class RunLeader {
   private lookAfter(held: Held, nowMs: number): void {
     if (held.guest) held.heardAt = held.guest.heardAt
     const silentMs = nowMs - held.heardAt
-    const isAway = held.guest === null || silentMs > AWAY_MS
+    const isAway = held.guest === null || held.guest.silence.ms > AWAY_MS
     this.host.seats?.setAway(held.playerId, isAway ? silentMs : null)
   }
 
