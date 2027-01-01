@@ -208,6 +208,26 @@ export default async () => {
       expect(into.next(16, 1016).moveX).toBeLessThanOrEqual(1.1)
     })
 
+    await it('tells words that come late from a line that was gone, also with four frames a second', async () => {
+      const way = [{ atMs: 0, turn: 0, strength: 8 }]
+      const gone = (isLost: boolean) => {
+        const into = new HandsIn()
+        for (let now = 0; now <= 1000; now += 250) {
+          into.hear(told(now, way), now)
+          into.next(250, now)
+        }
+        const before = into.playedMs ?? 0
+        // Nothing for a second and a half, and then all of it, or only the last word.
+        for (let atMs = isLost ? 2500 : 1250; atMs <= 2500; atMs += 250) into.hear(told(atMs, way), 2500)
+        into.next(16, 2500)
+        return Math.round((into.playedMs ?? 0) - before)
+      }
+      const until = 2500 - HANDS_LATE_MS
+      const before = 1000 - HANDS_LATE_MS
+      expect(gone(true)).toBe(until - before)
+      expect(gone(false)).toBe(Math.round(until - 1000 + 16 * 1.1 - before))
+    })
+
     await it('finds its clock again when the run of the guest stood still', async () => {
       const into = new HandsIn()
       const way = [{ atMs: 0, turn: 0, strength: 8 }]
