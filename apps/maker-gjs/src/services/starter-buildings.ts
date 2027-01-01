@@ -7,7 +7,7 @@
 import { type BuildingPlan, N_, NO_TILE, type SpriteSetData } from '@pixelrpg/engine'
 import { cellsOf, spritesByCell } from './starter-cells.ts'
 
-export interface StarterBuilding extends Omit<BuildingPlan, 'tiles' | 'windows' | 'colours'> {
+export interface StarterBuilding extends Omit<BuildingPlan, 'tiles' | 'windows' | 'mixed' | 'colours'> {
   /** To be translated by whoever shows it, like {@link words}. */
   readonly name: string
   /** What somebody types to find it. */
@@ -19,12 +19,13 @@ export interface StarterBuilding extends Omit<BuildingPlan, 'tiles' | 'windows' 
     readonly rows: readonly number[]
     readonly among?: readonly number[]
   }
+  readonly mixed?: string
   /** The cells of a part in the colour of the drawing. */
   readonly colours: readonly { readonly id: BuildingPart; readonly cells: string }[]
 }
 
 /** A part of a building that has a colour of its own. */
-export type BuildingPart = 'wall' | 'roof' | 'stone' | 'flag' | 'awning'
+export type BuildingPart = 'wall' | 'roof' | 'stone' | 'flag' | 'awning' | 'floor' | 'rock'
 
 /** What a part is called beside its colours. */
 export const PART_NAMES: Readonly<Record<BuildingPart, string>> = {
@@ -37,10 +38,15 @@ export const PART_NAMES: Readonly<Record<BuildingPart, string>> = {
   flag: N_('Flags'),
   // Translators: the striped cloth over a market stall, above the colours it can have.
   awning: N_('Cloth'),
+  // Translators: the floor of a room, above the colours it can have.
+  floor: N_('Floor'),
+  // Translators: the rocks around a cave, above the colours they can have.
+  rock: N_('Rocks'),
 }
 
 const [SAND, GREY, BLUE, BROWN, ORANGE] = [N_('Sand'), N_('Grey'), N_('Light blue'), N_('Brown'), N_('Orange')]
 const [RED, TURQUOISE, GREEN] = [N_('Red'), N_('Turquoise'), N_('Green')]
+const [WOOD, LIGHT] = [N_('Wood'), N_('Light')]
 
 interface Colour {
   /** How many columns of the sheet it is from the one drawn here: most parts are there four times side by side. */
@@ -78,6 +84,18 @@ export const COLOURS: Readonly<Record<BuildingPart, readonly Colour[]>> = {
   awning: [
     { by: 0, name: ORANGE },
     { by: 1, name: GREEN },
+  ],
+  floor: [
+    { by: 0, name: WOOD },
+    { by: -3, down: -1, name: BROWN },
+    { by: -2, down: -1, name: GREY },
+    { by: -1, down: -1, name: LIGHT },
+  ],
+  rock: [
+    { by: 0, name: GREY },
+    { by: 0, down: -2, name: BROWN },
+    { by: 0, down: -1, name: N_('Brown with grass') },
+    { by: 0, down: 1, name: N_('Grey with grass') },
   ],
 }
 
@@ -192,6 +210,61 @@ export const STARTER_BUILDINGS: readonly StarterBuilding[] = [
     windows: { cells: '13,4 11,4 12,4', rows: [2], among: [1] },
     colours: [{ id: 'awning', cells: '10,0 10,1 10,2' }],
   },
+  {
+    id: 'room',
+    name: N_('Room'),
+    // Translators: words somebody may type to find an empty room, as many as you like, with spaces between them. The first word is shown as an example.
+    words: N_('Room rooms indoors inside walls'),
+    tiles: [
+      `8,3   8,3   8,3   8,3   8,3
+       8,3   8,3   8,3   8,3   8,3
+       8,3   8,3   8,3   8,3   8,3
+       8,3   8,3   8,3   8,3   8,3
+       8,3   8,3   8,3   8,3   8,3`,
+      `16,12 14,12 14,12 14,12 17,12
+       15,13 17,16 18,16 19,16 15,13
+       15,13 .     .     .     15,13
+       15,13 .     .     .     15,13
+       16,13 14,12 14,12 14,12 17,13`,
+    ],
+    inside: 'door',
+    wider: [2],
+    taller: [2],
+    door: { x: 2, y: 4 },
+    windows: { cells: '44,4', rows: [1], among: [1, 2, 3] },
+    colours: [
+      { id: 'wall', cells: '18,16 17,16 19,16 16,12 14,12 17,12 15,13 16,13 17,13' },
+      { id: 'floor', cells: '8,3' },
+    ],
+  },
+  {
+    id: 'cave',
+    name: N_('Cave'),
+    // Translators: words somebody may type to find a ready-made cave, as many as you like, with spaces between them. The first word is shown as an example.
+    words: N_('Cave caves cavern'),
+    tiles: [
+      `6,0   6,0   6,0   6,0   6,0
+       6,0   6,0   6,0   6,0   6,0
+       6,0   6,0   6,0   6,0   6,0
+       6,0   6,0   6,0   6,0   6,0
+       6,0   6,0   6,0   6,0   6,0`,
+      `23,19 24,19 24,19 24,19 25,19
+       23,20 24,20 24,20 24,20 25,20
+       54,21 .     .     .     54,21
+       54,21 .     .     .     54,21
+       54,21 54,21 54,21 54,21 54,21`,
+    ],
+    inside: 'gap',
+    wider: [2],
+    taller: [2],
+    door: { x: 2, y: 4 },
+    windows: { cells: '17,7', rows: [1], among: [1, 2, 3] },
+    mixed: '54,21 55,21 56,21',
+    colours: [
+      { id: 'stone', cells: '24,19 23,19 25,19 23,20 24,20 25,20' },
+      { id: 'rock', cells: '54,21 55,21 56,21' },
+    ],
+  },
 ]
 
 /** A building of one game, and how its parts can look; the colours are in the order of the plan. */
@@ -203,7 +276,7 @@ export interface PlannedBuilding {
 
 /** `building` made of the tiles of `sheet`, a game's own copy of the starter's; `null` where one of them was taken out. */
 export function planOf(
-  { name: _name, words: _words, tiles, windows, colours, ...rest }: StarterBuilding,
+  { name: _name, words: _words, tiles, windows, mixed, colours, ...rest }: StarterBuilding,
   sheet: SpriteSetData,
 ): PlannedBuilding | null {
   const spriteAt = spritesByCell(sheet)
@@ -212,7 +285,8 @@ export function planOf(
   const isThere = (layer: readonly (readonly (number | undefined)[])[]): layer is number[][] => layer.every(isWhole)
   const drawn = tiles.map((drawing) => cellsOf(drawing).map((row) => row.map(tileAt)))
   const inRow = cellsOf(windows.cells).flat().map(tileAt)
-  if (!drawn.every(isThere) || !isWhole(inRow)) return null
+  const inTurn = mixed ? cellsOf(mixed).flat().map(tileAt) : []
+  if (!drawn.every(isThere) || !isWhole(inRow) || !isWhole(inTurn)) return null
   const parts = colours.map(({ id, cells }) => ({
     id,
     // A colour that lacks a tile is not offered.
@@ -228,6 +302,7 @@ export function planOf(
       ...rest,
       tiles: drawn,
       windows: { tiles: inRow, rows: windows.rows, ...(windows.among ? { among: windows.among } : {}) },
+      ...(mixed ? { mixed: inTurn } : {}),
       colours: parts.map(({ id, colours }) => ({ id, tiles: colours.map(({ tiles }) => tiles) })),
     },
     parts: parts.map(({ id, colours }) => ({
@@ -236,6 +311,23 @@ export function planOf(
     })),
   }
 }
+
+/** The cells of a room and a cave in every colour, and of the rocks that take turns, with the one cell that stands for them. */
+const DRAWN = new Map(
+  STARTER_BUILDINGS.filter(({ inside }) => inside).flatMap(({ colours, mixed }) => {
+    const inTurn = mixed ? cellsOf(mixed).flat() : []
+    return colours.flatMap(({ id, cells }) =>
+      cellsOf(cells)
+        .flat()
+        .flatMap((cell) =>
+          COLOURS[id].map(({ by, down = 0 }) => [shifted(cell, by, down), inTurn.includes(cell) ? inTurn[0] : cell]),
+        ),
+    )
+  }) as [string, string][],
+)
+
+/** The same for a part of a room or a cave in any of its colours; of other tiles the cell itself. */
+export const inDrawnColour = (cell: string): string => DRAWN.get(cell) ?? cell
 
 function shifted(cell: string, by: number, down: number): string {
   const [column, row] = cell.split(',').map(Number)

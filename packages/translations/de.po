@@ -1846,6 +1846,9 @@ msgstr "Brauner Fels im Wasser"
 msgid "Brown stone slab"
 msgstr "Braune Steinplatte"
 
+msgid "Brown with grass"
+msgstr "Braun mit Gras"
+
 msgid "Brush"
 msgstr "Pinsel"
 
@@ -3286,6 +3289,7 @@ msgstr "Einzelne Teile korrigieren"
 msgid "Flags"
 msgstr "Wappen"
 
+#. Translators: the floor of a room, above the colours it can have.
 msgid "Floor"
 msgstr "Boden"
 
@@ -3758,6 +3762,9 @@ msgstr "Graues Fenster"
 
 msgid "Grey window with teal curtains"
 msgstr "Graues Fenster mit türkisen Vorhängen"
+
+msgid "Grey with grass"
+msgstr "Grau mit Gras"
 
 msgid "Ground"
 msgstr "Boden"
@@ -7026,6 +7033,10 @@ msgstr "Braten"
 msgid "Rock rocks stone stones mountain cave"
 msgstr "Fels Felsen Stein Steine Berg Höhle"
 
+#. Translators: the rocks around a cave, above the colours they can have.
+msgid "Rocks"
+msgstr "Felsen"
+
 msgid "Rocks, signs, things you walk around"
 msgstr "Felsen, Schilder, Dinge, um die man herumläuft"
 
@@ -7039,6 +7050,9 @@ msgstr "Dach Dächer Haus"
 msgid "Roofs, treetops, bridges you walk under"
 msgstr "Dächer, Baumkronen, Brücken, unter denen man hindurchläuft"
 
+msgid "Room"
+msgstr "Raum"
+
 #. Translators: words somebody may type to find the inside of a cave, as many as you like, with spaces between them.
 msgid "Room rooms cave caves cavern inside"
 msgstr "Zimmer Raum Räume Höhle Höhlen innen drinnen"
@@ -7046,6 +7060,10 @@ msgstr "Zimmer Raum Räume Höhle Höhlen innen drinnen"
 #. Translators: words somebody may type to find a room with a bed, a table and a fireplace, as many as you like, with spaces between them.
 msgid "Room rooms furniture bed table indoors inside"
 msgstr "Zimmer Möbel Raum Räume Stube Einrichtung innen drinnen"
+
+#. Translators: words somebody may type to find an empty room, as many as you like, with spaces between them. The first word is shown as an example.
+msgid "Room rooms indoors inside walls"
+msgstr "Raum Räume Zimmer Stube innen drinnen Wände"
 
 msgid "Rope ropes"
 msgstr "Seil Seile Leine"

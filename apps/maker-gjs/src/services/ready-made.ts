@@ -1,7 +1,7 @@
 /**
- * A cave that somebody lays with one tap, the rooms behind a door, and the
- * door of a house. They are pieces of a map like those one copies: everything a
- * piece does, they do. The houses have any size (`starter-buildings.ts`).
+ * The furnished rooms behind a door, and the door of a house. A room is a piece
+ * of a map like those one copies, so somebody can lay it on a map that is there
+ * already, too. Empty rooms, caves and houses have any size (`starter-buildings.ts`).
  */
 
 import {
@@ -17,7 +17,13 @@ import {
 import { createThing, type NewThingStore, type ThingPicture } from './new-thing.ts'
 import { cellsOf, spritesByCell } from './starter-cells.ts'
 
-export interface ReadyMade {
+// Translators: words somebody may type to find a room with a bed, a table and a fireplace, as many as you like, with spaces between them.
+const ROOM = N_('Room rooms furniture bed table indoors inside')
+// Translators: words somebody may type to find the inside of a cave, as many as you like, with spaces between them.
+const CAVE_ROOM = N_('Room rooms cave caves cavern inside')
+
+/** A room somebody gets behind a door with one tap: a map of its own, as big as its drawings. */
+export interface ReadyMadeRoom {
   readonly id: string
   /** To be translated by whoever shows it, like {@link words}. */
   readonly name: string
@@ -25,40 +31,6 @@ export interface ReadyMade {
   readonly words: string
   /** From the lowest to the highest: rows of `column,row` in the starter's sheet, a dot for no tile. */
   readonly tiles: readonly string[]
-  /** The cell of its door, counted from the top left. */
-  readonly door?: { readonly x: number; readonly y: number }
-}
-
-// Translators: words somebody may type to find a ready-made cave, as many as you like, with spaces between them. The first word is shown as an example.
-const CAVE = N_('Cave caves cavern')
-
-// Translators: words somebody may type to find a room with a bed, a table and a fireplace, as many as you like, with spaces between them.
-const ROOM = N_('Room rooms furniture bed table indoors inside')
-// Translators: words somebody may type to find the inside of a cave, as many as you like, with spaces between them.
-const CAVE_ROOM = N_('Room rooms cave caves cavern inside')
-
-export const READY_MADE: readonly ReadyMade[] = [
-  {
-    id: 'cave',
-    name: N_('Cave'),
-    words: CAVE,
-    tiles: [
-      `6,0 6,0 6,0 6,0 6,0 6,0 6,0
-       6,0 6,0 6,0 6,0 6,0 6,0 6,0
-       6,0 6,0 6,0 6,0 6,0 6,0 6,0
-       6,0 6,0 6,0 6,0 6,0 6,0 6,0
-       6,0 6,0 6,0 6,0 6,0 6,0 6,0`,
-      `23,19 24,19 24,19 24,19 24,19 24,19 25,19
-       23,20 24,20 24,20 24,20 24,20 24,20 25,20
-       56,21 .     .     .     .     .     55,21
-       54,21 .     .     .     54,19 .     56,21
-       55,21 56,21 54,21 .     55,21 56,21 54,21`,
-    ],
-  },
-]
-
-/** A room somebody gets behind a door with one tap: a map of its own, as big as its drawings. */
-export interface ReadyMadeRoom extends ReadyMade {
   /** What the choice says about it, under "Make a room inside". */
   readonly about: string
   /** Where the door back out stands: a cell with floor only. */
@@ -140,9 +112,6 @@ export const ROOMS: readonly ReadyMadeRoom[] = [
   },
 ]
 
-/** All that somebody finds and lays themselves: a room too, on a map that is there already. */
-export const SHELF: readonly ReadyMade[] = [...READY_MADE, ...ROOMS]
-
 /** The starter's door, shut and open, in its sheet. */
 const DOOR = ['38,2', '37,1']
 
@@ -151,7 +120,7 @@ const DOOR = ['38,2', '37,1']
  * where a tile was taken out of it. `doorId` = the thing that stands in its doorway.
  */
 export function readyMadeStamp(
-  made: Pick<ReadyMade, 'tiles' | 'door'>,
+  made: Pick<ReadyMadeRoom, 'tiles'> & Partial<Pick<ReadyMadeRoom, 'door'>>,
   sheet: SpriteSetData,
   doorId?: string | null,
 ): PieceStamp | null {

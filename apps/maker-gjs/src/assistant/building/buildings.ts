@@ -1,5 +1,7 @@
 import {
   buildingBetween,
+  type BuildingPlan,
+  hasDoor,
   type MapData,
   type MapResource,
   type ObjectPlacement,
@@ -19,12 +21,13 @@ import { areaWords, boxAround, groupsOf } from './written-map.ts'
 
 type Building = Paint & { readonly kind: 'building' }
 
-/** A building that stands, and the tile its door is in; a market stall has none. */
+/** A building that stands, and the tile with its door or, of a cave, the gap one walks through; a market stall has none. */
 export interface Built {
   readonly mapId: string
   readonly name: string
   readonly area: PieceArea
-  readonly door?: Tile
+  readonly way?: Tile
+  readonly plan: BuildingPlan
 }
 
 /** One building for each group of marks that touch, as big as the box around them. */
@@ -67,10 +70,11 @@ function furnishOne({ name, stamp }: Building, origin: Tile, { map, painted, wor
     map.objectPlacements = map.objectPlacements?.map((one) => (one.id === placement.id ? moved : one))
     draft.notes.push(`The start was where ${name} stands now, and is at ${to.x},${to.y}.`)
   }
-  const { doorway, columns, rows } = stamp
-  const door = doorway && { x: origin.x + doorway.x, y: origin.y + doorway.y }
-  if (door && !doorOn(map, door, work)) putDoorIn(map, door, stamp.building.spriteSetId, work)
-  draft.built.push({ mapId: map.id, name, area: { ...origin, columns, rows }, ...(door ? { door } : {}) })
+  const { doorway, columns, rows, building } = stamp
+  const { plan, spriteSetId } = building
+  const way = doorway && { x: origin.x + doorway.x, y: origin.y + doorway.y }
+  if (way && hasDoor(plan) && !doorOn(map, way, work)) putDoorIn(map, way, spriteSetId, work)
+  draft.built.push({ mapId: map.id, name, area: { ...origin, columns, rows }, plan, way })
 }
 
 /** The maker's own door with the picture of the sheet; it leads nowhere before somebody says where to. */
@@ -90,12 +94,31 @@ export function tellBuilt(map: MapData, work: Work): void {
   const { notes, built } = work.names.draft
   const here = built.filter(({ mapId }) => mapId === map.id)
   if (here.length === 0) return
-  const words = here.map(({ name, area: { x, y, columns, rows }, door }) => {
+  const words = here.map(({ name, area: { x, y, columns, rows }, plan, way }) => {
     const corner = { x: x + columns - 1, y: y + rows - 1 }
-    return `${name} ${areaWords([{ x, y }, corner])}${door ? ` with its door at ${door.x},${door.y}` : ''}`
+    const at = way ? ` with its ${hasDoor(plan) ? 'door' : 'way in'} at ${way.x},${way.y}` : ''
+    return `${name} ${areaWords([{ x, y }, corner])}${at}`
   })
-  notes.push(`Built on ${map.id}: ${words.join('; ')}. One walks behind the upper row.`)
-  const shut = here.flatMap(({ door }) => (door && !leadsSomewhere(map, door, work) ? [door] : []))
+  const tall = new Set(here.flatMap(({ name, plan }) => (plan.above ? [name] : [])))
+  const behind = tall.size > 0 ? ` One walks behind the upper row of ${[...tall].join(', ')}.` : ''
+  notes.push(`Built on ${map.id}: ${words.join('; ')}.${behind}`)
+  const shut = here.flatMap(({ name, plan, way }) =>
+    way && hasDoor(plan) && !leadsSomewhere(map, way, work) ? [{ name, plan, door: way }] : [],
+  )
+  // The door of a room is the way out of it.
+  for (const { name, door, plan } of shut) {
+    if (!plan.inside) continue
+    const call = JSON.stringify({ door: [map.id, door.x, door.y], to: ['<map>', 0, 0] })
+    notes.push(`The way out of ${name} leads nowhere yet: ${call}.`)
+  }
+  tellShut(
+    map,
+    shut.flatMap(({ door, plan }) => (plan.inside ? [] : [door])),
+    notes,
+  )
+}
+
+function tellShut(map: MapData, shut: readonly Tile[], notes: string[]): void {
   const [first] = shut
   if (!first) return
   const which = shut.length === 1 ? 'One door leads' : `${shut.length} doors lead`

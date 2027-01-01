@@ -99,9 +99,11 @@ export function layBuilding(request: LayBuildingRequest, execute: Execute): Comm
   return step
 }
 
-/** The tiles that show a part of the building, its ridge too. */
+/** The tiles that show a part of the building, its ridge too, but not the floor somebody can stand on inside. */
 function tilesUnder({ stamp, origin }: BuildingOnMap): TilePoint[] {
-  return cellsUnder(stamp, origin).filter((_, i) => stamp.piece.layers.some(({ cells }) => cells[i].length > 0))
+  // Inside, a tile with the floor and nothing on it has one picture.
+  const least = stamp.building.plan.inside ? 1 : 0
+  return cellsUnder(stamp, origin).filter((_, i) => stamp.piece.layers.some(({ cells }) => cells[i].length > least))
 }
 
 /** All that says where somebody begins, whichever hero it is. */
@@ -113,8 +115,8 @@ const startsOn = (map: MapResource, library: readonly EntityDefinition[]): Objec
 
 /**
  * The starts a building that stands on `map` by now was laid over, and where they go: to the tile
- * before its door, or the nearest free one, each to one of its own. A hero would begin inside a wall,
- * or behind the ridge where nobody sees them. A locked layer keeps its start.
+ * before its door, in a room to the one inside it, or the nearest free one, each to one of its own.
+ * A hero would begin inside a wall, or behind the ridge where nobody sees them. A locked layer keeps its start.
  */
 export function startsUnder(
   map: MapResource,
@@ -122,6 +124,7 @@ export function startsUnder(
   building: BuildingOnMap,
 ): { readonly placement: ObjectPlacement; readonly to: TilePoint }[] {
   const { stamp, origin } = building
+  const step = stamp.building.plan.inside ? -1 : 1
   const tiles = tilesUnder(building)
   const under = new Set(tiles.map(({ x, y }) => tileKey(x, y)))
   const locked = new Set(map.mapData.layers.flatMap(({ id, locked }) => (locked ? [id] : [])))
@@ -134,7 +137,7 @@ export function startsUnder(
   return covered.map((placement) => {
     const { doorway } = stamp
     const before = doorway
-      ? { x: origin.x + doorway.x, y: origin.y + doorway.y + 1 }
+      ? { x: origin.x + doorway.x, y: origin.y + doorway.y + step }
       : { x: placement.tileX, y: placement.tileY }
     const to = freeArrival(map, library, before, { without: placement.id, taken })
     taken.push(to)
@@ -143,7 +146,7 @@ export function startsUnder(
 }
 
 /**
- * Takes away what would stand in the walls: on every open layer that is not
+ * Takes away what would stand in the walls, or on the floor of a room: on every open layer that is not
  * above the hero all that lies there, and with it the whole of a tree or a
  * house that is drawn in one picture, for half a tree is worse than none. What
  * is only behind the ridge stays, and so does the crown of a tree in front.
@@ -155,7 +158,7 @@ export function roomForBuilding(
   const data = map.mapData
   const target = fitPiece(data, stamp.piece).targets.find(({ plane }) => plane !== 'overlay')
   if (!target) return []
-  const walls = cellsUnder(stamp, origin).filter((_, i) => stamp.piece.layers[0].cells[i].length > 0)
+  const covered = cellsUnder(stamp, origin).filter((_, i) => stamp.piece.layers[0].cells[i].length > 0)
   const open = data.layers.filter((layer) => isLayerDataVisible(layer) && !layer.locked)
   const standing = open.filter(({ plane }) => plane !== 'overlay')
   const spritesOn = (layerId: string, { x, y }: TilePoint): readonly TileSprite[] => {
@@ -171,7 +174,7 @@ export function roomForBuilding(
     cell.sprites.splice(index, 1)
     gone.set(key, cell)
   }
-  for (const at of walls) {
+  for (const at of covered) {
     for (const { id } of standing) {
       for (const sprite of spritesOn(id, at)) {
         const picture = wholePictureAt(map, at, sprite, (place, part) =>

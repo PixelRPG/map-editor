@@ -15,6 +15,7 @@ import { withDoorTargetComponents } from '@pixelrpg/gjs/door-target'
 
 import { draftMapData } from './project-store-maps.ts'
 import { type ReadyMadeRoom, ROOMS, readyMadeStamp } from './ready-made.ts'
+import { inDrawnColour } from './starter-buildings.ts'
 import { cellsOf } from './starter-cells.ts'
 
 /** A ready-made room as one door is offered it. */
@@ -35,19 +36,19 @@ export function roomFor(map: MapResource, tile: Tile, sheet: SpriteSetData): Roo
   return stamp && { room, stamp, belongs: most > 0 && !ROOMS.some((inside) => isWayOutOf(inside, around)) }
 }
 
-/** Whether the door these tiles are `around` stands in the doorway of a ready-made room. Its walls speak for a house, too. */
+/** Whether the door these tiles are `around` stands in the doorway of a room, whatever its colours. Its walls speak for a house, too. */
 function isWayOutOf({ tiles, door }: ReadyMadeRoom, around: readonly SheetTile[]): boolean {
   const inWall = [-1, 0, 1].flatMap((x) => [-1, 0].map((y) => ({ x, y })))
   return tiles.map(cellsOf).every((drawing) =>
     inWall.every(({ x, y }) => {
       const cell = drawing[door.y + y][door.x + x]
-      return cell === '.' || around.some((tile) => tile.at === cell && tile.x === x && tile.y === y)
+      return cell === '.' || around.some((tile) => tile.at === inDrawnColour(cell) && tile.x === x && tile.y === y)
     }),
   )
 }
 
 interface SheetTile {
-  /** Its cell in the sheet. */
+  /** Its cell in the sheet, of a room and a cave in the colour they are drawn in. */
   readonly at: string
   /** Counted from the door. */
   readonly x: number
@@ -65,7 +66,7 @@ function tilesAround(map: MapResource, { x, y }: Tile, { id, sprites }: SpriteSe
     .flatMap((tile) => {
       const sprite = byId.get(tile.spriteId)
       const from = { x: tile.x - x, y: tile.y - y }
-      return sprite ? [{ ...from, at: `${sprite.col},${sprite.row}`, tags: sprite.tags ?? [] }] : []
+      return sprite ? [{ ...from, at: inDrawnColour(`${sprite.col},${sprite.row}`), tags: sprite.tags ?? [] }] : []
     })
 }
 

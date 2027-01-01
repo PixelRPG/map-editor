@@ -4,7 +4,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { GraphicsGroup } from 'excalibur'
 
 import { buildingStamp } from '../resource/building.ts'
-import { HOUSE } from '../resource/building.test-data.ts'
+import { HOUSE, ROOM } from '../resource/building.test-data.ts'
 import type { MapData, SpriteSetData } from '../types/data/index.ts'
 import type { Engine } from '../engine.ts'
 import type { DecodedOperation, OwnEdit } from '../sync/apply-operation.ts'
@@ -412,6 +412,15 @@ export default async () => {
       }
     })
 
+    await it('leaves it on the floor of a room, and takes it inside when it would be in the wall', async () => {
+      const t = await withStarts(['player', 4, 3], ['second', 2, 4])
+      t.session.activeStamp = buildingStamp({ plan: ROOM, spriteSetId: 'tiles', doorId: 'door' })
+      t.drag('mouse', [2, 1], [6, 5])
+      expect(starts(t).sort()).toStrictEqual(['player 4,3', 'second 4,4'])
+      expect(undoAll(t)).toBe(1)
+      expect(starts(t).sort()).toStrictEqual(['player 4,3', 'second 2,4'])
+    })
+
     await it('leaves a start beside it alone', async () => {
       const t = await withStarts(['player', 9, 8])
       t.drag('mouse', [2, 1], [6, 5])
@@ -435,6 +444,15 @@ export default async () => {
       expect(t.tiles('roofs').sort()).toStrictEqual(['2,2:10', '3,2:11', '4,2:12'])
       expect(undoAll(t)).toBe(1)
       expect([t.tiles('walls'), t.tiles('roofs')]).toStrictEqual([['3,4:10'], ['3,3:0']])
+    })
+
+    await it('goes from the floor of a room too', async () => {
+      const t = await openPlot(withTree(3, 2))
+      t.session.activeStamp = buildingStamp({ plan: ROOM, spriteSetId: 'tiles', doorId: 'door' })
+      t.drag('mouse', [1, 1], [5, 5])
+      expect([t.tiles('walls'), t.tiles('roofs')]).toStrictEqual([[], []])
+      expect(undoAll(t)).toBe(1)
+      expect([t.tiles('walls'), t.tiles('roofs')]).toStrictEqual([['3,3:10'], ['3,2:0']])
     })
 
     await it('stays when it stands in front of the walls', async () => {
