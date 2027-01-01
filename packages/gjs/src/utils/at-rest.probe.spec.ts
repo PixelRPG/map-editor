@@ -21,5 +21,9 @@ export default async () => {
     await it('has the size that came last', async () => {
       expect(await probe.widthAfter(300)).toBe(300)
     })
+
+    await it('comes back also where the next picture is always ready, as while a world plays on a slow machine', async () => {
+      expect(await probe.comesBackWhileDrawing(40, 5000)).toBe(true)
+    })
   })
 }

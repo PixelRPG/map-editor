@@ -2,8 +2,9 @@
 
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import { until } from '@pixelrpg/engine/until'
 
-import { atRest } from './at-rest.probe.ts'
+import { atRest, quiet } from './at-rest.probe.ts'
 
 export { hasDisplay } from './has-display.ts'
 
@@ -37,6 +38,33 @@ export async function widthAfter(width: number): Promise<number> {
   inner.set_size_request(width, 10)
   await atRest(window)
   const found = inner.get_width()
+  window.destroy()
+  return found
+}
+
+/** Whether {@link quiet} comes back within `limitMs` in a window that always has the next picture ready, and takes `ms` to draw it. */
+export async function comesBackWhileDrawing(ms: number, limitMs: number): Promise<boolean> {
+  const window = new Gtk.Window()
+  window.present()
+  await atRest(window)
+  let pictures = 0
+  const ticks = window.add_tick_callback(() => {
+    const end = Date.now() + ms
+    while (Date.now() < end);
+    pictures++
+    window.queue_draw()
+    return GLib.SOURCE_CONTINUE
+  })
+  // Before that there still is a quiet moment.
+  await until(() => pictures > 5)
+  let isBack = false
+  const resting = quiet().then(() => {
+    isBack = true
+  })
+  await Promise.race([resting, new Promise<void>((done) => setTimeout(done, limitMs))])
+  const found = isBack
+  window.remove_tick_callback(ticks)
+  await resting
   window.destroy()
   return found
 }
