@@ -46,23 +46,27 @@ export interface ClosedMaps {
 }
 
 /**
- * Edit a map that no engine shows: into its data, and on to be saved. A
- * peer's edits and one's own both come this way. `own` as in `applyUnder`.
+ * Edit a map that is not on the screen: into its data, and on to be saved. An engine
+ * knows whether somebody plays on it right now. A peer's edits and one's own both
+ * come this way. `own` as in `applyUnder`.
  */
 export function editClosedMap(
   map: MapResource,
   mapId: string,
   edit: DecodedOperation,
-  { maps, engine }: { maps: ClosedMaps; engine: Pick<Engine, 'releaseMap'> | null },
+  { maps, engine }: { maps: ClosedMaps; engine: Pick<Engine, 'editOtherMap'> | null },
   own: readonly OwnEdit[] = [],
 ): void {
-  engine?.releaseMap(mapId)
-  applyToClosedMap(map, edit, own)
+  if (engine) engine.editOtherMap(map, mapId, edit, own)
+  else applyToClosedMap(map, edit, own)
   maps.changed(mapId)
 }
 
 /** What the router needs of a live engine. */
-export type MapOpEngine = Pick<Engine, 'currentMapId' | 'whenSettled' | 'whenMapIsFree' | 'releaseMap' | 'applyRemote'>
+export type MapOpEngine = Pick<
+  Engine,
+  'currentMapId' | 'whenSettled' | 'whenMapIsFree' | 'editOtherMap' | 'applyRemote'
+>
 
 export interface MapOpRouterOptions {
   /** Edits of our own that the sender of `op` had not seen, oldest first; they are put on top again. */

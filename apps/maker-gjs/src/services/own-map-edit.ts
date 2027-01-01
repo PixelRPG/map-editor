@@ -18,7 +18,7 @@ import type { ProjectSyncSession } from './project-store-broadcast.ts'
 export interface MapEditPorts {
   readonly maps: ClosedMaps
   /** The engine there is now, whichever map it shows. */
-  readonly engine: Pick<Engine, 'currentMapId' | 'releaseMap' | 'executeCommand' | 'whenSettled'> | null
+  readonly engine: Pick<Engine, 'currentMapId' | 'editOtherMap' | 'executeCommand' | 'mayEdit' | 'whenSettled'> | null
   readonly session: Pick<ProjectSyncSession, 'sendMapEdit'> | null
 }
 
@@ -26,7 +26,14 @@ export interface MapEditPorts {
 export interface MapStepPorts extends MapEditPorts {
   readonly engine: Pick<
     Engine,
-    'currentMapId' | 'releaseMap' | 'executeCommand' | 'whenSettled' | 'whenMapIsFree' | 'undo'
+    | 'currentMapId'
+    | 'editOtherMap'
+    | 'executeCommand'
+    | 'mayEdit'
+    | 'releaseMap'
+    | 'undo'
+    | 'whenMapIsFree'
+    | 'whenSettled'
   > | null
   readonly histories: EditHistories
 }
@@ -72,7 +79,8 @@ export function editMap(
     return true
   }
   const command = map.mapData ? make(map.mapData) : null
-  if (!command) return false
+  // Refused and said, as on the map that is open.
+  if (!command || now.engine?.mayEdit(command) === false) return false
   if (now.engine?.currentMapId === mapId) {
     now.engine.executeCommand(command)
     return true
@@ -101,7 +109,7 @@ function mapForStep(ports: MapStepPorts | null, mapId: string) {
   const map = ports?.maps.find(mapId)
   if (!ports || !map || map instanceof Promise || ports.engine?.whenSettled()) return null
   const isOpen = ports.engine?.currentMapId === mapId
-  return isOpen && ports.engine?.whenMapIsFree() ? null : { ports, map, isOpen }
+  return ports.engine?.whenMapIsFree() ? null : { ports, map, isOpen }
 }
 
 /**
