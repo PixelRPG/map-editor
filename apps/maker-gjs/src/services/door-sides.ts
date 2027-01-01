@@ -4,11 +4,13 @@ import {
   type EntityDefinition,
   type GameProjectData,
   getComponentData,
+  isInTheWay,
   type MapData,
   type MapResource,
   type ObjectPlacement,
   resolvePlacementDefinition,
   sameJsonValue,
+  thingsOn,
   tileKey,
 } from '@pixelrpg/engine'
 import type { DoorLink, DoorSide, DoorTeleport, Tile } from '@pixelrpg/gjs'
@@ -61,30 +63,6 @@ function around({ x, y }: Tile): { tileX: number; tileY: number }[] {
 
 function tilesBeside(tile: Tile): Set<string> {
   return new Set(around(tile).map(({ tileX, tileY }) => tileKey(tileX, tileY)))
-}
-
-/** The things on the tiles `keys`, each with its tile. */
-export function thingsOn(
-  map: MapResource,
-  library: Library,
-  keys: ReadonlySet<string>,
-  without?: string,
-): [string, EntityDefinition | null][] {
-  return (map.mapData.objectPlacements ?? []).flatMap((placement) => {
-    const key = tileKey(placement.tileX, placement.tileY)
-    return keys.has(key) && placement.id !== without
-      ? [[key, resolvePlacementDefinition(placement, library ?? [])]]
-      : []
-  })
-}
-
-/** Something solid, or something that goes off as soon as the hero stands there. "near" is not about the one tile. */
-export function isInTheWay(thing: EntityDefinition | null): boolean {
-  if (!thing) return false
-  const collision = getComponentData(thing, 'collision')
-  if (collision && collision.blocking !== false) return true
-  const on = getComponentData(thing, 'trigger')?.on
-  return on !== undefined && on !== 'action-button' && on !== 'near'
 }
 
 /** As far as a door back is from the tile one arrives at, and the tile it leads to from the door (`planDoorBack`). */

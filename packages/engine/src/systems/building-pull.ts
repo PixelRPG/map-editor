@@ -1,4 +1,5 @@
 import type { EventEmitter } from 'excalibur'
+import { PlaceObjectCommand } from '../commands/object-placement.command.ts'
 import { cellsNow } from '../commands/paint-tile.command.ts'
 import type { Command } from '../commands/types.ts'
 import type { BuildingInHand, BuildingStamp } from '../resource/building.ts'
@@ -185,8 +186,14 @@ export class BuildingPull {
       this.hands.execute(scene, command, partOf)
     })
     if (!step) return
-    // Also beside the walls, where a tree went as a whole.
-    const look = () => JSON.stringify([takePiece(scene, area), commands.map((command) => cellsNow(scene, command))])
+    // Also beside the walls, where a tree went as a whole and a start was moved to.
+    const moved = new Set(
+      commands.flatMap((one) => (one instanceof PlaceObjectCommand ? one.payload.placement.id : [])),
+    )
+    const look = () => {
+      const things = bounds.objectPlacements?.filter(({ id }) => moved.has(id))
+      return JSON.stringify([takePiece(scene, area), commands.map((command) => cellsNow(scene, command)), things])
+    }
     this.standing = { ...pulled, step, area, look, left: look() }
     this.hands.show({ area, corner: cornerPoint(area, pulled) })
   }

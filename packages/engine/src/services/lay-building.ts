@@ -1,18 +1,25 @@
 import type { EventEmitter } from 'excalibur'
-import { PaintCellsCommand, type PaintedCell } from '../commands/paint-tile.command.ts'
+import { PlaceObjectCommand } from '../commands/object-placement.command.ts'
+import { PaintCellsCommand } from '../commands/paint-tile.command.ts'
 import type { Command } from '../commands/types.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { type BuildingInHand, type BuildingStamp, buildingStamp, smallestSize } from '../resource/building.ts'
 import { type CellOfPiece, pieceOfSprite, spriteOfPiece } from '../resource/sheet-piece.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { EngineEventMap } from '../types/index.ts'
+import { getComponentData, resolvePlacementDefinition } from '../entity/data-access.ts'
+import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
+import { freeArrival } from './free-arrival.ts'
 import { isLayerDataVisible } from './layer-visibility.ts'
 import { type MapBounds, mapLeft, mapTop } from './map-bounds.ts'
+import { tileKey } from './blocked-tiles.ts'
 import { copyTileSprite, getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
 import {
   cellsUnder,
+  editorOfLayer,
   type Execute,
   fitPiece,
+  type LayerCell,
   layPiece,
   MAX_PIECE_SIDE,
   type PieceArea,
@@ -20,7 +27,6 @@ import {
 } from './map-piece.ts'
 import { planTerrainEdit, terrainCatalogForMap } from './terrain-paint.service.ts'
 import { floorOnLayer, holesOnLayer, onFloor } from './tile-holes.ts'
-import { findTileMapForLayer } from './tile-paint.service.ts'
 
 /** Where a building goes on a map, and what makes room for it. */
 
@@ -58,10 +64,14 @@ function onMap(at: TilePoint, { columns, rows }: Pick<PieceArea, 'columns' | 'ro
   }
 }
 
-export interface LayBuildingRequest {
-  readonly scene: MapScene
+/** A building and where its top left corner goes. */
+export interface BuildingOnMap {
   readonly stamp: BuildingStamp
   readonly origin: TilePoint
+}
+
+export interface LayBuildingRequest extends BuildingOnMap {
+  readonly scene: MapScene
   readonly bounds: MapBounds
   readonly events: EventEmitter<EngineEventMap>
 }
@@ -73,10 +83,60 @@ export function layBuilding(request: LayBuildingRequest, execute: Execute): Comm
     execute(command, partOf ?? step ?? undefined)
     step ??= command
   }
-  const room = buildRoomCommand(request)
-  if (room) run(room)
+  const { mapResource: map, entityLibrary } = request.scene
+  if (!map?.mapData) return null
+  const cells = roomForBuilding(map, request)
+  const [first] = cells
+  if (first) run(new PaintCellsCommand({ layerId: first.layerId, label: { verb: 'stamp' }, cells }))
   layPiece(request, run)
+  for (const { placement, to } of startsUnder(map, entityLibrary, request)) {
+    const moved = { ...placement, tileX: to.x, tileY: to.y }
+    run(new PlaceObjectCommand({ placement: moved, replaced: placement }))
+  }
   return step
+}
+
+/** The tiles that show a part of the building, its ridge too. */
+function tilesUnder({ stamp, origin }: BuildingOnMap): TilePoint[] {
+  return cellsUnder(stamp, origin).filter((_, i) => stamp.piece.layers.some(({ cells }) => cells[i].length > 0))
+}
+
+/** All that says where somebody begins, whichever hero it is. */
+const startsOn = (map: MapResource, library: readonly EntityDefinition[]): ObjectPlacement[] =>
+  (map.mapData.objectPlacements ?? []).filter((placement) => {
+    const thing = resolvePlacementDefinition(placement, library)
+    return !!thing && getComponentData(thing, 'spawn-point') !== undefined
+  })
+
+/**
+ * The starts a building that stands on `map` by now was laid over, and where they go: to the tile
+ * before its door, or the nearest free one, each to one of its own. A hero would begin inside a wall,
+ * or behind the ridge where nobody sees them. A locked layer keeps its start.
+ */
+export function startsUnder(
+  map: MapResource,
+  library: readonly EntityDefinition[],
+  building: BuildingOnMap,
+): { readonly placement: ObjectPlacement; readonly to: TilePoint }[] {
+  const { stamp, origin } = building
+  const tiles = tilesUnder(building)
+  const under = new Set(tiles.map(({ x, y }) => tileKey(x, y)))
+  const locked = new Set(map.mapData.layers.flatMap(({ id, locked }) => (locked ? [id] : [])))
+  const isUnder = ({ tileX, tileY, layerId }: ObjectPlacement) =>
+    under.has(tileKey(tileX, tileY)) && !locked.has(layerId)
+  const [covered, others] = [true, false].map((wanted) =>
+    startsOn(map, library).filter((start) => isUnder(start) === wanted),
+  )
+  const taken = [...tiles, ...others.map(({ tileX: x, tileY: y }) => ({ x, y }))]
+  return covered.map((placement) => {
+    const { doorway } = stamp
+    const before = doorway
+      ? { x: origin.x + doorway.x, y: origin.y + doorway.y + 1 }
+      : { x: placement.tileX, y: placement.tileY }
+    const to = freeArrival(map, library, before, { without: placement.id, taken })
+    taken.push(to)
+    return { placement, to }
+  })
 }
 
 /**
@@ -85,16 +145,18 @@ export function layBuilding(request: LayBuildingRequest, execute: Execute): Comm
  * house that is drawn in one picture, for half a tree is worse than none. What
  * is only behind the ridge stays, and so does the crown of a tree in front.
  */
-function buildRoomCommand({ scene, stamp, origin, bounds }: LayBuildingRequest): PaintCellsCommand | null {
-  const map = scene.mapResource
-  const data = map?.mapData
-  const target = data && fitPiece(data, stamp.piece).targets.find(({ plane }) => plane !== 'overlay')
-  if (!map || !data || !target) return null
+export function roomForBuilding(
+  map: MapResource,
+  { stamp, origin, bounds }: BuildingOnMap & { readonly bounds: MapBounds },
+): LayerCell[] {
+  const data = map.mapData
+  const target = fitPiece(data, stamp.piece).targets.find(({ plane }) => plane !== 'overlay')
+  if (!target) return []
   const walls = cellsUnder(stamp, origin).filter((_, i) => stamp.piece.layers[0].cells[i].length > 0)
   const open = data.layers.filter((layer) => isLayerDataVisible(layer) && !layer.locked)
   const standing = open.filter(({ plane }) => plane !== 'overlay')
   const spritesOn = (layerId: string, { x, y }: TilePoint): readonly TileSprite[] => {
-    const editor = findTileMapForLayer(scene, layerId)?.editor
+    const editor = editorOfLayer(map, layerId)
     return editor ? getSpritesAt(editor, x, y, layerId) : []
   }
   const gone = new Map<string, { layerId: string; at: TilePoint; sprites: TileSprite[] }>()
@@ -119,13 +181,8 @@ function buildRoomCommand({ scene, stamp, origin, bounds }: LayBuildingRequest):
     }
   }
   const byLayer = Map.groupBy(gone.values(), ({ layerId }) => layerId)
-  const cells = [...byLayer].flatMap(([layerId, changed]) => clearedCells({ scene, map, bounds }, layerId, changed))
-  const [first] = cells
-  return first ? new PaintCellsCommand({ layerId: first.layerId, label: { verb: 'stamp' }, cells }) : null
+  return [...byLayer].flatMap(([layerId, changed]) => clearedCells({ map, bounds }, layerId, changed))
 }
-
-/** A cell that names its layer. */
-type LayerCell = PaintedCell & { readonly layerId: string }
 
 interface PicturePart {
   readonly layerId: string
@@ -155,11 +212,11 @@ function wholePictureAt(
 
 /** The cells of one layer without what was taken, and the edges of the grounds around them closed. */
 function clearedCells(
-  { scene, map, bounds }: { scene: MapScene; map: MapResource; bounds: MapBounds },
+  { map, bounds }: { map: MapResource; bounds: MapBounds },
   layerId: string,
   changed: readonly { readonly at: TilePoint; readonly sprites: readonly TileSprite[] }[],
 ): LayerCell[] {
-  const editor = findTileMapForLayer(scene, layerId)?.editor
+  const editor = editorOfLayer(map, layerId)
   if (!editor) return []
   const floor = floorOnLayer(map, layerId)
   const empty = changed.filter(({ sprites }) => sprites.length === 0)

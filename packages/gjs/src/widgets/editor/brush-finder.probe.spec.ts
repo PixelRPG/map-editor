@@ -26,14 +26,14 @@ export default async () => {
       })
     }
 
-    await it('has the buildings behind the ground brushes, where they cost no row of tiles', async () => {
+    await it('has the buildings before the ground brushes, where they cost no row of tiles and leave two grounds in sight', async () => {
       for (const scale of [1, 1.25]) {
         probe.withLetters(scale, () => {
           const phone = probe.openPhone()
           const before = phone.tilesInSight()
           phone.page.setReadyMade(probe.houses().cards)
           phone.waitFor(() => phone.buildings().names.length > 0, 'the houses')
-          expect(phone.buildings()).toStrictEqual({ names: ['house', 'gable'], behindGrounds: true })
+          expect(phone.buildings()).toStrictEqual({ names: ['house', 'gable'], beforeGrounds: true, groundsInSight: 2 })
           expect(phone.tilesInSight()).toBe(before)
           phone.close()
         })

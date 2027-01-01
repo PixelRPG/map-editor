@@ -38,8 +38,8 @@ export declare const InternalChildren: [
   "walls_box",
   "terrain_row",
   "terrain_box",
-  "terrain_chips",
   "building_line",
+  "terrain_chips",
   "building_row",
   "building_box",
   "sheet_hint",
@@ -76,8 +76,8 @@ export interface Children {
   _walls_box: Gtk.Box;
   _terrain_row: Gtk.ScrolledWindow;
   _terrain_box: Gtk.Box;
-  _terrain_chips: Adw.ToggleGroup;
   _building_line: Gtk.Separator;
+  _terrain_chips: Adw.ToggleGroup;
   _building_row: Gtk.ScrolledWindow;
   _building_box: Gtk.Box;
   _sheet_hint: Gtk.Label;

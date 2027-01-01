@@ -184,7 +184,7 @@ export class BrushPage extends Adw.Bin {
   private readonly _buildings = new BuildingStrip({
     onTake: (id) => this._takeReadyMade(id),
     onColour: (part, colour) => this.emit('building-colour-selected', part, colour),
-    chip: (picture, name) => chipChild(picture, name, this._isSmall),
+    chip: (picture, name) => (this._isSmall ? named(picture, name) : chipChild(picture, name, false)),
   })
 
   declare _layers_button: Gtk.Button
@@ -592,12 +592,12 @@ export class BrushPage extends Adw.Bin {
 
   /**
    * The buildings have a row of their own, with their colours below. On a phone that would take the
-   * last row of tiles: there they stand behind the ground brushes, and the colours in the place of the planes.
+   * last row of tiles: there they begin the row of the ground brushes, as pictures alone, and the colours in the place of the planes.
    */
   private _placeBuildings(): void {
     const { chips, colours } = this._buildings
     for (const widget of [chips, colours]) (widget.get_parent() as Gtk.Box | null)?.remove(widget)
-    if (this._isSmall) this._terrain_box.append(chips)
+    if (this._isSmall) this._terrain_box.prepend(chips)
     else {
       this._building_box.append(chips)
       this._tiles_pane.insert_child_after(colours, this._building_row)
@@ -1139,6 +1139,12 @@ function terrainChipChild(terrain: TerrainChipDescriptor, isSmall: boolean): Gtk
   const thumb = new TerrainThumbnail(isSmall ? { box: SHEET_THUMB.height } : {})
   thumb.setTiles(terrain.tiles, terrain.tilePx)
   return chipChild(thumb, terrain.name, isSmall)
+}
+
+/** A picture alone, with its name for whoever cannot see it. */
+function named(picture: Gtk.Widget, name: string): Gtk.Widget {
+  picture.update_property([Gtk.AccessibleProperty.LABEL], [name])
+  return picture
 }
 
 /** A picture over an ellipsizing name, or `beside` it. */

@@ -334,6 +334,53 @@ export default async () => {
     })
   })
 
+  await describe('a building over the start', async () => {
+    const withStarts = (...starts: [id: string, x: number, y: number][]) =>
+      openPlot((map) => {
+        const inline = (id: string) => ({ id, name: id, components: [{ type: 'spawn-point', spawnId: id }] })
+        map.objectPlacements = starts.map(([id, tileX, tileY]) => ({
+          ...{ id, layerId: 'walls', tileX, tileY, inline: inline(id) },
+        })) as MapData['objectPlacements']
+      })
+    const starts = (t: Rig) => t.things().filter((thing) => !thing.startsWith('obj') && /^(player|second)/.test(thing))
+
+    await it('moves it to the free tile before the door, and one undo brings both back', async () => {
+      const t = await withStarts(['player', 4, 3])
+      t.drag('mouse', [2, 1], [6, 5])
+      expect([built(t).split(', ')[0], ...starts(t)]).toStrictEqual(['2,1 to 6,5', 'player 4,6'])
+      expect(undoAll(t)).toBe(1)
+      expect([built(t).split(', ')[0], ...starts(t)]).toStrictEqual(['nothing', 'player 4,3'])
+    })
+
+    await it('takes it along when the corner is pulled again, and brings it home where the house is smaller', async () => {
+      const t = await withStarts(['player', 6, 4])
+      t.drag('mouse', [2, 1], [7, 5])
+      expect(starts(t)).toStrictEqual(['player 4,6'])
+      t.drag('mouse', [7, 5], [7, 7])
+      expect(starts(t)).toStrictEqual(['player 4,8'])
+      t.drag('mouse', [7, 7], [4, 7])
+      expect(starts(t)).toStrictEqual(['player 6,4'])
+      expect(undoAll(t)).toBe(1)
+    })
+
+    await it('finds the nearest free tile where none is before the door, and one for each start', async () => {
+      const t = await withStarts(['player', 4, 7], ['second', 5, 7])
+      t.drag('mouse', [2, 5], [6, 9])
+      const places = starts(t)
+      expect(new Set(places.map((one) => one.split(' ')[1])).size).toBe(2)
+      for (const one of places) {
+        const [x, y] = one.split(' ')[1].split(',').map(Number)
+        expect(x < 2 || x > 6 || y < 5).toBe(true)
+      }
+    })
+
+    await it('leaves a start beside it alone', async () => {
+      const t = await withStarts(['player', 9, 8])
+      t.drag('mouse', [2, 1], [6, 5])
+      expect(starts(t)).toStrictEqual(['player 9,8'])
+    })
+  })
+
   await describe('what is where a building goes', async () => {
     /** A tree of two rows and one of its two columns, 0 over 1, the crown above the hero. */
     const withTree = (x: number, y: number) => (map: MapData, sheet: SpriteSetData) => {

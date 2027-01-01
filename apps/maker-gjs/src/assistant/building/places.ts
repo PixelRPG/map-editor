@@ -5,6 +5,7 @@ import {
   getComponentData,
   initialSaveRecord,
   isInBounds,
+  isInTheWay,
   isPerson,
   isThere,
   type MapData,
@@ -14,7 +15,6 @@ import {
   tileKey,
 } from '@pixelrpg/engine'
 
-import { isInTheWay } from '../../services/door-sides.ts'
 import { refuse, shown } from './faults.ts'
 import type { Names } from './names.ts'
 import type { Work } from './work.ts'

@@ -2,7 +2,7 @@ import type { EventEmitter } from 'excalibur'
 import { AddLayerCommand } from '../commands/layer-lifecycle.command.ts'
 import { PaintCellsCommand, type PaintedCell } from '../commands/paint-tile.command.ts'
 import type { Command } from '../commands/types.ts'
-import type { MapEditorComponent } from '../components/map-editor.component.ts'
+import { MapEditorComponent } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { TerrainBounds } from '../resource/terrain.ts'
 import {
@@ -220,16 +220,23 @@ export function cellsUnder({ columns, rows }: PieceStamp, origin: TilePoint): Ti
   }))
 }
 
-export interface LayPieceRequest {
-  readonly scene: MapScene
+/** A piece and where it goes. */
+export interface PieceOnMap {
   readonly stamp: PieceStamp
   /** Where the top left cell of the piece lands. */
   readonly origin: TilePoint
   /** The cells to fill with the piece, over and over; absent = it is laid once. */
   readonly region?: readonly TilePoint[]
   readonly bounds?: TerrainBounds
+}
+
+export interface LayPieceRequest extends PieceOnMap {
+  readonly scene: MapScene
   readonly events: EventEmitter<EngineEventMap>
 }
+
+/** A cell that names its layer. */
+export type LayerCell = PaintedCell & { readonly layerId: string }
 
 /** Does a command, as a part of the step of `partOf` where that is given. */
 export type Execute = (command: Command, partOf?: Command) => void
@@ -261,7 +268,7 @@ export function layPiece(request: LayPieceRequest, execute: Execute): Command | 
  * layer there. It gets one: lying below them a roof would be a floor. At the
  * other heights the layer beside it looks the same.
  */
-export function needsRoof(map: MapData, { stamp, origin, region, bounds }: LayPieceRequest): boolean {
+export function needsRoof(map: MapData, { stamp, origin, region, bounds }: PieceOnMap): boolean {
   if (layersOn(map, 'overlay').length > 0) return false
   const isOnMap = ({ x, y }: TilePoint) => !bounds || isInBounds(bounds, x, y)
   const roofs = stamp.piece.layers.filter(({ plane }) => plane === 'overlay')
@@ -307,15 +314,24 @@ function bringSheets({ scene, stamp, events }: LayPieceRequest): boolean {
  * nothing is laid, because half a house is worse than none.
  */
 export function buildPieceCommand(request: LayPieceRequest): PaintCellsCommand | null {
-  const { scene, stamp, origin, region, bounds, events } = request
+  const { scene, stamp, region, events } = request
   const map = scene.mapResource
   if (!map?.mapData || !bringSheets(request)) return null
-  const { targets, closed } = fitPiece(map.mapData, stamp.piece)
+  const { closed } = fitPiece(map.mapData, stamp.piece)
+  const cells = cellsOfPiece(map, request)
+  events.emit(EngineEvent.PIECE_LAID, { mapId: map.mapData.id, closed, sheetGone: false })
+  const layerId = cells[0]?.layerId
+  return layerId ? new PaintCellsCommand({ layerId, label: { verb: region ? 'fill' : 'stamp' }, cells }) : null
+}
+
+/** What the cells of `map` are once the tiles of a piece lie there. Its sheets have to be on the map, and its layers open to be changed. */
+export function cellsOfPiece(map: MapResource, { stamp, origin, region, bounds }: PieceOnMap): LayerCell[] {
+  const { targets } = fitPiece(map.mapData, stamp.piece)
   const catalog = terrainCatalogForMap(map)
   const where: readonly TilePoint[] = region ?? cellsUnder(stamp, origin)
-  const cells = targets.flatMap((target): PaintedCell[] => {
+  return targets.flatMap((target): LayerCell[] => {
     const { layerId } = target
-    const editor = findTileMapForLayer(scene, layerId)?.editor
+    const editor = editorOfLayer(map, layerId)
     if (!editor) return []
     const intents = where
       .map(({ x, y }) => ({
@@ -336,10 +352,11 @@ export function buildPieceCommand(request: LayPieceRequest): PaintCellsCommand |
     })
     return plan.cells.map((cell) => ({ layerId, ...cell }))
   })
-  events.emit(EngineEvent.PIECE_LAID, { mapId: map.mapData.id, closed, sheetGone: false })
-  const layerId = cells[0]?.layerId
-  return layerId ? new PaintCellsCommand({ layerId, label: { verb: region ? 'fill' : 'stamp' }, cells }) : null
 }
+
+/** What lies on the plane of a layer, of a map whose tile maps are built. */
+export const editorOfLayer = (map: MapResource, layerId: string): MapEditorComponent | undefined =>
+  map.getTileMapForLayer(layerId)?.get(MapEditorComponent)
 
 export interface PatternFillRequest {
   readonly scene: MapScene

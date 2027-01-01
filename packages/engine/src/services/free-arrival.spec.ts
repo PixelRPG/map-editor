@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { EntityDefinition, MapResource } from '@pixelrpg/engine'
+import type { MapResource } from '../resource/MapResource.ts'
+import type { EntityDefinition } from '../types/data/index.ts'
 import { freeArrival } from './free-arrival.ts'
 
 const LIBRARY = [
@@ -68,7 +69,7 @@ export default async () => {
       expect(freeArrival(map, LIBRARY, { x: 3, y: 1 })).toStrictEqual({ x: 3, y: 0 })
       expect(freeArrival(map, LIBRARY, { x: 2, y: 2 })).toStrictEqual({ x: 1, y: 2 })
       // The way back that lies there is about to go.
-      expect(freeArrival(map, LIBRARY, { x: 2, y: 2 }, 't2,2')).toStrictEqual({ x: 2, y: 2 })
+      expect(freeArrival(map, LIBRARY, { x: 2, y: 2 }, { without: 't2,2' })).toStrictEqual({ x: 2, y: 2 })
     })
 
     await it('is not a gap in the wood where they would be shut in', async () => {

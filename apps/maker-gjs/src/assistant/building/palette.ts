@@ -1,13 +1,18 @@
 import {
+  buildingStamp,
   firstGidOfAdded,
   getSpriteGidSpan,
   type MapData,
   pieceOfSprite,
   spriteOfPiece,
   type SpriteSetData,
+  type SpriteSetResource,
   terrainIndexOf,
 } from '@pixelrpg/engine'
 
+import { planOf, STARTER_BUILDINGS } from '../../services/starter-buildings.ts'
+import { READY_MADE_SHEET } from '../../services/starter-cells.ts'
+import { ownCopyOf } from '../../services/starter-names.ts'
 import { attachSpriteSetReference, mapReferenceForSpriteSet } from '../../services/starter-packs.ts'
 import { refuse } from './faults.ts'
 import type { Paint, Sheets } from './map-canvas.ts'
@@ -62,11 +67,12 @@ export class Palette {
   /** Those of the sheets it draws from already, `most` of each kind. */
   ofItsOwn(most = Number.POSITIVE_INFINITY): string {
     const lines = this.own.map((sheet) => {
-      const all = paintsOf(sheet)
+      const all = this.paintsOf(sheet)
       const named = (kind: Paint['kind']) => [
         ...new Set(all.flatMap((one) => (one.kind === kind && one.name ? [one.name] : []))),
       ]
       const parts = [
+        ['buildings as big as their box', named('building')],
         ['grounds whose edges join', named('terrain')],
         ['pictures of several tiles', named('piece')],
         ['tiles', named('tile')],
@@ -115,14 +121,20 @@ export class Palette {
   }
 
   private unknown(name: string, sheets: readonly SpriteSetData[], at: string): never {
-    const names = sheets.flatMap((sheet) => paintsOf(sheet).flatMap((one) => one.name || []))
+    const names = sheets.flatMap((sheet) => this.paintsOf(sheet).flatMap((one) => one.name || []))
     const word = name.split(':').at(-1) ?? name
     return refuse(at, `nothing to paint with is called "${name}". There are: ${namesLike(word, names)}`)
   }
 
-  /** A ground before a picture, a picture before a tile; of several tiles the one the map has most of. */
+  /** All of `sheet`, and the buildings that are made of it. */
+  private paintsOf(sheet: SpriteSetData): readonly Paint[] {
+    const set = this.sheets.get(sheet.id)
+    return [...(set ? buildingsOf(set) : []), ...paintsOf(sheet)]
+  }
+
+  /** A building before a ground, a ground before a picture, a picture before a tile; of several tiles the one the map has most of. */
   private oneOf(sheet: SpriteSetData, name: string): Paint | undefined {
-    const called = paintsOf(sheet).filter((one) => isSame(one.name, name))
+    const called = this.paintsOf(sheet).filter((one) => isSame(one.name, name))
     const [first] = called
     if (first?.kind !== 'tile') return first
     const counts = Map.groupBy(
@@ -163,9 +175,28 @@ function sheetOf(paint: Paint): string | null {
       return paint.sprite.spriteSetId
     case 'piece':
       return paint.spriteSetId
+    case 'building':
+      return paint.stamp.building.spriteSetId
     case 'nothing':
       return null
   }
+}
+
+const built = new WeakMap<SpriteSetData, readonly Paint[]>()
+
+/** The houses one pulls to any size in the maker, where `set` is the starter's sheet or an older game's copy of it. */
+function buildingsOf(set: SpriteSetResource): readonly Paint[] {
+  const before = built.get(set.data)
+  if (before) return before
+  const own = ownCopyOf(READY_MADE_SHEET, set)
+  const all = STARTER_BUILDINGS.flatMap((building): Paint[] => {
+    const planned = own && planOf(building, own)
+    if (!planned) return []
+    const stamp = buildingStamp({ plan: planned.plan, spriteSetId: set.data.id })
+    return [{ kind: 'building', name: building.name, stamp }]
+  })
+  built.set(set.data, all)
+  return all
 }
 
 const known = new WeakMap<SpriteSetData, readonly Paint[]>()
