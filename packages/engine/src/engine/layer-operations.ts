@@ -30,13 +30,16 @@ import type { ActiveSceneAccessor } from './scene-binding.ts'
  * that a padlock one peer sets is respected by the other peer's edit
  * paths.
  *
+ * Each answers `false` also where the edit has to wait for the end of a run,
+ * so whoever asked says nothing of it.
+ *
  * Every method resolves its layer through {@link find}, so the three
  * mutators and the lock read agree on what "the active map" means.
  */
 export class LayerOperations {
   constructor(
     private readonly activeScene: ActiveSceneAccessor,
-    private readonly execute: (command: Command, origin?: string) => void,
+    private readonly execute: (command: Command, origin?: string) => boolean,
   ) {}
 
   /** Resolve a `LayerData` by id on the active map, or `null`. */
@@ -66,8 +69,7 @@ export class LayerOperations {
     if (!layer) return false
     const previousVisible = isLayerDataVisible(layer)
     if (previousVisible === visible) return true
-    this.execute(new SetLayerVisibilityCommand({ layerId, visible, previousVisible }))
-    return true
+    return this.execute(new SetLayerVisibilityCommand({ layerId, visible, previousVisible }))
   }
 
   /**
@@ -79,8 +81,7 @@ export class LayerOperations {
     if (!layer) return false
     const previousLocked = layer.locked ?? false
     if (previousLocked === locked) return true
-    this.execute(new SetLayerLockedCommand({ layerId, locked, previousLocked }))
-    return true
+    return this.execute(new SetLayerLockedCommand({ layerId, locked, previousLocked }))
   }
 
   /**
@@ -93,8 +94,7 @@ export class LayerOperations {
     const layers = scene.mapResource?.mapData?.layers
     if (!layers) return false
     if (layers.some((existing) => existing.id === layer.id)) return false
-    this.execute(new AddLayerCommand({ layer }), origin)
-    return true
+    return this.execute(new AddLayerCommand({ layer }), origin)
   }
 
   /**
@@ -105,8 +105,7 @@ export class LayerOperations {
     const layer = this.find(layerId)
     if (!layer) return false
     if (layer.name === name) return true
-    this.execute(new RenameLayerCommand({ layerId, name, previousName: layer.name }), origin)
-    return true
+    return this.execute(new RenameLayerCommand({ layerId, name, previousName: layer.name }), origin)
   }
 
   /**
@@ -125,11 +124,10 @@ export class LayerOperations {
     const scene = this.activeScene()
     const content = scene ? snapshotLayerContent(scene, layerId) : null
     if (!content) return false
-    this.execute(
+    return this.execute(
       new DuplicateLayerCommand(reidLayerContent(content, copy, (p) => makePlacementId(p.tileX, p.tileY))),
       origin,
     )
-    return true
   }
 
   /**
@@ -145,8 +143,7 @@ export class LayerOperations {
     const scene = this.activeScene()
     const content = scene ? snapshotLayerContent(scene, layerId) : null
     if (!content) return false
-    this.execute(new RemoveLayerCommand(content), origin)
-    return true
+    return this.execute(new RemoveLayerCommand(content), origin)
   }
 
   /**
@@ -164,8 +161,7 @@ export class LayerOperations {
     const target = clampIndex(index, layers.length)
     if (target === previousIndex) return true
     const way = wayOf(layers, layerId, target)
-    this.execute(new ReorderLayerCommand({ layerId, index: target, previousIndex, ...way }), origin)
-    return true
+    return this.execute(new ReorderLayerCommand({ layerId, index: target, previousIndex, ...way }), origin)
   }
 
   /**
@@ -184,11 +180,10 @@ export class LayerOperations {
     const target = clampIndex(index ?? previousIndex, layers.length)
     if ((previousPlane ?? DEFAULT_LAYER_PLANE) === plane && target === previousIndex) return true
     const way = wayOf(layers, layerId, target, plane)
-    this.execute(
+    return this.execute(
       new SetLayerPlaneCommand({ layerId, plane, previousPlane, index: target, previousIndex, ...way }),
       origin,
     )
-    return true
   }
 
   /** The active map's mutable layer list, or `null` off a realised scene. */

@@ -138,16 +138,29 @@ const middleOf = (shown: readonly number[], wanted: number): number => {
 /** Which of the tiles that take turns is at a place: no two beside or below each other are the same. */
 const turnAt = (tiles: readonly number[], x: number, y: number) => tiles[(x * 2 + y) % tiles.length]
 
+/** What of its drawing a building shows in a size: for each column and row the one of the drawing, and where its door is. */
+export interface DrawnSize extends BuildingSize {
+  readonly across: readonly number[]
+  readonly down: readonly number[]
+  readonly door?: { readonly x: number; readonly y: number }
+}
+
+/** `plan` in the size nearest to `wanted`. */
+export function drawnSize(plan: BuildingPlan, wanted: BuildingSize): DrawnSize {
+  const size = buildingSize(plan, wanted)
+  const [across, down] = [columnsOf(plan, size.columns), rowsOf(plan, size.rows)]
+  const door = plan.door && { x: middleOf(across, plan.door.x), y: middleOf(down, plan.door.y) }
+  return { ...size, across, down, ...(door ? { door } : {}) }
+}
+
 /** The building as a piece of a map, in the size nearest to `wanted`; without one in its smallest. */
 export function buildingStamp(building: BuildingInHand, wanted: BuildingSize = { columns: 0, rows: 0 }): BuildingStamp {
   const { plan, spriteSetId, doorId, colours = [] } = building
-  const { columns, rows } = buildingSize(plan, wanted)
-  const [across, down] = [columnsOf(plan, columns), rowsOf(plan, rows)]
+  const { columns, rows, across, down, door } = drawnSize(plan, wanted)
   const inColour = new Map(
     (plan.colours ?? []).flatMap(({ tiles }, part) => tiles[0].map((tile, i) => [tile, tiles[colours[part] ?? 0][i]])),
   )
   const { windows, mixed = [] } = plan
-  const door = plan.door && { x: middleOf(across, plan.door.x), y: middleOf(down, plan.door.y) }
   const among = across.flatMap((column, x) => (windows?.among?.includes(column) === false ? [] : [x]))
   const windowAt = new Map(
     windowColumns(among.length)

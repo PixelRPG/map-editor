@@ -535,15 +535,6 @@ export class EngineController {
     if (attach(this._engine)) this._attachedHooks.add(hook)
   }
 
-  /**
-   * Invalidate the cached project path without tearing the engine
-   * down — used after a project reload so the next `ensureForMap`
-   * call re-runs `loadProject` against the same path.
-   */
-  invalidateCache(): void {
-    this._projectPath = null
-  }
-
   /** Tear the engine down. Idempotent. */
   dispose(): void {
     this._isAhead = false

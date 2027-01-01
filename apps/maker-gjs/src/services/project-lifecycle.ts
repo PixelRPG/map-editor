@@ -55,10 +55,12 @@ export interface ProjectLifecycleContext {
    */
   openFirstSteps(projectPath: string | null): boolean
   showWelcome(): void
-  /** Force a fresh engine project load on the next scene-editor entry. */
-  invalidateEngine(): void
-  /** Full engine teardown (close only). */
-  disposeEngine(): void
+  /** End the run that is on and put the engine away: both are of the game that goes. */
+  endRun(): void
+  /** Whether friends play from their devices in a run of the open game. */
+  areFriendsIn(): boolean
+  /** Ask whether their game may end. */
+  askForFriends(way: WayOut): Promise<boolean>
   /** Leave any live host/join session. */
   leaveSession(): Promise<void>
   /** Detach the collab sink from the project store. */
@@ -79,6 +81,8 @@ export class ProjectLifecycle {
   private withdrawOffer: (() => void) | null = null
   /** What the person said may be lost, for as long as that way out takes. */
   private givenUp: string | null = null
+  /** They said that the game of their friends may end, for as long. */
+  private friendsMayEnd = false
   /** Lets other programs write to the open game again. */
   private letGo: (() => void) | null = null
   /** Counts the games asked for: only the last one opens. */
@@ -93,8 +97,8 @@ export class ProjectLifecycle {
   ) {}
 
   /**
-   * The one way out of the open game while the window stays. Runs `then` when
-   * nothing would be lost or the person goes on without it, else answers
+   * The one way out of the open game. Runs `then` when nothing would be lost and
+   * no friends play in it, or the person goes on all the same, else answers
    * `'stayed'` with everything as it was. May be nested: one answer counts for
    * the whole way, and only something else that could not be saved asks again.
    */
@@ -104,15 +108,19 @@ export class ProjectLifecycle {
       return await then()
     } finally {
       this.givenUp = null
+      this.friendsMayEnd = false
     }
   }
 
   private async mayGo(way: WayOut): Promise<boolean> {
     const lost = this.ctx.saveOrTell()
-    if (lost === null || lost === this.givenUp) return true
-    if (!(await this.ctx.askToLeave(lost, way))) return false
-    this.givenUp = lost
-    return true
+    if (lost !== null && lost !== this.givenUp) {
+      if (!(await this.ctx.askToLeave(lost, way))) return false
+      this.givenUp = lost
+    }
+    if (this.friendsMayEnd || !this.ctx.areFriendsIn()) return true
+    this.friendsMayEnd = await this.ctx.askForFriends(way)
+    return this.friendsMayEnd
   }
 
   /** "Open Project" → real file picker. */
@@ -248,13 +256,13 @@ export class ProjectLifecycle {
         // Before anything can be edited: what is on disk is then all there is.
         putLeftOversAway(GLib.path_get_dirname(projectPath))
       }
+      this.ctx.endRun()
       this.ctx.setShareEnabled(true)
       this.ctx.adoptProject(project)
       this.ctx.setProject(project)
       this.letGo?.()
       this.letGo = letGo
       this.ctx.resetViews()
-      this.ctx.invalidateEngine()
       const caption = captionOf(project.resource.data?.properties, this.locale())
       this.remember({
         path: projectPath,
@@ -316,7 +324,7 @@ export class ProjectLifecycle {
     // For edits made while the other person was told.
     if (!(await this.mayGo('close'))) return
     this.ctx.detachCollab()
-    this.ctx.disposeEngine()
+    this.ctx.endRun()
     this.ctx.setProject(null)
     this.letGo?.()
     this.letGo = null

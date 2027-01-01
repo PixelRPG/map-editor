@@ -4058,12 +4058,21 @@ msgstr "Wenn es einen Gegner trifft"
 msgid "If you close now, that change is lost."
 msgstr "Wenn du jetzt schließt, ist diese Änderung weg."
 
+msgid "If you close now, the game ends for them."
+msgstr "Wenn du jetzt schließt, ist das Spiel für sie vorbei."
+
 #, javascript-format
 msgid "If you go on alone, %s does not see what you change."
 msgstr "Wenn du allein weiterbaust, sieht %s nicht, was du änderst."
 
 msgid "If you open another game now, that change is lost."
 msgstr "Wenn du jetzt ein anderes Spiel öffnest, ist diese Änderung weg."
+
+msgid "If you open another game now, this one ends for them."
+msgstr "Wenn du jetzt ein anderes Spiel öffnest, ist dieses für sie vorbei."
+
+msgid "If you play from the start now, it starts again for them too."
+msgstr "Wenn du jetzt von vorn spielst, fängt es auch für sie neu an."
 
 msgid "Image"
 msgstr "Bild"
@@ -4669,9 +4678,6 @@ msgstr "Linie"
 #, javascript-format
 msgid "Line %d"
 msgstr "Zeile %d"
-
-msgid "Line options"
-msgstr "Zeilenoptionen"
 
 msgid "Line removed"
 msgstr "Zeile entfernt"
@@ -10464,6 +10470,9 @@ msgstr "Dort wird gerade weitergebaut."
 
 msgid "Your friends are looking for you and come back by themselves."
 msgstr "Deine Freunde suchen dich gerade und kommen von selbst wieder dazu."
+
+msgid "Your friends are still playing"
+msgstr "Deine Freunde spielen noch"
 
 msgid "Your friends are still playing. Stop the game to change this."
 msgstr "Deine Freunde spielen noch. Beende das Spiel, um das zu ändern."

@@ -1,5 +1,12 @@
-import { picturesOfBuildings, tilesBesidePictures } from '../resource/sheet-building.ts'
+import {
+  namedBuildingsOf,
+  pictureOfBuilding,
+  picturesOfBuildings,
+  tilesBesidePictures,
+} from '../resource/sheet-building.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { pieceOfSprite } from '../resource/sheet-piece.ts'
+import { BuildingFinder, type FoundBuilding } from '../services/find-building.ts'
 import { picturesAt } from '../services/tile-surface.ts'
 import type { SheetPiece, SpriteSetData } from '../types/data/index.ts'
 import type { TileArea } from './tile-area.ts'
@@ -30,8 +37,6 @@ interface Cell {
   readonly name: string | null
   /** The whole of it, where the sheet says which cells belong together. */
   readonly whole?: PaintedThing
-  /** What the cells of one building have in common: it is as big as somebody made it, and `whole` only its smallest size. */
-  readonly building?: string
 }
 
 /**
@@ -40,54 +45,69 @@ interface Cell {
  * one name that touch are one.
  */
 export function paintedIn(mapResource: MapResource, area: TileArea): PaintedThing[] {
-  const cells: Cell[] = []
-  for (let y = area.y; y < area.y + area.rows; y++) {
-    for (let x = area.x; x < area.x + area.columns; x++) {
-      for (const { plane, spriteSetId, spriteId } of picturesAt(mapResource, x, y)) {
-        const sheet = mapResource.getSpriteSetResource(spriteSetId)?.data
-        // What of a building is not above the hero lies on the ground.
-        if (!sheet || (plane === 'ground' && picturesOfBuildings(sheet).size === 0)) continue
-        const own = tilesBesidePictures(sheet).get(spriteId)
-        // A window lies on a wall, which is told.
-        if (own === null) continue
-        const cell = cellOf(sheet, own ?? spriteId, x, y)
-        if (plane !== 'ground' || cell.building) cells.push(cell)
-      }
-    }
-  }
-  const pieces = new Map(
-    cells.flatMap(({ kind, whole, building }) => (whole && !building ? [[kind, whole] as const] : [])),
+  const sheetOf = (id: string) => mapResource.getSpriteSetResource(id)?.data
+  const finder = new BuildingFinder({
+    picturesAt: (x, y) => picturesAt(mapResource, x, y),
+    buildingsOf: (id) => {
+      const sheet = sheetOf(id)
+      return sheet ? namedBuildingsOf(sheet) : []
+    },
+  })
+  const tiles = Array.from({ length: area.columns * area.rows }, (_, i) => ({
+    x: area.x + (i % area.columns),
+    y: area.y + Math.floor(i / area.columns),
+  }))
+  const buildings = finder.on(tiles)
+  const told = new Set(buildings.flatMap(({ cells }) => cells))
+  const cells = tiles.flatMap(({ x, y }) =>
+    finder.cellsAt(x, y).flatMap((one): Cell[] => {
+      const sheet = told.has(one) ? undefined : sheetOf(one.spriteSetId)
+      if (!sheet) return []
+      const own = tilesBesidePictures(sheet).get(one.spriteId)
+      // A window lies on a wall, which is told.
+      if (own === null) return []
+      const isBuilding = isOfBuilding(sheet, own ?? one.spriteId)
+      // What of a building is not above the hero lies on the ground.
+      return one.plane === 'ground' && !isBuilding ? [] : [cellOf(sheet, own ?? one.spriteId, x, y)]
+    }),
   )
-  const buildings = Map.groupBy(
-    cells.filter(({ building }) => building),
-    ({ building }) => building,
-  )
+  const pieces = new Map(cells.flatMap(({ kind, whole }) => (whole ? [[kind, whole] as const] : [])))
   const others = Map.groupBy(
     cells.filter(({ whole }) => !whole),
     ({ kind }) => kind,
   )
-  const built = [...buildings.values()].flatMap((some) => asBuilt(some.flatMap(({ whole }) => whole ?? [])))
-  const found = [...pieces.values(), ...built, ...[...others.values()].flatMap(touching)]
+  const found = [
+    ...buildings.map((one) => buildingThing(one, sheetOf(one.spriteSetId) as SpriteSetData)),
+    ...pieces.values(),
+    ...[...others.values()].flatMap(touching),
+  ]
   return found.sort((a, b) => a.from[1] - b.from[1] || a.from[0] - b.from[0])
 }
 
-/**
- * The buildings that `all` are parts of, all of one picture: each tile of a
- * building that grew belongs to a smallest size somewhere in it, and those lie on each other.
- */
-export function asBuilt<T extends Pick<PaintedThing, 'from' | 'to'>>(all: readonly T[]): T[] {
-  const liesOn = (a: T, b: T) =>
-    [0, 1].every((side) => a.from[side as 0 | 1] <= b.to[side as 0 | 1] && b.from[side as 0 | 1] <= a.to[side as 0 | 1])
-  return all.reduce<T[]>((built, one) => {
-    const touched = built.filter((other) => liesOn(one, other))
-    const whole = [one, ...touched]
-    const corner = (at: 'from' | 'to', pick: (...numbers: number[]) => number) =>
-      [0, 1].map((side) => pick(...whole.map((it) => it[at][side as 0 | 1]))) as [number, number]
-    return [
-      ...built.filter((other) => !touched.includes(other)),
-      { ...one, from: corner('from', Math.min), to: corner('to', Math.max) },
-    ]
-  }, [])
+const isOfBuilding = (sheet: SpriteSetData, spriteId: number): boolean => {
+  const piece = pieceOfSprite(sheet, spriteId)?.piece
+  return !!piece && picturesOfBuildings(sheet).has(piece)
+}
+
+/** A building with the box around it; of one that is a picture too, what at its foot has a name of its own. */
+export function buildingThing(
+  { name, plan, area, cells }: Pick<FoundBuilding, 'name' | 'plan' | 'area' | 'cells'>,
+  sheet: SpriteSetData,
+): PaintedThing {
+  const picture = pictureOfBuilding(sheet, plan)
+  const names = new Set(picture ? namesInPiece(sheet.sprites, picture).parts.map((part) => part.name) : [])
+  const [foot, beside] = [area.y + area.rows - 1, tilesBesidePictures(sheet)]
+  const parts = cells.flatMap(({ x, y, spriteId }): PaintedPart[] => {
+    const drawn = beside.get(spriteId) ?? spriteId
+    const called = y === foot && sheet.sprites.find(({ id }) => id === drawn)?.name
+    return called && names.has(called) ? [{ name: called, x, y }] : []
+  })
+  return {
+    name,
+    from: [area.x, area.y],
+    to: [area.x + area.columns - 1, foot],
+    ...(parts.length > 0 ? { parts } : {}),
+  }
 }
 
 function cellOf(sheet: SpriteSetData, spriteId: number, x: number, y: number): Cell {
@@ -104,13 +124,10 @@ function cellOf(sheet: SpriteSetData, spriteId: number, x: number, y: number): C
   const { name: called, parts } = namesInPiece(sprites, pieces[index])
   const box = { name: called, from: [left, top], to: [left + columns - 1, top + rows - 1] } as const
   const there = parts.map((part) => ({ ...part, x: left + part.x, y: top + part.y }))
+  // What is left of a building is as big as it is, and not as its picture.
+  if (picturesOfBuildings(sheet).has(pieces[index])) return { x, y, name: called, kind: `${id}:${index}` }
   const whole = there.length > 0 ? { ...box, parts: there } : box
-  const isBuilding = picturesOfBuildings(sheet).has(pieces[index])
-  return {
-    ...{ x, y, name, whole },
-    kind: `${id}:${index}:${left},${top}`,
-    ...(isBuilding ? { building: `${id}:${index}` } : {}),
-  }
+  return { x, y, name, whole, kind: `${id}:${index}:${left},${top}` }
 }
 
 /** What a picture of several tiles is called, and what at its foot has another name, counted from its top left tile. */

@@ -1,4 +1,4 @@
-import { type KeptRun, memorySaves, type OpenSaveStore, type SaveFile, type Seat } from '@pixelrpg/engine'
+import { memorySaves, type OpenSaveStore, type SaveFile, type Seat } from '@pixelrpg/engine'
 import type { Engine } from '@pixelrpg/gjs'
 
 import { scopedLogger } from './collab-log.ts'
@@ -11,12 +11,10 @@ export type TestRunEngine = Pick<
   | 'areToolsHere'
   | 'buildInRun'
   | 'friendsLeft'
-  | 'goOnWith'
   | 'holdWorld'
   | 'isRunOver'
   | 'isWorldAlive'
   | 'isWorldHeld'
-  | 'keepRun'
   | 'loadSave'
   | 'restart'
   | 'setRuntimeMode'
@@ -44,8 +42,6 @@ export class TestRun {
   private sat: readonly Seat[] = []
   /** The run that is on was begun as several. */
   private isAsSeveral = false
-  /** What the next engine goes on with, and its saves; `null` while no run waits for that. */
-  private kept: { readonly run: KeptRun; readonly saves: OpenSaveStore | null } | null = null
 
   constructor(
     private readonly engine: () => TestRunEngine | null,
@@ -66,13 +62,17 @@ export class TestRun {
   setPlaying(playing: boolean, asSeveral = false): void {
     const engine = this.engine()
     if (!engine) return
-    this.kept = null
     if (playing) this.giveSaves(engine)
     // Ending the run forgets who sat there.
     else this.noteCompany(engine)
     this.isAsSeveral = playing && asSeveral
     engine.setRuntimeMode(playing, this.isAsSeveral ? { company: this.company } : undefined)
     if (!playing) this.dropSaves(engine)
+  }
+
+  /** Whether the world of a run is there; one that is just beginning has none yet. */
+  get isAlive(): boolean {
+    return this.engine()?.isWorldAlive() ?? false
   }
 
   /** Whether the person here has the tools in a run that is on: the engine's two answers, and nothing kept here. */
@@ -110,32 +110,10 @@ export class TestRun {
     this.engine()?.friendsLeft()
   }
 
-  /** The engine goes with its page: what somebody plays alone goes on in the next one, see {@link takeUp}. */
-  putAway(): void {
-    const engine = this.engine()
-    const run = engine?.keepRun() ?? null
-    if (!engine || !run) return
-    this.noteCompany(engine)
-    this.kept = { run, saves: this.saves }
-  }
-
-  /** A new engine shows a map: the run that waits for one goes on in it, with the tools. `false` when none does. */
-  takeUp(): boolean {
-    const { kept } = this
-    const engine = this.engine()
-    this.kept = null
-    if (!kept || !engine?.goOnWith(kept.run)) return false
-    this.holder = engine
-    this.saves = kept.saves
-    engine.setSaveStore(kept.saves)
-    return true
-  }
-
   /** A new game: during a run where it began, else on the open map. `false` when none began. */
   async beginAnew(asSeveral = false): Promise<boolean> {
     const engine = this.engine()
     if (!engine) return false
-    this.kept = null
     this.giveSaves(engine)
     if (!asSeveral) return engine.restart()
     // Whoever plays right now goes on; the run before may have been one player's.
@@ -148,7 +126,6 @@ export class TestRun {
   async goOn(save: SaveFile, company?: readonly Seat[]): Promise<boolean> {
     const engine = this.engine()
     if (!engine) return false
-    this.kept = null
     this.giveSaves(engine)
     // Whoever loses before the next save goes on from this one, too.
     await this.saves?.(save.projectId)?.write('auto', save)
@@ -162,9 +139,8 @@ export class TestRun {
     return false
   }
 
-  /** Another project is open: nobody knows who plays that one, and no run of it waits. */
+  /** Another project is open: nobody knows who plays that one. */
   forgetCompany(): void {
-    this.kept = null
     this.company = []
     this.sat = []
   }

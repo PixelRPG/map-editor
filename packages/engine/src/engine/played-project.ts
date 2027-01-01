@@ -36,6 +36,7 @@ import { EditOperations } from './edit-operations.ts'
 import { EditorCamera } from './editor-camera.ts'
 import { EditorSession } from './editor-session.ts'
 import { LayerOperations } from './layer-operations.ts'
+import { OtherMaps } from './other-maps.ts'
 import { PlayTogether, type PlayTogetherHost } from './play-together.ts'
 import { ProjectLoader } from './project-loader.ts'
 import { RunControl } from './run-control.ts'
@@ -196,6 +197,7 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
       engine.releaseMap(mapId)
       return engine.gameProjectResource?.getMapForData(mapId) ?? null
     },
+    on: (map, work) => otherMaps.on(map, work),
   })
   const loader = new ProjectLoader({
     excalibur: excalibur as unknown as ExcaliburEngine,
@@ -208,6 +210,13 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
     saveStore: () => engine.saveStore,
     reducedMotion: () => (engine as unknown as { _reducedMotion?: boolean })._reducedMotion ?? false,
     isGuest: () => (engine as unknown as { _isGuest?: boolean })._isGuest ?? false,
+  })
+  const otherMaps = new OtherMaps({
+    excalibur: excalibur as unknown as ExcaliburEngine,
+    map: (mapId) => engine.gameProjectResource?.getMapResource(mapId),
+    currentMapId: () => engine.currentMapId,
+    isChanging: () => loader.isChanging,
+    built: (mapId, command, direction) => engine.together.builtOn(mapId, command, direction),
   })
   const session = new EditorSession(scene, events)
   const assistant = new AssistantPresenceController({
@@ -231,6 +240,7 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
       turned: () => (engine as unknown as { paintClearColour(): void }).paintClearColour(),
     }),
     history,
+    otherMaps,
     session,
     assistant,
     heroFollow: new HeroFollow(excalibur, scene, assistant, events),

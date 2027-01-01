@@ -14,6 +14,8 @@ import { installPlaytestActions, type PlaytestActionsContext } from './playtest-
 function install(canReach: boolean, place: PlayPlace | null = null) {
   const calls: string[] = []
   let onMap = false
+  /** What is known of the run below another page: `null` while the map is in front, else whether its map is still there. */
+  const behind = { map: null as boolean | null }
   /** As the engine has it: a run is on, and whether the tools are in it. Who is in is the door's to say. */
   const run = { isOn: false, isBuilt: false, isHeld: false, isOver: false, friends: 0, showsBeginning: false }
   const group = new Gio.SimpleActionGroup()
@@ -46,6 +48,11 @@ function install(canReach: boolean, place: PlayPlace | null = null) {
       run.showsBeginning = isShown
     },
     playPlace: () => place,
+    backToRun: () => {
+      if (behind.map === null) return null
+      calls.push('back to the run')
+      return Promise.resolve(behind.map)
+    },
     togglePause: () => void calls.push('pause'),
     setViewPlaying: (playing: boolean) => void calls.push(playing ? 'playing' : 'stopped'),
     reachStartMap: async () => {
@@ -79,6 +86,7 @@ function install(canReach: boolean, place: PlayPlace | null = null) {
   return {
     calls,
     run,
+    behind,
     start,
     begin,
     setState,
@@ -185,11 +193,19 @@ export default async () => {
       expect([window.calls.slice(2), window.running()]).toStrictEqual([['stop', 'stopped'], false])
     })
 
-    await it('goes on with the tools in a run that waited for its map', async () => {
-      const window = install(true, 'here')
-      Object.assign(window.run, { isOn: true, isBuilt: true })
-      window.playtest.goesOn()
-      expect([window.calls, window.running(), window.canHold()]).toStrictEqual([[], true, true])
+    await it('leads from another page back into the world that goes on, and begins anew where its map is gone', async () => {
+      for (const [isThere, calls] of [
+        [true, ['back to the run', 'no tools']],
+        [false, ['back to the run', 'reach', 'new', 'playing']],
+      ] as const) {
+        const window = install(true, 'here')
+        await window.start('play')
+        await window.start('play')
+        window.calls.length = 0
+        window.behind.map = isThere
+        await window.start('play')
+        expect([window.calls, window.playtest.isPlayedHere()]).toStrictEqual([[...calls], true])
+      }
     })
 
     await it('plays from the start on a page that offers that', async () => {

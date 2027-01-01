@@ -58,11 +58,11 @@ export default async () => {
     )
 
     await it(
-      'nobody zooms out of a game friends play on in while they build there',
+      'a game friends play on in goes on below World for whoever zooms out of it, and in again',
       async () => {
         const game = await probe.zoomGame({ width: 1280, height: 800 }, 'garden')
         await game.wheelIn(true)
-        expect(await game.zoomOutOfARun()).toStrictEqual({ page: 'map', isRunOn: true, isFarther: true })
+        expect(await game.zoomOutOfARun()).toStrictEqual({ ends: 'world', isRunOn: true, isSameOnReturn: true })
         // After the run the way out is there again.
         expect((await game.wheelOut()).ends[0]).toBe('world')
         expect(await game.hiddenFromReaders()).toStrictEqual([true, false])

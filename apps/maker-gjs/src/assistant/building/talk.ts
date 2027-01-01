@@ -17,6 +17,7 @@ import {
   readRows,
   type Row,
   rowsInShort,
+  saidIn,
   withRowsChanged,
   writeRows,
 } from './talk-rows.ts'
@@ -45,6 +46,10 @@ const speakerOf = (entity: WithTalk, names: Names) =>
 /** The talk of somebody as the rows a call takes. */
 export const talkOf = (entity: WithTalk, names: Names): Row[] =>
   writeRows(stepsOf(entity), { names, ...speakerOf(entity, names) })
+
+/** The rows in which somebody or something speaks, in short; `''` where it says nothing. */
+export const wordsOf = (entity: WithTalk, names: Names): string =>
+  rowsInShort(talkOf(entity, names).filter((row) => saidIn(row) !== undefined))
 
 /** The steps of `value`: rows for all of it, only some rows of what `old` says, or `false` for nothing. */
 export function stepsFrom(old: readonly ActionData[], value: unknown, at: string, telling: Telling): ActionData[] {

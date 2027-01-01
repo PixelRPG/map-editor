@@ -1,5 +1,6 @@
 import {
-  buildingsIn,
+  namedBuildingsOf,
+  type NamedBuilding,
   buildingStamp,
   firstGidOfAdded,
   getSpriteGidSpan,
@@ -8,7 +9,6 @@ import {
   picturesOfBuildings,
   tilesBesidePictures,
   pieceOfSprite,
-  planOf,
   spriteOfPiece,
   type SpriteSetData,
   type SpriteSetResource,
@@ -197,22 +197,24 @@ function sheetOf(paint: Paint): string | null {
 
 export type BuildingPaint = Extract<Paint, { readonly kind: 'building' }> & ColouredBuilding
 
-const built = new WeakMap<SpriteSetData, readonly BuildingPaint[]>()
+const planned = new WeakMap<SpriteSetData, readonly NamedBuilding[]>()
 
 /** What one pulls to any size in the maker: the buildings of `set`, also those an older game's copy of the starter's sheet borrows. */
-export function buildingsOf(set: SpriteSetResource): readonly BuildingPaint[] {
-  const before = built.get(set.data)
-  if (before) return before
-  const sheet = ownCopyOf(READY_MADE_SHEET, set) ?? set.data
-  const all = buildingsIn(sheet).flatMap((building): BuildingPaint[] => {
-    const planned = planOf(building, sheet)
-    if (!planned) return []
-    const stamp = buildingStamp({ plan: planned.plan, spriteSetId: set.data.id })
-    return [{ kind: 'building', name: building.name, stamp, parts: planned.parts }]
-  })
-  built.set(set.data, all)
+export function plansOf(set: SpriteSetResource): readonly NamedBuilding[] {
+  let all = planned.get(set.data)
+  if (!all) {
+    all = namedBuildingsOf(ownCopyOf(READY_MADE_SHEET, set) ?? set.data)
+    planned.set(set.data, all)
+  }
   return all
 }
+
+/** The same as something to paint with. */
+export const buildingsOf = (set: SpriteSetResource): readonly BuildingPaint[] =>
+  plansOf(set).map(({ name, plan, parts }) => {
+    const stamp = buildingStamp({ plan, spriteSetId: set.data.id })
+    return { kind: 'building', name, stamp, parts }
+  })
 
 /** Whether one can paint with something of `set` that is called `name`. */
 export const hasPaint = (set: SpriteSetResource, name: string): boolean =>

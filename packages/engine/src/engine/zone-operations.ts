@@ -4,11 +4,14 @@ import { finishStroke } from '../services/open-stroke.ts'
 import { unusedId } from '../types/data/stable-id.ts'
 import type { ActiveSceneAccessor } from './scene-binding.ts'
 
-/** The zone list of the active map. Painting one is `ZoneEditing`'s. */
+/**
+ * The zone list of the active map. Painting one is `ZoneEditing`'s. Each answers that nothing was
+ * done also where the edit has to wait for the end of a run.
+ */
 export class ZoneOperations {
   constructor(
     private readonly activeScene: ActiveSceneAccessor,
-    private readonly execute: (command: Command, origin?: string) => void,
+    private readonly execute: (command: Command, origin?: string) => boolean,
   ) {}
 
   /** Make an empty zone, as one undo step. Returns its id, or `null` without a map or a name. */
@@ -19,8 +22,7 @@ export class ZoneOperations {
     // Random, not from the name: two peers may both make a "Forest" at once,
     // and a second zone under a taken id is dropped.
     const zoneId = unusedId(map.zones ?? [], `zone-${Math.random().toString(36).slice(2, 10)}`)
-    this.execute(new EditZoneCommand({ zoneId, before: null, after: { name: trimmed } }))
-    return zoneId
+    return this.execute(new EditZoneCommand({ zoneId, before: null, after: { name: trimmed } })) ? zoneId : null
   }
 
   /**
@@ -37,8 +39,7 @@ export class ZoneOperations {
     const before = info(zone)
     const after = info({ name, music, mood })
     if (JSON.stringify(before) === JSON.stringify(after)) return false
-    this.execute(new EditZoneCommand({ zoneId, before, after }))
-    return true
+    return this.execute(new EditZoneCommand({ zoneId, before, after }))
   }
 
   /** Take a zone off the map, as one undo step that brings back its tiles, music and mood. */
@@ -50,8 +51,7 @@ export class ZoneOperations {
     if (!zone) return false
     const index = this.map?.zones?.indexOf(zone) ?? 0
     const removed = { index, cells: structuredClone(zone.cells) }
-    this.execute(new EditZoneCommand({ zoneId, before: allButCells(zone), after: null, removed }))
-    return true
+    return this.execute(new EditZoneCommand({ zoneId, before: allButCells(zone), after: null, removed }))
   }
 
   private zone(zoneId: string): ZoneData | undefined {

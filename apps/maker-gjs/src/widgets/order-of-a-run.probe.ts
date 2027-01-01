@@ -117,7 +117,10 @@ export async function ordersOfARun(): Promise<OrderReport> {
     const playOn = await during(now('play'), isHeard('place told'))
     const leaveMap = await during(() => parts._router.setView('world'), isHeard('friends caught up'))
     const other = join(TEMPLATES_ROOT, 'blank-starter', 'game-project.json')
-    const otherGame = await during(() => void parts._projects.load(other), isHeard('door closes'))
+    // The run ends with the old game, and the new one is heard of after that.
+    const isNewGame = () =>
+      heard.includes('company forgotten') && heard.lastIndexOf('door closes') > heard.indexOf('company forgotten')
+    const otherGame = await during(() => void parts._projects.load(other), isNewGame)
     return { play, restart, stop, playOn, leaveMap, otherGame }
   } finally {
     for (const back of undo) back()

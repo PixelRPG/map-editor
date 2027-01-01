@@ -124,6 +124,7 @@ import { buildVariant } from '../services/gvariant.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
 import { nextLayerDraft } from '../services/layer-draft.ts'
 import { MissingPictures } from '../services/missing-pictures.ts'
+import { MapBehind } from '../services/map-behind.ts'
 import { MapLists } from '../services/map-lists.ts'
 import { MapPersistenceController } from '../services/map-persistence-controller.ts'
 import { MapSettings } from '../services/map-settings.ts'
@@ -417,7 +418,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       const isChoosing = this._library_view.choosingBars.some(({ isOn }) => isOn)
       return { tabs, mapBar, pageEndsThere: tabs && (isDetail || isGame), chosenBar: isLibrary && isChoosing }
     },
-    isTextBoxOpen: () => this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true,
+    isTextBoxOpen: () =>
+      this._engineCtl.engine?.isPlayedHere() === true &&
+      this._engineCtl.engine.getRuntimeSnapshot()?.dialogueOpen === true,
     peerName: () => this._session.connectedCollab()?.peerName ?? this._touchedBy,
     thingsCalled: (name) => thingsCalled(name, this._projectStore.data, this._projectStore.mapDatas()),
   })
@@ -604,20 +607,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     // set_state (not change_state) so the change-state handler doesn't
     // re-enter: the view is already being set explicitly.
     setModeState: (mode) => this._actions?.mode.set_state(GLib.Variant.new_string(mode)),
-    onLeaveSceneEditor: () => {
-      // Leaving the map editor ends any pick in flight. The engine's half
-      // of the arming dies with the scene, but the chrome's does not — so
-      // without this, the next map opened would come up wearing the pick
-      // banner and nothing would be listening for the tap.
-      this._doors.arrivals.abandon()
-      // Each of these is about the map that was left.
-      this._toasts.settle(Matter.EmptyMap, Matter.ThingInHand, Matter.PieceInHand, Matter.NotErased)
-      this._doors.newDoor.drop()
-      this._ownRun.putAway()
-      this._disposeEngine()
-      this._mapLists.catchUp()
-      this._ownRun.stop()
-    },
+    onLeaveSceneEditor: () => this._mapBehind.leave(),
   })
   private readonly _playFromStart: PlayFromStart = new PlayFromStart({
     view: () => this._router.currentView,
@@ -629,6 +619,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     },
     openMap: (mapId, ready) => this._scenes.open(mapId, ready),
     hasMap: (mapId) => !!this._scenes.getScene(mapId),
+    mapOfRun: () => (this._mapInFront ? null : (this._engineCtl.engine?.currentMapId ?? null)),
+    endRun: () => this._mapBehind.endForStart(),
     reportNoStartMap: () => this._toasts.showToast(_('Choose a start map first')),
     reportNoHero: () => this._toasts.showToast(_('Choose a hero first')),
   })
@@ -650,7 +642,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     },
     leaveUnopenedMap: (scene) => {
       this._places.ask(scene.id, null)
-      // Lets go of the engine too: the next map gets a new one.
+      // Without a run this lets go of the engine too, and the next map gets a new one. The world of a run is still there.
       this._router.setView('world')
       this._atlas_view.focusScene(scene.id)
       presentMapDidNotOpen(this, { name: scene.name }, () => this._scenes.open(scene.id))
@@ -687,7 +679,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       const layerId = this._places.remembered(sceneId)?.layerId
       await this._scene_editor_view.populateFromProject(project, sceneId, layerId)
       this._places.arrive(sceneId, !this._playFromStart.isOnTheWay)
-      if (!this._playFromStart.isOnTheWay) this._ownRun.mapIsUp()
       this._beginMap(sceneId)
       this._mapLists.showList()
       this._refreshFirstSteps()
@@ -740,7 +731,21 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       hint: this._border_hint,
     }),
     projectPath: () => this._loadedProject?.projectPath ?? null,
-    isTestRunOn: () => this._ownRun.hasTheMap,
+    saveEdits: () => this.saveEdits(),
+    isRunPlayed: () => this._ownRun.hasTheMap,
+    mayOpenAnother: () => this._ownRun.building.mayOpenAnother(),
+  })
+  private readonly _mapBehind: MapBehind = new MapBehind({
+    window: this,
+    engines: this._engineCtl,
+    places: this._places,
+    lists: this._mapLists,
+    toasts: this._toasts,
+    doors: () => this._doors,
+    run: () => this._ownRun,
+    areFriendsIn: () => this._friendsInRun.door.hasFriendsIn,
+    saveEdits: () => this.saveEdits(),
+    somethingChanged: () => this._somethingChanged(),
   })
   private readonly _mapVerbs: MapVerbs = new MapVerbs({
     window: this,
@@ -750,6 +755,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     lists: this._mapLists,
     atlas: () => this._atlas_view,
     isFullView: () => this._fullView,
+    mayChangeMaps: () => this._ownRun.building.mayOpenAnother(),
     visitors: (mapId) => this._placesOfPeople.namesOnMap(mapId),
     reportDeleted: (name, offer) => this.reports.reportDeleted(name, offer),
   })
@@ -781,7 +787,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   private readonly _proposalLine: ProposalLine = new ProposalLine({
     store: this._projectStore,
     toasts: this._toasts,
-    isBusy: () => this._ownRun.isOn || this._router.currentView === 'guest' || !!this.get_visible_dialog(),
+    isBusy: () =>
+      (this._ownRun.isOn && !this._ownRun.building.isOn) ||
+      this._router.currentView === 'guest' ||
+      !!this.get_visible_dialog(),
     open: (proposal) => void openProposal(this._projectStore, this, proposal),
     openList: () => listProposals(this._projectStore, this),
   })
@@ -811,12 +820,17 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     offerStepBack: (message) => this._offerStepBack(message),
   })
 
+  /** The map one sees. Below another page there may be one as well, and nobody undoes what they do not see. */
+  private get _mapInFront(): Engine | null {
+    return this._router.currentView === 'map' ? this._engineCtl.engine : null
+  }
+
   /** Undo and redo belong to the map, and undo to the way of a walk while one is drawn. */
   private _refreshHistory(): void {
-    const engine = this._engineCtl.engine?.excalibur
+    const engine = this._mapInFront?.excalibur
     const drawing = engine?.getPendingWay() != null
-    this._actions?.undo.set_enabled(drawing ? !!engine?.canUndoWay() : engine?.nextStep('undo') != null)
-    this._actions?.redo.set_enabled(!drawing && engine?.nextStep('redo') != null)
+    this._actions?.undo.set_enabled(!!(drawing ? engine?.canUndoWay() : engine?.canUndo()))
+    this._actions?.redo.set_enabled(!drawing && !!engine?.canRedo())
   }
 
   private _collectPaintedTiles(mapId: string): boolean | undefined {
@@ -1064,11 +1078,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._showGames()
       this._router.setView('welcome')
     },
-    invalidateEngine: () => {
-      this._worldAndMap.projectChanged()
-      this._engineCtl.invalidateCache()
-    },
-    disposeEngine: () => this._disposeEngine(),
+    endRun: () => this._mapBehind.end(),
+    areFriendsIn: () => this._friendsInRun.door.hasFriendsIn,
+    askForFriends: (way) => this._mapBehind.askForFriends(way),
     leaveSession: () => this._session.leave(),
     detachCollab: () => this._projectStore.setCollabSession(null),
   })
@@ -1225,13 +1237,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       },
       setZoom: (zoom) => this._scene_editor_view.setZoom(zoom),
       setCursorTile: (tileX, tileY) => this._scene_editor_view.setCursorTile(tileX, tileY),
-      setHistoryEnabled: (canUndo, canRedo) => {
-        // A friend may edit the map while a way is drawn on it.
-        if (this._doors.arrivals.picking) this._refreshHistory()
-        else {
-          this._actions?.undo.set_enabled(canUndo)
-          this._actions?.redo.set_enabled(canRedo)
-        }
+      setHistoryEnabled: (_canUndo, canRedo) => {
+        this._refreshHistory()
         // `mapEdited` comes before the step is off the stack, and a message may say what that step did.
         this._somethingChanged()
         // An undo may have taken back the only use of a flag "New…" just made.
@@ -1667,16 +1674,13 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     for (const dialog of open) if (dialog instanceof AddAnimationDialog) dialog.finish()
   }
 
-  /** Whether closing loses nothing. If it would, this asks, and "Close anyway" closes the window. */
+  /** Whether closing loses nothing and ends no friend's game. If it would, this asks, and a Yes closes the window. */
   mayClose(): boolean {
-    const lost = this.saveOrTell()
-    if (lost === null) return true
-    this._askBeforeLeaving(lost, 'close', {
+    if (this.saveOrTell() === null && !this._friendsInRun.door.hasFriendsIn) return true
+    void this._projects.leave('close', async () => {
+      void this.goodbye()
       // `close()` would only close the question, which is still up.
-      onLeave: () => {
-        void this.goodbye()
-        this.destroy()
-      },
+      this.destroy()
     })
     return false
   }
@@ -1687,14 +1691,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this._closeQuestion?.force_close()
     const onOpen = entityId ? { onOpen: () => this.ways.toEntity(entityId) } : {}
     this._closeQuestion = askBeforeLeaving(this, lost, way, { ...on, ...onOpen })
-  }
-
-  /** Painted tiles live in the engine until they are saved, so it never goes before that. */
-  private _disposeEngine(): void {
-    this.saveEdits()
-    this._places.reset()
-    this._engineCtl.dispose()
-    this._somethingChanged()
   }
 
   vfunc_map(): void {
@@ -1878,6 +1874,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._refreshSessionBrowsing()
       this._broadcastPlace()
       this._playingAlong.pageChanged()
+      this._refreshHistory()
+      // Only they: an engine that came up for a zoom into a map is about to be taken over.
+      this._toasts.somethingChanged()
     })
     // One idle later, so the window finishes mapping before a dialog
     // goes up over it. One-shot: `consumePendingIntent` clears, so a
@@ -2945,7 +2944,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   })
 
   private _selection(): string[] {
-    return this._router.currentView === 'map' ? (this._engineCtl.engine?.getSelectedPlacements() ?? []) : []
+    return this._mapInFront?.getSelectedPlacements() ?? []
   }
 
   /** The page somebody searched on, as they left it. */
@@ -3046,6 +3045,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     saveEdits: () => this.saveEdits(),
     dropNewDoor: () => this._doors.newDoor.drop(),
     placeChanged: () => this._broadcastPlace(),
+    builderIsAlone: () => this._worldAndMap.layOut(),
   })
 
   /** The run that is on has the change at once: its walls follow the sheet. */
@@ -3093,7 +3093,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
    * goes back from its end, so the toast is gone with the next step.
    */
   private _offerStepBack(message: string): void {
-    const newest = () => this._engineCtl.engine?.excalibur?.nextStep('undo') ?? null
+    const newest = () => this._mapInFront?.excalibur?.nextStep('undo') ?? null
     const step = newest()
     if (!step) return
     const offer: UndoOffer = {
@@ -3184,7 +3184,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     store: this._projectStore,
     toasts: this._toasts,
     isInLibrary: () => this._router.currentView === 'library',
-    newestStep: () => this._engineCtl.engine?.excalibur?.nextStep('undo') ?? null,
+    newestStep: () => this._mapInFront?.excalibur?.nextStep('undo') ?? null,
     undoStep: () => this.activateAction('win', 'undo'),
     openThing: (id) => this.ways.toEntity(id),
     find: (words) => this._find.present(words),

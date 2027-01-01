@@ -18,6 +18,7 @@ function setUp({ isRestartRefused = false } = {}) {
     areToolsHere: false,
     isHeld: false,
     isOver: false,
+    view: 'map',
   }
   let isAlive = false
   let shownMap = 'village'
@@ -48,12 +49,6 @@ function setUp({ isRestartRefused = false } = {}) {
     },
     setShowBeginning: () => {},
     friendsLeft: () => void log.push('map is free'),
-    keepRun: () => (isAlive ? { of: shownMap } : null),
-    goOnWith: (run: { of: string }) => {
-      log.push(`engine goes on from ${run.of}`)
-      isAlive = state.areToolsHere = true
-      return true
-    },
     setSaveStore: (saves: unknown) => void (state.areToolsHere && saves && log.push('its saves')),
     setRuntimeMode: (isPlaying: boolean, how?: { company: readonly unknown[] }) => {
       isAlive = isPlaying
@@ -95,7 +90,7 @@ function setUp({ isRestartRefused = false } = {}) {
       showToast: () => log.push('said'),
     },
     places: { save: () => log.push('place saved'), keep: (mapId: string) => log.push(`keep the view of ${mapId}`) },
-    playFromStart: { place: () => state.place, reachMap: async () => true },
+    playFromStart: { backToRun: () => null, place: () => state.place, reachMap: async () => true },
     friends: {
       ...hears('sayWhoWaits'),
       saved: () => {},
@@ -126,11 +121,12 @@ function setUp({ isRestartRefused = false } = {}) {
       setFollowing: (name: string | null) => log.push(`camera with ${name}`),
       setBuilding: (who: string | null, isRunOn: boolean) => log.push(`page builds ${who}, run ${isRunOn}`),
     }),
-    view: () => 'map',
+    view: () => state.view,
     takeUp: async (mapId: string) => void log.push(`take up ${mapId}`),
     saveEdits: () => log.push('edits saved'),
     dropNewDoor: () => log.push('door question gone'),
     placeChanged: () => log.push('place told'),
+    builderIsAlone: () => log.push('nobody below the page'),
   }
   const run: OwnRun = new OwnRun(host as unknown as OwnRunHost)
   return {
@@ -316,6 +312,7 @@ export default async () => {
         'door: run ended',
         'sayWhoWaits',
         'map is free',
+        'nobody below the page',
       ])
     })
 
@@ -329,48 +326,38 @@ export default async () => {
       expect(heard()).toStrictEqual(['world held', 'world let go'])
     })
 
-    await it('waits while its page is away, and goes on with its saves and the tools', async () => {
-      const { run, shown, act, heard } = setUpWithActions()
-      const { engine } = shown
-      const leave = () => {
-        run.putAway()
-        shown.engine = null
-        run.stop()
-      }
-      run.mapIsUp()
+    await it('stays below another page, with the tools for whoever played', () => {
+      const { run, act, heard } = setUpWithActions()
+      expect([run.goBehind(), heard()]).toStrictEqual([false, []])
       act('play')
-      leave()
-      await nextTurn()
-      expect([run.isOn, run.hasTheMap]).toStrictEqual([false, false])
       heard()
-      shown.engine = engine
-      run.mapIsUp()
-      expect([run.isOn, run.building.who]).toStrictEqual([true, 'alone'])
-      const back = ['engine goes on from village', 'its saves', 'page builds alone, run true', 'settle', 'start']
-      expect(heard()).toStrictEqual([...back, 'place told'])
-      // Once: it is this one from now on.
-      run.stop()
+      expect([run.goBehind(), run.isOn, run.building.who, heard()[0]]).toStrictEqual([
+        true,
+        true,
+        'alone',
+        'tools true',
+      ])
       heard()
-      run.mapIsUp()
-      expect([run.isOn, heard()]).toStrictEqual([false, []])
+      // Whoever builds already is asked for nothing.
+      expect([run.goBehind(), heard()]).toStrictEqual([true, []])
     })
 
-    await it('does not wait with friends in, at its end, or for another game', () => {
-      for (const how of ['friends', 'over', 'another game'] as const) {
-        const { run, state, shown, act, openGame } = setUpWithActions()
-        run.followGame()
-        const { engine } = shown
-        act('play')
-        if (how === 'friends') state.hasFriendsIn = true
-        if (how === 'over') state.isOver = true
-        run.putAway()
-        shown.engine = null
-        run.stop()
-        if (how === 'another game') openGame()
-        shown.engine = engine
-        run.mapIsUp()
-        expect([how, run.isOn]).toStrictEqual([how, false])
-      }
+    await it('does not stay below another page once the game is over, or before it began', () => {
+      const { run, state, act } = setUpWithActions()
+      act('play')
+      state.isOver = true
+      expect([run.goBehind(), run.isOn]).toStrictEqual([false, false])
+      const coming = setUpWithActions({ isRestartRefused: true })
+      coming.act('restart')
+      expect([coming.run.isOn, coming.run.goBehind()]).toStrictEqual([true, false])
+    })
+
+    await it('holds no world below another page with the key of the pause', () => {
+      const { run, state, act } = setUpWithActions()
+      act('play')
+      act('play')
+      state.view = 'library'
+      expect([run.togglePause(), state.isHeld]).toStrictEqual([false, false])
     })
 
     await it('gives the keyboard to the game when it pauses or goes on, and only then', () => {

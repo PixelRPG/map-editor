@@ -1,5 +1,4 @@
 import Adw from '@girs/adw-1'
-import Gdk from '@girs/gdk-4.0'
 import Gio from '@girs/gio-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
@@ -44,7 +43,6 @@ import {
   switchValueFor,
 } from './component-inspector.model.ts'
 import { quietTip } from '../../utils/quiet-tip.ts'
-import { wholeTitle } from '../../utils/whole-title.ts'
 import { animationPickerRow } from './animation-picker-row.ts'
 import { localizedEntryRow } from './language-text-row.ts'
 import type { ItemChoice } from './item-picker.model.ts'
@@ -64,8 +62,7 @@ import { type DoorTeleport, doorTargetState } from './door-target.model.ts'
 import { mapRow } from './map-row.ts'
 import type { WalkLineage } from './walk-preview.model.ts'
 import { speakerWritten, TextLanguageState } from './text-language.model.ts'
-import { ACTION_ICONS } from './event-action-model.ts'
-import { addLine, moveLine, removeLine, replaceLine } from './text-list.model.ts'
+import { TextList } from './text-list.ts'
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import { DrawingSizeRow, type PictureSizes } from '../cast/drawing-size-row.ts'
 import type { FigurePointsHost } from '../cast/figure-points-dialog.ts'
@@ -73,11 +70,8 @@ import { calmNumberRow, followNumber } from '../common/number-row.ts'
 import { ProjectField } from '../common/project-field.ts'
 import { millisecondsOf, secondsDigits } from '../common/seconds.ts'
 import { wholeChoices } from '../common/whole-choices.ts'
-import { putKeyboard, rememberFocus } from './keep-focus.ts'
+import { rememberFocus } from './keep-focus.ts'
 import type { QuestionChoice } from './question-picker.model.ts'
-
-/** The first line a thing says, or the button for one, by which a link finds it. */
-export const FIRST_LINE_NAME = 'first-line'
 
 /** What an action wants to be shown on a map. */
 export type ActionMapQuestion =
@@ -1008,141 +1002,17 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     }
   }
 
-  /**
-   * An ordered list of authored texts: one entry row per line, "Add a
-   * line" at the end. A line is reordered by dragging its handle or from
-   * its "⋯" menu (Move up / Move down), so the keyboard and a phone reach
-   * it without a drag. Structural edits rebuild the rows; typing does not.
-   */
   private _buildTextListRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
-    let lines: LocalizedText[] = []
-    let dragFrom = -1
-    let built: Adw.EntryRow[] = []
-    let menus: Gtk.MenuButton[] = []
-    let disposers: Array<() => void> = []
-    const heading = new Gtk.Label({ label, xalign: 0, cssClasses: ['heading'], marginTop: 18, marginBottom: 6 })
-    const list = new Gtk.ListBox({ selectionMode: Gtk.SelectionMode.NONE, cssClasses: ['boxed-list'] })
-    const addRow = new Adw.ButtonRow({ title: _('Add a line'), startIconName: 'list-add-symbolic' })
-    const askRow = new Adw.ButtonRow({ title: _('Ask a question'), startIconName: 'dialog-question-symbolic' })
-    signalsOf(list).connect(askRow, 'activated', () => this.emit('question-requested'))
-    // Translators: a button below what a person says; it asks when, and for the other words.
-    const otherRow = new Adw.ButtonRow({ title: _('Say something else when…'), startIconName: ACTION_ICONS.if })
-    wholeTitle(otherRow)
-    signalsOf(list).connect(otherRow, 'activated', () => this.emit('other-words-requested'))
-
-    /** The lines are other ones; the keyboard is on the menu at `at` then, and not in the words of a line. */
-    const change = (next: LocalizedText[], at: number) => {
-      lines = next
-      render()
-      onEdit()
-      putKeyboard(list, () => menus[Math.min(at, menus.length - 1)] ?? addRow)
-    }
-
-    const buildLine = (index: number): Adw.EntryRow => {
-      const { row, dispose } = localizedEntryRow({
-        title: _('Line %d').replace('%d', String(index + 1)),
-        state: this._textLanguage,
-        get: () => lines[index],
-        set: (next) => {
-          lines = replaceLine(lines, index, next)
-          onEdit()
-        },
-      })
-      disposers.push(dispose)
-
-      const handle = new Gtk.Image({ iconName: 'list-drag-handle-symbolic', valign: Gtk.Align.CENTER })
-      const source = new Gtk.DragSource({ actions: Gdk.DragAction.MOVE })
-      signalsOf(row).connect(source, 'prepare', () => {
-        dragFrom = index
-        const value = new GObject.Value()
-        value.init(GObject.TYPE_STRING)
-        value.set_string(String(index))
-        return Gdk.ContentProvider.new_for_value(value)
-      })
-      signalsOf(row).connect(source, 'drag-begin', () => source.set_icon(Gtk.WidgetPaintable.new(row), 0, 0))
-      handle.add_controller(source)
-      row.add_prefix(handle)
-
-      const target = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE)
-      signalsOf(row).connect(target, 'drop', () => {
-        const from = dragFrom
-        dragFrom = -1
-        if (from < 0 || from === index) return false
-        change(moveLine(lines, from, index), index)
-        return true
-      })
-      row.add_controller(target)
-
-      const actions = new Gio.SimpleActionGroup()
-      const act = (name: string, enabled: boolean, run: () => void) => {
-        const action = new Gio.SimpleAction({ name, enabled })
-        signalsOf(row).connect(action, 'activate', run)
-        actions.add_action(action)
-      }
-      act('up', index > 0, () => change(moveLine(lines, index, index - 1), index - 1))
-      act('down', index < lines.length - 1, () => change(moveLine(lines, index, index + 1), index + 1))
-      act('remove', true, () => change(removeLine(lines, index), index))
-      row.insert_action_group('line', actions)
-      const menu = new Gio.Menu()
-      menu.append(_('Move up'), 'line.up')
-      menu.append(_('Move down'), 'line.down')
-      menu.append(_('Remove'), 'line.remove')
-      const more = new Gtk.MenuButton({
-        iconName: 'view-more-symbolic',
-        menuModel: menu,
-        tooltipText: _('Line options'),
-        cssClasses: ['flat'],
-        valign: Gtk.Align.CENTER,
-      })
-      menus[index] = more
-      row.add_suffix(quietTip(more))
-      return row
-    }
-
-    const render = () => {
-      for (const dispose of disposers) dispose()
-      disposers = []
-      for (const row of built) discard(list, row)
-      // The buttons below the lines stay the same ones.
-      list.remove_all()
-      menus = []
-      built = lines.map((_line, i) => buildLine(i))
-      addRow.name = built.length === 0 ? FIRST_LINE_NAME : ''
-      if (built.length > 0) built[0].name = FIRST_LINE_NAME
-      for (const row of built) list.append(row)
-      list.append(addRow)
-      if (this._offersQuestion) list.append(askRow)
-      if (this._offersQuestion && lines.length > 0) list.append(otherRow)
-    }
-
-    signalsOf(list).connect(addRow, 'activated', () => {
-      lines = addLine(lines)
-      render()
-      built.at(-1)?.grab_focus()
-      onEdit()
+    const texts = new TextList(label, {
+      language: this._textLanguage,
+      offersQuestion: () => this._offersQuestion,
+      askQuestion: () => this.emit('question-requested'),
+      sayOtherWords: () => this.emit('other-words-requested'),
+      edited: onEdit,
     })
-    this._appendRow(heading)
-    this._appendRow(list)
-    render()
-    return {
-      field,
-      get: () => lines.slice(),
-      set: (v) => {
-        const next = Array.isArray(v) ? v.filter(isLocalizedText) : []
-        if (JSON.stringify(next) === JSON.stringify(lines)) return
-        // By its words, so a line keeps the cursor when one above it comes or goes.
-        const isByPlace = next.length === lines.length
-        const keyOf = (row: Gtk.Widget) => {
-          const at = built.indexOf(row as Adw.EntryRow)
-          if (at < 0) return undefined
-          return isByPlace ? String(at) : JSON.stringify(lines[at])
-        }
-        const restoreFocus = rememberFocus(list, () => built, keyOf)
-        lines = next
-        render()
-        restoreFocus()
-      },
-    }
+    this._appendRow(texts.heading)
+    this._appendRow(texts.list)
+    return { field, get: () => texts.lines, set: (v) => texts.show(v) }
   }
 
   private _buildEntryRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {

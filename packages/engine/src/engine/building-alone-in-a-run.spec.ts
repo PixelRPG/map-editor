@@ -550,47 +550,6 @@ export default async () => {
       expect([isFree, engine.whenMapIsFree()]).toStrictEqual([true, null])
     })
 
-    await it('goes on in another engine: who is in it, what was taken and where the hero stood', async () => {
-      const ground: Partial<Field> = { things: [{ id: 'key', at: [6, 5], components: KEY }] }
-      const before = await play(ground)
-      before.step([6, 5])
-      before.frame(2)
-      before.stop()
-      const run = before.engine.keepRun()
-      if (!run) throw new Error('nothing kept')
-      const open = async (mapId: string) => {
-        const game = await field({ start: [1, 1], canPaint: true, ...ground })
-        await game.engine.loadMap(mapId)
-        game.frame(2)
-        const keys = () => game.entities().filter((one) => one.get(PlacementIdComponent)?.id === 'key').length
-        return { ...game, keys }
-      }
-      const after = await open('room')
-      expect([after.engine.isWorldAlive(), after.keys()]).toStrictEqual([false, 1])
-      expect(after.engine.goOnWith(run)).toBe(true)
-      after.frame(3)
-      const { engine } = after
-      expect([engine.isWorldAlive(), engine.areToolsHere(), after.keys(), heroOf(after.scene(), ME)]).toStrictEqual([
-        true,
-        true,
-        0,
-        null,
-      ])
-      after.scene().camera.pos = vec(run.view?.x ?? 0, run.view?.y ?? 0)
-      after.scene().camera.zoom = run.view?.zoom ?? 1
-      engine.buildInRun(false)
-      after.frame(2)
-      const hero = heroOf(after.scene(), ME)
-      expect(hero && tileOf(hero as Parameters<typeof tileOf>[0])).toStrictEqual([5, 5])
-      expect(after.engine.goOnWith(run)).toBe(false)
-      const elsewhere = await open('cave')
-      expect(elsewhere.engine.goOnWith({ ...run, projectId: 'another' })).toBe(false)
-      expect(elsewhere.engine.goOnWith(run)).toBe(true)
-      elsewhere.engine.buildInRun(false)
-      elsewhere.frame(2)
-      expect(heroOf(elsewhere.scene(), ME) !== null).toBe(true)
-    })
-
     for (const [how, begin] of [
       ['a new game', (engine: Engine) => engine.restart()],
       [

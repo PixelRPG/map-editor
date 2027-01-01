@@ -32,7 +32,7 @@ export interface OwnRunHost {
   readonly store: Pick<ProjectStore, 'on'>
   readonly toasts: Pick<WindowToasts, 'about' | 'answer' | 'dismissToasts' | 'runEnded' | 'settle' | 'showToast'>
   readonly places: Pick<MapPlaces, 'keep' | 'save'>
-  readonly playFromStart: Pick<PlayFromStart, 'place' | 'reachMap'>
+  readonly playFromStart: Pick<PlayFromStart, 'backToRun' | 'place' | 'reachMap'>
   readonly friends: Pick<FriendsInRun, 'saved' | 'sayWhoWaits'> & {
     readonly door: Pick<FriendsInRun['door'], 'hasFriendsIn' | 'runBegan' | 'runEnded'>
   }
@@ -56,6 +56,8 @@ export interface OwnRunHost {
   dropNewDoor(): void
   /** Friends who build along are told what this person does now. */
   placeChanged(): void
+  /** Nobody of another device is in the run any more, and a map below another page stands still from now on. */
+  builderIsAlone(): void
 }
 
 /**
@@ -134,22 +136,13 @@ export class OwnRun {
   }
 
   /**
-   * The map page goes, and its engine with it. A run with friends ends for them. One that is
-   * played or built in alone waits: it goes on with the tools once a map is open again ({@link mapIsUp}).
+   * Another page comes over the map. Whoever plays gets the tools first, as with Stop, which ends a game that is
+   * over. Answers whether there is a world that stays below the page.
    */
-  putAway(): void {
-    if (!this.isOn || this._host.friends.door.hasFriendsIn || this.inEngine.isOver) return
-    if (!this.building.isOn) this.inEngine.setBuilding(true)
-    this.inEngine.putAway()
-  }
-
-  /** A map was opened. */
-  mapIsUp(): void {
-    if (this.isOn || !this.inEngine.takeUp()) return
-    this._actions?.goesOn()
-    this.building.show()
-    this._host.liveState.start()
-    this._host.placeChanged()
+  goBehind(): boolean {
+    const isAlive = () => this.isOn && this.inEngine.isAlive
+    if (isAlive()) this.leave()
+    return isAlive()
   }
 
   /** End the run, whoever is in it. */
@@ -167,6 +160,7 @@ export class OwnRun {
    * holds the world with the same key; with friends in there is nothing to hold from here.
    */
   togglePause(): boolean {
+    if (this._host.view() !== 'map') return false
     if (this.building.isOn) return this._actions?.toggleHold() ?? false
     const engine = this._host.engine()
     const toggled = !!engine && (engine.excalibur?.pauseRun() || engine.excalibur?.resumeRun() || false)
@@ -210,6 +204,7 @@ export class OwnRun {
       holdWorld: (isHeld) => this.inEngine.hold(isHeld),
       showBeginning: (isShown) => this.inEngine.showBeginning(isShown),
       playPlace: () => host.playFromStart.place(),
+      backToRun: () => host.playFromStart.backToRun(),
       reachStartMap: () => host.playFromStart.reachMap(),
       newGame: (asSeveral) => {
         // Restart does not pass through "stopped": the old run's held toasts go here.
@@ -250,6 +245,7 @@ export class OwnRun {
     this._host.friends.door.runEnded()
     this._host.friends.sayWhoWaits()
     this.inEngine.friendsLeft()
+    this._host.builderIsAlone()
   }
 
   private _hasBegun(): void {

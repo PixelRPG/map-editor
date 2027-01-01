@@ -34,7 +34,7 @@ export const paint: ChangeKind = {
     'A ground joins its edges by itself. A picture of several tiles goes where its top left tile is marked, or once for each time it fits into the marks; along a row of marks side by side.',
     'Trees of one change may overlap, in any order: what stands lower is in front. One may begin above the map, "dots row -2 column 5", and is cut there.',
     `Left as it is: "${SIGNS.ground}", "${SIGNS.wall}", "${SIGNS.behind}", "${SIGNS.hero}", a blank, and every letter that is not in "letters".`,
-    `"${NOTHING}" takes away what stands there, a tree as a whole; where nothing stands, what lies on the ground. Over the box of a house it takes the house with its door.`,
+    `"${NOTHING}" takes away what stands there, a tree as a whole; where nothing stands, what lies on the ground. On any tile of a house it takes the whole house with its door.`,
     'The buildings of a sheet are as big as their box, those of the starter are "House", "Gable house", "Castle", "Market stall", "Room" and "Cave": {"House": "box row 3-7 column 4-10"}, in other colours {"House, blue roof, grey wall": …}. A box for each; of these all but stall and cave come with a door. In a room and a cave one is inside: a floor with walls around it.',
     'A shelf, a window or an arch painted on a wall keeps the wall behind it, so the wall comes first.',
     'Without "block" and "shapes" you hear what the sheets of the map have.',
@@ -72,7 +72,7 @@ export const paint: ChangeKind = {
     // Whoever is put there in the same call stands on what was painted.
     const painted = mapOnData(map, work.sheets)
     work.ground.set(id, painted)
-    takeDoors(canvas.emptied, inOrder, { map, work })
+    takeDoors(canvas.doorways, inOrder, { map, work })
     furnish(inOrder, { map, painted, work })
     const laid = inOrder.flatMap(({ paint: one, tiles }) => (one.kind === 'terrain' ? tiles : []))
     draft.notes.push(...edgesSeen(map, laid, painted))
