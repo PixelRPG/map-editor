@@ -1,18 +1,14 @@
-import { findFlagUsages, type MapData, type ObjectPlacement, taskFlagId } from '@pixelrpg/engine'
+import { findFlagUsages, taskFlagId } from '@pixelrpg/engine'
 
 import type { Asked } from '../asked.ts'
 import { noteLeftBehind } from './doors.ts'
 import type { Draft } from './draft.ts'
 import { refuse } from './faults.ts'
+import { leaveRoundBehind } from './rounds.ts'
 import { layerFor, placeAsked, putThere, roomFor } from './places.ts'
 import { kindMeant, type Meanable } from './which.ts'
-import { type Meant, whoIsMeant } from './whom.ts'
+import { type Meant, standingOf, whereIs, whoIsMeant } from './whom.ts'
 import type { ChangeKind, Work } from './work.ts'
-
-interface Standing {
-  readonly map: MapData
-  readonly placement: ObjectPlacement
-}
 
 /** Somebody or something there is, on another tile or another map. */
 export const move: ChangeKind = {
@@ -28,7 +24,7 @@ export const move: ChangeKind = {
     return () => {
       const to = placeAsked(asked.value('to'), asked.nameOf('to'), names)
       const meant = meantBy(asked, 'move', work)
-      const [from, ...others] = meant.there ? [meant.there] : standing(meant.entity.id, names.draft)
+      const [from, ...others] = meant.there ? [meant.there] : standingOf(meant.entity.id, names.draft.maps)
       if (!from) return putThere(meant.entity.id, to, asked.nameOf('to'), work)
       if (others.length > 0) {
         const places = [from, ...others].map(whereIs).join(' · ')
@@ -41,6 +37,7 @@ export const move: ChangeKind = {
       const layerId = isOtherMap ? layerFor(to.map) : from.placement.layerId
       const moved = { ...from.placement, layerId, tileX: to.x, tileY: to.y }
       to.map.objectPlacements = [...(to.map.objectPlacements ?? []), moved]
+      if (isOtherMap) leaveRoundBehind({ map: to.map, placement: moved }, from.map.id, work)
       noteLeftBehind({ mapId: from.map.id, placement: from.placement }, names.draft)
     }
   },
@@ -75,13 +72,13 @@ export const remove: ChangeKind = {
       }
       const { entity, there } = meantBy(asked, 'remove', work)
       if (!there) {
-        for (const one of standing(entity.id, draft)) take(one)
+        for (const one of standingOf(entity.id, draft.maps)) take(one)
         draft.data.entityLibrary = draft.data.entityLibrary?.filter(({ id }) => id !== entity.id)
         return
       }
       take(there)
       noteLeftBehind({ mapId: there.map.id, placement: there.placement }, draft)
-      if (there.placement.defId && standing(entity.id, draft).length === 0) {
+      if (there.placement.defId && standingOf(entity.id, draft.maps).length === 0) {
         draft.notes.push(`${name} is on no map now, and still in the library.`)
       }
     }
@@ -93,13 +90,7 @@ function meantBy(asked: Asked, key: string, { names }: Work): Meant {
   return whoIsMeant(asked.neededText(key), place, asked.nameOf(place ? 'at' : key), names)
 }
 
-const standing = (defId: string, { maps }: Draft): Standing[] =>
-  maps.flatMap((map) =>
-    (map.objectPlacements ?? []).filter((one) => one.defId === defId).map((placement) => ({ map, placement })),
-  )
-const whereIs = ({ map, placement }: Standing) => `${map.id} ${placement.tileX},${placement.tileY}`
-
-function take({ map, placement }: Standing): void {
+function take({ map, placement }: Required<Meant>['there']): void {
   map.objectPlacements = map.objectPlacements?.filter(({ id }) => id !== placement.id)
 }
 

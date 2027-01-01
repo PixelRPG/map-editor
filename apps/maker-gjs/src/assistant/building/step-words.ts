@@ -89,6 +89,9 @@ const ofNumber = <T extends ActionData['type']>(
   },
 })
 
+const COMES_ALONG: StepOf<'friend-join'> = { id: NO_ID, type: 'friend-join', target: 'this' }
+const HELPS = 'helps'
+
 /** Every word, in the order help lists them. */
 const WORDS: Readonly<Record<string, StepWord>> = {
   say: {
@@ -157,7 +160,19 @@ const WORDS: Readonly<Record<string, StepWord>> = {
         : undefined,
   },
   leave: plain('leave', { id: NO_ID, type: 'go-away', target: 'this' }),
-  comes_along: plain('comes_along', { id: NO_ID, type: 'friend-join', target: 'this' }),
+  comes_along: {
+    read: (value, { names, at }) => {
+      if (value !== true && value !== HELPS) {
+        return refuse(at, `expected true, or "${HELPS}" for a friend who also fights, not ${shown(value)}`)
+      }
+      if (value === HELPS) names.draft.hasNewHelper = true
+      return [{ ...COMES_ALONG, ...(value === HELPS && { helps: true }) }]
+    },
+    write: (step) => {
+      if (sameJsonValue({ ...step, id: NO_ID }, COMES_ALONG)) return { comes_along: true }
+      return sameJsonValue({ ...step, id: NO_ID }, { ...COMES_ALONG, helps: true }) ? { comes_along: HELPS } : undefined
+    },
+  },
   save: plain('save', { id: NO_ID, type: 'save-game' }),
   end: {
     read: (value, { names, at }) => [

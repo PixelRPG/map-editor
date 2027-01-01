@@ -12,6 +12,7 @@ import {
 import { ThingRole } from '@pixelrpg/engine/stage'
 
 import { conditionWords } from './condition-words.ts'
+import { byThemselves } from './by-themselves.ts'
 import { endWords } from './end-words.ts'
 import { type GameFacts, mapCalled, type ThingThere, thingsThere } from './game-facts.ts'
 import { called } from './game-names.ts'
@@ -113,6 +114,7 @@ export function thingWords(facts: GameFacts, mapId: string | null): string {
       role,
       carryingWords(definition),
       outfitWords(definition),
+      ownWayWords(definition, facts.data),
       when ? conditionWords(when) : null,
     ]),
   )
@@ -122,7 +124,7 @@ export function thingWords(facts: GameFacts, mapId: string | null): string {
     const at = [...Map.groupBy(some, ({ map }) => map.id)].map(
       ([map, there]) => `${map} ${there.map(({ x, y }) => `${x},${y}`).join(' ')}`,
     )
-    return `${isOne ? called({ id: definition.id, name }) : name}, ${ROLES[role]}${carryingWords(definition)}${outfitWords(definition)}: ${at.join('; ')}${when ? `. Only while ${conditionWords(when)}` : ''}`
+    return `${isOne ? called({ id: definition.id, name }) : name}, ${ROLES[role]}${carryingWords(definition)}${outfitWords(definition)}${ownWayWords(definition, facts.data)}: ${at.join('; ')}${when ? `. Only while ${conditionWords(when)}` : ''}`
   })
   const title =
     mapId === null
@@ -130,6 +132,12 @@ export function thingWords(facts: GameFacts, mapId: string | null): string {
       : `All that was put on ${mapCalled(facts, mapId)}.`
   return [`${title} Places are column,row.`, ...lines].join('\n')
 }
+
+/** What they do by themselves, and what is left of them. */
+const ownWayWords = (definition: EntityDefinition, data: GameProjectData) =>
+  byThemselves(definition, data)
+    .map((way) => `, ${way}`)
+    .join('')
 
 /** What one sees on them. */
 function outfitWords({ components }: EntityDefinition): string {

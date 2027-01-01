@@ -5,6 +5,8 @@ import { newFigure } from '../../services/new-figure.ts'
 import { FIGHTING_TRAITS, isEnemy } from './fighting.ts'
 import { somebodyNew } from './newcomer.ts'
 import { aboutOf, blocks, looks, onlyWhile, talk, type Traits, withTraits } from './traits.ts'
+import { LOOT_TRAITS } from './loot.ts'
+import { round, withoutStops } from './rounds.ts'
 import { A_NEW_NAME, type ChangeKind } from './work.ts'
 
 const MOVES: Readonly<Record<string, NpcBehavior>> = { still: 'still', wander: 'wander', follow: 'follow' }
@@ -16,11 +18,13 @@ export const PERSON: Traits<EntityDefinition> = {
     about: 'still, wander or follow; still without it, and an enemy follows',
     make(entity, asked) {
       const moves = asked.oneOf('moves', Object.keys(MOVES)) ?? 'still'
-      if (!isEnemy(entity)) return withBehaviour(entity, MOVES[moves])
-      if (moves === 'wander') asked.refuse('moves', 'of an enemy is still or follow')
-      return withChoice(entity, moves === 'still' ? 'stationary' : 'chase')
+      const standing = withoutStops(entity)
+      if (!isEnemy(entity)) return withBehaviour(standing, MOVES[moves])
+      if (moves === 'wander') asked.refuse('moves', 'of an enemy is still or follow, or it walks a "round"')
+      return withChoice(standing, moves === 'still' ? 'stationary' : 'chase')
     },
   },
+  round,
   talk: {
     about: 'what is said: words, or rows, see "talk"',
     make(entity, asked, work) {
@@ -30,11 +34,15 @@ export const PERSON: Traits<EntityDefinition> = {
     },
   },
   defeated: FIGHTING_TRAITS.defeated,
+  ...LOOT_TRAITS,
   hearts: FIGHTING_TRAITS.hearts,
   fights: FIGHTING_TRAITS.fights,
   blocks,
   only_while: onlyWhile,
 }
+
+/** What a change for the whole game changes as well for whoever walks a round of their own. */
+export const EVERYWHERE: Traits<EntityDefinition> = { enemy: PERSON.enemy, moves: PERSON.moves, ...LOOT_TRAITS }
 
 /** Somebody new. */
 export const person: ChangeKind = {

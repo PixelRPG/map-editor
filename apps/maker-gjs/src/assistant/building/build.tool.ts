@@ -19,7 +19,7 @@ import { differenceWords } from './build-words.ts'
 import { workOut } from './changes.ts'
 import { changeGame, type Difference, differenceBetween, isNothing } from './difference.ts'
 import { Draft } from './draft.ts'
-import { readyForFights, refuseIdleKit } from './fighting.ts'
+import { noteIdleHelpers, readyForFights, refuseIdleKit } from './fighting.ts'
 import { newlyNeverAsked } from './never-asked.ts'
 import { newHeroNotes } from './hero-notes.ts'
 import { newlyInTheWay, newlyInWalls, walkedThrough } from './in-the-way.ts'
@@ -104,6 +104,7 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
   refuseIdleKit(draft)
   switchOnWhatIsUsed(before, draft)
   readyForFights(before.data, draft)
+  noteIdleHelpers(draft)
   const sheets: Sheets = bench.store.resource?.spriteSets ?? new Map()
   const difference = differenceBetween(before, draft, sheets)
   if (isNothing(difference)) throw new Refusal('It is like that already.')

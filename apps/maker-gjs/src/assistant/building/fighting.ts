@@ -13,6 +13,7 @@ import { ENTITY_TEMPLATES } from '../../services/entity-templates.ts'
 import { FIGHTING, heroCannotFight, withHeroKit } from '../../services/hero-kit.ts'
 import { eachOf, refuse } from './faults.ts'
 import type { Draft } from './draft.ts'
+import { stillWalking } from './rounds.ts'
 import { stepsFrom } from './talk.ts'
 import { type Trait, withPart } from './traits.ts'
 
@@ -37,19 +38,21 @@ const personParts = () =>
 const enemy: Trait<EntityDefinition> = {
   about: `${LEVELS.join(', ')}: comes for the hero, hurts by touch, and can be beaten. It does not talk; false: a person again`,
   make(entity, asked, { names }) {
-    if (asked.value('enemy') === false) return isEnemy(entity) ? madeLike(entity, personParts()) : entity
+    if (asked.value('enemy') === false)
+      return isEnemy(entity) ? stillWalking(madeLike(entity, personParts()), entity) : entity
     const level = asked.oneOf<EnemyLevel>('enemy', LEVELS) ?? 'easy'
     if (isEnemy(entity)) return withLevel(entity, level)
     const said = getComponentData(entity, 'actions')?.actions
     if (Array.isArray(said) && said.length > 0) {
       names.draft.notes.push(`${entity.name} does not talk any more: what was said is gone.`)
     }
-    return withLevel(madeLike(entity, enemyParts()), level)
+    return withLevel(stillWalking(madeLike(entity, enemyParts()), entity), level)
   },
 }
 
 const defeated: Trait<EntityDefinition> = {
-  about: 'of an enemy: what happens when it is beaten, words or rows as in "talk"; it is gone for good then',
+  about:
+    'of an enemy: what happens when it is beaten, words or rows as in "talk"; it is gone for good then, without "comes_back"',
   make(entity, asked, { names }) {
     const at = asked.nameOf('defeated')
     if (!isEnemy(entity)) refuse(at, 'is for an enemy: say "enemy" as well')
@@ -103,13 +106,20 @@ export function refuseIdleKit({ data, meantForPlayers }: Draft): void {
   )
 }
 
+const isFightingOn = (project: GameProjectData) => effectiveGameSystems(project).some(({ id }) => id === FIGHTING)
+
+/** Says so when a friend is to help in fights and there is nobody to fight. */
+export function noteIdleHelpers({ data, notes, hasNewHelper }: Draft): void {
+  if (!hasNewHelper || isFightingOn(data)) return
+  notes.push('A friend who "helps" only comes along for now: the game has no enemy yet.')
+}
+
 /**
  * The first enemy switches fighting on, and then the hero gets what a fight
  * takes, as in the maker. Later on a hero without a weapon is meant.
  */
 export function readyForFights(before: GameProjectData, { data, notes }: Draft): void {
-  const isOn = (project: GameProjectData) => effectiveGameSystems(project).some(({ id }) => id === FIGHTING)
-  if (isOn(before) || !heroCannotFight(data)) return
+  if (isFightingOn(before) || !heroCannotFight(data)) return
   data.entityLibrary = data.entityLibrary?.map((one) => {
     if (one.id !== data.playerActorId) return one
     const ready = withHeroKit(one)

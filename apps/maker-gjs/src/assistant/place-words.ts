@@ -12,6 +12,7 @@ export const ROLES: Readonly<Record<ThingRole, string>> = {
   [ThingRole.Item]: 'to take',
   [ThingRole.Talks]: 'talks',
   [ThingRole.Friend]: 'comes along',
+  [ThingRole.Helper]: 'comes along and helps in fights',
   [ThingRole.Acts]: 'something happens there',
   [ThingRole.Start]: 'the hero begins there',
   [ThingRole.Scenery]: 'scenery',

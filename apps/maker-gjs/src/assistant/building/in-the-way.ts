@@ -14,7 +14,7 @@ import { mapOnData, type Sheets } from './map-canvas.ts'
 import type { PaintChange } from './painted.ts'
 import { isWalkedOnto } from './places.ts'
 
-function isSolid(thing: EntityDefinition): boolean {
+export function isSolid(thing: EntityDefinition): boolean {
   const collision = getComponentData(thing, 'collision')
   return collision !== undefined && collision.blocking !== false
 }

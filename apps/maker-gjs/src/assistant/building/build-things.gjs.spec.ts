@@ -205,7 +205,7 @@ export default async () => {
             { thing: 'Pond', looks: 'garden' },
           )
           expect(text).toContain(
-            'changes[0].price: no person has that. A person takes: name, looks, enemy, moves, talk, defeated, ',
+            'changes[0].price: no person has that. A person takes: name, looks, enemy, moves, round, talk, defeated, ',
           )
           expect(text).toContain('changes[1].strength is for what is worn or held')
           expect(text).toContain('changes[2].at: "Honey cake" is not at village 1,1')

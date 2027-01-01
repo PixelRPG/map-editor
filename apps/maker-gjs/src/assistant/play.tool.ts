@@ -1,5 +1,5 @@
 import { contactSheet, type Picture } from '@pixelrpg/drawing'
-import { SIGNS, type Stage, ThingRole } from '@pixelrpg/engine/stage'
+import { comesAlong, SIGNS, type Stage, ThingRole } from '@pixelrpg/engine/stage'
 
 import { Asked } from './asked.ts'
 import { type Deed, DEED_WORDS, deedAsked } from './deeds.ts'
@@ -116,7 +116,7 @@ function aroundHero(stage: Stage, playerId: string | undefined): string {
       const { letter, name, x, y, hearts, role } = thing
       const more = [
         ...(hearts ? [heartsTold(hearts)] : []),
-        ...(isOnlyToLift(thing) || role === ThingRole.Friend ? [rolesTold(thing)] : []),
+        ...(isOnlyToLift(thing) || comesAlong(thing) ? [rolesTold(thing)] : []),
       ]
       return [`${letter} ${name} ${x},${y}`, ...more].join(' ')
     })

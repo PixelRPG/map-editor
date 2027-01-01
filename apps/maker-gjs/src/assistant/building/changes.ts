@@ -9,6 +9,7 @@ import { move, remove } from './moving.ts'
 import { map, placeInWorld } from './new-maps.ts'
 import { paint } from './painting.ts'
 import { person } from './people.ts'
+import { layRounds } from './rounds.ts'
 import { task } from './tasks.ts'
 import { thing } from './things.ts'
 import type { ChangeKind, Work } from './work.ts'
@@ -44,6 +45,8 @@ export function workOut(changes: readonly unknown[], work: Work): void {
     .sort((a, b) => a.turn - b.turn)
     .map(({ entry, i }) => ({ i, rest: faults.try(() => begin(entry, `changes[${i}]`, work)) }))
   for (const { rest } of begun.sort((a, b) => a.i - b.i)) if (rest) faults.try(rest)
+  // What a round meets is known only with all else in its place.
+  if (faults.areNone) faults.try(() => layRounds(work))
   takeMapsAway(work, faults)
   faults.end()
   placeInWorld(work.names.draft)
