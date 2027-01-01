@@ -193,7 +193,7 @@ import { listProposals, openProposal } from '../services/open-proposal.ts'
 import { ProposalLine } from '../services/proposal-line.ts'
 import { MapPictures } from '../services/map-pictures.ts'
 import type { PicturePlace, PiecePlace } from '../services/picture-edits.ts'
-import { PictureKeeper } from '../services/picture-keeper.ts'
+import { PictureKeeper, sheetPicture } from '../services/picture-keeper.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import { pictureSizes } from '../services/picture-sizes.ts'
 import { doForFigure, type FigureDeed, type FigureOutcome } from '../services/figure-door.ts'
@@ -381,6 +381,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     () => this._loadedProject?.resource.data,
     (mapId) => this._loadedProject?.resource.maps.get(mapId)?.mapData,
     () => this._loadedProject?.editHistories,
+    (spriteSetId) => sheetPicture(this._projectStore, spriteSetId),
   )
   private _newEngine(): Engine {
     const engine = new Engine()
@@ -1347,16 +1348,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this._projectStore.on('project-changed', (project) => {
       if (!project) this._firstSteps.open(null)
     })
-    // What an open map shows or answers with while nothing runs; a run reads the rest when it starts.
-    for (const event of [
-      'entity-library-changed',
-      'game-systems-changed',
-      'flags-changed',
-      'items-changed',
-      'ui-changed',
-    ] as const) {
-      this._projectStore.on(event, () => this._engineCtl.engine?.projectChanged())
-    }
+    this._engineCtl.follow(this._projectStore)
     const sheetNow = (id?: string) => (id ? this._projectStore.resource?.spriteSets.get(id)?.data : undefined)
     // An open map draws from sheets of its own: also what a peer sent, which comes after the thing it is for.
     this._projectStore.on('sprite-sets-changed', ({ spriteSetId }) => {

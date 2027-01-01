@@ -1,6 +1,7 @@
 /**
  * The project belongs to the host; the engine reads the host's object. A run
- * takes it as it is when it starts and keeps that until it ends.
+ * takes it as it is when it starts. While it goes on it has the people and things
+ * as they are edited, and the rest as it began.
  *
  * The real engine façade, loader, scene and game systems; only Excalibur's
  * own engine (canvas, GL, clock) is stood in for.
@@ -36,6 +37,8 @@ import { DOM_AVAILABLE, counter, hero, routine, place, open } from './played-pro
 
 const isCameraControl = (system: System) => system instanceof CameraControlSystem
 const OLD = { text: 'old', count: 1, fresh: undefined, speed: 32, pear: false, combat: false }
+/** The people and things are the new ones, and so is what nobody knew before. */
+const MEANWHILE = { ...OLD, count: 5, fresh: true, pear: true }
 const NEW = { text: 'new', count: 5, fresh: true, speed: 64, pear: true, combat: true }
 
 export default async () => {
@@ -82,14 +85,14 @@ export default async () => {
       expect([text, count]).toStrictEqual(['new', 5])
     })
 
-    await it('keeps a run as it began, through a door too, and has the edit in the next', async () => {
+    await it('has people and things in a run at once, through a door too, and the rest in the next', async () => {
       const game = await open()
       game.engine.setRuntimeMode(true)
       game.editAll()
-      expect(game.observe()).toStrictEqual(OLD)
+      expect(game.observe()).toStrictEqual(MEANWHILE)
       await game.engine.loadMap('cave', { keepRuntimeMode: true })
-      // The count is one memory across maps: 1 from the room, 1 from here.
-      expect(game.observe()).toStrictEqual({ ...OLD, count: 2 })
+      // The count is one memory across maps: 5 from the room, 5 from here.
+      expect(game.observe()).toStrictEqual({ ...MEANWHILE, count: 10 })
 
       // Restart: both within one tick.
       await game.engine.newGame('cave')
@@ -187,14 +190,14 @@ export default async () => {
       expect(named('caller')[0] === callerBefore).toBe(true)
     })
 
-    await it('shows a thing placed during a run from a definition made during it once the run ends', async () => {
+    await it('shows a thing placed during a run from a definition made during it, and after the run', async () => {
       const game = await open()
       game.engine.setRuntimeMode(true)
       applyEntityUpsert(game.data, { ...counter(2), id: 'late' })
       game.engine.projectChanged()
       game.engine.applyRemote({ command: new PlaceObjectCommand({ placement: place('late', 4) }), direction: 'apply' })
       const shown = () => game.entities().some((e) => e.get(PlacementIdComponent)?.id === 'late')
-      expect(shown()).toBe(false)
+      expect(shown()).toBe(true)
       game.engine.setRuntimeMode(false)
       expect(shown()).toBe(true)
     })

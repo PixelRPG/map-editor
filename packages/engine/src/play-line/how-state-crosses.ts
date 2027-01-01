@@ -114,6 +114,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
 
   AutoDueComponent: DECIDING,
   RemovedFromMapComponent: DECIDING,
+  EditWaitsComponent: self('each device waits until its own body of the thing is free'),
   ReturningThingsComponent: DECIDING,
   DefeatListComponent: DECIDING,
   FriendFightComponent: DECIDING,

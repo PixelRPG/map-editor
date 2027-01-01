@@ -133,7 +133,7 @@ export interface MenuGame extends BagProject {
   readonly localPlayerId?: string
   /** A picture of the project's sheets, new for each caller. */
   readonly sprite?: (ref: SpriteRef) => Graphic | undefined
-  readonly heroName?: LocalizedText
+  readonly heroName?: () => LocalizedText | undefined
   readonly tasks?: readonly TaskData[]
   /** Absent = it cannot be saved. */
   readonly saves?: SaveHost
@@ -644,7 +644,7 @@ function heroesOf({ scene, game, playerId }: MenuContext): TeamHero[] {
   const worn = wornNames(game, recordOf(scene), playerId)
   return scene.world.entities
     .filter((entity) => isHeroOf(entity, playerId))
-    .map((hero) => ({ name: game.heroName, stats: hero.get(StatsRuntimeComponent), worn }))
+    .map((hero) => ({ name: game.heroName?.(), stats: hero.get(StatsRuntimeComponent), worn }))
 }
 
 /** The names of everybody who comes along, in the order they walk. */

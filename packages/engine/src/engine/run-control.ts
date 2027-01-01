@@ -16,6 +16,7 @@ import { areFriendsIn, holdWorld, isBuiltAlone } from '../services/building-alon
 import { forgetBuilder } from '../services/builder-leaves.ts'
 import { endBeforeBuilding } from '../services/end-before-building.ts'
 import { gamepadsNow } from '../services/gamepads.ts'
+import { looksOn } from '../services/looks-on.ts'
 import { freePlaceNear } from '../services/hero-places.ts'
 import { forgetCompany, isForSeveral, noteCompany } from '../services/play-along.ts'
 import { noteSeats } from '../services/keyboard-seen.ts'
@@ -33,6 +34,7 @@ import { seatsAgain } from '../utils/coming-in.ts'
 import type { Seat } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
 import type { ProjectLoader } from './project-loader.ts'
+import type { RecordEdit } from './project-of-run.ts'
 
 const viewOf = ({ camera }: MapScene): BuilderView => ({ x: camera.pos.x, y: camera.pos.y, zoom: camera.zoom })
 
@@ -65,6 +67,8 @@ export interface RunControlHost {
   project(): GameProjectResource | null
   /** The saves of the loaded project; `null` on a host that cannot save. */
   saveStore(): SaveStore | null
+  /** These edits are in the run from now on, and the other devices have to hear of them. */
+  renewed(edits: readonly RecordEdit[]): void
   /** The scene went from the editor into a run or back. */
   turned(): void
 }
@@ -150,7 +154,7 @@ export class RunControl {
   private takeEdits(scene: MapScene): void {
     if (!this.hasEdits || !isBuiltAlone(scene) || hasBlockingRun(scene.world.entities)) return
     this.hasEdits = false
-    this.host.loader.updateScene(scene)
+    this.takeAll(scene)
     const saving = SessionState.get(scene, SaveSessionComponent)
     SessionState.set(scene, new VisitGoesOnComponent())
     scene.renewGameSystems()
@@ -159,13 +163,24 @@ export class RunControl {
     void this.host.loader.loadAudio()
   }
 
-  /** The project was changed. A run that is played keeps what it began with. */
+  /** Nobody else plays in the world of `scene`, so all of the project counts there. Somebody may look on, and hears of what is seen of it. */
+  private takeAll(scene: MapScene): void {
+    const { loader, renewed } = this.host
+    const edits = loader.editsSince()
+    loader.updateScene(scene)
+    renewed(edits)
+  }
+
+  /** The project was changed. A run that is played takes the people and things of it, and keeps the rest as it began. */
   projectChanged(): void {
     const scene = this.host.activeScene()
-    if (!scene) return
-    const isAlive = isWorldAlive(scene)
-    if (isAlive) this.hasEdits = true
-    if (!isAlive || isBuiltAlone(scene)) this.host.loader.updateScene(scene)
+    // What counts there the device says that leads.
+    if (!scene || (isWorldAlive(scene) && looksOn(scene))) return
+    if (isWorldAlive(scene)) this.hasEdits = true
+    const { loader } = this.host
+    if (!isWorldAlive(scene)) loader.updateScene(scene)
+    else if (isBuiltAlone(scene)) this.takeAll(scene)
+    else this.host.renewed(loader.renewRun())
   }
 
   /** Whether the run that is on is over, or has not begun yet: then there is no world to build in. */

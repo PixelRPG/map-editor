@@ -89,6 +89,7 @@ import { HeroFollow } from './services/hero-follow.ts'
 import { seatPlayers, seatsOf } from './services/seats.ts'
 import type { Seat } from './utils/seats.ts'
 import { looksOn } from './services/looks-on.ts'
+import { livingMaps } from './services/scene-life.ts'
 import { areHandsTaken, isMenuOverRun } from './services/menu-state.ts'
 import { pauseRun, resumeRun } from './services/run-pause.ts'
 import { setCoveredAreas } from './services/covered-areas.ts'
@@ -317,6 +318,9 @@ export class Engine {
       project: () => this.gameProjectResource,
       saveStore: () => this.saveStore,
       turned: () => this.paintClearColour(),
+      renewed: (edits) => {
+        if (edits.length > 0) this.together.projectChanged(edits)
+      },
     })
     this.session = new EditorSession(activeScene, this.events)
     this.viewMode = new ViewModeController(this.excalibur, activeScene, this.events)
@@ -372,6 +376,9 @@ export class Engine {
       activeScene,
       project: () => this.gameProjectResource,
       localPlayerId: () => this._localPlayerId,
+      drawAgain: () => {
+        if (this.gameProjectResource) this.redrawPictures(this.gameProjectResource)
+      },
       applyLedEdit: (mapId, edit) => this.applyLedEdit(mapId, edit),
     })
 
@@ -1313,8 +1320,8 @@ export class Engine {
   /**
    * The host changed the project it handed over (`ProjectLoadOptions.projectData`),
    * here or for a peer. The map being edited follows at once. A run in
-   * progress takes the look and the picture size, and keeps the rest as it
-   * started.
+   * progress takes the people and things, the look and the picture size, and
+   * keeps the rest as it started.
    */
   projectChanged(): void {
     const data = this.gameProjectResource?.data
@@ -1354,6 +1361,8 @@ export class Engine {
    * needed, for the sheet can change while its picture is read.
    */
   spriteSetsChanged(id?: string, latest: () => SpriteSetData | undefined = () => undefined): Promise<void> {
+    // At once: whoever looks like it may be said next.
+    if (id !== undefined) this.together.sheetChanged(id, latest)
     this.syncingSheets = (this.syncingSheets ?? Promise.resolve()).then(async () => {
       const resource = this.gameProjectResource
       if (!resource) return
@@ -1383,6 +1392,8 @@ export class Engine {
 
   /** Somebody drew on a picture of a sheet: read its file again and draw everything with it anew. `latest` as above. */
   pictureChanged(spriteSetId: string, latest: () => SpriteSetData | undefined = () => undefined): Promise<void> {
+    // Steps drawn on a picture are data of the sheet, and no map may name the sheet of a figure.
+    this.together.sheetChanged(spriteSetId, latest)
     this.syncingSheets = (this.syncingSheets ?? Promise.resolve()).then(async () => {
       const resource = this.gameProjectResource
       const sheet = resource?.spriteSets.get(spriteSetId)
@@ -1402,9 +1413,9 @@ export class Engine {
       // What a sheet says about its walls comes and goes with it.
       map.refreshAllTileSolids()
     }
-    const scene = this.activeMapScene()
-    scene?.refreshPlacementGraphicsForMode(this.isWorldAlive())
-    if (scene && this.areToolsHere()) applyEditorViewMode(scene)
+    for (const scene of livingMaps(this.excalibur)) if (scene instanceof MapScene) scene.refreshPictures()
+    const shown = this.activeMapScene()
+    if (shown && this.areToolsHere()) applyEditorViewMode(shown)
   }
 
   private stopOptions: (() => void) | null = null

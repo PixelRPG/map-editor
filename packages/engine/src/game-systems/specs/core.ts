@@ -40,6 +40,7 @@ import { StillBusySystem } from '../../systems/still-busy.system.ts'
 import { TalkFrontSystem } from '../../systems/talk-front.system.ts'
 import { LineHandsSystem } from '../../systems/line-hands.system.ts'
 import { LineStepSystem } from '../../systems/line-step.system.ts'
+import { WaitingEditsSystem } from '../../systems/waiting-edits.system.ts'
 import { TapWalkSystem } from '../../systems/tap-walk.system.ts'
 import { TeleportSystem } from '../../systems/teleport.system.ts'
 import { TouchControlSystem } from '../../systems/touch-control.system.ts'
@@ -139,6 +140,7 @@ export const coreGameSystem: GameSystemSpec = {
     }),
     // Before anything moves, so whoever is walked over a line goes as far as they went.
     new LineStepSystem(),
+    new WaitingEditsSystem(ctx.mapResource),
     // InputSystem BEFORE PlayerSystem (insertion order = tick order at
     // equal priority): the player consumes the intent the same frame.
     new InputSystem(ctx.localPlayerId, ctx.events),
@@ -154,8 +156,7 @@ export const coreGameSystem: GameSystemSpec = {
     new PlayerSystem(
       ctx.mapResource,
       ctx.events,
-      ctx.playerCharacter,
-      ctx.playerSpriteSet,
+      () => ctx.heroFigure?.(1) ?? {},
       ctx.entityLibrary,
       ctx.componentRegistry,
       ctx.localPlayerId,
@@ -165,7 +166,7 @@ export const coreGameSystem: GameSystemSpec = {
     // Before the next one: whoever is back has their gear on when their hero comes.
     new LeftThingsSystem(ctx.events, ctx.items, ctx.localPlayerId),
     // The others stand beside the hero `PlayerSystem` has brought.
-    new SeatedHeroesSystem({ ...ctx, figure: { character: ctx.playerCharacter, spriteSet: ctx.playerSpriteSet } }),
+    new SeatedHeroesSystem(ctx),
     // After both, which say who plays and hold them in the picture.
     new GatherHeroesSystem(ctx),
     // People walk on arrival-driven decisions; after the hero so it reads his tile.

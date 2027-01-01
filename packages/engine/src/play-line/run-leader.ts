@@ -9,7 +9,9 @@ import type { GuestSeat } from '../sync/guest-seats.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { whoseTurn } from '../services/whose-turn.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import type { LineMessage } from '../sync/device-line.ts'
 import { type EngineBus, isSaidOn, type MapEvents, mapEventsOf } from '../utils/engine-bus.ts'
+import { type GameMarks, type Lacks, markedParts } from './game-marks.ts'
 import { HANDS_KIND, handsIn } from './hands.ts'
 import { HandsIn } from './hands-in.ts'
 import { type LedMap, LedRun } from './led-run.ts'
@@ -54,12 +56,12 @@ export interface LeadHost {
   isChanging?(): boolean
   /** What is open on one of them (`OpenMoments`). */
   open(scene: Scene): readonly Said[]
-  /** `gameMark` of the project the run plays. */
-  gameMark(): string
-  /** `mapMark` of one of its maps. */
-  mapMark(mapId: string): string
-  /** The maps that were changed since the game was given, each as it is now ({@link WHOLE_MAP}). Absent = none ever is. */
-  changedMaps?(): readonly EditWord[]
+  /** The id of the project the run plays. */
+  gameId(): string
+  /** What it takes for a scene on that map, with the friends who live on `homes`. */
+  marks(mapId: string, homes: readonly string[]): GameMarks
+  /** Whatever somebody lacks of that, as it is now. Absent = nobody ever does. */
+  bring?(lacks: Lacks): readonly LineMessage[]
   /** Who can play along; absent = everybody only looks on. */
   readonly seats?: GuestSeats
 }
@@ -77,6 +79,8 @@ export interface GuestSeats {
   /** For so long nothing has come from them; `null` = they are there. */
   setAway(playerId: string, ms: number | null): void
 }
+
+const NOTHING_NEEDED: GameMarks = { game: 'none', maps: {}, sheets: {} }
 
 /** So long nothing from somebody who plays along, and their hero waits off the map. They stand long before (`HANDS_SILENCE_MS`). */
 export const AWAY_MS = 3000
@@ -142,6 +146,14 @@ interface Guest extends GuestOptions {
   isTold: boolean
   /** The scene they have built and wait for the state of. */
   readyFor: number | null
+  /** What their scene takes, as it was said to them the last time. Made anew for each answer it would cost a frame. */
+  needs: GameMarks
+  /** What they were brought for it the last time, each part with its mark. */
+  brought: readonly string[]
+  /** What they still have to get for that: all of it goes at once, when nothing long is on its way. */
+  lacks: Lacks | null
+  /** They came to the map they see through a door. */
+  byDoor?: boolean
   /** They have the whole state of the scene that is on, so they get its steps. */
   isIn: boolean
 }
@@ -166,8 +178,8 @@ export class RunLeader {
   private readonly stopHearing: () => void
   /** One for each map that is played, the one on the screen first. */
   private runs: readonly LedRun[] = []
-  /** Made for the first who asks: it takes a look at the whole map. */
-  private readonly words = new WeakMap<LedRun, SceneWord>()
+  /** For everybody who comes to a map in the same moment, and no longer: not everything that changes is told. */
+  private words = new WeakMap<LedRun, SceneWord>()
   /** The maps somebody is on the way to through a door. */
   private readonly doorsTo = new Set<string>()
   /** Not from 1: somebody who comes back to a game that was begun anew must not take its scene for theirs. */
@@ -244,6 +256,9 @@ export class RunLeader {
       run: null,
       isTold: false,
       readyFor: null,
+      needs: NOTHING_NEEDED,
+      brought: [],
+      lacks: null,
       isIn: false,
     }
     const stops = [
@@ -252,7 +267,7 @@ export class RunLeader {
         guest.silence.end()
         if (kind === LOOK_ON_KIND)
           Object.assign(guest, { isAsking: true, isAwaited: false, wantsToPlay: lookOnIn(payload).plays })
-        if (kind === READY_KIND) guest.readyFor = readyIn(payload)?.scene ?? null
+        if (kind === READY_KIND) this.hearReady(guest, payload)
         if (kind === REPLY_KIND) this.hearReply(guest, replyIn(payload))
         if (kind === BAG_KIND) this.hearBag(guest, bagWordIn(payload))
         if (kind === SKIP_KIND) this.hearSkip(guest, skipWordIn(payload))
@@ -312,16 +327,24 @@ export class RunLeader {
    * channel, so it is there before the step of this frame.
    */
   tellEdit(word: EditWord): void {
-    for (const run of this.runs) {
-      if (run.mapId !== word.mapId) continue
-      // Whoever comes to that map next is told the mark it has now.
-      this.words.delete(run)
-      run.watch.mapChanged()
-    }
-    for (const guest of this.guests) if (guest.isTold) this.say(guest, EDIT_KIND, word)
+    for (const run of this.runs) if (run.mapId === word.mapId) run.watch.mapChanged()
+    this.tellAll({ kind: EDIT_KIND, payload: word })
+  }
+
+  /** The same for the project or a sheet: what is made of it may be another body on every map. */
+  tellGame(word: LineMessage): void {
+    for (const run of this.runs) run.watch.mapChanged()
+    this.tellAll(word)
+  }
+
+  private tellAll({ kind, payload }: LineMessage): void {
+    // Between two runs there is nothing to see of it; the next one begins with its marks.
+    if (this.runs.length === 0) return
+    for (const guest of this.guests) if (guest.isTold) this.say(guest, kind, payload)
   }
 
   tick(nowMs = this.now()): void {
+    this.words = new WeakMap()
     this.lookAtMaps(nowMs)
     this.follow(nowMs)
     // A door to a map that was played already began none, and the next one there may be another game's.
@@ -335,7 +358,10 @@ export class RunLeader {
       this.letIn(run, nowMs)
       this.tellPlaces(run, nowMs)
     }
-    for (const guest of this.guests) guest.out.tick(nowMs)
+    for (const guest of this.guests) {
+      guest.out.tick(nowMs)
+      this.bring(guest)
+    }
   }
 
   // ───────────────────────────────────────────────── who plays along
@@ -451,6 +477,28 @@ export class RunLeader {
     mapEventsOf(scene)?.emit(EngineEvent.SKIP_REQUESTED, {})
   }
 
+  /** They are ready for the scene, or get what they lack for it. */
+  private hearReady(guest: Guest, payload: unknown): void {
+    const { run } = guest
+    const ready = run && readyIn(payload, guest.needs)
+    if (!run || !ready || ready.scene !== run.number) return
+    if (ready.lacks) guest.lacks = ready.lacks
+    else guest.readyFor = ready.scene
+  }
+
+  private bring(guest: Guest): void {
+    const { run, lacks, out } = guest
+    if (!run || !lacks || out.isBusy) return
+    guest.lacks = null
+    const word = this.wordOf(run)
+    const parts = markedParts(lacks, word.needs)
+    // It would be no better the second time.
+    if (parts.some((part) => guest.brought.includes(part))) return
+    guest.brought = parts
+    for (const { kind, payload } of this.host.bring?.(lacks) ?? []) this.say(guest, kind, payload)
+    this.sayScene(guest, { ...word, byDoor: guest.byDoor ?? false })
+  }
+
   private handsOf(guest: Guest): HandsIn {
     guest.hands ??= new HandsIn()
     return guest.hands
@@ -508,13 +556,11 @@ export class RunLeader {
   private answer(): void {
     const asking = [...this.guests].filter((guest) => guest.isAsking)
     if (asking.length === 0) return
-    const game = { version: PLAY_VERSION, game: this.host.gameMark() }
+    const game = { version: PLAY_VERSION, game: this.host.gameId() }
     for (const guest of asking) {
-      Object.assign(guest, { isAsking: false, isTold: true, readyFor: null })
+      Object.assign(guest, { isAsking: false, isTold: true })
       const word: GameWord = { ...game, plays: this.seat(guest) }
       this.say(guest, GAME_KIND, word)
-      // Their game may be older than an edit, and they heard of none.
-      for (const map of this.host.changedMaps?.() ?? []) this.say(guest, EDIT_KIND, map)
       this.show(guest, this.runOf(guest))
     }
   }
@@ -523,6 +569,8 @@ export class RunLeader {
   private lookAtMaps(atMs: number): void {
     const maps = this.host.maps().filter(({ scene }) => runIn(scene) !== null)
     if (maps.length === this.runs.length && maps.every(({ scene }, i) => runIn(scene) === this.runs[i].store)) return
+    // An event may have brought us here, after the last tick.
+    this.words = new WeakMap()
     const isOver = (run: LedRun) => !maps.some(({ scene }) => runIn(scene) === run.store)
     const over = this.runs.filter(isOver)
     const before = this.runs
@@ -575,8 +623,15 @@ export class RunLeader {
 
   /** From now on `guest` sees `run`, from its beginning or anew. */
   private show(guest: Guest, run: LedRun | null, byDoor = run?.byDoor ?? false): void {
-    Object.assign(guest, { run, isIn: false, hands: null, walkedMs: null })
-    if (guest.isTold) this.say(guest, SCENE_KIND, run ? { ...this.wordOf(run), byDoor } : this.nothing())
+    Object.assign(guest, { run, byDoor, lacks: null, isIn: false, hands: null, walkedMs: null })
+    // A map keeps its number, and may be another one when they are back.
+    Object.assign(guest, { readyFor: null, brought: [] })
+    if (guest.isTold) this.sayScene(guest, run ? { ...this.wordOf(run), byDoor } : this.nothing())
+  }
+
+  private sayScene(guest: Guest, word: SceneWord): void {
+    guest.needs = word.needs
+    this.say(guest, SCENE_KIND, word)
   }
 
   private wordOf(run: LedRun): SceneWord {
@@ -586,8 +641,11 @@ export class RunLeader {
     const word: SceneWord = {
       scene,
       atMs: this.now(),
-      map: { id, mark: this.host.mapMark(id) },
-      homes: friendHomes(store.record).filter((home) => home !== id),
+      map: id,
+      needs: this.host.marks(
+        id,
+        friendHomes(store.record).filter((home) => home !== id),
+      ),
       byDoor,
     }
     this.words.set(run, word)
@@ -595,7 +653,7 @@ export class RunLeader {
   }
 
   private nothing(): SceneWord {
-    return { scene: ++this.sceneNumber, atMs: this.now(), map: null, homes: [], byDoor: false }
+    return { scene: ++this.sceneNumber, atMs: this.now(), map: null, needs: NOTHING_NEEDED, byDoor: false }
   }
 
   // ───────────────────────────────────────────────── telling it

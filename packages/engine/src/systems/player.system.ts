@@ -15,9 +15,9 @@ import {
 import type { Command } from '../commands/types.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
+import type { HeroFigure } from '../services/player-character.ts'
 import { isPlayedHere, isWorldAlive } from '../services/runtime-mode.ts'
-import type { CharacterDefinition, EntityDefinition } from '../types/data/index.ts'
+import type { EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { pickFacing, roleFromState } from '../utils/player-input.ts'
@@ -89,8 +89,8 @@ export class PlayerSystem extends System {
   constructor(
     private readonly mapResource: MapResource,
     private readonly events: EventEmitter<EngineEventMap>,
-    private readonly playerCharacter?: CharacterDefinition,
-    private readonly playerSpriteSet?: SpriteSetResource,
+    /** Who the hero this system brings is now. */
+    private readonly figure: () => HeroFigure = () => ({}),
     private readonly entityLibrary: readonly EntityDefinition[] = [],
     private readonly componentRegistry?: ComponentSpecRegistry,
     /**
@@ -188,8 +188,7 @@ export class PlayerSystem extends System {
     makeRoomWhereSaved(scene, this.mapResource)
     const hero = buildHero(playerId, this.start(scene), {
       mapResource: this.mapResource,
-      character: this.playerCharacter,
-      spriteSet: this.playerSpriteSet,
+      ...this.figure(),
       library: this.entityLibrary,
       registry: this.componentRegistry,
     })

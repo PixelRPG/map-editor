@@ -103,6 +103,11 @@ export class RunRecord {
     return true
   }
 
+  /** What a condition belongs to was changed, so whoever waits for another {@link revision} looks again. */
+  lookAgain(): void {
+    this._revision = ++revisionClock
+  }
+
   /**
    * So many play from now on. Moves {@link revision}, for a condition may ask it.
    *

@@ -103,7 +103,7 @@ function makeRig(tileX: number) {
   SessionState.set(scene, new GameSaveStateComponent(initialSaveRecord([])))
   SessionState.set(scene, new SpawnOverrideComponent(tileX, ROW))
   const systems = [
-    new PlayerSystem(mapResource, events, HERO),
+    new PlayerSystem(mapResource, events, () => ({ character: HERO })),
     new WalkOnTileSystem(mapResource, events),
     new MoveRouteSystem(mapResource, events),
     new SwimSystem(mapResource, events),

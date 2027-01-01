@@ -52,10 +52,11 @@ import {
   MAP_RENAME_KIND,
   type MapCreatePayload,
   type MapData,
+  heroOfPlayer,
   MapFormat,
   MORE_HEROES_SET_KIND,
   PLAYER_SET_KIND,
-  resolveMoreCharacters,
+  resolvePlayerCharacter,
   PROJECT_META_UPDATE_KIND,
   type ProjectOp,
   type SkinPicturePayload,
@@ -537,7 +538,8 @@ export default async () => {
       const { store, data } = makeStore(makeProjectData({ entityLibrary: [{ ...npc }] }))
       store.setMoreHero(2, 'npc-1', 'cast')
       store.removeEntity('npc-1', 'cast')
-      expect(resolveMoreCharacters(data)).toStrictEqual([null])
+      expect(heroOfPlayer(data, 2)).toBe('npc-1')
+      expect(resolvePlayerCharacter(data, 2)).toBe(null)
       store.upsertEntity({ ...npc }, 'cast')
       expect(data.moreHeroes).toStrictEqual(['npc-1'])
     })

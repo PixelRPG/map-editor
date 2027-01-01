@@ -2,8 +2,8 @@ import type { SpriteSetData } from '../types/data/SpriteSetData.ts'
 import type { GameProjectData, MapData } from '../types/data/index.ts'
 
 /*
- * Whether two devices have the same game. The project is compared once and each map when
- * somebody comes to it, with the sheets it is drawn from, so nothing has to be
+ * Whether two devices have the same game. The project is compared with every scene, each map when
+ * somebody comes to it and the sheets it is drawn from with it, so nothing has to be
  * loaded for it. Pictures and sounds are not looked at: with another
  * one the game looks another way and goes the same.
  */
@@ -13,9 +13,14 @@ export function gameMark(project: GameProjectData): string {
   return signOf([project])
 }
 
-/** The same for one map and the sheets on it. */
-export function mapMark(map: MapData, sheets: readonly (SpriteSetData | undefined)[]): string {
-  return signOf([map, ...sheets.map((sheet) => sheet ?? null)])
+/** The same for one map. */
+export function mapMark(map: MapData): string {
+  return signOf([map])
+}
+
+/** The same for a sheet, but for its picture. */
+export function sheetMark(sheet: SpriteSetData): string {
+  return signOf([sheet])
 }
 
 /** Of no use in a run: what only the editor knows, and where a file lies. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { initialSaveRecord } from '../components/index.ts'
 import { EngineEvent } from '../types/index.ts'
+import { gameMarksIn, lacksIn } from './game-marks.ts'
 import {
   bagWordIn,
   editWordIn,
@@ -81,6 +82,9 @@ const whole = {
   open: [[EngineEvent.SHOW_TEXT_REQUESTED, { text: { en: 'Hello', de: 'Hallo' } }]],
 } satisfies Omit<Whole, 'places'>
 
+/** What a scene takes. */
+const NEEDS = { game: 'g', maps: { m: 'x', n: 'y' }, sheets: { floor: 'z' } }
+
 /** One of everything a line may bring instead of what it should. */
 const JUNK: readonly unknown[] = [
   null,
@@ -123,7 +127,9 @@ export default async () => {
       const step = { scene, atMs, playing: 3, traces, cast, view, said, places: packPlaces(places) }
       expect(stepIn(over(step))).toStrictEqual({ scene, atMs, playing: 3, traces, cast, view, said, places })
       expect(stepIn(over({ scene, atMs }))).toStrictEqual({ scene, atMs })
-      expect(readyIn({ scene: 3 })).toStrictEqual({ scene: 3 })
+      expect(readyIn({ scene: 3 }, NEEDS)).toStrictEqual({ scene: 3 })
+      const lacks = { game: true, maps: ['m'], sheets: ['floor'] }
+      expect(readyIn(over({ scene: 3, lacks }), NEEDS)).toStrictEqual({ scene: 3, lacks })
       const reply = { scene: 3, number: 4 }
       expect(replyIn({ ...reply, playerId: 'local' })).toStrictEqual(reply)
       expect(replyIn({ ...reply, optionId: 'yes' })).toStrictEqual({ ...reply, optionId: 'yes' })
@@ -142,7 +148,7 @@ export default async () => {
         false,
         false,
       ])
-      const word = { scene, atMs, map: { id: 'm', mark: 'x' }, homes: ['n'], byDoor: true }
+      const word = { scene, atMs, map: 'm', needs: NEEDS, byDoor: true }
       expect(sceneWordIn(over(word))).toStrictEqual(word)
       expect(sceneWordIn(over({ ...word, map: null }))?.map).toBe(null)
     })
@@ -176,7 +182,9 @@ export default async () => {
         gameWordIn,
         sceneWordIn,
         skipWordIn,
-        readyIn,
+        (value: unknown) => readyIn(value, NEEDS),
+        (value: unknown) => lacksIn(value, NEEDS),
+        gameMarksIn,
         wholeIn,
         stepIn,
         placesIn,
@@ -184,7 +192,7 @@ export default async () => {
       ]
       for (const read of readers) for (const junk of JUNK) read(junk)
       let count = 0
-      for (const message of spoilt({ ...whole, map: { id: 'm', mark: 'x' }, homes: [], places: packPlaces(places) })) {
+      for (const message of spoilt({ ...whole, map: 'm', needs: NEEDS, places: packPlaces(places) })) {
         for (const read of readers) read(message)
         count++
       }
@@ -202,7 +210,7 @@ export default async () => {
       expect(placesIn({ ...places, all: [[1, 2]] })).toBe(null)
       expect(placeIn([1, 2, Number.NaN])).toBe(null)
       expect(placeIn([-1, 2, 3])).toBe(null)
-      expect(readyIn({ scene: -1 })).toBe(null)
+      expect(readyIn({ scene: -1 }, NEEDS)).toBe(null)
     })
 
     await it('keeps the events one can read when there is one among them one cannot', async () => {
