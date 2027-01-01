@@ -107,6 +107,9 @@ export default async () => {
           })
           expect(bridged.isRefused ? bridged.text : '').toBe('')
           expect(bridged.text).not.toContain('stops everybody')
+          // Where nothing but the ground of the map lies, nothing is taken, and no shore comes round it.
+          const again = await paint(bench, { paint: 'sea', shapes: { nothing: 'box row 0-1 column 5-6' } })
+          expect(again.text).toContain('It is like that already.')
           expect(await look(bench, 'sea')).toContain('ss')
           expect((await paint(bench, { paint: 'sea', bridge: 'Sand' })).text).toContain('It is like that already.')
           expect((await paint(bench, { paint: 'sea', bridge: 'Apple tree' })).text).toContain('"Apple tree" is none')

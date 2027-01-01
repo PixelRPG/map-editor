@@ -62,7 +62,7 @@ export function waterBelow(strokes: readonly Stroke[], { resource, map }: MapCan
   const way = JSON.stringify({ paint: map.id, bridge: grounds.length === 1 ? grounds[0] : grounds })
   return [
     `Water under ${grounds.join(' and ')} stops everybody on ${names.length} ${names.length === 1 ? 'tile' : 'tiles'}. Should it be a bridge? ${way}. ` +
-      'Or make real land: land as the "ground" of the map, and the water painted round it.',
+      'The water still shows between two grounds then. For an island rather take land as the "ground" of the map, and paint the water round it.',
   ]
 }
 
