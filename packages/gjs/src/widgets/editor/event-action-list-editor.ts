@@ -5,8 +5,6 @@ import Gtk from '@girs/gtk-4.0'
 import {
   type ActionData,
   BLOCK_MAX_DEPTH,
-  CAMERA_EASE_DEFAULT_MS,
-  type CameraLookTarget,
   type ComponentData,
   endBefore,
   endsRun,
@@ -14,20 +12,14 @@ import {
   ITEM_SLOTS,
   type LocalizedText,
   type Named,
-  type MoveRouteTarget,
   REPEAT_MAX_TIMES,
-  isInBounds,
-  mapBottom,
-  mapLeft,
-  mapRight,
-  mapTop,
   speakerChosen,
   isLockedText,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { discard, signalsOf } from '../../utils/discard.ts'
 import { fillOnceOpen } from '../../utils/fill-once-open.ts'
-import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
+import { comboRow, entryRow, spinRow, switchRow } from '../common/preference-rows.ts'
 import { millisecondsOf, secondsDigits, secondsOf } from '../common/seconds.ts'
 import {
   askingFor,
@@ -43,7 +35,6 @@ import { branchesBeside, type BranchBeside, moveIntoBranch, moveOut } from './br
 import { bodyTitle, clip, type CrumbWords, pageCrumbs } from './action-crumbs.model.ts'
 import { ActionListPage } from './action-list-page.ts'
 import { deepestNote, presentAddActionDialog } from './add-action-dialog.ts'
-import { type LookAction, setLookTarget, speedChoices, stayChoices, type TimingChoice } from './camera-look.model.ts'
 import {
   type ActionListMember,
   ActionListSession,
@@ -55,10 +46,8 @@ import {
   STEPS_BODY,
 } from './action-list-path.model.ts'
 import { ActionPagesDialog } from './action-pages-dialog.ts'
-import { arrivalSummary } from './arrival-summary.ts'
-import { mapRow } from './map-row.ts'
-import { tilePlace } from './tile-place.ts'
-import type { ActionMapQuestion, ComponentRefOptions } from './component-inspector.ts'
+import { type MapStepHost, MapStepRows, teleportState } from './map-step-rows.ts'
+import type { ComponentRefOptions } from './component-inspector.ts'
 import { firstQuestion } from './condition-model.ts'
 import { ConditionRows } from './condition-rows.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
@@ -81,36 +70,24 @@ import {
   musicRows,
   signRows,
   STEPS_WITH_WHO,
-  type StepHost,
   traceRows,
   warningRow,
   whomRows,
-  whoRows,
 } from './step-rows.ts'
 import { soundPickerRow } from './sound-picker-row.ts'
 import { systemOffRow } from './system-off-row.ts'
 import { soundDisplayName } from './sound-picker.model.ts'
-import { findThing, isOnAnotherMap } from './thing-picker.model.ts'
-import { type DoorTargetState, doorTargetState } from './door-target.model.ts'
+import { findThing } from './thing-picker.model.ts'
 import { rememberFocus } from './keep-focus.ts'
 import { scrollIntoView } from '../../utils/scroll-into-view.ts'
 import { whenShown } from '../../utils/when-shown.ts'
 import { attachReorder, type DragState, type RowPlaces, rowMenu } from './list-row-edits.ts'
-import {
-  type MoveAction,
-  type MoveProblem,
-  moveProblems,
-  type MovePlaceFacts,
-  setMoveTarget,
-  thingProblem,
-  walkerProblem,
-} from './move-route.model.ts'
+import { moveProblems, type MovePlaceFacts, thingProblem, walkerProblem } from './move-route.model.ts'
 import { describeWay } from './move-route-words.ts'
 import { MoveStepList } from './move-step-list.ts'
-import { thingPickerRow } from './thing-picker-row.ts'
 import { showsNoSign } from './show-sign.model.ts'
 import { whomStepMeans } from './whom-it-means.model.ts'
-import { OpenWalks, walkLineage } from './walk-preview.model.ts'
+import { OpenWalks } from './walk-preview.model.ts'
 import {
   actionIcon,
   type ActionNames,
@@ -142,8 +119,6 @@ import {
   withOtherwise,
 } from './event-action-model.ts'
 
-/** A tile of a map: one that was given room on the left or above has some below 0. */
-const TILE_RANGE = { min: -100000, max: 100000, step: 1 }
 const QUANTITY_RANGE = { min: 1, max: 100000, step: 1 }
 /** In seconds. */
 const WAIT_RANGE = { min: 0, max: 100, step: 0.1 }
@@ -152,15 +127,6 @@ const FLAG_NUMBER_RANGE = { min: -100000, max: 100000, step: 1 }
 const PLACE_LENGTH = 20
 
 const REPEAT_RANGE = { min: 0, max: REPEAT_MAX_TIMES, step: 1 }
-
-/** Teleport facing choices — a function so the labels follow the active locale. */
-const FACING_OPTIONS = (): RowOption[] => [
-  { value: '', label: _('(None)') },
-  { value: 'up', label: _('Up') },
-  { value: 'down', label: _('Down') },
-  { value: 'left', label: _('Left') },
-  { value: 'right', label: _('Right') },
-]
 
 /**
  * Typed view of the signals {@link EventActionListEditor} registers, layered on the
@@ -176,8 +142,6 @@ export interface EventActionListEditorSignals extends Adw.PreferencesGroup.Signa
   'remove-requested': () => void
   'walk-preview-changed': (walksJson: string) => void
 }
-
-type TeleportAction = Extract<ActionData, { type: 'teleport' }>
 
 /** Names one body of one block within a list. */
 const bodyKey = (actionId: string, body: string): string => `${actionId}/${body}`
@@ -299,8 +263,6 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private readonly _bodySays = new Map<string, () => void>()
   /** By the id of an `if`: the rows of what its branches say. */
   private readonly _saidRows = new Map<string, Adw.PreferencesRow[]>()
-  /** The "Goes to" row of each teleport, by action id. */
-  private readonly _mapRows = new Map<string, Gtk.Widget>()
   /** The "Change what it does" row of each routine call, by action id. */
   private readonly _visitRows = new Map<string, Gtk.Widget>()
   private _addButton: Gtk.Button
@@ -308,7 +270,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _chooser: Adw.Dialog | null = null
   private _expanded = new Set<string>()
   private readonly _drag: DragState = { drag: null }
-  private readonly _stepHost: StepHost = {
+  private readonly _stepHost: MapStepHost = {
     refOptions: () => this._refOptions,
     facts: () => this._placeFacts(),
     thingName: () => this._ctx.session.thingName,
@@ -323,7 +285,17 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     },
     fullView: () => this._ctx.fullView(),
     replaceLater: (id, change) => this._replaceLater(id, change),
+    path: () => this._path,
+    root: () => this._ctx.session.root,
+    placementLabel: (id) => this._placementLabel(id),
+    closePages: () => this._ctx.closePages(),
+    patch: (list, index, id, patch) => this._patch(list, index, id, patch),
+    changed: () => this._emitChange(),
+    walkChanged: (id) => this._ctx.walks.touch(id),
+    stepsRow: (id, title, subtitle) =>
+      this._openRow(bodyKey(id, STEPS_BODY), title, subtitle, () => this._openBody(id, STEPS_BODY)),
   }
+  private readonly _mapSteps = new MapStepRows(this._stepHost)
   private _removeButton: Gtk.Button
   /** Suppresses `data-changed` while (re)building rows from data. */
   private _silent = false
@@ -521,7 +493,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     editor?._expandCard(place.action)
     // After the dialog and its page chose a focus of their own.
     GLib.idle_add(GLib.PRIORITY_LOW, () => {
-      const row = editor?._mapRows.get(place.action) ?? editor?._cardOf(place.action)
+      const row = editor?._mapSteps.rowOf(place.action) ?? editor?._cardOf(place.action)
       if (!row) then()
       // The card is only opening: a row that is not on screen yet loses the focus again.
       else
@@ -949,7 +921,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._bodyRows.clear()
     this._bodySays.clear()
     this._saidRows.clear()
-    this._mapRows.clear()
+    this._mapSteps.clear()
     this._visitRows.clear()
 
     if (this._actions.length === 0) {
@@ -1236,7 +1208,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
           ),
         ]
       case 'teleport':
-        return this._buildTeleportRows(list, index, patch)
+        return this._mapSteps.teleport(list, index, patch)
       case 'give-item':
       case 'take-item':
         return [
@@ -1341,9 +1313,9 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       case 'call-routine':
         return this._buildCallRows(list, index, action.routineId)
       case 'camera-look-at':
-        return this._buildLookRows(list, index, afterEdit)
+        return this._mapSteps.look(list, index, afterEdit)
       case 'move-route':
-        return this._buildMoveRows(list, index)
+        return this._mapSteps.walk(list, index)
       case 'go-away':
         return awayRows(this._stepHost, action)
       case 'friend-join':
@@ -1361,67 +1333,6 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
           }),
         ]
     }
-  }
-
-  /**
-   * "Teleport": where to, asked the way a door asks it, with the numbers
-   * behind the tap in Full view. A host that has no map to tap on gets a
-   * list of maps and the numbers.
-   */
-  private _buildTeleportRows(
-    list: ActionData[],
-    index: number,
-    patch: (fields: Record<string, unknown>) => void,
-  ): Adw.PreferencesRow[] {
-    const held = () => list[index] as TeleportAction
-    const action = held()
-    let showTarget = () => {}
-    const tileRow = (title: string, key: 'targetTileX' | 'targetTileY') =>
-      spinRow(title, action[key], TILE_RANGE, (value) => {
-        patch({ [key]: value })
-        showTarget()
-      })
-    const tileRows = () => [
-      tileRow(_('Tiles from the left'), 'targetTileX'),
-      tileRow(_('Tiles from the top'), 'targetTileY'),
-    ]
-    const facing = comboRow(_('Arrive facing'), FACING_OPTIONS(), action.facing ?? '', (v) =>
-      patch({ facing: v || undefined }),
-    )
-    if (!this._refOptions.askOnMap) {
-      const map = comboRow(_('Goes to'), this._mapOptions(), action.targetMapId, (v) => patch({ targetMapId: v }))
-      return [map, ...tileRows(), facing]
-    }
-
-    const goesTo = this._mapRow(_('Goes to'), action.id, () => ({
-      kind: 'arrival',
-      targetMapId: held().targetMapId || null,
-    }))
-    if (this._teleportState(action).kind === 'broken') {
-      goesTo.add_suffix(new Gtk.Image({ iconName: 'dialog-warning-symbolic', cssClasses: ['warning'] }))
-    }
-    showTarget = () => goesTo.set_subtitle(arrivalSummary(this._teleportState(held())).summary)
-    showTarget()
-    return [goesTo, ...(this._ctx.fullView() && action.targetMapId ? tileRows() : []), facing]
-  }
-
-  /** A row whose answer is tapped on a map: one way in and out, whatever is asked. */
-  private _mapRow(title: string, actionId: string, question: () => ActionMapQuestion | null): Adw.ActionRow {
-    const row = mapRow(title, () => {
-      const asked = question()
-      if (!asked) return
-      this._refOptions.askOnMap?.({
-        place: { path: this._path, action: actionId },
-        question: asked,
-        leave: () => this._ctx.closePages(),
-      })
-    })
-    this._mapRows.set(actionId, row)
-    return row
-  }
-
-  private _teleportState(action: TeleportAction): DoorTargetState {
-    return doorTargetState(action, new Map(this._refOptions.maps?.map(({ value, label }) => [value, label])))
   }
 
   /** "The game ends": the last words, what comes then, and the way to the credits. */
@@ -1499,188 +1410,6 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     })
   }
 
-  /**
-   * "Look at something": what, and for a thing or a place which one, how fast
-   * the camera travels and how long the list waits there.
-   */
-  private _buildLookRows(list: ActionData[], index: number, afterEdit: () => void): Adw.PreferencesRow[] {
-    const action = list[index] as LookAction
-    const targets: { value: CameraLookTarget; label: string }[] = [
-      { value: 'placement', label: _('A thing') },
-      { value: 'tile', label: _('A place on the map') },
-      { value: 'player', label: _('Back to the player') },
-    ]
-    // A short title: the choices need the width on a phone.
-    const what = comboRow(_('Target'), targets, action.target, (value) =>
-      this._replaceLater(action.id, (held) => setLookTarget(held as LookAction, value as CameraLookTarget)),
-    )
-    const rows: Adw.PreferencesRow[] = [what]
-    if (action.target === 'placement') rows.push(...this._buildLookThingRows(action))
-    if (action.target === 'tile') rows.push(...this._buildLookTileRows(list, index, afterEdit))
-
-    const speed = speedChoices(action.easeMs)
-    const speedLabels = {
-      jump: _('Jump'),
-      quick: _('Quick'),
-      gentle: _('Gentle'),
-      other: (action.easeMs ?? CAMERA_EASE_DEFAULT_MS) === CAMERA_EASE_DEFAULT_MS ? _('Normal') : _('Its own speed'),
-    }
-    rows.push(
-      this._timingRow(_('How fast it moves'), speed, speedLabels, (easeMs) =>
-        this._patch(list, index, action.id, { easeMs }),
-      ),
-    )
-    const stay = stayChoices(action.holdMs)
-    const stayLabels = {
-      none: _('Not at all'),
-      moment: _('A moment'),
-      while: _('A while'),
-      long: _('A long time'),
-      other: _('Its own time'),
-    }
-    rows.push(
-      this._timingRow(_('How long it waits there'), stay, stayLabels, (holdMs) =>
-        this._patch(list, index, action.id, { holdMs }),
-      ),
-    )
-    rows.push(
-      new Adw.ActionRow({
-        title: _('The camera comes back by itself when the scene ends.'),
-        titleLines: 0,
-        cssClasses: ['dim-label'],
-      }),
-    )
-    return rows
-  }
-
-  private _buildLookThingRows(action: LookAction): Adw.PreferencesRow[] {
-    const current = action.targetPlacementId ?? ''
-    const picker = thingPickerRow(
-      this._refOptions,
-      _('Thing'),
-      current,
-      (picked) => this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
-      `${action.id}/thing`,
-    ).row
-    const { placements = [], currentMap } = this._refOptions
-    if (current && !findThing(placements, current)) {
-      return [picker, warningRow(_('The game skips this step. Pick another thing.'))]
-    }
-    if (isOnAnotherMap(placements, current, currentMap?.id)) {
-      return [picker, warningRow(_('This thing is on another map. The game skips this step here.'))]
-    }
-    return [picker]
-  }
-
-  /**
-   * A place, tapped on the map; its two numbers, bounded by the map where it is
-   * known, in Full view and where there is no map to tap on.
-   */
-  private _buildLookTileRows(list: ActionData[], index: number, afterEdit: () => void): Adw.PreferencesRow[] {
-    const action = list[index] as LookAction
-    const map = this._refOptions.currentMap
-    // A value the file holds outside the map is shown as it is, not clamped.
-    const spin = (title: string, key: 'tileX' | 'tileY', first: number | undefined, end: number | undefined) => {
-      const value = action[key] ?? 0
-      const min = first === undefined ? TILE_RANGE.min : Math.min(first, value)
-      const max = end === undefined ? TILE_RANGE.max : Math.max(end - 1, value)
-      return spinRow(title, value, { ...TILE_RANGE, min, max }, (next) => {
-        const held = list[index] as LookAction | undefined
-        this._patch(list, index, action.id, { tileX: held?.tileX ?? 0, tileY: held?.tileY ?? 0, [key]: next })
-        afterEdit()
-      })
-    }
-    const { tileX = 0, tileY = 0 } = action
-    const rows: Adw.PreferencesRow[] = []
-    const canAsk = this._refOptions.askOnMap !== undefined
-    if (canAsk) {
-      const where = this._mapRow(_('Where on the map'), action.id, () => ({ kind: 'look' }))
-      where.set_subtitle(tilePlace(tileX, tileY, map))
-      rows.push(where)
-    }
-    if (!canAsk || this._ctx.fullView()) {
-      rows.push(
-        spin(map?.origin ? _('Tile X') : _('Tiles from the left'), 'tileX', map && mapLeft(map), map && mapRight(map)),
-        spin(map?.origin ? _('Tile Y') : _('Tiles from the top'), 'tileY', map && mapTop(map), map && mapBottom(map)),
-      )
-    }
-    if (map && !isInBounds(map, tileX, tileY)) {
-      rows.push(warningRow(_('This place is outside the map. The game skips this step here.')))
-    }
-    return rows
-  }
-
-  /**
-   * "Make someone walk": who, the way (a page of its own) and the two
-   * switches. A switch writes its field only when the author flips it.
-   */
-  private _buildMoveRows(list: ActionData[], index: number): Adw.PreferencesRow[] {
-    const action = list[index] as MoveAction
-    const targets: { value: MoveRouteTarget; label: string }[] = [
-      { value: 'this', label: _('This thing') },
-      { value: 'player', label: _('The player') },
-      { value: 'placement', label: _('Another thing') },
-    ]
-    const rows = whoRows(this._stepHost, action, {
-      title: _('Who walks'),
-      targets,
-      set: (held, target) => setMoveTarget(held, target),
-    })
-
-    const problems = this._moveProblems(action)
-    const warnings: Record<MoveProblem, string> = {
-      removed: _('Pick another thing, or the game skips this walk.'),
-      'other-map': _('Pick a thing on this map, or the game skips this walk here.'),
-      'thing-cannot-walk': _('Give this thing “Movement” or pick another one: it cannot walk.'),
-      'self-cannot-walk': _('Give this thing “Movement” or choose another walker: it cannot walk.'),
-      'no-steps': _('Open “The way” and add a step, or nobody moves.'),
-    }
-    const warningRows = (wanted: (problem: MoveProblem) => boolean) =>
-      problems.filter(wanted).map((problem) => warningRow(warnings[problem]))
-    rows.push(...warningRows((problem) => problem !== 'no-steps'))
-
-    const canDraw = this._refOptions.askOnMap !== undefined
-    if (canDraw) {
-      const way = this._mapRow(_('The way'), action.id, () => this._wayQuestion(action.id))
-      way.set_subtitle(describeWay(action.steps))
-      rows.push(way)
-    }
-    const steps = canDraw
-      ? { title: _('Step by step'), subtitle: _('Also to turn and to wait') }
-      : { title: _('The way'), subtitle: describeWay(action.steps) }
-    rows.push(
-      this._openRow(bodyKey(action.id, STEPS_BODY), steps.title, steps.subtitle, () =>
-        this._openBody(list[index].id, STEPS_BODY),
-      ),
-      ...warningRows((problem) => problem === 'no-steps'),
-    )
-    // A switch changes no other row, so nothing is drawn again.
-    const store = (patch: Partial<MoveAction>) => {
-      this._patch(list, index, action.id, patch)
-      this._ctx.walks.touch(action.id)
-      this._emitChange()
-    }
-    rows.push(
-      switchRow(_('Wait until the walk is over'), action.wait ?? true, (wait) => store({ wait })),
-      switchRow(_('Walk through walls'), action.throughWalls ?? false, (throughWalls) => store({ throughWalls })),
-    )
-    return rows
-  }
-
-  private _wayQuestion(actionId: string): ActionMapQuestion | null {
-    const lineage = walkLineage(this._ctx.session.root, actionId)
-    const walk = lineage?.walks.at(-1)
-    if (!lineage || !walk) return null
-    const named =
-      walk.target === 'this' ? this._ctx.session.thingName : this._placementLabel(walk.targetPlacementId ?? '')
-    // Translators: goes into "Click where %s walks next."
-    return { kind: 'way', ...lineage, who: (walk.target === 'player' ? _('the player') : named) || null }
-  }
-
-  private _moveProblems(action: MoveAction): MoveProblem[] {
-    return moveProblems(action, this._placeFacts())
-  }
-
   private _placeFacts(): MovePlaceFacts {
     const { placements, currentMap } = this._refOptions
     return { placements, currentMapId: currentMap?.id, ownerWalks: this._ctx.ownerWalks() }
@@ -1690,20 +1419,6 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _systemOffRows(action: ActionData): Adw.PreferencesRow[] {
     const system = systemNeededBy(action.type)
     return system && isSystemOff(system, this._refOptions) ? [systemOffRow(system)] : []
-  }
-
-  /** A combo over named timings; picking one stores its milliseconds, which are never shown. */
-  private _timingRow<K extends string>(
-    title: string,
-    timing: { choices: TimingChoice<K>[]; selected: number },
-    labels: Record<K | 'other', string>,
-    store: (ms: number | undefined) => void,
-  ): Adw.ComboRow {
-    const options = timing.choices.map((choice) => ({ value: choice.key, label: labels[choice.key] }))
-    return comboRow(title, options, timing.choices[timing.selected].key, (key) => {
-      store(timing.choices.find((choice) => choice.key === key)?.value)
-      this._emitChange()
-    })
   }
 
   /**
@@ -1729,9 +1444,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** Whether a run would pass over this action, as far as the editor can tell. */
   private _isSkipped(action: ActionData): boolean {
     if (!isKnownAction(action)) return true
-    if (action.type === 'teleport' && this._refOptions.maps) return this._teleportState(action).kind !== 'set'
+    if (action.type === 'teleport' && this._refOptions.maps)
+      return teleportState(action, this._refOptions).kind !== 'set'
     if (action.type === 'call-routine') return this._runsItself(action.routineId)
-    if (action.type === 'move-route') return this._moveProblems(action).length > 0
+    if (action.type === 'move-route') return moveProblems(action, this._placeFacts()).length > 0
     if (isSystemOff(systemNeededBy(action.type), this._refOptions)) return true
     if (action.type === 'change-music' || action.type === 'change-mood') {
       return changesNothing(action, this._refOptions.sounds)
@@ -2141,10 +1857,6 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   private _flagLabel(id: string): string {
     return flagDisplayName(this._refOptions.flags ?? [], id, _('Not there any more'))
-  }
-
-  private _mapOptions(): RowOption[] {
-    return [{ value: '', label: _('Not chosen yet') }, ...(this._refOptions.maps ?? [])]
   }
 }
 
