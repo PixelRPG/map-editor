@@ -13,6 +13,7 @@ import { SessionState } from '../utils/session-state.ts'
 import type { LineHands } from '../services/line-hands.ts'
 import { Glide } from './glide.ts'
 import { HANDS_KIND } from './hands.ts'
+import type { InOrder } from './in-order.ts'
 import { LedScene, type LedWorld } from './led-scene.ts'
 import { LongMessagesIn, type PlayLine } from './long-messages.ts'
 import {
@@ -61,6 +62,11 @@ export type LookOnProblem = 'other-app' | 'other-game' | 'too-long' | 'sent-away
 /** What {@link Onlooker} needs of the game that shows the run. */
 export interface LookOnHost {
   readonly events: EngineBus
+  /**
+   * A map is made ready, changed and shown in the order the leader said it: an edit that overtook the look at a
+   * map would give it a mark the leader did not say. The same one for every line to them, see {@link InOrder}.
+   */
+  readonly order: InOrder
   /** `gameMark` of the project that is open here. */
   gameMark(): string
   /** Have the map at hand, and those the friends live on. Answers with its `mapMark`; `null` = there is none. */
@@ -153,8 +159,6 @@ export class Onlooker {
   private waitsSince: number | null
   private say = (text: LocalizedText) => playedText(text, undefined, undefined)
   private _problem: LookOnProblem | null = null
-  /** A map is made ready, changed or shown: what comes next of these waits for it. */
-  private busy: Promise<void> | null = null
 
   constructor(
     private readonly host: LookOnHost,
@@ -289,7 +293,7 @@ export class Onlooker {
   private hearEdit(payload: unknown): void {
     const word = editWordIn(payload)
     if (!word || !this.host.edit) return
-    this.inTurn(
+    this.host.order.next(
       () => this.host.edit?.(word),
       () => {},
       // The map here is not the leader's any more.
@@ -297,29 +301,6 @@ export class Onlooker {
         this._problem = 'failed'
       },
     )
-  }
-
-  /**
-   * Go on with what `ask` answers, after everything asked before it, and at once where
-   * nothing is under way. A map is made ready, changed and shown in the order the leader
-   * said it: an edit that overtook the look at a map would give it a mark the leader did not say.
-   */
-  private inTurn<T>(ask: () => T | Promise<T>, then: (answer: T) => void, failed: () => void): void {
-    const go = (): void | Promise<void> => {
-      try {
-        const answer = ask()
-        if (answer instanceof Promise) return answer.then(then).catch(failed)
-        then(answer)
-      } catch {
-        failed()
-      }
-    }
-    const going = this.busy ? this.busy.then(go) : go()
-    if (!going) return
-    const mine: Promise<void> = going.then(() => {
-      if (this.busy === mine) this.busy = null
-    })
-    this.busy = mine
   }
 
   private checkGame(payload: unknown): void {
@@ -360,7 +341,7 @@ export class Onlooker {
     this.loseHands()
     this.waitsSince = this.now()
     if (!map) return
-    this.inTurn(
+    this.host.order.next(
       () => this.host.prepare(map.id, homes),
       (mark) => {
         if (this.scene?.number !== number) return
@@ -385,7 +366,7 @@ export class Onlooker {
     this.newestView = whole.view
     this.glide.clear()
     this.clock.hear(whole.atMs, this.now())
-    this.inTurn(
+    this.host.order.next(
       () =>
         this.host.show({
           mapId: scene.mapId ?? '',

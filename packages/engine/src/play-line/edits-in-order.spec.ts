@@ -3,6 +3,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { EventEmitter } from 'excalibur'
 import { EngineBus } from '../utils/engine-bus.ts'
+import { InOrder } from './in-order.ts'
 import type { PlayLine } from './long-messages.ts'
 import {
   EDIT_KIND,
@@ -42,6 +43,7 @@ function looking(edit: LookOnHost['edit'] | null = () => {}) {
   const line = { events, send: ({ kind }: { kind: string }) => sent.push(kind), sendFast: () => {} }
   const host: LookOnHost = {
     events: new EngineBus(),
+    order: new InOrder(),
     gameMark: () => 'game',
     prepare: () =>
       new Promise((resolve) =>

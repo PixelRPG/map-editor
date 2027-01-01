@@ -1,6 +1,7 @@
 import type { Engine as ExcaliburEngine } from 'excalibur'
 import type { Command, CommandDirection } from '../commands/types.ts'
 import { EditsOfRun } from '../play-line/edits-of-run.ts'
+import { InOrder } from '../play-line/in-order.ts'
 import { ledEditIn } from '../play-line/led-edit.ts'
 import type { LedMap } from '../play-line/led-run.ts'
 import type { PlayLine } from '../play-line/long-messages.ts'
@@ -42,6 +43,8 @@ const SIGN_OF_LIFE_MS = 500
 export class PlayTogether {
   private leader: RunLeader | null = null
   private onlooker: Onlooker | null = null
+  /** What is done to the maps here because a leader said so. */
+  private readonly order = new InOrder()
   private timer: ReturnType<typeof setInterval> | null = null
   private last: MapScene | null = null
   private readonly steering = new Map<string, () => void>()
@@ -123,6 +126,7 @@ export class PlayTogether {
     this.onlooker = new Onlooker(
       {
         events,
+        order: this.order,
         gameMark: () => this.gameMark(),
         prepare: (mapId, homes) => loader.prepareMap(mapId, homes),
         show: (start) => loader.lookOn(start),
