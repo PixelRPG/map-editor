@@ -772,6 +772,21 @@ the same build, load 17 to 28, two rounds before and one after:
 | the editor at rest, all of it in the window: frames a second / images per frame / draw ms / share of a core | 4 / 154 / 3.4–5.8 / 11–17 % | 8 / 355 / 4.3 / 12 % |
 | a test run: images per frame / draw ms / p50 ms | 11 / 1.8–2.5 / 16.7–17.6 | 52 / 1.4 / 16.7 |
 
+**One canvas for the steps of a sheet.** Ready-made steps are on no sheet, and at first each picture had a canvas of its
+own. The stream of that forest has 38 different tiles, so one frame used more textures than a card takes at once (32
+here, 16 on many phones), and was drawn in several goes. Firefox with a graphics card, the game playing over the stream;
+draw calls / textures / draw ms / the same with the card's work, the fastest of 3 rounds (of 8 from afar), since the
+machine changes its speed between two rounds:
+
+| | steps on the sheet | a canvas for each picture | one canvas for a sheet |
+|---|---|---|---|
+| forest, 360×640 at twice the pixels | 1 / 20 / 0.96 / 0.61 | 2.4 / 59 / 1.10 / 0.72 | 1 / 22 / 0.98 / 0.67 |
+| forest, all of it in sight, 1280×720 | 1 / 28 / 1.14 / 0.78 | 2.4 / 67 / 1.42 / 0.90 | 1 / 30 / 1.20 / 0.84 |
+| garden, 360×640 at twice the pixels | 1 / 22 / 0.64 / 0.38 | 1.7 / 35 / 0.66 / 0.41 | 1 / 23 / 0.68 / 0.39 |
+
+In GJS the draw calls went the same way in the forest (1 → 1.8 → 1), and the times of all three are alike. All of them
+play at 60 frames a second in Firefox and at 57 in GJS. No phone was measured.
+
 ---
 
 ## 7. Questions for the owner

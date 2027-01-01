@@ -169,6 +169,7 @@ import tileChunksSuite from './services/tile-chunks.spec.js'
 import pictureStepsSuite from './services/picture-steps.spec.js'
 import movingSpriteSuite from './services/moving-sprite.spec.js'
 import readyStepsSuite from './services/ready-steps.spec.js'
+import sharedCanvasSuite from './services/shared-canvas.spec.js'
 import layerVisibilitySuite from './services/layer-visibility.spec.js'
 import historyRevealSuite from './services/history-reveal.spec.js'
 import peerEditFlashSuite from './services/peer-edit-flash.spec.js'
@@ -971,6 +972,7 @@ const PARTS = {
     pictureStepsSuite,
     movingSpriteSuite,
     readyStepsSuite,
+    sharedCanvasSuite,
     inMemoryTransportSuite,
     opCategorySuite,
     opWatermarkSuite,
