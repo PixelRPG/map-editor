@@ -19,7 +19,7 @@ export interface WrittenOver<T> {
 }
 
 /** Keys of a payload that say where the edit goes, not what it writes. */
-const PLACES = ['before', 'mapId', 'section', 'plainTextLanguage']
+const PLACES = ['before', 'mapId', 'spriteSetId', 'spriteId', 'section', 'plainTextLanguage']
 
 /** `null` where the edit does not say what was there: a new record, a removal, an older app. */
 export function writtenOver<T extends RecordOp | ValueOp>(op: T): WrittenOver<T> | null {

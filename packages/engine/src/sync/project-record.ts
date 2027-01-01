@@ -1,5 +1,6 @@
 import type { GameProjectData } from '../types/data/index.ts'
 import { type OnOverruled, sameJsonValue } from '../utils/json-edit.ts'
+import { isOwnMovement } from '../utils/picture-movement.ts'
 import { fingerprint, stableText } from './map-digest.ts'
 import {
   applyCreditsSet,
@@ -27,6 +28,7 @@ import {
   FLAG_REMOVE_KIND,
   FLAG_UPSERT_KIND,
   GAME_SYSTEMS_SET_KIND,
+  isStepStroke,
   ITEM_REMOVE_KIND,
   ITEM_UPSERT_KIND,
   LANGUAGES_SET_KIND,
@@ -40,6 +42,9 @@ import {
   ROUTINE_REMOVE_KIND,
   ROUTINE_UPSERT_KIND,
   SOUNDS_SET_KIND,
+  SPRITESET_MOVES_KIND,
+  SPRITESET_PIXELS_KIND,
+  type SpriteSetPixelsOp,
   TASK_ORDER_KIND,
   TASK_REMOVE_KIND,
   TASK_UPSERT_KIND,
@@ -200,7 +205,7 @@ export class RecordOrder {
   private confirmed: GameProjectData | null = null
   private unconfirmed: RecordOp[] = []
   /** On the host's side too. */
-  private readonly underway = new EditsUnderway<RecordOp | ValueOp>()
+  private readonly underway = new EditsUnderway<RecordOp | ValueOp | SpriteSetPixelsOp>()
   private readonly count: RecordCounts = { own: 0, peer: 0 }
   private start = 0
   private readonly values: ValueOrder
@@ -251,6 +256,9 @@ export class RecordOrder {
       this.count.own = op.seq + 1
       this.values.sent(copy(op))
       this.underway.sent(copy(op), from)
+    } else if (isStepStroke(op)) {
+      this.count.own = op.seq + 1
+      this.underway.sent(op, from)
     }
     return { ...op, seen: this.count.peer }
   }
@@ -258,6 +266,23 @@ export class RecordOrder {
   /** Our edits that the sender of `op` had not seen, oldest first. */
   unseenBy(op: RecordOp): readonly RecordOp[] {
     return this.underway.unseenBy(op).filter(isRecordOp)
+  }
+
+  /**
+   * What we drew on steps of this picture that are gone with `op`, and its
+   * sender had not seen. Empty for any other edit.
+   */
+  strokesUnder(op: ValueOp, now: unknown, next: unknown): readonly SpriteSetPixelsOp[] {
+    if (op.kind !== SPRITESET_MOVES_KIND || !isOwnMovement(now)) return []
+    const left = new Set(isOwnMovement(next) ? next.steps.map(({ id }) => id) : [])
+    const gone = new Set(now.steps.map(({ id }) => id).filter((id) => !left.has(id)))
+    const { spriteSetId, spriteId } = op.payload
+    return this.underway.unseenBy(op).filter((edit): edit is SpriteSetPixelsOp => {
+      if (edit.kind !== SPRITESET_PIXELS_KIND) return false
+      const { payload } = edit
+      const isHere = payload.spriteSetId === spriteSetId && payload.spriteId === spriteId
+      return isHere && payload.isOn !== false && gone.has(payload.step ?? '')
+    })
   }
 
   /** See {@link EditsUnderway.firstUnseen}. */
@@ -323,6 +348,16 @@ export class RecordOrder {
     return this.values.receive(now, op, tell)
   }
 
+  /**
+   * The peer drew on a step. What it looks like is worked out elsewhere, but it
+   * counts: the file of the sheet is another one.
+   */
+  receiveStroke(op: SpriteSetPixelsOp & { seen?: number }): void {
+    if (op.seq < this.start) return
+    this.count.peer = Math.max(this.count.peer, op.seq + 1)
+    if (this.isGuest && op.seen !== undefined) this.confirm(op.seen)
+  }
+
   /** The host has all our edits below `seen`. */
   confirm(seen: number): void {
     this.values.confirm(seen)
@@ -343,7 +378,12 @@ export class RecordOrder {
   }
 }
 
-function isAboutTheSame(one: RecordOp | ValueOp, other: RecordOp | ValueOp): boolean {
+/** Whether both sides count this edit, to know of each other what they have seen. */
+export const isCounted = (op: ProjectOp): op is RecordOp | ValueOp | (SpriteSetPixelsOp & { seen?: number }) =>
+  isRecordOp(op) || isValueOp(op) || isStepStroke(op)
+
+function isAboutTheSame(one: RecordOp | ValueOp | SpriteSetPixelsOp, other: RecordOp | ValueOp): boolean {
+  if (one.kind === SPRITESET_PIXELS_KIND) return false
   if (isRecordOp(one)) return isRecordOp(other) && isSameTarget(one, other)
   if (!isValueOp(other)) return false
   const [ours, theirs] = [valueRefOf(one), valueRefOf(other)]

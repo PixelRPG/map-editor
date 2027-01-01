@@ -82,6 +82,11 @@ import {
   SPRITESET_UPDATE_KIND,
   type ValueOp,
   type ValueRef,
+  isStepStroke,
+  movementOf,
+  type PictureMovement,
+  sheetOfValue,
+  tileOfMoves,
   valueRefOf,
   type SpriteSetPixelsOp,
   type SpriteSetData,
@@ -235,7 +240,7 @@ import { gidSpanOf, orderSpriteSetReferences } from './project-store-sprite-sets
 import { contentMark } from './content-mark.ts'
 import { type DrawnSheet, PictureEdits } from './picture-edits.ts'
 import { SheetEdits } from './sheet-edits.ts'
-import { overruledNotice, removedNotice, writtenOverNotice } from './lost-words.ts'
+import { collectLost, overruledNotice, removedNotice, writtenOverNotice } from './lost-words.ts'
 import { SessionLines } from './session-lines.ts'
 import { SharedFiles } from './shared-files.ts'
 import { isUsed, type PictureRef, type SheetUsers, sheetUsers } from './sheet-users.ts'
@@ -364,6 +369,7 @@ export class ProjectStore {
         out: () => this._out,
         pictureTurn: () => this._session?.pictureTurn ?? null,
         replaced: (id, pictures) => this.pictures.forget(id, pictures),
+        settled: (...sheet) => this.pictures.steps.settled(...sheet),
       },
       this._events,
     )
@@ -385,6 +391,7 @@ export class ProjectStore {
       read: (id) => this._readSheet(id),
       beside: (sheet) => this.comingSheets.beside(sheet),
       takeTheirPictures: (...args) => this.sheets.takeTheirPictures(...args),
+      settled: (...sheet) => this.pictures.steps.settled(...sheet),
     })
     this.pictures = new PictureEdits(
       {
@@ -397,6 +404,7 @@ export class ProjectStore {
         written: (spriteSetId) => {
           if (this._isListed(spriteSetId)) void this.sheets.rereadPicture(spriteSetId)
         },
+        putStep: (id, data) => (this._isListed(id) ? this.sheets : this.deletedSheets).putStep(id, data),
       },
       this._events,
     )
@@ -560,7 +568,10 @@ export class ProjectStore {
             isWritingOver: () => this.isWritingOver(),
             mapWrittenOver: (mapId, command) => this._mapWrittenOver(mapId, command),
             mapEditLost: (lost) => this._sayRemoved(lost),
-            mapOverruled: (all) => this._sayOverruled(all),
+            mapOverruled: (all) => {
+              const notice = overruledNotice(all)
+              if (notice) this._events.emit('notice', notice)
+            },
             lastGiver: (send) => this._files.lastGiver(send),
           }
         : null,
@@ -1625,7 +1636,7 @@ export class ProjectStore {
     const filesBefore = op.kind === SOUNDS_SET_KIND ? this._files.named() : null
     const soundsBefore = this.sounds()
     const taken = op.kind === SOUNDS_SET_KIND ? this._files.theirSoundsSet(op) : op
-    const lost = this._lost()
+    const lost = collectLost((notice) => this._events.emit('notice', notice))
     const order = this._lines.order(from)
     const isChanged = order.receive(data, taken, lost.tell)
     this._lines.passOn(op, from)
@@ -1651,21 +1662,6 @@ export class ProjectStore {
     for (const { id, name } of kept) {
       this._events.emit('notice', { kind: 'sheet-kept', name: resolveText(name, uiLanguage(), id) })
     }
-  }
-
-  /** Collects what an edit of the peer wrote over, to say it in one message. */
-  private _lost() {
-    const all: Overruled[] = []
-    return {
-      tell: (one: Overruled) => void all.push(one),
-      say: (): boolean => this._sayOverruled(all),
-    }
-  }
-
-  private _sayOverruled(all: readonly Overruled[]): boolean {
-    const notice = overruledNotice(all)
-    if (notice) this._events.emit('notice', notice)
-    return notice !== null
   }
 
   private _emitRecordChange(data: GameProjectData, op: RecordOp): void {
@@ -1748,15 +1744,16 @@ export class ProjectStore {
    */
   private _applyRemoteValue(op: ValueOp, from?: string): void {
     const ref = valueRefOf(op)
-    const loading = ref.what === 'sheet' ? this.comingSheets.loading(ref.id) : undefined
+    const sheetId = sheetOfValue(ref)
+    const loading = sheetId === null ? undefined : this.comingSheets.loading(sheetId)
     if (loading) {
       void loading.then(() => this._applyRemoteValue(op, from))
       return
     }
-    const deleted = ref.what === 'sheet' ? this.deletedSheets.of(ref.id) : undefined
+    const deleted = sheetId === null ? undefined : this.deletedSheets.of(sheetId)
     if (!deleted && op.kind === SPRITESET_UPDATE_KIND && bringsPictures(op)) this.sheets.keepBorrowed(ref.id)
-    const now = deleted ? deleted.data : this._valueNow(ref)
-    const lost = this._lost()
+    const now = this._valueNow(ref, deleted?.data)
+    const lost = collectLost((notice) => this._events.emit('notice', notice))
     const order = this._lines.order(from)
     const edited = order.receiveValue(now, this._files.theirValue(op), lost.tell)
     this._lines.passOn(op, from)
@@ -1768,6 +1765,7 @@ export class ProjectStore {
             now as SpriteSetReference[] | undefined,
           )
         : edited
+    if (order.strokesUnder(op, now, next).length > 0) this._events.emit('notice', { kind: 'step-gone' })
     if (isSameValue(now, next)) return
     if (deleted) {
       this.deletedSheets.edit(deleted, op, next)
@@ -1791,6 +1789,7 @@ export class ProjectStore {
       void loading.then(() => this._applyRemotePixels(op, from))
       return
     }
+    if (isStepStroke(op)) this._lines.order(from).receiveStroke(op)
     this.pictures.receive(op)
     this._lines.passOn(op, from)
   }
@@ -1908,7 +1907,8 @@ export class ProjectStore {
     }
   }
 
-  private _valueNow({ what, id }: ValueRef): unknown {
+  private _valueNow(ref: ValueRef, sheet = this.resource?.spriteSets.get(sheetOfValue(ref) ?? '')?.data): unknown {
+    const { what, id } = ref
     switch (what) {
       case 'map-name':
         return this._mapName(id)
@@ -1923,7 +1923,9 @@ export class ProjectStore {
       case 'title':
         return this.title()
       case 'sheet':
-        return this.resource?.spriteSets.get(id)?.data
+        return sheet
+      case 'moves':
+        return movementOf(sheet, tileOfMoves(id).spriteId)
     }
   }
 
@@ -1944,6 +1946,8 @@ export class ProjectStore {
         return this._putTitle(value as TitleConfig | null)
       case 'sheet':
         return this.sheets.putTheirSheet(id, value as SpriteSetData)
+      case 'moves':
+        return this.sheets.putTheirMoves(tileOfMoves(id), value as PictureMovement | null)
     }
   }
 

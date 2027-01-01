@@ -1,15 +1,19 @@
 import {
   isSameValue,
+  type PictureMovement,
+  SPRITESET_MOVES_KIND,
   SPRITESET_UPDATE_KIND,
   type SpriteSetData,
   SpriteSetFormat,
   type SpriteSetReference,
   type ValueOp,
+  withMoves,
 } from '@pixelrpg/engine'
 
 import type { DeletedParts, PartOf } from './deleted-parts.ts'
 import type { DrawnSheet } from './picture-edits.ts'
 import type { SheetEdits } from './sheet-edits.ts'
+import type { StepEdits } from './step-edits.ts'
 
 /** A sheet and the file of its picture, as far as they could be read. */
 export interface ReadSheet {
@@ -36,6 +40,7 @@ export interface DeletedSheetsHost {
   /** `sheet` with an id and a name that no other has. */
   beside(sheet: SpriteSetData): SpriteSetData
   takeTheirPictures: SheetEdits['takeTheirPictures']
+  settled: StepEdits['settled']
 }
 
 /** Whether a file can hold it: what a friend sends may be anything. */
@@ -112,7 +117,13 @@ export class DeletedSheets {
 
   /** What a friend changed on a sheet before they heard that it is deleted: it has that when it comes back. */
   edit(sheet: GoneSheet, op: ValueOp, next: unknown): void {
-    if (op.kind !== SPRITESET_UPDATE_KIND || !isSheet(next)) return
+    if (op.kind === SPRITESET_MOVES_KIND) {
+      const { spriteSetId, spriteId } = op.payload
+      const moved = sheet.data && withMoves(sheet.data, new Map([[spriteId, next as PictureMovement | null]]))
+      if (sheet.data && moved) this.putStep(spriteSetId, this._host.settled(spriteSetId, sheet.data, moved))
+      return
+    }
+    if (op.kind !== SPRITESET_UPDATE_KIND || !isSheet(next) || !sheet.data) return
     const write = (bytes: Uint8Array) => {
       sheet.image = bytes
       return true
@@ -120,8 +131,18 @@ export class DeletedSheets {
     const { id } = op.payload.data
     const kept = this._keptAs(id, sheet.data)
     this._host.takeTheirPictures(op.payload, sheet.data, next, { read: () => sheet.image, write })
-    sheet.data = next
-    if (kept && sheet.image) this._host.parts.amend({ ...kept, sheet: { ...next, id } }, sheet.image)
+    sheet.data = this._host.settled(id, sheet.data, next)
+    if (kept && sheet.image) this._host.parts.amend({ ...kept, sheet: { ...sheet.data, id } }, sheet.image)
+  }
+
+  /** Somebody drew on a step of a picture of a sheet that is gone. */
+  putStep(id: string, data: SpriteSetData): boolean {
+    const sheet = this.of(id)
+    if (!sheet) return false
+    const kept = this._keptAs(id, sheet.data)
+    sheet.data = data
+    if (kept && sheet.image) this._host.parts.amend({ ...kept, sheet: { ...data, id } }, sheet.image)
+    return true
   }
 
   /**

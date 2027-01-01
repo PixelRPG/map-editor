@@ -1365,12 +1365,12 @@ export class Engine {
     return this.syncingSheets
   }
 
-  /** Somebody drew on a picture of a sheet: read its file again and draw everything with it anew. */
-  pictureChanged(spriteSetId: string): Promise<void> {
+  /** Somebody drew on a picture of a sheet: read its file again and draw everything with it anew. `latest` as above. */
+  pictureChanged(spriteSetId: string, latest: () => SpriteSetData | undefined = () => undefined): Promise<void> {
     this.syncingSheets = (this.syncingSheets ?? Promise.resolve()).then(async () => {
       const resource = this.gameProjectResource
       const sheet = resource?.spriteSets.get(spriteSetId)
-      if (!resource || !sheet?.data || !(await sheet.takePictures())) return
+      if (!resource || !sheet?.data || !(await sheet.takePictures(() => latest() ?? sheet.data))) return
       if (resource === this.gameProjectResource) this.redrawPictures(resource, spriteSetId)
     })
     return this.syncingSheets

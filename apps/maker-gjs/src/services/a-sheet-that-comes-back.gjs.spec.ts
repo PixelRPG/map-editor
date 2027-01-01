@@ -18,6 +18,7 @@ import { until } from '@pixelrpg/engine/until'
 
 import { editClosedMap } from './collab-map-ops.ts'
 import { closedMapsOf } from './closed-maps.ts'
+import { stepsInGame } from './steps-in-game.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import { type Person, picture } from './random-game.test-data.ts'
 import { compare } from './same-game.test-data.ts'
@@ -62,6 +63,10 @@ const addsPicture: Deed = ({ store }, sheet) =>
 
 const draws: Deed = ({ store }, sheet) =>
   void store.pictures.change({ spriteSetId: sheet, spriteId: 1 }, { cells: [[0, 0, '#d2504f']] })
+
+const drawsOnStep: Deed = ({ store }, sheet) =>
+  void stepsInGame(store, { spriteSetId: sheet, spriteId: 3 })?.change('one', { cells: [[1, 0, '#d2504f']] })
+const letsMove: Deed = ({ store }, sheet) => void stepsInGame(store, { spriteSetId: sheet, spriteId: 1 })?.begin()
 
 const nameOf = ({ store }: Person, sheet: string) => store.resource?.spriteSets.get(sheet)?.data?.name
 const has = (store: Person['store'], sheet: string) => !!store.data?.spriteSets.some(({ id }) => id === sheet)
@@ -224,7 +229,16 @@ export default async () => {
   await on('Gjs', async () => {
     await describe('a sheet that is deleted and taken back', async () => {
       const LIMIT = 60_000
-      const meanwhile: Record<string, Deed> = { renames, makesWall, paints, givesAway, addsPicture, draws }
+      const meanwhile: Record<string, Deed> = {
+        renames,
+        makesWall,
+        paints,
+        givesAway,
+        addsPicture,
+        draws,
+        drawsOnStep,
+        letsMove,
+      }
 
       await it(
         'is there again for both when both do that',

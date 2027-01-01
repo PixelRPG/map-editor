@@ -1,5 +1,5 @@
 import { changeBetween, contactSheet, type MovingSpeed, type Picture, sideBySide } from '@pixelrpg/drawing'
-import { isDrawnMovement, isReadyMovement, type PictureMovement } from '@pixelrpg/engine'
+import { isReadyMovement, type PictureMovement } from '@pixelrpg/engine'
 import { type ChosenMovement, type Moment, readyMoments, waysOf } from '@pixelrpg/gjs/picture-moves'
 
 import { movesInGame } from '../services/moves-in-game.ts'
@@ -91,7 +91,7 @@ export function chosenWords({ way, speed }: ChosenMovement): string {
 /** The same for what a picture says in the file. */
 export function movementWords(moves: PictureMovement | undefined): string {
   if (isReadyMovement(moves)) return chosenWords({ way: moves.way, speed: moves.speed ?? 'usual' })
-  return chosenWords({ way: isDrawnMovement(moves) ? 'own' : 'still', speed: 'usual' })
+  return chosenWords({ way: moves ? 'own' : 'still', speed: 'usual' })
 }
 
 /** What can be said in `moves` of this picture, the likeliest first. */

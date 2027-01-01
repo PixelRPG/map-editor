@@ -1479,11 +1479,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     ] as const) {
       this._projectStore.on(event, () => this._engineCtl.engine?.projectChanged())
     }
+    const sheetNow = (id?: string) => (id ? this._projectStore.resource?.spriteSets.get(id)?.data : undefined)
     // An open map draws from sheets of its own: also what a peer sent, which comes after the thing it is for.
     this._projectStore.on('sprite-sets-changed', ({ spriteSetId }) => {
-      this._engineCtl.engine?.spriteSetsChanged(spriteSetId, () =>
-        spriteSetId ? this._projectStore.resource?.spriteSets.get(spriteSetId)?.data : undefined,
-      )
+      this._engineCtl.engine?.spriteSetsChanged(spriteSetId, () => sheetNow(spriteSetId))
       this._emptyHand()
       const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
       if (project && mapId) void this._scene_editor_view.refreshTilesets(project, mapId)
@@ -1494,7 +1493,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     })
     // The map follows each stroke; what is in the hand stays there.
     this._projectStore.on('picture-changed', ({ spriteSetId }) => {
-      this._engineCtl.engine?.pictureChanged(spriteSetId)
+      this._engineCtl.engine?.pictureChanged(spriteSetId, () => sheetNow(spriteSetId))
       this._worldAndMap.projectChanged()
       refreshBrushes()
     })

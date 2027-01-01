@@ -40,6 +40,7 @@ import { type ItemDefinition, sanitizeItems } from '../types/data/items.ts'
 import { effectiveLanguages, isLocaleCode, languagesError, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { type MapMusic, mapMusicError } from '../types/data/MapData.ts'
 import type { MapMood } from '../types/data/MapMood.ts'
+import type { PictureMovement } from '../types/data/PictureMovement.ts'
 import { type RoutineDefinition, sanitizeRoutines } from '../types/data/routines.ts'
 import { type SoundEntry, sanitizeSounds } from '../types/data/SoundEntry.ts'
 import { isEntityDefinition } from '../types/data/EntityDefinition.ts'
@@ -104,6 +105,7 @@ export const SPRITESET_ADD_CHUNK_KIND = '__project/spriteset.add.chunk'
 export const SPRITESET_UPDATE_KIND = '__project/spriteset.update'
 export const SPRITESET_REMOVE_KIND = '__project/spriteset.remove'
 export const SPRITESET_PIXELS_KIND = '__project/spriteset.pixels'
+export const SPRITESET_MOVES_KIND = '__project/spriteset.moves'
 export const MAP_CREATE_CHUNK_KIND = '__project/map.create.chunk'
 export const MAP_RENAME_KIND = '__project/map.rename'
 export const MAP_REMOVE_KIND = '__project/map.remove'
@@ -420,13 +422,35 @@ export interface SpriteSetRemoveOp {
  * to be counted. `pixels` is what `packedChange` there makes; read it with
  * `unpackedChange`, it comes from somebody else. Columns count from the middle
  * of the picture, because a cell can get wider on both sides.
+ * With `step` it is a step somebody drew for the picture (`OwnMovement`):
+ * `spriteId` is the first tile of the picture, the columns count from its middle,
+ * and a pixel can be `AS_PICTURE`.
  */
 export interface SpriteSetPixelsOp {
   kind: typeof SPRITESET_PIXELS_KIND
-  payload: { spriteSetId: string; spriteId: number; edit: string } & (
+  payload: { spriteSetId: string; spriteId: number; step?: string; edit: string } & (
     | { turn: number; pixels: unknown; isOn?: undefined }
     | { isOn: boolean; turn?: undefined; pixels?: undefined }
   )
+  peerId: string
+  seq: number
+}
+
+/**
+ * Peer → peers: a tile of a sheet moves in another way from now on, or stands
+ * still (`null`). Of steps somebody drew it says which there are, in which
+ * order and for how long, and what is drawn only in those that are new: two
+ * who each add one both keep theirs, and strokes cross on their own
+ * ({@link SpriteSetPixelsOp}).
+ */
+export interface SpriteSetMovesOp {
+  kind: typeof SPRITESET_MOVES_KIND
+  payload: {
+    spriteSetId: string
+    spriteId: number
+    moves: PictureMovement | null
+    before: PictureMovement | null
+  }
   peerId: string
   seq: number
 }
@@ -700,6 +724,7 @@ export type ProjectOp = (
   | SpriteSetUpdateOp
   | SpriteSetRemoveOp
   | SpriteSetPixelsOp
+  | SpriteSetMovesOp
 ) & {
   /**
    * How many project ops of the guest the host had taken in when it sent this
@@ -1707,6 +1732,17 @@ export function createSpriteSetPixelsOp({
   ...payload
 }: { peerId: string; seq: number } & SpriteSetPixelsOp['payload']): SpriteSetPixelsOp {
   return { kind: SPRITESET_PIXELS_KIND, payload, peerId, seq }
+}
+
+/** Whether somebody drew on a step of a picture that moves. It is in the file of the sheet, and not in its picture. */
+export const isStepStroke = (op: ProjectOp): op is SpriteSetPixelsOp =>
+  op.kind === SPRITESET_PIXELS_KIND && op.payload.step !== undefined
+
+export function createSpriteSetMovesOp(
+  args: { peerId: string; seq: number } & SpriteSetMovesOp['payload'],
+): SpriteSetMovesOp {
+  const { peerId, seq, ...payload } = args
+  return { kind: SPRITESET_MOVES_KIND, payload, peerId, seq }
 }
 
 /**

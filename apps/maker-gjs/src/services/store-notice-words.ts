@@ -48,6 +48,9 @@ export function noticeWords(notice: NoticeInWords, friend: string): string {
     case 'sheet-kept':
       // Translators: first the name of the other person, then of a picture both have in their game.
       return fillPlaceholders(_('%s deleted “%s”. It stays, because it is still in use.'), friend, notice.name)
+    case 'step-gone':
+      // Translators: one of the pictures something moves through; %s is the other person.
+      return _('%s deleted the step you just drew on.').replace('%s', () => friend)
     case 'sheet-back':
       // Translators: first the name of the other person, then of a picture that was deleted here.
       return fillPlaceholders(_('%s is using “%s”, so it is back.'), friend, notice.name)

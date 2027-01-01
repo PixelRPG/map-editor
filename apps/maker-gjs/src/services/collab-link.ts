@@ -15,8 +15,7 @@ import {
   type FileWantedOp,
   heardEdit,
   isCoveredByWatermark,
-  isRecordOp,
-  isValueOp,
+  isCounted,
   JoinError,
   type LostEdit,
   type Overruled,
@@ -435,8 +434,7 @@ export class CollabLink {
     if (this.over) return
     const built = build({ ...this.stamper.next(), to: this.id })
     const op = built.kind === SPRITESET_REMOVE_KIND ? this.sheets.removing(built) : built
-    const isCounted = isRecordOp(op) || isValueOp(op)
-    if (isFile(op) || (isCounted && this.owner.projectRecord)) this.peer.sendOp(op)
+    if (isFile(op) || (isCounted(op) && this.owner.projectRecord)) this.peer.sendOp(op)
     else {
       this.wholes.sent++
       this.peer.sendOp(op)
@@ -524,7 +522,7 @@ export class CollabLink {
       }
       case 'project':
         if (route.op.kind === FILE_PART_KIND) this.filePartAt = Date.now()
-        if (!isFile(route.op) && !isRecordOp(route.op) && !isValueOp(route.op)) this.wholes.came++
+        if (!isFile(route.op) && !isCounted(route.op)) this.wholes.came++
         if (route.op.kind === SPRITESET_REMOVE_KIND && this.sheets.isCrossed(route.op)) return
         this.projectOps.deliver(route.op)
         this.projectEdited(route.op, false)
@@ -602,7 +600,7 @@ export class CollabLink {
 
   private projectEdited(op: ProjectOp, own: boolean): void {
     if (op.kind === SPRITESET_REMOVE_KIND || op.kind === MAP_REMOVE_KIND) this.uncountedEdit(own)
-    else if (!this.owner.isGuest && (isRecordOp(op) || isValueOp(op))) this.projectCheck.touch('')
+    else if (!this.owner.isGuest && isCounted(op)) this.projectCheck.touch('')
   }
 
   /** A whole sheet or map came or went. The counts of the check know only edits. */

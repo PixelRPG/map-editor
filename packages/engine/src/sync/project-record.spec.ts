@@ -6,15 +6,17 @@ import {
   createCreditsSetOp,
   createEntityRemoveOp,
   createEntityUpsertOp,
+  createMapRenameOp,
   createPlayerSetOp,
   createSoundsSetOp,
+  createSpriteSetMovesOp,
+  createSpriteSetPixelsOp,
   createSpriteSetRemoveOp,
-  createMapRenameOp,
-  type MapName,
   createStartupSetOp,
   createTaskUpsertOp,
+  type MapName,
 } from './project-operations.ts'
-import { applyRecordOp, isRecordOp, projectDigest, type RecordOp, RecordOrder } from './project-record.ts'
+import { applyRecordOp, isCounted, isRecordOp, projectDigest, type RecordOp, RecordOrder } from './project-record.ts'
 
 const npc: EntityDefinition = { id: 'npc-1', name: 'NPC', components: [] }
 const task = (id: string, note?: string): TaskData => ({
@@ -32,6 +34,43 @@ const added = (seq: number, id: string, seen?: number): RecordOp => ({
 const ids = (data: GameProjectData) => data.tasks?.map(({ id }) => id)
 
 export default async () => {
+  await describe('a stroke on a step of a picture that moves', async () => {
+    const steps = (...ids: string[]) => ({ steps: ids.map((id) => ({ id, duration: 100 })) })
+    const place = { spriteSetId: 'garden', spriteId: 4 }
+    const stroke = (seq: number, step: string) =>
+      createSpriteSetPixelsOp({ peerId: 'p', seq, ...place, step, edit: `e-${seq}`, turn: 0, pixels: [] })
+    /** Takes `b` away. */
+    const away = createSpriteSetMovesOp({
+      peerId: 'q',
+      seq: 0,
+      ...place,
+      moves: steps('a'),
+      before: steps('a', 'b'),
+    })
+    type Counted = Parameters<RecordOrder['receiveValue']>[1]
+
+    await it('counts for both, and one on the picture itself does not', async () => {
+      const { step: _, ...onPicture } = stroke(0, 'b').payload
+      expect([isCounted(stroke(0, 'b')), isCounted({ ...stroke(0, 'b'), payload: onPicture })]).toStrictEqual([
+        true,
+        false,
+      ])
+      const [host, guest] = [new RecordOrder(false), new RecordOrder(true)]
+      host.receiveStroke(guest.sent(stroke(0, 'b')) as ReturnType<typeof stroke>)
+      expect([guest.counts.own, host.counts.peer]).toStrictEqual([1, 1])
+    })
+
+    await it('is told as lost only when who deleted the step had not seen it', async () => {
+      for (const hasSeen of [false, true]) {
+        const [deleter, drawer] = [new RecordOrder(false), new RecordOrder(true)]
+        const sent = ['a', 'b'].map((step, seq) => drawer.sent(stroke(seq, step)) as ReturnType<typeof stroke>)
+        if (hasSeen) for (const op of sent) deleter.receiveStroke(op)
+        const lost = drawer.strokesUnder(deleter.sent(away) as Counted, steps('a', 'b'), steps('a'))
+        expect(lost.map(({ payload }) => payload.step)).toStrictEqual(hasSeen ? [] : ['b'])
+      }
+    })
+  })
+
   await describe('applyRecordOp', async () => {
     await it('puts a thing in, changes it by its id, and takes it out with the hero mark', async () => {
       const data = project()

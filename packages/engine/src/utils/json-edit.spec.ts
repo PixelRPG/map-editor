@@ -121,6 +121,34 @@ export default async () => {
       expect(takenBack(moving(fast), moving({ way: 'sways' }), moving(steps(1, 2)))).toStrictEqual(moving(fast))
     })
 
+    await it('keeps the steps both of two people drew for one picture, and nobody else wins over a stroke', async () => {
+      const steps = (...all: [id: string, duration: number, colour?: string][]) => ({
+        id: 1,
+        moves: {
+          steps: all.map(([id, duration, a]) => ({ id, duration, ...(a && { colours: { a }, rows: ['a'] }) })),
+        },
+      })
+      const was = steps(['picture', 400], ['one', 200, '#111111'])
+      const now = steps(['picture', 400], ['one', 200, '#222222'], ['mine', 200])
+      const told: unknown[] = []
+      const tell: OnOverruled = ({ path }) => told.push(path)
+      const theirs = steps(['picture', 400], ['theirs', 100, '#333333'], ['one', 300, '#111111'])
+      const both = editedLike<object>(now, was, theirs, tell) as typeof was
+      expect(both.moves.steps.map(({ id, duration, colours }) => [id, duration, colours?.a])).toStrictEqual([
+        ['picture', 400, undefined],
+        ['theirs', 100, '#333333'],
+        ['one', 300, '#222222'],
+        ['mine', 200, undefined],
+      ])
+      expect(told).toStrictEqual([])
+      // One that went is gone, and a ready-made way is still one choice.
+      expect(editedLike<object>(now, was, steps(['picture', 400]))).toStrictEqual(
+        steps(['picture', 400], ['mine', 200]),
+      )
+      const sways = { id: 1, moves: { way: 'sways' } }
+      expect(editedLike<object>(now, was, sways)).toStrictEqual(sways)
+    })
+
     await it('takes a key away', async () => {
       const [before, after] = [{ x: 1, overrides: { name: 'n' } }, { x: 1 }] as { x: number; overrides?: object }[]
       expect(editedLike({ ...before, x: 2 }, before, after)).toStrictEqual({ x: 2 })
