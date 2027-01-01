@@ -4,7 +4,6 @@ import {
   type EngineEventMap,
   type ObjectPlacement,
   resolvePlacementDefinition,
-  type SpriteSetData,
   type TileStamp,
 } from '@pixelrpg/engine'
 import { forInput } from '@pixelrpg/gjs'
@@ -19,7 +18,7 @@ import { Matter } from './matters.ts'
 import { type KnownThing, laidWords, takenWords, withoutThings } from './piece-words.ts'
 import { placeOnMap, type PlaceOnMapContext } from './place-on-map.ts'
 import type { ProjectStore } from './project-store.ts'
-import { doorForHouse } from './ready-made.ts'
+import { type DoorLook, doorForHouse } from './ready-made.ts'
 import type { SceneNavigator } from './scene-navigator.ts'
 
 export interface HandOnMapHost {
@@ -92,7 +91,7 @@ export class HandOnMap {
   }
 
   takeReadyMade(id: string): void {
-    const doorOf = (sheet: SpriteSetData | null) => doorForHouse(this._host.store, sheet, _)
+    const doorOf = (look: DoorLook) => doorForHouse(this._host.store, look, _)
     const taken = this._host.mapView().takeReadyMade(id, doorOf)
     if (!taken) return
     this._paintWithPicked()

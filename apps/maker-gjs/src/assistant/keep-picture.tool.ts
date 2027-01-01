@@ -1,32 +1,25 @@
 import GLib from '@girs/glib-2.0'
-import { CLEAR, pictureOf, type Size, sizeOf, tilesOfPicture, WAYS } from '@pixelrpg/drawing'
-import {
-  defaultTerrainLayout,
-  type SpriteSetData,
-  TerrainPreset,
-  terrainTilesForPreset,
-  usualAbove,
-} from '@pixelrpg/engine'
+import { CLEAR, pictureOf, sizeOf, WAYS } from '@pixelrpg/drawing'
+import { defaultTerrainLayout, type SpriteSetData, TerrainPreset, terrainTilesForPreset } from '@pixelrpg/engine'
 import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 
 import { creditAi } from '../services/credits-edit.ts'
 import { figureSheet, type SheetLook } from '../services/figure-sheet.ts'
 import { keepDrawings } from '../services/own-drawings.ts'
-import { keepPiece } from '../services/own-pieces.ts'
 import { Asked } from './asked.ts'
 import { ifTaken } from './if-taken.ts'
-import { solidTiles } from './solid-tiles.ts'
 import { figureStepBack, keptForFigure } from './keep-for-figure.ts'
 import { drawnBack, keptInstead } from './keep-instead.ts'
+import { cannotStore, isOfTiles, type Kept, keptAsPiece, largeStepBack, sheetFor } from './keep-large.ts'
 import type { Paper } from './papers.ts'
 import { ALL_PROPOSALS, allAnswers, answerTo, proposed, withdrawn } from './propose.ts'
 import { ON_MAP_WORDS } from './tile-on-map.ts'
-import { type Answer, Refusal, type Tool } from './tool.ts'
+import { Refusal, type Tool } from './tool.ts'
 import type { Workbench } from './workbench.ts'
 
 const KEYS = [
-  ...['paper', 'name', 'figure', 'instead_of', 'propose_for', 'why', 'sheet', 'solid', 'undo'],
+  ...['paper', 'name', 'figure', 'instead_of', 'propose_for', 'why', 'sheet', 'solid', 'grows', 'undo'],
   ...['proposal', 'withdraw', 'on_map'],
 ]
 
@@ -36,7 +29,7 @@ export const keepPictureTool: Tool = {
   isReading: false,
   description:
     'Put a paper into the game as new pictures. A walk becomes a figure one can choose for a person, a ground a brush for ' +
-    'maps, a picture of several tiles one that is painted as a whole. With "figure" a figure of the game gets more ' +
+    'maps, a picture of several tiles one that is painted as a whole, or with "grows" a building or a fence of any size. With "figure" a figure of the game gets more ' +
     'pictures, as raised arms (make_set "carry"). With "instead_of" it takes the place of a picture there is; with ' +
     '"propose_for" the person sees it beside that picture and decides, also while the game is open. Nothing else changes one.',
   input: {
@@ -77,7 +70,7 @@ export const keepPictureTool: Tool = {
           'Nothing changes.',
       },
       withdraw: { type: 'boolean', description: 'Beside "proposal": it is not shown any more.' },
-      undo: { type: 'string', description: 'Take back a call with "figure" or "instead_of" by its name, "k1". Alone.' },
+      undo: { type: 'string', description: 'Take back a call by the name it answered with, "k1". Alone.' },
       sheet: {
         type: 'string',
         description:
@@ -89,6 +82,15 @@ export const keepPictureTool: Tool = {
         description:
           'Whether it is in the way, as a post or a wall. Of a tall picture only the lower tiles are; one walks behind the ' +
           'rest. For some of its tiles only, as the pillars of an arch, say which, counted from 0: "row 2 column 0 3".',
+      },
+      grows: {
+        type: 'object',
+        additionalProperties: false,
+        description:
+          'The paper is the smallest size, with each column and row of tiles once. These repeat, counted from 0: ' +
+          '{"wider": "column 1-2", "taller": "row 2", "door": "column 3 row 4"}. Each time, the columns come in together ' +
+          '("column 1 3": one on each side of a door), the rows one by one. The door is drawn there and can be led on.',
+        properties: { wider: { type: 'string' }, taller: { type: 'string' }, door: { type: 'string' } },
       },
     },
   },
@@ -121,6 +123,7 @@ export const keepPictureTool: Tool = {
       if (asked.written().length > 1) asked.refuse('undo', 'stands alone')
       const step = bench.kept.find(undo)
       if ('back' in step) return figureStepBack(bench, step, undo)
+      if ('to' in step) return bench.game.change(() => largeStepBack(bench, step, undo))
       return bench.game.change(async () => drawnBack(bench, step, undo))
     }
     const from = asked.neededText('paper')
@@ -134,13 +137,13 @@ export const keepPictureTool: Tool = {
     if (asked.has('why')) asked.refuse('why', 'goes with "propose_for" only')
     const figure = asked.text('figure')
     if (figure !== undefined) {
-      const other = ['name', 'instead_of', 'sheet', 'solid'].find((key) => asked.has(key))
+      const other = ['name', 'instead_of', 'sheet', 'solid', 'grows'].find((key) => asked.has(key))
       if (other) asked.refuse(other, 'does not go with "figure": the pictures belong to the figure then')
       return keptForFigure(bench, paper, figure)
     }
     const old = asked.text('instead_of')
     if (old !== undefined) {
-      const other = ['name', 'sheet', 'solid'].find((key) => asked.has(key))
+      const other = ['name', 'sheet', 'solid', 'grows'].find((key) => asked.has(key))
       if (other) asked.refuse(other, 'does not go with "instead_of": all but the picture stays as it is')
       return keptInstead(bench, paper, old)
     }
@@ -148,11 +151,16 @@ export const keepPictureTool: Tool = {
     const name = asked.neededText('name').trim() || asked.refuse('name', 'is empty')
     const isSet = paper.kind !== 'picture'
     if (isSet && asked.has('sheet')) asked.refuse('sheet', 'does not go with this paper: it gets a sheet of its own')
-    const keep = isSet ? keptAsSheet : isOfTiles(paper, bench) ? keptAsPiece : keptOnSheet
+    const isLarge = isOfTiles(paper, bench)
+    if (asked.has('grows') && !isLarge) {
+      const { width, height } = bench.tile()
+      asked.refuse('grows', `is for one picture of several whole tiles of ${width}x${height}, and "${from}" is none`)
+    }
+    const keep = isSet ? keptAsSheet : isLarge ? keptAsPiece : keptOnSheet
     const before = sheetCount(bench)
-    const { text, sheet, ...more } = await keep(bench, paper, name, asked)
+    const { text, sheet, after, ...more } = await keep(bench, paper, name, asked)
     const hint = sheetCount(bench) > before && comesAlong(bench) ? NEEDS_A_PACK : ''
-    return { ...more, text: text + creditWords(bench, sheet) + hint }
+    return { ...more, text: text + creditWords(bench, sheet) + hint + (after ? `\n${after}` : '') }
   },
 }
 
@@ -160,11 +168,6 @@ export const keepPictureTool: Tool = {
 function creditWords({ store }: Workbench, sheet: string): string {
   if (!creditAi(store, store.resource?.spriteSets.get(sheet)?.data, uiLanguage())) return ''
   return ' The credits of the game say from now on that pictures are drawn with an AI, and no licence: none is written down.'
-}
-
-interface Kept extends Answer {
-  /** The sheet it is on. */
-  readonly sheet: string
 }
 
 const NEEDS_A_PACK =
@@ -177,18 +180,6 @@ const sheetCount = ({ store }: Workbench): number => store.resource?.spriteSets.
 function comesAlong({ game }: Workbench): boolean {
   const games = GLib.path_get_dirname(GLib.path_get_dirname(game.path))
   return GLib.file_test(`${games}/starter-packs.json`, GLib.FileTest.EXISTS)
-}
-
-/** Whether it is one picture that lies over several tiles. */
-function isOfTiles({ views }: Paper, bench: Workbench): boolean {
-  const [drawing, ...others] = Object.values(views)
-  const [{ width, height }, tile] = [sizeOf(drawing), bench.tile()]
-  return (
-    others.length === 0 &&
-    width % tile.width === 0 &&
-    height % tile.height === 0 &&
-    (width > tile.width || height > tile.height)
-  )
 }
 
 /** A walk or a ground: the pictures of a whole sheet. */
@@ -206,30 +197,6 @@ async function keptAsSheet(bench: Workbench, paper: Paper, name: string, asked: 
   const added = await bench.store.comingSheets.import({ data, sourcePath: '', image }, { isShown: true, quiet: true })
   if (!added) return cannotStore()
   return { sheet: added.id, text: `"${name}" is in the game: sheet ${added.id}. ${says}` }
-}
-
-/** As one that is painted as a whole, on the sheet somebody named or on that of all large drawings, as the maker does it. */
-async function keptAsPiece(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Kept> {
-  const [drawing] = Object.values(paper.views)
-  const [{ width, height }, tile] = [sizeOf(drawing), bench.tile()]
-  const [columns, rows] = [width / tile.width, height / tile.height]
-  const above = usualAbove(rows)
-  const solid = solidTiles(asked, { columns, rows, above })
-  const sheet = sheetFor(bench, tile, asked)
-  if (sheet && sheet.columns < columns) {
-    asked.refuse('sheet', `is "${sheet.id}" with ${sheet.columns} tiles in a row, and this picture has ${columns}`)
-  }
-  const tiles = tilesOfPicture(pictureOf(drawing), tile).map((one, i) => ({
-    picture: one,
-    // Who stands behind a tree is seen under its crown, so only the trunk is in the way.
-    like: { name, ...(solid.has(i) ? { solid: true } : {}) },
-  }))
-  const { spriteSetId, spriteIds } = (await keepPiece(bench.store, { tiles, columns, above }, sheet)) ?? cannotStore()
-  const behind = above
-    ? ` Who goes behind it is hidden by its upper ${above === 1 ? 'row' : `${above} rows`} of tiles.`
-    : ''
-  const says = `One paints it on a map as a whole, ${columns}x${rows} tiles.${behind}`
-  return { sheet: spriteSetId, text: `"${name}" is in the game, as ${spriteSetId}#${spriteIds[0]}. ${says}` }
 }
 
 function walkSheetOf({ views, points }: Paper) {
@@ -280,22 +247,6 @@ async function keptOnSheet(bench: Workbench, paper: Paper, name: string, asked: 
   const kept = places.map(({ spriteSetId, spriteId }, i) => `"${drawings[i].name}" as ${spriteSetId}#${spriteId}`)
   const lost = paper.points ? ' Where its hand and head are is not kept: only a walk (make_set) becomes a figure.' : ''
   return { sheet: places[0].spriteSetId, text: `In the game now: ${kept.join(', ')}.${lost}` }
-}
-
-/** The sheet somebody named, `undefined` for the one of all drawings. */
-function sheetFor(bench: Workbench, size: Size, asked: Asked): SpriteSetData | undefined {
-  const id = asked.text('sheet')
-  if (id === undefined) return undefined
-  const data = bench.store.resource?.spriteSets.get(id)?.data
-  if (!data) return asked.refuse('sheet', `is "${id}", and there is no such sheet. Leave it out for a new one`)
-  if (data.kind === 'character') return asked.refuse('sheet', `is "${id}", a figure`)
-  if (data.spriteWidth === size.width && data.spriteHeight === size.height) return data
-  const [own, its] = [`${size.width}x${size.height}`, `${data.spriteWidth}x${data.spriteHeight}`]
-  return asked.refuse('sheet', `is "${id}" with pictures of ${its}, and this one is ${own}`)
-}
-
-function cannotStore(): never {
-  throw new Refusal('It could not be stored: the folder of the game cannot be written. The paper is still there.')
 }
 
 const cellsOf = (count: number, columns: number) =>

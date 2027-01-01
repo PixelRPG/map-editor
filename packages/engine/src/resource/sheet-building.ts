@@ -150,6 +150,20 @@ export function planOf(
   }
 }
 
+const pictures = new WeakMap<SheetOfBuildings, ReadonlySet<SheetPiece>>()
+
+type SheetOfBuildings = Pick<SpriteSetData, 'buildings' | 'columns' | 'pieces'>
+
+/** The pictures of `sheet` that are a building in its smallest size. */
+export function picturesOfBuildings(sheet: SheetOfBuildings): ReadonlySet<SheetPiece> {
+  let found = pictures.get(sheet)
+  if (!found) {
+    found = new Set(buildingsIn(sheet).flatMap((building) => pictureOfBuilding(sheet, building) ?? []))
+    pictures.set(sheet, found)
+  }
+  return found
+}
+
 /** The picture of several tiles on `sheet` that is `plan` in its smallest size: both are one thing. */
 export function pictureOfBuilding(
   sheet: Pick<SpriteSetData, 'columns' | 'pieces'>,

@@ -27,6 +27,7 @@ import checkSuite from './assistant/check.gjs.spec.js'
 import drawingToolsSuite from './assistant/drawing-tools.gjs.spec.js'
 import gameOnDiskSuite from './assistant/game-on-disk.gjs.spec.js'
 import gameHoldsSuite from './services/game-holds.gjs.spec.js'
+import keepGrowingSuite from './assistant/keep-growing.gjs.spec.js'
 import keepInsteadSuite from './assistant/keep-instead.gjs.spec.js'
 import proposeSuite from './assistant/propose.gjs.spec.js'
 import morePicturesSuite from './assistant/more-pictures.gjs.spec.js'
@@ -284,6 +285,7 @@ const PARTS = {
     checkSuite,
     drawingToolsSuite,
     keepInsteadSuite,
+    keepGrowingSuite,
     proposeSuite,
     proposalLineSuite,
     morePicturesSuite,

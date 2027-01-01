@@ -1,10 +1,19 @@
-import { type MapData, pieceOfSprite, sameJsonValue, spriteOfPiece, terrainCatalogForMap } from '@pixelrpg/engine'
-import { groundPictureAt, namesInPiece, type PaintedPart } from '@pixelrpg/engine/stage'
+import {
+  type MapData,
+  picturesOfBuildings,
+  pieceOfSprite,
+  sameJsonValue,
+  type SpriteSetData,
+  spriteOfPiece,
+  terrainCatalogForMap,
+  type TileSprite,
+} from '@pixelrpg/engine'
+import { asBuilt, groundPictureAt, namesInPiece, type PaintedPart } from '@pixelrpg/engine/stage'
 
 import { boxWords, byName, partWords } from '../place-words.ts'
 import type { GameFacts } from '../game-facts.ts'
 import type { Built } from './buildings.ts'
-import { MapCanvas, type Sheets, type Tile, tileName } from './map-canvas.ts'
+import { MapCanvas, planeOf, type Sheets, type Tile } from './map-canvas.ts'
 import type { PaintChange } from './painted.ts'
 import { areaWords } from './written-map.ts'
 
@@ -136,26 +145,51 @@ function looksTheSame({ sprites, previousSprites }: PaintChange['cells'][number]
   return sameJsonValue(now, before)
 }
 
-/** What stands above the ground on `tiles`, a picture of several tiles once and as a whole. */
+/** What stands above the ground on `tiles`, a picture of several tiles and a building once and as a whole. */
 function standingOn(canvas: MapCanvas, tiles: readonly Tile[]): Map<string, Standing> {
   const found = new Map<string, Standing>()
+  const buildings: PartStanding[] = []
+  const layers = canvas.open('ground', 'hero', 'overlay')
   for (const tile of tiles) {
-    for (const layer of canvas.open('hero', 'overlay')) {
-      for (const { spriteSetId, spriteId } of canvas.spritesOn(layer, tile)) {
-        const sheet = canvas.resource.getSpriteSetResource(spriteSetId)?.data
-        const own = sheet?.sprites.find(({ id }) => id === spriteId)?.name ?? null
-        const part = pieceOfSprite(sheet, spriteId)
-        const { columns = 1, rows = 1, above = 0 } = part?.piece ?? {}
-        const from = [tile.x - (part?.x ?? 0), tile.y - (part?.y ?? 0)] as const
-        const to = [from[0] + columns - 1, from[1] + rows - 1] as const
-        const inIt = sheet && part && namesInPiece(sheet.sprites, part.piece)
-        const parts = inIt ? inIt.parts.map((one) => ({ ...one, x: from[0] + one.x, y: from[1] + one.y })) : []
-        const what = `${spriteSetId}#${sheet && part ? spriteOfPiece(sheet, part.piece, 0, 0) : spriteId}`
-        found.set(`${what}:${tileName({ x: from[0], y: from[1] })}`, {
-          ...{ name: (inIt ? inIt.name : own) ?? what, from, to, above, parts },
-        })
+    for (const layer of layers) {
+      for (const sprite of canvas.spritesOn(layer, tile)) {
+        const standing = standingOf(canvas.resource.getSpriteSetResource(sprite.spriteSetId)?.data, sprite, tile)
+        if (standing.isBuilding) buildings.push(standing)
+        // What else lies on the ground is what one walks on.
+        else if (planeOf(layer) !== 'ground') found.set(`${standing.what}:${standing.from.join()}`, standing)
       }
     }
   }
+  for (const [what, parts] of Map.groupBy(buildings, (one) => one.what)) {
+    for (const one of asBuilt(parts)) found.set(`${what}:${one.from.join()}..${one.to.join()}`, one)
+  }
   return found
+}
+
+interface PartStanding extends Standing {
+  /** The picture a tile belongs to, by its first tile. */
+  readonly what: string
+  readonly isBuilding: boolean
+}
+
+function standingOf(
+  sheet: SpriteSetData | undefined,
+  { spriteSetId, spriteId }: TileSprite,
+  { x, y }: Tile,
+): PartStanding {
+  const part = sheet && pieceOfSprite(sheet, spriteId)
+  const what = `${spriteSetId}#${part ? spriteOfPiece(sheet, part.piece, 0, 0) : spriteId}`
+  if (!part) {
+    const name = sheet?.sprites.find(({ id }) => id === spriteId)?.name ?? what
+    return { name, from: [x, y], to: [x, y], above: 0, parts: [], what, isBuilding: false }
+  }
+  const { columns, rows, above = 0 } = part.piece
+  const [left, top] = [x - part.x, y - part.y]
+  const { name, parts } = namesInPiece(sheet.sprites, part.piece)
+  return {
+    ...{ name: name ?? what, above, what, isBuilding: picturesOfBuildings(sheet).has(part.piece) },
+    from: [left, top],
+    to: [left + columns - 1, top + rows - 1],
+    parts: parts.map((one) => ({ ...one, x: left + one.x, y: top + one.y })),
+  }
 }

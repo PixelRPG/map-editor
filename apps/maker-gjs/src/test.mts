@@ -22,6 +22,7 @@ import systemsTakenBackSuite from './assistant/building/systems-taken-back.spec.
 import talkRowsSuite from './assistant/building/talk-rows.spec.js'
 import writtenMapSuite from './assistant/building/written-map.spec.js'
 import sharedTilesSuite from './assistant/shared-tiles.spec.js'
+import growsSuite from './assistant/grows.spec.js'
 import accelsSuite from './actions/accels.spec.js'
 import actionRegistrySuite from './actions/action-registry.spec.js'
 import playtestActionsSuite from './actions/playtest-actions.gjs.spec.js'
@@ -403,6 +404,7 @@ const PARTS = {
     talkRowsSuite,
     writtenMapSuite,
     sharedTilesSuite,
+    growsSuite,
     accelsSuite,
     mapAskSuite,
     panelMemorySuite,

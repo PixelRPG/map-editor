@@ -1,0 +1,134 @@
+import { emptyPicture, type Picture, tilesOfPicture } from '@pixelrpg/drawing'
+import {
+  buildingsIn,
+  pictureOfBuilding,
+  type SheetBuilding,
+  type SheetPiece,
+  type SpriteDataSet,
+  type SpriteSetData,
+  spriteOfPiece,
+  withoutPiece,
+  withPiece,
+} from '@pixelrpg/engine'
+import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
+import { gettext as _ } from 'gettext'
+
+import { type DrawingStore, sheetOf } from './own-drawings.ts'
+import type { PiecePlace } from './picture-edits.ts'
+import type { ProjectStore } from './project-store.ts'
+
+/** What the id of a sheet with large drawings begins with. */
+export const OWN_PIECES = 'own-pieces'
+
+/** A picture of several tiles on a sheet, with all the sheet says of it: what one step of work brings, changes or takes. */
+export interface PieceOnSheet {
+  readonly spriteSetId: string
+  /** How many tiles the sheet has in a row, for one that is not there yet. */
+  readonly across: number
+  readonly piece: SheetPiece
+  /** Of its tiles, row by row. */
+  readonly sprites: readonly SpriteDataSet[]
+  readonly picture: Picture
+  /** What is as big as one pulls it, and looks like this in its smallest size. */
+  readonly building?: SheetBuilding
+}
+
+type Shape = Pick<PieceOnSheet, 'spriteSetId' | 'piece' | 'sprites'>
+
+export const placeOfPiece = ({ spriteSetId, piece, sprites }: Shape): PiecePlace => ({
+  spriteSetId,
+  spriteIds: sprites.map(({ id }) => id),
+  columns: piece.columns,
+})
+
+/** What `piece` of a sheet is now, `null` where one of its tiles is gone or its file cannot be read. */
+export function pieceOnSheet(
+  { resource, pictures }: Pick<ProjectStore, 'resource' | 'pictures'>,
+  spriteSetId: string,
+  piece: SheetPiece,
+): PieceOnSheet | null {
+  const sheet = resource?.spriteSets.get(spriteSetId)?.data
+  if (!sheet) return null
+  const sprites = Array.from({ length: piece.columns * piece.rows }, (_one, i) =>
+    spriteOfPiece(sheet, piece, i % piece.columns, Math.floor(i / piece.columns)),
+  ).flatMap((id) => sheet.sprites.find((sprite) => sprite.id === id) ?? [])
+  if (sprites.length < piece.columns * piece.rows) return null
+  const picture = pictures.read(placeOfPiece({ spriteSetId, piece, sprites }))
+  const building = buildingsIn(sheet).find((one) => {
+    const own = pictureOfBuilding(sheet, one)
+    return own?.col === piece.col && own.row === piece.row
+  })
+  return picture && { spriteSetId, across: sheet.columns, piece, sprites, picture, ...(building && { building }) }
+}
+
+type PieceEditor = Pick<DrawingStore, 'resource' | 'sheets' | 'comingSheets'>
+
+/**
+ * Puts `to` on its sheet in the place of `from`, in one step: the picture, which
+ * tiles it is, and the building. With `isNewSheet` a sheet is made for it, and
+ * its id may be another one where that is taken. Answers the id of the sheet, `null` when it could not be stored; the store has said so then.
+ */
+export async function putPiece(
+  store: PieceEditor,
+  from: PieceOnSheet | null,
+  to: PieceOnSheet,
+  isNewSheet = !store.resource?.spriteSets.has(to.spriteSetId),
+): Promise<string | null> {
+  const { spriteSetId, across, piece, sprites, picture, building } = to
+  const size = { width: picture.width / piece.columns, height: picture.height / piece.rows }
+  const tiles = tilesOfPicture(picture, size).map((one, i) => ({ id: sprites[i].id, picture: one, like: sprites[i] }))
+  if (isNewSheet) {
+    // Translators: the set of the pictures somebody drew in the app that are larger than one tile.
+    const first = sheetOf({ id: spriteSetId, name: _('Own large drawings'), columns: across }, tiles)
+    if (!first) return null
+    const data = { ...first.data, pieces: [piece], ...(building && { buildings: [building] }) }
+    const added = await store.comingSheets.import({ ...first, data }, { isShown: true })
+    return added?.id ?? null
+  }
+  const left = (from?.sprites ?? []).filter(({ id }) => !sprites.some((sprite) => sprite.id === id))
+  const clear = left.map(({ id }) => ({ id, picture: emptyPicture(size) }))
+  const drawn = [...tiles, ...clear].flatMap(({ id, picture: one }) => {
+    const png = pngOf(textureOf(one))
+    return png ? [{ id, png }] : []
+  })
+  if (drawn.length < tiles.length + clear.length) return null
+  const ids = await store.sheets.addPictures(
+    spriteSetId,
+    drawn,
+    (draft) => say(draft, from, to),
+    drawn.map(({ id }) => id),
+  )
+  return ids && spriteSetId
+}
+
+/**
+ * Takes a picture off its sheet again, with its building, and a sheet of large
+ * drawings that has nothing else left. Whoever asks looks first whether something still shows it.
+ */
+export function takePieceOut(store: Pick<ProjectStore, 'resource' | 'sheets' | 'deleteSpriteSet'>, from: PieceOnSheet) {
+  const { spriteSetId } = from
+  const sheet = store.resource?.spriteSets.get(spriteSetId)?.data
+  const isLast = spriteSetId.startsWith(OWN_PIECES) && sheet?.sprites.length === from.sprites.length
+  if (isLast && store.deleteSpriteSet(spriteSetId, { isUndo: true })) return true
+  return store.sheets.takeOutPictures(
+    spriteSetId,
+    from.sprites.map(({ id }) => id),
+    (draft) => say(draft, from, null),
+  )
+}
+
+/** What the sheet says of it. Its buildings stay in their order, also those nobody can read. */
+function say(draft: SpriteSetData, from: PieceOnSheet | null, to: PieceOnSheet | null): void {
+  const own = new Map(to?.sprites.map((sprite) => [sprite.id, sprite]))
+  const left = new Set(from?.sprites.flatMap(({ id }) => (own.has(id) ? [] : [id])))
+  draft.sprites = draft.sprites.filter(({ id }) => !left.has(id)).map((sprite) => own.get(sprite.id) ?? sprite)
+  const others = from ? withoutPiece(draft.pieces ?? [], from.piece) : (draft.pieces ?? [])
+  draft.pieces = to ? withPiece(others, to.piece) : others
+  const [before, now] = [from?.building, to?.building]
+  if (!before && !now) return
+  const all: SheetBuilding[] = Array.isArray(draft.buildings) ? draft.buildings : []
+  const at = before ? all.findIndex((one) => one?.id === before.id) : -1
+  const buildings = at < 0 ? [...all, ...(now ? [now] : [])] : all.toSpliced(at, 1, ...(now ? [now] : []))
+  if (buildings.length > 0) draft.buildings = buildings
+  else delete draft.buildings
+}

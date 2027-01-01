@@ -389,14 +389,15 @@ export default async () => {
         const starter = await textOf(await benchAt(templateCopy('blank-starter')), 'look_at_pictures', {
           sheet: 'roguelike',
         })
-        const [, there, large] = starter.split('\n')
+        const [, there, buildings, large] = starter.split('\n')
+        expect(buildings).toContain('Gable house from 4x5, grows by 2 wider or 1 taller, with a door; ')
         expect(large).toContain('#583 Tree 1x2, #584 Autumn tree 1x2, ')
         expect(large).toContain(', #1210 Beige pointed roof 2x3, ')
         // One tile high, it is no large one.
         expect(there).toContain('; Tree 526-531')
         expect(there).not.toContain('Autumn tree')
         const garden = await textOf(await benchAt(harvestCopy()), 'look_at_pictures', { sheet: 'garden' })
-        expect(garden).toMatch(/ #\d+ Red house 6x6 with House door, /)
+        expect(garden).toMatch(/ Red house from 6x6 \(#\d+\), grows by 2 wider[,.;]/)
       })
 
       await it('is painted as a whole where it lies over several tiles', async () => {
@@ -408,7 +409,8 @@ export default async () => {
           shapes: [{ material: 'green', body: 'oval row 2-46 column 2-29' }],
         })
         const kept = await textOf(bench, 'keep_picture', { paper: 'fir', name: 'Fir', solid: true })
-        expect(kept).toContain('"Fir" is in the game, as own-pieces#0. One paints it on a map as a whole, 2x3 tiles.')
+        expect(kept).toContain('"Fir" is in the game, as own-pieces#0. To paint it say "own-pieces:Fir": "garden" has')
+        expect(kept).toContain(' One paints it on a map as a whole, 2x3 tiles.')
         const again = await benchAt(folder)
         const { pieces = [], sprites = [] } = (await again.sheet('own-pieces'))?.data ?? {}
         expect(pieces.map(({ columns, rows }) => [columns, rows])).toStrictEqual([[2, 3]])

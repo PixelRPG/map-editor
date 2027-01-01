@@ -17,7 +17,14 @@ import { gettext as _ } from 'gettext'
 
 import { visualOf } from '../../services/entity-visuals.ts'
 import type { LoadedProject } from '../../services/project-loader.ts'
-import { doorPicture, ROOMS, readyMadeStamp } from '../../services/ready-made.ts'
+import {
+  type DoorLook,
+  doorOfBuilding,
+  doorPicture,
+  ROOMS,
+  readyMadeStamp,
+  starterDoor,
+} from '../../services/ready-made.ts'
 import { type RoomOffer, roomFor } from '../../services/room-behind.ts'
 import { buildingWords } from '../../services/shipped-building-names.ts'
 import { READY_MADE_SHEET } from '../../services/starter-cells.ts'
@@ -126,7 +133,8 @@ export class ReadyMadeShelf {
           id,
           name,
           words: building.words ? buildingWords(building.words) : name,
-          paintable: pictureOf(stamp, stamp.piece.things?.[0]),
+          // Another sheet has the door in its drawing.
+          paintable: pictureOf(stamp, sheet === this._sheet ? stamp.piece.things?.[0] : undefined),
           isBuilding: true,
           ...(block && { onSheet: { spriteSetId: sheet.id, block } }),
         },
@@ -146,20 +154,22 @@ export class ReadyMadeShelf {
 
   /**
    * What is called `id` for the hand; `null` where it is not offered. `doorOf` finds its door, as it looks
-   * on the map's copy of the starter's sheet, where there is one.
+   * in its drawing, or on the map's copy of the starter's sheet for what is made of that.
    */
-  take(id: string, doorOf: (sheet: SpriteSetData | null) => string | null): TakenPiece | null {
+  take(id: string, doorOf: (look: DoorLook) => string | null): TakenPiece | null {
     const sheet = this._sheet
     const building = this._buildings.find((one) => one.id === id)
     if (building) {
       const { inHand, name } = building
       // Asked only then: where the game has no door yet, asking makes one.
-      const doorId = hasDoor(inHand.plan) ? doorOf(sheet) : null
+      const doorId = hasDoor(inHand.plan)
+        ? doorOf(doorOfBuilding(inHand, inHand.spriteSetId === sheet?.id ? sheet : null))
+        : null
       return { stamp: this._building({ ...inHand, doorId }), name }
     }
     const room = ROOMS.find((one) => one.id === id)
     if (!room || !sheet) return null
-    const doorId = doorOf(sheet)
+    const doorId = doorOf(starterDoor(sheet))
     const stamp = this._kept([room.id, sheet.id, doorId], () => readyMadeStamp(room, sheet, doorId))
     return stamp ? { stamp, name: _(room.name) } : null
   }

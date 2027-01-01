@@ -1,5 +1,6 @@
 import {
   buildingBetween,
+  type BuildingInHand,
   type BuildingPlan,
   hasDoor,
   type MapData,
@@ -11,7 +12,9 @@ import {
 
 import { findEntityTemplate } from '../../services/entity-templates.ts'
 import { seedThing } from '../../services/new-thing.ts'
-import { doorPicture } from '../../services/ready-made.ts'
+import { doorOfBuilding } from '../../services/ready-made.ts'
+import { READY_MADE_SHEET } from '../../services/starter-cells.ts'
+import { ownCopyOf } from '../../services/starter-names.ts'
 import { doorOn, leadsSomewhere } from './doors.ts'
 import type { Paint, Tile } from './map-canvas.ts'
 import { layerFor } from './places.ts'
@@ -71,17 +74,17 @@ function furnishOne({ name, stamp }: Building, origin: Tile, { map, painted, wor
     draft.notes.push(`The start was where ${name} stands now, and is at ${to.x},${to.y}.`)
   }
   const { doorway, columns, rows, building } = stamp
-  const { plan, spriteSetId } = building
+  const { plan } = building
   const way = doorway && { x: origin.x + doorway.x, y: origin.y + doorway.y }
-  if (way && hasDoor(plan) && !doorOn(map, way, work)) putDoorIn(map, way, spriteSetId, work)
+  if (way && hasDoor(plan) && !doorOn(map, way, work)) putDoorIn(map, way, building, work)
   draft.built.push({ mapId: map.id, name, area: { ...origin, columns, rows }, plan, way })
 }
 
-/** The maker's own door with the picture of the sheet; it leads nowhere before somebody says where to. */
-function putDoorIn(map: MapData, { x, y }: Tile, spriteSetId: string, { names, sheets }: Work): void {
-  const sheet = sheets.get(spriteSetId)?.data
+/** The maker's own door as it looks in this building; it leads nowhere before somebody says where to. */
+function putDoorIn(map: MapData, { x, y }: Tile, building: BuildingInHand, { names, sheets }: Work): void {
+  const set = sheets.get(building.spriteSetId)
   const template = findEntityTemplate('door')
-  const picture = sheet && doorPicture(sheet)
+  const { picture } = doorOfBuilding(building, set ? ownCopyOf(READY_MADE_SHEET, set) : null)
   if (!picture || !template) return
   const id = names.draft.newPlacementId('door')
   const inline = seedThing(id, template, template.label, picture)
@@ -99,8 +102,10 @@ export function tellBuilt(map: MapData, work: Work): void {
     const at = way ? ` with its ${hasDoor(plan) ? 'door' : 'way in'} at ${way.x},${way.y}` : ''
     return `${name} ${areaWords([{ x, y }, corner])}${at}`
   })
-  const tall = new Set(here.flatMap(({ name, plan }) => (plan.above ? [name] : [])))
-  const behind = tall.size > 0 ? ` One walks behind the upper row of ${[...tall].join(', ')}.` : ''
+  const tall = new Set(here.flatMap(({ name, plan: { above = 0 } }) => (above > 0 ? [name] : [])))
+  const isOneRow = here.every(({ plan: { above = 0 } }) => above <= 1)
+  const behind =
+    tall.size > 0 ? ` One walks behind the upper ${isOneRow ? 'row' : 'rows'} of ${[...tall].join(', ')}.` : ''
   notes.push(`Built on ${map.id}: ${words.join('; ')}.${behind}`)
   const shut = here.flatMap(({ name, plan, way }) =>
     way && hasDoor(plan) && !leadsSomewhere(map, way, work) ? [{ name, plan, door: way }] : [],
