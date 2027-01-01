@@ -22,6 +22,7 @@ export interface PullDialogOptions {
   tapColumn(column: number): void
   tapRow(row: number): void
   tapDoor(x: number, y: number): void
+  tapWindows(comeAgain: boolean): void
   tapLook(at: number): void
   tapOwnLook(): void
   takeColour(part: HousePart, colour: Colour): void
@@ -72,6 +73,10 @@ export function presentPullDialog(parent: Gtk.Widget, options: PullDialogOptions
     'door-tapped',
     after((x, y) => options.tapDoor(x, y)),
   )
+  signals.connect(page, 'windows-tapped', (_page, comeAgain) => {
+    options.tapWindows(comeAgain)
+    show()
+  })
   signals.connect(
     page,
     'look-tapped',

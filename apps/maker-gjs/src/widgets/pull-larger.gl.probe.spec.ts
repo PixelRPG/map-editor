@@ -62,6 +62,18 @@ export default async () => {
       )
 
       await it(
+        'has its windows come again with one tap, and not before',
+        async () => {
+          expect(await probe.chooseWindows()).toStrictEqual({
+            before: { columns: 5, isTicked: [true, false] },
+            after: { columns: 7, isTicked: [false, true], hasKeys: true },
+            wider: [2, 3],
+          })
+        },
+        { timeout: 60_000 },
+      )
+
+      await it(
         'is known to the map before it is in the hand, or the first tap would lay nothing',
         async () => {
           expect(await probe.holdWhileTheMapReads()).toStrictEqual({ before: 'stops', after: 'stops', isInHand: true })

@@ -70,6 +70,7 @@ export async function pullLarger(
     tapColumn: (column) => work.tapColumn(column),
     tapRow: (row) => work.tapRow(row),
     tapDoor: (x, y) => work.tapDoor(x, y),
+    tapWindows: (comeAgain) => work.tapWindows(comeAgain),
     tapLook: (at) => work.tapLook(at),
     tapOwnLook: () => work.tapOwnLook(),
     takeColour: (part, colour) => work.takeColour(part, colour),

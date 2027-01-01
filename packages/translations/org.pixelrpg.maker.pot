@@ -2898,6 +2898,9 @@ msgstr ""
 msgid "Do something"
 msgstr ""
 
+msgid "Do the windows come more often, too?"
+msgstr ""
+
 msgid "Done"
 msgstr ""
 
@@ -5402,6 +5405,9 @@ msgid "New…"
 msgstr ""
 
 msgid "Night"
+msgstr ""
+
+msgid "No"
 msgstr ""
 
 msgid "No actions yet"

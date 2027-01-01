@@ -2897,6 +2897,9 @@ msgstr "Nicht mehr ziehen"
 msgid "Do something"
 msgstr "Etwas tun"
 
+msgid "Do the windows come more often, too?"
+msgstr "Sollen die Fenster mitwachsen?"
+
 msgid "Done"
 msgstr "Erledigt"
 
@@ -5403,6 +5406,9 @@ msgstr "Neu…"
 
 msgid "Night"
 msgstr "Nacht"
+
+msgid "No"
+msgstr "Nein"
 
 msgid "No actions yet"
 msgstr "Noch keine Aktionen"

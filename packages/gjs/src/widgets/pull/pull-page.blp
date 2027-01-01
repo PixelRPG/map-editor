@@ -253,6 +253,10 @@ template $PixelRpgPullPage : Adw.Bin {
               }
             }
 
+            $PixelRpgWindowsRow windows_row {
+              windows-tapped => $_onWindows();
+            }
+
             $PixelRpgLooksRow looks_row {
               look-tapped => $_onLook();
               own-tapped => $_onOwnLook();

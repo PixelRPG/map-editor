@@ -6,7 +6,7 @@ import { jumpsAtEdges } from './comes-again.ts'
 import { fence, type Hut, hut } from './huts.test-data.ts'
 import { colourAt, type Picture, pictureOf } from './picture.ts'
 import { joinedPicture } from './tiled-picture.ts'
-import { likelyDoor, likelyTaller, likelyWider, pulledLine } from './what-fits.ts'
+import { likelyDoor, likelyTaller, likelyTurns, likelyWider, pulledLine } from './what-fits.ts'
 
 const TILE = { width: 16, height: 16 }
 
@@ -50,6 +50,30 @@ export default async () => {
         colours: { a: '#111111', b: '#222222' },
       })
       expect(guess(joinedPicture([clear, clear, post], 3)).wider).toStrictEqual([])
+    })
+  })
+
+  await describe('a window and a wall that take turns', async () => {
+    const turns = (drawn: Hut) => likelyTurns(hut(drawn), TILE, drawn.door === undefined ? [] : [drawn.door])
+
+    await it('are the window and the plain wall beside it', async () => {
+      expect(turns({ columns: 5, rows: 4, door: 2, windows: [1] })).toStrictEqual({ window: 1, wall: 3 })
+      expect(turns({ columns: 7, rows: 4, door: 3, windows: [5], hasPlanks: true })).toStrictEqual({
+        window: 5,
+        wall: 4,
+      })
+    })
+
+    await it('are not there without a window, without a plain wall, or where the window is at the corner', async () => {
+      for (const drawn of [
+        { columns: 5, rows: 4, door: 2 },
+        { columns: 5, rows: 4, door: 2, windows: [1, 3] },
+        { columns: 3, rows: 3, door: 1 },
+        { columns: 5, rows: 4, door: 2, windows: [0] },
+      ]) {
+        expect(turns(drawn)).toBe(null)
+      }
+      expect(likelyTurns(fence(), TILE)).toBe(null)
     })
   })
 

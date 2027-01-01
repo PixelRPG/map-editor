@@ -7,7 +7,7 @@ import { tilesOfPicture } from '@pixelrpg/drawing'
 import { type Hut, hut } from '@pixelrpg/drawing/huts'
 import type { Engine } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
-import { DoorPicture, PicturePage, PulledView, PullPage } from '@pixelrpg/gjs'
+import { DoorPicture, LooksRow, PicturePage, PulledView, PullPage } from '@pixelrpg/gjs'
 
 import { pictureAt } from '../services/keep-pull.ts'
 import { keepPiece } from '../services/own-pieces.ts'
@@ -188,7 +188,9 @@ export async function pullWithLargeLetters() {
 export async function chooseLooks() {
   const app = await openWithHut({ columns: 5, rows: 4, door: 2, windows: [1] }, { width: 360, height: 640 })
   const cards = () =>
-    all(app.dialog(), (one) => one instanceof Gtk.Button).filter((one) => one.has_css_class('look-card'))
+    all(app.dialog(), (one) => one instanceof LooksRow)
+      .flatMap((row) => all(row, (one) => one instanceof Gtk.Button))
+      .filter((one) => one.has_css_class('look-card'))
   const ticked = () =>
     cards().flatMap((one) =>
       all(one, (child) => child instanceof Gtk.Image).some(
@@ -226,6 +228,27 @@ export async function chooseLooks() {
       smallest: Math.min(...sizes),
       kept: app.building()?.colours?.[0].names,
     }
+  } finally {
+    app.leave()
+  }
+}
+
+/** Whether its windows come again is said by keys, and the large picture does it at once. */
+export async function chooseWindows() {
+  const app = await openWithHut({ columns: 5, rows: 4, door: 2, windows: [1] }, { width: 1280, height: 720 })
+  const answers = () => ['No', 'Yes'].map((one) => app.labelled(app.dialog(), one) as Gtk.ToggleButton)
+  const isTicked = () => answers().map((one) => one.active)
+  try {
+    await app.open()
+    const before = { columns: app.handles().length - 4, isTicked: isTicked() }
+    const [, yes] = answers()
+    yes.grab_focus()
+    yes.activate()
+    await until(() => app.handles().length - 4 > before.columns)
+    const after = { columns: app.handles().length - 4, isTicked: isTicked(), hasKeys: app.window.get_focus() === yes }
+    await app.done()
+    await until(() => app.building() !== null)
+    return { before, after, wider: app.building()?.wider }
   } finally {
     app.leave()
   }

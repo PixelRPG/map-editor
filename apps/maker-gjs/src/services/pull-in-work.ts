@@ -1,6 +1,6 @@
-import { type Colour, type HousePart, isSamePicture, type Picture, type Size } from '@pixelrpg/drawing'
+import { type Colour, type HousePart, isSamePicture, likelyTurns, type Picture, type Size } from '@pixelrpg/drawing'
 import { smallestSize } from '@pixelrpg/engine'
-import type { PullOnPage } from '@pixelrpg/gjs'
+import type { PullOnPage, WindowsOnPage } from '@pixelrpg/gjs'
 
 import { type LooksHost, LooksInWork } from './looks-in-work.ts'
 import type { PieceOnSheet } from './piece-on-sheet.ts'
@@ -13,12 +13,17 @@ import {
   type PulledPicture,
   pulledTo,
   redrawn,
+  takesTurns,
   wholeDrawing,
   withColumn,
   withDoor,
   withPieces,
   withRow,
+  withTurns,
 } from './pulled-picture.ts'
+
+/** So many columns wider is the house on both pictures of the question about its windows. */
+const WIDER_FOR_WINDOWS = 2
 
 /** What somebody says on the page, as long as it is open. */
 export class PullInWork {
@@ -80,6 +85,41 @@ export class PullInWork {
     this._pulled = pulled
   }
 
+  /** Let the windows come again with the wall, or the wall alone as the app would guess. */
+  tapWindows(comeAgain: boolean): void {
+    if (comeAgain === takesTurns(this._pulled)) return
+    const next = comeAgain ? this._inTurns() : this._withoutTurns()
+    if (next) this._say(next)
+  }
+
+  /** `null` where no window and wall can take turns. */
+  private _inTurns(): PulledPicture | null {
+    const { door } = this._pulled.plan
+    const turns = likelyTurns(this._picture, this._tile, door ? [smallestColumns(this._pulled).indexOf(door.x)] : [])
+    return turns && withTurns(this._pulled, turns)
+  }
+
+  /** What was said of its rows and its door stays, and so does what was there before. */
+  private _withoutTurns(): PulledPicture {
+    if (!takesTurns(this._pulled)) return this._pulled
+    const { door, taller } = this._pulled.plan
+    const at = door ? { ...door, x: smallestColumns(this._pulled).indexOf(door.x) } : null
+    const guess = guessedPull(this._picture, this._tile, this._on.piece.above, at)
+    return { ...guess, plan: { ...guess.plan, taller } }
+  }
+
+  private _windowsOnPage(): WindowsOnPage | null {
+    const isInTurns = takesTurns(this._pulled)
+    const [no, yes] = [this._withoutTurns(), isInTurns ? this._pulled : this._inTurns()]
+    if (!yes) return null
+    const shown = (pulled: PulledPicture) =>
+      pulledTo(this._looks.shownOf(pulled), {
+        wider: Math.ceil(WIDER_FOR_WINDOWS / (pulled.plan.wider?.length || 1)),
+        taller: 0,
+      })
+    return { without: shown(no), withThem: shown(yes), comeAgain: isInTurns }
+  }
+
   /** Where nothing else was said, what goes with that door is guessed anew. */
   tapDoor(x: number, y: number): void {
     const next = withDoor(this._pulled, { x, y })
@@ -126,6 +166,7 @@ export class PullInWork {
       arePiecesOwn: pieces.used.length > 0 && !arePiecesOfApp(pulled),
       getsLarger: getsLarger(pulled),
       looks: this._looks.onPage(pulled),
+      windows: this._windowsOnPage(),
     }
   }
 }

@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { colourAt, isSamePicture, type Picture, pictureOf, withChange } from '@pixelrpg/drawing'
+import { hut as bigHut } from '@pixelrpg/drawing/huts'
 import { buildingsIn, isSheetBuilding } from '@pixelrpg/engine'
 
 import {
@@ -16,11 +17,13 @@ import {
   pulledTo,
   pullOf,
   redrawn,
+  takesTurns,
   trimmed,
   withColumn,
   withDoor,
   withPieces,
   withRow,
+  withTurns,
 } from './pulled-picture.ts'
 
 const TILE = { width: 2, height: 2 }
@@ -125,6 +128,68 @@ export default async () => {
       expect(isSamePicture(pulledTo(again, { wider: 2, taller: 0 }), pulledTo(pulled, { wider: 2, taller: 0 }))).toBe(
         true,
       )
+    })
+
+    await it('is whole after any tap on a handle: as wide as it says, and in its smallest size as it was drawn', async () => {
+      const columns = piecesOf(hut()).all.length + 3
+      for (const picked of Array.from({ length: 2 ** columns }, (_, at) => at)) {
+        let pulled = hut()
+        for (let x = 0; x < columns; x++) {
+          const isPicked = ((picked >> x) & 1) === 1
+          if (isPicked !== !!pulled.plan.wider?.includes(x)) pulled = withColumn(pulled, x)
+        }
+        expect(isSamePicture(pulledTo(pulled, { wider: 0, taller: 0 }), HUT)).toBe(true)
+        const wide = pulledTo(pulled, { wider: 1, taller: 0 })
+        expect(wide.width).toBe((3 + (pulled.plan.wider?.length ?? 0)) * TILE.width)
+        // Row by row it ends as it does on the right.
+        expect(letters(wide).map((row) => row.at(-1))).toStrictEqual(letters(HUT).map((row) => row.at(-1)))
+      }
+    })
+  })
+
+  await describe('a picture whose windows come again', async () => {
+    const drawn = bigHut({ columns: 5, rows: 4, door: 2, windows: [1] })
+    const big = { width: 16, height: 16 }
+    const plain = guessedPull(drawn, big, 1, { x: 2, y: 3 })
+    const turns = { window: 1, wall: 3 }
+    const pulled = withTurns(plain, turns)
+    /** How many windows, in the line of dots through their glass. */
+    const windowsIn = (picture: Picture) => {
+      const line = Array.from({ length: picture.width }, (_, x) => colourAt(picture, x, 30) === '#84c4e2')
+      return line.filter((isGlass, x) => isGlass && !line[x - 1]).length
+    }
+
+    await it('is as it was in its smallest size, and gets a wall and a window with each step', async () => {
+      expect(isSamePicture(pulledTo(pulled, { wider: 0, taller: 0 }), drawn)).toBe(true)
+      for (const wider of [1, 2, 3]) {
+        const picture = pulledTo(pulled, { wider, taller: 0 })
+        expect([picture.width, windowsIn(picture)]).toStrictEqual([(5 + 2 * wider) * 16, 1 + wider])
+        expect(windowsIn(pulledTo(plain, { wider, taller: 0 }))).toBe(1)
+      }
+    })
+
+    await it('needs no piece and no tile more, and comes back from its sheet the same', async () => {
+      expect([takesTurns(plain), takesTurns(pulled), piecesOf(pulled).all]).toStrictEqual([false, true, []])
+      expect([pulled.tiles.length, pulled.plan.door]).toStrictEqual([20, { x: 4, y: 3 }])
+      const ids = pulled.tiles.map((_tile, at) => 7 + at)
+      const building = buildingOfPull(trimmed(pulled), 'Hut', 'picture-7', ids)
+      expect(isSheetBuilding(building)).toBe(true)
+      const again = pullOf(building, ids, new Map(pulled.tiles.map((tile, at) => [ids[at], tile])))
+      expect(again && takesTurns(again)).toBe(true)
+      expect(again && windowsIn(pulledTo(again, { wider: 2, taller: 0 }))).toBe(3)
+    })
+
+    await it('may have had pieces the app painted, which are gone then', async () => {
+      const small = bigHut({ columns: 5, rows: 4, door: 1, windows: [2], hasPlanks: true })
+      const before = guessedPull(small, big, 1, { x: 1, y: 3 })
+      const after = withTurns(before, { window: 2, wall: 3 })
+      expect([piecesOf(after).all, after.plan.door]).toStrictEqual([[], { x: 1, y: 3 }])
+      expect(isSamePicture(pulledTo(after, { wider: 0, taller: 0 }), small)).toBe(true)
+    })
+
+    await it('is without the turns again when their handles are tapped', async () => {
+      const off = withColumn(withColumn(pulled, 2), 3)
+      expect([takesTurns(off), trimmed(withColumn(off, 5)).plan.tiles[0][0].length]).toStrictEqual([false, 5])
     })
   })
 }
