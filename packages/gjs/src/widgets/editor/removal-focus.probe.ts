@@ -31,6 +31,11 @@ const isMenu = (one: Gtk.Widget): one is Gtk.MenuButton => one instanceof Gtk.Me
 const isTrash = (one: Gtk.Widget): one is Gtk.Button =>
   one instanceof Gtk.Button && one.get_icon_name() === 'user-trash-symbolic' && one.get_mapped()
 
+const isCard = (one: Gtk.Widget): one is Adw.ExpanderRow => one instanceof Adw.ExpanderRow
+/** What a row is called: the goods of a game without items have no name, so by their price. */
+const isCalled = (row: Adw.PreferencesRow, name: string) =>
+  row.title === name || ((row instanceof Adw.ExpanderRow || row instanceof Adw.ActionRow) && row.subtitle === name)
+
 /** Somebody made of `components` is open; whether what one presses next is typed into a field, after `press`. */
 export function openForRemoval(components: ComponentData[]) {
   Adw.init()
@@ -55,16 +60,23 @@ export function openForRemoval(components: ComponentData[]) {
     components: () => now,
     openCards() {
       for (let i = 0; i < 3; i++) {
-        for (const card of all(editor, (one): one is Adw.ExpanderRow => one instanceof Adw.ExpanderRow))
-          card.set_expanded(true)
+        for (const card of all(editor, isCard)) card.set_expanded(true)
         pumpFor(100)
       }
     },
+    openCard(name: string) {
+      for (const card of all(editor, isCard)) if (isCalled(card, name)) card.set_expanded(true)
+      pumpFor(100)
+    },
+    /** The cards that are open, by what stands below their title. */
+    openOnes: () => all(editor, isCard).flatMap((card) => (card.expanded ? [card.subtitle] : [])),
+    /** What stands below the title of the card with the keyboard. */
+    keyboardAt: () => (window.get_focus()?.get_ancestor(Adw.ExpanderRow.$gtype) as Adw.ExpanderRow | null)?.subtitle,
     /** Choose `action` in the menu of the row that has `title`, as one does with a finger. */
     choose(title: string, action: string) {
       const button = all(editor, isMenu).find((one) => {
         const row = one.get_ancestor(Adw.PreferencesRow.$gtype) as Adw.PreferencesRow | null
-        return row?.title === title
+        return row !== null && isCalled(row, title)
       })
       if (!button) {
         const rows = all(editor, (one): one is Adw.PreferencesRow => one instanceof Adw.PreferencesRow)

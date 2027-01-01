@@ -4674,9 +4674,6 @@ msgstr ""
 msgid "Line %d"
 msgstr ""
 
-msgid "Line options"
-msgstr ""
-
 msgid "Line removed"
 msgstr ""
 

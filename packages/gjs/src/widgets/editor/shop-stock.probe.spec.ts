@@ -29,6 +29,27 @@ export default async () => {
     })
   })
 
+  await describe('the order of the goods', async () => {
+    const probe = isGjs ? await import('./shop-stock.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display: drag goods by their handle')
+      return
+    }
+
+    await it('is changed by dragging them, in one step, and what was open stays open', async () => {
+      const shop = probe.openShop([], [{ itemId: 'apple' }, { itemId: 'rope', price: 4 }, { itemId: 'lamp' }])
+      shop.open('Apple')
+      shop.drag('Apple')
+      expect(['Apple', 'Rope', 'Lamp'].map(shop.landsAt)).toStrictEqual(['nowhere', 'below', 'below'])
+      expect([shop.letGoOver('Apple'), shop.changes()]).toStrictEqual([false, 0])
+      expect(shop.letGoOver('Lamp')).toBe(true)
+      expect(shop.stock()).toStrictEqual([{ itemId: 'rope', price: 4 }, { itemId: 'lamp' }, { itemId: 'apple' }])
+      expect(['Rope', 'Lamp', 'Apple'].map(shop.isOpen)).toStrictEqual([false, false, true])
+      expect(shop.changes()).toBe(1)
+      shop.close()
+    })
+  })
+
   await describe('the goods of another shop', async () => {
     const probe = isGjs ? await import('./shop-stock.probe.ts') : null
     if (!probe?.hasDisplay()) {

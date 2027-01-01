@@ -9,11 +9,13 @@ import { quietTip } from '../../utils/quiet-tip.ts'
 import { spinRow } from '../common/preference-rows.ts'
 import { type ComponentRefOptions, sameFieldOptions } from './component-inspector.ts'
 import { presentChoices } from './choice-picker-row.ts'
-import { rememberFocus, returnTo } from './keep-focus.ts'
+import { putKeyboard, rememberFocus, returnTo } from './keep-focus.ts'
+import { moveItemTo, removeItem } from './event-action-model.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
 import { itemPicturesImage } from './item-picture.ts'
 import { type LocalizedEntryRow, localizedEntryRow } from './language-text-row.ts'
+import { attachReorder, type DragState, rowMenu } from './list-row-edits.ts'
 import {
   addStockLine,
   goodsToTake,
@@ -42,7 +44,7 @@ export interface ShopStockEditorSignals extends Adw.PreferencesGroup.SignalSigna
 /**
  * The bespoke editor of a shop: what the shopkeeper says first, then one expander row per line (the
  * item's name as title, its price as subtitle so a narrow inspector never
- * truncates the value), the item picker and a price spin inside, a "⋯"
+ * truncates the value), the item picker and a price spin inside, a handle to drag it and a "⋯"
  * menu for Move up / Move down / Remove, and "Add something to sell" at
  * the end, with "Take the goods of another shop…" below it while another one
  * sells something that is missing here. Every structural or value edit emits ONE `data-changed` with
@@ -52,7 +54,10 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
   private _stock: ShopStockEntry[] = []
   private _refOptions: ComponentRefOptions = {}
   private _rows: Gtk.Widget[] = []
-  private _expanded = new Set<number>()
+  /** Which line is open; a line takes it along where it goes. */
+  private _open: boolean[] = []
+  private _menus: Gtk.MenuButton[] = []
+  private readonly _drag: DragState = { drag: null }
   private _headerMenu: Gtk.MenuButton | null = null
   private _data: ComponentData = { type: 'shop' }
   private readonly _textLanguage = new TextLanguageState()
@@ -111,6 +116,7 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
   }
 
   private _ownerId = ''
+  private _add: Adw.ButtonRow | null = null
   private _take: Adw.ButtonRow | null = null
 
   setRemovable(removable: boolean): void {
@@ -164,6 +170,7 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
   private _redraw(): void {
     for (const row of this._rows) discard(this, row)
     this._rows = []
+    this._menus = []
     this._greeting?.dispose()
     this._greeting = this._greetingRow()
     this._append(this._greeting.row)
@@ -172,16 +179,16 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
       const row = new Adw.ExpanderRow({
         title: line.itemId ? itemDisplayName(items, line.itemId, _('Missing item')) : _('Choose what to sell'),
         subtitle: this._priceText(line),
-        expanded: this._expanded.has(index),
+        expanded: this._open[index] ?? false,
       })
       signalsOf(row).connect(row, 'notify::expanded', () => {
-        if (row.get_expanded()) this._expanded.add(index)
-        else this._expanded.delete(index)
+        this._open[index] = row.get_expanded()
       })
+      attachReorder(row, this._drag, this, index, (from, to) => this._move(from, to))
       row.add_suffix(this._lineMenu(index))
       row.add_row(
         itemPickerRow(this._refOptions, line.itemId, _('Item'), (id) => {
-          this._expanded.add(index)
+          this._open[index] = true
           this._commit(setStockItem(this._stock, index, id))
         }),
       )
@@ -197,9 +204,10 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
     })
     const add = new Adw.ButtonRow({ title: _('Add something to sell'), startIconName: 'list-add-symbolic' })
     signalsOf(add).connect(add, 'activated', () => {
-      this._expanded.add(this._stock.length)
+      this._open[this._stock.length] = true
       this._commit(addStockLine(this._stock))
     })
+    this._add = add
     this._append(add)
     const take = new Adw.ButtonRow({ title: _('Take the goods of another shop…') })
     signalsOf(take).connect(take, 'activated', () => this._chooseShop(take))
@@ -278,35 +286,30 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
   }
 
   private _lineMenu(index: number): Gtk.MenuButton {
-    const button = new Gtk.MenuButton({
-      iconName: 'view-more-symbolic',
-      tooltipText: _('Line options'),
-      cssClasses: ['flat'],
-      valign: Gtk.Align.CENTER,
+    const menu = rowMenu({
+      index,
+      length: this._stock.length,
+      removeLabel: _('Remove'),
+      move: (to) => this._move(index, to),
+      remove: () => this._change(removeStockLine(this._stock, index), removeItem(this._openLines(), index), index),
     })
-    const group = new Gio.SimpleActionGroup()
-    const entries: [string, boolean, () => void][] = [
-      ['up', index > 0, () => this._commit(moveStockLine(this._stock, index, index - 1))],
-      ['down', index < this._stock.length - 1, () => this._commit(moveStockLine(this._stock, index, index + 1))],
-      ['remove', true, () => this._commit(removeStockLine(this._stock, index))],
-    ]
-    for (const [name, enabled, run] of entries) {
-      const action = new Gio.SimpleAction({ name, enabled })
-      signalsOf(button).connect(action, 'activate', run)
-      group.add_action(action)
-    }
-    const menu = Gio.Menu.new()
-    const move = Gio.Menu.new()
-    move.append(_('Move up'), 'line.up')
-    move.append(_('Move down'), 'line.down')
-    menu.append_section(null, move)
-    const remove = Gio.Menu.new()
-    remove.append(_('Remove'), 'line.remove')
-    menu.append_section(null, remove)
-    button.set_menu_model(menu)
-    quietTip(button)
-    button.insert_action_group('line', group)
-    return button
+    this._menus[index] = menu
+    return menu
+  }
+
+  private _openLines(): boolean[] {
+    return this._stock.map((_line, i) => this._open[i] ?? false)
+  }
+
+  private _move(from: number, to: number): void {
+    this._change(moveStockLine(this._stock, from, to), moveItemTo(this._openLines(), from, to), to)
+  }
+
+  /** The lines are other ones, each as `open` as it was; the keyboard is on the menu at `at` then. */
+  private _change(next: ShopStockEntry[], open: boolean[], at: number): void {
+    this._open = open
+    this._commit(next)
+    putKeyboard(this, () => this._menus[Math.min(at, this._menus.length - 1)] ?? this._add ?? this)
   }
 
   /** Emptied again, the shop greets as the game does and the thing keeps no trace of it. */

@@ -14,7 +14,7 @@ import { questionOf } from './condition-model.ts'
 import { ACTION_ICONS, type ShowTextAction } from './event-action-model.ts'
 import { outlineWords } from './event-action-summary.ts'
 import { rememberFocus } from './keep-focus.ts'
-import { type LocalizedEntryRow, localizedEntryRow } from './language-text-row.ts'
+import { type LocalizedEntryRow, localizedEntryRow, ROWS_OF_A_LINE } from './language-text-row.ts'
 import { answersOf, asksOn } from './question-outline.model.ts'
 import {
   mayAskMore,
@@ -258,6 +258,7 @@ export class TalkGroup extends Adw.PreferencesGroup {
     const line = localizedEntryRow({
       title: _('Line %d').replace('%d', String(index + 1)),
       state: this._textLanguage,
+      mostRows: ROWS_OF_A_LINE,
       get: () => this._textOf(id)?.text,
       set: (next) => {
         if (!this._textOf(id)) return false
