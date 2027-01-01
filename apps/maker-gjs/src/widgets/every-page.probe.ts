@@ -3,12 +3,13 @@
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type Adw from '@girs/adw-1'
+import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { packedChange, type Picture, tilesOfPicture } from '@pixelrpg/drawing'
 import { hut as hutOf } from '@pixelrpg/drawing/huts'
 import type { GameProjectData } from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
 import {
   askWhere,
   loadPictureSheet,
@@ -21,6 +22,7 @@ import {
   presentPicturePicker,
   presentWayBackDialog,
 } from '@pixelrpg/gjs'
+import { atRest } from '@pixelrpg/gjs/at-rest'
 
 import { drawFigure, drawLook } from '../services/draw-figure.ts'
 import { drawOn } from '../services/draw-on-picture.ts'
@@ -106,7 +108,7 @@ export interface Parts {
     objectsView: ObjectsView
     tilesView: { _selectedSpriteId: number; _presentShapeEditor(): void }
   }
-  _scene_editor_view: {
+  _scene_editor_view: Gtk.Widget & {
     populateFromProject(project: LoadedProject, sceneId: string): Promise<void>
     _openZoneSettings(id: string): void
     _mapData: { id: string; zones: { id: string }[] } | null
@@ -223,6 +225,13 @@ function named(root: Gtk.Widget, name: string): Gtk.Widget | null {
   return null
 }
 
+/** Whether a dialog is in the window, also one that is on its way out. */
+function hasDialog(root: Gtk.Widget): boolean {
+  if (root instanceof Adw.Dialog) return true
+  for (let child = root.get_first_child(); child; child = child.get_next_sibling()) if (hasDialog(child)) return true
+  return false
+}
+
 /** A map with people, zones and music. */
 export const MAP = 'forest'
 
@@ -251,8 +260,8 @@ export async function mapIsOpen(parts: Parts, id = MAP): Promise<{ zones: { id: 
   const isOpen = () => view._mapData?.id === id
   for (let i = 0; i < 60 && !isOpen(); i++) await pause(50)
   if (!isOpen() && parts._loadedProject) await view.populateFromProject(parts._loadedProject, id)
-  await pause(500)
-  settle()
+  // Its lists are filled in a quiet moment.
+  await atRest(parts._scene_editor_view)
   if (!view._mapData || !isOpen()) throw new Error(`The map ${id} did not open`)
   return view._mapData
 }
@@ -267,8 +276,7 @@ async function seeLibrary(
   const { navigation, castView, objectsView, tilesView } = parts._library_view
   const see = async (place: string) => {
     walk.does(`the library shows ${place}`)
-    await pause(100)
-    settle()
+    await atRest(navigation)
     await look(`library: ${place}`)
   }
   const lists = [
@@ -624,8 +632,7 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     await open('own graphics', () => act('new-tileset'))
     await open('draw to paint', () => act('draw-tiles'))
     act('open-tileset', MAP)
-    await pause(500)
-    settle()
+    await atRest(window)
     await open('ground brushes', () => act('edit-terrains', ''))
     await open('new ground brush', () => act('edit-terrains', 'new'))
     const tiles = parts._library_view.tilesView
@@ -662,11 +669,10 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     act('select-placement', 'p-owl')
     // On a phone it is on a sheet that is shut.
     act('sheet-page', 'selected')
-    await pause(100)
-    settle()
+    await atRest(window)
     await open('only there when', () => named(window, PRESENCE_ROW_NAME)?.activate())
-    // The last ones still slide away.
-    await pause(500)
+    // The last ones still slide away, and are held until then.
+    await until(() => !hasDialog(window))
   }
   return tourOf(size, {
     'the world': seeOverTheWorld,

@@ -17,3 +17,27 @@ export async function until(isTrue: () => boolean): Promise<void> {
     await new Promise<void>((resolve) => setTimeout(resolve, 5))
   }
 }
+
+/** A reading, as {@link watched} makes it. */
+export type Watched<A extends unknown[], R> = ((...args: A) => Promise<R>) & { isAnswered(): boolean }
+
+/**
+ * For a spec: `read`, as something slow would be read, and whether all that was asked of it is
+ * answered and whoever asked has gone on with it. Before the first question it is not.
+ */
+export function watched<A extends unknown[], R>(read: (...args: A) => Promise<R>): Watched<A, R> {
+  let asked = 0
+  let heard = 0
+  const ask = async (...args: A): Promise<R> => {
+    asked += 1
+    try {
+      return await read(...args)
+    } finally {
+      // Whoever asked goes on in this turn, and may ask for the next one there.
+      setTimeout(() => {
+        heard += 1
+      }, 0)
+    }
+  }
+  return Object.assign(ask, { isAnswered: () => asked > 0 && heard === asked })
+}

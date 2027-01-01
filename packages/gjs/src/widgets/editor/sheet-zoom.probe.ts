@@ -3,7 +3,9 @@
 import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import { until } from '@pixelrpg/engine/until'
 
+import { atRest } from '../../utils/at-rest.probe.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { SheetZoom } from './sheet-zoom.ts'
 import { sheetGridOf, spanOfIndex, spanRect } from './tile-sheet.geometry.ts'
@@ -22,17 +24,8 @@ function picture(columns: number, rows: number) {
   return { texture, grid: sheetGridOf(layout, width, height) }
 }
 
-function settle(ms = 150): void {
-  const loop = new GLib.MainLoop(null, false)
-  GLib.timeout_add(GLib.PRIORITY_LOW, ms, () => {
-    loop.quit()
-    return GLib.SOURCE_REMOVE
-  })
-  loop.run()
-}
-
 /** A sheet of 60 × 40 tiles in a scroller, as under Graphics; `isPage` as beside the map, where the page goes down. */
-export function openSheet({ width = 330, height = 300, isPage = false } = {}) {
+export async function openSheet({ width = 330, height = 300, isPage = false } = {}) {
   const sheet = new TileSheet()
   const inner = new Gtk.ScrolledWindow({ child: sheet, hexpand: true, vexpand: true })
   if (isPage) inner.set_policy(Gtk.PolicyType.EXTERNAL, Gtk.PolicyType.NEVER)
@@ -41,17 +34,20 @@ export function openSheet({ width = 330, height = 300, isPage = false } = {}) {
   const zoom = new SheetZoom(sheet, inner, isPage)
   const signals = new SignalScope()
   zoom.connect(signals)
-  const show = (columns: number, rows: number) => {
+  const show = async (columns: number, rows: number) => {
     const { texture, grid } = picture(columns, rows)
     sheet.setSheet(texture, grid)
-    settle()
+    await settle()
   }
   // In a box: the window may be larger than the size that is asked for.
   const box = new Gtk.Box({ halign: Gtk.Align.START, valign: Gtk.Align.START })
   box.append(outer)
   const window = new Gtk.Window({ child: box })
+  // The sheet has its size and its place, and "all of it" the factor of the new room.
+  const settle = () => atRest(window)
   window.present()
-  show(60, 40)
+  await until(() => outer.get_width() >= width)
+  await show(60, 40)
   const adjustments = [inner.get_hadjustment(), outer.get_vadjustment()]
   type Place = { widget: Gtk.Widget; x: number; y: number }
   const inside = zoom as unknown as {
@@ -71,10 +67,10 @@ export function openSheet({ width = 330, height = 300, isPage = false } = {}) {
     /** In px of the picture: what is in the middle of the scroller. */
     middle: () =>
       adjustments.map((adj) => Math.round((adj.get_value() + adj.get_page_size() / 2) / sheet.scale)) as number[],
-    scrollTo(x: number, y: number) {
+    async scrollTo(x: number, y: number) {
       adjustments[0].set_value(x)
       adjustments[1].set_value(y)
-      settle()
+      await settle()
     },
     pick: (tile: number) => sheet.selectTile(tile),
     /** Where the middle of `tile` is in the scroller. */
@@ -96,9 +92,10 @@ export function openSheet({ width = 330, height = 300, isPage = false } = {}) {
       const held = inside._spotAt(fingers)
       for (const scale of scales) inside._zoomTo(scale, fingers, held)
     },
-    setWidth(px: number) {
+    async setWidth(px: number) {
       outer.set_size_request(px, height)
-      settle()
+      await until(() => outer.get_width() === px)
+      await settle()
     },
     settle,
     close() {

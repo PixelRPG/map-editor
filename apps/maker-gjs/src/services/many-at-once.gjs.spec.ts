@@ -2,12 +2,14 @@
 
 import { describe, expect, it, on } from '@gjsify/unit'
 import type { ComponentData, EntityDefinition, ObjectPlacement } from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
+import { quiet } from '@pixelrpg/gjs/at-rest'
 
 import { type ManyActions, manyActions, sharedValue } from './many-at-once.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { noFiles } from './no-files.test-data.ts'
 import { ProjectStore } from './project-store.ts'
-import { type Side, twoGames, wait } from './two-games.test-data.ts'
+import { type Side, twoGames } from './two-games.test-data.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 const COUNT = 20
@@ -71,7 +73,8 @@ async function guards() {
     run()
     session.sendProjectOp = toProject
     session.sendMapEdit = toMap
-    await wait(20)
+    // All of it has arrived and is written.
+    await quiet()
     return { ...sent, writes: writes - sent.writes }
   }
   const faster = (speed: number) => actions.change(IDS, 'movement', (now) => ({ ...now, tilesPerSec: speed }))
@@ -103,15 +106,16 @@ export default async () => {
       await it('keep what the friend did in between when it is undone', async () => {
         const { rig, stores, said, speeds, faster } = await guards()
         faster(5)
-        await wait(20)
+        await until(() => sharedValue(speeds(stores.theirs)) === 5)
         const [first, second] = IDS.map((id) => stores.theirs.findEntity(id) as EntityDefinition)
         stores.theirs.upsertEntity({ ...first, name: 'Mia' }, 'cast')
         const components = second.components.map((c) => (c.type === 'movement' ? { ...c, tilesPerSec: 9 } : c))
         stores.theirs.upsertEntity({ ...second, components }, 'cast')
-        await wait(20)
+        await until(() => speeds(stores.mine)[1] === 9)
         expect(said[0].offer.left()).toBe(true)
         said[0].offer.undo()
-        await wait(20)
+        await until(() => speeds(stores.theirs)[0] === before[0])
+        await quiet()
         for (const store of Object.values(stores)) {
           expect(speeds(store)).toStrictEqual(before.with(1, 9))
           expect(store.findEntity(IDS[0])?.name).toBe('Mia')
@@ -148,7 +152,7 @@ export default async () => {
         }
         expect(said.map(({ message }) => message)).toStrictEqual([`Deleted ${COUNT - 1}`])
         said[0].offer.undo()
-        await wait(20)
+        await until(() => IDS.every((id) => stores.theirs.findEntity(id)))
         for (const store of Object.values(stores)) expect(IDS.every((id) => store.findEntity(id))).toBe(true)
         await rig.close()
       })

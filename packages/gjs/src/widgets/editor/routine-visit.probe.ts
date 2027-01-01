@@ -6,6 +6,7 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { until } from '@pixelrpg/engine/until'
 
+import { atRest } from '../../utils/at-rest.probe.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
 import { lookIntoCards, openCardOf } from './open-cards.probe.ts'
@@ -18,14 +19,6 @@ function find<T extends Gtk.Widget>(widget: Gtk.Widget, match: (w: Gtk.Widget) =
   }
   return null
 }
-
-const settle = () =>
-  new Promise<void>((resolve) => {
-    GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 50, () => {
-      resolve()
-      return GLib.SOURCE_REMOVE
-    })
-  })
 
 const titled = (title: string) => (widget: Gtk.Widget) => widget instanceof Adw.PreferencesRow && widget.title === title
 
@@ -69,14 +62,14 @@ export function openCall(routineId: string, hostRoutine: string | null = null) {
     focused: () => (window.get_focus() as Adw.PreferencesRow | null)?.title ?? null,
     async press() {
       row()?.emit('activated')
-      await settle()
+      await atRest(window)
     },
     async makeNew(name: string) {
       openCardOf(find<Adw.ActionRow>(lookIntoCards(editor), titled('Scene')))?.emit('activated')
-      await settle()
-      const chooser = window.get_visible_dialog()
-      if (chooser) find<Adw.ActionRow>(chooser, titled('New scene…'))?.emit('activated')
-      await settle()
+      const newScene = () => find<Adw.ActionRow>(window.get_visible_dialog() ?? window, titled('New scene…'))
+      await until(() => newScene() !== null)
+      newScene()?.emit('activated')
+      await until(() => window.get_visible_dialog() instanceof Adw.AlertDialog)
       const dialog = window.get_visible_dialog() as Adw.AlertDialog
       find<Gtk.Entry>(dialog.extraChild as Gtk.Widget, (w) => w instanceof Gtk.Entry)?.set_text(name)
       dialog.emit('response', 'create')

@@ -242,6 +242,7 @@ export async function zoomGame(
         keys.pressed(20)
         act(name)
       }
+      // A key that is held stops at the border: nothing may come, and it would come with the last step.
       await pause(200)
       pages.push(page())
       keys.released(20)

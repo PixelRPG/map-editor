@@ -3,7 +3,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { BUILT_IN_COMPONENT_SPECS, type ComponentData, type SpriteSetData } from '@pixelrpg/engine'
-import { until } from '@pixelrpg/engine/until'
+import { until, watched } from '@pixelrpg/engine/until'
 
 import { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import { textureOf } from '../cast/drawing-picture.ts'
@@ -48,13 +48,11 @@ export async function openAnimatedThing(stored: string | undefined, moves = true
   Adw.init()
   const inspector = new ComponentInspector()
   const written: ComponentData[] = []
-  let isLoaded = false
+  // The row with the picture asks for it, and the row below for what it can do.
+  const pictureSheet = watched(async () => sheet(moves))
   inspector.setRefOptions({
     appearances: [{ value: 'bell', label: 'Bell' }],
-    pictureSheet: async () => {
-      isLoaded = true
-      return sheet(moves)
-    },
+    pictureSheet,
   })
   inspector.connect('data-changed', (_i: ComponentInspector, json: string) => {
     written.push(JSON.parse(json))
@@ -64,11 +62,11 @@ export async function openAnimatedThing(stored: string | undefined, moves = true
   const window = new Adw.Window({ default_width: 400, default_height: 600, content: inspector })
   window.present()
   const row = () => rowsIn(inspector).find((r) => r.get_title() === 'Animation') ?? null
-  await until(() => isLoaded)
-  // The row is drawn in the turn after that.
-  await new Promise((done) => setTimeout(done, 20))
+  await until(pictureSheet.isAnswered)
   return {
     written,
+    /** Whether the pictures that were asked for are there, and the rows say so. */
+    isRead: pictureSheet.isAnswered,
     /** What the row says; `null` while it does not ask. */
     says: () => (row()?.get_visible() ? row()?.get_subtitle() : null),
     /** What the row "Picture" above it says. */

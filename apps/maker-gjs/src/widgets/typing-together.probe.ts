@@ -25,7 +25,9 @@ import type {
   ObjectPlacement,
 } from '@pixelrpg/engine'
 import { open as playedProject } from '@pixelrpg/engine/played-project'
+import { until } from '@pixelrpg/engine/until'
 import { Engine, LayerRow, MapPreview, UndoOsd } from '@pixelrpg/gjs'
+import { atRest, quiet } from '@pixelrpg/gjs/at-rest'
 
 import { CoachMarksService } from '../services/coach-marks.service.ts'
 import { CollabIdentityService } from '../services/collab-identity.service.ts'
@@ -37,7 +39,7 @@ import type { ProjectStoreIo } from '../services/project-store-persistence.ts'
 import type { CollabSession } from '../services/collab-session.ts'
 import { noFiles } from '../services/no-files.test-data.ts'
 import type { SessionService, SessionState } from '../services/session-service.ts'
-import { twoGames, wait } from '../services/two-games.test-data.ts'
+import { twoGames } from '../services/two-games.test-data.ts'
 import { UiTierService } from '../services/ui-tier.service.ts'
 // The barrel: it registers every type the window's template names.
 import { ApplicationWindow } from './index.ts'
@@ -74,14 +76,6 @@ function app(): Adw.Application {
 export function settle(): void {
   const context = GLib.MainContext.default()
   for (let i = 0; i < 300 && context.iteration(false); i++);
-}
-
-/** Let what one of them did reach the other, and the window show it. */
-async function arrive(): Promise<void> {
-  await wait(20)
-  settle()
-  await wait(5)
-  settle()
 }
 
 const thing = (id: string, name: string, more: object[] = []) => ({
@@ -196,7 +190,7 @@ export async function together() {
   fill(project.data, host.map('room'))
   await rig.join()
   // Its last word on the state would take the places of the two stores below.
-  await wait(20)
+  await quiet()
   if (!host.session || !guest.session) throw new Error('no session')
 
   const window = new ApplicationWindow(
@@ -225,6 +219,8 @@ export async function together() {
   }
   window.present()
   settle()
+  /** What one of them did has reached the other, for it goes over in promises, and the window shows it. */
+  const arrive = () => atRest(window)
 
   const loaded: LoadedProject = {
     projectPath: project.path,
@@ -256,7 +252,7 @@ export async function together() {
     /** The text of the row `title` that is on screen. */
     async field(title: string): Promise<Gtk.Text> {
       const shown = () => rows(title).find((one) => one instanceof Adw.EntryRow && one.get_mapped())
-      for (let i = 0; i < 50 && !shown(); i++) await arrive()
+      await until(() => shown() !== undefined)
       const row = shown() as Adw.EntryRow | undefined
       if (!row) throw new Error(`no row "${title}" on screen`)
       return row.get_delegate() as Gtk.Text

@@ -5,8 +5,9 @@ import GLib from '@girs/glib-2.0'
 import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { BUILT_IN_COMPONENT_SPECS, type ComponentData } from '@pixelrpg/engine'
-import { until } from '@pixelrpg/engine/until'
+import { until, watched } from '@pixelrpg/engine/until'
 
+import { atRest } from '../../utils/at-rest.probe.ts'
 import { noteInput } from '../../utils/input-kind.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
@@ -31,13 +32,21 @@ function rowsIn(widget: Gtk.Widget): Adw.ActionRow[] {
   return found
 }
 
-const settle = () =>
+/** A while in which something could still come that must not. */
+const aWhile = () =>
   new Promise<void>((resolve) => {
     GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 50, () => {
       resolve()
       return GLib.SOURCE_REMOVE
     })
   })
+
+/** The list that opens over `window`, with its rows. */
+async function listOver(window: Adw.Window): Promise<Adw.Dialog> {
+  const list = () => window.get_visible_dialog()
+  await until(() => rowsIn(list() ?? window).length > 0 && list() !== null)
+  return list() as Adw.Dialog
+}
 
 /** An item thing in a window. Like the app, its host sends the options and the thing again as soon as an item is made. */
 export function openItemThing() {
@@ -68,8 +77,7 @@ export function openItemThing() {
   /** Open the list and tap "New…"; the dialog that asks is not drawn yet. */
   const tapNew = async () => {
     row().activate()
-    await settle()
-    const list = window.get_visible_dialog() as Adw.Dialog
+    const list = await listOver(window)
     find<Adw.ActionRow>(list, (w) => w instanceof Adw.ActionRow && w.title === 'New…')?.activate()
     return window.get_visible_dialog() as Adw.AlertDialog
   }
@@ -102,14 +110,14 @@ export function openItemThing() {
     },
     async makeNew(name: string) {
       const dialog = await tapNew()
-      await settle()
-      await settle()
-      ;(dialog.extraChild as Gtk.Entry).set_text(name)
+      const field = dialog.extraChild as Gtk.Entry
+      await until(() => window.get_focus()?.is_ancestor(field) === true)
+      field.set_text(name)
       dialog.emit('response', 'create')
       dialog.force_close()
       await until(() => stored.length > 0 && isFocused())
-      // Whether it is stored once more, or the focus goes on.
-      for (let i = 0; i < 8; i += 1) await settle()
+      // Whether it is stored once more, or the focus goes on: both would come right behind.
+      for (let i = 0; i < 8; i += 1) await aWhile()
     },
     close: () => window.destroy(),
   }
@@ -133,11 +141,12 @@ export async function newWithPicture(template: string, names: readonly string[],
   Adw.init()
   const editor = new EntityComponentsEditor()
   const made: unknown[] = []
+  const pictureSheet = watched(async () => TOWN as never)
   editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
   editor.setRefOptions({
     items: [{ value: 'net', label: 'Net', picture: { spriteSetId: 'town', spriteId: 3 } }],
     spriteSets: [{ value: 'town', label: 'Town' }],
-    pictureSheet: async () => TOWN as never,
+    pictureSheet,
     createItem: (name, look) => {
       made.push([name, look?.picture?.spriteId, look?.isWeapon])
       return null
@@ -147,25 +156,30 @@ export async function newWithPicture(template: string, names: readonly string[],
   const window = new Adw.Window({ content: editor })
   window.present()
   find<Adw.ActionRow>(editor, (w) => w instanceof Adw.ActionRow && w.title === 'Item')?.activate()
-  await settle()
-  rowsIn(window.get_visible_dialog() as Adw.Dialog)[0]?.activate()
+  rowsIn(await listOver(window))[0]?.activate()
   const dialog = window.get_visible_dialog() as Adw.AlertDialog
   const entry = find<Gtk.Entry>(dialog, (w) => w instanceof Gtk.Entry) as Gtk.Entry
   const flow = find<Gtk.FlowBox>(dialog, (w) => w instanceof Gtk.FlowBox) as Gtk.FlowBox
+  /** The pictures are read, and what they led to is on the page. */
+  const shown = async () => {
+    await until(pictureSheet.isAnswered)
+    await atRest(window)
+  }
   const said: unknown[] = []
   for (const name of names) {
     entry.set_text(name)
-    await settle()
+    await shown()
     const few = flow.get_parent()?.visible && flow.visible
     said.push([rowsIn(dialog)[0]?.subtitle, few])
   }
   const button = flow.get_child_at_index(1)?.get_child()
   if (picks && button instanceof Gtk.Button) button.emit('clicked')
-  await settle()
+  await shown()
   const { heading } = dialog
   dialog.emit('response', 'create')
   dialog.force_close()
-  await settle()
+  // The name of an item there is makes none.
+  await shown()
   window.destroy()
   return { heading, said, made }
 }
@@ -174,7 +188,7 @@ export async function newWithPicture(template: string, names: readonly string[],
 export async function itemPictures() {
   Adw.init()
   const drawn = new Map<unknown, string>()
-  const pictureSheet = (async (set: string) => ({
+  const pictureSheet = watched(async (set: string) => ({
     getSprite: (id: number) => ({
       createPaintable: () => {
         const paintable = Gdk.Paintable.new_empty(16, 16)
@@ -182,27 +196,29 @@ export async function itemPictures() {
         return paintable
       },
     }),
-  })) as unknown as ComponentRefOptions['pictureSheet']
+  }))
+  const sheetOf = pictureSheet as unknown as ComponentRefOptions['pictureSheet']
   const items = [
     { value: 'apple', label: 'Apple', picture: { spriteSetId: 'fruits', spriteId: 2 } },
     { value: 'rope', label: 'Rope' },
   ]
-  const row = itemPickerRow({ items, pictureSheet, createItem: () => null }, 'apple', 'Item', () => {})
+  const row = itemPickerRow({ items, pictureSheet: sheetOf, createItem: () => null }, 'apple', 'Item', () => {})
   const window = new Adw.Window({ content: new Adw.Bin({ child: row }) })
   window.present()
-  await settle()
+  await until(pictureSheet.isAnswered)
   const pictureIn = (widget: Gtk.Widget) =>
     drawn.get(find<Gtk.Image>(widget, (w) => w instanceof Gtk.Image)?.get_paintable()) ?? ''
   const first = pictureIn(row)
   row.activate()
-  await settle()
-  const list = window.get_visible_dialog() as Adw.Dialog
+  const list = await listOver(window)
+  await until(pictureSheet.isAnswered)
   const lines = rowsIn(list).map((line) => {
     const tick = find<Gtk.Image>(line, (w) => w instanceof Gtk.Image && w.iconName === 'object-select-symbolic')
     return `${line.title}: ${pictureIn(line)}${tick?.visible ? ' ✓' : ''}`
   })
   rowsIn(list)[2]?.activate()
-  await settle()
+  await until(() => row.subtitle === 'Rope')
+  await until(pictureSheet.isAnswered)
   const next = pictureIn(row)
   window.destroy()
   return { first, next, list: lines }
@@ -217,8 +233,7 @@ export async function searchItems() {
   const window = new Adw.Window({ content: new Adw.Bin({ child: row }) })
   window.present()
   row.activate()
-  await settle()
-  const list = window.get_visible_dialog() as Adw.Dialog
+  const list = await listOver(window)
   const shown = () =>
     rowsIn(list)
       .filter((line) => line.visible)
@@ -226,7 +241,7 @@ export async function searchItems() {
   const all = shown().length
   const entry = find<Gtk.SearchEntry>(list, (w) => w instanceof Gtk.SearchEntry)
   entry?.set_text('ro')
-  await settle()
+  await until(() => shown().length < all)
   const found = shown()
   entry?.emit('activate')
   window.destroy()
@@ -269,13 +284,12 @@ export async function wearsAndHolds() {
   const seen = []
   for (const body of ['apron', 'cape']) {
     wear(body)
-    await settle()
+    await atRest(window)
     seen.push({ said: said(), leadsTo: button()?.get_action_target_value()?.unpack() ?? null })
   }
   const about = group().description
   rowsIn(group())[0]?.activate()
-  await settle()
-  const forTheHand = rowsIn(window.get_visible_dialog() as Adw.Dialog).map(({ title }) => title)
+  const forTheHand = rowsIn(await listOver(window)).map(({ title }) => title)
   window.destroy()
   return { about, seen, forTheHand }
 }

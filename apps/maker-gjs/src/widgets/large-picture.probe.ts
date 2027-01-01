@@ -14,7 +14,9 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { EntityDefinition, GameProjectData, SpriteSetData } from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
 import { MapPreview } from '@pixelrpg/gjs'
+import { atRest } from '@pixelrpg/gjs/at-rest'
 
 import { CoachMarksService } from '../services/coach-marks.service.ts'
 import { CollabIdentityService } from '../services/collab-identity.service.ts'
@@ -107,7 +109,6 @@ function settle(): void {
   const context = GLib.MainContext.default()
   for (let i = 0; i < 500 && context.iteration(false); i++);
 }
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 interface Internals {
   _projects: { ctx: { adoptProject(p: LoadedProject): void; setProject(p: LoadedProject | null): void } }
@@ -142,9 +143,8 @@ export async function libraryTooWide(width: number): Promise<Record<string, stri
     internals._winActions.activate_action(name, GLib.Variant.new_string(value))
   const seen: Record<string, string[]> = {}
   const look = async (page: string) => {
-    settle()
-    await wait(80)
-    settle()
+    await until(() => internals._library_view.get_mapped())
+    await atRest(window)
     if (!internals._library_view.get_mapped()) throw new Error(`the Library is not on screen: ${page}`)
     seen[page] = tooWide(internals._library_view, width)
   }

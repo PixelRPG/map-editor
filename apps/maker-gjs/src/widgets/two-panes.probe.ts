@@ -6,6 +6,7 @@ import type Adw from '@girs/adw-1'
 import type { AtlasCanvas, FloatingFab, RightInspector, SceneEditor, TileSheet } from '@pixelrpg/gjs'
 
 import { until } from '@pixelrpg/engine/until'
+import { atRest } from '@pixelrpg/gjs/at-rest'
 import applicationStyle from '../application.css'
 import { onOneAnother } from './cut-off.probe.ts'
 import { threeWindowButtons } from './desktop.probe.ts'
@@ -86,11 +87,11 @@ export async function seenAt(width: number, height: number) {
 
     act('open-scene-by-id', MAP)
     await mapIsOpen(game.parts)
-    settle()
     const { toolGroup: tools } = map._editor
     const isShutWithTools = tools.get_mapped()
     act('sheet-page', 'brush')
-    settle()
+    // The tools go into the panel once it is laid out.
+    await atRest(window)
     const onMap = onOneAnother(map._editor)
     const { _sheet: sheet } = map._pages.brush
     const tilePx = (sheet.grid?.tileHeight ?? 0) * sheet.scale

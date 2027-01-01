@@ -35,6 +35,8 @@ export default async () => {
       const before = thing.picture()
       thing.choose('No animation')
       await until(() => thing.picture() !== before)
+      // At first it says only the name of the set.
+      await until(thing.isRead)
       const after = thing.picture()
       thing.close()
       expect([before, after]).toStrictEqual(['Bell · number 1', 'Bell · number 0'])
