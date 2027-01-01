@@ -70,6 +70,25 @@ async function standFriend(rig: Rig, tileX: number, tileY: number): Promise<void
   await rig.pass(500)
 }
 
+/** What a talk that the friend reads on in looks like. */
+function friendTalks(rig: Rig) {
+  const scene = rig.leader.game.scene()
+  const boxAt = ({ game }: Device) => SessionState.get(game.scene(), DialogueStateComponent)
+  return {
+    /** Whether a box is open at the leader and at the guest. */
+    boxes: () => [rig.leader, rig.guest].map((one) => boxAt(one) !== null),
+    isLocked: () => SessionState.get(scene, ControlLockComponent) !== null,
+    /** What the box says at the leader. */
+    line: () => boxAt(rig.leader)?.pages.flat().join(' '),
+    async press(): Promise<void> {
+      rig.guest.wish = { actionHeld: true }
+      await rig.pass(150)
+      rig.guest.wish = {}
+      await rig.pass(600)
+    },
+  }
+}
+
 /** Tiles by their number in the sheet of the rig. */
 const [GROUND, WATER, WALL] = [1, 2, 4]
 
@@ -536,16 +555,7 @@ export default async () => {
     await it('keeps somebody who is in a talk as they are until it is over, moved or removed', async () => {
       const rig = await playTwo({ things: [{ id: 'olaf', at: [8, 5], components: TALKER }] })
       const { engine } = rig.leader.game
-      const scene = rig.leader.game.scene()
-      const boxes = () =>
-        [rig.leader, rig.guest].map(({ game }) => SessionState.get(game.scene(), DialogueStateComponent) !== null)
-      const isLocked = () => SessionState.get(scene, ControlLockComponent) !== null
-      const press = async () => {
-        rig.guest.wish = { actionHeld: true }
-        await rig.pass(150)
-        rig.guest.wish = {}
-        await rig.pass(600)
-      }
+      const { boxes, isLocked, press } = friendTalks(rig)
       engine.buildInRun(true)
       await standFriend(rig, 7, 5)
       await press()
@@ -564,6 +574,34 @@ export default async () => {
       expect([boxes(), isLocked(), bodiesOf(rig, 'olaf')]).toStrictEqual([[false, false], false, [[], []]])
       expect(await walk(rig)).toBeGreaterThan(1)
       expect(rig.along.problem).toBe(null)
+    })
+
+    await it('lets a talk go on to its end when the removal of its speaker is undone meanwhile', async () => {
+      for (const waitMs of [0, 500]) {
+        const rig = await playTwo({ things: [{ id: 'olaf', at: [8, 5], components: TALKER }] })
+        const { engine } = rig.leader.game
+        const { boxes, isLocked, line, press } = friendTalks(rig)
+        engine.buildInRun(true)
+        await standFriend(rig, 7, 5)
+        await press()
+        expect([boxes(), line()]).toStrictEqual([[true, true], 'Hello'])
+        expect(engine.removeObject('olaf')).toBe(true)
+        await rig.pass(waitMs)
+        expect(engine.undo()).toBe(true)
+        await rig.pass(500)
+        expect([boxes(), isLocked(), line()]).toStrictEqual([[true, true], true, 'Hello'])
+        const lines = new Set<string | undefined>()
+        for (let i = 0; i < 8 && isLocked(); i++) {
+          await press()
+          lines.add(line())
+        }
+        // It ended with its last line, and nobody who was given back goes with it.
+        expect([[...lines], boxes(), isLocked()]).toStrictEqual([['Bye', undefined], [false, false], false])
+        expect(bodiesOf(rig, 'olaf')).toStrictEqual([[[8, 5]], [[8, 5]]])
+        // They can be talked to again, by the friend as before.
+        await press()
+        expect([boxes(), rig.along.problem]).toStrictEqual([[true, true], null])
+      }
     })
 
     await it('leaves a thing over the head of whoever carries it, and takes it away when it is removed', async () => {

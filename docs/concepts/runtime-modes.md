@@ -65,7 +65,7 @@ A system that wants to hear a change takes `whenWorldTurns`, `whenPlayTurns` or 
   - **One that stands at home comes along** when its home moves. **One that walked off stays where it is**, and only its home is another.
   - **What somebody carries stays over their head**, and **somebody in the middle of a list stays as they are**, or a talk would break off. Both are as the edit has them the next time they are built.
   - **Whoever comes along with a hero** is none of this map's until the next door.
-  - A **removed thing** is gone, and with it whoever came along from it. One in the middle of a list goes when the list is over (`RemovedFromMapComponent`, `EventActionSystem`), so the friend reads the talk to its end and walks on.
+  - A **removed thing** is gone, and with it whoever came along from it. One in the middle of a list goes when the list is over (`RemovedFromMapComponent`, `EventActionSystem`), so the friend reads the talk to its end and walks on. An undo before that takes the mark off and leaves the body and its list as they are.
 - **What is built crosses** to those who play along, see [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md#the-leader-builds-while-the-others-play).
 - **The builder sees the things as the run has them**: without the frame and the marks of the editor, so a door or a trigger shows nothing, and a body that walked off has no mark at its home. What they should see instead is open (`TODO.md`).
 
