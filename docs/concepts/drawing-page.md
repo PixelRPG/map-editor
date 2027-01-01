@@ -255,6 +255,10 @@ and "Show me" opens the page with the picture, without the question where it is 
   nobody reads. It stays 10 seconds. After that the proposal is on the page of its picture as before.
 - **Never over a game or a dialog.** It waits until the game stops or the dialog is closed. Who has the page of that
   picture open sees the card, so nothing is said.
+- **By the name the person knows.** A sheet has its names in one language, so the thing or the item of the Library that
+  looks like the picture gives its name, in the language of the app when it has one there (`services/picture-name.ts`).
+  Then come the names of the sheets we ship, which the app translates, and last what the sheet says. The list, the title
+  of the page and "Seen on" ask the same.
 - **Several are one line** that says how many, and it leads to the list.
 
 **The list** (`proposals-dialog.ts`) has all that wait, each with its picture, its name and what the assistant says to it.

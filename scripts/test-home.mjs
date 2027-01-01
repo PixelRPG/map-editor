@@ -11,6 +11,9 @@
  * A runner that has a home for its tests sets `PIXELRPG_TEST_HOME` beside the
  * folders, and it stays. The XDG variables alone do not say that: people set
  * them for their real folders.
+ *
+ * English as in CI, or a game would show the German names it has on a German desktop.
+ * A test for another language sets its own.
  */
 import { privateEnv } from './private-home.mjs'
 
@@ -18,5 +21,5 @@ import { privateEnv } from './private-home.mjs'
 const command = process.argv.slice(2).find((arg) => arg !== '--')
 
 if (command === 'test' && !process.env.PIXELRPG_TEST_HOME) {
-  Object.assign(process.env, privateEnv({ PIXELRPG_TEST_HOME: '1' }))
+  Object.assign(process.env, privateEnv({ PIXELRPG_TEST_HOME: '1', LANGUAGE: 'en' }))
 }

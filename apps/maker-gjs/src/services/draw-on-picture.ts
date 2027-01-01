@@ -7,7 +7,8 @@ import { askWhere, type CellsAround, type ComponentRefOptions, presentPictureDia
 import { copyPicture } from './copy-picture.ts'
 import { drawingAround } from './drawing-around.ts'
 import { LARGEST_DRAWING } from './drawing-sizes.ts'
-import { type PicturePlace, type PiecePlace, tilesOf } from './picture-edits.ts'
+import type { PicturePlace, PiecePlace } from './picture-edits.ts'
+import { nameOfPicture } from './picture-name.ts'
 import { useWords, whyAsked } from './picture-use-words.ts'
 import type { ProjectStore } from './project-store.ts'
 import { proposedForPicture } from './proposals-on-page.ts'
@@ -113,10 +114,9 @@ export async function drawOn(
   // Translators: below the name of a picture, where it is seen: only a part of the picture stands in that place.
   const partHere = _('Only here, a part of it')
   const here = one?.isPart ? partHere : _('Only here')
-  const [first] = tilesOf(picture)
   presentPictureDialog(parent, {
     size: start,
-    name: sheet.sprites.find(({ id }) => id === first)?.name,
+    name: nameOfPicture(store, picture),
     note: place === picture ? useWords(use) : here,
     papers: [{ start, inGame: inGame(store, place) }],
     ramps,

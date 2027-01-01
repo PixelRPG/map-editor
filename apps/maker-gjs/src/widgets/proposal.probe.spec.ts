@@ -59,7 +59,7 @@ export default async () => {
           const seen = await probe.goThroughTheList()
           expect(seen.title).toBe('Proposals of the assistant')
           expect(seen.first).toStrictEqual([
-            ['Sign', 'A red edge'],
+            ['Garden sign', 'A red edge'],
             ['Hay bale', 'With a red edge, too'],
           ])
           expect(seen.second).toStrictEqual([['Hay bale', 'With a red edge, too']])
