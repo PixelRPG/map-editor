@@ -25,6 +25,11 @@ const filteringOf = (data: SpriteSetData) => (isShrunk(data) ? ImageFiltering.Bl
 const movementsOf = ({ sprites }: Pick<SpriteSetData, 'sprites'>) =>
   sprites.flatMap(({ id, moves }) => (moves ? [{ id, moves }] : []))
 
+/** `data` with its picture inside; without one it counts as missing, and no file here is taken for it. */
+export function pictured(data: SpriteSetData, picture: string | null): SpriteSetData {
+  return data.image ? { ...data, image: { ...data.image, path: picture ?? '' } } : data
+}
+
 /**
  * Resource class for loading custom SpriteSet format into Excalibur
  */
@@ -220,6 +225,17 @@ export class SpriteSetResource {
     this.imageLoaders = images
     this.cutOut(next)
     return true
+  }
+
+  /** The whole sheet as another device has it, into this same object, with the `picture` that came with it. */
+  async takeOver(data: SpriteSetData, picture: string | null): Promise<void> {
+    const reading = ++this.readings
+    const next = pictured(data, picture ?? this.data.image?.path ?? null)
+    const images = await this.loadImages(next)
+    if (reading !== this.readings) return
+    this.data = this.spriteSetData = next
+    if (images.size > 0) this.imageLoaders = images
+    this.cutOut(next)
   }
 
   /**

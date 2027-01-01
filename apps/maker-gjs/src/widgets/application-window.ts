@@ -6,10 +6,8 @@ import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
 import {
   type HistoryStep,
-  type AgentMapData,
   ASSISTANT_PEER_ID,
   chosenLocale,
-  buildAgentMapData,
   BUILT_IN_GAME_SYSTEMS,
   createMapEditorDataOp,
   effectiveGameSystems,
@@ -19,20 +17,16 @@ import {
   type LayerData,
   type LayerPlane,
   isMapMood,
-  isPieceStamp,
   playersOf,
   resolvePlayerCharacter,
   unreadEntriesOf,
   unreadMapEntriesOf,
-  type RuntimeSnapshot,
-  type SpriteSetData,
   tilePropertiesAt,
   type SoundKind,
 } from '@pixelrpg/engine'
 import {
   AddAnimationDialog,
   type ActionMapAsk,
-  type CollaboratorEntry,
   Engine,
   type MapAnswer,
   isWritingOver,
@@ -67,7 +61,6 @@ import { booleanState, type StatefulWindowActions, stringState } from '../action
 import { installTileActions } from '../actions/tile-actions.ts'
 import { installViewActions } from '../actions/view-actions.ts'
 import { presentShortcutsDialog } from './shortcuts-dialog.ts'
-import { type ActionDescriptor, describeActions, requireActionGroup } from '../services/action-inspector.ts'
 import { AssistantStateService } from '../services/assistant-state.service.ts'
 import { pushedPageFor } from '../services/back-order.ts'
 import {
@@ -117,7 +110,6 @@ import {
 import { mendOldBridges } from '../services/old-bridges.ts'
 import { starterOf } from '../services/starter-names.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
-import { buildVariant } from '../services/gvariant.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
 import { nextLayerDraft } from '../services/layer-draft.ts'
 import { MissingPictures } from '../services/missing-pictures.ts'
@@ -144,10 +136,8 @@ import { Ways } from '../services/ways.ts'
 import { marksOf } from '../services/tell-apart.ts'
 import type { GameSection } from '../services/game-section.ts'
 import { SceneNavigator } from '../services/scene-navigator.ts'
-import { captureWidgetPng } from '../services/screenshot.ts'
 import type { ConnectionIndicator } from '../services/connection-indicator.ts'
 import { SessionCoordinator } from '../services/session-coordinator.ts'
-import { type SessionSnapshot, toSessionSnapshot } from '../services/session-snapshot.ts'
 import { APP_FILES } from '../constants.ts'
 import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
 import { GameNameQuestion } from '../services/game-name-question.ts'
@@ -203,13 +193,14 @@ import { listProposals, openProposal } from '../services/open-proposal.ts'
 import { ProposalLine } from '../services/proposal-line.ts'
 import { MapPictures } from '../services/map-pictures.ts'
 import type { PicturePlace, PiecePlace } from '../services/picture-edits.ts'
-import { PictureKeeper } from '../services/picture-keeper.ts'
+import { PictureKeeper, sheetPicture } from '../services/picture-keeper.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import { pictureSizes } from '../services/picture-sizes.ts'
 import { doForFigure, type FigureDeed, type FigureOutcome } from '../services/figure-door.ts'
 import { type KeptStep, stepNow, takeFromFigure } from '../services/figure-pictures.ts'
 import { spriteSetLabel } from '../services/figures.ts'
 import { whenCalm } from '../services/when-calm.ts'
+import { type ActionScope, WindowControl } from '../services/window-control.ts'
 import { WorldAndMap } from '../services/world-and-map.ts'
 
 // Force registration so the `$PixelRpgLibraryView` / `$PixelRpgGameView`
@@ -219,95 +210,6 @@ GObject.type_ensure(GameView.$gtype)
 
 /** How long closing the app waits for the other person's app to hear of it, and to fetch what was just brought in. */
 const GOODBYE_LIMIT_MS = 4_000
-
-/**
- * Read-only snapshot of the editor's live state, surfaced to external
- * tooling via the `org.pixelrpg.maker.Control` D-Bus interface (and the
- * MCP bridge on top of it). Plain JSON-serialisable shape.
- */
-export interface DebugStatus {
-  view: string | null
-  projectName: string | null
-  projectPath: string | null
-  currentSceneId: string | null
-  sceneIds: string[]
-  scenes: Array<{ id: string; name: string }>
-  enginePresent: boolean
-  /** True once Excalibur has actually initialised (needs a realised window). */
-  engineReady: boolean
-  /** Id of the first-run tip on screen, `null` while none shows. */
-  coachMark: string | null
-  /** Whether the window is currently mapped (visible). */
-  mapped: boolean
-  /**
-   * Whether `SceneEditorView` still sits where it was built: below
-   * `root_stack` in the same overlay and rooted in this window.
-   *
-   * It is the one widget in the tree that must NEVER be reparented. The
-   * gjs `Engine` tears its Excalibur instance down in `vfunc_unroot`, and
-   * nothing rebuilds it — so a single unroot kills the map editor's loop
-   * for the rest of the process (REDESIGN.md § 10, risk 4). Switching
-   * `root_stack` between the project shell and the map leaves the view
-   * mapped/unmapped, never unrooted; this flag is how the smoke driver
-   * proves that across a round trip instead of trusting the claim.
-   */
-  sceneEditorRooted: boolean
-  activeTool: EditorTool | null
-  activeTile: number | null
-  /**
-   * The armed terrain brush, or `null` when a tile is armed instead —
-   * the two are mutually exclusive (TERRAIN.md § 6.2), so a driver that
-   * only reads `activeTile` would be told "tile 0" while a Ground chip
-   * is lit. Qualified by sprite set, because a terrain id is unique
-   * only inside its own sheet.
-   */
-  activeTerrain: { spriteSetId: string; terrainId: string } | null
-  /** How many tiles the brush covers, and whether they were taken from a map. */
-  activeStamp: { columns: number; rows: number; piece: boolean } | null
-  activeLayer: string | null
-  zoom: number | null
-  canUndo: boolean
-  canRedo: boolean
-  isPlaying: boolean
-  /** Flags and player tile of the running game; `null` without a map scene. */
-  runtime: RuntimeSnapshot | null
-  selectedPlacements: string[]
-  /** The map editor's inspector sidebar is asked for. */
-  inspectorShown: boolean
-  /** The map editor's phone sheet is up. */
-  sheetOpen: boolean
-  /** Whether the AI assistant collaborator is currently present. */
-  assistantPresent: boolean
-  /**
-   * Whether the user has paused the assistant. While `true`, the engine
-   * rejects the assistant's cursor + canvas edits AND the Control plane
-   * rejects every MUTATING method with a typed `assistant-paused` error;
-   * read-only methods (GetStatus, Screenshot, List*) keep working. Only
-   * the user can resume — `win.toggle-assistant-paused` is human-only
-   * (the control plane rejects it with `human-only-action`). See
-   * docs/concepts/ai-collaborator.md § "Pause contract".
-   */
-  assistantPaused: boolean
-  /**
-   * How many of the four shell destinations resolved a roster chip.
-   *
-   * Must always equal 4 (World, Library, Game, Map — REDESIGN.md § 3.3).
-   * An empty roster hides the chip, so a solo session cannot show the
-   * difference between "nobody else is here" and "this view's template
-   * has no chip" — which is how three of four views lost it. The static
-   * guard (`check:mode-routes` check 12) proves the declarations exist;
-   * this counts what the widget tree actually built.
-   */
-  rosterChipViews: number
-  /** Live session participants (AI assistant + networked peers). */
-  participants: CollaboratorEntry[]
-  /** peerId of the participant the camera is following, or null. */
-  followedPeerId: string | null
-}
-
-// The action projection behind Control lives in `services/action-inspector.ts`;
-// re-exported so existing import sites keep working.
-export type { ActionDescriptor }
 
 /**
  * The slice of `Application` this window reads a `pixelrpg://join/…`
@@ -322,18 +224,6 @@ interface JoinIntentSource {
   consumePendingIntent(): { kind: string; roomId: string } | null
   connect(signal: 'pixelrpg-intent', handler: (source: unknown, kind: string, roomId: string) => void): number
 }
-
-/** `app.*` and `win.*` actions surfaced together. */
-export interface ActionList {
-  app: ActionDescriptor[]
-  win: ActionDescriptor[]
-}
-
-type ActionScope = 'app' | 'win'
-
-// The session-state JSON projection lives in `services/session-snapshot.ts`
-// (pure + unit-tested); re-exported so existing import sites keep working.
-export type { SessionSnapshot }
 
 /** The names of the pages, at the top or on a phone at the bottom, whichever is shown. */
 function shownSwitcher(root: Gtk.Widget): Adw.ViewSwitcher | null {
@@ -491,6 +381,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     () => this._loadedProject?.resource.data,
     (mapId) => this._loadedProject?.resource.maps.get(mapId)?.mapData,
     () => this._loadedProject?.editHistories,
+    (spriteSetId) => sheetPicture(this._projectStore, spriteSetId),
   )
   private _newEngine(): Engine {
     const engine = new Engine()
@@ -538,8 +429,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     views: () => this._rosterViews(),
   })
   // AI-assistant presence + collaborators-bar roster + camera-follow +
-  // the live-session awareness subscriptions. The window keeps thin
-  // delegations for the Control plane's public API.
+  // the live-session awareness subscriptions.
   private _collabPresenceCtl = new CollabPresenceController({
     getEngine: () => this._engineCtl.engine?.excalibur ?? null,
     getActiveCollab: () => this._session.connectedCollab(),
@@ -755,7 +645,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   private readonly _houses: HouseMoves = new HouseMoves({
     window: this,
     store: this._projectStore,
-    seen: { isSeen: (id) => this._coachMarks.isSeen(id), markSeen: (id) => this._coachMarks.markSeen(id) },
+    seen: { isSeen: (id) => this.tipsTold.isSeen(id), markSeen: (id) => this.tipsTold.markSeen(id) },
     toasts: this._toasts,
     madeWithSteps: this._madeWithSteps,
     engine: () => this._engineCtl.engine?.excalibur ?? null,
@@ -837,6 +727,14 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     const done = stepWithDeletion(this._projectStore, which, step, go)
     if (step && next('redo') === step) this._madeWithSteps.undone(step)
     return done
+  }
+
+  /**
+   * How the window reaches its own actions: `this.activate_action` is the `Gio.ActionGroup` method here, which
+   * silently finds no `win.…` name.
+   */
+  activateAction(scope: ActionScope, name: string, value?: unknown): void {
+    this.control.activateAction(scope, name, value)
   }
 
   private _putToolAway(): void {
@@ -961,6 +859,23 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     gameShared: () => this._gameName.shared(),
     getIdentity: () => this._collabIdentity,
   })
+  /** What `org.pixelrpg.maker.Control` reads and does here. */
+  readonly control: WindowControl = new WindowControl({
+    window: this,
+    engines: this._engineCtl,
+    scenes: this._scenes,
+    store: this._projectStore,
+    presence: this._collabPresenceCtl,
+    assistant: this._assistantState,
+    session: this._session,
+    parts: () => ({ pages: this._root_stack, mapView: this._scene_editor_view }),
+    page: () => this._router.currentView,
+    rosterViews: () => this._rosterViews(),
+    winActions: () => this._winActions,
+    saveEdits: () => this.saveEdits(),
+    step: (which, go, origin) => this._step(which, go, origin),
+    load: (path) => void this._projects.load(path),
+  })
   private readonly _missingPictures = new MissingPictures({
     project: () => this._projectStore,
     canvas: () => this._engineCtl.engine,
@@ -1052,7 +967,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._scenes.open(mapId, () => {
         this._scene_editor_view.frameMap()
         this._scene_editor_view.armPaint(NEW_GAME_BRUSH_TILE)
-        this._scene_editor_view.tips.start(this._coachMarks)
+        this._scene_editor_view.tips.start(this.tipsTold)
       }),
     openFirstSteps: (projectPath) => {
       this._firstSteps.open(projectPath)
@@ -1168,7 +1083,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     private readonly _uiTier: UiTierService,
     private readonly _editorDefaults: EditorDefaultsService,
     private readonly _collabIdentity: CollabIdentityService,
-    private readonly _coachMarks: CoachMarksService,
+    /** What this person was told already; a page over this window asks for it, too. */
+    readonly tipsTold: CoachMarksService,
     /**
      * Who the person here is in a game's save record
      * (`players[playerId]`) — supplied by the application, which read it
@@ -1205,7 +1121,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       canSwim: () => this._isSystemOn(SWIMMING),
       say: (ground) => this._offerToWalkOn(ground),
     })
-    const waterHint = new WaterHint(this._coachMarks, {
+    const waterHint = new WaterHint(this.tipsTold, {
       tile: (mapId, tileX, tileY) => {
         const map = mapOnScreen(mapId)
         return map ? tilePropertiesAt(map, tileX, tileY) : undefined
@@ -1433,16 +1349,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this._projectStore.on('project-changed', (project) => {
       if (!project) this._firstSteps.open(null)
     })
-    // What an open map shows or answers with while nothing runs; a run reads the rest when it starts.
-    for (const event of [
-      'entity-library-changed',
-      'game-systems-changed',
-      'flags-changed',
-      'items-changed',
-      'ui-changed',
-    ] as const) {
-      this._projectStore.on(event, () => this._engineCtl.engine?.projectChanged())
-    }
+    this._engineCtl.follow(this._projectStore)
     const sheetNow = (id?: string) => (id ? this._projectStore.resource?.spriteSets.get(id)?.data : undefined)
     // An open map draws from sheets of its own: also what a peer sent, which comes after the thing it is for.
     this._projectStore.on('sprite-sets-changed', ({ spriteSetId }) => {
@@ -1786,7 +1693,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     })
     this.signals.connect(this._scene_editor_view, 'first-steps-help', () => {
       const step = this._shownFirstStep()
-      if (step) this._scene_editor_view.tips.helpWithStep(step, this._firstSteps, this._coachMarks)
+      if (step) this._scene_editor_view.tips.helpWithStep(step, this._firstSteps, this.tipsTold)
     })
     this.signals.connect(this._scene_editor_view, 'first-steps-folded', (_v: unknown, folded: boolean) =>
       this._foldFirstSteps(folded),
@@ -2702,7 +2609,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       dimInactiveLayers: booleanState(actions.transparency, false),
       showWalls: booleanState(actions.walls, false),
       assistant: this._assistantState.snapshot(),
-      followAssistant: this.followedPeerId === ASSISTANT_PEER_ID,
+      followAssistant: this._collabPresenceCtl.followedPeerId === ASSISTANT_PEER_ID,
     })
   }
 
@@ -2802,9 +2709,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
 
   private readonly _nameAsker = new NameAsker()
   private readonly _gameName = new GameNameQuestion({
-    // Read late: the constructor sets `_coachMarks` after this.
-    isSeen: (id) => this._coachMarks.isSeen(id),
-    markSeen: (id) => this._coachMarks.markSeen(id),
+    // Read late: the constructor sets `tipsTold` after this.
+    isSeen: (id) => this.tipsTold.isSeen(id),
+    markSeen: (id) => this.tipsTold.markSeen(id),
     game: () => {
       const data = this._projectStore.data
       return data ? { id: data.id, name: data.name } : null
@@ -3140,335 +3047,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         left: () => JSON.stringify(stepNow({ animations: sheet()?.characterAnimations ?? [] }, step)),
       },
     )
-  }
-
-  /**
-   * Set the engine camera to an absolute zoom value and mirror into the
-   * OSD. Returns `false` when there is no live engine (nothing changed) —
-   * the Control plane reports that as a typed error instead of success.
-   */
-  private _applyZoom(zoom: number): boolean {
-    if (!this._engineCtl.applyZoom(zoom)) return false
-    this._scene_editor_view.setZoom(this._engineCtl.getCameraZoom() ?? zoom)
-    return true
-  }
-
-  /**
-   * Read-only snapshot of the editor's live state for external tooling
-   * (the `org.pixelrpg.maker.Control` D-Bus interface → MCP bridge).
-   */
-  getDebugStatus(): DebugStatus {
-    const engine = this._engineCtl.engine
-    const ex = engine?.excalibur ?? null
-    const stamp = ex?.getActiveStamp() ?? null
-    const scenes = this._scenes.scenes
-    return {
-      view: this._router.currentView,
-      projectName: this._loadedProject ? gameName(this._loadedProject) : null,
-      projectPath: this._loadedProject?.projectPath ?? null,
-      currentSceneId: this._scenes.currentSceneId,
-      sceneIds: scenes.map((s) => s.id),
-      scenes: scenes.map((s) => ({ id: s.id, name: s.name })),
-      enginePresent: engine != null,
-      // engineReady = Excalibur actually initialised (vs. just the widget
-      // existing). It's null until the window is realised + the GLArea's
-      // `onReady` fires — so a tool can tell whether to `present_window`
-      // before hosting/painting.
-      engineReady: ex != null,
-      coachMark: this._scene_editor_view.tips.visibleId,
-      mapped: this.get_mapped(),
-      sceneEditorRooted:
-        this._scene_editor_view.get_next_sibling() === this._root_stack &&
-        (this._scene_editor_view.get_root() as unknown as ApplicationWindow) === this,
-      activeTool: ex?.getActiveTool() ?? null,
-      activeTile: ex?.getActiveTile() ?? null,
-      activeTerrain: ex?.getActiveTerrain() ?? null,
-      activeStamp: stamp ? { columns: stamp.columns, rows: stamp.rows, piece: isPieceStamp(stamp) } : null,
-      activeLayer: ex?.getActiveLayer() ?? null,
-      zoom: engine?.getCameraZoom() ?? null,
-      canUndo: engine?.canUndo() ?? false,
-      canRedo: engine?.canRedo() ?? false,
-      isPlaying: ex?.isPlayedHere() ?? false,
-      runtime: ex?.getRuntimeSnapshot() ?? null,
-      selectedPlacements: engine?.getSelectedPlacements() ?? [],
-      inspectorShown: this._scene_editor_view.showInspector,
-      sheetOpen: this._scene_editor_view.sheetOpen,
-      // Window-level presence OR an engine-side active assistant — the
-      // participants bar and this status flag must tell the same story
-      // (presence can exist without a live engine, e.g. in the atlas).
-      assistantPresent: this._assistantState.present || (ex?.isAssistantActive() ?? false),
-      // The AssistantStateService is the single source — the engine's
-      // copy is a push-down cache that resets on recreation.
-      assistantPaused: this._assistantState.paused,
-      rosterChipViews: this._rosterViews().filter((view) => view.hasRosterChip()).length,
-      participants: this.getParticipants(),
-      followedPeerId: this.followedPeerId,
-    }
-  }
-
-  /** Set the camera zoom to an absolute value (1 = 100%). Returns `false` without a live engine. */
-  setZoom(zoom: number): boolean {
-    return this._applyZoom(zoom)
-  }
-
-  /**
-   * Resize the top-level window to an absolute pixel size — lets external
-   * tooling (Control D-Bus → MCP) exercise the adaptive phone / tablet /
-   * desktop breakpoints the responsive layouts react to. GTK4 has no
-   * synchronous `resize()`, so we unmaximize / unfullscreen (otherwise the
-   * request is ignored) and set the default size, which is GTK4's resize
-   * path for an already-mapped window. Returns the [width, height] actually
-   * requested (clamped to ≥1); the real allocation settles a frame later,
-   * so a caller wanting the settled size should re-`GetStatus` after.
-   */
-  resizeWindow(width: number, height: number): [number, number] {
-    const w = Math.max(1, Math.round(width))
-    const h = Math.max(1, Math.round(height))
-    if (this.is_maximized()) this.unmaximize()
-    if (this.is_fullscreen()) this.unfullscreen()
-    this.set_default_size(w, h)
-    return [w, h]
-  }
-
-  /**
-   * Paint/erase a tile programmatically (Control → MCP). `layerId` null =
-   * active layer; `spriteId` undefined = active tile, `0`/`null` = erase.
-   * Goes through the engine's command path, so it undoes + syncs to collab
-   * peers. `origin` is the initiating actor id the Control service passes
-   * (`ASSISTANT_PEER_ID`) so the op attributes the edit to the AI on
-   * remote peers. Returns `false` if it couldn't be applied.
-   */
-  paintTile(layerId: string | null, tileX: number, tileY: number, spriteId?: number | null, origin?: string): boolean {
-    return this._engineCtl.engine?.excalibur?.paintTileAt(layerId, tileX, tileY, spriteId, origin) ?? false
-  }
-
-  /**
-   * Bucket-fill from a tile programmatically (Control → MCP). Same
-   * semantics + attribution as {@link paintTile}, but flood-fills the
-   * contiguous region matching the origin tile. Returns `false` if it
-   * couldn't be applied.
-   */
-  fillTile(layerId: string | null, tileX: number, tileY: number, spriteId?: number | null, origin?: string): boolean {
-    return this._engineCtl.engine?.excalibur?.fillTileAt(layerId, tileX, tileY, spriteId, origin) ?? false
-  }
-
-  /**
-   * Paint a terrain brush programmatically (Control → MCP). Same
-   * semantics + attribution as {@link paintTile}, but the brush is
-   * addressed as `(spriteSetId, terrainId)` and the edit also reshapes
-   * the neighbouring cells, as one command. Returns `false` if it
-   * couldn't be applied.
-   */
-  paintTerrain(
-    layerId: string | null,
-    tileX: number,
-    tileY: number,
-    spriteSetId: string,
-    terrainId: string,
-    origin?: string,
-  ): boolean {
-    return (
-      this._engineCtl.engine?.excalibur?.paintTerrainAt(layerId, tileX, tileY, spriteSetId, terrainId, origin) ?? false
-    )
-  }
-
-  /**
-   * Place a library object on the active map programmatically (Control →
-   * MCP). `layerId` null = active layer. Goes through the engine command
-   * path (undo + collab). `origin` — initiating actor id for peer-side
-   * attribution (see {@link paintTile}). Returns the new placement's id,
-   * or `null` if it couldn't be applied.
-   */
-  placeObject(defId: string, layerId: string | null, tileX: number, tileY: number, origin?: string): string | null {
-    return this._engineCtl.engine?.excalibur?.placeObjectAt(defId, layerId, tileX, tileY, origin) ?? null
-  }
-
-  /**
-   * Undo / redo programmatically (Control → MCP) with attribution: the
-   * `win.undo` / `win.redo` GActions have no parameter channel for an
-   * initiator, so the Control service calls this instead and passes
-   * `ASSISTANT_PEER_ID` as `origin` — the resulting revert/apply op
-   * attributes to the AI on remote peers (see {@link paintTile}). The
-   * human's keyboard/menu path keeps using the GActions (origin-less).
-   * Returns `false` if there's no engine or nothing to undo/redo.
-   */
-  undoRedo(which: 'undo' | 'redo', origin?: string): boolean {
-    const engine = this._engineCtl.engine?.excalibur
-    if (!engine) return false
-    const done = this._step(which, () => (which === 'undo' ? engine.undo(origin) : engine.redo(origin)), origin)
-    if (done) this._scene_editor_view.refreshSelectedPlacement()
-    return done
-  }
-
-  /** Whether the user has paused the assistant (read by the Control plane's pause guard). */
-  isAssistantPaused(): boolean {
-    return this._collabPresenceCtl.isAssistantPaused()
-  }
-
-  /** Show/move the AI-assistant collaborator cursor at tile (x, y). Returns false without an engine. */
-  setAssistantCursor(tileX: number, tileY: number): boolean {
-    return this._collabPresenceCtl.setAssistantCursor(tileX, tileY)
-  }
-
-  /**
-   * Mark the AI assistant present without moving its cursor. The Control
-   * D-Bus surface calls this on every mutating method, so ANY external
-   * driver (MCP bridge, scripts) shows up in the participants bar the
-   * moment it starts acting.
-   */
-  ensureAssistantPresence(): void {
-    this._collabPresenceCtl.ensureAssistantPresence()
-  }
-
-  /** Set the AI-assistant cursor's display name + colour. */
-  setAssistantInfo(displayName: string, color: string): void {
-    this._collabPresenceCtl.setAssistantInfo(displayName, color)
-  }
-
-  /** Remove the AI-assistant cursor/presence. */
-  hideAssistant(): void {
-    this._collabPresenceCtl.hideAssistant()
-  }
-
-  /** The live participant roster (collaborators bar + `getDebugStatus`). */
-  getParticipants(): CollaboratorEntry[] {
-    return this._collabPresenceCtl.getParticipants()
-  }
-
-  /**
-   * Follow `peerId` with the camera (pass `null` to stop). Public so the
-   * Control interface can drive it too.
-   */
-  followParticipant(peerId: string | null): void {
-    this._collabPresenceCtl.followParticipant(peerId)
-  }
-
-  /** The currently-followed participant peerId, or null. */
-  get followedPeerId(): string | null {
-    return this._collabPresenceCtl.followedPeerId
-  }
-
-  /**
-   * Capture the editor to PNG bytes for external tooling. `scope:
-   * 'window'` renders the whole top-level (chrome + sidebars + canvas)
-   * via the GSK renderer; `scope: 'canvas'` renders just the engine
-   * widget. Returns `null` when nothing renderable is available (e.g.
-   * the scene editor isn't open for `'canvas'`, or the window isn't
-   * realised yet).
-   */
-  async captureScreenshot(scope: 'window' | 'canvas'): Promise<Uint8Array | null> {
-    if (scope === 'canvas') {
-      const engine = this._engineCtl.engine
-      // Framebuffer first: read during the next frame (postdraw), so
-      // it returns real content even when the window is occluded —
-      // the WidgetPaintable snapshot comes back empty then. Widget
-      // snapshot stays as the fallback for engines without a GL
-      // context yet (or with a paused frame clock: minimised).
-      const fromGl = (await engine?.captureCanvasPng()) ?? null
-      if (fromGl) return fromGl
-      if (engine) return captureWidgetPng(engine)
-    }
-    return captureWidgetPng(this)
-  }
-
-  /**
-   * Agent-oriented projection of a loaded map (walkability grid,
-   * placements, spawn points, teleport targets) — see the engine's
-   * `buildAgentMapData`. Works with no open scene and no engine:
-   * resolved purely from the loaded project data. Returns `null`
-   * when no project is open or the map id is unknown.
-   */
-  agentMapData(mapId: string): AgentMapData | null {
-    const resource = this._projectStore.resource
-    const mapResource = resource?.maps.get(mapId)
-    if (!resource || !mapResource?.mapData) return null
-    // What was painted a moment ago belongs in the answer.
-    this.saveEdits()
-    const sets = new Map<string, SpriteSetData>()
-    for (const [id, setResource] of resource.spriteSets) {
-      if (setResource.data) sets.set(id, setResource.data)
-    }
-    return buildAgentMapData(mapResource.mapData, sets, resource.data?.entityLibrary ?? [])
-  }
-
-  /**
-   * Load a project from a `game-project.json` path — the headless
-   * equivalent of the welcome view's file picker, for external tooling
-   * (Control D-Bus → MCP). Validates the path exists (throws → D-Bus
-   * error otherwise), then kicks off the async load; callers poll
-   * {@link getDebugStatus} for completion.
-   */
-  openProject(path: string): void {
-    if (!Gio.File.new_for_path(path).query_exists(null)) {
-      throw new Error(`Project file not found: ${path}`)
-    }
-    void this._projects.load(path)
-  }
-
-  /**
-   * Start hosting a collaboration session — the headless equivalent of
-   * the Share dialog's "Share" button (Control D-Bus → MCP). Requires a
-   * loaded project; resolves with the room id joiners use.
-   */
-  async startSession(): Promise<string> {
-    if (!this._session.isReady) throw new Error('Session service not ready (window not mapped yet)')
-    const project = this._loadedProject
-    if (!project) throw new Error('Open a project before hosting a session')
-    return this._session.startHosting()
-  }
-
-  /**
-   * Join a collaboration session by room id (the headless equivalent of
-   * the Welcome view's "Join by code"). The window must be browsing
-   * (i.e. on the welcome view) for the LAN path to find the host. The
-   * copy of the host's game opens by itself.
-   */
-  async joinSession(roomId: string): Promise<void> {
-    await this._session.join(roomId)
-  }
-
-  /** JSON-safe snapshot of the current collaboration session state. */
-  getSessionState(): SessionSnapshot {
-    return toSessionSnapshot(this._session.getState())
-  }
-
-  /**
-   * Enumerate the `app.*` and `win.*` actions for external tooling
-   * (Control D-Bus → MCP bridge).
-   */
-  listActions(): ActionList {
-    return { app: describeActions(this._actionGroup('app')), win: describeActions(this._actionGroup('win')) }
-  }
-
-  /**
-   * Activate an action by scope + name, optionally with a parameter.
-   * The parameter `GLib.Variant` is built from the action's declared
-   * parameter type, so a plain JS value is enough.
-   *
-   * Also how the window reaches its own actions: `this.activate_action`
-   * is the `Gio.ActionGroup` method here, which silently finds no `win.…`
-   * name.
-   */
-  activateAction(scope: ActionScope, name: string, value?: unknown): void {
-    const group = requireActionGroup(this._actionGroup(scope), scope, name)
-    const paramType = group.get_action_parameter_type(name)
-    const param = value === undefined || value === null ? null : buildVariant(paramType, value)
-    group.activate_action(name, param)
-  }
-
-  /**
-   * Set a stateful action's state by scope + name. Used for idempotent
-   * toggles (e.g. `win.toggle-grid`, `win.play`, `win.set-tool`) where
-   * activation alone would only flip the current value.
-   */
-  changeActionState(scope: ActionScope, name: string, value: unknown): void {
-    const group = requireActionGroup(this._actionGroup(scope), scope, name)
-    group.change_action_state(name, buildVariant(group.get_action_state_type(name), value))
-  }
-
-  private _actionGroup(scope: ActionScope): Gio.ActionGroup | null {
-    if (scope === 'app') return this.get_application()
-    return this._winActions
   }
 }
 

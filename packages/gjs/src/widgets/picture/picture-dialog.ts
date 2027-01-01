@@ -3,11 +3,17 @@ import type Gtk from '@girs/gtk-4.0'
 import type { Picture } from '@pixelrpg/drawing'
 
 import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
+import type { CoachStore } from '../common/coach-marks.ts'
 import { PicturePage, type PicturePageStart } from './picture-page.ts'
 
 /** As much as a large window gives; a smaller one gives what it has, a phone all of it. */
 const DIALOG_WIDTH = 1240
 const DIALOG_HEIGHT = 900
+
+/** The window of an app that keeps in mind what somebody was told. */
+interface TellingWindow {
+  readonly tipsTold?: CoachStore
+}
 
 export interface PictureDialogOptions extends PicturePageStart {
   /** The picture at this place after each stroke, `null` while it is as it was at the beginning. */
@@ -24,7 +30,7 @@ export interface PictureDialogOptions extends PicturePageStart {
  * lost by Escape, and somebody who wants nothing of it starts over and leaves.
  */
 export function presentPictureDialog(parent: Gtk.Widget, options: PictureDialogOptions): Adw.Dialog {
-  const page = new PicturePage(options)
+  const page = new PicturePage({ tips: (parent.get_root() as TellingWindow | null)?.tipsTold, ...options })
   const dialog = discardWhenClosed(
     new Adw.Dialog({
       title: page.title,

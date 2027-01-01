@@ -18,12 +18,10 @@ import { livingMaps } from '../services/scene-life.ts'
 import { heardEdit } from '../sync/session-controller.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
 import { EngineEvent } from '../types/index.ts'
-import { mapEventsOf } from '../utils/engine-bus.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
-import type { ProjectLoader } from './project-loader.ts'
 import { say } from './talk-rig.ts'
-import { GUEST, playTwo } from './two-devices-rig.ts'
+import { GUEST, hearDoors, playTwo, throughDoor } from './two-devices-rig.ts'
 import { ME, tileOf } from './two-heroes-rig.ts'
 
 type Rig = Awaited<ReturnType<typeof playTwo>>
@@ -110,23 +108,6 @@ async function walk(rig: Rig, ms = 600): Promise<number> {
   rig.guest.wish = {}
   await rig.pass(400)
   return (rig.tiles(rig.leader)[1]?.[0] ?? Number.NaN) - from
-}
-
-/** The guest goes through a door to `targetMapId`, from the map their hero is on at the leader. */
-async function throughDoor(rig: Rig, targetMapId: string): Promise<void> {
-  const from = livingMaps(rig.leader.game.scene().engine).find((map) => heroOf(map, GUEST))
-  const door = { targetMapId, targetTileX: 6, targetTileY: 6, playerId: GUEST }
-  if (from) mapEventsOf(from)?.emit(EngineEvent.TELEPORT_REQUESTED, door)
-  // The map comes when it comes, and the clock here is the rig's: no more than ten seconds of it.
-  for (let i = 0; i < 100 && rig.guest.game.engine.currentMapId !== targetMapId; i++) await rig.pass(100)
-  await rig.pass(600)
-}
-
-/** An engine of the app hears a door itself; the one of the rig is put together by hand. */
-function hearDoors({ leader }: Rig): void {
-  const { engine } = leader.game
-  const { loader } = engine as unknown as { loader: ProjectLoader }
-  engine.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => loader.teleport(door))
 }
 
 /**
@@ -681,7 +662,7 @@ export default async () => {
     })
 
     await it('is another version of the line than the one without it', async () => {
-      expect(PLAY_VERSION).toBe(12)
+      expect(PLAY_VERSION).toBe(13)
     })
 
     await it('has a friend back where they were, and not where whoever built came back', async () => {

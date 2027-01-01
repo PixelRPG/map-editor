@@ -62,7 +62,8 @@ async function leaving(more: readonly string[] = []) {
       const { setTimeout: soon } = globalThis
       globalThis.setTimeout = ((then: () => void, ms?: number) =>
         soon(ms === LONGEST_TURN_MS ? () => {} : then, ms)) as typeof setTimeout
-      let time = now.call(performance)
+      // A whole number: with a fraction a step may be rounded to a little less than a slice, and two bits share a frame.
+      let time = Math.ceil(now.call(performance))
       performance.now = () => {
         time += SLICE_MS
         return time

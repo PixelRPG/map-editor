@@ -4,7 +4,7 @@
 > `packages/gjs/src/widgets/picture/` (page, canvas),
 > `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,proposals,own-drawings,own-pieces,whole-picture,earlier-pictures,picture-keeper,friends-at-picture,stroke-frames,draw-to-paint,unfinished-drawing,draw-clothes,draw-figure,draw-new-figure,figure-draft,figure-ways}.ts`
 > (the way into the game),
-> on top of `packages/drawing` (pictures, changes, places of a shape, tools, shapes, a part in the hand, strokes, colours, a picture of several tiles).
+> on top of `packages/drawing` (pictures, changes, places of a shape, tools, shapes, what a rough stroke looks like, a part in the hand, strokes, colours, a picture of several tiles).
 
 Where a person draws a picture of the game, pixel by pixel. For a child who never used a paint program,
 and still quick for somebody who draws every day. The words a child reads say "dot", not "pixel".
@@ -219,6 +219,17 @@ same one is in [Collaboration](collaboration-and-multiplayer.md#project-op-chann
   picture, but it is no step and nothing of it is in the game. Lifted it is one step, like any stroke. The mirror, a
   shade or `Shift` count for it at once, also in the middle of it. Another tool, a tap on another picture and every way
   out finish it; only a second finger and `Escape` drop it. The lens shows where it ends.
+- **A rough stroke becomes a clean shape when the hand rests.** Whoever draws with the pencil and holds still for 0.6 seconds,
+  still down, gets the line, the box or the circle it looks like, in its place at once. Going on from there turns the line
+  about its beginning, or pulls the corner next to the hand; what was even stays even. Lifting takes it, Escape and a second finger drop it.
+  - **Nothing where it is not sure** (`shape-meant.ts`): a wrong guess takes away a drawing, a missed one costs a second try.
+    So letters, leaves, hearts, spirals and all that is small stay. What these strokes look like is in
+    `strokes-by-hand.fixture.ts`; add one there before you change a limit. A stroke that is as clean already stays a stroke, so who draws dot
+    by dot can rest at a corner.
+  - **A hand trembles on the screen**, not in the picture: a finger that rests may move 12 pixels, a mouse or a pen 6 (`resting-hand.ts`).
+  - Boxes and circles are full if the shape taken last was a full one.
+  - **One Undo gives the picture before the stroke**, not the rough one: that was never in the game, nor was it seen as done.
+  - It is told once, after the first stroke that would have fitted (`clean-shape` in the list of tips), and not at all to who found it alone.
 - **The shapes stand behind one button** (`shape-choice.ts`), with a small corner that says so, and the button shows the
   one in hand. So every tool stays in sight, the one that picks a colour as well. The mirror, which is no tool but a
   switch, is the last one beside them.
@@ -439,7 +450,8 @@ small that each of its pixels is a decision.
 | A picture of several tiles as the look of a thing | open question, [`TODO.md`](../../TODO.md) |
 | Line, box, circle | **landed** |
 | Select and move | **landed** |
-| A pen's other end; a rough stroke that becomes a clean shape | planned |
+| A rough stroke becomes a clean shape | **landed** |
+| A pen's other end | planned |
 | Clothes for a figure, from the front, the side and the back | **landed** |
 | What is drawn on a standing figure goes along into its steps (`goes-along.ts`, `FigurePlace`) | **landed** |
 | A figure that is there: its sides and steps, the step before shown pale | **landed** |

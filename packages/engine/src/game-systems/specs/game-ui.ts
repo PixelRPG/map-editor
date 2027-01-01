@@ -61,7 +61,7 @@ export const gameUiGameSystem: GameSystemSpec = {
       sounds: ctx.sounds,
       tasks: ctx.tasks,
       localPlayerId: ctx.localPlayerId,
-      heroName: heroNameOf(ctx),
+      heroName: () => heroNameOf(ctx),
       saves: ctx.saves,
     }),
     new SaveMenuSystem(ctx.events, ctx.languages, ctx.locale, ctx.saves, ctx.localPlayerId),
@@ -80,7 +80,7 @@ export const gameUiGameSystem: GameSystemSpec = {
 }
 
 function heroNameOf(ctx: GameSystemRuntimeContext): LocalizedText | undefined {
-  const hero = ctx.playerCharacter
+  const hero = ctx.heroFigure?.(1).character
   if (!hero) return undefined
   return nameText(ctx.entityLibrary.find(({ id }) => id === hero.id) ?? hero, textLanguages(ctx))
 }

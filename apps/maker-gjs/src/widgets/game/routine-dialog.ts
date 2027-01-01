@@ -176,19 +176,13 @@ export function presentRoutineDialog(
     name.commit()
     note.commit()
   })
-  discardWhenClosed(dialog).present(parent)
   const pageName = _('Scene')
-  // Start on the page, not in the name: a focused entry raises a phone's keyboard,
-  // and one key would replace the selected name. Tab leads on from here. The
-  // dialog's own first choice is the name, and it makes it once it is on screen.
+  // Start on the page, not in the name: a focused entry raises a phone's keyboard, and one key would
+  // replace the selected name. Said before `present`, for the dialog chooses once it is on screen; a
+  // correction after that could take the cursor from somebody who has just tapped a field.
   canStartOn(view, pageName)
-  view.grab_focus()
-  whenShown(view, () => {
-    const at = dialog.get_root()?.get_focus()
-    if (!(at instanceof Gtk.Text) || !at.is_ancestor(nameRow)) return
-    at.select_region(0, 0)
-    view.grab_focus()
-  })
+  dialog.set_focus(view)
+  discardWhenClosed(dialog).present(parent)
 
   return {
     routineId: initial.id,

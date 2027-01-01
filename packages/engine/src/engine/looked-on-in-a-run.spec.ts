@@ -295,20 +295,12 @@ export default async () => {
       expect(watches.said).toStrictEqual([])
     })
 
-    await it('cannot be seen with another game, another map or another app', async () => {
+    await it('cannot be seen with another game or another app', async () => {
       const other = await twoEngines({}, (there, isLeading) => {
-        if (isLeading) return
-        applyEntityUpsert(there.data, { id: 'new', name: 'new', components: [] } as unknown as EntityDefinition)
+        if (!isLeading) Object.assign(there.data, { id: 'another' })
       })
       expect(other.looking.problem).toBe('other-game')
       expect(SessionState.get(other.watches.scene(), LooksOnComponent)).toBe(null)
-
-      const moved = await twoEngines({}, (there, isLeading) => {
-        if (isLeading) return
-        const [first] = there.loadedMaps.values() as unknown as { mapData: { objectPlacements: { tileX: number }[] } }[]
-        first.mapData.objectPlacements[0].tileX++
-      })
-      expect(moved.looking.problem).toBe('other-game')
 
       const newer = await play()
       const line = madeUpLine(() => 0)
@@ -316,6 +308,21 @@ export default async () => {
       line.host.send({ kind: GAME_KIND, payload: { version: 99, game: 'x' } })
       line.deliver()
       expect(looking.problem).toBe('other-app')
+    })
+
+    await it('is seen with an older copy of the game: what is another there is brought', async () => {
+      const mapOf = (there: Awaited<ReturnType<typeof play>>) =>
+        [...there.loadedMaps.values()][0] as unknown as { mapData: { objectPlacements: { tileX: number }[] } }
+      const old = await twoEngines({}, (there, isLeading) => {
+        if (isLeading) return
+        applyEntityUpsert(there.data, { id: 'new', name: 'new', components: [] } as unknown as EntityDefinition)
+        mapOf(there).mapData.objectPlacements[0].tileX++
+      })
+      const tiles = [old.leads, old.watches].map((there) => mapOf(there).mapData.objectPlacements[0].tileX)
+      expect([old.looking.problem, tiles[0] === tiles[1]]).toStrictEqual([null, true])
+      expect(SessionState.get(old.watches.scene(), LooksOnComponent)).not.toBe(null)
+      // What they have open to build on is theirs.
+      expect(old.watches.data.entityLibrary?.some(({ id }) => id === 'new')).toBe(true)
     })
 
     await it('waits for somebody who still has to open the game', async () => {

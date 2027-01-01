@@ -7,11 +7,15 @@ import type { Actor } from 'excalibur'
 import { TouchInputComponent } from '../components/index.ts'
 import { dice, madeUpLine, type Weather } from '../play-line/made-up-line.fixture.ts'
 import { heroOf } from '../services/heroes.ts'
+import { livingMaps } from '../services/scene-life.ts'
 import { applyGameSystemsSet } from '../sync/project-operations.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
+import { EngineEvent } from '../types/index.ts'
+import { mapEventsOf } from '../utils/engine-bus.ts'
 import type { InputIntent } from '../utils/player-input.ts'
 import type { Seat } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
+import type { ProjectLoader } from './project-loader.ts'
 import { type Field, field, ME, showOn, tileOf } from './two-heroes-rig.ts'
 
 /** Whatever a promise still has to do, like bringing a map. */
@@ -156,4 +160,23 @@ export async function playTwo({
   }
   await rig.pass(600 + 10 * (weather.delayMs ?? 0))
   return rig
+}
+
+export type TwoPlayed = Awaited<ReturnType<typeof playTwo>>
+
+/** The guest goes through a door to `targetMapId`, from the map their hero is on at the leader. */
+export async function throughDoor(rig: TwoPlayed, targetMapId: string): Promise<void> {
+  const from = livingMaps(rig.leader.game.scene().engine).find((map) => heroOf(map, GUEST))
+  const door = { targetMapId, targetTileX: 6, targetTileY: 6, playerId: GUEST }
+  if (from) mapEventsOf(from)?.emit(EngineEvent.TELEPORT_REQUESTED, door)
+  // The map comes when it comes, and the clock here is the rig's: no more than ten seconds of it.
+  for (let i = 0; i < 100 && rig.guest.game.engine.currentMapId !== targetMapId; i++) await rig.pass(100)
+  await rig.pass(600)
+}
+
+/** An engine of the app hears a door itself; the one of the rig is put together by hand. */
+export function hearDoors({ leader }: TwoPlayed): void {
+  const { engine } = leader.game
+  const { loader } = engine as unknown as { loader: ProjectLoader }
+  engine.events.on(EngineEvent.TELEPORT_REQUESTED, (door) => loader.teleport(door))
 }

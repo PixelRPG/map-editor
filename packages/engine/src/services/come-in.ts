@@ -1,5 +1,6 @@
 import type { Actor, EventEmitter, Scene } from 'excalibur'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
+import { PlayerNumberComponent } from '../components/player-number.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
@@ -7,12 +8,12 @@ import type { EngineEventMap } from '../types/index.ts'
 import { seatNumber } from '../utils/players.ts'
 import { MAX_SEATS } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { buildHero } from './build-hero.ts'
+import { buildHero, changeLook } from './build-hero.ts'
 import { type ArrivalWorld, arriveAt, whose } from './hero-arrival.ts'
 import { placesWithFirst } from './hero-places.ts'
 import type { HeroStart } from './hero-start.ts'
 import { heroesIn, isHeroOf, standingOf } from './heroes.ts'
-import type { HeroFigure } from './player-character.ts'
+import type { HeroFigure, HeroFigureOf } from './player-character.ts'
 import { restoreHero } from './save-snapshot.ts'
 import { seatsOf } from './seats.ts'
 
@@ -23,10 +24,7 @@ export interface HeroWorld {
   readonly entityLibrary: readonly EntityDefinition[]
   readonly componentRegistry: ComponentSpecRegistry
   readonly localPlayerId: string
-  /** The figure of the first player, and of every other the game names none for. */
-  readonly figure: HeroFigure
-  /** The figures the game names for the second player and those after them. */
-  readonly moreFigures?: readonly (HeroFigure | null)[]
+  readonly heroFigure?: HeroFigureOf
 }
 
 /** Put the hero of `playerId` on the map, hidden, with their feet on `at`. */
@@ -67,9 +65,23 @@ export function comeOnto(scene: Scene, world: HeroWorld, playerIds: readonly str
   arriveTogether({ scene, mapResource: world.mapResource, events: world.events }, first, others, start)
 }
 
-/** Of the figures the game names the second player has the first, and so on. */
-function figureOf(scene: Scene, { localPlayerId, figure, moreFigures }: HeroWorld, playerId: string): HeroFigure {
-  if (playerId === localPlayerId) return figure
-  const number = seatNumber(seatsOf(scene.engine), playerId, MAX_SEATS)
-  return moreFigures?.[number - 2] ?? figure
+/** Every hero of the map looks as the game has them now. `of`: only these entries of the library changed. */
+export function renewLooks(scene: Scene, world: HeroWorld, of?: { has(entityId: string): boolean }): void {
+  const { mapResource, entityLibrary: library } = world
+  for (const hero of heroesIn(scene)) {
+    // Where the leader brings everybody it says which of the players they are.
+    const figure = figureOf(scene, world, whose(hero), hero.get(PlayerNumberComponent)?.number)
+    if (of && !(figure.character && of.has(figure.character.id))) continue
+    changeLook(hero, { mapResource, library, ...figure })
+  }
+}
+
+function figureOf(
+  scene: Scene,
+  { localPlayerId, heroFigure }: HeroWorld,
+  playerId: string,
+  known?: number,
+): HeroFigure {
+  const number = known ?? (playerId === localPlayerId ? 1 : seatNumber(seatsOf(scene.engine), playerId, MAX_SEATS))
+  return heroFigure?.(number) ?? {}
 }

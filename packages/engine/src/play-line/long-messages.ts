@@ -26,6 +26,11 @@ export class LongMessages {
 
   constructor(private readonly line: PlayLine) {}
 
+  /** Parts of a long message are still on their way. */
+  get isBusy(): boolean {
+    return this.waiting.length > 0
+  }
+
   /** `false` = too long even for that, and nothing was sent. */
   send(message: LineMessage): boolean {
     const text = JSON.stringify(message)

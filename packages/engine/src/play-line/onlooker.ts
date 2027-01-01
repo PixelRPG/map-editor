@@ -11,6 +11,8 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import type { EngineBus } from '../utils/engine-bus.ts'
 import { SessionState } from '../utils/session-state.ts'
 import type { LineHands } from '../services/line-hands.ts'
+import type { LineMessage } from '../sync/device-line.ts'
+import { type GameMarks, type Lacks, lacksOf, markedParts } from './game-marks.ts'
 import { Glide } from './glide.ts'
 import { HANDS_KIND } from './hands.ts'
 import type { InOrder } from './in-order.ts'
@@ -30,6 +32,7 @@ import {
   PLACES_KIND,
   placesIn,
   PLAY_VERSION,
+  PROJECT_KIND,
   READY_KIND,
   type Ready,
   REFUSED_KIND,
@@ -38,6 +41,7 @@ import {
   SCENE_KIND,
   SENT_AWAY_KIND,
   sceneWordIn,
+  SHEET_KIND,
   SKIP_KIND,
   type SkipWord,
   type Step,
@@ -63,14 +67,16 @@ export type LookOnProblem = 'other-app' | 'other-game' | 'too-long' | 'sent-away
 export interface LookOnHost {
   readonly events: EngineBus
   /**
-   * A map is made ready, changed and shown in the order the leader said it: an edit that overtook the look at a
-   * map would give it a mark the leader did not say. The same one for every line to them, see {@link InOrder}.
+   * A map is made ready, changed and shown, and a sheet read, in the order the leader said it: an edit that overtook
+   * the look at a map would give it a mark the leader did not say. The same one for every line to them, see {@link InOrder}.
    */
   readonly order: InOrder
-  /** `gameMark` of the project that is open here. */
-  gameMark(): string
-  /** Have the map at hand, and those the friends live on. Answers with its `mapMark`; `null` = there is none. */
-  prepare(mapId: string, homes: readonly string[]): string | null | Promise<string | null>
+  /** The id of the project that is open here. */
+  gameId(): string
+  /** Have the maps of these at hand, and say what there is here of all of it. */
+  prepare(needs: GameMarks): GameMarks | Promise<GameMarks>
+  /** The leader changed the project or a sheet, or brings what was missing ({@link PROJECT_KIND}, {@link SHEET_KIND}). Absent = nothing is taken here. */
+  take?(word: LineMessage): void | Promise<void>
   /**
    * Show that map in a scene that looks on, made from this record. `begin` is
    * called once its systems have set it up, before its first frame.
@@ -159,6 +165,8 @@ export class Onlooker {
   private waitsSince: number | null
   private say = (text: LocalizedText) => playedText(text, undefined, undefined)
   private _problem: LookOnProblem | null = null
+  /** What they asked for the last time, for the scene they are on the way to, each part with its mark. */
+  private asked: readonly string[] = []
 
   constructor(
     private readonly host: LookOnHost,
@@ -228,7 +236,8 @@ export class Onlooker {
     this.silence.look(now)
     const atMs = this.clock.at(now)
     if (this.led && atMs !== null) {
-      this.play(now, atMs)
+      // Who comes next may look like a picture that is still being read.
+      if (!this.host.order.isBusy) this.play(now, atMs)
       // One of the words may have ended it.
       const places = this.glide.at(atMs)
       const { led, own, glide } = this
@@ -284,6 +293,7 @@ export class Onlooker {
     else if (kind === WHOLE_KIND) this.build(payload)
     else if (kind === STEP_KIND) this.hearStep(payload)
     else if (kind === EDIT_KIND) this.hearEdit(payload)
+    else if (kind === PROJECT_KIND || kind === SHEET_KIND) this.hearGame({ kind, payload })
   }
 
   /**
@@ -292,11 +302,19 @@ export class Onlooker {
    */
   private hearEdit(payload: unknown): void {
     const word = editWordIn(payload)
-    if (!word || !this.host.edit) return
+    if (word) this.follow(() => this.host.edit?.(word))
+  }
+
+  /** The project or a sheet of it is another one from now on. */
+  private hearGame(word: LineMessage): void {
+    this.follow(() => this.host.take?.(word))
+  }
+
+  private follow(edit: () => void | Promise<void>): void {
     this.host.order.next(
-      () => this.host.edit?.(word),
+      edit,
       () => {},
-      // The map here is not the leader's any more.
+      // The game here is not the leader's any more.
       () => {
         this._problem = 'failed'
       },
@@ -306,7 +324,7 @@ export class Onlooker {
   private checkGame(payload: unknown): void {
     const word = gameWordIn(payload)
     if (!word || word.version !== PLAY_VERSION) this._problem = 'other-app'
-    else if (word.game !== this.host.gameMark()) this._problem = 'other-game'
+    else if (word.game !== this.host.gameId()) this._problem = 'other-game'
     this._plays = this.host.steer ? (word?.plays ?? null) : null
   }
 
@@ -329,31 +347,42 @@ export class Onlooker {
     this.load = null
   }
 
-  /** The leader is on another scene: say when its map is there. */
+  /** The leader is on another scene: say when its map is there, and what is another one here than there. */
   private leave(payload: unknown): void {
     const word = sceneWordIn(payload)
     if (!word) return
     // The last words before the door are still to be heard, late or not.
     this.playAll()
-    const { scene: number, map, homes, byDoor } = word
-    this.scene = { number, mapId: map?.id ?? null, byDoor }
+    const { scene: number, map, needs, byDoor } = word
+    // A map keeps its number, and may be another one when they are back.
+    if (number !== this.scene?.number) this.asked = []
+    this.scene = { number, mapId: map, byDoor }
     this.led = null
     this.loseHands()
     this.waitsSince = this.now()
     if (!map) return
     this.host.order.next(
-      () => this.host.prepare(map.id, homes),
-      (mark) => {
-        if (this.scene?.number !== number) return
-        if (mark !== map.mark) {
-          this._problem = 'other-game'
-          return
-        }
-        const ready: Ready = { scene: number }
-        this.line.send({ kind: READY_KIND, payload: ready })
+      () => this.host.prepare(needs),
+      (own) => {
+        if (this.scene?.number === number) this.sayReady(number, needs, lacksOf(needs, own))
       },
       () => this.fail(number),
     )
+  }
+
+  /**
+   * It was changed while the run went on, or they have an older one. What the leader just brought and is still
+   * another one will never be the same; what has another mark by now was changed while that was on its way.
+   */
+  private sayReady(scene: number, needs: GameMarks, lacks: Lacks | null): void {
+    const parts = lacks ? markedParts(lacks, needs) : []
+    if (parts.some((part) => this.asked.includes(part))) {
+      this._problem = 'other-game'
+      return
+    }
+    this.asked = parts
+    const ready: Ready = { scene, ...(lacks && { lacks }) }
+    this.line.send({ kind: READY_KIND, payload: ready })
   }
 
   private build(payload: unknown): void {

@@ -1,7 +1,7 @@
 /** The steps somebody draws for a picture, on the page. Needs GTK and a display, so it skips under headless runners. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { type Picture, pictureOf } from '@pixelrpg/drawing'
+import { colourAt, type Picture, pictureOf } from '@pixelrpg/drawing'
 import { until } from '@pixelrpg/engine/until'
 
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
@@ -81,6 +81,46 @@ export default async () => {
       expect([page.onPaper(0, 0), game.corners()]).toStrictEqual([null, [null, red, null]])
       page.keys('Ctrl+z')
       expect(game.corners()).toStrictEqual([null, null, null])
+      page.close()
+    })
+
+    await it('take a clean shape for a rough stroke, on that step alone, and a friend sees it there', async () => {
+      const game = gameOf(BOX, 2)
+      const said: [string | null, string][] = []
+      const friends = {
+        ...friendsOf().source,
+        draw: (_at: number, step: string | null, cells: ReadonlyMap<number, unknown>) =>
+          void said.push([step, [...cells.keys()].sort((one, two) => one - two).join()]),
+      }
+      const page = openSteps(game, {}, PHONE, null, true, undefined, undefined, friends)
+      await page.isReady()
+      page.goTo(1)
+      // A little down and up again, along the free rim above the box.
+      page.drag([
+        [1, 1],
+        [1.2, 4],
+        [1.55, 7],
+        [1.3, 11],
+        [1, 14],
+      ])
+      const rough = said.at(-1)
+      await until(() => said.at(-1)?.[1] !== rough?.[1])
+      const clean = Array.from({ length: 14 }, (_, i) => 16 + 1 + i)
+      expect(said.at(-1)).toStrictEqual([game.ids()[1], clean.join()])
+      page.finger.up()
+      const inRow = () =>
+        game.steps.list().map(({ picture }) => clean.filter((at) => colourAt(picture, at % 16, 1) !== null).length)
+      const below = () =>
+        game.steps.list().map(({ picture }) => clean.filter((at) => colourAt(picture, at % 16, 2) !== null).length)
+      expect([inRow(), below()]).toStrictEqual([
+        [0, 14, 0],
+        [0, 0, 0],
+      ])
+      page.keys('Ctrl+z')
+      expect([inRow(), below()]).toStrictEqual([
+        [0, 0, 0],
+        [0, 0, 0],
+      ])
       page.close()
     })
 

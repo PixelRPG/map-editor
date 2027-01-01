@@ -1,7 +1,8 @@
 import GLib from '@girs/glib-2.0'
+import { fileProblem, MAX_FILE_BYTES } from '@pixelrpg/engine'
 
 import { EarlierDays } from './earlier-days.ts'
-import { fileExists, readBinaryFile, writeJsonFile } from './file-io.ts'
+import { fileExists, readBinaryFile, readFileInFolder, writeJsonFile } from './file-io.ts'
 import { DRAWN_ON, KeptGames } from './kept-games.ts'
 import type { ProjectStore } from './project-store.ts'
 
@@ -65,6 +66,15 @@ export function sheetFiles(
   const picture = GLib.canonicalize_filename(image, GLib.path_get_dirname(descriptor))
   if (!descriptor.startsWith(folder) || !picture.startsWith(folder)) return null
   return { descriptor: descriptor.slice(folder.length), image: picture.slice(folder.length) }
+}
+
+/** The file with the picture of a sheet as it is now; `null` for one that is not in the folder of the game. */
+export function sheetPicture(store: Pick<ProjectStore, 'resource'>, spriteSetId: string): Uint8Array | null {
+  const files = sheetFiles(store, spriteSetId)
+  if (!store.resource || !files) return null
+  const folder = GLib.path_get_dirname(store.resource.path)
+  const bytes = readFileInFolder(folder, files.image, MAX_FILE_BYTES.picture)
+  return bytes && !fileProblem(files.image, 'picture', bytes) ? bytes : null
 }
 
 /** Keeps each sheet as it was before the first stroke since the game was opened. */

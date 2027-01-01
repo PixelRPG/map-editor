@@ -8,11 +8,12 @@ import { dropStandIns } from '../format/unread-entries.ts'
 import { type UnreadPiece, unreadPiecesOf } from '../format/unread-pieces.ts'
 import type { GameProjectData, GameProjectResourceOptions, MapData, SpriteSetReference } from '../types'
 import { loadTextFile } from '../utils'
+import type { SpriteSetData } from '../types/data/SpriteSetData.ts'
 import { extractDirectoryPath, getFilename, joinPaths } from '../utils/url'
 import { MapResource } from './MapResource'
 import { readingProjectFile } from './project-file.error.ts'
 import { type UnreadBuilding, unreadBuildingsOf } from './sheet-building.ts'
-import { SpriteSetResource } from './SpriteSetResource'
+import { pictured, SpriteSetResource } from './SpriteSetResource'
 
 /** A sheet that opened without some of what it calls one picture, or a building. */
 export interface UnreadOnSheet {
@@ -383,6 +384,22 @@ export class GameProjectResource {
     )
     const attached = [...this.mapResources.values()].map((map) => map.takeSpriteSets())
     return gone.length > 0 || loaded.includes(true) || attached.includes(true)
+  }
+
+  /**
+   * A sheet as the device has it that leads a run, with its `picture` as a `data:` URL; `null` = it came
+   * without one. It is in no file here and the list of the project stays as it is: only this run draws from it.
+   */
+  async takeSheet(id: string, data: SpriteSetData, picture: string | null): Promise<void> {
+    const known = this.spriteSetResources.get(id)
+    if (known) {
+      await known.takeOver(data, picture)
+      return
+    }
+    const set = new SpriteSetResource('', { headless: this.headless, inlineData: pictured(data, picture) })
+    await set.load()
+    this.spriteSetResources.set(id, set)
+    for (const map of this.mapResources.values()) map.takeSpriteSets()
   }
 
   /** One that does not load costs its own pictures only, not the open map. */

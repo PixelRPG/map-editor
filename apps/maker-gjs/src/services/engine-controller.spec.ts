@@ -68,7 +68,9 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
     const abandoned = new Promise<never>((_resolve, reject) => inflight.push(reject))
     return Promise.race([operation, abandoned])
   }
+  const projectChanges = { count: 0 }
   const engine = {
+    projectChanged: () => void projectChanges.count++,
     excalibur: { placementIdOf: (entityId: number) => (entityId === 7 ? 'sign-1' : null) },
     unusable: false,
     canTarget: true,
@@ -151,6 +153,8 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
     get totalHooks() {
       return opened.length
     },
+    /** How often it was told that the project is another one. */
+    projectChanges,
     /** Every map id handed to `loadMap`, in order. */
     loadedMaps,
     /** The hero walks through a door in a run: the engine opens a map by itself. */
@@ -562,6 +566,20 @@ export default async function () {
       controller.dispose()
 
       expect(seen.at(-1)).toStrictEqual({ canUndo: false, canRedo: false })
+    })
+  })
+
+  await describe('EngineController.follow', async () => {
+    await it('tells the open engine of whatever a run takes of the project', async () => {
+      const fake = makeFakeEngine()
+      const controller = makeController(fake)
+      const heard = new Map<string, () => void>()
+      controller.follow({ on: (event: string, tell: () => void) => void heard.set(event, tell) } as never)
+      // Nobody is there to hear it yet.
+      heard.get('items-changed')?.()
+      await controller.ensureForMap('/project.json', 'forest')
+      for (const kind of ['entity-library', 'items', 'flags', 'routines']) heard.get(`${kind}-changed`)?.()
+      expect(fake.projectChanges.count).toBe(4)
     })
   })
 

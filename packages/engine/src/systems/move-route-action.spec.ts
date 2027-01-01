@@ -167,7 +167,18 @@ function rig(actions: ActionData[], options: RigOptions = {}) {
     motion,
     new InputSystem('me'),
     new MoveRouteSystem(mapResource, events),
-    ...(options.heroAt ? [new PlayerSystem(mapResource, events, HERO, HERO_SPRITES, [], undefined, 'me')] : []),
+    ...(options.heroAt
+      ? [
+          new PlayerSystem(
+            mapResource,
+            events,
+            () => ({ character: HERO, spriteSet: HERO_SPRITES }),
+            [],
+            undefined,
+            'me',
+          ),
+        ]
+      : []),
     new NpcMovementSystem(mapResource, events),
     sequencer,
     new ItemPickupSystem(events),

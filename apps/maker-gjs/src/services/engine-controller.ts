@@ -8,6 +8,7 @@ import {
   type WayTap,
 } from '@pixelrpg/engine'
 import type { Engine } from '@pixelrpg/gjs'
+import type { ProjectStore } from './project-store.ts'
 import { SerialQueue } from './serial-queue.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import { ZoomReport } from './zoom-math.ts'
@@ -44,6 +45,16 @@ export type EngineSlot = (engine: Engine | null) => void
 
 /** `coming`: an engine is being started and shows no map to edit yet. */
 export type EnginePhase = 'none' | 'coming' | 'up'
+
+/** Whatever of the project an open map shows or answers with. */
+const PROJECT_EVENTS = [
+  'entity-library-changed',
+  'game-systems-changed',
+  'flags-changed',
+  'items-changed',
+  'routines-changed',
+  'ui-changed',
+] as const
 
 /** Typed event map for {@link EngineController.on}. */
 export interface EngineControllerEvents {
@@ -334,6 +345,8 @@ export class EngineController {
    * @param editHistories what can be undone on each map of the open project.
    *   It lives as long as the project is open, an engine only as long as the
    *   map editor is.
+   * @param pictureOf the file with the picture of a sheet, for a friend who
+   *   plays along and has not got it.
    */
   constructor(
     private readonly slot: EngineSlot,
@@ -341,7 +354,13 @@ export class EngineController {
     private readonly projectData: () => GameProjectData | undefined,
     private readonly projectMapData: (mapId: string) => MapData | undefined,
     private readonly editHistories: () => EditHistories | undefined,
+    private readonly pictureOf: (spriteSetId: string) => Uint8Array | null = () => null,
   ) {}
+
+  /** What an open map shows or answers with, and what a run that goes on takes of it. */
+  follow(store: Pick<ProjectStore, 'on'>): void {
+    for (const event of PROJECT_EVENTS) store.on(event, () => this.engine?.projectChanged())
+  }
 
   /** The currently-active engine, or `null` if disposed. One that is only ahead is nobody's yet. */
   get engine(): Engine | null {
@@ -458,6 +477,7 @@ export class EngineController {
         await engine.loadProject(projectPath, {
           projectData: this.projectData(),
           mapData: this.projectMapData,
+          pictureOf: this.pictureOf,
           initialMapId: mapId,
           startMapMayFail: true,
         })

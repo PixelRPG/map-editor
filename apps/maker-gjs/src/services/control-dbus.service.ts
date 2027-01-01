@@ -51,7 +51,7 @@ export class ControlDbusService {
   GetStatus(): string {
     const win = this.window
     if (!win) return JSON.stringify({ error: 'no-active-window' })
-    return JSON.stringify(win.getDebugStatus())
+    return JSON.stringify(win.control.getDebugStatus())
   }
 
   /**
@@ -63,14 +63,14 @@ export class ControlDbusService {
     const win = this.window
     if (!win) return new Uint8Array(0)
     const mode = scope === 'canvas' ? 'canvas' : 'window'
-    return (await win.captureScreenshot(mode)) ?? new Uint8Array(0)
+    return (await win.control.captureScreenshot(mode)) ?? new Uint8Array(0)
   }
 
   /** `ListActions() -> s` — JSON of the `app.*` + `win.*` actions. */
   ListActions(): string {
     const win = this.window
     if (!win) return JSON.stringify({ error: 'no-active-window' })
-    return JSON.stringify(win.listActions())
+    return JSON.stringify(win.control.listActions())
   }
 
   /**
@@ -97,10 +97,10 @@ export class ControlDbusService {
     // peers then attribute the undo to the AI, not the hosting user.
     // The guards above already rejected no-engine / nothing-to-undo.
     if (actionScope === 'win' && (name === 'undo' || name === 'redo')) {
-      win.undoRedo(name, ASSISTANT_PEER_ID)
+      win.control.undoRedo(name, ASSISTANT_PEER_ID)
       return
     }
-    win.activateAction(actionScope, name, valueJson ? JSON.parse(valueJson) : undefined)
+    win.control.activateAction(actionScope, name, valueJson ? JSON.parse(valueJson) : undefined)
   }
 
   /**
@@ -115,7 +115,7 @@ export class ControlDbusService {
     guardControlAction(actionScope, name)
     guardEngineAction(actionScope, name, this._engineActionContext(win))
     this._surfaceAssistantActivity()
-    win.changeActionState(actionScope, name, JSON.parse(valueJson))
+    win.control.changeActionState(actionScope, name, JSON.parse(valueJson))
   }
 
   /**
@@ -126,7 +126,7 @@ export class ControlDbusService {
     const win = this._guardMutation('OpenProject')
     guardUnsaved('OpenProject', win.saveOrTell())
     this._surfaceAssistantActivity()
-    win.openProject(path)
+    win.control.openProject(path)
   }
 
   /**
@@ -137,7 +137,7 @@ export class ControlDbusService {
    * scene, engine or visible window. Read-only (allowed while paused).
    */
   GetMapData(mapId: string): string {
-    const data = this.requireWindow().agentMapData(mapId)
+    const data = this.requireWindow().control.agentMapData(mapId)
     if (!data) {
       throw new Error(
         `unknown-map: "${mapId}" is not part of the loaded project (or no project is open) — see GetStatus.sceneIds`,
@@ -162,7 +162,7 @@ export class ControlDbusService {
   async StartSession(): Promise<string> {
     const win = this._guardMutation('StartSession')
     this._surfaceAssistantActivity()
-    return win.startSession()
+    return win.control.startSession()
   }
 
   /** `JoinSession(roomId)` — join a collaboration session by room id (LAN). */
@@ -170,14 +170,14 @@ export class ControlDbusService {
     const win = this._guardMutation('JoinSession')
     guardUnsaved('JoinSession', win.saveOrTell())
     this._surfaceAssistantActivity()
-    await win.joinSession(roomId)
+    await win.control.joinSession(roomId)
   }
 
   /** `GetSessionState() -> s` — JSON snapshot of the collaboration session state. */
   GetSessionState(): string {
     const win = this.window
     if (!win) return JSON.stringify({ kind: 'no-active-window' })
-    return JSON.stringify(win.getSessionState())
+    return JSON.stringify(win.control.getSessionState())
   }
 
   /**
@@ -188,7 +188,7 @@ export class ControlDbusService {
   SetZoom(zoom: number): void {
     const win = this._guardMutation('SetZoom')
     this._surfaceAssistantActivity()
-    if (!win.setZoom(zoom)) {
+    if (!win.control.setZoom(zoom)) {
       throw new ControlUnavailableError(
         'no-engine',
         'SetZoom needs a live scene engine — open a scene first (open_scene / win.open-scene-by-id), then retry.',
@@ -211,7 +211,7 @@ export class ControlDbusService {
     // Mutating (it resizes the USER's window) → surface the assistant in
     // the participants bar; no cursor — there's no spatial target.
     this._surfaceAssistantActivity()
-    return win.resizeWindow(width, height)
+    return win.control.resizeWindow(width, height)
   }
 
   /**
@@ -226,7 +226,7 @@ export class ControlDbusService {
     // assistant as the op's `origin` so remote peers attribute the
     // edit to the AI, not the hosting user. The op still rides the
     // host's peerId/seq (transport identity is unchanged).
-    return win.paintTile(layerId || null, tileX, tileY, spriteId < 0 ? undefined : spriteId, ASSISTANT_PEER_ID)
+    return win.control.paintTile(layerId || null, tileX, tileY, spriteId < 0 ? undefined : spriteId, ASSISTANT_PEER_ID)
   }
 
   /**
@@ -239,7 +239,7 @@ export class ControlDbusService {
   FillTile(layerId: string, tileX: number, tileY: number, spriteId: number): boolean {
     const win = this._guardMutation('FillTile')
     this._surfaceAssistantActivity({ x: tileX, y: tileY })
-    return win.fillTile(layerId || null, tileX, tileY, spriteId < 0 ? undefined : spriteId, ASSISTANT_PEER_ID)
+    return win.control.fillTile(layerId || null, tileX, tileY, spriteId < 0 ? undefined : spriteId, ASSISTANT_PEER_ID)
   }
 
   /**
@@ -252,7 +252,7 @@ export class ControlDbusService {
   PaintTerrain(layerId: string, tileX: number, tileY: number, spriteSetId: string, terrainId: string): boolean {
     const win = this._guardMutation('PaintTerrain')
     this._surfaceAssistantActivity({ x: tileX, y: tileY })
-    return win.paintTerrain(layerId || null, tileX, tileY, spriteSetId, terrainId, ASSISTANT_PEER_ID)
+    return win.control.paintTerrain(layerId || null, tileX, tileY, spriteSetId, terrainId, ASSISTANT_PEER_ID)
   }
 
   /**
@@ -266,22 +266,22 @@ export class ControlDbusService {
     // Assistant-attributed like PaintTile — see the comment there. The
     // window hands back the new placement's id; the D-Bus method's
     // signature is a boolean, so "applied" is "there is an id".
-    return win.placeObject(defId, layerId || null, tileX, tileY, ASSISTANT_PEER_ID) !== null
+    return win.control.placeObject(defId, layerId || null, tileX, tileY, ASSISTANT_PEER_ID) !== null
   }
 
   /** `SetAssistantCursor(x, y) -> applied` — show/move the AI collaborator cursor. */
   SetAssistantCursor(tileX: number, tileY: number): boolean {
-    return this.requireWindow().setAssistantCursor(tileX, tileY)
+    return this.requireWindow().control.setAssistantCursor(tileX, tileY)
   }
 
   /** `SetAssistantInfo(name, color)` — set the AI collaborator's label + colour. */
   SetAssistantInfo(displayName: string, color: string): void {
-    this.requireWindow().setAssistantInfo(displayName, color)
+    this.requireWindow().control.setAssistantInfo(displayName, color)
   }
 
   /** `HideAssistant()` — remove the AI collaborator cursor/presence. */
   HideAssistant(): void {
-    this.requireWindow().hideAssistant()
+    this.requireWindow().control.hideAssistant()
   }
 
   /** `FollowParticipant(peer_id)` — follow a participant with the camera; `''` stops following. */
@@ -289,7 +289,7 @@ export class ControlDbusService {
     const win = this._guardMutation('FollowParticipant')
     // Mutating (it pans/locks the USER's camera) → surface the assistant.
     this._surfaceAssistantActivity()
-    win.followParticipant(peerId || null)
+    win.control.followParticipant(peerId || null)
   }
 
   private requireWindow(): ApplicationWindow {
@@ -307,13 +307,13 @@ export class ControlDbusService {
    */
   private _guardMutation(method: string): ApplicationWindow {
     const win = this.requireWindow()
-    guardControlMethod(method, win.isAssistantPaused())
+    guardControlMethod(method, win.control.isAssistantPaused())
     return win
   }
 
   /** Snapshot the engine-availability slice `guardEngineAction` consults. */
   private _engineActionContext(win: ApplicationWindow): EngineActionContext {
-    const status = win.getDebugStatus()
+    const status = win.control.getDebugStatus()
     return { engineReady: status.engineReady, canUndo: status.canUndo, canRedo: status.canRedo }
   }
 
@@ -335,7 +335,7 @@ export class ControlDbusService {
     if (!win) return
     // The cursor path only applies with a live engine (scene editor);
     // fall back to bare presence everywhere else.
-    if (!(tile && win.setAssistantCursor(tile.x, tile.y))) win.ensureAssistantPresence()
+    if (!(tile && win.control.setAssistantCursor(tile.x, tile.y))) win.control.ensureAssistantPresence()
   }
 }
 

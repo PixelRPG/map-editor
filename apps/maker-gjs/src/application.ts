@@ -61,7 +61,7 @@ export class Application extends Adw.Application {
   private control: ControlDbusService | null = null
   private readonly figureDoor = new FigureDoor({
     projectPath: () => this.makerWindow?.openGamePath ?? null,
-    isAssistantPaused: () => this.makerWindow?.isAssistantPaused() ?? false,
+    isAssistantPaused: () => this.makerWindow?.control.isAssistantPaused() ?? false,
     do: async (deed) => (await this.makerWindow?.doForFigure(deed)) ?? { problem: { kind: 'closed' } },
   })
 

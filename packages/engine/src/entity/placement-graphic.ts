@@ -12,6 +12,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { figureAnchorY } from '../services/actor-tile.ts'
 import { MovingSprite } from '../services/moving-sprite.ts'
 import { renewFigure, standingPicture } from '../services/figure-picture.ts'
+import { RimmedRectangle } from '../services/rimmed-rectangle.ts'
 import type { ComponentData, EntityDefinition, Facing } from '../types/data/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import type { ComponentSpecRegistry } from './component-spec.ts'
@@ -35,6 +36,8 @@ import { buildVisualGraphic } from './visual-graphic.ts'
 
 /** Outline colour for a sprite-less placement carrying no marker component. */
 const FALLBACK_MARKER_COLOR = '#ff9966'
+/** What stands for a picture that is not there. */
+const STAND_IN_COLOR = '#9a9996'
 const FLAG_POLE_COLOR = '#3d3846'
 
 /**
@@ -97,6 +100,11 @@ function pictureOf(components: readonly ComponentData[], mapResource: MapResourc
         )
       : null
   return standing ?? buildVisualGraphic(visual, mapResource)
+}
+
+/** Whether it is to be seen in a run. Its picture may still be on the way from whoever leads, or its file be gone. */
+function hasLook(components: readonly ComponentData[]): boolean {
+  return Boolean(components.find(({ type }) => type === 'visual')?.spriteSetId)
 }
 
 /** Somebody rather than something: they can walk, or wear a sheet with the pictures for it. A tall door or tree is neither. */
@@ -212,7 +220,7 @@ export interface PlacementGraphicOptions {
    * Runtime (playtest) mode: drop the editor-only cell frame, and render
    * *nothing* for a sprite-less placement (spawn-point / teleport /
    * trigger markers are editor chrome — the player must not see the
-   * diamonds). In editor mode (default) the frame + marker/sprite show.
+   * diamonds), and a plain block for one whose picture is missing. In editor mode (default) the frame + marker/sprite show.
    */
   runtime?: boolean
   /** Without the frame of the editor: something else is drawn around it. */
@@ -276,7 +284,14 @@ export function buildPlacementGraphic(
       offset: vec((tileWidth - sprite.width) / 2, (tileHeight - sprite.height) / 2),
       graphic: sprite,
     })
-  } else if (!options.runtime) {
+  } else if (options.runtime) {
+    // Better a plain block than somebody nobody sees and everybody bumps into.
+    if (hasLook(def.components)) {
+      // With a rim, or it would be lost on paving of the same grey.
+      const block = { width: tileWidth, height: tileHeight, color: Color.fromHex(STAND_IN_COLOR), lineWidth: 0 }
+      members.push({ offset: vec(0, 0), graphic: new RimmedRectangle(block) })
+    }
+  } else {
     // Sprite-less placement: the editor marker. Skipped in
     // runtime — spawn-point / teleport / trigger placements are
     // invisible logic in-game, so the group renders empty.

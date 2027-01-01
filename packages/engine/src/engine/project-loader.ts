@@ -6,6 +6,7 @@ import { TaskNewsComponent } from '../components/task-news.component.ts'
 import {
   type GameSaveRecord,
   GameSaveStateComponent,
+  initialFlagValues,
   initialSaveRecord,
 } from '../components/game-save-state.component.ts'
 import {
@@ -22,7 +23,6 @@ import type { SaveFile } from '../format/save-file.ts'
 import { friendHomes } from '../services/friend-home.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
 import { handOnMenuOverRun } from '../services/menu-state.ts'
-import { mapMark } from '../play-line/marks.ts'
 import { copyMap, type MapCopy } from '../sync/map-copy.ts'
 import type { LookOnStart } from '../play-line/onlooker.ts'
 import { GameProjectResource } from '../resource/GameProjectResource.ts'
@@ -37,16 +37,17 @@ import { setCollisionActive } from '../services/collision-mode.ts'
 import { handOnLearned } from '../services/hinted-players.ts'
 import { comeOnto } from '../services/come-in.ts'
 import { forgetDoor, isLeaving, takeDoor, whoGoes } from '../services/door-taken.ts'
+import { looksOn } from '../services/looks-on.ts'
 import { letGoOfTiles, whose } from '../services/hero-arrival.ts'
 import { takeAcross } from '../services/hero-leaves.ts'
 import { type HeroStart, heroStart } from '../services/hero-start.ts'
 import { heroesIn, heroOf, isHeroOf, sitsOut, standingOf } from '../services/heroes.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { startFlags } from '../services/start-flag.ts'
-import { resolveMoreCharacters, resolvePlayerCharacter } from '../services/player-character.ts'
+import { resolvePlayerCharacter } from '../services/player-character.ts'
 import { gameNamed, type MapData, nameText, textLanguages } from '../types/data/index.ts'
 import { pauseRun } from '../services/run-pause.ts'
-import { isHeld, isPutAway, shownMapOf } from '../services/scene-life.ts'
+import { isHeld, isPutAway, livingMaps, shownMapOf } from '../services/scene-life.ts'
 import { saveSessionOfRun } from '../services/save-session.ts'
 import { SaveLoadFailure, SavePlace, savedRunOf, type SavedStand } from '../services/save-load.ts'
 import { captureSnapshot, restoreSnapshot } from '../services/save-snapshot.ts'
@@ -55,7 +56,7 @@ import { type LoadedPictures, shownCredits } from '../services/shown-credits.ts'
 import { waitFor } from '../services/map-waits.ts'
 import { isSeatedOverLine } from '../services/seats.ts'
 import { howManyPlay } from '../services/who-plays.ts'
-import { setToolsHere, setWorldAlive } from '../services/runtime-mode.ts'
+import { isWorldAlive, setToolsHere, setWorldAlive } from '../services/runtime-mode.ts'
 import {
   EngineEvent,
   type EngineEventMap,
@@ -66,6 +67,7 @@ import {
 } from '../types/index.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { ProjectLoadInProgressError } from './project-load-in-progress.error.ts'
+import { editsForRun, type EntryChange, projectOfRun, type RecordEdit, takeRecordEdits } from './project-of-run.ts'
 import { ProjectScreenLoader } from './project-screen-loader.ts'
 import type { ZoomByWheel } from '../systems/camera-control.system.ts'
 import { type EngineBus, mapEventsOf } from '../utils/engine-bus.ts'
@@ -192,6 +194,8 @@ export class ProjectLoader {
    * through every door it takes.
    */
   private taken: GameProjectData | null = null
+  /** The same of a run that another device leads. */
+  private led: GameProjectData | null = null
   private audio: AudioService | null = null
   /**
    * What scenes hold as their `AudioPlayer`: it outlives any one service, so a
@@ -235,6 +239,7 @@ export class ProjectLoader {
   private startupMapLoad: Promise<void> | null = null
   /** The maps of a host that keeps them itself (`ProjectLoadOptions.mapData`). */
   private hostMapData: ProjectLoadOptions['mapData']
+  private hostPicture: ProjectLoadOptions['pictureOf']
   /** Set for the duration of a {@link loadProject} — see the guard there. */
   private loadInFlight = false
   /** The last map change asked for. They run one after the other: two at once would leave a mix of both. */
@@ -313,6 +318,8 @@ export class ProjectLoader {
     this.startupMapLoad = null
     this.elsewhere.endAll()
     this.hostMapData = options?.mapData
+    this.hostPicture = options?.pictureOf
+    this.led = null
     void this.disposeAudio()
     this.resource = new GameProjectResource(projectPath, {
       preloadAllSpriteSets: options?.preloadAllSpriteSets ?? true,
@@ -492,7 +499,7 @@ export class ProjectLoader {
 
     sitDown?.()
     const { taken, audio } = this
-    this.taken = structuredClone(resource.data)
+    this.taken = projectOfRun(resource.data)
     // Whoever is in goes back to where they were, too. Whoever is not here yet may be waited for in a moment.
     const isIn = (playerId: string) => isSeatedOverLine(this.host.excalibur, playerId)
     const { apart: apartBefore } = this
@@ -768,45 +775,85 @@ export class ProjectLoader {
     return this.elsewhere.get(mapId)
   }
 
-  /** Have a map at hand another device plays on, with those its friends live on. Answers with its `mapMark`; `null` = there is none. */
-  async prepareMap(mapId: string, homes: readonly string[]): Promise<string | null> {
-    const { resource } = this
-    if (!resource?.data.maps.some(({ id }) => id === mapId)) return null
-    await resource.loadMap(mapId)
-    for (const home of homes) await this.loadFriendsHome(resource, home)
-    return this.markOf(mapId)
+  /** Have the maps of a scene at hand that another device plays. One that does not come is missing then. */
+  async prepareMaps(mapIds: readonly string[]): Promise<void> {
+    if (this.resource) for (const id of mapIds) await this.loadFriendsHome(this.resource, id)
   }
 
-  /** `mapMark` of a map that was loaded. */
-  markOf(mapId: string): string {
-    const { resource } = this
-    const loaded = resource?.maps.get(mapId)
-    // What was painted since it is on a screen is in its tilemaps until somebody asks.
-    loaded?.syncShadowToMapData()
-    const map = loaded?.mapData
-    if (!resource || !map) return ''
-    return mapMark(
-      map,
-      (map.spriteSets ?? []).map(({ id }) => resource.spriteSets.get(id)?.data),
-    )
-  }
-
-  /** A loaded map as it is now, for a device whose copy is older. Without who built what: no run asks. */
-  copyOf(mapId: string): MapCopy | null {
+  /** A loaded map as it is now: what was painted since it is on a screen is in its tilemaps until somebody asks. */
+  mapNow(mapId: string): MapData | undefined {
     const loaded = this.resource?.maps.get(mapId)
-    if (!loaded) return null
-    loaded.syncShadowToMapData()
-    const { taken: _, history: __, ...copy } = copyMap(loaded.mapData)
+    loaded?.syncShadowToMapData()
+    return loaded?.mapData
+  }
+
+  /** The same for a device whose copy is older. Without who built what: no run asks. */
+  copyOf(mapId: string): MapCopy | null {
+    const map = this.mapNow(mapId)
+    if (!map) return null
+    const { taken: _, history: __, ...copy } = copyMap(map)
     return copy
   }
 
-  /** Show the run another device leads, on a map {@link prepareMap} has brought. Like a door, but nothing is decided here. */
+  /** The file of a sheet's picture, as the host has it. */
+  pictureOf(spriteSetId: string): Uint8Array | null {
+    return this.hostPicture?.(spriteSetId) ?? null
+  }
+
+  /** The project as the run that is on has it, here or at the device that leads. */
+  get runProject(): GameProjectData | null {
+    const { resource, host } = this
+    if (!resource) return null
+    const scene = host.excalibur.currentScene
+    const leads = this.taken && scene && isWorldAlive(scene) && !looksOn(scene)
+    return leads ? this.taken : this.ledProject(resource)
+  }
+
+  /** What the leader said of it stays when the scene changes, the line breaks or a new one is begun. */
+  private ledProject(resource: GameProjectResource): GameProjectData {
+    this.led ??= projectOfRun(resource.data)
+    return this.led
+  }
+
+  /** The leader has another project than this device: theirs is played, and the one that is open here stays as it is. */
+  takeLedProject(project: GameProjectData): void {
+    this.led = projectOfRun(project)
+  }
+
+  /** The leader changed these records of it. */
+  takeLedEdits(edits: readonly RecordEdit[]): void {
+    if (this.resource) this.inRun(takeRecordEdits(this.ledProject(this.resource), edits))
+  }
+
+  /**
+   * The host changed the project while somebody plays. What counts at once is in the run from now on,
+   * on every map of it. Answers what that is, for the other devices.
+   */
+  renewRun(): readonly RecordEdit[] {
+    const { taken, resource } = this
+    if (!taken || !resource) return []
+    const known = new Set(taken.flags?.map(({ id }) => id))
+    const edits = this.editsSince()
+    if (edits.length === 0) return []
+    const changes = takeRecordEdits(taken, edits)
+    const fresh = initialFlagValues((taken.flags ?? []).filter(({ id }) => !known.has(id)))
+    this.memory.commit(({ world }) => void Object.assign(world.flags, { ...fresh, ...world.flags }))
+    this.inRun(changes)
+    return edits
+  }
+
+  private inRun(changes: ReadonlyMap<string, EntryChange>): void {
+    if (changes.size === 0) return
+    for (const scene of livingMaps(this.host.excalibur)) if (scene instanceof MapScene) scene.takeLibrary(changes)
+  }
+
+  /** Show the run another device leads, on a map {@link prepareMaps} has brought. Like a door, but nothing is decided here. */
   lookOn({ mapId, byDoor, record, plays, watches, playing, begin }: LookOnStart): Promise<void> {
     return this.inTurn(async () => {
       const { resource } = this
       if (!resource) throw new Error('Project not loaded')
       const mapResource = await resource.loadMap(mapId)
-      this.taken = structuredClone(resource.data)
+      this.taken = this.ledProject(resource)
       const scene = this.buildScene(mapResource, { record, running: true, playing, looksOn: { plays, watches } })
       scene.once('initialize', () => {
         // Everybody is where the leader has them, but for whoever is played here.
@@ -865,7 +912,7 @@ export class ProjectLoader {
       ? captureSnapshot(current, registry)
       : current && SessionState.get(current, GameSaveStateComponent)?.record
     if (!carryRuntime) {
-      this.taken = structuredClone(resource.data)
+      this.taken = projectOfRun(resource.data)
       this.beginning = null
     }
     if (!carryRuntime) this.elsewhere.endAll()
@@ -909,9 +956,9 @@ export class ProjectLoader {
 
   /** `playerIds` come onto a map that is played already. Nothing waits in here, so no frame finds them on none. */
   private comeOnto(scene: MapScene, playerIds: readonly string[], at: HeroStart | undefined): void {
-    const { playerCharacter: character, playerSpriteSet: spriteSet, ...context } = scene.systemContext()
+    const context = scene.systemContext()
     const start = at ?? heroStart(scene, scene.mapResource, context.doorsHere ?? (() => []))
-    comeOnto(scene, { ...context, figure: { character, spriteSet } }, playerIds, start)
+    comeOnto(scene, context, playerIds, start)
   }
 
   /**
@@ -1057,10 +1104,15 @@ export class ProjectLoader {
     arrived.movedSinceAutosave ||= left.movedSinceAutosave
   }
 
+  /** What counts at once in the run that is on, and is not in it yet. */
+  editsSince(): readonly RecordEdit[] {
+    return this.taken && this.resource ? editsForRun(this.taken, this.resource.data) : []
+  }
+
   /** Hand `scene` the project as it is now. Not while a run is played: that keeps what it started with. */
   updateScene(scene: MapScene): void {
     if (!this.resource) return
-    this.taken = structuredClone(this.resource.data)
+    this.taken = projectOfRun(this.resource.data)
     scene.takeProject(this.sceneOptions())
   }
 
@@ -1071,8 +1123,6 @@ export class ProjectLoader {
    */
   private sceneOptions(saveRecord?: RunRecord): MapSceneOptions {
     const projectData = this.taken
-    const playerCharacter = resolvePlayerCharacter(projectData) ?? undefined
-    const playerSpriteSet = playerCharacter ? this.resource?.spriteSets.get(playerCharacter.spriteSetId) : undefined
     // Where the project's switched-on game systems become runtime: the
     // effective system list contributes its ECS systems, and the
     // effective component registry gates what the spawn pipeline builds
@@ -1099,11 +1149,10 @@ export class ProjectLoader {
       locale: this.host.playLocale(),
       localPlayerId: this.host.localPlayerId(),
       saves: this.saveHost(),
-      playerCharacter,
-      playerSpriteSet,
-      moreFigures: resolveMoreCharacters(projectData).map(
-        (character) => character && { character, spriteSet: this.resource?.spriteSets.get(character.spriteSetId) },
-      ),
+      heroFigure: (number) => {
+        const character = resolvePlayerCharacter(projectData, number)
+        return character ? { character, spriteSet: this.resource?.spriteSets.get(character.spriteSetId) } : {}
+      },
       sprite: ({ spriteSetId, spriteId }) => this.resource?.spriteSets.get(spriteSetId)?.sprites[spriteId]?.clone(),
       sheet: (spriteSetId) => this.resource?.spriteSets.get(spriteSetId),
       gameSystems: effectiveGameSystems(projectData),

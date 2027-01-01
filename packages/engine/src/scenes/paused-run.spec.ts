@@ -201,7 +201,7 @@ async function game(actions: ActionData[] = [], { items, hero: components = [], 
   const scene = new MapScene(resource, events, {
     entityLibrary,
     items,
-    playerCharacter: { id: 'ana', name: 'Ana', kind: 'hero', spriteSetId: 'none' },
+    heroFigure: () => ({ character: { id: 'ana', name: 'Ana', kind: 'hero', spriteSetId: 'none' } }),
     gameSystems: Object.values(BUILT_IN_GAME_SYSTEMS),
     reducedMotion,
   })

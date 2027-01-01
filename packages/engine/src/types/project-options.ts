@@ -29,4 +29,9 @@ export interface ProjectLoadOptions {
    * what it searches is the map on the canvas. `undefined` for an id = read the file.
    */
   mapData?: (mapId: string) => MapData | undefined
+  /**
+   * The file with the picture of that sheet as it is now, read at once. Whoever plays along gets it
+   * when somebody draws a new one while the run goes on. Absent = they see a stand-in until the next run.
+   */
+  pictureOf?: (spriteSetId: string) => Uint8Array | null
 }
