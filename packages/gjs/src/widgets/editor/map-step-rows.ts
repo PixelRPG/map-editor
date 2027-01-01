@@ -95,12 +95,8 @@ export class MapStepRows {
   teleport(list: ActionData[], index: number, patch: (fields: Record<string, unknown>) => void): Adw.PreferencesRow[] {
     const held = () => list[index] as TeleportAction
     const action = held()
-    let showTarget = () => {}
     const tileRow = (title: string, key: 'targetTileX' | 'targetTileY') =>
-      spinRow(title, action[key], TILE_RANGE, (value) => {
-        patch({ [key]: value })
-        showTarget()
-      })
+      spinRow(title, action[key], TILE_RANGE, (value) => patch({ [key]: value }))
     const tileRows = () => [
       tileRow(_('Tiles from the left'), 'targetTileX'),
       tileRow(_('Tiles from the top'), 'targetTileY'),
@@ -117,11 +113,11 @@ export class MapStepRows {
       kind: 'arrival',
       targetMapId: held().targetMapId || null,
     }))
-    if (teleportState(action, this._host.refOptions()).kind === 'broken') {
+    const { summary, broken } = arrivalSummary(teleportState(action, this._host.refOptions()))
+    goesTo.set_subtitle(summary)
+    if (broken) {
       goesTo.add_suffix(new Gtk.Image({ iconName: 'dialog-warning-symbolic', cssClasses: ['warning'] }))
     }
-    showTarget = () => goesTo.set_subtitle(arrivalSummary(teleportState(held(), this._host.refOptions())).summary)
-    showTarget()
     return [goesTo, ...(this._host.fullView() && action.targetMapId ? tileRows() : []), facing]
   }
 
