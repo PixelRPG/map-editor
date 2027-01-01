@@ -315,5 +315,40 @@ export default async () => {
       },
       PATIENT,
     )
+    await it(
+      'goes on soon when the leader puts them back from the door',
+      async () => {
+        let deliver = () => {}
+        const time = pageTime(() => deliver())
+        const line = madeUpLine(() => time.now(), { delayMs: 50 })
+        deliver = line.deliver
+        const leader = await harvestPage(2, { time })
+        const guest = await harvestPage(2, { time, me: SECOND })
+        leader.engine.together.lead(line.host)
+        const along = guest.engine.together.playAlong(line.guest)
+        while (!along.isLooking || !guest.find(SECOND)) await leader.page.clock?.wait(100)
+        await (await child(leader.page, nothing)).settle()
+        const ben = await child(guest.page, nothing, keyboard(guest.page))
+        await ben.walkOnto(14, 15)
+        const rows: number[] = []
+        const row = (run: Awaited<ReturnType<typeof look>>) => Number(run?.playerTile?.y)
+        // The door to the village is at 14, 22. The line is gone for the last steps, and the leader never hears of them.
+        const breaks = async () => {
+          await until(guest.page, 'near the door', (run) => row(run) >= 20)
+          line.cut(true)
+          rows.push(row(await until(guest.page, 'the door', (run) => row(run) >= 22)))
+          await leader.page.clock?.wait(1500)
+          line.cut(false)
+          rows.push(row(await until(guest.page, 'before the door again', (run) => row(run) < 22)))
+        }
+        const since = time.now()
+        await Promise.all([breaks(), ben.go('village')])
+        expect(mapOf(await look(guest.page))).toBe('village')
+        expect(rows[0]).toBe(22)
+        expect(rows[1]).toBeLessThan(22)
+        expect(time.now() - since).toBeLessThan(SOON_MS)
+      },
+      PATIENT,
+    )
   })
 }
