@@ -12,11 +12,9 @@ import { placeAsked } from './building/places.ts'
 import { writeStates } from './building/states.ts'
 import { talkOf } from './building/talk.ts'
 import { type Row, writeRows } from './building/talk-rows.ts'
-import { isAnybodyCalled, whoIsMeant } from './building/whom.ts'
+import { isAnybodyCalled, nameAndPlace, whoIsMeant } from './building/whom.ts'
 import type { GameFacts } from './game-facts.ts'
 import { called } from './game-names.ts'
-
-const AT = /^(.+) at (.+) (-?\d+),(-?\d+)$/
 
 /** What somebody or something says and does, row by row; of the whole game how many rows each has. */
 export function talkWords(facts: GameFacts, of?: string): string {
@@ -24,8 +22,9 @@ export function talkWords(facts: GameFacts, of?: string): string {
   if (of === undefined) return everyTalk(facts, names)
   const scene = facts.data.routines?.find(({ id, name }) => id === of || name === of)
   if (scene) return [`The scene ${called(scene)}; "run" plays it:`, ...numbered(sceneRows(scene, names))].join('\n')
-  const [, name = of, map, x, y] = AT.exec(of) ?? []
-  const place = map === undefined ? null : placeAsked([map, Number(x), Number(y)], 'of', names)
+  const said = isAnybodyCalled(of, names) ? null : nameAndPlace(of)
+  const name = said?.name ?? of
+  const place = said?.map === undefined ? null : placeAsked([said.map, said.x, said.y], 'of', names)
   const item = facts.data.items?.find(({ id }) => id === names.find('item', of))
   if (item?.use && !isAnybodyCalled(name, names)) {
     return [`What ${called(item)} does when it is used:`, ...numbered(writeRows(item.use.actions, { names }))].join(
