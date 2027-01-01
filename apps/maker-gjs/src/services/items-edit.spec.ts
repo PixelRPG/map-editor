@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { isItemId, type ItemDefinition, textLanguages } from '@pixelrpg/engine'
 
 import {
+  draftNameText,
   draftOfItem,
   EMPTY_ITEM_DRAFT,
   type ItemDraft,
@@ -11,6 +12,7 @@ import {
   itemDialogRows,
   itemDraftComplete,
   itemFromDraft,
+  nameDraft,
   removeItemWithUndo,
   saveItemForm,
   type SlotChoice,
@@ -140,6 +142,24 @@ export default async () => {
       expect(saved?.item.name).toStrictEqual({ en: 'Potion', de: 'Saft', fr: 'Breuvage' })
       const fresh = itemFromDraft({ ...EMPTY_ITEM_DRAFT, name: 'Rope', otherNames: { de: 'Seil' } }, null, [], three)
       expect(fresh.name).toStrictEqual({ en: 'Rope', de: 'Seil' })
+    })
+
+    await it('names a draft in each language, and keeps an emptied name so that the item loses it', async () => {
+      const three = textLanguages({ languages: { default: 'en', others: ['de', 'fr'] } })
+      const base: ItemDefinition = { ...potion, name: { en: 'Potion', de: 'Trank' } }
+      const draft = draftOfItem(base, three)
+      expect(draftNameText(draft, three)).toStrictEqual({ en: 'Potion', de: 'Trank' })
+      nameDraft(draft, { en: 'Brew', fr: 'Philtre' }, three)
+      expect([draft.name, draft.otherNames]).toStrictEqual(['Brew', { de: '', fr: 'Philtre' }])
+      expect(itemFromDraft(draft, base, [base], three).name).toStrictEqual({ en: 'Brew', fr: 'Philtre' })
+    })
+
+    await it('writes down nothing for a language in which a draft never had a name', async () => {
+      const two = textLanguages({ languages: { default: 'en', others: ['de'] } })
+      const draft = { ...EMPTY_ITEM_DRAFT }
+      nameDraft(draft, { en: 'Rope' }, two)
+      expect([draft.name, draft.otherNames]).toStrictEqual(['Rope', {}])
+      expect(EMPTY_ITEM_DRAFT.name).toBe('')
     })
 
     await it('keeps the language of an older name after another one became the default', async () => {

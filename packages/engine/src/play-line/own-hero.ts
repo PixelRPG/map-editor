@@ -118,6 +118,10 @@ export class OwnHero implements LineHands {
     const { hero } = this
     if (!hero || hero.has(LedBodyComponent)) return
     const then = playedMs === null ? null : this.stoodAt(playedMs)
+    // Somebody built a wall where they stand. Here it would push them out, and the next word back in.
+    const [player, there] = [hero.get(PlayerActorComponent), { x, y }]
+    const isElsewhere = Math.hypot(x - hero.pos.x, y - hero.pos.y) > NEAR_PX
+    if (player && isElsewhere && !this.isFree(hero, there, there)) player.isInWall = true
     if (isJump) {
       this.shift(hero, x - hero.pos.x, y - hero.pos.y)
       this.track = []
@@ -125,7 +129,7 @@ export class OwnHero implements LineHands {
     }
     if (isJump || !then || playedMs === null) return
     this.turnRight(hero, facing, playedMs - TURN_MS)
-    if (this.goAgain(hero, { x, y }, then, playedMs)) return
+    if (this.goAgain(hero, there, then, playedMs)) return
     this.off = { x: x - then.x, y: y - then.y }
     const px = Math.hypot(this.off.x, this.off.y)
     if (px > NEAR_PX) this.onOff(px)

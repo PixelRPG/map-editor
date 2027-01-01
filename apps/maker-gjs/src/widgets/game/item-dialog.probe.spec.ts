@@ -64,6 +64,12 @@ export default async () => {
       })
     })
 
+    await it('tells whoever draws on the picture whether the game has the item with it already', async () => {
+      expect(await probe.pencilOnPicture(false)).toStrictEqual([true])
+      // A new one has a few pictures to choose from as well.
+      expect(await probe.pencilOnPicture(true)).toStrictEqual([false, false])
+    })
+
     await it('shows clothes on a hero once somebody chose a picture, and on others only when told to', async () => {
       const { states, saved } = probe.dressingFigures()
       const owl = ['Owl', 'There are no clothes of this size in the game yet.', false]

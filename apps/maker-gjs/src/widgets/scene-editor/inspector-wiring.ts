@@ -28,6 +28,8 @@ export interface BrushPageWiring {
   addStarterPack(packId: string): void
   /** Take a ready-made house or cave into the hand. */
   takeReadyMade(id: string): void
+  /** Another colour for a part of the building in the hand. */
+  colourBuilding(part: string, colour: number): void
   /**
    * Arm a terrain brush of the loaded tileset — the empty string clears
    * it. The tool switch a non-painting tool needs lives in the action
@@ -75,6 +77,9 @@ export function wireBrushPage(page: BrushPage, ctx: BrushPageWiring): void {
     ctx.takeReadyMade(id)
     ctx.collapseSheet()
   })
+  page.connect('building-colour-selected', (_p: BrushPage, part: string, colour: number) =>
+    ctx.colourBuilding(part, colour),
+  )
   // Same two steps as a Thing: the brush is armed and the sheet gets out
   // of the way, because the next gesture belongs to the canvas (§6.1).
   // A tile pick does NOT collapse — picking tiles is a browsing gesture,

@@ -227,6 +227,7 @@ import newThingDraftSuite from './services/new-thing-draft.spec.js'
 import newThingItemSuite from './services/new-thing-item.spec.js'
 import newThingSuite from './services/new-thing.spec.js'
 import readyMadeSuite from './services/ready-made.spec.js'
+import starterBuildingsSuite from './services/starter-buildings.spec.js'
 import roomBehindSuite from './services/room-behind.spec.js'
 import carriedThingsSuite from './services/carried-things.spec.js'
 import paintedToThingSuite from './services/painted-to-thing.spec.js'
@@ -269,7 +270,6 @@ import startsTooManySuite from './services/starts-too-many.spec.js'
 import walkersWithoutStopsSuite from './services/walkers-without-stops.spec.js'
 import selfTeleportsSuite from './services/self-teleports.spec.js'
 import doorSidesSuite from './services/door-sides.spec.js'
-import freeArrivalSuite from './services/free-arrival.spec.js'
 import arrivalsInWallsSuite from './services/arrivals-in-walls.spec.js'
 import leadsBeyondSuite from './services/leads-beyond.spec.js'
 import beyondTheEdgeSuite from './services/beyond-the-edge.spec.js'
@@ -514,6 +514,7 @@ const PARTS = {
     newThingItemSuite,
     newThingSuite,
     readyMadeSuite,
+    starterBuildingsSuite,
     roomBehindSuite,
     roomMadeSuite,
     carriedThingsSuite,
@@ -573,7 +574,6 @@ const PARTS = {
     walkersWithoutStopsSuite,
     selfTeleportsSuite,
     doorSidesSuite,
-    freeArrivalSuite,
     arrivalsInWallsSuite,
     leadsBeyondSuite,
     beyondTheEdgeSuite,

@@ -164,6 +164,22 @@ export function itemDraftComplete(draft: ItemDraft): boolean {
   return draft.name.trim().length > 0
 }
 
+/** What the draft is called, in all its languages. */
+export const draftNameText = (draft: Pick<ItemDraft, 'name' | 'otherNames'>, { default: first }: TextLanguages) =>
+  ({ [first]: draft.name, ...draft.otherNames }) satisfies LocalizedText
+
+/** Calls the draft `text`. A name emptied in another language stays as an empty one: that takes it away from the item. */
+export function nameDraft(
+  draft: Pick<ItemDraft, 'name' | 'otherNames'>,
+  text: LocalizedText,
+  languages: TextLanguages,
+): void {
+  const say = (code: string) => ownText(text, code, languages) ?? ''
+  const known = languages.others.filter((code) => say(code) || Object.hasOwn(draft.otherNames, code))
+  draft.name = say(languages.default)
+  draft.otherNames = Object.fromEntries(known.map((code) => [code, say(code)]))
+}
+
 /** `name` with what the dialog says in the other languages; one it does not know of stays. */
 function withOtherNames(name: LocalizedText, others: ItemDraft['otherNames'], languages: TextLanguages): LocalizedText {
   return Object.entries(others).reduce<LocalizedText>((now, [code, typed]) => {

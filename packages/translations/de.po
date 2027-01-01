@@ -1741,9 +1741,6 @@ msgstr "Blaues Ei"
 msgid "Blue flower bed"
 msgstr "Blaues Blumenbeet"
 
-msgid "Blue house"
-msgstr "Blaues Haus"
-
 msgid "Board without words"
 msgstr "Schild ohne Schrift"
 
@@ -1864,6 +1861,9 @@ msgstr "Bau eine Szene einmal und lass sie an vielen Stellen spielen, zum Beispi
 msgid "Build with %s again?"
 msgstr "Wieder mit %s bauen?"
 
+msgid "Buildings"
+msgstr "Gebäude"
+
 msgid "Built in"
 msgstr "Eingebaut"
 
@@ -1981,6 +1981,13 @@ msgstr "Tragen"
 
 msgid "Cart carts wagon"
 msgstr "Wagen Lore Karren"
+
+msgid "Castle"
+msgstr "Burg"
+
+#. Translators: words somebody may type to find a ready-made castle, as many as you like, with spaces between them. The first word is shown as an example.
+msgid "Castle castles tower towers fortress knight"
+msgstr "Burg Burgen Turm Türme Festung Schloss Ritter"
 
 msgid "Cave"
 msgstr "Höhle"
@@ -2388,6 +2395,10 @@ msgstr "Trotzdem schließen"
 
 msgid "Close inspector"
 msgstr "Inspektor schließen"
+
+#. Translators: the striped cloth over a market stall, above the colours it can have.
+msgid "Cloth"
+msgstr "Stoff"
 
 msgid "Clothes"
 msgstr "Kleidung"
@@ -2878,6 +2889,9 @@ msgstr "Zieh für mehrere. Mit dem Finger: erst halten, dann ziehen."
 msgid "Drag from the centre outwards to place a circle."
 msgstr "Von der Mitte nach außen ziehen, um einen Kreis zu setzen."
 
+msgid "Drag on the map to build it as big as you like."
+msgstr "Zieh es auf der Karte so groß, wie du möchtest."
+
 msgid "Drag over all of a tree or a house. With a finger, hold first and then drag."
 msgstr "Zieh über einen ganzen Baum oder ein ganzes Haus. Mit dem Finger: erst halten, dann ziehen."
 
@@ -3273,6 +3287,10 @@ msgstr "Beheben"
 msgid "Fix single pieces"
 msgstr "Einzelne Teile korrigieren"
 
+#. Translators: the flags on the towers of a castle, above the colours they can have.
+msgid "Flags"
+msgstr "Wappen"
+
 msgid "Floor"
 msgstr "Boden"
 
@@ -3439,6 +3457,10 @@ msgstr "Vollansicht"
 
 msgid "Full view on"
 msgstr "Vollansicht ein"
+
+#. Translators: a house with a pointed roof in the middle of its front.
+msgid "Gable house"
+msgstr "Giebelhaus"
 
 msgid "Game"
 msgstr "Spiel"
@@ -3885,6 +3907,9 @@ msgstr "Halte eine Kachel, um nur diese zu nehmen, und zieh, um mehr zu nehmen. 
 
 msgid "Hole holes pit burrow"
 msgstr "Loch Löcher Grube Bau"
+
+msgid "House"
+msgstr "Haus"
 
 msgid "House building wall roof window"
 msgstr "Haus Gebäude Wand Mauer Dach Fenster"
@@ -4572,6 +4597,9 @@ msgstr "Hinweis zum Hochheben"
 msgid "Light"
 msgstr "Hell"
 
+msgid "Light blue"
+msgstr "Hellblau"
+
 msgid "Light floor tiles"
 msgstr "Helle Fliesen"
 
@@ -4816,6 +4844,13 @@ msgstr "Bereiche der Karte markieren"
 
 msgid "Mark several tiles"
 msgstr "Mehrere Kacheln markieren"
+
+msgid "Market stall"
+msgstr "Marktstand"
+
+#. Translators: words somebody may type to find a ready-made market stall, as many as you like, with spaces between them. The first word is shown as an example.
+msgid "Market stall stalls shop booth sell"
+msgstr "Marktstand Marktstände Stand Laden Bude verkaufen"
 
 msgid "Marks your cursor and your name for everyone else"
 msgstr "Zeigt allen anderen deinen Mauszeiger und deinen Namen"
@@ -7006,6 +7041,10 @@ msgstr "Fels Felsen Stein Steine Berg Höhle"
 msgid "Rocks, signs, things you walk around"
 msgstr "Felsen, Schilder, Dinge, um die man herumläuft"
 
+#. Translators: a part of a house, above the colours it can have.
+msgid "Roof"
+msgstr "Dach"
+
 msgid "Roof roofs house"
 msgstr "Dach Dächer Haus"
 
@@ -7462,9 +7501,6 @@ msgstr "Kleines grünes Banner"
 
 msgid "Small grey window"
 msgstr "Kleines graues Fenster"
-
-msgid "Small house"
-msgstr "Kleines Haus"
 
 msgid "Small mirror"
 msgstr "Kleiner Spiegel"
@@ -9504,6 +9540,10 @@ msgstr "Läuft eine Runde"
 msgid "Walks the same way again and again."
 msgstr "Läuft immer wieder denselben Weg."
 
+#. Translators: a part of a house, above the colours it can have.
+msgid "Wall"
+msgstr "Wand"
+
 msgid "Wall cupboard"
 msgstr "Hängeschrank"
 
@@ -10070,9 +10110,6 @@ msgstr "Breites volles Bücherregal"
 
 msgid "Wide green banner"
 msgstr "Breites grünes Banner"
-
-msgid "Wide house"
-msgstr "Breites Haus"
 
 msgid "Wide open chest"
 msgstr "Breite offene Truhe"

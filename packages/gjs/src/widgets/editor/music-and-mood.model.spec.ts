@@ -43,7 +43,7 @@ export default async () => {
         mood('map'),
         mood('rain'),
       ]
-      expect(steps.map((step) => actionSummary(step, String))).toStrictEqual([
+      expect(steps.map((step) => actionSummary(step))).toStrictEqual([
         'The music changes: sad',
         'The music changes: …',
         'The music stops',

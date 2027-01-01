@@ -17,11 +17,12 @@ import type { DragSource } from '../types/engine-events.ts'
  * The things a one-finger drag can be. `'frame'` draws a frame around a piece
  * of the map to take it. `'carry'` moves a piece of a map in the hand and lays it
  * where the finger lifts; a tree of the sheet makes a row instead (`piece-row.ts`).
+ * `'build'` pulls a building as big as it shall be, or the corner of the one just built.
  * `'spent'` is a stroke or a move that ended before the finger lifted: it does
  * no more, and must not begin to pan either. `'move'` takes a thing along,
  * `'edge'` an edge of the map.
  */
-export type DragIntent = 'pan' | 'stroke' | 'frame' | 'carry' | 'move' | 'edge' | 'spent'
+export type DragIntent = 'pan' | 'stroke' | 'frame' | 'carry' | 'build' | 'move' | 'edge' | 'spent'
 
 /**
  * The CONTINUOUS tools: the ones a drag paints with rather than
@@ -59,6 +60,10 @@ export interface DragIntentQuery {
   readonly onThing: boolean
   /** Whether it began on a handle beside the map. */
   readonly onEdge: boolean
+  /** Whether it began on the corner of the building that was just built. */
+  readonly onCorner: boolean
+  /** Whether a building is in the hand. */
+  readonly building: boolean
   /** Whether a piece that was taken from a map is in the hand. */
   readonly piece: boolean
   /**
@@ -79,12 +84,14 @@ export interface DragIntentQuery {
 export function resolveDragIntent(query: DragIntentQuery): DragIntent {
   if (!query.editing || query.source === 'middle' || query.source === 'right') return 'pan'
   if (query.framing) return 'frame'
+  if (query.onCorner) return 'build'
   // A finger moves the view first of all; for things it has the menu and "Move".
   if (query.tool === 'select' && query.source === 'mouse' && query.onThing) return 'move'
   if (query.onEdge) return 'edge'
   if (!query.zones) {
     // A finger moves the view first of all; it holds still to draw the frame.
     if (query.tool === 'eyedropper' && query.source === 'mouse') return 'frame'
+    if (query.tool === 'pencil' && query.building) return 'build'
     // Every layer of the piece asks for itself whether it is locked.
     if (query.tool === 'pencil' && query.piece) return 'carry'
   }

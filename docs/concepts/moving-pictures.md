@@ -42,8 +42,9 @@ know nothing of it, and whoever looks into it (walls, colours, previews) sees th
 share the one object: **where it is drawn says which step it is at**. A thing is drawn in a place of its own, so it is
 told its cell once (`applyPlacementGraphic`), and keeps its beginning when it is carried away.
 
-The steps of a ready-made way are worked out when a picture is first baked or drawn (`ReadySteps`), into a small canvas
-of their own for each picture, and kept as long as the picture has the same pixels. So a stroke on one picture costs
+The steps of a ready-made way are worked out when a picture is first baked or drawn (`ReadySteps`), onto one canvas for
+all pictures of a sheet (`SharedCanvas`: each canvas is a texture, and a graphics card draws at once only what comes from
+a few of them; [the numbers](../design/excalibur-1.md)), and kept as long as the picture has the same pixels. So a stroke on one picture costs
 one picture, and a pond nobody looks at costs nothing. A tile in which nothing moves, like the foot of a stem, is baked
 with the ground.
 
@@ -161,11 +162,11 @@ What it costs:
 
 - `packages/engine/src/types/data/PictureMovement.ts`, `utils/picture-movement.ts`
 - `packages/engine/src/services/picture-steps.ts` (which step, when the next one), `picture-clock.ts`, `moving-sprite.ts`,
-  `ready-steps.ts` (those of a ready-made way),
+  `ready-steps.ts` (those of a ready-made way), `shared-canvas.ts`, `pixel-words.ts`,
   `baked-chunks.ts`, `next-picture.ts`
 - `packages/engine/src/resource/spriteset-graphics.ts` (`withMovement`), `SpriteSetResource.ts`
 - `packages/drawing/src/moved-by.ts` (`movedBy`, `waysToMove`), `movement.ts` (beats, neighbours), one file for each way, `pixel-map.ts`,
   `colour-kinds.ts`
-- Specs: `packages/drawing/src/moved-by.spec.ts`, `services/picture-steps.spec.ts`, `services/moving-sprite.spec.ts`, `services/ready-steps.spec.ts`, `resource/sprite-set-picture.spec.ts`,
+- Specs: `packages/drawing/src/moved-by.spec.ts`, `services/picture-steps.spec.ts`, `services/moving-sprite.spec.ts`, `services/ready-steps.spec.ts`, `services/shared-canvas.spec.ts`, `resource/sprite-set-picture.spec.ts`,
   `scenes/paused-run.spec.ts` (the clock)
 - `scripts/bench/make-large-map.mjs --flowers 400 --moving picture`, `frame-bench.py … near`

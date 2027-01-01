@@ -27,6 +27,7 @@ const FLOWER = [
 const STONE = Array.from({ length: 16 }, (_, y) => (y < 4 || y > 12 ? '.'.repeat(16) : '...ssssssssss...'))
 
 const WIND: SpriteDataSet['moves'] = { way: 'sways' }
+const GLINT: SpriteDataSet['moves'] = { way: 'glitters' }
 
 /** The flower on the left, its three tiles below each other, and a stone on the right. */
 function sheetOf(moves: unknown, pieces: SpriteSetData['pieces'] = [{ col: 0, row: 0, columns: 1, rows: 3 }]) {
@@ -82,7 +83,7 @@ function shownOf(sprite: Sprite) {
     scale() {},
     drawImage: (from: unknown, left: number, top: number) => drawn.push({ from, left, top }),
   } as unknown as ExcaliburGraphicsContext
-  for (let beat = 0; beat < 24; beat++) {
+  for (let beat = 0; beat < 40; beat++) {
     pictureClockOf(ctx).ms = beat * 200
     sprite.draw(ctx, 0, 0)
   }
@@ -103,7 +104,7 @@ export default async () => {
       expect([...new Set(others.map(({ from }) => from))].length).toBe(1)
       expect((others[0].from as HTMLCanvasElement).getAttribute('filtering')).toBe(ImageFiltering.Pixel)
       // One beside the other, and none of them cut.
-      expect(others.every(({ left, top }) => left % 16 === 0 && top === 0)).toBe(true)
+      expect(others.every(({ left, top }) => left % 16 === 0 && top % 48 === 0)).toBe(true)
     })
 
     await it('moves as a whole, and a tile of it in which nothing does stands still', async () => {
@@ -154,20 +155,38 @@ export default async () => {
 
     await it('follows a stroke on it, and is not worked out again for one on another picture', async () => {
       const ready = new ReadySteps()
+      /** Its steps as they are on the canvas, and whether that has to go to the graphics card again. */
       const stepsOf = (image: ImageSource) => {
-        const shown = shownOf(spritesOf(sheetOf(WIND), image, ready)[0])
-        return shown.find(({ from }) => from !== image.image)?.from as HTMLCanvasElement
+        const steps = shownOf(spritesOf(sheetOf(WIND), image, ready)[0]).filter(({ from }) => from !== image.image)
+        const canvas = steps[0].from as HTMLCanvasElement
+        const isNew = canvas.getAttribute('forceUpload') === 'true'
+        canvas.removeAttribute('forceUpload')
+        const places = [...new Set(steps.map(({ left, top }) => `${left},${top}`))].sort()
+        const { data } = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height) ?? { data: [] }
+        const reds = Array.from(data).filter((value, i) => i % 4 === 0 && value === 0xd0 && data[i + 1] === 0x20)
+        return { isNew, places, reds: reds.length }
       }
       const before = stepsOf(pictureOf())
-      expect(stepsOf(pictureOf({ x: 24, y: 8, colour: '#ffffff' })) === before).toBe(true)
+      expect([before.isNew, before.reds]).toStrictEqual([true, 0])
+      expect(stepsOf(pictureOf({ x: 24, y: 8, colour: '#ffffff' }))).toStrictEqual({ ...before, isNew: false })
+      // Once in each step, and where they were.
       const after = stepsOf(pictureOf({ x: 8, y: 3, colour: '#d02020' }))
-      expect(after === before).toBe(false)
-      const reds = (canvas: HTMLCanvasElement) => {
-        const { data } = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height) ?? { data: [] }
-        return Array.from(data).filter((value, i) => i % 4 === 0 && value === 0xd0 && data[i + 1] === 0x20).length
-      }
-      // Once in each step.
-      expect([reds(before), reds(after)]).toStrictEqual([0, after.width / 16])
+      expect(after).toStrictEqual({ ...before, reds: before.places.length })
+    })
+
+    await it('shares one canvas with every other picture of its sheet', async () => {
+      const both = sheetOf(WIND, [
+        { col: 0, row: 0, columns: 1, rows: 3 },
+        { col: 1, row: 0, columns: 1, rows: 3 },
+      ])
+      const sheet = { ...both, sprites: both.sprites.map((one) => (one.id === 1 ? { ...one, moves: GLINT } : one)) }
+      const image = pictureOf()
+      const sprites = spritesOf(sheet as SpriteSetData, image)
+      const [flower, stone] = [0, 1].map((id) => shownOf(sprites[id]).filter(({ from }) => from !== image.image))
+      expect([flower.length > 0, stone.length > 0]).toStrictEqual([true, true])
+      expect(new Set([...flower, ...stone].map(({ from }) => from)).size).toBe(1)
+      const placesOf = (shown: typeof flower) => new Set(shown.map(({ left, top }) => `${left},${top}`))
+      expect([...placesOf(flower)].filter((place) => placesOf(stone).has(place))).toStrictEqual([])
     })
   })
 }

@@ -10,6 +10,7 @@ import type { TilePoint } from './map-piece.ts'
 import { worldUnder } from './play-camera.ts'
 import { isTileOutsideMap, resolveMapBounds } from './tile-edit-target.ts'
 import { worldToTile } from './tile-geometry.ts'
+import { getHostInset } from './ui-inset.ts'
 
 /** A tile of the map a tool can work on: its place, and the tilemap that draws the layer the tools are on. */
 export interface TileHit {
@@ -65,6 +66,15 @@ export function nearestTile(scene: MapScene, screenPos: Vector): TilePoint | nul
   const world = worldUnder(scene, screenPos)
   const at = world && placeInTiles(scene, world)
   return at && nearestInBounds(at.bounds, at.x, at.y)
+}
+
+/** The nearest point of the canvas the host does not draw over: what is pulled under a toolbar nobody sees. */
+export function inSight(scene: MapScene | undefined, { x, y }: TilePoint): TilePoint {
+  if (!scene?.engine) return { x, y }
+  const { top, right, bottom, left } = getHostInset(scene.engine)
+  const { width, height } = scene.engine.screen.resolution
+  const within = (value: number, low: number, high: number) => Math.max(low, Math.min(value, Math.max(low, high - 1)))
+  return { x: within(x, left, width - right), y: within(y, top, height - bottom) }
 }
 
 /** A point of the world in tiles, also beside the map, and how far the map goes. */

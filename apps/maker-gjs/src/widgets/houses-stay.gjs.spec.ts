@@ -12,6 +12,7 @@ import { loadPictureSheet } from '@pixelrpg/gjs'
 import { copyPicture } from '../services/copy-picture.ts'
 import { gameOnDisk, LAND, type Person, personOf } from '../services/random-game.test-data.ts'
 import { SHELF } from '../services/ready-made.ts'
+import { STARTER_BUILDINGS } from '../services/starter-buildings.ts'
 import { twoGames } from '../services/two-games.test-data.ts'
 import { ReadyMadeShelf } from './scene-editor/ready-made-shelf.ts'
 
@@ -19,11 +20,11 @@ const STARTER = '../../games/blank-starter/spritesets/roguelike'
 const starter = JSON.parse(new TextDecoder().decode(readFileSync(`${STARTER}.json`))) as SpriteSetData
 const png = new Uint8Array(readFileSync(`${STARTER}.png`))
 
-const ALL = SHELF.map(({ id }) => id)
-/** A tile of the small house. */
+const ALL = [...STARTER_BUILDINGS.map(({ id }) => id), ...SHELF.map(({ id }) => id)]
+/** The two with a roof, and a tile of it. */
+const HOUSES = ['house', 'house-gable']
 const [COL, ROW] = [24, 23]
 const WALL = { spriteSetId: LAND, spriteId: ROW * starter.columns + COL }
-const OF_IT = SHELF.filter(({ tiles }) => tiles.some((rows) => rows.split(/\s+/).includes(`${COL},${ROW}`)))
 
 async function offered({ store }: Person): Promise<string[]> {
   const set = await loadPictureSheet(store.resource?.spriteSets.get(LAND))
@@ -52,7 +53,7 @@ const fill = (colour: string | null) => ({
 export default async () => {
   await on('Gjs', async () => {
     await describe('the ready-made houses', async () => {
-      await it('stay with somebody who draws, and with their friend; a tile that is wiped takes its house', async () => {
+      await it('stay with somebody who draws, and with their friend; a tile that is wiped takes its houses', async () => {
         const { rig, people } = await together()
         const [host, guest] = people
         const both = () => Promise.all(people.map(offered))
@@ -68,8 +69,7 @@ export default async () => {
         await drawn(() => guest.store.pictures.change(WALL, { cells: [[3, 3, '#e0484f']] }))
         expect(await both()).toStrictEqual([ALL, ALL])
         await drawn(() => host.store.pictures.change(WALL, fill(null)))
-        const rest = ALL.filter((id) => !OF_IT.some((made) => made.id === id))
-        expect(rest.length < ALL.length && rest.length > 0).toBe(true)
+        const rest = ALL.filter((id) => !HOUSES.includes(id))
         expect(await both()).toStrictEqual([rest, rest])
         await drawn(() => host.store.pictures.undo(WALL))
         expect(await both()).toStrictEqual([ALL, ALL])

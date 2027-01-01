@@ -1742,9 +1742,6 @@ msgstr ""
 msgid "Blue flower bed"
 msgstr ""
 
-msgid "Blue house"
-msgstr ""
-
 msgid "Board without words"
 msgstr ""
 
@@ -1865,6 +1862,9 @@ msgstr ""
 msgid "Build with %s again?"
 msgstr ""
 
+msgid "Buildings"
+msgstr ""
+
 msgid "Built in"
 msgstr ""
 
@@ -1981,6 +1981,13 @@ msgid "Carrying"
 msgstr ""
 
 msgid "Cart carts wagon"
+msgstr ""
+
+msgid "Castle"
+msgstr ""
+
+#. Translators: words somebody may type to find a ready-made castle, as many as you like, with spaces between them. The first word is shown as an example.
+msgid "Castle castles tower towers fortress knight"
 msgstr ""
 
 msgid "Cave"
@@ -2388,6 +2395,10 @@ msgid "Close anyway"
 msgstr ""
 
 msgid "Close inspector"
+msgstr ""
+
+#. Translators: the striped cloth over a market stall, above the colours it can have.
+msgid "Cloth"
 msgstr ""
 
 msgid "Clothes"
@@ -2879,6 +2890,9 @@ msgstr ""
 msgid "Drag from the centre outwards to place a circle."
 msgstr ""
 
+msgid "Drag on the map to build it as big as you like."
+msgstr ""
+
 msgid "Drag over all of a tree or a house. With a finger, hold first and then drag."
 msgstr ""
 
@@ -3273,6 +3287,10 @@ msgstr ""
 msgid "Fix single pieces"
 msgstr ""
 
+#. Translators: the flags on the towers of a castle, above the colours they can have.
+msgid "Flags"
+msgstr ""
+
 msgid "Floor"
 msgstr ""
 
@@ -3438,6 +3456,10 @@ msgid "Full view"
 msgstr ""
 
 msgid "Full view on"
+msgstr ""
+
+#. Translators: a house with a pointed roof in the middle of its front.
+msgid "Gable house"
 msgstr ""
 
 msgid "Game"
@@ -3884,6 +3906,9 @@ msgid "Hold a tile to take just that one, then slide to take more. On the map to
 msgstr ""
 
 msgid "Hole holes pit burrow"
+msgstr ""
+
+msgid "House"
 msgstr ""
 
 msgid "House building wall roof window"
@@ -4572,6 +4597,9 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
+msgid "Light blue"
+msgstr ""
+
 msgid "Light floor tiles"
 msgstr ""
 
@@ -4815,6 +4843,13 @@ msgid "Mark areas of the map"
 msgstr ""
 
 msgid "Mark several tiles"
+msgstr ""
+
+msgid "Market stall"
+msgstr ""
+
+#. Translators: words somebody may type to find a ready-made market stall, as many as you like, with spaces between them. The first word is shown as an example.
+msgid "Market stall stalls shop booth sell"
 msgstr ""
 
 msgid "Marks your cursor and your name for everyone else"
@@ -7005,6 +7040,10 @@ msgstr ""
 msgid "Rocks, signs, things you walk around"
 msgstr ""
 
+#. Translators: a part of a house, above the colours it can have.
+msgid "Roof"
+msgstr ""
+
 msgid "Roof roofs house"
 msgstr ""
 
@@ -7460,9 +7499,6 @@ msgid "Small green banner"
 msgstr ""
 
 msgid "Small grey window"
-msgstr ""
-
-msgid "Small house"
 msgstr ""
 
 msgid "Small mirror"
@@ -9503,6 +9539,10 @@ msgstr ""
 msgid "Walks the same way again and again."
 msgstr ""
 
+#. Translators: a part of a house, above the colours it can have.
+msgid "Wall"
+msgstr ""
+
 msgid "Wall cupboard"
 msgstr ""
 
@@ -10068,9 +10108,6 @@ msgid "Wide full bookshelf"
 msgstr ""
 
 msgid "Wide green banner"
-msgstr ""
-
-msgid "Wide house"
 msgstr ""
 
 msgid "Wide open chest"

@@ -59,7 +59,9 @@ import layerFlagCommandSuite from './commands/layer-flag.command.spec.js'
 import layerLifecycleCommandSuite from './commands/layer-lifecycle.command.spec.js'
 import layerOrderCommandSuite from './commands/layer-order.command.spec.js'
 import objectPlacementCommandSuite from './commands/object-placement.command.spec.js'
+import buildingPullSuite from './systems/building-pull.spec.js'
 import pieceGesturesSuite from './systems/piece-gestures.spec.js'
+import gestureCutShortSuite from './systems/gesture-cut-short.spec.js'
 import mapPieceSuite from './services/map-piece.spec.js'
 import tallPieceSuite from './services/tall-piece.spec.js'
 import sheetPieceSuite from './resource/sheet-piece.spec.js'
@@ -146,6 +148,7 @@ import terrainSampleSuite from './resource/terrain-sample.spec.js'
 import bridgeSuite from './resource/bridge.spec.js'
 import tileCollisionSuite from './resource/tile-collision.spec.js'
 import tileShapeDraftSuite from './resource/tile-shape-draft.spec.js'
+import buildingSuite from './resource/building.spec.js'
 import tileStampSuite from './resource/tile-stamp.spec.js'
 import freeCornersSuite from './runtime/free-corners.spec.js'
 import playCameraStrategySuite from './runtime/play-camera.strategy.spec.js'
@@ -167,6 +170,7 @@ import tileChunksSuite from './services/tile-chunks.spec.js'
 import pictureStepsSuite from './services/picture-steps.spec.js'
 import movingSpriteSuite from './services/moving-sprite.spec.js'
 import readyStepsSuite from './services/ready-steps.spec.js'
+import sharedCanvasSuite from './services/shared-canvas.spec.js'
 import layerVisibilitySuite from './services/layer-visibility.spec.js'
 import historyRevealSuite from './services/history-reveal.spec.js'
 import peerEditFlashSuite from './services/peer-edit-flash.spec.js'
@@ -232,6 +236,8 @@ import tileFillServiceSuite from './services/tile-fill.service.spec.js'
 import tileGeometrySuite from './services/tile-geometry.spec.js'
 import startTileSuite from './services/start-tile.spec.js'
 import blockedTilesSuite from './services/blocked-tiles.spec.js'
+import pieceFrameSuite from './services/piece-frame.spec.js'
+import freeArrivalSuite from './services/free-arrival.spec.js'
 import tileHolesSuite from './services/tile-holes.spec.js'
 import hiddenOnSuite from './services/hidden-on.spec.js'
 import tileSurfaceSuite from './services/tile-surface.spec.js'
@@ -343,6 +349,7 @@ import friendFightInARunSuite from './engine/friend-fight-in-a-run.spec.js'
 import enemyHeartsSystemSuite from './systems/enemy-hearts.system.spec.js'
 import enemyHeartsSuite from './services/enemy-hearts.spec.js'
 import clearWaySuite from './services/clear-way.spec.js'
+import walkWaySuite from './services/walk-way.spec.js'
 import roundCornerSuite from './services/round-corner.spec.js'
 import againInARunSuite from './engine/again-in-a-run.spec.js'
 import friendsInARunSuite from './engine/friends-in-a-run.spec.js'
@@ -590,7 +597,9 @@ const PARTS = {
     mapEntriesSuite,
     unreadEntriesSuite,
     unreadPiecesSuite,
+    buildingPullSuite,
     pieceGesturesSuite,
+    gestureCutShortSuite,
     mapPieceSuite,
     tallPieceSuite,
     sheetPieceSuite,
@@ -731,6 +740,8 @@ const PARTS = {
     tileGeometrySuite,
     startTileSuite,
     blockedTilesSuite,
+    freeArrivalSuite,
+    pieceFrameSuite,
     tileHolesSuite,
     hiddenOnSuite,
     tileSurfaceSuite,
@@ -841,6 +852,7 @@ const PARTS = {
     projectFileSuite,
     spriteSetPictureSuite,
     tileShapeDraftSuite,
+    buildingSuite,
     tileStampSuite,
     placementGeometrySuite,
     mirroredSideSuite,
@@ -966,6 +978,7 @@ const PARTS = {
     pictureStepsSuite,
     movingSpriteSuite,
     readyStepsSuite,
+    sharedCanvasSuite,
     inMemoryTransportSuite,
     opCategorySuite,
     opWatermarkSuite,
@@ -996,6 +1009,7 @@ const PARTS = {
     leftThingsInARunSuite,
     againInARunSuite,
     clearWaySuite,
+    walkWaySuite,
     roundCornerSuite,
     friendFightInARunSuite,
     personUsagesSuite,

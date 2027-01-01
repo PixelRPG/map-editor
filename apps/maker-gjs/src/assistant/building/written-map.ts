@@ -112,8 +112,7 @@ export function originsIn(marked: readonly Tile[], { columns, rows }: { columns:
   const left = new Map(inOrder.map((tile) => [key(tile), tile]))
   const cellsOf = ({ x, y }: Tile) =>
     Array.from({ length: columns * rows }, (_, i) => ({ x: x + (i % columns), y: y + Math.floor(i / columns) }))
-  const groups = groupsOf(inOrder, key)
-  return groups.flatMap((group) => {
+  return groupsOf(marked).flatMap((group) => {
     const origins: Tile[] = []
     for (const tile of group) {
       const cells = cellsOf(tile).map(key)
@@ -130,7 +129,9 @@ export function originsIn(marked: readonly Tile[], { columns, rows }: { columns:
 }
 
 /** Tiles that touch at a side, together, each group from the top left on. */
-function groupsOf(inOrder: readonly Tile[], key: (tile: Tile) => string): Tile[][] {
+export function groupsOf(marked: readonly Tile[]): Tile[][] {
+  const key = ({ x, y }: Tile) => `${x},${y}`
+  const inOrder = marked.toSorted((a, b) => a.y - b.y || a.x - b.x)
   const left = new Map(inOrder.map((tile) => [key(tile), tile]))
   const groups: Tile[][] = []
   for (const first of inOrder) {

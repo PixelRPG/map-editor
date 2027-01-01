@@ -1,6 +1,8 @@
 import {
   type Engine,
   type EventEmitter,
+  type PointerAbstraction,
+  type PointerEvent,
   PointerType,
   type Scene,
   System,
@@ -23,6 +25,7 @@ import {
   PendingWayComponent,
   SelectedPlacementsComponent,
 } from '../components/index.ts'
+import type { BuildingInHand } from '../resource/building.ts'
 import { isPieceStamp, type PieceStamp } from '../resource/tile-stamp.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { executeCommandOnScene } from '../services/command-dispatch.ts'
@@ -33,11 +36,13 @@ import {
   activeTileMap,
   activeTool,
   nearestTile,
+  inSight,
   tileHitAt,
   tileUnder,
   type TileHit,
 } from '../services/tile-hit.ts'
 import { BrushStroke } from './brush-stroke.ts'
+import { BuildingPull, type SeenBuilding } from './building-pull.ts'
 import { HoverOverlays } from './hover-overlays.ts'
 import { KeyCursor } from './key-cursor.ts'
 import { PieceFraming } from './piece-framing.ts'
@@ -97,8 +102,9 @@ export class TileEditorSystem extends System {
   private readonly zones = new ZoneEditing((command) => this.dispatchCommand(command))
   private readonly tools: TileTools
   private readonly stroke: BrushStroke
-  private readonly frame = new PieceFraming((area, below) => this.overlays.setFrame(area, below))
-  private readonly edge = new EdgeDrag((area, below) => this.overlays.setFrame(area, below))
+  private readonly frame = new PieceFraming((area, below) => this.overlays.setFrame(area, { below }))
+  private readonly edge = new EdgeDrag((area, below) => this.overlays.setFrame(area, { below }))
+  private readonly building: BuildingPull
   private readonly drag = new ThingDrag((at) => this.showDraggedThing(at))
   private readonly subscriptions = new SubscriptionScope()
   private readonly cursor = new KeyCursor({
@@ -121,6 +127,8 @@ export class TileEditorSystem extends System {
   private pointerAt: Vector | null = null
   /** Where the pointer moved to last, also after the keys took over. */
   private lastMove: Vector | null = null
+  /** The tool as it was set last: a tool that is set again is no other one. */
+  private toolBefore: EditorTool = 'select'
 
   constructor(private readonly events: EventEmitter<EngineEventMap>) {
     super()
@@ -130,6 +138,7 @@ export class TileEditorSystem extends System {
     const select = (coords: TilePoint, placementId: string) => this.selectPlacement(coords, placementId, true)
     this.tools = new TileTools(events, { execute, thingAt, select })
     const spent = () => this.setDragIntent('spent')
+    this.building = new BuildingPull(events, { execute, show: (seen) => this.showBuilding(seen) })
     this.stroke = new BrushStroke(events, this.zones, this.tools, { execute, thingAt, spent })
   }
 
@@ -144,105 +153,45 @@ export class TileEditorSystem extends System {
     this.zones.attach(scene as MapScene, this.events)
     this.cursor.attach(scene as MapScene)
 
-    // Paint fires on the high-level `POINTER_TAP` from
-    // `PointerGestureSystem`, NOT on raw `pointer.on('down')` — the
-    // raw down would paint on every left-click-drag pan attempt
-    // because the user has to press to start the camera drag.
-    // `pointer-tap` only fires when press + release happened without
-    // crossing the drag threshold, mirroring `Gtk.GestureClick`'s
-    // negotiation with `Gtk.GestureDrag`.
-    this.subscriptions.add(
-      this.events.on(EngineEvent.POINTER_TAP, ({ screenPos, source }) => {
-        const held = this.heldGround
-        this.heldGround = null
-        const isLive = this.isEditingLive()
-        // The hold that began a frame has picked its tile already, or shows its menu now that the finger is off it.
-        if (this.frame.drop()) {
-          if (held && isLive) this.openGroundMenu(held, screenPos)
-          return
-        }
-        if (!isLive) return
-        const hit = this.tileUnder(screenPos)
-        if (hit) this.applyClick({ ...hit, isByFinger: source === 'finger' || source === 'held' })
-      }),
+    this.hearHands()
+    this.hearChanges(scene as MapScene)
+    this.followPointer(scene.engine.input.pointers.primary)
+    // No pointer has to move for a run to begin or end: a key does both.
+    this.subscriptions.add(whenToolsTurn(scene, (editing) => this.onToolsTurn(editing)))
+  }
 
+  /** What a mouse, a finger or the keys do. */
+  private hearHands(): void {
+    const { events } = this
+    this.subscriptions.add(
+      // A tap and not the press of the pointer: whoever drags the view has to press first.
+      events.on(EngineEvent.POINTER_TAP, (tap) => this.onTap(tap)),
       // On the release, as a tap: pressed and moved, the right button moves the view.
-      this.events.on(EngineEvent.POINTER_RIGHT_TAP, ({ screenPos }) => {
-        if (!this.isEditingLive() || isTapSpokenFor(this.scene)) return
-        const hit = this.tileUnder(screenPos)
-        const thing = hit && this.thingWithMenuAt(hit)
-        if (thing) this.openThingMenu(thing, hit.coords, screenPos, false)
-        else if (hit) this.openGroundMenu(hit.coords, screenPos)
-      }),
-    )
-
-    // The drag router (TERRAIN.md §6.3). Every drag start writes what
-    // this drag MEANS to the session singleton, including `'pan'` — the
-    // camera reads it on each move, and a stale `'stroke'` left by the
-    // previous gesture would freeze the camera for good.
-    this.subscriptions.add(
-      this.events.on(EngineEvent.POINTER_DRAG_START, ({ screenPos, source }) => {
-        this.heldGround = null
-        const intent = this.currentDragIntent(source, screenPos)
-        this.setDragIntent(intent)
-        if (intent === 'stroke') this.beginStroke(screenPos)
-      }),
-
-      this.events.on(EngineEvent.POINTER_DRAG_MOVE, ({ screenPos }) => {
-        if (this.frame.isOpen) this.frame.reach(this.nearestTile(screenPos))
-        else if (this.drag.placementId) this.drag.reach(this.nearestTile(screenPos))
-        else if (this.edge.isOpen) this.reachEdge(screenPos)
-        else this.stroke.extend(screenPos)
-      }),
-
-      // `cancelled` is the second finger (§6.3): it makes the touch a
-      // pinch, and `PointerGestureSystem` ends the drag. The preview
-      // goes back the way it came and nothing reaches the undo stack or
-      // the peers.
-      this.events.on(EngineEvent.POINTER_DRAG_END, ({ cancelled, screenPos }) => {
-        const carried = !cancelled && this.dragIntent() === 'carry'
-        this.setDragIntent('pan')
-        if (cancelled) this.stroke.abandon()
-        else this.stroke.commit()
-        if (cancelled) this.frame.drop()
-        else this.takeFrame()
-        if (cancelled) this.drag.drop()
-        else this.dropThing()
-        if (cancelled) this.edge.drop()
-        const change = this.edge.finish()
-        if (change) this.events.emit(EngineEvent.MAP_EDGE_DRAGGED, { change })
-        if (carried) this.layPieceAt(vec(screenPos.x, screenPos.y))
-        // A finger rests nowhere, so the piece does not stay under it.
-        if (!this.pointerAt) this.overlays.setHover(null)
-      }),
-
-      this.events.on(EngineEvent.MAP_CURSOR_KEY, (key) => {
+      events.on(EngineEvent.POINTER_RIGHT_TAP, ({ screenPos }) => this.onRightTap(screenPos)),
+      // The host knows a hold when it sees one (see `EngineEvent.POINTER_LONG_PRESS`).
+      events.on(EngineEvent.POINTER_LONG_PRESS, ({ screenPos }) => this.onHold(screenPos)),
+      events.on(EngineEvent.POINTER_DRAG_START, (drag) => this.onDragStart(drag)),
+      events.on(EngineEvent.POINTER_DRAG_MOVE, ({ screenPos }) => this.onDragMove(screenPos)),
+      events.on(EngineEvent.POINTER_DRAG_END, (drag) => this.onDragEnd(drag)),
+      events.on(EngineEvent.MAP_CURSOR_KEY, (key) => {
         if (key.kind === 'show' || key.kind === 'press' || key.kind === 'step') this.pointerAt = null
         this.cursor.onKey(key)
       }),
-
-      this.events.on(EngineEvent.PLACEMENT_PUT_BACK_REQUESTED, () => {
-        // The button is still down, and what it does from here on is nothing.
-        if (this.drag.drop()) this.setDragIntent('spent')
-      }),
+      events.on(EngineEvent.PLACEMENT_PUT_BACK_REQUESTED, () => this.putThingBack()),
     )
+  }
 
-    // Whoever sets them: a click in the palette, a key, an undo, a peer.
-    const brushChanged = () => this.stroke.brushChanged()
-    let tool = this.tool
-    const toolChanged = () => {
-      brushChanged()
-      if (tool === this.tool) return
-      tool = this.tool
-      // "Move" was meant for the next tap, not for one much later with another tool.
-      SessionState.unset(scene, PendingPlacementMoveComponent)
-      if (this.drag.drop()) this.setDragIntent('spent')
-      this.edge.drop()
-      if (LAYING_TOOLS.includes(tool)) this.letGoOfThing()
-      this.hoverAgain()
-    }
+  /** What else becomes another one: the tool, the brush, the map. Whoever did it: a click in the palette, a key, an undo, a peer. */
+  private hearChanges(scene: MapScene): void {
+    const { events } = this
+    const brushChanged = () => this.onBrushChanged()
+    const stepDone = () => this.building.end()
+    this.toolBefore = this.tool
     this.subscriptions.add(
-      SessionState.subscribe(scene, ActiveToolComponent, toolChanged),
+      events.on(EngineEvent.COMMAND_EXECUTED, stepDone),
+      events.on(EngineEvent.COMMAND_REVERTED, stepDone),
+      events.on(EngineEvent.REMOTE_COMMAND_APPLIED, () => this.building.friendDid()),
+      SessionState.subscribe(scene, ActiveToolComponent, () => this.onToolSet(scene)),
       SessionState.subscribe(scene, PendingPlacementMoveComponent, () => this.showMovedThing()),
       SessionState.subscribe(scene, ActiveLayerComponent, brushChanged),
       SessionState.subscribe(scene, ActiveTileComponent, brushChanged),
@@ -252,36 +201,13 @@ export class TileEditorSystem extends System {
       SessionState.subscribe(scene, PendingStopsComponent, () => this.hoverAgain()),
       SessionState.subscribe(scene, PendingWayComponent, () => this.hoverAgain()),
     )
+  }
 
-    // The hold itself is recognised by the host (see
-    // `EngineEvent.POINTER_LONG_PRESS`); from here on it resolves to a
-    // tile exactly like a tap.
-    this.subscriptions.add(
-      this.events.on(EngineEvent.POINTER_LONG_PRESS, ({ screenPos }) => {
-        if (!this.isEditingLive() || isTapSpokenFor(this.scene)) return
-        const hit = this.tileUnder(screenPos)
-        if (!hit || !this.applyLongPress(hit, screenPos)) return
-        this.frame.begin(hit.coords)
-        if (!LONG_PRESS_PICK_TOOLS.includes(this.tool)) this.heldGround = hit.coords
-      }),
-    )
-
-    // Hover preview still rides on raw `move` — it is independent of
-    // any press/drag state (the user hovers over a tile to see what
-    // would be placed, with or without a button held).
-    const pointer = this.engine.input.pointers.primary
+  /** What a click would do is shown with a button held or without. */
+  private followPointer(pointer: PointerAbstraction): void {
     this.subscriptions.add(
       pointer.on('down', () => this.cursor.hide()),
-      pointer.on('move', (event) => {
-        // A mouse that lies still says so again when something moves below it.
-        if (this.lastMove?.equals(event.screenPos)) return
-        this.lastMove = vec(event.screenPos.x, event.screenPos.y)
-        this.cursor.hide()
-        this.pointerAt = event.pointerType === PointerType.Touch ? null : vec(event.screenPos.x, event.screenPos.y)
-        // Excalibur tells of the last move of a quick finger after its lift.
-        if (event.pointerType === PointerType.Touch && !this.engine?.input.pointers.isDown(event.pointerId)) return
-        this.hoverAt(this.pointerAt ?? event.screenPos)
-      }),
+      pointer.on('move', (event) => this.onPointerMove(event)),
       // A finger rests nowhere, so nothing waits where it was: after a tap as after a stroke.
       pointer.on('up', (event) => {
         if (event.pointerType === PointerType.Touch) this.overlays.setHover(null)
@@ -292,21 +218,141 @@ export class TileEditorSystem extends System {
         this.pointerAt = null
         this.overlays.setHover(null)
       }),
-
-      // No pointer has to move for a run to begin or end: a key does both.
-      whenToolsTurn(scene, (editing) => {
-        if (!editing) {
-          this.cursor.hide()
-          this.frame.drop()
-          if (this.drag.drop()) this.setDragIntent('spent')
-          this.edge.drop()
-          this.overlays.setHover(null)
-          this.setGrip('none')
-        }
-        // The camera is still the run's until this frame is over.
-        else if (this.pointerAt) scene.once('postupdate', () => this.pointerAt && this.hoverAt(this.pointerAt))
-      }),
     )
+  }
+
+  private onTap({ screenPos, source }: EngineEventMap[EngineEvent.POINTER_TAP]): void {
+    const held = this.heldGround
+    this.heldGround = null
+    const isLive = this.isEditingLive()
+    // The hold that began a frame has picked its tile already, or shows its menu now that the finger is off it.
+    if (this.frame.drop()) {
+      if (held && isLive) this.openGroundMenu(held, screenPos)
+      return
+    }
+    if (!isLive) return
+    const hit = this.tileUnder(screenPos)
+    if (hit) this.applyClick({ ...hit, isByFinger: source === 'finger' || source === 'held' })
+  }
+
+  private onRightTap(screenPos: TilePoint): void {
+    if (!this.isEditingLive() || isTapSpokenFor(this.scene)) return
+    const hit = this.tileUnder(screenPos)
+    const thing = hit && this.thingWithMenuAt(hit)
+    if (thing) this.openThingMenu(thing, hit.coords, screenPos, false)
+    else if (hit) this.openGroundMenu(hit.coords, screenPos)
+  }
+
+  private onHold(screenPos: TilePoint): void {
+    if (!this.isEditingLive() || isTapSpokenFor(this.scene)) return
+    // Whoever takes the corner slowly holds it first.
+    if (this.isOnCorner(screenPos)) return
+    const hit = this.tileUnder(screenPos)
+    if (!hit || !this.applyLongPress(hit, screenPos)) return
+    this.frame.begin(hit.coords)
+    if (!LONG_PRESS_PICK_TOOLS.includes(this.tool)) this.heldGround = hit.coords
+  }
+
+  /**
+   * Says what the drag MEANS (TERRAIN.md §6.3), also when that is `'pan'`: the
+   * camera reads it on each move, and a `'stroke'` left from the drag before
+   * would hold it still for good.
+   */
+  private onDragStart({ screenPos, source }: EngineEventMap[EngineEvent.POINTER_DRAG_START]): void {
+    this.heldGround = null
+    const intent = this.currentDragIntent(source, screenPos)
+    this.setDragIntent(intent)
+    if (intent === 'stroke') this.beginStroke(screenPos)
+  }
+
+  private onDragMove(screenPos: TilePoint): void {
+    if (this.frame.isOpen) this.frame.reach(this.nearestTile(screenPos))
+    else if (this.drag.placementId) this.drag.reach(this.nearestTile(screenPos))
+    else if (this.edge.isOpen) this.reachEdge(screenPos)
+    else if (this.building.isOpen) this.building.reach(this.nearestTile(inSight(this.scene, screenPos)))
+    else this.stroke.extend(screenPos)
+  }
+
+  /** `cancelled` is the second finger: it makes a pinch of the touch, and `PointerGestureSystem` ends the drag. */
+  private onDragEnd({ cancelled, screenPos }: EngineEventMap[EngineEvent.POINTER_DRAG_END]): void {
+    const carried = !cancelled && this.dragIntent() === 'carry'
+    this.setDragIntent('pan')
+    if (cancelled) this.giveUpDrag()
+    else this.finishDrag()
+    if (carried) this.layPieceAt(vec(screenPos.x, screenPos.y))
+    // A finger rests nowhere, so the piece does not stay under it.
+    if (!this.pointerAt) this.overlays.setHover(null)
+  }
+
+  /** All is as before the drag, and nothing of it reaches the undo stack or the peers. */
+  private giveUpDrag(): void {
+    this.stroke.abandon()
+    this.frame.drop()
+    this.drag.drop()
+    this.edge.drop()
+    this.building.drop()
+  }
+
+  private finishDrag(): void {
+    this.stroke.commit()
+    this.takeFrame()
+    this.dropThing()
+    const change = this.edge.finish()
+    if (change) this.events.emit(EngineEvent.MAP_EDGE_DRAGGED, { change })
+    this.building.finish()
+  }
+
+  /** The dragged thing is where it was. The button is still down, and what it does from here on is nothing. */
+  private putThingBack(): void {
+    if (this.drag.drop()) this.setDragIntent('spent')
+  }
+
+  private onPointerMove({ screenPos, pointerType, pointerId }: PointerEvent): void {
+    // A mouse that lies still says so again when something moves below it.
+    if (this.lastMove?.equals(screenPos)) return
+    this.lastMove = vec(screenPos.x, screenPos.y)
+    this.cursor.hide()
+    const isFinger = pointerType === PointerType.Touch
+    this.pointerAt = isFinger ? null : vec(screenPos.x, screenPos.y)
+    // Excalibur tells of the last move of a quick finger after its lift.
+    if (isFinger && !this.engine?.input.pointers.isDown(pointerId)) return
+    this.hoverAt(this.pointerAt ?? screenPos)
+  }
+
+  private onBrushChanged(): void {
+    this.building.end()
+    this.stroke.brushChanged()
+  }
+
+  private onToolSet(scene: MapScene): void {
+    // The maker puts the brush away by itself once a door is laid: the corner is still to be had then.
+    if (this.tool === 'select') this.stroke.brushChanged()
+    else this.onBrushChanged()
+    const { tool } = this
+    if (tool === this.toolBefore) return
+    this.toolBefore = tool
+    // "Move" was meant for the next tap, not for one much later with another tool.
+    SessionState.unset(scene, PendingPlacementMoveComponent)
+    this.putThingBack()
+    this.edge.drop()
+    if (LAYING_TOOLS.includes(tool)) this.letGoOfThing()
+    this.hoverAgain()
+  }
+
+  /** A run begins and takes the tools away, or it is over. */
+  private onToolsTurn(editing: boolean): void {
+    if (editing) {
+      // The camera is still the run's until this frame is over.
+      if (this.pointerAt) this.scene?.once('postupdate', () => this.pointerAt && this.hoverAt(this.pointerAt))
+      return
+    }
+    this.cursor.hide()
+    this.frame.drop()
+    this.putThingBack()
+    this.edge.drop()
+    this.building.end()
+    this.overlays.setHover(null)
+    this.setGrip('none')
   }
 
   /** Excalibur tells of every move of the pointer, but not that it left the map. */
@@ -318,10 +364,11 @@ export class TileEditorSystem extends System {
 
   /** Show what a click at `screenPos` would do; nothing while the tools are not live. */
   private hoverAt(screenPos: Vector): void {
-    const free = this.hoverHit(this.isEditingLive() ? this.tileUnder(screenPos) : null)
-    if (this.drag.placementId) return
+    const onCorner = this.isOnCorner(screenPos)
+    const free = this.hoverHit(this.isEditingLive() && !onCorner ? this.tileUnder(screenPos) : null)
+    if (this.drag.placementId || this.building.isOpen) return
     const movable = this.pointerAt && free && this.tool === 'select' && this.movableThingAt(free)
-    this.setGrip(movable || (this.pointerAt && this.isOnEdge(screenPos)) ? 'open' : 'none')
+    this.setGrip(movable || (this.pointerAt && (onCorner || this.isOnEdge(screenPos))) ? 'open' : 'none')
   }
 
   /** The same place again, whoever is there: the mouse or the keys. */
@@ -333,8 +380,8 @@ export class TileEditorSystem extends System {
   /** Show what a tap on `hit` would do; the answer is `hit` where the tools have it to themselves. */
   private hoverHit(hit: TileHit | null): TileHit | null {
     if (hit) this.applyHover(hit)
-    // The ghost of a dragged thing stays on the map where the pointer leaves it.
-    if (this.drag.placementId) return null
+    // The ghost of a dragged thing stays on the map where the pointer leaves it, and a building is where it is pulled.
+    if (this.drag.placementId || this.building.isOpen) return null
     const free = hit && !isTapSpokenFor(this.scene) && !this.frame.isOpen ? hit : null
     // A click there takes the thing, so nothing else is shown; a stroke goes on below it.
     const onThing =
@@ -345,7 +392,11 @@ export class TileEditorSystem extends System {
       !this.pieceInHand('taken')
         ? this.thingMeantAt(free)
         : null
-    this.overlays.setHover(free && !onThing ? { tileMap: free.tileMap, coords: free.coords, point: free.point } : null)
+    // A tap on the building that was just built says that it is done.
+    const onBuilding = free && this.building.covers(free.coords)
+    this.overlays.setHover(
+      free && !onThing && !onBuilding ? { tileMap: free.tileMap, coords: free.coords, point: free.point } : null,
+    )
     return free
   }
 
@@ -360,6 +411,7 @@ export class TileEditorSystem extends System {
     this.frame.drop()
     this.drag.drop()
     this.edge.drop()
+    this.building.end()
     this.setGrip('none')
     this.overlays.detach()
     this.zones.detach()
@@ -439,6 +491,7 @@ export class TileEditorSystem extends System {
     const tool = activeTool(scene)
 
     if (tool === 'select') {
+      this.building.end()
       this.applySelect(hit)
       this.emitTileClicked(hit)
       return
@@ -623,7 +676,8 @@ export class TileEditorSystem extends System {
    */
   private currentDragIntent(source: DragSource, screenPos: { x: number; y: number }): DragIntent {
     const pressed = this.tileUnder(screenPos)
-    const intent = this.beginDrag(source, pressed, this.isOnEdge(screenPos))
+    const onCorner = this.isOnCorner(screenPos)
+    const intent = this.beginDrag(source, pressed, { onCorner, onEdge: this.isOnEdge(screenPos) })
     const { scene } = this
     const world = intent === 'edge' && scene && worldUnder(scene, vec(screenPos.x, screenPos.y))
     if (world) this.edge.begin(scene, world)
@@ -631,12 +685,17 @@ export class TileEditorSystem extends System {
   }
 
   /** What a drag from `pressed` means, by pointer or by key. A thing or a frame is taken up here. */
-  private beginDrag(source: DragSource, pressed: TileHit | null, onEdge: boolean): DragIntent {
+  private beginDrag(
+    source: DragSource,
+    pressed: TileHit | null,
+    { onCorner, onEdge }: { readonly onCorner: boolean; readonly onEdge: boolean },
+  ): DragIntent {
     const scene = this.scene
     if (!scene || isTapSpokenFor(this.scene)) return 'pan'
     const tool = activeTool(scene)
     const layerId = activeLayerId(scene)
     const thing = pressed && this.movableThingAt(pressed)
+    const building = this.pieceInHand('taken')?.building ?? null
     const intent = resolveDragIntent({
       editing: this.isEditingLive(),
       tool,
@@ -645,6 +704,8 @@ export class TileEditorSystem extends System {
       zones: this.zones.active,
       onThing: thing !== null,
       onEdge,
+      onCorner,
+      building: building !== null,
       piece: this.pieceInHand('taken') !== null,
       blocked: this.zones.active ? !this.zones.canStroke(tool) : this.isLayerLocked(layerId),
     })
@@ -652,12 +713,37 @@ export class TileEditorSystem extends System {
       SessionState.unset(scene, PendingPlacementMoveComponent)
       this.drag.begin(thing)
     }
+    if (intent === 'build') return this.beginBuilding(building, pressed, onCorner)
+    // To look around is not to do something else.
+    if (intent !== 'pan') this.building.end()
     if (intent !== 'frame' || this.frame.isOpen) return intent
     // Beside the map there is nothing to put a frame around.
     if (!pressed) return 'pan'
     this.frame.begin(pressed.coords)
     this.overlays.setHover(null)
     return intent
+  }
+
+  /** Pull a building from the tile that was pressed, or the corner of the one just built. */
+  private beginBuilding(building: BuildingInHand | null, pressed: TileHit | null, onCorner: boolean): DragIntent {
+    if (onCorner) return this.building.beginAgain() ? 'build' : 'spent'
+    if (!this.scene || !building || !pressed) return 'pan'
+    this.letGoOfThing()
+    this.building.begin(this.scene, building, pressed.coords)
+    return 'build'
+  }
+
+  private isOnCorner(screenPos: TilePoint): boolean {
+    const world = this.scene?.engine && worldUnder(this.scene, vec(screenPos.x, screenPos.y))
+    return !!world && this.building.isCornerAt(world)
+  }
+
+  /** The building as it is pulled, and then its frame, with the corner it can be pulled by once more. */
+  private showBuilding(seen: SeenBuilding | null): void {
+    const tileMap = this.scene && activeTileMap(this.scene)
+    this.overlays.setFrame(seen?.area ?? null, { isBare: !seen?.stamp, knob: seen?.corner })
+    const piece = seen?.stamp
+    this.overlays.setHover(tileMap && piece ? { tileMap, coords: seen.area, piece } : null)
   }
 
   private tapAt(at: TilePoint): void {
@@ -674,7 +760,7 @@ export class TileEditorSystem extends System {
   /** Shift goes down on a tile: what the mouse would begin there. */
   private beginByKey(at: TilePoint): void {
     const hit = this.hitAt(at)
-    const intent = this.beginDrag('mouse', hit, false)
+    const intent = this.beginDrag('mouse', hit, { onCorner: this.building.isCornerTile(at), onEdge: false })
     this.setDragIntent(intent)
     if (intent === 'stroke' && hit) this.beginStroke({ x: 0, y: 0 }, [hit])
   }
@@ -684,6 +770,7 @@ export class TileEditorSystem extends System {
     this.hoverHit(hit)
     if (this.frame.isOpen) this.frame.reach(at)
     else if (this.drag.placementId) this.drag.reach(at)
+    else if (this.building.isOpen) this.building.reach(at)
     else if (hit) this.stroke.paint([hit])
   }
 
@@ -692,6 +779,7 @@ export class TileEditorSystem extends System {
     this.stroke.commit()
     this.takeFrame()
     this.dropThing()
+    this.building.finish()
   }
 
   private isOnEdge(screenPos: { x: number; y: number }): boolean {
@@ -740,7 +828,8 @@ export class TileEditorSystem extends System {
 
   private layPiece(hit: TileHit): void {
     const stamp = this.pieceInHand()
-    if (this.scene && stamp) this.tools.layPiece(this.scene, hit, stamp)
+    if (this.scene && stamp?.building) this.building.tap(this.scene, stamp.building, hit.coords)
+    else if (this.scene && stamp) this.tools.layPiece(this.scene, hit, stamp)
   }
 
   /** Publish the intent for `CameraControlSystem` to read on each move. */

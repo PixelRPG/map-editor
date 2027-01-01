@@ -5,6 +5,7 @@ import { SWIMMING } from '../../services/water-hint.ts'
 import { Asked } from '../asked.ts'
 import { Refusal } from '../tool.ts'
 import { giveBridges, waterBelow } from './bridges.ts'
+import { buildingsIn, furnish, tellBuilt } from './buildings.ts'
 import { eachOf, Faults, refuse, shown } from './faults.ts'
 import { edgesSeen } from './grounds.ts'
 import { isOnMap, MapCanvas, mapOnData, type Paint, type Tile } from './map-canvas.ts'
@@ -34,6 +35,7 @@ export const paint: ChangeKind = {
     'Trees of one change may overlap, in any order: what stands lower is in front. One may begin above the map, "dots row -2 column 5", and is cut there.',
     `Left as it is: "${SIGNS.ground}", "${SIGNS.wall}", "${SIGNS.behind}", "${SIGNS.hero}", a blank, and every letter that is not in "letters".`,
     `"${NOTHING}" takes away what stands there, a tree as a whole; where nothing stands, what lies on the ground.`,
+    '"House", "Gable house", "Castle" and "Market stall" of the starter sheet are as big as their box: {"House": "box row 3-7 column 4-10"}. A box for each; all but the stall come with a door.',
     'A shelf, a window or an arch painted on a wall keeps the wall behind it, so the wall comes first.',
     'Without "block" and "shapes" you hear what the sheets of the map have.',
   ],
@@ -59,10 +61,7 @@ export const paint: ChangeKind = {
     const onto = { asked, canvas, work }
     const written = faults.try(() => strokesOfBlock(letters ?? new Map(), onto)) ?? []
     faults.end()
-    const strokes = [...(shapes ?? []), ...written].map(({ paint: one, tiles }) => ({
-      paint: one,
-      tiles: tilesFor(one, tiles, onto),
-    }))
+    const strokes = [...(shapes ?? []), ...written].flatMap((stroke) => strokesFor(stroke, onto))
     const inOrder = fromBackToFront(strokes, canvas)
     for (const { paint: one, tiles } of inOrder) canvas.paint(one, tiles)
     draft.notes.push(...pushedOut(inOrder, canvas))
@@ -73,9 +72,11 @@ export const paint: ChangeKind = {
     // Whoever is put there in the same call stands on what was painted.
     const painted = mapOnData(map, work.sheets)
     work.ground.set(id, painted)
+    furnish(inOrder, { map, painted, work })
     const laid = inOrder.flatMap(({ paint: one, tiles }) => (one.kind === 'terrain' ? tiles : []))
     draft.notes.push(...edgesSeen(map, laid, painted))
-    return () => {}
+    // By then the doors of the call lead somewhere.
+    return () => tellBuilt(map, work)
   },
 }
 
@@ -102,7 +103,7 @@ function lettersAsked(asked: Asked, palette: Palette): Map<string, Paint> {
 
 /** The shapes in the order they were written, for one may lie on the other. */
 function shapesAsked(asked: Asked, palette: Palette, map: MapData, notes: string[]): Stroke[] {
-  return eachOf(Object.entries(asked.record('shapes') ?? {}), ([name, shapes]) => {
+  const strokes = eachOf(Object.entries(asked.record('shapes') ?? {}), ([name, shapes]): Stroke[] => {
     const at = asked.nameOf(`shapes.${name}`)
     const words = typeof shapes === 'string' ? [shapes] : shapes
     if (!Array.isArray(words) || !words.every((one) => typeof one === 'string')) {
@@ -112,10 +113,13 @@ function shapesAsked(asked: Asked, palette: Palette, map: MapData, notes: string
     const one = faults.try(() => palette.find(name, at))
     // Each by itself: of three ponds the one that is off the map is named.
     const isThere = (tile: Tile) => (one ? reachesMap(map, one, tile) : isOnMap(map, tile))
-    const tiles = words.flatMap((word) => faults.try(() => cutAtEdges(word, { map, isThere }, at, notes)) ?? [])
+    const marks = words.map((word) => faults.try(() => cutAtEdges(word, { map, isThere }, at, notes)) ?? [])
     faults.end()
-    return { paint: one as Paint, tiles }
+    // Two boxes side by side are two houses, and one pond.
+    const each = one?.kind === 'building' ? marks : [marks.flat()]
+    return each.map((tiles) => ({ paint: one as Paint, tiles }))
   })
+  return strokes.flat()
 }
 
 const isOtherWayRound = (tiles: readonly Tile[], map: MapData) =>
@@ -221,9 +225,10 @@ function leaveOthers(
   }
 }
 
-/** A picture of several tiles is laid once for each whole one, all else on every tile. */
-function tilesFor(one: Paint, tiles: readonly Tile[], { canvas, work }: Onto): readonly Tile[] {
-  if (one.kind !== 'piece') return tiles
+/** A building is as big as its marks, a picture of several tiles is laid once for each whole one, all else on every tile. */
+function strokesFor({ paint: one, tiles }: Stroke, { canvas, work }: Onto): Stroke[] {
+  if (one.kind === 'building') return buildingsIn(one, tiles, canvas.map, work.names.draft.notes)
+  if (one.kind !== 'piece') return [{ paint: one, tiles }]
   const { columns, rows } = one.piece
   const origins = originsIn(tiles, one.piece)
   const cut = origins.filter(
@@ -234,5 +239,5 @@ function tilesFor(one: Paint, tiles: readonly Tile[], { canvas, work }: Onto): r
     const where = cut.length === 1 ? `at ${left},${top}` : `${cut.length} times`
     work.names.draft.notes.push(`${one.name} (${columns}x${rows}) reaches over the edge ${where}.`)
   }
-  return origins
+  return [{ paint: one, tiles: origins }]
 }

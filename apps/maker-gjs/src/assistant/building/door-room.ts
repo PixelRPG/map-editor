@@ -2,7 +2,7 @@ import type { EntityDefinition, Facing, MapData } from '@pixelrpg/engine'
 import type { Tile } from '@pixelrpg/gjs/door-target'
 
 import { duplicateMapName } from '../../services/project-store-maps.ts'
-import { READY_MADE_SHEET } from '../../services/ready-made.ts'
+import { READY_MADE_SHEET } from '../../services/starter-cells.ts'
 import { roomFor, roomMap } from '../../services/room-behind.ts'
 import { ownCopyOf } from '../../services/starter-names.ts'
 import type { Asked } from '../asked.ts'

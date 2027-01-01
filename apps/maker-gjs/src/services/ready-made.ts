@@ -1,7 +1,7 @@
 /**
- * Houses and a cave that somebody lays with one tap, and the rooms behind them. The starter's sheet has
- * the parts of a house and no whole one, and to a child the parts are a puzzle.
- * They are pieces of a map like those one copies: everything a piece does, they do.
+ * A cave that somebody lays with one tap, the rooms behind a door, and the
+ * door of a house. They are pieces of a map like those one copies: everything a
+ * piece does, they do. The houses have any size (`starter-buildings.ts`).
  */
 
 import {
@@ -15,9 +15,7 @@ import {
   type TileStamp,
 } from '@pixelrpg/engine'
 import { createThing, type NewThingStore, type ThingPicture } from './new-thing.ts'
-
-/** The sheet all of it is made of, as the starter calls it. */
-export const READY_MADE_SHEET = 'roguelike'
+import { cellsOf, spritesByCell } from './starter-cells.ts'
 
 export interface ReadyMade {
   readonly id: string
@@ -27,14 +25,10 @@ export interface ReadyMade {
   readonly words: string
   /** From the lowest to the highest: rows of `column,row` in the starter's sheet, a dot for no tile. */
   readonly tiles: readonly string[]
-  /** The same for what the hero walks behind. */
-  readonly above?: string
   /** The cell of its door, counted from the top left. */
   readonly door?: { readonly x: number; readonly y: number }
 }
 
-// Translators: words somebody may type to find a ready-made house, as many as you like, with spaces between them. The first word is shown as an example.
-const HOUSE = N_('House houses building home village')
 // Translators: words somebody may type to find a ready-made cave, as many as you like, with spaces between them. The first word is shown as an example.
 const CAVE = N_('Cave caves cavern')
 
@@ -43,61 +37,7 @@ const ROOM = N_('Room rooms furniture bed table indoors inside')
 // Translators: words somebody may type to find the inside of a cave, as many as you like, with spaces between them.
 const CAVE_ROOM = N_('Room rooms cave caves cavern inside')
 
-/** Only the ridge of a roof is above the hero: the rest stops them, or one would walk through the house. */
 export const READY_MADE: readonly ReadyMade[] = [
-  {
-    id: 'house-small',
-    name: N_('Small house'),
-    words: HOUSE,
-    tiles: [
-      `.     .     .
-       .     .     .
-       17,15 18,15 19,15
-       17,16 18,16 19,16`,
-      `.     .     .
-       24,23 25,23 26,23
-       44,4  .     44,4
-       .     .     .`,
-    ],
-    above: `24,21 25,21 26,21`,
-    door: { x: 1, y: 3 },
-  },
-  {
-    id: 'house-wide',
-    name: N_('Wide house'),
-    words: HOUSE,
-    tiles: [
-      `.     .     .     .     .
-       .     .     .     .     .
-       24,15 25,15 25,15 25,15 26,15
-       24,16 25,16 25,16 25,16 26,16`,
-      `.     .     .     .     .
-       38,23 39,23 39,23 39,23 40,23
-       .     44,4  .     44,4  .
-       .     .     .     .     .`,
-    ],
-    above: `38,21 39,21 39,21 39,21 40,21`,
-    door: { x: 2, y: 3 },
-  },
-  {
-    id: 'house-blue',
-    name: N_('Blue house'),
-    words: HOUSE,
-    tiles: [
-      `.     .     .     .
-       .     .     .     .
-       .     18,15 18,15 .
-       17,15 18,15 18,15 19,15
-       17,16 18,16 18,16 19,16`,
-      `.     .     .     .
-       31,21 27,22 28,22 33,21
-       31,23 27,23 28,23 33,23
-       44,4  .     .     44,4
-       .     .     .     .`,
-    ],
-    above: `. 27,21 28,21 .`,
-    door: { x: 1, y: 4 },
-  },
   {
     id: 'cave',
     name: N_('Cave'),
@@ -118,7 +58,7 @@ export const READY_MADE: readonly ReadyMade[] = [
 ]
 
 /** A room somebody gets behind a door with one tap: a map of its own, as big as its drawings. */
-export interface ReadyMadeRoom extends Omit<ReadyMade, 'above'> {
+export interface ReadyMadeRoom extends ReadyMade {
   /** What the choice says about it, under "Make a room inside". */
   readonly about: string
   /** Where the door back out stands: a cell with floor only. */
@@ -206,19 +146,12 @@ export const SHELF: readonly ReadyMade[] = [...READY_MADE, ...ROOMS]
 /** The starter's door, shut and open, in its sheet. */
 const DOOR = ['38,2', '37,1']
 
-/** The rows of a drawing, cell by cell. */
-export const cellsOf = (drawing: string): string[][] =>
-  drawing
-    .trim()
-    .split('\n')
-    .map((row) => row.trim().split(/\s+/))
-
 /**
  * `made` with the tiles of `sheet`, a game's own copy of the starter's; `null`
  * where a tile was taken out of it. `doorId` = the thing that stands in its doorway.
  */
 export function readyMadeStamp(
-  made: Pick<ReadyMade, 'tiles' | 'above' | 'door'>,
+  made: Pick<ReadyMade, 'tiles' | 'door'>,
   sheet: SpriteSetData,
   doorId?: string | null,
 ): PieceStamp | null {
@@ -236,10 +169,6 @@ export function readyMadeStamp(
     drawings.flatMap((drawing) => tileOf(drawing[Math.floor(index / columns)][index % columns])),
   )
   const layers: PieceLayer[] = [{ ...place('ground'), cells: stacks }]
-  if (made.above) {
-    const top = cellsOf(made.above).flat().map(tileOf)
-    layers.push({ ...place('overlay'), cells: stacks.map((_, index) => top[index] ?? []) })
-  }
   if (!isWhole) return null
   const things = made.door &&
     doorId && [
@@ -256,10 +185,6 @@ export function readyMadeStamp(
 }
 
 const place = <P extends PieceLayer['plane']>(plane: P) => ({ layerId: '', plane, level: 0 })
-
-function spritesByCell({ sprites }: SpriteSetData): Map<string, number> {
-  return new Map(sprites.map(({ id, col, row }) => [`${col},${row}`, id]))
-}
 
 /** The pictures of the starter's door in `sheet`, shut and open; `null` where it has none. */
 export function doorPicture(sheet: SpriteSetData): ThingPicture | null {

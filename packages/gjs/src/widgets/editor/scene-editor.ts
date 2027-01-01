@@ -727,13 +727,13 @@ export class SceneEditor extends Adw.Bin {
     return this._floating_play
   }
 
-  /** Where the context pill and the Play / Stop button lie on the canvas, in its pixels; none while unmapped. */
+  /** Where the tools, the context pill and the Play / Stop button lie on the canvas, in its pixels; none while unmapped. */
   get coveredAreas(): readonly UiRect[] {
     return this._coveredAreas
   }
 
   private _updateCoveredAreas(): void {
-    const shown = this.get_mapped() ? [this._context_handle, this._floating_play] : []
+    const shown = this.get_mapped() ? [this._editing_handle, this._context_handle, this._floating_play] : []
     const areas = shown.flatMap((widget): UiRect[] => {
       const [known, bounds] = widget.compute_bounds(this._engine_holder)
       if (!known || !widget.get_visible() || bounds.get_width() <= 0) return []
