@@ -62,6 +62,7 @@ import { buildGameRulesModel, HeartsEmpty } from './game-rules-model.ts'
 import { playerOptionsSummary } from './player-options-summary.model.ts'
 import { pictureOptions } from './picture-options.ts'
 import type { ProjectStore } from './project-store.ts'
+import type { ProjectStoreEvents } from './project-store-events.ts'
 import { projectFile } from './project-store-persistence.ts'
 import { editTitle, type TitleDrawing, titleDrawings } from './title-edit.ts'
 import { titlePicture } from './title-picture.ts'
@@ -131,6 +132,42 @@ function taskFlagName(title: string): string {
   // Translators: the name of a flag that says a task is done; %s is the task's title.
   return _('%s: done').replace('%s', () => title)
 }
+
+/** What the whole page is read anew on: it shows nearly everything a project has. */
+const READ_ANEW_ON = [
+  // An inbound peer meta update re-renders the metadata rows (local
+  // edits don't, by design — no row re-render mid-typing).
+  'project-meta-changed',
+  // A switch flip here or on a peer changes which rows the page shows
+  // and what "Used by" counts.
+  'game-systems-changed',
+  // The library is what "Used by" counts and where the hero comes
+  // from, so it re-hydrates with it.
+  'entity-library-changed',
+  // The checkup reads every map and every door, and the title card
+  // draws the start map — so adding, deleting or renaming a map, and
+  // pointing the game at another one, all re-render this page.
+  'maps-changed',
+  // The language list, and with it every missing-text count.
+  'languages-changed',
+  // The checkup says whether bridges are walls.
+  'tile-properties-changed',
+  // A local edit or a peer's `__project/credits.set`.
+  'credits-changed',
+  // New, renamed or removed flags; map and library edits that change
+  // what uses them already re-render through their own events.
+  'flags-changed',
+  // A routine names flags and items, and its name is in their "Used in" lists.
+  'routines-changed',
+  // The checkup reads the tasks, and they are in the "Used in" lists of flags and items.
+  'tasks-changed',
+  // The Look page shows the skin, the checkup reads its text colours.
+  'ui-changed',
+  // What the game can be heard with, and so what a player can change.
+  'sounds-changed',
+  // New, changed or removed items.
+  'items-changed',
+] as const satisfies readonly (keyof ProjectStoreEvents)[]
 
 /**
  * Owns the Game page's model: project metadata (name / author / version /
@@ -269,68 +306,15 @@ export class GameController {
       }
       this._fill()
     })
-    // An inbound peer meta update re-renders the metadata rows (local
-    // edits don't, by design — no row re-render mid-typing).
-    store.on('project-meta-changed', () => {
-      if (this.store.project) this._fill()
-    })
-    // A switch flip here or on a peer changes which rows the page shows
-    // and what "Used by" counts.
-    store.on('game-systems-changed', () => {
-      if (this.store.project) this._fill()
-    })
-    // The library is what "Used by" counts and where the hero comes
-    // from, so it re-hydrates with it.
-    store.on('entity-library-changed', () => {
-      if (this.store.project) this._fill()
-    })
-    // The checkup reads every map and every door, and the title card
-    // draws the start map — so adding, deleting or renaming a map, and
-    // pointing the game at another one, all re-render this page.
-    store.on('maps-changed', () => {
-      if (this.store.project) this._fill()
-    })
-    // The language list, and with it every missing-text count.
-    store.on('languages-changed', () => {
-      if (this.store.project) this._fill()
-    })
-    // The checkup says whether bridges are walls.
-    store.on('tile-properties-changed', () => {
-      if (this.store.project) this._fill()
-    })
-    // A local edit or a peer's `__project/credits.set`.
-    store.on('credits-changed', () => {
-      if (this.store.project) this._fill()
-    })
-    // New, renamed or removed flags; map and library edits that change
-    // what uses them already re-render through their own events.
-    store.on('flags-changed', () => {
-      if (this.store.project) this._fill()
-    })
-    // A routine names flags and items, and its name is in their "Used in" lists.
-    store.on('routines-changed', () => {
-      if (this.store.project) this._fill()
-    })
-    // The checkup reads the tasks, and they are in the "Used in" lists of flags and items.
-    store.on('tasks-changed', () => {
-      if (this.store.project) this._fill()
-    })
-    // The Look page shows the skin, the checkup reads its text colours.
-    store.on('ui-changed', () => {
-      if (this.store.project) this._fill()
-    })
-    // What the game can be heard with, and so what a player can change.
-    store.on('sounds-changed', () => {
-      if (this.store.project) this._fill()
-    })
+    for (const event of READ_ANEW_ON) {
+      store.on(event, () => {
+        if (this.store.project) this._fill()
+      })
+    }
     // A thing on a map: a missing text less, somebody new who can walk.
     // A hidden page is rebuilt when it is shown again.
     store.on('things-changed', () => {
       if (this.view.get_mapped()) this._rebuildSoon()
-    })
-    // New, changed or removed items.
-    store.on('items-changed', () => {
-      if (this.store.project) this._fill()
     })
   }
 
