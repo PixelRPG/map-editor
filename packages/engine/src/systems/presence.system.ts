@@ -16,8 +16,6 @@ import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { PlayerSessionComponent } from '../components/player-session.component.ts'
 import { ReturningThingsComponent } from '../components/returning-things.component.ts'
-import { TriggerComponent } from '../components/trigger.component.ts'
-import { TriggerFiredComponent } from '../components/trigger-fired.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { presenceCondition } from '../entity/presence-condition.ts'
@@ -30,7 +28,7 @@ import { forgetTile, tileInRun } from '../services/moved-things.ts'
 import { buildInRun, isThere } from '../services/presence.ts'
 import { isWorldAlive } from '../services/runtime-mode.ts'
 import { isHeroInTile } from '../services/stands-on-tile.ts'
-import { wentOffOn } from '../services/went-off.ts'
+import { staySpent } from '../services/went-off.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { sitsOut } from '../services/heroes.ts'
@@ -161,10 +159,7 @@ export class PresenceSystem extends System {
       return
     }
     const body = buildInRun(scene, placement, definition, mapResource, componentRegistry)
-    // It is the same visit, so what goes off once in a visit does not again.
-    if (body.get(TriggerComponent)?.once && wentOffOn(scene, mapResource.mapData?.id).includes(placement.id)) {
-      body.addComponent(new TriggerFiredComponent())
-    }
+    staySpent(scene, mapResource.mapData?.id, placement.id, body)
     scene.add(body as Actor)
   }
 

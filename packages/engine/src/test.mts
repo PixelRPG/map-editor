@@ -427,6 +427,7 @@ import twoHereAfterACrashSuite from './engine/two-here-after-a-crash.spec.js'
 import runGoesOnSuite from './engine/run-goes-on.spec.js'
 import waitingForTheNextRunSuite from './engine/waiting-for-the-next-run.spec.js'
 import buildingInARunSuite from './engine/building-in-a-run.spec.js'
+import keptByAnEditSuite from './engine/kept-by-an-edit-in-a-run.spec.js'
 import chooseInARunSuite from './engine/choose-in-a-run.spec.js'
 import handsOnTheMapSuite from './engine/hands-on-the-map.spec.js'
 import talkingAlongInARunSuite from './engine/talking-along-in-a-run.spec.js'
@@ -1093,6 +1094,7 @@ const PARTS = {
     waitingForTheNextRunSuite,
     buildingAloneInARunSuite,
     buildingInARunSuite,
+    keptByAnEditSuite,
     chooseInARunSuite,
     handsOnTheMapSuite,
     looksOnSuite,

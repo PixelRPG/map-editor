@@ -2,8 +2,6 @@ import type { Actor, Scene } from 'excalibur'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent, heldViewOf } from '../components/game-save-state.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
-import { TriggerComponent } from '../components/trigger.component.ts'
-import { TriggerFiredComponent } from '../components/trigger-fired.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { buildPlacementEntity } from '../entity/spawn-placement.ts'
 import { footOffsetOf } from '../entity/state-overlay.ts'
@@ -15,7 +13,7 @@ import { applyActorDepth } from './actor-depth.ts'
 import { footOffsetY, type TileCoord } from './actor-tile.ts'
 import type { KnownFriend } from './friend-home.ts'
 import { depthMap } from './tile-cover.ts'
-import { wentOffOn } from './went-off.ts'
+import { staySpent } from './went-off.ts'
 
 /** What a friend is built from, beside who they are. */
 export interface FriendWorld {
@@ -49,8 +47,7 @@ export function buildFriend(
     friend.pos.y -= state.footOffsetY
   }
   // The visit goes on after a load, and this body is new.
-  const isSpent = wentOffOn(scene, mapResource.mapData?.id).includes(home.placementId)
-  if (isSpent && friend.get(TriggerComponent)?.once) friend.addComponent(new TriggerFiredComponent())
+  staySpent(scene, mapResource.mapData?.id, home.placementId, friend)
   return friend
 }
 
