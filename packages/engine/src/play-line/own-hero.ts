@@ -6,6 +6,7 @@ import type { HandsStep, LineHands } from '../services/line-hands.ts'
 import type { Facing } from '../types/data/index.ts'
 import { goneAgain, type Spot } from './gone-again.ts'
 import type { Hands } from './hands.ts'
+import { OLDEST_MS } from './hands-in.ts'
 import { HandsOut } from './hands-out.ts'
 
 /** Nothing newer from the leader for so long, and the hero stands: they would only have to be thrown back. */
@@ -16,8 +17,8 @@ const PUT_RIGHT_MS = 100
 const AT_ONCE_PX = 16
 /** Nobody sees less than that. */
 const NEAR_PX = 0.05
-/** So much of the way behind is kept: more than any line takes there and back. */
-const KEPT_MS = 2000
+/** So much of the way behind is kept: the oldest step the leader still goes, and more than any line takes there and back. */
+const KEPT_MS = OLDEST_MS + 2000
 /** A turn is known here and there within a step or two of each other. */
 const TURN_MS = 100
 
