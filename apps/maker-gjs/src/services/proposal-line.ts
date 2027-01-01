@@ -1,5 +1,7 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
+import { shippedPictureName } from '@pixelrpg/gjs'
+import { uiLocale } from '@pixelrpg/gjs/ui-locale'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { WindowToasts } from '../widgets/window-toasts.ts'
@@ -118,6 +120,6 @@ export function nameOfProposal(
   store: Pick<ProjectStore, 'data' | 'resource'>,
   { place, isForFigure }: WaitingProposal,
 ): string | undefined {
-  if (!isForFigure) return nameOfPicture(store, place)
-  return store.data ? namesOfLook(store.data, place.spriteSetId)[0] : undefined
+  if (!isForFigure) return nameOfPicture(store, place, uiLocale(), shippedPictureName)
+  return store.data ? namesOfLook(store.data, place.spriteSetId, uiLocale())[0] : undefined
 }

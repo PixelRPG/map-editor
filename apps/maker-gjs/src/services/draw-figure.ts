@@ -8,6 +8,7 @@ import {
   Where,
   type WhereQuestion,
 } from '@pixelrpg/gjs'
+import { uiLocale } from '@pixelrpg/gjs/ui-locale'
 
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { CutLine } from './cut-line.ts'
@@ -38,7 +39,7 @@ export async function drawFigure(
   const spriteSetId = await sheetToDrawOn(store, parent, { id, spriteSetId: worn }, beside.around.ground)
   const copyOf = spriteSetId === worn ? undefined : worn
   const entity = store.findEntity(id)
-  const name = entity && store.data ? nameHere(entity, store.data) : undefined
+  const name = entity && store.data ? nameHere(entity, store.data, uiLocale()) : undefined
   if (spriteSetId) await drawLook(store, parent, spriteSetId, { name, beside, copyOf })
 }
 
@@ -77,7 +78,7 @@ export async function drawLook(
   })
   const [first] = papers
   if (!first?.start) return
-  const names = store.data ? namesOfLook(store.data, spriteSetId) : []
+  const names = store.data ? namesOfLook(store.data, spriteSetId, uiLocale()) : []
   const isHero = listCharacterViewModels(store.data).some((one) => one.isPlayer && one.spriteSetId === spriteSetId)
   presentPictureDialog(parent, {
     size: first.start,
@@ -111,7 +112,11 @@ async function sheetToDrawOn(
   const [front] = sheet && canDrawFigure(sheet) ? figureWays(sheet.characterAnimations ?? [], read) : []
   const picture = front && read(front.pictures[0].spriteId)
   if (!picture || !parent.get_root()) return null
-  const where = await askWhere(parent, { picture, ground, why: seenOn(namesOfLook(data, spriteSetId)) ?? '' })
+  const where = await askWhere(parent, {
+    picture,
+    ground,
+    why: seenOn(namesOfLook(data, spriteSetId, uiLocale())) ?? '',
+  })
   if (where !== Where.Here) return where && spriteSetId
   return store.resource === resource ? giveOwnSheet(store, id, spriteSetId) : null
 }

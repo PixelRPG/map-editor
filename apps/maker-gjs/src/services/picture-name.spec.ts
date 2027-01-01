@@ -33,7 +33,10 @@ const store = {
   data,
   resource: { spriteSets: new Map([['garden', { data: { sprites } }]]) },
 } as unknown as Pick<ProjectStore, 'data' | 'resource'>
-const named = (spriteId: number, locale: string) => nameOfPicture(store, { spriteSetId: 'garden', spriteId }, locale)
+/** A sheet we ship has names that were translated. */
+const translated = (name: string) => (name === 'Open box' ? 'Offene Kiste' : null)
+const named = (spriteId: number, locale: string) =>
+  nameOfPicture(store, { spriteSetId: 'garden', spriteId }, locale, translated)
 
 export default async () => {
   await describe('what a picture is called', async () => {
@@ -45,11 +48,11 @@ export default async () => {
 
     await it('has the name of the thing that stands on any of its tiles', async () => {
       const tree = { spriteSetId: 'garden', spriteIds: [4, 14], columns: 1 }
-      expect(nameOfPicture(store, tree, 'de')).toBe('Eiche')
+      expect(nameOfPicture(store, tree, 'de', translated)).toBe('Eiche')
     })
 
     await it('has the name of the sheet where nobody looks like it', async () => {
-      expect([named(2, 'de'), named(4, 'de'), named(9, 'de')]).toStrictEqual(['Open box', 'Oak tree', undefined])
+      expect([named(2, 'de'), named(4, 'de'), named(9, 'de')]).toStrictEqual(['Offene Kiste', 'Oak tree', undefined])
     })
 
     await it('is for a figure the name of everybody who wears it', async () => {

@@ -2,7 +2,15 @@ import type Gtk from '@girs/gtk-4.0'
 import type { PictureInGame } from '@pixelrpg/drawing'
 import type { SpriteSetData } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
-import { askWhere, type CellsAround, type ComponentRefOptions, presentPictureDialog, Where } from '@pixelrpg/gjs'
+import {
+  askWhere,
+  type CellsAround,
+  type ComponentRefOptions,
+  presentPictureDialog,
+  shippedPictureName,
+  Where,
+} from '@pixelrpg/gjs'
+import { uiLocale } from '@pixelrpg/gjs/ui-locale'
 
 import { copyPicture } from './copy-picture.ts'
 import { drawingAround } from './drawing-around.ts'
@@ -116,7 +124,7 @@ export async function drawOn(
   const here = one?.isPart ? partHere : _('Only here')
   presentPictureDialog(parent, {
     size: start,
-    name: nameOfPicture(store, picture),
+    name: nameOfPicture(store, picture, uiLocale(), shippedPictureName),
     note: place === picture ? useWords(use) : here,
     papers: [{ start, inGame: inGame(store, place) }],
     ramps,
