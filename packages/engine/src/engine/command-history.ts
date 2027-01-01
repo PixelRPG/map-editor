@@ -36,6 +36,8 @@ export interface HistoryMaps {
   currentMapId(): string | null
   /** The map with its data up to date, or `null` when the project has none of this id any more. */
   closedMap(mapId: string): MapResource | null
+  /** Do something with such a map: in its world while somebody plays on it, else with its data. Without it always the data. */
+  on?<T>(map: MapResource, work: (scene: MapScene) => T): T
 }
 
 /**
@@ -158,7 +160,7 @@ export class CommandHistory {
         continue
       }
       if (!map) continue
-      const { lift, ...done } = onClosedMap(map, (closed) => this.change(closed, command, direction))
+      const { lift, ...done } = (this.maps.on ?? onClosedMap)(map, (closed) => this.change(closed, command, direction))
       changed ||= done.changed
       kept ??= done.kept
       if (!done.kept) this.report(done.command, direction, { origin, mapId, ...(lift ? { lift } : {}) })

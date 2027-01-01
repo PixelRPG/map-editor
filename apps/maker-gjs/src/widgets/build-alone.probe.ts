@@ -83,9 +83,10 @@ export async function buildAlone(): Promise<AloneReport> {
     engine()?.excalibur?.mapEvents?.emit(EngineEvent.FLAG_SET, { flag, value: true } as never)
     await stop()
     const stopped = now()
+    const run = engine()
     parts._router.setView('world')
-    await until(() => engine() === null)
     await openMap('village', true)
+    if (engine() !== run) throw new Error('another engine')
     const back = now()
     await openMap('inn', true)
     const elsewhere = now()
@@ -108,8 +109,6 @@ export async function buildAlone(): Promise<AloneReport> {
     act('play-from-start')
     await until(() => engine()?.isPlayedHere() === true && engine()?.getRuntimeSnapshot()?.flags[flag] === false)
     const anew = now()
-    act('back-to-atlas')
-    await until(() => engine() === null)
     return { opened, stopped, back, elsewhere, held, playedOn, letGo, anew, areFilesAsMade }
   } finally {
     close()

@@ -20,6 +20,8 @@ export enum Matter {
   SameName,
   /** What somebody can build while friends play on: the ground, and nothing else yet. */
   BuildingInRun,
+  /** Who the friend is whose hero was tapped. */
+  FriendOnMap,
   /** What the assistant proposes and nobody has answered. */
   Proposal,
 }

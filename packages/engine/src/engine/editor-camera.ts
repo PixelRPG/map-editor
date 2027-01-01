@@ -67,8 +67,8 @@ export class EditorCamera {
   constructor(
     private readonly excalibur: Pick<ExcaliburEngine, 'screen'>,
     private readonly activeScene: () => MapScene | null,
-    /** A run has a zoom of its own, and no page around it. */
-    private readonly isWorldAlive: () => boolean = () => false,
+    /** Whoever plays has a zoom of their own, and no page around it. */
+    private readonly isPlayedHere: () => boolean = () => false,
   ) {}
 
   setWayOut(way: WayOut | null): void {
@@ -78,7 +78,7 @@ export class EditorCamera {
   /** The zoom beyond which one leaves the open map, `null` while zooming out leads nowhere. */
   borderOut(): number | null {
     const mapData = this.activeScene()?.mapResource.mapData
-    if (!mapData || !this.wayOut?.mayLeave() || this.isWorldAlive()) return null
+    if (!mapData || !this.wayOut?.mayLeave() || this.isPlayedHere()) return null
     const { width, height } = this.excalibur.screen.resolution
     return borderOutOf(mapPixelRect(mapData), { width, height: height - this.inset.top - this.inset.bottom })
   }

@@ -42,6 +42,7 @@ function lifecycleOn(documents: string, loads = true, locale = 'en', hasDays = f
   const offers: { message: string; startFresh: () => void }[] = []
   const ctx = {
     saveOrTell: () => null,
+    areFriendsIn: () => false,
     showToast: (message: string) => {
       toasts.push(message)
       return () => {}

@@ -25,6 +25,7 @@ export default async () => {
       expect(probe.followWords()).toStrictEqual([
         'Following Rabbit',
         'Rabbit is playing now',
+        'Rabbit is somewhere else',
         'Rabbit is in “Library”',
         'Following Rabbit',
         null,

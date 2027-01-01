@@ -34,7 +34,6 @@ function press(widget: Gtk.Widget, key: number): void {
 }
 
 interface Hands {
-  readonly _engineCtl: { readonly engine: object | null }
   _mapPictures: { _hold(place: PiecePlace): Promise<void> }
   _scene_editor_view: { _engine: object | null; pictureToPull: PiecePlace | null }
 }
@@ -84,11 +83,8 @@ async function openWithHut(drawn: Hut, size?: { width: number; height: number })
       settle()
     },
     labelled,
-    /** The engine goes before its window does. */
-    async leave() {
+    leave() {
       dialog()?.force_close()
-      act('mode', 'world')
-      await until(() => hands._engineCtl.engine === null)
       game.close()
     },
   }
@@ -133,7 +129,7 @@ export async function pullByKeys() {
       kept: kept && { wider: kept.wider, door: kept.door, name: kept.name },
     }
   } finally {
-    await app.leave()
+    app.leave()
   }
 }
 
@@ -160,7 +156,7 @@ export async function pullWithLargeLetters() {
     const shortened = words.flatMap((one) => (one.get_mapped() && one.get_layout().is_ellipsized() ? [one.label] : []))
     return { width, shortened, cutOff, count: looked.length }
   } finally {
-    await app.leave()
+    app.leave()
     settings.gtk_xft_dpi = before
   }
 }
@@ -176,6 +172,6 @@ export async function pullWhatIsGone() {
     await until(() => app.dialog() === null)
     return { isOpen: app.dialog() !== null }
   } finally {
-    await app.leave()
+    app.leave()
   }
 }

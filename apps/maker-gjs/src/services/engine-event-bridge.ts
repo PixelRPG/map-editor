@@ -3,6 +3,7 @@ import type {
   EngineEvent,
   EngineEventMap,
   FlagValue,
+  FollowedHero,
   FriendsWork,
   LayerData,
   LayerPlane,
@@ -49,6 +50,9 @@ export interface EngineEventBridgeContext {
   pieceLaid(laid: EngineEventMap[EngineEvent.PIECE_LAID]): void
   /** The eraser went over a thing, which stays: say so and offer to delete it. */
   thingNotErased(placementId: string): void
+  /** Somebody who builds in a run tapped on the hero of a friend, or the camera goes along with one. */
+  friendsHeroTapped(friend: EngineEventMap[EngineEvent.FRIENDS_HERO_TAPPED]): void
+  heroFollowed(hero: FollowedHero | null): void
   /** An edge of the open map was dragged. */
   mapEdgeDragged(change: SideChange): void
   /**
@@ -170,6 +174,8 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('piece-laid', (laid) => ctx.afterFrame(() => ctx.pieceLaid(laid)))
   engine.on('map-edge-dragged', ({ change }) => ctx.afterFrame(() => ctx.mapEdgeDragged(change)))
   engine.on('thing-not-erased', ({ placementId }) => ctx.afterFrame(() => ctx.thingNotErased(placementId)))
+  engine.on('friends-hero-tapped', (friend) => ctx.afterFrame(() => ctx.friendsHeroTapped(friend)))
+  engine.on('hero-followed', ({ hero }) => ctx.afterFrame(() => ctx.heroFollowed(hero)))
   engine.on('placement-selected', ({ placementId, quiet }) => ctx.selectPlacement(placementId, quiet))
   // A removal by tap, key, undo or a friend all end here; no event names it.
   engine.on('selection-changed', (ids) => {

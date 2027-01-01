@@ -43,6 +43,8 @@ export const REACH = {
   [EngineEvent.FRIEND_MOVED]: 'run',
   [EngineEvent.TILE_PLACED]: 'run',
   [EngineEvent.THING_NOT_ERASED]: 'run',
+  // They go from map to map, and the camera stays.
+  [EngineEvent.HERO_FOLLOWED]: 'run',
   [EngineEvent.PIECE_SHEETS_WANTED]: 'run',
   [EngineEvent.PIECE_LAID]: 'run',
   [EngineEvent.LAYER_WANTED]: 'run',
@@ -55,6 +57,7 @@ export const REACH = {
   [EngineEvent.PIECE_TAKEN]: 'map',
   [EngineEvent.MAP_EDGE_DRAGGED]: 'map',
   [EngineEvent.PLACEMENT_SELECTED]: 'map',
+  [EngineEvent.FRIENDS_HERO_TAPPED]: 'map',
   [EngineEvent.PLACEMENT_CONTEXT_REQUESTED]: 'map',
   [EngineEvent.GROUND_CONTEXT_REQUESTED]: 'map',
   [EngineEvent.PLACEMENT_MOVE_REQUESTED]: 'map',

@@ -1,4 +1,5 @@
 import type { Engine as ExcaliburEngine } from 'excalibur'
+import type { Command, CommandDirection } from '../commands/types.ts'
 import { EditsOfRun } from '../play-line/edits-of-run.ts'
 import { ledEditIn } from '../play-line/led-edit.ts'
 import type { LedMap } from '../play-line/led-run.ts'
@@ -85,6 +86,11 @@ export class PlayTogether {
   /** Who somebody with that place at the door is in this run, or will be; `null` = they play nobody. */
   playerAt(place: number): string | null {
     return this.leader?.playerAt(place) ?? null
+  }
+
+  /** Somebody changed a map that is not on the screen here; the others are heard of by the events. */
+  builtOn(mapId: string, command: Command, direction: CommandDirection): void {
+    this.edits.hear(command, direction, mapId)
   }
 
   private leading(): RunLeader {

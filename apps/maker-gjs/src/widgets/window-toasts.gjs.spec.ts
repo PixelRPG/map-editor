@@ -341,6 +341,13 @@ export default async () => {
       expect(shown).toStrictEqual(['Saved'])
     })
 
+    await it('answers a tap at once, whatever is being said', async () => {
+      const { toasts } = setUp()
+      toasts.showToast('Your friends play on.')
+      const answer = toasts.answer('That is Mia.', 'Follow', () => {})
+      expect([answer.get_priority(), answer.get_timeout()]).toStrictEqual([Adw.ToastPriority.HIGH, 5])
+    })
+
     await it('says what is new before a question that stays', async () => {
       const { toasts } = setUp()
       expect(toasts.showToast('Saved').get_priority()).toBe(Adw.ToastPriority.NORMAL)

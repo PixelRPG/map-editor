@@ -35,6 +35,7 @@ function openGame(
   answer: boolean,
   hasDays = false,
   holds: Pick<GameHolds, 'open'> = nobodyWrites(),
+  friends = { areIn: false, mayEnd: false },
 ) {
   const documents = GLib.dir_make_tmp('pixelrpg-leave-XXXXXX')
   const asked: string[] = []
@@ -72,8 +73,15 @@ function openGame(
     openMap: noted('openMap'),
     openFirstSteps: () => false,
     showWelcome: noted('showWelcome'),
-    invalidateEngine: noted('invalidateEngine'),
-    disposeEngine: noted('disposeEngine'),
+    endRun: () => {
+      done.push('endRun')
+      friends.areIn = false
+    },
+    areFriendsIn: () => friends.areIn,
+    askForFriends: async (way) => {
+      asked.push(`${way}: friends`)
+      return friends.mayEnd
+    },
     leaveSession: async () => void done.push('leaveSession'),
     detachCollab: noted('detachCollab'),
   }
@@ -122,6 +130,30 @@ export default async () => {
           expect(done).toContain('setProject')
         })
       }
+
+      for (const [name, go] of Object.entries(WAYS)) {
+        await it(`ends the game of friends only after a question, and before the other one is there: ${name}`, async () => {
+          const way = name === 'closing the project' ? 'close' : 'other-game'
+          for (const mayEnd of [false, true]) {
+            const friends = { areIn: true, mayEnd }
+            const { lifecycle, asked, done, written } = openGame([null], false, false, nobodyWrites(), friends)
+            await go(lifecycle)
+            expect([asked, friends.areIn]).toStrictEqual([[`${way}: friends`], !mayEnd])
+            if (!mayEnd) expect([done, written()]).toStrictEqual([[], false])
+            else
+              expect(done.filter((step) => step === 'endRun' || step === 'setProject')).toStrictEqual([
+                'endRun',
+                'setProject',
+              ])
+          }
+        })
+      }
+
+      await it('asks for what is not saved, and then for the friends', async () => {
+        const { lifecycle, asked } = openGame(['Shop'], true, false, nobodyWrites(), { areIn: true, mayEnd: true })
+        await lifecycle.load(GAME)
+        expect(asked).toStrictEqual(['other-game: Shop', 'other-game: friends'])
+      })
 
       await it('names the file of a game that does not read', async () => {
         const dir = GLib.dir_make_tmp('pixelrpg-broken-XXXXXX')
