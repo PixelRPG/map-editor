@@ -17,7 +17,7 @@ export default async () => {
       await it.skip('needs GJS + a display: a proposal beside the picture')
       return
     }
-    const { lieIn, openPage, proposalOf } = await import('./picture-page.probe.ts')
+    const { heightNeeded, lieIn, openPage, proposalOf } = await import('./picture-page.probe.ts')
     const openWith = (proposal: ReturnType<typeof proposalOf>) =>
       openPage(5, [{}], [360, 640], null, true, proposal.source)
 
@@ -131,8 +131,20 @@ export default async () => {
       page.close()
     })
 
+    // In the app a phone of 640 leaves about 570 for it, and letters are not as high everywhere.
+    await it('has room to spare on a phone with very large letters, also below what one said', async () => {
+      const why = 'A roof with red tiles and a small round window above the door, as in the village'
+      const said = { words: 'The roof in blue, and please a door that is green', part: null }
+      for (const wish of [undefined, said]) {
+        const proposal = proposalOf(ROOF, why)
+        proposal.again({ id: '1', why, change: ROOF, answer: { state: ProposalState.Open, wish } })
+        const lowest = await heightNeeded(360, 640, 1.5, [{}], proposal.source)
+        expect(lowest > 300 && lowest <= 540 ? 'room' : lowest).toBe('room')
+      }
+    })
+
     // So large is a pixel of a picture of 16 with a proposal beside it. On a phone on its side the column goes on below.
-    for (const [name, width, height, pixel, isAllSeen] of [
+    for (const [name, width, height, least, isAllSeen] of [
       ['a phone', 360, 610, 13, true],
       ['a phone on its side', 580, 330, 15, false],
       ['a tablet held upright', 696, 810, 24, true],
@@ -142,8 +154,8 @@ export default async () => {
       await it(`leaves room for the picture on ${name}, with large letters too`, async () => {
         const why = 'A roof with red tiles and a small round window above the door, as in the village'
         for (const letters of [1, 1.25]) {
-          const { outOfSight, ...seen } = await lieIn(width, height, letters, [{}], proposalOf(ROOF, why).source)
-          expect([seen.pixel >= pixel || seen.pixel, seen.small]).toStrictEqual([true, 0])
+          const { outOfSight, pixel, small } = await lieIn(width, height, letters, [{}], proposalOf(ROOF, why).source)
+          expect([pixel >= least || pixel, small]).toStrictEqual([true, 0])
           if (isAllSeen) expect(outOfSight).toBe(0)
         }
       })

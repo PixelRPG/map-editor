@@ -23,11 +23,11 @@ export declare const GTypeName: "PixelRpgProposalCard";
 export declare const InternalChildren: [
   "question",
   "picture_button",
+  "no_button",
   "why",
   "heard",
   "take_button",
   "different_button",
-  "no_button",
   "no_line",
   "again_button",
 ];
@@ -36,11 +36,11 @@ export declare const InternalChildren: [
 export interface Children {
   _question: Gtk.Box;
   _picture_button: Gtk.ToggleButton;
+  _no_button: Gtk.Button;
   _why: Gtk.Label;
   _heard: Gtk.Label;
   _take_button: Gtk.Button;
   _different_button: Gtk.Button;
-  _no_button: Gtk.Button;
   _no_line: Gtk.Box;
   _again_button: Gtk.Button;
 }

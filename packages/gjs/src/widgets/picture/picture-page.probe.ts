@@ -117,6 +117,9 @@ export const SIDES: readonly PaperStart[] = ['Front', 'Side', 'Back'].map((name,
   below: plain(16, 40 * at),
 }))
 
+/** What a button says, or its tooltip where it has only a sign. */
+const wordsOf = (button: Gtk.Button) => button.get_label() ?? (button.get_icon_name() && button.get_tooltip_text())
+
 /** A picture without a free pixel would be a ground. */
 const withCorner = (picture: Picture) => withChange(picture, { cells: [[15, 15, null]] })
 
@@ -238,12 +241,12 @@ export function openPage(
     proposal: () =>
       Object.fromEntries(
         pressable(inside._proposal_card)
-          .filter((one) => one.get_mapped() && one.get_label())
-          .map((one) => [one.get_label(), one.get_sensitive()]),
+          .filter((one) => one.get_mapped() && wordsOf(one))
+          .map((one) => [wordsOf(one), one.get_sensitive()]),
       ),
     pressProposal: (words: string) =>
       pressable(inside._proposal_card)
-        .find((one) => one.get_label() === words)
+        .find((one) => wordsOf(one) === words)
         ?.emit('clicked'),
     compare: (isShown: boolean) => inside._proposal_card._picture_button.set_active(isShown),
     /** The colour of this pixel on the paper, whosever picture lies there. */
@@ -440,6 +443,15 @@ function buttonsOf(
   return found
 }
 
+type Lying = Parameters<typeof lieIn>
+
+/** How high the page has to be at least in a window of this size. */
+export const heightNeeded = (...lying: Lying) =>
+  lookIn(
+    (page) => page.get_child()?.get_first_child()?.measure(Gtk.Orientation.VERTICAL, page.get_width())[0] ?? 0,
+    ...lying,
+  )
+
 /** How the page lies in a window of this size: a pixel of a picture of 16, and what is out of sight or too small. */
 export async function lieIn(
   width: number,
@@ -448,6 +460,29 @@ export async function lieIn(
   papers: readonly PaperStart[] = [{}],
   proposal?: ProposalSource,
 ) {
+  return lookIn(
+    (page) => {
+      const buttons = buttonsOf(page)
+      return {
+        pixel: page.canvas.zoom,
+        outOfSight: buttons.filter(({ isInside }) => !isInside).length,
+        // A button of a header is 34 high, a colour of the large window 32.
+        small: buttons.filter((one) => one.width < 32 || one.height < 30).length,
+      }
+    },
+    width,
+    height,
+    letters,
+    papers,
+    proposal,
+  )
+}
+
+/** What `see` sees of a page that stands still in a window of this size. */
+async function lookIn<T>(
+  see: (page: PicturePage) => T,
+  ...[width, height, letters = 1, papers = [{}], proposal]: Lying
+): Promise<T> {
   Adw.init()
   const settings = Gtk.Settings.get_default()
   const usualLetters = settings?.gtkXftDpi ?? -1
@@ -464,13 +499,7 @@ export async function lieIn(
   window.present()
   await until(() => page.get_width() === width && page.get_height() === height && page.canvas.zoom > 1)
   await nextFrames(page)
-  const buttons = buttonsOf(page)
-  const seen = {
-    pixel: page.canvas.zoom,
-    outOfSight: buttons.filter(({ isInside }) => !isInside).length,
-    // A button of a header is 34 high, a colour of the large window 32.
-    small: buttons.filter((one) => one.width < 32 || one.height < 30).length,
-  }
+  const seen = see(page)
   window.destroy()
   settings?.set_property('gtk-xft-dpi', usualLetters)
   return seen

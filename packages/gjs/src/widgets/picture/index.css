@@ -111,6 +111,14 @@
   margin: 0;
 }
 
+/* Large enough for a finger, and in the corner, so the line beside it gets no higher for it. */
+.proposal-no {
+  min-width: 32px;
+  min-height: 32px;
+  margin: -4px -4px -12px 0;
+  padding: 0;
+}
+
 /* The paper it would lie on: what is clear in a picture is no hole in the window. */
 .proposal-picture {
   padding: 4px;

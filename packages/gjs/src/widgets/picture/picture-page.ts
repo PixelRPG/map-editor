@@ -388,7 +388,9 @@ export class PicturePage extends Adw.Bin {
 
   private _besidePicture(source: ProposalSource): ProposalBeside {
     const page = this
-    return new ProposalBeside(this._proposal_card, source, {
+    const card = this._proposal_card
+    signalsOf(this).connect(card, 'notify::visible', () => this._canvas.setBeside(card.get_visible()))
+    return new ProposalBeside(card, source, {
       get picture() {
         return page.picture
       },

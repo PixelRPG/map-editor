@@ -31,11 +31,26 @@ template $PixelRpgProposalCard : Adw.Bin {
         spacing: 4;
         hexpand: true;
 
-        Gtk.Label {
-          label: _("The assistant proposes this");
-          wrap: true;
-          xalign: 0;
-          styles ["caption-heading"]
+        Gtk.Box {
+          Gtk.Label {
+            label: _("The assistant proposes this");
+            wrap: true;
+            xalign: 0;
+            hexpand: true;
+            styles ["caption-heading"]
+          }
+
+          // In the corner: beside the others it takes a row of its own, and the picture gets smaller for it.
+          Gtk.Button no_button {
+            icon-name: "window-close-symbolic";
+            tooltip-text: _("No, thanks");
+            valign: start;
+            styles ["flat", "circular", "proposal-no"]
+
+            accessibility {
+              label: _("No, thanks");
+            }
+          }
         }
 
         Gtk.Label why {
@@ -73,11 +88,6 @@ template $PixelRpgProposalCard : Adw.Bin {
           Gtk.Button different_button {
             label: _("Different…");
           }
-
-          Gtk.Button no_button {
-            label: _("No, thanks");
-            styles ["flat"]
-          }
         }
       }
     }
@@ -97,6 +107,7 @@ template $PixelRpgProposalCard : Adw.Bin {
       Gtk.Button again_button {
         label: _("Show again");
         valign: center;
+        halign: start;
         styles ["flat"]
       }
     }

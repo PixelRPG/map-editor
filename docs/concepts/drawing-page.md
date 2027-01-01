@@ -226,7 +226,9 @@ An assistant may propose other pixels for a picture of a thing or a tile
 - **A tap on the small picture lays it on the paper**, another tap or the first touch of the paper puts one's own back.
   That touch draws nothing.
 - **"Different…"** asks for one line. It waits in a file until the assistant asks, with the part that is marked.
-- **"No, thanks"** leaves one line with "Show again". An answer is over when the page is closed.
+- **"No, thanks"** is the × in the corner: as a third button it took a row of its own on a phone. What it means is said
+  at once, by one line with "Show again". An answer is over when the page is closed.
+- **The paper may get smaller beside the card** (`PixelCanvas.setBeside`), only where very large letters leave no room.
 - `ProposalInHand` in `packages/drawing` knows what was taken; it looks at the picture, so Undo needs to know nothing of it.
 
 ## At every size

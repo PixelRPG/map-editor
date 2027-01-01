@@ -98,6 +98,8 @@ export class ProposalCard extends Adw.Bin {
     this._pictureSize = size
     const isAbove = size > BESIDE
     this._question.set_orientation(isAbove ? Gtk.Orientation.VERTICAL : Gtk.Orientation.HORIZONTAL)
+    // In a narrow column the words would stand in four short lines beside their button.
+    this._no_line.set_orientation(this._question.get_orientation())
     this._small.setSide(size)
     this.notify('picture-size')
   }
@@ -112,6 +114,8 @@ export class ProposalCard extends Adw.Bin {
     const said = _('You said: “%s”')
     // In the place of the reason, or a phone has no room for the picture.
     this._why.set_label(wish === null ? why : said.replace('%s', () => wish))
+    // Who hears it stands below, and both have to fit.
+    this._why.set_lines(wish === null ? 3 : 2)
     this._why.set_tooltip_text(this._why.get_label())
     this._heard.set_visible(wish !== null)
     // Translators: a button: the marked part of a proposed picture is taken, the rest is not.
