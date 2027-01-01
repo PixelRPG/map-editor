@@ -25,7 +25,6 @@ import {
   unreadEntriesOf,
   unreadMapEntriesOf,
   type RuntimeSnapshot,
-  type SaveSlotId,
   type SpriteSetData,
   tilePropertiesAt,
   type SoundKind,
@@ -36,7 +35,6 @@ import {
   type CollaboratorEntry,
   Engine,
   type MapAnswer,
-  MapPreview,
   isWritingOver,
   keepOutOfFields,
   promptRename,
@@ -107,8 +105,6 @@ import { isChipInTier, type LibraryChip, openingChip } from '../services/library
 import type { ListMemory } from '../services/list-order.ts'
 import { storedListMemory } from '../services/list-order-store.ts'
 import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store.ts'
-import { LiveRefresh } from '../services/live-refresh.ts'
-import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
 import {
@@ -131,14 +127,12 @@ import { MapSettings } from '../services/map-settings.ts'
 import { MapVerbs } from '../services/map-verbs.ts'
 import { ObjectsController } from '../services/objects-controller.ts'
 import { PlacesOfPeople } from '../services/places-of-people.ts'
-import { countAllGames, loadAllGames } from '../services/all-games.ts'
-import { GameShelf } from '../services/game-shelf.ts'
+import { GameMemory } from '../services/game-memory.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
 import { ProjectStore } from '../services/project-store.ts'
 import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
-import { loadRecentProjects } from '../services/recent-projects.ts'
 import { MapPlaces } from '../services/map-places.ts'
 import { turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
@@ -177,7 +171,6 @@ import Template from './application-window.blp'
 import type { AtlasView } from './atlas-view.ts'
 import { GameView } from './game-view.ts'
 import { LibraryView } from './library-view.ts'
-import { RecentProjectsDialog } from './recent-projects-dialog.ts'
 import type { ResponsiveEditorView } from './responsive-editor-view.ts'
 import type { GuestView } from './guest-view.ts'
 import './guest-view.ts'
@@ -186,11 +179,10 @@ import { DeletedParts } from '../services/deleted-parts.ts'
 import { deletedPartsDisk } from '../services/deleted-parts.disk.ts'
 import { EarlierDays, keepingDays } from '../services/earlier-days.ts'
 import { DEFAULT_PROJECT_STORE_IO } from '../services/project-store-persistence.ts'
-import { dateOf, offerEarlierDays, presentEarlierDays } from './earlier-days-dialog.ts'
-import { presentDeleted } from './deleted-parts-dialog.ts'
+import { offerEarlierDays } from './earlier-days-dialog.ts'
+import { StartPage } from './start-page.ts'
 import { CarriedThings } from './carried-things.ts'
 import { DeletedPages } from './deleted-pages.ts'
-import { readGameFacts } from '../services/own-game-files.ts'
 import { openGroundMenu } from './ground-menu.ts'
 import type { WelcomeView } from './welcome-view.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
@@ -367,6 +359,7 @@ function shownSwitcher(root: Gtk.Widget): Adw.ViewSwitcher | null {
  * - {@link ViewRouter} — page switching across both stacks
  * - {@link SceneNavigator} — which scene is open, engine + inspector hydration
  * - {@link ProjectLifecycle} — open / create / close a project
+ * - {@link StartPage} — the first screen, and what one does to a game there
  * - {@link SessionCoordinator} — pair-editing, the Share dialog, awareness relay
  * - {@link ProjectStore} — the single owner of project-level writes
  * - the `installXActions` modules under `src/actions/` — the `win.*` action group
@@ -478,22 +471,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     // Translators: the name of the AI that helps to build the game.
     () => _('AI Assistant'),
   )
-  /** What the running game remembers; the Game memory page reads it, only during a run. */
-  private readonly _liveState = new LiveStateService(() => {
-    const snap = this._engineCtl.engine?.getRuntimeSnapshot()
-    return snap
-      ? {
-          flags: snap.flags,
-          thingFlags: snap.thingFlags,
-          placementStates: snap.placementStates,
-          players: snap.players,
-          bags: snap.bags,
-          gold: snap.gold,
-          equipped: snap.equipped,
-          localPlayerId: snap.localPlayerId,
-          saves: snap.saves,
-        }
-      : null
+  private readonly _memory = new GameMemory({
+    engine: () => this._engineCtl.engine,
+    notLoaded: () => this._toasts.showToast(_('This save could not be opened')),
   })
   private _engineCtl = new EngineController(
     (engine) => {
@@ -1031,7 +1011,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     },
     offerEarlier: (message, path, onLeft) => {
       if (!this._earlierDays.hasAny(path)) return false
-      offerEarlierDays(this, message, () => this._presentEarlierDays(path, onLeft), onLeft)
+      offerEarlierDays(this, message, () => this._startPage.presentEarlierDays(path, onLeft), onLeft)
       return true
     },
     setProject: (project) => {
@@ -1075,7 +1055,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     showWelcome: () => {
       // Here and not when a project opens: every row reads its whole project
       // for the picture, which would take the time from the one being opened.
-      this._showGames()
+      this._startPage.showGames()
       this._router.setView('welcome')
     },
     endRun: () => this._mapBehind.end(),
@@ -1084,14 +1064,14 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     leaveSession: () => this._session.leave(),
     detachCollab: () => this._projectStore.setCollabSession(null),
   })
-  private readonly _shelf = new GameShelf({
-    getWindow: () => this,
-    showNotice: (message) => void this._toasts.showNotice(message),
-    showDeleted: (message, offer) => this._toasts.showDeleted(message, offer),
-    refresh: () => {
-      this._showGames()
-      this._toasts.somethingChanged()
-    },
+  private readonly _startPage: StartPage = new StartPage({
+    window: this,
+    view: () => this._welcome_view,
+    projects: this._projects,
+    earlierDays: this._earlierDays,
+    toasts: this._toasts,
+    pick: (path, open) => void this._session.pickGame(path, open),
+    newGame: () => this.activateAction('win', 'create-project'),
   })
   /**
    * Per-mode controllers — thin lenses over the shared {@link ProjectStore}.
@@ -1344,16 +1324,14 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       quitRequested: () => this._ownRun.leave(),
       flagSet: (flag, value, placementId) => {
         this._firstSteps.flagSet(flag, value, placementId)
-        this._liveRefresh.schedule()
+        this._memory.refresh.schedule()
       },
-      heldChanged: () => this._liveRefresh.schedule(),
-      savesChanged: () => this._liveRefresh.schedule(),
+      heldChanged: () => this._memory.refresh.schedule(),
+      savesChanged: () => this._memory.refresh.schedule(),
     })
     this._projectStore.liveEngine = () => this._engineCtl.engine?.excalibur ?? null
     this._wireStoreEvents()
   }
-
-  private readonly _liveRefresh = new LiveRefresh(() => this._liveState.refresh())
 
   /**
    * The Layers page counts what is on each layer. Not from inside a
@@ -1372,11 +1350,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     })
   }
 
-  /** "Load" in the Game memory panel. */
-  private async _loadRun(slotId: SaveSlotId): Promise<void> {
-    if (await this._engineCtl.engine?.loadSlot(slotId)) this._toasts.showToast(_('This save could not be opened'))
-  }
-
   /**
    * Store events that need window-owned resources: the live engine and
    * map-file IO. The store itself is UI-free — it emits semantic notices
@@ -1384,20 +1357,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
    * extraction).
    */
   private _wireStoreEvents(): void {
-    this._scene_editor_view.memoryWriter.setLiveState(this._liveState)
+    this._memory.serve(this._scene_editor_view.memoryWriter)
     // A friend's rename; one made here comes in through `gameRenamed`.
     this._projectStore.on('project-meta-changed', () => this.gameRenamed())
-    this._scene_editor_view.memoryWriter.flagWriter = (flag, value, thing) =>
-      void this._engineCtl.engine?.setFlag(flag, value, thing ?? undefined)
-    this._scene_editor_view.memoryWriter.bagWriter = (playerId, itemId, qty) =>
-      this._engineCtl.engine?.setBagItem(playerId, itemId, qty)
-    this._scene_editor_view.memoryWriter.goldWriter = (playerId, amount) =>
-      this._engineCtl.engine?.setGold(playerId, amount)
-    this._scene_editor_view.memoryWriter.equipWriter = (playerId, slot, itemId) =>
-      this._engineCtl.engine?.setEquipped(playerId, slot, itemId)
-    this._scene_editor_view.memoryWriter.saveWriter = (slotId) => this._engineCtl.engine?.requestSave(slotId)
-    this._scene_editor_view.memoryWriter.saveLoader = (slotId) => void this._loadRun(slotId)
-    this._scene_editor_view.memoryWriter.probeSwitch = (on) => this._engineCtl.engine?.setFrameProbe(on) ?? null
     this._scene_editor_view.flagCreator = (name, kind, scope) => this._projectStore.createFlag(name, kind, scope)
     // One that is made while a map is open is for a door there.
     this._projectStore.placeForNewMap = (map) =>
@@ -1712,30 +1674,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       if (!this.is_active) this.saveEdits()
     })
 
-    this.signals.connect(this._welcome_view, 'create-project', () => void this._projects.create())
-    this.signals.connect(this._welcome_view, 'open-project', () => this._projects.openFromDialog())
-    this.signals.connect(this._welcome_view, 'template-selected', (_v: WelcomeView, templateId: string) => {
-      void this._projects.openTemplate(templateId)
-    })
-    this.signals.connect(this._welcome_view, 'recent-selected', (_v: WelcomeView, path: string) => {
-      this._pickGame(path)
-    })
-
-    this.signals.connect(this._welcome_view, 'game-copy', (_v: WelcomeView, path: string) => this._shelf.copy(path))
-    this.signals.connect(this._welcome_view, 'game-delete', (_v: WelcomeView, path: string) => {
-      void this._shelf.delete(path)
-    })
-    this.signals.connect(this._welcome_view, 'game-forget', (_v: WelcomeView, path: string) => {
-      this._shelf.forget(path)
-    })
-    this.signals.connect(this._welcome_view, 'deleted-games', () => this._presentDeletedGames())
-    this.signals.connect(this._welcome_view, 'game-earlier', (_v: WelcomeView, path: string) => {
-      this._presentEarlierDays(path)
-    })
-
-    // Render the user's persisted recent-projects list on every map.
-    // Cheap enough (a file that did not change is not read again) to do it here.
-    this._showGames()
+    this._startPage.start(this.signals)
 
     this.signals.connect(this._atlas_view, 'scene-opened', (_v: AtlasView, id: string) => {
       this._worldAndMap.openFromWorld(id)
@@ -1942,7 +1881,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     if (this._layerRecountId) GLib.source_remove(this._layerRecountId)
     this._layerRecountId = 0
     this._mapLists.stop()
-    this._liveRefresh.stop()
+    this._memory.refresh.stop()
     this.saveEdits()
     this._places.stop()
     this._worldAndMap.stop()
@@ -2214,7 +2153,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     installProjectActions(group, {
       showProposals: this._proposalLine.action,
       openProject: () => this._projects.openFromDialog(),
-      presentRecentProjects: () => this._presentRecentProjects(),
+      presentRecentProjects: () => this._startPage.presentAllGames(),
       createProject: () => void this._projects.create(),
       closeProject: () => void this._projects.close(),
       enableGameSystem: (id) => this._projectStore.setGameSystemEnabled(id, true),
@@ -2583,66 +2522,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     }
   }
 
-  /** The first screen's list: what was opened last, and the way to all the others. */
-  private _showGames(): void {
-    this._welcome_view.setRecentProjects(loadRecentProjects(), countAllGames(), this._shelf.deleted().length > 0)
-  }
-
-  private _presentDeletedGames(): void {
-    const entries = this._shelf.deleted().map((game) => {
-      const picture = new MapPreview()
-      picture.set_size_request(48, 32)
-      picture.add_css_class('engine-canvas')
-      picture.valign = Gtk.Align.CENTER
-      void picture.loadProject(game.path).catch(() => {})
-      return {
-        name: readGameFacts(game.path)?.name || _('Game without a name'),
-        deletedAt: game.deletedAt,
-        picture,
-        bringBack: () => this._shelf.bringBack(game),
-      }
-    })
-    presentDeleted(
-      this,
-      _('Deleted games'),
-      entries,
-      _('These games are in the bin of your computer until somebody empties it.'),
-    )
-  }
-
-  private _pickGame(path: string): void {
-    void this._session.pickGame(path, () => void this._projects.load(path))
-  }
-
-  /** The days on which a game was different. One is opened as a game of its own, never over this one. */
-  private _presentEarlierDays(path: string, onLeft?: () => void): void {
-    presentEarlierDays(this, {
-      days: this._earlierDays.list(path),
-      writeTo: (day, folder) => this._earlierDays.writeTo(path, day, folder),
-      onOpen: (day) => {
-        const copy = this._shelf.copyDay(path, day, dateOf(day))
-        if (copy) void this._projects.load(copy)
-        else onLeft?.()
-      },
-      onLeft,
-    })
-  }
-
-  /** `win.open-recent-projects` — all games, from the first screen and the primary menu. */
-  private _presentRecentProjects(): void {
-    const dialog = new RecentProjectsDialog()
-    dialog.setRecentProjects(loadAllGames())
-    dialog.connect('recent-selected', (_d: RecentProjectsDialog, path: string) => {
-      dialog.close()
-      this._pickGame(path)
-    })
-    dialog.connect('new-game', () => {
-      dialog.close()
-      this.activateAction('win', 'create-project')
-    })
-    dialog.present(this)
-  }
-
   /** Re-hydrate the lenses behind `view` before the router shows it. */
   private _prepareView(view: ViewName): void {
     if (view !== 'library') return
@@ -3007,7 +2886,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     welcomeView: () => this._welcome_view,
     isGameOpen: () => this._loadedProject !== null,
     newEngine: () => this._newEngine(),
-    showGames: () => this._showGames(),
+    showGames: () => this._startPage.showGames(),
   })
 
   private readonly _bridgeNotice = new BridgeNotice({
@@ -3030,8 +2909,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     firstSteps: this._firstSteps,
     bridges: this._bridgeNotice,
     gameName: this._gameName,
-    liveState: this._liveState,
-    liveRefresh: this._liveRefresh,
+    liveState: this._memory.live,
+    liveRefresh: this._memory.refresh,
     sounds: this._sounds,
     engine: () => this._engineCtl.engine,
     mapView: () => this._scene_editor_view,

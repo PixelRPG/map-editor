@@ -26,8 +26,7 @@ interface Parts {
   readonly _toasts: Part
   readonly _firstSteps: Part
   readonly _bridgeNotice: Part
-  readonly _liveState: Part
-  readonly _liveRefresh: Part
+  readonly _memory: { readonly live: Part; readonly refresh: Part }
   readonly _friendsInRun: { readonly door: Part }
   readonly _gameName: Part
   readonly _places: Part
@@ -92,8 +91,8 @@ export async function ordersOfARun(): Promise<OrderReport> {
   listen(parts._toasts, { dismissToasts: 'messages gone', runEnded: 'held messages' })
   listen(parts._firstSteps, { runStarted: 'first steps' })
   listen(parts._bridgeNotice, { runBegan: 'bridges' })
-  listen(parts._liveState, { start: 'state shown', stop: 'state hidden' })
-  listen(parts._liveRefresh, { afterTick: 'state read' })
+  listen(parts._memory.live, { start: 'state shown', stop: 'state hidden' })
+  listen(parts._memory.refresh, { afterTick: 'state read' })
   listen(parts._friendsInRun, { sayWhoWaits: 'who waits' })
   listen(parts._friendsInRun.door, { runBegan: 'door: run began', runEnded: 'door: run ended', close: 'door closes' })
   listen(parts._gameName, { runEnded: 'name of the game' })
