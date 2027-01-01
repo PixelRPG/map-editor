@@ -307,21 +307,20 @@ function textGroup(widget: Adw.PreferencesGroup, build: () => LocalizedEntryRow)
     widget.add(field.row)
     return field
   }
-  let field = made()
-  return {
+  const text = {
     widget,
-    get field(): LocalizedEntryRow {
-      return field
-    },
+    // No getter: the engine's cache for reading one keeps the last getter it met, and with it the closed form.
+    field: made(),
     takeOut: (): void => {
-      field.commit()
-      field.dispose()
-      discard(widget, field.row)
+      text.field.commit()
+      text.field.dispose()
+      discard(widget, text.field.row)
     },
     putIn: (): void => {
-      field = made()
+      text.field = made()
     },
   }
+  return text
 }
 
 /** The dialog around `groups`, with its two buttons and the line that says that the item is gone. */
