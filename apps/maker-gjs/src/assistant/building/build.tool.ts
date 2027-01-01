@@ -134,7 +134,7 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
     const through = isUndo ? null : walkedThrough(before, after)
     const text = [
       kept ? `${why}. Done as ${kept}; {"undo": "${kept}"} takes it back.` : `${why}. Only tried, nothing was changed.`,
-      ...differenceWords(before, after, difference),
+      ...differenceWords(before, after, difference, new Set(draft.movedHouses.flatMap(({ things }) => things))),
       ...paintedWords([before, after], difference.painted, sheets, draft),
       ...draft.notes,
       ...moving.map(stepWords),

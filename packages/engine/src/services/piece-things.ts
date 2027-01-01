@@ -63,20 +63,28 @@ function copyOf({ x, y, placement }: PieceThing, { layerId, origin, map, library
   )
   const copy: ObjectPlacement = { ...own, id, layerId, tileX, tileY }
   if (copy.inline) copy.inline = { ...copy.inline, id }
-  // A round is drawn around the place where the person stands, so it comes along.
-  const base = basePlacementDefinition(copy, library)
-  const now = resolvePlacementDefinition(copy, library)
+  return withRoundFrom(placement, copy, map, library)
+}
+
+/** `moved` with the round of whoever it is drawn around its new place; `before` is the same one where it stood. */
+export function withRoundFrom(
+  before: ObjectPlacement,
+  moved: ObjectPlacement,
+  map: MapData,
+  library: readonly EntityDefinition[],
+): ObjectPlacement {
+  const base = basePlacementDefinition(moved, library)
+  const now = resolvePlacementDefinition(moved, library)
   const stops = now ? roundStops(now.components) : []
-  if (!base || !now || stops.length === 0) return copy
-  const moved = stops
+  if (!base || !now || stops.length === 0) return moved
+  const others = stops
     .map((stop) => ({
-      tileX: stop.tileX + tileX - placement.tileX,
-      tileY: stop.tileY + tileY - placement.tileY,
+      tileX: stop.tileX + moved.tileX - before.tileX,
+      tileY: stop.tileY + moved.tileY - before.tileY,
     }))
     .filter((stop) => isInBounds(map, stop.tileX, stop.tileY))
-  const overrides = placementOverridesFrom(base, { ...now, components: withRoundStops(now.components, moved) })
-  if (overrides) copy.overrides = overrides
-  return copy
+  const overrides = placementOverridesFrom(base, { ...now, components: withRoundStops(now.components, others) })
+  return overrides ? { ...moved, overrides } : moved
 }
 
 /** All of a placement but its names. */
