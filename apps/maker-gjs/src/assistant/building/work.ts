@@ -1,5 +1,7 @@
+import type { Picture } from '@pixelrpg/drawing'
 import type { MapResource, SpriteSetResource } from '@pixelrpg/engine'
 
+import type { PicturePlace, PiecePlace } from '../../services/picture-edits.ts'
 import type { Asked } from '../asked.ts'
 import type { Names } from './names.ts'
 
@@ -10,6 +12,8 @@ export interface Work {
   readonly ground: Map<string, MapResource>
   /** Those of the game, until the call makes a bridge of a ground. */
   readonly sheets: Map<string, SpriteSetResource>
+  /** What is drawn at these places of one sheet; `null` when it cannot be read. */
+  pictures(places: readonly (PicturePlace | PiecePlace)[]): readonly Picture[] | null
 }
 
 /** What help says of a name for something new. */

@@ -13,9 +13,11 @@ import {
 
 import { mapReferenceFor, uniqueMapId } from '../../services/project-store-maps.ts'
 import type { GameFacts } from '../game-facts.ts'
+import type { Steps } from '../movement-words.ts'
 import type { BridgeChange } from './bridges.ts'
 import type { Built } from './buildings.ts'
 import { refuse, shown } from './faults.ts'
+import type { MoveChange } from './picture-moves.ts'
 import { newPlacementId, placementIdsOn } from './placement-ids.ts'
 import type { RoundAsked } from './rounds.ts'
 
@@ -49,6 +51,12 @@ export class Draft implements GameFacts {
 
   /** Grounds one walks on over water from now on, or no more. */
   readonly bridges: BridgeChange[] = []
+
+  /** Pictures that move in another way from now on. */
+  readonly moves: MoveChange[] = []
+
+  /** The steps of each of them, for whoever asked. */
+  readonly moving: Steps[] = []
 
   /** The houses this call built, told as what they are and not tile by tile. */
   readonly built: Built[] = []

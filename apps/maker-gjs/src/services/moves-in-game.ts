@@ -56,7 +56,7 @@ export function movesInGame(store: MovesStore, place: PicturePlace | PiecePlace)
       return momentsOfDrawn(store, place, drawn)
     },
     choose(movement) {
-      const [before, after] = [now(), movement.way === 'own' ? drawn : ids.map((_id, at) => saying(movement, at))]
+      const [before, after] = [now(), movement.way === 'own' ? drawn : sayingAll(ids, movement)]
       if (!write(after)) return
       let left = after
       store.pictures.addStep(place, {
@@ -71,6 +71,10 @@ export function movesInGame(store: MovesStore, place: PicturePlace | PiecePlace)
     },
   }
 }
+
+/** What the tiles of a picture say when it moves in a ready-made way or stands still: the first one speaks for all. */
+export const sayingAll = (ids: readonly number[], movement: ChosenMovement): TileMoves =>
+  ids.map((_id, at) => saying(movement, at))
 
 /** What tile `at` of a picture says. */
 function saying({ way, speed }: ChosenMovement, at: number): PictureMovement | undefined {

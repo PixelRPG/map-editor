@@ -179,14 +179,16 @@ What it costs:
 | No way is offered that nobody would believe of a picture | **landed** |
 | "Moves" on the drawing page: the ready-made ways, and the way back to steps somebody drew | **landed** |
 | Steps of one's own for any picture on that page: begin with those of a ready-made way and draw on each; they belong to their picture and are in no list | planned |
-| The same for the assistant | planned |
+| The ready-made ways for the assistant: a field of `build`, and the steps in words and in a picture ([Pictures that move](assistant-tools.md#pictures-that-move)) | **landed** |
+| Steps of one's own for the assistant | planned |
 
 ## Open questions
 
 - The drawn steps (the well and the nail of `games/harvest`) lie among the other pictures of a sheet, in the last rows
   of the palette, where nobody needs them. To be settled with steps of one's own.
 - The pictures in the Library and in the palette stand still (`GdkSpriteSetResource`).
-- One tile of a ground moves alone. Whoever draws a pond of their own with a brush of 47 pieces has to say "flows" on each.
+- One tile of a ground moves alone. Whoever draws a pond of their own with a brush of 47 pieces has to say "flows" on each;
+  the assistant takes the whole ground in one call.
 - A new picture can only move once it is in the game.
 
 ## Where this is implemented
@@ -200,6 +202,7 @@ What it costs:
   `colour-kinds.ts`
 - On the drawing page: `packages/gjs/src/widgets/picture/` (`moves-button.ts`, `movement-choice.ts`, `moving-card.ts`, `picture-moves.ts`),
   `apps/maker-gjs/src/services/moves-in-game.ts`, `SheetEdits.setMovement`
+- For the assistant: `apps/maker-gjs/src/assistant/building/picture-moves.ts`, `assistant/movement-words.ts`
 - Specs: `packages/drawing/src/moved-by.spec.ts`, `services/picture-steps.spec.ts`, `services/moving-sprite.spec.ts`, `services/ready-steps.spec.ts`, `services/shared-canvas.spec.ts`, `resource/sprite-set-picture.spec.ts`,
   `scenes/paused-run.spec.ts` (the clock)
 - `scripts/bench/make-large-map.mjs --flowers 400 --moving picture`, `frame-bench.py … near`
