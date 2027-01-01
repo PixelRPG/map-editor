@@ -383,7 +383,8 @@ export class PixelCanvas extends Gtk.Widget {
 
   private _tellSpot(): void {
     const was = this._spot
-    const spot = this._frame && !this._isDown ? spotBeside(this._frame, this._view, this._room) : null
+    const { _picture: picture, _frame: frame } = this
+    const spot = picture && frame && !this._isDown ? spotBeside(frame, this._view, picture, this._room) : null
     if (was?.x === spot?.x && was?.y === spot?.y && was?.isColumn === spot?.isColumn) return
     this._spot = spot
     this.emit('spot-changed')

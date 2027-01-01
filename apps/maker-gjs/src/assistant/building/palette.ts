@@ -18,6 +18,9 @@ export const NOTHING = 'nothing'
 
 const isSame = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
+const firstOf = (names: readonly string[], most: number): string =>
+  names.length > most ? `${names.slice(0, most).join(', ')} and ${names.length - most} more` : names.join(', ')
+
 /** What one can paint on a map with, by the names its sheets have for it. */
 export class Palette {
   private readonly own: readonly SpriteSetData[]
@@ -56,8 +59,8 @@ export class Palette {
     )
   }
 
-  /** Those of the sheets it draws from already. */
-  ofItsOwn(): string {
+  /** Those of the sheets it draws from already, `most` of each kind. */
+  ofItsOwn(most = Number.POSITIVE_INFINITY): string {
     const lines = this.own.map((sheet) => {
       const all = paintsOf(sheet)
       const named = (kind: Paint['kind']) => [
@@ -68,7 +71,7 @@ export class Palette {
         ['pictures of several tiles', named('piece')],
         ['tiles', named('tile')],
       ] as const
-      const words = parts.flatMap(([title, names]) => (names.length > 0 ? [`${title}: ${names.join(', ')}`] : []))
+      const words = parts.flatMap(([title, names]) => (names.length > 0 ? [`${title}: ${firstOf(names, most)}`] : []))
       return `${sheet.id} has ${words.join('; ')}.`
     })
     return lines.join('\n')

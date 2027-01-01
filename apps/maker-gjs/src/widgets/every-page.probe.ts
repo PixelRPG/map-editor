@@ -24,6 +24,7 @@ import { drawOn } from '../services/draw-on-picture.ts'
 import { drawPicture } from '../services/draw-picture.ts'
 import { writeJsonFile } from '../services/file-io.ts'
 import { KeptGames } from '../services/kept-games.ts'
+import { listProposals } from '../services/open-proposal.ts'
 import { proposalFolder } from '../services/proposals.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import type { GuestStage } from '../services/run-guest.ts'
@@ -515,6 +516,7 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
       writeJsonFile(join(folder, 'p2.json'), { ...proposal, ...picture(0), more, at: 2 })
       void drawLook(store, window, 'people-child')
     })
+    await open('all that the assistant proposes', () => listProposals(parts._projectStore, window))
     await open('draw a figure', () => {
       void drawFigure(parts._projectStore, window, { id: 'hero', spriteSetId: 'people-child', name: 'Child' })
     })

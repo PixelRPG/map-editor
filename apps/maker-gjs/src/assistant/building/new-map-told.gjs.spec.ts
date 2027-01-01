@@ -1,7 +1,7 @@
 /** What the answer says of a map that is new, on copies of the harvest. GJS only: the node target stubs `gi`. */
 import { describe, expect, it, on } from '@gjsify/unit'
 
-import { benchAt, harvestCopy } from '../bench.fixture.ts'
+import { benchAt, harvestCopy, templateCopy } from '../bench.fixture.ts'
 import { callTool } from '../tool-list.ts'
 
 const PATIENT = { timeout: 120_000 }
@@ -25,6 +25,24 @@ export default async () => {
           expect(lines.length).toBe(1)
           expect(lines[0]).toContain('To paint mill and moor with: garden has grounds whose edges join: Path, ')
           expect(lines[0]).toContain('pictures of several tiles: Tree, ')
+        },
+        PATIENT,
+      )
+
+      await it(
+        'names only the first of a sheet with very many, and paints one tile by its name',
+        async () => {
+          const bench = await benchAt(templateCopy('blank-starter'))
+          const moor = { map: 'Moor', size: '12x10', ground: 'Grass' }
+          const { text } = await callTool(bench, 'build', { why: 'a map', only_try: true, changes: [moor] })
+          const [line] = linesWith(text, 'To paint ')
+          expect(line).toContain('pictures of several tiles: Tree, ')
+          expect(line).toContain(' more; tiles: ')
+          expect(line).toContain('All of them: {"paint":"moor"}.')
+          expect(line.length).toBeLessThan(1800)
+          const torch = { paint: 'Moor', shapes: { Torch: 'dots row 3 column 4' } }
+          const lit = await callTool(bench, 'build', { why: 'light', only_try: true, changes: [moor, torch] })
+          expect(linesWith(lit.text, 'Painted there: ')[0]).toContain('Torch 4,3')
         },
         PATIENT,
       )

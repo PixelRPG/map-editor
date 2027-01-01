@@ -1105,6 +1105,10 @@ msgstr ""
 msgid "A person who talks to your hero and can walk around."
 msgstr ""
 
+#. Translators: a picture of the game that has no name.
+msgid "A picture"
+msgstr ""
+
 msgid "A picture of your own"
 msgstr ""
 
@@ -1431,6 +1435,9 @@ msgstr ""
 msgid "Answers"
 msgstr ""
 
+msgid "Anvil"
+msgstr ""
+
 msgid "Anvil smith"
 msgstr ""
 
@@ -1452,6 +1459,9 @@ msgstr ""
 msgid "Arch arches doorway"
 msgstr ""
 
+msgid "Arched mirror"
+msgstr ""
+
 msgid "Are you in the same Wi-Fi?"
 msgstr ""
 
@@ -1462,6 +1472,9 @@ msgid "Arrive facing"
 msgstr ""
 
 msgid "Arrow arrows"
+msgstr ""
+
+msgid "Arrow slit"
 msgstr ""
 
 msgid "As guessed"
@@ -1574,6 +1587,9 @@ msgstr ""
 msgid "Barred framed double door"
 msgstr ""
 
+msgid "Barred grey door"
+msgstr ""
+
 msgid "Barred grey double door"
 msgstr ""
 
@@ -1583,13 +1599,28 @@ msgstr ""
 msgid "Barred round grey double door"
 msgstr ""
 
+msgid "Barred round wooden door"
+msgstr ""
+
 msgid "Barred round wooden double door"
+msgstr ""
+
+msgid "Barred wooden door"
 msgstr ""
 
 msgid "Barred wooden double door"
 msgstr ""
 
+msgid "Barred wooden window"
+msgstr ""
+
+msgid "Barrel"
+msgstr ""
+
 msgid "Barrel barrels"
+msgstr ""
+
+msgid "Barrel with iron hoops"
 msgstr ""
 
 msgid "Bars prison cage"
@@ -1598,7 +1629,22 @@ msgstr ""
 msgid "Basics"
 msgstr ""
 
+msgid "Bed"
+msgstr ""
+
 msgid "Bed beds sleep furniture"
+msgstr ""
+
+msgid "Bed with the pillow on the left"
+msgstr ""
+
+msgid "Bed with the pillow on the right"
+msgstr ""
+
+msgid "Bed without a blanket"
+msgstr ""
+
+msgid "Bedside table"
 msgstr ""
 
 msgid "Beetle"
@@ -1652,7 +1698,13 @@ msgstr ""
 msgid "Below the hero"
 msgstr ""
 
+msgid "Bench"
+msgstr ""
+
 msgid "Bench benches furniture"
+msgstr ""
+
+msgid "Bench from the side"
 msgstr ""
 
 msgid "Berries berry"
@@ -1679,10 +1731,19 @@ msgstr ""
 msgid "Blue"
 msgstr ""
 
+msgid "Blue egg"
+msgstr ""
+
 msgid "Blue flower bed"
 msgstr ""
 
 msgid "Blue house"
+msgstr ""
+
+msgid "Board without words"
+msgstr ""
+
+msgid "Boat"
 msgstr ""
 
 msgid "Boat boats ship"
@@ -1694,10 +1755,16 @@ msgstr ""
 msgid "Book books"
 msgstr ""
 
+msgid "Bookshelf"
+msgstr ""
+
 msgid "Both sides at once"
 msgstr ""
 
 msgid "Bottle bottles potion drink juice"
+msgstr ""
+
+msgid "Bottle with a candle"
 msgstr ""
 
 msgid "Bottom half blocks"
@@ -1716,6 +1783,9 @@ msgid "Bottom-left corner blocks"
 msgstr ""
 
 msgid "Bottom-right corner blocks"
+msgstr ""
+
+msgid "Bowl"
 msgstr ""
 
 msgid "Bowl bowls soup"
@@ -1744,6 +1814,9 @@ msgstr ""
 msgid "Bring “%s” back"
 msgstr ""
 
+msgid "Bronze throne"
+msgstr ""
+
 msgid "Broom sweep"
 msgstr ""
 
@@ -1759,7 +1832,19 @@ msgstr ""
 msgid "Brown flat roof"
 msgstr ""
 
+msgid "Brown floor tiles"
+msgstr ""
+
+msgid "Brown mushroom"
+msgstr ""
+
 msgid "Brown pointed roof"
+msgstr ""
+
+msgid "Brown rock"
+msgstr ""
+
+msgid "Brown rock in the water"
 msgstr ""
 
 msgid "Brown stone slab"
@@ -1835,7 +1920,13 @@ msgstr ""
 msgid "Cake cakes"
 msgstr ""
 
+msgid "Campfire"
+msgstr ""
+
 msgid "Campfire fire wood"
+msgstr ""
+
+msgid "Campfire that is out"
 msgstr ""
 
 #. Whoever hosts this knows whether the chosen thing can be, and switches the action off for one that cannot.
@@ -1851,7 +1942,13 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
+msgid "Candle"
+msgstr ""
+
 msgid "Candle candles light"
+msgstr ""
+
+msgid "Candlestick for three"
 msgstr ""
 
 msgid "Carpet rug"
@@ -1888,7 +1985,22 @@ msgstr ""
 msgid "Cave caves cavern"
 msgstr ""
 
+msgid "Chair"
+msgstr ""
+
 msgid "Chair chairs stool armchair seat furniture"
+msgstr ""
+
+msgid "Chair facing left"
+msgstr ""
+
+msgid "Chair facing right"
+msgstr ""
+
+msgid "Chair from behind"
+msgstr ""
+
+msgid "Chair with a cushion"
 msgstr ""
 
 msgid "Change"
@@ -2073,6 +2185,12 @@ msgid "Chest chests treasure box"
 msgstr ""
 
 msgid "Chest is open"
+msgstr ""
+
+msgid "Chest of drawers"
+msgstr ""
+
+msgid "Chest with iron bands"
 msgstr ""
 
 msgid "Child"
@@ -2454,7 +2572,22 @@ msgstr ""
 msgid "Cracked white wall"
 msgstr ""
 
+msgid "Crate"
+msgstr ""
+
 msgid "Crate crates box boxes"
+msgstr ""
+
+msgid "Crate of green fruit"
+msgstr ""
+
+msgid "Crate of red fruit"
+msgstr ""
+
+msgid "Crate of yellow fruit"
+msgstr ""
+
+msgid "Crate with iron edges"
 msgstr ""
 
 msgid "Create"
@@ -2472,7 +2605,16 @@ msgstr ""
 msgid "Ctrl+Enter"
 msgstr ""
 
+msgid "Cuckoo clock"
+msgstr ""
+
+msgid "Cup"
+msgstr ""
+
 msgid "Cup cups mug glass goblet tea coffee"
+msgstr ""
+
+msgid "Cup of coffee"
 msgstr ""
 
 msgid "Cupboard"
@@ -2643,6 +2785,9 @@ msgstr ""
 msgid "Description"
 msgstr ""
 
+msgid "Desk"
+msgstr ""
+
 msgid "Dialogue"
 msgstr ""
 
@@ -2703,6 +2848,9 @@ msgstr ""
 #. Translators: %s is a list of the maps that have a door to the map that is deleted.
 #, javascript-format
 msgid "Doors on %s lead here and will stop working."
+msgstr ""
+
+msgid "Doorway"
 msgstr ""
 
 msgid "Down"
@@ -2817,6 +2965,9 @@ msgstr ""
 msgid "Drops item"
 msgstr ""
 
+msgid "Drumstick"
+msgstr ""
+
 msgid "Drying rack"
 msgstr ""
 
@@ -2887,7 +3038,16 @@ msgstr ""
 msgid "Empty"
 msgstr ""
 
+msgid "Empty bed"
+msgstr ""
+
+msgid "Empty fruit crate"
+msgstr ""
+
 msgid "Empty heart"
+msgstr ""
+
+msgid "Empty shelf"
 msgstr ""
 
 msgid "Empty. You choose what it can do."
@@ -3056,7 +3216,16 @@ msgstr ""
 msgid "Fir"
 msgstr ""
 
+msgid "Fireplace"
+msgstr ""
+
 msgid "Fireplace fire oven stove"
+msgstr ""
+
+msgid "Fireplace with a frame"
+msgstr ""
+
+msgid "Fireplace without a fire"
 msgstr ""
 
 msgid "First choose a thing, then click the map"
@@ -3097,6 +3266,12 @@ msgid "Floor ground"
 msgstr ""
 
 msgid "Floor tile"
+msgstr ""
+
+msgid "Floorboards"
+msgstr ""
+
+msgid "Floorboards from left to right"
 msgstr ""
 
 msgid "Floors, grass, water, paths"
@@ -3178,6 +3353,9 @@ msgstr ""
 msgid "Fox"
 msgstr ""
 
+msgid "Framed door"
+msgstr ""
+
 msgid "Framed double door"
 msgstr ""
 
@@ -3230,6 +3408,9 @@ msgstr ""
 msgid "Fruit stall"
 msgstr ""
 
+msgid "Full bookshelf"
+msgstr ""
+
 msgid "Full box"
 msgstr ""
 
@@ -3279,6 +3460,9 @@ msgid "Gate is open"
 msgstr ""
 
 msgid "Gear"
+msgstr ""
+
+msgid "Gems"
 msgstr ""
 
 msgid "Gems gem jewel diamond crystal"
@@ -3373,6 +3557,12 @@ msgstr ""
 msgid "Go to the door in “%s”"
 msgstr ""
 
+msgid "Goblet"
+msgstr ""
+
+msgid "Goblet of wine"
+msgstr ""
+
 msgid "Goes for enemies near the hero. Nothing can hurt a friend."
 msgstr ""
 
@@ -3401,7 +3591,16 @@ msgstr ""
 msgid "Going through a door"
 msgstr ""
 
+msgid "Gold coins"
+msgstr ""
+
 msgid "Gold treasure"
+msgstr ""
+
+msgid "Golden key"
+msgstr ""
+
+msgid "Golden throne"
 msgstr ""
 
 #. Translators: %s is a list of maps.
@@ -3439,6 +3638,12 @@ msgstr ""
 msgid "Gravel"
 msgstr ""
 
+msgid "Gravestone"
+msgstr ""
+
+msgid "Gravestone with words"
+msgstr ""
+
 msgid "Green"
 msgstr ""
 
@@ -3448,13 +3653,28 @@ msgstr ""
 msgid "Green banner with an emblem"
 msgstr ""
 
+msgid "Green book"
+msgstr ""
+
+msgid "Green bottle"
+msgstr ""
+
 msgid "Green carpet"
 msgstr ""
 
 msgid "Green curtain"
 msgstr ""
 
+msgid "Green painting"
+msgstr ""
+
 msgid "Green rug"
+msgstr ""
+
+msgid "Green star"
+msgstr ""
+
+msgid "Green stew"
 msgstr ""
 
 msgid "Green tent"
@@ -3472,6 +3692,12 @@ msgstr ""
 msgid "Grey castle wall"
 msgstr ""
 
+msgid "Grey door"
+msgstr ""
+
+msgid "Grey door with slits"
+msgstr ""
+
 msgid "Grey double door"
 msgstr ""
 
@@ -3481,10 +3707,25 @@ msgstr ""
 msgid "Grey flat roof"
 msgstr ""
 
+msgid "Grey floor tiles"
+msgstr ""
+
 msgid "Grey pointed roof"
 msgstr ""
 
+msgid "Grey rock"
+msgstr ""
+
+msgid "Grey rock in the water"
+msgstr ""
+
 msgid "Grey stone slab"
+msgstr ""
+
+msgid "Grey window"
+msgstr ""
+
+msgid "Grey window with teal curtains"
 msgstr ""
 
 msgid "Ground"
@@ -3505,7 +3746,13 @@ msgstr ""
 msgid "Hand it over"
 msgstr ""
 
+msgid "Hanging pans"
+msgstr ""
+
 msgid "Hanging signs"
+msgstr ""
+
+msgid "Hanging towels"
 msgstr ""
 
 msgid "Hard"
@@ -3545,6 +3792,9 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Heal fully"
+msgstr ""
+
+msgid "Heap of gold"
 msgstr ""
 
 msgid "Heart"
@@ -3797,6 +4047,9 @@ msgstr ""
 msgid "Initial facing"
 msgstr ""
 
+msgid "Ink and feather"
+msgstr ""
+
 msgid "Ink feather pen"
 msgstr ""
 
@@ -3829,6 +4082,12 @@ msgid "Invite link copied."
 msgstr ""
 
 msgid "Invite someone to this project"
+msgstr ""
+
+msgid "Iron bars"
+msgstr ""
+
+msgid "Iron gate"
 msgstr ""
 
 msgid "Is"
@@ -4115,7 +4374,25 @@ msgstr ""
 msgid "Kitchen cooking"
 msgstr ""
 
+msgid "Kitchen cupboard"
+msgstr ""
+
+msgid "Kitchen shelf"
+msgstr ""
+
+msgid "Kitchen shelf with bottles"
+msgstr ""
+
+msgid "Kitchen shelf with plates"
+msgstr ""
+
+msgid "Kitchen sink"
+msgstr ""
+
 msgid "Knockback (tiles)"
+msgstr ""
+
+msgid "Ladder"
 msgstr ""
 
 msgid "Ladder ladders"
@@ -4131,6 +4408,12 @@ msgid "Language options"
 msgstr ""
 
 msgid "Languages"
+msgstr ""
+
+msgid "Lantern"
+msgstr ""
+
+msgid "Lantern that is out"
 msgstr ""
 
 msgid "Large"
@@ -4189,6 +4472,12 @@ msgctxt "side of a figure"
 msgid "Left"
 msgstr ""
 
+msgid "Left end of a pier"
+msgstr ""
+
+msgid "Left end of a table"
+msgstr ""
+
 msgid "Left half blocks"
 msgstr ""
 
@@ -4217,10 +4506,22 @@ msgstr ""
 msgid "Letter letters paper ticket"
 msgstr ""
 
+msgid "Letter with a seal"
+msgstr ""
+
 msgid "Level"
 msgstr ""
 
+msgid "Lever"
+msgstr ""
+
 msgid "Lever levers switch"
+msgstr ""
+
+msgid "Lever to the left"
+msgstr ""
+
+msgid "Lever to the right"
 msgstr ""
 
 msgid "Library"
@@ -4247,12 +4548,18 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
+msgid "Light floor tiles"
+msgstr ""
+
 msgid "Like the hero"
 msgstr ""
 
 #. Translators: %s is a list of players ("Player 2, Player 3") who were the person who is deleted.
 #, javascript-format
 msgid "Like the hero from then on: %s."
+msgstr ""
+
+msgid "Lily pad"
 msgstr ""
 
 msgid "Line"
@@ -4340,6 +4647,18 @@ msgid "Looks at whoever comes near"
 msgstr ""
 
 msgid "Looks like the hero"
+msgstr ""
+
+msgid "Low bookshelf"
+msgstr ""
+
+msgid "Low chest of drawers"
+msgstr ""
+
+msgid "Low crate"
+msgstr ""
+
+msgid "Low cupboard"
 msgstr ""
 
 msgid "Lucky charm"
@@ -4499,6 +4818,21 @@ msgstr ""
 msgid "Mia"
 msgstr ""
 
+msgid "Middle of a table"
+msgstr ""
+
+msgid "Mine cart"
+msgstr ""
+
+msgid "Mine cart with coal"
+msgstr ""
+
+msgid "Mine cart with gold"
+msgstr ""
+
+msgid "Mine cart with silver"
+msgstr ""
+
 msgid "Mirror"
 msgstr ""
 
@@ -4559,6 +4893,9 @@ msgstr ""
 msgid "Mood…"
 msgstr ""
 
+msgid "Mooring post"
+msgstr ""
+
 msgid "More"
 msgstr ""
 
@@ -4593,6 +4930,12 @@ msgid "More…"
 msgstr ""
 
 msgid "Moss"
+msgstr ""
+
+msgid "Mossy brown rock"
+msgstr ""
+
+msgid "Mossy grey rock"
 msgstr ""
 
 msgid "Most hearts"
@@ -4723,6 +5066,12 @@ msgid "Name, like “Say hello”"
 msgstr ""
 
 msgid "Name, like “Sword”"
+msgstr ""
+
+msgid "Narrow chest of drawers"
+msgstr ""
+
+msgid "Narrow cupboard"
 msgstr ""
 
 msgid "Navigation"
@@ -5239,6 +5588,9 @@ msgstr ""
 msgid "Nothing after this happens. Move this step to the bottom."
 msgstr ""
 
+msgid "Nothing changes until you take one."
+msgstr ""
+
 msgid "Nothing found"
 msgstr ""
 
@@ -5705,10 +6057,19 @@ msgstr ""
 msgid "Open as a copy: %s"
 msgstr ""
 
+msgid "Open crate"
+msgstr ""
+
 msgid "Open for everybody"
 msgstr ""
 
 msgid "Open framed double door"
+msgstr ""
+
+msgid "Open green book"
+msgstr ""
+
+msgid "Open grey door"
 msgstr ""
 
 msgid "Open it"
@@ -5720,10 +6081,31 @@ msgstr ""
 msgid "Open map"
 msgstr ""
 
+msgid "Open red book"
+msgstr ""
+
 msgid "Open round framed double door"
 msgstr ""
 
+msgid "Open round teal door"
+msgstr ""
+
+msgid "Open round wooden door"
+msgstr ""
+
 msgid "Open round wooden double door"
+msgstr ""
+
+msgid "Open sack"
+msgstr ""
+
+msgid "Open scroll"
+msgstr ""
+
+msgid "Open teal book"
+msgstr ""
+
+msgid "Open teal door"
 msgstr ""
 
 msgid "Open the bag"
@@ -5745,6 +6127,9 @@ msgid "Open this map in the editor"
 msgstr ""
 
 msgid "Open web page"
+msgstr ""
+
+msgid "Open wooden door"
 msgstr ""
 
 msgid "Open wooden double door"
@@ -5772,7 +6157,16 @@ msgstr ""
 msgid "Orange curtain"
 msgstr ""
 
+msgid "Orange gem"
+msgstr ""
+
+msgid "Orange painting"
+msgstr ""
+
 msgid "Orange rug"
+msgstr ""
+
+msgid "Orange star"
 msgstr ""
 
 msgid "Order of the list"
@@ -6045,6 +6439,9 @@ msgstr ""
 msgid "Pieces"
 msgstr ""
 
+msgid "Pier"
+msgstr ""
+
 msgid "Pier jetty bridge"
 msgstr ""
 
@@ -6114,7 +6511,13 @@ msgstr ""
 msgid "Plant bed"
 msgstr ""
 
+msgid "Plate"
+msgstr ""
+
 msgid "Plate behind the coins"
+msgstr ""
+
+msgid "Plate of food"
 msgstr ""
 
 msgid "Plate plates dish dishes"
@@ -6230,6 +6633,9 @@ msgstr ""
 msgid "Plum plums fruit"
 msgstr ""
 
+msgid "Pointed stone window"
+msgstr ""
+
 msgid "Polygon"
 msgstr ""
 
@@ -6287,6 +6693,10 @@ msgstr ""
 msgid "Projects"
 msgstr ""
 
+#. Translators: the title of a list: pictures the assistant would draw otherwise.
+msgid "Proposals of the assistant"
+msgstr ""
+
 msgid "Pull the line. The hero walks behind what is above it."
 msgstr ""
 
@@ -6299,7 +6709,16 @@ msgstr ""
 msgid "Purple"
 msgstr ""
 
+msgid "Purple flower"
+msgstr ""
+
+msgid "Purple gem"
+msgstr ""
+
 msgid "Purple leaves"
+msgstr ""
+
+msgid "Purple star"
 msgstr ""
 
 #. Translators: in the menu of an action that is inside another one, to put it below that; %s is like 'If “Bell” is in the bag'.
@@ -6351,6 +6770,18 @@ msgstr ""
 msgid "Rail rails tracks train"
 msgstr ""
 
+msgid "Rails"
+msgstr ""
+
+msgid "Rails from left to right"
+msgstr ""
+
+msgid "Raised iron gate"
+msgstr ""
+
+msgid "Raised round iron gate"
+msgstr ""
+
 msgid "Reach (tiles)"
 msgstr ""
 
@@ -6397,10 +6828,28 @@ msgstr ""
 msgid "Red banner with an emblem"
 msgstr ""
 
+msgid "Red book"
+msgstr ""
+
+msgid "Red book with a cross"
+msgstr ""
+
+msgid "Red bottle"
+msgstr ""
+
 msgid "Red carpet"
 msgstr ""
 
+msgid "Red flower"
+msgstr ""
+
 msgid "Red flower bed"
+msgstr ""
+
+msgid "Red mushroom"
+msgstr ""
+
+msgid "Red stew"
 msgstr ""
 
 #, javascript-format
@@ -6507,11 +6956,20 @@ msgctxt "side of a figure"
 msgid "Right"
 msgstr ""
 
+msgid "Right end of a pier"
+msgstr ""
+
+msgid "Right end of a table"
+msgstr ""
+
 msgid "Right half blocks"
 msgstr ""
 
 #, javascript-format
 msgid "Right now %s is sharing this game."
+msgstr ""
+
+msgid "Roast"
 msgstr ""
 
 msgid "Rock rocks stone stones mountain cave"
@@ -6537,6 +6995,12 @@ msgstr ""
 msgid "Rope ropes"
 msgstr ""
 
+msgid "Round doorway"
+msgstr ""
+
+msgid "Round framed door"
+msgstr ""
+
 msgid "Round framed double door"
 msgstr ""
 
@@ -6549,13 +7013,35 @@ msgstr ""
 msgid "Round grey double door with slits"
 msgstr ""
 
+msgid "Round grey window"
+msgstr ""
+
+msgid "Round iron gate"
+msgstr ""
+
+msgid "Round mirror"
+msgstr ""
+
+msgid "Round teal door"
+msgstr ""
+
 msgid "Round to walk"
+msgstr ""
+
+#. Of one tile, from `scripts/roguelike-pictures.mjs`.
+msgid "Round wooden door"
+msgstr ""
+
+msgid "Round wooden door with slits"
 msgstr ""
 
 msgid "Round wooden double door"
 msgstr ""
 
 msgid "Round wooden double door with slits"
+msgstr ""
+
+msgid "Round wooden window"
 msgstr ""
 
 #. Translators: what a screen reader says for one pixel of a picture: %1$s is its row, %2$s its column, %3$s its colour.
@@ -6576,6 +7062,12 @@ msgid "Runaway Harvest"
 msgstr ""
 
 msgid "Runs after your hero when they come near."
+msgstr ""
+
+msgid "Sack"
+msgstr ""
+
+msgid "Sack of potatoes"
 msgstr ""
 
 msgid "Sack sacks bag flour"
@@ -6657,6 +7149,9 @@ msgstr ""
 msgid "Script"
 msgstr ""
 
+msgid "Scroll"
+msgstr ""
+
 msgid "Scroll scrolls map paper"
 msgstr ""
 
@@ -6736,6 +7231,9 @@ msgstr ""
 msgid "Sharing did not start. Please try again."
 msgstr ""
 
+msgid "Sheet of paper"
+msgstr ""
+
 msgid "Shelf shelves bookcase furniture"
 msgstr ""
 
@@ -6743,6 +7241,9 @@ msgid "Shop"
 msgstr ""
 
 msgid "Shops and inns"
+msgstr ""
+
+msgid "Short ladder"
 msgstr ""
 
 msgid "Shorter"
@@ -6854,6 +7355,18 @@ msgstr ""
 msgid "Sign signs board"
 msgstr ""
 
+msgid "Silver candlestick for three"
+msgstr ""
+
+msgid "Silver coins"
+msgstr ""
+
+msgid "Silver throne"
+msgstr ""
+
+msgid "Silver weathercock"
+msgstr ""
+
 msgid "Single tiles again"
 msgstr ""
 
@@ -6882,7 +7395,13 @@ msgstr ""
 msgid "Skipped by the game"
 msgstr ""
 
+msgid "Skull"
+msgstr ""
+
 msgid "Skull skulls skeleton"
+msgstr ""
+
+msgid "Sleeping mat"
 msgstr ""
 
 msgid "Slide playground"
@@ -6907,7 +7426,28 @@ msgstr ""
 msgid "Small extras"
 msgstr ""
 
+msgid "Small fireplace"
+msgstr ""
+
+msgid "Small green banner"
+msgstr ""
+
+msgid "Small grey window"
+msgstr ""
+
 msgid "Small house"
+msgstr ""
+
+msgid "Small mirror"
+msgstr ""
+
+msgid "Small red banner"
+msgstr ""
+
+msgid "Small teal banner"
+msgstr ""
+
+msgid "Small wooden window"
 msgstr ""
 
 msgid "Smaller tiles"
@@ -7067,6 +7607,15 @@ msgstr ""
 msgid "Squirrel"
 msgstr ""
 
+msgid "Stack of gold coins"
+msgstr ""
+
+msgid "Stack of silver coins"
+msgstr ""
+
+msgid "Stack of wood"
+msgstr ""
+
 msgid "Stairs steps staircase"
 msgstr ""
 
@@ -7191,8 +7740,26 @@ msgstr ""
 msgid "Stone"
 msgstr ""
 
+msgid "Stone bed"
+msgstr ""
+
+msgid "Stone chair"
+msgstr ""
+
+msgid "Stone cross"
+msgstr ""
+
 #. Not "rock": it is a floor, and who looks for a rock wants to be stopped by it.
 msgid "Stone stones paving"
+msgstr ""
+
+msgid "Stone table"
+msgstr ""
+
+msgid "Stones in the grass"
+msgstr ""
+
+msgid "Stool"
 msgstr ""
 
 msgid "Stop"
@@ -7294,6 +7861,12 @@ msgstr ""
 msgid "Tab leads out of the game."
 msgstr ""
 
+msgid "Table"
+msgstr ""
+
+msgid "Table on one leg"
+msgstr ""
+
 msgid "Table tables desk furniture"
 msgstr ""
 
@@ -7370,6 +7943,9 @@ msgid "Talked to somebody"
 msgstr ""
 
 msgid "Tall"
+msgstr ""
+
+msgid "Tall candle"
 msgstr ""
 
 msgid "Tall fireplace"
@@ -7472,13 +8048,34 @@ msgstr ""
 msgid "Teal banner with an emblem"
 msgstr ""
 
+msgid "Teal book"
+msgstr ""
+
+msgid "Teal bottle"
+msgstr ""
+
 msgid "Teal carpet"
 msgstr ""
 
 msgid "Teal curtain"
 msgstr ""
 
+msgid "Teal door"
+msgstr ""
+
+msgid "Teal flower"
+msgstr ""
+
+msgid "Teal gem"
+msgstr ""
+
+msgid "Teal painting"
+msgstr ""
+
 msgid "Teal rug"
+msgstr ""
+
+msgid "Teapot"
 msgstr ""
 
 msgid "Teapot tea pot"
@@ -8382,6 +8979,15 @@ msgstr ""
 msgid "Tick it off where it happens: add the action “%s” and choose “%s”."
 msgstr ""
 
+msgid "Tied green curtains"
+msgstr ""
+
+msgid "Tied orange curtains"
+msgstr ""
+
+msgid "Tied teal curtains"
+msgstr ""
+
 msgid "Tile"
 msgstr ""
 
@@ -8459,6 +9065,9 @@ msgstr ""
 msgid "To the start page"
 msgstr ""
 
+msgid "Toadstool"
+msgstr ""
+
 msgid "Together"
 msgstr ""
 
@@ -8518,6 +9127,12 @@ msgstr ""
 msgid "Top-right corner blocks"
 msgstr ""
 
+msgid "Torch"
+msgstr ""
+
+msgid "Torch that is out"
+msgstr ""
+
 msgid "Torch torches fire light"
 msgstr ""
 
@@ -8534,6 +9149,12 @@ msgid "Toy toys play"
 msgstr ""
 
 msgid "Tree"
+msgstr ""
+
+msgid "Tree stump"
+msgstr ""
+
+msgid "Tree stump with an axe"
 msgstr ""
 
 #. Translators: this and the next ones are words somebody may type to find pictures, as many as you like, with spaces between them. The first word is shown as an example of what one can look for.
@@ -8605,6 +9226,9 @@ msgstr ""
 msgid "Twig twigs stick branch wood"
 msgstr ""
 
+msgid "Two bottles"
+msgstr ""
+
 msgid "Type the code or paste the link that a friend sent you."
 msgstr ""
 
@@ -8630,6 +9254,9 @@ msgid "Unequip %1$s"
 msgstr ""
 
 msgid "Unknown"
+msgstr ""
+
+msgid "Unmade bed"
 msgstr ""
 
 msgid "Until you join again, you are building alone in your copy."
@@ -8846,7 +9473,19 @@ msgstr ""
 msgid "Walks the same way again and again."
 msgstr ""
 
+msgid "Wall cupboard"
+msgstr ""
+
 msgid "Wall of the hall"
+msgstr ""
+
+msgid "Wall shelf"
+msgstr ""
+
+msgid "Wall shelf with bottles"
+msgstr ""
+
+msgid "Wall shelf with plates"
 msgstr ""
 
 msgid "Wall walls house building"
@@ -9316,6 +9955,9 @@ msgstr ""
 msgid "White flat roof"
 msgstr ""
 
+msgid "White flower"
+msgstr ""
+
 msgid "White flower bed"
 msgstr ""
 
@@ -9446,10 +10088,31 @@ msgstr ""
 msgid "Wood"
 msgstr ""
 
+msgid "Wooden cross"
+msgstr ""
+
+msgid "Wooden door"
+msgstr ""
+
+msgid "Wooden door with slits"
+msgstr ""
+
 msgid "Wooden double door"
 msgstr ""
 
 msgid "Wooden double door with slits"
+msgstr ""
+
+msgid "Wooden weathercock"
+msgstr ""
+
+msgid "Wooden window"
+msgstr ""
+
+msgid "Wooden window with orange curtains"
+msgstr ""
+
+msgid "Wooden window with shutters"
 msgstr ""
 
 msgid "Words written in it stay in your game files. Players only see them where nothing else is written."
@@ -9472,6 +10135,18 @@ msgid "Writing in %s. Click to switch language."
 msgstr ""
 
 msgid "Yellow"
+msgstr ""
+
+msgid "Yellow bottle"
+msgstr ""
+
+msgid "Yellow gem"
+msgstr ""
+
+msgid "Yellow star"
+msgstr ""
+
+msgid "Yellow stew"
 msgstr ""
 
 #. A short button, so that the question keeps the room on a phone.
@@ -9541,6 +10216,10 @@ msgid "You can play it all the same. Once somebody does “%s”, this page chec
 msgstr ""
 
 msgid "You got 10 coins"
+msgstr ""
+
+#. Translators: in the list of proposals of the assistant, after the last one was answered.
+msgid "You have answered all of them."
 msgstr ""
 
 msgid "You have no sounds of your own yet. Bark like a dog, knock on the table, whistle!"

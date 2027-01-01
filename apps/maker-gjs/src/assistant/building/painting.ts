@@ -6,6 +6,7 @@ import { Asked } from '../asked.ts'
 import { Refusal } from '../tool.ts'
 import { giveBridges, waterBelow } from './bridges.ts'
 import { eachOf, Faults, refuse, shown } from './faults.ts'
+import { edgesSeen } from './grounds.ts'
 import { isOnMap, MapCanvas, mapOnData, type Paint, type Tile } from './map-canvas.ts'
 import { NOTHING, Palette } from './palette.ts'
 import type { ChangeKind, Work } from './work.ts'
@@ -70,7 +71,10 @@ export const paint: ChangeKind = {
     }
     canvas.done()
     // Whoever is put there in the same call stands on what was painted.
-    work.ground.set(id, mapOnData(map, work.sheets))
+    const painted = mapOnData(map, work.sheets)
+    work.ground.set(id, painted)
+    const laid = inOrder.flatMap(({ paint: one, tiles }) => (one.kind === 'terrain' ? tiles : []))
+    draft.notes.push(...edgesSeen(map, laid, painted))
     return () => {}
   },
 }

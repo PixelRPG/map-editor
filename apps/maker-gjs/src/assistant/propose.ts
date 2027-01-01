@@ -12,9 +12,11 @@ import {
 } from '@pixelrpg/drawing'
 
 import { deleteFile } from '../services/file-io.ts'
+import { tilesOf } from '../services/picture-edits.ts'
 import {
   answerFile,
   changeOf,
+  forCopy,
   isForSame,
   picturesOf,
   type Proposal,
@@ -41,7 +43,10 @@ export class KeptProposals extends NumberedFiles<Proposal> {
   protected readonly kind = { name: 'proposal', madeBy: '"keep_picture" with "propose_for"' }
 
   override keep(proposal: Proposal): string {
-    const older = this.names().filter((name) => isForSame(this.find(name), proposal))
+    const older = this.names().filter((name) => {
+      const other = this.find(name)
+      return isForSame(other, proposal) || isForSame(forCopy(other, this.answerTo(name).place), proposal)
+    })
     // First the new one: its number is above all there are, so no name means two proposals.
     const name = super.keep(proposal)
     for (const one of older) this.drop(one)
@@ -118,31 +123,59 @@ export function withdrawn({ proposals }: Workbench, name: string): Answer {
   }
 }
 
+/** In place of a name: each proposal there is. */
+export const ALL_PROPOSALS = 'all'
+
+/** A line or two for each, the latest first. */
+export function allAnswers(bench: Workbench): Answer {
+  const names = bench.proposals.names().reverse()
+  if (names.length === 0) return { text: 'There is no proposal: "propose_for" makes one.' }
+  const told = names.map((name) => {
+    try {
+      return answered(bench, name).text
+    } catch (error) {
+      if (error instanceof Refusal) return error.message
+      throw error
+    }
+  })
+  return { text: told.join('\n') }
+}
+
 /** What the person did with it, for whoever asks: nobody can tell a model by itself. */
 export function answerTo(bench: Workbench, name: string): Answer {
+  const { text, here, now, isChanged } = answered(bench, name)
+  return { text: [text, ...(isChanged ? [asItIs(here, now)] : [])].join('\n') }
+}
+
+function answered(bench: Workbench, name: string) {
   const proposal = bench.proposals.find(name)
-  const { called, why, width, height } = proposal
-  const seen = picturesOf(proposal).map(({ place, change: packed, whole: all }) => {
-    const now = readOf(bench, place) ?? gone(called)
+  const { state, wish, place: copy } = bench.proposals.answerTo(name)
+  const { why, width, height } = proposal
+  const here = { ...forCopy(proposal, copy), called: copy ? nameOfCopy(proposal, copy) : proposal.called }
+  const seen = picturesOf(here).map(({ place, change: packed, whole: all }) => {
+    const now = readOf(bench, place) ?? gone(here.called)
     const [change, whole] = [changeOf(packed, proposal), changeOf(all, proposal)]
     if (!change || !whole || now.width !== width || now.height !== height) {
-      throw new Refusal(`"${name}" does not fit "${called}" any more. Propose again for it as it is now.`)
+      throw new Refusal(`"${name}" does not fit "${here.called}" any more. Propose again for it as it is now.`)
     }
     return { now, change, isAsIs: changeBetween(now, withChange(emptyPicture(now), whole)).cells.length === 0 }
   })
-  const { state, wish } = bench.proposals.answerTo(name)
   const isAsIs = seen.every((one) => one.isAsIs)
-  const side = wish && proposal.more ? sideWords(bench, proposal, wish) : ''
+  const side = wish && proposal.more ? sideWords(bench, here, wish) : ''
   const said = wish && `The person says what should be different: "${wish.words}"${side}${whereWords(wish.part)}.`
-  const text = [
-    `"${name}" for "${called}" ("${why}"): ${stateWords(state, isAsIs, countWords(seen))}`,
-    ...(said
-      ? [said, `Propose again for the same ${proposal.more ? 'figure' : 'picture'}; it takes the place of this one.`]
-      : []),
-    ...(isIn(state) && !isAsIs ? [asItIs(proposal, seen[0].now)] : []),
+  const kind = proposal.more ? 'figure' : 'picture'
+  const where = copy ? `for one place alone, which has a ${kind} of its own now, "${here.called}": ` : ''
+  const again = copy ? `for "${here.called}"` : `for the same ${kind}`
+  const lines = [
+    `"${name}" for "${proposal.called}" ("${why}"): ${where}${stateWords(state, isAsIs, countWords(seen))}`,
+    ...(said ? [said, `Propose again ${again}; it takes the place of this one.`] : []),
   ]
-  return { text: text.join('\n') }
+  return { text: lines.join('\n'), here, now: seen[0].now, isChanged: isIn(state) && !isAsIs }
 }
+
+/** As an answer names a picture, or a figure. */
+const nameOfCopy = ({ more }: Proposal, copy: NonNullable<ProposalAnswer['place']>): string =>
+  more ? copy.spriteSetId : `${copy.spriteSetId}#${tilesOf(copy)[0]}`
 
 /** A figure has more pictures than an answer has room for. */
 const asItIs = ({ called, more }: Proposal, now: Picture): string =>

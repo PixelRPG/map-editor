@@ -51,6 +51,14 @@ menu primary_menu {
       action: "win.close-project";
     }
   }
+  // Only while the assistant waits for an answer.
+  section {
+    item {
+      label: _("Proposals of the assistant");
+      action: "win.show-proposals";
+      hidden-when: "action-disabled";
+    }
+  }
   // The tier switch, one click from every view. It took the slot of a
   // Style submenu that duplicated Preferences › Color Scheme; `app.theme`
   // stays for drivers, Preferences keeps the row.

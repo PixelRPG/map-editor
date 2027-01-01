@@ -4,6 +4,7 @@ import {
   isLayerDataVisible,
   type MapData,
   type MapFloor,
+  type MapResource,
   sameJsonValue,
   SetMapFloorCommand,
   terrainCatalogForMap,
@@ -12,7 +13,7 @@ import {
 
 import type { ProjectStore } from '../../services/project-store.ts'
 import type { Asked } from '../asked.ts'
-import { mapOnData, type Sheets } from './map-canvas.ts'
+import { mapOnData, type Sheets, type Tile } from './map-canvas.ts'
 import { floorAsked } from './new-maps.ts'
 import type { Work } from './work.ts'
 
@@ -46,7 +47,10 @@ export function giveGround(map: MapData, asked: Asked, { names, ground, sheets }
   map.floor = { layerId: old.layerId, spriteSetId, spriteId }
   const resource = mapOnData(map, sheets)
   ground.set(map.id, resource)
-  const edged = withOwnEdges(layers, terrainCatalogForMap(resource))
+  const edged = withOwnEdges(
+    layers.flatMap(({ sprites = [] }) => sprites),
+    resource,
+  )
   if (edged.length > 0) {
     names.draft.notes.push(
       `${edged.join(', ')} on ${map.id} ${edged.length > 1 ? 'have' : 'has'} edges drawn with a ground of their own, and they stay as they are.`,
@@ -62,12 +66,23 @@ function oldGround({ spriteSetId, spriteId }: TileSprite, sheets: Sheets): (spri
   return (sprite) => sprite.spriteSetId === spriteSetId && ids.has(sprite.spriteId)
 }
 
-/** The grounds one does not see the floor through, as a pond whose shore is drawn with grass. */
-function withOwnEdges(layers: MapData['layers'], catalog: ReturnType<typeof terrainCatalogForMap>): string[] {
-  const all = layers.flatMap(({ sprites = [] }) =>
-    sprites.map((one) => catalog.terrainOfSprite(one.spriteSetId, one.spriteId)),
+/** The grounds whose edge is among `sprites` and hides the floor, as a pond whose shore is drawn with grass. */
+function withOwnEdges(sprites: readonly TileSprite[], resource: MapResource): string[] {
+  const catalog = terrainCatalogForMap(resource)
+  const edged = sprites.flatMap(({ spriteSetId, spriteId }) => {
+    const terrain = catalog.terrainOfSprite(spriteSetId, spriteId)
+    return terrain && !terrain.overlay && !terrain.members?.includes(spriteId) ? [terrain.name] : []
+  })
+  return [...new Set(edged)]
+}
+
+/** What is seen of `map` once `tiles` were painted and the letters do not show: the shore of a lake has a ground too. */
+export function edgesSeen({ layers }: MapData, tiles: readonly Tile[], resource: MapResource): string[] {
+  const painted = new Set(tiles.map(({ x, y }) => `${x},${y}`))
+  const sprites = layers.flatMap((layer) => (layer.sprites ?? []).filter(({ x, y }) => painted.has(`${x},${y}`)))
+  return withOwnEdges(sprites, resource).map(
+    (name) => `${name} has an edge drawn with a ground of its own, and a strip of that is seen beside any other.`,
   )
-  return [...new Set(all.flatMap((terrain) => (terrain && !terrain.overlay ? [terrain.name] : [])))]
 }
 
 const floorOf = ({ floor }: MapData): MapFloor | null => floor ?? null

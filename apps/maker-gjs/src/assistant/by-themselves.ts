@@ -1,14 +1,16 @@
 import type { EntityDefinition, GameProjectData } from '@pixelrpg/engine'
 import type { PlaceLetters } from '@pixelrpg/engine/stage'
 
+import { lockedTold } from './building/door-locks.ts'
 import { lootWords } from './building/loot.ts'
 import { roundWords } from './building/rounds.ts'
 import type { ThingThere } from './game-facts.ts'
 
-/** What somebody does by themselves, and what is left of an enemy: no letter and no picture shows it. */
+/** What somebody does by themselves, what is left of an enemy, what opens a door: no letter and no picture shows it. */
 export const byThemselves = (entity: EntityDefinition, data: GameProjectData): string[] => [
   ...roundWords(entity),
   ...lootWords(entity, data),
+  ...lockedTold(entity, data),
 ]
 
 /** {@link byThemselves} for all who are on this part of the map now, a line for each. */

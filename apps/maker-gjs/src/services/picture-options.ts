@@ -25,8 +25,11 @@ type PictureOptions = Required<
   >
 >
 
-/** What every page that asks "what does it look like" needs of the project's pictures. */
-export function pictureOptions(store: ProjectStore): PictureOptions {
+/**
+ * What every page that asks "what does it look like" needs of the project's pictures. `isOnMap`: it asks for one thing
+ * on the open map, and there may be more like it.
+ */
+export function pictureOptions(store: ProjectStore, { isOnMap = false } = {}): PictureOptions {
   const pictureSheet = (id: string) => loadPictureSheet(store.resource?.spriteSets.get(id))
   const sizes = pictureSizes(store)
   return {
@@ -38,7 +41,7 @@ export function pictureOptions(store: ProjectStore): PictureOptions {
     drawPicture: (parent, onDrawn) => void drawPicture(store, parent, onDrawn),
     drawOnPicture: {
       fits: canDrawOn,
-      open: (parent, picture, from) => void drawOnPicture(store, parent, picture, from),
+      open: (parent, picture, from) => void drawOnPicture(store, parent, picture, from, isOnMap),
     },
     drawFigure: {
       fits: canDrawFigure,

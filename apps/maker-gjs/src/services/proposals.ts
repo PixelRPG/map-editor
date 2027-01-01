@@ -9,6 +9,7 @@ import {
   ProposalState,
   type Size,
   unpackedChange,
+  withChange,
 } from '@pixelrpg/drawing'
 
 import { fileExists, namesIn, readBinaryFile, writeJsonFile } from './file-io.ts'
@@ -52,6 +53,8 @@ export interface Wish {
 export interface ProposalAnswer {
   readonly state: ProposalState
   readonly wish?: Wish
+  /** The copy it was said to, where somebody draws on one for a single place; not there when it is about the picture itself. */
+  readonly place?: PicturePlace | PiecePlace
 }
 
 /** The folder with the proposals for this game, beside what else is kept of it. */
@@ -83,6 +86,17 @@ export function isForSame(one: Proposal, other: Proposal): boolean {
   return !one.more && !other.more && isSamePlace(one.place, other.place)
 }
 
+/** The same proposal for a copy of its picture, or of its whole sheet: that has the same pictures under the same numbers. */
+export function forCopy(proposal: Proposal, copy: PicturePlace | PiecePlace | undefined): Proposal {
+  if (!copy) return proposal
+  const { more } = proposal
+  const there = <T extends ProposedPicture>(one: T): T => ({
+    ...one,
+    place: more ? { ...one.place, spriteSetId: copy.spriteSetId } : copy,
+  })
+  return { ...there(proposal), ...(more ? { more: more.map(there) } : {}) }
+}
+
 export function readAnswer(folder: string, name: string): ProposalAnswer {
   const read = readJson<ProposalAnswer>(answerFile(folder, name))
   return read && Object.values(ProposalState).includes(read.state) ? read : { state: ProposalState.Open }
@@ -96,11 +110,22 @@ export interface ProposalThere {
   /** By the number of the picture, of one over several tiles by that of the first. */
   readonly changes: ReadonlyMap<number, PixelChange>
   readonly answer: ProposalAnswer
+  /** Where somebody draws, if that is a copy: what they say goes for that one alone. */
+  readonly copy?: PicturePlace | PiecePlace
+}
+
+/** Where somebody draws, and the picture that one was copied from a moment ago. */
+export interface DrawnPlace {
+  readonly place: PicturePlace | PiecePlace
+  readonly copyOf?: PicturePlace | PiecePlace
 }
 
 /** A proposal nobody has said anything to. */
 export interface WaitingProposal {
   readonly at: number
+  readonly why: string
+  /** What it would look like, of a figure the first picture that changes. */
+  readonly picture: Picture
   readonly place: PicturePlace | PiecePlace
   readonly isForFigure: boolean
 }
@@ -116,25 +141,29 @@ export class Proposals {
   ) {}
 
   /** The one for this picture, as large as it is now; `null` without one. */
-  for(place: PicturePlace | PiecePlace, size: Size): ProposalThere | null {
-    return this.latest(size, (proposal) => !proposal.more && isSamePlace(proposal.place, place))
+  for(drawn: DrawnPlace, size: Size): ProposalThere | null {
+    return this.latest(drawn, size, (proposal, place) => !proposal.more && isSamePlace(proposal.place, place))
   }
 
   /** The one for the figure on this sheet, whose pictures are so large now. */
-  forFigure(spriteSetId: string, size: Size): ProposalThere | null {
-    return this.latest(size, (proposal) => !!proposal.more && proposal.place.spriteSetId === spriteSetId)
+  forFigure(spriteSetId: string, size: Size, copyOf?: string): ProposalThere | null {
+    const whole = (id: string) => ({ spriteSetId: id, spriteId: 0 })
+    const drawn = { place: whole(spriteSetId), ...(copyOf ? { copyOf: whole(copyOf) } : {}) }
+    return this.latest(drawn, size, ({ more, place }, { spriteSetId: id }) => !!more && place.spriteSetId === id)
   }
 
   /** Those nobody has answered, the latest first. `read` gives a picture as it is now: one that looks like that already is no proposal any more. */
   waiting(read: (place: PicturePlace | PiecePlace) => Picture | null): WaitingProposal[] {
     return this.all().flatMap(({ proposal, answer }) => {
       if (answer.state !== ProposalState.Open || answer.wish) return []
-      const isLeft = picturesOf(proposal).some(({ place, change: packed }) => {
+      const { at, why, more } = proposal
+      for (const { place, change: packed } of picturesOf(proposal)) {
         const [now, change] = [read(place), changeOf(packed, proposal)]
         const fits = now?.width === proposal.width && now.height === proposal.height
-        return fits && !!change && leftToTake(change, now).cells.length > 0
-      })
-      return isLeft ? [{ at: proposal.at, place: proposal.place, isForFigure: !!proposal.more }] : []
+        if (!fits || !change || leftToTake(change, now).cells.length === 0) continue
+        return [{ at, why: String(why), place: proposal.place, picture: withChange(now, change), isForFigure: !!more }]
+      }
+      return []
     })
   }
 
@@ -191,15 +220,25 @@ export class Proposals {
     }
   }
 
-  private latest({ width, height }: Size, isMeant: (proposal: Proposal) => boolean): ProposalThere | null {
-    for (const { name, proposal, answer } of this.all()) {
-      if (proposal.width !== width || proposal.height !== height || !isMeant(proposal)) continue
+  private latest(
+    { place: here, copyOf }: DrawnPlace,
+    { width, height }: Size,
+    isFor: (proposal: Proposal, place: PicturePlace | PiecePlace) => boolean,
+  ): ProposalThere | null {
+    for (const { name, proposal, answer: said } of this.all()) {
+      if (proposal.width !== width || proposal.height !== height) continue
+      const isSaidHere = !!said.place && isFor(forCopy(proposal, said.place), here)
+      const isItself = isFor(proposal, here)
+      if (!isSaidHere && !isItself && !(copyOf && isFor(proposal, copyOf))) continue
+      // What was said to a copy says nothing about the picture itself, nor about the next copy.
+      const answer = said.place && !isSaidHere ? { state: ProposalState.Open } : said
       const changes = new Map<number, PixelChange>()
       for (const { place, change: packed } of picturesOf(proposal)) {
         const change = changeOf(packed, proposal)
-        if (change) changes.set(tilesOf(place)[0], change)
+        if (change) changes.set(tilesOf(proposal.more ? place : here)[0], change)
       }
-      if (changes.size > 0) return { name, at: proposal.at, why: String(proposal.why), changes, answer }
+      const there = { name, at: proposal.at, why: String(proposal.why), changes, answer }
+      if (changes.size > 0) return isItself ? there : { ...there, copy: here }
     }
     return null
   }

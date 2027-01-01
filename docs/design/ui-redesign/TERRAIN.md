@@ -620,7 +620,8 @@ A tap touches at most 9 cells (16 for a 2×2 footprint); a fill of *n* cells tou
 - **Names and tags** for the terrains, the fills and the §6.5 list (trees, house, door,
   fence, sign, chest) — enough for the Floor row of step 5.1 and for search to return.
   What is one picture over several tiles has a name of its own ("Apple tree", "Brown flat
-  roof"), from `scripts/roguelike-pieces.mjs`; `shipped-picture-names.ts` (gjs) has them for the
+  roof"), from `scripts/roguelike-pieces.mjs`, and so has
+  what fits on one ("Torch"), from `scripts/roguelike-pictures.mjs`; `shipped-picture-names.ts` (gjs) has them for the
   other languages. Everything else on the sheet has a tag only, from
   `scripts/roguelike-tags.mjs`, so that the picture search finds it.
 - **The start map** stops being empty: 20×14 filled with grass (5,0), so the first tap
