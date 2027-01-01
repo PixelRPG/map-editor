@@ -1,4 +1,6 @@
 import {
+  type BuildingOnMap,
+  resolvePlacementDefinition,
   buildingBetween,
   type BuildingInHand,
   type BuildingPlan,
@@ -8,7 +10,7 @@ import {
   type MapResource,
   type ObjectPlacement,
   type PieceArea,
-  startsUnder,
+  whoStepsAside,
 } from '@pixelrpg/engine'
 import { namesInPiece } from '@pixelrpg/engine/stage'
 import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
@@ -110,13 +112,22 @@ interface Onto {
   readonly work: Work
 }
 
-function furnishOne({ name, stamp }: Building, origin: Tile, { map, painted, work }: Onto): void {
-  const { draft } = work.names
-  for (const { placement, to } of startsUnder(painted, draft.data.entityLibrary ?? [], { stamp, origin })) {
+/** Nobody begins or stands in the walls of a house that is there now. */
+export function stepAside({ name, ...house }: BuildingOnMap & { readonly name: string }, { map, painted, work }: Onto) {
+  const { data, notes, steppedAside } = work.names.draft
+  const library = data.entityLibrary ?? []
+  for (const { placement, to, isStart } of whoStepsAside(painted, library, house)) {
     const moved = { ...placement, tileX: to.x, tileY: to.y }
     map.objectPlacements = map.objectPlacements?.map((one) => (one.id === placement.id ? moved : one))
-    draft.notes.push(`The start was where ${name} stands now, and is at ${to.x},${to.y}.`)
+    steppedAside.push(placement.id)
+    const who = isStart ? 'The start' : `"${resolvePlacementDefinition(placement, library)?.name}"`
+    notes.push(`${who} was where ${name} stands now, and is at ${to.x},${to.y}.`)
   }
+}
+
+function furnishOne({ name, stamp }: Building, origin: Tile, { map, painted, work }: Onto): void {
+  const { draft } = work.names
+  stepAside({ name, stamp, origin }, { map, painted, work })
   const { doorway, columns, rows, building } = stamp
   const { plan } = building
   const way = doorway && { x: origin.x + doorway.x, y: origin.y + doorway.y }

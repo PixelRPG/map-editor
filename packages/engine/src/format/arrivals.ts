@@ -1,4 +1,5 @@
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
+import { withParts } from '../utils/json-edit.ts'
 import { type ActionData, rawBlockBodies } from '../types/data/ActionData.ts'
 import type { ComponentData } from '../types/data/EntityDefinition.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
@@ -67,17 +68,11 @@ export function findArrivals(
  * Takes anything that has things or steps in it, and gives back the same where nothing changed.
  */
 export function withArrivals<T>(data: T, to: (at: ArrivalPlace) => ArrivalPlace | null): T {
-  if (Array.isArray(data)) {
-    const all = data.map((one) => withArrivals(one, to))
-    return all.every((one, i) => one === data[i]) ? data : (all as T)
-  }
-  if (typeof data !== 'object' || data === null) return data
-  const entries = Object.entries(data).map(([key, value]) => [key, withArrivals(value, to)] as const)
-  const before = data as Record<string, unknown>
-  const now = entries.every(([key, value]) => value === before[key]) ? data : (Object.fromEntries(entries) as T)
-  const [at] = before.type === 'teleport' ? arrivalOf(before, null) : []
-  const moved = at && to(at)
-  return moved ? { ...now, targetMapId: moved.mapId, targetTileX: moved.tileX, targetTileY: moved.tileY } : now
+  return withParts(data, (part) => {
+    const [at] = part.type === 'teleport' ? arrivalOf(part, null) : []
+    const moved = at && to(at)
+    return moved ? { targetMapId: moved.mapId, targetTileX: moved.tileX, targetTileY: moved.tileY } : null
+  })
 }
 
 /** What {@link waysInto} has to know about the project. */

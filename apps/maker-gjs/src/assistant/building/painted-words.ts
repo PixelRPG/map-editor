@@ -1,4 +1,5 @@
 import {
+  isInArea,
   type BuildingCell,
   type MapData,
   type PieceArea,
@@ -209,9 +210,6 @@ function brokenInto(gone: readonly Standing[], come: readonly Standing[]): strin
     ]
   })
 }
-
-const isInArea = (area: PieceArea, { x, y }: Tile): boolean =>
-  x >= area.x && y >= area.y && x < area.x + area.columns && y < area.y + area.rows
 
 const tilesIn = ({ from: [left, top], to: [right, bottom] }: Standing): Tile[] =>
   Array.from({ length: bottom - top + 1 }, (_, r) =>

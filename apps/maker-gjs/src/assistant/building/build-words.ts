@@ -17,6 +17,7 @@ import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
 
 import { placesOf } from '../../services/placed-things.ts'
 import type { GameFacts } from '../game-facts.ts'
+import { areasTold } from './areas.ts'
 import { bridgeTold } from './bridges.ts'
 import { lockedTold } from './door-locks.ts'
 import type { Difference, MapChange, PlaceChange, RecordChange, WholeMap } from './difference.ts'
@@ -78,11 +79,12 @@ export function differenceWords(
     sizes = [],
     names = [],
     airs = [],
+    areas = [],
     floors = [],
     bridges = [],
     moves = [],
   }: Difference,
-  /** The ids of what went along with a house, which is told with the house. */
+  /** The ids of what went along with a house or made way for one, which is told with the house. */
   along: ReadonlySet<string> = new Set(),
 ): string[] {
   const all = [
@@ -93,6 +95,7 @@ export function differenceWords(
     ...bridges.map((one): Told => ({ title: 'Changed', words: bridgeTold(one) })),
     ...moves.map((one): Told => ({ title: 'Changed', words: movesTold(one) })),
     ...airs.map((air): Told => ({ title: 'Changed', words: `the map ${air.mapId}: ${airTold(air, after)}` })),
+    ...areas.flatMap(areasTold),
     ...floors.map(({ mapId }): Told => ({ title: 'Changed', words: `the map ${mapId}: its ground` })),
     ...records.map((change) => recordTold(change, after)),
     ...movesTogether(places).map((change) => placeTold(change, before, after, along)),
@@ -208,7 +211,7 @@ function movesTogether(places: readonly PlaceChange[]): Moved[] {
     })
 }
 
-/** `null` for a place that comes or goes with whoever stands there, or went along with a house: it was told with them. */
+/** `null` for a place that comes or goes with whoever stands there, or went with a house or out of its way: it was told with them. */
 function placeTold(
   { mapId, fromMap, before: was, after: is }: Moved,
   before: GameFacts,

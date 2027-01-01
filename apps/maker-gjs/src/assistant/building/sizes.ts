@@ -9,7 +9,6 @@ import {
   mapLeft,
   mapRight,
   mapTop,
-  PaintZoneCommand,
   ResizeMapCommand,
   sameBounds,
   sameJsonValue,
@@ -30,8 +29,6 @@ export interface SizeChange {
   readonly after: MapBounds
   /** What lies on the new part before anybody does something there. */
   readonly laid: MapContent
-  /** The areas with a name that are on the new part. */
-  readonly zones: MapContent['zones']
   /** What the cut takes away. */
   readonly gone: MapContent
 }
@@ -59,18 +56,14 @@ export function sizeBetween(before: MapData, after: MapData, sheets: Sheets): { 
   const size: SizeChange = {
     ...{ mapId: after.id, before: boundsOf(before), room, after: boundsOf(after) },
     laid: contentOutside(roomy, before),
-    zones: contentOutside({ ...after, layers: [], objectPlacements: [] }, before).zones,
     gone: contentOutside(roomy, after),
   }
   return { roomy, size }
 }
 
 /** The first half of a change of size: the room. */
-export function makeRoom(store: ProjectStore, { mapId, before, room, zones }: SizeChange): void {
+export function makeRoom(store: ProjectStore, { mapId, before, room }: SizeChange): void {
   if (!sameBounds(before, room)) store.resizeMap(mapId, room)
-  for (const { zoneId, cells } of zones) {
-    store.editMap(mapId, () => new PaintZoneCommand({ zoneId, cells, previous: [] }))
-  }
 }
 
 /** The other half: the cut. */

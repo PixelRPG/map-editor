@@ -428,6 +428,56 @@ export default async () => {
     })
   })
 
+  await describe('a building over the people of a map', async () => {
+    const thing = (id: string, x: number, y: number, components: object[], template?: string) => ({
+      ...{ id, layerId: 'walls', tileX: x, tileY: y },
+      inline: { id, name: id, components, ...(template && { editorData: { template } }) },
+    })
+    const round = {
+      type: 'npc-route',
+      mode: 'route',
+      waypoints: [
+        { tileX: 5, tileY: 3 },
+        { tileX: 9, tileY: 3 },
+      ],
+    }
+    const withPeople = (...things: object[]) =>
+      openPlot((map) => {
+        map.objectPlacements = things as MapData['objectPlacements']
+      })
+    const tileOf = (t: Rig, id: string) =>
+      t
+        .things()
+        .find((one) => one.startsWith(`${id} `))
+        ?.split(' ')[1]
+
+    await it('sets each of them on the nearest free tile, not before the door, and one undo brings all back', async () => {
+      const t = await withPeople(thing('miller', 4, 5, [], 'npc'), thing('guard', 5, 5, [{ type: 'hostile' }]))
+      t.drag('mouse', [2, 1], [6, 5])
+      const places = ['miller', 'guard'].map((id) => tileOf(t, id) ?? '')
+      expect(new Set(places).size).toBe(2)
+      expect(places.every((at) => at.endsWith(',6') && at !== '4,6')).toBe(true)
+      expect(undoAll(t)).toBe(1)
+      expect(['miller', 'guard'].map((id) => tileOf(t, id))).toStrictEqual(['4,5', '5,5'])
+    })
+
+    await it('leaves a sign where it is, and the stops of a round', async () => {
+      let onMap: MapData | undefined
+      const t = await openPlot((map) => {
+        onMap = map
+        map.objectPlacements = [
+          thing('sign', 3, 4, [], 'sign'),
+          thing('walker', 5, 5, [round]),
+        ] as MapData['objectPlacements']
+      })
+      t.drag('mouse', [2, 1], [6, 5])
+      expect(tileOf(t, 'sign')).toBe('3,4')
+      expect(tileOf(t, 'walker')).toBe('5,6')
+      const walker = onMap?.objectPlacements?.find(({ id }) => id === 'walker')
+      expect(walker?.inline?.components).toStrictEqual([round])
+    })
+  })
+
   await describe('what is where a building goes', async () => {
     /** A tree of two rows and one of its two columns, 0 over 1, the crown above the hero. */
     const withTree = (x: number, y: number) => (map: MapData, sheet: SpriteSetData) => {

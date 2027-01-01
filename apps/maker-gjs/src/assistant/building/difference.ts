@@ -17,6 +17,7 @@ import type { ProjectStore } from '../../services/project-store.ts'
 import type { GameFacts } from '../game-facts.ts'
 import { changeFloor, type FloorChange, floorBetween } from './grounds.ts'
 import { type BridgeChange, changeBridges } from './bridges.ts'
+import { type AreaChange, areasBetween, changeAreas } from './areas.ts'
 import { type AirChange, airBetween, changeAir } from './map-air.ts'
 import type { Sheets } from './map-canvas.ts'
 import { type NameChange, namesBetween, rename } from './names-changed.ts'
@@ -68,6 +69,7 @@ export interface Difference {
   readonly names?: readonly NameChange[]
   readonly heroes?: readonly HeroChange[]
   readonly airs?: readonly AirChange[]
+  readonly areas?: readonly AreaChange[]
   readonly floors?: readonly FloorChange[]
   readonly bridges?: readonly BridgeChange[]
   readonly moves?: readonly MoveChange[]
@@ -127,6 +129,7 @@ export function differenceBetween(before: GameFacts, after: GameFacts, sheets: S
   const painted = kept.flatMap(({ map, roomy }) => paintedBetween(roomy, map) ?? [])
   const sizes = kept.flatMap(({ size }) => size ?? [])
   const airs = kept.flatMap((one) => one.airs)
+  const areas = kept.flatMap(({ map, roomy }) => areasBetween(roomy, map))
   const floors = kept.flatMap(({ map }) => floorBetween(had.get(map.id)?.data, map))
   const names = namesBetween(before, after)
   const heroes = heroesBetween(before.data, after.data)
@@ -141,6 +144,7 @@ export function differenceBetween(before: GameFacts, after: GameFacts, sheets: S
     ...(names.length > 0 ? { names } : {}),
     ...(heroes.length > 0 ? { heroes } : {}),
     ...(airs.length > 0 ? { airs } : {}),
+    ...(areas.length > 0 ? { areas } : {}),
     ...(floors.length > 0 ? { floors } : {}),
     ...(sameJsonValue(systems.before, systems.after) ? {} : { systems }),
     ...(start.before === start.after ? {} : { start }),
@@ -174,7 +178,16 @@ export const isNothing = ({ systems, start, ...lists }: Difference): boolean =>
  */
 export function changeGame(store: ProjectStore, difference: Difference, { isUnmade = false } = {}): void {
   const { records, maps, places, painted, systems, start } = difference
-  const { sizes = [], names = [], heroes = [], airs = [], floors = [], bridges = [], moves = [] } = difference
+  const {
+    sizes = [],
+    names = [],
+    heroes = [],
+    airs = [],
+    areas = [],
+    floors = [],
+    bridges = [],
+    moves = [],
+  } = difference
   // Now, for the doors go first.
   const ledTo = new Set(
     maps.filter(({ after }) => !after).flatMap(({ id }) => (store.mapsLeadingTo(id).length > 0 ? id : [])),
@@ -184,6 +197,7 @@ export function changeGame(store: ProjectStore, difference: Difference, { isUnma
   for (const size of sizes) makeRoom(store, size)
   // Before the tiles, so that the first Undo in the maker is one that somebody sees.
   for (const change of floors) changeFloor(store, change)
+  for (const change of areas) changeAreas(store, change)
   for (const change of bridges) changeBridges(store, change)
   for (const change of moves) changeMoves(store, change)
   for (const change of painted) paintMap(store, change)
