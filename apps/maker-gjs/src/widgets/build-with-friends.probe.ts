@@ -51,24 +51,34 @@ export async function buildWithFriends(): Promise<WithFriendsReport> {
   const layers = () =>
     JSON.stringify([rows().map((row) => [row.layerName, row.visible, row.locked]), view.activeLayerId])
   const said: string[] = []
+  /** Of each message, whether it was there in the first picture after it was said. */
+  const drawn: boolean[] = []
+  const labelsOf = (words: string | null) =>
+    all(window).filter((label) => label instanceof Gtk.Label && label.get_mapped() && label.label === words)
   const { addToast } = parts._toasts
   parts._toasts.addToast = function (toast) {
+    // The one before says the same and is still fading.
+    const fading = labelsOf(toast.title)
     said.push(toast.title)
     addToast.call(this, toast)
+    // Not later: it stays for three seconds, and a slow machine may need longer to get back to us.
+    const clock = window.get_frame_clock()
+    const id = clock?.connect('after-paint', () => {
+      clock.disconnect(id as number)
+      drawn.push(labelsOf(toast.title).some((label) => !fading.includes(label)))
+    })
   }
-  const isOnScreen = () =>
-    all(window).some((label) => label instanceof Gtk.Label && label.get_mapped() && label.label === said[0])
   const refused = async (edit: () => void): Promise<RefusedEdit> => {
     const before = layers()
     said.length = 0
+    drawn.length = 0
     edit()
-    await until(() => said.length > 0)
+    await until(() => drawn.length > 0)
     // All of it is said in the turn of the tap; a second message would be here by now.
     await pause(300)
     settle()
-    // On a busy machine the window draws it later than that.
-    await until(isOnScreen)
-    return { said: [...said], isOnScreen: isOnScreen(), isAsBefore: layers() === before }
+    const isOnScreen = drawn.every(Boolean)
+    return { said: [...said], isOnScreen, isAsBefore: layers() === before }
   }
   try {
     act('open-scene-by-id', 'village')
