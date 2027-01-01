@@ -1,7 +1,8 @@
 import { lightnessOf } from './colour.ts'
-import { isWater } from './colour-kinds.ts'
+import { isDeepWater, isWater } from './colour-kinds.ts'
 import { CLEAR, type Drawing, sizeOf } from './drawing.ts'
 import { Legend } from './edits.ts'
+import { glows } from './flickers.ts'
 import { type Movement, stepsOf } from './movement.ts'
 import { commonest, type Dot, dotsOf, letterAt, lettersThat, patchesOf, withPixels } from './pixel-map.ts'
 
@@ -12,14 +13,15 @@ const [FEWEST_STEPS, MOST_STEPS] = [4, 8]
 /**
  * Water, by the light marks on it. Marks that lie are on still water and glide to and fro a little. Marks that
  * stand fall, and come in again at the top: so tiles below each other go on into one another. Water without
- * any mark gets a glint. `null` where there is no water.
+ * any mark gets a glint. `null` where there is no water: blue cloth, a window and a blue light are none.
  */
 export function flows(drawing: Drawing): Movement | null {
   const { colours } = drawing
   const isWet = lettersThat(drawing, isWater)
   const water = dotsOf(drawing).filter(({ letter }) => isWet.has(letter))
-  const base = commonest(water.map(({ letter }) => letter))
-  if (base === null) return null
+  const isDeep = lettersThat(drawing, isDeepWater)
+  const base = commonest(water.flatMap(({ letter }) => (isDeep.has(letter) ? [letter] : [])))
+  if (base === null || glows(drawing)) return null
   const isLighter = lettersThat(drawing, (colour) => lightnessOf(colour) > lightnessOf(colours[base]) + 6)
   const lighter = water.filter(({ letter }) => isLighter.has(letter))
   const patches = patchesOf(lighter)

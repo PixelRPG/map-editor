@@ -25,7 +25,13 @@ const TALL = 22
 const BUSHY = 0.6
 const LARGEST_SPOT = 12
 /** What has less is no plant: a coin, a candlestick. */
-const LEAST_GREEN = 0.1
+const LEAST_GREEN = 0.28
+/** Cloth, a box or a book: most of its edge goes straight down, and nothing is open in it. */
+const STRAIGHT = 0.74
+/** A blade of grass is straight as well. */
+const LARGE = 40
+/** So much of one side of the picture, and it goes on beyond it. */
+const WHOLE_SIDE = 0.9
 
 /** Still for a while, then a gust. All equally long, so that the wind goes over a meadow evenly. */
 const GUST = [0, 0, 0, 0, 0, 0, 1, 2, 1, 0, 3, 0]
@@ -38,16 +44,53 @@ const GUST_BEATS = 2
  */
 export function sways(drawing: Drawing): Movement | null {
   const drawn = dotsOf(drawing)
-  const { width, height } = sizeOf(drawing)
-  const green = drawn.filter(({ letter }) => isGreen(drawing.colours[letter]))
-  // Without anything free around it, it is a ground.
-  if (green.length < drawn.length * LEAST_GREEN || drawn.length === width * height) return null
-  const all = patchesOf(drawn).flatMap((patch) => swayingIn(patch, drawing))
+  if (isLaidOut(drawn, drawing)) return null
+  const growing = patchesOf(drawn).filter((patch) => !isMade(patch))
+  // Its dark edge says nothing about what a thing is.
+  const body = growing.flat().filter(({ letter }) => !isOutline(drawing.colours[letter]))
+  const leaves = body.filter(({ letter }) => isGreen(drawing.colours[letter]))
+  if (leaves.length === 0 || leaves.length < body.length * LEAST_GREEN) return null
+  const all = growing.flatMap((patch) => swayingIn(patch, drawing))
   if (all.length === 0) return null
   return {
     pictures: [0, 1, 2].map((step) => bent(drawing, all, step)),
     steps: stepsOf(...GUST.map((p) => [p, GUST_BEATS] as const)),
   }
+}
+
+/** Whether it is a ground, its rim, or cloth on a rod: it covers a whole side of its picture. */
+function isLaidOut(drawn: readonly Dot[], drawing: Drawing): boolean {
+  const { width, height } = sizeOf(drawing)
+  const covers = (isThere: (dot: Dot) => boolean, length: number) => drawn.filter(isThere).length >= length * WHOLE_SIDE
+  return (
+    covers(({ x }) => x === 0, height) ||
+    covers(({ x }) => x === width - 1, height) ||
+    covers(({ y }) => y === 0, width) ||
+    covers(({ y }) => y === height - 1, width)
+  )
+}
+
+/** Whether somebody made it: nothing large that grows has edges as straight as a banner or a shelf. */
+function isMade(patch: readonly Dot[]): boolean {
+  const rows = [...Map.groupBy(patch, ({ y }) => y)]
+    .sort(([a], [b]) => a - b)
+    .map(([, row]) => {
+      const xs = row.map(({ x }) => x)
+      return { left: Math.min(...xs), right: Math.max(...xs), count: xs.length }
+    })
+  const isFull = rows.every(({ left, right, count }) => count === right - left + 1)
+  const widest = Math.max(...rows.map(({ count }) => count))
+  const edges = rows.slice(1).flatMap(({ left, right, count }, i) =>
+    [left === rows[i].left, right === rows[i].right]
+      // A stem is straight as well, and says nothing about the rest.
+      .filter((isStraight) => !isStraight || count * 3 >= widest),
+  )
+  return (
+    patch.length >= LARGE &&
+    isFull &&
+    edges.length > 0 &&
+    edges.filter((isStraight) => isStraight).length >= edges.length * STRAIGHT
+  )
 }
 
 function swayingIn(patch: readonly Dot[], drawing: Drawing): Swaying[] {

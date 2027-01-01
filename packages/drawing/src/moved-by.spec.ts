@@ -3,8 +3,25 @@ import { describe, expect, it } from '@gjsify/unit'
 import { isOutline } from './colour-kinds.ts'
 import { lightnessOf, rgbaOf } from './colour.ts'
 import { CLEAR, type Drawing, sizeOf } from './drawing.ts'
-import { movedBy } from './moved-by.ts'
-import { CANDLESTICK, COIN, FIREFLIES, FLOWER_TUB, POND, STREAM, SUNFLOWER } from './moving.fixture.ts'
+import { rampsOf } from './colour-ramps.ts'
+import { movedBy, waysToMove } from './moved-by.ts'
+import {
+  BREAD,
+  CANDLE,
+  CANDLESTICK,
+  COIN,
+  DOOR_MAT,
+  FIREFLIES,
+  FLOWER_TUB,
+  GARLAND,
+  GLASS_WALL,
+  MOSS,
+  POND,
+  STREAM,
+  SUNFLOWER,
+  THRONE,
+  WATERING_CAN,
+} from './moving.fixture.ts'
 import { type Movement, MOVING_WAYS, type MovingWay, NEIGHBOURS_OF } from './movement.ts'
 import { dotsOf } from './pixel-map.ts'
 
@@ -92,6 +109,80 @@ export default async () => {
     await it('leaves an empty picture alone', async () => {
       const empty: Drawing = { rows: ['....', '....'], colours: {} }
       expect(MOVING_WAYS.map((way) => movedBy(empty, way))).toStrictEqual(MOVING_WAYS.map(() => null))
+    })
+  })
+
+  await describe('what is offered for a picture', async () => {
+    const waysOf = (drawing: Drawing) => waysToMove(drawing).map(({ way }) => way)
+    /** What says something about a picture. */
+    const ownWayOf = (drawing: Drawing) => waysOf(drawing).filter((way) => way !== 'glitters' && way !== 'bobs')
+    const rampOf = (name: string) => rampsOf(new Map()).find((ramp) => ramp.name === name)?.colours ?? []
+
+    await it('is fire only where something burns', async () => {
+      const burning = { BREAD, THRONE, COIN, MOSS, SUNFLOWER, CANDLE, CANDLESTICK }
+      const offered = Object.entries(burning).filter(([, drawing]) => waysOf(drawing).includes('flickers'))
+      expect(offered.map(([name]) => name)).toStrictEqual(['CANDLE', 'CANDLESTICK'])
+    })
+
+    await it('is water only where water is', async () => {
+      const wet = { GLASS_WALL, GARLAND, WATERING_CAN, STREAM, POND }
+      const offered = Object.entries(wet).filter(([, drawing]) => waysOf(drawing).includes('flows'))
+      expect(offered.map(([name]) => name)).toStrictEqual(['STREAM', 'POND'])
+    })
+
+    await it('is wind only for what grows', async () => {
+      const green = { DOOR_MAT, MOSS, GLASS_WALL, SUNFLOWER, FLOWER_TUB }
+      const offered = Object.entries(green).filter(([, drawing]) => waysOf(drawing).includes('sways'))
+      expect(offered.map(([name]) => name)).toStrictEqual(['SUNFLOWER', 'FLOWER_TUB'])
+    })
+
+    await it('takes a long stem for no edge that somebody made', async () => {
+      const stem = Array.from({ length: 30 }, () => '....g....')
+      const flower: Drawing = {
+        rows: ['.........', '...yyy...', '..yyyyy..', '..yyyyy..', '...yyy...', ...stem],
+        colours: { y: '#f6c430', g: '#3f9d3f' },
+      }
+      expect(ownWayOf(flower)).toStrictEqual(['sways'])
+    })
+
+    await it('knows water and fire in the colours the drawing page has for them', async () => {
+      const pond = (base: string, light: string): Drawing => ({
+        rows: ['.bbbbbb.', 'bbbbbbbb', 'bblllbbb', 'bbbbbbbb', '.bbbbbb.'],
+        colours: { b: base, l: light },
+      })
+      for (const name of ['blue', 'turquoise']) {
+        const [, dark, middle, light] = rampOf(name)
+        expect([dark, middle].map((base) => ownWayOf(pond(base, light)))).toStrictEqual([['flows'], ['flows']])
+      }
+      const [, red, orange] = rampOf('orange')
+      const fire: Drawing = {
+        rows: ['...r....', '..rr.r..', '..rorr..', '.rooorr.', '.royyor.', 'rroyyorr', '.rroorr.'],
+        colours: { r: red, o: orange, y: rampOf('yellow')[3] },
+      }
+      expect(ownWayOf(fire)).toStrictEqual(['flickers'])
+    })
+
+    await it('begins with what moves most of it, and ends with what everything can do', async () => {
+      const beside = (left: Drawing, right: Drawing): Drawing => {
+        const { width, height } = sizeOf(left)
+        const line = (y: number) =>
+          (right.rows[y] ?? '.'.repeat(sizeOf(right).width)).replace(/[a-z]/g, (one) => one.toUpperCase())
+        return {
+          rows: Array.from(
+            { length: Math.max(height, right.rows.length) },
+            (_, y) => `${left.rows[y] ?? '.'.repeat(width)}.${line(y)}`,
+          ),
+          colours: {
+            ...left.colours,
+            ...Object.fromEntries(
+              Object.entries(right.colours).map(([letter, colour]) => [letter.toUpperCase(), colour]),
+            ),
+          },
+        }
+      }
+      expect(waysOf(beside(SUNFLOWER, POND))).toStrictEqual(['sways', 'flows', 'glitters', 'bobs'])
+      expect(waysOf(beside(STREAM, CANDLE))).toStrictEqual(['flows', 'flickers', 'glitters', 'bobs'])
+      expect(waysOf(COIN)).toStrictEqual(['glitters', 'bobs'])
     })
   })
 
