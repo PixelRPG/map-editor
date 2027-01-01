@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@gjsify/unit'
 
+import { planOfPicture } from '../services/growing-picture.ts'
 import { Asked } from './asked.ts'
-import { edgeWords, growsAsked, growsWords, planOfPaper, sizesOf } from './grows.ts'
+import { edgeWords, growsAsked, growsWords, sizesOf } from './grows.ts'
 
 /** Four columns and five rows of tiles, the upper two above the hero. */
 const HUT = { columns: 4, rows: 5, above: 2 }
@@ -59,7 +60,7 @@ export default async () => {
   await describe('a paper in its next size', async () => {
     // Three tiles of 2x2 beside each other: a post, a rail, a post.
     const fence = { rows: ['p..ppp', 'prrrrp'], colours: { p: '#111111', r: '#222222' } }
-    const plan = (grows: object) => planOfPaper({ columns: 3, rows: 1, above: 0 }, grows)
+    const plan = (grows: object) => planOfPicture({ columns: 3, rows: 1, above: 0 }, grows)
 
     await it('has the columns in once more, in the letters of the paper', async () => {
       const { drawing, size } = sizesOf(fence, plan({ wider: [1] })).next
@@ -80,7 +81,7 @@ export default async () => {
 
     await it('grows upwards the same way, with every row that comes in', async () => {
       const wall = { rows: ['aa', 'aa', 'bb', 'bc', 'cc', 'cc'], colours: { a: '#111111', b: '#222222', c: '#333333' } }
-      const high = planOfPaper({ columns: 1, rows: 3, above: 1 }, { taller: [1] })
+      const high = planOfPicture({ columns: 1, rows: 3, above: 1 }, { taller: [1] })
       expect(sizesOf(wall, high).next.drawing.rows).toStrictEqual(['aa', 'aa', 'bb', 'bc', 'bb', 'bc', 'cc', 'cc'])
       expect(edgeWords(wall, high)).toStrictEqual([
         'row 1 below row 1: 1 of 2 pixels at the edge jump, column 1 of the paper',

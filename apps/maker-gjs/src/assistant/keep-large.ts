@@ -8,6 +8,7 @@ import {
   usualAbove,
 } from '@pixelrpg/engine'
 
+import { buildingOfPicture, type Grows, planOfPicture, type TilesOfPicture } from '../services/growing-picture.ts'
 import { placeForPiece, sheetsOfPieces } from '../services/own-pieces.ts'
 import {
   type PieceOnSheet,
@@ -17,12 +18,11 @@ import {
   spritesOf,
   takePieceOut,
 } from '../services/piece-on-sheet.ts'
-import { uniqueIdFrom } from '../services/project-store-sprite-sets.ts'
 import { isUsed, pictureUsers, type SheetUsers } from '../services/sheet-users.ts'
 import type { Asked } from './asked.ts'
 import { colourWords } from './building/building-colours.ts'
 import { buildingsOf, hasPaint } from './building/palette.ts'
-import { edgeWords, type Grows, growsAsked, growsWords, planOfPaper, sizesOf } from './grows.ts'
+import { edgeWords, growsAsked, growsWords, sizesOf } from './grows.ts'
 import { type Looks, looksAsked, type MoreTile } from './grows-looks.ts'
 import { onGround, together } from './looks.ts'
 import type { Paper } from './papers.ts'
@@ -74,7 +74,7 @@ export async function keptAsPiece(bench: Workbench, paper: Paper, name: string, 
   }
   const old = builtBefore(bench, name, sheet, asked)
   const painted = old ? shownBy(bench, old.spriteSetId, spritesOf(old)) : ''
-  const more = grows?.more ?? []
+  const { more = [], ...looks } = grows ?? {}
   const place = placeFor(bench, size, { name, sheet, old, painted, more }, asked)
   const { cells, others, isNew, spriteSetId, across, piece } = place
   const to: PieceOnSheet = {
@@ -84,7 +84,7 @@ export async function keptAsPiece(bench: Workbench, paper: Paper, name: string, 
     sprites: cells.map((cell, i) => ({ ...cell, name, ...(solid.has(i) ? { solid: true } : {}) })),
     picture: pictureOf(drawing),
     ...(grows && {
-      building: buildingOf(bench, name, size, grows, { cells: [...cells, ...others], spriteSetId, old: old?.building }),
+      building: buildingOfPicture(name, size, looks, [...cells, ...others], old?.building?.id),
     }),
     ...(more.length > 0 && {
       more: {
@@ -104,7 +104,7 @@ export async function keptAsPiece(bench: Workbench, paper: Paper, name: string, 
   const { id, step } = await stepFrom(bench, `"${name}", ${spriteSetId}#${first}`, old, to, isNew)
   const there = painted ? `, also where it is painted: ${painted}` : ''
   const begin = `"${name}" is in the game, as ${id}#${first}${old ? ` in the place of the one before${there}` : ''}.`
-  const both = grows && (await bothSizes(bench, drawing, planOfPaper(size, grows), grows, to))
+  const both = grows && (await bothSizes(bench, drawing, planOfPicture(size, grows), grows, to))
   const text = [
     begin,
     ...sameNameWords(bench, name, id),
@@ -121,7 +121,7 @@ export async function keptAsPiece(bench: Workbench, paper: Paper, name: string, 
 type Grown = Grows & Looks
 
 /** How it grows, and what it can look like. */
-async function grownAsked(bench: Workbench, drawing: Drawing, asked: Asked, size: InTiles): Promise<Grown> {
+async function grownAsked(bench: Workbench, drawing: Drawing, asked: Asked, size: TilesOfPicture): Promise<Grown> {
   const grows = growsAsked(asked, size)
   const paper = (name: string) => {
     const views = Object.values(bench.papers.find(name)?.views ?? {})
@@ -130,14 +130,7 @@ async function grownAsked(bench: Workbench, drawing: Drawing, asked: Asked, size
   return { ...grows, ...looksAsked(asked, drawing, size, grows, { paper, ramps: await bench.ramps() }) }
 }
 
-interface InTiles {
-  readonly columns: number
-  readonly rows: number
-  /** How many of its rows are above the hero. */
-  readonly above: number
-}
-
-function inTiles(drawing: Drawing, bench: Workbench): InTiles {
+function inTiles(drawing: Drawing, bench: Workbench): TilesOfPicture {
   const [{ width, height }, tile] = [sizeOf(drawing), bench.tile()]
   const rows = height / tile.height
   return { columns: width / tile.width, rows, above: usualAbove(rows) }
@@ -146,7 +139,7 @@ function inTiles(drawing: Drawing, bench: Workbench): InTiles {
 /** Where it goes: into the tiles of the `old` one it takes the place of, where it is as large, else where there is room. */
 function placeFor(
   bench: Workbench,
-  { columns, rows }: InTiles,
+  { columns, rows }: TilesOfPicture,
   by: {
     readonly name: string
     readonly sheet?: SpriteSetData
@@ -235,31 +228,6 @@ function sameNameWords({ store }: Workbench, name: string, id: string): string[]
   return [
     `To paint it say "${id}:${name}": ${others.join(', ')} ${others.length > 1 ? 'have' : 'has'} one of that name as well.`,
   ]
-}
-
-/** The building, in the numbers of its sheet. */
-function buildingOf(
-  { store }: Workbench,
-  name: string,
-  size: InTiles,
-  { more: _more, ...grows }: Grown,
-  on: {
-    readonly cells: readonly { readonly id: number }[]
-    readonly spriteSetId: string
-    readonly old?: SheetBuilding
-  },
-): SheetBuilding {
-  const there: unknown = store.resource?.spriteSets.get(on.spriteSetId)?.data?.buildings
-  const taken = new Set((Array.isArray(there) ? there : []).map((one: Partial<SheetBuilding> | null) => one?.id ?? ''))
-  const id = on.old?.id ?? uniqueIdFrom(name, taken, 'building', store.idMark())
-  const idsOf = (tiles: readonly number[]) => tiles.map((at) => on.cells[at].id)
-  const tiles = planOfPaper(size, grows).tiles.map((rows) => rows.map(idsOf))
-  const { windows, colours } = grows
-  return {
-    ...{ id, name, tiles, ...(size.above ? { above: size.above } : {}), ...grows },
-    ...(windows && { windows: { ...windows, tiles: idsOf(windows.tiles) } }),
-    ...(colours && { colours: colours.map((part) => ({ ...part, tiles: part.tiles.map(idsOf) })) }),
-  }
 }
 
 /** What a model and a person see of it at once: how it grows, where its edges do not fit, and both sizes. */

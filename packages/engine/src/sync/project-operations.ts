@@ -68,7 +68,7 @@ import type {
   UiHud,
   UiSkin,
 } from '../types/index.ts'
-import { editedById, editedLike, type OnOverruled, sameJsonValue } from '../utils/json-edit.ts'
+import { editedById, editedEntries, editedLike, type OnOverruled, sameJsonValue } from '../utils/json-edit.ts'
 import { MAX_SEATS } from '../utils/seats.ts'
 import { isPlainFilename, MAP_FOLDER, staysInProject } from './project-paths.ts'
 import {
@@ -1850,7 +1850,7 @@ export function applySpriteSetReference(data: GameProjectData, reference: Sprite
 }
 
 /** The lists of a sheet whose entries have a name of their own. */
-const SHEET_LISTS = ['animations', 'characterAnimations', 'terrains'] as const
+const SHEET_LISTS = ['animations', 'characterAnimations', 'terrains', 'buildings'] as const
 
 /**
  * The descriptor `local` with a peer's edit in it. With `before` only what
@@ -1881,9 +1881,8 @@ function editedSheet(now: SpriteSetData, from: SpriteSetData, to: SpriteSetData,
   const isGrown = [from, to].some(({ sprites }) => sprites.length !== now.sprites.length)
   if (!isGrown) result.sprites = editedLike(now.sprites, from.sprites, to.sprites, tell)
   for (const list of SHEET_LISTS) {
-    const [before, after] = [from[list] ?? [], to[list] ?? []] as [{ id: string }[], { id: string }[]]
-    if (sameJsonValue(before, after)) continue
-    const merged = editedById((now[list] ?? []) as { id: string }[], before, after, tell)
+    if (sameJsonValue(from[list] ?? [], to[list] ?? [])) continue
+    const merged = editedEntries(now[list], from[list], to[list], tell)
     if (merged.length > 0) Object.assign(result, { [list]: merged })
     else delete result[list]
   }
