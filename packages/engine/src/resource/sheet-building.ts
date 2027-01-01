@@ -150,6 +150,35 @@ export function planOf(
   }
 }
 
+/** A building of a game by its name. */
+export interface NamedBuilding extends PlannedBuilding {
+  readonly name: string
+}
+
+const planned = new WeakMap<SpriteSetData, readonly NamedBuilding[]>()
+
+/** The buildings of `sheet` one can make with the tiles it has, by their names. */
+export function namedBuildingsOf(sheet: SpriteSetData): readonly NamedBuilding[] {
+  let found = planned.get(sheet)
+  if (!found) {
+    found = buildingsIn(sheet).flatMap((building) => {
+      const one = planOf(building, sheet)
+      return one ? [{ ...one, name: building.name }] : []
+    })
+    planned.set(sheet, found)
+  }
+  return found
+}
+
+/** "House, light blue roof, grey wall": its name with the colours that are not the first. */
+export function nameInColours({ name, parts }: NamedBuilding, colours: readonly number[]): string {
+  const said = parts.flatMap((part, i) => {
+    const colour = part.colours[colours[i] ?? 0]
+    return colours[i] && colour ? [`${colour.name} ${part.name}`.toLowerCase()] : []
+  })
+  return [name, ...said].join(', ')
+}
+
 const pictures = new WeakMap<SheetOfBuildings, ReadonlySet<SheetPiece>>()
 
 type SheetOfBuildings = Pick<SpriteSetData, 'buildings' | 'columns' | 'pieces'>

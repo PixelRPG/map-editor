@@ -2,6 +2,7 @@ import {
   buildingBetween,
   type BuildingInHand,
   type BuildingPlan,
+  type EntityDefinition,
   hasDoor,
   type MapData,
   type MapResource,
@@ -9,6 +10,7 @@ import {
   type PieceArea,
   startsUnder,
 } from '@pixelrpg/engine'
+import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
 
 import { findEntityTemplate } from '../../services/entity-templates.ts'
 import { seedThing } from '../../services/new-thing.ts'
@@ -19,6 +21,7 @@ import { doorOn, leadsSomewhere, noteLeftBehind } from './doors.ts'
 import type { Paint, Tile } from './map-canvas.ts'
 import { layerFor } from './places.ts'
 import type { Stroke } from './strokes.ts'
+import { wordsOf } from './talk.ts'
 import type { Work } from './work.ts'
 import { areaWords, boxAround, groupsOf } from './written-map.ts'
 
@@ -31,12 +34,6 @@ export interface Built {
   readonly area: PieceArea
   readonly way?: Tile
   readonly plan: BuildingPlan
-}
-
-/** The tiles of a map a building was taken from. */
-export interface Emptied {
-  readonly mapId: string
-  readonly tiles: readonly Tile[]
 }
 
 /** One building for each group of marks that touch, as big as the box around them. */
@@ -68,12 +65,11 @@ export function furnish(strokes: readonly Stroke[], onto: Onto): void {
 
 /** The doors in walls that are gone now go with them, unless a building of the same call has its doorway there. */
 export function takeDoors(
-  emptied: readonly Tile[],
+  doorways: readonly Tile[],
   strokes: readonly Stroke[],
   { map, work }: Omit<Onto, 'painted'>,
 ): void {
   const { draft } = work.names
-  if (emptied.length > 0) draft.emptied.push({ mapId: map.id, tiles: emptied })
   const locked = new Set(map.layers.flatMap(({ id, locked: isLocked }) => (isLocked ? [id] : [])))
   const ways = new Set(
     strokes.flatMap(({ paint, tiles }) => {
@@ -81,14 +77,21 @@ export function takeDoors(
       return doorway ? tiles.map(({ x, y }) => `${x + doorway.x},${y + doorway.y}`) : []
     }),
   )
-  for (const tile of emptied) {
+  for (const tile of doorways) {
     const door = doorOn(map, tile, work)
     if (!door || locked.has(door.placement.layerId) || ways.has(`${tile.x},${tile.y}`)) continue
     const { placement, entity } = door
     map.objectPlacements = map.objectPlacements?.filter(({ id }) => id !== placement.id)
-    draft.notes.push(`"${entity.name}" at ${tile.x},${tile.y} went with its building.`)
+    draft.notes.push(`"${entity.name}" at ${tile.x},${tile.y} went with its building.${lostWords(entity, work)}`)
     noteLeftBehind({ mapId: map.id, placement }, draft)
   }
+}
+
+/** What somebody gave a door and has to give again to another one. */
+function lostWords(door: EntityDefinition, { names }: Work): string {
+  const { targetMapId, targetTileX: x, targetTileY: y } = readDoorTeleport(door.components) ?? {}
+  const said = wordsOf(door, names)
+  return [targetMapId && ` It led to ${targetMapId} ${x},${y}.`, said && ` It said: ${said}.`].filter(Boolean).join('')
 }
 
 interface Onto {
