@@ -11,7 +11,7 @@ function open(map: unknown = { zones: [] }) {
   const sent: Command<EditZonePayload>[] = []
   const operations = new ZoneOperations(
     () => (map ? ({ mapResource: { mapData: map } } as never) : null),
-    (command) => sent.push(command as Command<EditZonePayload>),
+    (command) => sent.push(command as Command<EditZonePayload>) > 0,
   )
   return { operations, sent }
 }
@@ -31,6 +31,7 @@ function painted() {
     (command) => {
       sent.push(command)
       command.apply(scene)
+      return true
     },
   )
   const paint = (cells: ZoneRun[]) => {

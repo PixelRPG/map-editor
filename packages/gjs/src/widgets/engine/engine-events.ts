@@ -82,6 +82,8 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     fwd(EngineEvent.COMMAND_EXECUTED),
     fwd(EngineEvent.COMMAND_REVERTED),
     fwd(EngineEvent.REMOTE_COMMAND_APPLIED),
+    // One that waits for the end of the run was not done: the host says why.
+    fwd(EngineEvent.EDIT_WAITS),
     // A thing went off in a run: the host ticks off the first steps on it.
     fwd(EngineEvent.TRIGGER_FIRED),
     // Runtime event-script effects (playtest). The `EventActionSystem`

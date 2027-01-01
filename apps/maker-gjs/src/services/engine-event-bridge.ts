@@ -206,7 +206,12 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('ending-reached', () => ctx.endingReached())
   engine.on('map-loaded', ({ mapId }) => ctx.mapLoaded(mapId))
   engine.on('item-missing', () => ctx.itemMissing())
-  engine.on('edit-waits', () => ctx.editWaits())
+  engine.on('edit-waits', () => {
+    // A name that was typed or an eye that was tapped is not true.
+    ctx.refreshLayers()
+    ctx.activeZoneChanged()
+    ctx.editWaits()
+  })
   engine.on('target-missing', () => ctx.targetMissing())
   engine.on('words-missing', () => ctx.wordsMissing())
   engine.on('way-blocked', (where) => ctx.wayBlocked(where))
