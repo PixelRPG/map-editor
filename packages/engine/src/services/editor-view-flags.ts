@@ -21,6 +21,7 @@ export const DEFAULT_EDITOR_VIEW_FLAGS = {
   dimInactiveLayers: false,
   objectsVisible: true,
   showWalls: false,
+  showBeginning: false,
 } as const satisfies EditorViewFlags
 
 /** Source shape for a read — the component, or `null`/`undefined` when unset. */
@@ -29,6 +30,7 @@ export interface EditorViewFlagsSource {
   readonly dimInactiveLayers?: boolean
   readonly objectsVisible?: boolean
   readonly showWalls?: boolean
+  readonly showBeginning?: boolean
 }
 
 /** Normalise a (possibly absent) flag carrier into a complete snapshot. */
@@ -38,6 +40,7 @@ export function readEditorViewFlags(source: EditorViewFlagsSource | null | undef
     dimInactiveLayers: source?.dimInactiveLayers ?? DEFAULT_EDITOR_VIEW_FLAGS.dimInactiveLayers,
     objectsVisible: source?.objectsVisible ?? DEFAULT_EDITOR_VIEW_FLAGS.objectsVisible,
     showWalls: source?.showWalls ?? DEFAULT_EDITOR_VIEW_FLAGS.showWalls,
+    showBeginning: source?.showBeginning ?? DEFAULT_EDITOR_VIEW_FLAGS.showBeginning,
   }
 }
 
@@ -52,6 +55,7 @@ export function mergeEditorViewFlags(
     dimInactiveLayers: partial.dimInactiveLayers ?? base.dimInactiveLayers,
     objectsVisible: partial.objectsVisible ?? base.objectsVisible,
     showWalls: partial.showWalls ?? base.showWalls,
+    showBeginning: partial.showBeginning ?? base.showBeginning,
   }
 }
 
@@ -70,6 +74,7 @@ export function editorViewFlagsEqual(
     current.showGrid === next.showGrid &&
     current.dimInactiveLayers === next.dimInactiveLayers &&
     current.objectsVisible === next.objectsVisible &&
-    current.showWalls === next.showWalls
+    current.showWalls === next.showWalls &&
+    current.showBeginning === next.showBeginning
   )
 }

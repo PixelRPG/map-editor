@@ -696,13 +696,15 @@ export class SceneEditor extends Adw.Bin {
     if (this._selection_label.get_visible() !== hasName) this._selection_label.set_visible(hasName)
   }
 
-  /** Above the tools the verbs, above them undo: what each stands on follows the letters. */
+  /** Above the tools the verbs, above them undo and the button that holds the world: what each stands on follows the letters. */
   private _stackLowerEdge(): void {
     let bottom = EDGE_PX
     for (const bar of [this._tools_bar_slot_phone, this._selection_verbs, this._history_bar_slot_phone]) {
       if (bar.get_margin_bottom() !== bottom) bar.set_margin_bottom(bottom)
       const [, natural] = bar.measure(Gtk.Orientation.VERTICAL, -1)
-      if (bar.get_visible()) bottom += Math.max(0, natural - bar.get_margin_bottom())
+      const needs = bar.get_visible() ? Math.max(0, natural - bar.get_margin_bottom()) : 0
+      bottom += needs
+      if (bar === this._selection_verbs) this._floating_play.holdLift = needs
     }
   }
 
@@ -1447,6 +1449,8 @@ export class SceneEditor extends Adw.Bin {
     // row, so this is the ONLY way to get hidden Things back — a Simple
     // view that hid the item would hide the things with it.
     view.append(_('Show Things'), 'win.toggle-objects')
+    // Translators: a switch for whoever builds in a game that goes on: the map shows everything where it is as the game begins.
+    view.append_item(whenItCan(_('Show how it begins'), 'win.show-beginning'))
     root.append_section(null, view)
 
     // What waits for the end of a run that friends play on is not offered in it.

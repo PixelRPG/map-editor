@@ -3,7 +3,12 @@ import { Actor, Color, type Scene, Vector } from 'excalibur'
 import type { Engine } from '../engine.ts'
 import { NameTagGraphic } from '../services/name-tag-graphic.ts'
 import { isPlayedHere, whenPlayTurns } from '../services/runtime-mode.ts'
-import { createSelectionRing, findPlacementActor } from '../services/selection-highlight.ts'
+import {
+  createSelectionRing,
+  findPlacementActor,
+  isRingTarget,
+  syncSelectionHighlightPositions,
+} from '../services/selection-highlight.ts'
 import { EngineEvent } from '../types/engine-events.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { type AwarenessManager, type AwarenessPeerState, DEFAULT_PEER_COLOR } from './awareness.ts'
@@ -82,6 +87,20 @@ export class RemoteCursorRenderer {
       if (scene) for (const peer of awareness.getPeers()) this.applyPeerSelection(scene, peer)
     })
     this.disposers.push(() => things.close())
+    const steps = engine.excalibur?.on('postupdate', () => this.followTargets())
+    this.disposers.push(() => steps?.close())
+  }
+
+  /** In a run things walk, and with the map as the game begins a sign stands for each of them. */
+  private followTargets(): void {
+    const scene = this.engine.excalibur?.currentScene
+    if (!scene) return
+    for (const peer of this.awareness.getPeers()) {
+      const pool = this.selectionPools.get(peer.peerId)
+      if (!pool?.size) continue
+      if ([...pool.values()].some(({ target }) => !isRingTarget(scene, target))) this.applyPeerSelection(scene, peer)
+      syncSelectionHighlightPositions(pool)
+    }
   }
 
   /** A run begins or ends on the map that is open. */
@@ -176,7 +195,7 @@ export class RemoteCursorRenderer {
     }
     // Drop rings for placements no longer selected, or no longer drawn by that actor.
     for (const [id, entry] of pool) {
-      if (!want.includes(id) || !entry.target.isActive) {
+      if (!want.includes(id) || !isRingTarget(scene, entry.target)) {
         entry.ring.kill()
         pool.delete(id)
       }
@@ -187,7 +206,7 @@ export class RemoteCursorRenderer {
       if (pool.has(id)) continue
       const target = findPlacementActor(scene, id)
       if (!target) continue
-      const ring = createSelectionRing(target, colour, EDITOR_CONSTANTS.SELECTION_HIGHLIGHT_LINE_WIDTH)
+      const ring = createSelectionRing(id, target, colour, EDITOR_CONSTANTS.SELECTION_HIGHLIGHT_LINE_WIDTH)
       scene.add(ring)
       pool.set(id, { ring, target })
     }

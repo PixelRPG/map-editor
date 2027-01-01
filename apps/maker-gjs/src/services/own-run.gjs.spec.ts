@@ -46,6 +46,7 @@ function setUp({ isRestartRefused = false } = {}) {
       state.isHeld = isHeld
       log.push(isHeld ? 'world held' : 'world let go')
     },
+    setShowBeginning: () => {},
     friendsLeft: () => void log.push('map is free'),
     keepRun: () => (isAlive ? { of: shownMap } : null),
     goOnWith: (run: { of: string }) => {

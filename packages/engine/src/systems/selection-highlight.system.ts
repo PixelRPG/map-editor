@@ -1,9 +1,18 @@
 import { type Scene, System, SystemType, type World } from 'excalibur'
-import { SelectedPlacementsComponent, SelectionHighlightPoolComponent } from '../components/index.ts'
+import {
+  PointedPlacementComponent,
+  SelectedPlacementsComponent,
+  SelectionHighlightPoolComponent,
+} from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
+import { showsBeginning } from '../services/as-it-begins.ts'
 import { refreshHomeMarks } from '../services/home-mark.ts'
 import { areToolsHere } from '../services/runtime-mode.ts'
-import { refreshSelectionHighlights, syncSelectionHighlightPositions } from '../services/selection-highlight.ts'
+import {
+  isRingTarget,
+  refreshSelectionHighlights,
+  syncSelectionHighlightPositions,
+} from '../services/selection-highlight.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -14,7 +23,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * position every tick so future drag-to-move flows update
  * automatically without re-syncing this system.
  *
- * Where one was placed gets a mark of its own while a run has it elsewhere
+ * Where one was placed, or one under the pointer, gets a mark of its own while a run has it elsewhere
  * (`services/home-mark.ts`).
  *
  * A run hides the rings and keeps the selection: they are the editor's, not
@@ -60,11 +69,16 @@ export class SelectionHighlightSystem extends System {
   public onUpdate(_elapsed: number): void {
     const pool = this.scene && SessionState.get(this.scene, SelectionHighlightPoolComponent)
     if (!this.scene || !pool) return
-    const selected = SessionState.get(this.scene, SelectedPlacementsComponent)?.placementIds ?? []
-    if (selected.length > 0 || pool.homes.size > 0)
-      refreshHomeMarks(this.scene, (this.scene as MapScene).mapResource?.mapData, pool.homes, selected)
+    const chosen = SessionState.get(this.scene, SelectedPlacementsComponent)?.placementIds ?? []
+    const pointed = SessionState.get(this.scene, PointedPlacementComponent)?.placementId
+    if (chosen.length > 0 || pointed !== undefined || pool.homes.size > 0)
+      refreshHomeMarks(this.scene as MapScene, pool.homes, { chosen, pointed })
+    const { scene } = this
+    const rings = [...pool.pool.values()]
+    // A sign is there a moment after its thing was placed, moved or chosen.
+    const isMissing = showsBeginning(scene) && rings.length < chosen.length
+    if (isMissing || rings.some(({ target }) => !isRingTarget(scene, target))) this.refresh()
     if (pool.pool.size === 0) return
-    if ([...pool.pool.values()].some(({ target }) => !target.isActive)) this.refresh()
     const editing = areToolsHere(this.scene)
     for (const { ring } of pool.pool.values()) ring.graphics.isVisible = editing
     syncSelectionHighlightPositions(pool.pool)

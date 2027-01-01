@@ -24,18 +24,26 @@ export default async () => {
         dimInactiveLayers: false,
         objectsVisible: true,
         showWalls: false,
+        showBeginning: false,
       })
       expect(readEditorViewFlags(undefined)).toStrictEqual(readEditorViewFlags(null))
     })
 
     await it('passes explicit values through, including a disabled objectsVisible', async () => {
       expect(
-        readEditorViewFlags({ showGrid: true, dimInactiveLayers: true, objectsVisible: false, showWalls: true }),
+        readEditorViewFlags({
+          showGrid: true,
+          dimInactiveLayers: true,
+          objectsVisible: false,
+          showWalls: true,
+          showBeginning: false,
+        }),
       ).toStrictEqual({
         showGrid: true,
         dimInactiveLayers: true,
         objectsVisible: false,
         showWalls: true,
+        showBeginning: false,
       })
     })
 
@@ -45,18 +53,26 @@ export default async () => {
         dimInactiveLayers: false,
         objectsVisible: true,
         showWalls: false,
+        showBeginning: false,
       })
     })
   })
 
   await describe('mergeEditorViewFlags', async () => {
     await it('keeps untouched fields from the current carrier', async () => {
-      const current = { showGrid: false, dimInactiveLayers: true, objectsVisible: false, showWalls: true }
+      const current = {
+        showGrid: false,
+        dimInactiveLayers: true,
+        objectsVisible: false,
+        showWalls: true,
+        showBeginning: false,
+      }
       expect(mergeEditorViewFlags(current, { showGrid: true })).toStrictEqual({
         showGrid: true,
         dimInactiveLayers: true,
         objectsVisible: false,
         showWalls: true,
+        showBeginning: false,
       })
     })
 
@@ -66,11 +82,18 @@ export default async () => {
         dimInactiveLayers: true,
         objectsVisible: true,
         showWalls: false,
+        showBeginning: false,
       })
     })
 
     await it('is a no-op for an empty partial', async () => {
-      const current = { showGrid: true, dimInactiveLayers: false, objectsVisible: false, showWalls: false }
+      const current = {
+        showGrid: true,
+        dimInactiveLayers: false,
+        objectsVisible: false,
+        showWalls: false,
+        showBeginning: false,
+      }
       expect(mergeEditorViewFlags(current, {})).toStrictEqual(current)
     })
   })
@@ -81,14 +104,26 @@ export default async () => {
     })
 
     await it('matches a carrier holding the same triple', async () => {
-      const flags = { showGrid: true, dimInactiveLayers: false, objectsVisible: true, showWalls: true }
+      const flags = {
+        showGrid: true,
+        dimInactiveLayers: false,
+        objectsVisible: true,
+        showWalls: true,
+        showBeginning: false,
+      }
       expect(editorViewFlagsEqual(flags, flags)).toBe(true)
     })
 
     await it('detects a single differing field', async () => {
-      const current = { showGrid: true, dimInactiveLayers: false, objectsVisible: true, showWalls: false }
+      const current = {
+        showGrid: true,
+        dimInactiveLayers: false,
+        objectsVisible: true,
+        showWalls: false,
+        showBeginning: false,
+      }
       expect(editorViewFlagsEqual(current, { ...current, objectsVisible: false })).toBe(false)
-      expect(editorViewFlagsEqual(current, { ...current, showWalls: true })).toBe(false)
+      expect(editorViewFlagsEqual(current, { ...current, showWalls: true, showBeginning: false })).toBe(false)
     })
   })
 }

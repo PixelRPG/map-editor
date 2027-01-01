@@ -217,7 +217,7 @@ export default async () => {
 
     await it('fits a phone: what is about the map in sight, the rest in two submenus', async () => {
       const { entries, nowAndThen } = probe.overflowMenu(true, '', 'phone')
-      expect(nowAndThen).toStrictEqual(['Proposals of the assistant'])
+      expect(nowAndThen).toStrictEqual(['Proposals of the assistant', 'Show how it begins'])
       expect(entries.length - nowAndThen.length).toBeLessThanOrEqual(12)
       expect(entries).toContain('Size of the map…')
       expect(entries.slice(-2)).toStrictEqual(['Zoom', 'More'])

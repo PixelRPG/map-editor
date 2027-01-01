@@ -75,6 +75,12 @@ export class FloatingPlay extends Adw.Bin {
     this._hold_bar.set_visible(value)
   }
 
+  /** How much higher the button stands that holds the world, over a bar that came between the two. */
+  set holdLift(px: number) {
+    const lift = this._isNarrow ? px : 0
+    if (this._hold_bar.get_margin_bottom() !== lift) this._hold_bar.set_margin_bottom(lift)
+  }
+
   private _sayWhatHoldDoes(): void {
     this._hold_button.tooltipText = this._hold_button.active
       ? _('Let everything move again')

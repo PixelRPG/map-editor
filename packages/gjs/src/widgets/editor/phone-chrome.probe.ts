@@ -880,13 +880,21 @@ export function whereHoldLies(layout: 'phone' | 'wide'): { width: number; covers
   // The widest Play has: with the arrow of its menu.
   editor.fullView = true
   editor.setBuiltInRun('alone')
+  // On a phone what one can do with a chosen thing stands between it and Play, in longer words from edge to edge.
+  editor.setPlacementSelected('Pumpkin')
+  editor._selection_verbs.set_size_request(width - 2 * editor._selection_verbs.get_margin_start(), -1)
   const held = () => boundTo(editor, ['win.hold-world'])[0]
   pumpUntil(
     () => (held()?.get_width() ?? 0) > 0 && editor._history_bar.get_width() > 0,
     'the button that holds the world',
   )
   const at = boundsIn(held(), editor)
-  const beside = { tools: editor._tools_bar, undo: editor._history_bar, play: boundTo(editor, ['win.play'])[0] }
+  const beside = {
+    tools: editor._tools_bar,
+    undo: editor._history_bar,
+    verbs: editor._selection_verbs,
+    play: boundTo(editor, ['win.play'])[0],
+  }
   const covers = Object.entries(beside).flatMap(([name, widget]) => {
     const other = boundsIn(widget, editor)
     return at && other?.intersection(at)[0] ? [name] : []

@@ -31,6 +31,8 @@ export interface PlaytestActionsContext {
   isWorldHeld(): boolean
   /** Whoever builds alone holds the world, or lets it go on. */
   holdWorld(isHeld: boolean): void
+  /** The map shows itself as the game begins, or the world as it is by now. */
+  showBeginning(isShown: boolean): void
   /** Where `win.play` begins a run now; `null` where there is nothing to play. */
   playPlace(): PlayPlace | null
   /**
@@ -87,8 +89,17 @@ export function installPlaytestActions(group: Gio.SimpleActionGroup, ctx: Playte
   const stopForAll = new Gio.SimpleAction({ name: 'stop-for-all', enabled: false })
   const hold = Gio.SimpleAction.new_stateful('hold-world', null, GLib.Variant.new_boolean(false))
   hold.set_enabled(false)
+  const beginning = Gio.SimpleAction.new_stateful('show-beginning', null, GLib.Variant.new_boolean(false))
+  beginning.set_enabled(false)
+  const look = (atBeginning: boolean) => {
+    beginning.set_enabled(isBuilding())
+    beginning.set_state(GLib.Variant.new_boolean(atBeginning))
+    ctx.showBeginning(atBeginning)
+  }
   /** What can be done in a run that is built in follows from who is in it. */
   const sync = () => {
+    // With Play the switch goes back: after the next Stop one sees the world one was just in.
+    look(isBuilding() && beginning.get_state()!.get_boolean())
     stopForAll.set_enabled(isBuilding() && ctx.friendsAreIn())
     hold.set_enabled(isBuilding() && !ctx.friendsAreIn())
     hold.set_state(GLib.Variant.new_boolean(ctx.isWorldHeld()))
@@ -126,6 +137,10 @@ export function installPlaytestActions(group: Gio.SimpleActionGroup, ctx: Playte
     sync()
   })
   addAction(group, hold)
+
+  /** In the view menu, as long as one builds in a run: outside of one the map is as the game begins anyway. */
+  beginning.connect('change-state', (_action, value) => look(value!.get_boolean()))
+  addAction(group, beginning)
 
   /** The game hears the same key itself; this is for a run whose focus is beside it. */
   const pause = new Gio.SimpleAction({ name: 'pause' })

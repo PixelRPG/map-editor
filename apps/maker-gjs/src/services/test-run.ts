@@ -21,6 +21,7 @@ export type TestRunEngine = Pick<
   | 'restart'
   | 'setRuntimeMode'
   | 'setSaveStore'
+  | 'setShowBeginning'
   | 'seats'
 >
 
@@ -97,6 +98,11 @@ export class TestRun {
   /** Hold the world while one builds alone in it, or let it go on. */
   hold(isHeld: boolean): void {
     this.engine()?.holdWorld(isHeld)
+  }
+
+  /** While one builds in it, show the map as the game begins, or the world as it is by now. */
+  showBeginning(isShown: boolean): void {
+    this.engine()?.setShowBeginning(isShown)
   }
 
   /** The last friend left a run that is built in. */

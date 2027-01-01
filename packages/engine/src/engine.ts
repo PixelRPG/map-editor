@@ -1165,6 +1165,11 @@ export class Engine {
     this.viewMode.update({ showWalls })
   }
 
+  /** In a run that is built in, show the map as the game begins and not as the world is by now. Pure view state. */
+  setShowBeginning(showBeginning: boolean): void {
+    this.viewMode.update({ showBeginning })
+  }
+
   /** Read the view flags from the active scene (defaults without one). */
   getEditorViewFlags(): EditorViewFlags {
     return this.viewMode.getFlags()

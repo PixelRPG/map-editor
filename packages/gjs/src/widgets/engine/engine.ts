@@ -519,6 +519,11 @@ export class Engine extends Adw.Bin {
     this._excalibur?.setShowWalls(showWalls)
   }
 
+  /** Forward to `Engine.setShowBeginning`. */
+  public setShowBeginning(showBeginning: boolean): void {
+    this._excalibur?.setShowBeginning(showBeginning)
+  }
+
   /** Forward to `Engine.getEditorViewFlags`. */
   public getEditorViewFlags(): EditorViewFlags {
     return (
@@ -527,6 +532,7 @@ export class Engine extends Adw.Bin {
         dimInactiveLayers: false,
         objectsVisible: true,
         showWalls: false,
+        showBeginning: false,
       }
     )
   }
