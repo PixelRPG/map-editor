@@ -14,7 +14,8 @@
  * random for as long as `--stroll` says, and it tells how often the guest's hero
  * was put right. `--short` leaves out the search and ends when the guest has come back. `--late` is for there and back, on top of what this machine takes.
  * `--window` names a GTK window that is bundled already, which takes half a minute.
- * Build the page first; `gjs` needs a screen, GStreamer's WebRTC and libnice.
+ * Build the page first; `gjs` needs GStreamer's WebRTC and libnice, and gets a
+ * screen of its own (`screen.mjs`).
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -28,6 +29,7 @@ import { child, GAME } from './browser/harvest-child.mjs'
 import { FEET, frames, keyboard, look, mapOf, NEXT_FRAME, sees, until } from './browser/player.mjs'
 import { openRelay } from './browser/relay.mjs'
 import { wait } from './browser/wire.mjs'
+import { ON_DESKTOP, moveToScreen } from './screen.mjs'
 import { serveGame } from './serve-game.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -450,11 +452,13 @@ const { values, positionals } = parseArgs({
     loss: { type: 'string', default: '0' },
     pictures: { type: 'string' },
     window: { type: 'string' },
+    [ON_DESKTOP]: { type: 'boolean', default: false },
   },
 })
 const [leader, guest] = positionals
 for (const kind of [leader, guest])
   if (!BROWSERS[kind] && kind !== 'gjs') throw new Error(`Not a device this knows: ${kind}`)
+if (positionals.includes('gjs')) await moveToScreen(values[ON_DESKTOP])
 const folder = values.pictures ? resolve(values.pictures) : join(ROOT, 'apps/game-browser/dist/played-along')
 mkdirSync(folder, { recursive: true })
 const delayMs = Number(values.late) / 2

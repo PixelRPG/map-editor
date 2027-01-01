@@ -8,7 +8,8 @@
  * with `gjs` the game in a GTK window comes in while somebody talks. Every
  * device is asked what it shows, and that has to be what the leader shows; the
  * pictures of one moment have the same name. It ends with what it measured.
- * Build the page first; `gjs` needs a screen, GStreamer's WebRTC and libnice.
+ * Build the page first; `gjs` needs GStreamer's WebRTC and libnice, and gets a
+ * screen of its own (`screen.mjs`).
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -20,6 +21,7 @@ import { child, GAME } from './browser/harvest-child.mjs'
 import { keyboard, look, sees, until } from './browser/player.mjs'
 import { openRelay } from './browser/relay.mjs'
 import { wait } from './browser/wire.mjs'
+import { ON_DESKTOP, moveToScreen } from './screen.mjs'
 import { serveGame } from './serve-game.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -140,13 +142,15 @@ async function play({ open, url, relay, peer, folder }, pages) {
   )
 }
 
-const words = process.argv.slice(2)
+const isOnDesktop = process.argv.includes(`--${ON_DESKTOP}`)
+const words = process.argv.slice(2).filter((word) => word !== `--${ON_DESKTOP}`)
 const at = words.indexOf('--pictures')
 const [, given] = at < 0 ? [] : words.splice(at, 2)
 const folder = given ? resolve(given) : join(ROOT, 'apps/game-browser/dist/looked-on')
 const unknown = words.filter((word) => !BROWSERS[word] && word !== 'gjs')
 if (unknown.length) throw new Error(`Neither a browser this knows nor "gjs": ${unknown.join(', ')}`)
 const browser = words.find((word) => BROWSERS[word]) ?? 'chrome'
+if (words.includes('gjs')) await moveToScreen(isOnDesktop)
 mkdirSync(folder, { recursive: true })
 
 const problems = []

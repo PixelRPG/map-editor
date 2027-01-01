@@ -6,7 +6,7 @@
  * `node scripts/line-in-browser.mjs [chrome] [firefox] [webkit] [gjs]`: each
  * one named with a page like itself, the first with three more, and `gjs` with a page of the first browser
  * named, both ways round; Chrome when nothing is named. Build the page first;
- * `gjs` needs GStreamer's WebRTC and libnice, `webkit` a screen.
+ * `gjs` needs GStreamer's WebRTC and libnice, `webkit` gets a screen of its own (`screen.mjs`).
  */
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,6 +16,7 @@ import { openGjs } from './browser/gjs.mjs'
 import { freePort, openRelay } from './browser/relay.mjs'
 import { openWebKit } from './browser/webkit.mjs'
 import { wait } from './browser/wire.mjs'
+import { ON_DESKTOP, moveToScreen } from './screen.mjs'
 import { serveGame } from './serve-game.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -260,11 +261,13 @@ async function play(label, open, relay) {
   return trouble.length === 0
 }
 
-const asked = process.argv.slice(2)
+const isOnDesktop = process.argv.includes(`--${ON_DESKTOP}`)
+const asked = process.argv.slice(2).filter((word) => word !== `--${ON_DESKTOP}`)
 const unknown = asked.filter((word) => !BROWSERS[word] && word !== 'gjs')
 if (unknown.length) throw new Error(`Neither a browser this knows nor "gjs": ${unknown.join(', ')}`)
 const browsers = asked.filter((word) => BROWSERS[word])
 if (browsers.length === 0) browsers.push('chrome')
+if (browsers.includes('webkit')) await moveToScreen(isOnDesktop)
 
 let isRight = false
 const served = await serveGame(join(ROOT, 'games/blank-starter'))

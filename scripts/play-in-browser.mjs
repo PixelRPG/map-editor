@@ -2,7 +2,7 @@
 /**
  * Play the example game on the built page in real browsers, with real keys, a mouse,
  * fingers and a stand-in for a gamepad: `node scripts/play-in-browser.mjs [chrome] [firefox] [webkit] [keys] [finger] [pad]`,
- * Chrome and Firefox and all of it when nothing is named; WebKit needs a screen (`browser/webkit.mjs`). Fails on a step that does not happen, on any error in the
+ * Chrome and Firefox and all of it when nothing is named; WebKit gets a screen of its own (`screen.mjs`). Fails on a step that does not happen, on any error in the
  * console and on any file asked for in vain. What was on screen then is in
  * `apps/game-browser/dist/played/`. Build the page first.
  */
@@ -37,6 +37,7 @@ import {
 } from './browser/player.mjs'
 import { openWebKit } from './browser/webkit.mjs'
 import { wait } from './browser/wire.mjs'
+import { ON_DESKTOP, moveToScreen } from './screen.mjs'
 import { serveGame } from './serve-game.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -720,11 +721,13 @@ async function playOnce(name, phone, game = EXAMPLE, steps = play, what = '', la
   return problems.length === 0
 }
 
-const asked = process.argv.slice(2)
+const isOnDesktop = process.argv.includes(`--${ON_DESKTOP}`)
+const asked = process.argv.slice(2).filter((word) => word !== `--${ON_DESKTOP}`)
 const HANDS = ['keys', 'finger', 'pad']
 const unknown = asked.filter((word) => !BROWSERS[word] && !HANDS.includes(word))
 if (unknown.length) throw new Error(`Neither a browser this knows nor "keys", "finger" or "pad": ${unknown.join(', ')}`)
 const named = asked.filter((word) => BROWSERS[word])
+if (named.includes('webkit')) await moveToScreen(isOnDesktop)
 const only = HANDS.filter((word) => asked.includes(word))
 const wants = (word) => only.length === 0 || only.includes(word)
 mkdirSync(PICTURES, { recursive: true })
