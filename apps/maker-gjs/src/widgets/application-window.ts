@@ -645,7 +645,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   private readonly _houses: HouseMoves = new HouseMoves({
     window: this,
     store: this._projectStore,
-    seen: { isSeen: (id) => this._coachMarks.isSeen(id), markSeen: (id) => this._coachMarks.markSeen(id) },
+    seen: { isSeen: (id) => this.tipsTold.isSeen(id), markSeen: (id) => this.tipsTold.markSeen(id) },
     toasts: this._toasts,
     madeWithSteps: this._madeWithSteps,
     engine: () => this._engineCtl.engine?.excalibur ?? null,
@@ -967,7 +967,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._scenes.open(mapId, () => {
         this._scene_editor_view.frameMap()
         this._scene_editor_view.armPaint(NEW_GAME_BRUSH_TILE)
-        this._scene_editor_view.tips.start(this._coachMarks)
+        this._scene_editor_view.tips.start(this.tipsTold)
       }),
     openFirstSteps: (projectPath) => {
       this._firstSteps.open(projectPath)
@@ -1083,7 +1083,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     private readonly _uiTier: UiTierService,
     private readonly _editorDefaults: EditorDefaultsService,
     private readonly _collabIdentity: CollabIdentityService,
-    private readonly _coachMarks: CoachMarksService,
+    /** What this person was told already; a page over this window asks for it, too. */
+    readonly tipsTold: CoachMarksService,
     /**
      * Who the person here is in a game's save record
      * (`players[playerId]`) — supplied by the application, which read it
@@ -1120,7 +1121,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       canSwim: () => this._isSystemOn(SWIMMING),
       say: (ground) => this._offerToWalkOn(ground),
     })
-    const waterHint = new WaterHint(this._coachMarks, {
+    const waterHint = new WaterHint(this.tipsTold, {
       tile: (mapId, tileX, tileY) => {
         const map = mapOnScreen(mapId)
         return map ? tilePropertiesAt(map, tileX, tileY) : undefined
@@ -1692,7 +1693,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     })
     this.signals.connect(this._scene_editor_view, 'first-steps-help', () => {
       const step = this._shownFirstStep()
-      if (step) this._scene_editor_view.tips.helpWithStep(step, this._firstSteps, this._coachMarks)
+      if (step) this._scene_editor_view.tips.helpWithStep(step, this._firstSteps, this.tipsTold)
     })
     this.signals.connect(this._scene_editor_view, 'first-steps-folded', (_v: unknown, folded: boolean) =>
       this._foldFirstSteps(folded),
@@ -2708,9 +2709,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
 
   private readonly _nameAsker = new NameAsker()
   private readonly _gameName = new GameNameQuestion({
-    // Read late: the constructor sets `_coachMarks` after this.
-    isSeen: (id) => this._coachMarks.isSeen(id),
-    markSeen: (id) => this._coachMarks.markSeen(id),
+    // Read late: the constructor sets `tipsTold` after this.
+    isSeen: (id) => this.tipsTold.isSeen(id),
+    markSeen: (id) => this.tipsTold.markSeen(id),
     game: () => {
       const data = this._projectStore.data
       return data ? { id: data.id, name: data.name } : null

@@ -31,7 +31,8 @@ export function shapePlaces(
   return isMirrored ? [...places, ...mirroredPlaces(places, picture)] : places
 }
 
-const PLACES: Readonly<Record<Shape, (from: Place, to: Place) => Place[]>> = {
+/** Each of them from one corner to the other, or from end to end. */
+export const PLACES: Readonly<Record<Shape, (from: Place, to: Place) => Place[]>> = {
   [Shape.Line]: lineBetween,
   [Shape.Box]: (from, to) => boxPlaces(areaBetween(from, to), 'outline'),
   [Shape.FullBox]: (from, to) => boxPlaces(areaBetween(from, to)),

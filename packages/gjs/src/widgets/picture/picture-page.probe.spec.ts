@@ -8,6 +8,18 @@ const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefine
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+type Way = ReadonlyArray<readonly [row: number, column: number]>
+
+/** By hand: places as "row,column", with what is behind the comma. */
+const way = (places: string): Way =>
+  places.split(' ').map((place) => {
+    const [row, column] = place.split(',').map(Number)
+    return [row, column]
+  })
+const ROUGH_LINE = way('4,1 4.2,4 4.5,6 4.52,8 4.3,11 4,13')
+const ROUGH_BOX = way('2,2 2.1,5 1.6,7 1.45,9 2,12 5,12.2 7,11.8 9,12 9.1,9 9.6,7 9,4 9,2 7,2.2 5,1.8 2.9,2.1')
+const HALF_BOX = way('3,1 3,2 2.4,3 3,5 5,5 7,5.6 9,5 9,3 9,1 7,1 5,0.9 3.6,1')
+
 export default async () => {
   await describe('the page to draw a picture on', async () => {
     const rig = isGjs ? await import('../editor/pixel-probe.ts') : null
@@ -102,6 +114,224 @@ export default async () => {
       page.finger.up()
       expect(game.pixels()).toStrictEqual([8])
       page.close()
+    })
+
+    await it('makes a rough stroke clean when the hand rests, and lets it be pulled on until it lifts', async () => {
+      const page = openPage(16)
+      await page.isReady()
+      page.drag(ROUGH_BOX)
+      const rough = page.seen()
+      await until(() => page.seen().join() !== rough.join())
+      const clean = page.seen()
+      expect([clean[2], clean[5], clean[9]]).toStrictEqual(['..aaaaaaaaaaa...', '..a.........a...', '..aaaaaaaaaaa...'])
+      expect([page.drawn(), page.isDrawing()]).toStrictEqual([0, true])
+      // A hand that trembles moves nothing.
+      const end = ROUGH_BOX[ROUGH_BOX.length - 1]
+      page.slideFrom(end, 3, -3)
+      expect(page.seen()).toStrictEqual(clean)
+      const dot = page.page.canvas.zoom
+      page.slideFrom(end, -10, 0)
+      page.slideFrom(end, -10 - dot, 0)
+      expect(page.seen()[2]).toBe('.aaaaaaaaaaaa...')
+      page.finger.up()
+      expect([page.drawn(), page.seen()[9]]).toStrictEqual([1, '.aaaaaaaaaaaa...'])
+      // The rough one was never there: one step back is the empty paper.
+      page.keys('Ctrl+z')
+      expect(page.changed()).toStrictEqual([null])
+      page.close()
+    })
+
+    await it('turns a line about its beginning, and a trembling finger rests, too', async () => {
+      const page = openPage(16)
+      await page.isReady()
+      page.drag(ROUGH_LINE, true)
+      const rough = page.seen()
+      // A finger is never still while it is down.
+      const end = ROUGH_LINE[ROUGH_LINE.length - 1]
+      let by = 0
+      await until(() => {
+        by = (by + 3) % 8
+        page.slideFrom(end, by, 4 - by)
+        return page.seen().join() !== rough.join()
+      })
+      expect(page.seen()[4]).toBe('.aaaaaaaaaaaaa..')
+      page.slideFrom(end, 0, 14)
+      page.slideFrom(end, 0, 14 + 5 * page.page.canvas.zoom)
+      const turned = page.seen()
+      expect([turned[4][1], turned[9][13], turned[4][13]]).toStrictEqual(['a', 'a', '.'])
+      page.finger.up()
+      expect(page.drawn()).toBe(1)
+      page.close()
+    })
+
+    await it('leaves a stroke alone that goes on in time, looks like nothing, or is no pencil', async () => {
+      const page = openPage(16)
+      await page.isReady()
+      const rests = () => new Promise((done) => setTimeout(done, 800))
+      const stays = async (drawn: Way) => {
+        page.startOver()
+        page.drag(drawn)
+        const rough = page.seen().join()
+        await rests()
+        const isSame = page.seen().join() === rough
+        page.finger.up()
+        return isSame
+      }
+      expect(
+        await stays([
+          [2, 2],
+          [8, 4],
+          [2, 6],
+          [8, 8],
+          [2, 10],
+          [8, 12],
+        ]),
+      ).toBe(true)
+      expect(
+        await stays([
+          [2, 2],
+          [2, 4],
+          [4, 4],
+          [4, 2],
+          [2, 2],
+        ]),
+      ).toBe(true)
+      // It rested too short, and after the corner it is something else.
+      page.startOver()
+      page.drag(ROUGH_LINE)
+      await new Promise((done) => setTimeout(done, 300))
+      page.slideFrom(ROUGH_LINE[ROUGH_LINE.length - 1], 0, 6 * page.page.canvas.zoom)
+      const corner = page.seen().join()
+      await rests()
+      expect(page.seen().join()).toBe(corner)
+      page.finger.up()
+      page.startOver()
+      page.keys('g', 'space', 'e')
+      page.drag(ROUGH_LINE)
+      const rubbed = page.seen().join()
+      await rests()
+      expect(page.seen().join()).toBe(rubbed)
+      page.finger.up()
+      page.close()
+    })
+
+    await it('lets a finger tremble as far on a picture that is near as on one that is far', async () => {
+      const page = openPage(16)
+      await page.isReady()
+      const { canvas } = page.page
+      const end = ROUGH_LINE[ROUGH_LINE.length - 1]
+      /** Whether it became clean while the finger went to and fro by so many pixels of the screen. */
+      const isCleanAt = async (by: number) => {
+        page.startOver()
+        page.drag(ROUGH_LINE, true)
+        const rough = page.seen().join()
+        const begun = Date.now()
+        let side = 1
+        await until(() => {
+          side = -side
+          page.slideFrom(end, side * by, 0)
+          // Longer than it has to rest, also where the app is slow.
+          return page.seen().join() !== rough || Date.now() - begun > 1500
+        })
+        const isClean = !page.seen()[5].includes('a')
+        page.finger.up()
+        return isClean
+      }
+      const far = canvas.zoom
+      const whenFar = [await isCleanAt(5), await isCleanAt(16)]
+      while (canvas.zoom < 2 * far) canvas.zoomBy(1)
+      expect([whenFar, [await isCleanAt(5), await isCleanAt(16)]]).toStrictEqual([
+        [true, false],
+        [true, false],
+      ])
+      page.close()
+    })
+
+    await it('takes no stall of the app for a hand that rests', async () => {
+      const page = openPage(16)
+      await page.isReady()
+      page.drag(ROUGH_LINE)
+      const rough = page.seen()[4]
+      page.stallThenSlide(700, 10, 13)
+      await until(() => page.seen()[10][13] === 'a')
+      expect([page.seen()[4], page.seen()[8][13]]).toStrictEqual([rough, 'a'])
+      page.finger.up()
+      page.close()
+    })
+
+    await it('is full for who likes shapes full, stands on both sides, and Escape takes it away', async () => {
+      const page = openPage(16)
+      await page.isReady()
+      const choice = await page.openShapes()
+      await choice.take(2)
+      page.keys('b', 'm')
+      page.drag(HALF_BOX)
+      const rough = page.seen().join()
+      await until(() => page.seen().join() !== rough)
+      expect(page.seen()[6]).toBe('.aaaaa....aaaaa.')
+      page.keys('Escape')
+      expect([page.changed(), page.isDrawing()]).toStrictEqual([[null], false])
+      page.finger.up()
+      expect(page.drawn()).toBe(0)
+      page.close()
+    })
+
+    await it('shows a friend the clean shape in place of the rough stroke, before the hand goes up', async () => {
+      const { paper, pixels } = inGame(16)
+      const said: string[] = []
+      const source = {
+        come: () => () => {},
+        tell() {},
+        draw: (_at: number, _step: string | null, cells: ReadonlyMap<number, unknown>) =>
+          void said.push([...cells.keys()].sort((one, two) => one - two).join()),
+        lift: (isDone: boolean) => void said.push(isDone ? 'done' : 'gone'),
+      }
+      const page = openPage(16, [paper], [360, 640], null, true, undefined, undefined, source)
+      await page.isReady()
+      page.drag(ROUGH_LINE)
+      const rough = said[said.length - 1]
+      await until(() => said[said.length - 1] !== rough)
+      expect(said[said.length - 1]).toBe(Array.from({ length: 13 }, (_, i) => 4 * 16 + 1 + i).join())
+      expect(pixels()).toStrictEqual([])
+      page.finger.up()
+      expect([said[said.length - 1], pixels()]).toStrictEqual(['done', [13]])
+      page.close()
+    })
+
+    await it('tells once that one can rest, after a stroke that would have fitted', async () => {
+      const told: string[] = []
+      const tips = {
+        isSeen: (id: string) => told.includes(id),
+        markSeen: (id: string) => void told.push(id),
+        markUnseen() {},
+      }
+      const open = () => openPage(16, [{}], [360, 640], null, true, undefined, undefined, undefined, tips)
+      const page = open()
+      await page.isReady()
+      page.drag([
+        [2, 2],
+        [8, 4],
+        [2, 6],
+        [8, 8],
+      ])
+      page.finger.up()
+      expect(page.hint()).toBe(null)
+      page.drag(ROUGH_BOX)
+      page.finger.up()
+      expect([page.hint(), told.length]).toStrictEqual(['Hold still at the end for a moment, and it gets straight.', 1])
+      page.drag(ROUGH_LINE)
+      page.finger.up()
+      expect(page.hint()).toBe(null)
+      page.close()
+      // Who found out alone is not told.
+      told.length = 0
+      const other = open()
+      await other.isReady()
+      other.drag(ROUGH_LINE)
+      await until(() => told.length > 0)
+      other.finger.up()
+      expect([told, other.hint()]).toStrictEqual([['clean-shape'], null])
+      other.close()
     })
 
     await it('draws a shape by keys: a beginning, an end, Escape', async () => {

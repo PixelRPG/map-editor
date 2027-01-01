@@ -3,7 +3,7 @@ import GObject from '@girs/gobject-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
-import { type Area, colourAt, isWithin, type Picture, type Place } from '@pixelrpg/drawing'
+import { type Area, colourAt, type HandPoint, isWithin, type Picture, type Place } from '@pixelrpg/drawing'
 import { clampZoom } from '@pixelrpg/engine'
 
 import { signalsOf } from '../../utils/discard.ts'
@@ -26,6 +26,7 @@ import {
   withPlaceInView,
   zoomedAbout,
 } from './pixel-canvas.geometry.ts'
+import { RestingHand } from './resting-hand.ts'
 
 const PAPER = colour('#ffffff')
 const CHEQUER = colour('#e4e4ea')
@@ -41,6 +42,9 @@ const SMALLEST = 200
 /** With a card beside it: on a small phone with very large letters the words need the room. */
 const SMALLEST_BESIDE = 110
 const WHEEL_STEP = 40
+/** So far a hand trembles that means to rest: a fingertip rolls, a mouse and a pen lie better. */
+const FINGER_SLOP = 12
+const PEN_SLOP = 6
 
 const STEPS: ReadonlyMap<number, readonly [number, number]> = new Map([
   [Gdk.KEY_Left, [-1, 0]],
@@ -61,6 +65,8 @@ export interface PixelCanvasSignals extends Gtk.Widget.SignalSignatures {
   'stroke-began': (column: number, row: number) => void
   'stroke-moved': (column: number, row: number) => void
   'stroke-ended': () => void
+  /** The hand rests in the middle of a stroke, see {@link PixelCanvas.handWay}. */
+  'hand-rested': () => void
   /** It was no stroke: a second finger came to zoom. */
   'stroke-dropped': () => void
   /** Shift went down or up in the middle of a shape, see {@link PixelCanvas.isEven}. */
@@ -123,6 +129,7 @@ export class PixelCanvas extends Gtk.Widget {
   private _pen: Place | null = null
   private _friendPens: readonly FriendPen[] = []
   private readonly _lens: FingerLens
+  private readonly _hand = new RestingHand(this, () => this.emit('hand-rested'))
   private _canTake = true
 
   static {
@@ -133,6 +140,7 @@ export class PixelCanvas extends Gtk.Widget {
           'stroke-began': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
           'stroke-moved': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
           'stroke-ended': {},
+          'hand-rested': {},
           'stroke-dropped': {},
           'even-changed': {},
           'frame-pushed': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
@@ -220,6 +228,16 @@ export class PixelCanvas extends Gtk.Widget {
   /** Whether Shift is held: all sides of a shape are to be equally long. */
   get isEven(): boolean {
     return this._isEven
+  }
+
+  /** The way of the hand that draws, in pixels of the picture; empty for a stroke by keys. */
+  get handWay(): readonly HandPoint[] {
+    return this._hand.way
+  }
+
+  /** The stroke became something else under the resting hand: it stays so until the hand clearly moves on. */
+  holdHand(): void {
+    this._hand.hold()
   }
 
   /** Whatever is being drawn is done, as if the hand went up here. */
@@ -478,6 +496,7 @@ export class PixelCanvas extends Gtk.Widget {
   /** The dot it began with goes again, for no dot was meant. */
   private _takeColour({ column, row }: Place): void {
     this._isDown = false
+    this._hand.stop()
     this.emit('stroke-dropped')
     this.emit('colour-picked', column, row)
   }
@@ -487,6 +506,7 @@ export class PixelCanvas extends Gtk.Widget {
     const place = placeAt(this._view, x, y)
     const below = this._picture && this._isInside(place) ? colourAt(this._picture, place.column, place.row) : null
     this._begin(place)
+    this._hand.begin(x, y, this._pointAt(x, y), this._fingers > 0 ? FINGER_SLOP : PEN_SLOP)
     // A pen and a mouse hide nothing.
     if (this._fingers !== 1) return
     const isCovered = this._picture && below && colourAt(this._picture, place.column, place.row) !== below
@@ -499,7 +519,11 @@ export class PixelCanvas extends Gtk.Widget {
     this._hover = this._fingers > 0 ? null : { row, column }
     this._lens.move(x, y)
     this._tellPen({ row, column })
-    this.emit('stroke-moved', column, row)
+    if (this._hand.move(x, y, this._pointAt(x, y))) this.emit('stroke-moved', column, row)
+  }
+
+  private _pointAt(x: number, y: number): HandPoint {
+    return { x: (x - this._view.x) / this._view.zoom, y: (y - this._view.y) / this._view.zoom }
   }
 
   private _begin({ row, column }: Place, isByKeys = false): void {
@@ -518,6 +542,7 @@ export class PixelCanvas extends Gtk.Widget {
     if (!this._isDown) return
     this._isDown = false
     this.emit('stroke-ended')
+    this._hand.stop()
     this._standStill()
   }
 
@@ -531,6 +556,7 @@ export class PixelCanvas extends Gtk.Widget {
     this._lens.drop()
     if (!this._isDown) return
     this._isDown = false
+    this._hand.stop()
     this.emit('stroke-dropped')
     // Two fingers are at the picture now, it must not go away under them.
     this._tellSpot()
