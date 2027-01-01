@@ -1,9 +1,11 @@
 import type { Actor } from 'excalibur'
+import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { LedBodyComponent } from '../components/led-body.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import type { HandsStep, LineHands } from '../services/line-hands.ts'
 import type { Facing } from '../types/data/index.ts'
+import { SessionState } from '../utils/session-state.ts'
 import { goneAgain, type Spot } from './gone-again.ts'
 import type { Hands } from './hands.ts'
 import { OLDEST_MS } from './hands-in.ts'
@@ -55,6 +57,8 @@ export class OwnHero implements LineHands {
   private put = { x: 0, y: 0 }
   private isBarred = false
   private heardAt: number
+  /** The button turns the pages of a text that is only theirs, until it is let go. */
+  private isReading = false
 
   constructor(
     scene: number,
@@ -110,6 +114,12 @@ export class OwnHero implements LineHands {
       // A button that is still down when they may go on is no new press.
       input.actionDown ||= input.actionHeld
       Object.assign(input, { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false })
+    }
+    if (hero.scene && SessionState.get(hero.scene, DialogueStateComponent)?.isOwn) this.isReading = true
+    else if (!input.actionHeld) this.isReading = false
+    if (this.isReading) {
+      input.actionDown ||= input.actionHeld
+      input.actionHeld = false
     }
     Object.assign(input, this.out.ask(input))
   }

@@ -59,6 +59,7 @@ import { OwnHero } from './own-hero.ts'
 import { OwnLoad } from './own-load.ts'
 import { PlayClock } from './play-clock.ts'
 import { Silence } from './silence.ts'
+import { UnreadTexts } from './unread-texts.ts'
 import type { Said } from './what-crosses.ts'
 
 /** Why somebody cannot look on, or not any more (`sent-away`). The words for it belong to whoever has the screen. */
@@ -160,6 +161,15 @@ export class Onlooker {
   private due: Due[] = []
   /** Nothing more is played before then, though it is due: an answer is being shown. */
   private restsUntil = Number.NEGATIVE_INFINITY
+  /** Whoever plays along reads what was read before their map was there. Who only looks on may have no hands for it. */
+  private readonly texts = new UnreadTexts({
+    say: (said) => this.sayOfBox(said),
+    isRead: () => (this.led && SessionState.get(this.led.scene, DialogueStateComponent))?.isRead ?? true,
+    keep: () => {
+      const box = this.led && SessionState.get(this.led.scene, DialogueStateComponent)
+      if (box) box.isOwn = true
+    },
+  })
   /** The question somebody here has answered last. */
   private answered: number | null = null
   private readonly silence: Silence
@@ -200,6 +210,7 @@ export class Onlooker {
       const { events } = host
       this.stops.push(
         events.on(EngineEvent.TEXT_READ, ({ number }) => this.reply({ number })),
+        events.on(EngineEvent.DIALOGUE_CLOSED, () => this.texts.closed()),
         events.on(EngineEvent.ANSWER_PICKED, ({ number, optionId }) => {
           this.answered = number
           this.reply({ number, optionId })
@@ -364,6 +375,7 @@ export class Onlooker {
     // The last words before the door are still to be heard, late or not.
     this.playAll()
     const { scene: number, map, byDoor } = word
+    this.texts.leave(byDoor)
     // A map keeps its number, and may be another one when they are back.
     if (number !== this.scene?.number) this.asked = []
     this.scene = { number, mapId: map, byDoor, isGiven: false }
@@ -473,6 +485,11 @@ export class Onlooker {
   private hearStep(payload: unknown): void {
     const step = stepIn(payload)
     if (!step || step.scene !== this.scene?.number) return
+    if (!this.scene.isGiven) {
+      // Only what was read without them comes before the whole of it.
+      if (this._plays !== null) for (const said of step.said ?? []) this.texts.hear(said)
+      return
+    }
     this.clock.hear(step.atMs, this.now())
     const later = (run: (led: LedScene) => void) =>
       this.due.push({
@@ -508,6 +525,8 @@ export class Onlooker {
 
   private play(now: number, atMs: number): void {
     while (this.due.length > 0 && this.due[0].atMs <= atMs && now >= this.restsUntil) this.due.shift()?.run()
+    if (this._plays === null || this.over || now < this.restsUntil) return
+    this.texts.next(this.view?.turn === this._plays)
   }
 
   private playAll(): void {
@@ -532,17 +551,22 @@ export class Onlooker {
     // They have seen and heard their own when they pressed.
     if (type === EngineEvent.ATTACK_SWUNG && (event as { playerId: string }).playerId === this._plays) return
     if (type === EngineEvent.THING_THROWN && this.hasThrown(event as EngineEventMap[typeof type])) return
-    // The box is ours, read or not, and closing it says that it is closed.
-    if (type === EngineEvent.DIALOGUE_CLOSED) {
-      led.say(EngineEvent.DIALOGUE_DISMISS_REQUESTED, {})
-      return
-    }
-    led.say(type, event as never)
+    if (this._plays !== null && this.texts.hear(said)) return
+    this.sayOfBox(said)
     if (type !== EngineEvent.GAME_OVER && type !== EngineEvent.ENDING_REACHED) return
+    // Nobody reads on in a run that is over.
+    this.texts.leave(false)
+    led.say(EngineEvent.DIALOGUE_DISMISS_REQUESTED, {})
     const ending = type === EngineEvent.ENDING_REACHED ? { text: (event as GameEnding).text } : null
     this.over = { ending, since: this.now() }
     SessionState.set(led.scene, new GameOverStateComponent(ending))
     holdEndedRun(led.scene)
+  }
+
+  private sayOfBox([type, event]: Said): void {
+    // The box is ours, read or not, and closing it says that it is closed.
+    if (type === EngineEvent.DIALOGUE_CLOSED) this.led?.say(EngineEvent.DIALOGUE_DISMISS_REQUESTED, {})
+    else this.led?.say(type, event as never)
   }
 
   private hasThrown({ playerId, placementId }: EngineEventMap[EngineEvent.THING_THROWN]): boolean {
