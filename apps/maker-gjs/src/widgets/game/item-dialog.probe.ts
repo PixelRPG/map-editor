@@ -9,6 +9,7 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
 import { type ActionData, textLanguages } from '@pixelrpg/engine'
+import { until, watched } from '@pixelrpg/engine/until'
 import type { ComponentRefOptions } from '@pixelrpg/gjs'
 
 import type { Wardrobe } from '../../services/clothes.ts'
@@ -233,17 +234,18 @@ export async function pictureOfForm(isNew: boolean, start: Partial<ItemDraft>, n
   window.set_content(host)
   window.present()
   const sprites = [['fish'], ['coin']].map((tags, i) => ({ id: i + 1, col: i, row: 0, tags }))
-  const refOptions = {
-    spriteSets: [{ value: 'town', label: 'Town' }],
-    pictureSheet: async () => ({ data: { id: 'town', columns: 2, sprites }, getSprite: () => null }) as never,
-  }
+  const pictureSheet = watched(
+    async () => ({ data: { id: 'town', columns: 2, sprites }, getSprite: () => null }) as never,
+  )
+  const refOptions = { spriteSets: [{ value: 'town', label: 'Town' }], pictureSheet }
   const draft = { ...EMPTY_ITEM_DRAFT, ...start }
   const form = presentItemDialog(
     host,
     { title: 'Item', draft, saveLabel: 'Add', isNew, refOptions, fullView: false },
     () => true,
   )
-  await new Promise((resolve) => setTimeout(resolve, 20))
+  // The name finds its picture in them, and a few to choose from are of them.
+  await until(pictureSheet.isAnswered)
   const row = all(form.dialog).find((w): w is Adw.EntryRow => w instanceof Adw.EntryRow && w.title === 'Name')
   const after = (name: string) => {
     row?.set_text(name)
@@ -271,9 +273,10 @@ export async function pencilOnPicture(isNew: boolean): Promise<boolean[]> {
   const told: boolean[] = []
   const sprites = [['fish'], ['coin']].map((tags, i) => ({ id: i + 1, col: i, row: 0, tags }))
   const getSprite = () => ({ createPaintable: () => Gdk.Paintable.new_empty(16, 16) })
+  const pictureSheet = watched(async () => ({ data: { id: 'town', columns: 2, sprites }, getSprite }))
   const refOptions = {
     spriteSets: [{ value: 'town', label: 'Town' }],
-    pictureSheet: async () => ({ data: { id: 'town', columns: 2, sprites }, getSprite }),
+    pictureSheet,
     drawOnPicture: {
       fits: () => true,
       open: (_parent: unknown, _picture: unknown, { place }: { place: { isStored: boolean } }) =>
@@ -287,7 +290,8 @@ export async function pencilOnPicture(isNew: boolean): Promise<boolean[]> {
     () => true,
   )
   const press = async () => {
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    // Before that the pencil is not there, or still draws on the picture from before.
+    await until(pictureSheet.isAnswered)
     const pencil = all(form.dialog).find((w) => w instanceof Gtk.Button && w.iconName === 'pencil-symbolic')
     if (!pencil?.get_visible()) throw new Error('no pencil on the picture')
     ;(pencil as Gtk.Button).emit('clicked')

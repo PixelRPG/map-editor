@@ -6,6 +6,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import { until } from '@pixelrpg/engine/until'
 import { EventActionListEditor } from '@pixelrpg/gjs'
 
 import { presentRoutineDialog } from './routine-dialog.ts'
@@ -81,7 +82,12 @@ export function usageLeads(mayLeave: boolean): boolean {
 
 export async function initialFocus(): Promise<{ focusInside: boolean; focusInEntry: boolean }> {
   const { window, page } = open()
-  // The dialog chooses once more when it is on screen.
+  const isInside = () => {
+    const [focus, dialog] = [window.get_focus(), window.get_visible_dialog()]
+    return focus !== null && dialog !== null && (focus === dialog || focus.is_ancestor(dialog))
+  }
+  await until(isInside)
+  // The dialog chooses once more when it is on screen, and may not choose the name then: a while in which it would.
   await new Promise<void>((resolve) => {
     GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 300, () => {
       resolve()
@@ -90,9 +96,8 @@ export async function initialFocus(): Promise<{ focusInside: boolean; focusInEnt
   })
   const focus = window.get_focus()
   const name = find(window, (w): w is Adw.EntryRow => w instanceof Adw.EntryRow)
-  const dialog = window.get_visible_dialog()
   const result = {
-    focusInside: !!focus && !!dialog && (focus === dialog || focus.is_ancestor(dialog)),
+    focusInside: isInside(),
     focusInEntry: focus instanceof Gtk.Text || (!!focus && !!name && focus.is_ancestor(name)),
   }
   page.discard()

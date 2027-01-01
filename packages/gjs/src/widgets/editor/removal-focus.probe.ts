@@ -1,25 +1,12 @@
 /** The widget half of `removal-focus.probe.spec.ts`, loaded lazily so the node test bundle never sees `gi://`. */
 
 import Adw from '@girs/adw-1'
-import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { BUILT_IN_COMPONENT_SPECS, type ComponentData } from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
 
+import { atRest } from '../../utils/at-rest.probe.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
-import { pumpUntil } from './pixel-probe.ts'
-
-/** Long enough for a menu to close and for what is done when nothing else is left to do. */
-const AFTER_MENU_MS = 400
-
-function pumpFor(ms: number): void {
-  const context = GLib.MainContext.default()
-  let isOver = false
-  GLib.timeout_add(GLib.PRIORITY_LOW, ms, () => {
-    isOver = true
-    return GLib.SOURCE_REMOVE
-  })
-  while (!isOver) context.iteration(true)
-}
 
 function all<T extends Gtk.Widget>(widget: Gtk.Widget, is: (one: Gtk.Widget) => one is T): T[] {
   const found: T[] = is(widget) ? [widget] : []
@@ -37,7 +24,7 @@ const isCalled = (row: Adw.PreferencesRow, name: string) =>
   row.title === name || ((row instanceof Adw.ExpanderRow || row instanceof Adw.ActionRow) && row.subtitle === name)
 
 /** Somebody made of `components` is open; whether what one presses next is typed into a field, after `press`. */
-export function openForRemoval(components: ComponentData[]) {
+export async function openForRemoval(components: ComponentData[]) {
   Adw.init()
   const editor = new EntityComponentsEditor()
   editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
@@ -49,31 +36,35 @@ export function openForRemoval(components: ComponentData[]) {
   const scroller = new Gtk.ScrolledWindow({ child: editor })
   const window = new Gtk.Window({ child: scroller, defaultWidth: 360, defaultHeight: 1400 })
   window.present()
-  pumpUntil(() => editor.get_width() > 0, 'the thing')
-  const where = () => {
-    pumpFor(AFTER_MENU_MS)
+  await until(() => editor.get_width() > 0)
+  const menuOf = (button: Gtk.MenuButton) => button.get_popover()?.get_mapped() === true
+  /** Once every menu is shut, for then GTK gives the keyboard away, and what puts it right has had its turn. */
+  const where = async () => {
+    await until(() => !all(editor, isMenu).some(menuOf))
+    await atRest(window)
     const focus = window.get_focus()
     if (focus instanceof Gtk.Text) return `types over “${focus.get_text()}”`
     return focus instanceof Gtk.MenuButton || focus?.get_ancestor(Gtk.MenuButton.$gtype) ? 'menu' : 'no field'
   }
   return {
     components: () => now,
-    openCards() {
+    async openCards() {
       for (let i = 0; i < 3; i++) {
         for (const card of all(editor, isCard)) card.set_expanded(true)
-        pumpFor(100)
+        // A card may have cards in it, which are only made when it opens.
+        await atRest(window)
       }
     },
-    openCard(name: string) {
+    async openCard(name: string) {
       for (const card of all(editor, isCard)) if (isCalled(card, name)) card.set_expanded(true)
-      pumpFor(100)
+      await atRest(window)
     },
     /** The cards that are open, by what stands below their title. */
     openOnes: () => all(editor, isCard).flatMap((card) => (card.expanded ? [card.subtitle] : [])),
     /** What stands below the title of the card with the keyboard. */
     keyboardAt: () => (window.get_focus()?.get_ancestor(Adw.ExpanderRow.$gtype) as Adw.ExpanderRow | null)?.subtitle,
     /** Choose `action` in the menu of the row that has `title`, as one does with a finger. */
-    choose(title: string, action: string) {
+    async choose(title: string, action: string) {
       const button = all(editor, isMenu).find((one) => {
         const row = one.get_ancestor(Adw.PreferencesRow.$gtype) as Adw.PreferencesRow | null
         return row !== null && isCalled(row, title)
@@ -84,7 +75,8 @@ export function openForRemoval(components: ComponentData[]) {
       }
       button.grab_focus()
       button.popup()
-      pumpFor(AFTER_MENU_MS)
+      await until(() => menuOf(button))
+      await atRest(window)
       const popover = button.get_popover()
       if (!popover) throw new Error(`the menu of “${title}” did not open`)
       popover.child_focus(Gtk.DirectionType.TAB_FORWARD)
@@ -93,7 +85,7 @@ export function openForRemoval(components: ComponentData[]) {
       return where()
     },
     /** Press the bin number `index`. */
-    bin(index: number) {
+    async bin(index: number) {
       const button = all(editor, isTrash)[index]
       if (!button) throw new Error(`there is no bin number ${index}`)
       button.grab_focus()

@@ -30,6 +30,7 @@
     "./door-target": "./src/widgets/editor/door-target.model.ts",
     "./drawing-picture": "./src/widgets/cast/drawing-picture.ts",
     "./find-words": "./src/utils/find-words.ts",
+    "./at-rest": "./src/utils/at-rest.probe.ts",
     "./live-count": "./src/utils/live-count.probe.ts",
     "./map-connections": "./src/widgets/editor/map-connections.model.ts",
     "./map-summary": "./src/widgets/editor/map-summary.model.ts",

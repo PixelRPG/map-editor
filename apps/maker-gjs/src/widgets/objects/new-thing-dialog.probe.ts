@@ -7,6 +7,7 @@ import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { BUILT_IN_GAME_SYSTEMS, type EntityTemplate } from '@pixelrpg/engine'
+import { until, watched } from '@pixelrpg/engine/until'
 import { noteInput, type SpriteSetImportResult } from '@pixelrpg/gjs'
 import { turn } from '@pixelrpg/gjs/live-count'
 
@@ -469,6 +470,7 @@ export async function newChestWithNew(name: string) {
   window.present()
   const only = ENTITY_TEMPLATES.find(({ id }) => id === 'chest')
   const sheet = { data: { id: 'town', columns: 1, sprites: [{ id: 4, col: 0, row: 0, tags: ['fish'] }] } }
+  const pictureSheet = watched(async () => ({ ...sheet, getSprite: () => null }) as never)
   let answers: NewThingAnswers | null = null
   const options: NewThingOptions = {
     templates: [],
@@ -476,7 +478,7 @@ export async function newChestWithNew(name: string) {
     items: [],
     pictures: {
       spriteSets: [{ value: 'town', label: 'Town' }],
-      pictureSheet: async () => ({ ...sheet, getSprite: () => null }) as never,
+      pictureSheet,
     },
   }
   presentNewThingDialog(window, options, (_id, given) => (answers = given), only)
@@ -486,7 +488,8 @@ export async function newChestWithNew(name: string) {
   find(question, (w): w is Gtk.Entry => w instanceof Gtk.Entry)?.set_text(name)
   question.emit('response', 'create')
   question.force_close()
-  await new Promise((resolve) => setTimeout(resolve, 50))
+  // The new item is handed over with the picture that fits its name, which is looked for in them.
+  await until(pictureSheet.isAnswered)
   const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
   pressIn(pages?.get_visible_page() ?? null, 'Create')
   window.destroy()
@@ -505,7 +508,7 @@ export async function chestPictures(): Promise<string[]> {
     { value: 'rope', label: 'Rope' },
   ]
   const drawn = new Map<unknown, string>()
-  const pictureSheet = async (set: string) => ({
+  const pictureSheet = watched(async (set: string) => ({
     getSprite: (id: number) => ({
       createPaintable: () => {
         const paintable = Gdk.Paintable.new_empty(16, 16)
@@ -513,10 +516,10 @@ export async function chestPictures(): Promise<string[]> {
         return paintable
       },
     }),
-  })
+  }))
   const options = { templates: [], existingNames: [], items, pictureSheet } as unknown as NewThingOptions
   presentNewThingDialog(window, options, () => {}, only)
-  await new Promise((resolve) => setTimeout(resolve, 20))
+  await until(pictureSheet.isAnswered)
   const shown = items.map(({ label }) => {
     const row = find(window, (w): w is Adw.ActionRow => w instanceof Adw.ActionRow && w.get_title() === label)
     const image = row && find(row, (w): w is Gtk.Image => w instanceof Gtk.Image)

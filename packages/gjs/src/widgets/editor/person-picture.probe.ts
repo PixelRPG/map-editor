@@ -4,6 +4,7 @@ import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import { until, watched } from '@pixelrpg/engine/until'
 
 import { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import type { ThingChoice } from './thing-picker.model.ts'
@@ -35,10 +36,12 @@ export async function personRowSize(width: number, height: number): Promise<numb
   GLib.rmdir(folder)
   const visual = { type: 'visual', spriteSetId: 'drawing', spriteId: 0 }
   const placements = [{ entityId: 'mia', label: 'Mia', visual }] as unknown as ThingChoice[]
-  const { row } = personPickerRow({ placements, pictureSheet: async () => sheet }, 'talked-to', 'mia', () => {})
+  const pictureSheet = watched(async () => sheet)
+  const { row } = personPickerRow({ placements, pictureSheet }, 'talked-to', 'mia', () => {})
   const size = () => [Gtk.Orientation.HORIZONTAL, Gtk.Orientation.VERTICAL].map((way) => row.measure(way, -1)[0])
   const before = size()
-  await new Promise((resolve) => setTimeout(resolve, 50))
+  // Then the picture is in the row.
+  await until(pictureSheet.isAnswered)
   if (!sheet.getSprite(0)) throw new Error('the drawing is not there')
   return [before, size()]
 }

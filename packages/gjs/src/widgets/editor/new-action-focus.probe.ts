@@ -13,6 +13,7 @@ import {
 } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 
+import { atRest } from '../../utils/at-rest.probe.ts'
 import { keepOutOfFields } from '../../utils/calm-focus.ts'
 import type { ComponentRefOptions, EditToUndo } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
@@ -31,7 +32,8 @@ function find<T extends Gtk.Widget>(widget: Gtk.Widget, match: (w: Gtk.Widget) =
   return null
 }
 
-const settle = () =>
+/** A while in which something could still take the keyboard that must not. */
+const aWhile = () =>
   new Promise<void>((resolve) => {
     GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 50, () => {
       resolve()
@@ -149,6 +151,8 @@ export function openThing(
     while (at && !(at instanceof Adw.PreferencesRow)) at = at.get_parent()
     return (at as Adw.PreferencesRow | null)?.title ?? null
   }
+  // What a press leads to is done by then: rows drawn anew, a page that opens, the keyboard put back.
+  const settled = () => atRest(window)
   return {
     types: () => thing.components.map(({ type }) => type),
     actions: () => (thing.components.find(({ type }) => type === 'actions')?.actions ?? []) as ActionData[],
@@ -182,7 +186,7 @@ export function openThing(
         entry.grab_focus()
         entry.set_text(what.words)
       }
-      await settle()
+      await settled()
     },
     /** Press the bin of talk `at`; what a question then says goes away with it, and its answer. */
     async takeOut(at: number, answer?: 'confirm' | 'cancel') {
@@ -200,18 +204,18 @@ export function openThing(
       const words = plain ? [{ type: 'dialogue', ...plain.words }] : [{ type: 'actions', actions: left }]
       thing = { ...thing, components: words as ComponentData[] }
       editor.setEntity(thing)
-      await settle()
+      await settled()
     },
     /** What the open warning says, and answer it. */
     async answerWarning(answer?: 'confirm' | 'cancel') {
-      await settle()
+      await settled()
       const dialog = window.get_visible_dialog()
       if (!(dialog instanceof Adw.AlertDialog)) return null
       const { body } = dialog
       // `response` alone would leave the dialog open.
       dialog.emit('response', answer ?? 'cancel')
       dialog.force_close()
-      await settle()
+      await settled()
       return body
     },
     /** Choose "Remove" in the menu of the card `title`. */
@@ -219,14 +223,14 @@ export function openThing(
       const menus = card(title)
       const button = menus && find<Gtk.MenuButton>(lookIntoMenus(menus), (w) => w instanceof Gtk.MenuButton)
       button?.activate_action('row.remove', null)
-      await settle()
+      await settled()
     },
     /** The talks that were taken out so far: their words, and whether each can come back. */
     undos: () => talks.map(({ words, canUndo }) => [words, canUndo(thing)]),
     async undo() {
       thing = talks.at(-1)?.undo(thing) ?? thing
       editor.setEntity(thing)
-      await settle()
+      await settled()
     },
     show: (other: EntityDefinition) => editor.setEntity(other),
     /** Choose the item (`''`: none) in the open question and close it. */
@@ -244,7 +248,7 @@ export function openThing(
         await until(() => window.get_visible_dialog() === dialog)
       }
       dialog?.force_close()
-      await settle()
+      await settled()
     },
     /** Whether the words of the ability "Dialogue" are on the page. */
     hasDialogue: () => {
@@ -268,14 +272,14 @@ export function openThing(
     async pressIn(title: string, label: string) {
       const held = row(title)
       if (held) find<Gtk.Button>(held, (w) => w instanceof Gtk.Button && w.label === label)?.emit('clicked')
-      await settle()
+      await settled()
     },
     /** Press the small switch at the end of the text row `title`. */
     async switchLanguage(title: string) {
       const entry = row(title)
       if (entry)
         find<Gtk.Button>(entry, (w) => w instanceof Gtk.Button && /^[A-Z]{2}$/.test(w.label ?? ''))?.emit('clicked')
-      await settle()
+      await settled()
     },
     /** The title of the row the keyboard is on or in, or `null` when it is in none of this thing. It has time to come to `title`. */
     async focused(title: string | null): Promise<string | null> {
@@ -288,23 +292,23 @@ export function openThing(
       const when = group && at !== null ? rowsIn(talksIn(group)[at])[0] : null
       if (when) find<Gtk.Button>(when, (w) => w instanceof Gtk.Button)?.grab_focus()
       else row('Say something else when…')?.grab_focus()
-      await settle()
+      await settled()
     },
     /** What the next letter would go into, or `null` for none: the title of its row. */
     async typesInto(): Promise<string | null> {
-      for (let i = 0; i < 4; i++) await settle()
+      for (let i = 0; i < 4; i++) await aWhile()
       return window.get_focus() instanceof Gtk.Text ? (focused() ?? 'another one') : null
     },
     async press(title: string) {
       row<Adw.ActionRow>(title)?.emit('activated')
-      await settle()
+      await settled()
     },
     /** Type into the row called `title`, without leaving it. */
     async type(title: string, words: string) {
       const entry = row<Adw.EntryRow>(title)
       entry?.grab_focus()
       entry?.set_text(words)
-      await settle()
+      await settled()
     },
     /** What the row called `title` shows. */
     shown: (title: string) => row<Adw.EntryRow>(title)?.get_text() ?? null,
@@ -315,13 +319,13 @@ export function openThing(
       const button = row<Adw.ActionRow>(title)
       button?.grab_focus()
       button?.emit('activated')
-      await settle()
+      await settled()
     },
     /** Open the list behind the row `title` of the open card, and type `words` there with Enter: its words before, and the row after. */
     async page(title: string, words?: string) {
       row<Adw.ActionRow>(title)?.emit('activated')
-      await settle()
-      await settle()
+      await until(() => window.get_visible_dialog() !== null)
+      await settled()
       const dialog = window.get_visible_dialog()
       const text = dialog && find<Adw.EntryRow>(dialog, titled('Text'))
       const before = text?.get_text()
@@ -331,7 +335,7 @@ export function openThing(
         ;(text?.get_delegate() as Gtk.Text | null)?.emit('activate')
       }
       dialog?.force_close()
-      await settle()
+      await settled()
       return { words: before, row: row<Adw.ActionRow>(title)?.subtitle }
     },
     /** What the "⋯" menu of the card `title` offers besides moving and removing, in the page on top where one is open. */
@@ -341,20 +345,18 @@ export function openThing(
       placesOf(card(title))
         .find((place) => place.label === label)
         ?.run()
-      await settle()
-      await settle()
+      await settled()
     },
     /** Turn the switch called `title`; what the rows of the branches say then. */
     async turn(title: string, on: boolean) {
       row<Adw.SwitchRow>(title)?.set_active(on)
-      await settle()
+      await settled()
       return ['Then', 'Otherwise'].map((branch) => row<Adw.ActionRow>(branch)?.subtitle)
     },
     /** Open the page behind the row `title`, and leave it open. */
     async open(title: string) {
       row<Adw.ActionRow>(title)?.emit('activated')
-      await settle()
-      await settle()
+      await settled()
     },
     /** What talk `at` says it asks after its words, or `null`. */
     asks(at: number): string[] | null {
@@ -364,8 +366,7 @@ export function openThing(
     async followAsks(at: number) {
       const line = asksRow(at)
       line?.emit('activated')
-      await settle()
-      await settle()
+      await settled()
     },
     subtitleOf: (title: string) => find<Adw.ExpanderRow>(editor, titled(title))?.subtitle ?? null,
     /** On the page on top, open the list behind row number `at` called `title`. */
@@ -378,8 +379,7 @@ export function openThing(
           return false
         })
       rows[at]?.emit('activated')
-      await settle()
-      await settle()
+      await settled()
     },
     /** The title of the page on top; `null` when none is open. */
     pageTitle: () => topPage()?.title ?? null,
@@ -398,7 +398,7 @@ export function openThing(
       const trail = arrow?.get_ancestor(Gtk.Button.$gtype) as Gtk.Button | null | undefined
       if (!trail) return null
       trail.emit('clicked')
-      await settle()
+      await settled()
       const levels: string[] = []
       find(window.get_visible_dialog() as Gtk.Widget, (w) => {
         if (w instanceof Adw.ActionRow) levels.push(w.title)
@@ -422,24 +422,22 @@ export function openThing(
     async choose(title: string) {
       const dialog = window.get_visible_dialog()
       if (dialog) find<Adw.ActionRow>(dialog, titled(title))?.emit('activated')
-      await settle()
-      await settle()
+      await settled()
     },
     async makeFlag(name: string) {
       const flag = openCardOf(row<Adw.ActionRow>('What'))
       flag?.grab_focus()
       flag?.emit('activated')
-      await settle()
-      const list = window.get_visible_dialog()
-      if (list) find<Adw.ActionRow>(list, titled('New…'))?.emit('activated')
+      const makeNew = () => find<Adw.ActionRow>(window.get_visible_dialog() ?? editor, titled('New…'))
+      await until(() => makeNew() !== null)
+      makeNew()?.emit('activated')
       await until(() => window.get_visible_dialog() instanceof Adw.AlertDialog)
       const dialog = window.get_visible_dialog() as Adw.AlertDialog
       const entry = find<Gtk.Entry>(dialog.extraChild as Gtk.Widget, (w) => w instanceof Gtk.Entry)
       entry?.set_text(name)
       dialog.emit('response', 'create')
       dialog.force_close()
-      await settle()
-      await settle()
+      await settled()
     },
     close: () => window.destroy(),
   }

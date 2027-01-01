@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { SheetPoints } from '@pixelrpg/engine'
 import { PointCanvas } from '@pixelrpg/gjs'
+import { atRest } from '@pixelrpg/gjs/at-rest'
 
 import type { ProjectStore } from '../../services/project-store.ts'
 import { openGame, pause, settle } from '../every-page.probe.ts'
@@ -34,7 +35,7 @@ export async function handAndHead(size?: Parameters<typeof openGame>[0]) {
   const { window, parts, act, close } = await openGame(size, undefined, false)
   const { _library_view: library, _projectStore: store } = parts as unknown as MoreParts
   // The window gets the layout of a phone with its first frames.
-  await pause(300)
+  await atRest(window)
   act('mode', 'library')
   act('library-chip', 'characters')
   const row = () =>
@@ -51,8 +52,7 @@ export async function handAndHead(size?: Parameters<typeof openGame>[0]) {
       act('open-character', id)
       // Its page is filled once it is on the screen, and a phone goes there first.
       await until(() => row()?.get_parent()?.get_mapped())
-      await pause(200)
-      settle()
+      await atRest(window)
       return row()?.get_visible() ?? false
     },
     points: (sheet: string): SheetPoints | undefined => store.resource?.spriteSets.get(sheet)?.data?.points,

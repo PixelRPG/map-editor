@@ -2,6 +2,7 @@
 
 import Adw from '@girs/adw-1'
 import type { SpriteSetData } from '@pixelrpg/engine'
+import { until, watched } from '@pixelrpg/engine/until'
 
 import { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import { textureOf } from '../cast/drawing-picture.ts'
@@ -25,16 +26,17 @@ export async function saysOf({ isListed, isThere }: { isListed: boolean; isThere
     data,
     textureOf({ data: new Uint8Array(64).fill(90), width: 4, height: 4 }),
   )
+  const pictureSheet = watched(async () => (isThere ? sheet : null))
   const { row, show } = pictureRow({
     refOptions: () => ({
       appearances: isListed ? [{ value: 'bell', label: 'Bell' }] : [],
-      pictureSheet: async () => (isThere ? sheet : null),
+      pictureSheet,
     }),
     setKey: 'spriteSetId',
     fullView: false,
     onPick() {},
   })
   show({ type: 'visual', spriteSetId: 'bell', spriteId: 0 })
-  await new Promise((done) => setTimeout(done, 20))
+  await until(pictureSheet.isAnswered)
   return row.get_subtitle() ?? ''
 }

@@ -1,10 +1,10 @@
 /** The widget half of `condition-rows.probe.spec.ts`, loaded lazily so the node test bundle never sees `gi://`. */
 
 import Adw from '@girs/adw-1'
-import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { Condition } from '@pixelrpg/engine'
 
+import { quiet } from '../../utils/at-rest.probe.ts'
 import { ConditionEditor } from './condition-editor.ts'
 
 function rowsOf(widget: Gtk.Widget, title: string): Gtk.Widget[] {
@@ -75,13 +75,8 @@ export function openCondition(condition: Condition, players = 4) {
         const entry = rowsOf(window.get_visible_dialog() as Gtk.Widget, String(value))[0]
         ;(entry as Adw.ActionRow | undefined)?.activate()
       } else throw new Error(`no row “${title}”`)
-      // Some picks draw the rows anew when the app is idle.
-      await new Promise<void>((resolve) => {
-        GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 20, () => {
-          resolve()
-          return GLib.SOURCE_REMOVE
-        })
-      })
+      // Some picks draw the rows anew in the next quiet moment.
+      await quiet()
     },
   }
 }
