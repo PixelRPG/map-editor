@@ -29,7 +29,7 @@ type From = Parameters<NonNullable<ComponentRefOptions['drawOnPicture']>['open']
 export interface PlaceOfPicture {
   /** Whether the game has it there already. */
   readonly isStored?: boolean
-  /** Whether it is one of the ground of the open map. */
+  /** Whether it is one of the open map, of its ground or a thing that stands there. */
   readonly isOnMap?: boolean
   /** Whether only some tiles of the picture are there. */
   readonly isPart?: boolean
@@ -49,9 +49,11 @@ export function drawOnPicture(
   parent: Gtk.Widget,
   picture: PicturePlace,
   { place: one, onClosed }: From = { onClosed() {} },
+  isOnMap = false,
 ): Promise<void> {
   const place = one && {
     isStored: one.isStored,
+    isOnMap,
     isThere: () => one.isThere?.() !== false,
     async copy() {
       const copy = await copyPicture(store, picture)
@@ -91,7 +93,9 @@ export async function drawOn(
   const open = liveEngine()?.currentMapId
   if (open) liveEngine()?.releaseMap(open)
   const use = pictureUse(place, data, store.mapDatas())
-  if (one && use.choices > (one.isStored ? 1 : 0)) {
+  // Things on a map have the look of the Library together: one choice, and a stroke changes all of them.
+  const shown = one?.isOnMap ? Math.max(use.choices, use.times + use.items) : use.choices
+  if (one && shown > (one.isStored ? 1 : 0)) {
     const why = [whyAsked(use, !!one.isOnMap), ...(one.isPart ? [_('Here is only a part of it.')] : [])].join(' ')
     const where = await askWhere(parent, { picture: now, ground: around.ground, why })
     if (!where || isGone()) return
@@ -117,7 +121,7 @@ export async function drawOn(
     papers: [{ start, inGame: inGame(store, place) }],
     ramps,
     around: { ...around, cells, isPiece: 'columns' in place },
-    proposal: proposedForPicture(resource.path, place, start),
+    proposal: proposedForPicture(resource.path, { place, copyOf: picture }, start),
     follow: following(store, place.spriteSetId),
     async onDone() {
       onClosed()

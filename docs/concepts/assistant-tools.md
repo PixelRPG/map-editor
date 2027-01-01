@@ -81,7 +81,10 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **Also while the game is open in the app**, for nothing of the game is written. A proposal is a file beside the game (`services/proposals.ts`, in the folder of `KeptGames`), and the answer is another one that only the app writes: no file has two writers.
 - **Nobody tells the assistant by itself.** MCP has no way to call a model, so it asks when the person talks to it next. The page says so.
 - **A whole figure at once**: `"propose_for": "people-child"`, never one step of it. The views of the paper say what they show, `down`, `left`, `right`, `up`, and `down-1`, `down-2` for the steps; `make_set` "walk" names them so, too. A side without views of its steps goes along into them as a stroke of a person does, and into what else the figure does there, as carrying (`propose-for-figure.ts`). The answer says when a step has no room for the uppermost row. A wish comes with the side the person had before them.
-- **The maker says that it is there**, once for each (`services/proposal-line.ts`): see [the drawing page](drawing-page.md#how-one-hears-of-it).
+- **The maker says that it is there**, once for each (`services/proposal-line.ts`), and has a list of all that wait: see [the drawing page](drawing-page.md#how-one-hears-of-it).
+- **`{"proposal": "all"}`** lists each there is with what became of it, the latest first.
+- **Before and after on the map**: `{"proposal": "p1", "on_map": ["village", 27, 17]}` shows that part of the map as it is and, beside it, as if the person had taken it, everywhere the picture is seen there (`if-taken.ts`). Nothing is written, no second copy of the game is needed. Without pictures it says whether anything would look different there. For a paper that is not proposed yet, `on_map` of `draw` holds it onto one place.
+- **Taken for one place alone**: the person may have said "only here". Then the answer names the picture that place has of its own now, and a next proposal is for that one.
 
 ## Talks as rows
 
@@ -231,6 +234,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 | A paper in the place of a picture of a sheet, where the call names it, with undo | landed (`keep-instead.ts`) |
 | Changing a picture that is there, as a proposal a person says yes to | landed (`propose.ts`, `services/proposals.ts`) |
 | The same for a figure, with its sides and steps, and a line in the app that says there is a proposal | landed (`propose-for-figure.ts`, `services/proposal-line.ts`) |
+| A list of all proposals, and the map as if one was taken, before and after side by side | landed (`propose.ts`, `if-taken.ts`) |
 | Where hand and head of a figure are: said for a new one, tried on one that is there | landed (`hand-and-head.ts`) |
 | The same for a figure that is there, as a proposal | planned |
 | Clothes: a paper drawn on a figure becomes gear for it | planned |

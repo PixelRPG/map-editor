@@ -1406,9 +1406,7 @@ export class SceneEditor extends Adw.Bin {
     // submenu the flow does not use.
     if (this._selectionIsDoor) model.append(_('Goes to…'), 'win.door-target')
     // Whoever hosts this knows whether the chosen thing can be, and switches the action off for one that cannot.
-    const carry = Gio.MenuItem.new(_('Can be carried'), 'win.carry-placement')
-    carry.set_attribute_value('hidden-when', GLib.Variant.new_string('action-disabled'))
-    model.append_item(carry)
+    model.append_item(whenItCan(_('Can be carried'), 'win.carry-placement'))
     model.append(_('Delete'), 'win.delete-placement')
     this._placementMenu.set_menu_model(model)
   }
@@ -1433,6 +1431,7 @@ export class SceneEditor extends Adw.Bin {
     if (!this._playing && !this._picking) {
       const find = new Gio.Menu()
       find.append(_('Find in the game…'), 'win.find')
+      find.append_item(whenItCan(_('Proposals of the assistant'), 'win.show-proposals'))
       root.append_section(null, find)
     }
 
@@ -1523,6 +1522,13 @@ export class SceneEditor extends Adw.Bin {
 
     this._overflow_button.set_menu_model(finger ? withoutKeys(root) : root)
   }
+}
+
+/** An entry that is only there while its action can do something. */
+function whenItCan(label: string, action: string): Gio.MenuItem {
+  const item = Gio.MenuItem.new(label, action)
+  item.set_attribute_value('hidden-when', GLib.Variant.new_string('action-disabled'))
+  return item
 }
 
 /** What the person's desktop puts into a title bar. */

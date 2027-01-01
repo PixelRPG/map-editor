@@ -1104,6 +1104,10 @@ msgstr "Eine Zahl"
 msgid "A person who talks to your hero and can walk around."
 msgstr "Eine Person, die mit deiner Spielfigur spricht und herumlaufen kann."
 
+#. Translators: a picture of the game that has no name.
+msgid "A picture"
+msgstr "Ein Bild"
+
 msgid "A picture of your own"
 msgstr "Ein eigenes Bild"
 
@@ -5239,6 +5243,9 @@ msgstr "Danach passiert nichts mehr"
 msgid "Nothing after this happens. Move this step to the bottom."
 msgstr "Danach passiert nichts mehr. Verschiebe diesen Schritt ans Ende."
 
+msgid "Nothing changes until you take one."
+msgstr "Nichts ändert sich, bevor du einen nimmst."
+
 msgid "Nothing found"
 msgstr "Nichts gefunden"
 
@@ -6287,6 +6294,10 @@ msgstr "Projekt"
 
 msgid "Projects"
 msgstr "Projekte"
+
+#. Translators: the title of a list: pictures the assistant would draw otherwise.
+msgid "Proposals of the assistant"
+msgstr "Vorschläge des Assistenten"
 
 msgid "Pull the line. The hero walks behind what is above it."
 msgstr "Zieh die Linie. Die Spielfigur geht hinter dem vorbei, was darüber ist."
@@ -9543,6 +9554,10 @@ msgstr "Du kannst es trotzdem spielen. Sobald bei jemandem „%s“ vorkommt, pr
 
 msgid "You got 10 coins"
 msgstr "Du hast 10 Münzen bekommen"
+
+#. Translators: in the list of proposals of the assistant, after the last one was answered.
+msgid "You have answered all of them."
+msgstr "Du hast alle beantwortet."
 
 msgid "You have no sounds of your own yet. Bark like a dog, knock on the table, whistle!"
 msgstr "Du hast noch keine eigenen Klänge. Bell wie ein Hund, klopf auf den Tisch, pfeif!"

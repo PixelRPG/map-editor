@@ -37,7 +37,38 @@ export default async () => {
         },
         { timeout: 60_000 },
       )
+
+      await it(
+        'is brought along to the one bale or person it is taken for, and the others stay',
+        async () => {
+          const seen = await probe.takeOnlyHere()
+          expect([seen.body, seen.isBrought]).toStrictEqual(['This picture is on this map 3 times.', true])
+          expect(seen.told).toMatch(/: for one place alone, .+, "village#\d+": taken as it is\.$/)
+          expect(seen.bale).toStrictEqual({ isOld: true, isOwn: true, isRed: true })
+          expect(seen.toldOfFigure).toMatch(
+            /: for one place alone, which has a figure of its own now, .+ taken as it is\.$/,
+          )
+          expect(seen.isFigureOld).toBe(true)
+        },
+        { timeout: 60_000 },
+      )
+
+      await it(
+        'is found in a list, which is there again after each and says when all are answered',
+        async () => {
+          const seen = await probe.goThroughTheList()
+          expect(seen.title).toBe('Proposals of the assistant')
+          expect(seen.first).toStrictEqual([
+            ['Sign', 'A red edge'],
+            ['Hay bale', 'With a red edge, too'],
+          ])
+          expect(seen.second).toStrictEqual([['Hay bale', 'With a red edge, too']])
+          expect(seen.end).toBe('You have answered all of them.')
+          expect([seen.menus, seen.menusAfter]).toStrictEqual([Array(4).fill(true), Array(4).fill(false)])
+        },
+        { timeout: 60_000 },
+      )
     },
-    { timeout: 120_000 },
+    { timeout: 240_000 },
   )
 }

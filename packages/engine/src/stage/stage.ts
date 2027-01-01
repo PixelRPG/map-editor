@@ -176,6 +176,18 @@ export class Stage {
       : pictureOfScreen(excalibur, this.canvas)
   }
 
+  /**
+   * Show a sheet with another picture from now on, on this stage alone: how the
+   * game would look with it. `address` is one of a file or a `data:` one.
+   */
+  async putPicture(spriteSetId: string, address: string): Promise<void> {
+    const sheet = this.engine.gameProjectResource?.spriteSets.get(spriteSetId)
+    const image = sheet?.data?.image
+    if (!sheet || !image) throw new StageError(`There is no sheet "${spriteSetId}" with a picture`)
+    sheet.data = { ...sheet.data, image: { ...image, path: address } }
+    await this.engine.pictureChanged(spriteSetId)
+  }
+
   /** The map the hero is on in letters, or some tiles of it. */
   tell(area?: TileArea): PlaceLetters {
     return lettersOf(this.scene, this.project, area)

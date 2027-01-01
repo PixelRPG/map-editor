@@ -206,7 +206,7 @@ import { SoundMaker } from '../services/sound-maker.ts'
 import { presentRecordSound } from './record-sound-dialog.ts'
 import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
 import { drawOn } from '../services/draw-on-picture.ts'
-import { openProposal } from '../services/open-proposal.ts'
+import { listProposals, openProposal } from '../services/open-proposal.ts'
 import { ProposalLine } from '../services/proposal-line.ts'
 import { drawOnGround } from '../services/draw-on-ground.ts'
 import { drawToPaint } from '../services/draw-to-paint.ts'
@@ -781,6 +781,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     toasts: this._toasts,
     isBusy: () => this._ownRun.isOn || this._router.currentView === 'guest' || !!this.get_visible_dialog(),
     open: (proposal) => void openProposal(this._projectStore, this, proposal),
+    openList: () => listProposals(this._projectStore, this),
   })
   private readonly _doors: DoorVerbs = new DoorVerbs({
     window: this,
@@ -1402,7 +1403,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       return { sounds, previewSound, stopSound, importSound, recordSound }
     }
     this._scene_editor_view.soundOptions = soundOptions
-    const { importPicture, drawPicture, drawOnPicture, mapPicture } = pictureOptions(this._projectStore)
+    const { importPicture, drawPicture, drawOnPicture, mapPicture } = pictureOptions(this._projectStore, {
+      isOnMap: true,
+    })
     this._scene_editor_view.pictureOptions = { importPicture, drawPicture, drawOnPicture, mapPicture }
     for (const group of this._library_view.onMaps) {
       group.host = {
@@ -2209,6 +2212,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     })
 
     installProjectActions(group, {
+      showProposals: this._proposalLine.action,
       openProject: () => this._projects.openFromDialog(),
       presentRecentProjects: () => this._presentRecentProjects(),
       createProject: () => void this._projects.create(),
