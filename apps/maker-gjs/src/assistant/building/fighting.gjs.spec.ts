@@ -109,6 +109,26 @@ export default async () => {
       )
 
       await it(
+        'gives hearts and a weapon only to whoever one plays, also who becomes that in the same call',
+        async () => {
+          const folder = templateCopy('blank-starter')
+          const bench = await benchAt(folder)
+          const before = written(folder)
+          const ben = { person: 'Ben', looks: 'people-merchant', hearts: 4, fights: 'always' }
+          const { text, isRefused } = await build(bench, ben)
+          expect(isRefused).toBe(true)
+          expect(text).toContain('changes[0].hearts: is for whoever one plays, or an enemy, and nobody plays Ben.')
+          expect(text).toContain('changes[0].fights: is for whoever one plays, and nobody plays Ben.')
+          expect(written(folder)).toBe(before)
+
+          await built(bench, ben, { change: 'game', heroes: { 1: 'Ben' } })
+          expect(partOf(folder, 'ben', 'stats')).toMatchObject({ maxHp: 4 })
+          expect(partOf(folder, 'ben', 'weapon')).toBeDefined()
+        },
+        PATIENT,
+      )
+
+      await it(
         'refuses what an enemy or a person cannot have, and changes nothing',
         async () => {
           const folder = templateCopy('blank-starter')

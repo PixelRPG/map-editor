@@ -112,7 +112,7 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **`enemy` turns a person into one and back.** The look and when it is there stay. What it said goes, for an enemy does not talk, and the answer says so.
 - **`defeated` is a talk without a talker**: the same rows, run when it is beaten. It is gone for good then, so what comes after asks for what `defeated` has `set`.
 - **The first enemy of a game switches fighting on and arms the hero**, as in the maker, and the answer names it. Later on a hero without a weapon is meant so, and only the Checkup speaks of it.
-- **`hearts` and `fights` are for whoever one plays.** `"fights": "held"` is a hero who hits only with something in the hand. As long as nobody in the game gives such a thing, the Checkup says that the enemies cannot be beaten (`heroWithoutSwing`).
+- **`hearts` and `fights` are for whoever one plays**, `hearts` for an enemy as well. For anybody else they are refused, companions too: nothing hurts a friend, and how hard one who helps hits is the same for all ([A friend who helps](game-systems.md#a-friend-who-helps)). `"fights": "held"` is a hero who hits only with something in the hand. As long as nobody in the game gives such a thing, the Checkup says that the enemies cannot be beaten (`heroWithoutSwing`).
 - **`play` tells the fight in numbers**: the hearts of everybody at `look`, at the end and wherever they became fewer. `hit` with nothing to hit with is `STUCK` with the reason, not a minute of hitting the air.
 
 ### Painting a map
@@ -231,6 +231,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Checking (`check`): what the maker's Checkup knows | landed |
 | Checking what it does not: a player that tries by itself, texts too long for their box, contrast, fights | planned |
 | Enemies: making them, what happens when they are beaten, and who can fight | landed (`fighting.ts`) |
+| A friend who helps in a fight: `comes_along` has no word for it | planned |
 | Rounds an enemy walks, and what it leaves behind | planned |
 | Talks as rows: read by `look_at_game`, and made back into steps | landed |
 | Making and changing people and their talks (`build`) | landed |

@@ -5,12 +5,13 @@ import {
   type EntityDefinition,
   type GameProjectData,
   getComponentData,
+  heroIds,
 } from '@pixelrpg/engine'
 
 import { LEVEL_CHOICES, withLevel } from '../../services/behaviour-choice.ts'
 import { ENTITY_TEMPLATES } from '../../services/entity-templates.ts'
 import { FIGHTING, heroCannotFight, withHeroKit } from '../../services/hero-kit.ts'
-import { refuse } from './faults.ts'
+import { eachOf, refuse } from './faults.ts'
 import type { Draft } from './draft.ts'
 import { stepsFrom } from './talk.ts'
 import { type Trait, withPart } from './traits.ts'
@@ -61,8 +62,9 @@ const defeated: Trait<EntityDefinition> = {
 
 const hearts: Trait<EntityDefinition> = {
   about: 'of whoever one plays, or an enemy: how many hearts',
-  make(entity, asked) {
+  make(entity, asked, { names }) {
     const count = asked.numberFrom('hearts', 1, 99)
+    if (!isEnemy(entity)) names.draft.meantForPlayers.push({ entityId: entity.id, at: asked.nameOf('hearts') })
     const old = getComponentData(entity, 'stats')
     const whole = isEnemy(entity) ? entity : withHeroKit(entity, ['weapon'])
     return withPart(whole, { ...getComponentData(whole, 'stats'), ...old, type: 'stats', maxHp: count, hp: count })
@@ -74,11 +76,12 @@ const FIGHTS = { always: false, held: true } as const
 const fights: Trait<EntityDefinition> = {
   about:
     'of whoever one plays: always hits, or held, only with something in the hand (an item with "worn": "hand"); false: never',
-  make(entity, asked) {
+  make(entity, asked, { names }) {
     if (isEnemy(entity)) asked.refuse('fights', 'is for whoever one plays; an enemy hurts by touch')
     if (asked.value('fights') === false) {
       return { ...entity, components: entity.components.filter(({ type }) => type !== 'weapon') }
     }
+    names.draft.meantForPlayers.push({ entityId: entity.id, at: asked.nameOf('fights') })
     const when = asked.oneOf<keyof typeof FIGHTS>('fights', ['always', 'held']) ?? 'always'
     const ready = withHeroKit(entity)
     return withPart(ready, { ...getComponentData(ready, 'weapon'), type: 'weapon', needsHeldItem: FIGHTS[when] })
@@ -86,6 +89,19 @@ const fights: Trait<EntityDefinition> = {
 }
 
 export const FIGHTING_TRAITS = { enemy, defeated, hearts, fights }
+
+/** Refuses hearts and a weapon for somebody nobody plays: nothing hurts them, and they never hit. */
+export function refuseIdleKit({ data, meantForPlayers }: Draft): void {
+  const played = heroIds(data)
+  eachOf(
+    meantForPlayers.filter(({ entityId }) => !played.has(entityId)),
+    ({ entityId, at }) => {
+      const name = data.entityLibrary?.find(({ id }) => id === entityId)?.name ?? entityId
+      const whom = at.endsWith('hearts') ? 'whoever one plays, or an enemy' : 'whoever one plays'
+      refuse(at, `is for ${whom}, and nobody plays ${name}. "heroes" of the game says who one plays`)
+    },
+  )
+}
 
 /**
  * The first enemy switches fighting on, and then the hero gets what a fight
