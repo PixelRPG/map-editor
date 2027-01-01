@@ -75,6 +75,11 @@ export class CommandHistory {
   ) {
     // The first to hear it, so everybody else finds the map with its steps.
     events.on(EngineEvent.MAP_LOADED, ({ mapId }) => this.showStepsOf(mapId))
+    events.on(EngineEvent.STEP_BACK_WANTED, ({ command, done }) => {
+      if (this.next('undo') !== command) return
+      const step = this.step('revert')
+      if (step?.changed && !step.kept) done()
+    })
     events.on(EngineEvent.COMMAND_EXECUTED, ({ command, partOf, redo, abandoned = [] }) => {
       if (redo) return
       const here = this.maps.currentMapId()

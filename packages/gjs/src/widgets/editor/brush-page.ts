@@ -13,6 +13,7 @@ import { rememberScroll, scrollRectToStart } from '../../utils/scroll-into-view.
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
 import { BrushFinder, type ExampleWord, type ReadyMadeCard } from './brush-finder.ts'
+import { BuildingStrip, type HeldBuilding } from './building-strip.ts'
 import { DepthGlyph } from './depth-glyph.ts'
 import { GLYPH_SIZES } from './depth-glyph.geometry.ts'
 import { cellsFound, groundsCalled, hasWord, meantOf, type PictureSetData, type Typed } from './picture-picker.model.ts'
@@ -137,6 +138,7 @@ export interface BrushPageSignals extends Adw.Bin.SignalSignatures {
   'starter-pack-selected': (packId: string) => void
   'find-opened': () => void
   'ready-made-selected': (id: string) => void
+  'building-colour-selected': (part: string, colour: number) => void
 }
 
 /** The corner of a widget. */
@@ -179,6 +181,12 @@ export class BrushPage extends Adw.Bin {
     onReadyMade: (id) => this._takeReadyMade(id),
   })
 
+  private readonly _buildings = new BuildingStrip({
+    onTake: (id) => this._takeReadyMade(id),
+    onColour: (part, colour) => this.emit('building-colour-selected', part, colour),
+    chip: (picture, name) => chipChild(picture, name, this._isSmall),
+  })
+
   declare _layers_button: Gtk.Button
   declare _rows_box: Gtk.Box
   declare _more_box: Gtk.Box
@@ -192,6 +200,10 @@ export class BrushPage extends Adw.Bin {
   declare _tileset_chips: Adw.ToggleGroup
   declare _terrain_row: Gtk.ScrolledWindow
   declare _terrain_chips: Adw.ToggleGroup
+  declare _terrain_box: Gtk.Box
+  declare _building_line: Gtk.Separator
+  declare _building_row: Gtk.ScrolledWindow
+  declare _building_box: Gtk.Box
   declare _sheet_scroller: Gtk.ScrolledWindow
   declare _sheet_bar: Gtk.Scrollbar
   declare _sheet_hint: Gtk.Label
@@ -269,6 +281,10 @@ export class BrushPage extends Adw.Bin {
           'tileset_chips',
           'terrain_row',
           'terrain_chips',
+          'terrain_box',
+          'building_line',
+          'building_row',
+          'building_box',
           'sheet_scroller',
           'sheet_bar',
           'sheet_hint',
@@ -322,6 +338,8 @@ export class BrushPage extends Adw.Bin {
           'find-opened': { param_types: [] },
           // A whole house was tapped: the host puts it into the hand.
           'ready-made-selected': { param_types: [GObject.TYPE_STRING] },
+          // Another colour for a part of the building in the hand.
+          'building-colour-selected': { param_types: [GObject.TYPE_STRING, GObject.TYPE_INT] },
         },
       },
       BrushPage,
@@ -342,6 +360,7 @@ export class BrushPage extends Adw.Bin {
     this._rows_box.remove(this._mode_toggle)
     this._finder.head.prepend(this._mode_toggle)
     this._tiles_pane.append(this._finder.answer)
+    this._placeBuildings()
     this._object_search_place.set_child(this._objectSearch)
     this._finder.openButton.connect('clicked', () => this.openFind())
     // Not under `_signals`: the host writes the mode while the page is unmapped too.
@@ -553,7 +572,36 @@ export class BrushPage extends Adw.Bin {
   /** What there is whole to lay with one tap. */
   setReadyMade(cards: readonly ReadyMadeCard[]): void {
     this._readyMade = cards
+    this._buildings.setCards(
+      cards.filter(({ isBuilding }) => isBuilding),
+      this._buildingPx,
+    )
     this._showFound()
+  }
+
+  /** The building in the hand, with the colours its parts can have; `null` when it is another brush. */
+  setBuilding(held: HeldBuilding | null): void {
+    if (held === null && !this._buildings.isHeld) return
+    this._buildings.hold(held)
+    this._syncParts()
+  }
+
+  private get _buildingPx(): number {
+    return (this._isSmall ? SHEET_THUMB : CHIP_THUMB).height
+  }
+
+  /**
+   * The buildings have a row of their own, with their colours below. On a phone that would take the
+   * last row of tiles: there they stand behind the ground brushes, and the colours in the place of the planes.
+   */
+  private _placeBuildings(): void {
+    const { chips, colours } = this._buildings
+    for (const widget of [chips, colours]) (widget.get_parent() as Gtk.Box | null)?.remove(widget)
+    if (this._isSmall) this._terrain_box.append(chips)
+    else {
+      this._building_box.append(chips)
+      this._tiles_pane.insert_child_after(colours, this._building_row)
+    }
   }
 
   /** The whole things called like `word`, by the rule of the ground brushes. */
@@ -665,6 +713,9 @@ export class BrushPage extends Adw.Bin {
     for (const box of [this._finder.head, this._rows_box]) box.set_margin_top(isSmall ? 6 : 12)
     this._drawTilesetChips(this._tileset_chips.get_active_name())
     this._drawTerrainChips(this._shownTerrains)
+    this._finder.setInsteadOfPlanes(null)
+    this._placeBuildings()
+    this._buildings.draw(this._buildingPx)
     this._syncParts()
   }
 
@@ -689,7 +740,8 @@ export class BrushPage extends Adw.Bin {
     this._sheet_hint.set_visible(has && !finding && !this._isLow)
     // The room of the line is for the tiles where there is little.
     this._finder.setReach(
-      has && mode === 'tiles' ? this._brushStops : null,
+      // That nobody walks through a house needs no line.
+      has && mode === 'tiles' && !this._buildings.isHeld ? this._brushStops : null,
       mode !== 'zones' && !finding && !this._isLow,
     )
     const showsSheet = has && !this._finder.answer.get_visible()
@@ -697,12 +749,26 @@ export class BrushPage extends Adw.Bin {
     this._sheet_bar.set_visible(showsSheet && !this._isLow)
     this._sheet_scroller.set_visible(showsSheet)
     this._empty_state.set_visible(!has)
-    this._terrain_row.set_visible(has && this._shownTerrains.length > 0)
+    this._syncBuildings(has && !finding)
     // Found brushes stay on show beside the field, however far down the sheet the found tiles are.
     if (finding !== (this._terrain_row.get_parent() === this.head)) this._moveTerrainRow(finding)
     // One shelf at a time: under the sheet when there is one, else in the empty state.
     this._starter_shelf.set_visible(this._hasPacks && has && !finding)
     this._empty_shelf.set_visible(this._hasPacks && !has)
+  }
+
+  /** `isWanted` = not while one searches: there they are among what was found. */
+  private _syncBuildings(isWanted: boolean): void {
+    const isThere = isWanted && this._buildings.hasCards
+    const hasTerrains = this._hasSheet && this._shownTerrains.length > 0
+    const isHeld = isThere && this._buildings.isHeld && this.mode === 'tiles'
+    this._buildings.chips.set_visible(isThere)
+    this._buildings.colours.set_visible(isHeld)
+    this._building_row.set_visible(isThere && !this._isSmall)
+    this._building_line.set_visible(isThere && this._isSmall && hasTerrains)
+    this._terrain_chips.set_visible(hasTerrains)
+    this._terrain_row.set_visible(hasTerrains || (isThere && this._isSmall))
+    if (this._isSmall) this._finder.setInsteadOfPlanes(isHeld ? this._buildings.colours : null)
   }
 
   private _moveTerrainRow(intoHead: boolean): void {

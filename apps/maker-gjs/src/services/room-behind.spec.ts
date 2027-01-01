@@ -1,11 +1,20 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from '@gjsify/unit'
-import { type EntityDefinition, type MapData, MapFormat, type MapResource, type SpriteSetData } from '@pixelrpg/engine'
+import {
+  type BuildingSize,
+  buildingStamp,
+  type EntityDefinition,
+  type MapData,
+  MapFormat,
+  type MapResource,
+  type SpriteSetData,
+} from '@pixelrpg/engine'
 
 import { wayBackOf } from './door-sides.ts'
 import { freeArrival } from './free-arrival.ts'
-import { READY_MADE, ROOMS, readyMadeStamp, SHELF } from './ready-made.ts'
+import { ROOMS, readyMadeStamp, SHELF } from './ready-made.ts'
 import { isSameRoom, roomFor, roomMap } from './room-behind.ts'
+import { planOf, STARTER_BUILDINGS } from './starter-buildings.ts'
 
 const STARTER = JSON.parse(
   new TextDecoder().decode(readFileSync('../../games/blank-starter/spritesets/roguelike.json')),
@@ -31,15 +40,27 @@ const live = (mapData: MapData) =>
     getSpriteSetResource: () => ({ data: STARTER }),
   }) as unknown as MapResource
 
-/** A map with the ready-made thing `id` two tiles from its corner. */
-function village(id: string): MapResource {
-  const made = SHELF.find((one) => one.id === id)
-  const stamp = made && readyMadeStamp(made, STARTER)
-  if (!stamp) throw new Error(`no ${id}`)
+/** The house `id` in a size and with one colour for all of it. */
+function houseOf(id: string, size?: BuildingSize, colour = 0) {
+  const building = STARTER_BUILDINGS.find((one) => one.id === id)
+  const planned = building && planOf(building, STARTER)
+  if (!planned) return null
+  return buildingStamp({ plan: planned.plan, spriteSetId: STARTER.id, doorId: 'door', colours: [colour, colour] }, size)
+}
+
+/** A map with the ready-made thing `id`, or the house in `stamp`, two tiles from its corner. */
+function village(id: string, stamp = houseOf(id) ?? thingOf(id)): MapResource {
   const sprites = stamp.piece.layers[0].cells.flatMap((stack, index) =>
     stack.map((tile) => ({ x: 2 + (index % stamp.columns), y: 2 + Math.floor(index / stamp.columns), ...tile })),
   )
   return live({ id: 'village', columns: 20, rows: 20, layers: [{ id: 'l', sprites }] } as unknown as MapData)
+}
+
+function thingOf(id: string) {
+  const made = SHELF.find((one) => one.id === id)
+  const stamp = made && readyMadeStamp(made, STARTER)
+  if (!stamp) throw new Error(`no ${id}`)
+  return stamp
 }
 
 function built(index: number): MapData {
@@ -99,8 +120,15 @@ export default async () => {
         const offer = roomFor(village(id), { x, y }, STARTER)
         return [offer?.room.id, offer?.belongs]
       }
-      for (const { id, door } of READY_MADE) {
-        if (door) expect([id, ...found(id, 2 + door.x, 2 + door.y)]).toStrictEqual([id, 'room-house', true])
+      for (const { id } of STARTER_BUILDINGS) {
+        for (const size of [undefined, { columns: 8, rows: 9 }]) {
+          for (const colour of [0, 1, 2, 3]) {
+            const house = houseOf(id, size, colour)
+            const [door] = house?.piece.things ?? []
+            const offer = roomFor(village(id, house ?? undefined), { x: 2 + door.x, y: 2 + door.y }, STARTER)
+            expect([id, colour, offer?.room.id, offer?.belongs]).toStrictEqual([id, colour, 'room-house', true])
+          }
+        }
       }
       expect(found('cave', 5, 3)).toStrictEqual(['room-cave', true])
       expect(found('cave', 5, 6)).toStrictEqual(['room-cave', true])
@@ -116,7 +144,7 @@ export default async () => {
 
     await it('is none where the sheet has lost one of its tiles', async () => {
       const cut = { ...STARTER, sprites: STARTER.sprites.filter(({ col, row }) => col !== 15 || row !== 3) }
-      expect(roomFor(village('house-small'), { x: 3, y: 5 }, cut)).toBe(null)
+      expect(roomFor(village('house'), { x: 3, y: 5 }, cut)).toBe(null)
       expect(roomFor(village('cave'), { x: 5, y: 3 }, cut)?.room.id).toBe('room-cave')
     })
 

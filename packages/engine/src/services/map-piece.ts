@@ -105,7 +105,7 @@ export function takePiece(scene: MapScene, area: PieceArea): TakenPiece {
 
 /** `stamp` with the global ids its tiles have on `map`; one that is no piece stays as it is. */
 export function stampOnMap(map: MapResource, stamp: TileStamp): TileStamp {
-  return stamp.piece ? seenOn(map, stamp.piece, stamp) : stamp
+  return stamp.piece ? { ...stamp, ...seenOn(map, stamp.piece, stamp) } : stamp
 }
 
 function seenOn(map: MapResource, piece: MapPiece, { columns, rows }: { columns: number; rows: number }): TileStamp {

@@ -226,6 +226,7 @@ import newThingDraftSuite from './services/new-thing-draft.spec.js'
 import newThingItemSuite from './services/new-thing-item.spec.js'
 import newThingSuite from './services/new-thing.spec.js'
 import readyMadeSuite from './services/ready-made.spec.js'
+import starterBuildingsSuite from './services/starter-buildings.spec.js'
 import roomBehindSuite from './services/room-behind.spec.js'
 import carriedThingsSuite from './services/carried-things.spec.js'
 import paintedToThingSuite from './services/painted-to-thing.spec.js'
@@ -513,6 +514,7 @@ const PARTS = {
     newThingItemSuite,
     newThingSuite,
     readyMadeSuite,
+    starterBuildingsSuite,
     roomBehindSuite,
     roomMadeSuite,
     carriedThingsSuite,

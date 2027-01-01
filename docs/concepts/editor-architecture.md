@@ -78,15 +78,26 @@ The bucket lays a piece, or a block of the sheet, over and over (`buildPatternFi
 
 The maker keeps the pieces of the open project in the "last used" strip (`widgets/scene-editor/held-pieces.ts`). They are not saved. A block out of the tileset, dragged or taken whole by a tap, is another thing: it names a place on the sheet (`block:12,9,1x2`, `widgets/scene-editor/sheet-blocks.ts`), stays there like a tile and is saved with the last used brushes.
 
-### Ready-made houses and a cave
+### Houses of any size
 
-Three houses and a cave come as pieces of a map (`apps/maker-gjs/src/services/ready-made.ts`), found by "house" and "cave" in the search of the Brush page, before the walls and rocks they are made of. A tap puts one into the hand, a second one lays it; from there on it is a piece like a copied one, with the same preview, strip, undo and commands.
+Somebody takes a house from the Brush page and pulls it on the map as big as they want it. A tap lays the smallest.
+
+- **A plan, not a picture:** `BuildingPlan` (`packages/engine/src/resource/building.ts`) has every column and row of a house once, and says which of them repeat. `buildingStamp` makes a piece of a map of it in any size, pure, so the preview, the map and the assistant get the same one. The door is in the middle, left of it for an even width; windows are the same on both sides. The starter's house and gable house are plans in `apps/maker-gjs/src/services/starter-buildings.ts`.
+- **Pulling** (`systems/building-pull.ts`) is a drag of its own (`'build'` in `drag-router.ts`). The size stands above the frame, the house shows itself as it will be, and nothing is on the map before it is let go. The frame ends where the map or the part of the canvas one can see ends. A second finger gives the pull up.
+- **The corner stays in reach.** As long as nothing else is done, pulling the blue corner changes the same house. That takes the step back first (`STEP_BACK_WANTED`, answered by `CommandHistory` only for the newest step), so it is one step and one undo, however often. Friends see the house gone while it is pulled again. It survives the "Select" tool, which the maker takes by itself after a door was laid, and looking around; another tool or brush, a tap or any edit ends it. A house that stands for longer is not pulled any more.
+- **What is there already** (`services/lay-building.ts`): a picture of several tiles with any part inside the walls goes as a whole, and so does what lies on the other open layers there. What is only behind the ridge, a crown in front of the walls and everything on a locked layer stays. All of it is one step.
+- **Colours:** wall and roof have four each, as the sheet has all parts of a house four times. They are on show only while a house is in the hand. The next house begins with the colours chosen last; that is not saved.
+- **Where they are on the page:** in a row of their own below the ground brushes, with the colours below. In the half-open sheet of a phone (360 × 640) such a row would leave one row of tiles of nearly two (with letters 1.25 times as large 0.9 of 1.75), so there they stand behind the ground brushes, and the colours in the place of the planes (`building-strip.ts`). The search finds them by "house", too.
+
+### A ready-made cave, and what all of them share
+
+A cave comes as a piece of a map (`apps/maker-gjs/src/services/ready-made.ts`), found by "cave" in the search of the Brush page, before the rocks it is made of. A tap puts it into the hand, a second one lays it; from there on it is a piece like a copied one, with the same preview, strip, undo and commands. For the cave, the houses and the rooms:
 
 - **Drawn as text:** each is rows of `column,row` in the starter's sheet. They are offered where a sheet of the map is a copy of the starter's (`ownCopyOf` in `starter-names.ts`, so in older games too) and still has every tile of them. Whether it is one is asked of its pixels, cell by cell: more than half of them look as they came. So somebody can draw on some tiles, and a house then looks as they drew it, like the houses that stand on a map already. A tile they wiped takes its house from the search until an Undo brings it back. Nothing is written down for it, so two people who have the same sheet are offered the same.
-- **Heights:** only the ridge of the roof is above the hero, who walks behind it. All below it is on the ground and solid.
+- **Heights:** of a house only the ridge of the roof is above the hero, who walks behind it. All below it is on the ground and solid.
 - **The door is a thing of the game:** one of its doors that leads nowhere yet and needs no key, else a new "Door" in its library. That one is made when the house is taken into the hand, because a piece names its things by id, and stays in the library when the house is not laid.
 
-**The rooms behind** (`ROOMS` in the same file, `room-behind.ts`) are drawn the same way, but each becomes a map. The choice of a door's target offers one as "Make a room inside", with a picture: first when the door is one of a house or a cave, below the maps and before "New map" else, also for the doorway of a ready-made room, where one mostly wants the way out, and not at all where the houses are not offered or the hero could not come back out.
+**The rooms behind** (`ROOMS` in `ready-made.ts`, `room-behind.ts`) are drawn the same way, but each becomes a map. The choice of a door's target offers one as "Make a room inside", with a picture: first when the door is one of a house or a cave, below the maps and before "New map" else, also for the doorway of a ready-made room, where one mostly wants the way out, and not at all where the houses are not offered or the hero could not come back out.
 
 - **Which room:** the tiles around the door say so (`outside`: words of the sheet, or cells where the sheet calls them something else). A door that stands alone gets the first room.
 - **No question and no trip:** the map has its name, its furniture and the door back from the start, so it reaches a friend as one new map. The first door is pointed at it by the same command as any other choice (`ArrivalFlow`, `MapChoice.arrival`), and the person stays on their map.
@@ -95,7 +106,7 @@ Three houses and a cave come as pieces of a map (`apps/maker-gjs/src/services/re
 - **One way back is enough:** a map that has a door leading here already gets no second one, whichever door it is (`doorTo` in `services/door-sides.ts`). The list of maps says so on its row, and after the choice a message leads to that door. The switch for a door back stays on, or a new map would get no way out.
 - **A pair is deleted as a pair, if one wants:** whoever deletes a door is told that the door on the other map still leads here, with "Delete it too" (`doorLeftBehind`). It is said at the delete and not in the Checkup: later nobody can tell it from a one-way door that was meant so.
 - **Eight tiles wide and high**, the most a phone held upright shows whole.
-- **One more:** add an entry to `READY_MADE` or `ROOMS`; the specs beside them say whether it is closed all around, can be walked and has every tile. Its name needs a German one.
+- **One more:** add an entry to `STARTER_BUILDINGS`, `READY_MADE` or `ROOMS`; the specs beside them say whether it is closed all around, can be walked and has every tile. Its name needs a German one.
 
 ### What is above the hero
 

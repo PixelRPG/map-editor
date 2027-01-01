@@ -2067,12 +2067,19 @@ export class SceneEditorView extends ResponsiveEditorView {
     })
   }
 
-  /** Take a ready-made house into the hand; `doorOf` says which thing is its door. Answers whether there is one called so. */
-  takeReadyMade(id: string, doorOf: (sheet: SpriteSetData) => string | null): boolean {
+  /** Take a ready-made house into the hand; `doorOf` says which thing is its door. Answers what was taken, `null` where none is called so. */
+  takeReadyMade(id: string, doorOf: (sheet: SpriteSetData) => string | null): TileStamp | null {
     const taken = this._readyMade.take(id, doorOf)
-    if (!taken) return false
+    if (!taken) return null
     this.adoptPiece(taken.stamp, { name: _(taken.name) })
-    return true
+    return taken.stamp
+  }
+
+  /** Give a part of the building in the hand another colour. */
+  private _colourBuilding(part: string, colour: number): void {
+    const stamp = this._engine?.excalibur?.getActiveStamp()
+    const next = stamp && this._readyMade.recoloured(stamp, part, colour)
+    if (next) this.adoptPiece(next.stamp, { instead: stamp, name: _(next.name) })
   }
 
   private _armPiece(key: string): void {
@@ -2369,6 +2376,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       return
     }
     const piece = this._pieceToLay
+    this._pages.brush.setBuilding(this._readyMade.held(piece?.stamp))
     if (piece) {
       this._editor.brushBadge.tilePaintable = piece.picture
       this._editor.recentTiles.setActive(this._activeBrushKey)
@@ -2409,6 +2417,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       selectTileset: (id) => this.activate_action('win.select-tileset', GLib.Variant.new_string(id)),
       addStarterPack: (id) => this.activate_action('win.add-starter-pack', GLib.Variant.new_string(id)),
       takeReadyMade: (id) => this.activate_action('win.take-ready-made', GLib.Variant.new_string(id)),
+      colourBuilding: (part, colour) => this._colourBuilding(part, colour),
       setActiveTerrain: (terrainId) =>
         this.activate_action('win.set-terrain-brush', GLib.Variant.new_string(terrainId)),
       selectPlane: (plane) => this._selectPlane(plane),

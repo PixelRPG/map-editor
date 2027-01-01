@@ -14,7 +14,7 @@ import { createObjectPreviewActor, drawThingGhost, refreshObjectPreview } from '
 import { createPencilPreviewActor, type PencilPreviewHover, refreshPencilPreview } from '../services/pencil-preview.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { PieceArea } from '../services/map-piece.ts'
-import { createPieceFrameActor, refreshPieceFrame } from '../services/piece-frame.ts'
+import { createPieceFrameActor, type FrameLook, refreshPieceFrame } from '../services/piece-frame.ts'
 import { createSelectHoverBorderActor, refreshSelectHoverBorder } from '../services/select-hover-border.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -144,9 +144,9 @@ export class HoverOverlays {
     this.refresh()
   }
 
-  /** Draw the frame of a piece being taken, or of the map while its edge is dragged, or none with `null`. `below` is where its size stands. */
-  setFrame(area: PieceArea | null, below: boolean): void {
-    if (this.frameActor && this.scene) refreshPieceFrame(this.frameActor, this.scene as MapScene, area, below)
+  /** Draw the frame of a piece being taken, of a building, or of the map while its edge is dragged, or none with `null`. */
+  setFrame(area: PieceArea | null, look: FrameLook = {}): void {
+    if (this.frameActor && this.scene) refreshPieceFrame(this.frameActor, this.scene as MapScene, area, look)
   }
 
   private refresh(): void {
@@ -177,7 +177,8 @@ export class HoverOverlays {
 
   private refreshSelectBorder(): void {
     if (!this.selectBorderActor || !this.scene) return
-    refreshSelectHoverBorder(this.selectBorderActor, this.scene, this.hover)
+    // What is being pulled has a frame of its own.
+    refreshSelectHoverBorder(this.selectBorderActor, this.scene, this.hover?.piece ? null : this.hover)
   }
 
   private refreshFill(): void {

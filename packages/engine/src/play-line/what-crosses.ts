@@ -99,6 +99,7 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
   [EngineEvent.PIECE_SHEETS_WANTED]: EDITING,
   [EngineEvent.PIECE_LAID]: EDITING,
   [EngineEvent.LAYER_WANTED]: EDITING,
+  [EngineEvent.STEP_BACK_WANTED]: EDITING,
   [EngineEvent.THING_NOT_ERASED]: EDITING,
   [EngineEvent.MAP_EDGE_DRAGGED]: EDITING,
   [EngineEvent.PLACEMENT_SELECTED]: EDITING,

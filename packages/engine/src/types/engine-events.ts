@@ -43,6 +43,7 @@ export enum EngineEvent {
   PIECE_SHEETS_WANTED = 'piece-sheets-wanted',
   PIECE_LAID = 'piece-laid',
   LAYER_WANTED = 'layer-wanted',
+  STEP_BACK_WANTED = 'step-back-wanted',
   THING_NOT_ERASED = 'thing-not-erased',
   MAP_EDGE_DRAGGED = 'map-edge-dragged',
   PLACEMENT_SELECTED = 'placement-selected',
@@ -259,6 +260,11 @@ export interface EngineEventMap {
    * that names layers in the language of the app calls `use` before it returns.
    */
   [EngineEvent.LAYER_WANTED]: { mapId: string; plane: LayerPlane; use: (layer: LayerData) => void }
+  /**
+   * A tool of the map would change what it just made: undo `command` if it is still the newest step. `done` is called
+   * before it returns, and not at all where the step stays.
+   */
+  [EngineEvent.STEP_BACK_WANTED]: { command: Command; done: () => void }
   /** The eraser went over a thing, which stays: it takes tiles. Once per stroke, for the first one it met. */
   [EngineEvent.THING_NOT_ERASED]: { placementId: string }
   /**

@@ -1737,9 +1737,6 @@ msgstr ""
 msgid "Blue flower bed"
 msgstr ""
 
-msgid "Blue house"
-msgstr ""
-
 msgid "Board without words"
 msgstr ""
 
@@ -1858,6 +1855,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Build with %s again?"
+msgstr ""
+
+msgid "Buildings"
 msgstr ""
 
 msgid "Built in"
@@ -2865,6 +2865,9 @@ msgstr ""
 msgid "Drag from the centre outwards to place a circle."
 msgstr ""
 
+msgid "Drag on the map to build it as big as you like."
+msgstr ""
+
 msgid "Drag over all of a tree or a house. With a finger, hold first and then drag."
 msgstr ""
 
@@ -3426,6 +3429,10 @@ msgstr ""
 msgid "Full view on"
 msgstr ""
 
+#. Translators: a house with a pointed roof in the middle of its front.
+msgid "Gable house"
+msgstr ""
+
 msgid "Game"
 msgstr ""
 
@@ -3870,6 +3877,9 @@ msgid "Hold a tile to take just that one, then slide to take more. On the map to
 msgstr ""
 
 msgid "Hole holes pit burrow"
+msgstr ""
+
+msgid "House"
 msgstr ""
 
 msgid "House building wall roof window"
@@ -4549,6 +4559,9 @@ msgid "Lifting hint"
 msgstr ""
 
 msgid "Light"
+msgstr ""
+
+msgid "Light blue"
 msgstr ""
 
 msgid "Light floor tiles"
@@ -6984,6 +6997,10 @@ msgstr ""
 msgid "Rocks, signs, things you walk around"
 msgstr ""
 
+#. Translators: a part of a house, above the colours it can have.
+msgid "Roof"
+msgstr ""
+
 msgid "Roof roofs house"
 msgstr ""
 
@@ -7439,9 +7456,6 @@ msgid "Small green banner"
 msgstr ""
 
 msgid "Small grey window"
-msgstr ""
-
-msgid "Small house"
 msgstr ""
 
 msgid "Small mirror"
@@ -9479,6 +9493,10 @@ msgstr ""
 msgid "Walks the same way again and again."
 msgstr ""
 
+#. Translators: a part of a house, above the colours it can have.
+msgid "Wall"
+msgstr ""
+
 msgid "Wall cupboard"
 msgstr ""
 
@@ -10044,9 +10062,6 @@ msgid "Wide full bookshelf"
 msgstr ""
 
 msgid "Wide green banner"
-msgstr ""
-
-msgid "Wide house"
 msgstr ""
 
 msgid "Wide open chest"

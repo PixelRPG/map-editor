@@ -160,18 +160,41 @@ template $PixelRpgBrushPage : Adw.Bin {
             propagate-natural-height: true;
             hexpand: true;
 
-            child: Adw.ToggleGroup terrain_chips {
-              can-shrink: false;
-              halign: start;
-              tooltip-text: _("Paint a kind of ground — the edges sort themselves out");
+            child: Gtk.Box terrain_box {
+              spacing: 6;
 
-              // The row's name (TERRAIN.md § 11.2) lives here rather than
-              // in a heading above it: each chip already carries its own
-              // word, and a phone pays for the extra line in map.
-              accessibility {
-                label: _("Ground");
+              Adw.ToggleGroup terrain_chips {
+                can-shrink: false;
+                halign: start;
+                tooltip-text: _("Paint a kind of ground — the edges sort themselves out");
+
+                // The row's name (TERRAIN.md § 11.2) lives here rather than
+                // in a heading above it: each chip already carries its own
+                // word, and a phone pays for the extra line in map.
+                accessibility {
+                  label: _("Ground");
+                }
+              }
+
+              // Before the buildings, which stand in this row on a phone.
+              Gtk.Separator building_line {
+                visible: false;
+                orientation: vertical;
+                margin-top: 6;
+                margin-bottom: 6;
               }
             };
+          }
+
+          // The buildings where there is room for a row of their own.
+          Gtk.ScrolledWindow building_row {
+            visible: false;
+            hscrollbar-policy: automatic;
+            vscrollbar-policy: never;
+            propagate-natural-height: true;
+            hexpand: true;
+
+            child: Gtk.Box building_box {};
           }
 
           // A finger has no hover and no tooltip: how to take more than

@@ -18,6 +18,7 @@ import { isInBounds, type MapBounds } from '../services/map-bounds.ts'
 import type { TileSprite } from '../services/map-editor-shadow.service.ts'
 import type { LayerPlane } from '../types/data/LayerData.ts'
 import type { ObjectPlacement } from '../types/data/index.ts'
+import type { BuildingInHand } from './building.ts'
 
 /**
  * A piece taken from a map, all its layers with it. It names tiles by their
@@ -78,6 +79,8 @@ export interface TileStamp {
    * uses one tile of it; on a map without a sheet of the piece its tiles are 0.
    */
   readonly piece?: MapPiece
+  /** Set while the piece is a building: dragging over the map makes it bigger. */
+  readonly building?: BuildingInHand
 }
 
 /** A stamp that was taken from a map. */

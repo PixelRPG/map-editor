@@ -30,6 +30,8 @@ export const EDITOR_CONSTANTS = {
   // stays clearly visible, high enough that the ghost still reads as
   // *the* preview rather than noise.
   PAINT_PREVIEW_OPACITY: 0.5,
+  /** A building is looked at while it is pulled: what it covers matters less than how it will be. */
+  BUILDING_PREVIEW_OPACITY: 0.8,
 
   // `selection-highlight.attachSelectionRing`: bright-orange ring on
   // top of the selected placement actor. Colour picked for contrast

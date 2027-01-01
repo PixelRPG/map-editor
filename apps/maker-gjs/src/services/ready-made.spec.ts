@@ -6,14 +6,13 @@ import type { NewThingStore } from './new-thing.ts'
 import { noFiles } from './no-files.test-data.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore } from './project-store.ts'
-import { cellsOf, doorForHouse, doorPicture, READY_MADE, readyMadeStamp, SHELF } from './ready-made.ts'
+import { doorForHouse, doorPicture, READY_MADE, readyMadeStamp, SHELF } from './ready-made.ts'
 
 const STARTER = JSON.parse(
   new TextDecoder().decode(readFileSync('../../games/blank-starter/spritesets/roguelike.json')),
 ) as SpriteSetData
 const byId = new Map(STARTER.sprites.map((sprite) => [sprite.id, sprite]))
-const houses = READY_MADE.filter(({ door }) => door)
-const cave = READY_MADE.find(({ id }) => id === 'cave')
+const [cave] = READY_MADE
 
 /** Of every cell whether the hero is stopped there, row by row. */
 function walls(made: (typeof READY_MADE)[number]): boolean[][] {
@@ -41,57 +40,15 @@ const doorIn = (entityLibrary: EntityDefinition[]) =>
   doorForHouse({ data: { entityLibrary } } as unknown as NewThingStore, STARTER, (word) => word)
 
 export default async () => {
-  await describe('the ready-made houses', async () => {
-    await it('are three, and a cave, each drawn whole', async () => {
-      expect(READY_MADE.map(({ id }) => id)).toStrictEqual(['house-small', 'house-wide', 'house-blue', 'cave'])
-      for (const { tiles, above } of READY_MADE) {
-        const [first, ...others] = tiles.map((drawing) => cellsOf(drawing).map((row) => row.length))
-        expect(new Set(first).size).toBe(1)
-        for (const other of others) expect(other).toStrictEqual(first)
-        if (above) expect(cellsOf(above).flat().length).toBe(first[0])
-      }
-    })
-
-    await it('stop the hero everywhere below the ridge, where the door stands too', async () => {
-      for (const house of houses) {
-        const [ridge, ...rest] = walls(house)
-        expect(ridge.some(Boolean)).toBe(false)
-        expect(rest.flat().every(Boolean)).toBe(true)
-        expect(house.door?.y).toBe(rest.length)
-      }
-    })
-
-    await it('have the ridge above the hero, of roofs whose top one walks behind', async () => {
-      const crowns = (STARTER.pieces ?? []).flatMap(({ col, row, columns, above = 0 }) =>
-        Array.from(
-          { length: columns * above },
-          (_, i) => (row + Math.floor(i / columns)) * STARTER.columns + col + (i % columns),
-        ),
-      )
-      for (const house of houses) {
-        const above = readyMadeStamp(house, STARTER)?.piece.layers.find(({ plane }) => plane === 'overlay')
-        const ridge = above?.cells.flat().map(({ spriteId }) => spriteId) ?? []
-        expect(ridge.length > 0 && ridge.every((id) => crowns.includes(id))).toBe(true)
-      }
-    })
-
-    await it('have the door of the game in their doorway, or none', async () => {
-      const [house] = houses
-      expect(readyMadeStamp(house, STARTER)?.piece.things).toBeUndefined()
-      const [thing] = readyMadeStamp(house, STARTER, 'my-door')?.piece.things ?? []
-      expect([thing.x, thing.y, thing.placement.defId]).toStrictEqual([1, 3, 'my-door'])
-    })
-
-    await it('are not there where a sheet has lost one of their tiles', async () => {
-      const cut = { ...STARTER, sprites: STARTER.sprites.filter(({ id }) => id !== 15 * 57 + 17) }
-      expect(readyMadeStamp(houses[0], cut)).toBeNull()
-      expect(readyMadeStamp(houses[1], cut)).not.toBeNull()
-    })
-  })
-
   await describe('the ready-made cave', async () => {
+    await it('is not there where a sheet has lost one of its tiles', async () => {
+      const [tile] = readyMadeStamp(cave, STARTER)?.piece.layers[0].cells.flat() ?? []
+      const cut = { ...STARTER, sprites: STARTER.sprites.filter(({ id }) => id !== tile.spriteId) }
+      expect(readyMadeStamp(cave, cut)).toBeNull()
+    })
+
     await it('has rocks around it, one way in and room inside', async () => {
-      const rows = walls(cave ?? READY_MADE[0])
+      const rows = walls(cave)
       const ways = rows.flatMap((row, y) =>
         row.flatMap((stops, x) =>
           !stops && (x === 0 || y === 0 || x === row.length - 1 || y === rows.length - 1) ? [[x, y]] : [],
