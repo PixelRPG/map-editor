@@ -356,7 +356,7 @@ export default async () => {
       const cut = resize(rig.host, { columns, rows: height - 1, origin: { x: 0, y: 1 } })
       resize(tom, { columns: columns + 1, rows: height - 1, origin: { x: 0, y: 1 } })
       await settle()
-      if (cut) rig.host.undoResize('room', cut)
+      if (cut) rig.host.undoStep('room', cut)
       rig.host.engine?.undo()
       await settle()
       expect(rows(rig)).toStrictEqual(always({}, 3))
@@ -930,7 +930,7 @@ export default async () => {
       // Cut off, and there again with new ground on it: the stroke is hidden, and Mia can still undo all of it.
       const cut = host.resize('room', { columns: columns - 1, rows })
       await settle()
-      if (cut) host.undoResize('room', cut)
+      if (cut) host.undoStep('room', cut)
       await settle()
       await rig.join(eva)
       const pasts = everybody(rig).map((side) => packHistory(tileHistoryOf(side.map('room'))))

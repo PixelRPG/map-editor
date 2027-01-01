@@ -30,11 +30,14 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
   }
   const store = {
     data: { gameSystems: { atmosphere: true }, entityLibrary: [] },
-    resource: { maps: new Map([['cave', { mapData, syncShadowToMapData: () => {} }]]) },
+    resource: {
+      maps: new Map([['cave', { mapData, syncShadowToMapData: () => {}, getAllSpriteSetResources: () => [] }]]),
+    },
     on: (event: string, listener: (event: { mapId: string }) => void) => heard.set(event, listener),
     mapDatas: () => [mapData],
     refOptions: () => ({ sounds: [{ value: 'rain', label: 'Rain', kind: 'music' }] }),
     maps: {
+      stepOnOpenMap: () => ({}),
       mapMusic: () => state.music,
       setMapMusic: (_id: string, music: object | null) => {
         state.music = music
@@ -50,7 +53,7 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
     setGameSystemEnabled: () => {},
     setGameSystems: () => {},
     resizeMap: () => (takesSize ? {} : null),
-    undoResize: () => {
+    undoStep: () => {
       state.isUndone = true
       return true
     },
@@ -69,6 +72,7 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
       setMoodName: () => {},
       syncZoneDialog: () => {},
     }),
+    finishStroke: () => {},
     isTestRunOn: () => state.isRunning,
   } as unknown as MapSettingsHost)
   settings.start()
@@ -104,6 +108,17 @@ export default async () => {
       const closed = setUp({ open: null })
       closed.heard.get('map-music-changed')?.({ mapId: 'cave' })
       expect(closed.names).toStrictEqual([])
+    })
+
+    await it('lays another ground, and takes it back once nobody plays', async () => {
+      const { settings, said, state } = setUp()
+      state.isRunning = true
+      settings.layGround('cave', { spriteSetId: 'a', spriteId: 1 })
+      state.isRunning = false
+      settings.layGround('cave', { spriteSetId: 'a', spriteId: 1 })
+      expect(said.map(({ text }) => text)).toStrictEqual(['Stop the game first.', 'New ground'])
+      said[1].offer?.undo()
+      expect(state.isUndone).toBe(true)
     })
 
     await it('changes the size, and does not take it back under a running game', async () => {

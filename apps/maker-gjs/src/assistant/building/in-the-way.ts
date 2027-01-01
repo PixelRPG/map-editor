@@ -9,9 +9,9 @@ import {
   tileKey,
 } from '@pixelrpg/engine'
 
+import type { PaintChange } from '../../services/painted-between.ts'
 import { type GameFacts, mapCalled } from '../game-facts.ts'
 import { mapOnData, type Sheets } from './map-canvas.ts'
-import type { PaintChange } from './painted.ts'
 import { isWalkedOnto } from './places.ts'
 
 export function isSolid(thing: EntityDefinition): boolean {

@@ -1480,6 +1480,7 @@ export class SceneEditor extends Adw.Bin {
       music.append(label.replaceAll('_', '__'), 'win.map-music')
       // Translators: an entry of a menu that opens the list of moods; %s is the one the map has, like "Night".
       music.append_item(moodItem(this._moodName ? _('Mood: %s').replace('%s', () => this._moodName) : _('Mood…')))
+      music.append(_('Ground of the map…'), 'win.map-ground')
       music.append(_('Size of the map…'), 'win.map-size')
       root.append_section(null, music)
     }
@@ -1502,13 +1503,10 @@ export class SceneEditor extends Adw.Bin {
     zoom.append(_('Zoom in'), 'win.zoom-in')
     zoom.append(_('Zoom out'), 'win.zoom-out')
     zoom.append(_('Reset zoom'), 'win.zoom-reset')
-    // A phone shows a dozen rows: what is about this map stays in sight, the rest is one step further.
-    const steps = new Gio.Menu()
+    // A phone shows a dozen rows: what is about this map stays in sight, the rest is one step further. So is the zoom,
+    // for which one has two fingers there.
     const rest = phone ? new Gio.Menu() : root
-    if (phone) {
-      steps.append_submenu(_('Zoom'), zoom)
-      steps.append_submenu(_('More'), rest)
-    } else root.append_section(null, zoom)
+    rest.append_section(null, zoom)
 
     const play = new Gio.Menu()
     play.append(_('Play from start'), 'win.play-from-start')
@@ -1522,7 +1520,11 @@ export class SceneEditor extends Adw.Bin {
       end.append(_('Stop the game for everyone'), 'win.stop-for-all')
       root.append_section(null, end)
     }
-    if (phone) root.append_section(null, steps)
+    if (phone) {
+      const more = new Gio.Menu()
+      more.append_submenu(_('More'), rest)
+      root.append_section(null, more)
+    }
 
     // The primary menu's own sections, in its order.
     const project = new Gio.Menu()

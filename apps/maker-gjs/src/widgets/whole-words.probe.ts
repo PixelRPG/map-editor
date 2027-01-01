@@ -1,6 +1,7 @@
 /** The widget half of `whole-words.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
 
 import type Gtk from '@girs/gtk-4.0'
+import { until } from '@pixelrpg/engine/until'
 import { BrushPage } from '@pixelrpg/gjs'
 import { gettext } from 'gettext'
 
@@ -26,7 +27,7 @@ function brushPageIn(widget: Gtk.Widget): BrushPage | null {
   return null
 }
 
-/** Every word that ends in "…", and what reaches over an edge, by its place: on the page to draw on and where one takes a brush; and how many places there were. */
+/** Every word that ends in "…", and what reaches over an edge, by its place: on the page to draw on and where one takes a brush or a ground; and how many places there were. */
 export async function wordsCutShort(language: string, screen: Screen, limitMs: number) {
   const { letters, ...size } = SCREENS[screen]
   const { letters: setLetters, close } = screenIn(language)
@@ -59,6 +60,11 @@ export async function wordsCutShort(language: string, screen: Screen, limitMs: n
     act('open-scene-by-id', 'blank-scene')
     walk.does('waits for the map')
     await mapIsOpen(game, 'blank-scene')
+    walk.does('waits for the grounds')
+    act('map-ground')
+    await until(() => window.get_visible_dialog() !== null)
+    await look('the grounds of a map', window.get_visible_dialog())
+    window.get_visible_dialog()?.force_close()
     act('sheet-page', 'brush')
     const page = brushPageIn(window)
     if (!page) throw new Error('no page with the brushes')

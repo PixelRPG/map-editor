@@ -1,20 +1,31 @@
 import type Gio from '@girs/gio-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import { boundsAfter, boundsOf, type MapMood, type SideChange } from '@pixelrpg/engine'
-import { MapPreview, moodName, presentMoodPicker, presentMusicPicker, soundDisplayName } from '@pixelrpg/gjs'
+import { boundsAfter, boundsOf, type Command, type MapMood, type SideChange } from '@pixelrpg/engine'
+import {
+  MapPreview,
+  moodName,
+  presentMoodPicker,
+  presentMusicPicker,
+  soundDisplayName,
+  terrainLabel,
+} from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { installMapSettings } from '../actions/map-actions.ts'
 import type { AtlasView } from '../widgets/atlas-view.ts'
 import type { SceneEditorView } from '../widgets/scene-editor-view.ts'
 import type { WindowToasts } from '../widgets/window-toasts.ts'
+import { groundsFor, presentGrounds } from '../widgets/world/ground-choice.ts'
 import { sizeText } from '../widgets/world/map-dialogs.ts'
 import { type MapSizeAnswer, presentMapSizeDialog } from '../widgets/world/map-size-dialog.ts'
+import { edgesThatStay, layGround } from './map-ground.ts'
 import type { MapPlaces } from './map-places.ts'
 import { cutCheck } from './map-size.ts'
 import { chooseMapMood } from './mood-edit.ts'
 import type { ProjectStore } from './project-store.ts'
 import type { SceneNavigator } from './scene-navigator.ts'
+import type { PictureRef } from './sheet-users.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 
 export interface MapSettingsHost {
   readonly window: Gtk.Widget
@@ -34,7 +45,7 @@ export interface MapSettingsHost {
   finishStroke(): void
 }
 
-/** The music, the mood and the size of a map: choose them, take them back, and say them over the open map. */
+/** The music, the mood, the ground and the size of a map: choose them, take them back, and say them over the open map. */
 export class MapSettings {
   constructor(private readonly _host: MapSettingsHost) {}
 
@@ -42,6 +53,7 @@ export class MapSettings {
     installMapSettings(group, {
       presentMapMusic: () => this._presentMusic(),
       presentMapSize: () => this._presentSize(),
+      presentMapGround: () => void this._presentGround(),
       presentMapMood: (mapId) => this._presentMood(mapId),
     })
   }
@@ -132,14 +144,33 @@ export class MapSettings {
     }
     toasts.showUndoToast(
       _('The map now has %s tiles').replace('%s', () => sizeText(bounds)),
-      {
-        undo: () => {
-          if (this._waits()) return
-          if (!store.undoResize(mapId, step)) toasts.showToast(_('Somebody has built there since, so it stays.'))
-        },
-        left: () => store.isNewestStep(mapId, step),
-      },
+      this._wayBack(mapId, step),
     )
+  }
+
+  /** Lay another ground on the open map, and offer the way back. */
+  layGround(mapId: string, ground: PictureRef): void {
+    if (this._waits()) return
+    const { store, toasts } = this._host
+    this._host.finishStroke()
+    const step = layGround(store, mapId, ground)
+    if (!step) return
+    const map = store.resource?.maps.get(mapId)
+    const edged = (map ? edgesThatStay(map) : []).map(terrainLabel).join(', ')
+    // Translators: %s is a ground with an edge drawn around it, such as "Water", or several of them: "Water, Pond".
+    const words = edged ? _('New ground. The edge stays as it was: %s').replace('%s', () => edged) : _('New ground')
+    toasts.showUndoToast(words, this._wayBack(mapId, step))
+  }
+
+  private _wayBack(mapId: string, step: Command): UndoOffer {
+    const { store, toasts } = this._host
+    return {
+      undo: () => {
+        if (this._waits()) return
+        if (!store.undoStep(mapId, step)) toasts.showToast(_('Somebody has built there since, so it stays.'))
+      },
+      left: () => store.isNewestStep(mapId, step),
+    }
   }
 
   /** The map on the screen; `null` on every other page. */
@@ -191,6 +222,19 @@ export class MapSettings {
       },
       store.maps.mapMood(mapId),
     )
+  }
+
+  /** Over the open map alone, where one sees at once what it is like. */
+  private async _presentGround(): Promise<void> {
+    const { store, window, toasts } = this._host
+    const mapId = this._shown
+    if (!mapId || this._waits()) return
+    this._host.finishStroke()
+    const grounds = await groundsFor(store, mapId)
+    // The pictures take a moment.
+    if (!grounds || this._shown !== mapId) return
+    if ('problem' in grounds) toasts.showToast(grounds.problem)
+    else presentGrounds(window, grounds, (ground) => this.layGround(mapId, ground))
   }
 
   /** The open map in the editor, the selected one everywhere else. */

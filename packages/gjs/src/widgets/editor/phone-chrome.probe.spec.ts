@@ -213,17 +213,19 @@ export default async () => {
 
     await it('says in the menu over a map what music it has, and leads to its size', async () => {
       expect(probe.overflowMenu(false, '').entries).toContain('Music: none yet')
+      expect(probe.overflowMenu(false, '').entries).toContain('Ground of the map…')
       expect(probe.overflowMenu(false, '').entries).toContain('Size of the map…')
       expect(probe.overflowMenu(false, '').entries).toContain('Mood…')
       expect(probe.overflowMenu(false, 'Old_Forest $&').entries).toContain('Music: Old__Forest $&')
     })
 
-    await it('fits a phone: what is about the map in sight, the rest in two submenus', async () => {
+    await it('fits a phone: what is about the map in sight, the rest in a submenu', async () => {
       const { entries, nowAndThen } = probe.overflowMenu(true, '', 'phone')
       expect(nowAndThen).toStrictEqual(['Proposals of the assistant', 'Show how it begins'])
       expect(entries.length - nowAndThen.length).toBeLessThanOrEqual(12)
       expect(entries).toContain('Size of the map…')
-      expect(entries.slice(-2)).toStrictEqual(['Zoom', 'More'])
+      expect(entries.at(-1)).toBe('More')
+      expect(entries).not.toContain('Zoom in')
     })
 
     await it('has the whole menu on a phone of 640 px, also while a proposal waits and with large letters', async () => {

@@ -130,7 +130,7 @@ export default async () => {
       await settle()
       expect(sizes(rig)[0].columns).toBe(2)
       same(rig)
-      expect(first && rig.guest.undoResize('room', first)).toBe(true)
+      expect(first && rig.guest.undoStep('room', first)).toBe(true)
       await settle()
       expect(rig.host.digest('room')).toBe(before)
       same(rig)

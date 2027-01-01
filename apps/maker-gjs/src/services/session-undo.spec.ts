@@ -313,7 +313,7 @@ export default async () => {
           { 1: 1, 2: 1 },
           { 1: 1, 2: 1 },
         ])
-        if (cut) side.undoResize('room', cut)
+        if (cut) side.undoStep('room', cut)
         await settle()
         expect(both(rig)).toStrictEqual([TILES, TILES])
         expect(side.map('room').columns).toBe(columns)
@@ -334,7 +334,7 @@ export default async () => {
         await settle()
         const letGo = [rig.hold('host'), rig.hold('guest')]
         painter.engine?.undo()
-        if (cut) cutter.undoResize('room', cut)
+        if (cut) cutter.undoStep('room', cut)
         await settle()
         for (const release of letGo) release()
         await settle()
@@ -366,7 +366,7 @@ export default async () => {
           letGo()
           await settle()
         }
-        if (cut) cutter.undoResize('room', cut)
+        if (cut) cutter.undoStep('room', cut)
         letGo()
         await settle()
         expect(things()).toStrictEqual(before)
@@ -399,7 +399,7 @@ export default async () => {
           letGo()
           await settle()
         }
-        if (cut) cutter.undoResize('room', cut)
+        if (cut) cutter.undoStep('room', cut)
         letGo()
         await settle()
         expect(isThere()).toStrictEqual([false, false])

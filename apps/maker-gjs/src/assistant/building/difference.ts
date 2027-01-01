@@ -13,6 +13,7 @@ import {
   type TaskData,
 } from '@pixelrpg/engine'
 
+import { type PaintChange, paintedBetween } from '../../services/painted-between.ts'
 import type { ProjectStore } from '../../services/project-store.ts'
 import type { GameFacts } from '../game-facts.ts'
 import { changeFloor, type FloorChange, floorBetween } from './grounds.ts'
@@ -21,7 +22,7 @@ import { type AreaChange, areasBetween, changeAreas } from './areas.ts'
 import { type AirChange, airBetween, changeAir } from './map-air.ts'
 import type { Sheets } from './map-canvas.ts'
 import { type NameChange, namesBetween, rename } from './names-changed.ts'
-import { type PaintChange, paintMap, paintedBetween } from './painted.ts'
+import { paintMap } from './painted.ts'
 import { changeMoves, type MoveChange } from './picture-moves.ts'
 import { cut, makeRoom, sizeBetween, type SizeChange } from './sizes.ts'
 import { type HeroChange, heroesBetween } from './who-plays.ts'

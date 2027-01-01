@@ -3851,6 +3851,12 @@ msgstr ""
 msgid "Ground brushes"
 msgstr ""
 
+msgid "Ground of the map"
+msgstr ""
+
+msgid "Ground of the map…"
+msgstr ""
+
 msgid "Hall and feast"
 msgstr ""
 
@@ -4242,6 +4248,9 @@ msgid "Is in it, on %s"
 msgstr ""
 
 msgid "Is it a house?"
+msgstr ""
+
+msgid "Is on this map already. You cannot tell the two apart then."
 msgstr ""
 
 msgid "Is there a door? Tap it in the picture, and it comes only once."
@@ -5309,6 +5318,14 @@ msgstr ""
 msgid "New game"
 msgstr ""
 
+msgid "New ground"
+msgstr ""
+
+#. Translators: %s is a ground with an edge drawn around it, such as "Water", or several of them: "Water, Pond".
+#, javascript-format
+msgid "New ground. The edge stays as it was: %s"
+msgstr ""
+
 #. Translators: %s is the name of a part of the game, such as "Shops and inns".
 #, javascript-format
 msgid "New in your game: %s"
@@ -5577,6 +5594,9 @@ msgid "Nobody can step on “%s” and %d more"
 msgid_plural "Nobody can step on “%s” and %d more"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Nobody can walk on it."
+msgstr ""
 
 msgid "Nobody else fits in right now."
 msgstr ""
@@ -8696,6 +8716,11 @@ msgstr ""
 msgid "The layer stays, %s put something on it."
 msgstr ""
 
+#. Translators: %s is the name of a layer of the map, such as "Background".
+#, javascript-format
+msgid "The layer “%s” is locked or hidden. Change that first."
+msgstr ""
+
 msgid "The left side in a mirror"
 msgstr ""
 
@@ -8893,6 +8918,9 @@ msgstr ""
 msgid "Then it says"
 msgstr ""
 
+msgid "There are holes in the ground of this map. Fill them first."
+msgstr ""
+
 msgid "There are no clothes of this size in the game yet."
 msgstr ""
 
@@ -9071,6 +9099,9 @@ msgid "This enemy has numbers of its own. Pick one to change them."
 msgstr ""
 
 msgid "This file does not work here"
+msgstr ""
+
+msgid "This game has no tiles that can be ground yet."
 msgstr ""
 
 msgid "This game is being played right now, not built. You can join when your friend builds again."

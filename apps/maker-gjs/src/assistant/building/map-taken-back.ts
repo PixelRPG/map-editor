@@ -9,7 +9,7 @@ import {
 import { isSameRoom } from '../../services/room-behind.ts'
 import type { Changed, Later, MapChange, WholeMap } from './difference.ts'
 import type { Draft } from './draft.ts'
-import { paintedBetween } from './painted.ts'
+import { paintedBetween } from '../../services/painted-between.ts'
 import { wayTold, waysTo } from './ways-to.ts'
 
 /** Puts a map back that an undo took away. */

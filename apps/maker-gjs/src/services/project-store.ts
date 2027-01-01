@@ -361,6 +361,7 @@ export class ProjectStore {
       {
         io: () => this.io,
         resource: () => this.resource,
+        stepPorts: () => this._stepPorts(),
         maps: () => this.mapDatas(),
         liveEngine: () => this.liveEngine(),
         session: () => this._session,
@@ -695,13 +696,13 @@ export class ProjectStore {
     return resizeMap(this._stepPorts(), mapId, bounds)
   }
 
-  /** Take a resize back while it is the newest step of its map. */
-  undoResize(mapId: string, command: ResizeMapCommand): boolean {
+  /** Take a step back while it is the newest one of its map. */
+  undoStep(mapId: string, command: Command): boolean {
     return undoStep(this._stepPorts(), mapId, command)
   }
 
   /** Whether `command` still is what an undo on this map would take back. */
-  isNewestStep(mapId: string, command: ResizeMapCommand): boolean {
+  isNewestStep(mapId: string, command: Command): boolean {
     return this._project?.editHistories.newest(mapId) === command
   }
 

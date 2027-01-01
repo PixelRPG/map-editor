@@ -8,6 +8,7 @@ import GLib from '@girs/glib-2.0'
 import {
   CHANNEL_AWARENESS,
   CHANNEL_OP,
+  type Command,
   EditHistories,
   type Engine,
   FakeRTCPeerConnection,
@@ -195,7 +196,7 @@ export class Side {
     return resizeMap(this.stepPorts(), mapId, bounds)
   }
 
-  undoResize(mapId: string, command: ResizeMapCommand): boolean {
+  undoStep(mapId: string, command: Command): boolean {
     return undoStep(this.stepPorts(), mapId, command)
   }
 

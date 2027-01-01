@@ -33,6 +33,8 @@ export interface MapSettingsContext {
   /** Choose the music of the map that is open. */
   presentMapMusic(): void
   presentMapSize(): void
+  /** Lay another ground on the map that is open. */
+  presentMapGround(): void
   /** Choose the light of the map `id`; of the one that is open or selected for `''`. */
   presentMapMood(id: string): void
 }
@@ -106,6 +108,10 @@ export function installMapSettings(group: Gio.SimpleActionGroup, ctx: MapSetting
   const mapSize = new Gio.SimpleAction({ name: 'map-size' })
   mapSize.connect('activate', () => ctx.presentMapSize())
   addAction(group, mapSize)
+
+  const mapGround = new Gio.SimpleAction({ name: 'map-ground' })
+  mapGround.connect('activate', () => ctx.presentMapGround())
+  addAction(group, mapGround)
 
   const mapMood = Gio.SimpleAction.new('map-mood', GLib.VariantType.new('s'))
   mapMood.connect('activate', (_a, parameter) => ctx.presentMapMood(parameter?.get_string()[0] ?? ''))
