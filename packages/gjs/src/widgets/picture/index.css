@@ -94,9 +94,12 @@
   background: none;
 }
 
-/* The line of the heading gets no higher for it, so that every row of colours below stays in sight. */
+/*
+ * The line of the heading gets no higher for it, so that every row of colours below stays in sight:
+ * 34 px less twice 9 is lower than that word in the usual fonts.
+ */
 button.beside-heading {
-  margin: -7px 0;
+  margin: -9px 0;
 }
 
 .movement-card {
