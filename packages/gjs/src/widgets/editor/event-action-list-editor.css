@@ -1,4 +1,0 @@
-/* Drop caret for a dragged action or answer row: a thin accent bar on the row's top edge. */
-.action-drop-active {
-  box-shadow: inset 0 2px 0 0 @accent_bg_color;
-}

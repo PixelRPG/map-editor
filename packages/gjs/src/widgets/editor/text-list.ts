@@ -1,17 +1,14 @@
 import Adw from '@girs/adw-1'
-import Gdk from '@girs/gdk-4.0'
-import Gio from '@girs/gio-2.0'
-import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { isLocalizedText, type LocalizedText } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import { discard, signalsOf } from '../../utils/discard.ts'
-import { quietTip } from '../../utils/quiet-tip.ts'
 import { wholeTitle } from '../../utils/whole-title.ts'
 import { ACTION_ICONS } from './event-action-model.ts'
 import { putKeyboard, rememberFocus } from './keep-focus.ts'
 import { localizedEntryRow } from './language-text-row.ts'
+import { attachReorder, type DragState, rowMenu } from './list-row-edits.ts'
 import type { TextLanguageState } from './text-language.model.ts'
 import { addLine, moveLine, removeLine, replaceLine } from './text-list.model.ts'
 
@@ -42,7 +39,7 @@ export class TextList {
   private _rows: Adw.EntryRow[] = []
   private _menus: Gtk.MenuButton[] = []
   private _disposers: Array<() => void> = []
-  private _dragFrom = -1
+  private readonly _drag: DragState = { drag: null }
   private readonly _addRow = new Adw.ButtonRow({ title: _('Add a line'), startIconName: 'list-add-symbolic' })
   private readonly _askRow = new Adw.ButtonRow({
     title: _('Ask a question'),
@@ -130,60 +127,20 @@ export class TextList {
       },
     })
     this._disposers.push(dispose)
-    this._addHandle(row, index)
-    this._addMenu(row, index)
+    attachReorder(row, this._drag, this, index, (from, to) => this._move(from, to))
+    const menu = rowMenu({
+      index,
+      length: this._lines.length,
+      removeLabel: _('Remove'),
+      move: (to) => this._move(index, to),
+      remove: () => this._change(removeLine(this._lines, index), index),
+    })
+    this._menus[index] = menu
+    row.add_suffix(menu)
     return row
   }
 
-  private _addHandle(row: Adw.EntryRow, index: number): void {
-    const handle = new Gtk.Image({ iconName: 'list-drag-handle-symbolic', valign: Gtk.Align.CENTER })
-    const source = new Gtk.DragSource({ actions: Gdk.DragAction.MOVE })
-    signalsOf(row).connect(source, 'prepare', () => {
-      this._dragFrom = index
-      const value = new GObject.Value()
-      value.init(GObject.TYPE_STRING)
-      value.set_string(String(index))
-      return Gdk.ContentProvider.new_for_value(value)
-    })
-    signalsOf(row).connect(source, 'drag-begin', () => source.set_icon(Gtk.WidgetPaintable.new(row), 0, 0))
-    handle.add_controller(source)
-    row.add_prefix(handle)
-
-    const target = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE)
-    signalsOf(row).connect(target, 'drop', () => {
-      const from = this._dragFrom
-      this._dragFrom = -1
-      if (from < 0 || from === index) return false
-      this._change(moveLine(this._lines, from, index), index)
-      return true
-    })
-    row.add_controller(target)
-  }
-
-  private _addMenu(row: Adw.EntryRow, index: number): void {
-    const actions = new Gio.SimpleActionGroup()
-    const act = (name: string, enabled: boolean, run: () => void) => {
-      const action = new Gio.SimpleAction({ name, enabled })
-      signalsOf(row).connect(action, 'activate', run)
-      actions.add_action(action)
-    }
-    const move = (to: number) => this._change(moveLine(this._lines, index, to), to)
-    act('up', index > 0, () => move(index - 1))
-    act('down', index < this._lines.length - 1, () => move(index + 1))
-    act('remove', true, () => this._change(removeLine(this._lines, index), index))
-    row.insert_action_group('line', actions)
-    const menu = new Gio.Menu()
-    menu.append(_('Move up'), 'line.up')
-    menu.append(_('Move down'), 'line.down')
-    menu.append(_('Remove'), 'line.remove')
-    const more = new Gtk.MenuButton({
-      iconName: 'view-more-symbolic',
-      menuModel: menu,
-      tooltipText: _('Line options'),
-      cssClasses: ['flat'],
-      valign: Gtk.Align.CENTER,
-    })
-    this._menus[index] = more
-    row.add_suffix(quietTip(more))
+  private _move(from: number, to: number): void {
+    this._change(moveLine(this._lines, from, to), to)
   }
 }
