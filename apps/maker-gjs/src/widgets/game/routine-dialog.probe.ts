@@ -8,6 +8,7 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { until } from '@pixelrpg/engine/until'
 import { EventActionListEditor } from '@pixelrpg/gjs'
+import { atRest } from '@pixelrpg/gjs/at-rest'
 
 import { presentRoutineDialog } from './routine-dialog.ts'
 
@@ -32,6 +33,7 @@ function open() {
   const host = new Adw.Bin()
   window.set_content(host)
   window.present()
+  settle()
   const saved: string[] = []
   const page = presentRoutineDialog(
     host,
@@ -39,13 +41,32 @@ function open() {
     { refOptions: { routines: [] }, fullView: false, mayLeave: true },
     { save: (routine) => saved.push(routine.name), remove: () => {}, open: () => {} },
   )
-  settle()
   return { window, page, saved }
+}
+
+function openAndSettle() {
+  const opened = open()
+  settle()
+  return opened
+}
+
+/** Somebody is in the name as soon as it is on screen: whether they still are once the page has come to rest. */
+export async function staysInTheName(): Promise<boolean> {
+  const { window, page } = open()
+  const name = find(window, (w): w is Adw.EntryRow => w instanceof Adw.EntryRow)
+  if (!name) throw new Error('routine page without its name row')
+  await until(() => name.get_mapped())
+  name.grab_focus()
+  await atRest(window)
+  const stays = window.get_focus()?.is_ancestor(name) === true
+  page.discard()
+  window.destroy()
+  return stays
 }
 
 /** Type a name without applying it, then end the page the given way. */
 export function pendingName(end: 'close' | 'discard'): { saved: string[] } {
-  const { window, page, saved } = open()
+  const { window, page, saved } = openAndSettle()
   const name = find(window, (w): w is Adw.EntryRow => w instanceof Adw.EntryRow)
   const editor = find(window, (w): w is EventActionListEditor => w instanceof EventActionListEditor)
   if (!name || !editor) throw new Error('routine page without its name row or editor')
@@ -81,7 +102,7 @@ export function usageLeads(mayLeave: boolean): boolean {
 }
 
 export async function initialFocus(): Promise<{ focusInside: boolean; focusInEntry: boolean }> {
-  const { window, page } = open()
+  const { window, page } = openAndSettle()
   const isInside = () => {
     const [focus, dialog] = [window.get_focus(), window.get_visible_dialog()]
     return focus !== null && dialog !== null && (focus === dialog || focus.is_ancestor(dialog))

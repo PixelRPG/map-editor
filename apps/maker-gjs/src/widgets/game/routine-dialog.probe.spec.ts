@@ -36,5 +36,9 @@ export default async () => {
       expect(focusInside).toBe(true)
       expect(focusInEntry).toBe(false)
     })
+
+    await it('leaves the cursor in the name to whoever put it there at once', async () => {
+      expect(await probe.staysInTheName()).toBe(true)
+    })
   })
 }
