@@ -54,7 +54,6 @@ import {
   TileSheet,
 } from '@pixelrpg/gjs'
 import { fillPlaceholders } from '@pixelrpg/gjs/placeholders'
-import { BrowserDoor, readPage, RunDoor } from '@pixelrpg/home-line'
 import { gettext as _, ngettext } from 'gettext'
 import { installWindowAccels } from '../actions/accels.ts'
 import { installBackActions } from '../actions/back-actions.ts'
@@ -89,8 +88,6 @@ import { CollabPresenceController } from '../services/collab-presence-controller
 import { type ActionHome, actionAsker } from '../services/action-asker.ts'
 import { keepFocusOutOfToasts } from '../services/toast-focus.ts'
 import { ownOnMaps } from '../services/own-on-maps.ts'
-import { colourForPeer } from '../services/collab-peer-colour.ts'
-import { cannotComeWords, theyWaitWords, waitsWords } from '../services/waiting-words.ts'
 import { DoorVerbs } from '../services/door-verbs.ts'
 import { HandOnMap } from '../services/hand-on-map.ts'
 import { NewThings } from '../services/new-things.ts'
@@ -157,22 +154,15 @@ import { captureWidgetPng } from '../services/screenshot.ts'
 import type { ConnectionIndicator } from '../services/connection-indicator.ts'
 import { SessionCoordinator } from '../services/session-coordinator.ts'
 import { type SessionSnapshot, toSessionSnapshot } from '../services/session-snapshot.ts'
-import { APP_FILES, APPLICATION_ID } from '../constants.ts'
+import { APP_FILES } from '../constants.ts'
 import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
 import { GameNameQuestion } from '../services/game-name-question.ts'
 import { NameAsker } from '../services/name-asker.ts'
 import { askWayBack, notConnected } from './way-back-dialog.ts'
-import { homeDoor } from '../services/home-door.ts'
-import { LanSessionBackend } from '../services/lan-session-backend.ts'
-import { gameForBrowsers, sourceOf } from '../services/open-game.ts'
-import { doorShutSentence } from '../services/session-sentences.ts'
+import { FriendsInRun } from '../services/friends-in-run.ts'
 import { noticeWords } from '../services/store-notice-words.ts'
 import { StoreNotices } from '../services/store-notices.ts'
 import { PlayingAlong } from '../services/playing-along.ts'
-import { PlayOn } from '../services/play-on.ts'
-import { gameAt, newRunId, RunFilesOnDisk, RunNamesOnBus } from '../services/run-files.ts'
-import { RunKeeper } from '../services/run-keeper.ts'
-import { askToPlayOn } from './play-on-question.ts'
 import { StayAwake } from '../services/stay-awake.ts'
 import { TestRun } from '../services/test-run.ts'
 import { TilesController } from '../services/tiles-controller.ts'
@@ -237,8 +227,6 @@ GObject.type_ensure(GameView.$gtype)
 
 /** How long closing the app waits for the other person's app to hear of it, and to fetch what was just brought in. */
 const GOODBYE_LIMIT_MS = 4_000
-/** How often it is looked whether something that is kept for a day is older than that. */
-const TIDY_MS = 60 * 60 * 1000
 
 /**
  * Read-only snapshot of the editor's live state, surfaced to external
@@ -948,8 +936,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     getPeerLocations: () => this._placesOfPeople.inWords(),
     getFollowedPeerId: () => this._collabPresenceCtl.followedPeerId,
     toggleFollow: (peerId) => this._collabPresenceCtl.onParticipantActivated(peerId),
-    getWaiting: () => this._runDoor.waiting,
-    letGo: (seat) => this._runDoor.letGo(seat),
+    getWaiting: () => this._friendsInRun.door.waiting,
+    letGo: (seat) => this._friendsInRun.door.letGo(seat),
     getPlayers: () => this.players,
     isAssistantPaused: () => this._assistantState.paused,
     // Through the action, not `_assistantState.setPaused`: the action's
@@ -1539,8 +1527,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
     this._projectStore.on('project-changed', () => this.newThings.gateKey.forget())
     this._projectStore.on('project-changed', () => this._testRun.forgetCompany())
-    // Whoever waits for the next run waits for one of the game that was open.
-    this._projectStore.on('project-changed', () => void this._runDoor.close())
+    this._friendsInRun.followGame()
     for (const event of ['project-changed', 'game-systems-changed'] as const) {
       this._projectStore.on(event, () => this._showPlayers())
     }
@@ -1891,11 +1878,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
       this._consumeJoinIntent()
       this._playingAlong.tidy()
-      void this._runKeeper.tidy()
-      this._tidyTimer ??= setInterval(() => void this._runKeeper.tidy(), TIDY_MS)
       // After the invitation: whoever follows one has something else to do first.
-      this._isUp = true
-      void this._playOn.offer()
+      this._friendsInRun.start(this.signals)
       return GLib.SOURCE_REMOVE
     })
   }
@@ -1932,7 +1916,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     const app = this.get_application()
     app?.hold()
     this._playingAlong.suspend()
-    const goodbyes = [this._session.goodbye(), isWanted ? this._runDoor.close() : this._runDoor.breakOff()]
+    const goodbyes = [this._session.goodbye(), this._friendsInRun.goodbye(isWanted)]
     const told = Promise.all(goodbyes).catch((err) => console.warn('[ApplicationWindow] goodbye failed:', err))
     await Promise.race([told, new Promise((resolve) => setTimeout(resolve, GOODBYE_LIMIT_MS))])
     app?.release()
@@ -1956,8 +1940,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this.saveEdits()
     this._places.stop()
     this._worldAndMap.stop()
-    if (this._tidyTimer) clearInterval(this._tidyTimer)
-    this._tidyTimer = null
     this.signals.disconnectAll()
     Gtk.Settings.get_default()?.reset_property('gtk-decoration-layout')
     this._session.stop()
@@ -2365,13 +2347,13 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
           this._firstSteps.runStarted()
           this._bridgeNotice.runBegan()
           this._liveState.start()
-          this._runDoor.runBegan()
+          this._friendsInRun.door.runBegan()
           this._liveRefresh.afterTick()
         } else {
           this._liveState.stop()
-          this._runDoor.runEnded()
+          this._friendsInRun.door.runEnded()
           this._toasts.runEnded()
-          this._sayWhoWaits()
+          this._friendsInRun.sayWhoWaits()
           this._runEnding.ended()
           this._gameName.runEnded()
           // After the map is the person's again.
@@ -2379,7 +2361,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         }
         this._broadcastPlace()
       },
-      friendsAreIn: () => this._runDoor.hasFriendsIn,
+      friendsAreIn: () => this._friendsInRun.door.hasFriendsIn,
       isBuilding: () => this._buildingInRun.isOn,
       setBuilding: (isBuilding) => this._buildingInRun.set(isBuilding),
       playPlace: () => this._playFromStart.place(),
@@ -2949,7 +2931,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   /** mDNS pings every couple of seconds — only browse on the welcome page. */
   private _refreshSessionBrowsing(): void {
     this._playingAlong.offerWayBack()
-    if (this._isUp) void this._playOn.offer()
+    this._friendsInRun.offerToPlayOn()
     this._session.setBrowsing(this._router.currentView === 'welcome')
   }
 
@@ -3070,17 +3052,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._toasts.offer(words, _('Name it…'), () => void this._nameGame(), 10)
     },
   })
-  private readonly _runKeeper = new RunKeeper(
-    new RunFilesOnDisk(),
-    new RunNamesOnBus(APPLICATION_ID),
-    gameAt,
-    newRunId,
-    undefined,
-    () => this._testRun.whoIsHere,
-  )
   private readonly _testRun = new TestRun(
     () => this._engineCtl.engine,
-    (text) => this._runKeeper.saved(text),
+    (text) => this._friendsInRun.saved(text),
   )
   private readonly _buildingInRun = new BuildingInRun({
     run: this._testRun,
@@ -3091,23 +3065,23 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   private readonly _awake = new StayAwake(() => this)
   /** The actions of a run, and what they know of it. */
   private _playtest: Playtest | null = null
-  private _tidyTimer: ReturnType<typeof setInterval> | null = null
-  /** Its first page is on the screen, with whatever was to be opened over it. */
-  private _isUp = false
-  private readonly _playOn = new PlayOn(
-    {
-      isAtStart: () => this._router.currentView === 'welcome' && !this.get_visible_dialog(),
-      ask: (run) => askToPlayOn(this, run),
-      load: (path) => this._projects.load(path),
-      reachMap: () => this._playFromStart.reachMap(),
-      begin: async ({ save, company }) =>
-        (await this._playtest?.begin(() => this._testRun.goOn(save, company))) ?? false,
-      goOn: (run) => void this._runDoor.goOn(run),
-      sayItFailed: () =>
-        this._toasts.showToast(_('That did not work. You can try it again the next time you open the app.')),
-    },
-    this._runKeeper,
-  )
+  private readonly _friendsInRun: FriendsInRun = new FriendsInRun({
+    window: this,
+    store: this._projectStore,
+    projects: this._projects,
+    session: this._session,
+    toasts: this._toasts,
+    awake: this._awake,
+    run: () => this._testRun,
+    playtest: () => this._playtest,
+    engine: () => this._engineCtl.engine?.excalibur ?? null,
+    gameName: () => (this._loadedProject ? gameName(this._loadedProject) : ''),
+    identity: () => this._collabIdentity,
+    askName: () => this._nameAsker.ask(this, this._collabIdentity),
+    pages: () => this._rosterViews(),
+    isAtStart: () => this._router.currentView === 'welcome' && !this.get_visible_dialog(),
+    reachMap: () => this._playFromStart.reachMap(),
+  })
   private readonly _playingAlong: PlayingAlong = new PlayingAlong({
     router: this._router,
     projects: this._projects,
@@ -3120,45 +3094,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     newEngine: () => this._newEngine(),
     showGames: () => this._showGames(),
   })
-
-  /** Says on the network that a game is played here. Building has one of its own. */
-  private readonly _playedNearby = new LanSessionBackend()
-
-  private readonly _runDoor = new RunDoor(
-    {
-      engine: () => this._engineCtl.engine?.excalibur ?? null,
-      project: () => this._projectStore.resource,
-      sourceOf,
-      gameForBrowsers,
-      gameName: () => (this._loadedProject ? gameName(this._loadedProject) : ''),
-      displayName: () => this._collabIdentity.displayName,
-      askName: () => this._nameAsker.ask(this, this._collabIdentity),
-      isVisibleNearby: () => this._collabIdentity.visibleNearby,
-      keepAwake: (isNeeded) => this._awake.set(isNeeded),
-      friendsChanged: () => this._playtest?.friendsChanged(),
-      waiting: (players) => {
-        const friends = players.map(({ name }) => ({
-          name: name ?? '',
-          color: colourForPeer(name ?? ''),
-          words: waitsWords(name),
-        }))
-        for (const view of this._rosterViews()) view.setWaiting(friends)
-        if (friends.length === 0) this._toasts.sayWhoWaits(null)
-        this._session.refreshTogether()
-      },
-      cannotCome: (name) => this._toasts.showRunToast(cannotComeWords(name), (words) => this._toasts.showNotice(words)),
-      shutWords: doorShutSentence,
-      keeper: this._runKeeper,
-    },
-    new BrowserDoor({ readPage: () => readPage(APP_FILES.guestPage) }),
-    (run) => homeDoor(this._playedNearby, run),
-  )
-
-  /** Once, when a run ends. From then on it is only their faces at the top. */
-  private _sayWhoWaits(): void {
-    const { waiting } = this._runDoor
-    if (waiting.length > 0) this._toasts.sayWhoWaits(theyWaitWords(waiting.map(({ name }) => name)))
-  }
 
   private readonly _bridgeNotice = new BridgeNotice({
     store: this._projectStore,
