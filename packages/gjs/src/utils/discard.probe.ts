@@ -21,7 +21,15 @@ import { LayersPage } from '../widgets/editor/layers-page.ts'
 import { openPicker } from '../widgets/editor/picture-picker.probe.ts'
 import { presentPictureDialog } from '../widgets/picture/picture-dialog.ts'
 import type { PicturePage } from '../widgets/picture/picture-page.ts'
-import { earlierOf, layEarlier, plain, proposalOf, RAMPS } from '../widgets/picture/picture-page.probe.ts'
+import {
+  earlierOf,
+  layEarlier,
+  lookAtMoves,
+  movesOf,
+  plain,
+  proposalOf,
+  RAMPS,
+} from '../widgets/picture/picture-page.probe.ts'
 import { discard } from './discard.ts'
 import { countAlive, onScreen, turn } from './live-count.probe.ts'
 
@@ -194,7 +202,7 @@ export function wordsStoredOnClose(): Promise<string[]> {
 }
 
 /**
- * Drawing pages that stayed after they were closed, with a proposal and an earlier version beside the picture.
+ * Drawing pages that stayed after they were closed, with a proposal and an earlier version beside a picture that moves.
  * A large window lays out its parts in another way. The parts themselves are not counted: GJS keeps them (TODO.md, "Upstream").
  * Three pages and a version laid again and again: the engine only remembers a getter that is read often, and
  * gives up on a place that has seen many of them.
@@ -203,9 +211,11 @@ export function drawingPagesAlive(size?: [width: number, height: number]): Promi
   return inWindow(
     (window) =>
       countAlive(3, async () => {
+        const { moves } = movesOf()
+        moves.choose({ way: 'bobs', speed: 'usual' })
         const dialog = presentPictureDialog(window, {
           size: { width: 16, height: 16 },
-          papers: [{ start: plain(16, 90) }],
+          papers: [{ start: plain(16, 90), moves }],
           ramps: RAMPS,
           around: { tile: { width: 16, height: 16 }, ground: null, hero: null },
           proposal: proposalOf({ cells: [[0, 0, '#d2504f']] }).source,
@@ -216,6 +226,7 @@ export function drawingPagesAlive(size?: [width: number, height: number]): Promi
         await onScreen(dialog)
         const page = dialog.child as PicturePage
         layEarlier(page, 5)
+        await lookAtMoves(page)
         await turn(10)
         page.activate_action('picture.done', null)
         await turn(10)

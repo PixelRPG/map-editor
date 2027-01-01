@@ -956,6 +956,15 @@ msgstr "%s, ausgewählt"
 msgid "%s, each on its own"
 msgstr "%s, jedes Ding für sich"
 
+#, javascript-format
+msgid "%s, fast"
+msgstr "%s, schnell"
+
+#. Translators: how a picture moves, %s is a word as "Sways".
+#, javascript-format
+msgid "%s, slowly"
+msgstr "%s, langsam"
+
 #. Translators: %s is a language, like English; %d counts texts of the game.
 #, javascript-format
 msgid "%s: %d text is missing"
@@ -3301,6 +3310,14 @@ msgstr "Einzelne Teile korrigieren"
 msgid "Flags"
 msgstr "Wappen"
 
+#. Translators: how a picture moves: as a flame does.
+msgid "Flickers"
+msgstr "Flackert"
+
+#. Translators: how a picture moves: slowly up and down in the air.
+msgid "Floats"
+msgstr "Schwebt"
+
 #. Translators: the floor of a room, above the colours it can have.
 msgid "Floor"
 msgstr "Boden"
@@ -3328,6 +3345,10 @@ msgstr "Blumen Blume Blüte Blüten"
 
 msgid "Flowers flower bed"
 msgstr "Blumen Blume Beet Blumenbeet"
+
+#. Translators: how a picture moves: as water does.
+msgid "Flows"
+msgstr "Fließt"
 
 msgid "Fog"
 msgstr "Nebel"
@@ -3567,6 +3588,10 @@ msgstr "Glaswand"
 
 msgid "Glasshouse"
 msgstr "Glashaus"
+
+#. Translators: how a picture moves: small lights come and go on it, as on gold.
+msgid "Glitters"
+msgstr "Glitzert"
 
 msgid "Go back to"
 msgstr "Zurück zu"
@@ -5059,6 +5084,11 @@ msgstr "Bewegung"
 msgid "Movement speed"
 msgstr "Bewegungsgeschwindigkeit"
 
+#. Translators: what a screen reader says for the button that lets a picture move; %s is a word as "Sways".
+#, javascript-format
+msgid "Movement: %s"
+msgstr "Bewegung: %s"
+
 msgid "Mushroom"
 msgstr "Pilz"
 
@@ -5720,6 +5750,9 @@ msgstr "Hier ist noch nichts"
 msgid "Nothing in the game ticks it off yet. Choose when it is done."
 msgstr "Noch hakt nichts im Spiel sie ab. Wähle, wann sie erledigt ist."
 
+msgid "Nothing in this picture can move by itself yet."
+msgstr "In diesem Bild kann sich noch nichts von selbst bewegen."
+
 msgid "Nothing is deleted — their settings stay, and start working again the moment you turn this back on."
 msgstr "Nichts wird gelöscht — die Einstellungen bleiben und wirken wieder, sobald du das erneut einschaltest."
 
@@ -6323,6 +6356,10 @@ msgstr "Eigenes Bild"
 msgid "Own picture…"
 msgstr "Eigenes Bild …"
 
+#. Translators: how a picture moves: in the steps somebody drew for it.
+msgid "Own steps"
+msgstr "Eigene Schritte"
+
 msgid "Paint"
 msgstr "Malen"
 
@@ -6387,8 +6424,8 @@ msgstr "Pause"
 msgid "Pause a run or go on"
 msgstr "Spiel anhalten oder weiterspielen"
 
-msgid "Pause the walk"
-msgstr "Gehen anhalten"
+msgid "Pause the movement"
+msgstr "Bewegung anhalten"
 
 msgid "Pause — show idle pose for the active direction"
 msgstr "Pause — Ruhepose für die aktive Richtung zeigen"
@@ -6657,13 +6694,13 @@ msgstr "Klang abspielen"
 msgid "Play sound: %1$s"
 msgstr "Klang abspielen: %1$s"
 
+msgid "Play the movement"
+msgstr "Bewegung abspielen"
+
 #. Translators: the title of an action that plays a scene; %1$s is its name.
 #, javascript-format
 msgid "Play the scene “%1$s”"
 msgstr "Szene „%1$s“ spielen"
-
-msgid "Play the walk"
-msgstr "Gehen abspielen"
 
 msgid "Player 1 walks, the others stand still."
 msgstr "Nummer 1 läuft, die anderen bleiben stehen."
@@ -7932,6 +7969,10 @@ msgstr "Überraschung"
 
 msgid "Swap picture"
 msgstr "Bild tauschen"
+
+#. Translators: how a picture moves: as a flower in the wind.
+msgid "Sways"
+msgstr "Wiegt sich"
 
 msgid "Swimming"
 msgstr "Schwimmen"

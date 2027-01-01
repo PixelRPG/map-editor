@@ -43,6 +43,8 @@ const TIMES = 3
 /** How large the sign is, and the icon in it. */
 const SIGN = 24
 const SIGN_ICON = 16
+/** How far it is from the edge where no place is free. */
+const SIGN_RIM = 4
 
 /**
  * The picture as it stands in the game, on its ground beside its hero, all of them as large as they are to each other;
@@ -104,7 +106,7 @@ export class InGameView extends Gtk.Widget {
     this.queue_draw()
   }
 
-  /** Another picture of the same figure in place of the one somebody draws, while it walks. */
+  /** Another picture in place of the one somebody draws, as large, while a figure walks or the picture moves by itself. */
   setMoment(picture: Picture | null, isMirrored = false): void {
     this._moment = picture && { part: partOf(picture), isMirrored }
     this.queue_draw()
@@ -175,6 +177,7 @@ export class InGameView extends Gtk.Widget {
     const [pixel, width, height] = [this._pixel, this.get_width(), this.get_height()]
     if (this._isTiled) {
       this._drawCells(snapshot)
+      if (this._sign) this._drawSign(snapshot, this._sign, width - SIGN / 2 - SIGN_RIM)
       return
     }
     if (ground) {
@@ -241,11 +244,10 @@ export class InGameView extends Gtk.Widget {
     const [columns, rows] = this._span
     for (let at = 0; at < columns * rows; at++) {
       const [column, row] = [at % columns, Math.floor(at / columns)]
-      const own = this._picture && {
-        ...this._picture,
-        area: this._around.cells
-          ? { x: (column - 1) * width, y: (row - 1) * height, width, height }
-          : this._picture.area,
+      const picture = this._moment?.part ?? this._picture
+      const own = picture && {
+        ...picture,
+        area: this._around.cells ? { x: (column - 1) * width, y: (row - 1) * height, width, height } : picture.area,
       }
       for (const part of this._around.cells?.cells[at] ?? [null]) {
         const shown = part ?? own

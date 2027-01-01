@@ -17,6 +17,7 @@ import { drawingAround } from './drawing-around.ts'
 import { LARGEST_DRAWING } from './drawing-sizes.ts'
 import { earlierPictures } from './earlier-pictures.ts'
 import type { PicturePlace, PiecePlace } from './picture-edits.ts'
+import { movesInGame } from './moves-in-game.ts'
 import { nameOfPicture } from './picture-name.ts'
 import { useWords, whyAsked } from './picture-use-words.ts'
 import type { ProjectStore } from './project-store.ts'
@@ -127,7 +128,7 @@ export async function drawOn(
     size: start,
     name: nameOfPicture(store, picture, uiLocale(), shippedPictureName),
     note: place === picture ? useWords(use) : here,
-    papers: [{ start, inGame: inGame(store, place) }],
+    papers: [{ start, inGame: inGame(store, place), moves: movesInGame(store, place) }],
     ramps,
     around: { ...around, cells, isPiece: 'columns' in place },
     proposal: proposedForPicture(resource.path, { place, copyOf: picture }, start),
@@ -140,13 +141,18 @@ export async function drawOn(
   })
 }
 
-/** Tells of whatever is drawn on a sheet, by whom ever. */
+/** Tells of whatever is drawn on a sheet, and how its pictures move, by whom ever. */
 export const following =
   (store: Pick<ProjectStore, 'on'>, id: string) =>
-  (changed: () => void): (() => void) =>
-    store.on('picture-changed', ({ spriteSetId }) => {
+  (changed: () => void): (() => void) => {
+    const isOurs = ({ spriteSetId }: { spriteSetId?: string }) => {
       if (spriteSetId === id) changed()
-    })
+    }
+    const stops = [store.on('picture-changed', isOurs), store.on('sprite-sets-changed', isOurs)]
+    return () => {
+      for (const stop of stops) stop()
+    }
+  }
 
 /** A picture for the page that is drawn on where it is. */
 export function inGame({ pictures }: ProjectStore, place: PicturePlace | PiecePlace): PictureInGame {

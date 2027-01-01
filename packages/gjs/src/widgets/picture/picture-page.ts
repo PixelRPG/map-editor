@@ -35,9 +35,11 @@ import { ColourRows, colourWords } from './colour-rows.ts'
 import { EarlierBeside, type EarlierHost, type EarlierSource } from './earlier-beside.ts'
 import { EarlierRow } from './earlier-row.ts'
 import { type GameAround, InGameView } from './in-game-view.ts'
+import { MovesButton, type MovesHost } from './moves-button.ts'
 import { PartButtons } from './part-buttons.ts'
 import Template from './picture-page.blp'
 import { PaperRows } from './paper-rows.ts'
+import type { MovesInGame } from './picture-moves.ts'
 import { FAINT_GUIDE, PixelCanvas } from './pixel-canvas.ts'
 import { ProposalBeside, type ProposalHost, type ProposalSource } from './proposal-beside.ts'
 import { ProposalCard } from './proposal-card.ts'
@@ -50,6 +52,7 @@ GObject.type_ensure(ColourRows.$gtype)
 GObject.type_ensure(InGameView.$gtype)
 GObject.type_ensure(PaperRows.$gtype)
 GObject.type_ensure(WalkButton.$gtype)
+GObject.type_ensure(MovesButton.$gtype)
 GObject.type_ensure(ProposalCard.$gtype)
 GObject.type_ensure(EarlierRow.$gtype)
 
@@ -73,6 +76,8 @@ export interface PaperStart {
   readonly inGame?: PictureInGame
   /** The walk this picture is one of, as it is now: it plays in the view of the game. The same one for all of its pictures. */
   readonly walk?: ReadWalk
+  /** How it moves by itself in the game, for a picture that can. */
+  readonly moves?: MovesInGame
   /** Asked after each stroke: one line about it, if there is something to say. It stays until the next one. */
   remark?(): string | null
 }
@@ -113,6 +118,7 @@ interface Paper {
   readonly before: DrawingSteps | null
   remark(): string | null
   readonly walk: ReadWalk | null
+  readonly moves: MovesInGame | null
   /** What it is worn on, in the game too. */
   readonly below: Picture | null
   /** One line for whoever has not drawn on it yet. */
@@ -151,6 +157,7 @@ export class PicturePage extends Adw.Bin {
   declare _part_buttons: PartButtons
   declare _in_game: InGameView
   declare _walk_button: WalkButton
+  declare _moves_button: MovesButton
   declare _near_colours: ColourRows
   declare _all_colours: ColourRows
   declare _all_colours_button: Gtk.Button
@@ -193,6 +200,7 @@ export class PicturePage extends Adw.Bin {
   private readonly _proposal: ProposalBeside | null = null
   private readonly _earlier: EarlierBeside | null = null
   private readonly _shapeChoice = new ShapeChoice()
+  private readonly _movesHost: MovesHost
   private readonly _actions = new Gio.SimpleActionGroup()
 
   static {
@@ -207,6 +215,7 @@ export class PicturePage extends Adw.Bin {
           'part_buttons',
           'in_game',
           'walk_button',
+          'moves_button',
           'near_colours',
           'all_colours',
           'all_colours_button',
@@ -253,6 +262,7 @@ export class PicturePage extends Adw.Bin {
     this._colour = this._ramp.colours[FIRST_COLOUR.shade]
     this._colourBefore = ramps.at(-1)?.colours[0] ?? this._colour
     this._in_game.setAround(around)
+    this._movesHost = this._hostMoves(around)
     this._in_game.update_property([Gtk.AccessibleProperty.LABEL], [_('How it looks in the game')])
     this._fillRow(papers)
     this._addActions()
@@ -449,7 +459,10 @@ export class PicturePage extends Adw.Bin {
         this._afterStep(true)
         this._canvas.grab_focus()
       },
-      showPicture: () => this._showPicture(),
+      showPicture: () => {
+        this._showPicture()
+        this._walk_button.readAgain()
+      },
       putAll: (pictures) => this._putAll(pictures),
       goTo: (at) => this.goTo(at),
       offer: () => this._earlier_button.set_visible(true),
@@ -489,7 +502,7 @@ export class PicturePage extends Adw.Bin {
     for (const { strokes } of this._papers) if (strokes instanceof StrokesInGame) strokes.readAgain()
     this._showAllSmall()
     this._showBehind()
-    this._walk_button.readAgain()
+    this._showMovement()
     this._proposal?.pictureChanged()
     this._earlier?.pictureChanged()
     this._showPicture()
@@ -525,12 +538,13 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _showPaper(): void {
-    const { below, hint, isInvitation, start, strokes, walk } = this._paper
+    const { below, hint, isInvitation, strokes } = this._paper
     this._showBehind()
     this._in_game.setBelow(below)
     // What it began as decides: a hole on the way would make the view jump.
-    this._in_game.setGround(!walk && isFull(start))
-    this._walk_button.setWalk(walk, this._in_game)
+    this._in_game.setGround(this._isGround)
+    this._moves_button.setMoves(this._paper.moves, this._movesHost)
+    this._showMovement()
     this._proposal?.pictureChanged()
     this._earlier?.pictureChanged()
     // A proposal beside empty paper is invitation enough.
@@ -538,6 +552,32 @@ export class PicturePage extends Adw.Bin {
     this._hint.set_label(hint ?? '')
     this._hint.set_visible(!!hint && (!isInvitation || isInvited))
     this._showPicture()
+  }
+
+  private get _isGround(): boolean {
+    const { start, walk } = this._paper
+    return !walk && isFull(start)
+  }
+
+  /** In the view of the game: a figure walks, and a picture moves as it does there. */
+  private _showMovement(): void {
+    this._moves_button.readAgain()
+    this._walk_button.setWalk(this._paper.walk ?? this._moves_button.walk, this._in_game)
+    this._walk_button.readAgain()
+  }
+
+  private _hostMoves(around: GameAround): MovesHost {
+    return {
+      around,
+      picture: () => this.picture,
+      shown: () => this._shown,
+      isGround: () => this._isGround && !around.isPiece,
+      begin: () => {
+        this.finish()
+        this._putAway()
+      },
+      changed: () => this.readAgain(),
+    }
   }
 
   private _showBehind(): void {
@@ -685,7 +725,7 @@ export class PicturePage extends Adw.Bin {
     this._dropHint()
     if (isForAll) this._showAllSmall()
     else this._showSmall(this._at)
-    this._walk_button.readAgain()
+    this._showMovement()
     this._proposal?.pictureChanged()
     this._earlier?.pictureChanged()
     this._remark()
@@ -701,8 +741,13 @@ export class PicturePage extends Adw.Bin {
     this._canvas.announce(remark, Gtk.AccessibleAnnouncementPriority.MEDIUM)
   }
 
+  /** What only lies over the picture: a proposal, or how it used to be. */
+  private get _shown(): Picture | null {
+    return this._proposal?.seen ?? this._earlier?.seen ?? null
+  }
+
   private _showPicture(): void {
-    const seen = this._proposal?.seen ?? this._earlier?.seen ?? this.picture
+    const seen = this._shown ?? this.picture
     this._canvas.setPicture(seen)
     this._canvas.setFrame(this._part.frame)
     this._nameMirror()
@@ -911,7 +956,7 @@ export class PicturePage extends Adw.Bin {
 }
 
 function paperOf(
-  { below = null, guide = null, start = null, unfinished, inGame, tiles, walk, remark = () => null }: PaperStart,
+  { below = null, guide = null, start = null, unfinished, inGame, tiles, walk, moves, remark = () => null }: PaperStart,
   tile: Size,
   before: DrawingSteps | null,
 ): Paper {
@@ -930,6 +975,7 @@ function paperOf(
     before,
     remark,
     walk: walk ?? null,
+    moves: moves ?? null,
     below,
     isInvitation: !isGoingOn,
     hint: isGoingOn ? _('This is what you drew last time.') : invitation,

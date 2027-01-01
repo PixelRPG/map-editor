@@ -118,6 +118,8 @@ whatever layer. A locked layer has no such menu, nor has a cell with a thing on 
 **Clothes** are drawn on in the same way, from the front, the side and the back at once (`draw-clothes.ts`,
 [game systems](game-systems.md), "Drawing them").
 
+**How it moves by itself** is chosen here as well, with the same Undo: [moving pictures](moving-pictures.md#on-the-drawing-page).
+
 ### A picture of several tiles
 
 A tree or a roof opens whole, wherever one of its tiles is asked for: from the map and from the Library
@@ -189,8 +191,8 @@ same one is in [Collaboration](collaboration-and-multiplayer.md#project-op-chann
   shade or `Shift` count for it at once, also in the middle of it. Another tool, a tap on another picture and every way
   out finish it; only a second finger and `Escape` drop it. The lens shows where it ends.
 - **The shapes stand behind one button** (`shape-choice.ts`), with a small corner that says so, and the button shows the
-  one in hand. So every tool stays in sight, the one that picks a colour as well. The mirror, which is no tool, stands
-  beside the small picture instead of in the row.
+  one in hand. So every tool stays in sight, the one that picks a colour as well. The mirror, which is no tool but a
+  switch, is the last one beside them.
 - **A part is chosen with a frame and moved by dragging inside of it** (`part-in-hand.ts`). It lies over the picture
   until it is put down: the place it came from is clear, and what is below it is still there. All its moves until then
   are one step with one Undo, and nothing of them is in the game before. A tap beside the frame puts it down, and so do
@@ -279,7 +281,8 @@ has changed yet; the first touch of the paper puts one's own picture back. "Take
 friends like any stroke, and the version one left stands first in the row as "Just now". With a part marked only
 that part comes back. A figure and clothes come back whole, and a figure brings the steps along that are on no paper;
 where the side one sees was no different, the page goes to one that was. By keys: arrows lay one down, Enter takes it,
-Escape closes the row.
+Escape closes the row. How the picture [moves by itself](moving-pictures.md#on-the-drawing-page) stays as it is: that is a
+choice and no drawing, and has an Undo of its own.
 
 On a phone the row lies in the place of the tools and the colours, and whoever draws on has them again. On a wide page it
 is the column a proposal has, in a low one the column beside the paper. A proposal waits until the row is closed.

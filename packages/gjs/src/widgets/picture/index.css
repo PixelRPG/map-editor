@@ -94,6 +94,24 @@
   background: none;
 }
 
+/*
+ * The line of the heading gets no higher for it, so that every row of colours below stays in sight:
+ * 34 px less twice 9 is lower than that word in the usual fonts.
+ */
+button.beside-heading {
+  margin: -9px 0;
+}
+
+.movement-card {
+  padding: 6px;
+  border-radius: 12px;
+
+  &:checked {
+    background-color: @accent_bg_color;
+    color: @accent_fg_color;
+  }
+}
+
 .proposal-card {
   margin: 0 8px 4px;
   padding: 6px;

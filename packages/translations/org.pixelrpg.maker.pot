@@ -957,6 +957,15 @@ msgstr ""
 msgid "%s, each on its own"
 msgstr ""
 
+#, javascript-format
+msgid "%s, fast"
+msgstr ""
+
+#. Translators: how a picture moves, %s is a word as "Sways".
+#, javascript-format
+msgid "%s, slowly"
+msgstr ""
+
 #. Translators: %s is a language, like English; %d counts texts of the game.
 #, javascript-format
 msgid "%s: %d text is missing"
@@ -3301,6 +3310,14 @@ msgstr ""
 msgid "Flags"
 msgstr ""
 
+#. Translators: how a picture moves: as a flame does.
+msgid "Flickers"
+msgstr ""
+
+#. Translators: how a picture moves: slowly up and down in the air.
+msgid "Floats"
+msgstr ""
+
 #. Translators: the floor of a room, above the colours it can have.
 msgid "Floor"
 msgstr ""
@@ -3327,6 +3344,10 @@ msgid "Flowers flower"
 msgstr ""
 
 msgid "Flowers flower bed"
+msgstr ""
+
+#. Translators: how a picture moves: as water does.
+msgid "Flows"
 msgstr ""
 
 msgid "Fog"
@@ -3566,6 +3587,10 @@ msgid "Glass wall"
 msgstr ""
 
 msgid "Glasshouse"
+msgstr ""
+
+#. Translators: how a picture moves: small lights come and go on it, as on gold.
+msgid "Glitters"
 msgstr ""
 
 msgid "Go back to"
@@ -5059,6 +5084,11 @@ msgstr ""
 msgid "Movement speed"
 msgstr ""
 
+#. Translators: what a screen reader says for the button that lets a picture move; %s is a word as "Sways".
+#, javascript-format
+msgid "Movement: %s"
+msgstr ""
+
 msgid "Mushroom"
 msgstr ""
 
@@ -5720,6 +5750,9 @@ msgstr ""
 msgid "Nothing in the game ticks it off yet. Choose when it is done."
 msgstr ""
 
+msgid "Nothing in this picture can move by itself yet."
+msgstr ""
+
 msgid "Nothing is deleted — their settings stay, and start working again the moment you turn this back on."
 msgstr ""
 
@@ -6322,6 +6355,10 @@ msgstr ""
 msgid "Own picture…"
 msgstr ""
 
+#. Translators: how a picture moves: in the steps somebody drew for it.
+msgid "Own steps"
+msgstr ""
+
 msgid "Paint"
 msgstr ""
 
@@ -6386,7 +6423,7 @@ msgstr ""
 msgid "Pause a run or go on"
 msgstr ""
 
-msgid "Pause the walk"
+msgid "Pause the movement"
 msgstr ""
 
 msgid "Pause — show idle pose for the active direction"
@@ -6656,12 +6693,12 @@ msgstr ""
 msgid "Play sound: %1$s"
 msgstr ""
 
+msgid "Play the movement"
+msgstr ""
+
 #. Translators: the title of an action that plays a scene; %1$s is its name.
 #, javascript-format
 msgid "Play the scene “%1$s”"
-msgstr ""
-
-msgid "Play the walk"
 msgstr ""
 
 msgid "Player 1 walks, the others stand still."
@@ -7930,6 +7967,10 @@ msgid "Surprise"
 msgstr ""
 
 msgid "Swap picture"
+msgstr ""
+
+#. Translators: how a picture moves: as a flower in the wind.
+msgid "Sways"
 msgstr ""
 
 msgid "Swimming"

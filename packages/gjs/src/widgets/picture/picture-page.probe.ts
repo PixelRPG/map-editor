@@ -17,8 +17,13 @@ import {
 } from '@pixelrpg/drawing'
 import { until } from '@pixelrpg/engine/until'
 
+import packageStyle from '../../index.css'
 import { pixelsOf, textureOf } from '../cast/drawing-picture.ts'
 import type { GameAround } from './in-game-view.ts'
+import { MovingCard } from './moving-card.ts'
+import { MovementChoice } from './movement-choice.ts'
+import type { MovesButton } from './moves-button.ts'
+import type { ChosenMovement, Moment, MovesInGame } from './picture-moves.ts'
 import { type PaperStart, PicturePage } from './picture-page.ts'
 import type { PicturePart } from './picture-part.ts'
 import type { EarlierSource, EarlierVersion } from './earlier-beside.ts'
@@ -57,6 +62,7 @@ interface PageInternals {
   _part_buttons: Gtk.Widget
   _mirror_button: Gtk.ToggleButton
   _walk_button: Gtk.Button
+  _moves_button: MovesButton
   _in_game: ViewInternals
   _proposal_card: Gtk.Widget & { _picture_button: Gtk.ToggleButton; _take_button: Gtk.Button; _scope: Gtk.Label }
   _earlier_button: Gtk.ToggleButton
@@ -89,6 +95,17 @@ export function inGame(size: number) {
     canRedo: false,
   }
   return { paper: { start: now, inGame: game } satisfies PaperStart, pixels: () => strokes }
+}
+
+/** A picture that can move, and what was chosen for it. */
+export function movesOf(own: readonly Moment[] = []) {
+  const chosen: ChosenMovement[] = [{ way: own.length > 0 ? 'own' : 'still', speed: 'usual' }]
+  const moves: MovesInGame = {
+    read: () => chosen[chosen.length - 1],
+    choose: (movement) => void chosen.push(movement),
+    own: () => own,
+  }
+  return { moves, chosen: () => chosen.slice(1).map(({ way, speed }) => `${way} ${speed}`) }
 }
 
 /** What the assistant would change, and what it hears of that. `again` proposes something else. */
@@ -140,6 +157,20 @@ const cardsOf = (box: Gtk.Box): Gtk.ToggleButton[] => {
 }
 /** The name of a card, which is the label below its picture. */
 const nameOf = (card: Gtk.ToggleButton) => (card.get_child()?.get_last_child() as Gtk.Label).get_label()
+
+/** Opens the choice how the picture moves, and closes it again. */
+export async function lookAtMoves(page: PicturePage): Promise<void> {
+  const { _moves_button: button } = page as unknown as PageInternals
+  button.emit('clicked')
+  const choice = button.hasWords ? childOf(button, MovementChoice) : childOf(topDialogOf(page), MovementChoice)
+  await until(() => !!choice?.get_mapped())
+  const popover = choice?.get_ancestor(Gtk.Popover.$gtype) as Gtk.Popover | null
+  if (popover) popover.popdown()
+  else topDialogOf(page).force_close()
+  await until(() => !choice?.get_mapped())
+}
+
+const topDialogOf = (page: Gtk.Widget) => (page.get_root() as Adw.Window).get_visible_dialog() as Adw.Dialog
 
 /** Opens the earlier versions of this page and lays each of them on the paper, one after the other, so many times. */
 export function layEarlier(page: PicturePage, times: number): void {
@@ -427,6 +458,44 @@ export function openPage(
       const name = button.get_visible() ? button.get_tooltip_text() : null
       return { red, isMirrored: moment?.isMirrored ?? null, sign, name }
     },
+    /** Somebody else did something to the picture. */
+    friendDid: () => page.readAgain(),
+    /** The button that lets the picture move. */
+    movesButton: () => {
+      const button = inside._moves_button
+      return { isThere: button.get_mapped(), says: button.hasWords ? textsIn(button)[0] : null }
+    },
+    /** What opens from that button. */
+    openMoves: async () => {
+      inside._moves_button.emit('clicked')
+      const dialog = window.get_visible_dialog()
+      const choice = childOf(dialog ?? inside._moves_button, MovementChoice) as MovementChoice
+      await until(() => choice.get_mapped() && choice.get_width() > 0)
+      const cards = (pressable(choice) as Gtk.ToggleButton[]).filter((one) => one.has_css_class('movement-card'))
+      const speeds = childOf(choice, Adw.ToggleGroup) as Adw.ToggleGroup
+      const words = (card: Gtk.Widget) => textsIn(card)[0]
+      return {
+        isSheet: dialog !== null,
+        cards: cards.map(words),
+        marked: () => cards.filter((card) => card.get_active()).map(words),
+        hasFocus: () => cards.find((card) => card.is_focus()) && true,
+        isSpeedOpen: () => speeds.get_sensitive(),
+        tap: (word: string) => cards.find((card) => words(card) === word)?.set_active(true),
+        goAt: (speed: string) => speeds.set_active_name(speed),
+        /** The picture on this card now. */
+        shows: (word: string) => {
+          const card = cards.find((one) => words(one) === word)
+          return card && (childOf(card, MovingCard) as MovingCard).picture
+        },
+        outOfSight: () => {
+          const area = (widget: Gtk.Widget) => widget.compute_bounds(window)[1]
+          return [...cards, speeds].filter((one) => {
+            const { x, y, right, bottom } = edgesOf(area(one))
+            return x < 0 || y < 0 || right > window.get_width() || bottom > window.get_height()
+          }).length
+        },
+      }
+    },
     tapWalk: () => inside._walk_button.emit('clicked'),
     pointAtWalk: (isAt: boolean) => {
       if (isAt) inside._walk_button.set_state_flags(Gtk.StateFlags.PRELIGHT, false)
@@ -475,6 +544,30 @@ export const heroOf = (red: number): GameAround['hero'] => ({
   height: 16,
 })
 
+function edgesOf(area: Graphene.Rect) {
+  const [x, y] = [area.get_x(), area.get_y()]
+  return { x, y, right: x + area.get_width(), bottom: y + area.get_height() }
+}
+
+/** The first widget of this class below `root`. */
+function childOf(root: Gtk.Widget, kind: abstract new (...args: never[]) => Gtk.Widget): Gtk.Widget | null {
+  for (let child = root.get_first_child(); child; child = child.get_next_sibling()) {
+    const found = child instanceof kind ? child : childOf(child, kind)
+    if (found) return found
+  }
+  return null
+}
+
+/** The words one can read in it. */
+function textsIn(root: Gtk.Widget): string[] {
+  const found: string[] = []
+  for (let child = root.get_first_child(); child; child = child.get_next_sibling()) {
+    if (child instanceof Gtk.Label) found.push(child.get_label())
+    else found.push(...textsIn(child))
+  }
+  return found
+}
+
 function pressable(root: Gtk.Widget): Gtk.Button[] {
   const found: Gtk.Button[] = []
   for (let child = root.get_first_child(); child; child = child.get_next_sibling()) {
@@ -506,6 +599,17 @@ function buttonsOf(
 
 type Lying = Parameters<typeof lieIn>
 
+/** The app's own styles, until the answer is called: some widths and heights are said there. */
+export function wearStyles(): () => void {
+  Adw.init()
+  const display = Gdk.Display.get_default()
+  if (!display) throw new Error('No screen')
+  const style = new Gtk.CssProvider()
+  style.load_from_string(packageStyle)
+  Gtk.StyleContext.add_provider_for_display(display, style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+  return () => Gtk.StyleContext.remove_provider_for_display(display, style)
+}
+
 /** How high the page has to be at least in a window of this size. */
 export const heightNeeded = (...lying: Lying) =>
   lookIn(
@@ -521,6 +625,7 @@ export async function lieIn(
   papers: readonly PaperStart[] = [{}],
   proposal?: ProposalSource,
   earlier?: EarlierSource,
+  isEarlierOpen = true,
 ) {
   return lookIn(
     (page) => {
@@ -538,13 +643,14 @@ export async function lieIn(
     papers,
     proposal,
     earlier,
+    isEarlierOpen,
   )
 }
 
 /** What `see` sees of a page that stands still in a window of this size. */
 async function lookIn<T>(
   see: (page: PicturePage) => T,
-  ...[width, height, letters = 1, papers = [{}], proposal, earlier]: Lying
+  ...[width, height, letters = 1, papers = [{}], proposal, earlier, isEarlierOpen = true]: Lying
 ): Promise<T> {
   Adw.init()
   const settings = Gtk.Settings.get_default()
@@ -562,7 +668,7 @@ async function lookIn<T>(
   const window = new Adw.Window({ content: page, defaultWidth: width, defaultHeight: height })
   window.present()
   await until(() => page.get_width() === width && page.get_height() === height && page.canvas.zoom > 1)
-  if (earlier) (page as unknown as PageInternals)._earlier_button.set_active(true)
+  if (earlier && isEarlierOpen) (page as unknown as PageInternals)._earlier_button.set_active(true)
   await nextFrames(page)
   const seen = see(page)
   window.destroy()

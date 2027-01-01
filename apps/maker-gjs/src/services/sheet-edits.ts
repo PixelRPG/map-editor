@@ -5,6 +5,7 @@ import {
   CollisionPreset,
   type GameProjectResource,
   type SpriteSetUpdateOp,
+  type PictureMovement,
   type PictureTurn,
   type SpriteSetData,
   type SheetPiece,
@@ -140,6 +141,23 @@ export class SheetEdits {
     const changed = this.mutateSpriteSetData(spriteSetId, (data) => {
       if (data.worldHeight === worldHeight) return false
       data.worldHeight = worldHeight
+    })
+    if (changed) this._events.emit('sprite-sets-changed', { spriteSetId })
+    return changed
+  }
+
+  /** Say how pictures of a sheet move by themselves, by their number; `undefined` for one that stands still. */
+  setMovement(spriteSetId: string, moves: ReadonlyMap<number, PictureMovement | undefined>): boolean {
+    // Which tiles are one picture is borrowed as well, and the first of them speaks for all.
+    this.keepBorrowed(spriteSetId)
+    const changed = this.mutateSpriteSetData(spriteSetId, (data) => {
+      const others = data.sprites.filter(({ id, moves: now }) => moves.has(id) && !sameJsonValue(now, moves.get(id)))
+      for (const sprite of others) {
+        const next = moves.get(sprite.id)
+        if (next) sprite.moves = next
+        else delete sprite.moves
+      }
+      return others.length > 0
     })
     if (changed) this._events.emit('sprite-sets-changed', { spriteSetId })
     return changed

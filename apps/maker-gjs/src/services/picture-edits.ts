@@ -65,10 +65,23 @@ export interface PictureEditsHost {
   written(spriteSetId: string): void
 }
 
+/** Another change of a picture than of its pixels, in one row with the strokes. */
+export interface OtherStep {
+  /** Whether it is as this step left it. What a friend changed since is theirs. */
+  canSwitch(): boolean
+  /** Take it back, or do it again. Answers whether it was stored. */
+  switch(isOn: boolean): boolean
+}
+
 /** What was drawn on the pictures of one sheet. */
 class Drawn {
   readonly histories = new Map<number, PixelHistory>()
-  readonly own = new OwnSteps(({ edit, pictures }) => pictures.every((id) => this.histories.get(id)?.has(edit)))
+  /** By the name of the edit, see {@link PictureEdits.addStep}. */
+  readonly others = new Map<string, OtherStep>()
+  readonly own = new OwnSteps(
+    ({ edit, pictures }) =>
+      this.others.get(edit)?.canSwitch() ?? pictures.every((id) => this.histories.get(id)?.has(edit)),
+  )
 
   of(spriteId: number): PixelHistory {
     const history = this.histories.get(spriteId) ?? new PixelHistory()
@@ -201,6 +214,14 @@ export class PictureEdits {
     )
   }
 
+  /** Something else about the picture was changed, and the Undo of its strokes takes it back in its turn. */
+  addStep(place: PicturePlace | PiecePlace, step: OtherStep): void {
+    const drawn = this.of(place.spriteSetId)
+    const edit = editNameOf({})
+    drawn.others.set(edit, step)
+    drawn.own.add({ edit, pictures: tilesOf(place) })
+  }
+
   canUndo(place: PicturePlace | PiecePlace): boolean {
     return this.drawn.get(place.spriteSetId)?.own.canUndo(tilesOf(place)) ?? false
   }
@@ -307,6 +328,8 @@ export class PictureEdits {
     const step = sheet && drawn ? next(drawn.own) : null
     if (!sheet || !drawn || !step) return false
     const { edit, pictures } = step
+    const other = drawn.others.get(edit)
+    if (other) return other.switch(isOn)
     this.keep(spriteSetId, sheet, pictures, (id) => drawn.of(id).switch(edit, isOn))
     for (const spriteId of pictures) this.send({ spriteSetId, spriteId, edit, isOn })
     return true

@@ -9,6 +9,7 @@ import { EarlierDays } from './earlier-days.ts'
 import { earlierPictures } from './earlier-pictures.ts'
 import { readBinaryFile } from './file-io.ts'
 import { KeptGames } from './kept-games.ts'
+import { movesInGame } from './moves-in-game.ts'
 import type { FigurePlace, PicturePlace, PiecePlace } from './picture-edits.ts'
 import { DrawnPictures, PictureKeeper, sheetFiles } from './picture-keeper.ts'
 import { gameOnDisk, LAND, personOf } from './random-game.test-data.ts'
@@ -95,6 +96,19 @@ export default async () => {
         expect([w.now(), left && first(left), left?.name]).toStrictEqual([before, RED, 'Just now'])
         expect(source.read().map((one) => first(one))).toStrictEqual([RED, before])
         expect([w.store.pictures.undo(PLACE), w.now()]).toStrictEqual([true, RED])
+      })
+
+      await it('brings back the picture alone, and how it moves stays as it is', async () => {
+        const w = await world()
+        const before = w.now()
+        const moves = movesInGame(w.store, PLACE)
+        w.draw(RED)
+        moves?.choose({ way: 'sways', speed: 'slow' })
+        const source = w.earlier()
+        source.take(source.read()[0].id)
+        expect([w.now(), moves?.read()]).toStrictEqual([before, { way: 'sways', speed: 'slow' }])
+        // And to choose how it moves is no other picture of it.
+        expect(source.read().length).toBe(2)
       })
 
       await it('is the one of a day that was kept with its files, by the name of the day', async () => {
