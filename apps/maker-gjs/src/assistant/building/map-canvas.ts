@@ -368,8 +368,10 @@ export class MapCanvas {
     if (standing.length > 0) return
     const lying = this.open('ground').filter((layer) => this.spritesOn(layer, tile).length > 0)
     const top = lying.at(-1)
-    // Without the last one there would be no ground.
-    if (top && (lying.length > 1 || this.spritesOn(top, tile).length > 1)) this.plan(top, [{ kind: 'clear', ...tile }])
+    if (!top) return
+    // Without the last one there would be no ground, unless the map names what lies under everything.
+    const isMore = lying.length > 1 || this.spritesOn(top, tile).length > 1
+    if (isMore || floorOnLayer(this.resource, top.id)) this.plan(top, [{ kind: 'clear', ...tile }])
   }
 
   /**

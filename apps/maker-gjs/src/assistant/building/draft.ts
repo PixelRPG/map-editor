@@ -13,6 +13,7 @@ import {
 
 import { mapReferenceFor, uniqueMapId } from '../../services/project-store-maps.ts'
 import type { GameFacts } from '../game-facts.ts'
+import type { BridgeChange } from './bridges.ts'
 import { refuse, shown } from './faults.ts'
 import { newPlacementId, placementIdsOn } from './placement-ids.ts'
 import type { RoundAsked } from './rounds.ts'
@@ -44,6 +45,9 @@ export class Draft implements GameFacts {
   readonly newMaps = new Set<string>()
   /** What goes at the end of the call, once all else in it is done, see `maps-that-go.ts`. */
   readonly goingLast: GoingLast[] = []
+
+  /** Grounds one walks on over water from now on, or no more. */
+  readonly bridges: BridgeChange[] = []
 
   constructor(
     { data, maps }: GameFacts,

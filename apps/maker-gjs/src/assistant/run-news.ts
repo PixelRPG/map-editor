@@ -178,7 +178,7 @@ function taskName(id: string, { tasks, languages }: GameProjectData): string {
   return playedText(task?.title, languages, effectiveLanguages(languages).default) || id
 }
 
-function itemName(id: string, { items, languages }: GameProjectData): string {
+export function itemName(id: string, { items, languages }: GameProjectData): string {
   const item = items?.find((one) => one.id === id)
   return playedText(item?.name, languages, effectiveLanguages(languages).default) || id
 }

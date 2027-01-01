@@ -35,6 +35,21 @@ export default async () => {
       )
 
       await it(
+        'takes a thing by what it gives, whatever it is called',
+        async () => {
+          const small = await benchAt(templateCopy('blank-starter'))
+          const changes = [
+            { item: 'Oil', looks: 'roguelike:Chest' },
+            { thing: 'Left by the sea', gives: 'Oil', at: ['blank-scene', 14, 9] },
+          ]
+          await callTool(small, 'build', { why: 'oil', changes })
+          const { text } = await callTool(small, 'play', { do: ['take oil'] })
+          expect(text).toContain('1 take oil\n  + Oil\n')
+        },
+        PATIENT,
+      )
+
+      await it(
         'goes on from where a play ended, and looks at that place',
         async () => {
           const from = momentOf(await play({ do: ['talk Granny', 'choose 1', 'take lost spoon', 'talk plum'] }))

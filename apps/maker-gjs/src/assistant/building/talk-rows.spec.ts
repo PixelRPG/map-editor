@@ -78,11 +78,8 @@ export default async () => {
       const types = [...raw.matchAll(/"step":\{"type":"([^"]+)"/g)].map(([, type]) => type)
       expect([...new Set(types)].sort()).toStrictEqual([
         'camera-look-at',
-        'change-mood',
-        'change-music',
         'equip',
         'friend-join',
-        'friend-leave',
         // A shelf whose item nobody has picked yet.
         'give-item',
         'leave-trace',
@@ -106,6 +103,21 @@ export default async () => {
         'give-item',
       ])
       expect(first.type === 'if' && first.otherwise?.map((step) => 'text' in step && step.text)).toStrictEqual(['No'])
+    })
+
+    await it('change what one hears and how light it is, and send a friend home', async () => {
+      const steps = read([
+        {
+          do: [
+            { say: 'The light is on!', mood: 'clear', music: false },
+            { mood: 'map', music: 'map', goes_home: true },
+          ],
+        },
+      ])
+      const changes = steps.filter(({ type }) => type !== 'show-text').map(({ id: _, ...step }) => step)
+      expect(JSON.stringify(changes)).toContain('{"type":"change-music","to":"silence"}')
+      expect(JSON.stringify(changes)).toContain('{"type":"friend-leave"}')
+      expect(refused([{ mood: 'dark' }])[0]).toContain('expected one of clear, evening, night, cave, fog, map')
     })
 
     await it('take words in several languages for words, wherever a row could be', async () => {

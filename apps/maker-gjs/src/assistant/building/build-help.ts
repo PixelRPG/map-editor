@@ -13,7 +13,8 @@ What a row does happens in the order it is written:
 - "take", "give": "Flour", ["Flour", "Milk"] or {"Flour": 2}. "gold": 5, or -5.
 - "set": the game remembers it from now on; {"the gate is open": false} to forget, {"colour": "red"} for a word. "count": "apples" adds one, {"apples": 3} three.
 - "heal": 2 or "full". "sound": its name. "wait": milliseconds. "go": ["map", column, row, "down"] takes the hero there. "run": the name of a scene.
-- "comes_along": true, or "helps" for a friend who also fights. "leave" (is gone from the map for good), "save", "stop" (nothing after it), each true. "end": closing words, or true.
+- "music": a sound, or false, and "mood": "clear" or another light, on this map from now on; "map" for what the map has.
+- "comes_along": true, or "helps" for a friend who also fights. "goes_home": "Anna", or true for all who come along. "leave" (is gone from the map for good), "save", "stop" (nothing after it), each true. "end": closing words, or true.
 - "if": as "when", with "do": [rows] and "else": [rows]. "repeat": 3 with "do". "do" alone for a word that comes twice.
 - "step": a step as the engine writes it, for what has no word here; look_at_game with "part": "talks" shows some.
 All words: ${STEP_WORDS.join(', ')}.`

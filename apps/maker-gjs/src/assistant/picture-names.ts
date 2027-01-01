@@ -115,14 +115,25 @@ export function spriteCalled({ sprites }: SheetOfGame['data'], sign?: string, wo
   return sprites.find((sprite) => (sign === '#' ? sprite.id === Number(word) : isCalled(sprite, word)))?.id
 }
 
-/** Its pictures by name, of those that have none only about which they are: `Path 0-126, Tree 168`. */
+const wordsOf = ({ tags = [] }: Sprite) => tags.join('/')
+
+/** Its pictures by name, and those without one by the words the sheet has for them: `Path 0-126`, `ladder 493-495`. */
 export function whatIsOn({ id, data }: Pick<SheetOfGame, 'id' | 'data'>): string {
-  const names = Map.groupBy(data.sprites, ({ name }) => name ?? '')
-  const lines = [...names].map(
-    ([name, sprites]) =>
-      `${name || 'without a name'} ${(name ? numbersOf : aboutWhich)(sprites.map(({ id: at }) => at))}`,
-  )
-  return lines.length > 0 ? `On ${id} are: ${lines.join('; ')}.` : `${id} has no pictures.`
+  if (data.sprites.length === 0) return `${id} has no pictures.`
+  const [named, others] = [data.sprites.filter(({ name }) => name), data.sprites.filter(({ name }) => !name)]
+  const [worded, silent] = [others.filter(({ tags }) => tags?.length), others.filter(({ tags }) => !tags?.length)]
+  const said = (all: readonly Sprite[], called: (sprite: Sprite) => string) =>
+    [...Map.groupBy(all, called)].map(([word, some]) => `${word} ${numbersOf(some.map(({ id: at }) => at))}`)
+  const lines = [
+    ...said(named, ({ name = '' }) => name),
+    ...(worded.length > 0
+      ? [
+          `without a name, by the words of the sheet, each to take as "${id}#${worded[0].id}": ${said(worded, wordsOf).join(', ')}`,
+        ]
+      : []),
+    ...(silent.length > 0 ? [`without a name ${aboutWhich(silent.map(({ id: at }) => at))}`] : []),
+  ]
+  return `On ${id} are: ${lines.join('; ')}.`
 }
 
 /** So many runs of numbers are written out where nobody looks for one of them. */

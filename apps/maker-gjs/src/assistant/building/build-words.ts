@@ -16,6 +16,7 @@ import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
 
 import { placesOf } from '../../services/placed-things.ts'
 import type { GameFacts } from '../game-facts.ts'
+import { bridgeTold } from './bridges.ts'
 import type { Difference, MapChange, PlaceChange, RecordChange, WholeMap } from './difference.ts'
 import { airTold, airWords } from './map-air.ts'
 import { edgesTold, lostWith } from './maps-that-go.ts'
@@ -65,13 +66,14 @@ const PART_OF: Readonly<Record<string, string>> = {
 export function differenceWords(
   before: GameFacts,
   after: GameFacts,
-  { records, maps, places, systems, start, sizes = [], names = [], airs = [], floors = [] }: Difference,
+  { records, maps, places, systems, start, sizes = [], names = [], airs = [], floors = [], bridges = [] }: Difference,
 ): string[] {
   const all = [
     ...maps.map((change) => mapTold(change, after)),
     ...names.map((change) => nameTold(change)),
     ...whoPlaysTold(before.data, after.data).map((words): Told => ({ title: 'Changed', words })),
     ...sizes.map((size) => sizeTold(size, before, after)),
+    ...bridges.map((one): Told => ({ title: 'Changed', words: bridgeTold(one) })),
     ...airs.map((air): Told => ({ title: 'Changed', words: `the map ${air.mapId}: ${airTold(air, after)}` })),
     ...floors.map(({ mapId }): Told => ({ title: 'Changed', words: `the map ${mapId}: its ground` })),
     ...records.map((change) => recordTold(change, after)),

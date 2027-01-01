@@ -1,12 +1,15 @@
 import {
   ACTION_TYPES,
+  AS_THE_MAP,
   type ActionData,
   ASK_MAX_OPTIONS,
   ASK_MIN_OPTIONS,
   isActionData,
   isFacing,
+  isMapMood,
   listedLocales,
   type LocalizedText,
+  MAP_MOODS,
   nameText,
   REPEAT_MAX_TIMES,
   sameJsonValue,
@@ -150,6 +153,30 @@ const WORDS: Readonly<Record<string, StepWord>> = {
     write: (step, { names }) =>
       step.type === 'play-sfx' && step.sound !== '' ? { sound: names.nameOf('sound', step.sound) } : undefined,
   },
+  music: {
+    read: (value, { names, at }) => {
+      const to = value === false ? 'silence' : value === AS_THE_MAP ? AS_THE_MAP : 'sound'
+      const sound = to === 'sound' ? { soundId: names.get('music', value, at) } : {}
+      return [{ id: NO_ID, type: 'change-music', to, ...sound }]
+    },
+    write: (step, { names }) => {
+      if (step.type !== 'change-music') return undefined
+      const { to, soundId } = step
+      if (to !== 'sound') return soundId === undefined ? { music: to === 'silence' ? false : to } : undefined
+      const name = soundId ? names.nameOf('music', soundId) : AS_THE_MAP
+      return name === AS_THE_MAP ? undefined : { music: name }
+    },
+  },
+  mood: {
+    read: (value, { at }) =>
+      value === AS_THE_MAP || isMapMood(value)
+        ? [{ id: NO_ID, type: 'change-mood', mood: value }]
+        : refuse(at, `expected one of ${[...MAP_MOODS, AS_THE_MAP].join(', ')}, not ${shown(value)}`),
+    write: (step) =>
+      step.type === 'change-mood' && (step.mood === AS_THE_MAP || isMapMood(step.mood))
+        ? { mood: step.mood }
+        : undefined,
+  },
   wait: ofNumber('wait', 'wait', [1, 60_000], 'ms'),
   go: { read: readGo, write: writeGo },
   run: {
@@ -163,7 +190,10 @@ const WORDS: Readonly<Record<string, StepWord>> = {
   comes_along: {
     read: (value, { names, at }) => {
       if (value !== true && value !== HELPS) {
-        return refuse(at, `expected true, or "${HELPS}" for a friend who also fights, not ${shown(value)}`)
+        return refuse(
+          at,
+          `expected true, or "${HELPS}" for a friend who also fights, not ${shown(value)}. "goes_home" ends it`,
+        )
       }
       if (value === HELPS) names.draft.hasNewHelper = true
       return [{ ...COMES_ALONG, ...(value === HELPS && { helps: true }) }]
@@ -171,6 +201,19 @@ const WORDS: Readonly<Record<string, StepWord>> = {
     write: (step) => {
       if (sameJsonValue({ ...step, id: NO_ID }, COMES_ALONG)) return { comes_along: true }
       return sameJsonValue({ ...step, id: NO_ID }, { ...COMES_ALONG, helps: true }) ? { comes_along: HELPS } : undefined
+    },
+  },
+  goes_home: {
+    read: (value, { names, at }) => {
+      const who = value === true ? {} : { target: 'person' as const, entityId: names.get('person', value, at) }
+      return [{ id: NO_ID, type: 'friend-leave', ...who }]
+    },
+    write: (step, { names }) => {
+      if (step.type !== 'friend-leave') return undefined
+      if (step.target === undefined) return { goes_home: true }
+      return step.target === 'person' && step.entityId
+        ? { goes_home: names.nameOf('person', step.entityId) }
+        : undefined
     },
   },
   save: plain('save', { id: NO_ID, type: 'save-game' }),

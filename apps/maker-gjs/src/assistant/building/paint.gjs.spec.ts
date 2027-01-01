@@ -3,7 +3,7 @@ import GLib from '@girs/glib-2.0'
 import type { MapData } from '@pixelrpg/engine'
 import { describe, expect, it, on } from '@gjsify/unit'
 
-import { benchAt, harvestCopy } from '../bench.fixture.ts'
+import { benchAt, harvestCopy, templateCopy } from '../bench.fixture.ts'
 import { callTool } from '../tool-list.ts'
 import type { Workbench } from '../workbench.ts'
 
@@ -67,6 +67,67 @@ export default async () => {
           )
           expect(await onInn('hall#86')).toContain('new there: hall#86 5,5')
           expect(await onInn('nothing')).toBe('Painted on inn: gone: hall#86 5,5.')
+        },
+        PATIENT,
+      )
+
+      await it(
+        'says where land lies on water and stops everybody, makes a bridge of it when asked, and takes that back',
+        async () => {
+          const folder = templateCopy('blank-starter')
+          const bench = await benchAt(folder)
+          const sea = { map: 'Sea', size: '12x10', ground: 'Water' }
+          const isle = { paint: 'Sea', shapes: { Sand: 'box row 3-6 column 3-8' } }
+          const { text } = await callTool(bench, 'build', { why: 'an isle', changes: [sea, isle] })
+          expect(text).toContain(
+            'Water under Sand stops everybody on 24 tiles. Should it be a bridge? {"paint":"sea","bridge":"Sand"}',
+          )
+          const sheetNow = () => String(GLib.file_get_contents(`${folder}/spritesets/roguelike.json`)[1])
+          const sheet = sheetNow()
+          const tried = await callTool(bench, 'build', {
+            why: 'try',
+            only_try: true,
+            changes: [{ paint: 'sea', bridge: 'Sand' }],
+          })
+          expect(tried.text).toContain('Sand is a bridge now, on every map')
+          expect(sheetNow()).toBe(sheet)
+          // Whoever comes in the same call stands on it, and walks a round over it.
+          const crab = {
+            person: 'Crab',
+            looks: 'beetle',
+            at: ['sea', 4, 4],
+            round: [
+              [4, 4],
+              [7, 4],
+            ],
+          }
+          const bridged = await callTool(bench, 'build', {
+            why: 'land',
+            changes: [{ paint: 'sea', bridge: 'Sand' }, crab],
+          })
+          expect(bridged.isRefused ? bridged.text : '').toBe('')
+          expect(bridged.text).not.toContain('stops everybody')
+          expect(await look(bench, 'sea')).toContain('ss')
+          expect((await paint(bench, { paint: 'sea', bridge: 'Sand' })).text).toContain('It is like that already.')
+          expect((await paint(bench, { paint: 'sea', bridge: 'Apple tree' })).text).toContain('"Apple tree" is none')
+          await callTool(bench, 'build', { undo: 'b2' })
+          expect(JSON.parse(sheetNow())).toStrictEqual(JSON.parse(sheet))
+        },
+        PATIENT,
+      )
+
+      await it(
+        'gives land back where water is taken away',
+        async () => {
+          const folder = templateCopy('blank-starter')
+          const bench = await benchAt(folder)
+          const before = mapIn(folder, 'blank-scene')
+          await paint(bench, { paint: 'blank-scene', shapes: { Water: 'box row 2-6 column 2-6' } })
+          const gone = await paint(bench, { paint: 'blank-scene', shapes: { nothing: 'box row 2-6 column 2-6' } })
+          expect(gone.text).not.toContain('is still under')
+          const layers = ({ layers: all }: MapData) =>
+            all[0].sprites?.map(({ x, y, spriteId }) => [y, x, spriteId].join())
+          expect(layers(mapIn(folder, 'blank-scene'))?.sort()).toStrictEqual(layers(before)?.sort())
         },
         PATIENT,
       )

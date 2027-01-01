@@ -9,6 +9,7 @@ import {
 } from '@pixelrpg/engine'
 
 import { Refusal } from '../tool.ts'
+import { bridgesTakenBack } from './bridges.ts'
 import type { Changed, Difference } from './difference.ts'
 import type { Draft } from './draft.ts'
 import { floorTakenBack } from './grounds.ts'
@@ -42,6 +43,7 @@ export function takeBack(
     heroes = [],
     airs = [],
     floors = [],
+    bridges = [],
   }: Difference,
   name: string,
   sheets: Sheets,
@@ -95,6 +97,7 @@ export function takeBack(
     else if (now !== null && !sameJsonValue(now, before)) later.add(`the name of ${mapId ?? 'the game'}`)
   }
   for (const change of floors) if (!floorTakenBack(maps, change)) later.add(`the ground of ${change.mapId}`)
+  draft.bridges.push(...bridges.flatMap((change) => bridgesTakenBack(change, sheets)))
   for (const change of airs) if (!airTakenBack(maps, change)) later.add(`the ${change.part} of ${change.mapId}`)
   if (systems) data.gameSystems = systemsTakenBack(data.gameSystems, systems, (what) => later.add(what))
   for (const { player, before, after } of heroes) {
