@@ -271,7 +271,7 @@ export class Engine {
     // `this` to reach the engine.
     const self = this
 
-    this.camera = new EditorCamera(this.excalibur, activeScene, () => this.isWorldAlive())
+    this.camera = new EditorCamera(this.excalibur, activeScene, () => this.isPlayedHere())
 
     // The assistant-presence subsystem reads the active scene + camera from
     // the engine and builds its cursor renderer bound to this engine.

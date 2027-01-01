@@ -64,10 +64,14 @@ export interface ZoomGame {
   /** Whether an engine is up behind World at the border: before and after such an edit. */
   aheadOfAnEdit(what: 'name' | 'picture' | 'a friend builds there'): Promise<readonly boolean[]>
   /**
-   * Take the tools into a run on the open map and zoom out by wheel, keys and fingers, far beyond the border.
-   * What is left then, and whether zooming out went on as on a map without a way out.
+   * Take the tools into a run on the open map and zoom out by wheel, over the border.
+   * Which page that led to, and whether the run is still on, there and back on the map.
    */
-  zoomOutOfARun(): Promise<{ readonly isRunOn: boolean; readonly isSameOnReturn: boolean }>
+  zoomOutOfARun(): Promise<{
+    readonly ends: string | null
+    readonly isRunOn: boolean
+    readonly isSameOnReturn: boolean
+  }>
   /** Whether a screen reader is kept from the map editor: at the border with an engine up, and on the map. */
   hiddenFromReaders(): Promise<readonly boolean[]>
   /** Go over the border, and turn back before the map is there: the page then. */
@@ -153,7 +157,8 @@ export async function zoomGame(
     }
     return zoom() !== before
   }
-  await until(() => engine()?.currentMapId != null)
+  // A game whose start map has nothing on it opens World.
+  await until(() => page() === 'world' || engine()?.currentMapId != null)
   await toWorld()
 
   return {
@@ -274,10 +279,11 @@ export async function zoomGame(
         await pause(NEW_TURN)
       }
       await until(() => page() === 'world')
+      const ends = page()
       const isRunOn = engine() === played && played?.isWorldAlive() === true && parts._ownRun.building.isOn
       act('open-scene-by-id', mapId)
       await until(() => page() === 'map')
-      const left = { isRunOn, isSameOnReturn: engine() === played }
+      const left = { ends, isRunOn, isSameOnReturn: engine() === played }
       delete (parts._friendsInRun.door as { hasFriendsIn?: boolean }).hasFriendsIn
       parts._ownRun.stop()
       await until(() => engine()?.isWorldAlive() === false)
