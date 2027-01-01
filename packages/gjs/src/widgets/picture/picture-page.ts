@@ -11,6 +11,7 @@ import {
   colourAt,
   colourOfRgba,
   type DrawingSteps,
+  type Meant,
   DrawingTool,
   emptyPicture,
   isFull,
@@ -23,6 +24,7 @@ import {
   RAMP_LENGTH,
   rampAround,
   Shape,
+  shapeMeant,
   shapePlaces,
   type Size,
   Strokes,
@@ -31,6 +33,8 @@ import {
 import { gettext as _ } from 'gettext'
 
 import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
+import type { CoachStore } from '../common/coach-marks.ts'
+import { CleanShape } from './clean-shape.ts'
 import { ColourRows, colourWords } from './colour-rows.ts'
 import { EarlierBeside, type EarlierHost, type EarlierSource } from './earlier-beside.ts'
 import { EarlierRow } from './earlier-row.ts'
@@ -109,6 +113,8 @@ export interface PicturePageStart {
   readonly earlier?: EarlierSource
   /** Who else is at these pictures, in a game several build together. */
   readonly friends?: FriendsSource
+  /** What this person was told already; without it nothing is told. */
+  readonly tips?: CoachStore
 }
 
 export interface PicturePageSignals extends Adw.Bin.SignalSignatures {
@@ -147,7 +153,13 @@ const TOOL_KEYS: Readonly<Record<string, DrawingTool>> = {
   v: DrawingTool.Select,
 }
 
+/** They go from one end to another. */
+const SPANNING: ReadonlySet<DrawingTool> = new Set([DrawingTool.Shape, DrawingTool.Select])
+
 const SHAPES = Object.values(Shape)
+
+/** That a resting hand makes a stroke clean, in the list of what somebody was told. */
+const CLEAN_TIP = 'clean-shape'
 
 const FORWARD = Gtk.DirectionType.TAB_FORWARD
 
@@ -209,6 +221,9 @@ export class PicturePage extends Adw.Bin {
   private _shape = Shape.Line
   /** Where the shape in progress began. It is only shown until the hand goes up. */
   private _anchor: Place | null = null
+  /** What a rough stroke became, while the hand is still down. */
+  private _clean: CleanShape | null = null
+  private readonly _tips: CoachStore | null
   private readonly _part = new PartInHand(() => this._strokes)
   private readonly _proposal: ProposalBeside | null = null
   private readonly _earlier: EarlierBeside | null = null
@@ -259,8 +274,9 @@ export class PicturePage extends Adw.Bin {
   declare connect_after: GObject.SignalMethods<this, PicturePageSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, PicturePageSignals>['emit']
 
-  constructor({ size, name, note, papers, ramps, around, proposal, earlier, friends }: PicturePageStart) {
+  constructor({ size, name, note, papers, ramps, around, proposal, earlier, friends, tips }: PicturePageStart) {
     super()
+    this._tips = tips ?? null
     if (papers.some(({ start }) => start)) this._page_title.set_title(_('Picture'))
     if (name) {
       this._page_title.set_subtitle(this._page_title.get_title())
@@ -371,6 +387,7 @@ export class PicturePage extends Adw.Bin {
     )
     signals.connect(canvas, 'stroke-ended', () => this._end())
     signals.connect(canvas, 'stroke-dropped', () => this._drop())
+    signals.connect(canvas, 'hand-rested', () => this._makeClean())
     signals.connect(canvas, 'frame-pushed', (_c: PixelCanvas, columns: number, rows: number) =>
       this._push(rows, columns),
     )
@@ -712,8 +729,15 @@ export class PicturePage extends Adw.Bin {
 
   private _move(place: Place): void {
     const last = this._last
-    if (!last || (last.row === place.row && last.column === place.column)) return
+    if (!last) return
     this._last = place
+    if (this._clean) {
+      // Also of the same place it has to know: from there the hand pulls.
+      this._clean.pull(place)
+      this._showShape()
+      return
+    }
+    if (last.row === place.row && last.column === place.column) return
     if (this._tool === DrawingTool.Select) this._afterStep(this._part.move(place))
     else if (this._anchor) this._showShape()
     else this._reach(last, place)
@@ -721,13 +745,27 @@ export class PicturePage extends Adw.Bin {
 
   /** The shape as it would be now, in place of the one a moment ago. */
   private _showShape(): void {
-    if (!this._anchor || !this._last) return
-    const isMirrored = this._isMirrored
-    const move = { from: this._anchor, to: this._last }
-    const places = shapePlaces(this._shape, this.picture, move, { isMirrored, isEven: this._canvas.isEven })
+    const { _anchor: from, _last: to, _clean: clean } = this
+    const move = clean?.move ?? (from && to && { from, to })
+    if (!move) return
+    const way = { isMirrored: this._isMirrored, isEven: this._canvas.isEven || clean?.isEven }
+    const places = shapePlaces(clean?.shape ?? this._shape, this.picture, move, way)
     this._strokes.drop()
     this._strokes.paint(places, this._colour)
     this._showPicture()
+  }
+
+  /** The hand rests: a rough stroke becomes what it looks like, and nothing where that is not sure. */
+  private _makeClean(): void {
+    if (this._tool !== DrawingTool.Pencil || !this._last) return
+    const meant = shapeMeant(this._canvas.handWay, this._canvas.zoom)
+    if (!meant) return
+    this._clean = new CleanShape(meant, this._shape, this._last)
+    this._canvas.holdHand()
+    // So Shift and Escape do what they do with a shape.
+    this._canvas.setSpans(true)
+    this._tips?.markSeen(CLEAN_TIP)
+    this._showShape()
   }
 
   private _reach(from: Place, to: Place): void {
@@ -738,13 +776,38 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _end(): void {
-    this._last = this._anchor = null
+    const meant = this._couldBeClean()
+    this._letGo()
     // A part that was moved is no step before it is put down.
     this._afterStep(this._tool === DrawingTool.Select ? this._part.end() : this._strokes.end())
+    if (meant) this._tellOfClean(meant)
+  }
+
+  private _letGo(): void {
+    this._last = this._anchor = this._clean = null
+    this._canvas.setSpans(SPANNING.has(this._tool))
+  }
+
+  /** What the stroke would have become, for somebody who does not know of it yet. */
+  private _couldBeClean(): Meant | null {
+    const isRough = this._tool === DrawingTool.Pencil && this._last && !this._clean
+    if (!isRough || !this._tips || this._tips.isSeen(CLEAN_TIP)) return null
+    return shapeMeant(this._canvas.handWay, this._canvas.zoom)
+  }
+
+  private _tellOfClean({ shape }: Meant): void {
+    // What was said about the stroke itself comes first. There will be another one.
+    if (this._hint.get_visible()) return
+    this._tips?.markSeen(CLEAN_TIP)
+    this._tell(
+      shape === Shape.Circle
+        ? _('Hold still at the end for a moment, and it gets round.')
+        : _('Hold still at the end for a moment, and it gets straight.'),
+    )
   }
 
   private _drop(): void {
-    this._last = this._anchor = null
+    this._letGo()
     if (this._tool === DrawingTool.Select) this._part.drop()
     else this._strokes.drop()
     this._showPicture()
@@ -894,12 +957,12 @@ export class PicturePage extends Adw.Bin {
   // ── tools and colours ─────────────────────────────────────
 
   private _takeTool(tool: DrawingTool): void {
-    if ((this._anchor || this._part.frame) && tool !== this._tool) this.finish()
+    if ((this._anchor || this._clean || this._part.frame) && tool !== this._tool) this.finish()
     if (this._tool !== tool && this._tool !== DrawingTool.Pick) this._toolBefore = this._tool
     this._tool = tool
     // Rubbing out and filling take their time, and mean no other colour.
     this._canvas.setTakesColour(tool === DrawingTool.Pencil)
-    this._canvas.setSpans(tool === DrawingTool.Shape || tool === DrawingTool.Select)
+    this._canvas.setSpans(SPANNING.has(tool))
     if (tool === DrawingTool.Shape) this._shapes_icon.set_from_icon_name(iconOfShape(this._shape))
     this._toolButtons.find(([one]) => one === tool)?.[1].set_active(true)
   }
