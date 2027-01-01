@@ -552,7 +552,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `packages/engine/src/systems/event-action.system.ts` — `lookAt`, `placementTile`, `skip`
 - `packages/engine/src/components/camera-focus.component.ts`, `runtime/play-camera.strategy.ts` — the focus on the hero
 - `apps/maker-gjs/src/services/project-store-entities.ts` — `placementChoices`, the things per map
-- `packages/gjs/src/widgets/editor/thing-picker-row.ts`, `thing-picker.model.ts`, `camera-look.model.ts` — the card
+- `packages/gjs/src/widgets/editor/thing-picker-row.ts`, `thing-picker.model.ts`, `camera-look.model.ts`, `map-step-rows.ts` — the card
 - `packages/engine/src/services/layer-flag-event.ts` — `placementsChange`
 - Specs: `systems/camera-look-at.spec.ts`, `runtime/play-camera.strategy.spec.ts`, `entity/specs/actions.spec.ts`
 
@@ -560,7 +560,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `packages/engine/src/types/data/ActionData.ts` — the member, `MoveRouteTarget`; the steps are `types/data/move-route.ts`
 - `packages/engine/src/systems/event-action.system.ts` — `walk`, `walker`, `moveRouteAck`, `acknowledge`; `onRunGone` for a run whose thing left the world
 - `packages/engine/src/services/move-route.ts`, `systems/move-route.system.ts` — the walk itself
-- `packages/gjs/src/widgets/editor/move-route.model.ts`, `move-route-words.ts`, `move-step-list.ts` — the card's rules and the steps page; `event-action-list-editor.ts` — the card
+- `packages/gjs/src/widgets/editor/move-route.model.ts`, `move-route-words.ts`, `move-step-list.ts` — the card's rules and the steps page; `map-step-rows.ts` — the card, with those of teleport and look
 - `packages/engine/src/entity/can-walk.ts` — `definitionCanWalk`; `apps/maker-gjs/src/services/project-store-entities.ts` — `walks` per placed thing
 - The way on the map: `packages/engine/src/services/move-route-path.ts`, `services/route-overlay.ts`, `systems/route-overlay.system.ts`, `components/walk-preview.component.ts`; `packages/gjs/src/widgets/editor/walk-preview.model.ts`, `selected-page.ts`
 - Specs: `systems/move-route-action.spec.ts`, `entity/specs/actions.spec.ts`, `widgets/editor/move-route.model.spec.ts`, `services/move-route-path.spec.ts`, `widgets/editor/walk-preview.model.spec.ts`
