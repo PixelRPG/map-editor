@@ -13,10 +13,10 @@ import { asBuilt, groundPictureAt, namesInPiece, type PaintedPart } from '@pixel
 
 import { boxWords, byName, partWords } from '../place-words.ts'
 import type { GameFacts } from '../game-facts.ts'
-import type { Built } from './buildings.ts'
+import type { Built, Emptied } from './buildings.ts'
 import { MapCanvas, planeOf, type Sheets, type Tile } from './map-canvas.ts'
 import type { PaintChange } from './painted.ts'
-import { areaWords } from './written-map.ts'
+import { areaWords, groupsOf } from './written-map.ts'
 
 interface Standing {
   readonly name: string
@@ -32,13 +32,16 @@ export function paintedWords(
   [before, after]: readonly [GameFacts, GameFacts],
   changes: readonly PaintChange[],
   sheets: Sheets,
-  built: readonly Built[] = [],
+  { built, emptied }: { readonly built: readonly Built[]; readonly emptied: readonly Emptied[] } = {
+    built: [],
+    emptied: [],
+  },
 ) {
   return changes.flatMap((change) => {
     const [was, is] = [before, after].map(({ maps }) => maps.find(({ id }) => id === change.mapId))
     // A canvas may fill in what an old map lacks, and this is only to look.
     return was && is && change.cells.length > 0
-      ? told(change, [structuredClone(was), structuredClone(is)], sheets, built)
+      ? told(change, [structuredClone(was), structuredClone(is)], sheets, built, emptied)
       : []
   })
 }
@@ -48,6 +51,7 @@ function told(
   [was, is]: readonly [MapData, MapData],
   sheets: Sheets,
   built: readonly Built[],
+  emptied: readonly Emptied[],
 ): string[] {
   const [old, now] = [new MapCanvas(was, sheets), new MapCanvas(is, sheets)]
   const tiles = [...new Map(cells.map(({ tileX: x, tileY: y }) => [`${x},${y}`, { x, y }])).values()]
@@ -57,7 +61,11 @@ function told(
       ({ mapId: id, area }) =>
         id === mapId && x >= area.x && y >= area.y && x < area.x + area.columns && y < area.y + area.rows,
     )
-  const painted = tiles.filter((tile) => !isBuilt(tile))
+  const cleared = emptied
+    .flatMap(({ mapId: id, tiles: some }) => (id === mapId ? some : []))
+    .filter((one) => !isBuilt(one))
+  const isCleared = ({ x, y }: Tile) => cleared.some((one) => one.x === x && one.y === y)
+  const painted = tiles.filter((tile) => !isBuilt(tile) && !isCleared(tile))
   const grounds = painted.flatMap((tile) => {
     const [from, to] = [old, now].map((canvas) => groundSaid(canvas, tile))
     return from === to ? [] : [{ ...tile, from, to }]
@@ -72,7 +80,8 @@ function told(
   const without = (all: ReadonlyMap<string, Standing>, others: ReadonlyMap<string, Standing>) =>
     [...all].flatMap(([key, one]) => (others.has(key) ? [] : [one]))
   const come = without(standingOn(now, painted), stood)
-  const gone = without(stood, stands)
+  // Of a building that went its roofs are no news of their own.
+  const gone = without(cleared.length > 0 ? standingOn(old, tiles, isCleared) : stood, stands)
   const still = [...standingOn(now, grounds)].flatMap(([key, one]) => (stood.has(key) ? [one] : []))
   const tall = new Map(come.flatMap(({ name, above }) => (above > 0 ? [[name, above] as const] : [])))
   const list = (title: string, some: readonly Standing[]) => {
@@ -84,6 +93,9 @@ function told(
     ...lines,
     ...list('new there', come),
     ...list('gone', gone),
+    ...groupsOf(cleared.filter((tile) => !gone.some((one) => isIn(one, tile)))).map(
+      (group) => `the building at ${areaWords(group)} is gone`,
+    ),
     // Under all there is on a map, and that would be a list of everything.
     ...(sameJsonValue(was.floor, is.floor) ? list('still standing on it or above it', still) : []),
     ...layers.come.map(({ plane }) =>
@@ -136,6 +148,9 @@ function brokenInto(gone: readonly Standing[], come: readonly Standing[]): strin
   })
 }
 
+const isIn = ({ from, to }: Standing, { x, y }: Tile): boolean =>
+  x >= from[0] && x <= to[0] && y >= from[1] && y <= to[1]
+
 const tilesIn = ({ from: [left, top], to: [right, bottom] }: Standing): Tile[] =>
   Array.from({ length: bottom - top + 1 }, (_, r) =>
     Array.from({ length: right - left + 1 }, (_, c) => ({ x: left + c, y: top + r })),
@@ -147,7 +162,11 @@ function looksTheSame({ sprites, previousSprites }: PaintChange['cells'][number]
 }
 
 /** What stands above the ground on `tiles`, a picture of several tiles and a building once and as a whole. */
-function standingOn(canvas: MapCanvas, tiles: readonly Tile[]): Map<string, Standing> {
+function standingOn(
+  canvas: MapCanvas,
+  tiles: readonly Tile[],
+  isCleared: (tile: Tile) => boolean = () => false,
+): Map<string, Standing> {
   const found = new Map<string, Standing>()
   const buildings: PartStanding[] = []
   const layers = canvas.open('ground', 'hero', 'overlay')
@@ -159,6 +178,7 @@ function standingOn(canvas: MapCanvas, tiles: readonly Tile[]): Map<string, Stan
         if (sheet && tilesBesidePictures(sheet).get(sprite.spriteId) === null) continue
         const standing = standingOf(sheet, sprite, tile)
         if (standing.isBuilding) buildings.push(standing)
+        else if (isCleared(tile) && canvas.partOf(sprite)) continue
         // What else lies on the ground is what one walks on.
         else if (planeOf(layer) !== 'ground') found.set(`${standing.what}:${standing.from.join()}`, standing)
       }

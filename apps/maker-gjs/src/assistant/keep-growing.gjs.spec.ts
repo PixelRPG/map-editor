@@ -242,6 +242,30 @@ export default async () => {
         PATIENT,
       )
 
+      await it(
+        'goes by its name when "nothing" is painted over it, in every size and colour',
+        async () => {
+          const t = await openGame()
+          const layers = JSON.stringify(t.map().layers.map(({ sprites }) => sprites?.length))
+          await t.draw(PANE)
+          await t.draw(roofed())
+          await t.keep({ grows: LOOKS })
+          const box = 'box row 1-5 column 1-7'
+          await t.build({ 'Hut, blue roof': box })
+          const told = await t.build({ nothing: box })
+          expect(told).toMatch(/gone: .*Hut 1,1\.\.7,5/)
+          expect(told).not.toContain('the building at')
+          expect(told).toContain('" at 2,5 went with its building.')
+          const own = t
+            .map()
+            .layers.flatMap(({ sprites = [] }) => sprites.filter((one) => one.spriteSetId === 'own-pieces'))
+          expect(own).toStrictEqual([])
+          // The ground is whole again.
+          expect(JSON.parse(layers)[0]).toBe(t.map().layers[0].sprites?.length)
+        },
+        PATIENT,
+      )
+
       await it('says how to name it where another sheet has that name as well', async () => {
         const t = await openGame()
         await t.draw(hut(4, 4))

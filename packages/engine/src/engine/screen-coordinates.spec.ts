@@ -59,7 +59,7 @@ class ResizeObserverStub {
  * observer loses nothing. `document` is the other way round — GJS has
  * one, Node does not, so it is only filled in when missing.
  *
- * Everything is restored afterwards: `test.mts` runs every suite in one
+ * Everything is restored afterwards: a part runs many suites in one
  * process, and a leaked `document` would quietly push other specs down
  * Excalibur's browser branches.
  */

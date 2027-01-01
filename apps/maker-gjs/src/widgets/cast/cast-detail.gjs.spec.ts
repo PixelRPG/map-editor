@@ -1,4 +1,4 @@
-/** GJS only, so it runs from `test.display.mts`: the words come through gettext. */
+/** GJS only, so it runs where there is a screen: the words come through gettext. */
 
 import { describe, expect, it, on } from '@gjsify/unit'
 

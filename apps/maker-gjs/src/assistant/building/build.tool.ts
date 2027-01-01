@@ -135,7 +135,7 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
     const text = [
       kept ? `${why}. Done as ${kept}; {"undo": "${kept}"} takes it back.` : `${why}. Only tried, nothing was changed.`,
       ...differenceWords(before, after, difference),
-      ...paintedWords([before, after], difference.painted, sheets, draft.built),
+      ...paintedWords([before, after], difference.painted, sheets, draft),
       ...draft.notes,
       ...moving.map(stepWords),
       ...stripWords(moving, bench.pictures),

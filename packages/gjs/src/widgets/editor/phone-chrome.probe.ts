@@ -91,8 +91,6 @@ const SHEET = { columns: 10, rows: 6, spriteWidth: 16, spriteHeight: 16 }
 const TILE_COUNT = SHEET.columns * SHEET.rows
 const OBJECT_COUNT = 6
 
-let styled = false
-
 /**
  * The UI font every measurement is taken in: GNOME's default since 47
  * (`adwaita-sans-fonts`), which is what the app runs under on the
@@ -107,22 +105,25 @@ let styled = false
  */
 const PROBE_FONT = 'Adwaita Sans 11'
 
+/** One for all calls: a display takes the same one only once. */
+let packageStyles: Gtk.CssProvider | null = null
+
 /**
- * Install the package stylesheet once, as the app does: without it every
+ * Install the package stylesheet, as the app does: without it every
  * button measures at Adwaita's defaults, and the numbers this probe
  * exists for — the 44 px targets, the pill table — are the CSS's doing.
+ * After each spec the screen is put back, so every measurement asks for it.
  */
 export function loadPackageStyles(): void {
   Adw.init()
-  if (styled) return
   const display = Gdk.Display.get_default()
   if (!display) throw new Error('no display for the package stylesheet')
-  const settings = Gtk.Settings.get_for_display(display)
-  settings.gtk_font_name = PROBE_FONT
-  const provider = new Gtk.CssProvider()
-  provider.load_from_string(packageStyle)
-  Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-  styled = true
+  Gtk.Settings.get_for_display(display).gtk_font_name = PROBE_FONT
+  if (!packageStyles) {
+    packageStyles = new Gtk.CssProvider()
+    packageStyles.load_from_string(packageStyle)
+  }
+  Gtk.StyleContext.add_provider_for_display(display, packageStyles, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 }
 
 function report(name: string, widget: Gtk.Widget): WidthReport {
