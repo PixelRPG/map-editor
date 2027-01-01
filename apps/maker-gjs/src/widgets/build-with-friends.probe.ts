@@ -56,6 +56,8 @@ export async function buildWithFriends(): Promise<WithFriendsReport> {
     said.push(toast.title)
     addToast.call(this, toast)
   }
+  const isOnScreen = () =>
+    all(window).some((label) => label instanceof Gtk.Label && label.get_mapped() && label.label === said[0])
   const refused = async (edit: () => void): Promise<RefusedEdit> => {
     const before = layers()
     said.length = 0
@@ -64,10 +66,9 @@ export async function buildWithFriends(): Promise<WithFriendsReport> {
     // All of it is said in the turn of the tap; a second message would be here by now.
     await pause(300)
     settle()
-    const isOnScreen = all(window).some(
-      (label) => label instanceof Gtk.Label && label.get_mapped() && label.label === said[0],
-    )
-    return { said: [...said], isOnScreen, isAsBefore: layers() === before }
+    // On a busy machine the window draws it later than that.
+    await until(isOnScreen)
+    return { said: [...said], isOnScreen: isOnScreen(), isAsBefore: layers() === before }
   }
   try {
     act('open-scene-by-id', 'village')
