@@ -15,6 +15,7 @@ import { type MapBounds, mapLeft, mapTop } from './map-bounds.ts'
 import { tileKey } from './blocked-tiles.ts'
 import { copyTileSprite, getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
 import {
+  bringRoof,
   cellsUnder,
   editorOfLayer,
   type Execute,
@@ -85,6 +86,8 @@ export function layBuilding(request: LayBuildingRequest, execute: Execute): Comm
   }
   const { mapResource: map, entityLibrary } = request.scene
   if (!map?.mapData) return null
+  // First of all: without its ridge it is no house, and what makes room for it stays then.
+  if (!bringRoof(request, run)) return null
   const cells = roomForBuilding(map, request)
   const [first] = cells
   if (first) run(new PaintCellsCommand({ layerId: first.layerId, label: { verb: 'stamp' }, cells }))

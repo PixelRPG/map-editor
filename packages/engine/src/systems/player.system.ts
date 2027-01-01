@@ -30,7 +30,7 @@ import { makeRoomOn } from '../services/room-for-heroes.ts'
 import { arriveTogether } from '../services/come-in.ts'
 import { type HeroStart, heroStart, makeRoomWhereSaved } from '../services/hero-start.ts'
 import { holdInPicture } from '../services/group-edge.ts'
-import { hasHeroInRun, heroesIn, isHeroOf, sitsOut } from '../services/heroes.ts'
+import { hasHeroInRun, heroesIn, isHeroOf, sitsOut, standingOf } from '../services/heroes.ts'
 import { showHero } from '../services/hero-picture.ts'
 import { holdInsideEdge } from '../services/tile-entry.ts'
 import { isRoomFor, tilesInTheWay, tilesUnder } from '../services/foot-room.ts'
@@ -144,7 +144,16 @@ export class PlayerSystem extends System {
   }
 
   private readonly noteBuilt = ({ command }: { command: Command }): void => {
-    this.built.push(...(command.footprint?.()?.tiles ?? []))
+    const tiles = command.footprint?.()?.tiles ?? []
+    this.built.push(...tiles)
+    if (!this.scene || !isWorldAlive(this.scene)) return
+    // The walls may push before the next update looks for room.
+    for (const hero of heroesIn(this.scene)) {
+      const at = standingOf(hero)
+      const isOnIt = tiles.some(({ tileX, tileY }) => tileX === at.tileX && tileY === at.tileY)
+      const pc = hero.get(PlayerActorComponent)
+      if (isOnIt && pc) pc.isInWall = true
+    }
   }
 
   public dispose(): void {
