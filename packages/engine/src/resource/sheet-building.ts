@@ -5,7 +5,7 @@
 
 import type { SheetPiece, SpriteSetData } from '../types/data/SpriteSetData.ts'
 import { type BuildingColours, type BuildingPlan, buildingStamp, NO_TILE, smallestSize } from './building.ts'
-import { spriteOfPiece } from './sheet-piece.ts'
+import { pieceOfSprite, spriteOfPiece } from './sheet-piece.ts'
 
 /** A part that can have another colour, and what it and each colour are called. */
 export interface SheetBuildingColours extends BuildingColours {
@@ -164,7 +164,30 @@ export function picturesOfBuildings(sheet: SheetOfBuildings): ReadonlySet<SheetP
   return found
 }
 
-/** The picture of several tiles on `sheet` that is `plan` in its smallest size: both are one thing. */
+const others = new WeakMap<SheetOfBuildings, ReadonlyMap<number, number | null>>()
+
+/**
+ * The tiles of `sheet` a building has beside those of its picture: in another colour, with the tile of the
+ * picture each is in the place of, and windows, which lie on one of them, with `null`.
+ */
+export function tilesBesidePictures(sheet: SheetOfBuildings): ReadonlyMap<number, number | null> {
+  let found = others.get(sheet)
+  if (!found) {
+    const pairs = buildingsIn(sheet).flatMap((building) => {
+      if (!pictureOfBuilding(sheet, building)) return []
+      const { colours = [], windows } = building
+      const inColour = colours.flatMap(({ tiles: [drawn, ...looks] }) =>
+        looks.flatMap((tiles) => tiles.map((tile, i) => [tile, drawn[i]] as const)),
+      )
+      return [...(windows?.tiles ?? []).map((tile) => [tile, null] as const), ...inColour]
+    })
+    found = new Map(pairs.filter(([tile]) => !pieceOfSprite(sheet, tile)))
+    others.set(sheet, found)
+  }
+  return found
+}
+
+/** The picture of several tiles on `sheet` that is `plan` in its smallest size, windows aside: both are one thing. */
 export function pictureOfBuilding(
   sheet: Pick<SpriteSetData, 'columns' | 'pieces'>,
   plan: BuildingPlan,
@@ -172,7 +195,7 @@ export function pictureOfBuilding(
   const { columns, rows } = smallestSize(plan)
   const alike = (sheet.pieces ?? []).filter((piece) => piece.columns === columns && piece.rows === rows)
   if (alike.length === 0) return null
-  const layers = buildingStamp({ plan, spriteSetId: '' }).piece.layers
+  const layers = buildingStamp({ plan: { ...plan, windows: undefined }, spriteSetId: '' }).piece.layers
   const shown = Array.from({ length: columns * rows }, (_, i) =>
     layers.flatMap(({ cells }) => cells[i].map(({ spriteId }) => spriteId)).join(),
   )

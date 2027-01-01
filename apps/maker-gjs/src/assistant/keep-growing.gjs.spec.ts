@@ -23,6 +23,24 @@ const hut = (columns: number, rows: number, colour = 'w') => ({
 })
 const GROWS = { wider: 'column 2', taller: 'row 2', door: 'column 1 row 3' }
 
+const PANE = {
+  paper: 'pane',
+  size: '16x16',
+  colours: { b: '#203050' },
+  shapes: [{ colour: 'b', fill: 'box row 4-11 column 4-11' }],
+}
+/** The hut with a roof over its upper two rows of tiles. */
+const roofed = (wall = COLOURS.w) => {
+  const { shapes, ...paper } = hut(4, 4)
+  const roof = { colour: 'r', fill: 'box row 0-31 column 0-63' }
+  return { ...paper, colours: { ...COLOURS, w: wall }, shapes: [...shapes, roof] }
+}
+const LOOKS = {
+  ...GROWS,
+  windows: { paper: 'pane', row: 'row 2' },
+  colours: { roof: { blue: { r: '#3050a0' } } },
+}
+
 async function openGame() {
   const folder = harvestCopy()
   const bench = await benchAt(folder)
@@ -168,6 +186,58 @@ export default async () => {
           expect(await t.call('look_at_pictures', { pictures: ['own-pieces:Hut'] })).toContain('#a8483a')
           // Somebody worked on it, so it is not taken away under their hands.
           expect(await t.undo('k1')).toContain('REFUSED "Hut", own-pieces#0 was changed again since "k1"')
+        },
+        PATIENT,
+      )
+
+      await it(
+        'has windows and roofs in other colours, is one thing in each of them, and goes as one',
+        async () => {
+          const t = await openGame()
+          const before = t.project().spriteSets
+          await t.draw(PANE)
+          await t.draw(roofed())
+          const told = await t.keep({ grows: LOOKS })
+          expect(told).toContain('A window comes in every second column of row 2.')
+          expect(told).toContain('It has roof in red or blue: paint "Hut, blue roof".')
+          const sheet = await t.sheet()
+          // Its own sixteen, a window, and the eight of the roof in blue.
+          expect([sheet?.sprites.length, sheet?.pieces?.length]).toStrictEqual([25, 1])
+          const seen = await t.call('look_at_pictures', { sheet: 'own-pieces' })
+          expect(seen).toContain('with a door (roof in red or blue).')
+          expect(seen.split('Hut').length).toBe(2)
+
+          const built = await t.build({ 'Hut, blue roof': 'box row 1-5 column 1-7' })
+          expect(built).toContain('Hut row 1-5 column 1-7 (1,1 to 7,5) with its door at 2,5')
+          const shown = (await t.call('look_at_place', { map: t.mapId })).split('\n')
+          const painted = shown.find((line) => line.startsWith('Painted there: ')) ?? ''
+          expect(painted).toMatch(/Hut 1,1\.\.7,5[;.]/)
+          expect(painted.split('Hut').length).toBe(2)
+          expect(await t.build({ Hut: 'box row 1-5 column 1-7' })).not.toContain('REFUSED')
+          await t.call('build', { undo: 'b2' })
+
+          // Only the blue roof and the window are on the map, and both count.
+          expect(await t.undo('k1')).toContain('is still painted: ')
+          await t.draw(roofed('#402010'))
+          expect(await t.keep({ grows: { ...LOOKS, colours: undefined } })).toContain(
+            'REFUSED grows leaves out a window or a colour of before that is painted: ',
+          )
+          const more = { ...LOOKS, colours: { roof: { green: { r: '#208040' }, ...LOOKS.colours.roof } } }
+          expect(await t.keep({ grows: more })).toContain('as own-pieces#0 in the place of the one before')
+          const wider = await t.sheet()
+          const blueOf = (one: typeof sheet) => {
+            const [roof] = buildingsIn(one ?? {})[0].colours ?? []
+            return roof.tiles[roof.names.indexOf('Blue')]
+          }
+          expect(wider?.sprites.length).toBe(33)
+          expect(blueOf(wider)).toStrictEqual(blueOf(sheet))
+          await t.undo('k2')
+          expect(await t.sheet()).toStrictEqual(sheet)
+          await t.call('build', { undo: 'b1' })
+          await t.undo('k1')
+          expect([t.hasSheet(), t.project().spriteSets]).toStrictEqual([false, before])
+          expect(await t.undo('k4')).toContain('There again: "Hut"')
+          expect(await t.sheet()).toStrictEqual(sheet)
         },
         PATIENT,
       )

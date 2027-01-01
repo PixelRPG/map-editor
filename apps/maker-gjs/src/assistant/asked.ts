@@ -38,6 +38,11 @@ export class Asked {
     return this.fields[key]
   }
 
+  /** What is in a field, with the fields it may have itself. */
+  within(key: string, keys: readonly string[]): Asked {
+    return new Asked(this.fields[key], keys, this.nameOf(key))
+  }
+
   /** Only these fields of it. */
   only(keys: readonly string[]): Asked {
     return new Asked(Object.fromEntries(keys.map((key) => [key, this.fields[key]])), keys, this.where)

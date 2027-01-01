@@ -7,6 +7,7 @@ import {
   type SpriteDataSet,
   type SpriteSetData,
   spriteOfPiece,
+  tilesOfBuilding,
   withoutPiece,
   withPiece,
 } from '@pixelrpg/engine'
@@ -31,7 +32,13 @@ export interface PieceOnSheet {
   readonly picture: Picture
   /** What is as big as one pulls it, and looks like this in its smallest size. */
   readonly building?: SheetBuilding
+  /** The tiles of the building that are not in its picture: a window, a roof in another colour. Drawn below each other. */
+  readonly more?: { readonly sprites: readonly SpriteDataSet[]; readonly picture: Picture }
 }
+
+/** All tiles that come and go with it. */
+export const spritesOf = ({ sprites, more }: Pick<PieceOnSheet, 'sprites' | 'more'>): readonly SpriteDataSet[] =>
+  more ? [...sprites, ...more.sprites] : sprites
 
 type Shape = Pick<PieceOnSheet, 'spriteSetId' | 'piece' | 'sprites'>
 
@@ -58,7 +65,16 @@ export function pieceOnSheet(
     const own = pictureOfBuilding(sheet, one)
     return own?.col === piece.col && own.row === piece.row
   })
-  return picture && { spriteSetId, across: sheet.columns, piece, sprites, picture, ...(building && { building }) }
+  if (!picture) return null
+  const whole = { spriteSetId, across: sheet.columns, piece, sprites, picture }
+  if (!building) return whole
+  const own = new Set(sprites.map(({ id }) => id))
+  const ids = new Set(tilesOfBuilding(building).filter((id) => !own.has(id)))
+  // In the order of the building, where a colour that lost a tile is left out as in the app.
+  const others = [...ids].flatMap((id) => sheet.sprites.find((sprite) => sprite.id === id) ?? [])
+  if (others.length === 0) return { ...whole, building }
+  const drawn = pictures.read({ spriteSetId, spriteIds: others.map(({ id }) => id), columns: 1 })
+  return drawn && { ...whole, building, more: { sprites: others, picture: drawn } }
 }
 
 type PieceEditor = Pick<DrawingStore, 'resource' | 'sheets' | 'comingSheets'>
@@ -74,9 +90,11 @@ export async function putPiece(
   to: PieceOnSheet,
   isNewSheet = !store.resource?.spriteSets.has(to.spriteSetId),
 ): Promise<string | null> {
-  const { spriteSetId, across, piece, sprites, picture, building } = to
+  const { spriteSetId, across, piece, picture, building, more } = to
+  const sprites = spritesOf(to)
   const size = { width: picture.width / piece.columns, height: picture.height / piece.rows }
-  const tiles = tilesOfPicture(picture, size).map((one, i) => ({ id: sprites[i].id, picture: one, like: sprites[i] }))
+  const drawings = [picture, ...(more ? [more.picture] : [])].flatMap((one) => tilesOfPicture(one, size))
+  const tiles = drawings.map((one, i) => ({ id: sprites[i].id, picture: one, like: sprites[i] }))
   if (isNewSheet) {
     // Translators: the set of the pictures somebody drew in the app that are larger than one tile.
     const first = sheetOf({ id: spriteSetId, name: _('Own large drawings'), columns: across }, tiles)
@@ -85,7 +103,7 @@ export async function putPiece(
     const added = await store.comingSheets.import({ ...first, data }, { isShown: true })
     return added?.id ?? null
   }
-  const left = (from?.sprites ?? []).filter(({ id }) => !sprites.some((sprite) => sprite.id === id))
+  const left = (from ? spritesOf(from) : []).filter(({ id }) => !sprites.some((sprite) => sprite.id === id))
   const clear = left.map(({ id }) => ({ id, picture: emptyPicture(size) }))
   const drawn = [...tiles, ...clear].flatMap(({ id, picture: one }) => {
     const png = pngOf(textureOf(one))
@@ -108,19 +126,19 @@ export async function putPiece(
 export function takePieceOut(store: Pick<ProjectStore, 'resource' | 'sheets' | 'deleteSpriteSet'>, from: PieceOnSheet) {
   const { spriteSetId } = from
   const sheet = store.resource?.spriteSets.get(spriteSetId)?.data
-  const isLast = spriteSetId.startsWith(OWN_PIECES) && sheet?.sprites.length === from.sprites.length
+  const isLast = spriteSetId.startsWith(OWN_PIECES) && sheet?.sprites.length === spritesOf(from).length
   if (isLast && store.deleteSpriteSet(spriteSetId, { isUndo: true })) return true
   return store.sheets.takeOutPictures(
     spriteSetId,
-    from.sprites.map(({ id }) => id),
+    spritesOf(from).map(({ id }) => id),
     (draft) => say(draft, from, null),
   )
 }
 
 /** What the sheet says of it. Its buildings stay in their order, also those nobody can read. */
 function say(draft: SpriteSetData, from: PieceOnSheet | null, to: PieceOnSheet | null): void {
-  const own = new Map(to?.sprites.map((sprite) => [sprite.id, sprite]))
-  const left = new Set(from?.sprites.flatMap(({ id }) => (own.has(id) ? [] : [id])))
+  const own = new Map((to ? spritesOf(to) : []).map((sprite) => [sprite.id, sprite]))
+  const left = new Set((from ? spritesOf(from) : []).flatMap(({ id }) => (own.has(id) ? [] : [id])))
   draft.sprites = draft.sprites.filter(({ id }) => !left.has(id)).map((sprite) => own.get(sprite.id) ?? sprite)
   const others = from ? withoutPiece(draft.pieces ?? [], from.piece) : (draft.pieces ?? [])
   draft.pieces = to ? withPiece(others, to.piece) : others

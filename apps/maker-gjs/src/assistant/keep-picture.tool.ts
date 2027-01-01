@@ -89,8 +89,14 @@ export const keepPictureTool: Tool = {
         description:
           'The paper is the smallest size, with each column and row of tiles once. These repeat, counted from 0: ' +
           '{"wider": "column 1-2", "taller": "row 2", "door": "column 3 row 4"}. Each time, the columns come in together ' +
-          '("column 1 3": one on each side of a door), the rows one by one. The door is drawn there and can be led on.',
-        properties: { wider: { type: 'string' }, taller: { type: 'string' }, door: { type: 'string' } },
+          '("column 1 3": one on each side of a door), the rows one by one. The door is drawn there and can be led on. ' +
+          '"windows": {"paper": "pane", "row": "row 2"} lays a paper of one tile, clear around the window, into every second ' +
+          'column of a row. "colours": {"roof": {"red": {}, "blue": {"r": "blue 2", "s": "blue 3"}}}: what letters of the paper ' +
+          'are in another colour; {} names the one that is drawn. It is painted as "Hut, blue roof".',
+        properties: {
+          ...{ wider: { type: 'string' }, taller: { type: 'string' }, door: { type: 'string' } },
+          ...{ windows: { type: 'object' }, colours: { type: 'object' } },
+        },
       },
     },
   },

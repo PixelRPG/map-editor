@@ -189,12 +189,12 @@ function colourNamed(text: string, letters: Colours, ramps: readonly ColourRamp[
   return ramps.find((ramp) => ramp.name === name)?.colours[Number(step) - 1] ?? null
 }
 
-/** The letters somebody gives a colour. */
-export function coloursNamed(asked: Asked, ramps: readonly ColourRamp[]): Colours {
+/** The letters somebody gives a colour, in the field `key`. */
+export function coloursNamed(asked: Asked, ramps: readonly ColourRamp[], key = 'colours'): Colours {
   return Object.fromEntries(
-    Object.entries(asked.table('colours') ?? {}).map(([letter, text]) => [
+    Object.entries(asked.table(key) ?? {}).map(([letter, text]) => [
       letter,
-      colourNamed(text, {}, ramps) ?? asked.refuse(`colours.${letter}`, NO_COLOUR),
+      colourNamed(text, {}, ramps) ?? asked.refuse(`${key}.${letter}`, NO_COLOUR),
     ]),
   )
 }
