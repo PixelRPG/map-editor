@@ -1,4 +1,4 @@
-import { CLEAR, clearDrawing, type Drawing, sizeOf } from './drawing.ts'
+import { CLEAR, clearDrawing, type Drawing, type Place, type Size, sizeOf } from './drawing.ts'
 import { DrawingError, DrawingProblem } from './drawing.error.ts'
 import { cutOut, withPicture } from './edits.ts'
 
@@ -18,6 +18,12 @@ export const GROUND_PIECES: readonly number[] = Array.from({ length: 256 }, (_, 
 /** So many pieces stand in one row of the sheet; the last place of it stays free. */
 const PER_ROW = 8
 
+/** Where the piece at this place of {@link GROUND_PIECES} is on the sheet, with tiles of `size`. */
+export const placeOfPiece = (at: number, { width, height }: Size): Place => ({
+  row: Math.floor(at / PER_ROW) * height,
+  column: (at % PER_ROW) * width,
+})
+
 /**
  * All 47 pieces of a ground on one sheet, in the order the maker knows by
  * itself. `patch` is a piece of it two tiles wide and high with its edge all
@@ -34,10 +40,7 @@ export function groundSheet(patch: Drawing, inside: Drawing): Drawing {
   }
   const sheetSize = { width: PER_ROW * width, height: Math.ceil(GROUND_PIECES.length / PER_ROW) * height }
   return GROUND_PIECES.reduce(
-    (sheet, mask, i) => {
-      const place = { row: Math.floor(i / PER_ROW) * height, column: (i % PER_ROW) * width }
-      return withPicture(sheet, place, groundPiece(patch, inside, mask))
-    },
+    (sheet, mask, i) => withPicture(sheet, placeOfPiece(i, { width, height }), groundPiece(patch, inside, mask)),
     clearDrawing(sheetSize, inside.colours),
   )
 }

@@ -17,7 +17,7 @@ assistant's `shape-words.ts`), what one step back is (`strokes.ts`), which colou
 
 For whoever draws by words there is more in it, which the page may use later: a body or clumps in a
 material of four shades (`material.ts`, shapes written as in `shape-words.ts`), the twelve pictures of a
-walk from three standing ones (`walk.ts`), all 47 pieces of a ground from two pictures (`ground.ts`), a
+walk from three standing ones (`walk.ts`), all 47 pieces of a ground from two pictures (`ground.ts`), or from one tile and the look of its edge (`ground-edge.ts`), a
 picture that shows through from underneath (`enlarged.ts`, `rulers.ts`), and hints at what may be wrong
 (`checks.ts`). The hints are measured on the figures of our games: four of five have none.
 

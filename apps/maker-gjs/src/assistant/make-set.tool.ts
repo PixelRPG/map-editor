@@ -1,4 +1,15 @@
-import { cutOut, type Drawing, groundSheet, seamRemarks, sizeOf, STEPS, WAYS, walkSheet } from '@pixelrpg/drawing'
+import {
+  cutOut,
+  type Drawing,
+  GroundEdge,
+  groundSheet,
+  groundWithEdge,
+  seamRemarks,
+  sizeOf,
+  STEPS,
+  WAYS,
+  walkSheet,
+} from '@pixelrpg/drawing'
 
 import { Asked } from './asked.ts'
 import { hintsOf, inWords, onGround, repeated, together, walkWords } from './looks.ts'
@@ -9,6 +20,7 @@ import { type Answer, Refusal, type Tool } from './tool.ts'
 import type { Workbench } from './workbench.ts'
 
 const KINDS = ['walk', 'carry', 'ground'] as const
+const EDGES = Object.values(GroundEdge)
 
 /** Many pictures out of a few drawn ones. */
 export const makeSetTool: Tool = {
@@ -18,7 +30,8 @@ export const makeSetTool: Tool = {
     'Makes many pictures of a few, on a paper of its own, as a draft to touch up with draw. "walk": the 12 steps of a ' +
     'figure from the views down, up and left of a paper, feet in the lowest row and row 0 free. "carry": a ' +
     'figure of the game with a thing in the hands, from views of it with raised arms, on the legs of its own walk. "ground": all 47 pieces ' +
-    'of a ground from the views inside (one tile that fits to itself) and patch (two by two tiles with its edge around).',
+    'of a ground from the view inside (one tile that fits to itself) and an "edge", or a view patch with an edge of your ' +
+    'own (two by two tiles with it around).',
   input: {
     type: 'object',
     required: ['kind', 'paper', 'name'],
@@ -28,18 +41,26 @@ export const makeSetTool: Tool = {
       paper: { type: 'string', description: 'The paper with the views.' },
       name: { type: 'string', description: 'Of the new paper, as "cat-walk".' },
       figure: { type: 'string', description: 'For "carry": the figure of the game, as "people-child".' },
+      edge: {
+        type: 'string',
+        enum: EDGES,
+        description:
+          'For a ground: a ragged and darker edge, a row of stones, or one dark line. The view inside is enough then.',
+      },
       legs: { type: 'integer', description: 'For a walk: how many rows from below are legs. 1 for feet only.' },
     },
   },
 
   async run(input, bench) {
-    const asked = new Asked(input, ['kind', 'paper', 'name', 'figure', 'legs'])
+    const asked = new Asked(input, ['kind', 'paper', 'name', 'figure', 'legs', 'edge'])
     const kind = asked.oneOf('kind', KINDS) ?? asked.refuse('kind', `is missing: one of ${KINDS.join(', ')}`)
     const from = asked.neededText('paper')
     const paper = bench.papers.find(from) ?? asked.refuse('paper', `is "${from}", and there is no such paper`)
     const name = asked.neededText('name')
     const last = bench.papers.find(name)
     if (last && last.kind !== kind) asked.refuse('name', `is "${name}", a paper with something else. Take another one`)
+    const edge = asked.oneOf('edge', EDGES)
+    if (edge && kind !== 'ground') asked.refuse('edge', 'is for "ground"')
     if (kind === 'carry') {
       const figure = await figureCalled(bench, asked.neededText('figure'))
       const { views, notes } = raisedArmsOf(paper, figure, asked.number('legs'))
@@ -47,7 +68,7 @@ export const makeSetTool: Tool = {
       return answerForCarry(bench, made, figure.id, notes)
     }
     if (asked.has('figure')) asked.refuse('figure', 'is for "carry"')
-    const views = kind === 'walk' ? walkOf(paper, asked.number('legs') ?? 1) : groundOf(paper)
+    const views = kind === 'walk' ? walkOf(paper, asked.number('legs') ?? 1) : groundOf(paper, edge)
     // Standing is as it was drawn, so what was said of hand and head still holds.
     const points = kind === 'walk' ? paper.points : undefined
     return answerForSet(bench, bench.papers.put(bench.papers.next({ name, kind, views, points }, last)))
@@ -73,11 +94,13 @@ function walkOf(paper: Paper, legs: number): Views {
   return Object.fromEntries(steps)
 }
 
-function groundOf(paper: Paper): Views {
-  const { patch, inside } = paper.views
-  if (patch && inside) return { pieces: groundSheet(patch, inside), inside }
-  const names = Object.keys(paper.views).join(', ')
-  throw new Refusal(`A ground needs the views inside and patch. "${paper.name}" has ${names}.`)
+function groundOf({ name, views }: Paper, edge?: GroundEdge): Views {
+  const { patch, inside } = views
+  if (inside && edge) return { pieces: groundWithEdge(inside, edge), inside }
+  if (inside && patch) return { pieces: groundSheet(patch, inside), inside }
+  const names = Object.keys(views).join(', ')
+  const missing = inside ? 'Add an "edge", or a view patch with one' : 'The view inside is missing'
+  throw new Refusal(`A ground needs the view inside, and "edge" or the view patch. "${name}" has ${names}. ${missing}.`)
 }
 
 async function answerForSet(bench: Workbench, paper: Paper): Promise<Answer> {
