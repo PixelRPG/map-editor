@@ -190,11 +190,11 @@ export function deeds({ side, store }: Person, random: () => number, undoAfter: 
     },
     sheetOnMap: () => {
       const id = sheet()
-      if (id) store.putSheetOnMap(mapId(), id)
+      if (id) store.mapSheets.put(mapId(), id)
     },
     sheetOffMap: () => {
       const map = mapId()
-      store.takeSheetOffMap(map, one(store.sheetsOfMap(map))?.id ?? '')
+      store.mapSheets.takeOff(map, one(store.mapSheets.of(map))?.id ?? '')
     },
     // Few places on few pictures, so that two draw on the same pixel now and then.
     draw: () => {

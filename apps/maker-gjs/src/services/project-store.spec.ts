@@ -3429,7 +3429,7 @@ export default async () => {
 
     await it('come to the map behind the ones it has, and to a friend', async () => {
       const { store, map, live, session } = town()
-      store.attachSheets('cave', ['houses', 'ground'])
+      store.mapSheets.attach('cave', ['houses', 'ground'])
       const [ground, houses] = map.spriteSets
       expect([ground.id, ground.firstGid, houses.id]).toStrictEqual(['ground', 1, 'houses'])
       expect(houses.firstGid > 4).toBe(true)
@@ -3513,10 +3513,10 @@ export default async () => {
 
     await it('go off the map again until somebody has painted with them', async () => {
       const { store, map, live, painted, session } = town()
-      const offer = store.putSheetOnMap('cave', 'houses')
+      const offer = store.mapSheets.put('cave', 'houses')
       const was = offer?.left()
-      expect(store.putSheetOnMap('cave', 'houses')).toBe(null)
-      expect(store.putSheetOnMap('cave', 'broken')).toBe(null)
+      expect(store.mapSheets.put('cave', 'houses')).toBe(null)
+      expect(store.mapSheets.put('cave', 'broken')).toBe(null)
       painted.add('houses')
       expect(offer?.left() === was).toBe(false)
       painted.clear()
@@ -3531,13 +3531,13 @@ export default async () => {
     await it('are taken off by hand when nothing of them lies there, and come back with Undo', async () => {
       const { store, data, map, live, painted, session } = town()
       painted.add('ground')
-      expect(store.sheetsOfMap('cave').map(({ id, tiles }) => [id, tiles])).toStrictEqual([['ground', 1]])
-      expect(store.takeSheetOffMap('cave', 'ground')).toBe(null)
+      expect(store.mapSheets.of('cave').map(({ id, tiles }) => [id, tiles])).toStrictEqual([['ground', 1]])
+      expect(store.mapSheets.takeOff('cave', 'ground')).toBe(null)
       painted.clear()
       Object.assign(map, { floor: { layerId: 'ground', spriteSetId: 'ground', spriteId: 0 } })
-      expect(store.takeSheetOffMap('cave', 'ground')).toBe(null)
+      expect(store.mapSheets.takeOff('cave', 'ground')).toBe(null)
       Object.assign(map, { floor: undefined })
-      const offer = store.takeSheetOffMap('cave', 'ground')
+      const offer = store.mapSheets.takeOff('cave', 'ground')
       expect([map.spriteSets.length, live.size, data.spriteSets.length]).toStrictEqual([0, 0, 3])
       expect(session.sent.map(({ kind }) => kind)).toStrictEqual(['__project/map.spritesets.set'])
       expect(offer?.left()).toBe(true)
@@ -3550,12 +3550,12 @@ export default async () => {
       Object.assign(store.project?.resource.maps.get('cave') ?? {}, { tilesOf: () => [{}] })
       const [engine] = [store.liveEngine()]
       store.liveEngine = () => ({ ...engine, currentMapId: 'cave' }) as never
-      expect([painted.size, store.sheetsOfMap('cave')[0].tiles]).toStrictEqual([0, 0])
+      expect([painted.size, store.mapSheets.of('cave')[0].tiles]).toStrictEqual([0, 0])
     })
 
     await it('stay away when the project has them no more or could not read them', async () => {
       const { store, map, session } = town()
-      store.attachSheets('cave', ['broken', 'gone'])
+      store.mapSheets.attach('cave', ['broken', 'gone'])
       expect(map.spriteSets.map(({ id }) => id)).toStrictEqual(['ground'])
       expect(session.sent).toHaveLength(0)
     })

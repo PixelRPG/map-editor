@@ -246,6 +246,7 @@ import walkSuite from './widgets/walk.spec.js'
 import starterNamesSuite from './services/starter-names.model.spec.js'
 import starterPacksSuite from './services/starter-packs.spec.js'
 import mapSheetsSuite from './services/map-sheets.spec.js'
+import sheetsOnMapsSuite from './services/sheets-on-maps.spec.js'
 import tilesControllerSuite from './services/tiles-controller.spec.js'
 import tilesViewModelSuite from './services/tiles-view-model.spec.js'
 import roundDrawingSuite from './services/round-drawing.spec.js'
@@ -529,6 +530,7 @@ const PARTS = {
     textsPageModelSuite,
     thingCategoriesSuite,
     mapSheetsSuite,
+    sheetsOnMapsSuite,
     tilesControllerSuite,
     tilesViewModelSuite,
     togetherModelSuite,

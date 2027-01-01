@@ -790,7 +790,7 @@ export default async () => {
         const deeds: Record<string, [Edit, object]> = {
           'copies a map': [(store) => void store.duplicateMap('map-1', 'Copy'), everywhere],
           'puts it on another': [
-            (store) => void store.putSheetOnMap('map-2', 'tiles'),
+            (store) => void store.mapSheets.put('map-2', 'tiles'),
             { 'map-1': ['tiles'], 'map-2': ['tiles'] },
           ],
         }
@@ -945,7 +945,7 @@ export default async () => {
             })
             store.resource?.spriteSets.set(sheet, tiles() as never)
           }
-          store.putSheetOnMap('map-1', id)
+          store.mapSheets.put('map-1', id)
         }
       for (const hostFirst of [true, false]) {
         const { host, guest } = pair()
@@ -984,7 +984,7 @@ export default async () => {
               person.store.data?.spriteSets.push({ id, path: `./${id}.json`, type: 'spriteset', firstGid: 1 })
               person.store.resource?.spriteSets.set(id, tiles() as never)
             }
-            person.store.putSheetOnMap('map-1', own)
+            person.store.mapSheets.put('map-1', own)
           }
           for (const person of hostFirst ? [host, guest] : [guest, host]) person.receive()
           const [here, there] = [host, guest].map(({ store }) => theMap(store).spriteSets ?? [])

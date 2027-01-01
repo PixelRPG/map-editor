@@ -69,7 +69,7 @@ const has = (store: Person['store'], sheet: string) => !!store.data?.spriteSets.
 const tags: Deed = ({ store }, sheet) => void store.sheets.setTileTags(sheet, new Map([[2, ['Lamp']]]))
 const putsPoints: Deed = ({ store }, sheet) =>
   void store.sheets.changePoints(sheet, undefined, { south: { head: { x: 8, y: 2 } } } as SheetPoints)
-const putsOnMap: Deed = ({ store }, sheet) => void store.putSheetOnMap('cave', sheet)
+const putsOnMap: Deed = ({ store }, sheet) => void store.mapSheets.put('cave', sheet)
 
 /** Bring in a small sheet; answers its id, while its picture is still being read. */
 function bringIn({ store }: Person): { sheet: string; isRead: Promise<unknown> } {
@@ -311,7 +311,7 @@ export default async () => {
         await until(() => has(eva.store, sheet))
         await two.hear('host')
         await two.quiet()
-        expect([two.host, two.guest, eva].map(({ store }) => store.isSheetOnMap('cave', sheet))).toStrictEqual([
+        expect([two.host, two.guest, eva].map(({ store }) => store.mapSheets.has('cave', sheet))).toStrictEqual([
           true,
           true,
           true,

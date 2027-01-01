@@ -277,7 +277,7 @@ export default async () => {
         const two = await Two.meet()
         const { host, guest } = two
         await addPack(host)
-        host.store.putSheetOnMap('room', 'pack')
+        host.store.mapSheets.put('room', 'pack')
         await two.quiet()
         two.hold('guest')
         const components = [{ type: 'visual', spriteSetId: 'pack', spriteId: 1 }]
