@@ -19,12 +19,12 @@ import { areaWords, boxAround, groupsOf } from './written-map.ts'
 
 type Building = Paint & { readonly kind: 'building' }
 
-/** A building that stands, and the tile its door is in. */
+/** A building that stands, and the tile its door is in; a market stall has none. */
 export interface Built {
   readonly mapId: string
   readonly name: string
   readonly area: PieceArea
-  readonly door: Tile
+  readonly door?: Tile
 }
 
 /** One building for each group of marks that touch, as big as the box around them. */
@@ -68,10 +68,9 @@ function furnishOne({ name, stamp }: Building, origin: Tile, { map, painted, wor
     draft.notes.push(`The start was where ${name} stands now, and is at ${to.x},${to.y}.`)
   }
   const { doorway, columns, rows } = stamp
-  if (!doorway) return
-  const door = { x: origin.x + doorway.x, y: origin.y + doorway.y }
-  if (!doorOn(map, door, work)) putDoorIn(map, door, stamp.building.spriteSetId, work)
-  draft.built.push({ mapId: map.id, name, area: { ...origin, columns, rows }, door })
+  const door = doorway && { x: origin.x + doorway.x, y: origin.y + doorway.y }
+  if (door && !doorOn(map, door, work)) putDoorIn(map, door, stamp.building.spriteSetId, work)
+  draft.built.push({ mapId: map.id, name, area: { ...origin, columns, rows }, ...(door ? { door } : {}) })
 }
 
 /** The maker's own door with the picture of the sheet; it leads nowhere before somebody says where to. */
@@ -93,13 +92,13 @@ export function tellBuilt(map: MapData, work: Work): void {
   if (here.length === 0) return
   const words = here.map(({ name, area: { x, y, columns, rows }, door }) => {
     const corner = { x: x + columns - 1, y: y + rows - 1 }
-    return `${name} ${areaWords([{ x, y }, corner])} with its door at ${door.x},${door.y}`
+    return `${name} ${areaWords([{ x, y }, corner])}${door ? ` with its door at ${door.x},${door.y}` : ''}`
   })
   notes.push(`Built on ${map.id}: ${words.join('; ')}. One walks behind the upper row.`)
-  const shut = here.filter(({ door }) => !leadsSomewhere(map, door, work))
+  const shut = here.flatMap(({ door }) => (door && !leadsSomewhere(map, door, work) ? [door] : []))
   const [first] = shut
   if (!first) return
   const which = shut.length === 1 ? 'One door leads' : `${shut.length} doors lead`
-  const call = JSON.stringify({ door: [map.id, first.door.x, first.door.y], room: true })
+  const call = JSON.stringify({ door: [map.id, first.x, first.y], room: true })
   notes.push(`${which} nowhere yet: ${call} makes a room behind it, "to" leads elsewhere.`)
 }

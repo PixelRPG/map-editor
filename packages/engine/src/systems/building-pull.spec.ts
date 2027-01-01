@@ -49,6 +49,17 @@ async function openTwoPlots(change?: (map: MapData, sheet: SpriteSetData) => voi
 
 type Rig = Awaited<ReturnType<typeof openMap>>
 
+/** A map where somebody begins on these tiles. */
+const beginningAt =
+  (...starts: readonly [id: string, x: number, y: number][]) =>
+  (map: MapData) => {
+    map.objectPlacements = starts.map(([id, tileX, tileY]) => ({
+      ...{ id, layerId: 'walls', tileX, tileY },
+      inline: { id, name: id, components: [{ type: 'spawn-point', spawnId: id }] },
+    })) as MapData['objectPlacements']
+  }
+const startsIn = (things: readonly string[]) => things.filter((thing) => /^(player|second)/.test(thing))
+
 /** Twelve by ten bare tiles with a house in the hand. */
 async function openPlot(change: (map: MapData, sheet: SpriteSetData) => void = () => {}): Promise<Rig> {
   const t = await openMap('pencil', (map, sheet) => {
@@ -334,15 +345,42 @@ export default async () => {
     })
   })
 
+  await describe('a building of two people over the start', async () => {
+    /** Where the starts are, the same for both. */
+    const starts = async (two: Awaited<ReturnType<typeof openTwoPlots>>) => {
+      const [mine, theirs] = await two.both()
+      expect(mine).toStrictEqual(theirs)
+      return startsIn(mine.things)
+    }
+
+    await it('moves it for both, also with every new size, and one undo brings it home for both', async () => {
+      const two = await openTwoPlots(beginningAt(['player', 4, 3]))
+      two.mine.drag('mouse', [2, 1], [6, 5])
+      expect(await starts(two)).toStrictEqual(['player 4,6'])
+      two.mine.drag('mouse', [6, 5], [6, 7])
+      expect(await starts(two)).toStrictEqual(['player 4,8'])
+      expect(undoAll(two.mine)).toBe(1)
+      expect(await starts(two)).toStrictEqual(['player 4,3'])
+      two.mine.history.redo()
+      expect(await starts(two)).toStrictEqual(['player 4,8'])
+      two.close()
+    })
+
+    await it('leaves it where the friend puts it afterwards, whatever is undone', async () => {
+      const two = await openTwoPlots(beginningAt(['player', 4, 3]))
+      two.mine.drag('mouse', [2, 1], [6, 5])
+      await two.both()
+      two.friend.events.emit(EngineEvent.PLACEMENT_MOVE_REQUESTED, { placementId: 'player', coords: { x: 10, y: 8 } })
+      expect(await starts(two)).toStrictEqual(['player 10,8'])
+      undoAll(two.mine)
+      expect(await starts(two)).toStrictEqual(['player 10,8'])
+      two.close()
+    })
+  })
+
   await describe('a building over the start', async () => {
-    const withStarts = (...starts: [id: string, x: number, y: number][]) =>
-      openPlot((map) => {
-        const inline = (id: string) => ({ id, name: id, components: [{ type: 'spawn-point', spawnId: id }] })
-        map.objectPlacements = starts.map(([id, tileX, tileY]) => ({
-          ...{ id, layerId: 'walls', tileX, tileY, inline: inline(id) },
-        })) as MapData['objectPlacements']
-      })
-    const starts = (t: Rig) => t.things().filter((thing) => !thing.startsWith('obj') && /^(player|second)/.test(thing))
+    const withStarts = (...starts: [id: string, x: number, y: number][]) => openPlot(beginningAt(...starts))
+    const starts = (t: Rig) => startsIn(t.things())
 
     await it('moves it to the free tile before the door, and one undo brings both back', async () => {
       const t = await withStarts(['player', 4, 3])

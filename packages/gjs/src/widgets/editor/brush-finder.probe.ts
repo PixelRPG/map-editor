@@ -110,6 +110,13 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
       groups.push(box.get_last_child() as Adw.ToggleGroup)
     return groups
   }
+  const all = strip as unknown as { _more: Gtk.MenuButton; _all: Gtk.FlowBox }
+  const allCards = () => {
+    const cards: Gtk.Button[] = []
+    for (let cell = all._all.get_first_child(); cell; cell = cell.get_next_sibling())
+      cards.push(cell.get_first_child() as Gtk.Button)
+    return cards
+  }
   const exampleButtons = () => buttonsIn('_examplesRow')
   const labelIn = (button: Gtk.Button) => (button.get_child()?.get_last_child() as Gtk.Label).get_label()
   const chips = () => {
@@ -148,12 +155,21 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
       })
       return {
         names: chips.get_height() > 0 ? names : [],
-        beforeGrounds: first === chips,
+        beforeGrounds: first === strip.row,
         groundsInSight: inSight.length,
       }
     },
     tapBuilding: (id: string) => strip.chips.set_active_name(id),
     chosenBuilding: () => strip.chips.get_active_name(),
+    /** What the button for all of them opens, and a tap on one of these. */
+    allBuildings: {
+      open: () => all._more.popup(),
+      names: () => allCards().map((card) => labelIn(card)),
+      tap: (name: string) =>
+        allCards()
+          .find((card) => labelIn(card) === name)
+          ?.emit('clicked'),
+    },
     /** The colours on show, part by part: how many, and which is chosen. */
     colours: () =>
       strip.colours.get_height() > 0 ? colourGroups().map((one) => [one.get_n_toggles(), one.get_active()]) : [],
@@ -276,7 +292,10 @@ export function houses() {
     { id: 'wall', name: 'Wall', colours, chosen: 0 },
     { id: 'roof', name: 'Roof', colours, chosen: 2 },
   ]
-  return { cards: [card('house', 'House'), card('gable', 'Gable house')], held: { id: 'house', parts } }
+  return {
+    cards: [card('house', 'House'), card('gable', 'Gable house'), card('castle', 'Castle')],
+    held: { id: 'house', parts },
+  }
 }
 
 /** A map whose tiles and brushes nobody named. */

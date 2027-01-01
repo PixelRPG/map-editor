@@ -1978,6 +1978,13 @@ msgstr ""
 msgid "Cart carts wagon"
 msgstr ""
 
+msgid "Castle"
+msgstr ""
+
+#. Translators: words somebody may type to find a ready-made castle, as many as you like, with spaces between them. The first word is shown as an example.
+msgid "Castle castles tower towers fortress knight"
+msgstr ""
+
 msgid "Cave"
 msgstr ""
 
@@ -2374,6 +2381,10 @@ msgid "Close anyway"
 msgstr ""
 
 msgid "Close inspector"
+msgstr ""
+
+#. Translators: the striped cloth over a market stall, above the colours it can have.
+msgid "Cloth"
 msgstr ""
 
 msgid "Clothes"
@@ -3260,6 +3271,10 @@ msgid "Fix"
 msgstr ""
 
 msgid "Fix single pieces"
+msgstr ""
+
+#. Translators: the flags on the towers of a castle, above the colours they can have.
+msgid "Flags"
 msgstr ""
 
 msgid "Floor"
@@ -4807,6 +4822,13 @@ msgid "Mark areas of the map"
 msgstr ""
 
 msgid "Mark several tiles"
+msgstr ""
+
+msgid "Market stall"
+msgstr ""
+
+#. Translators: words somebody may type to find a ready-made market stall, as many as you like, with spaces between them. The first word is shown as an example.
+msgid "Market stall stalls shop booth sell"
 msgstr ""
 
 msgid "Marks your cursor and your name for everyone else"

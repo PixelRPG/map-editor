@@ -4,6 +4,7 @@ import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
 import { discardChildren, discardToggles, signalsOf } from '../../utils/discard.ts'
+import { appendCard } from '../../utils/flow-cards.ts'
 import type { ReadyMadeCard } from './brush-finder.ts'
 
 /** A part of the building in the hand, and the colours it can have. */
@@ -32,8 +33,17 @@ export interface BuildingStripPage {
 
 const COLOUR_PX = 20
 
-/** The buildings one pulls to any size on the map, as chips, and the colours of the one in the hand. */
+/** In the list of all of them, where a picture has to tell a castle from a house. */
+const CARD_PX = 64
+const CARDS_IN_A_ROW = 2
+
+/**
+ * The buildings one pulls to any size on the map, as chips, and the colours of the one in the hand.
+ * Where there is little room only the last used one is a chip, and {@link more} opens all of them.
+ */
 export class BuildingStrip {
+  /** The chips, and the button for the rest. */
+  readonly row = new Gtk.Box({ spacing: 6 })
   readonly chips = new Adw.ToggleGroup({ canShrink: false, halign: Gtk.Align.START })
   /** On show only while a building is in the hand. */
   readonly colours = new Gtk.Box({
@@ -42,7 +52,22 @@ export class BuildingStrip {
     hexpand: true,
     cssClasses: ['building-colours'],
   })
+  private readonly _all = new Gtk.FlowBox({
+    selectionMode: Gtk.SelectionMode.NONE,
+    homogeneous: true,
+    minChildrenPerLine: CARDS_IN_A_ROW,
+    maxChildrenPerLine: CARDS_IN_A_ROW,
+  })
+  private readonly _more = new Gtk.MenuButton({
+    label: _('Buildings'),
+    valign: Gtk.Align.CENTER,
+    popover: new Gtk.Popover({ child: this._all }),
+  })
   private _cards: readonly ReadyMadeCard[] = []
+  /** The one that was in the hand last. */
+  private _last: string | null = null
+  private _isSmall = false
+  private _picturePx = 0
   private _held: HeldBuilding | null = null
   /** Set while the page writes, so that nothing is taken by it. */
   private _echo = false
@@ -53,6 +78,10 @@ export class BuildingStrip {
       const id = this.chips.get_active_name()
       if (id && !this._echo) this._page.onTake(id)
     })
+    // Made on opening: most of the time nobody looks at them.
+    this._more.get_popover()?.connect('show', () => this._fillAll())
+    this.row.append(this.chips)
+    this.row.append(this._more)
   }
 
   get hasCards(): boolean {
@@ -63,17 +92,30 @@ export class BuildingStrip {
     return this._held !== null
   }
 
-  setCards(cards: readonly ReadyMadeCard[], picturePx: number): void {
+  setCards(cards: readonly ReadyMadeCard[]): void {
     this._cards = cards
-    this.draw(picturePx)
+    this._draw()
   }
 
-  /** Anew, with pictures `picturePx` high. */
-  draw(picturePx: number): void {
+  /** Anew, with pictures `picturePx` high, and all of them as chips or the last used one. */
+  setRoom(isSmall: boolean, picturePx: number): void {
+    this._isSmall = isSmall
+    this._picturePx = picturePx
+    this._draw()
+  }
+
+  /** The cards with a chip of their own. */
+  private get _shown(): readonly ReadyMadeCard[] {
+    if (!this._isSmall) return this._cards
+    return [this._cards.find(({ id }) => id === this._last) ?? this._cards[0]].filter(Boolean)
+  }
+
+  private _draw(): void {
+    this._more.set_visible(this._isSmall && this._cards.length > 1)
     this._quietly(() => {
       discardToggles(this.chips)
-      for (const { id, name, paintable } of this._cards) {
-        const picture = new Gtk.Image({ pixelSize: picturePx })
+      for (const { id, name, paintable } of this._shown) {
+        const picture = new Gtk.Image({ pixelSize: this._picturePx })
         if (paintable) picture.set_from_paintable(paintable)
         this.chips.add(new Adw.Toggle({ name: id, child: this._page.chip(picture, name), tooltip: name }))
       }
@@ -86,6 +128,10 @@ export class BuildingStrip {
     const before = this._held?.parts ?? []
     const parts = held?.parts ?? []
     this._held = held
+    if (held && held.id !== this._last) {
+      this._last = held.id
+      if (this._isSmall) this._draw()
+    }
     this._ring()
     // The colour that was just tapped keeps the keyboard: only the choice moves.
     if (before.length !== parts.length || before.some(({ colours }, i) => colours !== parts[i].colours)) {
@@ -106,6 +152,26 @@ export class BuildingStrip {
   private _ring(): void {
     const id = this._held?.id ?? null
     this._quietly(() => this.chips.set_active_name(id && this.chips.get_toggle_by_name(id) ? id : null))
+  }
+
+  private _fillAll(): void {
+    discardChildren(this._all)
+    for (const card of this._cards) appendCard(this._all, this._cardOf(card))
+  }
+
+  private _cardOf({ id, name, paintable }: ReadyMadeCard): Gtk.Widget {
+    const picture = new Gtk.Image({ pixelSize: CARD_PX })
+    if (paintable) picture.set_from_paintable(paintable)
+    const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 6 })
+    box.append(picture)
+    box.append(new Gtk.Label({ label: name, wrap: true, justify: Gtk.Justification.CENTER, maxWidthChars: 12 }))
+    const button = new Gtk.Button({ child: box, cssClasses: ['flat'] })
+    button.update_property([Gtk.AccessibleProperty.LABEL], [name])
+    signalsOf(button).connect(button, 'clicked', () => {
+      this._more.popdown()
+      this._page.onTake(id)
+    })
+    return button
   }
 
   private _coloursOf({ id, name, colours, chosen }: BuildingColourRow): Gtk.Widget {

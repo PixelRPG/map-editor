@@ -91,10 +91,30 @@ export default async () => {
         PATIENT,
       )
 
+      await it(
+        'builds a castle with its door, and a market stall that has none',
+        async () => {
+          const t = await openField()
+          const told = await t.build({
+            paint: MAP,
+            shapes: { Castle: 'box row 1-7 column 1-9', 'Market stall': 'box row 9-11 column 11-15' },
+          })
+          expect(told).toContain(
+            `Built on ${MAP}: Castle row 1-7 column 1-9 (1,1 to 9,7) with its door at 5,7; Market stall row 9-11 column 11-15 (11,9 to 15,11). One walks behind the upper row.`,
+          )
+          // The places of the walls are no news of their own here either.
+          expect(
+            told.filter((line) => /wall|stall/.test(line.replace('# wall', '')) && !/^Built/.test(line)),
+          ).toStrictEqual([])
+          expect(placesOf(t.map()).filter((one) => one.startsWith('door'))).toStrictEqual(['door 5,7'])
+        },
+        PATIENT,
+      )
+
       await it('is among the names one hears', async () => {
         const t = await openField()
         const told = await t.build({ paint: MAP }).catch(String)
-        expect(String(told)).toContain('buildings as big as their box: House, Gable house')
+        expect(String(told)).toContain('buildings as big as their box: House, Gable house, Castle, Market stall')
       })
     })
   })
