@@ -1,6 +1,6 @@
 /** The way through every page and dialog of the window, for the probes that look at all of them. A new dialog is listed here. */
 
-import { copyFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type Adw from '@girs/adw-1'
@@ -31,6 +31,8 @@ import type { GuestStage } from '../services/run-guest.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
 import { askWhichPainted } from './carried-things-dialog.ts'
 import { buildStopPlayingDialog, type GuestView } from './guest-view.ts'
+import { GAMES_FOLDER } from '../services/new-game-folder.ts'
+import { documentsDir } from '../services/own-game-files.ts'
 import { offeredTemplates } from '../services/entity-templates.ts'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
 import { CoachMarksService } from '../services/coach-marks.service.ts'
@@ -136,6 +138,13 @@ export function addSpareFigure({ spriteSets }: GameProjectData, folder: string):
   })
 }
 
+/** The folder of the app for games, made if it is not there yet. */
+export function ownGames(): string {
+  const folder = join(documentsDir(), GAMES_FOLDER)
+  mkdirSync(folder, { recursive: true })
+  return folder
+}
+
 /**
  * `edit` changes the copy before it is opened. Without the engine every map is up at once: where there is no graphics
  * card it gives up only after 20 s. It has to be left out before the game opens, for that brings up the first map, and
@@ -145,6 +154,8 @@ export async function openGame(
   { width, height }: Size = DESK,
   edit: (project: GameProjectData, folder: string) => void = () => {},
   hasEngine = true,
+  /** Where the copy goes; in {@link ownGames} it is a game of the person's own. */
+  within = tmpdir(),
 ) {
   const { window, internals } = openWindow()
   window.set_default_size(width, height)
@@ -154,7 +165,7 @@ export async function openGame(
   // Not into the list of the person who runs this.
   parts._projects.remember = () => {}
   // A copy: some dialogs write what one does in them at once.
-  const folder = mkdtempSync(join(tmpdir(), 'names-'))
+  const folder = mkdtempSync(join(within, 'names-'))
   cpSync(join(TEMPLATES_ROOT, GAME), folder, { recursive: true })
   const file = join(folder, 'game-project.json')
   const project = JSON.parse(readFileSync(file, 'utf8')) as GameProjectData

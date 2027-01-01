@@ -11,43 +11,26 @@
  * Fails (exit 1) with the way from the command to that file. Import the one
  * `*.command.ts` instead of `commands/index.ts`, which loads them all.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { importsOf } from './value-imports.mjs'
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'packages/engine/src')
 
 /** They read the kinds of commands as they are loaded. */
 const READ_AT_ONCE = ['commands/registry.ts', 'sync/removed-under.ts']
 
-const IMPORT = /^(?:import|export)\s+(?!type\s)(?:([^;'"]*?)\sfrom\s+)?['"](\.[^'"]+)['"]/gm
-
-const withoutComments = (code) => code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
-
-/** `{ type A, type B }`: nothing of it is there when the code runs. */
-const isOnlyTypes = (names) =>
-  /^\{[^}]*\}$/.test(names) &&
-  names
-    .slice(1, -1)
-    .split(',')
-    .every((name) => name.trim() === '' || name.trim().startsWith('type '))
-
-const importsOf = new Map()
-function filesOf(file) {
-  const known = importsOf.get(file)
-  if (known) return known
-  const found = []
-  for (const [, names, path] of withoutComments(readFileSync(join(SRC, file), 'utf8')).matchAll(IMPORT)) {
-    if (names && isOnlyTypes(names.trim())) continue
-    const target = normalize(join(dirname(file), path))
-    const there = [target, `${target}.ts`, `${target}/index.ts`].find(
-      (one) => existsSync(join(SRC, one)) && statSync(join(SRC, one)).isFile(),
-    )
-    if (there) found.push(there)
-  }
-  importsOf.set(file, found)
-  return found
-}
+const filesOf = (file) =>
+  importsOf(join(SRC, file))
+    .filter((path) => path.startsWith('.'))
+    .map((path) => normalize(join(dirname(file), path)))
+    .flatMap((target) => {
+      const there = [target, `${target}.ts`, `${target}/index.ts`].find((one) =>
+        statSync(join(SRC, one), { throwIfNoEntry: false })?.isFile(),
+      )
+      return there ? [there] : []
+    })
 
 /** The shortest way from `file` to one that reads at once, or null. */
 function wayFrom(file) {
@@ -79,4 +62,4 @@ if (ways.length > 0) {
   for (const way of ways) console.error(`  ${way.join('\n    → ')}`)
   process.exit(1)
 }
-console.log(`check-command-circle: ${commands.length} commands, ${importsOf.size} files, no circle.`)
+console.log(`check-command-circle: ${commands.length} commands, no circle.`)

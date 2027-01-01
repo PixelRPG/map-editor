@@ -674,7 +674,7 @@ Every way to another game asks the same question while the window stays: a file,
 
 **A folder copied by hand** has the same id as the original, and is a game of its own all the same: its folder is another one, and the original is still there. It begins with nothing kept, and the original keeps what it has, whichever of the two is opened first. Only when the original is gone does the copy count as the same game in a new place, and has its earlier days. A copy made with "Copy" has an id of its own and never has them.
 
-**How it used to be** (`EarlierDays`, `services/earlier-days.ts`): own games only, for 30 days, one state for each day somebody built.
+**How it used to be** (`EarlierDays`, `services/earlier-days.ts`): own games only, for 30 days, one state for each day somebody built, and each sheet before somebody began to draw on it ([drawing page](drawing-page.md#how-it-used-to-be)).
 
 - **When:** before the first save of a later day (`keepingDays` wraps the `ProjectStoreIo` through which everything is written into the open game). At that moment the folder is what it was when the last work ended. When the game is opened would be as good, but would also cost those who only play. The time of the last change in the files says which day it was, so nothing else has to be remembered, and a day without a change makes no state.
 - **What:** every file of the folder, each content once (`files/<sha256>`, JSON packed), and `days/<time>.json` with the list, written last. Until that is there, there is no such day: a kill at any step leaves the days before whole. Deleting goes the other way round.

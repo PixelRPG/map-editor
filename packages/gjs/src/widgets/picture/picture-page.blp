@@ -40,6 +40,7 @@ template $PixelRpgPicturePage : Adw.Bin {
 
       setters {
         layouts.layout-name: "wide";
+        earlier_row.is-column: true;
         tools.orientation: vertical;
         tools.homogeneous: false;
         tools.valign: start;
@@ -61,6 +62,7 @@ template $PixelRpgPicturePage : Adw.Bin {
 
       setters {
         layouts.layout-name: "wide";
+        earlier_row.is-column: true;
         tools.orientation: vertical;
         tools.homogeneous: false;
         tools.valign: start;
@@ -141,7 +143,12 @@ template $PixelRpgPicturePage : Adw.Bin {
               }
             }
 
-            Gtk.Box {
+            Adw.LayoutSlot {
+              id: "earlier";
+            }
+
+            // The earlier versions take its place.
+            Gtk.Box dock {
               orientation: vertical;
               spacing: 4;
               styles ["drawing-dock"]
@@ -209,9 +216,17 @@ template $PixelRpgPicturePage : Adw.Bin {
                   hexpand: false;
                   maximum-size: 176;
 
-                  Adw.LayoutSlot {
-                    id: "proposal";
-                  }
+                  child: Gtk.Box {
+                    orientation: vertical;
+
+                    Adw.LayoutSlot {
+                      id: "proposal";
+                    }
+
+                    Adw.LayoutSlot {
+                      id: "earlier";
+                    }
+                  };
                 }
               }
 
@@ -334,9 +349,17 @@ template $PixelRpgPicturePage : Adw.Bin {
                   maximum-size: 262;
                   unit: px;
 
-                  Adw.LayoutSlot {
-                    id: "proposal";
-                  }
+                  child: Gtk.Box {
+                    orientation: vertical;
+
+                    Adw.LayoutSlot {
+                      id: "proposal";
+                    }
+
+                    Adw.LayoutSlot {
+                      id: "earlier";
+                    }
+                  };
                 }
 
                 Gtk.CenterBox {
@@ -374,8 +397,16 @@ template $PixelRpgPicturePage : Adw.Bin {
           visible: false;
         }
 
+        // Away while the earlier versions are there, whatever the card itself says.
         [proposal]
-        $PixelRpgProposalCard proposal_card {}
+        Adw.Bin proposal_place {
+          hexpand: false;
+
+          child: $PixelRpgProposalCard proposal_card {};
+        }
+
+        [earlier]
+        $PixelRpgEarlierRow earlier_row {}
 
         [canvas]
         Gtk.Overlay {
@@ -429,6 +460,19 @@ template $PixelRpgPicturePage : Adw.Bin {
             width-request: 44;
             height-request: 44;
             styles ["flat"]
+          }
+
+          Gtk.ToggleButton earlier_button {
+            icon-name: "document-open-recent-symbolic";
+            tooltip-text: _("How it used to be");
+            width-request: 44;
+            height-request: 44;
+            visible: false;
+            styles ["flat"]
+
+            accessibility {
+              label: _("How it used to be");
+            }
           }
         }
 

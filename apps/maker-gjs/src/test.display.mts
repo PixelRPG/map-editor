@@ -68,6 +68,7 @@ import buildingInRunSuite from './services/building-in-run.gjs.spec.js'
 import leftOverFilesSuite from './services/left-over-files.gjs.spec.js'
 import deletedPartsDiskSuite from './services/deleted-parts.disk.gjs.spec.js'
 import earlierDaysSuite from './services/earlier-days.gjs.spec.js'
+import earlierPicturesSuite from './services/earlier-pictures.gjs.spec.js'
 import keptGamesSuite from './services/kept-games.gjs.spec.js'
 import unfinishedDrawingSuite from './services/unfinished-drawing.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
@@ -157,6 +158,7 @@ import deletedPartsProbeSuite from './widgets/deleted-parts.probe.spec.js'
 import drawFigureProbeSuite from './widgets/draw-figure.probe.spec.js'
 import drawNewFigureProbeSuite from './widgets/draw-new-figure.probe.spec.js'
 import drawNewThingProbeSuite from './widgets/draw-new-thing.probe.spec.js'
+import earlierPicturesProbeSuite from './widgets/earlier-pictures.probe.spec.js'
 import proposalProbeSuite from './widgets/proposal.probe.spec.js'
 import newFigureDialogProbeSuite from './widgets/cast/new-figure-dialog.probe.spec.js'
 import newThingPlaceProbeSuite from './widgets/new-thing-place.probe.spec.js'
@@ -201,6 +203,7 @@ const PARTS = {
     drawNewFigureProbeSuite,
     drawNewThingProbeSuite,
     newFigureDialogProbeSuite,
+    earlierPicturesProbeSuite,
     proposalProbeSuite,
   },
   newParts: { goToProbeSuite, newThingPlaceProbeSuite, carriedThingsProbeSuite },
@@ -313,6 +316,7 @@ const PARTS = {
     leftOverFilesSuite,
     deletedPartsDiskSuite,
     earlierDaysSuite,
+    earlierPicturesSuite,
     keptGamesSuite,
     unfinishedDrawingSuite,
     projectLifecycleSuite,

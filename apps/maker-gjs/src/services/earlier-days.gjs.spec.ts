@@ -334,6 +334,60 @@ export default async () => {
         w.build('Berta', 3, '{"v":3}')
         expect(when(w.days.list(game))).toStrictEqual([2, 1])
       })
+
+      const SHEET = ['spritesets/tiles.json', 'spritesets/tiles.png']
+      const filesOf = (w: ReturnType<typeof world>, game: string) =>
+        sizesIn(`${new KeptGames(() => w.root).find(game)}/files`).size
+
+      await it('has a sheet as it was before somebody drew on it, for a month', async () => {
+        const w = world()
+        const game = w.make('Berta')
+        w.clock.now = at(2)
+        expect(w.days.keepSheet(game, 'tiles', SHEET)).toBe(true)
+        w.write('Berta', SHEET[1], 'another picture')
+        w.clock.now += HOUR
+        expect(w.days.keepSheet(game, 'tiles', SHEET)).toBe(true)
+        const sheets = w.days.sheets(game, 'tiles')
+        const pictures = sheets.map(({ files }) => new TextDecoder().decode(w.days.read(game, files[1]) ?? undefined))
+        expect(pictures).toStrictEqual(['another picture', 'picture of Berta'])
+        expect(w.days.sheets(game, 'ground')).toStrictEqual([])
+        // The descriptor is the same, and there once.
+        expect(filesOf(w, game)).toBe(3)
+        // Tidying up knows that they are needed, and lets them go in time.
+        w.days.tidy()
+        expect([w.days.sheets(game, 'tiles').length, filesOf(w, game)]).toStrictEqual([2, 3])
+        w.clock.now = at(2) + 30 * DAY + HOUR / 2
+        expect(w.days.sheets(game, 'tiles').length).toBe(1)
+        w.days.tidy()
+        expect(filesOf(w, game)).toBe(2)
+        w.clock.now += DAY
+        w.days.tidy()
+        expect(new KeptGames(() => w.root).all()).toStrictEqual([])
+      })
+
+      await it('lets the oldest sheets go when all games take too much', async () => {
+        const w = world({ mostBytes: 3000 })
+        const game = w.make('Berta')
+        w.build('Berta', 2, '{"v":2}')
+        const noise = (n: number) => Array.from({ length: 700 }, (_, i) => String.fromCharCode(33 + ((i * i * n) % 90)))
+        for (let n = 3; n < 12; n++) {
+          w.clock.now = at(n)
+          w.write('Berta', SHEET[1], noise(n).join(''))
+          w.days.keepSheet(game, 'tiles', SHEET)
+        }
+        w.days.tidy()
+        const left = w.days.sheets(game, 'tiles').map(({ keptAt }) => new Date(keptAt).getDate())
+        expect([left[0], left.length > 0 && left.length < 5]).toStrictEqual([11, true])
+        // The last day a game has stays.
+        expect(w.days.list(game).length).toBe(1)
+      })
+
+      await it('keeps no sheet of a game that is not in a folder of the app, or on a full disk', async () => {
+        for (const parts of [{ isOwn: () => false }, { freeBytes: () => 1000 }]) {
+          const w = world(parts)
+          expect(w.days.keepSheet(w.make('Berta'), 'tiles', SHEET)).toBe(false)
+        }
+      })
     })
   })
 }

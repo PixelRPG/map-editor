@@ -1,7 +1,7 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 
-import { deleteFile, namesIn, writeJsonFile } from './file-io.ts'
+import { deleteFile, fileExists, namesIn, writeJsonFile } from './file-io.ts'
 import { readGameId } from './own-game-files.ts'
 import { foldersIn, removeTree } from './project-scaffold.ts'
 
@@ -19,6 +19,8 @@ interface GameCard {
 type KeptGame = GameCard & { dir: string }
 
 const CARD = 'game.json'
+/** Which pictures were drawn on, see `DrawnPictures`. Worth something as long as the game is there. */
+export const DRAWN_ON = 'drawn-on.json'
 
 /** The data of the app and not its cache: a cleaner that empties caches would take somebody's work. */
 const defaultRoot = () => GLib.build_filenamev([GLib.get_user_data_dir(), 'pixelrpg', 'kept'])
@@ -77,7 +79,8 @@ export class KeptGames {
   tidy(): void {
     for (const dir of this.all()) {
       const names = namesIn(dir)
-      if (!names.includes(CARD) || names.length === 1) this.drop(dir)
+      const isOnlyNotes = names.every((name) => name === CARD || name === DRAWN_ON)
+      if (!names.includes(CARD) || names.length === 1 || (isOnlyNotes && !this.isThere(dir))) this.drop(dir)
     }
   }
 
@@ -114,6 +117,10 @@ export class KeptGames {
           folderIdentity(dir) === game.folder &&
           readGameId(GLib.build_filenamev([dir, GLib.path_get_basename(game.path)])) === game.id,
       )
+  }
+
+  private isThere(dir: string): boolean {
+    return this.games().some((game) => game.dir === dir && fileExists(game.path))
   }
 
   private games(): KeptGame[] {

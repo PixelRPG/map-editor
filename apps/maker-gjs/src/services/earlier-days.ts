@@ -47,8 +47,18 @@ export interface EarlierDay {
   readonly files: readonly KeptFile[]
 }
 
+/** A sheet as it was before somebody drew on it: once each time the game is opened, for who comes back on the same day. */
+export interface EarlierSheet {
+  /** ms of the first stroke. */
+  readonly keptAt: number
+  readonly spriteSetId: string
+  /** Its descriptor and its picture. */
+  readonly files: readonly KeptFile[]
+}
+
 const join = (...parts: string[]) => GLib.build_filenamev(parts)
 const daysOf = (dir: string) => join(dir, 'days')
+const sheetsOf = (dir: string) => join(dir, 'sheets')
 const filesOf = (dir: string) => join(dir, 'files')
 
 /** The first moment of the day after the one with `ms`, by the clock on the wall. */
@@ -138,6 +148,56 @@ export class EarlierDays {
         const day = new Date(changedAt).toDateString()
         return !seen.has(day) && seen.add(day)
       })
+  }
+
+  /** What was kept of one sheet before somebody drew on it, the newest first. */
+  sheets(projectPath: string, spriteSetId: string): EarlierSheet[] {
+    const oldest = this.oldest()
+    return (this.look(projectPath, (dir) => this.sheetsIn(dir)) ?? []).filter(
+      (sheet) => sheet.spriteSetId === spriteSetId && sheet.keptAt >= oldest,
+    )
+  }
+
+  /** Somebody draws on the sheet next. `paths` are its descriptor and its picture, in the folder of the game. Answers whether it is kept. */
+  keepSheet(projectPath: string, spriteSetId: string, paths: readonly string[]): boolean {
+    if (!this.parts.isOwn(projectPath)) return false
+    let dir: string | null = null
+    try {
+      dir = this.kept.claim(projectPath)
+      if (!dir) return false
+      const game = GLib.path_get_dirname(projectPath)
+      const read = paths.map((path) => ({ path, bytes: GLib.file_get_contents(join(game, path))[1] }))
+      if (read.reduce((sum, { bytes }) => sum + bytes.length, LEFT_FREE) > this.parts.freeBytes(dir)) return false
+      const there = sizesIn(filesOf(dir))
+      const files = read.map(({ path, bytes }) =>
+        this.putFile(
+          filesOf(dir as string),
+          there,
+          { path, size: bytes.length, writtenAt: 0, mark: markOf(bytes) },
+          bytes,
+        ),
+      )
+      const names = sizesIn(sheetsOf(dir))
+      let keptAt = this.parts.now()
+      while (names.has(`${keptAt}.json`)) keptAt++
+      const sheet: EarlierSheet = { keptAt, spriteSetId, files }
+      this.parts.put(join(sheetsOf(dir), `${keptAt}.json`), new TextEncoder().encode(JSON.stringify(sheet)))
+      return true
+    } catch (error) {
+      console.warn('[EarlierDays] Could not keep a sheet:', error)
+      if (dir) this.makeRoom(dir)
+      return false
+    }
+  }
+
+  /** What is in a file of a day or of a sheet, `null` when it is damaged. */
+  read(projectPath: string, file: KeptFile): Uint8Array | null {
+    return this.look(projectPath, (dir) => readKept(filesOf(dir), file))
+  }
+
+  /** From here on days and sheets count. */
+  get since(): number {
+    return this.oldest()
   }
 
   /** Cheaper than {@link list}, for a menu. */
@@ -238,11 +298,7 @@ export class EarlierDays {
 
     const files = [...old]
     for (const { bytes, ...file } of read) {
-      const name = nameOf(file)
-      const packed = pack(file.path, bytes)
-      if (there.get(name) !== packed.length) this.parts.put(join(filesOf(dir), name), packed)
-      there.set(name, packed.length)
-      files.push({ ...file, stored: packed.length })
+      files.push(this.putFile(filesOf(dir), there, file, bytes))
     }
     const at = new Map(found.map(({ path, writtenAt }) => [path, writtenAt]))
     const newest = [...maps].sort((one, other) => (at.get(other.path) ?? 0) - (at.get(one.path) ?? 0))[0]
@@ -257,23 +313,45 @@ export class EarlierDays {
     this.parts.put(join(daysOf(dir), `${day.keptAt}.json`), new TextEncoder().encode(JSON.stringify(day)))
   }
 
-  /** Drop what is too old, and the oldest days while all together take too much. Never the last day of a game for that. */
+  /** Each content once: nothing is written for what is there. */
+  private putFile(folder: string, there: Map<string, number>, file: Omit<KeptFile, 'stored'>, bytes: Uint8Array) {
+    const name = nameOf(file)
+    const packed = pack(file.path, bytes)
+    if (there.get(name) !== packed.length) this.parts.put(join(folder, name), packed)
+    there.set(name, packed.length)
+    return { ...file, stored: packed.length }
+  }
+
+  /** Drop what is too old, and the oldest days and sheets while all together take too much. Never the last day of a game for that. */
   tidy(): void {
     try {
       const oldest = this.oldest()
       const games = this.kept.all().map((dir) => {
-        const days = this.daysIn(dir)
+        const [days, sheets] = [this.daysIn(dir), this.sheetsIn(dir)]
         for (const day of days) if (day.keptAt < oldest) this.deleteDay(dir, day)
-        return { dir, days: days.filter((day) => day.keptAt >= oldest), bytes: this.dropUnused(dir) }
+        for (const sheet of sheets) if (sheet.keptAt < oldest) this.deleteSheet(dir, sheet)
+        const isYoung = ({ keptAt }: { readonly keptAt: number }) => keptAt >= oldest
+        return { dir, days: days.filter(isYoung), sheets: sheets.filter(isYoung), bytes: this.dropUnused(dir) }
       })
       let bytes = games.reduce((sum, game) => sum + game.bytes, 0)
       while (bytes > this.parts.mostBytes) {
-        const [game] = games
-          .filter(({ days }) => days.length > 1)
-          .sort((one, other) => (one.days.at(-1)?.keptAt ?? 0) - (other.days.at(-1)?.keptAt ?? 0))
-        const day = game?.days.pop()
-        if (!game || !day) break
-        this.deleteDay(game.dir, day)
+        const old = games.flatMap((game) => {
+          const [day, sheet] = [game.days.length > 1 ? game.days.at(-1) : undefined, game.sheets.at(-1)]
+          const drop = (list: { pop(): unknown }, remove: () => void) => () => {
+            list.pop()
+            remove()
+          }
+          return [
+            ...(day ? [{ game, keptAt: day.keptAt, drop: drop(game.days, () => this.deleteDay(game.dir, day)) }] : []),
+            ...(sheet
+              ? [{ game, keptAt: sheet.keptAt, drop: drop(game.sheets, () => this.deleteSheet(game.dir, sheet)) }]
+              : []),
+          ]
+        })
+        const [oldestOne] = old.sort((one, other) => one.keptAt - other.keptAt)
+        if (!oldestOne) break
+        const { game } = oldestOne
+        oldestOne.drop()
         bytes -= game.bytes
         game.bytes = this.dropUnused(game.dir)
         bytes += game.bytes
@@ -289,30 +367,42 @@ export class EarlierDays {
     this.parts.remove(join(daysOf(dir), `${keptAt}.json`))
   }
 
-  /** Delete the files no day names, and answer how much the others take. */
+  private deleteSheet(dir: string, { keptAt }: EarlierSheet): void {
+    this.parts.remove(join(sheetsOf(dir), `${keptAt}.json`))
+  }
+
+  /** Delete the files no day and no sheet names, and answer how much the others take. */
   private dropUnused(dir: string): number {
-    const used = new Set(this.daysIn(dir).flatMap(({ files }) => files.map(nameOf)))
+    const used = new Set([...this.daysIn(dir), ...this.sheetsIn(dir)].flatMap(({ files }) => files.map(nameOf)))
     let bytes = 0
     for (const [name, size] of sizesIn(filesOf(dir))) {
       if (used.has(name)) bytes += size
       else this.parts.remove(join(filesOf(dir), name))
     }
     // Empty ones only: this never deletes a folder with something in it.
-    if (bytes === 0) for (const empty of [filesOf(dir), daysOf(dir)]) GLib.rmdir(empty)
+    if (bytes === 0) for (const empty of [filesOf(dir), daysOf(dir), sheetsOf(dir)]) GLib.rmdir(empty)
     return bytes
   }
 
   /** What was put away last comes first. A file that is no day is deleted, one that cannot be read throws. */
   private daysIn(dir: string): EarlierDay[] {
-    const days: EarlierDay[] = []
-    for (const name of sizesIn(daysOf(dir)).keys()) {
-      const path = join(daysOf(dir), name)
+    return this.keptIn(daysOf(dir), (day: EarlierDay) => Number.isFinite(day.changedAt))
+  }
+
+  private sheetsIn(dir: string): EarlierSheet[] {
+    return this.keptIn(sheetsOf(dir), (sheet: EarlierSheet) => typeof sheet.spriteSetId === 'string')
+  }
+
+  private keptIn<T extends EarlierDay | EarlierSheet>(folder: string, isWhole: (one: T) => boolean): T[] {
+    const kept: T[] = []
+    for (const name of sizesIn(folder).keys()) {
+      const path = join(folder, name)
       const [, bytes] = GLib.file_get_contents(path)
-      const day = /^\d+\.json$/.test(name) ? dayFrom(bytes) : null
-      if (day) days.push(day)
+      const one = /^\d+\.json$/.test(name) ? keptFrom<T>(bytes) : null
+      if (one && isWhole(one)) kept.push(one)
       else this.parts.remove(path)
     }
-    return days.sort((one, other) => other.keptAt - one.keptAt)
+    return kept.sort((one, other) => other.keptAt - one.keptAt)
   }
 }
 
@@ -323,10 +413,10 @@ function onIdle(work: () => void): void {
   })
 }
 
-function dayFrom(bytes: Uint8Array): EarlierDay | null {
+function keptFrom<T extends EarlierDay | EarlierSheet>(bytes: Uint8Array): T | null {
   try {
-    const day = parse(bytes) as EarlierDay
-    return Number.isFinite(day.keptAt) && Number.isFinite(day.changedAt) && Array.isArray(day.files) ? day : null
+    const one = parse(bytes) as T
+    return Number.isFinite(one.keptAt) && Array.isArray(one.files) ? one : null
   } catch {
     return null
   }

@@ -38,30 +38,36 @@ export interface ProposalSource {
   follow(changed: () => void): () => void
 }
 
-/** What a proposal needs of the page it is on. */
-export interface ProposalHost {
+/** What stands beside the pictures of a page needs of it. */
+export interface PageHost {
   /** All of them as they are now. */
   readonly pictures: readonly Picture[]
   /** The one that is seen. */
   readonly at: number
   /** What the one that is seen is worn on. */
   readonly below: Picture | null
-  /** What each one shows, "Front"; several may show the same side. */
-  readonly names: readonly string[]
   /** The marked part. */
   readonly part: Area | null
   /** What was marked or is being drawn is done with. */
   finish(): void
+  /** What is being drawn is done with, and what is marked stays so. */
+  finishStroke(): void
   /** Another picture in place of the one that is seen, as one step. Answers whether that could be done. */
   put(picture: Picture): boolean
-  /** The same for all of them at once, still as one step. */
-  putAll(pictures: readonly Picture[]): boolean
   /** They were changed where they are kept. */
   readAgain(): void
   /** That step is done, tell everybody. */
   stepDone(): void
   /** Another picture is to be seen on the paper, see {@link ProposalBeside.seen}. */
   showPicture(): void
+}
+
+/** What a proposal needs of the page it is on. */
+export interface ProposalHost extends PageHost {
+  /** What each one shows, "Front"; several may show the same side. */
+  readonly names: readonly string[]
+  /** Another picture for all of them at once, still as one step. */
+  putAll(pictures: readonly Picture[]): boolean
 }
 
 /**

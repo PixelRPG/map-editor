@@ -343,6 +343,7 @@ export class PictureEdits {
       })
     if (isSame) return 'same'
     if (!written) return 'failed'
+    this.events.emit('picture-changing', { spriteSetId, spriteIds: pictures })
     this.host.changing(spriteSetId)
     if (!file.write(written)) return 'failed'
     this.host.written(spriteSetId)

@@ -22,6 +22,7 @@ dialog-information-symbolic
 dialog-question-symbolic
 dialog-warning-symbolic
 document-edit-symbolic
+document-open-recent-symbolic
 document-open-symbolic
 document-properties-symbolic
 document-save-symbolic

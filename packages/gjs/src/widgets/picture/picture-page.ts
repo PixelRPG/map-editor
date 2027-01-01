@@ -32,12 +32,14 @@ import { gettext as _ } from 'gettext'
 
 import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { ColourRows, colourWords } from './colour-rows.ts'
+import { EarlierBeside, type EarlierHost, type EarlierSource } from './earlier-beside.ts'
+import { EarlierRow } from './earlier-row.ts'
 import { type GameAround, InGameView } from './in-game-view.ts'
 import { PartButtons } from './part-buttons.ts'
 import Template from './picture-page.blp'
 import { PaperRows } from './paper-rows.ts'
 import { FAINT_GUIDE, PixelCanvas } from './pixel-canvas.ts'
-import { ProposalBeside, type ProposalSource } from './proposal-beside.ts'
+import { ProposalBeside, type ProposalHost, type ProposalSource } from './proposal-beside.ts'
 import { ProposalCard } from './proposal-card.ts'
 import { iconOfShape, nameOfShape, ShapeChoice } from './shape-choice.ts'
 import { type ReadWalk, WalkButton } from './walk-button.ts'
@@ -49,6 +51,7 @@ GObject.type_ensure(InGameView.$gtype)
 GObject.type_ensure(PaperRows.$gtype)
 GObject.type_ensure(WalkButton.$gtype)
 GObject.type_ensure(ProposalCard.$gtype)
+GObject.type_ensure(EarlierRow.$gtype)
 
 /** One picture to draw, as large as the page says. */
 export interface PaperStart {
@@ -89,6 +92,8 @@ export interface PicturePageStart {
   readonly around: GameAround
   /** What the assistant proposes for the pictures. */
   readonly proposal?: ProposalSource
+  /** How the pictures used to be, for those that are in the game. */
+  readonly earlier?: EarlierSource
 }
 
 export interface PicturePageSignals extends Adw.Bin.SignalSignatures {
@@ -159,6 +164,10 @@ export class PicturePage extends Adw.Bin {
   declare _mirror_button: Gtk.ToggleButton
   declare _picture_row: PaperRows
   declare _proposal_card: ProposalCard
+  declare _proposal_place: Adw.Bin
+  declare _earlier_row: EarlierRow
+  declare _earlier_button: Gtk.ToggleButton
+  declare _dock: Gtk.Box
   declare _tools: Gtk.Box
   declare _low_title: Gtk.Label
   declare _low_note: Gtk.Label
@@ -182,6 +191,7 @@ export class PicturePage extends Adw.Bin {
   private _anchor: Place | null = null
   private readonly _part = new PartInHand(() => this._strokes)
   private readonly _proposal: ProposalBeside | null = null
+  private readonly _earlier: EarlierBeside | null = null
   private readonly _shapeChoice = new ShapeChoice()
   private readonly _actions = new Gio.SimpleActionGroup()
 
@@ -209,7 +219,7 @@ export class PicturePage extends Adw.Bin {
           'select_button',
           'mirror_button',
           'picture_row',
-          'proposal_card',
+          ...['proposal_card', 'proposal_place', 'earlier_row', 'earlier_button', 'dock'],
           'tools',
           'low_title',
           'low_note',
@@ -224,7 +234,7 @@ export class PicturePage extends Adw.Bin {
   declare connect_after: GObject.SignalMethods<this, PicturePageSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, PicturePageSignals>['emit']
 
-  constructor({ size, name, note, papers, ramps, around, proposal }: PicturePageStart) {
+  constructor({ size, name, note, papers, ramps, around, proposal, earlier }: PicturePageStart) {
     super()
     if (papers.some(({ start }) => start)) this._page_title.set_title(_('Picture'))
     if (name) {
@@ -249,6 +259,7 @@ export class PicturePage extends Adw.Bin {
     this._listen()
     this._showColours()
     if (proposal) this._proposal = this._besidePicture(proposal, papers)
+    if (earlier) this._earlier = this._usedToBe(earlier, papers)
     // Of a figure it may change only the back, and nobody would look for it there.
     const at = this._proposal?.firstAt ?? 0
     if (at > 0) this.goTo(at)
@@ -391,34 +402,66 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _besidePicture(source: ProposalSource, papers: readonly PaperStart[]): ProposalBeside {
-    const page = this
     const card = this._proposal_card
-    signalsOf(this).connect(card, 'notify::visible', () => this._canvas.setBeside(card.get_visible()))
-    return new ProposalBeside(card, source, {
+    signalsOf(this).connect(card, 'notify::visible', () => this._makeRoom())
+    return new ProposalBeside(card, source, this._host(papers))
+  }
+
+  private _usedToBe(source: EarlierSource, papers: readonly PaperStart[]): EarlierBeside {
+    const button = this._earlier_button
+    signalsOf(this).connect(button, 'toggled', () => {
+      if (button.get_active()) this._earlier?.open()
+      else this._earlier?.close()
+    })
+    return new EarlierBeside(this._earlier_row, source, this._host(papers))
+  }
+
+  /** One thing at a time beside the picture. */
+  private _onEarlier(isOpen: boolean): void {
+    if (isOpen) this._proposal?.putAway()
+    this._earlier_button.set_active(isOpen)
+    this._proposal_place.set_visible(!isOpen)
+    this._dock.set_visible(!isOpen)
+    this._makeRoom()
+    if (!isOpen) this._canvas.grab_focus()
+  }
+
+  private _makeRoom(): void {
+    this._canvas.setBeside(this._proposal_card.get_visible() || this._earlier_button.get_active())
+  }
+
+  /** The page for what stands beside the picture. */
+  private _host(papers: readonly PaperStart[]): ProposalHost & EarlierHost {
+    const page = this
+    return {
       get pictures() {
         return page._papers.map(({ strokes }) => strokes.picture)
       },
       get at() {
         return page._at
       },
+      names: papers.map(({ name }) => name ?? ''),
       get below() {
         return page._paper.below
       },
-      names: papers.map(({ name }) => name ?? ''),
       get part() {
         const { frame } = page._part
         return frame && clipped(frame, page.picture)
       },
       finish: () => this.finish(),
+      finishStroke: () => this._canvas.finish(),
       put: (picture) => this._strokes.put(picture),
-      putAll: (pictures) => this._putAll(pictures),
       readAgain: () => this.readAgain(),
       stepDone: () => {
         this._afterStep(true)
         this._canvas.grab_focus()
       },
       showPicture: () => this._showPicture(),
-    })
+      putAll: (pictures) => this._putAll(pictures),
+      goTo: (at) => this.goTo(at),
+      offer: () => this._earlier_button.set_visible(true),
+      opened: (isOpen) => this._onEarlier(isOpen),
+    }
   }
 
   private _putAll(pictures: readonly Picture[]): boolean {
@@ -455,6 +498,7 @@ export class PicturePage extends Adw.Bin {
     this._showBehind()
     this._walk_button.readAgain()
     this._proposal?.pictureChanged()
+    this._earlier?.pictureChanged()
     this._showPicture()
   }
 
@@ -495,6 +539,7 @@ export class PicturePage extends Adw.Bin {
     this._in_game.setGround(!walk && isFull(start))
     this._walk_button.setWalk(walk, this._in_game)
     this._proposal?.pictureChanged()
+    this._earlier?.pictureChanged()
     // A proposal beside empty paper is invitation enough.
     const isInvited = strokes.isClear && !this._proposal_card.get_visible()
     this._hint.set_label(hint ?? '')
@@ -518,12 +563,14 @@ export class PicturePage extends Adw.Bin {
 
   private _begin(place: Place): void {
     // Nobody draws on what is only shown: the first touch puts one's own picture back.
-    if (this._proposal?.putAway()) return
+    if (this._putAway()) return
     this._last = place
     if (this._tool === DrawingTool.Select) {
       this._part.begin(place)
       return
     }
+    // Who draws on needs the tools again.
+    this._earlier?.close()
     if (this._tool === DrawingTool.Pick) {
       this._pick(place)
       this._takeTool(this._toolBefore)
@@ -539,6 +586,11 @@ export class PicturePage extends Adw.Bin {
     this._reach(place, place)
     // One pour is enough: the hand that slips a little pours nowhere else.
     if (this._tool === DrawingTool.Fill) this._last = null
+  }
+
+  /** What is only shown goes from the paper. Answers whether something was. */
+  private _putAway(): boolean {
+    return this._proposal?.putAway() || this._earlier?.putAway() || false
   }
 
   private _move(place: Place): void {
@@ -582,7 +634,7 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _push(rows: number, columns: number): void {
-    this._proposal?.putAway()
+    this._putAway()
     this._part.push(rows, columns)
     this._showPicture()
     const frame = this._part.frame
@@ -642,6 +694,7 @@ export class PicturePage extends Adw.Bin {
     else this._showSmall(this._at)
     this._walk_button.readAgain()
     this._proposal?.pictureChanged()
+    this._earlier?.pictureChanged()
     this._remark()
     this.emit('drawn')
   }
@@ -656,12 +709,13 @@ export class PicturePage extends Adw.Bin {
   }
 
   private _showPicture(): void {
-    const seen = this._proposal?.seen ?? this.picture
+    const seen = this._proposal?.seen ?? this._earlier?.seen ?? this.picture
     this._canvas.setPicture(seen)
     this._canvas.setFrame(this._part.frame)
     this._nameMirror()
     this._in_game.setPicture(seen)
     this._proposal?.partChanged()
+    this._earlier?.partChanged()
     this._setEnabled('undo', this._strokes.canUndo)
     this._setEnabled('redo', this._strokes.canRedo)
     this._setEnabled('clear', !this.isClear)
@@ -825,7 +879,8 @@ export class PicturePage extends Adw.Bin {
     const tool = TOOL_KEYS[name]
     if (tool === DrawingTool.Shape) this._goShape()
     else if (tool) this._takeTool(tool)
-    else if (name === 'Escape' || name === 'space' || name === 'Return' || name === 'KP_Enter') return this._putDown()
+    else if (name === 'Escape') return this._putDown() || (this._earlier?.close() ?? false)
+    else if (name === 'space' || name === 'Return' || name === 'KP_Enter') return this._putDown()
     else if (name === 'Tab') return this._goToPartButtons()
     else if (name === 'Delete' || name === 'KP_Delete' || name === 'BackSpace') return this._clearPart()
     else if (name === 'm') this._mirror_button.set_active(!this._mirror_button.get_active())

@@ -119,6 +119,42 @@
   padding: 0;
 }
 
+/* How the picture used to be: in the place of the tools on a phone. */
+.earlier-row {
+  border-top: 1px solid alpha(currentColor, 0.15);
+  padding: 6px;
+
+  & button.text-button {
+    padding: 5px 10px;
+  }
+}
+
+.drawing-side .earlier-row {
+  border-top: none;
+  padding: 0;
+}
+
+.earlier-close {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+}
+
+.earlier-card {
+  min-width: 56px;
+  padding: 4px;
+  border-radius: 10px;
+
+  &:checked {
+    background-color: alpha(@accent_bg_color, 0.25);
+  }
+}
+
+.earlier-picture {
+  background-color: #ffffff;
+  outline: 1px solid alpha(currentColor, 0.3);
+}
+
 /* The paper it would lie on: what is clear in a picture is no hole in the window. */
 .proposal-picture {
   padding: 4px;

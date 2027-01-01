@@ -18,6 +18,7 @@ import projectFieldProbeSuite from './widgets/common/project-field.probe.spec.js
 import pictureRowProbeSuite from './widgets/editor/picture-row.probe.spec.js'
 import stateCardProbeSuite from './widgets/editor/state-card.probe.spec.js'
 import picturePageProbeSuite from './widgets/picture/picture-page.probe.spec.js'
+import earlierBesideProbeSuite from './widgets/picture/earlier-beside.probe.spec.js'
 import proposalBesideProbeSuite from './widgets/picture/proposal-beside.probe.spec.js'
 import dialogsProbeSuite from './widgets/common/dialogs.probe.spec.js'
 import numberRowProbeSuite from './widgets/common/number-row.probe.spec.js'
@@ -141,6 +142,7 @@ const PARTS = {
     gdkSpritePaintableSuite,
     dialogsProbeSuite,
     picturePageProbeSuite,
+    earlierBesideProbeSuite,
     proposalBesideProbeSuite,
     numberRowProbeSuite,
     enterPressesProbeSuite,

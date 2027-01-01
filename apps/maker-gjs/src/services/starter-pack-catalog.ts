@@ -73,6 +73,19 @@ export function loadStarterPacks(): readonly StarterPackEntry[] {
   return catalog
 }
 
+let shippedSheets: ReadonlyMap<string, string> | undefined
+
+/** The sheet `id` as we ship it, and where its picture is; `null` for one somebody made. Without the previews, which take long to read. */
+export function shippedSheetOf(id: string): { readonly data: SpriteSetData; readonly imagePath: string } | null {
+  shippedSheets ??= new Map(
+    parseStarterPacks(readJson(`${TEMPLATES_ROOT}/starter-packs.json`)).map((pack) => [pack.id, pack.spriteSet]),
+  )
+  const path = shippedSheets.get(id)
+  const data = path && (readJson(`${TEMPLATES_ROOT}/${path}`) as SpriteSetData | null)
+  if (!path || !data?.image) return null
+  return { data, imagePath: `${GLib.path_get_dirname(`${TEMPLATES_ROOT}/${path}`)}/${data.image.path}` }
+}
+
 /** The picture a pack has for a new `templateId`; `null` for one that cannot be read. */
 function packPicture(entry: StarterPackEntry, templateId: string): Gdk.Paintable | null {
   const { pack, preview } = entry
