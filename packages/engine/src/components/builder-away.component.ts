@@ -15,7 +15,7 @@ export interface BuilderView {
 export class BuilderAwayComponent extends Component {
   /** The tiles that were left without a word, as nobody else is in the run, by the players who stood there. */
   readonly stoodOn = new Map<string, HeroStart>()
-  /** Where the hero comes back; `null` = where they were. */
+  /** Where the hero of whoever built comes back, and nobody else; `null` = where they were. Used once. */
   comesTo: HeroStart | null = null
   /** They build on another map by now. */
   isOver = false

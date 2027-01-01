@@ -134,7 +134,7 @@ export class SeatedHeroesSystem extends System {
     const first = heroOf(scene, this.game.localPlayerId)
     const { mapResource, events, componentRegistry: registry } = this.game
     const away = SessionState.get(scene, BuilderAwayComponent)
-    const at = first ? standingOf(first) : (away?.comesTo ?? this.whereTheyWere(scene, playerId))
+    const at = first ? standingOf(first) : (this.whereTheyLooked(away, playerId) ?? this.whereTheyWere(scene, playerId))
     if (!at) return
     waitFor(scene, playerId, false)
     const hero = addHero(scene, this.game, playerId, at)
@@ -150,6 +150,14 @@ export class SeatedHeroesSystem extends System {
     arriveAt({ scene, mapResource, events }, hero, place)
     // The others may be in the middle of a fight there.
     if (!first) events.emit(EngineEvent.PLAYER_BACK, { playerId })
+  }
+
+  /** For whoever built, and once: the map goes on without them when they take a door, and a friend who was away is back where they were. */
+  private whereTheyLooked(away: BuilderAwayComponent | null, playerId: string): HeroStart | null {
+    if (!away || playerId !== this.game.localPlayerId) return null
+    const { comesTo } = away
+    away.comesTo = null
+    return comesTo
   }
 
   /** Where they were, or beside it when that is not free any more. */

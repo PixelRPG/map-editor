@@ -684,6 +684,37 @@ export default async () => {
       expect(PLAY_VERSION).toBe(11)
     })
 
+    await it('has a friend back where they were, and not where whoever built came back', async () => {
+      const rig = await playTwo()
+      hearDoors(rig)
+      const { engine } = rig.leader.game
+      const scene = rig.leader.game.scene()
+      // Somebody else stays there, or the map would wait for the friend with their hero on it.
+      engine.setSeats([...engine.seats, { playerId: BESIDE, source: { kind: 'line' } }])
+      await rig.pass(300)
+      expect(heroOf(scene, BESIDE)).not.toBeNull()
+      await standFriend(rig, 3, 3)
+      engine.buildInRun(true)
+      await rig.pass(300)
+      scene.camera.pos.setTo(15 * 16, 15 * 16)
+      engine.buildInRun(false)
+      await rig.pass(300)
+      expect(rig.tiles(rig.leader)[0]).not.toEqual([5, 5])
+      const door = { targetMapId: 'cave', targetTileX: 6, targetTileY: 6, playerId: ME }
+      scene.mapEvents.emit(EngineEvent.TELEPORT_REQUESTED, door)
+      for (let i = 0; i < 100 && engine.currentMapId !== 'cave'; i++) await rig.pass(100)
+      const friend = () => heroOf(scene, GUEST)
+      const at = () => friend() && tileOf(friend() as Parameters<typeof tileOf>[0])
+      expect([engine.currentMapId, at()]).toStrictEqual(['cave', [3, 3]])
+      // Their device says nothing for a while, and then goes on.
+      rig.guest.isOff = true
+      await rig.pass(5000)
+      expect(friend()).toBeNull()
+      rig.guest.isOff = false
+      await rig.pass(1500)
+      expect(at()).toStrictEqual([3, 3])
+    })
+
     await it('goes on for whoever builds when the last friend leaves, and their things are there with Play', async () => {
       const items = [{ id: 'apple', name: 'Apple', kind: 'key' as const }]
       const rig = await playTwo({ hasEconomy: true, items, things: [{ id: 'ann', at: [2, 2], components: WALKER }] })

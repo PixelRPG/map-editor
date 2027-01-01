@@ -36,7 +36,7 @@ import { applyEditorViewMode, areObjectsVisible } from '../services/editor-view.
 import { setCollisionActive } from '../services/collision-mode.ts'
 import { isWorldHeld } from '../services/building-alone.ts'
 import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
-import { heroOf } from '../services/heroes.ts'
+import { heroesIn, heroOf } from '../services/heroes.ts'
 import { pictureClockOf } from '../services/picture-clock.ts'
 import { placementById } from '../services/map-lookup.ts'
 import type { HeroFigure } from '../services/player-character.ts'
@@ -325,7 +325,8 @@ export class MapScene extends Scene {
       stepPausedScene(this, engine)
       return
     }
-    if (isWorldHeld(this) && this.stood) {
+    // Not before whoever builds is off the map: a world that is held takes nobody off it.
+    if (isWorldHeld(this) && this.stood && heroesIn(this).length === 0) {
       stepHeldScene(this, engine, this.ownSystems, elapsedMs)
       return
     }

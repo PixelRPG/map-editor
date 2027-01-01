@@ -4,7 +4,7 @@ import { NothingBeginsComponent } from '../components/nothing-begins.component.t
 import { WorldHeldComponent } from '../components/world-held.component.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { heroesIn } from './heroes.ts'
-import { isBuiltInRun, isWorldAlive } from './runtime-mode.ts'
+import { isBuiltInRun } from './runtime-mode.ts'
 import { seatsOf } from './seats.ts'
 
 /** Whether somebody plays along from another device. */
@@ -42,9 +42,4 @@ export function holdWorld(scene: Scene, isHeld: boolean): boolean {
     if (!isWorldHeld(scene)) SessionState.set(scene, new WorldHeldComponent())
   } else SessionState.unset(scene, WorldHeldComponent)
   return isWorldHeld(scene)
-}
-
-/** Whether what moves by itself moves on `scene`: its world is alive, and nobody holds it. */
-export function doesWorldMove(scene: Scene): boolean {
-  return isWorldAlive(scene) && !isWorldHeld(scene)
 }

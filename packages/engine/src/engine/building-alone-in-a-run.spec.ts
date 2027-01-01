@@ -386,6 +386,21 @@ export default async () => {
       expect([engine.isWorldHeld(), game.heroTile()]).toStrictEqual([false, [5, 5]])
     })
 
+    await it('takes the hero off a world that is held in the same moment as the tools come', async () => {
+      const game = await play({ things: [{ id: 'ann', at: [2, 2], components: WALKER }] })
+      const { engine } = game
+      engine.buildInRun(true)
+      expect(engine.holdWorld(true)).toBe(true)
+      game.frame()
+      expect(game.hero()).toBeNull()
+      const ann = () => JSON.stringify((game.bodies('ann')[0] as Actor).pos)
+      const stood = ann()
+      game.frame(60)
+      expect([ann(), engine.isWorldHeld()]).toStrictEqual([stood, true])
+      game.play()
+      expect(game.heroTile()).toStrictEqual([5, 5])
+    })
+
     await it('draws nothing by itself while the world is held', async () => {
       const game = await play({ things: [{ id: 'ann', at: [2, 2], components: [{ type: 'collision' }] }] })
       const { engine } = game
