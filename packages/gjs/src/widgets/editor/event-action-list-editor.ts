@@ -80,6 +80,7 @@ import {
   moodRows,
   musicRows,
   signRows,
+  STEPS_WITH_WHO,
   type StepHost,
   traceRows,
   warningRow,
@@ -1088,8 +1089,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     }
     if (action.type === 'if') this._addIfRows(row, list, index, afterEdit)
     else for (const fieldRow of this._buildFields(action, list, index, afterEdit)) row.add_row(fieldRow)
-    // A walk says it right below who walks.
-    if (action.type !== 'move-route') for (const line of whomRows(this._stepHost, action)) row.add_row(line)
+    if (!STEPS_WITH_WHO.has(action.type)) for (const line of whomRows(this._stepHost, action)) row.add_row(line)
     // An item's use belongs to no thing that could remember it.
     if ((mayBeOnce(action.type) || (action.once && isReward(action.type))) && !this._ctx.session.ofItem) {
       row.add_row(
@@ -1625,7 +1625,6 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       title: _('Who walks'),
       targets,
       set: (held, target) => setMoveTarget(held, target),
-      saysWhom: true,
     })
 
     const problems = this._moveProblems(action)

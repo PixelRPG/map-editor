@@ -71,7 +71,15 @@ const changeLater = <A extends ActionData>(host: StepHost, { id }: A, change: (h
 
 const thisThing = (host: StepHost): string => host.thingName() || _('This thing')
 
-/** Who it is, and for another thing which one. */
+/** The steps with {@link whoRows}, which say below it whom they mean. All others say it last. */
+export const STEPS_WITH_WHO: ReadonlySet<ActionData['type']> = new Set([
+  'move-route',
+  'show-sign',
+  'go-away',
+  'friend-join',
+])
+
+/** Who it is, whom that means in a game for several, and for another thing which one. */
 export function whoRows<A extends StepWithTarget>(
   host: StepHost,
   action: A,
@@ -79,20 +87,17 @@ export function whoRows<A extends StepWithTarget>(
     title,
     targets,
     set,
-    saysWhom = false,
   }: {
     readonly title: string
     readonly targets: { value: A['target']; label: string }[]
     readonly set: (held: A, target: A['target']) => ActionData
-    /** In a game for several it says whom that means. */
-    readonly saysWhom?: boolean
   },
 ): Adw.PreferencesRow[] {
   const who = comboRow(title, targets, action.target, (value) =>
     changeLater(host, action, (held) => set(held, value as A['target'])),
   )
   if (action.target === 'this') sayWhoIsMeant(host, who)
-  const rows: Adw.PreferencesRow[] = [who, ...(saysWhom ? whomRows(host, action) : [])]
+  const rows: Adw.PreferencesRow[] = [who, ...whomRows(host, action)]
   if (action.target !== 'placement') return rows
   const pick = (targetPlacementId: string) =>
     changeLater(host, action, (held) => ({ ...held, targetPlacementId }) as ActionData)
@@ -204,10 +209,7 @@ export function signRows(host: StepHost, action: ShowSignAction): Adw.Preference
   ]
   // Translators: over whose head a small picture is shown.
   const title = _('Over whom')
-  const rows = [
-    ...whoRows(host, action, { title, targets, set: setSignTarget, saysWhom: true }),
-    ...thingWarnings(host, action),
-  ]
+  const rows = [...whoRows(host, action, { title, targets, set: setSignTarget }), ...thingWarnings(host, action)]
 
   const words = signWords()
   const signs: RowOption[] = HEAD_SIGNS.map((value) => ({ value, label: words[value] }))
@@ -243,7 +245,7 @@ export function traceRows(
   // Translators: below it. "It" is the picture somebody leaves on the floor, as a footprint.
   const points = _('It points the way they walk. So the picture for it has to point up.')
   const about = new Adw.ActionRow({ title: goes, titleLines: 0, subtitle: points, subtitleLines: 0 })
-  return [picture, tiles, ...whomRows(host, action), about]
+  return [picture, tiles, about]
 }
 
 /** The row with the picture of the game a step shows. */

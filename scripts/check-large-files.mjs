@@ -24,7 +24,7 @@ const LIMITS = {
   'apps/maker-gjs/src/services/project-store.ts': 2400,
   'apps/maker-gjs/src/widgets/application-window.ts': 3643,
   'apps/maker-gjs/src/widgets/scene-editor-view.ts': 2471,
-  'packages/gjs/src/widgets/editor/event-action-list-editor.ts': 2152,
+  'packages/gjs/src/widgets/editor/event-action-list-editor.ts': 2151,
 }
 
 const ADVICE = `
