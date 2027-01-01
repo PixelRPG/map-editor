@@ -75,7 +75,8 @@ export class EdgeZones {
       if (to[side] >= whole) delete this.smaller[side]
       const zone = this.smaller[side] ?? whole
       if (to[side] >= zone) return 0
-      const depth = zone > 0 ? Math.min(1, (zone - to[side]) / zone) : 1
+      // By the whole zone, or one that is smaller would begin at full speed.
+      const depth = whole > 0 ? Math.min(1, (zone - to[side]) / whole) : 1
       return SLOWEST_PX + (TOP_SPEED_PX - SLOWEST_PX) * depth ** 2
     }
     const [left, top, right, bottom] = SIDES.map(towards)

@@ -167,7 +167,7 @@ export default async () => {
     })
 
     await it('moves where a thing begins, by its mark, and scrolls the map from anywhere else', async () => {
-      const { rig, engine, hand, at, olaf, asked, drag, middleOf, mark } = await olafIsAway()
+      const { rig, engine, scene, hand, at, olaf, asked, drag, middleOf, mark } = await olafIsAway()
       const ALONG = [
         [40, 24],
         [40, 24],
@@ -175,12 +175,25 @@ export default async () => {
       // He is not chosen yet: the outline of his tile is quiet, and no handle.
       expect(await drag(MOUSE, middleOf(HOME.x, HOME.y))).toStrictEqual(ALONG)
       expect(asked).toStrictEqual([])
+      // Both ends of that way are in the middle of the picture, where the view stays.
+      scene().camera.y += 60
       // The sign of the hidden spot is as loud as outside a run.
       expect(await drag(MOUSE, middleOf(17, 23))).toStrictEqual([
         [0, 0],
         [0, 0],
       ])
       expect(asked.splice(0)).toMatchObject([{ placementId: 'hidden' }])
+      // Taken at the lower edge and dragged out of the picture, the view goes along until it is let go.
+      scene().camera.y -= 60
+      const [, edge] = middleOf(17, 23)
+      const { height } = scene().engine.screen.resolution
+      expect([edge < height, edge + 24 > height]).toStrictEqual([true, true])
+      const [atOnce, later] = await drag(MOUSE, middleOf(17, 23))
+      expect(atOnce[1]).toBeLessThan(0)
+      expect(later).toStrictEqual(atOnce)
+      const row = 23 + Math.floor((8 + 24 - atOnce[1]) / TILE)
+      expect(asked.splice(0)).toStrictEqual([{ placementId: 'hidden', coords: { x: 20, y: row } }])
+      scene().camera.y += atOnce[1]
       engine.setSelectedPlacements([])
       for (let i = 0; i < 80 && olaf.pos.x < (HOME.x + 2.5) * TILE; i++) await rig.pass(50)
       expect(await drag(MOUSE, at())).toStrictEqual(ALONG)

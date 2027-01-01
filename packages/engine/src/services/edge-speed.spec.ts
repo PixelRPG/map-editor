@@ -38,6 +38,14 @@ export default async () => {
       expect(at(540)).toBeGreaterThan(0)
     })
 
+    await it('begins slowly also for whoever took it right at the edge', async () => {
+      const at = (y: number) => new EdgeZones({ x: 180, y: 556 }, ROOM).speed({ x: 180, y }, ROOM).y
+      expect(at(562)).toBeGreaterThan(0)
+      expect(at(562)).toBeLessThan(TOP_SPEED_PX / 8)
+      expect(at(580)).toBeGreaterThan(at(562))
+      expect(at(900)).toBe(TOP_SPEED_PX)
+    })
+
     await it('leaves a middle in a low window', async () => {
       const low = { left: 0, top: 50, right: 360, bottom: 110 }
       expect(new EdgeZones({ x: 180, y: 80 }, low).speed({ x: 180, y: 80 }, low)).toStrictEqual({ x: 0, y: 0 })
