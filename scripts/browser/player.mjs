@@ -80,6 +80,15 @@ export const frames = (page, count) =>
     next()
   })`)
 
+/** So many frames, or fewer when the page shows another map than `map` before. */
+export const framesOn = (page, count, map) =>
+  page.evaluate(`new Promise((done) => {
+    let left = ${count}
+    const isThere = () => window.pixelrpg.excalibur.currentScene?.mapResource?.mapData?.id === ${JSON.stringify(map)}
+    const next = () => (left-- && isThere() ? ${NEXT_FRAME}(next) : done(true))
+    next()
+  })`)
+
 /**
  * Wait until the hero is that `near` to the middle of a row or column, or the
  * next frame takes it past, and tell where; `null` when it stands still or is not on that `map`.

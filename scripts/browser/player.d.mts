@@ -43,3 +43,4 @@ export function until(
   ms?: number,
 ): Promise<RuntimeSnapshot>
 export function frames(page: PlayedPage, count: number): Promise<void>
+export function framesOn(page: PlayedPage, count: number, map: string): Promise<void>

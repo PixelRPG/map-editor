@@ -12,6 +12,7 @@ import { farPlayer } from './far-player.fixture.ts'
 import { harvestPage } from './harvest-page.fixture.ts'
 import { pageTime } from './page-time.fixture.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
+import type { ProjectLoader } from './project-loader.ts'
 import { SECOND } from './seated-rig.ts'
 
 /** Right before the only door of the kitchen, which is at 5, 8. */
@@ -221,6 +222,53 @@ export default async () => {
           expect(pressed.includes('ArrowDown')).toBe(false)
           await ben.go('garden')
         }
+      },
+      PATIENT,
+    )
+    await it(
+      'takes no step aside into the map that comes late, and so not out of its door again',
+      async () => {
+        let deliver = () => {}
+        const time = pageTime(() => deliver())
+        const line = madeUpLine(() => time.now(), { delayMs: 30 })
+        deliver = line.deliver
+        const leader = await harvestPage(2, { time })
+        const guest = await harvestPage(2, { time, me: SECOND })
+        leader.engine.together.lead(line.host)
+        const along = guest.engine.together.playAlong(line.guest)
+        while (!along.isLooking || !guest.find(SECOND)) await leader.page.clock?.wait(100)
+        await (await child(leader.page, nothing)).settle()
+        const { loader } = guest.engine as unknown as { loader: ProjectLoader }
+        const show = loader.lookOn.bind(loader)
+        let stands = () => {}
+        const isBuilt = new Promise<void>((resolve) => {
+          stands = resolve
+        })
+        loader.lookOn = async (start) => {
+          await isBuilt
+          await show(start)
+        }
+        const pressed: string[] = []
+        let isAtTheDoor = false
+        const keyDown = async (code: string) => {
+          await guest.page.keyDown(code)
+          if (!isAtTheDoor) return
+          pressed.push(code)
+          // Whoever leads has them through the door while they are still before it here.
+          if (pressed.length === 1)
+            leader.engine.mapEvents?.emit(EngineEvent.TELEPORT_REQUESTED, {
+              ...{ targetMapId: 'kitchen', targetTileX: 5, targetTileY: 7, facing: 'up' },
+              playerId: SECOND,
+            })
+          if (code === 'ArrowDown') stands()
+        }
+        const ben = await child(guest.page, nothing, keyboard({ ...guest.page, keyDown }))
+        await ben.walkOnto(7, 11)
+        isAtTheDoor = true
+        await ben.go('kitchen')
+        await leader.page.clock?.wait(2000)
+        expect(pressed.includes('ArrowDown')).toBe(true)
+        expect(mapOf(await look(guest.page))).toBe('kitchen')
       },
       PATIENT,
     )
