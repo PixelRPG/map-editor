@@ -66,6 +66,22 @@ export default async () => {
     )
 
     await it(
+      'tells the hearts of an enemy, and of nobody else on the map',
+      async () => {
+        await stage.begin({ map: 'glasshouse' })
+        const told = stage.tell().things.filter(({ hearts }) => hearts !== null)
+        expect(told.every(({ role }) => role === ThingRole.Enemy)).toBe(true)
+        // The fourth one comes later in the story.
+        expect(told.map(({ id, hearts }) => [id, hearts?.hp, hearts?.maxHp])).toStrictEqual([
+          ['p-onion', 3, 3],
+          ['p-chilli-2', 3, 3],
+          ['p-cabbage', 4, 4],
+        ])
+      },
+      PATIENT,
+    )
+
+    await it(
       'says of somebody who begins a step where one sees them, as the picture does',
       async () => {
         await stage.begin({ map: 'village', flags: { 'feast-on': true } })

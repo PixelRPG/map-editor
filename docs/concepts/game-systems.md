@@ -670,7 +670,8 @@ offered while the system is off.
 **A weapon that is found later.** `weapon.needsHeldItem` ("Only with something in the hand") is for a hero who
 begins with empty hands. `weaponAtHand` (`utils/combat.ts`) is the one rule for the blow, the line about the
 key and the button on a touch screen: `MeleeAttackSystem` takes that button away (`offerTouchVerb`) while
-there is nothing to swing, so it comes with the first sword, and nobody who has no weapon sees one.
+there is nothing to swing, so it comes with the first sword, and nobody who has no weapon sees one. While there
+is an enemy and nobody in the game gives anything for the hand, the Checkup says so (`heroWithoutSwing`).
 
 **A system that came with an action goes with it.** "Comes along" switches on Friends, and a message
 says so. `BroughtSystems` in the maker remembers that: with the last thing that needs the system it is

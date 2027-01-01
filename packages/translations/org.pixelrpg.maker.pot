@@ -9650,6 +9650,9 @@ msgstr ""
 msgid "Your hero lifts things, carries and throws them"
 msgstr ""
 
+msgid "Your hero only hits with something in the hand, and nobody in the game gives such a thing."
+msgstr ""
+
 msgid "Your hero opens it and finds something inside."
 msgstr ""
 

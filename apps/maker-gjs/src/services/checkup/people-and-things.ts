@@ -23,6 +23,8 @@ import {
 export interface PeopleAndThingsInput {
   /** `true` when fighting is on for a hero who cannot hit (`heroCannotFight`). */
   readonly heroCannotFight?: boolean
+  /** The hero who hits only with something in the hand, and nobody gives anything for it (`heroWithoutSwing`). */
+  readonly heroWithoutSwing?: { readonly id: string } | null
   /** The further players of whom the same is true (`othersWhoCannotFight`). */
   readonly othersCannotFight?: readonly { readonly player: number; readonly id: string; readonly name: string }[]
   /** Enemies nobody can beat (`halfEnemies`). */
@@ -108,6 +110,10 @@ function fightRows(input: PeopleAndThingsInput, names: MapNames): CheckupRow[] {
   const rows: CheckupRow[] = []
   if (input.heroCannotFight) {
     rows.push({ id: 'hero-cannot-fight', fact: { kind: 'hero-cannot-fight' }, severity: 'hint', link: null })
+  }
+  if (input.heroWithoutSwing) {
+    const link = { action: 'win.open-character', target: input.heroWithoutSwing.id }
+    rows.push({ id: 'hero-holds-nothing', fact: { kind: 'hero-holds-nothing' }, severity: 'hint', link })
   }
   for (const one of input.othersCannotFight ?? []) {
     const fact = { kind: 'player-cannot-fight', ...one } as const

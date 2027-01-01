@@ -15,6 +15,7 @@ import {
   giveHeroKit,
   givePlayerKit,
   heroCannotFight,
+  heroWithoutSwing,
   othersWhoCannotFight,
   turnFightingOn,
 } from './hero-kit.ts'
@@ -208,6 +209,43 @@ export default async () => {
       report?.undo()
       expect(written(data)).toBe(before)
       expect(givePlayerKit(editor(data).store, 'gone')).toBe(null)
+    })
+  })
+
+  await describe('hero kit — a hero who hits only with something in the hand', async () => {
+    const HELD = { ...OWN_WEAPON, needsHeldItem: true }
+    const wolf = { id: 'wolf', name: 'Wolf', components: [{ type: 'hostile' }] }
+    const chest = (itemId: string) => ({
+      id: 'chest',
+      name: 'Chest',
+      components: [{ type: 'actions', actions: [{ id: 'a', type: 'give-item', itemId, count: 1 }] }],
+    })
+    const items = [
+      { id: 'sword', name: 'Sword', slot: 'hand' },
+      { id: 'hat', name: 'Hat', slot: 'head' },
+    ]
+    /** Who is found when `there` stand on the one map. */
+    const found = (hero: EntityDefinition['components'], there: readonly EntityDefinition[], mapIds = ['yard']) => {
+      const project = newGame(hero, { gameSystems: { [FIGHTING]: { enabled: true } } })
+      project.items = items as GameProjectData['items']
+      project.maps = mapIds.map((id) => ({ id, name: id, path: `${id}.json` })) as GameProjectData['maps']
+      project.entityLibrary = [...(project.entityLibrary ?? []), ...there]
+      const objectPlacements = there.map(({ id }) => ({ id, defId: id, layerId: 'l', tileX: 1, tileY: 1 }))
+      const maps = [{ id: 'yard', objectPlacements }] as unknown as Parameters<typeof heroWithoutSwing>[0]['maps']
+      return heroWithoutSwing({ project, maps, characterIds: [] })?.id ?? null
+    }
+
+    await it('finds them while nobody gives anything for the hand', async () => {
+      expect(found([HELD], [wolf])).toBe('hero')
+      expect(found([HELD], [wolf, chest('hat')])).toBe('hero')
+      expect(found([HELD], [wolf, chest('sword')])).toBe(null)
+      expect(found([HELD, { type: 'outfit', hand: 'sword' }], [wolf])).toBe(null)
+    })
+
+    await it('says nothing without an enemy, of a hero who always hits, and while a map is not read', async () => {
+      expect(found([HELD], [])).toBe(null)
+      expect(found([OWN_WEAPON], [wolf])).toBe(null)
+      expect(found([HELD], [wolf], ['yard', 'attic'])).toBe(null)
     })
   })
 

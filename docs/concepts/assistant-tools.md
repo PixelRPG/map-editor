@@ -103,6 +103,16 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **Who is not there yet is named.** The letters and the picture of an answer show the game as it begins, so what a call made with `only_while` is in neither. The answer says when it is there, and the `look_at_place` that shows it (`not-there-at-first.ts`).
 - **Whoever goes to another map keeps their id**, so a save still knows what they gave. What still needs something that is to be removed is named, and it stays.
 
+### An enemy, and who can beat it
+
+`{"person": "Snapping beetle", "looks": "beetle", "at": ["ruins", 6, 10], "enemy": "easy", "defeated": {"say": "It crawls away."}}` puts somebody to fight on a map (`fighting.ts`). It is the maker's own enemy with its three levels, and nothing beside it.
+
+- **`enemy` turns a person into one and back.** The look and when it is there stay. What it said goes, for an enemy does not talk, and the answer says so.
+- **`defeated` is a talk without a talker**: the same rows, run when it is beaten. It is gone for good then, so what comes after asks for what `defeated` has `set`.
+- **The first enemy of a game switches fighting on and arms the hero**, as in the maker, and the answer names it. Later on a hero without a weapon is meant so, and only the Checkup speaks of it.
+- **`hearts` and `fights` are for whoever one plays.** `"fights": "held"` is a hero who hits only with something in the hand. As long as nobody in the game gives such a thing, the Checkup says that the enemies cannot be beaten (`heroWithoutSwing`).
+- **`play` tells the fight in numbers**: the hearts of everybody at `look`, at the end and wherever they became fewer. `hit` with nothing to hit with is `STUCK` with the reason, not a minute of hitting the air.
+
 ### Painting a map
 
 `{"paint": "forest", ...}` changes a map that is there, by letters (`letters` and a `block`), by `shapes` as in `draw`, or both.
@@ -218,6 +228,8 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Playing with several at a device each, who can part onto two maps | planned |
 | Checking (`check`): what the maker's Checkup knows | landed |
 | Checking what it does not: a player that tries by itself, texts too long for their box, contrast, fights | planned |
+| Enemies: making them, what happens when they are beaten, and who can fight | landed (`fighting.ts`) |
+| Rounds an enemy walks, and what it leaves behind | planned |
 | Talks as rows: read by `look_at_game`, and made back into steps | landed |
 | Making and changing people and their talks (`build`) | landed |
 | Making things, items and tasks, moving and removing | landed |

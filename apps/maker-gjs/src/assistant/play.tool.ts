@@ -4,7 +4,7 @@ import { SIGNS, type Stage, ThingRole } from '@pixelrpg/engine/stage'
 import { Asked } from './asked.ts'
 import { type Deed, DEED_WORDS, deedAsked } from './deeds.ts'
 import { MOMENT_INPUT, MOMENT_KEYS, playersAsked, startAsked } from './moment-asked.ts'
-import { placeRows, traceWords } from './place-words.ts'
+import { heartsTold, placeRows, traceWords } from './place-words.ts'
 import { type Played, Playing } from './playing.ts'
 import { stateWords } from './run-news.ts'
 import type { Tool } from './tool.ts'
@@ -112,7 +112,7 @@ function aroundHero(stage: Stage, playerId: string | undefined): string {
   const part = stage.tell({ x, y, columns, rows })
   const names = part.things
     .filter(({ letter, role }) => letter && role !== ThingRole.Start)
-    .map(({ letter, name, x, y }) => `${letter} ${name} ${x},${y}`)
+    .map(({ letter, name, x, y, hearts }) => `${letter} ${name} ${x},${y}${hearts ? ` ${heartsTold(hearts)}` : ''}`)
   const words = stage.words().map((text) => `"${text}"`)
   return [
     placeRows(part),

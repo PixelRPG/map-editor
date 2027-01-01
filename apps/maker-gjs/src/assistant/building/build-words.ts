@@ -37,6 +37,8 @@ const FIELD_OF: Readonly<Record<string, string>> = {
   teleport: 'to',
   'spawn-point': 'where the hero looks',
   movement: 'speed',
+  hostile: 'enemy',
+  weapon: 'fights',
   stats: 'hearts',
   hurtbox: 'hearts',
   invulnerable: 'hearts',

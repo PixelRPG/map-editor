@@ -6,6 +6,7 @@ import {
 } from '@pixelrpg/engine'
 
 import { Draft } from './building/draft.ts'
+import { isEnemy } from './building/fighting.ts'
 import { Names } from './building/names.ts'
 import { placeAsked } from './building/places.ts'
 import { writeStates } from './building/states.ts'
@@ -35,7 +36,9 @@ export function talkWords(facts: GameFacts, of?: string): string {
   const rows = talkOf(entity, names)
   const states = writeStates(entity, names).map((row) => JSON.stringify(row))
   return [
-    rows.length > 0 ? `What ${called(entity)} says and does, row by row:` : `${called(entity)} says nothing.`,
+    rows.length > 0
+      ? `What ${isEnemy(entity) ? `happens when ${called(entity)} is beaten` : `${called(entity)} says and does`}, row by row:`
+      : `${called(entity)} says nothing.`,
     ...numbered(rows),
     ...(states.length > 0
       ? ['Another way while something is so, its "while"; the first that is so counts:', ...states]

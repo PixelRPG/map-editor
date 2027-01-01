@@ -35,7 +35,8 @@ export default async () => {
           'hint',
           [
             ...['starts-in-wall', 'stays-shut', 'gone-too-early', 'held-gate', 'alone-no-end', 'arrives-in-wall'],
-            ...['walled-in', 'hero-cannot-fight', 'player-cannot-fight', 'old-bridges', 'half-enemy'],
+            ...['walled-in', 'hero-cannot-fight', 'hero-holds-nothing', 'player-cannot-fight', 'old-bridges'],
+            ...['half-enemy'],
             ...['half-enemy-here', 'out-of-reach', 'on-wall', 'without-words', 'empty-line', 'never-lifted'],
             ...['gold-in-vain', 'asks-for-gold', 'seen-at-start', 'system-off', 'round-and-round', 'unfinished'],
             ...['item-nobody-gives', 'more-items-nobody-gives', 'too-few-keys', 'more-too-few-keys'],

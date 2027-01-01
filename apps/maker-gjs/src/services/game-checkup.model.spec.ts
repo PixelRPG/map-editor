@@ -165,6 +165,13 @@ export default async () => {
       expect(others.map(({ id, severity }) => [id, severity])).toStrictEqual([['player-cannot-fight:bo', 'hint']])
     })
 
+    await it('leads to the hero who hits only with something in the hand, and never gets it', async () => {
+      const [row, ...more] = buildGameCheckup({ ...healthy, heroWithoutSwing: { id: 'anna' } })
+      expect([row.id, row.severity, more.length]).toStrictEqual(['hero-holds-nothing', 'hint', 0])
+      expect(row.link).toStrictEqual({ action: 'win.open-character', target: 'anna' })
+      expect(kinds(buildGameCheckup({ ...healthy, heroWithoutSwing: null }))).toStrictEqual(['ready'])
+    })
+
     await it('hints at bridges that are walls', async () => {
       const rows = buildGameCheckup({ ...healthy, oldBridges: true })
       expect(kinds(rows)).toStrictEqual(['old-bridges'])

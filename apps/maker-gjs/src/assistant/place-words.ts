@@ -90,14 +90,20 @@ const isScenery = ({ role }: PlaceThing) => role === ThingRole.Scenery
 
 /** Things of one name that do the same share a line, for a path of footprints is one thing to who reads it. */
 function thingLines(things: readonly PlaceThing[]): string[] {
-  const does = ({ role, leadsTo }: PlaceThing) =>
-    [ROLES[role], ...leadsTo.map((to) => `to ${to.map} ${to.x},${to.y}`)].join(' ')
+  const does = ({ role, leadsTo, hearts }: PlaceThing) =>
+    [ROLES[role], ...(hearts ? [heartsTold(hearts)] : []), ...leadsTo.map((to) => `to ${to.map} ${to.x},${to.y}`)].join(
+      ' ',
+    )
   const alike = Map.groupBy(things, (thing) => JSON.stringify([thing.letter, thing.name, does(thing)]))
   return [...alike.values()].map((some) => {
     const places = some.map(({ id, x, y }) => `${x},${y} [${id}]`).join(', ')
     return `${some[0].letter ?? '-'} ${some[0].name}, ${does(some[0])}: ${places}`
   })
 }
+
+/** `with 2 hearts`, and `with 1 of 2 hearts` once somebody hit it. */
+export const heartsTold = ({ hp, maxHp }: NonNullable<PlaceThing['hearts']>): string =>
+  `with ${hp === maxHp ? '' : `${hp} of `}${maxHp} ${maxHp === 1 ? 'heart' : 'hearts'}`
 
 export const byName = <T extends { readonly name: string | null }>(all: readonly T[], placeOf: (one: T) => string) =>
   [...Map.groupBy(all, ({ name }) => name ?? 'without a name')]

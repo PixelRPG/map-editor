@@ -25,7 +25,7 @@ import { buildRoutineRows } from './game-routines.model.ts'
 import { buildGameSounds } from './game-sounds.model.ts'
 import { askForGoldInVain, goldInVain } from './gold-in-vain.ts'
 import { halfEnemies } from './half-enemies.ts'
-import { heroCannotFight, othersWhoCannotFight } from './hero-kit.ts'
+import { heroCannotFight, heroWithoutSwing, othersWhoCannotFight } from './hero-kit.ts'
 import { itemsNobodyGives } from './items-nobody-gives.ts'
 import { leadBeyond } from './leads-beyond.ts'
 import { isMeantSo, leftToDo } from './left-to-do.ts'
@@ -144,6 +144,7 @@ export function checkupOf(
     unreadOnMaps: unreadOnMaps(data, maps),
     hardToRead,
     heroCannotFight: heroCannotFight(data),
+    heroWithoutSwing: heroWithoutSwing({ ...users, project: data }),
     othersCannotFight: othersWhoCannotFight(data),
     oldBridges: oldBridges(resource.spriteSets, maps, starterOf).length > 0,
     halfEnemies: halfEnemies(data, maps),

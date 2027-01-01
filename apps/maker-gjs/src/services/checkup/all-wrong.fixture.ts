@@ -59,6 +59,7 @@ export const ALL_WRONG: Required<GameCheckupInput> = {
   unreadOnMaps: [{ mapId: 'yard', names: ['z'] }],
   hardToRead: true,
   heroCannotFight: true,
+  heroWithoutSwing: { id: 'hero' },
   othersCannotFight: [{ player: 2, id: 'ben', name: 'Ben' }],
   oldBridges: true,
   halfEnemies: lacking('ghost'),

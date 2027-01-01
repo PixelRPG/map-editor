@@ -1,4 +1,4 @@
-import { findArrivals, type GameProjectData, type MapData, type SaveFile } from '@pixelrpg/engine'
+import { findArrivals, type GameProjectData, getComponentData, type MapData, type SaveFile } from '@pixelrpg/engine'
 import { type Choice, type PlaceThing, type Stage, StageHands, StuckError, ThingRole } from '@pixelrpg/engine/stage'
 
 import type { Deed } from './deeds.ts'
@@ -94,6 +94,7 @@ export class Playing {
       case 'use':
       case 'hit': {
         const { id, x, y } = this.thingCalled(deed.what)
+        if (deed.verb === 'hit') this.needsSwing()
         return this.onTheWay([x, y], () => (deed.verb === 'hit' ? hands.beat(id) : hands.use(id)))
       }
       case 'press':
@@ -102,6 +103,17 @@ export class Playing {
       case 'wait':
         await this.stage.pass(deed.seconds * 1000)
         return hands.settle()
+    }
+  }
+
+  /** Without a weapon one would hit for minutes, and nothing came of it. */
+  private needsSwing(): void {
+    const hero = this.state?.heroes.find(({ number }) => number === this.numberOf(this.hands.playerId))
+    const figure = this.data.entityLibrary?.find(({ id }) => id === hero?.figure)
+    const weapon = figure && getComponentData(figure, 'weapon')
+    if (figure && !weapon) throw new StuckError(`${figure.name} cannot hit: "fights" of build changes that`)
+    if (weapon?.needsHeldItem && !hero?.equipped.hand) {
+      throw new StuckError(`${figure?.name} hits only with something in the hand, and holds nothing`)
     }
   }
 
