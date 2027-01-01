@@ -1230,7 +1230,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       adoptPickedTile: (globalTileId, terrainId) => this._hand.tilePicked(globalTileId, terrainId),
       adoptPiece: (taken) => this._hand.pieceTaken(taken),
       bringSheets: (mapId, spriteSetIds) => {
-        this._projectStore.attachSheets(mapId, spriteSetIds)
+        this._projectStore.mapSheets.attach(mapId, spriteSetIds)
         const project = this._loadedProject
         if (project) void this._scene_editor_view.refreshTilesets(project, mapId)
       },
@@ -2692,10 +2692,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     const project = this._loadedProject
     const mapId = this._scenes.currentSceneId
     if (!project || !mapId) return
-    void presentMoreTilesDialog(this, project, mapId, this._projectStore.sheetsOfMap(mapId), {
+    void presentMoreTilesDialog(this, project, mapId, this._projectStore.mapSheets.of(mapId), {
       sheet: (id) => this.activateAction('win', 'add-tileset', id),
       takeOff: (id) => this._takeSheetOffMap(mapId, id),
-      onMap: () => this._projectStore.sheetsOfMap(mapId),
+      onMap: () => this._projectStore.mapSheets.of(mapId),
       showTiles: (id) => this._scene_editor_view.showTilesOf(id),
       pack: (id) => this.activateAction('win', 'add-starter-pack', id),
       import: () => this._importForMap(),
@@ -2705,15 +2705,15 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
 
   /** Answers whether it is off now. */
   private _takeSheetOffMap(mapId: string, spriteSetId: string): boolean {
-    const name = this._projectStore.sheetsOfMap(mapId).find(({ id }) => id === spriteSetId)?.name
-    const offer = this._projectStore.takeSheetOffMap(mapId, spriteSetId)
+    const name = this._projectStore.mapSheets.of(mapId).find(({ id }) => id === spriteSetId)?.name
+    const offer = this._projectStore.mapSheets.takeOff(mapId, spriteSetId)
     // Translators: %s is the name of a sheet of tiles that was just taken off the open map.
     if (offer)
       this._toasts.showUndoToast(
         _('“%s” is off this map').replace('%s', () => name ?? spriteSetId),
         offer,
       )
-    return offer !== null || !this._projectStore.isSheetOnMap(mapId, spriteSetId)
+    return offer !== null || !this._projectStore.mapSheets.has(mapId, spriteSetId)
   }
 
   /** Import a picture to paint this map with: it is on the map and in the hand at once. */
@@ -2742,8 +2742,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     const project = this._loadedProject
     const mapId = this._scenes.currentSceneId
     if (!project || !mapId) return
-    const offer = this._projectStore.putSheetOnMap(mapId, spriteSetId)
-    if (!this._projectStore.isSheetOnMap(mapId, spriteSetId)) {
+    const offer = this._projectStore.mapSheets.put(mapId, spriteSetId)
+    if (!this._projectStore.mapSheets.has(mapId, spriteSetId)) {
       this._toasts.showToast(_('These pictures cannot be opened'))
       return
     }

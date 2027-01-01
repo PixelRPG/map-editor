@@ -56,7 +56,7 @@ export function paintedBetween(before: MapData, after: MapData): PaintChange | n
 
 /** Paints it on the map of the game: all tiles are one edit, for a friend and for an undo in the maker. */
 export function paintMap(store: ProjectStore, { mapId, cells, sheets, layers }: PaintChange): void {
-  if (sheets.come.length > 0) store.attachSheets(mapId, sheets.come)
+  if (sheets.come.length > 0) store.mapSheets.attach(mapId, sheets.come)
   for (const layer of layers.come) store.editMap(mapId, () => new AddLayerCommand({ layer }))
   const [first] = cells
   if (first) {
@@ -69,7 +69,7 @@ export function paintMap(store: ProjectStore, { mapId, cells, sheets, layers }: 
       return index < 0 ? null : new RemoveLayerCommand({ layer, index, placements: [] })
     })
   }
-  for (const id of sheets.go) store.takeSheetOffMap(mapId, id)
+  for (const id of sheets.go) store.mapSheets.takeOff(mapId, id)
 }
 
 /**

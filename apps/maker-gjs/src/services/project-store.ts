@@ -25,7 +25,6 @@ import {
   createMapEditorDataOp,
   applyMapMoodSet,
   applyMapMusicSet,
-  applyMapSpriteSetsSet,
   applyMapRemove,
   applyMapRename,
   applyMoreHeroesSet,
@@ -88,7 +87,6 @@ import {
   type MapReference,
   getSpriteGidSpan,
   nextFirstGid,
-  firstGidOfAdded,
   MAP_REMOVE_KIND,
   type MapCreatePayload,
   type MapBounds,
@@ -168,14 +166,8 @@ import { type PlacedThing, placesOf, puttingBack, takenThingIds, takingOff } fro
 import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
 import type { ItemEditResult, ItemRemoveResult } from './items-edit.ts'
-import { type MapSheet, sheetsOfMap } from './map-sheets.ts'
 import { buildAtlasScenes, type LoadedProject, savedAtlasPlace } from './project-loader.ts'
-import {
-  attachSpriteSetReference,
-  mapReferenceForSpriteSet,
-  mergePackCredit,
-  type StarterPack,
-} from './starter-packs.ts'
+import { mergePackCredit, type StarterPack } from './starter-packs.ts'
 import {
   bindProjectSinks,
   broadcastCredits,
@@ -200,7 +192,6 @@ import {
   broadcastMapRename,
   broadcastMapMood,
   broadcastMapMusic,
-  broadcastMapSpriteSets,
   broadcastMoreHeroesSet,
   broadcastPlayerSet,
   broadcastProjectMeta,
@@ -273,6 +264,7 @@ import { overruledNotice, removedNotice, writtenOverNotice } from './lost-words.
 import { SessionLines } from './session-lines.ts'
 import { SharedFiles } from './shared-files.ts'
 import { isUsed, type PictureRef, type SheetUsers, sheetUsers } from './sheet-users.ts'
+import { SheetsOnMaps } from './sheets-on-maps.ts'
 import { namesFollowLanguage, speakersFollow } from './text-places.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -305,7 +297,8 @@ export type SoundWays = Pick<ComponentRefOptions, 'importSound' | 'recordSound'>
  *     (atomic Gio writes via `project-store-persistence.ts`),
  *   - every `entityLibrary` / `playerActorId` mutation,
  *   - sprite-set CRUD (import / delete / reorder here, edits of one sheet
- *     in {@link SheetEdits}) including the on-disk `<id>.png` + `<id>.json` pair,
+ *     in {@link SheetEdits}, which map has which in {@link SheetsOnMaps})
+ *     including the on-disk `<id>.png` + `<id>.json` pair,
  *   - map CRUD (create / duplicate / rename / delete / start map)
  *     including the on-disk `maps/<id>.json`,
  *   - the collab broadcast for all of the above
@@ -356,6 +349,8 @@ export class ProjectStore {
   readonly sheets: SheetEdits
   /** Drawing on the pictures of a sheet that is there. */
   readonly pictures: PictureEdits
+  /** Which sheets lie ready on which map. */
+  readonly mapSheets: SheetsOnMaps
   /** The sheets that were deleted, as they would come back. {@link bringSheetBack} does it. */
   readonly deletedSheets: DeletedSheets
   private readonly _files: SharedFiles
@@ -395,6 +390,18 @@ export class ProjectStore {
         out: () => this._out,
         pictureTurn: () => this._session?.pictureTurn ?? null,
         replaced: (id, pictures) => this.pictures.forget(id, pictures),
+      },
+      this._events,
+    )
+    this.mapSheets = new SheetsOnMaps(
+      {
+        resource: () => this.resource,
+        maps: () => this.mapDatas(),
+        liveEngine: () => this.liveEngine(),
+        isThere: (id) => this._isListed(id),
+        gidSpan: (id) => this._gidSpan(id),
+        save: (map) => this._persistMap(map),
+        out: () => this._out,
       },
       this._events,
     )
@@ -2017,7 +2024,7 @@ export class ProjectStore {
       case 'map-mood':
         return this._putMapMood(id, value as MapMood | null)
       case 'map-sheets':
-        return this._putMapSheets(id, value as SpriteSetReference[])
+        return this.mapSheets.set(id, value as SpriteSetReference[])
       case 'start-map':
         return this._putStartMap(value as string)
       case 'title':
@@ -2133,19 +2140,6 @@ export class ProjectStore {
     return this.mapDatas().find((m) => m.id === mapId)?.mood ?? null
   }
 
-  /** The sheets a map draws from. One that is still on its way from a peer joins the map when it is here. */
-  private _putMapSheets(mapId: string, spriteSets: readonly SpriteSetReference[]): boolean {
-    const map = this.resource?.maps.get(mapId)
-    const were = map?.mapData?.spriteSets ?? []
-    const patched = applyMapSpriteSetsSet(this.mapDatas(), { mapId, spriteSets })
-    if (!map || !patched) return false
-    for (const { id } of were) if (!patched.spriteSets.some((ref) => ref.id === id)) map.dropSpriteSet(id)
-    map.takeSpriteSets()
-    this._persistMap(patched)
-    this._events.emit('sprite-sets-changed', {})
-    return true
-  }
-
   /**
    * A peer deleted a sheet nothing drew with on their side. Whoever draws with
    * it by now keeps it and sends it back, so both have it, whichever came
@@ -2175,11 +2169,7 @@ export class ProjectStore {
         drawn: this.pictures.copy(id),
         ...this._files.marksOfSheet({ ...data, id }),
       })
-    // Their maps lost the sheet's name with it.
-    for (const { id: mapId, spriteSets = [] } of this.mapDatas()) {
-      const without = spriteSets.filter((ref) => ref.id !== id)
-      if (without.length < spriteSets.length) broadcastMapSpriteSets(this._out, mapId, spriteSets, without)
-    }
+    this.mapSheets.tellAgain(id)
   }
 
   private _sheetName(id: string): string {
@@ -2248,7 +2238,7 @@ export class ProjectStore {
     // It is as it was, so nothing is left to bring back.
     if (ours) this.deleted.drop('sheet', id)
     // A friend who came while it was gone does not have it before it is passed on, and would leave it off the maps.
-    if (payload.isBack && deleted) afterwards(() => this._putBackOnMaps(id, deleted.onMaps))
+    if (payload.isBack && deleted) afterwards(() => this.mapSheets.putBack(id, deleted.onMaps))
     void (async () => {
       await this._readBack(paths.descriptor, id, 'Peer', () => {
         if (!ours) this.pictures.takeOver(payload.drawn, id)
@@ -2409,91 +2399,8 @@ export class ProjectStore {
     const credits = mergePackCredit(this.credits(), pack.credit)
     if (credits !== this.credits()) this.setCredits(credits)
 
-    if (mapId) this._attachToMap(mapId, spriteSetId)
+    if (mapId) this.mapSheets.name(mapId, spriteSetId)
     return { spriteSetId }
-  }
-
-  /**
-   * Give the map `mapId` the sheets a copied piece draws from. At once, because
-   * the piece is laid right after. A sheet that is no longer in the project, or
-   * whose picture did not load, is left out: its tiles would show nothing.
-   */
-  attachSheets(mapId: string, spriteSetIds: readonly string[]): void {
-    const resource = this.resource
-    const listed = new Set(resource?.data?.spriteSets?.map(({ id }) => id))
-    for (const id of spriteSetIds) {
-      if (listed.has(id) && resource?.spriteSets.has(id)) this._attachToMap(mapId, id)
-    }
-  }
-
-  /**
-   * Put one sheet of the project on a map, and say how to take it off again.
-   * That holds as long as no tile of it lies there, whoever laid it. `null`
-   * when there is nothing to add, or nothing to add it to.
-   */
-  putSheetOnMap(mapId: string, spriteSetId: string): UndoOffer | null {
-    if (this.isSheetOnMap(mapId, spriteSetId)) return null
-    this.attachSheets(mapId, [spriteSetId])
-    if (!this.isSheetOnMap(mapId, spriteSetId)) return null
-    return {
-      left: () => this.isSheetOnMap(mapId, spriteSetId) && this._countTilesOf(mapId, spriteSetId) === 0,
-      undo: () => this._detachFromMap(mapId, spriteSetId),
-    }
-  }
-
-  /** The sheets of a map, with how many tiles of each lie there at this moment. */
-  sheetsOfMap(mapId: string): MapSheet[] {
-    const map = this.resource?.maps.get(mapId)?.mapData
-    return this.resource && map ? sheetsOfMap(this.resource, map, (id) => this._countTilesOf(mapId, id)) : []
-  }
-
-  /**
-   * Take a sheet off a map that has no tile of it; the game keeps it. `null`
-   * when it stays, because something of it lies there.
-   */
-  takeSheetOffMap(mapId: string, spriteSetId: string): UndoOffer | null {
-    const sheet = this.sheetsOfMap(mapId).find(({ id }) => id === spriteSetId)
-    if (!sheet || sheet.tiles > 0 || sheet.isFloor) return null
-    this._detachFromMap(mapId, spriteSetId)
-    return {
-      left: () => this._isListed(spriteSetId) && !this.isSheetOnMap(mapId, spriteSetId),
-      undo: () => this.attachSheets(mapId, [spriteSetId]),
-    }
-  }
-
-  isSheetOnMap(mapId: string, spriteSetId: string): boolean {
-    return this._sheetsOfMap(mapId).some(({ id }) => id === spriteSetId)
-  }
-
-  /** The engine has a map object of its own, and a stroke is in ours only once the map is saved. */
-  private _countTilesOf(mapId: string, spriteSetId: string): number {
-    const engine = this.liveEngine()
-    const live = engine?.gameProjectResource?.getMapResource(mapId)
-    const maps = live && engine.currentMapId === mapId ? [live] : [live, this.resource?.maps.get(mapId)]
-    return Math.max(...maps.map((map) => map?.tilesOf(spriteSetId).length ?? 0))
-  }
-
-  private _sheetsOfMap(mapId: string): readonly SpriteSetReference[] {
-    return this.resource?.maps.get(mapId)?.mapData?.spriteSets ?? []
-  }
-
-  private _detachFromMap(mapId: string, spriteSetId: string): void {
-    this._setMapSheets(mapId, (refs) => refs.filter(({ id }) => id !== spriteSetId))
-  }
-
-  private _attachToMap(mapId: string, spriteSetId: string): void {
-    const firstGid = firstGidOfAdded(spriteSetId, this._sheetsOfMap(mapId), (id) => this._gidSpan(id))
-    this._setMapSheets(mapId, (refs) => attachSpriteSetReference(refs, mapReferenceForSpriteSet(spriteSetId, firstGid)))
-  }
-
-  private _setMapSheets(
-    mapId: string,
-    change: (refs: readonly SpriteSetReference[]) => readonly SpriteSetReference[],
-  ): void {
-    const before = this._sheetsOfMap(mapId)
-    const next = change(before)
-    if (next === before || !this._putMapSheets(mapId, next)) return
-    broadcastMapSpriteSets(this._out, mapId, next, before)
   }
 
   private _readSpriteSetFile(path: string): SpriteSetData | null {
@@ -2612,13 +2519,9 @@ export class ProjectStore {
       drawn: this.pictures.copy(id),
       ...this._files.marksOfSheet(data),
     })
-    this._putBackOnMaps(id, onMaps)
+    this.mapSheets.putBack(id, onMaps)
     await this._readBack(paths.descriptor, id, 'Imported')
     if (resource === this.resource && this._isListed(id)) this._events.emit('sprite-sets-changed', { spriteSetId: id })
-  }
-
-  private _putBackOnMaps(spriteSetId: string, mapIds: Iterable<string>): void {
-    for (const mapId of mapIds) if (this.resource?.maps.has(mapId)) this._attachToMap(mapId, spriteSetId)
   }
 
   private _isListed(id: string): boolean {
@@ -2635,15 +2538,7 @@ export class ProjectStore {
     applySpriteSetRemove(resource.data, id)
     resource.spriteSets.delete(id)
     this._persistProject()
-    for (const [mapId, map] of resource.maps) {
-      const { mapData } = map
-      if (!mapData?.spriteSets?.some((ref) => ref.id === id)) continue
-      onMaps.add(mapId)
-      // A map that still names it asks for its file the next time the game opens.
-      mapData.spriteSets = mapData.spriteSets.filter((ref) => ref.id !== id)
-      map.dropSpriteSet(id)
-      this._persistMap(mapData)
-    }
+    for (const mapId of this.mapSheets.dropFromAll(id)) onMaps.add(mapId)
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
   }
 
