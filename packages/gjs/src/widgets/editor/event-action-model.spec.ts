@@ -180,7 +180,7 @@ export default async () => {
       }
       expect(title({ type: 'friend-leave', target: 'person', entityId: 'x' })).toContain('person x')
       expect(title({ type: 'call-routine', routineId: 'x' })).toContain('routine x')
-      const asks = (condition: Condition) => title({ type: 'if', condition, then: [] })
+      const asks = (condition: Condition) => title({ ...defaultAction('if', 'a'), condition })
       expect(asks({ flag: 'x' })).toContain('flag x')
       expect(asks({ type: 'has-item', itemId: 'x' })).toContain('item x')
       expect(asks({ type: 'comes-along', entityId: 'x' })).toContain('person x')
