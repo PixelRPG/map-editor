@@ -18,6 +18,15 @@ import type { SpriteRef } from './MenuPage.ts'
 import type { AskedBy } from './data/Condition.ts'
 import type { LocalizedText } from './data/LocalizedText.ts'
 
+/** A friend who plays while somebody builds, and whom the camera goes along with. */
+export interface FollowedHero {
+  readonly playerId: string
+  /** Absent: they have not said one. */
+  readonly name?: string
+  /** Whether they are on the map on the screen. */
+  readonly isHere: boolean
+}
+
 /**
  * Who a map in pick mode is collecting an arrival tile for — see
  * `PendingArrivalPickComponent`. The host's own name for one question: a
@@ -45,6 +54,8 @@ export enum EngineEvent {
   LAYER_WANTED = 'layer-wanted',
   STEP_BACK_WANTED = 'step-back-wanted',
   THING_NOT_ERASED = 'thing-not-erased',
+  FRIENDS_HERO_TAPPED = 'friends-hero-tapped',
+  HERO_FOLLOWED = 'hero-followed',
   MAP_EDGE_DRAGGED = 'map-edge-dragged',
   PLACEMENT_SELECTED = 'placement-selected',
   PLACEMENT_CONTEXT_REQUESTED = 'placement-context-requested',
@@ -267,6 +278,10 @@ export interface EngineEventMap {
   [EngineEvent.STEP_BACK_WANTED]: { command: Command; done: () => void }
   /** The eraser went over a thing, which stays: it takes tiles. Once per stroke, for the first one it met. */
   [EngineEvent.THING_NOT_ERASED]: { placementId: string }
+  /** Whoever builds in a run tapped on the hero of somebody at another device. No `name`: they have not said one. */
+  [EngineEvent.FRIENDS_HERO_TAPPED]: { playerId: string; name?: string }
+  /** The camera goes along with a hero, has lost them through a door or has them again; `null` once it is over. */
+  [EngineEvent.HERO_FOLLOWED]: { hero: FollowedHero | null }
   /**
    * Emitted by `TileEditorSystem` when the user clicks the canvas
    * with the `'select'` tool active. `placementId` is the stable id

@@ -84,6 +84,7 @@ import { steadyClock } from './services/frame-steps.ts'
 import { watchKeyTimes } from './services/key-times.ts'
 import { watchGamepads } from './services/gamepads.ts'
 import { noteClick, noteFinger, noteSeats, watchHands } from './services/keyboard-seen.ts'
+import { HeroFollow } from './services/hero-follow.ts'
 import { seatPlayers, seatsOf } from './services/seats.ts'
 import type { Seat } from './utils/seats.ts'
 import { looksOn } from './services/looks-on.ts'
@@ -169,6 +170,7 @@ export class Engine {
   private readonly logger = Logger.getInstance()
 
   private readonly assistant: AssistantPresenceController
+  private readonly heroFollow: HeroFollow
   private readonly loader: ProjectLoader
   private readonly run: RunControl
   private readonly session: EditorSession
@@ -285,6 +287,8 @@ export class Engine {
       createRenderer: (awareness) => new RemoteCursorRenderer(this, awareness),
     })
 
+    this.heroFollow = new HeroFollow(this.excalibur, activeScene, this.assistant, this.events)
+
     this.loader = new ProjectLoader({
       excalibur: this.excalibur,
       events: this.events,
@@ -335,9 +339,10 @@ export class Engine {
     // Smooth camera-follow: ease the camera toward the follow target every
     // frame rather than issuing a fresh `camera.move` tween per cursor
     // update (which fought itself and looked hectic).
-    this.excalibur.on('postupdate', (evt: { elapsed?: number; delta?: number }) =>
-      this.assistant.tickCameraFollow(evt.elapsed ?? evt.delta ?? 16),
-    )
+    this.excalibur.on('postupdate', (evt: { elapsed?: number; delta?: number }) => {
+      this.heroFollow.tick()
+      this.assistant.tickCameraFollow(evt.elapsed ?? evt.delta ?? 16)
+    })
 
     this.excalibur.on('preupdate', ({ elapsed }) => this.camera.beforeFrame(elapsed))
 
@@ -1053,6 +1058,11 @@ export class Engine {
    */
   panCameraTo(worldX: number, worldY: number): void {
     this.assistant.panCameraTo(worldX, worldY)
+  }
+
+  /** While somebody builds in a run: keep the hero of that friend in view, `null` for nobody any more. */
+  followHero(playerId: string | null): void {
+    this.heroFollow.follow(playerId)
   }
 
   /** Stop following — the camera stays where it is and responds to the user again. */

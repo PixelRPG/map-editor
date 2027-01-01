@@ -49,6 +49,8 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     fwd(EngineEvent.PIECE_LAID),
     fwd(EngineEvent.LAYER_WANTED),
     fwd(EngineEvent.THING_NOT_ERASED),
+    fwd(EngineEvent.FRIENDS_HERO_TAPPED),
+    fwd(EngineEvent.HERO_FOLLOWED),
     fwd(EngineEvent.MAP_EDGE_DRAGGED),
     // Select-tool canvas picks — without this relay the host never
     // hears about them and the Objects-list / Props sync stays dead.

@@ -28,6 +28,8 @@ function wire() {
     layerFor: ({ mapId, plane }) => ({ id: `${mapId}-${plane}`, name: 'Oben', visible: true, plane }),
     pieceLaid: ({ closed }) => toasts.push(`laid:${closed}`),
     thingNotErased: (id) => toasts.push(`stays:${id}`),
+    friendsHeroTapped: ({ playerId }) => toasts.push(`friend:${playerId}`),
+    heroFollowed: (hero) => toasts.push(`followed:${hero?.playerId}`),
     mapEdgeDragged: (change) => toasts.push(`edge:${JSON.stringify(change)}`),
     selectPlacement: (id, quiet) => toasts.push(`selected:${id}:${quiet}`),
     selectionEmptied: () => toasts.push('emptied'),

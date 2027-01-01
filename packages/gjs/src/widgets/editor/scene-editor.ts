@@ -52,12 +52,17 @@ GObject.type_ensure(FirstStepsCard.$gtype)
 GObject.type_ensure(FloatingPlay.$gtype)
 GObject.type_ensure(RecentTiles.$gtype)
 
-/** Where somebody is while nobody can go along: in a run of their own, or on a page without a map, by its title. */
-export type FollowedAway = 'playing' | { readonly page: string }
+/**
+ * Where somebody is while nobody can go along: in a run of their own, in this one on another map,
+ * or on a page without a map, by its title.
+ */
+export type FollowedAway = 'playing' | 'elsewhere' | { readonly page: string }
 
 function followLabel(name: string, away: FollowedAway | null): string {
   if (away === null) return _('Following %s').replace('%s', () => name)
   if (away === 'playing') return _('%s is playing now').replace('%s', () => name)
+  // Translators: a friend who plays the game went through a door; the map on the screen stays. Keep it short: a phone has room for a few words. %s is a name.
+  if (away === 'elsewhere') return _('%s is somewhere else').replace('%s', () => name)
   // Translators: somebody in the same game who left the maps; %1$s is a name, %2$s a page of the app, like “Library”.
   return _('%1$s is in “%2$s”').replace(/%([12])\$s/g, (_all, at) => (at === '1' ? name : away.page))
 }

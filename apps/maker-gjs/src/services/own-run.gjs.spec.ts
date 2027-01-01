@@ -71,6 +71,7 @@ function setUp({ isRestartRefused = false } = {}) {
     excalibur: {
       pauseRun: () => isAlive && !state.isPaused,
       resumeRun: () => isAlive && state.isPaused,
+      followHero: (playerId: string | null) => void log.push(`follow ${playerId}`),
     },
   }
   const shown = { engine: engine as typeof engine | null }
@@ -112,7 +113,7 @@ function setUp({ isRestartRefused = false } = {}) {
         },
       },
     },
-    presence: hears('catchUp'),
+    presence: { ...hears('catchUp'), followedPeerId: null },
     firstSteps: hears('runStarted'),
     bridges: { runBegan: () => log.push('bridges') },
     gameName: { runEnded: () => log.push('name of the game') },
@@ -122,6 +123,7 @@ function setUp({ isRestartRefused = false } = {}) {
     engine: () => shown.engine,
     mapView: () => ({
       setPlaying: (isPlaying: boolean) => log.push(`page ${isPlaying}`),
+      setFollowing: (name: string | null) => log.push(`camera with ${name}`),
       setBuilding: (who: string | null, isRunOn: boolean) => log.push(`page builds ${who}, run ${isRunOn}`),
     }),
     view: () => 'map',
@@ -192,6 +194,16 @@ export default async () => {
       expect(heard()).toStrictEqual(['engine false', 'page false', ...ENDED, 'place told'])
       await nextTurn()
       expect(heard()).toStrictEqual(['keep the view of village', 'catchUp'])
+    })
+
+    await it('takes the camera back from a friend when the run ends', () => {
+      const { run, act, heard } = setUpWithActions()
+      act('play')
+      run.friendOnMap.heroFollowed({ playerId: 'player-2', name: 'Mia', isHere: true })
+      heard()
+      run.stop()
+      expect(heard().filter((one) => /camera|follow/.test(one))).toStrictEqual(['follow null', 'camera with null'])
+      expect(run.friendOnMap.isFollowing).toBe(false)
     })
 
     await it('begins anew without an end: what the old run held back is said first', async () => {

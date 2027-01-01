@@ -103,6 +103,8 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
   [EngineEvent.THING_NOT_ERASED]: EDITING,
   [EngineEvent.MAP_EDGE_DRAGGED]: EDITING,
   [EngineEvent.PLACEMENT_SELECTED]: EDITING,
+  [EngineEvent.FRIENDS_HERO_TAPPED]: EDITING,
+  [EngineEvent.HERO_FOLLOWED]: EDITING,
   [EngineEvent.PLACEMENT_CONTEXT_REQUESTED]: EDITING,
   [EngineEvent.GROUND_CONTEXT_REQUESTED]: EDITING,
   [EngineEvent.PLACEMENT_MOVE_REQUESTED]: EDITING,

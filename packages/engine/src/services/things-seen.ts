@@ -11,11 +11,14 @@ import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { isUnseenInPlay } from '../entity/placement-graphic.ts'
 import { isWorldSeen, showsBeginning } from './as-it-begins.ts'
 import { areObjectsVisible } from './editor-view.ts'
+import { whose } from './hero-arrival.ts'
 import { isLayerVisible } from './layer-visibility.ts'
 import { placementById } from './map-lookup.ts'
 import type { TilePoint } from './map-piece.ts'
 import { pickTopmostPlacementAt } from './placement-picking.ts'
 import { isWorldAlive } from './runtime-mode.ts'
+import { isSeatedOverLine } from './seats.ts'
+import { nameOfHero } from './whose-turn.ts'
 
 /**
  * Which placed thing somebody means by a place on the map. Outside a run that is one that was placed
@@ -121,6 +124,14 @@ export function thingToSelectAt(scene: MapScene, spot: MapSpot): ObjectPlacement
   if (seen) return seen === 'hero' ? null : seen.thing
   const { x, y } = spot.coords
   return pickTopmostPlacementAt(scene.mapResource?.mapData?.objectPlacements ?? [], x, y)
+}
+
+/** The friend whose hero is at `spot`, when they play at another device. */
+export function friendSeenAt(scene: MapScene, spot: MapSpot): { playerId: string; name?: string } | null {
+  const body = isWorldAlive(scene) ? bodySeenAt(scene, spot) : null
+  if (!body?.has(PlayerComponent) || !isSeatedOverLine(scene.engine, whose(body))) return null
+  const name = nameOfHero(scene, body)
+  return { playerId: whose(body), ...(name && { name }) }
 }
 
 /** The body of a placed thing in the world as it is now; `null` where the run has none any more. */
