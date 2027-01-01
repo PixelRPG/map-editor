@@ -6,9 +6,10 @@ import { TERRAIN_MASK_FULL, resolveTerrainTile, terrainFootprintCells, terrainMa
 import type { TerrainAddress, TerrainBounds } from '../resource/terrain.ts'
 import type { TerrainData } from '../types/data/index.ts'
 import { type TerrainCatalog, terrainCatalogForMap } from './terrain-catalog.ts'
+import { TerrainScratch } from './terrain-scratch.ts'
 import { floorOnLayer, type HoleTest, isBareFloor, layStack, type LayerFloor, onFloor } from './tile-holes.ts'
 import { copyTileSprite, getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
-import { isInBounds } from './map-bounds.ts'
+import { isInBounds, type MapCell } from './map-bounds.ts'
 
 /**
  * The terrain planner — the ONE place that decides which sprite every
@@ -107,142 +108,136 @@ function spriteKey({ spriteSetId, spriteId }: TileSpriteSlot): string {
  * terrain: a path beside a flower is no reason to make a flower bed of it.
  */
 export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
-  const { editor, layerId, catalog, bounds, floor, intents, hasHoles = () => false } = request
-  const scratch = new Map<string, CellSprites>()
-  const touched = new Set<string>()
+  const scratch = new TerrainScratch(request)
+  const touchesTerrain = layIntents(scratch, request)
+  joinTerrains(scratch, request)
+  return { cells: changedCells(scratch, request.floor), touchesTerrain }
+}
+
+/** Pass one: lay what the intents say. Returns whether a terrain member came or went. */
+function layIntents(scratch: TerrainScratch, request: TerrainPlanRequest): boolean {
+  const { bounds, hasHoles = () => false } = request
   let touchesTerrain = false
-
-  const read = (x: number, y: number): CellSprites => {
-    const existing = scratch.get(cellKey(x, y))
-    if (existing) return existing
-    return getSpritesAt(editor, x, y, layerId).map(copyTileSprite)
-  }
-  const write = (x: number, y: number, sprites: CellSprites): void => {
-    scratch.set(cellKey(x, y), sprites)
-    touched.add(cellKey(x, y))
-  }
-  const terrainOf = (sprite: TileSpriteSlot): TerrainData | undefined =>
-    catalog.terrainOfSprite(sprite.spriteSetId, sprite.spriteId)
-
-  // --- Pass one: the intents.
-  for (const intent of intents) {
+  for (const intent of request.intents) {
     if (intent.kind === 'terrain') {
-      const terrain = catalog.terrainAt(intent.terrain)
-      if (!terrain) continue
-      // A terrain with no usable table would paint `null`; skip rather
-      // than write a hole.
-      const provisional = resolveTerrainTile(terrain, TERRAIN_MASK_FULL)
-      if (provisional === null) continue
-      touchesTerrain = true
-      for (const cell of terrainFootprintCells(terrain, intent.x, intent.y)) {
-        if (outside(cell.x, cell.y, bounds)) continue
-        const before = read(cell.x, cell.y)
-        write(cell.x, cell.y, placeTerrain(before, terrain, intent.terrain.spriteSetId, provisional, terrainOf))
-      }
+      if (layTerrain(scratch, intent, request)) touchesTerrain = true
       continue
     }
-
+    const { x, y } = intent
+    if (outside(x, y, bounds)) continue
+    const before = scratch.read(x, y)
     if (intent.kind === 'clear') {
-      if (outside(intent.x, intent.y, bounds)) continue
-      const before = read(intent.x, intent.y)
       const removed = before[before.length - 1]
-      if (removed && terrainOf(removed)) touchesTerrain = true
-      write(intent.x, intent.y, before.slice(0, -1))
+      if (removed && scratch.terrainOf(removed)) touchesTerrain = true
+      scratch.write(x, y, before.slice(0, -1))
       continue
     }
-
-    if (outside(intent.x, intent.y, bounds)) continue
-    const before = read(intent.x, intent.y)
     // A plain tile replaces the cell, but for the ground under one with
     // holes. It counts as a terrain edit when it removes a
     // member — that is what closes a path around a flower stamped into
     // it (§6.2) — or when the placed tile is itself a member.
     const stack = intent.kind === 'stack' ? intent.sprites : [intent.sprite]
-    if ([...before, ...stack].some((sprite) => terrainOf(sprite))) touchesTerrain = true
-    write(intent.x, intent.y, layStack(before, stack, hasHoles))
+    if ([...before, ...stack].some((sprite) => scratch.terrainOf(sprite))) touchesTerrain = true
+    scratch.write(x, y, layStack(before, stack, hasHoles))
   }
+  return touchesTerrain
+}
 
-  // --- Pass two: re-resolve the touched cells and the ring around them.
-  const ring = new Set<string>()
-  const ringCells: Array<{ x: number; y: number }> = []
-  for (const key of touched) {
-    const [x, y] = key.split(',').map(Number)
-    if (x === undefined || y === undefined) continue
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const nx = x + dx
-        const ny = y + dy
-        if (outside(nx, ny, bounds)) continue
-        const nkey = cellKey(nx, ny)
-        if (ring.has(nkey)) continue
-        ring.add(nkey)
-        ringCells.push({ x: nx, y: ny })
-      }
-    }
+/** Lay a provisional piece in the whole footprint. `false` for a terrain that has none. */
+function layTerrain(
+  scratch: TerrainScratch,
+  { x, y, terrain: address }: Extract<TerrainPaintIntent, { kind: 'terrain' }>,
+  { catalog, bounds }: TerrainPlanRequest,
+): boolean {
+  const terrain = catalog.terrainAt(address)
+  if (!terrain) return false
+  // A terrain with no usable table would paint `null`; skip rather
+  // than write a hole.
+  const provisional = resolveTerrainTile(terrain, TERRAIN_MASK_FULL)
+  if (provisional === null) return false
+  for (const cell of terrainFootprintCells(terrain, x, y)) {
+    if (outside(cell.x, cell.y, bounds)) continue
+    const piece = { spriteSetId: address.spriteSetId, spriteId: provisional }
+    scratch.write(cell.x, cell.y, placeTerrain(scratch, scratch.read(cell.x, cell.y), terrain, piece))
   }
+  return true
+}
 
+/** Pass two: give every terrain piece in the written cells and around them the picture its neighbours ask for. */
+function joinTerrains(scratch: TerrainScratch, { catalog, bounds, intents }: TerrainPlanRequest): void {
   const painted = new Set<TerrainData | undefined>()
   for (const intent of intents) if (intent.kind === 'terrain') painted.add(catalog.terrainAt(intent.terrain))
-  const placed = new Set<string>()
-  const byHand = new Set<string>()
-  for (const intent of painted.size > 0 ? [] : intents) {
-    if (intent.kind !== 'tile' && intent.kind !== 'stack') continue
-    // A copied piece is no line being laid tile by tile, so a path beside it closes up.
-    if (intent.kind === 'tile') placed.add(spriteKey(intent.sprite))
-    byHand.add(cellKey(intent.x, intent.y))
-  }
+  const byHand = laidByHand(painted.size > 0 ? [] : intents)
+
   /** What the brush would have shown here before this edit is what is here. */
   const isBrushed = (x: number, y: number, sprite: TileSpriteSlot, terrain: TerrainData): boolean => {
     // One more of the same tile: the line being laid by hand right now.
-    if (placed.has(spriteKey(sprite))) return false
-    const wasTerrain = (nx: number, ny: number) =>
-      getSpritesAt(editor, nx, ny, layerId).some((other) => terrainOf(other) === terrain)
-    return resolveTerrainTile(terrain, terrainMaskAt(x, y, wasTerrain, bounds)) === sprite.spriteId
+    if (byHand.tiles.has(spriteKey(sprite))) return false
+    const mask = terrainMaskAt(x, y, (nx, ny) => scratch.wasTerrain(nx, ny, terrain), bounds)
+    return resolveTerrainTile(terrain, mask) === sprite.spriteId
+  }
+  const joined = (x: number, y: number, sprite: TileSpriteSlot): TileSpriteSlot => {
+    const terrain = scratch.terrainOf(sprite)
+    if (!terrain || !(painted.has(terrain) || isBrushed(x, y, sprite, terrain))) return sprite
+    const mask = terrainMaskAt(x, y, (nx, ny) => scratch.isTerrain(nx, ny, terrain), bounds)
+    // Under the terrain brush also plain water (a `member`) becomes a
+    // piece of the shore, as §6.4 asks for.
+    const spriteId = resolveTerrainTile(terrain, mask)
+    return spriteId === null || spriteId === sprite.spriteId ? sprite : { ...sprite, spriteId }
   }
 
-  for (const cell of ringCells) {
-    if (byHand.has(cellKey(cell.x, cell.y))) continue
-    const before = read(cell.x, cell.y)
-    let next: CellSprites | null = null
-    for (let index = 0; index < before.length; index++) {
-      const sprite = before[index]
-      if (!sprite) continue
-      const terrain = terrainOf(sprite)
-      if (!terrain) continue
-      if (!painted.has(terrain) && !isBrushed(cell.x, cell.y, sprite, terrain)) continue
-      const mask = terrainMaskAt(
-        cell.x,
-        cell.y,
-        (nx, ny) => read(nx, ny).some((other) => terrainOf(other) === terrain),
-        bounds,
-      )
-      const resolved = resolveTerrainTile(terrain, mask)
-      // Under the terrain brush also plain water (a `member`) becomes a
-      // piece of the shore, as §6.4 asks for.
-      if (resolved === null || resolved === sprite.spriteId) continue
-      next ??= [...before]
-      next[index] = { ...sprite, spriteId: resolved }
+  for (const { x, y } of withRing(scratch.written(), bounds)) {
+    if (byHand.cells.has(cellKey(x, y))) continue
+    const before = scratch.read(x, y)
+    const next = before.map((sprite) => joined(x, y, sprite))
+    if (next.some((sprite, index) => sprite !== before[index])) scratch.write(x, y, next)
+  }
+}
+
+/** The cells somebody chose a tile for, and the tiles they lay one by one. */
+function laidByHand(intents: readonly TerrainPaintIntent[]): {
+  readonly cells: ReadonlySet<string>
+  readonly tiles: ReadonlySet<string>
+} {
+  const cells = new Set<string>()
+  const tiles = new Set<string>()
+  for (const intent of intents) {
+    if (intent.kind !== 'tile' && intent.kind !== 'stack') continue
+    cells.add(cellKey(intent.x, intent.y))
+    // A copied piece is no line being laid tile by tile, so a path beside it closes up.
+    if (intent.kind === 'tile') tiles.add(spriteKey(intent.sprite))
+  }
+  return { cells, tiles }
+}
+
+/** The cells and their eight neighbours, each once and inside the map. */
+function withRing(cells: readonly MapCell[], bounds?: TerrainBounds): Iterable<MapCell> {
+  const ring = new Map<string, MapCell>()
+  for (const cell of cells) {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const [x, y] = [cell.x + dx, cell.y + dy]
+        const key = cellKey(x, y)
+        if (!ring.has(key) && !outside(x, y, bounds)) ring.set(key, { x, y })
+      }
     }
-    if (next) write(cell.x, cell.y, next)
   }
+  return ring.values()
+}
 
-  // --- The diff: only cells whose list actually changed.
+/** The diff: only cells whose list actually changed. */
+function changedCells(scratch: TerrainScratch, floor?: LayerFloor | null): PaintCellsPayload['cells'] {
   const cells: PaintCellsPayload['cells'] = []
-  for (const key of scratch.keys()) {
-    const [x, y] = key.split(',').map(Number)
-    if (x === undefined || y === undefined) continue
-    const previousSprites = getSpritesAt(editor, x, y, layerId).map(copyTileSprite)
+  for (const { x, y, sprites: laid } of scratch.written()) {
+    const previousSprites = scratch.readMap(x, y)
     // Last, because only now it is settled which piece of a terrain lies here.
-    const sprites = onFloor(scratch.get(key) ?? [], floor)
+    const sprites = onFloor(laid, floor)
     if (sameCellSprites(previousSprites, sprites)) continue
     cells.push({ tileX: x, tileY: y, sprites, previousSprites })
   }
   // Sorted so two peers planning the same edit produce byte-identical
-  // payloads; `Map` iteration order is insertion order, which depends on
-  // the order the intents arrived in.
-  cells.sort((a, b) => a.tileY - b.tileY || a.tileX - b.tileX)
-
-  return { cells, touchesTerrain }
+  // payloads; the scratch keeps the order the intents arrived in.
+  return cells.sort((a, b) => a.tileY - b.tileY || a.tileX - b.tileX)
 }
 
 /** Whether `(x, y)` lies outside the map. Without bounds nothing is outside. */
@@ -260,22 +255,16 @@ function outside(x: number, y: number, bounds?: TerrainBounds): boolean {
  * so repainting a path never reorders the stack under it.
  */
 function placeTerrain(
+  scratch: TerrainScratch,
   before: CellSprites,
   terrain: TerrainData,
-  spriteSetId: string,
-  provisionalSpriteId: number,
-  terrainOf: (sprite: TileSpriteSlot) => TerrainData | undefined,
+  piece: TileSpriteSlot,
 ): CellSprites {
-  const placed: TileSpriteSlot = { spriteSetId, spriteId: provisionalSpriteId }
-  const existing = before.findIndex((sprite) => terrainOf(sprite) === terrain)
-  if (existing >= 0) {
-    const next = [...before]
-    next[existing] = placed
-    return next
-  }
-  if (!terrain.overlay) return [placed]
-  const floor = before.find((sprite) => !terrainOf(sprite)?.overlay)
-  return floor ? [floor, placed] : [placed]
+  const existing = before.findIndex((sprite) => scratch.terrainOf(sprite) === terrain)
+  if (existing >= 0) return before.map((sprite, index) => (index === existing ? piece : sprite))
+  if (!terrain.overlay) return [piece]
+  const floor = before.find((sprite) => !scratch.terrainOf(sprite)?.overlay)
+  return floor ? [floor, piece] : [piece]
 }
 
 /**

@@ -471,7 +471,7 @@ hand stay: a path beside a flower does not make a stone bed of it.
 `tile-collision.ts`: `normaliseMask`, `resolveTerrainTile(table, mask)` (exact, else
 nearest), `terrainFootprint(table)`, `terrainIndexOf(spriteSet)`, `applyPreset`.
 
-**Planner** — `services/terrain-paint.service.ts`: given the shadow state, a layer and a
+**Planner** — `services/terrain-paint.service.ts` (the layer an edit is tried out on: `services/terrain-scratch.ts`): given the shadow state, a layer and a
 list of intents (`set terrain T at cells…`, `clear at cells…`, `set plain tile…`,
 `set stack…` for a copied piece of the map), it
 computes the after-state of every touched cell and of the ring around them, and returns
