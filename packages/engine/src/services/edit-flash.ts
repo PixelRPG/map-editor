@@ -2,10 +2,8 @@ import { Actor, Color, Rectangle, type Scene, type TileMap, Vector } from 'excal
 import { type Point2, tileToWorldCenter } from './tile-geometry.ts'
 
 /**
- * The brief fading outline that says "someone else edited here" — the AI
- * collaborator on its own machine (`AssistantPresenceController.flashTile`)
- * and an attributed remote op on the receiving side
- * (`peer-edit-flash.ts`). One implementation so both read the same.
+ * The brief fading outline that says "here something changed": of an
+ * attributed edit (`attributed-flash.ts`) and of an undo (`history-reveal.ts`).
  */
 
 /** Below the remote cursors (z 950), above the tilemap. */

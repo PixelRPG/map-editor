@@ -59,7 +59,7 @@ on it.)
 | AI edits | `Engine.executeCommand` (op-log) via `paint_tile` etc. | already there |
 | AI cursor | local `AwarenessManager` + `RemoteCursorRenderer`, fed `handleInbound({type:'cursor', peerId:'ai-assistant', …})` | already there — just not session-bound |
 | AI presence (name/colour) | `handleInbound({type:'presence', …})` | already there |
-| Edit attribution | visual: tile flash in the assistant's colour. **On the wire:** assistant-initiated mutations carry `Operation.origin = ASSISTANT_PEER_ID` (threaded explicitly Control → `paintTileAt`/`placeObjectAt`/`WindowControl.undoRedo` → `executeCommand`/`undo`/`redo` → `COMMAND_EXECUTED`/`COMMAND_REVERTED` → `Operation`; Control-driven `win.undo`/`win.redo` route through `WindowControl.undoRedo` because the GAction has no initiator channel), while `peerId`/`seq` stay the host's — so echo suppression and the snapshot `opWatermark` are untouched. Receivers surface it via `EngineEvent.REMOTE_COMMAND_APPLIED { command, direction, origin }` and **draw the same flash** (`packages/engine/src/services/peer-edit-flash.ts`, redesign step 8.3), asking the command itself where it landed via `Command.footprint()`. **On the undo stack:** AI edits deliberately stay on the host's stack with no marker — see § Undo attribution. | done (wire + UI, both sides) |
+| Edit attribution | visual: tile flash in the assistant's colour. **On the wire:** assistant-initiated mutations carry `Operation.origin = ASSISTANT_PEER_ID` (threaded explicitly Control → `paintTileAt`/`placeObjectAt`/`WindowControl.undoRedo` → `executeCommand`/`undo`/`redo` → `COMMAND_EXECUTED`/`COMMAND_REVERTED` → `Operation`; Control-driven `win.undo`/`win.redo` route through `WindowControl.undoRedo` because the GAction has no initiator channel), while `peerId`/`seq` stay the host's — so echo suppression and the snapshot `opWatermark` are untouched. Receivers surface it via `EngineEvent.REMOTE_COMMAND_APPLIED { command, direction, origin }` and **draw the same flash** (`packages/engine/src/services/attributed-flash.ts`, redesign step 8.3), asking the command itself where it landed via `Command.footprint()`. **On the undo stack:** AI edits deliberately stay on the host's stack with no marker — see § Undo attribution. | done (wire + UI, both sides) |
 | Presence UI (roster, pause) | new small UI on top of awareness state | Phase 3 |
 
 The one architectural move: **decouple the awareness + cursor renderer
@@ -80,17 +80,15 @@ virtual peers.
    cursor move over the map.
 2. **Edit attribution (done — visual + wire).** When the assistant paints,
    the tile gets a brief fading outline in the assistant's colour ("AI
-   painted here") so edits are visibly the AI's in the moment. Auto-gated
-   on assistant presence (`AssistantPresenceController.flashTile`). On the wire,
-   assistant-initiated ops additionally carry
+   painted here") so edits are visibly the AI's in the moment. What
+   decides is the edit itself: assistant-initiated ops carry
    `Operation.origin = ASSISTANT_PEER_ID` (the initiator is an explicit
    parameter through Control → engine — no ambient "current actor" state),
-   so remote peers can durably attribute them to the AI. Since redesign
-   step 8.3 they also *render* it: `attachPeerEditFlash`
-   (`services/peer-edit-flash.ts`) subscribes to `REMOTE_COMMAND_APPLIED`
-   and draws the identical outline through the shared
-   `services/edit-flash.ts`, so the AI's work looks the same on every
-   peer as on its host. Where to draw comes from the command itself —
+   on the wire as well, so every peer can attribute them to the AI.
+   `attachEditFlash` (`services/attributed-flash.ts`) hears of the edits
+   done here and of those that come in (`COMMAND_EXECUTED`,
+   `REMOTE_COMMAND_APPLIED`) and outlines both the same way, so the AI's
+   work looks the same on every peer as on its host. Where to draw comes from the command itself —
    optional `Command.footprint(): CommandFootprint | null`, implemented
    by the tile/object commands — not from a `switch` on `kind` in the
    UI, which would have gone stale at the next command. Layer-level

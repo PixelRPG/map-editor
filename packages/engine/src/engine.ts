@@ -51,7 +51,7 @@ import { applyEditorViewMode } from './services/editor-view.ts'
 import type { SaveFile } from './format/save-file.ts'
 import type { SaveLoadFailure } from './services/save-load.ts'
 import type { OpenSaveStore, SaveSlotId, SaveStore } from './services/save-store.ts'
-import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
+import { attachEditFlash } from './services/attributed-flash.ts'
 import { isMapDrawn } from './services/baked-chunks.ts'
 import { missedStopsOf } from './services/route-overlay.ts'
 import { findPlacementActor } from './services/selection-highlight.ts'
@@ -186,8 +186,8 @@ export class Engine {
   private readonly camera: EditorCamera
   /** One run on several devices: lead it for others, or look on. */
   public readonly together: PlayTogether
-  /** Unsubscribe for the receive-side edit flash; `null` once stopped. */
-  private detachPeerEditFlash: (() => void) | null = null
+  /** Unsubscribe for the attributed edit flash; `null` once stopped. */
+  private detachEditFlash: (() => void) | null = null
 
   /** Currently loaded project resource (null until loadProject completes). */
   public get gameProjectResource(): GameProjectResource | null {
@@ -361,10 +361,9 @@ export class Engine {
 
     this.excalibur.on('preupdate', ({ elapsed }) => this.camera.beforeFrame(elapsed))
 
-    // Receive-side edit attribution: a remote op that carries an
-    // `origin` flashes in that actor's colour. Today only the AI sets
-    // one, and only the engine knows its colour.
-    this.detachPeerEditFlash = attachPeerEditFlash({
+    // Edit attribution: an edit that carries an `origin` flashes in that
+    // actor's colour. Today only the AI sets one, and only the engine knows its colour.
+    this.detachEditFlash = attachEditFlash({
       events: this.events,
       host: { getActiveScene: activeScene, reducedMotion: () => this._reducedMotion },
       colourFor: (origin) => (origin === ASSISTANT_PEER_ID ? this.assistant.colour : null),
@@ -459,8 +458,8 @@ export class Engine {
 
   async stop(): Promise<void> {
     this.assistant.dispose()
-    this.detachPeerEditFlash?.()
-    this.detachPeerEditFlash = null
+    this.detachEditFlash?.()
+    this.detachEditFlash = null
     this.stopOptions?.()
     this.stopOptions = null
     const soundEnds = this.loader.disposeAudio()

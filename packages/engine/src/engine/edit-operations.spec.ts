@@ -133,8 +133,6 @@ function makeHarness(options: HarnessOptions = {}): Harness {
     } as unknown as LayerOperations,
     assistant: {
       isPaused: () => options.paused === true,
-      isActive: () => false,
-      flashTile: () => {},
     },
     events: new EventEmitter<EngineEventMap>(),
     execute: (command: Command) => {

@@ -1,7 +1,7 @@
 /**
  * `Command.footprint()` across the whole registry.
  *
- * The receive-side edit flash (`services/peer-edit-flash.ts`) asks a
+ * The receive-side edit flash (`services/attributed-flash.ts`) asks a
  * command where it landed instead of switching on `kind`. That only
  * stays honest if the set of commands answering the question is
  * checked against the registry itself — otherwise a seventh tile

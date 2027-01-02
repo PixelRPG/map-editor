@@ -169,7 +169,7 @@ export async function openMap(tool: EditorTool, change: (map: MapData, sheet: Sp
     activeScene: () => scene,
     session,
     layers: { isLocked: () => false } as unknown as LayerOperations,
-    assistant: { isPaused: () => false, isActive: () => false, flashTile: () => {} },
+    assistant: { isPaused: () => false },
     events,
     execute: (command, origin) => history.execute(command, origin),
   })

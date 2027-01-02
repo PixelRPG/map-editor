@@ -1,13 +1,6 @@
 import { type Camera, TileMap, Vector } from 'excalibur'
 import type { MapScene } from '../scenes/map.scene.ts'
-import {
-  ASSISTANT_PEER_ID,
-  AwarenessManager,
-  type AwarenessMessage,
-  type AwarenessPeerInfo,
-  parseAwarenessColour,
-} from '../sync/index.ts'
-import { flashTiles } from './edit-flash.ts'
+import { ASSISTANT_PEER_ID, AwarenessManager, type AwarenessMessage, type AwarenessPeerInfo } from '../sync/index.ts'
 import { type Point2, tileToWorldCenter } from './tile-geometry.ts'
 
 /**
@@ -181,21 +174,8 @@ export class AssistantPresenceController {
   }
 
   /**
-   * Brief fading outline in the assistant's colour on a tile it just
-   * painted — visible "the AI did this" attribution, on the machine the
-   * assistant runs on. The receiving side of a shared session draws the
-   * same thing from the op itself (`services/peer-edit-flash.ts`); both
-   * go through {@link flashTiles}. No-op without an active scene.
-   */
-  flashTile(tm: TileMap, tileX: number, tileY: number): void {
-    const scene = this.host.getActiveScene()
-    if (!scene) return
-    flashTiles(scene, tm, [{ tileX, tileY }], parseAwarenessColour(this.info.color), this.host.reducedMotion())
-  }
-
-  /**
    * The colour the assistant is drawn in — its cursor, and the edit
-   * flash on both the host and (via `peer-edit-flash.ts`) its peers.
+   * flash on both the host and (via `attributed-flash.ts`) its peers.
    */
   get colour(): string {
     return this.info.color

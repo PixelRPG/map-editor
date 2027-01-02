@@ -53,7 +53,7 @@ async function draw({ walks = PERSON, walls = [], locked = false }: Setup = {}) 
       activeScene: scene,
       session: inner.session,
       layers: { isLocked: () => locked } as unknown as LayerOperations,
-      assistant: { isPaused: () => false, isActive: () => false, flashTile: () => {} },
+      assistant: { isPaused: () => false },
       events: new EventEmitter<EngineEventMap>(),
       execute: (command, origin) => inner.history.execute(command, origin),
     }),

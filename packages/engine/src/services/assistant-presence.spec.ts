@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { type Actor, type Camera, TileMap, Vector } from 'excalibur'
+import { type Camera, TileMap, Vector } from 'excalibur'
 
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { AwarenessMessage } from '../sync/index.ts'
@@ -152,26 +152,6 @@ export default async () => {
       h.controller.tickCameraFollow(16)
       expect([h.camera.pos.x, h.camera.pos.y]).toStrictEqual([24, 40])
     })
-
-    if (typeof document === 'undefined') {
-      await it.skip('needs a document for a picture')
-    } else {
-      await it('draws an outline that fades, or one that stays and is gone where less motion is wanted', async () => {
-        const opacities = (wantsLessMotion: boolean): number[] => {
-          const h = makeHarness()
-          h.wantsLessMotion = wantsLessMotion
-          h.controller.flashTile(makeTileMap(), 1, 1)
-          const [outline] = h.added as Actor[]
-          return [350, 340].map((ms) => {
-            outline.onPostUpdate(null as never, ms)
-            return outline.graphics.opacity
-          })
-        }
-        const [half, late] = opacities(false)
-        expect(half > late && late < 0.1).toBe(true)
-        expect(opacities(true)).toStrictEqual([0.95, 0.95])
-      })
-    }
 
     await it('stands where the host says it sees the point best', async () => {
       const h = makeHarness()
