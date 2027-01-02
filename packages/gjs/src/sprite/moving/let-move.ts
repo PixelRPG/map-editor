@@ -2,10 +2,8 @@ import type Gtk from '@girs/gtk-4.0'
 
 import { signalsOf } from '../../utils/discard.ts'
 import { GdkSpritePaintable } from '../objects/GdkSpritePaintable.ts'
-import { stepsClock } from './clock.ts'
 import type { PictureInSteps } from './picture-in-steps.ts'
-import { Sight } from './sight.ts'
-import type { OnTheClock } from './steps-clock.ts'
+import { whileSeen } from './while-seen.ts'
 
 /** What shows one picture. */
 type ShowsPicture = Gtk.Picture | Gtk.Image
@@ -21,14 +19,14 @@ export function letMove(widget: ShowsPicture): void {
   moving.takePicture()
 }
 
-class MovingPicture implements OnTheClock {
+class MovingPicture {
   /** A paintable of its own: the one it was given is shown elsewhere as well, where perhaps nobody looks. */
   private own: GdkSpritePaintable | null = null
   private steps: PictureInSteps | null = null
-  private readonly sight: Sight
+  private readonly seen: ReturnType<typeof whileSeen>
 
   constructor(private readonly widget: ShowsPicture) {
-    this.sight = new Sight(widget, () => stepsClock.look())
+    this.seen = whileSeen(widget, this)
   }
 
   takePicture(): void {
@@ -43,18 +41,11 @@ class MovingPicture implements OnTheClock {
   }
 
   begin(): void {
-    if (!this.own) return
-    this.sight.open()
-    stepsClock.add(this)
+    if (this.own) this.seen.begin()
   }
 
   end(): void {
-    this.sight.close()
-    stepsClock.remove(this)
-  }
-
-  isSeen(): boolean {
-    return this.sight.rect() !== null
+    this.seen.end()
   }
 
   show(ms: number): number {

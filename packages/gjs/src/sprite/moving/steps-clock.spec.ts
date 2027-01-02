@@ -133,6 +133,22 @@ export default async () => {
       expect(flower.shown.length > before).toBe(true)
     })
 
+    await it('goes on for the one somebody tapped on, where they want less motion, and for no other', async () => {
+      const { clock, pass, wantStill } = computer()
+      const [flower, walk] = [picture(200), { ...picture(200), isAskedFor: () => true }]
+      clock.add(flower)
+      clock.add(walk)
+      wantStill(true)
+      pass(100)
+      expect([pass(1000), flower.shown.length, flower.rests > 0, walk.shown.length, walk.rests]).toStrictEqual([
+        5,
+        0,
+        true,
+        6,
+        0,
+      ])
+    })
+
     await it('holds nothing up where many have to be worked out, and comes to all of them', async () => {
       const { clock, pass, work } = computer()
       const flowers = Array.from({ length: 20 }, () => {

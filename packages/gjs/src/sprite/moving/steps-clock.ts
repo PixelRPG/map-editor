@@ -2,6 +2,8 @@
 export interface OnTheClock {
   /** Whether anybody can see it. */
   isSeen(): boolean
+  /** Somebody tapped on this one to see it move, which counts also where they want less motion. */
+  isAskedFor?(): boolean
   /** Shows what is due at `ms`, and answers in how many ms it shows something else. */
   show(ms: number): number
   /** Shows the picture that stands still. */
@@ -76,15 +78,19 @@ export class StepsClock {
     this.due = Number.POSITIVE_INFINITY
   }
 
+  private restButAskedFor(): OnTheClock[] {
+    const asked = [...this.all].filter((one) => one.isAskedFor?.())
+    for (const one of this.all) if (!asked.includes(one)) one.rest()
+    return asked
+  }
+
   private turn(): void {
     this.callOff = null
     this.due = Number.POSITIVE_INFINITY
-    if (this.host.isStill()) {
-      for (const one of this.all) one.rest()
-      return
-    }
+    const moving = this.host.isStill() ? this.restButAskedFor() : [...this.all]
+    if (moving.length === 0) return
     const ms = this.host.now()
-    const seen = [...this.all].filter((one) => one.isSeen())
+    const seen = moving.filter((one) => one.isSeen())
     let next = Number.POSITIVE_INFINITY
     for (const one of seen) {
       if (this.host.now() - ms > WORK_MS) {
