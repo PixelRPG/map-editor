@@ -21,13 +21,18 @@ import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { FigureLayersComponent } from '../components/figure-layers.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
+import { SplashComponent } from '../components/splash.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
-import { actionTargets, followsHero, isBusy } from '../services/action-target.ts'
+import { followsHero, isBusy } from '../services/action-target.ts'
 import { ACTION_WORDS, actionWord } from '../services/action-word.ts'
+import type { TileCoord } from '../services/actor-tile.ts'
 import { KEYS_BY_PART, PAD_BUTTON } from '../services/key-words.ts'
 import { keyboardInUse } from '../services/keyboard-seen.ts'
+import { openWaterAt } from '../services/open-water.ts'
 import { isForABlow, readAhead } from '../services/other-button.ts'
+import { pressTargets } from '../services/press-targets.ts'
+import { THROW_TILES } from '../services/throw-way.ts'
 import type { TouchVerb } from '../services/touch-layout.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { isPlayedHere, whenPlayTurns } from '../services/runtime-mode.ts'
@@ -66,7 +71,7 @@ type PromptLine = HudLines['lines'][number]
 
 /**
  * Names what the action button would do now, in the `prompt` HUD slot: the
- * word of the thing `TriggerSystem` would fire (`actionTargets`). Nothing in
+ * word of the thing `TriggerSystem` would fire (`pressTargets`). Nothing in
  * reach, a run that holds the controls or a hero walked by a route leaves the
  * slot empty, and so does somebody who follows, unless the hero faces them:
  * they are always beside the hero.
@@ -82,6 +87,8 @@ type PromptLine = HudLines['lines'][number]
  *
  * An enemy who sees stars stays in sight beside it: a thing that has just hit them lies before them,
  * and has a word again at once.
+ *
+ * Right before a well or a fountain it waits till the water is calm again: it would lie on the splash.
  *
  * It looks when something it depends on has happened, not every frame: the
  * hero stepped or turned, a thing came, went, moved, was used or changed its
@@ -106,6 +113,9 @@ export class ActionPromptSystem extends System {
   private forABlow: readonly Actor[] = []
   /** Who is busy with an enemy, and what flies. One that begins from where it stands changes no tile. */
   private busy: readonly Entity[] = []
+  private splashes: Query<typeof SplashComponent> | null = null
+  /** What flies, and the splashes there are. */
+  private stirring: readonly Entity[] = []
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
@@ -133,6 +143,7 @@ export class ActionPromptSystem extends System {
     this.things = queryManager.createQuery([TriggerComponent, TileTransformComponent])
     this.walkedHeroes = queryManager.createQuery([PlayerComponent, MoveRouteComponent])
     this.figures = queryManager.createQuery([FigureLayersComponent])
+    this.splashes = queryManager.createQuery([SplashComponent])
     const resting = queryManager.createQuery([PlayerComponent, SitsOutComponent])
     const carrying = queryManager.createQuery([PlayerComponent, CarriesComponent])
     const armed = queryManager.createQuery([PlayerComponent, ArmedComponent])
@@ -174,11 +185,13 @@ export class ActionPromptSystem extends System {
     this.things = null
     this.walkedHeroes = null
     this.figures = null
+    this.splashes = null
   }
 
   public onUpdate(_elapsedMs: number): void {
     if (!this.scene) return
     this.lookForBusy()
+    this.lookForSplashes()
     this.lookForBlows(this.scene)
     // Somebody else has the other half of the keyboard now, or all of it again.
     const seats = seatsOf(this.scene.engine)
@@ -234,6 +247,22 @@ export class ActionPromptSystem extends System {
     if (this.stale) this.busy = this.things?.entities.filter(isBusy) ?? []
   }
 
+  private lookForSplashes(): void {
+    const isThrown = (one: Entity) => one.get(FigureLayersComponent)?.move?.isThrown === true
+    const now = [...(this.figures?.entities.filter(isThrown) ?? []), ...(this.splashes?.entities ?? [])]
+    if (now.length !== this.stirring.length || now.some((one, i) => this.stirring[i] !== one)) this.stale = true
+    this.stirring = now
+  }
+
+  /** Whether `hero` is right before water in a wall, and something falls in there. */
+  private isBeforeSplash(scene: Scene, hero: Actor, ahead: TileCoord): boolean {
+    const { mapResource: map } = this
+    if (!map || this.stirring.length === 0) return false
+    const reach = (THROW_TILES + 1) * map.mapData.tileWidth
+    const isNear = this.stirring.some((one) => (one as Actor).pos.distance(hero.pos) <= reach)
+    return isNear && openWaterAt(scene, map, ahead) === 'walled'
+  }
+
   /** By the number of whoever it is for, from 0. */
   private promptsFor(
     players: readonly HintedPlayer[],
@@ -268,14 +297,16 @@ export class ActionPromptSystem extends System {
 
   private wordInReach(player: HintedPlayer): Said | null {
     const { hero } = player
-    if (hero.has(MoveRouteComponent) || sitsOut(hero)) return null
+    if (!this.scene || hero.has(MoveRouteComponent) || sitsOut(hero)) return null
     const at = hero.get(PlayerActorComponent)
     if (!at || at.lastTileX === null || at.lastTileY === null) return null
     const { facing, lastTileX: tileX, lastTileY: tileY } = at
     const ahead = adjacentTile(tileX, tileY, facing)
     const carries = hero.get(CarriesComponent)
+    if (!carries && this.isBeforeSplash(this.scene, hero, ahead)) return null
     const stance = { tileX, tileY, facing }
-    for (const thing of actionTargets(this.things?.entities ?? [], stance, this.mapResource, carries !== undefined)) {
+    const all = this.things?.entities ?? []
+    for (const thing of pressTargets(this.scene, this.mapResource, all, stance, carries?.thing)) {
       if (followsHero(thing) && !triggerAt(thing, ahead.tileX, ahead.tileY, 'action-button')) continue
       const word = this.phrase(actionWord(thing, this.languages, this.locale, this.mapIds), player)
       if (word) return { word, thing }

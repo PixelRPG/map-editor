@@ -1,12 +1,15 @@
 import { Actor, CollisionType, type Scene } from 'excalibur'
+import { SplashComponent } from '../components/splash.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { FootPoint, TileCoord } from './actor-tile.ts'
 import { depthZ } from './depth-sort.ts'
 import { moveFigure } from './figure-layers.ts'
 import { BOBS_MS, driftMs, type WaterEnd } from './into-water.ts'
+import { openWaterAt } from './open-water.ts'
 import { insideOf } from './placed-picture.ts'
 import { SPLASH_MS, SplashGraphic, type Swimmer, swimmerOf } from './splash-graphic.ts'
 import { depthMap } from './tile-cover.ts'
+import { picturesAt } from './tile-surface.ts'
 import { type WaterPicture, waterPicture } from './water-picture.ts'
 
 /** So long a thing stays out of sight that is not taken away after it went under: the leader may have seen it otherwise. */
@@ -19,6 +22,8 @@ export interface IntoWater {
   /** Where its lower edge goes: on the line of the water. */
   readonly line: FootPoint
   readonly water: WaterPicture
+  /** In the draw order: before all that stands around an opening, where nobody swims. */
+  readonly z: number
 }
 
 /** What fell in, and has no body of its own to be seen meanwhile. */
@@ -35,9 +40,20 @@ interface Swims {
 }
 
 /** Where `tile` has water, for something that is thrown there. */
-export function intoWaterAt(map: MapResource, tile: TileCoord, end: WaterEnd): IntoWater {
-  const water = waterPicture(map)
-  return { tile, end, line: water.lineOn(tile), water }
+export function intoWaterAt(scene: Scene, map: MapResource, tile: TileCoord, end: WaterEnd): IntoWater {
+  const water = waterPicture(scene, map)
+  const line = water.lineOn(tile)
+  return { tile, end, line, water, z: depthOf(scene, map, tile, line) }
+}
+
+/** Posts and a roof over a well stand behind its opening, though they are above the hero. */
+function depthOf(scene: Scene, mapResource: MapResource, tile: TileCoord, line: FootPoint): number {
+  const map = depthMap(mapResource)
+  if (openWaterAt(scene, mapResource, tile) !== 'walled') return depthZ({ plane: 'hero', footY: line.y, map })
+  const { tileX, tileY } = tile
+  const isBelow = (y: number) => [...picturesAt(mapResource, tileX, y)].some(({ plane }) => plane === 'overlay')
+  if (isBelow(tileY - 1) && !isBelow(tileY)) return depthZ({ plane: 'overlay', footY: 0, map }) + 0.5
+  return depthZ({ plane: 'hero', footY: (tileY + 1) * mapResource.mapData.tileHeight, map }) + 0.01
 }
 
 /**
@@ -57,12 +73,12 @@ export class Splashes {
   begin(thing: Actor, at: IntoWater, shore: TileCoord, isStill: boolean): void {
     const inside = insideOf(thing)
     const swimmer = inside && thing.graphics.isVisible ? swimmerOf(inside) : null
-    const { line, water, end } = at
+    const { line, water, end, z } = at
     const isWater = (x: number, y: number) => water.isWater(line.x + x, line.y + y)
     const picture = new SplashGraphic({ swimmer, swims: end === 'drifts', isStill, isWater })
-    const z = depthZ({ plane: 'hero', footY: line.y, map: depthMap(this.map) })
     const splash = new Actor({ name: 'splash', ...line, z, collisionType: CollisionType.PreventCollision })
     splash.graphics.use(picture)
+    splash.addComponent(new SplashComponent())
     this.splashes.set(splash, { picture, ageMs: 0 })
     this.scene.add(splash)
     if (end === 'sinks' && !thing.isActive) return
@@ -78,15 +94,15 @@ export class Splashes {
     return this.swimming.has(thing)
   }
 
-  /** `thing` is a body of its own again. Answers where its lower edge was seen last. */
-  leave(thing: Actor): FootPoint | null {
+  /** `thing` is a body of its own again. Answers out of which water, and where its lower edge was seen last. */
+  leave(thing: Actor): { readonly at: FootPoint; readonly water: IntoWater } | null {
     const swims = this.swimming.get(thing)
     if (!swims) return null
     this.letGo(thing, swims)
     const { at, picture } = swims
     const { x, y } = picture.swum ?? { x: 0, y: 0 }
     picture.swum = null
-    return { x: at.line.x + x, y: at.line.y + y }
+    return { at: { x: at.line.x + x, y: at.line.y + y }, water: at }
   }
 
   /** Answers which things are to be seen where they stand from now on. */

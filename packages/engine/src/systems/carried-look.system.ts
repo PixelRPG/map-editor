@@ -46,6 +46,7 @@ interface Way {
   readonly ms: number
   readonly hop: number
   readonly flight: SeenFlight | null
+  readonly raised: Raised | null
   ageMs: number
   /** Where its middle was drawn last. */
   seen: FootPoint
@@ -60,6 +61,12 @@ interface SeenFlight {
   /** Where its middle goes if it was thrown at an enemy or into water; `null` = to its own tile. */
   readonly to: FootPoint | null
   readonly water: IntoWater | null
+}
+
+/** A place in the draw order for a while, before what it would stand behind, and the one it has of its own. */
+interface Raised {
+  readonly z: number
+  readonly own: number
 }
 
 /** A throw nobody has seen yet. */
@@ -260,10 +267,18 @@ export class CarriedLookSystem extends System {
     const shadow = new GroundShadowGraphic(width * SHADOW_SHARE)
     const from = actorFoot(hero)
     const hop = this.reducedMotion() ? 0 : ARC_PX
-    const water = aim && into ? intoWaterAt(this.mapResource, aim, into) : null
+    const water = this.scene && aim && into ? intoWaterAt(this.scene, this.mapResource, aim, into) : null
     const to = water ? standingOn(thing, water.line) : aim ? this.middleOver(thing, aim) : null
-    const flight = { from, shadow, steps, to, water }
-    this.ways.set(thing, { ...way, ms: flightMs(steps), hop, flight })
+    const raised = water && this.raise(thing, from.y, water)
+    this.ways.set(thing, { ...way, ms: flightMs(steps), hop, flight: { from, shadow, steps, to, water }, raised })
+  }
+
+  /** `thing` goes before the posts of a well, in and out. Behind the well, at `y`, it is behind its roof. */
+  private raise(thing: Actor, y: number, { z, tile }: IntoWater): Raised | null {
+    const own = thing.z
+    if (z <= own || y < tile.tileY * this.mapResource.mapData.tileHeight) return null
+    thing.z = z
+    return { z, own }
   }
 
   /** Where the middle of `thing` would be if it stood on that tile. */
@@ -276,7 +291,7 @@ export class CarriedLookSystem extends System {
 
   /** `thing` was on its way to somewhere else and goes to its tile from there. */
   private fall(thing: Actor, from: FootPoint): void {
-    setFigureLayer(thing, 'shadow', null)
+    this.endWay(thing)
     // It stays where it is seen till the next frame, and what breaks now does so there.
     this.ways.set(thing, this.wayFrom(from, PUT_DOWN_MS, HOP_PX))
   }
@@ -291,12 +306,13 @@ export class CarriedLookSystem extends System {
 
   /** `thing` was in the water and is seen on its tile from now on. */
   private comeAshore(thing: Actor): void {
-    const from = this.splashes?.leave(thing)
-    if (!from) return
+    const left = this.splashes?.leave(thing)
+    if (!left) return
     this.stood.set(thing, { x: thing.pos.x, y: thing.pos.y })
     if (this.reducedMotion()) return
-    const { x, y } = standingOn(thing, from)
-    this.fall(thing, { x, y })
+    const { tileY } = thing.get(TileTransformComponent) ?? left.water.tile
+    const raised = this.raise(thing, tileY * this.mapResource.mapData.tileHeight, left.water)
+    this.ways.set(thing, { ...this.wayFrom(standingOn(thing, left.at), PUT_DOWN_MS, HOP_PX), raised })
   }
 
   private showLying(thing: Actor, elapsedMs: number): void {
@@ -310,6 +326,7 @@ export class CarriedLookSystem extends System {
     // One that flies at somebody goes there first, wherever it lands.
     if (hasMoved && !this.ways.get(thing)?.flight?.to) {
       const from = this.ways.get(thing)?.seen ?? { x: at.x + before.x - x, y: at.y + before.y - y }
+      this.endWay(thing)
       this.ways.set(thing, this.wayFrom(from, SLIDE_MS, 0))
     }
     const way = this.ways.get(thing)
@@ -333,7 +350,7 @@ export class CarriedLookSystem extends System {
     const { fromX, fromY, ms, hop, flight, ageMs } = way
     const done = ageMs / ms
     // Water is no ground to hop on. Somebody who builds may have painted it away meanwhile.
-    if (flight?.water && done >= FLIES && isOpenWater(this.mapResource, flight.water.tile)) {
+    if (flight?.water && done >= FLIES && this.scene && isOpenWater(this.scene, this.mapResource, flight.water.tile)) {
       this.splash(thing, flight.water)
       return
     }
@@ -366,13 +383,29 @@ export class CarriedLookSystem extends System {
   }
 
   private wayFrom({ x, y }: FootPoint, ms: number, hop: number): Way {
-    return { fromX: x, fromY: y, ms, hop: this.reducedMotion() ? 0 : hop, flight: null, ageMs: 0, seen: { x, y } }
+    return {
+      fromX: x,
+      fromY: y,
+      ms,
+      hop: this.reducedMotion() ? 0 : hop,
+      flight: null,
+      raised: null,
+      ageMs: 0,
+      seen: { x, y },
+    }
   }
 
   private stop(thing: Actor): void {
-    if (!this.ways.delete(thing)) return
-    moveFigure(thing, null)
-    setFigureLayer(thing, 'shadow', null)
+    this.endWay(thing)
+    if (this.ways.delete(thing)) moveFigure(thing, null)
+  }
+
+  private endWay(thing: Actor): void {
+    const way = this.ways.get(thing)
+    if (!way) return
+    // It may have come down on another tile meanwhile, and has the place of that.
+    if (way.raised && thing.z === way.raised.z) thing.z = way.raised.own
+    if (way.flight) setFigureLayer(thing, 'shadow', null)
   }
 
   private clear(): void {

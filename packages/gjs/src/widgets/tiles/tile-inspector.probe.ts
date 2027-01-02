@@ -54,6 +54,8 @@ export interface TileInspectorReport {
   bridgeShown: [active: boolean, sensitive: boolean][]
   /** What stands over the words for: a table in the way, one on the floor, other tiles, tiles somebody collects. */
   wordsHints: (string | null)[]
+  /** What stands under the surface of a wall, and of a tile one can walk on. */
+  surfaceHints: string[]
   /** Picking a half must leave no corner or whole-tile toggle lit. */
   litGroupsAfterPreset: number
 }
@@ -121,6 +123,10 @@ export function probeTileInspector(): TileInspectorReport {
       return inspector._words_group.description
     },
   )
+  const surfaceHints = [CUSTOM, { ...CUSTOM, solid: false }].map((sprite) => {
+    inspector.setSprite(sprite, null, { width: TILE_PX, height: TILE_PX })
+    return inspector._surface_row.get_subtitle() ?? ''
+  })
   inspector.setCollected([])
   wordsHints.push(inspector._words_group.description)
   inspector.setSprite(CUSTOM, null, { width: TILE_PX, height: TILE_PX })
@@ -131,6 +137,7 @@ export function probeTileInspector(): TileInspectorReport {
     bridgesSaid,
     bridgeShown,
     wordsHints,
+    surfaceHints,
     inspectorMinPx: inspector.measure(Gtk.Orientation.HORIZONTAL, -1)[0],
     groupMinPx,
     wrapNatPx: inspector._collision_wrap.measure(Gtk.Orientation.HORIZONTAL, -1)[1],

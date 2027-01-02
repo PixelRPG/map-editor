@@ -7,6 +7,9 @@ export interface HarvestChild extends Walker {
   settle(options?: { waits?: boolean }): Promise<void>
 }
 
+/** Row by row which tiles of the map one can step on (`.`) and which not (`#`); `null` before there is a map. */
+export function groundOf(page: PlayedPage): Promise<{ readonly open: readonly string[] } | null>
+
 export function child(
   page: PlayedPage,
   picture: () => Promise<void>,

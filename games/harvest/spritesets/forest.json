@@ -3498,7 +3498,10 @@
       "tags": [
         "bridge"
       ],
-      "solid": true
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 303,
@@ -3508,7 +3511,10 @@
       "tags": [
         "bridge"
       ],
-      "solid": true
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 304,
@@ -3756,7 +3762,10 @@
       "tags": [
         "bridge"
       ],
-      "solid": true
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 335,
@@ -3766,7 +3775,10 @@
       "tags": [
         "bridge"
       ],
-      "solid": true
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 336,

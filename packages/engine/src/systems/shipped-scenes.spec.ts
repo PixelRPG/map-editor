@@ -102,13 +102,16 @@ export default async () => {
       expect(stream.filter(({ x, y }) => !heard.has(`${x},${y}`))).toStrictEqual([])
     })
 
-    await it('has nothing to use or to touch in it, on any map', async () => {
+    await it('has nothing to use or to touch in it where one can get in, on any map', async () => {
       const { project, maps } = wholeGame('harvest')
       const inWater: string[] = []
       for (const map of maps) {
         const visit = await open('harvest', { mapId: map.id })
         for (const placement of map.objectPlacements ?? []) {
-          if (visit.surfaceAt(placement.tileX, placement.tileY) !== 'water') continue
+          const { tileX, tileY } = placement
+          if (visit.surfaceAt(tileX, tileY) !== 'water') continue
+          // A well or a fountain is a wall: what is there is used from beside it.
+          if (visit.waterAt(tileX, tileY) === 'walled') continue
           const def = placement.inline ?? project.entityLibrary?.find((d) => d.id === placement.defId)
           const components = [...(def?.components ?? []), ...(placement.overrides?.components ?? [])]
           if (components.length > 0) inWater.push(`${map.id} ${placement.id}`)
