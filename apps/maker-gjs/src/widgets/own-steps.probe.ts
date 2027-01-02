@@ -1,5 +1,7 @@
 /** The widget half of `own-steps.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
 
+import type Adw from '@girs/adw-1'
+import type Gio from '@girs/gio-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import { colourAt, packedChange, type Picture } from '@pixelrpg/drawing'
 import { createSpriteSetPixelsOp, isOwnMovement, movementOf } from '@pixelrpg/engine'
@@ -15,6 +17,7 @@ export { hasDisplay } from './display.probe.ts'
 interface PageInternals {
   readonly _steps: { begin(): boolean; goTo(at: number): boolean; readonly id: string | null }
   readonly _own_steps: Gtk.Widget & { readonly _add: Gtk.Button }
+  readonly _actions: Gio.SimpleActionGroup
   _colour: string
 }
 
@@ -71,4 +74,35 @@ export async function drawStepsOfTheSign() {
   await both.leave(page)
   both.close()
   return { ready, begun, before, red, painted, withFriend, unpainted, back }
+}
+
+/** The page of the sign is open while an assistant draws steps for it, and the person takes them back in the message. */
+export async function assistantDrawsForTheSign() {
+  const both = await openBoth()
+  const page = await both.openPage(SIGN)
+  const inside = page as unknown as PageInternals
+  const row = inside._own_steps
+  const { _liveToasts: toasts } = (both.window as unknown as { _toasts: { _liveToasts: ReadonlySet<Adw.Toast> } })
+    ._toasts
+  const moves = {
+    before: null,
+    after: {
+      steps: [
+        { id: 'picture', duration: 400 },
+        { id: 'a', duration: 400, x: 0, y: 0, rows: ['a'], colours: { a: '#d2504f' } },
+      ],
+    },
+  }
+  const isBare = !row.get_visible()
+  const outcome = await both.window.doForFigure({ do: 'steps', place: SIGN, moves })
+  await until(() => row.get_mapped())
+  const isToUndo = inside._actions.lookup_action('undo')?.get_enabled()
+  const [toast] = [...toasts]
+  const words = (toast?.get_custom_title() as Gtk.Label | null)?.get_label() ?? toast?.get_title()
+  toast?.emit('button-clicked')
+  await until(() => !row.get_visible())
+  const back = movementOf(both.store.resource?.spriteSets.get(SIGN.spriteSetId)?.data, SIGN.spriteId)
+  await both.leave(page)
+  both.close()
+  return { isBare, isDone: 'step' in outcome, isToUndo, words, back }
 }

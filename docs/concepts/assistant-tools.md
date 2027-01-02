@@ -59,7 +59,7 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 
 - **What is there stays.** New pictures go behind the others, first into the cells of the last row in which nothing is drawn. Whether a cell is empty is looked up in the picture and not in the list of numbers (`unnamedPictures`). A picture for something the figure has one for already is refused.
 - **Taken back as with `build`**: the answer ends with `Done as k1; {"undo": "k1"} takes it back.` It is refused when somebody drew on the pictures or changed the animations since, and when something else of the game shows them, by name.
-- **Also while the game is open in the app.** The app has it in memory, so it does it itself: the assistant asks over the session bus (`services/figure-door.ts`, `org.pixelrpg.maker.Figures`), by the name the open game has there anyway. The person sees the pictures at once, with a message that has Undo. The door takes pictures for a figure and where its hand and head are, takes back what came through it, and nothing else; while the person has paused the assistant it takes nothing. All other tools that change something are still refused while the game is open.
+- **Also while the game is open in the app.** The app has it in memory, so it does it itself: the assistant asks over the session bus (`services/figure-door.ts`, `org.pixelrpg.maker.Figures`), by the name the open game has there anyway. The person sees the pictures at once, with a message that has Undo. The door takes pictures for a figure, where its hand and head are, and steps for a picture a person drew none for, takes back what came through it, and nothing else; while the person has paused the assistant it takes nothing. All other tools that change something are still refused while the game is open.
 - **One way for all**: `services/figure-pictures.ts` is the step of the figure's page and of the assistant. For others in the session it is an ordinary change of a sheet, so an app of yesterday understands it.
 
 ## A building somebody draws
@@ -191,8 +191,9 @@ Steps of its own the assistant draws on a paper, and `{"paper": "tick", "steps_o
 - **The views "1" to "7" are the steps.** The picture itself is step 0 and not on the paper, so a step begins with `"from": "village#228"` and only what moves is drawn.
 - **No yes of the person first**, because no pixel of the picture changes and one undo brings back how it moved before.
 - **Its own steps it may replace**, for as long as they are exactly as it left them. It knows them by what is kept for the Undo, which are files, so also in the next conversation. Of steps older than the last 30 such calls nobody knows any more who drew them, and they count as those of a person.
-- **The answer looks for what one sees only when it moves** (`packages/drawing/src/step-remarks.ts`): a quarter of the picture or more that gets much lighter and darker again more than three times a second, which can harm, a step that is the whole picture somewhere else, and a foot that slides. These are hints and no refusals.
+- **The answer looks for what one sees only when it moves** (`packages/drawing/src/step-remarks.ts`): a quarter of the picture or more that gets much lighter and darker again more than three times a second, which can harm, a step that is the whole picture somewhere else, and a foot that slides. And a picture cut in two (`cut-in-two.ts`): all on one side of a straight row or column slid along it by one or two pixels, and the rest did not. Where at most three pixels join the two, as a stem does, it is a bend and no cut; a part that goes up or down from a row is a lid or a breath; and the halves of a ground may flow by themselves. These are hints and no refusals.
 - **Of a ground only the named tile moves like that**, in step with the others as before.
+- **Also while the game is open in the maker**, through the door for figures. The person reads which picture got steps, by its name on the drawing page, with Undo, and that page shows them if it is open. The app takes the place of no steps but those that came through its door since it was started, so after a restart the assistant is told to ask for the game to be closed.
 
 ### New maps and doors
 
@@ -310,7 +311,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Making things, items and tasks, moving and removing | landed |
 | Painting a map that is there | landed |
 | Pictures that move in a ready-made way | landed (`picture-moves.ts`) |
-| Drawing the steps of a movement | landed for a closed game (`keep-steps.ts`); while it is open in the maker: planned |
+| Drawing the steps of a movement, also while the game is open in the maker | landed (`keep-steps.ts`, `services/steps-step.ts`) |
 | New maps, doors both ways, rooms | landed |
 | Doors that are locked | landed (`door-locks.ts`) |
 | Where a game begins, what the hero has then, and how it ends | landed (`beginning.ts`) |

@@ -9,6 +9,7 @@ import {
   pictureSteps,
   pieceOfSprite,
   sameJsonValue,
+  spriteOfPiece,
   terrainIndexOf,
   terrainPreviewSpriteIds,
   untilNextStep,
@@ -108,10 +109,11 @@ function changeMoves(store: MovesStore, page: Place, wanted: readonly Said[]): b
       spriteSetId,
       new Map(all.flatMap(({ place, after }) => tilesOf(place).map((id, at) => [id, after[at]] as const))),
     )
-  if (changes.length === 0 || !write(changes)) return false
+  if (changes.length === 0) return false
   const left = new Map(changes.map(({ place, after }) => [place, after]))
   const stillOurs = () => changes.filter(({ place }) => isSaid(saidNow(store, place), left.get(place) ?? []))
   const spriteIds = [...new Set([page, ...changes.map(({ place }) => place)].flatMap(tilesOf))]
+  // First the step, for an open page asks for it as soon as it hears of the change. Where nothing is written, it is none.
   store.pictures.addStep(
     { spriteSetId, spriteIds, columns: 1 },
     {
@@ -124,7 +126,7 @@ function changeMoves(store: MovesStore, page: Place, wanted: readonly Said[]): b
       },
     },
   )
-  return true
+  return write(changes)
 }
 
 /** The rest of the ground that the picture is a piece of, and whether it goes along. */
@@ -193,14 +195,20 @@ function momentsOfOwn({ pictures }: MovesStore, place: Place, { steps }: OwnMove
   return picture ? steps.map((step): Moment => ({ picture: withStep(picture, step), ms: step.duration })) : []
 }
 
+/** Its very tiles and in their order: what is said for them would otherwise change how another picture moves. */
 function isWhole({ resource }: MovesStore, place: Place): boolean {
   const sheet = resource?.spriteSets.get(place.spriteSetId)
   if (!sheet?.data) return false
   const ids = tilesOf(place)
-  const inPiece = pieceOfSprite(searchedPictures({ data: sheet.data, path: sheet.path }), ids[0])
+  const data = searchedPictures({ data: sheet.data, path: sheet.path })
+  const inPiece = pieceOfSprite(data, ids[0])
   if (!inPiece) return ids.length === 1
-  const { x, y, piece } = inPiece
-  return x === 0 && y === 0 && piece.columns * piece.rows === ids.length
+  const { piece } = inPiece
+  const { columns, rows } = piece
+  const own = Array.from({ length: columns * rows }, (_, at) =>
+    spriteOfPiece(data, piece, at % columns, Math.floor(at / columns)),
+  )
+  return sameJsonValue(own, ids) && (!('columns' in place) || place.columns === columns)
 }
 
 /** The whole picture each time one of its tiles takes another step. */

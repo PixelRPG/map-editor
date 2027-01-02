@@ -1435,6 +1435,10 @@ msgstr ""
 msgid "An assistant drew new pictures for “%s”"
 msgstr ""
 
+#, javascript-format
+msgid "An assistant drew steps for “%s”"
+msgstr ""
+
 msgid "An assistant is changing this game just now. Try again in a moment."
 msgstr ""
 
@@ -8920,6 +8924,9 @@ msgid "The sound of steps, and which tiles are water."
 msgstr ""
 
 msgid "The steps have no room up there."
+msgstr ""
+
+msgid "The steps were changed since, so they stay."
 msgstr ""
 
 #. Translators: a task is something there is to do in the game; %s is its title.

@@ -50,7 +50,7 @@ export default async () => {
       expect(stepRemarks(each([clock, up], 400))).toStrictEqual([
         'step 1 is the whole of step 0 moved 2 up, so all of it jumps.',
       ])
-      expect(stepRemarks(each([clock, floating], 400)).some((text) => text.includes('jumps'))).toBe(false)
+      expect(stepRemarks(each([clock, floating], 400))).toStrictEqual([])
     })
 
     await it('says when its foot slides', async () => {
@@ -58,6 +58,41 @@ export default async () => {
       expect(stepRemarks(each([one, other], 400))).toStrictEqual([
         'step 1 stands on other pixels than the picture, so it slides on its foot.',
       ])
+      // A drop that is drawn in leaves the ground, and slides nowhere.
+      const [drop, drawnIn] = [draw('.nn.', 'nnnn', '.n..'), draw('.nn.', 'nnnn', '....')]
+      expect(stepRemarks(each([drop, drawnIn], 400))).toStrictEqual([])
+    })
+
+    await it('says where a flower is cut in two, whichever step it was whole in', async () => {
+      const flower = draw('..nnnn..', '.nyyyyn.', 'nyyooyyn', '.nyyyyn.', '..nnnn..', '...oo...', '...oo...')
+      const torn = draw('...nnnn.', '..nyyyyn', 'nyyooyyn', '.nyyyyn.', '..nnnn..', '...oo...', '...oo...')
+      const low = draw('........', '..nnnn..', '.nyyyyn.', 'nyyooyyn', '.nyyyyn.', '..nnnn..', '...oo...')
+      const lowAndTorn = draw('........', '...nnnn.', '..nyyyyn', 'nyyooyyn', '.nyyyyn.', '..nnnn..', '...oo...')
+      const words = (step: number, row: number) =>
+        `step ${step} is cut in two along row ${row}: all above it went 1 right, and the rest did not. ` +
+        'Move it as a whole, or bend it where it is thin.'
+      expect(stepRemarks(each([flower, torn], 400))).toStrictEqual([words(1, 2)])
+      expect(stepRemarks(each([flower, low, lowAndTorn], 400))).toStrictEqual([words(2, 3)])
+      const turned = ({ width, height, data }: Picture) => ({
+        ...{ width: height, height: width },
+        data: new Uint8Array(data.length).map((_, i) => {
+          const [x, y] = [Math.floor(i / 4) % height, Math.floor(i / 4 / height)]
+          return data[(x * width + y) * 4 + (i % 4)]
+        }),
+      })
+      expect(stepRemarks(each([flower, torn].map(turned), 400))[0]).toContain('column 2: all left of it went 1 down')
+    })
+
+    await it('lets a head go aside on its stem, a lid go up, and half of a ground flow', async () => {
+      const stem = ['...oo...', '...oo...']
+      const isQuiet = (one: Picture, other: Picture) =>
+        expect(stepRemarks(each([one, other], 400)).some((text) => text.includes('cut'))).toBe(false)
+      isQuiet(draw('.nnnn...', '.nyyn...', '.nnnn...', ...stem), draw('..nnnn..', '..nyyn..', '..nnnn..', ...stem))
+      isQuiet(
+        draw('........', '.nnnnnn.', '.nyyyyn.', '.nnnnnn.'),
+        draw('.nnnnnn.', '........', '.nyyyyn.', '.nnnnnn.'),
+      )
+      isQuiet(draw('yyoyyyoy', 'oyyyoyyy', 'nnnnnnnn'), draw('.yyoyyyo', '.oyyyoyy', 'nnnnnnnn'))
     })
   })
 }

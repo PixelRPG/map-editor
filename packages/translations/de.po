@@ -1434,6 +1434,10 @@ msgstr "Ein Assistent hat „Hand und Kopf“ von „%s“ geändert"
 msgid "An assistant drew new pictures for “%s”"
 msgstr "Ein Assistent hat neue Bilder für „%s“ gemalt"
 
+#, javascript-format
+msgid "An assistant drew steps for “%s”"
+msgstr "Ein Assistent hat Schritte für „%s“ gezeichnet"
+
 msgid "An assistant is changing this game just now. Try again in a moment."
 msgstr "Ein Assistent ändert dieses Spiel gerade. Versuch es gleich noch einmal."
 
@@ -8922,6 +8926,9 @@ msgstr "Schrittgeräusch, und was Wasser ist."
 
 msgid "The steps have no room up there."
 msgstr "Die Schritte haben da oben keinen Platz."
+
+msgid "The steps were changed since, so they stay."
+msgstr "Die Schritte sind inzwischen anders, darum bleiben sie."
 
 #. Translators: a task is something there is to do in the game; %s is its title.
 #, javascript-format

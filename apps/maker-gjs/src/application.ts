@@ -220,7 +220,7 @@ export class Application extends Adw.Application {
     }
   }
 
-  /** Always there, unlike the control interface: it only takes new pictures for a figure of the open game. */
+  /** Always there, unlike the control interface: it only takes what an assistant draws for a figure or a picture of the open game. */
   protected openFigureDoor(): void {
     const connection = this.get_dbus_connection()
     if (!connection) return
