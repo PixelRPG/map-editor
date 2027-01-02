@@ -28,7 +28,7 @@ import { GameProjectResource } from '../resource/GameProjectResource.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene, type MapSceneOptions } from '../scenes/map.scene.ts'
 import type { AudioSettings } from '../services/audio-settings.ts'
-import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
+import type { SoundShelf } from '../services/sound-shelf.ts'
 import { arriveAsBuilder, handOnHold, leaveAsBuilder } from '../services/builder-leaves.ts'
 import { isBuiltAlone } from '../services/building-alone.ts'
 import { clearColour } from '../services/clear-colour.ts'
@@ -65,10 +65,10 @@ import {
   type GameProjectData,
   type ProjectLoadOptions,
 } from '../types/index.ts'
-import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { ProjectLoadInProgressError } from './project-load-in-progress.error.ts'
 import { editsForRun, projectOfRun, type RecordEdit, type RunChanges, takeRecordEdits } from './project-of-run.ts'
 import { ProjectScreenLoader } from './project-screen-loader.ts'
+import { RunSounds } from './run-sounds.ts'
 import type { ZoomByWheel } from '../systems/camera-control.system.ts'
 import { type EngineBus, mapEventsOf } from '../utils/engine-bus.ts'
 import { formatError } from '../utils/format-error.ts'
@@ -168,6 +168,8 @@ export interface ProjectLoaderHost {
   byWheel?: ZoomByWheel
   /** The person's volume, mute and caption wishes (device config); absent = the defaults. */
   audioSettings?(): AudioSettings | undefined
+  /** Where the sounds are kept that come from the device that leads a run. */
+  soundShelf(): SoundShelf
   /** The saves of the loaded project; absent or `null` = this host cannot save. */
   saveStore?(): SaveStore | null
   /** Whether this peer plays in somebody else's session. */
@@ -196,24 +198,8 @@ export class ProjectLoader {
   private taken: GameProjectData | null = null
   /** The same of a run that another device leads. */
   private led: GameProjectData | null = null
-  private audio: AudioService | null = null
-  /**
-   * What scenes hold as their `AudioPlayer`: it outlives any one service, so a
-   * run can end (service disposed, context closed) and the next one start a new
-   * service without rebuilding the scene. Silent and not ready while there is none.
-   */
-  private readonly audioForwarder: AudioPlayer = Object.defineProperties(
-    {
-      play: (entry: SoundEntry, options?: PlaySoundOptions) => this.audio?.play(entry, options),
-      currentMusic: () => this.audio?.currentMusic() ?? null,
-      startMusic: (entry: SoundEntry, volume: number | undefined, fadeMs: number) =>
-        this.audio?.startMusic(entry, volume, fadeMs),
-      stopMusic: (fadeMs: number) => this.audio?.stopMusic(fadeMs),
-      holdMusic: (held: boolean) => this.audio?.holdMusic(held),
-      cueVisible: () => this.audio?.cueVisible() ?? false,
-    },
-    { isReady: { get: () => this.audio?.isReady ?? false, enumerable: true } },
-  ) as AudioPlayer
+  /** What is heard in a run, and the files that came for it. */
+  readonly sounds: RunSounds
   private activeMapId: string | null = null
   private _activeMapBackgroundColor: string | null = null
 
@@ -266,6 +252,16 @@ export class ProjectLoader {
 
   constructor(private readonly host: ProjectLoaderHost) {
     this.elsewhere = new MapsElsewhere(host.excalibur)
+    this.sounds = new RunSounds({
+      bank: () => this.taken?.sounds ?? [],
+      pathOf: (path) => this.soundPath(path),
+      assetRoot: () => host.soundAssetRoot?.(),
+      settings: () => host.audioSettings?.(),
+      shelf: () => host.soundShelf(),
+      changed: () => {
+        for (const scene of livingMaps(host.excalibur)) mapEventsOf(scene)?.emit(EngineEvent.SOUNDS_CHANGED, {})
+      },
+    })
   }
 
   /** Currently loaded project resource, `null` until `loadProject` completes. */
@@ -320,7 +316,7 @@ export class ProjectLoader {
     this.hostMapData = options?.mapData
     this.hostPicture = options?.pictureOf
     this.led = null
-    void this.disposeAudio()
+    void this.sounds.end()
     this.resource = new GameProjectResource(projectPath, {
       preloadAllSpriteSets: options?.preloadAllSpriteSets ?? true,
       preloadAllMaps: options?.preloadAllMaps ?? false,
@@ -498,7 +494,7 @@ export class ProjectLoader {
     if (!isWanted()) return SaveLoadFailure.Stopped
 
     sitDown?.()
-    const { taken, audio } = this
+    const { taken } = this
     this.taken = projectOfRun(resource.data)
     // Whoever is in goes back to where they were, too. Whoever is not here yet may be waited for in a moment.
     const isIn = (playerId: string) => isSeatedOverLine(this.host.excalibur, playerId)
@@ -517,18 +513,21 @@ export class ProjectLoader {
       if (file.savedAt !== null) session.saves.lastSavedAt = Date.parse(file.savedAt)
     })
     // The new scene asks for its music when its own sound is there. The one before is needed again if this fails.
-    this.audio = null
+    const before = this.sounds.setAside()
     this.elsewhere.endAll()
     const left = this.host.excalibur.currentScene
-    const asBefore = () => Object.assign(this, { taken, audio, apart: apartBefore })
+    const asBefore = () => {
+      before.back()
+      Object.assign(this, { taken, apart: apartBefore })
+    }
     await this.show(mapId, mapResource, scene, { running: true, asBefore })
-    void audio?.dispose()
+    before.end()
     if (left instanceof MapScene) emptyScene(left)
     this.begun++
     void this.openWhereTheyWere([...onTheirWay])
     // Out of the editor straight into a save: that is where this run began.
     this.beginning ??= { mapId }
-    void this.loadAudio()
+    void this.sounds.load()
     this.announce(mapId, scene)
 
     const stands = heroOf(scene, this.host.localPlayerId())?.get(PlayerActorComponent)
@@ -809,6 +808,15 @@ export class ProjectLoader {
     return leads ? this.taken : this.ledProject(resource)
   }
 
+  /** Of a game that another device leads only those files are here that came with it. */
+  private soundPath(path: string): string | null {
+    const { resource, taken, led } = this
+    if (!resource) return null
+    const isLed = taken !== null && taken === led
+    const isHere = !isLed || (resource.data.sounds ?? []).some((sound) => sound.path === path)
+    return isHere ? resource.resolvePath(path) : null
+  }
+
   /** What the leader said of it stays when the scene changes, the line breaks or a new one is begun. */
   private ledProject(resource: GameProjectResource): GameProjectData {
     this.led ??= projectOfRun(resource.data)
@@ -842,6 +850,7 @@ export class ProjectLoader {
   }
 
   private inRun(changes: RunChanges): void {
+    if (changes.hasOtherSounds) void this.sounds.take()
     for (const scene of livingMaps(this.host.excalibur)) {
       if (!(scene instanceof MapScene)) continue
       if (changes.hasOtherLanguages && this.taken) {
@@ -882,7 +891,7 @@ export class ProjectLoader {
         emptyScene(left)
       }
       this.begun++
-      void this.loadAudio()
+      void this.sounds.take()
       this.announce(mapId, scene)
     })
   }
@@ -1173,7 +1182,7 @@ export class ProjectLoader {
       tasks: projectData?.tasks,
       sounds: projectData?.sounds,
       credits: projectData ? shownCredits(projectData, this.loadedPictures()) : undefined,
-      audio: this.audioForwarder,
+      audio: this.sounds.player,
       reducedMotion: () => this.host.reducedMotion?.() ?? false,
       byWheel: this.host.byWheel,
       hud: () => this.resource?.data.ui?.hud,
@@ -1258,37 +1267,6 @@ export class ProjectLoader {
     loaderEvents.on('afterload', () => {
       this.startupMapLoad = this.openStartupMap(projectPath, options)
     })
-  }
-
-  /**
-   * Decode the project's sound bank now, at load, so no frame ever waits on
-   * a decode (it is synchronous in GJS). A bank that fails to load leaves
-   * the game silent, never broken.
-   */
-  async loadAudio(): Promise<void> {
-    if (this.audio) return
-    const resource = this.resource
-    const sounds = this.taken?.sounds
-    if (!resource || !sounds || sounds.length === 0 || typeof AudioContext === 'undefined') return
-    const service = new AudioService(
-      sounds,
-      soundUrlResolver(this.host.soundAssetRoot?.(), (path) => resource.resolvePath(path)),
-      this.host.audioSettings?.(),
-    )
-    this.audio = service
-    await service.load()
-  }
-
-  /** Sounds whose files came after the project was opened. */
-  async loadMissingSounds(): Promise<void> {
-    await this.audio?.loadMissing()
-  }
-
-  /** End the sound: tracks stop, decks release, the audio context closes. */
-  async disposeAudio(): Promise<void> {
-    const { audio } = this
-    this.audio = null
-    await audio?.dispose()
   }
 
   /** The tail of a project load: announce it, then open its startup map. */

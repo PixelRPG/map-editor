@@ -56,6 +56,7 @@ const PROJECT_EVENTS = [
   'tasks-changed',
   'languages-changed',
   'ui-changed',
+  'sounds-changed',
 ] as const
 
 /** Typed event map for {@link EngineController.on}. */

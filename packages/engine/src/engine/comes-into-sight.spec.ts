@@ -15,7 +15,7 @@ import type { ProjectLoader } from './project-loader.ts'
 import { play, SECOND } from './seated-rig.ts'
 import { ME } from './two-heroes-rig.ts'
 
-type Loader = Pick<ProjectLoader, 'playElsewhere' | 'mapElsewhere'> & { audio: unknown }
+type Loader = Pick<ProjectLoader, 'playElsewhere' | 'mapElsewhere'> & { sounds: { service: unknown } }
 
 const systemsOn = (scene: MapScene) => scene.world.systemManager.systems.map((system) => system.constructor.name)
 /** The names of all that is on the map or over it, those that say one. */
@@ -46,7 +46,7 @@ async function run({ comes = false } = {}) {
   Object.assign(maps.cave, { mood: 'cave', music: { soundId: 'drip' } })
   const { loader } = engine as unknown as { loader: Loader }
   let playing: MapMusic | null = null
-  loader.audio = {
+  loader.sounds.service = {
     isReady: true,
     play() {},
     cueVisible: () => false,
@@ -164,7 +164,7 @@ export default async () => {
       scene().setOutOfSight(true)
       frame(2)
       expect(thingsOn(scene()).includes('mood')).toBe(false)
-      ;(loader.audio as { stopMusic(): void }).stopMusic()
+      ;(loader.sounds.service as { stopMusic(): void }).stopMusic()
       scene().setOutOfSight(false)
       frame(2)
       expect([music(), thingsOn(scene()).includes('mood')]).toStrictEqual(['song', true])

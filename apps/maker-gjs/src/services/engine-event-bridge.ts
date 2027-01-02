@@ -132,8 +132,8 @@ export interface EngineEventBridgeContext {
   itemMissing(): void
   /** An edit was not done, because friends play on and it is none of the ground. The window says so. */
   editWaits(): void
-  /** Friends who play get the picture in the next game. The window says so. */
-  tooLargeToSend(): void
+  /** Friends who play get that picture or sound in the next game. The window says so. */
+  tooLargeToSend(what: 'picture' | 'sound'): void
   /** A door of the running game leads nowhere yet. The window says so to the author. */
   targetMissing(): void
   /** The player spoke to somebody of the running game who has no words yet. The window says so to the author. */
@@ -238,7 +238,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
     ctx.activeZoneChanged()
     ctx.editWaits()
   })
-  engine.on('too-large-to-send', () => ctx.tooLargeToSend())
+  engine.on('too-large-to-send', ({ what }) => ctx.tooLargeToSend(what))
   engine.on('target-missing', () => ctx.targetMissing())
   engine.on('words-missing', () => ctx.wordsMissing())
   engine.on('way-blocked', (where) => ctx.wayBlocked(where))

@@ -44,7 +44,6 @@ import { SoundCueTracker } from '../services/sound-cue.ts'
 import { SoundCueView } from '../services/sound-cue-view.ts'
 import { whoseEyes } from '../services/whose-eyes.ts'
 import { playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
-import type { GameProjectData } from '../types/index.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -97,7 +96,8 @@ export interface AudioSystemOptions {
  *
  * A `change-music` action gives the map other music ({@link withHeldMusic}): `HeldMusicSystem`
  * writes it into the save record, and it is heard at once. So is the music that somebody who
- * builds gives the map ({@link EngineEvent.MAP_AIR_CHANGED}).
+ * builds gives the map ({@link EngineEvent.MAP_AIR_CHANGED}), and what other sounds in the game
+ * make of it ({@link EngineEvent.SOUNDS_CHANGED}).
  *
  * A pause holds the music, and it goes on where it stood.
  *
@@ -113,7 +113,8 @@ export class AudioSystem extends System {
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()
   private readonly unknown = new Set<string>()
-  private readonly bank: Pick<GameProjectData, 'sounds'>
+  /** The list of the run itself, which may get other sounds. */
+  private readonly bank: { readonly sounds: readonly SoundEntry[] }
   private readonly voice = createFootstepVoice()
   private readonly stepOptions: PlaySoundOptions = { volume: FOOTSTEP_VOLUME, pitch: 0 }
   private steps = 0
@@ -148,7 +149,7 @@ export class AudioSystem extends System {
     private readonly options: AudioSystemOptions = {},
   ) {
     super()
-    this.bank = { sounds: [...sounds] }
+    this.bank = { sounds }
     this.locale = options.locale
   }
 
@@ -196,6 +197,10 @@ export class AudioSystem extends System {
       }),
       this.events.on(EngineEvent.MUSIC_CHANGE_REQUESTED, ({ music }) => this.holdMusic(music)),
       this.events.on(EngineEvent.MAP_AIR_CHANGED, () => this.playMusicNow()),
+      this.events.on(EngineEvent.SOUNDS_CHANGED, () => {
+        this.unknown.clear()
+        this.playMusicNow()
+      }),
     )
     // The map may come into sight long after somebody came to it.
     this.tile = tileStoodOn(heroOf(scene, whoseEyes(scene, this.options.localPlayerId ?? LOCAL_PLAYER_ID)))

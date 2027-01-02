@@ -9347,6 +9347,9 @@ msgstr "Diese Szene würde sich selbst starten. Das Spiel überspringt sie."
 msgid "This set has no pictures"
 msgstr "Dieses Set hat keine Bilder"
 
+msgid "This sound is too large to send now. Your friends will hear it in the next game."
+msgstr "Dieser Klang ist zu groß, um ihn jetzt zu schicken. Deine Freunde hören ihn beim nächsten Spiel."
+
 #. Translators: an undo would have taken the thing away; %s is the other person.
 #, javascript-format
 msgid "This stays, %s changed it."

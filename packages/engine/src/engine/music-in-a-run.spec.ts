@@ -65,15 +65,16 @@ async function game({ spawn = 1 } = {}) {
   maps.cave.music = { soundId: 'drip' }
 
   const heard: string[] = []
-  const { loader } = engine as unknown as { loader: { audio: unknown; loadAudio(): Promise<void> } }
+  const { loader } = engine as unknown as { loader: { sounds: { service: unknown; load(): Promise<void> } } }
   const devices: ReturnType<typeof device>[] = []
   let loads = true
-  loader.loadAudio = async () => {
-    if (loader.audio) return
+  const { sounds } = loader
+  sounds.load = async () => {
+    if (sounds.service) return
     const next = device(heard)
     next.isReady = loads
     devices.push(next)
-    loader.audio = next
+    sounds.service = next
   }
   await engine.loadMap('room')
 

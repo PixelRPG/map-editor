@@ -37,7 +37,7 @@ async function run() {
   return {
     ...game,
     room,
-    loader: loader as unknown as { memory: RunRecord; audio: unknown },
+    loader: loader as unknown as { memory: RunRecord; sounds: { service: unknown } },
     /** Excalibur draws on while it goes from one scene to the next. */
     async withFrameBetween(change: () => Promise<unknown>) {
       excalibur.goToScene = async (key) => {
@@ -136,15 +136,15 @@ export default async () => {
       hurt(ME, 1)
       let ended = 0
       const sound = { isReady: false, dispose: () => ended++ }
-      loader.audio = sound
+      loader.sounds.service = sound
       const project = engine.gameProjectResource
       if (project) project.data.name = 'Edited meanwhile'
       await failing(() => engine.loadSave(file))
-      expect([loader.audio === sound, ended]).toStrictEqual([true, 0])
+      expect([loader.sounds.service === sound, ended]).toStrictEqual([true, 0])
       expect((await save()).projectName).toBe(file.projectName)
       await goesOn(game)
       await engine.loadSave(file)
-      expect([loader.audio, ended]).toStrictEqual([null, 1])
+      expect([loader.sounds.service, ended]).toStrictEqual([null, 1])
     })
   })
 }

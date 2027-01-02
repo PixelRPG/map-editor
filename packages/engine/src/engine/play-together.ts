@@ -21,11 +21,14 @@ import type { DecodedOperation } from '../sync/apply-operation.ts'
 import type { Knock } from '../sync/door-questions.ts'
 import type { GuestSeat } from '../sync/guest-seats.ts'
 import type { MapData, SpriteSetData } from '../types/data/index.ts'
-import { EngineEvent } from '../types/index.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import type { EngineBus } from '../utils/engine-bus.ts'
 import { GameOfRun } from './game-of-run.ts'
 import type { ProjectLoader } from './project-loader.ts'
 import type { RecordEdit } from './project-of-run.ts'
+import { SoundFiles } from './sound-files.ts'
+
+type TooLarge = EngineEventMap[EngineEvent.TOO_LARGE_TO_SEND]['what']
 
 export interface PlayTogetherHost {
   readonly excalibur: ExcaliburEngine
@@ -56,12 +59,13 @@ export class PlayTogether {
   private timer: ReturnType<typeof setInterval> | null = null
   private last: MapScene | null = null
   private readonly steering = new Map<string, () => void>()
-  /** The run whose builder was told that something is too large to send. */
-  private toldOfRun: object | null = null
+  /** The run whose builder was told that one of these is too large to send. */
+  private readonly toldOfRun = new Map<TooLarge, object | null>()
 
   private readonly moments: OpenMoments
   private readonly edits: EditsOfRun
   private readonly game: GameOfRun
+  private readonly files: SoundFiles
 
   constructor(private readonly host: PlayTogetherHost) {
     this.moments = new OpenMoments(host.events, () => this.scenes())
@@ -76,6 +80,10 @@ export class PlayTogether {
       drawAgain: (id) => host.drawAgain(id),
       tooLarge: () => this.sayTooLarge('picture'),
     })
+    this.files = new SoundFiles({
+      sounds: () => host.loader.sounds,
+      tooLarge: () => this.sayTooLarge('sound'),
+    })
     endLinesWith(host.excalibur, (playerId) => this.leader?.sendAway(playerId))
     host.excalibur.on('postupdate', this.afterFrame)
     host.excalibur.on('preupdate', this.beforeFrame)
@@ -83,7 +91,10 @@ export class PlayTogether {
 
   /** Whoever is at the other end of `line` sees what is played here from now on, or plays along if they ask for it and the game has room. Returns what ends it. */
   lead(line: PlayLine, options?: GuestOptions): () => void {
-    return this.leading().admit(line, options)
+    const stops = [this.leading().admit(line, options), this.files.give(line)]
+    return () => {
+      for (const stop of stops) stop()
+    }
   }
 
   /**
@@ -139,11 +150,11 @@ export class PlayTogether {
     return this.host.now?.() ?? performance.now()
   }
 
-  /** Once in a run, or a child who draws would hear it after each stroke. */
-  private sayTooLarge(what: 'picture'): void {
+  /** Once in a run for each, or a child who draws would hear it after each stroke. */
+  private sayTooLarge(what: TooLarge): void {
     const run = this.host.loader.runProject
-    if (run === this.toldOfRun) return
-    this.toldOfRun = run
+    if (run === this.toldOfRun.get(what)) return
+    this.toldOfRun.set(what, run)
     this.host.events.emit(EngineEvent.TOO_LARGE_TO_SEND, { what })
   }
 
@@ -189,6 +200,7 @@ export class PlayTogether {
       this.host.now,
       wantsToPlay,
     )
+    this.files.takeFrom(line)
     return this.onlooker
   }
 
@@ -234,6 +246,7 @@ export class PlayTogether {
     this.edits.stop()
     this.onlooker?.dispose()
     this.onlooker = null
+    this.files.stopTaking()
     this.host.excalibur.off('postupdate', this.afterFrame)
     this.host.excalibur.off('preupdate', this.beforeFrame)
   }
@@ -243,6 +256,7 @@ export class PlayTogether {
     if (this.leader?.isIdle) this.stopLeading()
     this.tellSheet()
     this.leader?.tick()
+    this.files.tick(this.now())
     this.onlooker?.tell()
   }
   private readonly beforeFrame = () => this.onlooker?.tick()

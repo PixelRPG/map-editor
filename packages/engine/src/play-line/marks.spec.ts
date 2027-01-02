@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { SpriteSetData } from '../types/data/SpriteSetData.ts'
 import type { GameProjectData, MapData } from '../types/data/index.ts'
-import { gameMark, mapMark, sheetMark } from './marks.ts'
+import { fileMark, gameMark, mapMark, sheetMark } from './marks.ts'
 
 type Json = Record<string, unknown>
 
@@ -120,6 +120,14 @@ export default async () => {
       expect(sheetMark(walls)).not.toBe(sheetMark(sheet()))
       const [here, there] = ['a.png', 'data:image/png;base64,AAAA'].map((path) => sheet({ image: { id: 'i', path } }))
       expect(sheetMark(here)).toBe(sheetMark(there))
+    })
+    await it('is another one for a file with one bit changed, two words swapped or one byte more', async () => {
+      const bytes = Uint8Array.from({ length: 103 }, (_, i) => (i * 7) % 251)
+      const changed = [0, 50, 102].map((at) => bytes.map((byte, i) => (i === at ? byte ^ 1 : byte)))
+      const swapped = Uint8Array.from([...bytes.slice(4, 8), ...bytes.slice(0, 4), ...bytes.slice(8)])
+      const marks = [bytes, ...changed, swapped, Uint8Array.from([...bytes, 0])].map(fileMark)
+      expect(new Set(marks).size).toBe(6)
+      expect(fileMark(bytes.slice())).toBe(marks[0])
     })
   })
 }

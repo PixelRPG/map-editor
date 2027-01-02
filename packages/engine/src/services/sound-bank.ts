@@ -3,7 +3,7 @@ import { isBuiltinSoundPath, isSoundKind, soundPathError, type SoundEntry } from
 import { isHttpUrl } from '../types/data/CreditEntry.ts'
 
 /** The sound of `project` with this stable `id`, or `undefined` when the bank has none. */
-export function resolveSound(project: Pick<GameProjectData, 'sounds'>, id: string): SoundEntry | undefined {
+export function resolveSound(project: { readonly sounds?: readonly SoundEntry[] }, id: string): SoundEntry | undefined {
   return project.sounds?.find((sound) => sound.id === id)
 }
 

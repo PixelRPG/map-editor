@@ -9,6 +9,7 @@ import {
   LANGUAGES_SET_KIND,
   type ProjectOp,
   ROUTINE_UPSERT_KIND,
+  SOUNDS_SET_KIND,
   TASK_ORDER_KIND,
   TASK_REMOVE_KIND,
   TASK_UPSERT_KIND,
@@ -19,6 +20,7 @@ import {
   effectiveLanguages,
   type GameProjectData,
   type ItemDefinition,
+  type SoundEntry,
   textLanguages,
 } from '../types/data/index.ts'
 import { sameJsonValue } from '../utils/json-edit.ts'
@@ -35,10 +37,11 @@ export interface RunChanges {
   readonly entries: ReadonlyMap<string, EntryChange>
   readonly items: ReadonlySet<string>
   readonly hasOtherLanguages: boolean
+  readonly hasOtherSounds: boolean
 }
 
 /** Every system of a run holds these lists themselves, so they stay the same lists as long as it lasts. */
-const LISTS = ['entityLibrary', 'items', 'flags', 'routines', 'tasks'] as const
+const LISTS = ['entityLibrary', 'items', 'flags', 'routines', 'tasks', 'sounds'] as const
 
 /** The project as a run takes it: a copy of its own, which the host may go on building without. */
 export function projectOfRun(project: GameProjectData): GameProjectData {
@@ -51,12 +54,13 @@ export function projectOfRun(project: GameProjectData): GameProjectData {
 
 /**
  * What has to be done to the project of a run so that what counts at once in it is as `now`
- * has it: the people and things, the items, the flags and lists, the tasks and the languages.
+ * has it: the sounds, the people and things, the items, the flags and lists, the tasks and the languages.
  * Everything else waits for the next run. A deleted flag or list stays in the run: nothing names
  * it any more, and a talk that is not over may.
  */
 export function editsForRun(run: GameProjectData, now: GameProjectData): RecordEdit[] {
   return [
+    ...soundEdits(run, now),
     ...entityEdits(run, now),
     ...itemEdits(run, now),
     ...changedOf(run.flags, now.flags).map((flag) => editOf(FLAG_UPSERT_KIND, { flag })),
@@ -72,6 +76,10 @@ const editOf = (kind: RecordEdit['kind'], payload: object) => ({ kind, payload }
 function changedOf<T extends { readonly id: string }>(run: readonly T[] | undefined, now: readonly T[] = []): T[] {
   const before = byId(run)
   return now.filter((one) => !sameJsonValue(before.get(one.id), one))
+}
+
+function soundEdits(run: GameProjectData, { sounds = [] }: GameProjectData): RecordEdit[] {
+  return sameJsonValue(run.sounds ?? [], sounds) ? [] : [editOf(SOUNDS_SET_KIND, { sounds })]
 }
 
 function languageEdits(run: GameProjectData, now: GameProjectData): RecordEdit[] {
@@ -122,6 +130,7 @@ export function takeRecordEdits(run: GameProjectData, edits: readonly RecordEdit
   const entries = new Map<string, EntryChange>()
   const items = new Set<string>()
   const { languages } = run
+  let hasOtherSounds = false
   const isThere = (id: string) => run.entityLibrary?.some((entity) => entity.id === id) ?? false
   for (const edit of edits) {
     if (edit.kind === ENTITY_REMOVE_KIND) {
@@ -142,9 +151,16 @@ export function takeRecordEdits(run: GameProjectData, edits: readonly RecordEdit
       putItem(run, item)
       continue
     }
+    if (edit.kind === SOUNDS_SET_KIND) {
+      const { sounds } = own.payload as { sounds: SoundEntry[] }
+      run.sounds ??= []
+      run.sounds.splice(0, run.sounds.length, ...sounds)
+      hasOtherSounds = true
+      continue
+    }
     applyRecordOp(run, { ...own, peerId: '', seq: 0 } as ProjectOp as RecordOp)
   }
-  return { entries, items, hasOtherLanguages: keepLanguages(run, languages) }
+  return { entries, items, hasOtherLanguages: keepLanguages(run, languages), hasOtherSounds }
 }
 
 /** Not as an edit of two who build together: those know no item that is gone ({@link ItemDefinition.isGone}). */

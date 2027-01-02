@@ -85,7 +85,8 @@ export default async () => {
       expect([
         window.after('tasks-changed', undefined)[0],
         window.after('languages-changed', undefined)[0],
-      ]).toStrictEqual(['engine.projectChanged', 'engine.projectChanged'])
+        window.after('sounds-changed', undefined)[0],
+      ]).toStrictEqual(['engine.projectChanged', 'engine.projectChanged', 'engine.projectChanged'])
       expect(window.after('maps-changed', { startupChanged: true })).toStrictEqual([
         'library_view.objectsView.refreshMarks',
         'scene_editor_view.refreshRounds',

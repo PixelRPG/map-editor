@@ -2,7 +2,7 @@ import type { BuiltRun } from '@pixelrpg/gjs'
 
 import type { WindowToasts } from '../widgets/window-toasts.ts'
 import { Matter } from './matters.ts'
-import { editWaitsToastText, friendsPlayOnToastText, pictureTooLargeToastText } from './run-toast-texts.ts'
+import { editWaitsToastText, friendsPlayOnToastText, tooLargeToastText } from './run-toast-texts.ts'
 import type { TestRun } from './test-run.ts'
 
 export interface BuildingInRunHost {
@@ -58,9 +58,9 @@ export class BuildingInRun {
     toasts.about(Matter.BuildingInRun, () => toasts.showToast(editWaitsToastText()))
   }
 
-  /** Said once in a run, so there has to be time to read it. */
-  tooLargeToSend(): void {
+  /** Said once in a run for each, so there has to be time to read it. */
+  tooLargeToSend(what: 'picture' | 'sound'): void {
     const { toasts } = this._host
-    toasts.about(Matter.BuildingInRun, () => toasts.showNotice(pictureTooLargeToastText()))
+    toasts.about(Matter.BuildingInRun, () => toasts.showNotice(tooLargeToastText(what)))
   }
 }
