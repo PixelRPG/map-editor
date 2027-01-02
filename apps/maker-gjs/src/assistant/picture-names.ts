@@ -105,7 +105,7 @@ function wholePicture(sheet: SheetOfGame, id: number) {
   return withLaidOn(emptyPicture({ width: columns * width, height: rows * height }), laid)
 }
 
-type Sprite = SheetOfGame['data']['sprites'][number]
+export type Sprite = SheetOfGame['data']['sprites'][number]
 
 const isCalled = ({ name, tags = [] }: Sprite, word = '') =>
   [name, ...tags].some((one) => one?.toLowerCase() === word.toLowerCase())
@@ -117,18 +117,22 @@ export function spriteCalled({ sprites }: SheetOfGame['data'], sign?: string, wo
 
 const wordsOf = ({ tags = [] }: Sprite) => tags.join('/')
 
+/** Some pictures of a sheet, those with one name or the same words together: `Long table 12-15`. */
+export const inGroups = (
+  sprites: readonly Sprite[],
+  called = (sprite: Sprite) => sprite.name || wordsOf(sprite),
+): string[] => [...Map.groupBy(sprites, called)].map(([word, some]) => `${word} ${numbersOf(some.map(({ id }) => id))}`)
+
 /** Its pictures by name, and those without one by the words the sheet has for them: `Path 0-126`, `floor 234-237`. */
 export function whatIsOn({ id, data }: Pick<SheetOfGame, 'id' | 'data'>): string {
   if (data.sprites.length === 0) return `${id} has no pictures.`
   const [named, others] = [data.sprites.filter(({ name }) => name), data.sprites.filter(({ name }) => !name)]
   const [worded, silent] = [others.filter(({ tags }) => tags?.length), others.filter(({ tags }) => !tags?.length)]
-  const said = (all: readonly Sprite[], called: (sprite: Sprite) => string) =>
-    [...Map.groupBy(all, called)].map(([word, some]) => `${word} ${numbersOf(some.map(({ id: at }) => at))}`)
   const lines = [
-    ...said(named, ({ name = '' }) => name),
+    ...inGroups(named),
     ...(worded.length > 0
       ? [
-          `without a name, by the words of the sheet, each to take as "${id}#${worded[0].id}": ${said(worded, wordsOf).join(', ')}`,
+          `without a name, by the words of the sheet, each to take as "${id}#${worded[0].id}": ${inGroups(worded).join(', ')}`,
         ]
       : []),
     ...(silent.length > 0 ? [`without a name ${aboutWhich(silent.map(({ id: at }) => at))}`] : []),

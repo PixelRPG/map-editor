@@ -1,6 +1,7 @@
 import { DIGIT_HEIGHT, DIGIT_WIDTH, digitRows } from './digits.ts'
 import { checkSameSize, type Drawing, type Place, type Size, sizeOf } from './drawing.ts'
 import { type Rgba, rgbaOf } from './colour.ts'
+import { scaledUp, sideBySide, withLaidOn } from './montage.ts'
 import type { Picture } from './picture.ts'
 
 export interface EnlargedOptions {
@@ -87,7 +88,35 @@ export function withTileNumbers(picture: Picture, tile: Size, first: Place): Pic
   return canvas
 }
 
-/** How large a dot of the numbers beside a map is. */
+export interface NumberedPicture {
+  readonly picture: Picture
+  readonly number: number
+  readonly isFramed: boolean
+}
+
+/** So thick is the frame around a picture, and the room around one without. */
+const RIM = 2
+
+/** Pictures side by side with its number below each, some of them in a frame, in rows no wider than `widest`. */
+export function withNumbersBelow(
+  pictures: readonly NumberedPicture[],
+  { scale, widest }: { readonly scale: number; readonly widest: number },
+): Picture {
+  const cells = pictures.map(({ picture, number, isFramed }) => {
+    const text = textWidth(number, NUMBER_DOT)
+    const [wide, high] = [picture.width * scale + 2 * RIM, picture.height * scale + 2 * RIM]
+    const canvas = new Canvas(Math.max(wide, text), high + (DIGIT_HEIGHT + 1) * NUMBER_DOT)
+    canvas.fill({ x: 0, y: 0, width: canvas.width, height: canvas.height }, PAPER)
+    const left = Math.floor((canvas.width - wide) / 2)
+    if (isFramed) canvas.fill({ x: left, y: 0, width: wide, height: high }, EIGHTH_LINE)
+    paintChecks(canvas, picture, { left: left + RIM, top: RIM, size: scale })
+    canvas.write(String(number), Math.floor((canvas.width - text) / 2), high + NUMBER_DOT, NUMBER_DOT)
+    return withLaidOn(canvas, [{ place: { row: RIM, column: left + RIM }, picture: scaledUp(picture, scale) }])
+  })
+  return sideBySide(cells, widest)
+}
+
+/** How large a dot of the numbers beside a map, or below a picture, is. */
 const NUMBER_DOT = 2
 
 interface Frame {

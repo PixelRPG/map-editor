@@ -19,6 +19,7 @@ import { pointHints, pointsAsked, POINTS_FIELD, sideRows, sidesOf, wayThere } fr
 import { differenceWords, inWords, onGround, together, walkWords, withGrid } from './looks.ts'
 import { chosenWords, couldWords, movementWords, movesNow, stepWords, strips, stripWords } from './movement-words.ts'
 import { HOW_TO_NAME, type NamedPicture, numbersOf, picturesNamed, whatIsOn } from './picture-names.ts'
+import { picturesByWord } from './pictures-by-word.ts'
 import { type Answer, Refusal, type Tool } from './tool.ts'
 import type { SheetOfGame, Workbench } from './workbench.ts'
 
@@ -33,6 +34,7 @@ export const lookAtPicturesTool: Tool = {
   isReading: true,
   description:
     'Without fields: the sheets of the game, its papers and the colours it has. With "sheet": what is on that sheet. ' +
+    'With "words": where the pictures of a table are, and which of them are in the way. ' +
     'With "pictures": each of them as letters, to learn from or to draw on; of two that have one size it is said where the second one differs, and of each how it moves by itself and how it could. ' +
     'One letter is one colour in the whole answer, and may be another one in the next.',
   input: {
@@ -41,6 +43,13 @@ export const lookAtPicturesTool: Tool = {
     properties: {
       sheet: { type: 'string' },
       pictures: { type: 'array', items: { type: 'string' }, description: HOW_TO_NAME },
+      words: {
+        type: 'array',
+        items: { type: 'string' },
+        description:
+          'As ["table", "counter"]: every tile with one of them in its name or among its words, with its number, ' +
+          'on all sheets or on "sheet". Those in a frame are in the way.',
+      },
       points: {
         ...POINTS_FIELD,
         description: `Only to try, with "people-child/standing". ${POINTS_FIELD.description}`,
@@ -49,11 +58,14 @@ export const lookAtPicturesTool: Tool = {
   },
 
   async run(input, bench) {
-    const asked = new Asked(input, ['sheet', 'pictures', 'points'])
+    const asked = new Asked(input, ['sheet', 'pictures', 'words', 'points'])
     const names = asked.texts('pictures')
+    const words = asked.texts('words')
+    if (names && words) asked.refuse('words', 'looks for pictures, and "pictures" names them: take one of the two')
     if (names) return ofPictures(bench, names, asked)
     if (asked.has('points')) asked.refuse('points', 'needs "pictures" to say of whom, as ["people-child/standing"]')
     const id = asked.text('sheet')
+    if (words) return byWord(bench, words, asked, id)
     return id === undefined ? overview(bench) : ofSheet(bench, id)
   },
 }
@@ -196,12 +208,23 @@ function movingOn({ sprites }: SheetOfGame['data']): string[] {
   return told.length > 0 ? [`What moves by itself: ${told.join('; ')}.`] : []
 }
 
-async function ofSheet(bench: Workbench, id: string): Promise<Answer> {
+async function sheetCalled(bench: Workbench, id: string): Promise<SheetOfGame> {
   const sheet = await bench.sheet(id)
-  if (!sheet) {
-    const ids = [...(bench.store.resource?.spriteSets.keys() ?? [])].join(', ')
-    throw new Refusal(`There is no sheet "${id}". There are: ${ids}.`)
+  if (sheet) return sheet
+  const ids = [...(bench.store.resource?.spriteSets.keys() ?? [])].join(', ')
+  throw new Refusal(`There is no sheet "${id}". There are: ${ids}.`)
+}
+
+async function byWord(bench: Workbench, words: readonly string[], asked: Asked, id?: string): Promise<Answer> {
+  if (words.length === 0 || words.some((word) => !/[\p{L}\p{N}]/u.test(word))) {
+    asked.refuse('words', 'has to name what you look for, as ["table"]')
   }
+  const sheets = id === undefined ? await bench.sheets() : [await sheetCalled(bench, id)]
+  return picturesByWord(sheets, words, bench.pictures)
+}
+
+async function ofSheet(bench: Workbench, id: string): Promise<Answer> {
+  const sheet = await sheetCalled(bench, id)
   const { data, picture } = sheet
   const set = bench.store.resource?.spriteSets.get(id)
   const buildings = set ? buildingsOf(set) : []

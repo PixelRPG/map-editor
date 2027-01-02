@@ -46,6 +46,7 @@ export default async () => {
         for (const [tool, input] of [
           ['look_at_pictures', {}],
           ['look_at_pictures', { pictures: ['people-child/standing'] }],
+          ['look_at_pictures', { words: ['table'] }],
           ['draw', FIGURE],
           ['make_set', { kind: 'walk', paper: 'box', name: 'box-walk' }],
         ] as const) {
