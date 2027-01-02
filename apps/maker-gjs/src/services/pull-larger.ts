@@ -7,12 +7,15 @@ import { drawingAround } from './drawing-around.ts'
 import { keepPull, mapsInLook, pictureAt, type PullKept } from './keep-pull.ts'
 import type { PiecePlace } from './picture-edits.ts'
 import type { ProjectStore } from './project-store.ts'
+import type { PieceOnSheet } from './piece-on-sheet.ts'
 import { PullInWork } from './pull-in-work.ts'
 import { pieceAt, piecesOf } from './pulled-picture.ts'
 
 export interface PullLargerHost {
-  /** Kept: it is pulled larger from now on, or with `false` no more. */
-  onKept(kept: PullKept, isPulled: boolean): void
+  /** The colour it has in the hand, counted as its sheet does; 0 is the one it was drawn in. */
+  readonly look: number
+  /** Kept: it is pulled larger from now on, and goes into the hand in the colour `look`; with `null` no more. */
+  onKept(kept: PullKept, look: number | null): void
   /** Somebody else took the picture away while the page was open. */
   onGone(): void
 }
@@ -22,23 +25,24 @@ export async function pullLarger(
   store: ProjectStore,
   parent: Gtk.Widget,
   place: PiecePlace,
-  { onKept, onGone }: PullLargerHost,
+  { look, onKept, onGone }: PullLargerHost,
 ): Promise<void> {
   const { resource } = store
   const { ramps, around } = await drawingAround(store)
   // Meanwhile another game was opened, or the picture is gone.
   const on = store.resource === resource && parent.get_root() ? pictureAt(store, place) : null
   if (!on) return
-  const work = new PullInWork(on, {
+  const host = {
     ramps,
     nameOf: lookWords,
     // Translators: a house somebody drew comes in several colours. The first is what all of them are called together, the second the one it was drawn in.
     words: { name: _('Colour'), drawn: _('As it was drawn') },
-    mapsInLook(name) {
+    mapsInLook(name: string) {
       const now = pictureAt(store, place)
       return now ? mapsInLook(store, now, name) : []
     },
-  })
+  }
+  const work = new PullInWork(on, host, look)
   const drawPieces = (page: Gtk.Widget) =>
     new Promise<void>((resolve) => {
       const { pulled } = work
@@ -92,11 +96,15 @@ export async function pullLarger(
       // It is kept beside its own game, or nowhere.
       if (store.resource !== resource) return true
       const kept = await keepPull(store, place, name === null ? null : work.pulled, name ?? '')
-      if (kept) onKept(kept, name !== null)
+      if (kept) onKept(kept, name === null ? null : lookOf(pictureAt(store, place), work.shownLook))
       return kept !== null
     },
   })
 }
+
+/** The place of the look `name` on the sheet, which may have more than the page had. */
+const lookOf = (on: PieceOnSheet | null, name: string | null) =>
+  Math.max(0, on?.building?.colours?.[0].names.indexOf(name ?? '') ?? 0)
 
 /** One nobody has to think of, and that no other has. */
 function newName({ resource }: ProjectStore): string {

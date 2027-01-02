@@ -14,6 +14,8 @@ export interface LookCard {
   readonly name: string
   readonly picture: Picture
   readonly isChosen: boolean
+  /** Whether the large picture has it, and the house in the hand then. */
+  readonly isShown: boolean
   /** The maps that show it: it stays as long as they do. */
   readonly maps: readonly string[]
 }
@@ -48,7 +50,7 @@ interface LooksRowSignals extends Gtk.Box.SignalSignatures {
   'colour-taken': (part: string, colour: string) => void
 }
 
-/** The colours a house comes in besides the one it is drawn in: each is the house itself, and a tap takes it in or out. */
+/** The colours a house comes in besides the one it is drawn in: each is the house itself, and a tap takes it, and a second one takes it out. */
 export class LooksRow extends Gtk.Box {
   private readonly _cards = new Gtk.FlowBox({
     selectionMode: Gtk.SelectionMode.NONE,
@@ -102,7 +104,9 @@ export class LooksRow extends Gtk.Box {
     if (names !== this._looks.map(({ name }) => name).join('\n') || canMix !== (this._own !== null)) {
       this._build(cards, canMix)
     }
-    for (const [at, { picture, isChosen }] of cards.entries()) this._looks[at].show(picture, isChosen)
+    for (const [at, { picture, isChosen, isShown }] of cards.entries()) {
+      this._looks[at].show(picture, isChosen, isShown)
+    }
     this._own?.set_active(mixes !== null)
     const staying = cards.filter(({ maps }) => maps.length > 0)
     this._stays.set_label(staying.map(staysWords).join('\n'))

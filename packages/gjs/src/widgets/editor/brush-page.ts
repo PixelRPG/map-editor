@@ -14,7 +14,7 @@ import { inTwoLines } from '../../utils/two-lines.ts'
 import { rememberScroll, scrollRectIntoView, scrollRectToStart } from '../../utils/scroll-into-view.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { letWheelMoveRow } from '../../utils/wheel-along.ts'
-import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
+import { type SheetPart, SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
 import { BrushFinder, type ExampleWord, type ReadyMadeCard } from './brush-finder.ts'
 import { BuildingStrip, type HeldBuilding } from './building-strip.ts'
 import { DepthGlyph } from './depth-glyph.ts'
@@ -72,6 +72,8 @@ export interface TilesetChipDescriptor {
    * the filter its fit asks for (§ 7).
    */
   sheet?: Gdk.Texture | null
+  /** The part of it that stands for it; all of it without one. */
+  cover?: SheetPart
   /** What its tiles are called, for the search. */
   pictures?: PictureSetData
   /** All of its tiles in their order: those that move by themselves do so on the page. */
@@ -1284,7 +1286,7 @@ function tilesetChipChild(tileset: TilesetChipDescriptor, isSmall: boolean): Gtk
     return chipChild(icon, tileset.name, isSmall)
   }
   const sheet = new SheetThumbnail(size)
-  sheet.setSheet(tileset.sheet)
+  sheet.setSheet(tileset.sheet, tileset.cover)
   return chipChild(sheet, tileset.name, isSmall)
 }
 

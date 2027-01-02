@@ -195,9 +195,10 @@ export default async () => {
     })
 
     await it('says on the empty Selected page what the map waits for', async () => {
-      const [place, arrival, nothing] = probe.probeSelectedAsks()
+      const [place, arrival, marked, nothing] = probe.probeSelectedAsks()
       expect(place).toBe('Where should it go? Click or tap the map to put “Cat &amp; &lt;dog&gt;” there.')
       expect(arrival).toContain('Where does the hero arrive?')
+      expect(marked).toBe('A picture is selected Drag it to move it.')
       expect(nothing).toContain('Nothing selected')
     })
 

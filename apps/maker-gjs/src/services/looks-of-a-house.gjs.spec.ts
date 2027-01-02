@@ -150,10 +150,26 @@ export default async () => {
         const count = sheet(two.host)?.sprites.length ?? 0
         const again = open(two.host)
         expect([again.chosen(), again.cards().length]).toStrictEqual([['roof green', 'wall blue'], 8])
+        // The first one has it on the large picture.
         again.tap('roof green')
+        expect([again.work.shownLook, again.chosen()]).toStrictEqual(['roof green', ['roof green', 'wall blue']])
+        again.tap('roof green')
+        expect(again.work.shownLook).toBe('wall blue')
         await again.done()
         expect(building(two.host).colours?.[0].names).toStrictEqual(['Drawn', 'wall blue'])
         expect(sheet(two.host)?.sprites.length).toBe(count - 20)
+      })
+
+      await it('opens in the look the hand has, and only that card is marked', async () => {
+        const { two, there, open } = await atHut()
+        const first = open(two.host)
+        for (const name of ['roof green', 'wall blue']) first.tap(name)
+        await first.done()
+        for (const [look, name] of [null, 'roof green', 'wall blue'].entries()) {
+          const work = new PullInWork(there(two.host), looksHost(), look)
+          const marked = work.onPage().looks?.cards.flatMap((one) => (one.isShown ? [one.name] : []))
+          expect([work.shownLook, marked]).toStrictEqual([name, name === null ? [] : [name]])
+        }
       })
 
       await it('keeps the colour of a house that stands: its tiles stay, and it cannot be taken away', async () => {

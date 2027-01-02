@@ -283,6 +283,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   })
   /** What an action or a door asks to be shown on the map right now. */
   private _question: ActionMapQuestion['kind'] | null = null
+  private _isHouseMarked = false
   private _moveBackFromWay: (() => void) | null = null
   /** What each thing of the open map is, and how a change of one is kept. */
   readonly things = new MapThings({
@@ -1290,6 +1291,8 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   setHouseMarked(isMarked: boolean): void {
     this._editor.setHouseMarked(isMarked)
+    this._isHouseMarked = isMarked
+    this._syncMapAsk()
   }
 
   /**
@@ -1861,7 +1864,12 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _syncMapAsk(): void {
     const armed = this._objectBrushes.find(({ id }) => id === this._armedObjectId)
     this._pages.selected.setMapAsk(
-      mapAskOf({ tool: this._activeTool, armedThing: armed?.name ?? null, question: this._question }),
+      mapAskOf({
+        tool: this._activeTool,
+        armedThing: armed?.name ?? null,
+        question: this._question,
+        isMarked: this._isHouseMarked,
+      }),
     )
   }
 

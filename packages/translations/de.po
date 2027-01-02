@@ -1161,6 +1161,10 @@ msgstr "Eine Person, die mit deiner Spielfigur spricht und herumlaufen kann."
 msgid "A picture"
 msgstr "Ein Bild"
 
+#. Translators: a house or a tree on the map was tapped and has a frame now.
+msgid "A picture is selected"
+msgstr "Ein Bild ist ausgewählt"
+
 msgid "A picture of your own"
 msgstr "Ein eigenes Bild"
 
@@ -7029,12 +7033,6 @@ msgstr "Vorschläge des Assistenten"
 msgid "Pull at the corner, and tap the handles at the edge until it looks good."
 msgstr "Zieh an der Ecke und tippe auf die Griffe am Rand, bis es gut aussieht."
 
-msgid "Pull it larger"
-msgstr "Größer ziehen"
-
-msgid "Pull it larger…"
-msgstr "Größer ziehen …"
-
 msgid "Pull the line. The hero walks behind what is above it."
 msgstr "Zieh die Linie. Die Spielfigur geht hinter dem vorbei, was darüber ist."
 
@@ -7744,6 +7742,12 @@ msgstr "Waschbecken Spüle Spülbecken"
 
 msgid "Size"
 msgstr "Größe"
+
+msgid "Size and colours"
+msgstr "Größe und Farben"
+
+msgid "Size and colours…"
+msgstr "Größe und Farben …"
 
 msgid "Size in tiles"
 msgstr "Größe in Kacheln"

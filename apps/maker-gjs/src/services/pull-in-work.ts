@@ -37,6 +37,8 @@ export class PullInWork {
   constructor(
     private _on: PieceOnSheet,
     looks: LooksHost,
+    /** The look it has in the hand, counted as its sheet does. */
+    look = 0,
   ) {
     const { piece, picture } = _on
     this._tile = { width: picture.width / piece.columns, height: picture.height / piece.rows }
@@ -46,6 +48,7 @@ export class PullInWork {
     this._pulled = there ?? this._guess()
     this._looks = new LooksInWork(looks)
     this._looks.take(there?.looks)
+    this._looks.show(_on.building?.colours?.[0].names[look])
   }
 
   /** As it is kept: with the looks somebody chose, and where they chose none without a word of any. */
@@ -53,6 +56,11 @@ export class PullInWork {
     const { plan, tiles } = this._pulled
     const looks = this._looks.chosenOf(this._pulled)
     return { plan, tiles, ...(looks && { looks }) }
+  }
+
+  /** The look on the large picture, `null` for the one it was drawn in. */
+  get shownLook(): string | null {
+    return this._looks.shownIn(this._pulled)?.name ?? null
   }
 
   tapLook(at: number): void {

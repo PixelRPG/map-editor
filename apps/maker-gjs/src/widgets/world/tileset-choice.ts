@@ -2,6 +2,7 @@ import type Gdk from '@girs/gdk-4.0'
 import { floorSpriteIdOf, type GameProjectResource, type SpriteSetData } from '@pixelrpg/engine'
 import { GdkSprite, GdkSpriteSetResource, type SheetPart, terrainLabel } from '@pixelrpg/gjs'
 
+import { coverOfDrawn } from '../../services/drawn-cover.ts'
 import { spriteSetLabel } from '../../services/figures.ts'
 import { floorCandidates, floorName } from '../../services/project-store-maps.ts'
 import { loadTilesetPacks, sheetOfPack, type StarterPackEntry } from '../../services/starter-pack-catalog.ts'
@@ -13,7 +14,7 @@ export interface TilesetChoice {
   name: string
   /** Its whole picture. */
   sheet: Gdk.Texture | null
-  /** The part of it that says what it is about, as on the card of a pack; all of it without one. */
+  /** The part of it that says what it is about, as on the card of a pack, or the last picture somebody drew; all of it without one. */
   cover?: SheetPart
   /** `name` is `null` for a tile nobody gave one. */
   floors: readonly { spriteId: number; name: string | null; paintable: Gdk.Paintable }[]
@@ -38,7 +39,7 @@ function choiceOfRead(id: string, sheet: GdkSpriteSetResource): TilesetChoice {
   return {
     ...choiceOf(id, sheet.data, (spriteId) => sheet.getSprite(spriteId)?.createPaintable() ?? null),
     sheet: sheet.imageTexture?.texture ?? null,
-    cover: pack && coverOf(pack, sheet.data),
+    cover: pack ? coverOf(pack, sheet.data) : coverOfDrawn(id, sheet.data),
   }
 }
 

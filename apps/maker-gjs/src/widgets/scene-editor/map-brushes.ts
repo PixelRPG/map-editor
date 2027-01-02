@@ -389,6 +389,18 @@ export class MapBrushes {
     return taken.stamp
   }
 
+  /** The colour of the building in the hand that changes as a whole, counted as its sheet does; 0 for any other. */
+  get colourInHand(): number {
+    const parts = this.readyMade.held(this.pieceToLay?.stamp)?.parts ?? []
+    return parts.length === 1 ? parts[0].chosen : 0
+  }
+
+  /** Give all of the building in the hand the colour `look`. */
+  colourWhole(look: number): void {
+    const parts = this.readyMade.held(this.pieceToLay?.stamp)?.parts ?? []
+    if (parts.length === 1) this.colourBuilding(parts[0].id, look)
+  }
+
   /** Give a part of the building in the hand another colour. */
   colourBuilding(part: string, colour: number): void {
     const stamp = this._host.engine()?.excalibur?.getActiveStamp()

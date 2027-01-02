@@ -35,9 +35,12 @@ export class HouseCard {
     signalsOf(button).connect(button, 'clicked', tapped)
   }
 
-  show(picture: Picture, isChosen: boolean): void {
+  /** `isShown`: of all that are chosen, the one the large picture has. */
+  show(picture: Picture, isChosen: boolean, isShown = false): void {
     this._picture.setLayers(picture, null, null)
     this._tick.set_visible(isChosen)
+    if (isShown) this.button.add_css_class('shown')
+    else this.button.remove_css_class('shown')
     if (this.button instanceof Gtk.ToggleButton) this.button.set_active(isChosen)
   }
 }

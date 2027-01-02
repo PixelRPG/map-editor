@@ -262,7 +262,7 @@ export class BrushFinder {
     const row = new Adw.ActionRow({ title: tileset.name, useMarkup: false, activatable: true })
     if (tileset.sheet) {
       const thumb = new SheetThumbnail(THUMB)
-      thumb.setSheet(tileset.sheet)
+      thumb.setSheet(tileset.sheet, tileset.cover)
       thumb.set_margin_top(6)
       thumb.set_margin_bottom(6)
       row.add_prefix(thumb)

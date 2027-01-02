@@ -84,7 +84,7 @@ places side by side, and two people could take the same ones in the same moment.
 
 Nobody has to know that these are two sheets or more: on the Brush page they are one chip, "Own drawings", the first in the
 row (`withDrawnFirst` in `listed-sheets.ts`). The page shows them below each other (`SheetsBeside`), the small pictures first,
-always in the same order. One of them is the sheet that is painted with, and a tap on a picture of another one changes that
+always in the same order, and the last picture drawn stands for a sheet, on its chip and in "New map" (`coverOfDrawn`). One of them is the sheet that is painted with, and a tap on a picture of another one changes that
 (`MapBrushes.takeBeside`). In the file, in the Library and for a new map they stay what they are.
 
 What is two tiles high begins with
