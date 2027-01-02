@@ -14,12 +14,14 @@ import {
   ProposalState,
   rampsOf,
   withChange,
+  RAMP_LENGTH,
 } from '@pixelrpg/drawing'
 import { until } from '@pixelrpg/engine/until'
 
 import packageStyle from '../../index.css'
 import { pixelsOf, textureOf } from '../cast/drawing-picture.ts'
 import type { GameAround } from './in-game-view.ts'
+import { ColourRows } from './colour-rows.ts'
 import { MovingCard } from './moving-card.ts'
 import { MovementChoice } from './movement-choice.ts'
 import type { MovesButton } from './moves-button.ts'
@@ -55,7 +57,7 @@ interface ViewInternals extends Gtk.Widget {
 }
 interface PageInternals {
   _onKey(key: number, held: Gdk.ModifierType): boolean
-  _colour: string
+  _colours: { readonly colour: string }
   _tool: string
   _shape: string
   _shapes_button: Gtk.ToggleButton
@@ -460,7 +462,33 @@ export function openPage(
       while (page.canvas.zoom < 64) page.canvas.zoomBy(1)
     },
     pickAt: (row: number, column: number) => page.canvas.emit('colour-picked', column, row),
-    colour: () => inside._colour,
+    colour: () => inside._colours.colour,
+    /** The row of colours on a phone, and the first one of all of them: what each is called, the one in hand with a star. */
+    colours: () => {
+      const all = coloursIn(page._all_colours)
+      return { near: coloursIn(page._near_colours), all: all.slice(0, RAMP_LENGTH), rows: all.length / RAMP_LENGTH }
+    },
+    /** All colours, from the button behind that row. */
+    openColours: () => {
+      page._all_colours_button.emit('clicked')
+      const dialog = window.get_visible_dialog() as Adw.Dialog
+      const rows = childOf(dialog, ColourRows) as ColourRows
+      const buttons = pressable(rows)
+      return {
+        marked: () => coloursIn(rows).filter((name) => name.endsWith('*')),
+        count: buttons.length,
+        take: (at: number) => buttons[at].emit('clicked'),
+        askOwn: () =>
+          pressable(dialog)
+            .find((one) => one.label === 'Colour of your own…')
+            ?.emit('clicked'),
+        isGone: async () => {
+          await until(() => window.get_visible_dialog() === null)
+          return window.get_visible_dialog() === null
+        },
+      }
+    },
+    askOwnColour: () => page.activate_action('picture.own-colour', null),
     tool: () => inside._tool,
     at: () => page.at,
     startOver: () => page.activate_action('picture.clear', null),
@@ -649,6 +677,37 @@ export function wearLetters(times: number): () => void {
   const usual = settings?.gtkXftDpi ?? -1
   settings?.set_property('gtk-xft-dpi', Math.round(96 * 1024 * times))
   return () => settings?.set_property('gtk-xft-dpi', usual)
+}
+
+const coloursIn = (rows: ColourRows) =>
+  pressable(rows).map((one) => `${one.get_tooltip_text()}${one.has_css_class('chosen') ? ' *' : ''}`)
+
+/** The dialog of GTK for any colour answers this one while `run` goes, `null` as if somebody closed it. What it began with. */
+export async function withChooser(answer: string | null, run: () => Promise<unknown>): Promise<string[]> {
+  const chooser = Gtk.ColorDialog.prototype
+  const { choose_rgba, choose_rgba_finish } = chooser
+  const began: string[] = []
+  chooser.choose_rgba = ((
+    _parent: unknown,
+    start: Gdk.RGBA,
+    _stop: unknown,
+    done: (source: null, result: null) => void,
+  ) => {
+    began.push(start.to_string())
+    done(null, null)
+  }) as typeof choose_rgba
+  chooser.choose_rgba_finish = (() => {
+    if (!answer) throw new Error('closed')
+    const colour = new Gdk.RGBA()
+    colour.parse(answer)
+    return colour
+  }) as typeof choose_rgba_finish
+  try {
+    await run()
+  } finally {
+    Object.assign(chooser, { choose_rgba, choose_rgba_finish })
+  }
+  return began
 }
 
 function pressable(root: Gtk.Widget): Gtk.Button[] {

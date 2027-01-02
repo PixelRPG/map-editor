@@ -20,6 +20,10 @@ const ROUGH_LINE = way('4,1 4.2,4 4.5,6 4.52,8 4.3,11 4,13')
 const ROUGH_BOX = way('2,2 2.1,5 1.6,7 1.45,9 2,12 5,12.2 7,11.8 9,12 9.1,9 9.6,7 9,4 9,2 7,2.2 5,1.8 2.9,2.1')
 const HALF_BOX = way('3,1 3,2 2.4,3 3,5 5,5 7,5.6 9,5 9,3 9,1 7,1 5,0.9 3.6,1')
 
+/** As GTK writes a colour. */
+const rgbOf = (colour: string): string =>
+  `rgb(${[1, 3, 5].map((at) => Number.parseInt(colour.slice(at, at + 2), 16)).join(',')})`
+
 export default async () => {
   await describe('the page to draw a picture on', async () => {
     const rig = isGjs ? await import('../editor/pixel-probe.ts') : null
@@ -27,9 +31,8 @@ export default async () => {
       await it.skip('needs GJS + a display: the page to draw a picture on')
       return
     }
-    const { figureOf, heroOf, inGame, lieIn, openPage, plain, SIDES, SIZE, SIZES, usual, wearStyles } = await import(
-      './picture-page.probe.ts'
-    )
+    const { figureOf, heroOf, inGame, lieIn, openPage, plain, SIDES, SIZE, SIZES, usual, wearStyles, withChooser } =
+      await import('./picture-page.probe.ts')
     const takeOffStyles = wearStyles()
 
     await it('is drawn on by keys alone: dots, a line, the rubber, and back again', async () => {
@@ -62,7 +65,11 @@ export default async () => {
       expect(page.colour()).toBe(usual(0, 1))
       page.keys('comma', 'comma')
       expect(page.colour()).toBe(usual(0, 0))
-      page.keys('Left', 'space', '5', 'x')
+      // Darker than that there is none, and who asks for a colour wants to draw.
+      page.keys('e', 'comma')
+      expect([page.colour(), page.tool()]).toStrictEqual([usual(0, 0), 'pencil'])
+      // The same one once more does not count as the one before.
+      page.keys('Left', 'space', '5', '5', 'x')
       expect(page.colour()).toBe(usual(0, 0))
       page.keys('period', 'e')
       page.pickAt(2, 2)
@@ -71,6 +78,67 @@ export default async () => {
       expect(page.tool()).toBe('pencil')
       page.pickAt(0, 0)
       expect(page.colour()).toBe(usual(0, 0))
+      page.close()
+    })
+
+    await it('shows the shades of the colour in hand, and one from nowhere first, with shades of its own', async () => {
+      const page = openPage(SIZE, [{ start: plain(SIZE, 120) }])
+      const before = page.colours()
+      expect(before.near).toStrictEqual(before.all)
+      expect(before.near[2]).toBe('Red, medium *')
+      page.keys('5')
+      expect(page.colours().near[4]).toBe('Red, very light *')
+      page.pickAt(1, 1)
+      expect(page.colour()).toBe('#785a5a')
+      const after = page.colours()
+      expect(after.near).toStrictEqual(after.all)
+      expect(after.near.filter((name) => name.endsWith('*'))).toStrictEqual([after.near[2]])
+      expect(after.rows).toBe(before.rows + 1)
+      // It stays among them, and its shades are there once.
+      page.keys('1', '2', 'x')
+      page.pickAt(1, 1)
+      expect(page.colours()).toStrictEqual(after)
+      page.keys('x', 'x')
+      expect(page.colour()).toBe('#785a5a')
+      page.close()
+    })
+
+    await it('offers all colours behind the row, and goes away with the one that is taken', async () => {
+      const page = openPage()
+      const dialog = page.openColours()
+      expect([dialog.count, dialog.marked()]).toStrictEqual([page.colours().rows * 5, ['Red, medium *']])
+      page.keys('e')
+      dialog.take(6)
+      expect(await dialog.isGone()).toBe(true)
+      expect([page.colour(), page.tool(), page.colours().near[1]]).toStrictEqual([
+        usual(1, 1),
+        'pencil',
+        'Orange, dark *',
+      ])
+      page.close()
+    })
+
+    await it('takes any colour there is, from the page and from all colours, and keeps the old one without an answer', async () => {
+      const page = openPage()
+      const began = await withChooser('#123456', async () => {
+        page.askOwnColour()
+        await until(() => page.colour() === '#123456')
+      })
+      expect(began).toStrictEqual([rgbOf(usual(0, 2))])
+      expect(page.colours().near[2].endsWith('*')).toBe(true)
+      const { rows } = page.colours()
+      const dialog = page.openColours()
+      await withChooser(null, async () => {
+        dialog.askOwn()
+        expect(await dialog.isGone()).toBe(true)
+      })
+      expect([page.colour(), page.colours().rows]).toStrictEqual(['#123456', rows])
+      const again = page.openColours()
+      await withChooser('#654321', async () => {
+        again.askOwn()
+        await until(() => page.colour() === '#654321')
+      })
+      expect(page.colours().rows).toBe(rows + 1)
       page.close()
     })
 

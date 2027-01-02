@@ -18,7 +18,7 @@ interface PageInternals {
   readonly _steps: { begin(): boolean; goTo(at: number): boolean; readonly id: string | null }
   readonly _own_steps: Gtk.Widget & { readonly _add: Gtk.Button }
   readonly _actions: Gio.SimpleActionGroup
-  _colour: string
+  _colours: { readonly colour: string }
 }
 
 /** Steps drawn for the sign on the real page, in a real game: what the file says of them, and what Undo gives back. */
@@ -51,7 +51,7 @@ export async function drawStepsOfTheSign() {
   const begun = said()
   const before = at(page.picture)
   paint(0)
-  const red = inside._colour
+  const red = inside._colours.colour
   const painted = { step: corners(), picture: at(store.pictures.read(SIGN)), page: at(page.picture) }
   // A friend draws on the picture itself where the step has nothing of its own, and it is in both.
   store.applyRemoteProjectOp(
