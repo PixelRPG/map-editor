@@ -71,7 +71,12 @@ export class PlayerActorComponent extends Component {
   public points: SheetPoints | null = null
 
   /** The entry of the library they were built from, and what was built: a run may have another one by now. */
-  public madeOf: { readonly definition: EntityDefinition; readonly parts: readonly Component[] } | null = null
+  public madeOf: {
+    readonly definition: EntityDefinition
+    /** The components of it that the rules of the game had something for. */
+    readonly types: ReadonlySet<string>
+    readonly parts: readonly Component[]
+  } | null = null
 
   constructor(
     public animationsByRole: Partial<Record<CharacterAnimationRole, Animation>>,

@@ -10835,11 +10835,6 @@ msgstr ""
 msgid "Your friends keep playing. You can paint and place things."
 msgstr ""
 
-#. Translators: %s is a mood of a map, such as "Cave".
-#, javascript-format
-msgid "Your friends will see “%s” in the next game."
-msgstr ""
-
 msgid "Your game can remember things, like “The king is awake”. They stand here once you use one."
 msgstr ""
 

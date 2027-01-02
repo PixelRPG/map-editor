@@ -23,23 +23,16 @@ export function turnMoodsOn(store: SystemStore, mood: MapMood | null): UndoOffer
  * Give a map a mood (`null` = full light). `null` when nothing is different.
  * The way back takes back all of it: a map has no undo stack of its own.
  */
-export function chooseMapMood(
-  store: MoodStore,
-  mapId: string,
-  mood: MapMood | null,
-): { turnedOn: boolean; offer: UndoOffer } | null {
+export function chooseMapMood(store: MoodStore, mapId: string, mood: MapMood | null): UndoOffer | null {
   const previous = store.maps.mapMood(mapId)
   const changed = store.maps.setMapMood(mapId, mood)
   const system = turnMoodsOn(store, mood)
   if (!changed && !system) return null
   return {
-    turnedOn: system !== null,
-    offer: {
-      undo: () => {
-        if (changed) store.maps.setMapMood(mapId, previous)
-        system?.undo()
-      },
-      left: () => JSON.stringify([store.maps.mapMood(mapId), system?.left()]),
+    undo: () => {
+      if (changed) store.maps.setMapMood(mapId, previous)
+      system?.undo()
     },
+    left: () => JSON.stringify([store.maps.mapMood(mapId), system?.left()]),
   }
 }

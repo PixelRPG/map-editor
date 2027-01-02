@@ -20,6 +20,7 @@ import { MovementComponent } from '../components/movement.component.ts'
 import { NpcWalkComponent } from '../components/npc-walk.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
+import { PlayerSessionComponent } from '../components/player-session.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
@@ -143,6 +144,9 @@ export class CompanionSystem extends System {
       // A walk that is skipped ends where a played one does, the friend's part of it too.
       events.on(EngineEvent.FRAME_SKIPPED, ({ elapsedMs }) => this.onUpdate(elapsedMs)),
     )
+    // Where it begins in a run that goes on, whoever came along before is beside their hero again.
+    const isGoingOn = SessionState.get(scene, PlayerSessionComponent)?.wasInRuntime
+    if (isGoingOn) for (const hero of heroesIn(scene)) this.arrive(scene, whose(hero))
   }
 
   public dispose(): void {

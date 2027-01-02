@@ -28,6 +28,8 @@ const edit = (what) => `(() => {
   return true
 })()`
 
+const swimming = (enabled) => `data.gameSystems = { ...data.gameSystems, swimming: { enabled: ${enabled} } }`
+
 /** What is in `game-project.json`. Two devices have the same of it when it has the same mark. */
 const EDITS = {
   'the thing': `put(data.entityLibrary, 'cabbage', { name: 'Big cabbage' })`,
@@ -37,6 +39,8 @@ const EDITS = {
   'the flag': `put(data.flags, 'cake-begun', { name: 'Somebody waits for the cake' })`,
   'the list': `put(data.routines, 'cake-needs', { name: 'What is missing' })`,
   'the languages': `data.languages = { ...data.languages, others: [...data.languages.others, 'fr'] }`,
+  'a part of the game that goes off': swimming(false),
+  'the same part back again': swimming(true),
   'the sounds': `data.sounds = [
     ...data.sounds,
     { id: 'ding', name: 'Ding', path: 'sounds/ding-1.ogg', kind: 'sfx' },
@@ -69,6 +73,22 @@ const AIR = `(() => {
 })()`
 const MOOD = `pixelrpg.excalibur.currentScene.mapResource.mapData.mood`
 
+/** The size of the map on the screen and where its first tile is, and the mark of all that is on it. */
+const SIZE_AND_MARK = `(() => {
+  const { id, columns, rows, origin } = pixelrpg.excalibur.currentScene.mapResource.mapData
+  const [mark] = Object.values(pixelrpg.together.game.marks(id, []).maps)
+  return [columns, rows, origin?.x ?? 0, origin?.y ?? 0, mark].join(' ')
+})()`
+/** Room at the left, and a column less at the right. */
+const SIZES = {
+  'a larger map': '{ columns: columns + 2, rows, origin: { x: x - 2, y } }',
+  'a smaller map': '{ columns: columns - 1, rows, origin: { x, y } }',
+}
+const resize = (bounds) => `(() => {
+  const { columns, rows, origin: { x, y } = { x: 0, y: 0 } } = pixelrpg.excalibur.currentScene.mapResource.mapData
+  return resizeMap(${bounds})
+})()`
+
 /** A stroke that leaves another picture. */
 const DRAWN = `(() => {
   const bytes = Uint8Array.from(atob(${json(PICTURE)}), (letter) => letter.charCodeAt(0))
@@ -99,4 +119,19 @@ export async function editEachKind({ leader, guest }, say) {
   await arrives('the files of both sounds', 'true', async () => HAS_SOUNDS)
   await arrives('the music and the mood', AIR, async () => `${MUSIC} === 'tune' && ${MOOD} === 'evening'`)
   await arrives('the picture', DRAWN, async () => HAS_PICTURE)
+  // A page of the game has no dialog for it, and only the GTK window brings the edit.
+  if (!(await leader.evaluate(`typeof globalThis.resizeMap === 'function'`))) {
+    say('the size of the map: left out, for a browser leads')
+    return
+  }
+  const sizeIsThere = async (before) => {
+    const now = await leader.evaluate(SIZE_AND_MARK)
+    if (now === before) throw new Error('The map of the leader has the size it had')
+    return `${SIZE_AND_MARK} === ${json(now)}`
+  }
+  for (const [what, bounds] of Object.entries(SIZES)) {
+    const before = await leader.evaluate(SIZE_AND_MARK)
+    await arrives(what, resize(bounds), () => sizeIsThere(before))
+    await arrives(`the undo of ${what}`, 'pixelrpg.undo()', async () => `${SIZE_AND_MARK} === ${json(before)}`)
+  }
 }

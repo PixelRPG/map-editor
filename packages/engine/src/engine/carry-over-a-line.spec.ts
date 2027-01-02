@@ -304,7 +304,7 @@ export default async () => {
         const played: string[] = []
         const player = { play: ({ id }: SoundEntry) => void played.push(id) }
         const config = { lift: 'chest', throw: 'open', break: 'bump' }
-        scene.world.add(new AudioSystem(scene.mapEvents, builtinSoundBank(), player, { config }))
+        scene.world.add(new AudioSystem(scene.mapEvents, builtinSoundBank(), player, { config: () => config }))
         return played
       })
       await run.stand(SECOND, [1, 5], 'right')

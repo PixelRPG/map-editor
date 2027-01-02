@@ -3,6 +3,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition, GameProjectData, SpriteSetData } from '../types/data/index.ts'
 import {
+  CREDITS_SET_KIND,
   ENTITY_REMOVE_KIND,
   ENTITY_UPSERT_KIND,
   FLAG_UPSERT_KIND,
@@ -65,6 +66,11 @@ export default async () => {
         { kind: TASK_REMOVE_KIND, payload: { taskId: 't' } },
         { kind: TASK_ORDER_KIND, payload: { taskIds: ['u', 't'] } },
         { kind: LANGUAGES_SET_KIND, payload: { languages: LANGUAGES, plainTextLanguage: 'en' } },
+        // One of a newer app is in the file of a game as well.
+        {
+          kind: GAME_SYSTEMS_SET_KIND,
+          payload: { gameSystems: { tasks: { enabled: true, config: {} }, x: { enabled: false } } },
+        },
       ]
       expect(projectWordIn(over({ edits }))).toStrictEqual({ edits })
       const whole = projectWordIn(over({ whole: PROJECT }))
@@ -107,8 +113,13 @@ export default async () => {
         { kind: LANGUAGES_SET_KIND, payload: { languages: LANGUAGES } },
         { kind: LANGUAGES_SET_KIND, payload: { languages: { default: 'de' }, plainTextLanguage: 'en' } },
         { kind: LANGUAGES_SET_KIND, payload: { languages: LANGUAGES, plainTextLanguage: '../x' } },
+        { kind: GAME_SYSTEMS_SET_KIND, payload: {} },
+        { kind: GAME_SYSTEMS_SET_KIND, payload: { gameSystems: [] } },
+        { kind: GAME_SYSTEMS_SET_KIND, payload: { gameSystems: { tasks: true } } },
+        { kind: GAME_SYSTEMS_SET_KIND, payload: { gameSystems: { tasks: { enabled: 1 } } } },
+        { kind: GAME_SYSTEMS_SET_KIND, payload: { gameSystems: { tasks: { enabled: true, config: 'x' } } } },
         // A thing of the game, and nothing a run takes.
-        { kind: GAME_SYSTEMS_SET_KIND, payload: { gameSystems: {} } },
+        { kind: CREDITS_SET_KIND, payload: { credits: [] } },
         { kind: '__proto__', payload: {} },
         null,
       ]

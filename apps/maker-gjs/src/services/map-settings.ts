@@ -42,7 +42,7 @@ export interface MapSettingsHost {
   /** The map that is selected on the World page, whatever page is open. */
   selected(): { readonly id: string } | null
   /** Whether something has to wait because a run is played on the maps, here or from another device. It says so then. */
-  run(): Pick<OwnRun, 'waitsForTools'> & { readonly building: Pick<OwnRun['building'], 'who'> }
+  run(): Pick<OwnRun, 'waitsForTools'>
   newThings(): Pick<NewThings, 'reportSystemTurnedOn'>
   /** Put down what the pencil is drawing just now. */
   finishStroke(): void
@@ -107,37 +107,23 @@ export class MapSettings {
       this._host.atlas().refreshMood()
       return
     }
-    const made = chooseMapMood(store, mapId, mood)
-    if (!made) return
-    if (made.turnedOn && this._isForNextRun) this._sayForNextRun(mood, made.offer)
+    const offer = chooseMapMood(store, mapId, mood)
+    if (!offer) return
     // The map one builds on stays bright, and nothing on it says why.
-    else if (mood && mood !== 'clear') {
+    if (mood && mood !== 'clear') {
       // Translators: %s is a mood of a map, such as "Cave".
       const words = _('You see “%s” when you play. Here it stays bright.')
       toasts.showUndoToast(
         words.replace('%s', () => moodName(mood)),
-        made.offer,
+        offer,
       )
-    } else toasts.showUndoToast(_('Mood changed'), made.offer)
+    } else toasts.showUndoToast(_('Mood changed'), offer)
   }
 
   /** An area got a mood. That is a step of the undo stack of the map, so the way back here takes back only the switch. */
   zoneMoodChosen(mood: MapMood): void {
     const offer = turnMoodsOn(this._host.store, mood)
-    if (!offer) return
-    if (this._isForNextRun) this._sayForNextRun(mood, offer)
-    else this._host.newThings().reportSystemTurnedOn(_('Mood'), offer)
-  }
-
-  /** The first mood of a game switches moods on, which a run that goes on does not take. */
-  private get _isForNextRun(): boolean {
-    return this._host.run().building.who === 'with-friends'
-  }
-
-  private _sayForNextRun(mood: MapMood | null, offer: UndoOffer): void {
-    // Translators: %s is a mood of a map, such as "Cave".
-    const words = _('Your friends will see “%s” in the next game.').replace('%s', () => moodName(mood))
-    this._host.toasts.showUndoToast(words, offer)
+    if (offer) this._host.newThings().reportSystemTurnedOn(_('Mood'), offer)
   }
 
   /** `loss`: what the person was told would go. */

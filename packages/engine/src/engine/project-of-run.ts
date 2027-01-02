@@ -1,10 +1,13 @@
 import { itemPicture } from '../services/item-picture.ts'
+import { GAME_UI } from '../game-systems/how-many-players.ts'
+import type { GameSystemSettings } from '../game-systems/registry.ts'
 import { heroIds } from '../services/hero-ids.ts'
 import {
   applyEntityRemove,
   ENTITY_REMOVE_KIND,
   ENTITY_UPSERT_KIND,
   FLAG_UPSERT_KIND,
+  GAME_SYSTEMS_SET_KIND,
   ITEM_UPSERT_KIND,
   LANGUAGES_SET_KIND,
   type ProjectOp,
@@ -38,6 +41,8 @@ export interface RunChanges {
   readonly items: ReadonlySet<string>
   readonly hasOtherLanguages: boolean
   readonly hasOtherSounds: boolean
+  /** Rules went on or off, or are set otherwise. */
+  readonly hasOtherSystems: boolean
 }
 
 /** Every system of a run holds these lists themselves, so they stay the same lists as long as it lasts. */
@@ -54,12 +59,13 @@ export function projectOfRun(project: GameProjectData): GameProjectData {
 
 /**
  * What has to be done to the project of a run so that what counts at once in it is as `now`
- * has it: the sounds, the people and things, the items, the flags and lists, the tasks and the languages.
+ * has it: the rules, the sounds, the people and things, the items, the flags and lists, the tasks and the languages.
  * Everything else waits for the next run. A deleted flag or list stays in the run: nothing names
- * it any more, and a talk that is not over may.
+ * it any more, and a talk that is not over may. `maySwitch`: whether a rule can go on or off now.
  */
-export function editsForRun(run: GameProjectData, now: GameProjectData): RecordEdit[] {
+export function editsForRun(run: GameProjectData, now: GameProjectData, maySwitch = true): RecordEdit[] {
   return [
+    ...systemEdits(run, now, maySwitch),
     ...soundEdits(run, now),
     ...entityEdits(run, now),
     ...itemEdits(run, now),
@@ -76,6 +82,27 @@ const editOf = (kind: RecordEdit['kind'], payload: object) => ({ kind, payload }
 function changedOf<T extends { readonly id: string }>(run: readonly T[] | undefined, now: readonly T[] = []): T[] {
   const before = byId(run)
   return now.filter((one) => !sameJsonValue(before.get(one.id), one))
+}
+
+function systemEdits(run: GameProjectData, now: GameProjectData, maySwitch: boolean): RecordEdit[] {
+  const gameSystems = systemsForRun(run.gameSystems, now.gameSystems, maySwitch)
+  return sameJsonValue(run.gameSystems ?? {}, gameSystems) ? [] : [editOf(GAME_SYSTEMS_SET_KIND, { gameSystems })]
+}
+
+/** The rules as `now` has them. Until they may go on and off, only those that are there are set otherwise. */
+function systemsForRun(run: GameSystemSettings = {}, now: GameSystemSettings = {}, maySwitch: boolean) {
+  if (maySwitch) return withPlayersOf(run, now)
+  const waiting = Object.entries(run).map(([id, rule]) => [id, { ...(now[id] ?? rule), enabled: rule.enabled }])
+  return withPlayersOf(run, Object.fromEntries(waiting))
+}
+
+/** How many can play is asked at the door, and somebody may have come in: it stays as the run began. */
+function withPlayersOf(run: GameSystemSettings, now: GameSystemSettings): GameSystemSettings {
+  const rule = now[GAME_UI] ?? { enabled: true }
+  const before = run[GAME_UI]?.config?.players
+  if (rule.config?.players === before) return now
+  const { players: _, ...settings } = rule.config ?? {}
+  return { ...now, [GAME_UI]: { ...rule, config: before === undefined ? settings : { ...settings, players: before } } }
 }
 
 function soundEdits(run: GameProjectData, { sounds = [] }: GameProjectData): RecordEdit[] {
@@ -131,6 +158,7 @@ export function takeRecordEdits(run: GameProjectData, edits: readonly RecordEdit
   const items = new Set<string>()
   const { languages } = run
   let hasOtherSounds = false
+  let hasOtherSystems = false
   const isThere = (id: string) => run.entityLibrary?.some((entity) => entity.id === id) ?? false
   for (const edit of edits) {
     if (edit.kind === ENTITY_REMOVE_KIND) {
@@ -158,9 +186,10 @@ export function takeRecordEdits(run: GameProjectData, edits: readonly RecordEdit
       hasOtherSounds = true
       continue
     }
+    if (edit.kind === GAME_SYSTEMS_SET_KIND) hasOtherSystems = true
     applyRecordOp(run, { ...own, peerId: '', seq: 0 } as ProjectOp as RecordOp)
   }
-  return { entries, items, hasOtherLanguages: keepLanguages(run, languages), hasOtherSounds }
+  return { entries, items, hasOtherLanguages: keepLanguages(run, languages), hasOtherSounds, hasOtherSystems }
 }
 
 /** Not as an edit of two who build together: those know no item that is gone ({@link ItemDefinition.isGone}). */

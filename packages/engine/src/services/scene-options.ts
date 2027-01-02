@@ -10,8 +10,8 @@ import { hasTouch } from './scene-touch.ts'
 export interface GameWithOptions {
   readonly languages?: ProjectLanguages
   readonly sounds?: readonly SoundEntry[]
-  /** The pages its game systems fill. */
-  readonly pages?: readonly PausePage[]
+  /** The pages its game systems fill, as it is now. */
+  readonly pages?: () => readonly PausePage[] | undefined
 }
 
 /** What the options of `game` are drawn from, on the device it is played on now. */
@@ -19,7 +19,7 @@ export function sceneOptions(scene: Scene, { languages, sounds, pages }: GameWit
   return {
     options: playerOptions(scene.engine),
     languages,
-    sounds: audibleSoundKinds(pages, sounds),
+    sounds: audibleSoundKinds(pages?.(), sounds),
     touch: hasTouch(scene.engine),
   }
 }

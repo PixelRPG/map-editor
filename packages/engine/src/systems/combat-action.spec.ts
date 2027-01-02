@@ -182,7 +182,7 @@ function rig(options: RigOptions = {}) {
       events,
       entityLibrary as unknown as EntityDefinition[],
       undefined,
-      options.heroGetsUp,
+      () => options.heroGetsUp === true,
     ),
   ]
   for (const system of systems) system.onInitialize(scene.world, scene)

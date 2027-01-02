@@ -1,8 +1,11 @@
 /** The widget half of `assistant-builds.gl.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
 
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import type Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import type { ItemDefinition, MapData } from '@pixelrpg/engine'
+import { type ItemDefinition, type MapData, SwimSystem } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 import { type Engine, finishTyping } from '@pixelrpg/gjs'
 
@@ -133,6 +136,7 @@ export async function threeCalls(size?: Size, shot: (name: string) => Promise<vo
 }
 
 const BELL = { id: 'bell', name: 'Bell', kind: 'thing' } as ItemDefinition
+const ROPE = { ...BELL, id: 'rope', name: 'Rope' } as ItemDefinition
 const NOTHING: BuiltStep = { why: '', painted: [], places: [], records: [], systems: [] }
 const comes = (item: ItemDefinition): ChangedRecord => ({ list: 'items', id: item.id, before: null, after: item })
 
@@ -195,8 +199,13 @@ export async function besideFriendsInRun() {
     parts: all_,
     act,
     close,
-  } = await openGame(undefined, ({ gameSystems }) => {
+  } = await openGame(undefined, ({ gameSystems }, folder) => {
     delete gameSystems?.swimming
+    // The words the game begins with: no part of it comes on while somebody reads them.
+    const file = join(folder, 'maps', 'village.json')
+    const map = JSON.parse(readFileSync(file, 'utf8')) as MapData
+    map.objectPlacements = map.objectPlacements?.filter(({ id }) => id !== 'p-first-look')
+    writeFileSync(file, JSON.stringify(map))
   })
   const parts = all_ as unknown as Parts
   const store = parts._projectStore
@@ -221,11 +230,14 @@ export async function besideFriendsInRun() {
     const roof = pathOn(store, 'village', 'a roof', ROW(20), (map) => {
       map.layers.push({ ...map.layers[0], id: 'roof', name: 'Roof', sprites: [] })
     })
+    const swims = () => engine()?.excalibur?.excalibur.currentScene.world.systemManager.get(SwimSystem) != null
+    const couldSwim = swims()
     const needsMore = await window.assistant.do({
       do: 'build',
-      step: { ...NOTHING, why: 'a bell', records: [comes(BELL)], systems: ['swimming'] },
+      step: { ...NOTHING, why: 'a rope', records: [comes(ROPE)], systems: ['swimming'] },
     })
-    const quiet = messagesIn(parts).length - greeting
+    await until(swims)
+    const canSwim = swims()
     const built = await window.assistant.do({ do: 'build', step: roof })
     const hasRoof = store.mapNow('village')?.layers.some(({ id }) => id === 'roof')
     const bell = await window.assistant.do({ do: 'build', step: { ...NOTHING, why: 'a bell', records: [comes(BELL)] } })
@@ -233,7 +245,7 @@ export async function besideFriendsInRun() {
     press(parts, 'Undo')
     const isBellGone = !store.items().some(({ id }) => id === BELL.id)
     press(parts, 'Undo')
-    return { needsMore, quiet, built, hasRoof, bell, calls, isBellGone, isUndone: village() === before }
+    return { couldSwim, needsMore, canSwim, built, hasRoof, bell, calls, isBellGone, isUndone: village() === before }
   } finally {
     delete (parts._friendsInRun.door as { hasFriendsIn?: boolean }).hasFriendsIn
     close()

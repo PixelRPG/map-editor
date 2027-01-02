@@ -87,7 +87,7 @@ export function renewLooks(scene: Scene, world: HeroWorld, of?: { has(entityId: 
 export function renewAbilities(scene: Scene, world: HeroWorld): void {
   const { mapResource, entityLibrary: library, componentRegistry: registry } = world
   for (const hero of heroesIn(scene)) {
-    if (!isOutdated(hero, library) || !isAtRest(scene, hero)) continue
+    if (!isOutdated(hero, library, registry) || !isAtRest(scene, hero)) continue
     const figure = figureOf(scene, world, whose(hero), hero.get(PlayerNumberComponent)?.number)
     keepingLived(hero, registry, () => changeAbilities(hero, { mapResource, library, registry, ...figure }))
   }

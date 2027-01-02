@@ -3343,22 +3343,19 @@ export default async () => {
 
     await it('is stored, and the first one switches moods on; one Undo takes back both', async () => {
       const { store, io, data, mapData, on, changed } = moods()
-      const made = chooseMapMood(store, 'map-1', 'night')
-      expect(made?.turnedOn).toBe(true)
+      const offer = chooseMapMood(store, 'map-1', 'night')
       expect(on()).toBe(true)
       const file = io.writes.find(({ path }) => path.endsWith('map-1.json'))
       expect(MapFormat.deserialize(file?.contents ?? '').mood).toBe('night')
       expect(changed).toStrictEqual(['map-1'])
-      made?.offer.undo()
+      offer?.undo()
       expect('mood' in mapData).toBe(false)
       expect('atmosphere' in (data.gameSystems ?? {})).toBe(false)
     })
 
     await it('goes back to the mood before, and leaves the switch it did not touch', async () => {
       const { store, mapData, on } = moods({ mood: 'fog' }, systemsOn)
-      const made = chooseMapMood(store, 'map-1', 'cave')
-      expect(made?.turnedOn).toBe(false)
-      made?.offer.undo()
+      chooseMapMood(store, 'map-1', 'cave')?.undo()
       expect(mapData.mood).toBe('fog')
       expect(on()).toBe(true)
       expect(chooseMapMood(store, 'map-1', 'fog')).toBe(null)
@@ -3366,7 +3363,7 @@ export default async () => {
 
     await it('withdraws the Undo once somebody else chose another mood', async () => {
       const { store } = moods({}, systemsOn)
-      const offer = chooseMapMood(store, 'map-1', 'cave')?.offer
+      const offer = chooseMapMood(store, 'map-1', 'cave')
       const was = offer?.left()
       store.maps.setMapMood('map-1', 'fog')
       expect(offer?.left() === was).toBe(false)
@@ -3376,13 +3373,13 @@ export default async () => {
       const { store, mapData, on } = moods({ mood: 'night' }, systemsOn)
       store.setGameSystemEnabled('atmosphere', false)
       expect(mapData.mood).toBe('night')
-      expect(chooseMapMood(store, 'map-1', 'night')?.turnedOn).toBe(true)
+      chooseMapMood(store, 'map-1', 'night')
       expect(on()).toBe(true)
     })
 
     await it('needs no switch for full light', async () => {
       const { store, mapData, on } = moods({ mood: 'night' })
-      expect(chooseMapMood(store, 'map-1', null)?.turnedOn).toBe(false)
+      chooseMapMood(store, 'map-1', null)
       expect('mood' in mapData).toBe(false)
       expect(turnMoodsOn(store, 'clear')).toBe(null)
       expect(on()).toBe(false)

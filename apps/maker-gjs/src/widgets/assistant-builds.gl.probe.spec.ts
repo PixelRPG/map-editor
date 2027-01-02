@@ -39,11 +39,12 @@ export default async () => {
     )
 
     await it(
-      'builds while friends play, also on a layer that comes with the call, and waits only with a part of the game that is off',
+      'builds while friends play, also on a layer that comes with the call, and with a part of the game that was off',
       async () => {
         expect(await probe.besideFriendsInRun()).toStrictEqual({
-          needsMore: { problem: { kind: 'run' } },
-          quiet: 0,
+          couldSwim: false,
+          needsMore: DONE,
+          canSwim: true,
           built: DONE,
           hasRoof: true,
           bell: DONE,

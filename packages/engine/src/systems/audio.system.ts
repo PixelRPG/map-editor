@@ -57,7 +57,7 @@ export interface AudioSystemOptions {
   /** The map of this scene as it is now: what somebody edits in a zone during a run is heard from the hero's next step on. */
   map?: () => Pick<MapData, 'id' | 'music' | 'zones'>
   /** The settings of the `audio` system: which sound the whole game has for a hit, a step, a door and words. */
-  config?: Readonly<Record<string, unknown>>
+  config?: () => Readonly<Record<string, unknown>>
   /** What the ground of a tile says about itself. Absent = the steps of people are not heard. */
   ground?: (tileX: number, tileY: number) => Readonly<Record<string, unknown>>
   /** True when animations are unwanted: a crossfade becomes a cut. */
@@ -180,8 +180,8 @@ export class AudioSystem extends System {
       this.events.on(EngineEvent.THING_HIT, ({ hit }) => {
         if (hit === 'stars') this.playRole('stars')
       }),
-      this.events.on(EngineEvent.TELEPORT_REQUESTED, () => this.request(roleSound(this.options.config, 'door'))),
-      this.events.on(EngineEvent.SHOW_TEXT_REQUESTED, () => this.request(roleSound(this.options.config, 'words'))),
+      this.events.on(EngineEvent.TELEPORT_REQUESTED, () => this.request(roleSound(this.options.config?.(), 'door'))),
+      this.events.on(EngineEvent.SHOW_TEXT_REQUESTED, () => this.request(roleSound(this.options.config?.(), 'words'))),
       this.events.on(EngineEvent.WALKED_ONTO_TILE, ({ properties }) => this.step(properties)),
       this.events.on(EngineEvent.NPC_TILE_CHANGED, ({ who }) => {
         const person = bodyOf(scene, who)
@@ -375,7 +375,7 @@ export class AudioSystem extends System {
     if (!resolveFootstep(properties, this.voice)) return undefined
     // The surface says how a step is bent, the game which one it is.
     const { sound } = this.voice
-    const id = sound === DEFAULT_FOOTSTEP_SOUND ? roleSound(this.options.config, 'step') : sound
+    const id = sound === DEFAULT_FOOTSTEP_SOUND ? roleSound(this.options.config?.(), 'step') : sound
     const entry = id ? this.lookup(id) : undefined
     if (!entry) return undefined
     this.stepOptions.volume = FOOTSTEP_VOLUME * this.voice.gain * gain
@@ -388,7 +388,7 @@ export class AudioSystem extends System {
   private hit(): void {
     if (this.hitQuietMs > 0 || !this.audio || !this.scene) return
     if (!isPlayedHere(this.scene)) return
-    const entry = resolveSound(this.bank, roleSound(this.options.config, 'hit'))
+    const entry = resolveSound(this.bank, roleSound(this.options.config?.(), 'hit'))
     if (!entry) return
     this.hitQuietMs = HIT_GAP_MS
     this.audio.play(entry, this.hitOptions)
@@ -410,7 +410,7 @@ export class AudioSystem extends System {
   /** What the game has for `role`; nothing where the bank lacks it. */
   private playRole(role: SoundRole): void {
     if (!this.audio || !this.scene || !isPlayedHere(this.scene)) return
-    const { config } = this.options
+    const config = this.options.config?.()
     const entry = resolveSound(this.bank, roleSound(config, role, this.bank.sounds))
     if (!entry) return
     const standIn = isChosen(config, role) ? undefined : standInFor(role, entry.id)
