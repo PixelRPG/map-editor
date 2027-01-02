@@ -49,7 +49,7 @@ export interface HeroThere {
  * that moment, not than where they are now. Make a new one for each scene.
  */
 export class OwnHero implements LineHands {
-  private readonly out: HandsOut
+  private out: HandsOut
   private hero: Actor | null = null
   private track: Stood[] = []
   private off = { x: 0, y: 0 }
@@ -59,9 +59,11 @@ export class OwnHero implements LineHands {
   private heardAt: number
   /** The button turns the pages of a text that is only theirs, until it is let go. */
   private isReading = false
+  /** See {@link press}. */
+  private isPressed = false
 
   constructor(
-    scene: number,
+    private readonly scene: number,
     /** Whether a scene, a text or a pause has the hero where the run is led; the picture shows that a little later. */
     private readonly isHeld: () => boolean,
     private readonly now: () => number,
@@ -72,6 +74,12 @@ export class OwnHero implements LineHands {
   ) {
     this.out = new HandsOut(scene)
     this.heardAt = now()
+  }
+
+  /** They pressed the button a moment before this map was there: it is down in the first step, whatever it is by now. */
+  press(): void {
+    this.out = new HandsOut(this.scene, false)
+    this.isPressed = true
   }
 
   /** The clock of this run here, by which a press is told. */
@@ -98,6 +106,8 @@ export class OwnHero implements LineHands {
     const input = hero.get(InputSourceComponent)
     if (!input) return
     if (hero !== this.hero) this.follow(hero)
+    input.actionHeld ||= this.isPressed
+    this.isPressed = false
     this.out.pass(elapsedMs)
     const isLed = hero.has(LedBodyComponent)
     if (isLed) this.track = []

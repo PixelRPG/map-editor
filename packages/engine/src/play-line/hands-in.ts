@@ -28,7 +28,7 @@ export const OLDEST_MS = 2500
  */
 const HOLE_MS = 300
 /** A press that is older than that is none any more: nobody wants a blow of a moment ago. */
-const OLD_PRESS_MS = 300
+export const OLD_PRESS_MS = 300
 /** So many presses of one button wait at most. */
 const MOST_WAITING = 3
 /** So much of what was is kept, for changes that come late. */
