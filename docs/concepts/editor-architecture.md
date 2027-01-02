@@ -621,6 +621,13 @@ It has two limits: 200 steps a map (`MAX_STEPS`), and a number of values all map
 - **Did it come back another way**, by the message or the list of the last 30 days, no map has the step any more (`ProjectStore.entityIsBack`).
 - **A friend's delete is no step here.** It comes as their edit, like all they do.
 
+**A new name is one step, with everywhere somebody speaks under it** (`ProjectStore.asOneStep`, `services/one-step.ts`): in the Library, in scenes and on every map. The project is written once and each kind of change said once, both before the call returns, so nothing is saved later than a single edit is. Friends get one message for each entry and each thing on a map (`writeTexts`).
+
+- **The arrow on the open map takes all of it back**, also on closed maps and in the Library, and says which name counts now (`stepWithLibrary`, `libraryStepWords`). Where nobody speaks on the open map there is no step, and the name is changed back where it was written.
+- **Did somebody get another name since**, the older step stays away: from other maps it goes, and after a friend's rename it changes nothing in the Library.
+- **The same way** go "Rename there too" and the words a starter brings for a new language. Another first language does, too, but is no step on a map: an arrow there would call everybody by the other language and leave this one the first.
+- **Little else follows a name.** Items, routines and the maps of doors are named by their id, and their name is read where it is shown. Only the flag of a task is renamed with it (`services/tasks-edit.ts`), one entry and the other.
+
 ### Undo in a toast
 
 A delete asks nothing first and answers with a toast that has an Undo button. One rule, in `apps/maker-gjs/src/services/undo-toasts.ts`: the button takes back what the toast names, or the toast is gone.

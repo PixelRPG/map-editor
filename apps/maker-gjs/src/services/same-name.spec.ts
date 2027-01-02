@@ -36,6 +36,7 @@ function game(placed: ObjectPlacement[], elsewhere: ObjectPlacement[] = []) {
     data,
     mapDatas: () => maps,
     findEntity: (id: string) => data.entityLibrary?.find((one) => one.id === id) ?? null,
+    asOneStep: <T>(run: () => T): T => run(),
     upsertEntity: (entity: EntityDefinition) => put(data.entityLibrary, entity),
     items: () => data.items ?? [],
     upsertItem: (item: ItemDefinition) => put(data.items, item),
