@@ -6,7 +6,7 @@ import { PlayCameraComponent } from '../components/play-camera.component.ts'
 import { SightComponent } from '../components/sight.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { isThreat } from '../services/calm-moment.ts'
+import { isInDanger } from '../services/calm-moment.ts'
 import { GATHER_SLOT, GATHER_WORDS } from '../services/gather-words.ts'
 import { filmedMap, groupMembers, groupStage, memberAt, memberOn } from '../services/group-film.ts'
 import { arriveAt, whose } from '../services/hero-arrival.ts'
@@ -122,7 +122,9 @@ export class GatherHeroesSystem extends System {
   /** Bring whoever is behind, or say why they do not come. */
   private answer(scene: Scene, { pusher, behind }: Pull): void {
     const holds = this.holdsDown(behind)
-    const waits = holds || this.isInDanger(pusher) || this.isInDanger(behind) ? GATHER_HOLDING_MS : GATHER_IDLE_MS
+    const enemies = this.enemies?.entities ?? []
+    const waits =
+      holds || isInDanger(pusher, enemies) || isInDanger(behind, enemies) ? GATHER_HOLDING_MS : GATHER_IDLE_MS
     if ((behind.get(GroupStepComponent)?.idleMs ?? 0) >= waits) {
       this.bring(scene, pusher, behind)
       return
@@ -173,10 +175,6 @@ export class GatherHeroesSystem extends System {
     const goesOff = (on: 'walk-onto' | 'walk-off') =>
       (this.triggers?.entities ?? []).some((thing) => triggerAt(thing, tileX, tileY, on) !== null)
     return goesOff('walk-off') && goesOff('walk-onto')
-  }
-
-  private isInDanger(hero: Actor): boolean {
-    return (this.enemies?.entities ?? []).some((enemy) => enemy.isActive && isThreat(enemy, standingOf(hero)))
   }
 
   private numberOf(scene: Scene, hero: Actor): number {

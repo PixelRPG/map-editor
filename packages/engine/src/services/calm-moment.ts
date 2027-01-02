@@ -1,4 +1,4 @@
-import type { Entity, Scene } from 'excalibur'
+import type { Actor, Entity, Scene } from 'excalibur'
 import { AskStateComponent } from '../components/ask-state.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
@@ -57,6 +57,11 @@ function isNothingUnderWay(scene: Scene, localPlayerId: string): boolean {
   if (holding.some((held) => SessionState.get(scene, held))) return false
   // One of the lists may end the game, and "Continue" would lead into the same end again.
   return !hasStoryEnded(scene) && !hasAutoListWaiting(scene) && !heroRefusal(scene, localPlayerId)
+}
+
+/** Whether one of `enemies`, who are all that see somebody, is near enough to `hero` to see or hurt them. */
+export function isInDanger(hero: Actor, enemies: readonly Entity[]): boolean {
+  return enemies.some((enemy) => enemy.isActive && isThreat(enemy, standingOf(hero)))
 }
 
 /** Whether `entity` is an enemy near enough to `hero` to see or hurt them. */

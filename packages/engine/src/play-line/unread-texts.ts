@@ -56,7 +56,7 @@ export function ownText([, event]: Said): Said {
  * The guest's end: every text that began before their map was there is read by them, one after
  * the other, while the run goes on. What is said meanwhile waits behind it, until they
  * are as far as the leader; from then on a text closes with the leader, as ever. What waits
- * for them (`isTheirs`) goes before all of it.
+ * for them (`isTheirs`) goes before all of it, and a fight as well (`isCalm`).
  */
 export class UnreadTexts {
   private unread: Said[] = []
@@ -90,8 +90,9 @@ export class UnreadTexts {
   }
 
   /** Before a frame: show what is next. */
-  next(isTheirs: boolean): void {
+  next(isTheirs: boolean, isCalm: () => boolean): void {
     this.isBehind = false
+    if (this.reading && !isCalm()) this.putAway(this.reading)
     const { open, unread, reading } = this
     if (open && !open.isHere && (isTheirs || (!reading && unread.length === 0))) {
       if (reading) unread.unshift(reading)
@@ -99,7 +100,7 @@ export class UnreadTexts {
       Object.assign(open, { isHere: true, isLate: true })
       this.box.say(open.said)
     }
-    if (this.reading || this.open?.isHere) return
+    if (this.reading || this.open?.isHere || unread.length === 0 || !isCalm()) return
     this.reading = unread.shift() ?? null
     if (this.reading) this.box.say(ownText(this.reading))
   }
@@ -107,6 +108,13 @@ export class UnreadTexts {
   /** The box of this device has closed. */
   closed(): void {
     this.reading = null
+  }
+
+  /** It makes room for a fight, and is the first to come again. */
+  private putAway(reading: Said): void {
+    this.unread.unshift(reading)
+    this.reading = null
+    this.box.say([EngineEvent.DIALOGUE_CLOSED, {}])
   }
 
   private close(said: Said): void {

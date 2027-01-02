@@ -20,7 +20,7 @@ function reader() {
   })
   const readAll = () => {
     for (let i = 0; i < 99; i++) {
-      texts.next(false)
+      texts.next(false, () => true)
       texts.closed()
     }
     return shown.splice(0)
@@ -49,7 +49,7 @@ export default async () => {
       for (const goesOn of [true, false]) {
         const { texts, readAll } = reader()
         for (const said of [text('One'), CLOSED, text('Two'), CLOSED]) texts.hear(said)
-        texts.next(false)
+        texts.next(false, () => true)
         texts.leave(goesOn)
         expect(readAll()).toStrictEqual(goesOn ? ['One*', 'One*', 'Two*'] : ['One*'])
       }
