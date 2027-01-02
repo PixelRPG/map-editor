@@ -1,12 +1,12 @@
 /** Project ops of the library: people and things, and who of them the players are. */
 
 import { heroOfPlayer } from '../../services/hero-ids.ts'
-import { isEntityDefinition } from '../../types/data/EntityDefinition.ts'
 import type { EntityDefinition, GameProjectData } from '../../types/index.ts'
 import { editedLike, type OnOverruled } from '../../utils/json-edit.ts'
 import { MAX_SEATS } from '../../utils/seats.ts'
 import { putRecord, type Upsert, upsert } from './edits.ts'
 import { ENTITY_REMOVE_KIND, ENTITY_UPSERT_KIND, MORE_HEROES_SET_KIND, PLAYER_SET_KIND } from './kinds.ts'
+import { entityToBuildIn } from './records.ts'
 
 /** Peer → peers: an entity definition was created or edited; replace it by id. */
 export interface EntityUpsertOp {
@@ -112,7 +112,7 @@ export function applyEntityUpsert(
   tell?: OnOverruled,
 ): EntityDefinition | null {
   data.entityLibrary ??= []
-  return putRecord(data.entityLibrary, entity, before, (value) => (isEntityDefinition(value) ? value : null), tell)
+  return putRecord(data.entityLibrary, entity, before, entityToBuildIn, tell)
 }
 
 /** Remove an entity definition from project data IN PLACE by id. Idempotent. */

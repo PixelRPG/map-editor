@@ -4,7 +4,7 @@ import { migrateProjectDialogue } from './migrate-dialogue'
 import { migrateProjectFlags } from './migrate-flags'
 import { migrateProjectItems } from './migrate-items'
 import { unknownActionsWarning } from '../types/data/action-list.ts'
-import { isOfNewerMaker, validateEntityDefinition, validateEntityDefinitionDetailed } from '../entity/validate'
+import { entityError, ownEntityError, validateEntityDefinitionDetailed } from '../entity/validate'
 import { conflictingProviders, unknownGameSystemIds } from '../game-systems/registry'
 import { titleWarnings } from '../services/title-config'
 import { projectUiWarnings } from '../services/ui-skin'
@@ -12,7 +12,6 @@ import type { EntityDefinition, GameProjectData } from '../types'
 import {
   creditEntryError,
   flagError,
-  isEntityDefinition,
   itemError,
   itemWarning,
   isLocaleCode,
@@ -32,13 +31,7 @@ export class GameProjectFormat {
    * that is only {@link isOfNewerMaker}, which is an error all the same: nobody makes one here.
    */
   static entityError(def: unknown): string | null {
-    if (!isEntityDefinition(def)) return 'not an entity definition'
-    try {
-      return validateEntityDefinition(def)[0] ?? null
-    } catch (error) {
-      // From a peer anything can come, also what makes a check stumble.
-      return `cannot be checked: ${String(error)}`
-    }
+    return entityError(def)
   }
 
   /**
@@ -51,12 +44,12 @@ export class GameProjectFormat {
     return true
   }
 
-  /** What is wrong with `def` in a game somebody builds: an entity of a newer maker stays in it. */
+  /** The same in a game somebody builds: an entity of a newer maker stays in it. */
   private static ownError(def: unknown): string | null {
-    return isOfNewerMaker(def) ? null : GameProjectFormat.entityError(def)
+    return ownEntityError(def)
   }
 
-  private static check(data: GameProjectData, entityError: (def: EntityDefinition) => string | null): void {
+  private static check(data: GameProjectData, errorOf: (def: EntityDefinition) => string | null): void {
     if (!data.version) {
       throw new Error('Game project version is required')
     }
@@ -113,7 +106,7 @@ export class GameProjectFormat {
       }
       const seenIds = new Set<string>()
       data.entityLibrary.forEach((def, index) => {
-        const error = entityError(def)
+        const error = errorOf(def)
         if (error) throw new Error(`Invalid entity definition at entityLibrary[${index}] ("${def?.id}"): ${error}`)
         if (seenIds.has(def.id)) {
           throw new Error(`Duplicate entity definition id "${def.id}" in entityLibrary`)

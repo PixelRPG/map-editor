@@ -1,8 +1,7 @@
-import { isOfNewerMaker, validateEntityDefinition } from '../entity/validate.ts'
+import { ownEntityError } from '../entity/validate.ts'
 import {
   creditEntryError,
   flagError,
-  isEntityDefinition,
   itemError,
   routineError,
   soundEntryError,
@@ -12,10 +11,7 @@ import type { GameProjectData } from '../types/index.ts'
 
 /** The lists of a project in which one bad entry says nothing about the others. */
 const CHECKS = {
-  entityLibrary: (entry: unknown) => {
-    if (!isEntityDefinition(entry)) return 'not an entity definition'
-    return isOfNewerMaker(entry) ? null : (validateEntityDefinition(entry)[0] ?? null)
-  },
+  entityLibrary: ownEntityError,
   credits: creditEntryError,
   sounds: soundEntryError,
   flags: flagError,

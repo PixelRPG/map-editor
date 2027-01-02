@@ -1,6 +1,7 @@
 import type { Scene } from 'excalibur'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
-import { asObject, type WorldRecord } from '../format/save-record.ts'
+import type { WorldRecord } from '../format/save-record.ts'
+import { asObject } from '../utils/checks.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { EntityDefinition, MapData, ObjectPlacement } from '../types/data/index.ts'

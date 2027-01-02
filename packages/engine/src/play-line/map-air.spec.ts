@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import type { MapData } from '../types/data/MapData.ts'
-import { airOf, takeAir } from './map-air.ts'
+import { airOf } from '../types/data/MapAir.ts'
+import { takeAir } from './map-air.ts'
 
 const map = (air: object = { music: { soundId: 'rain', volume: 0.5 }, mood: 'evening' }) =>
   ({ id: 'cave', ...air }) as MapData

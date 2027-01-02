@@ -1,4 +1,5 @@
-import { asObject, type GameSaveRecord, isRecordVersion, migrateSaveRecord } from './save-record.ts'
+import { asObject } from '../utils/checks.ts'
+import { type GameSaveRecord, isRecordVersion, migrateSaveRecord } from './save-record.ts'
 
 /**
  * One save on disk: the record of a playthrough and what a card needs to

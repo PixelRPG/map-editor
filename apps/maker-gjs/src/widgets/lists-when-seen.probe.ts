@@ -98,6 +98,7 @@ export async function openVillage() {
       const stops = [
         countCalls(io, 'writeText', 'writes', counts),
         countCalls(GameProjectFormat, 'entityError', 'checks', counts),
+        countCalls(GameProjectFormat, 'ownError', 'more checks', counts),
         countCalls(GameProjectFormat, 'unlistedLocales', 'warnings', counts),
         countCalls(store, 'refOptions', 'lists of the Library', counts),
         countCalls(objectsView, 'askTemplates', 'templates', counts),

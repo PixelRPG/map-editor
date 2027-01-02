@@ -4,6 +4,7 @@
  */
 
 import type { SheetPiece, SpriteSetData } from '../types/data/SpriteSetData.ts'
+import { type Check, isString, maybe } from '../utils/checks.ts'
 import { type BuildingColours, type BuildingPlan, buildingStamp, NO_TILE, smallestSize } from './building.ts'
 import { pieceOfSprite, spriteOfPiece } from './sheet-piece.ts'
 
@@ -42,8 +43,6 @@ export interface UnreadBuilding {
 const MAX_SIDE = 64
 const MAX_LAYERS = 8
 
-type Check = (value: unknown) => boolean
-
 const isText: Check = (value) => typeof value === 'string' && value !== ''
 const isCount =
   (least: number, end = Number.MAX_SAFE_INTEGER): Check =>
@@ -53,10 +52,6 @@ const isListOf =
   (check: Check, least = 1, most = Number.MAX_SAFE_INTEGER): Check =>
   (value) =>
     Array.isArray(value) && value.length >= least && value.length <= most && value.every(check)
-const isMaybe =
-  (check: Check): Check =>
-  (value) =>
-    value === undefined || check(value)
 const isTile = isCount(0)
 /** Different ones of `count` columns or rows, in their order. */
 const isPick =
@@ -87,7 +82,7 @@ function areColours(value: unknown): boolean {
 export function isSheetBuilding(value: unknown): value is SheetBuilding {
   const { id, name, words, tiles, inside, above, columns, rows, wider, taller, door, windows, mixed, colours } =
     (value ?? {}) as Partial<SheetBuilding>
-  if (!isText(id) || !isText(name) || !isMaybe((one) => typeof one === 'string')(words)) return false
+  if (!isText(id) || !isText(name) || !maybe(isString)(words)) return false
   const sides = isListOf((one) => sideOf(one) !== null, 1, MAX_LAYERS)(tiles) ? tiles!.map(sideOf) : []
   const [side] = sides
   if (!side || sides.some((other) => other?.join() !== side.join())) return false
@@ -97,18 +92,18 @@ export function isSheetBuilding(value: unknown): value is SheetBuilding {
     isCount(0, count)(at) && (shown?.includes(at as number) ?? true)
   return (
     [undefined, 'door', 'gap'].includes(inside) &&
-    isMaybe(isCount(0, down))(above) &&
-    isMaybe(isPick(across))(columns) &&
-    isMaybe(isPick(down))(rows) &&
-    isMaybe(isPick(across, 0))(wider) &&
-    isMaybe(isListOf(isCount(0, down), 0))(taller) &&
+    maybe(isCount(0, down))(above) &&
+    maybe(isPick(across))(columns) &&
+    maybe(isPick(down))(rows) &&
+    maybe(isPick(across, 0))(wider) &&
+    maybe(isListOf(isCount(0, down), 0))(taller) &&
     (door === undefined ? !inside : isOf(columns, across)(door?.x) && isOf(rows, down)(door?.y)) &&
     (windows === undefined ||
       (isListOf(isTile)(windows?.tiles) &&
         isListOf(isCount(0, down))(windows.rows) &&
-        isMaybe(isListOf(isCount(0, across)))(windows.among))) &&
-    isMaybe(isListOf(isTile))(mixed) &&
-    isMaybe(isListOf(areColours, 0))(colours)
+        maybe(isListOf(isCount(0, across)))(windows.among))) &&
+    maybe(isListOf(isTile))(mixed) &&
+    maybe(isListOf(areColours, 0))(colours)
   )
 }
 
