@@ -14,6 +14,7 @@ import {
   gameSystemUses,
   type EditorTool,
   isMapMood,
+  MOST_NOISE_SECONDS,
   playersOf,
   resolvePlayerCharacter,
   unreadEntriesOf,
@@ -173,7 +174,7 @@ import { keepTypingPlace } from './typing-place.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
 import { presentMapDidNotOpen } from './world/map-dialogs.ts'
 import { playSamples } from '../services/own-voice.ts'
-import { MOST_NOISE_SECONDS, MOST_SOUND_MB, type SoundFileProblem } from '../services/sound-file-check.ts'
+import { MOST_SOUND_MB, type SoundFileProblem } from '../services/sound-file-check.ts'
 import { SoundMaker } from '../services/sound-maker.ts'
 import { presentRecordSound } from './record-sound-dialog.ts'
 import { listProposals, openProposal } from '../services/open-proposal.ts'
