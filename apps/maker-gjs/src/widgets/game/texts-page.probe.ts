@@ -68,6 +68,7 @@ function library(count: number) {
     setGameName: () => false,
     maps: { setMapName: () => false },
     changePlacement: () => false,
+    asOneStep: (run) => run(),
   }
   const lineOf = (id: string, at: number) =>
     (store.findEntity(id)?.components[0] as unknown as { lines: unknown[] }).lines[at]

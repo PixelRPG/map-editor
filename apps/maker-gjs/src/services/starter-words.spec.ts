@@ -19,6 +19,7 @@ function storeOf(data: GameProjectData): TextsStore {
   return {
     data,
     mapDatas: () => [],
+    asOneStep: (run: () => unknown) => run(),
     findEntity: (id: string) => library().find((entity) => entity.id === id) ?? null,
     upsertEntity: (entity: { id: string }) => {
       data.entityLibrary = library().map((one) => (one.id === entity.id ? (entity as typeof one) : one))

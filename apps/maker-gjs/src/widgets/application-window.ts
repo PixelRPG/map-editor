@@ -83,8 +83,8 @@ import type { EditorDefaultsService } from '../services/editor-defaults.service.
 import { FirstSteps, type OpenStep } from '../services/first-steps.ts'
 import { loadFirstSteps, saveFirstSteps } from '../services/first-steps-store.ts'
 import { EngineController } from '../services/engine-controller.ts'
-import { stepWithDeletion } from '../services/entity-deletion.ts'
-import { backWords, deletedWords } from './deleted-words.ts'
+import { stepWithLibrary } from '../services/library-step.ts'
+import { libraryStepWords } from './library-step-words.ts'
 import { GameController } from '../services/game-controller.ts'
 import type { ListMemory } from '../services/list-order.ts'
 import { storedListMemory } from '../services/list-order-store.ts'
@@ -754,7 +754,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     if (origin === undefined) this._engineCtl.engine?.excalibur?.finishStroke()
     const step = next(which)
     if (which === 'redo') this._madeWithSteps.beforeRedo(step)
-    const done = stepWithDeletion(this._projectStore, which, step, go)
+    const done = stepWithLibrary(this._projectStore, which, step, go)
     if (step && next('redo') === step) this._madeWithSteps.undone(step)
     return done
   }
@@ -2347,9 +2347,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   }
 
   private _sayStep(direction: 'undo' | 'redo', step: HistoryStep): void {
-    const gone = this._projectStore.deletionSteps.of(step.command)
-    const goneWords = gone && (direction === 'undo' ? backWords(gone) : deletedWords(gone))
-    const words = step.changed ? (goneWords ?? this.assistant.wordsOfStep(step.command, direction)) : null
+    const ofLibrary = step.changed ? libraryStepWords(this._projectStore, direction, step.command) : null
+    const words = ofLibrary ?? (step.changed ? this.assistant.wordsOfStep(step.command, direction) : null)
     if (words) {
       this._scene_editor_view.refreshSelectedPlacement()
       this._scene_editor_view.sayStep(words)

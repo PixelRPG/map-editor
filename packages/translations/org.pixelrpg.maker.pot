@@ -8857,6 +8857,11 @@ msgstr ""
 msgid "The music stops"
 msgstr ""
 
+#. Translators: after Undo or Redo of a new name for somebody or something; %s is the name that counts now.
+#, javascript-format
+msgid "The name is “%s” now"
+msgstr ""
+
 msgid "The new pictures are still needed, so they stay."
 msgstr ""
 

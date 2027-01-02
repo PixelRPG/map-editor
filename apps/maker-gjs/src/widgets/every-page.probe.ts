@@ -255,7 +255,8 @@ const GAME_SECTIONS = [
 /**
  * The lists beside the canvas are filled once the engine is up. Without a graphics card
  * (CI) it gives up after 20 s, so they are filled here then. A map that is not there is an
- * error, or its pages would be looked at empty and found in order.
+ * error, or its pages would be looked at empty and found in order. To look at them only: what is changed on them
+ * is kept nowhere while the map itself is not on the screen, see {@link mapIsUp}.
  */
 export async function mapIsOpen(parts: Parts, id = MAP): Promise<{ zones: { id: string }[] }> {
   const view = parts._scene_editor_view
@@ -267,6 +268,14 @@ export async function mapIsOpen(parts: Parts, id = MAP): Promise<{ zones: { id: 
   await atRest(parts._scene_editor_view)
   if (!view._mapData || !isOpen()) throw new Error(`The map ${id} did not open`)
   return view._mapData
+}
+
+/** The map is on the screen, and what is changed on its pages is kept. Needs GL. */
+export async function mapIsUp(parts: Parts, id = MAP): Promise<void> {
+  const engine = () => (parts._engineCtl as unknown as { engine: { currentMapId: string | null } | null }).engine
+  await until(() => engine()?.currentMapId === id)
+  if (engine()?.currentMapId !== id) throw new Error(`The map ${id} is not on the screen`)
+  await mapIsOpen(parts, id)
 }
 
 /** The lists of the Library, one entry of each, a word that finds nothing, and the pages of a game that has none yet. */
