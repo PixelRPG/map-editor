@@ -20,6 +20,7 @@ import { closeSync, mkdirSync, openSync, readFileSync, writeSync } from 'node:fs
 import { basename, dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
+import { commandsForBuiltFiles } from './built-files.mjs'
 import { claim } from './one-run.mjs'
 import { grownParts, grownWords, longSpecs, longWords } from './part-times.mjs'
 import { ON_DESKTOP, screens } from './screen.mjs'
@@ -102,7 +103,9 @@ async function build({ dir, entry, parts }) {
   const start = Date.now()
   const log = join(dir, 'dist/test-logs/display-build.log')
   const command = ['gjsify', 'build', entry, '--app', 'gjs', '--outfile', `${OUT}/test.gjs.mjs`]
-  const { status, lines } = await runLogged(command, dir, log)
+  let { status, lines } = { status: 0, lines: [] }
+  for (const one of [...commandsForBuiltFiles(dir), command])
+    if (status === 0) ({ status, lines } = await runLogged(one, dir, log))
   console.log(`${status === 0 ? '✔' : '✗'} ${basename(dir)} built after ${since(start)} s`)
   if (status === 0)
     return [...parts].map(

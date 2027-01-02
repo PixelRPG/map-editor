@@ -629,6 +629,11 @@ jobs:
         # that leaves itself out turns this red: that is how 39 tests went
         # unrun here while every run was green. `fc-match` is in the log so a
         # missing font is a visible cause, not a mystery number.
+        #
+        # Nothing of the maker is built in this job, and it has to stay so: any spec
+        # can come here, because every new spec may move parts from one share to the
+        # other. What they need the runner makes itself (`scripts/built-files.mjs`);
+        # the job below has the whole maker and would not notice what is missing.
         run: |
           fc-match "Adwaita Sans"
           scripts/with-crash-stack.sh node scripts/run-display-tests.mjs --share 1/2
