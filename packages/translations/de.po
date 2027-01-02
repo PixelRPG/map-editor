@@ -10001,6 +10001,9 @@ msgstr "Wasser See Meer Fluss"
 msgid "Water lily lilies"
 msgstr "Seerose Seerosen"
 
+msgid "Water makes it a well: things can be thrown in."
+msgstr "Mit Wasser ist es ein Brunnen: Wirf etwas hinein."
+
 msgid "Water stops your hero now."
 msgstr "Jetzt hält Wasser deine Spielfigur auf."
 

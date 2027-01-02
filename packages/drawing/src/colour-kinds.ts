@@ -23,14 +23,19 @@ export function isGreen(colour: Colour): boolean {
 
 /** What most of some water is made of. Blue cloth and slates have a little more red, a window is lighter, a shadow darker. */
 export function isDeepWater(colour: Colour): boolean {
-  const { hue, lightness } = hslOf(colour)
-  return isWater(colour) && hue >= 177.5 && hue <= 214 && lightness > 0.32 && lightness < 0.72
+  return isWaterInLight(colour) && hslOf(colour).lightness < 0.72
 }
 
 /** Blue and nearly so: water with its light and its shadows, and many other things. */
 export function isWater(colour: Colour): boolean {
   const { hue, saturation } = hslOf(colour)
   return !isSeeThrough(colour) && hue >= 173 && hue <= 237 && saturation > 0.35
+}
+
+/** Water as one looks down on it, with its foam, and not the dark wall above it in a well. */
+export function isWaterInLight(colour: Colour): boolean {
+  const { hue, lightness } = hslOf(colour)
+  return isWater(colour) && hue >= 177.5 && hue <= 214 && lightness > 0.32
 }
 
 /** As a flame is: red to yellow, strong and light. What is nearly white is the wax of a candle or the glass of a lamp. */

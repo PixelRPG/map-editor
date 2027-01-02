@@ -12,11 +12,13 @@ import { atOnce, type EndAnswer, whyNoEnd } from './can-be-finished.ts'
 
 const WALL = 1
 const LAKE = 2
+const WELL = 3
 const sheet = {
   data: {
     sprites: [
       { id: WALL, solid: true },
       { id: LAKE, solid: true, tileProperties: { walkable: true, surface: 'water', swimmable: true } },
+      { id: WELL, solid: true, tileProperties: { surface: 'water' } },
     ],
   },
 }
@@ -56,7 +58,7 @@ const THINGS: Record<string, Kind> = {
   B: { components: [body] },
 }
 
-/** Maps drawn with letters: `#` wall, `~` water, `.` free, any other letter the thing of that name. */
+/** Maps drawn with letters: `#` wall, `~` water, `O` a well, `.` free, any other letter the thing of that name. */
 function why(
   drawn: Record<string, string[]>,
   { things = {}, ...more }: { things?: Record<string, Kind> } & Partial<GameProjectData> = {},
@@ -66,7 +68,7 @@ function why(
   const maps = Object.entries(drawn).map(([id, rows]) => {
     const cells = rows.flatMap((row, y) => [...row].map((letter, x) => ({ letter, x, y })))
     const sprites = cells.flatMap(({ letter, x, y }) => {
-      const spriteId = { '#': WALL, '~': LAKE }[letter]
+      const spriteId = { '#': WALL, '~': LAKE, O: WELL }[letter]
       return spriteId ? [{ x, y, spriteSetId: 's', spriteId }] : []
     })
     const objectPlacements = cells
@@ -273,6 +275,8 @@ export default async () => {
     await it('is across water one can swim in, when the game has swimming', async () => {
       expect(short(why({ one: ['S~~E'] }))).toBe('wall one:E')
       expect(why({ one: ['S~~E'] }, { gameSystems: { swimming: { enabled: true } } })).toBe(null)
+      // Nobody gets through a well, whoever swims.
+      expect(short(why({ one: ['SOE'] }, { gameSystems: { swimming: { enabled: true } } }))).toBe('wall one:E')
     })
 
     await it('is behind a gate whose key somebody has', async () => {

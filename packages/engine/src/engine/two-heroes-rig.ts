@@ -63,6 +63,8 @@ export interface Pair {
   readonly waterFrom?: number
   /** More water, tile by tile. */
   readonly ponds?: readonly Tile[]
+  /** Water in a wall, like a well: nobody ever gets in. */
+  readonly wells?: readonly Tile[]
   /** That water is a wall, which only who swims may enter. */
   readonly isDeep?: boolean
   /** A hero without hit points stands up again; else the run is over. */
@@ -75,7 +77,10 @@ export interface Pair {
 
 /** Where heroes are put: a field of 12 by 12 tiles in both maps, if a spec wants no other size, with what it wants on the first. */
 export interface Field
-  extends Pick<Pair, 'things' | 'walls' | 'waterFrom' | 'ponds' | 'isDeep' | 'getsUp' | 'canCarry' | 'sheets'> {
+  extends Pick<
+    Pair,
+    'things' | 'walls' | 'waterFrom' | 'ponds' | 'wells' | 'isDeep' | 'getsUp' | 'canCarry' | 'sheets'
+  > {
   readonly start: Tile
   /** Tables of the first map, which one talks over. */
   readonly counters?: readonly Tile[]
@@ -106,6 +111,7 @@ export async function field({
   tasks,
   waterFrom,
   ponds = [],
+  wells = [],
   isDeep = false,
   getsUp = true,
   canCarry = false,
@@ -116,12 +122,16 @@ export async function field({
 }: Field) {
   Logger.getInstance().clearAppenders()
   const isWet = (x: number, y: number) => x >= (waterFrom ?? columns) || ponds.some(([px, py]) => px === x && py === y)
+  const numberOf = (x: number, y: number) => {
+    if (wells.some((at) => at[0] === x && at[1] === y)) return 5
+    return isWet(x, y) ? (isDeep ? 2 : 1) : 0
+  }
   const ground = (solid: readonly Tile[]) =>
     Array.from({ length: columns * rows }, (_, i) => ({
       x: i % columns,
       y: Math.floor(i / columns),
       spriteSetId: 'tiles',
-      spriteId: isWet(i % columns, Math.floor(i / columns)) ? (isDeep ? 2 : 1) : 0,
+      spriteId: numberOf(i % columns, Math.floor(i / columns)),
       ...(solid.some(([x, y]) => i === y * columns + x) && { solid: true }),
     }))
   const game = await open((maps) => {
@@ -150,6 +160,7 @@ export async function field({
         { id: 2, solid: true, tileProperties: { walkable: false, swimmable: true, surface: 'water' } },
         { id: 3, solid: true, tileProperties: { walkable: false } },
         { id: 4, solid: true, tags: ['table'] },
+        { id: 5, solid: true, tileProperties: { surface: 'water' } },
       ],
     },
     sprites: {},

@@ -15,6 +15,8 @@ const STUCK_FRAMES = 15
 export const NEAR = 0.3
 /** The same once the way on is blocked: a hero 0.27 beside the middle of a tile hangs on the corner of a wall. */
 export const NEARER = 0.2
+/** Two places nearer to each other than this are one. */
+const SAME_PLACE = 0.05
 export const WAYS = {
   left: ['ArrowLeft', -1, 0],
   right: ['ArrowRight', 1, 0],
@@ -92,22 +94,24 @@ export const framesOn = (page, count, map) =>
 /**
  * Wait until the hero is that `near` to the middle of a row or column, or the
  * next frame takes it past, and tell where; `null` when it stands still or is not on that `map`.
- * The page looks, frame by frame, since each word between here and there costs one.
+ * The page looks, frame by frame, since each word between here and there costs one. So it also counts
+ * the frames it tells it `later`.
  */
-const comesTo = (page, axis, middle, sign, near, map) =>
+const comesTo = (page, axis, middle, sign, near, map, later) =>
   page.evaluate(`new Promise((done) => {
     const here = () => window.pixelrpg.excalibur.currentScene
     const scene = here()
     const isThere = () => here() === scene && ${map === null ? 'true' : `scene.mapResource?.mapData?.id === ${JSON.stringify(map)}`}
     let at = ${feetOf(page.playerId)}?.${axis}
     let still = 0
+    let later = ${later}
     const next = () => {
       const now = isThere() ? ${feetOf(page.playerId)}?.${axis} : undefined
       if (now === undefined) return done(null)
       const stride = Math.abs(now - at)
       at = now
       still = stride < 0.001 ? still + 1 : 0
-      if (stride && (${middle} - now) * ${sign} <= Math.max(stride, ${near})) return done(now)
+      if (stride && (${middle} - now) * ${sign} <= Math.max(stride, ${near}) && later-- <= 0) return done(now)
       if (still === ${STUCK_FRAMES}) return done(null)
       ${NEXT_FRAME}(next)
     }
@@ -230,10 +234,13 @@ export async function pickByCursor(page, row, { up, down, take }) {
   await take()
 }
 
-/** Steer until the hero comes near to that middle, and let go. The page looks from before the first step on. */
-export async function steerTo(page, hands, axis, middle, sign, near = 0, map = null) {
+/**
+ * Steer until the hero comes near to that middle, and let go, or so many frames `later`.
+ * The page looks from before the first step on.
+ */
+export async function steerTo(page, hands, axis, middle, sign, near = 0, map = null, later = 0) {
   const way = wayTo(axis, sign)
-  const coming = comesTo(page, axis, middle, sign, near, map)
+  const coming = comesTo(page, axis, middle, sign, near, map, later)
   await hands.steer(way)
   return coming.finally(() => hands.stop(way))
 }
@@ -245,7 +252,9 @@ const wayTo = (axis, sign) => Object.values(WAYS).find(([, dx, dy]) => (axis ===
  * (`y`), and tell whether they got there: something may be in the way. At ten
  * frames a second one frame is more than half a tile, and the hero goes on for
  * some until the word to stop is there. So it is let go that much earlier, and
- * only flicked where the middle is nearer than that. Through a door it ends: the
+ * only flicked where the middle is nearer than that. Where the shortest step is a whole tile
+ * they swing over the middle and back to the same place, for ever: from there they hold on for a frame
+ * longer each time, and come back to another one. Through a door it ends: the
  * same row of the next map is none to go to. Whoever found the way on a map says
  * on which, for the door may have opened since. With a door straight ahead nobody goes `back` to the middle
  * they are past: they may be in the door already, and would come out of it again at once.
@@ -264,6 +273,7 @@ export async function walk(
   const map = onMap ?? mapOf(await look(page))
   let coast = 0
   let first = 0
+  const began = []
   for (let turn = 0; clockOf(page).now() < end; turn++) {
     const run = await look(page)
     if (mapOf(run) !== map) return false
@@ -285,7 +295,9 @@ export async function walk(
       if ((await look(page)).feet?.[axis] === feet[axis]) coast = 0
       continue
     }
-    const left = await steerTo(page, hands, axis, middle, sign, coast, map)
+    const later = began.filter((at) => Math.abs(at - feet[axis]) < SAME_PLACE).length
+    began.push(feet[axis])
+    const left = await steerTo(page, hands, axis, middle, sign, coast, map, later)
     await frames(page, 2)
     const now = await look(page)
     if (!now.feet) return false

@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs'
 import { Buttons, type Keys, Logger, type Scene } from 'excalibur'
 import { frames, type Hands, type PlayedPage, until } from '../../../../scripts/browser/player.mjs'
 import { PlacementIdComponent } from '../components/index.ts'
+import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
@@ -70,12 +71,17 @@ export async function harvestPage(
   const { project, maps } = wholeGame(GAME)
   const opened = await openProject(project, Object.fromEntries(maps.map((map) => [map.id, map])))
   const { loader } = opened.engine as unknown as {
-    loader: { resource: { spriteSetResources: Map<string, SpriteSetResource> } }
+    loader: { resource: { spriteSetResources: Map<string, SpriteSetResource>; maps: Map<string, MapResource> } }
   }
   // What a tile is comes from its sheet; pictures nobody looks at here.
   for (const { id, path } of project.spriteSets) {
     const data = JSON.parse(readFileSync(`../../games/${GAME}/${path}`, 'utf8'))
     loader.resource.spriteSetResources.set(id, { data, sprites: {}, animations: {} } as unknown as SpriteSetResource)
+  }
+  // The first map was built before the sheets came, and had no walls.
+  for (const map of loader.resource.maps.values()) {
+    map.takeSpriteSets()
+    map.refreshAllTileSolids()
   }
   showOn(opened.scene().engine, screen)
   const first = project.startup.initialMapId

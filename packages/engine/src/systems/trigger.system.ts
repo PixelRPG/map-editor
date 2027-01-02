@@ -30,8 +30,8 @@ import { isLeaving, whoGoes } from '../services/door-taken.ts'
 import { whose } from '../services/hero-arrival.ts'
 import { heroNear } from '../services/hero-near.ts'
 import { heroOf, isHeroOn, sitsOut } from '../services/heroes.ts'
-import { actionTargets } from '../services/action-target.ts'
 import { isLiftable, isReadAndLifted } from '../services/action-word.ts'
+import { pressTargets } from '../services/press-targets.ts'
 import { triggerAt } from '../services/trigger-at.ts'
 import { wentOffOn } from '../services/went-off.ts'
 import { whenWorldTurns } from '../services/runtime-mode.ts'
@@ -63,7 +63,7 @@ type TriggerQuery = Query<typeof TriggerComponent | typeof TileTransformComponen
  *   (`tile-let-go`), once the last hero has left it: a plate is held
  *   down for as long as anybody stands on it.
  * - `action-button` — fires when `player-action-pressed` arrives: what the
- *   player faces, else the nearest thing beside them ({@link actionTargets}).
+ *   player faces, else the nearest thing beside them ({@link pressTargets}).
  * - `near` — fires when a hero comes within `tiles` of it, by a step or
  *   through a door, or when it walks up to a hero or appears beside one. Not
  *   again for a second hero, nor for whoever stays: all have to leave first
@@ -175,8 +175,9 @@ export class TriggerSystem extends System {
 
       this.events.on(EngineEvent.PLAYER_ACTION_PRESSED, (hero) => {
         if (isLeaving(scene, hero.playerId)) return
-        const carries = heroOf(scene, hero.playerId)?.has(CarriesComponent)
-        for (const entity of actionTargets(this.triggerQuery?.entities ?? [], hero, this.mapResource, carries)) {
+        const carried = heroOf(scene, hero.playerId)?.get(CarriesComponent)?.thing
+        const all = this.triggerQuery?.entities ?? []
+        for (const entity of pressTargets(scene, this.mapResource, all, hero, carried)) {
           const trigger = entity.get(TriggerComponent)
           // The controls are taken from everybody, but not before the next frame.
           if (!trigger || (this.isHeldUp() && canWait(entity))) continue

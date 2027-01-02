@@ -15,7 +15,7 @@ import { SessionState } from '../utils/session-state.ts'
 import type { TileCoord } from './actor-tile.ts'
 import { heroesIn, isHeroOn } from './heroes.ts'
 import { isDryGround, isSpokenFor } from './moved-things.ts'
-import { isOpenWater } from './open-water.ts'
+import { isOpenWater, isWaterThing } from './open-water.ts'
 import { adjacentTile } from './trigger-at.ts'
 
 /** So many steps away one still sees that it was put down, and by whom. */
@@ -124,7 +124,9 @@ export function groundFor(
     return isDry(tile) && !there.some((one) => one.has(CollisionComponent))
   }
   // Something that only goes off is no lid on the water.
-  const isWater = (tile: TileCoord): boolean => isOpenWater(map, tile) && !(at.get(nameOf(tile)) ?? []).some(takesRoom)
+  const isWater = (tile: TileCoord): boolean =>
+    isOpenWater(scene, map, tile) &&
+    !(at.get(nameOf(tile)) ?? []).some((one) => takesRoom(one) && !isWaterThing(map, one))
   return { isFree, isPassable, isOpen, isWater }
 }
 

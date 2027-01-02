@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, vec } from 'excalibur'
-import { child } from '../../../../scripts/browser/harvest-child.mjs'
+import { child, groundOf } from '../../../../scripts/browser/harvest-child.mjs'
 import { company, FIRST, shareTheKeyboard, walkNear } from '../../../../scripts/browser/harvest-company.mjs'
 import { frames, keyboard, look, mapOf, pageOf, type PlayedPage, until } from '../../../../scripts/browser/player.mjs'
 import { NpcRouteComponent, PlacementIdComponent, TileTransformComponent } from '../components/index.ts'
@@ -61,6 +61,11 @@ export default async () => {
       await it.skip('needs a document for a whole engine')
       return
     }
+    await it('plays in a garden that has its walls from the beginning', async () => {
+      const { page } = await harvestPage(1)
+      // The well, and the way beside it.
+      expect((await groundOf(page))?.open[16]?.slice(8, 12)).toBe('.##.')
+    })
     for (const who of ['leads', 'plays along'] as const)
       await it(
         `goes through the door where the other hero stands before it, and ${who}`,

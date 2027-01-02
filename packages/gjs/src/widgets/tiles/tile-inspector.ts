@@ -393,6 +393,11 @@ export class TileInspector extends Adw.Bin {
         const surfaceIdx = SURFACE_KEYS.indexOf(surfaceValue)
         this._surface_row.set_selected(surfaceIdx >= 0 ? surfaceIdx : 0)
         this._surface_row.set_sensitive(true)
+        this._surface_row.set_subtitle(
+          preset === CollisionPreset.Free
+            ? _('The sound of steps, and which tiles are water.')
+            : _('Water makes it a well: things can be thrown in.'),
+        )
       } else {
         this._preview.set_paintable(null)
         this._setTitle(_('No tile selected'))

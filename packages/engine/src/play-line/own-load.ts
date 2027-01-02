@@ -4,11 +4,12 @@ import { LedBodyComponent } from '../components/led-body.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
-import { actionTargets, type Stance } from '../services/action-target.ts'
+import type { Stance } from '../services/action-target.ts'
 import { actionWord, isLiftable } from '../services/action-word.ts'
 import { actorSpawnPosition, type TileCoord } from '../services/actor-tile.ts'
 import { standingOf } from '../services/heroes.ts'
 import { liftedByOther } from '../services/other-button.ts'
+import { pressTargets } from '../services/press-targets.ts'
 import { placeFor } from '../services/set-down.ts'
 import { throwGoal, wordsOf } from '../services/throw-way.ts'
 import { EngineEvent } from '../types/index.ts'
@@ -147,7 +148,7 @@ export class OwnLoad {
     if (!hero || hero.has(LedBodyComponent)) return
     const thing = hero.get(CarriesComponent)?.thing
     const triggers = this.led.scene.world.queryManager.createQuery([TriggerComponent, TileTransformComponent]).entities
-    const targets = actionTargets(triggers, stance, this.world.mapResource, thing !== undefined)
+    const targets = pressTargets(this.led.scene, this.world.mapResource, triggers, stance, thing)
     if (!thing) {
       const wanted = targets.find(isLiftable)
       if (wanted) this.lift(wanted as Actor, stance)

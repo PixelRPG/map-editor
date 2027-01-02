@@ -10000,6 +10000,9 @@ msgstr ""
 msgid "Water lily lilies"
 msgstr ""
 
+msgid "Water makes it a well: things can be thrown in."
+msgstr ""
+
 msgid "Water stops your hero now."
 msgstr ""
 

@@ -20,7 +20,7 @@ import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { actionTargets, type Stance } from '../services/action-target.ts'
+import type { Stance } from '../services/action-target.ts'
 import { actionWord, isLiftable } from '../services/action-word.ts'
 import { breakApart, type BreakingWorld } from '../services/breaking.ts'
 import { bodyName } from '../services/body-name.ts'
@@ -30,6 +30,7 @@ import { driftMs, sink, type WaterEnd } from '../services/into-water.ts'
 import { heroesIn, heroOf, standingHeroes, tileStoodOn } from '../services/heroes.ts'
 import { liftedByOther } from '../services/other-button.ts'
 import { isOpenWater } from '../services/open-water.ts'
+import { pressTargets } from '../services/press-targets.ts'
 import { isWorldAlive, whenWorldTurns } from '../services/runtime-mode.ts'
 import { type Flight, flownAfter, landsAfterMs, whoIsHit, wordsOf } from '../services/throw-way.ts'
 import { isWaterToSwim } from '../services/tile-entry.ts'
@@ -42,7 +43,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  *
  * A press of the action button at a {@link CarriableComponent} lifts it, if nothing on that tile has
  * another word for the button. The next press throws it, unless somebody or something in
- * front has a word, and puts it down where there is no room for that. The attack button always
+ * front has a word (not before a well, `pressTargets`), and puts it down where there is no room for that. The attack button always
  * puts it down gently, for there is no swing meanwhile. With empty hands it lifts what the action
  * button only reads out, like a sign (`liftedByOther`).
  *
@@ -189,7 +190,7 @@ export class CarrySystem extends System {
       const isInAir = before !== null && before < landsMs
       const target = isInAir ? whoIsHit(scene, this.mapResource, thing, flight, flown) : null
       if (!target && ageMs < landsMs) continue
-      const end = target ? null : this.endInWater(flight)
+      const end = target ? null : this.endInWater(scene, flight)
       // Nobody can lift it while it swims.
       if (end === 'drifts' && aim && ageMs < landsMs + driftMs(aim, flight.goal)) continue
       thing.removeComponent(FliesComponent, true)
@@ -206,8 +207,8 @@ export class CarrySystem extends System {
   }
 
   /** Somebody who builds may have painted the water away while it flew. */
-  private endInWater({ goal: { aim, into } }: Flight): WaterEnd | null {
-    return into && aim && isOpenWater(this.mapResource, aim) ? into : null
+  private endInWater(scene: Scene, { goal: { aim, into } }: Flight): WaterEnd | null {
+    return into && aim && isOpenWater(scene, this.mapResource, aim) ? into : null
   }
 
   private sayHit(thing: Entity, enemy: Entity, playerId: string): void {
@@ -223,8 +224,8 @@ export class CarrySystem extends System {
     const thing = carriedBy(hero)
     if (!hero || !thing) return
     // Somebody in front has a word for it, though a list of another player keeps it from being heard now.
-    if (actionTargets(this.triggers?.entities ?? [], stance, this.mapResource, true).some((thing) => actionWord(thing)))
-      return
+    const targets = pressTargets(scene, this.mapResource, this.triggers?.entities ?? [], stance, thing)
+    if (targets.some((one) => actionWord(one))) return
     const goal = throwAhead(scene, this.mapResource, hero, playerId)
     const placementId = thing.get(PlacementIdComponent)?.id
     if (!goal) this.putDownInReach(scene, hero)
