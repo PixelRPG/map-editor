@@ -42,6 +42,7 @@ import { comeAlong, FIRST, SECOND, walkNear, whoCan } from './browser/harvest-co
 import { HOME, moveOut, openHome } from './browser/home-network.mjs'
 import { keyboard, look, mapOf, sees, until } from './browser/player.mjs'
 import { bundle } from './browser/relay.mjs'
+import { limitOf, middle, rateOf, tooLateInWords } from './browser/pace.mjs'
 import { openRunPage } from './browser/run-page.mjs'
 import { wait } from './browser/wire.mjs'
 import { ON_DESKTOP, moveToScreen } from './screen.mjs'
@@ -78,8 +79,6 @@ const BACK_MS = 30_000
 const SCENE_MS = 60_000
 const GOOD_NIGHT_MS = 180_000
 const QUIET_MS = 600
-/** For everything: a game that hangs has to tell its story before the job is ended. */
-const WHOLE_MS = 22 * 60_000
 /** A device that draws less often than that is too slow for the deeds: a hero goes a whole tile in one frame. */
 const SLOWEST_FPS = 6
 /** One frame that takes so long, and the other device believes that this one is gone. */
@@ -191,6 +190,7 @@ async function deviceOf(peer, who, log, through) {
 
 // ─── how fast they were
 const paces = []
+let limit = null
 /** Who has no game, or is not meant to draw it: that is not slow. With the time since when it is not so any more. */
 const apart = new Map()
 const setApart = (device, is) => apart.set(device, is ? Number.POSITIVE_INFINITY : Date.now())
@@ -225,7 +225,19 @@ function tooSlow() {
   }
   return null
 }
-const middle = (all) => all.toSorted((a, b) => a - b)[Math.floor(all.length / 2)]
+const ratesOf = (device) => pacesOf(device).flatMap(({ pace }) => (pace ? [pace.perSecond] : []))
+/** Frames a second of all of them in the whole play. */
+const wholeRate = () => rateOf(devices.map(ratesOf))
+/** It took longer than it may at the rate of this machine. */
+class TooLate extends Error {}
+/** A game that hangs has to tell its story before the job is ended. The limit grows while the machine turns out to be slow. */
+const endsInTime = (since) =>
+  new Promise((_, failed) => {
+    limit = setInterval(() => {
+      const [rate, minutes] = [wholeRate(), (Date.now() - since) / 60_000]
+      if (minutes > limitOf(rate)) failed(new TooLate(tooLateInWords(rate, minutes)))
+    }, PACE_EVERY_MS)
+  })
 const paceInWords = () =>
   devices
     .map((device) => {
@@ -704,7 +716,6 @@ async function play({ leader, guests }) {
 const problems = []
 const cables = []
 let timer = null
-let limit = null
 let troubles = 0
 try {
   const home = openHome()
@@ -729,10 +740,7 @@ try {
   await leader.evaluate(`lead(${JSON.stringify(join(GAME, 'game-project.json'))}, ${JSON.stringify(run)})`)
   say('everything is open')
   timer = setInterval(() => void watchPace(), PACE_EVERY_MS)
-  const tooLong = new Promise((_, failed) => {
-    limit = setTimeout(() => failed(new Error(`Not at the end after ${WHOLE_MS / 60_000} minutes`)), WHOLE_MS)
-  })
-  await Promise.race([play({ leader, guests }), tooLong])
+  await Promise.race([play({ leader, guests }), endsInTime(Date.now())])
 } catch (error) {
   await watchPace().catch(() => {})
   const broken = devices.flatMap((device) => {
@@ -741,14 +749,22 @@ try {
   })
   const slow = broken.length === 0 ? tooSlow() : null
   if (broken.length) problems.push('A device broke down, which is not about how fast the machine is', ...broken)
-  else if (slow) problems.push(`The machine was too slow, so this says nothing about the game: ${slow}`)
-  else problems.push('The machine was fast enough, so look for it in the game or in the line')
+  // What was just now says little about a limit that is reached after the whole play: its own words do.
+  else if (error instanceof TooLate) problems.push('It was not at its end in time')
+  else {
+    const rate = `${wholeRate()?.toFixed(1) ?? 'no'} frames a second in the whole play`
+    problems.push(
+      slow
+        ? `The machine was slow just now (${slow}), with ${rate}, so this says little about the game`
+        : `The machine was fast enough, with ${rate}, so look for it in the game or in the line`,
+    )
+  }
   problems.push(error.message)
   story(error.stack ?? String(error))
   await keep('failed')
 } finally {
   clearInterval(timer)
-  clearTimeout(limit)
+  clearInterval(limit)
   await Promise.all(devices.map((device) => device.close()))
   for (const cable of cables) cable.close()
 }

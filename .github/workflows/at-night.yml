@@ -184,7 +184,8 @@ jobs:
     name: the whole of "Runaway Harvest" for two apps and a browser over a real line
     if: github.event_name != 'workflow_dispatch' || inputs.what == 'over a real line'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The play itself ends after 30 at the latest (`scripts/browser/pace.mjs`).
+    timeout-minutes: 42
     permissions:
       contents: read
     container:

@@ -279,10 +279,11 @@ export async function child(
       const { feet } = await look(page)
       // On a slow device they are past the door before its map is there. They know that they went through and
       // wait: whoever turns round still walks when the map comes, and is out of its door again.
+      // The door may be a little behind the end of this stretch, and they went past both.
       const went = feet
-        ? (Math.floor(feet[axis]) - straight.at(-1)[along]) * Math.sign(first[along] - run.playerTile[axis])
+        ? (Math.floor(feet[axis]) - way.at(-1)[along]) * Math.sign(first[along] - run.playerTile[axis])
         : 0
-      if (isDoorAhead && straight.length === way.length && went > 0) {
+      if (isDoorAhead && went > 0) {
         await isThrough()
         continue
       }
