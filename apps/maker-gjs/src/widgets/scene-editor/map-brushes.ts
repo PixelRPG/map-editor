@@ -20,7 +20,7 @@ import {
   tileBrushKey,
   tileIdOfBrushKey,
 } from '../../services/brush-keys.ts'
-import { isOwnGrounds } from '../../services/own-grounds.ts'
+import { isOwnGrounds } from '../../services/own-ground-ids.ts'
 import type { PiecePlace } from '../../services/picture-edits.ts'
 import type { LoadedProject } from '../../services/project-loader.ts'
 import type { DoorLook } from '../../services/ready-made.ts'

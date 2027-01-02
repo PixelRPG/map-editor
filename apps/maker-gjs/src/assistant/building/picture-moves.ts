@@ -1,4 +1,4 @@
-import { MOVING_SPEEDS, MOVING_WAYS, type MovingSpeed, type MovingWay, type Picture } from '@pixelrpg/drawing'
+import { MOVING_SPEEDS, MOVING_WAYS, type MovingSpeed, type MovingWay } from '@pixelrpg/drawing'
 import {
   isDrawnMovement,
   isOwnMovement,
@@ -13,6 +13,7 @@ import type { ChosenMovement } from '@pixelrpg/gjs/picture-moves'
 import { type PicturePlace, type PiecePlace, tilesOf } from '../../services/picture-edits.ts'
 import type { ProjectStore } from '../../services/project-store.ts'
 import { searchedPictures } from '../../services/starter-names.ts'
+import { isOwnGrounds } from '../../services/own-ground-ids.ts'
 import { movingAlong, picturesOf } from '../../services/whole-ground.ts'
 import type { Asked } from '../asked.ts'
 import { chosenWords, couldWords, movementWords, pixelsMoved, type Steps, stepsFrom } from '../movement-words.ts'
@@ -103,11 +104,11 @@ function letMove({ name, sheet, places: meant }: Meant, wanted: Wanted, at: stri
     const movement =
       chosenFor(now, wanted) ??
       refuse(at, `"${name}" ${movementWords(now)}, and a speed is for a ready-made way: say with "moves" which`)
-    return { ids, movement, picture: seen[i], ...movingAlong(seen[i], moves, movement) }
+    return { ids, movement, picture: seen[i], ...movingAlong(seen[i], moves, movement, isOwnGrounds(spriteSetId)) }
   })
   const [{ movement }] = each
   const moving = movement.way === 'still' ? each : each.filter(({ moments }) => moments.length > 0)
-  if (moving.length === 0) refuse(at, cannotWords(name, movement, each[0].picture))
+  if (moving.length === 0) refuse(at, cannotWords(name, movement, couldWords(each[0].picture, spriteSetId)))
   const tiles = each.flatMap(({ ids, after: all }) =>
     all.flatMap((after, i) => {
       const before = said.get(ids[i])
@@ -146,8 +147,8 @@ function chosenFor(now: PictureMovement | undefined, { way, speed }: Wanted): Ch
   return isReadyMovement(now) ? { way: now.way, speed: speed ?? 'usual' } : null
 }
 
-const cannotWords = (name: string, movement: ChosenMovement, picture: Picture) =>
-  `nothing in "${name}" ${chosenWords({ ...movement, speed: 'usual' })}. What it can do: ${couldWords(picture)}`
+const cannotWords = (name: string, movement: ChosenMovement, could: string) =>
+  `nothing in "${name}" ${chosenWords({ ...movement, speed: 'usual' })}. What it can do: ${could}`
 
 /** `"garden:Pond"`, `"garden#180"`, or a name alone where one sheet has it. */
 function meantBy(called: string, at: string, { sheets }: Work): Meant {

@@ -104,7 +104,7 @@ function movementOf(bench: Workbench, found: readonly NamedPicture[]) {
     const [, spriteSetId, number] = /^(.+)#(\d+)$/.exec(name) ?? []
     const sheet = spriteSetId ? bench.store.resource?.spriteSets.get(spriteSetId) : undefined
     if (figure?.sheetId || sheet?.data.kind === 'character' || (!sheet && name.includes('/'))) return []
-    const can = `What it can do: ${couldWords(pictureOf(drawing))}.`
+    const can = `What it can do: ${couldWords(pictureOf(drawing), spriteSetId)}.`
     if (!sheet) return [{ words: `${name} is no picture of a sheet yet. ${can}`, steps: null }]
     const place = { spriteSetId, spriteId: Number(number) }
     const now = movesNow(bench, name, wholePicture(sheet, place) ?? place)

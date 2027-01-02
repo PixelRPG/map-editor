@@ -1,7 +1,7 @@
 import { joinedPicture, type MovingWay, NEIGHBOURS_OF, type MovingSpeed, type Picture } from '@pixelrpg/drawing'
 import { pictureStepAt, pictureSteps, untilNextStep } from '@pixelrpg/engine'
 
-import { type Moment, readyMoments } from './picture-moves.ts'
+import { type Moment, momentsToChoose } from './picture-moves.ts'
 
 /** A card is looked at for a moment, and steps of many different lengths meet again late. */
 const MOST_MOMENTS = 24
@@ -16,6 +16,7 @@ export class PieceOfGround {
   constructor(
     tiles: readonly (Picture | null)[],
     private readonly _columns: number,
+    private readonly _isOwnGround = false,
   ) {
     const some = tiles.find((tile) => tile !== null)
     if (!some) throw new RangeError('a piece of ground needs a picture')
@@ -40,7 +41,7 @@ export class PieceOfGround {
   private _worked(way: MovingWay, speed: MovingSpeed): readonly Moment[] {
     const worked = new Map(
       [...new Set(this._tiles)].map((tile) => {
-        const moments = readyMoments(tile, way, speed)
+        const moments = momentsToChoose(tile, { way, speed }, this._isOwnGround)
         return [
           tile,
           {

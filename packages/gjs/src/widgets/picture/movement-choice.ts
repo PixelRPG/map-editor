@@ -118,7 +118,7 @@ export class MovementChoice extends Gtk.Box {
     const add = (way: ChosenWay, moments: Card['moments']) =>
       this._addCard(way, new MovingCard(around, isGround), moments)
     add('still', () => [])
-    const ways = waysOf(picture)
+    const ways = waysOf(picture, moves.ground?.isOwn)
     this._addHidden(ways, add)
     for (const { way, movement } of ways) add(way, (speed) => momentsOf(picture, movement, speed))
     const own = moves.own()
@@ -288,8 +288,9 @@ export class MovementChoice extends Gtk.Box {
   /** What a card shows while the whole ground goes along. */
   private _pieceOfGround(): PieceOfGround | null {
     if (!this._ground || !this._groundRow?.get_active()) return null
+    const { isOwn } = this._ground
     const tiles = this._piece ? [] : this._ground.sample()
-    if (tiles.some((tile) => tile !== null)) this._piece = new PieceOfGround(tiles, Math.sqrt(tiles.length))
+    if (tiles.some((tile) => tile !== null)) this._piece = new PieceOfGround(tiles, Math.sqrt(tiles.length), isOwn)
     return this._piece
   }
 

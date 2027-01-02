@@ -12,6 +12,7 @@ import {
   type PixelChange,
 } from '@pixelrpg/drawing'
 import type { GameProjectData } from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
 import { readyMoments } from '@pixelrpg/gjs/picture-moves'
 
 import { inGame } from './draw-on-picture.ts'
@@ -207,6 +208,18 @@ export default async () => {
         const stones = (picture: Picture) => colourAt(picture, 2, 2)
         expect(steps.length > 1).toBe(true)
         expect(steps.every((step) => stones(step) === stones(corner))).toBe(true)
+      })
+
+      await it('flows as a whole where it is lava, for friends as well', async () => {
+        const { host, guest } = await Two.meet()
+        const { spriteSetId } = await keep(host, 'Lava')
+        const moves = movesInGame(host.store, { spriteSetId, spriteId: MIDDLE })
+        moves?.choose({ way: 'flows', speed: 'usual' })
+        const said = (person: Person) => sheetOf(person, spriteSetId)?.sprites.map((sprite) => sprite.moves)
+        const all = Array(47).fill({ way: 'flows' })
+        expect([moves?.ground?.isOwn, moves?.ground?.standing(), said(host)]).toStrictEqual([true, 0, all])
+        await until(() => said(guest)?.every(Boolean) ?? false)
+        expect(said(guest)).toStrictEqual(all)
       })
 
       await it('has every one of ten quick strokes in the pieces', async () => {

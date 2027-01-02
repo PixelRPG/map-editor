@@ -3,6 +3,7 @@ import { isReadyMovement, type PictureMovement } from '@pixelrpg/engine'
 import { type ChosenMovement, type Moment, readyMoments, waysOf } from '@pixelrpg/gjs/picture-moves'
 
 import { movesInGame } from '../services/moves-in-game.ts'
+import { isOwnGrounds } from '../services/own-ground-ids.ts'
 import type { PicturePlace, PiecePlace } from '../services/picture-edits.ts'
 import type { Pictures } from './tool.ts'
 import type { Workbench } from './workbench.ts'
@@ -95,9 +96,9 @@ export function movementWords(moves: PictureMovement | undefined): string {
   return chosenWords({ way: moves ? 'own' : 'still', speed: 'usual' })
 }
 
-/** What can be said in `moves` of this picture, the likeliest first. */
-export function couldWords(picture: Picture): string {
-  const ways = waysOf(picture).map(({ way }) => way)
+/** What can be said in `moves` of this picture, the likeliest first, as the cards of the drawing page have it. */
+export function couldWords(picture: Picture, spriteSetId?: string): string {
+  const ways = waysOf(picture, spriteSetId !== undefined && isOwnGrounds(spriteSetId)).map(({ way }) => way)
   return ways.length > 0 ? ways.join(', ') : 'nothing'
 }
 

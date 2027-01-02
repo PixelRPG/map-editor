@@ -11,12 +11,8 @@ import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 import { gettext as _ } from 'gettext'
 
 import { sheetOf } from './own-drawings.ts'
+import { isOwnGrounds, OWN_GROUNDS } from './own-ground-ids.ts'
 import { idForSeat, type PieceStore, placeForPiece, sheetsOfSeat } from './own-pieces.ts'
-
-/** What the id of a sheet with grounds begins with that somebody made in the app. */
-export const OWN_GROUNDS = 'own-grounds'
-/** Whether a sheet is one of those, whoever of a game with friends it belongs to. */
-export const isOwnGrounds = (spriteSetId: string): boolean => spriteSetId.startsWith(OWN_GROUNDS)
 
 /** So many places has each of them: the block its 47 pieces are known in. */
 const BLOCK = { columns: 8, rows: 6 } as const

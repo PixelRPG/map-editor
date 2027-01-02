@@ -2,7 +2,7 @@ import type Gdk from '@girs/gdk-4.0'
 import { type GameProjectResource, type TerrainData, terrainPreviewSpriteIds } from '@pixelrpg/engine'
 import { GdkSpriteSetResource, terrainLabel } from '@pixelrpg/gjs'
 
-import { isOwnGrounds } from '../../services/own-grounds.ts'
+import { isOwnGrounds } from '../../services/own-ground-ids.ts'
 import type { GroundBrush } from './brush-hand.ts'
 
 /**

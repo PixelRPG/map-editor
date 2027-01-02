@@ -165,6 +165,26 @@ export default async () => {
       page.close()
     })
 
+    await it('has a card for lava only on a ground somebody drew', async () => {
+      const lava = pictureOf({ rows: Array<string>(16).fill('r'.repeat(16)), colours: { r: '#d9592b' } })
+      const hasCard = async (isOwn: boolean) => {
+        const { moves } = movesOf([], Array<Picture>(9).fill(lava), 0, isOwn)
+        const page = openPage(16, [{ start: lava, moves }], PHONE, null)
+        await page.isReady()
+        const choice = await page.openMoves()
+        const has = choice.cards.includes('Flows')
+        if (has) {
+          choice.tap('Flows')
+          const still = choice.shows('Stands still')
+          await until(() => choice.shows('Flows') !== still)
+          expect(choice.shows('Flows') !== still).toBe(true)
+        }
+        page.close()
+        return has
+      }
+      expect([await hasCard(false), await hasCard(true)]).toStrictEqual([false, true])
+    })
+
     await it('says nothing of a ground where there is none', async () => {
       const page = openWith()
       await page.isReady()

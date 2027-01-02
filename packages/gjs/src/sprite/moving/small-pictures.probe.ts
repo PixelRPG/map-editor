@@ -103,6 +103,7 @@ function cardsOfTheChoice(ground?: GroundOfPicture): Small {
 
 const POND: GroundOfPicture = {
   name: 'Pond',
+  isOwn: false,
   isWhole: () => true,
   setWhole: () => {},
   standing: () => 0,

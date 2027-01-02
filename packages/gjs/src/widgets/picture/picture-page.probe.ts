@@ -100,7 +100,7 @@ export function inGame(size: number) {
 }
 
 /** A picture that can move, and what was chosen for it. */
-export function movesOf(own: readonly Moment[] = [], pond?: readonly (Picture | null)[], standing = 0) {
+export function movesOf(own: readonly Moment[] = [], pond?: readonly (Picture | null)[], standing = 0, isOwn = false) {
   const chosen: ChosenMovement[] = [{ way: own.length > 0 ? 'own' : 'still', speed: 'usual' }]
   const scopes: boolean[] = []
   const moves: MovesInGame = {
@@ -109,6 +109,7 @@ export function movesOf(own: readonly Moment[] = [], pond?: readonly (Picture | 
     own: () => own,
     ground: pond && {
       name: 'Pond',
+      isOwn,
       isWhole: () => scopes.at(-1) ?? true,
       setWhole: (isWhole) => void scopes.push(isWhole),
       sample: () => pond,
