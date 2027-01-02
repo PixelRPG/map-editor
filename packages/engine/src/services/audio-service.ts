@@ -241,7 +241,7 @@ export class AudioService implements AudioPlayer {
   private keptOf(entry: SoundEntry): Kept | null {
     const url = this.urlFor(entry)
     if (url !== undefined) return { entry: structuredClone(entry), url }
-    this.logger.warn(`[AudioService] no file for sound "${entry.id}" (${entry.path})`)
+    this.logger.warn(`[AudioService] no file that can be played for sound "${entry.id}" (${entry.path})`)
     return null
   }
 

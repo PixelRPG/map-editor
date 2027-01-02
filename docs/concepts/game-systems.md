@@ -928,8 +928,8 @@ has played it for longest, while Safari learned Ogg late. Three seconds are abou
 credits; a file does.
 
 **What is taken as a file** (`services/sound-file-check.ts`): the five endings, at most 10 MB (also the most a friend is
-sent), beginning like what its ending says, with a sound in it, and 30 seconds at most as a noise, which is decoded whole
-when a run begins. Size and ending are asked before a byte is read.
+sent), beginning like what its ending says, with a sound in it, and 30 seconds at most as a noise (`MOST_NOISE_SECONDS`
+in the engine, where the sounds of a friend have the same limit), which is decoded whole when a run begins. Size and ending are asked before a byte is read.
 
 ## Reach — what the frame must not preclude
 

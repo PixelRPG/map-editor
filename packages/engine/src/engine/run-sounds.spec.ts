@@ -1,14 +1,11 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { MAX_FILE_BYTES } from '../services/received-file.ts'
+import { opusOf, paddedTo } from '../services/sound-files.fixture.ts'
 import type { SoundEntry } from '../types/data/index.ts'
 import { RunSounds } from './run-sounds.ts'
 
 const entry = (path: string): SoundEntry => ({ id: path, name: path, path, kind: 'sfx' })
-const ogg = (length = 100) => {
-  const bytes = new Uint8Array(length)
-  bytes.set([...'OggS'].map((letter) => letter.charCodeAt(0)))
-  return bytes
-}
+const ogg = (length = 500) => paddedTo(length, opusOf(1))
 
 /** The sounds of somebody who plays along, whose game came with `here`. */
 async function guest(bank: string[], here: string[] = []) {
