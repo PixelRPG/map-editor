@@ -13,9 +13,6 @@ import {
   effectiveGameSystems,
   gameSystemUses,
   type EditorTool,
-  isLayerPlane,
-  type LayerData,
-  type LayerPlane,
   isMapMood,
   playersOf,
   resolvePlayerCharacter,
@@ -50,8 +47,6 @@ import { gettext as _, ngettext } from 'gettext'
 import { installWindowAccels } from '../actions/accels.ts'
 import { installBackActions } from '../actions/back-actions.ts'
 import { installConnectionActions } from '../actions/connection-actions.ts'
-import { installEditingActions } from '../actions/editing-actions.ts'
-import { installInspectorActions } from '../actions/inspector-actions.ts'
 import { installSidePanelActions } from '../actions/map-actions.ts'
 import { installProjectActions } from '../actions/project-actions.ts'
 import { installSessionActions } from '../actions/session-actions.ts'
@@ -105,8 +100,8 @@ import { mendOldBridges } from '../services/old-bridges.ts'
 import { starterOf } from '../services/starter-names.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
-import { nextLayerDraft } from '../services/layer-draft.ts'
 import { MissingPictures } from '../services/missing-pictures.ts'
+import { MapEditing } from '../services/map-editing.ts'
 import { MapBehind } from '../services/map-behind.ts'
 import { MapLists } from '../services/map-lists.ts'
 import { MapPersistenceController } from '../services/map-persistence-controller.ts'
@@ -705,6 +700,29 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       }),
     offerStepBack: (message) => this._offerStepBack(message),
   })
+  private readonly _mapEditing: MapEditing = new MapEditing({
+    window: this,
+    store: this._projectStore,
+    scenes: this._scenes,
+    router: this._router,
+    toasts: this._toasts,
+    houses: this._houses,
+    engine: () => this._engineCtl.engine,
+    mapView: () => this._scene_editor_view,
+    hand: () => this._hand,
+    newThing: () => this.newThings.inHand,
+    pictures: () => this._mapPictures,
+    isGridWanted: () => this._editorDefaults.showGrid,
+    undo: () => {
+      if (this._doors.arrivals.undoTap()) return
+      const step = this._step('undo', () => this._engineCtl.engine?.undo())
+      if (step) this._sayStep('undo', step)
+    },
+    redo: () => {
+      const step = this._step('redo', () => this._engineCtl.engine?.redo())
+      if (step) this._sayStep('redo', step)
+    },
+  })
 
   /** The map one sees. Below another page there may be one as well, and nobody undoes what they do not see. */
   private get _mapInFront(): Engine | null {
@@ -1147,7 +1165,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         this._somethingChanged()
         // An undo may have taken back the only use of a flag "New…" just made.
         if (canRedo) this._projectStore.pruneUnusedPickerFlags()
-        this._scheduleLayerRecount()
+        this._mapEditing.recountSoon()
       },
       adoptPickedTile: (globalTileId, terrainId) => this._hand.tilePicked(globalTileId, terrainId),
       adoptPiece: (taken) => this._hand.pieceTaken(taken),
@@ -1156,10 +1174,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         const project = this._loadedProject
         if (project) void this._scene_editor_view.refreshTilesets(project, mapId)
       },
-      layerFor: ({ mapId, plane }) => {
-        const layers = this._loadedProject?.resource.maps.get(mapId)?.mapData?.layers
-        return layers ? this._layerDraft(layers, plane, () => _('Above')) : null
-      },
+      layerFor: (wanted) => this._mapEditing.layerFor(wanted),
       pieceLaid: (laid) => this._hand.pieceLaid(laid),
       thingNotErased: (placementId) => this._offerToDelete(placementId),
       friendsHeroTapped: (friend) => this._ownRun.friendOnMap.tapped(friend),
@@ -1192,7 +1207,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       wayTapped: (askId, did) => this._doors.arrivals.wayTapped(askId, did),
       arrivalPicked: (request) => this._doors.arrivals.arrivalPicked(request),
       setLayerFlag: (layerId, flag, value) => this._scene_editor_view.setLayerFlag(layerId, flag, value),
-      refreshLayers: () => this._refreshLayers(),
+      refreshLayers: () => this._mapEditing.refreshLayers(),
       endingReached: () => this._gameName.endReached(),
       friendsWorkKept: (work) =>
         this._scene_editor_view.sayStep(keptSentence(work, this._session.connectedCollab()?.peerName)),
@@ -1256,23 +1271,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     })
     this._projectStore.liveEngine = () => this._engineCtl.engine?.excalibur ?? null
     this._wireStoreEvents()
-  }
-
-  /**
-   * The Layers page counts what is on each layer. Not from inside a
-   * frame, and once for a burst of history steps: it folds the whole map.
-   */
-  private _layerRecountId = 0
-  private _scheduleLayerRecount(): void {
-    if (this._layerRecountId) return
-    this._layerRecountId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-      this._layerRecountId = 0
-      const mapId = this._scenes.currentSceneId
-      const engine = this._engineCtl.engine?.excalibur
-      if (mapId) engine?.gameProjectResource?.getMapResource(mapId)?.syncShadowToMapData()
-      this._refreshLayers()
-      return GLib.SOURCE_REMOVE
-    })
   }
 
   /**
@@ -1794,8 +1792,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   }
 
   vfunc_unmap(): void {
-    if (this._layerRecountId) GLib.source_remove(this._layerRecountId)
-    this._layerRecountId = 0
+    this._mapEditing.stop()
     this._mapLists.stop()
     this._memory.refresh.stop()
     this.saveEdits()
@@ -2085,68 +2082,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       return focus instanceof TileSheet ? focus.zoom : null
     })
 
-    const { tool, undo, redo } = installEditingActions(group, {
-      setEngineTool: (next) => this._engineCtl.engine?.setActiveTool(next),
-      setViewTool: (next) => this._scene_editor_view.setActiveTool(next),
-      setEngineObjectBrush: (defId) => this._engineCtl.engine?.setObjectBrush(defId),
-      setViewObjectBrush: (defId) => {
-        this.newThings.inHand.handChanged(defId)
-        this._hand.thingChanged(defId)
-      },
-      // The view owns the engine write here, unlike the object brush:
-      // the terrain address needs the sprite set the sheet has open,
-      // which only the view knows.
-      setViewTerrain: (terrainId) => this._scene_editor_view.selectTerrainBrush(terrainId),
-      setSelectedPlacements: (ids) => this._engineCtl.engine?.setSelectedPlacements([...ids]),
-      editZones: (zoneId) => (zoneId ? this._scene_editor_view.editZones(zoneId) : this._scene_editor_view.openZones()),
-      findTiles: () => {
-        if (this._router.currentView === 'map') this._scene_editor_view.openFind()
-      },
-      takeReadyMade: (id) => this._hand.takeReadyMade(id),
-      highlightPlacement: (id) => this._scene_editor_view.highlightPlacement(id),
-      revealInspector: () => this._scene_editor_view.revealForSelection(),
-      // The view decides where "Selected" lives — phone sheet or wide
-      // inspector — so naming the page is enough; revealing the drawer
-      // by hand here would fight the sheet on phone.
-      editPlacement: () => this._scene_editor_view.showSheetPage('selected'),
-      copyPlacement: () => void (this._scene_editor_view.copySelectedPlacement() && this._houses.sayTapForCopy()),
-      movePlacement: () => this._scene_editor_view.armPlacementMove(),
-      deletePlacement: () => {
-        this._houses.held()
-        this._scene_editor_view.deleteSelectedPlacement()
-      },
-      // Through the view's signal, as from the canvas menu and the Selected page's row: only it knows what is selected.
-      doorTarget: () => this._scene_editor_view.requestDoorTargetForSelection(),
-      drawRound: () => this._scene_editor_view.drawRoundForSelection(),
-      drawOnGround: (cell, picture, isAlone) => {
-        const mapId = this._engineCtl.engine?.currentMapId
-        if (mapId) this._mapPictures.drawOnGround({ mapId, cell, picture, isAlone })
-      },
-      undo: () => {
-        if (this._doors.arrivals.undoTap()) return
-        const step = this._step('undo', () => this._engineCtl.engine?.undo())
-        if (step) this._sayStep('undo', step)
-      },
-      redo: () => {
-        const step = this._step('redo', () => this._engineCtl.engine?.redo())
-        if (step) this._sayStep('redo', step)
-      },
-      createLayer: (plane) => this._createLayer(plane),
-    })
-
-    const { objects, grid, transparency, walls } = installInspectorActions(group, {
-      sidebarOwner: this,
-      // Read once, here: the grid is a per-session toggle the user flips
-      // constantly, so the preference seeds it and never tracks it. No
-      // engine exists yet — `syncEngineState` pushes the action's state
-      // into every engine it builds (`RESYNCED_WIN_ACTIONS`).
-      showGridDefault: this._editorDefaults.showGrid,
-      showSheetPage: (name) => this._scene_editor_view.showSheetPage(name),
-      setEngineObjectsVisible: (visible) => this._engineCtl.engine?.setObjectsVisible(visible),
-      setEngineShowGrid: (showGrid) => this._engineCtl.engine?.setShowGrid(showGrid),
-      setEngineDimInactiveLayers: (dim) => this._engineCtl.engine?.setDimInactiveLayers(dim),
-      setEngineShowWalls: (showWalls) => this._engineCtl.engine?.setShowWalls(showWalls),
-    })
+    const ofTheMap = this._mapEditing.install(group)
 
     const { performBack } = installBackActions(group, {
       backState: () => ({
@@ -2256,17 +2192,11 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       mode,
       libraryChip,
       gameSection,
-      tool,
       play,
       playAsSeveral,
-      objects,
-      grid,
-      transparency,
-      walls,
       share,
       assistantPaused,
-      undo,
-      redo,
+      ...ofTheMap,
     }
   }
 
@@ -2303,12 +2233,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     showEntity: (id) => this.ways.toEntity(id),
     showSheet: (id) => this._library_view.tilesView.showReturned(id),
   })
-
-  private _refreshLayers(): void {
-    const sceneId = this._scenes.currentSceneId
-    const mapData = sceneId ? this._loadedProject?.resource.maps.get(sceneId)?.mapData : undefined
-    if (mapData) this._scene_editor_view.refreshLayers(mapData)
-  }
 
   /** Canvas to side panel, and from anywhere else back to the canvas. */
   private _nextPane(): void {
@@ -2360,39 +2284,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     for (const view of [this._atlas_view, this._library_view, this._game_view, this._scene_editor_view]) {
       view.setPlayers(players)
     }
-  }
-
-  /**
-   * `win.new-layer(plane)` — append a fresh empty layer to the active
-   * scene's map through the engine's undoable + collab-synced
-   * `AddLayerCommand`. The command's `LAYER_LIST_CHANGED` re-reads the
-   * Layers page; this only selects the new layer.
-   *
-   * A named plane comes from a section's own "Add a layer" row; the
-   * empty string is Simple view's single row, which has no section to
-   * name and so adds where the user is painting — the active layer's
-   * plane.
-   */
-  private _layerDraft(
-    layers: readonly LayerData[],
-    plane: LayerPlane | undefined,
-    nameFor = (number: string) => _('Layer %s').replace('%s', () => number),
-  ): LayerData {
-    return nextLayerDraft(layers, plane, nameFor, this._engineCtl.engine?.usedLayerIds(), this._projectStore.idMark())
-  }
-
-  private _createLayer(plane: string): void {
-    const sceneId = this._scenes.currentSceneId
-    if (!sceneId) return
-    const layers = this._loadedProject?.resource.maps.get(sceneId)?.mapData?.layers
-    if (!layers) return
-    const activeId = this._scene_editor_view.activeLayerId
-    const active = activeId ? layers.find((l) => l.id === activeId) : undefined
-    const engine = this._engineCtl.engine
-    const layer = this._layerDraft(layers, isLayerPlane(plane) ? plane : active?.plane)
-    if (!engine?.addLayer(layer)) return
-    this._scene_editor_view.selectLayer(layer.id)
-    this._toasts.showToast(_('Added “%s”').replace('%s', () => layer.name))
   }
 
   /** Of the map that is open now. */
