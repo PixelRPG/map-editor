@@ -36,6 +36,7 @@ import { oldBridges } from './old-bridges.ts'
 import { askForAbsent, askForGoneTasks, askForNobody, askForTooMany } from './people-asked-for.ts'
 import { GonePictures, picturesGone, tilesGone } from './pictures-gone.ts'
 import { collectAtlasTeleports, type LoadedProject } from './project-loader.ts'
+import { atOnce } from './reach/can-be-finished.ts'
 import { endFinding } from './reach/end-finding.ts'
 import { goneFinding } from './reach/gone-finding.ts'
 import { severalFinding } from './reach/several-finding.ts'
@@ -46,7 +47,7 @@ import { silentThings } from './silent-things.ts'
 import { starterOf } from './starter-names.ts'
 import { startsTooMany } from './starts-too-many.ts'
 import { systemsOffButUsed } from './systems-off-but-used.ts'
-import { tasksNeverDone } from './tasks-never-done.ts'
+import { type TaskNeverDone, tasksNeverDone } from './tasks-never-done.ts'
 import { unseenEnemies, unseenPeople } from './thing-pictures.ts'
 import { thingsGone } from './things-gone.ts'
 import { needGoneThings } from './things-steps-need.ts'
@@ -74,10 +75,12 @@ export function gameLists(resource: Resource, { soundUsages, locale }: GameLists
   const { data } = resource
   const maps = loadedMapData(resource.maps.values())
   const users = { project: data, maps, characterIds: listCharacterViewModels(data).map(({ id }) => id) }
+  let never: TaskNeverDone[] | null = null
   return {
     users,
     languages: languageRows(data, maps),
-    neverDone: tasksNeverDone(users),
+    /** Dear, and nothing on the page shows it before somebody opens a task or the Checkup. */
+    neverDone: () => (never ??= tasksNeverDone(users)),
     flags: buildFlagRows(users),
     items: buildItemRows(users),
     routines: buildRoutineRows(users),
@@ -97,12 +100,18 @@ export interface SlowAnswers {
   readonly hardToRead: boolean
 }
 
-/** The Checkup of a loaded game. The Game page and the assistant both read this one. */
-export function checkupOf(
+/** The Checkup of a loaded game, all of it at once. */
+export const checkupOf = (...game: Parameters<typeof checkupInBits>): CheckupRow[] => atOnce(checkupInBits(...game))
+
+/**
+ * The Checkup of a loaded game. The Game page and the assistant both read this one. In a large game all of it takes
+ * longer than a frame: `yield` hands over between the questions, the dear ones by themselves.
+ */
+export function* checkupInBits(
   resource: Resource,
   { users, languages, neverDone, flags, items, routines, sounds }: GameLists,
   { walked, hardToRead }: SlowAnswers,
-): CheckupRow[] {
+): Generator<void, CheckupRow[]> {
   const { project: data, maps, characterIds } = users
   const doors = collectAtlasTeleports([...maps], data.entityLibrary ?? [])
   const ownerOf = usageOwnerLookup(users)
@@ -113,7 +122,7 @@ export function checkupOf(
   })
   const missingPictures = resource.missingPictures()
   const gone = new GonePictures(sheetsOf(resource), new Set(missingPictures.map(({ spriteSetId }) => spriteSetId)))
-  return buildGameCheckup({
+  const places = {
     playerActorId: data.playerActorId ?? null,
     startMapId: data.startup?.initialMapId ?? null,
     maps: maps.map(({ id, name, spriteSets }) => ({ id, name, spriteSetIds: spriteSets?.map((set) => set.id) })),
@@ -129,6 +138,9 @@ export function checkupOf(
     outOfReach: walked.outOfReach.shutIn.map(placedAt),
     onWall: walked.outOfReach.onWall.map(placedAt),
     walledIn: walledIn(data, resource.maps.values()),
+  }
+  yield
+  const missing = {
     characterIds,
     missingPictures,
     picturesGone: picturesGone(users, gone),
@@ -144,23 +156,36 @@ export function checkupOf(
     unreadEntries: unreadEntriesOf(data).map(unreadNameOf),
     unreadOnMaps: unreadOnMaps(data, maps),
     hardToRead,
+  }
+  yield
+  const people = {
     heroCannotFight: heroCannotFight(data),
     heroWithoutSwing: heroWithoutSwing({ ...users, project: data }),
     othersCannotFight: othersWhoCannotFight(data),
+  }
+  yield
+  const things = {
     oldBridges: oldBridges(resource.spriteSets, maps, starterOf).length > 0,
     halfEnemies: halfEnemies(data, maps),
     silentThings: silentThings(data, maps),
     withoutWords: withoutWords(data, maps),
     emptyLines: emptyLines(data, maps),
     neverLifted: neverLifted(data, maps),
+  }
+  yield
+  const gold = {
     goldInVain: goldInVain(users),
     askForGoldInVain: askForGoldInVain(users),
     seenAtTheStart: seenAtTheStart(data, maps),
+  }
+  yield
+  const tasks = { tasksNeverDone: neverDone() }
+  yield
+  const unused = {
     systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),
     unseenEnemies: unseenEnemies(data).length,
     unseenPeople: unseenPeople(data).length,
     lostTaskRefs: lostTaskRefs(data, maps),
-    tasksNeverDone: neverDone,
     groundHoles: [...resource.maps].map(([mapId, map]) => ({ mapId, count: countGroundHoles(map) })),
     languages,
     startsTooMany: startsTooMany(data, maps),
@@ -169,17 +194,28 @@ export function checkupOf(
     neverHappens: neverHappens(users),
     neverTheirTurn: neverTheirTurn(users),
     itemsNobodyGives: itemsNobodyGives(users),
-    tooFewKeys: tooFewKeys(users),
+  }
+  yield
+  const keys = { tooFewKeys: tooFewKeys(users) }
+  yield
+  const asked = {
     askForNobody: askForNobody(users),
     askForAbsent: askForAbsent(users),
     askForTooMany: askForTooMany(users),
     askForGoneTasks: askForGoneTasks(users),
     askForGoneAnswers: askForGoneAnswers(users),
+  }
+  yield
+  const left = {
     flagsNeverSet: flagsNeverSet(users),
     needGoneThings: needGoneThings(users),
     unfinished: unfinishedThings(users),
     left: leftToDo({ project: data, maps, items, sounds: sounds.own, routines, flags }),
-    isMeantSo: (left) => isMeantSo(data.properties, left),
+  }
+  yield
+  return buildGameCheckup({
+    ...{ ...places, ...missing, ...people, ...things, ...gold, ...tasks, ...unused, ...keys, ...asked, ...left },
+    isMeantSo: (one) => isMeantSo(data.properties, one),
   })
 }
 

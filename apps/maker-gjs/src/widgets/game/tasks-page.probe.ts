@@ -70,7 +70,7 @@ const MODEL: TasksPageModel = {
   tasks: [LANTERN, { ...LANTERN, id: 'boat', title: 'Donaudampfschifffahrtsgesellschaft besuchen' }],
   languages: { default: 'de', others: ['en'], plain: 'de' },
   isOn: false,
-  neverDone: ['lantern', 'boat'],
+  neverDone: () => ['lantern', 'boat'],
 }
 
 export function openTasks() {
@@ -180,7 +180,7 @@ export function openTasks() {
     /** Whether the page of "lantern" says what to do next, when nothing in the game ticks off the tasks `neverDone`. */
     saysWhatToDoNext(neverDone: readonly string[]): boolean {
       const before = model
-      model = { ...model, neverDone }
+      model = { ...model, neverDone: () => neverDone }
       page.setData(model)
       page.editTask('lantern')
       settle()

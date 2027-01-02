@@ -28,8 +28,8 @@ import { pictureOf } from '../widgets/objects/object-gallery.ts'
 import type { TitleModel, TitlePictureChoice } from '../widgets/game/title-picture-row.ts'
 import type { GameView, GameViewModel } from '../widgets/game-view.ts'
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
-import { checkupOf, gameLists } from './game-checkup.ts'
-import type { CheckupLink } from './game-checkup.model.ts'
+import { checkupInBits, gameLists } from './game-checkup.ts'
+import type { CheckupLink, CheckupRow } from './game-checkup.model.ts'
 import { editSkin } from './look-edit.ts'
 import { editScreen } from './look-screen-edit.ts'
 import { lookScreenModel } from './look-screen.model.ts'
@@ -43,6 +43,7 @@ import { starterOf } from './starter-names.ts'
 import { mendEnemies } from './half-enemies.ts'
 import { mendSilent } from './silent-things.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, givePlayerKit, turnFightingOn } from './hero-kit.ts'
+import { InQuiet } from './in-quiet.ts'
 import { EndWatch } from './reach/end-watch.ts'
 import {
   createTask,
@@ -323,6 +324,9 @@ export class GameController {
     if (this.store.project && this.view.get_mapped()) this._fill()
   })
 
+  /** Made ready while nothing else is to be done, for whoever opens that section. */
+  private _checkup: InQuiet<CheckupRow[]> | null = null
+
   /** Once for a run of edits: a friend dragging a thing sends many. */
   private _rebuildSoon(): void {
     if (this._soon) return
@@ -507,6 +511,8 @@ export class GameController {
    */
   private _rebuild(): void {
     const resource = this.store.resource
+    this._checkup?.stop()
+    this._checkup = null
     if (!resource?.data) {
       this._endWatch.stop()
       this.view.setData(null)
@@ -535,6 +541,9 @@ export class GameController {
         : EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
 
     const walked = this._endWatch.look(resource.path, { project: data, maps: [...resource.maps.values()] })
+    const hardToRead = this.skinCheck.hardToRead(resource)
+    const checkup = new InQuiet(checkupInBits(resource, lists, { walked, hardToRead }))
+    this._checkup = checkup
     const model: GameViewModel = {
       name: data.name ?? '',
       author: typeof props.author === 'string' ? props.author : '',
@@ -542,8 +551,8 @@ export class GameController {
       description: typeof props.description === 'string' ? props.description : '',
       tileSize,
       path: resource.path,
-      gameRules: buildGameRulesModel({ project: data, maps, spriteSets: resource.spriteSets }),
-      checkup: checkupOf(resource, lists, { walked, hardToRead: this.skinCheck.hardToRead(resource) }),
+      gameRules: () => buildGameRulesModel({ project: data, maps, spriteSets: resource.spriteSets }),
+      checkup: () => checkup.get(),
       startMap: mapOptions.find((m) => m.id === startMapId) ?? null,
       hero: characters.find((c) => c.id === heroId) ?? null,
       moreHeroes: Array.from({ length: playersOf(data) - 1 }, (_none, i) => {
@@ -573,7 +582,7 @@ export class GameController {
         tasks: this.store.tasks(),
         languages: textLanguages(data),
         isOn: tasksOn(data),
-        neverDone: neverDone.map(({ taskId }) => taskId),
+        neverDone: () => neverDone().map(({ taskId }) => taskId),
       },
     }
     this.view.setData(model)

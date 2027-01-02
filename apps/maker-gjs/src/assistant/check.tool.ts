@@ -1,7 +1,8 @@
 import type { CheckupRow } from '../services/game-checkup.model.ts'
 import { checkupOf, gameLists } from '../services/game-checkup.ts'
 import type { ProjectStore } from '../services/project-store.ts'
-import { type WalkAnswers, walkAnswers } from '../services/reach/walk-answers.ts'
+import { atOnce } from '../services/reach/can-be-finished.ts'
+import { walkAnswers } from '../services/reach/walk-answers.ts'
 import { isHardToRead } from '../services/skin-check.ts'
 import { Asked } from './asked.ts'
 import { checkWords } from './check-words.ts'
@@ -28,14 +29,7 @@ export const checkTool: Tool = {
 export async function checkupNow(store: ProjectStore): Promise<readonly CheckupRow[]> {
   const { resource } = store
   if (!resource) throw new Refusal('No game is open.')
-  const walked = toTheEnd(walkAnswers({ project: resource.data, maps: [...resource.maps.values()] }))
+  const walked = atOnce(walkAnswers({ project: resource.data, maps: [...resource.maps.values()] }))
   const lists = gameLists(resource, { soundUsages: store.soundUsages(), locale: 'en' })
   return checkupOf(resource, lists, { walked, hardToRead: await isHardToRead(resource) })
-}
-
-function toTheEnd(work: Generator<void, WalkAnswers>): WalkAnswers {
-  for (;;) {
-    const { done, value } = work.next()
-    if (done) return value
-  }
 }
