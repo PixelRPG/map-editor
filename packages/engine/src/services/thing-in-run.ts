@@ -92,7 +92,7 @@ export function takeLibraryInRun(scene: MapScene, changes: ReadonlyMap<string, E
     else if (change === 'changed' || (change === 'new' && stayInRun(scene, thing.id))) renewInRun(scene, thing, thing)
     else if (change === 'new') scene.spawnPlacement(thing)
   }
-  // One that is "only there when" may have another condition now.
+  // One that is "only there when" may have another condition now, and a task another way to be done.
   SessionState.get(scene, GameSaveStateComponent)?.run.lookAgain()
 }
 

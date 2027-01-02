@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
+import { GameProjectFormat } from '../format/GameProjectFormat.ts'
 import type { GameProjectData, ItemDefinition } from '../types/index.ts'
 import { classifyOp } from './op-category.ts'
 import {
@@ -51,6 +52,14 @@ export default async () => {
       expect(data.items).toStrictEqual([{ ...potion, kind: 'key' }])
     })
 
+    await it('an item that is gone in a run is in no file of a game', async () => {
+      const file = { ...project(), maps: [{ id: 'm', name: 'M', path: 'maps/m.json', type: 'map' }] }
+      const opened = GameProjectFormat.open(
+        JSON.stringify({ ...file, items: [potion, { ...potion, id: 'old', isGone: true }] }),
+      )
+      expect(opened.items).toStrictEqual([potion])
+    })
+
     await it('a peer sending a malformed entry changes nothing', async () => {
       const data = project([potion])
       for (const bad of [
@@ -58,6 +67,8 @@ export default async () => {
         'x',
         { ...potion, id: 'No Good' },
         { ...potion, name: ' ' },
+        // Only the project of a run says that of one.
+        { ...potion, isGone: true },
         { ...potion, kind: 'weapon' },
         { ...potion, price: -2 },
         { ...potion, stack: 0 },

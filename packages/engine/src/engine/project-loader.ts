@@ -6,7 +6,6 @@ import { TaskNewsComponent } from '../components/task-news.component.ts'
 import {
   type GameSaveRecord,
   GameSaveStateComponent,
-  initialFlagValues,
   initialSaveRecord,
 } from '../components/game-save-state.component.ts'
 import {
@@ -45,7 +44,8 @@ import { heroesIn, heroOf, isHeroOf, sitsOut, standingOf } from '../services/her
 import { placementById } from '../services/map-lookup.ts'
 import { startFlags } from '../services/start-flag.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
-import { gameNamed, type MapData, nameText, textLanguages } from '../types/data/index.ts'
+import { renewFlagValues } from '../services/renew-flags.ts'
+import { gameNamed, type MapData, nameText, type ProjectLanguages, textLanguages } from '../types/data/index.ts'
 import { pauseRun } from '../services/run-pause.ts'
 import { isHeld, isPutAway, livingMaps, shownMapOf } from '../services/scene-life.ts'
 import { saveSessionOfRun } from '../services/save-session.ts'
@@ -148,8 +148,8 @@ export interface ProjectLoaderHost {
   setStatus(status: EngineStatus): void
   /** Whether the world of the CURRENT scene is alive, read before a switch is performed. */
   isWorldAlive(): boolean
-  /** The language a test run shows text in; `undefined` = the project default. */
-  playLocale(): string | undefined
+  /** Which of these somebody here reads a run in; `undefined` = the project default. */
+  playLocale(languages: ProjectLanguages | undefined): string | undefined
   /**
    * The key the local player's half of the save record is filed under.
    * A stable per-installation id the host supplies, never a peer id —
@@ -822,7 +822,7 @@ export class ProjectLoader {
 
   /** The leader changed these records of it. */
   takeLedEdits(edits: readonly RecordEdit[]): void {
-    if (this.resource) this.inRun(takeRecordEdits(this.ledProject(this.resource), edits))
+    if (this.resource && edits.length > 0) this.inRun(takeRecordEdits(this.ledProject(this.resource), edits))
   }
 
   /**
@@ -832,19 +832,31 @@ export class ProjectLoader {
   renewRun(): readonly RecordEdit[] {
     const { taken, resource } = this
     if (!taken || !resource) return []
-    const known = new Set(taken.flags?.map(({ id }) => id))
     const edits = this.editsSince()
     if (edits.length === 0) return []
+    const before = [...(taken.flags ?? [])]
     const changes = takeRecordEdits(taken, edits)
-    const fresh = initialFlagValues((taken.flags ?? []).filter(({ id }) => !known.has(id)))
-    this.memory.commit(({ world }) => void Object.assign(world.flags, { ...fresh, ...world.flags }))
+    this.memory.commit(({ world }) => renewFlagValues(world, before, taken.flags ?? []))
     this.inRun(changes)
     return edits
   }
 
   private inRun(changes: RunChanges): void {
-    if (changes.entries.size + changes.items.size === 0) return
-    for (const scene of livingMaps(this.host.excalibur)) if (scene instanceof MapScene) scene.takeLibrary(changes)
+    for (const scene of livingMaps(this.host.excalibur)) {
+      if (!(scene instanceof MapScene)) continue
+      if (changes.hasOtherLanguages && this.taken) {
+        const { languages, plainTextLanguage } = this.taken
+        scene.takeLanguage({ locale: this.host.playLocale(languages), plainTextLanguage })
+      }
+      scene.takeChanges(changes)
+    }
+  }
+
+  /** What one can read the game on the screen in. Whoever plays along may have another copy of it open. */
+  get languages(): ProjectLanguages | undefined {
+    const { resource } = this
+    const scene = this.host.excalibur.currentScene
+    return resource && scene && looksOn(scene) ? this.ledProject(resource).languages : resource?.data.languages
   }
 
   /** Show the run another device leads, on a map {@link prepareMaps} has brought. Like a door, but nothing is decided here. */
@@ -1146,7 +1158,7 @@ export class ProjectLoader {
       items: projectData?.items,
       routines: projectData?.routines,
       saveRecord,
-      locale: this.host.playLocale(),
+      locale: this.host.playLocale(projectData?.languages),
       localPlayerId: this.host.localPlayerId(),
       saves: this.saveHost(),
       heroFigure: (number) => {

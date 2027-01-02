@@ -8,13 +8,25 @@ import {
   ENTITY_UPSERT_KIND,
   FLAG_UPSERT_KIND,
   ITEM_UPSERT_KIND,
+  LANGUAGES_SET_KIND,
   ROUTINE_UPSERT_KIND,
+  TASK_ORDER_KIND,
+  TASK_REMOVE_KIND,
+  TASK_UPSERT_KIND,
 } from '../sync/project-operations.ts'
 import { assertProjectPaths, isPlainFilename } from '../sync/project-paths.ts'
 import { sanitizeFlags } from '../types/data/FlagData.ts'
-import { type GameProjectData, isEntityDefinition, type SpriteSetData } from '../types/data/index.ts'
+import {
+  type GameProjectData,
+  isEntityDefinition,
+  isLocaleCode,
+  languagesError,
+  type SpriteSetData,
+} from '../types/data/index.ts'
 import { sanitizeItems } from '../types/data/items.ts'
 import { sanitizeRoutines } from '../types/data/routines.ts'
+import { isStableId } from '../types/data/stable-id.ts'
+import { sanitizeTasks } from '../types/data/TaskData.ts'
 import { listIn, nameIn, type Raw, rawOf } from './read.ts'
 
 /**
@@ -41,23 +53,43 @@ const isOne = (sanitize: (list: readonly unknown[]) => readonly unknown[]) => (v
 const isBuildable = (value: unknown): boolean =>
   isEntityDefinition(value) && validateEntityDefinitionDetailed(value).errors.length === 0
 
-/** Of every edit: the field of its payload, and whether what is in it can be used. */
-const EDITS: Readonly<Record<string, readonly [field: string, isGood: (value: unknown) => boolean]>> = {
-  [ENTITY_UPSERT_KIND]: ['entity', isBuildable],
-  [ENTITY_REMOVE_KIND]: ['entityId', (value) => nameIn(value) !== null],
-  [ITEM_UPSERT_KIND]: ['item', isOne(sanitizeItems)],
-  [FLAG_UPSERT_KIND]: ['flag', isOne(sanitizeFlags)],
-  [ROUTINE_UPSERT_KIND]: ['routine', isOne(sanitizeRoutines)],
+const isId = (value: unknown): boolean => nameIn(value) !== null
+
+/** In a run an item may be gone, which the file of a game cannot say of one. */
+const isGone = (item: unknown): boolean => rawOf(item)?.isGone === true
+function withoutGone(item: unknown): unknown {
+  const { isGone: _, ...others } = rawOf(item) ?? {}
+  return others
+}
+const isItemOfRun = (value: unknown): boolean =>
+  (isGone(value) || rawOf(value)?.isGone === undefined) && isOne(sanitizeItems)(withoutGone(value))
+
+/** Of every edit: the fields of its payload, and whether what is in each can be used. */
+const EDITS: Readonly<Record<string, Readonly<Record<string, (value: unknown) => boolean>>>> = {
+  [ENTITY_UPSERT_KIND]: { entity: isBuildable },
+  [ENTITY_REMOVE_KIND]: { entityId: isId },
+  [ITEM_UPSERT_KIND]: { item: isItemOfRun },
+  [FLAG_UPSERT_KIND]: { flag: isOne(sanitizeFlags) },
+  [ROUTINE_UPSERT_KIND]: { routine: isOne(sanitizeRoutines) },
+  [TASK_UPSERT_KIND]: { task: isOne(sanitizeTasks) },
+  [TASK_REMOVE_KIND]: { taskId: isId },
+  [TASK_ORDER_KIND]: { taskIds: (value) => Array.isArray(value) && value.every(isStableId) },
+  [LANGUAGES_SET_KIND]: {
+    languages: (value) => languagesError(value) === null,
+    plainTextLanguage: isLocaleCode,
+  },
 }
 
 function editIn(value: unknown): RecordEdit | null {
   const raw = rawOf(value)
   const kind = nameIn(raw?.kind)
   if (kind === null || !Object.hasOwn(EDITS, kind)) return null
-  const [field, isGood] = EDITS[kind]
-  const content = rawOf(raw?.payload)?.[field]
-  // Nothing beside it gets in, such as a `before`: the leader is right.
-  return isGood(content) ? ({ kind, payload: { [field]: content } } as unknown as RecordEdit) : null
+  const said = rawOf(raw?.payload)
+  const fields = Object.entries(EDITS[kind])
+  if (!fields.every(([field, isGood]) => isGood(said?.[field]))) return null
+  // Nothing beside them gets in, such as a `before`: the leader is right.
+  const payload = Object.fromEntries(fields.map(([field]) => [field, said?.[field]]))
+  return { kind, payload } as unknown as RecordEdit
 }
 
 /** Checked like the file of a game, or like what a friend who builds along sends; `null` = nothing a leader says. */
@@ -70,9 +102,13 @@ export function projectWordIn(value: unknown): ProjectWord | null {
 }
 
 function wholeIn({ whole }: Raw): ProjectWord | null {
+  const said = rawOf(whole)
+  const items = Array.isArray(said?.items) ? said.items : []
+  const gone = new Set(items.filter(isGone).map((item) => rawOf(item)?.id))
   try {
-    const project = GameProjectFormat.open(JSON.stringify(whole))
+    const project = GameProjectFormat.open(JSON.stringify({ ...said, items: items.map(withoutGone) }))
     assertProjectPaths(project)
+    for (const item of project.items ?? []) if (gone.has(item.id)) item.isGone = true
     return { whole: project }
   } catch {
     return null

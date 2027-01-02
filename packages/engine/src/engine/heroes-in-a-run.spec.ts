@@ -7,6 +7,7 @@ import {
   ControlLockComponent,
   LungeComponent,
   PlayerActorComponent,
+  StatsComponent,
   StatsRuntimeComponent,
   WeaponComponent,
 } from '../components/index.ts'
@@ -37,7 +38,8 @@ const hearts = (maxHp: number) => ({ type: 'stats', maxHp })
 
 async function friends(components: readonly unknown[] = speaks('Hello'), more: TwoDevices = {}) {
   const onOpened = ({ data, engine }: Game) => {
-    applyGameSystemsSet(data, { ...data.gameSystems, stats: { enabled: true }, 'combat-action': { enabled: true } })
+    const on = { stats: { enabled: true }, 'combat-action': { enabled: true }, inventory: { enabled: true } }
+    applyGameSystemsSet(data, { ...data.gameSystems, ...on })
     heroWith(data, moves(6), hearts(3))
     engine.projectChanged()
   }
@@ -105,6 +107,30 @@ export default async () => {
         [2, 2],
         [2, 2],
       ])
+    })
+
+    await it('wear what they wore when they change, which counts once', async () => {
+      const rig = await friends(
+        [
+          { type: 'collision' },
+          { type: 'trigger', on: 'action-button' },
+          { type: 'actions', actions: [{ id: 'give', type: 'give-item', itemId: 'sword', qty: 1 }] },
+        ],
+        { items: [{ id: 'sword', name: 'Sword', kind: 'gear', slot: 'hand', modifiers: { attack: 2, maxHp: 2 } }] },
+      )
+      const attack = () => rig.ofGuest((hero) => hero.get(StatsComponent)?.gear.attack)
+      const both = <T>(one: T) => [one, one]
+      await rig.press()
+      rig.leader.game.scene().mapEvents.emit(EngineEvent.HEAL_REQUESTED, { amount: 'full', playerId: GUEST })
+      await rig.pass(300)
+      expect([rig.hp(), attack()]).toStrictEqual([both([5, 5]), both(2)])
+      await rig.edit((data) => heroWith(data, hearts(6)))
+      expect([rig.hp(), attack()]).toStrictEqual([both([8, 8]), both(2)])
+      await rig.hurt(1)
+      await rig.edit((data) => heroWith(data, hearts(9)))
+      expect([rig.hp(), attack()]).toStrictEqual([both([7, 11]), both(2)])
+      await rig.edit((data) => heroWith(data, hearts(3)))
+      expect([rig.hp(), attack(), rig.along.problem]).toStrictEqual([both([5, 5]), both(2), null])
     })
 
     await it('can do what they could until a talk is read', async () => {

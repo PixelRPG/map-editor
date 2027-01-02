@@ -76,21 +76,41 @@ export default async () => {
       expect(editsForRun(run, now)).toStrictEqual([])
     })
 
-    await it('has an item as it is now, and leaves a flag and a list that was there as it is', async () => {
+    await it('has an item, a flag and a list as they are now, and keeps a flag and a list that were deleted', async () => {
       const now = project()
       const flag = { id: 'open', name: 'open', kind: 'yes-no', initial: false, scope: 'game' }
-      Object.assign(now, { flags: [flag] })
+      const list = { id: 'talk', name: 'talk', actions: [] }
+      Object.assign(now, { flags: [flag, { ...flag, id: 'old' }], routines: [list, { ...list, id: 'old' }] })
       const run = projectOfRun(now)
       now.items = [
         { ...PEAR, name: 'Big pear' },
         { ...PEAR, id: 'plum' },
       ] as GameProjectData['items']
-      Object.assign(now, { flags: [{ ...flag, name: 'shut' }] })
+      Object.assign(now, { flags: [{ ...flag, name: 'shut' }], routines: [{ ...list, name: 'chat' }] })
       const { items } = takeRecordEdits(run, editsForRun(run, now))
       expect([...items]).toStrictEqual(['pear', 'plum'])
       expect(run.items?.map(({ id, name }) => `${id} ${name}`)).toStrictEqual(['pear Big pear', 'plum Pear'])
-      expect(run.flags?.map(({ name }) => name)).toStrictEqual(['open'])
+      expect(run.flags?.map(({ id, name }) => `${id} ${name}`)).toStrictEqual(['open shut', 'old open'])
+      expect(run.routines?.map(({ id, name }) => `${id} ${name}`)).toStrictEqual(['talk chat', 'old talk'])
       expect(editsForRun(run, now)).toStrictEqual([])
+    })
+
+    await it('has the tasks in the order of the game, and the languages in what the systems hold', async () => {
+      const now = project()
+      const task = (id: string, title = id) => ({ id, title, doneWhen: { type: 'flag-is', flag: 'open' } })
+      Object.assign(now, { tasks: [task('a'), task('b'), task('c')] })
+      const run = projectOfRun(now)
+      const { tasks, languages } = run
+      Object.assign(now, {
+        tasks: [task('c'), task('d'), task('a', 'new')],
+        languages: { default: 'de', others: ['en'] },
+        plainTextLanguage: 'en',
+      })
+      const { hasOtherLanguages } = takeRecordEdits(run, editsForRun(run, now))
+      expect([run.tasks === tasks, run.languages === languages, hasOtherLanguages]).toStrictEqual([true, true, true])
+      expect([tasks, languages, run.plainTextLanguage]).toStrictEqual([now.tasks, now.languages, 'en'])
+      expect(editsForRun(run, now)).toStrictEqual([])
+      expect(takeRecordEdits(run, []).hasOtherLanguages).toBe(false)
     })
 
     await it('remembers a deleted item and what it looks like, for whoever has one, until it is there again', async () => {

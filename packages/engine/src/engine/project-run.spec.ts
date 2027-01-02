@@ -1,7 +1,7 @@
 /**
  * The project belongs to the host; the engine reads the host's object. A run
- * takes it as it is when it starts. While it goes on it has the people and things
- * as they are edited, and the rest as it began.
+ * takes it as it is when it starts. While it goes on it has the people, things and words
+ * as they are edited, and the game systems as it began.
  *
  * The real engine façade, loader, scene and game systems; only Excalibur's
  * own engine (canvas, GL, clock) is stood in for.
@@ -37,8 +37,8 @@ import { DOM_AVAILABLE, counter, hero, routine, place, open } from './played-pro
 
 const isCameraControl = (system: System) => system instanceof CameraControlSystem
 const OLD = { text: 'old', count: 1, fresh: undefined, speed: 32, pear: false, combat: false }
-/** The people and things are the new ones, and so is what nobody knew before. */
-const MEANWHILE = { ...OLD, count: 5, fresh: true, pear: true }
+/** Of the old game only the game systems are left, and how fast the hero is. */
+const MEANWHILE = { ...OLD, text: 'new', count: 5, fresh: true, pear: true }
 const NEW = { text: 'new', count: 5, fresh: true, speed: 64, pear: true, combat: true }
 
 export default async () => {
@@ -85,7 +85,7 @@ export default async () => {
       expect([text, count]).toStrictEqual(['new', 5])
     })
 
-    await it('has people and things in a run at once, through a door too, and the rest in the next', async () => {
+    await it('has people, things and lists in a run at once, through a door too, and the game systems in the next', async () => {
       const game = await open()
       game.engine.setRuntimeMode(true)
       game.editAll()

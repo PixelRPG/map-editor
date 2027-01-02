@@ -31,6 +31,7 @@ import type { Command } from '../commands/index.ts'
 import { RemoteCursorRenderer } from '../sync/index.ts'
 import { AssistantPresenceController } from '../services/assistant-presence.ts'
 import { HeroFollow } from '../services/hero-follow.ts'
+import { chosenLocale, playerOptions } from '../services/player-options.ts'
 import { CommandHistory } from './command-history.ts'
 import { EditOperations } from './edit-operations.ts'
 import { EditorCamera } from './editor-camera.ts'
@@ -205,7 +206,7 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
     backdropColor: Color.Transparent,
     setStatus: () => {},
     isWorldAlive: () => engine.isWorldAlive(),
-    playLocale: () => engine.playLocale,
+    playLocale: (languages) => chosenLocale(playerOptions(excalibur as unknown as ExcaliburEngine), languages),
     localPlayerId: () => 'local',
     saveStore: () => engine.saveStore,
     reducedMotion: () => (engine as unknown as { _reducedMotion?: boolean })._reducedMotion ?? false,
