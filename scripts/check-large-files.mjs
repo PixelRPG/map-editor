@@ -19,10 +19,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** From here on a file needs a limit of its own. */
 const LARGE = 2000
 
-/** The window and the view have a few lines of room for branches that are under way. */
+/** The window has a few lines of room for branches that are under way. */
 const LIMITS = {
   'apps/maker-gjs/src/widgets/application-window.ts': 3060,
-  'apps/maker-gjs/src/widgets/scene-editor-view.ts': 2090,
 }
 
 const ADVICE = `

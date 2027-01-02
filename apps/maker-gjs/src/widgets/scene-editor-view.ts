@@ -14,7 +14,6 @@ import {
   type EntityDefinition,
   type FlagKind,
   type FlagScope,
-  type LayerPlane,
   type MapData,
   type WayTap,
   resolvePlacementDefinition,
@@ -39,9 +38,6 @@ import {
   EditorPages,
   type Engine,
   type BuiltRun,
-  type LayerDescriptor,
-  planeOf,
-  populatedPlanes,
   RightInspector,
   type SampleScene,
   type FollowedAway,
@@ -68,9 +64,7 @@ import type { AskForLock } from './objects/lock-dialog.ts'
 import type { DoorInfo } from '../services/arrival-flow.ts'
 import { loadStarterPacks, loadTilesetPacks, packCards } from '../services/starter-pack-catalog.ts'
 import { RoundDrawing } from '../services/round-drawing.ts'
-import { toLayerDescriptors } from '../services/layer-descriptors.ts'
-import { planeTarget } from '../services/layer-draft.ts'
-import { layerForThings, layerToLayOn, layerToOpen } from '../services/map-places-store.ts'
+import { layerToLayOn } from '../services/map-places-store.ts'
 import { type SearchedSet, searchedPictures } from '../services/starter-names.ts'
 import { sheetsNotOnMap } from '../services/map-sheets.ts'
 import { MapThings } from '../services/map-things.ts'
@@ -83,6 +77,7 @@ import type { PicturedRoom } from './scene-editor/ready-made-shelf.ts'
 import { mapAskOf } from './scene-editor/map-ask.model.ts'
 import { wireBrushPage, wireLayersPage, wireSelectedPage } from './scene-editor/inspector-wiring.ts'
 import { MapBrushes } from './scene-editor/map-brushes.ts'
+import { MapLayers } from './scene-editor/map-layers.ts'
 import { MapTips } from './scene-editor/map-tips.ts'
 import { MemoryWriter } from './scene-editor/memory-writer.ts'
 import { PanelMemory } from './scene-editor/panel-memory.ts'
@@ -102,7 +97,6 @@ import {
   peopleNames,
   placementChoices,
 } from '../services/project-store-entities.ts'
-import { uniqueIdFrom } from '../services/project-store.ts'
 import { spriteSetLabel } from '../services/figures.ts'
 import { askedOptions } from '../services/question-choices.ts'
 import { shopsInGame } from '../services/shops-in-game.ts'
@@ -179,8 +173,8 @@ export interface GoneFromHand {
  * The active tile and layer live ONLY on the engine's session singleton
  * (`ActiveTileComponent` / `ActiveLayerComponent`); this view holds no
  * copy. It writes them through {@link MapBrushes.setTile} /
- * {@link _setActiveLayer} and reads them back through
- * {@link MapBrushes} / {@link _activeLayerId} to re-render the two
+ * {@link MapLayers.select} and reads them back through
+ * {@link MapBrushes} / {@link MapLayers.activeId} to re-render the two
  * surfaces that show them — the pages and the OSD chips.
  *
  * The engine counts tiles through all sheets of a map (`tileNumbers`); the
@@ -197,7 +191,6 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _sceneName = ''
   private readonly _panelMemory = new PanelMemory<Gtk.Widget>()
   private _engine: Engine | null = null
-  private _layers: LayerDescriptor[] = []
   /** The project's player sprite, drawn in every depth glyph (`null` = silhouette). */
   private _heroPaintable: Gdk.Paintable | null = null
   /** Placeable library objects — feeds the Brush-page grid + the context-chip popover. */
@@ -206,13 +199,6 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _armedObjectId: string | null = null
   /** The active editor tool — decides what the badge shows (tile vs object). */
   private _activeTool: EditorTool = 'select'
-  /** The active layer's name, for the sentence beside the badge. */
-  private _activeLayerName = ''
-  /**
-   * The layer a plane chip returns to. A person who moves Above → Below
-   * → Above expects their roof layer back, not the plane's first one.
-   */
-  private _lastLayerByPlane = new Map<LayerPlane, string>()
   /** What there is to paint with on this map, and which of it is in the hand. */
   readonly brushes = new MapBrushes(this._pages.brush, {
     editor: () => this._editor,
@@ -223,6 +209,16 @@ export class SceneEditorView extends ResponsiveEditorView {
     isWanted: (spriteSetId, keepPiece) => this._isSheetWanted(spriteSetId, keepPiece),
     brushChanged: () => this._syncContextChip(),
     wallsChanged: () => this._syncBrushLabel(),
+  })
+  /** The layers of this map, and which of them is worked on. */
+  readonly layers = new MapLayers(this._pages.layers, this._pages.brush, {
+    editor: () => this._editor,
+    engine: () => this._engine,
+    tool: () => this._activeTool,
+    idMark: () => this.idMark(),
+    layerChanged: () => this._syncBrushLabel(),
+    addLayerTo: (plane) => this.activate_action('win.new-layer', GLib.Variant.new_string(plane)),
+    deleted: (name) => this.emit('layer-deleted', name),
   })
   /**
    * The LIVE `MapData` of the open map — the very object the engine
@@ -701,7 +697,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    * while `_excalibur` is null, so the writes silently disappear.
    * The host orchestrator (`_hydrateSceneEditor`) is responsible for
    * ordering `ensureForMap` before `populateFromProject` so the
-   * inspector's `setTile/_setActiveLayer` writes land on a
+   * inspector's writes of a tile or a layer land on a
    * live engine.
    */
   setEngineWidget(widget: Gtk.Widget | null, engine?: Engine | null): void {
@@ -774,19 +770,9 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (isRunOn) this.setPlaying(who === null)
   }
 
-  /**
-   * Mirror an engine-side layer-flag change (the `LAYER_FLAG_CHANGED`
-   * event — fired for local toggles, undo/redo AND inbound peer ops)
-   * into this view's `_layers` cache + the Layers page's eye/padlock
-   * row state. The tab write is re-emit-free, so a mirrored change
-   * never dispatches a second command. This is the single owner of
-   * the cache update — the toggle handlers themselves don't write it
-   * (anti-parallel-state: one mutating path).
-   */
+  /** See {@link MapLayers.setFlag}. */
   setLayerFlag(layerId: string, flag: 'visible' | 'locked', value: boolean): void {
-    const idx = this._layers.findIndex((l) => l.id === layerId)
-    if (idx >= 0) this._layers[idx] = { ...this._layers[idx], [flag]: value }
-    this._pages.layers.setLayerState(layerId, flag, value)
+    this.layers.setFlag(layerId, flag, value)
   }
 
   override setPlayers(players: number): void {
@@ -942,7 +928,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.toolGroup.setActiveTool(tool)
     if (this._activeTool === tool) return
     this._activeTool = tool
-    this._followTool()
+    this.layers.followTool()
     if (tool !== 'select') this._leaveThingPage()
     this._syncContextChip()
     // The panel shows what the tool takes from it. Zones have a page of their own, for any tool but this one.
@@ -1177,7 +1163,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       kind: placement.defId ? base.name : _('Thing only on this map'),
       tileX: placement.tileX,
       tileY: placement.tileY,
-      layerName: this._layers.find((l) => l.id === placement.layerId)?.name ?? placement.layerId,
+      layerName: this.layers.list.find((l) => l.id === placement.layerId)?.name ?? placement.layerId,
       paintable: paintableFor(definition, this._objectSheets),
       definition,
       baseComponentTypes: base.components.map((c) => c.type),
@@ -1231,7 +1217,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    */
   placeInlineObject(definition: EntityDefinition, tile: Tile): PlaceObjectCommand | null {
     const engine = this._engine?.excalibur
-    const layerId = layerToLayOn(this._layers, this._activeLayerId)
+    const layerId = layerToLayOn(this.layers.list, this.layers.activeId)
     if (layerId === null) return null
     const step = engine?.placeInlineObjectAt(definition, layerId, tile.x, tile.y) ? engine.nextStep('undo') : null
     return step instanceof PlaceObjectCommand ? step : null
@@ -1510,14 +1496,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     const mapData = map ?? project.resource.maps.get(sceneId)?.mapData
     if (!mapData) return
 
-    const layers = toLayerDescriptors(mapData)
-    this._layers = layers
-    this._pages.layers.setLayers(layers)
-    const open = layerToOpen(layers, layerId)
-    // The layer it would open on anyway is no choice: older versions remembered it for every map.
-    this._isLayerChosen = open !== null && open === layerId && open !== layerToOpen(layers, null)
-    if (open) this._setActiveLayer(open)
-    this._followTool()
+    this.layers.open(mapData, layerId)
 
     await this._inTurn(() => this._populateObjects(project, mapData))
 
@@ -1815,90 +1794,34 @@ export class SceneEditorView extends ResponsiveEditorView {
     this.brushes.refreshTerrains(spriteSetId, terrains, tilePx)
   }
 
-  /** The active layer id, read straight off `ActiveLayerComponent`. */
-  private get _activeLayerId(): string | null {
-    return this._engine?.excalibur?.getActiveLayer() ?? null
-  }
-
   get armedObjectBrush(): string | null {
     return this._armedObjectId
   }
 
   /** The active layer id, for hosts that create relative to it (a new layer lands in its plane). */
   get activeLayerId(): string | null {
-    return this._activeLayerId
+    return this.layers.activeId
   }
 
   /** Go to the tiles of a sheet, on the layer where the first lies. */
   showTilesOf(spriteSetId: string): void {
     const layerId = this._engine?.showTilesOf(spriteSetId)
-    if (layerId) this.selectLayer(layerId)
+    if (layerId) this.layers.select(layerId)
   }
 
-  /** Make `layerId` the active layer — engine, top-bar chip and Layers page together. */
+  /** See {@link MapLayers.select}. */
   selectLayer(layerId: string): void {
-    this._isLayerChosen = true
-    this._setActiveLayer(layerId)
+    this.layers.select(layerId)
   }
 
-  /** The active layer if it is the person's choice, to be found again when the map opens next time. */
+  /** See {@link MapLayers.chosenId}. */
   get chosenLayerId(): string | null {
-    return this._isLayerChosen ? this._activeLayerId : null
+    return this.layers.chosenId
   }
 
-  /** Until the person chooses a layer, each tool works where it is of use: things beside the hero, tiles below. */
-  private _isLayerChosen = false
-
-  private _followTool(): void {
-    if (this._isLayerChosen) return
-    const forThings = this._activeTool === 'object' ? layerForThings(this._layers) : null
-    const layerId = forThings ?? layerToOpen(this._layers, null)
-    if (layerId && layerId !== this._activeLayerId) this._setActiveLayer(layerId)
-  }
-
-  /**
-   * Re-read the map's layer list into the Layers page + popover after a
-   * `LAYER_LIST_CHANGED` (add / reorder / change of plane on ANY path —
-   * local drop, undo, redo, a peer's op). Keeps the active layer; the
-   * caller passes the live `mapData`, which is the single owner of the
-   * order, so the tab never holds an order of its own.
-   */
+  /** See {@link MapLayers.refresh}. */
   refreshLayers(mapData: MapData): void {
-    this._layers = toLayerDescriptors(mapData)
-    this._pages.layers.setLayers(this._layers)
-    const activeId = this._activeLayerId
-    if (activeId) {
-      this._pages.layers.selectLayer(activeId)
-      const layer = this._layers.find((l) => l.id === activeId)
-      if (layer) this._applyActiveLayer(layer.id, layer)
-    }
-  }
-
-  private _setActiveLayer(layerId: string): void {
-    // No short-circuit on the current value — same reasoning as
-    // `MapBrushes.setTile`: `ActiveLayerComponent` resets on every map load,
-    // so the populate-from-project replay must always reach the engine.
-    this._engine?.setActiveLayer(layerId)
-    const layer = this._layers.find((l) => l.id === layerId)
-    this._applyActiveLayer(layerId, layer)
-    // Mirror selection back to the inspector layers tab.
-    this._pages.layers.selectLayer(layerId)
-  }
-
-  /**
-   * Push the active layer into every surface that shows it: the badge's
-   * ring colour, the sentence beside it, the brush page's caption and
-   * its plane chips. One writer, so the ring and the caption can never
-   * disagree about which plane the next stroke lands on.
-   */
-  private _applyActiveLayer(layerId: string, layer: LayerDescriptor | undefined): void {
-    const plane = layer ? planeOf(layer) : 'ground'
-    this._activeLayerName = layer?.name ?? layerId
-    this._editor.brushBadge.plane = plane
-    this._pages.brush.layerName = this._activeLayerName
-    this._pages.brush.setActivePlane(plane, populatedPlanes(this._layers))
-    this._lastLayerByPlane.set(plane, layerId)
-    this._syncBrushLabel()
+    this.layers.refresh(mapData)
   }
 
   /** "Paint · Ground" — what, and where it lands. */
@@ -1914,85 +1837,13 @@ export class SceneEditorView extends ResponsiveEditorView {
    */
   private get _brushTarget(): string {
     const zone = this._activeZone
-    if (!zone) return this.brushes.pieceToLay?.name ?? this._activeLayerName
+    if (!zone) return this.brushes.pieceToLay?.name ?? this.layers.activeName
     const name = this._activeTool === 'eraser' ? undefined : this._zone(zone.zoneId)?.name
     return name ? _('Zone: %s').replace('%s', () => name) : _('Zones')
   }
 
   private _zone(zoneId: string | null) {
     return this._mapData?.zones?.find((zone) => zone.id === zoneId)
-  }
-
-  /**
-   * A plane chip was tapped: activate that plane's last-used layer, or
-   * its topmost one when this session has not been there yet. A plane
-   * with no layer gets one (a single undo step) — a new game starts
-   * with the ground only, and the author must still reach every height.
-   */
-  private _selectPlane(plane: LayerPlane): void {
-    const target = planeTarget(this._layers, plane, this._lastLayerByPlane.get(plane))
-    if (target.kind === 'existing') this.selectLayer(target.id)
-    else this.activate_action('win.new-layer', GLib.Variant.new_string(plane))
-  }
-
-  /**
-   * A row dropped in the Layers page: same plane → a reorder, another
-   * plane → a change of plane (which carries the position too). Both
-   * are registered commands, so undo and peers follow; the resulting
-   * `LAYER_LIST_CHANGED` re-reads the list into the tab.
-   */
-  private _moveLayer(layerId: string, plane: LayerPlane, index: number): void {
-    const layer = this._layers.find((l) => l.id === layerId)
-    if (!layer) return
-    if (planeOf(layer) === plane) this._engine?.reorderLayer(layerId, index)
-    else this._engine?.setLayerPlane(layerId, plane, index)
-  }
-
-  /**
-   * An inline rename committed in the Layers page. The page has already
-   * dropped an empty or unchanged name, so anything arriving here is a
-   * real `RenameLayerCommand`; `LAYER_LIST_CHANGED` puts the new name
-   * back in the row and in the brush caption.
-   */
-  private _renameLayer(layerId: string, name: string): void {
-    this._engine?.renameLayer(layerId, name)
-  }
-
-  /**
-   * Copy a layer with its tiles and placements. The copy needs an id
-   * and a name nobody holds yet, and the engine deliberately does not
-   * mint ids — that vocabulary is the maker's — so they are chosen here.
-   */
-  private _duplicateLayer(layerId: string): void {
-    const layer = this._layers.find((l) => l.id === layerId)
-    if (!layer) return
-    const name = _('%s copy').replace('%s', () => layer.name)
-    if (!this._engine) return
-    const id = uniqueIdFrom(name, this._engine.usedLayerIds(), 'layer', this.idMark())
-    this._engine.duplicateLayer(layerId, { id, name })
-  }
-
-  /**
-   * Delete a layer without asking: REDESIGN § 6.3 answers with a toast
-   * carrying Undo rather than a dialog, and the command is invertible,
-   * so the host gets the name the row HAD — by the time the toast is up
-   * the layer is out of the cache.
-   *
-   * Deleting the active layer would otherwise leave the engine pointing
-   * at a layer that no longer exists, so the topmost survivor takes
-   * over; the engine refuses to remove the last one, so there is always
-   * one left.
-   */
-  private _deleteLayer(layerId: string): void {
-    const layer = this._layers.find((l) => l.id === layerId)
-    if (!layer) return
-    const wasActive = this._activeLayerId === layerId
-    if (!this._engine?.removeLayer(layerId)) return
-    if (wasActive) {
-      const next = this._layers[this._layers.length - 1]
-      if (next) this._setActiveLayer(next.id)
-    }
-    this.emit('layer-deleted', layer.name)
   }
 
   /** Tell the empty Selected page what a click on the map does now. */
@@ -2049,20 +1900,20 @@ export class SceneEditorView extends ResponsiveEditorView {
       colourBuilding: (part, colour) => this.brushes.colourBuilding(part, colour),
       setActiveTerrain: (terrainId) =>
         this.activate_action('win.set-terrain-brush', GLib.Variant.new_string(terrainId)),
-      selectPlane: (plane) => this._selectPlane(plane),
+      selectPlane: (plane) => this.layers.selectPlane(plane),
       openLayersPage: () => this.showSheetPage('layers'),
       collapseSheet: () => this._editor.collapseSheet(),
       // Field and hits stay above a phone's keyboard, which covers the lower half.
       fillWithSheet: () => this._editor.fillWithSheet(),
     })
     wireLayersPage(this._pages.layers, {
-      setActiveLayer: (layerId) => this.selectLayer(layerId),
+      setActiveLayer: (layerId) => this.layers.select(layerId),
       setLayerVisible: (layerId, visible) => this._engine?.setLayerVisible(layerId, visible),
       setLayerLocked: (layerId, locked) => this._engine?.setLayerLocked(layerId, locked),
-      moveLayer: (layerId, plane, index) => this._moveLayer(layerId, plane, index),
-      renameLayer: (layerId, name) => this._renameLayer(layerId, name),
-      duplicateLayer: (layerId) => this._duplicateLayer(layerId),
-      deleteLayer: (layerId) => this._deleteLayer(layerId),
+      moveLayer: (layerId, plane, index) => this.layers.move(layerId, plane, index),
+      renameLayer: (layerId, name) => this.layers.rename(layerId, name),
+      duplicateLayer: (layerId) => this.layers.duplicate(layerId),
+      deleteLayer: (layerId) => this.layers.remove(layerId),
     })
     wireSelectedPage(this._pages.selected, {
       openObjectDefinition: (defId) => this.activate_action('win.open-object', GLib.Variant.new_string(defId)),
