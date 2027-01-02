@@ -8,7 +8,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
-import { BrokenThingsComponent } from '../components/broken-things.component.ts'
+import { AwayThingsComponent } from '../components/away-things.component.ts'
 import { CarriableComponent } from '../components/carriable.component.ts'
 import { CarriesComponent } from '../components/carries.component.ts'
 import { FliesComponent } from '../components/flies.component.ts'
@@ -133,7 +133,7 @@ export class CarrySystem extends System {
         if (isAlive) return
         // The map is built anew, and what somebody had over the head or broke with it.
         for (const hero of heroesIn(scene)) hero.removeComponent(CarriesComponent, true)
-        SessionState.unset(scene, BrokenThingsComponent)
+        SessionState.unset(scene, AwayThingsComponent)
       }),
     )
   }

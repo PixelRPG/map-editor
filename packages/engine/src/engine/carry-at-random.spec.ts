@@ -20,7 +20,7 @@ import {
 } from '../components/index.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { EngineEvent } from '../types/index.ts'
-import { isBroken } from '../services/breaking.ts'
+import { isAway } from '../services/away-things.ts'
 import { tilePropertiesAt } from '../services/tile-surface.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { carryField, note, pot, stone } from './carry-rig.ts'
@@ -166,7 +166,7 @@ function potsOf(game: Game) {
   const bags = Object.values(store?.players ?? {}).map(({ bag }) => bag.apple ?? 0)
   return {
     removed: (store?.world.removedThings ?? []).filter(isPot),
-    broken: POTS.filter((id) => isBroken(game.scene(), id)),
+    broken: POTS.filter((id) => isAway(game.scene(), id)),
     apples: bags.reduce((sum, count) => sum + count, 0),
   }
 }
