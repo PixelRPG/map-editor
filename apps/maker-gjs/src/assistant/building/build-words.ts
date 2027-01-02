@@ -21,7 +21,8 @@ import { areasTold } from './areas.ts'
 import { bridgeTold } from './bridges.ts'
 import { lockedTold } from './door-locks.ts'
 import type { PlaceChange } from '../../services/built-step.ts'
-import type { Difference, MapChange, RecordChange, WholeMap } from './difference.ts'
+import type { ChangedRecord } from '../../services/step-records.ts'
+import type { Difference, MapChange, WholeMap } from './difference.ts'
 import { airTold, airWords } from './map-air.ts'
 import { edgesTold, lostWith } from './maps-that-go.ts'
 import type { NameChange } from './names-changed.ts'
@@ -131,7 +132,7 @@ const titleOf = ({ before, after }: { readonly before: unknown; readonly after: 
 
 const KINDS = { flags: 'the game remembers', items: 'item', tasks: 'task', routines: 'scene' } as const
 
-function recordTold(change: RecordChange, after: GameFacts): Told {
+function recordTold(change: ChangedRecord, after: GameFacts): Told {
   const title = titleOf(change)
   if (change.list !== 'entityLibrary') {
     const entry = (change.after ?? change.before) as { name?: LocalizedText; title?: LocalizedText }

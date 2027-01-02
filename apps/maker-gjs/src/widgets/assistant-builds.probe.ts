@@ -2,13 +2,14 @@
 
 import type Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import { type MapData } from '@pixelrpg/engine'
+import type { ItemDefinition, MapData } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
-import type { Engine } from '@pixelrpg/gjs'
+import { type Engine, finishTyping } from '@pixelrpg/gjs'
 
 import type { BuiltStep } from '../services/built-step.ts'
 import { paintedBetween } from '../services/painted-between.ts'
 import type { ProjectStore } from '../services/project-store.ts'
+import type { ChangedRecord } from '../services/step-records.ts'
 import { openGame, settle } from './every-page.probe.ts'
 import type { Size } from './every-page.probe.ts'
 import { together } from './typing-together.probe.ts'
@@ -17,6 +18,7 @@ export { hasGl } from './stop-keeps-the-place.probe.ts'
 
 interface Parts {
   readonly _engineCtl: { readonly engine: Engine | null }
+  readonly _library_view: { readonly castView: { readonly hasActive: boolean } }
   readonly _friendsInRun: { readonly door: object }
   readonly _ownRun: { readonly building: { readonly isOn: boolean } }
   readonly _projectStore: ProjectStore
@@ -72,7 +74,7 @@ export function pathOn(
   ]
   more?.(after)
   const painted = paintedBetween(before, after)
-  return { why, painted: painted ? [painted] : [], places: [] } satisfies BuiltStep
+  return { why, painted: painted ? [painted] : [], places: [], records: [], systems: [] } satisfies BuiltStep
 }
 
 const ROW = (y: number): [number, number][] => [
@@ -130,9 +132,72 @@ export async function threeCalls(size?: Size, shot: (name: string) => Promise<vo
   }
 }
 
+const BELL = { id: 'bell', name: 'Bell', kind: 'thing' } as ItemDefinition
+const NOTHING: BuiltStep = { why: '', painted: [], places: [], records: [], systems: [] }
+const comes = (item: ItemDefinition): ChangedRecord => ({ list: 'items', id: item.id, before: null, after: item })
+
+/** Somebody types a new name on the page of a person while an assistant gives that person something to say. */
+export async function whileSomebodyTypes(size?: Size, shot: (name: string) => Promise<void> = async () => {}) {
+  const { window, parts: all_, act, close } = await openGame(size)
+  const parts = all_ as unknown as Parts
+  const store = parts._projectStore
+  const build = (why: string, ...records: ChangedRecord[]) =>
+    window.assistant.do({ do: 'build', step: { ...NOTHING, why, records } })
+  const owl = () => store.findEntity('owl')
+  const fieldWith = (text: string) =>
+    all(window).find((one): one is Gtk.Text => one instanceof Gtk.Text && one.get_mapped() && one.text === text)
+  try {
+    act('library-chip', 'characters')
+    await until(() => parts._library_view.castView.hasActive)
+    const before = owl()
+    if (!before) throw new Error('no owl')
+    act('open-character', 'owl')
+    await until(() => fieldWith(before.name) !== undefined)
+    const field = fieldWith(before.name) as Gtk.Text
+    field.grab_focus()
+    field.set_text('Old ow')
+    const talk = { type: 'dialogue', lines: ['Hoo!'] }
+    const after = { ...before, components: [...before.components.filter(({ type }) => type !== 'dialogue'), talk] }
+    const outcome = await build('the owl says more', {
+      list: 'entityLibrary',
+      id: 'owl',
+      before,
+      after,
+    } as ChangedRecord)
+    settle()
+    const typed = fieldWith('Old ow')?.text
+    await shot('4-typing')
+    fieldWith('Old ow')?.set_text('Old owl')
+    finishTyping(window)
+    await until(() => owl()?.name === 'Old owl')
+    const says = owl()?.components.find(({ type }) => type === 'dialogue')
+    await build('a bell', comes(BELL))
+    const stayed = parts._router.currentView
+    press(parts, 'Show me')
+    await until(() => fieldWith('Bell') !== undefined)
+    await shot('5-item')
+    const shown = parts._router.currentView
+    window.get_visible_dialog()?.force_close()
+    press(parts, 'Undo')
+    const isBellGone = !store.items().some(({ id }) => id === BELL.id)
+    press(parts, 'Undo')
+    const isBack = !owl()?.components.some(({ type }) => type === 'dialogue')
+    return { outcome, typed, says, stayed, shown, name: owl()?.name, isBellGone, isBack }
+  } finally {
+    close()
+  }
+}
+
 /** Friends play the game while somebody and an assistant build in it. */
 export async function besideFriendsInRun() {
-  const { window, parts: all_, act, close } = await openGame()
+  const {
+    window,
+    parts: all_,
+    act,
+    close,
+  } = await openGame(undefined, ({ gameSystems }) => {
+    delete gameSystems?.swimming
+  })
   const parts = all_ as unknown as Parts
   const store = parts._projectStore
   const engine = () => parts._engineCtl.engine
@@ -156,11 +221,19 @@ export async function besideFriendsInRun() {
     const roof = pathOn(store, 'village', 'a roof', ROW(20), (map) => {
       map.layers.push({ ...map.layers[0], id: 'roof', name: 'Roof', sprites: [] })
     })
+    const needsMore = await window.assistant.do({
+      do: 'build',
+      step: { ...NOTHING, why: 'a bell', records: [comes(BELL)], systems: ['swimming'] },
+    })
+    const quiet = messagesIn(parts).length - greeting
     const built = await window.assistant.do({ do: 'build', step: roof })
     const hasRoof = store.mapNow('village')?.layers.some(({ id }) => id === 'roof')
+    const bell = await window.assistant.do({ do: 'build', step: { ...NOTHING, why: 'a bell', records: [comes(BELL)] } })
     const calls = messagesIn(parts).slice(greeting)
     press(parts, 'Undo')
-    return { built, hasRoof, calls, isUndone: village() === before }
+    const isBellGone = !store.items().some(({ id }) => id === BELL.id)
+    press(parts, 'Undo')
+    return { needsMore, quiet, built, hasRoof, bell, calls, isBellGone, isUndone: village() === before }
   } finally {
     delete (parts._friendsInRun.door as { hasFriendsIn?: boolean }).hasFriendsIn
     close()
@@ -182,6 +255,8 @@ export async function besideFriendWhoBuilds() {
     why: 'more room',
     painted: [],
     places: [{ mapId: 'room', id: from.id, before: from, after: { ...from, tileX: 4, tileY: 3 } }],
+    records: [],
+    systems: [],
   }
   const before = places('friend')
   const built = await both.window.assistant.do({ do: 'build', step })

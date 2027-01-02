@@ -3,7 +3,7 @@ import {
   blockBodies,
   type ConditionLeaf,
   conditionLeaves,
-  effectiveGameSystems,
+  isGameSystemOn,
   effectiveLanguages,
   type GameProjectData,
   peopleOf,
@@ -45,7 +45,7 @@ interface Reach extends Possible {
  */
 export function tasksNeverDone(input: TasksNeverDoneInput): TaskNeverDone[] {
   const { project } = input
-  if (!project.tasks?.length || !effectiveGameSystems(project).some(({ id }) => id === 'tasks')) return []
+  if (!project.tasks?.length || !isGameSystemOn(project, 'tasks')) return []
   const reach = reachOf(input)
   const items = new Map((project.items ?? []).map((item) => [item.id, item]))
   const people = peopleOf(project, input.maps)

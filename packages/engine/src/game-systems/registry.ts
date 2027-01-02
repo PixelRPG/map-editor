@@ -101,6 +101,10 @@ export function effectiveGameSystems(
   })
 }
 
+/** Whether the game system `id` is switched on in `project`, or one that needs it. */
+export const isGameSystemOn = (project: SystemsCarrier | null | undefined, id: string): boolean =>
+  effectiveGameSystems(project).some((system) => system.id === id)
+
 /**
  * Enabled systems that lost their capability to an earlier provider, as
  * `{ capability, kept, dropped }`. Reported at load; the project still opens,

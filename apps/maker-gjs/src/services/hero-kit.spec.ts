@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import {
   ENTITY_UPSERT_KIND,
-  effectiveGameSystems,
+  isGameSystemOn,
   type EntityDefinition,
   GAME_SYSTEMS_SET_KIND,
   type GameProjectData,
@@ -92,7 +92,7 @@ function editor(data: GameProjectData) {
 const plain = (msgid: string) => msgid
 const heroOf = (data: GameProjectData) => data.entityLibrary!.find((e) => e.id === 'hero')!
 const typesOf = (data: GameProjectData) => heroOf(data).components.map((c) => c.type)
-const fighting = (data: GameProjectData) => effectiveGameSystems(data).some((s) => s.id === FIGHTING)
+const fighting = (data: GameProjectData) => isGameSystemOn(data, FIGHTING)
 /** Key order counts too: the file on disk has to be the same one. */
 const written = (data: GameProjectData) => JSON.stringify(data)
 const makeEnemy = (store: ProjectStore) => createThing(store, packs, 'enemy', plain)!

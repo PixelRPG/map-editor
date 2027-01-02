@@ -1,5 +1,5 @@
 import {
-  effectiveGameSystems,
+  isGameSystemOn,
   effectiveLanguages,
   type FlagData,
   type GameProjectData,
@@ -42,7 +42,7 @@ export interface TaskRemoveHost {
 export type TaskFlagName = (title: string) => string
 
 export function tasksOn(project: Pick<GameProjectData, 'gameSystems'>): boolean {
-  return effectiveGameSystems(project).some(({ id }) => id === TASKS)
+  return isGameSystemOn(project, TASKS)
 }
 
 /**

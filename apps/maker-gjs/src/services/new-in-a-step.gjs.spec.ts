@@ -124,7 +124,7 @@ export default async () => {
       const { two, store, bring, arrow, both } = await table()
       const step = bring()
       expect(arrow('undo')).toBe('no step')
-      expect([store.steps.isDone(step), store.steps.staying(step, store.mapDatas())]).toStrictEqual([true, []])
+      expect(store.steps.isDone(step)).toBe(true)
       expect(store.steps.takeBack(step)).toBe(true)
       await both()
       expect([store.steps.isDone(step), store.steps.takeBack(step)]).toStrictEqual([false, false])
@@ -157,17 +157,6 @@ export default async () => {
       // On the cave another command stands for it by now.
       expect(store.steps.takeBack(step)).toBe(true)
       await both()
-      await two.rig.close()
-    })
-
-    await it('says beforehand who would stay', async () => {
-      const { two, store, bring } = await table()
-      const step = bring()
-      store.editMap('room', () => at('room', 1).command)
-      expect(store.steps.staying(step, store.mapDatas()).map(({ entry, why }) => [entry.id, why])).toStrictEqual([
-        ['mia', 'used'],
-        ['lamp', 'need'],
-      ])
       await two.rig.close()
     })
 

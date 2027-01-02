@@ -19,6 +19,7 @@ import {
   thingTakenBack,
 } from '@pixelrpg/engine'
 
+import { areEntriesFine, type BuiltInProject, readEntries } from './built-entries.ts'
 import { cellsOf, type PaintChange } from './painted-between.ts'
 
 /** One entry as it was and as it is; `null` where there was or is none. */
@@ -28,14 +29,14 @@ export interface Changed<T> {
 }
 export type PlaceChange = Changed<ObjectPlacement> & { readonly mapId: string; readonly id: string }
 
-/** What is painted on maps that are there, and who and what stands on them: the part of a call the open app does. */
+/** What is painted on maps that are there, and who and what stands on them. */
 export interface BuiltOnMaps {
   readonly painted: readonly PaintChange[]
   readonly places: readonly PlaceChange[]
 }
 
 /** One call of an assistant, on its way to the app that has the game open. */
-export interface BuiltStep extends BuiltOnMaps {
+export interface BuiltStep extends BuiltOnMaps, BuiltInProject {
   /** What it is for, as the assistant says it. */
   readonly why: string
   /** It takes an earlier one back. */
@@ -58,6 +59,15 @@ export const inverseOf = ({ painted, places }: BuiltOnMaps): BuiltOnMaps => ({
 export const mapsOf = ({ painted, places }: BuiltOnMaps): string[] => [
   ...new Set([...painted, ...places].map(({ mapId }) => mapId)),
 ]
+
+/** `maps` as they are once `places` are done. */
+export function mapsWith(maps: readonly MapData[], places: readonly PlaceChange[]): MapData[] {
+  return maps.map((map) => {
+    const own = new Map(places.flatMap((one) => (one.mapId === map.id ? [[one.id, one.after]] : [])))
+    const others = (map.objectPlacements ?? []).filter(({ id }) => !own.has(id))
+    return { ...map, objectPlacements: [...others, ...[...own.values()].flatMap((after) => after ?? [])] }
+  })
+}
 
 /**
  * The names of what is no longer as `step` found it: somebody changed the very
@@ -152,15 +162,21 @@ export function editsOf({ painted, places }: BuiltOnMaps, maps: Maps): JoinedCom
 /** Reads what came over the bus. `null` for what is no step; whether it fits the game is for {@link fitsGame}. */
 export function readBuiltStep(value: unknown): BuiltStep | null {
   if (!isRecord(value) || typeof value.why !== 'string') return null
-  const { why, painted, places } = value
-  if (!isListOf(painted, isPaint) || !isListOf(places, isPlace)) return null
-  return { why, painted, places, ...(value.isUndo === true ? { isUndo: true } : {}) }
+  const { why, painted, places, records, systems, isUndo } = value
+  const entries = readEntries(records, systems)
+  if (!entries || !isListOf(painted, isPaint) || !isListOf(places, isPlace)) return null
+  return { why, painted, places, ...entries, ...(isUndo === true ? { isUndo } : {}) }
 }
 
-/** Whether every tile, every thing and every layer is one a file of this game can hold. */
-export function fitsGame({ painted, places }: BuiltOnMaps, game: GameProjectResource): boolean {
+/** Whether every tile, every thing, every layer and every entry is one a file of this game can hold. */
+export function fitsGame({ painted, places, records, isUndo }: BuiltStep, game: GameProjectResource): boolean {
+  // Somebody is only taken out of a game with the call that brought them.
+  if (!areEntriesFine(records) || records.some(({ after }) => !after && !isUndo)) return false
   const mapOf: Maps = (id) => game.maps.get(id)?.mapData ?? null
   const library = new Set(game.data?.entityLibrary?.map(({ id }) => id))
+  for (const { list, id, after } of records) {
+    if (list === 'entityLibrary') after ? library.add(id) : library.delete(id)
+  }
   const isSheet = (id: unknown) => typeof id === 'string' && game.spriteSets.has(id)
   const areTilesFine = painted.every(({ mapId, cells, sheets }) => {
     const map = mapOf(mapId)
@@ -178,7 +194,10 @@ export function fitsGame({ painted, places }: BuiltOnMaps, game: GameProjectReso
   })
   const maps = mapsOf({ painted, places })
   return (
-    areTilesFine && arePlacesFine && maps.length > 0 && maps.every((id) => opensAgain(id, { painted, places }, mapOf))
+    areTilesFine &&
+    arePlacesFine &&
+    maps.length + records.length > 0 &&
+    maps.every((id) => opensAgain(id, { painted, places }, mapOf))
   )
 }
 

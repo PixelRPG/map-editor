@@ -8,7 +8,8 @@ import type { Command } from '../commands/types.ts'
 import { EditZoneCommand, PaintZoneCommand } from '../commands/zone.command.ts'
 import type { Scene } from 'excalibur'
 import { areFriendsIn } from '../services/building-alone.ts'
-import { isBuiltInRun } from '../services/runtime-mode.ts'
+import { isBuiltInRun, isWorldAlive } from '../services/runtime-mode.ts'
+import { EDITS } from './game-words.ts'
 
 /** A function, for a command and what runs it import each other: the classes are there once it is called. */
 const kindsInRun = () => [
@@ -35,6 +36,14 @@ const kindsInRun = () => [
  */
 export function mayChangeInRun(command: Command): boolean {
   return kindsInRun().some((kind) => command instanceof kind)
+}
+
+/**
+ * Whether an edit of the project of this `kind` (`__project/…`) counts at once for everybody who plays on `scene`. While
+ * friends play, the rest waits for the next run, see `EDITS`.
+ */
+export function mayChangeProjectNow(scene: Scene, kind: string): boolean {
+  return !isWorldAlive(scene) || !areFriendsIn(scene.engine) || Object.hasOwn(EDITS, kind)
 }
 
 /** Whether `command` may be done on `scene` now. Whoever builds alone in a run changes everything, as outside of one. */

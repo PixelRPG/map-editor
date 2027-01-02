@@ -135,6 +135,11 @@ export class OneStep {
     })
   }
 
+  /** Do `records` in the project, as a part of the step that is being made. */
+  put(records: readonly ChangedRecord[]): void {
+    for (const record of records) this.ports.put(record)
+  }
+
   /** Whether the project is written after the changes that are being made, and not now. */
   savesLater(): boolean {
     if (this.isToSave === null) return false
@@ -166,7 +171,7 @@ export class OneStep {
 
   /**
    * Take `step` back, whatever was done after it, on all maps and in the project. What came with it and is in use by
-   * now stays, as with an undo on the map: who wants all or nothing asks {@link staying} first.
+   * now stays, as with an undo on the map: who wants all or nothing looks first (`entriesChangedSince`).
    */
   takeBack(step: StepOnMaps): boolean {
     if (!this.isDone(step)) return false
@@ -174,13 +179,6 @@ export class OneStep {
     const isBack = this.takeRecords('undo', step, () => !command || this.ports.back(command))
     if (isBack) step.isTakenBack = true
     return isBack
-  }
-
-  /** What would stay of `step` if it was taken back. `maps` are the maps as they would be then. */
-  staying({ records }: StepOnMaps, maps: MapData[]): readonly Stayed[] {
-    const data = this.ports.data()
-    const came = records.filter(({ before }) => !before).map(turned)
-    return data ? partingOf(came, data, maps).stay : []
   }
 
   private takeRecords<T>(which: 'undo' | 'redo', step: StepOnMaps, go: () => T): T {

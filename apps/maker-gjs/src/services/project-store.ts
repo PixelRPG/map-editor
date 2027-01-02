@@ -748,16 +748,6 @@ export class ProjectStore {
     return stepOnMaps(this._stepPorts(), edits, origin, prepare)
   }
 
-  /** Take it back, whatever was done after it, see {@link takeStepBack}. */
-  takeStepBack(step: Command): boolean {
-    return this.steps.take('undo', step, () => takeStepBack(this._stepPorts(), step))
-  }
-
-  /** Whether `step` is done on some map and can be taken back. */
-  isStepDone(step: Command): boolean {
-    return this._project?.editHistories.isDone(step) ?? false
-  }
-
   /** The map `mapId` as it is right now, with what was painted a moment ago. */
   mapNow(mapId: string): MapData | null {
     return this._mapWithPaint(mapId)

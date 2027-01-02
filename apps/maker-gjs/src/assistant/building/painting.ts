@@ -1,4 +1,4 @@
-import { effectiveGameSystems, type MapData } from '@pixelrpg/engine'
+import { isGameSystemOn, type MapData } from '@pixelrpg/engine'
 import { groundNameAt, SIGNS } from '@pixelrpg/engine/stage'
 
 import { SWIMMING } from '../../services/water-hint.ts'
@@ -66,7 +66,7 @@ export const paint: ChangeKind = {
     const inOrder = fromBackToFront(strokes, canvas)
     for (const { paint: one, tiles } of inOrder) canvas.paint(one, tiles)
     draft.notes.push(...pushedOut(inOrder, canvas))
-    if (!effectiveGameSystems(draft.data).some(({ id: on }) => on === SWIMMING)) {
+    if (!isGameSystemOn(draft.data, SWIMMING)) {
       draft.notes.push(...waterBelow(inOrder, canvas))
     }
     canvas.done()

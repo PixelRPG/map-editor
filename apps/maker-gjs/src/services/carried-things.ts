@@ -3,7 +3,7 @@ import {
   type ComponentData,
   type ComponentSpecRegistry,
   effectiveComponentRegistry,
-  effectiveGameSystems,
+  isGameSystemOn,
   type EntityDefinition,
   type GameProjectData,
   heroIds,
@@ -85,7 +85,7 @@ export function carryingRegistry({ gameSystems = {} }: Pick<GameProjectData, 'ga
 
 /** Whether things are carried in this game at all. */
 export function doesCarry(project: Pick<GameProjectData, 'gameSystems'> | null): boolean {
-  return effectiveGameSystems(project).some(({ id }) => id === CARRYING)
+  return isGameSystemOn(project, CARRYING)
 }
 
 /** Without what a switched off part of the game adds: that does nothing, so it is not in the way. */

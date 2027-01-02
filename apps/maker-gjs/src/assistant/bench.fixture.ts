@@ -52,11 +52,13 @@ interface OpenApp {
   /** The disk takes nothing the app writes. */
   isDiskFull?: boolean
   engine?: () => Engine | null
+  /** Which of `games/` it is, the harvest if nothing is said. */
+  game?: string
 }
 
 /** The game open in the app, and an assistant who gets to it only through the door. What is in `app` can change meanwhile. */
 export async function besideOpenApp(app: OpenApp = {}) {
-  const folder = harvestCopy()
+  const folder = templateCopy(app.game ?? 'harvest')
   const path = `${folder}/game-project.json`
   const store = new ProjectStore()
   const project = await loadProjectAsAtlas(path)
@@ -89,6 +91,7 @@ export async function besideOpenApp(app: OpenApp = {}) {
       opened.push(mapId)
       ready()
     },
+    openPage: ({ target }) => void opened.push(String(target)),
   })
   const door = new FigureDoor({
     projectPath: () => path,

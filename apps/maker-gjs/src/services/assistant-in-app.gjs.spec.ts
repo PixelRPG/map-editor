@@ -64,6 +64,7 @@ async function table({ isOpen = true } = {}) {
       asked.opened.push(mapId)
       ready()
     },
+    openPage: ({ action, target }) => void asked.opened.push(`${action} ${target}`),
   })
   const maps = () => {
     host.collect()
@@ -85,6 +86,8 @@ async function table({ isOpen = true } = {}) {
       why: 'a path',
       painted: after.flatMap((map, i) => paintedBetween(before[i], map) ?? []),
       places,
+      records: [],
+      systems: [],
       ...more,
     })
   }
@@ -167,7 +170,7 @@ export default async () => {
         const then = t.maps()
         t.said[0].offer?.undo()
         expect(t.maps()).toStrictEqual(then)
-        expect(t.said[1].words).toBe('The same was changed since, so it stays.')
+        expect(t.said[1].words).toBe('Some of it was changed or used since, so all of it stays.')
         await t.rig.close()
       })
 
@@ -184,7 +187,7 @@ export default async () => {
         const then = t.maps()
         t.said[0].offer?.undo()
         expect(t.maps()).toStrictEqual(then)
-        expect(t.said[1].words).toBe('The same was changed since, so it stays.')
+        expect(t.said[1].words).toBe('Some of it was changed or used since, so all of it stays.')
         await t.rig.close()
       })
 
@@ -228,7 +231,7 @@ export default async () => {
         const [paint] = layered.painted
         const beside = { ...paint, cells: paint.cells.map((cell) => ({ ...cell, tileX: 9 })) }
         await refused({ ...layered, painted: [beside] }, { kind: 'size' })
-        await refused({ why: 'nothing', painted: [], places: [] }, { kind: 'size' })
+        await refused({ why: 'nothing', painted: [], places: [], records: [], systems: [] }, { kind: 'size' })
         expect(await t.build(layered)).toStrictEqual(DONE)
         await until(t.isSame)
         await t.rig.close()
