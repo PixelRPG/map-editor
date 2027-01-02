@@ -71,7 +71,7 @@ const isItemOfRun = (value: unknown): boolean =>
   (isGone(value) || rawOf(value)?.isGone === undefined) && isOne(sanitizeItems)(withoutGone(value))
 
 /** Of every edit: the fields of its payload, and whether what is in each can be used. */
-const EDITS: Readonly<Record<string, Readonly<Record<string, (value: unknown) => boolean>>>> = {
+export const EDITS: Readonly<Record<string, Readonly<Record<string, (value: unknown) => boolean>>>> = {
   [ENTITY_UPSERT_KIND]: { entity: isBuildable },
   [ENTITY_REMOVE_KIND]: { entityId: isId },
   [ITEM_UPSERT_KIND]: { item: isItemOfRun },

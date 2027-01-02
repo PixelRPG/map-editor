@@ -1432,6 +1432,11 @@ msgstr "Ein Bereich mit eigener Stimmung behält sie"
 msgid "An area with its own music keeps it"
 msgstr "Ein Bereich mit eigener Musik behält sie"
 
+#. Translators: %s is what the assistant built, in its own words, as "a fence around the pond".
+#, javascript-format
+msgid "An assistant built: %s"
+msgstr "Ein Assistent hat gebaut: %s"
+
 #, javascript-format
 msgid "An assistant changed “Hand and head” of “%s”"
 msgstr "Ein Assistent hat „Hand und Kopf“ von „%s“ geändert"
@@ -1446,6 +1451,11 @@ msgstr "Ein Assistent hat Schritte für „%s“ gezeichnet"
 
 msgid "An assistant is changing this game just now. Try again in a moment."
 msgstr "Ein Assistent ändert dieses Spiel gerade. Versuch es gleich noch einmal."
+
+#. Translators: %s is what the assistant had built, in its own words, as "a fence around the pond".
+#, javascript-format
+msgid "An assistant took back: %s"
+msgstr "Ein Assistent hat zurückgenommen: %s"
 
 msgid "An item is something the player can pick up. Give it a name."
 msgstr "Ein Gegenstand ist etwas, das man aufheben kann. Gib ihm einen Namen."
@@ -8300,6 +8310,9 @@ msgstr "Teil nehmen"
 msgid "Take “Enemy” away there and add it again."
 msgstr "Nimm „Gegner“ dort weg und füge es wieder hinzu."
 
+msgid "Taken back: what the assistant built"
+msgstr "Zurückgenommen: was der Assistent gebaut hat"
+
 msgid "Takes it"
 msgstr "Nimmt ihn weg"
 
@@ -8487,6 +8500,9 @@ msgstr "Texte einer Sprache"
 
 msgid "That animation has no pictures yet"
 msgstr "Diese Animation hat noch keine Bilder"
+
+msgid "That cannot be undone right now."
+msgstr "Das lässt sich gerade nicht rückgängig machen."
 
 msgid "That day could not be opened. Try another one."
 msgstr "Dieser Tag ließ sich nicht öffnen. Probier einen anderen."
@@ -8810,6 +8826,9 @@ msgstr "Die Buchstaben sind auf deinem Bild schwer zu lesen"
 msgid "The letters have their own colours"
 msgstr "Die Schrift hat eigene Farben"
 
+msgid "The map behind this door is new. The door opens in the next game."
+msgstr "Die Karte hinter dieser Tür ist neu. Die Tür geht beim nächsten Spiel auf."
+
 #, javascript-format
 msgid "The map now has %s tiles"
 msgstr "Die Karte hat jetzt %s Kacheln"
@@ -8849,6 +8868,11 @@ msgstr "Die Musik der Karte spielt wieder"
 
 msgid "The music stops"
 msgstr "Die Musik hört auf"
+
+#. Translators: after Undo or Redo of a new name for somebody or something; %s is the name that counts now.
+#, javascript-format
+msgid "The name is “%s” now"
+msgstr "Der Name ist jetzt „%s“"
 
 msgid "The new pictures are still needed, so they stay."
 msgstr "Die neuen Bilder werden noch gebraucht und bleiben deshalb da."
@@ -8922,6 +8946,9 @@ msgstr "Die rechte Seite im Spiegel"
 #. Translators: an example of what somebody would like to be different in a picture.
 msgid "The roof in blue"
 msgstr "Das Dach in Blau"
+
+msgid "The same was changed since, so it stays."
+msgstr "Dasselbe wurde inzwischen geändert, darum bleibt es so."
 
 msgid "The size is bigger than the picture"
 msgstr "Die Größe passt nicht ins Bild"
@@ -9006,6 +9033,9 @@ msgstr "Dann kommt die Frage: %s"
 #. Translators: above the words of a branch: “If the key is in the bag. Then it says: …. Otherwise it says: …”.
 msgid "Then it says"
 msgstr "Dann heißt es"
+
+msgid "There again: what the assistant built"
+msgstr "Wieder da: was der Assistent gebaut hat"
 
 msgid "There are holes in the ground of this map. Fill them first."
 msgstr "Der Boden dieser Karte hat Löcher. Fülle sie zuerst."

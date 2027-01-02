@@ -1433,6 +1433,11 @@ msgstr ""
 msgid "An area with its own music keeps it"
 msgstr ""
 
+#. Translators: %s is what the assistant built, in its own words, as "a fence around the pond".
+#, javascript-format
+msgid "An assistant built: %s"
+msgstr ""
+
 #, javascript-format
 msgid "An assistant changed “Hand and head” of “%s”"
 msgstr ""
@@ -1446,6 +1451,11 @@ msgid "An assistant drew steps for “%s”"
 msgstr ""
 
 msgid "An assistant is changing this game just now. Try again in a moment."
+msgstr ""
+
+#. Translators: %s is what the assistant had built, in its own words, as "a fence around the pond".
+#, javascript-format
+msgid "An assistant took back: %s"
 msgstr ""
 
 msgid "An item is something the player can pick up. Give it a name."
@@ -8299,6 +8309,9 @@ msgstr ""
 msgid "Take “Enemy” away there and add it again."
 msgstr ""
 
+msgid "Taken back: what the assistant built"
+msgstr ""
+
 msgid "Takes it"
 msgstr ""
 
@@ -8485,6 +8498,9 @@ msgid "Texts of a language"
 msgstr ""
 
 msgid "That animation has no pictures yet"
+msgstr ""
+
+msgid "That cannot be undone right now."
 msgstr ""
 
 msgid "That day could not be opened. Try another one."
@@ -8809,6 +8825,9 @@ msgstr ""
 msgid "The letters have their own colours"
 msgstr ""
 
+msgid "The map behind this door is new. The door opens in the next game."
+msgstr ""
+
 #, javascript-format
 msgid "The map now has %s tiles"
 msgstr ""
@@ -8847,6 +8866,11 @@ msgid "The music of the map plays again"
 msgstr ""
 
 msgid "The music stops"
+msgstr ""
+
+#. Translators: after Undo or Redo of a new name for somebody or something; %s is the name that counts now.
+#, javascript-format
+msgid "The name is “%s” now"
 msgstr ""
 
 msgid "The new pictures are still needed, so they stay."
@@ -8920,6 +8944,9 @@ msgstr ""
 
 #. Translators: an example of what somebody would like to be different in a picture.
 msgid "The roof in blue"
+msgstr ""
+
+msgid "The same was changed since, so it stays."
 msgstr ""
 
 msgid "The size is bigger than the picture"
@@ -9004,6 +9031,9 @@ msgstr ""
 
 #. Translators: above the words of a branch: “If the key is in the bag. Then it says: …. Otherwise it says: …”.
 msgid "Then it says"
+msgstr ""
+
+msgid "There again: what the assistant built"
 msgstr ""
 
 msgid "There are holes in the ground of this map. Fill them first."

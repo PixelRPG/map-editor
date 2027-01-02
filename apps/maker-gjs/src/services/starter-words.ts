@@ -21,7 +21,7 @@ import {
   withNameText,
   withPlaceText,
 } from '@pixelrpg/engine'
-import { type TextsStore, writeTextAt } from './text-places.ts'
+import { type PlaceText, type TextsStore, writeTexts } from './text-places.ts'
 
 /** Leave `project` with `locale` alone, or with its own first language where it has no such words. */
 export function speakOnly(project: GameProjectData, locale: string): void {
@@ -67,9 +67,11 @@ export function giveStarterWords(store: TextsStore, starter: GameProjectData, lo
     const words = ownText(text, languages.default, theirs)
     if (words) known.set(words, ownText(text, locale, theirs))
   }
+  const texts: PlaceText[] = []
   for (const place of store.data ? textPlaces(store.data, store.mapDatas()) : []) {
     const words = known.get(ownText(place.text, languages.default, languages))
     if (words && isTextMissing(place.text, locale, languages))
-      writeTextAt(store, place, withLocaleText(place.text, locale, words, languages))
+      texts.push({ place, text: withLocaleText(place.text, locale, words, languages) })
   }
+  writeTexts(store, texts, 'game')
 }

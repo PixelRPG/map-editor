@@ -127,7 +127,7 @@ export interface ProjectSyncSession {
   sendMapCreate(payload: MapCreatePayload): void
   sendSkinPicture(payload: SkinPicturePayload): void
   /** An edit of ours on a map that no engine shows. */
-  sendMapEdit(mapId: string, command: Command, direction?: CommandDirection): void
+  sendMapEdit(mapId: string, command: Command, direction?: CommandDirection, origin?: string): void
   onProjectOpReceived: ((op: ProjectOp, from?: string) => void) | null
   onSpriteSetAddReceived: FileSink<SpriteSetAddPayload> | null
   onMapCreateReceived: FileSink<MapCreatePayload> | null

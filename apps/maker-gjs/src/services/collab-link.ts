@@ -395,9 +395,9 @@ export class CollabLink {
   }
 
   /** An edit of ours on a map no engine shows; the others are sent by the {@link SessionController}. */
-  sendMapEdit(mapId: string, command: Command, direction: CommandDirection): void {
+  sendMapEdit(mapId: string, command: Command, direction: CommandDirection, origin?: string): void {
     if (this.over) return
-    const heard = heardEdit(command, direction)
+    const heard = { ...heardEdit(command, direction), ...(origin ? { origin } : {}) }
     this.peer.sendOp(this.stampEdit({ ...heard, peerId: this.owner.peerId, seq: this.count.next++, mapId }))
   }
 

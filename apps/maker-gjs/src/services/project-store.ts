@@ -27,6 +27,7 @@ import {
   type TaskData,
   type RoutineDefinition,
   type ItemDefinition,
+  type JoinedCommand,
   newIdMark,
   type FlagData,
   type FlagKind,
@@ -131,7 +132,11 @@ import {
   resizeMap,
   undoStep,
   commandOnMap,
+  stepOnMaps,
+  type StepWaits,
+  takeStepBack,
 } from './own-map-edit.ts'
+import { type ChangedRecord, OneStep } from './one-step.ts'
 import { askersFor } from './people-asked-for.ts'
 import { neededBy } from './things-steps-need.ts'
 import { NEW_WEAPON_STRENGTH, newItem } from './new-item.ts'
@@ -470,6 +475,7 @@ export class ProjectStore {
     this.pictures.clear()
     this.goneThings.clear()
     this.deletionSteps.clear()
+    this._oneStep.clear()
     this._saveMigratedSheets()
     this.deleted.open(project?.resource.path ?? null)
     // Old maps named flags by text: loading them added flags to the project, which
@@ -607,8 +613,48 @@ export class ProjectStore {
     const resource = this.resource
     return () =>
       resource && resource === this.resource
-        ? { maps: this._closedMaps(resource), engine: this.liveEngine(), session: this._session }
+        ? {
+            maps: this._closedMaps(resource),
+            engine: this.liveEngine(),
+            session: this._session,
+            step: this._oneStep.current,
+          }
         : null
+  }
+
+  private readonly _oneStep = new OneStep({
+    data: () => this.data,
+    histories: () => this._project?.editHistories,
+    sayingOnce: (run) => this._events.together(run),
+    save: () => this._persistProject(),
+    put: (record) => this._putRecord(record),
+  })
+
+  /** Make several changes that are one for whoever makes them, see {@link OneStep}. */
+  asOneStep<T>(run: () => T): T {
+    return this._oneStep.make(run)
+  }
+
+  /** What changed in the lists of the project with `step` of a map. */
+  recordsOf(step: Command): readonly ChangedRecord[] {
+    return this._oneStep.recordsOf(step)
+  }
+
+  /** `go` takes `step` of the open map back or does it again. Do the same with what changed in the project with it. */
+  takeRecords<T>(which: 'undo' | 'redo', step: Command, go: () => T): T {
+    return this._oneStep.take(which, step, go)
+  }
+
+  /** Only what differs between the two, so what somebody changed since stays. */
+  private _putRecord({ list, before, after }: ChangedRecord): void {
+    const { data } = this
+    if (list === 'items') this.upsertItem(after, before)
+    else if (list === 'routines') this.upsertRoutine(after, before)
+    else if (list === 'tasks') this.upsertTask(after, before)
+    else if (data && this._storeEntity(data, after, before) !== false) {
+      this._persistProject()
+      this._events.emit('entity-library-changed', { source: 'game' })
+    }
   }
 
   /** The names of the maps where the thing `entityId` stands. */
@@ -702,6 +748,26 @@ export class ProjectStore {
     return undoStep(this._stepPorts(), mapId, command)
   }
 
+  /** One step of somebody with `origin` on several maps, see {@link stepOnMaps}. */
+  stepOnMaps(edits: readonly JoinedCommand[], origin: string, prepare: () => void): Command | StepWaits {
+    return stepOnMaps(this._stepPorts(), edits, origin, prepare)
+  }
+
+  /** Take it back, whatever was done after it, see {@link takeStepBack}. */
+  takeStepBack(step: Command): boolean {
+    return takeStepBack(this._stepPorts(), step)
+  }
+
+  /** Whether `step` is done on some map and can be taken back. */
+  isStepDone(step: Command): boolean {
+    return this._project?.editHistories.isDone(step) ?? false
+  }
+
+  /** The map `mapId` as it is right now, with what was painted a moment ago. */
+  mapNow(mapId: string): MapData | null {
+    return this._mapWithPaint(mapId)
+  }
+
   /** Whether `command` still is what an undo on this map would take back. */
   isNewestStep(mapId: string, command: Command): boolean {
     return this._project?.editHistories.newest(mapId) === command
@@ -725,13 +791,19 @@ export class ProjectStore {
    * the undo: words keep their language either way.
    */
   setLanguages(languages: ProjectLanguages): boolean {
+    return this._oneStep.together(() => this._putLanguages(languages))
+  }
+
+  private _putLanguages(languages: ProjectLanguages): boolean {
     const data = this.data
     if (!data) return false
     const { default: first, others } = this.languages()
     if (!applyLanguagesSet(data, languages)) return false
     this._persistProject()
     broadcastLanguages(this._out, this.languages(), data.plainTextLanguage, { default: first, others })
-    if (this.languages().default !== first) namesFollowLanguage(this, first)
+    // An arrow on the map would call everybody by the other language again, and leave this one the first.
+    if (this.languages().default !== first)
+      this._oneStep.make(() => namesFollowLanguage(this, first), { undoable: false })
     this._events.emit('languages-changed', undefined)
     return true
   }
@@ -1006,6 +1078,14 @@ export class ProjectStore {
     source: EntityLibraryChangeSource,
     from: readonly EntityDefinition[] = [],
   ): boolean {
+    return this.asOneStep(() => this._putEntities(edited, source, from))
+  }
+
+  private _putEntities(
+    edited: readonly EntityDefinition[],
+    source: EntityLibraryChangeSource,
+    from: readonly EntityDefinition[],
+  ): boolean {
     const { data } = this
     if (!data) return false
     const stored = edited.flatMap((one, i) => {
@@ -1015,7 +1095,7 @@ export class ProjectStore {
     if (stored.length === 0) return false
     this._persistProject()
     this._events.emit('entity-library-changed', { source })
-    for (const previous of stored) if (previous) speakersFollow(this, previous)
+    for (const previous of stored) if (previous) speakersFollow(this, previous, source)
     return true
   }
 
@@ -1853,6 +1933,7 @@ export class ProjectStore {
    * back to old values. A failure is told once, until its cause changes.
    */
   private _persistProject(): void {
+    if (this._oneStep.savesLater()) return
     const resource = this.resource
     if (!resource?.data) return
     const { written, heldBack, ofNewer } = writeProjectData(this.io, resource.path, resource.data)

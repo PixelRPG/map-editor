@@ -311,6 +311,7 @@ export class Engine {
       soundShelf: () => this._soundShelf,
       saveStore: () => this.saveStore,
       isGuest: () => this._isGuest,
+      mayGoTo: (mapId) => this.together.mayGoTo(mapId),
     })
     this.run = new RunControl({
       excalibur: this.excalibur,
@@ -445,10 +446,15 @@ export class Engine {
     this.otherMaps.edit(map, mapId, edit, own)
   }
 
-  /** Whether `command` may be done now, on whichever map. Said to the host when it has to wait, as by {@link executeCommand}. */
-  mayEdit(command: Command): boolean {
+  /** Whether `command` may be done now, on whichever map. */
+  isEditable(command: Command): boolean {
     const scene = this.activeMapScene()
-    if (!scene || mayEditNow(scene, command)) return true
+    return !scene || mayEditNow(scene, command)
+  }
+
+  /** {@link isEditable}. Said to the host when it has to wait, as by {@link executeCommand}. */
+  mayEdit(command: Command): boolean {
+    if (this.isEditable(command)) return true
     this.events.emit(EngineEvent.EDIT_WAITS, { kind: command.kind })
     return false
   }
@@ -943,6 +949,11 @@ export class Engine {
     const step = this.history.step(direction === 'undo' ? 'revert' : 'redo')
     if (step?.changed) this.camera.showStep(step.command, this._reducedMotion)
     return step
+  }
+
+  /** Point at what `command` changed on the map that is open. */
+  pointAt(command: Command): void {
+    this.camera.showStep(command, this._reducedMotion)
   }
 
   /** The command an undo or redo would act on now. */

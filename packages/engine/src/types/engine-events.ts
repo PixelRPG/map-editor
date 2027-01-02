@@ -187,7 +187,7 @@ export enum EngineEvent {
   COMMAND_REVERTED = 'command-reverted',
   EDITS_SETTLED = 'edits-settled',
   EDIT_WAITS = 'edit-waits',
-  TOO_LARGE_TO_SEND = 'too-large-to-send',
+  WAITS_FOR_NEXT_RUN = 'waits-for-next-run',
   REMOTE_COMMAND_APPLIED = 'remote-command-applied',
   LAYER_FLAG_CHANGED = 'layer-flag-changed',
   LAYER_LIST_CHANGED = 'layer-list-changed',
@@ -1027,8 +1027,11 @@ export interface EngineEventMap {
    * has tools, to say so; nothing was changed and nothing crossed.
    */
   [EngineEvent.EDIT_WAITS]: { kind: string }
-  /** What was made is larger than a run sends, so friends have it in the next game. Said once in a run for each. */
-  [EngineEvent.TOO_LARGE_TO_SEND]: { what: 'picture' | 'sound' }
+  /**
+   * What was made reaches friends with the next run: a picture or a sound larger than a run sends, or
+   * a new map somebody came to the door of. Said once in a run for each.
+   */
+  [EngineEvent.WAITS_FOR_NEXT_RUN]: { what: 'picture' | 'sound' | 'map' }
   /**
    * Fired by `Engine.undo` after the local command reverts + cursor
    * decrement. The {@link SessionController} relays the command as

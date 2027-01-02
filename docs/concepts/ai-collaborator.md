@@ -278,7 +278,10 @@ why it can now afford to be there even when you are alone.
   ordinary undo affordance — a separate AI stack (or excluding AI ops
   from undo) would take that control away. On the wire the same edits
   ARE distinguishable (`Operation.origin = ASSISTANT_PEER_ID`); the
-  local stack deliberately carries no originator marker today. If
+  local stack deliberately carries no originator marker today. What an
+  assistant builds from outside (`build`, `services/assistant-in-app.ts`)
+  is one step there, and an undo or redo of it is named by a message, so
+  nobody takes it for their own. If
   "undo only the AI's changes" is ever wanted, the origin already
   threaded through `executeCommand` is the seam to hang it on
   (per-entry origin on `UndoStackComponent`) — explicitly future work,

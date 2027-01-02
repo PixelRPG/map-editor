@@ -3,6 +3,7 @@
 import { FILE_PIECE_KIND, FILE_WANT_KIND } from '../play-line/file-pieces.ts'
 import type { LineMessage } from '../sync/device-line.ts'
 import { madeUpAudio } from '../services/made-up-audio.fixture.ts'
+import { opusOf, paddedTo } from '../services/sound-files.fixture.ts'
 import { applyGameSystemsSet } from '../sync/project-operations.ts'
 import type { SoundEntry } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
@@ -18,12 +19,8 @@ export const sound = (id: string, more: Partial<SoundEntry> = {}): SoundEntry =>
   ...more,
 })
 
-/** A sound as far as its first letters go. */
-export function oggOf(length: number): Uint8Array {
-  const bytes = Uint8Array.from({ length }, (_, i) => (i * 31) % 251)
-  bytes.set([...'OggS'].map((letter) => letter.charCodeAt(0)))
-  return bytes
-}
+/** A short noise in a file of `length` bytes. */
+export const oggOf = (length: number): Uint8Array => paddedTo(length, opusOf(1))
 
 const soundsOf = ({ engine }: { engine: object }) => (engine as unknown as { loader: ProjectLoader }).loader.sounds
 
@@ -65,7 +62,7 @@ export async function soundsForTwo(
     })
     let letGo = () => {}
     const tooLarge: string[] = []
-    rig.engine.events.on(EngineEvent.TOO_LARGE_TO_SEND, ({ what }) => void tooLarge.push(what))
+    rig.engine.events.on(EngineEvent.WAITS_FOR_NEXT_RUN, ({ what }) => void tooLarge.push(what))
     const said: LineMessage[] = []
     const listen = (line: typeof rig.line) => {
       for (const { events } of [line.guest, line.host])

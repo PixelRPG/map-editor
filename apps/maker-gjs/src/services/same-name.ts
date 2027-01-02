@@ -41,7 +41,7 @@ export function renamedFrom(store: Pick<TextsStore, 'data'>, previous: EntityDef
 
 export type NamesStore = Pick<
   TextsStore,
-  'data' | 'mapDatas' | 'findEntity' | 'upsertEntity' | 'items' | 'upsertItem' | 'changePlacement'
+  'data' | 'mapDatas' | 'findEntity' | 'upsertEntity' | 'items' | 'upsertItem' | 'changePlacement' | 'asOneStep'
 >
 
 const isSame = (a: NameHolder, b: NameHolder): boolean =>
@@ -172,16 +172,19 @@ export function takeAlong(store: NamesStore, renamed: Renamed, others: readonly 
   const name = words && resolveText(words, languages.default, languages.default)
   if (!name) return null
   const before = [{ holder, words: own }, ...others.map((one) => ({ holder: one, words: wordsOf(store, one) }))]
-  for (const one of others) {
-    setWords(store, one, withLocaleText(wordsOf(store, one) ?? undefined, languages.default, name, languages))
-  }
-  // Called like its kind again, it follows with the next name by itself.
-  const isKindNamed = others.some(({ kind, id }) => kind === 'thing' && id === thing?.defId)
-  if (isKindNamed) setWords(store, holder, null)
+  store.asOneStep(() => {
+    for (const one of others) {
+      setWords(store, one, withLocaleText(wordsOf(store, one) ?? undefined, languages.default, name, languages))
+    }
+    // Called like its kind again, it follows with the next name by itself.
+    const isKindNamed = others.some(({ kind, id }) => kind === 'thing' && id === thing?.defId)
+    if (isKindNamed) setWords(store, holder, null)
+  })
   return {
-    undo: () => {
-      for (const { holder: one, words: old } of before) setWords(store, one, old)
-    },
+    undo: () =>
+      store.asOneStep(() => {
+        for (const { holder: one, words: old } of before) setWords(store, one, old)
+      }),
     left: () => JSON.stringify(before.map(({ holder: one }) => wordsOf(store, one))),
   }
 }

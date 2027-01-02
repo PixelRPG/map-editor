@@ -4,6 +4,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { FILE_PIECE_KIND, FILE_WANT_KIND, MAX_SENT_FILE_BYTES, PIECE_BYTES } from '../play-line/file-pieces.ts'
 import type { Weather } from '../play-line/made-up-line.fixture.ts'
 import { EDIT_KIND, PLACES_KIND } from '../play-line/messages.ts'
+import { opusOf } from '../services/sound-files.fixture.ts'
 import type { SoundEntry } from '../types/data/index.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { oggOf, sound, soundsForTwo } from './sounds-rig.ts'
@@ -220,6 +221,26 @@ export default async () => {
           await rig.give(BELL, SONG, FROG)
           await rig.pass(3000)
           expect([rig.tooLarge, rig.kept.length, rig.along.problem]).toStrictEqual([['sound'], 1, null])
+        },
+        files,
+      )
+    })
+
+    await it('is silent as a noise when it is longer than one may be, and plays as music', async () => {
+      const files = { ...FILES, 'sounds/hours.ogg': opusOf(600), 'sounds/song.ogg': opusOf(600) }
+      const song = sound('song', { kind: 'music' })
+      await withSounds(
+        [],
+        async (rig) => {
+          await rig.give(sound('hours'), song, BELL)
+          await rig.pass(4000)
+          expect([await rig.hear('hours'), await rig.hear('bell')]).toStrictEqual([[], ['kept:3']])
+          await rig.music('song')
+          expect([rig.playing(), rig.along.problem]).toStrictEqual(['song', null])
+          // Somebody makes a noise of it, whose file is here already.
+          await rig.give({ ...song, kind: 'sfx' }, BELL)
+          await rig.pass(1000)
+          expect([await rig.hear('song'), rig.kept.length]).toStrictEqual([[], 3])
         },
         files,
       )

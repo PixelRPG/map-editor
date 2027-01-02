@@ -86,6 +86,12 @@ export class MapPersistenceController {
     return [...this._pending][0] ?? null
   }
 
+  /** {@link flush}, and the map that could not be written, or `null`. */
+  flushed(): string | null {
+    this.flush()
+    return this.unsaved
+  }
+
   /** Another project is open now: what the disk refused went with the old one, whose map ids may come back in this one. */
   forget(): void {
     if (this._timer !== null) clearTimeout(this._timer)

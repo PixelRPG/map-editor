@@ -2,6 +2,7 @@ import GLib from '@girs/glib-2.0'
 
 import { DeletedParts, type DeletedPartsDisk } from '../services/deleted-parts.ts'
 import { deletedPartsDisk } from '../services/deleted-parts.disk.ts'
+import { type BuiltStep } from '../services/built-step.ts'
 import { askOpenApp, doForFigure, type FigureDeed, type FigureOutcome } from '../services/figure-door.ts'
 import { inTheFormOf, inTheFormOfAnother } from '../services/file-form.ts'
 import { FolderDigest } from '../services/folder-digest.ts'
@@ -21,6 +22,15 @@ const WHY: Readonly<Record<Refused, string>> = {
     'the session bus (DBUS_SESSION_BUS_ADDRESS) is missing or does not answer. Papers stay as they are.',
 }
 
+export const IN_APP = {
+  paused: 'The person has paused the assistant in the maker, where the game is open. Papers stay as they are.',
+  busy: 'The person is drawing on a map or playing in the maker right now, or a map is just being opened. Call again in a moment.',
+  unsaved:
+    'The maker, where the game is open, cannot write what the person did: the folder of the game cannot be written. ' +
+    'The person sees a message about it.',
+  run: 'Friends play the game in the maker right now. Until they stop, only tiles on layers that are there and who or what stands on a map can change.',
+} as const
+
 /**
  * The game an assistant works on, while the person may open it in the app at any
  * moment. Nothing is written but in {@link change}, and what the tools see is
@@ -35,6 +45,8 @@ export class GameOnDisk {
   private heldParts: (() => void)[] | null = null
   private readonly digest = new FolderDigest()
   private seen: string | null = null
+  /** The app has the game open and has written all of it: what is built goes there and not into the files. */
+  private isInApp = false
 
   constructor(
     readonly path: string,
@@ -73,6 +85,22 @@ export class GameOnDisk {
     return outcome.done
   }
 
+  /** {@link change}, or while the game is open in the app, `work` on what is in it, for the app to do at the end of {@link atOnce}. */
+  async build<T>(work: () => Promise<T>): Promise<T> {
+    const saved = await this.askApp(this.path, { do: 'save' })
+    const problem = saved && 'problem' in saved ? saved.problem : null
+    // An older app knows no such call, and is then asked to close the game.
+    if (!saved || problem?.kind === 'closed' || problem?.kind === 'size') return this.change(work)
+    if (problem) throw new Refusal(inAppWords(problem))
+    await this.refresh()
+    this.isInApp = true
+    try {
+      return await work()
+    } finally {
+      this.isInApp = false
+    }
+  }
+
   /**
    * Gives a figure pictures or takes them back, also while the game is open in
    * the app: then the app does it, so the person sees it at once and nothing is lost.
@@ -88,9 +116,23 @@ export class GameOnDisk {
    * Runs `work` on the game in memory, and writes each file it changed once and
    * at the end: all of them or none. With `isTry` none, and the game is read
    * anew the next time. A map without a window has nobody else who writes it.
+   * `step` is the same work for the app, which does it instead while the game is open there.
    */
-  async atOnce<T>(work: () => Promise<T>, isTry = false): Promise<T> {
+  async atOnce<T>(
+    work: () => Promise<T>,
+    { isTry = false, step }: { isTry?: boolean; step: () => BuiltStep },
+  ): Promise<T> {
     const { store } = this
+    if (this.isInApp) {
+      const built = step()
+      try {
+        const answer = await work()
+        if (!isTry) await this.buildInApp(built)
+        return answer
+      } finally {
+        this.current = null
+      }
+    }
     const [held, maps] = [new Map<string, string | null>(), new Set<string>()]
     const parts: (() => void)[] = []
     this.held = held
@@ -117,6 +159,12 @@ export class GameOnDisk {
       if (isWritten) for (const keep of parts) keep()
       else this.current = null
     }
+  }
+
+  private async buildInApp(step: BuiltStep): Promise<void> {
+    const outcome = await this.askApp(this.path, { do: 'build', step })
+    if (!outcome) throw new Refusal('The maker did not answer. Look at the game again before you call once more.')
+    if ('problem' in outcome) throw new Refusal(inAppWords(outcome.problem))
   }
 
   /** A map that is new has no form yet, so it gets that of one that is there. */
@@ -169,6 +217,17 @@ export class GameOnDisk {
       addInFolder: only(io.addInFolder),
     }
   }
+}
+
+/** Why the app did nothing. */
+function inAppWords(problem: Extract<FigureOutcome, { problem: unknown }>['problem']): string {
+  if (problem.kind === 'changed') {
+    return `The person just changed the same in the maker: ${problem.names.join(', ')}. Look again, then call again.`
+  }
+  if (problem.kind === 'closed') return 'The game was just closed in the maker. Call again.'
+  return problem.kind in IN_APP
+    ? IN_APP[problem.kind as keyof typeof IN_APP]
+    : 'The maker, where the game is open, does not take that. Ask for the game to be closed there, then call again.'
 }
 
 function textIn(path: string): string | null {

@@ -28,7 +28,7 @@ import type { ProjectLoader } from './project-loader.ts'
 import type { RecordEdit } from './project-of-run.ts'
 import { SoundFiles } from './sound-files.ts'
 
-type TooLarge = EngineEventMap[EngineEvent.TOO_LARGE_TO_SEND]['what']
+type Late = EngineEventMap[EngineEvent.WAITS_FOR_NEXT_RUN]['what']
 
 export interface PlayTogetherHost {
   readonly excalibur: ExcaliburEngine
@@ -59,8 +59,8 @@ export class PlayTogether {
   private timer: ReturnType<typeof setInterval> | null = null
   private last: MapScene | null = null
   private readonly steering = new Map<string, () => void>()
-  /** The run whose builder was told that one of these is too large to send. */
-  private readonly toldOfRun = new Map<TooLarge, object | null>()
+  /** The run whose builder was told that one of these waits for the next. */
+  private readonly toldOfRun = new Map<Late, object | null>()
 
   private readonly moments: OpenMoments
   private readonly edits: EditsOfRun
@@ -78,11 +78,11 @@ export class PlayTogether {
       project: () => host.project(),
       isRunOn: () => this.scenes().some((scene) => runIn(scene) !== null),
       drawAgain: (id) => host.drawAgain(id),
-      tooLarge: () => this.sayTooLarge('picture'),
+      tooLarge: () => this.sayLate('picture'),
     })
     this.files = new SoundFiles({
       sounds: () => host.loader.sounds,
-      tooLarge: () => this.sayTooLarge('sound'),
+      tooLarge: () => this.sayLate('sound'),
     })
     endLinesWith(host.excalibur, (playerId) => this.leader?.sendAway(playerId))
     host.excalibur.on('postupdate', this.afterFrame)
@@ -133,6 +133,17 @@ export class PlayTogether {
     this.leader?.tellGame(this.game.projectChanged(edits))
   }
 
+  /**
+   * Whether everybody can come to that map. One that was made in this run no friend has, and whoever went there
+   * would be out of the game, so its door stays shut until the next run brings it.
+   */
+  mayGoTo(mapId: string): boolean {
+    if (!this.leader || this.leader.isIdle) return true
+    const isOfRun = this.host.loader.runProject?.maps.some(({ id }) => id === mapId) ?? false
+    if (!isOfRun) this.sayLate('map')
+    return isOfRun
+  }
+
   /** Somebody changed a sheet, see {@link GameOfRun.sheetChanged}. */
   sheetChanged(id: string, latest: () => SpriteSetData | undefined): void {
     this.game.sheetChanged(id, latest)
@@ -151,11 +162,11 @@ export class PlayTogether {
   }
 
   /** Once in a run for each, or a child who draws would hear it after each stroke. */
-  private sayTooLarge(what: TooLarge): void {
+  private sayLate(what: Late): void {
     const run = this.host.loader.runProject
     if (run === this.toldOfRun.get(what)) return
     this.toldOfRun.set(what, run)
-    this.host.events.emit(EngineEvent.TOO_LARGE_TO_SEND, { what })
+    this.host.events.emit(EngineEvent.WAITS_FOR_NEXT_RUN, { what })
   }
 
   private leading(): RunLeader {

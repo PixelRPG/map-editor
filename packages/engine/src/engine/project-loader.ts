@@ -174,6 +174,8 @@ export interface ProjectLoaderHost {
   saveStore?(): SaveStore | null
   /** Whether this peer plays in somebody else's session. */
   isGuest?(): boolean
+  /** Whether a door may lead to that map now, `false` has said why. */
+  mayGoTo(mapId: string): boolean
 }
 
 /**
@@ -718,10 +720,7 @@ export class ProjectLoader {
       const run = saveSessionOfRun(this.host.excalibur.currentScene)
       if (run) run.momentDue = true
     }
-    void this.behindDoor(from, mapId, goes, lead).finally(() => {
-      const session = SessionState.get(from, SaveSessionComponent)
-      if (session) session.leaving = false
-    })
+    void this.behindDoor(from, mapId, goes, lead).finally(() => stayHere(from))
   }
 
   /** `lead` is the way to `mapId`, when it is its turn and the run is still the same. Meanwhile nothing begins for `playerIds`. */
@@ -734,7 +733,9 @@ export class ProjectLoader {
     takeDoor(from, playerIds)
     const { begun } = this
     return this.inTurn(async () => {
-      if (begun === this.begun) await lead()
+      if (begun !== this.begun) return
+      if (this.host.mayGoTo(mapId)) await lead()
+      else stayHere(from)
     })
       .catch((err) => {
         this.logger.error(`teleport to "${mapId}" failed:`, formatError(err))
@@ -1331,6 +1332,12 @@ function throughDoor({ targetTileX: tileX, targetTileY: tileY, facing, playerId 
 }
 
 const whereTheyStand = (hero: Actor) => ({ playerId: whose(hero), at: standingOf(hero) })
+
+/** Nobody is on the way out of `scene` any more, and it may be saved there again. */
+function stayHere(scene: Scene): void {
+  const session = SessionState.get(scene, SaveSessionComponent)
+  if (session) session.leaving = false
+}
 
 function handOnCamera(scene: Scene, left: Scene): void {
   const play = SessionState.get(left, PlayCameraComponent)

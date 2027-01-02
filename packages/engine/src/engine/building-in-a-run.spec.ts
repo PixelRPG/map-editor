@@ -9,7 +9,7 @@ import {
   PlacementIdComponent,
   TileTransformComponent,
 } from '../components/index.ts'
-import { EDIT_KIND, type EditWord, PLAY_VERSION } from '../play-line/messages.ts'
+import { EDIT_KIND, type EditWord } from '../play-line/messages.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
 import { heroOf } from '../services/heroes.ts'
@@ -659,10 +659,6 @@ export default async () => {
       rig.line.guest.send({ kind: EDIT_KIND, payload: word })
       await rig.pass(300)
       expect([tileAt(rig.leader, there), tileAt(rig.guest, there)]).toStrictEqual([GROUND, GROUND])
-    })
-
-    await it('is another version of the line than the one without it', async () => {
-      expect(PLAY_VERSION).toBe(19)
     })
 
     await it('has a friend back where they were, and not where whoever built came back', async () => {

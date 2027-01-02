@@ -8,7 +8,8 @@ import {
   takenBack,
 } from '@pixelrpg/engine'
 
-import type { Changed, Later, PlaceChange, RecordChange } from './difference.ts'
+import type { Changed, PlaceChange } from '../../services/built-step.ts'
+import type { Later, RecordChange } from './difference.ts'
 import type { Draft } from './draft.ts'
 
 type Entry = { readonly id: string; readonly name?: unknown; readonly title?: unknown }

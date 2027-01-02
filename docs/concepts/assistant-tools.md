@@ -250,13 +250,27 @@ Steps of its own the assistant draws on a paper, and `{"paper": "tick", "steps_o
 
 The app has a game in memory while it is open, and writes that over what is in the folder. Two programs that write would each lose what the other one did, and both would say it is kept. So there is **one writer at a time** (`services/game-holds.ts`):
 
-- **While the game is open in the app, a tool that changes it refuses** and says so. Reading and drawing on papers go on, and the paper is still there afterwards.
+- **While the game is open in the app, the app changes it and the tool does not.** What the app cannot do yet is refused, with the reason. Reading and drawing on papers go on, and the paper is still there afterwards.
 - **While a tool changes the game, the app waits with opening it**, up to ten seconds; then it says that an assistant is changing it.
 - **What a tool sees is what is in the folder.** The game is read again when a file changed since the last call, and always before a change (`game-on-disk.ts`). Outside of a change the store cannot write at all, not even what an old game gets when it is opened.
 
 Both say it with a name on the session bus, made of the identity of the folder: `org.pixelrpg.maker.Game.<…>.Open` and `.Writing`. The bus takes a name back when its program ends, also when it crashes, so no lock is ever left behind. Each takes its own name first and then looks for the other one; when both begin at once, the assistant gives way. Without a session bus, or with one that fails, the app opens as ever and a tool does not write. Of several games asked for while one waits, only the last opens.
 
-The better answer comes later: the open app takes the picture over the bus and keeps it itself, as one Undo.
+### What the open app does for a tool
+
+The app answers on the session bus (`services/figure-door.ts`). Programs of the same person on the same computer can call it, nobody from elsewhere. It takes pictures, steps, hand and head for figures, and what `build` paints and places; it makes, renames and deletes nothing, reads no file it is named, and a pause or a closed game stops it at once.
+
+**`build` in an open game** works everything out as it always does, on the files, and sends only the difference (`BuiltStep`: what was painted, and which things come, go and move):
+
+1. The app saves first, so that the assistant reads what the person sees. If that cannot be written, the call is refused and says so.
+2. The app looks at all of it again before the first edit. Where a tile or a thing is no longer as the assistant saw it, nothing is done, and the answer names what changed.
+3. It is done in one go, on the open map and on closed ones (`services/assistant-in-app.ts`, `stepOnMaps`), as **one step of the person**. A friend who builds along gets the same edits, with the assistant as their `origin`.
+
+- **The person sees one message**, "An assistant built: a fence", with "Show me" and Undo. The next call renews it and no second one piles up; its Undo is for the last call, and after that for the one before. Nothing moves and no map opens until somebody presses "Show me". On the open map the tiles light up for a moment.
+- **Ctrl+Z takes it back like any step**, and a message says whose it was: "Taken back: what the assistant built". Redo brings it again.
+- **The Undo of the message works after the person went on**, and what they did stays. Where they changed the very same, the whole call stays and the message says why.
+- **While friends play**, tiles on layers that are there and things on a map can change. A call with anything else in it waits for the end of the run, all of it.
+- **Not yet**: people, items, tasks, talks, new maps, doors, sizes, names, and whatever deletes. The tool names which part it is, and the person can close the game for it.
 
 ## What we hold to
 
@@ -272,7 +286,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 ## Where this is implemented
 
 - `packages/drawing`: letters, shapes, materials, walk, ground, checks (`checks.ts`), pictures put together (`montage.ts`). Pure, for the page of people as well.
-- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `hand-and-head.ts` (where a figure holds things), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts`, `talk-words.ts` and `check-words.ts` (the game in words), `building/` (`build`: talks as rows, names, refusals, maps, painting, doors, the beginning, the difference, undo), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`).
+- `apps/maker-gjs/src/assistant/`: the tools (`*.tool.ts`, `tool-list.ts`), the papers, `deeds.ts` and `playing.ts` (what one writes and what becomes of it), `run-news.ts`, `moments.ts`, `workbench.ts` (the open game as the tools see it), `looks.ts` (what an answer says and shows), `hand-and-head.ts` (where a figure holds things), `place-words.ts` (a map in words), `game-words.ts`, `story-words.ts`, `text-words.ts`, `condition-words.ts`, `talk-words.ts` and `check-words.ts` (the game in words), `building/` (`build`: talks as rows, names, refusals, maps, painting, doors, the beginning, the difference, undo), `mcp-server.ts`, `game-on-disk.ts` (one writer at a time, with `services/game-holds.ts`). On the side of the app: `services/figure-door.ts`, `services/assistant-in-app.ts`, `services/built-step.ts`.
 - `apps/maker-gjs/src/assistant.ts` is the program, `scripts/assistant.mjs` starts it from the workspace.
 
 ## Tracker
@@ -293,7 +307,8 @@ The better answer comes later: the open app takes the picture over the bus and k
 | More pictures for a figure that is there, as those with raised arms | landed (`raised-arms.ts`, `keep-for-figure.ts`) |
 | One writer at a time: a game that is open in the app is not changed from outside | landed |
 | Pictures for a figure while the game is open in the app, with Undo there | landed (`services/figure-door.ts`) |
-| The same for all other changes, and an assistant that draws beside a person | planned |
+| Painting, and placing, moving and removing what is there, while the game is open in the app, with one Undo there | landed (`services/assistant-in-app.ts`, `services/built-step.ts`) |
+| The same for people, items, tasks and talks, then for maps, doors, settings and deleting | planned |
 | The credits say that a model helped: for a sheet that does not say who made it, without a licence | landed (`creditAi` in `services/credits-edit.ts`). Once in a game: who rewords or deletes the line is not given it again |
 | The same for a picture that takes the place of another one, and for more pictures of a figure | planned |
 | In the installed app, with a switch | planned; the program is built and not shipped |

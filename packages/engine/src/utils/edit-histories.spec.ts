@@ -86,5 +86,28 @@ export default async () => {
       expect(histories.open('village').cursor).toBe(1)
       expect(histories.joinedTo(door)).toStrictEqual([{ mapId: 'village', command: back }])
     })
+
+    await it('brings a step up again with its parts, on the map where somebody can undo it', async () => {
+      const histories = new EditHistories()
+      const [built, own, later, inCave] = ['built', 'own', 'later', 'in the cave'].map((name) => step(name))
+      work(histories, 'village', built, own, later)
+      histories.open('village').cursor = 2
+      histories.join(built, { mapId: 'cave', command: inCave })
+
+      expect(histories.bringUp(built, 'inn')).toStrictEqual({ mapId: 'village', command: built })
+      expect(labels(histories, 'village')).toStrictEqual(['own', 'built', 'later'])
+      expect(histories.open('village').cursor).toBe(2)
+
+      expect(histories.bringUp(built, 'cave')).toStrictEqual({ mapId: 'cave', command: inCave })
+      expect([labels(histories, 'village'), labels(histories, 'cave')]).toStrictEqual([
+        ['own', 'later'],
+        ['in the cave'],
+      ])
+      expect(histories.joinedTo(inCave)).toStrictEqual([{ mapId: 'village', command: built }])
+      expect([histories.isDone(inCave), histories.isDone(built)]).toStrictEqual([true, false])
+
+      histories.stepBack('cave')
+      expect([histories.isDone(inCave), histories.bringUp(inCave, 'cave')]).toStrictEqual([false, null])
+    })
   })
 }
