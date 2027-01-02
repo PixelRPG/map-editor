@@ -2,7 +2,7 @@ import type { Actor, Scene } from 'excalibur'
 import { InputSourceComponent, MoveRouteComponent } from '../components/index.ts'
 import { bagRefusal } from '../services/bag-refusal.ts'
 import { friendHomes } from '../services/friend-home.ts'
-import { heroOf } from '../services/heroes.ts'
+import { heroesIn, heroOf } from '../services/heroes.ts'
 import type { HandsStep, LineHands } from '../services/line-hands.ts'
 import { waitedForOn } from '../services/map-waits.ts'
 import type { GuestSeat } from '../sync/guest-seats.ts'
@@ -634,11 +634,12 @@ export class RunLeader {
     }
   }
 
-  /** The map `guest` should see: that of their hero, also while it waits for them. Without a hero anywhere they stay where they are. */
+  /** The map `guest` should see: that of their hero, also while it waits for them. Without a hero anywhere they stay where they are. Whoever only looks on sees a map that is played, and not one somebody builds. */
   private runOf({ held, run }: Guest): LedRun | null {
     const { runs } = this
     const [shown = null] = runs
-    if (!held || runs.length < 2) return shown
+    if (runs.length < 2) return shown
+    if (!held) return runs.find(({ scene }) => heroesIn(scene).length > 0) ?? shown
     const { playerId } = held
     const isTheirs = ({ scene }: LedRun) => heroOf(scene, playerId) !== null || waitedForOn(scene).includes(playerId)
     return runs.find(isTheirs) ?? (run && runs.includes(run) ? run : shown)

@@ -204,7 +204,7 @@
     "apps/maker-gjs/src/widgets/application-window.probe.spec.ts": 49,
     "apps/maker-gjs/src/widgets/assistant-builds.gl.probe.spec.ts": 12,
     "apps/maker-gjs/src/widgets/build-alone.gl.probe.spec.ts": 10,
-    "apps/maker-gjs/src/widgets/build-with-friends.gl.probe.spec.ts": 7,
+    "apps/maker-gjs/src/widgets/build-with-friends.gl.probe.spec.ts": 11,
     "apps/maker-gjs/src/widgets/buildings-of-sheets.gjs.spec.ts": 9,
     "apps/maker-gjs/src/widgets/carried-things.probe.spec.ts": 3,
     "apps/maker-gjs/src/widgets/cast/hand-and-head.probe.spec.ts": 4,

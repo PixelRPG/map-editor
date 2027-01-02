@@ -595,6 +595,11 @@ export class Engine extends Adw.Bin {
     return this._excalibur?.isRunOver() ?? false
   }
 
+  /** Forward to `Engine.isMapOfRun`. */
+  public isMapOfRun(mapId: string): boolean {
+    return this._excalibur?.isMapOfRun(mapId) ?? true
+  }
+
   /** Forward to `Engine.friendsLeft`. */
   public friendsLeft(): void {
     this._excalibur?.friendsLeft()

@@ -11,7 +11,7 @@
  * are together again the leader takes the tools into the run: the guest walks on,
  * what is painted and its undo are on their screen, and so is one edit of each other
  * kind: people, tasks, a part of the game, a picture, music, sounds and, where `gjs` leads, the size of
- * the map (`browser/edits-in-run.mjs`). The
+ * the map (`browser/edits-in-run.mjs`). Then the leader builds on another map and comes back. The
  * two screens have to be the same whenever both stand. Then both walk about at
  * random for as long as `--stroll` says, and it tells how often the guest's hero
  * was put right. `--short` leaves out the search and ends when the guest has come back. `--late` is for there and back, on top of what this machine takes.
@@ -147,7 +147,10 @@ const byFinger = (device, hand) => {
 }
 
 /** The mark of the map on the screen: the same one wherever it is the same. */
-const MARK = `Object.values(pixelrpg.together.game.marks(pixelrpg.excalibur.currentScene.mapResource.mapData.id, []).maps)[0]`
+const markOf = (mapId) => `Object.values(pixelrpg.together.game.marks(${mapId}, []).maps)[0]`
+const MARK = markOf('pixelrpg.excalibur.currentScene.mapResource.mapData.id')
+/** Small, and nobody is on it while the leader builds. */
+const OTHER_MAP = 'inn'
 /** Takes the first tile of the first layer off the open map, as a stroke of the eraser does. */
 const ERASE = `(() => {
   const [layer] = pixelrpg.excalibur.currentScene.mapResource.mapData.layers
@@ -202,6 +205,32 @@ async function buildMeanwhile({ leader, guest }, asGuest, home, picture) {
     ({ playerTile }) => playerTile?.x === stood.x && playerTile?.y === stood.y,
   )
   await sees(guest, 'the hero of the leader', `${HEROES_SHOWN} === 2`)
+}
+
+/** The leader builds on another map: the guest plays on where they are, has each edit of it, and meets the leader again. */
+async function buildOnAnotherMap({ leader, guest }, asGuest, home) {
+  const here = mapOf(await look(guest))
+  const there = markOf(JSON.stringify(OTHER_MAP))
+  const open = async (mapId) => {
+    await leader.evaluate(`(void pixelrpg.loadMap(${JSON.stringify(mapId)}), true)`)
+    const isOpen = `pixelrpg.currentMapId === ${JSON.stringify(mapId)} && pixelrpg.areToolsHere()`
+    await sees(leader, `the tools on "${mapId}"`, isOpen)
+  }
+  await leader.evaluate('(pixelrpg.buildInRun(true), true)')
+  await open(OTHER_MAP)
+  const before = await leader.evaluate(there)
+  if (!(await leader.evaluate(ERASE))) throw new Error('The stroke on the other map was not done')
+  const painted = await leader.evaluate(there)
+  if (painted === before) throw new Error('The stroke on the other map changed nothing')
+  await sees(guest, 'the stroke on the other map', `${there} === ${JSON.stringify(painted)}`)
+  await asGuest.walkOnto(home[0] + 1, home[1])
+  await leader.evaluate('pixelrpg.undo()')
+  await sees(guest, 'the undo on the other map', `${there} === ${JSON.stringify(before)}`)
+  if (mapOf(await look(guest)) !== here) throw new Error('The guest went along with the leader')
+  await open(here)
+  await leader.evaluate('(pixelrpg.buildInRun(false), true)')
+  await sees(guest, 'the hero of the leader again', `${HEROES_SHOWN} === 2`)
+  say('the leader built on another map, and the guest played on')
 }
 
 /** Where every hero stands on that device, in pixels. */
@@ -421,6 +450,9 @@ async function play({ kinds, url, relay, peer, folder, weather, strollMs, isShor
   await settleBoth()
   await same('after the leader built')
   say('the leader built, and the guest played on')
+  await buildOnAnotherMap(both, asGuest, HOMES[isShort ? 'garden' : 'village'])
+  await settleBoth()
+  await same('after the leader built on another map')
   if (isShort) return
 
   for (const place of ['p-carrot-tree', 'carrot-barrel']) await guestDoes(() => asGuest.talk(place))

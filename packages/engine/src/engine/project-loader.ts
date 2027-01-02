@@ -31,8 +31,8 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene, type MapSceneOptions } from '../scenes/map.scene.ts'
 import type { AudioSettings } from '../services/audio-settings.ts'
 import type { SoundShelf } from '../services/sound-shelf.ts'
-import { arriveAsBuilder, handOnHold, leaveAsBuilder } from '../services/builder-leaves.ts'
-import { isBuiltAlone } from '../services/building-alone.ts'
+import { arriveAsBuilder, forgetBuilder, handOnHold, leaveAsBuilder } from '../services/builder-leaves.ts'
+import { areFriendsIn, isBuiltAlone } from '../services/building-alone.ts'
 import { clearColour } from '../services/clear-colour.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
 import { handOnLearned } from '../services/hinted-players.ts'
@@ -57,8 +57,9 @@ import type { SaveHost, SaveSlotId, SaveStore } from '../services/save-store.ts'
 import { type LoadedPictures, shownCredits } from '../services/shown-credits.ts'
 import { waitFor } from '../services/map-waits.ts'
 import { isSeatedOverLine } from '../services/seats.ts'
+import { refreshWallOverlayFor } from '../services/wall-overlay.ts'
 import { howManyPlay } from '../services/who-plays.ts'
-import { isWorldAlive, setToolsHere, setWorldAlive } from '../services/runtime-mode.ts'
+import { isBuiltInRun, isWorldAlive, setToolsHere, setWorldAlive } from '../services/runtime-mode.ts'
 import {
   EngineEvent,
   type EngineEventMap,
@@ -369,9 +370,18 @@ export class ProjectLoader {
    * Re-entering a previously visited map rebuilds the scene from data
    * (no scene instance is reused) — every room starts over. What the
    * run remembers comes along in the save record.
+   *
+   * Whoever builds while friends play goes there alone: the friends play on where they are.
    */
   loadMap(mapId: string, options?: MapLoadOptions): Promise<void> {
-    return this.inTurn(() => this.changeMap(mapId, options))
+    return this.inTurn(async () => {
+      // Before anybody looks who is in: they may come and go while it loads.
+      const mapResource = await this.resource?.loadMap(mapId)
+      const { currentScene: from } = this.host.excalibur
+      const isWithFriends = from instanceof MapScene && isBuiltInRun(from) && areFriendsIn(this.host.excalibur)
+      if (mapResource && isWithFriends) await this.buildOn(mapId, mapResource, from)
+      else await this.changeMap(mapId, options)
+    })
   }
 
   private inTurn<T>(change: () => Promise<T>): Promise<T> {
@@ -675,11 +685,18 @@ export class ProjectLoader {
       played.setOutOfSight(false)
       this.comeOnto(played, playerIds, at)
     }
+    this.playOnBeside(from, activeMapId, scene, mapId)
+    spareWhoRested(scene, rested)
+    return true
+  }
+
+  /** `from` was on the screen until now and is played on beside it; `scene` has its place. */
+  private playOnBeside(from: MapScene, fromId: string, scene: MapScene, mapId: string): void {
     // What the run has once goes with the screen.
     const saving = SessionState.get(from, SaveSessionComponent)
     if (saving) this.handOnSaving(scene, saving, true)
     if (SessionState.get(from, PausedComponent)?.byPlayer) pauseRun(scene)
-    this.elsewhere.take(activeMapId, from)
+    this.elsewhere.take(fromId, from)
     from.setOutOfSight(true)
     SessionState.unset(from, PausedComponent)
     if (saving) Object.assign(saving, { autosaveDue: false, askedByStep: false, momentDue: false })
@@ -689,8 +706,30 @@ export class ProjectLoader {
     SessionState.set(from, new SaveNewsComponent())
     SessionState.unset(from, PlayerNewsComponent)
     handOnLearned(scene, from)
-    spareWhoRested(scene, rested)
-    return true
+  }
+
+  /**
+   * Whoever builds while friends play goes on building on another map, and nobody goes along: a map with
+   * somebody on it, or that waits for them, is played on beside the screen, and any other ends with the next frame.
+   */
+  private async buildOn(mapId: string, mapResource: MapResource, from: MapScene): Promise<void> {
+    const { activeMapId } = this
+    if (activeMapId === null || mapId === activeMapId) return
+    const played = this.elsewhere.release(mapId)
+    const { record } = this.memory
+    const scene = played ?? this.makeScene(mapResource, { record, running: true, isBuilding: true })
+    await this.show(mapId, mapResource, scene, { running: false, goesOn: true })
+    if (played) {
+      arriveAsBuilder(played, from)
+      setToolsHere(played, true)
+      played.setOutOfSight(false)
+      refreshWallOverlayFor(played)
+    }
+    leaveAsBuilder(from, from.mapEvents)
+    setToolsHere(from, false)
+    forgetBuilder(from)
+    refreshWallOverlayFor(from)
+    this.playOnBeside(from, activeMapId, scene, mapId)
   }
 
   /** Those who did not get away are where they were, if anybody plays there still. */
@@ -810,6 +849,10 @@ export class ProjectLoader {
     const scene = host.excalibur.currentScene
     const leads = this.taken && scene && isWorldAlive(scene) && !looksOn(scene)
     return leads ? this.taken : this.ledProject(resource)
+  }
+
+  isMapOfRun(mapId: string): boolean {
+    return this.runProject?.maps.some(({ id }) => id === mapId) ?? false
   }
 
   /** Of a game that another device leads only those files are here that came with it. */
@@ -1321,7 +1364,8 @@ export class ProjectLoader {
   teleport(door: Door): void {
     if (this.isDoorTaken) return
     const { currentScene: from } = this.host.excalibur
-    if (from instanceof MapScene && whoGoes(from, door)) {
+    // Whoever builds stays on the map they build on, also where a list takes everybody along.
+    if (from instanceof MapScene && (isBuiltInRun(from) || whoGoes(from, door))) {
       this.leadOn(from, door)
       return
     }

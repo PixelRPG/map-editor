@@ -420,7 +420,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     goToPlace: (place) => {
       if (place.view !== 'map' || !place.id) return true
       // Nobody is taken out of their own run, and a new map can take longer than the word of who is on it.
-      if (this._ownRun.hasTheMap || !this._scenes.getScene(place.id)) return false
+      if (this._ownRun.isPlayedHere || !this._scenes.getScene(place.id)) return false
       // The map that was open last is still the current one on every other page.
       this._scenes.goTo(place.id, this._router.currentView === 'map')
       return true
@@ -483,7 +483,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._atlas_view.focusScene(scene.id)
       presentMapDidNotOpen(this, { name: scene.name }, () => this._scenes.open(scene.id))
     },
-    mayOpenAnother: () => this._ownRun.building.mayOpenAnother(),
+    mayOpen: (mapId) => this._ownRun.building.mayOpen(mapId),
     showSceneEditorPage: () => this._router.setView('map'),
     // Both scene hooks announce the move: opening a map and being
     // walked through a door by the engine are the same relocation to a
@@ -569,7 +569,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     projectPath: () => this._loadedProject?.projectPath ?? null,
     saveEdits: () => this.saveEdits(),
     isRunPlayed: () => this._ownRun.hasTheMap,
-    mayOpenAnother: () => this._ownRun.building.mayOpenAnother(),
+    mayOpen: (mapId) => this._ownRun.building.mayOpen(mapId),
   })
   private readonly _mapBehind: MapBehind = new MapBehind({
     window: this,
@@ -591,7 +591,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     lists: this._mapLists,
     atlas: () => this._atlas_view,
     isFullView: () => this._fullView,
-    mayChangeMaps: () => this._ownRun.building.mayOpenAnother(),
+    mayChangeMaps: () => this._ownRun.building.mayChangeMaps(),
     visitors: (mapId) => this._placesOfPeople.namesOnMap(mapId),
     reportDeleted: (name, offer) => this.reports.reportDeleted(name, offer),
   })
@@ -2169,7 +2169,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     // The thing the eraser left is on the map before.
     this._toasts.settle(Matter.EmptyMap, Matter.NotErased)
     const map = this._loadedProject?.resource.maps.get(mapId)?.mapData
-    if (!map || this._ownRun.hasTheMap || this._scene_editor_view.isPicking) return
+    if (!map || this._ownRun.isPlayedHere || this._scene_editor_view.isPicking) return
     const isBlank = isBlankMap(map)
     if (isNew || isBlank) {
       const tool = toolForNewMap(isBlank, this._actions ? (stringState(this._actions.tool) as EditorTool | null) : null)
@@ -2515,7 +2515,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
 
   /** The map a new thing goes on at once; `null` where nobody can put one down now. */
   private _mapForNewThing(): string | null {
-    return this._router.currentView === 'map' && !this._ownRun.hasTheMap ? this._scenes.currentSceneId : null
+    return this._router.currentView === 'map' && !this._ownRun.isPlayedHere ? this._scenes.currentSceneId : null
   }
 
   private readonly _hand: HandOnMap = new HandOnMap({

@@ -3,10 +3,14 @@
 import type Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { until } from '@pixelrpg/engine/until'
-import { EngineEvent } from '@pixelrpg/engine'
+import { EngineEvent, heroesIn, livingMaps, type MapScene, whose } from '@pixelrpg/engine'
 import { type Engine, LayerRow } from '@pixelrpg/gjs'
 
+import type { ViewName } from '../services/view-mode-map.ts'
 import { openGame, pause, settle } from './every-page.probe.ts'
+
+/** The player at the other device. */
+const FRIEND = 'player-2'
 
 export { hasGl } from './stop-keeps-the-place.probe.ts'
 
@@ -17,7 +21,9 @@ interface Parts {
   readonly _scene_editor_view: {
     readonly _pages: { readonly layers: Gtk.Widget }
     readonly activeLayerId: string | null
+    readonly sceneName: string
   }
+  readonly _router: { readonly currentView: ViewName | null }
   readonly _toasts: { addToast(toast: Adw.Toast): void }
 }
 
@@ -42,12 +48,90 @@ const all = (widget: Gtk.Widget): Gtk.Widget[] => {
   return found
 }
 
-/** Play with somebody of another device, take the tools, and change the map. */
-export async function buildWithFriends(): Promise<WithFriendsReport> {
+/** Play on the village with somebody of another device, and take the tools. */
+async function builtRun() {
   const { window, parts: all_, act, close } = await openGame()
   const parts = all_ as unknown as Parts
-  const view = parts._scene_editor_view
   const engine = () => parts._engineCtl.engine
+  const end = () => {
+    delete (parts._friendsInRun.door as { hasFriendsIn?: boolean }).hasFriendsIn
+    close()
+  }
+  const begin = async () => {
+    act('open-scene-by-id', 'village')
+    await until(() => engine()?.currentMapId === 'village')
+    act('play')
+    await until(() => engine()?.isPlayedHere() === true)
+    const me = engine()?.excalibur?.localPlayerId ?? ''
+    engine()?.excalibur?.setSeats([
+      { playerId: me, source: { kind: 'keyboard', part: 'whole' } },
+      { playerId: FRIEND, source: { kind: 'line', name: 'Mia' } },
+    ])
+    Object.defineProperty(parts._friendsInRun.door, 'hasFriendsIn', { configurable: true, value: true })
+    act('play')
+    await until(() => parts._ownRun.building.isOn)
+  }
+  return { window, parts, act, engine, begin, end }
+}
+
+/** Go on building on another map, play there, and come back to the map of the friend. */
+export async function buildElsewhere() {
+  const { parts, act, engine, begin, end } = await builtRun()
+  /** The maps that are played, each with who has a hero there. */
+  const played = () => {
+    const game = engine()?.excalibur?.excalibur
+    return (game ? livingMaps(game) : [])
+      .map((map) => [(map as MapScene).mapResource.mapData.id, ...heroesIn(map).map(whose)].join(' '))
+      .sort()
+  }
+  const now = () => ({
+    page: parts._router.currentView,
+    title: parts._scene_editor_view.sceneName,
+    played: played(),
+    isBuilding: parts._ownRun.building.isOn,
+  })
+  const go = async (mapId: string) => {
+    act('open-scene-by-id', mapId)
+    await until(() => engine()?.currentMapId === mapId && parts._scene_editor_view.activeLayerId !== null)
+    await until(() => played().length > 0)
+    await pause(300)
+  }
+  try {
+    await begin()
+    await until(() => played().join() === `village ${FRIEND}`)
+    const run = engine()
+    const said: string[] = []
+    const { addToast } = parts._toasts
+    parts._toasts.addToast = function (toast) {
+      said.push(toast.title)
+      addToast.call(this, toast)
+    }
+    await go('inn')
+    const there = now()
+    const before = JSON.stringify(mapOf(run, 'inn'))
+    run?.excalibur?.placeObjectAt(run.excalibur.gameProjectResource?.data.entityLibrary?.[0].id ?? '', null, 3, 3)
+    const isPlaced = JSON.stringify(mapOf(run, 'inn')) !== before
+    act('undo')
+    const isUndone = JSON.stringify(mapOf(run, 'inn')) === before
+    act('play')
+    await until(() => run?.isPlayedHere() === true && played().length === 2 && played()[0] !== 'inn')
+    const plays = now()
+    act('play')
+    await until(() => parts._ownRun.building.isOn)
+    await go('village')
+    return { there, edits: [isPlaced, isUndone], plays, back: now(), said, isSameRun: engine() === run }
+  } finally {
+    end()
+  }
+}
+
+const mapOf = (engine: Engine | null, mapId: string) =>
+  engine?.excalibur?.gameProjectResource?.maps.get(mapId)?.mapData.objectPlacements
+
+/** Play with somebody of another device, take the tools, and change the map. */
+export async function buildWithFriends(): Promise<WithFriendsReport> {
+  const { window, parts, act, engine, begin, end } = await builtRun()
+  const view = parts._scene_editor_view
   const rows = () => all(view._pages.layers).filter((widget) => widget instanceof LayerRow)
   const columns = () => engine()?.excalibur?.gameProjectResource?.maps.get('village')?.mapData.columns
   /** What the page says of every layer, the one in hand, and how wide the map is. */
@@ -88,18 +172,7 @@ export async function buildWithFriends(): Promise<WithFriendsReport> {
     return { said: [...said], isOnScreen, isAsBefore: layers() === before }
   }
   try {
-    act('open-scene-by-id', 'village')
-    await until(() => engine()?.currentMapId === 'village')
-    act('play')
-    await until(() => engine()?.isPlayedHere() === true)
-    const me = engine()?.excalibur?.localPlayerId ?? ''
-    engine()?.excalibur?.setSeats([
-      { playerId: me, source: { kind: 'keyboard', part: 'whole' } },
-      { playerId: 'player-2', source: { kind: 'line', name: 'Mia' } },
-    ])
-    Object.defineProperty(parts._friendsInRun.door, 'hasFriendsIn', { configurable: true, value: true })
-    act('play')
-    await until(() => parts._ownRun.building.isOn)
+    await begin()
     const row = () => {
       // The layer in hand: with it gone, another one would be.
       const found = rows().find(({ layerName }) => layerName === 'Ground')
@@ -113,7 +186,6 @@ export async function buildWithFriends(): Promise<WithFriendsReport> {
     const resized = await tried(() => engine()?.excalibur?.mapEvents?.emit(EngineEvent.MAP_EDGE_DRAGGED, { change }))
     return { added, locked, deleted, resized }
   } finally {
-    delete (parts._friendsInRun.door as { hasFriendsIn?: boolean }).hasFriendsIn
-    close()
+    end()
   }
 }

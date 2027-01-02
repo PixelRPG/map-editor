@@ -28,7 +28,7 @@ export default async () => {
             ['game', true, true, false, false],
             ['world', true, true, false, false],
           ],
-          refused: { said: ['Stop the game first.', 'Stop the game first.'], page: 'world', isSame: true },
+          refused: { said: ['Stop the game first.'], page: 'world', isSame: true },
           // To the button that stops it, and nothing else happens.
           led: { button: 'To the map', isSame: true, who: 'with-friends' },
           playsOn: ['map', true],

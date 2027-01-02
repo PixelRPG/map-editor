@@ -23,7 +23,7 @@ interface Calls {
  * once a project is there, while `followEngineMap` is reached by an
  * engine that already has the map up.
  */
-const harness = (project: LoadedProject | null = null, broken = new Set<string>(), mayOpenAnother = () => true) => {
+const harness = (project: LoadedProject | null = null, broken = new Set<string>(), mayOpen = (_: string) => true) => {
   const calls: Calls = {
     setScene: [],
     followScene: [],
@@ -40,7 +40,7 @@ const harness = (project: LoadedProject | null = null, broken = new Set<string>(
       calls.mapMissing += 1
     },
     leaveUnopenedMap: ({ id }) => void calls.unopened.push(id),
-    mayOpenAnother,
+    mayOpen,
     showSceneEditorPage: () => {
       calls.showSceneEditorPage += 1
     },

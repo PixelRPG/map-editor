@@ -323,6 +323,15 @@ export default async () => {
       ])
     })
 
+    await it('takes a map the engine opened for a door of whoever plays, and for an echo while they build', () => {
+      const { act, state, walkTo } = setUpWithActions()
+      act('play')
+      expect(walkTo('cave')).toBe(true)
+      state.hasFriendsIn = true
+      act('play')
+      expect(walkTo('attic')).toBe(false)
+    })
+
     await it('says what has to wait, and on another page it leads to the map and ends nothing', () => {
       const { run, state, offered, act, heard } = setUpWithActions()
       expect([run.waitsForStop(), heard()]).toStrictEqual([false, []])
@@ -334,7 +343,7 @@ export default async () => {
       // With the tools here, what friends take in while they play waits no more.
       expect([run.building.who, run.waitsForTools(), heard()]).toStrictEqual(['with-friends', false, []])
       state.view = 'world'
-      expect([run.building.mayOpenAnother(), heard()]).toStrictEqual([false, ['Stop the game first. [To the map]']])
+      expect([run.building.mayChangeMaps(), heard()]).toStrictEqual([false, ['Stop the game first. [To the map]']])
       offered.choose()
       expect([heard(), run.isOn, run.building.who]).toStrictEqual([['to the map'], true, 'with-friends'])
     })

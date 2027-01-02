@@ -12,6 +12,8 @@ export default async () => {
       const run = {
         isBuilding: false,
         hasFriends: true,
+        /** Made while they play. */
+        hasMap: (mapId: string) => mapId !== 'attic',
         setBuilding(isBuilding: boolean) {
           run.isBuilding = isBuilding
         },
@@ -87,7 +89,7 @@ export default async () => {
       const { building, run, open, did } = setUp()
       run.hasFriends = false
       building.set(true)
-      expect([building.who, did, open, building.mayOpenAnother()]).toStrictEqual(['alone', ['alone'], [], true])
+      expect([building.who, did, open, building.mayOpen('attic')]).toStrictEqual(['alone', ['alone'], [], true])
     })
 
     await it('takes its words back when the last friend left', async () => {
@@ -98,12 +100,15 @@ export default async () => {
       expect([did, open]).toStrictEqual([['with-friends', 'alone'], []])
     })
 
-    await it('opens no other map while friends play on, says so, and any map otherwise', async () => {
+    await it('opens every map friends have while they play on, and says why not a new one', async () => {
       const { building, open } = setUp()
-      expect(building.mayOpenAnother()).toBe(true)
+      const answers = () => [building.mayOpen('cave'), building.mayOpen('attic'), building.mayChangeMaps()]
+      expect(answers()).toStrictEqual([true, true, true])
       expect(open).toStrictEqual([])
       building.set(true)
-      expect(building.mayOpenAnother()).toBe(false)
+      expect(building.mayOpen('cave')).toBe(true)
+      expect(open).toStrictEqual([friendsPlayOnToastText()])
+      expect(answers()).toStrictEqual([true, false, false])
       expect(open).toContain('Stop the game first.')
     })
   })

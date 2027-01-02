@@ -98,7 +98,7 @@ export class OwnRun {
     this.friendOnMap = new FriendOnMap({ toasts, presence: _host.presence, engine, mapView: () => _host.mapView() })
     this._ending = new RunEnding({
       view: () => _host.view(),
-      playing: () => this._isPlayedHere,
+      playing: () => this.isPlayedHere,
       shownMapId: () => engine()?.currentMapId ?? null,
       selection: () => engine()?.getSelectedPlacements() ?? [],
       select: (ids) => engine()?.setSelectedPlacements(ids),
@@ -148,7 +148,8 @@ export class OwnRun {
     )
   }
 
-  private get _isPlayedHere(): boolean {
+  /** Whether the person here plays, and has no tools. */
+  get isPlayedHere(): boolean {
     return this._actions?.isPlayedHere() ?? false
   }
 
@@ -196,9 +197,9 @@ export class OwnRun {
     return toggled
   }
 
-  /** The engine opened a map. `false` where that is only the echo of what the window opened. */
+  /** The engine opened a map. `false` where that is only the echo of what the window opened: whoever builds goes through no door. */
   mapOpened(): boolean {
-    if (!this.hasTheMap) return false
+    if (!this.isPlayedHere) return false
     this._ending.opened()
     return true
   }

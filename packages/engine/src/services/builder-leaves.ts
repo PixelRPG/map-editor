@@ -19,10 +19,10 @@ export function leaveAsBuilder(scene: Scene, events: EventEmitter<EngineEventMap
   for (const [playerId, { tileX, tileY }] of stood) events.emit(EngineEvent.TILE_LET_GO, { playerId, tileX, tileY })
 }
 
-/** `scene` is where they build from now on: whoever was waited for on the map before comes here with Play. */
+/** `scene` is where they build from now on: everybody at this device comes here with Play. A friend who is away is still waited for on the map before. */
 export function arriveAsBuilder(scene: Scene, left: Scene): void {
   SessionState.set(scene, new BuilderAwayComponent())
-  for (const playerId of waitedForOn(left)) waitFor(scene, playerId, true)
+  for (const playerId of waitedForOn(left)) if (!isSeatedOverLine(left.engine, playerId)) waitFor(scene, playerId, true)
 }
 
 /** Another run begins, or none is on any more: nobody at this device is waited for, and nothing is held. */

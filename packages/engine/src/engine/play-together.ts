@@ -142,7 +142,7 @@ export class PlayTogether {
    */
   mayGoTo(mapId: string): boolean {
     if (!this.leader || this.leader.isIdle) return true
-    const isOfRun = this.host.loader.runProject?.maps.some(({ id }) => id === mapId) ?? false
+    const isOfRun = this.host.loader.isMapOfRun(mapId)
     if (!isOfRun) this.sayLate('map')
     return isOfRun
   }
