@@ -9,6 +9,7 @@ import {
 
 import { noFiles } from './no-files.test-data.ts'
 import type { LoadedProject } from './project-loader.ts'
+import type { ProjectSyncSession } from './project-store-broadcast.ts'
 import type { ProjectStoreEvents } from './project-store-events.ts'
 import { ProjectStore } from './project-store.ts'
 
@@ -27,7 +28,7 @@ const map = (id: string, over: Partial<MapData> = {}) =>
   }) as MapData
 
 /** A game of two maps with no way between them. */
-function game({ canWrite = true } = {}) {
+function game({ canWrite = () => true }: { canWrite?: (path: string) => boolean } = {}) {
   const ids = ['town', 'cave']
   const data = {
     id: 'g',
@@ -47,7 +48,7 @@ function game({ canWrite = true } = {}) {
       this.maps.set(mapData.id, { mapData })
     },
   }
-  const store = new ProjectStore(noFiles({ writeText: () => canWrite }))
+  const store = new ProjectStore(noFiles({ writeText: canWrite }))
   store.setProject({ resource } as unknown as LoadedProject)
   const changes: ProjectStoreEvents['maps-changed'][] = []
   const notices: string[] = []
@@ -60,6 +61,27 @@ const theirs = (id: string, over: Partial<MapData> = {}): MapCreatePayload => ({
   reference: { id, path: `./maps/${id}.json`, type: 'map' },
   mapData: map(id, over),
 })
+
+/** A game that notes what happens to it, and what is true by the time it says that a map is there. */
+function noted({ canWrite = true } = {}) {
+  const log: unknown[] = []
+  const one = game({
+    canWrite: (path) => {
+      log.push(path.replace('/g/', ''))
+      return canWrite
+    },
+  })
+  const { store, mapOf } = one
+  const sendMapCreate = ({ reference, ...sent }: MapCreatePayload) => {
+    log.push(['sent', reference.id, sent.mapData.id, 'followedBy' in sent ? sent.followedBy : 'nothing of its place'])
+  }
+  store.setCollabSession({ isGuest: true, sendMapCreate, sendProjectOp() {} } as unknown as ProjectSyncSession)
+  store.on('maps-changed', ({ added }) => {
+    const order = store.data?.maps?.map(({ id }) => id)
+    if (added) log.push([added, order, !!mapOf(added), store.deleted.list('map').length])
+  })
+  return { ...one, log }
+}
 
 const caveGoes = createMapRemoveOp({ peerId: 'mia', seq: 0, mapId: 'cave' })
 
@@ -102,6 +124,68 @@ export default async () => {
       expect(store.maps.bringMapBack('cave')?.isCutOff).toBe(false)
     })
 
+    await it('writes the file of a map first, then the project, and says last that it is there: a new one and one that comes back', async () => {
+      const { store, log } = noted()
+      const { reference, mapData } = theirs('hill')
+      store.maps.putMap(reference, mapData)
+      expect(log.splice(0)).toStrictEqual([
+        'maps/hill.json',
+        'game-project.json',
+        ['sent', 'hill', 'hill', 'nothing of its place'],
+        ['hill', ['town', 'cave', 'hill'], true, 0],
+      ])
+      const offer = store.maps.removeMap('cave')
+      log.length = 0
+      offer?.undo()
+      const isBack = [
+        'maps/cave.json',
+        'game-project.json',
+        ['sent', 'cave', 'cave', ['hill']],
+        ['cave', ['town', 'cave', 'hill'], true, 0],
+      ]
+      expect(log.splice(0)).toStrictEqual(isBack)
+      store.maps.removeMap('cave')
+      log.length = 0
+      store.maps.bringMapBack('cave')
+      expect(log).toStrictEqual(isBack)
+    })
+
+    await it('leaves a map among the deleted ones when its file cannot be written', async () => {
+      let isFull = false
+      const { store, notices, changes } = game({ canWrite: () => !isFull })
+      store.maps.removeMap('cave')
+      isFull = true
+      expect(store.maps.bringMapBack('cave')).toBe(null)
+      expect([notices, changes.length]).toStrictEqual([['map-save-failed'], 1])
+      expect(store.maps.mapsToBringBack().map(({ reference }) => reference.id)).toStrictEqual(['cave'])
+    })
+
+    await it('leaves out of a map that comes back the sheet that is gone by now', async () => {
+      const { store, resource, mapOf } = game()
+      const spriteSets = [{ id: 'trees', path: '../spritesets/trees.json', type: 'spriteset', firstGid: 1 }]
+      resource.maps.set('cave', { mapData: map('cave', { spriteSets } as Partial<MapData>) })
+      store.maps.removeMap('cave')?.undo()
+      expect(mapOf('cave')?.spriteSets).toStrictEqual([])
+    })
+
+    await it('writes a map that is put there into the file its own entry names', async () => {
+      const written: string[] = []
+      const { store } = game({ canWrite: (path) => written.push(path) > 0 })
+      const reference = { id: 'hill', path: './maps/by-the-river.json', type: 'map' } as const
+      expect(store.maps.putMap(reference, map('hill'))).toBe(true)
+      expect(written[0]).toBe('/g/maps/by-the-river.json')
+      expect(store.maps.putMap({ ...reference, id: '../hill' }, map('../hill'))).toBe(false)
+      expect(store.data?.maps).toHaveLength(3)
+    })
+
+    await it('gives a new map no file that a deleted one comes back into', async () => {
+      const { store } = game()
+      store.maps.putMap({ id: 'hill', path: './maps/by-the-river.json', type: 'map' }, map('hill'))
+      store.maps.removeMap('hill')
+      expect(store.maps.createMap('By the river', { columns: 4, rows: 4 })).toBe('by-the-river-2')
+      expect(store.maps.createMap('Hill', { columns: 4, rows: 4 })).toBe('hill-2')
+    })
+
     await it('takes the place of a card from a friend, and says which map it is', async () => {
       const { store, mapOf } = game()
       const moved: string[] = []
@@ -115,7 +199,7 @@ export default async () => {
     })
 
     await it('says when the file of a map cannot be written, and keeps the edit', async () => {
-      const { store, notices } = game({ canWrite: false })
+      const { store, notices } = game({ canWrite: () => false })
       expect(store.maps.setMapMood('cave', 'night')).toBe(true)
       expect(notices).toStrictEqual(['map-save-failed'])
       expect(store.maps.mapMood('cave')).toBe('night')

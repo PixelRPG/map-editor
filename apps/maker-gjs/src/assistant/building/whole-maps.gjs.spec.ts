@@ -283,6 +283,27 @@ export default async () => {
       )
 
       await it(
+        'brings a map back into the file the project names, also where that is not called as the map',
+        async () => {
+          const folder = harvestCopy()
+          await built(await benchAt(folder), MILL)
+          const project = projectIn(folder)
+          const reference = project.maps.find(({ id }) => id === 'mill')
+          if (reference) reference.path = './maps/by-the-river.json'
+          GLib.file_set_contents(`${folder}/game-project.json`, JSON.stringify(project))
+          GLib.rename(`${folder}/maps/mill.json`, `${folder}/maps/by-the-river.json`)
+
+          const bench = await benchAt(folder)
+          await built(bench, { remove: 'Mill' })
+          expect(isMapThere(folder, 'by-the-river')).toBe(false)
+          await undone(bench, 'b2')
+          expect(projectIn(folder).maps.find(({ id }) => id === 'mill')?.path).toBe('./maps/by-the-river.json')
+          expect([isMapThere(folder, 'by-the-river'), isMapThere(folder, 'mill')]).toStrictEqual([true, false])
+        },
+        PATIENT,
+      )
+
+      await it(
         'keeps no map that is gone only because the call that made it is taken back',
         async () => {
           const folder = harvestCopy()
