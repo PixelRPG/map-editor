@@ -1,6 +1,6 @@
 import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID, emptyPlayerRecord } from '../components/game-save-state.component.ts'
-import { DEFAULT_ITEM_STACK, type ItemDefinition } from '../types/data/items.ts'
+import { type ItemDefinition, stackIn } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -26,17 +26,15 @@ export class InventorySystem extends System {
 
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()
-  private readonly stacks = new Map<string, number>()
   private readonly refused = new Set<string>()
   private scene: Scene | null = null
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
-    items: readonly ItemDefinition[] = [],
+    private readonly items: readonly ItemDefinition[] = [],
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
   ) {
     super()
-    for (const item of items) this.stacks.set(item.id, item.stack ?? DEFAULT_ITEM_STACK)
   }
 
   public onInitialize(world: World, scene: Scene): void {
@@ -54,7 +52,7 @@ export class InventorySystem extends System {
     const scene = this.scene
     const store = scene ? SessionState.get(scene, GameSaveStateComponent) : undefined
     if (!scene || !store || !Number.isInteger(delta) || delta === 0) return
-    const stack = this.stacks.get(itemId)
+    const stack = stackIn(this.items, itemId)
     if (stack === undefined) {
       if (!this.refused.has(itemId)) {
         this.refused.add(itemId)
@@ -69,7 +67,8 @@ export class InventorySystem extends System {
       record.players[owner] ??= emptyPlayerRecord()
       const mine = record.players[owner]
       const before = mine.bag[itemId] ?? 0
-      total = Math.max(0, Math.min(stack, before + delta))
+      // A bag holds less of it than when they were put in: nobody loses what they have.
+      total = Math.max(0, Math.min(Math.max(stack, before), before + delta))
       moved = total - before
       if (total === 0) delete mine.bag[itemId]
       else mine.bag[itemId] = total

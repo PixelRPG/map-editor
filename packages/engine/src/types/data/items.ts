@@ -56,6 +56,11 @@ export interface ItemDefinition {
   swing?: SwingId | string
   /** How gear is seen on whoever holds or wears it; absent = it is seen. */
   look?: ItemLook
+  /**
+   * Only in the project of a run that goes on: it was deleted there. Whoever has one keeps it, with its name
+   * and its picture, until they use it or give it away, and nobody gets another one.
+   */
+  isGone?: boolean
 }
 
 /** How gear is seen on a figure. */
@@ -82,6 +87,17 @@ export function wornSheetOf(item: Pick<ItemDefinition, 'look'>, figure: string):
 const isWornSheet = (value: unknown): value is WornSheet => {
   const { figure, spriteSetId } = (value ?? {}) as Partial<Record<keyof WornSheet, unknown>>
   return typeof figure === 'string' && figure !== '' && typeof spriteSetId === 'string' && spriteSetId !== ''
+}
+
+/** The item `itemId` of `items`. Asked anew each time: in a run that goes on it may be another one by then. */
+export function itemIn(items: readonly ItemDefinition[], itemId: string): ItemDefinition | undefined {
+  return items.find(({ id }) => id === itemId)
+}
+
+/** How many of the item `itemId` a bag holds; nothing for one the project does not know. */
+export function stackIn(items: readonly ItemDefinition[], itemId: string): number | undefined {
+  const item = itemIn(items, itemId)
+  return item && (item.stack ?? DEFAULT_ITEM_STACK)
 }
 
 /** The swings a hand item can have. Pinned like `ITEM_SLOTS`: an id a newer build adds stays in the data and resolves to steady. */
@@ -193,6 +209,7 @@ export function itemError(value: unknown): string | null {
     if (use.consumed !== undefined && typeof use.consumed !== 'boolean') return 'use.consumed must be yes or no'
     if (!Array.isArray(use.actions) || !use.actions.every(isActionData)) return 'use needs a list of valid actions'
   }
+  if (v.isGone !== undefined && typeof v.isGone !== 'boolean') return 'isGone must be yes or no'
   if (v.slot !== undefined && typeof v.slot !== 'string') return 'slot must be text'
   if (v.swing !== undefined && typeof v.swing !== 'string') return 'swing must be text'
   if (v.look !== undefined) {

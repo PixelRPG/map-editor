@@ -29,7 +29,7 @@ export function raiseLevel(live: StatsRuntimeComponent): void {
 
 /**
  * The live block of a hero who comes back with remembered `data`
- * (`{ hp, level, exp }`), measured against what the project says today and
+ * (`{ hp, outOf, level, exp }`), measured against what the project says today and
  * the gear already summed into `authored`.
  *
  * `data` may come from a file. A value that makes no sense keeps the
@@ -43,7 +43,7 @@ export function restoredStats(authored: StatsComponent, data: unknown): StatsRun
   live.hp = Math.min(live.hp, live.maxHp)
 
   const saved = data !== null && typeof data === 'object' && !Array.isArray(data) ? data : null
-  const { hp, level, exp } = (saved ?? {}) as Record<string, unknown>
+  const { hp, outOf, level, exp } = (saved ?? {}) as Record<string, unknown>
   const ignored: string[] = saved ? [] : ['everything']
   const accept = (name: string, value: unknown, min: number, max: number): value is number => {
     if (value === undefined) return false
@@ -56,8 +56,11 @@ export function restoredStats(authored: StatsComponent, data: unknown): StatsRun
     while (live.level < level) raiseLevel(live)
   }
   if (accept('exp', exp, 0, live.expToNext - 1)) live.exp = exp
-  if (saved && hp === undefined) live.hp = live.maxHp
-  else if (accept('hp', hp, 1, live.maxHp)) live.hp = hp
+  // Whoever had all their hearts has all of them, also when it is another number by now.
+  const isWhole = accept('outOf', outOf, 1, Number.MAX_SAFE_INTEGER) && hp === outOf
+  if (saved && (hp === undefined || isWhole)) live.hp = live.maxHp
+  // There may be fewer hearts today than they had left.
+  else if (accept('hp', hp, 1, Number.MAX_SAFE_INTEGER)) live.hp = Math.min(hp, live.maxHp)
 
   if (ignored.length > 0) {
     Logger.getInstance().warn(`[stats] saved ${ignored.join(', ')} made no sense; the hero starts with their own`)

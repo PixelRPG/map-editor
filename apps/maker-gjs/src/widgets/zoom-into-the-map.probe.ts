@@ -231,8 +231,10 @@ export async function zoomGame(
       const from = page()
       const isOver = scale > 1.2 || scale < 0.8
       if (isOver) await until(() => page() !== from)
-      // Longer than it takes to come to rest.
+      // Long enough that a pinch which stays on its page would have led on.
       await pause(500)
+      // A slow machine takes longer to come to rest.
+      await until(() => !canvas.isEasing)
       return shown()
     },
     async key(name, repeats) {

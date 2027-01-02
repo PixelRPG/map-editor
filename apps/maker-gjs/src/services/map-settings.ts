@@ -39,8 +39,8 @@ export interface MapSettingsHost {
   page(): string | null
   /** The map that is selected on the World page, whatever page is open. */
   selected(): { readonly id: string } | null
-  /** Whether a run is played on the maps, here or from another device. */
-  isTestRunOn(): boolean
+  /** Whether a run is played on the maps, here or from another device, and says so. */
+  waitsForStop(): boolean
   /** Put down what the pencil is drawing just now. */
   finishStroke(): void
 }
@@ -75,13 +75,6 @@ export class MapSettings {
     }
   }
 
-  /** Whether this has to wait for the end of a run, and says so. */
-  private _waits(): boolean {
-    if (!this._host.isTestRunOn()) return false
-    this._host.toasts.showToast(_('Stop the game first.'))
-    return true
-  }
-
   /** Say the music and the mood of the open map in the menu over it. */
   say(): void {
     this._sayMusic()
@@ -91,7 +84,7 @@ export class MapSettings {
   /** Give a map its music, or none with an empty id, and offer the way back. */
   chooseMusic(mapId: string, soundId: string): void {
     const { store, toasts } = this._host
-    if (this._waits()) {
+    if (this._host.waitsForStop()) {
       this._host.atlas().refreshMusic(mapId)
       return
     }
@@ -107,7 +100,7 @@ export class MapSettings {
 
   chooseMood(mapId: string, mood: MapMood | null): void {
     const { store, toasts } = this._host
-    if (this._waits()) {
+    if (this._host.waitsForStop()) {
       this._host.atlas().refreshMood()
       return
     }
@@ -150,7 +143,7 @@ export class MapSettings {
 
   /** Lay another ground on the open map, and offer the way back. */
   layGround(mapId: string, ground: PictureRef): void {
-    if (this._waits()) return
+    if (this._host.waitsForStop()) return
     const { store, toasts } = this._host
     this._host.finishStroke()
     const step = layGround(store, mapId, ground)
@@ -166,7 +159,7 @@ export class MapSettings {
     const { store, toasts } = this._host
     return {
       undo: () => {
-        if (this._waits()) return
+        if (this._host.waitsForStop()) return
         if (!store.undoStep(mapId, step)) toasts.showToast(_('Somebody has built there since, so it stays.'))
       },
       left: () => store.isNewestStep(mapId, step),
@@ -209,7 +202,7 @@ export class MapSettings {
     const chosen = this._host.page() === 'world' ? this._host.selected()?.id : null
     const mapId = id || this._shown || chosen || places.ordered(scenes.scenes)[0]?.id
     const data = mapId ? project?.resource.maps.get(mapId)?.mapData : undefined
-    if (!project || !mapId || !data || this._waits()) return
+    if (!project || !mapId || !data || this._host.waitsForStop()) return
     presentMoodPicker(
       window,
       {
@@ -228,7 +221,7 @@ export class MapSettings {
   private async _presentGround(): Promise<void> {
     const { store, window, toasts } = this._host
     const mapId = this._shown
-    if (!mapId || this._waits()) return
+    if (!mapId || this._host.waitsForStop()) return
     this._host.finishStroke()
     const grounds = await groundsFor(store, mapId)
     // The pictures take a moment.
@@ -240,7 +233,7 @@ export class MapSettings {
   /** The open map in the editor, the selected one everywhere else. */
   private _presentSize(change?: SideChange): void {
     const { store, window } = this._host
-    if (this._waits()) return
+    if (this._host.waitsForStop()) return
     const isOpen = this._host.page() === 'map'
     const { project, data } = store
     const mapId = isOpen ? this._shown : this._host.selected()?.id

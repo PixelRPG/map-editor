@@ -20,6 +20,8 @@ export enum Matter {
   SameName,
   /** What somebody can build while friends play on: the ground, and nothing else yet. */
   BuildingInRun,
+  /** Something has to wait until the game is stopped. */
+  StopFirst,
   /** Who the friend is whose hero was tapped. */
   FriendOnMap,
   /** What the assistant proposes and nobody has answered. */
@@ -41,6 +43,9 @@ interface Said<T> extends MatterLife {
 /**
  * Of one matter there is one message: a newer one takes the place of the older,
  * and it goes when the matter is settled or the game is another one.
+ *
+ * The newer one comes before the older goes: else one that waits behind them is up for a
+ * moment and put back, and libadwaita 1.10 crashes if it is taken away soon after that.
  */
 export class Matters<T> {
   private readonly said = new Map<Matter, Said<T>>()
@@ -48,9 +53,10 @@ export class Matters<T> {
   constructor(private readonly takeAway: (toast: T) => void) {}
 
   say(matter: Matter, show: () => T, life: MatterLife = {}): T {
-    this.settle(matter)
+    const older = this.said.get(matter)
     const toast = show()
     this.said.set(matter, { ...life, toast })
+    if (older) this.takeAway(older.toast)
     return toast
   }
 

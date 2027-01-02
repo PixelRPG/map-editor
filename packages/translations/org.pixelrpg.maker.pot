@@ -9405,6 +9405,9 @@ msgstr ""
 msgid "Title page"
 msgstr ""
 
+msgid "To the map"
+msgstr ""
+
 msgid "To the next picture and back"
 msgstr ""
 

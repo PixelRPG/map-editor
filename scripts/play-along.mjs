@@ -146,11 +146,14 @@ const byFinger = (device, hand) => {
 /** The mark of the map on the screen, and of the project of the run: the same one wherever they are the same. */
 const MARK = `Object.values(pixelrpg.together.game.marks(pixelrpg.excalibur.currentScene.mapResource.mapData.id, []).maps)[0]`
 const GAME_MARK = `pixelrpg.together.game.marks(pixelrpg.excalibur.currentScene.mapResource.mapData.id, []).game`
-/** Every cabbage is called something else from now on, as after an edit in the library. */
-const RENAME = `(() => {
-  const { entityLibrary } = pixelrpg.gameProjectResource.data
+const CANDLE_PRICE = 3
+/** Every cabbage is called something else from now on and a candle is cheaper, as after two edits in the library. */
+const EDIT = `(() => {
+  const { entityLibrary, items } = pixelrpg.gameProjectResource.data
   const at = entityLibrary.findIndex(({ id }) => id === 'cabbage')
   entityLibrary[at] = { ...entityLibrary[at], name: 'Big cabbage' }
+  const candle = items.findIndex(({ id }) => id === 'candle')
+  items[candle] = { ...items[candle], price: ${CANDLE_PRICE} }
   pixelrpg.projectChanged()
   return true
 })()`
@@ -172,7 +175,7 @@ const HEROES_SHOWN = `pixelrpg.excalibur.currentScene.actors.filter((actor) =>
 /**
  * The leader builds while the guest plays on: both are on one map and stand. The guest
  * walks while the leader has the tools, a stroke, a new thing and the undo of each are on
- * both screens, an edit of the library is in the run of both, and the hero of the leader is back where it was.
+ * both screens, two edits of the library are in the run of both, and the hero of the leader is back where it was.
  */
 async function buildMeanwhile({ leader, guest }, asGuest, home, picture) {
   const [before, theirs] = await Promise.all([leader.evaluate(MARK), guest.evaluate(MARK)])
@@ -197,7 +200,7 @@ async function buildMeanwhile({ leader, guest }, asGuest, home, picture) {
   await sees(guest, 'the map without that thing', `!${isThere(thing)} && ${MARK} === ${JSON.stringify(before)}`)
   const game = await leader.evaluate(GAME_MARK)
   await sees(guest, 'the game of the leader', `${GAME_MARK} === ${JSON.stringify(game)}`)
-  await leader.evaluate(RENAME)
+  await leader.evaluate(EDIT)
   const changed = await leader.evaluate(GAME_MARK)
   if (changed === game) throw new Error('The edit of the library is not in the run of the leader')
   await sees(guest, 'the edit of the library', `${GAME_MARK} === ${JSON.stringify(changed)}`)
@@ -423,9 +426,16 @@ async function play({ kinds, url, relay, peer, folder, weather, strollMs, isShor
   for (const place of ['p-carrot-tree', 'carrot-barrel']) await guestDoes(() => asGuest.talk(place))
   for (const place of ['p-carrot-house', 'carrot-tub']) await leaderDoes(() => asLeader.talk(place), byKeys(both.guest))
   await guestDoes(() => asGuest.talk('mayor'))
+  const goldOfGuest = async () => {
+    const { gold, hero } = await look(both.guest)
+    return gold[hero]
+  }
+  const before = await goldOfGuest()
   await guestDoes(() => asGuest.talk('stall-merchant', 'shop-buy-candle'))
   await until(both.guest, 'the candle of the guest', ({ bags, hero }) => bags[hero].candle === 1, 5000)
   if (await asLeader.has('candle')) throw new Error('The leader has the candle of the guest')
+  const paid = before - (await goldOfGuest())
+  if (paid !== CANDLE_PRICE) throw new Error(`The guest paid ${paid} for the candle, not ${CANDLE_PRICE}`)
   await same('after buying')
   await picture('bought')
 

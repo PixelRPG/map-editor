@@ -2,6 +2,7 @@ import type Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import { type BuiltRun, type Engine, finishTyping } from '@pixelrpg/gjs'
+import { gettext as _ } from 'gettext'
 
 import { installPlaytestActions, type Playtest, type PlaytestActionsContext } from '../actions/playtest-actions.ts'
 import type { WindowToasts } from '../widgets/window-toasts.ts'
@@ -15,6 +16,7 @@ import type { GameNameQuestion } from './game-name-question.ts'
 import type { LiveRefresh } from './live-refresh.ts'
 import type { LiveStateService } from './live-state.service.ts'
 import type { MapPlaces } from './map-places.ts'
+import { Matter } from './matters.ts'
 import type { PlayFromStart } from './play-from-start.ts'
 import type { ProjectStore } from './project-store.ts'
 import { RunEnding, type RunEndingContext } from './run-ending.ts'
@@ -51,6 +53,8 @@ export interface OwnRunHost {
   }
   view: RunEndingContext['view']
   takeUp: RunEndingContext['takeUp']
+  /** Show the map that is open, below whatever page is there now. */
+  toMap(): void
   saveEdits(): void
   /** The question about a door that was just put down goes. */
   dropNewDoor(): void
@@ -81,6 +85,7 @@ export class OwnRun {
     this.building = new BuildingInRun({
       run: this.inEngine,
       toasts,
+      sayStopFirst: () => this._sayStopFirst(),
       areFriendsIn: () => friends.door.hasFriendsIn,
       show: (who) => {
         this._shownWho = who
@@ -118,6 +123,21 @@ export class OwnRun {
    */
   get hasTheMap(): boolean {
     return this.isOn && this.building.who !== 'alone'
+  }
+
+  /** Whether something has to wait until the game is stopped, and says so. */
+  waitsForStop(): boolean {
+    if (this.hasTheMap) this._sayStopFirst()
+    return this.hasTheMap
+  }
+
+  /** On another page the button that stops it is out of sight, so this leads there. It ends nothing itself. */
+  private _sayStopFirst(): void {
+    const { toasts, toMap, view } = this._host
+    const words = _('Stop the game first.')
+    toasts.about(Matter.StopFirst, () =>
+      view() === 'map' ? toasts.showToast(words) : toasts.answer(words, _('To the map'), toMap),
+    )
   }
 
   private get _isPlayedHere(): boolean {

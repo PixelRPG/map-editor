@@ -124,7 +124,7 @@ export const statsSpec: ComponentSpec = {
       if (!live) return undefined
       // Nobody goes on from a save, or behind a door, without hearts: they are back there.
       const hp = sitsOut(entity) ? heartsBack(live.maxHp) : live.hp
-      return { hp, level: live.level, exp: live.exp }
+      return { hp, outOf: live.maxHp, level: live.level, exp: live.exp }
     },
     apply: (entity, data) => {
       const authored = entity.get(StatsComponent)

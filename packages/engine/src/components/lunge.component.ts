@@ -9,6 +9,8 @@ export interface HeldThing {
 
 /** Whoever has just hit somebody: their picture draws back, goes a short step ahead of them and comes back. Runtime only. */
 export class LungeComponent extends Component {
+  static readonly isUnderway = true
+
   constructor(
     public readonly startedAtMs: number,
     public readonly lastsMs: number,

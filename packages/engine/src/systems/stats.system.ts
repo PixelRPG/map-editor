@@ -29,7 +29,7 @@ import { restingRow, somebodySitsOut } from '../services/sitting-out.ts'
 import { whoseEyes } from '../services/whose-eyes.ts'
 import { playsElsewhere } from '../services/who-is-elsewhere.ts'
 import { heroesByNumber } from '../services/whose-turn.ts'
-import { gearModifiers, type ItemDefinition } from '../types/data/items.ts'
+import { gearModifiers, type ItemDefinition, itemIn } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -66,6 +66,7 @@ const MIN_DAMAGE = 1
  *    seeded) the modifiers of the EQUIPPED items — never the bag — are
  *    summed into {@link StatsComponent.gear}. A `maxHp` rise lifts the
  *    live maximum and never refills `hp`; a fall clamps `hp` into range.
+ *    The same when whoever builds changes an item while somebody plays.
  *
  * 5. **Show the hit points.** Whatever moves `hp` or `maxHp` is followed
  *    by a write of the `health` HUD slot: those of the hero, or of each one
@@ -92,15 +93,13 @@ export class StatsSystem extends System {
   private statsQuery: StatsQuery | null = null
   private scene: Scene | null = null
 
-  private readonly items = new Map<string, ItemDefinition>()
-
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
-    items: readonly ItemDefinition[] = [],
+    /** The list of the run, in which an item may be another one tomorrow. */
+    private readonly items: readonly ItemDefinition[] = [],
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
   ) {
     super()
-    for (const item of items) this.items.set(item.id, item)
   }
 
   public onInitialize(world: World, scene: Scene): void {
@@ -168,6 +167,11 @@ export class StatsSystem extends System {
         for (const entity of this.statsQuery?.entities ?? []) {
           if (isHeroOf(entity, playerId)) this.sumGear(entity)
         }
+        this.showHealth()
+      }),
+
+      this.events.on(EngineEvent.ITEMS_RENEWED, () => {
+        for (const entity of this.statsQuery?.entities ?? []) this.sumGear(entity)
         this.showHealth()
       }),
 
@@ -307,7 +311,7 @@ export class StatsSystem extends System {
     const mine = store?.record.players[playerId]
     const sum = { attack: 0, defense: 0, maxHp: 0 }
     for (const [slot, itemId] of Object.entries(mine?.equipped ?? {})) {
-      const item = this.items.get(itemId)
+      const item = itemIn(this.items, itemId)
       if (!item || item.slot !== slot || (mine?.bag[itemId] ?? 0) < 1) continue
       const mods = gearModifiers(item)
       sum.attack += mods.attack

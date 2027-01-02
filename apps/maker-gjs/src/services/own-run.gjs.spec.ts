@@ -69,6 +69,7 @@ function setUp({ isRestartRefused = false } = {}) {
       followHero: (playerId: string | null) => void log.push(`follow ${playerId}`),
     },
   }
+  const offered = { choose: () => {} }
   const shown = { engine: engine as typeof engine | null }
   const host = {
     // Asked for its focus when what is being typed is to be stored.
@@ -88,6 +89,10 @@ function setUp({ isRestartRefused = false } = {}) {
       runEnded: () => log.push('held messages'),
       about: (_matter: unknown, say: () => void) => say(),
       showToast: () => log.push('said'),
+      answer: (words: string, button: string, onChosen: () => void) => {
+        log.push(`${words} [${button}]`)
+        offered.choose = onChosen
+      },
     },
     places: { save: () => log.push('place saved'), keep: (mapId: string) => log.push(`keep the view of ${mapId}`) },
     playFromStart: { backToRun: () => null, place: () => state.place, reachMap: async () => true },
@@ -123,6 +128,7 @@ function setUp({ isRestartRefused = false } = {}) {
     }),
     view: () => state.view,
     takeUp: async (mapId: string) => void log.push(`take up ${mapId}`),
+    toMap: () => log.push('to the map'),
     saveEdits: () => log.push('edits saved'),
     dropNewDoor: () => log.push('door question gone'),
     placeChanged: () => log.push('place told'),
@@ -133,6 +139,7 @@ function setUp({ isRestartRefused = false } = {}) {
     run,
     state,
     shown,
+    offered,
     group: new Gio.SimpleActionGroup(),
     openGame: () => gameChanged(),
     walkTo: (mapId: string) => {
@@ -314,6 +321,20 @@ export default async () => {
         'map is free',
         'nobody below the page',
       ])
+    })
+
+    await it('says what has to wait, and on another page it leads to the map and ends nothing', () => {
+      const { run, state, offered, act, heard } = setUpWithActions()
+      expect([run.waitsForStop(), heard()]).toStrictEqual([false, []])
+      act('play')
+      state.hasFriendsIn = true
+      act('play')
+      heard()
+      expect([run.waitsForStop(), heard()]).toStrictEqual([true, ['said']])
+      state.view = 'world'
+      expect([run.building.mayOpenAnother(), heard()]).toStrictEqual([false, ['Stop the game first. [To the map]']])
+      offered.choose()
+      expect([heard(), run.isOn, run.building.who]).toStrictEqual([['to the map'], true, 'with-friends'])
     })
 
     await it('holds the world with the key of the pause while one builds alone', () => {

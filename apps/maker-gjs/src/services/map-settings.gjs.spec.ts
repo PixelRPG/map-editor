@@ -73,7 +73,10 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
       syncZoneDialog: () => {},
     }),
     finishStroke: () => {},
-    isTestRunOn: () => state.isRunning,
+    waitsForStop: () => {
+      if (state.isRunning) said.push({ text: 'Stop the game first.' })
+      return state.isRunning
+    },
   } as unknown as MapSettingsHost)
   settings.start()
   return { settings, said, names, rows, heard, state }

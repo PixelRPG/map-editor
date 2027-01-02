@@ -42,6 +42,8 @@ export type ActionPending = { kind: 'timer'; remainingMs: number } | { kind: 'ac
  * on the run. See `docs/concepts/action-sequencer.md`.
  */
 export class ActionRunComponent extends Component {
+  static readonly isUnderway = true
+
   public pending: ActionPending | null = null
 
   /**

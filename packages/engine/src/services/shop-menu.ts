@@ -83,7 +83,7 @@ export function sellPrice(item: Pick<ItemDefinition, 'price'>): number {
 
 /**
  * The stock a shop can really sell, in the author's order. A line whose
- * item nobody declared, or that has no price of its own or on the item, is
+ * item nobody declared or somebody deleted, or that has no price of its own or on the item, is
  * skipped and named in `skipped` so the caller can warn.
  */
 export function resolveStock(
@@ -93,7 +93,7 @@ export function resolveStock(
   const offers: ShopOffer[] = []
   const skipped: string[] = []
   for (const line of stock) {
-    const item = items.find((i) => i.id === line.itemId)
+    const item = items.find(({ id, isGone }) => id === line.itemId && !isGone)
     const price = line.price ?? item?.price
     if (!item || price === undefined) skipped.push(line.itemId)
     else offers.push({ item, price })

@@ -1,5 +1,7 @@
 import type { Actor, EventEmitter, Scene } from 'excalibur'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
+import { InputSourceComponent } from '../components/input-source.component.ts'
+import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { PlayerNumberComponent } from '../components/player-number.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -8,13 +10,15 @@ import type { EngineEventMap } from '../types/index.ts'
 import { seatNumber } from '../utils/players.ts'
 import { MAX_SEATS } from '../utils/seats.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { buildHero, changeLook } from './build-hero.ts'
+import { isUnderway } from '../utils/underway.ts'
+import { buildHero, changeAbilities, changeLook, isOutdated } from './build-hero.ts'
 import { type ArrivalWorld, arriveAt, whose } from './hero-arrival.ts'
 import { placesWithFirst } from './hero-places.ts'
 import type { HeroStart } from './hero-start.ts'
 import { heroesIn, isHeroOf, standingOf } from './heroes.ts'
 import type { HeroFigure, HeroFigureOf } from './player-character.ts'
-import { restoreHero } from './save-snapshot.ts'
+import { isPlayerBusy } from './player-busy.ts'
+import { keepingLived, restoreHero } from './save-snapshot.ts'
 import { seatsOf } from './seats.ts'
 
 /** What it takes to bring somebody onto a map. */
@@ -74,6 +78,26 @@ export function renewLooks(scene: Scene, world: HeroWorld, of?: { has(entityId: 
     if (of && !(figure.character && of.has(figure.character.id))) continue
     changeLook(hero, { mapResource, library, ...figure })
   }
+}
+
+/**
+ * Whoever can do something else by now than the hero they were built as is built as that, as soon as
+ * nothing is underway that it would break off. What they lived through stays, as behind a door.
+ */
+export function renewAbilities(scene: Scene, world: HeroWorld): void {
+  const { mapResource, entityLibrary: library, componentRegistry: registry } = world
+  for (const hero of heroesIn(scene)) {
+    if (!isOutdated(hero, library) || !isAtRest(scene, hero)) continue
+    const figure = figureOf(scene, world, whose(hero), hero.get(PlayerNumberComponent)?.number)
+    keepingLived(hero, registry, () => changeAbilities(hero, { mapResource, library, registry, ...figure }))
+  }
+}
+
+/** They stand, have free hands, and nobody tells them something. */
+function isAtRest(scene: Scene, hero: Actor): boolean {
+  const { moveX = 0, moveY = 0 } = hero.get(InputSourceComponent) ?? {}
+  const stands = hero.get(PlayerActorComponent)?.currentRole.startsWith('idle') && moveX === 0 && moveY === 0
+  return stands === true && !isUnderway(hero) && !isPlayerBusy(scene)
 }
 
 function figureOf(

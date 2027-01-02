@@ -6,6 +6,8 @@ import { Component } from 'excalibur'
  * `leftMs` is over. Runtime only and never saved.
  */
 export class SitsOutComponent extends Component {
+  static readonly isUnderway = true
+
   constructor(
     /** How much longer. It counts down in the run and stands still in a pause. */
     public leftMs: number,

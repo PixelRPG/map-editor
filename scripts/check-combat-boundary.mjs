@@ -77,6 +77,7 @@ const ALLOWED_CONSUMERS = [
   `${SRC}engine/slow-frames-in-a-run.spec.ts`,
   `${SRC}engine/map-held-in-a-run.spec.ts`,
   `${SRC}engine/hearts-across-maps.spec.ts`,
+  `${SRC}engine/heroes-in-a-run.spec.ts`,
   `${SRC}engine/apart-rig.ts`,
   `${SRC}engine/friend-fight-in-a-run.spec.ts`,
   `${SRC}engine/throw-at-an-enemy.spec.ts`,

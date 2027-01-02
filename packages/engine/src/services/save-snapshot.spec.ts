@@ -118,7 +118,7 @@ export default async () => {
       const lid = box.get(LidComponent)
       if (lid) lid.open = true
       const record = captureSnapshot(scene, REGISTRY)
-      expect(record.players.local.components).toStrictEqual({ stats: { hp: 2, level: 1, exp: 4 } })
+      expect(record.players.local.components).toStrictEqual({ stats: { hp: 2, outOf: 5, level: 1, exp: 4 } })
       expect(record.world.components).toStrictEqual({ box: { lid: true }, other: { lid: false } })
 
       const file = migrateSaveRecord(JSON.parse(JSON.stringify(record)))
@@ -194,7 +194,7 @@ export default async () => {
     const START = { hp: 5, maxHp: 5, level: 1, exp: 0, toNext: 10 }
 
     await it('ignores what makes no sense, with one warning and no throw', async () => {
-      const junk = [null, 7, 'x', [], { hp: 6 }, { hp: -1 }, { hp: 0 }, { hp: Number.NaN }, { hp: 1.5 }, { hp: '2' }]
+      const junk = [null, 7, 'x', [], { hp: -1 }, { hp: 0 }, { hp: Number.NaN }, { hp: 1.5 }, { hp: '2' }]
       const worse = [{ level: 0 }, { level: 1e9 }, { level: Number.POSITIVE_INFINITY }, { exp: 10 }, { exp: -1 }]
       for (const stats of [...junk, ...worse, { hp: -1, level: {}, exp: null }]) {
         expect(await restored(stats)).toStrictEqual({ ...START, warned: 1 })
@@ -204,7 +204,13 @@ export default async () => {
     await it('keeps the good values beside a bad one, and misses nothing silently absent', async () => {
       expect(await restored({ hp: 2, level: 1, exp: 99 })).toStrictEqual({ ...START, hp: 2, warned: 1 })
       expect(await restored({ hp: 2 })).toStrictEqual({ ...START, hp: 2, warned: 0 })
+      // The game has fewer hearts today.
+      expect(await restored({ hp: 6 })).toStrictEqual({ ...START, warned: 0 })
       expect(await restored({})).toStrictEqual({ ...START, warned: 0 })
+      // They had all of them, or not, when there were three.
+      expect(await restored({ hp: 3, outOf: 3 })).toStrictEqual({ ...START, warned: 0 })
+      expect(await restored({ hp: 2, outOf: 3 })).toStrictEqual({ ...START, hp: 2, warned: 0 })
+      expect(await restored({ hp: 2, outOf: '2' })).toStrictEqual({ ...START, hp: 2, warned: 1 })
     })
 
     await it('gives a grown hero the maximum and the next threshold of that level', async () => {
