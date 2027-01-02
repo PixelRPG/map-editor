@@ -11,7 +11,7 @@ import { discardToggles } from '../../utils/discard.ts'
 import { findAmong } from '../../utils/find-words.ts'
 import { forInput, onInputChanged } from '../../utils/input-kind.ts'
 import { inTwoLines } from '../../utils/two-lines.ts'
-import { rememberScroll, scrollRectToStart } from '../../utils/scroll-into-view.ts'
+import { rememberScroll, scrollRectIntoView, scrollRectToStart } from '../../utils/scroll-into-view.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
 import { BrushFinder, type ExampleWord, type ReadyMadeCard } from './brush-finder.ts'
@@ -93,10 +93,15 @@ export interface TerrainChipDescriptor {
   tiles: ReadonlyArray<Gdk.Paintable | null>
   /** Side of one tile in the source sheet, so the patch is drawn at a whole scale. */
   tilePx?: number
+  /** Somebody made it, and the open sheet is another one. */
+  isOwn?: boolean
 }
 
 /** The three planes, top of the world first — the order the Layers page shows. */
 const CHIP_PLANES: readonly LayerPlane[] = ['overlay', 'hero', 'ground'] as const
+
+/** The bar of a row that is panned lies over its lower end, and there the names of the grounds have two lines. */
+const ROOM_FOR_BAR = 12
 
 /** What the page offers: tiles, things, or the map's zones. */
 export type BrushMode = 'tiles' | 'things' | 'zones'
@@ -215,6 +220,7 @@ export class BrushPage extends Adw.Bin {
   declare _own_ground_button: Gtk.Button
   declare _own_ground_box: Gtk.Box
   declare _own_ground_word: Gtk.Label
+  declare _own_ground_chips: Adw.ToggleGroup
   declare _building_box: Gtk.Box
   declare _sheet_scroller: Gtk.ScrolledWindow
   declare _sheet_bar: Gtk.Scrollbar
@@ -300,6 +306,7 @@ export class BrushPage extends Adw.Bin {
           'own_ground_button',
           'own_ground_box',
           'own_ground_word',
+          'own_ground_chips',
           'building_box',
           'sheet_scroller',
           'sheet_bar',
@@ -442,11 +449,13 @@ export class BrushPage extends Adw.Bin {
       const name = this._tileset_chips.get_active_name()
       if (name) this.emit('tileset-selected', name)
     })
-    this._signals.connect(this._terrain_chips, 'notify::active-name', () => {
-      if (this._terrainEcho) return
-      const name = this._terrain_chips.get_active_name()
-      if (name) this._takeTerrain(name)
-    })
+    for (const chips of this._groundChips) {
+      this._signals.connect(chips, 'notify::active-name', () => {
+        if (this._terrainEcho) return
+        const name = chips.get_active_name()
+        if (name) this._takeTerrain(name)
+      })
+    }
     this._signals.connect(this._layers_button, 'clicked', () => this.emit('layers-requested'))
     this._signals.connect(this._zone_list, 'zone-selected', (_l: ZoneList, id: string) =>
       this.emit('zone-selected', id),
@@ -532,6 +541,10 @@ export class BrushPage extends Adw.Bin {
           grounds.length > 0 || pictures?.sprites.some(({ name, tags = [] }) => name || tags.length > 0),
       )
     )
+  }
+
+  private get _groundChips(): readonly Adw.ToggleGroup[] {
+    return [this._terrain_chips, this._own_ground_chips]
   }
 
   private get _openTileset(): TilesetChipDescriptor | undefined {
@@ -628,7 +641,7 @@ export class BrushPage extends Adw.Bin {
       for (const widget of [row, this._pull_button]) this._terrain_box.prepend(widget)
       this._terrain_box.insert_child_after(this._own_ground_button, this._building_line)
     } else {
-      this._terrain_box.append(this._own_ground_button)
+      this._terrain_box.insert_child_after(this._own_ground_button, this._terrain_chips)
       this._building_box.append(row)
       this._tiles_pane.insert_child_after(colours, this._building_row)
       this._tiles_pane.insert_child_after(this._pull_button, colours)
@@ -816,13 +829,18 @@ export class BrushPage extends Adw.Bin {
   /** `isWanted` = not while one searches: there they are among what was found. */
   private _syncBuildings(isWanted: boolean): void {
     const isThere = isWanted && this._buildings.hasCards
-    const hasTerrains = this._hasSheet && this._shownTerrains.length > 0
+    const [hasOfSheet, hasOwn] = [false, true].map(
+      (isOwn) => this._hasSheet && this._shownTerrains.some((terrain) => !!terrain.isOwn === isOwn),
+    )
+    const hasTerrains = hasOfSheet || hasOwn
     const isHeld = isThere && this._buildings.isHeld && this.mode === 'tiles'
     this._buildings.row.set_visible(isThere)
     this._buildings.colours.set_visible(isHeld)
     this._building_row.set_visible(isThere && !this._isSmall)
     this._building_line.set_visible(isThere && this._isSmall && hasTerrains)
-    this._terrain_chips.set_visible(hasTerrains)
+    this._terrain_chips.set_visible(hasOfSheet)
+    this._own_ground_chips.set_visible(hasOwn)
+    this._terrain_box.set_margin_bottom(hasOwn && !this._isSmall ? ROOM_FOR_BAR : 0)
     // What is searched for is there already.
     const canDraw = this._hasSheet && !this.isFinding
     this._own_ground_button.set_visible(canDraw)
@@ -1008,9 +1026,10 @@ export class BrushPage extends Adw.Bin {
   private _drawTerrainChips(terrains: readonly TerrainChipDescriptor[]): void {
     this._terrainEcho = true
     try {
-      discardToggles(this._terrain_chips)
+      for (const chips of this._groundChips) discardToggles(chips)
       for (const terrain of terrains) {
-        this._terrain_chips.add(
+        const chips = terrain.isOwn ? this._own_ground_chips : this._terrain_chips
+        chips.add(
           new Adw.Toggle({ name: terrain.id, child: terrainChipChild(terrain, this._isSmall), tooltip: terrain.name }),
         )
       }
@@ -1028,13 +1047,23 @@ export class BrushPage extends Adw.Bin {
    */
   selectTerrain(terrainId: string | null): void {
     this._armedTerrain = terrainId
-    const name = terrainId && this._terrain_chips.get_toggle_by_name(terrainId) ? terrainId : null
     this._terrainEcho = true
     try {
-      this._terrain_chips.set_active_name(name)
+      for (const chips of this._groundChips) {
+        chips.set_active_name(terrainId && chips.get_toggle_by_name(terrainId) ? terrainId : null)
+      }
     } finally {
       this._terrainEcho = false
     }
+  }
+
+  /** Pan the row to the brush of a ground: a new one stands behind the others. */
+  showTerrain(terrainId: string): void {
+    scrollRectIntoView(() => {
+      const toggles = this._groundChips.map((chips) => chips.get_toggle_by_name(terrainId))
+      const widget = toggles.find((toggle) => toggle !== null)?.get_child()
+      return widget ? { widget, rect: { x: 0, y: 0, width: widget.get_width(), height: widget.get_height() } } : null
+    })
   }
 
   setObjectBrushes(brushes: ReadonlyArray<ObjectBrushDescriptor>): void {

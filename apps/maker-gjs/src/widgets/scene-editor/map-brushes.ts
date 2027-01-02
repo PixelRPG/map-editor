@@ -1,11 +1,5 @@
 import type { EditorTool, SpriteDataSet, SpriteSetReference, TerrainData, TileStamp } from '@pixelrpg/engine'
-import {
-  isPieceStamp,
-  spriteSetCollisionRefs,
-  TERRAIN_PREVIEW_CENTRE,
-  terrainPreviewSpriteIds,
-  tileNumbers,
-} from '@pixelrpg/engine'
+import { isPieceStamp, spriteSetCollisionRefs, TERRAIN_PREVIEW_CENTRE, tileNumbers } from '@pixelrpg/engine'
 import {
   type BrushPage,
   type Engine,
@@ -14,7 +8,6 @@ import {
   type SceneEditor,
   type SheetStampPick,
   sheetGridOf,
-  terrainLabel,
   type TileDescriptor,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
@@ -27,12 +20,14 @@ import {
   tileBrushKey,
   tileIdOfBrushKey,
 } from '../../services/brush-keys.ts'
+import { isOwnGrounds } from '../../services/own-grounds.ts'
 import type { PiecePlace } from '../../services/picture-edits.ts'
 import type { LoadedProject } from '../../services/project-loader.ts'
 import type { DoorLook } from '../../services/ready-made.ts'
 import { type SearchedSet, searchedPictures } from '../../services/starter-names.ts'
-import { BrushHand } from './brush-hand.ts'
+import { BrushHand, type GroundBrush } from './brush-hand.ts'
 import { type HeldPiece, HeldPieces } from './held-pieces.ts'
+import { groundBrush, ownGroundBrushes } from './own-ground-brushes.ts'
 import { pictureToPull } from './picture-to-pull.ts'
 import { ReadyMadeShelf } from './ready-made-shelf.ts'
 import { SheetBlocks } from './sheet-blocks.ts'
@@ -44,6 +39,8 @@ export interface MapBrushesHost {
   engine(): Engine | null
   project(): LoadedProject | null
   tool(): EditorTool
+  /** Whether the open map has the sheet: of another one nothing can be laid. */
+  isOnMap(spriteSetId: string): boolean
   /** A zone is painted and no tiles. */
   isZoneArmed(): boolean
   /** Whether the page may show the sheet; `keepPiece` as in {@link MapBrushes.loadTileset}. */
@@ -65,6 +62,7 @@ export class MapBrushes {
   /** The sheet, and the brushes used last with it. */
   readonly hand = new BrushHand(this._pieces)
   readonly readyMade = new ReadyMadeShelf()
+  private _ownGrounds: readonly GroundBrush[] = []
 
   constructor(
     private readonly _page: BrushPage,
@@ -92,6 +90,7 @@ export class MapBrushes {
       const texture = gdkSet.imageTexture?.texture ?? null
       const layout = gdkSet.data
       if (!gdkSet.spriteSheet || !texture || !layout) return
+      const ownGrounds = await ownGroundBrushes(project.resource, spriteSetId)
       if (!this._host.isWanted(spriteSetId, keepPiece)) return
       const tiles = this._sheetToTiles(gdkSet.spriteSheet)
       const grid = sheetGridOf(layout, texture.get_width(), texture.get_height())
@@ -100,6 +99,7 @@ export class MapBrushes {
       this.hand.takeSheet({ projectPath: project.projectPath, spriteSetId, numbers, tiles, blocks })
       this._page.setSheet(texture, grid, spriteSetCollisionRefs(layout.sprites))
       this._page.selectTileset(spriteSetId)
+      this._ownGrounds = ownGrounds
       this._loadTerrains(layout.terrains ?? [], layout.spriteWidth)
       this._takeUp(keepPiece)
     } catch (error) {
@@ -109,7 +109,9 @@ export class MapBrushes {
 
   /** Take up the brushes last used with the sheet on the page, the newest in the hand. */
   private _takeUp(keepPiece: boolean): void {
-    const newest = this.hand.takeUp(keepPiece)
+    this.hand.takeUp(keepPiece)
+    // Opening a map puts no sheet on it, and without its sheet a ground would not be laid.
+    const newest = this.hand.recent.find((key) => this._canLay(key)) ?? null
     this._refreshStrip()
     if (newest === null) return
     if (isPieceKey(newest)) {
@@ -119,6 +121,21 @@ export class MapBrushes {
     const terrainId = terrainIdOfBrushKey(newest)
     if (terrainId != null) this.setTerrain(terrainId)
     else if (!this.armBlock(newest)) this.setTile(tileIdOfBrushKey(newest) ?? 0)
+  }
+
+  private _canLay(key: string): boolean {
+    const ground = this.hand.terrains.get(terrainIdOfBrushKey(key) ?? '')
+    return !ground?.isOwn || this._host.isOnMap(ground.spriteSetId)
+  }
+
+  /** The grounds somebody made are others, or look different, and the page is of another sheet. */
+  async readOwnGrounds(): Promise<void> {
+    const [project, sheetId] = [this._host.project(), this.hand.sheetId]
+    if (!project || !sheetId) return
+    const own = await ownGroundBrushes(project.resource, sheetId)
+    if (sheetId !== this.hand.sheetId || (own.length === 0 && this._ownGrounds.length === 0)) return
+    this._ownGrounds = own
+    this._showTerrains([...this.hand.terrains.values()].filter(({ isOwn }) => !isOwn))
   }
 
   /**
@@ -152,10 +169,8 @@ export class MapBrushes {
    * chip to ring.
    */
   refreshTerrains(spriteSetId: string, terrains: readonly TerrainData[] | undefined, tilePx: number): void {
-    if (spriteSetId !== this.hand.sheetId) return
-    const armed = this.terrainId
-    this._loadTerrains(terrains ?? [], tilePx)
-    if (armed != null && !this.hand.terrains.has(armed)) this.setTerrain(null)
+    if (spriteSetId === this.hand.sheetId) this._loadTerrains(terrains ?? [], tilePx)
+    else if (isOwnGrounds(spriteSetId)) void this.readOwnGrounds()
   }
 
   private _sheetToTiles(sheet: GdkSpriteSheet): TileDescriptor[] {
@@ -169,25 +184,19 @@ export class MapBrushes {
 
   /**
    * Build the chip row for the sheet just loaded, and drop whatever the
-   * previous sheet's brushes were.
-   *
-   * The chips draw the 3×3 the engine would resolve for a lone blob of
-   * each terrain (`terrainPreviewSpriteIds`), so the picture on the chip
-   * is literally what the brush paints — resolved here rather than in
+   * previous sheet's brushes were. Resolved here rather than in
    * the widget, which must stay a pure view with no terrain table.
    */
   private _loadTerrains(terrains: readonly TerrainData[], tilePx: number): void {
-    this.hand.takeTerrains(
-      terrains.map((terrain) => ({
-        id: terrain.id,
-        name: terrainLabel(terrain.name ?? terrain.id),
-        tiles: terrainPreviewSpriteIds(terrain).map((id) =>
-          id == null ? null : (this.hand.tile(id)?.paintable ?? null),
-        ),
-        tilePx,
-      })),
-    )
+    const sheet = { spriteSetId: this.hand.sheetId ?? '', tilePx }
+    this._showTerrains(terrains.map((one) => groundBrush(one, sheet, (id) => this.hand.tile(id)?.paintable ?? null)))
+  }
+
+  private _showTerrains(ofSheet: readonly GroundBrush[]): void {
+    const armed = this.terrainId
+    this.hand.takeTerrains([...ofSheet, ...this._ownGrounds])
     this._page.setTerrains([...this.hand.terrains.values()], this.terrainId)
+    if (armed !== null && !this.hand.terrains.has(armed)) this.setTerrain(null)
   }
 
   /**
@@ -202,10 +211,9 @@ export class MapBrushes {
    * row, the badge and the recent strip.
    */
   setTerrain(terrainId: string | null): boolean {
-    const spriteSetId = this.hand.sheetId
     const chip = terrainId == null ? null : this.hand.terrains.get(terrainId)
-    if (terrainId != null && (!chip || !spriteSetId)) return false
-    this._host.engine()?.setActiveTerrain(chip && spriteSetId ? { spriteSetId, terrainId: chip.id } : null)
+    if (terrainId != null && (!chip || !this.hand.sheetId)) return false
+    this._host.engine()?.setActiveTerrain(chip ? { spriteSetId: chip.spriteSetId, terrainId: chip.terrainId } : null)
     this._page.selectTerrain(chip?.id ?? null)
     // The tile the engine just unset must stop looking armed, or the
     // sheet claims a tile the next stroke will not paint.
@@ -216,11 +224,9 @@ export class MapBrushes {
     return true
   }
 
-  /** The armed terrain of the LOADED sheet, or `null` — read off the engine. */
+  /** The brush for the armed ground as the page calls it, or `null`: read off the engine. */
   get terrainId(): string | null {
-    const address = this._host.engine()?.excalibur?.getActiveTerrain() ?? null
-    if (!address || address.spriteSetId !== this.hand.sheetId) return null
-    return address.terrainId
+    return this.hand.groundOf(this._host.engine()?.excalibur?.getActiveTerrain() ?? null)?.id ?? null
   }
 
   /**

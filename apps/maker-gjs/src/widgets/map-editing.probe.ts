@@ -73,7 +73,6 @@ export async function openMap({ game = newGame() as string | null, showGrid = fa
   const view = at.parts._scene_editor_view
   note('map', view, {
     setActiveTool: undefined,
-    selectTerrainBrush: undefined,
     editZones: undefined,
     openZones: undefined,
     openFind: undefined,
@@ -94,7 +93,7 @@ export async function openMap({ game = newGame() as string | null, showGrid = fa
   note('hand', at.parts._hand, { thingChanged: undefined, takeReadyMade: undefined })
   note('inHand', parts.newThings.inHand, { handChanged: undefined })
   note('houses', parts._houses, { sayTapForCopy: undefined, held: undefined })
-  note('pictures', at.parts._mapPictures, { drawOnGround: undefined })
+  note('pictures', at.parts._mapPictures, { drawOnGround: undefined, takeGround: undefined })
   note('arrivals', parts._doors.arrivals, { undoTap: () => says.hasTap })
   note('store', at.parts._projectStore, { idMark: 'mine' })
 

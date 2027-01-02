@@ -17,6 +17,8 @@ import { SceneEditorView } from './index.ts'
 const MAP = 'blank-scene'
 /** Where the map counts the tiles of its second sheet from. */
 export const SECOND = 65536
+/** The sheet of the grounds somebody made. */
+export const OWN = 'own-grounds'
 /** The sheet with the grounds, 57 tiles wide; a tree on it, one tile wide and two high, and its first tile. */
 export const COLUMNS = 57
 export const TREE = { col: 13, row: 10, columns: 1, rows: 2 }
@@ -190,6 +192,17 @@ export async function openBrushes() {
     tapStrip: (key: string) => recentTiles.emit('brush-selected', key),
     colour: (part: string, colour: number) => brush.emit('building-colour-selected', part, colour),
     grounds: () => sheetOf(project).terrains ?? [],
+    /** Somebody has made these grounds, and the map has their sheet or not. */
+    makeGrounds: (ids: readonly string[], isOnMap: boolean) => {
+      const like = project.resource.spriteSets.get('roguelike')
+      if (!like?.data) throw new Error('the blank starter has no sheet')
+      const [terrain] = like.data.terrains ?? []
+      const terrains = ids.map((id) => ({ ...terrain, id, name: `My ${id}` }))
+      const own = Object.create(like, { data: { value: { ...like.data, id: OWN, terrains } } })
+      project.resource.spriteSets.set(OWN, own)
+      map.spriteSets = (map.spriteSets ?? []).filter(({ id }) => id !== OWN)
+      if (isOnMap) map.spriteSets.push({ id: OWN, path: '', type: 'spriteset', firstGid: 2 * SECOND })
+    },
     /** Until the badge has another picture than `before`. */
     newBadge: (before: Gdk.Paintable | null) => until(() => brushBadge.tilePaintable !== before),
   }

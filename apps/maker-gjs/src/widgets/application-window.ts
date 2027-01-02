@@ -1167,7 +1167,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         if (canRedo) this._projectStore.pruneUnusedPickerFlags()
         this._mapEditing.recountSoon()
       },
-      adoptPickedTile: (globalTileId, terrainId) => this._hand.tilePicked(globalTileId, terrainId),
+      adoptPickedTile: (picked) => this._hand.tilePicked(picked),
       adoptPiece: (taken) => this._hand.pieceTaken(taken),
       bringSheets: (mapId, spriteSetIds) => {
         this._projectStore.mapSheets.attach(mapId, spriteSetIds)

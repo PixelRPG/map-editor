@@ -43,6 +43,7 @@ export declare const InternalChildren: [
   "own_ground_button",
   "own_ground_box",
   "own_ground_word",
+  "own_ground_chips",
   "building_row",
   "building_box",
   "pull_button",
@@ -85,6 +86,7 @@ export interface Children {
   _own_ground_button: Gtk.Button;
   _own_ground_box: Gtk.Box;
   _own_ground_word: Gtk.Label;
+  _own_ground_chips: Adw.ToggleGroup;
   _building_row: Gtk.ScrolledWindow;
   _building_box: Gtk.Box;
   _pull_button: Gtk.Button;

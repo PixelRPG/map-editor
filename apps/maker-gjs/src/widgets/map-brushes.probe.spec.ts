@@ -1,6 +1,7 @@
 /** What is in the hand for a map, and what the page, the strip and the badge show of it. Needs GTK and a display. */
 
 import { describe, expect, it } from '@gjsify/unit'
+import { until } from '@pixelrpg/engine/until'
 
 /** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate the widget. */
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
@@ -250,6 +251,64 @@ export default async () => {
       expect(at.hand().ground?.terrainId).toBe('path')
       at.view.refreshTerrains('roguelike', only('sand'), 16)
       expect([at.shown.grounds, at.shown.ground, at.hand().ground]).toStrictEqual([['sand'], null, null])
+    })
+
+    await it('has the grounds somebody made behind those of every sheet, the newest first, and once on their own tab', async () => {
+      const at = await openBrushes()
+      const ofSheet = at.grounds().map(({ id }) => id)
+      expect(at.shown.grounds).toStrictEqual(ofSheet)
+      at.makeGrounds(['path', 'lava'], true)
+      await at.load('roguelike')
+      expect(at.shown.grounds).toStrictEqual([...ofSheet, 'own-grounds/lava', 'own-grounds/path'])
+      expect(at.shown.groundPictures.at(-1)).toBe(9)
+      await at.load('plum')
+      expect(at.shown.grounds).toStrictEqual(['own-grounds/lava', 'own-grounds/path'])
+      await at.load('own-grounds')
+      expect(at.shown.grounds).toStrictEqual(['path', 'lava'])
+    })
+
+    await it('takes such a ground from its own sheet, also where another has one called the same', async () => {
+      const at = await openBrushes()
+      at.makeGrounds(['path'], true)
+      await at.load('roguelike')
+      at.tapStrip('tile:5')
+      expect(at.view.selectTerrainBrush('own-grounds/path')).toBe(true)
+      expect(at.hand().ground).toStrictEqual({ spriteSetId: 'own-grounds', terrainId: 'path' })
+      expect([at.shown.ground, at.shown.ring]).toStrictEqual(['own-grounds/path', 'terrain:own-grounds/path'])
+      expect(at.badge() !== null).toBe(true)
+      at.tapTile(5)
+      expect(at.shown.strip.slice(0, 2)).toStrictEqual(['tile:5', 'terrain:own-grounds/path'])
+      const groundOf = (spriteSetId: string) => at.brushes.hand.groundOf({ spriteSetId, terrainId: 'path' })?.id
+      expect(['roguelike', 'own-grounds', 'plum'].map(groundOf)).toStrictEqual(['path', 'own-grounds/path', undefined])
+    })
+
+    await it('takes one up again with the sheet it was used beside, but not on a map without its sheet', async () => {
+      const at = await openBrushes()
+      at.makeGrounds(['lava'], true)
+      await at.load('roguelike')
+      at.tapTile(5)
+      at.view.selectTerrainBrush('own-grounds/lava')
+      await at.open()
+      expect(at.hand().ground?.spriteSetId).toBe('own-grounds')
+      at.makeGrounds(['lava'], false)
+      await at.open()
+      expect([at.hand().ground, at.shown.ring]).toStrictEqual([null, 'tile:5'])
+      expect(at.shown.grounds.at(-1)).toBe('own-grounds/lava')
+    })
+
+    await it('puts such a ground down once it is gone, and keeps it while another one comes', async () => {
+      const at = await openBrushes()
+      at.makeGrounds(['lava'], true)
+      await at.load('roguelike')
+      at.view.selectTerrainBrush('own-grounds/lava')
+      at.makeGrounds(['lava', 'moss'], true)
+      at.view.refreshTerrains('own-grounds', [], 16)
+      await until(() => at.shown.grounds.includes('own-grounds/moss'))
+      expect([at.shown.ground, at.hand().ground?.terrainId]).toStrictEqual(['own-grounds/lava', 'lava'])
+      at.makeGrounds(['moss'], true)
+      at.view.refreshTerrains('own-grounds', [], 16)
+      await until(() => !at.shown.grounds.includes('own-grounds/lava'))
+      expect([at.shown.ground, at.hand().ground]).toStrictEqual([null, null])
     })
 
     await it('rings no brush while a zone is painted', async () => {

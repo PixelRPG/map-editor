@@ -32,6 +32,10 @@ function setUp({ maps = ['village'], terrains = [] as string[] } = {}) {
     mapView: () => ({
       brushes: {
         adoptPiece: () => say('piece in the hand'),
+        hand: {
+          groundOf: ({ spriteSetId, terrainId }: { spriteSetId: string; terrainId: string }) =>
+            spriteSetId === 'woods' && terrains.includes(terrainId) ? { id: terrainId } : undefined,
+        },
         selectTileByGlobalId: (id: number) => say(`tile ${id}`),
       },
       popBrushBadge: () => {},
@@ -71,10 +75,12 @@ export default async () => {
 
     await it('is the brush that drew a tile, or the tile when that brush is not here', async () => {
       const { hand, log } = setUp({ terrains: ['path'] })
-      hand.tilePicked(7, 'path')
-      hand.tilePicked(7, 'water')
-      hand.tilePicked(8)
-      expect(log).toStrictEqual(['brush path', 'pencil', 'tile 7', 'pencil', 'tile 8', 'pencil'])
+      hand.tilePicked({ globalTileId: 7, spriteSetId: 'woods', terrainId: 'path' })
+      hand.tilePicked({ globalTileId: 7, spriteSetId: 'woods', terrainId: 'water' })
+      // Another sheet calls one of its grounds the same.
+      hand.tilePicked({ globalTileId: 9, spriteSetId: 'cave', terrainId: 'path' })
+      hand.tilePicked({ globalTileId: 8, spriteSetId: 'woods' })
+      expect(log).toStrictEqual(['brush path', 'pencil', 'tile 7', 'pencil', 'tile 9', 'pencil', 'tile 8', 'pencil'])
     })
   })
 

@@ -31,7 +31,7 @@ export interface MapEditingHost {
   hand(): Pick<HandOnMap, 'thingChanged' | 'takeReadyMade'>
   /** A new thing that waits in the hand for its place. */
   newThing(): Pick<NewThingInHand, 'handChanged'>
-  pictures(): Pick<MapPictures, 'drawOnGround'>
+  pictures(): Pick<MapPictures, 'drawOnGround' | 'takeGround'>
   /** Whether a session begins with the lines of the tiles. */
   isGridWanted(): boolean
   undo(): void
@@ -63,10 +63,8 @@ export class MapEditing {
         this._host.newThing().handChanged(defId)
         this._host.hand().thingChanged(defId)
       },
-      // The view owns the engine write here, unlike the object brush:
-      // the terrain address needs the sprite set the sheet has open,
-      // which only the view knows.
-      setViewTerrain: (terrainId) => this._view.selectTerrainBrush(terrainId),
+      // Not at the engine, unlike the object brush: a ground of one's own may bring its sheet to the map first.
+      setViewTerrain: (terrainId) => void this._host.pictures().takeGround(terrainId),
       setSelectedPlacements: (ids) => this._engine?.setSelectedPlacements([...ids]),
       editZones: (zoneId) => (zoneId ? this._view.editZones(zoneId) : this._view.openZones()),
       findTiles: () => {

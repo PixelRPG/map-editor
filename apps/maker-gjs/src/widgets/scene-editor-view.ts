@@ -205,6 +205,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     engine: () => this._engine,
     project: () => this._refProject,
     tool: () => this._activeTool,
+    isOnMap: (id) =>
+      (this._mapData?.spriteSets ?? this._refProject?.resource.data?.spriteSets)?.some((one) => one.id === id) === true,
     isZoneArmed: () => this._activeZone !== null,
     isWanted: (spriteSetId, keepPiece) => this._isSheetWanted(spriteSetId, keepPiece),
     brushChanged: () => this._syncContextChip(),
@@ -445,21 +447,17 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   private _brushGone({ data, spriteSets, maps }: GameProjectResource, sceneId: string): GoneFromHand | null {
-    const sheetId = this.brushes.hand.sheetId
-    if (
-      this.brushes.hand.pieceInHand !== null ||
-      (this._activeTool !== 'pencil' && this._activeTool !== 'fill') ||
-      !sheetId
-    )
+    const { hand, terrainId } = this.brushes
+    const ground = hand.terrains.get(terrainId ?? '')
+    const sheetId = ground?.spriteSetId ?? hand.sheetId
+    if (hand.pieceInHand !== null || (this._activeTool !== 'pencil' && this._activeTool !== 'fill') || !sheetId)
       return null
     const sheet = spriteSets.get(sheetId)?.data
     if (!sheet) return { kind: 'sheet', name: sheetId, isDeleted: true }
     const onMap = maps.get(sceneId)?.mapData?.spriteSets ?? data?.spriteSets ?? []
     if (!onMap.some(({ id }) => id === sheetId)) return { kind: 'sheet', name: spriteSetLabel(sheetId, sheet) }
-    const terrain = this.brushes.terrainId
-    const chip = terrain === null ? undefined : this.brushes.hand.terrains.get(terrain)
-    if (!chip || sheet.terrains?.some(({ id }) => id === terrain)) return null
-    return { kind: 'terrain', name: chip.name }
+    if (!ground || sheet.terrains?.some(({ id }) => id === ground.terrainId)) return null
+    return { kind: 'terrain', name: ground.name }
   }
 
   /**
@@ -990,6 +988,12 @@ export class SceneEditorView extends ResponsiveEditorView {
    */
   selectTerrainBrush(terrainId: string | null): boolean {
     return this.brushes.setTerrain(terrainId)
+  }
+
+  /** Somebody has just drawn the ground in the hand: the next touch of the map paints it, and its brush is in sight. */
+  paintWithNewGround(terrainId: string): void {
+    this._armPaintingTool()
+    this._pages.brush.showTerrain(terrainId)
   }
 
   /**
@@ -1538,6 +1542,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (shown) {
       this.brushes.hand.moveSheet(tileNumbers(shown.id, mapData.spriteSets))
       this._pages.brush.selectTileset(shown.id)
+      await this.brushes.readOwnGrounds()
     } else if (first) await this.loadTileset(project, first.id, mapData.spriteSets, true)
     else {
       this.brushes.hand.dropSheet()

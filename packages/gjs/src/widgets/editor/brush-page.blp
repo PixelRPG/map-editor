@@ -205,6 +205,18 @@ template $PixelRpgBrushPage : Adw.Bin {
                   }
                 };
               }
+
+              // Last, so that those of the sheet stay where they are.
+              Adw.ToggleGroup own_ground_chips {
+                visible: false;
+                can-shrink: false;
+                halign: start;
+                tooltip-text: _("Paint a kind of ground — the edges sort themselves out");
+
+                accessibility {
+                  label: _("Own grounds");
+                }
+              }
             };
           }
 
