@@ -15,20 +15,24 @@ import {
   type GdkSpriteSetResource,
   PieceEditor,
   reparentWidget,
+  type SheetBeside,
   type SheetGrid,
   type SheetRect,
   type SheetSpan,
   type SheetStampPick,
   type ShownPiece,
   scrollRectIntoView,
+  SheetsBeside,
   SheetZoom,
   SignalScope,
+  signalsOf,
   spanOfIndex,
   StarterPackShelf,
   type StarterPackCard,
   TileInspector,
   TileSheet,
   type TileSize,
+  wordOfTile,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
@@ -81,6 +85,8 @@ export interface PiecesView {
  * the active selection and the persistence callbacks.
  */
 export interface TilesDetailActions {
+  /** Open another one of the sheets that are shown together. */
+  openBeside(spriteSetId: string): Promise<void>
   /** `isAlone`: just that tile, also where it is a part of a larger picture. */
   selectTile(tileId: number, isAlone: boolean): void
   clearTileSelection(): void
@@ -154,6 +160,7 @@ export class TilesDetailPane extends Adw.Bin {
   declare _inspector: TileInspector
   declare _piece_editor: PieceEditor
   declare _sheet: TileSheet
+  declare _sheets_box: Gtk.Box
   declare _sheet_scroller: Gtk.ScrolledWindow
   declare _walls_toggle: Gtk.ToggleButton
   declare _brush_group: Adw.ToggleGroup
@@ -194,6 +201,7 @@ export class TilesDetailPane extends Adw.Bin {
           'inspector',
           'piece_editor',
           'sheet',
+          'sheets_box',
           'sheet_scroller',
           'walls_toggle',
           'brush_group',
@@ -231,10 +239,23 @@ export class TilesDetailPane extends Adw.Bin {
   }
 
   private _sheetZoom: SheetZoom
+  private _beside: SheetsBeside<SheetBeside>
 
   constructor() {
     super()
     this._sheetZoom = new SheetZoom(this._sheet, this._sheet_scroller)
+    this._beside = new SheetsBeside({
+      box: this._sheets_box,
+      open: this._sheet,
+      zoom: this._sheetZoom,
+      walls: this._walls_toggle,
+      wordOf: wordOnSheet,
+      onDrawn: (sheet, spriteSetId) => {
+        sheet.takes = this._sheet.takes
+        // What was done on it is done there as soon as that is the open one.
+        this._listenTo(sheet, signalsOf(sheet), (deed) => void this._actions?.openBeside(spriteSetId).then(deed))
+      },
+    })
     // Place the inspector in the slot matching the initial (desktop)
     // layout. Later breakpoint changes re-place it via the setter.
     this._placeInspector()
@@ -275,21 +296,7 @@ export class TilesDetailPane extends Adw.Bin {
     })
     this.signals.connect(this._brush_group, 'notify::active-name', () => this._applyBrushMode())
     this.signals.connect(this._terrains_row, 'activated', () => this._actions?.editTerrains())
-    this.signals.connect(this._sheet, 'tiles-painted', (_s: TileSheet, tileIds: number[]) => {
-      const preset = this._brushPreset()
-      if (this._isCollecting) this._actions?.collectTiles(tileIds)
-      // Like the collecting: a stroke that starts on a bridge takes away.
-      else if (this._isBridging) this._actions?.setBridges(tileIds, !this._bridges.has(tileIds[0]))
-      else if (preset) this._actions?.setCollisions(tileIds, preset)
-    })
-    this.signals.connect(this._sheet, 'tile-selected', (_s: TileSheet, tileId: number) => {
-      if (this._isMarking) this._actions?.markPiece(null)
-      else this._actions?.selectTile(tileId, this._sheet.isTileAlone)
-    })
-    // Only while pictures are marked: else the sheet takes one tile at a time.
-    this.signals.connect(this._sheet, 'stamp-selected', (_s: TileSheet, { span }: SheetStampPick) =>
-      this._actions?.markPiece(span),
-    )
+    this._listenTo(this._sheet, this.signals, (deed) => deed())
     // It took the lower half of the page: the tile may be under the edge now.
     this.signals.connect(this._tile_sheet, 'notify::child-revealed', () => {
       if (this._tile_sheet.get_child_revealed()) scrollRectIntoView(() => this._chosenPlace())
@@ -304,6 +311,30 @@ export class TilesDetailPane extends Adw.Bin {
     // The group's state survives an unmap; re-apply it so the sheet
     // agrees with the visibly active toggle.
     this._applyBrushMode()
+  }
+
+  /** What somebody does on a sheet; `run` does it. */
+  private _listenTo(sheet: TileSheet, signals: SignalScope, run: (deed: () => void) => void): void {
+    signals.connect(sheet, 'tiles-painted', (_s: TileSheet, tileIds: number[]) => run(() => this._paint(tileIds)))
+    signals.connect(sheet, 'tile-selected', (_s: TileSheet, tileId: number) => {
+      const isAlone = sheet.isTileAlone
+      run(() => {
+        if (this._isMarking) this._actions?.markPiece(null)
+        else this._actions?.selectTile(tileId, isAlone)
+      })
+    })
+    // Only while pictures are marked: else the sheet takes one tile at a time.
+    signals.connect(sheet, 'stamp-selected', (_s: TileSheet, { span }: SheetStampPick) =>
+      run(() => this._actions?.markPiece(span)),
+    )
+  }
+
+  private _paint(tileIds: number[]): void {
+    const preset = this._brushPreset()
+    if (this._isCollecting) this._actions?.collectTiles(tileIds)
+    // Like the collecting: a stroke that starts on a bridge takes away.
+    else if (this._isBridging) this._actions?.setBridges(tileIds, !this._bridges.has(tileIds[0]))
+    else if (preset) this._actions?.setCollisions(tileIds, preset)
   }
 
   vfunc_unmap(): void {
@@ -405,9 +436,19 @@ export class TilesDetailPane extends Adw.Bin {
     this._sheet.setCollision(tiles.collision)
   }
 
+  /** Show `all` the sheets one card stands for below each other. One alone is the open one. */
+  showBeside(all: readonly SheetBeside[], openId: string): void {
+    this._beside.show(all, openId)
+  }
+
   /** What the tiles on screen block now. */
   setCollision(collision: TileCollisionMap | null): void {
     this._sheet.setCollision(collision)
+  }
+
+  /** The same for a sheet that is not the open one. */
+  setCollisionBeside(spriteSetId: string, collision: TileCollisionMap | null): void {
+    this._beside.setCollision(spriteSetId, collision)
   }
 
   /**
@@ -428,6 +469,7 @@ export class TilesDetailPane extends Adw.Bin {
   clearTiles(): void {
     this._tiles = null
     this._sheet.setSheet(null, null)
+    this._beside.clear()
   }
 
   /**
@@ -535,7 +577,8 @@ export class TilesDetailPane extends Adw.Bin {
    */
   private _applyBrushMode(): void {
     const painting = this._brushPreset() !== null || this._isBridging
-    this._sheet.takes = this._isMarking ? 'block' : painting || this._isCollecting ? 'paint' : 'one'
+    const takes = this._isMarking ? 'block' : painting || this._isCollecting ? 'paint' : 'one'
+    for (const sheet of [this._sheet, ...this._beside.all.values()]) sheet.takes = takes
     this._ringChosen()
     // The collected ones stay marked when the page comes back on screen.
     if (!this._isCollecting) this._sheet.markTiles(this._isBridging ? this._bridges : [])
@@ -598,6 +641,11 @@ export class TilesDetailPane extends Adw.Bin {
     // always shown, so keep the sheet closed beside it.
     if (!isBelow) this._tile_sheet.set_reveal_child(false)
   }
+}
+
+function wordOnSheet({ pictures }: SheetBeside, cell: number): string | null {
+  const sprite = pictures?.sprites.find(({ row, col }) => row * pictures.columns + col === cell)
+  return sprite ? wordOfTile(sprite) : null
 }
 
 function isSameSheet(a: ShownTiles | null, b: ShownTiles): boolean {

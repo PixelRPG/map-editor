@@ -452,7 +452,7 @@ export async function deleteOpenSheet(kind: 'tileset' | 'character', by: 'us' | 
     view.showReturned(id)
     await until(() => view.activeItemId === id)
     const before = look()
-    if (by === 'us' && kind === 'tileset') view.emit('spriteset-delete-requested', id)
+    if (by === 'us' && kind === 'tileset') view.emit('spriteset-delete-requested', [id])
     else if (by === 'us')
       (view as unknown as { _onDeleteAppearanceRequested(id: string): void })._onDeleteAppearanceRequested(id)
     else store.applyRemoteProjectOp(createSpriteSetRemoveOp({ peerId: 'mia', seq: 1, spriteSetId: id }))

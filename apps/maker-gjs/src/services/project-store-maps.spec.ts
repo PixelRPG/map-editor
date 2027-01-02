@@ -190,6 +190,12 @@ export default async () => {
     await it('falls back to the first tiles for a bare sheet', async () => {
       expect(floorCandidates({ sprites } as never)).toStrictEqual([0, 1, 2, 3])
     })
+
+    await it('begins with the last one of what somebody drew', async () => {
+      const many = Array.from({ length: 12 }, (_one, id) => ({ id, col: id % 8, row: Math.floor(id / 8) }))
+      expect(floorCandidates({ sprites: many } as never, true)).toStrictEqual([11, 10, 9, 8, 7, 6, 5, 4])
+      expect(floorCandidates({ sprites: many, floorSpriteId: 2 } as never, true)).toStrictEqual([2])
+    })
   })
 
   await describe('duplicateMapData', async () => {

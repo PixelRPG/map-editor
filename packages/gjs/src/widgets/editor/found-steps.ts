@@ -2,21 +2,23 @@ import Gtk from '@girs/gtk-4.0'
 import { gettext as _, ngettext } from 'gettext'
 
 /** How many pictures a word finds, said beside the field, and the way from one to the next. */
-export class FoundSteps {
+export class FoundSteps<Hit = number> {
   readonly label = new Gtk.Label({ cssClasses: ['dim-label', 'numeric'], visible: false })
-  private _cells: readonly number[] = []
+  private _cells: readonly Hit[] = []
   private _at = -1
 
+  constructor(private readonly _isSame: (a: Hit, b: Hit) => boolean = (a, b) => a === b) {}
+
   /** Other hits, in the order they come in. The way begins before the first of them. `null` while nothing is searched for. */
-  set(cells: readonly number[] | null): void {
+  set(cells: readonly Hit[] | null): void {
     const next = cells ?? []
-    const isSame = next.length === this._cells.length && next.every((cell, i) => cell === this._cells[i])
+    const isSame = next.length === this._cells.length && next.every((cell, i) => this._isSame(cell, this._cells[i]))
     if (!isSame) this._at = -1
     this._cells = next
     this._say()
   }
 
-  get first(): number | null {
+  get first(): Hit | null {
     return this._cells[0] ?? null
   }
 
@@ -25,7 +27,7 @@ export class FoundSteps {
   }
 
   /** The next hit, after the last one the first again; `null` without any. */
-  next(): number | null {
+  next(): Hit | null {
     if (this._cells.length === 0) return null
     this._at = (this._at + 1) % this._cells.length
     this._say()

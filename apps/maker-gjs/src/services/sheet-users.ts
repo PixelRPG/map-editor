@@ -86,6 +86,17 @@ function usersOf(isMeant: (value: Naming) => boolean, project: Project, maps: re
   }
 }
 
+/** Who draws with any of several sheets, each name once. */
+export function usersOfAll(users: readonly SheetUsers[]): SheetUsers {
+  const together = (of: (one: SheetUsers) => readonly string[]) => [...new Set(users.flatMap(of))]
+  return {
+    maps: together(({ maps }) => maps),
+    things: together(({ things }) => things),
+    items: together(({ items }) => items),
+    scenes: together(({ scenes }) => scenes),
+  }
+}
+
 export function isUsed({ maps, things, items, scenes }: SheetUsers): boolean {
   return maps.length + things.length + items.length + scenes.length > 0
 }
@@ -93,11 +104,19 @@ export function isUsed({ maps, things, items, scenes }: SheetUsers): boolean {
 /** What the editor remembers about a map (`editorData`) shows nothing in the game. */
 const drawnParts = ({ layers, floor, objectPlacements }: MapData) => [layers, floor, objectPlacements]
 
-/** How many maps draw with each sheet that a map lists. Reads each map once, however many sheets there are. */
-export function countMapsBySheet(maps: readonly MapData[]): Map<string, number> {
-  const counts = new Map(maps.flatMap((map) => map.spriteSets?.map((ref): [string, number] => [ref.id, 0]) ?? []))
+/**
+ * How many maps draw with each sheet that a map lists. Reads each map once, however many sheets there are.
+ * `entryOf` names the sheet that stands for it where several are listed as one: a map with two of them is one map.
+ */
+export function countMapsBySheet(
+  maps: readonly MapData[],
+  entryOf: (spriteSetId: string) => string = (id) => id,
+): Map<string, number> {
+  const counts = new Map(
+    maps.flatMap((map) => map.spriteSets?.map((ref): [string, number] => [entryOf(ref.id), 0]) ?? []),
+  )
   for (const map of maps) {
-    for (const id of addNamed(drawnParts(map), new Set())) {
+    for (const id of new Set([...addNamed(drawnParts(map), new Set())].map(entryOf))) {
       const count = counts.get(id)
       if (count !== undefined) counts.set(id, count + 1)
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { GameProjectData, MapData } from '@pixelrpg/engine'
 
-import { countMapsBySheet, isUsed, pictureUse, pictureUsers, sheetUsers } from './sheet-users.ts'
+import { countMapsBySheet, isUsed, pictureUse, pictureUsers, sheetUsers, usersOfAll } from './sheet-users.ts'
 
 const visual = (spriteSetId: string) => ({ type: 'visual', spriteSetId, spriteId: 0 })
 const map = (id: string, rest: object = {}) =>
@@ -83,6 +83,18 @@ export default async () => {
         ['sky', 0],
       ])
       expect(reads).toBe(2)
+    })
+
+    await it('is counted once for a map that draws with two sheets of one entry', async () => {
+      const both = [
+        { x: 0, y: 0, spriteSetId: 'art', spriteId: 1 },
+        { x: 1, y: 0, spriteSetId: 'box', spriteId: 1 },
+      ]
+      const garden = map('Garden', { spriteSets: [{ id: 'art' }, { id: 'box' }], layers: [{ id: 'l', sprites: both }] })
+      expect([...countMapsBySheet([garden], () => 'art')]).toStrictEqual([['art', 1]])
+      const users = ['art', 'box'].map((id) => sheetUsers(id, {}, [garden]))
+      expect(usersOfAll(users).maps).toStrictEqual(['Garden'])
+      expect(isUsed(usersOfAll([]))).toBe(false)
     })
 
     await it('is nobody for a sheet a map only lists', async () => {

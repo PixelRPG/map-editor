@@ -52,6 +52,33 @@ export default async () => {
       dialog.close()
     })
 
+    await it('are one for all that somebody drew, and the floor names the sheet it is on', async () => {
+      const paintable = null as never
+      const floors = [
+        { spriteSetId: 'own-drawings-32', spriteId: 4, name: 'Moss', paintable },
+        { spriteSetId: 'own-drawings', spriteId: 1, name: 'Sand', paintable },
+      ]
+      const own = {
+        id: 'own-drawings',
+        name: 'Own drawings',
+        sheet: null,
+        floors,
+        beside: ['own-drawings-32', 'own-pieces'],
+      }
+      // The open map paints with one of its other sheets: it is chosen all the same.
+      const dialog = await probe.openNewMap([360, 640], 'own-pieces', 1, [
+        { ...own, id: 'forest', floors: [], beside: [] },
+        own,
+      ])
+      expect(dialog.floors()).toStrictEqual(['Empty', 'Moss', 'Sand'])
+      const { ground, beside } = dialog.create('Moss') ?? {}
+      expect([ground, beside]).toStrictEqual([
+        { spriteSetId: 'own-drawings-32', floorSpriteId: 4 },
+        ['own-drawings', 'own-pieces'],
+      ])
+      dialog.close()
+    })
+
     await it('are what the map is painted with, on the ground they declare', async () => {
       const dialog = await probe.openNewMap([360, 640])
       expect(dialog.pick('Forest')?.ground).toStrictEqual({ spriteSetId: 'forest', floorSpriteId: 199 })

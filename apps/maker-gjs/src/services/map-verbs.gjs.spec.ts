@@ -29,6 +29,9 @@ function setUp(ids: string[] = ['cave', 'room'], { isOpen = true } = {}) {
         return 'new'
       },
     },
+    mapSheets: {
+      attach: (mapId: string, ids: readonly string[]) => ids.length > 0 && log.push(`${mapId} gets ${ids.join()}`),
+    },
   }
   const scenes = {
     selectedAtlasSceneId: null as string | null,
@@ -89,6 +92,13 @@ export default async () => {
       await until(() => log.length > 1)
       expect(log[1]).toBe('open new')
       expect([verbs.takeNew('new'), verbs.takeNew('new')]).toStrictEqual([true, false])
+    })
+
+    await it('gives the map every sheet the choice stands for', async () => {
+      const { verbs, log } = setUp()
+      const ground = { spriteSetId: 'own-drawings' }
+      await verbs.create({ name: 'Hut', size: { columns: 20, rows: 14 }, ground, beside: ['own-pieces'] })
+      expect(log).toStrictEqual(['make Hut 20×14 Ground own-drawings', 'new gets own-pieces'])
     })
 
     await it('leaves a new map to the door that asked for it', async () => {

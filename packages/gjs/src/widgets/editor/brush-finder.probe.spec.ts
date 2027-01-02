@@ -221,7 +221,7 @@ export default async () => {
       expect(phone.chips()).toStrictEqual([])
       phone.type('stone')
       expect(phone.chips()).toStrictEqual(['stone'])
-      expect(phone.finder.steps.first).toBe(5)
+      expect(phone.finder.steps.first?.cell).toBe(5)
       expect(phone.found()?.length).toBe(3)
       phone.close()
     })
@@ -474,6 +474,16 @@ export default async () => {
       phone.page.openFind()
       phone.type('dragon')
       expect(phone.hint()).toContain('Gravel &amp; &lt;Sand&gt;')
+      phone.close()
+    })
+
+    await it('names what somebody drew where no tile has a tag', async () => {
+      const phone = probe.openPhone()
+      const sprites = ['Teapot', 'Teapot', 'Boat'].map((name, id) => ({ id, col: id, row: 0, name }))
+      phone.page.setTilesets([{ id: 'own', name: 'Own', pictures: { columns: 8, sprites, pieces: [] } }], 'own')
+      phone.page.openFind()
+      phone.type('dragon')
+      expect(phone.hint()).toContain('Teapot, Boat')
       phone.close()
     })
 
