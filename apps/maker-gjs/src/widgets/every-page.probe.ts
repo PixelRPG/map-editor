@@ -497,7 +497,7 @@ async function seeDrawing({ window, parts }: OpenGame, open: ReturnType<typeof o
     const moves = movesInGame(parts._projectStore, { spriteSetId: 'kitchen', spriteId: 94 })
     if (!moves) throw new Error('the lantern cannot move')
     const around = { tile: { width: 16, height: 16 }, ground: null, hero: null }
-    // With the longest of its words, as the well has them.
+    // With the longest of its words, as the nail has them.
     const own = () => [{ picture: lantern, ms: 200 }]
     const start = { picture: lantern, moves: { ...moves, own }, around, isGround: false, canDrawSteps: true }
     presentMovement(window, new MovementChoice(start))

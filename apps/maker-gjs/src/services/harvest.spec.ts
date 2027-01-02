@@ -145,7 +145,7 @@ export default async () => {
           'Fireflies',
         ],
         ...['Flower tub', 'Flower tub with a guest', 'Fountain', 'Glitter', 'Night flowers', 'Oven', 'Pond', 'Reeds'],
-        ...['Shiny nail', 'Sunflower', 'Tuft of grass', 'Waterfall', 'Well'],
+        ...['Shiny nail', 'Sunflower', 'Tuft of grass', 'Waterfall'],
       ])
     })
 
