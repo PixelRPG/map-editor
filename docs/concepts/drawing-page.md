@@ -26,12 +26,18 @@ picture that shows through from underneath (`enlarged.ts`, `rulers.ts`), and hin
 "Draw it yourself" stands beside "Own picture…" where the look of a thing or an item is chosen
 (`ComponentRefOptions.drawPicture`, `picture-picker-dialog.ts`). It is in the simple view.
 
-**For painting a map** it stands first in "Add graphics", which the palette and the Library open (`win.draw-tiles`,
-`draw-to-paint.ts`). Only there the page has a row of sizes: 1 × 1, 2 × 1, 1 × 2, 2 × 2, 3 × 3 and 5 × 4 tiles. The first is on the
+**For painting a map** it stands first in the row of the tilesets on the Brush page, and in "Add graphics", which "More"
+and the Library open (`win.draw-tiles`, `draw-to-paint.ts`). On a phone "Walls" makes room for it: the view menu has the
+same switch. Only there the page has a row of sizes: 1 × 1, 2 × 1, 1 × 2, 2 × 2, 3 × 3 and 5 × 4 tiles. The first is on the
 page at once, so one tile needs no extra tap. The last two are for a hut: a door in its middle needs an odd width,
 and it can be [pulled larger](editor-architecture.md#houses-of-any-size) afterwards. Each size has a page, steps and an unfinished picture of its own, so
 looking at another one loses nothing, and all that was drawn is kept. The last one is in the hand as the brush, or
 seen in the Library.
+
+**After "Done" the next tap lays it** (`HandOnMap.drawnPictureTaken`): the pencil is taken, the sheet of a phone makes way, and
+a message says where to tap, as with a figure. It goes with the first stroke. Nothing says that the picture is on the map before
+it is. Its sheet is put on the map without a word; whoever does not want it there takes it off under "More". Where the picture may be a
+house, that question stands first and alone, and the words come once nobody took the offer.
 
 The look of a thing or an item stays one tile, for that is what a thing shows. So there is no such choice there.
 
@@ -79,14 +85,15 @@ its upper row above the hero and its lower one as a wall, as with a picture some
 
 ## A ground of one's own
 
-"+ Your own" stands in the row of the ground brushes (`win.draw-ground`, `draw-new-ground.ts`): behind them, and on a
-phone before them, for there the end of the row is out of sight. Beside houses a phone shows only the plus; with letters at
-1.25 the second ground is cut off then, for a button out of sight is not found at all. One tile is drawn. It lies three by
+"+ Own ground" begins the row of the ground brushes (`win.draw-ground`, `draw-new-ground.ts`): what is always there keeps its
+place, and the buildings and the button for a larger picture come behind it on a phone. It has its words there, too, for a plus
+alone says nothing of a ground; the second ground is a swipe away for that. On a phone this row and the one above have no
+bar: it lay across the words and took the taps, and a finger drags the rows themselves. One tile is drawn. It lies three by
 three beside the paper from the first stroke on (`GameAround.isGround`), on the ground of the game.
 
 "Done" asks once (`new-ground-dialog.ts`): a name, and one of three edges, each seen on a patch of the ground itself. Soft
 is chosen already. A tap on an edge only chooses it, "Done" and Enter in the name finish, so whoever types a name or
-nothing at all is done as well. Whoever closes the question is back at the drawing. Then the brush is in the hand.
+nothing at all is done as well. Whoever closes the question is back at the drawing. Then the brush is in the hand, and the sheet of a phone makes way.
 
 - **The app makes the 47 pieces** (`ground-edge.ts`). More edges, a mix of two or other colours are left out: whoever
   wants one draws on a piece.
@@ -97,8 +104,8 @@ nothing at all is done as well. Whoever closes the question is back at the drawi
 - **They are brushes on every tab** (`own-ground-brushes.ts`), behind those of its sheet, the newest first. So path and
   pond stay beside the one just drawn, whose tab is not opened. Each brush names its sheet (`GroundBrush`), in the hand,
   for the brushes used last and for the pipette, since two sheets may call a ground the same. Where the map does not have
-  its sheet yet, a tap brings it along; opening a map does not, and has another brush in the hand then. "+ Your own" stands
-  between the two groups, and the bar of the row has room of its own below.
+  its sheet yet, a tap brings it along; opening a map does not, and has another brush in the hand then. The bar
+  of the row has room of its own below beside a map.
 - **The edges follow when the tile is drawn on later** (`ground-follows.ts`), on every map, in one step with one Undo,
   for friends as well. A piece somebody drew on by hand stays. This is seen from the pictures, and nothing new is stored.
   A ground with an edge of its own, as those of the packs, changes in its one tile as before.

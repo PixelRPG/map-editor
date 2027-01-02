@@ -203,6 +203,8 @@ export class BrushPage extends Adw.Bin {
   declare _layers_button: Gtk.Button
   declare _rows_box: Gtk.Box
   declare _more_box: Gtk.Box
+  declare _draw_box: Gtk.Box
+  declare _draw_words: Gtk.Label
   declare _walls_box: Gtk.Box
   declare _layer_row: Gtk.Box
   declare _mode_toggle: Adw.ToggleGroup
@@ -210,6 +212,7 @@ export class BrushPage extends Adw.Bin {
   declare _zone_list: ZoneList
   declare _tiles_pane: Gtk.Box
   declare _tileset_row: Gtk.Box
+  declare _tileset_scroller: Gtk.ScrolledWindow
   declare _tileset_chips: Adw.ToggleGroup
   declare _terrain_row: Gtk.ScrolledWindow
   declare _terrain_chips: Adw.ToggleGroup
@@ -219,7 +222,6 @@ export class BrushPage extends Adw.Bin {
   declare _pull_button: Gtk.Button
   declare _own_ground_button: Gtk.Button
   declare _own_ground_box: Gtk.Box
-  declare _own_ground_word: Gtk.Label
   declare _own_ground_chips: Adw.ToggleGroup
   declare _building_box: Gtk.Box
   declare _sheet_scroller: Gtk.ScrolledWindow
@@ -288,6 +290,8 @@ export class BrushPage extends Adw.Bin {
         InternalChildren: [
           'rows_box',
           'more_box',
+          'draw_box',
+          'draw_words',
           'walls_box',
           'layer_row',
           'layers_button',
@@ -296,6 +300,7 @@ export class BrushPage extends Adw.Bin {
           'zone_list',
           'tiles_pane',
           'tileset_row',
+          'tileset_scroller',
           'tileset_chips',
           'terrain_row',
           'terrain_chips',
@@ -305,7 +310,6 @@ export class BrushPage extends Adw.Bin {
           'pull_button',
           'own_ground_button',
           'own_ground_box',
-          'own_ground_word',
           'own_ground_chips',
           'building_box',
           'sheet_scroller',
@@ -631,17 +635,15 @@ export class BrushPage extends Adw.Bin {
 
   /**
    * The buildings have a row of their own, with their colours below. On a phone that would take the
-   * last row of tiles: there they begin the row of the ground brushes, the last used one and a button for all, and the colours in the place of the planes.
+   * last row of tiles: there they are in the row of the ground brushes, the last used one and a button for all, and the colours in the place of the planes.
    */
   private _placeBuildings(): void {
     const { row, colours } = this._buildings
-    for (const widget of [row, colours, this._pull_button, this._own_ground_button])
-      (widget.get_parent() as Gtk.Box | null)?.remove(widget)
+    for (const widget of [row, colours, this._pull_button]) (widget.get_parent() as Gtk.Box | null)?.remove(widget)
     if (this._isSmall) {
-      for (const widget of [row, this._pull_button]) this._terrain_box.prepend(widget)
-      this._terrain_box.insert_child_after(this._own_ground_button, this._building_line)
+      for (const widget of [row, this._pull_button])
+        this._terrain_box.insert_child_after(widget, this._own_ground_button)
     } else {
-      this._terrain_box.insert_child_after(this._own_ground_button, this._terrain_chips)
       this._building_box.append(row)
       this._tiles_pane.insert_child_after(colours, this._building_row)
       this._tiles_pane.insert_child_after(this._pull_button, colours)
@@ -775,10 +777,16 @@ export class BrushPage extends Adw.Bin {
     if (this._isSmall === isSmall) return
     this._isSmall = isSmall
     const across = isSmall ? Gtk.Orientation.HORIZONTAL : Gtk.Orientation.VERTICAL
-    for (const box of [this._more_box, this._walls_box, this._own_ground_box]) {
+    for (const box of [this._more_box, this._draw_box, this._walls_box, this._own_ground_box]) {
       box.set_orientation(across)
       box.set_spacing(isSmall ? 6 : 3)
     }
+    // The view menu has the same switch, and with it here "Landscape" would be cut off.
+    this._walls_toggle.set_visible(!isSmall)
+    this._draw_words.set_wrap(!isSmall)
+    // A finger pans the rows themselves, and a bar would lie across their words and take the taps.
+    for (const row of [this._tileset_scroller, this._terrain_row])
+      row.hscrollbarPolicy = isSmall ? Gtk.PolicyType.EXTERNAL : Gtk.PolicyType.AUTOMATIC
     for (const box of [this._finder.head, this._rows_box, this._tiles_pane]) box.set_spacing(isSmall ? 6 : 12)
     for (const box of [this._finder.head, this._rows_box]) box.set_margin_top(isSmall ? 6 : 12)
     this._drawTilesetChips(this._tileset_chips.get_active_name())
@@ -844,8 +852,6 @@ export class BrushPage extends Adw.Bin {
     // What is searched for is there already.
     const canDraw = this._hasSheet && !this.isFinding
     this._own_ground_button.set_visible(canDraw)
-    // Beside houses the plus has to do, or the second ground is out of sight on a phone.
-    this._own_ground_word.set_visible(!(this._isSmall && isThere))
     this._terrain_row.set_visible(
       hasTerrains || canDraw || (this._isSmall && (isThere || this._pull_button.get_visible())),
     )

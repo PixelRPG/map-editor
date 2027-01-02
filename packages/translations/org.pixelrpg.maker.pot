@@ -3011,6 +3011,9 @@ msgstr ""
 msgid "Draw a line or a frame, or move a thing"
 msgstr ""
 
+msgid "Draw a picture and put it on the map"
+msgstr ""
+
 msgid "Draw a shape…"
 msgstr ""
 
@@ -6522,6 +6525,11 @@ msgstr ""
 
 #. Translators: the set of pictures of a game that somebody drew in the app.
 msgid "Own drawings"
+msgstr ""
+
+#. Translators: a button beside kinds of ground, as path and water: draw a ground of your own. Short, it stands below an icon.
+msgctxt "ground"
+msgid "Own ground"
 msgstr ""
 
 #. Translators: the set of the kinds of ground, as lava or a carpet, that somebody drew in the app.
@@ -10916,11 +10924,6 @@ msgid "Your new ground"
 msgstr ""
 
 #. Translators: a button behind pictures of a house in several colours: choose the colours yourself. Short, it stands below an icon.
-msgid "Your own"
-msgstr ""
-
-#. Translators: a button beside kinds of ground, as path and water: draw a ground of your own. Short, it stands below an icon.
-msgctxt "ground"
 msgid "Your own"
 msgstr ""
 

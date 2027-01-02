@@ -3010,6 +3010,9 @@ msgstr "Einen eigenen Boden malen"
 msgid "Draw a line or a frame, or move a thing"
 msgstr "Eine Linie oder einen Rahmen ziehen oder ein Ding verschieben"
 
+msgid "Draw a picture and put it on the map"
+msgstr "Ein Bild malen und auf die Karte stellen"
+
 msgid "Draw a shape…"
 msgstr "Form zeichnen …"
 
@@ -6524,6 +6527,11 @@ msgstr "Selbst gemalt"
 #. Translators: the set of pictures of a game that somebody drew in the app.
 msgid "Own drawings"
 msgstr "Selbst gemalt"
+
+#. Translators: a button beside kinds of ground, as path and water: draw a ground of your own. Short, it stands below an icon.
+msgctxt "ground"
+msgid "Own ground"
+msgstr "Eigener Boden"
 
 #. Translators: the set of the kinds of ground, as lava or a carpet, that somebody drew in the app.
 msgid "Own grounds"
@@ -10919,11 +10927,6 @@ msgstr "Dein neuer Boden"
 #. Translators: a button behind pictures of a house in several colours: choose the colours yourself. Short, it stands below an icon.
 msgid "Your own"
 msgstr "Eigene"
-
-#. Translators: a button beside kinds of ground, as path and water: draw a ground of your own. Short, it stands below an icon.
-msgctxt "ground"
-msgid "Your own"
-msgstr "Eigener"
 
 msgid "Your own ground"
 msgstr "Dein eigener Boden"

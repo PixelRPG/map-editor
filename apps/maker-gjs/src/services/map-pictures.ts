@@ -1,3 +1,4 @@
+import type Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
@@ -16,18 +17,25 @@ import type { LoadedProject } from './project-loader.ts'
 import type { ProjectStore } from './project-store.ts'
 import { pullLarger } from './pull-larger.ts'
 import type { SceneNavigator } from './scene-navigator.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 
 /** As wide as a house with a door in its middle. */
 const HOUSE_COLUMNS = 3
 /** Time to look up from the drawing first. */
 const OFFER_SECONDS = 8
 
+/** What came of putting a sheet on a map. */
+interface SheetPut {
+  readonly isThere: boolean
+  readonly offer: UndoOffer | null
+}
+
 export interface MapPicturesHost {
   readonly window: Gtk.Widget
   readonly store: ProjectStore
   readonly scenes: Pick<SceneNavigator, 'currentSceneId'>
   readonly toasts: Pick<WindowToasts, 'offer' | 'showToast' | 'showUndoToast'>
-  readonly hand: Pick<HandOnMap, 'takeReadyMade'>
+  readonly hand: Pick<HandOnMap, 'drawnGroundTaken' | 'drawnPictureTaken' | 'takeReadyMade'>
   /** Whether somebody is at the map, and not in the Library. */
   isAtMap(): boolean
   /** Show a sheet in the Library. */
@@ -35,7 +43,7 @@ export interface MapPicturesHost {
   /** Until the open map has the pictures that were just made. */
   sheetsAreRead(): Promise<void>
   project(): LoadedProject | null
-  mapView(): Pick<SceneEditorView, 'brushes' | 'showAddedTileset' | 'paintWithNewGround'>
+  mapView(): Pick<SceneEditorView, 'brushes' | 'showAddedTileset'>
 }
 
 /** Where the pictures somebody paints the open map with come from: each is on the map and in the hand at once. */
@@ -60,9 +68,15 @@ export class MapPictures {
     const { window, store, scenes } = this._host
     const mapId = this._host.isAtMap() ? scenes.currentSceneId : null
     void drawToPaint(store, window, (place) => {
-      this._offerLarger(place)
       if (!mapId) this._host.showSheet(place.spriteSetId)
-      else if (mapId === scenes.currentSceneId) void this._hold(place)
+      else if (mapId === scenes.currentSceneId) {
+        const question = this._offerLarger(place)
+        void this._hold(place).then(() => {
+          if (this._host.isAtMap() && mapId === scenes.currentSceneId) this._host.hand.drawnPictureTaken(question)
+        })
+        return
+      }
+      this._offerLarger(place)
     })
   }
 
@@ -76,12 +90,12 @@ export class MapPictures {
         const view = this._host.mapView()
         const { sheetId } = view.brushes.hand
         // Its own tab is not opened: path and water stay beside it. Read it anew where it is open, and where no other is.
-        if (!sheetId || sheetId === ground.spriteSetId) await this.paintWith(ground.spriteSetId)
+        if (!sheetId || sheetId === ground.spriteSetId) await this._paintQuietlyWith(ground.spriteSetId)
         await view.brushes.readOwnGrounds()
         const brush = view.brushes.hand.groundOf(ground)
         if (!brush || mapId !== scenes.currentSceneId) return
         await this.takeGround(brush.id)
-        view.paintWithNewGround(brush.id)
+        this._host.hand.drawnGroundTaken(brush.id)
       },
       say: (words) => toasts.showToast(words),
     })
@@ -93,7 +107,7 @@ export class MapPictures {
     const { brushes } = this._host.mapView()
     const mapId = scenes.currentSceneId
     const ground = id === null ? undefined : brushes.hand.terrains.get(id)
-    if (ground?.isOwn && mapId && !(await this._putOnMap(mapId, ground.spriteSetId))) return
+    if (ground?.isOwn && mapId && !(await this._putOnMap(mapId, ground.spriteSetId)).isThere) return
     if (mapId === scenes.currentSceneId) brushes.setTerrain(id)
   }
 
@@ -113,15 +127,15 @@ export class MapPictures {
    * Somebody drew what may be a house: nobody should have to find the button on the Brush page for that. Only a
    * message that goes by itself, for it may as well be a tree, and never for a small picture.
    */
-  private _offerLarger(place: PicturePlace | PiecePlace | null): void {
+  private _offerLarger(place: PicturePlace | PiecePlace | null): Adw.Toast | null {
     const { store, toasts } = this._host
-    if (!place || !('columns' in place) || place.columns < HOUSE_COLUMNS) return
+    if (!place || !('columns' in place) || place.columns < HOUSE_COLUMNS) return null
     const key = `${place.spriteSetId}#${place.spriteIds[0]}`
     const on = pictureAt(store, place)
-    if (!on || on.building || this._offered.has(key)) return
+    if (!on || on.building || this._offered.has(key)) return null
     this._offered.add(key)
     const words = _('Is it a house?')
-    toasts.offer(words, _('Pull it larger…'), () => void this.pullLarger(place), OFFER_SECONDS)
+    return toasts.offer(words, _('Pull it larger…'), () => void this.pullLarger(place), OFFER_SECONDS)
   }
 
   /** Say how a picture gets larger, the one in the hand if no other is named, and have it in the hand as one that does. */
@@ -138,7 +152,7 @@ export class MapPictures {
         if (!isHere()) return
         if (!isPulled) again()
         else {
-          void this.paintWith(place.spriteSetId).then(() => {
+          void this._paintQuietlyWith(place.spriteSetId).then(() => {
             const building = pictureAt(store, place)?.building
             const id = building && mapView().brushes.readyMadeId(place.spriteSetId, building.id)
             if (id) hand.takeReadyMade(id)
@@ -155,38 +169,47 @@ export class MapPictures {
 
   /** The picture itself, as large as it is. */
   private async _hold(place: PiecePlace): Promise<void> {
-    await this.paintWith(place.spriteSetId)
+    await this._paintQuietlyWith(place.spriteSetId)
     this._host.mapView().brushes.holdPicture(place)
   }
 
   /** Put a sheet of the game on the open map, if it is not there yet, and paint with it: `win.add-tileset(id)`. */
   async paintWith(spriteSetId: string): Promise<void> {
-    const project = this._host.project()
     const mapId = this._host.scenes.currentSceneId
-    if (!project || !mapId) return
-    await this._putOnMap(mapId, spriteSetId, () => this._host.mapView().showAddedTileset(project, mapId, spriteSetId))
+    const offer = await this._paintQuietlyWith(spriteSetId)
+    if (!mapId || !offer) return
+    const name = spriteSetLabel(spriteSetId, this._host.store.resource?.spriteSets.get(spriteSetId)?.data)
+    // Translators: %s is the name of a sheet of tiles that was just put on the open map.
+    const words = _('“%s” is on this map now')
+    this._host.toasts.showUndoToast(
+      words.replace('%s', () => name),
+      offer,
+    )
   }
 
-  /** Answers whether it is there, and the map has read it; `show` comes before that. */
-  private async _putOnMap(mapId: string, spriteSetId: string, show?: () => Promise<void>): Promise<boolean> {
+  /**
+   * The same without a word of it, for who has a picture in the hand: of the picture nothing is on the map yet.
+   * "More" takes the sheet off again. Answers the way back, where the map did not have it before.
+   */
+  private async _paintQuietlyWith(spriteSetId: string): Promise<UndoOffer | null> {
+    const project = this._host.project()
+    const mapId = this._host.scenes.currentSceneId
+    if (!project || !mapId) return null
+    const show = () => this._host.mapView().showAddedTileset(project, mapId, spriteSetId)
+    return (await this._putOnMap(mapId, spriteSetId, show)).offer
+  }
+
+  /** Answers whether it is there, and the map has read it, with the way back where it is new; `show` comes before that. */
+  private async _putOnMap(mapId: string, spriteSetId: string, show?: () => Promise<void>): Promise<SheetPut> {
     const { store, toasts } = this._host
     const offer = store.mapSheets.put(mapId, spriteSetId)
     if (!store.mapSheets.has(mapId, spriteSetId)) {
       toasts.showToast(_('These pictures cannot be opened'))
-      return false
+      return { isThere: false, offer: null }
     }
     await show?.()
     // Or the first tap would lay nothing: the map has sheets of its own, and the picture may be newer.
     await this._host.sheetsAreRead()
-    if (offer) {
-      const name = spriteSetLabel(spriteSetId, store.resource?.spriteSets.get(spriteSetId)?.data)
-      // Translators: %s is the name of a sheet of tiles that was just put on the open map.
-      const words = _('“%s” is on this map now')
-      toasts.showUndoToast(
-        words.replace('%s', () => name),
-        offer,
-      )
-    }
-    return true
+    return { isThere: true, offer }
   }
 }

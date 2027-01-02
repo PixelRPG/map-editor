@@ -157,8 +157,8 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
     buildings() {
       const { chips } = strip
       const names = Array.from({ length: chips.get_n_toggles() }, (_, i) => chips.get_toggle(i)?.get_name())
-      let first = page._terrain_box.get_first_child()
-      while (first && !first.get_visible()) first = first.get_next_sibling()
+      const order: Gtk.Widget[] = []
+      for (let one = page._terrain_box.get_first_child(); one; one = one.get_next_sibling()) order.push(one)
       const grounds = Array.from({ length: page._terrain_chips.get_n_toggles() }, (_, i) =>
         page._terrain_chips.get_toggle(i)?.get_child(),
       )
@@ -169,7 +169,7 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
       }
       return {
         names: chips.get_height() > 0 ? names : [],
-        beforeGrounds: first === strip.row,
+        beforeGrounds: order.indexOf(strip.row) < order.indexOf(page._terrain_chips),
         groundsInSight: grounds.filter((chip) => isInSight(chip)).length,
         groundsToTap: grounds.filter((chip) => isInSight(chip, 0.5)).length,
         canDrawOne: isInSight(page._own_ground_button),
