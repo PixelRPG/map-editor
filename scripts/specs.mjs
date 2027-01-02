@@ -70,9 +70,14 @@ export function findSpec(word) {
 /** Some number that is always the same for a name. */
 const numberOf = (name) => [...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7)
 
+/** Opens a window of the app, which GJS keeps for good with the game in it: some do so twenty times. */
+const opensWindows = (spec) => /\.probe\.spec\.[^.]+$/.test(spec)
+
 /**
- * Spreads `specs` over so many parts that none takes long. What is long comes
- * last in its part: it leaves most behind, and whoever follows would be slowed down.
+ * Spreads `specs` over so many parts that none takes long. What is long comes late in its part: it leaves most
+ * behind, and whoever follows would be slowed down. All that open windows come after all that do not, for one that
+ * loads a game again and again takes twice as long behind them: each time JavaScript cleans up, it goes through
+ * every window there was.
  */
 function spread(specs, kind, timeOf) {
   const short = specs.filter((spec) => !timeOf(spec))
@@ -93,7 +98,10 @@ function spread(specs, kind, timeOf) {
     part.long.unshift(spec)
     part.seconds += timeOf(spec)
   }
-  return parts.map((part) => [...part.short, ...part.long]).filter((part) => part.length > 0)
+  return parts
+    .map(({ short, long }) => [...short, ...long])
+    .map((all) => [...all.filter((spec) => !opensWindows(spec)), ...all.filter(opensWindows)])
+    .filter((part) => part.length > 0)
 }
 
 /** @returns {Map<string, string[]>} the parts of a package for `kind`, and the specs of each in their order. */
