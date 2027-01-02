@@ -12,6 +12,8 @@ export interface SoundFilesHost {
 /** Brings the files of sounds that are new in a run to everybody who plays along, beside all that is said of it. */
 export class SoundFiles {
   private readonly giver: FileGiver
+  /** `RunSounds.changes` as the files at hand were read. */
+  private read = -1
   private taking: { readonly taker: FileTaker; readonly line: PlayLine; stop(): void; seen: number } | null = null
 
   constructor(private readonly host: SoundFilesHost) {
@@ -55,10 +57,12 @@ export class SoundFiles {
 
   /** After each frame. */
   tick(nowMs: number): void {
+    const sounds = this.host.sounds()
+    if (this.read !== sounds.changes) this.giver.readAnew()
+    this.read = sounds.changes
     this.giver.tick(nowMs)
     const { taking } = this
     if (!taking) return
-    const sounds = this.host.sounds()
     if (taking.seen !== sounds.changes) {
       taking.seen = sounds.changes
       taking.taker.need(sounds.missing())

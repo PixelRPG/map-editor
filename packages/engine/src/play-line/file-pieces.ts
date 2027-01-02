@@ -82,7 +82,7 @@ export class FileGiver {
   /** What each of them asked for last, by what sends it to them, whose turn it is first. */
   private readonly wishes = new Map<Send, Wish>()
   /** `null` = it cannot be had. The one that was needed last is at the end. */
-  private readonly atHand = new Map<string, SentFile | null>()
+  private atHand = new Map<string, SentFile | null>()
   private isReading = false
   private lastMs = Number.NEGATIVE_INFINITY
 
@@ -97,6 +97,12 @@ export class FileGiver {
   /** They are gone. */
   forget(send: Send): void {
     this.wishes.delete(send)
+  }
+
+  /** The game has other sounds now, or is another one: each file is asked for anew. */
+  readAnew(): void {
+    // A new one, for what is being read now still comes into the old one.
+    this.atHand = new Map()
   }
 
   tick(nowMs: number): void {
@@ -120,14 +126,15 @@ export class FileGiver {
   }
 
   private async read(path: string): Promise<void> {
+    const { atHand } = this
     this.isReading = true
     const bytes = await this.host.fileOf(path).catch(() => null)
     this.isReading = false
     const isTooLarge = bytes !== null && bytes.length > MAX_SENT_FILE_BYTES
     if (isTooLarge) this.host.tooLarge()
-    this.atHand.set(path, bytes && !isTooLarge ? { bytes, mark: fileMark(bytes) } : null)
-    const [oldest] = this.atHand.keys()
-    if (this.atHand.size > MOST_AT_HAND) this.atHand.delete(oldest)
+    atHand.set(path, bytes && !isTooLarge ? { bytes, mark: fileMark(bytes) } : null)
+    const [oldest] = atHand.keys()
+    if (atHand.size > MOST_AT_HAND) atHand.delete(oldest)
   }
 }
 

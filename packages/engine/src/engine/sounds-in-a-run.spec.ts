@@ -1,7 +1,7 @@
 /** Somebody gives the game other sounds while a friend plays on another device. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { FILE_PIECE_KIND, MAX_SENT_FILE_BYTES, PIECE_BYTES } from '../play-line/file-pieces.ts'
+import { FILE_PIECE_KIND, FILE_WANT_KIND, MAX_SENT_FILE_BYTES, PIECE_BYTES } from '../play-line/file-pieces.ts'
 import type { Weather } from '../play-line/made-up-line.fixture.ts'
 import { EDIT_KIND, PLACES_KIND } from '../play-line/messages.ts'
 import type { SoundEntry } from '../types/data/index.ts'
@@ -245,6 +245,19 @@ export default async () => {
       )
     })
 
+    await it('is given to nobody any more once its sound is deleted', async () => {
+      await withSounds([BELL, FROG], async (rig) => {
+        const want = { kind: FILE_WANT_KIND, payload: { path: 'sounds/bell.ogg', from: 0 } }
+        rig.line.guest.send(want)
+        await rig.pass(300)
+        await rig.give(FROG)
+        rig.line.guest.send(want)
+        await rig.pass(300)
+        const answers = rig.said.filter(({ kind }) => kind === FILE_PIECE_KIND)
+        expect(answers.map(({ payload }) => (payload as { size: number }).size)).toStrictEqual([3000, 0])
+      })
+    })
+
     await it('gives nothing away that is no sound of the game', async () => {
       // Somebody who builds along may have named these. An address is read otherwise than a name.
       const named = ['game-project.json', 'sounds/a%2f..%2f..%2fb.ogg', 'sounds/notes.txt?a.ogg', 'notes.txt#a.ogg']
@@ -254,7 +267,7 @@ export default async () => {
         rig.reads.length = 0
         const asked = ['../secret.ogg', 'sounds/frog.ogg', 'builtin:chest', 'sounds/text.ogg', ...named]
         for (const path of asked) {
-          rig.line.guest.send({ kind: 'play/file-want', payload: { path, from: 0 } })
+          rig.line.guest.send({ kind: FILE_WANT_KIND, payload: { path, from: 0 } })
           await rig.pass(300)
         }
         const answers = rig.said.filter(({ kind }) => kind === FILE_PIECE_KIND)
