@@ -32,8 +32,8 @@ function setUp({ things = [] as ObjectPlacement[], inCave = [] as ObjectPlacemen
       resource: { maps, data },
       mapDatas: () => datas,
       maps: {
-        startMapId: () => 'village',
         mapsLeadingTo: () => [],
+        whole: () => null,
         addMap: () => {
           datas.push(map('room', 'Room', []))
           say('make a room')

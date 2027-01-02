@@ -63,7 +63,7 @@ export type AppDeed = FigureDeed | { readonly do: 'save' } | { readonly do: 'bui
 
 /** Why the app did not do one of those. `names`: what somebody changed meanwhile. */
 type AppProblem =
-  | { readonly kind: 'busy' | 'unsaved' }
+  | { readonly kind: 'busy' | 'run' | 'unsaved' }
   | { readonly kind: 'changed'; readonly names: readonly string[] }
 
 /** What became of it. `step`: how to take back what was done; `null` where there is nothing the caller has to keep for that. */

@@ -106,15 +106,20 @@ export function changesLeft(records: readonly ChangedRecord[], data: GameProject
 /**
  * Which of `records` can go out of the project, each with the entry as it should be there and nothing after it. One
  * that was changed since is somebody's work, and one that the rest of the game still names would be missing there.
- * Those that name only each other go together.
+ * Those that name only each other go together. `stayed` are maps that came with them and stay: whoever stands there is
+ * needed there, which is no use in the rest of the game.
  */
 export function partingOf(
   records: readonly ChangedRecord[],
   data: GameProjectData,
   maps: MapData[],
+  stayed: ReadonlySet<string> = new Set(),
 ): { readonly go: readonly ChangedRecord[]; readonly stay: readonly Stayed[] } {
   const there = records.filter((one) => entryNow(data, one) !== null)
-  const isUsed = usesIn(without(data, there), maps)
+  const isUsed = usesIn(
+    without(data, there),
+    maps.filter(({ id }) => !stayed.has(id)),
+  )
   const reasonOf = (one: ChangedRecord) =>
     !sameJsonValue(entryNow(data, one), one.before) ? 'changed' : isUsed(one) ? 'used' : null
   const reasons = new Map<ChangedRecord, Stayed['why']>()

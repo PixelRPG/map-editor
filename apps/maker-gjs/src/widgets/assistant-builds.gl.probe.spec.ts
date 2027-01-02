@@ -74,6 +74,20 @@ export default async () => {
     )
 
     await it(
+      'makes a map, and takes it back from under who looks at it, but not once they painted there',
+      async () => {
+        expect(await probe.aNewMap()).toStrictEqual({
+          outcomes: [DONE, DONE],
+          wasThere: false,
+          words: 'Some of it was changed or used since, so all of it stays.',
+          isThere: true,
+          hasDoor: false,
+        })
+      },
+      PATIENT,
+    )
+
+    await it(
       'builds for a friend who builds along, and so does its Undo',
       async () => {
         expect(await probe.besideFriendWhoBuilds()).toStrictEqual({

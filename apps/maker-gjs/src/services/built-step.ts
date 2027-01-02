@@ -20,6 +20,7 @@ import {
 } from '@pixelrpg/engine'
 
 import { areEntriesFine, type BuiltInProject, readEntries } from './built-entries.ts'
+import { areMapsFine, type MapChange, readMapChanges } from './step-maps.ts'
 import { cellsOf, type PaintChange } from './painted-between.ts'
 
 /** One entry as it was and as it is; `null` where there was or is none. */
@@ -39,6 +40,8 @@ export interface BuiltOnMaps {
 export interface BuiltStep extends BuiltOnMaps, BuiltInProject {
   /** What it is for, as the assistant says it. */
   readonly why: string
+  /** Maps that come, or that go again with the call that brought them. What is on them is in no other list. */
+  readonly maps: readonly MapChange[]
   /** It takes an earlier one back. */
   readonly isUndo?: boolean
 }
@@ -163,15 +166,15 @@ export function editsOf({ painted, places }: BuiltOnMaps, maps: Maps): JoinedCom
 export function readBuiltStep(value: unknown): BuiltStep | null {
   if (!isRecord(value) || typeof value.why !== 'string') return null
   const { why, painted, places, records, systems, isUndo } = value
-  const entries = readEntries(records, systems)
-  if (!entries || !isListOf(painted, isPaint) || !isListOf(places, isPlace)) return null
-  return { why, painted, places, ...entries, ...(isUndo === true ? { isUndo } : {}) }
+  const [entries, maps] = [readEntries(records, systems), readMapChanges(value.maps)]
+  if (!entries || !maps || !isListOf(painted, isPaint) || !isListOf(places, isPlace)) return null
+  return { why, painted, places, maps, ...entries, ...(isUndo === true ? { isUndo } : {}) }
 }
 
 /** Whether every tile, every thing, every layer and every entry is one a file of this game can hold. */
-export function fitsGame({ painted, places, records, isUndo }: BuiltStep, game: GameProjectResource): boolean {
-  // Somebody is only taken out of a game with the call that brought them.
-  if (!areEntriesFine(records) || records.some(({ after }) => !after && !isUndo)) return false
+export function fitsGame({ painted, places, maps, records, isUndo }: BuiltStep, game: GameProjectResource): boolean {
+  // Somebody, or a map, is only taken out of a game with the call that brought them.
+  if (!areEntriesFine(records) || [...records, ...maps].some(({ after }) => !after && !isUndo)) return false
   const mapOf: Maps = (id) => game.maps.get(id)?.mapData ?? null
   const library = new Set(game.data?.entityLibrary?.map(({ id }) => id))
   for (const { list, id, after } of records) {
@@ -192,12 +195,13 @@ export function fitsGame({ painted, places, records, isUndo }: BuiltStep, game: 
       : after.defId !== undefined && library.has(after.defId)
     return after.id === id && isSomebody && isInBounds(map, after.tileX, after.tileY)
   })
-  const maps = mapsOf({ painted, places })
+  const on = mapsOf({ painted, places })
   return (
     areTilesFine &&
     arePlacesFine &&
-    maps.length + records.length > 0 &&
-    maps.every((id) => opensAgain(id, { painted, places }, mapOf))
+    areMapsFine(maps, game, library) &&
+    on.length + maps.length + records.length > 0 &&
+    on.every((id) => opensAgain(id, { painted, places }, mapOf))
   )
 }
 

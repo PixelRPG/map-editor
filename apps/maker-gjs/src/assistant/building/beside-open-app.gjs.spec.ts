@@ -6,6 +6,7 @@ import { MAX_ENTRIES } from '../../services/built-entries.ts'
 import { DEFAULT_PROJECT_STORE_IO } from '../../services/project-store-persistence.ts'
 import { FolderDigest } from '../../services/folder-digest.ts'
 import { besideOpenApp } from '../bench.fixture.ts'
+import { MAX_NEW_MAPS } from '../../services/step-maps.ts'
 import { callTool } from '../tool-list.ts'
 
 const PATIENT = { timeout: 60_000 }
@@ -27,6 +28,7 @@ const PATH = { paint: 'village', letters: { c: 'Cobbles' }, block: { at: 'row 20
 const MAYOR = { move: 'Mayor', to: ['garden', 12, 12] }
 const FLOUR = { list: 'items', id: 'x', before: null, after: { id: 'x', name: 'Flour', kind: 'thing' } }
 const MILLER = { person: 'Miller', looks: 'people-merchant', at: ['village', 14, 16], talk: 'Good morning!' }
+const CAVE = { map: 'Mill cave', size: '16x12', ground: 'garden:Grass' }
 const BOY = { remove: 'Boy with a flute', at: ['village', 14, 12] }
 
 /** Lets `meanwhile` happen after the app has saved and before it is asked to build. */
@@ -114,6 +116,41 @@ export default async () => {
       )
 
       await it(
+        'makes a map with somebody on it and the door there and back, takes it back, and makes it again',
+        async () => {
+          const app = await besideOpenApp()
+          // The tiles of a layer may lie in another order after an Undo.
+          const standing = () =>
+            JSON.stringify(app.store.mapDatas().map(({ id, objectPlacements }) => [id, objectPlacements]))
+          const before = standing()
+          const changes = [
+            CAVE,
+            { ...MILLER, at: ['Mill cave', 4, 4] },
+            { door: ['village', 14, 16], to: ['Mill cave', 2, 2] },
+          ]
+          const made = await build(app, { why: 'a cave', changes })
+          expect(made.text.split('\n')[0]).toBe('a cave. Done as b1; {"undo": "b1"} takes it back.')
+          const written = () => inFile(app, 'mill-cave').objectPlacements?.length
+          expect([app.store.data?.maps.at(-1)?.name, written()]).toStrictEqual(['Mill cave', 2])
+          expect(app.store.maps.mapsLeadingTo('mill-cave').length).toBe(1)
+          const now = standing()
+
+          expect((await build(app, { undo: 'b1' })).isRefused).toBe(false)
+          expect(standing() === before).toBe(true)
+          expect(DEFAULT_PROJECT_STORE_IO.exists(`${app.folder}/maps/mill-cave.json`)).toBe(false)
+          expect(app.store.maps.mapsToBringBack()).toStrictEqual([])
+          expect((await build(app, { undo: 'b2' })).isRefused).toBe(false)
+          expect([standing() === now, written()]).toStrictEqual([true, 2])
+
+          // Somebody works there, so it is theirs by now.
+          app.store.maps.renameMap('mill-cave', 'My cave')
+          const refused = await build(app, { undo: 'b1' })
+          expect([refused.isRefused, app.store.data?.maps.at(-1)?.name]).toStrictEqual([true, 'My cave'])
+        },
+        PATIENT,
+      )
+
+      await it(
         'switches on the tasks for the first one, and leaves them on when it takes that back',
         async () => {
           const app = await besideOpenApp({ game: 'blank-starter' })
@@ -160,12 +197,14 @@ export default async () => {
         async () => {
           const app = await besideOpenApp()
           const before = [inMemory(app), new FolderDigest().of(app.folder)]
-          const meadow = { map: 'Mill meadow', size: '16x12', ground: 'garden:Grass' }
+          const meadow = { change: 'garden', size: { right: 2 } }
           const gone = { remove: 'Boy with a flute' }
-          const { text, isRefused } = await build(app, { why: 'a miller', changes: [PATH, MILLER, meadow, gone] })
+          const { text, isRefused } = await build(app, { why: 'a miller', changes: [PATH, MILLER, meadow, gone, CAVE] })
           expect(isRefused).toBe(true)
-          expect(text).toContain('The game is open in the maker on this computer. While it is, "build" paints on maps')
-          expect(text).toContain('This call also changes: deleting "Boy with a flute", the map mill-meadow. ')
+          expect(text).toContain(
+            'The game is open in the maker on this computer. While it is, "build" makes maps and paints',
+          )
+          expect(text).toContain('This call also changes: deleting "Boy with a flute", the size of a map. ')
 
           const many = Array.from({ length: MAX_ENTRIES + 1 }, (_, i) => ({
             item: `Flour bag ${i}`,
@@ -173,6 +212,10 @@ export default async () => {
           }))
           expect((await build(app, { why: 'flour', changes: many })).text).toContain(
             'This call changes 51 people, things, items, tasks and flags. While the game is open in the maker, one call changes at most 50.',
+          )
+          const maps = Array.from({ length: MAX_NEW_MAPS + 1 }, (_, i) => ({ ...CAVE, map: `Cave ${i}` }))
+          expect((await build(app, { why: 'caves', changes: maps })).text).toContain(
+            `one call makes at most ${MAX_NEW_MAPS} maps with 300000 tiles in all.`,
           )
           expect([inMemory(app), new FolderDigest().of(app.folder), app.said.length]).toStrictEqual([...before, 0])
           // And nothing is left that could be taken back.
@@ -216,7 +259,7 @@ export default async () => {
           app.store.changePlacement('village', 'p-mayor', (now) => ({ ...now, tileX: 20 }))
           const { text, isRefused } = await build(app, { why: 'a path', changes: [PATH] })
           expect(isRefused).toBe(true)
-          expect(text).toContain('cannot write what the person did')
+          expect(text).toContain('cannot write: the folder of the game')
           expect(app.said.length).toBe(0)
         },
         PATIENT,
@@ -236,6 +279,9 @@ export default async () => {
           { ...step, records: [{ list: 'items', id: 'x', before: null, after: { id: 'y' } }] },
           { ...step, records: [{ list: 'items', id: 'x', before: null, after: { id: 'x' } }] },
           { ...step, records: [FLOUR], systems: ['nothing'] },
+          { ...step, maps: [{ id: 'x', before: null, after: null }] },
+          { ...step, maps: [{ id: 'x', before: null, after: { reference: { id: 'y' }, data: { id: 'x' } } }] },
+          { ...step, maps: [{ id: 'x', before: null, after: { reference: { id: 'x' }, data: { id: 'x' } } }] },
           { ...step, painted: [{ ...paint, sheets: {} }] },
           { ...step, painted: [{ ...paint, cells: [{ layerId: 'layer_ground', tileX: 1.5, tileY: 1 }] }] },
           { ...step, painted: [{ ...paint, layers: { come: [{ id: 3 }], go: [] } }] },

@@ -54,6 +54,8 @@ export function noticeWords(notice: NoticeInWords, friend: string): string {
           ).replace('%d', String(notice.names.length))
     case 'map-save-failed':
       return _('Could not save the map')
+    case 'maps-wait':
+      return _('Your friends are still playing. Stop the game to change this.')
     case 'sheet-deleted':
       // Translators: first the name of the other person, then of a picture with tiles that was in the hand here.
       return fillPlaceholders(_('%s deleted the tiles “%s”.'), friend, notice.name)

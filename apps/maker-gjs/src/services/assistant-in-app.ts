@@ -5,6 +5,7 @@ import {
   type JoinedCommand,
   isCharacterEntity,
   isGameSystemOn,
+  MAP_CREATE_CHUNK_KIND,
 } from '@pixelrpg/engine'
 import { fillPlaceholders } from '@pixelrpg/gjs/placeholders'
 import { gettext as _ } from 'gettext'
@@ -17,6 +18,7 @@ import { type FigureToasts, reportFigureStep } from './figure-news.ts'
 import type { StepOnMaps } from './one-step.ts'
 import type { ProjectStore } from './project-store.ts'
 import { type ChangedRecord, turned } from './step-records.ts'
+import { mapsAfter, mapsChangedSince, mapTurned } from './step-maps.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 /** Somebody reads it beside two buttons. */
@@ -30,7 +32,7 @@ export interface AssistantToasts extends FigureToasts {
 export interface AssistantInAppHost {
   readonly store: ProjectStore
   readonly toasts: AssistantToasts
-  engine(): Pick<Engine, 'currentMapId' | 'isStroking' | 'pointAt'> | null
+  engine(): Pick<Engine, 'currentMapId' | 'isStroking' | 'mayChangeProject' | 'pointAt'> | null
   /** Write the edits of the maps now. The map that could not be written, or `null`. */
   saveMaps(): string | null
   /** Open the map, or look at it if it is open. */
@@ -94,20 +96,29 @@ export class AssistantInApp {
     if (names.length > 0) return { problem: { kind: 'changed', names } }
 
     const comingOn = step.systems.filter((id) => !isGameSystemOn(resource.data, id))
+    // While friends play it would be there for nobody before the next run.
+    if (step.maps.length > 0 && this.host.engine()?.mayChangeProject(MAP_CREATE_CHUNK_KIND) === false)
+      return { problem: { kind: 'run' } }
+
     const edits = editsOf(step, (id) => store.mapNow(id))
     const records = recordsNow(step.records, store.data)
+    let isWritten = true
     const bring = () => {
-      for (const id of comingOn) store.setGameSystemEnabled(id, true)
-      store.steps.put(records.filter(({ after }) => after))
+      isWritten = store.steps.bringMaps(step.maps, () => {
+        for (const id of comingOn) store.setGameSystemEnabled(id, true)
+        store.steps.put(records.filter(({ after }) => after))
+      })
+      if (!isWritten) return false
       for (const { mapId, sheets } of step.painted) store.mapSheets.attach(mapId, sheets.come)
+      return true
     }
     const { answer: isDone, step: made } = store.steps.keep(() => {
-      if (edits.length === 0) bring()
-      else if (!store.stepOnMaps(edits, ASSISTANT_PEER_ID, bring)) return false
+      if (!(edits.length > 0 ? store.stepOnMaps(edits, ASSISTANT_PEER_ID, bring) : bring())) return false
+      store.steps.takeMaps(step.maps)
       store.steps.put(records.filter(({ after }) => !after).toReversed())
       return true
     })
-    if (!isDone) return { problem: { kind: 'busy' } }
+    if (!isDone) return { problem: { kind: isWritten ? 'busy' : 'unsaved' } }
     for (const { mapId, sheets } of step.painted) for (const id of sheets.go) store.mapSheets.takeOff(mapId, id)
 
     const built: Built = { did: step, edits, step: made, isUndo: step.isUndo === true }
@@ -124,9 +135,18 @@ export class AssistantInApp {
     const { data } = store
     const maps = new Map(mapsOf(step).map((id) => [id, store.mapNow(id)]))
     const onMaps = changedSince(step, (id) => maps.get(id) ?? null, data?.entityLibrary)
-    if (!data || step.records.length === 0) return onMaps
+    if (!data || step.records.length + step.maps.length === 0) return onMaps
+    // What was painted there a moment ago is somebody's work, too.
+    for (const { id, before } of step.maps) if (before) store.mapNow(id)
     const then = mapsWith(store.mapDatas(), step.places)
-    return [...new Set([...onMaps, ...entriesChangedSince(step.records, data, then, store.languages().default)])]
+    const language = store.languages().default
+    return [
+      ...new Set([
+        ...onMaps,
+        ...mapsChangedSince(step.maps, data, then, { taken: store.maps.takenMapIds(), language }),
+        ...entriesChangedSince(step.records, data, mapsAfter(then, step.maps), language),
+      ]),
+    ]
   }
 
   private report({ why, isUndo }: BuiltStep, built: Built): void {
@@ -144,7 +164,7 @@ export class AssistantInApp {
   private takeBack({ did, step }: Built): void {
     const { store, toasts } = this.host
     if (!store.steps.isDone(step)) return
-    const back = { ...did, ...inverseOf(did), records: did.records.map(turned) }
+    const back = { ...did, ...inverseOf(did), records: did.records.map(turned), maps: did.maps.map(mapTurned) }
     const names = this.changed(back)
     if (names.length > 0) toasts.showToast(_('Some of it was changed or used since, so all of it stays.'))
     else if (!store.steps.takeBack(step)) toasts.showToast(_('That cannot be undone right now.'))
@@ -156,6 +176,11 @@ export class AssistantInApp {
     const edit = seen.find(({ mapId }) => mapId === here) ?? seen[0] ?? edits[0]
     if (edit) {
       this.host.openMap(edit.mapId, () => this.host.engine()?.pointAt(edit.command))
+      return
+    }
+    const map = did.maps.find(({ after }) => after)
+    if (map) {
+      this.host.openMap(map.id, () => {})
       return
     }
     const page = did.records.flatMap((record) => pageOf(record) ?? [])[0]

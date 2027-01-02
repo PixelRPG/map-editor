@@ -169,18 +169,19 @@ export function stepOnOpenMap(
  * undo takes all of them back. They are all done or none is. It is a step of the
  * map that is open if something of it is there, else of the first one; a part of
  * the step that is being made, if there is one. `prepare` is done right before,
- * and only when they are done. `null`: some map is loaded, opened or played.
+ * and only when they are done; where it answers `false`, nothing is. `null`: that,
+ * or some map is loaded, opened or played.
  */
 export function stepOnMaps(
   ports: MapStepPorts | null,
   edits: readonly JoinedCommand[],
   origin: string,
-  prepare: () => void,
+  prepare: () => unknown,
 ): Command | null {
   const { engine, session, step: made } = ports ?? {}
   const found = new Map(edits.map(({ mapId }) => [mapId, mapForStep(ports, mapId)]))
   if (!ports || [...found.values()].some((one) => one === null)) return null
-  prepare()
+  if (prepare() === false) return null
   let step = made?.first ?? null
   for (const edit of edits.toSorted(
     (a, b) => Number(!!found.get(b.mapId)?.isOpen) - Number(!!found.get(a.mapId)?.isOpen),

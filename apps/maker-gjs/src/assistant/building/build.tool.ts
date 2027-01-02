@@ -1,6 +1,7 @@
 import { GameProjectFormat, missedGameSystems, sameJsonValue, withGameSystemEnabled } from '@pixelrpg/engine'
 
 import { ENTRY_ERRORS, entryName, MAX_ENTRIES } from '../../services/built-entries.ts'
+import { MAX_NEW_MAPS, MAX_NEW_TILES, tilesOn } from '../../services/step-maps.ts'
 import type { BuiltStep } from '../../services/built-step.ts'
 import { Asked } from '../asked.ts'
 import { goneRows, newRows } from '../check-words.ts'
@@ -178,14 +179,14 @@ const TAKEN_BACK = 'Taken back: '
  * The person reads what it was about, and not how often it was taken back.
  */
 function stepForApp(why: string, difference: Difference, isUndo: boolean, language: string): BuiltStep {
-  const { painted, places, records, systems: switches, ...rest } = difference
+  const { painted, places, records, maps, systems: switches, ...rest } = difference
   const about = why.split(TAKEN_BACK).at(-1) ?? why
   const systems = switchedOn(switches)
   const others = [
     ...(isUndo ? [] : records.filter(({ after }) => !after)).flatMap(({ before }) =>
       before ? `deleting "${entryName(before, language)}"` : [],
     ),
-    ...rest.maps.map(({ id }) => `the map ${id}`),
+    ...(isUndo ? [] : maps.filter(({ after }) => !after)).map(({ id }) => `deleting the map ${id}`),
     ...(systems ? [] : ['what the game can do']),
     ...Object.entries(rest).flatMap(([key, part]) =>
       Array.isArray(part) && part.length === 0 ? [] : (OTHERS[key as keyof typeof OTHERS] ?? []),
@@ -193,8 +194,8 @@ function stepForApp(why: string, difference: Difference, isUndo: boolean, langua
   ]
   if (others.length > 0 || !systems)
     throw new Refusal(
-      'The game is open in the maker on this computer. While it is, "build" paints on maps that are there, puts down, ' +
-        'moves and removes who and what stands on them, and makes and changes people, things, items, tasks and talks. ' +
+      'The game is open in the maker on this computer. While it is, "build" makes maps and paints on them, puts down, ' +
+        'moves and removes who and what stands there, and makes and changes people, things, items, tasks and talks. ' +
         `This call also changes: ${[...new Set(others)].join(', ')}. ` +
         'Leave that out, or ask for the game to be closed: going back to the list of games is enough. Then call again.',
     )
@@ -203,7 +204,12 @@ function stepForApp(why: string, difference: Difference, isUndo: boolean, langua
       `This call changes ${records.length} people, things, items, tasks and flags. While the game is open in the maker, ` +
         `one call changes at most ${MAX_ENTRIES}. Make two calls of it.`,
     )
-  return { why: about, painted, places, records, systems, ...(isUndo ? { isUndo } : {}) }
+  if (maps.length > MAX_NEW_MAPS || tilesOn(maps) > MAX_NEW_TILES)
+    throw new Refusal(
+      `This call makes ${maps.length} ${maps.length === 1 ? 'map' : 'maps'} with ${tilesOn(maps)} tiles. While the game is open in the ` +
+        `maker, one call makes at most ${MAX_NEW_MAPS} maps with ${MAX_NEW_TILES} tiles in all. Make smaller calls of it.`,
+    )
+  return { why: about, painted, places, maps, records, systems, ...(isUndo ? { isUndo } : {}) }
 }
 
 /** The game systems a call switches on; `null` when it does anything else to them. */

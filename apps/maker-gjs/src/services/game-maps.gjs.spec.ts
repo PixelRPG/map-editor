@@ -127,7 +127,7 @@ export default async () => {
     await it('writes the file of a map first, then the project, and says last that it is there: a new one and one that comes back', async () => {
       const { store, log } = noted()
       const { reference, mapData } = theirs('hill')
-      store.maps.putMap(reference, mapData)
+      store.maps.putMap({ reference, data: mapData })
       expect(log.splice(0)).toStrictEqual([
         'maps/hill.json',
         'game-project.json',
@@ -172,15 +172,18 @@ export default async () => {
       const written: string[] = []
       const { store } = game({ canWrite: (path) => written.push(path) > 0 })
       const reference = { id: 'hill', path: './maps/by-the-river.json', type: 'map' } as const
-      expect(store.maps.putMap(reference, map('hill'))).toBe(true)
+      expect(store.maps.putMap({ reference, data: map('hill') })).toBe(true)
       expect(written[0]).toBe('/g/maps/by-the-river.json')
-      expect(store.maps.putMap({ ...reference, id: '../hill' }, map('../hill'))).toBe(false)
+      expect(store.maps.putMap({ reference: { ...reference, id: '../hill' }, data: map('../hill') })).toBe(false)
       expect(store.data?.maps).toHaveLength(3)
     })
 
     await it('gives a new map no file that a deleted one comes back into', async () => {
       const { store } = game()
-      store.maps.putMap({ id: 'hill', path: './maps/by-the-river.json', type: 'map' }, map('hill'))
+      store.maps.putMap({
+        reference: { id: 'hill', path: './maps/by-the-river.json', type: 'map' },
+        data: map('hill'),
+      })
       store.maps.removeMap('hill')
       expect(store.maps.createMap('By the river', { columns: 4, rows: 4 })).toBe('by-the-river-2')
       expect(store.maps.createMap('Hill', { columns: 4, rows: 4 })).toBe('hill-2')

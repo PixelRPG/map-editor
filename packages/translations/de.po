@@ -9740,12 +9740,12 @@ msgid_plural "Undone, but %d new ones stay: still used, or changed since."
 msgstr[0] "Rückgängig gemacht, aber %d Neues bleibt: noch gebraucht oder inzwischen geändert."
 msgstr[1] "Rückgängig gemacht, aber %d Neue bleiben: noch gebraucht oder inzwischen geändert."
 
-#. Translators: after Undo; %s is somebody, a thing, an item or a task that was new with the step.
+#. Translators: after Undo; %s is somebody, a thing, an item, a task or a map that was new with the step.
 #, javascript-format
 msgid "Undone, but “%s” stays: changed since then."
 msgstr "Rückgängig gemacht, aber „%s“ bleibt: wurde inzwischen geändert."
 
-#. Translators: after Undo; %s is somebody, a thing, an item or a task that was new with the step.
+#. Translators: after Undo; %s is somebody, a thing, an item, a task or a map that was new with the step.
 #, javascript-format
 msgid "Undone, but “%s” stays: still used in another place."
 msgstr "Rückgängig gemacht, aber „%s“ bleibt: wird noch woanders gebraucht."
@@ -10826,6 +10826,9 @@ msgstr "Deine Freunde suchen dich gerade und kommen von selbst wieder dazu."
 
 msgid "Your friends are still playing"
 msgstr "Deine Freunde spielen noch"
+
+msgid "Your friends are still playing. Stop the game to change this."
+msgstr "Deine Freunde spielen noch. Beende das Spiel, um das zu ändern."
 
 msgid "Your friends are waiting. Press Play and it goes on for everybody."
 msgstr "Deine Freunde warten. Drück Spielen, dann geht es für alle weiter."

@@ -4,6 +4,7 @@ import { uiLocale } from '@pixelrpg/gjs/ui-locale'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { ProjectStore } from '../services/project-store.ts'
+import { mapNameIn, type StayedMap } from '../services/step-maps.ts'
 import type { Stayed } from '../services/step-records.ts'
 import { backWords, deletedWords } from './deleted-words.ts'
 
@@ -32,7 +33,7 @@ export function libraryStepWords(
  * Who or what came with a step and is still there after its Undo, and why; `null` where all of it went. What only the
  * others need is not worth a word.
  */
-export function stayedWords(all: readonly Stayed[]): string | null {
+export function stayedWords(all: readonly (Stayed | StayedMap)[]): string | null {
   const stayed = all.filter(({ why }) => why !== 'need')
   const [first] = stayed
   if (!first) return null
@@ -44,14 +45,15 @@ export function stayedWords(all: readonly Stayed[]): string | null {
     ).replace('%d', String(stayed.length))
   const words =
     first.why === 'used'
-      ? // Translators: after Undo; %s is somebody, a thing, an item or a task that was new with the step.
+      ? // Translators: after Undo; %s is somebody, a thing, an item, a task or a map that was new with the step.
         _('Undone, but “%s” stays: still used in another place.')
-      : // Translators: after Undo; %s is somebody, a thing, an item or a task that was new with the step.
+      : // Translators: after Undo; %s is somebody, a thing, an item, a task or a map that was new with the step.
         _('Undone, but “%s” stays: changed since then.')
   return fillPlaceholders(words, nameOf(first.entry))
 }
 
-function nameOf(entry: Stayed['entry']): string {
+function nameOf(entry: (Stayed | StayedMap)['entry']): string {
   const locale = uiLocale()
+  if ('path' in entry) return mapNameIn(entry, locale)
   return resolveText('title' in entry ? entry.title : entry.name, locale, locale) || entry.id
 }

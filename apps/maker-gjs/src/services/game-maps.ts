@@ -67,6 +67,7 @@ import {
   type ProjectStoreIo,
   writeMapData,
 } from './project-store-persistence.ts'
+import type { WholeMap } from './step-maps.ts'
 import type { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
@@ -223,10 +224,7 @@ export class GameMaps {
   removeMap(mapId: string, { isUndo = false, wasLedTo = this.mapsLeadingTo(mapId).length > 0 } = {}): UndoOffer | null {
     const data = this._data
     if (!data?.maps || data.maps.length <= 1) return null
-    const index = data.maps.findIndex(({ id }) => id === mapId)
-    const reference = data.maps[index]
-    const followedBy = data.maps.slice(index + 1).map(({ id }) => id)
-    const mapData = this._host.maps().find(({ id }) => id === mapId)
+    const removed = this.whole(mapId)
     const wasStart = this.startMapId() === mapId
     if (!this.applyMapRemoval(mapId, { wasLedTo })) return null
     if (isUndo) this._host.deleted.drop('map', mapId)
@@ -235,7 +233,7 @@ export class GameMaps {
     return {
       left: () => this._data === data && !data.maps.some(({ id }) => id === mapId),
       undo: () => {
-        if (!mapData || !this._bringMapBack(reference, mapData, followedBy)) return
+        if (!removed || !this.putMap(removed)) return
         if (wasStart && this.startMapId() === startSince) this.setStartMap(mapId)
       },
     }
@@ -258,7 +256,7 @@ export class GameMaps {
     if (!data || !kept) return null
     const { map, tiles, things } = withoutWhatIsGone(kept.mapData, data)
     const placed = onFreeSpot(map, this._host.maps())
-    if (!this._bringMapBack(kept.reference, placed, kept.followedBy)) return null
+    if (!this.putMap({ ...kept, data: placed })) return null
     return {
       tiles,
       things,
@@ -267,12 +265,6 @@ export class GameMaps {
       ),
       isCutOff: kept.wasLedTo && this.mapsLeadingTo(mapId).length === 0,
     }
-  }
-
-  private _bringMapBack(reference: MapReference, removed: MapData, followedBy: readonly string[]): boolean {
-    // A sheet can have been deleted since.
-    const spriteSets = removed.spriteSets && this._host.deletedSheets.withoutGone(reference.id, removed.spriteSets)
-    return this.putMap(reference, { ...removed, ...(spriteSets && { spriteSets }) }, followedBy)
   }
 
   /**
@@ -301,7 +293,7 @@ export class GameMaps {
     const id = uniqueMapId(name, this.takenMapIds(), this._host.idMark())
     const map = this._placed(build(id, freeAtlasSlot(buildAtlasScenes(this._host.maps()))))
     const reference = withTypedName(mapReferenceFor(id, name, `./maps/${id}.json`), null, name, this._host.languages())
-    return this.putMap(reference, map) ? id : null
+    return this.putMap({ reference, data: map }) ? id : null
   }
 
   /** The ids no new map may get: those of the maps there are and of deleted ones, which doors still name, and of their files. */
@@ -315,27 +307,59 @@ export class GameMaps {
     )
   }
 
+  /** A map and its place in the list, as they are now, with a stroke on it that is in no file yet. */
+  whole(mapId: string): WholeMap | null {
+    this._host.liveEngine()?.gameProjectResource?.getMapResource?.(mapId)?.syncShadowToMapData()
+    const maps = this._data?.maps ?? []
+    const index = maps.findIndex(({ id }) => id === mapId)
+    const data = this._host.maps().find(({ id }) => id === mapId)
+    return index < 0 || !data
+      ? null
+      : { reference: maps[index], data, followedBy: maps.slice(index + 1).map(({ id }) => id) }
+  }
+
   /**
    * Adds a map that is ready, with an id that is none of {@link takenMapIds}, or one that comes back: before
-   * the first map of `followedBy` that is there, else at the end. `false` when its file could not be written.
+   * the first map of its `followedBy` that is there, else at the end. `false` when its file could not be written.
    */
-  putMap(reference: MapReference, mapData: MapData, followedBy?: readonly string[]): boolean {
-    const data = this._data
-    const resource = this._resource
-    if (!data || !resource || !isPlainFilename(reference.id)) return false
-    // The game does not know it yet, so its own entry says where the file is.
-    const paths = mapPaths(resource.path, reference.id, reference.path)
-    if (!writeMapData(this._host.io(), paths.project, paths.file, mapData)) {
-      this._events.emit('notice', { kind: 'map-save-failed' })
-      return false
+  putMap(map: WholeMap): boolean {
+    const add = this.writeMaps([map])
+    add?.()
+    return add !== null
+  }
+
+  /**
+   * Writes the files of maps that are ready, all of them or none, and answers what adds the maps to the game: nobody
+   * hears of a map that has no file. `null` when one could not be written.
+   */
+  writeMaps(maps: readonly WholeMap[]): (() => void) | null {
+    const [data, resource] = [this._data, this._resource]
+    if (!data || !resource) return null
+    const io = this._host.io()
+    const ready: { reference: MapReference; mapData: MapData; followedBy?: readonly string[]; paths: MapPaths }[] = []
+    for (const { reference, data: made, followedBy } of maps) {
+      // A sheet can have been deleted since.
+      const spriteSets = made.spriteSets && this._host.deletedSheets.withoutGone(reference.id, made.spriteSets)
+      const mapData = { ...made, ...(spriteSets && { spriteSets }) }
+      // The game does not know it yet, so its own entry says where the file is.
+      const paths = isPlainFilename(reference.id) ? mapPaths(resource.path, reference.id, reference.path) : null
+      if (!paths || !writeMapData(io, paths.project, paths.file, mapData)) {
+        for (const one of ready) deleteMapFile(io, one.paths)
+        this._events.emit('notice', { kind: 'map-save-failed' })
+        return null
+      }
+      ready.push({ reference, mapData, followedBy, paths })
     }
-    applyMapCreate(data, reference, followedBy)
-    this._host.saveProject()
-    broadcastMapCreate(this._session, reference, mapData, followedBy)
-    this._takeNewMap(mapData)
-    this._host.deleted.drop('map', reference.id)
-    this._events.emit('maps-changed', { added: reference.id })
-    return true
+    return () => {
+      for (const { reference, mapData, followedBy } of ready) {
+        applyMapCreate(data, reference, followedBy)
+        this._host.saveProject()
+        broadcastMapCreate(this._session, reference, mapData, followedBy)
+        this._takeNewMap(mapData)
+        this._host.deleted.drop('map', reference.id)
+        this._events.emit('maps-changed', { added: reference.id })
+      }
+    }
   }
 
   /** A new map where somebody looks, if the World page knows where that is. */
@@ -444,14 +468,11 @@ export class GameMaps {
   }
 
   private _asDeleted(mapId: string, wasLedTo: boolean): PartToKeep | null {
-    const maps = this._data?.maps ?? []
-    const index = maps.findIndex(({ id }) => id === mapId)
-    // A friend can delete the map that is open here, with a stroke that is in no file yet.
-    this._host.liveEngine()?.gameProjectResource?.getMapResource?.(mapId)?.syncShadowToMapData()
-    const mapData = this._host.maps().find(({ id }) => id === mapId)
-    if (index < 0 || !mapData) return null
-    const followedBy = maps.slice(index + 1).map(({ id }) => id)
-    return { kind: 'map', reference: maps[index], mapData, followedBy, wasLedTo }
+    // A friend can delete the map that is open here.
+    const map = this.whole(mapId)
+    return (
+      map && { kind: 'map', reference: map.reference, mapData: map.data, followedBy: map.followedBy ?? [], wasLedTo }
+    )
   }
 
   /**

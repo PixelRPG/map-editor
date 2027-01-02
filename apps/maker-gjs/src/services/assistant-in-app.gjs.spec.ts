@@ -78,6 +78,7 @@ async function table({ isOpen = true } = {}) {
       why: 'a path',
       painted: after.flatMap((map, i) => paintedBetween(before[i], map) ?? []),
       places,
+      maps: [],
       records: [],
       systems: [],
       ...more,
@@ -219,7 +220,7 @@ export default async () => {
         const [paint] = layered.painted
         const beside = { ...paint, cells: paint.cells.map((cell) => ({ ...cell, tileX: 9 })) }
         await refused({ ...layered, painted: [beside] }, { kind: 'size' })
-        await refused({ why: 'nothing', painted: [], places: [], records: [], systems: [] }, { kind: 'size' })
+        await refused({ why: 'nothing', painted: [], places: [], maps: [], records: [], systems: [] }, { kind: 'size' })
         expect(await t.build(layered)).toStrictEqual(DONE)
         await until(t.isSame)
         await t.rig.close()

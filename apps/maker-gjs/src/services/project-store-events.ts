@@ -73,6 +73,8 @@ export type ProjectStoreNotice =
   /** A sheet deleted here came back, because the friend had just used it. */
   | { kind: 'sheet-back'; name: string }
   | { kind: 'map-save-failed' }
+  /** An Undo or Redo would bring or take a map, and friends play the game. */
+  | { kind: 'maps-wait' }
   /** What these can do only a newer maker knows. Nothing of it is lost. */
   | { kind: 'of-newer-maker'; names: string[] }
 
