@@ -2,7 +2,7 @@
 // read. GTK-free and without gettext, so it can be specced; the row owns the
 // words.
 
-import { effectiveGameSystems, type GameProjectData, isMapMood, MAP_MOODS, type MapMood } from '@pixelrpg/engine'
+import { isGameSystemOn, type GameProjectData, isMapMood, MAP_MOODS, type MapMood } from '@pixelrpg/engine'
 
 /** The game system that shows moods in a run. */
 export const ATMOSPHERE = 'atmosphere'
@@ -12,7 +12,7 @@ export type MoodChoice = MapMood | ''
 
 /** Whether the game shows moods at all. */
 export function moodsOn(project: Pick<GameProjectData, 'gameSystems'> | null | undefined): boolean {
-  return !!project && effectiveGameSystems(project).some(({ id }) => id === ATMOSPHERE)
+  return !!project && isGameSystemOn(project, ATMOSPHERE)
 }
 
 /**

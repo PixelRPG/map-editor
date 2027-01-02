@@ -1,12 +1,6 @@
-import {
-  flagError,
-  GameProjectFormat,
-  itemError,
-  missedGameSystems,
-  taskError,
-  withGameSystemEnabled,
-} from '@pixelrpg/engine'
+import { GameProjectFormat, missedGameSystems, sameJsonValue, withGameSystemEnabled } from '@pixelrpg/engine'
 
+import { ENTRY_ERRORS, entryName, MAX_ENTRIES } from '../../services/built-entries.ts'
 import type { BuiltStep } from '../../services/built-step.ts'
 import { Asked } from '../asked.ts'
 import { goneRows, newRows } from '../check-words.ts'
@@ -20,7 +14,7 @@ import { paintsForBareMaps } from './bare-maps.ts'
 import { helpAbout, TOPICS } from './build-help.ts'
 import { differenceWords } from './build-words.ts'
 import { workOut } from './changes.ts'
-import { changeGame, type Difference, type RecordChange, differenceBetween, isNothing } from './difference.ts'
+import { changeGame, type Difference, differenceBetween, isNothing } from './difference.ts'
 import { Draft } from './draft.ts'
 import { noteIdleHelpers, readyForFights, refuseIdleKit } from './fighting.ts'
 import { newlyNeverAsked } from './never-asked.ts'
@@ -77,7 +71,13 @@ export const buildTool: Tool = {
     const draft = new Draft(before, store.idMark(), store.maps.takenMapIds(), deletedMaps)
     if (undo !== undefined) {
       const { why, difference, isUndo: wasUndo = false } = bench.pieces.find(undo)
-      takeBack(draft, difference, undo, bench.store.resource?.spriteSets ?? new Map())
+      // A part of the game that was switched on stays on in the open app: alone it does nothing.
+      takeBack(
+        draft,
+        bench.game.isOpenInApp ? { ...difference, systems: undefined } : difference,
+        undo,
+        bench.store.resource?.spriteSets ?? new Map(),
+      )
       return done(bench, { why: `${TAKEN_BACK}${why}`, before, draft, isTry, isUndo: true, isUnmade: !wasUndo })
     }
     const why = asked.neededText('why')
@@ -161,7 +161,10 @@ async function done(bench: Workbench, worked: Worked): Promise<Answer> {
     return { text, pictures: [...pictures, ...strips(moving, bench.pictures)] }
   }
   try {
-    return await bench.game.atOnce(answer, { isTry, step: () => stepForApp(why, difference, isUnmade) })
+    return await bench.game.atOnce(answer, {
+      isTry,
+      step: () => stepForApp(why, difference, isUnmade, draft.languages.default),
+    })
   } catch (error) {
     if (kept) bench.pieces.drop(kept)
     throw error
@@ -174,25 +177,45 @@ const TAKEN_BACK = 'Taken back: '
  * What of a call the app does while the game is open there; the rest is refused, with what it is.
  * The person reads what it was about, and not how often it was taken back.
  */
-function stepForApp(why: string, { painted, places, ...rest }: Difference, isUndo: boolean): BuiltStep {
-  const others = Object.entries(rest).filter(([, part]) => !Array.isArray(part) || part.length > 0)
+function stepForApp(why: string, difference: Difference, isUndo: boolean, language: string): BuiltStep {
+  const { painted, places, records, systems: switches, ...rest } = difference
   const about = why.split(TAKEN_BACK).at(-1) ?? why
-  if (others.length === 0) return { why: about, painted, places, ...(isUndo ? { isUndo } : {}) }
-  const { records, maps } = rest
-  const named = [
-    ...records.map(({ after, before }) => shownName(after ?? before)),
-    ...maps.map(({ id }) => `the map ${id}`),
-    ...others.flatMap(([key]) => OTHERS[key as keyof typeof OTHERS] ?? []),
+  const systems = switchedOn(switches)
+  const others = [
+    ...(isUndo ? [] : records.filter(({ after }) => !after)).flatMap(({ before }) =>
+      before ? `deleting "${entryName(before, language)}"` : [],
+    ),
+    ...rest.maps.map(({ id }) => `the map ${id}`),
+    ...(systems ? [] : ['what the game can do']),
+    ...Object.entries(rest).flatMap(([key, part]) =>
+      Array.isArray(part) && part.length === 0 ? [] : (OTHERS[key as keyof typeof OTHERS] ?? []),
+    ),
   ]
-  throw new Refusal(
-    'The game is open in the maker on this computer. While it is, "build" paints on maps that are there, and puts down, ' +
-      `moves and removes who and what is in the library already. This call also changes: ${[...new Set(named)].join(', ')}. ` +
-      'Leave that out, or ask for the game to be closed: going back to the list of games is enough. Then call again.',
-  )
+  if (others.length > 0 || !systems)
+    throw new Refusal(
+      'The game is open in the maker on this computer. While it is, "build" paints on maps that are there, puts down, ' +
+        'moves and removes who and what stands on them, and makes and changes people, things, items, tasks and talks. ' +
+        `This call also changes: ${[...new Set(others)].join(', ')}. ` +
+        'Leave that out, or ask for the game to be closed: going back to the list of games is enough. Then call again.',
+    )
+  if (records.length > MAX_ENTRIES)
+    throw new Refusal(
+      `This call changes ${records.length} people, things, items, tasks and flags. While the game is open in the maker, ` +
+        `one call changes at most ${MAX_ENTRIES}. Make two calls of it.`,
+    )
+  return { why: about, painted, places, records, systems, ...(isUndo ? { isUndo } : {}) }
+}
+
+/** The game systems a call switches on; `null` when it does anything else to them. */
+function switchedOn(switches: Difference['systems']): string[] | null {
+  const { before, after } = switches ?? {}
+  const ids = Object.keys({ ...before, ...after }).filter((id) => !sameJsonValue(before?.[id], after?.[id]))
+  const isOnlyOn = (id: string) =>
+    after?.[id]?.enabled === true && sameJsonValue(before?.[id]?.config ?? {}, after[id].config ?? {})
+  return ids.every(isOnlyOn) ? ids : null
 }
 
 const OTHERS: Partial<Record<keyof Difference, string>> = {
-  systems: 'what the game can do',
   start: 'where the game begins',
   sizes: 'the size of a map',
   names: 'the name of a map or the game',
@@ -202,12 +225,6 @@ const OTHERS: Partial<Record<keyof Difference, string>> = {
   floors: 'the ground of a map',
   bridges: 'what is a bridge',
   moves: 'pictures that move',
-}
-
-function shownName(entry: RecordChange['after']): string {
-  const said = entry && ('name' in entry ? entry.name : 'title' in entry ? entry.title : null)
-  const name = said && typeof said === 'object' ? Object.values(said)[0] : said
-  return `"${name || entry?.id}"`
 }
 
 /** A task in a game whose tasks are switched off would be there and never be seen. */
@@ -220,17 +237,10 @@ function switchOnWhatIsUsed(before: GameFacts, { data, maps }: Draft): void {
   }
 }
 
-const ERRORS: Readonly<Record<string, (entry: unknown) => string | null>> = {
-  flags: flagError,
-  items: itemError,
-  tasks: taskError,
-  entityLibrary: (entry) => GameProjectFormat.entityError(entry),
-}
-
 /** What the file of the game would not take. The words of a call make nothing of the kind, a "step" in it can. */
 const notToBeSaved = ({ records, places }: Difference): string[] =>
   [
-    ...records.map(({ list, id, after }) => [id, after && ERRORS[list]?.(after)] as const),
+    ...records.map(({ list, id, after }) => [id, after && ENTRY_ERRORS[list](after)] as const),
     ...places.map(({ id, after }) => [id, after?.inline && GameProjectFormat.entityError(after.inline)] as const),
   ].flatMap(([id, error]) => (error ? [`"${id}" cannot be saved: ${error}.`] : []))
 

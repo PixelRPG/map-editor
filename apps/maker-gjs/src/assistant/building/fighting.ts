@@ -1,6 +1,6 @@
 import {
   BUILT_IN_GAME_SYSTEMS,
-  effectiveGameSystems,
+  isGameSystemOn,
   type EnemyLevel,
   type EntityDefinition,
   type GameProjectData,
@@ -106,7 +106,7 @@ export function refuseIdleKit({ data, meantForPlayers }: Draft): void {
   )
 }
 
-const isFightingOn = (project: GameProjectData) => effectiveGameSystems(project).some(({ id }) => id === FIGHTING)
+const isFightingOn = (project: GameProjectData) => isGameSystemOn(project, FIGHTING)
 
 /** Says so when a friend is to help in fights and there is nobody to fight. */
 export function noteIdleHelpers({ data, notes, hasNewHelper }: Draft): void {

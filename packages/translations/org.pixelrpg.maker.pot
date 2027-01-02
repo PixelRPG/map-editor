@@ -7835,6 +7835,9 @@ msgstr ""
 msgid "Soft"
 msgstr ""
 
+msgid "Some of it was changed or used since, so all of it stays."
+msgstr ""
+
 msgid "Some tiles are walls"
 msgstr ""
 
@@ -8948,9 +8951,6 @@ msgstr ""
 
 #. Translators: an example of what somebody would like to be different in a picture.
 msgid "The roof in blue"
-msgstr ""
-
-msgid "The same was changed since, so it stays."
 msgstr ""
 
 msgid "The size is bigger than the picture"

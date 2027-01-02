@@ -2,7 +2,7 @@ import {
   type AnswerUsage,
   type ConditionUsage,
   conditionLeaves,
-  effectiveGameSystems,
+  isGameSystemOn,
   findAnswerUsages,
   findPersonUsages,
   findPlayersUsages,
@@ -83,7 +83,7 @@ export function askForTooMany(
 ): TooManyAskedFor | null {
   const players = playersOf(input.project)
   // While tasks are switched off they sleep.
-  const hasTasks = effectiveGameSystems(input.project).some(({ id }) => id === 'tasks')
+  const hasTasks = isGameSystemOn(input.project, 'tasks')
   const tooMany = findPlayersUsages(input.project, input.maps).filter(
     ({ condition, owner }) =>
       (owner.kind !== 'task' || hasTasks) &&

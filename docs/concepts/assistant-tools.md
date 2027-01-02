@@ -258,19 +258,20 @@ Both say it with a name on the session bus, made of the identity of the folder: 
 
 ### What the open app does for a tool
 
-The app answers on the session bus (`services/figure-door.ts`). Programs of the same person on the same computer can call it, nobody from elsewhere. It takes pictures, steps, hand and head for figures, and what `build` paints and places; it makes, renames and deletes nothing, reads no file it is named, and a pause or a closed game stops it at once.
+The app answers on the session bus (`services/figure-door.ts`). Programs of the same person on the same computer can call it, nobody from elsewhere. It takes pictures, steps, hand and head for figures, and what `build` paints, places and writes into the Library and the lists; it deletes nothing but what a call brought, reads no file it is named, and a pause or a closed game stops it at once.
 
-**`build` in an open game** works everything out as it always does, on the files, and sends only the difference (`BuiltStep`: what was painted, and which things come, go and move):
+**`build` in an open game** works everything out as it always does, on the files, and sends only the difference (`BuiltStep`: what was painted, which things come, go and move, which entries of the Library and the lists are new or changed, and which part of the game is switched on for them):
 
 1. The app saves first, so that the assistant reads what the person sees. If that cannot be written, the call is refused and says so.
-2. The app looks at all of it again before the first edit. Where a tile or a thing is no longer as the assistant saw it, nothing is done, and the answer names what changed.
-3. It is done in one go, on the open map and on closed ones (`services/assistant-in-app.ts`, `stepOnMaps`), as **one step of the person**. A friend who builds along gets the same edits, with the assistant as their `origin`.
+2. The app looks at all of it again before the first edit. Where a tile, a thing or an entry is no longer as the assistant saw it, nothing is done, and the answer names what changed. Of an entry only the fields of the call count, and another name is not in the way. The app also asks the file format about each entry (`services/built-entries.ts`).
+3. It is done in one go, on the open map and on closed ones (`services/assistant-in-app.ts`, `stepOnMaps`), as **one step of the person**. A friend who builds along gets the same edits, with the assistant as their `origin`. New people, things, items and tasks are in the game before anybody stands for them on a map (`services/one-step.ts`).
 
-- **The person sees one message**, "An assistant built: a fence", with "Show me" and Undo. The next call renews it and no second one piles up; its Undo is for the last call, and after that for the one before. Nothing moves and no map opens until somebody presses "Show me". On the open map the tiles light up for a moment.
-- **Ctrl+Z takes it back like any step**, and a message says whose it was: "Taken back: what the assistant built". Redo brings it again.
-- **The Undo of the message works after the person went on**, and what they did stays. Where they changed the very same, the whole call stays and the message says why.
-- **While friends play** it is done all the same, also on a new layer, and they see it at once.
-- **Not yet**: people, items, tasks, talks, new maps, doors, sizes, names, and whatever deletes. The tool names which part it is, and the person can close the game for it.
+- **The person sees one message**, "An assistant built: a fence", with "Show me" and Undo. The next call renews it and no second one piles up; its Undo is for the last call, and after that for the one before. Nothing moves and no map opens until somebody presses "Show me". On the open map the tiles light up for a moment. Where nothing of the call is on a map, "Show me" opens the page of the first person, thing, item or task.
+- **Ctrl+Z takes it back like any step**, and a message says whose it was: "Taken back: what the assistant built". Redo brings it again. Whoever came with the step goes with it, and stays if they are used in another place by then; a sentence says so. A call that only changed the Library is no step of a map: its message and the assistant's own `undo` take it back.
+- **The Undo of the message works after the person went on**, and what they did stays. Where they changed the very same, or need somebody new in another place, the whole call stays and a message says why.
+- **While friends play** it is done all the same, also on a new layer and in the Library and the lists, and they see it at once. Only a call that is the first to need a part of the game that is switched off waits for the end of the run, all of it (`mayChangeProjectNow`).
+- **At most 50 entries in one call** (`MAX_ENTRIES`), so that the window does not stand still.
+- **Not yet**: new maps, doors, sizes, names, and whatever deletes. The tool names which part it is, and the person can close the game for it.
 
 ## What we hold to
 
@@ -307,7 +308,7 @@ The app answers on the session bus (`services/figure-door.ts`). Programs of the 
 | More pictures for a figure that is there, as those with raised arms | landed (`raised-arms.ts`, `keep-for-figure.ts`) |
 | One writer at a time: a game that is open in the app is not changed from outside | landed |
 | Pictures for a figure while the game is open in the app, with Undo there | landed (`services/figure-door.ts`) |
-| Painting, and placing, moving and removing what is there, while the game is open in the app, with one Undo there | landed (`services/assistant-in-app.ts`, `services/built-step.ts`) |
+| Painting, placing, and people, things, items, tasks and talks, while the game is open in the app, with one Undo there | landed (`services/assistant-in-app.ts`, `services/built-step.ts`, `services/built-entries.ts`) |
 | The same for people, items, tasks and talks, then for maps, doors, settings and deleting | planned |
 | The credits say that a model helped: for a sheet that does not say who made it, without a licence | landed (`creditAi` in `services/credits-edit.ts`). Once in a game: who rewords or deletes the line is not given it again |
 | The same for a picture that takes the place of another one, and for more pictures of a figure | planned |

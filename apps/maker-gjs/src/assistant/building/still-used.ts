@@ -11,7 +11,8 @@ import {
 import { needGoneThings } from '../../services/things-steps-need.ts'
 import type { UsagePlace } from '../../services/usage-owner.model.ts'
 import { type GameFacts, ownersTold } from '../game-facts.ts'
-import type { Difference, ListName } from './difference.ts'
+import type { ListName } from '../../services/step-records.ts'
+import type { Difference } from './difference.ts'
 
 /** Whoever in the game still names an entry of a list that is gone from `after`. */
 function usersOf({ data, maps }: GameFacts): Readonly<Record<ListName, (id: string) => readonly UsagePlace[]>> {

@@ -1,21 +1,17 @@
 import {
   editedLike,
-  type EntityDefinition,
-  type FlagData,
   type GameProjectData,
   isInBounds,
-  type ItemDefinition,
   type MapData,
   type MapReference,
   type ObjectPlacement,
-  type RoutineDefinition,
   sameJsonValue,
-  type TaskData,
 } from '@pixelrpg/engine'
 
 import type { Changed, PlaceChange } from '../../services/built-step.ts'
 import { type PaintChange, paintedBetween } from '../../services/painted-between.ts'
 import type { ProjectStore } from '../../services/project-store.ts'
+import type { ChangedRecord, ListName, Records } from '../../services/step-records.ts'
 import type { GameFacts } from '../game-facts.ts'
 import { changeFloor, type FloorChange, floorBetween } from './grounds.ts'
 import { type BridgeChange, changeBridges } from './bridges.ts'
@@ -28,20 +24,8 @@ import { changeMoves, type MoveChange } from './picture-moves.ts'
 import { cut, makeRoom, sizeBetween, type SizeChange } from './sizes.ts'
 import { type HeroChange, heroesBetween } from './who-plays.ts'
 
-/** The lists of the project a call can change. What another names comes before it. */
-interface Lists {
-  flags: FlagData
-  items: ItemDefinition
-  tasks: TaskData
-  entityLibrary: EntityDefinition
-  routines: RoutineDefinition
-}
-export type ListName = keyof Lists
-
 /** Hears of something that an undo would take back and that was changed again since. */
 export type Later = (what: string) => void
-
-export type RecordChange = { [K in ListName]: Changed<Lists[K]> & { readonly list: K; readonly id: string } }[ListName]
 
 /** A map as a whole: how the game lists it, and all that is on it. */
 export interface WholeMap {
@@ -52,7 +36,7 @@ export type MapChange = Changed<WholeMap> & { readonly id: string }
 
 /** All that one call does to a game: what is sent to a friend, and what is kept to take it back. */
 export interface Difference {
-  readonly records: readonly RecordChange[]
+  readonly records: readonly ChangedRecord[]
   /** The maps that came or went, with everything on them. What is on the others is in {@link places} and {@link painted}. */
   readonly maps: readonly MapChange[]
   readonly places: readonly PlaceChange[]
@@ -77,7 +61,7 @@ interface Hands<T> {
   take(store: ProjectStore, id: string): unknown
 }
 
-const LISTS: { readonly [K in ListName]: Hands<Lists[K]> } = {
+const LISTS: { readonly [K in ListName]: Hands<Records[K]> } = {
   flags: {
     send: (store, after, before) => store.upsertFlag(after, before),
     take: (store, id) => store.removeFlag(id).removed,
@@ -100,13 +84,15 @@ const LISTS: { readonly [K in ListName]: Hands<Lists[K]> } = {
   },
 }
 const LIST_NAMES = Object.keys(LISTS) as ListName[]
-/** For what is the same in every list; that an entry fits its list is held by {@link RecordChange}. */
+/** For what is the same in every list; that an entry fits its list is held by {@link ChangedRecord}. */
 const handsOf = (list: ListName) => LISTS[list] as unknown as Hands<{ id: string }>
 
 /** What was done to `before` to get `after`. The ground of new room comes from the `sheets`. */
 export function differenceBetween(before: GameFacts, after: GameFacts, sheets: Sheets): Difference {
   const records = LIST_NAMES.flatMap((list) =>
-    changes<{ id: string }>(before.data[list], after.data[list]).map((change) => ({ list, ...change }) as RecordChange),
+    changes<{ id: string }>(before.data[list], after.data[list]).map(
+      (change) => ({ list, ...change }) as ChangedRecord,
+    ),
   )
   const [had, has] = [before, after].map(wholeMaps)
   const maps = [...new Set([...had.keys(), ...has.keys()])]
