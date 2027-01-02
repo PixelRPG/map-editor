@@ -3,7 +3,7 @@ import { CarriableComponent } from '../components/carriable.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { ThrowTargetComponent } from '../components/throw-target.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { actorFoot, type FootPoint, type Stance, type TileCoord } from './actor-tile.ts'
+import { actorFoot, type FootPoint, type Stance, type TileCoord, tileOfPoint } from './actor-tile.ts'
 import { isHeroOn } from './heroes.ts'
 import { driftMs, endInWater, type ThrowAim, type WaterEnd } from './into-water.ts'
 import { type GroundFor, placeFor } from './set-down.ts'
@@ -101,7 +101,7 @@ export function throwGoal(
   { most = THROW_TILES, intoWater = true }: ThrowWish = {},
 ): ThrowGoal | null {
   const { scene, map, thing, isFree, isOpen, isWater } = ground
-  const targets = targetsOf(scene, thing).map((target) => tileUnder(map, actorFoot(target)))
+  const targets = targetsOf(scene, thing).map((target) => tileOfPoint(map, actorFoot(target)))
   const before = ({ steps, aim }: Required<SeenThrow>) => {
     const lands = goal ?? placeFor(ground, from)
     return lands && { tileX: lands.tileX, tileY: lands.tileY, steps, aim }
@@ -153,12 +153,6 @@ export function whoIsHit(
     first = { target, at }
   }
   return first?.target ?? null
-}
-
-/** The tile below a point of the map. */
-function tileUnder(map: MapResource, { x, y }: FootPoint): TileCoord {
-  const { tileWidth, tileHeight } = map.mapData
-  return { tileX: Math.floor(x / tileWidth), tileY: Math.floor(y / tileHeight) }
 }
 
 /** Whom `thing` can hit: every enemy but one that has become a friend. */

@@ -65,7 +65,10 @@ export function forgetTile({ components }: Pick<WorldRecord, 'components'>, plac
   else delete components[placementId]
 }
 
-/** Whether something can stand on that tile as far as the ground goes. Never in water, whether one swims in it or not. */
+/**
+ * Whether something can stand on that tile as far as the ground goes. Never in water, whether one swims in it or not.
+ * **Asks who puts something down**, not who swims (`isWaterToSwim`) or throws (`openWaterAt`).
+ */
 export function isDryGround(mapResource: MapResource, { tileX, tileY }: TileCoord): boolean {
   return isTileOpen(mapResource, tileX, tileY) && tilePropertiesAt(mapResource, tileX, tileY).surface !== 'water'
 }

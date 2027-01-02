@@ -10,15 +10,19 @@ import {
 } from '../components/index.ts'
 import { slotOfPlayer } from '../game-systems/hud-slot-spec.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
+import { isReadAndLifted } from '../services/action-word.ts'
 import { bodyOf } from '../services/body-name.ts'
 import { carriedBy } from '../services/carrying.ts'
 import { heroOf } from '../services/heroes.ts'
 import { ACTION_PROMPT_SLOT } from '../systems/action-prompt.system.ts'
 import type { Facing } from '../types/data/index.ts'
-import { EngineEvent } from '../types/index.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { play } from './seated-rig.ts'
+import { say } from './talk-rig.ts'
 import { type Field, ME, type Tile } from './two-heroes-rig.ts'
+
+type Placed = NonNullable<Field['things']>[number]
 
 export const stone = (id: string, at: Tile, ...more: readonly unknown[]) => ({
   id,
@@ -49,6 +53,24 @@ export const note = (id: string, at: Tile) => ({
     { type: 'carriable', leaves: 'hole' },
   ],
 })
+
+/** It says something, and cannot be lifted. */
+export const sign = (at: Tile, id = 'sign') => ({
+  id,
+  at,
+  components: [
+    { type: 'collision' },
+    { type: 'trigger', on: 'action-button' },
+    { type: 'actions', actions: [say('hello')] },
+  ],
+})
+
+/** All tiles around these, so that nobody gets out. */
+export const wallsAround = (...open: readonly Tile[]): Tile[] => {
+  const isOpen = (x: number, y: number) => open.some(([ox, oy]) => ox === x && oy === y)
+  const found = open.flatMap(([x, y]) => [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy): Tile => [x + dx, y + dy])))
+  return found.filter(([x, y]) => !isOpen(x, y))
+}
 
 /** What a device shows of the things that can be carried, whether it leads or not. */
 export function thingsOf(scene: MapScene) {
@@ -108,7 +130,7 @@ export async function carryField(others: string[] = [], ground: Partial<Field> =
       })
       game.frame(2)
     },
-    /** `playerId` presses the other button, which puts it down gently. */
+    /** `playerId` presses the other button, which puts it down gently, or lifts what can be read. */
     putDown(playerId: string) {
       if (playerId === ME) game.holdKeys([Keys.X])
       else game.press(playerId, [Buttons.Face3])
@@ -117,6 +139,16 @@ export async function carryField(others: string[] = [], ground: Partial<Field> =
       else game.press(playerId, [])
       game.frame(2)
     },
+    /** Player 1 lifts that thing, and stands on `to` with it. */
+    fetch(id: string, to: Tile, facing: Facing) {
+      const thing = now().thing(id)
+      const [x, y] = now().tileOfThing(id) ?? []
+      this.stand(ME, [x, y + 1], 'up')
+      if (thing && isReadAndLifted(thing)) this.putDown(ME)
+      else this.use(ME)
+      if (now().carried(ME) !== id) throw new Error(`Nobody has ${id} over the head`)
+      this.stand(ME, to, facing)
+    },
     /** Where the save record has it, `null` = where the map does. */
     recorded(id: string): number[] | null {
       const world = SessionState.get(game.scene(), GameSaveStateComponent)?.world
@@ -124,4 +156,22 @@ export async function carryField(others: string[] = [], ground: Partial<Field> =
       return left ? [left.tileX, left.tileY] : null
     },
   }
+}
+
+interface Hands extends Partial<Field> {
+  readonly make?: (id: string, at: Tile) => Placed
+  readonly others?: string[]
+}
+
+/** Player 1 at `from` has the thing `thing` over the head, and all is noted that falls into water. */
+export async function withThing(
+  from: Tile,
+  facing: Facing,
+  { make = stone, others = [], things = [], ...ground }: Hands = {},
+) {
+  const game = await carryField(others, { start: [1, 9], ...ground, things: [make('thing', [2, 2]), ...things] })
+  const fell: EngineEventMap[typeof EngineEvent.THING_SPLASHED][] = []
+  game.engine.events.on(EngineEvent.THING_SPLASHED, (event) => void fell.push(event))
+  game.fetch('thing', from, facing)
+  return { ...game, fell, fellOn: () => fell.map(({ tileX, tileY }) => `${tileX},${tileY}`) }
 }

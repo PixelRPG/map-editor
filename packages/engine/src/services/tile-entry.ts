@@ -79,6 +79,7 @@ export function isTileOpen(
 
 /**
  * Whether the ground at `(x, y)` is water in a game where the hero swims.
+ * **Asks who goes somewhere**, not what a throw falls into (`openWaterAt`) or where something lies (`isDryGround`).
  *
  * Such water need not be a wall, so {@link isTileOpen} lets everybody in. Who
  * chooses their own way keeps out of it all the same ({@link keepsAshore}). A

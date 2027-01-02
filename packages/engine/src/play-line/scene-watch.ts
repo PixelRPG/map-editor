@@ -173,7 +173,7 @@ export class SceneWatch {
       if (!body.isActive) continue
       const key = this.keyOf(body)
       if (key === null || !this.isLively(body as Actor, key)) continue
-      all.push({ ...placeOf(body as Actor, key, nowMs), carries: this.carriedBy(body) })
+      all.push({ ...placeOf(body as Actor, key, nowMs), carries: this.loadOf(body) })
     }
     return all
   }
@@ -227,7 +227,7 @@ export class SceneWatch {
     return this.nextKey++
   }
 
-  private carriedBy(hero: Entity): Place['carries'] {
+  private loadOf(hero: Entity): Place['carries'] {
     const { thing, isInReach = false, canBeThrown = false } = hero.get(CarriesComponent) ?? {}
     const key = thing && this.keyOf(thing)
     if (key === null || key === undefined) return null

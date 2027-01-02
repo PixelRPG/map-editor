@@ -8,6 +8,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/index.ts'
 import { fitsInPicture, GROUP_MARGIN } from '../utils/group-picture.ts'
 import type { TileCoord } from './actor-tile.ts'
+import { keyOfTile } from './blocked-tiles.ts'
 import { filmedMap, groupStage, memberOn } from './group-film.ts'
 import type { HeroStart } from './hero-start.ts'
 import { heroesIn, standingOf } from './heroes.ts'
@@ -47,8 +48,8 @@ export function placesBeside(
 ): HeroStart[] {
   if (count === 0) return []
   const isFree = freeTiles(scene, map, first)
-  const used = new Set([first, ...taken].map(nameOf))
-  const found = reachable(first, isFree).filter((tile) => !used.has(nameOf(tile)))
+  const used = new Set([first, ...taken].map(keyOfTile))
+  const found = reachable(first, isFree).filter((tile) => !used.has(keyOfTile(tile)))
   return Array.from({ length: count }, (_, i) => ({ ...tileOf(found[i] ?? first), facing: first.facing }))
 }
 
@@ -94,13 +95,13 @@ export function freePlaceNear(scene: Scene, map: MapResource, { x, y }: { x: num
   const { columns, rows } = map.mapData
   const [left, top] = [mapLeft(map.mapData), mapTop(map.mapData)]
   const isFree = freeTiles(scene, map, null)
-  const taken = new Set(heroesIn(scene).map(standingOf).map(nameOf))
+  const taken = new Set(heroesIn(scene).map(standingOf).map(keyOfTile))
   const tiles = Array.from({ length: columns * rows }, (_, i) => ({
     tileX: left + (i % columns),
     tileY: top + Math.floor(i / columns),
   }))
   const far = ({ tileX, tileY }: TileCoord) => Math.hypot(tileX + 0.5 - x, tileY + 0.5 - y)
-  return tiles.sort((a, b) => far(a) - far(b)).find((tile) => !taken.has(nameOf(tile)) && isFree(tile)) ?? null
+  return tiles.sort((a, b) => far(a) - far(b)).find((tile) => !taken.has(keyOfTile(tile)) && isFree(tile)) ?? null
 }
 
 /**
@@ -116,10 +117,10 @@ export function wayAside(
   way: readonly TileCoord[],
   taken: readonly TileCoord[],
 ): readonly Facing[] | null {
-  const used = new Set([at, ...way, ...taken].map(nameOf))
+  const used = new Set([at, ...way, ...taken].map(keyOfTile))
   const isAlone = !heroesPlayedHere(scene).includes(hero)
   const found = reachable(at, freeTiles(scene, map, at)).find(
-    (tile) => !used.has(nameOf(tile)) && (isAlone || isInOnePicture(scene, map, [...taken, tile])),
+    (tile) => !used.has(keyOfTile(tile)) && (isAlone || isInOnePicture(scene, map, [...taken, tile])),
   )
   return found?.way ?? null
 }
@@ -141,7 +142,7 @@ interface TileInReach extends TileCoord {
 /** The tiles within {@link REACH} steps of `first`, the nearest first. */
 function reachable(first: HeroStart, isFree: (tile: TileCoord) => boolean): TileInReach[] {
   const start: TileInReach = { ...tileOf(first), way: [] }
-  const seen = new Set([nameOf(start)])
+  const seen = new Set([keyOfTile(start)])
   const found: TileInReach[] = []
   let edge = [start]
   for (let steps = 0; steps < REACH; steps++) {
@@ -149,8 +150,8 @@ function reachable(first: HeroStart, isFree: (tile: TileCoord) => boolean): Tile
     for (const { tileX, tileY, way } of edge) {
       for (const side of ROUND[first.facing ?? 'down']) {
         const tile = adjacentTile(tileX, tileY, side)
-        if (seen.has(nameOf(tile))) continue
-        seen.add(nameOf(tile))
+        if (seen.has(keyOfTile(tile))) continue
+        seen.add(keyOfTile(tile))
         if (isFree(tile)) next.push({ ...tile, way: [...way, side] })
       }
     }
@@ -208,5 +209,4 @@ function isInOnePicture(scene: Scene, { mapData }: MapResource, places: readonly
 }
 
 const tileOf = ({ tileX, tileY }: TileCoord): TileCoord => ({ tileX, tileY })
-const nameOf = ({ tileX, tileY }: TileCoord): string => `${tileX},${tileY}`
 const away = (a: TileCoord, b: TileCoord): number => Math.hypot(a.tileX - b.tileX, a.tileY - b.tileY)

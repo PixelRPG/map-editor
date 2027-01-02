@@ -8,9 +8,9 @@ import type { Actor } from 'excalibur'
 import { FigureLayersComponent, FliesComponent, GameSaveStateComponent } from '../components/index.ts'
 import { howAway } from '../services/away-things.ts'
 import { standOn } from '../services/carrying.ts'
-import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { carryField, note, pot, stone } from './carry-rig.ts'
+import { note, pot, stone, withThing } from './carry-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { later, SECOND } from './seated-rig.ts'
 import { type Field, ME, type Tile, tileOf } from './two-heroes-rig.ts'
@@ -52,31 +52,15 @@ async function thrower(
   others: string[] = [],
 ) {
   const wet = ground.ponds ? {} : { waterFrom: 5 }
-  const game = await carryField(others, {
-    start: [1, 9],
-    isDeep: true,
-    ...wet,
-    ...ground,
-    things: [make('thing', [2, 2]), ...things],
-  })
-  const fell: EngineEventMap[typeof EngineEvent.THING_SPLASHED][] = []
+  const game = await withThing(from, 'right', { isDeep: true, ...wet, ...ground, things, make, others })
+  const { fell } = game
   const broke: string[] = []
-  game.engine.events.on(EngineEvent.THING_SPLASHED, (event) => void fell.push(event))
   game.engine.events.on(EngineEvent.THING_BROKE, ({ placementId }) => void broke.push(placementId))
-  const take = () => {
-    game.stand(ME, [2, 3], 'up')
-    if (make === note || make === tablet) game.putDown(ME)
-    else game.use(ME)
-    expect(game.carried(ME)).toBe('thing')
-    game.stand(ME, from, 'right')
-  }
-  take()
   const world = () => SessionState.get(game.scene(), GameSaveStateComponent)
   return {
     ...game,
-    fell,
     broke,
-    take,
+    take: () => game.fetch('thing', from, 'right'),
     at: () => game.tileOfThing('thing'),
     /** Where the water closed over it, `null` = it fell into none. */
     splash: () => (fell[0] ? [fell[0].tileX, fell[0].tileY] : null),

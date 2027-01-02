@@ -2,7 +2,6 @@ import type { Actor, Entity, Scene } from 'excalibur'
 import {
   ActionRunComponent,
   AutoDueComponent,
-  CarriesComponent,
   CompanionComponent,
   EditWaitsComponent,
   FliesComponent,
@@ -20,7 +19,7 @@ import type { MapScene } from '../scenes/map.scene.ts'
 import type { ObjectPlacement } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import type { TileCoord } from './actor-tile.ts'
-import { standOn } from './carrying.ts'
+import { carriedBy, standOn } from './carrying.ts'
 import { heroesIn } from './heroes.ts'
 import { seededStats } from './stats-block.ts'
 
@@ -144,9 +143,7 @@ function keepHearts(old: Entity, fresh: Entity): void {
 /** Somebody has it in hand, so an edit of it waits. */
 export function isInUse(scene: Scene, body: Entity): boolean {
   return (
-    body.has(ActionRunComponent) ||
-    body.has(FliesComponent) ||
-    heroesIn(scene).some((hero) => hero.get(CarriesComponent)?.thing === body)
+    body.has(ActionRunComponent) || body.has(FliesComponent) || heroesIn(scene).some((hero) => carriedBy(hero) === body)
   )
 }
 

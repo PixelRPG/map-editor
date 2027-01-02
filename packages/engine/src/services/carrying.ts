@@ -10,6 +10,7 @@ import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import { applyActorDepth } from './actor-depth.ts'
 import { actorFoot, actorSpawnPosition, type Stance, type TileCoord } from './actor-tile.ts'
 import { FigureLayersComponent } from '../components/figure-layers.component.ts'
+import { bodiesOnTile } from './bodies-on-tile.ts'
 import { moveFigure } from './figure-layers.ts'
 import { standingOf } from './heroes.ts'
 import { layerById, placementById } from './map-lookup.ts'
@@ -100,7 +101,7 @@ export function comeDown(scene: Scene, map: MapResource, thing: Actor, flight: F
  */
 export function moveAside(scene: Scene, map: MapResource, tile: TileCoord, way: readonly TileCoord[] = []): boolean {
   let hasMoved = false
-  for (const thing of carriableOn(scene, tile)) {
+  for (const thing of bodiesOnTile(scene, tile, CarriableComponent) as Actor[]) {
     const at = thing.get(TileTransformComponent)
     const id = thing.get(PlacementIdComponent)?.id
     if (!at || !id) continue
@@ -120,13 +121,6 @@ function bringTo(scene: Scene, map: MapResource, thing: Actor, place: TileCoord,
   const id = thing.get(PlacementIdComponent)?.id
   standOn(map, thing, place, layerId)
   if (id) rememberTile(scene, map, id, { tileX: place.tileX, tileY: place.tileY })
-}
-
-function carriableOn(scene: Scene, { tileX, tileY }: TileCoord): Actor[] {
-  return scene.world.queryManager.createQuery([CarriableComponent, TileTransformComponent]).entities.filter((thing) => {
-    const at = thing.get(TileTransformComponent)
-    return thing.isActive && at.tileX === tileX && at.tileY === tileY
-  }) as Actor[]
 }
 
 /**

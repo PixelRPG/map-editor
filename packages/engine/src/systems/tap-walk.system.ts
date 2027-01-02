@@ -29,7 +29,7 @@ import { TriggerComponent } from '../components/trigger.component.ts'
 import { WayMarkComponent } from '../components/way-mark.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actionTargets } from '../services/action-target.ts'
-import { actorFoot, type FootPoint, type TileCoord } from '../services/actor-tile.ts'
+import { actorFoot, type FootPoint, type TileCoord, tileOfPoint } from '../services/actor-tile.ts'
 import { depthSpan, depthZ } from '../services/depth-sort.ts'
 import { worldUnder } from '../services/play-camera.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
@@ -430,9 +430,7 @@ export class TapWalkSystem extends System {
   }
 
   private tileUnder(hero: Actor): TileCoord {
-    const { x, y } = actorFoot(hero, this.feet)
-    const { width, height } = this.size()
-    return { tileX: Math.floor(x / width), tileY: Math.floor(y / height) }
+    return tileOfPoint(this.mapResource, actorFoot(hero, this.feet))
   }
 
   // ── the mark ──────────────────────────────────────────────────────
