@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { InputIntent } from '../utils/player-input.ts'
 import { HANDS_KIND, type Hands, handsIn, wayOf } from './hands.ts'
-import { HANDS_LATE_MS, HANDS_SILENCE_MS, HandsIn, type RemoteWish } from './hands-in.ts'
+import { HANDS_LATE_MS, HANDS_SILENCE_MS, HandsIn, PAST_TOLD_MS, type RemoteWish } from './hands-in.ts'
 import { HandsOut } from './hands-out.ts'
 import { dice, madeUpLine, type Weather } from './made-up-line.fixture.ts'
 
@@ -201,11 +201,34 @@ export default async () => {
 
       const into = new HandsIn()
       into.hear(told(100, [{ atMs: 0, turn: 0, strength: 8 }]), 0)
-      into.next(16, 100)
+      for (let now = 100; now < 1000; now += 16) into.next(16, now)
       expect(into.next(16, 1000).moveX).toBe(0)
       into.hear(told(1100, [{ atMs: 0, turn: 0, strength: 8 }]), 1000)
       // Nothing is made up for: one step is one step.
       expect(into.next(16, 1016).moveX).toBeLessThanOrEqual(1.1)
+    })
+
+    await it('goes on by the steps that were told while the leader stutters, and not one that was not told', async () => {
+      const into = new HandsIn()
+      const way = [{ atMs: 0, turn: 0, strength: 8 }]
+      into.hear(told(0, way), 0)
+      into.next(16, 0)
+      // They are half a second behind, and the next words wait to be read.
+      into.hear(told(500, way), 500)
+      const went = [150, 150, 150].map((ms, i) => into.next(ms, 500 + 150 * (i + 1)).moveX)
+      for (const moveX of went) expect(Math.abs(moveX - 1.1)).toBeLessThan(1e-9)
+      // The line is dead, and nobody knows that yet.
+      for (let now = 1100; now < 3000; now += 150) into.next(150, now)
+      expect(into.playedMs).toBeLessThanOrEqual(500 + PAST_TOLD_MS)
+    })
+
+    await it('goes at once after a pause in which words came and nobody was walked', async () => {
+      const into = new HandsIn()
+      const way = [{ atMs: 0, turn: 0, strength: 8 }]
+      into.hear(told(0, way), 0)
+      into.next(16, 0)
+      for (let now = 33; now < 3000; now += 33) into.hear(told(now, way), now)
+      expect(into.next(16, 3000).moveX).toBeGreaterThan(0.9)
     })
 
     await it('tells words that come late from a line that was gone, also with four frames a second', async () => {
