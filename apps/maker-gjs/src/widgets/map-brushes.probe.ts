@@ -184,6 +184,12 @@ export async function openBrushes() {
     /** The map is being opened and fills its pages with the sheet. */
     fillWith: (spriteSetId: string) => view.loadTileset(project, spriteSetId, map.spriteSets, true),
     load: (spriteSetId: string) => view.loadTileset(project, spriteSetId, map.spriteSets),
+    /** Say which tiles of a sheet are one picture, before the page had it. */
+    joinTiles: (spriteSetId: string, pieces: SheetSpan[]) => {
+      const data = project.resource.spriteSets.get(spriteSetId)?.data
+      if (!data) throw new Error(`there is no sheet ${spriteSetId}`)
+      data.pieces = pieces
+    },
     tapTile: (id: number) => brush.emit('tile-selected', id),
     /** Something on a sheet that is beside the open one. */
     tapBeside: (spriteSetId: string, span: SheetSpan, indices: number[]) =>

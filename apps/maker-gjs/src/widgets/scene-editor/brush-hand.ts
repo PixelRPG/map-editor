@@ -6,7 +6,7 @@ import {
   type TerrainChipDescriptor,
   type TileDescriptor,
 } from '@pixelrpg/gjs'
-import { isPieceKey, terrainIdOfBrushKey, tileBrushKey, tileIdOfBrushKey } from '../../services/brush-keys.ts'
+import { isPieceKey, terrainIdOfBrushKey, tileIdOfBrushKey } from '../../services/brush-keys.ts'
 import { pieceName } from '../../services/piece-words.ts'
 import { type BrushMemory, storedBrushMemory } from '../../services/recent-brushes-store.ts'
 import type { HeldPieces } from './held-pieces.ts'
@@ -26,7 +26,7 @@ export interface SheetToPaintWith {
   /** The numbers of its tiles on this map. The engine counts through all sheets of a map, a brush only through its own. */
   readonly numbers: TileNumbers
   readonly tiles: readonly TileDescriptor[]
-  readonly blocks: Pick<SheetBlocks, 'spanOf' | 'stampOf' | 'pictureOf'>
+  readonly blocks: Pick<SheetBlocks, 'firstPictures' | 'spanOf' | 'stampOf' | 'pictureOf'>
 }
 
 /**
@@ -93,16 +93,16 @@ export class BrushHand {
   /**
    * Take up the brushes last used with the sheet, and answer the newest: that
    * one goes into the hand. A sheet nobody painted with yet starts with its first
-   * tiles. The pieces of a map stay in the list, for they carry their own sheets;
+   * pictures. The pieces of a map stay in the list, for they carry their own sheets;
    * `keepPiece`: one in the hand stays there too.
    */
   takeUp(keepPiece: boolean): string | null {
     if (!this._sheet) return null
-    const { projectPath, spriteSetId, tiles } = this._sheet
+    const { projectPath, spriteSetId, blocks } = this._sheet
     const pieces = this._recent.filter((key) => isPieceKey(key) && this.has(key))
     const before = keepPiece && this.pieceInHand !== null ? 0 : 1
     const kept = this.memory.load(projectPath, spriteSetId).filter((key) => this.has(key))
-    const own = kept.length > 0 ? kept : tiles.slice(0, RECENT_TILES_MAX).map(({ id }) => tileBrushKey(id))
+    const own = kept.length > 0 ? kept : blocks.firstPictures(RECENT_TILES_MAX)
     this._recent = [...own.slice(0, before), ...pieces, ...own.slice(before)].slice(0, RECENT_TILES_MAX)
     return this._recent[0] ?? null
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { type TileNumbers, type TileStamp, tileNumbers } from '@pixelrpg/engine'
-import { spanOfBrushKey } from '../../services/brush-keys.ts'
+import { spanOfBrushKey, tileBrushKey } from '../../services/brush-keys.ts'
 import { BrushHand } from './brush-hand.ts'
 import type { HeldPiece } from './held-pieces.ts'
 
@@ -14,6 +14,7 @@ const sheet = (spriteSetId: string, count = 20) => ({
   numbers: tileNumbers(spriteSetId),
   tiles: Array.from({ length: count }, (_, id) => ({ id, name: `Tile ${id}` })),
   blocks: {
+    firstPictures: (wanted: number) => Array.from({ length: Math.min(wanted, count) }, (_, id) => tileBrushKey(id)),
     spanOf: (key: string) => {
       const span = spanOfBrushKey(key)
       return span && span.col + span.columns <= count ? span : null
@@ -42,7 +43,7 @@ function makeHand() {
 
 export default async () => {
   await describe('the brushes in the hand', async () => {
-    await it('start with the first tiles of a sheet nobody has painted with', async () => {
+    await it('start with the first pictures of a sheet nobody has painted with', async () => {
       const { hand } = makeHand()
       expect(hand.takeUp(false)).toBe('tile:0')
       expect(hand.recent).toStrictEqual([0, 1, 2, 3, 4, 5, 6].map((id) => `tile:${id}`))

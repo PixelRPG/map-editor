@@ -95,7 +95,7 @@ export class MapBrushes {
       if (!this._host.isWanted(spriteSetId, keepPiece)) return
       const tiles = this._sheetToTiles(gdkSet.spriteSheet)
       const grid = sheetGridOf(layout, texture.get_width(), texture.get_height())
-      const blocks = new SheetBlocks(grid, tiles)
+      const blocks = new SheetBlocks(grid, tiles, searchedPictures(engineSet).pieces, texture)
       const numbers = tileNumbers(spriteSetId, references)
       this.hand.takeSheet({ projectPath: project.projectPath, spriteSetId, numbers, tiles, blocks })
       this._page.setSheet(texture, grid, spriteSetCollisionRefs(layout.sprites))

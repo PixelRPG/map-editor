@@ -43,6 +43,39 @@ export default async () => {
       expect(at.hand().tile).toBe(SECOND + 1)
     })
 
+    await it('starts a sheet nobody painted with yet with its first pictures, each once and whole', async () => {
+      const at = await openBrushes()
+      at.joinTiles('plum', [
+        { col: 0, row: 0, columns: 2, rows: 1 },
+        { col: 3, row: 0, columns: 3, rows: 1 },
+      ])
+      await at.load('plum')
+      expect(at.shown.strip).toStrictEqual([
+        'block:0,0,2x1',
+        'tile:2',
+        'block:3,0,3x1',
+        ...[6, 7, 8, 9].map((id) => `tile:${id}`),
+      ])
+      expect(at.hand().stamp?.spriteIds).toStrictEqual([SECOND, SECOND + 1])
+      expect([0, 1, 3, 4, 5].some((id) => at.shown.strip.includes(`tile:${id}`))).toBe(false)
+      // One tile of it that somebody took stays what it is.
+      at.tapTile(1)
+      await at.load('roguelike')
+      await at.load('plum')
+      expect(at.shown.strip.slice(0, 2)).toStrictEqual(['tile:1', 'block:0,0,2x1'])
+    })
+
+    await it('starts it without the empty tiles', async () => {
+      const at = await openBrushes()
+      // The last three of its 24 tiles are empty.
+      at.joinTiles('people-child', [
+        { col: 0, row: 0, columns: 12, rows: 1 },
+        { col: 0, row: 1, columns: 9, rows: 1 },
+      ])
+      await at.load('people-child')
+      expect(at.shown.strip).toStrictEqual(['block:0,0,12x1', 'block:0,1,9x1'])
+    })
+
     await it('takes what somebody taps on a sheet beside the open one, and paints with that sheet', async () => {
       const at = await openBrushes()
       at.tapBeside('plum', { col: 1, row: 0, columns: 2, rows: 1 }, [1, 2])
