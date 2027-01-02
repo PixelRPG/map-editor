@@ -31,14 +31,11 @@ import { withAskers } from '../format/questions.ts'
 
 /**
  * What edit operations need from the AI-assistant presence subsystem:
- * the pause gate that refuses its mutations, and the tile flash that
- * attributes an applied one. Narrow so the operations unit-test with a
- * stub instead of a live awareness channel.
+ * the pause gate that refuses its mutations. Narrow so the operations
+ * unit-test with a stub instead of a live awareness channel.
  */
-export interface EditAttribution {
+export interface AssistantPause {
   isPaused(): boolean
-  isActive(): boolean
-  flashTile(tileMap: TileMap, tileX: number, tileY: number): void
 }
 
 /** A programmatic tile edit: the headless equivalent of a pointer click. */
@@ -102,7 +99,7 @@ export interface EditOperationsOptions {
   readonly activeScene: ActiveSceneAccessor
   readonly session: EditorSession
   readonly layers: LayerOperations
-  readonly assistant: EditAttribution
+  readonly assistant: AssistantPause
   readonly events: EventEmitter<EngineEventMap>
   readonly execute: (command: Command, origin?: string, partOf?: Command) => void
 }
@@ -130,7 +127,7 @@ export class EditOperations {
   private readonly activeScene: ActiveSceneAccessor
   private readonly session: EditorSession
   private readonly layers: LayerOperations
-  private readonly assistant: EditAttribution
+  private readonly assistant: AssistantPause
   private readonly events: EventEmitter<EngineEventMap>
   private readonly execute: (command: Command, origin?: string, partOf?: Command) => void
 
@@ -168,7 +165,6 @@ export class EditOperations {
       const laid = layPiece({ scene, stamp: piece, ...at }, (part, partOf) =>
         this.execute(part, request.origin, partOf),
       )
-      if (laid) this.#flash(target.tileMap, request)
       return laid !== null
     }
     const command = stamp
@@ -203,7 +199,6 @@ export class EditOperations {
     // A stamp entirely off the map builds nothing, nor does an erase on the bare floor.
     if (!command) return false
     this.execute(command, request.origin)
-    this.#flash(target.tileMap, request)
     return true
   }
 
@@ -228,14 +223,12 @@ export class EditOperations {
     if (stamp && isPattern(stamp)) {
       const fill = { scene, editor, layerId, origin: { x, y }, bounds, stamp, events: this.events }
       if (!fillWithPattern(fill, (part, partOf) => this.execute(part, request.origin, partOf))) return false
-      this.#flash(target.tileMap, request)
       return true
     }
     const command =
       spriteId && spriteId > 0 ? buildTileFillCommand(editor, scene.mapResource, bounds, layerId, x, y, spriteId) : null
     if (!command) return false
     this.execute(command, request.origin)
-    this.#flash(target.tileMap, request)
     return true
   }
 
@@ -263,7 +256,6 @@ export class EditOperations {
     })
     if (!command) return false
     this.execute(command, request.origin)
-    this.#flash(target.tileMap, request)
     return true
   }
 
@@ -542,14 +534,5 @@ export class EditOperations {
   /** `undefined` means "use the armed tile"; an explicit value wins. */
   #resolveSpriteId(spriteId: number | null | undefined): number | null {
     return spriteId === undefined ? this.session.activeTile : spriteId
-  }
-
-  /**
-   * Flash the edited tile in the assistant's colour so the user sees the
-   * AI act. Only while the assistant is present — plain programmatic
-   * callers (tests) must not grow stray highlight actors.
-   */
-  #flash(tileMap: TileMap, request: TileEditRequest): void {
-    if (this.assistant.isActive()) this.assistant.flashTile(tileMap, request.tileX, request.tileY)
   }
 }

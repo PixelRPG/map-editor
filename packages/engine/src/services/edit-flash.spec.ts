@@ -1,13 +1,13 @@
 /**
  * Geometry of the edit-attribution flash: one outline per cell, and the
  * bounding-box collapse that keeps a bucket fill from spawning an actor
- * per tile. The actor construction itself needs Excalibur's raster stack
- * and is covered by the display specs.
+ * per tile. An outline itself needs a `document`.
  */
 
 import { describe, expect, it } from '@gjsify/unit'
+import { type Actor, Color, type Scene, type TileMap } from 'excalibur'
 
-import { type FlashGrid, MAX_FLASH_CELLS, flashRects } from './edit-flash.ts'
+import { type FlashGrid, MAX_FLASH_CELLS, flashRects, flashTiles } from './edit-flash.ts'
 
 const grid: FlashGrid = { pos: { x: 0, y: 0 }, tileWidth: 16, tileHeight: 16 }
 
@@ -53,6 +53,28 @@ export default async () => {
       // x spans -2..23 (26 tiles), y spans -1..5 (7 tiles).
       expect(rect.width).toBe(26 * 16)
       expect(rect.height).toBe(7 * 16)
+    })
+  })
+
+  await describe('edit-flash.flashTiles', async () => {
+    if (typeof document === 'undefined') {
+      await it.skip('needs a document for a picture')
+      return
+    }
+    await it('draws an outline that fades, or one that stays and is gone where less motion is wanted', async () => {
+      const opacities = (wantsLessMotion: boolean): number[] => {
+        const added: Actor[] = []
+        const scene = { add: (actor: Actor) => added.push(actor) } as unknown as Scene
+        flashTiles(scene, grid as TileMap, cells(1), Color.Violet, wantsLessMotion)
+        const [outline] = added
+        return [350, 340].map((ms) => {
+          outline.onPostUpdate(null as never, ms)
+          return outline.graphics.opacity
+        })
+      }
+      const [half, late] = opacities(false)
+      expect(half > late && late < 0.1).toBe(true)
+      expect(opacities(true)).toStrictEqual([0.95, 0.95])
     })
   })
 }

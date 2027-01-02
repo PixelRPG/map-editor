@@ -53,7 +53,7 @@ export interface Command<P = unknown> {
   /**
    * Where on the map this command's mutation landed, for UI that wants
    * to point at it — today the receive-side "the AI painted here" flash
-   * (`services/peer-edit-flash.ts`).
+   * (`services/attributed-flash.ts`).
    *
    * Optional, and `null` is a legitimate answer: a command that changes
    * no tiles (renaming a layer, reordering planes) has nothing to point
