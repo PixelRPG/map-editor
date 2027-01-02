@@ -26,6 +26,10 @@ export function wavOf(
   return bytes
 }
 
+/** `file` that says once more, in the words of `other`, what it is. */
+export const twiceSaid = (file: Uint8Array, other: Uint8Array): Uint8Array =>
+  Uint8Array.from([...file.subarray(0, 60), ...other.subarray(12, 60), ...file.subarray(60)])
+
 /** Packets of less than 255 bytes, in pages that say `position`. `serial`: which of the sounds in the file it is. */
 function oggPages(packets: readonly number[][], position: number, serial = 1): number[] {
   const pages = times(Math.ceil(packets.length / 255), (i) => packets.slice(i * 255, (i + 1) * 255))
@@ -57,6 +61,12 @@ export const swallowed = (file: Uint8Array): Uint8Array =>
     ...times(256, () => 255),
     ...file,
   ])
+
+/** Pages that lie over each other, each with 255 pieces. */
+export const piledUp = (bytes: number): Uint8Array => {
+  const page = [...letters('OggS'), ...little(0, 10), ...little(1, 4), ...little(0, 8), 255]
+  return Uint8Array.from({ length: bytes }, (_, i) => page[i % page.length])
+}
 
 const VORBIS_RATE = 44_100
 

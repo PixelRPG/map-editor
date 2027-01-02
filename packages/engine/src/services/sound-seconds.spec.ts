@@ -1,5 +1,15 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { flacOf, mp3Of, opusOf, swallowed, taggedOf, vorbisOf, wavOf } from './sound-files.fixture.ts'
+import {
+  flacOf,
+  mp3Of,
+  opusOf,
+  piledUp,
+  swallowed,
+  taggedOf,
+  twiceSaid,
+  vorbisOf,
+  wavOf,
+} from './sound-files.fixture.ts'
 import { isShortNoise } from './sound-seconds.ts'
 
 const KINDS: Readonly<Record<string, (seconds: number) => Uint8Array>> = {
@@ -16,7 +26,15 @@ const KINDS: Readonly<Record<string, (seconds: number) => Uint8Array>> = {
   'flac that was written while it was recorded': (seconds) => flacOf(seconds, { says: 0, channels: 2 }),
 }
 
-const together = (...files: readonly Uint8Array[]): Uint8Array => Uint8Array.from(files.flatMap((file) => [...file]))
+function together(...files: readonly Uint8Array[]): Uint8Array {
+  const all = new Uint8Array(files.reduce((length, file) => length + file.length, 0))
+  let at = 0
+  for (const file of files) {
+    all.set(file, at)
+    at += file.length
+  }
+  return all
+}
 
 /** Those of them that are taken. */
 const shortOf = (files: Readonly<Record<string, Uint8Array>>) =>
@@ -36,6 +54,8 @@ export default async () => {
       const second = vorbisOf(3600, { says: 1, serial: 2 })
       const lying = {
         vorbis: vorbisOf(3600, { says: 1 }),
+        'wav that says twice what it is': twiceSaid(wavOf(60), wavOf(0, { rate: 192_000 })),
+        'mp3 with some of another kind': together(mp3Of(29), mp3Of(3600, { layer: 2 }).subarray(0, 400_000)),
         'vorbis with a made-up speed': vorbisOf(3600, { says: 3600, saysRate: 4_000_000_000 }),
         'vorbis that is very slow': vorbisOf(60, { says: 0.0001, saysRate: 1 }),
         'vorbis with a gap': together(vorbisOf(1), Uint8Array.of(0), vorbisOf(3600, { says: 1 })),
@@ -44,12 +64,22 @@ export default async () => {
         'opus whose pages say that they go on': opusOf(40, { isOpen: true }),
         'opus in a page that is none': together(opusOf(1), swallowed(opusOf(40))),
         'mp3 with another kind behind': together(mp3Of(1), mp3Of(3600, { layer: 2 })),
+        'one piece of mp3 and then something else': together(mp3Of(0.024), opusOf(600)),
         flac: flacOf(3600, { says: 1 }),
         'flac with more loudspeakers than it says': flacOf(100, { says: 1, frameChannels: 8 }),
+        'flac whose frames have no speed': together(flacOf(1), flacOf(700, { frameRate: 0 }).subarray(42)),
         'flac whose frames are very slow': flacOf(60, { says: 1, frameRate: 1 }),
         'flac behind two pictures, one like a short mp3': taggedOf(taggedOf(flacOf(3600), mp3Of(0.024))),
       }
       expect(shortOf(lying)).toStrictEqual([])
+    })
+
+    await it('is known at once, also of a file that is made to take long', async () => {
+      const file = together(opusOf(1), piledUp(8_000_000))
+      const start = performance.now()
+      expect(isShortNoise(file)).toBe(false)
+      // A moment; to read them all takes many seconds and a gigabyte.
+      expect(performance.now() - start < 1000).toBe(true)
     })
 
     await it('is what there is of a recording that broke off', async () => {

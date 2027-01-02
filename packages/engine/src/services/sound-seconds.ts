@@ -67,7 +67,12 @@ function wavLength(bytes: Uint8Array): Length | null {
   let format: ReturnType<typeof wavFormat> = null
   for (let at = 12; at + 8 <= bytes.length; ) {
     const size = view.getUint32(at + 4, true)
-    if (textAt(bytes, at, 'fmt ')) format = wavFormat(view, at)
+    if (textAt(bytes, at, 'fmt ')) {
+      // Said twice, nobody knows which one counts.
+      if (format) return null
+      format = wavFormat(view, at)
+      if (!format) return null
+    }
     if (textAt(bytes, at, 'data')) {
       if (!format) return null
       // One that was written while it was recorded may say too much.
@@ -89,14 +94,16 @@ function nextPage(bytes: Uint8Array, from: number): number | null {
 
 /**
  * Where each packet begins, and the last position a page says; `null` also when a second sound is in the file.
- * A page within a page counts as well: whoever plays the file may leave the outer one.
+ * So it is with a page within a page: whoever plays the file may leave the outer one, and to read many of them takes long.
  */
 function oggPackets(bytes: Uint8Array): { starts: number[]; granule: number } | null {
   const view = viewOf(bytes)
   const serials = new Set<number>()
   const starts: number[] = []
   let granule = 0
+  let end = 0
   for (let at = nextPage(bytes, 0); at !== null; at = nextPage(bytes, at + 4)) {
+    if (at < end) return null
     // Each sound in a file has a number and a beginning of its own.
     const isFirst = serials.size === 0
     if (!isFirst && (!serials.has(view.getUint32(at + 14)) || bytes[at + 5] & 2)) return null
@@ -105,7 +112,7 @@ function oggPackets(bytes: Uint8Array): { starts: number[]; granule: number } | 
     const [low, high] = [view.getUint32(at + 6, true), view.getInt32(at + 10, true)]
     // -1: no packet ends on this page.
     if (high >= 0) granule = Math.max(granule, high * 2 ** 32 + low)
-    let end = at + 27 + count
+    end = at + 27 + count
     // The page says whether it goes on with the packet of the one before.
     let isWithin = (bytes[at + 5] & 1) === 1
     for (const size of bytes.subarray(at + 27, at + 27 + count)) {
@@ -182,8 +189,11 @@ function mp3Length(bytes: Uint8Array): Length | null {
     }
     at += frame?.bytes ?? 1
   }
-  // What is no frame of this kind may be one of another kind, which is played as well.
-  return known > bytes.length / 2 ? { seconds, atMost: () => seconds * PLAYED_RATE * 2 } : null
+  // Most of it has to be that, or it is something else with a few bytes that look like it.
+  if (known <= bytes.length / 2) return null
+  // What is no frame of this kind may be one of another, which is played as well: a second in 1000 bytes at most.
+  const others = (bytes.length - known) / 1000
+  return { seconds, atMost: () => (seconds + others) * PLAYED_RATE * 2 }
 }
 
 // ───────────────────────────────────────────────── FLAC
@@ -228,7 +238,8 @@ function flacFrame(bytes: Uint8Array, at: number, fileRate: number): number {
   const end = sizeAt + sizeBytes + rateBytes
   if (end >= bytes.length || crc8(bytes.subarray(at, end)) !== bytes[end]) return 0
   const samples = sizeBytes > 0 ? bigAt(bytes, sizeAt, sizeBytes) + 1 : FLAC_SIZES[size]
-  const rate = rateBytes > 0 ? bigAt(bytes, sizeAt + sizeBytes, rateBytes) * each : FLAC_RATES[speed] || fileRate
+  const said = rateBytes > 0 ? bigAt(bytes, sizeAt + sizeBytes, rateBytes) * each : FLAC_RATES[speed]
+  const rate = said || fileRate
   // Above 7 two are packed together.
   const channels = bytes[at + 3] >> 4 < 8 ? (bytes[at + 3] >> 4) + 1 : 2
   return rate > 0 ? unpacked(samples, rate) * channels : 0
