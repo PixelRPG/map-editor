@@ -210,6 +210,19 @@ export default async () => {
       )
 
       await it(
+        'opens no page and gives no picture away for a place that went while one was asked, and has what a friend drew',
+        async () => {
+          expect(await probe.drawWhileItGoesOn()).toStrictEqual({
+            goneWhileAsked: [['no page'], ['no page']],
+            goneWhileCopied: ['copied', 'no page'],
+            stays: ['copied', 'taken', 'page null, drawn: false'],
+            drawnWhileAsked: [`page ${RED}, drawn: false`],
+          })
+        },
+        LIMIT,
+      )
+
+      await it(
         'draws on a tile of a map there alone, among what is really around it',
         async () => {
           expect(await probe.drawOnTile()).toStrictEqual({
