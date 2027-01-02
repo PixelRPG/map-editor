@@ -197,7 +197,10 @@ movement that is chosen is seen there at once.
 - **Only what is seen** (`Sight`): not what is scrolled away, on a page that is not shown, below a dialog or in a window
   nobody sees. When nothing is left the clock does not wake at all. Steps are worked out when a picture is first seen,
   8 ms in one go, so no page opens later for it.
-- **For whoever wants less motion** all of them stand still, from one moment to the next.
+- **For whoever wants less motion** all of them stand still, from one moment to the next. Only what somebody taps on
+  moves then, too: the walk on the drawing page (`isAskedFor`).
+- **The drawing page and the animation picker go by it as well** (`whileSeen`): the cards of a movement, the figure that
+  walks in the view of the game, and the rows of animations.
 - **Under a search and under "Show walls" a sheet stands still.** A search is about what is pale, and the walls are one
   large drawing that would be painted anew for each step: 4.7 % of a core, where the pictures alone take 0.9.
 - **All in sight move, not just the one under the pointer.** That was to be the way out above 3 % of a core:
@@ -299,9 +302,9 @@ What it costs:
 - On the drawing page: `packages/gjs/src/widgets/picture/` (`moves-button.ts`, `movement-choice.ts`, `moving-card.ts`, `piece-of-ground.ts`, `picture-moves.ts`;
   `steps-beside.ts`, `own-steps-row.ts`, `step-menu.ts` for steps of one's own),
   `apps/maker-gjs/src/services/moves-in-game.ts`, `whole-ground.ts`, `draw-on-picture.ts` (`stepsOn`), `SheetEdits.setMovement`
-- In the Library and the palette: `packages/gjs/src/sprite/moving/` (`steps-clock.ts`, `sight.ts`, `picture-in-steps.ts`; `letMove`
+- In the Library and the palette: `packages/gjs/src/sprite/moving/` (`steps-clock.ts`, `sight.ts`, `while-seen.ts`, `in-turn.ts`, `picture-in-steps.ts`; `letMove`
   for a single picture), `packages/gjs/src/widgets/editor/moving-tiles.ts` (the tiles of a sheet)
 - For the assistant: `apps/maker-gjs/src/assistant/building/picture-moves.ts`, `assistant/movement-words.ts`
 - Specs: `packages/drawing/src/moved-by.spec.ts`, `services/picture-steps.spec.ts`, `services/moving-sprite.spec.ts`, `services/ready-steps.spec.ts`, `services/shared-canvas.spec.ts`, `resource/sprite-set-picture.spec.ts`,
-  `scenes/paused-run.spec.ts` (the clock of a run), `steps-clock.spec.ts` (that of the lists), `moving-tiles.probe.spec.ts`, `moving-pictures.probe.spec.ts`, `packages/drawing/src/step-pixels.spec.ts`, `apps/maker-gjs/src/services/steps-in-game.gjs.spec.ts` (two people)
+  `scenes/paused-run.spec.ts` (the clock of a run), `steps-clock.spec.ts` (that of the lists), `small-pictures.probe.spec.ts` (drawing page and animation picker), `moving-tiles.probe.spec.ts`, `moving-pictures.probe.spec.ts`, `packages/drawing/src/step-pixels.spec.ts`, `apps/maker-gjs/src/services/steps-in-game.gjs.spec.ts` (two people)
 - `scripts/bench/make-large-map.mjs --flowers 400 --moving picture`, `frame-bench.py … near`

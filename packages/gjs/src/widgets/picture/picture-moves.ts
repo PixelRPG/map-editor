@@ -88,16 +88,6 @@ export function forCard(moments: readonly Moment[], picture: Picture): readonly 
   }, [])
 }
 
-/** Which of the moments is there after `ms`, over and over again. */
-export function momentAt(moments: readonly Moment[], ms: number): Moment | null {
-  let left = ms % moments.reduce((sum, moment) => sum + moment.ms, 0)
-  for (const moment of moments) {
-    if (left < moment.ms) return moment
-    left -= moment.ms
-  }
-  return null
-}
-
 /** `null` for a photo somebody brought: it has more colours than there are letters, and stands still in the game as well. */
 function inLetters(picture: Picture): Drawing | null {
   try {

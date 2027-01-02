@@ -1,10 +1,9 @@
 import type Gdk from '@girs/gdk-4.0'
-import GLib from '@girs/glib-2.0'
 import Graphene from '@girs/graphene-1.0'
 import type Gsk from '@girs/gsk-4.0'
 import type Gtk from '@girs/gtk-4.0'
 
-import { stepsClock } from '../../sprite/moving/clock.ts'
+import { clockNow, stepsClock } from '../../sprite/moving/clock.ts'
 import type { PictureInSteps } from '../../sprite/moving/picture-in-steps.ts'
 import { Sight } from '../../sprite/moving/sight.ts'
 import { type OnTheClock, WORK_MS } from '../../sprite/moving/steps-clock.ts'
@@ -56,11 +55,11 @@ export class MovingTiles implements OnTheClock {
 
   show(ms: number): number {
     // A water has fifty pictures: a few at a time, so that the page opens as fast as ever.
-    const workUntil = now() + WORK_MS
+    const workUntil = clockNow() + WORK_MS
     let next = Number.POSITIVE_INFINITY
     let hasChanged = false
     for (const tile of this.tilesInSight()) {
-      if (!tile.sprite.isWorkedOut && now() > workUntil) {
+      if (!tile.sprite.isWorkedOut && clockNow() > workUntil) {
         next = 0
         continue
       }
@@ -125,8 +124,6 @@ export class MovingTiles implements OnTheClock {
     return textureOf({ ...sheet, data })
   }
 }
-
-const now = () => GLib.get_monotonic_time() / 1000
 
 const touch = (one: InnerRect, other: InnerRect): boolean =>
   one.x < other.x + other.width &&

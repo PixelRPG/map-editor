@@ -96,7 +96,6 @@ Conventions:
 
 ## Engine / runtime
 
-- **Three small pictures have a timer of their own** — the small view and the cards of the drawing page (`movement-choice.ts`), the figure that walks on a button (`WalkButton`) and the row of the animation picker (`editor/moving-picture.ts`). `stepsClock` and `Sight` (`sprite/moving/`) know when nobody looks and would do for all. *owner: gjs, why: others were at work on the drawing page* · *added: 2027-01-01*
 - **A ground of one's own is a brush on its own tab only** — after "+ Your own" the row shows "Own grounds", and path and pond are a tab away. The engine takes a ground of any sheet (`setActiveTerrain`); the row, the recent brushes and the hand (`brush-hand.ts`) know those of the open sheet alone, by their id. See [the drawing page](docs/concepts/drawing-page.md#a-ground-of-ones-own). *owner: gjs + maker*
 - **A step of a picture is not dragged to its place** — "Earlier" and "Later" in its menu move it by one, and there are seven at most. *owner: gjs, why: a drag in that row would need a hold first, or it takes the tap* · *added: 2027-01-01*
 - **On the stage a mirrored picture is upside down** ([the stage](docs/concepts/stage.md)): the 2D canvas of gjsify loses the mirror of a whole matrix (`transform` in `@gjsify/canvas2d-core`), so whoever carries something and looks right is seen turned over in `play` and `look_at_place`. The screen of the maker and the browser are right. *owner: gjsify*

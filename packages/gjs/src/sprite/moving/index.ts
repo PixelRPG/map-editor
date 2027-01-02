@@ -1,5 +1,7 @@
 export * from './clock.ts'
+export * from './in-turn.ts'
 export * from './let-move.ts'
 export * from './picture-in-steps.ts'
 export * from './sight.ts'
 export * from './steps-clock.ts'
+export * from './while-seen.ts'
