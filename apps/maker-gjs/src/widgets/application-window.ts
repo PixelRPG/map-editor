@@ -2660,7 +2660,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     },
     sayTapTheMap: () => this._hand.sayTapTheMap(),
     choose: (placementId) => this._chooseNewThing(placementId),
-    showPage: (id) => this._library_view.objectsView.focusNewObject(id),
+    showPage: (id) => this._libraryVerbs.showNew(id),
     placeOnMap: (id) => this.activateAction('win', 'place-thing', id),
   })
 

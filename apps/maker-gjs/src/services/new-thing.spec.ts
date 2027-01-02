@@ -66,6 +66,18 @@ const picture = (data: GameProjectData) => getComponentData(data.entityLibrary![
 
 export default async () => {
   await describe('new thing — nothing the simple view would have to confess', async () => {
+    await it('somebody new is listed among the characters, unless there is no picture of them', async () => {
+      const made = (template: string, figure: object) => {
+        const data = newGame()
+        createThing(makeStore(data).store, packs, template, plain, figure)
+        return data.entityLibrary?.[0].editorData?.template
+      }
+      const picture = { spriteSetId: 'roguelike', ids: [3] as const }
+      expect(made('npc', { picture })).toBe('character')
+      expect(made('npc', {})).toBe('npc')
+      expect(made('sign', { picture })).toBe('sign')
+    })
+
     const everySystem = Object.fromEntries(Object.keys(BUILT_IN_GAME_SYSTEMS).map((id) => [id, { enabled: true }]))
     const games = {
       'a new game': newGame,

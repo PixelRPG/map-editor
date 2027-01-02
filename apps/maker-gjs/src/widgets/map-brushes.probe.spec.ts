@@ -43,6 +43,16 @@ export default async () => {
       expect(at.hand().tile).toBe(SECOND + 1)
     })
 
+    await it('takes what somebody taps on a sheet beside the open one, and paints with that sheet', async () => {
+      const at = await openBrushes()
+      at.tapBeside('plum', { col: 1, row: 0, columns: 2, rows: 1 }, [1, 2])
+      await until(() => at.hand().stamp !== null)
+      expect([at.shown.sheet, at.hand().stamp?.spriteIds]).toStrictEqual(['plum', [SECOND + 1, SECOND + 2]])
+      at.tapBeside('roguelike', { col: 5, row: 0, columns: 1, rows: 1 }, [5])
+      await until(() => at.hand().tile === 5 + 1)
+      expect([at.shown.sheet, at.hand().stamp, at.shown.tile]).toStrictEqual(['roguelike', null, 5])
+    })
+
     await it('takes a ground, which puts the tile down, and a tile, which puts the ground down', async () => {
       const at = await openBrushes()
       at.tapTile(5)

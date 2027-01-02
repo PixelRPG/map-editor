@@ -13,7 +13,7 @@ export default async () => {
     }
 
     await it(
-      'is drawn over the look that is picked, comes back until it is made, and walks in the game',
+      'is drawn over the look that is picked, is made by "Done" under a name of its own, and walks in the game',
       async () => {
         expect(await probe.drawPerson()).toStrictEqual({
           isGuided: true,
@@ -29,10 +29,8 @@ export default async () => {
           cut: 'The steps have no room up there.',
           // It went up by one, and the page does not ask to begin there.
           onStep: [RED, null],
-          isPicked: true,
-          isCalled: true,
-          last: 'This is what you drew last time.',
-          ownStep: RED,
+          isGone: true,
+          called: 'Person',
           sheet: { name: true, kind: 'character', sprites: 12 },
           pixels: [RED, RED, RED],
           isForgotten: true,
@@ -41,11 +39,10 @@ export default async () => {
       { timeout: 60_000 },
     )
 
-    await it('leads back to the look from before when nothing is drawn', async () => {
+    await it('makes nobody when nothing is drawn', async () => {
       expect(await probe.wipeIt()).toStrictEqual({
         hasLook: true,
         afterNothing: true,
-        isPicked: true,
         afterWiping: true,
       })
     })

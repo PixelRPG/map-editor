@@ -7,7 +7,7 @@ import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import type { TileStamp } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
-import type { BrushPage, Engine, RecentTiles } from '@pixelrpg/gjs'
+import type { BrushPage, Engine, RecentTiles, SheetSpan } from '@pixelrpg/gjs'
 
 import { type LoadedProject, loadProjectAsAtlas } from '../services/project-loader.ts'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
@@ -185,6 +185,9 @@ export async function openBrushes() {
     fillWith: (spriteSetId: string) => view.loadTileset(project, spriteSetId, map.spriteSets, true),
     load: (spriteSetId: string) => view.loadTileset(project, spriteSetId, map.spriteSets),
     tapTile: (id: number) => brush.emit('tile-selected', id),
+    /** Something on a sheet that is beside the open one. */
+    tapBeside: (spriteSetId: string, span: SheetSpan, indices: number[]) =>
+      brush.emit('picked-beside', { spriteSetId, span, indices }),
     dragTree: () => {
       brush.emit('tile-selected', TRUNK)
       brush.emit('stamp-selected', { span: TREE, indices: [TRUNK, TRUNK + COLUMNS] } as never)

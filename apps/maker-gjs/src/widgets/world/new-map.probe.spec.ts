@@ -40,6 +40,12 @@ export default async () => {
       })
     }
 
+    await it('have floors whose names lie free of the bar below them', async () => {
+      const dialog = await probe.openNewMap([360, 640])
+      expect(dialog.roomBelowFloors() >= 12).toBe(true)
+      dialog.close()
+    })
+
     await it('show the picked one, also where it is the last', async () => {
       const dialog = await probe.openNewMap([360, 640], probe.packs().at(-1))
       expect([dialog.rows(), dialog.more()]).toStrictEqual([[3, 3, 1], false])

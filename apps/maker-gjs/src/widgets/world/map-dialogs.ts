@@ -219,7 +219,8 @@ export function presentNewMapDialog(
 
   const tilesGroup = new Adw.PreferencesGroup({ title: _('Tiles') })
   const floorGroup = new Adw.PreferencesGroup({ title: _('Floor') })
-  const rowOf = (): Gtk.Box => new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 6 })
+  // The bar of the scroller lies over its foot, where the names are.
+  const rowOf = (): Gtk.Box => new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 6, marginBottom: 12 })
   const scroller = (child: Gtk.Widget): Gtk.ScrolledWindow =>
     new Gtk.ScrolledWindow({
       child,

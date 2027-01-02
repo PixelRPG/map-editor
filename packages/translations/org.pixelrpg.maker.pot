@@ -6529,11 +6529,11 @@ msgstr ""
 msgid "Own colour"
 msgstr ""
 
-#. Translators: on the button of a picture somebody drew in the app just now.
 msgid "Own drawing"
 msgstr ""
 
 #. Translators: the set of pictures of a game that somebody drew in the app.
+#. A name somebody gave the small ones is that of all.
 msgid "Own drawings"
 msgstr ""
 
@@ -6552,9 +6552,6 @@ msgstr ""
 
 #. Whoever it is for is there already: no new figure comes of it.
 msgid "Own picture"
-msgstr ""
-
-msgid "Own picture…"
 msgstr ""
 
 #. Translators: how a picture moves: in the steps somebody drew for it.
@@ -6737,6 +6734,9 @@ msgid "Picture %d"
 msgstr ""
 
 msgid "Picture changed"
+msgstr ""
+
+msgid "Picture from a file…"
 msgstr ""
 
 msgid "Picture number"

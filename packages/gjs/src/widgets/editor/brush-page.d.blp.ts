@@ -52,6 +52,7 @@ export declare const InternalChildren: [
   "walls_legend",
   "sheet_bar",
   "sheet_scroller",
+  "sheets_box",
   "sheet",
   "starter_shelf",
   "empty_state",
@@ -96,6 +97,7 @@ export interface Children {
   _walls_legend: Gtk.Label;
   _sheet_bar: Gtk.Scrollbar;
   _sheet_scroller: Gtk.ScrolledWindow;
+  _sheets_box: Gtk.Box;
   _sheet: GObject.Object;
   _starter_shelf: GObject.Object;
   _empty_state: Adw.StatusPage;

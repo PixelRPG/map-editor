@@ -36,7 +36,7 @@ export function presentSpriteSetImport(
   importDialog(kind, onImported, sizes).present(parent)
 }
 
-/** "Own picture…": the person chooses a file at once, then sees what becomes of it. */
+/** "Picture from a file…": the person chooses a file at once, then sees what becomes of it. */
 export function presentOwnPicture(
   parent: Gtk.Widget,
   onImported: (result: SpriteSetImportResult) => void,

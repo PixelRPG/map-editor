@@ -75,6 +75,9 @@ export const SWITCH_TEMPLATE_ID = 'switch'
 /** The template that asks what is inside. */
 export const CHEST_TEMPLATE_ID = 'chest'
 
+/** Somebody to meet. */
+export const PERSON_TEMPLATE_ID = 'npc'
+
 /**
  * The v1 built-in template set. `character` is owned by the Cast view;
  * the rest are world objects placed on maps. Each seeds sensible defaults
@@ -82,7 +85,7 @@ export const CHEST_TEMPLATE_ID = 'chest'
  */
 export const ENTITY_TEMPLATES: EntityTemplate[] = [
   {
-    id: 'npc',
+    id: PERSON_TEMPLATE_ID,
     label: N_('Person'),
     icon: 'avatar-default-symbolic',
     description: N_('A person who talks to your hero and can walk around.'),

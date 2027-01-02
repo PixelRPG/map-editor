@@ -82,6 +82,15 @@ export async function openNewMap([width, height]: readonly [number, number], pic
       cards.every((card) => all(card, (w): w is SheetThumbnail => w instanceof SheetThumbnail).length === 1),
     /** Without scrolling: the button lies in the window. */
     isCreateInSight: () => create !== undefined && create.get_mapped() && box(create).bottom <= window.get_height(),
+    /** What is free below the names of the floors, where the bar of their row lies. */
+    roomBelowFloors() {
+      const isScroller = (w: Gtk.Widget): w is Gtk.ScrolledWindow => w instanceof Gtk.ScrolledWindow
+      const row = all(dialog, isScroller)
+        .filter((one) => all(one, isLabel).some(({ label }) => label === 'Empty'))
+        .at(-1)
+      if (!row) throw new Error('there is no row of floors')
+      return box(row).bottom - Math.max(...all(row, isLabel).map((label) => box(label).bottom))
+    },
     more() {
       const button = all(dialog, isButton).find((one) => one.get_mapped() && nameOf(one) === 'More…')
       button?.emit('clicked')

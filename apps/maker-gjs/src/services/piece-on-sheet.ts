@@ -21,6 +21,9 @@ import type { ProjectStore } from './project-store.ts'
 /** What the id of a sheet with large drawings begins with. */
 export const OWN_PIECES = 'own-pieces'
 
+/** Whether a sheet is one of those, whoever of a game with friends it belongs to. */
+export const isOwnPieces = (spriteSetId: string): boolean => spriteSetId.startsWith(OWN_PIECES)
+
 /** A picture of several tiles on a sheet, with all the sheet says of it: what one step of work brings, changes or takes. */
 export interface PieceOnSheet {
   readonly spriteSetId: string
@@ -126,7 +129,7 @@ export async function putPiece(
 export function takePieceOut(store: Pick<ProjectStore, 'resource' | 'sheets' | 'deleteSpriteSet'>, from: PieceOnSheet) {
   const { spriteSetId } = from
   const sheet = store.resource?.spriteSets.get(spriteSetId)?.data
-  const isLast = spriteSetId.startsWith(OWN_PIECES) && sheet?.sprites.length === spritesOf(from).length
+  const isLast = isOwnPieces(spriteSetId) && sheet?.sprites.length === spritesOf(from).length
   if (isLast && store.deleteSpriteSet(spriteSetId, { isUndo: true })) return true
   return store.sheets.takeOutPictures(
     spriteSetId,

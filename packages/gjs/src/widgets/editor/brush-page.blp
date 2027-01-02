@@ -300,11 +300,16 @@ template $PixelRpgBrushPage : Adw.Bin {
             vscrollbar-policy: never;
             propagate-natural-height: true;
 
-            child: $PixelRpgTileSheet sheet {
-              show-walls: bind walls_toggle.active;
+            child: Gtk.Box sheets_box {
+              orientation: vertical;
+              spacing: 12;
 
-              accessibility {
-                label: _("Tiles");
+              $PixelRpgTileSheet sheet {
+                show-walls: bind walls_toggle.active;
+
+                accessibility {
+                  label: _("Tiles");
+                }
               }
             };
           }

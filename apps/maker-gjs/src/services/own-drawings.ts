@@ -10,6 +10,9 @@ import type { ProjectStore } from './project-store.ts'
 const SHEET_ID = 'own-drawings'
 const COLUMNS = 8
 
+/** Whether a sheet is one of those. */
+export const isOwnDrawings = (spriteSetId: string): boolean => `${spriteSetId}-`.startsWith(`${SHEET_ID}-`)
+
 type SheetShape = Pick<SpriteSetData, 'id' | 'kind' | 'spriteWidth' | 'spriteHeight'>
 
 /** Where a picture of a sheet is. */
@@ -32,7 +35,7 @@ export function sheetOfDrawings<T extends SheetShape>(
 ): T | null {
   const isMeant = (sheet: T | undefined): sheet is T =>
     !!sheet &&
-    (sheet.id === SHEET_ID || sheet.id.startsWith(`${SHEET_ID}-`)) &&
+    isOwnDrawings(sheet.id) &&
     sheet.kind !== 'character' &&
     sheet.spriteWidth === width &&
     sheet.spriteHeight === height

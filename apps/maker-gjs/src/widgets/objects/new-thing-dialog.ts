@@ -33,7 +33,13 @@ import { nextThingName, resolveThingName } from '../../services/new-thing-draft.
 import { NewThingItem } from '../../services/new-thing-item.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
 import { cardGrid, choiceCard } from './choice-card.ts'
-import { type AskOwnPicture, type DrawOwnLook, type FigureCard, FigureChoiceGroup } from './figure-choice.ts'
+import {
+  type AskOwnPicture,
+  drawAndMake,
+  type DrawOwnLook,
+  type FigureCard,
+  FigureChoiceGroup,
+} from './figure-choice.ts'
 import { openerRow } from './opener-row.ts'
 
 /**
@@ -367,14 +373,19 @@ function namePage(
   // Whatever has a row for its picture shows it there.
   const looks = figures.length > 0 || !isSeen || look ? figures : onlyLook(template, options)
   // The row of the picture has a page to draw on already.
-  const drawOwn: DrawOwnLook | undefined =
-    drawOwnLook && !look ? (...asked) => drawOwnLook(template, ...asked) : undefined
-  const figure = looks.length > 0 || askOwn ? new FigureChoiceGroup({}, looks, askOwn && { askOwn, drawOwn }) : null
+  const draw =
+    drawOwnLook && !look
+      ? drawAndMake(
+          (...asked) => drawOwnLook(template, ...asked),
+          (drawn) => commit(drawn),
+        )
+      : undefined
+  const figure = looks.length > 0 || askOwn ? new FigureChoiceGroup({}, looks, askOwn && { askOwn, draw }) : null
   if (offered) figure?.suggest(figureFor(offered.picked, options.heroLook))
   if (figures.length === 0) figure?.suggest(looks[0]?.id)
 
   const create = new Gtk.Button({ label: _('Create'), cssClasses: ['suggested-action'] })
-  const commit = () => {
+  const commit = (ownLook = figure?.getOwnLook()) => {
     const switchFlag = switchFlagOf(thing.itemId)
     onCreate({
       name: resolveThingName(entry.get_text(), suggestion),
@@ -384,13 +395,13 @@ function namePage(
       newItem: inside?.newItem,
       newItemPicture: inside?.newItemPicture,
       figure: figures.length > 0 ? figure?.getFigure() : undefined,
-      ownLook: figure?.getOwnLook(),
+      ownLook,
       picture: look ? asThingPicture(thing.pictureOf(entry.get_text())) : undefined,
     })
   }
   showPicture()
-  signalsOf(create).connect(create, 'clicked', commit)
-  signalsOf(entry).connect(entry, 'entry-activated', commit)
+  signalsOf(create).connect(create, 'clicked', () => commit())
+  signalsOf(entry).connect(entry, 'entry-activated', () => commit())
 
   const header = new Adw.HeaderBar()
   header.pack_end(create)

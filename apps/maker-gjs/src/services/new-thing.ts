@@ -25,6 +25,7 @@ import {
   textLanguages,
 } from '@pixelrpg/engine'
 import { withChoice } from './behaviour-choice.ts'
+import { withCastMembership } from './cast-membership.ts'
 import {
   type FightingChange,
   type FightingReport,
@@ -42,6 +43,7 @@ import {
   GATE_BY_SWITCH,
   LOCK_TEMPLATE_ID,
   type OfferedTemplate,
+  PERSON_TEMPLATE_ID,
   SWITCH_TEMPLATE_ID,
 } from './entity-templates.ts'
 import { newFlag } from './flags-edit.ts'
@@ -437,7 +439,9 @@ export function createThing(
   const flag = isBySwitch ? opener?.flag || choices.switchFlag : flags.own
   const seeded = withItsItem(flag ? withFlag(seed, flag) : seed, template.id, gives, opener, choices)
   const chosen = choices.behaviour ? withChoice(seeded, choices.behaviour) : seeded
-  store.upsertEntity(carriedWhenNew(chosen, data, choices.tagsOf ?? (() => [])), 'objects')
+  // Somebody is looked for among the characters, wherever they were made. That page cannot show one without a picture.
+  const listed = template.id === PERSON_TEMPLATE_ID && picture ? withCastMembership(chosen, true) : chosen
+  store.upsertEntity(carriedWhenNew(listed, data, choices.tagsOf ?? (() => [])), 'objects')
 
   return {
     id,
