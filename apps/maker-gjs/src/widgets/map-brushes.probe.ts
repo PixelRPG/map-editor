@@ -90,28 +90,29 @@ export async function openBrushes() {
     isStripDrawn: false,
     ring: null,
   }
+  const note = (told: Partial<Shown>): void => void Object.assign(shown, told)
   let stopsAsked = 0
   const worded: string[] = []
-  listen(brush, 'selectTile', (id: number | null) => void (shown.tile = id))
-  listen(brush, 'selectStamp', (span: object | null) => void (shown.block = span))
-  listen(brush, 'selectTerrain', (id: string | null) => void (shown.ground = id))
-  listen(brush, 'selectTileset', (id: string) => void (shown.sheet = id))
+  listen(brush, 'selectTile', (id: number | null) => note({ tile: id }))
+  listen(brush, 'selectStamp', (span: object | null) => note({ block: span }))
+  listen(brush, 'selectTerrain', (id: string | null) => note({ ground: id }))
+  listen(brush, 'selectTileset', (id: string) => note({ sheet: id }))
   listen(brush, 'setTerrains', (chips: readonly { id: string; tiles: readonly unknown[] }[], id: string | null) => {
     shown.grounds = chips.map((chip) => chip.id)
     shown.groundPictures = chips.map(({ tiles }) => tiles.filter(Boolean).length)
     shown.ground = id
   })
-  listen(brush, 'setSheet', (_texture: unknown, _grid: unknown, walls: Shown['walls']) => void (shown.walls = walls))
-  listen(brush, 'setCollision', (walls: Shown['walls']) => void (shown.walls = walls))
+  listen(brush, 'setSheet', (_texture: unknown, _grid: unknown, walls: Shown['walls']) => note({ walls: walls }))
+  listen(brush, 'setCollision', (walls: Shown['walls']) => note({ walls: walls }))
   listen(brush, 'setPictures', (id: string) => void worded.push(id))
-  listen(brush, 'setBuilding', (held: { id: string } | null) => void (shown.building = held?.id ?? null))
-  listen(brush, 'setCanPull', (canPull: boolean) => void (shown.canPull = canPull))
+  listen(brush, 'setBuilding', (held: { id: string } | null) => note({ building: held?.id ?? null }))
+  listen(brush, 'setCanPull', (canPull: boolean) => note({ canPull: canPull }))
   listen(brush, 'setBrushStops', () => void stopsAsked++)
   listen(recentTiles, 'setBrushes', (brushes: readonly { key: string; tile?: { paintable: unknown } }[]) => {
     shown.strip = brushes.map(({ key }) => key)
     shown.isStripDrawn = Boolean(brushes[0]?.tile?.paintable)
   })
-  listen(recentTiles, 'setActive', (key: string | null) => void (shown.ring = key))
+  listen(recentTiles, 'setActive', (key: string | null) => note({ ring: key }))
 
   let hand = NOTHING
   let zone: object | null = null
