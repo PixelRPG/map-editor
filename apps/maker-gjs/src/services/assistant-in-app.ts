@@ -2,7 +2,6 @@ import {
   ASSISTANT_PEER_ID,
   type Command,
   type Engine,
-  GAME_SYSTEMS_SET_KIND,
   type JoinedCommand,
   isCharacterEntity,
   isGameSystemOn,
@@ -31,7 +30,7 @@ export interface AssistantToasts extends FigureToasts {
 export interface AssistantInAppHost {
   readonly store: ProjectStore
   readonly toasts: AssistantToasts
-  engine(): Pick<Engine, 'currentMapId' | 'isStroking' | 'mayChangeProject' | 'pointAt'> | null
+  engine(): Pick<Engine, 'currentMapId' | 'isStroking' | 'pointAt'> | null
   /** Write the edits of the maps now. The map that could not be written, or `null`. */
   saveMaps(): string | null
   /** Open the map, or look at it if it is open. */
@@ -95,10 +94,6 @@ export class AssistantInApp {
     if (names.length > 0) return { problem: { kind: 'changed', names } }
 
     const comingOn = step.systems.filter((id) => !isGameSystemOn(resource.data, id))
-    // While friends play it would count for nobody before the next run.
-    if (comingOn.length > 0 && this.host.engine()?.mayChangeProject(GAME_SYSTEMS_SET_KIND) === false)
-      return { problem: { kind: 'run' } }
-
     const edits = editsOf(step, (id) => store.mapNow(id))
     const records = recordsNow(step.records, store.data)
     const bring = () => {

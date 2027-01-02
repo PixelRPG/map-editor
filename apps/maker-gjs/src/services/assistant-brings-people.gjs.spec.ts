@@ -53,7 +53,7 @@ async function table() {
   await two.host.side.openMap('room')
   await two.guest.side.openMap('cave')
   const { store, side } = two.host
-  const asked = { opened: [] as string[], isWaiting: false }
+  const asked = { opened: [] as string[] }
   const said: { words: string; offer?: UndoOffer; show?: () => void }[] = []
   const app = new AssistantInApp({
     store,
@@ -66,7 +66,6 @@ async function table() {
       side.engine &&
       Object.assign(Object.create(side.engine) as Engine, {
         pointAt: () => {},
-        mayChangeProject: () => !asked.isWaiting,
       }),
     saveMaps: () => null,
     openMap: (mapId, ready) => {
@@ -209,22 +208,14 @@ export default async () => {
       await two.rig.close()
     })
 
-    await it('switches on the part of the game it needs, but not while friends play', async () => {
-      const { two, store, asked, said, build, both } = await table()
+    await it('switches on the part of the game it needs', async () => {
+      const { two, store, build } = await table()
       const isOn = () => store.data?.gameSystems?.[TASKS]?.enabled === true
       store.setGameSystemEnabled(TASKS, false)
       const call = { records: ALL_COME, places: [stands('room', 1)], systems: [TASKS] }
-      asked.isWaiting = true
-      expect(await build(call)).toStrictEqual({ problem: { kind: 'run' } })
-      await both()
-      expect([isOn(), said.length]).toStrictEqual([false, 0])
-      asked.isWaiting = false
+      expect(isOn()).toBe(false)
       expect(await build(call)).toStrictEqual(DONE)
       expect(isOn()).toBe(true)
-      // One that is on already waits for nobody.
-      asked.isWaiting = true
-      const rope = comes('items', { ...LAMP, id: 'rope' } as ItemDefinition)
-      expect(await build({ records: [rope], systems: [TASKS] })).toStrictEqual(DONE)
       await two.rig.close()
     })
 

@@ -47,7 +47,7 @@ export const audioGameSystem: GameSystemSpec = {
     new HeldMusicSystem(ctx.events, ctx.sounds ?? [], () => ctx.mapResource.mapData),
     new AudioSystem(ctx.events, ctx.sounds ?? [], ctx.audio, {
       map: () => ctx.mapResource.mapData,
-      config: ctx.config,
+      config: () => ctx.config,
       ground: (tileX, tileY) => tilePropertiesAt(ctx.mapResource, tileX, tileY) as Record<string, unknown>,
       reducedMotion: ctx.reducedMotion,
       languages: ctx.languages,

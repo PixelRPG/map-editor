@@ -6,6 +6,7 @@ import {
   ENTITY_REMOVE_KIND,
   ENTITY_UPSERT_KIND,
   FLAG_UPSERT_KIND,
+  GAME_SYSTEMS_SET_KIND,
   ITEM_UPSERT_KIND,
   LANGUAGES_SET_KIND,
   ROUTINE_UPSERT_KIND,
@@ -50,6 +51,13 @@ function withoutGone(item: unknown): unknown {
 const isItemOfRun = (value: unknown): boolean =>
   (isGone(value) || rawOf(value)?.isGone === undefined) && itemIn(withoutGone(value)) !== null
 
+/** A rule this app does not know stays in the record, as in the file of a game. */
+const isSystems = (value: unknown): boolean =>
+  Object.values(rawOf(value) ?? { none: null }).every((entry) => {
+    const said = rawOf(entry)
+    return typeof said?.enabled === 'boolean' && (said.config === undefined || rawOf(said.config) !== null)
+  })
+
 /** Of every edit: the fields of its payload, and whether what is in each can be used. */
 export const EDITS: Readonly<Record<string, Shape>> = {
   [ENTITY_UPSERT_KIND]: { entity: isEntityToPlay },
@@ -64,6 +72,7 @@ export const EDITS: Readonly<Record<string, Shape>> = {
     languages: (value) => languagesError(value) === null,
     plainTextLanguage: isLocaleCode,
   },
+  [GAME_SYSTEMS_SET_KIND]: { gameSystems: isSystems },
   // None twice, and every file inside the game.
   [SOUNDS_SET_KIND]: { sounds: (value) => Array.isArray(value) && sanitizeSounds(value).length === value.length },
 }

@@ -1,3 +1,4 @@
+import { CarriesComponent, FliesComponent } from '../../components/index.ts'
 import { carriableSpec } from '../../entity/specs/carriable.ts'
 import { OTHER_PROMPT_SLOT } from '../../systems/action-prompt.system.ts'
 import { BrokenLookSystem } from '../../systems/broken-look.system.ts'
@@ -64,6 +65,7 @@ export const carryingGameSystem: GameSystemSpec = {
       ],
     },
   ],
+  isInUse: ({ world }) => world.entities.some((one) => one.has(CarriesComponent) || one.has(FliesComponent)),
   runtime: (ctx) => [
     new CarrySystem(ctx),
     new CarriedLookSystem(ctx.mapResource, ctx.events, ctx.reducedMotion),

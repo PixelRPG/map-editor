@@ -385,6 +385,7 @@ export class Engine {
       },
       applyLedEdit: (mapId, edit) => this.applyLedEdit(mapId, edit),
       takeLedAir: (mapId, air) => this.takeLedAir(mapId, air),
+      friendComes: () => this.run.friendComes(),
     })
 
     // Teleport host wiring: `TeleportSystem` emits the intent (it has no

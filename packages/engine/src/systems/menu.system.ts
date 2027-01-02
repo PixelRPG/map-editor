@@ -127,8 +127,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /** What the pages tell of a game. */
 export interface MenuGame extends BagProject {
-  /** The pages its game systems fill. */
-  readonly pages?: readonly PausePage[]
+  /** The pages its game systems fill, as it is now. */
+  readonly pages?: () => readonly PausePage[] | undefined
   readonly sounds?: readonly SoundEntry[]
   readonly localPlayerId?: string
   /** A picture of the project's sheets, new for each caller. */
@@ -397,7 +397,8 @@ export class MenuSystem extends System {
   }
 
   private pausePage(scene: Scene): MenuPage {
-    const { pages = [], items = [], saves, localPlayerId } = this.game
+    const { items = [], saves, localPlayerId } = this.game
+    const pages = this.game.pages?.() ?? []
     const heroes = heroesOf(this.context(scene))
     const hasFriend = friendNamesOf(this.context(scene)).length > 0
     const isOverRun = looksOn(scene)
@@ -581,7 +582,7 @@ function bagOf({ scene, game, playerId }: MenuContext): MenuPage {
   const of = number === undefined ? undefined : { playerId, number }
   const record = recordOf(scene)
   // On the picture is the purse of one, and a window over the run may lie on it.
-  const hasPurse = game.pages?.includes('purse') && (of || looksOn(scene))
+  const hasPurse = game.pages?.()?.includes('purse') && (of || looksOn(scene))
   const gold = hasPurse ? (record.players[playerId]?.gold ?? 0) : undefined
   return bagPage(bagRows(game, record, playerId), bagRefusal(scene, playerId), of, gold)
 }

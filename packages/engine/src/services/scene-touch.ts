@@ -7,7 +7,15 @@ import { getCoveredAreas } from './covered-areas.ts'
 import { areHandsTaken } from './menu-state.ts'
 import { hasLargeLetters } from './large-letters.ts'
 import { deviceSurface, scenePicture, scenePixelRatio } from './scene-ui.ts'
-import { type TouchHand, type TouchLayout, type TouchVerb, touchControlAt, touchLayout } from './touch-layout.ts'
+import {
+  type TouchButton,
+  type TouchButtonSpec,
+  type TouchHand,
+  type TouchLayout,
+  type TouchVerb,
+  touchControlAt,
+  touchLayout,
+} from './touch-layout.ts'
 import type { UiRect } from './ui-anchor.ts'
 import { getHostInset, type UiInset } from './ui-inset.ts'
 import { onlyWatches } from './whose-eyes.ts'
@@ -220,6 +228,20 @@ export function isOnTouchControl(scene: Scene, x: number, y: number, pointer = P
   const layout = sceneTouchLayout(scene)
   const control = layout && touchControlAt(layout, x, y)
   return control !== null && (control !== 'stick' || pointer === PointerType.Touch)
+}
+
+/** The buttons there can be on this scene. A finger on one that is gone holds nothing any more. */
+export function declareTouchVerbs(scene: Scene, buttons: readonly TouchButtonSpec[] = []): void {
+  const verbs = [...buttons].sort((a, b) => a.order - b.order).map(({ verb }) => verb)
+  const before = SessionState.get(scene, TouchControlsComponent)
+  const now = new TouchControlsComponent(verbs)
+  if (before) {
+    const isThere = (button: TouchButton) => button === 'pause' || verbs.includes(button)
+    now.stick = before.stick
+    now.buttons = before.buttons.filter(({ verb }) => isThere(verb))
+    now.tapped = before.tapped.filter(isThere)
+  }
+  SessionState.set(scene, now)
 }
 
 /** Show the button of a verb, or take it away while the verb does nothing. The others keep their order. */

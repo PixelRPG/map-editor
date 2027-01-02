@@ -92,7 +92,7 @@ const isResize: Check = (value) => {
 }
 
 /** A function, for a command and what runs it import each other: the classes are there once it is called. */
-const checks = (): Shape => ({
+const checksOf = (): Shape => ({
   [PaintTileCommand.KIND]: of({ layerId: isString, spriteId: isIndex, ...CELL }),
   [EraseTileCommand.KIND]: of({ layerId: isString, ...CELL }),
   [FillTileCommand.KIND]: of({ layerId: isString, spriteId: isIndex, cells: list(of(CELL)) }),
@@ -115,6 +115,13 @@ const checks = (): Shape => ({
   [ResizeMapCommand.KIND]: isResize,
   [SetMapFloorCommand.KIND]: of({ before: isFloor, after: isFloor }),
 })
+
+let known: Shape | undefined
+/** Made when it is first asked for, for a command and what runs it import each other: the classes are there by then. */
+const checks = (): Shape => {
+  known ??= checksOf()
+  return known
+}
 
 /** Whether the devices of a run know this kind of edit, which is every one of a map. */
 export function isLedKind(kind: string): boolean {

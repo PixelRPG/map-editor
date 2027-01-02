@@ -25,7 +25,7 @@ async function atTheShore(who: string, make: typeof note | typeof stone, guests 
   const heard = scenes().map((scene) => {
     const played: string[] = []
     const player = { play: ({ id }: SoundEntry) => void played.push(id) }
-    scene.world.add(new AudioSystem(scene.mapEvents, builtinSoundBank(), player, { config: {} }))
+    scene.world.add(new AudioSystem(scene.mapEvents, builtinSoundBank(), player))
     scene.mapEvents.on(EngineEvent.THING_SPLASHED, ({ tileX, tileY }) => void played.push(`${tileX},${tileY}`))
     return played
   })

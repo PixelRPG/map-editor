@@ -36,6 +36,7 @@ import { setCollisionActive } from '../services/collision-mode.ts'
 import { showsBeginning, withoutBodies } from '../services/as-it-begins.ts'
 import { isWorldHeld } from '../services/building-alone.ts'
 import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
+import { friendLine } from '../services/friend-line.ts'
 import { heroesIn, heroOf } from '../services/heroes.ts'
 import { pictureClockOf } from '../services/picture-clock.ts'
 import { placementById } from '../services/map-lookup.ts'
@@ -47,6 +48,7 @@ import { isWorldAlive, setToolsHere } from '../services/runtime-mode.ts'
 import { renewFlagValues } from '../services/renew-flags.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import { isPutAway } from '../services/scene-life.ts'
+import { declareTouchVerbs } from '../services/scene-touch.ts'
 import { renewInRun, takeLibraryInRun } from '../services/thing-in-run.ts'
 import { staySpent } from '../services/went-off.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
@@ -54,6 +56,7 @@ import { enterStep, stepsIn } from '../services/frame-steps.ts'
 import { gearPictures } from '../game-systems/gear-picture.ts'
 import { type GameSystemRuntimeContext, type GameSystemSpec, systemsOf } from '../game-systems/game-system-spec.ts'
 import { GearLookSystem } from '../systems/gear-look.system.ts'
+import { HudSystem } from '../systems/hud.system.ts'
 import {
   CameraControlSystem,
   MapEdgeSystem,
@@ -230,8 +233,8 @@ export class MapScene extends Scene {
   public flags: readonly FlagData[]
   /** The project's declared items; the Game memory panel's bag writes check against them. */
   public items: readonly ItemDefinition[]
-  /** The components this scene may build — see {@link MapSceneOptions.componentRegistry}. */
-  public componentRegistry: ComponentSpecRegistry
+  /** The components this scene may build — see {@link MapSceneOptions.componentRegistry}. The systems hold it, so in a run it stays the same object. */
+  public readonly componentRegistry: ComponentSpecRegistry = {}
 
   /** What the scene brings itself: the editor's systems, and the one that puts the things on the map. */
   private ownSystems: System[] = []
@@ -253,7 +256,7 @@ export class MapScene extends Scene {
     this.entityLibrary = options.entityLibrary ?? []
     this.flags = options.flags ?? []
     this.items = options.items ?? []
-    this.componentRegistry = options.componentRegistry ?? BUILT_IN_COMPONENT_SPECS
+    this.takeRegistry(options.componentRegistry)
     this.ownSystems = [...this.buildEditorSystems(), ...this.buildSpawnSystem()]
     for (const system of this.ownSystems) this.world.add(system)
 
@@ -382,10 +385,9 @@ export class MapScene extends Scene {
   }
 
   private buildGameSystems(): System[] {
-    const { gameSystems: specs = [], gameSystemConfig, looksOn, isOutOfSight } = this.options
+    const { gameSystems: specs = [], looksOn, isOutOfSight } = this.options
     const role = { looksOn: looksOn !== undefined, isOutOfSight }
-    const ctx = this.systemContext()
-    return specs.flatMap((spec) => systemsOf(spec, { ...ctx, config: gameSystemConfig?.[spec.id] ?? {} }, role))
+    return specs.flatMap((spec) => systemsOf(spec, this.systemContext(spec.id), role))
   }
 
   /** The first player at this device. */
@@ -407,12 +409,20 @@ export class MapScene extends Scene {
   setOutOfSight(isOutOfSight: boolean): void {
     if (isOutOfSight === this.isOutOfSight) return
     this.options = { ...this.options, isOutOfSight }
-    const before = [...this.ownSystems, ...this.gameSystems]
     const spawns = this.ownSystems.filter((system) => system instanceof ObjectSpawnSystem)
-    // A game system builds all of its own at once. Of those that go on here the new ones are never
-    // begun, and until then a system hears and holds nothing. Each class is there once.
-    const asBefore = (system: System) => before.find((one) => one.constructor === system.constructor) ?? system
-    this.ownSystems = [...this.buildEditorSystems(), ...spawns]
+    this.exchangeSystems([...this.buildEditorSystems(), ...spawns])
+  }
+
+  /**
+   * Put in and take out what makes the systems of this scene those its options ask for, and leave the others
+   * alone. A game system builds all of its own at once. Of those that go on here the new ones are never begun,
+   * and until then a system hears and holds nothing. Each class is there once.
+   */
+  private exchangeSystems(ownSystems: System[], isAnew: (system: System) => boolean = () => false): void {
+    const before = [...this.ownSystems, ...this.gameSystems]
+    const stays = before.filter((system) => !isAnew(system))
+    const asBefore = (system: System) => stays.find((one) => one.constructor === system.constructor) ?? system
+    this.ownSystems = ownSystems
     this.gameSystems = this.buildGameSystems().map(asBefore)
     const now = [...this.ownSystems, ...this.gameSystems]
     for (const system of before) if (!now.includes(system)) this.world.remove(system)
@@ -420,16 +430,50 @@ export class MapScene extends Scene {
     putInOrder(this.world.systemManager.systems, now)
   }
 
-  /** What every game system is given, but for its own settings. */
-  systemContext(): GameSystemRuntimeContext {
+  /**
+   * Rules of the game go on or off in the run that goes on, or are set otherwise. Nobody is in the middle
+   * of anything, or the leader of the run would have waited (`mayRulesChange`). What the run remembers stays.
+   */
+  takeRules(rules: Pick<MapSceneOptions, 'gameSystems' | 'gameSystemConfig' | 'componentRegistry'>): void {
+    const before = { registry: { ...this.componentRegistry }, away: this.awayIds() }
+    this.options = { ...this.options, ...rules }
+    this.takeRegistry(rules.componentRegistry)
+    if (!this.isOutOfSight) declareTouchVerbs(this, this.systemContext().touchButtons)
+    const away = this.awayIds()
+    if (!this.hasFriends) this.friendsGoHome(before.away)
+    for (const id of away) if (!before.away.has(id)) this.despawnPlacement(id)
+    // It knows its slots by heart.
+    this.exchangeSystems(this.ownSystems, (system) => system instanceof HudSystem)
+    this.rebuildThingsOf(before.registry)
+  }
+
+  /** Whoever came along stands at home, like in a game without the rule. Who says goodbye stays where they are until the next door, as ever. */
+  private friendsGoHome(ids: ReadonlySet<string>): void {
+    for (const friend of friendLine(this.world.entities)) this.removeEntity(friend)
+    for (const placement of this.mapResource.mapData?.objectPlacements ?? []) {
+      if (ids.has(placement.id)) this.standThing(placement)
+    }
+  }
+
+  private takeRegistry(now: ComponentSpecRegistry = BUILT_IN_COMPONENT_SPECS): void {
+    for (const type of Object.keys(this.componentRegistry)) delete this.componentRegistry[type]
+    Object.assign(this.componentRegistry, now)
+  }
+
+  /** What every game system is given; `systemId`: with the settings of that one. */
+  systemContext(systemId = ''): GameSystemRuntimeContext {
     const { options } = this
     const now = () => this.options
-    const specs = options.gameSystems ?? []
+    const declared = <T>(of: (spec: GameSystemSpec) => readonly T[] | undefined) =>
+      (now().gameSystems ?? []).flatMap((spec) => of(spec) ?? [])
     return {
       events: this.mapEvents,
       mapResource: this.mapResource,
       entityLibrary: this.entityLibrary,
-      config: {},
+      // This and the lists below are asked for each time as well: a rule may change in a run.
+      get config() {
+        return now().gameSystemConfig?.[systemId] ?? {}
+      },
       tasks: options.tasks,
       sounds: options.sounds,
       credits: options.credits,
@@ -455,9 +499,15 @@ export class MapScene extends Scene {
       heroFigure: options.heroFigure,
       sprite: options.sprite,
       sheet: options.sheet,
-      hudSlots: specs.flatMap((spec) => spec.hud ?? []),
-      touchButtons: specs.flatMap((spec) => spec.touchButtons ?? []),
-      pausePages: specs.flatMap((spec) => spec.pausePages ?? []),
+      get hudSlots() {
+        return declared(({ hud }) => hud)
+      },
+      get touchButtons() {
+        return declared(({ touchButtons }) => touchButtons)
+      },
+      get pausePages() {
+        return declared(({ pausePages }) => pausePages)
+      },
       hud: options.hud,
     }
   }
@@ -468,12 +518,12 @@ export class MapScene extends Scene {
    * game systems keep what they were built with until {@link renewGameSystems}.
    */
   takeProject(options: MapSceneOptions): void {
-    const before = { library: this.entityLibrary, registry: this.componentRegistry, flags: this.flags }
+    const before = { library: this.entityLibrary, registry: { ...this.componentRegistry }, flags: this.flags }
     this.options = options
     this.entityLibrary = options.entityLibrary ?? []
     this.flags = options.flags ?? []
     this.items = options.items ?? []
-    this.componentRegistry = options.componentRegistry ?? BUILT_IN_COMPONENT_SPECS
+    this.takeRegistry(options.componentRegistry)
     this.takeFlags(before.flags)
     this.rebuildChangedThings(before.library, before.registry)
     this.refreshOutfits()
@@ -554,8 +604,7 @@ export class MapScene extends Scene {
    */
   private awayIds(): ReadonlySet<string> {
     if (!isWorldAlive(this)) return new Set()
-    const { gameSystems = [] } = this.options
-    if (!gameSystems.some(({ id }) => id === COMPANION)) return new Set()
+    if (!this.hasFriends) return new Set()
     const map = this.mapResource.mapData
     const here = (mapId: string, placementId: string) =>
       mapId === map?.id ? placementById(map, placementId) : undefined
@@ -566,10 +615,24 @@ export class MapScene extends Scene {
     return new Set(friends.map(({ placement }) => placement.id))
   }
 
+  /** Whether anybody can come along with a hero. */
+  private get hasFriends(): boolean {
+    return this.options.gameSystems?.some(({ id }) => id === COMPANION) ?? false
+  }
+
   private takeFlags(before: readonly FlagData[]): void {
     const store = SessionState.get(this, GameSaveStateComponent)
     if (store?.commit(({ world }) => renewFlagValues(world, before, this.flags)))
       SessionState.notifyMutation(this, store)
+  }
+
+  /** Those a rule that went on or off has something for. */
+  private rebuildThingsOf(before: ComponentSpecRegistry): void {
+    const other = (type: string) => type in before !== type in this.componentRegistry
+    for (const thing of this.mapResource.mapData?.objectPlacements ?? []) {
+      const components = resolvePlacementDefinition(thing, this.entityLibrary)?.components ?? []
+      if (components.some(({ type }) => other(type))) renewInRun(this, thing, thing)
+    }
   }
 
   private rebuildChangedThings(oldLibrary: readonly EntityDefinition[], oldRegistry: ComponentSpecRegistry): void {

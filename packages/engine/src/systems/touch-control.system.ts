@@ -24,6 +24,7 @@ import { TouchInputComponent } from '../components/touch-input.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import {
+  declareTouchVerbs,
   pauseButtonRect,
   restPauseButton,
   sceneTouchLayout,
@@ -194,8 +195,7 @@ export class TouchControlSystem extends System {
     this.people = [MovementComponent, TriggerComponent, PlayerComponent].map((type) =>
       world.queryManager.createQuery<ComponentCtor<Component>>([type]),
     )
-    const verbs = [...this.declared].sort((a, b) => a.order - b.order).map((button) => button.verb)
-    SessionState.set(scene, new TouchControlsComponent(verbs))
+    declareTouchVerbs(scene, this.declared)
     const pointers = scene.engine.input.pointers
     const release = () => this.letGo(scene)
     const subscriptions: Subscription[] = [

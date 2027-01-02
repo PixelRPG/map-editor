@@ -1,6 +1,7 @@
 /** What counts at once of a changed project in the run that goes on, and what waits for the next. */
 
 import { describe, expect, it } from '@gjsify/unit'
+import { playersOf } from '../game-systems/how-many-players.ts'
 import type { EntityDefinition, GameProjectData } from '../types/data/index.ts'
 import { editsForRun, projectOfRun, takeRecordEdits } from './project-of-run.ts'
 
@@ -132,6 +133,35 @@ export default async () => {
       Object.assign(now, { items, entityLibrary })
       takeRecordEdits(run, editsForRun(run, now))
       expect(run.items).toStrictEqual([PEAR] as GameProjectData['items'])
+    })
+
+    await it('has the rules as they are set at once, those that go on and off when they may, and as many players as before', async () => {
+      const now = project()
+      now.gameSystems = { audio: { enabled: true }, 'game-ui': { enabled: true, config: { players: 2 } } }
+      const run = projectOfRun(now)
+      now.gameSystems = {
+        audio: { enabled: false, config: { door: 'creak' } },
+        tasks: { enabled: true },
+        'game-ui': { enabled: true, config: { players: 4, later: 1 } },
+      }
+      const ui = { enabled: true, config: { players: 2, later: 1 } }
+      expect(takeRecordEdits(run, editsForRun(run, now, false)).hasOtherSystems).toBe(true)
+      const waiting = { audio: { enabled: true, config: { door: 'creak' } }, 'game-ui': ui }
+      expect(run.gameSystems).toStrictEqual(waiting)
+      expect(editsForRun(run, now, false)).toStrictEqual([])
+      takeRecordEdits(run, editsForRun(run, now))
+      expect(run.gameSystems).toStrictEqual({ ...now.gameSystems, 'game-ui': ui })
+      expect(editsForRun(run, now)).toStrictEqual([])
+      expect(takeRecordEdits(run, []).hasOtherSystems).toBe(false)
+    })
+
+    await it('is for one as it began, also when the game is for several by now', async () => {
+      const now = project()
+      const run = projectOfRun(now)
+      now.gameSystems = { 'game-ui': { enabled: true, config: { players: 3 } } }
+      takeRecordEdits(run, editsForRun(run, now))
+      expect(playersOf(run)).toBe(1)
+      expect(editsForRun(run, now)).toStrictEqual([])
     })
   })
 }

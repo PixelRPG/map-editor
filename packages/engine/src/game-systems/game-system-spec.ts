@@ -1,4 +1,4 @@
-import type { EventEmitter, Graphic, System } from 'excalibur'
+import type { EventEmitter, Graphic, Scene, System } from 'excalibur'
 import type { ComponentSpec, ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
@@ -269,6 +269,11 @@ export interface GameSystemSpec {
   touchButtons?: readonly TouchButtonSpec[]
   /** The pages of the pause menu this system fills. A row leads there while there is something on it. */
   pausePages?: readonly PausePage[]
+  /**
+   * Whether somebody on that map is in the middle of it, where a run that goes on may not lose it: in deep
+   * water, or with a thing over the head. Absent = it can go off whenever nothing else is under way.
+   */
+  isInUse?: (scene: Scene) => boolean
   /** ECS systems appended to `MapScene` (after the editor systems) while this system is on. */
   runtime: (ctx: GameSystemRuntimeContext) => RunSystem[]
 }
