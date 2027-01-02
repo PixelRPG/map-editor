@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { type Picture, withChange } from '@pixelrpg/drawing'
 
-import { forCard, momentAt, type Moment, readyMoments, waysOf } from './picture-moves.ts'
+import { forCard, type Moment, readyMoments, waysOf } from './picture-moves.ts'
 
 const plain = (side: number): Picture => ({
   data: new Uint8Array(side * side * 4).fill(255),
@@ -34,11 +34,8 @@ export default async () => {
       ])
     })
 
-    await it('shows each step for its time, over and over again, and nothing where there is none', async () => {
-      const both = steps([LEFT, 200], [RIGHT, 100])
-      const seen = [0, 199, 200, 299, 300, 500].map((ms) => momentAt(both, ms)?.picture)
-      expect(seen).toStrictEqual([LEFT, LEFT, RIGHT, RIGHT, LEFT, RIGHT])
-      expect([momentAt([], 40), readyMoments(plain(4), 'sways', 'usual')]).toStrictEqual([null, []])
+    await it('has no steps where nothing in the picture can move like that', async () => {
+      expect(readyMoments(plain(4), 'sways', 'usual')).toStrictEqual([])
     })
 
     await it('offers nothing for a photo with more colours than there are letters', async () => {

@@ -5,6 +5,9 @@ import Gtk from '@girs/gtk-4.0'
 import { MOVING_SPEEDS, MOVING_WAYS, type MovingSpeed, type Picture, type WayToMove } from '@pixelrpg/drawing'
 import { gettext as _, ngettext } from 'gettext'
 
+import { clockNow, stepsClock } from '../../sprite/moving/clock.ts'
+import { inTurn } from '../../sprite/moving/in-turn.ts'
+import { whileSeen } from '../../sprite/moving/while-seen.ts'
 import { signalsOf } from '../../utils/discard.ts'
 import { appendCard } from '../../utils/flow-cards.ts'
 import { fillPlaceholders } from '../../utils/placeholders.ts'
@@ -18,7 +21,6 @@ import {
   forCard,
   type GroundOfPicture,
   type Moment,
-  momentAt,
   momentsOf,
   type MovesInGame,
   readyMoments,
@@ -26,8 +28,6 @@ import {
 } from './picture-moves.ts'
 import { keepWords } from './whole-words.ts'
 
-/** Half of the shortest step: no picture is late for the eye. */
-const LOOK_MS = 50
 /** So wide it is where there is room, on a small phone and beside a page. */
 export const ROOM = 306
 const MOST_PER_LINE = 3
@@ -85,7 +85,11 @@ export class MovementChoice extends Gtk.Box {
   private readonly _owed = new Set<ChosenWay>()
   private _worker = 0
   private _begun = 0
-  private _timer = 0
+  private readonly _seen = whileSeen(this, {
+    show: (ms) => this._showAt(ms - this._begun),
+    // Each card shows the first thing that would change.
+    rest: () => void this._showAt(0),
+  })
 
   static {
     GObject.registerClass(
@@ -290,37 +294,38 @@ export class MovementChoice extends Gtk.Box {
   }
 
   private _play(): void {
-    this._begun = now()
+    this._begun = clockNow()
     this._look()
     this._workOut()
-    if (!this._isPlaying) return
-    this._timer ||= GLib.timeout_add(GLib.PRIORITY_DEFAULT, LOOK_MS, () => {
-      this._look()
-      return GLib.SOURCE_CONTINUE
-    })
+    this._seen.begin()
   }
 
   private _stop(): void {
-    for (const source of [this._timer, this._worker]) if (source) GLib.source_remove(source)
-    this._timer = 0
+    this._seen.end()
+    if (this._worker) GLib.source_remove(this._worker)
     this._worker = 0
   }
 
-  private get _isPlaying(): boolean {
-    return this.get_settings().gtk_enable_animations
+  /** Something else is on the cards. */
+  private _look(): void {
+    const isPlaying = this.get_settings().gtk_enable_animations
+    this._showAt(isPlaying ? clockNow() - this._begun : 0)
+    stepsClock.look()
   }
 
-  /** For whoever wants no motion each card shows the first thing that would change. */
-  private _look(): void {
-    const ms = this._isPlaying ? now() - this._begun : 0
-    for (const { view, shown, still } of this._cards.values()) view.setPicture(momentAt(shown, ms)?.picture ?? still)
+  private _showAt(ms: number): number {
+    let next = Number.POSITIVE_INFINITY
+    for (const { view, shown, still } of this._cards.values()) {
+      const turn = inTurn(shown, ms)
+      view.setPicture(turn?.now.picture ?? still)
+      next = Math.min(next, turn?.untilNext ?? next)
+    }
+    return next
   }
 }
 
 const isSame = (one: ChosenMovement, other: ChosenMovement): boolean =>
   one.way === other.way && one.speed === other.speed
-
-const now = (): number => GLib.get_monotonic_time() / 1000
 
 const nothingMoves = (): Gtk.Label =>
   new Gtk.Label({

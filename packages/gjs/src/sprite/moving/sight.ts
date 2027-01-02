@@ -10,7 +10,7 @@ import { SignalScope } from '../../utils/signal-scope.ts'
  * it or the window is covered. `onChange` is called when that may have changed.
  */
 export class Sight {
-  /** What cuts something off: each place that scrolls, and the window. */
+  /** What cuts something off: each place that scrolls, and the window or the popover. */
   private around: Gtk.Widget[] = []
   private readonly signals = new SignalScope()
 
@@ -22,12 +22,14 @@ export class Sight {
   /** Call it when the widget is mapped: only then it is known what is around it. */
   open(): void {
     this.close()
-    for (let one = this.widget.get_parent(); one; one = one.get_parent()) {
+    // A popover lies over the page, and nothing below cuts it off.
+    const surface = this.widget.get_native() as Gtk.Widget | null
+    for (let one = this.widget.get_parent(); one && one !== surface; one = one.get_parent()) {
       if (one instanceof Gtk.ScrolledWindow) this.follow(one)
     }
     const root = this.widget.get_root()
-    if (!(root instanceof Gtk.Window)) return
-    this.around.push(root)
+    if (!surface || !(root instanceof Gtk.Window)) return
+    this.around.push(surface)
     this.signals.connect(root, 'notify::suspended', this.onChange)
     if (hasDialogs(root)) this.signals.connect(root, 'notify::visible-dialog', this.onChange)
     this.signals.connect(root.get_settings(), 'notify::gtk-enable-animations', this.onChange)
