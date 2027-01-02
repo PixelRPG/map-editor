@@ -1,10 +1,4 @@
-import {
-  editedLike,
-  type GameProjectData,
-  isInBounds,
-  type ObjectPlacement,
-  sameJsonValue,
-} from '@pixelrpg/engine'
+import { editedLike, type GameProjectData, isInBounds, type ObjectPlacement, sameJsonValue } from '@pixelrpg/engine'
 
 import type { Changed, PlaceChange } from '../../services/built-step.ts'
 import { type PaintChange, paintedBetween } from '../../services/painted-between.ts'
