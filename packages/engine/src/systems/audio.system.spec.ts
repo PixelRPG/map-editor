@@ -18,7 +18,7 @@ import { TileTransformComponent } from '../components/tile-transform.component.t
 import { FOOTSTEP_VOLUME, PEOPLE_STEP_GAIN, PEOPLE_STEP_GAP_MS } from '../services/footstep-sound.ts'
 import { HIT_GAP_MS, HIT_VOLUME } from '../services/hit-sound.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
-import { STAND_INS } from '../services/sound-roles.ts'
+import { standInFor } from '../services/sound-roles.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -359,7 +359,7 @@ export default async () => {
       hero.removeComponent(CarriesComponent, true)
       hero.addComponent(over())
       frame()
-      expect([played, options]).toStrictEqual([['step'], [STAND_INS.lift?.bend]])
+      expect([played, options]).toStrictEqual([['step'], [standInFor('lift', 'step')?.bend]])
       const throwing = { playerId: 'local', placementId: 'stone' }
       const target = { placementId: 'wolf' }
       events.emit(EngineEvent.THING_THROWN, { ...throwing, steps: 3 })
@@ -372,6 +372,18 @@ export default async () => {
       frame()
       expect(played.at(-1)).toBe('step')
       expect(played).toHaveLength(5)
+    })
+
+    await it('hears a splash, and a step where the game has no such sound yet', async () => {
+      const lands = (more: SoundEntry[], config = {}) => {
+        const { events, played, options } = rig(true, true, more, config)
+        events.emit(EngineEvent.THING_SPLASHED, { placementId: 'stone', tileX: 1, tileY: 1 })
+        return [played, options.map(({ pitch }) => pitch)]
+      }
+      const SPLASH = { ...BUMP, id: 'splash' }
+      expect(lands([SPLASH])).toStrictEqual([['splash'], [undefined]])
+      expect(lands([])).toStrictEqual([['step'], [standInFor('splash', 'step')?.bend.pitch]])
+      expect(lands([SPLASH], { splash: '' })).toStrictEqual([[], []])
     })
 
     await it('hears a throw that takes a heart as one hit', async () => {
@@ -389,7 +401,7 @@ export default async () => {
         events.emit(EngineEvent.THING_BROKE, { placementId: 'pot' })
         return [played, options.map(({ pitch }) => pitch)]
       }
-      expect(lands({})).toStrictEqual([['step'], [STAND_INS.throw?.bend.pitch]])
+      expect(lands({})).toStrictEqual([['step'], [standInFor('throw', 'step')?.bend.pitch]])
       expect(lands({ throw: 'step', break: 'chest' })).toStrictEqual([
         ['step', 'chest'],
         [undefined, undefined],

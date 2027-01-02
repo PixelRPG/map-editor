@@ -19,6 +19,7 @@ import {
 } from '../components/index.ts'
 import { dice } from '../play-line/made-up-line.fixture.ts'
 import { HANDS_KIND } from '../play-line/hands.ts'
+import { PAST_TOLD_MS } from '../play-line/hands-in.ts'
 import { NO_NEWS_MS, type OwnHero } from '../play-line/own-hero.ts'
 import { AWAY_MS } from '../play-line/run-leader.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
@@ -396,6 +397,49 @@ export default async () => {
       expect(stood - from).toBeLessThan(96 * 1.55)
       await rig.pass(1500)
       expect(pos(rig).x).toBe(stood)
+    })
+
+    await it('walks them on while it stutters, so they are not put back', async () => {
+      const rig = await playTwo({ size: [60, 12] })
+      rig.guest.wish = RIGHT
+      await rig.pass(300)
+      const most = longestJump(rig)
+      for (let i = 0; i < 10; i++) {
+        rig.standStill(rig.leader, 160, 2)
+        await rig.pass(480)
+      }
+      expect(most()).toBeLessThan(4)
+      rig.guest.wish = {}
+      await rig.pass(1500)
+      expect(apart(rig)).toBeLessThan(1)
+    })
+
+    await it('has them stand on a dead line while it stutters, where their last word led', async () => {
+      const rig = await playTwo({ size: [60, 12] })
+      rig.guest.wish = RIGHT
+      await rig.pass(1000)
+      rig.line.cut(true)
+      const told = pos(rig).x
+      for (let i = 0; i < 5; i++) {
+        rig.standStill(rig.leader, 240, 2)
+        await rig.pass(500)
+      }
+      const stood = hero(rig, 'leader').pos.x
+      expect(stood).toBeLessThan(told + 96 * (PAST_TOLD_MS / 1000) + 2)
+      await rig.pass(300)
+      expect(hero(rig, 'leader').pos.x).toBe(stood)
+    })
+
+    await it('walks nobody by old words when it slept', async () => {
+      const rig = await playTwo({ size: [40, 12] })
+      rig.guest.wish = RIGHT
+      await rig.pass(1000)
+      const from = hero(rig, 'leader').pos.x
+      rig.line.cut(true)
+      rig.standStill(rig.leader, 10_000)
+      await rig.pass(10_000 + 600)
+      // The step that was asked for before the sleep is still gone.
+      expect(hero(rig, 'leader').pos.x - from).toBeLessThan(2)
     })
 
     await it('goes no step with the old button when the device slept, until it hears of the run', async () => {

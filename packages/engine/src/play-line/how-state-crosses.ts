@@ -142,7 +142,7 @@ export const STATE: { readonly [C in ComponentNames<typeof components>]: StateAn
   ArmedComponent: self('follows from what a hero has in the hand, which crosses'),
   FliesComponent: DECIDING,
   SeesStarsComponent: DECIDING,
-  BrokenThingsComponent: DECIDING,
+  AwayThingsComponent: DECIDING,
   CarriesComponent: state('what a hero has over the head, and whether there is room to throw it or to put it down'),
   CollisionComponent: AUTHORED,
   CustomDataComponent: AUTHORED,

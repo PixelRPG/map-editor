@@ -15,6 +15,7 @@ import { SessionState } from '../utils/session-state.ts'
 import type { TileCoord } from './actor-tile.ts'
 import { heroesIn, isHeroOn } from './heroes.ts'
 import { isDryGround, isSpokenFor } from './moved-things.ts'
+import { isOpenWater } from './open-water.ts'
 import { adjacentTile } from './trigger-at.ts'
 
 /** So many steps away one still sees that it was put down, and by whom. */
@@ -82,6 +83,8 @@ export interface GroundFor {
   readonly isPassable: (tile: TileCoord) => boolean
   /** Nothing stops it there in the air: ground one can walk on, with nobody and nothing on it but heroes. */
   readonly isOpen: (tile: TileCoord) => boolean
+  /** It falls into water there, if nobody swims in the way. */
+  readonly isWater: (tile: TileCoord) => boolean
 }
 
 /** Asked once for each place that is looked for: it holds for one moment only. */
@@ -120,15 +123,26 @@ export function groundFor(
     if (there.some((one) => one.has(CarriableComponent))) return true
     return isDry(tile) && !there.some((one) => one.has(CollisionComponent))
   }
-  return { isFree, isPassable, isOpen }
+  // Something that only goes off is no lid on the water.
+  const isWater = (tile: TileCoord): boolean => isOpenWater(map, tile) && !(at.get(nameOf(tile)) ?? []).some(takesRoom)
+  return { isFree, isPassable, isOpen, isWater }
 }
 
 /** Whether `thing` cannot share its tile: it is solid, walks, can be taken, or does something. */
 function needsItsTile(thing: Entity): boolean {
-  if (thing.has(CollisionComponent) || thing.has(MovementComponent)) return true
-  if (thing.has(ItemComponent) || thing.has(TeleportComponent)) return true
+  if (takesRoom(thing)) return true
   const on = thing.get(TriggerComponent)?.on
   return on !== undefined && on !== 'none'
+}
+
+/** Whether there is a body, something to take or a door. */
+function takesRoom(thing: Entity): boolean {
+  return (
+    thing.has(CollisionComponent) ||
+    thing.has(MovementComponent) ||
+    thing.has(ItemComponent) ||
+    thing.has(TeleportComponent)
+  )
 }
 
 const nameOf = ({ tileX, tileY }: TileCoord): string => `${tileX},${tileY}`

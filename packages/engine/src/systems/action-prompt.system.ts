@@ -104,7 +104,7 @@ export class ActionPromptSystem extends System {
   /** Heroes before a thing the other button could lift, and those of them whose blow goes first. */
   private readers: readonly Actor[] = []
   private forABlow: readonly Actor[] = []
-  /** The friends who are busy with an enemy. One who begins from where they stand changes no tile. */
+  /** Who is busy with an enemy, and what flies. One that begins from where it stands changes no tile. */
   private busy: readonly Entity[] = []
 
   constructor(

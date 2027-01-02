@@ -61,6 +61,8 @@ export interface Pair {
   readonly walls?: readonly Tile[]
   /** From this column on everything is water. */
   readonly waterFrom?: number
+  /** More water, tile by tile. */
+  readonly ponds?: readonly Tile[]
   /** That water is a wall, which only who swims may enter. */
   readonly isDeep?: boolean
   /** A hero without hit points stands up again; else the run is over. */
@@ -73,7 +75,7 @@ export interface Pair {
 
 /** Where heroes are put: a field of 12 by 12 tiles in both maps, if a spec wants no other size, with what it wants on the first. */
 export interface Field
-  extends Pick<Pair, 'things' | 'walls' | 'waterFrom' | 'isDeep' | 'getsUp' | 'canCarry' | 'sheets'> {
+  extends Pick<Pair, 'things' | 'walls' | 'waterFrom' | 'ponds' | 'isDeep' | 'getsUp' | 'canCarry' | 'sheets'> {
   readonly start: Tile
   /** Tables of the first map, which one talks over. */
   readonly counters?: readonly Tile[]
@@ -103,6 +105,7 @@ export async function field({
   figures = {},
   tasks,
   waterFrom,
+  ponds = [],
   isDeep = false,
   getsUp = true,
   canCarry = false,
@@ -112,12 +115,13 @@ export async function field({
   sheets = {},
 }: Field) {
   Logger.getInstance().clearAppenders()
+  const isWet = (x: number, y: number) => x >= (waterFrom ?? columns) || ponds.some(([px, py]) => px === x && py === y)
   const ground = (solid: readonly Tile[]) =>
     Array.from({ length: columns * rows }, (_, i) => ({
       x: i % columns,
       y: Math.floor(i / columns),
       spriteSetId: 'tiles',
-      spriteId: i % columns >= (waterFrom ?? columns) ? (isDeep ? 2 : 1) : 0,
+      spriteId: isWet(i % columns, Math.floor(i / columns)) ? (isDeep ? 2 : 1) : 0,
       ...(solid.some(([x, y]) => i === y * columns + x) && { solid: true }),
     }))
   const game = await open((maps) => {

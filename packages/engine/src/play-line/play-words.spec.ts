@@ -11,7 +11,7 @@ import { EVENTS } from './what-crosses.ts'
 
 /** What an app with this version understands of the run another device leads. */
 const WORDS = {
-  version: 18,
+  version: 19,
   kinds:
     'bag building cannot edit file-piece file-want game hands look-on part places project ready refused reply scene sent-away sheet skip step whole',
   /** Edits of a map. */

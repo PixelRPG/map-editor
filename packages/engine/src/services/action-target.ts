@@ -1,5 +1,7 @@
 import type { Entity } from 'excalibur'
 import { CompanionComponent } from '../components/companion.component.ts'
+import { FigureLayersComponent } from '../components/figure-layers.component.ts'
+import { FliesComponent } from '../components/flies.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -19,7 +21,7 @@ export interface Stance {
  * What a press of the action button uses: everything on the tile the hero
  * faces, and where nothing there answers, the nearest thing that does. Whoever
  * stands beside or on somebody and presses means them. Not a friend who is busy
- * with an enemy: they are often right in front, and a talk would stop the fight.
+ * with an enemy: they are often right in front, and a talk would stop the fight. Nor a thing in the air.
  * Somebody who goes about may stand on a thing one can walk over, like a hole in
  * the ground. They are what one sees there, so they answer before it.
  *
@@ -35,7 +37,7 @@ export function actionTargets(
   map: MapResource | undefined,
   carries = false,
 ): readonly Entity[] {
-  const things = all.filter((thing) => !isBusy(thing) && !(carries && isLiftable(thing)))
+  const things = all.filter((thing) => thing.isActive && !isBusy(thing) && !(carries && isLiftable(thing)))
   const ahead = adjacentTile(hero.tileX, hero.tileY, hero.facing)
   const faced = things.filter((thing) => triggerAt(thing, ahead.tileX, ahead.tileY, 'action-button'))
   const toLift = faced.find(isLiftable)
@@ -79,8 +81,12 @@ function overCounter(things: readonly Entity[], hero: Stance, map: MapResource |
   return found ?? null
 }
 
-/** Whether `thing` is a friend at an enemy, or on the way there. */
+/**
+ * Whether nobody can turn to `thing` now: a friend at an enemy or on the way there, or what was
+ * thrown and is not on its tile yet. Where the run is led that is known, elsewhere it is what one sees.
+ */
 export function isBusy(thing: Entity): boolean {
+  if (thing.has(FliesComponent) || thing.get(FigureLayersComponent)?.move?.isThrown) return true
   return Boolean(thing.get(CompanionComponent)?.post)
 }
 

@@ -10,7 +10,7 @@ import { actorSpawnPosition, type TileCoord } from '../services/actor-tile.ts'
 import { standingOf } from '../services/heroes.ts'
 import { liftedByOther } from '../services/other-button.ts'
 import { placeFor } from '../services/set-down.ts'
-import { throwGoal } from '../services/throw-way.ts'
+import { throwGoal, wordsOf } from '../services/throw-way.ts'
 import { EngineEvent } from '../types/index.ts'
 import type { LedScene, LedWorld } from './led-scene.ts'
 import type { Place, Places } from './messages.ts'
@@ -173,9 +173,8 @@ export class OwnLoad {
       return
     }
     if (!this.standAt(thing, goal)) return
-    const { steps, aim } = goal
     this.thrown.add(placementId)
-    world.events.emit(EngineEvent.THING_THROWN, { playerId, placementId, steps, ...(aim && { aim }) })
+    world.events.emit(EngineEvent.THING_THROWN, { playerId, placementId, ...wordsOf(goal) })
   }
 
   private putDown(hero: Actor, thing: Actor): void {

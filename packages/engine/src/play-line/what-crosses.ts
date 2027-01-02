@@ -1,3 +1,4 @@
+import { WATER_ENDS, type WaterEnd } from '../services/into-water.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import { isMapMood, mapMusicError, type MapMusic } from '../types/data/index.ts'
 import type { HandedWay } from '../types/left-things.ts'
@@ -45,6 +46,8 @@ export interface Crosses<E extends EngineEvent> {
 
 /** More answers than any question has room for. */
 const MAX_ANSWERS = 64
+
+const waterEndIn = (value: unknown): WaterEnd | null => WATER_ENDS.find((end) => end === value) ?? null
 
 const nothing = () => ({}) as Record<string, never>
 
@@ -298,14 +301,15 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
   },
   [EngineEvent.THING_THROWN]: {
     crosses: true,
-    there: 'shows it in the air; where it lands is state',
+    there: 'shows it in the air and how it falls into water; where it lands, and that it is gone, is state',
     read: (raw) => {
       const [playerId, placementId, steps] = [nameIn(raw.playerId), nameIn(raw.placementId), countIn(raw.steps)]
-      const aim = maybe(raw, 'aim', tileIn)
-      if (playerId === null || placementId === null || steps === null || !aim) return null
-      return { playerId, placementId, steps, ...aim }
+      const [aim, into] = [maybe(raw, 'aim', tileIn), maybe(raw, 'into', waterEndIn)]
+      if (playerId === null || placementId === null || steps === null || !aim || !into) return null
+      return { playerId, placementId, steps, ...aim, ...into }
     },
   },
+  [EngineEvent.THING_SPLASHED]: stays('every device says it for itself when it has shown the flight'),
   [EngineEvent.THING_HIT]: {
     crosses: true,
     there: 'ends its flight and shows the stars; the heart and that the enemy stands still come by themselves',

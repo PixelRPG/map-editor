@@ -67,7 +67,8 @@ export default async () => {
         ['crunch', 'ground - - game:floor'],
         ['hurt', 'hit - - game:', 'stars - - game:'],
         ['creak', 'door - - game:'],
-        ['step', 'lift - - game:', 'throw - - game:'],
+        // Its bank is older than the splash.
+        ['step', 'lift - - game:', 'throw - - game:', 'splash - - game:'],
         ['bump', 'break - - game:'],
       ])
     })

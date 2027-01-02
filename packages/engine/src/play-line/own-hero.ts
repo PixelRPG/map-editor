@@ -3,7 +3,6 @@ import { DialogueStateComponent } from '../components/dialogue-state.component.t
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { LedBodyComponent } from '../components/led-body.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
-import { wasAway } from '../services/frame-steps.ts'
 import type { HandsStep, LineHands } from '../services/line-hands.ts'
 import type { Facing } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -11,15 +10,10 @@ import { goneAgain, type Spot } from './gone-again.ts'
 import type { Hands } from './hands.ts'
 import { OLDEST_MS } from './hands-in.ts'
 import { HandsOut } from './hands-out.ts'
-import { Silence } from './silence.ts'
+import { frameAwake, Silence } from './silence.ts'
 
 /** Nothing newer from the leader for so long, and the hero stands: they would only have to be thrown back. */
 export const NO_NEWS_MS = 500
-/**
- * No frame counts for more of that. Two long ones in a row, and the news is half a second old though
- * newer words wait to be read, so a slow phone would stand again and again with the button down.
- */
-const LONGEST_FRAME_MS = 100
 /** A hero that is somewhere else than the leader has them gets there in about this time. */
 const PUT_RIGHT_MS = 100
 /** From about a tile on it is no mistake of a step: they were put there, and are there at once. */
@@ -80,7 +74,7 @@ export class OwnHero implements LineHands {
     private readonly onOff: (px: number) => void = () => {},
   ) {
     this.out = new HandsOut(scene)
-    this.silence = new Silence(now(), newsAge)
+    this.silence = new Silence(now(), frameAwake)
   }
 
   /** They pressed the button a moment before this map was there: it is down in the first step, whatever it is by now. */
@@ -256,9 +250,6 @@ export class OwnHero implements LineHands {
     return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share }
   }
 }
-
-/** After a sleep the button may be up long since and the run elsewhere: that counts in full, until they hear how it is. */
-const newsAge = (frameMs: number): number => (wasAway(frameMs) ? frameMs : Math.min(frameMs, LONGEST_FRAME_MS))
 
 const facingOf = (hero: Actor): Facing | null => hero.get(PlayerActorComponent)?.facing ?? null
 

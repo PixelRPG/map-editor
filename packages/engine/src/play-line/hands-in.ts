@@ -1,6 +1,7 @@
 import type { InputIntent } from '../utils/player-input.ts'
 import { type Hands, type Presses, type Way, wishOfWay } from './hands.ts'
 import { PlayClock } from './play-clock.ts'
+import { frameAwake, Silence } from './silence.ts'
 
 /** So long after the guest their hero goes here, so that a change is nearly always known when it is wanted. */
 export const HANDS_LATE_MS = 66
@@ -8,7 +9,7 @@ export const HANDS_LATE_MS = 66
  * So far past the last thing that was told they go on as they went, or they would halt with every
  * message that is lost. No farther: time that is over is not gone again, whatever is told of it later.
  */
-const PAST_TOLD_MS = 66
+export const PAST_TOLD_MS = 66
 /** Nothing new for so long, and nothing is done for them any more: the line may be gone. */
 export const HANDS_SILENCE_MS = 300
 /** The hero catches up by that much of a step, and nobody walks faster by saying so. */
@@ -56,7 +57,8 @@ export class HandsIn {
   private clock = new PlayClock(HANDS_LATE_MS)
   private ways: Way[] = []
   private newestMs = -1
-  private heardAt = Number.NEGATIVE_INFINITY
+  /** Since the last word, as far as this device was awake; `null` before the first one. */
+  private silence: Silence | null = null
   private played: number | null = null
   /** The line was gone since the last step: what they did meanwhile is not known. */
   private wasGone = false
@@ -68,21 +70,18 @@ export class HandsIn {
     return this.played
   }
 
-  /** Whether the hero stands because nothing comes any more. */
-  isSilent(nowMs: number): boolean {
-    return nowMs - this.heardAt > HANDS_SILENCE_MS
-  }
-
   hear({ atMs, ways, action, attack }: Hands, nowMs: number): void {
     // One that was overtaken has nothing the newer one does not say.
     if (atMs <= this.newestMs) return
     this.findClock(atMs, nowMs)
+    this.silence ??= new Silence(nowMs, frameAwake)
+    this.silence.look(nowMs)
     if (this.newestMs >= 0 && atMs - this.newestMs > HOLE_MS) {
       this.wasGone = true
-      if (this.isLongSilent(nowMs)) this.forgetPresses()
+      if (this.silence.ms > MOST_LATE_MS) this.forgetPresses()
     }
     this.newestMs = atMs
-    this.heardAt = nowMs
+    this.silence.end()
     for (const way of ways) if (!this.ways.some((known) => known.atMs === way.atMs)) this.ways.push(way)
     this.ways.sort((a, b) => a.atMs - b.atMs)
     this.action.hear(action)
@@ -92,9 +91,10 @@ export class HandsIn {
   /** What the hero does in the step that begins now and is `elapsedMs` long. A button is held for one step with each press. */
   next(elapsedMs: number, nowMs: number): RemoteWish {
     const wanted = this.clock.at(nowMs)
-    if (wanted === null || !(elapsedMs > 0)) return NOTHING
+    this.silence?.look(nowMs)
+    if (wanted === null || !this.silence || !(elapsedMs > 0)) return NOTHING
     // One frame of theirs can take that long. What they did in it comes with the next word.
-    if (this.isSilent(nowMs)) return NOTHING
+    if (this.silence.ms > HANDS_SILENCE_MS) return NOTHING
     const until = Math.min(wanted, this.newestMs + PAST_TOLD_MS)
     const from = this.goesOnFrom(until)
     const to = Math.max(from, Math.min(until, from + elapsedMs * (1 + CATCH_UP)))
@@ -146,10 +146,6 @@ export class HandsIn {
       endMs = Math.min(endMs, atMs)
     }
     return oldestMs
-  }
-
-  private isLongSilent(nowMs: number): boolean {
-    return nowMs - this.heardAt > MOST_LATE_MS
   }
 
   /** Nobody waits for time in which they only stood: that is where a hero who is late catches up. */
