@@ -6,6 +6,7 @@ import { emptyPicture, type Picture } from '@pixelrpg/drawing'
 import { until } from '@pixelrpg/engine/until'
 import { type CardGallery, type GalleryCard, TileSheet } from '@pixelrpg/gjs'
 
+import { MapPictures, type MapPicturesHost } from '../services/map-pictures.ts'
 import { keepDrawing } from '../services/own-drawings.ts'
 import { keepPiece } from '../services/own-pieces.ts'
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
@@ -23,7 +24,7 @@ export { sheetToBeginWith }
 
 const PX = 16
 /** A picture of one tile, all of one grey. */
-const grey = (shade: number): Picture => {
+export const grey = (shade: number): Picture => {
   const picture = emptyPicture({ width: PX, height: PX })
   picture.data.fill(255)
   for (let at = 0; at < picture.data.length; at += 4) picture.data.fill(shade, at, at + 3)
@@ -49,6 +50,38 @@ export async function choices() {
   return withDrawnAsOne(found.filter((one) => one !== null))
 }
 
+/** Somebody takes one of the drawn sheets for a map without any: what the map has then, what was said, and after Undo. */
+export async function putOnMap(spriteSetId: string) {
+  const { project, store } = await gameWithDrawings()
+  const [{ id: mapId, spriteSets = [] }] = store.mapDatas()
+  const drawnOn = () =>
+    store.mapSheets
+      .of(mapId)
+      .map(({ id }) => id)
+      .filter((id) => !spriteSets.some((ref) => ref.id === id))
+  const said: string[] = []
+  const offers: UndoOffer[] = []
+  const shown: string[] = []
+  const pictures = new MapPictures({
+    store,
+    scenes: { currentSceneId: mapId },
+    toasts: {
+      showToast: (words: string) => void said.push(words),
+      showUndoToast: (words: string, offer: UndoOffer) => {
+        said.push(words)
+        offers.push(offer)
+      },
+    },
+    sheetsAreRead: async () => {},
+    project: () => project,
+    mapView: () => ({ showAddedTileset: async (_project: unknown, _map: string, id: string) => void shown.push(id) }),
+  } as unknown as MapPicturesHost)
+  await pictures.paintWith(spriteSetId)
+  const onMap = drawnOn()
+  offers[0]?.undo()
+  return { onMap, said, shown, undos: offers.length, after: drawnOn() }
+}
+
 function labelsIn(widget: Gtk.Widget): string[] {
   if (widget instanceof Gtk.Label) return [widget.label]
   const found: string[] = []
@@ -60,6 +93,8 @@ interface Pane {
   _brush_group: { set_active_name(name: string): void }
   _sheet: TileSheet
   _sheets_box: Gtk.Box
+  _tile_sheet: Gtk.Revealer
+  _inspector: { _delete_button: Gtk.Button }
 }
 
 /** The page "Graphics" of that game, list and detail side by side. */
@@ -110,6 +145,28 @@ export async function openGraphics() {
     shown: () => sheets().map((one) => `${one.grid?.rows}${one === parts._sheet ? '*' : ''}`),
     tap: (at: number, tile: number) => sheets()[at].emit('tile-selected', tile),
     paint: (at: number, ...tiles: number[]) => sheets()[at].emit('tiles-painted', tiles),
+    /** As on a phone, where what belongs to a tile is a sheet over the page; whether that is open. */
+    makeNarrow: () => {
+      pane.isNarrow = true
+    },
+    isSheetOpen: () => parts._tile_sheet.reveal_child && parts._inspector._delete_button.get_mapped(),
+    onGone: (act: () => void) => view.connect('detail-gone', act),
+    /** Whether the page shows the sheets the game has by now. */
+    isCalm: () => {
+      const left = [...project.resource.spriteSets.keys()].filter((id) => id.startsWith('own-'))
+      return left.length === 0 || (sheets().length === left.length && left.includes(view.activeItemId ?? ''))
+    },
+    /** Somebody paints the first map with a picture. */
+    paintMap: (spriteSetId: string, spriteId: number) =>
+      Object.assign(store.mapDatas()[0].layers[0], { sprites: [{ x: 0, y: 0, spriteSetId, spriteId }] }),
+    /** What is said over the page; `null` while nothing is. */
+    question: () => {
+      const over = Gtk.Window.list_toplevels().find((one) => (one as Gtk.Window).transientFor === window)
+      return over ? labelsIn(over).join(' | ') : null
+    },
+    /** "Delete this picture": whether it is there, and a press on it. */
+    mayDelete: () => parts._inspector._delete_button.visible,
+    deletePicked: () => parts._inspector._delete_button.emit('clicked'),
     picked: () => parts._sheet.selectedSpan,
     isSolid: (id: string, tile: number) =>
       !!project.resource.spriteSets.get(id)?.data?.sprites.find((one) => one.id === tile)?.solid,

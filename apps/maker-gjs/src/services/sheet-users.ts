@@ -43,6 +43,8 @@ export interface SheetUsers {
   readonly items: readonly string[]
   /** Scenes with a step that shows a picture of it. */
   readonly scenes: readonly string[]
+  /** Ground brushes of its own sheet, where it is about one picture. */
+  readonly grounds?: readonly string[]
 }
 
 type Project = Pick<GameProjectData, 'entityLibrary' | 'items' | 'languages' | 'routines'>
@@ -97,8 +99,8 @@ export function usersOfAll(users: readonly SheetUsers[]): SheetUsers {
   }
 }
 
-export function isUsed({ maps, things, items, scenes }: SheetUsers): boolean {
-  return maps.length + things.length + items.length + scenes.length > 0
+export function isUsed({ maps, things, items, scenes, grounds = [] }: SheetUsers): boolean {
+  return [maps, things, items, scenes, grounds].some((names) => names.length > 0)
 }
 
 /** What the editor remembers about a map (`editorData`) shows nothing in the game. */

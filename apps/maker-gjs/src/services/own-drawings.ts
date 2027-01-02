@@ -4,14 +4,10 @@ import type { NewPicture, SpriteSetImportResult } from '@pixelrpg/gjs'
 import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 import { gettext as _ } from 'gettext'
 
+import { isOwnDrawings, OWN_DRAWINGS } from './drawn-sheets.ts'
 import type { ProjectStore } from './project-store.ts'
 
-/** What the id of a sheet with drawings begins with. The person may give the sheet another name. */
-const SHEET_ID = 'own-drawings'
 const COLUMNS = 8
-
-/** Whether a sheet is one of those. */
-export const isOwnDrawings = (spriteSetId: string): boolean => `${spriteSetId}-`.startsWith(`${SHEET_ID}-`)
 
 type SheetShape = Pick<SpriteSetData, 'id' | 'kind' | 'spriteWidth' | 'spriteHeight'>
 
@@ -71,7 +67,7 @@ export async function keepDrawings(
   if (!sheet) {
     const first = sheetOf(
       // Translators: the set of pictures of a game that somebody drew in the app.
-      { id: SHEET_ID, name: _('Own drawings'), columns: COLUMNS },
+      { id: OWN_DRAWINGS, name: _('Own drawings'), columns: COLUMNS },
       drawings.map((drawing, id) => ({ id, picture: drawing.picture, like: wordsOf(drawing) })),
     )
     const added = first && (await store.comingSheets.import(first, { isShown: true }))

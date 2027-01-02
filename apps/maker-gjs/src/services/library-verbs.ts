@@ -13,9 +13,11 @@ import { presentMoreTilesDialog } from '../widgets/tiles/more-tiles-dialog.ts'
 import type { ViewName } from './view-mode-map.ts'
 import type { WindowToasts } from '../widgets/window-toasts.ts'
 import type { CastController } from './cast-controller.ts'
+import { sheetsBehind } from './drawn-sheets.ts'
 import { copiedName, copyEntity } from './entity-copy.ts'
 import { isChipInTier, type LibraryChip, openingChip } from './library-chip.ts'
 import { loadLibraryPage, saveLibraryPage } from './library-page-store.ts'
+import { listedSheets, type MapSheet } from './map-sheets.ts'
 import type { MapPictures } from './map-pictures.ts'
 import type { ObjectsController } from './objects-controller.ts'
 import type { ProjectStore } from './project-store.ts'
@@ -187,28 +189,41 @@ export class LibraryVerbs {
     const project = this._host.store.project
     const mapId = this._host.scenes.currentSceneId
     if (!project || !mapId) return
-    void presentMoreTilesDialog(this._host.window, project, mapId, this._host.store.mapSheets.of(mapId), {
+    void presentMoreTilesDialog(this._host.window, project, mapId, this._sheetsOn(mapId), {
       sheet: (id) => this._host.act('add-tileset', id),
       takeOff: (id) => this._takeOffMap(mapId, id),
-      onMap: () => this._host.store.mapSheets.of(mapId),
-      showTiles: (id) => this._host.mapView().showTilesOf(id),
+      onMap: () => this._sheetsOn(mapId),
+      showTiles: (id) => this._showTilesOf(mapId, id),
       pack: (id) => this._host.act('add-starter-pack', id),
       import: () => this._host.pictures().import(),
       draw: () => this._host.pictures().draw(),
     })
   }
 
+  private _sheetsOn(mapId: string): MapSheet[] {
+    return listedSheets(this._host.store.mapSheets.of(mapId))
+  }
+
+  /** Of all that somebody drew, go to what lies there. */
+  private _showTilesOf(mapId: string, spriteSetId: string): void {
+    const onMap = this._host.store.mapSheets.of(mapId)
+    const behind = sheetsBehind(spriteSetId, onMap)
+    const laid = onMap.find(({ id, tiles }) => tiles > 0 && behind.includes(id))
+    this._host.mapView().showTilesOf(laid?.id ?? spriteSetId)
+  }
+
   /** Answers whether it is off now. */
   private _takeOffMap(mapId: string, spriteSetId: string): boolean {
-    const name = this._host.store.mapSheets.of(mapId).find(({ id }) => id === spriteSetId)?.name
-    const offer = this._host.store.mapSheets.takeOff(mapId, spriteSetId)
+    const name = this._sheetsOn(mapId).find(({ id }) => id === spriteSetId)?.name
+    const { mapSheets } = this._host.store
+    const offer = mapSheets.takeOff(mapId, ...sheetsBehind(spriteSetId, mapSheets.of(mapId)))
     // Translators: %s is the name of a sheet of tiles that was just taken off the open map.
     if (offer)
       this._host.toasts.showUndoToast(
         _('“%s” is off this map').replace('%s', () => name ?? spriteSetId),
         offer,
       )
-    return offer !== null || !this._host.store.mapSheets.has(mapId, spriteSetId)
+    return offer !== null || !mapSheets.has(mapId, spriteSetId)
   }
 
   /**

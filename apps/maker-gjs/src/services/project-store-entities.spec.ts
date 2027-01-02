@@ -45,6 +45,26 @@ export default async () => {
       ])
     })
 
+    await it('has what somebody drew first and as one group, called as they called it', async () => {
+      const sets = (name: string) =>
+        new Map([
+          ['forest', { data: { name: 'Forest' } }],
+          ['own-pieces', { data: { name: 'Tree' } }],
+          ...(name ? [['own-drawings', { data: { name } }] as const] : []),
+        ])
+      const group = 'My things'
+      expect(buildRefOptions(undefined, sets(group)).appearances).toStrictEqual([
+        { value: 'own-drawings', label: 'My things', group },
+        { value: 'own-pieces', label: 'Tree', group },
+        { value: 'forest', label: 'Forest' },
+      ])
+      expect(buildRefOptions(undefined, sets('')).appearances[0]).toStrictEqual({
+        value: 'own-pieces',
+        label: 'Tree',
+        group: 'Own drawings',
+      })
+    })
+
     await it('yields empty lists with no project loaded', async () => {
       expect(buildRefOptions(undefined, undefined)).toStrictEqual({
         maps: [],

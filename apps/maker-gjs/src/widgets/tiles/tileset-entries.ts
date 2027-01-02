@@ -3,8 +3,8 @@ import { GdkSpriteSetResource } from '@pixelrpg/gjs'
 
 import { characterSpriteSetIds, isWorldTileset } from '../../services/sprite-set-classification.ts'
 import { orderByProjectSpriteSets, type TilesetSortKey } from '../../services/tiles-view-model.ts'
+import { countDrawings } from '../../services/delete-drawing.ts'
 import { drawnFirst, isDrawnSheet } from '../../services/drawn-sheets.ts'
-import { isOwnPieces } from '../../services/piece-on-sheet.ts'
 import type { TilesetCardFacts } from './tileset-cards.ts'
 import { spriteSetLabel } from '../../services/figures.ts'
 
@@ -72,13 +72,9 @@ export function tilesetSortKey(entry: TilesetEntry, name: string, mapUsers: numb
   return { name, spriteWidth: entry.resource.data?.spriteWidth ?? 0, mapUsers }
 }
 
-/** How many drawings there are: a large one counts once. */
-function countDrawings(entries: readonly TilesetEntry[]): number {
-  const counts = entries.map(({ id, resource: { data } }) =>
-    isOwnPieces(id) ? (data?.pieces?.length ?? 0) : (data?.sprites.length ?? 0),
-  )
-  return counts.reduce((sum, count) => sum + count, 0)
-}
+/** How many drawings there are on all of them. */
+export const drawingsOn = (entries: readonly TilesetEntry[]): number =>
+  entries.reduce((sum, { id, resource: { data } }) => sum + (data ? countDrawings(id, data) : 0), 0)
 
 /** Everything a tileset card states: about an entry, or about all that somebody drew. */
 export function tilesetCardFacts(
@@ -90,7 +86,7 @@ export function tilesetCardFacts(
   return {
     id: entry.id,
     name,
-    drawings: isDrawnSheet(entry) ? countDrawings([entry, ...more]) : undefined,
+    drawings: isDrawnSheet(entry) ? drawingsOn([entry, ...more]) : undefined,
     spriteCount: data?.sprites?.length ?? 0,
     spriteWidth: data?.spriteWidth ?? 0,
     spriteHeight: data?.spriteHeight ?? 0,

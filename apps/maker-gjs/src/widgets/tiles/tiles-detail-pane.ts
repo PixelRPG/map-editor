@@ -116,6 +116,8 @@ export interface TilesDetailActions {
   editShape(): void
   /** Open the drawing page on the picture of the selected tile. */
   drawOn(): void
+  /** Delete the picture the selected tile is, or is a part of. */
+  deletePicture(): void
   /** Open the terrain-brush dialog on the shown set (TERRAIN.md § 5). */
   editTerrains(): void
 }
@@ -288,6 +290,7 @@ export class TilesDetailPane extends Adw.Bin {
         stopCollecting: () => this.stopCollecting(),
         editShape: () => this._actions?.editShape(),
         drawOn: () => this._actions?.drawOn(),
+        deletePicture: () => this._actions?.deletePicture(),
       },
     )
     this.signals.connect(this._inspector, 'notify::title', () => this._showSheetTitle())
@@ -486,6 +489,11 @@ export class TilesDetailPane extends Adw.Bin {
   /** What the button to draw on the selected picture says, `null` where one cannot. */
   setDrawing(words: string | null): void {
     this._inspector.setDrawing(words)
+  }
+
+  /** Whether the selected picture can be deleted by itself. */
+  setDeletable(canDelete: boolean): void {
+    this._inspector.setDeletable(canDelete)
   }
 
   /**

@@ -49,7 +49,7 @@ import type { ItemChoice } from './item-picker.model.ts'
 import type { ShopChoice } from './shop-stock.model.ts'
 import { itemPickerRow, selectItemPickerValue } from './item-picker-row.ts'
 import { pictureFieldOf, withPicture } from './picture-picker.model.ts'
-import type { Picture, PictureSetData } from './picture-picker.model.ts'
+import type { Picture, PictureSetChoice, PictureSetData } from './picture-picker.model.ts'
 import { pictureRow } from './picture-row.ts'
 import type { CellsAround } from '../picture/in-game-view.ts'
 import { soundPickerRow } from './sound-picker-row.ts'
@@ -142,7 +142,7 @@ export interface DrawnPlace {
 
 export interface ComponentRefOptions {
   maps?: ReadonlyArray<{ value: string; label: string }>
-  appearances?: ReadonlyArray<{ value: string; label: string }>
+  appearances?: readonly PictureSetChoice[]
   spriteSets?: ReadonlyArray<{ value: string; label: string }>
   /** A map as a small picture, wherever one chooses a map. A function, like `createItem`. */
   mapPicture?: (mapId: string) => Gtk.Widget

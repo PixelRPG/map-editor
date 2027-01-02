@@ -32,22 +32,24 @@ export default async () => {
 
     await it('stays at home where that has one, and goes to the first that has one else', async () => {
       const three = search(sheet('town', 'door'), sheet('wood', 'tree'), sheet('park', 'tree'))
-      expect(three.setFor('tree', 2)).toBe(2)
-      expect(three.setFor('tree', 0)).toBe(1)
-      expect(three.setFor('dragon', 2)).toBe(2)
-      expect(three.setFor('', 2)).toBe(2)
+      expect(three.setFor('tree', [2])).toBe(2)
+      expect(three.setFor('tree', [0])).toBe(1)
+      expect(three.setFor('dragon', [2])).toBe(2)
+      expect(three.setFor('', [2])).toBe(2)
+      // Home are two sets that are one entry.
+      expect(three.setFor('tree', [0, 2])).toBe(2)
     })
 
     await it('goes to the set where something is called just so, away from a word that only begins like it', async () => {
       const two = search(sheet('home', 'doormat'), sheet('town', 'door'))
-      expect(two.setFor('doorm', 1)).toBe(0)
-      expect(two.setFor('door', 0)).toBe(1)
+      expect(two.setFor('doorm', [1])).toBe(0)
+      expect(two.setFor('door', [0])).toBe(1)
     })
 
     await it('takes a slip for what was meant, only where no set has the word itself', async () => {
       const two = search(sheet('wood', 'lantern'), sheet('town', 'door'))
       expect([...two.foundIn(0, 'lanten')]).toStrictEqual([0])
-      expect(two.setFor('lanten', 1)).toBe(0)
+      expect(two.setFor('lanten', [1])).toBe(0)
       const exact = search(sheet('wood', 'lantern'), sheet('town', 'lanten'))
       expect([...exact.foundIn(0, 'lanten')]).toStrictEqual([])
     })

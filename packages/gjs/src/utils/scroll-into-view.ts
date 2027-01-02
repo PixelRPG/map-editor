@@ -74,8 +74,8 @@ const LAID_OUT_AFTER = 2
 
 /**
  * Scroll everything around a widget until a rectangle inside it is at the
- * start of what is seen, `margin` px in: the first of many hits, with the next
- * ones after it. Sideways only where it would not be seen otherwise. In every
+ * start of what is seen, `margin` px in where there is room for that: the first
+ * of many hits, with the next ones after it. Sideways only where it would not be seen otherwise. In every
  * viewport around it, unlike {@link scrollRectIntoView}: a sheet pans sideways in
  * one and goes up and down in another.
  */
@@ -122,7 +122,8 @@ function startAt(widget: Gtk.Widget, rect: InnerRect, margin: number): void {
     const [left, width] = [bounds.get_x() + rect.x, rect.width + margin]
     // What is seen from the left edge stays there: to begin with it would cut off what stands beside and below it.
     around.hadjustment?.set_value(left + width <= around.hadjustment.get_page_size() ? 0 : left - margin)
-    around.vadjustment?.set_value(bounds.get_y() + rect.y - margin)
+    const above = Math.min(margin, Math.max(0, ((around.vadjustment?.get_page_size() ?? 0) - rect.height) / 2))
+    around.vadjustment?.set_value(bounds.get_y() + rect.y - above)
   }
 }
 

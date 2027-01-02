@@ -9,7 +9,7 @@ import {
   SpriteSetImportDialog,
   type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
-import { gettext as _ } from 'gettext'
+import { gettext as _, ngettext } from 'gettext'
 
 import { KEPT_DAYS } from '../../services/deleted-parts.ts'
 import type { SheetUsers } from '../../services/sheet-users.ts'
@@ -69,15 +69,22 @@ export function promptTilesetRename(parent: Gtk.Widget, current: string): Promis
 /** Confirm deleting a tileset or an appearance nothing is drawn with. */
 export function confirmSheetDelete(parent: Gtk.Widget, heading: string, name: string): Promise<boolean> {
   const gone = _('“%s” and its image will be removed from the project.').replace('%s', () => name)
-  // Translators: %d is a number of days, always more than one.
-  const wayBack = _('It can be brought back for %d days.').replace('%d', String(KEPT_DAYS))
-  const body = `${gone}\n${wayBack}`
-  return confirmDestructive(parent, { heading, body })
+  return confirmDestructive(parent, { heading, body: `${gone}\n${wayBack()}` })
 }
+
+/** Confirm deleting all that somebody drew. It is one card, so it says how much that is. */
+export function confirmDrawingsDelete(parent: Gtk.Widget, count: number): Promise<boolean> {
+  // Translators: asked before all the pictures go that somebody drew themselves in this game.
+  const heading = ngettext('Delete the picture you drew?', 'Delete all %d pictures you drew?', count)
+  return confirmDestructive(parent, { heading: heading.replace('%d', String(count)), body: wayBack() })
+}
+
+// Translators: %d is a number of days, always more than one.
+const wayBack = () => _('It can be brought back for %d days.').replace('%d', String(KEPT_DAYS))
 
 /** Say why a sheet stays: what is drawn with it, by name. */
 export function presentSheetInUse(parent: Gtk.Widget, name: string, users: SheetUsers): void {
-  const { maps, things, items, scenes } = users
+  const { maps, things, items, scenes, grounds = [] } = users
   const line = (sentence: string, names: readonly string[]) =>
     names.length > 0 ? [sentence.replace('%s', () => nameList(names))] : []
   const dialog = new Adw.AlertDialog({
@@ -91,6 +98,8 @@ export function presentSheetInUse(parent: Gtk.Widget, name: string, users: Sheet
       ...line(_('Items: %s.'), items),
       // Translators: which scenes show this picture; %s is a list of their names.
       ...line(_('Scenes: %s.'), scenes),
+      // Translators: which ground brushes paint with this picture; %s is a list of their names.
+      ...line(_('Ground brushes: %s.'), grounds),
       _('Use another picture there first. Then you can delete this one.'),
     ].join('\n'),
   })

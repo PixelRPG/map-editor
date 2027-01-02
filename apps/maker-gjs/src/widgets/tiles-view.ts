@@ -39,6 +39,7 @@ import type { PieceEdit } from '../services/tiles-controller.ts'
 import { canDrawOn } from '../services/draw-on-picture.ts'
 import type { PicturePlace, PiecePlace } from '../services/picture-edits.ts'
 import { type WholePicture, wholePicture } from '../services/whole-picture.ts'
+import { isStepOfAnother } from '../services/delete-drawing.ts'
 import { drawnFirst, isDrawnSheet, nameOfDrawn } from '../services/drawn-sheets.ts'
 import { countMapsBySheet, isUsed, type SheetUsers, usersOfAll } from '../services/sheet-users.ts'
 import { loadShelfPacks, packCards } from '../services/starter-pack-catalog.ts'
@@ -59,6 +60,7 @@ import { sheetBeside } from './scene-editor/listed-sheets.ts'
 import { groupOfCards, LibrarySearch } from './library-search.ts'
 import { AddGraphicsDialog } from './tiles/add-graphics-dialog.ts'
 import {
+  confirmDrawingsDelete,
   confirmSheetDelete,
   presentSheetInUse,
   presentSpriteSetImport,
@@ -75,6 +77,7 @@ import {
   buildTilesetPreview,
 } from './tiles/tileset-cards.ts'
 import {
+  drawingsOn,
   ensureSpriteSetLoaded,
   loadTilesetEntries,
   type TilesetEntry,
@@ -245,6 +248,7 @@ export class TilesView extends Adw.Bin {
   private _returned: string | null = null
   private _sheetUsers: ((spriteSetId: string) => SheetUsers) | null = null
   private _drawOn: ((place: PicturePlace | PiecePlace) => void) | null = null
+  private _deletePicture: ((place: PicturePlace) => boolean) | null = null
   // Deleting an appearance routes to the host (it owns sprite-set data +
   // collab broadcast); keyed by sheet id. Animation edits live in Cast.
   private _onDeleteAppearanceRequested: ((sheetId: string) => void) | null = null
@@ -400,6 +404,14 @@ export class TilesView extends Adw.Bin {
         const tile = { spriteSetId, spriteId: this._selectedSpriteId }
         this._drawOn?.((!this._isAlone && this._wholePicture()) || tile)
       },
+      deletePicture: () => {
+        const spriteSetId = this._editableTilesetId()
+        if (!spriteSetId || this._selectedSpriteId === null) return
+        // What was just typed belongs to the picture, also when it comes back.
+        this._detail?.finishWords()
+        const isGone = this._deletePicture?.({ spriteSetId, spriteId: this._selectedSpriteId })
+        if (isGone) this._clearTileSelection()
+      },
       editTerrains: () => this.editTerrains(''),
     }
   }
@@ -465,6 +477,8 @@ export class TilesView extends Adw.Bin {
     removeTerrain: (spriteSetId: string, terrainId: string) => void
     sheetUsers: (spriteSetId: string) => SheetUsers
     drawOn: (place: PicturePlace | PiecePlace) => void
+    /** Answers whether it is gone: it stays as long as something shows it. */
+    deletePicture: (place: PicturePlace) => boolean
   }): void {
     this._onCollisionChanged = callbacks.setCollision
     this._onCollisionsChanged = callbacks.setCollisions
@@ -477,6 +491,7 @@ export class TilesView extends Adw.Bin {
     this._onTerrainDeleted = callbacks.removeTerrain
     this._sheetUsers = callbacks.sheetUsers
     this._drawOn = callbacks.drawOn
+    this._deletePicture = callbacks.deletePicture
   }
 
   /**
@@ -1156,6 +1171,7 @@ export class TilesView extends Adw.Bin {
     // matches — a half-tile box is 8 px on a 16 px sheet, 16 on a 32 px one.
     const tileSize = data ? { width: data.spriteWidth, height: data.spriteHeight } : undefined
     this._detail?.setDrawing(data && sprite && canDrawOn(data) ? this._drawingWords() : null)
+    this._detail?.setDeletable(!!data && isDrawnSheet(active) && !isStepOfAnother(data, this._selectedSpriteId))
     this._detail?.setSprite(def ?? null, sprite?.createPaintable() ?? null, tileSize)
   }
 
@@ -1325,21 +1341,30 @@ export class TilesView extends Adw.Bin {
   private _confirmDeleteTileset(id: string): void {
     const entry = this._spriteSets.find((s) => s.id === id)
     if (!entry || isBuiltInSpriteSet(id)) return
-    const ids = this._together(id).map((one) => one.id)
-    this._confirmDeleteSheet(ids, _('Delete tileset?'), this._nameOf(entry), () => {
-      this.emit('spriteset-delete-requested', ids)
-    })
+    const all = this._together(id)
+    const ids = all.map((one) => one.id)
+    const name = this._nameOf(entry)
+    const ask = () =>
+      isDrawnSheet(entry)
+        ? confirmDrawingsDelete(this, drawingsOn(all))
+        : confirmSheetDelete(this, _('Delete tileset?'), name)
+    this._confirmDeleteSheet(ids, name, ask, () => this.emit('spriteset-delete-requested', ids))
   }
 
   /** A sheet somebody draws with is not deleted, here it says where. A friend may start while the question is open. */
-  private _confirmDeleteSheet(ids: readonly string[], heading: string, name: string, confirmed: () => void): void {
+  private _confirmDeleteSheet(
+    ids: readonly string[],
+    name: string,
+    ask: () => Promise<boolean>,
+    confirmed: () => void,
+  ): void {
     const usersNow = () => usersOfAll(ids.flatMap((id) => this._sheetUsers?.(id) ?? []))
     const users = usersNow()
     if (isUsed(users)) {
       presentSheetInUse(this, name, users)
       return
     }
-    void confirmSheetDelete(this, heading, name).then((yes) => {
+    void ask().then((yes) => {
       if (!yes) return
       const now = usersNow()
       if (isUsed(now)) presentSheetInUse(this, name, now)
@@ -1428,7 +1453,8 @@ export class TilesView extends Adw.Bin {
   private _confirmDeleteAppearance(id: string): void {
     const sheet = this._appearances.find((s) => s.id === id)
     if (!sheet) return
-    this._confirmDeleteSheet([id], _('Delete appearance?'), sheet.name, () => this._onDeleteAppearanceRequested?.(id))
+    const ask = () => confirmSheetDelete(this, _('Delete appearance?'), sheet.name)
+    this._confirmDeleteSheet([id], sheet.name, ask, () => this._onDeleteAppearanceRequested?.(id))
   }
 }
 

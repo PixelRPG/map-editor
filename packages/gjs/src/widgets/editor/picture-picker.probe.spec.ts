@@ -72,6 +72,38 @@ export default async () => {
       expect(await probe.carriedOffers(false)).toStrictEqual({ count: 0, picked: [] })
     })
 
+    await it('offers sets that belong together as one, drawn below each other', async () => {
+      const picker = await probe.openGrouped('large')
+      expect(picker.entries).toStrictEqual(['My things', 'Town'])
+      expect([picker.shown(), picker.marks()]).toStrictEqual([
+        [0, 2],
+        [null, [0, 5]],
+      ])
+      expect(await picker.isMarkSeen()).toBe(true)
+      picker.open(1)
+      expect([picker.shown(), picker.marks()]).toStrictEqual([[1, 1], [null]])
+      picker.open(0)
+      picker.tap(1, 6)
+      expect(picker.picked).toStrictEqual(['large 6'])
+      picker.close()
+    })
+
+    await it('goes with Enter from what it finds on one of them to the next', async () => {
+      const picker = await probe.openGrouped('town')
+      picker.search('tree')
+      expect(picker.shown()).toStrictEqual([0, 2])
+      picker.enter()
+      expect(picker.marks()).toStrictEqual([[1, 0], null])
+      expect(await picker.isMarkSeen()).toBe(true)
+      picker.enter()
+      expect(picker.marks()).toStrictEqual([null, [3, 11]])
+      expect(await picker.isMarkSeen()).toBe(true)
+      // The word goes, and the person is where they were.
+      picker.search('')
+      expect(picker.shown()).toStrictEqual([1, 1])
+      picker.close()
+    })
+
     for (const phone of ['on its side', 'upright'] as const) {
       await it(`shows the search and what it finds above the keyboard of a phone ${phone}`, async () => {
         const { low, high } = await probe.lookWithKeyboard(phone)

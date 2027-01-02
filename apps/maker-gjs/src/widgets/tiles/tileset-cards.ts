@@ -9,7 +9,7 @@ import {
 import { gettext as _, ngettext } from 'gettext'
 
 import { coverOfDrawn } from '../../services/drawn-cover.ts'
-import { isOwnPieces } from '../../services/piece-on-sheet.ts'
+import { isOwnPieces } from '../../services/drawn-sheets.ts'
 import { isBuiltInSpriteSet } from '../../services/tiles-view-model.ts'
 
 /**
@@ -74,6 +74,8 @@ export function buildTilesetCard(facts: TilesetCardFacts): GalleryCardItem {
     detail: mapUsageLabel(facts.mapUsers),
     fallbackIcon: 'view-grid-symbolic',
     deletable: editable,
+    // Translators: in the menu of the card with all the pictures somebody drew.
+    ...(drawings !== undefined && { deleteLabel: _('Delete all pictures') }),
     // The large drawings have no name of their own here.
     renamable: editable && !isOwnPieces(facts.id),
   }

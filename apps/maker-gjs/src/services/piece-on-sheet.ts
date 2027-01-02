@@ -14,15 +14,10 @@ import {
 import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 import { gettext as _ } from 'gettext'
 
+import { isOwnPieces } from './drawn-sheets.ts'
 import { type DrawingStore, sheetOf } from './own-drawings.ts'
 import type { PiecePlace } from './picture-edits.ts'
 import type { ProjectStore } from './project-store.ts'
-
-/** What the id of a sheet with large drawings begins with. */
-export const OWN_PIECES = 'own-pieces'
-
-/** Whether a sheet is one of those, whoever of a game with friends it belongs to. */
-export const isOwnPieces = (spriteSetId: string): boolean => spriteSetId.startsWith(OWN_PIECES)
 
 /** A picture of several tiles on a sheet, with all the sheet says of it: what one step of work brings, changes or takes. */
 export interface PieceOnSheet {
@@ -116,7 +111,7 @@ export async function putPiece(
   const ids = await store.sheets.addPictures(
     spriteSetId,
     drawn,
-    (draft) => say(draft, from, to),
+    (draft) => sayPiece(draft, from, to),
     drawn.map(({ id }) => id),
   )
   return ids && spriteSetId
@@ -134,12 +129,12 @@ export function takePieceOut(store: Pick<ProjectStore, 'resource' | 'sheets' | '
   return store.sheets.takeOutPictures(
     spriteSetId,
     spritesOf(from).map(({ id }) => id),
-    (draft) => say(draft, from, null),
+    (draft) => sayPiece(draft, from, null),
   )
 }
 
-/** What the sheet says of it. Its buildings stay in their order, also those nobody can read. */
-function say(draft: SpriteSetData, from: PieceOnSheet | null, to: PieceOnSheet | null): void {
+/** What the sheet says of a picture: `to` in the place of `from`, either may be none. Its buildings stay in their order, also those nobody can read. */
+export function sayPiece(draft: SpriteSetData, from: PieceOnSheet | null, to: PieceOnSheet | null): void {
   const own = new Map((to ? spritesOf(to) : []).map((sprite) => [sprite.id, sprite]))
   const left = new Set((from ? spritesOf(from) : []).flatMap(({ id }) => (own.has(id) ? [] : [id])))
   draft.sprites = draft.sprites.filter(({ id }) => !left.has(id)).map((sprite) => own.get(sprite.id) ?? sprite)

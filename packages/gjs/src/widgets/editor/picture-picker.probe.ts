@@ -236,6 +236,74 @@ export async function carriedOffers(isCarried: boolean) {
   return { count: offers.length, picked }
 }
 
+/**
+ * Three sets, the first and the last of them one entry, with a tree on each of these: what the list of sets offers, and
+ * what one sees and takes of it.
+ */
+export async function openGrouped(setId = 'small') {
+  Adw.init()
+  const window = new Adw.Window({ content: new Adw.Bin(), defaultWidth: 360, defaultHeight: 340 })
+  window.present()
+  const picked: string[] = []
+  await presentPicturePicker(window, {
+    sets: [
+      { value: 'small', label: 'My things', group: 'My things' },
+      { value: 'town', label: 'Town' },
+      { value: 'large', label: 'Tree', group: 'My things' },
+    ],
+    load: async (id) => {
+      const sheet = sheetOf(4, [0, 1, 2, 3], 12)
+      const at = id === 'town' ? null : id === 'small' ? 1 : sheet.data.sprites.length - 1
+      if (at !== null) Object.assign(sheet.data.sprites[at], { name: 'Oak', tags: ['tree'] })
+      return sheet
+    },
+    current: { setId, data: { type: 'visual', spriteId: 20 } },
+    isFor: 'thing',
+    onPick: ({ spriteSetId, spriteId }) => picked.push(`${spriteSetId} ${spriteId}`),
+  })
+  const dialog = window.get_visible_dialog() as Adw.Dialog
+  const sets = findA(dialog, Gtk.DropDown)
+  const names = sets?.model as Gtk.StringList
+  const entry = findA(dialog, Gtk.SearchEntry, (widget) => widget.placeholderText === 'Search')
+  const way = findA(dialog, Gtk.ScrolledWindow, (widget) => widget.has_css_class('pictures'))?.vadjustment
+  const sheets = () => {
+    const found: TileSheet[] = []
+    let next = findA(dialog, TileSheet)
+    for (; next; next = next.get_next_sibling() as TileSheet | null) found.push(next)
+    return found
+  }
+  const marks = () => sheets().map(({ selectedSpan }) => (selectedSpan ? [selectedSpan.col, selectedSpan.row] : null))
+  return {
+    picked,
+    entries: Array.from({ length: names.get_n_items() }, (_name, at) => names.get_string(at)),
+    shown: () => [sets?.get_selected(), sheets().length],
+    marks,
+    /** Whether the marked picture is in sight, once it got there. */
+    async isMarkSeen() {
+      const at = marks().findIndex((mark) => mark !== null)
+      const isSeen = () => {
+        const sheet = sheets()[at]
+        const rect = sheet?.rectOfSpan(sheet.selectedSpan)
+        const box = sheet?.get_parent()
+        const [ok, bounds] = box ? sheet.compute_bounds(box) : [false, null]
+        if (!way || !rect || !ok || !bounds) return false
+        const top = bounds.get_y() + rect.y
+        return top >= way.value && top + rect.height <= way.value + way.pageSize
+      }
+      await until(isSeen)
+      return isSeen()
+    },
+    open: (at: number) => sets?.set_selected(at),
+    search: (words: string) => {
+      entry?.set_text(words)
+      entry?.emit('search-changed')
+    },
+    enter: () => entry?.emit('activate'),
+    tap: (sheet: number, cell: number) => sheets()[sheet].emit('tile-selected', cell),
+    close: () => window.destroy(),
+  }
+}
+
 /** What the keyboard of a phone leaves of it: on its side, and upright. */
 export const ABOVE_KEYBOARD = { 'on its side': { width: 640, height: 180 }, upright: { width: 360, height: 340 } }
 
@@ -279,11 +347,6 @@ export async function lookWithKeyboard(phone: keyof typeof ABOVE_KEYBOARD) {
       says: (button?.get_child() as Adw.ButtonContent | undefined)?.get_label() || button?.get_tooltip_text(),
     }
   }
-  /** What does not come is told by the test itself. */
-  const soon = async (is: () => boolean) => {
-    const end = Date.now() + 1000
-    await until(() => is() || Date.now() > end)
-  }
   const isSeen = (widget: Gtk.Widget | null, inside = { x: 0, y: 0, width: 0, height: 0 }) => {
     const [ok, { origin }] = widget?.compute_bounds(window) ?? [false, { origin: { x: 0, y: 0 } }]
     const [x, y] = [origin.x + inside.x, origin.y + inside.y]
@@ -292,18 +355,18 @@ export async function lookWithKeyboard(phone: keyof typeof ABOVE_KEYBOARD) {
   }
   try {
     // It opens on the picture the thing has now, in the sixth row.
-    const way = (pictures?.get_parent() as Gtk.Viewport | null)?.vadjustment
+    const way = (pictures?.get_ancestor(Gtk.Viewport.$gtype) as Gtk.Viewport | null)?.vadjustment
     await until(() => window.get_height() === height && (way?.value ?? 0) > 0)
-    await soon(() => own().isInHeader)
+    await until(() => own().isInHeader)
     entry?.set_text('tree')
     entry?.emit('search-changed')
     const found = pictures?.grid ? pictures.rectOfSpan(spanOfIndex(pictures.grid, last)) : null
     const isFound = () => found !== null && isSeen(pictures, found)
-    await soon(isFound)
+    await until(isFound)
     const low = { isFieldSeen: isSeen(entry), isFoundSeen: isFound(), own: own() }
     // The keyboard goes down again, on a phone held upright.
     window.set_default_size(360, 640)
-    await soon(() => !own().isInHeader)
+    await until(() => !own().isInHeader)
     return { low, high: own() }
   } finally {
     Gtk.StyleContext.remove_provider_for_display(display, style)

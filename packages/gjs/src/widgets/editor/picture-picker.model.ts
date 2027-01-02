@@ -142,6 +142,30 @@ export function isCalledJust(set: PictureSetData, typed: Typed, wordsOf: (tag: s
   return cellsNamed(set, typed, wordsOf, true).size > 0
 }
 
+/** A set of pictures to choose from. */
+export interface PictureSetChoice {
+  readonly value: string
+  readonly label: string
+  /** The sets with the same one are one entry of the list, called so. */
+  readonly group?: string
+}
+
+/** One picture: a cell of a set, and the place of that set among all of them. */
+export interface PictureCell {
+  readonly at: number
+  readonly cell: number
+}
+
+/** The entries of the list of sets, each with the places of its sets. */
+export function entriesOf(sets: readonly PictureSetChoice[]): readonly { name: string; sets: readonly number[] }[] {
+  const heads = sets.filter(({ group }, at) => !group || sets.findIndex((one) => one.group === group) === at)
+  const places = [...sets.keys()]
+  return heads.map((head) => ({
+    name: head.group ?? head.label,
+    sets: places.filter((at) => sets[at] === head || (head.group && sets[at].group === head.group)),
+  }))
+}
+
 /** A sheet somebody searches: what it is called, and its pictures. */
 export interface SearchedSheet {
   readonly id: string

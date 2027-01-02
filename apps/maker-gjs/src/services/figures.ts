@@ -88,6 +88,9 @@ export function translateFigureNames(translator: (msgid: string) => string): voi
   translate = translator
 }
 
+/** What all that somebody drew is called, as long as they gave it no other name. */
+export const ownDrawingsLabel = (): string => translate(N_('Own drawings'))
+
 /**
  * What to call a sprite set on screen. Only what comes with the app is translated: a
  * set somebody named "Corn" themselves gets the same id, but not our author.

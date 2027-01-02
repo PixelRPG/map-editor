@@ -37,6 +37,8 @@ export interface TileInspectorSignals extends Adw.Bin.SignalSignatures {
   'shape-edit-requested': () => void
   /** Draw on the picture of the shown tile. */
   'draw-requested': () => void
+  /** Delete the picture of the shown tile, all of it. */
+  'delete-requested': () => void
 }
 
 /** The tile size of the sheet a sprite comes from, in pixels. */
@@ -66,6 +68,7 @@ export class TileInspector extends Adw.Bin {
   declare _title_label: Gtk.Label
   declare _draw_button: Gtk.Button
   declare _draw_words: Gtk.Label
+  declare _delete_button: Gtk.Button
   declare _words_group: Adw.PreferencesGroup
   declare _words_row: Adw.EntryRow
   declare _done_button: Gtk.Button
@@ -91,6 +94,7 @@ export class TileInspector extends Adw.Bin {
   private _isPhone = false
   private _isOfOneTile = true
   private _canDraw = false
+  private _canDelete = false
   /** Set during host-driven refresh so input changes don't loop back. */
   private _silentUpdate = false
   private _signals = new SignalScope()
@@ -106,6 +110,7 @@ export class TileInspector extends Adw.Bin {
           'title_label',
           'draw_button',
           'draw_words',
+          'delete_button',
           'words_group',
           'words_row',
           'done_button',
@@ -132,6 +137,7 @@ export class TileInspector extends Adw.Bin {
           'collecting-done': {},
           'shape-edit-requested': {},
           'draw-requested': {},
+          'delete-requested': {},
         },
       },
       TileInspector,
@@ -222,6 +228,7 @@ export class TileInspector extends Adw.Bin {
       if (this._sprite) this.emit('shape-edit-requested')
     })
     this._signals.connect(this._draw_button, 'clicked', () => this.emit('draw-requested'))
+    this._signals.connect(this._delete_button, 'clicked', () => this.emit('delete-requested'))
     this._signals.connect(this._words_row, 'entry-activated', () => {
       this._words.commit()
       if (this._isCollecting && this._words_row.get_text()) this.emit('collected-named')
@@ -321,17 +328,25 @@ export class TileInspector extends Adw.Bin {
   setDrawing(words: string | null): void {
     this._canDraw = words !== null
     if (words) this._draw_words.set_label(words)
-    this._showDrawButton()
+    this._showPictureButtons()
   }
 
-  private _showDrawButton(): void {
-    this._draw_button.set_visible(this._canDraw && this._isOfOneTile && this._sprite !== null)
+  /** Whether the shown picture can be deleted by itself. */
+  setDeletable(canDelete: boolean): void {
+    this._canDelete = canDelete
+    this._showPictureButtons()
+  }
+
+  private _showPictureButtons(): void {
+    const isOfPicture = this._isOfOneTile && this._sprite !== null
+    this._draw_button.set_visible(this._canDraw && isOfPicture)
+    this._delete_button.set_visible(this._canDelete && isOfPicture)
   }
 
   private _showParts(ofOneTile: boolean): void {
     this._isOfOneTile = ofOneTile
     this._preview_frame.set_visible(ofOneTile && !this._isPhone)
-    this._showDrawButton()
+    this._showPictureButtons()
     for (const part of [this._collision_group, this._properties_group]) part.set_visible(ofOneTile)
   }
 

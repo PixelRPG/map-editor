@@ -3,7 +3,8 @@ import type { PictureTurn, SheetPiece, SpriteDataSet, SpriteSetData } from '@pix
 
 import type { DrawingStore } from './own-drawings.ts'
 import type { PiecePlace } from './picture-edits.ts'
-import { OWN_PIECES, placeOfPiece, putPiece } from './piece-on-sheet.ts'
+import { OWN_PIECES } from './drawn-sheets.ts'
+import { placeOfPiece, putPiece } from './piece-on-sheet.ts'
 import type { ProjectStore } from './project-store.ts'
 
 const COLUMNS = 8

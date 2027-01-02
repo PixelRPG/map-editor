@@ -210,12 +210,15 @@ export async function copyOf(at: Opened, action: 'copy-character' | 'copy-thing'
 }
 
 /** The dialog behind the "+" beside the tilesets of the open map, over a map with the sheets `village` and `garden`. */
-export async function moreTiles(at: Opened, takesOff: 'off' | 'painted' | 'gone') {
-  const offer = { undo: () => {}, left: () => null }
-  const sheets = [
+export async function moreTiles(
+  at: Opened,
+  takesOff: 'off' | 'painted' | 'gone',
+  sheets: readonly { id: string; name: string; tiles?: number }[] = [
     { id: 'village', name: 'The $& village' },
     { id: 'garden', name: 'Garden' },
-  ]
+  ],
+) {
+  const offer = { undo: () => {}, left: () => null }
   at.note('sheets', at.parts._projectStore.mapSheets, {
     of: () => sheets,
     takeOff: takesOff === 'off' ? offer : null,

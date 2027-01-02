@@ -2,8 +2,9 @@ import type Gtk from '@girs/gtk-4.0'
 import { GdkSpriteSetResource, type StarterPackCard } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
+import { coverOfDrawn } from '../../services/drawn-cover.ts'
 import type { LoadedProject } from '../../services/project-loader.ts'
-import { type MapSheet, type SheetFit, sheetsNotOnMap } from '../../services/map-sheets.ts'
+import { type MapSheet, offeredSheets, type SheetFit, sheetsNotOnMap } from '../../services/map-sheets.ts'
 import { loadTilesetPacks, packCards } from '../../services/starter-pack-catalog.ts'
 import { AddGraphicsDialog } from './add-graphics-dialog.ts'
 
@@ -43,12 +44,14 @@ export async function presentMoreTilesDialog(
   const map = resource.maps.get(mapId)?.mapData
   if (!map) return
   const cards = packCards(loadTilesetPacks(), resource.data?.spriteSets, map.spriteSets ?? [])
+  const others = offeredSheets(sheetsNotOnMap(resource, map, new Set(cards.map(({ id }) => id))))
   const sheets = await Promise.all(
-    sheetsNotOnMap(resource, map, new Set(cards.map(({ id }) => id))).map(async ({ id, name, fit }) => {
+    others.map(async ({ id, name, fit }) => {
       const set = resource.spriteSets.get(id)
       const gdk = set ? await GdkSpriteSetResource.fromEngineResource(set).catch(() => null) : null
       const preview = gdk?.imageTexture?.texture ?? null
-      return { id, name, license: fitText(fit), state: 'attach', preview } satisfies StarterPackCard
+      const cover = gdk ? coverOfDrawn(id, gdk.data) : undefined
+      return { id, name, license: fitText(fit), state: 'attach', preview, cover } satisfies StarterPackCard
     }),
   )
   const dialog = new AddGraphicsDialog()

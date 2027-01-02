@@ -1,5 +1,6 @@
 import type { GameProjectResource, MapData } from '@pixelrpg/engine'
 
+import { drawnAsOne } from './drawn-sheets.ts'
 import { characterSpriteSetIds, isWorldTileset } from './sprite-set-classification.ts'
 import { spriteSetLabel } from './figures.ts'
 
@@ -40,6 +41,18 @@ export function sheetsNotOnMap(
     return [{ id, name: spriteSetLabel(id, sheet), fit: size > 0 ? 'bigger' : size < 0 ? 'smaller' : 'same' }]
   })
 }
+
+/** The same as somebody is offered them: all that they drew is one. */
+export const offeredSheets = (sheets: readonly OtherSheet[]): OtherSheet[] =>
+  // Where they differ there is nothing to say of all of them.
+  drawnAsOne(sheets, ([first, ...more]) => ({ fit: more.every(({ fit }) => fit === first.fit) ? first.fit : 'same' }))
+
+/** The sheets of a map as they are listed: all that somebody drew is one, and in use as soon as one of them is. */
+export const listedSheets = (sheets: readonly MapSheet[]): MapSheet[] =>
+  drawnAsOne(sheets, (drawn) => ({
+    tiles: drawn.reduce((sum, { tiles }) => sum + tiles, 0),
+    isFloor: drawn.some(({ isFloor }) => isFloor),
+  }))
 
 /** The sheets of the map, in its order, with how many tiles of each lie there. */
 export function sheetsOfMap(
