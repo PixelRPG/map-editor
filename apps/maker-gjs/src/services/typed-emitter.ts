@@ -35,12 +35,42 @@ export class TypedEmitter<Events extends object> {
     return () => set?.delete(listener as TypedListener<never>)
   }
 
+  /** What is to be said once {@link together} is over; `null` outside of it. */
+  private held: Array<{ readonly event: keyof Events; readonly payload: unknown }> | null = null
+
+  /** Hold back what `run` says until it is over, and then say the same only once. */
+  together<T>(run: () => T): T {
+    if (this.held) return run()
+    const held: typeof this.held = []
+    this.held = held
+    try {
+      return run()
+    } finally {
+      this.held = null
+      for (const { event, payload } of held) this.emit(event, payload as Events[typeof event])
+    }
+  }
+
   /** Invoke every listener registered for `event` with `payload`. */
   emit<K extends keyof Events>(event: K, payload: Events[K]): void {
+    if (this.held) {
+      const isKnown = this.held.some((one) => one.event === event && isSame(one.payload, payload))
+      if (!isKnown) this.held.push({ event, payload })
+      return
+    }
     const set = this.listeners.get(event)
     if (!set) return
     // Copy so a listener that unsubscribes (itself or a sibling)
     // mid-dispatch can't skip entries of the live Set.
     for (const listener of [...set]) (listener as TypedListener<Events[K]>)(payload)
   }
+}
+
+/** Whether two payloads say the same: each is nothing, or an object with the same values. */
+function isSame(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
+  const [one, other] = [a, b] as Record<string, unknown>[]
+  const keys = Object.keys(one)
+  return keys.length === Object.keys(other).length && keys.every((key) => one[key] === other[key])
 }

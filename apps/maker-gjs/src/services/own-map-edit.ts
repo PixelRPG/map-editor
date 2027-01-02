@@ -12,6 +12,7 @@ import {
 } from '@pixelrpg/engine'
 
 import { type ClosedMaps, editClosedMap } from './collab-map-ops.ts'
+import type { StepOnMaps } from './one-step.ts'
 import type { ProjectSyncSession } from './project-store-broadcast.ts'
 
 /** Where an edit of one's own can go. */
@@ -20,6 +21,8 @@ export interface MapEditPorts {
   /** The engine there is now, whichever map it shows. */
   readonly engine: Pick<Engine, 'currentMapId' | 'editOtherMap' | 'executeCommand' | 'mayEdit' | 'whenSettled'> | null
   readonly session: Pick<ProjectSyncSession, 'sendMapEdit'> | null
+  /** The step that is being made right now, and the edit is a part of. */
+  readonly step?: StepOnMaps | null
 }
 
 /** {@link MapEditPorts}, and where the steps of each map are kept. */
@@ -61,12 +64,13 @@ export function changePlacement(
  * map on screen it is a step like any other. On a closed one it goes into the
  * data the way a friend's edit does, and to the friend. `make` gets the map as
  * it is right now and answers `null` to leave it. `ports` is read again after
- * a wait: an engine may have come or gone.
+ * a wait: an engine may have come or gone. `step`: what it stays a part of, also after the wait.
  */
 export function editMap(
   ports: () => MapEditPorts | null,
   mapId: string,
   make: (map: MapData) => Command | null,
+  step = ports()?.step,
 ): boolean {
   const now = ports()
   const map = now?.maps.find(mapId)
@@ -74,7 +78,7 @@ export function editMap(
   const settling = now.engine?.whenSettled()
   if (settling) {
     // A scene that is being built may or may not see an edit made now.
-    const again = () => void editMap(ports, mapId, make)
+    const again = () => void editMap(ports, mapId, make, step)
     settling.then(again, again)
     return true
   }
@@ -82,11 +86,12 @@ export function editMap(
   // Refused and said, as on the map that is open.
   if (!command || now.engine?.mayEdit(command) === false) return false
   if (now.engine?.currentMapId === mapId) {
-    now.engine.executeCommand(command)
+    if (now.engine.executeCommand(command, undefined, step?.first)) step?.doneOnOpen(mapId, command)
     return true
   }
   editClosedMap(map, mapId, { command, direction: 'apply' }, now)
   now.session?.sendMapEdit(mapId, command)
+  step?.doneOnClosed({ mapId, command })
   return true
 }
 

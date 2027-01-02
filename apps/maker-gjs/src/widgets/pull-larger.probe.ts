@@ -12,7 +12,7 @@ import { DoorPicture, LooksRow, PicturePage, PulledView, PullPage } from '@pixel
 import { pictureAt } from '../services/keep-pull.ts'
 import { keepPiece } from '../services/own-pieces.ts'
 import type { PiecePlace } from '../services/picture-edits.ts'
-import { MAP, mapIsOpen, openGame, pause, settle } from './every-page.probe.ts'
+import { MAP, mapIsUp, openGame, pause, settle } from './every-page.probe.ts'
 
 export { hasGl } from './stop-keeps-the-place.probe.ts'
 
@@ -45,7 +45,7 @@ async function openWithHut(drawn: Hut, size?: { width: number; height: number })
   const game = await openGame(size)
   const { window, parts, act } = game
   act('open-scene-by-id', MAP)
-  await mapIsOpen(parts)
+  await mapIsUp(parts)
   const store = parts._projectStore
   const keep = async (one: Hut): Promise<PiecePlace> => {
     const tiles = tilesOfPicture(hut(one), { width: 16, height: 16 }).map((picture) => ({
