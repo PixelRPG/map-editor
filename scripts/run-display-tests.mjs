@@ -13,7 +13,7 @@
  *
  * Each package is built once, and each part has settings and games of its own
  * (`test-home.mjs`). Output goes to `dist/test-logs/display-<part>.log`; the
- * failures are printed at the end, and the tests that are half way to their limit.
+ * failures are printed at the end, and the tests that a slow runner might end.
  */
 import { spawn } from 'node:child_process'
 import { closeSync, mkdirSync, openSync, readFileSync, writeSync } from 'node:fs'
@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 import { commandsForBuiltFiles } from './built-files.mjs'
 import { claim } from './one-run.mjs'
-import { grownParts, grownWords, longSpecs, longWords } from './part-times.mjs'
+import { grownParts, grownWords, longSpecs, longWords, paceOf, slowTests } from './part-times.mjs'
 import { ON_DESKTOP, screens } from './screen.mjs'
 import { shareAsked, sharesOf } from './shares.mjs'
 import { entryFor, isGlPart, packagesWithSpecs, specsSaid, TIMES } from './specs.mjs'
@@ -36,6 +36,7 @@ import {
   specProblems,
   TestTimes,
   tellTimes,
+  warnOfSlowTests,
 } from './test-output.mjs'
 import { RUN_LIMIT, runTasks, shareOfLimit } from './test-parts.mjs'
 
@@ -55,9 +56,6 @@ const screenFor = screens(isShared)
 const MAY_BE_IGNORED = new Map([
   ['needs a running Avahi daemon', 'the container of CI has no system bus; it runs at a desk'],
 ])
-
-/** A test that takes longer has half of what it may take behind it: the next slow computer makes it red. */
-const SLOW_MS = Number(RUN_LIMIT.GJSIFY_TEST_TIMEOUT) / 2
 
 /** `hear` gets all that is said. */
 function run([command, ...args], options, hear) {
@@ -95,7 +93,7 @@ async function runLogged(command, dir, log, env = {}) {
     times.hear(stripVTControlCharacters(said))
   })
   closeSync(file)
-  return { status, slow: times.over(SLOW_MS), lines: stripVTControlCharacters(readFileSync(log, 'utf8')).split('\n') }
+  return { status, tests: times.all, lines: stripVTControlCharacters(readFileSync(log, 'utf8')).split('\n') }
 }
 
 /** Builds the display suites of a package; its parts come next. */
@@ -126,7 +124,7 @@ async function runPart({ dir, entry, part, specs }) {
   const test = [...names, 'gjsify', 'test', '--no-build', '--runtime', 'gjs', '--entry', entry, '--outdir', OUT]
   const screen = screenFor(isGlPart(part))
   const env = { ...RUN_LIMIT, ...screen.env, PIXELRPG_TEST_PART: part }
-  const { status, lines, slow } = await runLogged([...screen.command, ...test], dir, log, env)
+  const { status, lines, tests } = await runLogged([...screen.command, ...test], dir, log, env)
   const result = {
     dir,
     name: `${basename(dir)}: ${part}`,
@@ -140,7 +138,7 @@ async function runPart({ dir, entry, part, specs }) {
     tests: passedTests(lines),
     ignored: ignoredTests(lines).count,
     late: outOfTime(lines),
-    slow,
+    testTimes: tests,
     seconds: since(start),
   }
   console.log(`${result.problems.length === 0 ? '✔' : '✗'} ${result.name} finished after ${result.seconds} s`)
@@ -184,11 +182,8 @@ for (const dir of PACKAGES) {
   const sum = (key) => own.reduce((total, one) => total + one[key], 0)
   console.log(`  ${basename(dir)}: ${sum('tests')} passed, ${sum('ignored')} ignored in all`)
 }
-const slow = results.flatMap(({ name, slow = [] }) => slow.map((one) => ({ ...one, part: name })))
-if (slow.length > 0) {
-  console.log(
-    `\nTook over ${SLOW_MS / 1000} s, which is half of what most tests may take. Cut it in two or make it cheaper:`,
-  )
-  for (const { part, name, ms } of slow) console.log(`  ${(ms / 1000).toFixed(1)} s  ${part} › ${name}`)
-}
+const all = results.flatMap(({ lines = [] }) => [...specsSaid(lines).values()])
+// A test of a spec that never got to its end is red anyway.
+const ended = results.flatMap(({ testTimes = [] }) => testTimes.filter(({ path }) => path))
+warnOfSlowTests(slowTests(ended, paceOf(all, TIMES.display), (path) => readFileSync(join(ROOT, path), 'utf8')))
 tellTimes(results)
