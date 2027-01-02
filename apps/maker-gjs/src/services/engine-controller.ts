@@ -53,6 +53,8 @@ const PROJECT_EVENTS = [
   'flags-changed',
   'items-changed',
   'routines-changed',
+  'tasks-changed',
+  'languages-changed',
   'ui-changed',
 ] as const
 

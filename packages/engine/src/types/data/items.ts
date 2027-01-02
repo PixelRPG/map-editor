@@ -58,7 +58,8 @@ export interface ItemDefinition {
   look?: ItemLook
   /**
    * Only in the project of a run that goes on: it was deleted there. Whoever has one keeps it, with its name
-   * and its picture, until they use it or give it away, and nobody gets another one.
+   * and its picture, until they use it or give it away, and nobody gets another one. In the file of a game, and
+   * in an edit of two who build together, it is an error ({@link itemError}).
    */
   isGone?: boolean
 }
@@ -209,7 +210,7 @@ export function itemError(value: unknown): string | null {
     if (use.consumed !== undefined && typeof use.consumed !== 'boolean') return 'use.consumed must be yes or no'
     if (!Array.isArray(use.actions) || !use.actions.every(isActionData)) return 'use needs a list of valid actions'
   }
-  if (v.isGone !== undefined && typeof v.isGone !== 'boolean') return 'isGone must be yes or no'
+  if (v.isGone !== undefined) return 'isGone is for a run only'
   if (v.slot !== undefined && typeof v.slot !== 'string') return 'slot must be text'
   if (v.swing !== undefined && typeof v.swing !== 'string') return 'swing must be text'
   if (v.look !== undefined) {

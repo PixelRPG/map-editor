@@ -12,7 +12,6 @@ import {
   EditorViewModeComponent,
   GameSaveStateComponent,
   heldViewOf,
-  initialFlagValues,
   initialSaveRecord,
   LOCAL_PLAYER_ID,
   LooksOnComponent,
@@ -45,6 +44,7 @@ import type { HeroFigureOf } from '../services/player-character.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { isThere } from '../services/presence.ts'
 import { isWorldAlive, setToolsHere } from '../services/runtime-mode.ts'
+import { renewFlagValues } from '../services/renew-flags.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import { isPutAway } from '../services/scene-life.ts'
 import { renewInRun, takeLibraryInRun } from '../services/thing-in-run.ts'
@@ -423,6 +423,7 @@ export class MapScene extends Scene {
   /** What every game system is given, but for its own settings. */
   systemContext(): GameSystemRuntimeContext {
     const { options } = this
+    const now = () => this.options
     const specs = options.gameSystems ?? []
     return {
       events: this.mapEvents,
@@ -436,7 +437,10 @@ export class MapScene extends Scene {
       reducedMotion: options.reducedMotion,
       componentRegistry: this.componentRegistry,
       languages: options.languages,
-      plainTextLanguage: options.plainTextLanguage,
+      // Asked for each time, for a run that goes on may get another one.
+      get plainTextLanguage() {
+        return now().plainTextLanguage
+      },
       flags: this.flags,
       items: this.items,
       routines: options.routines,
@@ -475,8 +479,8 @@ export class MapScene extends Scene {
     this.refreshOutfits()
   }
 
-  /** These entries of the library were changed in a run that goes on, and the lists of it have them already. */
-  takeLibrary({ entries, items }: RunChanges): void {
+  /** The project of a run that goes on was changed, and what the systems hold of it is as it is now. */
+  takeChanges({ entries, items }: RunChanges): void {
     // Whatever is not there yet will be built from the same lists.
     if (!this.ownSystems.some((system) => system instanceof ObjectSpawnSystem && system.isDone)) return
     takeLibraryInRun(this, entries)
@@ -562,15 +566,10 @@ export class MapScene extends Scene {
     return new Set(friends.map(({ placement }) => placement.id))
   }
 
-  /** A flag still at its old `initial` has not been written: it starts from the new one. */
   private takeFlags(before: readonly FlagData[]): void {
     const store = SessionState.get(this, GameSaveStateComponent)
-    if (!store) return
-    const old = initialFlagValues(before)
-    const changed = store.commit(({ world }) => {
-      for (const { id, initial } of this.flags) if (world.flags[id] === old[id]) world.flags[id] = initial
-    })
-    if (changed) SessionState.notifyMutation(this, store)
+    if (store?.commit(({ world }) => renewFlagValues(world, before, this.flags)))
+      SessionState.notifyMutation(this, store)
   }
 
   private rebuildChangedThings(oldLibrary: readonly EntityDefinition[], oldRegistry: ComponentSpecRegistry): void {
@@ -601,6 +600,12 @@ export class MapScene extends Scene {
   private removeEntity(entity: Entity): void {
     entity.kill()
     this.world.remove(entity, false)
+  }
+
+  /** The languages of a run that goes on are others now, which its systems hold already. */
+  takeLanguage(now: Pick<MapSceneOptions, 'locale' | 'plainTextLanguage'>): void {
+    this.options = { ...this.options, ...now }
+    this.setLocale(now.locale)
   }
 
   /**

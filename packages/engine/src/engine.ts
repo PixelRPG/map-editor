@@ -300,7 +300,7 @@ export class Engine {
       },
       setStatus: (status) => this.setStatus(status),
       isWorldAlive: () => this.isWorldAlive(),
-      playLocale: () => this.playLocale,
+      playLocale: (languages) => chosenLocale(playerOptions(this.excalibur), languages),
       localPlayerId: () => this._localPlayerId,
       soundAssetRoot: () => this._soundAssetRoot,
       reducedMotion: () => this._reducedMotion,
@@ -1444,7 +1444,7 @@ export class Engine {
 
   /** The language runs show text in; `undefined` = the project's default. */
   get playLocale(): string | undefined {
-    return chosenLocale(playerOptions(this.excalibur), this.gameProjectResource?.data?.languages)
+    return chosenLocale(playerOptions(this.excalibur), this.loader.languages)
   }
 
   /**

@@ -8,7 +8,11 @@ import {
   FLAG_UPSERT_KIND,
   GAME_SYSTEMS_SET_KIND,
   ITEM_UPSERT_KIND,
+  LANGUAGES_SET_KIND,
   ROUTINE_UPSERT_KIND,
+  TASK_ORDER_KIND,
+  TASK_REMOVE_KIND,
+  TASK_UPSERT_KIND,
 } from '../sync/project-operations.ts'
 import { MAX_PICTURE_SIDE } from '../services/received-file.ts'
 import { type GameMarks, gameMarksIn, lacksIn, lacksOf } from './game-marks.ts'
@@ -38,6 +42,9 @@ const SHEET = {
   sprites: [{ id: 0 }, { id: 1 }],
 } as unknown as SpriteSetData
 const NEEDS: GameMarks = { game: 'g', maps: { m: 'x', n: 'y' }, sheets: { coat: 'z' } }
+const PEAR = { id: 'pear', name: 'Pear', kind: 'key' }
+const TASK = { id: 't', title: 'Find Ann', doneWhen: { type: 'flag-is', flag: 'f' } }
+const LANGUAGES = { default: 'en', others: ['de'] }
 const over = (value: unknown): unknown => JSON.parse(JSON.stringify(value))
 
 export default async () => {
@@ -46,16 +53,31 @@ export default async () => {
       const edits = [
         upsert(ANN),
         { kind: ENTITY_REMOVE_KIND, payload: { entityId: 'bo' } },
-        { kind: ITEM_UPSERT_KIND, payload: { item: { id: 'pear', name: 'Pear', kind: 'key' } } },
+        { kind: ITEM_UPSERT_KIND, payload: { item: PEAR } },
         {
           kind: FLAG_UPSERT_KIND,
           payload: { flag: { id: 'f', name: 'f', kind: 'yes-no', initial: true, scope: 'game' } },
         },
         { kind: ROUTINE_UPSERT_KIND, payload: { routine: { id: 'r', name: 'r', actions: [] } } },
+        { kind: ITEM_UPSERT_KIND, payload: { item: { ...PEAR, isGone: true } } },
+        { kind: TASK_UPSERT_KIND, payload: { task: TASK } },
+        { kind: TASK_REMOVE_KIND, payload: { taskId: 't' } },
+        { kind: TASK_ORDER_KIND, payload: { taskIds: ['u', 't'] } },
+        { kind: LANGUAGES_SET_KIND, payload: { languages: LANGUAGES, plainTextLanguage: 'en' } },
       ]
       expect(projectWordIn(over({ edits }))).toStrictEqual({ edits })
       const whole = projectWordIn(over({ whole: PROJECT }))
       expect(whole && 'whole' in whole && whole.whole.entityLibrary).toStrictEqual([ANN])
+    })
+
+    await it('brings a whole game with an item that is gone from it, which no file of a game may have', async () => {
+      const items = [PEAR, { ...PEAR, id: 'plum', isGone: true }]
+      const word = projectWordIn(over({ whole: { ...PROJECT, items } }))
+      expect(word && 'whole' in word && word.whole.items).toStrictEqual(items as GameProjectData['items'])
+      const broken = projectWordIn({
+        whole: { ...PROJECT, items: [null, { ...PEAR, id: 'plum', name: 5, isGone: true }, PEAR] },
+      })
+      expect(broken && 'whole' in broken && broken.whole.items).toStrictEqual([PEAR] as GameProjectData['items'])
     })
 
     await it('takes no edit that cannot be used, and nothing beside one', async () => {
@@ -68,6 +90,15 @@ export default async () => {
         { kind: ITEM_UPSERT_KIND, payload: { item: { name: 'no id' } } },
         { kind: FLAG_UPSERT_KIND, payload: { flag: { id: 'f' } } },
         { kind: ROUTINE_UPSERT_KIND, payload: {} },
+        { kind: ITEM_UPSERT_KIND, payload: { item: { ...PEAR, isGone: 'yes' } } },
+        { kind: TASK_UPSERT_KIND, payload: { task: { ...TASK, doneWhen: { type: 'made-up' } } } },
+        { kind: TASK_UPSERT_KIND, payload: { task: { ...TASK, title: 5 } } },
+        { kind: TASK_REMOVE_KIND, payload: { taskId: 4 } },
+        { kind: TASK_ORDER_KIND, payload: { taskIds: 'ab' } },
+        { kind: TASK_ORDER_KIND, payload: { taskIds: ['a', null] } },
+        { kind: LANGUAGES_SET_KIND, payload: { languages: LANGUAGES } },
+        { kind: LANGUAGES_SET_KIND, payload: { languages: { default: 'de' }, plainTextLanguage: 'en' } },
+        { kind: LANGUAGES_SET_KIND, payload: { languages: LANGUAGES, plainTextLanguage: '../x' } },
         // A thing of the game, and nothing a run takes.
         { kind: GAME_SYSTEMS_SET_KIND, payload: { gameSystems: {} } },
         { kind: '__proto__', payload: {} },

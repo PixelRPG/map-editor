@@ -192,13 +192,13 @@ Specs: `packages/engine/src/engine/stop-in-a-run.spec.ts`, `again-in-a-run.spec.
 
 ### A run takes the project as it is when it starts
 
-The people, the things and the items of the library [count at once](collaboration-and-multiplayer.md#the-library-changes-while-friends-play) in a run that goes on, with or without friends in it. Every other edit to the project waits for the next run, or until somebody [builds alone](#building-alone-in-the-same-world) in this one. That goes for a peer's edit as for one's own: for flags and routines that were there, languages, sounds, the game systems. What a hero can do counts as soon as they stand still. Restart begins a new run.
+The people, the things and the items of the library, the tasks, the flags, the lists and the languages [count at once](collaboration-and-multiplayer.md#the-library-changes-while-friends-play) in a run that goes on, with or without friends in it. Every other edit to the project waits for the next run, or until somebody [builds alone](#building-alone-in-the-same-world) in this one. That goes for a peer's edit as for one's own: for sounds, credits, the title page, the game systems. What a hero can do counts as soon as they stand still. Restart begins a new run.
 
 - **At the start** `Engine.setRuntimeMode(true)` has `ProjectLoader` copy the project and hand the copy to the scene (`MapScene.takeProject`), then builds the game systems anew from it (`renewGameSystems`), the hero included: a Restart puts it back on the spawn point with full hit points. The copy is what makes the rule hold: the store edits its object in place.
 - **During the run** the copy stays, through every door: a scene built by a teleport gets the same one. What counts at once is written into it (`ProjectLoader.renewRun`), into the lists the systems hold.
 - **While nobody plays**, in the editor or in a world somebody builds in alone, `Engine.projectChanged()` hands over a new copy after each edit, so the open map shows a changed thing at once. `setRuntimeMode(false)` does the same for what was edited during the run.
 
-The scene is never rebuilt for this, because the undo stack, the selection, the camera and the baked map live on it. `takeProject` builds again only the placed things whose definition changed, or all of them when the set of components did (a game system was switched). A flag still at its old `initial` gets the new one; a flag with another value keeps it until Restart.
+The scene is never rebuilt for this, because the undo stack, the selection, the camera and the baked map live on it. `takeProject` builds again only the placed things whose definition changed, or all of them when the set of components did (a game system was switched). A flag still at its old `initial` gets the new one; a flag with another value keeps it until Restart, unless it is of another kind now and cannot hold it.
 
 Two things do not wait. The map itself is one object with the canvas, so a painted tile or a placed thing is in the run at once. `UI_SKIN_CHANGED` is announced at the edit ([the look of the windows](#the-look-of-the-windows)).
 

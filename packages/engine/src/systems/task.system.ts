@@ -1,12 +1,13 @@
 import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { TaskNewsComponent } from '../components/task-news.component.ts'
+import { areFriendsIn } from '../services/building-alone.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { looksOn } from '../services/looks-on.ts'
 import { TASK_WORDS } from '../services/menu-words.ts'
 import { NewsClock } from '../services/news-clock.ts'
 import { type TaskStatus, taskStatuses } from '../services/task-list.ts'
-import { whenPlayTurns } from '../services/runtime-mode.ts'
+import { isPlayedHere, isWorldAlive, whenPlayTurns } from '../services/runtime-mode.ts'
 import { type LocalizedText, playedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import type { TaskData } from '../types/data/TaskData.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -62,8 +63,10 @@ export class TaskSystem extends System {
         this.clock.startOver()
         setHudSlot(scene, TASK_SLOT, null)
         // From here on and not from the first frame: that one may already change something.
-        if (isPlayed) SessionState.set(scene, new TaskNewsComponent(new Map(this.look(scene))))
-        else SessionState.unset(scene, TaskNewsComponent)
+        if (isPlayed) {
+          const told = new Map(this.look(scene))
+          SessionState.set(scene, new TaskNewsComponent(told, null, SessionState.get(scene, TaskNewsComponent)?.known))
+        } else if (!isWorldAlive(scene)) SessionState.unset(scene, TaskNewsComponent)
       }),
     )
   }
@@ -78,6 +81,11 @@ export class TaskSystem extends System {
     const { scene } = this
     const news = scene && SessionState.get(scene, TaskNewsComponent)
     if (!scene || !news) return
+    if (!isPlayedHere(scene)) {
+      // Whoever builds is told nothing. What friends do meanwhile is done all the same.
+      if (areFriendsIn(scene.engine)) this.look(scene)
+      return
+    }
     const statuses = this.look(scene)
     const { clock } = this
     if (news.line && statuses.get(news.line.id) !== news.line.status) news.line = null
