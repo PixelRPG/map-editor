@@ -20,8 +20,9 @@ import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 import { claim } from './one-run.mjs'
+import { grownParts, grownWords, longSpecs, longWords } from './part-times.mjs'
 import { ON_DESKTOP, screens } from './screen.mjs'
-import { entryFor, isGlPart, packagesWithSpecs } from './specs.mjs'
+import { entryFor, isGlPart, packagesWithSpecs, specsSaid, TIMES } from './specs.mjs'
 import {
   annotate,
   failureLines,
@@ -31,7 +32,6 @@ import {
   specProblems,
   TestTimes,
   tellTimes,
-  warnOfLimit,
 } from './test-output.mjs'
 import { RUN_LIMIT, runTasks, shareOfLimit } from './test-parts.mjs'
 
@@ -142,6 +142,15 @@ await runTasks(
 )
 results.sort((a, b) => a.name.localeCompare(b.name))
 
+// At a desk whatever else runs there takes its share, and only of some parts.
+const timed = process.env.CI ? results.filter(({ problems, lines }) => lines && problems.length === 0) : []
+const ran = timed.map(({ name, seconds, lines }) => ({ name, seconds, specs: [...specsSaid(lines).values()] }))
+const grown = [
+  ...grownParts(ran, TIMES.display).map((part) => ({ name: part.name, words: grownWords(part) })),
+  ...longSpecs(ran, TIMES.display).map((spec) => ({ name: spec.name, words: [longWords(spec)] })),
+]
+for (const { name, words } of grown) results.find((one) => one.name === name).problems.push(...words)
+
 for (const { name, log, problems, late } of results) {
   if (problems.length === 0) continue
   console.log(`\n── ${name} (${log}) ──\n${problems.join('\n')}`)
@@ -161,11 +170,6 @@ for (const dir of PACKAGES) {
   const sum = (key) => own.reduce((total, one) => total + one[key], 0)
   console.log(`  ${basename(dir)}: ${sum('tests')} passed, ${sum('ignored')} ignored in all`)
 }
-warnOfLimit(
-  results
-    .filter(({ problems }) => problems.length === 0)
-    .map(({ name, seconds }) => ({ title: `display ${name}`, seconds })),
-)
 const slow = results.flatMap(({ name, slow = [] }) => slow.map((one) => ({ ...one, part: name })))
 if (slow.length > 0) {
   console.log(

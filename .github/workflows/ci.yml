@@ -451,6 +451,9 @@ jobs:
       - name: Verify no spec that runs on Node leads to gettext or the widgets
         run: node scripts/check-node-tests.mjs
 
+      - name: Verify a part of the display tests that grows is red, and no other
+        run: node scripts/check-part-times.mjs
+
       # One marker answered three questions; with somebody who builds in a
       # world that is alive the answers differ, and a file that reads a
       # marker is wrong in silence.
@@ -664,6 +667,13 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/check-installed-app.mjs
 
+      - name: Run the suite of the widgets (what needs no display)
+        # Here because this job has the time: opening a map leaves it cores.
+        id: widgets
+        if: ${{ !cancelled() }}
+        background: true
+        run: node scripts/run-test-parts.mjs packages/gjs
+
       - name: Open a shipped project and map, and check the editor can edit it
         # Also when a display test is red: it says something else.
         if: ${{ !cancelled() }}
@@ -687,10 +697,8 @@ jobs:
           export LD_LIBRARY_PATH="$GI_TYPELIB_PATH"
           dbus-run-session -- node scripts/smoke-open-map.mjs --runs 3 --pictures apps/maker-gjs/dist/test-logs/open-a-map
 
-      - name: Run the suite of the widgets (what needs no display)
-        # Here because this job has the time.
-        if: ${{ !cancelled() }}
-        run: node scripts/run-test-parts.mjs packages/gjs
+      - name: Wait for the suite of the widgets
+        wait: widgets
 
       # A random game that ends with two different games has written down who did what.
       - name: Keep the logs of the display tests

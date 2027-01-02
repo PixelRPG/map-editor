@@ -16,12 +16,15 @@ import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const TIMES = JSON.parse(readFileSync(join(ROOT, 'scripts/test-times.json'), 'utf8'))
+/** Kind → path of a spec → its seconds on a runner of usual speed. */
+export const TIMES = JSON.parse(readFileSync(join(ROOT, 'scripts/test-times.json'), 'utf8'))
 
 /** Seconds on GitHub's runner that one part should take: a third of its limit at most, and Node is done last. */
 const SECONDS_OF_A_PART = { gjs: 75, node: 20, display: 90 }
 /** For a spec without a time of its own: most take a few milliseconds. */
 const SECONDS_OF_A_SPEC = { gjs: 0.05, node: 0.02, display: 0.5 }
+/** One with a map in a window takes long from its first day. */
+const SECONDS_OF_A_GL_SPEC = 12
 
 /** Whether a spec needs a screen, by its name. */
 export const needsScreen = (spec) => /\.(gjs|probe|gl)\./.test(spec)
@@ -99,24 +102,29 @@ function spread(specs, kind, timeOf) {
     part.seconds += timeOf(spec)
   }
   return parts
-    .map(({ short, long }) => [...short, ...long])
-    .map((all) => [...all.filter((spec) => !opensWindows(spec)), ...all.filter(opensWindows)])
-    .filter((part) => part.length > 0)
+    .map(({ short, long, seconds }) => ({ all: [...short, ...long], seconds }))
+    .map(({ all, seconds }) => ({
+      specs: [...all.filter((spec) => !opensWindows(spec)), ...all.filter(opensWindows)],
+      seconds,
+    }))
+    .filter((part) => part.specs.length > 0)
 }
 
-/** @returns {Map<string, string[]>} the parts of a package for `kind`, and the specs of each in their order. */
+/** The parts of a package for `kind`, the longest first, or the last one runs on alone; and the specs of each in their order. */
 export function partsFor(dir, kind) {
   const folder = relative(ROOT, dir).replaceAll('\\', '/')
-  const timeOf = (spec) => TIMES[kind]?.[`${folder}/${spec}`]
+  const timeOf = (spec) => TIMES[kind]?.[`${folder}/${spec}`] ?? (needsGl(spec) ? SECONDS_OF_A_GL_SPEC : undefined)
   const specs = specsFor(dir, kind)
-  const named = (some, prefix) => spread(some, kind, timeOf).map((part, index) => [`${prefix}${index + 1}`, part])
-  return new Map([
+  const named = (some, prefix) =>
+    spread(some, kind, timeOf).map((part, index) => ({ ...part, name: `${prefix}${index + 1}` }))
+  const parts = [
     ...named(
       specs.filter((spec) => !needsGl(spec)),
       '',
     ),
     ...named(specs.filter(needsGl), 'gl'),
-  ])
+  ]
+  return new Map(parts.sort((a, b) => b.seconds - a.seconds).map(({ name, specs }) => [name, specs]))
 }
 
 /** What a package has to have before its specs: itself, or the packages it stands on. */

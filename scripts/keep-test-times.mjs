@@ -5,14 +5,19 @@
  *
  *     gh run view <run> --log | node scripts/keep-test-times.mjs
  *
- * Do it when a part comes near its time limit: CI warns then. Only what takes
- * two seconds or more is kept, the rest goes by its name. A spec that is
- * renamed or new simply has no time until somebody does this again.
+ * Do it when CI says that a part has grown or comes near its time limit. Only what
+ * takes two seconds or more is kept, and every one that needs GL, which counts as a
+ * long one without. The rest goes by its name. A spec that is renamed or new simply
+ * has no time until somebody does this again, or writes its line by hand.
+ *
+ * Whether the run had a fast or a slow machine does not matter: its times are
+ * brought to the pace of the ones that are kept so far.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { packagesWithSpecs, specsFor, specsSaid } from './specs.mjs'
+import { paceOf } from './part-times.mjs'
+import { needsGl, packagesWithSpecs, specsFor, specsSaid, TIMES } from './specs.mjs'
 
 const LONG_MS = 2000
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -27,9 +32,10 @@ for (const kind of KINDS) {
     specsFor(join(ROOT, folder), kind).map((spec) => `${folder}/${spec}`),
   )
   if (said.length < wanted.length / 2) missing.push(`${kind}: ${said.length} of ${wanted.length} specs`)
-  const long = said.filter(({ path, ms }) => ms >= LONG_MS && wanted.includes(path))
+  const long = said.filter(({ path, ms }) => (ms >= LONG_MS || needsGl(path)) && wanted.includes(path))
+  const pace = paceOf(said, TIMES[kind]) ?? 1
   long.sort((a, b) => a.path.localeCompare(b.path, 'en'))
-  times[kind] = Object.fromEntries(long.map(({ path, ms }) => [path, Math.round(ms / 1000)]))
+  times[kind] = Object.fromEntries(long.map(({ path, ms }) => [path, Math.max(1, Math.round(ms / 1000 / pace))]))
 }
 if (missing.length > 0) {
   console.error(`✗ That is no whole run, so nothing is written. Heard of\n  ${missing.join('\n  ')}`)
