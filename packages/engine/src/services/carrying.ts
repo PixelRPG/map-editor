@@ -8,13 +8,13 @@ import { footOffsetOf } from '../entity/state-overlay.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import { applyActorDepth } from './actor-depth.ts'
-import { actorFoot, actorSpawnPosition, type TileCoord } from './actor-tile.ts'
+import { actorFoot, actorSpawnPosition, type Stance, type TileCoord } from './actor-tile.ts'
 import { FigureLayersComponent } from '../components/figure-layers.component.ts'
 import { moveFigure } from './figure-layers.ts'
 import { standingOf } from './heroes.ts'
 import { layerById, placementById } from './map-lookup.ts'
 import { rememberTile } from './moved-things.ts'
-import { groundFor, placeFor, SET_DOWN_REACH, type SetDownFrom } from './set-down.ts'
+import { groundFor, placeFor, SET_DOWN_REACH } from './set-down.ts'
 import { type Flight, flownAfter, type ThrowGoal, throwGoal } from './throw-way.ts'
 import { depthMap } from './tile-cover.ts'
 
@@ -37,14 +37,23 @@ export function lift(scene: Scene, map: MapResource, hero: Actor, thing: Actor):
 export function notePlace(scene: Scene, map: MapResource, hero: Actor): void {
   const carries = hero.get(CarriesComponent)
   if (!carries) return
-  const { tileX, tileY, facing = 'down' } = standingOf(hero)
-  const from = { tileX, tileY, facing }
+  const from = standingOf(hero)
   const near = placeFor(scene, map, carries.thing, from)
   carries.isInReach = near !== null
   carries.canBeThrown = throwGoal(scene, map, carries.thing, from) !== null
   carries.place = near ?? placeFarOff(scene, map, carries.thing, from) ?? carries.place
   const id = carries.thing.get(PlacementIdComponent)?.id
   if (id) rememberTile(scene, map, id, carries.place)
+}
+
+/** `hero` puts down what they carry on `place`, and the record says so. */
+export function putDownOn(scene: Scene, map: MapResource, hero: Actor, place: TileCoord): void {
+  const carries = hero.get(CarriesComponent)
+  if (!carries) return
+  carries.place = place
+  const id = carries.thing.get(PlacementIdComponent)?.id
+  if (id) rememberTile(scene, map, id, place)
+  putDown(map, hero)
 }
 
 /** What `hero` carries stands on its place again. */
@@ -57,22 +66,17 @@ export function putDown(map: MapResource, hero: Actor): void {
   if (thing.isActive && thing.scene) standOn(map, thing, place, layerId)
 }
 
-/** `hero`, whose player is `thrownBy`, throws what they carry the way they look; `null` = there is no room. */
-export function throwAhead(scene: Scene, map: MapResource, hero: Actor, thrownBy: string): ThrowGoal | null {
+/** `hero`, whose player is `thrownBy`, throws what they carry to `goal`, which is the way they look. */
+export function throwTo(scene: Scene, map: MapResource, hero: Actor, thrownBy: string, goal: ThrowGoal): void {
   const carries = hero.get(CarriesComponent)
-  if (!carries?.thing.isActive) return null
-  const { tileX, tileY, facing = 'down' } = standingOf(hero)
-  const from = { tileX, tileY, facing }
-  const goal = throwGoal(scene, map, carries.thing, from)
-  if (!goal) return null
+  if (!carries) return
   const { thing, layerId } = carries
   const { tileWidth, tileHeight } = map.mapData
   const over = goal.aim ?? goal
   const end = { x: (over.tileX + 0.5) * tileWidth, y: (over.tileY + 0.5) * tileHeight }
   hero.removeComponent(CarriesComponent, true)
-  thing.addComponent(new FliesComponent({ thrownBy, from, goal, start: { ...actorFoot(hero) }, end }))
+  thing.addComponent(new FliesComponent({ thrownBy, from: standingOf(hero), goal, start: { ...actorFoot(hero) }, end }))
   bringTo(scene, map, thing, goal, layerId)
-  return goal
 }
 
 /**
@@ -98,7 +102,7 @@ export function moveAside(scene: Scene, map: MapResource, tile: TileCoord, way: 
     const at = thing.get(TileTransformComponent)
     const id = thing.get(PlacementIdComponent)?.id
     if (!at || !id) continue
-    const from: SetDownFrom = { ...tile, facing: 'right' }
+    const from: Stance = { ...tile, facing: 'right' }
     const wish = { keepsOff: [tile, ...way] }
     const place = placeFor(scene, map, thing, from, wish) ?? placeFarOff(scene, map, thing, from, wish.keepsOff)
     if (!place) continue
@@ -130,7 +134,7 @@ function placeFarOff(
   scene: Scene,
   map: MapResource,
   thing: Entity,
-  from: SetDownFrom,
+  from: Stance,
   keepsOff: readonly TileCoord[] = [],
 ): TileCoord | null {
   const { columns = 0, rows = 0 } = map.mapData ?? {}

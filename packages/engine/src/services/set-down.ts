@@ -12,7 +12,7 @@ import { TriggerComponent } from '../components/trigger.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import type { TileCoord } from './actor-tile.ts'
+import type { Stance, TileCoord } from './actor-tile.ts'
 import { heroesIn, isHeroOn } from './heroes.ts'
 import { isDryGround, isSpokenFor } from './moved-things.ts'
 import { isOpenWater, isWaterThing } from './open-water.ts'
@@ -27,11 +27,6 @@ const ROUND: Readonly<Record<Facing, readonly Facing[]>> = {
   up: ['up', 'left', 'right', 'down'],
   left: ['left', 'down', 'up', 'right'],
   right: ['right', 'up', 'down', 'left'],
-}
-
-/** From where, and toward where first. */
-export interface SetDownFrom extends TileCoord {
-  readonly facing: Facing
 }
 
 export interface SetDownWish {
@@ -53,7 +48,7 @@ export function placeFor(
   scene: Scene,
   map: MapResource,
   thing: Entity,
-  from: SetDownFrom,
+  from: Stance,
   { reach = SET_DOWN_REACH, keepsOff = [] }: SetDownWish = {},
 ): TileCoord | null {
   const { isFree, isPassable } = groundFor(scene, map, thing, keepsOff)
