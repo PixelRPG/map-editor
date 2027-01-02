@@ -23,7 +23,7 @@ export default async () => {
       async () => {
         const at = await probe.openVillage()
         const nobodyLooks = { 'lists of the Library': 0, 'lists of the map': 0, templates: 0 }
-        const once = { ...nobodyLooks, writes: 1, warnings: 0, checks: at.entities() }
+        const once = { ...nobodyLooks, writes: 1, warnings: 0, checks: at.entities(), 'more checks': 0 }
         expect(at.counted(() => at.setSpeed(3))).toStrictEqual(once)
         expect(at.counted(() => at.friendRenames('chest', 'Box'))).toStrictEqual(once)
         at.close()

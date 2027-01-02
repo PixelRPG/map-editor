@@ -10014,6 +10014,7 @@ msgstr "Jetzt hält Wasser deine Spielfigur auf."
 msgid "Water stops your hero."
 msgstr "Wasser hält deine Spielfigur auf."
 
+#. A short button, so that the question keeps the room on a phone.
 msgid "Water under it stops your hero. Should it be a bridge?"
 msgstr "Wasser darunter hält deine Spielfigur auf. Soll es eine Brücke sein?"
 
@@ -10652,7 +10653,6 @@ msgstr "Gelber Stern"
 msgid "Yellow stew"
 msgstr "Gelber Eintopf"
 
-#. A short button, so that the question keeps the room on a phone.
 msgid "Yes"
 msgstr "Ja"
 

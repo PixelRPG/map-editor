@@ -1,6 +1,7 @@
 /**
  * A new kind is entered in these four places:
- * 1. `project-ops/kinds.ts` (name), the file of its concern beside it (shape, `create…`, `apply…`), {@link ProjectOp} below.
+ * 1. `project-ops/kinds.ts` (name), the file of its concern beside it (shape, `create…`, `apply…`), {@link ProjectOp} below. What is
+ *    in a record is checked in `project-ops/records.ts`, for who builds along and who plays along.
  * 2. `KINDS` and the `switch`es of `project-record.ts` or `project-values.ts`; else `OTHER_KINDS` in `wire-words.spec.ts`.
  * 3. `WORDS` in `wire-words.spec.ts`, with `PROJECT_SNAPSHOT_VERSION` and `LINE_VERSION`.
  * 4. If it counts at once in a run: `editsForRun` in `engine/project-of-run.ts`, `EDITS` in `play-line/game-words.ts`.

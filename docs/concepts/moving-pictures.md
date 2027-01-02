@@ -88,13 +88,12 @@ the one that moves most of it first. `glitters` and `bobs` come last, because ne
 
 | Way | Where it is offered | Taken for it before |
 |---|---|---|
-| `sways` | a good part is leaf green, and it is no ground (covers a whole side of its picture) and nothing large with straight edges | door mats, books, glass walls, moss |
+| `sways` | a good part is leaf green, it is no ground (covers a whole side of its picture) and nothing large with straight edges, and something in it is thin enough to bend or lies loose on its leaves | door mats, books, glass walls, moss, banners, a tent, thick cacti |
 | `flows` | the blue or turquoise of water, neither as light as a pane nor as red as blue cloth, and no light around it | windows, houses, beds, watering cans |
 | `flickers` | a coloured light around something of the same colour, or red up to the tip with yellow in it | bread, coins, carpets, trees with a shadow |
 
-These rules were tried on all pictures of `games/harvest` and the starter sheets. Green cloth still sways, as it may in
-the wind. Where a rule is in doubt it offers less: a pane that flows looks like a mistake of the maker, and a flame that
-is not known can have steps of its own.
+These rules were tried on all pictures of `games/harvest` and the starter sheets. Where a rule is in doubt it offers
+less: a pane that flows looks like a mistake of the maker, and a flame that is not known can have steps of its own.
 
 **Lava flows as water does, half as fast, and is offered only on a ground somebody drew in the app** (`mayMove`, the
 sheet "Own grounds"). Red, orange and gold are also the colours of the garden path, the gravel and the red carpet of
@@ -105,14 +104,22 @@ themselves are longer.
 
 | Way | What it moves | What it leaves alone |
 |---|---|---|
-| `sways` (wind) | each flower and blade by itself, above the thinnest place of its stem; what hangs, from the top; on a bush or in a tub the spots between the leaves | the pot and the trunk, and the outline of a bush |
+| `sways` (wind) | each flower and blade by itself: leaves, stem and head; what hangs, from the top; on a bush or in a tub the spots between the leaves, and a flower that sits among its leaves | the pot and the trunk, the outline of a bush, and whatever is thick |
 | `flows` (together) | light marks on water: those that lie glide to and fro, those that stand fall and come in again at the top; drops in the air | the bank, and water without light on it gets one glint |
 | `flickers` (apart) | a large flame in tongues, the tip of a small one, the light around it | the candle, the lamp: of a lamp only the light breathes |
 | `glitters` (apart) | a star on the lightest places, still for most of the time | the edge |
 | `bobs` (apart) | what floats, by a pixel; several things fly in small circles | whatever fills its picture |
 
-- **No step has less outline than the picture.** A sunflower as wide as its picture has no room to lean, so its head
-  nods and the narrower upper part turns (`moved-by.spec.ts` counts the edge for every way).
+- **A head is one piece and never tears.** What belongs to a flower goes by the same amount in one step, and a bend goes
+  only through something at most three pixels wide (`THIN`). Where the wished pose would tear something, cover its edge,
+  leave the picture or run into the neighbour, a simpler one is taken, and in the end it stands (`fits` in
+  `sway-poses.ts`). `tornIn` looks at the finished steps alone, and a spec asks it about every picture of our sheets.
+- **The wind comes from below and goes up** (`wind.ts`): the leaves lift, the stem gives way, the head rises a little,
+  leans out, and comes back by way of the other side. A head as wide as its picture nods instead. Blades beside each
+  other do not go in the same beat.
+- **Something in front of leaves moves over them**: what it covers on one side comes out on the other, so no hole is
+  left behind it and no edge is lost.
+- **No step has less outline than the picture** (`moved-by.spec.ts` counts the edge for every way).
 - **The rooted part is found by colour**: what is not green at the foot, three rows or more, is a pot or a trunk.
 - **All lengths are multiples of one beat** (`BEAT_MS`: 200 ms, 400 for slow and 100 for fast), so ways that are
   different change in the same moments: of a whole map at rest something is different five times a second. With `wind`
@@ -303,6 +310,7 @@ What it costs:
   `baked-chunks.ts`, `next-picture.ts`
 - `packages/engine/src/resource/spriteset-graphics.ts` (`withMovement`), `SpriteSetResource.ts`
 - `packages/drawing/src/moved-by.ts` (`movedBy`, `waysToMove`), `movement.ts` (beats, neighbours), one file for each way, `pixel-map.ts`,
+  for `sways` also `plant.ts` (what is head, stem, leaf and blade), `wind.ts` (the gust), `sway-poses.ts`, `sway-spots.ts`,
   `colour-kinds.ts`, `step-pixels.ts` (what is drawn in a step), `step-remarks.ts` and `cut-in-two.ts` (steps that flash, jump, slide or break)
 - Between two people: `packages/engine/src/sync/project-ops/sheets.ts` (`SpriteSetMovesOp`, `SpriteSetPixelsOp.step`),
   `apps/maker-gjs/src/services/step-edits.ts` (strokes), `steps-in-game.ts` (the list)
@@ -312,6 +320,6 @@ What it costs:
 - In the Library and the palette: `packages/gjs/src/sprite/moving/` (`steps-clock.ts`, `sight.ts`, `while-seen.ts`, `in-turn.ts`, `picture-in-steps.ts`; `letMove`
   for a single picture), `packages/gjs/src/widgets/editor/moving-tiles.ts` (the tiles of a sheet)
 - For the assistant: `apps/maker-gjs/src/assistant/building/picture-moves.ts`, `assistant/movement-words.ts`
-- Specs: `packages/drawing/src/moved-by.spec.ts`, `services/picture-steps.spec.ts`, `services/moving-sprite.spec.ts`, `services/ready-steps.spec.ts`, `services/shared-canvas.spec.ts`, `resource/sprite-set-picture.spec.ts`,
+- Specs: `packages/drawing/src/moved-by.spec.ts`, `sways.spec.ts`, `packages/gjs/src/widgets/picture/pictures-that-sway.spec.ts` (all sheets), `services/picture-steps.spec.ts`, `services/moving-sprite.spec.ts`, `services/ready-steps.spec.ts`, `services/shared-canvas.spec.ts`, `resource/sprite-set-picture.spec.ts`,
   `scenes/paused-run.spec.ts` (the clock of a run), `steps-clock.spec.ts` (that of the lists), `small-pictures.probe.spec.ts` (drawing page and animation picker), `moving-tiles.probe.spec.ts`, `moving-pictures.probe.spec.ts`, `packages/drawing/src/step-pixels.spec.ts`, `apps/maker-gjs/src/services/steps-in-game.gjs.spec.ts` (two people)
 - `scripts/bench/make-large-map.mjs --flowers 400 --moving picture`, `frame-bench.py … near`

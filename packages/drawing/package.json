@@ -17,6 +17,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./huts": "./src/huts.test-data.ts",
+    "./torn": "./src/torn.fixture.ts",
     "./needs-test-home": "./src/needs-test-home.mts"
   },
   "devDependencies": {

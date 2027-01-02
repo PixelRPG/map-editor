@@ -1,4 +1,4 @@
-import { Color, DisplayMode, Engine as ExcaliburEngine, type EventEmitter, Logger } from 'excalibur'
+import { Color, DisplayMode, Engine as ExcaliburEngine, type EventEmitter, Logger, Vector } from 'excalibur'
 import type { Command } from './commands/index.ts'
 import {
   type ActiveZone,
@@ -97,6 +97,7 @@ import { setCoveredAreas } from './services/covered-areas.ts'
 import { setFullScreen } from './services/host-full-screen.ts'
 import { setCanQuit } from './services/host-quit.ts'
 import { tileHistoryOf } from './services/tile-history.ts'
+import { tileUnder } from './services/tile-hit.ts'
 import type { UiRect } from './services/ui-anchor.ts'
 import { setUiInset, type UiInset } from './services/ui-inset.ts'
 import { resolveUiScreen } from './services/ui-screen.ts'
@@ -1823,6 +1824,12 @@ export class Engine {
    */
   longPressAt(screenX: number, screenY: number): void {
     this.mapEvents?.emit(EngineEvent.POINTER_LONG_PRESS, { screenPos: { x: screenX, y: screenY } })
+  }
+
+  /** Whether a tile of the map lies at this point of the canvas: beside it the tools do nothing. */
+  isOnMap(screenX: number, screenY: number): boolean {
+    const scene = this.activeMapScene()
+    return !!scene && tileUnder(scene, new Vector(screenX, screenY)) !== null
   }
 
   /**

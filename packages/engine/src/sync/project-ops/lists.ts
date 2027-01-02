@@ -1,10 +1,9 @@
 /** Project ops of the lists of a game: flags, items, routines and tasks. */
 
-import { type FlagData, sanitizeFlags } from '../../types/data/FlagData.ts'
-import { sanitizeTasks, type TaskData } from '../../types/data/TaskData.ts'
-import { type ItemDefinition, sanitizeItems } from '../../types/data/items.ts'
-import { type RoutineDefinition, sanitizeRoutines } from '../../types/data/routines.ts'
-import { isStableId } from '../../types/data/stable-id.ts'
+import type { FlagData } from '../../types/data/FlagData.ts'
+import type { TaskData } from '../../types/data/TaskData.ts'
+import type { ItemDefinition } from '../../types/data/items.ts'
+import type { RoutineDefinition } from '../../types/data/routines.ts'
 import type { GameProjectData } from '../../types/index.ts'
 import type { OnOverruled } from '../../utils/json-edit.ts'
 import { putRecord, type Upsert, upsert } from './edits.ts'
@@ -19,6 +18,7 @@ import {
   TASK_REMOVE_KIND,
   TASK_UPSERT_KIND,
 } from './kinds.ts'
+import { flagIn, isTaskOrder, itemIn, routineIn, taskIn } from './records.ts'
 
 /**
  * Peer → peers: a flag was created or edited; replace it by id. The
@@ -147,7 +147,7 @@ export function applyFlagUpsert(
   tell?: OnOverruled,
 ): FlagData | null {
   const flags = data.flags ?? []
-  const stored = putRecord(flags, flag, before, (value) => sanitizeFlags([value])[0] ?? null, tell)
+  const stored = putRecord(flags, flag, before, flagIn, tell)
   if (stored) data.flags = flags
   return stored
 }
@@ -197,7 +197,7 @@ export function applyItemUpsert(
   tell?: OnOverruled,
 ): ItemDefinition | null {
   const items = data.items ?? []
-  const stored = putRecord(items, item, before, (value) => sanitizeItems([value])[0] ?? null, tell)
+  const stored = putRecord(items, item, before, itemIn, tell)
   if (stored) data.items = items
   return stored
 }
@@ -246,7 +246,7 @@ export function applyRoutineUpsert(
   tell?: OnOverruled,
 ): RoutineDefinition | null {
   const routines = data.routines ?? []
-  const stored = putRecord(routines, routine, before, (value) => sanitizeRoutines([value])[0] ?? null, tell)
+  const stored = putRecord(routines, routine, before, routineIn, tell)
   if (stored) data.routines = routines
   return stored
 }
@@ -292,8 +292,8 @@ export function createTaskOrderOp(args: { peerId: string; seq: number; taskIds: 
  */
 export function applyTaskOrder(data: GameProjectData, taskIds: unknown): boolean {
   const tasks = data.tasks
-  if (!tasks || !Array.isArray(taskIds) || !taskIds.every(isStableId)) return false
-  const rank = new Map(taskIds.map((id, at) => [id, at]))
+  if (!tasks || !isTaskOrder(taskIds)) return false
+  const rank = new Map((taskIds as readonly string[]).map((id, at) => [id, at]))
   const next = [...tasks].sort((a, b) => (rank.get(a.id) ?? rank.size) - (rank.get(b.id) ?? rank.size))
   if (next.every((task, at) => task === tasks[at])) return false
   tasks.splice(0, tasks.length, ...next)
@@ -312,7 +312,7 @@ export function applyTaskUpsert(
   tell?: OnOverruled,
 ): TaskData | null {
   const tasks = data.tasks ?? []
-  const stored = putRecord(tasks, task, before, (value) => sanitizeTasks([value])[0] ?? null, tell)
+  const stored = putRecord(tasks, task, before, taskIn, tell)
   if (stored) data.tasks = tasks
   return stored
 }

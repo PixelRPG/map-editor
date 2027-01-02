@@ -2,6 +2,7 @@ import type { FlagValue } from '../types/data/EntityDefinition.ts'
 import { type MapMusic, mapMusicError } from '../types/data/MapData.ts'
 import type { MapMood } from '../types/data/MapMood.ts'
 import type { SlotId } from '../types/data/slots.ts'
+import { asObject, type Raw } from '../utils/checks.ts'
 
 /**
  * The record's shape version. Bumped when a reader would need to know
@@ -192,14 +193,6 @@ export function emptySaveRecord(): GameSaveRecord {
     world: { flags: {}, things: {}, removedThings: [], components: {} },
     players: {},
   }
-}
-
-/** A parsed value nobody has checked: an object with any keys. */
-type Raw = Record<string, unknown>
-
-/** `value` as an object with keys, or `null` for everything else, arrays included. */
-export function asObject(value: unknown): Raw | null {
-  return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Raw) : null
 }
 
 /** The entries of an object, or none. `__proto__` is no name anybody gave a thing, so it is not one of them. */

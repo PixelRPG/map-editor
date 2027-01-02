@@ -1,6 +1,5 @@
 import type { Actor, Entity, Scene } from 'excalibur'
 import {
-  asObject,
   emptyPlayerRecord,
   emptySaveRecord,
   type GameSaveRecord,
@@ -10,6 +9,7 @@ import {
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import type { ComponentSave, ComponentSpecRegistry } from '../entity/component-spec.ts'
+import { asObject } from '../utils/checks.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { whose } from './hero-arrival.ts'
 import { mapsOfRun } from './scene-life.ts'

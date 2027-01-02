@@ -3,7 +3,7 @@ import Gdk from '@girs/gdk-4.0'
 import Gio from '@girs/gio-2.0'
 import Gtk from '@girs/gtk-4.0'
 
-import { takenFromGame, WINDOW_SHORTCUTS } from '../actions/accels.ts'
+import { isMapLetter, takenFromGame, WINDOW_SHORTCUTS } from '../actions/accels.ts'
 import { onePerPress } from './one-per-press.ts'
 
 /** What the window's keys need to know, asked at the moment of each press. */
@@ -18,6 +18,8 @@ export interface WindowShortcutsHost {
   game(): Gtk.Widget | null
   /** A test run is on. */
   running(): boolean
+  /** The page of the map is open, and not the World or the Library over it. */
+  onMapPage(): boolean
 }
 
 /**
@@ -29,6 +31,8 @@ export interface WindowShortcutsHost {
  * reports whether it did anything, so an unused key travels on. A dialog that
  * has no use for a key lets it fall through to the window, so under an open one
  * only the way back is heard: the map behind it is not what somebody types at.
+ * For the same reason the letters of the map ({@link isMapLetter}) are not heard
+ * on another page, or from an open popover: nobody would see what they did.
  */
 export function installWindowShortcuts(window: Adw.ApplicationWindow, host: WindowShortcutsHost): void {
   const back = onePerPress(window, [Gdk.KEY_Left], () => host.performBack())
@@ -40,8 +44,12 @@ export function installWindowShortcuts(window: Adw.ApplicationWindow, host: Wind
     return !!game && !!focus && (focus === game || focus.is_ancestor(game))
   }
 
+  // A popover is a surface of its own.
+  const isInPopover = (): boolean => (window.get_focus()?.get_native() ?? window) !== window
+  const mapHears = (): boolean => host.onMapPage() && !isInPopover()
+
   // Beside the map the key belongs to a text or a list, even where that has no use for it.
-  const del = () => !host.running() && (gameHasFocus() || !window.get_focus()) && host.deleteThing()
+  const del = () => host.onMapPage() && !host.running() && (gameHasFocus() || !window.get_focus()) && host.deleteThing()
 
   const fromGame = new Gtk.ShortcutController()
   fromGame.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
@@ -57,7 +65,7 @@ export function installWindowShortcuts(window: Adw.ApplicationWindow, host: Wind
         name
       ]
       const action = perform ? Gtk.CallbackAction.new(() => perform()) : Gtk.NamedAction.new(name)
-      const isHeard = () => name === 'win.back' || !window.get_visible_dialog()
+      const isHeard = () => name === 'win.back' || (!window.get_visible_dialog() && (!isMapLetter(name) || mapHears()))
       const trigger = Gtk.ShortcutTrigger.parse_string(key)
       if (!trigger) {
         console.warn(`[window-shortcuts] "${key}" is not a parseable accelerator`)
