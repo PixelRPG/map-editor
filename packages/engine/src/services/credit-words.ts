@@ -80,6 +80,10 @@ export const SHIPPED_CREDITS: Readonly<Record<string, InBoth>> = {
     en: 'Forest Ambience by TinyWorlds (Ludum Dare 29 entry)',
     de: 'Forest Ambience von TinyWorlds (Beitrag zu Ludum Dare 29)',
   },
+  'angeloyazar-splash': {
+    en: 'Object Dropping into Water by angeloyazar (splash)',
+    de: 'Object Dropping into Water von angeloyazar (Platschen)',
+  },
 }
 
 /** The line for pictures a language model drew for this very game. */
