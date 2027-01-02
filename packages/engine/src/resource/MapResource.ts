@@ -410,6 +410,13 @@ export class MapResource implements Loadable<TileMap> {
     return taken
   }
 
+  /** The list of sheets the map names is another one. */
+  followSheets(): void {
+    const named = new Set(this._mapData?.spriteSets?.map(({ id }) => id))
+    for (const id of [...this.spriteSetResources.keys()]) if (!named.has(id)) this.dropSpriteSet(id)
+    this.takeSpriteSets()
+  }
+
   /** The tiles of the sheet that lie on the map right now, unsaved strokes included. */
   tilesOf(spriteSetId: string): { layerId: string; tileX: number; tileY: number }[] {
     const isOf = (ref: { spriteSetId?: string }) => ref.spriteSetId === spriteSetId

@@ -4,14 +4,16 @@ import * as filePieces from './file-pieces.ts'
 import type { GameMarks, Lacks } from './game-marks.ts'
 import { EDITS, type ProjectWord, type SheetWord } from './game-words.ts'
 import * as hands from './hands.ts'
+import type { MapSheets } from './map-sheets.ts'
 import * as messages from './messages.ts'
+import type { MapCopy } from '../sync/map-copy.ts'
 import type { MapAir } from '../types/data/MapAir.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EVENTS } from './what-crosses.ts'
 
 /** What an app with this version understands of the run another device leads. */
 const WORDS = {
-  version: 22,
+  version: 23,
   kinds:
     'bag building cannot edit file-piece file-want game hands look-on part places project ready refused reply scene sent-away sheet skip step whole',
   /** Edits of a map. */
@@ -120,6 +122,19 @@ export const FIELDS = {
   BagWord: { scene: true, row: true } satisfies Fields<messages.BagWord>,
   SkipWord: { scene: true, number: true } satisfies Fields<messages.SkipWord>,
   EditWord: { mapId: true, kind: true, payload: true, direction: true, edit: true } satisfies Fields<messages.EditWord>,
+  WholeMap: {
+    columns: true,
+    rows: true,
+    origin: true,
+    layers: true,
+    tiles: true,
+    objectPlacements: true,
+    zones: true,
+    taken: true,
+    history: true,
+    rest: true,
+  } satisfies Fields<MapCopy>,
+  MapSheets: { spriteSets: true } satisfies Fields<MapSheets>,
   MapAir: { music: true, mood: true } satisfies Fields<MapAir>,
   ProjectWord: { edits: true, whole: true } satisfies Fields<ProjectWord>,
   SheetWord: { id: true, data: true, picture: true } satisfies Fields<SheetWord>,

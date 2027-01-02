@@ -271,6 +271,8 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
       applyLedEdit: (mapId, edit) =>
         (engine as unknown as Pick<PlayTogetherHost, 'applyLedEdit'>).applyLedEdit(mapId, edit),
       takeLedAir: (mapId, air) => (engine as unknown as Pick<PlayTogetherHost, 'takeLedAir'>).takeLedAir(mapId, air),
+      takeLedSheets: (mapId, sheets) =>
+        (engine as unknown as Pick<PlayTogetherHost, 'takeLedSheets'>).takeLedSheets(mapId, sheets),
       friendComes: () => (engine as unknown as { run: RunControl }).run.friendComes(),
     }),
     _backdropColor: Color.Transparent,

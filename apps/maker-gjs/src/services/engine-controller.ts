@@ -365,6 +365,7 @@ export class EngineController {
     for (const event of PROJECT_EVENTS) store.on(event, () => this.engine?.projectChanged())
     for (const event of ['map-music-changed', 'map-mood-changed'] as const)
       store.on(event, ({ mapId }) => this.engine?.mapAirChanged(mapId))
+    store.on('map-sheets-changed', ({ mapId }) => this.engine?.mapSheetsChanged(mapId))
   }
 
   /** The currently-active engine, or `null` if disposed. One that is only ahead is nobody's yet. */

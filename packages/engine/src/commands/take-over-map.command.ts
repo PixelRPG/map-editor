@@ -8,7 +8,7 @@ import { forgetPlacement } from '../services/placement-store.service.ts'
 import { tileHistoryOf } from '../services/tile-history.ts'
 import { unpackHistory } from '../services/tile-history-copy.ts'
 import type { MapData, ObjectPlacement } from '../types/data/index.ts'
-import { type MapCopy, unpackLayers } from '../sync/map-copy.ts'
+import { type MapCopy, takeRestOfMap, unpackLayers } from '../sync/map-copy.ts'
 import { receivedTaken } from '../sync/received-taken.ts'
 import type { Command } from './types.ts'
 
@@ -17,7 +17,7 @@ import type { Command } from './types.ts'
  * its past. No step of anybody and never sent as an edit, so it has no `KIND`
  * and is not in the registry: only the answer to a question of ours makes one.
  *
- * What is in the project's own record (name, music, sheets) stays as it is.
+ * What is in the project's own record (name, music, sheets) stays as it is, unless the copy has the `rest` of the map.
  */
 export class TakeOverMapCommand implements Command<MapCopy> {
   readonly kind = 'map.take-over'
@@ -29,7 +29,10 @@ export class TakeOverMapCommand implements Command<MapCopy> {
   apply(scene: Scene): void {
     if (!(scene instanceof MapScene)) return
     const before = scene.mapResource.mapData.objectPlacements ?? []
-    rebuildMap(scene, (map) => this.write(map))
+    rebuildMap(scene, (map) => {
+      this.write(map)
+      if (this.payload.rest) scene.mapResource.followSheets()
+    })
     const there = new Set(scene.mapResource.mapData.objectPlacements?.map(({ id }) => id))
     for (const { id } of before) if (!there.has(id)) forgetPlacement(scene, id)
   }
@@ -37,9 +40,10 @@ export class TakeOverMapCommand implements Command<MapCopy> {
   revert(): void {}
 
   private write(map: MapData): void {
-    const { objectPlacements, zones, taken, history } = this.payload
+    const { objectPlacements, zones, taken, history, rest } = this.payload
     const layers = unpackLayers(this.payload)
     noteDifferences(map, layers, objectPlacements ?? [])
+    if (rest) takeRestOfMap(map, rest)
     setBounds(map, this.payload)
     map.layers = layers
     if (objectPlacements) map.objectPlacements = objectPlacements

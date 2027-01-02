@@ -24,7 +24,7 @@ import { effectiveComponentRegistry, effectiveGameSystems } from '../game-system
 import { audioGameSystem } from '../game-systems/specs/audio.ts'
 import { handOnMenuOverRun } from '../services/menu-state.ts'
 import { MUSIC_CROSSFADE_MS } from '../services/music-plan.ts'
-import { copyMap, type MapCopy } from '../sync/map-copy.ts'
+import { copyMap, type MapCopy, restOfMap } from '../sync/map-copy.ts'
 import type { LookOnStart } from '../play-line/onlooker.ts'
 import { GameProjectResource } from '../resource/GameProjectResource.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -834,7 +834,7 @@ export class ProjectLoader {
     const map = this.mapNow(mapId)
     if (!map) return null
     const { taken: _, history: __, ...copy } = copyMap(map)
-    return copy
+    return { ...copy, rest: restOfMap(map) }
   }
 
   /** The file of a sheet's picture, as the host has it. */

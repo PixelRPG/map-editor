@@ -59,7 +59,13 @@ export default async () => {
       expect([listOf('room'), heard()]).toStrictEqual([undefined, []])
       sheets.name('room', 'water')
       expect(listOf('room')).toStrictEqual(['water'])
-      expect(heard()).toStrictEqual(['room reads', 'room saved', 'sprite-sets-changed', 'told room: water'])
+      expect(heard()).toStrictEqual([
+        'room reads',
+        'room saved',
+        'map-sheets-changed',
+        'sprite-sets-changed',
+        'told room: water',
+      ])
       // It is there already: nothing to write, and nothing to tell.
       sheets.name('room', 'water')
       expect(heard()).toStrictEqual([])
@@ -69,7 +75,13 @@ export default async () => {
       const { sheets, listOf, heard } = setUp()
       expect(sheets.set('village', [ref('grass')])).toBe(true)
       expect(listOf('village')).toStrictEqual(['grass'])
-      expect(heard()).toStrictEqual(['village drops water', 'village reads', 'village saved', 'sprite-sets-changed'])
+      expect(heard()).toStrictEqual([
+        'village drops water',
+        'village reads',
+        'village saved',
+        'map-sheets-changed',
+        'sprite-sets-changed',
+      ])
       expect([sheets.set('gone', [ref('grass')]), heard()]).toStrictEqual([false, []])
     })
 
@@ -78,7 +90,10 @@ export default async () => {
       expect(sheets.dropFromAll('water')).toStrictEqual(['village', 'cave'])
       expect(['village', 'cave', 'room'].map(listOf)).toStrictEqual([['grass'], [], undefined])
       // The word that the sheet is gone goes out once, for all maps together.
-      expect(heard()).toStrictEqual(['village drops water', 'village saved', 'cave drops water', 'cave saved'])
+      expect(heard()).toStrictEqual([
+        ...['village drops water', 'village saved', 'map-sheets-changed'],
+        ...['cave drops water', 'cave saved', 'map-sheets-changed'],
+      ])
       expect(sheets.dropFromAll('water')).toStrictEqual([])
     })
 

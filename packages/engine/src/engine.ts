@@ -39,6 +39,7 @@ import type { GameProjectResource, MissingPicture } from './resource/GameProject
 import type { TerrainAddress } from './resource/terrain.ts'
 import type { TileStamp } from './resource/tile-stamp.ts'
 import { takeAir } from './play-line/map-air.ts'
+import { takeMapSheets } from './play-line/map-sheets.ts'
 import { mayChangeProjectNow } from './play-line/led-payload.ts'
 import type { MapResource } from './resource/MapResource.ts'
 import { MapScene } from './scenes/map.scene.ts'
@@ -385,6 +386,7 @@ export class Engine {
       },
       applyLedEdit: (mapId, edit) => this.applyLedEdit(mapId, edit),
       takeLedAir: (mapId, air) => this.takeLedAir(mapId, air),
+      takeLedSheets: (mapId, sheets) => this.takeLedSheets(mapId, sheets),
       friendComes: () => this.run.friendComes(),
     })
 
@@ -899,6 +901,11 @@ export class Engine {
     this.sayAir(mapId)
   }
 
+  /** The leader gave a map other sheets to draw from. */
+  private async takeLedSheets(mapId: string, sheets: unknown): Promise<void> {
+    takeMapSheets(await this.mapToChange(mapId), sheets)
+  }
+
   private async mapToChange(mapId: string): Promise<MapResource> {
     const resource = this.gameProjectResource
     if (!resource?.data.maps.some(({ id }) => id === mapId)) throw new Error(`No map "${mapId}" to change`)
@@ -911,6 +918,12 @@ export class Engine {
     if (!map) return
     this.together.airChanged(map)
     this.sayAir(mapId)
+  }
+
+  /** The host gave a map another sheet to draw from, or took one away: whoever plays along needs it before the next stroke. */
+  mapSheetsChanged(mapId: string): void {
+    const map = this.gameProjectResource?.maps.get(mapId)?.mapData
+    if (map) this.together.mapSheetsChanged(map)
   }
 
   private sayAir(mapId: string): void {

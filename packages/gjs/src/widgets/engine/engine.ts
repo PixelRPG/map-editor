@@ -674,6 +674,11 @@ export class Engine extends Adw.Bin {
     this._excalibur?.mapAirChanged(mapId)
   }
 
+  /** Forward to `Engine.mapSheetsChanged` — the host gave a map another sheet to draw from, or took one away. */
+  public mapSheetsChanged(mapId: string): void {
+    this._excalibur?.mapSheetsChanged(mapId)
+  }
+
   /** Forward to `Engine.spriteSetsChanged` — a sheet came to the project or left it, or `latest` answers what the one called `id` says now. */
   public spriteSetsChanged(id?: string, latest?: () => SpriteSetData | undefined): void {
     void this._excalibur?.spriteSetsChanged(id, latest)

@@ -119,6 +119,7 @@ export class SheetsOnMaps {
     for (const { id } of were) if (!patched.spriteSets.some((ref) => ref.id === id)) map.dropSpriteSet(id)
     map.takeSpriteSets()
     this._host.save(patched)
+    this._events.emit('map-sheets-changed', { mapId })
     this._events.emit('sprite-sets-changed', {})
     return true
   }
@@ -133,6 +134,7 @@ export class SheetsOnMaps {
       mapData.spriteSets = mapData.spriteSets.filter((ref) => ref.id !== spriteSetId)
       map.dropSpriteSet(spriteSetId)
       this._host.save(mapData)
+      this._events.emit('map-sheets-changed', { mapId })
     }
     return onMaps
   }
