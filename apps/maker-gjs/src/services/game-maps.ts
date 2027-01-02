@@ -270,24 +270,9 @@ export class GameMaps {
   }
 
   private _bringMapBack(reference: MapReference, removed: MapData, followedBy: readonly string[]): boolean {
-    const data = this._data
-    const resource = this._resource
-    if (!data || !resource || !isPlainFilename(reference.id)) return false
     // A sheet can have been deleted since.
     const spriteSets = removed.spriteSets && this._host.deletedSheets.withoutGone(reference.id, removed.spriteSets)
-    const mapData = { ...removed, ...(spriteSets && { spriteSets }) }
-    const paths = mapPaths(resource.path, reference.id, reference.path)
-    if (!writeMapData(this._host.io(), paths.project, paths.file, mapData)) {
-      this._events.emit('notice', { kind: 'map-save-failed' })
-      return false
-    }
-    applyMapCreate(data, reference, followedBy)
-    this._host.saveProject()
-    broadcastMapCreate(this._session, reference, mapData, followedBy)
-    this._takeNewMap(mapData)
-    this._host.deleted.drop('map', reference.id)
-    this._events.emit('maps-changed', { added: reference.id })
-    return true
+    return this.putMap(reference, { ...removed, ...(spriteSets && { spriteSets }) }, followedBy)
   }
 
   /**
@@ -319,26 +304,34 @@ export class GameMaps {
     return this.putMap(reference, map) ? id : null
   }
 
-  /** The ids no new map may get: those of the maps there are, of their files, and of deleted ones that doors still name. */
+  /** The ids no new map may get: those of the maps there are and of deleted ones, which doors still name, and of their files. */
   takenMapIds(): Set<string> {
-    const maps = this._data?.maps ?? []
-    const files = maps.map(({ path }) => GLib.path_get_basename(path).replace(/\.json$/, ''))
-    const gone = this._host.deleted.list('map').map(({ reference }) => reference.id)
-    return new Set([...maps.map(({ id }) => id), ...files, ...gone])
+    const gone = this._host.deleted.list('map').map(({ reference }) => reference)
+    return new Set(
+      [...(this._data?.maps ?? []), ...gone].flatMap(({ id, path }) => [
+        id,
+        GLib.path_get_basename(path).replace(/\.json$/, ''),
+      ]),
+    )
   }
 
-  /** Adds a map that is ready, with an id that is none of {@link takenMapIds}. `false` when its file could not be written. */
-  putMap(reference: MapReference, mapData: MapData): boolean {
+  /**
+   * Adds a map that is ready, with an id that is none of {@link takenMapIds}, or one that comes back: before
+   * the first map of `followedBy` that is there, else at the end. `false` when its file could not be written.
+   */
+  putMap(reference: MapReference, mapData: MapData, followedBy?: readonly string[]): boolean {
     const data = this._data
-    const paths = this._mapPaths(reference.id)
-    if (!data || !paths) return false
+    const resource = this._resource
+    if (!data || !resource || !isPlainFilename(reference.id)) return false
+    // The game does not know it yet, so its own entry says where the file is.
+    const paths = mapPaths(resource.path, reference.id, reference.path)
     if (!writeMapData(this._host.io(), paths.project, paths.file, mapData)) {
       this._events.emit('notice', { kind: 'map-save-failed' })
       return false
     }
-    applyMapCreate(data, reference)
+    applyMapCreate(data, reference, followedBy)
     this._host.saveProject()
-    broadcastMapCreate(this._session, reference, mapData)
+    broadcastMapCreate(this._session, reference, mapData, followedBy)
     this._takeNewMap(mapData)
     this._host.deleted.drop('map', reference.id)
     this._events.emit('maps-changed', { added: reference.id })
