@@ -125,7 +125,7 @@ export default async () => {
             const before = sheetFile(folder, 'garden')
             const told = await build({ why: 'x', only_try: true, changes: [{ ...change, speed: 'slow' }] })
             expect(told.text).toContain('garden#180, one after the other: 0 for ')
-            expect(told.text).toContain('1 differs in 115 pixels, row 0-16 column 0-15')
+            expect(told.text).toContain('1 differs in 23 pixels, row 22-27 column 9-14')
             expect(sheetFile(folder, 'garden')).toBe(before)
             shown.push(told.pictures?.length ?? 0)
           }
@@ -202,7 +202,7 @@ export default async () => {
         async () => {
           const { bench } = await gameToMove('small')
           const { text } = await callTool(bench, 'look_at_pictures', { pictures: ['garden#180', 'garden:Well'] })
-          expect(text).toContain('garden#180 sways. What it can do: sways, glitters.')
+          expect(text).toContain('garden#180 sways. What it can do: sways, glitters, bobs.')
           expect(text).toContain('moves in steps somebody drew. What it can do: ')
           expect(text).toContain('In the picture are the steps of garden#180, then of ')
           const beside = ['people-child/standing', 'garden#8', 'forest#220']
