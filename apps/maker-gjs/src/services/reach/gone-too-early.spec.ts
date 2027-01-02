@@ -46,7 +46,7 @@ const flags = [{ id: 'f', name: 'f', kind: 'yes-no', scope: 'game', initial: fal
 type Kind = Pick<EntityDefinition, 'components'> & Partial<EntityDefinition>
 
 /** One row of letters, each the thing of that name; `S` is the start, `G` a gate for the key. */
-function find(row: string, things: Record<string, Kind>, more: Partial<GameProjectData> = {}) {
+function gameOf(row: string, things: Record<string, Kind>, more: Partial<GameProjectData> = {}) {
   const kinds: Record<string, Kind> = { S: { components: [{ type: 'spawn-point' }] }, G: gate(), ...things }
   const entityLibrary = Object.entries(kinds).map(([id, kind]) => ({ id, name: id, ...kind }))
   const objectPlacements = [...row].flatMap((letter, x) =>
@@ -59,7 +59,10 @@ function find(row: string, things: Record<string, Kind>, more: Partial<GameProje
     items: ['key', 'cake'].map((id) => ({ id, name: id, kind: 'key' })),
     ...more,
   } as unknown as GameProjectData
-  const world = atOnce(readWorld({ project, maps: [map] }))
+  return { project, map, world: atOnce(readWorld({ project, maps: [map] })) }
+}
+function find(...game: Parameters<typeof gameOf>) {
+  const { project, map, world } = gameOf(...game)
   const gone = world ? atOnce(goneTooEarly(world)) : []
   return { gone, row: goneFinding(gone, { project, maps: map.mapData ? [map.mapData] : [], characterIds: [] }) }
 }
@@ -147,6 +150,15 @@ export default async () => {
       const { gone, row } = find('XS..G', { X }, { routines } as never)
       expect(short(gone)).toBe(TOLD)
       expect(row?.link?.action).toBe('win.edit-routine')
+    })
+
+    await it('hands over between the items, so that a game with many holds nobody up', async () => {
+      const pieces = (count: number) => {
+        const items = Array.from({ length: count }, (_, i) => ({ id: i ? `i${i}` : 'key', name: 'i', kind: 'key' }))
+        const { world } = gameOf('.XS.G', { X: talks(give, leave) }, { items } as never)
+        return world ? [...goneTooEarly(world)].length : 0
+      }
+      expect(pieces(41) - pieces(1)).toBe(40)
     })
 
     await it('is through at once with routines that call each other again and again', async () => {

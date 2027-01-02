@@ -4,6 +4,7 @@ import { until } from '@pixelrpg/engine/until'
 
 import { EndWatch } from './end-watch.ts'
 import type { ReachInput } from './reach-world.ts'
+import { walkAnswers } from './walk-answers.ts'
 
 /** A row of maps, each with a door to the next and the end on the last; `isOpen`: whether the last door is there. */
 function game(count: number, isOpen: boolean): ReachInput {
@@ -51,6 +52,31 @@ export default async () => {
         watch.look('a', game(2, false))
         expect(watch.look('b', game(4, false)).end).toBe(null)
         watch.stop()
+      })
+
+      await it('goes through it once, also for whoever comes back for the answer', async () => {
+        const { project, maps } = game(4, false)
+        const heard: unknown[] = []
+        let reads = 0
+        const counted = {
+          project,
+          get maps() {
+            reads++
+            return maps
+          },
+        }
+        const watch: EndWatch = new EndWatch(() => heard.push(watch.look('a', counted).end?.why), 0)
+        watch.look('a', counted)
+        await until(() => heard.length > 0)
+        const once = reads
+        expect(heard).toStrictEqual(['no-way'])
+        // Asked by anybody else it begins again: the game may be another one by now.
+        watch.look('a', counted)
+        expect(reads).toBeGreaterThan(once)
+        watch.stop()
+        reads = 0
+        for (const _piece of walkAnswers(counted));
+        expect(once).toBe(reads)
       })
     })
   })

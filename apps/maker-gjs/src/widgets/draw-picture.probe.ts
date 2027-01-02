@@ -27,7 +27,7 @@ import type { ItemDraft, ItemForm } from '../services/items-edit.ts'
 import type { ObjectsController } from '../services/objects-controller.ts'
 import type { PiecePlace } from '../services/picture-edits.ts'
 import type { PictureRef } from '../services/sheet-users.ts'
-import { openGame, settle } from './every-page.probe.ts'
+import { openGame } from './every-page.probe.ts'
 
 export { hasDisplay } from './display.probe.ts'
 
@@ -64,16 +64,21 @@ export interface WayWords {
 }
 const ENGLISH: WayWords = { picture: 'Picture', draw: 'Draw it yourself' }
 
+/** The form of an item, a new one without `itemId`, once it is there. */
+async function formOf({ window, parts, ask }: Awaited<ReturnType<typeof openGame>>, itemId?: string) {
+  ask('mode', 'game')
+  ask('game-section', 'items')
+  if (itemId) parts._game_view.editItem(itemId)
+  else parts._game_view._editItem(null)
+  await until(() => window.get_visible_dialog() !== null)
+  return window.get_visible_dialog() as Adw.Dialog
+}
+
 /** The game with the form of an item open, a new one without `itemId`, and the way from there to the drawing page. */
 export async function openItemForm(size?: { width: number; height: number }, words = ENGLISH, itemId?: string) {
   const game = await openGame(size, undefined, false)
   const { window, parts } = game
-  game.act('mode', 'game')
-  game.act('game-section', 'items')
-  if (itemId) parts._game_view.editItem(itemId)
-  else parts._game_view._editItem(null)
-  settle()
-  const form = window.get_visible_dialog() as Adw.Dialog
+  const form = await formOf(game, itemId)
   const store = parts._projectStore
   const visible = () => window.get_visible_dialog()
   return {
@@ -91,7 +96,6 @@ export async function openItemForm(size?: { width: number; height: number }, wor
     async openPage(): Promise<PicturePage> {
       find(visible() as Adw.Dialog, isButtonWith(words.draw))?.emit('clicked')
       await until(() => !!find(visible() as Adw.Dialog, isPage))
-      settle()
       return find(visible() as Adw.Dialog, isPage) as PicturePage
     },
   }
@@ -103,7 +107,6 @@ export function draw({ canvas }: PicturePage, ...places: ReadonlyArray<readonly 
   canvas.emit('stroke-began', ...first)
   for (const place of rest) canvas.emit('stroke-moved', ...place)
   canvas.emit('stroke-ended')
-  settle()
 }
 
 const press = (page: PicturePage, action: string) => page.activate_action(`picture.${action}`, null)
@@ -142,7 +145,6 @@ export async function drawFor(name: string) {
       return target
     },
   })
-  settle()
   const page = find(way.visible() as Adw.Dialog, isPage) as PicturePage
   const isNamed = find(page, (one): one is Gtk.Label => one instanceof Gtk.Label && one.label === name) !== null
   draw(page, [3, 20], [12, 20])
@@ -170,7 +172,6 @@ export async function dress() {
         return place
       },
     })
-    settle()
     return find(way.visible() as Adw.Dialog, isPage) as PicturePage
   }
   const leave = async (page: PicturePage) => {
@@ -212,13 +213,11 @@ async function openApron() {
   const openPage = async () => {
     row()?.activate()
     await until(() => !!find(form(), isPage))
-    settle()
     return find(form(), isPage) as PicturePage
   }
   const leave = async (page: PicturePage) => {
     press(page, 'done')
     await until(() => !find(form(), isPage))
-    settle()
   }
   const worn = () => way.draft().sheets.find(({ figure }) => figure === HERO)?.spriteSetId ?? null
   const drawLine = async (line: number) => {
@@ -242,7 +241,6 @@ export async function drawApron() {
   const wornBefore = way.worn()
 
   way.button('user-trash-symbolic')?.emit('clicked')
-  settle()
   const offer = way.row()?.subtitle
   const page = await way.openPage()
   const name = page.title
@@ -299,7 +297,6 @@ export async function closeAfterDrawing(how: 'cancel' | 'save' | 'map') {
   // Bare each time, or the line would go on the sheet that is there.
   const drawAnew = (line: number) => {
     way.button('user-trash-symbolic')?.emit('clicked')
-    settle()
     return way.drawLine(line)
   }
   const first = await drawAnew(12)
@@ -315,19 +312,29 @@ export async function closeAfterDrawing(how: 'cancel' | 'save' | 'map') {
   if (how === 'map') {
     const view = way.parts._game_view as unknown as ItemFormHost
     view.askOnMap = (home, ask) => {
+      const { form } = way
+      let isLeft = false
+      form.connect('closed', () => {
+        isLeft = true
+      })
       ask.leave()
-      settle()
-      whileOnTheMap = added()
-      view._showItemForm(home)
+      void until(() => isLeft).then(() => {
+        whileOnTheMap = added()
+        view._showItemForm(home)
+      })
     }
     view._itemRefOptions('apron', way.draft()).askOnMap?.({ leave() {} } as never)
-    settle()
+    await until(() => whileOnTheMap !== null && way.visible() !== null)
   }
   const form = way.visible() as Adw.Dialog
+  let isClosed = false
+  // After the handler of the app, which takes away what nobody wears.
+  form.connect('closed', () => {
+    isClosed = true
+  })
   if (how === 'save') (form.get_default_widget() as Gtk.Button).emit('clicked')
   else form.close()
-  await until(() => way.visible() !== form)
-  settle()
+  await until(() => isClosed)
   const item = way.store.items().find(({ id }) => id === 'apron')
   const isWorn = item?.look?.sheets?.some(({ spriteSetId }) => spriteSetId === second) ?? false
   const canComeBack = deleted()
@@ -352,11 +359,9 @@ export async function drawSharedApron({ isSlow = false } = {}) {
   const answer = async (words: string) => {
     way.row()?.activate()
     await until(() => way.visible() instanceof Adw.AlertDialog)
-    settle()
     const asked = way.visible() as Adw.AlertDialog
     find(asked, isButtonWith(words))?.emit('clicked')
     await until(() => !!find(way.visible() as Adw.Dialog, isPage))
-    settle()
     return { body: asked.body, page: find(way.visible() as Adw.Dialog, isPage) as PicturePage }
   }
   const drawAt = async (page: PicturePage, column: number) => {
@@ -463,12 +468,8 @@ const BLUE = '#3a6fb0'
 export async function drawOnItem() {
   const game = await openGame(undefined, withCups(1), false)
   const { window, parts } = game
-  game.act('mode', 'game')
-  game.act('game-section', 'items')
-  parts._game_view.editItem('cup-1')
-  settle()
   const store = parts._projectStore
-  const form = window.get_visible_dialog() as Adw.Dialog
+  const form = await formOf(game, 'cup-1')
   const place = CUP
   const colours = () => {
     const now = store.pictures.read(place)
@@ -480,7 +481,6 @@ export async function drawOnItem() {
     await until(() => pencil() !== null)
     pencil()?.emit('clicked')
     await until(() => !!find(window.get_visible_dialog() as Adw.Dialog, isPage))
-    settle()
     return find(window.get_visible_dialog() as Adw.Dialog, isPage) as PicturePage
   }
   const leave = async (page: PicturePage) => {
@@ -559,26 +559,20 @@ const withCups = (count: number) => (project: GameProjectData, folder: string) =
 export async function drawWhere() {
   const game = await openGame(undefined, withCups(2), false)
   const { window, parts } = game
-  game.act('mode', 'game')
-  game.act('game-section', 'items')
-  parts._game_view.editItem('cup-1')
-  settle()
   const store = parts._projectStore
-  const form = window.get_visible_dialog() as Adw.Dialog
+  const form = await formOf(game, 'cup-1')
   const visible = () => window.get_visible_dialog() as Adw.Dialog
   const { _itemDialog } = parts._game_view as unknown as { _itemDialog: { draft(): ItemDraft } }
   const answer = async (words: string) => {
     await until(() => find(form, isButtonFor('Draw on this picture')) !== null)
     find(form, isButtonFor('Draw on this picture'))?.emit('clicked')
     await until(() => visible() instanceof Adw.AlertDialog)
-    settle()
     const asked = visible() as Adw.AlertDialog
     const { body } = asked
     if (words === 'Cancel') asked.close()
     else find(asked, isButtonWith(words))?.emit('clicked')
     if (words === 'Cancel') await until(() => visible() === form)
     else await until(() => !!find(visible(), isPage))
-    settle()
     return { body, page: find(visible(), isPage) as PicturePage }
   }
   const drawAt = async (page: PicturePage, column: number) => {
@@ -626,12 +620,10 @@ export async function drawWhileItGoesOn() {
       isDrawn = drawn !== null
     })
     await until(() => visible() instanceof Adw.AlertDialog)
-    settle()
     const asked = visible() as Adw.AlertDialog
     meanwhile()
     find(asked, isButtonWith(words))?.emit('clicked')
     await isDone
-    settle()
     const dialog = visible()
     const page = dialog && find(dialog, isPage)
     const dot = page && colourAt(page.picture, 1, 0)
@@ -656,8 +648,7 @@ export async function drawWhileItGoesOn() {
 export async function drawOnTile() {
   const game = await openGame({ width: 360, height: 640 }, undefined, false)
   const { window, parts } = game
-  game.act('mode', 'map')
-  settle()
+  game.ask('mode', 'map')
   const store = parts._projectStore
   const map = store.mapDatas().find(({ id }) => id === 'village')
   if (!map) throw new Error('the harvest has no village')
@@ -671,11 +662,9 @@ export async function drawOnTile() {
   const pageAfter = async (cell: GroundCell, ref: PictureRef, words: string) => {
     void drawOnGround(store, view, { mapId: map.id, cell, picture: ref })
     await until(() => visible() instanceof Adw.AlertDialog)
-    settle()
     find(visible(), isButtonWith(words))?.emit('clicked')
     // The question is gone a moment before the page is there.
     await until(() => visible() !== null && find(visible(), isPage) !== null)
-    settle()
     const page = find(visible(), isPage) as PicturePage
     // It is there before it has been given its size.
     await until(() => page._in_game.get_width() > 0)
@@ -716,8 +705,7 @@ export async function drawOnTile() {
 export async function drawOnTree() {
   const game = await openGame({ width: 360, height: 640 }, undefined, false)
   const { window, parts } = game
-  game.act('mode', 'map')
-  settle()
+  game.ask('mode', 'map')
   const store = parts._projectStore
   const map = store.mapDatas().find(({ id }) => id === 'village')
   if (!map) throw new Error('the harvest has no village')
@@ -744,11 +732,9 @@ export async function drawOnTree() {
     const picture = picturesOn(layer?.sprites ?? [], cell).at(-1) as PictureRef
     void drawOnGround(store, view, { mapId: map.id, cell, picture, isAlone })
     await until(() => visible() instanceof Adw.AlertDialog)
-    settle()
     const why = labels(visible()).find((words) => words.startsWith('This picture is')) ?? ''
     find(visible(), isButtonWith('Only here'))?.emit('clicked')
     await until(() => visible() !== null && find(visible(), isPage) !== null)
-    settle()
     const page = find(visible(), isPage) as PicturePage
     const { width, height } = page.picture
     page._near_colours.emit('colour-chosen', RED)
@@ -776,15 +762,13 @@ export async function drawOnTree() {
 export async function drawForMap() {
   const game = await openGame({ width: 360, height: 640 }, undefined, false)
   const { window, parts } = game
-  game.act('mode', 'map')
-  settle()
+  game.ask('mode', 'map')
   const store = parts._projectStore
   const visible = () => window.get_visible_dialog() as Adw.Dialog
   const kept: PiecePlace[] = []
   const open = async () => {
     void drawToPaint(store, window, (place) => kept.push(place))
     await until(() => visible() !== null && find(visible(), isPage) !== null)
-    settle()
     return find(visible(), isPage) as PicturePage
   }
   const page = await open()
@@ -833,8 +817,8 @@ export async function drawOnFigure() {
     castView: { focusCharacter(id: string): void; emit(name: string): void }
     _cast_detail: Gtk.Widget & { _draw_button: Gtk.Button }
   }
-  game.act('mode', 'library')
-  game.act('open-character', store.data?.playerActorId)
+  game.ask('mode', 'library')
+  game.ask('open-character', store.data?.playerActorId)
   await until(() => detail.get_mapped() && detail._draw_button.get_visible())
   const pencil = detail._draw_button
   pencil.emit('clicked')
@@ -842,7 +826,6 @@ export async function drawOnFigure() {
   await until(() => window.get_visible_dialog() instanceof Adw.AlertDialog)
   find(window.get_visible_dialog() as Adw.Dialog, isButtonWith('Everywhere'))?.emit('clicked')
   await until(() => !!find(window.get_visible_dialog() ?? window, isPage))
-  settle()
   const page = find(window.get_visible_dialog() as Adw.Dialog, isPage) as PicturePage
   const colours = (...places: ReadonlyArray<readonly [id: number, x: number, y: number]>) =>
     places.map(([spriteId, x, y]) => {
