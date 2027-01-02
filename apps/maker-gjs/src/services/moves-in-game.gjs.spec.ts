@@ -153,5 +153,121 @@ export default async () => {
         await close()
       })
     })
+
+    await describe('a whole ground that moves', async () => {
+      const [OTHER, CORNER, SAND] = [10, 11, 12]
+      const TILES = [9, OTHER, CORNER, SAND]
+      const FLOWS: ChosenMovement = { way: 'flows', speed: 'usual' }
+      const flows: PictureMovement = { way: 'flows' }
+      /** Three pictures of blue water, one of sand, all of one brush. */
+      const draw = ({ store }: Person) => {
+        for (const spriteId of TILES) {
+          const colour = spriteId === SAND ? '#d8b070' : '#3a78c8'
+          const cells = Array.from({ length: 256 }, (_, at): ChangedPixel => [at % 16, Math.floor(at / 16), colour])
+          store.pictures.change({ spriteSetId: LAND, spriteId }, { cells })
+        }
+      }
+      const pond = async () => {
+        const rig = await alone()
+        draw(rig.host)
+        return rig
+      }
+
+      await it('is one choice and one step, and what cannot move like that stands still', async () => {
+        const { host, close } = await pond()
+        const moves = movesOf(host)
+        expect([moves.ground?.name, moves.ground?.isWhole()]).toStrictEqual(['Water', true])
+        moves.choose(FLOWS)
+        expect(says(host, ...TILES)).toStrictEqual([flows, flows, flows, undefined])
+        const isStanding = (id: number) => says(host, id)[0] === undefined
+        const ids = host.store.resource?.spriteSets
+          .get(LAND)
+          ?.data?.terrains?.flatMap(({ tiles, members = [] }) => [...Object.values(tiles), ...members])
+        expect(moves.ground?.standing()).toBe([...new Set(ids)].filter(isStanding).length)
+        // The Undo of any of its pictures is the Undo of all.
+        host.store.pictures.undo({ spriteSetId: LAND, spriteId: OTHER })
+        expect(says(host, ...TILES)).toStrictEqual([undefined, undefined, undefined, undefined])
+        host.store.pictures.redo(PLACE)
+        expect(says(host, ...TILES)).toStrictEqual([flows, flows, flows, undefined])
+        moves.choose(STILL)
+        expect(says(host, ...TILES)).toStrictEqual([undefined, undefined, undefined, undefined])
+        host.store.pictures.undo(PLACE)
+        expect(says(host, ...TILES)).toStrictEqual([flows, flows, flows, undefined])
+        await close()
+      })
+
+      await it('can be only this tile, and then the others do again what they did', async () => {
+        const { host, close } = await pond()
+        host.store.sheets.setMovement(LAND, new Map([[OTHER, { way: 'glitters' }]]))
+        const moves = movesOf(host)
+        // One of them moves and this one does not: it is not as the rest.
+        expect(moves.ground?.isWhole()).toBe(false)
+        moves.ground?.setWhole(true)
+        host.store.sheets.setMovement(LAND, new Map([[SAND, { way: 'glitters' }]]))
+        moves.choose(FLOWS)
+        // It cannot flow, and would go on glittering beside the water.
+        expect(says(host, SAND)).toStrictEqual([undefined])
+        moves.choose({ way: 'flows', speed: 'slow' })
+        moves.ground?.setWhole(false)
+        const slow: PictureMovement = { way: 'flows', speed: 'slow' }
+        expect(says(host, ...TILES)).toStrictEqual([slow, { way: 'glitters' }, undefined, { way: 'glitters' }])
+        moves.choose(FLOWS)
+        expect(says(host, ...TILES)).toStrictEqual([flows, { way: 'glitters' }, undefined, { way: 'glitters' }])
+        moves.ground?.setWhole(true)
+        expect(says(host, ...TILES)).toStrictEqual([flows, flows, flows, undefined])
+        host.store.pictures.undo(PLACE)
+        expect(says(host, ...TILES)).toStrictEqual([flows, { way: 'glitters' }, undefined, { way: 'glitters' }])
+        // Opened again it is honest about it.
+        expect(movesOf(host).ground?.isWhole()).toBe(false)
+        await close()
+      })
+
+      await it('leaves the steps somebody drew to the tile they were drawn on', async () => {
+        const { host, close } = await pond()
+        const drawn: PictureMovement = { frames: [1, 2].map((spriteId) => ({ spriteId, duration: 300 })) }
+        host.store.sheets.setMovement(
+          LAND,
+          new Map([
+            [9, drawn],
+            [SAND, drawn],
+          ]),
+        )
+        const moves = movesOf(host)
+        moves.read()
+        if (!moves.ground?.isWhole()) moves.ground?.setWhole(true)
+        expect(says(host, ...TILES)).toStrictEqual([drawn, undefined, undefined, drawn])
+        moves.choose(FLOWS)
+        expect(says(host, ...TILES)).toStrictEqual([flows, flows, flows, drawn])
+        moves.choose({ way: 'own', speed: 'usual' })
+        expect(says(host, ...TILES)).toStrictEqual([drawn, flows, flows, drawn])
+        await close()
+      })
+
+      await it('comes to a friend in one message, and Undo leaves the tile the friend chose for', async () => {
+        const { host, friend, close } = await withFriend()
+        draw(host)
+        await until(
+          () => colourAt(friend.store.pictures.read({ spriteSetId: LAND, spriteId: SAND })!, 0, 0) === '#d8b070',
+        )
+        let told = 0
+        friend.store.on('sprite-sets-changed', () => void told++)
+        movesOf(host).choose(FLOWS)
+        await until(() => says(friend, CORNER)[0] !== undefined)
+        expect([says(friend, ...TILES), told]).toStrictEqual([[flows, flows, flows, undefined], 1])
+        friend.store.sheets.setMovement(LAND, new Map([[OTHER, { way: 'glitters' }]]))
+        await until(() => JSON.stringify(says(host, OTHER)).includes('glitters'))
+        expect(host.store.pictures.undo(PLACE)).toBe(true)
+        expect(says(host, ...TILES)).toStrictEqual([undefined, { way: 'glitters' }, undefined, undefined])
+        await until(() => says(friend, CORNER)[0] === undefined)
+        expect(says(friend, ...TILES)).toStrictEqual(says(host, ...TILES))
+        await close()
+      })
+
+      await it('is nothing for a picture of no ground', async () => {
+        const { host, close } = await alone()
+        expect(movesOf(host, { spriteSetId: LAND, spriteId: 2 }).ground).toBeUndefined()
+        await close()
+      })
+    })
   })
 }

@@ -105,6 +105,73 @@ export default async () => {
       page.close()
     })
 
+    await it('goes to the whole ground with one switch for only this tile, and the cards show a small pond', async () => {
+      const water = pictureOf({ rows: Array<string>(16).fill('w'.repeat(16)), colours: { w: '#3a78c8' } })
+      const { moves, chosen, scopes } = movesOf(OWN, Array<Picture>(9).fill(water))
+      const page = openPage(16, [{ start: water, moves }], PHONE, null)
+      await page.isReady()
+      const choice = await page.openMoves()
+      // Steps somebody drew are for the one tile.
+      expect(choice.ground()).toStrictEqual(['The whole ground', 'Pond', true, false])
+      choice.tap('Flows')
+      const widthOf = (card: string) => choice.shows(card)?.width
+      expect([choice.ground(), widthOf('Flows'), widthOf('Stands still'), widthOf('Own steps')]).toStrictEqual([
+        ['The whole ground', 'Pond', true, true],
+        48,
+        48,
+        16,
+      ])
+      // The pond stands there at once, and moves as soon as its steps are worked out.
+      const still = choice.shows('Stands still')
+      await until(() => choice.shows('Flows') !== still)
+      expect(choice.shows('Flows') !== still).toBe(true)
+      choice.tapGround()
+      expect([choice.ground(), widthOf('Flows'), scopes, chosen()]).toStrictEqual([
+        ['The whole ground', 'Only this tile', false, true],
+        16,
+        [false],
+        ['flows usual'],
+      ])
+      page.close()
+    })
+
+    await it('shows on the small pond what would change, too, for whoever wants less motion', async () => {
+      const page = openPage(
+        16,
+        [{ start: BALL, moves: movesOf([], Array<Picture>(9).fill(BALL)).moves }],
+        PHONE,
+        null,
+        false,
+      )
+      await page.isReady()
+      const choice = await page.openMoves()
+      const still = choice.shows('Stands still')
+      const areOther = () => ['Floats', 'Glitters'].map((card) => choice.shows(card) !== still)
+      await until(() => areOther().every(Boolean))
+      expect([areOther(), choice.shows('Floats')?.width]).toStrictEqual([[true, true], 48])
+      page.close()
+    })
+
+    await it('says how many tiles of the ground stand still, once it moves', async () => {
+      const { moves } = movesOf([], Array<Picture>(9).fill(BALL), 3)
+      const page = openPage(16, [{ start: BALL, moves }], PHONE, null)
+      await page.isReady()
+      const choice = await page.openMoves()
+      const said = [choice.ground()?.[1]]
+      choice.tap('Floats')
+      said.push(choice.ground()?.[1])
+      choice.tapGround()
+      expect([...said, choice.ground()?.[1]]).toStrictEqual(['Pond', 'Pond, 3 tiles stand still', 'Only this tile'])
+      page.close()
+    })
+
+    await it('says nothing of a ground where there is none', async () => {
+      const page = openWith()
+      await page.isReady()
+      expect((await page.openMoves()).ground()).toBeNull()
+      page.close()
+    })
+
     const before = () => earlierOf([{ id: '1', name: 'Yesterday', pictures: [OTHER] }]).source
     const proposed = () => proposalOf({ cells: [[0, 0, RED]] }).source
 
@@ -167,7 +234,12 @@ export default async () => {
         const said: unknown[] = []
         for (const letters of [1, 1.25, 1.5, 2, 2.5]) {
           const giveBack = wearLetters(letters)
-          const page = openWith(OWN, size)
+          const page = openPage(
+            16,
+            [{ start: BALL, moves: movesOf(OWN, Array<Picture>(9).fill(BALL), 12).moves }],
+            size,
+            null,
+          )
           await page.isReady()
           const choice = await page.openMoves()
           said.push([letters, choice.cutOff(), letters === 1 ? choice.perLine() : 'enough'])

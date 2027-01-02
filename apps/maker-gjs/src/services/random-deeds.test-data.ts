@@ -229,6 +229,11 @@ export function deeds({ side, store }: Person, random: () => number, undoAfter: 
           () => movesInGame(store, place)?.choose({ way: 'bobs', speed: 'usual' }),
         ])?.()
     },
+    moveGround: () => {
+      const moves = movesInGame(store, drawing()[0])
+      moves?.ground?.setWhole(below(3) > 0)
+      moves?.choose({ way: one(['glitters', 'bobs', 'flows', 'still'] as const) ?? 'still', speed: 'usual' })
+    },
     undoDrawing: () => void store.pictures.undo(drawing()[0]),
     redoDrawing: () => void store.pictures.redo(drawing()[0]),
     tagTiles: () => store.sheets.setTileTags(sheet(), new Map([[below(4), [word()]]])),

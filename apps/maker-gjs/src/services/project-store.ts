@@ -70,10 +70,9 @@ import {
   type ValueOp,
   type ValueRef,
   isStepStroke,
-  movementOf,
-  type PictureMovement,
+  allMovesOf,
   sheetOfValue,
-  tileOfMoves,
+  type SheetMoves,
   valueRefOf,
   type SpriteSetPixelsOp,
   type SpriteSetData,
@@ -1640,7 +1639,7 @@ export class ProjectStore {
       case 'sheet':
         return sheet
       case 'moves':
-        return movementOf(sheet, tileOfMoves(id).spriteId)
+        return allMovesOf(sheet)
     }
   }
 
@@ -1662,7 +1661,7 @@ export class ProjectStore {
       case 'sheet':
         return this.sheets.putTheirSheet(id, value as SpriteSetData)
       case 'moves':
-        return this.sheets.putTheirMoves(tileOfMoves(id), value as PictureMovement | null)
+        return this.sheets.putTheirMoves(id, value as SheetMoves)
     }
   }
 

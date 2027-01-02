@@ -1,6 +1,7 @@
 import {
   isSameValue,
-  type PictureMovement,
+  type SheetMoves,
+  tilesOfMoves,
   SPRITESET_MOVES_KIND,
   SPRITESET_UPDATE_KIND,
   type SpriteSetData,
@@ -118,8 +119,8 @@ export class DeletedSheets {
   /** What a friend changed on a sheet before they heard that it is deleted: it has that when it comes back. */
   edit(sheet: GoneSheet, op: ValueOp, next: unknown): void {
     if (op.kind === SPRITESET_MOVES_KIND) {
-      const { spriteSetId, spriteId } = op.payload
-      const moved = sheet.data && withMoves(sheet.data, new Map([[spriteId, next as PictureMovement | null]]))
+      const { spriteSetId } = op.payload
+      const moved = sheet.data && withMoves(sheet.data, tilesOfMoves(next as SheetMoves))
       if (sheet.data && moved) this.putStep(spriteSetId, this._host.settled(spriteSetId, sheet.data, moved))
       return
     }

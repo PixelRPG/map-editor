@@ -81,6 +81,17 @@ export const withoutPixels = <T>(moves: T): T =>
 export const movementOf = (sheet: SpriteSetData | undefined, spriteId: number): PictureMovement | null =>
   sheet?.sprites.find(({ id }) => id === spriteId)?.moves ?? null
 
+/** How tiles of a sheet move, by their number; `null` for one that stands still. */
+export type SheetMoves = Readonly<Record<string, PictureMovement | null>>
+
+/** How all tiles of the sheet move. */
+export const allMovesOf = (sheet: SpriteSetData | undefined): SheetMoves =>
+  Object.fromEntries((sheet?.sprites ?? []).map(({ id, moves }) => [id, moves ?? null]))
+
+/** The same for {@link withMoves}. */
+export const tilesOfMoves = (moves: SheetMoves): ReadonlyMap<number, PictureMovement | null> =>
+  new Map(Object.entries(moves).map(([id, one]) => [Number(id), one]))
+
 /** The sheet with other movements for some of its tiles, by their number; `null` for one that stands still. */
 export const withMoves = (
   sheet: SpriteSetData,

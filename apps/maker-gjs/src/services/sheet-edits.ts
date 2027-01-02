@@ -1,7 +1,8 @@
 import {
   isPlainFilename,
   movementOf,
-  type tileOfMoves,
+  type SheetMoves,
+  tilesOfMoves,
   withMoves,
   withoutPixels,
   type ColliderShape,
@@ -170,16 +171,15 @@ export class SheetEdits {
     const wanted = new Map(others.map(({ id }) => [id, moves.get(id)]))
     if (others.length === 0 || !this._commitSpriteSet(spriteSetId, (data) => withMoves(data, wanted))) return false
     const now = this.resource?.spriteSets.get(spriteSetId)?.data
-    for (const { id, moves: was } of others) {
-      broadcastSpriteSetMoves(this._out, { spriteSetId, spriteId: id }, was, movementOf(now, id))
-    }
+    const tiles = others.map(({ id, moves: was }) => ({ id, before: was, after: movementOf(now, id) }))
+    broadcastSpriteSetMoves(this._out, spriteSetId, tiles)
     this._events.emit('sprite-sets-changed', { spriteSetId })
     return true
   }
 
   /** The same from a friend. */
-  putTheirMoves({ spriteSetId, spriteId }: ReturnType<typeof tileOfMoves>, moves: PictureMovement | null): boolean {
-    if (!this._commitSpriteSet(spriteSetId, (data) => withMoves(data, new Map([[spriteId, moves]])))) return false
+  putTheirMoves(spriteSetId: string, moves: SheetMoves): boolean {
+    if (!this._commitSpriteSet(spriteSetId, (data) => withMoves(data, tilesOfMoves(moves)))) return false
     this._events.emit('sprite-sets-changed', { spriteSetId })
     return true
   }

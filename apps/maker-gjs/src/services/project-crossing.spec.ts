@@ -14,6 +14,7 @@ import {
   type ItemDefinition,
   type MapCreatePayload,
   type MapData,
+  type PictureMovement,
   PlaceObjectCommand,
   PROJECT_CHECK_KIND,
   projectDigest,
@@ -434,6 +435,51 @@ export default async () => {
         return [name, sprites[0].moves, sprites[1].tags]
       }
       expect([host, guest].map(of)).toStrictEqual([0, 1].map(() => ['Garden', { way: 'bobs' }, ['Lamp']]))
+    })
+  })
+
+  await describe('how all tiles of a ground move', async () => {
+    const [BOBS, FLOWS, SWAYS]: PictureMovement[] = [{ way: 'bobs' }, { way: 'flows' }, { way: 'sways' }]
+    const both = (movement?: PictureMovement) => new Map([0, 1].map((id) => [id, movement]))
+    const movesOf = ({ store }: Person) => theSheet(store)?.sprites.map(({ moves }) => moves)
+
+    await itWithFiles('is one message', async () => {
+      const { host, guest } = pair()
+      host.store.sheets.setMovement('tiles', both(FLOWS))
+      expect(guest.arriving.length).toBe(1)
+      guest.receive()
+      expect(movesOf(guest)).toStrictEqual([FLOWS, FLOWS])
+    })
+
+    await itWithFiles('leaves a friend the tile they chose for in the same moment, whoever that is', async () => {
+      const people = pair()
+      const { host, guest } = people
+      host.store.sheets.setMovement('tiles', both(FLOWS))
+      guest.store.sheets.setMovement('tiles', new Map([[1, BOBS]]))
+      for (const one of [host, guest]) one.receive()
+      expect([host, guest].map(movesOf)).toStrictEqual([0, 1].map(() => [FLOWS, BOBS]))
+      // The guest's edits count as the later ones, and of these the last.
+      host.store.sheets.setMovement('tiles', new Map([[1, FLOWS]]))
+      guest.store.sheets.setMovement('tiles', both(SWAYS))
+      guest.store.sheets.setMovement('tiles', new Map([[0, BOBS]]))
+      for (const one of [host, guest]) one.receive()
+      expect([host, guest].map(movesOf)).toStrictEqual([0, 1].map(() => [BOBS, SWAYS]))
+    })
+
+    await itWithFiles('takes what the host chooses for other tiles while ours are on their way', async () => {
+      const { host, guest } = pair()
+      guest.store.sheets.setMovement('tiles', new Map([[0, BOBS]]))
+      for (const movement of [FLOWS, SWAYS, undefined]) {
+        host.store.sheets.setMovement('tiles', new Map([[1, movement]]))
+        guest.receive()
+        expect(movesOf(guest)).toStrictEqual([BOBS, movement])
+      }
+      guest.store.sheets.setMovement('tiles', new Map([[1, SWAYS]]))
+      host.receive(1)
+      host.store.sheets.setMovement('tiles', new Map([[0, FLOWS]]))
+      guest.receive()
+      host.receive()
+      expect([host, guest].map(movesOf)).toStrictEqual([0, 1].map(() => [FLOWS, SWAYS]))
     })
   })
 

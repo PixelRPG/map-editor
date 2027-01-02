@@ -3,17 +3,20 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { MOVING_SPEEDS, MOVING_WAYS, type MovingSpeed, type Picture, type WayToMove } from '@pixelrpg/drawing'
-import { gettext as _ } from 'gettext'
+import { gettext as _, ngettext } from 'gettext'
 
 import { signalsOf } from '../../utils/discard.ts'
 import { appendCard } from '../../utils/flow-cards.ts'
 import { fillPlaceholders } from '../../utils/placeholders.ts'
+import { terrainLabel } from '../editor/terrain-label.ts'
 import type { GameAround } from './in-game-view.ts'
 import { MovingCard } from './moving-card.ts'
+import { PieceOfGround } from './piece-of-ground.ts'
 import {
   type ChosenMovement,
   type ChosenWay,
   forCard,
+  type GroundOfPicture,
   type Moment,
   momentAt,
   momentsOf,
@@ -44,6 +47,8 @@ interface MovementChoiceSignals extends Gtk.Box.SignalSignatures {
   chosen: () => void
   /** Somebody wants to draw the steps, beginning with what is chosen now. */
   'draw-steps': () => void
+  /** What one chooses goes to the whole ground from now on, or to this picture alone. */
+  'whole-ground': (isWhole: boolean) => void
 }
 
 interface Card {
@@ -52,6 +57,8 @@ interface Card {
   moments(speed: MovingSpeed): readonly Moment[]
   /** As they are shown now. */
   shown: readonly Moment[]
+  /** What it shows while nothing moves. */
+  still: Picture
 }
 
 /**
@@ -70,12 +77,26 @@ export class MovementChoice extends Gtk.Box {
   })
   private _movement: ChosenMovement
   private readonly _picture: Picture
+  private readonly _isGround: boolean
+  private readonly _ground: GroundOfPicture | undefined
+  private _groundRow: Adw.SwitchRow | null = null
+  private _piece: PieceOfGround | null = null
+  /** Cards whose steps on the piece of ground are still to be worked out. */
+  private readonly _owed = new Set<ChosenWay>()
+  private _worker = 0
   private _begun = 0
   private _timer = 0
 
   static {
     GObject.registerClass(
-      { GTypeName: 'PixelRpgMovementChoice', Signals: { chosen: {}, 'draw-steps': {} } },
+      {
+        GTypeName: 'PixelRpgMovementChoice',
+        Signals: {
+          chosen: {},
+          'draw-steps': {},
+          'whole-ground': { param_types: [GObject.TYPE_BOOLEAN] },
+        },
+      },
       MovementChoice,
     )
   }
@@ -88,6 +109,8 @@ export class MovementChoice extends Gtk.Box {
     super({ orientation: Gtk.Orientation.VERTICAL, spacing: 12 })
     this._picture = picture
     this._movement = moves.read()
+    this._isGround = isGround
+    this._ground = moves.ground
     const add = (way: ChosenWay, moments: Card['moments']) =>
       this._addCard(way, new MovingCard(around, isGround), moments)
     add('still', () => [])
@@ -98,6 +121,7 @@ export class MovementChoice extends Gtk.Box {
     if (own.length > 0) add('own', () => own)
     this.append(this._flow)
     this._addSpeeds()
+    if (this._ground) this._addGround(this._ground)
     if (this._cards.size === 1) this.append(nothingMoves())
     if (canDrawSteps) this._addDrawing()
     const signals = signalsOf(this)
@@ -118,6 +142,7 @@ export class MovementChoice extends Gtk.Box {
     this._cards.get(movement.way)?.button.set_active(true)
     this._speeds.set_active_name(movement.speed)
     this._show()
+    this._sayGround()
   }
 
   /** For whoever opens it with the keys. */
@@ -150,7 +175,7 @@ export class MovementChoice extends Gtk.Box {
       if (button.get_active()) this._choose({ ...this._movement, way })
     })
     view.setPicture(this._picture)
-    this._cards.set(way, { button, view, moments, shown: [] })
+    this._cards.set(way, { button, view, moments, shown: [], still: this._picture })
     appendCard(this._flow, button)
   }
 
@@ -167,6 +192,39 @@ export class MovementChoice extends Gtk.Box {
     this.append(this._speeds)
   }
 
+  /** Who lets one piece of a pond flow means the pond, so that is how it begins. */
+  private _addGround(ground: GroundOfPicture): void {
+    const row = new Adw.SwitchRow({ title: _('The whole ground'), useMarkup: false, active: ground.isWhole() })
+    signalsOf(this).connect(row, 'notify::active', () => {
+      this.emit('whole-ground', row.get_active())
+      this._show()
+      this._sayGround()
+    })
+    const list = new Gtk.ListBox({ selectionMode: Gtk.SelectionMode.NONE, cssClasses: ['boxed-list'] })
+    list.append(row)
+    this._groundRow = row
+    this._sayGround()
+    this.append(list)
+  }
+
+  /** What goes along, and that not all of it can: of a pond one sees only a small piece here. */
+  private _sayGround(): void {
+    if (!this._ground || !this._groundRow) return
+    const name = terrainLabel(this._ground.name)
+    const { way } = this._movement
+    const standing = way === 'still' || way === 'own' ? 0 : this._ground.standing()
+    const whole =
+      standing === 0
+        ? name
+        : fillPlaceholders(
+            // Translators: below "The whole ground": %s is what it is called, as "Pond", whose water flows now.
+            ngettext('%s, %d tile stands still', '%s, %d tiles stand still', standing),
+            name,
+            standing,
+          )
+    this._groundRow.set_subtitle(this._groundRow.get_active() ? whole : _('Only this tile'))
+  }
+
   private _addDrawing(): void {
     const label = new Gtk.Label({ label: _('Draw the steps'), wrap: true, justify: Gtk.Justification.CENTER })
     const button = new Gtk.Button({ child: label, heightRequest: 44 })
@@ -179,19 +237,62 @@ export class MovementChoice extends Gtk.Box {
     this._movement = movement
     this._show()
     this.emit('chosen')
+    this._sayGround()
   }
 
   private _show(): void {
     const { way, speed } = this._movement
     // Steps somebody drew have their own times.
     this._speeds.set_sensitive(way !== 'still' && way !== 'own')
-    for (const card of this._cards.values()) card.shown = forCard(card.moments(speed), this._picture)
+    // And they are for the one picture they were drawn on.
+    this._groundRow?.set_sensitive(way !== 'own')
+    const piece = this._pieceOfGround()
+    this._owed.clear()
+    for (const [name, card] of this._cards) {
+      const onPiece = name === 'own' ? null : piece
+      card.still = onPiece?.picture ?? this._picture
+      card.view.setGround(this._isGround && !onPiece)
+      const isOwed = !!piece && name !== 'still' && name !== 'own' && !piece.isKnown(name, speed)
+      if (isOwed) this._owed.add(name)
+      card.shown = isOwed ? [] : this._momentsOf(name, card)
+    }
+    this._workOut()
     this._look()
+  }
+
+  private _momentsOf(way: ChosenWay, card: Card): readonly Moment[] {
+    const { speed } = this._movement
+    const isOnPiece = way !== 'still' && way !== 'own' && card.still === this._piece?.picture
+    return forCard(isOnPiece ? (this._piece?.moments(way, speed) ?? []) : card.moments(speed), card.still)
+  }
+
+  /** Nine pictures in every way take a while: the pond is there at once, and then one card after the other moves. */
+  private _workOut(): void {
+    if (this._worker || this._owed.size === 0 || !this.get_mapped()) return
+    this._worker = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+      const [way] = this._owed
+      const card = this._cards.get(way)
+      this._owed.delete(way)
+      if (card) card.shown = this._momentsOf(way, card)
+      this._look()
+      if (this._owed.size > 0) return GLib.SOURCE_CONTINUE
+      this._worker = 0
+      return GLib.SOURCE_REMOVE
+    })
+  }
+
+  /** What a card shows while the whole ground goes along. */
+  private _pieceOfGround(): PieceOfGround | null {
+    if (!this._ground || !this._groundRow?.get_active()) return null
+    const tiles = this._piece ? [] : this._ground.sample()
+    if (tiles.some((tile) => tile !== null)) this._piece = new PieceOfGround(tiles, Math.sqrt(tiles.length))
+    return this._piece
   }
 
   private _play(): void {
     this._begun = now()
     this._look()
+    this._workOut()
     if (!this._isPlaying) return
     this._timer ||= GLib.timeout_add(GLib.PRIORITY_DEFAULT, LOOK_MS, () => {
       this._look()
@@ -200,8 +301,9 @@ export class MovementChoice extends Gtk.Box {
   }
 
   private _stop(): void {
-    if (this._timer) GLib.source_remove(this._timer)
+    for (const source of [this._timer, this._worker]) if (source) GLib.source_remove(source)
     this._timer = 0
+    this._worker = 0
   }
 
   private get _isPlaying(): boolean {
@@ -211,7 +313,7 @@ export class MovementChoice extends Gtk.Box {
   /** For whoever wants no motion each card shows the first thing that would change. */
   private _look(): void {
     const ms = this._isPlaying ? now() - this._begun : 0
-    for (const { view, shown } of this._cards.values()) view.setPicture(momentAt(shown, ms)?.picture ?? this._picture)
+    for (const { view, shown, still } of this._cards.values()) view.setPicture(momentAt(shown, ms)?.picture ?? still)
   }
 }
 

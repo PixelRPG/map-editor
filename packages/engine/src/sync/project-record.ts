@@ -1,6 +1,6 @@
 import type { GameProjectData } from '../types/data/index.ts'
 import { type OnOverruled, sameJsonValue } from '../utils/json-edit.ts'
-import { isOwnMovement } from '../utils/picture-movement.ts'
+import { isOwnMovement, type SheetMoves } from '../utils/picture-movement.ts'
 import { fingerprint, stableText } from './map-digest.ts'
 import {
   applyCreditsSet,
@@ -269,19 +269,18 @@ export class RecordOrder {
   }
 
   /**
-   * What we drew on steps of this picture that are gone with `op`, and its
+   * What we drew on steps of these pictures that are gone with `op`, and its
    * sender had not seen. Empty for any other edit.
    */
   strokesUnder(op: ValueOp, now: unknown, next: unknown): readonly SpriteSetPixelsOp[] {
-    if (op.kind !== SPRITESET_MOVES_KIND || !isOwnMovement(now)) return []
-    const left = new Set(isOwnMovement(next) ? next.steps.map(({ id }) => id) : [])
-    const gone = new Set(now.steps.map(({ id }) => id).filter((id) => !left.has(id)))
-    const { spriteSetId, spriteId } = op.payload
+    if (op.kind !== SPRITESET_MOVES_KIND) return []
+    const [before, after] = [now, next] as SheetMoves[]
+    const { spriteSetId, moves } = op.payload
     return this.underway.unseenBy(op).filter((edit): edit is SpriteSetPixelsOp => {
-      if (edit.kind !== SPRITESET_PIXELS_KIND) return false
-      const { payload } = edit
-      const isHere = payload.spriteSetId === spriteSetId && payload.spriteId === spriteId
-      return isHere && payload.isOn !== false && gone.has(payload.step ?? '')
+      if (edit.kind !== SPRITESET_PIXELS_KIND || edit.payload.spriteSetId !== spriteSetId) return false
+      const { spriteId, step = '', isOn } = edit.payload
+      const isGone = hasStep(before[spriteId], step) && !hasStep(after[spriteId], step)
+      return spriteId in moves && isOn !== false && isGone
     })
   }
 
@@ -387,8 +386,17 @@ function isAboutTheSame(one: RecordOp | ValueOp | SpriteSetPixelsOp, other: Reco
   if (isRecordOp(one)) return isRecordOp(other) && isSameTarget(one, other)
   if (!isValueOp(other)) return false
   const [ours, theirs] = [valueRefOf(one), valueRefOf(other)]
-  return ours.what === theirs.what && ours.id === theirs.id
+  return ours.what === theirs.what && ours.id === theirs.id && hasSharedTile(one, other)
 }
+
+/** Two who choose how a ground moves write over each other only where it is the same tile. */
+function hasSharedTile(one: ValueOp, other: ValueOp): boolean {
+  if (one.kind !== SPRITESET_MOVES_KIND || other.kind !== SPRITESET_MOVES_KIND) return true
+  return Object.keys(one.payload.moves).some((id) => id in other.payload.moves)
+}
+
+const hasStep = (moves: unknown, step: string): boolean =>
+  isOwnMovement(moves) && moves.steps.some(({ id }) => id === step)
 
 /** The record functions take a whole project and touch nothing outside the record. */
 function asProject(record: ProjectRecord): GameProjectData {

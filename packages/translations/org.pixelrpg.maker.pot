@@ -967,6 +967,13 @@ msgstr ""
 msgid "%s → nowhere"
 msgstr ""
 
+#. Translators: below "The whole ground": %s is what it is called, as "Pond", whose water flows now.
+#, javascript-format
+msgid "%s, %d tile stands still"
+msgid_plural "%s, %d tiles stand still"
+msgstr[0] ""
+msgstr[1] ""
+
 #. The tick is a picture: the words have to say it too.
 #, javascript-format
 msgid "%s, chosen"
@@ -6270,6 +6277,9 @@ msgstr ""
 msgid "Only this one?"
 msgstr ""
 
+msgid "Only this tile"
+msgstr ""
+
 #. Translators: a heading in the list of things, above grass, stones and the like, which do nothing.
 msgid "Only to look at"
 msgstr ""
@@ -8910,6 +8920,9 @@ msgid "The way out of “%s” still leads here."
 msgstr ""
 
 msgid "The whole game"
+msgstr ""
+
+msgid "The whole ground"
 msgstr ""
 
 msgid "The wobbly King"

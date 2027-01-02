@@ -142,6 +142,10 @@ export class MovesButton extends Gtk.Button {
       moves.choose(choice.movement)
       host.changed()
     })
+    signalsOf(choice).connect(choice, 'whole-ground', (_choice, isWhole) => {
+      moves.ground?.setWhole(isWhole)
+      host.changed()
+    })
     this._choice = choice
     signalsOf(choice).connect(choice, 'unmap', () => {
       this._choice = null

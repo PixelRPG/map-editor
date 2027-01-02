@@ -36,6 +36,21 @@ export interface MovesInGame {
   choose(movement: ChosenMovement): void
   /** The steps somebody drew, also while it moves in another way, so that one can go back to them. Empty without any. */
   own(): readonly Moment[]
+  /** Of a picture that is a piece of a ground made with a brush. */
+  readonly ground?: GroundOfPicture
+}
+
+/** A pond is many pictures, and somebody who chooses a movement for one of them means the pond. */
+export interface GroundOfPicture {
+  readonly name: string
+  /** Whether what one chooses goes to all of its pictures. */
+  isWhole(): boolean
+  /** One step, as a choice is. Left alone again, the others do what they did before they went along. */
+  setWhole(isWhole: boolean): void
+  /** How many of its other pictures stand still: in the sand around a pond nothing can flow. */
+  standing(): number
+  /** Three by three of its pictures, as the brush lays them, row by row. */
+  sample(): readonly (Picture | null)[]
 }
 
 /** On a card nobody waits long for the next breath of wind. */

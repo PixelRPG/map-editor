@@ -1,6 +1,6 @@
 # Pictures that move
 
-> Status: active (2027-01-01). Implementation: see [Where this is implemented](#where-this-is-implemented).
+> Status: active (2027-01-02). Implementation: see [Where this is implemented](#where-this-is-implemented).
 
 Flowers sway, water glitters, a fire burns. **The movement belongs to the picture**: it is said once on the sheet, and
 then every cell of the ground, every thing, every state of a thing and every picture in a hand that shows it moves.
@@ -133,6 +133,19 @@ game, from below on a phone, over the page on a tablet and beside the column in 
   a tap.
 - **One choice is one step**, in one row with the strokes on that picture: the same Undo, also the next time the page is
   opened (`PictureEdits.addStep`). Undo takes back only what is still as one left it. What a friend chose since is theirs.
+- **A piece of a ground speaks for the whole ground** (`whole-ground.ts`). A pond is up to 50 pictures made with one
+  brush, and whoever lets one of them flow means the pond. So a choice goes to all of them, "stands still" too, without
+  a question before it, and a switch below the speeds says so: "The whole ground", and what it is called. Switched off it
+  is "Only this tile", and the others do again what they did before they went along.
+  - **It is one step**: one Undo brings all of it back, on the page of any of these pictures.
+  - **What cannot move like that stands still**, as the sand around a pond, also where it swayed before: half a pond that
+    flows and half that sways is what nobody chose. The line then says how many do ("Pond, 3 tiles stand still"). Steps
+    somebody drew on another tile stay there.
+  - **The cards show a small pond**, three by three tiles as the brush lays them. It stands there at once, and then one
+    card after the other begins to move: nine pictures in every way are 70 ms of work, and a page that opens waits for
+    none of it.
+  - **The switch begins as the ground is**: off where this tile does something else than most of those that move.
+  - Own steps belong to the one tile they were drawn on, so there the switch rests.
 - **"Only here"** is asked before the page opens, as for a stroke, and the copy then moves in its own way.
 - **"Own steps"** is a card where somebody drew steps, as for the well. They come back with a tap on it for as long as
   the page is open, and by Undo after that.
@@ -205,7 +218,8 @@ movement that is chosen is seen there at once.
 - `moves` is a part of the sheet and goes the way of every edit of one (`__project/spriteset.update`). An open map takes
   it at once (`SpriteSetResource.takeMovement`).
 - **A choice rides alone**, `__project/spriteset.moves` with the one before it, and not with the whole sheet twice, which
-  is 70 KB for the garden. What is drawn in a step goes with it only when the step is new.
+  is 70 KB for the garden. A whole ground is one message with all its tiles, written once into the file, and yet **each
+  tile counts by itself**: who chose for one of them in that moment keeps it, and Undo leaves it alone. What is drawn in a step goes with it only when the step is new.
 - **How a picture moves is one value.** Of two who choose in the same moment the later one wins as a whole, and nobody
   gets half of each (`ONE_VALUE` in `utils/json-edit.ts`). **Two lists of drawn steps are merged** instead, by the id of
   each step: both new steps are there, and a new time and a new order hold together.
@@ -218,7 +232,7 @@ movement that is chosen is seen there at once.
 - **Undo of a change of the steps** is refused once somebody changed the list since. A stroke is no such change.
 - An app from before it shows the picture standing still and keeps the field when it writes the sheet. It cannot build
   or play together with one that knows it (`PROJECT_SNAPSHOT_VERSION` 17, for ways by their name 19, for steps drawn
-  on a picture 23; `LINE_VERSION` 8, 10 and 11).
+  on a picture 23, for a whole ground at once 24; `LINE_VERSION` 8, 10, 11 and 13).
 - Taking pictures off a sheet leaves those another picture needs as a step (`withoutUnusedPictures`).
 - A copy of a picture moves in the same way, with steps of its own. Where the steps are pictures of the sheet it stands
   still: they would go on showing the one it is a copy of.
@@ -262,14 +276,13 @@ What it costs:
 | Steps of one's own for any picture on that page: begin with those of a ready-made way and draw on each; they belong to their picture and are in no list | **landed** |
 | The ready-made ways for the assistant: a field of `build`, and the steps in words and in a picture ([Pictures that move](assistant-tools.md#pictures-that-move)) | **landed** |
 | What moves, moves in the Library and the palette as well | **landed** |
+| A whole ground moves with one choice on the drawing page | **landed** |
 | Steps of one's own for the assistant | planned |
 
 ## Open questions
 
 - The drawn steps (the well and the nail of `games/harvest`) lie among the other pictures of a sheet, in the last rows
   of the palette, where nobody needs them. "Draw the steps" makes them steps of their picture; nothing takes the old ones away.
-- One tile of a ground moves alone. Whoever draws a pond of their own with a brush of 47 pieces has to say "flows" on each;
-  the assistant takes the whole ground in one call.
 - A new picture can only move once it is in the game.
 
 ## Where this is implemented
@@ -283,9 +296,9 @@ What it costs:
   `colour-kinds.ts`, `step-pixels.ts` (what is drawn in a step)
 - Between two people: `packages/engine/src/sync/project-operations.ts` (`SpriteSetMovesOp`, `SpriteSetPixelsOp.step`),
   `apps/maker-gjs/src/services/step-edits.ts` (strokes), `steps-in-game.ts` (the list)
-- On the drawing page: `packages/gjs/src/widgets/picture/` (`moves-button.ts`, `movement-choice.ts`, `moving-card.ts`, `picture-moves.ts`;
+- On the drawing page: `packages/gjs/src/widgets/picture/` (`moves-button.ts`, `movement-choice.ts`, `moving-card.ts`, `piece-of-ground.ts`, `picture-moves.ts`;
   `steps-beside.ts`, `own-steps-row.ts`, `step-menu.ts` for steps of one's own),
-  `apps/maker-gjs/src/services/moves-in-game.ts`, `draw-on-picture.ts` (`stepsOn`), `SheetEdits.setMovement`
+  `apps/maker-gjs/src/services/moves-in-game.ts`, `whole-ground.ts`, `draw-on-picture.ts` (`stepsOn`), `SheetEdits.setMovement`
 - In the Library and the palette: `packages/gjs/src/sprite/moving/` (`steps-clock.ts`, `sight.ts`, `picture-in-steps.ts`; `letMove`
   for a single picture), `packages/gjs/src/widgets/editor/moving-tiles.ts` (the tiles of a sheet)
 - For the assistant: `apps/maker-gjs/src/assistant/building/picture-moves.ts`, `assistant/movement-words.ts`
