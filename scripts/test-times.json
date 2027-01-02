@@ -225,6 +225,7 @@
     "apps/maker-gjs/src/widgets/large-text-en.probe.spec.ts": 71,
     "apps/maker-gjs/src/widgets/library-pages.probe.spec.ts": 9,
     "apps/maker-gjs/src/widgets/library-verbs.probe.spec.ts": 21,
+    "apps/maker-gjs/src/widgets/lists-when-seen.gl.probe.spec.ts": 20,
     "apps/maker-gjs/src/widgets/map-brushes.probe.spec.ts": 20,
     "apps/maker-gjs/src/widgets/map-editing.probe.spec.ts": 9,
     "apps/maker-gjs/src/widgets/map-ground.gl.probe.spec.ts": 7,
