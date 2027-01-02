@@ -26,6 +26,16 @@ function letterScale(): number {
   return dpi > 0 ? Math.max(1, dpi / (96 * Pango.SCALE)) : 1
 }
 
+/** What an assistant built is one list of its own, beside the strokes and the things of the Library. */
+const BUILT = ' an assistant'
+
+interface Stroke {
+  readonly words: string
+  readonly offer: UndoOffer
+  /** Go and look at it. */
+  readonly show?: () => void
+}
+
 /** What a toast has to know of the window it is in. */
 export type ToastWindow = Pick<Adw.ApplicationWindow, 'get_width' | 'get_visible_dialog' | 'get_clipboard'>
 
@@ -412,7 +422,7 @@ export class WindowToasts {
    * What can still be taken back, the newest last: the strokes over the tiles of
    * a sheet (`''`), and what was removed from each thing, by its id.
    */
-  private readonly _strokes = new Map<string, { readonly words: string; readonly offer: UndoOffer }[]>()
+  private readonly _strokes = new Map<string, Stroke[]>()
   /** The message about the newest of each. */
   private readonly _strokeToasts = new Map<string, Adw.Toast>()
 
@@ -425,8 +435,18 @@ export class WindowToasts {
    * one, which nobody looks at, and is there again when somebody comes back.
    */
   showStroke(words: string, offer: UndoOffer, of = ''): void {
-    for (const [other, toast] of [...this._strokeToasts]) if (other !== of) this._undoToasts.putAway(toast)
-    this._strokes.set(of, [...(this._strokes.get(of) ?? []), { words, offer }].slice(-MAX_STROKES))
+    for (const [other, toast] of [...this._strokeToasts])
+      if (other !== of && other !== BUILT) this._undoToasts.putAway(toast)
+    this._addStroke({ words, offer }, of)
+  }
+
+  /** What an assistant built, the same way: the newest of it, and the one before once that was taken back. */
+  showBuilt(words: string, offer: UndoOffer, show: () => void): void {
+    this._addStroke({ words, offer, show }, BUILT)
+  }
+
+  private _addStroke(stroke: Stroke, of: string): void {
+    this._strokes.set(of, [...(this._strokes.get(of) ?? []), stroke].slice(-MAX_STROKES))
     this._offerNewestStroke(of)
   }
 
@@ -452,11 +472,12 @@ export class WindowToasts {
       { left: () => newest.offer.left(), undo },
       (toast) => {
         this._strokeToasts.set(of, toast)
+        if (newest.show) this._addShow(toast, newest.words, newest.show)
         toast.connect('dismissed', () => {
           if (this._strokeToasts.get(of) === toast && this._moving !== toast) this._strokeToasts.delete(of)
         })
       },
-      of ? UndoLife.KeptByThing : UndoLife.Kept,
+      of && of !== BUILT ? UndoLife.KeptByThing : UndoLife.Kept,
       true,
     )
     // After the newer one, see `Matters`.
@@ -692,6 +713,21 @@ export class WindowToasts {
     this._lines.set(toast, { text, narrow })
     toast.set_custom_title(title)
     return title
+  }
+
+  /** A second button, for a toast has one: beside the words, or below them on a phone. */
+  private _addShow(toast: Adw.Toast, text: string, show: () => void): void {
+    const label = this._wrap(toast, text, 14)
+    const isPhone = this._width() < PHONE_WIDTH
+    const box = new Gtk.Box({
+      orientation: isPhone ? Gtk.Orientation.VERTICAL : Gtk.Orientation.HORIZONTAL,
+      spacing: isPhone ? 0 : 12,
+    })
+    const button = new Gtk.Button({ label: _('Show me'), cssClasses: ['flat'], halign: Gtk.Align.START })
+    button.connect('clicked', () => show())
+    toast.set_custom_title(box)
+    box.append(label)
+    box.append(button)
   }
 
   private _charsOfLine(narrow: number): number {

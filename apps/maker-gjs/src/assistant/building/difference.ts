@@ -13,6 +13,7 @@ import {
   type TaskData,
 } from '@pixelrpg/engine'
 
+import type { Changed, PlaceChange } from '../../services/built-step.ts'
 import { type PaintChange, paintedBetween } from '../../services/painted-between.ts'
 import type { ProjectStore } from '../../services/project-store.ts'
 import type { GameFacts } from '../game-facts.ts'
@@ -37,16 +38,10 @@ interface Lists {
 }
 export type ListName = keyof Lists
 
-/** One entry as it was and as it is; `null` where there was or is none. */
-export interface Changed<T> {
-  readonly before: T | null
-  readonly after: T | null
-}
 /** Hears of something that an undo would take back and that was changed again since. */
 export type Later = (what: string) => void
 
 export type RecordChange = { [K in ListName]: Changed<Lists[K]> & { readonly list: K; readonly id: string } }[ListName]
-export type PlaceChange = Changed<ObjectPlacement> & { readonly mapId: string; readonly id: string }
 
 /** A map as a whole: how the game lists it, and all that is on it. */
 export interface WholeMap {

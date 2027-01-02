@@ -1,13 +1,16 @@
 /** A copy of the harvest in a folder of its own, for a spec that draws for it. GJS only. */
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
+import type { Engine } from '@pixelrpg/engine'
 
-import { type FigureToasts, reportFigureStep } from '../services/figure-news.ts'
+import { AssistantInApp } from '../services/assistant-in-app.ts'
 import { type BusNames, GameHolds, openNameOf } from '../services/game-holds.ts'
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
+import { MapPersistenceController } from '../services/map-persistence-controller.ts'
+import { DEFAULT_PROJECT_STORE_IO } from '../services/project-store-persistence.ts'
 import { ProjectStore } from '../services/project-store.ts'
 import { Pieces } from './building/pieces.ts'
-import { type askOpenApp, doForFigure, FigureDoor, writtenDeed } from '../services/figure-door.ts'
+import { type askOpenApp, FigureDoor, writtenDeed } from '../services/figure-door.ts'
 import { GameOnDisk } from './game-on-disk.ts'
 import { KeptPictures } from './keep-for-figure.ts'
 import { Moments } from './moments.ts'
@@ -40,32 +43,61 @@ export async function benchAt(
   return new Workbench(game, papers, moments, pieces, kept, proposals, pictures)
 }
 
-/** What the app says to the person: the words, and the Undo beside them. */
-export type Said = { readonly words: string; readonly undo?: () => void }
+/** What the app says to the person: the words, and the Undo and the way there beside them. */
+export type Said = { readonly words: string; readonly undo?: () => void; readonly show?: () => void }
 
-/** The game open in the app, and an assistant who gets to it only through the door. */
-export async function besideOpenApp({ isPaused = false } = {}) {
+interface OpenApp {
+  /** Asked each time: the person may press it between two calls of the assistant. */
+  isPaused?: boolean
+  /** The disk takes nothing the app writes. */
+  isDiskFull?: boolean
+  engine?: () => Engine | null
+}
+
+/** The game open in the app, and an assistant who gets to it only through the door. What is in `app` can change meanwhile. */
+export async function besideOpenApp(app: OpenApp = {}) {
   const folder = harvestCopy()
   const path = `${folder}/game-project.json`
   const store = new ProjectStore()
-  store.setProject(await loadProjectAsAtlas(path))
+  const project = await loadProjectAsAtlas(path)
+  store.setProject(project)
+  store.liveEngine = () => app.engine?.() ?? null
   const said: Said[] = []
-  const toasts: FigureToasts = {
-    showDeleted: (words, { undo }) => void said.push({ words, undo }),
-    showToast: (words) => void said.push({ words }),
-  }
+  const opened: string[] = []
+  const files = new MapPersistenceController(
+    {
+      getMapResource: (id) => project.resource.maps.get(id) ?? null,
+      collectPaintedTiles: (id) => void store.mapNow(id),
+      projectPath: () => path,
+      isStroking: () => false,
+      showSaveFailed: () => {},
+      sendMapEditorDataChange: () => {},
+    },
+    { ...DEFAULT_PROJECT_STORE_IO, writeText: (...to) => !app.isDiskFull && DEFAULT_PROJECT_STORE_IO.writeText(...to) },
+  )
+  store.on('closed-map-edited', ({ mapId }) => files.markEdited(mapId))
+  const assistant = new AssistantInApp({
+    store,
+    toasts: {
+      showDeleted: (words, { undo }) => void said.push({ words, undo }),
+      showToast: (words) => void said.push({ words }),
+      showBuilt: (words, { undo }, show) => void said.push({ words, undo, show }),
+    },
+    engine: () => app.engine?.() ?? null,
+    saveMaps: () => files.flushed(),
+    openMap: (mapId, ready) => {
+      opened.push(mapId)
+      ready()
+    },
+  })
   const door = new FigureDoor({
     projectPath: () => path,
-    isAssistantPaused: () => isPaused,
-    do: async (deed) => {
-      const outcome = await doForFigure(store, deed)
-      if ('step' in outcome && outcome.step) reportFigureStep(store, toasts, outcome.step)
-      return outcome
-    },
+    isAssistantPaused: () => app.isPaused === true,
+    do: (deed) => assistant.do(deed),
   })
   const names = { own: () => true, release: () => {}, isTakenByOther: (name: string) => name.endsWith('.Open') }
   const bench = await benchAt(folder, 'none', names, (_path, deed) => door.answer(writtenDeed(deed), openNameOf(path)))
-  return { bench, store, door, path, said }
+  return { bench, store, door, path, folder, said, opened, assistant, project, files }
 }
 
 /** A bus without a bus: each call of the answer is another program on it. */

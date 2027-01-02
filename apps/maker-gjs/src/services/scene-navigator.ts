@@ -124,6 +124,12 @@ export class SceneNavigator {
     else onReady?.()
   }
 
+  /** {@link open}, unless it is open and in front (`isMapInFront`): then it only has to be `ready`. */
+  goTo(sceneId: string, isMapInFront: boolean, ready?: () => void): void {
+    if (sceneId === this._currentSceneId && isMapInFront) ready?.()
+    else this.open(sceneId, ready)
+  }
+
   /**
    * Follow a map switch the ENGINE made: a teleport taken mid-run walks
    * the hero through a door and loads the destination without the

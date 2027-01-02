@@ -886,8 +886,8 @@ export class CollabSession implements CollabLinkOwner {
   }
 
   /** Send an edit of ours on a map no engine shows; those of an engine send themselves. */
-  sendMapEdit(mapId: string, command: Command, direction: CommandDirection = 'apply'): void {
-    this.eachInGame((link) => link.sendMapEdit(mapId, command, direction))
+  sendMapEdit(mapId: string, command: Command, direction: CommandDirection = 'apply', origin?: string): void {
+    this.eachInGame((link) => link.sendMapEdit(mapId, command, direction, origin))
   }
 
   sendSpriteSetAdd(payload: SpriteSetAddPayload): void {

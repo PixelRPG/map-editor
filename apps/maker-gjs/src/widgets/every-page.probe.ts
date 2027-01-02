@@ -142,7 +142,7 @@ const GONE_GAME: RecentProjectEntry = {
   own: false,
 }
 
-interface Size {
+export interface Size {
   readonly width: number
   readonly height: number
 }

@@ -19,6 +19,7 @@ import {
 import type { FigurePictures, FigureStep } from '../services/figure-pictures.ts'
 import { isPointsStep } from '../services/figure-points-step.ts'
 import { isStepsStep } from '../services/steps-step.ts'
+import { IN_APP } from './game-on-disk.ts'
 import { NumberedFiles } from './numbered-files.ts'
 import type { DrawnOver } from './keep-instead.ts'
 import type { LargeStep } from './keep-large.ts'
@@ -251,7 +252,7 @@ function problemWords(problem: Problem, deed: FigureDeed, name = ''): string {
         ? 'There is nothing to take back: hand and head are as they were before.'
         : 'There is nothing to take back: these pictures are not in the game any more.'
     case 'paused':
-      return 'The person has paused the assistant in the maker, where the game is open. Papers stay as they are.'
+      return IN_APP.paused
     case 'earlier':
       return (
         'That was done before the game was opened in the maker. Ask for it to be closed there: going back to the list of ' +

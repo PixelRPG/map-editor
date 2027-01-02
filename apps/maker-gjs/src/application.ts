@@ -62,7 +62,7 @@ export class Application extends Adw.Application {
   private readonly figureDoor = new FigureDoor({
     projectPath: () => this.makerWindow?.openGamePath ?? null,
     isAssistantPaused: () => this.makerWindow?.control.isAssistantPaused() ?? false,
-    do: async (deed) => (await this.makerWindow?.doForFigure(deed)) ?? { problem: { kind: 'closed' } },
+    do: async (deed) => (await this.makerWindow?.assistant.do(deed)) ?? { problem: { kind: 'closed' } },
   })
 
   /**
@@ -220,14 +220,14 @@ export class Application extends Adw.Application {
     }
   }
 
-  /** Always there, unlike the control interface: it only takes what an assistant draws for a figure or a picture of the open game. */
+  /** Always there, unlike the control interface: it only takes what an assistant draws and builds for the open game. */
   protected openFigureDoor(): void {
     const connection = this.get_dbus_connection()
     if (!connection) return
     try {
       this.figureDoor.open(connection)
     } catch (error) {
-      console.warn('[Application] An assistant cannot give figures pictures while a game is open:', error)
+      console.warn('[Application] An assistant cannot work on a game while it is open:', error)
     }
   }
 
