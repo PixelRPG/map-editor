@@ -127,7 +127,7 @@ export class PullPage extends Adw.Bin {
   }
 
   get title(): string {
-    return _('Pull it larger')
+    return _('Size and colours')
   }
 
   /** What has the keys first. */

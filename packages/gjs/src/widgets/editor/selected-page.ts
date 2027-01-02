@@ -17,7 +17,9 @@ import { tilePlace } from './tile-place.ts'
 import Template from './selected-page.blp'
 
 /** What the next click on the map is for: a place for the thing `name`, or for the hero to arrive. */
-export type MapAsk = { readonly kind: 'place'; readonly name: string } | { readonly kind: 'arrival' | 'look' | 'way' }
+export type MapAsk =
+  | { readonly kind: 'place'; readonly name: string }
+  | { readonly kind: 'arrival' | 'look' | 'way' | 'marked' }
 
 /**
  * The placement this page edits, fed into {@link SelectedPage.setPlacement}.
@@ -435,6 +437,9 @@ function wordsFor(ask: MapAsk | null): [title: string, description: string] {
       return [_('Where does the camera look?'), _('Click or tap that place on the map.')]
     case 'way':
       return [_('Where does the walk go?'), _('Click or tap one place after the other on the map.')]
+    case 'marked':
+      // Translators: a house or a tree on the map was tapped and has a frame now.
+      return [_('A picture is selected'), _('Drag it to move it.')]
     default:
       return [_('Nothing selected'), _('Click or tap a thing on the map to edit it here.')]
   }

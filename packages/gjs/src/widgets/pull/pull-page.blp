@@ -63,8 +63,15 @@ template $PixelRpgPullPage : Adw.Bin {
         show-start-title-buttons: false;
         show-end-title-buttons: false;
 
-        title-widget: Adw.WindowTitle page_title {
-          title: _("Pull it larger");
+        // In two lines on a narrow phone, where a window title would be cut.
+        title-widget: Gtk.Label page_title {
+          label: _("Size and colours");
+          wrap: true;
+          justify: center;
+
+          styles [
+            "heading",
+          ]
         };
 
         [start]

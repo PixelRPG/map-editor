@@ -37,7 +37,7 @@ export default async () => {
       )
 
       await it(
-        'comes in other colours, which one takes by keys and sees by a tick',
+        'comes in other colours, which one takes by keys and sees by a tick, and the last one is in the hand',
         async () => {
           const { smallest, ...seen } = await probe.chooseLooks()
           expect(seen).toStrictEqual({
@@ -55,8 +55,21 @@ export default async () => {
             hasKeys: true,
             parts: ['Roof', 'Wall', 'Door'],
             kept: ['As it was drawn', 'Blue roof', 'Violet roof and yellow door'],
+            inHand: [2, 2, 1],
           })
           expect(smallest).toBeGreaterThanOrEqual(44)
+        },
+        { timeout: 60_000 },
+      )
+
+      await it(
+        'stands for its sheet, and is what is selected while it has a frame',
+        async () => {
+          expect(await probe.showHut()).toStrictEqual({
+            onChip: [80, 64],
+            forNewMap: [80, 64],
+            said: ['Nothing selected', 'A picture is selected', 'Nothing selected'],
+          })
         },
         { timeout: 60_000 },
       )

@@ -7,12 +7,13 @@ import { tilesOfPicture } from '@pixelrpg/drawing'
 import { type Hut, hut } from '@pixelrpg/drawing/huts'
 import type { Engine } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
-import { DoorPicture, LooksRow, PicturePage, PulledView, PullPage } from '@pixelrpg/gjs'
+import { DoorPicture, LooksRow, PicturePage, PulledView, PullPage, SheetThumbnail } from '@pixelrpg/gjs'
 
 import { pictureAt } from '../services/keep-pull.ts'
 import { keepPiece } from '../services/own-pieces.ts'
 import type { PiecePlace } from '../services/picture-edits.ts'
 import { MAP, mapIsUp, openGame, pause, settle } from './every-page.probe.ts'
+import { choiceOfSheet } from './world/tileset-choice.ts'
 
 export { hasGl } from './stop-keeps-the-place.probe.ts'
 
@@ -37,7 +38,12 @@ function press(widget: Gtk.Widget, key: number): void {
 interface Hands {
   readonly _engineCtl: { readonly engine: { readonly excalibur: Engine | null } | null }
   _mapPictures: { _hold(place: PiecePlace): Promise<void> }
-  _scene_editor_view: { _engine: object | null; brushes: { pictureToPull: PiecePlace | null } }
+  _scene_editor_view: {
+    _engine: object | null
+    _pages: { brush: { _tileset_chips: Adw.ToggleGroup }; selected: { _empty_page: Adw.StatusPage } }
+    setHouseMarked(isMarked: boolean): void
+    brushes: { pictureToPull: PiecePlace | null; colourInHand: number }
+  }
 }
 
 /** The game with a map open and a hut somebody drew in the hand. */
@@ -74,6 +80,8 @@ async function openWithHut(drawn: Hut, size?: { width: number; height: number })
     place,
     dialog,
     inHand: () => hands._scene_editor_view.brushes.pictureToPull,
+    mapView: hands._scene_editor_view,
+    colourInHand: () => hands._scene_editor_view.brushes.colourInHand,
     building: () => pictureAt(store, place)?.building ?? null,
     keep,
     hold: (one: PiecePlace) => hands._mapPictures._hold(one),
@@ -86,9 +94,9 @@ async function openWithHut(drawn: Hut, size?: { width: number; height: number })
         window,
         (one): one is Gtk.Widget => (one.constructor as typeof Gtk.Widget).$gtype.name === 'AdwToastWidget',
       )
-      return toasts.map((toast) => labelled(toast, 'Pull it larger…')).find((one) => one !== undefined)
+      return toasts.map((toast) => labelled(toast, 'Size and colours…')).find((one) => one !== undefined)
     },
-    button: () => labelled(window, 'Pull it larger…'),
+    button: () => labelled(window, 'Size and colours…'),
     async open() {
       act('pull-larger')
       await until(() => (this.view()?.get_width() ?? 0) > 0)
@@ -223,11 +231,50 @@ export async function chooseLooks() {
     const parts = ['Roof', 'Wall', 'Door'].filter((part) => words.some((one) => one.label === part))
     await app.done()
     await until(() => app.building() !== null)
-    return {
-      ...{ isHandleInSight, names, before, after, hasKeys, parts },
-      smallest: Math.min(...sizes),
-      kept: app.building()?.colours?.[0].names,
+    const kept = app.building()?.colours?.[0].names
+    await until(() => app.colourInHand() === 2)
+    const inHand = [app.colourInHand()]
+    // Nothing is tapped, and then the other one.
+    for (const at of [null, 0]) {
+      // Waiting for the next one would take longer than the test may.
+      if (inHand.at(-1) !== 2) break
+      await app.open()
+      const [look] = cards().filter((_one, i) => i === at)
+      look?.activate()
+      await pause(300)
+      await app.done()
+      // The house is taken once the map has read its sheet.
+      await until(() => app.colourInHand() === (at === null ? 2 : 1))
+      await pause(300)
+      inHand.push(app.colourInHand())
     }
+    return {
+      ...{ isHandleInSight, names, before, after, hasKeys, parts, kept, inHand },
+      smallest: Math.min(...sizes),
+    }
+  } finally {
+    app.leave()
+  }
+}
+
+/** What stands for the sheet of a hut: on its chip and in "New map"; and what the Selected page says while one has a frame. */
+export async function showHut() {
+  const app = await openWithHut({ columns: 5, rows: 4, door: 2 })
+  try {
+    const { _pages: pages } = app.mapView
+    const chip = () => pages.brush._tileset_chips.get_toggle_by_name(app.place.spriteSetId)?.child ?? null
+    await until(() => chip() !== null)
+    const [thumb] = all(chip(), (one) => one instanceof SheetThumbnail)
+    const onChip = (thumb as unknown as { _part: { width: number; height: number } | null })._part
+    const choice = await choiceOfSheet(app.store.resource, app.place.spriteSetId)
+    const title = () => pages.selected._empty_page.title
+    const said = [title()]
+    for (const isMarked of [true, false]) {
+      app.mapView.setHouseMarked(isMarked)
+      said.push(title())
+    }
+    const size = (part?: { width: number; height: number } | null) => part && [part.width, part.height]
+    return { onChip: size(onChip), forNewMap: size(choice?.cover), said }
   } finally {
     app.leave()
   }

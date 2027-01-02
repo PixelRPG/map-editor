@@ -135,7 +135,7 @@ export class MapPictures {
     if (!on || on.building || this._offered.has(key)) return null
     this._offered.add(key)
     const words = _('Is it a house?')
-    return toasts.offer(words, _('Pull it larger…'), () => void this.pullLarger(place), OFFER_SECONDS)
+    return toasts.offer(words, _('Size and colours…'), () => void this.pullLarger(place), OFFER_SECONDS)
   }
 
   /** Say how a picture gets larger, the one in the hand if no other is named, and have it in the hand as one that does. */
@@ -144,8 +144,14 @@ export class MapPictures {
     const mapId = scenes.currentSceneId
     if (!place) return
     const isHere = () => this._host.isAtMap() && mapId === scenes.currentSceneId
+    const { brushes } = mapView()
+    const held = brushes.pictureToPull
+    const isInHand = held?.spriteSetId === place.spriteSetId && held.spriteIds[0] === place.spriteIds[0]
+    const look = isInHand ? brushes.colourInHand : 0
     await pullLarger(store, window, place, {
-      onKept: (kept, isPulled) => {
+      look,
+      onKept: (kept, pulledAs) => {
+        const isPulled = pulledAs !== null
         const words = isPulled ? _('Now it gets as large as you pull it') : _('Now it stays as large as it is')
         const again = () => isHere() && void this._hold(place)
         toasts.showUndoToast(words, { left: () => kept.left(), undo: () => void this._takeBack(kept, again) })
@@ -155,7 +161,9 @@ export class MapPictures {
           void this._paintQuietlyWith(place.spriteSetId).then(() => {
             const building = pictureAt(store, place)?.building
             const id = building && mapView().brushes.readyMadeId(place.spriteSetId, building.id)
-            if (id) hand.takeReadyMade(id)
+            if (!id) return
+            hand.takeReadyMade(id)
+            brushes.colourWhole(pulledAs)
           })
         }
       },

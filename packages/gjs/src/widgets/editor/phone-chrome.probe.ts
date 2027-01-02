@@ -617,7 +617,7 @@ export function probeSelectedAsks(): string[] {
     return found.join()
   }
   const said: string[] = []
-  for (const ask of [{ kind: 'place', name: 'Cat & <dog>' }, { kind: 'arrival' }, null] as const) {
+  for (const ask of [{ kind: 'place', name: 'Cat & <dog>' }, { kind: 'arrival' }, { kind: 'marked' }, null] as const) {
     page.setMapAsk(ask)
     said.push(words())
   }

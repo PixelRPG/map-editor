@@ -59,6 +59,6 @@ export interface Children {
   _name_row: Adw.EntryRow;
   _stop_group: Adw.PreferencesGroup;
   _header_bar: Adw.HeaderBar;
-  _page_title: Adw.WindowTitle;
+  _page_title: Gtk.Label;
   _done_button: Gtk.Button;
 }

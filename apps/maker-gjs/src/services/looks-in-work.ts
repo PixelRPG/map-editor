@@ -73,18 +73,32 @@ export class LooksInWork {
 
   /** What the large picture is made of. */
   shownOf(pulled: PulledPicture): PulledPicture {
-    const look = this._offered(pulled).find(({ name }) => name === this._shown && this._chosen.has(name))
+    const look = this.shownIn(pulled)
     return look ? inLook(pulled, look) : pulled
   }
 
+  /** `null` for the one it was drawn in. */
+  shownIn(pulled: PulledPicture): Look | null {
+    return this._offered(pulled).find(({ name }) => name === this._shown && this._chosen.has(name)) ?? null
+  }
+
+  /** Have the look `name` on the large picture, if the house has it. */
+  show(name: string | undefined): void {
+    if (name !== undefined && this._chosen.has(name)) this._shown = name
+  }
+
+  /** Take it, and have it on the large picture; a tap on the one that is there already takes it out again. */
   tap(pulled: PulledPicture, at: number): void {
     const name = this._offered(pulled)[at]?.name
     if (name === undefined) return
-    const stays = this._chosen.has(name) && this._host.mapsInLook(name).length > 0
-    if (stays || !this._chosen.delete(name)) {
+    const isShown = this._shown === name && this._chosen.has(name)
+    if (isShown && this._host.mapsInLook(name).length === 0) {
+      this._chosen.delete(name)
+      this._shown = [...this._chosen].at(-1) ?? null
+    } else {
       this._chosen.add(name)
       this._shown = name
-    } else this._shown = [...this._chosen].at(-1) ?? null
+    }
   }
 
   /** Begin to mix one, or be done with it. */
@@ -121,6 +135,7 @@ export class LooksInWork {
         name,
         picture: recoloured(picture, changes),
         isChosen: this._chosen.has(name),
+        isShown: this._chosen.has(name) && name === this._shown,
         maps: this._chosen.has(name) ? this._host.mapsInLook(name) : [],
       })),
       canMix: found.length > 0,

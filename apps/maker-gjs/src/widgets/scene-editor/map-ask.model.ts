@@ -7,10 +7,13 @@ export interface MapAskInput {
   readonly armedThing: string | null
   /** What an action or a door asks for right now. */
   readonly question: 'arrival' | 'look' | 'way' | null
+  /** Whether a house or a tree on the map has a frame. */
+  readonly isMarked: boolean
 }
 
 /** What the next click on the map is for, or `null` when the map waits for none. */
-export function mapAskOf({ tool, armedThing, question }: MapAskInput): MapAsk | null {
+export function mapAskOf({ tool, armedThing, question, isMarked }: MapAskInput): MapAsk | null {
   if (question) return { kind: question }
-  return tool === 'object' && armedThing !== null ? { kind: 'place', name: armedThing } : null
+  if (tool === 'object' && armedThing !== null) return { kind: 'place', name: armedThing }
+  return isMarked ? { kind: 'marked' } : null
 }

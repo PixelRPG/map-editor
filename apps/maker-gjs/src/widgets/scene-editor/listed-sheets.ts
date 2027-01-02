@@ -2,6 +2,7 @@ import { type SpriteSetReference, spriteSetCollisionRefs } from '@pixelrpg/engin
 import { GdkSpriteSetResource, sheetGridOf, terrainLabel, type TilesetChipDescriptor } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
+import { coverOfDrawn } from '../../services/drawn-cover.ts'
 import { spriteSetLabel } from '../../services/figures.ts'
 import { isOwnDrawings } from '../../services/own-drawings.ts'
 import { isOwnPieces } from '../../services/piece-on-sheet.ts'
@@ -26,6 +27,7 @@ export async function listedSheets(
       id,
       name: spriteSetLabel(id, engineSet.data),
       sheet,
+      cover: coverOfDrawn(id, set.data),
       grid: sheet ? sheetGridOf(set.data, sheet.get_width(), sheet.get_height()) : undefined,
       pictures: searchedPictures(set),
       collision: spriteSetCollisionRefs(set.data.sprites),

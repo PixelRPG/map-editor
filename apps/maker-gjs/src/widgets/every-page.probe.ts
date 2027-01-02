@@ -698,7 +698,7 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     const hut = hutOf({ columns: 3, rows: 3, door: 1 })
     const place = await keepPiece(parts._projectStore, { tiles: tilesIn(hut, 16), columns: 3, above: 1 })
     await open('pull it larger', () => {
-      if (place) void pullLarger(parts._projectStore, window, place, { onKept() {}, onGone() {} })
+      if (place) void pullLarger(parts._projectStore, window, place, { look: 0, onKept() {}, onGone() {} })
     })
     await open('music of a map', () => act('map-music'))
     await open('mood of a map', () => act('map-mood', ''))

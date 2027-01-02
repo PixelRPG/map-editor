@@ -150,6 +150,24 @@ export default async () => {
         expect(shelf.held(taken?.stamp)?.id).toBe('b/red-house')
       })
 
+      await it('come in the colour somebody chose last by its name, not by its number', async () => {
+        const [house] = STARTER.data.buildings ?? []
+        const [roof] = house.colours ?? []
+        const upsideDown = { ...roof, names: roof.names.toReversed(), tiles: roof.tiles.toReversed() }
+        const plain = { ...roof, names: [roof.names[0]], tiles: [roof.tiles[0]] }
+        const like = (id: string, one: typeof roof) => ({ ...house, id, colours: [one] })
+        const buildings = [like('first', roof), like('second', upsideDown), like('plain', plain)]
+        const resource = await gameOnDisk({ ...STARTER.data, buildings }, STARTER.png)
+        const shelf = new ReadyMadeShelf()
+        shelf.fill(await listed(resource), resource)
+        const take = (id: string) => shelf.take(id, () => null)?.stamp
+        const chosen = (id: string) => shelf.held(take(id))?.parts[0].chosen
+        const first = take('first')
+        if (!first) throw new Error('The house is not offered')
+        shelf.recoloured(first, roof.id, 1)
+        expect(['first', 'second', 'plain'].map(chosen)).toStrictEqual([1, roof.names.length - 2, 0])
+      })
+
       await it('say which picture of the sheet is the same thing', async () => {
         const resource = await gameOnDisk(GARDEN.data, GARDEN.png)
         const [card] = new ReadyMadeShelf().fill(await listed(resource), resource)

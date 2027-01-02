@@ -1162,6 +1162,10 @@ msgstr ""
 msgid "A picture"
 msgstr ""
 
+#. Translators: a house or a tree on the map was tapped and has a frame now.
+msgid "A picture is selected"
+msgstr ""
+
 msgid "A picture of your own"
 msgstr ""
 
@@ -7028,12 +7032,6 @@ msgstr ""
 msgid "Pull at the corner, and tap the handles at the edge until it looks good."
 msgstr ""
 
-msgid "Pull it larger"
-msgstr ""
-
-msgid "Pull it larger…"
-msgstr ""
-
 msgid "Pull the line. The hero walks behind what is above it."
 msgstr ""
 
@@ -7742,6 +7740,12 @@ msgid "Sink washbasin"
 msgstr ""
 
 msgid "Size"
+msgstr ""
+
+msgid "Size and colours"
+msgstr ""
+
+msgid "Size and colours…"
 msgstr ""
 
 msgid "Size in tiles"

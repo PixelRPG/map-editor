@@ -66,8 +66,8 @@ export class ReadyMadeShelf {
   private _sheet: SpriteSetData | null = null
   private _drawn: { readonly sheets: ObjectSheets; readonly holes: ReturnType<typeof holesIn> } | null = null
   private _buildings: readonly OfferedBuilding[] = []
-  /** The colour somebody chose last for a part of a house: the next house has it too. */
-  private readonly _colours = new Map<string, number>()
+  /** What the colour is called that somebody chose last for a part of a house: the next house has it too, if it comes in it. */
+  private readonly _colours = new Map<string, string>()
   /** The same house again is the same piece, so the strip of the last used shows it once. */
   private readonly _stamps = new Map<string, PieceStamp | null>()
 
@@ -183,8 +183,9 @@ export class ReadyMadeShelf {
   /** The building in the hand with another colour for one of its parts; from now on the others have it too. */
   recoloured({ building }: TileStamp, part: string, colour: number): TakenPiece | null {
     if (!building) return null
-    this._colours.set(part, colour)
     const offered = this._offered(building)
+    const name = offered?.parts.find(({ id }) => id === part)?.colours[colour]?.name
+    if (name !== undefined) this._colours.set(part, name)
     return offered ? { stamp: this._building(building), name: offered.name } : null
   }
 
@@ -202,14 +203,18 @@ export class ReadyMadeShelf {
 
   private _building(building: BuildingInHand): PieceStamp {
     const { plan, spriteSetId, doorId } = building
-    const colours = (plan.colours ?? []).map(({ id, tiles }) => this._colourOf(id, tiles.length))
+    const colours = this._offered(building)?.parts.map((part) => this._colourOf(part)) ?? []
     // With all of its plan: somebody may say anew how it gets larger.
     const stamp = this._kept([plan, spriteSetId, doorId, colours], () => buildingStamp({ ...building, colours }))
     return stamp as PieceStamp
   }
 
-  private _colourOf(part: string, count: number): number {
-    return Math.min(this._colours.get(part) ?? 0, count - 1)
+  private _colourOf({ id, colours }: OfferedBuilding['parts'][number]): number {
+    const wanted = this._colours.get(id)
+    return Math.max(
+      0,
+      colours.findIndex(({ name }) => name === wanted),
+    )
   }
 
   private _kept(what: unknown, make: () => PieceStamp | null): PieceStamp | null {
