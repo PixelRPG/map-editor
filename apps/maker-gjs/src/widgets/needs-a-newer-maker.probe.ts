@@ -1,4 +1,4 @@
-/** The widget half of `needs-a-newer-maker.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
+/** The widget half of the two specs `needs-a-newer-maker`, with GL and without, loaded lazily so no other bundle sees `gi://`. */
 
 import { readFileSync } from 'node:fs'
 
@@ -6,16 +6,18 @@ import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 import type { ComponentData, GameProjectData, MapData } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
-import { EntityComponentsEditor } from '@pixelrpg/gjs'
+import { type Engine, EntityComponentsEditor } from '@pixelrpg/gjs'
 
 import type { UiTierService } from '../services/ui-tier.service.ts'
-import { mapIsOpen, openGame } from './every-page.probe.ts'
+import { openGame } from './every-page.probe.ts'
 import { wordsOf } from './library-verbs.probe.ts'
 import type { LibraryView } from './library-view.ts'
 
 export { hasDisplay } from './display.probe.ts'
+export { hasGl } from './stop-keeps-the-place.probe.ts'
 
 interface Parts {
+  _engineCtl: { readonly engine: Engine | null }
   _library_view: LibraryView
   _scene_editor_view: { readonly _pages: { selected: Gtk.Widget & { placement: { placementId: string } | null } } }
   _toasts: { _liveToasts: Set<Adw.Toast> }
@@ -70,7 +72,10 @@ export async function openGameWith(component: ComponentData) {
     },
     async letPassOnMap(mapId: string, id: string): Promise<void> {
       act('open-scene-by-id', mapId)
-      await mapIsOpen(opened.parts, mapId)
+      // Its pages can be there without the map: what is changed on them then is kept nowhere.
+      const isUp = () => parts._engineCtl.engine?.currentMapId === mapId
+      await until(isUp)
+      if (!isUp()) throw new Error(`The map ${mapId} is not on the screen`)
       act('select-placement', id)
       const { selected } = parts._scene_editor_view._pages
       await letPass(selected, () => selected.placement?.placementId === id)

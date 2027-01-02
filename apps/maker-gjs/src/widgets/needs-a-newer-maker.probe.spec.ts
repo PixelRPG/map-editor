@@ -2,7 +2,6 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import type { ComponentData } from '@pixelrpg/engine'
-import { until } from '@pixelrpg/engine/until'
 
 /** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate the widget. */
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
@@ -35,17 +34,6 @@ export default async () => {
         expect(after?.components.length).toBe(before?.components.length)
       }
       expect(at.said().filter((words) => words?.includes('newer Maker'))).toHaveLength(1)
-      at.close()
-    })
-
-    await it('keeps all of it when one of them is changed on a map, and writes none of it there', async () => {
-      const at = await probe.openGameWith(TOMORROW)
-      const before = at.inFile('garden-sign')
-      await at.letPassOnMap('garden', 'p-sign')
-      const own = () => at.onMap('garden', 'p-sign')?.overrides?.components
-      await until(() => own() !== undefined)
-      expect(own()).toStrictEqual([{ type: 'collision', blocking: false }])
-      expect(at.inFile('garden-sign')).toStrictEqual(before)
       at.close()
     })
   })
