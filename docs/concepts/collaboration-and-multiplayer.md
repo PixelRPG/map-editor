@@ -433,6 +433,7 @@ A device that was away for a moment gets what waits on the sure channel. One wit
 
 - Nobody waits for it. Such a text closes on their screen alone (`DialogueState.isOwn`), has no number of a player on it, says nothing on the line, and the press that turns its page is none for their hero.
 - What the leader says meanwhile waits behind it, so the lines of a long talk keep their order. Once they are as far as the leader, a text closes with the leader again.
+- It is on the screen only while it is calm (`CalmToRead`). A text that everybody reads keeps the heroes safe, but of this one the leader knows nothing, and an enemy would hit them behind it. So it waits while an enemy that comes after heroes is near enough to see them, makes room when one comes or something hurts them, and is there again, from its beginning, when nothing of that was for 1.5 s. They can walk and swing all the time.
 - What waits for them, because it is their turn, goes before all of it. A question somebody has answered is not asked again.
 - Through a door they take along what is left; a new run or another save begins without it. Of a wait that took very long it is the last 32 texts.
 - The leader says these texts in a step right before the whole state. An older app throws away what comes there, so it is as it was before and needs no other version number.

@@ -25,25 +25,39 @@ const QUESTION: ActionData = {
   ],
 }
 
+/** Sees a hero four tiles away, comes up to them and takes a heart. */
+const FOE = {
+  id: 'foe',
+  at: [1, 1] as const,
+  components: [
+    { type: 'movement', tilesPerSec: 3 },
+    { type: 'stats', maxHp: 1 },
+    { type: 'hurtbox' },
+    { type: 'hostile', behaviour: 'chase', aggroTiles: 4, contactDamage: 1, respawn: false, dropChance: 0 },
+  ],
+}
+const NEAR_FOE = [3, 3] as const
+const FAR_FROM_FOE = [9, 9] as const
+
 type Late = 'says they are ready' | 'builds the map'
 
 /** The leader is in a room that begins with `actions`, and the device of the guest `late`, until it is asked to go on. */
 async function beginning(
   actions: readonly ActionData[],
   late: Late,
-  { on = 'auto', ...rest }: TwoDevices & { on?: 'auto' | 'action-button' } = {},
+  { on = 'auto', things = [], ...rest }: TwoDevices & { on?: 'auto' | 'action-button' } = {},
 ) {
   const held: (() => void)[] = []
   let isLate = true
   const wait = () => new Promise<void>((resolve) => (isLate ? held.push(resolve) : resolve()))
   const replies: unknown[] = []
-  let presses = 0
+  let [presses, swings] = [0, 0]
   const components = [
     { type: 'trigger', on },
     { type: 'actions', actions },
   ]
   const rig = await playTwo({
-    things: [{ id: 'olaf', at: [8, 5], components }],
+    things: [{ id: 'olaf', at: [8, 5], components }, ...things],
     onLine: ({ guest }) => {
       const { send, sendFast } = guest
       Object.assign(guest, {
@@ -53,7 +67,10 @@ async function beginning(
           else send(message)
         },
         sendFast: (message: Parameters<typeof sendFast>[0]) => {
-          if (message.kind === HANDS_KIND) presses = (message.payload as Hands).action.count
+          if (message.kind === HANDS_KIND) {
+            const { action, attack } = message.payload as Hands
+            ;[presses, swings] = [action.count, attack.count]
+          }
           sendFast(message)
         },
       })
@@ -92,8 +109,26 @@ async function beginning(
     press,
     replies,
     presses: () => presses,
+    swings: () => swings,
     isAsked: () => SessionState.get(scene('guest'), AskStateComponent) !== null,
     lead: () => scene('leader'),
+    /** The guest stands there, whatever brought them. */
+    async stands([tileX, tileY]: readonly [number, number], ms = 300) {
+      const hero = rig.hero(rig.leader, GUEST)
+      const world = {
+        scene: scene('leader'),
+        mapResource: scene('leader').mapResource,
+        events: scene('leader').mapEvents,
+      }
+      if (hero) arriveAt(world, hero, { tileX, tileY, facing: 'right' })
+      await rig.pass(ms)
+    },
+    beat: () =>
+      scene('leader').mapEvents.emit(EngineEvent.DAMAGE_DEALT, {
+        target: { placementId: 'foe' },
+        source: { playerId: GUEST },
+        amount: 9,
+      }),
     /** Their device gets on with it. */
     async getsOn(ms = 500) {
       isLate = false
@@ -181,15 +216,69 @@ export default async () => {
         await rig.pass(100)
       }
       await rig.getsOn()
-      const hero = rig.hero(rig.leader, GUEST)
-      const world = { scene: lead, mapResource: lead.mapResource, events: lead.mapEvents }
-      if (hero) arriveAt(world, hero, { tileX: 7, tileY: 5, facing: 'right' })
-      await rig.pass(500)
+      await rig.stands([7, 5], 500)
       const before = rig.presses()
       expect(await rig.readsAll()).toStrictEqual(['One', 'Two'])
       expect([rig.texts(), rig.presses() - before]).toStrictEqual([[null, null], 0])
       await rig.press('guest')
       expect(rig.texts()).toStrictEqual(['Hello', 'Hello'])
+    })
+
+    await it('lets them walk and swing while they read', async () => {
+      const rig = await beginning([say('One')], 'says they are ready')
+      await rig.press('leader')
+      await rig.getsOn()
+      await rig.stands(FAR_FROM_FOE)
+      rig.guest.wish = { moveX: -1 }
+      await rig.pass(500)
+      rig.guest.wish = { attackHeld: true }
+      await rig.pass(300)
+      rig.guest.wish = {}
+      const [there, here] = [rig.tiles(rig.leader)[1], rig.tiles(rig.guest)[1]]
+      expect([rig.texts()[1], Number(there?.[0]) < 8, here, rig.swings()]).toStrictEqual(['One', true, there, 1])
+    })
+
+    await it('waits until nobody is near who fights them', async () => {
+      const rig = await beginning([say('One')], 'says they are ready', { things: [FOE] })
+      await rig.press('leader')
+      await rig.stands(NEAR_FOE, 0)
+      await rig.getsOn(1500)
+      expect(rig.texts()).toStrictEqual([null, null])
+      rig.beat()
+      await rig.pass(3000)
+      expect(await rig.readsAll()).toStrictEqual(['One'])
+    })
+
+    await it('makes room for a fight, and comes again when it is calm', async () => {
+      const rig = await beginning([say('One'), say('Two')], 'says they are ready', { things: [FOE] })
+      await rig.press('leader')
+      await rig.press('leader')
+      await rig.stands(FAR_FROM_FOE)
+      await rig.getsOn()
+      await rig.press('guest')
+      expect(rig.texts()).toStrictEqual([null, 'Two'])
+      await rig.stands(NEAR_FOE)
+      expect(rig.texts()).toStrictEqual([null, null])
+      // The button is for the fight again.
+      const before = rig.presses()
+      await rig.press('guest')
+      expect(rig.presses() - before).toBe(1)
+      await rig.stands(FAR_FROM_FOE)
+      expect(rig.texts()).toStrictEqual([null, null])
+      await rig.pass(2000)
+      expect(await rig.readsAll()).toStrictEqual(['Two'])
+    })
+
+    await it('makes room when something hurts them that nobody sees coming', async () => {
+      const rig = await beginning([say('One')], 'says they are ready')
+      await rig.press('leader')
+      await rig.getsOn()
+      expect(rig.texts()[1]).toBe('One')
+      rig.lead().mapEvents.emit(EngineEvent.DAMAGE_DEALT, { target: { playerId: GUEST }, amount: 1 })
+      await rig.pass(300)
+      expect(rig.texts()[1]).toBe(null)
+      await rig.pass(2500)
+      expect(await rig.readsAll()).toStrictEqual(['One'])
     })
 
     await it('is gone with the run', async () => {

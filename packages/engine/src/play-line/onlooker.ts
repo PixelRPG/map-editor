@@ -12,6 +12,7 @@ import type { EngineBus } from '../utils/engine-bus.ts'
 import { SessionState } from '../utils/session-state.ts'
 import type { LineHands } from '../services/line-hands.ts'
 import type { LineMessage } from '../sync/device-line.ts'
+import { CalmToRead } from './calm-to-read.ts'
 import { type GameMarks, type Lacks, lacksOf, markedParts } from './game-marks.ts'
 import { Glide } from './glide.ts'
 import { HANDS_KIND } from './hands.ts'
@@ -170,6 +171,7 @@ export class Onlooker {
       if (box) box.isOwn = true
     },
   })
+  private readonly calm = new CalmToRead(() => this.now())
   /** The question somebody here has answered last. */
   private answered: number | null = null
   private readonly silence: Silence
@@ -525,8 +527,9 @@ export class Onlooker {
 
   private play(now: number, atMs: number): void {
     while (this.due.length > 0 && this.due[0].atMs <= atMs && now >= this.restsUntil) this.due.shift()?.run()
-    if (this._plays === null || this.over || now < this.restsUntil) return
-    this.texts.next(this.view?.turn === this._plays)
+    const { _plays: plays, led } = this
+    if (plays === null || this.over || now < this.restsUntil) return
+    this.texts.next(this.view?.turn === plays, () => led === null || this.calm.isCalm(led.scene, plays))
   }
 
   private playAll(): void {
@@ -552,6 +555,7 @@ export class Onlooker {
     if (type === EngineEvent.ATTACK_SWUNG && (event as { playerId: string }).playerId === this._plays) return
     if (type === EngineEvent.THING_THROWN && this.hasThrown(event as EngineEventMap[typeof type])) return
     if (this._plays !== null && this.texts.hear(said)) return
+    if (type === EngineEvent.DAMAGE_DEALT && this.isOwn(event as EngineEventMap[typeof type])) this.calm.hurt()
     this.sayOfBox(said)
     if (type !== EngineEvent.GAME_OVER && type !== EngineEvent.ENDING_REACHED) return
     // Nobody reads on in a run that is over.
@@ -567,6 +571,10 @@ export class Onlooker {
     // The box is ours, read or not, and closing it says that it is closed.
     if (type === EngineEvent.DIALOGUE_CLOSED) this.led?.say(EngineEvent.DIALOGUE_DISMISS_REQUESTED, {})
     else this.led?.say(type, event as never)
+  }
+
+  private isOwn({ target }: EngineEventMap[EngineEvent.DAMAGE_DEALT]): boolean {
+    return 'playerId' in target && target.playerId === this._plays
   }
 
   private hasThrown({ playerId, placementId }: EngineEventMap[EngineEvent.THING_THROWN]): boolean {
