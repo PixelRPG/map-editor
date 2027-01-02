@@ -30,13 +30,15 @@ function setUp({ maps = ['village'], terrains = [] as string[] } = {}) {
       showToast: say,
     },
     mapView: () => ({
-      adoptPiece: () => say('piece in the hand'),
+      brushes: {
+        adoptPiece: () => say('piece in the hand'),
+        selectTileByGlobalId: (id: number) => say(`tile ${id}`),
+      },
       popBrushBadge: () => {},
       selectTerrainBrush: (id: string) => {
         if (terrains.includes(id)) say(`brush ${id}`)
         return terrains.includes(id)
       },
-      selectTileByGlobalId: (id: number) => say(`tile ${id}`),
       setArmedObjectBrush: (id: string | null) => {
         say(`hand: ${id}`)
         return id !== null

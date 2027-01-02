@@ -29,14 +29,7 @@ export interface HandOnMapHost {
   readonly toasts: Pick<WindowToasts, 'about' | 'askForMap' | 'offer' | 'settle' | 'showNotice' | 'showToast'>
   mapView(): Pick<
     SceneEditorView,
-    | 'adoptPiece'
-    | 'lacksThing'
-    | 'offerThings'
-    | 'popBrushBadge'
-    | 'selectTerrainBrush'
-    | 'selectTileByGlobalId'
-    | 'setArmedObjectBrush'
-    | 'takeReadyMade'
+    'brushes' | 'lacksThing' | 'offerThings' | 'popBrushBadge' | 'selectTerrainBrush' | 'setArmedObjectBrush'
   >
   /** Take a thing or a character in the hand, as its card does. */
   takeThing(defId: string): void
@@ -94,7 +87,7 @@ export class HandOnMap {
 
   takeReadyMade(id: string): void {
     const doorOf = (look: DoorLook) => doorForHouse(this._host.store, look, _)
-    const taken = this._host.mapView().takeReadyMade(id, doorOf)
+    const taken = this._host.mapView().brushes.takeReadyMade(id, doorOf)
     if (!taken) return
     this._paintWithPicked()
     if (taken.building) this._sayForMap(() => _('Drag on the map to build it as big as you like.'))
@@ -107,7 +100,7 @@ export class HandOnMap {
     // A cell a brush drew hands back the brush, not the edge piece
     // the finger happened to land on. Falls through to the tile when
     // the terrain belongs to a sheet that is not the open one.
-    if (!terrainId || !view.selectTerrainBrush(terrainId)) view.selectTileByGlobalId(globalTileId)
+    if (!terrainId || !view.selectTerrainBrush(terrainId)) view.brushes.selectTileByGlobalId(globalTileId)
     this._paintWithPicked()
   }
 
@@ -118,7 +111,7 @@ export class HandOnMap {
     const words = takenWords(taken, (placement) => this._knownThing(placement))
     const bare = stamp && withoutThings(stamp)
     const adopt = (piece: TileStamp, instead?: TileStamp) => {
-      this._host.mapView().adoptPiece(piece, { instead })
+      this._host.mapView().brushes.adoptPiece(piece, { instead })
       this._paintWithPicked()
     }
     toasts.settle(Matter.PieceInHand)

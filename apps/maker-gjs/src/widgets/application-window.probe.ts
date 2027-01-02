@@ -24,7 +24,7 @@ import { type EntityDefinition, RETURN_MS, type TileStamp } from '@pixelrpg/engi
 import { DoorsOfGame } from '../services/doors-of-game.ts'
 import type { RunGuest } from '../services/run-guest.ts'
 import type { SessionCoordinatorContext } from '../services/session-coordinator.ts'
-import type { BrushHand } from './scene-editor/brush-hand.ts'
+import type { MapBrushes } from './scene-editor/map-brushes.ts'
 import { PlayerOptionsService } from '../services/player-options.service.ts'
 import { CoachMarksService } from '../services/coach-marks.service.ts'
 import { CollabIdentityService } from '../services/collab-identity.service.ts'
@@ -735,14 +735,11 @@ export function tipSides(): Record<'phone' | 'wide', Gtk.PositionType[]> {
 /** The parts of the scene view that hold the brush, over an engine that only remembers it. */
 interface BrushParts {
   _engine: object | null
-  _activeBrushKey: string | null
-  _hand: BrushHand
+  brushes: MapBrushes
   _activeTool: string
   _editor: { brushLabel: string; brushBadge: { tilePaintable: object | null } }
   populateFromProject(project: object, sceneId: string): Promise<void>
   loadTileset(project: object, id: string, references?: readonly object[]): Promise<void>
-  adoptPiece(stamp: TileStamp): void
-  _setActiveTile(id: number): void
 }
 
 /** Take a piece of the map, open another map, tap the tileset, pick the piece from the strip again. */
@@ -770,7 +767,7 @@ export async function pieceInHand() {
     },
   })
   const saved: string[][] = []
-  view._hand.memory = { load: () => [], save: (_path, _set, keys) => void saved.push([...keys]) }
+  view.brushes.hand.memory = { load: () => [], save: (_path, _set, keys) => void saved.push([...keys]) }
   const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
   await view.populateFromProject(project, 'blank-scene')
   const tile = { spriteSetId: 'roguelike', spriteId: 5 }
@@ -779,10 +776,10 @@ export async function pieceInHand() {
     layers: [{ layerId: 'l', plane: 'ground' as const, level: 0, cells: [[tile]] }],
   }
   view._activeTool = 'pencil'
-  view.adoptPiece({ columns: 1, rows: 1, spriteIds: [6], piece })
+  view.brushes.adoptPiece({ columns: 1, rows: 1, spriteIds: [6], piece })
   const deadline = Date.now() + 5000
   while (!view._editor.brushBadge.tilePaintable && Date.now() < deadline) await new Promise((r) => setTimeout(r, 20))
-  const strip = () => ({ hand: view._activeBrushKey, strip: view._hand.recent.slice(0, 2) })
+  const strip = () => ({ hand: view.brushes.brushKey, strip: view.brushes.hand.recent.slice(0, 2) })
   const taken = {
     ...strip(),
     label: view._editor.brushLabel,
@@ -810,11 +807,8 @@ export async function brushAfterReopening() {
   const { window, internals } = openWindow()
   const view = internals._scene_editor_view as unknown as {
     _engine: object | null
-    _activeBrushKey: string | null
-    _hand: BrushHand
+    brushes: MapBrushes
     populateFromProject(project: object, sceneId: string): Promise<void>
-    _setActiveTerrain(id: string): boolean
-    _setActiveTile(id: number): void
     _pages: { brush: { emit(signal: string, value: unknown): void; _sheet: { _selectedSpan: object | null } } }
     _editor: { recentTiles: { emit(signal: 'brush-selected', key: string): void } }
   }
@@ -839,7 +833,7 @@ export async function brushAfterReopening() {
     },
   })
   const kept = new Map<string, readonly string[]>()
-  view._hand.memory = {
+  view.brushes.hand.memory = {
     load: (path, set) => [...(kept.get(`${path} ${set}`) ?? [])],
     save: (path, set, keys) => void kept.set(`${path} ${set}`, keys),
   }
@@ -848,13 +842,13 @@ export async function brushAfterReopening() {
     // Another map has its own session: nothing is in hand there.
     hand = { tile: null, terrain: null }
     await view.populateFromProject(project, 'blank-scene')
-    return { hand: view._activeBrushKey, strip: view._hand.recent.slice(0, 3) }
+    return { hand: view.brushes.brushKey, strip: view.brushes.hand.recent.slice(0, 3) }
   }
   const first = await reopen()
-  view._setActiveTile(541)
-  view._setActiveTerrain('path')
+  view.brushes.setTile(541)
+  view.brushes.setTerrain('path')
   const second = await reopen()
-  view._setActiveTile(526)
+  view.brushes.setTile(526)
   const third = await reopen()
   // A tree, dragged out of the sheet: its first tile is told first.
   const tree = { col: 12, row: 9, columns: 1, rows: 2 }
@@ -863,9 +857,9 @@ export async function brushAfterReopening() {
   view._pages.brush.emit('stamp-selected', { span: tree, indices: [at, at + SHEET_COLUMNS] })
   const block = await reopen()
   const ring = view._pages.brush._sheet._selectedSpan
-  view._setActiveTile(526)
+  view.brushes.setTile(526)
   view._editor.recentTiles.emit('brush-selected', block.strip[0])
-  const again = { hand: view._activeBrushKey, lays: hand.stamp?.spriteIds.map((id) => id - at) }
+  const again = { hand: view.brushes.brushKey, lays: hand.stamp?.spriteIds.map((id) => id - at) }
   Object.defineProperty(view, '_engine', { value: null })
   window.destroy()
   return { tiles: [first, second, third], block, ring, again }
@@ -875,12 +869,12 @@ export async function brushAfterReopening() {
 export async function sheetTakenWhileTheMapOpens(): Promise<(string | null)[]> {
   const { window, internals } = openWindow()
   const view = internals._scene_editor_view as unknown as {
-    _hand: BrushHand
+    brushes: MapBrushes
     populateFromProject(project: object, sceneId: string): Promise<void>
     refreshTilesets(project: object, sceneId: string): Promise<void>
     showAddedTileset(project: object, sceneId: string, spriteSetId: string): Promise<void>
   }
-  view._hand.memory = { load: () => [], save: () => {} }
+  view.brushes.hand.memory = { load: () => [], save: () => {} }
   const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
   const map = project.resource.maps.get('blank-scene')?.mapData
   if (!map) throw new Error('the blank starter has no map')
@@ -889,12 +883,12 @@ export async function sheetTakenWhileTheMapOpens(): Promise<(string | null)[]> {
   const seen: (string | null)[] = []
   const opening = view.populateFromProject(project, 'blank-scene')
   await Promise.all([opening, view.showAddedTileset(project, 'blank-scene', 'plum')])
-  seen.push(view._hand.sheetId)
+  seen.push(view.brushes.hand.sheetId)
   await view.populateFromProject(project, 'blank-scene')
-  seen.push(view._hand.sheetId)
+  seen.push(view.brushes.hand.sheetId)
   map.spriteSets = refs
   await view.refreshTilesets(project, 'blank-scene')
-  seen.push(view._hand.sheetId)
+  seen.push(view.brushes.hand.sheetId)
   window.destroy()
   return seen
 }
@@ -903,7 +897,7 @@ export async function sheetTakenWhileTheMapOpens(): Promise<(string | null)[]> {
 export async function sheetDeletedByFriend(tool: string, spriteSetId: string) {
   const { window, internals } = openWindow()
   const view = internals._scene_editor_view as unknown as {
-    _hand: BrushHand
+    brushes: MapBrushes
     loadTileset(project: object, spriteSetId: string, references?: readonly object[]): Promise<void>
     refreshTilesets(project: object, sceneId: string): Promise<void>
   }
@@ -911,7 +905,7 @@ export async function sheetDeletedByFriend(tool: string, spriteSetId: string) {
     _projectStore: { _events: { emit(event: 'notice', notice: object): void } }
     _toasts: { showNotice(message: string): void }
   }
-  view._hand.memory = { load: () => [], save: () => {} }
+  view.brushes.hand.memory = { load: () => [], save: () => {} }
   const said: string[] = []
   host._toasts.showNotice = (message) => void said.push(message)
   const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
@@ -935,10 +929,10 @@ export async function sheetDeletedByFriend(tool: string, spriteSetId: string) {
 export async function takenFromHand(what: 'sheet' | 'terrain', friend: string | null) {
   const { window, internals } = openWindow()
   const view = internals._scene_editor_view as unknown as {
-    _hand: BrushHand
+    brushes: MapBrushes
     loadTileset(project: object, spriteSetId: string, references?: readonly object[]): Promise<void>
   }
-  view._hand.memory = { load: () => [], save: () => {} }
+  view.brushes.hand.memory = { load: () => [], save: () => {} }
   const said: string[] = []
   const host = window as unknown as { _toasts: { showNotice(message: string): void }; _emptyHand(): void }
   host._toasts.showNotice = (message) => void said.push(message)
@@ -951,7 +945,7 @@ export async function takenFromHand(what: 'sheet' | 'terrain', friend: string | 
   const tool = internals._winActions.lookup_action('set-tool') as Gio.SimpleAction
   tool.set_enabled(true)
   tool.change_state(GLib.Variant.new_string('pencil'))
-  if (what === 'terrain') Object.defineProperty(view, '_activeTerrainId', { value: 'path' })
+  if (what === 'terrain') Object.defineProperty(view.brushes, 'terrainId', { value: 'path' })
   const now = () => tool.get_state()?.get_string()[0]
   host._emptyHand()
   const before = now()

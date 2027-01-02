@@ -34,7 +34,7 @@ export interface MapPicturesHost {
   /** Until the open map has the pictures that were just made. */
   sheetsAreRead(): Promise<void>
   project(): LoadedProject | null
-  mapView(): Pick<SceneEditorView, 'holdPicture' | 'pictureToPull' | 'readyMadeId' | 'showAddedTileset'>
+  mapView(): Pick<SceneEditorView, 'brushes' | 'showAddedTileset'>
 }
 
 /** Where the pictures somebody paints the open map with come from: each is on the map and in the hand at once. */
@@ -93,7 +93,7 @@ export class MapPictures {
   }
 
   /** Say how a picture gets larger, the one in the hand if no other is named, and have it in the hand as one that does. */
-  async pullLarger(place = this._host.mapView().pictureToPull): Promise<void> {
+  async pullLarger(place = this._host.mapView().brushes.pictureToPull): Promise<void> {
     const { window, store, scenes, toasts, mapView, hand } = this._host
     const mapId = scenes.currentSceneId
     if (!place) return
@@ -108,7 +108,7 @@ export class MapPictures {
         else {
           void this.paintWith(place.spriteSetId).then(() => {
             const building = pictureAt(store, place)?.building
-            const id = building && mapView().readyMadeId(place.spriteSetId, building.id)
+            const id = building && mapView().brushes.readyMadeId(place.spriteSetId, building.id)
             if (id) hand.takeReadyMade(id)
           })
         }
@@ -124,7 +124,7 @@ export class MapPictures {
   /** The picture itself, as large as it is. */
   private async _hold(place: PiecePlace): Promise<void> {
     await this.paintWith(place.spriteSetId)
-    this._host.mapView().holdPicture(place)
+    this._host.mapView().brushes.holdPicture(place)
   }
 
   /** Put a sheet of the game on the open map, if it is not there yet, and paint with it: `win.add-tileset(id)`. */
