@@ -22,13 +22,36 @@ function detailOf(said, at) {
   return [...block.slice(0, Math.min(from, DETAIL_LINES)), ...shown]
 }
 
+/** Where `crash-stack.c` tells of a crash: from its first line to behind its last. */
+function crashIn(lines) {
+  const from = lines.findIndex((line) => line.startsWith('── crash: '))
+  if (from < 0) return { from: lines.length, to: lines.length }
+  const end = lines.findIndex((line, at) => at > from && line.startsWith('── end of crash'))
+  return { from, to: end < 0 ? lines.length : end + 1 }
+}
+
+/**
+ * For a part whose process died of a signal: of which, in which of its `specs`,
+ * and the stacks when it ran under `with-crash-stack.sh`. Nothing for any other.
+ */
+export function crashLines(dir, specs, lines) {
+  const signal = lines.join('\n').match(/^(?:── crash: |gjs exited with signal )(SIG\w+)/m)?.[1]
+  if (!signal) return []
+  const { from, to } = crashIn(lines)
+  // They run one after the other, so it is the first that did not say it is done.
+  const [spec] = notRun(dir, specs, lines)
+  const again = spec ? [`  again: node scripts/test-one.mjs ${spec} --times 20`] : []
+  return [`✖ died of ${signal} ${spec ? `in ${spec}` : 'after its last spec'}`, ...lines.slice(from, to), ...again]
+}
+
 /**
  * Each failed test with the start of its message, then the recap; whatever a
  * part said last if it never got to a recap.
  */
 export function failureLines(lines) {
+  const crash = crashIn(lines)
   // `gjsify test` echoes its command line, which is thousands of characters.
-  const said = lines.filter((line) => !line.startsWith('$ '))
+  const said = lines.filter((line, at) => !line.startsWith('$ ') && (at < crash.from || at >= crash.to))
   const recap = said.findLastIndex((line) => /^✖ .*failed tests?$/.test(line))
   if (recap < 0) return said.slice(-TAIL_LINES)
   const details = said.flatMap((line, at) => (/^\s+[❌⏱] /.test(line) ? detailOf(said, at) : []))

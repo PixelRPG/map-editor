@@ -20,6 +20,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { commandsForBuiltFiles } from './built-files.mjs'
 import { ON_DESKTOP, screens } from './screen.mjs'
 import { findSpec, needsGl, needsScreen, writeEntry } from './specs.mjs'
 import { RUN_LIMIT } from './test-parts.mjs'
@@ -78,7 +79,12 @@ const run = ([command, ...args], env = {}) =>
 const entry = writeEntry(dir, `${out}/entry.mts`, kind, new Map([['1', specs]]))
 const asks = values.globals === 'tell' ? ['--verbose'] : values.globals ? ['--globals', values.globals] : []
 const outfile = `${out}/test.${runtime}.mjs`
-const built = await run(['gjsify', 'build', entry, '--app', runtime, '--outfile', outfile, ...asks])
+const builds = [
+  ...(onScreen.length > 0 ? commandsForBuiltFiles(dir) : []),
+  ['gjsify', 'build', entry, '--app', runtime, '--outfile', outfile, ...asks],
+]
+let built = 0
+for (const build of builds) if (built === 0) built = await run(build)
 const test = ['gjsify', 'test', '--no-build', '--runtime', runtime, '--entry', entry, '--outdir', out]
 // GTK keeps the names a screen reader would get, as in the whole suite.
 const command = [...screen.command, 'env', 'GTK_A11Y=test', ...test]

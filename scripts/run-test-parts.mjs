@@ -22,6 +22,7 @@ import { claim } from './one-run.mjs'
 import { entryFor, packagesWithSpecs } from './specs.mjs'
 import {
   annotate,
+  crashLines,
   failureLines,
   ignoredTests,
   outOfTime,
@@ -94,7 +95,7 @@ async function runPart(pkg, runtime, { entry, part, specs }) {
     tests,
     ignored,
     seconds,
-    said: status === 0 ? unheard : [...failureLines(lines), ...unheard],
+    said: status === 0 ? unheard : [...crashLines(pkg.dir, specs, lines), ...failureLines(lines), ...unheard],
     lines,
     late: outOfTime(lines),
   })
