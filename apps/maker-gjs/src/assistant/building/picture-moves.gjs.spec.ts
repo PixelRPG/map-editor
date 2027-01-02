@@ -87,15 +87,15 @@ export default async () => {
         'leaves alone what somebody drew steps for, and says whom to ask',
         async () => {
           const { folder, move } = await gameToMove()
-          const before = sheetFile(folder, 'garden')
+          const before = sheetFile(folder, 'glasshouse')
           for (const moves of ['glitters', false]) {
-            const { text, isRefused } = await move({ picture: 'garden:Well', moves })
+            const { text, isRefused } = await move({ picture: 'glasshouse#301', moves })
             expect(isRefused).toBe(true)
             expect(text).toContain(
-              'Somebody drew steps for "garden:Well". Ask the person: if they choose "Stands still"',
+              'Somebody drew steps for "glasshouse#301". Ask the person: if they choose "Stands still"',
             )
           }
-          expect(sheetFile(folder, 'garden')).toBe(before)
+          expect(sheetFile(folder, 'glasshouse')).toBe(before)
         },
         PATIENT,
       )
@@ -201,7 +201,7 @@ export default async () => {
         'tells who looks at a picture how it moves and what else it can do',
         async () => {
           const { bench } = await gameToMove('small')
-          const { text } = await callTool(bench, 'look_at_pictures', { pictures: ['garden#180', 'garden:Well'] })
+          const { text } = await callTool(bench, 'look_at_pictures', { pictures: ['garden#180', 'glasshouse#301'] })
           expect(text).toContain('garden#180 sways. What it can do: sways, glitters, bobs.')
           expect(text).toContain('moves in steps somebody drew. What it can do: ')
           expect(text).toContain('In the picture are the steps of garden#180, then of ')

@@ -11,7 +11,7 @@
   "spriteWidth": 16,
   "spriteHeight": 16,
   "columns": 24,
-  "rows": 17,
+  "rows": 16,
   "margin": 0,
   "spacing": 0,
   "sprites": [
@@ -2588,17 +2588,7 @@
       "tags": [
         "prop",
         "well"
-      ],
-      "moves": {
-        "frames": [
-          { "spriteId": 200, "duration": 4000 },
-          { "spriteId": 384, "duration": 400 },
-          { "spriteId": 200, "duration": 200 },
-          { "spriteId": 200, "duration": 200 },
-          { "spriteId": 200, "duration": 200 },
-          { "spriteId": 200, "duration": 400 }
-        ]
-      }
+      ]
     },
     {
       "id": 201,
@@ -2608,17 +2598,7 @@
       "tags": [
         "prop",
         "well"
-      ],
-      "moves": {
-        "frames": [
-          { "spriteId": 201, "duration": 4000 },
-          { "spriteId": 385, "duration": 400 },
-          { "spriteId": 201, "duration": 200 },
-          { "spriteId": 201, "duration": 200 },
-          { "spriteId": 201, "duration": 200 },
-          { "spriteId": 201, "duration": 400 }
-        ]
-      }
+      ]
     },
     {
       "id": 202,
@@ -2856,16 +2836,6 @@
       "solid": true,
       "tileProperties": {
         "surface": "water"
-      },
-      "moves": {
-        "frames": [
-          { "spriteId": 224, "duration": 4000 },
-          { "spriteId": 224, "duration": 400 },
-          { "spriteId": 386, "duration": 200 },
-          { "spriteId": 387, "duration": 200 },
-          { "spriteId": 388, "duration": 200 },
-          { "spriteId": 389, "duration": 400 }
-        ]
       }
     },
     {
@@ -2880,16 +2850,6 @@
       "solid": true,
       "tileProperties": {
         "surface": "water"
-      },
-      "moves": {
-        "frames": [
-          { "spriteId": 225, "duration": 4000 },
-          { "spriteId": 225, "duration": 400 },
-          { "spriteId": 225, "duration": 200 },
-          { "spriteId": 390, "duration": 200 },
-          { "spriteId": 391, "duration": 200 },
-          { "spriteId": 392, "duration": 400 }
-        ]
       }
     },
     {
@@ -3962,51 +3922,6 @@
       "id": 383,
       "col": 23,
       "row": 15
-    },
-    {
-      "id": 384,
-      "col": 0,
-      "row": 16
-    },
-    {
-      "id": 385,
-      "col": 1,
-      "row": 16
-    },
-    {
-      "id": 386,
-      "col": 2,
-      "row": 16
-    },
-    {
-      "id": 387,
-      "col": 3,
-      "row": 16
-    },
-    {
-      "id": 388,
-      "col": 4,
-      "row": 16
-    },
-    {
-      "id": 389,
-      "col": 5,
-      "row": 16
-    },
-    {
-      "id": 390,
-      "col": 6,
-      "row": 16
-    },
-    {
-      "id": 391,
-      "col": 7,
-      "row": 16
-    },
-    {
-      "id": 392,
-      "col": 8,
-      "row": 16
     }
   ],
   "terrains": [
