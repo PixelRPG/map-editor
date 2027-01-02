@@ -1299,10 +1299,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this._carried.start()
     this._scene_editor_view.itemCreator = (name, look) => this._projectStore.createItem(name, look)
     this._scene_editor_view.routineCreator = (name) => this._projectStore.createRoutine(name)
-    const soundOptions = () => {
-      const { sounds, previewSound, stopSound, importSound, recordSound } = this._projectStore.refOptions()
-      return { sounds, previewSound, stopSound, importSound, recordSound }
-    }
+    const soundOptions = () => this._projectStore.soundOptions()
     this._scene_editor_view.soundOptions = soundOptions
     const { importPicture, drawPicture, drawOnPicture, mapPicture } = pictureOptions(this._projectStore, {
       isOnMap: true,
@@ -2711,7 +2708,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   private _nextSoundName(kind: SoundKind): string {
     // Translators: what a recording is called until somebody writes a better name; %d is its number.
     const pattern = kind === 'music' ? _('My music %d') : _('My sound %d')
-    const taken = new Set(this._projectStore.refOptions().sounds.map(({ label }) => label))
+    const taken = new Set(this._projectStore.soundOptions().sounds.map(({ label }) => label))
     let n = 1
     while (taken.has(pattern.replace('%d', String(n)))) n++
     return pattern.replace('%d', String(n))

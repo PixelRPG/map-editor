@@ -8,7 +8,7 @@ import { isOfNewerMaker, validateEntityDefinition, validateEntityDefinitionDetai
 import { conflictingProviders, unknownGameSystemIds } from '../game-systems/registry'
 import { titleWarnings } from '../services/title-config'
 import { projectUiWarnings } from '../services/ui-skin'
-import type { GameProjectData } from '../types'
+import type { EntityDefinition, GameProjectData } from '../types'
 import {
   creditEntryError,
   flagError,
@@ -46,15 +46,17 @@ export class GameProjectFormat {
    * nobody has registered is a typo there, and not the work of a newer maker.
    */
   static validate(data: GameProjectData): boolean {
-    return GameProjectFormat.check(data, GameProjectFormat.entityError)
+    GameProjectFormat.check(data, GameProjectFormat.entityError)
+    GameProjectFormat.report(data)
+    return true
   }
 
-  /** The same for a game somebody builds: an entity of a newer maker stays in it. */
-  private static validateOwn(data: GameProjectData): boolean {
-    return GameProjectFormat.check(data, (def) => (isOfNewerMaker(def) ? null : GameProjectFormat.entityError(def)))
+  /** What is wrong with `def` in a game somebody builds: an entity of a newer maker stays in it. */
+  private static ownError(def: unknown): string | null {
+    return isOfNewerMaker(def) ? null : GameProjectFormat.entityError(def)
   }
 
-  private static check(data: GameProjectData, entityError: (def: unknown) => string | null): boolean {
+  private static check(data: GameProjectData, entityError: (def: EntityDefinition) => string | null): void {
     if (!data.version) {
       throw new Error('Game project version is required')
     }
@@ -134,7 +136,10 @@ export class GameProjectFormat {
     if (data.plainTextLanguage !== undefined && !isLocaleCode(data.plainTextLanguage)) {
       throw new Error(`Invalid game project plainTextLanguage: "${String(data.plainTextLanguage)}"`)
     }
+  }
 
+  /** Say what opens with less than is in the file. */
+  private static report(data: GameProjectData): void {
     GameProjectFormat.reportUnlistedLocales(data)
     GameProjectFormat.reportItemWarnings(data)
     GameProjectFormat.reportNewerActions(data)
@@ -142,8 +147,6 @@ export class GameProjectFormat {
     GameProjectFormat.reportConflictingProviders(data)
     GameProjectFormat.reportUiWarnings(data)
     GameProjectFormat.reportTitleWarnings(data)
-
-    return true
   }
 
   /**
@@ -235,10 +238,15 @@ export class GameProjectFormat {
   }
 
   /**
-   * Serializes game project data to JSON string
+   * Serializes game project data to JSON string. `known` is what the caller found out about entities of it already,
+   * `null` for one that can be saved: each edit writes the whole game, and checking them is most of the work. What
+   * opens with less is not said again here, as {@link open} did.
    */
-  static serialize(data: GameProjectData): string {
-    GameProjectFormat.validateOwn(data)
+  static serialize(data: GameProjectData, known: ReadonlyMap<EntityDefinition, string | null> = new Map()): string {
+    GameProjectFormat.check(data, (def) => {
+      const error = known.get(def)
+      return error === undefined ? GameProjectFormat.ownError(def) : error
+    })
     return JSON.stringify(withUnreadEntries(data), null, 2)
   }
 
@@ -262,7 +270,8 @@ export class GameProjectFormat {
     for (const { list, index, error } of unreadEntriesOf(data)) {
       Logger.getInstance().error(`[GameProjectFormat] ${list}[${index}] is left out: ${error}`)
     }
-    GameProjectFormat.validateOwn(data)
+    GameProjectFormat.check(data, GameProjectFormat.ownError)
+    GameProjectFormat.report(data)
     return data
   }
 

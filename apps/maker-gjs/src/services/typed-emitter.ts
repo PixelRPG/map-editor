@@ -35,6 +35,24 @@ export class TypedEmitter<Events extends object> {
     return () => set?.delete(listener as TypedListener<never>)
   }
 
+  /**
+   * Call `listener` after any of `events`, and once for all that are said together: after the last of them.
+   * For what has to be worked out anew, and not for what has to know which event it was.
+   */
+  onAnyOf(events: readonly (keyof Events)[], listener: () => void): () => void {
+    const said = () => {
+      if (this.afterAll) this.afterAll.add(listener)
+      else listener()
+    }
+    const ends = events.map((event) => this.on(event, said))
+    return () => {
+      for (const end of ends) end()
+    }
+  }
+
+  /** Who of {@link onAnyOf} is to be called once all that is held back is said; `null` outside of it. */
+  private afterAll: Set<() => void> | null = null
+
   /** What is to be said once {@link together} is over; `null` outside of it. */
   private held: Array<{ readonly event: keyof Events; readonly payload: unknown }> | null = null
 
@@ -47,8 +65,20 @@ export class TypedEmitter<Events extends object> {
       return run()
     } finally {
       this.held = null
-      for (const { event, payload } of held) this.emit(event, payload as Events[typeof event])
+      this.sayAll(held)
     }
+  }
+
+  private sayAll(held: NonNullable<typeof this.held>): void {
+    const isFirst = this.afterAll === null
+    this.afterAll ??= new Set()
+    const after = this.afterAll
+    try {
+      for (const { event, payload } of held) this.emit(event, payload as Events[typeof event])
+    } finally {
+      if (isFirst) this.afterAll = null
+    }
+    if (isFirst) for (const listener of after) listener()
   }
 
   /** Invoke every listener registered for `event` with `payload`. */

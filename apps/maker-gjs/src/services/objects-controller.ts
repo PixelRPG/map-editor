@@ -125,28 +125,28 @@ export class ObjectsController {
     view.pictureForName = (name) => this._pictureForName(name)
     view.drawOwnLook = (...asked) => void drawNewThing(this.store, ...asked)
     view.heroLook = () => resolvePlayerCharacter(this.store.data)?.spriteSetId ?? null
+    view.askRefOptions = () => this._refOptions()
+    view.askTemplates = () => this._templates()
+    // Before the events that fill the page: it is filled with the new lists then.
+    store.onChoicesChanged(() => view.refreshRefOptions())
     view.several.actions = manyActions(store, host.things, 'objects', () => this.refresh())
     store.on('project-changed', () => this.refresh())
     store.on('languages-changed', () => this.refresh())
     store.on('items-changed', () => this.refresh())
     store.on('game-systems-changed', () => this.refresh())
-    const picturesChanged = whenCalm(() => this.refresh(true))
-    store.on('picture-changed', picturesChanged)
-    store.on('sprite-sets-changed', () => {
-      // The picture of a thing may move now, or stand still.
-      picturesChanged()
-      if (!store.data) return
-      this.view.setTemplates(this._templates(store.data))
+    const picturesChanged = whenCalm(() => {
+      view.refreshRefOptions()
+      this.refresh(true)
     })
+    store.on('picture-changed', picturesChanged)
+    // The picture of a thing may move now, or stand still.
+    store.on('sprite-sets-changed', picturesChanged)
     // The other lens (Cast) or a peer edited the shared entityLibrary —
     // re-hydrate. Our own edits skip this (the mutation paths below
     // refresh inline exactly where the old behaviour did).
     store.on('entity-library-changed', ({ source }) => {
       // Our own edit needs no refill.
       if (source !== 'objects') this.refresh(source === 'remote')
-    })
-    store.onChoicesChanged(() => {
-      if (store.data) this.view.setRefOptions(this._refOptions())
     })
   }
 
@@ -161,6 +161,7 @@ export class ObjectsController {
   }
 
   private _refOptions(): ComponentRefOptions {
+    if (!this.store.data) return {}
     return {
       ...this.store.refOptions(),
       ...pictureOptions(this.store),
@@ -173,17 +174,15 @@ export class ObjectsController {
     return this.store.entities()
   }
 
-  /** Push the current object list + project-scoped ref options into the view. */
+  /** Push the current object list into the view, which asks for its lists and templates by itself. */
   refresh(byPeer = false): void {
     if (!this.store.data) {
       this.view.setObjects([])
       return
     }
-    this.view.setRefOptions(this._refOptions())
     // The project's EFFECTIVE registry: a component whose game system is
     // off must not be offered in the Add menu even though the spec exists.
     this.view.setComponentRegistry(this.store.componentRegistry())
-    this.view.setTemplates(this._templates(this.store.data))
     const { items = [], languages, entityLibrary } = this.store.data
     this.view.setItems({
       items: itemChoices({ items, languages, entityLibrary }),
@@ -393,7 +392,9 @@ export class ObjectsController {
   }
 
   /** The chooser's templates, each with the picture a new thing would get. */
-  private _templates(data: GameProjectData): OfferedTemplate[] {
+  private _templates(): readonly OfferedTemplate[] {
+    const { data } = this.store
+    if (!data) return []
     const packs = this._packs()
     return offeredTemplates(data).map((template) => {
       const picture = thingPicture(packs, data, template.id)

@@ -42,6 +42,7 @@ import { markText } from './find/found-row.ts'
 import { buildObjectRow } from './objects/object-gallery.ts'
 import { groupOfRows, LibrarySearch } from './library-search.ts'
 import { ListHead } from './list-head.ts'
+import { PageChoices } from './page-choices.ts'
 import { ChooseSeveral } from './choose-several.ts'
 import Template from './objects-view.blp'
 import { RowContextMenu } from './row-context-menu.ts'
@@ -99,6 +100,8 @@ export class ObjectsView extends Adw.Bin {
   private _detail: ObjectDetailPane | null = null
   private readonly _list = new UntilShown(this)
   private _page: UntilShown | null = null
+  /** The templates on the page of an empty list, which on a phone is not in the detail. */
+  private _tiles: UntilShown | null = null
   private _registry: ComponentSpecRegistry | null = null
   private _objects: EntityDefinition[] = []
   /** Whether the project's enemies are awake; see `_choicesOf`. */
@@ -107,7 +110,17 @@ export class ObjectsView extends Adw.Bin {
   private readonly _rows = new Map<string, Adw.ActionRow>()
   /** The thing that was open is gone; nothing is open until somebody picks, or it comes back. */
   private _goneId: string | null = null
-  private _refOptions: ComponentRefOptions = {}
+  /** Set by the controller: what the lists of a thing offer, see {@link PageChoices}. */
+  askRefOptions: () => ComponentRefOptions = () => ({})
+  private readonly _choices = new PageChoices(() => ({
+    ...this.askRefOptions(),
+    askOnMap: (ask) => {
+      if (this._activeId) this.askOnMap?.({ kind: 'entity', id: this._activeId }, ask)
+    },
+    askForLock: (onChosen, ask) => {
+      if (this._activeId) this.askForLock?.(this._activeId, onChosen, ask)
+    },
+  }))
   /** Set by the window: where a teleport in a thing's list goes. */
   askOnMap: AskOnMap | null = null
   /** Set by the window: asks which item opens a door of the library. */
@@ -120,7 +133,8 @@ export class ObjectsView extends Adw.Bin {
   drawOwnLook: NewThingOptions['drawOwnLook']
   /** The sheet the hero wears. */
   heroLook: () => string | null = () => null
-  private _templates: readonly OfferedTemplate[] = ENTITY_TEMPLATES
+  /** Set by the controller: what the "+" chooser offers, see `offeredTemplates`. */
+  askTemplates: () => readonly OfferedTemplate[] = () => ENTITY_TEMPLATES
   private _items: NewThingOptions['items'] = []
   private _switches: NewThingOptions['switches'] = []
   private _freeKey: NewThingOptions['freeKey']
@@ -248,7 +262,7 @@ export class ObjectsView extends Adw.Bin {
     onChosen: (look: (now: ComponentData) => ComponentData | null) => void,
   ): void {
     const { appearances, spriteSets, pictureSheet, searchedPictures, importPicture, drawPicture, drawOnPicture } =
-      this._refOptions
+      this._choices.now
     void presentPicturePicker(parent, {
       sets: appearances ?? spriteSets ?? [],
       load: (id) => pictureSheet?.(id) ?? Promise.resolve(null),
@@ -272,6 +286,7 @@ export class ObjectsView extends Adw.Bin {
   attachDetail(detail: ObjectDetailPane): void {
     this._detail = detail
     this._page = new UntilShown(detail)
+    this._tiles = new UntilShown(detail._none_page)
     detail.bindActions(this._detailActions())
     this._offerTemplates()
     this._placeEmptyPage()
@@ -305,7 +320,7 @@ export class ObjectsView extends Adw.Bin {
       // so the tiles do NOT detour through the dialog's name page. A chest
       // has something to ask.
       createFromTemplate: (templateId) => {
-        const template = asksWhatIsInside(templateId) && this._templates.find(({ id }) => id === templateId)
+        const template = asksWhatIsInside(templateId) && this.askTemplates().find(({ id }) => id === templateId)
         if (template) this.presentNewThing(template)
         else this.emit('object-create-requested', templateId, null)
       },
@@ -355,7 +370,11 @@ export class ObjectsView extends Adw.Bin {
   }
 
   private _offerTemplates(): void {
-    this._detail?.setTemplates(templatesForView(this._templates, this._fullView))
+    this._tiles?.fillWith(() => this._detail?.setTemplates(this._offeredTemplates()))
+  }
+
+  private _offeredTemplates(): OfferedTemplate[] {
+    return templatesForView(this.askTemplates(), this._fullView)
   }
 
   get fullView(): boolean {
@@ -370,18 +389,11 @@ export class ObjectsView extends Adw.Bin {
     this._refreshDetail()
   }
 
-  /** Project-scoped picker options for the inspector's `*-ref` fields. */
-  setRefOptions(options: ComponentRefOptions): void {
-    this._refOptions = {
-      ...options,
-      askOnMap: (ask) => {
-        if (this._activeId) this.askOnMap?.({ kind: 'entity', id: this._activeId }, ask)
-      },
-      askForLock: (onChosen, ask) => {
-        if (this._activeId) this.askForLock?.(this._activeId, onChosen, ask)
-      },
-    }
-    this._tellDetail((detail) => detail.setRefOptions(this._refOptions))
+  /** The project has other things to choose from: the lists of the open thing follow. */
+  refreshRefOptions(): void {
+    this._choices.changed()
+    this._offerTemplates()
+    if (this._openObject()) this._tellDetail((detail) => detail.setRefOptions(this._choices.now))
   }
 
   /** Show the action at `place` of the open thing; `then` runs once it is on screen. */
@@ -399,14 +411,6 @@ export class ObjectsView extends Adw.Bin {
     this._fights = 'hostile' in registry
     this._registry = registry
     this._tellDetail((detail) => detail.setRegistry(registry))
-  }
-
-  /**
-   * The templates the "+" chooser offers — see `offeredTemplates`.
-   */
-  setTemplates(templates: readonly OfferedTemplate[]): void {
-    this._templates = templates
-    this._offerTemplates()
   }
 
   /** The project's items, its switches and the key no gate asks for yet, for the question a new gate or a new thing to pick up asks. */
@@ -483,7 +487,7 @@ export class ObjectsView extends Adw.Bin {
       // msgid stays literal in `thing-categories.ts`; translated here.
       const widget = new Adw.PreferencesGroup({ title: _(group.label) })
       const rows = group.things.map((obj) => {
-        const { row, peerDots } = buildObjectRow(obj, this._refOptions.pictureSheet, () => this._open(obj.id))
+        const { row, peerDots } = buildObjectRow(obj, this._choices.now.pictureSheet, () => this._open(obj.id))
         this._rowMenu().attach(
           row,
           obj.id,
@@ -679,7 +683,7 @@ export class ObjectsView extends Adw.Bin {
         isCast: isCharacterEntity(object),
         behaviour: this._choicesOf(object),
         level: this._levelsOf(object),
-        refOptions: this._refOptions,
+        refOptions: this._choices.now,
       })
     } else if (this._hasThings()) detail.showEmpty()
     else detail.showNoThings()
@@ -709,10 +713,10 @@ export class ObjectsView extends Adw.Bin {
     presentNewThingDialog(
       this,
       {
-        templates: templatesForView(this._templates, this._fullView),
+        templates: this._offeredTemplates(),
         existingNames: this._objects.map((o) => o.name),
-        pictureSheet: this._refOptions?.pictureSheet,
-        pictures: this._refOptions,
+        pictureSheet: this._choices.now.pictureSheet,
+        pictures: this._choices.now,
         pictureForName: this.pictureForName,
         drawOwnLook: this.drawOwnLook,
         items: this._items,
@@ -721,7 +725,7 @@ export class ObjectsView extends Adw.Bin {
         pictureToCome: loadPictureToCome,
         figuresOf: (templateId) => heroLookLast(loadFigures(templateId), this.heroLook()),
         heroLook: this.heroLook(),
-        askOwnPicture: (parent, onChosen) => presentOwnPicture(parent, onChosen, this._refOptions?.pictureSizes),
+        askOwnPicture: (parent, onChosen) => presentOwnPicture(parent, onChosen, this._choices.now.pictureSizes),
       },
       (templateId, answers) => {
         beforeCreate()

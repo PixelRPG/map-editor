@@ -37,12 +37,19 @@ function open() {
   const quiet = {
     several: {},
     connect: () => 0,
-    setTemplates() {},
     setItems() {},
     setObjects() {},
     setComponentRegistry() {},
   }
-  const things = { ...quiet, setRefOptions: (options: ComponentRefOptions) => (lists.things = options) }
+  const told = { things: 0, cast: 0 }
+  const things = {
+    ...quiet,
+    askRefOptions: (): ComponentRefOptions => ({}),
+    refreshRefOptions() {
+      told.things++
+      lists.things = things.askRefOptions()
+    },
+  }
   let ask = (): ComponentRefOptions => ({})
   const cast = {
     ...quiet,
@@ -51,14 +58,22 @@ function open() {
     },
     setSheets() {},
     setCharacters() {},
-    refreshRefOptions: () => (lists.cast = ask()),
+    refreshRefOptions() {
+      told.cast++
+      lists.cast = ask()
+    },
   }
   new ObjectsController(things as unknown as ObjectsView, store, {} as never)
   new CastController(cast as unknown as CastView, store, {} as never)
   const resource = { path: '/tmp/none/game-project.json', data, spriteSets: new Map(), maps: new Map() }
   resource.maps.set('meadow', { mapData: map })
   store.setProject({ projectPath: resource.path, scenes: [], teleports: [], resource } as unknown as LoadedProject)
-  return { store, map, lists: () => [lists.things, lists.cast] }
+  const toldBy = (run: () => void) => {
+    Object.assign(told, { things: 0, cast: 0 })
+    run()
+    return { ...told }
+  }
+  return { store, map, toldBy, lists: () => [lists.things, lists.cast] }
 }
 
 function place(map: MapData, id: string): void {
@@ -97,6 +112,25 @@ export default async () => {
         expect(lists().map(({ sounds }) => sounds?.some(({ value }) => value === 'bell'))).toStrictEqual([true, true])
         store.createFlag('Seen')
         expect(lists().map(({ flags }) => flags?.length)).toStrictEqual([1, 1])
+      })
+
+      await it('follow once after a step, with all that changed in it, and an edit after it again', async () => {
+        const { store, map, lists, toldBy } = open()
+        const step = () =>
+          store.asOneStep(() => {
+            store.maps.renameMap('meadow', 'Village')
+            store.createFlag('Seen')
+            place(map, 'p1')
+            store.thingsChanged()
+          })
+        expect(toldBy(step)).toStrictEqual({ things: 1, cast: 1 })
+        expect(people(lists())).toStrictEqual([['Granny'], ['Granny']])
+        expect(lists().map(({ maps, flags }) => [maps?.[0].label, flags?.length])).toStrictEqual([
+          ['Village', 1],
+          ['Village', 1],
+        ])
+        expect(toldBy(() => store.createFlag('Heard'))).toStrictEqual({ things: 1, cast: 1 })
+        expect(lists().map(({ flags }) => flags?.length)).toStrictEqual([2, 2])
       })
     })
   })

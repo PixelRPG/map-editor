@@ -37,7 +37,7 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
     },
     on: (event: string, listener: (event: { mapId: string }) => void) => heard.set(event, listener),
     mapDatas: () => [mapData],
-    refOptions: () => ({ sounds: [{ value: 'rain', label: 'Rain', kind: 'music' }] }),
+    soundOptions: () => ({ sounds: [{ value: 'rain', label: 'Rain', kind: 'music' }] }),
     maps: {
       stepOnOpenMap: () => ({}),
       mapMusic: () => state.music,
