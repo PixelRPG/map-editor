@@ -2,7 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import { clearDrawing, drawing } from './drawing.ts'
 import { withRows } from './edits.ts'
-import { enlarged, withTileNumbers } from './enlarged.ts'
+import { enlarged, withNumbersBelow, withTileNumbers } from './enlarged.ts'
 import { colourAt, type Picture } from './picture.ts'
 
 const dot = drawing(['.r', '..'], { r: '#b32a45' })
@@ -112,6 +112,33 @@ export default async () => {
       // The line at each eighth is at column 0, the third tile.
       const line = colourAt(large, left + 32, large.height - 1)
       expect(line === colourAt(large, left + 31, large.height - 1)).toBe(false)
+    })
+  })
+
+  await describe('withNumbersBelow', async () => {
+    const red = { data: new Uint8Array([179, 42, 69, 255]), width: 1, height: 1 }
+    const at = (x: number, isFramed: boolean, number = 7) => {
+      const picture = withNumbersBelow([{ picture: red, number, isFramed }], { scale: 16, widest: 100 })
+      return { picture, colour: colourAt(picture, x, 8) }
+    }
+
+    await it('frames those that are to be found, and no other', async () => {
+      expect([at(0, true).colour, at(0, false).colour]).toStrictEqual(['#e628a0', '#fafafa'])
+      expect([at(5, true).colour, at(5, false).colour]).toStrictEqual(['#b32a45', '#b32a45'])
+    })
+
+    await it('writes the number below, and begins a new row where one is full', async () => {
+      const inkOf = (number: number) => {
+        const { picture } = at(0, false, number)
+        const below = Array.from({ length: picture.width * (picture.height - 20) }, (_, i) =>
+          colourAt(picture, i % picture.width, 20 + Math.floor(i / picture.width)),
+        )
+        return below.filter((colour) => colour === '#282828').length
+      }
+      expect([inkOf(1) > 0, inkOf(8) > inkOf(1)]).toStrictEqual([true, true])
+      const many = [1, 2, 3].map((number) => ({ picture: red, number, isFramed: false }))
+      const [one, two] = [50, 100].map((widest) => withNumbersBelow(many, { scale: 16, widest }))
+      expect([one.width, two.width, one.height > two.height]).toStrictEqual([48, 76, true])
     })
   })
 }
