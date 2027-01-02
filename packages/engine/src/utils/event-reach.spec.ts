@@ -12,6 +12,7 @@ interface Outside {
 const {
   ANSWER_PICKED,
   BAG_ROW_PICKED,
+  DIALOGUE_CLOSED,
   MAP_LOADED,
   MENU_CLOSED,
   MENU_OPENED,
@@ -44,8 +45,8 @@ const OUTSIDE: Record<string, Outside> = {
     hears: [MAP_LOADED],
   },
   'packages/engine/src/play-line/onlooker.ts': {
-    does: 'tells the leader what is said to the text and the question on this screen, what is picked in the bag, and a press on Skip',
-    hears: [TEXT_READ, ANSWER_PICKED, BAG_ROW_PICKED, SKIP_REQUESTED],
+    does: 'tells the leader what is said to the text and the question on this screen, what is picked in the bag, and a press on Skip; and shows the next of the texts they have missed',
+    hears: [TEXT_READ, ANSWER_PICKED, BAG_ROW_PICKED, SKIP_REQUESTED, DIALOGUE_CLOSED],
   },
   'packages/engine/src/play-line/own-load.ts': {
     does: 'shows at once what the player here lifts and throws. It listens on the map it was made for and not on the bus',
