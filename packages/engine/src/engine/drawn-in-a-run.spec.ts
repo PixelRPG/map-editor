@@ -43,7 +43,7 @@ async function drawing() {
     })
   listen(rig.line.guest.events)
   const tooLarge: string[] = []
-  rig.engine.events.on(EngineEvent.TOO_LARGE_TO_SEND, ({ what }) => void tooLarge.push(what))
+  rig.engine.events.on(EngineEvent.WAITS_FOR_NEXT_RUN, ({ what }) => void tooLarge.push(what))
   return {
     ...rig,
     sheets,

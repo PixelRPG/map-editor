@@ -199,7 +199,7 @@ export interface EngineControllerEvents {
   'thing-triggered': { placementId: string }
   'item-missing': EngineEventMap[EngineEvent.ITEM_MISSING]
   'edit-waits': EngineEventMap[EngineEvent.EDIT_WAITS]
-  'too-large-to-send': EngineEventMap[EngineEvent.TOO_LARGE_TO_SEND]
+  'waits-for-next-run': EngineEventMap[EngineEvent.WAITS_FOR_NEXT_RUN]
   'house-copied': EngineEventMap[EngineEvent.HOUSE_COPIED]
   'house-deleted': EngineEventMap[EngineEvent.HOUSE_DELETED]
   'house-marked': EngineEventMap[EngineEvent.HOUSE_MARKED]
@@ -894,7 +894,7 @@ export class EngineController {
         }),
         engine.events.on(EngineEvent.ITEM_MISSING, (payload) => this._events.emit('item-missing', payload)),
         engine.events.on(EngineEvent.EDIT_WAITS, (payload) => this._events.emit('edit-waits', payload)),
-        engine.events.on(EngineEvent.TOO_LARGE_TO_SEND, (payload) => this._events.emit('too-large-to-send', payload)),
+        engine.events.on(EngineEvent.WAITS_FOR_NEXT_RUN, (payload) => this._events.emit('waits-for-next-run', payload)),
         engine.events.on(EngineEvent.TARGET_MISSING, (payload) => this._events.emit('target-missing', payload)),
         engine.events.on(EngineEvent.WORDS_MISSING, (payload) => this._events.emit('words-missing', payload)),
         engine.events.on(EngineEvent.WAY_BLOCKED, (payload) => this._events.emit('way-blocked', payload)),

@@ -8802,6 +8802,9 @@ msgstr "Die Buchstaben sind auf deinem Bild schwer zu lesen"
 msgid "The letters have their own colours"
 msgstr "Die Schrift hat eigene Farben"
 
+msgid "The map behind this door is new. The door opens in the next game."
+msgstr "Die Karte hinter dieser Tür ist neu. Die Tür geht beim nächsten Spiel auf."
+
 #, javascript-format
 msgid "The map now has %s tiles"
 msgstr "Die Karte hat jetzt %s Kacheln"

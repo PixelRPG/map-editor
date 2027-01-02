@@ -131,7 +131,7 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
   [EngineEvent.COMMAND_REVERTED]: EDIT,
   [EngineEvent.EDITS_SETTLED]: EDITING,
   [EngineEvent.EDIT_WAITS]: stays('an edit that was not done, said to whoever tried it'),
-  [EngineEvent.TOO_LARGE_TO_SEND]: stays('what does not cross, said to whoever made it'),
+  [EngineEvent.WAITS_FOR_NEXT_RUN]: stays('what does not cross, said to whoever made it'),
   [EngineEvent.MAP_AIR_CHANGED]: stays('crosses as an edit of the map (`MAP_AIR`), also to those on another one'),
   [EngineEvent.SOUNDS_CHANGED]: stays(
     'the sounds cross as an edit of the project, and every device says it for itself',
