@@ -355,6 +355,9 @@ jobs:
             # which knows nothing of that, and fails if it leaves a file behind.
             run: node scripts/check-test-home.mjs
 
+          - name: Verify a broken rule is only called noticed when a test is red
+            run: node scripts/check-break-it.mjs
+
       - name: Build everything but the maker
         # The maker takes longest, and the next job builds it anyway.
         run: gjsify foreach build -v -t --exclude @pixelrpg/maker-gjs

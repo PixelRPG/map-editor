@@ -40,6 +40,8 @@ export. Nobody lists them. The name says where a spec runs:
 - `foo.gl.probe.spec.ts`: the same with GL, for a map in a window
 
 One spec by hand: `node scripts/test-one.mjs <path or name> [node] [--times 20]`.
+Whether a spec holds its rule: `node scripts/break-it.mjs <list.json>` takes the rule out in a copy
+of the checkout and says which spec noticed.
 All of a package: `gjsify workspace @pixelrpg/engine test`, for the maker
 `gjsify workspace @pixelrpg/maker-gjs run test:logic`. They run as parts side by side and
 print the failed tests last (full logs in `dist/test-logs/`). `scripts/specs.mjs` spreads

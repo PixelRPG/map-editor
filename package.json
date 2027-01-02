@@ -12,6 +12,7 @@
     "check:ci": "node scripts/check-ci.mjs",
     "check:specs": "node scripts/check-specs.mjs",
     "check:test-home": "node scripts/check-test-home.mjs",
+    "check:break-it": "node scripts/check-break-it.mjs",
     "check:icons": "node scripts/check-icons.mjs",
     "check:assets": "node scripts/check-declared-assets.mjs",
     "check:installed": "node scripts/check-installed-app.mjs",
