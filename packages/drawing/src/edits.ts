@@ -80,15 +80,18 @@ export function withPicture(drawing: Drawing, place: Place, other: Drawing): Dra
   const rows = drawing.rows.map((row, y) => {
     const put = other.rows[y - place.row]
     if (put === undefined) return row
-    return [...row]
+    const end = place.column + put.length
+    // Only what lies below it: a ground is put together of hundreds of small ones.
+    const changed = [...row.slice(place.column, end)]
       .map((under, x) => {
-        const over = put[x - place.column] ?? CLEAR
+        const over = put[x]
         if (over === CLEAR) return under
         const colour = other.colours[over]
         const isMixed = under !== CLEAR && colour.length > SOLID_LENGTH
         return isMixed ? legend.letterOf(blended(colour, drawing.colours[under])) : legend.letterOf(colour, over)
       })
       .join('')
+    return row.slice(0, place.column) + changed + row.slice(end)
   })
   return { rows, colours: legend.colours }
 }

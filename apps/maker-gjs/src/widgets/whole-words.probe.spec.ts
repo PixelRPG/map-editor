@@ -23,7 +23,7 @@ export default async () => {
             async () => {
               expect(await probe.wordsCutShort(language, screen, STAGE_LIMIT - WALK_GIVES_UP_EARLIER)).toStrictEqual({
                 cut: {},
-                places: 14,
+                places: 15,
               })
             },
             { timeout: STAGE_LIMIT },

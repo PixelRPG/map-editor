@@ -19,6 +19,9 @@ export interface PieceRef {
   readonly columns: number
 }
 
+/** Several pictures of a sheet that change together. */
+export type TogetherRef = Omit<PieceRef, 'columns'>
+
 /** Where one picture is seen, in numbers. */
 export interface PictureUse {
   readonly maps: number
@@ -131,15 +134,18 @@ function names(value: unknown, isMeant: (value: Naming) => boolean): boolean {
  * Where the picture `ref` is seen. A thing that looks different on a map than in the library counts there as it looks.
  * One of several tiles counts once for each place it stands in, also where only some of them are there.
  */
-export function pictureUse(ref: PictureRef | PieceRef, project: Project, maps: readonly MapData[]): PictureUse {
+export function pictureUse(
+  ref: PictureRef | PieceRef | TogetherRef,
+  project: Project,
+  maps: readonly MapData[],
+): PictureUse {
   const library = project.entityLibrary ?? []
-  const isMeant = ({ spriteSetId, spriteId }: Naming) =>
-    spriteSetId === ref.spriteSetId &&
-    ('columns' in ref ? ref.spriteIds.includes(spriteId as number) : spriteId === ref.spriteId)
+  const ids: readonly unknown[] = 'spriteIds' in ref ? ref.spriteIds : [ref.spriteId]
+  const isMeant = ({ spriteSetId, spriteId }: Naming) => spriteSetId === ref.spriteSetId && ids.includes(spriteId)
   const shows = (value: unknown) => names(value, isMeant)
   const onMaps = maps.map((map) => {
     const { layers, floor, objectPlacements = [] } = map
-    const ground = 'columns' in ref ? timesStanding(map, ref) : timesShown([layers, floor], ref)
+    const ground = 'columns' in ref ? timesStanding(map, ref) : timesShown([layers, floor], isMeant)
     const things = objectPlacements.filter((placement) => shows(resolvePlacementDefinition(placement, library)))
     const ownLooks = objectPlacements.filter(({ inline, overrides }) => shows([inline, overrides]))
     return { times: ground + things.length, choices: ground + ownLooks.length }
@@ -170,14 +176,13 @@ function timesStanding({ layers, floor }: MapData, { spriteSetId, spriteIds, col
 
 const sumOf = (numbers: readonly number[]): number => numbers.reduce((sum, number) => sum + number, 0)
 
-function timesShown(value: unknown, ref: PictureRef): number {
+function timesShown(value: unknown, isMeant: (value: Naming) => boolean): number {
   if (typeof value !== 'object' || value === null) return 0
-  const { spriteSetId, spriteId } = value as Partial<PictureRef>
-  let count = spriteSetId === ref.spriteSetId && spriteId === ref.spriteId ? 1 : 0
+  let count = isMeant(value) ? 1 : 0
   // Not `Object.values`, for the same reason as in `addNamed`.
   for (const key of Object.keys(value)) {
     const inner = (value as Record<string, unknown>)[key]
-    if (typeof inner === 'object' && inner !== null) count += timesShown(inner, ref)
+    if (typeof inner === 'object' && inner !== null) count += timesShown(inner, isMeant)
   }
   return count
 }

@@ -2729,6 +2729,10 @@ msgstr ""
 msgid "Dark hedge"
 msgstr ""
 
+#. Translators: the edge of a kind of ground is one dark line.
+msgid "Dark line"
+msgstr ""
+
 msgid "Dark tree"
 msgstr ""
 
@@ -2991,6 +2995,9 @@ msgstr ""
 msgid "Drag to resize, tap to cycle"
 msgstr ""
 
+msgid "Draw a ground of your own"
+msgstr ""
+
 msgid "Draw a line or a frame, or move a thing"
 msgstr ""
 
@@ -3106,6 +3113,9 @@ msgid "Earth dirt ground cave"
 msgstr ""
 
 msgid "Easy"
+msgstr ""
+
+msgid "Edge"
 msgstr ""
 
 msgid "Edges"
@@ -4332,6 +4342,9 @@ msgstr ""
 msgid "It has to be a PNG file. The template is one: save it and paint on it."
 msgstr ""
 
+msgid "It has too many colours for a ground. Use fewer."
+msgstr ""
+
 msgid "It hurts, but nobody can see it in the game."
 msgid_plural "They hurt, but nobody can see them in the game."
 msgstr[0] ""
@@ -5237,6 +5250,10 @@ msgid "Musical note"
 msgstr ""
 
 msgid "Mute"
+msgstr ""
+
+#. Translators: what a ground is called that somebody drew and gave no name.
+msgid "My ground"
 msgstr ""
 
 #. Translators: what a recording is called until somebody writes a better name; %d is its number.
@@ -6495,6 +6512,10 @@ msgstr ""
 
 #. Translators: the set of pictures of a game that somebody drew in the app.
 msgid "Own drawings"
+msgstr ""
+
+#. Translators: the set of the kinds of ground, as lava or a carpet, that somebody drew in the app.
+msgid "Own grounds"
 msgstr ""
 
 #. Translators: the set of the pictures somebody drew in the app that are larger than one tile.
@@ -7778,6 +7799,10 @@ msgstr ""
 msgid "Soap bubbles"
 msgstr ""
 
+#. Translators: the edge of a kind of ground, as of grass or sand: a little ragged.
+msgid "Soft"
+msgstr ""
+
 msgid "Some tiles are walls"
 msgstr ""
 
@@ -8078,6 +8103,10 @@ msgid "Stone stones paving"
 msgstr ""
 
 msgid "Stone table"
+msgstr ""
+
+#. Translators: the edge of a kind of ground is a row of little stones.
+msgid "Stones"
 msgstr ""
 
 msgid "Stones in the grass"
@@ -8913,6 +8942,9 @@ msgid "The thing that starts this scene"
 msgstr ""
 
 msgid "The thing whose list opened the bag"
+msgstr ""
+
+msgid "The tiles of this game have an odd size. They cannot get edges."
 msgstr ""
 
 msgid "The vegetables have run away — help Granny"
@@ -10861,8 +10893,19 @@ msgstr ""
 msgid "Your name"
 msgstr ""
 
+msgid "Your new ground"
+msgstr ""
+
 #. Translators: a button behind pictures of a house in several colours: choose the colours yourself. Short, it stands below an icon.
 msgid "Your own"
+msgstr ""
+
+#. Translators: a button beside kinds of ground, as path and water: draw a ground of your own. Short, it stands below an icon.
+msgctxt "ground"
+msgid "Your own"
+msgstr ""
+
+msgid "Your own ground"
 msgstr ""
 
 msgid "Your own picture keeps its colours."

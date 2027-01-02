@@ -20,6 +20,7 @@ import { LARGEST_DRAWING } from './drawing-sizes.ts'
 import { earlierPictures } from './earlier-pictures.ts'
 import { MadeOfPicture } from './keep-pull.ts'
 import { friendsAtPicture } from './friends-at-picture.ts'
+import { piecesOfGround, strokeOnGround } from './ground-follows.ts'
 import type { PicturePlace, PiecePlace } from './picture-edits.ts'
 import { movesInGame } from './moves-in-game.ts'
 import { nameOfPicture } from './picture-name.ts'
@@ -108,7 +109,10 @@ export async function drawOn(
   const { liveEngine } = store
   const open = liveEngine()?.currentMapId
   if (open) liveEngine()?.releaseMap(open)
-  const use = pictureUse(place, data, store.mapDatas())
+  // The edges of a ground go along with its tile.
+  const pieces = 'columns' in picture ? null : piecesOfGround(store, picture)
+  const { spriteSetId } = picture
+  const use = pictureUse(pieces ? { spriteSetId, spriteIds: pieces } : picture, data, store.mapDatas())
   // Things on a map have the look of the Library together: one choice, and a stroke changes all of them.
   const shown = one?.isOnMap ? Math.max(use.choices, use.times + use.items) : use.choices
   if (one && shown > (one.isStored ? 1 : 0)) {
@@ -137,7 +141,7 @@ export async function drawOn(
     note: place === picture ? useWords(use) : here,
     papers: [{ start, inGame: inGame(store, place), moves: movesInGame(store, place), steps: stepsOn(store, place) }],
     ramps,
-    around: { ...around, cells, isPiece: 'columns' in place },
+    around: { ...around, cells, isPiece: 'columns' in place, isGround: pieces !== null && !cells },
     proposal: proposedForPicture(resource.path, { place, copyOf: picture }, start),
     earlier: earlierPictures(store, [place]),
     friends: friendsAt(store, [place]),
@@ -182,10 +186,14 @@ export function friendsAt(store: ProjectStore, places: readonly (PicturePlace | 
 }
 
 /** A picture for the page that is drawn on where it is. */
-export function inGame({ pictures }: ProjectStore, place: PicturePlace | PiecePlace): PictureInGame {
+export function inGame(store: ProjectStore, place: PicturePlace | PiecePlace): PictureInGame {
+  const { pictures } = store
   return {
     read: () => pictures.read(place),
-    change: (change) => pictures.change(place, change) !== null,
+    change(change) {
+      const all = 'columns' in place ? null : strokeOnGround(store, place, change)
+      return (all ? pictures.changeAll(place.spriteSetId, all) : pictures.change(place, change)) !== null
+    },
     undo: () => pictures.undo(place),
     redo: () => pictures.redo(place),
     get canUndo() {

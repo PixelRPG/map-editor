@@ -1,8 +1,8 @@
 # The drawing page
 
-> Status: active (2027-01-01), several steps are landed. Implementation:
+> Status: active (2027-01-02), several steps are landed. Implementation:
 > `packages/gjs/src/widgets/picture/` (page, canvas),
-> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,drawing-around,proposals,own-drawings,own-pieces,whole-picture,earlier-pictures,picture-keeper,friends-at-picture,stroke-frames,draw-to-paint,unfinished-drawing,draw-clothes,draw-figure,draw-new-figure,figure-draft,figure-ways}.ts`
+> `apps/maker-gjs/src/services/{draw-picture,draw-on-picture,draw-on-ground,draw-new-ground,own-grounds,ground-follows,drawing-around,proposals,own-drawings,own-pieces,whole-picture,earlier-pictures,picture-keeper,friends-at-picture,stroke-frames,draw-to-paint,unfinished-drawing,draw-clothes,draw-figure,draw-new-figure,figure-draft,figure-ways}.ts`
 > (the way into the game),
 > on top of `packages/drawing` (pictures, changes, places of a shape, tools, shapes, what a rough stroke looks like, a part in the hand, strokes, colours, a picture of several tiles).
 
@@ -76,6 +76,28 @@ A picture of several tiles goes to "Own large drawings" (`own-pieces.ts`), eight
 its `pieces`, so the palette takes it whole. In a session everybody has such a sheet of their own: a block needs free
 places side by side, and two people could take the same ones in the same moment. What is two tiles high begins with
 its upper row above the hero and its lower one as a wall, as with a picture somebody marks on a sheet.
+
+## A ground of one's own
+
+"+ Your own" stands in the row of the ground brushes (`win.draw-ground`, `draw-new-ground.ts`): behind them, and on a
+phone before them, for there the end of the row is out of sight. Beside houses a phone shows only the plus; with letters at
+1.25 the second ground is cut off then, for a button out of sight is not found at all. One tile is drawn. It lies three by
+three beside the paper from the first stroke on (`GameAround.isGround`), on the ground of the game.
+
+"Done" asks once (`new-ground-dialog.ts`): a name, and one of three edges, each seen on a patch of the ground itself. Soft
+is chosen already. A tap on an edge only chooses it, "Done" and Enter in the name finish, so whoever types a name or
+nothing at all is done as well. Whoever closes the question is back at the drawing. Then the brush is in the hand.
+
+- **The app makes the 47 pieces** (`ground-edge.ts`). More edges, a mix of two or other colours are left out: whoever
+  wants one draws on a piece.
+- **All of them share a sheet**, "Own grounds" (`own-grounds.ts`, id `own-grounds`), a block of eight by six places for
+  each, or each would be a tab of its own over a map. The assistant's `keep_picture` puts a ground there, too. In a
+  session everybody has such a sheet, for the same reason as with large drawings. Two of one name would be one in
+  "Ground of the map…", so the second gets a number.
+- **The edges follow when the tile is drawn on later** (`ground-follows.ts`), on every map, in one step with one Undo,
+  for friends as well. A piece somebody drew on by hand stays. This is seen from the pictures, and nothing new is stored.
+  A ground with an edge of its own, as those of the packs, changes in its one tile as before.
+- A tile with holes stays one with holes: over a meadow one sees the meadow through it.
 
 ## Drawing on a picture that is there
 
@@ -209,7 +231,7 @@ same one is in [Collaboration](collaboration-and-multiplayer.md#project-op-chann
   others; where a game has few of a kind, usual ones fill the ramp. Any other colour can be chosen, and
   brings a ramp of its own.
 - **Beside the picture stands how it looks in the game**: in its real size next to the hero, on the
-  game's own ground (`in-game-view.ts`). A tile of ground, one that nothing shines through, lies three by three beside
+  game's own ground (`in-game-view.ts`). A tile of ground, one that nothing shines through or that is to be one, lies three by three beside
   and below itself instead, so one sees whether its edges fit. And a picture for one place of a map stands in that place, with what
   is really around it.
 - **Fingers**: one draws; two move and zoom (`attachPinchZoom`, shared with the map) and take back what

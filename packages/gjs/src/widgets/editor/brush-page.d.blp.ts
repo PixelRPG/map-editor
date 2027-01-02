@@ -40,6 +40,9 @@ export declare const InternalChildren: [
   "terrain_box",
   "building_line",
   "terrain_chips",
+  "own_ground_button",
+  "own_ground_box",
+  "own_ground_word",
   "building_row",
   "building_box",
   "pull_button",
@@ -79,6 +82,9 @@ export interface Children {
   _terrain_box: Gtk.Box;
   _building_line: Gtk.Separator;
   _terrain_chips: Adw.ToggleGroup;
+  _own_ground_button: Gtk.Button;
+  _own_ground_box: Gtk.Box;
+  _own_ground_word: Gtk.Label;
   _building_row: Gtk.ScrolledWindow;
   _building_box: Gtk.Box;
   _pull_button: Gtk.Button;

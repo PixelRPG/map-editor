@@ -5,6 +5,7 @@ import type { SceneEditorView } from '../widgets/scene-editor-view.ts'
 import { presentSpriteSetImport } from '../widgets/tiles/tiles-dialogs.ts'
 import type { WindowToasts } from '../widgets/window-toasts.ts'
 import { drawOnGround, type GroundPicture } from './draw-on-ground.ts'
+import { drawNewGround } from './draw-new-ground.ts'
 import { drawOn } from './draw-on-picture.ts'
 import { drawToPaint } from './draw-to-paint.ts'
 import { spriteSetLabel } from './figures.ts'
@@ -62,6 +63,21 @@ export class MapPictures {
       this._offerLarger(place)
       if (!mapId) this._host.showSheet(place.spriteSetId)
       else if (mapId === scenes.currentSceneId) void this._hold(place)
+    })
+  }
+
+  /** Draw a ground of one's own: the next touch of the map paints with it. */
+  drawGround(): void {
+    const { window, store, scenes, toasts } = this._host
+    const mapId = this._host.isAtMap() ? scenes.currentSceneId : null
+    if (!mapId) return
+    void drawNewGround(store, window, {
+      onKept: async ({ spriteSetId, terrainId }) => {
+        if (mapId !== scenes.currentSceneId) return
+        await this.paintWith(spriteSetId)
+        this._host.mapView().brushes.setTerrain(terrainId)
+      },
+      say: (words) => toasts.showToast(words),
     })
   }
 

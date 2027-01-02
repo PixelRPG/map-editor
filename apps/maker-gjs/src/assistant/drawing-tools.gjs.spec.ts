@@ -381,11 +381,21 @@ export default async () => {
         })
         expect(isRefused).toBe(false)
         await callTool(bench, 'make_set', { kind: 'ground', paper: 'carpet', name: 'red-carpet' })
-        await callTool(bench, 'keep_picture', { paper: 'red-carpet', name: 'Red carpet' })
-        const { terrains = [], columns } = (await (await benchAt(folder)).sheet('red-carpet'))?.data ?? {}
+        const kept = await textOf(bench, 'keep_picture', { paper: 'red-carpet', name: 'Red carpet' })
+        expect(kept).toContain('to paint it say "own-grounds:Red carpet"')
+        // The next one lies below it, and a name is there once.
+        await callTool(bench, 'keep_picture', { paper: 'red-carpet', name: 'Red carpet', solid: true })
+        const {
+          terrains = [],
+          columns,
+          sprites = [],
+        } = (await (await benchAt(folder)).sheet('own-grounds'))?.data ?? {}
         expect(columns).toBe(8)
-        expect(terrains[0].name).toBe('Red carpet')
-        expect(terrains[0].overlay).toBe(true)
+        expect(terrains.map(({ name, overlay }) => [name, overlay])).toStrictEqual([
+          ['Red carpet', true],
+          ['Red carpet 2', true],
+        ])
+        expect(sprites.filter(({ solid }) => solid).length).toBe(47)
       })
 
       await it('makes a brush of one tile and the name of an edge', async () => {
@@ -399,7 +409,7 @@ export default async () => {
         const made = await callTool(bench, 'make_set', { ...ask, edge: 'stones' })
         expect([made.isRefused, made.text.includes('47 pieces on 128x96 pixels')]).toStrictEqual([false, true])
         await callTool(bench, 'keep_picture', { paper: 'hot', name: 'Lava' })
-        const { terrains = [] } = (await (await benchAt(folder)).sheet('hot'))?.data ?? {}
+        const { terrains = [] } = (await (await benchAt(folder)).sheet('own-grounds'))?.data ?? {}
         expect([terrains[0].name, terrains[0].overlay, Object.keys(terrains[0].tiles).length]).toStrictEqual([
           'Lava',
           true,

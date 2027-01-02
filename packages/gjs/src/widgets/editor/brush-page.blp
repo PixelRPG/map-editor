@@ -151,8 +151,7 @@ template $PixelRpgBrushPage : Adw.Bin {
           // Each chip shows the 3×3 the brush paints, so what the row
           // offers is legible without a word — for a beginner THESE are
           // the palette, and the sheet below is where decorations come
-          // from. Hidden whole when the tileset defines no terrain, so
-          // an old project gains no empty row.
+          // from. A tileset without any still has the button to draw one.
           Gtk.ScrolledWindow terrain_row {
             visible: false;
             hscrollbar-policy: automatic;
@@ -184,6 +183,28 @@ template $PixelRpgBrushPage : Adw.Bin {
                 }
               }
 
+              // Behind the grounds there are, and on a phone before them, for there their end is out of sight.
+              Gtk.Button own_ground_button {
+                valign: center;
+                action-name: "win.draw-ground";
+                tooltip-text: _("Draw a ground of your own");
+                styles ["flat"]
+
+                child: Gtk.Box own_ground_box {
+                  orientation: vertical;
+                  spacing: 3;
+
+                  Gtk.Image {
+                    icon-name: "list-add-symbolic";
+                  }
+
+                  Gtk.Label own_ground_word {
+                    // Translators: a button beside kinds of ground, as path and water: draw a ground of your own. Short, it stands below an icon.
+                    label: C_("ground", "Your own");
+                    styles ["caption"]
+                  }
+                };
+              }
             };
           }
 

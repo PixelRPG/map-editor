@@ -34,7 +34,7 @@ export interface LibraryVerbsHost {
   people(): Pick<CastController, 'refresh'> | null
   /** Likewise of the things. */
   things(): Pick<ObjectsController, 'createFromTemplate' | 'refresh' | 'toggleCastMember'> | null
-  pictures(): Pick<MapPictures, 'draw' | 'import' | 'paintWith' | 'pullLarger'>
+  pictures(): Pick<MapPictures, 'draw' | 'drawGround' | 'import' | 'paintWith' | 'pullLarger'>
   isFullView(): boolean
   /** Turn it on for a page that only Full view has, and say so. */
   turnFullViewOn(): void
@@ -85,6 +85,7 @@ export class LibraryVerbs {
         else tilesView.presentTilesetImportDialog()
       },
       drawTiles: () => this._host.pictures().draw(),
+      drawGround: () => this._host.pictures().drawGround(),
       pullLarger: () => void this._host.pictures().pullLarger(),
       presentMoreTiles: () => this._presentMoreTiles(),
       paintWithSheet: (spriteSetId) => void this._host.pictures().paintWith(spriteSetId),

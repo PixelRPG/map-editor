@@ -96,6 +96,7 @@ Conventions:
 
 ## Engine / runtime
 
+- **A ground of one's own is a brush on its own tab only** — after "+ Your own" the row shows "Own grounds", and path and pond are a tab away. The engine takes a ground of any sheet (`setActiveTerrain`); the row, the recent brushes and the hand (`brush-hand.ts`) know those of the open sheet alone, by their id. See [the drawing page](docs/concepts/drawing-page.md#a-ground-of-ones-own). *owner: gjs + maker*
 - **A step of a picture is not dragged to its place** — "Earlier" and "Later" in its menu move it by one, and there are seven at most. *owner: gjs, why: a drag in that row would need a hold first, or it takes the tap* · *added: 2027-01-01*
 - **On the stage a mirrored picture is upside down** ([the stage](docs/concepts/stage.md)): the 2D canvas of gjsify loses the mirror of a whole matrix (`transform` in `@gjsify/canvas2d-core`), so whoever carries something and looks right is seen turned over in `play` and `look_at_place`. The screen of the maker and the browser are right. *owner: gjsify*
 - **The stream of `harvest` sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*
