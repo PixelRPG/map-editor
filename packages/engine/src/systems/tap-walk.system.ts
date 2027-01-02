@@ -38,6 +38,8 @@ import { areHandsTaken, whenMenuOverRunTurns } from '../services/menu-state.ts'
 import { actionWord, isLiftable } from '../services/action-word.ts'
 import { isPlayedHere, whenPlayTurns } from '../services/runtime-mode.ts'
 import { deedOf, tappedThing, tileOf } from '../services/tapped-thing.ts'
+import { carriedBy } from '../services/carrying.ts'
+import { groundFor } from '../services/set-down.ts'
 import { planTapWay } from '../services/tap-way.ts'
 import { adjacentTile } from '../services/trigger-at.ts'
 import { wayMarkGraphic, type WayMarkPicture } from '../services/way-mark.ts'
@@ -91,6 +93,8 @@ const LEAN = 1 / 8
  *
  * **Without a step:** a tap on the word that says what the button does is that button, and so is
  * one on the tile in front of a hero who can put down there what they carry. A phone needs no other button.
+ *
+ * **On water, with something over the head,** it is thrown in: they go to where a throw gets there, if need be.
  *
  * Any input of the player's own ends it, and a hit, a text, a menu, a scene, a
  * door, a pause and the next tap. While something is open a tap belongs to that.
@@ -172,7 +176,14 @@ export class TapWalkSystem extends System {
     const input = hero.get(InputSourceComponent)
     if (!walk || !input) return
     const isTaken = isPlayerBusy(scene) || hero.has(MoveRouteComponent)
-    if (isTaken || input.moveX || input.moveY || input.actionHeld || input.attackHeld || !this.isStillThere(walk)) {
+    if (
+      isTaken ||
+      input.moveX ||
+      input.moveY ||
+      input.actionHeld ||
+      input.attackHeld ||
+      !this.isStillThere(hero, walk)
+    ) {
       this.end(scene, hero)
       return
     }
@@ -205,24 +216,31 @@ export class TapWalkSystem extends System {
     const goal = (target && tileOf(target.thing, size)) ?? tile
     this.end(scene, hero)
     this.clearMarks(scene)
-    const isForOther = isOnOther || (!target && this.canPutDownOn(hero, tile))
+    const throws = !isOnWord && !isOnOther && !target && this.canFallInto(scene, hero, tile)
+    const isForOther = isOnOther || (!target && !throws && this.canPutDownOn(hero, tile))
     const press = isOnWord ? 'action' : isForOther ? 'attack' : null
     if (press) {
       hero.addComponent(new TapWalkComponent(tile, null, press))
       return
     }
-    const walk = new TapWalkComponent(goal, target)
+    const walk = new TapWalkComponent(goal, target, null, throws)
     const end = this.plan(hero, walk)
-    if (!walk.arrives) {
+    if (!walk.arrives && !walk.throwFacing) {
       this.events.emit(EngineEvent.WAY_BLOCKED, { mapId: this.mapResource.mapData.id, tiles: [goal] })
     }
-    if (walk.corners.length === 0 && !target && walk.arrives) return
-    if (walk.corners.length === 0 && !walk.arrives && !this.isInReach(hero, walk)) {
+    if (walk.corners.length === 0 && !target && !throws && walk.arrives) return
+    if (walk.corners.length === 0 && !walk.arrives && !walk.throwFacing && !this.isInReach(hero, walk)) {
       this.mark(scene, goal, 'no', null)
       return
     }
     hero.addComponent(walk)
-    this.mark(scene, target ? goal : end, 'here', target?.thing ?? null)
+    this.mark(scene, target || walk.throwFacing ? goal : end, 'here', target?.thing ?? null)
+  }
+
+  /** Whether `tile` is water, and they have something over the head that could be thrown in. */
+  private canFallInto(scene: Scene, hero: Actor, tile: TileCoord): boolean {
+    const thing = carriedBy(hero)
+    return thing !== null && groundFor(scene, this.mapResource, thing).isWater(tile)
   }
 
   /** The tile in front. Where that is taken it goes beside it, as with the button. */
@@ -240,7 +258,8 @@ export class TapWalkSystem extends System {
     return [...all].filter((entity) => !entity.has(PlayerComponent))
   }
 
-  private isStillThere({ target }: TapWalkComponent): boolean {
+  private isStillThere(hero: Actor, { target, throws }: TapWalkComponent): boolean {
+    if (throws) return hero.has(CarriesComponent)
     return !target || (target.thing.isActive && deedOf(target.thing) === target.deed)
   }
 
@@ -269,8 +288,13 @@ export class TapWalkSystem extends System {
     }
     this.followTarget(hero, walk, elapsedMs)
     this.passCorners(hero, walk)
+    if (walk.throwFacing && walk.corners.length === 0) {
+      const { tileX, tileY } = adjacentTile(0, 0, walk.throwFacing)
+      this.press(walk, input, [tileX, tileY])
+      return
+    }
     if (this.isInReach(hero, walk)) {
-      this.act(hero, walk, input)
+      if (walk.target) this.press(walk, input, this.toward(hero, walk.target))
       return
     }
     this.watchProgress(hero, walk, elapsedMs)
@@ -383,14 +407,12 @@ export class TapWalkSystem extends System {
     return isOneFrom && isOneFurther
   }
 
-  /** Turn to them and press the button once: what follows is what always follows on that. */
-  private act(hero: Actor, walk: TapWalkComponent, input: InputSourceComponent): void {
-    if (!walk.target) return
-    const [dx, dy] = this.toward(hero, walk.target)
+  /** Turn that way and press the button once: what follows is what always follows on that. */
+  private press(walk: TapWalkComponent, input: InputSourceComponent, [dx, dy]: readonly [number, number]): void {
     input.moveX = Math.sign(dx) * (Math.abs(dx) >= Math.abs(dy) ? LEAN : 0)
     input.moveY = Math.sign(dy) * (Math.abs(dy) >= Math.abs(dx) ? LEAN : 0)
-    if (walk.target.deed === 'use') input.actionHeld = true
-    else input.attackHeld = true
+    if (walk.target?.deed === 'strike') input.attackHeld = true
+    else input.actionHeld = true
     walk.isThere = true
   }
 

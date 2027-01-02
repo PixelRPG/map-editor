@@ -1,4 +1,5 @@
 import { Component, type Entity } from 'excalibur'
+import type { Facing } from '../types/data/index.ts'
 
 /** What the hero does with a thing that was tapped, once they are beside it. */
 export type TapDeed = 'use' | 'strike'
@@ -22,6 +23,8 @@ export class TapWalkComponent extends Component {
     public readonly target: TapTarget | null = null,
     /** They stay where they are, and this button counts as pressed once. */
     public readonly press: 'action' | 'attack' | null = null,
+    /** Water was tapped with something over the head: it is thrown in from where the way ends. */
+    public readonly throws = false,
   ) {
     super()
   }
@@ -30,6 +33,8 @@ export class TapWalkComponent extends Component {
   public corners: { readonly x: number; readonly y: number }[] = []
   /** Whether the way leads to the goal, and not only as near as one gets. */
   public arrives = false
+  /** Which way to throw at the end of the way; `null` = there is no water to be had from there. */
+  public throwFacing: Facing | null = null
   /** Where the feet were a step ago, in world pixels. */
   public readonly before = { x: 0, y: 0 }
   /** How long it has gone no further. */

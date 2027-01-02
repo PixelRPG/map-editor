@@ -1098,13 +1098,14 @@ Specs: `services/counter.spec.ts`, `engine/over-a-counter-in-a-run.spec.ts`, `re
 - **A tap on somebody or something** (`services/tapped-thing.ts`: its tile, else its picture, since a head is over the tile above) goes beside it, turns to it and presses the action button once. Below it the hero stops at the lower edge of the tile (`services/way-to-talk.ts`), so that they do not reach over the face of somebody one tile high. Somebody who walks on is walked after. A person who has no words yet is no ground either: the hero goes beside them.
 - **A tap on an enemy strikes once**, as soon as it is in reach. One tap is one blow, as with the button: a hero who only walked up would stand there and be hit, and one who fought on by themselves would leave nothing to play. An enemy is whoever has hit points and no words, so `core` knows nothing of fighting; without a weapon the button does nothing.
 - **A tap on the word** that says what the button does is the button, wherever the word stands, and no way to the ground behind it. So is a tap on the tile in front while the hero can put down there [what they carry](game-systems.md#carrying-things), unless somebody stands there who has a word for it.
+- **A tap on water with something over the head throws it in**, into a well as into a lake ([Into water](game-systems.md#thrown-into-water)). The hero stays where a throw already gets over the tapped tile, else goes to the nearest place where it does (`services/throw-stance.ts`), turns and presses the button. Too far out from any shore, they throw from the nearest one. They never go through water one swims in on the way: the thing would be put down before the first stroke. With free hands, and on a bridge, it is a way as ever.
 - **It ends** with any input of the player's own, a hit, a text, menu or scene, a door, a loaded save, a pause and the next tap, which leads to the new place. Held up by somebody, the hero looks for another way, six times at most.
 - **While something is open a tap belongs to that**, and for 350 ms after it: whoever reads fast taps once too often.
 - **Somebody or something under the action button** is meant by a finger just on them, also a way out that has no picture of its own, as long as the button has nothing to do itself, that is while no word stands over it (`TouchControlSystem.press`). The attack button always strikes.
 - **The mark** (`services/way-mark.ts`) breathes in two pictures, and is still with reduced motion. At a thing it lies around the feet.
 - Never while editing: it needs a run.
 
-Specs: `engine/pointed-in-a-run.spec.ts` (also at 4 frames a second, and between random walls), `systems/touch-control.system.spec.ts`; `scripts/play-in-browser.mjs` goes to the first sign with taps on a phone and with clicks on a desktop.
+Specs: `engine/tap-throws-in.spec.ts`, `engine/pointed-in-a-run.spec.ts` (also at 4 frames a second, and between random walls), `systems/touch-control.system.spec.ts`; `scripts/play-in-browser.mjs` goes to the first sign with taps on a phone and with clicks on a desktop.
 
 ### The look of the windows
 
