@@ -4,7 +4,9 @@ import { BUILT_IN_COMMANDS } from '../commands/registry.ts'
 import { ACTION_TYPES } from '../types/data/ActionData.ts'
 import type { ConditionLeaf } from '../types/data/Condition.ts'
 import * as projectOperations from './project-operations.ts'
+import type { RecordOp } from './project-record.ts'
 import { PROJECT_SNAPSHOT_VERSION } from './project-snapshot.ts'
+import type { ValueOp } from './project-values.ts'
 import * as sessionProtocol from './session-protocol.ts'
 
 /** What an app with this version understands: kinds of messages, and actions in the lists of the game. */
@@ -32,6 +34,23 @@ export const ASKED = {
   'talked-to': true,
   'task-done': true,
 } satisfies Record<Extract<ConditionLeaf, { type: string }>['type'], true>
+
+/**
+ * The project ops that are neither an edit of the record (`project-record.ts`) nor of one value
+ * (`project-values.ts`), and who reads each. The type check fails for a kind of `ProjectOp` that
+ * is in none of the three: an app would take it in and do nothing.
+ */
+export const OTHER_KINDS = {
+  [projectOperations.FILE_PART_KIND]: 'SharedFiles',
+  [projectOperations.FILE_WANTED_KIND]: 'SharedFiles',
+  [projectOperations.MAP_CREATE_CHUNK_KIND]: 'MapCreateReassembler',
+  [projectOperations.MAP_EDITOR_DATA_KIND]: 'GameMaps',
+  [projectOperations.MAP_REMOVE_KIND]: 'GameMaps',
+  [projectOperations.SKIN_PICTURE_CHUNK_KIND]: 'OpChunkReassembler',
+  [projectOperations.SPRITESET_ADD_CHUNK_KIND]: 'SpriteSetAddReassembler',
+  [projectOperations.SPRITESET_PIXELS_KIND]: 'PictureEdits',
+  [projectOperations.SPRITESET_REMOVE_KIND]: 'ProjectStore',
+} satisfies Record<Exclude<projectOperations.ProjectOp['kind'], (RecordOp | ValueOp)['kind']>, string>
 
 const kindsOf = (module: object, prefix: string): string[] =>
   Object.entries(module)
