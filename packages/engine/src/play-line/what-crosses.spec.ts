@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { Component } from 'excalibur'
 import * as components from '../components/index.ts'
 import { EngineEvent } from '../types/index.ts'
+import { WATER_ENDS } from '../services/into-water.ts'
 import { STATE } from './how-state-crosses.ts'
 import { crosses, EVENTS, type Said, saidIn } from './what-crosses.ts'
 
@@ -25,6 +26,13 @@ const SAID: readonly Said[] = [
   [EngineEvent.ATTACK_SWUNG, { playerId: 'player-2', sound: 'swish' }],
   [EngineEvent.THING_THROWN, { playerId: 'player-2', placementId: 'stone', steps: 3 }],
   [EngineEvent.THING_THROWN, { playerId: 'player-2', placementId: 'stone', steps: 2, aim: { tileX: 4, tileY: 5 } }],
+  ...WATER_ENDS.map(
+    (into) =>
+      [
+        EngineEvent.THING_THROWN,
+        { playerId: 'player-2', placementId: 'stone', steps: 2, aim: { tileX: 4, tileY: 5 }, into },
+      ] as const,
+  ),
   [
     EngineEvent.THING_HIT,
     { playerId: 'player-2', placementId: 'stone', target: { placementId: 'wolf' }, hit: 'stars' },

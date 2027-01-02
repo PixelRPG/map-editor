@@ -76,15 +76,15 @@ export function throwAhead(scene: Scene, map: MapResource, hero: Actor, thrownBy
 }
 
 /**
- * `thing` comes down after `ageMs` in the air: where it was to land, or, when it has met somebody or
- * was thrown at somebody, as far along its way as it can lie now. It never ends up behind an enemy.
+ * `thing` comes down after `ageMs` in the air: where it was to land, or, when it has met somebody, was
+ * thrown at somebody or swam ashore, as far along its way as it can lie now. It never ends up behind an enemy.
  */
 export function comeDown(scene: Scene, map: MapResource, thing: Actor, flight: Flight, ageMs: number): void {
   const at = thing.get(TileTransformComponent)
   if (!at) return
   const { from, goal } = flight
   const most = Math.floor(goal.steps * flownAfter(ageMs, goal.steps))
-  const place = throwGoal(scene, map, thing, from, most) ?? placeFor(scene, map, thing, from)
+  const place = throwGoal(scene, map, thing, from, { most, intoWater: false }) ?? placeFor(scene, map, thing, from)
   if (place && (place.tileX !== at.tileX || place.tileY !== at.tileY)) bringTo(scene, map, thing, place, at.layerId)
 }
 

@@ -22,7 +22,7 @@ import { presenceCondition } from '../entity/presence-condition.ts'
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
-import { isAway } from '../services/away-things.ts'
+import { howAway } from '../services/away-things.ts'
 import { willBeRemovedByList } from '../services/defeat-list.ts'
 import { forgetTile, tileInRun } from '../services/moved-things.ts'
 import { buildInRun, isThere } from '../services/presence.ts'
@@ -157,7 +157,7 @@ export class PresenceSystem extends System {
     const isDue = SessionState.get(scene, ReturningThingsComponent)?.things.some(
       ({ placementId }) => placementId === placement.id,
     )
-    if (isDue || isAway(scene, placement.id) || willBeRemovedByList(scene, placement.id)) return
+    if (isDue || howAway(scene, placement.id) || willBeRemovedByList(scene, placement.id)) return
     const world = SessionState.get(scene, GameSaveStateComponent)?.world
     const tile = tileInRun(placement, definition, mapResource, componentRegistry, world)
     if (!isOnlyLooks(definition) && this.isHeroOn(tile)) {

@@ -38,7 +38,7 @@ import {
 import { HIT_GAP_MS, HIT_VOLUME } from '../services/hit-sound.ts'
 import { heroOf, tileStoodOn } from '../services/heroes.ts'
 import { resolveSound } from '../services/sound-bank.ts'
-import { isChosen, roleSound, type SoundRole, STAND_INS } from '../services/sound-roles.ts'
+import { isChosen, roleSound, type SoundRole, standInFor } from '../services/sound-roles.ts'
 import { pixelFontReady, loadPixelFont } from '../services/pixel-font.ts'
 import { SoundCueTracker } from '../services/sound-cue.ts'
 import { SoundCueView } from '../services/sound-cue-view.ts'
@@ -77,7 +77,7 @@ export interface AudioSystemOptions {
  *
  * A hit (`DAMAGE_DEALT`, whoever deals it), a door and a text window are heard
  * as what the game has for them ({@link roleSound}), if the bank has it. So are a throw, a thing
- * that breaks, the stars of an enemy who loses no heart, and a lift, which nobody says: it is seen
+ * that breaks or falls into water, the stars of an enemy who loses no heart, and a lift, which nobody says: it is seen
  * by what a hero has over the head, at every device.
  *
  * Footsteps: `WALKED_ONTO_TILE` resolves the tile's `footstepSound`, then its
@@ -175,6 +175,7 @@ export class AudioSystem extends System {
       this.events.on(EngineEvent.DAMAGE_DEALT, () => this.hit()),
       this.events.on(EngineEvent.THING_THROWN, () => this.playRole('throw')),
       this.events.on(EngineEvent.THING_BROKE, () => this.playRole('break')),
+      this.events.on(EngineEvent.THING_SPLASHED, () => this.playRole('splash')),
       // One that takes a heart is heard as a hit.
       this.events.on(EngineEvent.THING_HIT, ({ hit }) => {
         if (hit === 'stars') this.playRole('stars')
@@ -410,9 +411,9 @@ export class AudioSystem extends System {
   private playRole(role: SoundRole): void {
     if (!this.audio || !this.scene || !isPlayedHere(this.scene)) return
     const { config } = this.options
-    const entry = resolveSound(this.bank, roleSound(config, role))
+    const entry = resolveSound(this.bank, roleSound(config, role, this.bank.sounds))
     if (!entry) return
-    const standIn = isChosen(config, role) ? undefined : STAND_INS[role]
+    const standIn = isChosen(config, role) ? undefined : standInFor(role, entry.id)
     this.audio.play(entry, standIn?.bend)
     if (!standIn?.isUnnamed) this.announce(entry)
   }

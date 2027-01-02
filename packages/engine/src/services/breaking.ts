@@ -27,7 +27,7 @@ export interface BreakingWorld {
 export function breakApart(scene: Scene, game: BreakingWorld, thing: Actor): void {
   const { events, mapResource, entityLibrary, componentRegistry } = game
   const placementId = thing.get(PlacementIdComponent)?.id
-  const at = awayTillNextVisit(scene, mapResource, thing)
+  const at = awayTillNextVisit(scene, mapResource, thing, 'broke')
   if (!at || !placementId) return
   const { tileX, tileY, layerId } = at
   events.emit(EngineEvent.THING_BROKE, { placementId })

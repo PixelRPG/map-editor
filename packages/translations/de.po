@@ -10251,6 +10251,9 @@ msgstr "Wenn jemand getroffen wird"
 msgid "When something breaks"
 msgstr "Wenn etwas kaputtgeht"
 
+msgid "When something falls into the water"
+msgstr "Wenn etwas ins Wasser fällt"
+
 msgid "When something is lifted"
 msgstr "Wenn etwas hochgehoben wird"
 

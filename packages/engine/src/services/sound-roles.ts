@@ -1,3 +1,4 @@
+import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import { DEFAULT_FOOTSTEP_SOUND } from './footstep-sound.ts'
 import { HIT_SOUND } from './hit-sound.ts'
@@ -10,12 +11,14 @@ import type { PlaySoundOptions } from './audio-service.ts'
  *
  * `hit`: somebody is hit; `step`: a step on the ground; `door`: the hero goes
  * to another place; `words`: a text window opens; {@link CARRYING_SOUND_ROLES}: a hero
- * lifts a thing and throws it, it breaks, and an enemy sees stars.
+ * lifts a thing and throws it, it breaks or falls into water, and an enemy sees stars.
  */
-export const CARRYING_SOUND_ROLES = ['lift', 'throw', 'break', 'stars'] as const
+export const CARRYING_SOUND_ROLES = ['lift', 'throw', 'break', 'splash', 'stars'] as const
 export const SOUND_ROLES = ['hit', 'step', 'door', 'words', ...CARRYING_SOUND_ROLES] as const
 
 export type SoundRole = (typeof SOUND_ROLES)[number]
+
+const SPLASH_SOUND = 'splash'
 
 /** What is heard while nobody chose; `''` is nothing. */
 export const DEFAULT_ROLE_SOUNDS: Readonly<Record<SoundRole, string>> = {
@@ -26,8 +29,12 @@ export const DEFAULT_ROLE_SOUNDS: Readonly<Record<SoundRole, string>> = {
   lift: DEFAULT_FOOTSTEP_SOUND,
   throw: DEFAULT_FOOTSTEP_SOUND,
   break: 'bump',
+  splash: SPLASH_SOUND,
   stars: HIT_SOUND,
 }
+
+/** What is heard in a game whose bank is older than a shipped sound. */
+const SOUNDS_BEFORE: Readonly<Partial<Record<SoundRole, string>>> = { splash: DEFAULT_FOOTSTEP_SOUND }
 
 /** A shipped sound that stands in for another one. */
 export interface StandIn {
@@ -41,16 +48,31 @@ export interface StandIn {
  * a thing that is lifted, a quicker one for a throw, and stars lighter than a hit that hurts. A
  * sound somebody chose is played as it is.
  */
-export const STAND_INS: Readonly<Partial<Record<SoundRole, StandIn>>> = {
+const STAND_INS: Readonly<Partial<Record<SoundRole, StandIn>>> = {
   lift: { bend: { pitch: -400, volume: 0.7 }, isUnnamed: true },
   throw: { bend: { pitch: 700, volume: 0.7 }, isUnnamed: true },
   break: { bend: { volume: 0.8 } },
+  splash: { bend: { pitch: -900, volume: 0.9 }, isUnnamed: true },
   stars: { bend: { pitch: 700, volume: 0.5 } },
 }
 
-/** The bank id for `role` in the settings of `audio`; `''` = nothing, which can be chosen too. */
-export function roleSound(config: Readonly<Record<string, unknown>> | undefined, role: SoundRole): string {
-  return isChosen(config, role) ? config[role] : DEFAULT_ROLE_SOUNDS[role]
+/**
+ * The sound for `role` in the settings of `audio`, by its id in the bank `sounds`; `''` = nothing,
+ * which can be chosen too.
+ */
+export function roleSound(
+  config: Readonly<Record<string, unknown>> | undefined,
+  role: SoundRole,
+  sounds: readonly Pick<SoundEntry, 'id'>[] = [],
+): string {
+  if (isChosen(config, role)) return config[role]
+  const [usual, before] = [DEFAULT_ROLE_SOUNDS[role], SOUNDS_BEFORE[role]]
+  return before !== undefined && !sounds.some(({ id }) => id === usual) ? before : usual
+}
+
+/** How `sound` is bent for `role` while nobody chose; `undefined` = it is played as it is. */
+export function standInFor(role: SoundRole, sound: string): StandIn | undefined {
+  return sound === SPLASH_SOUND ? undefined : STAND_INS[role]
 }
 
 /** Whether somebody chose what `role` sounds like. */
@@ -68,6 +90,6 @@ export function soundRolesOf({ gameSystems }: Pick<GameProjectData, 'gameSystems
 }
 
 /** {@link roleSound} of a project. */
-export function projectRoleSound(project: Pick<GameProjectData, 'gameSystems'>, role: SoundRole): string {
-  return roleSound(project.gameSystems?.audio?.config, role)
+export function projectRoleSound(project: Pick<GameProjectData, 'gameSystems' | 'sounds'>, role: SoundRole): string {
+  return roleSound(project.gameSystems?.audio?.config, role, project.sounds)
 }

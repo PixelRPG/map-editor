@@ -36,6 +36,8 @@ export interface FigureMove {
   readonly y: number
   /** In radians, clockwise. */
   readonly turn?: number
+  /** It was thrown, and is not where it stands: in the air or in the water. */
+  readonly isThrown?: boolean
 }
 
 /**
