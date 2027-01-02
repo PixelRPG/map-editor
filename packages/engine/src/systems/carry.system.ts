@@ -267,7 +267,7 @@ export class CarrySystem extends System {
 
   /** Its own conditions, or a list, have taken the thing out of the world. */
   private isGone(hero: Actor): boolean {
-    return hero.get(CarriesComponent)?.thing.isActive === false
+    return carriedBy(hero)?.isActive === false
   }
 
   private makeRoomForArrivals(scene: Scene): void {

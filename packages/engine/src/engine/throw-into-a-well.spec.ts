@@ -10,7 +10,7 @@ import { GroundEffectComponent } from '../components/index.ts'
 import { howAway } from '../services/away-things.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
 import { EngineEvent } from '../types/index.ts'
-import { carryField, note, stone } from './carry-rig.ts'
+import { carryField, note, stone, withThing } from './carry-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { type Field, ME, type Tile } from './two-heroes-rig.ts'
 
@@ -42,21 +42,8 @@ async function throwerAt(
   ground: Partial<Field> = {},
   make: typeof stone | typeof note = stone,
 ) {
-  const { things = [], ...more } = ground
-  const game = await carryField([], {
-    start: [1, 9],
-    wells: WELL,
-    ...more,
-    things: [make('thing', [2, 2]), ...things],
-  })
-  const fell: string[] = []
-  game.engine.events.on(EngineEvent.THING_SPLASHED, ({ tileX, tileY }) => void fell.push(`${tileX},${tileY}`))
-  game.stand(ME, [2, 3], 'up')
-  if (make === note) game.putDown(ME)
-  else game.use(ME)
-  game.stand(ME, from, facing)
-  expect(game.carried(ME)).toBe('thing')
-  return { ...game, fell, at: () => game.tileOfThing('thing')?.join() ?? null }
+  const game = await withThing(from, facing, { wells: WELL, ...ground, make })
+  return { ...game, at: () => game.tileOfThing('thing')?.join() ?? null }
 }
 
 async function falls(...args: Parameters<typeof throwerAt>) {
@@ -64,7 +51,7 @@ async function falls(...args: Parameters<typeof throwerAt>) {
   expect(game.word()).toMatch(/Throw$/)
   game.use(ME)
   game.frame(ALL_OVER)
-  return [game.fell.join(' ') || null, game.at()]
+  return [game.fellOn().join(' ') || null, game.at()]
 }
 
 export default async () => {

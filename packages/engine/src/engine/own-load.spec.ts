@@ -14,7 +14,7 @@ import {
 import type { Weather } from '../play-line/made-up-line.fixture.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { builtinSoundBank } from '../services/builtin-sounds.ts'
-import { moveAside } from '../services/carrying.ts'
+import { carriedBy, moveAside } from '../services/carrying.ts'
 import { figurePoints } from '../services/figure-points.ts'
 import { heroesIn, heroOf } from '../services/heroes.ts'
 import { middleOf } from '../services/placed-picture.ts'
@@ -44,7 +44,7 @@ function watchTheWay(scene: MapScene) {
   scene.on('postupdate', () => {
     const thing = thingsOf(scene).thing('stone')
     if (!thing) return
-    const hero = heroesIn(scene).find((one) => one.get(CarriesComponent)?.thing === thing)
+    const hero = heroesIn(scene).find((one) => carriedBy(one) === thing)
     const over = hero?.get(FigureLayersComponent)?.layers.carried
     const head = hero && figurePoints(hero).head
     const move = thing.get(FigureLayersComponent)?.move

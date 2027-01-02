@@ -13,6 +13,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import type { Stance, TileCoord } from './actor-tile.ts'
+import { keyOfTile } from './blocked-tiles.ts'
 import { heroesIn, isHeroOn } from './heroes.ts'
 import { isDryGround, isSpokenFor } from './moved-things.ts'
 import { isOpenWater, isWaterThing } from './open-water.ts'
@@ -49,17 +50,17 @@ export function placeFor(
   from: Stance,
   { reach = SET_DOWN_REACH, keepsOff = [] }: SetDownWish = {},
 ): TileCoord | null {
-  const neededByOthers = new Set(keepsOff.map(nameOf))
-  const seen = new Set([nameOf(from)])
+  const neededByOthers = new Set(keepsOff.map(keyOfTile))
+  const seen = new Set([keyOfTile(from)])
   let edge: TileCoord[] = [from]
   for (let steps = 0; steps < reach && edge.length > 0; steps++) {
     const next: TileCoord[] = []
     for (const { tileX, tileY } of edge) {
       for (const side of ROUND[from.facing]) {
         const tile = adjacentTile(tileX, tileY, side)
-        if (seen.has(nameOf(tile))) continue
-        seen.add(nameOf(tile))
-        if (isFree(tile) && !neededByOthers.has(nameOf(tile))) return tile
+        if (seen.has(keyOfTile(tile))) continue
+        seen.add(keyOfTile(tile))
+        if (isFree(tile) && !neededByOthers.has(keyOfTile(tile))) return tile
         if (isPassable(tile)) next.push(tile)
       }
     }
@@ -93,13 +94,14 @@ export function groundFor(scene: Scene, map: MapResource, thing: Entity): Ground
     .entities.filter((one) => one !== thing && one.isActive)
   const at = new Map<string, Entity[]>()
   for (const one of things) {
-    const name = nameOf(one.get(TileTransformComponent))
+    const name = keyOfTile(one.get(TileTransformComponent))
     at.set(name, [...(at.get(name) ?? []), one])
   }
+  const on = (tile: TileCoord): readonly Entity[] => at.get(keyOfTile(tile)) ?? []
   const taken = new Set<string>()
   for (const hero of heroesIn(scene)) {
     const carries = hero.get(CarriesComponent)
-    if (carries && carries.thing !== thing) taken.add(nameOf(carries.place))
+    if (carries && carries.thing !== thing) taken.add(keyOfTile(carries.place))
   }
   const world = SessionState.get(scene, GameSaveStateComponent)?.world
   const id = thing.get(PlacementIdComponent)?.id
@@ -107,11 +109,14 @@ export function groundFor(scene: Scene, map: MapResource, thing: Entity): Ground
   const own = thing.get(TileTransformComponent)
   const isDry = (tile: TileCoord): boolean =>
     isDryGround(map, tile) || (own?.tileX === tile.tileX && own.tileY === tile.tileY)
-  const isOpen = (tile: TileCoord): boolean => isDry(tile) && !(at.get(nameOf(tile)) ?? []).some(needsItsTile)
+  const isOpen = (tile: TileCoord): boolean => isDry(tile) && !on(tile).some(needsItsTile)
   const isFree = (tile: TileCoord): boolean =>
-    !taken.has(nameOf(tile)) && isOpen(tile) && !isHeroOn(scene, tile, []) && !isSpokenFor(map.mapData, tile, id, world)
+    !taken.has(keyOfTile(tile)) &&
+    isOpen(tile) &&
+    !isHeroOn(scene, tile, []) &&
+    !isSpokenFor(map.mapData, tile, id, world)
   const isPassable = (tile: TileCoord): boolean => {
-    const there = at.get(nameOf(tile)) ?? []
+    const there = on(tile)
     if (there.some((one) => one.has(TeleportComponent))) return false
     // It can be carried away, so it is no wall.
     if (there.some((one) => one.has(CarriableComponent))) return true
@@ -119,8 +124,7 @@ export function groundFor(scene: Scene, map: MapResource, thing: Entity): Ground
   }
   // Something that only goes off is no lid on the water.
   const isWater = (tile: TileCoord): boolean =>
-    isOpenWater(scene, map, tile, at.get(nameOf(tile)) ?? []) &&
-    !(at.get(nameOf(tile)) ?? []).some((one) => takesRoom(one) && !isWaterThing(map, one))
+    isOpenWater(scene, map, tile, on(tile)) && !on(tile).some((one) => takesRoom(one) && !isWaterThing(map, one))
   return { scene, map, thing, isFree, isPassable, isOpen, isWater }
 }
 
@@ -140,5 +144,3 @@ function takesRoom(thing: Entity): boolean {
     thing.has(TeleportComponent)
   )
 }
-
-const nameOf = ({ tileX, tileY }: TileCoord): string => `${tileX},${tileY}`

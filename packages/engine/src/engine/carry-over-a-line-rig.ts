@@ -3,7 +3,6 @@
 import type { Actor, Scene } from 'excalibur'
 import {
   CarriableComponent,
-  CarriesComponent,
   PlacementIdComponent,
   PlayerActorComponent,
   TileTransformComponent,
@@ -11,6 +10,7 @@ import {
 import type { Weather } from '../play-line/made-up-line.fixture.ts'
 import { sceneInWords } from '../play-line/two-devices.fixture.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
+import { carriedBy } from '../services/carrying.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
 import { heroesIn, heroOf } from '../services/heroes.ts'
 import type { Facing } from '../types/data/index.ts'
@@ -86,7 +86,7 @@ export async function carriedOverLine(guests: number, ground: Partial<Field>, we
 
 export const overHeads = (scene: Scene): string[] =>
   [ME, SECOND, THIRD].flatMap((playerId) => {
-    const id = heroOf(scene, playerId)?.get(CarriesComponent)?.thing.get(PlacementIdComponent)?.id
+    const id = carriedBy(heroOf(scene, playerId))?.get(PlacementIdComponent)?.id
     return id ? [`${playerId} ${id}`] : []
   })
 
@@ -111,7 +111,7 @@ export function watchThings(scene: MapScene) {
   const look = () => {
     for (const thing of things.entities) {
       const id = thing.get(PlacementIdComponent)?.id ?? ''
-      const heads = heroesIn(scene).filter((hero) => hero.get(CarriesComponent)?.thing === thing)
+      const heads = heroesIn(scene).filter((hero) => carriedBy(hero) === thing)
       const at = thing.get(TileTransformComponent)
       const where = [
         ...heads.map((hero) => [ME, SECOND, THIRD].find((playerId) => heroOf(scene, playerId) === hero)),

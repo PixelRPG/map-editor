@@ -19,6 +19,8 @@ export function tileKey(x: number, y: number): string {
   return `${x},${y}`
 }
 
+export const keyOfTile = ({ tileX, tileY }: TileCoord): string => tileKey(tileX, tileY)
+
 /** Which of `tiles` have something painted on them that is in the hero's way; see {@link collisionsAt}. */
 export function blockedTiles(mapResource: MapResource, tiles: readonly TileCoord[]): Map<string, TileBlock> {
   const blocked = new Map<string, TileBlock>()

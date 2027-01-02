@@ -4,7 +4,6 @@ import { describe, expect, it } from '@gjsify/unit'
 import { PaintTileCommand } from '../commands/paint-tile.command.ts'
 import { ResizeMapCommand } from '../commands/resize-map.command.ts'
 import {
-  CarriesComponent,
   ControlLockComponent,
   DialogueStateComponent,
   PlacementIdComponent,
@@ -12,6 +11,7 @@ import {
 } from '../components/index.ts'
 import { EDIT_KIND, type EditWord } from '../play-line/messages.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { carriedBy } from '../services/carrying.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
 import { boundsOf } from '../services/map-bounds.ts'
 import { heroOf } from '../services/heroes.ts'
@@ -592,7 +592,7 @@ export default async () => {
       const { engine } = rig.leader.game
       const scene = rig.leader.game.scene()
       const carries = () =>
-        [rig.leader, rig.guest].map((one) => rig.hero(one, GUEST)?.get(CarriesComponent)?.thing.isActive ?? null)
+        [rig.leader, rig.guest].map((one) => carriedBy(rig.hero(one, GUEST) ?? null)?.isActive ?? null)
       engine.buildInRun(true)
       await standFriend(rig, 7, 5)
       scene.mapEvents.emit(EngineEvent.PLAYER_ACTION_PRESSED, { playerId: GUEST, tileX: 7, tileY: 5, facing: 'right' })

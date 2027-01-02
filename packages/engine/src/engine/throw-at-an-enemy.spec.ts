@@ -64,9 +64,7 @@ async function aiming({
   things = [] as readonly Thing[],
 } = {}) {
   const game = await carryField(others, { start: [8, 9], things: [thing, wolf(enemy), ...things] })
-  game.stand(ME, [2, 5], 'up')
-  game.use(ME)
-  game.stand(ME, [2, 5], 'right')
+  game.fetch(thing.id, [2, 5], 'right')
   game.frame(20)
   const said = { hits: [] as unknown[], beaten: [] as unknown[] }
   game.engine.events.on(EngineEvent.THING_HIT, (event) => void said.hits.push(event))

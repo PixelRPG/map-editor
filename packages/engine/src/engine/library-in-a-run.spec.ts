@@ -2,12 +2,12 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import {
-  CarriesComponent,
   EditWaitsComponent,
   GameSaveStateComponent,
   PlacementIdComponent,
   StatsRuntimeComponent,
 } from '../components/index.ts'
+import { carriedBy } from '../services/carrying.ts'
 import { livingMaps } from '../services/scene-life.ts'
 import {
   applyEntityRemove,
@@ -141,7 +141,7 @@ export default async () => {
           facing: 'right',
         })
       const carried = () =>
-        [rig.leader, rig.guest].map((one) => rig.hero(one, GUEST)?.get(CarriesComponent)?.thing.isActive ?? null)
+        [rig.leader, rig.guest].map((one) => carriedBy(rig.hero(one, GUEST) ?? null)?.isActive ?? null)
       act()
       await rig.pass(600)
       const [held] = rig.bodies()

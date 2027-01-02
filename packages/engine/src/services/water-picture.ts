@@ -4,8 +4,10 @@ import { CarriableComponent } from '../components/carriable.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { SpriteRefComponent } from '../components/sprite-ref.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import type { FootPoint, TileCoord } from './actor-tile.ts'
-import { isOpenWater, picturedOn } from './open-water.ts'
+import { type FootPoint, type TileCoord, tileOfPoint } from './actor-tile.ts'
+import { keyOfTile } from './blocked-tiles.ts'
+import { bodiesOnTile } from './bodies-on-tile.ts'
+import { isOpenWater } from './open-water.ts'
 import { pixelsOf, type SheetPixels } from './sheet-pixels.ts'
 import type { PixelBox } from './tile-cover.ts'
 import { type PictureAt, picturesAt } from './tile-surface.ts'
@@ -34,7 +36,7 @@ export function waterPicture(scene: Scene, map: MapResource): WaterPicture {
   const size = { width: tileWidth, height: tileHeight }
   const painted = new Map<string, PaintedWater | null>()
   const paintedAt = (tile: TileCoord): PaintedWater | null => {
-    const name = `${tile.tileX},${tile.tileY}`
+    const name = keyOfTile(tile)
     let water = painted.get(name)
     if (water === undefined) {
       water = isOpenWater(scene, map, tile) ? waterOn(scene, map, tile, size) : null
@@ -53,7 +55,7 @@ export function waterPicture(scene: Scene, map: MapResource): WaterPicture {
   }
   const isWater = (x: number, y: number): boolean => {
     const [left, top] = [Math.floor(x), Math.floor(y)]
-    const tile = { tileX: Math.floor(left / tileWidth), tileY: Math.floor(top / tileHeight) }
+    const tile = tileOfPoint(map, { x: left, y: top })
     const at = (top - tile.tileY * tileHeight) * tileWidth + left - tile.tileX * tileWidth
     return cellAt(tile)?.[at] === 1
   }
@@ -166,7 +168,9 @@ function picturesFromTop(
   map: MapResource,
   tile: TileCoord,
 ): Pick<PictureAt, 'spriteSetId' | 'spriteId'>[] {
-  const things = picturedOn(scene, tile).filter((one) => !one.has(CarriableComponent) && !one.has(MovementComponent))
+  const things = bodiesOnTile(scene, tile, SpriteRefComponent).filter(
+    (one) => !one.has(CarriableComponent) && !one.has(MovementComponent),
+  )
   return [
     ...(things.toReversed() as Actor[]).sort((a, b) => b.z - a.z).map((one) => one.get(SpriteRefComponent)),
     ...[...picturesAt(map, tile.tileX, tile.tileY)].filter(({ plane }) => plane !== 'overlay'),
