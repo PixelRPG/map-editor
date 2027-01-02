@@ -15,29 +15,26 @@ export default async () => {
     const SEEN = {
       hasLook: true,
       isGuided: true,
-      isPicked: true,
-      isCalled: true,
-      isHeld: true,
-      last: 'This is what you drew last time.',
+      isGone: true,
       isNamed: true,
       pixel: '#c03a40',
       isForgotten: true,
     }
 
     await it(
-      'is held until "Create", and goes to the other drawings',
+      'is made by "Done", and its picture goes to the other drawings',
       async () => {
         const sheet = { id: 'own-drawings', kind: 'tileset', sprites: 1 }
-        expect(await probe.drawThing('door')).toStrictEqual({ ...SEEN, sheet })
+        expect(await probe.drawThing('door')).toStrictEqual({ ...SEEN, called: 'Door', onPage: 'things', sheet })
       },
       LONG,
     )
 
     await it(
-      'is a figure that walks for somebody one meets',
+      'is a figure that walks for somebody one meets, and they are among the characters',
       async () => {
         const { sheet, ...seen } = await probe.drawThing('npc')
-        expect(seen).toStrictEqual(SEEN)
+        expect(seen).toStrictEqual({ ...SEEN, called: 'Person', onPage: 'characters' })
         expect([sheet.kind, sheet.sprites]).toStrictEqual(['character', 12])
       },
       LONG,

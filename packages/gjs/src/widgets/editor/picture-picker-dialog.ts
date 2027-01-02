@@ -341,7 +341,7 @@ function ownPictureButtons(dialog: Adw.Dialog, options: PicturePickerOptions): O
   }
   return [
     ...button(_('Draw it yourself'), 'pencil-symbolic', options.drawPicture),
-    ...button(_('Own picture…'), 'document-open-symbolic', options.importPicture),
+    ...button(_('Picture from a file…'), 'document-open-symbolic', options.importPicture),
   ]
 }
 

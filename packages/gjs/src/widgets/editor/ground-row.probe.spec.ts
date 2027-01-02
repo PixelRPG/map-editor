@@ -46,6 +46,29 @@ export default async () => {
       }
     })
 
+    await it('goes along by a mouse wheel where no bar is, and gives the wheel back at its end', async () => {
+      const phone = await openRow(true)
+      await phone.show([...OF_SHEET, ...OWN])
+      const first = await phone.wheel('grounds', 1)
+      expect([first.at > 0, first.isTaken]).toStrictEqual([true, true])
+      const end = await phone.wheel('grounds', 100)
+      expect(end.at > first.at).toBe(true)
+      expect(await phone.wheel('grounds', 1)).toStrictEqual({ at: end.at, isTaken: false })
+      expect((await phone.wheel('grounds', -100)).at).toBe(0)
+      phone.close()
+      const beside = await openRow(false)
+      await beside.show([...OF_SHEET, ...OWN])
+      expect(await beside.wheel('grounds', 1)).toStrictEqual({ at: 0, isTaken: false })
+      beside.close()
+    })
+
+    await it('follows the keys to its end on a phone', async () => {
+      const row = await openRow(true)
+      await row.show([...OF_SHEET, ...OWN])
+      expect(await row.keysToLast('Lava')).toStrictEqual({ isThere: true, isSeen: true })
+      row.close()
+    })
+
     await it('keeps the button for a new one in its place, whatever comes into the hand', async () => {
       const row = await openRow(true)
       await row.show(OF_SHEET)

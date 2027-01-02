@@ -23,7 +23,7 @@ picture that shows through from underneath (`enlarged.ts`, `rulers.ts`), and hin
 
 ## The way in, and the way out
 
-"Draw it yourself" stands beside "Own picture…" where the look of a thing or an item is chosen
+"Draw it yourself" stands beside "Picture from a file…" where the look of a thing or an item is chosen
 (`ComponentRefOptions.drawPicture`, `picture-picker-dialog.ts`). It is in the simple view.
 
 **For painting a map** it stands first in the row of the tilesets on the Brush page, and in "Add graphics", which "More"
@@ -80,7 +80,14 @@ nothing new. A picture is as large as a tile of the start map, 64 px at most.
 
 A picture of several tiles goes to "Own large drawings" (`own-pieces.ts`), eight tiles in a row, too, and is one of
 its `pieces`, so the palette takes it whole. In a session everybody has such a sheet of their own: a block needs free
-places side by side, and two people could take the same ones in the same moment. What is two tiles high begins with
+places side by side, and two people could take the same ones in the same moment.
+
+Nobody has to know that these are two sheets or more: on the Brush page they are one chip, "Own drawings", the first in the
+row (`withDrawnFirst` in `listed-sheets.ts`). The page shows them below each other (`SheetsBeside`), the small pictures first,
+always in the same order. One of them is the sheet that is painted with, and a tap on a picture of another one changes that
+(`MapBrushes.takeBeside`). In the file, in the Library and for a new map they stay what they are.
+
+What is two tiles high begins with
 its upper row above the hero and its lower one as a wall, as with a picture somebody marks on a sheet.
 
 ## A ground of one's own
@@ -88,7 +95,8 @@ its upper row above the hero and its lower one as a wall, as with a picture some
 "+ Own ground" begins the row of the ground brushes (`win.draw-ground`, `draw-new-ground.ts`): what is always there keeps its
 place, and the buildings and the button for a larger picture come behind it on a phone. It has its words there, too, for a plus
 alone says nothing of a ground; the second ground is a swipe away for that. On a phone this row and the one above have no
-bar: it lay across the words and took the taps, and a finger drags the rows themselves. One tile is drawn. It lies three by
+bar: it lay across the words and took the taps, and a finger drags the rows themselves. In a narrow window the wheel of a
+mouse moves them (`letWheelMoveRow`) and gives way to the page at either end; with the keys a row follows what has the focus. One tile is drawn. It lies three by
 three beside the paper from the first stroke on (`GameAround.isGround`), on the ground of the game.
 
 "Done" asks once (`new-ground-dialog.ts`): a name, and one of three edges, each seen on a patch of the ground itself. Soft
@@ -436,10 +444,11 @@ on one of them in between, whose pixels stay. For the friends it is one op for e
 
 ## A new figure
 
-"Draw it yourself" stands beside "Own picture…" in the windows "New character" and "New thing" (`draw-new-look.ts`). The
-page opens over the window, "Done" leads back with the drawing as the look, and "Create" brings it into the game
-(`own-look.ts`): a figure gets a sheet with its name, the picture of a thing goes to the other drawings. Until then nothing
-is in the game. An Undo of the new thing takes the drawing out again and back onto the page, unless something else shows
+"Draw it yourself" stands beside "Picture from a file…" in the windows "New character" and "New thing" (`draw-new-look.ts`). The
+page opens over the window, and "Done" makes what was drawn at once (`drawAndMake`, `own-look.ts`), with what the window says
+by then: beside a map it is in the hand, in the Library its page opens. Whoever typed no name gets the one that stood there,
+"Person" or "Person 2". Name and everything else can be changed there, so the window asks nothing that could not wait. With nothing drawn it leads back to the window. A figure gets a sheet with its name, the picture of a thing
+goes to the other drawings. An Undo of the new thing takes the drawing out again and back onto the page, unless something else shows
 it by now. Another drawing that was begun since is not written over. Whoever walks is drawn as a figure in both windows, everything else as one tile. Something to pick up has a row
 for its picture, and the page is there.
 

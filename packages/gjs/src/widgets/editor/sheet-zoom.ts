@@ -36,6 +36,8 @@ type Spot = readonly [x: number, y: number]
  * What was chosen lives as long as the widget: one window keeps it from game to game.
  */
 export class SheetZoom {
+  /** Other sheets in the same scroller, as near or far as this one. */
+  beside: readonly TileSheet[] = []
   private _wish: SheetWish = SHEET_TARGET_TILE
   private _pinch: Gtk.GestureZoom | null = null
   private _wheel: Gtk.EventControllerScroll | null = null
@@ -138,6 +140,7 @@ export class SheetZoom {
   private _draw(scale: number, around: Place, spot: Spot | null = null): void {
     const held = spot ?? this._spotAt(around)
     this._sheet.scale = scale
+    for (const other of this.beside) if (other.grid) other.scale = this.scaleFor(other.grid)
     if (held) this._scrollTo([held[0] * scale, held[1] * scale], around)
   }
 

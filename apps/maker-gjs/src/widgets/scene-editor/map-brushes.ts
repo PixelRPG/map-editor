@@ -5,6 +5,7 @@ import {
   type Engine,
   GdkSpriteSetResource,
   type GdkSpriteSheet,
+  type PickBeside,
   type SceneEditor,
   type SheetStampPick,
   sheetGridOf,
@@ -142,13 +143,16 @@ export class MapBrushes {
    * Re-derive the Brush sheet's wall hatch from `sprites` after a tile's
    * collision was edited (here, in the Library, or by a peer).
    *
-   * Ignored unless `spriteSetId` is the set the sheet is showing — the
-   * hatch must never describe a different tileset than the picture
-   * under it.
+   * The hatch must never describe a different tileset than the picture
+   * under it, so a set that is not the open one goes to its own.
    */
   refreshTileCollision(spriteSetId: string, sprites: readonly SpriteDataSet[] | undefined): void {
-    if (spriteSetId !== this.hand.sheetId) return
-    this._page.setCollision(spriteSetCollisionRefs(sprites))
+    const walls = spriteSetCollisionRefs(sprites)
+    if (spriteSetId !== this.hand.sheetId) {
+      this._page.setCollisionBeside(spriteSetId, walls)
+      return
+    }
+    this._page.setCollision(walls)
     this._host.wallsChanged()
   }
 
@@ -304,9 +308,23 @@ export class MapBrushes {
     const sheet = this._host.project()?.resource.spriteSets.get(spriteSetId)?.data
     if (!sheet || this.hand.sheetId !== spriteSetId) return
     const [first] = spriteIds
-    this.setTile(first)
     const [col, row, rows] = [first % sheet.columns, Math.floor(first / sheet.columns), spriteIds.length / columns]
-    if (spriteIds.length > 1) this.setStamp({ span: { col, row, columns, rows }, indices: [...spriteIds] })
+    this._hold({ span: { col, row, columns, rows }, indices: [...spriteIds] })
+  }
+
+  /** Somebody tapped a picture on another sheet that is on the page: that one is painted with now. */
+  async takeBeside(
+    project: LoadedProject,
+    references: readonly SpriteSetReference[] | undefined,
+    { spriteSetId, ...pick }: PickBeside,
+  ): Promise<void> {
+    await this.loadTileset(project, spriteSetId, references)
+    if (this.hand.sheetId === spriteSetId) this._hold(pick)
+  }
+
+  private _hold(pick: SheetStampPick): void {
+    this.setTile(pick.indices[0])
+    if (pick.indices.length > 1) this.setStamp(pick)
   }
 
   /** Take the block of `key` in the hand; `false` when it is none of the loaded sheet. */

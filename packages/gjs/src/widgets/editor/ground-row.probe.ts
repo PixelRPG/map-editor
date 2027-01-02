@@ -1,8 +1,10 @@
 /** The widget half of `ground-row.probe.spec.ts`, loaded lazily so the node test bundle never sees `gi://`. */
 
 import Gtk from '@girs/gtk-4.0'
+import { until } from '@pixelrpg/engine/until'
 
 import { atRest } from '../../utils/at-rest.probe.ts'
+import { controllersOf } from '../../utils/controllers.ts'
 import { BrushPage, type TerrainChipDescriptor } from './brush-page.ts'
 import { loadPackageStyles } from './phone-chrome.probe.ts'
 import { solidPaintableRect } from './pixel-probe.ts'
@@ -80,6 +82,31 @@ export async function openRow(isSmall: boolean) {
       const { from, to } = edges(chip(id))
       const at = row.get_hadjustment().get_value()
       return from >= at && to <= at + row.get_width()
+    },
+    /** One notch of a mouse wheel over the `tilesets` or the grounds: where the row is then, and whether the page does not get it. */
+    async wheel(what: 'tilesets' | 'grounds', notches: number) {
+      const over = what === 'grounds' ? row : page._tileset_scroller
+      const [wheel] = controllersOf(over, Gtk.EventControllerScroll).filter(
+        (one) => one.get_propagation_phase() === Gtk.PropagationPhase.CAPTURE,
+      )
+      const isTaken = wheel.emit('scroll', 0, notches) as unknown as boolean
+      await atRest(window)
+      return { at: over.get_hadjustment().get_value(), isTaken }
+    },
+    /** The arrow keys go through the chips to the last one: whether it is seen. */
+    async keysToLast(id: string) {
+      const group = groups.find((one) => one.get_toggle_by_name(id)) as Gtk.Widget
+      group.child_focus(Gtk.DirectionType.TAB_FORWARD)
+      const isThere = () => !!window.get_focus() && !!chip(id) && chip(id).is_ancestor(window.get_focus() as Gtk.Widget)
+      for (let i = 0; i < 20 && !isThere(); i++) window.child_focus(Gtk.DirectionType.RIGHT)
+      const isSeen = () => {
+        const { from, to } = edges(chip(id))
+        const at = row.get_hadjustment().get_value()
+        return from >= at && to <= at + row.get_width()
+      }
+      // GTK slides there.
+      await until(isSeen)
+      return { isThere: isThere(), isSeen: isSeen() }
     },
     close: () => window.destroy(),
   }

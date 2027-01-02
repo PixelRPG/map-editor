@@ -29,10 +29,17 @@ export type DrawOwnLook = (
   onDrawn: (look: OwnLook | null) => void,
 ) => void
 
+/** The way to draw it from a window that asks for a look. What was drawn is made at once: nobody draws a figure to leave it in a form. */
+export const drawAndMake =
+  (drawOwn: DrawOwnLook, make: (look: OwnLook) => void): NonNullable<OwnLooks['draw']> =>
+  (parent, look) =>
+    drawOwn(parent, look, (drawn) => drawn && make(drawn))
+
 /** The ways to a look that is not among the figures. */
 export interface OwnLooks {
   readonly askOwn: AskOwnPicture
-  readonly drawOwn?: DrawOwnLook
+  /** With `look` faintly below. What comes of it is no matter of the group. */
+  readonly draw?: (parent: Gtk.Widget, look: string | undefined) => void
 }
 
 /** Three times the pixels of a figure, so none is blurred. */
@@ -46,8 +53,6 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
   private readonly _rows: ChoiceRows
   private readonly _buttons = new Map<string, Gtk.ToggleButton>()
   private _own: { readonly button: Gtk.ToggleButton; readonly look: OwnLook } | null = null
-  /** The figure that was picked when somebody went to draw. */
-  private _lookBefore: string | undefined
 
   static {
     GObject.registerClass({ GTypeName: 'PixelRpgFigureChoiceGroup' }, FigureChoiceGroup)
@@ -69,51 +74,32 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
     if (own) this._offerOwn(own, first)
   }
 
-  /** One card for a picture of their own, wherever it is from: the last one counts. */
-  private _offerOwn({ askOwn, drawOwn }: OwnLooks, group: Gtk.ToggleButton | null): void {
+  /** One card for a picture from a file: the last one counts. */
+  private _offerOwn({ askOwn, draw }: OwnLooks, group: Gtk.ToggleButton | null): void {
     const marginTop = group ? 12 : 0
     const image = new Gtk.Image({ pixelSize: PICTURE_PX })
     const content = new Gtk.Box({ spacing: 12, halign: Gtk.Align.CENTER })
     content.append(image)
-    const label = new Gtk.Label()
-    content.append(label)
+    content.append(new Gtk.Label({ label: _('Own picture') }))
     const button = new Gtk.ToggleButton({ child: content, group, visible: false, marginTop })
-    const ask = new Gtk.Button({ label: _('Own picture…'), hexpand: true })
-    const take = (look: OwnLook) => {
-      const isDrawn = look.drawing !== undefined
-      this._own = { button, look }
-      image.set_from_paintable(pictureOfImport(look.sheet))
-      // Translators: on the button of a picture somebody drew in the app just now.
-      label.set_label(isDrawn ? _('Own drawing') : _('Own picture'))
+    const ask = new Gtk.Button({ label: _('Picture from a file…'), hexpand: true })
+    const take = (sheet: SpriteSetImportResult) => {
+      this._own = { button, look: { sheet } }
+      image.set_from_paintable(pictureOfImport(sheet))
       button.set_visible(true)
       button.set_active(true)
-      ask.set_label(isDrawn ? _('Own picture…') : _('Another picture…'))
+      ask.set_label(_('Another picture…'))
     }
-    signalsOf(ask).connect(ask, 'clicked', () => askOwn(this, (sheet) => take({ sheet })))
+    signalsOf(ask).connect(ask, 'clicked', () => askOwn(this, take))
     const ways = new Adw.WrapBox({ childSpacing: 12, lineSpacing: 12, marginTop, justify: Adw.JustifyMode.FILL })
-    if (drawOwn) ways.append(this._drawButton(drawOwn, (look) => (look ? take(look) : this._dropDrawn())))
+    if (draw) {
+      const pen = new Gtk.Button({ label: _('Draw it yourself'), hexpand: true })
+      signalsOf(pen).connect(pen, 'clicked', () => draw(this, this.getFigure()))
+      ways.append(pen)
+    }
     ways.append(ask)
     this.add(button)
     this.add(ways)
-  }
-
-  private _drawButton(drawOwn: DrawOwnLook, onDrawn: Parameters<DrawOwnLook>[2]): Gtk.Button {
-    const button = new Gtk.Button({ label: _('Draw it yourself'), hexpand: true })
-    signalsOf(button).connect(button, 'clicked', () => {
-      this._lookBefore = this.getFigure() ?? this._lookBefore
-      drawOwn(this, this._lookBefore, onDrawn)
-    })
-    return button
-  }
-
-  /** They wiped all of it again. */
-  private _dropDrawn(): void {
-    if (!this._own?.look.drawing) return
-    const { button } = this._own
-    const wasPicked = button.get_active()
-    this._own = null
-    button.set_visible(false)
-    if (wasPicked) this.suggest(this._lookBefore)
   }
 
   /** The figure that is picked before the person picks one. */
@@ -124,7 +110,7 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
     this._rows.bringIntoSight(button)
   }
 
-  /** The picture of their own the person brought or drew, while it is the pick on screen. */
+  /** The picture of their own the person brought, while it is the pick on screen. */
   getOwnLook(): OwnLook | undefined {
     return this._own?.button.get_active() ? this._own.look : undefined
   }

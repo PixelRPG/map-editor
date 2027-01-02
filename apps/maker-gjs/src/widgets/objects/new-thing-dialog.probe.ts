@@ -370,7 +370,7 @@ export function newThingWithOwnPicture(templateId: string, figures: readonly str
     button?.emit('clicked')
     return button !== null && button !== undefined
   }
-  const isAsked = press('Own picture…')
+  const isAsked = press('Picture from a file…')
   if (back) (page && find(page, (w) => w instanceof Gtk.ToggleButton))?.set_active(true)
   press('Create')
   window.destroy()

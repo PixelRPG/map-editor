@@ -1,5 +1,5 @@
 import type { LayerPlane } from '@pixelrpg/engine'
-import type { BrushMode, BrushPage, LayersPage, SelectedPage, SheetStampPick } from '@pixelrpg/gjs'
+import type { BrushMode, BrushPage, LayersPage, PickBeside, SelectedPage, SheetStampPick } from '@pixelrpg/gjs'
 
 /**
  * Inspector → top-bar + engine wiring, one function per page.
@@ -24,6 +24,8 @@ export interface BrushPageWiring {
   armObjectBrush(defId: string): void
   /** Re-point the sheet at another of the map's tilesets. */
   selectTileset(spriteSetId: string): void
+  /** Re-point it at the one of this picture, and take that in the hand. */
+  takeBeside(pick: PickBeside): void
   /** Add a starter pack to the project and this map, then paint with it. */
   addStarterPack(packId: string): void
   /** Take a ready-made house or cave into the hand. */
@@ -72,6 +74,10 @@ export function wireBrushPage(page: BrushPage, ctx: BrushPageWiring): void {
     ctx.collapseSheet()
   })
   page.connect('tileset-selected', (_p: BrushPage, spriteSetId: string) => ctx.selectTileset(spriteSetId))
+  page.connect('picked-beside', (_p: BrushPage, pick: PickBeside) => {
+    ctx.armPaintingTool()
+    ctx.takeBeside(pick)
+  })
   page.connect('starter-pack-selected', (_p: BrushPage, packId: string) => ctx.addStarterPack(packId))
   page.connect('ready-made-selected', (_p: BrushPage, id: string) => {
     ctx.takeReadyMade(id)

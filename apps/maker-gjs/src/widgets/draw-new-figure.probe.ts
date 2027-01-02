@@ -82,16 +82,22 @@ export function wayToDraw(window: Adw.ApplicationWindow, form: Adw.Dialog, drawI
       page.activate_action('picture.done', null)
       await until(() => window.get_visible_dialog() === form)
     },
+    /** "Done" with something drawn: the window that asked goes as well. */
+    async finish(page: PicturePage) {
+      page.activate_action('picture.done', null)
+      await until(() => window.get_visible_dialog() === null)
+      return window.get_visible_dialog() === null
+    },
     press: (words: string) => find(form, isButton(words))?.emit('clicked'),
     inside,
     line: (page: PicturePage) => (inside(page)._hint.get_visible() ? inside(page)._hint.label : null),
   }
 }
 
-/** Draw a person from the front, look once more, and make them. */
+/** Draw a person from the front: they are made by that. */
 export async function drawPerson() {
   const way = await openNewFigure()
-  const { store, group } = way
+  const { store } = way
   const before = new Set(store.entities().map(({ id }) => id))
   const page = await way.openPage()
   const { _papers: papers, _near_colours: colours } = way.inside(page)
@@ -112,14 +118,7 @@ export async function drawPerson() {
   page.goTo(1)
   const onStep = [colourAt(page.picture, 6, 0), way.line(page)]
   draw(page, [0, 5])
-  await way.leave(page)
-  const isPicked = group.getOwnLook()?.drawing !== undefined && group.getFigure() === undefined
-  const isCalled = find(group, isLabel('Own drawing')) !== null
-
-  const again = await way.openPage()
-  const [last, ownStep] = [way.line(again), (again.goTo(1), colourAt(again.picture, 0, 5))]
-  await way.leave(again)
-  way.press('Create')
+  const isGone = await way.finish(page)
   await until(() => store.entities().some(({ id }) => !before.has(id)))
   const made = store.entities().find(({ id }) => !before.has(id))
   const visual = made?.components.find(({ type }) => type === 'visual')
@@ -150,32 +149,29 @@ export async function drawPerson() {
     paleAfter,
     cut,
     onStep,
-    isPicked,
-    isCalled,
-    last,
-    ownStep,
+    isGone,
+    called: made?.name,
     sheet,
     pixels,
     isForgotten,
   }
 }
 
-/** Draw, and wipe it all again: the figure that was picked before is the look. */
+/** Look at the page, and draw and wipe it all again: nobody is made, and the figure that was picked before is the look. */
 export async function wipeIt() {
   const way = await openNewFigure('Pet')
-  const { group } = way
+  const { group, store } = way
   const look = group.getFigure()
+  const count = store.entities().length
+  const isAsBefore = () => group.getFigure() === look && way.form.get_mapped() && store.entities().length === count
   const first = await way.openPage()
   await way.leave(first)
-  const afterNothing = group.getFigure() === look && group.getOwnLook() === undefined
+  const afterNothing = isAsBefore()
   const page = await way.openPage()
   draw(page, [6, 3], [9, 9])
+  page.activate_action('picture.clear', null)
   await way.leave(page)
-  const isPicked = group.getOwnLook() !== undefined
-  const again = await way.openPage()
-  again.activate_action('picture.clear', null)
-  await way.leave(again)
-  const afterWiping = group.getFigure() === look && group.getOwnLook() === undefined
+  const afterWiping = isAsBefore()
   way.close()
-  return { hasLook: look !== undefined, afterNothing, isPicked, afterWiping }
+  return { hasLook: look !== undefined, afterNothing, afterWiping }
 }

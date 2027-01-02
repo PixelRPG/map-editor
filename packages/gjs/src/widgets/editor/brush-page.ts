@@ -13,6 +13,7 @@ import { forInput, onInputChanged } from '../../utils/input-kind.ts'
 import { inTwoLines } from '../../utils/two-lines.ts'
 import { rememberScroll, scrollRectIntoView, scrollRectToStart } from '../../utils/scroll-into-view.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
+import { letWheelMoveRow } from '../../utils/wheel-along.ts'
 import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
 import { BrushFinder, type ExampleWord, type ReadyMadeCard } from './brush-finder.ts'
 import { BuildingStrip, type HeldBuilding } from './building-strip.ts'
@@ -23,6 +24,7 @@ import { MOST_EXAMPLES, picturesToLookFor, pictureWords, searchWords, WALL_TAGS,
 import { SEARCHABLE_FROM, searchField, TARGET_PX } from './searchable-choices.ts'
 import { TerrainThumbnail } from './terrain-thumbnail.ts'
 import { SheetZoom } from './sheet-zoom.ts'
+import { type PickBeside, SheetsBeside } from './sheets-beside.ts'
 import { StarterPackShelf, type StarterPackCard } from './starter-pack-shelf.ts'
 import { TilePalette } from './tile-palette.ts'
 import { TileSheet } from './tile-sheet.ts'
@@ -61,6 +63,8 @@ export interface TilesetChipDescriptor {
   /** Sprite-set id — what {@link BrushPage} emits when the chip is tapped. */
   id: string
   name: string
+  /** What a chip is called that stands for several sheets: all with the same words here are one. */
+  chip?: string
   /**
    * The sheet's own texture, drawn whole by {@link SheetThumbnail}; an
    * icon stands in without one. The chip takes the FULL texture rather
@@ -76,6 +80,8 @@ export interface TilesetChipDescriptor {
   grid?: SheetGrid
   /** The picture of one of its tiles. */
   tile?: (cell: number) => Gdk.Paintable | null
+  /** What its tiles block, for "Show walls" where it is not the open one. */
+  collision?: ReadonlyMap<number, TileCollisionRef>
   /** What its ground brushes are called, for the search. */
   grounds?: ReadonlyArray<Pick<TerrainChipDescriptor, 'id' | 'name'>>
 }
@@ -142,6 +148,7 @@ export interface BrushPageSignals extends Adw.Bin.SignalSignatures {
   'object-brush-selected': (defId: string) => void
   'plane-selected': (plane: string) => void
   'tileset-selected': (spriteSetId: string) => void
+  'picked-beside': (pick: PickBeside) => void
   'terrain-selected': (terrainId: string) => void
   'layers-requested': () => void
   'mode-selected': (mode: BrushMode) => void
@@ -225,6 +232,7 @@ export class BrushPage extends Adw.Bin {
   declare _own_ground_chips: Adw.ToggleGroup
   declare _building_box: Gtk.Box
   declare _sheet_scroller: Gtk.ScrolledWindow
+  declare _sheets_box: Gtk.Box
   declare _sheet_bar: Gtk.Scrollbar
   declare _sheet_hint: Gtk.Label
   declare _walls_toggle: Gtk.ToggleButton
@@ -262,6 +270,8 @@ export class BrushPage extends Adw.Bin {
   /** And for the mode, which the host writes when the engine starts or ends zone editing. */
   private _modeEcho = false
   private _tilesets: readonly TilesetChipDescriptor[] = []
+  /** The one on the page; its chip may stand for others as well. */
+  private _openId: string | null = null
   /** The brushes of the loaded tileset; a search leaves chips for some of them. */
   private _terrains: readonly TerrainChipDescriptor[] = []
   private _readyMade: readonly ReadyMadeCard[] = []
@@ -313,6 +323,7 @@ export class BrushPage extends Adw.Bin {
           'own_ground_chips',
           'building_box',
           'sheet_scroller',
+          'sheets_box',
           'sheet_bar',
           'sheet_hint',
           'walls_toggle',
@@ -348,6 +359,8 @@ export class BrushPage extends Adw.Bin {
           'plane-selected': { param_types: [GObject.TYPE_STRING] },
           // A tileset chip was tapped — the host re-points the sheet.
           'tileset-selected': { param_types: [GObject.TYPE_STRING] },
+          // Something on another sheet of the same chip was tapped — the host re-points the sheet and takes it.
+          'picked-beside': { param_types: [GObject.TYPE_JSOBJECT] },
           // A brush chip was tapped — the host arms that terrain. Only
           // ever carries an id: a brush is disarmed by picking a tile,
           // not by tapping the armed chip again.
@@ -378,10 +391,20 @@ export class BrushPage extends Adw.Bin {
   declare emit: GObject.SignalMethods<this, BrushPageSignals>['emit']
 
   private _sheetZoom: SheetZoom
+  private _beside: SheetsBeside
 
   constructor() {
     super()
     this._sheetZoom = new SheetZoom(this._sheet, this._sheet_scroller, true)
+    this._beside = new SheetsBeside({
+      box: this._sheets_box,
+      open: this._sheet,
+      zoom: this._sheetZoom,
+      walls: this._walls_toggle,
+      wordOf,
+      onTaken: (pick) => this._takeBeside(pick),
+    })
+    for (const row of [this._tileset_scroller, this._terrain_row]) letWheelMoveRow(row)
     this._buildPlaneChips()
     // Whoever went down the tiles still sees the way to the things.
     this._rows_box.remove(this._mode_toggle)
@@ -552,8 +575,7 @@ export class BrushPage extends Adw.Bin {
   }
 
   private get _openTileset(): TilesetChipDescriptor | undefined {
-    const id = this._tileset_chips.get_active_name()
-    return this._tilesets.find((tileset) => tileset.id === id)
+    return this._tilesets.find(({ id }) => id === this._openId)
   }
 
   /** The ground brushes and tiles that the word finds, in their colours; everything as it is without a word. */
@@ -659,15 +681,24 @@ export class BrushPage extends Adw.Bin {
 
   /** The whole things whose smallest size is a picture on the open tileset. */
   private get _readyMadeHere() {
-    const open = this._openTileset?.id
+    return this._readyMadeOf(this._openId)
+  }
+
+  private _readyMadeOf(spriteSetId: string | null) {
     return this._readyMade.flatMap(({ id, onSheet }) =>
-      onSheet && onSheet.spriteSetId === open ? [{ id, block: onSheet.block }] : [],
+      onSheet && onSheet.spriteSetId === spriteSetId ? [{ id, block: onSheet.block }] : [],
     )
   }
 
-  /** What is offered whole and is this block of the open tileset. */
-  private _readyMadeOn(span: SheetSpan | null) {
-    return span && this._readyMadeHere.find(({ block }) => isSameBlock(block, span))
+  /** What is offered whole and is this block of the open tileset, or of the one that is named. */
+  private _readyMadeOn(span: SheetSpan | null, spriteSetId = this._openId) {
+    return span && this._readyMadeOf(spriteSetId).find(({ block }) => isSameBlock(block, span))
+  }
+
+  private _takeBeside(pick: PickBeside): void {
+    const building = this._readyMadeOn(pick.span, pick.spriteSetId)
+    if (building) this._takeReadyMade(building.id)
+    else this.emit('picked-beside', pick)
   }
 
   /** The tiles of the open tileset that are one of `cards` in its smallest size. */
@@ -789,7 +820,7 @@ export class BrushPage extends Adw.Bin {
       row.hscrollbarPolicy = isSmall ? Gtk.PolicyType.EXTERNAL : Gtk.PolicyType.AUTOMATIC
     for (const box of [this._finder.head, this._rows_box, this._tiles_pane]) box.set_spacing(isSmall ? 6 : 12)
     for (const box of [this._finder.head, this._rows_box]) box.set_margin_top(isSmall ? 6 : 12)
-    this._drawTilesetChips(this._tileset_chips.get_active_name())
+    this._drawTilesetChips()
     this._drawTerrainChips(this._shownTerrains)
     this._finder.setInsteadOfPlanes(null)
     this._placeBuildings()
@@ -825,6 +856,7 @@ export class BrushPage extends Adw.Bin {
     // A finger pans the tiles themselves.
     this._sheet_bar.set_visible(showsSheet && !this._isLow)
     this._sheet_scroller.set_visible(showsSheet)
+    this._beside.setVisible(!finding)
     this._empty_state.set_visible(!has)
     this._syncBuildings(has && !finding)
     // Found brushes stay on show beside the field, however far down the sheet the found tiles are.
@@ -903,7 +935,10 @@ export class BrushPage extends Adw.Bin {
     this._hasSheet = has
     this._sheet.setSheet(texture, grid)
     this._sheet.setCollision(collision)
-    if (!has) this.closeFind()
+    if (!has) {
+      this.closeFind()
+      this._beside.clear()
+    }
     this._syncParts()
   }
 
@@ -938,6 +973,12 @@ export class BrushPage extends Adw.Bin {
     this._sheet.setCollision(collision)
   }
 
+  /** The same for a sheet that is not the open one. */
+  setCollisionBeside(spriteSetId: string, collision: ReadonlyMap<number, TileCollisionRef>): void {
+    this._tilesets = this._tilesets.map((one) => (one.id === spriteSetId ? { ...one, collision } : one))
+    this._beside.setCollision(spriteSetId, collision)
+  }
+
   /** Whether what is in the hand stops the hero, `null` when it lays no tile. */
   setBrushStops(stops: BrushStops | null): void {
     this._brushStops = stops
@@ -960,16 +1001,20 @@ export class BrushPage extends Adw.Bin {
    * follow the host's answer rather than the tap.
    */
   selectTileset(spriteSetId: string): void {
-    if (!this._tileset_chips.get_toggle_by_name(spriteSetId)) return
+    const open = this._tilesets.find(({ id }) => id === spriteSetId)
+    if (!open) return
+    this._openId = spriteSetId
+    const together = this._sheetsOfChip(open)
     this._tilesetEcho = true
     try {
-      this._tileset_chips.set_active_name(spriteSetId)
+      this._tileset_chips.set_active_name(together[0].id)
     } finally {
       this._tilesetEcho = false
     }
-    const open = this._openTileset
-    this._sheet.setPieces(open?.pictures?.pieces ?? [])
-    if (open?.sheet && open.grid && open.sprites) this._sheet.setPictures(open.sheet, open.grid, open.sprites)
+    this._sheet.setPieces(open.pictures?.pieces ?? [])
+    if (open.sheet && open.grid && open.sprites) this._sheet.setPictures(open.sheet, open.grid, open.sprites)
+    this._beside.show(together, spriteSetId)
+    this._beside.setVisible(!this.isFinding)
   }
 
   /**
@@ -979,22 +1024,28 @@ export class BrushPage extends Adw.Bin {
    */
   setTilesets(tilesets: ReadonlyArray<TilesetChipDescriptor>, activeId: string | null): void {
     this._tilesets = tilesets
-    this._drawTilesetChips(activeId)
+    this._openId = tilesets.some(({ id }) => id === activeId) ? activeId : null
+    this._drawTilesetChips()
     this._showFound()
   }
 
-  private _drawTilesetChips(activeId: string | null): void {
+  /** All that the chip of `tileset` stands for, in the order they are listed: the first gives it its picture. */
+  private _sheetsOfChip(tileset: TilesetChipDescriptor): TilesetChipDescriptor[] {
+    return tileset.chip === undefined ? [tileset] : this._tilesets.filter(({ chip }) => chip === tileset.chip)
+  }
+
+  private _drawTilesetChips(): void {
     this._tilesetEcho = true
     try {
       discardToggles(this._tileset_chips)
       for (const tileset of this._tilesets) {
-        this._tileset_chips.add(
-          new Adw.Toggle({ name: tileset.id, child: tilesetChipChild(tileset, this._isSmall), tooltip: tileset.name }),
-        )
+        if (this._sheetsOfChip(tileset)[0] !== tileset) continue
+        const name = tileset.chip ?? tileset.name
+        const child = tilesetChipChild({ ...tileset, name }, this._isSmall)
+        this._tileset_chips.add(new Adw.Toggle({ name: tileset.id, child, tooltip: name }))
       }
-      if (activeId && this._tilesets.some((tileset) => tileset.id === activeId)) {
-        this._tileset_chips.set_active_name(activeId)
-      }
+      const open = this._openTileset
+      if (open) this._tileset_chips.set_active_name(this._sheetsOfChip(open)[0].id)
     } finally {
       this._tilesetEcho = false
     }

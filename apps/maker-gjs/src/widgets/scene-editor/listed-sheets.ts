@@ -1,7 +1,10 @@
-import type { SpriteSetReference } from '@pixelrpg/engine'
+import { type SpriteSetReference, spriteSetCollisionRefs } from '@pixelrpg/engine'
 import { GdkSpriteSetResource, sheetGridOf, terrainLabel, type TilesetChipDescriptor } from '@pixelrpg/gjs'
+import { gettext as _ } from 'gettext'
 
 import { spriteSetLabel } from '../../services/figures.ts'
+import { isOwnDrawings } from '../../services/own-drawings.ts'
+import { isOwnPieces } from '../../services/piece-on-sheet.ts'
 import type { LoadedProject } from '../../services/project-loader.ts'
 import { searchedPictures } from '../../services/starter-names.ts'
 import type { ListedSheet } from './ready-made-shelf.ts'
@@ -25,6 +28,7 @@ export async function listedSheets(
       sheet,
       grid: sheet ? sheetGridOf(set.data, sheet.get_width(), sheet.get_height()) : undefined,
       pictures: searchedPictures(set),
+      collision: spriteSetCollisionRefs(set.data.sprites),
       sprites: set.spriteSheet?.sprites,
       tile: (cell) => set.spriteSheet?.sprites[cell]?.createPaintable() ?? null,
       grounds: set.data.terrains?.map((terrain) => ({
@@ -33,5 +37,18 @@ export async function listedSheets(
       })),
     })
   }
-  return { sheets, chips }
+  return { sheets, chips: withDrawnFirst(chips) }
+}
+
+/**
+ * What somebody drew comes first, all of it as one chip: that the small pictures are in one file and the large ones in
+ * others is no matter of whoever looks for their tree.
+ */
+export function withDrawnFirst(chips: readonly TilesetChipDescriptor[]): TilesetChipDescriptor[] {
+  const small = chips.filter(({ id }) => isOwnDrawings(id))
+  const large = chips.filter(({ id }) => isOwnPieces(id))
+  const drawn = [...small, ...large]
+  // A name somebody gave the small ones is that of all.
+  const chip = small[0]?.name ?? _('Own drawings')
+  return [...drawn.map((one) => ({ ...one, chip })), ...chips.filter((one) => !drawn.includes(one))]
 }

@@ -1,5 +1,6 @@
 import type Gio from '@girs/gio-2.0'
 import type Gtk from '@girs/gtk-4.0'
+import { isCharacterEntity } from '@pixelrpg/engine'
 import { promptRename } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
@@ -243,6 +244,23 @@ export class LibraryVerbs {
     }
   }
 
+  /** Open the page of something that was just made. */
+  showNew(id: string): void {
+    const entity = this._host.store.findEntity(id)
+    if (entity && isCharacterEntity(entity)) {
+      this.landOn('characters')
+      this._showPerson(id)
+    } else this._library.objectsView.focusNewObject(id)
+  }
+
+  /** Their page is filled from the game first: it reads the sheets. */
+  private _showPerson(id: string): void {
+    void this._host
+      .people()
+      ?.refresh()
+      .then(() => this._library.castView.focusCharacter(id))
+  }
+
   /** `win.copy-character` / `win.copy-thing`: ask for the name of the second one, and show it. */
   private _presentCopy(kind: 'cast' | 'things', id: string): void {
     const store = this._host.store
@@ -255,11 +273,7 @@ export class LibraryVerbs {
     }).then((name) => {
       const made = name && copyEntity(store, id, name)
       if (!made) return
-      if (kind === 'cast')
-        void this._host
-          .people()
-          ?.refresh()
-          .then(() => this._library.castView.focusCharacter(made.id))
+      if (kind === 'cast') this._showPerson(made.id)
       else this._library.objectsView.focusObject(made.id)
       this._host.toasts.showUndoToast(
         _('Copied “%s”').replace('%s', () => original.name),

@@ -9,7 +9,7 @@ import { drawNewFigure, drawNewThing } from '../services/draw-new-look.ts'
 import { offeredTemplates } from '../services/entity-templates.ts'
 import { bringOwnLook, type OwnLook } from '../services/own-look.ts'
 import type { ProjectStore } from '../services/project-store.ts'
-import { find, isLabel, wayToDraw } from './draw-new-figure.probe.ts'
+import { wayToDraw } from './draw-new-figure.probe.ts'
 import { draw } from './draw-picture.probe.ts'
 import { openGame, settle } from './every-page.probe.ts'
 
@@ -27,6 +27,7 @@ export async function openNewThing(
   const game = await openGame(size, undefined, false)
   const { window, parts } = game
   game.act('mode', 'library')
+  game.act('library-chip', 'things')
   const open = () => {
     parts._library_view.objectsView.presentNewThing(templateOf(template))
     settle()
@@ -35,9 +36,9 @@ export async function openNewThing(
   return { ...game, store: parts._projectStore, open }
 }
 
-/** Draw a new `template`, look once more, and make it: what the page and the game show. */
+/** Draw a new `template`: what the page and the game show. */
 export async function drawThing(template: string) {
-  const { store, open, close } = await openNewThing(template)
+  const { store, open, close, parts } = await openNewThing(template)
   const before = new Set(store.entities().map(({ id }) => id))
   const way = open()
   const look = way.group.getFigure()
@@ -46,15 +47,7 @@ export async function drawThing(template: string) {
   const isGuided = paper.guide !== null && paper.below === null
   way.inside(page)._near_colours.emit('colour-chosen', RED)
   draw(page, [6, 3], [9, 3])
-  await way.leave(page)
-  const isPicked = way.group.getOwnLook()?.drawing !== undefined && way.group.getFigure() === undefined
-  const isCalled = find(way.group, isLabel('Own drawing')) !== null
-  // Nothing is in the game before "Create".
-  const isHeld = !store.data?.spriteSets.some(({ id }) => id.startsWith('own-'))
-  const again = await way.openPage()
-  const last = way.line(again)
-  await way.leave(again)
-  way.press('Create')
+  const isGone = await way.finish(page)
   await until(() => store.entities().some(({ id }) => !before.has(id)))
   settle()
   const made = store.entities().find(({ id }) => !before.has(id))
@@ -63,16 +56,16 @@ export async function drawThing(template: string) {
   const data = store.resource?.spriteSets.get(place.spriteSetId)?.data
   const picture = store.pictures.read(place)
   const sprite = data?.sprites.find(({ id }) => id === place.spriteId)
+  const { chip } = parts._library_view as unknown as { chip: string }
   const next = open()
   const isForgotten = (await next.openPage()).isClear
   close()
   return {
     hasLook: look !== undefined,
     isGuided,
-    isPicked,
-    isCalled,
-    isHeld,
-    last,
+    isGone,
+    called: made?.name,
+    onPage: chip,
     sheet: { id: place.spriteSetId, kind: data?.kind, sprites: data?.sprites.length },
     isNamed: made !== undefined && [data?.name, sprite?.name].includes(made.name),
     pixel: picture && colourAt(picture, 6, 3),

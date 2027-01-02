@@ -36,7 +36,7 @@ export class TitlePictureRow {
       emptyText: _('Choose one from your computer.'),
       choicePicture: (value) => pictureAt(this._model?.drawings.find((drawing) => drawing.value === value)?.path ?? ''),
       add: {
-        title: _('Own picture…'),
+        title: _('Picture from a file…'),
         run: (anchor, picked) =>
           choosePictureFile(anchor.get_root() as Gtk.Window | null, _('Images'), 'image/*', (path) =>
             picked(FILE + path),

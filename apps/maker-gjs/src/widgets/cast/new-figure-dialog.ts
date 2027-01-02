@@ -8,7 +8,13 @@ import type { FigureKind, FigureKindCard } from '../../services/new-figure.ts'
 import { nextThingName, resolveThingName } from '../../services/new-thing-draft.ts'
 import type { OwnLook } from '../../services/own-look.ts'
 import { cardGrid, choiceCard } from '../objects/choice-card.ts'
-import { type AskOwnPicture, type DrawOwnLook, type FigureCard, FigureChoiceGroup } from '../objects/figure-choice.ts'
+import {
+  type AskOwnPicture,
+  drawAndMake,
+  type DrawOwnLook,
+  type FigureCard,
+  FigureChoiceGroup,
+} from '../objects/figure-choice.ts'
 
 const DIALOG_WIDTH = 440
 const DIALOG_HEIGHT = 480
@@ -106,19 +112,22 @@ function namePage(
   if (player) group.add(player)
 
   const cards = looksOf(kind)
-  const looks = new FigureChoiceGroup({}, cards, { askOwn: askOwnPicture, drawOwn: drawOwnLook })
+  const looks = new FigureChoiceGroup({}, cards, {
+    askOwn: askOwnPicture,
+    draw: drawAndMake(drawOwnLook, (drawn) => commit(drawn)),
+  })
   looks.suggest(cards[0]?.id)
   const create = new Gtk.Button({ label: _('Create'), cssClasses: ['suggested-action'] })
-  const commit = () =>
+  const commit = (ownLook = looks.getOwnLook()) =>
     onCreate({
       kind,
       name: resolveThingName(entry.get_text(), suggestion),
       isPlayer: player?.get_active() ?? false,
       look: looks.getFigure(),
-      ownLook: looks.getOwnLook(),
+      ownLook,
     })
-  signalsOf(create).connect(create, 'clicked', commit)
-  signalsOf(entry).connect(entry, 'entry-activated', commit)
+  signalsOf(create).connect(create, 'clicked', () => commit())
+  signalsOf(entry).connect(entry, 'entry-activated', () => commit())
 
   const header = new Adw.HeaderBar()
   header.pack_end(create)

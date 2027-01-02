@@ -1906,6 +1906,10 @@ export class SceneEditorView extends ResponsiveEditorView {
       setActiveStamp: (pick) => this.brushes.setStamp(pick),
       armObjectBrush: (defId) => this.activate_action('win.set-object-brush', GLib.Variant.new_string(defId)),
       selectTileset: (id) => this.activate_action('win.select-tileset', GLib.Variant.new_string(id)),
+      takeBeside: (pick) => {
+        const [project, map] = [this._refProject, this._mapData]
+        if (project && map) void this.brushes.takeBeside(project, map.spriteSets, pick)
+      },
       addStarterPack: (id) => this.activate_action('win.add-starter-pack', GLib.Variant.new_string(id)),
       takeReadyMade: (id) => this.activate_action('win.take-ready-made', GLib.Variant.new_string(id)),
       colourBuilding: (part, colour) => this.brushes.colourBuilding(part, colour),

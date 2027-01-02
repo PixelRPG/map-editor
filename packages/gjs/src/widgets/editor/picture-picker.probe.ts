@@ -76,7 +76,7 @@ export async function openPicker() {
 }
 
 /** Bring a picture of one's own, or draw one, instead of a pick; the project has `sets` sets by then. */
-export async function bringOwnPicture(sets: number, button = 'Own picture…') {
+export async function bringOwnPicture(sets: number, button = 'Picture from a file…') {
   Adw.init()
   const window = new Adw.Window({ content: new Adw.Bin(), defaultWidth: 360, defaultHeight: 640 })
   window.present()
