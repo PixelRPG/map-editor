@@ -94,6 +94,34 @@ export default async () => {
       })
     }
 
+    await it('calls a recording by the next free number, and music by its own', async () => {
+      const window = probe.soundsOfWindow()
+      expect(window.nextName('sfx', [])).toBe('My sound 1')
+      expect(window.nextName('sfx', ['My sound 1', 'My sound 3', 'My music 2'])).toBe('My sound 2')
+      expect(window.nextName('music', ['My music 1', 'My sound 2'])).toBe('My music 2')
+      window.close()
+    })
+
+    await it('says why a file is not taken, with its very name, and puts in what is', async () => {
+      const window = probe.soundsOfWindow()
+      for (const problem of ['no-sound', 'too-large', 'too-long'] as const) window.report(problem)
+      expect(window.add()).toBe('bark')
+      expect(window.log).toStrictEqual([
+        'There is no sound in “Bello $& 50%d.mp3” that a game can play.',
+        '“Bello $& 50%d.mp3” is too big. A sound can be 10 MB at most.',
+        '“Bello $& 50%d.mp3” is longer than 30 seconds. Add it as music instead.',
+        'sfx bello.mp3 3 Bello',
+      ])
+      window.close()
+    })
+
+    await it('plays a recording as loud as the person plays their games now', async () => {
+      const window = probe.soundsOfWindow()
+      expect(window.loudness({ muted: false, volumeMaster: 0.5, volumeEffects: 0.5 })).toBe(0.25)
+      expect(window.loudness({ muted: true, volumeMaster: 0.5, volumeEffects: 0.5 })).toBe(0)
+      window.close()
+    })
+
     await it('lists the sounds of the game within the width of a phone', async () => {
       const page = probe.openSounds()
       expect(page.width() <= 360).toBe(true)

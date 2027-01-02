@@ -6,15 +6,19 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import type { SoundKind } from '@pixelrpg/engine'
 import type { ComponentRefOptions } from '@pixelrpg/gjs'
 
 import type { GameSoundsModel, SoundRow } from '../services/game-sounds.model.ts'
+import type { PlayerOptionsService } from '../services/player-options.service.ts'
+import type { ProjectStore } from '../services/project-store.ts'
 import { RECORDING_RATE } from '../services/recording.ts'
-import type { Recording, SoundMaker, SoundTools } from '../services/sound-maker.ts'
+import type { SoundFileProblem } from '../services/sound-file-check.ts'
+import type { Recording, SoundMaker, SoundMakerPorts, SoundTools } from '../services/sound-maker.ts'
 import type { SampleSource } from '../services/sound-recorder.ts'
 import { openWindow } from './application-window.probe.ts'
 import { SoundsPage } from './game/sounds-page.ts'
-import { RecordSoundDialog } from './record-sound-dialog.ts'
+import { type PlayRecording, RecordSoundDialog } from './record-sound-dialog.ts'
 
 export { hasDisplay } from './display.probe.ts'
 
@@ -167,6 +171,66 @@ export async function leaveWhileRecording(how: 'page' | 'map' | 'run' | 'quit'):
   await id
   window.destroy()
   return [before, after]
+}
+
+/** What the window says and does for a sound of one's own, with nothing written and nothing heard. */
+export function soundsOfWindow() {
+  const { window } = openWindow()
+  const { _sounds, _projectStore, _toasts, _playerOptions } = window as unknown as {
+    _sounds: { readonly _ports: SoundMakerPorts<Gtk.Widget> }
+    _projectStore: Pick<ProjectStore, 'addSound' | 'soundOptions'>
+    _toasts: { showNotice(words: string): void }
+    _playerOptions: PlayerOptionsService
+  }
+  const ports = _sounds._ports
+  const log: string[] = []
+  _toasts.showNotice = (words) => void log.push(words)
+  _projectStore.addSound = (kind, fileName, bytes, own) => {
+    log.push(`${kind} ${fileName} ${bytes.length} ${own}`)
+    return 'bark'
+  }
+  window.present()
+  return {
+    log,
+    /** The name of the next recording in a game with sounds of these names. */
+    nextName(kind: SoundKind, names: readonly string[]) {
+      const sounds = names.map((label) => ({ value: label, label, kind }))
+      _projectStore.soundOptions = () => ({ sounds, previewSound: () => {}, stopSound: () => {} })
+      return ports.nextName(kind)
+    },
+    report: (problem: SoundFileProblem) => ports.report(problem, 'Bello $& 50%d.mp3'),
+    add: () => ports.add('sfx', 'bello.mp3', new Uint8Array(3), 'Bello'),
+    /** How loud a recording is played back to somebody who set this. */
+    loudness(wishes: Parameters<PlayerOptionsService['set']>[0]) {
+      const { muted, volumeMaster, volumeEffects } = _playerOptions
+      const gain = { value: Number.NaN }
+      const real = globalThis.AudioContext
+      globalThis.AudioContext = silentAudio(gain)
+      const { tools } = madeUpTools()
+      ports.present({ kind: 'sfx', limitSeconds: 1, parent: window, tools, name: 'x' })
+      const dialog = window.get_visible_dialog() as Adw.Dialog
+      // Set while the page is open, as by somebody who finds it too loud.
+      _playerOptions.set(wishes)
+      ;(dialog as unknown as { _play: PlayRecording })._play(new Float32Array(8), () => {})()
+      globalThis.AudioContext = real
+      _playerOptions.set({ muted, volumeMaster, volumeEffects })
+      dialog.force_close()
+      settle()
+      return gain.value
+    },
+    close: () => window.destroy(),
+  }
+}
+
+/** Plays nothing and keeps how loud it would have been. */
+function silentAudio(gain: { value: number }): typeof AudioContext {
+  const node = { connect() {}, start() {} }
+  return class {
+    createBuffer = () => ({ getChannelData: () => new Float32Array(8) })
+    createGain = () => ({ ...node, gain })
+    createBufferSource = () => ({ ...node })
+    close = async () => {}
+  } as unknown as typeof AudioContext
 }
 
 const USED: SoundRow = {
