@@ -96,17 +96,17 @@ const kindOf = ({ kind, views }: Paper) =>
   kind === 'picture' ? `${Object.keys(views).length} views: ${Object.keys(views).join(', ')}` : `a ${kind}`
 
 /** Where a picture of a sheet is that somebody named, all its tiles where it has several. */
-async function placeCalled(
+export async function placeCalled(
   bench: Workbench,
   called: string,
   field: string,
 ): Promise<Pick<DrawnOver, 'name' | 'place'>> {
-  const { name } = await pictureNamed(bench, called)
+  const { name, figure } = await pictureNamed(bench, called)
   const [, spriteSetId, number] = /^(.+)#(\d+)$/.exec(name) ?? []
   const sheet = spriteSetId ? bench.store.resource?.spriteSets.get(spriteSetId)?.data : undefined
   if (!sheet || sheet.kind === 'character') {
     throw new Refusal(
-      `${field} is "${called}", ${sheet ? 'one step of a figure, and it would change in that step only' : 'which is on no sheet of the game'}. ` +
+      `${field} is "${called}", ${sheet || figure?.sheetId ? 'one step of a figure, and it would change in that step only' : 'which is on no sheet of the game'}. ` +
         'It takes a picture of a sheet, "garden#188" or "garden:Sign".',
     )
   }

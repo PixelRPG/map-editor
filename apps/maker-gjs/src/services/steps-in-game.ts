@@ -1,4 +1,11 @@
-import { NEIGHBOURS_OF, type Picture, type PixelChange, stepsOfMoments, withStep } from '@pixelrpg/drawing'
+import {
+  NEIGHBOURS_OF,
+  type Picture,
+  type PixelChange,
+  type StepPixels,
+  stepsOfMoments,
+  withStep,
+} from '@pixelrpg/drawing'
 import {
   editNameOf,
   isDrawnMovement,
@@ -8,12 +15,12 @@ import {
   type OwnMovement,
   type OwnMovementStep,
   PICTURE_STEP,
-  type PictureMovement,
 } from '@pixelrpg/engine'
 import { type Moment, readyMoments } from '@pixelrpg/gjs/picture-moves'
 
 import { momentsOfDrawn, type MovesStore, saidByTiles } from './moves-in-game.ts'
 import type { PicturePlace, PiecePlace } from './picture-edits.ts'
+import type { TileMoves } from './whole-ground.ts'
 
 /** One step of a picture, as one draws on it. */
 export interface StepInGame {
@@ -24,7 +31,7 @@ export interface StepInGame {
 }
 
 /** How long a new step stays. */
-const STEP_MS = 400
+export const STEP_MS = 400
 
 /**
  * The steps somebody draws on a picture of the game, for the drawing page. `null` for some tiles of a larger one.
@@ -87,19 +94,27 @@ export function stepsInGame(store: MovesStore, place: PicturePlace | PiecePlace)
 
 const newId = (): string => editNameOf({})
 
-function beginning(
-  picture: Picture,
-  now: readonly (PictureMovement | undefined)[],
-  drawn: () => readonly Moment[],
-): OwnMovement {
+function beginning(picture: Picture, now: TileMoves, drawn: () => readonly Moment[]): OwnMovement {
   const [first] = now
-  const isReady = isReadyMovement(first)
-  const moments = isReady ? readyMoments(picture, first.way, first.speed ?? 'usual') : drawn()
+  const moments = isReadyMovement(first) ? readyMoments(picture, first.way, first.speed ?? 'usual') : drawn()
   const steps = stepsOfMoments(picture, moments, MOST_OWN_STEPS)
   const all = steps.length > 1 ? steps : [0, 1].map(() => ({ ms: STEP_MS, pixels: {} }))
-  const neighbours = isReady ? NEIGHBOURS_OF[first.way] : now.find(isDrawnMovement)?.neighbours
+  return ownMovementOf(all, now)
+}
+
+/** These steps, the picture itself first, for a picture that says `now` how it moves: its neighbours go along as before. */
+export function ownMovementOf(
+  steps: readonly { readonly ms: number; readonly pixels: StepPixels }[],
+  now: TileMoves,
+): OwnMovement {
+  const [first] = now
+  const neighbours = isReadyMovement(first)
+    ? NEIGHBOURS_OF[first.way]
+    : isOwnMovement(first)
+      ? first.neighbours
+      : now.find(isDrawnMovement)?.neighbours
   return {
-    steps: all.map(({ ms, pixels }, at) => ({ id: at === 0 ? PICTURE_STEP : newId(), duration: ms, ...pixels })),
+    steps: steps.map(({ ms, pixels }, at) => ({ id: at === 0 ? PICTURE_STEP : newId(), duration: ms, ...pixels })),
     ...(neighbours && neighbours !== 'apart' && { neighbours }),
   }
 }

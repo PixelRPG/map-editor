@@ -47,6 +47,7 @@ export default async () => {
       await it('takes a word of several, and not a part of one', async () => {
         expect(picturesByWord([ROOM], ['long TABLE'], 'none').text).toContain(': 2 pictures.')
         expect(picturesByWord([ROOM], ['tablecloth'], 'none').text).toContain(': 1 picture.')
+        expect(picturesByWord([ROOM], ['"Long  table".'], 'none').text).toContain(': 2 pictures.')
       })
 
       await it('finds all tiles of a large picture, where only one has the name', async () => {
