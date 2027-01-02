@@ -8,7 +8,7 @@ import { scrollRectToStart } from '../../utils/scroll-into-view.ts'
 import { TARGET_PX } from './choice-picker-row.ts'
 import { type PictureCell, type PictureSetData, spriteIdAtCell } from './picture-picker.model.ts'
 import { readSheetAlpha } from './sheet-alpha.ts'
-import { type SheetGrid, sheetGridOf, spanOfIndex } from './tile-sheet.geometry.ts'
+import { type SheetGrid, type SheetSpan, sheetGridOf, spanOfIndex } from './tile-sheet.geometry.ts'
 import { TileSheet } from './tile-sheet.ts'
 
 /** A set of pictures to draw; `at` is its place among all there are. */
@@ -16,11 +16,15 @@ export interface ShelfSet {
   readonly at: number
   readonly label: string
   readonly loaded: GdkSpriteSetResource
+  /** Which of its tiles belong together as one picture. */
+  readonly pieces?: readonly SheetSpan[]
 }
 
 interface Drawn {
   readonly set: ShelfSet
   readonly sheet: TileSheet
+  /** The cells with something in them: the others cannot be taken. */
+  readonly cells: ReadonlySet<number>
 }
 
 interface ShelfHost {
@@ -53,7 +57,22 @@ export class PictureShelf {
     return this._drawn.length > 0
   }
 
-  /** Leave these in colour; `null` for all. */
+  /**
+   * The pictures that the cells `found` of a set are in, each once however many tiles it has: by a tile with the word,
+   * for of a house with a door one takes the door, else by the first with something in it.
+   */
+  picturesIn(at: number, found: ReadonlySet<number>): readonly PictureCell[] {
+    const drawn = this._drawn.find(({ set }) => set.at === at)
+    if (!drawn) return []
+    const { sheet, cells } = drawn
+    return sheet.picturesIn(found).flatMap((first) => {
+      const tiles = sheet.cellsOfPicture(first).filter((cell) => cells.has(cell))
+      const cell = tiles.find((tile) => found.has(tile)) ?? tiles[0]
+      return cell === undefined ? [] : [{ at, cell }]
+    })
+  }
+
+  /** Leave these pictures in colour; `null` for all. */
   setFound(found: readonly PictureCell[] | null): void {
     for (const { set, sheet } of this._drawn) {
       sheet.setFound(found && new Set(found.filter(({ at }) => at === set.at).map(({ cell }) => cell)))
@@ -122,6 +141,7 @@ export class PictureShelf {
     if (!texture || cells.size === 0) return null
     const sheet = new TileSheet({ pickOne: true })
     sheet.setSheet(texture, grid)
+    sheet.setPieces(set.pieces ?? [])
     // A thing with a see-through picture is not to be seen in the game.
     sheet.setPickable((cell) => cells.has(cell))
     sheet.update_property([Gtk.AccessibleProperty.LABEL], [set.label])
@@ -133,7 +153,7 @@ export class PictureShelf {
       if (spriteId !== null) this._host.onTaken(set, spriteId)
     })
     signals.connect(sheet, 'cursor-moved', (_s: TileSheet, cell: number) => this._host.onCursor(set, sheet, cell))
-    return { set, sheet }
+    return { set, sheet, cells }
   }
 }
 

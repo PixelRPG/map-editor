@@ -9,7 +9,7 @@ import { until } from '@pixelrpg/engine/until'
 import packageStyle from '../../index.css'
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import { presentPicturePicker } from './picture-picker-dialog.ts'
-import { spanOfIndex } from './tile-sheet.geometry.ts'
+import { type SheetSpan, spanOfIndex } from './tile-sheet.geometry.ts'
 import { TileSheet } from './tile-sheet.ts'
 
 const TILE = 16
@@ -162,33 +162,53 @@ export async function opensWith(isFor: 'thing' | 'somebody', setId = '') {
   return open
 }
 
-/** Two trees among the pictures: what the field says and which picture has the mark, after each Enter. */
-export async function stepThroughTrees(enters: number) {
+/** Two trees of one tile each. */
+const smallTrees = () => treesOn(sheetOf(4, [0, 1, 3]), [1, 3])
+
+/**
+ * Three trees of several tiles. Both tiles of the first have the word, of the second only the one below on the right,
+ * and of the third only one with nothing in it. An empty tile with the word belongs to none.
+ */
+export const largeTrees = () =>
+  treesOn(
+    sheetOf(7, [0, 1, 3, 5], 2),
+    [1, 8, 10, 4, 6],
+    [
+      { col: 1, row: 0, columns: 1, rows: 2 },
+      { col: 2, row: 0, columns: 2, rows: 2 },
+      { col: 4, row: 0, columns: 2, rows: 2 },
+    ],
+  )
+
+function treesOn(sheet: GdkSpriteSetResource, tiles: readonly number[], pieces?: SheetSpan[]): GdkSpriteSetResource {
+  for (const at of tiles) Object.assign(sheet.data.sprites[at], { name: 'Tree', tags: ['tree'] })
+  Object.assign(sheet.data, { pieces })
+  return sheet
+}
+
+/** Trees among the pictures: what the field says and which tile has the mark, after each Enter. */
+export async function stepThroughTrees(enters: number, trees = smallTrees) {
   Adw.init()
   const window = new Adw.Window({ content: new Adw.Bin(), defaultWidth: 360, defaultHeight: 640 })
   window.present()
   const picked: number[] = []
   await presentPicturePicker(window, {
     sets: [{ value: 'nature', label: 'Nature' }],
-    load: async () => {
-      const sheet = sheetOf(4, [0, 1, 3])
-      for (const at of [1, 3]) Object.assign(sheet.data.sprites[at], { name: 'Tree', tags: ['tree'] })
-      return sheet
-    },
+    load: async () => trees(),
     current: { setId: 'nature', data: { type: 'visual', spriteId: 0 } },
     isFor: 'thing',
     onPick: ({ spriteId }) => picked.push(spriteId),
   })
   const dialog = window.get_visible_dialog() as Adw.Dialog
   const entry = findA(dialog, Gtk.SearchEntry, (widget) => widget.placeholderText === 'Search')
-  const sheet = findA(dialog, TileSheet) as unknown as { _selectedSpan: { col: number } | null }
+  const sheet = findA(dialog, TileSheet)
   entry?.set_text('tree')
   entry?.emit('search-changed')
   const count = () => findA(dialog, Gtk.Label, (widget) => widget.has_css_class('numeric'))?.get_label()
   const seen: unknown[] = [count()]
   for (let i = 0; i < enters; i++) {
     entry?.emit('activate')
-    seen.push([count(), sheet._selectedSpan?.col])
+    seen.push([count(), sheet?.selectedSpan?.col, sheet?.selectedSpan?.row])
   }
   window.destroy()
   return { seen, picked }

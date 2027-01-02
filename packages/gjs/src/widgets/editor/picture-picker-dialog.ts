@@ -183,9 +183,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
       steps.set(null)
       return
     }
-    const found = open().flatMap((at) =>
-      [...search.foundIn(at, typed())].sort((a, b) => a - b).map((cell) => ({ at, cell })),
-    )
+    const found = open().flatMap((at) => shelf.picturesIn(at, search.foundIn(at, typed())))
     steps.set(found)
     stack.set_visible_child_name(found.length > 0 ? 'sheet' : 'nothing')
     if (!steps.first) return
@@ -212,7 +210,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   const show = () => {
     const sets = open().flatMap((at) => {
       const loaded = sheets[at]
-      return loaded ? [{ at, label: options.sets[at].label, loaded }] : []
+      return loaded ? [{ at, label: options.sets[at].label, loaded, pieces: searched[at]?.pieces }] : []
     })
     if (!shelf.show(sets)) {
       carriedRow.set_visible(false)
