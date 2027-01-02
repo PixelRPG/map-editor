@@ -177,6 +177,7 @@ import {
   itemChoices,
   type FlagOption,
   findEntityById,
+  type PictureSetOption,
   type RefOption,
 } from './project-store-entities.ts'
 import { CHOICE_EVENTS, RECORD_EVENTS } from './project-store-events.ts'
@@ -867,7 +868,7 @@ export class ProjectStore {
   /** Project ref-picker options (maps + appearance sheets) for the component inspectors. */
   refOptions(): {
     maps: RefOption[]
-    appearances: RefOption[]
+    appearances: PictureSetOption[]
     languages: TextLanguages
     flags: FlagOption[]
     items: RefOption[]

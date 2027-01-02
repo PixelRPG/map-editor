@@ -40,6 +40,7 @@ export declare const InternalChildren: [
   "bridge_row",
   "properties_group",
   "surface_row",
+  "delete_button",
 ];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
@@ -62,4 +63,5 @@ export interface Children {
   _bridge_row: Adw.SwitchRow;
   _properties_group: Adw.PreferencesGroup;
   _surface_row: Adw.ComboRow;
+  _delete_button: Gtk.Button;
 }

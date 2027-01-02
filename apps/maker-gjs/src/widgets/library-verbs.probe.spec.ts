@@ -212,7 +212,7 @@ export default async () => {
       expect(listed).toStrictEqual(['The $& village', 'Garden'])
       const picks = (go: () => void) => at.there(go).asked
       expect(picks(() => dialog.emit('sheet-selected', 'plum'))).toStrictEqual([['pictures.paintWith', 'plum']])
-      expect(picks(() => dialog.emit('tiles-shown', 'garden'))).toStrictEqual([['map.showTilesOf', 'garden']])
+      expect(picks(() => dialog.emit('tiles-shown', 'garden')).at(-1)).toStrictEqual(['map.showTilesOf', 'garden'])
       expect(picks(() => dialog.emit('import-requested'))).toStrictEqual([['pictures.import']])
       expect(picks(() => dialog.emit('draw-requested'))).toStrictEqual([['pictures.draw']])
       const { tiles } = packs()
@@ -222,6 +222,28 @@ export default async () => {
       dialog.emit('sheet-taken-off', 'village')
       const said = at.toasts().find((toast) => !before.has(toast))
       expect(wordsOf(said)).toBe('“The $& village” is off this map')
+      expect(did).toStrictEqual(['closed'])
+      at.close()
+    })
+
+    await it('has all that somebody drew as one: taken off together, and shown where some of it lies', async () => {
+      const map = 'blank-scene'
+      const at = await openLibrary({ map })
+      const sheets = [
+        { id: 'garden', name: 'Garden', tiles: 2 },
+        { id: 'own-pieces', name: 'Tree', tiles: 4 },
+        { id: 'own-drawings', name: 'My things', tiles: 0 },
+      ]
+      const { dialog, did, listed } = await moreTiles(at, 'off', sheets)
+      expect(listed).toStrictEqual(['My things', 'Garden'])
+      const shown = at.there(() => dialog.emit('tiles-shown', 'own-drawings')).asked
+      expect(shown.at(-1)).toStrictEqual(['map.showTilesOf', 'own-pieces'])
+      const before = new Set(at.toasts())
+      const asked = at.there(() => dialog.emit('sheet-taken-off', 'own-drawings')).asked
+      expect(asked.filter(([what]) => what === 'sheets.takeOff')).toStrictEqual([
+        ['sheets.takeOff', map, 'own-drawings', 'own-pieces'],
+      ])
+      expect(wordsOf(at.toasts().find((toast) => !before.has(toast)))).toBe('“My things” is off this map')
       expect(did).toStrictEqual(['closed'])
       at.close()
     })

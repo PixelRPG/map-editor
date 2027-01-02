@@ -3567,6 +3567,23 @@ export default async () => {
       expect([map.spriteSets.map(({ id }) => id), offer?.left()]).toStrictEqual([['ground'], false])
     })
 
+    await it('come and go several at once, with one way back, and stay together while one of them is used', async () => {
+      const { store, map, painted } = town()
+      const ids = () => map.spriteSets.map(({ id }) => id)
+      const [putOn, was] = [store.mapSheets.put('cave', 'ground', 'houses'), ids()]
+      // Only what is new there goes off again.
+      putOn?.undo()
+      expect([was, ids()]).toStrictEqual([['ground', 'houses'], ['ground']])
+      store.mapSheets.put('cave', 'houses')
+      painted.add('houses')
+      expect([store.mapSheets.takeOff('cave', 'ground', 'houses'), ids().length]).toStrictEqual([null, 2])
+      painted.clear()
+      const off = store.mapSheets.takeOff('cave', 'ground', 'houses')
+      expect([ids(), off?.left()]).toStrictEqual([[], true])
+      off?.undo()
+      expect([ids(), off?.left()]).toStrictEqual([['ground', 'houses'], false])
+    })
+
     await it('count what is on the canvas now, not what was saved last', async () => {
       const { store, painted } = town()
       Object.assign(store.project?.resource.maps.get('cave') ?? {}, { tilesOf: () => [{}] })

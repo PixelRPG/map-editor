@@ -1,7 +1,6 @@
 import type { SpriteSetData } from '@pixelrpg/engine'
 
-import { isOwnDrawings } from './own-drawings.ts'
-import { isOwnPieces } from './piece-on-sheet.ts'
+import { isOwnDrawings, isOwnPieces } from './drawn-sheets.ts'
 import { cellOfPicture, coverOf, type SheetRegion } from './starter-packs.ts'
 
 /**

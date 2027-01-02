@@ -3,9 +3,8 @@ import { floorSpriteIdOf, type GameProjectResource, type SpriteSetData } from '@
 import { GdkSprite, GdkSpriteSetResource, type SheetPart, terrainLabel } from '@pixelrpg/gjs'
 
 import { coverOfDrawn } from '../../services/drawn-cover.ts'
-import { drawnFirst, isDrawnSheet, nameOfDrawn } from '../../services/drawn-sheets.ts'
+import { drawnAsOne, isDrawnSheet, isOwnDrawings } from '../../services/drawn-sheets.ts'
 import { spriteSetLabel } from '../../services/figures.ts'
-import { isOwnDrawings } from '../../services/own-drawings.ts'
 import { floorCandidates, floorName } from '../../services/project-store-maps.ts'
 import { loadTilesetPacks, sheetOfPack, type StarterPackEntry } from '../../services/starter-pack-catalog.ts'
 import { cellOfPicture, coverOf } from '../../services/starter-packs.ts'
@@ -40,12 +39,10 @@ export function sheetToBeginWith(
  * of a large one is a piece of a tree.
  */
 export function withDrawnAsOne(choices: readonly TilesetChoice[]): TilesetChoice[] {
-  const ordered = drawnFirst(choices)
-  const [first, ...more] = ordered.filter(isDrawnSheet)
-  if (!first) return ordered
-  const floors = [first, ...more].filter(({ id }) => isOwnDrawings(id)).flatMap((one) => one.floors)
-  const drawn = { ...first, name: nameOfDrawn(ordered, ({ name }) => name), floors, beside: more.map(({ id }) => id) }
-  return [drawn, ...ordered.filter((one) => !isDrawnSheet(one))]
+  return drawnAsOne(choices, (drawn) => ({
+    floors: drawn.filter(({ id }) => isOwnDrawings(id)).flatMap(({ floors }) => floors),
+    beside: drawn.slice(1).map(({ id }) => id),
+  }))
 }
 
 /** A sheet of the game as a choice; `null` for figures and clothes, or when it cannot be read. */

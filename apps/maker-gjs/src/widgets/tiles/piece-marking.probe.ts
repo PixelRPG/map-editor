@@ -69,6 +69,7 @@ export async function openMarking(pieces: SheetPiece[], walls: number[] = []) {
     setTerrain: nothing,
     removeTerrain: nothing,
     drawOn: nothing,
+    deletePicture: () => false,
     sheetUsers: () => ({ maps: [], things: [], characters: [] }) as never,
   })
   view.attachDetail(pane)

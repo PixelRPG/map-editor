@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { MapData, SpriteSetReference } from '@pixelrpg/engine'
 
-import { sheetsNotOnMap } from './map-sheets.ts'
+import { listedSheets, offeredSheets, sheetsNotOnMap } from './map-sheets.ts'
 
 type Project = Parameters<typeof sheetsNotOnMap>[0]
 
@@ -41,6 +41,30 @@ export default async () => {
 
     await it('are none for a map that names no sheets: it has all of them', async () => {
       expect(sheetsNotOnMap(project({ castle: {} }), map(), new Set())).toStrictEqual([])
+    })
+
+    await it('are one for all that somebody drew, the first of them', async () => {
+      const sheet = (id: string, fit: 'same' | 'bigger') => ({ id, name: id, fit })
+      const drawn = [sheet('own-pieces', 'bigger'), sheet('own-drawings', 'bigger')]
+      expect(offeredSheets([sheet('castle', 'same'), ...drawn])).toStrictEqual([
+        sheet('own-drawings', 'bigger'),
+        sheet('castle', 'same'),
+      ])
+      expect(offeredSheets([drawn[0], sheet('own-pieces-2', 'same')])).toStrictEqual([
+        { id: 'own-pieces', name: 'Own drawings', fit: 'same' },
+      ])
+      expect(offeredSheets([sheet('castle', 'same')])).toStrictEqual([sheet('castle', 'same')])
+    })
+  })
+
+  await describe('the sheets a map has', async () => {
+    await it('are listed with all that somebody drew as one, used as soon as one of them is', async () => {
+      const sheet = (id: string, tiles: number, isFloor = false) => ({ id, name: id, tiles, isFloor })
+      const onMap = [sheet('ground', 9, true), sheet('own-pieces', 4), sheet('own-drawings', 3)]
+      expect(listedSheets(onMap)).toStrictEqual([sheet('own-drawings', 7), sheet('ground', 9, true)])
+      expect(listedSheets([sheet('own-drawings', 0), sheet('own-pieces', 0, true)])).toStrictEqual([
+        sheet('own-drawings', 0, true),
+      ])
     })
   })
 }

@@ -88,13 +88,23 @@ always in the same order, and the last picture drawn stands for a sheet, on its 
 (`MapBrushes.takeBeside`). A search goes through all of them: the hits are counted and gone through with Enter as on one
 sheet, and a sheet without any makes room.
 
-The Library and "New map" show them as one entry, too, the first one (`drawn-sheets.ts`), with the last picture drawn on it:
+Every other list shows them as one entry, too, the first one (`drawn-sheets.ts`), with the last picture drawn on it:
 
 - **The card in the Library** counts drawings, not tiles, for a tree of six tiles is one picture. Its page has the sheets below
   each other, and what somebody does on one is done to that one (`TilesView._openBeside`). Deleting the card deletes all of
-  them, with one Undo, and not as long as one is in use. Only the sheet of the small pictures can be renamed.
+  them, with one Undo, and not as long as one is in use. Nobody should lose all drawings for one they dislike, so the
+  menu says "Delete all pictures" and the question how many there are. Only the sheet of the small pictures can be renamed.
+- **"Delete this picture"** (`delete-drawing.ts`) is the last button of a chosen drawing. It takes the whole picture, with
+  all its tiles and its steps, without a question, for one Undo brings it back in its place. As long as a map, a thing, an
+  item, a scene or a ground brush shows a part of it, it stays, and the app says where that is. A step of a picture that
+  moves has no such button. The sheet goes with its last picture, and the page stays open as long as there is a drawing; on a phone
+  only the sheet about the tile closes.
 - **"New map"** gives the map all of them. As a floor it offers the small pictures, the newest first: a tile of a large one is a
   piece of a tree. It begins with a tileset and not with the drawings, unless the open map paints with them.
+- **"More" on the Brush page** puts all of them on the map with one tap and takes them off again with one, as long as no tile
+  of any lies there (`offeredSheets`, `listedSheets`). "Show me" goes to one that has tiles there.
+- **The pictures for a thing** have them as one set, drawn below each other (`PictureShelf`). The app says with `group` which
+  sets belong together (`appearanceOptions`), and the picture dialog knows nothing of drawings.
 
 In the file they stay what they are, and it does not know when a picture was drawn: within a sheet the last one is the newest,
 and between the small and the large ones nobody can tell, so the small ones come first.

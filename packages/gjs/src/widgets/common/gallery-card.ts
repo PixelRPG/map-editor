@@ -52,6 +52,8 @@ export interface GalleryCardItem {
   fallbackIcon?: string
   /** When true the card shows a trash affordance emitting `delete-requested`. */
   deletable?: boolean
+  /** What its menu says for that, where it is not what the other cards say. */
+  deleteLabel?: string
   /** When true the card's menu offers "Rename", emitting `rename-requested`. */
   renamable?: boolean
 }
@@ -355,7 +357,7 @@ export class GalleryCard extends Gtk.Overlay {
     this._menu.remove_all()
     this._menu.append(this._labels.open, 'card.open')
     if (this._item.renamable) this._menu.append(this._labels.rename, 'card.rename')
-    if (this._item.deletable) this._menu.append(this._labels.delete, 'card.delete')
+    if (this._item.deletable) this._menu.append(this._item.deleteLabel ?? this._labels.delete, 'card.delete')
   }
 }
 

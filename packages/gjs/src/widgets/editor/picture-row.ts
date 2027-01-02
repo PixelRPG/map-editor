@@ -8,7 +8,7 @@ import { signalsOf } from '../../utils/discard.ts'
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import type { PictureFor } from './picture-for-name.model.ts'
-import { type Picture, shownSpriteId } from './picture-picker.model.ts'
+import { type Picture, type PictureSetChoice, shownSpriteId } from './picture-picker.model.ts'
 import { presentPicturePicker } from './picture-picker-dialog.ts'
 import { fillPlaceholders } from '../../utils/placeholders.ts'
 
@@ -74,8 +74,9 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
   const draw = async () => {
     const shown = data
     const id = setId()
-    const sets = options.refOptions().appearances ?? options.refOptions().spriteSets ?? []
-    const listed = sets.find((s) => s.value === id)?.label
+    const sets: readonly PictureSetChoice[] = options.refOptions().appearances ?? options.refOptions().spriteSets ?? []
+    const set = sets.find((s) => s.value === id)
+    const listed = set?.group ?? set?.label
     if (note) row.set_subtitle(note)
     else if (!id) row.set_subtitle(_('Not chosen yet'))
     else if (listed) row.set_subtitle(listed)

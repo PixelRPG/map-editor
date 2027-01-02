@@ -17,7 +17,7 @@ export default async () => {
       const at = await probe.openGraphics()
       const [first, ...others] = at.cards()
       expect(first).toBe(
-        'own-drawings | Own drawings | 3 pictures | Not used by any map | Edit | Rename | Delete tileset',
+        'own-drawings | Own drawings | 3 pictures | Not used by any map | Edit | Rename | Delete all pictures',
       )
       expect(others.some((card) => card.startsWith('own-'))).toBe(false)
       expect(at.shown()).toStrictEqual(['1*', '2'])
@@ -78,6 +78,17 @@ export default async () => {
         ['own-drawings', 0],
       ])
       expect(others.some(({ id }) => id.startsWith('own-'))).toBe(false)
+    })
+
+    await it('goes onto a map as one, and off again with one Undo', async () => {
+      const at = await probe.putOnMap('own-pieces')
+      expect(at).toStrictEqual({
+        onMap: ['own-drawings', 'own-pieces'],
+        said: ['“Own drawings” is on this map now'],
+        shown: ['own-pieces'],
+        undos: 1,
+        after: [],
+      })
     })
 
     await it('is not what a new map begins with, unless the open one paints with it', async () => {

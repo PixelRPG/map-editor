@@ -1,10 +1,11 @@
 import type { Picture } from '@pixelrpg/drawing'
 import { firstSpriteId, type SpriteSetImportResult } from '@pixelrpg/gjs'
 
+import { usersOfPictures } from './delete-drawing.ts'
 import type { ThingPicture } from './new-thing.ts'
 import { type DrawingPlace, keepDrawings } from './own-drawings.ts'
 import type { ProjectStore } from './project-store.ts'
-import { isUsed, pictureUsers } from './sheet-users.ts'
+import { isUsed } from './sheet-users.ts'
 import type { BroughtPack } from './thing-pictures.ts'
 
 /** The look of somebody or something new that is not in the game yet: a file they chose, or what they drew just now. */
@@ -72,11 +73,7 @@ async function bringPicture(store: ProjectStore, picture: Picture, name: string)
 
 /** Off the sheet again, and the sheet with it when there is nothing else on it. `false` where something shows the picture by now. */
 function takeOut(store: ProjectStore, { spriteSetId, spriteId }: DrawingPlace): boolean {
-  const engine = store.liveEngine()
-  // What is painted on the open map counts as well.
-  if (engine?.currentMapId) engine.releaseMap(engine.currentMapId)
-  const ofPicture = { spriteSetId, ids: [spriteId], animations: [] }
-  if (!store.data || isUsed(pictureUsers(ofPicture, store.data, store.mapDatas()))) return false
+  if (!store.data || isUsed(usersOfPictures(store, spriteSetId, [spriteId]))) return false
   const isLast = store.resource?.spriteSets.get(spriteSetId)?.data?.sprites.every(({ id }) => id === spriteId)
   if (isLast && store.deleteSpriteSet(spriteSetId, { isUndo: true })) return true
   return store.sheets.takeOutPictures(spriteSetId, [spriteId], () => {})

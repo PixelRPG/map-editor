@@ -54,31 +54,33 @@ export class SheetsOnMaps {
   }
 
   /**
-   * Put one sheet of the project on a map, and say how to take it off again.
+   * Put sheets of the project on a map, and say how to take off again what is new there.
    * That holds as long as no tile of it lies there, whoever laid it. `null`
    * when there is nothing to add, or nothing to add it to.
    */
-  put(mapId: string, spriteSetId: string): UndoOffer | null {
-    if (this.has(mapId, spriteSetId)) return null
-    this.attach(mapId, [spriteSetId])
-    if (!this.has(mapId, spriteSetId)) return null
+  put(mapId: string, ...spriteSetIds: string[]): UndoOffer | null {
+    const missing = spriteSetIds.filter((id) => !this.has(mapId, id))
+    this.attach(mapId, missing)
+    const added = missing.filter((id) => this.has(mapId, id))
+    if (added.length === 0) return null
     return {
-      left: () => this.has(mapId, spriteSetId) && this._countTiles(mapId, spriteSetId) === 0,
-      undo: () => this._detach(mapId, spriteSetId),
+      left: () => added.every((id) => this.has(mapId, id) && this._countTiles(mapId, id) === 0),
+      undo: () => this._detach(mapId, added),
     }
   }
 
   /**
-   * Take a sheet off a map that has no tile of it; the game keeps it. `null`
-   * when it stays, because something of it lies there.
+   * Take sheets off a map that has no tile of any of them; the game keeps them. `null`
+   * when they stay, because something of one lies there.
    */
-  takeOff(mapId: string, spriteSetId: string): UndoOffer | null {
-    const sheet = this.of(mapId).find(({ id }) => id === spriteSetId)
-    if (!sheet || sheet.tiles > 0 || sheet.isFloor) return null
-    this._detach(mapId, spriteSetId)
+  takeOff(mapId: string, ...spriteSetIds: string[]): UndoOffer | null {
+    const sheets = this.of(mapId).filter(({ id }) => spriteSetIds.includes(id))
+    if (sheets.length === 0 || sheets.some(({ tiles, isFloor }) => tiles > 0 || isFloor)) return null
+    const taken = sheets.map(({ id }) => id)
+    this._detach(mapId, taken)
     return {
-      left: () => this._host.isThere(spriteSetId) && !this.has(mapId, spriteSetId),
-      undo: () => this.attach(mapId, [spriteSetId]),
+      left: () => taken.every((id) => this._host.isThere(id) && !this.has(mapId, id)),
+      undo: () => this.attach(mapId, taken),
     }
   }
 
@@ -155,8 +157,8 @@ export class SheetsOnMaps {
     return this._host.resource()?.maps.get(mapId)?.mapData?.spriteSets ?? []
   }
 
-  private _detach(mapId: string, spriteSetId: string): void {
-    this._change(mapId, (refs) => refs.filter(({ id }) => id !== spriteSetId))
+  private _detach(mapId: string, spriteSetIds: readonly string[]): void {
+    this._change(mapId, (refs) => refs.filter(({ id }) => !spriteSetIds.includes(id)))
   }
 
   private _change(mapId: string, change: (refs: readonly SpriteSetReference[]) => readonly SpriteSetReference[]): void {

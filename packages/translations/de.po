@@ -2780,6 +2780,10 @@ msgstr "Verteidigung"
 msgid "Delete"
 msgstr "Löschen"
 
+#. Translators: in the menu of the card with all the pictures somebody drew.
+msgid "Delete all pictures"
+msgstr "Alle Bilder löschen"
+
 msgid "Delete animation"
 msgstr "Animation löschen"
 
@@ -2813,6 +2817,13 @@ msgstr "Klang löschen"
 msgid "Delete task"
 msgstr "Aufgabe löschen"
 
+#. Translators: asked before all the pictures go that somebody drew themselves in this game.
+#, javascript-format
+msgid "Delete the picture you drew?"
+msgid_plural "Delete all %d pictures you drew?"
+msgstr[0] "Das Bild löschen, das du gemalt hast?"
+msgstr[1] "Alle %d Bilder löschen, die du gemalt hast?"
+
 msgid "Delete the selected thing"
 msgstr "Das ausgewählte Ding löschen"
 
@@ -2826,6 +2837,9 @@ msgstr "Ding löschen"
 
 msgid "Delete this brush"
 msgstr "Diesen Pinsel löschen"
+
+msgid "Delete this picture"
+msgstr "Dieses Bild löschen"
 
 msgid "Delete tileset"
 msgstr "Kachelsatz löschen"
@@ -3907,6 +3921,11 @@ msgstr "Boden"
 
 msgid "Ground brushes"
 msgstr "Boden-Pinsel"
+
+#. Translators: which ground brushes paint with this picture; %s is a list of their names.
+#, javascript-format
+msgid "Ground brushes: %s."
+msgstr "Boden-Pinsel: %s."
 
 msgid "Ground of the map"
 msgstr "Boden der Karte"
@@ -6537,6 +6556,7 @@ msgstr "Eigene Farbe"
 msgid "Own drawing"
 msgstr "Selbst gemalt"
 
+#. * What all that somebody drew is called, as long as they gave it no other name.
 #. Translators: the set of pictures of a game that somebody drew in the app.
 msgid "Own drawings"
 msgstr "Selbst gemalt"

@@ -29,6 +29,7 @@ import {
   textLanguages,
 } from '@pixelrpg/engine'
 import { isWeapon } from './new-item.ts'
+import { drawnFirst, isDrawnSheet, nameOfDrawn } from './drawn-sheets.ts'
 import { spriteSetLabel, type SpriteSetNaming } from './figures.ts'
 
 /**
@@ -49,6 +50,9 @@ export interface RefOption {
   value: string
   label: string
 }
+
+/** A set of pictures; those with the same `group` are one entry where one chooses. */
+export type PictureSetOption = RefOption & { group?: string }
 
 /** An item as the pickers list it, with what it looks like. */
 export type ItemOption = RefOption & {
@@ -135,7 +139,7 @@ export function buildRefOptions(
   placements?: readonly PlacementOption[],
 ): {
   maps: RefOption[]
-  appearances: RefOption[]
+  appearances: PictureSetOption[]
   languages?: TextLanguages
   flags: FlagOption[]
   items: ItemOption[]
@@ -161,10 +165,15 @@ export function buildRefOptions(
       ...(scope === 'thing' && { own: true }),
     })),
     maps: (maps ?? []).map((m) => ({ value: m.id, label: m.name ?? m.id })),
-    appearances: spriteSets
-      ? [...spriteSets.entries()].map(([id, set]) => ({ value: id, label: spriteSetLabel(id, set.data) }))
-      : [],
+    appearances: appearanceOptions(spriteSets ?? new Map()),
   }
+}
+
+/** Every set of pictures, those somebody drew first and as one group: they look for their picture, not for a file. */
+function appearanceOptions(spriteSets: ReadonlyMap<string, { data?: SpriteSetNaming }>): PictureSetOption[] {
+  const sets = [...spriteSets].map(([id, { data }]) => ({ id, label: spriteSetLabel(id, data) }))
+  const group = nameOfDrawn(sets, ({ label }) => label)
+  return drawnFirst(sets).map(({ id, label }) => ({ value: id, label, ...(isDrawnSheet({ id }) && { group }) }))
 }
 
 /** What the action lists have to know about the game systems; each is said only while it holds. */

@@ -7,6 +7,8 @@ import type { PicturePlace, PiecePlace } from './picture-edits.ts'
 import type { SheetUsers } from './sheet-users.ts'
 import type { TileChange } from './tile-change.ts'
 import type { UndoOffer } from './undo-toasts.ts'
+import { presentSheetInUse } from '../widgets/tiles/tiles-dialogs.ts'
+import { deleteDrawing } from './delete-drawing.ts'
 import { isDrawnSheet, nameOfDrawn } from './drawn-sheets.ts'
 import { spriteSetLabel } from './figures.ts'
 import { whenCalm } from './when-calm.ts'
@@ -220,5 +222,15 @@ export class TilesController {
     // Who draws with this sheet: it stays as long as somebody does.
     sheetUsers: (spriteSetId: string): SheetUsers => this.store.sheetUsers(spriteSetId),
     drawOn: (place: PicturePlace | PiecePlace) => this.host.drawOn(place),
+    deletePicture: (place: PicturePlace): boolean => {
+      const did = deleteDrawing(this.store, place)
+      if (did && 'users' in did) presentSheetInUse(this.view, did.name, did.users)
+      if (!did || !('offer' in did)) return false
+      // As long as there are more drawings the page stays open with them, whichever sheet they are on.
+      const left = [...(this.store.resource?.spriteSets.keys() ?? [])].some((id) => isDrawnSheet({ id }))
+      if (!left) this.view.leaveSheet(place.spriteSetId)
+      this.host.reports.reportDeleted(did.name, did.offer)
+      return true
+    },
   }
 }

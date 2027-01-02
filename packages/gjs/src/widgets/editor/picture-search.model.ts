@@ -24,15 +24,15 @@ export class PictureSearch {
 
   /**
    * The set to show for `typed`: one with a picture called just so, else one with
-   * anything found, and `home` before the others. `home` as well where none has it.
+   * anything found, and those of `home` before the others. The first of `home` as well where none has it.
    */
-  setFor(typed: string, home: number): number {
-    const hits = [home, ...this.sheets.keys()].filter((at) => this.foundIn(at, typed).size > 0)
+  setFor(typed: string, home: readonly number[]): number {
+    const hits = [...home, ...this.sheets.keys()].filter((at) => this.foundIn(at, typed).size > 0)
     const isJust = (at: number) => {
       const sheet = this.sheets[at]
       return !!sheet && isCalledJust(sheet.data, this.meant(typed), this.wordsOf)
     }
-    return hits.find(isJust) ?? hits[0] ?? home
+    return hits.find(isJust) ?? hits[0] ?? home[0] ?? 0
   }
 
   /** The words themselves, or what was meant by them where no set has that. */

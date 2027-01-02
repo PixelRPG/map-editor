@@ -9,6 +9,7 @@ import { drawOnGround, type GroundPicture } from './draw-on-ground.ts'
 import { drawNewGround } from './draw-new-ground.ts'
 import { drawOn } from './draw-on-picture.ts'
 import { drawToPaint } from './draw-to-paint.ts'
+import { isDrawnSheet, nameOfDrawn, sheetsBehind } from './drawn-sheets.ts'
 import { spriteSetLabel } from './figures.ts'
 import type { HandOnMap } from './hand-on-map.ts'
 import { type PullKept, pictureAt } from './keep-pull.ts'
@@ -181,12 +182,19 @@ export class MapPictures {
     this._host.mapView().brushes.holdPicture(place)
   }
 
-  /** Put a sheet of the game on the open map, if it is not there yet, and paint with it: `win.add-tileset(id)`. */
+  /**
+   * Put a sheet of the game on the open map, if it is not there yet, and paint with it: `win.add-tileset(id)`.
+   * One that somebody drew brings all they drew.
+   */
   async paintWith(spriteSetId: string): Promise<void> {
     const mapId = this._host.scenes.currentSceneId
-    const offer = await this._paintQuietlyWith(spriteSetId)
+    const { data, resource } = this._host.store
+    const sheets = data?.spriteSets ?? []
+    const offer = await this._paintQuietlyWith(spriteSetId, sheetsBehind(spriteSetId, sheets))
     if (!mapId || !offer) return
-    const name = spriteSetLabel(spriteSetId, this._host.store.resource?.spriteSets.get(spriteSetId)?.data)
+    const nameOf = ({ id }: { id: string }) => spriteSetLabel(id, resource?.spriteSets.get(id)?.data)
+    const isDrawn = isDrawnSheet({ id: spriteSetId })
+    const name = isDrawn ? nameOfDrawn(sheets, nameOf) : nameOf({ id: spriteSetId })
     // Translators: %s is the name of a sheet of tiles that was just put on the open map.
     const words = _('“%s” is on this map now')
     this._host.toasts.showUndoToast(
@@ -199,18 +207,23 @@ export class MapPictures {
    * The same without a word of it, for who has a picture in the hand: of the picture nothing is on the map yet.
    * "More" takes the sheet off again. Answers the way back, where the map did not have it before.
    */
-  private async _paintQuietlyWith(spriteSetId: string): Promise<UndoOffer | null> {
+  private async _paintQuietlyWith(spriteSetId: string, all = [spriteSetId]): Promise<UndoOffer | null> {
     const project = this._host.project()
     const mapId = this._host.scenes.currentSceneId
     if (!project || !mapId) return null
     const show = () => this._host.mapView().showAddedTileset(project, mapId, spriteSetId)
-    return (await this._putOnMap(mapId, spriteSetId, show)).offer
+    return (await this._putOnMap(mapId, spriteSetId, show, all)).offer
   }
 
   /** Answers whether it is there, and the map has read it, with the way back where it is new; `show` comes before that. */
-  private async _putOnMap(mapId: string, spriteSetId: string, show?: () => Promise<void>): Promise<SheetPut> {
+  private async _putOnMap(
+    mapId: string,
+    spriteSetId: string,
+    show?: () => Promise<void>,
+    all = [spriteSetId],
+  ): Promise<SheetPut> {
     const { store, toasts } = this._host
-    const offer = store.mapSheets.put(mapId, spriteSetId)
+    const offer = store.mapSheets.put(mapId, ...all)
     if (!store.mapSheets.has(mapId, spriteSetId)) {
       toasts.showToast(_('These pictures cannot be opened'))
       return { isThere: false, offer: null }

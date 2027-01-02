@@ -239,5 +239,19 @@ template $PixelRpgTileInspector : Adw.Bin {
         };
       }
     }
+
+    // Only for what somebody drew. Last, so that nobody meets it on the way to the questions.
+    Gtk.Button delete_button {
+      label: _("Delete this picture");
+      halign: center;
+      height-request: 44;
+      margin-top: 12;
+      visible: false;
+
+      styles [
+        "destructive-action",
+        "pill",
+      ]
+    }
   }
 }
