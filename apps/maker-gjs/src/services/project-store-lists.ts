@@ -33,6 +33,7 @@ import {
   type ProjectOpSender,
   startOf,
 } from './project-store-broadcast.ts'
+import type { ChangedRecord, Entry } from './step-records.ts'
 
 /** A list of the project whose entries have an id, and each is an edit of its own for the others. */
 interface KeptList<T> {
@@ -136,6 +137,18 @@ export function takeOutOfList<T extends { id: string }>(store: ListPorts, list: 
   list.sendRemove(store.out(), id)
   store.say(list.changed)
   return { ...previous }
+}
+
+const LISTS = { flags: FLAGS, items: ITEMS, routines: ROUTINES, tasks: TASKS }
+
+/** Put the entry `after` into its list, or take it out where there is none. */
+export function putRecord(
+  store: ListPorts,
+  { list, id, before, after }: Exclude<ChangedRecord, { list: 'entityLibrary' }>,
+): void {
+  const kept = LISTS[list] as KeptList<Entry>
+  if (after) putInList<Entry>(store, kept, after, before ?? undefined)
+  else takeOutOfList(store, kept, id)
 }
 
 /**

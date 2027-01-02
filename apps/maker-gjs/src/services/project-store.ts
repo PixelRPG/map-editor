@@ -136,7 +136,8 @@ import {
   type StepWaits,
   takeStepBack,
 } from './own-map-edit.ts'
-import { type ChangedRecord, OneStep } from './one-step.ts'
+import { OneStep } from './one-step.ts'
+import type { ChangedRecord } from './step-records.ts'
 import { askersFor } from './people-asked-for.ts'
 import { neededBy } from './things-steps-need.ts'
 import { NEW_WEAPON_STRENGTH, newItem } from './new-item.ts'
@@ -186,6 +187,7 @@ import {
   ITEMS,
   type ListPorts,
   putInList,
+  putRecord,
   ROUTINES,
   TASKS,
   takeOutIfUnused,
@@ -475,7 +477,7 @@ export class ProjectStore {
     this.pictures.clear()
     this.goneThings.clear()
     this.deletionSteps.clear()
-    this._oneStep.clear()
+    this.steps.clear()
     this._saveMigratedSheets()
     this.deleted.open(project?.resource.path ?? null)
     // Old maps named flags by text: loading them added flags to the project, which
@@ -617,41 +619,33 @@ export class ProjectStore {
             maps: this._closedMaps(resource),
             engine: this.liveEngine(),
             session: this._session,
-            step: this._oneStep.current,
+            step: this.steps.current,
           }
         : null
   }
 
-  private readonly _oneStep = new OneStep({
+  /** What belongs together for whoever makes it, and the way back. */
+  readonly steps = new OneStep({
     data: () => this.data,
+    maps: () => this.mapDatas(),
     histories: () => this._project?.editHistories,
     sayingOnce: (run) => this._events.together(run),
     save: () => this._persistProject(),
     put: (record) => this._putRecord(record),
+    back: (step) => takeStepBack(this._stepPorts(), step),
   })
 
   /** Make several changes that are one for whoever makes them, see {@link OneStep}. */
   asOneStep<T>(run: () => T): T {
-    return this._oneStep.make(run)
-  }
-
-  /** What changed in the lists of the project with `step` of a map. */
-  recordsOf(step: Command): readonly ChangedRecord[] {
-    return this._oneStep.recordsOf(step)
-  }
-
-  /** `go` takes `step` of the open map back or does it again. Do the same with what changed in the project with it. */
-  takeRecords<T>(which: 'undo' | 'redo', step: Command, go: () => T): T {
-    return this._oneStep.take(which, step, go)
+    return this.steps.make(run)
   }
 
   /** Only what differs between the two, so what somebody changed since stays. */
-  private _putRecord({ list, before, after }: ChangedRecord): void {
+  private _putRecord(record: ChangedRecord): void {
     const { data } = this
-    if (list === 'items') this.upsertItem(after, before)
-    else if (list === 'routines') this.upsertRoutine(after, before)
-    else if (list === 'tasks') this.upsertTask(after, before)
-    else if (data && this._storeEntity(data, after, before) !== false) {
+    if (record.list !== 'entityLibrary') putRecord(this._listPorts, record)
+    else if (!record.after) this.removeEntity(record.id, 'game')
+    else if (data && this._storeEntity(data, record.after, record.before ?? undefined) !== false) {
       this._persistProject()
       this._events.emit('entity-library-changed', { source: 'game' })
     }
@@ -735,7 +729,8 @@ export class ProjectStore {
     const project = this._project
     if (!project) return null
     const { resource, editHistories: histories } = project
-    return { maps: this._closedMaps(resource), engine: this.liveEngine(), session: this._session, histories }
+    const [engine, step] = [this.liveEngine(), this.steps.current]
+    return { maps: this._closedMaps(resource), engine, session: this._session, histories, step }
   }
 
   /** Give a map other edges, see {@link resizeMap}; `null` when nothing was changed. */
@@ -755,7 +750,7 @@ export class ProjectStore {
 
   /** Take it back, whatever was done after it, see {@link takeStepBack}. */
   takeStepBack(step: Command): boolean {
-    return takeStepBack(this._stepPorts(), step)
+    return this.steps.take('undo', step, () => takeStepBack(this._stepPorts(), step))
   }
 
   /** Whether `step` is done on some map and can be taken back. */
@@ -791,7 +786,7 @@ export class ProjectStore {
    * the undo: words keep their language either way.
    */
   setLanguages(languages: ProjectLanguages): boolean {
-    return this._oneStep.together(() => this._putLanguages(languages))
+    return this.steps.together(() => this._putLanguages(languages))
   }
 
   private _putLanguages(languages: ProjectLanguages): boolean {
@@ -802,8 +797,7 @@ export class ProjectStore {
     this._persistProject()
     broadcastLanguages(this._out, this.languages(), data.plainTextLanguage, { default: first, others })
     // An arrow on the map would call everybody by the other language again, and leave this one the first.
-    if (this.languages().default !== first)
-      this._oneStep.make(() => namesFollowLanguage(this, first), { undoable: false })
+    if (this.languages().default !== first) this.steps.make(() => namesFollowLanguage(this, first), { undoable: false })
     this._events.emit('languages-changed', undefined)
     return true
   }
@@ -1941,7 +1935,7 @@ export class ProjectStore {
    * back to old values. A failure is told once, until its cause changes.
    */
   private _persistProject(): void {
-    if (this._oneStep.savesLater()) return
+    if (this.steps.savesLater()) return
     const resource = this.resource
     if (!resource?.data) return
     const { written, heldBack, ofNewer } = writeProjectData(this.io, resource.path, resource.data)
