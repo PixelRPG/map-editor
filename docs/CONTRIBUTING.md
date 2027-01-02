@@ -143,13 +143,14 @@ Fix every error *and* warning. CI does not distinguish.
 
 ## What CI runs
 
-`.github/workflows/ci.yml`, on every PR, four jobs side by side:
+`.github/workflows/ci.yml`, on every PR, five jobs side by side:
 
 - **check, build, suites**: `gjsify install --immutable`, `gjsify system-check`,
   `gjsify upgrade --check`, `biome ci packages apps scripts`, `gjsify blueprint types --check`,
   `gjsify foreach check:barrels -v -t`, `gjsify foreach check -v -t`, `gjsify foreach build -v -t`,
   every `scripts/check-*.mjs`, and the suites of all packages
-- **real widgets, open a map**: `node scripts/run-display-tests.mjs`, then the built maker opens a map
+- **real widgets** and **real widgets, open a map**: `node scripts/run-display-tests.mjs --share 1/2` and
+  `2/2`, then the built maker opens a map
 - **play in Chrome** and **play in WebKitGTK and Firefox**: `node scripts/play-in-browser.mjs`,
   in Chrome the beginning of "Runaway Harvest" (`node scripts/play-harvest.mjs short`), and in Chrome
   and Firefox the same for two at one keyboard (`short two`); the whole of it is played each night,

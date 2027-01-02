@@ -8,7 +8,8 @@
  * both packages side by side, `--here` from a package its own, each on a screen of
  * its own (`with-display.sh`, or the command in `PIXELRPG_DISPLAY`). With
  * `--on-my-desktop` they run one after the other on the display that is there,
- * because parts side by side would take the focus from each other.
+ * because parts side by side would take the focus from each other. `--share 1/2`
+ * runs the parts one job of CI has, and another has the rest (`shares.mjs`).
  *
  * Each package is built once, and each part has settings and games of its own
  * (`test-home.mjs`). Output goes to `dist/test-logs/display-<part>.log`; the
@@ -16,12 +17,13 @@
  */
 import { spawn } from 'node:child_process'
 import { closeSync, mkdirSync, openSync, readFileSync, writeSync } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 import { claim } from './one-run.mjs'
 import { grownParts, grownWords, longSpecs, longWords } from './part-times.mjs'
 import { ON_DESKTOP, screens } from './screen.mjs'
+import { shareAsked, sharesOf } from './shares.mjs'
 import { entryFor, isGlPart, packagesWithSpecs, specsSaid, TIMES } from './specs.mjs'
 import {
   annotate,
@@ -38,7 +40,11 @@ import { RUN_LIMIT, runTasks, shareOfLimit } from './test-parts.mjs'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = 'dist/display'
 const isHere = process.argv.includes('--here')
-const PACKAGES = isHere ? [process.cwd()] : packagesWithSpecs('display').map((folder) => join(ROOT, folder))
+const share = shareAsked(process.argv)
+/** Folder → its parts that run here; all of them where nobody says. */
+const SHARE = share && sharesOf(share.of)[share.number - 1]
+const FOLDERS = SHARE ? [...SHARE.keys()] : packagesWithSpecs('display')
+const PACKAGES = isHere ? [process.cwd()] : FOLDERS.map((folder) => join(ROOT, folder))
 /** The parts share the display that is there. */
 const isShared = process.argv.includes(`--${ON_DESKTOP}`)
 const screenFor = screens(isShared)
@@ -134,7 +140,7 @@ async function runPart({ dir, entry, part, specs }) {
 }
 
 claim(PACKAGES.map((dir) => join(dir, OUT)))
-const packages = PACKAGES.map((dir) => ({ dir, ...entryFor(dir, 'display') }))
+const packages = PACKAGES.map((dir) => ({ dir, ...entryFor(dir, 'display', SHARE?.get(relative(ROOT, dir))) }))
 const results = []
 await runTasks(
   packages.map((one) => () => build(one)),
