@@ -458,7 +458,7 @@ It is asked in two places. A step is `WALKED_ONTO_TILE`. An arrival has no step,
 
 ## Carrying things
 
-`carrying` is switchable and owns `carriable`: whoever has it can be lifted. Its fields say whether it breaks when it is thrown, what is in it then, what it does to an enemy it hits, and what stays behind where it stood. The action button lifts what one faces, and throws what one has over the head; the attack button puts it down gently. `CarrySystem` decides, `CarriedLookSystem` shows it, and `services/carrying.ts` is what both a hero and a scene use.
+`carrying` is switchable and owns `carriable`: whoever has it can be lifted. Its fields say whether it breaks when it is thrown, what is in it then, what it does to an enemy it hits, and what stays behind where it stood. The action button lifts what one faces, and throws what one has over the head; the attack button puts it down gently. `CarrySystem` decides, `CarriedLookSystem` shows what is over a head and `ThingsOnTheWay` (`services/things-on-the-way.ts`) what is on its way from or to a tile, and `services/carrying.ts` is what both a hero and a scene use.
 
 **Nothing is ever lost.** Whatever happens to its hero, a thing is in one pair of hands or on a tile somebody can walk to, on its own map. That rests on two answers that everybody asks:
 
@@ -487,7 +487,7 @@ An app that does not know either keeps what the file says and leaves the sign wh
 
 What grows and what was put into the earth leaves a hole, a pot does not: the tags of the picture say it (`leavesHole`). In a game that carries, a new sign can be pulled out from the start (`carriedWhenNew`); a barrel or a plant is made with "Something to carry".
 
-**A thrown thing is where it lands at once.** Its tile and the record change in the moment of the throw, so nobody walks in there, and a save or a door in between is never wrong. That it flies is only seen: `THING_THROWN` says who threw what and how far, and each device draws the bow and the shadow (`CarriedLookSystem`). `FliesComponent` keeps it from being lifted meanwhile. No hero, friend or person is ever hit by it.
+**A thrown thing is where it lands at once.** Its tile and the record change in the moment of the throw, so nobody walks in there, and a save or a door in between is never wrong. That it flies is only seen: `THING_THROWN` says who threw what and how far, and each device draws the bow and the shadow (`services/seen-flight.ts`). `FliesComponent` keeps it from being lifted meanwhile. No hero, friend or person is ever hit by it.
 
 **At an enemy.** With an enemy in the way the thing flies at them (`ThrowGoal.aim`), while its own tile, and with it the record, is the last free one before them, or one beside whoever throws. Behind an enemy that never goes away nobody would get to it. The device that leads looks in each frame whom the flight meets (`whoIsHit`), also one who runs into it only now:
 
