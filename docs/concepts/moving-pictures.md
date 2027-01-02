@@ -280,7 +280,8 @@ What it costs:
 | The ready-made ways for the assistant: a field of `build`, and the steps in words and in a picture ([Pictures that move](assistant-tools.md#pictures-that-move)) | **landed** |
 | What moves, moves in the Library and the palette as well | **landed** |
 | A whole ground moves with one choice on the drawing page | **landed** |
-| Steps of one's own for the assistant | planned |
+| Steps of one's own for the assistant, in a game that is closed (`keep_picture` with `steps_of`, `keep-steps.ts`) | **landed** |
+| The same while the game is open in the maker, with a message and its Undo there | planned |
 
 ## Open questions
 
@@ -296,7 +297,7 @@ What it costs:
   `baked-chunks.ts`, `next-picture.ts`
 - `packages/engine/src/resource/spriteset-graphics.ts` (`withMovement`), `SpriteSetResource.ts`
 - `packages/drawing/src/moved-by.ts` (`movedBy`, `waysToMove`), `movement.ts` (beats, neighbours), one file for each way, `pixel-map.ts`,
-  `colour-kinds.ts`, `step-pixels.ts` (what is drawn in a step)
+  `colour-kinds.ts`, `step-pixels.ts` (what is drawn in a step), `step-remarks.ts` (steps that flash, jump or slide)
 - Between two people: `packages/engine/src/sync/project-ops/sheets.ts` (`SpriteSetMovesOp`, `SpriteSetPixelsOp.step`),
   `apps/maker-gjs/src/services/step-edits.ts` (strokes), `steps-in-game.ts` (the list)
 - On the drawing page: `packages/gjs/src/widgets/picture/` (`moves-button.ts`, `movement-choice.ts`, `moving-card.ts`, `piece-of-ground.ts`, `picture-moves.ts`;

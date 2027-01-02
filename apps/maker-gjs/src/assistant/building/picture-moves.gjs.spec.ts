@@ -1,8 +1,9 @@
 /** Pictures of the harvest that move as a model says, and stand still again. GJS only: the node target stubs `gi`. */
 import GLib from '@girs/glib-2.0'
-import { isDrawnMovement, type PictureMovement, type SpriteSetData } from '@pixelrpg/engine'
+import type { PictureMovement, SpriteSetData } from '@pixelrpg/engine'
 import { describe, expect, it, on } from '@gjsify/unit'
 
+import { stepsInGame } from '../../services/steps-in-game.ts'
 import { benchAt, harvestCopy } from '../bench.fixture.ts'
 import { callTool } from '../tool-list.ts'
 import type { Pictures } from '../tool.ts'
@@ -81,17 +82,33 @@ export default async () => {
       )
 
       await it(
-        'gives the well back the steps somebody drew for it, and says that they were there',
+        'leaves alone what somebody drew steps for, and says whom to ask',
         async () => {
-          const { folder, build, move } = await gameToMove()
-          const before = movesIn(folder, 'garden')
-          const drawn = () => [...movesIn(folder, 'garden').values()].filter(isDrawnMovement).length
-          const many = drawn()
-          const { text } = await move({ picture: 'garden:Well', moves: 'glitters' })
-          expect(text).toContain('"garden:Well" had steps somebody drew')
-          expect(drawn() < many).toBe(true)
-          await build({ undo: 'b1' })
-          expect([...movesIn(folder, 'garden')]).toStrictEqual([...before])
+          const { folder, move } = await gameToMove()
+          const before = sheetFile(folder, 'garden')
+          for (const moves of ['glitters', false]) {
+            const { text, isRefused } = await move({ picture: 'garden:Well', moves })
+            expect(isRefused).toBe(true)
+            expect(text).toContain(
+              'Somebody drew steps for "garden:Well". Ask the person: if they choose "Stands still"',
+            )
+          }
+          expect(sheetFile(folder, 'garden')).toBe(before)
+        },
+        PATIENT,
+      )
+
+      await it(
+        'lets the rest of a pond move where somebody drew steps for one tile of it',
+        async () => {
+          const { folder, bench, move } = await gameToMove()
+          const place = { spriteSetId: 'garden', spriteId: 8 }
+          await bench.game.change(async () => expect(stepsInGame(bench.store, place)?.begin()).toBe(true))
+          const theirs = movesIn(folder, 'garden').get(8)
+          const { text } = await move({ picture: 'garden:Pond', moves: 'flows', speed: 'slow' })
+          expect(text).toContain('Of "garden:Pond" these stay as they are: 8. Somebody drew steps for them.')
+          expect(text).toContain('garden:Pond flows slowly, 49 pictures')
+          expect(movesIn(folder, 'garden').get(8)).toStrictEqual(theirs)
         },
         PATIENT,
       )
@@ -127,7 +144,7 @@ export default async () => {
           expect(await saidTo({ picture: 'garden:Sunflower', moves: 'flickers' })).toContain(
             'nothing in "garden:Sunflower" flickers. What it can do: sways',
           )
-          expect(await saidTo({ picture: 'garden:Well', speed: 'slow' })).toContain('say with "moves" which')
+          expect(await saidTo({ picture: 'garden#188', speed: 'slow' })).toContain('say with "moves" which')
           expect(await saidTo({ picture: 'garden:Sunflowr', moves: 'sways' })).toContain('Sunflower')
           expect(await saidTo({ picture: 'garden:Pond' })).toContain('moves')
           expect(await saidTo({ picture: ['garden:Pond', 'garden#8'], moves: 'flows', speed: 'fast' })).toContain(

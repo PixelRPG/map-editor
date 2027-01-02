@@ -107,12 +107,15 @@ function wholePicture(sheet: SheetOfGame, id: number) {
 
 export type Sprite = SheetOfGame['data']['sprites'][number]
 
-const isCalled = ({ name, tags = [] }: Sprite, word = '') =>
-  [name, ...tags].some((one) => one?.toLowerCase() === word.toLowerCase())
+const isWord = (one: string | undefined, word: string) => one?.toLowerCase() === word.toLowerCase()
 
-/** The number of the picture that `#188` or `:Sign` means on a sheet. */
-export function spriteCalled({ sprites }: SheetOfGame['data'], sign?: string, word?: string): number | undefined {
-  return sprites.find((sprite) => (sign === '#' ? sprite.id === Number(word) : isCalled(sprite, word)))?.id
+/** The number of the picture that `#188` or `:Sign` means on a sheet. One of that name wins over one the sheet has that word for. */
+export function spriteCalled({ sprites }: SheetOfGame['data'], sign?: string, word = ''): number | undefined {
+  if (sign === '#') return sprites.find(({ id }) => id === Number(word))?.id
+  const found =
+    sprites.find(({ name }) => isWord(name, word)) ??
+    sprites.find(({ tags = [] }) => tags.some((tag) => isWord(tag, word)))
+  return found?.id
 }
 
 const wordsOf = ({ tags = [] }: Sprite) => tags.join('/')

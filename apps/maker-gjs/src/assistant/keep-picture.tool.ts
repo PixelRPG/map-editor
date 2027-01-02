@@ -13,6 +13,7 @@ import { ifTaken } from './if-taken.ts'
 import { figureStepBack, keptForFigure } from './keep-for-figure.ts'
 import { drawnBack, keptInstead } from './keep-instead.ts'
 import { keptPoints } from './keep-points.ts'
+import { keptSteps, stepsBack } from './keep-steps.ts'
 import { cannotStore, isOfTiles, type Kept, keptAsPiece, largeStepBack, sheetFor } from './keep-large.ts'
 import type { Paper } from './papers.ts'
 import { ALL_PROPOSALS, allAnswers, answerTo, proposed, withdrawn } from './propose.ts'
@@ -22,7 +23,7 @@ import type { Workbench } from './workbench.ts'
 
 const KEYS = [
   ...['paper', 'name', 'figure', 'points', 'instead_of', 'propose_for', 'why', 'sheet', 'solid', 'grows'],
-  ...['undo', 'proposal', 'withdraw', 'on_map'],
+  ...['steps_of', 'ms', 'undo', 'proposal', 'withdraw', 'on_map'],
 ]
 
 /** Puts what is on a paper into the game. */
@@ -78,6 +79,17 @@ export const keepPictureTool: Tool = {
           'Nothing changes.',
       },
       withdraw: { type: 'boolean', description: 'Beside "proposal": it is not shown any more.' },
+      steps_of: {
+        type: 'string',
+        description:
+          'A picture of the game, "village#228", that moves by itself from now on: the views "1" to "7" of the paper are its steps, ' +
+          'as large as it is. It itself is step 0 and not on the paper. Steps a person drew stay.',
+      },
+      ms: {
+        type: ['number', 'array'],
+        description:
+          'Beside "steps_of": how long each step stays, 400, or one for each from step 0 on, [600, 600]. 200 or more for what flashes.',
+      },
       undo: { type: 'string', description: 'Take back a call by the name it answered with, "k1". Alone.' },
       sheet: {
         type: 'string',
@@ -138,6 +150,7 @@ export const keepPictureTool: Tool = {
       const step = bench.kept.find(undo)
       if ('back' in step) return figureStepBack(bench, step, undo)
       if ('to' in step) return bench.game.change(() => largeStepBack(bench, step, undo))
+      if ('moves' in step) return bench.game.change(async () => stepsBack(bench, step, undo))
       return bench.game.change(async () => drawnBack(bench, step, undo))
     }
     if (asked.has('points')) {
@@ -154,6 +167,13 @@ export const keepPictureTool: Tool = {
       return proposed(bench, paper, picture, asked)
     }
     if (asked.has('why')) asked.refuse('why', 'goes with "propose_for" only')
+    const moving = asked.text('steps_of')
+    if (moving !== undefined) {
+      const other = asked.written().find((key) => !['paper', 'steps_of', 'ms'].includes(key))
+      if (other) asked.refuse(other, 'does not go with "steps_of": the picture itself stays as it is')
+      return keptSteps(bench, paper, moving, asked)
+    }
+    if (asked.has('ms')) asked.refuse('ms', 'goes with "steps_of" only')
     const figure = asked.text('figure')
     if (figure !== undefined) {
       const other = ['name', 'instead_of', 'sheet', 'solid', 'grows'].find((key) => asked.has(key))

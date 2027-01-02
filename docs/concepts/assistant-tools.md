@@ -26,7 +26,7 @@ An assistant draws on a **paper**: a draft with a name and one or several **view
 | `look_at_pictures` | the sheets, papers and colours of the game; any picture as letters; two of them compared; with `words` every tile with one of them, and which are in the way (`pictures-by-word.ts`) |
 | `draw` | one step on a paper, and what became of it |
 | `make_set` | the 12 steps of a walk out of three views, a figure with raised arms on the legs of its own walk, or the 47 pieces of a ground: out of one tile and the name of an `edge` (`soft`, `stones`, `line`, drawn by `packages/drawing/src/ground-edge.ts`), or of one tile and a small pond of it with an edge of one's own |
-| `keep_picture` | a walk becomes a figure, a ground a brush on the sheet all own grounds share (`keepGround`, `own-grounds.ts`), a picture of several tiles one that is painted as a whole, anything else a picture on a sheet; without `sheet` they go where the maker puts them, a picture of several tiles to "Own large drawings" (`keepPiece`, `own-pieces.ts`); `solid` names some tiles where not all are in the way (`solid-tiles.ts`); with `grows`, a building or a fence of any size ([below](#a-building-somebody-draws)); with `figure`, more pictures for a figure of the game, or with `points` its hand and head put right; with `instead_of`, the new look of a picture there is |
+| `keep_picture` | a walk becomes a figure, a ground a brush on the sheet all own grounds share (`keepGround`, `own-grounds.ts`), a picture of several tiles one that is painted as a whole, anything else a picture on a sheet; without `sheet` they go where the maker puts them, a picture of several tiles to "Own large drawings" (`keepPiece`, `own-pieces.ts`); `solid` names some tiles where not all are in the way (`solid-tiles.ts`); with `grows`, a building or a fence of any size ([below](#a-building-somebody-draws)); with `figure`, more pictures for a figure of the game, or with `points` its hand and head put right; with `instead_of`, the new look of a picture there is; with `steps_of`, the steps a picture moves in ([below](#pictures-that-move)) |
 
 `draw` does its fields in a fixed order, whatever the order in the call (`STEP_KEYS`): letters first, then what is painted with them, turns last. `from` beside `views` begins the whole paper; inside of a view it begins that one, so a pose that is on a sheet gets the name of the side it is to be: `{"carry-up": {"from": "people-child#12"}}`. It takes the letters the other views have for its colours.
 
@@ -184,7 +184,15 @@ A figure of the game can get pictures it has not yet: raised arms while it carri
 - **Only what can move is set.** A way the picture has nothing for is refused, with the ways it has. Of a ground the pictures without it stay still, and the answer names them.
 - **The answer shows the movement.** In words: which step comes when, and where each one differs from the still picture. For a model that reads pictures the steps stand side by side as well. Of a ground that is the picture where most moves (`movement-words.ts`).
 - **`look_at_pictures` says how a picture moves and what else it could do**, with its steps, for up to four at once. Of a sheet it says what moves on it.
-- **Steps somebody drew give way to a ready-made one, and the answer says so.** The Undo brings them back.
+- **Steps somebody drew are never taken away**, by no tool. The answer says whom to ask: the person chooses "Stands still" for the picture on its drawing page. Of a ground only the tiles with such steps stay as they are, and the answer names them.
+
+Steps of its own the assistant draws on a paper, and `{"paper": "tick", "steps_of": "village#228", "ms": [600, 600]}` of `keep_picture` lets the picture move in them (`keep-steps.ts`).
+
+- **The views "1" to "7" are the steps.** The picture itself is step 0 and not on the paper, so a step begins with `"from": "village#228"` and only what moves is drawn.
+- **No yes of the person first**, because no pixel of the picture changes and one undo brings back how it moved before.
+- **Its own steps it may replace**, for as long as they are exactly as it left them. It knows them by what is kept for the Undo, which are files, so also in the next conversation. Of steps older than the last 30 such calls nobody knows any more who drew them, and they count as those of a person.
+- **The answer looks for what one sees only when it moves** (`packages/drawing/src/step-remarks.ts`): a quarter of the picture or more that gets much lighter and darker again more than three times a second, which can harm, a step that is the whole picture somewhere else, and a foot that slides. These are hints and no refusals.
+- **Of a ground only the named tile moves like that**, in step with the others as before.
 
 ### New maps and doors
 
@@ -302,7 +310,7 @@ The better answer comes later: the open app takes the picture over the bus and k
 | Making things, items and tasks, moving and removing | landed |
 | Painting a map that is there | landed |
 | Pictures that move in a ready-made way | landed (`picture-moves.ts`) |
-| Drawing the steps of a movement | planned, with [steps of one's own](moving-pictures.md#what-comes-next) |
+| Drawing the steps of a movement | landed for a closed game (`keep-steps.ts`); while it is open in the maker: planned |
 | New maps, doors both ways, rooms | landed |
 | Doors that are locked | landed (`door-locks.ts`) |
 | Where a game begins, what the hero has then, and how it ends | landed (`beginning.ts`) |
