@@ -73,7 +73,8 @@ export interface EntityDefinition {
   names?: Readonly<Record<string, string>>
   /**
    * THE composition: typed, serialisable component data. Order is not
-   * semantic. Each entry's `type` must be a registered component spec.
+   * semantic. Each entry's `type` is a registered component spec, or one
+   * of a newer maker, which is kept and does nothing here.
    */
   components: ComponentData[]
   /** Conditional component overlays — see {@link EntityState} (Phase D). */

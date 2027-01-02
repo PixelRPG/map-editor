@@ -390,6 +390,12 @@ msgid_plural "%d of them not in this list"
 msgstr[0] ""
 msgstr[1] ""
 
+#, javascript-format
+msgid "%d of your people and things can do something that only a newer Maker knows. It all stays in your game."
+msgid_plural "%d of your people and things can do something that only a newer Maker knows. It all stays in your game."
+msgstr[0] ""
+msgstr[1] ""
+
 #. Translators: the number of stops that is out of reach comes after the number of all stops: "4 stops · 1 out of reach".
 #, javascript-format
 msgid "%d out of reach"
@@ -11472,6 +11478,11 @@ msgstr ""
 #. Translators: %s is a chest or a barrel with something in it, for example.
 #, javascript-format
 msgid "“%s” can be carried once it is open or used"
+msgstr ""
+
+#. Translators: %s is a person or a thing in the game, like “Granny”.
+#, javascript-format
+msgid "“%s” can do something that only a newer Maker knows. It all stays in your game."
 msgstr ""
 
 #, javascript-format

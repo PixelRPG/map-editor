@@ -302,8 +302,7 @@ export default async () => {
       components: [{ type: 'shop', stock: 'x' }],
     } as unknown as EntityDefinition
     const good: EntityDefinition = { id: 'shop', name: 'Shop', components: [{ type: 'shop', stock: [] }] }
-    const saved = (io: { writes: { contents: string }[] }) =>
-      GameProjectFormat.deserialize(io.writes.at(-1)?.contents ?? '')
+    const saved = (io: { writes: { contents: string }[] }) => GameProjectFormat.open(io.writes.at(-1)?.contents ?? '')
     const names = (io: { writes: { contents: string }[] }) => saved(io).entityLibrary?.map((e) => e.name)
 
     await it('does not keep the rest from being saved', async () => {
@@ -356,13 +355,28 @@ export default async () => {
     })
 
     await it('is taken from a peer with a newer version, unless it is no thing at all', async () => {
-      const { store, io, data } = makeStore()
+      const { store, io, data, toasts } = makeStore()
       const receive = (entity: unknown) =>
         store.applyRemoteProjectOp(createEntityUpsertOp({ peerId: 'peer', seq: 1, entity: entity as EntityDefinition }))
       const newer: EntityDefinition = { id: 'new', name: 'New', components: [{ type: 'of-tomorrow' }] }
       for (const entity of [npc, newer, null, { id: 'half' }]) receive(entity)
       expect(data.entityLibrary).toStrictEqual([npc, newer])
-      expect(names(io)).toStrictEqual(['NPC'])
+      expect(saved(io).entityLibrary).toStrictEqual([npc, newer])
+      expect([store.unsaved, toasts]).toStrictEqual([null, ['of-newer-maker']])
+    })
+
+    await it('says once of a game who can do what only a newer version knows, and of all in it', async () => {
+      const newer = (id: string, name: string) => ({ id, name, components: [{ type: 'of-tomorrow' }] })
+      const data = { ...makeProjectData(), entityLibrary: [npc, newer('a', 'Ann'), newer('b', 'Bo')] }
+      const store = new ProjectStore(makeIo())
+      const notices: ProjectStoreNotice[] = []
+      store.on('notice', (notice) => notices.push(notice))
+      const project = makeProject(data)
+      store.setProject(project)
+      store.upsertEntity(newer('c', 'Cleo'), 'objects')
+      store.setProject(null)
+      store.setProject(project)
+      expect(notices).toStrictEqual([{ kind: 'of-newer-maker', names: ['Ann', 'Bo'] }])
     })
 
     await it('is written and opens again when a peer sends an action of a newer version', async () => {

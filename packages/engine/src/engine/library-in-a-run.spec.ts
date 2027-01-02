@@ -41,6 +41,16 @@ export default async () => {
       expect([await asks(), along.problem]).toStrictEqual([['New'], null])
     })
 
+    await it('goes on with somebody who can do what this app does not know, and leaves that out at both', async () => {
+      const rig = await friendBefore(speaks('Old'))
+      const newer = [...speaks('New'), { type: 'of-tomorrow', n: 1 }]
+      await rig.edit((data) => void applyEntityUpsert(data, thing(newer)))
+      expect([await rig.asks(), rig.along.problem]).toStrictEqual([['New'], null])
+      expect(rig.bodies().map((one) => one !== undefined)).toStrictEqual([true, true])
+      const said = rig.runProjects().map((project) => project?.entityLibrary?.find(({ id }) => id === 'thing'))
+      expect(said).toStrictEqual([thing(newer), thing(newer)])
+    })
+
     await it('ends a talk with the words it began with, and has the new ones after it', async () => {
       const { edit, asks, press, readOn, heard } = await friendBefore([
         { type: 'collision' },
@@ -82,6 +92,7 @@ export default async () => {
     await it('lets a friend in who comes after an edit, of whatever kind it was', async () => {
       const edits: readonly [string, (data: GameProjectData) => void][] = [
         ['thing', (data) => void applyEntityUpsert(data, thing(speaks('New')))],
+        ['newer', (data) => void applyEntityUpsert(data, thing([...speaks('New'), { type: 'of-tomorrow' }]))],
         ['item', (data) => void applyItemUpsert(data, { id: 'pear', name: 'Pear', kind: 'key' })],
         [
           'flag',

@@ -1,6 +1,6 @@
 # Old games and old saves
 
-> Status: active (2026-12-31). Implementation: `packages/engine/src/format/migrate-*.ts`,
+> Status: active (2027-01-02). Implementation: `packages/engine/src/format/migrate-*.ts`,
 > `packages/engine/src/format/map-entries.ts`, `packages/engine/src/old-games.spec.ts`, `apps/maker-gjs/src/services/old-games.gjs.spec.ts`,
 > `fixtures/old-games/`, `fixtures/old-saves/`.
 
@@ -32,6 +32,23 @@ It opens too. What this app does not know stays in the file: unknown keys and ac
 entry that cannot be read put aside ([what stays when something is missing](editor-architecture.md)) and written back, a map that cannot be read
 at all left as it is. A message leads to the Checkup, which names them. A save of a newer version is shown
 as one and is not written over without a question ([save record](save-record.md)).
+
+### An entity of a newer maker
+
+A person or a thing of the library whose only fault is a component this maker does not know
+(`isOfNewerMaker`) is not put aside. It stays in the library and in the file as it came:
+
+- **Nothing of it is lost** when somebody edits it here, when a friend does or when the game is opened
+  again. Its page shows what this maker knows and writes the rest back.
+- **It goes to friends**, in the copy of the game for who joins as well. Without it the two games would
+  not be the same, and an edit of it would meet nobody.
+- **In a run it is there without that component**, at whoever leads and at every guest. A guest who left
+  it out would have another game than the leader, and the run would not begin.
+- **The maker says it once** for each game as long as it runs (`of-newer-maker`), not as something that
+  could not be saved.
+
+With any other fault beside it (a known component with a wrong value, the same id twice) it is an entry
+that cannot be read, or that the file does not take. So is one inside a placement of a map: see below.
 
 ### A map of a newer app
 

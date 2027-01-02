@@ -73,6 +73,8 @@ export type ProjectStoreNotice =
   /** A sheet deleted here came back, because the friend had just used it. */
   | { kind: 'sheet-back'; name: string }
   | { kind: 'map-save-failed' }
+  /** What these can do only a newer maker knows. Nothing of it is lost. */
+  | { kind: 'of-newer-maker'; names: string[] }
 
 /** What is not in the project's file: all that changed since the last write, or one thing the format refuses. */
 export type ProjectSaveNotice =

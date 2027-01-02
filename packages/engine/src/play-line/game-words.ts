@@ -1,5 +1,5 @@
 import type { RecordEdit } from '../engine/project-of-run.ts'
-import { validateEntityDefinitionDetailed } from '../entity/validate.ts'
+import { isOfNewerMaker, validateEntityDefinitionDetailed } from '../entity/validate.ts'
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
 import { SpriteSetFormat } from '../format/SpriteSetFormat.ts'
 import { MAX_PICTURE_SIDE, receivedFile } from '../services/received-file.ts'
@@ -52,9 +52,12 @@ export const MAX_PICTURE_LENGTH = 4 * 1024 * 1024
 const isOne = (sanitize: (list: readonly unknown[]) => readonly unknown[]) => (value: unknown) =>
   sanitize([value]).length === 1
 
-/** Somebody who can be built: no component this app does not know. */
+/**
+ * Somebody who can be built. A component this app does not know is left out of the body and stays in
+ * the record: without it the two games would not be the same, and the run would never begin.
+ */
 const isBuildable = (value: unknown): boolean =>
-  isEntityDefinition(value) && validateEntityDefinitionDetailed(value).errors.length === 0
+  isOfNewerMaker(value) || (isEntityDefinition(value) && validateEntityDefinitionDetailed(value).errors.length === 0)
 
 const isId = (value: unknown): boolean => nameIn(value) !== null
 

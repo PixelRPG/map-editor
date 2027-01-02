@@ -144,7 +144,7 @@ component (`movement`, read from the definition by `PlayerSystem`).
 - **The inspector is generated from `fields`** — no per-kind hand-built inspector pages. `editor.basic` and `FieldDescriptor.basic` are the **Simple view** filter (§ Simple view and Full view below): a field renders in Simple iff `basic`, a component iff `editor.basic`. `entity/disclosure.ts` is the one reader of either flag; the spawn pipeline never consults them, so hiding is inspector-only.
 - **An ability brings what it needs.** `needs` and `startsAs` on a spec say what comes along when somebody gives it to a thing, see ["Enemy" is a whole enemy](game-systems.md#the-first-switchable-system-combat-action).
 - **The future code editor registers new specs** through the same registry. User components are first-class, not bolted on.
-- Registry mirrors the existing `BUILT_IN_COMMANDS` registry discipline: a component type that isn't registered fails validation loudly (no silent-skip). A type that IS registered but whose game system the project switched off is *dormant* instead — preserved, inert, reported apart from errors. Merging the two would make a typo silent or a switch destructive.
+- Registry mirrors the existing `BUILT_IN_COMMANDS` registry discipline: a component type that isn't registered fails validation loudly (no silent-skip); a game somebody builds keeps it all the same ([old games](old-games.md#an-entity-of-a-newer-maker)). A type that IS registered but whose game system the project switched off is *dormant* instead — preserved, inert, reported apart from errors. Merging the two would make a typo silent or a switch destructive.
 
 ### Templates (the "database" surface)
 
