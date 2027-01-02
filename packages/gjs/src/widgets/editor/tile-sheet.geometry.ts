@@ -265,6 +265,12 @@ export function pieceAt(grid: SheetGrid, pieces: readonly SheetSpan[], index: nu
   return pieces.find((piece) => isIn(piece) && isWhole(piece)) ?? null
 }
 
+/** All tiles of the picture the tile at `index` is a part of; only itself for one that is a picture by itself. */
+export function cellsOfPicture(grid: SheetGrid, pieces: readonly SheetSpan[], index: number): readonly number[] {
+  const piece = pieceAt(grid, pieces, index)
+  return piece ? indicesOfSpan(grid, piece) : [index]
+}
+
 /**
  * `cells` as pictures, in the order of the sheet: the first tile of every piece one of
  * them is in, and each tile that is in none. With `piecesFirst` those come after the

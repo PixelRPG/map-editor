@@ -14,6 +14,7 @@ import { SignalScope } from '../../utils/signal-scope.ts'
 import { MovingTiles } from './moving-tiles.ts'
 import type { SheetZoom } from './sheet-zoom.ts'
 import {
+  cellsOfPicture,
   firstIndexOfSpan,
   indicesOfSpan,
   nextPickable,
@@ -369,16 +370,22 @@ export class TileSheet extends Gtk.Widget {
     this.queue_draw()
   }
 
-  /** Draw everything pale but these tiles; `null` draws all of the sheet as it is. */
+  /** Draw everything pale but the pictures these tiles are in; `null` draws all of the sheet as it is. */
   setFound(found: ReadonlySet<number> | null): void {
     this._found = found
     this._moveOrStand()
     this.queue_draw()
   }
 
-  /** Which tiles belong together, so that a tap takes a tall tree whole. */
+  /** Which tiles belong together, so that a tap takes a tall tree whole, and a search finds all of it. */
   setPieces(pieces: readonly SheetSpan[]): void {
     this._pieces = pieces
+    if (this._found) this.queue_draw()
+  }
+
+  /** All tiles of the picture the tile at `index` is a part of, itself among them. */
+  cellsOfPicture(index: number): readonly number[] {
+    return this._grid ? cellsOfPicture(this._grid, this._pieces, index) : []
   }
 
   /** The picture the tile at `index` is a part of, `null` where that is the one tile. */
@@ -523,7 +530,8 @@ export class TileSheet extends Gtk.Widget {
     const pale = this._namedColor('window_bg_color', '#ffffff').copy()
     pale.alpha = 0.8
     snapshot.append_color(pale, dest)
-    for (const index of this._found) {
+    // One tile may be all that has the word, as the door of a house.
+    for (const index of new Set([...this._found].flatMap((cell) => this.cellsOfPicture(cell)))) {
       const cell = spanRect(grid, this._scale, spanOfIndex(grid, index))
       if (!cell) continue
       const clip = new Graphene.Rect()

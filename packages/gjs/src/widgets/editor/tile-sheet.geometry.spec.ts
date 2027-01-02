@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import {
+  cellsOfPicture,
   firstIndexOfSpan,
   indicesOfSpan,
   nextPickable,
@@ -314,6 +315,15 @@ export default async () => {
         expect(pieceAt(tight(), pieces, 2)).toBe(null)
         expect(pieceAt(tight(), pieces, 11)).toBe(null)
         expect(pieceAt(tight(), pieces, 99)).toBe(null)
+      })
+
+      await it('are all of their tiles, and a tile that is none of them only itself', async () => {
+        expect([1, 5, 2, 11].map((cell) => cellsOfPicture(tight(), pieces, cell))).toStrictEqual([
+          [1, 5],
+          [1, 5],
+          [2],
+          [11],
+        ])
       })
 
       await it('count once, in the order of the sheet or before the single tiles', async () => {
