@@ -44,7 +44,7 @@ export default async () => {
         for (const players of [undefined, 1, 2, 4]) {
           const world = atOnce(readWorld(read(id, players)))
           if (!world) throw new Error('the game cannot be read')
-          expect({ ...atOnce(forSeveral(world)), players: 1 }).toStrictEqual(NOTHING_FOR_SEVERAL)
+          expect(atOnce(forSeveral(world))).toStrictEqual(NOTHING_FOR_SEVERAL)
         }
       })
     }

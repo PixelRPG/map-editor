@@ -16,7 +16,7 @@ export interface GateAndPlate {
 
 /** What a game asks of those who play together, and they cannot do. */
 export interface ForSeveral {
-  /** How many can play. */
+  /** How many can play, where there is something to tell. */
   readonly players: number
   /** Gates that take more than can play. */
   readonly shortOf: readonly GateAndPlate[]
@@ -36,13 +36,15 @@ export function* forSeveral(world: ReachWorld): Generator<void, ForSeveral> {
   const matter = yield* gatesThatMatter(world, held)
   const here = matter.filter((one) => !isElsewhere(one))
   const enough = here.filter(({ needs }) => needs <= players)
-  return {
-    players,
+  const gates = {
     shortOf: here.filter(({ needs }) => needs > players).map(places),
     elsewhere: matter.filter(isElsewhere).map(places),
     tooFar: enough.filter((one) => isTooFar(world, one)).map(places),
-    alone: players > 1 ? yield* whatStopsOne(world, held, players) : null,
   }
+  const alone = players > 1 ? yield* whatStopsOne(world, held, players) : null
+  // The same for every game that is well, or the number alone would be news to whoever shows it.
+  const isWell = !alone && Object.values(gates).every((found) => found.length === 0)
+  return isWell ? NOTHING_FOR_SEVERAL : { players, ...gates, alone }
 }
 
 const isElsewhere = ({ gate, plate }: HeldGate): boolean => gate.place.mapId !== plate.place.mapId

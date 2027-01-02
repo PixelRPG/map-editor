@@ -221,8 +221,11 @@ export async function openGame(
   writeFileSync(file, JSON.stringify(project))
   await parts._projects.load(file)
   settle()
-  const act = (name: string, value?: string) => {
+  /** Without waiting for what comes of it: the app goes on looking through a large game for a while. */
+  const ask = (name: string, value?: string) =>
     parts._winActions.activate_action(name, value === undefined ? null : GLib.Variant.new_string(value))
+  const act = (name: string, value?: string) => {
+    ask(name, value)
     settle()
   }
   const close = () => {
@@ -231,7 +234,7 @@ export async function openGame(
     window.destroy()
     rmSync(folder, { recursive: true, force: true })
   }
-  return { window, parts, act, close }
+  return { window, parts, ask, act, close }
 }
 
 function named(root: Gtk.Widget, name: string): Gtk.Widget | null {

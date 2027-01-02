@@ -16,14 +16,19 @@ export class EndWatch {
   private _answers: WalkAnswers = NO_ANSWERS
   private _path: string | null = null
   private _source = 0
+  private _isTelling = false
 
   constructor(
     private readonly _onChange: () => void,
     private readonly _pieceMs = PIECE_MS,
   ) {}
 
-  /** What is known by now of the game at `path`. Begins again each time: something may have changed. */
+  /**
+   * What is known by now of the game at `path`. Begins again each time: something may have changed.
+   * Only whoever comes back from `onChange` gets the answer as it is.
+   */
   look(path: string, input: ReachInput): WalkAnswers {
+    if (this._isTelling) return this._answers
     this.stop()
     if (path !== this._path) this._answers = NO_ANSWERS
     this._path = path
@@ -33,7 +38,7 @@ export class EndWatch {
       const before = JSON.stringify(this._answers)
       if (!this._goOn(work)) return GLib.SOURCE_CONTINUE
       this._source = 0
-      if (JSON.stringify(this._answers) !== before) this._onChange()
+      if (JSON.stringify(this._answers) !== before) this._tell()
       return GLib.SOURCE_REMOVE
     })
     return this._answers
@@ -42,6 +47,15 @@ export class EndWatch {
   stop(): void {
     if (this._source) GLib.source_remove(this._source)
     this._source = 0
+  }
+
+  private _tell(): void {
+    this._isTelling = true
+    try {
+      this._onChange()
+    } finally {
+      this._isTelling = false
+    }
   }
 
   /** One piece; `true` once the answer is there. */

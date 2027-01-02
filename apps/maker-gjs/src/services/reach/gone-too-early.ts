@@ -28,7 +28,7 @@ export interface GoneTooEarly {
  */
 export function* goneTooEarly(world: ReachWorld): Generator<void, GoneTooEarly[]> {
   if (world.hasPartsOff) return []
-  const gifts = onlyGifts(world)
+  const gifts = yield* onlyGifts(world)
   if (gifts.length === 0) return []
   const first = yield* walk(world, { asItBegins: true })
   const later = yield* walk(world, { goesOn: true })
@@ -46,25 +46,33 @@ export function* goneTooEarly(world: ReachWorld): Generator<void, GoneTooEarly[]
   return gone
 }
 
+interface Gift {
+  readonly giver: ReachThing
+  readonly itemId: string
+}
+
 /** Items one step of one thing gives, and nothing else in the game, that somebody else needs. */
-function onlyGifts(world: ReachWorld): { giver: ReachThing; itemId: string }[] {
+function* onlyGifts(world: ReachWorld): Generator<void, Gift[]> {
   const { project, things } = world
   const maps = [...world.maps.values()].map(({ data }) => data)
   const inGame = listsInGame({ project, maps, characterIds: [] })
-  return (project.items ?? []).flatMap(({ id: itemId }) => {
+  const gifts: Gift[] = []
+  for (const { id: itemId } of project.items ?? []) {
+    yield
     const leaf: ConditionLeaf = { type: 'has-item', itemId }
-    if (isGivenByUse(world, leaf)) return []
+    if (isGivenByUse(world, leaf)) continue
     const givers = things.filter((thing) => gives(world, thing, { leaf, asker: null }))
     const [giver] = givers
-    if (givers.length !== 1 || giver.place.mapId === null) return []
+    if (givers.length !== 1 || giver.place.mapId === null) continue
     // Who sells or drops it has other ways than a talk.
     const parts = [...giver.base, ...giver.states.flatMap(({ components }) => components)]
-    if (parts.some((part) => itemsOf(part).includes(itemId))) return []
+    if (parts.some((part) => itemsOf(part).includes(itemId))) continue
     const askers = asksInVain(inGame, (one) => one === itemId).get(itemId) ?? []
     const { mapId, placementId } = giver.place
     const isOther = ({ place }: { place: UsagePlace }) => place.mapId !== mapId || place.placementId !== placementId
-    return askers.some(isOther) ? [{ giver, itemId }] : []
-  })
+    if (askers.some(isOther)) gifts.push({ giver, itemId })
+  }
+  return gifts
 }
 
 type Step = Pick<GoneTooEarly, 'place' | 'row'>
