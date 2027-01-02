@@ -35,7 +35,7 @@ export interface MapPicturesHost {
   /** Until the open map has the pictures that were just made. */
   sheetsAreRead(): Promise<void>
   project(): LoadedProject | null
-  mapView(): Pick<SceneEditorView, 'brushes' | 'showAddedTileset'>
+  mapView(): Pick<SceneEditorView, 'brushes' | 'showAddedTileset' | 'paintWithNewGround'>
 }
 
 /** Where the pictures somebody paints the open map with come from: each is on the map and in the hand at once. */
@@ -72,13 +72,29 @@ export class MapPictures {
     const mapId = this._host.isAtMap() ? scenes.currentSceneId : null
     if (!mapId) return
     void drawNewGround(store, window, {
-      onKept: async ({ spriteSetId, terrainId }) => {
-        if (mapId !== scenes.currentSceneId) return
-        await this.paintWith(spriteSetId)
-        this._host.mapView().brushes.setTerrain(terrainId)
+      onKept: async (ground) => {
+        const view = this._host.mapView()
+        const { sheetId } = view.brushes.hand
+        // Its own tab is not opened: path and water stay beside it. Read it anew where it is open, and where no other is.
+        if (!sheetId || sheetId === ground.spriteSetId) await this.paintWith(ground.spriteSetId)
+        await view.brushes.readOwnGrounds()
+        const brush = view.brushes.hand.groundOf(ground)
+        if (!brush || mapId !== scenes.currentSceneId) return
+        await this.takeGround(brush.id)
+        view.paintWithNewGround(brush.id)
       },
       say: (words) => toasts.showToast(words),
     })
+  }
+
+  /** Take the brush of a ground into the hand, as the page calls it, and put its sheet on the map if it has to. */
+  async takeGround(id: string | null): Promise<void> {
+    const { scenes } = this._host
+    const { brushes } = this._host.mapView()
+    const mapId = scenes.currentSceneId
+    const ground = id === null ? undefined : brushes.hand.terrains.get(id)
+    if (ground?.isOwn && mapId && !(await this._putOnMap(mapId, ground.spriteSetId))) return
+    if (mapId === scenes.currentSceneId) brushes.setTerrain(id)
   }
 
   /** Draw on a picture of the Library. */
@@ -145,25 +161,32 @@ export class MapPictures {
 
   /** Put a sheet of the game on the open map, if it is not there yet, and paint with it: `win.add-tileset(id)`. */
   async paintWith(spriteSetId: string): Promise<void> {
-    const { store, scenes, toasts } = this._host
     const project = this._host.project()
-    const mapId = scenes.currentSceneId
+    const mapId = this._host.scenes.currentSceneId
     if (!project || !mapId) return
+    await this._putOnMap(mapId, spriteSetId, () => this._host.mapView().showAddedTileset(project, mapId, spriteSetId))
+  }
+
+  /** Answers whether it is there, and the map has read it; `show` comes before that. */
+  private async _putOnMap(mapId: string, spriteSetId: string, show?: () => Promise<void>): Promise<boolean> {
+    const { store, toasts } = this._host
     const offer = store.mapSheets.put(mapId, spriteSetId)
     if (!store.mapSheets.has(mapId, spriteSetId)) {
       toasts.showToast(_('These pictures cannot be opened'))
-      return
+      return false
     }
-    await this._host.mapView().showAddedTileset(project, mapId, spriteSetId)
+    await show?.()
     // Or the first tap would lay nothing: the map has sheets of its own, and the picture may be newer.
     await this._host.sheetsAreRead()
-    if (!offer) return
-    const name = spriteSetLabel(spriteSetId, project.resource.spriteSets.get(spriteSetId)?.data)
-    // Translators: %s is the name of a sheet of tiles that was just put on the open map.
-    const words = _('“%s” is on this map now')
-    toasts.showUndoToast(
-      words.replace('%s', () => name),
-      offer,
-    )
+    if (offer) {
+      const name = spriteSetLabel(spriteSetId, store.resource?.spriteSets.get(spriteSetId)?.data)
+      // Translators: %s is the name of a sheet of tiles that was just put on the open map.
+      const words = _('“%s” is on this map now')
+      toasts.showUndoToast(
+        words.replace('%s', () => name),
+        offer,
+      )
+    }
+    return true
   }
 }

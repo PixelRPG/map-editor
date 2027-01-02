@@ -11,6 +11,7 @@ import type {
   WayTap,
 } from '@pixelrpg/engine'
 import type { EngineController } from './engine-controller.ts'
+import type { PickedTile } from './hand-on-map.ts'
 import type { HouseMoves } from './house-moves.ts'
 
 /** A tile somebody wants the menu of. */
@@ -45,7 +46,7 @@ export interface EngineEventBridgeContext {
    * sprite under the finger is an edge piece — painting with it alone is
    * never what the person meant.
    */
-  adoptPickedTile(globalTileId: number, terrainId?: string): void
+  adoptPickedTile(picked: PickedTile): void
   /** A frame was drawn on the map: arm what was in it as `adoptPickedTile` arms one tile. */
   adoptPiece(taken: EngineEventMap[EngineEvent.PIECE_TAKEN]): void
   /** Give the map these sheets now: the piece that needs them is laid when this returns. */
@@ -172,7 +173,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   // Out of the engine's own frame: the answer may open a panel.
   engine.on('tile-clicked', () => ctx.afterFrame(() => ctx.tileTapped()))
   engine.on('undo-changed', ({ canUndo, canRedo }) => ctx.setHistoryEnabled(canUndo, canRedo))
-  engine.on('tile-picked', ({ globalTileId, terrainId }) => ctx.adoptPickedTile(globalTileId, terrainId))
+  engine.on('tile-picked', (picked) => ctx.adoptPickedTile(picked))
   engine.on('piece-taken', (taken) => ctx.afterFrame(() => ctx.adoptPiece(taken)))
   engine.on('piece-sheets-wanted', ({ mapId, spriteSetIds }) => ctx.bringSheets(mapId, spriteSetIds))
   engine.on('layer-wanted', ({ use, ...wanted }) => {

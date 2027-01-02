@@ -12,6 +12,13 @@ import { type BrushMemory, storedBrushMemory } from '../../services/recent-brush
 import type { HeldPieces } from './held-pieces.ts'
 import type { SheetBlocks } from './sheet-blocks.ts'
 
+/** A brush for a kind of ground. */
+export interface GroundBrush extends TerrainChipDescriptor {
+  readonly spriteSetId: string
+  /** What its sheet calls it. `id` is what the page and the keys call it: with its sheet where that is not the open one. */
+  readonly terrainId: string
+}
+
 /** The sheet the brushes are taken from, on the map that is open. */
 export interface SheetToPaintWith {
   readonly projectPath: string
@@ -36,8 +43,8 @@ export class BrushHand {
   private _sheet: SheetToPaintWith | null = null
   private _hasSheet = false
   private _numbers = tileNumbers('')
-  /** By terrain id, which is only unique inside its sheet: a terrain brush never outlives that. */
-  private _terrains: ReadonlyMap<string, TerrainChipDescriptor> = new Map()
+  /** Those of the open sheet, and after them the grounds somebody made. */
+  private _terrains: ReadonlyMap<string, GroundBrush> = new Map()
 
   constructor(private readonly _pieces: Pick<HeldPieces, 'get' | 'keyOf'>) {}
 
@@ -51,8 +58,15 @@ export class BrushHand {
     return this._hasSheet ? (this._sheet?.spriteSetId ?? null) : null
   }
 
-  get terrains(): ReadonlyMap<string, TerrainChipDescriptor> {
+  get terrains(): ReadonlyMap<string, GroundBrush> {
     return this._terrains
+  }
+
+  /** The brush for a ground of a sheet. Two sheets may call theirs the same. */
+  groundOf(ground: Pick<GroundBrush, 'spriteSetId' | 'terrainId'> | null): GroundBrush | undefined {
+    if (!ground) return undefined
+    const isIt = (one: GroundBrush) => one.spriteSetId === ground.spriteSetId && one.terrainId === ground.terrainId
+    return [...this._terrains.values()].find(isIt)
   }
 
   /** Another sheet. Its terrains come with {@link takeTerrains}, its brushes with {@link takeUp}. */
@@ -72,7 +86,7 @@ export class BrushHand {
     this._hasSheet = false
   }
 
-  takeTerrains(terrains: readonly TerrainChipDescriptor[]): void {
+  takeTerrains(terrains: readonly GroundBrush[]): void {
     this._terrains = new Map(terrains.map((terrain) => [terrain.id, terrain]))
   }
 

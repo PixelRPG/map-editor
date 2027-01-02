@@ -30,7 +30,7 @@ export default async () => {
         ['engine.setActiveTool', 'object'],
         ['map.setActiveTool', 'object'],
       ])
-      expect(at.run('set-terrain-brush', 'grass')).toStrictEqual([...pencil, ['map.selectTerrainBrush', 'grass']])
+      expect(at.run('set-terrain-brush', 'grass')).toStrictEqual([...pencil, ['pictures.takeGround', 'grass']])
       expect(at.run('take-ready-made', 'mill')).toStrictEqual([['hand.takeReadyMade', 'mill']])
       at.close()
     })

@@ -16,10 +16,13 @@ import type { WindowToasts } from '../widgets/window-toasts.ts'
 import type { MapPlaces } from './map-places.ts'
 import { Matter } from './matters.ts'
 import { type KnownThing, laidWords, putItThereWords, takenWords, withoutThings } from './piece-words.ts'
-import { placeOnMap, type PlaceOnMapContext } from './place-on-map.ts'
+import { type PlaceOnMapContext, placeOnMap } from './place-on-map.ts'
 import type { ProjectStore } from './project-store.ts'
 import { type DoorLook, doorForHouse } from './ready-made.ts'
 import type { SceneNavigator } from './scene-navigator.ts'
+
+/** A tile of the map somebody picked up, with the ground it is a piece of. */
+export type PickedTile = Pick<EngineEventMap[EngineEvent.TILE_PICKED], 'globalTileId' | 'spriteSetId' | 'terrainId'>
 
 export interface HandOnMapHost {
   readonly window: Gtk.Widget
@@ -95,12 +98,13 @@ export class HandOnMap {
   }
 
   /** A tile of the map was picked up. */
-  tilePicked(globalTileId: number, terrainId?: string): void {
+  tilePicked({ spriteSetId, globalTileId, terrainId }: PickedTile): void {
     const view = this._host.mapView()
+    const ground = terrainId ? view.brushes.hand.groundOf({ spriteSetId, terrainId }) : undefined
     // A cell a brush drew hands back the brush, not the edge piece
     // the finger happened to land on. Falls through to the tile when
     // the terrain belongs to a sheet that is not the open one.
-    if (!terrainId || !view.selectTerrainBrush(terrainId)) view.brushes.selectTileByGlobalId(globalTileId)
+    if (!ground || !view.selectTerrainBrush(ground.id)) view.brushes.selectTileByGlobalId(globalTileId)
     this._paintWithPicked()
   }
 

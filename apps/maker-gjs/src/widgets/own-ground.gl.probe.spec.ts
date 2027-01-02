@@ -26,8 +26,16 @@ export default async () => {
         ])
         // Closed without an answer: the drawing is still there, and the game as it was.
         expect([seen.isBackAtDrawing, seen.keptByClosing]).toStrictEqual([true, 0])
-        expect(seen.inHand).toStrictEqual(['own-grounds Lava', 'own-grounds My ground'])
-        expect(seen.chips).toStrictEqual(['Lava', 'My ground'])
+        expect(seen.inHand).toStrictEqual(['own-grounds Lava', 'own-grounds My ground', 'own-grounds Moss'])
+        // Whatever was in the hand before.
+        expect(seen.tool).toBe('pencil')
+        // The tab stays, with path and pond; the newest is the first behind them, and in sight.
+        expect([seen.tab, seen.chips, seen.isInSight]).toStrictEqual(['garden', ['My ground', 'Lava'], true])
+        // Drawn while the tab of them is open, it stands there as the others do.
+        expect(seen.onOwnTab).toStrictEqual(['own-grounds', ['Lava', 'My ground', 'Moss']])
+        expect(seen.isDrawn).toBe(true)
+        // On a map that does not have the sheet yet, the brush brings it along.
+        expect(seen.elsewhere).toStrictEqual([false, true, true])
         expect(seen.painted).toBe('own-grounds')
         expect(seen.hasStones).toBe(true)
         expect(seen.offered.includes('Lava')).toBe(true)

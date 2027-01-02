@@ -94,6 +94,11 @@ nothing at all is done as well. Whoever closes the question is back at the drawi
   each, or each would be a tab of its own over a map. The assistant's `keep_picture` puts a ground there, too. In a
   session everybody has such a sheet, for the same reason as with large drawings. Two of one name would be one in
   "Ground of the map…", so the second gets a number.
+- **They are brushes on every tab** (`own-ground-brushes.ts`), behind those of its sheet, the newest first. So path and
+  pond stay beside the one just drawn, whose tab is not opened. Each brush names its sheet (`GroundBrush`), in the hand,
+  for the brushes used last and for the pipette, since two sheets may call a ground the same. Where the map does not have
+  its sheet yet, a tap brings it along; opening a map does not, and has another brush in the hand then. "+ Your own" stands
+  between the two groups, and the bar of the row has room of its own below.
 - **The edges follow when the tile is drawn on later** (`ground-follows.ts`), on every map, in one step with one Undo,
   for friends as well. A piece somebody drew on by hand stays. This is seen from the pictures, and nothing new is stored.
   A ground with an edge of its own, as those of the packs, changes in its one tile as before.

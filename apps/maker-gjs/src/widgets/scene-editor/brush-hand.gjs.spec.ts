@@ -26,7 +26,7 @@ const sheet = (spriteSetId: string, count = 20) => ({
   },
 })
 
-const grass = { id: 'grass', name: 'Grass', tiles: [] }
+const grass = { id: 'grass', spriteSetId: 'woods', terrainId: 'grass', name: 'Grass', tiles: [] }
 
 function makeHand() {
   const kept = new Map<string, readonly string[]>()
