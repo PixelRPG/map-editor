@@ -563,7 +563,8 @@ name, and `win.map-music` opens the list. The World view's sidebar has the
 same choice; both go through `GameMaps.setMapMusic`. **Its mood is the
 next entry**, `win.map-mood`: the same list opens from the menu of a map in the
 World view, from Game › Rules and from "Find" ("night", "dark"), over whatever
-page one is on. Choosing a mood turns moods on.
+page one is on. Choosing a mood turns moods on. Both are there while friends play
+on, too, for they hear and see them at once; the ground and the size of the map wait.
 
 `pin-sidebar: true` is **load-bearing**: without it, libadwaita
 auto-resets `show-sidebar` to `false` as part of the

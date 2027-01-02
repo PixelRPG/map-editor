@@ -21,7 +21,7 @@ import { type Said, saidIn } from './what-crosses.ts'
  */
 
 /** Two apps with another number do not understand each other. */
-export const PLAY_VERSION = 16
+export const PLAY_VERSION = 17
 
 /** The guest's first word. The leader keeps quiet before it, for the game may still have to be opened here. */
 export const LOOK_ON_KIND = 'play/look-on'
@@ -73,7 +73,7 @@ export interface GameWord {
 /** `EditWord.kind` of a whole map as it is now (`MapCopy`), for whoever comes after it was changed. */
 export const WHOLE_MAP = 'map.take-over'
 
-/** One edit of a map, in the words two people build together with (`Operation`), or {@link WHOLE_MAP}. */
+/** One edit of a map, in the words two people build together with (`Operation`), or {@link WHOLE_MAP}, or its music and mood (`MAP_AIR`). */
 export interface EditWord {
   readonly mapId: string
   /** `Command.kind`. */

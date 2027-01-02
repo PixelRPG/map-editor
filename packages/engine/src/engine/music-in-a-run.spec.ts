@@ -112,6 +112,40 @@ const reeds: MapMusic = { soundId: 'reeds' }
 export default async () => {
   if (!DOM_AVAILABLE) return
 
+  await describe('music that somebody who builds gives the map in a run', async () => {
+    await it('is heard at once with a fade, and ends the same way when it is taken away', async () => {
+      const g = await game()
+      g.play()
+      g.news()
+      g.maps.room.music = reeds
+      g.engine.mapAirChanged('room')
+      g.frame()
+      expect(g.news()).toStrictEqual(['reeds, fade 600'])
+      g.maps.room.music = undefined
+      g.engine.mapAirChanged('room')
+      g.frame()
+      expect(g.news()).toStrictEqual(['stop, fade 600'])
+    })
+
+    await it('is not heard in an area with its own, on another map, or while nobody plays', async () => {
+      const g = await game()
+      g.maps.room.music = reeds
+      g.engine.mapAirChanged('room')
+      g.frame()
+      expect(g.news()).toStrictEqual([])
+      g.play()
+      g.stand(4)
+      g.frame(60)
+      g.news()
+      g.maps.room.music = { soundId: 'song' }
+      g.engine.mapAirChanged('room')
+      g.maps.cave.music = reeds
+      g.engine.mapAirChanged('cave')
+      g.frame()
+      expect(g.news()).toStrictEqual([])
+    })
+  })
+
   await describe('music that an action changes', async () => {
     await it('is heard at once, stays behind a door, and gives way to an area with its own', async () => {
       const g = await game()

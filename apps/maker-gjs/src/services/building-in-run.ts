@@ -2,12 +2,12 @@ import type { BuiltRun } from '@pixelrpg/gjs'
 
 import type { WindowToasts } from '../widgets/window-toasts.ts'
 import { Matter } from './matters.ts'
-import { editWaitsToastText, friendsPlayOnToastText } from './run-toast-texts.ts'
+import { editWaitsToastText, friendsPlayOnToastText, pictureTooLargeToastText } from './run-toast-texts.ts'
 import type { TestRun } from './test-run.ts'
 
 export interface BuildingInRunHost {
   readonly run: Pick<TestRun, 'isBuilding' | 'setBuilding'>
-  readonly toasts: Pick<WindowToasts, 'about' | 'settle' | 'showToast'>
+  readonly toasts: Pick<WindowToasts, 'about' | 'settle' | 'showNotice' | 'showToast'>
   /** Say that the game has to be stopped first. */
   sayStopFirst(): void
   /** Whether somebody of another device is in the run. */
@@ -56,5 +56,11 @@ export class BuildingInRun {
   editWaits(): void {
     const { toasts } = this._host
     toasts.about(Matter.BuildingInRun, () => toasts.showToast(editWaitsToastText()))
+  }
+
+  /** Said once in a run, so there has to be time to read it. */
+  tooLargeToSend(): void {
+    const { toasts } = this._host
+    toasts.about(Matter.BuildingInRun, () => toasts.showNotice(pictureTooLargeToastText()))
   }
 }

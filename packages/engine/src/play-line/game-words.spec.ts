@@ -125,8 +125,14 @@ export default async () => {
         const data = { ...SHEET, image: { ...SHEET.image, path } }
         return sheetWordIn(over({ id: 'coat', data, picture: PNG }))
       })
-      expect(new Set(paths.map((word) => word?.data.image?.path))).toStrictEqual(new Set(['missing.png']))
+      expect(new Set(paths.map((word) => word?.data?.image?.path))).toStrictEqual(new Set(['missing.png']))
       expect(paths.map((word) => word?.picture)).toStrictEqual([PNG, PNG, PNG])
+    })
+
+    await it('takes a picture alone for a sheet that was only drawn on, and nothing at all when it is none', async () => {
+      expect(sheetWordIn(over({ id: 'coat', picture: PNG }))).toStrictEqual({ id: 'coat', picture: PNG })
+      const broken = ['https://example.org/a.png', 'AAAA', '', 7, null].map((picture) => ({ id: 'coat', picture }))
+      expect([...broken, { id: '../coat', picture: PNG }].filter((word) => sheetWordIn(word))).toStrictEqual([])
     })
 
     await it('takes the sheet without a picture that is none', async () => {

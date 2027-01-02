@@ -198,6 +198,7 @@ export interface EngineControllerEvents {
   'thing-triggered': { placementId: string }
   'item-missing': EngineEventMap[EngineEvent.ITEM_MISSING]
   'edit-waits': EngineEventMap[EngineEvent.EDIT_WAITS]
+  'too-large-to-send': EngineEventMap[EngineEvent.TOO_LARGE_TO_SEND]
   'house-copied': EngineEventMap[EngineEvent.HOUSE_COPIED]
   'house-deleted': EngineEventMap[EngineEvent.HOUSE_DELETED]
   'house-marked': EngineEventMap[EngineEvent.HOUSE_MARKED]
@@ -362,6 +363,8 @@ export class EngineController {
   /** What an open map shows or answers with, and what a run that goes on takes of it. */
   follow(store: Pick<ProjectStore, 'on'>): void {
     for (const event of PROJECT_EVENTS) store.on(event, () => this.engine?.projectChanged())
+    for (const event of ['map-music-changed', 'map-mood-changed'] as const)
+      store.on(event, ({ mapId }) => this.engine?.mapAirChanged(mapId))
   }
 
   /** The currently-active engine, or `null` if disposed. One that is only ahead is nobody's yet. */
@@ -890,6 +893,7 @@ export class EngineController {
         }),
         engine.events.on(EngineEvent.ITEM_MISSING, (payload) => this._events.emit('item-missing', payload)),
         engine.events.on(EngineEvent.EDIT_WAITS, (payload) => this._events.emit('edit-waits', payload)),
+        engine.events.on(EngineEvent.TOO_LARGE_TO_SEND, (payload) => this._events.emit('too-large-to-send', payload)),
         engine.events.on(EngineEvent.TARGET_MISSING, (payload) => this._events.emit('target-missing', payload)),
         engine.events.on(EngineEvent.WORDS_MISSING, (payload) => this._events.emit('words-missing', payload)),
         engine.events.on(EngineEvent.WAY_BLOCKED, (payload) => this._events.emit('way-blocked', payload)),

@@ -204,6 +204,11 @@ export class RunLeader {
     return this.guests.size
   }
 
+  /** Whether something long is still on its way to somebody. */
+  get isBusy(): boolean {
+    return [...this.guests].some(({ out }) => out.isBusy)
+  }
+
   /** Whether nobody is there and nobody is waited for. */
   get isIdle(): boolean {
     return this.guests.size === 0 && this.held.length === 0 && this.expected.size === 0

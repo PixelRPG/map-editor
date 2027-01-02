@@ -6,7 +6,7 @@ import { PlacementIdComponent, PlayerActorComponent, TouchInputComponent } from 
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { actorFoot } from '../services/actor-tile.ts'
 import { applyEntityUpsert } from '../sync/project-operations.ts'
-import type { ColliderShape, EntityDefinition, Facing, SpriteDataSet } from '../types/data/index.ts'
+import type { ColliderShape, EntityDefinition, Facing, SpriteDataSet, SpriteSetData } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE, open, place } from './played-project.ts'
@@ -87,7 +87,7 @@ async function play({ walls = [], shapes, things = [] }: Setup) {
     /** What the author does to the wall during the run, in the sheet as the maker has it. */
     changeWall(change: Partial<SpriteDataSet>) {
       const changed = sprites.map((sprite) => (sprite.id === 1 ? { ...sprite, ...change } : sprite)) as SpriteDataSet[]
-      engine.refreshTileSolidsForSpriteSet('tiles', { sprites: changed })
+      engine.refreshTileSolidsForSpriteSet('tiles', { sprites: changed } as SpriteSetData)
     },
     /** Back to the middle of (5, 5), that far to the side of it for who then goes that way. */
     stand(facing: Facing, aside: number) {

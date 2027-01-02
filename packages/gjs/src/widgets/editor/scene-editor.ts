@@ -1473,15 +1473,18 @@ export class SceneEditor extends Adw.Bin {
     root.append_section(null, view)
 
     // What waits for the end of a run that friends play on is not offered in it.
-    const mayChangeMap = !this._playing && !this._picking && this._builtInRun !== 'with-friends'
-    if (mayChangeMap) {
+    const mayEdit = !this._playing && !this._picking
+    const mayChangeMap = mayEdit && this._builtInRun !== 'with-friends'
+    if (mayEdit) {
       const music = new Gio.Menu()
       const label = this._musicName ? _('Music: %s').replace('%s', () => this._musicName) : _('Music: none yet')
       music.append(label.replaceAll('_', '__'), 'win.map-music')
       // Translators: an entry of a menu that opens the list of moods; %s is the one the map has, like "Night".
       music.append_item(moodItem(this._moodName ? _('Mood: %s').replace('%s', () => this._moodName) : _('Mood…')))
-      music.append(_('Ground of the map…'), 'win.map-ground')
-      music.append(_('Size of the map…'), 'win.map-size')
+      if (mayChangeMap) {
+        music.append(_('Ground of the map…'), 'win.map-ground')
+        music.append(_('Size of the map…'), 'win.map-size')
+      }
       root.append_section(null, music)
     }
 

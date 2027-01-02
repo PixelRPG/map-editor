@@ -819,6 +819,8 @@ export function afterStopWithFriends(layout: 'phone' | 'wide'): {
   enders: Ender[]
   secondTap: string | null
   inMenu: boolean
+  /** The entries about the map itself. */
+  ofTheMap: string[]
   frame: boolean
 } {
   loadPackageStyles()
@@ -860,6 +862,7 @@ export function afterStopWithFriends(layout: 'phone' | 'wide'): {
     enders,
     secondTap: actionAt(editor, stop.get_x() + stop.get_width() / 2, stop.get_y() + stop.get_height() / 2),
     inMenu: entries.includes('win.stop-for-all'),
+    ofTheMap: entries.filter((action) => action.startsWith('win.map-')),
     frame: editor._run_frame.get_visible(),
   }
   window.destroy()

@@ -1,5 +1,6 @@
 /** A friend stands before a thing at 8/5 in a run, and whoever leads it builds in the library. */
 
+import type { Engine } from '../engine.ts'
 import { ControlLockComponent, PlacementIdComponent } from '../components/index.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
@@ -21,6 +22,9 @@ export const guard = (maxHp: number) => [
   { type: 'hurtbox' },
   { type: 'hostile', behaviour: 'stationary', aggroTiles: 1, contactDamage: 0, respawn: false },
 ]
+
+/** The word of a changed sheet waits for its turn and never gets it, so only the marks of a scene tell of it. */
+export const keepSheetsBack = ({ together }: Engine) => void Object.assign(together, { tellSheet() {} })
 
 /** The friend stands before a thing at 8/5, and whoever leads builds. */
 export async function friendBefore(components: readonly unknown[], more: TwoDevices = {}) {

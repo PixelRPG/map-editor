@@ -4,8 +4,8 @@ import type { GameProjectData, MapData } from '../types/data/index.ts'
 /*
  * Whether two devices have the same game. The project is compared with every scene, each map when
  * somebody comes to it and the sheets it is drawn from with it, so nothing has to be
- * loaded for it. Pictures and sounds are not looked at: with another
- * one the game looks another way and goes the same.
+ * loaded for it. Sounds are not looked at, and of the pictures only those that were drawn on
+ * in the run: with another one the game looks another way and goes the same.
  */
 
 /** A short sign for a project: the same for the same game, in whatever order and by whatever app it was written. */
@@ -21,6 +21,23 @@ export function mapMark(map: MapData): string {
 /** The same for a sheet, but for its picture. */
 export function sheetMark(sheet: SpriteSetData): string {
   return signOf([sheet])
+}
+
+/** A picture as it crosses, a PNG as base64. */
+export function pictureMark(picture: string): string {
+  return signOf([picture])
+}
+
+const WITH = '/'
+
+/** The mark of a sheet that was changed in the run, with the one of its picture where that crossed. */
+export function drawnSheetMark(sheet: string, picture: string | null): string {
+  return picture === null ? sheet : `${sheet}${WITH}${picture}`
+}
+
+/** Whether a scene takes the picture of that sheet as well, and not only what is said about it. */
+export function asksForPicture(needed: string | undefined): boolean {
+  return needed?.includes(WITH) ?? false
 }
 
 /** Of no use in a run: what only the editor knows, and where a file lies. */

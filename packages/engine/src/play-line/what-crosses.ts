@@ -128,6 +128,8 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
   [EngineEvent.COMMAND_REVERTED]: EDIT,
   [EngineEvent.EDITS_SETTLED]: EDITING,
   [EngineEvent.EDIT_WAITS]: stays('an edit that was not done, said to whoever tried it'),
+  [EngineEvent.TOO_LARGE_TO_SEND]: stays('what does not cross, said to whoever made it'),
+  [EngineEvent.MAP_AIR_CHANGED]: stays('crosses as an edit of the map (`MAP_AIR`), also to those on another one'),
   [EngineEvent.REMOTE_COMMAND_APPLIED]: EDIT,
   [EngineEvent.LAYER_FLAG_CHANGED]: EDITING,
   [EngineEvent.LAYER_LIST_CHANGED]: EDITING,

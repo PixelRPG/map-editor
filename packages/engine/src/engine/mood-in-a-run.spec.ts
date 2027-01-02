@@ -77,6 +77,19 @@ const change = ({ engine }: Awaited<ReturnType<typeof game>>, mood: MapMood | 'm
 export default async () => {
   if (!DOM_AVAILABLE) return
 
+  await describe('a mood that somebody who builds gives the map in a run', async () => {
+    await it('comes over 600 ms while the hero stands still', async () => {
+      const g = await game()
+      g.play()
+      g.maps.room.mood = 'night'
+      g.engine.mapAirChanged('room')
+      g.frame()
+      expect(g.mood()).toBe('between')
+      g.frame(ALMOST + 1)
+      expect(g.mood()).toBe('night')
+    })
+  })
+
   await describe('a mood that an action changes', async () => {
     await it('comes over 600 ms while the hero stands still, and stays behind a door', async () => {
       const g = await game()

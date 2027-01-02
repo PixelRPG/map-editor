@@ -13,6 +13,8 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
   const heard = new Map<string, (event: { mapId: string }) => void>()
   const state = {
     isRunning: false,
+    /** With friends who play on. */
+    isBuilding: false,
     isUndone: false,
     music: { soundId: 'rain', volume: 0.5 } as object | null,
     mood: null as string | null,
@@ -59,6 +61,10 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
     },
     isNewestStep: () => true,
   }
+  const wait = (isOn: boolean) => {
+    if (isOn) said.push({ text: 'Stop the game first.' })
+    return isOn
+  }
   const settings = new MapSettings({
     store,
     scenes: { currentSceneId: open, scenes: [] },
@@ -73,13 +79,14 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
       syncZoneDialog: () => {},
     }),
     finishStroke: () => {},
-    waitsForStop: () => {
-      if (state.isRunning) said.push({ text: 'Stop the game first.' })
-      return state.isRunning
-    },
+    run: () => ({
+      waitsForStop: () => wait(state.isRunning),
+      waitsForTools: () => wait(state.isRunning && !state.isBuilding),
+      building: { who: state.isRunning && state.isBuilding ? 'with-friends' : null },
+    }),
   } as unknown as MapSettingsHost)
   settings.start()
-  return { settings, said, names, rows, heard, state }
+  return { settings, said, names, rows, heard, state, store }
 }
 
 export default async () => {
@@ -144,6 +151,26 @@ export default async () => {
       expect([state.music, state.mood]).toStrictEqual([{ soundId: 'rain', volume: 0.5 }, null])
       expect(said.map(({ text }) => text)).toStrictEqual(['Stop the game first.', 'Stop the game first.'])
       expect(rows).toStrictEqual(['music', 'mood'])
+    })
+
+    await it('changes both for friends who play on, but not the size, and says when they see no mood yet', async () => {
+      const { settings, said, state, store } = setUp()
+      Object.assign(state, { isRunning: true, isBuilding: true })
+      const moodsAre = (enabled: boolean) => Object.assign(store.data.gameSystems, { atmosphere: { enabled } })
+      moodsAre(true)
+      settings.chooseMusic('cave', 'wind')
+      settings.chooseMood('cave', 'night')
+      settings.layGround('cave', { spriteSetId: 'a', spriteId: 1 })
+      expect([state.music, state.mood]).toStrictEqual([{ soundId: 'wind', volume: 0.5 }, 'night'])
+      // The first mood of a game switches moods on, which waits for the next run.
+      moodsAre(false)
+      settings.chooseMood('cave', 'evening')
+      expect(said.map(({ text }) => text)).toStrictEqual([
+        'Music changed',
+        'You see “Night” when you play. Here it stays bright.',
+        'Stop the game first.',
+        'Your friends will see “Evening” in the next game.',
+      ])
     })
 
     await it('says so when the size stayed as it was', async () => {

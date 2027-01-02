@@ -35,6 +35,7 @@ export const REACH = {
   [EngineEvent.COMMAND_REVERTED]: 'run',
   [EngineEvent.EDITS_SETTLED]: 'run',
   [EngineEvent.EDIT_WAITS]: 'run',
+  [EngineEvent.TOO_LARGE_TO_SEND]: 'run',
   [EngineEvent.REMOTE_COMMAND_APPLIED]: 'run',
   [EngineEvent.LAYER_FLAG_CHANGED]: 'run',
   [EngineEvent.LAYER_LIST_CHANGED]: 'run',
@@ -128,6 +129,7 @@ export const REACH = {
   // Other music and another mood are of the map they were asked on; it writes them down for itself.
   [EngineEvent.MUSIC_CHANGE_REQUESTED]: 'map',
   [EngineEvent.MOOD_CHANGE_REQUESTED]: 'map',
+  [EngineEvent.MAP_AIR_CHANGED]: 'map',
 
   // Each of these is written into the record by one system. Said to every map it would be written once for each.
   [EngineEvent.TALK_FINISHED]: 'map',

@@ -23,7 +23,7 @@ const DONE = {
     'refreshTileWords',
     'refreshTerrains',
   ],
-  _engine: ['projectChanged', 'spriteSetsChanged', 'pictureChanged', 'refreshTileSolidsForSpriteSet'],
+  _engine: ['projectChanged', 'mapAirChanged', 'spriteSetsChanged', 'pictureChanged', 'refreshTileSolidsForSpriteSet'],
   _mapPersistCtl: ['persistMap', 'markEdited'],
   _scenes: ['refreshAtlasPosition'],
   _mapLists: ['mapEdited'],

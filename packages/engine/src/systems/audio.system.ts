@@ -55,7 +55,7 @@ const MUSIC_STAY_MS = MUSIC_CROSSFADE_MS
 
 /** Where the system learns about its map, and how motion-sensitive the person is. */
 export interface AudioSystemOptions {
-  /** The map of this scene as it is now: what somebody edits during a run is heard from the hero's next step on. */
+  /** The map of this scene as it is now: what somebody edits in a zone during a run is heard from the hero's next step on. */
   map?: () => Pick<MapData, 'id' | 'music' | 'zones'>
   /** The settings of the `audio` system: which sound the whole game has for a hit, a step, a door and words. */
   config?: Readonly<Record<string, unknown>>
@@ -96,7 +96,8 @@ export interface AudioSystemOptions {
  * editor stays silent.
  *
  * A `change-music` action gives the map other music ({@link withHeldMusic}): `HeldMusicSystem`
- * writes it into the save record, and it is heard at once.
+ * writes it into the save record, and it is heard at once. So is the music that somebody who
+ * builds gives the map ({@link EngineEvent.MAP_AIR_CHANGED}).
  *
  * A pause holds the music, and it goes on where it stood.
  *
@@ -194,6 +195,7 @@ export class AudioSystem extends System {
         if (this.isFollowed(tile)) this.stepMusic(tile)
       }),
       this.events.on(EngineEvent.MUSIC_CHANGE_REQUESTED, ({ music }) => this.holdMusic(music)),
+      this.events.on(EngineEvent.MAP_AIR_CHANGED, () => this.playMusicNow()),
     )
     // The map may come into sight long after somebody came to it.
     this.tile = tileStoodOn(heroOf(scene, whoseEyes(scene, this.options.localPlayerId ?? LOCAL_PLAYER_ID)))
@@ -296,8 +298,13 @@ export class AudioSystem extends System {
   private holdMusic(music: MapMusic | null | 'map'): void {
     if (!this.scene || !isPlayedHere(this.scene)) return
     if (music && music !== 'map' && !this.lookup(music.soundId)) return
-    // Before the hero has arrived nothing is asked for; the arrival looks into the record.
-    if (!this.tile) return
+    this.playMusicNow()
+  }
+
+  /** What belongs to the hero's tile may be another one by now, and nobody waits for the next step. */
+  private playMusicNow(): void {
+    // Before the hero has arrived nothing is asked for; the arrival looks at the map and into the record.
+    if (!this.scene || !isPlayedHere(this.scene) || !this.tile) return
     this.stayMs = 0
     this.musicPending = true
   }

@@ -38,6 +38,7 @@ import { ViewModeController } from './engine/view-mode.controller.ts'
 import type { GameProjectResource, MissingPicture } from './resource/GameProjectResource.ts'
 import type { TerrainAddress } from './resource/terrain.ts'
 import type { TileStamp } from './resource/tile-stamp.ts'
+import { takeAir } from './play-line/map-air.ts'
 import { mayEditNow } from './play-line/edit-in-run.ts'
 import type { MapResource } from './resource/MapResource.ts'
 import { MapScene } from './scenes/map.scene.ts'
@@ -376,10 +377,11 @@ export class Engine {
       activeScene,
       project: () => this.gameProjectResource,
       localPlayerId: () => this._localPlayerId,
-      drawAgain: () => {
-        if (this.gameProjectResource) this.redrawPictures(this.gameProjectResource)
+      drawAgain: (spriteSetId) => {
+        if (this.gameProjectResource) this.redrawPictures(this.gameProjectResource, spriteSetId)
       },
       applyLedEdit: (mapId, edit) => this.applyLedEdit(mapId, edit),
+      takeLedAir: (mapId, air) => this.takeLedAir(mapId, air),
     })
 
     // Teleport host wiring: `TeleportSystem` emits the intent (it has no
@@ -883,12 +885,37 @@ export class Engine {
    */
   private applyLedEdit(mapId: string, edit: DecodedOperation): void | Promise<void> {
     if (mapId === this.currentMapId) return this.history.applyRemote(edit)
-    const resource = this.gameProjectResource
-    if (!resource?.data.maps.some(({ id }) => id === mapId)) throw new Error(`No map "${mapId}" to change`)
-    return resource.loadMap(mapId).then((map) => {
+    return this.mapToChange(mapId).then((map) => {
       this.releaseMap(mapId)
       applyToClosedMap(map, edit)
     })
+  }
+
+  /** The leader gave a map other music or another mood. */
+  private async takeLedAir(mapId: string, air: unknown): Promise<void> {
+    takeAir((await this.mapToChange(mapId)).mapData, air)
+    this.sayAir(mapId)
+  }
+
+  private async mapToChange(mapId: string): Promise<MapResource> {
+    const resource = this.gameProjectResource
+    if (!resource?.data.maps.some(({ id }) => id === mapId)) throw new Error(`No map "${mapId}" to change`)
+    return resource.loadMap(mapId)
+  }
+
+  /** The host gave a map other music or another mood: heard and seen at once in a run, here and at everybody who plays along. */
+  mapAirChanged(mapId: string): void {
+    const map = this.gameProjectResource?.maps.get(mapId)?.mapData
+    if (!map) return
+    this.together.airChanged(map)
+    this.sayAir(mapId)
+  }
+
+  private sayAir(mapId: string): void {
+    for (const scene of livingMaps(this.excalibur)) {
+      if (scene instanceof MapScene && scene.mapResource.mapData.id === mapId)
+        scene.mapEvents.emit(EngineEvent.MAP_AIR_CHANGED, {})
+    }
   }
 
   /** Do an edit received from a peer — see {@link CommandHistory.applyRemote}. */
@@ -1734,7 +1761,8 @@ export class Engine {
    * `sheet` is the set as the host has it now: the maps here were built from a
    * copy of their own, which would go on saying what was a wall before.
    */
-  refreshTileSolidsForSpriteSet(spriteSetId: string, sheet?: Pick<SpriteSetData, 'sprites' | 'pieces'> | null): void {
+  refreshTileSolidsForSpriteSet(spriteSetId: string, sheet?: SpriteSetData | null): void {
+    if (sheet) this.together.sheetChanged(spriteSetId, () => sheet)
     const scene = this.activeMapScene()
     if (!scene) return
     const own = scene.mapResource.getSpriteSetResource(spriteSetId)

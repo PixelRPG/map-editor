@@ -36,11 +36,11 @@ const WIDGET_OWNED_HOOKS = 'active-zone,pointer-tile,selection,undo,zoom'
  * PLACEMENT_MOVE_REQUESTED, ROUND_STOP_REQUESTED, WAY_TILE_REQUESTED, ARRIVAL_PICK_REQUESTED, TILE_CLICKED, LAYER_FLAG,
  * LAYER_LIST, PLACEMENTS, the three map-edit events, MAP_LOADED + FLAG_SET + TRIGGER_FIRED + EQUIPMENT_CHANGED
  * + INVENTORY_CHANGED + GOLD_CHANGED + TALK_FINISHED + the two FRIEND events + DIALOGUE_CLOSED
- * + QUIT_REQUESTED + SAVE_SLOTS_READ + TARGET_MISSING + WORDS_MISSING + WAY_BLOCKED + EDIT_WAITS + the two pointer
+ * + QUIT_REQUESTED + SAVE_SLOTS_READ + TARGET_MISSING + WORDS_MISSING + WAY_BLOCKED + EDIT_WAITS + TOO_LARGE_TO_SEND + the two pointer
  * events the single `pointer-input` hook subscribes to (POINTER_TAP and
  * POINTER_DRAG_START — one hook, two subscriptions).
  */
-const EMITTER_HOOK_COUNT = 53
+const EMITTER_HOOK_COUNT = 54
 
 /**
  * Everything `ensureForMap` and the hook attachments touch on the gjs
@@ -69,8 +69,10 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
     return Promise.race([operation, abandoned])
   }
   const projectChanges = { count: 0 }
+  const airChanges: string[] = []
   const engine = {
     projectChanged: () => void projectChanges.count++,
+    mapAirChanged: (mapId: string) => void airChanges.push(mapId),
     excalibur: { placementIdOf: (entityId: number) => (entityId === 7 ? 'sign-1' : null) },
     unusable: false,
     canTarget: true,
@@ -155,6 +157,8 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
     },
     /** How often it was told that the project is another one. */
     projectChanges,
+    /** The maps it was told to have other music or another mood. */
+    airChanges,
     /** Every map id handed to `loadMap`, in order. */
     loadedMaps,
     /** The hero walks through a door in a run: the engine opens a map by itself. */
@@ -573,13 +577,15 @@ export default async function () {
     await it('tells the open engine of whatever a run takes of the project', async () => {
       const fake = makeFakeEngine()
       const controller = makeController(fake)
-      const heard = new Map<string, () => void>()
+      const heard = new Map<string, (what?: { mapId: string }) => void>()
       controller.follow({ on: (event: string, tell: () => void) => void heard.set(event, tell) } as never)
       // Nobody is there to hear it yet.
       heard.get('items-changed')?.()
       await controller.ensureForMap('/project.json', 'forest')
       for (const kind of ['entity-library', 'items', 'flags', 'routines']) heard.get(`${kind}-changed`)?.()
       expect(fake.projectChanges.count).toBe(4)
+      for (const kind of ['music', 'mood']) heard.get(`map-${kind}-changed`)?.({ mapId: 'cave' })
+      expect(fake.airChanges).toStrictEqual(['cave', 'cave'])
     })
   })
 

@@ -1,17 +1,12 @@
-import { bytesToBase64 } from '../utils/base64.ts'
 import type { GameMarks, Lacks } from '../play-line/game-marks.ts'
-import {
-  MAX_PICTURE_LENGTH,
-  type ProjectWord,
-  projectWordIn,
-  type SheetWord,
-  sheetWordIn,
-} from '../play-line/game-words.ts'
-import { gameMark, mapMark, sheetMark } from '../play-line/marks.ts'
+import { type ProjectWord, projectWordIn, type SheetWord, sheetWordIn } from '../play-line/game-words.ts'
+import { asksForPicture, drawnSheetMark, gameMark, mapMark, pictureMark, sheetMark } from '../play-line/marks.ts'
 import { EDIT_KIND, type EditWord, PROJECT_KIND, SHEET_KIND, WHOLE_MAP } from '../play-line/messages.ts'
 import type { GameProjectResource } from '../resource/GameProjectResource.ts'
 import type { LineMessage } from '../sync/device-line.ts'
+import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import type { SpriteSetData } from '../types/data/index.ts'
+import { ChangedSheets, pictureText } from './changed-sheets.ts'
 import type { RecordEdit } from './project-of-run.ts'
 import type { ProjectLoader } from './project-loader.ts'
 
@@ -19,8 +14,10 @@ export interface GameOfRunHost {
   readonly loader: ProjectLoader
   project(): GameProjectResource | null
   isRunOn(): boolean
-  /** The pictures of these sheets are others now, and whatever shows one is drawn anew. */
-  drawAgain(): void
+  /** The pictures of this sheet are others now, and whatever shows one is drawn anew. */
+  drawAgain(spriteSetId: string): void
+  /** Somebody drew on a picture that is larger than the others wait for. */
+  tooLarge(): void
 }
 
 /**
@@ -30,9 +27,17 @@ export interface GameOfRunHost {
  */
 export class GameOfRun {
   /** The sheets that were changed in the run: no map may name them, and a figure looks like one. */
-  private readonly sheets = new Map<string, () => SpriteSetData | undefined>()
+  private readonly sheets: ChangedSheets
+  /** The marks of the pictures that came from the leader. */
+  private readonly brought = new WeakMap<SpriteSetResource, string>()
 
-  constructor(private readonly host: GameOfRunHost) {}
+  constructor(private readonly host: GameOfRunHost) {
+    this.sheets = new ChangedSheets({
+      before: (id) => this.host.project()?.spriteSets.get(id)?.data,
+      pictureOf: (id) => this.host.loader.pictureOf(id),
+      tooLarge: () => this.host.tooLarge(),
+    })
+  }
 
   get id(): string {
     return this.host.loader.runProject?.id ?? ''
@@ -44,7 +49,8 @@ export class GameOfRun {
   marks(mapId: string, homes: readonly string[]): GameMarks {
     const maps = [mapId, ...homes]
     const ofMaps = maps.flatMap((id) => this.host.loader.mapNow(id)?.spriteSets?.map((sheet) => sheet.id) ?? [])
-    return this.marksOf(maps, [...new Set([...ofMaps, ...this.sheets.keys()])])
+    const sheets = [...new Set([...ofMaps, ...this.sheets.ids])]
+    return this.marksOf(maps, sheets, (id) => this.sheets.pictureNow(id)?.mark ?? null)
   }
 
   bring({ game, maps, sheets }: Lacks): LineMessage[] {
@@ -65,29 +71,24 @@ export class GameOfRun {
     return { kind: PROJECT_KIND, payload: { edits } satisfies ProjectWord }
   }
 
-  /**
-   * Somebody changed a sheet, and `latest` says what it is now. Answers what the others have to
-   * hear at once: of one that is new, or has more pictures. Whatever else is on it waits for the next scene.
-   */
-  sheetChanged(id: string, latest: () => SpriteSetData | undefined): LineMessage | null {
-    if (!this.host.isRunOn()) {
-      this.sheets.clear()
-      return null
-    }
-    const [now, shown] = [latest(), this.host.project()?.spriteSets.get(id)]
-    if (!now) return null
-    this.sheets.set(id, latest)
-    const isMore = !shown || Object.keys(shown.sprites).length !== now.sprites.length
-    return isMore ? this.sheetWord(id) : null
+  /** Somebody changed a sheet or drew on it, and `latest` says what it is now. {@link nextSheet} tells the others. */
+  sheetChanged(id: string, latest: () => SpriteSetData | undefined): void {
+    if (!this.host.isRunOn()) this.sheets.clear()
+    else if (latest()) this.sheets.note(id, latest)
+  }
+
+  /** What the others have to hear now of a sheet that was changed, if anything ({@link ChangedSheets.next}). */
+  nextSheet(nowMs: number): LineMessage | null {
+    const payload = this.sheets.next(nowMs)
+    return payload && { kind: SHEET_KIND, payload }
   }
 
   private sheetWord(id: string): LineMessage | null {
     const data = this.sheetNow(id)
     if (!data) return null
-    const bytes = this.host.loader.pictureOf(id)
-    const picture = bytes ? bytesToBase64(bytes) : ''
-    const fits = picture !== '' && picture.length <= MAX_PICTURE_LENGTH
-    return { kind: SHEET_KIND, payload: { id, data, ...(fits && { picture }) } satisfies SheetWord }
+    const changed = this.sheets.pictureNow(id)
+    const picture = changed ? changed.text : pictureText(this.host.loader.pictureOf(id))
+    return { kind: SHEET_KIND, payload: { id, data, ...(picture !== null && { picture }) } satisfies SheetWord }
   }
 
   // ───────────────────────────────────────────────── whoever plays along
@@ -96,7 +97,12 @@ export class GameOfRun {
   async prepare({ maps, sheets }: GameMarks): Promise<GameMarks> {
     const ids = Object.keys(maps)
     await this.host.loader.prepareMaps(ids)
-    return this.marksOf(ids, Object.keys(sheets))
+    return this.marksOf(ids, Object.keys(sheets), (id) => (asksForPicture(sheets[id]) ? this.broughtMark(id) : null))
+  }
+
+  private broughtMark(id: string): string {
+    const sheet = this.host.project()?.spriteSets.get(id)
+    return (sheet && this.brought.get(sheet)) ?? 'none'
   }
 
   /** What makes no sense is passed over: the marks of the next scene say that it is missing. */
@@ -114,29 +120,45 @@ export class GameOfRun {
 
   private async takeSheet({ id, data, picture }: SheetWord): Promise<void> {
     const resource = this.host.project()
-    if (!resource) return
-    await resource.takeSheet(id, data, picture === undefined ? null : `data:image/png;base64,${picture}`)
-    if (resource === this.host.project()) this.host.drawAgain()
+    const now = data ?? resource?.spriteSets.get(id)?.data
+    // Somebody drew on a sheet there is none of here: the marks of the next scene bring all of it.
+    if (!resource || !now) return
+    await resource.takeSheet(id, now, picture === undefined ? null : `data:image/png;base64,${picture}`)
+    const sheet = resource.spriteSets.get(id)
+    if (sheet && picture !== undefined) this.brought.set(sheet, pictureMark(picture))
+    if (resource === this.host.project()) this.host.drawAgain(id)
   }
 
-  private marksOf(mapIds: readonly string[], sheetIds: readonly string[]): GameMarks {
+  private marksOf(
+    mapIds: readonly string[],
+    sheetIds: readonly string[],
+    pictureOf: (sheetId: string) => string | null,
+  ): GameMarks {
     const { loader } = this.host
     const project = loader.runProject
-    const marked = <T>(ids: readonly string[], now: (id: string) => T | undefined, mark: (value: T) => string) =>
+    const marked = <T>(
+      ids: readonly string[],
+      now: (id: string) => T | undefined,
+      mark: (value: T, id: string) => string,
+    ) =>
       Object.fromEntries(
         ids.flatMap((id) => {
           const value = now(id)
-          return value === undefined ? [] : [[id, mark(value)]]
+          return value === undefined ? [] : [[id, mark(value, id)]]
         }),
       )
     return {
       game: project ? gameMark(project) : 'none',
       maps: marked(mapIds, (id) => loader.mapNow(id), mapMark),
-      sheets: marked(sheetIds, (id) => this.sheetNow(id), sheetMark),
+      sheets: marked(
+        sheetIds,
+        (id) => this.sheetNow(id),
+        (sheet, id) => drawnSheetMark(sheetMark(sheet), pictureOf(id)),
+      ),
     }
   }
 
   private sheetNow(id: string): SpriteSetData | undefined {
-    return this.sheets.get(id)?.() ?? this.host.project()?.spriteSets.get(id)?.data
+    return this.sheets.now(id) ?? this.host.project()?.spriteSets.get(id)?.data
   }
 }
