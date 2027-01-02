@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { packedChange, type Picture, tilesOfPicture } from '@pixelrpg/drawing'
+import { type GroundEdge, packedChange, type Picture, pictureOf, tilesOfPicture, withEdge } from '@pixelrpg/drawing'
 import { hut as hutOf } from '@pixelrpg/drawing/huts'
 import type { GameProjectData } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
@@ -19,6 +19,7 @@ import {
   presentAddActionDialog,
   presentFigurePoints,
   presentMovement,
+  presentNewGround,
   presentPicturePicker,
   presentWayBackDialog,
 } from '@pixelrpg/gjs'
@@ -459,6 +460,11 @@ function lanternIn(parts: Parts): Picture {
 async function seeDrawing({ window, parts }: OpenGame, open: ReturnType<typeof openerOf>): Promise<void> {
   const lantern = lanternIn(parts)
   await open('draw a picture', () => void drawPicture(parts._projectStore, window, () => {}))
+  await open('a new ground', () => {
+    const tile = { rows: Array.from({ length: 16 }, () => 'l'.repeat(16)), colours: { l: '#d2702f' } }
+    const look = (edge: GroundEdge) => pictureOf(withEdge(tile, edge))
+    void presentNewGround(window, { name: 'My ground', ground: null, pictureOf: look })
+  })
   // The lantern stands on a map and is an item: much to say below its name.
   await open('draw on a picture', () => {
     void drawOn(parts._projectStore, window, { spriteSetId: 'kitchen', spriteId: 94 })

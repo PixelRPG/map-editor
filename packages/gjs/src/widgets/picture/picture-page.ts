@@ -208,6 +208,7 @@ export class PicturePage extends Adw.Bin {
   private readonly _papers: readonly Paper[]
   private readonly _tile: Size
   private _at = 0
+  private _isToBeGround = false
   private _ramps: readonly ColourRamp[]
   private _ramp: ColourRamp
   /** The one that stands in the row of the phone. */
@@ -296,6 +297,7 @@ export class PicturePage extends Adw.Bin {
     this._colour = this._ramp.colours[FIRST_COLOUR.shade]
     this._colourBefore = ramps.at(-1)?.colours[0] ?? this._colour
     this._in_game.setAround(around)
+    this._isToBeGround = around.isGround === true
     this._movesHost = this._hostMoves(around)
     this._in_game.update_property([Gtk.AccessibleProperty.LABEL], [_('How it looks in the game')])
     this._fillRow(papers)
@@ -655,7 +657,7 @@ export class PicturePage extends Adw.Bin {
 
   private get _isGround(): boolean {
     const { start, walk } = this._paper
-    return !walk && isFull(start)
+    return !walk && (this._isToBeGround || isFull(start))
   }
 
   /** In the view of the game: a figure walks, and a picture moves as it does there. */

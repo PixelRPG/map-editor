@@ -6,6 +6,8 @@ export { type PictureDialogOptions, presentPictureDialog } from './picture-dialo
 export type { PageProposal, ProposalAnswered, ProposalSource } from './proposal-beside.ts'
 export { askWhere, Where, type WhereQuestion } from './where-dialog.ts'
 export { SmallPicture } from './small-picture.ts'
+export { EdgeView } from './edge-view.ts'
+export { type NewGroundAnswer, type NewGroundQuestion, presentNewGround } from './new-ground-dialog.ts'
 export { MovementChoice, type MovementChoiceStart } from './movement-choice.ts'
 export { presentMovement } from './moves-button.ts'
 export type { ChosenMovement, Moment, MovesInGame } from './picture-moves.ts'

@@ -72,7 +72,7 @@ export function placeForPiece(
     const cell = { col: col + (at % columns), row: row + Math.floor(at / columns) }
     return { id: cell.row * across + cell.col, ...cell }
   })
-  const spriteSetId = sheet?.id ?? idFor(store.sheets.pictureTurn)
+  const spriteSetId = sheet?.id ?? idForSeat(OWN_PIECES, store.sheets.pictureTurn)
   return { spriteSetId, isNew: !sheet, across, piece: { col, row, columns, rows } satisfies SheetPiece, cells }
 }
 
@@ -82,12 +82,15 @@ interface PieceSize extends Size {
 }
 
 /** Alone and as the host one has the plain name, each guest the one of their seat. */
-const idFor = (turn: PictureTurn | null): string =>
-  turn === null || turn === 'host' ? OWN_PIECES : `${OWN_PIECES}-seat-${turn}`
+export const idForSeat = (family: string, turn: PictureTurn | null): string =>
+  turn === null || turn === 'host' ? family : `${family}-seat-${turn}`
 
 /** The sheets with the large drawings of whoever asks: more than one where tiles have several sizes, or a drawing was very wide. */
-export function sheetsOfPieces({ resource, sheets }: PieceStore): SpriteSetData[] {
-  const [id, seat] = [idFor(sheets.pictureTurn), `${OWN_PIECES}-seat-`]
+export const sheetsOfPieces = (store: PieceStore): SpriteSetData[] => sheetsOfSeat(store, OWN_PIECES)
+
+/** The sheets of whoever asks among those whose ids begin with `family`. */
+export function sheetsOfSeat({ resource, sheets }: PieceStore, family: string): SpriteSetData[] {
+  const [id, seat] = [idForSeat(family, sheets.pictureTurn), `${family}-seat-`]
   // Behind the name stands only what makes it unique.
   const isOwn = (sheet: SpriteSetData) =>
     `${sheet.id}-`.startsWith(`${id}-`) && sheet.id.startsWith(seat) === id.startsWith(seat)

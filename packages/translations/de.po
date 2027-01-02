@@ -2728,6 +2728,10 @@ msgstr "Dunkle Tanne"
 msgid "Dark hedge"
 msgstr "Dunkle Hecke"
 
+#. Translators: the edge of a kind of ground is one dark line.
+msgid "Dark line"
+msgstr "Dunkler Strich"
+
 msgid "Dark tree"
 msgstr "Dunkler Baum"
 
@@ -2990,6 +2994,9 @@ msgstr "Ziehen, um Kacheln als Wände zu markieren"
 msgid "Drag to resize, tap to cycle"
 msgstr "Ziehen zum Ändern der Größe, Tippen zum Durchschalten"
 
+msgid "Draw a ground of your own"
+msgstr "Einen eigenen Boden malen"
+
 msgid "Draw a line or a frame, or move a thing"
 msgstr "Eine Linie oder einen Rahmen ziehen oder ein Ding verschieben"
 
@@ -3106,6 +3113,9 @@ msgstr "Erde Boden Dreck Höhle"
 
 msgid "Easy"
 msgstr "Leicht"
+
+msgid "Edge"
+msgstr "Rand"
 
 msgid "Edges"
 msgstr "Ränder"
@@ -4332,6 +4342,9 @@ msgstr "Es heißt jetzt überall so"
 msgid "It has to be a PNG file. The template is one: save it and paint on it."
 msgstr "Es muss eine PNG-Datei sein. Die Vorlage ist eine: Speicher sie und mal darauf."
 
+msgid "It has too many colours for a ground. Use fewer."
+msgstr "Für einen Boden hat das zu viele Farben. Nimm weniger."
+
 msgid "It hurts, but nobody can see it in the game."
 msgid_plural "They hurt, but nobody can see them in the game."
 msgstr[0] "Er tut weh, aber niemand kann ihn im Spiel sehen."
@@ -5238,6 +5251,10 @@ msgstr "Musiknote"
 
 msgid "Mute"
 msgstr "Stumm"
+
+#. Translators: what a ground is called that somebody drew and gave no name.
+msgid "My ground"
+msgstr "Mein Boden"
 
 #. Translators: what a recording is called until somebody writes a better name; %d is its number.
 #, javascript-format
@@ -6497,6 +6514,10 @@ msgstr "Selbst gemalt"
 #. Translators: the set of pictures of a game that somebody drew in the app.
 msgid "Own drawings"
 msgstr "Selbst gemalt"
+
+#. Translators: the set of the kinds of ground, as lava or a carpet, that somebody drew in the app.
+msgid "Own grounds"
+msgstr "Eigene Böden"
 
 #. Translators: the set of the pictures somebody drew in the app that are larger than one tile.
 msgid "Own large drawings"
@@ -7779,6 +7800,10 @@ msgstr "So viele Herzen mehr mit jedem Treffer"
 msgid "Soap bubbles"
 msgstr "Seifenblasen"
 
+#. Translators: the edge of a kind of ground, as of grass or sand: a little ragged.
+msgid "Soft"
+msgstr "Weich"
+
 msgid "Some tiles are walls"
 msgstr "Manche Kacheln sind Wände"
 
@@ -8080,6 +8105,10 @@ msgstr "Stein Steine Pflaster"
 
 msgid "Stone table"
 msgstr "Steintisch"
+
+#. Translators: the edge of a kind of ground is a row of little stones.
+msgid "Stones"
+msgstr "Steine"
 
 msgid "Stones in the grass"
 msgstr "Steine im Gras"
@@ -8915,6 +8944,9 @@ msgstr "Das Ding, das diese Szene startet"
 
 msgid "The thing whose list opened the bag"
 msgstr "Das Ding, dessen Liste den Beutel geöffnet hat"
+
+msgid "The tiles of this game have an odd size. They cannot get edges."
+msgstr "Die Kacheln dieses Spiels haben eine ungerade Größe. Sie können keinen Rand bekommen."
 
 msgid "The vegetables have run away — help Granny"
 msgstr "Das Gemüse ist weggelaufen — hilf Oma"
@@ -10862,9 +10894,20 @@ msgstr "Darüber kann deine Spielfigur laufen."
 msgid "Your name"
 msgstr "Dein Name"
 
+msgid "Your new ground"
+msgstr "Dein neuer Boden"
+
 #. Translators: a button behind pictures of a house in several colours: choose the colours yourself. Short, it stands below an icon.
 msgid "Your own"
 msgstr "Eigene"
+
+#. Translators: a button beside kinds of ground, as path and water: draw a ground of your own. Short, it stands below an icon.
+msgctxt "ground"
+msgid "Your own"
+msgstr "Eigener"
+
+msgid "Your own ground"
+msgstr "Dein eigener Boden"
 
 msgid "Your own picture keeps its colours."
 msgstr "Dein eigenes Bild behält seine Farben."

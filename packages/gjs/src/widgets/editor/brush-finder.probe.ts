@@ -153,7 +153,7 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
       const tile = page._sheet.rectOfSpan({ col: 0, row: 0, columns: 1, rows: 1 })?.height ?? 1
       return Math.floor(this.tilesInSight() / tile)
     },
-    /** The chips of the buildings while they are there, whether they stand before the ground brushes, and how many of these are whole in sight. */
+    /** The chips of the buildings while they are there, whether they stand before the ground brushes, how many of these are whole in sight or by half, and whether the button to draw one is. */
     buildings() {
       const { chips } = strip
       const names = Array.from({ length: chips.get_n_toggles() }, (_, i) => chips.get_toggle(i)?.get_name())
@@ -162,14 +162,17 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
       const grounds = Array.from({ length: page._terrain_chips.get_n_toggles() }, (_, i) =>
         page._terrain_chips.get_toggle(i)?.get_child(),
       )
-      const inSight = grounds.filter((chip) => {
-        const [isKnown, bounds] = chip?.compute_bounds(page._terrain_row) ?? [false]
-        return isKnown && bounds && bounds.get_x() + bounds.get_width() <= page._terrain_row.get_width()
-      })
+      /** Up to which part of it, from its left edge. */
+      const isInSight = (one: Gtk.Widget | null | undefined, part = 1) => {
+        const [isKnown, bounds] = one?.compute_bounds(page._terrain_row) ?? [false]
+        return Boolean(isKnown && bounds && bounds.get_x() + bounds.get_width() * part <= page._terrain_row.get_width())
+      }
       return {
         names: chips.get_height() > 0 ? names : [],
         beforeGrounds: first === strip.row,
-        groundsInSight: inSight.length,
+        groundsInSight: grounds.filter((chip) => isInSight(chip)).length,
+        groundsToTap: grounds.filter((chip) => isInSight(chip, 0.5)).length,
+        canDrawOne: isInSight(page._own_ground_button),
       }
     },
     tapBuilding: (id: string) => strip.chips.set_active_name(id),

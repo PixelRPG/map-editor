@@ -1,6 +1,6 @@
 import type Gtk from '@girs/gtk-4.0'
 import type { Picture, Size } from '@pixelrpg/drawing'
-import { type ComponentRefOptions, presentPictureDialog, type ProposalSource } from '@pixelrpg/gjs'
+import { type ComponentRefOptions, type GameAround, presentPictureDialog, type ProposalSource } from '@pixelrpg/gjs'
 
 import { drawingAround } from './drawing-around.ts'
 import { type DrawingPlace, keepDrawing } from './own-drawings.ts'
@@ -20,11 +20,13 @@ export interface DrawingWish {
   readonly title?: string
   /** What the assistant proposes for it. */
   readonly proposal?: ProposalSource
+  /** Whether it is to be ground: then it is seen as it lies, side by side with itself. */
+  readonly isGround?: boolean
   /**
    * Puts the pictures somewhere else than on the sheet of the drawings, `null` for each that is as it was
    * at the beginning. Answers where the first one is; `null` when it failed, and the page stays.
    */
-  keep?(pictures: ReadonlyArray<Picture | null>): Promise<DrawingPlace | null>
+  keep?(pictures: ReadonlyArray<Picture | null>, around: GameAround): Promise<DrawingPlace | null>
 }
 
 /** One of several pictures somebody draws together, all of them of the size of the wish. */
@@ -68,7 +70,7 @@ export async function drawPicture(
     proposal: wish.proposal,
     papers: papers.map(({ draft, ...paper }) => ({ ...paper, unfinished: draft.read(size) })),
     ramps,
-    around,
+    around: wish.isGround ? { ...around, isGround: true } : around,
     onDrawn: (at, picture) => papers[at].draft.write(picture),
     async onDone(pictures) {
       const forget = () => {
@@ -80,7 +82,7 @@ export async function drawPicture(
       }
       // It stays kept beside its own game, and the page begins with it there.
       if (store.resource !== resource) return true
-      const place = await keep(store, wish, pictures)
+      const place = await keep(store, wish, pictures, around)
       if (!place) return false
       forget()
       const sheet = store.resource === resource && sheetNow(store, place.spriteSetId)
@@ -107,7 +109,8 @@ async function keep(
   store: ProjectStore,
   wish: DrawingWish,
   pictures: ReadonlyArray<Picture | null>,
+  around: GameAround,
 ): Promise<DrawingPlace | null> {
-  if (wish.keep) return wish.keep(pictures)
+  if (wish.keep) return wish.keep(pictures, around)
   return pictures[0] && keepDrawing(store, pictures[0])
 }

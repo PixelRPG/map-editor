@@ -212,6 +212,9 @@ export class BrushPage extends Adw.Bin {
   declare _building_line: Gtk.Separator
   declare _building_row: Gtk.ScrolledWindow
   declare _pull_button: Gtk.Button
+  declare _own_ground_button: Gtk.Button
+  declare _own_ground_box: Gtk.Box
+  declare _own_ground_word: Gtk.Label
   declare _building_box: Gtk.Box
   declare _sheet_scroller: Gtk.ScrolledWindow
   declare _sheet_bar: Gtk.Scrollbar
@@ -294,6 +297,9 @@ export class BrushPage extends Adw.Bin {
           'building_line',
           'building_row',
           'pull_button',
+          'own_ground_button',
+          'own_ground_box',
+          'own_ground_word',
           'building_box',
           'sheet_scroller',
           'sheet_bar',
@@ -616,11 +622,13 @@ export class BrushPage extends Adw.Bin {
    */
   private _placeBuildings(): void {
     const { row, colours } = this._buildings
-    for (const widget of [row, colours, this._pull_button]) (widget.get_parent() as Gtk.Box | null)?.remove(widget)
+    for (const widget of [row, colours, this._pull_button, this._own_ground_button])
+      (widget.get_parent() as Gtk.Box | null)?.remove(widget)
     if (this._isSmall) {
-      this._terrain_box.prepend(row)
-      this._terrain_box.prepend(this._pull_button)
+      for (const widget of [row, this._pull_button]) this._terrain_box.prepend(widget)
+      this._terrain_box.insert_child_after(this._own_ground_button, this._building_line)
     } else {
+      this._terrain_box.append(this._own_ground_button)
       this._building_box.append(row)
       this._tiles_pane.insert_child_after(colours, this._building_row)
       this._tiles_pane.insert_child_after(this._pull_button, colours)
@@ -754,7 +762,7 @@ export class BrushPage extends Adw.Bin {
     if (this._isSmall === isSmall) return
     this._isSmall = isSmall
     const across = isSmall ? Gtk.Orientation.HORIZONTAL : Gtk.Orientation.VERTICAL
-    for (const box of [this._more_box, this._walls_box]) {
+    for (const box of [this._more_box, this._walls_box, this._own_ground_box]) {
       box.set_orientation(across)
       box.set_spacing(isSmall ? 6 : 3)
     }
@@ -815,7 +823,14 @@ export class BrushPage extends Adw.Bin {
     this._building_row.set_visible(isThere && !this._isSmall)
     this._building_line.set_visible(isThere && this._isSmall && hasTerrains)
     this._terrain_chips.set_visible(hasTerrains)
-    this._terrain_row.set_visible(hasTerrains || (this._isSmall && (isThere || this._pull_button.get_visible())))
+    // What is searched for is there already.
+    const canDraw = this._hasSheet && !this.isFinding
+    this._own_ground_button.set_visible(canDraw)
+    // Beside houses the plus has to do, or the second ground is out of sight on a phone.
+    this._own_ground_word.set_visible(!(this._isSmall && isThere))
+    this._terrain_row.set_visible(
+      hasTerrains || canDraw || (this._isSmall && (isThere || this._pull_button.get_visible())),
+    )
     if (this._isSmall) this._finder.setInsteadOfPlanes(isHeld ? this._buildings.colours : null)
   }
 

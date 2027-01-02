@@ -1,12 +1,13 @@
 import GLib from '@girs/glib-2.0'
-import { CLEAR, pictureOf, sizeOf, WAYS } from '@pixelrpg/drawing'
-import { defaultTerrainLayout, type SpriteSetData, TerrainPreset, terrainTilesForPreset } from '@pixelrpg/engine'
+import { pictureOf, sizeOf, WAYS } from '@pixelrpg/drawing'
+import type { SpriteSetData } from '@pixelrpg/engine'
 import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 
 import { creditAi } from '../services/credits-edit.ts'
-import { figureSheet, type SheetLook } from '../services/figure-sheet.ts'
+import { figureSheet } from '../services/figure-sheet.ts'
 import { keepDrawings } from '../services/own-drawings.ts'
+import { keepGround } from '../services/own-grounds.ts'
 import { Asked } from './asked.ts'
 import { ifTaken } from './if-taken.ts'
 import { figureStepBack, keptForFigure } from './keep-for-figure.ts'
@@ -188,13 +189,14 @@ export const keepPictureTool: Tool = {
     if (paper.kind === 'carry') asked.refuse('figure', 'is missing: whose raised arms these are, as "people-child"')
     const name = asked.neededText('name').trim() || asked.refuse('name', 'is empty')
     const isSet = paper.kind !== 'picture'
-    if (isSet && asked.has('sheet')) asked.refuse('sheet', 'does not go with this paper: it gets a sheet of its own')
+    if (isSet && asked.has('sheet'))
+      asked.refuse('sheet', 'does not go with this paper: a figure has one of its own, and all grounds share one')
     const isLarge = isOfTiles(paper, bench)
     if (asked.has('grows') && !isLarge) {
       const { width, height } = bench.tile()
       asked.refuse('grows', `is for one picture of several whole tiles of ${width}x${height}, and "${from}" is none`)
     }
-    const keep = isSet ? keptAsSheet : isLarge ? keptAsPiece : keptOnSheet
+    const keep = paper.kind === 'walk' ? keptAsFigure : isSet ? keptAsGround : isLarge ? keptAsPiece : keptOnSheet
     const before = sheetCount(bench)
     const { text, sheet, after, ...more } = await keep(bench, paper, name, asked)
     const hint = sheetCount(bench) > before && comesAlong(bench) ? NEEDS_A_PACK : ''
@@ -220,50 +222,31 @@ function comesAlong({ game }: Workbench): boolean {
   return GLib.file_test(`${games}/starter-packs.json`, GLib.FileTest.EXISTS)
 }
 
-/** A walk or a ground: the pictures of a whole sheet. */
-async function keptAsSheet(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Kept> {
-  const isSolid = asked.flag('solid')
-  const { picture, look, says } = paper.kind === 'walk' ? walkSheetOf(paper) : groundOf(paper, name)
-  const isFigure = look.kind === 'character'
-  if (isFigure && isSolid)
+/** A walk: the pictures of a whole sheet. */
+async function keptAsFigure(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Kept> {
+  if (asked.flag('solid'))
     asked.refuse('solid', 'is for things on a map. Whether one walks through a person is said there')
-  const sprites = isFigure
-    ? look.sprites
-    : look.sprites.map((sprite) => ({ ...sprite, name, ...(isSolid ? { solid: true } : {}) }))
-  const data: SpriteSetData = { version: '1.0.0', id: paper.name, name, ...look, sprites }
+  const { views, points } = paper
+  const pictures = WAYS.flatMap((way) => [0, 1, 2].map((step) => pictureOf(views[`${way}-${step}`])))
+  const { picture, look } = figureSheet(pictures)
+  const data: SpriteSetData = { version: '1.0.0', id: paper.name, name, ...look, ...(points ? { points } : {}) }
   const image = pngOf(textureOf(picture)) ?? cannotStore()
   const added = await bench.store.comingSheets.import({ data, sourcePath: '', image }, { isShown: true, quiet: true })
   if (!added) return cannotStore()
-  return { sheet: added.id, text: `"${name}" is in the game: sheet ${added.id}. ${says}` }
+  return { sheet: added.id, text: `"${name}" is in the game: sheet ${added.id}. A person can look like this now.` }
 }
 
-function walkSheetOf({ views, points }: Paper) {
-  const pictures = WAYS.flatMap((way) => [0, 1, 2].map((step) => pictureOf(views[`${way}-${step}`])))
-  const { picture, look } = figureSheet(pictures)
-  return { picture, look: { ...look, ...(points ? { points } : {}) }, says: 'A person can look like this now.' }
-}
-
-function groundOf({ views: { pieces } }: Paper, name: string) {
-  const { width, height } = sizeOf(pieces)
-  const grid = { columns: 8, rows: 6 }
-  const layout = defaultTerrainLayout(TerrainPreset.Blob47, 0, 0)
-  // The last cell of the sheet is always clear, so it says nothing about the edges.
-  const isOverlay = pieces.rows.slice(0, -height / grid.rows).some((row) => row.includes(CLEAR))
-  const look: SheetLook = {
-    kind: 'tileset',
-    ...{ spriteWidth: width / grid.columns, spriteHeight: height / grid.rows, ...grid },
-    sprites: cellsOf(47, grid.columns),
-    terrains: [
-      {
-        id: 'ground',
-        name,
-        tiles: terrainTilesForPreset(TerrainPreset.Blob47, layout.parts, grid),
-        ...(isOverlay ? { overlay: true } : {}),
-        layout,
-      },
-    ],
+/** A ground: on the sheet all of them share, as one a person drew. */
+async function keptAsGround(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Kept> {
+  const isSolid = asked.flag('solid')
+  const kept = (await keepGround(bench.store, { pieces: paper.views.pieces, name, isSolid })) ?? cannotStore()
+  const { spriteSetId } = kept
+  return {
+    sheet: spriteSetId,
+    text:
+      `"${kept.name}" is in the game: to paint it say "${spriteSetId}:${kept.name}". ` +
+      'It is a brush for maps: the edges find themselves.',
   }
-  return { picture: pictureOf(pieces), look, says: 'It is a brush for maps: the edges find themselves.' }
 }
 
 /** Behind the other pictures of a sheet, one for each view. */
@@ -286,6 +269,3 @@ async function keptOnSheet(bench: Workbench, paper: Paper, name: string, asked: 
   const lost = paper.points ? ' Where its hand and head are is not kept: only a walk (make_set) becomes a figure.' : ''
   return { sheet: places[0].spriteSetId, text: `In the game now: ${kept.join(', ')}.${lost}` }
 }
-
-const cellsOf = (count: number, columns: number) =>
-  Array.from({ length: count }, (_, id) => ({ id, col: id % columns, row: Math.floor(id / columns) }))

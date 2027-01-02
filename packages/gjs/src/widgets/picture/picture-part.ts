@@ -39,3 +39,16 @@ export function drawPart(
   )
   snapshot.pop()
 }
+
+/** The ground of a game all over a widget, each of its tiles `tile` wide there. */
+export function drawGround(
+  snapshot: Gtk.Snapshot,
+  ground: PicturePart,
+  { tile, width, height }: { readonly tile: number; readonly width: number; readonly height: number },
+): void {
+  const zoom = tile / ground.area.width
+  const cell = new Graphene.Rect().init(0, 0, tile, ground.area.height * zoom)
+  snapshot.push_repeat(new Graphene.Rect().init(0, 0, width, height), cell)
+  drawPart(snapshot, ground, 0, 0, zoom)
+  snapshot.pop()
+}

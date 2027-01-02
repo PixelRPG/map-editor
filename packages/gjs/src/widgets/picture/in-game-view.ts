@@ -6,7 +6,7 @@ import Gtk from '@girs/gtk-4.0'
 import type { Picture } from '@pixelrpg/drawing'
 
 import type { StandingFigure } from '../cast/drawing-picture.ts'
-import { drawPart, type PicturePart, partOf } from './picture-part.ts'
+import { drawGround, drawPart, type PicturePart, partOf } from './picture-part.ts'
 
 /** The place of a map a picture is for: its cells with one more on each side. */
 export interface CellsAround {
@@ -26,6 +26,8 @@ export interface GameAround {
   readonly cells?: CellsAround
   /** Whether the picture is one of several tiles: a wall or a roof, and no ground that goes on beside itself. */
   readonly isPiece?: boolean
+  /** Whether it is to be ground: it lies side by side with itself from the first stroke on. */
+  readonly isGround?: boolean
 }
 
 /** What a tap would do, as a small sign beside the figures. */
@@ -175,17 +177,13 @@ export class InGameView extends Gtk.Widget {
   vfunc_snapshot(snapshot: Gtk.Snapshot): void {
     const { tile, ground, hero } = this._around
     const [pixel, width, height] = [this._pixel, this.get_width(), this.get_height()]
+    if (this._around.isGround && ground) drawGround(snapshot, ground, { tile: tile.width * pixel, width, height })
     if (this._isTiled) {
       this._drawCells(snapshot)
       if (this._sign) this._drawSign(snapshot, this._sign, width - SIGN / 2 - SIGN_RIM)
       return
     }
-    if (ground) {
-      const cell = new Graphene.Rect().init(0, 0, tile.width * pixel, tile.height * pixel)
-      snapshot.push_repeat(new Graphene.Rect().init(0, 0, width, height), cell)
-      drawPart(snapshot, ground, 0, 0, (tile.width * pixel) / ground.area.width)
-      snapshot.pop()
-    }
+    if (ground) drawGround(snapshot, ground, { tile: tile.width * pixel, width, height })
     // Both stand on one line, a little above the lower edge.
     const floor = height - Math.round(tile.height * BELOW_FEET) * pixel
     const edge = tile.width * 0.5 * pixel
