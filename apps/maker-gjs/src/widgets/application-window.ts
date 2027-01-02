@@ -117,7 +117,6 @@ import { type LoadedProject, gameName, savedAtlasPlace } from '../services/proje
 import { ProjectStore } from '../services/project-store.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { MapPlaces } from '../services/map-places.ts'
-import { turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
 import { MadeWithSteps } from '../services/made-with-steps.ts'
 import { OwnRun } from '../services/own-run.ts'
@@ -647,6 +646,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     page: () => this._router.currentView,
     selected: () => this._mapVerbs.selected,
     run: () => this._ownRun,
+    newThings: () => this.newThings,
     finishStroke: () => this._engineCtl.engine?.excalibur?.finishStroke(true),
   })
   private readonly _madeWithSteps = new MadeWithSteps()
@@ -1687,10 +1687,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._offerStepBack(_('Deleted “%s”').replace('%s', () => name))
     })
 
-    // The zone itself is a step of the map's undo stack, so the toast takes back only the switch.
     this.signals.connect(this._scene_editor_view, 'zone-mood-chosen', (_v: unknown, mood: string) => {
-      const offer = isMapMood(mood) ? turnMoodsOn(this._projectStore, mood) : null
-      if (offer) this.newThings.reportSystemTurnedOn(_('Mood'), offer)
+      if (isMapMood(mood)) this._mapSettings.zoneMoodChosen(mood)
     })
 
     // The § 6.2 flow's two window-bound ends: the question (from the

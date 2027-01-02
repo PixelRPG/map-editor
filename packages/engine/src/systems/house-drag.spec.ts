@@ -504,20 +504,20 @@ export default async () => {
   })
 
   await describe('whoever acts while a house is held', async () => {
-    await it('waits as a whole in the run of friends where it has an area of its own', async () => {
-      for (const isArea of [true, false]) {
-        const t = await openHamlet((map) => {
-          if (isArea) map.zones = [{ id: 'bakery', name: 'Bakery', cells: [[4, 1, 3]] }]
-        })
-        const before = everything(t)
-        t.session.activeTool = 'select'
-        SessionState.set(t.scene, new RuntimeModeComponent())
-        const friend = { playerId: 'tom', source: { kind: 'line', lineId: 'l' } } as unknown as Seat
-        seatPlayers(t.scene.engine, [{ playerId: 'p1', source: { kind: 'keyboard', part: 'whole' } }, friend], 'p1')
-        tap(t, 1, 3)
-        t.drag('mouse', [1, 3], [7, 5])
-        expect([t.said.includes('waits'), everything(t) === before]).toStrictEqual([isArea, isArea])
-      }
+    await it('goes with an area of its own in the run of friends', async () => {
+      const t = await openHamlet((map) => {
+        map.zones = [{ id: 'bakery', name: 'Bakery', cells: [[4, 1, 3]] }]
+      })
+      t.session.activeTool = 'select'
+      SessionState.set(t.scene, new RuntimeModeComponent())
+      const friend = { playerId: 'tom', source: { kind: 'line', lineId: 'l' } } as unknown as Seat
+      seatPlayers(t.scene.engine, [{ playerId: 'p1', source: { kind: 'keyboard', part: 'whole' } }, friend], 'p1')
+      tap(t, 1, 3)
+      t.drag('mouse', [1, 3], [7, 5])
+      expect([t.said.includes('waits'), t.scene.mapResource.mapData.zones]).toStrictEqual([
+        false,
+        [{ id: 'bakery', name: 'Bakery', cells: [[6, 7, 9]] }],
+      ])
     })
 
     /** The bench under a friend's brush, or a wall of the house. */

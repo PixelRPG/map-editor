@@ -175,6 +175,7 @@ export enum EngineEvent {
   MUSIC_CHANGE_REQUESTED = 'music-change-requested',
   MOOD_CHANGE_REQUESTED = 'mood-change-requested',
   MAP_AIR_CHANGED = 'map-air-changed',
+  MAP_BUILT = 'map-built',
   SOUNDS_CHANGED = 'sounds-changed',
   ATTACK_SWUNG = 'attack-swung',
   POINTER_TAP = 'pointer-tap',
@@ -912,6 +913,8 @@ export interface EngineEventMap {
   [EngineEvent.MOOD_CHANGE_REQUESTED]: { mood: MapMood | 'map' }
   /** Somebody who builds gave the map other music or another mood: what is heard and seen of it follows at once. */
   [EngineEvent.MAP_AIR_CHANGED]: Record<string, never>
+  /** An edit was done to a map whose world is alive, in either direction and by whoever. */
+  [EngineEvent.MAP_BUILT]: { command: Command }
   /** The run has other sounds from now on, or the file of one has come: the music of each map may be another one. */
   [EngineEvent.SOUNDS_CHANGED]: Record<string, never>
   /**
@@ -1022,8 +1025,8 @@ export interface EngineEventMap {
    */
   [EngineEvent.EDITS_SETTLED]: { mapId: string; edits: readonly string[] }
   /**
-   * An edit was not done: whoever builds while friends play on changes the ground
-   * and nothing else (`mayChangeInRun`). `kind` is `Command.kind`. For a host that
+   * An edit was not done: it waits until the friends stop playing
+   * (`mayChangeInRun`). `kind` is `Command.kind`. For a host that
    * has tools, to say so; nothing was changed and nothing crossed.
    */
   [EngineEvent.EDIT_WAITS]: { kind: string }

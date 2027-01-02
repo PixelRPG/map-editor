@@ -26,6 +26,7 @@ import { InputSourceComponent } from '../components/input-source.component.ts'
 import { buildHero } from '../services/build-hero.ts'
 import { takeCamera } from '../services/hero-camera.ts'
 import { rememberStanding, whose } from '../services/hero-arrival.ts'
+import { builtTiles } from '../services/built-tiles.ts'
 import { makeRoomOn } from '../services/room-for-heroes.ts'
 import { arriveTogether } from '../services/come-in.ts'
 import { type HeroStart, heroStart, makeRoomWhereSaved } from '../services/hero-start.ts'
@@ -137,18 +138,15 @@ export class PlayerSystem extends System {
           this.emitFacingChange(hero, pc)
         }
       }),
-      this.events.on(EngineEvent.COMMAND_EXECUTED, this.noteBuilt),
-      this.events.on(EngineEvent.COMMAND_REVERTED, this.noteBuilt),
-      this.events.on(EngineEvent.REMOTE_COMMAND_APPLIED, this.noteBuilt),
+      this.events.on(EngineEvent.MAP_BUILT, ({ command }) => this.noteBuilt(scene, command)),
     )
   }
 
-  private readonly noteBuilt = ({ command }: { command: Command }): void => {
-    const tiles = command.footprint?.()?.tiles ?? []
+  private noteBuilt(scene: Scene, command: Command): void {
+    const tiles = builtTiles(scene, command)
     this.built.push(...tiles)
-    if (!this.scene || !isWorldAlive(this.scene)) return
     // The walls may push before the next update looks for room.
-    for (const hero of heroesIn(this.scene)) {
+    for (const hero of heroesIn(scene)) {
       const at = standingOf(hero)
       const isOnIt = tiles.some(({ tileX, tileY }) => tileX === at.tileX && tileY === at.tileY)
       const pc = hero.get(PlayerActorComponent)

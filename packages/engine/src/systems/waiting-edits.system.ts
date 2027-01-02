@@ -1,10 +1,13 @@
 import { type Query, System, SystemPriority, SystemType, type Scene, type World } from 'excalibur'
 import { EditWaitsComponent } from '../components/edit-waits.component.ts'
 import { RemovedFromMapComponent } from '../components/removed-from-map.component.ts'
+import { TakenAwayComponent } from '../components/taken-away.component.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { type HeroWorld, renewAbilities } from '../services/come-in.ts'
 import { placementById } from '../services/map-lookup.ts'
+import { whenWorldTurns } from '../services/runtime-mode.ts'
 import { isInUse, renewInRun } from '../services/thing-in-run.ts'
+import { SessionState } from '../utils/session-state.ts'
 
 /**
  * What was edited while it was in use, once it is free: a thing that was over a head or in the middle of a list is
@@ -17,6 +20,7 @@ export class WaitingEditsSystem extends System {
 
   private scene: Scene | null = null
   private waiting: Query<typeof EditWaitsComponent> | null = null
+  private stopHearing: (() => void) | null = null
 
   constructor(private readonly world: HeroWorld) {
     super()
@@ -26,9 +30,15 @@ export class WaitingEditsSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     this.waiting = world.queryManager.createQuery([EditWaitsComponent])
+    // In the next run everybody begins anew.
+    this.stopHearing = whenWorldTurns(scene, (isAlive) => {
+      if (!isAlive) SessionState.unset(scene, TakenAwayComponent)
+    })
   }
 
   public dispose(): void {
+    this.stopHearing?.()
+    this.stopHearing = null
     this.scene = null
     this.waiting = null
   }

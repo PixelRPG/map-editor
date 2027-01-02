@@ -73,7 +73,7 @@ const stays = (because: string): Stays => ({ crosses: false, because })
 
 const EDITING = stays('editing: a run that is played has no editor')
 const EDIT = stays(
-  'an edit: of the ground and of a thing the leader says it in words of its own (`play/edit`), anything else waits for the end of the run',
+  'an edit: what may change in a run the leader says in words of its own (`play/edit`), anything else waits for the end of it',
 )
 const HAND = stays('the pointer of this device')
 const OWN_ENGINE = stays('about the engine of this device')
@@ -132,6 +132,7 @@ export const EVENTS: { readonly [E in EngineEvent]: EventAnswer<E> } = {
   [EngineEvent.EDITS_SETTLED]: EDITING,
   [EngineEvent.EDIT_WAITS]: stays('an edit that was not done, said to whoever tried it'),
   [EngineEvent.WAITS_FOR_NEXT_RUN]: stays('what does not cross, said to whoever made it'),
+  [EngineEvent.MAP_BUILT]: EDIT,
   [EngineEvent.MAP_AIR_CHANGED]: stays('crosses as an edit of the map (`MAP_AIR`), also to those on another one'),
   [EngineEvent.SOUNDS_CHANGED]: stays(
     'the sounds cross as an edit of the project, and every device says it for itself',

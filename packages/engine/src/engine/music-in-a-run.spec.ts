@@ -128,6 +128,27 @@ export default async () => {
       expect(g.news()).toStrictEqual(['stop, fade 600'])
     })
 
+    await it('is heard at once in an area that is drawn around the hero, given its music or taken away', async () => {
+      const g = await game()
+      g.play()
+      g.news()
+      const { engine } = g
+      const after = (edit: () => unknown) => {
+        edit()
+        g.frame(2)
+        return g.news()
+      }
+      const paint = () => {
+        engine.executeCommand(new PaintZoneCommand({ zoneId: 'pond', cells: columns(0, 2), previous: [] }))
+      }
+      expect(after(paint)).toStrictEqual(['pond, fade 600'])
+      expect(after(() => engine.undo())).toStrictEqual(['song, fade 600'])
+      expect(after(() => engine.redo())).toStrictEqual(['pond, fade 600'])
+      expect(after(() => engine.editZone('pond', { music: reeds }))).toStrictEqual(['reeds, fade 600'])
+      expect(after(() => engine.undo())).toStrictEqual(['pond, fade 600'])
+      expect(after(() => engine.removeZone('pond'))).toStrictEqual(['song, fade 600'])
+    })
+
     await it('is not heard in an area with its own, on another map, or while nobody plays', async () => {
       const g = await game()
       g.maps.room.music = reeds

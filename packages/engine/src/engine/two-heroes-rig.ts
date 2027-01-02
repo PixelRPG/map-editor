@@ -95,7 +95,7 @@ export interface Field
   readonly hasRoofs?: boolean
   /** More of the library, by id. */
   readonly figures?: Readonly<Record<string, readonly unknown[]>>
-  /** Both maps name their sheet, so a tile can be painted by its number: 1 is ground, 4 a wall. */
+  /** Both maps name their sheet, so a tile can be painted by its number: 1 is ground, 4 a wall, 6 water in a wall, 7 a bridge. */
   readonly canPaint?: boolean
 }
 
@@ -161,6 +161,7 @@ export async function field({
         { id: 3, solid: true, tileProperties: { walkable: false } },
         { id: 4, solid: true, tags: ['table'] },
         { id: 5, solid: true, tileProperties: { surface: 'water' } },
+        { id: 6, tileProperties: { walkable: true, carries: true } },
       ],
     },
     sprites: {},

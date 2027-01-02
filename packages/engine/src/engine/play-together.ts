@@ -215,7 +215,7 @@ export class PlayTogether {
     return this.onlooker
   }
 
-  /** Whoever leads says the ground and the things, and nothing else; a newer app that says more is told so by its version. */
+  /** Whoever leads says what may change in a run, and nothing else; a newer app that says more is told so by its version. */
   private takeEdit({ mapId, ...op }: EditWord): void | Promise<void> {
     if (op.kind === MAP_AIR) return this.host.takeLedAir(mapId, op.payload)
     const edit = ledEditIn(op)

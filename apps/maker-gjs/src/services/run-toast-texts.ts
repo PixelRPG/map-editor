@@ -10,7 +10,7 @@ export function friendsPlayOnToastText(): string {
   return _('Your friends keep playing. You can paint and place things.')
 }
 
-/** Somebody builds while friends play on, and tried to change more than the ground and the things on it. */
+/** Somebody builds while friends play on, and tried to change what waits until they stop (`mayChangeInRun`). */
 export function editWaitsToastText(): string {
   return _('Your friends are still playing. Stop the game to change this.')
 }

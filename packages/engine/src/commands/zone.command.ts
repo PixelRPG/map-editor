@@ -2,11 +2,13 @@ import type { Scene } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
 import { ANY_MAP } from '../services/map-bounds.ts'
 import { runsInside } from '../services/map-cut.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { addCells, removeCells, sharedCells, unzonedCells } from '../services/zone-cells.ts'
 import type { MapData, ZoneData, ZoneInfo, ZoneRun } from '../types/data/index.ts'
 import { type MapMusic, sameMusic } from '../types/data/MapData.ts'
 import { isStableId } from '../types/data/stable-id.ts'
 import { zoneCellsError, zoneInfoError } from '../types/data/ZoneData.ts'
+import { EngineEvent } from '../types/index.ts'
 import type { Command } from './types.ts'
 
 /** Payload of {@link PaintZoneCommand}. All cells are runs in the form of `ZoneData.cells`. */
@@ -52,6 +54,7 @@ export class PaintZoneCommand implements Command<PaintZonePayload> {
       cells: zone.id === zoneId ? addCells(zone.cells, cells) : removeCells(zone.cells, cells),
     }))
     dropEmptyList(map)
+    sayAir(scene)
   }
 
   revert(scene: Scene): void {
@@ -68,6 +71,7 @@ export class PaintZoneCommand implements Command<PaintZonePayload> {
       left = removeCells(left, back)
       return { ...zone, cells: addCells(own, back) }
     })
+    sayAir(scene)
   }
 
   /** The map to write to, or `null` when this command does not fit it. */
@@ -118,6 +122,7 @@ export class EditZoneCommand implements Command<EditZonePayload> {
     if (!after) removeZone(map, zoneId)
     else if (!before) insertZone(map, buildZone(zoneId, after, []))
     else this.change(map, before, after, false)
+    sayAir(scene)
   }
 
   revert(scene: Scene): void {
@@ -127,6 +132,7 @@ export class EditZoneCommand implements Command<EditZonePayload> {
     if (!before) removeZone(map, zoneId)
     else if (!after) insertZone(map, buildZone(zoneId, before, removed?.cells ?? []), removed?.index)
     else this.change(map, after, before, true)
+    sayAir(scene)
   }
 
   private change(map: MapData, from: ZoneInfo, to: ZoneInfo, onlyIfUntouched: boolean): void {
@@ -159,6 +165,11 @@ export class EditZoneCommand implements Command<EditZonePayload> {
   }
 }
 
+/** Who stands there in a run hears and sees it now, without a step. */
+function sayAir(scene: Scene): void {
+  if (scene instanceof MapScene && isWorldAlive(scene)) scene.mapEvents.emit(EngineEvent.MAP_AIR_CHANGED, {})
+}
+
 /** The open map's data, or `null` off a realised `MapScene`. */
 function openMap(scene: Scene): MapData | null {
   return scene instanceof MapScene ? (scene.mapResource?.mapData ?? null) : null
@@ -170,7 +181,7 @@ function openMap(scene: Scene): MapData | null {
  * theirs before they touch the map: against {@link ANY_MAP}, and then they trim
  * it to the map, which may have been cut since the edit was made.
  */
-function paintError(payload: PaintZonePayload): string | null {
+export function paintError(payload: PaintZonePayload): string | null {
   if (!payload || !Array.isArray(payload.previous)) return 'the payload is not complete'
   for (const list of [payload.cells, ...payload.previous.map((entry) => entry?.cells)]) {
     const problem = zoneCellsError(list, ANY_MAP)
@@ -179,7 +190,7 @@ function paintError(payload: PaintZonePayload): string | null {
   return null
 }
 
-function editError(payload: EditZonePayload): string | null {
+export function editError(payload: EditZonePayload): string | null {
   if (!payload || !isStableId(payload.zoneId)) return 'the payload has no valid zone id'
   const { before, after, removed } = payload
   if (!before && !after) return 'the payload says neither what was nor what will be'

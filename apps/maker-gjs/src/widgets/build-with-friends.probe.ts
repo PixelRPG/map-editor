@@ -3,6 +3,7 @@
 import type Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { until } from '@pixelrpg/engine/until'
+import { EngineEvent } from '@pixelrpg/engine'
 import { type Engine, LayerRow } from '@pixelrpg/gjs'
 
 import { openGame, pause, settle } from './every-page.probe.ts'
@@ -20,18 +21,19 @@ interface Parts {
   readonly _toasts: { addToast(toast: Adw.Toast): void }
 }
 
-export interface RefusedEdit {
+export interface TriedEdit {
   /** All the window said of it, and what of it one can read on the screen. */
   readonly said: readonly string[]
   readonly isOnScreen: boolean
-  /** Whether the layers are the same, and the same one is in hand. */
+  /** Whether the layers and the size are the same, and the same one is in hand. */
   readonly isAsBefore: boolean
 }
 
 export interface WithFriendsReport {
-  readonly deleted: RefusedEdit
-  readonly locked: RefusedEdit
-  readonly added: RefusedEdit
+  readonly added: TriedEdit
+  readonly locked: TriedEdit
+  readonly deleted: TriedEdit
+  readonly resized: TriedEdit
 }
 
 const all = (widget: Gtk.Widget): Gtk.Widget[] => {
@@ -40,26 +42,29 @@ const all = (widget: Gtk.Widget): Gtk.Widget[] => {
   return found
 }
 
-/** Play with somebody of another device, take the tools, and try what has to wait for the end of the run. */
+/** Play with somebody of another device, take the tools, and change the map. */
 export async function buildWithFriends(): Promise<WithFriendsReport> {
   const { window, parts: all_, act, close } = await openGame()
   const parts = all_ as unknown as Parts
   const view = parts._scene_editor_view
   const engine = () => parts._engineCtl.engine
   const rows = () => all(view._pages.layers).filter((widget) => widget instanceof LayerRow)
-  /** What the page says of every layer, and the one in hand. */
+  const columns = () => engine()?.excalibur?.gameProjectResource?.maps.get('village')?.mapData.columns
+  /** What the page says of every layer, the one in hand, and how wide the map is. */
   const layers = () =>
-    JSON.stringify([rows().map((row) => [row.layerName, row.visible, row.locked]), view.activeLayerId])
+    JSON.stringify([rows().map((row) => [row.layerName, row.visible, row.locked]), view.activeLayerId, columns()])
   const said: string[] = []
   /** Of each message, whether it was there in the first picture after it was said. */
   const drawn: boolean[] = []
   const labelsOf = (words: string | null) =>
     all(window).filter((label) => label instanceof Gtk.Label && label.get_mapped() && label.label === words)
+  const shown: Adw.Toast[] = []
   const { addToast } = parts._toasts
   parts._toasts.addToast = function (toast) {
     // The one before says the same and is still fading.
     const fading = labelsOf(toast.title)
     said.push(toast.title)
+    shown.push(toast)
     addToast.call(this, toast)
     // Not later: it stays for three seconds, and a slow machine may need longer to get back to us.
     const clock = window.get_frame_clock()
@@ -68,12 +73,14 @@ export async function buildWithFriends(): Promise<WithFriendsReport> {
       drawn.push(labelsOf(toast.title).some((label) => !fading.includes(label)))
     })
   }
-  const refused = async (edit: () => void): Promise<RefusedEdit> => {
+  const tried = async (edit: () => void): Promise<TriedEdit> => {
     const before = layers()
+    // What was said of the one before would keep a new message waiting.
+    for (const toast of shown.splice(0)) toast.dismiss()
     said.length = 0
     drawn.length = 0
     edit()
-    await until(() => drawn.length > 0)
+    await until(() => drawn.length > 0 || layers() !== before)
     // All of it is said in the turn of the tap; a second message would be here by now.
     await pause(300)
     settle()
@@ -99,10 +106,12 @@ export async function buildWithFriends(): Promise<WithFriendsReport> {
       if (!found) throw new Error(`No such layer: ${layers()}`)
       return found
     }
-    const deleted = await refused(() => void row().activate_action('layer.delete', null))
-    const locked = await refused(() => row().set_property('locked', true))
-    const added = await refused(() => act('new-layer', 'ground'))
-    return { deleted, locked, added }
+    const added = await tried(() => act('new-layer', 'ground'))
+    const locked = await tried(() => row().set_property('locked', true))
+    const deleted = await tried(() => void row().activate_action('layer.delete', null))
+    const change = { left: 0, right: 2, top: 0, bottom: 0 }
+    const resized = await tried(() => engine()?.excalibur?.mapEvents?.emit(EngineEvent.MAP_EDGE_DRAGGED, { change }))
+    return { added, locked, deleted, resized }
   } finally {
     delete (parts._friendsInRun.door as { hasFriendsIn?: boolean }).hasFriendsIn
     close()

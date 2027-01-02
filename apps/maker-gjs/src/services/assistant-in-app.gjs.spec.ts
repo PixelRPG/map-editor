@@ -205,7 +205,7 @@ export default async () => {
         t.store.changePlacement('room', 'caller', (now) => ({ ...now, tileX: 3 }))
         await refused(late, { kind: 'changed', names: ['1 tile of cave', 'caller'] })
 
-        // Friends play: a layer waits, and so does all that came with it.
+        // Friends play, and a part of it has to wait: so does all that came with it.
         const layered = t.stepTo((room) => {
           room.layers.push({ ...room.layers[0], id: 'roof', name: 'Roof', sprites: [tile(1, 1, 5)] })
           room.objectPlacements = [CALLER]

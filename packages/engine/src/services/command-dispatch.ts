@@ -39,9 +39,9 @@ import { finishStroke } from './open-stroke.ts'
  * `partOf` is the step just made that `command` belongs to: it gets no step
  * of its own, and `CommandHistory` undoes and does both together.
  *
- * Whoever builds while friends play on changes the ground and the things on it
- * (`mayEditNow`): any other command is passed over and said, on the console
- * and as `EDIT_WAITS` for a host that tells the person. Answers whether it was done.
+ * While friends play on, not everything of a map may change (`mayEditNow`):
+ * any other command is passed over and said, on the console and as `EDIT_WAITS`
+ * for a host that tells the person. Answers whether it was done.
  */
 export function executeCommandOnScene(
   scene: Scene,
@@ -51,9 +51,7 @@ export function executeCommandOnScene(
   partOf?: Command,
 ): boolean {
   if (!mayEditNow(scene, command)) {
-    console.warn(
-      `[edit] ${command.kind} waits for the end of the run: only the ground and the things change while it goes on`,
-    )
+    console.warn(`[edit] ${command.kind} waits for the end of the run`)
     events.emit(EngineEvent.EDIT_WAITS, { kind: command.kind })
     return false
   }

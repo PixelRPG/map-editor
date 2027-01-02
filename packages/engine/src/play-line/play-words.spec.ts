@@ -7,15 +7,17 @@ import { EDITS, type ProjectWord, type SheetWord } from './game-words.ts'
 import * as hands from './hands.ts'
 import type { MapAir } from './map-air.ts'
 import * as messages from './messages.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EVENTS } from './what-crosses.ts'
 
 /** What an app with this version understands of the run another device leads. */
 const WORDS = {
-  version: 19,
+  version: 20,
   kinds:
     'bag building cannot edit file-piece file-want game hands look-on part places project ready refused reply scene sent-away sheet skip step whole',
   /** Edits of a map. */
-  commands: 'object.place object.remove tile.cells tile.erase tile.fill tile.paint',
+  commands:
+    'layer.add layer.duplicate layer.remove layer.rename layer.reorder layer.set-locked layer.set-plane layer.set-visibility object.place object.remove tile.cells tile.erase tile.fill tile.paint zone.edit zone.paint',
   /** Edits of the project, and what each says. */
   project: {
     'entity.upsert': 'entity',
@@ -29,9 +31,6 @@ const WORDS = {
     'languages.set': 'languages plainTextLanguage',
     'sounds.set': 'sounds',
   },
-  /** What happened, as the others hear it. */
-  events:
-    'ask-answered ask-requested attack-swung damage-dealt dialogue-closed ending-reached equipment-changed game-over gold-changed inventory-changed item-picked-up mood-change-requested music-change-requested play-sfx-requested show-text-requested sign-requested thing-broke thing-hit thing-thrown things-changed-hands',
 }
 
 type KeysOf<T> = T extends unknown ? keyof T : never
@@ -126,6 +125,38 @@ export const FIELDS = {
   SheetWord: { id: true, data: true, picture: true } satisfies Fields<SheetWord>,
 }
 
+/** What happened, as the others hear it, and every field it has here; `false` = `read` leaves that one out. */
+const HEARD = {
+  [EngineEvent.SHOW_TEXT_REQUESTED]: { text: true, speaker: true, hold: false, number: true, isOwn: false },
+  [EngineEvent.DIALOGUE_CLOSED]: {},
+  [EngineEvent.ASK_REQUESTED]: { prompt: true, options: true, cancelId: true, speaker: true, number: true },
+  [EngineEvent.ASK_ANSWERED]: { optionId: true },
+  [EngineEvent.GAME_OVER]: {},
+  [EngineEvent.ENDING_REACHED]: { text: true },
+  [EngineEvent.ITEM_PICKED_UP]: { itemId: true, qty: true, pickupSound: true, playerId: true },
+  [EngineEvent.PLAY_SFX_REQUESTED]: { sound: true },
+  [EngineEvent.SIGN_REQUESTED]: { who: true, sign: true, picture: true },
+  [EngineEvent.ATTACK_SWUNG]: { playerId: true, sound: true },
+  [EngineEvent.THING_THROWN]: { playerId: true, placementId: true, steps: true, aim: true, into: true },
+  [EngineEvent.THING_HIT]: { playerId: true, placementId: true, target: true, hit: true },
+  [EngineEvent.THING_BROKE]: { placementId: true },
+  [EngineEvent.DAMAGE_DEALT]: { target: true, amount: true, source: true },
+  [EngineEvent.INVENTORY_CHANGED]: { playerId: true, itemId: true, qty: true, total: true, handed: true },
+  [EngineEvent.THINGS_CHANGED_HANDS]: {
+    way: true,
+    number: true,
+    gold: true,
+    items: true,
+    to: true,
+    name: true,
+    isLess: true,
+  },
+  [EngineEvent.GOLD_CHANGED]: { playerId: true, amount: true, total: true, handed: true },
+  [EngineEvent.EQUIPMENT_CHANGED]: { playerId: true, slot: true, itemId: true, auto: true },
+  [EngineEvent.MUSIC_CHANGE_REQUESTED]: { music: true },
+  [EngineEvent.MOOD_CHANGE_REQUESTED]: { mood: true },
+} satisfies { [E in EngineEvent]?: Record<KeysOf<EngineEventMap[E]>, boolean> }
+
 const kindsIn = (modules: readonly object[]): string =>
   modules
     .flatMap((module) => Object.values(module))
@@ -153,12 +184,9 @@ export default async () => {
           .sort()
           .join(' '),
         project: Object.fromEntries(project.map(([kind, fields]) => [kind, (fields as string[]).join(' ')])),
-        events: Object.entries(EVENTS)
-          .filter(([, { crosses }]) => crosses)
-          .map(([type]) => type)
-          .sort()
-          .join(' '),
       }).toStrictEqual(WORDS)
+      const heard = Object.entries(EVENTS).filter(([, { crosses }]) => crosses)
+      expect(heard.map(([type]) => type).sort()).toStrictEqual(Object.keys(HEARD).sort())
     })
   })
 }

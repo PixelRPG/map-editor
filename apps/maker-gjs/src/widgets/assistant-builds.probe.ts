@@ -2,7 +2,7 @@
 
 import type Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import { AddLayerCommand, type MapData } from '@pixelrpg/engine'
+import { type MapData } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 import type { Engine } from '@pixelrpg/gjs'
 
@@ -156,14 +156,11 @@ export async function besideFriendsInRun() {
     const roof = pathOn(store, 'village', 'a roof', ROW(20), (map) => {
       map.layers.push({ ...map.layers[0], id: 'roof', name: 'Roof', sprites: [] })
     })
-    const refused = await window.assistant.do({ do: 'build', step: roof })
-    const isAsBefore = village() === before
-    const quiet = messagesIn(parts).length - greeting
-    const built = await window.assistant.do({ do: 'build', step: pathOn(store, 'village', 'a path', ROW(20)) })
-    const crossed = store.liveEngine()?.isEditable(new AddLayerCommand({ layer: { id: 'x', name: 'x' } as never }))
+    const built = await window.assistant.do({ do: 'build', step: roof })
+    const hasRoof = store.mapNow('village')?.layers.some(({ id }) => id === 'roof')
     const calls = messagesIn(parts).slice(greeting)
     press(parts, 'Undo')
-    return { refused, isAsBefore, quiet, built, calls, mayAddLayers: crossed, isUndone: village() === before }
+    return { built, hasRoof, calls, isUndone: village() === before }
   } finally {
     delete (parts._friendsInRun.door as { hasFriendsIn?: boolean }).hasFriendsIn
     close()
