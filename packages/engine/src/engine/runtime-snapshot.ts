@@ -109,7 +109,8 @@ export function runtimeSnapshot(scene: MapScene, localPlayerId: string): Runtime
     gold: Object.fromEntries(Object.entries(snap.players).map(([id, p]) => [id, p.gold])),
     equipped: Object.fromEntries(Object.entries(snap.players).map(([id, p]) => [id, { ...p.equipped }])),
     hero,
-    turn: whoseTurn(scene),
+    // A text that is only theirs is no other player's to read on.
+    turn: box?.isOwn ? null : whoseTurn(scene),
     placementStates,
     playerTile: player ? footTile(player, tw, th) : null,
     facing: player?.get(PlayerActorComponent)?.facing ?? null,

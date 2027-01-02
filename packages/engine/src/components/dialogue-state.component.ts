@@ -21,6 +21,10 @@ export class DialogueStateComponent extends Component {
   public tapQueued = false
   /** Whom the others wait for, beside the box for a moment after one of them pressed. `StillBusySystem` writes it. */
   public waitsFor: string | null = null
+  /** Closed by the hands at this device alone: the leader of the run has read it before. */
+  public isOwn = false
+  /** Somebody at this device has pressed at the end of it. */
+  public isRead = false
 
   constructor(
     public pages: readonly (readonly string[])[],

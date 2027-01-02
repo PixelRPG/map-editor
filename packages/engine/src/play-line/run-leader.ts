@@ -45,6 +45,7 @@ import {
 } from './messages.ts'
 import { runIn } from './open-moments.ts'
 import { Silence } from './silence.ts'
+import { TextsMeanwhile } from './unread-texts.ts'
 import { crosses, type Said } from './what-crosses.ts'
 
 /** What {@link RunLeader} needs of the game it leads. */
@@ -158,6 +159,8 @@ interface Guest extends GuestOptions {
   lacks: Lacks | null
   /** They came to the map they see through a door. */
   byDoor?: boolean
+  /** What is said in the scene while they have not built it. */
+  texts: TextsMeanwhile
   /** They have the whole state of the scene that is on, so they get its steps. */
   isIn: boolean
 }
@@ -265,6 +268,7 @@ export class RunLeader {
       isAsked: false,
       brought: [],
       lacks: null,
+      texts: new TextsMeanwhile(),
       isIn: false,
     }
     const stops = [
@@ -559,7 +563,11 @@ export class RunLeader {
     if (!crosses(type, event)) return
     // What a new scene says is not told as a word of the one before.
     this.lookAtMaps(this.now())
-    for (const run of this.runs) if (isSaidOn(run.scene, from) && this.isSeen(run)) run.hear(said)
+    for (const run of this.runs) {
+      if (!isSaidOn(run.scene, from)) continue
+      if (this.isSeen(run)) run.hear(said)
+      for (const guest of this.guests) if (guest.run === run && !guest.isIn) guest.texts.hear(said)
+    }
   }
 
   /** Which game it is and where it is now, for those who ask. Whoever asks again begins anew. */
@@ -636,6 +644,7 @@ export class RunLeader {
     Object.assign(guest, { run, byDoor, lacks: null, isIn: false, hands: null, walkedMs: null })
     // A map keeps its number, and may be another one when they are back.
     Object.assign(guest, { readyFor: null, brought: [], homes: run ? homesOf(run) : [] })
+    guest.texts = new TextsMeanwhile(run ? this.host.open(run.scene) : [])
     if (guest.isTold) this.sayScene(guest, run ? this.wordFor(guest, run) : this.nothing())
   }
 
@@ -717,7 +726,12 @@ export class RunLeader {
     const waiting = [...this.guests].filter((guest) => isWaiting(guest) && !this.tellNewHomes(guest, run))
     if (waiting.length === 0) return
     const whole = run.whole(atMs, this.host.open(run.scene))
-    for (const guest of waiting) guest.isIn = this.say(guest, WHOLE_KIND, whole)
+    for (const guest of waiting) {
+      // Before the whole of it: an app that does not know of this throws away what comes there.
+      const said = guest.held && guest.texts.missed
+      if (said) this.say(guest, STEP_KIND, { scene: run.number, atMs, said })
+      guest.isIn = this.say(guest, WHOLE_KIND, whole)
+    }
   }
 
   private tellPlaces(run: LedRun, atMs: number): void {

@@ -427,7 +427,17 @@ Every scene the leader shows has a **number**, not only one behind a door: a new
 
 **Nothing twice and nothing not at all.** In one frame the leader first tells everybody what was said up to now, then takes the whole state, then lets the new one in. What is open on the screen is worked out from the same words the others get (`open-moments.ts`) and not read off the box. `OpenMoments` hears them on every map from the beginning of a run on, also while nobody looks on, so the first one who comes sees the talk that goes on. A text that is opened just while somebody comes in is either in the whole state or comes as a word. `joining-in-a-talk.spec.ts` lets somebody in at every second frame of a talk.
 
-A device that was away for a moment gets what waits on the sure channel. One with a new line begins with 1 and is right again with the whole state. The last picture stays meanwhile, and after 0.3 s a page asks for a moment. A text the leader has closed before the map was built is not shown any more: the picture goes on.
+A device that was away for a moment gets what waits on the sure channel. One with a new line begins with 1 and is right again with the whole state. The last picture stays meanwhile, and after 0.3 s a page asks for a moment. 
+
+**A text that was read before the map of a guest was there is still theirs to read** (`play-line/unread-texts.ts`). Whoever plays along reads every text that began before they saw the map, one after the other, by their own button, while the run goes on:
+
+- Nobody waits for it. Such a text closes on their screen alone (`DialogueState.isOwn`), has no number of a player on it, says nothing on the line, and the press that turns its page is none for their hero.
+- What the leader says meanwhile waits behind it, so the lines of a long talk keep their order. Once they are as far as the leader, a text closes with the leader again.
+- What waits for them, because it is their turn, goes before all of it. A question somebody has answered is not asked again.
+- Through a door they take along what is left; a new run or another save begins without it. Of a wait that took very long it is the last 32 texts.
+- The leader says these texts in a step right before the whole state. An older app throws away what comes there, so it is as it was before and needs no other version number.
+
+Who only looks on may have no hands at that screen: there the picture goes on as before.
 
 **The game has to be the same, and what is another one is brought.** `play-line/marks.ts` makes a fingerprint of the project, of a map and of a sheet. The order of the entries, line ends, empty fields and what only the editor knows do not count; pictures and sounds are not looked at.
 
@@ -614,7 +624,7 @@ Camera, purse, news and mood follow one hero; the hearts of all who play stand i
 
 | The leader | The other device |
 |---|---|
-| shows a text | the text at one's own pace, until the leader closes it; with two or more heroes, the number of whoever has the turn |
+| shows a text | the text at one's own pace, until the leader closes it, or for whoever plays along and came in later until they have read it; with two or more heroes, the number of whoever has the turn |
 | chooses an answer | the question with the chosen row marked for half a second |
 | has paused, or a menu is open | "The other player has paused.", and a button to their own menu |
 | is asked about one more at the door | "Somebody else wants to play along. It goes on in a moment." (`View.isAsked`), never who, and the same button |

@@ -727,9 +727,16 @@ export interface EngineEventMap {
    * are in all their languages, here and in `ASK_REQUESTED` and `ENDING_REACHED`:
    * whoever shows them picks one, so two who play together each read their own.
    * `number` runs on through a scene, for texts and questions together: whoever
-   * replies names the one they mean.
+   * replies names the one they mean. `isOwn`: whoever reads it here closes it, and
+   * nobody else hears of that; no list says so, and it crosses no line.
    */
-  [EngineEvent.SHOW_TEXT_REQUESTED]: { text: LocalizedText; speaker?: LocalizedText; hold?: boolean; number?: number }
+  [EngineEvent.SHOW_TEXT_REQUESTED]: {
+    text: LocalizedText
+    speaker?: LocalizedText
+    hold?: boolean
+    number?: number
+    isOwn?: boolean
+  }
   /**
    * "I have read that text to the end." The box closes when it is still
    * the open one and it is the turn of `playerId` (`isTheirTurn`). Emitted by

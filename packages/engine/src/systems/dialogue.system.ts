@@ -96,6 +96,9 @@ const TAG_GAP = 2
 
 const resources = new WeakMap<Scene, BoxResource>()
 
+/** See `SHOW_TEXT_REQUESTED`. */
+type HowOpen = Pick<EngineEventMap[EngineEvent.SHOW_TEXT_REQUESTED], 'hold' | 'number' | 'isOwn'>
+
 /**
  * The in-game text box for `show-text`. Opens on `SHOW_TEXT_REQUESTED`,
  * reveals the current page like a typewriter, and emits
@@ -162,8 +165,8 @@ export class DialogueSystem extends System {
       }),
     )
     this.subscriptions.add(
-      this.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text, speaker, hold, number }) =>
-        this.open(this.read(text), this.read(speaker) || null, hold, number),
+      this.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text, speaker, hold, number, isOwn }) =>
+        this.open(this.read(text), this.read(speaker) || null, { hold, number, isOwn }),
       ),
       this.events.on(EngineEvent.TEXT_READ, (said) => {
         const open = SessionState.get(scene, DialogueStateComponent)
@@ -200,6 +203,11 @@ export class DialogueSystem extends System {
     const held = (!isMenuOverRun(scene) && SessionState.get(scene, MenuIntentComponent)?.confirmHeld) || false
     if (takeConfirm(data, held)) {
       const result = confirmDialogue(data)
+      state.isRead ||= result === 'closed'
+      if (state.isRead && state.isOwn) {
+        this.close(scene)
+        return
+      }
       // A held box (an `ask` prompt) stays; the answer closes it.
       const reply = result === 'closed' && !state.hold ? replyTo(scene, state) : null
       if (reply) {
@@ -218,7 +226,7 @@ export class DialogueSystem extends System {
     const state = scene && SessionState.get(scene, DialogueStateComponent)
     const box = scene && resources.get(scene)
     if (!scene || !state || !box) return
-    this.putPlate(scene, box)
+    this.putPlate(scene, box, state)
     this.putTag(scene, box, state.waitsFor)
     if (box.settling > 0) {
       box.settling -= 1
@@ -280,14 +288,14 @@ export class DialogueSystem extends System {
     return playedText(text, this.languages, this.locale)
   }
 
-  private open(text: string, speaker: string | null, hold = false, number = 0): void {
+  private open(text: string, speaker: string | null, { hold = false, number = 0, isOwn = false }: HowOpen): void {
     const scene = this.scene
     if (!scene) return
     // Layout and raster both need the registered font; a page drawn before it loads stays in the fallback sans.
     if (!pixelFontReady()) {
       const request = ++this.request
       void loadPixelFont().then(() => {
-        if (request === this.request) this.open(text, speaker, hold, number)
+        if (request === this.request) this.open(text, speaker, { hold, number, isOwn })
       })
       return
     }
@@ -304,6 +312,7 @@ export class DialogueSystem extends System {
       return
     }
     const state = new DialogueStateComponent(pages, speaker, hold, number)
+    state.isOwn = isOwn
     SessionState.set(scene, state)
     this.showSpeaker(speaker)
 
@@ -340,7 +349,7 @@ export class DialogueSystem extends System {
     }
     resources.set(scene, box)
     this.rebuild(scene, box, geometry)
-    this.putPlate(scene, box)
+    this.putPlate(scene, box, state)
     this.present(box, state)
   }
 
@@ -367,8 +376,8 @@ export class DialogueSystem extends System {
   }
 
   /** Stands on the window at the right, as the name does at the left, so no line of text and no button comes there. It stays while answers hide the box. */
-  private putPlate(scene: Scene, box: BoxResource): void {
-    const number = turnNumber(scene)
+  private putPlate(scene: Scene, box: BoxResource, { isOwn }: DialogueStateComponent): void {
+    const number = isOwn ? undefined : turnNumber(scene)
     if (number === box.plate?.number) return
     this.takePlate(box)
     if (number === undefined) return

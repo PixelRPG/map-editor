@@ -58,7 +58,7 @@ export class StillBusySystem extends System {
     this.about = open
     this.leftMs = isAsked ? STILL_BUSY_MS : this.leftMs - elapsedMs
     if (!open) return
-    const number = this.leftMs > 0 && !areHandsTaken(scene) ? turnNumber(scene) : undefined
+    const number = this.leftMs > 0 && !open.isOwn && !areHandsTaken(scene) ? turnNumber(scene) : undefined
     if (number === undefined) this.leftMs = 0
     open.waitsFor = number === undefined ? null : this.wordsOf(scene, open, number)
   }
