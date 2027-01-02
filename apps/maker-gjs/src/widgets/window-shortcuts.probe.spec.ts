@@ -30,6 +30,14 @@ export default async () => {
       expect(probe.press('Escape', covered)).toStrictEqual(['escape'])
     })
 
+    await it('hears a letter of the map only where somebody sees the map', async () => {
+      const beside = { phase: 'bubble', focus: 'beside' } as const
+      expect(probe.press('e', { ...beside, onOtherPage: true })).toStrictEqual([])
+      expect(probe.press('e', { phase: 'bubble', focus: 'popover' })).toStrictEqual([])
+      expect(probe.press('Escape', { ...beside, onOtherPage: true })).toStrictEqual(['escape'])
+      expect(probe.press('Delete', { phase: 'capture', focus: 'game', onOtherPage: true })).toStrictEqual([])
+    })
+
     await it('takes the key before the game only while the game has the focus', async () => {
       expect(probe.press('b', { phase: 'capture', focus: 'game' })).toStrictEqual(['set-tool pencil'])
       expect(probe.press('b', { phase: 'capture', focus: 'beside' })).toStrictEqual([])

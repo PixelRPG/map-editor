@@ -1349,6 +1349,21 @@ Three shapes of this are easy to get wrong:
   [Runtime modes](runtime-modes.md#pause). Tab, the arrows, Enter and Space on the
   map are no actions but `MapKeys`', see [The map by keyboard](editor-architecture.md#the-map-by-keyboard);
   the shortcuts window lists them as rows with `keys`.
+- **A letter is meant for a field until somebody does something on the map.**
+  The canvas takes the keyboard with every press, but one beside the map
+  does nothing, so it leaves the keyboard in the field (`keepTypingBeside`,
+  `Engine.isOnMap`); a press on a tile, or one drawn onto the map, takes it.
+  And the letters of the map (`isMapLetter`: the tools, zones, first steps)
+  are only heard while its page is open and no popover has the keyboard, for
+  nobody would see what they did.
+
+  | After typing in a field | The next letter |
+  |---|---|
+  | a click beside it in the panel, or beside the map | goes on in the field |
+  | Tab, a click on another field | goes into that field |
+  | a click on a tile, a tool or another button of the map page | is a tool's |
+  | the World or the Library, an open dialog or popover | is nobody's, or the list's |
+  | a tap beside the map with a finger | the field lets go: so the keyboard of a phone is put away |
 - **In a test run, back does one thing, decided at the press:** end a
   pause, else press Skip while the scene shows it, else back out of an open question that
   has a way out, else stop the run. Where the focus is makes no

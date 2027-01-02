@@ -373,6 +373,10 @@ export default async () => {
       expect(await probe.takenFromHand('sheet', null)).toStrictEqual({ ...both, said: [] })
     })
 
+    await it('takes a tool by its letter on the map, and not from the Library', async () => {
+      expect([probe.toolAfterLetter('map'), probe.toolAfterLetter('library')]).toStrictEqual(['eraser', 'select'])
+    })
+
     await it('keeps a piece of the map in hand on another map, and in the strip after that', async () => {
       expect(await probe.pieceInHand()).toStrictEqual({
         taken: {

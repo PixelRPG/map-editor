@@ -37,6 +37,7 @@ import type { LibraryView } from './library-view.ts'
 import type { RecentProjectsDialog } from './recent-projects-dialog.ts'
 // The barrel: it registers every type the window's template names.
 import { ApplicationWindow } from './index.ts'
+import { shortcut } from './window-shortcuts.probe.ts'
 import { threeWindowButtons } from './desktop.probe.ts'
 import { presentStartMapDialog } from './game/game-dialogs.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
@@ -977,6 +978,19 @@ export async function takenFromHand(what: 'sheet' | 'terrain', friend: string | 
   const after = now()
   window.destroy()
   return { before, after, said }
+}
+
+/** The tool in the hand after its letter was pressed on `page`. */
+export function toolAfterLetter(page: 'map' | 'library'): string | undefined {
+  const { window, internals } = openWindow()
+  Object.defineProperty(internals._router, 'currentView', { configurable: true, value: page })
+  const tool = internals._winActions.lookup_action('set-tool') as Gio.SimpleAction
+  tool.set_enabled(true)
+  const bound = shortcut(window, Gtk.PropagationPhase.BUBBLE, 'e')
+  bound.get_action()?.activate(Gtk.ShortcutActionFlags.EXCLUSIVE, window, bound.get_arguments())
+  const now = tool.get_state()?.get_string()[0]
+  window.destroy()
+  return now
 }
 
 /** A place in a friend's run on the disk: what the start page makes of it, where a press leads, and what is left of it once the window closes. */

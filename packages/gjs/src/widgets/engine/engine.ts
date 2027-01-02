@@ -51,6 +51,7 @@ import { forwardEngineEvents } from './engine-events.ts'
 import { defaultFrameProbePath, installFrameProbe } from './frame-probe.ts'
 import { attachControlTouch } from './control-touch.ts'
 import { stampEventTimes } from './event-times.ts'
+import { keepTypingBeside } from './keep-typing.ts'
 import { attachLongPress } from './long-press.ts'
 import { attachMultiFingerTap } from './multi-finger-tap.ts'
 import { friendsSounds } from './friends-sounds.disk.ts'
@@ -1152,6 +1153,8 @@ export class Engine extends Adw.Bin {
       if (this._playing) return
       this._excalibur?.longPressAt(x, y)
     })
+
+    keepTypingBeside(widget, (x, y) => !this._playing && this._excalibur?.isOnMap(x, y) === false)
 
     widget.onReady(async (canvas: HTMLCanvasElement) => {
       // Defer the focus grab out of the engine-init render burst.

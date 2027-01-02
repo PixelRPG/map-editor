@@ -17,7 +17,8 @@ function settle(): void {
   for (let i = 0; i < 200 && context.iteration(false); i++);
 }
 
-function shortcut(window: Gtk.Window, phase: Gtk.PropagationPhase, key: string): Gtk.Shortcut {
+/** What `window` has bound to `key` in `phase`. */
+export function shortcut(window: Gtk.Window, phase: Gtk.PropagationPhase, key: string): Gtk.Shortcut {
   const controllers = window.observe_controllers()
   for (let i = 0; i < controllers.get_n_items(); i++) {
     const controller = controllers.get_item(i)
@@ -38,10 +39,12 @@ export function press(
   key: string,
   options: {
     phase: 'capture' | 'bubble'
-    focus: 'game' | 'beside' | 'text'
+    focus: 'game' | 'beside' | 'text' | 'popover'
     running?: boolean
     times?: number
     underDialog?: boolean
+    /** The World or the Library is open. */
+    onOtherPage?: boolean
   },
 ): string[] {
   // An application window on purpose: it is a `Gio.ActionGroup` as well.
@@ -49,10 +52,13 @@ export function press(
   const game = new Gtk.Button()
   const beside = new Gtk.Button()
   const text = new Gtk.Entry()
+  const inPopover = new Gtk.Button()
+  const popover = new Gtk.Popover({ child: inPopover })
   const box = new Gtk.Box()
   box.append(game)
   box.append(text)
   box.append(beside)
+  popover.set_parent(beside)
   window.set_content(box)
 
   const ran: string[] = []
@@ -67,16 +73,19 @@ export function press(
     deleteThing: () => ran.push('delete') > 0,
     game: () => game,
     running: () => options.running ?? false,
+    onMapPage: () => !options.onOtherPage,
   })
 
   window.present()
-  ;({ game, beside, text })[options.focus].grab_focus()
+  if (options.focus === 'popover') popover.popup()
+  ;({ game, beside, text, popover: inPopover })[options.focus].grab_focus()
   if (options.underDialog) new Adw.Dialog({ child: new Gtk.Button() }).present(window)
   settle()
   const phase = options.phase === 'capture' ? Gtk.PropagationPhase.CAPTURE : Gtk.PropagationPhase.BUBBLE
   const bound = shortcut(window, phase, key)
   for (let i = 0; i < (options.times ?? 1); i++)
     bound.get_action()?.activate(Gtk.ShortcutActionFlags.EXCLUSIVE, window, bound.get_arguments())
+  popover.unparent()
   window.destroy()
   return ran
 }

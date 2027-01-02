@@ -1,7 +1,7 @@
 /** Somebody builds while a friend plays on: the map is theirs to drag and to zoom, whatever goes on in the run. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { PointerType } from 'excalibur'
+import { PointerType, vec } from 'excalibur'
 import { MenuStateComponent } from '../components/menu-state.component.ts'
 import { openMenu } from '../services/menu-state.ts'
 import { type BuildingPlan, buildingStamp } from '../resource/building.ts'
@@ -54,6 +54,17 @@ export default async () => {
       rig.guest.wish = RIGHT
       expect(await drag(PointerType.Mouse)).toStrictEqual(ALONG)
       expect(await drag(PointerType.Touch)).toStrictEqual(ALONG)
+    })
+
+    await it('says where the map ends and a press does nothing', async () => {
+      const { engine, scene } = await buildWithFriend()
+      expect(engine.isOnMap(...MIDDLE)).toBe(true)
+      // Its corner in the middle of the view.
+      scene().camera.pos = vec(0, 0)
+      const [x, y] = MIDDLE
+      expect(engine.isOnMap(x + 20, y + 20)).toBe(true)
+      expect(engine.isOnMap(x - 20, y + 20)).toBe(false)
+      expect(engine.isOnMap(x + 20, y - 20)).toBe(false)
     })
 
     await it('comes nearer with the wheel, and stays so', async () => {
