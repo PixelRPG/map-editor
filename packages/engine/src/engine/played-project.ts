@@ -289,12 +289,15 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
     tick() {
       for (const system of systems()) system.onUpdate(16)
     },
-    /** Whole frames of the scene, the way Excalibur steps it: a pause is decided there. */
-    frame(times = 1, elapsedMs = 16) {
+    /**
+     * Whole frames of the scene, the way Excalibur steps it: a pause is decided there.
+     * The clock on the wall goes on by `passedMs`, which may be more than the run takes from it.
+     */
+    frame(times = 1, elapsedMs = 16, passedMs = elapsedMs) {
       Object.assign(scene(), { input: sceneInput(), _isInitialized: true })
       Object.assign(scene().camera, { _screen: excalibur.screen })
       for (let i = 0; i < times; i++) {
-        clock.now += elapsedMs
+        clock.now += passedMs
         excalibur.emit('preupdate', {})
         scene().update(excalibur as unknown as ExcaliburEngine, elapsedMs)
         excalibur.emit('postupdate', { elapsed: elapsedMs })

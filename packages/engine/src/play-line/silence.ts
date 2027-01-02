@@ -9,7 +9,11 @@ const LONGEST_STEP_MS = 1000
 export class Silence {
   private _ms = 0
 
-  constructor(private lookedAt: number) {}
+  /** `countedMs` says how much a step between two looks counts that took so long. */
+  constructor(
+    private lookedAt: number,
+    private readonly countedMs = (stepMs: number): number => Math.min(stepMs, LONGEST_STEP_MS),
+  ) {}
 
   get ms(): number {
     return this._ms
@@ -22,7 +26,7 @@ export class Silence {
 
   /** Look again, with every frame. */
   look(nowMs: number): void {
-    this._ms += Math.min(nowMs - this.lookedAt, LONGEST_STEP_MS)
+    this._ms += this.countedMs(nowMs - this.lookedAt)
     this.lookedAt = nowMs
   }
 }
