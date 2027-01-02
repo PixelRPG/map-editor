@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { PaintTileCommand } from '../commands/paint-tile.command.ts'
+import { ResizeMapCommand } from '../commands/resize-map.command.ts'
 import {
   CarriesComponent,
   ControlLockComponent,
@@ -12,6 +13,7 @@ import {
 import { EDIT_KIND, type EditWord } from '../play-line/messages.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
+import { boundsOf } from '../services/map-bounds.ts'
 import { heroOf } from '../services/heroes.ts'
 import { whoseTurn } from '../services/whose-turn.ts'
 import { livingMaps } from '../services/scene-life.ts'
@@ -364,27 +366,31 @@ export default async () => {
       expect([rig.tiles(rig.leader)[0], maps.filter((map) => heroOf(map, ME)).length]).toStrictEqual([mine, 1])
     })
 
-    await it('changes the ground and the things while the run goes on, and nothing else', async () => {
+    await it('changes what is on the map while the run goes on, and not its size', async () => {
       const rig = await playTwo({ canPaint: true })
       const { engine } = rig.leader.game
-      const name = () => rig.leader.game.scene().mapResource.mapData.layers[0].name
+      const map = () => rig.leader.game.scene().mapResource.mapData
+      const before = boundsOf(map())
+      const size = () => map().columns
+      const grow = (columns: number) =>
+        engine.executeCommand(new ResizeMapCommand({ before: boundsOf(map()), after: { ...before, columns } }))
       engine.setRuntimeMode(false)
-      expect(engine.renameLayer('ground', 'Floor')).toBe(true)
+      expect(grow(before.columns + 1)).toBe(true)
       engine.setRuntimeMode(true)
       rig.leader.game.frame(2)
       engine.buildInRun(true)
       const waits: string[] = []
       engine.events.on(EngineEvent.EDIT_WAITS, ({ kind }) => void waits.push(kind))
-      // The newest step is one of a layer: it waits for the end of the run, and so does a new one.
+      // The newest step is one of the size: it waits for the end of the run, and so does a new one.
       expect([engine.canUndo(), engine.undo()]).toStrictEqual([false, false])
-      engine.renameLayer('ground', 'Soil')
-      expect([name(), waits]).toStrictEqual(['Floor', ['layer.rename']])
+      grow(before.columns + 2)
+      expect([size(), waits]).toStrictEqual([before.columns + 1, ['map.resize']])
       engine.paintTileAt('ground', 8, 3, WATER)
       expect(engine.placeObjectAt('h1', 'ground', 3, 9)).not.toBe(null)
       expect([engine.canUndo(), waits.length]).toStrictEqual([true, 1])
       engine.setRuntimeMode(false)
       for (let steps = 0; steps < 3; steps++) expect(engine.undo()).toBe(true)
-      expect(name()).not.toBe('Floor')
+      expect(size()).toBe(before.columns)
     })
 
     await it('puts a new thing on the screen of the friend, where it walks about as it does here', async () => {

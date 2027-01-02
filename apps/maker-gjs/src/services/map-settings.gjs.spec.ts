@@ -79,6 +79,7 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
       syncZoneDialog: () => {},
     }),
     finishStroke: () => {},
+    newThings: () => ({ reportSystemTurnedOn: (label: string) => void said.push({ text: `New: ${label}` }) }),
     run: () => ({
       waitsForStop: () => wait(state.isRunning),
       waitsForTools: () => wait(state.isRunning && !state.isBuilding),
@@ -137,7 +138,11 @@ export default async () => {
       expect(said[0].text).toBe('The map now has 6 × 3 tiles')
       state.isRunning = true
       said[0].offer?.undo()
-      expect([said[1].text, state.isUndone]).toStrictEqual(['Stop the game first.', false])
+      settings.resize('cave', { change: WIDER, loss: NO_LOSS })
+      expect([said.slice(1).map(({ text }) => text), state.isUndone]).toStrictEqual([
+        ['Stop the game first.', 'Stop the game first.'],
+        false,
+      ])
       state.isRunning = false
       said[0].offer?.undo()
       expect(state.isUndone).toBe(true)
@@ -170,6 +175,20 @@ export default async () => {
         'You see “Night” when you play. Here it stays bright.',
         'Stop the game first.',
         'Your friends will see “Evening” in the next game.',
+      ])
+    })
+
+    await it('switches moods on with the first one of an area, and says when friends see none yet', async () => {
+      const { settings, said, state, store } = setUp()
+      Object.assign(store.data.gameSystems, { atmosphere: { enabled: false } })
+      settings.zoneMoodChosen('night')
+      Object.assign(state, { isRunning: true, isBuilding: true })
+      settings.zoneMoodChosen('night')
+      Object.assign(store.data.gameSystems, { atmosphere: { enabled: true } })
+      settings.zoneMoodChosen('night')
+      expect(said.map(({ text }) => text)).toStrictEqual([
+        'New: Mood',
+        'Your friends will see “Night” in the next game.',
       ])
     })
 

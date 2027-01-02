@@ -127,6 +127,7 @@ export async function openMap(tool: EditorTool, change: (map: MapData, sheet: Sp
   mapResource.addToScene(scene)
 
   const events = new EventEmitter<EngineEventMap>()
+  Object.assign(scene, { mapEvents: events })
   const session = new EditorSession(() => scene, events)
   const history = new CommandHistory(() => scene, events, {
     currentMapId: () => mapData.id,

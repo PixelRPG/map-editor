@@ -259,7 +259,7 @@ export function layPiece(request: LayPieceRequest, execute: Execute): Command | 
     execute(command, step)
     step ??= command
   }
-  if (!bringRoof(request, run)) return null
+  bringRoof(request, run)
   const tiles = buildPieceCommand(request)
   const things = region ? [] : thingCommands(scene, fitPiece(map, stamp.piece).things, origin)
   const commands = [...(tiles ? [tiles] : []), ...things]
@@ -267,13 +267,10 @@ export function layPiece(request: LayPieceRequest, execute: Execute): Command | 
   return commands[0] ?? null
 }
 
-/** Whether the map has the layer above the hero the piece needs, now or already. In a run with friends it has to wait. */
-export function bringRoof(request: LayPieceRequest, execute: Execute): boolean {
+/** Gives the map the layer above the hero the piece needs, where it has none. */
+function bringRoof(request: LayPieceRequest, execute: Execute): void {
   const map = request.scene.mapResource?.mapData
-  if (!map) return false
-  if (!needsRoof(map, request)) return true
-  execute(new AddLayerCommand({ layer: newLayer(map, 'overlay', request.events) }))
-  return !needsRoof(map, request)
+  if (map && needsRoof(map, request)) execute(new AddLayerCommand({ layer: newLayer(map, 'overlay', request.events) }))
 }
 
 /**

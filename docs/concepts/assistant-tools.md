@@ -269,7 +269,7 @@ The app answers on the session bus (`services/figure-door.ts`). Programs of the 
 - **The person sees one message**, "An assistant built: a fence", with "Show me" and Undo. The next call renews it and no second one piles up; its Undo is for the last call, and after that for the one before. Nothing moves and no map opens until somebody presses "Show me". On the open map the tiles light up for a moment.
 - **Ctrl+Z takes it back like any step**, and a message says whose it was: "Taken back: what the assistant built". Redo brings it again.
 - **The Undo of the message works after the person went on**, and what they did stays. Where they changed the very same, the whole call stays and the message says why.
-- **While friends play**, tiles on layers that are there and things on a map can change. A call with anything else in it waits for the end of the run, all of it.
+- **While friends play** it is done all the same, also on a new layer, and they see it at once.
 - **Not yet**: people, items, tasks, talks, new maps, doors, sizes, names, and whatever deletes. The tool names which part it is, and the person can close the game for it.
 
 ## What we hold to

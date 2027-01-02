@@ -929,9 +929,9 @@ the frame instead, which a phone that plays has no need of: without it
 nothing there would say that the game goes on. `phone-chrome.probe.spec.ts`
 holds that no control which ends the game of friends lies where Stop lay.
 The Play FAB is Play there, because it puts the tools away again. The
-menu leaves out music, mood, the size of the map and the way to another
+menu leaves out the ground and the size of the map and the way to another
 map, which would only be refused.
-Every tool is there, the one for things too: the ground and the things
+Every tool is there: the ground, the things, the layers and the areas
 change while friends play on
 ([`runtime-modes.md`](runtime-modes.md#building-while-friends-play-on)).
 A run that begins with the tools in it (§4.6's "Play here") has no entry

@@ -39,15 +39,12 @@ export default async () => {
     )
 
     await it(
-      'changes the ground while friends play, and no part of a call that has to wait for the end of the run',
+      'builds while friends play, also on a layer that comes with the call',
       async () => {
         expect(await probe.besideFriendsInRun()).toStrictEqual({
-          refused: { problem: { kind: 'run' } },
-          isAsBefore: true,
-          quiet: 0,
           built: DONE,
-          calls: [['An assistant built: a path', 'Show me', 'Undo']],
-          mayAddLayers: false,
+          hasRoof: true,
+          calls: [['An assistant built: a roof', 'Show me', 'Undo']],
           isUndone: true,
         })
       },

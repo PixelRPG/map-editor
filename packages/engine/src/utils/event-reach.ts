@@ -131,6 +131,7 @@ export const REACH = {
   [EngineEvent.MUSIC_CHANGE_REQUESTED]: 'map',
   [EngineEvent.MOOD_CHANGE_REQUESTED]: 'map',
   [EngineEvent.MAP_AIR_CHANGED]: 'map',
+  [EngineEvent.MAP_BUILT]: 'map',
   [EngineEvent.SOUNDS_CHANGED]: 'map',
 
   // Each of these is written into the record by one system. Said to every map it would be written once for each.

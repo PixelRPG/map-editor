@@ -1,7 +1,7 @@
 /** Somebody builds from another page, or a friend who builds along does, on a map that is not on the screen here. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { AddLayerCommand, PaintTileCommand, PlaceObjectCommand } from '../commands/index.ts'
+import { PaintTileCommand, PlaceObjectCommand, SetMapFloorCommand } from '../commands/index.ts'
 import { PlacementIdComponent } from '../components/index.ts'
 import type { Command } from '../commands/types.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -118,11 +118,9 @@ export default async () => {
     await it('does not do there what waits for the end of the run, and says so', async () => {
       const rig = await building('room')
       rig.build(
-        new AddLayerCommand({
-          layer: { id: 'sky', name: 'Sky', visible: true, plane: 'overlay', sprites: [] },
-        } as never),
+        new SetMapFloorCommand({ before: null, after: { layerId: 'ground', spriteSetId: 'tiles', spriteId: WALL } }),
       )
-      expect([rig.waits, mapAt(rig.leader, 'cave')?.mapData.layers.length]).toStrictEqual([['layer.add'], 1])
+      expect([rig.waits, mapAt(rig.leader, 'cave')?.mapData.floor]).toStrictEqual([['map.floor'], undefined])
     })
   })
 }

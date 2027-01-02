@@ -170,7 +170,7 @@ function openMap(scene: Scene): MapData | null {
  * theirs before they touch the map: against {@link ANY_MAP}, and then they trim
  * it to the map, which may have been cut since the edit was made.
  */
-function paintError(payload: PaintZonePayload): string | null {
+export function paintError(payload: PaintZonePayload): string | null {
   if (!payload || !Array.isArray(payload.previous)) return 'the payload is not complete'
   for (const list of [payload.cells, ...payload.previous.map((entry) => entry?.cells)]) {
     const problem = zoneCellsError(list, ANY_MAP)
@@ -179,7 +179,7 @@ function paintError(payload: PaintZonePayload): string | null {
   return null
 }
 
-function editError(payload: EditZonePayload): string | null {
+export function editError(payload: EditZonePayload): string | null {
   if (!payload || !isStableId(payload.zoneId)) return 'the payload has no valid zone id'
   const { before, after, removed } = payload
   if (!before && !after) return 'the payload says neither what was nor what will be'

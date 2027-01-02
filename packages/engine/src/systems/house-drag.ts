@@ -2,7 +2,6 @@ import type { Actor, EventEmitter } from 'excalibur'
 import { PlaceObjectCommand, RemoveObjectCommand } from '../commands/object-placement.command.ts'
 import { PaintCellsCommand } from '../commands/paint-tile.command.ts'
 import type { Command } from '../commands/types.ts'
-import { mayEditNow } from '../play-line/edit-in-run.ts'
 import type { PieceStamp } from '../resource/tile-stamp.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { withZonesMoved } from '../services/house-belongings.ts'
@@ -424,7 +423,7 @@ export class HouseDrag {
 
   /**
    * What `session` did to the tiles, without these `things` and with these `zones`, and then the `rest`, as one step, which
-   * is the answer. `null` when nothing changed, or an area cannot change now: then all is as it was.
+   * is the answer. `null` when nothing changed.
    */
   private commit(
     scene: MapScene,
@@ -434,14 +433,6 @@ export class HouseDrag {
   ): Command | null {
     const map = scene.mapResource.mapData
     const steps = zoneSteps(map.zones ?? [], zones)
-    const first = steps[0]?.(map)
-    if (first && !mayEditNow(scene, first)) {
-      this.release()
-      session.revert()
-      this.show()
-      this.events.emit(EngineEvent.EDIT_WAITS, { kind: first.kind })
-      return null
-    }
     const tiles = session.toCommand()
     this.release()
     if (!tiles) {

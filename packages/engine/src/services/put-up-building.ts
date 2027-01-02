@@ -2,14 +2,13 @@ import type { EventEmitter } from 'excalibur'
 import { PlaceObjectCommand, RemoveObjectCommand } from '../commands/object-placement.command.ts'
 import { PaintCellsCommand } from '../commands/paint-tile.command.ts'
 import type { Command } from '../commands/types.ts'
-import { mayEditNow } from '../play-line/edit-in-run.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { EngineEventMap } from '../types/index.ts'
 import { goesWithHouses } from './house-goes.ts'
 import { buildingsKnown, thingsNeeded } from './known-to-host.ts'
 import { type BuildingOnMap, roomForBuilding, whoStepsAside } from './lay-building.ts'
 import type { MapBounds } from './map-bounds.ts'
-import { bringRoof, type Execute, layPiece } from './map-piece.ts'
+import { type Execute, layPiece } from './map-piece.ts'
 import { zoneSteps } from './zone-steps.ts'
 
 export interface LayBuildingRequest extends BuildingOnMap {
@@ -29,8 +28,6 @@ export function layBuilding(request: LayBuildingRequest, execute: Execute): Comm
   const { scene, events } = request
   const { mapResource: map, entityLibrary = [] } = scene
   if (!map?.mapData) return null
-  // First of all: without its ridge it is no house, and what makes room for it stays then.
-  if (!bringRoof(request, run)) return null
   const goes = goesWithHouses({ map, buildingsOf: buildingsKnown(map, events) }, entityLibrary, request, () =>
     thingsNeeded(events),
   )
@@ -42,8 +39,7 @@ export function layBuilding(request: LayBuildingRequest, execute: Execute): Comm
   const left = zones.filter((zone) => !goes.zones.includes(zone))
   for (const stepOf of zoneSteps(zones, left)) {
     const command = stepOf(map.mapData)
-    // An area stays in a run with friends, where it cannot change.
-    if (command && mayEditNow(scene, command)) run(command)
+    if (command) run(command)
   }
   layPiece(request, run)
   for (const { placement, to } of whoStepsAside(map, entityLibrary, request)) {

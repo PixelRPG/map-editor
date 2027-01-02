@@ -28,7 +28,7 @@ export const IN_APP = {
   unsaved:
     'The maker, where the game is open, cannot write what the person did: the folder of the game cannot be written. ' +
     'The person sees a message about it.',
-  run: 'Friends play the game in the maker right now. Until they stop, only tiles on layers that are there and who or what stands on a map can change.',
+  run: 'Friends play the game in the maker right now, and this has to wait until they stop.',
 } as const
 
 /**

@@ -12,6 +12,7 @@ import {
   RemovedFromMapComponent,
   StatsComponent,
   StatsRuntimeComponent,
+  TakenAwayComponent,
   TileTransformComponent,
 } from '../components/index.ts'
 import type { EntryChange } from '../engine/project-of-run.ts'
@@ -44,9 +45,13 @@ export function renewInRun(scene: MapScene, before: ObjectPlacement, now: Object
     if (!body.has(EditWaitsComponent)) body.addComponent(new EditWaitsComponent(before))
     return
   }
+  remove(scene, body)
+  buildAgain(scene, body, before, now)
+}
+
+/** Build the thing as `now` has it, with what `body` lived through, which is out of the world already. */
+function buildAgain(scene: MapScene, body: Entity, before: ObjectPlacement, now: ObjectPlacement): void {
   const walkedTo = awayFrom(body, before)
-  body.kill()
-  scene.world.remove(body, false)
   scene.spawnPlacement(now)
   const fresh = bodyOf(scene, now.id)
   if (!fresh) return
@@ -60,23 +65,47 @@ export function renewInRun(scene: MapScene, before: ObjectPlacement, now: Object
  * A placed thing was removed from the map while the world is alive: its body goes, and that
  * of whoever came along with a hero from here. One in the middle of a list goes when the
  * list is over, or a talk would break off and hold whoever reads it.
+ * `home`: where the map had it.
  */
-export function leaveInRun(scene: MapScene, placementId: string): void {
+export function leaveInRun(scene: MapScene, home: ObjectPlacement): void {
   for (const body of [...scene.world.entities]) {
-    if (!body.isActive || body.get(PlacementIdComponent)?.id !== placementId) continue
-    if (body.has(ActionRunComponent)) body.addComponent(new RemovedFromMapComponent())
-    else {
-      body.kill()
-      scene.world.remove(body, false)
-    }
+    if (!body.isActive || body.get(PlacementIdComponent)?.id !== home.id) continue
+    if (body.has(ActionRunComponent)) body.addComponent(new RemovedFromMapComponent(home))
+    else takeAway(scene, body, home)
   }
+}
+
+/** The body goes now, and is kept in mind for an undo. */
+export function takeAway(scene: Scene, body: Entity, home: ObjectPlacement): void {
+  remove(scene, body)
+  const taken = SessionState.get(scene, TakenAwayComponent) ?? new TakenAwayComponent()
+  taken.things.set(home.id, { body, home })
+  if (!taken.owner) SessionState.set(scene, taken)
+}
+
+/**
+ * A thing is on the map that was not a moment ago. One that an edit had removed in this run
+ * comes back as it was when it went: an undo heals nobody and sends nobody home.
+ */
+export function comeInRun(scene: MapScene, now: ObjectPlacement): void {
+  if (stayInRun(scene, now.id)) return
+  const things = SessionState.get(scene, TakenAwayComponent)?.things
+  const taken = things?.get(now.id)
+  things?.delete(now.id)
+  if (taken) buildAgain(scene, taken.body, taken.home, now)
+  else scene.spawnPlacement(now)
+}
+
+function remove(scene: Scene, body: Entity): void {
+  body.kill()
+  scene.world.remove(body, false)
 }
 
 /**
  * A removal was undone before the list was over that kept the body here: it stays, and the
  * list goes on. Returns whether there was such a body.
  */
-export function stayInRun(scene: MapScene, placementId: string): boolean {
+function stayInRun(scene: MapScene, placementId: string): boolean {
   const leaving = scene.world.entities.filter(
     (one) => one.isActive && one.has(RemovedFromMapComponent) && one.get(PlacementIdComponent)?.id === placementId,
   )
@@ -88,9 +117,9 @@ export function stayInRun(scene: MapScene, placementId: string): boolean {
 export function takeLibraryInRun(scene: MapScene, changes: ReadonlyMap<string, EntryChange>): void {
   for (const thing of scene.mapResource.mapData?.objectPlacements ?? []) {
     const change = thing.defId === undefined ? undefined : changes.get(thing.defId)
-    if (change === 'gone') leaveInRun(scene, thing.id)
-    else if (change === 'changed' || (change === 'new' && stayInRun(scene, thing.id))) renewInRun(scene, thing, thing)
-    else if (change === 'new') scene.spawnPlacement(thing)
+    if (change === 'gone') leaveInRun(scene, thing)
+    else if (change === 'changed') renewInRun(scene, thing, thing)
+    else if (change === 'new') comeInRun(scene, thing)
   }
   // One that is "only there when" may have another condition now, and a task another way to be done.
   SessionState.get(scene, GameSaveStateComponent)?.run.lookAgain()

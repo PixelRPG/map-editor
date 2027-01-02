@@ -21,7 +21,7 @@ const LARGE = 2000
 
 /** The window has a few lines of room for branches that are under way. */
 const LIMITS = {
-  'apps/maker-gjs/src/widgets/application-window.ts': 2739,
+  'apps/maker-gjs/src/widgets/application-window.ts': 2737,
 }
 
 const ADVICE = `

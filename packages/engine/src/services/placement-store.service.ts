@@ -2,9 +2,10 @@ import { PendingPlacementMoveComponent, SelectedPlacementsComponent } from '../c
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { MapData, ObjectPlacement } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { placementById } from './map-lookup.ts'
 import { isInBounds, nearestInBounds } from './map-bounds.ts'
 import { isWorldAlive } from './runtime-mode.ts'
-import { leaveInRun, renewInRun, stayInRun } from './thing-in-run.ts'
+import { comeInRun, leaveInRun, renewInRun } from './thing-in-run.ts'
 
 /**
  * The one writer for `MapData.objectPlacements` + the live placement
@@ -32,11 +33,9 @@ export function attachPlacement(scene: MapScene, placement: ObjectPlacement): vo
   else list.push(placed)
   // Somebody plays with it right now: the edit must not take it out of their hands.
   if (isWorldAlive(scene)) {
-    if (before) {
-      renewInRun(scene, before, placed)
-      return
-    }
-    if (stayInRun(scene, placed.id)) return
+    if (before) renewInRun(scene, before, placed)
+    else comeInRun(scene, placed)
+    return
   }
   scene.despawnPlacement(placement.id) // avoid a duplicate if one already exists
   scene.spawnPlacement(placed)
@@ -56,11 +55,12 @@ function onMap(map: MapData, placement: ObjectPlacement): ObjectPlacement {
  */
 export function detachPlacement(scene: MapScene, placementId: string): void {
   const mapData = scene.mapResource.mapData
+  const home = placementById(mapData, placementId)
   if (mapData?.objectPlacements) {
     mapData.objectPlacements = mapData.objectPlacements.filter((p) => p.id !== placementId)
   }
-  if (isWorldAlive(scene)) leaveInRun(scene, placementId)
-  else scene.despawnPlacement(placementId)
+  if (!isWorldAlive(scene)) scene.despawnPlacement(placementId)
+  else if (home) leaveInRun(scene, home)
   forgetPlacement(scene, placementId)
 }
 

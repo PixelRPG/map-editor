@@ -51,6 +51,7 @@ import { isDeclaredItem } from '../services/declared-item.ts'
 import { dialogueSteps } from '../services/dialogue-steps.ts'
 import { lockWords } from '../services/lock-words.ts'
 import { startMoveRoute } from '../services/move-route.ts'
+import { takeAway } from '../services/thing-in-run.ts'
 import { ownSpeaker } from '../services/own-speaker.ts'
 import { runConditionState } from '../services/run-condition-state.ts'
 import { hasTimeAhead } from '../services/skip-offer.ts'
@@ -545,7 +546,8 @@ export class EventActionSystem extends System {
     entity.removeComponent(ActionRunComponent, true)
     this.release()
     // Somebody removed it from the map meanwhile, and it only waited for this.
-    if (entity.has(RemovedFromMapComponent)) this.scene?.world.entityManager.removeEntity(entity)
+    const removed = entity.get(RemovedFromMapComponent)
+    if (removed && this.scene) takeAway(this.scene, entity, removed.home)
   }
 
   /**

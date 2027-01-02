@@ -6,7 +6,6 @@ import { MenuStateComponent } from '../components/menu-state.component.ts'
 import { openMenu } from '../services/menu-state.ts'
 import { type BuildingPlan, buildingStamp } from '../resource/building.ts'
 import { isRunPaused, pauseRun } from '../services/run-pause.ts'
-import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { type Point } from './hand.fixture.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
@@ -230,14 +229,18 @@ export default async () => {
       ])
     })
 
-    await it('takes no house without its ridge: where the map has no layer for it the house waits for the end of the run', async () => {
+    await it('takes a house with a layer for its ridge where the map has none, and one undo takes both', async () => {
       const t = await withHut(false)
+      const layers = () => [t.rig.leader, t.rig.guest].map(({ game }) => game.scene().mapResource.mapData.layers.length)
       const before = t.maps()
-      const waits: string[] = []
-      t.engine.events.on(EngineEvent.EDIT_WAITS, ({ kind }) => void waits.push(kind))
       const [[x, y]] = t.friends() as [number, number][]
       await t.pull([x - 1, y - 2], [x + 2, y + 1])
-      expect([waits, t.engine.canUndo(), t.maps()]).toStrictEqual([['layer.add'], false, before])
+      const [here, there] = t.maps()
+      expect([layers(), here]).toStrictEqual([[2, 2], there])
+      expect(here.walls.length).toBeGreaterThan(before[0].walls.length)
+      t.engine.undo()
+      await t.rig.pass(400)
+      expect([layers(), t.maps(), t.engine.canUndo()]).toStrictEqual([[1, 1], before, false])
     })
   })
 }
