@@ -27,7 +27,7 @@ export const stone = (id: string, at: Tile, ...more: readonly unknown[]) => ({
 })
 
 /** One that breaks when it is thrown, with an apple in it. */
-export const pot = (id: string, at: Tile, ...more: readonly { readonly type: string }[]) => ({
+export const pot = (id: string, at: Tile, ...more: readonly unknown[]) => ({
   id,
   at,
   components: [

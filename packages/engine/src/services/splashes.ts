@@ -4,7 +4,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import type { FootPoint, TileCoord } from './actor-tile.ts'
 import { depthZ } from './depth-sort.ts'
 import { moveFigure } from './figure-layers.ts'
-import { BOBS_MS, driftMs, type WaterEnd } from './into-water.ts'
+import { BOBS_MS, driftMs, type WaterAim } from './into-water.ts'
 import { openWaterAt } from './open-water.ts'
 import { insideOf } from './placed-picture.ts'
 import { SPLASH_MS, SplashGraphic, type Swimmer, swimmerOf } from './splash-graphic.ts'
@@ -17,8 +17,7 @@ const LOST_MS = 2000
 
 /** Something on its way into water. */
 export interface IntoWater {
-  readonly tile: TileCoord
-  readonly end: WaterEnd
+  readonly aim: WaterAim
   /** Where its lower edge goes: on the line of the water. */
   readonly line: FootPoint
   readonly water: WaterPicture
@@ -39,11 +38,11 @@ interface Swims {
   ageMs: number
 }
 
-/** Where `tile` has water, for something that is thrown there. */
-export function intoWaterAt(scene: Scene, map: MapResource, tile: TileCoord, end: WaterEnd): IntoWater {
+/** Where the tile of `aim` has water, for something that is thrown there. */
+export function intoWaterAt(scene: Scene, map: MapResource, aim: WaterAim): IntoWater {
   const water = waterPicture(scene, map)
-  const line = water.lineOn(tile)
-  return { tile, end, line, water, z: depthOf(scene, map, tile, line) }
+  const line = water.lineOn(aim)
+  return { aim, line, water, z: depthOf(scene, map, aim, line) }
 }
 
 /** Posts and a roof over a well stand behind its opening, though they are above the hero. */
@@ -73,7 +72,8 @@ export class Splashes {
   begin(thing: Actor, at: IntoWater, shore: TileCoord, isStill: boolean): void {
     const inside = insideOf(thing)
     const swimmer = inside && thing.graphics.isVisible ? swimmerOf(inside) : null
-    const { line, water, end, z } = at
+    const { aim, line, water, z } = at
+    const end = aim.into
     const isWater = (x: number, y: number) => water.isWater(line.x + x, line.y + y)
     const picture = new SplashGraphic({ swimmer, swims: end === 'drifts', isStill, isWater })
     const splash = new Actor({ name: 'splash', ...line, z, collisionType: CollisionType.PreventCollision })
@@ -83,7 +83,7 @@ export class Splashes {
     this.scene.add(splash)
     if (end === 'sinks' && !thing.isActive) return
     const way = end === 'drifts' ? wayAshore(at, shore, this.map, swimmer, isStill) : null
-    const ms = end === 'drifts' ? driftMs(at.tile, shore) : LOST_MS
+    const ms = end === 'drifts' ? driftMs(aim, shore) : LOST_MS
     const wasVisible = thing.graphics.isVisible
     this.swimming.set(thing, { splash, picture, swimmer, at, way, ms, wasVisible, ageMs: 0 })
     thing.graphics.isVisible = false
@@ -147,7 +147,7 @@ export class Splashes {
 
 /** As far toward the shore as there is water below it. */
 function wayAshore(
-  { line, tile, water }: IntoWater,
+  { aim: tile, line, water }: IntoWater,
   shore: TileCoord,
   { mapData: { tileWidth, tileHeight } }: MapResource,
   swimmer: Swimmer | null,

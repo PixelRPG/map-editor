@@ -37,7 +37,7 @@ export interface SetDownWish {
 }
 
 /**
- * The one answer to where `thing` can be put: the tile in front of whoever is at `from`, else the
+ * The one answer to where a thing can be put: the tile in front of whoever is at `from`, else the
  * nearest one. `null` = there is none within reach.
  *
  * Somebody can always walk there and lift it again. So it is a tile one gets to on foot, over other
@@ -45,13 +45,11 @@ export interface SetDownWish {
  * may come back there. No hero stands on it, and none of them would put theirs there.
  */
 export function placeFor(
-  scene: Scene,
-  map: MapResource,
-  thing: Entity,
+  { isFree, isPassable }: GroundFor,
   from: Stance,
   { reach = SET_DOWN_REACH, keepsOff = [] }: SetDownWish = {},
 ): TileCoord | null {
-  const { isFree, isPassable } = groundFor(scene, map, thing, keepsOff)
+  const neededByOthers = new Set(keepsOff.map(nameOf))
   const seen = new Set([nameOf(from)])
   let edge: TileCoord[] = [from]
   for (let steps = 0; steps < reach && edge.length > 0; steps++) {
@@ -61,7 +59,7 @@ export function placeFor(
         const tile = adjacentTile(tileX, tileY, side)
         if (seen.has(nameOf(tile))) continue
         seen.add(nameOf(tile))
-        if (isFree(tile)) return tile
+        if (isFree(tile) && !neededByOthers.has(nameOf(tile))) return tile
         if (isPassable(tile)) next.push(tile)
       }
     }
@@ -72,6 +70,9 @@ export function placeFor(
 
 /** What the tiles are for something that is carried. */
 export interface GroundFor {
+  readonly scene: Scene
+  readonly map: MapResource
+  readonly thing: Entity
   /** It can be put there, and be lifted again. */
   readonly isFree: (tile: TileCoord) => boolean
   /** One gets past there on foot, if need be by carrying something else away. */
@@ -82,13 +83,11 @@ export interface GroundFor {
   readonly isWater: (tile: TileCoord) => boolean
 }
 
-/** Asked once for each place that is looked for: it holds for one moment only. */
-export function groundFor(
-  scene: Scene,
-  map: MapResource,
-  thing: Entity,
-  keepsOff: readonly TileCoord[] = [],
-): GroundFor {
+/**
+ * Goes through all things of the map, so ask for it once and hand it on to all who want to know something
+ * in the same moment. It holds no longer than that.
+ */
+export function groundFor(scene: Scene, map: MapResource, thing: Entity): GroundFor {
   const things = scene.world.queryManager
     .createQuery([TileTransformComponent])
     .entities.filter((one) => one !== thing && one.isActive)
@@ -97,7 +96,7 @@ export function groundFor(
     const name = nameOf(one.get(TileTransformComponent))
     at.set(name, [...(at.get(name) ?? []), one])
   }
-  const taken = new Set(keepsOff.map(nameOf))
+  const taken = new Set<string>()
   for (const hero of heroesIn(scene)) {
     const carries = hero.get(CarriesComponent)
     if (carries && carries.thing !== thing) taken.add(nameOf(carries.place))
@@ -120,9 +119,9 @@ export function groundFor(
   }
   // Something that only goes off is no lid on the water.
   const isWater = (tile: TileCoord): boolean =>
-    isOpenWater(scene, map, tile) &&
+    isOpenWater(scene, map, tile, at.get(nameOf(tile)) ?? []) &&
     !(at.get(nameOf(tile)) ?? []).some((one) => takesRoom(one) && !isWaterThing(map, one))
-  return { isFree, isPassable, isOpen, isWater }
+  return { scene, map, thing, isFree, isPassable, isOpen, isWater }
 }
 
 /** Whether `thing` cannot share its tile: it is solid, walks, can be taken, or does something. */

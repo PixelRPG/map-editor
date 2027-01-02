@@ -5,24 +5,16 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { actorFoot, type FootPoint, type TileCoord } from './actor-tile.ts'
 import { moveFigure, setFigureLayer } from './figure-layers.ts'
-import type { WaterEnd } from './into-water.ts'
-import { isOpenWater } from './open-water.ts'
+import { endAt } from './into-water.ts'
 import { middleOf } from './placed-picture.ts'
 import { ARC_PX, flightStep, type SeenFlight, shadowOf, showShadow } from './seen-flight.ts'
 import { HOP_PX, type SeenWay, standingOn, stepOf, wayFrom } from './seen-way.ts'
 import { type IntoWater, intoWaterAt, Splashes } from './splashes.ts'
-import { FLIES, flightMs } from './throw-way.ts'
+import { FLIES, flightMs, type SeenThrow } from './throw-way.ts'
 
 const PUT_DOWN_MS = 180
 /** For whom a thing gives way; a tile takes so long. */
 const SLIDE_MS = 220
-
-/** What is said of a throw. */
-export interface Thrown {
-  readonly steps: number
-  readonly aim?: TileCoord
-  readonly into?: WaterEnd
-}
 
 /** A place in the draw order for a while, before what it would stand behind, and the one it has of its own. */
 interface Raised {
@@ -109,11 +101,11 @@ export class ThingsOnTheWay {
   }
 
   /** Turns the way down of `thing` into a flight. */
-  throwFrom(hero: Actor, thing: Actor, { steps, aim, into }: Thrown): void {
+  throwFrom(hero: Actor, thing: Actor, { steps, aim }: SeenThrow): void {
     const way = this.ways.get(thing)
     if (!way || way.flight) return
     const from = actorFoot(hero)
-    const water = aim && into ? intoWaterAt(this.scene, this.mapResource, aim, into) : null
+    const water = aim?.into ? intoWaterAt(this.scene, this.mapResource, { ...aim, into: aim.into }) : null
     const to = water ? standingOn(thing, water.line) : aim ? this.middleOver(thing, aim) : null
     this.ways.set(thing, {
       ...way,
@@ -151,8 +143,8 @@ export class ThingsOnTheWay {
   private showFlying(thing: Actor, way: Way, flight: SeenFlight, at: FootPoint): void {
     const done = way.ageMs / way.ms
     const { water, to } = flight
-    // Water is no ground to hop on. Somebody who builds may have painted it away meanwhile.
-    if (water && done >= FLIES && isOpenWater(this.scene, this.mapResource, water.tile)) {
+    // Water is no ground to hop on.
+    if (water && done >= FLIES && endAt(this.scene, this.mapResource, water.aim)) {
       this.splash(thing, water)
       return
     }
@@ -172,11 +164,13 @@ export class ThingsOnTheWay {
   }
 
   private splash(thing: Actor, water: IntoWater): void {
-    const { tileX, tileY } = thing.get(TileTransformComponent) ?? water.tile
+    const { tileX, tileY } = thing.get(TileTransformComponent) ?? water.aim
     const placementId = thing.get(PlacementIdComponent)?.id
     this.stop(thing)
     this.splashes.begin(thing, water, { tileX, tileY }, this.reducedMotion())
-    if (placementId) this.events.emit(EngineEvent.THING_SPLASHED, { placementId, ...water.tile })
+    if (!placementId) return
+    const { aim } = water
+    this.events.emit(EngineEvent.THING_SPLASHED, { placementId, tileX: aim.tileX, tileY: aim.tileY })
   }
 
   /** `thing` was in the water and is seen on its tile from now on. */
@@ -185,15 +179,15 @@ export class ThingsOnTheWay {
     if (!left) return
     this.stood.set(thing, { x: thing.pos.x, y: thing.pos.y })
     if (this.reducedMotion()) return
-    const { tileY } = thing.get(TileTransformComponent) ?? left.water.tile
+    const { tileY } = thing.get(TileTransformComponent) ?? left.water.aim
     const raised = this.raise(thing, tileY * this.mapResource.mapData.tileHeight, left.water)
     this.begin(thing, standingOn(thing, left.at), PUT_DOWN_MS, HOP_PX, raised)
   }
 
   /** `thing` goes before the posts of a well, in and out. Behind the well, at `y`, it is behind its roof. */
-  private raise(thing: Actor, y: number, { z, tile }: IntoWater): Raised | null {
+  private raise(thing: Actor, y: number, { z, aim }: IntoWater): Raised | null {
     const own = thing.z
-    if (z <= own || y < tile.tileY * this.mapResource.mapData.tileHeight) return null
+    if (z <= own || y < aim.tileY * this.mapResource.mapData.tileHeight) return null
     thing.z = z
     return { z, own }
   }

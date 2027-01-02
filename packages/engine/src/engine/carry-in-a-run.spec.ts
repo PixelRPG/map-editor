@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Buttons } from 'excalibur'
+import { type Actor, Buttons } from 'excalibur'
 import {
   CarriableComponent,
   FigureLayersComponent,
@@ -19,7 +19,8 @@ import type { MapScene } from '../scenes/map.scene.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { carriedBy } from '../services/carrying.ts'
+import type { TileCoord } from '../services/actor-tile.ts'
+import { carriedBy, moveAside, standOn } from '../services/carrying.ts'
 import { apart, WHERE } from './apart-rig.ts'
 import { carryField, pot, stone } from './carry-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
@@ -790,6 +791,18 @@ export default async () => {
         expect([y === 2 && x > 1 && x < 7, game.isSolid([x, y])]).toStrictEqual([false, true])
         expect(game.recorded(id)).toStrictEqual([x, y])
       }
+    })
+
+    await it('beside its tile at home, when it is shut in and they come by there, too', async () => {
+      const game = await carryField([], { things: [stone('stone', [6, 5])], walls: wallsAround([1, 1]) })
+      const map = game.scene().mapResource
+      const givesWay = (way: readonly TileCoord[]) => {
+        standOn(map, game.thing('stone') as Actor, { tileX: 1, tileY: 1 }, 'ground')
+        moveAside(game.scene(), map, { tileX: 1, tileY: 1 }, way)
+        return game.tileOfThing('stone')
+      }
+      expect(givesWay([])).toStrictEqual([6, 5])
+      expect(givesWay([{ tileX: 6, tileY: 5 }])).toStrictEqual([6, 6])
     })
 
     await it('and to somebody on a round who finds no way past it', async () => {
