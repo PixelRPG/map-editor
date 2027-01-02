@@ -254,6 +254,53 @@ export default async () => {
         expect(names.length).toBe(2)
       })
 
+      await it('has its windows come again in every colour, for a friend as well, and one Undo takes both back', async () => {
+        const { two, open, building, looks } = await atHut()
+        const { work, tap, done } = open(two.host)
+        const ask = () => work.onPage().windows
+        expect(ask()?.comeAgain).toBe(false)
+        expect(ask()?.without.width).toBe(ask()?.withThem.width)
+        work.tapWindows(true)
+        tap('roof green')
+        expect(ask()?.comeAgain).toBe(true)
+        const kept = await done()
+        await two.quiet()
+        for (const person of [two.host, two.guest]) {
+          const now = building(person)
+          expect([now.wider, now.columns, looks(person).length]).toStrictEqual([[2, 3], [0, 1, 4, 5, 6], 1])
+          expect(now.colours?.[0].tiles[0].length).toBe(20)
+        }
+        const again = open(two.guest).work
+        expect(again.onPage().windows?.comeAgain).toBe(true)
+        again.tapWindows(false)
+        expect([again.pulled.plan.wider, again.pulled.plan.columns]).toStrictEqual([[3], undefined])
+        expect(await kept?.undo()).toBe(true)
+        await two.quiet()
+        expect([building(two.host), building(two.guest)]).toStrictEqual([undefined, undefined])
+      })
+
+      await it('is not asked about its windows where none can come again', async () => {
+        for (const drawn of [
+          { columns: 5, rows: 4, door: 2 },
+          { columns: 3, rows: 3, door: 1 },
+        ]) {
+          const { two, open } = await atHut(drawn)
+          expect(open(two.host).work.onPage().windows).toBe(null)
+        }
+      })
+
+      await it('keeps what was said of its rows and its door when its windows are asked about', async () => {
+        const { two, open } = await atHut()
+        const { work } = open(two.host)
+        work.tapRow(1)
+        const { taller } = work.pulled.plan
+        work.tapWindows(true)
+        work.tapWindows(true)
+        expect([work.pulled.plan.taller, work.pulled.plan.door]).toStrictEqual([taller, { x: 4, y: 3 }])
+        work.tapWindows(false)
+        expect([work.pulled.plan.taller, work.pulled.plan.door]).toStrictEqual([taller, { x: 2, y: 3 }])
+      })
+
       await it('is not offered where there is no door, and is back with it', async () => {
         const { two, open } = await atHut()
         const { work, tap, chosen } = open(two.host)

@@ -3,6 +3,7 @@ import {
   isSamePicture,
   joinedPicture,
   likelyDoor,
+  type LikelyTurns,
   likelyTaller,
   likelyWider,
   type Picture,
@@ -125,11 +126,49 @@ const toggled = (all: readonly number[] = [], one: number): number[] =>
 
 export const getsLarger = ({ plan }: PulledPicture): boolean => !!plan.wider?.length || !!plan.taller?.length
 
+/** The columns its smallest size does not show. */
+function moreColumns(pulled: PulledPicture): number[] {
+  const own = new Set(ownColumns(pulled))
+  return range(pulled.plan.tiles[0][0].length).filter((column) => !own.has(column))
+}
+
+/** Whether a column is one of the picture itself once more. */
+const isOfPicture = ({ plan }: PulledPicture, column: number) => {
+  const { columns, rows } = smallestSize(plan)
+  return plan.tiles[0][0][column] < columns * rows
+}
+
 /** The columns that are pieces beside the picture, and those of them in use. */
 export function piecesOf(pulled: PulledPicture) {
-  const own = new Set(ownColumns(pulled))
-  const all = range(pulled.plan.tiles[0][0].length).filter((column) => !own.has(column))
+  const all = moreColumns(pulled).filter((column) => !isOfPicture(pulled, column))
   return { all, used: all.filter((column) => pulled.plan.wider?.includes(column)) }
+}
+
+/** Whether a wall and a window of the picture take turns as it gets wider. */
+export const takesTurns = (pulled: PulledPicture): boolean =>
+  moreColumns(pulled).some((column) => isOfPicture(pulled, column) && pulled.plan.wider?.includes(column))
+
+/**
+ * The same picture, where a plain wall and the window come again together, right behind the window: the smallest size is
+ * as it was. Columns are those of the picture. No new tile is needed, so a look and a later stroke are in them, too.
+ */
+export function withTurns(pulled: PulledPicture, { window, wall }: LikelyTurns): PulledPicture {
+  const own = ownColumns(pulled)
+  const { door, columns: _columns, ...plan } = pulled.plan
+  const order = range(own.length).flatMap((x) => (x === window ? [x, wall, x] : [x]))
+  const at = (x: number) => (x > window ? x + 2 : x)
+  const { columns, rows } = smallestSize(pulled.plan)
+  return {
+    ...pulled,
+    plan: {
+      ...plan,
+      tiles: [pulled.plan.tiles[0].map((row) => order.map((x) => row[own[x]]))],
+      columns: range(own.length).map(at),
+      wider: [window + 1, window + 2],
+      ...(door && { door: { ...door, x: at(own.indexOf(door.x)) } }),
+    },
+    tiles: pulled.tiles.slice(0, columns * rows),
+  }
 }
 
 /** Every column once, the pieces among them. */
@@ -215,10 +254,11 @@ export function redrawn(pulled: PulledPicture, picture: Picture): PulledPicture 
   return withPieces(next, new Map(pieces))
 }
 
-/** Without the pieces nobody wanted, as it is kept. */
+/** Without the columns nobody wanted beside its picture, as it is kept. */
 export function trimmed(pulled: PulledPicture): PulledPicture {
   const { plan, tiles, looks } = pulled
-  const { all, used } = piecesOf(pulled)
+  const all = moreColumns(pulled)
+  const used = all.filter((column) => plan.wider?.includes(column))
   if (used.length === all.length) return pulled
   const left = range(plan.tiles[0][0].length).filter((column) => !all.includes(column) || used.includes(column))
   const moved = (columns: readonly number[] = []) => columns.flatMap((x) => (left.includes(x) ? [left.indexOf(x)] : []))

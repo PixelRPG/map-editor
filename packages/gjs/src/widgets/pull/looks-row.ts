@@ -7,7 +7,7 @@ import { chooseColour } from '../../utils/choose-colour.ts'
 import { discardChildren, signalsOf } from '../../utils/discard.ts'
 import { appendCard } from '../../utils/flow-cards.ts'
 import { fillPlaceholders } from '../../utils/placeholders.ts'
-import { SmallPicture } from '../picture/small-picture.ts'
+import { HouseCard, headingOf } from './house-card.ts'
 
 /** The house in one other look. */
 export interface LookCard {
@@ -40,7 +40,6 @@ const PART_NAMES: Readonly<Record<HousePart, () => string>> = {
   door: () => _('Door'),
 }
 
-const CARD_PX = 60
 const MOST_IN_A_ROW = 8
 
 interface LooksRowSignals extends Gtk.Box.SignalSignatures {
@@ -61,9 +60,9 @@ export class LooksRow extends Gtk.Box {
   private readonly _stays = new Gtk.Label({ wrap: true, xalign: 0, cssClasses: ['caption'] })
   private readonly _mixing = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 6 })
   private readonly _parts = new Gtk.Box({ spacing: 6, homogeneous: true })
-  private _looks: Card[] = []
+  private _looks: HouseCard[] = []
   private _own: Gtk.ToggleButton | null = null
-  private _mixed: { readonly part: HousePart; readonly card: Card }[] = []
+  private _mixed: { readonly part: HousePart; readonly card: HouseCard }[] = []
   private _mixes: readonly MixedPart[] = []
 
   static {
@@ -115,7 +114,7 @@ export class LooksRow extends Gtk.Box {
     const hadKeys = this._own?.has_focus ?? false
     discardChildren(this._cards)
     this._looks = cards.map(
-      ({ name }, at) => new Card(name, new Gtk.ToggleButton(), () => this.emit('look-tapped', at)),
+      ({ name }, at) => new HouseCard(name, new Gtk.ToggleButton(), () => this.emit('look-tapped', at)),
     )
     for (const { button } of this._looks) appendCard(this._cards, button)
     this._own = canMix ? this._ownButton() : null
@@ -140,7 +139,9 @@ export class LooksRow extends Gtk.Box {
     if (mixes && parts.join() !== this._mixed.map(({ part }) => part).join()) {
       discardChildren(this._parts)
       this._mixed = parts.map((part) => {
-        const card = new Card(PART_NAMES[part](), new Gtk.Button(), () => void this._choose(part), true)
+        const card = new HouseCard(PART_NAMES[part](), new Gtk.Button(), () => void this._choose(part), {
+          hasWords: true,
+        })
         this._parts.append(card.button)
         return { part, card }
       })
@@ -155,45 +156,6 @@ export class LooksRow extends Gtk.Box {
     if (chosen && this.get_root()) this.emit('colour-taken', part, chosen)
   }
 }
-
-/** A button with a picture of the house on it. */
-class Card {
-  private readonly _picture = new SmallPicture()
-  private readonly _tick = new Gtk.Image({
-    iconName: 'object-select-symbolic',
-    halign: Gtk.Align.END,
-    valign: Gtk.Align.END,
-    cssClasses: ['look-tick'],
-  })
-
-  constructor(
-    readonly name: string,
-    readonly button: Gtk.Button,
-    tapped: () => void,
-    hasWords = false,
-  ) {
-    this._picture.setSide(CARD_PX)
-    const over = new Gtk.Overlay({ child: this._picture })
-    over.add_overlay(this._tick)
-    const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 4, valign: Gtk.Align.CENTER })
-    box.append(over)
-    if (hasWords) box.append(new Gtk.Label({ label: name, wrap: true }))
-    else button.set_tooltip_text(name)
-    button.set_child(box)
-    button.add_css_class('look-card')
-    button.update_property([Gtk.AccessibleProperty.LABEL], [name])
-    signalsOf(button).connect(button, 'clicked', tapped)
-  }
-
-  show(picture: Picture, isChosen: boolean): void {
-    this._picture.setLayers(picture, null, null)
-    this._tick.set_visible(isChosen)
-    if (this.button instanceof Gtk.ToggleButton) this.button.set_active(isChosen)
-  }
-}
-
-const headingOf = (label: string, style: string) =>
-  new Gtk.Label({ label, wrap: true, xalign: 0, accessibleRole: Gtk.AccessibleRole.HEADING, cssClasses: [style] })
 
 const staysWords = ({ name, maps }: LookCard) =>
   // Translators: %1$s is a house in another colour such as "Blue roof", %2$s the names of maps, with commas between them.

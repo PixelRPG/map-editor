@@ -8,10 +8,12 @@ import { type LooksOnPage, LooksRow } from './looks-row.ts'
 import Template from './pull-page.blp'
 import { type DrawnPull, PulledDrawing } from './pulled-drawing.ts'
 import { type PulledShape, PulledView } from './pulled-view.ts'
+import { type WindowsOnPage, WindowsRow } from './windows-row.ts'
 
 GObject.type_ensure(PulledView.$gtype)
 GObject.type_ensure(PulledDrawing.$gtype)
 GObject.type_ensure(LooksRow.$gtype)
+GObject.type_ensure(WindowsRow.$gtype)
 
 /** What the page shows. */
 export interface PullOnPage extends DrawnPull {
@@ -24,6 +26,8 @@ export interface PullOnPage extends DrawnPull {
   readonly getsLarger: boolean
   /** Its other colours; `null` where nothing of it can have another one. */
   readonly looks: LooksOnPage | null
+  /** Whether its windows come again, too; `null` where none can. */
+  readonly windows: WindowsOnPage | null
 }
 
 export interface PullPageStart {
@@ -37,6 +41,7 @@ interface PullPageSignals extends Adw.Bin.SignalSignatures {
   'column-tapped': (column: number) => void
   'row-tapped': (row: number) => void
   'door-tapped': (x: number, y: number) => void
+  'windows-tapped': (comeAgain: boolean) => void
   'look-tapped': (at: number) => void
   'own-look-tapped': () => void
   /** A part of the house, and the colour somebody chose for it. */
@@ -59,6 +64,7 @@ export class PullPage extends Adw.Bin {
   private declare _pieces_words: Gtk.Label
   private declare _door_mark: Gtk.Widget
   private declare _door_words: Gtk.Label
+  private declare _windows_row: WindowsRow
   private declare _looks_row: LooksRow
   private declare _name_row: Adw.EntryRow
   private declare _stop_group: Gtk.Widget
@@ -79,6 +85,7 @@ export class PullPage extends Adw.Bin {
           'pieces_words',
           'door_mark',
           'door_words',
+          'windows_row',
           'looks_row',
           'name_row',
           'stop_group',
@@ -89,6 +96,7 @@ export class PullPage extends Adw.Bin {
           'column-tapped': { param_types: [GObject.TYPE_INT] },
           'row-tapped': { param_types: [GObject.TYPE_INT] },
           'door-tapped': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
+          'windows-tapped': { param_types: [GObject.TYPE_BOOLEAN] },
           'look-tapped': { param_types: [GObject.TYPE_INT] },
           'own-look-tapped': {},
           'colour-taken': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
@@ -135,6 +143,7 @@ export class PullPage extends Adw.Bin {
   setPull(now: PullOnPage): void {
     this._pulled_view.setShape(now.shape)
     this._drawing.setPull(now)
+    this._windows_row.setWindows(now.windows)
     this._looks_row.setLooks(now.looks)
     this._how.set_label(
       now.getsLarger
@@ -162,6 +171,10 @@ export class PullPage extends Adw.Bin {
 
   protected _onDoor(_drawing: PulledDrawing, x: number, y: number): void {
     this.emit('door-tapped', x, y)
+  }
+
+  protected _onWindows(_row: WindowsRow, comeAgain: boolean): void {
+    this.emit('windows-tapped', comeAgain)
   }
 
   protected _onLook(_row: LooksRow, at: number): void {

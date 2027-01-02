@@ -74,10 +74,7 @@ function calmest(
   )
   const empty = areas.flatMap((area, at) => (isEmpty(picture, area) ? [at] : []))
   const not = new Set([...never, ...empty])
-  const fits = (choice: readonly number[]) => {
-    const jumps = jumpsAtEdges(picture, newNeighbours(twice(all, choice)), { along, long })
-    return jumps.reduce((sum: number, { at }: Jump) => sum + at.length, 0) <= lines * MAY_JUMP
-  }
+  const fits = (choice: readonly number[]) => hasNoSeam(picture, twice(all, choice), along, { long, lines })
   const changes = areas.map((area) => changesIn(picture, area, along))
   return (
     choices
@@ -91,6 +88,54 @@ function calmest(
       .map(({ choice }) => choice)[0] ?? []
   )
 }
+
+/** Whether the columns or rows fit side by side in this order as well as they do in the picture. */
+function hasNoSeam(
+  picture: Picture,
+  order: readonly number[],
+  along: Along,
+  { long, lines }: { readonly long: number; readonly lines: number },
+): boolean {
+  const jumps = jumpsAtEdges(picture, newNeighbours(order), { along, long })
+  return jumps.reduce((sum: number, { at }: Jump) => sum + at.length, 0) <= lines * MAY_JUMP
+}
+
+/** A column with a window, and a plain one. */
+export interface LikelyTurns {
+  readonly window: number
+  readonly wall: number
+}
+
+/** So many more changes of colour than a plain wall has a column with a window in it. */
+const BUSY_AS_A_WINDOW = 8
+
+/**
+ * A column with a window and one of plain wall that can take turns as the house gets wider: window, wall, window. `null`
+ * where there is no window, no plain wall, or a seam between the two. `never` has the door.
+ */
+export function likelyTurns(picture: Picture, tile: Size, never: readonly number[] = []): LikelyTurns | null {
+  const { columns } = tilesIn(picture, tile)
+  const size = { long: tile.width, lines: picture.height }
+  const areas = range(columns).map((x) => ({ x: x * tile.width, y: 0, width: tile.width, height: picture.height }))
+  const changes = areas.map((area) => changesIn(picture, area))
+  // Corners fit, air beside air, and make two houses of it.
+  const free = range(columns).filter((x) => x > 0 && x < columns - 1 && !never.includes(x))
+  const pairs = free.flatMap((window) =>
+    free
+      .filter((wall) => changes[window] >= changes[wall] + BUSY_AS_A_WINDOW)
+      .map((wall) => ({ window, wall }))
+      .filter((turns) => hasNoSeam(picture, inTurns(columns, turns), 'columns', size)),
+  )
+  return (
+    pairs.toSorted(
+      (a, b) => changes[a.wall] - changes[b.wall] || Math.abs(a.wall - a.window) - Math.abs(b.wall - b.window),
+    )[0] ?? null
+  )
+}
+
+/** What one sees of so many columns where wall and window came once more, right behind the window. */
+const inTurns = (columns: number, { window, wall }: LikelyTurns): number[] =>
+  range(columns).flatMap((x) => (x === window ? [window, wall, window] : [x]))
 
 /** What one sees of `all` where `chosen` is there twice; those side by side come as one. */
 const twice = (all: number, chosen: readonly number[]): number[] =>
