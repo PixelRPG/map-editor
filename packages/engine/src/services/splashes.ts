@@ -1,4 +1,5 @@
 import { Actor, CollisionType, type Scene } from 'excalibur'
+import { SplashComponent } from '../components/splash.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { FootPoint, TileCoord } from './actor-tile.ts'
 import { depthZ } from './depth-sort.ts'
@@ -77,6 +78,7 @@ export class Splashes {
     const picture = new SplashGraphic({ swimmer, swims: end === 'drifts', isStill, isWater })
     const splash = new Actor({ name: 'splash', ...line, z, collisionType: CollisionType.PreventCollision })
     splash.graphics.use(picture)
+    splash.addComponent(new SplashComponent())
     this.splashes.set(splash, { picture, ageMs: 0 })
     this.scene.add(splash)
     if (end === 'sinks' && !thing.isActive) return

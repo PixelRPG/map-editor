@@ -101,13 +101,37 @@ export default async () => {
       ])
     })
 
-    await it('leaves the word to what one does at its front, and flies over it from further away', async () => {
-      const game = await throwerAt([5, 6], 'up', { things: [WISH([5, 5])] })
-      expect(game.word()).not.toMatch(/Throw$/)
-      game.use(ME)
-      game.frame(ALL_OVER)
-      expect([game.carried(ME), game.fell]).toStrictEqual(['thing', []])
+    await it('goes before what one does there with free hands', async () => {
+      const things = [WISH([5, 5]), WISH([6, 5])]
+      expect(await falls([5, 6], 'up', { things: [WISH([5, 5])] })).toStrictEqual(['5,5', null])
+      expect(await falls([4, 5], 'right', { things })).toStrictEqual(['6,5', null])
       expect(await falls([5, 7], 'up', { things: [WISH([5, 5])] })).toStrictEqual(['5,5', null])
+      const game = await throwerAt([5, 6], 'up', { things })
+      const said: unknown[] = []
+      game.engine.events.on(EngineEvent.TRIGGER_FIRED, () => void said.push('wish'))
+      game.use(ME)
+      // The word of the wish would lie on the splash.
+      const words = Array.from({ length: 30 }, () => {
+        game.frame()
+        return game.word()
+      })
+      expect(words.every((word) => word === null)).toBe(true)
+      game.frame(ALL_OVER)
+      expect([said.length, game.word() !== null, game.word()?.endsWith('Throw')]).toStrictEqual([0, true, false])
+      game.use(ME)
+      game.frame()
+      expect(said).toStrictEqual(['wish'])
+    })
+
+    await it('leaves their word to somebody who stands in it, and to what is at water one can get into', async () => {
+      const person = { ...WISH([5, 5]), components: [...WISH([5, 5]).components, { type: 'collision' }] }
+      for (const ground of [{ things: [person] }, { wells: [], ponds: WELL, things: [WISH([5, 5])] }]) {
+        const game = await throwerAt([5, 6], 'up', ground)
+        expect(game.word()).not.toMatch(/Throw$/)
+        game.use(ME)
+        game.frame(ALL_OVER)
+        expect([game.carried(ME), game.fell]).toStrictEqual(['thing', []])
+      }
     })
 
     await it('is before the posts that stand over it, and behind them for who throws from behind', async () => {

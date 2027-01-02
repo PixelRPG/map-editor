@@ -20,7 +20,7 @@ const WATER: Partial<Field> = { start: [1, 9], waterFrom: 5, isDeep: true }
 
 /** `who` stands at (3, 5) with a thing over the head and looks at the water, two tiles away. */
 async function atTheShore(who: string, make: typeof note | typeof stone, guests = 1, water = WATER) {
-  const run = await carriedOverLine(guests, { ...water, things: [make('thing', [4, 5])] })
+  const run = await carriedOverLine(guests, { ...water, things: [make('thing', [4, 5]), ...(water.things ?? [])] })
   const scenes = () => [run.leader.scene(), ...run.devices.map(({ game }) => game.scene())]
   const heard = scenes().map((scene) => {
     const played: string[] = []
@@ -138,6 +138,31 @@ export default async () => {
         expect(run.there().map(({ tileOfThing }) => tileOfThing('thing')?.join())).toStrictEqual(
           [0, 1].map(() => (make === note ? '4,5' : undefined)),
         )
+        expect(run.differences()).toStrictEqual([])
+      }
+    })
+
+    await it('goes in right before a well where one can make a wish, for whoever leads and whoever plays along', async () => {
+      const wish = [
+        { type: 'trigger', on: 'action-button' },
+        { type: 'dialogue', lines: ['Plop!'] },
+      ]
+      const things = [{ id: 'wish', at: [5, 5] as const, components: wish }]
+      for (const who of [ME, SECOND]) {
+        const run = await atTheShore(who, note, 1, { start: [1, 9], wells: [[5, 5]], things })
+        const said: string[] = []
+        for (const scene of run.scenes()) scene.mapEvents.on(EngineEvent.TRIGGER_FIRED, () => void said.push(who))
+        await run.stand(who, [4, 5], 'right')
+        if (who === SECOND) expect(run.there()[1].word()).toMatch(/Throw$/)
+        const [led, shown] = run.there()
+        let isAhead = false
+        await run.throws(3000, () => {
+          isAhead ||= shown.carried(who) === null && led.carried(who) !== null
+        })
+        // Whoever plays along sees their own throw before the one who leads has heard of it.
+        expect([who, isAhead]).toStrictEqual([who, who === SECOND])
+        expect([who, said, run.splashes()]).toStrictEqual([who, [], [0, 1].map(() => ['splash', '5,5'])])
+        expect(run.there().map(({ tileOfThing }) => tileOfThing('thing') !== null)).toStrictEqual([true, true])
         expect(run.differences()).toStrictEqual([])
       }
     })
