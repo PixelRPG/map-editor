@@ -2,25 +2,25 @@ import type { Drawing } from './drawing.ts'
 
 // From our own example game, `games/harvest`.
 
-/** As wide as its picture: nothing is free beside it. */
+/** A head on a thin stem, with two leaves and a pixel free on each side. */
 export const SUNFLOWER: Drawing = {
   rows: [
-    '......aaaa......',
-    '.....abbbba.....',
-    '....abbbccba....',
-    '....abbcccca....',
-    '..aabbddddccaa..',
-    '.abbbdeeeedcbba.',
-    'abbbdeeeffgdccha',
-    'abbcdeefffgdccha',
-    'ahccdgfffggdchha',
-    'ahhhdggggggdhhha',
-    '.ahhcdggggdhhha.',
-    '..aahcddddhhaa..',
-    '....ahccchha....',
-    '....ahhhhhha....',
+    '................',
+    '................',
+    '.......aa.......',
+    '......abba......',
+    '.....abbbca.....',
+    '.....abbcca.....',
+    '...aabbddccaa...',
+    '..abbbdeedcbba..',
+    '.abbcdeffgdccha.',
+    '.ahccdffggdchha.',
+    '..ahhcdggdhhha..',
+    '...aahcddhhaa...',
+    '.....ahccha.....',
     '.....ahhhha.....',
-    '......aaaa......',
+    '......ahha......',
+    '.......aa.......',
     '.......ij.......',
     '.......ij.......',
     '.......ij.......',
