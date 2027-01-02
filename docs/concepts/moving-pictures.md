@@ -298,7 +298,7 @@ What it costs:
 - `packages/engine/src/resource/spriteset-graphics.ts` (`withMovement`), `SpriteSetResource.ts`
 - `packages/drawing/src/moved-by.ts` (`movedBy`, `waysToMove`), `movement.ts` (beats, neighbours), one file for each way, `pixel-map.ts`,
   `colour-kinds.ts`, `step-pixels.ts` (what is drawn in a step), `step-remarks.ts` (steps that flash, jump or slide)
-- Between two people: `packages/engine/src/sync/project-operations.ts` (`SpriteSetMovesOp`, `SpriteSetPixelsOp.step`),
+- Between two people: `packages/engine/src/sync/project-ops/sheets.ts` (`SpriteSetMovesOp`, `SpriteSetPixelsOp.step`),
   `apps/maker-gjs/src/services/step-edits.ts` (strokes), `steps-in-game.ts` (the list)
 - On the drawing page: `packages/gjs/src/widgets/picture/` (`moves-button.ts`, `movement-choice.ts`, `moving-card.ts`, `piece-of-ground.ts`, `picture-moves.ts`;
   `steps-beside.ts`, `own-steps-row.ts`, `step-menu.ts` for steps of one's own),
