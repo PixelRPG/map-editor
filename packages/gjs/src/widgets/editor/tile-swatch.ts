@@ -4,6 +4,8 @@ import Graphene from '@girs/graphene-1.0'
 import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
 
+import { letMove } from '../../sprite/moving/let-move.ts'
+
 /** Corner radius (px) of the fallback colour swatch. */
 const SWATCH_RADIUS = 6
 
@@ -61,6 +63,7 @@ export function createSwatchWidget(
     const picture = new Gtk.Picture()
     picture.set_paintable(desc.paintable)
     picture.set_content_fit(contentFit === 'contain' ? Gtk.ContentFit.CONTAIN : Gtk.ContentFit.FILL)
+    letMove(picture)
     swatch = picture
   } else {
     swatch = new TileSwatch(desc.color ?? SWATCH_FALLBACK_COLOR)

@@ -172,6 +172,34 @@ the well, become steps to draw on as well; the pictures stay on the sheet, for s
 On a phone the row costs the picture its height, 52 pixels. On a phone on its side it takes the place of the name
 and nothing of the picture. `own-steps.probe.spec.ts` holds that, and the size of every button.
 
+## In the Library and the palette
+
+What moves in the game moves where the app lists it: on a sheet (Library and brush), in the palette of things, in the
+rows of the Library and in the preview of a tile. The steps are those of the map, also the ones somebody drew. A
+movement that is chosen is seen there at once.
+
+- **One clock for all of them** (`stepsClock`). It wakes when the next picture in sight takes a step, at most every
+  80 ms. So all pictures with steps of the same length are drawn in one frame, and each still begins at a time of its
+  own, by its place on the sheet, as on a map.
+- **Only what is seen** (`Sight`): not what is scrolled away, on a page that is not shown, below a dialog or in a window
+  nobody sees. When nothing is left the clock does not wake at all. Steps are worked out when a picture is first seen,
+  8 ms in one go, so no page opens later for it.
+- **For whoever wants less motion** all of them stand still, from one moment to the next.
+- **Under a search and under "Show walls" a sheet stands still.** A search is about what is pale, and the walls are one
+  large drawing that would be painted anew for each step: 4.7 % of a core, where the pictures alone take 0.9.
+- **All in sight move, not just the one under the pointer.** That was to be the way out above 3 % of a core:
+
+  | One core, with a graphics card | moving | standing still |
+  |---|---|---|
+  | Brush, the pond of the garden, 35 tiles in sight | 0.9 % | 0.4 % |
+  | Library, the sheet of the garden, 51 tiles in sight | 1.2 % | 0.5 % |
+  | Brush on a phone, 20 tiles in sight | 0.9 % | 0.4 % |
+  | Palette of things, 16 pictures in sight | 2.0 % | 1.0 % |
+  | Any of them, scrolled away or covered | 0.0 % | |
+
+- The picture of a whole sheet on its card, the brushes for a ground, the houses and the last brushes stand still:
+  they say which one it is, and a dozen of them around the sheet would take the eye off it.
+
 ## Two people, older apps
 
 - `moves` is a part of the sheet and goes the way of every edit of one (`__project/spriteset.update`). An open map takes
@@ -233,13 +261,13 @@ What it costs:
 | Steps drawn on the picture itself: the file, the engine and the exported game, two people at them, Undo (`steps-in-game.ts`) | **landed** |
 | Steps of one's own for any picture on that page: begin with those of a ready-made way and draw on each; they belong to their picture and are in no list | **landed** |
 | The ready-made ways for the assistant: a field of `build`, and the steps in words and in a picture ([Pictures that move](assistant-tools.md#pictures-that-move)) | **landed** |
+| What moves, moves in the Library and the palette as well | **landed** |
 | Steps of one's own for the assistant | planned |
 
 ## Open questions
 
 - The drawn steps (the well and the nail of `games/harvest`) lie among the other pictures of a sheet, in the last rows
   of the palette, where nobody needs them. "Draw the steps" makes them steps of their picture; nothing takes the old ones away.
-- The pictures in the Library and in the palette stand still (`GdkSpriteSetResource`).
 - One tile of a ground moves alone. Whoever draws a pond of their own with a brush of 47 pieces has to say "flows" on each;
   the assistant takes the whole ground in one call.
 - A new picture can only move once it is in the game.
@@ -258,7 +286,9 @@ What it costs:
 - On the drawing page: `packages/gjs/src/widgets/picture/` (`moves-button.ts`, `movement-choice.ts`, `moving-card.ts`, `picture-moves.ts`;
   `steps-beside.ts`, `own-steps-row.ts`, `step-menu.ts` for steps of one's own),
   `apps/maker-gjs/src/services/moves-in-game.ts`, `draw-on-picture.ts` (`stepsOn`), `SheetEdits.setMovement`
+- In the Library and the palette: `packages/gjs/src/sprite/moving/` (`steps-clock.ts`, `sight.ts`, `picture-in-steps.ts`; `letMove`
+  for a single picture), `packages/gjs/src/widgets/editor/moving-tiles.ts` (the tiles of a sheet)
 - For the assistant: `apps/maker-gjs/src/assistant/building/picture-moves.ts`, `assistant/movement-words.ts`
 - Specs: `packages/drawing/src/moved-by.spec.ts`, `services/picture-steps.spec.ts`, `services/moving-sprite.spec.ts`, `services/ready-steps.spec.ts`, `services/shared-canvas.spec.ts`, `resource/sprite-set-picture.spec.ts`,
-  `scenes/paused-run.spec.ts` (the clock), `packages/drawing/src/step-pixels.spec.ts`, `apps/maker-gjs/src/services/steps-in-game.gjs.spec.ts` (two people)
+  `scenes/paused-run.spec.ts` (the clock of a run), `steps-clock.spec.ts` (that of the lists), `moving-tiles.probe.spec.ts`, `moving-pictures.probe.spec.ts`, `packages/drawing/src/step-pixels.spec.ts`, `apps/maker-gjs/src/services/steps-in-game.gjs.spec.ts` (two people)
 - `scripts/bench/make-large-map.mjs --flowers 400 --moving picture`, `frame-bench.py … near`

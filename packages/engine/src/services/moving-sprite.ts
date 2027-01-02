@@ -31,7 +31,7 @@ export class MovingSprite extends Sprite {
   constructor(
     options: SpriteOptions,
     /** Asked when it is first drawn: to work the steps out takes a moment, and most pictures of a sheet are not in sight. */
-    private readonly movement: () => SpriteMovement | null,
+    readonly movement: () => SpriteMovement | null,
   ) {
     super(options)
   }

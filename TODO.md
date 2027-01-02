@@ -97,7 +97,7 @@ Conventions:
 
 ## Engine / runtime
 
-- **A picture that moves does not move in the Library and the palette** — GTK draws those, and its sheet knows the still pictures only (`GdkSpriteSetResource`). Its steps lie there as pictures among the others, in the last rows. *owner: gjs, why: the steps leave those lists with steps of one's own* · *added: 2027-01-01*
+- **Three small pictures have a timer of their own** — the small view and the cards of the drawing page (`movement-choice.ts`), the figure that walks on a button (`WalkButton`) and the row of the animation picker (`editor/moving-picture.ts`). `stepsClock` and `Sight` (`sprite/moving/`) know when nobody looks and would do for all. *owner: gjs, why: others were at work on the drawing page* · *added: 2027-01-01*
 - **A ground made with a brush is told to flow tile by tile** — "Moves" on the drawing page is about one picture, and a pond of one's own has up to 47. The assistant does it in one call (`picture-moves.ts`). The page needs a question ("the whole ground?") and one step for all of its tiles. *owner: human decides, then gjs + maker* · *added: 2027-01-01*
 - **A step of a picture is not dragged to its place** — "Earlier" and "Later" in its menu move it by one, and there are seven at most. *owner: gjs, why: a drag in that row would need a hold first, or it takes the tap* · *added: 2027-01-01*
 - **On the stage a mirrored picture is upside down** ([the stage](docs/concepts/stage.md)): the 2D canvas of gjsify loses the mirror of a whole matrix (`transform` in `@gjsify/canvas2d-core`), so whoever carries something and looks right is seen turned over in `play` and `look_at_place`. The screen of the maker and the browser are right. *owner: gjsify*

@@ -1,5 +1,6 @@
 import type Gdk from '@girs/gdk-4.0'
 
+import type { PictureInSteps } from '../moving/picture-in-steps.ts'
 import { GdkSpritePaintable, type GdkSpritePaintableOptions } from './GdkSpritePaintable.ts'
 
 /**
@@ -20,6 +21,8 @@ export class GdkSprite {
   private _height: number
   private _paintables = new Map<string, GdkSpritePaintable>()
   private _index: number = 0
+  private _steps: PictureInSteps | null | undefined
+  private _workOut: (() => PictureInSteps | null) | null = null
 
   /**
    * Create a new GdkSprite
@@ -57,10 +60,35 @@ export class GdkSprite {
     const key = `${options.keepAspectRatio ?? false} ${options.mirrored ?? false}`
     let paintable = this._paintables.get(key)
     if (!paintable) {
-      paintable = new GdkSpritePaintable(this._sourceTexture, this._x, this._y, this._width, this._height, options)
+      paintable = new GdkSpritePaintable(this._sourceTexture, this._x, this._y, this._width, this._height, {
+        ...options,
+        sprite: this,
+      })
       this._paintables.set(key, paintable)
     }
     return paintable
+  }
+
+  /** Let it move by itself. `workOut` is asked once, when somebody first looks. */
+  letMove(workOut: () => PictureInSteps | null): void {
+    this._workOut = workOut
+  }
+
+  /** How it moves: `null` here for a picture that stands still, and as the answer where nothing in it can move. */
+  get moves(): (() => PictureInSteps | null) | null {
+    const workOut = this._workOut
+    return (
+      workOut &&
+      (() => {
+        if (this._steps === undefined) this._steps = workOut()
+        return this._steps
+      })
+    )
+  }
+
+  /** Whether {@link moves} answers at once. */
+  get isWorkedOut(): boolean {
+    return this._steps !== undefined
   }
 
   // Getters for the properties

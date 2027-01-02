@@ -1549,6 +1549,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     const mapData = project.resource.maps.get(sceneId)?.mapData
     if (!mapData) return
     this.dropWhatIsGone(project, sceneId)
+    await this._inTurn(() => this._populateObjects(project, mapData))
     const loaded = await this._populateTilesets(project, mapData)
     if (!loaded) return
     this._refreshStarterShelf(project, mapData)

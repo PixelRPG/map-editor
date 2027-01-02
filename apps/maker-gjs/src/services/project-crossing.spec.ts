@@ -41,6 +41,7 @@ import { draftMapData } from './project-store-maps.ts'
 import { createTask } from './tasks-edit.ts'
 import { RecentWords, textsOf } from './recent-words.ts'
 import { ProjectStore, type ProjectStoreNotice, type ProjectSyncSession } from './project-store.ts'
+import { sheetOf } from './sheet.fixture'
 
 const IO = noFiles()
 
@@ -88,8 +89,8 @@ const mapOf = (mapData: MapData) => ({
 })
 const maps = () =>
   new Map(['map-1', 'map-2'].map((id) => [id, mapOf(draftMapData(id, id, { columns: 2, rows: 2 }, { x: 0, y: 0 }))]))
-const tiles = () => ({
-  data: {
+const tiles = () =>
+  sheetOf({
     version: '1',
     id: 'tiles',
     name: 'Tiles',
@@ -98,8 +99,7 @@ const tiles = () => ({
     columns: 2,
     rows: 1,
     sprites: [0, 1].map((col) => ({ id: col, col, row: 0 })),
-  } as SpriteSetData,
-})
+  } as SpriteSetData)
 const theMap = (store: ProjectStore) => store.mapDatas()[0]
 const theSheet = (store: ProjectStore) => store.resource?.spriteSets.get('tiles')?.data
 
