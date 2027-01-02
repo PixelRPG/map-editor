@@ -1,14 +1,15 @@
-import type { MapData } from '@pixelrpg/engine'
+import type { GameProjectData, MapData } from '@pixelrpg/engine'
 
 import type { GameMaps } from './game-maps.ts'
 import type { MadeWithStep } from './made-with-steps.ts'
-import { isSameRoom } from './room-behind.ts'
+import { mapsParting } from './step-maps.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 /** What undo and redo of a room need of the project (`ProjectStore`). */
 export interface RoomStore {
+  readonly data: GameProjectData | null
   mapDatas(): MapData[]
-  readonly maps: Pick<GameMaps, 'mapsLeadingTo' | 'startMapId' | 'removeMap'>
+  readonly maps: Pick<GameMaps, 'whole' | 'removeMap'>
 }
 
 /**
@@ -21,18 +22,17 @@ export function roomMade(
   /** The door leads there no more, and the room stays: somebody has worked in it. */
   sayKept: (name: string) => void,
 ): MadeWithStep {
-  const mapNow = () => store.mapDatas().find(({ id }) => id === mapId)
   // As it was made, to see whether somebody has worked in it.
-  const made = JSON.stringify(mapNow() ?? null)
+  const made = structuredClone(store.maps.whole(mapId))
   /** Brings it back; only while it is gone by an undo. */
   let gone: UndoOffer | null = null
   return {
     undone() {
-      const map = mapNow()
-      if (!map || store.maps.startMapId() === mapId || store.maps.mapsLeadingTo(mapId).length > 0) return
-      if (!isSameRoom(map, JSON.parse(made) as MapData)) sayKept(map.name)
+      if (!made || !store.data) return
+      const { go, stay } = mapsParting([made], store.data, store.mapDatas())
+      for (const { entry, why } of stay) if (why === 'changed') sayKept(entry.name ?? mapId)
       // Not a map somebody deleted, so it is not kept for later.
-      else gone = store.maps.removeMap(mapId, { isUndo: true })
+      if (go.length > 0) gone = store.maps.removeMap(mapId, { isUndo: true })
     },
     beforeRedo() {
       if (gone?.left()) gone.undo()

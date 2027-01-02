@@ -56,8 +56,10 @@ import {
   type UiSetPayload,
   type ProjectLanguages,
   type Engine,
+  EngineEvent,
   type GameProjectData,
   type GameProjectResource,
+  MAP_CREATE_CHUNK_KIND,
   MAP_EDITOR_DATA_KIND,
   type MapMood,
   type MapMusic,
@@ -577,7 +579,9 @@ export class ProjectStore {
   }
 
   /** Set by the window: the engine there is right now, or `null`. A map it shows is edited in it. */
-  liveEngine: () => (NonNullable<MapStepPorts['engine']> & Pick<Engine, 'gameProjectResource'>) | null = () => null
+  liveEngine: () =>
+    | (NonNullable<MapStepPorts['engine']> & Pick<Engine, 'events' | 'gameProjectResource' | 'mayChangeProject'>)
+    | null = () => null
 
   /**
    * Change one thing on a map from outside the map editor. `change` gets the
@@ -632,6 +636,9 @@ export class ProjectStore {
     sayingOnce: (run) => this._events.together(run),
     save: () => this._persistProject(),
     put: (record) => this._putRecord(record),
+    gameMaps: () => this.maps,
+    mayChangeMaps: () => this.liveEngine()?.mayChangeProject?.(MAP_CREATE_CHUNK_KIND) !== false,
+    sayLater: () => this.liveEngine()?.events.emit(EngineEvent.EDIT_WAITS, { kind: MAP_CREATE_CHUNK_KIND }),
     back: (step) => takeStepBack(this._stepPorts(), step),
   })
 
@@ -744,7 +751,7 @@ export class ProjectStore {
   }
 
   /** One step of somebody with `origin` on several maps, see {@link stepOnMaps}. */
-  stepOnMaps(edits: readonly JoinedCommand[], origin: string, prepare: () => void): Command | null {
+  stepOnMaps(edits: readonly JoinedCommand[], origin: string, prepare: () => unknown): Command | null {
     return stepOnMaps(this._stepPorts(), edits, origin, prepare)
   }
 

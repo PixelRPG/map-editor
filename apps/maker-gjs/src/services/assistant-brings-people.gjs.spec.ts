@@ -76,7 +76,7 @@ async function table() {
     openPage: ({ action, target }) => void asked.opened.push(`${action} ${target}`),
   })
   const build = (more: Partial<BuiltStep>) =>
-    app.do({ do: 'build', step: { why: 'Mia', painted: [], places: [], records: [], systems: [], ...more } })
+    app.do({ do: 'build', step: { why: 'Mia', painted: [], places: [], maps: [], records: [], systems: [], ...more } })
   const arrow = (which: 'undo' | 'redo') => {
     const { engine } = side
     const step = engine?.nextStep(which)

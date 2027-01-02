@@ -26,9 +26,11 @@ export const IN_APP = {
   paused: 'The person has paused the assistant in the maker, where the game is open. Papers stay as they are.',
   busy: 'The person is drawing on a map or playing in the maker right now, or a map is just being opened. Call again in a moment.',
   unsaved:
-    'The maker, where the game is open, cannot write what the person did: the folder of the game cannot be written. ' +
+    'The maker, where the game is open, cannot write: the folder of the game does not take its files. ' +
     'The person sees a message about it.',
-  run: 'Friends play the game in the maker right now. A part of the game that this is the first to use has to wait until they stop, and so does this call.',
+  run:
+    'Friends play the game in the maker right now. A new map, and a part of the game that is used for the first time, ' +
+    'have to wait until they stop, and so does all of this call.',
 } as const
 
 /**

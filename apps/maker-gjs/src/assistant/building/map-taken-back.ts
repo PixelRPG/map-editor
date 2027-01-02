@@ -8,7 +8,8 @@ import {
 
 import { isSameRoom } from '../../services/room-behind.ts'
 import type { Changed } from '../../services/built-step.ts'
-import type { Later, MapChange, WholeMap } from './difference.ts'
+import type { MapChange, WholeMap } from '../../services/step-maps.ts'
+import type { Later } from './difference.ts'
 import type { Draft } from './draft.ts'
 import { paintedBetween } from '../../services/painted-between.ts'
 import { wayTold, waysTo } from './ways-to.ts'

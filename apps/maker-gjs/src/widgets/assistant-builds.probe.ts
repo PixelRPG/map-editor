@@ -2,12 +2,15 @@
 
 import type Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import type { ItemDefinition, MapData } from '@pixelrpg/engine'
+import { type ItemDefinition, type MapData, type ObjectPlacement, PaintCellsCommand } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 import { type Engine, finishTyping } from '@pixelrpg/gjs'
+import { withDoorTargetComponents } from '@pixelrpg/gjs/door-target'
+import { gettext as _ } from 'gettext'
 
 import type { BuiltStep } from '../services/built-step.ts'
 import { paintedBetween } from '../services/painted-between.ts'
+import { mapReferenceFor } from '../services/project-store-maps.ts'
 import type { ProjectStore } from '../services/project-store.ts'
 import type { ChangedRecord } from '../services/step-records.ts'
 import { openGame, settle } from './every-page.probe.ts'
@@ -74,7 +77,7 @@ export function pathOn(
   ]
   more?.(after)
   const painted = paintedBetween(before, after)
-  return { why, painted: painted ? [painted] : [], places: [], records: [], systems: [] } satisfies BuiltStep
+  return { why, painted: painted ? [painted] : [], places: [], maps: [], records: [], systems: [] } satisfies BuiltStep
 }
 
 const ROW = (y: number): [number, number][] => [
@@ -116,7 +119,7 @@ export async function threeCalls(size?: Size, shot: (name: string) => Promise<vo
     await until(() => engine()?.currentMapId === 'garden' && store.liveEngine()?.whenSettled() === null)
     const shown = where()
     await shot('2-show-me')
-    press(parts, 'Undo')
+    press(parts, _('Undo'))
     const next = messagesIn(parts)
     act('open-scene-by-id', 'village')
     await until(() => engine()?.currentMapId === 'village' && store.liveEngine()?.whenSettled() === null)
@@ -133,8 +136,67 @@ export async function threeCalls(size?: Size, shot: (name: string) => Promise<vo
 }
 
 const BELL = { id: 'bell', name: 'Bell', kind: 'thing' } as ItemDefinition
-const NOTHING: BuiltStep = { why: '', painted: [], places: [], records: [], systems: [] }
+const NOTHING: BuiltStep = { why: '', painted: [], places: [], maps: [], records: [], systems: [] }
 const comes = (item: ItemDefinition): ChangedRecord => ({ list: 'items', id: item.id, before: null, after: item })
+
+/** A new hut with a door in the village, and somebody who paints in the hut, looks at it, and wants it back out. */
+export async function aNewMap(size?: Size, shot: (name: string) => Promise<void> = async () => {}) {
+  const { window, parts: all_, act, close } = await openGame(size)
+  const parts = all_ as unknown as Parts
+  const store = parts._projectStore
+  const engine = () => parts._engineCtl.engine
+  const open = async (mapId: string) => {
+    act('open-scene-by-id', mapId)
+    await until(() => engine()?.currentMapId === mapId && store.liveEngine()?.whenSettled() === null)
+  }
+  try {
+    await open('village')
+    const garden = store.mapNow('garden')
+    const village = store.mapNow('village')
+    if (!garden || !village) throw new Error('no garden or village')
+    const [id, name] = ['hut', 'Hut']
+    const data = { ...structuredClone(garden), id, name, objectPlacements: [] }
+    const to = { type: 'teleport', targetMapId: id, targetTileX: 1, targetTileY: 1 } as const
+    const inline = { id: 'to-hut', name: 'Hut', components: withDoorTargetComponents([], to) }
+    const layerId = village.objectPlacements?.[0].layerId ?? ''
+    const door: ObjectPlacement = { id: 'to-hut', layerId, tileX: 14, tileY: 16, inline }
+    const step: BuiltStep = {
+      ...NOTHING,
+      why: 'a hut',
+      places: [{ mapId: 'village', id: door.id, before: null, after: door }],
+      maps: [{ id, before: null, after: { reference: mapReferenceFor(id, name, './maps/hut.json'), data } }],
+    }
+    const build = () => window.assistant.do({ do: 'build', step: structuredClone(step) })
+    const isThere = () => store.data?.maps.some((map) => map.id === id)
+    const outcomes = [await build()]
+    await shot('6-hut')
+    await open(id)
+    press(parts, _('Undo'))
+    await until(() => parts._router.currentView !== 'map')
+    const wasThere = isThere()
+    await shot('7-hut-gone')
+
+    await open('village')
+    outcomes.push(await build())
+    await open(id)
+    const [layer] = data.layers
+    const ground = layer.sprites?.find(({ x, y }) => x === 3 && y === 3)
+    const { spriteSetId, spriteId } = ground ?? { spriteSetId: '', spriteId: 0 }
+    const cell = { layerId: layer.id, tileX: 3, tileY: 3, previousSprites: [{ spriteSetId, spriteId }] }
+    const cells = [{ ...cell, sprites: [{ spriteSetId, spriteId: spriteId + 1 }] }]
+    engine()?.excalibur?.executeCommand(new PaintCellsCommand({ layerId: layer.id, label: { verb: 'paint' }, cells }))
+    press(parts, _('Undo'))
+    const words = messagesIn(parts).at(-1)?.[0]
+    await shot('8-hut-stays')
+    await open('village')
+    act('undo')
+    await shot('9-only-the-door-gone')
+    const hasDoor = store.mapNow('village')?.objectPlacements?.some((one) => one.id === door.id)
+    return { outcomes, wasThere, words, isThere: isThere(), hasDoor }
+  } finally {
+    close()
+  }
+}
 
 /** Somebody types a new name on the page of a person while an assistant gives that person something to say. */
 export async function whileSomebodyTypes(size?: Size, shot: (name: string) => Promise<void> = async () => {}) {
@@ -178,9 +240,9 @@ export async function whileSomebodyTypes(size?: Size, shot: (name: string) => Pr
     await shot('5-item')
     const shown = parts._router.currentView
     window.get_visible_dialog()?.force_close()
-    press(parts, 'Undo')
+    press(parts, _('Undo'))
     const isBellGone = !store.items().some(({ id }) => id === BELL.id)
-    press(parts, 'Undo')
+    press(parts, _('Undo'))
     const isBack = !owl()?.components.some(({ type }) => type === 'dialogue')
     return { outcome, typed, says, stayed, shown, name: owl()?.name, isBellGone, isBack }
   } finally {
@@ -230,9 +292,9 @@ export async function besideFriendsInRun() {
     const hasRoof = store.mapNow('village')?.layers.some(({ id }) => id === 'roof')
     const bell = await window.assistant.do({ do: 'build', step: { ...NOTHING, why: 'a bell', records: [comes(BELL)] } })
     const calls = messagesIn(parts).slice(greeting)
-    press(parts, 'Undo')
+    press(parts, _('Undo'))
     const isBellGone = !store.items().some(({ id }) => id === BELL.id)
-    press(parts, 'Undo')
+    press(parts, _('Undo'))
     return { needsMore, quiet, built, hasRoof, bell, calls, isBellGone, isUndone: village() === before }
   } finally {
     delete (parts._friendsInRun.door as { hasFriendsIn?: boolean }).hasFriendsIn
@@ -255,6 +317,7 @@ export async function besideFriendWhoBuilds() {
     why: 'more room',
     painted: [],
     places: [{ mapId: 'room', id: from.id, before: from, after: { ...from, tileX: 4, tileY: 3 } }],
+    maps: [],
     records: [],
     systems: [],
   }
@@ -263,7 +326,7 @@ export async function besideFriendWhoBuilds() {
   await until(() => places('friend')?.includes(`${from.id} 4,3`) === true)
   const calls = messagesIn(parts)
   const isSame = JSON.stringify(places('me')) === JSON.stringify(places('friend'))
-  press(parts, 'Undo')
+  press(parts, _('Undo'))
   await until(() => JSON.stringify(places('friend')) === JSON.stringify(before))
   await both.close()
   return { built, calls, isSame }

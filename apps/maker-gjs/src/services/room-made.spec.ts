@@ -1,21 +1,31 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { Command, MapData } from '@pixelrpg/engine'
+import type { Command, GameProjectData, MapData } from '@pixelrpg/engine'
 
 import { MadeWithSteps } from './made-with-steps.ts'
 import { roomMade, type RoomStore } from './room-made.ts'
 
 const STEP = { kind: 'step' } as Command
-const map = (id: string, name = id) => ({ id, name, layers: [] }) as unknown as MapData
+const map = (id: string, name = id, ...leadsTo: string[]) => {
+  const objectPlacements = leadsTo.map((targetMapId) => ({ inline: { components: [{ targetMapId }] } }))
+  return { id, name, layers: [], objectPlacements } as unknown as MapData
+}
 
 function project() {
   let maps = [map('village'), map('room')]
   const [kept, log]: string[][] = [[], []]
-  const doors: Record<string, string[]> = {}
+  const refs = () => maps.map(({ id, name }) => ({ id, name, path: `./maps/${id}.json`, type: 'map' as const }))
   const store: RoomStore = {
+    get data() {
+      return { maps: refs(), startup: { initialMapId: 'village' } } as unknown as GameProjectData
+    },
     mapDatas: () => maps,
     maps: {
-      mapsLeadingTo: (id) => doors[id] ?? [],
-      startMapId: () => 'village',
+      whole: (id) => {
+        const data = maps.find((one) => one.id === id)
+        return data
+          ? { reference: refs().find((one) => one.id === id) ?? { id, path: '', type: 'map' as const }, data }
+          : null
+      },
       removeMap: (id) => {
         const gone = maps.filter((one) => one.id === id)
         maps = maps.filter((one) => one.id !== id)
@@ -39,7 +49,6 @@ function project() {
     rooms,
     kept,
     log,
-    doors,
     replace: (next: MapData) => {
       maps = maps.map((one) => (one.id === next.id ? next : one))
     },
@@ -79,8 +88,8 @@ export default async () => {
     })
 
     await it('stays when another door leads there', async () => {
-      const { rooms, log, kept, doors } = project()
-      doors.room = ['Forest']
+      const { rooms, log, kept, replace } = project()
+      replace(map('village', 'Village', 'room'))
       rooms.undone(STEP)
       expect([log, kept]).toStrictEqual([[], []])
     })

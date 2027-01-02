@@ -2,8 +2,6 @@ import {
   editedLike,
   type GameProjectData,
   isInBounds,
-  type MapData,
-  type MapReference,
   type ObjectPlacement,
   sameJsonValue,
 } from '@pixelrpg/engine'
@@ -11,6 +9,7 @@ import {
 import type { Changed, PlaceChange } from '../../services/built-step.ts'
 import { type PaintChange, paintedBetween } from '../../services/painted-between.ts'
 import type { ProjectStore } from '../../services/project-store.ts'
+import type { MapChange, WholeMap } from '../../services/step-maps.ts'
 import type { ChangedRecord, ListName, Records } from '../../services/step-records.ts'
 import type { GameFacts } from '../game-facts.ts'
 import { changeFloor, type FloorChange, floorBetween } from './grounds.ts'
@@ -26,13 +25,6 @@ import { type HeroChange, heroesBetween } from './who-plays.ts'
 
 /** Hears of something that an undo would take back and that was changed again since. */
 export type Later = (what: string) => void
-
-/** A map as a whole: how the game lists it, and all that is on it. */
-export interface WholeMap {
-  readonly reference: MapReference
-  readonly data: MapData
-}
-export type MapChange = Changed<WholeMap> & { readonly id: string }
 
 /** All that one call does to a game: what is sent to a friend, and what is kept to take it back. */
 export interface Difference {
@@ -190,7 +182,7 @@ export function changeGame(store: ProjectStore, difference: Difference, { isUnma
     else store.setMoreHero(player, after, 'objects')
   }
   // After who and what stands on them, and before the doors that lead there.
-  for (const { after } of maps) if (after) store.maps.putMap(after.reference, structuredClone(after.data))
+  for (const { after } of maps) if (after) store.maps.putMap(after)
   // Whoever goes to another map is taken off the first one before.
   for (const { mapId, id, before, after } of places.toSorted((a, b) => Number(!!a.after) - Number(!!b.after))) {
     if (!after) store.takeOffMap({ mapId, placement: before as ObjectPlacement })
