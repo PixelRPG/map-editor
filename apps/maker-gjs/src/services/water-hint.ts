@@ -20,7 +20,7 @@ export interface WaterHintContext {
  */
 export class WaterHint {
   constructor(
-    private readonly store: CoachStore,
+    private readonly store: Pick<CoachStore, 'isSeen' | 'markSeen'>,
     private readonly ctx: WaterHintContext,
   ) {}
 

@@ -10013,6 +10013,7 @@ msgstr ""
 msgid "Water stops your hero."
 msgstr ""
 
+#. A short button, so that the question keeps the room on a phone.
 msgid "Water under it stops your hero. Should it be a bridge?"
 msgstr ""
 
@@ -10651,7 +10652,6 @@ msgstr ""
 msgid "Yellow stew"
 msgstr ""
 
-#. A short button, so that the question keeps the room on a phone.
 msgid "Yes"
 msgstr ""
 
