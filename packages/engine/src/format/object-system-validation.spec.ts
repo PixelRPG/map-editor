@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import type { GameProjectData, MapData, SpriteSetData } from '../types'
+import type { EntityDefinition, GameProjectData, MapData, SpriteSetData } from '../types'
 import { GameProjectFormat } from './GameProjectFormat'
 import { MapFormat } from './MapFormat'
 import { SpriteSetFormat } from './SpriteSetFormat'
@@ -107,6 +107,17 @@ export default async () => {
         const project = makeProject({ entityLibrary: [{ id: 'weird', name: 'Weird', components }] })
         expect(() => GameProjectFormat.serialize(project)).toThrow(/Invalid entity definition at entityLibrary\[0\]/)
       }
+    })
+
+    await it('takes the word of who checked an entity already, and checks every other when it saves', async () => {
+      const known = { id: 'known', name: 'Known', components: [{ type: 'shop', stock: 'x' }] }
+      const other = { ...known, id: 'other' }
+      const saved = (...entityLibrary: EntityDefinition[]) =>
+        GameProjectFormat.serialize(makeProject({ entityLibrary }), new Map([[known, null]]))
+      expect(JSON.parse(saved(known)).entityLibrary).toStrictEqual([known])
+      expect(() => saved(known, other)).toThrow(/Invalid entity definition at entityLibrary\[1\] \("other"\)/)
+      const refused = new Map([[known, 'no good']])
+      expect(() => GameProjectFormat.serialize(makeProject({ entityLibrary: [known] }), refused)).toThrow(/no good/)
     })
 
     await it('rejects duplicate library ids', async () => {

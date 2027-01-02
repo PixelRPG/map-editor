@@ -50,6 +50,7 @@ import Template from './cast-view.blp'
 import { DeletedRow } from './deleted-row.ts'
 import { groupOfRows, LibrarySearch } from './library-search.ts'
 import { ListHead } from './list-head.ts'
+import { PageChoices } from './page-choices.ts'
 import { RowContextMenu } from './row-context-menu.ts'
 
 type AddAnimation = (sheetId: string, animation: CharacterAnimation, pictures: readonly NewPicture[]) => void
@@ -135,6 +136,12 @@ export class CastView extends Adw.Bin {
   /** Set by the window: where a teleport in a character's list goes. */
   askOnMap: AskOnMap | null = null
   private _onGetRefOptions: (() => ComponentRefOptions) | null = null
+  private readonly _choices = new PageChoices(() => ({
+    ...this._onGetRefOptions?.(),
+    askOnMap: (ask) => {
+      if (this._activeCharacterId) this.askOnMap?.({ kind: 'entity', id: this._activeCharacterId }, ask)
+    },
+  }))
   private _onGetComponentRegistry: (() => ComponentSpecRegistry) | null = null
   private _onAskCanCarry: ((charId: string) => boolean) | null = null
   private _onSetSpeedRequested: ((charId: string, tilesPerSec: number) => void) | null = null
@@ -313,9 +320,7 @@ export class CastView extends Adw.Bin {
       editAppearance: () => this._editAppearance(),
       importOwnPicture: () =>
         this._withActiveCharacter((id) =>
-          this._onGetRefOptions?.().importPicture?.(this, ({ spriteSetId }) =>
-            this._onChangeSheetRequested?.(id, spriteSetId),
-          ),
+          this._choices.now.importPicture?.(this, ({ spriteSetId }) => this._onChangeSheetRequested?.(id, spriteSetId)),
         ),
       placeOnMap: () => this._placeActiveOnMap(),
       drawFigure: () => this._drawActive(),
@@ -670,7 +675,7 @@ export class CastView extends Adw.Bin {
 
   private _drawActive(): void {
     const character = this._currentCharacter()
-    if (character) this._onGetRefOptions?.().drawFigure?.open(this, character)
+    if (character) this._choices.now.drawFigure?.open(this, character)
   }
 
   /** Run `apply` with the active character's id, if the roster has one. */
@@ -709,25 +714,18 @@ export class CastView extends Adw.Bin {
       sheets: this._sheets,
       appearanceUsage: countSheetUsers(this._characters, character.spriteSetId),
       canCarry: this._onAskCanCarry?.(character.id) ?? false,
-      canDraw: this._onGetRefOptions?.().drawFigure?.fits(this._activeSpriteSet()?.data) ?? false,
+      canDraw: this._choices.now.drawFigure?.fits(this._activeSpriteSet()?.data) ?? false,
     })
 
     if (entity) {
-      detail.setEntity(entity, this._refOptionsFor(entity.id), this._onGetComponentRegistry?.())
+      detail.setEntity(entity, this._choices.now, this._onGetComponentRegistry?.())
     }
   }
 
   /** The project has other things to choose from: the open character's lists follow. */
   refreshRefOptions(): void {
-    const id = this._currentCharacter()?.id
-    if (id) this._tellDetail((detail) => detail.setRefOptions(this._refOptionsFor(id)))
-  }
-
-  private _refOptionsFor(id: string): ComponentRefOptions {
-    return {
-      ...this._onGetRefOptions?.(),
-      askOnMap: (ask) => this.askOnMap?.({ kind: 'entity', id: this._activeCharacterId ?? id }, ask),
-    }
+    this._choices.changed()
+    if (this._currentCharacter()) this._tellDetail((detail) => detail.setRefOptions(this._choices.now))
   }
 
   /** Show the action at `place` of the open character; `then` runs once it is on screen. */
@@ -799,7 +797,7 @@ export class CastView extends Adw.Bin {
         // The window says so, with the way back.
         if (answers.kind === 'pet') this.activate_action('win.use-game-system', GLib.Variant.new_string(FRIENDS))
       },
-      pictureSizes: () => this._onGetRefOptions?.().pictureSizes,
+      pictureSizes: () => this._choices.now.pictureSizes,
     }
   }
 }

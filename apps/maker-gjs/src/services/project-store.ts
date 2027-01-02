@@ -434,9 +434,9 @@ export class ProjectStore {
     return this._events.on(event, listener)
   }
 
-  /** What {@link refOptions} answers may have changed: ask it again. */
+  /** What {@link refOptions} answers may have changed: ask it again. Said once for a step, however much changed in it. */
   onChoicesChanged(listener: () => void): void {
-    for (const event of CHOICE_EVENTS) this._events.on(event, listener)
+    this._events.onAnyOf(CHOICE_EVENTS, listener)
   }
 
   /** The window tells it for the open map, which is edited in its engine. */
@@ -896,10 +896,7 @@ export class ProjectStore {
     createItem: (name: string, look?: NewItemLook) => string | null
     routines: RoutineOption[]
     createRoutine: (name: string) => string | null
-    sounds: { value: string; label: string; kind: SoundKind }[]
-    previewSound: (soundId: string) => void
-    stopSound: () => void
-  } & SoundWays {
+  } & ReturnType<ProjectStore['soundOptions']> {
     const resource = this.resource
     return {
       ...buildRefOptions(
@@ -919,6 +916,17 @@ export class ProjectStore {
       createFlag: (name, kind, scope) => this.createFlag(name, kind, scope),
       createItem: (name, look) => this.createItem(name, look),
       createRoutine: (name) => this.createRoutine(name),
+      ...this.soundOptions(),
+    }
+  }
+
+  /** The part of {@link refOptions} for who asks for a sound alone: the rest goes through every map. */
+  soundOptions(): {
+    sounds: { value: string; label: string; kind: SoundKind }[]
+    previewSound: (soundId: string) => void
+    stopSound: () => void
+  } & SoundWays {
+    return {
       sounds: soundChoices(this.sounds(), undefined, uiLanguage()),
       previewSound: (id) => this._soundPreview().play(id),
       stopSound: () => this._preview?.stop(),

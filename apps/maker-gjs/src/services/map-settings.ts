@@ -185,7 +185,7 @@ export class MapSettings {
     const { store } = this._host
     const open = this._host.scenes.currentSceneId
     if (!open) return
-    const { sounds } = store.refOptions()
+    const { sounds } = store.soundOptions()
     const name = soundDisplayName(sounds ?? [], store.maps.mapMusic(open)?.soundId ?? '', _('Missing sound'))
     this._host.mapView().setMusicName(name)
   }
@@ -200,7 +200,7 @@ export class MapSettings {
     const { store, window } = this._host
     const shown = this._shown
     if (!shown) return
-    presentMusicPicker(window, store.refOptions(), store.maps.mapMusic(shown)?.soundId ?? '', (soundId) =>
+    presentMusicPicker(window, store.soundOptions(), store.maps.mapMusic(shown)?.soundId ?? '', (soundId) =>
       this.chooseMusic(shown, soundId),
     )
   }

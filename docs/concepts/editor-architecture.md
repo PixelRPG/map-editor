@@ -385,6 +385,15 @@ row to scroll to, an action to show, a menu to open) calls `catchUp()` first. A 
 the window picks the page the Library opens on when a game opens, or the one shown until then would be filled first.
 **What a page says while there is nothing in it** (`EmptyPage`) is one widget for each of the three pages and has one place: the detail half, where the room is, and on a phone, which shows one half at a time, the place of the list (`moveTo`). So nobody has to open a page that has nothing on it to learn what belongs there. It needs no more than 360 px and does not scroll by itself. What is on it works in both places: its handlers are connected for good, because the detail half is not mapped while the page stands in the list.
 
+**What the lists of an action offer waits, too.** Every thing on every map goes into them, which was half of what an
+ordinary edit cost. Whoever keeps such a list goes through `ProjectStore.onChoicesChanged`, which says it once for a
+step, after all that changed in it. The two pages of the Library ask for theirs when they are filled (`PageChoices`),
+the page of a thing on the map when it is on the screen or gets somebody to show, and the templates for a new thing are
+asked for by the dialog and the empty page. Who needs the sounds alone takes `soundOptions()`. Saving has each entity
+checked once (`writeProjectData` hands what it found to `GameProjectFormat.serialize`), and what a game of a newer
+version has without effect is said when it is opened, not with every save. `lists-when-seen.gl.probe.spec.ts` counts
+how often each of these is done for an edit.
+
 Full view waits the same way: a hidden editor is built again when somebody comes back to it.
 
 **A card of an action list holds its fields only once it is open** (`fillOnceOpen`), and its "⋯" menu once it is

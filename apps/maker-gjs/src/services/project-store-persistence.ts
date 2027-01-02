@@ -233,12 +233,15 @@ export interface ProjectWrite {
  */
 export function writeProjectData(io: ProjectStoreIo, projectPath: string, data: GameProjectData): ProjectWrite {
   const library = data.entityLibrary ?? []
-  const wrong = library.filter((def) => GameProjectFormat.entityError(def) !== null)
+  // Each is checked once: an edit writes the whole library.
+  const errors = new Map(library.map((def) => [def, GameProjectFormat.entityError(def)]))
+  const wrong = library.filter((def) => errors.get(def) !== null)
   const ofNewer = wrong.filter(isOfNewerMaker)
   const heldBack = wrong.filter((def) => !ofNewer.includes(def))
+  for (const def of ofNewer) errors.set(def, null)
   try {
     const saveable = heldBack.length > 0 ? withSavedVersions(io, projectPath, data, heldBack) : data
-    return { written: io.writeText(projectPath, GameProjectFormat.serialize(saveable)), heldBack, ofNewer }
+    return { written: io.writeText(projectPath, GameProjectFormat.serialize(saveable, errors)), heldBack, ofNewer }
   } catch (err) {
     console.warn('[ProjectStore] Failed to persist project:', err)
     return { written: false, heldBack: [], ofNewer: [] }

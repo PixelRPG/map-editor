@@ -115,6 +115,8 @@ export class CastController {
         /* malformed payload — ignore */
       }
     })
+    // Before the events that fill the page: it is filled with the new lists then.
+    store.onChoicesChanged(() => view.refreshRefOptions())
     // A different project (or a re-open) invalidates every wrapped
     // sprite-set — drop the cache so stale textures can't leak across.
     store.on('project-changed', () => {
@@ -130,7 +132,10 @@ export class CastController {
       void this.refresh()
     })
     // Drawn on, with the same pictures in the same places.
-    const drawn = whenCalm(() => void this.refresh(true))
+    const drawn = whenCalm(() => {
+      view.refreshRefOptions()
+      void this.refresh(true)
+    })
     store.on('picture-changed', ({ spriteSetId }) => {
       this._previews.evict(spriteSetId)
       drawn()
@@ -141,7 +146,6 @@ export class CastController {
     store.on('entity-library-changed', ({ source }) => {
       if (source !== 'cast') void this.refresh(source === 'remote')
     })
-    store.onChoicesChanged(() => this.view.refreshRefOptions())
   }
 
   /** Subscribe to a controller event. Returns an unsubscribe closure. */

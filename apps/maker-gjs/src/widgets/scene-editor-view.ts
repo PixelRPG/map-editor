@@ -44,6 +44,7 @@ import {
   SceneEditor,
   type SelectedPlacementDescriptor,
   type Tile,
+  UntilShown,
   loadPictureSheet,
   type BrushMode,
   colourTexture,
@@ -188,6 +189,8 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /** The three pages, hosted by the inspector or the sheet — never both. */
   private _pages = new EditorPages()
+  /** The lists of the Selected page. Each thing on every map goes into them, so they wait until somebody looks. */
+  private readonly _choices = new UntilShown(this._pages.selected)
   private _sceneName = ''
   private readonly _panelMemory = new PanelMemory<Gtk.Widget>()
   private _engine: Engine | null = null
@@ -1122,6 +1125,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** Push the selected placement into the Selected page (`null` shows its empty state). */
   private _syncSelectedObjectProps(placementId: string | null): void {
     const desc = placementId ? this._placementDescriptor(placementId) : null
+    // Its rows are made with the lists they offer.
+    if (desc) this._choices.catchUp()
     this._pages.selected.setPlacement(desc)
     // The bar of the phone names it and offers its verbs, and a door says where it leads.
     this._editor.setPlacementSelected(desc?.definition.name ?? null, desc?.doorTarget != null)
@@ -1208,6 +1213,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   revealAction(place: AskingPlace, then: () => void): void {
     this.showSheetPage('selected')
     this.reopenSheet()
+    this._choices.catchUp()
     this._pages.selected.revealAction(place, then)
   }
 
@@ -1649,7 +1655,7 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /** The project has other things to choose from: the lists of the Selected page follow. */
   refreshRefOptions(): void {
-    this._pushRefOptions()
+    this._choices.fillWith(() => this._pushRefOptions())
     const placementId = this._selectedPlacementId()
     const defId = this._mapData?.objectPlacements?.find(({ id }) => id === placementId)?.defId
     const kind = this._refProject?.resource.data?.entityLibrary?.find(({ id }) => id === defId)
@@ -1761,7 +1767,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._objectSheets = sheets
     this._pages.selected.setComponentRegistry(effectiveComponentRegistry(project.resource.data))
     this._refProject = project
-    this._pushRefOptions()
+    this._choices.fillWith(() => this._pushRefOptions())
 
     const brushOptions = buildBrushOptions(brushDefs, sheets)
     this._objectBrushes = brushOptions
