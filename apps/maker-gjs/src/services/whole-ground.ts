@@ -1,7 +1,8 @@
-import type { MovingWay, Picture } from '@pixelrpg/drawing'
+import type { Picture } from '@pixelrpg/drawing'
 import { isReadyMovement, pieceOfSprite, type PictureMovement, terrainIndexOf } from '@pixelrpg/engine'
-import { type ChosenMovement, type Moment, readyMoments } from '@pixelrpg/gjs/picture-moves'
+import { type ChosenMovement, type Moment, momentsToChoose } from '@pixelrpg/gjs/picture-moves'
 
+import { isOwnGrounds } from './own-ground-ids.ts'
 import { type PicturePlace, type PiecePlace, tilesOf } from './picture-edits.ts'
 import { type SearchedSet, searchedPictures } from './starter-names.ts'
 import { wholePicture } from './whole-picture.ts'
@@ -14,6 +15,8 @@ export type TileMoves = readonly (PictureMovement | undefined)[]
 /** What was made with one brush: many pictures, and yet one pond. */
 export interface Ground {
   readonly name: string
+  /** Whether somebody drew it in the app. */
+  readonly isOwn: boolean
   /** Without the one somebody looks at. */
   readonly others: readonly Place[]
 }
@@ -26,7 +29,7 @@ export function groundOf(sheet: SearchedSet, place: Place): Ground | null {
   if (!ground) return null
   const ids = sheet.data.sprites.flatMap(({ id }) => (grounds.get(id) === ground && !own.includes(id) ? [id] : []))
   const { places: others } = picturesOf(sheet, place.spriteSetId, ids)
-  return others.length > 0 ? { name: ground.name || ground.id, others } : null
+  return others.length > 0 ? { name: ground.name || ground.id, isOwn: isOwnGrounds(place.spriteSetId), others } : null
 }
 
 /**
@@ -55,9 +58,10 @@ export function movingAlong(
   picture: Picture,
   now: TileMoves,
   movement: ChosenMovement,
+  isOwnGround: boolean,
 ): { readonly moments: readonly Moment[]; readonly after: TileMoves } {
   const { way, speed } = movement
-  const moments = way === 'still' ? [] : readyMoments(picture, way as MovingWay, speed)
+  const moments = way === 'still' || way === 'own' ? [] : momentsToChoose(picture, { way, speed }, isOwnGround)
   const isToSay = way === 'still' || moments.length > 0
   return {
     moments,

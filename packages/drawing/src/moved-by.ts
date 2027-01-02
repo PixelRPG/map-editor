@@ -2,7 +2,7 @@ import { bobs } from './bobs.ts'
 import { isOutline } from './colour-kinds.ts'
 import type { Drawing } from './drawing.ts'
 import { flickers } from './flickers.ts'
-import { flows } from './flows.ts'
+import { flows, hasWater } from './flows.ts'
 import { glitters } from './glitters.ts'
 import { type Movement, type MovingStep, MOVING_WAYS, type MovingWay, NEIGHBOURS_OF } from './movement.ts'
 import { type Dot, dotsOf, letterAt } from './pixel-map.ts'
@@ -35,9 +35,17 @@ export interface WayToMove {
 /** Nearly everything can do these, so they say nothing about what a picture is. */
 const FOR_EVERYTHING: readonly MovingWay[] = ['glitters', 'bobs']
 
+/**
+ * Whether somebody may choose `way` for it. Sand, bread and a red carpet have the colours of lava, and nothing in a
+ * picture tells them apart: only who drew a ground of their own (`isOwnGround`) knows that it is some.
+ */
+export const mayMove = (drawing: Drawing, way: MovingWay, isOwnGround = false): boolean =>
+  isOwnGround || way !== 'flows' || hasWater(drawing)
+
 /** All ready-made ways `drawing` can move, the likeliest first: the one that moves most of it. What everything can do comes last. */
-export function waysToMove(drawing: Drawing): WayToMove[] {
+export function waysToMove(drawing: Drawing, isOwnGround = false): WayToMove[] {
   return MOVING_WAYS.flatMap((way) => {
+    if (!mayMove(drawing, way, isOwnGround)) return []
     const movement = movedBy(drawing, way)
     if (!movement) return []
     const moving = FOR_EVERYTHING.includes(way) ? -1 - FOR_EVERYTHING.indexOf(way) : dotsThatMove(drawing, movement)

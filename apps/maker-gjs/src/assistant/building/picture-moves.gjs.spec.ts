@@ -1,8 +1,10 @@
 /** Pictures of the harvest that move as a model says, and stand still again. GJS only: the node target stubs `gi`. */
 import GLib from '@girs/glib-2.0'
 import type { PictureMovement, SpriteSetData } from '@pixelrpg/engine'
+import { waysOf } from '@pixelrpg/gjs/picture-moves'
 import { describe, expect, it, on } from '@gjsify/unit'
 
+import { movesInGame } from '../../services/moves-in-game.ts'
 import { stepsInGame } from '../../services/steps-in-game.ts'
 import { benchAt, harvestCopy } from '../bench.fixture.ts'
 import { callTool } from '../tool-list.ts'
@@ -151,6 +153,46 @@ export default async () => {
             'twice',
           )
           expect(sheetFile(folder, 'garden')).toBe(before)
+        },
+        PATIENT,
+      )
+
+      await it(
+        'offers lava on a ground somebody drew, and says of every ground what its cards say',
+        async () => {
+          const { bench, move } = await gameToMove()
+          const shapes = [
+            { colour: 'orange 2', fill: 'box row 0-15 column 0-15' },
+            { colour: 'yellow 4', fill: 'box row 4 column 3-6' },
+          ]
+          await callTool(bench, 'draw', { paper: 'hot', views: { inside: { shapes } } })
+          await callTool(bench, 'make_set', { kind: 'ground', paper: 'hot', name: 'lava', edge: 'stones' })
+          const kept = await callTool(bench, 'keep_picture', { paper: 'lava', name: 'Lava' })
+          expect(kept.text).toContain('own-grounds:Lava')
+          await callTool(bench, 'look_at_pictures', { sheet: 'own-grounds' })
+          const { store } = bench
+          const grounds = [...(store.resource?.spriteSets ?? [])].flatMap(([spriteSetId, { data }]) =>
+            (data?.terrains ?? []).flatMap(({ name, tiles }) =>
+              tiles['255'] === undefined ? [] : [{ name, spriteSetId, spriteId: tiles['255'] }],
+            ),
+          )
+          const flowing: string[] = []
+          for (const { name, ...place } of grounds) {
+            const picture = store.pictures.read(place)
+            const ground = movesInGame(store, place)?.ground
+            const ways = picture ? waysOf(picture, ground?.isOwn).map(({ way }) => way) : []
+            const at = `${place.spriteSetId}#${place.spriteId}`
+            const { text } = await callTool(bench, 'look_at_pictures', { pictures: [at] })
+            expect(text).toContain(`What it can do: ${ways.join(', ') || 'nothing'}.`)
+            if (ways.includes('flows')) flowing.push(`${place.spriteSetId}:${name}`)
+          }
+          expect(grounds.length > 10).toBe(true)
+          // Before lava: the first two. Path, gravel and the red carpet have its colours, and are not among them.
+          expect(flowing).toStrictEqual(['garden:Pond', 'forest:Fast stream', 'own-grounds:Lava'])
+          const lava = await move({ picture: 'own-grounds:Lava', moves: 'flows' })
+          expect(lava.text).toContain('Lava flows, 47 pictures.')
+          const carpet = await move({ picture: 'hall:Red carpet', moves: 'flows' })
+          expect(carpet.text).toContain('nothing in "hall:Red carpet" flows.')
         },
         PATIENT,
       )

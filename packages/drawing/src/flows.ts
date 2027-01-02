@@ -1,5 +1,5 @@
-import { lightnessOf } from './colour.ts'
-import { isDeepWater, isWater } from './colour-kinds.ts'
+import { type Colour, lightnessOf } from './colour.ts'
+import { isDeepWater, isLava, isWater } from './colour-kinds.ts'
 import { CLEAR, type Drawing, sizeOf } from './drawing.ts'
 import { Legend } from './edits.ts'
 import { glows } from './flickers.ts'
@@ -10,18 +10,47 @@ import { commonest, type Dot, dotsOf, letterAt, lettersThat, patchesOf, withPixe
 const FALL_PX = 8
 const [FEWEST_STEPS, MOST_STEPS] = [4, 8]
 
+/** What can flow. */
+interface Liquid {
+  /** With its light and its shadows. */
+  isPart(colour: Colour): boolean
+  /** What most of it is made of. */
+  isMost(colour: Colour): boolean
+  readonly glint: Colour
+  /** How many times as long as with water each step stays. */
+  readonly slower: number
+}
+
+const WATER: Liquid = { isPart: isWater, isMost: isDeepWater, glint: '#ffffffa0', slower: 1 }
+const LAVA: Liquid = { isPart: isLava, isMost: isLava, glint: '#ffe69cc0', slower: 2 }
+
+/** The letter most of a liquid has; `null` where there is none of it. */
+function baseOf(drawing: Drawing, { isPart, isMost }: Liquid): string | null {
+  const [isOfIt, isBase] = [lettersThat(drawing, isPart), lettersThat(drawing, isMost)]
+  return commonest(dotsOf(drawing).flatMap(({ letter }) => (isOfIt.has(letter) && isBase.has(letter) ? [letter] : [])))
+}
+
+/** Whether there is water in it, and not only colours lava may have. */
+export const hasWater = (drawing: Drawing): boolean => baseOf(drawing, WATER) !== null
+
 /**
  * Water, by the light marks on it. Marks that lie are on still water and glide to and fro a little. Marks that
  * stand fall, and come in again at the top: so tiles below each other go on into one another. Water without
  * any mark gets a glint. `null` where there is no water: blue cloth, a window and a blue light are none.
+ * Without water, what is red and orange flows as lava does, half as fast.
  */
 export function flows(drawing: Drawing): Movement | null {
-  const { colours } = drawing
-  const isWet = lettersThat(drawing, isWater)
-  const water = dotsOf(drawing).filter(({ letter }) => isWet.has(letter))
-  const isDeep = lettersThat(drawing, isDeepWater)
-  const base = commonest(water.flatMap(({ letter }) => (isDeep.has(letter) ? [letter] : [])))
+  const liquid = hasWater(drawing) ? WATER : LAVA
+  const base = baseOf(drawing, liquid)
   if (base === null || glows(drawing)) return null
+  const movement = flowing(drawing, liquid, base)
+  return movement && { ...movement, steps: movement.steps.map((one) => ({ ...one, beats: one.beats * liquid.slower })) }
+}
+
+function flowing(drawing: Drawing, { isPart, glint }: Liquid, base: string): Movement | null {
+  const { colours } = drawing
+  const isWet = lettersThat(drawing, isPart)
+  const water = dotsOf(drawing).filter(({ letter }) => isWet.has(letter))
   const isLighter = lettersThat(drawing, (colour) => lightnessOf(colour) > lightnessOf(colours[base]) + 6)
   const lighter = water.filter(({ letter }) => isLighter.has(letter))
   const patches = patchesOf(lighter)
@@ -31,6 +60,7 @@ export function flows(drawing: Drawing): Movement | null {
     return glinting(
       drawing,
       water.filter(({ letter }) => letter === base),
+      glint,
     )
   const drops = patches
     .filter((patch) => patch.length <= 2)
@@ -108,7 +138,7 @@ function falling(drawing: Drawing, marks: readonly Dot[], base: string): Movemen
 }
 
 /** A light comes and goes in the middle of water that has none. */
-function glinting(drawing: Drawing, water: readonly Dot[]): Movement | null {
+function glinting(drawing: Drawing, water: readonly Dot[], light: Colour): Movement | null {
   const rows = new Map<number, number[]>()
   for (const { x, y } of water) rows.set(y, [...(rows.get(y) ?? []), x])
   const { width } = sizeOf(drawing)
@@ -118,7 +148,7 @@ function glinting(drawing: Drawing, water: readonly Dot[]): Movement | null {
   const [y, xs] = middle
   const at = xs[Math.floor(xs.length / 3)]
   const legend = new Legend(drawing.colours)
-  const letter = legend.letterOf('#ffffffa0')
+  const letter = legend.letterOf(light)
   const lit = { ...drawing, colours: legend.colours }
   const pictures = [
     [1, 2],

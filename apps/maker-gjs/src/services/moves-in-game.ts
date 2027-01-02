@@ -61,6 +61,7 @@ export function movesInGame(store: MovesStore, place: Place): MovesInGame | unde
     },
     ground: ground && {
       name: ground.name,
+      isOwn: ground.isOwn,
       isWhole: ground.isWhole,
       sample: ground.sample,
       standing: ground.standing,
@@ -134,7 +135,7 @@ function alongWithGround(store: MovesStore, page: Place, now: () => TileMoves) {
   const sheet = store.resource?.spriteSets.get(page.spriteSetId)
   const ground = sheet?.data && groundOf(sheet, page)
   if (!ground) return undefined
-  const { name, others } = ground
+  const { name, isOwn, others } = ground
   let isWhole = isAsTheRest(
     now(),
     others.map((place) => saidNow(store, place)),
@@ -147,7 +148,7 @@ function alongWithGround(store: MovesStore, page: Place, now: () => TileMoves) {
     return pictures.map((picture, at) => {
       const place = others[at]
       const said = saidNow(store, place)
-      const { after } = movingAlong(picture, said, movement)
+      const { after } = movingAlong(picture, said, movement, isOwn)
       const before = along.get(place)
       along.set(place, { alone: before && isSaid(before.after, said) ? before.alone : said, after })
       return { place, after }
@@ -155,6 +156,7 @@ function alongWithGround(store: MovesStore, page: Place, now: () => TileMoves) {
   }
   return {
     name,
+    isOwn,
     isWhole: () => isWhole,
     sample: () => sampleOf(store, page),
     standing: () => others.filter((place) => !saidNow(store, place).some(Boolean)).length,

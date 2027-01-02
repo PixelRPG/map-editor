@@ -42,6 +42,8 @@ export default async () => {
 
     await it('has no steps where nothing in it can move like that', async () => {
       expect(new PieceOfGround([SAND, SAND], 2).moments('flows', 'usual')).toStrictEqual([])
+      // It may be lava where somebody drew it.
+      expect(new PieceOfGround([SAND, SAND], 2, true).moments('flows', 'usual').length > 1).toBe(true)
     })
   })
 }

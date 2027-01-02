@@ -4,6 +4,7 @@ import {
   type Drawing,
   DrawingError,
   drawingOf,
+  mayMove,
   movedBy,
   type Movement,
   type MovingSpeed,
@@ -43,6 +44,8 @@ export interface MovesInGame {
 /** A pond is many pictures, and somebody who chooses a movement for one of them means the pond. */
 export interface GroundOfPicture {
   readonly name: string
+  /** Whether somebody drew it in the app, and it may be lava. */
+  readonly isOwn: boolean
   /** Whether what one chooses goes to all of its pictures. */
   isWhole(): boolean
   /** One step, as a choice is. Left alone again, the others do what they did before they went along. */
@@ -57,9 +60,19 @@ export interface GroundOfPicture {
 const LONGEST_REST_MS = 600
 
 /** All ready-made ways somebody would believe of the picture, the likeliest first. */
-export function waysOf(picture: Picture): readonly WayToMove[] {
+export function waysOf(picture: Picture, isOwnGround = false): readonly WayToMove[] {
   const drawing = inLetters(picture)
-  return drawing ? waysToMove(drawing) : []
+  return drawing ? waysToMove(drawing, isOwnGround) : []
+}
+
+/** The steps for a picture that is to move like that from now on. None where {@link waysOf} would not offer it either. */
+export function momentsToChoose(
+  picture: Picture,
+  { way, speed }: { readonly way: MovingWay; readonly speed: MovingSpeed },
+  isOwnGround: boolean,
+): readonly Moment[] {
+  const drawing = inLetters(picture)
+  return drawing && mayMove(drawing, way, isOwnGround) ? readyMoments(picture, way, speed) : []
 }
 
 /** The steps of a ready-made way, as long as they are in the game. None where nothing in the picture can move like that. */

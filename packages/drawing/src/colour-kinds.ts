@@ -39,6 +39,12 @@ export function isHot(colour: Colour): boolean {
   return !isSeeThrough(colour) && (hue < 62 || hue > 349) && saturation > 0.6 && lightness > 0.42 && lightness < 0.88
 }
 
+/** Every red, orange and gold somebody may pick for lava. Wider than {@link isHot}: it is asked only of a ground they drew. */
+export function isLava(colour: Colour): boolean {
+  const { hue, saturation, lightness } = hslOf(colour)
+  return !isSeeThrough(colour) && (hue < 62 || hue > 345) && saturation > 0.5 && lightness > 0.3 && lightness < 0.88
+}
+
 /** What a flame is at its edge: red and orange, and no gold, which is yellower. */
 export function isEmber(colour: Colour): boolean {
   const { hue } = hslOf(colour)

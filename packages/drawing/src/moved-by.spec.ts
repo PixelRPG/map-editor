@@ -4,7 +4,7 @@ import { isOutline } from './colour-kinds.ts'
 import { lightnessOf, rgbaOf } from './colour.ts'
 import { CLEAR, type Drawing, sizeOf } from './drawing.ts'
 import { rampsOf } from './colour-ramps.ts'
-import { movedBy, waysToMove } from './moved-by.ts'
+import { mayMove, movedBy, waysToMove } from './moved-by.ts'
 import {
   BREAD,
   CANDLE,
@@ -160,6 +160,44 @@ export default async () => {
         colours: { r: red, o: orange, y: rampOf('yellow')[3] },
       }
       expect(ownWayOf(fire)).toStrictEqual(['flickers'])
+    })
+
+    await it('flows as lava only where somebody drew the ground', async () => {
+      const ground = (base: string, light: string): Drawing => ({
+        rows: ['bbbbbbbb', 'bblllbbb', 'bbbbbbbb', 'bbbbbllb', 'bbbbbbbb'],
+        colours: { b: base, l: light },
+      })
+      const [lava, carpet, pond] = [
+        ground('#d9592b', '#f6c445'),
+        ground('#e0484f', '#f8c832'),
+        ground('#4aa8e0', '#a5e6f5'),
+      ]
+      const isOffered = (isOwnGround: boolean) =>
+        [lava, carpet, pond].map((one) => waysToMove(one, isOwnGround).some(({ way }) => way === 'flows'))
+      // No colour tells a red carpet with gold on it from lava, so nobody but who drew it is asked to.
+      expect([isOffered(false), isOffered(true)]).toStrictEqual([
+        [false, false, true],
+        [true, true, true],
+      ])
+      expect([mayMove(lava, 'flows'), mayMove(lava, 'glitters')]).toStrictEqual([false, true])
+      // The same marks go the same way, and each step stays twice as long.
+      const [slow, usual] = [moved(lava, 'flows'), moved(pond, 'flows')]
+      expect(slow.pictures.map(({ rows }) => rows)).toStrictEqual(usual.pictures.map(({ rows }) => rows))
+      expect(slow.steps).toStrictEqual(usual.steps.map(({ picture, beats }) => ({ picture, beats: beats * 2 })))
+    })
+
+    await it('flows as water where both are, and lava without any light gets a glint', async () => {
+      const shore: Drawing = {
+        rows: ['ssssssss', 'swwwwwws', 'swwllwws', 'swwwwwws', 'ssssssss'],
+        colours: { s: '#e6a060', w: '#4aa8e0', l: '#a5e6f5' },
+      }
+      expect(rowsThatChange(shore, moved(shore, 'flows'))).toStrictEqual([2])
+      // Whichever red, orange or gold somebody picks.
+      const picked = [...rampOf('red').slice(1, 4), ...rampOf('orange').slice(1, 4), rampOf('yellow')[2], '#d99a1f']
+      const all = picked.map((b) => ({ rows: ['bbbbbbbb', 'bbllbbbb', 'bbbbbbbb'], colours: { b, l: '#fff3b0' } }))
+      expect(all.filter((one) => movedBy(one, 'flows') === null)).toStrictEqual([])
+      const plain: Drawing = { rows: Array<string>(5).fill('rrrrrrrr'), colours: { r: '#d0601f' } }
+      expect(rowsThatChange(plain, moved(plain, 'flows')).length).toBe(1)
     })
 
     await it('begins with what moves most of it, and ends with what everything can do', async () => {

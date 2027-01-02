@@ -96,6 +96,13 @@ These rules were tried on all pictures of `games/harvest` and the starter sheets
 the wind. Where a rule is in doubt it offers less: a pane that flows looks like a mistake of the maker, and a flame that
 is not known can have steps of its own.
 
+**Lava flows as water does, half as fast, and is offered only on a ground somebody drew in the app** (`mayMove`, the
+sheet "Own grounds"). Red, orange and gold are also the colours of the garden path, the gravel and the red carpet of
+`games/harvest`, and no rule about colours tells them apart. Who drew the ground knows what it is: the price is a card
+too many on a red carpet of their own. The cards, the whole ground and the assistant's `moves` ask the same question;
+a picture that says `flows` already is played, whatever it is. There is no usual speed for each way, so the steps
+themselves are longer.
+
 | Way | What it moves | What it leaves alone |
 |---|---|---|
 | `sways` (wind) | each flower and blade by itself, above the thinnest place of its stem; what hangs, from the top; on a bush or in a tub the spots between the leaves | the pot and the trunk, and the outline of a bush |
