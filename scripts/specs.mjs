@@ -12,7 +12,7 @@
  * moves nobody else.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join, relative } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -50,6 +50,21 @@ export function packagesWithSpecs(kind = 'gjs') {
       .map((name) => `${group}/${name}`)
       .filter((folder) => specsFor(join(ROOT, folder), kind).length > 0),
   )
+}
+
+/** The spec somebody means, by its path from here or from the root, or by its name: its package and its path there. */
+export function findSpec(word) {
+  const folders = new Set([...packagesWithSpecs('gjs'), ...packagesWithSpecs('display')])
+  const all = [...folders].flatMap((folder) => specsIn(join(ROOT, folder)).map((spec) => ({ folder, spec })))
+  const paths = [relative(ROOT, resolve(word)), word]
+  const nameOf = ({ spec }) => spec.slice(spec.lastIndexOf('/') + 1)
+  const exact = all.filter(({ folder, spec }) => paths.includes(`${folder}/${spec}`))
+  const named = all.filter((one) => nameOf(one) === word || nameOf(one).split('.')[0] === word)
+  const found = exact.length > 0 ? exact : named
+  if (found.length === 0) throw new Error(`No spec is called ${word}.`)
+  if (found.length > 1)
+    throw new Error(`${word} may be one of these:\n${found.map((one) => `  ${one.folder}/${one.spec}`).join('\n')}`)
+  return found[0]
 }
 
 /** Some number that is always the same for a name. */

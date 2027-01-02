@@ -8,50 +8,48 @@
  *     node scripts/test-one.mjs two-at-random --times 5  again and again, until one is red
  *     node scripts/test-one.mjs names --on-my-desktop    its windows open where you work, not on a screen of their own
  *
+ * For `break-it.mjs`: `--globals tell` says which globals the bundle needs, and
+ * with that list, `--globals a,b`, the next bundle is there in a third of the time.
+ *
  * Only what the spec needs is bundled. It gets the time limits, the throwaway
  * home and the screen it has in the whole suite. Several runs side by side do
  * not disturb each other.
  */
 import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { ON_DESKTOP, screens } from './screen.mjs'
-import { needsGl, needsScreen, packagesWithSpecs, specsIn, writeEntry } from './specs.mjs'
+import { findSpec, needsGl, needsScreen, writeEntry } from './specs.mjs'
 import { RUN_LIMIT } from './test-parts.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { times: { type: 'string', default: '1' }, [ON_DESKTOP]: { type: 'boolean', default: false } },
+  options: {
+    times: { type: 'string', default: '1' },
+    globals: { type: 'string' },
+    [ON_DESKTOP]: { type: 'boolean', default: false },
+  },
 })
 const asked = positionals.filter((word) => word !== 'gjs' && word !== 'node' && word !== 'display')
 const isNode = positionals.includes('node')
-const folders = new Set([...packagesWithSpecs('gjs'), ...packagesWithSpecs('display')])
-const all = [...folders].flatMap((folder) => specsIn(join(ROOT, folder)).map((spec) => ({ folder, spec })))
 
 function stop(message) {
   console.error(message)
   process.exit(2)
 }
 
-/** The spec somebody means: by its path from here or from the root, or by its name. */
-function find(word) {
-  const paths = [relative(ROOT, resolve(word)), word]
-  const nameOf = ({ spec }) => spec.slice(spec.lastIndexOf('/') + 1)
-  const exact = all.filter(({ folder, spec }) => paths.includes(`${folder}/${spec}`))
-  const named = all.filter((one) => nameOf(one) === word || nameOf(one).split('.')[0] === word)
-  const found = exact.length > 0 ? exact : named
-  if (found.length === 0) stop(`No spec is called ${word}.`)
-  if (found.length > 1)
-    stop(`${word} may be one of these:\n${found.map(({ folder, spec }) => `  ${folder}/${spec}`).join('\n')}`)
-  return found[0]
-}
-
 if (asked.length === 0 || !(Number(values.times) > 0))
   stop(`node scripts/test-one.mjs <path or name of a spec>… [gjs|node] [--times 1] [--${ON_DESKTOP}]`)
-const found = asked.map(find)
+const found = asked.map((word) => {
+  try {
+    return findSpec(word)
+  } catch (error) {
+    return stop(error.message)
+  }
+})
 const [{ folder }] = found
 const specs = found.map(({ spec }) => spec)
 if (found.some((one) => one.folder !== folder)) stop('Specs of several packages: run each package alone.')
@@ -78,7 +76,9 @@ const run = ([command, ...args], env = {}) =>
   })
 
 const entry = writeEntry(dir, `${out}/entry.mts`, kind, new Map([['1', specs]]))
-const built = await run(['gjsify', 'build', entry, '--app', runtime, '--outfile', `${out}/test.${runtime}.mjs`])
+const asks = values.globals === 'tell' ? ['--verbose'] : values.globals ? ['--globals', values.globals] : []
+const outfile = `${out}/test.${runtime}.mjs`
+const built = await run(['gjsify', 'build', entry, '--app', runtime, '--outfile', outfile, ...asks])
 const test = ['gjsify', 'test', '--no-build', '--runtime', runtime, '--entry', entry, '--outdir', out]
 // GTK keeps the names a screen reader would get, as in the whole suite.
 const command = [...screen.command, 'env', 'GTK_A11Y=test', ...test]
