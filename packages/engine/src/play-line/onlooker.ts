@@ -58,6 +58,7 @@ import {
 import { type Holds, OnlookerPages } from './onlooker-pages.ts'
 import { OwnHero } from './own-hero.ts'
 import { OwnLoad } from './own-load.ts'
+import { PressMeanwhile } from './press-meanwhile.ts'
 import { PlayClock } from './play-clock.ts'
 import { Silence } from './silence.ts'
 import { UnreadTexts } from './unread-texts.ts'
@@ -156,6 +157,8 @@ export class Onlooker {
   private newestView: View | null = null
   private own: OwnHero | null = null
   private load: OwnLoad | null = null
+  /** What they press while there is no map to press it on. */
+  private meanwhile: PressMeanwhile | null = null
   private letGo: (() => void) | null = null
   private _plays: string | null = null
   private over: { ending: GameEnding | null; since: number } | null = null
@@ -265,6 +268,7 @@ export class Onlooker {
       if (load) led?.place(load.correct(places, atMs), newest && load.correct(newest, atMs))
       else led?.place(places, newest)
     }
+    this.meanwhile?.look()
     this.pages?.show(this.holds(now), this.say)
   }
 
@@ -382,10 +386,13 @@ export class Onlooker {
     if (number !== this.scene?.number) this.asked = []
     this.scene = { number, mapId: map, byDoor, isGiven: false }
     this.lacksMore = false
+    const { led, _plays: plays } = this
+    if (led && plays !== null) this.meanwhile = new PressMeanwhile(led.scene, plays, this.now)
     this.led = null
     this.loseHands()
     this.waitsSince = this.now()
     if (map) this.haveReady(word)
+    else this.meanwhile = null
   }
 
   /** Look at what there is here of all it takes, and say what is missing. */
@@ -475,6 +482,8 @@ export class Onlooker {
     }
     const isFree: LedScene['isFree'] = (hero, from, to) => this.led?.isFree(hero, from, to) ?? true
     this.own = new OwnHero(scene, isHeld, this.now, isFree)
+    if (this.meanwhile?.isFresh) this.own.press()
+    this.meanwhile = null
     this.letGo = host.steer(plays, this.own)
     this.load = new OwnLoad(led, world, plays, this.own)
   }

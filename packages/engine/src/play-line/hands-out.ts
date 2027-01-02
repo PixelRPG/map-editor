@@ -16,12 +16,15 @@ export class HandsOut {
   private ways: Way[] = [{ atMs: 0, turn: 0, strength: 0 }]
   private action: Presses = { count: 0, atMs: 0 }
   private attack: Presses = { count: 0, atMs: 0 }
-  private actionWasHeld = true
   private attackWasHeld = true
   private isNew = false
   private sentAt = Number.NEGATIVE_INFINITY
 
-  constructor(private readonly scene: number) {}
+  constructor(
+    private readonly scene: number,
+    /** A button that is down from the beginning is no press. */
+    private actionWasHeld = true,
+  ) {}
 
   /**
    * How long this run has gone on here: the leader says up to which moment of it their
