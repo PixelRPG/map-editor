@@ -10,6 +10,7 @@ import {
 import { Asked } from '../asked.ts'
 import { goneRows, newRows } from '../check-words.ts'
 import { checkupNow } from '../check.tool.ts'
+import { hasStepsOfSomebody } from '../keep-steps.ts'
 import { stepWords, strips, stripWords } from '../movement-words.ts'
 import type { GameFacts } from '../game-facts.ts'
 import { type Answer, Refusal, type Tool } from '../tool.ts'
@@ -87,6 +88,7 @@ export const buildTool: Tool = {
       ground: new Map(resource.maps),
       sheets: new Map(resource.spriteSets),
       pictures: (places) => store.pictures.readAll(places),
+      hasStepsOfSomebody: (place, moves) => hasStepsOfSomebody(bench, place, moves),
     })
     return done(bench, { why, before, draft, isTry })
   },

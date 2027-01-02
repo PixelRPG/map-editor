@@ -14,6 +14,7 @@ import type { FigurePictures, FigureStep, KeptStep } from '../services/figure-pi
 import { isPointsStep, type PointsStep } from '../services/figure-points-step.ts'
 import { NumberedFiles } from './numbered-files.ts'
 import type { DrawnOver } from './keep-instead.ts'
+import type { StepsKept } from './keep-steps.ts'
 import type { LargeStep } from './keep-large.ts'
 import type { Paper } from './papers.ts'
 import { sideNotes, usualFrames, usualSteps } from './raised-arms.ts'
@@ -28,11 +29,11 @@ export interface KeptDeed {
 }
 
 /** The last pictures the assistant gave a game and can take back, beside the game. */
-export class KeptPictures extends NumberedFiles<KeptDeed | DrawnOver | LargeStep> {
+export class KeptPictures extends NumberedFiles<KeptDeed | DrawnOver | LargeStep | StepsKept> {
   protected readonly letter = 'k'
   protected readonly kind = {
     name: 'step with pictures',
-    madeBy: '"keep_picture" with "figure" or "instead_of", or for a picture of several tiles,',
+    madeBy: '"keep_picture" with "figure", "instead_of" or "steps_of", or for a picture of several tiles,',
   }
 }
 

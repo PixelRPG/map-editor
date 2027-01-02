@@ -16,6 +16,7 @@ import { searchedPictures } from '../../services/starter-names.ts'
 import { movingAlong, picturesOf } from '../../services/whole-ground.ts'
 import type { Asked } from '../asked.ts'
 import { chosenWords, couldWords, movementWords, pixelsMoved, type Steps, stepsFrom } from '../movement-words.ts'
+import { somebodysSteps } from '../keep-steps.ts'
 import { numbersOf } from '../picture-names.ts'
 import type { Later } from './difference.ts'
 import { eachOf, refuse } from './faults.ts'
@@ -77,10 +78,21 @@ interface Wanted {
   readonly speed?: MovingSpeed
 }
 
-function letMove({ name, sheet, places }: Meant, wanted: Wanted, at: string, { names, pictures }: Work): void {
+function letMove({ name, sheet, places: meant }: Meant, wanted: Wanted, at: string, work: Work): void {
+  const { names, pictures } = work
   const { draft } = names
-  const { spriteSetId } = places[0]
+  const { spriteSetId } = meant[0]
   const said = new Map(sheet.data.sprites.map(({ id, moves }) => [id, moves]))
+  const [theirs, places] = [true, false].map((isTheirs) =>
+    meant.filter(
+      (place) =>
+        work.hasStepsOfSomebody(
+          place,
+          tilesOf(place).map((id) => said.get(id)),
+        ) === isTheirs,
+    ),
+  )
+  if (places.length === 0) refuse(at, somebodysSteps(name))
   const taken = new Set(draft.moves.flatMap((one) => (one.spriteSetId === spriteSetId ? one.tiles : [])).map(tileId))
   const seen = pictures(places) ?? refuse(at, `the pictures of "${spriteSetId}" cannot be read`)
   const each = places.map((place, i) => {
@@ -91,8 +103,7 @@ function letMove({ name, sheet, places }: Meant, wanted: Wanted, at: string, { n
     const movement =
       chosenFor(now, wanted) ??
       refuse(at, `"${name}" ${movementWords(now)}, and a speed is for a ready-made way: say with "moves" which`)
-    const hadSteps = !!now && !isReadyMovement(now)
-    return { ids, movement, picture: seen[i], ...movingAlong(seen[i], moves, movement), hadSteps }
+    return { ids, movement, picture: seen[i], ...movingAlong(seen[i], moves, movement) }
   })
   const [{ movement }] = each
   const moving = movement.way === 'still' ? each : each.filter(({ moments }) => moments.length > 0)
@@ -104,8 +115,9 @@ function letMove({ name, sheet, places }: Meant, wanted: Wanted, at: string, { n
     }),
   )
   if (tiles.length > 0) draft.moves.push({ spriteSetId, name, tiles })
-  if (moving.some(({ hadSteps }) => hadSteps)) {
-    draft.notes.push(`"${name}" had steps somebody drew. They play no more; undo brings them back.`)
+  if (theirs.length > 0) {
+    const numbers = numbersOf(theirs.map((place) => tilesOf(place)[0]))
+    draft.notes.push(`Of "${name}" these stay as they are: ${numbers}. Somebody drew steps for them.`)
   }
   const still = each.filter((one) => !moving.includes(one)).map(({ ids }) => ids[0])
   if (still.length > 0) {

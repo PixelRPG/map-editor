@@ -53,6 +53,7 @@ export function stepWords({ name, pictures, order }: Steps): string {
 
 function differenceIn(still: Picture, step: Picture): string {
   const { cells } = changeBetween(still, step)
+  if (cells.length === 0) return 'is the same'
   const [xs, ys] = [cells.map(([x]) => x), cells.map(([, y]) => y)]
   const span = (all: readonly number[]) => [...new Set([Math.min(...all), Math.max(...all)])].join('-')
   return `differs in ${cells.length} ${cells.length === 1 ? 'pixel' : 'pixels'}, row ${span(ys)} column ${span(xs)}`

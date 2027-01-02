@@ -42,6 +42,7 @@ const plain = (text: string) =>
   ` ${text
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
     .join(' ')} `
 
 /** `table` is in "Long table" and not in "tablecloth". */
