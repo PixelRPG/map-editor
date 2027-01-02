@@ -54,7 +54,7 @@ export const gameUiGameSystem: GameSystemSpec = {
         ]
       : []),
     new MenuSystem(ctx.events, ctx.languages, ctx.locale, {
-      pages: ctx.pausePages,
+      pages: () => ctx.pausePages,
       items: ctx.items,
       library: ctx.entityLibrary,
       sprite: ctx.sprite,
@@ -68,7 +68,7 @@ export const gameUiGameSystem: GameSystemSpec = {
     new TitleSystem(ctx.events, ctx.saves, {
       languages: ctx.languages,
       sounds: ctx.sounds,
-      pages: ctx.pausePages,
+      pages: () => ctx.pausePages,
       credits: ctx.credits,
     }),
     new GameOverSystem(ctx.events, ctx.saves, ctx.languages),

@@ -68,7 +68,8 @@ function looker(widget: Gtk.Widget, window: Gtk.Window) {
     const texture = node && window.get_renderer()?.render_texture(node, area)
     if (!texture) return null
     const { r, b } = readerFor(texture).at(x, y)
-    return r > 200 ? 'red' : b > 200 ? 'blue' : 'clear'
+    // A pale blue is bright in every channel, or dark in all of them: neither counts as blue.
+    return b > 200 ? (r < 100 ? 'blue' : 'clear') : r > 200 ? 'red' : 'clear'
   }
 }
 

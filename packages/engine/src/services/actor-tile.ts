@@ -18,6 +18,7 @@
 import type { Actor, Entity } from 'excalibur'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
+import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/index.ts'
 
 /** Height of the foot collider, in px. */
@@ -77,6 +78,11 @@ export function actorTile(
   out.tileX = Math.floor(x / tileWidth)
   out.tileY = Math.floor((y + footOffset) / tileHeight)
   return out
+}
+
+/** The tile below a point of the map. */
+export function tileOfPoint({ mapData }: Pick<MapResource, 'mapData'>, { x, y }: FootPoint): TileCoord {
+  return actorTile(x, y, 0, mapData.tileWidth, mapData.tileHeight)
 }
 
 /** Where an actor's centre goes so its feet land in the middle of tile `(tileX, tileY)`. */

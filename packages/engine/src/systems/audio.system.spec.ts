@@ -68,7 +68,7 @@ function rig(runtime = true, withBackend = true, more: SoundEntry[] = [], config
   }
   const system = new AudioSystem(events, [CHEST, PICK, STEP, ...more], withBackend ? backend : undefined, {
     ground: () => ({ surface: 'grass' }),
-    config,
+    config: () => config,
   })
   system.onInitialize(scene.world, scene)
   return { scene, events, system, played, options }
@@ -419,7 +419,12 @@ export default async () => {
         const scene = new Scene()
         SessionState.set(scene, new RuntimeModeComponent())
         const events = new EventEmitter<EngineEventMap>()
-        const system = new AudioSystem(events, bank, { play: () => {}, cueVisible: () => true }, { config })
+        const system = new AudioSystem(
+          events,
+          bank,
+          { play: () => {}, cueVisible: () => true },
+          { config: () => config },
+        )
         system.onInitialize(scene.world, scene)
         const { cue } = system as unknown as { cue: { items: readonly { text: string }[] } }
         events.emit(EngineEvent.THING_THROWN, { playerId: 'local', placementId: 'pot', steps: 2 })

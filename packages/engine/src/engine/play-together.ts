@@ -46,6 +46,8 @@ export interface PlayTogetherHost {
   applyLedEdit(mapId: string, edit: DecodedOperation): void | Promise<void>
   /** The same for its music and mood. */
   takeLedAir(mapId: string, air: unknown): Promise<void>
+  /** Somebody at another device is about to get a seat. */
+  friendComes(): void
 }
 
 /** A page nobody sees gets no frames; the others still have to hear that somebody is there. */
@@ -278,6 +280,7 @@ export class PlayTogether {
     keep: (playerIds) => keepPlayers(this.host.excalibur, playerIds),
     take: (through, name, before) => {
       const { excalibur } = this.host
+      this.host.friendComes()
       const playerId = takeLineSeat(excalibur, this.host.localPlayerId(), name, before)
       if (playerId !== null) this.steering.set(playerId, steerOverLine(excalibur, playerId, through))
       return playerId

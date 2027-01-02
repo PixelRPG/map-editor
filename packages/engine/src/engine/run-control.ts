@@ -180,7 +180,24 @@ export class RunControl {
     const { loader } = this.host
     if (!isWorldAlive(scene)) loader.updateScene(scene)
     else if (isBuiltAlone(scene)) this.takeAll(scene)
-    else this.host.renewed(loader.renewRun())
+    else this.takeWhatMay()
+  }
+
+  /** A rule that cannot go on or off yet does as soon as nobody is in the middle of anything. */
+  private takeWhatMay(): void {
+    const { excalibur, loader, renewed } = this.host
+    const isWaiting = !loader.mayRulesChange()
+    const edits = loader.renewRun()
+    if (edits.length > 0) renewed(edits)
+    excalibur.off('postupdate', this.lookAgain)
+    if (isWaiting) excalibur.on('postupdate', this.lookAgain)
+  }
+
+  private readonly lookAgain = () => {
+    const scene = this.host.activeScene()
+    const isOver = !scene || !isWorldAlive(scene) || looksOn(scene)
+    if (isOver) this.host.excalibur.off('postupdate', this.lookAgain)
+    else if (this.host.loader.mayRulesChange()) this.takeWhatMay()
   }
 
   /** Whether the run that is on is over, or has not begun yet: then there is no world to build in. */
@@ -198,6 +215,12 @@ export class RunControl {
     this.whenFree ??= []
     const waiting = this.whenFree
     return new Promise((resolve) => waiting.push(resolve))
+  }
+
+  /** A friend is about to come into a run somebody builds in: they get what was changed while nobody else was there. */
+  friendComes(): void {
+    const scene = this.host.activeScene()
+    if (scene) this.takeEdits(scene)
   }
 
   /** The last friend left a run somebody builds in: it is theirs alone from now on. */

@@ -1,6 +1,6 @@
 import type { MapResource } from '../resource/MapResource.ts'
 import { LAYER_PLANES } from '../types/data/LayerData.ts'
-import type { TileCoord } from './actor-tile.ts'
+import { type TileCoord, tileOfPoint } from './actor-tile.ts'
 import { isRoomFor } from './foot-room.ts'
 import { COUNTER_TILES } from './counter.ts'
 import type { FootBox } from './round-corner.ts'
@@ -83,7 +83,7 @@ export function findWay({
   isAvoided,
 }: WayRequest): Way {
   const { tileWidth, tileHeight } = map.mapData
-  const start = { tileX: Math.floor(feet.x / tileWidth), tileY: Math.floor(feet.y / tileHeight) }
+  const start = tileOfPoint(map, feet)
   const [left, top] = [start.tileX - WAY_REACH, start.tileY - WAY_REACH]
   const [goalX, goalY] = [goal.tileX - left, goal.tileY - top]
   ground.fill(UNSEEN)

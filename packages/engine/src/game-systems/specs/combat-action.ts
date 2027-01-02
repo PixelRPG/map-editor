@@ -1,3 +1,4 @@
+import { KnockbackComponent, LungeComponent, SitsOutComponent } from '../../components/index.ts'
 import { withAbility } from '../../entity/abilities.ts'
 import { withEnemyLevel } from '../../entity/enemy-level.ts'
 import { hostileSpec } from '../../entity/specs/hostile.ts'
@@ -100,6 +101,9 @@ export const combatActionGameSystem: GameSystemSpec = {
   touchButtons: [{ verb: 'attack', order: 0 }],
   // Above the action's word, which stays nearest the edge.
   hud: [{ id: ATTACK_HINT_SLOT, kind: 'prompt', icon: 'attack', anchor: 'bottom', order: 1 }],
+  // A blow, somebody who is thrown back by one, and whoever waits to get up again.
+  isInUse: ({ world }) =>
+    world.entities.some((one) => one.has(LungeComponent) || one.has(KnockbackComponent) || one.has(SitsOutComponent)),
   runtime: (ctx) => [
     new FightClockSystem(),
     new MeleeAttackSystem(ctx.mapResource, ctx.events, ctx.localPlayerId),
@@ -112,7 +116,7 @@ export const combatActionGameSystem: GameSystemSpec = {
       ctx.events,
       ctx.entityLibrary,
       ctx.componentRegistry,
-      ctx.config.heroGetsUp === true,
+      () => ctx.config.heroGetsUp === true,
     ),
     new SittingOutSystem(ctx.mapResource, ctx.events),
     new LungeSystem(ctx.mapResource, ctx.events, ctx.reducedMotion, ctx.localPlayerId, gearPictures(ctx).icon),

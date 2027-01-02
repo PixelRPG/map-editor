@@ -87,7 +87,7 @@ export class DefeatSystem extends System {
     private readonly events: EventEmitter<EngineEventMap>,
     private readonly entityLibrary: readonly EntityDefinition[] = [],
     private readonly registry?: ComponentSpecRegistry,
-    private readonly heroGetsUp = false,
+    private readonly heroGetsUp: () => boolean = () => false,
   ) {
     super()
   }
@@ -209,7 +209,7 @@ export class DefeatSystem extends System {
   }
 
   private defeatHero(entity: Entity, scene: Scene): void {
-    if (this.heroGetsUp) {
+    if (this.heroGetsUp()) {
       const live = entity.get(StatsRuntimeComponent)
       if (live) live.hp = live.maxHp
       spareHero(scene, entity, true)

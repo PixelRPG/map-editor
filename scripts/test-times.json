@@ -23,7 +23,6 @@
     "packages/engine/src/engine/building-in-a-run.spec.ts": 16,
     "packages/engine/src/engine/built-beside-in-a-run.spec.ts": 6,
     "packages/engine/src/engine/carry-at-random.spec.ts": 12,
-    "packages/engine/src/engine/carry-in-a-run.spec.ts": 5,
     "packages/engine/src/engine/carry-over-a-line.spec.ts": 34,
     "packages/engine/src/engine/choose-in-a-run.spec.ts": 6,
     "packages/engine/src/engine/comes-into-sight.spec.ts": 2,

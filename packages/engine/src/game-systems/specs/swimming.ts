@@ -1,3 +1,4 @@
+import { GroundEffectComponent } from '../../components/ground-effect.component.ts'
 import { SwimSystem } from '../../systems/swim.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
 import { N_ } from '../../utils/i18n.ts'
@@ -31,5 +32,7 @@ export const swimmingGameSystem: GameSystemSpec = {
     // Without it this is a wall, which many an author wants.
     asWell: { tile: ({ tileProperties }) => tileProperties?.swimmable === true },
   },
+  // Whoever is out there would stand in a wall.
+  isInUse: ({ world }) => world.entities.some((one) => one.has(GroundEffectComponent)),
   runtime: (ctx) => [new SwimSystem(ctx.mapResource, ctx.events)],
 }

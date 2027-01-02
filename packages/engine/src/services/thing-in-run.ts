@@ -3,7 +3,6 @@ import {
   ActionRunComponent,
   AutoDueComponent,
   CarriableComponent,
-  CarriesComponent,
   CompanionComponent,
   EditWaitsComponent,
   FliesComponent,
@@ -23,7 +22,7 @@ import type { ObjectPlacement } from '../types/data/index.ts'
 import { sameJsonValue } from '../utils/json-edit.ts'
 import { SessionState } from '../utils/session-state.ts'
 import type { TileCoord } from './actor-tile.ts'
-import { standOn } from './carrying.ts'
+import { carriedBy, standOn } from './carrying.ts'
 import { freePlaceNear } from './hero-places.ts'
 import { heroesIn } from './heroes.ts'
 import { looksOn } from './looks-on.ts'
@@ -201,7 +200,7 @@ export function isInUse(scene: Scene, body: Entity): boolean {
 
 /** Over a head or in the air, where it is on no tile. */
 function isUp(scene: Scene, body: Entity): boolean {
-  return body.has(FliesComponent) || heroesIn(scene).some((hero) => hero.get(CarriesComponent)?.thing === body)
+  return body.has(FliesComponent) || heroesIn(scene).some((hero) => carriedBy(hero) === body)
 }
 
 /** The tile `body` is on, when that is not where `home` has it. */

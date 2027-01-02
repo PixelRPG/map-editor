@@ -6,6 +6,7 @@ import { PlayerActorComponent, PlayerComponent } from '../components/player-acto
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { bodyOf } from '../services/body-name.ts'
+import { carriedBy } from '../services/carrying.ts'
 import { hatOver, moveFigure, restsOnHead, setFigureLayer } from '../services/figure-layers.ts'
 import { figurePoints } from '../services/figure-points.ts'
 import { carriedStep, showHero } from '../services/hero-picture.ts'
@@ -101,7 +102,7 @@ export class CarriedLookSystem extends System {
       return
     }
     for (const [hero, { thing }] of this.held) {
-      if (hero.get(CarriesComponent)?.thing !== thing || !hero.isActive) this.letGo(onTheWay, hero)
+      if (carriedBy(hero) !== thing || !hero.isActive) this.letGo(onTheWay, hero)
     }
     onTheWay.update(elapsedMs)
     for (const hero of (this.carriers?.entities ?? []) as Actor[]) this.showOver(onTheWay, hero, elapsedMs)
@@ -109,7 +110,7 @@ export class CarriedLookSystem extends System {
   }
 
   private showOver(onTheWay: ThingsOnTheWay, hero: Actor, elapsedMs: number): void {
-    const thing = hero.get(CarriesComponent)?.thing
+    const thing = carriedBy(hero)
     const picture = thing && insideOf(thing)
     if (!thing || !picture) return
     const held = this.held.get(hero) ?? this.take(onTheWay, hero, thing)

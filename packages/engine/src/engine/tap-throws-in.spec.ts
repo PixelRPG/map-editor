@@ -4,7 +4,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { TapWalkComponent } from '../components/index.ts'
 import { putDown } from '../services/carrying.ts'
 import { EngineEvent } from '../types/index.ts'
-import { carryField, stone } from './carry-rig.ts'
+import { carryField, stone, withThing } from './carry-rig.ts'
 import { carriedOverLine } from './carry-over-a-line-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { SECOND } from './seated-rig.ts'
@@ -19,24 +19,14 @@ const middleOf = ([x, y]: Tile) => ({ screenPos: { x: (x + 0.5) * TILE, y: (y + 
 /** In these games a tap is said in px of the map. */
 const SAME_PLACE = { screenToWorldCoordinates: (at: { x: number; y: number }) => at }
 
-async function tapperAt(from: Tile, facing: Facing, ground: Partial<Field>, hasStone = true) {
-  const { things = [], ...more } = ground
-  const game = await carryField([], { start: [1, 9], ...more, things: [stone('thing', [2, 2]), ...things] })
+async function tapperAt(from: Tile, facing: Facing, ground: Partial<Field>) {
+  const game = await withThing(from, facing, ground)
   Object.assign(game.engine.excalibur.screen, SAME_PLACE)
-  const fell: string[] = []
   const blocked: unknown[] = []
-  game.engine.events.on(EngineEvent.THING_SPLASHED, ({ tileX, tileY }) => void fell.push(`${tileX},${tileY}`))
   game.engine.events.on(EngineEvent.WAY_BLOCKED, () => void blocked.push(true))
-  if (hasStone) {
-    game.stand(ME, [2, 3], 'up')
-    game.use(ME)
-    expect(game.carried(ME)).toBe('thing')
-  }
-  game.stand(ME, from, facing)
   game.frame(CALM)
   return {
     ...game,
-    fell,
     blocked,
     isWalking: () => game.heroOf(ME).has(TapWalkComponent),
     /** Gives where the hero was meanwhile. */
@@ -94,7 +84,7 @@ export default async () => {
     await it('throws it from where they are when it falls in right beside the finger, and goes round what is between', async () => {
       const beside = await tapperAt([6, 8], 'left', { wells: WELL })
       expect(beside.tap([5, 5])).toStrictEqual(['6,8'])
-      expect(beside.fell).toStrictEqual(['6,5'])
+      expect(beside.fellOn()).toStrictEqual(['6,5'])
       // Straight ahead it would go into the nearer one.
       const two: Partial<Field> = {
         wells: [
@@ -109,7 +99,7 @@ export default async () => {
       }
       const behind = await tapperAt([4, 8], 'up', two)
       behind.tap([7, 5])
-      expect(behind.fell).toStrictEqual(['7,5'])
+      expect(behind.fellOn()).toStrictEqual(['7,5'])
       const near = await tapperAt([2, 5], 'down', {
         wells: [
           [3, 5],
@@ -118,7 +108,7 @@ export default async () => {
         walls: [[4, 5]],
       })
       near.tap([5, 5])
-      expect(near.fell).toStrictEqual(['5,5'])
+      expect(near.fellOn()).toStrictEqual(['5,5'])
     })
 
     await it('throws it from the shore, whether one could swim there or wade, and nobody gets wet', async () => {
@@ -139,7 +129,7 @@ export default async () => {
     await it('throws it as far as it gets when the middle of a lake was meant', async () => {
       const game = await tapperAt([1, 5], 'down', { waterFrom: 3, isDeep: true })
       game.tap([9, 5])
-      expect([game.fell, game.places()[0], game.blocked.length]).toStrictEqual([['5,5'], [2, 5], 0])
+      expect([game.fellOn(), game.places()[0], game.blocked.length]).toStrictEqual([['5,5'], [2, 5], 0])
     })
 
     await it('keeps it where nobody gets to the water, and says so', async () => {
@@ -180,7 +170,9 @@ export default async () => {
       const far = await tapperAt([4, 7], 'left', { wells: WELL })
       far.tap([1, 7])
       expect([far.places()[0], far.carried(ME)]).toStrictEqual([[1, 7], 'thing'])
-      const free = await tapperAt([5, 5], 'down', { waterFrom: 7, isDeep: true }, false)
+      const free = await tapperAt([5, 5], 'down', { waterFrom: 7, isDeep: true })
+      free.putDown(ME)
+      expect(free.carried(ME)).toBe(null)
       free.tap([8, 5])
       expect(free.places()[0]).toStrictEqual([8, 5])
     })

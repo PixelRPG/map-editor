@@ -8,7 +8,8 @@ import { TeleportComponent } from '../components/teleport.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actionTargets } from './action-target.ts'
-import { actorFoot, type TileCoord } from './actor-tile.ts'
+import { actorFoot, type TileCoord, tileOfPoint } from './actor-tile.ts'
+import { keyOfTile, tileKey } from './blocked-tiles.ts'
 import { carriedBy } from './carrying.ts'
 import { type CounterPlace, counterGroundOf, placesOverCounter } from './counter.ts'
 import type { FootBox } from './round-corner.ts'
@@ -19,7 +20,7 @@ import { triggerAt } from './trigger-at.ts'
 import { findWay, type Way, type WayRequest } from './walk-way.ts'
 import { cornersToTalk } from './way-to-talk.ts'
 
-/** Where one is taken elsewhere by a step, of all `things` that do something, as `x,y`. */
+/** Where one is taken elsewhere by a step, of all `things` that do something, by their {@link tileKey}. */
 export function doorTiles(things: Iterable<Entity>): Set<string> {
   const doors = new Set<string>()
   for (const thing of things) {
@@ -28,7 +29,7 @@ export function doorTiles(things: Iterable<Entity>): Set<string> {
     const leads =
       thing.get(TeleportComponent)?.targetMapId ||
       thing.get(EventActionsComponent)?.actions.some(({ type }) => type === 'teleport')
-    if (leads) doors.add(`${at.tileX},${at.tileY}`)
+    if (leads) doors.add(keyOfTile(at))
   }
   return doors
 }
@@ -59,7 +60,7 @@ export function planTapWay(
   things: readonly Entity[],
 ): TileCoord {
   const doors = doorTiles(things)
-  const isDoor = (tileX: number, tileY: number) => doors.has(`${tileX},${tileY}`)
+  const isDoor = (tileX: number, tileY: number) => doors.has(tileKey(tileX, tileY))
   const thing = walk.throws ? carriedBy(hero) : null
   if (thing && hero.scene) return planThrow(hero.scene, map, { hero, walk, thing, isDoor })
   const { target } = walk
@@ -122,10 +123,7 @@ function takeWay(walk: TapWalkComponent, from: Pick<WayRequest, 'map' | 'feet'>,
   walk.heldUpMs = 0
 }
 
-function tileOfFeet({ map, feet }: Pick<WayRequest, 'map' | 'feet'>): TileCoord {
-  const { tileWidth, tileHeight } = map.mapData
-  return { tileX: Math.floor(feet.x / tileWidth), tileY: Math.floor(feet.y / tileHeight) }
-}
+const tileOfFeet = ({ map, feet }: Pick<WayRequest, 'map' | 'feet'>): TileCoord => tileOfPoint(map, feet)
 
 const isSame = (a: TileCoord, b: TileCoord): boolean => a.tileX === b.tileX && a.tileY === b.tileY
 

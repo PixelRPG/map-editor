@@ -83,7 +83,6 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
     newThings: () => ({ reportSystemTurnedOn: (label: string) => void said.push({ text: `New: ${label}` }) }),
     run: () => ({
       waitsForTools,
-      building: { who: state.isRunning && state.isBuilding ? 'with-friends' : null },
     }),
   } as unknown as MapSettingsHost)
   settings.start()
@@ -158,7 +157,7 @@ export default async () => {
       expect(rows).toStrictEqual(['music', 'mood'])
     })
 
-    await it('changes all of it for friends who play on, and says when they see no mood yet', async () => {
+    await it('changes all of it for friends who play on, the first mood of the game, too', async () => {
       const { settings, said, state, store } = setUp()
       Object.assign(state, { isRunning: true, isBuilding: true })
       const moodsAre = (enabled: boolean) => Object.assign(store.data.gameSystems, { atmosphere: { enabled } })
@@ -168,7 +167,7 @@ export default async () => {
       settings.layGround('cave', { spriteSetId: 'a', spriteId: 1 })
       settings.resize('cave', { change: WIDER, loss: NO_LOSS })
       expect([state.music, state.mood]).toStrictEqual([{ soundId: 'wind', volume: 0.5 }, 'night'])
-      // The first mood of a game switches moods on, which waits for the next run.
+      // It switches moods on, which counts for them at once.
       moodsAre(false)
       settings.chooseMood('cave', 'evening')
       expect(said.map(({ text }) => text)).toStrictEqual([
@@ -176,11 +175,11 @@ export default async () => {
         'You see “Night” when you play. Here it stays bright.',
         'New ground',
         'The map now has 6 × 3 tiles',
-        'Your friends will see “Evening” in the next game.',
+        'You see “Evening” when you play. Here it stays bright.',
       ])
     })
 
-    await it('switches moods on with the first one of an area, and says when friends see none yet', async () => {
+    await it('switches moods on with the first one of an area, also while friends play', async () => {
       const { settings, said, state, store } = setUp()
       Object.assign(store.data.gameSystems, { atmosphere: { enabled: false } })
       settings.zoneMoodChosen('night')
@@ -188,10 +187,7 @@ export default async () => {
       settings.zoneMoodChosen('night')
       Object.assign(store.data.gameSystems, { atmosphere: { enabled: true } })
       settings.zoneMoodChosen('night')
-      expect(said.map(({ text }) => text)).toStrictEqual([
-        'New: Mood',
-        'Your friends will see “Night” in the next game.',
-      ])
+      expect(said.map(({ text }) => text)).toStrictEqual(['New: Mood', 'New: Mood'])
     })
 
     await it('says so when the size stayed as it was', async () => {

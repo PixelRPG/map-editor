@@ -45,8 +45,13 @@ export default async () => {
 
     await it('says how many there are, and goes from one to the next with Enter', async () => {
       const { seen, picked } = await probe.stepThroughTrees(3)
-      expect(seen).toStrictEqual(['2 pictures', ['1 of 2', 1], ['2 of 2', 3], ['1 of 2', 1]])
+      expect(seen).toStrictEqual(['2 pictures', ['1 of 2', 1, 0], ['2 of 2', 3, 0], ['1 of 2', 1, 0]])
       expect(picked).toStrictEqual([])
+    })
+
+    await it('counts a picture of several tiles once, and marks a tile of it that one can take', async () => {
+      const { seen } = await probe.stepThroughTrees(4, probe.largeTrees)
+      expect(seen).toStrictEqual(['3 pictures', ['1 of 3', 1, 0], ['2 of 3', 3, 1], ['3 of 3', 5, 0], ['1 of 3', 1, 0]])
     })
 
     await it('finds a figure on a sheet of its own by what its set is called', async () => {

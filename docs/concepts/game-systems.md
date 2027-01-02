@@ -145,7 +145,19 @@ The most important line here: **disabled data is preserved and inert; unknown da
 | Project naming a **game system this build does not have** | `GameProjectFormat.validate` reports it (`unknownGameSystemIds`) and the project still opens, with that system's components dormant. A template made in a newer editor must open. |
 | A peer that predates a system | Ignores the unknown `__project/*` kind and keeps editing as if the system were off — which *is* the dormant behaviour, so nothing diverges beyond "that peer sees fewer rows". |
 
-Switching a system off writes `enabled: false` and removes no component. A switch takes effect with the next run ([`runtime-modes.md`](runtime-modes.md#a-run-takes-the-project-as-it-is-when-it-starts)). Nothing is lost, so switching off asks only when something in the project uses the system, and says that nothing is deleted.
+Switching a system off writes `enabled: false` and removes no component. A switch also counts [in a run that goes on](#on-and-off-while-somebody-plays). Nothing is lost, so switching off asks only when something in the project uses the system, and says that nothing is deleted.
+
+### On and off while somebody plays
+
+Somebody builds, friends play, and a switch in Game › Rules counts for all of them (`MapScene.takeRules`, on every map of the run that is alive).
+
+- **Only what is another one is exchanged.** The scene builds the systems its rules ask for, keeps those whose class is there already, puts in and takes out the rest and puts all of them in order. That is the same exchange as for a map that comes into sight (`exchangeSystems`). A system that begins in a run that goes on finds heroes, friends and things there, so it looks at them in `onInitialize` and does not wait for `PLAYER_ARRIVED`.
+- **It waits until nobody is in the middle of anything** (`mayRulesChange`, `engine/rules-in-run.ts`): for a talk, a scene or a shop on any map of the run, and a system that goes off for whoever is in the middle of it. That it says itself: `isInUse`, for who swims, carries, strikes or sits out. The leader looks again with each frame while something waits. Settings (`config`) do not wait: a system asks for them each time.
+- **Things and heroes follow.** A thing with a component of that system is built anew by the [rules for a thing in a run](runtime-modes.md#building-while-friends-play-on), a hero as soon as they stand still (`isOutdated`). Hearts, places and what was opened stay.
+- **What the run remembers stays**, also of a system that is off: coins, tasks, who came along. With `companion` off a friend stands at home, and is back beside their hero when it goes on again.
+- **How many can play** is a setting of `game-ui` and waits for the next run, for it was asked at the door.
+
+What a system shares with others is asked for and never copied: the registry stays the same object, and `hudSlots`, `touchButtons`, `pausePages` and `config` of the context are looked up each time. Spec: `engine/rules-in-a-run.spec.ts`.
 
 ## Where the enabled set lives, and how it moves
 
@@ -540,7 +552,7 @@ Draw them without the thing, with the head where it is in the usual picture and 
 
 **In the maker** "New thing" has "Something to carry" and "Something to break", ready to be placed, and picking it switches the system on. "Can be carried" makes any other thing one, and brings what it needs. `canBeLifted` (`entity/can-be-lifted.ts`) says of a definition what `isLiftable` says of a thing in a run. A picture to stay behind that nobody has picked yet is an unfinished thing there (`services/unfinished-things.ts`). The Checkup asks `canBeLifted` twice: what can be lifted is no wall for [its walk through the game](editor-architecture.md#can-the-game-be-finished), and what has another word for the button at all times gets a hint (`services/never-lifted.ts`), for nobody will ever lift it.
 
-Specs: `engine/carry-in-a-run.spec.ts`, `engine/read-and-lift.spec.ts`, `engine/left-behind-in-a-run.spec.ts`, `engine/throw-at-an-enemy.spec.ts` and `engine/throw-into-water.spec.ts`; `engine/throw-into-water-over-a-line.spec.ts` and `engine/carry-over-a-line.spec.ts` (whole engines, and `carryOverALine` at random over a line that loses messages); `engine/carry-at-random.spec.ts` holds the rule at the top against two and three who do whatever comes to their mind, pots with something in them and signs that leave a hole among the things and an enemy between them, more of it at night (`node scripts/random-games.mjs carryThree 1-200`).
+Specs: `engine/lift-in-a-run.spec.ts`, `engine/put-down-in-a-run.spec.ts`, `engine/throw-in-a-run.spec.ts`, `engine/read-and-lift.spec.ts`, `engine/left-behind-in-a-run.spec.ts`, `engine/throw-at-an-enemy.spec.ts` and `engine/throw-into-water.spec.ts`; `engine/throw-into-water-over-a-line.spec.ts` and `engine/carry-over-a-line.spec.ts` (whole engines, and `carryOverALine` at random over a line that loses messages); `engine/carry-at-random.spec.ts` holds the rule at the top against two and three who do whatever comes to their mind, pots with something in them and signs that leave a hole among the things and an enemy between them, more of it at night (`node scripts/random-games.mjs carryThree 1-200`).
 
 ## HUD slots
 

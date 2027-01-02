@@ -21,7 +21,9 @@ import { findArrivals, waysInto } from '../format/arrivals.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { friendHomes } from '../services/friend-home.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
+import { audioGameSystem } from '../game-systems/specs/audio.ts'
 import { handOnMenuOverRun } from '../services/menu-state.ts'
+import { MUSIC_CROSSFADE_MS } from '../services/music-plan.ts'
 import { copyMap, type MapCopy } from '../sync/map-copy.ts'
 import type { LookOnStart } from '../play-line/onlooker.ts'
 import { GameProjectResource } from '../resource/GameProjectResource.ts'
@@ -68,6 +70,7 @@ import {
 import { ProjectLoadInProgressError } from './project-load-in-progress.error.ts'
 import { editsForRun, projectOfRun, type RecordEdit, type RunChanges, takeRecordEdits } from './project-of-run.ts'
 import { ProjectScreenLoader } from './project-screen-loader.ts'
+import { mayRulesChange } from './rules-in-run.ts'
 import { RunSounds } from './run-sounds.ts'
 import type { ZoomByWheel } from '../systems/camera-control.system.ts'
 import { type EngineBus, mapEventsOf } from '../utils/engine-bus.ts'
@@ -841,7 +844,7 @@ export class ProjectLoader {
   renewRun(): readonly RecordEdit[] {
     const { taken, resource } = this
     if (!taken || !resource) return []
-    const edits = this.editsSince()
+    const edits = editsForRun(taken, resource.data, this.mayRulesChange())
     if (edits.length === 0) return []
     const before = [...(taken.flags ?? [])]
     const changes = takeRecordEdits(taken, edits)
@@ -850,7 +853,19 @@ export class ProjectLoader {
     return edits
   }
 
+  /** Whether every rule the host switched can go on or off now, in the middle of the run that is on. */
+  mayRulesChange(): boolean {
+    const { taken, resource, host } = this
+    if (!taken || !resource) return true
+    return !this.isChanging && mayRulesChange(taken, resource.data, livingMaps(host.excalibur))
+  }
+
   private inRun(changes: RunChanges): void {
+    const rules = changes.hasOtherSystems && this.taken ? rulesOf(this.taken) : null
+    // What plays goes on by itself, whoever asked for it.
+    if (rules && !rules.gameSystems.includes(audioGameSystem)) {
+      this.sounds.player.stopMusic?.(this.host.reducedMotion?.() ? 0 : MUSIC_CROSSFADE_MS)
+    }
     if (changes.hasOtherSounds) void this.sounds.take()
     for (const scene of livingMaps(this.host.excalibur)) {
       if (!(scene instanceof MapScene)) continue
@@ -858,6 +873,7 @@ export class ProjectLoader {
         const { languages, plainTextLanguage } = this.taken
         scene.takeLanguage({ locale: this.host.playLocale(languages), plainTextLanguage })
       }
+      if (rules) scene.takeRules(rules)
       scene.takeChanges(changes)
     }
   }
@@ -1177,9 +1193,7 @@ export class ProjectLoader {
       },
       sprite: ({ spriteSetId, spriteId }) => this.resource?.spriteSets.get(spriteSetId)?.sprites[spriteId]?.clone(),
       sheet: (spriteSetId) => this.resource?.spriteSets.get(spriteSetId),
-      gameSystems: effectiveGameSystems(projectData),
-      gameSystemConfig: gameSystemConfigOf(projectData),
-      componentRegistry: effectiveComponentRegistry(projectData),
+      ...rulesOf(projectData),
       tasks: projectData?.tasks,
       sounds: projectData?.sounds,
       credits: projectData ? shownCredits(projectData, this.loadedPictures()) : undefined,
@@ -1343,6 +1357,12 @@ function handOnCamera(scene: Scene, left: Scene): void {
   const play = SessionState.get(left, PlayCameraComponent)
   if (play) SessionState.set(scene, new PlayCameraComponent(play.restK, play.wishK))
 }
+
+const rulesOf = (project?: GameProjectData | null) => ({
+  gameSystems: effectiveGameSystems(project),
+  gameSystemConfig: gameSystemConfigOf(project),
+  componentRegistry: effectiveComponentRegistry(project),
+})
 
 /** Whoever sat out is back with the others behind a door, and nothing hurts them for a moment. */
 function spareWhoRested({ mapEvents }: MapScene, playerIds: readonly string[]): void {

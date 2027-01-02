@@ -12,6 +12,7 @@ import { type TapDeed, TapWalkComponent } from '../components/tap-walk.component
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
 import { isLiftable } from '../services/action-word.ts'
+import { carriedBy } from '../services/carrying.ts'
 import { heroesIn, heroOf, sitsOut } from '../services/heroes.ts'
 import { isInBounds } from '../services/map-bounds.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
@@ -202,7 +203,7 @@ export class StageHands {
   inTheWay(goal: MapTile, reach: 0 | 1): string | null {
     const doors = this.doors()
     // What somebody has over the head keeps its old tile, and is in nobody's way.
-    const carried = new Set<Entity | undefined>(heroesIn(this.scene).map((hero) => hero.get(CarriesComponent)?.thing))
+    const carried = new Set<Entity | null>(heroesIn(this.scene).map(carriedBy))
     const movable = new Map(
       this.scene.world.entities
         .filter((thing) => !carried.has(thing) && (isLiftable(thing) || deedOf(thing) === 'strike'))

@@ -82,6 +82,7 @@ const ALLOWED_CONSUMERS = [
   `${SRC}engine/friend-fight-in-a-run.spec.ts`,
   `${SRC}engine/throw-at-an-enemy.spec.ts`,
   `${SRC}engine/sitting-out-in-a-run.spec.ts`,
+  `${SRC}engine/rules-in-a-run.spec.ts`,
 ]
 
 const ALLOW_MARKER = 'combat-boundary-ok'

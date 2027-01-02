@@ -4,7 +4,6 @@ import type { TileCoord } from '../services/actor-tile.ts'
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import {
   AutoDueComponent,
-  CarriesComponent,
   CompanionComponent,
   DefeatListComponent,
   DialogueComponent,
@@ -31,6 +30,7 @@ import { whose } from '../services/hero-arrival.ts'
 import { heroNear } from '../services/hero-near.ts'
 import { heroOf, isHeroOn, sitsOut } from '../services/heroes.ts'
 import { isLiftable, isReadAndLifted } from '../services/action-word.ts'
+import { carriedBy } from '../services/carrying.ts'
 import { pressTargets } from '../services/press.ts'
 import { triggerAt } from '../services/trigger-at.ts'
 import { wentOffOn } from '../services/went-off.ts'
@@ -175,7 +175,7 @@ export class TriggerSystem extends System {
 
       this.events.on(EngineEvent.PLAYER_ACTION_PRESSED, (hero) => {
         if (isLeaving(scene, hero.playerId)) return
-        const carried = heroOf(scene, hero.playerId)?.get(CarriesComponent)?.thing
+        const carried = carriedBy(heroOf(scene, hero.playerId))
         const all = this.triggerQuery?.entities ?? []
         for (const entity of pressTargets(scene, this.mapResource, all, hero, carried)) {
           const trigger = entity.get(TriggerComponent)

@@ -2,7 +2,6 @@ import {
   ASSISTANT_PEER_ID,
   type Command,
   type Engine,
-  GAME_SYSTEMS_SET_KIND,
   type JoinedCommand,
   isCharacterEntity,
   isGameSystemOn,
@@ -97,12 +96,9 @@ export class AssistantInApp {
     if (names.length > 0) return { problem: { kind: 'changed', names } }
 
     const comingOn = step.systems.filter((id) => !isGameSystemOn(resource.data, id))
-    // While friends play it would count for nobody before the next run.
-    const kinds = [
-      ...(comingOn.length > 0 ? [GAME_SYSTEMS_SET_KIND] : []),
-      ...(step.maps.length > 0 ? [MAP_CREATE_CHUNK_KIND] : []),
-    ]
-    if (kinds.some((kind) => this.host.engine()?.mayChangeProject(kind) === false)) return { problem: { kind: 'run' } }
+    // While friends play it would be there for nobody before the next run.
+    if (step.maps.length > 0 && this.host.engine()?.mayChangeProject(MAP_CREATE_CHUNK_KIND) === false)
+      return { problem: { kind: 'run' } }
 
     const edits = editsOf(step, (id) => store.mapNow(id))
     const records = recordsNow(step.records, store.data)

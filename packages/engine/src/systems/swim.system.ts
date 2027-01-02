@@ -1,6 +1,16 @@
 import { bodyOf } from '../services/body-name.ts'
-import { type Entity, type EventEmitter, type Scene, System, SystemPriority, SystemType, type World } from 'excalibur'
-import { heroOf, heroesIn } from '../services/heroes.ts'
+import {
+  type Actor,
+  type Entity,
+  type EventEmitter,
+  type Scene,
+  System,
+  SystemPriority,
+  SystemType,
+  type World,
+} from 'excalibur'
+import { friendLine } from '../services/friend-line.ts'
+import { heroOf, heroesIn, tileStoodOn } from '../services/heroes.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
@@ -74,22 +84,21 @@ export class SwimSystem extends System implements HoldsMap {
       // Whoever comes along with the hero swims as they do.
       this.events.on(EngineEvent.NPC_TILE_CHANGED, ({ who }) => {
         const friend = bodyOf(scene, who)
-        const at = friend?.has(CompanionComponent) && friend.get(TileTransformComponent)
-        if (!friend || !at) return
-        const { surface } = tilePropertiesAt(this.mapResource, at.tileX, at.tileY)
-        this.apply(friend, this.effectAt(at.tileX, at.tileY, surface))
-        refreshFigure(friend)
+        if (friend?.has(CompanionComponent)) this.standHere(friend as Actor)
       }),
       whenWorldTurns(scene, (isAlive) => {
         this.mapResource.setSwimming(isAlive)
-        if (!isAlive) for (const hero of heroesIn(scene)) this.apply(hero, null)
+        if (!isAlive) this.comeAshore(scene)
       }),
     )
+    // Where it begins in a run that goes on, somebody may walk over the water already.
+    if (isWorldAlive(scene)) for (const body of swimmersIn(scene)) this.standHere(body)
   }
 
   public dispose(): void {
     this.subscriptions.closeAll()
     if (this.hasMap) this.mapResource.setSwimming(false)
+    if (this.scene) this.comeAshore(this.scene)
     this.scene = null
   }
 
@@ -110,6 +119,18 @@ export class SwimSystem extends System implements HoldsMap {
     return { speedFactor: SWIM_SPEED_FACTOR, sunkPx: open ? SWIM_DEPTH_TILES * tileHeight : 0 }
   }
 
+  private standHere(body: Actor): void {
+    const at = tileStoodOn(body) ?? body.get(TileTransformComponent)
+    if (!at) return
+    const { surface } = tilePropertiesAt(this.mapResource, at.tileX, at.tileY)
+    this.apply(body, this.effectAt(at.tileX, at.tileY, surface))
+    if (body.has(CompanionComponent)) refreshFigure(body)
+  }
+
+  private comeAshore(scene: Scene): void {
+    for (const body of swimmersIn(scene)) this.apply(body, null)
+  }
+
   private stand(playerId: string, effect: GroundEffect | null): void {
     const hero = this.scene && heroOf(this.scene, playerId)
     if (hero) this.apply(hero, effect)
@@ -122,3 +143,5 @@ export class SwimSystem extends System implements HoldsMap {
     if (effect) hero.addComponent(new GroundEffectComponent(effect.speedFactor, effect.sunkPx))
   }
 }
+
+const swimmersIn = (scene: Scene): Actor[] => [...heroesIn(scene), ...friendLine(scene.world.entities)]

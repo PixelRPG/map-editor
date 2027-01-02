@@ -1,7 +1,6 @@
 import { Actor, type Entity } from 'excalibur'
 
 import type { AwayThing } from '../components/away-things.component.ts'
-import { CarriesComponent } from '../components/carries.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { DroppedThingComponent } from '../components/dropped-thing.component.ts'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
@@ -16,6 +15,7 @@ import type { MapScene } from '../scenes/map.scene.ts'
 import { isLiftable, isReadAndLifted } from '../services/action-word.ts'
 import { actorFootOffset, actorTile } from '../services/actor-tile.ts'
 import { howAway } from '../services/away-things.ts'
+import { carriedBy } from '../services/carrying.ts'
 import { whose } from '../services/hero-arrival.ts'
 import { heroesIn, sitsOut } from '../services/heroes.ts'
 import { mapLeft, mapTop } from '../services/map-bounds.ts'
@@ -179,8 +179,8 @@ function withThings(
 
 function heroesOf(scene: MapScene, { entityLibrary = [] }: GameProjectData): PlaceHero[] {
   const { tileWidth, tileHeight, objectPlacements = [] } = scene.mapResource.mapData
-  const carriedBy = (hero: Actor) => {
-    const id = hero.get(CarriesComponent)?.thing.get(PlacementIdComponent)?.id
+  const loadOf = (hero: Actor) => {
+    const id = carriedBy(hero)?.get(PlacementIdComponent)?.id
     const placement = objectPlacements.find((one) => one.id === id)
     return placement
       ? { id: placement.id, name: resolvePlacementDefinition(placement, entityLibrary)?.name ?? '' }
@@ -193,7 +193,7 @@ function heroesOf(scene: MapScene, { entityLibrary = [] }: GameProjectData): Pla
     const number = seatNumber(seats, whose(hero), i + 1)
     const letter = number === 1 ? SIGNS.hero : String(number)
     return {
-      ...{ playerId: whose(hero), letter, x: tileX, y: tileY, facing, carries: carriedBy(hero) },
+      ...{ playerId: whose(hero), letter, x: tileX, y: tileY, facing, carries: loadOf(hero) },
       hearts: heartsOf(hero),
       isOut: sitsOut(hero),
     }

@@ -113,11 +113,17 @@ export function changeLook(hero: Actor, from: HeroSource): void {
   showHero(hero)
 }
 
-/** Whether `hero` can do something else than their entry in `library` says by now. */
-export function isOutdated(hero: Actor, library: readonly EntityDefinition[]): boolean {
+/** Whether `hero` can do something else than their entry in `library` and the rules of the game say by now. */
+export function isOutdated(
+  hero: Actor,
+  library: readonly EntityDefinition[],
+  registry: ComponentSpecRegistry,
+): boolean {
   const pc = hero.get(PlayerActorComponent)
   const was = pc?.madeOf?.definition
   if (!pc?.madeOf || !was) return false
+  const { types } = pc.madeOf
+  if (was.components.some(({ type }) => type in registry !== types.has(type))) return true
   const now = library.find(({ id }) => id === was.id)
   if (!now || now === was) return false
   if (!sameJsonValue(abilitiesOf(was), abilitiesOf(now))) return true
@@ -203,7 +209,8 @@ function attachDefinition(
     parts.push(...(Array.isArray(built) ? built : [built]))
   }
   for (const part of parts) actor.addComponent(part)
-  pc.madeOf = { definition, parts }
+  const types = new Set(definition.components.map(({ type }) => type).filter((type) => type in registry))
+  pc.madeOf = { definition, types, parts }
 }
 
 interface HeroLook {

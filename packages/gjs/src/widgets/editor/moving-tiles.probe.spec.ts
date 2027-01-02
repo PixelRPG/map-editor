@@ -86,6 +86,19 @@ export default async () => {
         expect(await page.shows(1, isStep)).toBe(true)
       }))
 
+    await it('stay in colour under a search as a whole picture, also where one tile of it has the word', () =>
+      withPage(openSheet([]), async (page) => {
+        const colours = () => [1, 11, 2].map(page.tile)
+        const shows = async (...expected: string[]) => {
+          await until(() => `${colours()}` === `${expected}`)
+          expect(colours()).toStrictEqual(expected)
+        }
+        page.sheet.setFound(new Set([11]))
+        await shows('clear', 'blue', 'clear')
+        page.sheet.setPieces([{ col: 1, row: 0, columns: 1, rows: 2 }])
+        await shows('blue', 'blue', 'clear')
+      }))
+
     await it('stand still under the walls, which are costly to paint again and again', () =>
       withPage(openSheet([1]), async (page) => {
         await page.shows(1, isStep)

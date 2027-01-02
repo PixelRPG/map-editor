@@ -10,7 +10,8 @@
  * the coins of the mayor, while the leader walks about and does the rest. Once they
  * are together again the leader takes the tools into the run: the guest walks on,
  * what is painted and its undo are on their screen, and so is one edit of each other
- * kind: people, tasks, a picture, music, sounds (`browser/edits-in-run.mjs`). The
+ * kind: people, tasks, a part of the game, a picture, music, sounds and, where `gjs` leads, the size of
+ * the map (`browser/edits-in-run.mjs`). The
  * two screens have to be the same whenever both stand. Then both walk about at
  * random for as long as `--stroll` says, and it tells how often the guest's hero
  * was put right. `--short` leaves out the search and ends when the guest has come back. `--late` is for there and back, on top of what this machine takes.

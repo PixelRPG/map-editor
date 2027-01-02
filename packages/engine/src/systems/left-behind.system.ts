@@ -8,6 +8,7 @@ import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { leftBehind } from '../entity/specs/carriable.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { keyOfTile } from '../services/blocked-tiles.ts'
 import { depthSpan, depthZ } from '../services/depth-sort.ts'
 import { holePicture } from '../services/hole-picture.ts'
 import { isThere } from '../services/presence.ts'
@@ -77,10 +78,10 @@ export class LeftBehindSystem extends System {
     if (this.leavers.length === 0) return
     const standing = this.things?.entities.filter(({ isActive }) => isActive) ?? []
     const bodies = new Map(standing.map((thing) => [thing.get(PlacementIdComponent).id, thing]))
-    const covered = new Set(standing.map((thing) => tileName(thing.get(TileTransformComponent))))
+    const covered = new Set(standing.flatMap((thing) => thing.get(TileTransformComponent) ?? []).map(keyOfTile))
     for (const leaver of this.leavers) {
       const { id } = leaver.placement
-      const isSeen = !covered.has(tileName(leaver.placement)) && (bodies.has(id) || this.isInPieces(leaver))
+      const isSeen = !covered.has(keyOfTile(leaver.placement)) && (bodies.has(id) || this.isInPieces(leaver))
       if (isSeen && !this.drawn.has(id)) this.draw(scene, leaver)
       else if (!isSeen) this.erase(id)
     }
@@ -133,6 +134,3 @@ export class LeftBehindSystem extends System {
     this.leavers = null
   }
 }
-
-const tileName = (at: Pick<ObjectPlacement, 'tileX' | 'tileY'> | undefined): string =>
-  at ? `${at.tileX},${at.tileY}` : ''
