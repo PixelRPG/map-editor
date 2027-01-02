@@ -376,7 +376,11 @@ the page comes on screen it catches up by itself too: a breakpoint takes the win
 page asked for just then stayed empty.
 
 Of its own pages, those with a list that grows with the game (Tasks, Items, Sounds, What it remembers, Scenes, Checkup)
-make their rows when they are seen for the first time, each with an `UntilShown`.
+and those with much to draw (Rules, Look) make their rows when they are seen for the first time, each with an
+`UntilShown`. What is dear to find out is a function of the model (`GameViewModel.gameRules`, `checkup`), so nobody asks
+for it before. **The Checkup is made ready in quiet** (`InQuiet`, `services/in-quiet.ts`): it asks its questions in bits
+while the window has nothing else to do (`checkupInBits`), and whoever opens it sooner gets the rest at once.
+`game-page-when-seen.probe.spec.ts` holds that opening the page makes none of the three.
 
 The three pages of the Library wait the same way, each list and each detail for itself (`UntilShown`,
 `packages/gjs/src/utils/until-shown.ts`). **What a page knows does not wait**: which one is open, who else has it open and what a

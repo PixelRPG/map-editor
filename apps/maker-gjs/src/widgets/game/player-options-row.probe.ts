@@ -27,8 +27,8 @@ export function model(playerOptions: PlayerOptionsSummary): GameViewModel {
     description: '',
     tileSize: 16,
     path: '',
-    gameRules: { players: 1, heartsEmpty: null, switchable: [], alwaysOn: [] },
-    checkup: [],
+    gameRules: () => ({ players: 1, heartsEmpty: null, switchable: [], alwaysOn: [] }),
+    checkup: () => [],
     startMap: null,
     hero: null,
     moreHeroes: [],
@@ -54,7 +54,7 @@ export function model(playerOptions: PlayerOptionsSummary): GameViewModel {
       tasks: [],
       languages: { default: 'en', others: [], plain: 'en' },
       isOn: false,
-      neverDone: [],
+      neverDone: () => [],
     },
   }
 }

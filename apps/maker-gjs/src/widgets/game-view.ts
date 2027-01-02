@@ -132,10 +132,10 @@ export interface GameViewModel {
   description: string
   tileSize: number
   path: string
-  /** The switchable game systems + the always-on base layer. */
-  gameRules: GameRulesModel
-  /** What stops the game from working, already ordered (`buildGameCheckup`). */
-  checkup: readonly CheckupRow[]
+  /** The switchable game systems + the always-on base layer. Asked for once somebody opens that section. */
+  gameRules: () => GameRulesModel
+  /** What stops the game from working, already ordered (`buildGameCheckup`). Asked for as `gameRules`. */
+  checkup: () => readonly CheckupRow[]
   /** The map the game opens on, or `null` when none is set. */
   startMap: StartMapOption | null
   /** The character the player is, or `null` when none is set. */
@@ -422,8 +422,10 @@ export class GameView extends ResponsiveEditorView {
   private readonly _coveringButtons: CoveringPageButtons
 
   private readonly _titlePicture: TitlePictureRow
-  /** The rows of these pages grow with the game, so each page makes its own when it is opened. */
+  /** Each of these is made when it is opened: its rows grow with the game, or it has much to draw. */
   private readonly _untilShown = {
+    rules: this._untilSectionShown('rules'),
+    look: this._untilSectionShown('look'),
     items: this._untilSectionShown('items'),
     flags: this._untilSectionShown('flags'),
     routines: this._untilSectionShown('routines'),
@@ -701,10 +703,12 @@ export class GameView extends ResponsiveEditorView {
     this._title_row.set_active(model?.title.isOn ?? true)
     this._titlePicture.show(model?.title ?? null)
     this._setCover(model)
-    this._untilShown.checkup.fillWith(() => this._setCheckup(model?.checkup ?? []))
+    this._untilShown.checkup.fillWith(() => this._setCheckup(model?.checkup() ?? []))
     this._setCredits(model?.credits ?? [])
     this._setLanguages(model?.languages ?? [])
-    if (model) this._look_section.setLook(model.look)
+    this._untilShown.look.fillWith(() => {
+      if (model) this._look_section.setLook(model.look)
+    })
     this._look_section.set_sensitive(model !== null)
     this._untilShown.flags.fillWith(() => this._setFlags(model?.flags ?? []))
     this._tasks_page.setData(model?.tasks ?? null)
@@ -713,7 +717,7 @@ export class GameView extends ResponsiveEditorView {
     this._sounds_page.setData(model?.sounds ?? null)
     this._untilShown.routines.fillWith(() => this._setRoutines(model?.routines ?? []))
     this._updateDialogs(model)
-    this._setGameRules(model?.gameRules ?? null)
+    this._untilShown.rules.fillWith(() => this._setGameRules(model?.gameRules() ?? null))
     this._loading = false
   }
 

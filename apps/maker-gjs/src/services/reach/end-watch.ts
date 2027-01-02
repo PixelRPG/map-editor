@@ -1,10 +1,6 @@
-import GLib from '@girs/glib-2.0'
-
+import { InQuiet, PIECE_MS } from '../in-quiet.ts'
 import type { ReachInput } from './reach-world.ts'
 import { NO_ANSWERS, type WalkAnswers, walkAnswers } from './walk-answers.ts'
-
-/** How long one piece of work may hold up the window: well inside a frame. */
-const PIECE_MS = 6
 
 /**
  * Finds out whether a game can be finished without holding up the window. A
@@ -15,7 +11,7 @@ const PIECE_MS = 6
 export class EndWatch {
   private _answers: WalkAnswers = NO_ANSWERS
   private _path: string | null = null
-  private _source = 0
+  private _walk: InQuiet<WalkAnswers> | null = null
   private _isTelling = false
 
   constructor(
@@ -32,42 +28,25 @@ export class EndWatch {
     this.stop()
     if (path !== this._path) this._answers = NO_ANSWERS
     this._path = path
-    const work = walkAnswers(input)
-    if (this._goOn(work)) return this._answers
-    this._source = GLib.idle_add(GLib.PRIORITY_LOW, () => {
-      const before = JSON.stringify(this._answers)
-      if (!this._goOn(work)) return GLib.SOURCE_CONTINUE
-      this._source = 0
-      if (JSON.stringify(this._answers) !== before) this._tell()
-      return GLib.SOURCE_REMOVE
-    })
+    this._walk = new InQuiet(walkAnswers(input), (answers) => this._take(answers), this._pieceMs)
+    this._answers = this._walk.tryNow()?.made ?? this._answers
     return this._answers
   }
 
   stop(): void {
-    if (this._source) GLib.source_remove(this._source)
-    this._source = 0
+    this._walk?.stop()
+    this._walk = null
   }
 
-  private _tell(): void {
+  private _take(answers: WalkAnswers): void {
+    const isNews = JSON.stringify(answers) !== JSON.stringify(this._answers)
+    this._answers = answers
+    if (!isNews) return
     this._isTelling = true
     try {
       this._onChange()
     } finally {
       this._isTelling = false
     }
-  }
-
-  /** One piece; `true` once the answer is there. */
-  private _goOn(work: Generator<void, WalkAnswers>): boolean {
-    const until = performance.now() + this._pieceMs
-    do {
-      const { done, value } = work.next()
-      if (done) {
-        this._answers = value
-        return true
-      }
-    } while (performance.now() < until)
-    return false
   }
 }
