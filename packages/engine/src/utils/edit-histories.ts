@@ -69,6 +69,43 @@ export class EditHistories {
     if (stack) stack.cursor = Math.max(0, stack.cursor - 1)
   }
 
+  /** The map whose stack has `step` as done, or `null`: it was undone, or is too long ago. */
+  private homeOf(step: Command): string | null {
+    for (const [mapId, { commands, cursor }] of this.stacks) {
+      const at = commands.indexOf(step)
+      if (at >= 0 && at < cursor) return mapId
+    }
+    return null
+  }
+
+  /** Whether `step` is done and can be taken back. */
+  isDone(step: Command): boolean {
+    return this.homeOf(step) !== null
+  }
+
+  /**
+   * Make `step` what an undo takes back next, whatever was done after it: on
+   * `mapId` if a part of it is there, for that is the map where somebody can
+   * undo. Answers the command that stands for all of it now, or `null` when it is not done.
+   */
+  bringUp(step: Command, mapId: string | null): JoinedCommand | null {
+    const home = this.homeOf(step)
+    if (home === null) return null
+    const all = [{ mapId: home, command: step }, ...this.joinedTo(step)]
+    const top = all.find((part) => part.mapId === mapId) ?? all[0]
+    this.drop(step)
+    this.joined.delete(step)
+    this.joined.set(
+      top.command,
+      all.filter((part) => part !== top),
+    )
+    const stack = this.stacks.get(top.mapId) ?? new UndoStackComponent()
+    this.stacks.set(top.mapId, stack)
+    stack.commands.splice(stack.cursor, 0, top.command)
+    stack.cursor += 1
+    return top
+  }
+
   /** `step` is no step of its map any more: what it did was taken back another way. */
   drop(step: Command): void {
     for (const stack of this.stacks.values()) {

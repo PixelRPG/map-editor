@@ -1,6 +1,7 @@
 import { BUILT_IN_GAME_SYSTEMS, GAME_UI, type GameSystemSettings, sameJsonValue, takenBack } from '@pixelrpg/engine'
 
-import type { Changed, Later } from './difference.ts'
+import type { Changed } from '../../services/built-step.ts'
+import type { Later } from './difference.ts'
 
 type System = GameSystemSettings[string]
 

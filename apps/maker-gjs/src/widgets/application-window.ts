@@ -184,8 +184,7 @@ import type { PicturePlace, PiecePlace } from '../services/picture-edits.ts'
 import { PictureKeeper, sheetPicture } from '../services/picture-keeper.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import { pictureSizes } from '../services/picture-sizes.ts'
-import { doForFigure, type FigureDeed, type FigureOutcome } from '../services/figure-door.ts'
-import { reportFigureStep } from '../services/figure-news.ts'
+import { AssistantInApp } from '../services/assistant-in-app.ts'
 import { whenCalm } from '../services/when-calm.ts'
 import { type ActionScope, WindowControl } from '../services/window-control.ts'
 import { WorldAndMap } from '../services/world-and-map.ts'
@@ -448,8 +447,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       // Nobody is taken out of their own run, and a new map can take longer than the word of who is on it.
       if (this._ownRun.hasTheMap || !this._scenes.getScene(place.id)) return false
       // The map that was open last is still the current one on every other page.
-      if (place.id === this._scenes.currentSceneId && this._router.currentView === 'map') return true
-      this._scenes.open(place.id)
+      this._scenes.goTo(place.id, this._router.currentView === 'map')
       return true
     },
   })
@@ -484,6 +482,14 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     activeLayerId: () => this._scene_editor_view.chosenLayerId,
     following: () => this._ownRun.friendOnMap.isFollowing,
     isFading: () => this._worldAndMap.isFading,
+  })
+  /** Does what an assistant asks for, here where the game is. */
+  readonly assistant: AssistantInApp = new AssistantInApp({
+    store: this._projectStore,
+    toasts: this._toasts,
+    engine: () => this._engineCtl.engine?.excalibur ?? null,
+    saveMaps: () => this._mapPersistCtl.flushed(),
+    openMap: (mapId, ready) => this._scenes.goTo(mapId, this._router.currentView === 'map', ready),
   })
   /** How this person likes the long lists; nobody else sees it. */
   private readonly _listMemory: ListMemory = storedListMemory(() => this._loadedProject?.projectPath ?? null)
@@ -839,8 +845,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     playAlong: (target) => this._playingAlong.go(target),
     saveOpenGame: () => this.saveOrTell() === null,
     storeEdits: () => {
-      this._mapPersistCtl.flush()
-      return !this._projectStore.unsaved && this._mapPersistCtl.unsaved === null
+      return this._mapPersistCtl.flushed() === null && !this._projectStore.unsaved
     },
     openSharedCopy: (path) => this._projects.loadSandbox(path),
     getMapInView: () => (this._router.currentView === 'map' ? this._scenes.currentSceneId : null),
@@ -2343,7 +2348,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   }
 
   private _sayStep(direction: 'undo' | 'redo', step: HistoryStep): void {
-    const words = step.changed ? libraryStepWords(this._projectStore, direction, step.command) : null
+    const ofLibrary = step.changed ? libraryStepWords(this._projectStore, direction, step.command) : null
+    const words = ofLibrary ?? (step.changed ? this.assistant.wordsOfStep(step.command, direction) : null)
     if (words) {
       this._scene_editor_view.refreshSelectedPlacement()
       this._scene_editor_view.sayStep(words)
@@ -2729,13 +2735,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   /** Where the open game is; `null` while none is open. */
   get openGamePath(): string | null {
     return this._loadedProject?.projectPath ?? null
-  }
-
-  /** {@link FigureDoorHost}: what an assistant asks for is done here, where the game is, and can be taken back here. */
-  async doForFigure(deed: FigureDeed): Promise<FigureOutcome> {
-    const outcome = await doForFigure(this._projectStore, deed)
-    if ('step' in outcome && outcome.step) reportFigureStep(this._projectStore, this._toasts, outcome.step)
-    return outcome
   }
 }
 

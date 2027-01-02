@@ -18,6 +18,7 @@ import {
   setFigurePoints,
   takePointsBack,
 } from './figure-points-step.ts'
+import { type BuiltStep, readBuiltStep } from './built-step.ts'
 import { openNameOf } from './game-holds.ts'
 import type { MovesStore } from './moves-in-game.ts'
 import {
@@ -31,14 +32,18 @@ import {
 } from './steps-step.ts'
 
 /**
- * How an assistant gives a figure pictures, puts its hand and its head right, or
- * lets a picture move in steps it drew, while the game is open in the app: the
- * app has the game in memory, so it does it itself, and the person sees it at once.
+ * How an assistant works on a game while it is open in the app: the app has the
+ * game in memory, so it does it itself, and the person sees it at once.
  *
  * This is no way to drive the app. Who calls can add pictures to a figure of the
  * game that is open, say where its hand and its head are, draw steps for a picture
  * nobody else drew any for, and take back what was done so; no picture that was
- * there before can be changed. So it is there without `PIXELRPG_CONTROL`.
+ * there before can be changed. And it can paint on the maps of that game and put
+ * there, change, move and take away what stands on them (`built-step.ts`), which
+ * the person undoes as a step of their own. Nothing else of the game or of the app is in
+ * reach, and nothing at all while the person has paused the assistant. Whoever is on
+ * the session bus can call: the programs of this person on this computer, which could
+ * write the files of the game as well. So it is there without `PIXELRPG_CONTROL`.
  */
 
 /** What was done for an assistant, and how to take it back. */
@@ -51,9 +56,18 @@ export type FigureDeed =
   | ({ readonly do: 'steps' } & StepsStep)
   | { readonly do: 'take-back'; readonly step: AssistantStep }
 
-/** What became of it. `step`: how to take back what was done; `null` after a step was taken back. */
+/** What only the app itself can do: write what the person did, so that it can be read, and build on the maps. */
+export type AppDeed = FigureDeed | { readonly do: 'save' } | { readonly do: 'build'; readonly step: BuiltStep }
+
+/** Why the app did not do one of those. `names`: what somebody changed meanwhile. */
+type AppProblem =
+  | { readonly kind: 'busy' | 'run' | 'unsaved' }
+  | { readonly kind: 'changed'; readonly names: readonly string[] }
+
+/** What became of it. `step`: how to take back what was done; `null` where there is nothing the caller has to keep for that. */
 export type FigureOutcome =
   | { readonly step: AssistantStep | null }
+  | { readonly problem: AppProblem }
   /** `earlier`: this app did not do the step, so nobody here can tell whether it is one. */
   | { readonly problem: FigureProblem | { readonly kind: 'closed' | 'paused' | 'earlier' } }
 
@@ -91,7 +105,7 @@ export interface FigureDoorHost {
   /** The path of the open game. */
   projectPath(): string | null
   isAssistantPaused(): boolean
-  do(deed: FigureDeed): Promise<FigureOutcome>
+  do(deed: AppDeed): Promise<FigureOutcome>
 }
 
 /** The side of the app. */
@@ -128,7 +142,7 @@ export class FigureDoor {
     const path = this.host.projectPath()
     if (!path || openNameOf(path) !== name) return { problem: { kind: 'closed' } }
     if (this.host.isAssistantPaused()) return { problem: { kind: 'paused' } }
-    const deed = readDeed(text)
+    const deed = readAppDeed(text)
     if (!deed) return { problem: { kind: 'size' } }
     if (deed.do === 'take-back' && !this.done.some((one) => isSame(one, { path, step: deed.step }))) {
       return { problem: { kind: 'earlier' } }
@@ -148,7 +162,7 @@ export class FigureDoor {
 }
 
 /** The side of the assistant: `null` when no app has this game open, or it is too old to have the door. */
-export async function askOpenApp(projectPath: string, deed: FigureDeed): Promise<FigureOutcome | null> {
+export async function askOpenApp(projectPath: string, deed: AppDeed): Promise<FigureOutcome | null> {
   const name = openNameOf(projectPath)
   if (!name) return null
   const { promise, resolve } = Promise.withResolvers<FigureOutcome | null>()
@@ -175,13 +189,22 @@ export async function askOpenApp(projectPath: string, deed: FigureDeed): Promise
 /** As both are once they went over the bus. */
 const isSame = (one: object, other: object) => sameJsonValue(JSON.parse(JSON.stringify(one)), other)
 
-export function writtenDeed(deed: FigureDeed): string {
+export function writtenDeed(deed: AppDeed): string {
   if (deed.do !== 'add') return JSON.stringify(deed)
   const pictures = deed.pictures.pictures.map(({ id, png }) => ({ id, png: bytesToBase64(png) }))
   return JSON.stringify({ do: deed.do, pictures: { ...deed.pictures, pictures } })
 }
 
-/** `null` for what is no deed. Whether its pictures fit the figure is looked at when it is done. */
+/** What came over the bus, `null` for what is no deed. */
+function readAppDeed(text: string): AppDeed | null {
+  const deed = parsed(text)
+  if (deed?.do === 'save') return { do: 'save' }
+  if (deed?.do !== 'build') return readDeed(text)
+  const step = readBuiltStep(deed.step)
+  return step && { do: 'build', step }
+}
+
+/** `null` for what is no deed for a figure or a picture. Whether its pictures fit the figure is looked at when it is done. */
 export function readDeed(text: string): FigureDeed | null {
   const deed = parsed(text)
   if (deed?.do === 'add' && isRecord(deed.pictures)) {

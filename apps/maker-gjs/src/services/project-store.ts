@@ -27,6 +27,7 @@ import {
   type TaskData,
   type RoutineDefinition,
   type ItemDefinition,
+  type JoinedCommand,
   newIdMark,
   type FlagData,
   type FlagKind,
@@ -131,6 +132,9 @@ import {
   resizeMap,
   undoStep,
   commandOnMap,
+  stepOnMaps,
+  type StepWaits,
+  takeStepBack,
 } from './own-map-edit.ts'
 import { type ChangedRecord, OneStep } from './one-step.ts'
 import { askersFor } from './people-asked-for.ts'
@@ -742,6 +746,26 @@ export class ProjectStore {
   /** Take a step back while it is the newest one of its map. */
   undoStep(mapId: string, command: Command): boolean {
     return undoStep(this._stepPorts(), mapId, command)
+  }
+
+  /** One step of somebody with `origin` on several maps, see {@link stepOnMaps}. */
+  stepOnMaps(edits: readonly JoinedCommand[], origin: string, prepare: () => void): Command | StepWaits {
+    return stepOnMaps(this._stepPorts(), edits, origin, prepare)
+  }
+
+  /** Take it back, whatever was done after it, see {@link takeStepBack}. */
+  takeStepBack(step: Command): boolean {
+    return takeStepBack(this._stepPorts(), step)
+  }
+
+  /** Whether `step` is done on some map and can be taken back. */
+  isStepDone(step: Command): boolean {
+    return this._project?.editHistories.isDone(step) ?? false
+  }
+
+  /** The map `mapId` as it is right now, with what was painted a moment ago. */
+  mapNow(mapId: string): MapData | null {
+    return this._mapWithPaint(mapId)
   }
 
   /** Whether `command` still is what an undo on this map would take back. */

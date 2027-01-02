@@ -53,7 +53,7 @@ export async function handAndHead(size?: Parameters<typeof openGame>[0]) {
     store,
     /** What an assistant puts right, as it comes through the door. */
     async assistantSets(sheet: string, points: NamedPoints) {
-      const outcome = await window.doForFigure({ do: 'points', spriteSetId: sheet, points })
+      const outcome = await window.assistant.do({ do: 'points', spriteSetId: sheet, points })
       settle()
       return outcome
     },

@@ -1433,6 +1433,11 @@ msgstr ""
 msgid "An area with its own music keeps it"
 msgstr ""
 
+#. Translators: %s is what the assistant built, in its own words, as "a fence around the pond".
+#, javascript-format
+msgid "An assistant built: %s"
+msgstr ""
+
 #, javascript-format
 msgid "An assistant changed “Hand and head” of “%s”"
 msgstr ""
@@ -1446,6 +1451,11 @@ msgid "An assistant drew steps for “%s”"
 msgstr ""
 
 msgid "An assistant is changing this game just now. Try again in a moment."
+msgstr ""
+
+#. Translators: %s is what the assistant had built, in its own words, as "a fence around the pond".
+#, javascript-format
+msgid "An assistant took back: %s"
 msgstr ""
 
 msgid "An item is something the player can pick up. Give it a name."
@@ -8291,6 +8301,9 @@ msgstr ""
 msgid "Take “Enemy” away there and add it again."
 msgstr ""
 
+msgid "Taken back: what the assistant built"
+msgstr ""
+
 msgid "Takes it"
 msgstr ""
 
@@ -8477,6 +8490,9 @@ msgid "Texts of a language"
 msgstr ""
 
 msgid "That animation has no pictures yet"
+msgstr ""
+
+msgid "That cannot be undone right now."
 msgstr ""
 
 msgid "That day could not be opened. Try another one."
@@ -8922,6 +8938,9 @@ msgstr ""
 msgid "The roof in blue"
 msgstr ""
 
+msgid "The same was changed since, so it stays."
+msgstr ""
+
 msgid "The size is bigger than the picture"
 msgstr ""
 
@@ -9004,6 +9023,9 @@ msgstr ""
 
 #. Translators: above the words of a branch: “If the key is in the bag. Then it says: …. Otherwise it says: …”.
 msgid "Then it says"
+msgstr ""
+
+msgid "There again: what the assistant built"
 msgstr ""
 
 msgid "There are holes in the ground of this map. Fill them first."

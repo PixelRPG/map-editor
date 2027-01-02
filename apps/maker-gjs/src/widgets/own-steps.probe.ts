@@ -94,7 +94,7 @@ export async function assistantDrawsForTheSign() {
     },
   }
   const isBare = !row.get_visible()
-  const outcome = await both.window.doForFigure({ do: 'steps', place: SIGN, moves })
+  const outcome = await both.window.assistant.do({ do: 'steps', place: SIGN, moves })
   await until(() => row.get_mapped())
   const isToUndo = inside._actions.lookup_action('undo')?.get_enabled()
   const [toast] = [...toasts]
