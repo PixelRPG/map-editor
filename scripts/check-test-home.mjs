@@ -11,6 +11,7 @@
  * `HOME` and a temp folder made for this check, and it writes into every folder
  * a test could reach. It fails (exit 1) when anything lies in one of the two
  * afterwards (every second run is red, which must not matter), or when the entry does not import `needs-test-home`.
+ * The spec is in the part twice: the second time it must find nothing that the app keeps (`tidy-home.mjs`).
  */
 import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -46,10 +47,15 @@ const folders = {
   temp: GLib.get_tmp_dir(),
   documents: GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) ?? GLib.get_home_dir(),
 }
+const ofTheApp = [folders.data + '/pixelrpg', folders.data + '/pixelrpg-maker', folders.state + '/pixelrpg-maker',
+  folders.cache + '/pixelrpg-maker', folders.documents]
 export default async () => {
   await describe('home', async () => {
+    await it('finds nothing that the app kept in the spec before', async () => {
+      expect(ofTheApp.filter((folder) => GLib.file_test(folder, GLib.FileTest.EXISTS))).toStrictEqual([])
+    })
     await it('writes everywhere', async () => {
-      for (const folder of Object.values(folders)) {
+      for (const folder of [...Object.values(folders), ...ofTheApp]) {
         GLib.mkdir_with_parents(folder, 0o755)
         GLib.file_set_contents(folder + '/left-by-a-test', 'x')
       }
@@ -88,8 +94,9 @@ async function check(name, scratch, isRed) {
   const home = join(scratch, name, 'home')
   const temp = join(scratch, name, 'tmp')
   for (const folder of [home, temp, join(dir, OUT)]) mkdirSync(folder, { recursive: true })
-  writeFileSync(join(dir, OUT, 'home.spec.ts'), SPEC)
-  const entry = writeEntry(dir, `${OUT}/entry.mts`, 'gjs', new Map([['1', [`${OUT}/home.spec.ts`]]]))
+  const specs = ['home', 'home-again'].map((spec) => `${OUT}/${spec}.spec.ts`)
+  for (const spec of specs) writeFileSync(join(dir, spec), SPEC)
+  const entry = writeEntry(dir, `${OUT}/entry.mts`, 'gjs', new Map([['1', specs]]))
   if (!/^import '@pixelrpg\/(?:drawing|engine)\/needs-test-home'$/m.test(readFileSync(join(dir, entry), 'utf8')))
     problems.push(`${name}: the entry of its tests does not import needs-test-home from @pixelrpg/engine or drawing`)
 
