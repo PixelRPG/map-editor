@@ -26,11 +26,34 @@ export default async () => {
         expect(after.slice(0, before.length)).toStrictEqual(before)
         const ofSheet = ['Path', 'Pond', 'Tilled soil', 'Fence']
         const own = ['Red carpet', 'Moss', 'Lava']
-        expect(names(after)).toStrictEqual(isSmall ? ['+', ...ofSheet, ...own] : [...ofSheet, '+', ...own])
+        expect(names(after)).toStrictEqual(['+', ...ofSheet, ...own])
         expect(await row.bringIntoSight('Lava')).toBe(true)
         row.close()
       })
     }
+
+    await it('has the way to draw first in the row above, and no bar across the words on a phone', async () => {
+      for (const isSmall of [false, true]) {
+        const row = await openRow(isSmall)
+        await row.show(OF_SHEET)
+        expect(row.above()).toStrictEqual({
+          begins: 'win.draw-tiles',
+          isWhole: true,
+          hasWalls: !isSmall,
+          hasBars: [!isSmall, !isSmall],
+        })
+        row.close()
+      }
+    })
+
+    await it('keeps the button for a new one in its place, whatever comes into the hand', async () => {
+      const row = await openRow(true)
+      await row.show(OF_SHEET)
+      const [before] = row.places(OF_SHEET)
+      await row.holdLarge()
+      expect(row.places(OF_SHEET)[0]).toStrictEqual(before)
+      row.close()
+    })
 
     await it('is as it was without any, and has room for its bar with some', async () => {
       const row = await openRow(false)

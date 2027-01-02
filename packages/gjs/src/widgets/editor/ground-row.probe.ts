@@ -52,6 +52,22 @@ export async function openRow(isSmall: boolean) {
       return all.sort((one, other) => one.from - other.from)
     },
     height: () => row.get_height(),
+    /** The row above it: what it begins with, whether its switch for the walls is there, and whether a bar lies over either. */
+    above() {
+      const first = page._tileset_row.get_first_child() as Gtk.Button
+      const [, bounds] = first.compute_bounds(page._tileset_row)
+      return {
+        begins: first.get_action_name(),
+        isWhole: first.get_width() > 0 && bounds.get_x() >= 0,
+        hasWalls: page._walls_toggle.get_visible(),
+        hasBars: [page._tileset_scroller, row].map((one) => one.hscrollbarPolicy === Gtk.PolicyType.AUTOMATIC),
+      }
+    },
+    /** A picture that can be pulled larger comes into the hand, and the button for that into the row. */
+    async holdLarge() {
+      page.setCanPull(true)
+      await atRest(window)
+    },
     /** How much is free below the lowest chip, where the bar of the row lies. */
     roomForBar: () =>
       row.get_height() - Math.max(...groups.filter((one) => one.get_visible()).map((one) => one.get_height())),

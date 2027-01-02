@@ -80,6 +80,32 @@ template $PixelRpgBrushPage : Adw.Bin {
             orientation: horizontal;
             spacing: 6;
 
+            // First, or whoever wants a tree of their own looks for it in vain: it was two dialogs away.
+            Gtk.Button {
+              action-name: "win.draw-tiles";
+              tooltip-text: _("Draw a picture and put it on the map");
+              valign: center;
+              styles ["flat"]
+
+              child: Gtk.Box draw_box {
+                orientation: vertical;
+                spacing: 3;
+
+                Gtk.Image {
+                  icon-name: "pencil-symbolic";
+                }
+
+                Gtk.Label draw_words {
+                  label: _("Draw it yourself");
+                  // In two lines beside a map, for the chips need the room.
+                  wrap: true;
+                  max-width-chars: 8;
+                  justify: center;
+                  styles ["caption"]
+                }
+              };
+            }
+
             // One chip per tileset the map references — thumbnail plus
             // name, scrolling sideways. This is the ONLY way to change
             // the painting tileset; there is no second "Switch…" path to
@@ -162,7 +188,30 @@ template $PixelRpgBrushPage : Adw.Bin {
             child: Gtk.Box terrain_box {
               spacing: 6;
 
-              // Behind the buildings, which begin this row on a phone.
+              // First: what is always there keeps its place, and the end of the row is out of sight.
+              Gtk.Button own_ground_button {
+                valign: center;
+                action-name: "win.draw-ground";
+                tooltip-text: _("Draw a ground of your own");
+                styles ["flat"]
+
+                child: Gtk.Box own_ground_box {
+                  orientation: vertical;
+                  spacing: 3;
+
+                  Gtk.Image {
+                    icon-name: "list-add-symbolic";
+                  }
+
+                  Gtk.Label {
+                    // Translators: a button beside kinds of ground, as path and water: draw a ground of your own. Short, it stands below an icon.
+                    label: C_("ground", "Own ground");
+                    styles ["caption"]
+                  }
+                };
+              }
+
+              // Behind the buildings, which are in this row on a phone.
               Gtk.Separator building_line {
                 visible: false;
                 orientation: vertical;
@@ -181,29 +230,6 @@ template $PixelRpgBrushPage : Adw.Bin {
                 accessibility {
                   label: _("Ground");
                 }
-              }
-
-              // Behind the grounds there are, and on a phone before them, for there their end is out of sight.
-              Gtk.Button own_ground_button {
-                valign: center;
-                action-name: "win.draw-ground";
-                tooltip-text: _("Draw a ground of your own");
-                styles ["flat"]
-
-                child: Gtk.Box own_ground_box {
-                  orientation: vertical;
-                  spacing: 3;
-
-                  Gtk.Image {
-                    icon-name: "list-add-symbolic";
-                  }
-
-                  Gtk.Label own_ground_word {
-                    // Translators: a button beside kinds of ground, as path and water: draw a ground of your own. Short, it stands below an icon.
-                    label: C_("ground", "Your own");
-                    styles ["caption"]
-                  }
-                };
               }
 
               // Last, so that those of the sheet stay where they are.
@@ -231,7 +257,7 @@ template $PixelRpgBrushPage : Adw.Bin {
             child: Gtk.Box building_box {};
           }
 
-          // Only while a picture of several tiles is in the hand. On a phone it begins the row of the ground brushes.
+          // Only while a picture of several tiles is in the hand. On a phone it is in the row of the ground brushes.
           Gtk.Button pull_button {
             visible: false;
             halign: start;

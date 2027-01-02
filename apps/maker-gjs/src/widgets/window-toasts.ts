@@ -178,6 +178,7 @@ export class WindowToasts {
     if (isAnswer) toast.set_priority(Adw.ToastPriority.HIGH)
     this._wrapOnPhone(toast, words, buttonLabel.length > LONG_BUTTON ? 9 : 14)
     toast.connect('button-clicked', () => {
+      this._chosen.add(toast)
       toast.dismiss()
       onChosen()
     })
@@ -191,6 +192,18 @@ export class WindowToasts {
   /** The same after a tap that asks: it does not wait behind what was said before. */
   answer(words: string, buttonLabel: string, onChosen: () => void): Adw.Toast {
     return this.offer(words, buttonLabel, onChosen, undefined, true)
+  }
+
+  /** Somebody took what they offer. */
+  private readonly _chosen = new WeakSet<Adw.Toast>()
+
+  /** Do `next` once an {@link offer} is over and nobody took it; at once where that is so already. */
+  whenNotTaken(toast: Adw.Toast, next: () => void): void {
+    const go = () => {
+      if (this._moving !== toast && !this._chosen.has(toast)) next()
+    }
+    if (this.isUp(toast)) toast.connect('dismissed', go)
+    else go()
   }
 
   /** Those that stay until they are answered, at the usual place. */

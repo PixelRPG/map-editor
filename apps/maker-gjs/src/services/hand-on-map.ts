@@ -1,3 +1,4 @@
+import type Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 import {
   type EngineEvent,
@@ -29,10 +30,20 @@ export interface HandOnMapHost {
   readonly store: ProjectStore
   readonly scenes: Pick<SceneNavigator, 'currentSceneId' | 'getScene' | 'open' | 'scenes'>
   readonly places: Pick<MapPlaces, 'ordered' | 'remembered'>
-  readonly toasts: Pick<WindowToasts, 'about' | 'askForMap' | 'offer' | 'settle' | 'showNotice' | 'showToast'>
+  readonly toasts: Pick<
+    WindowToasts,
+    'about' | 'askForMap' | 'offer' | 'settle' | 'showNotice' | 'showToast' | 'whenNotTaken'
+  >
   mapView(): Pick<
     SceneEditorView,
-    'brushes' | 'lacksThing' | 'offerThings' | 'popBrushBadge' | 'selectTerrainBrush' | 'setArmedObjectBrush'
+    | 'brushes'
+    | 'collapseSheet'
+    | 'lacksThing'
+    | 'offerThings'
+    | 'paintWithNewGround'
+    | 'popBrushBadge'
+    | 'selectTerrainBrush'
+    | 'setArmedObjectBrush'
   >
   /** Take a thing or a character in the hand, as its card does. */
   takeThing(defId: string): void
@@ -45,6 +56,8 @@ export class HandOnMap {
   private _isSilent = false
   /** The map and the words said of a piece last, so ten houses in a row do not say them ten times. */
   private _saidOfPiece = ''
+  /** A question stands where the words for the next tap come after it. */
+  private _question: Adw.Toast | null = null
 
   constructor(private readonly _host: HandOnMapHost) {}
 
@@ -84,6 +97,7 @@ export class HandOnMap {
 
   /** Another thing is in the hand, or none. */
   thingChanged(defId: string | null): void {
+    this._question = null
     this._host.toasts.settle(Matter.ThingInHand)
     if (this._host.mapView().setArmedObjectBrush(defId) && !this._isSilent) this.sayTapTheMap()
   }
@@ -95,6 +109,35 @@ export class HandOnMap {
     this._paintWithPicked()
     if (taken.building) this._sayForMap(() => _('Drag on the map to build it as big as you like.'))
     else this.sayTapTheMap()
+  }
+
+  /** What somebody has just drawn is the brush now: the next tap lays it. A `question` about it is read first. */
+  drawnPictureTaken(question: Adw.Toast | null): void {
+    this._paintWithPicked()
+    if (question) this._askFirst(question)
+    else this.sayTapTheMap()
+  }
+
+  private _askFirst(question: Adw.Toast): void {
+    this._host.mapView().collapseSheet()
+    this._question = question
+    this._host.toasts.whenNotTaken(question, () => {
+      if (this._question === question) this.sayTapTheMap()
+    })
+  }
+
+  /** The person laid something on the map: nobody has to tell them how. */
+  laid(): void {
+    this._question = null
+    this._host.toasts.settle(Matter.ThingInHand)
+  }
+
+  /** The same with a ground, of which one tap is a single stone of the path. */
+  drawnGroundTaken(id: string): void {
+    this._host.mapView().paintWithNewGround(id)
+    this._sayForMap(() =>
+      forInput(this._host.window, { mouse: _('Click the map to paint'), finger: _('Tap the map to paint') }),
+    )
   }
 
   /** A tile of the map was picked up. */
@@ -154,6 +197,9 @@ export class HandOnMap {
 
   private _sayForMap(words: () => string): void {
     const { toasts } = this._host
+    this._question = null
+    // On a phone it lies on the map one is to tap.
+    this._host.mapView().collapseSheet()
     // It goes with the tap; somebody who looks for the place first can still read it.
     toasts.askForMap(() => toasts.about(Matter.ThingInHand, () => toasts.showNotice(words())))
   }

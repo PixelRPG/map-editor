@@ -31,6 +31,8 @@ export declare const InternalChildren: [
   "mode_stack",
   "tiles_pane",
   "tileset_row",
+  "draw_box",
+  "draw_words",
   "tileset_scroller",
   "tileset_chips",
   "more_box",
@@ -38,11 +40,10 @@ export declare const InternalChildren: [
   "walls_box",
   "terrain_row",
   "terrain_box",
-  "building_line",
-  "terrain_chips",
   "own_ground_button",
   "own_ground_box",
-  "own_ground_word",
+  "building_line",
+  "terrain_chips",
   "own_ground_chips",
   "building_row",
   "building_box",
@@ -74,6 +75,8 @@ export interface Children {
   _mode_stack: Gtk.Stack;
   _tiles_pane: Gtk.Box;
   _tileset_row: Gtk.Box;
+  _draw_box: Gtk.Box;
+  _draw_words: Gtk.Label;
   _tileset_scroller: Gtk.ScrolledWindow;
   _tileset_chips: Adw.ToggleGroup;
   _more_box: Gtk.Box;
@@ -81,11 +84,10 @@ export interface Children {
   _walls_box: Gtk.Box;
   _terrain_row: Gtk.ScrolledWindow;
   _terrain_box: Gtk.Box;
-  _building_line: Gtk.Separator;
-  _terrain_chips: Adw.ToggleGroup;
   _own_ground_button: Gtk.Button;
   _own_ground_box: Gtk.Box;
-  _own_ground_word: Gtk.Label;
+  _building_line: Gtk.Separator;
+  _terrain_chips: Adw.ToggleGroup;
   _own_ground_chips: Adw.ToggleGroup;
   _building_row: Gtk.ScrolledWindow;
   _building_box: Gtk.Box;

@@ -1226,6 +1226,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         this._mapLists.mapEdited()
       },
       commandDone: (mapId, command, origin, how) => {
+        // What was in the hand lies there.
+        if (origin === undefined) this._hand.laid()
         this._firstSteps.commandDone(mapId, command, origin)
         waterHint.commandDone(mapId, command, origin)
         groundOnWater.commandDone(mapId, command, origin)
@@ -1239,7 +1241,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       },
       placementsChanged: (placementId, byPeer) => {
         if (byPeer) this._scene_editor_view.followPeerEdit(placementId)
-        else this._toasts.settle(Matter.ThingInHand)
         // The sign may be gone, or back.
         this._refreshFirstSteps()
         this._projectStore.thingsChanged()
