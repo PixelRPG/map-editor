@@ -27,6 +27,7 @@ import { shareAsked, sharesOf } from './shares.mjs'
 import { entryFor, isGlPart, packagesWithSpecs, specsSaid, TIMES } from './specs.mjs'
 import {
   annotate,
+  crashLines,
   failureLines,
   ignoredTests,
   outOfTime,
@@ -127,7 +128,11 @@ async function runPart({ dir, entry, part, specs }) {
     dir,
     name: `${basename(dir)}: ${part}`,
     log,
-    problems: [...problemsOf(status, lines), ...specProblems(dir, specs, lines, status === 0)],
+    problems: [
+      ...(status === 0 ? [] : crashLines(dir, specs, lines)),
+      ...problemsOf(status, lines),
+      ...specProblems(dir, specs, lines, status === 0),
+    ],
     lines,
     tests: passedTests(lines),
     ignored: ignoredTests(lines).count,

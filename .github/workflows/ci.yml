@@ -139,6 +139,8 @@ jobs:
         run: |
           dnf install -y --setopt=install_weak_deps=False --disablerepo=fedora-cisco-openh264 \
             gjs \
+            gcc \
+            elfutils \
             pkgconf-pkg-config \
             glib2 \
             glib2-devel \
@@ -334,7 +336,7 @@ jobs:
         # needs a display is in the next two jobs, with the suite of the widgets.
         id: suites
         background: true
-        run: node scripts/run-test-parts.mjs packages/engine apps/maker-gjs
+        run: scripts/with-crash-stack.sh node scripts/run-test-parts.mjs packages/engine apps/maker-gjs
 
       # Beside the suites: nothing is stale any more, so nobody writes a file that
       # somebody else reads. The translations come before the build, which extracts them too.
@@ -495,7 +497,7 @@ jobs:
         # plus the end-to-end relay test, which spawns the GJS bundle
         # built in the build step above (via the pinned global `gjsify`
         # on PATH) and drives it with real `ws` clients from Node.
-        run: gjsify workspace @pixelrpg/signalling-server test
+        run: scripts/with-crash-stack.sh gjsify workspace @pixelrpg/signalling-server test
 
       - name: Run mcp-bridge tests (instance → D-Bus address routing)
         # The @pixelrpg/mcp-bridge suite. The bridge proper opens a live
@@ -504,20 +506,20 @@ jobs:
         # routing whose `sanitizeLabel` must stay byte-identical to the
         # maker's `sanitizeInstanceId` (else the bridge dials a name nobody
         # owns). Runs under both gjs + node.
-        run: gjsify workspace @pixelrpg/mcp-bridge test
+        run: scripts/with-crash-stack.sh gjsify workspace @pixelrpg/mcp-bridge test
 
       - name: Run game-browser tests (the built page holds what it asks for)
         # Reads apps/game-browser/dist from the build step above: every
         # built-in sound the engine names, the licences and the icon.
-        run: gjsify workspace @pixelrpg/game-browser test
+        run: scripts/with-crash-stack.sh gjsify workspace @pixelrpg/game-browser test
 
       - name: Run drawing tests (pictures as rows of letters)
-        run: gjsify workspace @pixelrpg/drawing test
+        run: scripts/with-crash-stack.sh gjsify workspace @pixelrpg/drawing test
 
       - name: Run home-line tests (what the server of the app gives and refuses)
         # Asks a real server on 127.0.0.1 what a browser would, and what
         # somebody would who means no good. GJS only.
-        run: gjsify workspace @pixelrpg/home-line test
+        run: scripts/with-crash-stack.sh gjsify workspace @pixelrpg/home-line test
 
       - name: Wait for the suites
         wait: suites
@@ -582,6 +584,8 @@ jobs:
         run: |
           dnf install -y --setopt=install_weak_deps=False --disablerepo=fedora-cisco-openh264 \
             gjs \
+            gcc \
+            elfutils \
             pkgconf-pkg-config \
             glib2 \
             glib2-devel \
@@ -627,7 +631,7 @@ jobs:
         # missing font is a visible cause, not a mystery number.
         run: |
           fc-match "Adwaita Sans"
-          node scripts/run-display-tests.mjs --share 1/2
+          scripts/with-crash-stack.sh node scripts/run-display-tests.mjs --share 1/2
 
       # A random game that ends with two different games has written down who did what.
       - name: Keep the logs of the display tests
@@ -699,7 +703,7 @@ jobs:
       - name: Run the other display tests
         run: |
           fc-match "Adwaita Sans"
-          node scripts/run-display-tests.mjs --share 2/2
+          scripts/with-crash-stack.sh node scripts/run-display-tests.mjs --share 2/2
 
       - name: Wait for the maker
         wait: maker
@@ -718,7 +722,7 @@ jobs:
         id: widgets
         if: ${{ !cancelled() }}
         background: true
-        run: node scripts/run-test-parts.mjs packages/gjs
+        run: scripts/with-crash-stack.sh node scripts/run-test-parts.mjs packages/gjs
 
       - name: Open a shipped project and map, and check the editor can edit it
         # Also when a display test is red: it says something else.
