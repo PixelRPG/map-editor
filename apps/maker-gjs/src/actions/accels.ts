@@ -80,6 +80,13 @@ export function takenFromGame(action: string, running: boolean): boolean {
   return !running || action === 'win.back'
 }
 
+const MAP_LETTERS: ReadonlySet<string> = new Set(['win.set-tool', 'win.edit-zones', 'win.first-steps'])
+
+/** Whether the letter of `action` is for the map alone, where somebody has to see it. */
+export function isMapLetter(action: string): boolean {
+  return MAP_LETTERS.has(action)
+}
+
 /**
  * The shortcut reference, grouped the way a person looks one up — by
  * task, not by the module the action happens to live in.

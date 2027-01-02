@@ -2174,12 +2174,12 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       performBack: (byEsc) => performBack(byEsc) !== 'none',
       togglePause: () => this._ownRun.togglePause(),
       deleteThing: () =>
-        this._router.currentView === 'map' &&
         !this._scene_editor_view.isPicking &&
         !this._engineCtl.engine?.excalibur?.isDraggingThing() &&
         this._scene_editor_view.deleteSelectedPlacement(),
       game: () => this._guest_view.game ?? this._engineCtl.engine,
       running: () => this._ownRun.actions?.isPlayedHere() || this._guest_view.game !== null,
+      onMapPage: () => this._router.currentView === 'map',
     })
     keepKeyboardPlace(this, {
       page: () => this._worldAndMap.shownPage,
