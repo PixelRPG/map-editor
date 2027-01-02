@@ -9,19 +9,26 @@ import {
 import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
 import { listCharacterViewModels } from '../services/cast-controller-view-model.ts'
-import { type FigureDeed, type FigureOutcome, readDeed, writtenDeed } from '../services/figure-door.ts'
-import type { FigurePictures, FigureStep, KeptStep } from '../services/figure-pictures.ts'
-import { isPointsStep, type PointsStep } from '../services/figure-points-step.ts'
+import {
+  type AssistantStep,
+  type FigureDeed,
+  type FigureOutcome,
+  readDeed,
+  writtenDeed,
+} from '../services/figure-door.ts'
+import type { FigurePictures, FigureStep } from '../services/figure-pictures.ts'
+import { isPointsStep } from '../services/figure-points-step.ts'
+import { isStepsStep } from '../services/steps-step.ts'
 import { NumberedFiles } from './numbered-files.ts'
 import type { DrawnOver } from './keep-instead.ts'
-import type { StepsKept } from './keep-steps.ts'
 import type { LargeStep } from './keep-large.ts'
 import type { Paper } from './papers.ts'
 import { sideNotes, usualFrames, usualSteps } from './raised-arms.ts'
+import { stepsProblem } from './steps-problems.ts'
 import { type Answer, Refusal } from './tool.ts'
 import { cellOf, type SheetOfGame, type Workbench } from './workbench.ts'
 
-/** What one call gave a figure or took from it. */
+/** What one call gave a figure or a picture, or took from it. */
 export interface KeptDeed {
   readonly why: string
   /** What takes it back, as {@link writtenDeed} writes it. */
@@ -29,7 +36,7 @@ export interface KeptDeed {
 }
 
 /** The last pictures the assistant gave a game and can take back, beside the game. */
-export class KeptPictures extends NumberedFiles<KeptDeed | DrawnOver | LargeStep | StepsKept> {
+export class KeptPictures extends NumberedFiles<KeptDeed | DrawnOver | LargeStep> {
   protected readonly letter = 'k'
   protected readonly kind = {
     name: 'step with pictures',
@@ -68,7 +75,8 @@ export async function figureStepBack(bench: Workbench, { why, back }: KeptDeed, 
 }
 
 /** What does once more what `step` did. */
-async function againOf(bench: Workbench, step: KeptStep | PointsStep): Promise<FigureDeed | null> {
+async function againOf(bench: Workbench, step: AssistantStep): Promise<FigureDeed | null> {
+  if (isStepsStep(step)) return { do: 'steps', ...step }
   if (isPointsStep(step)) return { do: 'points', spriteSetId: step.spriteSetId, points: step.points.after }
   const pictures = await picturesOf(bench, step)
   return pictures && { do: 'add', pictures }
@@ -84,7 +92,7 @@ export async function doneForFigure(
   deed: FigureDeed,
   again: FigureDeed | null = null,
   name?: string,
-): Promise<{ readonly said: string; readonly step: KeptStep | PointsStep | null }> {
+): Promise<{ readonly said: string; readonly step: AssistantStep | null }> {
   const outcome = await bench.game.forFigure(deed)
   if ('problem' in outcome) throw new Refusal(problemWords(outcome.problem, deed, name))
   const { step } = outcome
@@ -102,7 +110,8 @@ export async function doneForFigure(
 
 function idOf(deed: FigureDeed): string {
   if (deed.do === 'points') return deed.spriteSetId
-  return (deed.do === 'add' ? deed.pictures : deed.step).spriteSetId
+  const about = deed.do === 'add' ? deed.pictures : deed.do === 'steps' ? deed : deed.step
+  return 'place' in about ? about.place.spriteSetId : about.spriteSetId
 }
 
 export async function figureCalled(bench: Workbench, id: string): Promise<SheetOfGame> {
@@ -217,6 +226,9 @@ function notStored(): never {
 type Problem = Extract<FigureOutcome, { readonly problem: unknown }>['problem']
 
 function problemWords(problem: Problem, deed: FigureDeed, name = ''): string {
+  const steps = deed.do === 'take-back' ? deed.step : deed
+  const words = isStepsStep(steps) ? stepsProblem(problem, steps, name) : null
+  if (words) return words
   const id = idOf(deed)
   switch (problem.kind) {
     case 'there':

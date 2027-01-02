@@ -4,7 +4,11 @@ import { isOwnMovement, type OwnMovement, type SpriteSetData } from '@pixelrpg/e
 import { describe, expect, it, on } from '@gjsify/unit'
 
 import { stepsInGame } from '../services/steps-in-game.ts'
-import { benchAt, harvestCopy } from './bench.fixture.ts'
+import { readDeed, writtenDeed } from '../services/figure-door.ts'
+import { openNameOf } from '../services/game-holds.ts'
+import { movesInGame } from '../services/moves-in-game.ts'
+import { movementAt } from '../services/steps-step.ts'
+import { benchAt, besideOpenApp, harvestCopy } from './bench.fixture.ts'
 import { callTool } from './tool-list.ts'
 import type { Pictures } from './tool.ts'
 
@@ -195,6 +199,125 @@ export default async () => {
         },
         PATIENT,
       )
+    })
+
+    await describe('steps the assistant drew while the game is open in the app', async () => {
+      /** The clock in the app, and an assistant with a paper "tick". */
+      async function openWithClock(options = {}) {
+        const app = await besideOpenApp(options)
+        const drawn = await callTool(app.bench, 'draw', {
+          paper: 'tick',
+          views: { '1': { from: CLOCK, set_rows: SWUNG } },
+        })
+        expect(drawn.isRefused ? drawn.text : '').toBe('')
+        return {
+          ...app,
+          now: () => movementAt(app.store, PLACE),
+          keep: (input: object) => callTool(app.bench, 'keep_picture', input),
+          tick: (more: object = {}) => callTool(app.bench, 'keep_picture', { paper: 'tick', steps_of: CLOCK, ...more }),
+        }
+      }
+
+      await it(
+        'are seen there at once with a message, and either of the two takes them back',
+        async () => {
+          const { said, now, tick, keep } = await openWithClock()
+          const first = await tick({ ms: [600, 500] })
+          expect(first.isRefused ? first.text : '').toBe('')
+          expect(first.text).toContain('Done as k1')
+          expect(isOwnMovement(now())).toBe(true)
+          expect(said.map(({ words }) => words)).toStrictEqual(['An assistant drew steps for “Clock”'])
+          said[0].undo?.()
+          expect(now()).toBe(null)
+          expect((await keep({ undo: 'k1' })).text).toContain('There is nothing to take back')
+          const steps = (await tick(), now())
+          expect((await keep({ undo: 'k2' })).isRefused).toBe(false)
+          expect(now()).toBe(null)
+          expect((await keep({ undo: 'k3' })).isRefused).toBe(false)
+          expect(now()).toStrictEqual(steps)
+        },
+        PATIENT,
+      )
+
+      await it(
+        'are replaced by the assistant alone, and stay once a person drew in them',
+        async () => {
+          const { said, now, store, tick, keep } = await openWithClock()
+          await tick()
+          expect((await tick({ ms: 700 })).isRefused).toBe(false)
+          const steps = stepsInGame(store, PLACE)
+          expect(steps?.change(steps.list()[1].id, { cells: [[5, 40, '#d2504f']] })).not.toBe(null)
+          const theirs = now()
+          expect((await tick()).text).toContain(`Somebody drew steps for "${CLOCK}"`)
+          expect((await keep({ undo: 'k2' })).text).toContain('was changed since "k2"')
+          said.at(-1)?.undo?.()
+          expect(said.at(-1)?.words).toBe('The steps were changed since, so they stay.')
+          expect(now()).toStrictEqual(theirs)
+        },
+        PATIENT,
+      )
+
+      await it(
+        'are refused by the app itself where a person drew some, where it did not do them, and where it was paused',
+        async () => {
+          const { door, path, store, now, bench } = await openWithClock()
+          const ask = (deed: object) => door.answer(JSON.stringify(deed), openNameOf(path))
+          stepsInGame(store, PLACE)?.begin()
+          const before = now()
+          const after = {
+            steps: [
+              { id: 'picture', duration: 400 },
+              { id: 'a', duration: 400, x: 0, y: 0, rows: ['-'] },
+            ],
+          }
+          const moves = { before, after }
+          expect(await ask({ do: 'steps', place: PLACE, moves })).toStrictEqual({ problem: { kind: 'earlier' } })
+          const step = { place: PLACE, moves: { before: null, after: before } }
+          expect(await ask({ do: 'take-back', step })).toStrictEqual({ problem: { kind: 'earlier' } })
+          movesInGame(store, PLACE)?.choose({ way: 'still', speed: 'usual' })
+          const late = { before: { way: 'bobs' }, after }
+          expect(await ask({ do: 'steps', place: PLACE, moves: late })).toStrictEqual({
+            problem: { kind: 'changed', names: [] },
+          })
+          expect(await ask({ do: 'steps', place: { ...PLACE, spriteIds: [228] }, moves })).toStrictEqual({
+            problem: { kind: 'earlier' },
+          })
+          // Some tiles of it, another order, another width, or a tile of something else among them.
+          const wrong = [
+            { ...PLACE, spriteIds: [228] },
+            { ...PLACE, spriteIds: [228, 292, 260] },
+            { ...PLACE, columns: 3 },
+            { ...PLACE, spriteIds: [228, 260, 203] },
+          ]
+          for (const place of wrong) {
+            const deed = { do: 'steps', place, moves: { before: null, after } }
+            expect(await ask(deed)).toStrictEqual({ problem: { kind: 'no-figure' } })
+          }
+          expect([now(), bench.kept.names()]).toStrictEqual([null, []])
+          const paused = await openWithClock({ isPaused: true })
+          expect((await paused.tick()).text.startsWith('The person has paused the assistant')).toBe(true)
+          expect(paused.now()).toBe(null)
+        },
+        PATIENT,
+      )
+
+      await it('are no deed with a place or a movement there is not', async () => {
+        const after = { steps: [{ id: 'picture', duration: 400 }] }
+        const good = { do: 'steps', place: PLACE, moves: { before: null, after } } as const
+        expect(readDeed(writtenDeed(good))).toStrictEqual(good)
+        const back = { do: 'take-back', step: { place: PLACE, moves: good.moves } } as const
+        expect(readDeed(writtenDeed(back))).toStrictEqual(back)
+        const bad = [
+          { place: { spriteSetId: 'village', spriteId: -1 } },
+          { place: { spriteSetId: 'village', spriteIds: [], columns: 1 } },
+          { place: { ...PLACE, columns: 0 } },
+          { place: { ...PLACE, spriteSetId: '../x' } },
+          { moves: { after } },
+          { moves: { before: null, after: { frames: [{ spriteId: 1, duration: 9 }] } } },
+          { moves: null },
+        ].map((more) => readDeed(JSON.stringify({ ...good, ...more })))
+        expect(bad).toStrictEqual(Array<null>(7).fill(null))
+      })
     })
   })
 }

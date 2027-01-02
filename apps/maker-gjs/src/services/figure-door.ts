@@ -19,41 +19,61 @@ import {
   takePointsBack,
 } from './figure-points-step.ts'
 import { openNameOf } from './game-holds.ts'
+import type { MovesStore } from './moves-in-game.ts'
+import {
+  giveSteps,
+  hasDrawnSteps,
+  isAsLeft,
+  isStepsStep,
+  readStepsStep,
+  type StepsStep,
+  takeStepsBack,
+} from './steps-step.ts'
 
 /**
- * How an assistant gives a figure pictures, or puts its hand and its head
- * right, while the game is open in the app: the app has the game in memory, so
- * it does it itself, and the person sees it at once.
+ * How an assistant gives a figure pictures, puts its hand and its head right, or
+ * lets a picture move in steps it drew, while the game is open in the app: the
+ * app has the game in memory, so it does it itself, and the person sees it at once.
  *
  * This is no way to drive the app. Who calls can add pictures to a figure of the
- * game that is open, say where its hand and its head are, and take back what was
- * done so; no picture that was there before can be changed. So it is there
- * without `PIXELRPG_CONTROL`.
+ * game that is open, say where its hand and its head are, draw steps for a picture
+ * nobody else drew any for, and take back what was done so; no picture that was
+ * there before can be changed. So it is there without `PIXELRPG_CONTROL`.
  */
+
+/** What was done for an assistant, and how to take it back. */
+export type AssistantStep = KeptStep | PointsStep | StepsStep
 
 /** What an assistant can ask for. */
 export type FigureDeed =
   | { readonly do: 'add'; readonly pictures: FigurePictures }
   | { readonly do: 'points'; readonly spriteSetId: string; readonly points: NamedPoints }
-  | { readonly do: 'take-back'; readonly step: KeptStep | PointsStep }
+  | ({ readonly do: 'steps' } & StepsStep)
+  | { readonly do: 'take-back'; readonly step: AssistantStep }
 
 /** What became of it. `step`: how to take back what was done; `null` after a step was taken back. */
 export type FigureOutcome =
-  | { readonly step: KeptStep | PointsStep | null }
+  | { readonly step: AssistantStep | null }
   /** `earlier`: this app did not do the step, so nobody here can tell whether it is one. */
   | { readonly problem: FigureProblem | { readonly kind: 'closed' | 'paused' | 'earlier' } }
 
 /** Does it to the game somebody has in memory: the app, or the assistant for a game nobody has open. */
-export async function doForFigure(store: FigureStore, deed: FigureDeed): Promise<FigureOutcome> {
+export async function doForFigure(store: FigureStore & MovesStore, deed: FigureDeed): Promise<FigureOutcome> {
   if (deed.do === 'take-back') {
     const { step } = deed
-    const problem = isPointsStep(step) ? takePointsBack(store, step) : takeFromFigure(store, step)
+    const problem = isStepsStep(step)
+      ? takeStepsBack(store, step)
+      : isPointsStep(step)
+        ? takePointsBack(store, step)
+        : takeFromFigure(store, step)
     return problem ? { problem } : { step: null }
   }
   const step =
-    deed.do === 'points'
-      ? setFigurePoints(store, deed.spriteSetId, deed.points)
-      : await addToFigure(store, deed.pictures)
+    deed.do === 'steps'
+      ? giveSteps(store, deed)
+      : deed.do === 'points'
+        ? setFigurePoints(store, deed.spriteSetId, deed.points)
+        : await addToFigure(store, deed.pictures)
   return 'kind' in step ? { problem: step } : { step }
 }
 
@@ -78,7 +98,7 @@ export interface FigureDoorHost {
 export class FigureDoor {
   private exported: Gio.DBusExportedObject | null = null
   /** What came through the door. Nothing else goes out through it, whatever a caller says it had added. */
-  private readonly done: { readonly path: string; readonly step: KeptStep | PointsStep }[] = []
+  private readonly done: { readonly path: string; readonly step: AssistantStep }[] = []
 
   constructor(private readonly host: FigureDoorHost) {}
 
@@ -113,9 +133,17 @@ export class FigureDoor {
     if (deed.do === 'take-back' && !this.done.some((one) => isSame(one, { path, step: deed.step }))) {
       return { problem: { kind: 'earlier' } }
     }
+    if (deed.do === 'steps' && !this.mayReplace(path, deed)) return { problem: { kind: 'earlier' } }
     const outcome = await this.host.do(deed)
     if ('step' in outcome && outcome.step) this.done.push({ path, step: outcome.step })
     return outcome
+  }
+
+  /** Steps that are there are those of a person, except the ones that came through this door and were left alone since. */
+  private mayReplace(path: string, { place, moves }: StepsStep): boolean {
+    const isOurs = ({ path: where, step }: { readonly path: string; readonly step: AssistantStep }) =>
+      where === path && isStepsStep(step) && isAsLeft(step, place, moves.before)
+    return !hasDrawnSteps(moves.before) || this.done.some(isOurs)
   }
 }
 
@@ -166,6 +194,14 @@ export function readDeed(text: string): FigureDeed | null {
   if (deed?.do === 'points') {
     const points = readNamedPoints(deed.points)
     return isId(deed.spriteSetId) && points ? { do: 'points', spriteSetId: deed.spriteSetId, points } : null
+  }
+  if (deed?.do === 'steps') {
+    const step = readStepsStep(deed)
+    return step && { do: 'steps', ...step }
+  }
+  if (deed?.do === 'take-back' && isRecord(deed.step) && isStepsStep(deed.step)) {
+    const step = readStepsStep(deed.step)
+    return step && { do: 'take-back', step }
   }
   if (deed?.do === 'take-back' && isRecord(deed.step) && isRecord(deed.step.points)) {
     const { spriteSetId, points } = deed.step

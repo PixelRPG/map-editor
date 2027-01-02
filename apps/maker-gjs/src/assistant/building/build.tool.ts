@@ -88,7 +88,7 @@ export const buildTool: Tool = {
       ground: new Map(resource.maps),
       sheets: new Map(resource.spriteSets),
       pictures: (places) => store.pictures.readAll(places),
-      hasStepsOfSomebody: (place, moves) => hasStepsOfSomebody(bench, place, moves),
+      hasStepsOfSomebody: (place, now) => hasStepsOfSomebody(bench, place, now),
     })
     return done(bench, { why, before, draft, isTry })
   },

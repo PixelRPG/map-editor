@@ -1,9 +1,8 @@
 import type { Picture } from '@pixelrpg/drawing'
-import type { MapResource, SpriteSetResource } from '@pixelrpg/engine'
+import type { MapResource, PictureMovement, SpriteSetResource } from '@pixelrpg/engine'
 
 import type { PicturePlace, PiecePlace } from '../../services/picture-edits.ts'
 import type { Asked } from '../asked.ts'
-import type { TileMoves } from '../../services/whole-ground.ts'
 import type { Names } from './names.ts'
 
 /** What a change is worked out with: the copy of the game, and what stays as it is in its files. */
@@ -15,8 +14,8 @@ export interface Work {
   readonly sheets: Map<string, SpriteSetResource>
   /** What is drawn at these places of one sheet; `null` when it cannot be read. */
   pictures(places: readonly (PicturePlace | PiecePlace)[]): readonly Picture[] | null
-  /** Whether a person drew the steps of this picture, which now says `moves`. Nobody takes those away from them. */
-  hasStepsOfSomebody(place: PicturePlace | PiecePlace, moves: TileMoves): boolean
+  /** Whether a person drew the steps of this picture, which moves like that `now`. Nobody takes those away from them. */
+  hasStepsOfSomebody(place: PicturePlace | PiecePlace, now: PictureMovement | null): boolean
 }
 
 /** What help says of a name for something new. */

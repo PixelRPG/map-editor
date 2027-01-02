@@ -13,7 +13,7 @@ import { ifTaken } from './if-taken.ts'
 import { figureStepBack, keptForFigure } from './keep-for-figure.ts'
 import { drawnBack, keptInstead } from './keep-instead.ts'
 import { keptPoints } from './keep-points.ts'
-import { keptSteps, stepsBack } from './keep-steps.ts'
+import { keptSteps } from './keep-steps.ts'
 import { cannotStore, isOfTiles, type Kept, keptAsPiece, largeStepBack, sheetFor } from './keep-large.ts'
 import type { Paper } from './papers.ts'
 import { ALL_PROPOSALS, allAnswers, answerTo, proposed, withdrawn } from './propose.ts'
@@ -123,7 +123,8 @@ export const keepPictureTool: Tool = {
 
   onlyReads: (input) => typeof input === 'object' && input !== null && ('propose_for' in input || 'proposal' in input),
 
-  isForFigure: (input) => typeof input === 'object' && input !== null && ('figure' in input || 'undo' in input),
+  isForFigure: (input) =>
+    typeof input === 'object' && input !== null && ['figure', 'steps_of', 'undo'].some((key) => key in input),
 
   async run(input, bench) {
     const asked = new Asked(input, KEYS)
@@ -150,7 +151,6 @@ export const keepPictureTool: Tool = {
       const step = bench.kept.find(undo)
       if ('back' in step) return figureStepBack(bench, step, undo)
       if ('to' in step) return bench.game.change(() => largeStepBack(bench, step, undo))
-      if ('moves' in step) return bench.game.change(async () => stepsBack(bench, step, undo))
       return bench.game.change(async () => drawnBack(bench, step, undo))
     }
     if (asked.has('points')) {

@@ -83,15 +83,9 @@ function letMove({ name, sheet, places: meant }: Meant, wanted: Wanted, at: stri
   const { draft } = names
   const { spriteSetId } = meant[0]
   const said = new Map(sheet.data.sprites.map(({ id, moves }) => [id, moves]))
-  const [theirs, places] = [true, false].map((isTheirs) =>
-    meant.filter(
-      (place) =>
-        work.hasStepsOfSomebody(
-          place,
-          tilesOf(place).map((id) => said.get(id)),
-        ) === isTheirs,
-    ),
-  )
+  const isTheirs = (place: PicturePlace | PiecePlace) =>
+    work.hasStepsOfSomebody(place, saidBy(tilesOf(place).map((id) => said.get(id))) ?? null)
+  const [theirs, places] = [meant.filter(isTheirs), meant.filter((place) => !isTheirs(place))]
   if (places.length === 0) refuse(at, somebodysSteps(name))
   const taken = new Set(draft.moves.flatMap((one) => (one.spriteSetId === spriteSetId ? one.tiles : [])).map(tileId))
   const seen = pictures(places) ?? refuse(at, `the pictures of "${spriteSetId}" cannot be read`)

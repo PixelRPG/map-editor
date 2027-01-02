@@ -25,5 +25,11 @@ export default async () => {
         [before, '#12ab34'],
       ])
     })
+
+    await it('come on the open page when an assistant draws them, and go again with Undo in the message', async () => {
+      const { words, ...seen } = await rig.assistantDrawsForTheSign()
+      expect(seen).toStrictEqual({ isBare: true, isDone: true, isToUndo: true, back: null })
+      expect(words?.replace(/\s+/g, ' ')).toBe('An assistant drew steps for “Garden sign”')
+    })
   })
 }

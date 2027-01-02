@@ -1,4 +1,5 @@
 import { rgbaOf } from './colour.ts'
+import { cutInTwo, pixelAt } from './cut-in-two.ts'
 import { colourAt, type Picture } from './picture.ts'
 
 /** One step of a picture that moves, and how long it stays. */
@@ -24,19 +25,36 @@ export function stepRemarks(steps: readonly StepShown[]): string[] {
     const moved = steps.length > 1 ? movedAsAWhole(steps[before].picture, picture) : null
     return moved ? [`step ${i} is the whole of step ${before} moved ${moved}, so all of it jumps.`] : []
   })
-  const sliding = steps.findIndex(({ picture }) => footOf(picture) !== footOf(steps[0].picture))
+  const cut = cutIn(steps.map(({ picture }) => picture))
+  const foot = footOf(steps[0].picture)
+  // On another row it goes up or down, as what floats does.
+  const sliding = steps.findIndex(({ picture }) => {
+    const { row, columns } = footOf(picture)
+    return row === foot.row && columns !== foot.columns
+  })
   return [
     ...(flashes > MOST_FLASHES
       ? [
           `it flashes ${Math.round(flashes)} times a second, which is unpleasant and can harm; take 200 ms or more for each step.`,
         ]
       : []),
+    ...(cut ? [cut] : []),
     ...(jump.length > 0
       ? jump.slice(-1)
       : sliding > 0
         ? [`step ${sliding} stands on other pixels than the picture, so it slides on its foot.`]
         : []),
   ]
+}
+
+/** The first step in which it falls apart, seen from the one before it or from the picture itself. */
+function cutIn(pictures: readonly Picture[]): string | null {
+  for (const [i, picture] of pictures.entries()) {
+    const cut = i > 0 && (cutInTwo(pictures[0], picture) ?? cutInTwo(pictures[i - 1], picture))
+    if (cut)
+      return `step ${i} is cut in two ${cut}, and the rest did not. Move it as a whole, or bend it where it is thin.`
+  }
+  return null
 }
 
 /** How often in its fastest second a large part of it gets much lighter and darker again. */
@@ -89,16 +107,11 @@ const SHIFTS = Array.from({ length: (2 * FARTHEST + 1) ** 2 }, (_, i) => ({
 
 /** `2 up`, where `next` is nothing but `one` somewhere else. A pixel aside is no jump: what floats goes up and down by one. */
 function movedAsAWhole(one: Picture, next: Picture): string | null {
-  const at = ({ data, width, height, stride = width * 4 }: Picture, x: number, y: number) => {
-    const from = y * stride + x * 4
-    if (x < 0 || y < 0 || x >= width || y >= height || data[from + 3] === 0) return 0
-    return ((data[from] << 24) | (data[from + 1] << 16) | (data[from + 2] << 8) | data[from + 3]) >>> 0
-  }
   const { width, height } = one
   const places = Array.from({ length: width * height }, (_, i) => [i % width, Math.floor(i / width)] as const)
   const isMoved = ({ right, down }: { right: number; down: number }) =>
-    places.every(([x, y]) => at(next, x, y) === at(one, x - right, y - down))
-  if (places.every(([x, y]) => at(next, x, y) === at(one, x, y))) return null
+    places.every(([x, y]) => pixelAt(next, x, y) === pixelAt(one, x - right, y - down))
+  if (places.every(([x, y]) => pixelAt(next, x, y) === pixelAt(one, x, y))) return null
   const shift = SHIFTS.find(isMoved)
   if (!shift) return null
   const { right, down } = shift
@@ -109,11 +122,9 @@ function movedAsAWhole(one: Picture, next: Picture): string | null {
 }
 
 /** Where it touches the ground: the pixels of its lowest row. */
-function footOf(picture: Picture): string {
-  const rows = Array.from({ length: picture.height }, (_, i) => picture.height - 1 - i)
-  for (const y of rows) {
-    const drawn = Array.from({ length: picture.width }, (_, x) => x).filter((x) => colourAt(picture, x, y) !== null)
-    if (drawn.length > 0) return `${y}: ${drawn.join()}`
-  }
-  return ''
+function footOf(picture: Picture): { readonly row: number; readonly columns: string } {
+  const columnsIn = (row: number) =>
+    Array.from({ length: picture.width }, (_, x) => x).filter((x) => colourAt(picture, x, row) !== null)
+  const row = Array.from({ length: picture.height }, (_, y) => y).findLast((y) => columnsIn(y).length > 0) ?? -1
+  return { row, columns: columnsIn(row).join() }
 }
