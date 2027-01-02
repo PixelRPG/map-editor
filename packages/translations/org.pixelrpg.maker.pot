@@ -9702,6 +9702,22 @@ msgstr ""
 msgid "Undo (Ctrl+Z)"
 msgstr ""
 
+#, javascript-format
+msgid "Undone, but %d new one stays: still used, or changed since."
+msgid_plural "Undone, but %d new ones stay: still used, or changed since."
+msgstr[0] ""
+msgstr[1] ""
+
+#. Translators: after Undo; %s is somebody, a thing, an item or a task that was new with the step.
+#, javascript-format
+msgid "Undone, but “%s” stays: changed since then."
+msgstr ""
+
+#. Translators: after Undo; %s is somebody, a thing, an item or a task that was new with the step.
+#, javascript-format
+msgid "Undone, but “%s” stays: still used in another place."
+msgstr ""
+
 msgid "Unequip"
 msgstr ""
 

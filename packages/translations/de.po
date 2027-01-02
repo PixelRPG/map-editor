@@ -9703,6 +9703,22 @@ msgstr "Rückgängig"
 msgid "Undo (Ctrl+Z)"
 msgstr "Rückgängig (Strg+Z)"
 
+#, javascript-format
+msgid "Undone, but %d new one stays: still used, or changed since."
+msgid_plural "Undone, but %d new ones stay: still used, or changed since."
+msgstr[0] "Rückgängig gemacht, aber %d Neues bleibt: noch gebraucht oder inzwischen geändert."
+msgstr[1] "Rückgängig gemacht, aber %d Neue bleiben: noch gebraucht oder inzwischen geändert."
+
+#. Translators: after Undo; %s is somebody, a thing, an item or a task that was new with the step.
+#, javascript-format
+msgid "Undone, but “%s” stays: changed since then."
+msgstr "Rückgängig gemacht, aber „%s“ bleibt: wurde inzwischen geändert."
+
+#. Translators: after Undo; %s is somebody, a thing, an item or a task that was new with the step.
+#, javascript-format
+msgid "Undone, but “%s” stays: still used in another place."
+msgstr "Rückgängig gemacht, aber „%s“ bleibt: wird noch woanders gebraucht."
+
 msgid "Unequip"
 msgstr "Ablegen"
 

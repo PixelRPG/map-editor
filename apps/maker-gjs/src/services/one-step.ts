@@ -1,91 +1,75 @@
+import type { Command, EditHistories, GameProjectData, JoinedCommand, MapData } from '@pixelrpg/engine'
+
 import {
-  type Command,
-  type EditHistories,
-  type EntityDefinition,
-  type GameProjectData,
-  type ItemDefinition,
-  type JoinedCommand,
-  type RoutineDefinition,
-  sameJsonValue,
-  type TaskData,
-} from '@pixelrpg/engine'
-
-/** The lists of the project whose entries a step can change. */
-interface Records {
-  readonly entityLibrary: EntityDefinition
-  readonly items: ItemDefinition
-  readonly routines: RoutineDefinition
-  readonly tasks: TaskData
-}
-
-const LISTS = ['entityLibrary', 'items', 'routines', 'tasks'] as const satisfies readonly (keyof Records)[]
-
-/** An entry of the project as it was before a step and after it. */
-export type ChangedRecord = {
-  [K in keyof Records]: { readonly list: K; readonly before: Records[K]; readonly after: Records[K] }
-}[keyof Records]
-
-type Entries = { readonly [K in keyof Records]: readonly Records[K][] }
-
-/** The lists as they are now. An edit puts another entry into them and leaves the old one as it is. */
-const entriesOf = (data: GameProjectData | null): Entries => ({
-  entityLibrary: [...(data?.entityLibrary ?? [])],
-  items: [...(data?.items ?? [])],
-  routines: [...(data?.routines ?? [])],
-  tasks: [...(data?.tasks ?? [])],
-})
-
-function changedBetween(before: Entries, after: Entries): ChangedRecord[] {
-  return LISTS.flatMap((list) => {
-    const now = new Map<string, unknown>()
-    for (const entry of after[list]) now.set(entry.id, entry)
-    return before[list].flatMap((entry) => {
-      const next = now.get(entry.id)
-      return next && next !== entry ? [{ list, before: entry, after: next } as ChangedRecord] : []
-    })
-  })
-}
+  changedBetween,
+  type ChangedRecord,
+  changesLeft,
+  entriesOf,
+  entryNow,
+  isRenamed,
+  partingOf,
+  type Stayed,
+  turned,
+} from './step-records.ts'
 
 /**
- * What one step did on the maps. On the open one it is a step that can be undone; what was done on closed maps belongs
- * to it. Where nothing was done on the open map, there is nothing to undo there.
+ * What one step did. On the open map it is a step that can be undone; what was done on closed maps belongs to it.
+ * Where nothing was done on the open map there is nothing to undo there, unless the step is made {@link begin} on
+ * a closed one.
  */
 export class StepOnMaps {
   /** What the next command on the open map is a part of, and which map that is. */
   first: Command | undefined
   mapId: string | undefined
+  /** All it did on the maps. Any of them can be the one that stands for it on a map, see `EditHistories.bringUp`. */
+  readonly commands: Command[] = []
+  /** What changed in the lists of the project. */
   records: readonly ChangedRecord[] = []
+  /** What came with it and was still there after the last undo. */
+  stayed: readonly Stayed[] = []
+  /** For a step with nothing on a map, which no map can undo. */
+  isTakenBack = false
   private readonly waiting: JoinedCommand[] = []
 
   constructor(
     private readonly histories: () => EditHistories | undefined,
-    private readonly begun: (step: Command) => void,
+    private readonly did: (command: Command) => void,
   ) {}
 
-  doneOnOpen(mapId: string, command: Command): void {
+  /** `command` is done on `mapId`. The first one is the step of that map, and the others belong to it. */
+  begin(mapId: string, command: Command): void {
+    this.add(command)
     if (this.first) return
     this.first = command
     this.mapId = mapId
     for (const part of this.waiting.splice(0)) this.histories()?.join(command, part)
-    this.begun(command)
   }
 
   doneOnClosed(part: JoinedCommand): void {
+    this.add(part.command)
     if (this.first) this.histories()?.join(this.first, part)
     else this.waiting.push(part)
+  }
+
+  private add(command: Command): void {
+    this.commands.push(command)
+    this.did(command)
   }
 }
 
 /** What {@link OneStep} needs of the store. */
 export interface OneStepPorts {
   data(): GameProjectData | null
+  maps(): MapData[]
   histories(): EditHistories | undefined
   /** Do `run`, and say what it has to say once after it. */
   sayingOnce<T>(run: () => T): T
   /** Write the project. */
   save(): void
-  /** Put `after` in the place of `before`: saved, sent and said. */
+  /** Put `after` in the place of `before`: saved, sent and said. `null` is nothing in that place. */
   put(record: ChangedRecord): void
+  /** Take a step of a map back, whatever was done after it. Answers whether that was possible now. */
+  back(step: Command): boolean
 }
 
 /**
@@ -109,15 +93,20 @@ export class OneStep {
    * belongs to something that is set back elsewhere.
    */
   make<T>(run: () => T, { undoable = true } = {}): T {
-    if (this.current) return run()
-    const step = new StepOnMaps(
+    return this.keep(run, undoable).answer
+  }
+
+  /** {@link make}, and the step: {@link takeBack} is the way back where no map has one. */
+  keep<T>(run: () => T, undoable = true): { readonly answer: T; readonly step: StepOnMaps } {
+    if (this.current) return { answer: run(), step: this.current }
+    const step: StepOnMaps = new StepOnMaps(
       () => this.ports.histories(),
       (command) => {
         if (undoable) this.steps.set(command, step)
         else this.ports.histories()?.drop(command)
       },
     )
-    return this.together(() => {
+    const answer = this.together(() => {
       const before = entriesOf(this.ports.data())
       this.current = step
       try {
@@ -125,9 +114,10 @@ export class OneStep {
       } finally {
         this.current = null
         step.records = changedBetween(before, entriesOf(this.ports.data()))
-        for (const { after } of step.records.filter(isRenamed)) this.keepNaming(after.id, step)
+        for (const { id } of step.records.filter(isRenamed)) this.keepNaming(id, step)
       }
     })
+    return { answer, step }
   }
 
   /** Write the project once for all that `run` changes, and then say each change once. */
@@ -157,18 +147,67 @@ export class OneStep {
     return this.steps.get(command)?.records ?? []
   }
 
-  /** `go` takes `command` back on the maps or does it again. Do the same with what changed in the project with it. */
-  take<T>(which: 'undo' | 'redo', command: Command, go: () => T): T {
-    return this.together(() => {
-      const answer = go()
-      for (const record of wayOf(this.recordsOf(command), which, (one) => this.now(one))) this.ports.put(record)
-      return answer
-    })
+  /** What came with the step `command` of a map and stayed when it was undone. */
+  stayedWith(command: Command): readonly Stayed[] {
+    return this.steps.get(command)?.stayed ?? []
   }
 
-  private now({ list, after: { id } }: ChangedRecord): ChangedRecord['after'] | null {
-    const entries: readonly ChangedRecord['after'][] = this.ports.data()?.[list] ?? []
-    return entries.find((entry) => entry.id === id) ?? null
+  /** `go` takes `command` back on the maps or does it again. Do the same with what changed in the project with it. */
+  take<T>(which: 'undo' | 'redo', command: Command, go: () => T): T {
+    const step = this.steps.get(command)
+    return step ? this.takeRecords(which, step, go) : this.together(go)
+  }
+
+  /** Whether `step` is done and {@link takeBack} can take it back. */
+  isDone({ commands, records, isTakenBack }: StepOnMaps): boolean {
+    if (commands.length === 0) return records.length > 0 && !isTakenBack
+    return commands.some((command) => this.ports.histories()?.isDone(command))
+  }
+
+  /**
+   * Take `step` back, whatever was done after it, on all maps and in the project. What came with it and is in use by
+   * now stays, as with an undo on the map: who wants all or nothing asks {@link staying} first.
+   */
+  takeBack(step: StepOnMaps): boolean {
+    if (!this.isDone(step)) return false
+    const command = step.commands.find((one) => this.ports.histories()?.isDone(one))
+    const isBack = this.takeRecords('undo', step, () => !command || this.ports.back(command))
+    if (isBack) step.isTakenBack = true
+    return isBack
+  }
+
+  /** What would stay of `step` if it was taken back. `maps` are the maps as they would be then. */
+  staying({ records }: StepOnMaps, maps: MapData[]): readonly Stayed[] {
+    const data = this.ports.data()
+    const came = records.filter(({ before }) => !before).map(turned)
+    return data ? partingOf(came, data, maps).stay : []
+  }
+
+  private takeRecords<T>(which: 'undo' | 'redo', step: StepOnMaps, go: () => T): T {
+    const { data, maps, put } = this.ports
+    const records = which === 'redo' ? step.records : step.records.map(turned)
+    return this.together(() => {
+      // Before the maps: nobody can stand there who is not in the Library.
+      const come = records.filter((one) => !one.before && !entryNow(data(), one))
+      for (const record of come) put(record)
+      const answer = go()
+      if (!answer) {
+        for (const record of come.toReversed()) put(turned(record))
+        return answer
+      }
+      for (const record of changesLeft(records, data())) put(record)
+      const now = data()
+      const parting =
+        now &&
+        partingOf(
+          records.filter(({ after }) => !after),
+          now,
+          maps(),
+        )
+      for (const record of parting?.go.toReversed() ?? []) put(record)
+      step.stayed = parting?.stay ?? []
+      return answer
+    })
   }
 
   /**
@@ -178,7 +217,8 @@ export class OneStep {
   private keepNaming(id: string, step: StepOnMaps): void {
     const older = this.namings.get(id) ?? []
     const isBelow = ({ mapId }: StepOnMaps) => step.first !== undefined && mapId === step.mapId
-    for (const one of older) if (one.first && !isBelow(one)) this.ports.histories()?.drop(one.first)
+    for (const one of older)
+      if (!isBelow(one)) for (const command of one.commands) this.ports.histories()?.drop(command)
     this.namings.set(id, [...older.filter(isBelow), step])
   }
 
@@ -186,27 +226,4 @@ export class OneStep {
   clear(): void {
     this.namings.clear()
   }
-}
-
-const nameOf = (entry: ChangedRecord['after'] | null): unknown => (entry && 'name' in entry ? entry.name : undefined)
-
-const isRenamed = ({ before, after }: ChangedRecord): boolean => !sameJsonValue(nameOf(before), nameOf(after))
-
-/**
- * The entries `records` as they go back for an undo, or forth again. None when somebody gave one of them another name
- * since: everybody speaks under that one now.
- */
-function wayOf(
-  records: readonly ChangedRecord[],
-  which: 'undo' | 'redo',
-  entryNow: (record: ChangedRecord) => ChangedRecord['after'] | null,
-): readonly ChangedRecord[] {
-  const turned = records.map((one) =>
-    which === 'redo' ? one : ({ ...one, before: one.after, after: one.before } as ChangedRecord),
-  )
-  const isCalledElse = (one: ChangedRecord) => {
-    const now = entryNow(one)
-    return now !== null && isRenamed(one) && !sameJsonValue(nameOf(now), nameOf(one.before))
-  }
-  return turned.some(isCalledElse) ? [] : turned
 }

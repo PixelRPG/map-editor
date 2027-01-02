@@ -89,7 +89,7 @@ export function editMap(
   // Refused and said, as on the map that is open.
   if (!command || now.engine?.mayEdit(command) === false) return false
   if (now.engine?.currentMapId === mapId) {
-    if (now.engine.executeCommand(command, undefined, step?.first)) step?.doneOnOpen(mapId, command)
+    if (now.engine.executeCommand(command, undefined, step?.first)) step?.begin(mapId, command)
     return true
   }
   editClosedMap(map, mapId, { command, direction: 'apply' }, now)
@@ -177,8 +177,9 @@ export type StepWaits = 'busy' | 'run'
 /**
  * Do `edits` as one step, on whichever maps, for somebody who has `origin`: an
  * undo takes all of them back. They are all done or none is. It is a step of the
- * map that is open if something of it is there, else of the first one. `prepare`
- * is done right before, and only when they are done.
+ * map that is open if something of it is there, else of the first one; a part of
+ * the step that is being made, if there is one. `prepare` is done right before,
+ * and only when they are done.
  */
 export function stepOnMaps(
   ports: MapStepPorts | null,
@@ -186,26 +187,30 @@ export function stepOnMaps(
   origin: string,
   prepare: () => void,
 ): Command | StepWaits {
-  const { engine, session } = ports ?? {}
+  const { engine, session, step: made } = ports ?? {}
   const commands = edits.map(({ command }) => command)
   if (engine && !commands.every((command) => engine.isEditable(command))) return 'run'
   const found = new Map(edits.map(({ mapId }) => [mapId, mapForStep(ports, mapId, commands)]))
   if (!ports || [...found.values()].some((one) => one === null)) return 'busy'
   prepare()
-  let step: Command | null = null
+  let step = made?.first ?? null
   for (const edit of edits.toSorted(
     (a, b) => Number(!!found.get(b.mapId)?.isOpen) - Number(!!found.get(a.mapId)?.isOpen),
   )) {
     const { mapId, command } = edit
     const there = found.get(mapId)
     if (!there) continue
-    if (there.isOpen) engine?.executeCommand(command, origin, step ?? undefined)
-    else {
+    if (there.isOpen) {
+      engine?.executeCommand(command, origin, step ?? undefined)
+      made?.begin(mapId, command)
+    } else {
       engine?.releaseMap(mapId)
       editClosedMap(there.map, mapId, { command, direction: 'apply', origin }, ports)
       session?.sendMapEdit(mapId, command, 'apply', origin)
-      if (step) ports.histories.join(step, edit)
-      else ports.histories.record(mapId, command)
+      if (!step) ports.histories.record(mapId, command)
+      else if (!made) ports.histories.join(step, edit)
+      if (step) made?.doneOnClosed(edit)
+      else made?.begin(mapId, command)
     }
     step ??= command
   }

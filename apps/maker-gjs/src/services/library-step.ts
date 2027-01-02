@@ -8,5 +8,5 @@ import type { ProjectStore } from './project-store.ts'
  * Library, or a name that was given there. `go` does the part on the maps.
  */
 export function stepWithLibrary<T>(store: ProjectStore, which: 'undo' | 'redo', step: Command | null, go: () => T): T {
-  return stepWithDeletion(store, which, step, () => (step ? store.takeRecords(which, step, go) : go()))
+  return stepWithDeletion(store, which, step, () => (step ? store.steps.take(which, step, go) : go()))
 }
