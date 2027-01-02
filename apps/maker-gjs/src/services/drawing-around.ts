@@ -18,7 +18,8 @@ export async function drawingAround(store: ProjectStore): Promise<{
   return { ramps: rampsOf(coloursIn(pictures)), around: await gameAround(store, sheets, tileSize(store)) }
 }
 
-function tileSize(store: ProjectStore): Size {
+/** How large the tiles of the game are, and a picture that is drawn for one of them. */
+export function tileSize(store: ProjectStore): Size {
   const startMapId = store.data?.startup.initialMapId
   const maps = store.mapDatas()
   const map = maps.find(({ id }) => id === startMapId) ?? maps[0]

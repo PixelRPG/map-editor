@@ -26,14 +26,21 @@ export default async () => {
       })
     }
 
-    await it('has the buildings before the ground brushes, where they cost no row of tiles and leave two grounds in sight', async () => {
+    await it('has the buildings before the ground brushes, where they cost no row of tiles and leave two grounds and the button for one of your own in sight', async () => {
       for (const scale of [1, 1.25]) {
         probe.withLetters(scale, () => {
           const phone = probe.openPhone()
           const before = phone.tilesInSight()
           phone.page.setReadyMade(probe.houses().cards)
           phone.waitFor(() => phone.buildings().names.length > 0, 'the houses')
-          expect(phone.buildings()).toStrictEqual({ names: ['house'], beforeGrounds: true, groundsInSight: 2 })
+          // With larger letters the second one is cut off: the button behind all grounds would not be found at all.
+          expect(phone.buildings()).toStrictEqual({
+            names: ['house'],
+            beforeGrounds: true,
+            groundsInSight: scale === 1 ? 2 : 1,
+            groundsToTap: 2,
+            canDrawOne: true,
+          })
           expect(phone.tilesInSight()).toBe(before)
           phone.close()
         })

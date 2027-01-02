@@ -119,7 +119,7 @@ export interface MapGround {
   floorSpriteId?: number
 }
 
-/** How many floor tiles the New-map dialog offers per tileset. */
+/** How many tiles are offered of a sheet that does not say which of them are ground. */
 const FLOOR_CHOICES = 8
 
 /** The inner tile of a terrain, which lies seamless beside itself; `undefined` for one of lines alone, such as a fence. */
@@ -139,8 +139,8 @@ export function floorCandidates(data: Pick<SpriteSetData, 'floorSpriteId' | 'spr
   }
   add(floorSpriteIdOf(data))
   for (const terrain of data.terrains ?? []) add(innerTileOf(terrain))
-  if (ids.length === 0) for (const sprite of data.sprites) add(sprite.id)
-  return ids.slice(0, FLOOR_CHOICES)
+  if (ids.length === 0) for (const sprite of data.sprites.slice(0, FLOOR_CHOICES)) add(sprite.id)
+  return ids
 }
 
 /** What the ground `spriteId` is called: by its own name, else like its brush; `null` where nobody gave it one. */
