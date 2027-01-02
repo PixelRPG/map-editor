@@ -26,12 +26,12 @@ const nothing = async () => {}
 const SLOW_FRAME_MS = 90
 const WORD_FRAMES = 2
 
-/** The same page for a driver whose questions are answered late. */
-const farAway = (page: PlayedPage, late = WORD_FRAMES): PlayedPage => ({
+/** The same page for a driver whose questions are answered late, by so many frames. */
+const farAway = (page: PlayedPage, late = () => WORD_FRAMES): PlayedPage => ({
   ...page,
   async evaluate(expression) {
     const said = await page.evaluate(expression)
-    await frames(page, late)
+    await frames(page, late())
     return said
   },
 })
@@ -207,7 +207,7 @@ export default async () => {
         while (!along.isLooking || !guest.find(SECOND)) await leader.page.clock?.wait(100)
         await (await child(leader.page, nothing)).settle()
         const pressed: string[] = []
-        const far = farAway(guest.page, 1)
+        const far = farAway(guest.page, () => 1)
         const keyDown = async (code: string) => {
           const run = await look(guest.page)
           if (mapOf(run) === 'garden' && Number(run?.playerTile?.y) < 10) pressed.push(code)
@@ -290,7 +290,7 @@ export default async () => {
         let isBack = false
         loader.lookOn = async (start) => {
           // As long as a slow device builds, or until they have turned round.
-          for (const end = time.now() + 1000; !isBack && time.now() < end; ) await leader.page.clock?.wait(50)
+          for (const end = time.now() + buildsMs; !isBack && time.now() < end; ) await leader.page.clock?.wait(50)
           await show(start)
         }
         const keyDown = async (code: string) => {
@@ -299,19 +299,29 @@ export default async () => {
           if (code === 'ArrowUp' && mapOf(run) === 'garden' && Number(run?.playerTile?.y) > 22) isBack = true
           await guest.page.keyDown(code)
         }
-        const far = farAway(guest.page, 1)
+        let [late, buildsMs] = [1, 1000]
+        const far = farAway(guest.page, () => late)
         const ben = await child(far, nothing, keyboard({ ...far, keyDown }))
         const ends: unknown[] = []
-        for (const from of [18, 17, 16]) {
+        // From 13 on they look up once more a tile before the door, and a slower device is two past it by then.
+        const ways = [
+          { from: 18, slow: [1, 1000] },
+          { from: 17, slow: [1, 1000] },
+          { from: 16, slow: [1, 1000] },
+          { from: 13, slow: [4, 2500] },
+        ]
+        for (const { from, slow } of ways) {
           await ben.walkOnto(14, from)
+          ;[late, buildsMs] = slow
           await ben.go('village')
+          ;[late, buildsMs] = [1, 1000]
           await leader.page.clock?.wait(2000)
           const end = [isBack, mapOf(await look(guest.page))]
           ends.push(end)
           if (end[0] || end[1] !== 'village') break
           await ben.go('garden')
         }
-        expect(ends).toStrictEqual(Array(3).fill([false, 'village']))
+        expect(ends).toStrictEqual(ways.map(() => [false, 'village']))
       },
       PATIENT,
     )
