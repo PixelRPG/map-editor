@@ -564,7 +564,7 @@ same choice; both go through `GameMaps.setMapMusic`. **Its mood is the
 next entry**, `win.map-mood`: the same list opens from the menu of a map in the
 World view, from Game › Rules and from "Find" ("night", "dark"), over whatever
 page one is on. Choosing a mood turns moods on. Both are there while friends play
-on, too, for they hear and see them at once; the ground and the size of the map wait.
+on, too, as are the ground and the size of the map: they hear and see all of it at once.
 
 `pin-sidebar: true` is **load-bearing**: without it, libadwaita
 auto-resets `show-sidebar` to `false` as part of the
@@ -929,10 +929,8 @@ the frame instead, which a phone that plays has no need of: without it
 nothing there would say that the game goes on. `phone-chrome.probe.spec.ts`
 holds that no control which ends the game of friends lies where Stop lay.
 The Play FAB is Play there, because it puts the tools away again. The
-menu leaves out the ground and the size of the map and the way to another
-map, which would only be refused.
-Every tool is there: the ground, the things, the layers and the areas
-change while friends play on
+menu leaves out the way to another map, which would only be refused.
+Every tool is there: all of the map changes while friends play on
 ([`runtime-modes.md`](runtime-modes.md#building-while-friends-play-on)).
 A run that begins with the tools in it (§4.6's "Play here") has no entry
 point yet (`TODO.md`).

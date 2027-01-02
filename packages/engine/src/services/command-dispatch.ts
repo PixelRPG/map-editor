@@ -1,7 +1,6 @@
 import type { EventEmitter, Scene } from 'excalibur'
 import { runEdit } from '../commands/run-edit.ts'
 import type { Command } from '../commands/types.ts'
-import { mayEditNow } from '../play-line/edit-in-run.ts'
 import { UndoStackComponent } from '../components/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -38,10 +37,6 @@ import { finishStroke } from './open-stroke.ts'
  *
  * `partOf` is the step just made that `command` belongs to: it gets no step
  * of its own, and `CommandHistory` undoes and does both together.
- *
- * While friends play on, not everything of a map may change (`mayEditNow`):
- * any other command is passed over and said, on the console and as `EDIT_WAITS`
- * for a host that tells the person. Answers whether it was done.
  */
 export function executeCommandOnScene(
   scene: Scene,
@@ -49,12 +44,7 @@ export function executeCommandOnScene(
   command: Command,
   origin?: string,
   partOf?: Command,
-): boolean {
-  if (!mayEditNow(scene, command)) {
-    console.warn(`[edit] ${command.kind} waits for the end of the run`)
-    events.emit(EngineEvent.EDIT_WAITS, { kind: command.kind })
-    return false
-  }
+): void {
   // Somebody else's edit must not take the brush out of a person's hand.
   finishStroke(scene, { goOn: origin !== undefined })
   runEdit(command, 'apply', scene, { isOwn: true })
@@ -62,7 +52,7 @@ export function executeCommandOnScene(
   if (partOf) {
     events.emit(EngineEvent.COMMAND_EXECUTED, { command, origin, partOf })
     mirrorChange(events, command, 'apply')
-    return true
+    return
   }
 
   const existing = SessionState.get(scene, UndoStackComponent)
@@ -78,5 +68,4 @@ export function executeCommandOnScene(
 
   events.emit(EngineEvent.COMMAND_EXECUTED, { command, origin, abandoned })
   mirrorChange(events, command, 'apply')
-  return true
 }

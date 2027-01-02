@@ -1472,25 +1472,21 @@ export class SceneEditor extends Adw.Bin {
     view.append_item(whenItCan(_('Show how it begins'), 'win.show-beginning'))
     root.append_section(null, view)
 
-    // What waits for the end of a run that friends play on is not offered in it.
     const mayEdit = !this._playing && !this._picking
-    const mayChangeMap = mayEdit && this._builtInRun !== 'with-friends'
     if (mayEdit) {
       const music = new Gio.Menu()
       const label = this._musicName ? _('Music: %s').replace('%s', () => this._musicName) : _('Music: none yet')
       music.append(label.replaceAll('_', '__'), 'win.map-music')
       // Translators: an entry of a menu that opens the list of moods; %s is the one the map has, like "Night".
       music.append_item(moodItem(this._moodName ? _('Mood: %s').replace('%s', () => this._moodName) : _('Mood…')))
-      if (mayChangeMap) {
-        music.append(_('Ground of the map…'), 'win.map-ground')
-        music.append(_('Size of the map…'), 'win.map-size')
-      }
+      music.append(_('Ground of the map…'), 'win.map-ground')
+      music.append(_('Size of the map…'), 'win.map-size')
       root.append_section(null, music)
     }
 
-    // A canvas too narrow for the name keeps the list of maps here.
+    // A canvas too narrow for the name keeps the list of maps here. The run of friends is on this one.
     const maps = this._mapSwitcher.maps
-    if (mayChangeMap && !this._mapSwitcher.visible && maps.length > 1) {
+    if (mayEdit && this._builtInRun !== 'with-friends' && !this._mapSwitcher.visible && maps.length > 1) {
       const submenu = new Gio.Menu()
       for (const map of maps) {
         const item = Gio.MenuItem.new(map.name.replaceAll('_', '__'), null)

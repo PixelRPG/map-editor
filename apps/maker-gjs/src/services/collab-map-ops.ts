@@ -8,7 +8,6 @@ import {
   type MapResource,
   type Operation,
   type OwnEdit,
-  ResizeMapCommand,
   TakeOverMapCommand,
 } from '@pixelrpg/engine'
 
@@ -203,9 +202,8 @@ export class MapOpRouter {
     const settling = engine?.whenSettled()
     // A map change under way: the scene being built may or may not see an edit made now.
     if (settling) return settling
-    // The ground must not change under a hero who walks on it.
-    const isOfGround = op.kind === ResizeMapCommand.KIND || !entry.isEdit
-    const running = isOfGround && engine?.currentMapId === op.mapId && engine?.whenMapIsFree()
+    // A copy is no step of anybody: friends who play along would not hear of it.
+    const running = !entry.isEdit && engine?.currentMapId === op.mapId && engine?.whenMapIsFree()
     if (running) return running
     if (engine && (op.mapId === undefined || op.mapId === engine.currentMapId)) {
       this.attempt(op, () => engine.applyRemote(decoded(entry), this.crossed(op)))

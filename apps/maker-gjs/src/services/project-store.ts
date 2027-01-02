@@ -133,7 +133,6 @@ import {
   undoStep,
   commandOnMap,
   stepOnMaps,
-  type StepWaits,
   takeStepBack,
 } from './own-map-edit.ts'
 import { OneStep } from './one-step.ts'
@@ -744,7 +743,7 @@ export class ProjectStore {
   }
 
   /** One step of somebody with `origin` on several maps, see {@link stepOnMaps}. */
-  stepOnMaps(edits: readonly JoinedCommand[], origin: string, prepare: () => void): Command | StepWaits {
+  stepOnMaps(edits: readonly JoinedCommand[], origin: string, prepare: () => void): Command | null {
     return stepOnMaps(this._stepPorts(), edits, origin, prepare)
   }
 

@@ -5,13 +5,11 @@ import { cellsNow, TileCommand } from '../commands/paint-tile.command.ts'
 import { ResizeMapCommand } from '../commands/resize-map.command.ts'
 import { runEdit } from '../commands/run-edit.ts'
 import { UndoStackComponent } from '../components/index.ts'
-import { mayEditNow } from '../play-line/edit-in-run.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { executeCommandOnScene } from '../services/command-dispatch.ts'
 import { type FriendsWork, markOwn, takeNews } from '../services/friends-work.ts'
 import { mirrorChange } from '../services/layer-flag-event.ts'
 import { finishStroke, underStroke } from '../services/open-stroke.ts'
-import { whenBuildingInRunTurns } from '../services/runtime-mode.ts'
 import { editNameOf } from '../services/edit-names.ts'
 import { tileHistoryOf } from '../services/tile-history.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
@@ -178,7 +176,9 @@ export class CommandHistory {
    */
   execute(command: Command, origin?: string, partOf?: Command): boolean {
     const scene = this.activeScene()
-    return scene !== null && executeCommandOnScene(scene, this.events, command, origin, partOf)
+    if (!scene) return false
+    executeCommandOnScene(scene, this.events, command, origin, partOf)
+    return true
   }
 
   /**
@@ -236,8 +236,6 @@ export class CommandHistory {
     const ctx = this.context()
     const step = this.next(direction === 'revert' ? 'undo' : 'redo')
     if (!ctx || !step) return null
-    // It stays the next step: it waits for the end of the run.
-    if (!this.mayStep(direction)) return null
     // What was done last goes first, or a layer would be gone before the tiles on it.
     const before = direction === 'revert' ? this.stepJoined(step, direction, origin) : null
     const command = stillPossible(step, direction, this.histories.project, ctx.scene.mapResource?.mapData)
@@ -247,17 +245,6 @@ export class CommandHistory {
     const joined = before ?? this.stepJoined(step, direction, origin)
     const stayed = kept ?? joined.kept
     return { command: done ?? step, changed: changed || joined.changed, ...(stayed ? { kept: stayed } : {}) }
-  }
-
-  /**
-   * Whether the next step that way can be taken now, with every part of it (`mayEditNow`).
-   */
-  mayStep(direction: 'redo' | 'revert'): boolean {
-    const ctx = this.context()
-    const step = this.next(direction === 'revert' ? 'undo' : 'redo')
-    if (!ctx || !step) return false
-    const parts = [step, ...this.histories.joinedTo(step).map(({ command }) => command)]
-    return parts.every((command) => mayEditNow(ctx.scene, command))
   }
 
   /** Do one half of `step` on the map on screen and tell everybody. */
@@ -313,12 +300,12 @@ export class CommandHistory {
 
   canUndo(): boolean {
     const stack = this.context()?.stack
-    return stack ? canUndo(stack) && this.mayStep('revert') : false
+    return stack ? canUndo(stack) : false
   }
 
   canRedo(): boolean {
     const stack = this.context()?.stack
-    return stack ? canRedo(stack) && this.mayStep('redo') : false
+    return stack ? canRedo(stack) : false
   }
 
   /**
@@ -334,19 +321,9 @@ export class CommandHistory {
         cb({ canUndo: false, canRedo: false })
         return null
       }
-      const tell = () => cb({ canUndo: this.canUndo(), canRedo: this.canRedo() })
-      let isTold = false
-      const stops = [
-        SessionState.subscribe(scene, UndoStackComponent, tell),
-        // A step that is no ground waits while somebody builds in a run ({@link mayStep}). The stack has told the first time.
-        whenBuildingInRunTurns(scene, () => {
-          if (isTold) tell()
-          isTold = true
-        }),
-      ]
-      return () => {
-        for (const stop of stops) stop()
-      }
+      return SessionState.subscribe(scene, UndoStackComponent, () =>
+        cb({ canUndo: this.canUndo(), canRedo: this.canRedo() }),
+      )
     })
   }
 

@@ -25,7 +25,7 @@ import {
   stacksOf,
 } from '../services/map-edges.ts'
 import { cellKeys, shadowCoordKey } from '../services/map-editor-shadow.service.ts'
-import { rebuildMap } from '../services/map-rebuild.ts'
+import { moveMapEdges } from '../services/map-rebuild.ts'
 import { layOf, type NewGround } from '../services/new-ground.ts'
 import { forgetPlacement } from '../services/placement-store.service.ts'
 import { terrainCatalogForMap } from '../services/terrain-catalog.ts'
@@ -245,12 +245,13 @@ export class ResizeMapCommand implements Command<ResizeMapPayload> {
     const to = this.target(scene.mapResource.mapData, direction)
     if (!to) return
     const taken = direction === 'revert' ? [] : (this.payload.gone?.things ?? []).map(({ id }) => id)
-    rebuildMap(scene, (map) => {
+    moveMapEdges(scene, (map) => {
+      const before = boundsOf(map)
       const added = cellsOutside(to, map)
       if (taken.length > 0) map.objectPlacements = map.objectPlacements?.filter(({ id }) => !taken.includes(id))
       const brought = bring(map, added, to)
       setBounds(map, to)
-      settleOn(map, added, brought, tileHistoryOf(map))
+      settleOn(map, before, brought, tileHistoryOf(map))
     })
     for (const id of taken) forgetPlacement(scene, id)
   }
@@ -275,9 +276,9 @@ export function liftResize(scene: MapScene, command: ResizeMapCommand): Command 
   )
   const apply = (target: Scene) => {
     if (!isMapScene(target) || sameBounds(target.mapResource.mapData, now)) return
-    rebuildMap(target, (data) => {
+    moveMapEdges(target, (data) => {
       const history = tileHistoryOf(data)
-      const added = cellsOutside(now, data)
+      const before = boundsOf(data)
       for (const [name, state] of ground) history.putBack(name, state)
       const tiles = new Map<string, CellStacks>()
       for (const packed of outside.flatMap((content) => content.tiles)) {
@@ -289,7 +290,7 @@ export function liftResize(scene: MapScene, command: ResizeMapCommand): Command 
       if (objectPlacements) data.objectPlacements = objectPlacements
       if (zones) data.zones = zones
       else delete data.zones
-      settleOn(data, added, tiles, history)
+      settleOn(data, before, tiles, history)
     })
   }
   return { kind: command.kind, label: command.label, payload: null, apply, revert: () => {} }

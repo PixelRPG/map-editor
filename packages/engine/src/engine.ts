@@ -39,7 +39,6 @@ import type { GameProjectResource, MissingPicture } from './resource/GameProject
 import type { TerrainAddress } from './resource/terrain.ts'
 import type { TileStamp } from './resource/tile-stamp.ts'
 import { takeAir } from './play-line/map-air.ts'
-import { mayEditNow } from './play-line/edit-in-run.ts'
 import type { MapResource } from './resource/MapResource.ts'
 import { MapScene } from './scenes/map.scene.ts'
 import { AssistantPresenceController } from './services/assistant-presence.ts'
@@ -444,19 +443,6 @@ export class Engine {
    */
   editOtherMap(map: MapResource, mapId: string, edit: DecodedOperation, own: readonly OwnEdit[] = []): void {
     this.otherMaps.edit(map, mapId, edit, own)
-  }
-
-  /** Whether `command` may be done now, on whichever map. */
-  isEditable(command: Command): boolean {
-    const scene = this.activeMapScene()
-    return !scene || mayEditNow(scene, command)
-  }
-
-  /** {@link isEditable}. Said to the host when it has to wait, as by {@link executeCommand}. */
-  mayEdit(command: Command): boolean {
-    if (this.isEditable(command)) return true
-    this.events.emit(EngineEvent.EDIT_WAITS, { kind: command.kind })
-    return false
   }
 
   async start(): Promise<void> {
@@ -880,7 +866,7 @@ export class Engine {
    * driven via Control/MCP. Deliberately a per-call parameter rather
    * than a stored "current actor" flag, so it cannot leak across async
    * boundaries. `partOf` is the step just made that `command` belongs to:
-   * one undo takes both back. `false` where it was not done: no map is open, or it waits for the end of a run.
+   * one undo takes both back. `false` where no map is open.
    */
   executeCommand(command: Command, origin?: string, partOf?: Command): boolean {
     return this.history.execute(command, origin, partOf)

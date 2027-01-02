@@ -67,7 +67,6 @@ function wire() {
     afterFrame: (then) => void waiting.push(then),
     quitRequested: () => toasts.push('quit'),
     itemMissing: () => toasts.push('missing'),
-    editWaits: () => toasts.push('waits'),
     waitsForNextRun: (what) => toasts.push(`next run: ${what}`),
     targetMissing: () => toasts.push('nowhere'),
     wordsMissing: () => toasts.push('no words'),
@@ -253,11 +252,6 @@ export default async () => {
       const b = wire()
       b.fire('item-missing', { itemId: '' })
       expect(b.toasts).toStrictEqual(['missing'])
-    })
-    await it('tells the window when an edit has to wait for the end of a run', async () => {
-      const b = wire()
-      b.fire('edit-waits', { kind: 'object.place' })
-      expect(b.toasts).toStrictEqual(['waits'])
     })
     await it('tells the window when friends who play get something in the next run', async () => {
       const b = wire()

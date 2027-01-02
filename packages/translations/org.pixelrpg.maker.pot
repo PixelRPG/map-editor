@@ -10807,9 +10807,6 @@ msgstr ""
 msgid "Your friends are still playing"
 msgstr ""
 
-msgid "Your friends are still playing. Stop the game to change this."
-msgstr ""
-
 msgid "Your friends are waiting. Press Play and it goes on for everybody."
 msgstr ""
 

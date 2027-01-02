@@ -150,16 +150,9 @@ export default async () => {
       await rig.close()
     })
 
-    await it('changes nothing where it is that already, where the map is closed, or while friends play on it', async () => {
+    await it('changes nothing where it is that already, or where the map is closed', async () => {
       const { rig, store } = await bothOpen()
       const before = both(rig)
-      const { engine } = rig.host
-      if (!engine) throw new Error('no map is open')
-      // The tiles alone could change in such a run, and the floor of the map could not.
-      const { mayEdit } = engine
-      engine.mayEdit = ({ kind }) => kind !== 'map.floor'
-      expect(layGround(store, 'room', ref(3))).toBe(null)
-      engine.mayEdit = mayEdit
       expect(layGround(store, 'cave', ref(3))).toBe(null)
       expect(both(rig)).toStrictEqual(before)
       layGround(store, 'room', ref(3))

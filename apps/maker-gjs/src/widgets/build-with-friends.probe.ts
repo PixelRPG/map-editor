@@ -25,7 +25,7 @@ export interface TriedEdit {
   /** All the window said of it, and what of it one can read on the screen. */
   readonly said: readonly string[]
   readonly isOnScreen: boolean
-  /** Whether the layers and the size are the same, and the same one is in hand. */
+  /** Whether the layers and the size are the same, and the same layer is in hand. */
   readonly isAsBefore: boolean
 }
 

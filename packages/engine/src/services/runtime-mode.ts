@@ -89,24 +89,6 @@ export function whenPlayTurns(scene: Scene, hear: (isPlayed: boolean) => void): 
   }
 }
 
-/** Hear building in a run begin and end on `scene` ({@link isBuiltInRun}): once at once, and then when the answer is another. */
-export function whenBuildingInRunTurns(scene: Scene, hear: (isBuilt: boolean) => void): Unsubscribe {
-  let last: boolean | null = null
-  const tell = () => {
-    const now = isBuiltInRun(scene)
-    if (now === last) return
-    last = now
-    hear(now)
-  }
-  const stops = [
-    SessionState.subscribe(scene, RuntimeModeComponent, tell),
-    SessionState.subscribe(scene, EditorModeComponent, tell),
-  ]
-  return () => {
-    for (const stop of stops) stop()
-  }
-}
-
 /**
  * The world of `scene` begins or ends. Walls follow it: tile collision is
  * built only while it is alive. It neither ends nor begins paused, and no

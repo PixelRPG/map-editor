@@ -1,6 +1,6 @@
 /**
- * Somebody builds while friends play on: layers from their rows, which change at once, and the size of the
- * map, which has to wait and says so. Needs GTK and a display with GL.
+ * Somebody builds while friends play on: layers from their rows and the size of the map by its edge change
+ * at once. Needs GTK and a display with GL.
  */
 
 import { describe, expect, it } from '@gjsify/unit'
@@ -18,14 +18,14 @@ export default async () => {
     }
 
     await it(
-      'changes the layers at once, and says why the size stays as it is, and nothing else',
+      'changes the layers and the size at once, and says so, and nothing else',
       async () => {
         const done = { said: [], isOnScreen: true, isAsBefore: false }
         expect(await probe.buildWithFriends()).toStrictEqual({
           added: { ...done, said: ['Added “Layer 6”'] },
           locked: done,
           deleted: { ...done, said: ['Deleted “Ground”'] },
-          resized: { said: ['Stop the game first.'], isOnScreen: true, isAsBefore: true },
+          resized: { ...done, said: ['The map now has 36 × 26 tiles'] },
         })
       },
       PATIENT,

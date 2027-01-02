@@ -3,56 +3,19 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { DuplicateLayerCommand, PaintTileCommand } from '../commands/index.ts'
 import type { Command, CommandDirection } from '../commands/types.ts'
-import { PlacementIdComponent } from '../components/index.ts'
-import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
-import type { MapResource } from '../resource/MapResource.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { arriveAt } from '../services/hero-arrival.ts'
 import { heroOf } from '../services/heroes.ts'
 import { livingMaps } from '../services/scene-life.ts'
-import { copyMap } from '../sync/map-copy.ts'
 import type { LayerData } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
-import { named } from '../utils/named.fixture.ts'
+import { building, contentAt, friendTiles, GUARD, hearts, mapAt } from './building-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
-import { GUEST, hearDoors, playTwo, throughDoor, type TwoDevices, type TwoPlayed } from './two-devices-rig.ts'
-import { type Tile, tileOf } from './two-heroes-rig.ts'
+import { GUEST, throughDoor, type TwoPlayed } from './two-devices-rig.ts'
+import type { Tile } from './two-heroes-rig.ts'
 
-type Device = TwoPlayed['leader']
-const GUARD = [
-  { type: 'collision' },
-  { type: 'stats', maxHp: 5 },
-  { type: 'hurtbox' },
-  { type: 'hostile', behaviour: 'stationary', aggroTiles: 1, contactDamage: 0, respawn: false },
-]
 /** Tiles by their number in the sheet of the rig. */
 const [GROUND, WALL, BRIDGE] = [1, 4, 7]
-
-const mapAt = ({ game }: Device, mapId: string): MapResource | undefined => {
-  const { loader } = game.engine as unknown as { loader: { resource: { maps: Map<string, MapResource> } } }
-  return loader.resource.maps.get(mapId)
-}
-
-/** Layers, tiles, things and areas of a map in the copy of that device. */
-function contentAt(device: Device, mapId = 'room') {
-  const map = mapAt(device, mapId)
-  // What was painted on a map that is shown is in its tilemaps until somebody asks.
-  map?.syncShadowToMapData()
-  if (!map) return null
-  const { layers, tiles, objectPlacements, zones } = copyMap(map.mapData)
-  return JSON.parse(JSON.stringify({ layers, tiles, objectPlacements, zones }))
-}
-
-const bodyAt = ({ game }: Device, id: string) =>
-  game.scene().world.entities.find((one) => one.isActive && one.get(PlacementIdComponent)?.id === id)
-const hearts = (device: Device, id: string) => bodyAt(device, id)?.get(StatsRuntimeComponent)?.hp ?? null
-
-/** On which tile the friend is, at the leader and at themselves, on whichever map. */
-const friendTiles = (rig: TwoPlayed) =>
-  [rig.leader, rig.guest].map(({ game }) => {
-    const hero = livingMaps(game.scene().engine).flatMap((map) => heroOf(map as MapScene, GUEST) ?? [])[0]
-    return hero ? tileOf(hero) : null
-  })
 
 /** Where the friend's hero is within their tile, at the leader. Whoever is set on a tile has one place in it. */
 function placeInTile(rig: TwoPlayed): string {
@@ -72,26 +35,6 @@ async function setsBeside(rig: TwoPlayed, [x, y]: Tile, build: () => unknown): P
   const [here, there] = friendTiles(rig)
   const steps = here ? Math.abs(here[0] - x) + Math.abs(here[1] - y) : 0
   return here?.join() === there?.join() && steps === 1 && placeInTile(rig) === stood
-}
-
-/** Whoever leads builds, and the friend stands at `friendAt`. */
-async function building(friendAt: Tile = [7, 5], ground: TwoDevices = {}) {
-  const rig = await playTwo({ canPaint: true, hasRoofs: true, ...ground })
-  const { engine } = rig.leader.game
-  hearDoors(rig)
-  engine.buildInRun(true)
-  const waits: string[] = []
-  engine.events.on(EngineEvent.EDIT_WAITS, ({ kind }) => void waits.push(kind))
-  const scene = rig.leader.game.scene()
-  const hero = rig.hero(rig.leader, GUEST)
-  const [tileX, tileY] = friendAt
-  if (hero) arriveAt({ scene, mapResource: scene.mapResource, events: scene.mapEvents }, hero, { tileX, tileY })
-  await rig.pass(500)
-  const hurt = (id: string, amount: number) => {
-    const target = bodyAt(rig.leader, id)
-    if (target) scene.mapEvents.emit(EngineEvent.DAMAGE_DEALT, { target: named(target), amount })
-  }
-  return { ...rig, engine, waits, hurt }
 }
 
 /** A layer with one wall on it. */
@@ -132,7 +75,7 @@ export default async () => {
         await look(`step ${i}`)
       }
       // Each of them changed something.
-      expect([seen.size, rig.waits]).toStrictEqual([steps.length + 1, []])
+      expect(seen.size).toBe(steps.length + 1)
       for (const i of steps.keys()) {
         expect(engine.undo()).toBe(true)
         await look(`undo ${i}`)
@@ -244,14 +187,14 @@ export default async () => {
         await throughDoor(rig, 'cave')
         const build = (direction: CommandDirection, edit: Command = command) => {
           const map = mapAt(rig.leader, 'cave')
-          if (map && rig.engine.mayEdit(edit)) rig.engine.editOtherMap(map, 'cave', { command: edit, direction })
+          if (map) rig.engine.editOtherMap(map, 'cave', { command: edit, direction })
         }
         expect([command.kind, await setsBeside(rig, [6, 6], () => build('apply'))]).toStrictEqual([command.kind, true])
         expect(contentAt(rig.guest, 'cave')).toStrictEqual(contentAt(rig.leader, 'cave'))
         build('revert')
         await rig.pass(300)
         expect(contentAt(rig.guest, 'cave')).toStrictEqual(contentAt(rig.leader, 'cave'))
-        expect([rig.waits, rig.along.problem]).toStrictEqual([[], null])
+        expect(rig.along.problem).toBe(null)
       }
     })
   })
@@ -280,7 +223,7 @@ export default async () => {
         engine.undo()
         await look(`undo ${i}`, 4 + i)
       }
-      expect([rig.waits, rig.along.problem]).toStrictEqual([[], null])
+      expect(rig.along.problem).toBe(null)
     })
   })
 }

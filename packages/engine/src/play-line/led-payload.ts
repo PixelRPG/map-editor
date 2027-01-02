@@ -2,6 +2,7 @@ import { DuplicateLayerCommand, RemoveLayerCommand } from '../commands/layer-con
 import { SetLayerLockedCommand, SetLayerVisibilityCommand } from '../commands/layer-flag.command.ts'
 import { AddLayerCommand, RenameLayerCommand } from '../commands/layer-lifecycle.command.ts'
 import { ReorderLayerCommand, SetLayerPlaneCommand } from '../commands/layer-order.command.ts'
+import { SetMapFloorCommand } from '../commands/map-floor.command.ts'
 import { PlaceObjectCommand, RemoveObjectCommand } from '../commands/object-placement.command.ts'
 import {
   EraseTileCommand,
@@ -9,6 +10,8 @@ import {
   PaintCellsCommand,
   PaintTileCommand,
 } from '../commands/paint-tile.command.ts'
+import { resizeError } from '../commands/resize-map.check.ts'
+import { ResizeMapCommand, type ResizeMapPayload } from '../commands/resize-map.command.ts'
 import {
   editError,
   type EditZonePayload,
@@ -21,7 +24,7 @@ import { validateEntityDefinitionDetailed } from '../entity/validate.ts'
 import { MapFormat } from '../format/MapFormat.ts'
 import { ANY_MAP } from '../services/map-bounds.ts'
 import { isLayerPlane } from '../types/data/LayerData.ts'
-import type { MapData } from '../types/data/MapData.ts'
+import { type MapData, mapFloorError } from '../types/data/MapData.ts'
 import { isObjectPlacement } from '../types/data/ObjectPlacement.ts'
 import { type Raw, rawOf } from './read.ts'
 
@@ -90,7 +93,15 @@ const isWholeLayer: Check = (value) =>
 const isSpot = maybe(of({ below: isIdOrNull, above: isIdOrNull, plane: maybe(isLayerPlane) }))
 const MOVE: Shape = { layerId: isText, index: isIndex, previousIndex: isIndex, from: isSpot, to: isSpot, ifAt: isSpot }
 
-/** A function for the same reason as in `edit-in-run.ts`. */
+const isFloor: Check = (value) => value === null || mapFloorError(value) === null
+
+/** What was cut off comes back with an undo, and is built then. */
+const isResize: Check = (value) => {
+  const payload = value as ResizeMapPayload
+  return resizeError(payload) === null && (payload.gone?.things ?? []).every(isThing)
+}
+
+/** A function, for a command and what runs it import each other: the classes are there once it is called. */
 const checks = (): Shape => ({
   [PaintTileCommand.KIND]: of({ layerId: isText, spriteId: isIndex, ...CELL }),
   [EraseTileCommand.KIND]: of({ layerId: isText, ...CELL }),
@@ -111,9 +122,16 @@ const checks = (): Shape => ({
   [SetLayerLockedCommand.KIND]: of({ layerId: isText, locked: isFlag, previousLocked: isFlag }),
   [PaintZoneCommand.KIND]: (value) => paintError(value as PaintZonePayload) === null,
   [EditZoneCommand.KIND]: (value) => editError(value as EditZonePayload) === null,
+  [ResizeMapCommand.KIND]: isResize,
+  [SetMapFloorCommand.KIND]: of({ before: isFloor, after: isFloor }),
 })
 
-/** Whether a leader may say that, and `payload` is what an edit of that kind says: all that `mayChangeInRun` names. */
+/** Whether the devices of a run know this kind of edit, which is every one of a map. */
+export function isLedKind(kind: string): boolean {
+  return Object.hasOwn(checks(), kind)
+}
+
+/** Whether a leader may say that, and `payload` is what an edit of that kind says. */
 export function isLedPayload(kind: string, payload: unknown): boolean {
   const all = checks()
   return Object.hasOwn(all, kind) && all[kind](payload)

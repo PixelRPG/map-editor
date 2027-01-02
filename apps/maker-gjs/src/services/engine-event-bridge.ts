@@ -131,8 +131,6 @@ export interface EngineEventBridgeContext {
   pointerInput(): void
   /** A chest or pickup of the running game had no item to give. The window says so to the author. */
   itemMissing(): void
-  /** An edit was not done, because friends play on and it is none of the ground. The window says so. */
-  editWaits(): void
   /** Friends who play get that picture or sound in the next game. The window says so. */
   waitsForNextRun(what: 'picture' | 'sound' | 'map'): void
   /** A door of the running game leads nowhere yet. The window says so to the author. */
@@ -233,12 +231,6 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('ending-reached', () => ctx.endingReached())
   engine.on('map-loaded', ({ mapId }) => ctx.mapLoaded(mapId))
   engine.on('item-missing', () => ctx.itemMissing())
-  engine.on('edit-waits', () => {
-    // A name that was typed or an eye that was tapped is not true.
-    ctx.refreshLayers()
-    ctx.activeZoneChanged()
-    ctx.editWaits()
-  })
   engine.on('waits-for-next-run', ({ what }) => ctx.waitsForNextRun(what))
   engine.on('target-missing', () => ctx.targetMissing())
   engine.on('words-missing', () => ctx.wordsMissing())

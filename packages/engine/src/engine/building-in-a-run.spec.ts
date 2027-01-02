@@ -366,7 +366,7 @@ export default async () => {
       expect([rig.tiles(rig.leader)[0], maps.filter((map) => heroOf(map, ME)).length]).toStrictEqual([mine, 1])
     })
 
-    await it('changes what is on the map while the run goes on, and not its size', async () => {
+    await it('takes back in the run what was done before it, and the other way round, the size of the map as well', async () => {
       const rig = await playTwo({ canPaint: true })
       const { engine } = rig.leader.game
       const map = () => rig.leader.game.scene().mapResource.mapData
@@ -379,17 +379,13 @@ export default async () => {
       engine.setRuntimeMode(true)
       rig.leader.game.frame(2)
       engine.buildInRun(true)
-      const waits: string[] = []
-      engine.events.on(EngineEvent.EDIT_WAITS, ({ kind }) => void waits.push(kind))
-      // The newest step is one of the size: it waits for the end of the run, and so does a new one.
-      expect([engine.canUndo(), engine.undo()]).toStrictEqual([false, false])
+      expect([engine.canUndo(), engine.undo(), size()]).toStrictEqual([true, true, before.columns])
+      expect([engine.redo(), size()]).toStrictEqual([true, before.columns + 1])
       grow(before.columns + 2)
-      expect([size(), waits]).toStrictEqual([before.columns + 1, ['map.resize']])
       engine.paintTileAt('ground', 8, 3, WATER)
       expect(engine.placeObjectAt('h1', 'ground', 3, 9)).not.toBe(null)
-      expect([engine.canUndo(), waits.length]).toStrictEqual([true, 1])
       engine.setRuntimeMode(false)
-      for (let steps = 0; steps < 3; steps++) expect(engine.undo()).toBe(true)
+      for (let steps = 0; steps < 4; steps++) expect(engine.undo()).toBe(true)
       expect(size()).toBe(before.columns)
     })
 

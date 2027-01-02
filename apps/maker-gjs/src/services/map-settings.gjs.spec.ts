@@ -61,9 +61,10 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
     },
     isNewestStep: () => true,
   }
-  const wait = (isOn: boolean) => {
-    if (isOn) said.push({ text: 'Stop the game first.' })
-    return isOn
+  const waitsForTools = () => {
+    const isPlayed = state.isRunning && !state.isBuilding
+    if (isPlayed) said.push({ text: 'Stop the game first.' })
+    return isPlayed
   }
   const settings = new MapSettings({
     store,
@@ -81,8 +82,7 @@ function setUp({ open = 'cave' as string | null, takesSize = true } = {}) {
     finishStroke: () => {},
     newThings: () => ({ reportSystemTurnedOn: (label: string) => void said.push({ text: `New: ${label}` }) }),
     run: () => ({
-      waitsForStop: () => wait(state.isRunning),
-      waitsForTools: () => wait(state.isRunning && !state.isBuilding),
+      waitsForTools,
       building: { who: state.isRunning && state.isBuilding ? 'with-friends' : null },
     }),
   } as unknown as MapSettingsHost)
@@ -132,7 +132,7 @@ export default async () => {
       expect(state.isUndone).toBe(true)
     })
 
-    await it('changes the size, and does not take it back under a running game', async () => {
+    await it('changes the size, and does not take it back while somebody plays here', async () => {
       const { settings, said, state } = setUp()
       settings.resize('cave', { change: WIDER, loss: NO_LOSS })
       expect(said[0].text).toBe('The map now has 6 × 3 tiles')
@@ -158,7 +158,7 @@ export default async () => {
       expect(rows).toStrictEqual(['music', 'mood'])
     })
 
-    await it('changes both for friends who play on, but not the size, and says when they see no mood yet', async () => {
+    await it('changes all of it for friends who play on, and says when they see no mood yet', async () => {
       const { settings, said, state, store } = setUp()
       Object.assign(state, { isRunning: true, isBuilding: true })
       const moodsAre = (enabled: boolean) => Object.assign(store.data.gameSystems, { atmosphere: { enabled } })
@@ -166,6 +166,7 @@ export default async () => {
       settings.chooseMusic('cave', 'wind')
       settings.chooseMood('cave', 'night')
       settings.layGround('cave', { spriteSetId: 'a', spriteId: 1 })
+      settings.resize('cave', { change: WIDER, loss: NO_LOSS })
       expect([state.music, state.mood]).toStrictEqual([{ soundId: 'wind', volume: 0.5 }, 'night'])
       // The first mood of a game switches moods on, which waits for the next run.
       moodsAre(false)
@@ -173,7 +174,8 @@ export default async () => {
       expect(said.map(({ text }) => text)).toStrictEqual([
         'Music changed',
         'You see “Night” when you play. Here it stays bright.',
-        'Stop the game first.',
+        'New ground',
+        'The map now has 6 × 3 tiles',
         'Your friends will see “Evening” in the next game.',
       ])
     })

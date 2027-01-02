@@ -84,7 +84,7 @@ export class AssistantInApp {
       for (const { mapId, sheets } of step.painted) store.mapSheets.attach(mapId, sheets.come)
     }
     const done = store.stepOnMaps(edits, ASSISTANT_PEER_ID, attach)
-    if (typeof done === 'string') return { problem: { kind: done } }
+    if (!done) return { problem: { kind: 'busy' } }
     for (const { mapId, sheets } of step.painted) for (const id of sheets.go) store.mapSheets.takeOff(mapId, id)
 
     const built: Built = { did: step, edits, isUndo: step.isUndo === true }

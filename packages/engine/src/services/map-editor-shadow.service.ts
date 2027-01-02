@@ -1,5 +1,5 @@
 import type { MapEditorComponent, TileSpriteRef } from '../components/map-editor.component.ts'
-import type { MapCell } from './map-bounds.ts'
+import { isInBounds, type MapBounds, type MapCell } from './map-bounds.ts'
 
 /**
  * Operations on the {@link MapEditorComponent} shadow state.
@@ -65,6 +65,19 @@ export function setInitialSprites(
     next[key] = [...refs]
   }
   component.sprites = next
+  component.revision++
+}
+
+/** The map has these edges now: what is outside goes, and `added` comes. */
+export function moveShadowEdges(
+  component: MapEditorComponent,
+  bounds: MapBounds,
+  added: ReadonlyMap<string, TileSpriteRef[]>,
+): void {
+  for (const { tileX, tileY } of iterateOccupiedCoords(component)) {
+    if (!isInBounds(bounds, tileX, tileY)) delete component.sprites[coordKey(tileX, tileY)]
+  }
+  for (const [key, refs] of added) component.sprites[key] = refs
   component.revision++
 }
 

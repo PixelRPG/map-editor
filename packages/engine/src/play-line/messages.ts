@@ -8,7 +8,7 @@ import type { PlaysElsewhere } from '../types/plays-elsewhere.ts'
 import { MAX_SEATS } from '../utils/seats.ts'
 import type { ThingsSince } from './body-keys.ts'
 import { type GameMarks, gameMarksIn, type Lacks, lacksIn } from './game-marks.ts'
-import { countIn, friendIn, listIn, maybe, nameIn, numberIn, type Raw, rawOf, spriteIn } from './read.ts'
+import { countIn, friendIn, listIn, maybe, nameIn, numberIn, type Raw, rawOf, spriteIn, tileIn } from './read.ts'
 import { type Said, saidIn } from './what-crosses.ts'
 
 /*
@@ -21,7 +21,7 @@ import { type Said, saidIn } from './what-crosses.ts'
  */
 
 /** Two apps with another number do not understand each other. It goes up with every new word (`play-words.spec.ts`). */
-export const PLAY_VERSION = 20
+export const PLAY_VERSION = 21
 
 /** The guest's first word. The leader keeps quiet before it, for the game may still have to be opened here. */
 export const LOOK_ON_KIND = 'play/look-on'
@@ -401,9 +401,9 @@ function tracesIn(value: unknown): readonly FloorTrace[] {
 
 function traceIn(value: unknown): FloorTrace | null {
   const raw = rawOf(value)
-  const [tileX, tileY, picture] = [countIn(raw?.tileX), countIn(raw?.tileY), spriteIn(raw?.picture)]
+  const [at, picture] = [tileIn(raw), spriteIn(raw?.picture)]
   const towards = raw?.towards
-  return tileX === null || tileY === null || !picture || !isFacing(towards) ? null : { tileX, tileY, picture, towards }
+  return !at || !picture || !isFacing(towards) ? null : { ...at, picture, towards }
 }
 
 function castIn(value: unknown): Cast | null {
@@ -444,14 +444,9 @@ function otherIn(value: unknown): OtherBody | null {
   const thing = nameIn(is.thing)
   if (thing !== null) return { key, is: { thing } }
   const drop = rawOf(is.drop)
-  const [id, itemId, tileX, tileY] = [
-    nameIn(drop?.id),
-    nameIn(drop?.itemId),
-    countIn(drop?.tileX),
-    countIn(drop?.tileY),
-  ]
-  if (id === null || itemId === null || tileX === null || tileY === null) return null
-  return { key, is: { drop: { id, itemId, tileX, tileY, layerId: nameIn(drop?.layerId) ?? '' } } }
+  const [id, itemId, at] = [nameIn(drop?.id), nameIn(drop?.itemId), tileIn(drop)]
+  if (id === null || itemId === null || !at) return null
+  return { key, is: { drop: { id, itemId, ...at, layerId: nameIn(drop?.layerId) ?? '' } } }
 }
 
 function viewIn(value: unknown): View | null {

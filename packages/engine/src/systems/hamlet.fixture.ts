@@ -46,7 +46,6 @@ export async function openHamlet(change: (map: MapData, sheet: SpriteSetData) =>
     if (gone.length > 0) said.push(`room: ${gone.map((one) => one.spriteId)}`)
   })
   t.events.on(EngineEvent.HOUSE_STAYS, () => void said.push('stays'))
-  t.events.on(EngineEvent.EDIT_WAITS, () => void said.push('waits'))
   const ways: string[] = []
   t.events.on(EngineEvent.HOUSE_MOVED, ({ way: { from, to, things } }) => {
     ways.push(`${from.area.x},${from.area.y} to ${to.x},${to.y} with ${things.map(({ id }) => id)}`)

@@ -10,11 +10,6 @@ export function friendsPlayOnToastText(): string {
   return _('Your friends keep playing. You can paint and place things.')
 }
 
-/** Somebody builds while friends play on, and tried to change what waits until they stop (`mayChangeInRun`). */
-export function editWaitsToastText(): string {
-  return _('Your friends are still playing. Stop the game to change this.')
-}
-
 /** Made while friends play on, and they get it with the next run: what is larger than a run sends, or a map somebody came to the door of. */
 export function nextRunToastText(what: 'picture' | 'sound' | 'map'): string {
   if (what === 'map') return _('The map behind this door is new. The door opens in the next game.')
