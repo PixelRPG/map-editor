@@ -7,7 +7,7 @@
  * can lose it, and everything stays green. This guard fails (exit 1) when one of
  * these is not in there, outside a comment:
  *
- * - the specs of every package, those that need a screen, `src/test.browser.mts`
+ * - the specs of every package, those that need a screen (every share of them, and each part in one), `src/test.browser.mts`
  * - every `scripts/check-*.mjs`, and every other `check:*` of the root
  * - the play in every browser `play-in-browser.mjs` knows, and two devices that find each other in each and in GJS, somebody without the app in each, the slow one, the beginning of `games/harvest` alone and for two, the app itself
  *
@@ -17,7 +17,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { packagesWithSpecs } from './specs.mjs'
+import { sharesOf } from './shares.mjs'
+import { packagesWithSpecs, specsFor } from './specs.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (path) => readFileSync(join(ROOT, path), 'utf8')
@@ -47,10 +48,26 @@ for (const folder of packagesWithSpecs().filter((one) => existsSync(join(ROOT, o
 }
 if (packagesWithSpecs('display').length > 0) {
   // `--here` takes the display that is there, and without one every test skips.
-  need(
-    lines.some((line) => /node scripts\/run-display-tests\.mjs\s*$/.test(line)),
-    'the specs that need a screen',
+  const asked = lines.flatMap(
+    (line) => line.match(/node scripts\/run-display-tests\.mjs(?: --share (\d+\/\d+))?\s*$/) ?? [],
   )
+  const shares = asked.filter((_, index) => index % 2 === 1).map((share) => share ?? '1/1')
+  const of = Number(shares[0]?.split('/')[1] ?? 1)
+  const given = sharesOf(of)
+  given.forEach((_, index) => {
+    const times = shares.filter((share) => share === `${index + 1}/${of}`).length
+    if (times !== 1)
+      problems.push(`The display tests of share ${index + 1}/${of} run ${times} times in ci.yml, not once`)
+  })
+  if (shares.length > of)
+    problems.push(`The display tests are asked for as ${shares.join(', ')}, which is not one whole`)
+  for (const folder of packagesWithSpecs('display')) {
+    const said = given.flatMap((share) => [...(share.get(folder)?.values() ?? [])].flat()).sort()
+    const all = specsFor(join(ROOT, folder), 'display').sort()
+    const lost = all.filter((spec) => !said.includes(spec))
+    if (lost.length > 0) problems.push(`No share of the display tests has ${folder}: ${lost.join(', ')}`)
+    if (said.length > all.length) problems.push(`Two shares of the display tests have the same specs of ${folder}`)
+  }
 }
 
 const guards = readdirSync(join(ROOT, 'scripts')).filter((file) => /^check-.*\.mjs$/.test(file))

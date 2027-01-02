@@ -10,10 +10,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Four jobs that take about as long as each other. One more would start later
-# than it helps on a day with many pushes, and each needs a minute before it does
-# anything. Inside a job, `background` and `parallel` steps use the four cores:
-# bundling takes one, and it used to be half of what a pull request waited for.
+# Five jobs that take about as long as each other. One more would start later
+# than it helps on a day with many pushes: GitHub gives us 20 runners, and each
+# needs a minute before it does anything. Inside a job, `background` and
+# `parallel` steps use the four cores: bundling takes one, and it used to be half of what a pull request waited for.
 # `scripts/check-ci.mjs` holds that every suite and every guard is still in here.
 jobs:
   build:
@@ -331,7 +331,7 @@ jobs:
         # registered. The maker is headless-safe: SessionService host/join runs
         # over real LAN signalling, WebSockets on 127.0.0.1; the real-Avahi
         # discovery spec skips itself where no avahi-daemon runs (here). What
-        # needs a display is in the next job, with the suite of the widgets.
+        # needs a display is in the next two jobs, with the suite of the widgets.
         id: suites
         background: true
         run: node scripts/run-test-parts.mjs packages/engine apps/maker-gjs
@@ -359,7 +359,7 @@ jobs:
             run: node scripts/check-break-it.mjs
 
       - name: Build everything but the maker
-        # The maker takes longest, and the next job builds it anyway.
+        # The maker takes longest, and the job that opens a map builds it anyway.
         run: gjsify foreach build -v -t --exclude @pixelrpg/maker-gjs
 
       # The guards that take a moment each, while the suites run.
@@ -531,28 +531,14 @@ jobs:
             apps/*/dist/test-logs/
             packages/*/dist/test-logs/
 
-  display:
-    name: real widgets, open a map
+  widgets:
+    name: real widgets
     runs-on: ubuntu-latest
     # Everything that needs a display, away from the suites of the job above:
     # some of it measures time, and none of it may have more neighbours than it
-    # has cores.
-    #
-    # Opening a map is the only check in the repo that STARTS the app, and it BLOCKS. Nine
-    # structural guards and five unit suites were green while opening a
-    # map intermittently left the editor on an empty scene for the whole
-    # session, because every one of them inspects shape and none of them
-    # asks whether the thing runs. That gap is what this closes, and a
-    # `continue-on-error` gate would reproduce exactly the pattern it
-    # exists to remove.
-    #
-    # If weston ever stops coming up here, the fallback is Xvfb
-    # plus `--socket=fallback-x11`; do NOT reach for `continue-on-error`.
-    #
-    # Verified to discriminate, which is the part that makes it a gate:
-    # against the pre-fix build it exits 1 with "no active layer — the
-    # editor has no paint target".
-    timeout-minutes: 25
+    # has cores. It takes as long as two jobs, so two share the parts
+    # (`scripts/shares.mjs`): this one and the next, which also starts the app.
+    timeout-minutes: 20
     container:
       image: fedora:45
     defaults:
@@ -565,7 +551,8 @@ jobs:
 
       - uses: actions/checkout@v6
 
-      - name: Take the packages from the cache
+      - &display-packages
+        name: Take the packages from the cache
         id: packages
         uses: actions/cache/restore@v6
         with:
@@ -573,7 +560,8 @@ jobs:
           key: packages-display-${{ env.WEEK }}
           restore-keys: ${{ github.ref != 'refs/heads/main' && 'packages-display-' || '' }}
 
-      - name: Install GNOME dev libs + a headless display
+      - &display-toolkit
+        name: Install GNOME dev libs + a headless display
         # The toolkit of the job above, plus what running the app needs and
         # building it does not. `labwc` and `wlr-randr` are the screen of the
         # display tests, whose windows never draw with a GPU; opening a map has:
@@ -625,6 +613,72 @@ jobs:
       - name: Wait for the GNOME dev libs
         wait: toolkit
 
+      - &translations
+        name: Build the translations
+        # The display tests look at the pages in German too.
+        run: gjsify workspace @pixelrpg/translations build
+
+      - name: Run display tests (real widgets of gjs + maker)
+        # The specs of both packages that need a screen, spread over parts, four at
+        # once, each on a headless labwc of its own (`scripts/with-display.sh`
+        # says why labwc). A test
+        # that leaves itself out turns this red: that is how 39 tests went
+        # unrun here while every run was green. `fc-match` is in the log so a
+        # missing font is a visible cause, not a mystery number.
+        run: |
+          fc-match "Adwaita Sans"
+          node scripts/run-display-tests.mjs --share 1/2
+
+      # A random game that ends with two different games has written down who did what.
+      - name: Keep the logs of the display tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: display-logs
+          path: *test-logs
+
+  display:
+    name: real widgets, open a map
+    runs-on: ubuntu-latest
+    # The other share of the display tests, and the app itself.
+    #
+    # Opening a map is the only check in the repo that STARTS the app, and it BLOCKS. Nine
+    # structural guards and five unit suites were green while opening a
+    # map intermittently left the editor on an empty scene for the whole
+    # session, because every one of them inspects shape and none of them
+    # asks whether the thing runs. That gap is what this closes, and a
+    # `continue-on-error` gate would reproduce exactly the pattern it
+    # exists to remove.
+    #
+    # If weston ever stops coming up here, the fallback is Xvfb
+    # plus `--socket=fallback-x11`; do NOT reach for `continue-on-error`.
+    #
+    # Verified to discriminate, which is the part that makes it a gate:
+    # against the pre-fix build it exits 1 with "no active layer — the
+    # editor has no paint target".
+    timeout-minutes: 20
+    container:
+      image: fedora:45
+    defaults:
+      run:
+        shell: bash -e {0}
+
+    steps:
+      - name: Install container prerequisites
+        run: *prerequisites
+
+      - uses: actions/checkout@v6
+
+      - *display-packages
+      - *display-toolkit
+      - *node
+      - *cli
+      - *dependencies
+      - *rolldown
+
+      - name: Wait for the GNOME dev libs
+        wait: toolkit
+
       - name: Keep the packages for this week
         if: ${{ github.ref == 'refs/heads/main' && steps.packages.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6
@@ -640,20 +694,12 @@ jobs:
           gjsify workspace @pixelrpg/game-browser build
           gjsify workspace @pixelrpg/maker-gjs build
 
-      - name: Build the translations
-        # The display tests look at the pages in German too.
-        run: gjsify workspace @pixelrpg/translations build
+      - *translations
 
-      - name: Run display tests (real widgets of gjs + maker)
-        # The specs of both packages that need a screen, spread over parts, four at
-        # once, each on a headless labwc of its own (`scripts/with-display.sh`
-        # says why labwc). A test
-        # that leaves itself out turns this red: that is how 39 tests went
-        # unrun here while every run was green. `fc-match` is in the log so a
-        # missing font is a visible cause, not a mystery number.
+      - name: Run the other display tests
         run: |
           fc-match "Adwaita Sans"
-          node scripts/run-display-tests.mjs
+          node scripts/run-display-tests.mjs --share 2/2
 
       - name: Wait for the maker
         wait: maker
@@ -705,7 +751,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: display-logs
+          name: display-logs-2
           path: *test-logs
 
   # The runner itself and no container: its image brings both, so they cost no
