@@ -1,7 +1,4 @@
-import { fileNameProblem, fileProblem, MAX_FILE_BYTES, type SoundKind } from '@pixelrpg/engine'
-
-/** A noise begins the moment something happens and is held in memory whole, so a song is none. */
-export const MOST_NOISE_SECONDS = 30
+import { fileNameProblem, fileProblem, MAX_FILE_BYTES, MOST_NOISE_SECONDS, type SoundKind } from '@pixelrpg/engine'
 
 /** The most a file with a sound may hold: what a friend is sent as well. */
 export const MOST_SOUND_MB = MAX_FILE_BYTES.sound / 1024 / 1024

@@ -2,6 +2,7 @@ import { type Actor, type EventEmitter, type Query, type Scene, System, SystemTy
 import { CarriableComponent } from '../components/carriable.component.ts'
 import { CarriesComponent } from '../components/carries.component.ts'
 import { type FigureMove, FigureLayersComponent } from '../components/figure-layers.component.ts'
+import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { actorFoot, type FootPoint, type TileCoord } from '../services/actor-tile.ts'
@@ -11,10 +12,13 @@ import { figurePoints } from '../services/figure-points.ts'
 import { carriedStep, showHero } from '../services/hero-picture.ts'
 import { GroundShadowGraphic } from '../services/ground-shadow.ts'
 import { heroOf } from '../services/heroes.ts'
+import { isOpenWater } from '../services/open-water.ts'
 import { inkOf } from '../services/picture-ink.ts'
+import type { WaterEnd } from '../services/into-water.ts'
 import { insideOf, middleOf } from '../services/placed-picture.ts'
 import { raisedHands } from '../services/raised-hands.ts'
 import { isWorldAlive } from '../services/runtime-mode.ts'
+import { type IntoWater, intoWaterAt, Splashes } from '../services/splashes.ts'
 import { FLIES, flightMs, flownAfter } from '../services/throw-way.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/index.ts'
@@ -53,14 +57,16 @@ interface SeenFlight {
   readonly from: FootPoint
   readonly shadow: GroundShadowGraphic
   readonly steps: number
-  /** Where its middle goes if it was thrown at an enemy; `null` = to its own tile. */
+  /** Where its middle goes if it was thrown at an enemy or into water; `null` = to its own tile. */
   readonly to: FootPoint | null
+  readonly water: IntoWater | null
 }
 
 /** A throw nobody has seen yet. */
 interface Thrown {
   readonly steps: number
   readonly aim?: TileCoord
+  readonly into?: WaterEnd
 }
 
 interface Held {
@@ -77,7 +83,8 @@ interface Held {
 /**
  * Shows what is carried: over the head, with two small hands, and on its way up and
  * down. A thing that gives way slides there, and a thrown one flies, with its shadow below it, and falls
- * where it hits somebody. All of it follows from where things are and what is said of a throw, so each device works it out for itself.
+ * where it hits somebody, or into water ({@link Splashes}). All of it follows from where things are
+ * and what is said of a throw, so each device works it out for itself.
  */
 export class CarriedLookSystem extends System {
   public readonly systemType = SystemType.Update
@@ -93,6 +100,7 @@ export class CarriedLookSystem extends System {
 
   /** Thrown, and still seen over the head it was thrown from. */
   private readonly thrown = new Map<Actor, Thrown>()
+  private splashes: Splashes | null = null
   private readonly subscriptions = new SubscriptionScope()
   private frame = 0
 
@@ -107,21 +115,24 @@ export class CarriedLookSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
+    this.splashes = new Splashes(scene, this.mapResource)
     this.carriers = world.queryManager.createQuery([PlayerComponent, CarriesComponent])
     this.lying = world.queryManager.createQuery([CarriableComponent, TileTransformComponent])
     this.subscriptions.add(
-      this.events.on(EngineEvent.THING_THROWN, ({ playerId, placementId, steps, aim }) => {
+      this.events.on(EngineEvent.THING_THROWN, ({ playerId, placementId, steps, aim, into }) => {
         const hero = heroOf(scene, playerId)
         const thing = bodyOf(scene, { placementId })
         if (!hero || !thing) return
-        if (this.held.get(hero)?.thing === thing) this.thrown.set(hero, { steps, aim })
+        if (this.held.get(hero)?.thing === thing) this.thrown.set(hero, { steps, aim, into })
         // Another device may hear of the throw after it has seen the thing on its new tile.
-        else this.throwFrom(hero, thing, { steps, aim })
+        else this.throwFrom(hero, thing, { steps, aim, into })
       }),
       this.events.on(EngineEvent.THING_HIT, ({ playerId, placementId }) => {
         const thing = bodyOf(scene, { placementId })
         const way = thing && this.ways.get(thing)
         if (thing && way?.flight) this.fall(thing, way.seen)
+        // It went under here already, and met somebody on the way where the run is led.
+        else if (thing) this.comeAshore(thing)
         // Where all of the flight went by in one frame.
         const hero = heroOf(scene, playerId)
         if (hero) this.thrown.delete(hero)
@@ -133,6 +144,7 @@ export class CarriedLookSystem extends System {
     this.subscriptions.closeAll()
     this.clear()
     this.scene = null
+    this.splashes = null
     this.carriers = null
     this.lying = null
   }
@@ -147,8 +159,13 @@ export class CarriedLookSystem extends System {
     for (const [hero, { thing }] of this.held) {
       if (hero.get(CarriesComponent)?.thing !== thing || !hero.isActive) this.letGo(hero)
     }
-    // What broke in the air.
-    for (const thing of this.ways.keys()) if (!thing.isActive) this.ways.delete(thing)
+    for (const [thing, { flight }] of this.ways) {
+      if (thing.isActive) continue
+      // What broke in the air, or is under water where the run is led: that may be known here a moment early.
+      if (flight?.water) this.splash(thing, flight.water)
+      this.ways.delete(thing)
+    }
+    for (const thing of this.splashes?.update(elapsedMs) ?? []) this.comeAshore(thing)
     for (const hero of (this.carriers?.entities ?? []) as Actor[]) this.showOver(hero, elapsedMs)
     for (const thing of (this.lying?.entities ?? []) as Actor[]) this.showLying(thing, elapsedMs)
   }
@@ -193,6 +210,7 @@ export class CarriedLookSystem extends System {
   }
 
   private take(hero: Actor, thing: Actor): Held {
+    this.comeAshore(thing)
     const from = this.seenAt(thing)
     this.stop(thing)
     const held: Held = {
@@ -234,7 +252,7 @@ export class CarriedLookSystem extends System {
   }
 
   /** Turns the way down of `thing` into a flight. */
-  private throwFrom(hero: Actor, thing: Actor, { steps, aim }: Thrown): void {
+  private throwFrom(hero: Actor, thing: Actor, { steps, aim, into }: Thrown): void {
     const way = this.ways.get(thing)
     if (!way || way.flight) return
     const { current, localBounds } = thing.graphics
@@ -242,7 +260,9 @@ export class CarriedLookSystem extends System {
     const shadow = new GroundShadowGraphic(width * SHADOW_SHARE)
     const from = actorFoot(hero)
     const hop = this.reducedMotion() ? 0 : ARC_PX
-    const flight = { from, shadow, steps, to: aim ? this.middleOver(thing, aim) : null }
+    const water = aim && into ? intoWaterAt(this.mapResource, aim, into) : null
+    const to = water ? standingOn(thing, water.line) : aim ? this.middleOver(thing, aim) : null
+    const flight = { from, shadow, steps, to, water }
     this.ways.set(thing, { ...way, ms: flightMs(steps), hop, flight })
   }
 
@@ -261,7 +281,26 @@ export class CarriedLookSystem extends System {
     this.ways.set(thing, this.wayFrom(from, PUT_DOWN_MS, HOP_PX))
   }
 
+  private splash(thing: Actor, water: IntoWater): void {
+    const { tileX, tileY } = thing.get(TileTransformComponent) ?? water.tile
+    const placementId = thing.get(PlacementIdComponent)?.id
+    this.stop(thing)
+    this.splashes?.begin(thing, water, { tileX, tileY }, this.reducedMotion())
+    if (placementId) this.events.emit(EngineEvent.THING_SPLASHED, { placementId, ...water.tile })
+  }
+
+  /** `thing` was in the water and is seen on its tile from now on. */
+  private comeAshore(thing: Actor): void {
+    const from = this.splashes?.leave(thing)
+    if (!from) return
+    this.stood.set(thing, { x: thing.pos.x, y: thing.pos.y })
+    if (this.reducedMotion()) return
+    const { x, y } = standingOn(thing, from)
+    this.fall(thing, { x, y })
+  }
+
   private showLying(thing: Actor, elapsedMs: number): void {
+    if (this.splashes?.has(thing)) return
     const { x, y } = thing.pos
     const before = this.stood.get(thing)
     const hasMoved = before !== undefined && (before.x !== x || before.y !== y)
@@ -287,12 +326,17 @@ export class CarriedLookSystem extends System {
 
   private draw(thing: Actor, way: Way, at: FootPoint, move: FootPoint): void {
     way.seen = { x: at.x + move.x, y: at.y + move.y }
-    moveFigure(thing, move)
+    moveFigure(thing, { ...move, isThrown: way.flight !== null })
   }
 
   private showFlying(thing: Actor, way: Way, at: FootPoint): void {
     const { fromX, fromY, ms, hop, flight, ageMs } = way
     const done = ageMs / ms
+    // Water is no ground to hop on. Somebody who builds may have painted it away meanwhile.
+    if (flight?.water && done >= FLIES && isOpenWater(this.mapResource, flight.water.tile)) {
+      this.splash(thing, flight.water)
+      return
+    }
     if (done >= 1 || !flight) {
       const to = flight?.to
       if (to && Math.hypot(to.x - at.x, to.y - at.y) > 1) this.fall(thing, to)
@@ -334,6 +378,7 @@ export class CarriedLookSystem extends System {
   private clear(): void {
     for (const hero of [...this.held.keys()]) this.letGo(hero)
     for (const thing of [...this.ways.keys()]) this.stop(thing)
+    this.splashes?.clear()
     this.stood = new WeakMap()
     this.thrown.clear()
   }
@@ -351,6 +396,11 @@ function setArms(hero: Actor, areUp: boolean): void {
 function leftOf({ ageMs, ms, hop }: Way): { left: number; up: number } {
   const done = Math.min(1, ageMs / ms)
   return { left: (1 - done) ** 2, up: Math.sin(Math.PI * done) * hop }
+}
+
+/** Where the middle of `thing` is when its lower edge is at a point. */
+function standingOn(thing: Actor, { x, y }: FootPoint): FootPoint {
+  return { x, y: y - (groundOf(thing) + 1 - middleOf(thing).y) }
 }
 
 /** How far down the picture of a thing that stands goes: there its shadow is. */

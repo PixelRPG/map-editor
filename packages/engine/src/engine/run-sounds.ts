@@ -2,6 +2,7 @@ import { Logger } from 'excalibur'
 import { AudioService, type AudioPlayer, type SoundUrlResolver, soundUrlResolver } from '../services/audio-service.ts'
 import type { AudioSettings } from '../services/audio-settings.ts'
 import { fileNameProblem, fileProblem, MAX_ALL_FILES_BYTES } from '../services/received-file.ts'
+import { isShortNoise } from '../services/sound-seconds.ts'
 import type { SoundShelf } from '../services/sound-shelf.ts'
 import { isBuiltinSoundPath, type SoundEntry } from '../types/data/SoundEntry.ts'
 import { loadBinaryFile } from '../utils/file.ts'
@@ -20,6 +21,13 @@ export interface RunSoundsHost {
   changed(): void
 }
 
+/** A file that came from the device that leads. */
+interface Brought {
+  readonly at: string
+  /** Longer than a noise may be, which is unpacked whole. */
+  readonly isOnlyMusic: boolean
+}
+
 /** A file is read by its address, and with one of these that is another file than the name says. */
 const LEADS_ELSEWHERE = /[%?#]/
 
@@ -30,7 +38,7 @@ export class RunSounds {
   /** The bank {@link service} plays. */
   private taken: readonly SoundEntry[] = []
   /** By their path in the game, which names no file here. */
-  private readonly brought = new Map<string, string>()
+  private readonly brought = new Map<string, Brought>()
   private broughtBytes = 0
   private _changes = 0
 
@@ -97,9 +105,12 @@ export class RunSounds {
   }
 
   private readonly urlFor: SoundUrlResolver = (entry) => {
-    const { host, brought } = this
+    const { host } = this
+    const brought = this.brought.get(entry.path)
+    // Asked at each use: the same file may be music now and a noise after the next edit.
+    if (entry.kind === 'sfx' && brought?.isOnlyMusic) return undefined
     const isOurs = isBuiltinSoundPath(entry.path)
-    const at = isOurs ? entry.path : (brought.get(entry.path) ?? host.pathOf(entry.path))
+    const at = isOurs ? entry.path : (brought?.at ?? host.pathOf(entry.path))
     return at === null ? undefined : soundUrlResolver(host.assetRoot(), () => at)(entry)
   }
 
@@ -120,7 +131,7 @@ export class RunSounds {
   async bring(path: string, bytes: Uint8Array): Promise<void> {
     if (!this.missing().includes(path) || fileProblem(path, 'sound', bytes)) return
     try {
-      this.brought.set(path, this.host.shelf().keep(bytes, path))
+      this.brought.set(path, { at: this.host.shelf().keep(bytes, path), isOnlyMusic: !isShortNoise(bytes) })
     } catch (error) {
       this.logger.warn(`[RunSounds] no room for the sound "${path}", so it stays silent: ${String(error)}`)
       return

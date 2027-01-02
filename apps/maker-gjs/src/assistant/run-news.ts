@@ -7,7 +7,14 @@ import {
   type TaskStatus,
   taskStatuses,
 } from '@pixelrpg/engine'
-import { comesAlong, type PlaceHero, type PlaceThing, type Stage, ThingRole } from '@pixelrpg/engine/stage'
+import {
+  type AwayPlaceThing,
+  comesAlong,
+  type PlaceHero,
+  type PlaceThing,
+  type Stage,
+  ThingRole,
+} from '@pixelrpg/engine/stage'
 
 import { byName, heartsTold } from './place-words.ts'
 
@@ -30,6 +37,7 @@ export interface RunState {
   readonly run: RuntimeSnapshot
   readonly map: string
   readonly things: readonly PlaceThing[]
+  readonly away: readonly AwayPlaceThing[]
   readonly heroes: readonly HeroState[]
   readonly tasks: ReadonlyMap<string, TaskStatus>
 }
@@ -37,13 +45,13 @@ export interface RunState {
 export function runState(stage: Stage, data: GameProjectData): RunState | null {
   const run = stage.engine.getRuntimeSnapshot()
   if (!run) return null
-  const { map, things, heroes } = stage.tell()
+  const { map, things, away, heroes } = stage.tell()
   const everybody = [...stage.players].map(([number, playerId]): HeroState => {
     const { bag, gold, equipped } = run.players[playerId] ?? { bag: {}, gold: 0, equipped: {} }
     const place = heroes.find((hero) => hero.playerId === playerId) ?? null
     return { number, name: figureName(number, data), figure: heroOfPlayer(data, number), place, bag, gold, equipped }
   })
-  return { run, map, things, heroes: everybody, tasks: taskStatuses(data.tasks ?? [], stage.save().record) }
+  return { run, map, things, away, heroes: everybody, tasks: taskStatuses(data.tasks ?? [], stage.save().record) }
 }
 
 /**
@@ -125,11 +133,11 @@ interface Between {
 function heroNews(was: HeroState, is: HeroState, { before, after, data }: Between): string[] {
   const [had, has] = [was.place?.carries, is.place?.carries]
   const [hearts, left] = [was.place?.hearts, is.place?.hearts]
-  const isBroken = had && !has && before.map === after.map && !after.things.some(({ id }) => id === had.id)
+  const how = had && !has && before.map === after.map && after.away.find(({ id }) => id === had.id)?.how
   return [
     ...(has && has.id !== had?.id ? [`carries ${has.name}`] : []),
     // Thrown, and it lies nowhere.
-    ...(isBroken ? [`${had.name} breaks`] : []),
+    ...(how ? [`${had.name} ${how === 'sank' ? 'sinks' : 'breaks'}`] : []),
     ...countNews(was.bag, is.bag, data),
     ...(was.gold === is.gold ? [] : [`gold ${was.gold} -> ${is.gold}`]),
     ...(hearts && left && hearts.hp !== left.hp ? [`hearts ${hearts.hp} -> ${left.hp}`] : []),

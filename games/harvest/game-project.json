@@ -101,6 +101,14 @@
       "url": "https://kenney.nl/assets/impact-sounds"
     },
     {
+      "id": "splash",
+      "name": { "en": "Splash", "de": "Platsch" },
+      "path": "builtin:splash",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://opengameart.org/content/object-dropping-into-water-0"
+    },
+    {
       "id": "forest-ambience",
       "name": { "en": "Forest ambience", "de": "Waldgeräusche" },
       "path": "builtin:forest-ambience",
@@ -8530,6 +8538,13 @@
       "name": "Interface Sounds by Kenney (confirm, cancel)",
       "license": "CC0",
       "url": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "id": "angeloyazar-splash",
+      "role": "sound",
+      "name": "Object Dropping into Water by angeloyazar (splash)",
+      "license": "CC0",
+      "url": "https://opengameart.org/content/object-dropping-into-water-0"
     },
     {
       "id": "tinyworlds-forest-ambience",

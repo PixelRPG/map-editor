@@ -8,7 +8,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
-import { BrokenThingsComponent } from '../components/broken-things.component.ts'
+import { AwayThingsComponent } from '../components/away-things.component.ts'
 import { CarriableComponent } from '../components/carriable.component.ts'
 import { CarriesComponent } from '../components/carries.component.ts'
 import { FliesComponent } from '../components/flies.component.ts'
@@ -26,10 +26,12 @@ import { breakApart, type BreakingWorld } from '../services/breaking.ts'
 import { bodyName } from '../services/body-name.ts'
 import { carriedBy, comeDown, lift, moveAside, notePlace, putDown, throwAhead } from '../services/carrying.ts'
 import { whoGoes } from '../services/door-taken.ts'
+import { driftMs, sink, type WaterEnd } from '../services/into-water.ts'
 import { heroesIn, heroOf, standingHeroes, tileStoodOn } from '../services/heroes.ts'
 import { liftedByOther } from '../services/other-button.ts'
+import { isOpenWater } from '../services/open-water.ts'
 import { isWorldAlive, whenWorldTurns } from '../services/runtime-mode.ts'
-import { flightMs, flownAfter, whoIsHit } from '../services/throw-way.ts'
+import { type Flight, flownAfter, landsAfterMs, whoIsHit, wordsOf } from '../services/throw-way.ts'
 import { isWaterToSwim } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -47,6 +49,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * **A thrown thing is where it lands at once** (`throwGoal`); that it flies is only seen, and that
  * nobody can lift it meanwhile (`FliesComponent`). One that breaks does so when it is down (`breakApart`).
  * An enemy it meets on the way ends the flight (`THING_HIT`); what they feel is not for this system to say.
+ * In water it goes under till the next visit (`sink`), or swims ashore when somebody may still need it.
  *
  * **It is put down by itself** before a door, on the shore before the first stroke, after a hit, when its hero
  * sits out, stops playing or is taken off the map. It stays over the head in a talk, a menu and a
@@ -133,7 +136,7 @@ export class CarrySystem extends System {
         if (isAlive) return
         // The map is built anew, and what somebody had over the head or broke with it.
         for (const hero of heroesIn(scene)) hero.removeComponent(CarriesComponent, true)
-        SessionState.unset(scene, BrokenThingsComponent)
+        SessionState.unset(scene, AwayThingsComponent)
       }),
     )
   }
@@ -182,15 +185,29 @@ export class CarrySystem extends System {
       const { ageMs } = flies
       const { steps, aim } = flight.goal
       const flown = [flownAfter(before ?? 0, steps), flownAfter(ageMs, steps)] as const
-      const target = before === null ? null : whoIsHit(scene, this.mapResource, thing, flight, flown)
-      if (!target && ageMs < flightMs(steps)) continue
+      const landsMs = landsAfterMs(flight.goal)
+      const isInAir = before !== null && before < landsMs
+      const target = isInAir ? whoIsHit(scene, this.mapResource, thing, flight, flown) : null
+      if (!target && ageMs < landsMs) continue
+      const end = target ? null : this.endInWater(flight)
+      // Nobody can lift it while it swims.
+      if (end === 'drifts' && aim && ageMs < landsMs + driftMs(aim, flight.goal)) continue
       thing.removeComponent(FliesComponent, true)
+      this.isStale = true
+      if (end === 'sinks') {
+        sink(scene, this.mapResource, thing as Actor)
+        continue
+      }
       if (target || aim) comeDown(scene, this.mapResource, thing as Actor, flight, ageMs)
       if (target) this.sayHit(thing, target, flight.thrownBy)
-      this.isStale = true
-      // Whoever hears of a hit may take it out of the world.
-      if (thing.isActive && thing.get(CarriableComponent)?.breaks) breakApart(scene, this.game, thing as Actor)
+      // Whoever hears of a hit may take it out of the world. Water is soft.
+      if (!end && thing.isActive && thing.get(CarriableComponent)?.breaks) breakApart(scene, this.game, thing as Actor)
     }
+  }
+
+  /** Somebody who builds may have painted the water away while it flew. */
+  private endInWater({ goal: { aim, into } }: Flight): WaterEnd | null {
+    return into && aim && isOpenWater(this.mapResource, aim) ? into : null
   }
 
   private sayHit(thing: Entity, enemy: Entity, playerId: string): void {
@@ -212,8 +229,7 @@ export class CarrySystem extends System {
     const placementId = thing.get(PlacementIdComponent)?.id
     if (!goal) this.putDownInReach(scene, hero)
     else if (placementId) {
-      const { steps, aim } = goal
-      this.events.emit(EngineEvent.THING_THROWN, { playerId, placementId, steps, ...(aim && { aim }) })
+      this.events.emit(EngineEvent.THING_THROWN, { playerId, placementId, ...wordsOf(goal) })
     }
   }
 

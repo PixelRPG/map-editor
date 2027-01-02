@@ -68,6 +68,7 @@ export default async () => {
         lift: '',
         throw: '',
         break: '',
+        splash: '',
         stars: 'hurt',
       })
     })
