@@ -100,14 +100,22 @@ export function inGame(size: number) {
 }
 
 /** A picture that can move, and what was chosen for it. */
-export function movesOf(own: readonly Moment[] = []) {
+export function movesOf(own: readonly Moment[] = [], pond?: readonly (Picture | null)[], standing = 0) {
   const chosen: ChosenMovement[] = [{ way: own.length > 0 ? 'own' : 'still', speed: 'usual' }]
+  const scopes: boolean[] = []
   const moves: MovesInGame = {
     read: () => chosen[chosen.length - 1],
     choose: (movement) => void chosen.push(movement),
     own: () => own,
+    ground: pond && {
+      name: 'Pond',
+      isWhole: () => scopes.at(-1) ?? true,
+      setWhole: (isWhole) => void scopes.push(isWhole),
+      sample: () => pond,
+      standing: () => standing,
+    },
   }
-  return { moves, chosen: () => chosen.slice(1).map(({ way, speed }) => `${way} ${speed}`) }
+  return { moves, scopes, chosen: () => chosen.slice(1).map(({ way, speed }) => `${way} ${speed}`) }
 }
 
 /** What the assistant would change, and what it hears of that. `again` proposes something else. */
@@ -509,6 +517,15 @@ export function openPage(
         isSpeedOpen: () => speeds.get_sensitive(),
         tap: (word: string) => cards.find((card) => words(card) === word)?.set_active(true),
         goAt: (speed: string) => speeds.set_active_name(speed),
+        /** Title and words of the line about the whole ground, and whether it is on and can be switched. */
+        ground: () => {
+          const row = childOf(choice, Adw.SwitchRow) as Adw.SwitchRow | null
+          return row && [row.get_title(), row.get_subtitle(), row.get_active(), row.get_sensitive()]
+        },
+        tapGround: () => {
+          const row = childOf(choice, Adw.SwitchRow) as Adw.SwitchRow
+          row.set_active(!row.get_active())
+        },
         /** The picture on this card now. */
         shows: (word: string) => {
           const card = cards.find((one) => words(one) === word)

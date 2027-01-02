@@ -2,7 +2,13 @@ import { withOwnPlaces } from '../services/sprite-info.resolver.ts'
 import type { PictureMovement, SpriteSetData } from '../types/data/index.ts'
 import type { SpriteSetReference } from '../types/reference/SpriteSetReference.ts'
 import { editedById, editedLike, type OnOverruled, sameJsonValue } from '../utils/json-edit.ts'
-import { isDrawnMovement, isOwnMovement, isReadyMovement, withMoves } from '../utils/picture-movement.ts'
+import {
+  isDrawnMovement,
+  isOwnMovement,
+  isReadyMovement,
+  type SheetMoves,
+  withMoves,
+} from '../utils/picture-movement.ts'
 import { stableText } from './map-digest.ts'
 import {
   applySpriteSetUpdate,
@@ -16,6 +22,7 @@ import {
   type MapSpriteSetsSetOp,
   type ProjectOp,
   SPRITESET_MOVES_KIND,
+  type SpriteSetMovesOp,
   SPRITESET_UPDATE_KIND,
   STARTUP_SET_KIND,
   TITLE_SET_KIND,
@@ -36,8 +43,9 @@ const KINDS = [
 export type ValueOp = Extract<ProjectOp, { kind: (typeof KINDS)[number] }>
 
 /**
- * Which value a {@link ValueOp} edits. `id` is the map's or the sheet's, and
- * for `moves` {@link movesId}; the game has one start map and one title page.
+ * Which value a {@link ValueOp} edits. `id` is the map's or the sheet's; the
+ * game has one start map and one title page. `moves` is how all tiles of a
+ * sheet move, and an edit of it names those it is about.
  */
 export interface ValueRef {
   readonly what: 'map-name' | 'map-music' | 'map-mood' | 'map-sheets' | 'sheet' | 'moves' | 'start-map' | 'title'
@@ -48,18 +56,9 @@ export function isValueOp(op: ProjectOp): op is ValueOp {
   return (KINDS as readonly string[]).includes(op.kind)
 }
 
-/** The name of how one tile of a sheet moves. */
-const movesId = (spriteSetId: string, spriteId: number): string => `${spriteSetId}#${spriteId}`
-
-/** The tile {@link movesId} names. */
-export function tileOfMoves(id: string): { readonly spriteSetId: string; readonly spriteId: number } {
-  const at = id.lastIndexOf('#')
-  return { spriteSetId: id.slice(0, at), spriteId: Number(id.slice(at + 1)) }
-}
-
 /** The sheet a value is in, `null` for one that is in none. */
 export function sheetOfValue({ what, id }: ValueRef): string | null {
-  return what === 'sheet' ? id : what === 'moves' ? tileOfMoves(id).spriteSetId : null
+  return what === 'sheet' || what === 'moves' ? id : null
 }
 
 export function valueRefOf(op: ValueOp): ValueRef {
@@ -75,7 +74,7 @@ export function valueRefOf(op: ValueOp): ValueRef {
     case SPRITESET_UPDATE_KIND:
       return { what: 'sheet', id: op.payload.data.id }
     case SPRITESET_MOVES_KIND:
-      return { what: 'moves', id: movesId(op.payload.spriteSetId, op.payload.spriteId) }
+      return { what: 'moves', id: op.payload.spriteSetId }
     case STARTUP_SET_KIND:
       return { what: 'start-map', id: '' }
     case TITLE_SET_KIND:
@@ -103,7 +102,7 @@ export function editedValue(now: unknown, op: ValueOp, tell?: OnOverruled): unkn
     case SPRITESET_UPDATE_KIND:
       return now ? applySpriteSetUpdate(now as SpriteSetData, op.payload, tell) : now
     case SPRITESET_MOVES_KIND:
-      return theirMoves(replaced('moves', now ?? null, op.payload.before, op.payload.moves, tell))
+      return editedMoves(now as SheetMoves | undefined, op.payload, tell)
     case STARTUP_SET_KIND:
       return replaced('start', now, op.payload.before, op.payload.initialMapId, tell)
     case TITLE_SET_KIND:
@@ -138,6 +137,19 @@ function withSheets(now: unknown, { spriteSets, before }: MapSpriteSetsSetOp['pa
   return withOwnPlaces(editedById(safeSheetReferences(now), safeSheetReferences(before), next))
 }
 
+/** Each tile by itself: how one moves is one value, whoever chose for its neighbours in the same moment. */
+function editedMoves(
+  now: SheetMoves = {},
+  { moves, before }: Partial<SpriteSetMovesOp['payload']>,
+  tell?: OnOverruled,
+): SheetMoves {
+  const edited = Object.entries(moves ?? {}).map(([id, next]) => [
+    id,
+    theirMoves(replaced('moves', now[id] ?? null, before?.[id], next, tell)),
+  ])
+  return { ...now, ...Object.fromEntries(edited) }
+}
+
 /** What comes from a friend and is no movement we know is none. */
 const theirMoves = (moves: unknown): PictureMovement | null =>
   isReadyMovement(moves) || isDrawnMovement(moves) || isOwnMovement(moves) ? moves : null
@@ -149,7 +161,7 @@ function replaced(field: string, now: unknown, before: unknown, next: unknown, t
 
 /** A value with edits of ours that the host has not confirmed. */
 interface Open {
-  /** The value as the host has it. */
+  /** The value as the host has it. Of how a sheet moves only the tiles in `own`: the others are as they are here. */
   theirs: unknown
   own: ValueOp[]
 }
@@ -169,7 +181,9 @@ export class ValueOrder {
   sent(op: ValueOp): void {
     const key = this.touch(op)
     if (!this.isGuest) return
-    const open = this.open.get(key) ?? { theirs: beforeOf(op), own: [] }
+    const open = this.open.get(key) ?? { theirs: undefined, own: [] }
+    if (open.own.length === 0) open.theirs = beforeOf(op)
+    else if (op.kind === SPRITESET_MOVES_KIND) open.theirs = besideTiles(beforeOf(op), open.theirs)
     open.own.push(op)
     this.open.set(key, open)
   }
@@ -182,8 +196,10 @@ export class ValueOrder {
     else this.confirm(op.seen)
     const open = this.open.get(key)
     if (!open) return editedValue(now, op, tell)
-    open.theirs = editedValue(open.theirs, op, tell)
-    const next = open.own.reduce((value, own) => editedValue(value, own), open.theirs)
+    const isMoves = op.kind === SPRITESET_MOVES_KIND
+    const theirs = editedValue(isMoves ? besideTiles(now, open.theirs) : open.theirs, op, tell)
+    open.theirs = isMoves ? sameTiles(theirs, open.theirs) : theirs
+    const next = open.own.reduce((value, own) => editedValue(value, own), theirs)
     return op.kind === SPRITESET_UPDATE_KIND ? besideOwn(next, now) : next
   }
 
@@ -220,6 +236,13 @@ export class ValueOrder {
     return key
   }
 }
+
+/** How all tiles move: `some` as they say, the others as in `all`. */
+const besideTiles = (all: unknown, some: unknown): SheetMoves => ({ ...(all as SheetMoves), ...(some as SheetMoves) })
+
+/** Of `all` only the tiles that `some` is about. */
+const sameTiles = (all: unknown, some: unknown): SheetMoves =>
+  Object.fromEntries(Object.keys(some as SheetMoves).map((id) => [id, (all as SheetMoves)[id]]))
 
 /**
  * An edit of a sheet, done once more on the one the host had, without what such an edit says nothing about: the id its

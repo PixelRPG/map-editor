@@ -409,25 +409,25 @@ export function broadcastSpriteSetUpdate(
 }
 
 /**
- * Broadcast how a tile of a sheet moves now. What is drawn in a step the
- * friends have is left out: they know it, and strokes cross on their own.
+ * Broadcast how tiles of a sheet move now: all that changed at once is one
+ * edit. What is drawn in a step the friends have is left out: they know it, and
+ * strokes cross on their own.
  */
 export function broadcastSpriteSetMoves(
   session: ProjectOpSender | null,
-  place: { readonly spriteSetId: string; readonly spriteId: number },
-  before: PictureMovement | undefined,
-  after: PictureMovement | undefined,
+  spriteSetId: string,
+  tiles: readonly { readonly id: number; readonly before?: PictureMovement; readonly after?: PictureMovement | null }[],
 ): void {
+  const before = Object.fromEntries(tiles.map((tile) => [tile.id, withoutPixels(tile.before) ?? null]))
+  const moves = Object.fromEntries(tiles.map((tile) => [tile.id, withNewPixels(tile.before, tile.after) ?? null]))
+  session?.sendProjectOp(({ peerId, seq }) => createSpriteSetMovesOp({ peerId, seq, spriteSetId, moves, before }))
+}
+
+function withNewPixels(before: PictureMovement | undefined, after: PictureMovement | null | undefined) {
+  if (!isOwnMovement(after)) return after
   const known = new Set(isOwnMovement(before) ? before.steps.map(({ id }) => id) : [])
-  const moves = isOwnMovement(after)
-    ? {
-        ...after,
-        steps: after.steps.map((step) => (known.has(step.id) ? { id: step.id, duration: step.duration } : step)),
-      }
-    : (after ?? null)
-  session?.sendProjectOp(({ peerId, seq }) =>
-    createSpriteSetMovesOp({ peerId, seq, ...place, moves, before: withoutPixels(before) ?? null }),
-  )
+  const steps = after.steps.map((step) => (known.has(step.id) ? { id: step.id, duration: step.duration } : step))
+  return { ...after, steps }
 }
 
 /** Broadcast a created or edited flag; `before` is what the edit replaced, so peers keep their own changes. */

@@ -5,9 +5,16 @@ import { RenameLayerCommand } from '../commands/layer-lifecycle.command.ts'
 import { PlaceObjectCommand } from '../commands/object-placement.command.ts'
 import { EditZoneCommand } from '../commands/zone.command.ts'
 import { differences, type Overruled } from '../utils/json-edit.ts'
+import type { SheetMoves } from '../utils/picture-movement.ts'
 import { editedThing } from '../utils/placement-edit.ts'
 import { decodeOperation } from './apply-operation.ts'
-import { MAP_RENAME_KIND, type MapName, mapRenamePayload, PROJECT_META_UPDATE_KIND } from './project-operations.ts'
+import {
+  MAP_RENAME_KIND,
+  type MapName,
+  mapRenamePayload,
+  PROJECT_META_UPDATE_KIND,
+  SPRITESET_MOVES_KIND,
+} from './project-operations.ts'
 import type { RecordOp } from './project-record.ts'
 import type { ValueOp } from './project-values.ts'
 
@@ -19,7 +26,7 @@ export interface WrittenOver<T> {
 }
 
 /** Keys of a payload that say where the edit goes, not what it writes. */
-const PLACES = ['before', 'mapId', 'spriteSetId', 'spriteId', 'section', 'plainTextLanguage']
+const PLACES = ['before', 'mapId', 'spriteSetId', 'section', 'plainTextLanguage']
 
 /** `null` where the edit does not say what was there: a new record, a removal, an older app. */
 export function writtenOver<T extends RecordOp | ValueOp>(op: T): WrittenOver<T> | null {
@@ -54,6 +61,11 @@ export function withPayloadValue<T extends RecordOp | ValueOp>(op: T, before: un
   if (op.kind === MAP_RENAME_KIND) {
     const { mapId } = op.payload
     return { ...op, payload: mapRenamePayload({ mapId, to: next as MapName, before: before as MapName }) }
+  }
+  if (op.kind === SPRITESET_MOVES_KIND) {
+    const only = (all: unknown) =>
+      Object.fromEntries(Object.keys(op.payload.moves).map((id) => [id, (all as SheetMoves)[id] ?? null]))
+    return { ...op, payload: { ...op.payload, moves: only(next), before: only(before) } }
   }
   const key = valueKeyOf(op)
   return key ? { ...op, payload: { ...op.payload, [key]: next, before } } : op

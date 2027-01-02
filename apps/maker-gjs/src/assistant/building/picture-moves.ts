@@ -4,18 +4,16 @@ import {
   isOwnMovement,
   isReadyMovement,
   type PictureMovement,
-  pieceOfSprite,
   sameJsonValue,
   type SpriteSetResource,
   terrainIndexOf,
 } from '@pixelrpg/engine'
-import { type ChosenMovement, readyMoments } from '@pixelrpg/gjs/picture-moves'
+import type { ChosenMovement } from '@pixelrpg/gjs/picture-moves'
 
-import { sayingAll } from '../../services/moves-in-game.ts'
 import { type PicturePlace, type PiecePlace, tilesOf } from '../../services/picture-edits.ts'
 import type { ProjectStore } from '../../services/project-store.ts'
 import { searchedPictures } from '../../services/starter-names.ts'
-import { wholePicture } from '../../services/whole-picture.ts'
+import { movingAlong, picturesOf } from '../../services/whole-ground.ts'
 import type { Asked } from '../asked.ts'
 import { chosenWords, couldWords, movementWords, pixelsMoved, type Steps, stepsFrom } from '../movement-words.ts'
 import { numbersOf } from '../picture-names.ts'
@@ -88,18 +86,19 @@ function letMove({ name, sheet, places }: Meant, wanted: Wanted, at: string, { n
   const each = places.map((place, i) => {
     const ids = tilesOf(place)
     if (ids.some((id) => taken.has(id))) return refuse(at, `"${name}" is in this call twice`)
-    const now = saidBy(ids.map((id) => said.get(id)))
+    const moves = ids.map((id) => said.get(id))
+    const now = saidBy(moves)
     const movement =
       chosenFor(now, wanted) ??
       refuse(at, `"${name}" ${movementWords(now)}, and a speed is for a ready-made way: say with "moves" which`)
-    const moments = movement.way === 'still' ? [] : readyMoments(seen[i], movement.way as MovingWay, movement.speed)
-    return { ids, movement, picture: seen[i], moments, hadSteps: !!now && !isReadyMovement(now) }
+    const hadSteps = !!now && !isReadyMovement(now)
+    return { ids, movement, picture: seen[i], ...movingAlong(seen[i], moves, movement), hadSteps }
   })
   const [{ movement }] = each
   const moving = movement.way === 'still' ? each : each.filter(({ moments }) => moments.length > 0)
   if (moving.length === 0) refuse(at, cannotWords(name, movement, each[0].picture))
-  const tiles = moving.flatMap(({ ids, movement: own }) =>
-    sayingAll(ids, own).flatMap((after, i) => {
+  const tiles = each.flatMap(({ ids, after: all }) =>
+    all.flatMap((after, i) => {
       const before = said.get(ids[i])
       return sameJsonValue(before, after) ? [] : [{ id: ids[i], ...(before && { before }), ...(after && { after }) }]
     }),
@@ -183,17 +182,11 @@ function calledSo({ data, path }: SpriteSetResource, word: string): number[] {
 
 /** Each picture once, one of several tiles whole. */
 function placesOf({ sheet, ids }: { sheet: SpriteSetResource; ids: readonly number[] }, at: string): Meant['places'] {
-  const { data, path } = sheet
-  const places = new Map<number, PicturePlace | PiecePlace>()
-  for (const spriteId of ids) {
-    const place = { spriteSetId: data.id, spriteId }
-    const whole = wholePicture({ data, path }, place)
-    if (!whole && pieceOfSprite(searchedPictures({ data, path }), spriteId)) {
-      return refuse(at, `"${data.id}#${spriteId}" is a part of a picture that is too large to move`)
-    }
-    places.set(whole ? whole.spriteIds[0] : spriteId, whole ?? place)
+  const { places, tooLarge } = picturesOf(sheet, sheet.data.id, ids)
+  if (tooLarge.length > 0) {
+    return refuse(at, `"${sheet.data.id}#${tooLarge[0]}" is a part of a picture that is too large to move`)
   }
-  return places.size > 0 ? [...places.values()] : refuse(at, 'names no picture')
+  return places.length > 0 ? places : refuse(at, 'names no picture')
 }
 
 const isSame = (one: string, other: string) => one.toLowerCase() === other.toLowerCase()

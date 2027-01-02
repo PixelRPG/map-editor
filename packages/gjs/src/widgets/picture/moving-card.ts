@@ -23,7 +23,7 @@ export class MovingCard extends Gtk.Widget {
 
   constructor(
     private readonly _around: GameAround,
-    private readonly _isGround: boolean,
+    private _isGround: boolean,
   ) {
     super({ hexpand: true, overflow: Gtk.Overflow.HIDDEN, cssClasses: ['in-game-view'] })
   }
@@ -36,6 +36,13 @@ export class MovingCard extends Gtk.Widget {
     if (this._picture === picture) return
     this._picture = picture
     this._part = partOf(picture)
+    this.queue_draw()
+  }
+
+  /** Whether the picture lies side by side with itself. */
+  setGround(isGround: boolean): void {
+    if (this._isGround === isGround) return
+    this._isGround = isGround
     this.queue_draw()
   }
 

@@ -40,7 +40,6 @@ import { type ItemDefinition, sanitizeItems } from '../types/data/items.ts'
 import { effectiveLanguages, isLocaleCode, languagesError, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { type MapMusic, mapMusicError } from '../types/data/MapData.ts'
 import type { MapMood } from '../types/data/MapMood.ts'
-import type { PictureMovement } from '../types/data/PictureMovement.ts'
 import { type RoutineDefinition, sanitizeRoutines } from '../types/data/routines.ts'
 import { type SoundEntry, sanitizeSounds } from '../types/data/SoundEntry.ts'
 import { isEntityDefinition } from '../types/data/EntityDefinition.ts'
@@ -70,6 +69,7 @@ import type {
   UiSkin,
 } from '../types/index.ts'
 import { editedById, editedEntries, editedLike, type OnOverruled, sameJsonValue } from '../utils/json-edit.ts'
+import type { SheetMoves } from '../utils/picture-movement.ts'
 import { MAX_SEATS } from '../utils/seats.ts'
 import { isPlainFilename, MAP_FOLDER, staysInProject } from './project-paths.ts'
 import {
@@ -437,19 +437,19 @@ export interface SpriteSetPixelsOp {
 }
 
 /**
- * Peer → peers: a tile of a sheet moves in another way from now on, or stands
- * still (`null`). Of steps somebody drew it says which there are, in which
- * order and for how long, and what is drawn only in those that are new: two
- * who each add one both keep theirs, and strokes cross on their own
- * ({@link SpriteSetPixelsOp}).
+ * Peer → peers: tiles of a sheet move in another way from now on, or stand
+ * still. A whole ground is one edit, and yet each tile counts by itself: a
+ * friend who chose for one of them in that moment keeps it. Of steps somebody
+ * drew it says which there are, in which order and for how long, and what is
+ * drawn only in those that are new: two who each add one both keep theirs, and
+ * strokes cross on their own ({@link SpriteSetPixelsOp}).
  */
 export interface SpriteSetMovesOp {
   kind: typeof SPRITESET_MOVES_KIND
   payload: {
     spriteSetId: string
-    spriteId: number
-    moves: PictureMovement | null
-    before: PictureMovement | null
+    moves: SheetMoves
+    before: SheetMoves
   }
   peerId: string
   seq: number

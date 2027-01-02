@@ -9,7 +9,7 @@ import * as sessionProtocol from './session-protocol.ts'
 
 /** What an app with this version understands: kinds of messages, and actions in the lists of the game. */
 const WORDS = {
-  version: 23,
+  version: 24,
   project:
     'credits.set entity.remove entity.upsert file.part file.wanted flag.remove flag.upsert item.remove item.upsert languages.set map.create.chunk map.editor-data map.mood.set map.music.set map.remove map.rename map.spritesets.set meta.update more-heroes.set player.set routine.remove routine.upsert sounds.set spriteset.add.chunk spriteset.moves spriteset.pixels spriteset.remove spriteset.update startup.set systems.set task.order task.remove task.upsert title.set ui.set ui.skin-picture.chunk',
   session:

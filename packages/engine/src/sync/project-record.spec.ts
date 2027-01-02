@@ -43,9 +43,9 @@ export default async () => {
     const away = createSpriteSetMovesOp({
       peerId: 'q',
       seq: 0,
-      ...place,
-      moves: steps('a'),
-      before: steps('a', 'b'),
+      spriteSetId: 'garden',
+      moves: { 4: steps('a') },
+      before: { 4: steps('a', 'b') },
     })
     type Counted = Parameters<RecordOrder['receiveValue']>[1]
 
@@ -65,9 +65,51 @@ export default async () => {
         const [deleter, drawer] = [new RecordOrder(false), new RecordOrder(true)]
         const sent = ['a', 'b'].map((step, seq) => drawer.sent(stroke(seq, step)) as ReturnType<typeof stroke>)
         if (hasSeen) for (const op of sent) deleter.receiveStroke(op)
-        const lost = drawer.strokesUnder(deleter.sent(away) as Counted, steps('a', 'b'), steps('a'))
+        const lost = drawer.strokesUnder(deleter.sent(away) as Counted, away.payload.before, away.payload.moves)
         expect(lost.map(({ payload }) => payload.step)).toStrictEqual(hasSeen ? [] : ['b'])
       }
+    })
+  })
+
+  await describe('two who choose how a ground moves', async () => {
+    await it('know of every other tile what it does here, while an edit of ours is on its way', async () => {
+      const [BOBS, FLOWS, SWAYS] = (['bobs', 'flows', 'sways'] as const).map((way) => ({ way }))
+      type Tiles = Parameters<typeof createSpriteSetMovesOp>[0]['moves']
+      const op = (seq: number, before: Tiles, moves: Tiles) =>
+        createSpriteSetMovesOp({ peerId: 'p', seq, spriteSetId: 'garden', moves, before })
+      const fromHost = (...edit: Parameters<typeof op>) => ({ ...op(...edit), seen: 0 })
+      const guest = new RecordOrder(true)
+      let told = 0
+      const receive = (now: Tiles, edit: ReturnType<typeof fromHost>) => guest.receiveValue(now, edit, () => told++)
+      guest.sent(op(0, { 1: null }, { 1: BOBS }))
+      const first = receive({ 1: BOBS, 2: FLOWS, 3: SWAYS }, fromHost(0, { 2: FLOWS }, { 2: null }))
+      expect([first, told]).toStrictEqual([{ 1: BOBS, 2: null, 3: SWAYS }, 0])
+      // Tile 3 came anew with the sheet since, which is no edit of how it moves.
+      const second = receive({ 1: BOBS, 2: null, 3: null }, fromHost(1, { 2: null }, { 2: SWAYS }))
+      expect([second, told]).toStrictEqual([{ 1: BOBS, 2: SWAYS, 3: null }, 0])
+      // The host did not know of ours, and nothing of it is lost: ours is the later one.
+      guest.sent(op(1, { 3: null }, { 3: FLOWS }))
+      const third = receive({ 1: BOBS, 2: SWAYS, 3: FLOWS }, fromHost(2, { 3: null }, { 3: BOBS }))
+      expect([third, told]).toStrictEqual([{ 1: BOBS, 2: SWAYS, 3: FLOWS }, 0])
+    })
+
+    await it('write over each other only where it is the same tile', async () => {
+      const choice = (seq: number, ...tiles: number[]) => {
+        const all = (way: 'bobs' | null) => Object.fromEntries(tiles.map((id) => [id, way && { way }]))
+        return createSpriteSetMovesOp({
+          peerId: 'p',
+          seq,
+          spriteSetId: 'garden',
+          moves: all('bobs'),
+          before: all(null),
+        })
+      }
+      const [host, guest] = [new RecordOrder(false), new RecordOrder(true)]
+      host.sent(choice(0, 1))
+      const theirs = (...tiles: number[]) => guest.sent(choice(0, ...tiles)) as Parameters<RecordOrder['isOurLoss']>[0]
+      // A friend of the friend chose for tile 2, and what is written over there is theirs.
+      host.sent(choice(1, 2), { line: 'other', seq: 0 })
+      expect([host.isOurLoss(theirs(2)), host.isOurLoss(theirs(1))]).toStrictEqual([false, true])
     })
   })
 

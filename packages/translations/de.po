@@ -966,6 +966,13 @@ msgstr "%s × %s, %s Pixel Abstand"
 msgid "%s → nowhere"
 msgstr "%s → ins Leere"
 
+#. Translators: below "The whole ground": %s is what it is called, as "Pond", whose water flows now.
+#, javascript-format
+msgid "%s, %d tile stands still"
+msgid_plural "%s, %d tiles stand still"
+msgstr[0] "%s, %d Kachel steht still"
+msgstr[1] "%s, %d Kacheln stehen still"
+
 #. The tick is a picture: the words have to say it too.
 #, javascript-format
 msgid "%s, chosen"
@@ -6278,6 +6285,9 @@ msgstr "Nur dieses hier"
 msgid "Only this one?"
 msgstr "Nur dieses hier?"
 
+msgid "Only this tile"
+msgstr "Nur diese Kachel"
+
 #. Translators: a heading in the list of things, above grass, stones and the like, which do nothing.
 msgid "Only to look at"
 msgstr "Nur zum Anschauen"
@@ -8919,6 +8929,9 @@ msgstr "Der Ausgang von „%s“ führt noch hierher."
 
 msgid "The whole game"
 msgstr "Das ganze Spiel"
+
+msgid "The whole ground"
+msgstr "Der ganze Boden"
 
 msgid "The wobbly King"
 msgstr "Der wackelige König"

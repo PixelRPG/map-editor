@@ -5,11 +5,12 @@ import {
   isReadyMovement,
   movementOf,
   type OwnMovement,
-  type PictureMovement,
   pictureStepAt,
   pictureSteps,
   pieceOfSprite,
   sameJsonValue,
+  terrainIndexOf,
+  terrainPreviewSpriteIds,
   untilNextStep,
   withoutPixels,
 } from '@pixelrpg/engine'
@@ -18,11 +19,11 @@ import type { ChosenMovement, Moment, MovesInGame } from '@pixelrpg/gjs'
 import { type PicturePlace, type PiecePlace, tilesOf } from './picture-edits.ts'
 import type { ProjectStore } from './project-store.ts'
 import { searchedPictures } from './starter-names.ts'
+import { groundOf, movingAlong, sayingAll, type TileMoves } from './whole-ground.ts'
+
+type Place = PicturePlace | PiecePlace
 
 export type MovesStore = Pick<ProjectStore, 'pictures' | 'sheets' | 'resource'>
-
-/** What each tile of a picture says about how it moves, in the order of its tiles. */
-type TileMoves = readonly (PictureMovement | undefined)[]
 
 /** Steps of many different lengths would go on for ever until they meet again. */
 const MOST_MOMENTS = 64
@@ -32,9 +33,10 @@ const HERE = { x: 0, y: 0 }
  * How a picture of the game moves, for the drawing page. `undefined` for some tiles of a larger picture: that one
  * moves as a whole, and its first tile says how.
  */
-export function movesInGame(store: MovesStore, place: PicturePlace | PiecePlace): MovesInGame | undefined {
+export function movesInGame(store: MovesStore, place: Place): MovesInGame | undefined {
   const tiles = saidByTiles(store, place)
   if (!tiles) return undefined
+  const ground = alongWithGround(store, place, () => tiles.now())
   // Kept for as long as the page is open, so that looking at a ready-made way loses nothing.
   let drawn: TileMoves = []
   const read = (): ChosenMovement => {
@@ -53,59 +55,145 @@ export function movesInGame(store: MovesStore, place: PicturePlace | PiecePlace)
       return isOwnMovement(first) ? momentsOfOwn(store, place, first) : momentsOfDrawn(store, place, drawn)
     },
     choose(movement) {
-      tiles.change(movement.way === 'own' ? drawn : sayingAll(tilesOf(place), movement))
+      const after = movement.way === 'own' ? drawn : sayingAll(tilesOf(place), movement)
+      changeMoves(store, place, [{ place, after }, ...(ground?.alsoFor(movement) ?? [])])
+    },
+    ground: ground && {
+      name: ground.name,
+      isWhole: ground.isWhole,
+      sample: ground.sample,
+      standing: ground.standing,
+      setWhole: (isWhole) => void changeMoves(store, place, ground.setWhole(isWhole, read())),
     },
   }
 }
 
 /** What the tiles of a whole picture say about how it moves, and the one way to say something else. */
-export function saidByTiles(store: MovesStore, place: PicturePlace | PiecePlace) {
+export function saidByTiles(store: MovesStore, place: Place) {
   if (!isWhole(store, place)) return null
-  const { spriteSetId } = place
-  const ids = tilesOf(place)
-  const now = (): TileMoves => {
-    const sheet = store.resource?.spriteSets.get(spriteSetId)?.data
-    return ids.map((id) => movementOf(sheet, id) ?? undefined)
-  }
-  const write = (moves: TileMoves) =>
-    store.sheets.setMovement(spriteSetId, new Map(ids.map((id, at) => [id, moves[at]])))
   return {
-    now,
-    /** One step of the picture's own Undo, refused once a friend chose something else. What they drew is no choice. */
-    change(after: TileMoves): boolean {
-      const before = now()
-      if (!write(after)) return false
-      let left = after
-      store.pictures.addStep(place, {
-        canSwitch: () => sameJsonValue(now().map(withoutPixels), left.map(withoutPixels)),
-        switch(isOn) {
-          const next = isOn ? after : before
-          const isDone = write(next)
-          if (isDone) left = next
-          return isDone
-        },
-      })
-      return true
+    now: () => saidNow(store, place),
+    /** Refused once a friend chose something else. */
+    change: (after: TileMoves): boolean => changeMoves(store, place, [{ place, after }]),
+  }
+}
+
+function saidNow({ resource }: MovesStore, place: Place): TileMoves {
+  const sheet = resource?.spriteSets.get(place.spriteSetId)?.data
+  return tilesOf(place).map((id) => movementOf(sheet, id) ?? undefined)
+}
+
+/** What a picture is to say from now on. */
+interface Said {
+  readonly place: Place
+  readonly after: TileMoves
+}
+
+/** What is drawn in the steps is no choice. */
+const isSaid = (one: TileMoves, other: TileMoves): boolean =>
+  sameJsonValue(one.map(withoutPixels), other.map(withoutPixels))
+
+/**
+ * Let pictures of a sheet move in another way: one step of the Undo of each of them, and of the one at `page` also
+ * where only its neighbours change. It takes back those that are still as one left them, for what a friend chose since
+ * is theirs.
+ */
+function changeMoves(store: MovesStore, page: Place, wanted: readonly Said[]): boolean {
+  const { spriteSetId } = page
+  const changes = wanted
+    .map((one) => ({ ...one, before: saidNow(store, one.place) }))
+    .filter(({ before, after }) => !isSaid(before, after))
+  const write = (all: readonly Said[]) =>
+    store.sheets.setMovement(
+      spriteSetId,
+      new Map(all.flatMap(({ place, after }) => tilesOf(place).map((id, at) => [id, after[at]] as const))),
+    )
+  if (changes.length === 0 || !write(changes)) return false
+  const left = new Map(changes.map(({ place, after }) => [place, after]))
+  const stillOurs = () => changes.filter(({ place }) => isSaid(saidNow(store, place), left.get(place) ?? []))
+  const spriteIds = [...new Set([page, ...changes.map(({ place }) => place)].flatMap(tilesOf))]
+  store.pictures.addStep(
+    { spriteSetId, spriteIds, columns: 1 },
+    {
+      canSwitch: () => stillOurs().length > 0,
+      switch(isOn) {
+        const next = stillOurs().map(({ place, before, after }) => ({ place, after: isOn ? after : before }))
+        const isDone = write(next)
+        if (isDone) for (const { place, after } of next) left.set(place, after)
+        return isDone
+      },
+    },
+  )
+  return true
+}
+
+/** The rest of the ground that the picture is a piece of, and whether it goes along. */
+function alongWithGround(store: MovesStore, page: Place, now: () => TileMoves) {
+  const sheet = store.resource?.spriteSets.get(page.spriteSetId)
+  const ground = sheet?.data && groundOf(sheet, page)
+  if (!ground) return undefined
+  const { name, others } = ground
+  let isWhole = isAsTheRest(
+    now(),
+    others.map((place) => saidNow(store, place)),
+  )
+  /** What those that went along said by themselves, and what they say since. */
+  const along = new Map<Place, { readonly alone: TileMoves; readonly after: TileMoves }>()
+  const all = (movement: ChosenMovement): readonly Said[] => {
+    // To stand still is the same for every picture, and steps somebody drew are for the one they were drawn on.
+    const pictures = isWhole && movement.way !== 'own' ? (store.pictures.readAll(others) ?? []) : []
+    return pictures.map((picture, at) => {
+      const place = others[at]
+      const said = saidNow(store, place)
+      const { after } = movingAlong(picture, said, movement)
+      const before = along.get(place)
+      along.set(place, { alone: before && isSaid(before.after, said) ? before.alone : said, after })
+      return { place, after }
+    })
+  }
+  return {
+    name,
+    isWhole: () => isWhole,
+    sample: () => sampleOf(store, page),
+    standing: () => others.filter((place) => !saidNow(store, place).some(Boolean)).length,
+    alsoFor: all,
+    /** What has to change for it. Left alone, the others are again what they were, except where somebody chose since. */
+    setWhole(wanted: boolean, movement: ChosenMovement): readonly Said[] {
+      if (wanted === isWhole) return []
+      isWhole = wanted
+      if (isWhole) return all(movement)
+      const back = [...along].filter(([place, { after }]) => isSaid(after, saidNow(store, place)))
+      along.clear()
+      return back.map(([place, { alone }]) => ({ place, after: alone }))
     },
   }
 }
 
-function momentsOfOwn({ pictures }: MovesStore, place: PicturePlace | PiecePlace, { steps }: OwnMovement) {
+/** Whether a piece of a ground does what the others do. The sand around a pond stands still, and that counts for nothing. */
+function isAsTheRest(own: TileMoves, others: readonly TileMoves[]): boolean {
+  const moving = others.filter((moves) => moves.some(Boolean))
+  if (moving.length === 0) return !own.some(Boolean)
+  const same = moving.filter((moves) => isSaid(moves, own))
+  return same.length * 2 > moving.length
+}
+
+/** Three by three pictures of the ground, as its brush lays them. */
+function sampleOf({ resource, pictures }: MovesStore, page: Place): readonly (Picture | null)[] {
+  const { spriteSetId } = page
+  const sheet = resource?.spriteSets.get(spriteSetId)?.data
+  const terrain = sheet && terrainIndexOf(sheet).get(tilesOf(page)[0])
+  const ids = terrain ? terrainPreviewSpriteIds(terrain) : []
+  const read = pictures.readTiles({ spriteSetId, spriteIds: ids.filter((id) => id !== null), columns: 1 })
+  let at = 0
+  return read ? ids.map((id) => (id === null ? null : read[at++])) : []
+}
+
+function momentsOfOwn({ pictures }: MovesStore, place: Place, { steps }: OwnMovement) {
   const picture = pictures.read(place)
   return picture ? steps.map((step): Moment => ({ picture: withStep(picture, step), ms: step.duration })) : []
 }
 
-/** What the tiles of a picture say when it moves in a ready-made way or stands still: the first one speaks for all. */
-export const sayingAll = (ids: readonly number[], movement: ChosenMovement): TileMoves =>
-  ids.map((_id, at) => saying(movement, at))
-
-/** What tile `at` of a picture says. */
-function saying({ way, speed }: ChosenMovement, at: number): PictureMovement | undefined {
-  if (at > 0 || way === 'still' || way === 'own') return undefined
-  return speed === 'usual' ? { way } : { way, speed }
-}
-
-function isWhole({ resource }: MovesStore, place: PicturePlace | PiecePlace): boolean {
+function isWhole({ resource }: MovesStore, place: Place): boolean {
   const sheet = resource?.spriteSets.get(place.spriteSetId)
   if (!sheet?.data) return false
   const ids = tilesOf(place)
@@ -116,11 +204,7 @@ function isWhole({ resource }: MovesStore, place: PicturePlace | PiecePlace): bo
 }
 
 /** The whole picture each time one of its tiles takes another step. */
-export function momentsOfDrawn(
-  { pictures }: MovesStore,
-  place: PicturePlace | PiecePlace,
-  moves: TileMoves,
-): readonly Moment[] {
+export function momentsOfDrawn({ pictures }: MovesStore, place: Place, moves: TileMoves): readonly Moment[] {
   const ids = tilesOf(place)
   const tiles = ids.map((id, at) => {
     const now = moves[at]
