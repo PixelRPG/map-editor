@@ -7,6 +7,7 @@ import type { PicturePlace, PiecePlace } from './picture-edits.ts'
 import type { SheetUsers } from './sheet-users.ts'
 import type { TileChange } from './tile-change.ts'
 import type { UndoOffer } from './undo-toasts.ts'
+import { isDrawnSheet, nameOfDrawn } from './drawn-sheets.ts'
 import { spriteSetLabel } from './figures.ts'
 import { whenCalm } from './when-calm.ts'
 
@@ -72,7 +73,7 @@ export class TilesController {
     // controller still owns appearance data + pushes the list + shared
     // preview map on every refresh so the gallery + glance stay current.
     view.bindAppearanceCallbacks({
-      deleteAppearance: (sheetId) => this._delete(sheetId),
+      deleteAppearance: (sheetId) => this._delete([sheetId]),
     })
     cast.on('appearances-changed', ({ sheets, spriteSetsById, isOther }) => {
       this.view.setAppearances(sheets, spriteSetsById, isOther)
@@ -88,8 +89,8 @@ export class TilesController {
     view.connect('spriteset-reorder-requested', (_v: TilesView, orderedIds: string[]) => {
       this.store.reorderSpriteSets(orderedIds)
     })
-    view.connect('spriteset-delete-requested', (_v: TilesView, id: string) => {
-      this._delete(id)
+    view.connect('spriteset-delete-requested', (_v: TilesView, ids: string[]) => {
+      this._delete(ids)
     })
     store.on('project-changed', (project) => {
       void this.view.setProject(project?.resource ?? null, true)
@@ -120,12 +121,22 @@ export class TilesController {
     })
   }
 
-  private _delete(id: string): void {
-    const name = spriteSetLabel(id, this.store.resource?.spriteSets.get(id)?.data)
-    const offer = this.store.deleteSpriteSet(id)
-    if (!offer) return
-    this.view.leaveSheet(id)
-    this.host.reports.reportDeleted(name, offer)
+  /** More than one where a card stands for several. One Undo brings all of them back. */
+  private _delete(ids: readonly string[]): void {
+    const sheets = ids.map((id) => ({ id, name: spriteSetLabel(id, this.store.resource?.spriteSets.get(id)?.data) }))
+    const name = sheets.some(isDrawnSheet) ? nameOfDrawn(sheets, (sheet) => sheet.name) : sheets[0].name
+    const offers = ids.flatMap((id) => {
+      const offer = this.store.deleteSpriteSet(id)
+      if (offer) this.view.leaveSheet(id)
+      return offer ?? []
+    })
+    if (offers.length === 0) return
+    this.host.reports.reportDeleted(name, {
+      left: () => JSON.stringify(offers.map((offer) => offer.left())),
+      undo: () => {
+        for (const offer of offers) offer.undo()
+      },
+    })
   }
 
   private _reportWalls(change: TileChange | null, now: WallKind): void {

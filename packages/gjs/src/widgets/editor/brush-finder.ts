@@ -12,6 +12,12 @@ import type { TilesetChipDescriptor } from './brush-page.ts'
 import { FoundSteps } from './found-steps.ts'
 import { nothingFound, searchField, TARGET_PX } from './searchable-choices.ts'
 
+/** A tile that a word finds. */
+export interface FoundTile {
+  readonly spriteSetId: string
+  readonly cell: number
+}
+
 /** What the finder asks of the page it searches. */
 export interface FinderPage {
   /** The words changed, or the finder opened or closed. */
@@ -72,7 +78,7 @@ export class BrushFinder {
   /** In the place of the sheet while nothing on it is called like that. */
   readonly answer = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12, visible: false })
   readonly field = searchField(() => this.close())
-  readonly steps = new FoundSteps()
+  readonly steps = new FoundSteps<FoundTile>((a, b) => a.spriteSetId === b.spriteSetId && a.cell === b.cell)
 
   readonly openButton = new Gtk.Button({
     iconName: 'system-search-symbolic',

@@ -129,9 +129,12 @@ export const innerTileOf = ({ tiles }: TerrainData): number | undefined => tiles
  * The tiles the Floor row offers for a tileset: the set's declared
  * ground first, then the inner tile of each terrain (path, sand, water …). A sheet that
  * declares neither falls back to its first tiles, so the row is never
- * empty for a set that has any.
+ * empty for a set that has any. Of what somebody `isDrawn` those are the last ones: there is the picture they just drew.
  */
-export function floorCandidates(data: Pick<SpriteSetData, 'floorSpriteId' | 'sprites' | 'terrains'>): number[] {
+export function floorCandidates(
+  data: Pick<SpriteSetData, 'floorSpriteId' | 'sprites' | 'terrains'>,
+  isDrawn = false,
+): number[] {
   const ids: number[] = []
   const add = (id: number | null | undefined) => {
     if (id == null || ids.includes(id) || !data.sprites.some((sprite) => sprite.id === id)) return
@@ -139,7 +142,9 @@ export function floorCandidates(data: Pick<SpriteSetData, 'floorSpriteId' | 'spr
   }
   add(floorSpriteIdOf(data))
   for (const terrain of data.terrains ?? []) add(innerTileOf(terrain))
-  if (ids.length === 0) for (const sprite of data.sprites.slice(0, FLOOR_CHOICES)) add(sprite.id)
+  if (ids.length > 0) return ids
+  const sprites = isDrawn ? data.sprites.toSorted((a, b) => b.id - a.id) : data.sprites
+  for (const sprite of sprites.slice(0, FLOOR_CHOICES)) add(sprite.id)
   return ids
 }
 

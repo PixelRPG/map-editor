@@ -182,7 +182,9 @@ export default async () => {
         },
         PATIENT,
       )
+    })
 
+    await describe('build: doors that are there, and the way back', async () => {
       await it(
         'opens the outer wall of a room for the way back, and says that one does not see it',
         async () => {

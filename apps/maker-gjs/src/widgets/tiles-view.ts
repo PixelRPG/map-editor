@@ -16,6 +16,7 @@ import {
   CardGallery,
   type GdkSpriteSetResource,
   type PeerMarker,
+  type SheetBeside,
   sheetGridOf,
   sayGone,
   type SheetZoom,
@@ -38,7 +39,8 @@ import type { PieceEdit } from '../services/tiles-controller.ts'
 import { canDrawOn } from '../services/draw-on-picture.ts'
 import type { PicturePlace, PiecePlace } from '../services/picture-edits.ts'
 import { type WholePicture, wholePicture } from '../services/whole-picture.ts'
-import { countMapsBySheet, isUsed, type SheetUsers } from '../services/sheet-users.ts'
+import { drawnFirst, isDrawnSheet, nameOfDrawn } from '../services/drawn-sheets.ts'
+import { countMapsBySheet, isUsed, type SheetUsers, usersOfAll } from '../services/sheet-users.ts'
 import { loadShelfPacks, packCards } from '../services/starter-pack-catalog.ts'
 import { searchedPictures } from '../services/starter-names.ts'
 import {
@@ -53,6 +55,7 @@ import {
   type TilesetSort,
 } from '../services/tiles-view-model.ts'
 import { DeletedRow } from './deleted-row.ts'
+import { sheetBeside } from './scene-editor/listed-sheets.ts'
 import { groupOfCards, LibrarySearch } from './library-search.ts'
 import { AddGraphicsDialog } from './tiles/add-graphics-dialog.ts'
 import {
@@ -100,7 +103,7 @@ export interface TilesViewSignals extends Adw.Bin.SignalSignatures {
   'spriteset-imported': (result: SpriteSetImportResult) => void
   'spriteset-rename-requested': (spriteSetId: string, name: string) => void
   'spriteset-reorder-requested': (orderedIds: string[]) => void
-  'spriteset-delete-requested': (spriteSetId: string) => void
+  'spriteset-delete-requested': (spriteSetIds: string[]) => void
   'detail-requested': () => void
   'detail-title': (title: string) => void
   'detail-gone': () => void
@@ -176,6 +179,7 @@ export class TilesView extends Adw.Bin {
    * id, after which a tile click wrote that sprite id into the new set.
    */
   private _active: ActiveTileset | null = null
+  private _opening: Promise<void> = Promise.resolve()
   private readonly _tilesetCards = new UntilShown(this)
   private readonly _appearanceCards = new UntilShown(this)
   /** The tiles of the open set, in the detail. */
@@ -307,7 +311,7 @@ export class TilesView extends Adw.Bin {
           'spriteset-reorder-requested': { param_types: [GObject.TYPE_JSOBJECT] },
           // The user confirmed deleting a tileset — payload is its id.
           // The host removes the files + reference + broadcasts.
-          'spriteset-delete-requested': { param_types: [GObject.TYPE_STRING] },
+          'spriteset-delete-requested': { param_types: [GObject.TYPE_JSOBJECT] },
           // The user picked a card: show the detail half (on a collapsed
           // split that is the phone's drill-down).
           'detail-requested': {},
@@ -364,6 +368,7 @@ export class TilesView extends Adw.Bin {
 
   private _detailActions(): TilesDetailActions {
     return {
+      openBeside: (id) => this._openBeside(id),
       selectTile: (tileId, isAlone) => this._selectTile(tileId, isAlone),
       clearTileSelection: () => this._clearTileSelection(),
       setCollision: (preset) => this._applyCollision(preset),
@@ -543,7 +548,10 @@ export class TilesView extends Adw.Bin {
     const open = this._activeSpriteSet()
     this._spriteSets = entries
     this._placeEmptyPage()
-    if (!isOther && open && !project.spriteSets.has(open.id)) this._takenAway(open.id, tilesetName(open))
+    const isGone = open !== null && !project.spriteSets.has(open.id)
+    // Is there more that somebody drew, the card stays and what is left of it is shown.
+    const hasMore = isGone && isDrawnSheet(open) && entries.some(isDrawnSheet)
+    if (!isOther && isGone && !hasMore) this._takenAway(open.id, tilesetName(open))
     this._refreshStarterShelf(project)
     this._uncounted = project
 
@@ -584,7 +592,9 @@ export class TilesView extends Adw.Bin {
   private _countMaps(): void {
     const maps = this._uncounted?.maps
     this._uncounted = null
-    if (maps) this._mapUsage = countMapsBySheet([...maps.values()].flatMap(({ mapData }) => (mapData ? [mapData] : [])))
+    if (!maps) return
+    const datas = [...maps.values()].flatMap(({ mapData }) => (mapData ? [mapData] : []))
+    this._mapUsage = countMapsBySheet(datas, (id) => this._cardOf(id))
   }
 
   showDeleted(pages: ReadonlySet<string>): void {
@@ -605,6 +615,20 @@ export class TilesView extends Adw.Bin {
   private _takenAway(id: string, name: string): void {
     if (this._detail) sayGone(this._detail, name)
     this._leaveOpen(id)
+  }
+
+  /** All the sheets that are one card with `id`: what somebody drew is one, however many sheets it is on. */
+  private _together(id: string): TilesetEntry[] {
+    const isOne = isDrawnSheet({ id }) ? isDrawnSheet : (entry: TilesetEntry) => entry.id === id
+    return this._spriteSets.filter(isOne)
+  }
+
+  private _cardOf(id: string): string {
+    return this._together(id)[0]?.id ?? id
+  }
+
+  private _nameOf(entry: TilesetEntry): string {
+    return isDrawnSheet(entry) ? nameOfDrawn(this._spriteSets, tilesetName) : tilesetName(entry)
   }
 
   private _leaveOpen(id: string): void {
@@ -630,7 +654,7 @@ export class TilesView extends Adw.Bin {
       this._returned = null
       this.focusTileset(id)
       this._tilesetCards.catchUp()
-      this._search.reveal(id)
+      this._search.reveal(this._cardOf(id))
       this._tilesets_gallery.revealActive()
     } else if (this._appearances.some((sheet) => sheet.id === id)) {
       this._returned = null
@@ -755,6 +779,8 @@ export class TilesView extends Adw.Bin {
     if (!this._grid?.isBehind) {
       this._detail?.setCollision(this._collisionFor(id))
       this._detail?.setBridges(this._bridgesOf(id))
+      for (const one of id ? this._together(id) : [])
+        this._detail?.setCollisionBeside(one.id, this._collisionFor(one.id))
     }
     this._marking.refresh()
   }
@@ -782,7 +808,8 @@ export class TilesView extends Adw.Bin {
    * One map feeds both galleries; each only finds its own ids.
    */
   setPeerMarkers(byId: ReadonlyMap<string, readonly PeerMarker[]>): void {
-    this._tilesets_gallery.setPeerMarkers(byId)
+    const onCards = Map.groupBy(byId, ([id]) => this._cardOf(id))
+    this._tilesets_gallery.setPeerMarkers(new Map([...onCards].map(([id, all]) => [id, all.flatMap(([, one]) => one)])))
     this._appearances_gallery.setPeerMarkers(byId)
   }
 
@@ -848,19 +875,24 @@ export class TilesView extends Adw.Bin {
       this._sort = 'default'
       this._sort_dropdown.set_selected(0)
     }
-    const keyOf = (entry: TilesetEntry) => tilesetSortKey(entry, this._mapUsers(entry.id))
-    const entries = sortTilesets(this._spriteSets, keyOf, this._sort)
+    const keyOf = (entry: TilesetEntry) => tilesetSortKey(entry, this._nameOf(entry), this._mapUsers(entry.id))
+    const cards = this._spriteSets.filter(({ id }) => this._cardOf(id) === id)
+    const entries = sortTilesets(cards, keyOf, this._sort)
     const byId = new Map(entries.map((entry) => [entry.id, entry]))
     this._tilesets_gallery.setItems(
-      entries.map((entry) => buildTilesetCard(tilesetCardFacts(entry, this._mapUsers(entry.id)))),
+      entries.map((entry) => {
+        const [, ...more] = this._together(entry.id)
+        return buildTilesetCard(tilesetCardFacts([entry, ...more], this._nameOf(entry), this._mapUsers(entry.id)))
+      }),
       (item) => {
         const entry = byId.get(item.id)
-        return entry ? buildTilesetPreview(entry.gdk) : null
+        return entry ? buildTilesetPreview(entry.id, entry.gdk) : null
       },
     )
     // Only one card across both galleries is lit — the active selection's.
-    this._tilesets_gallery.setActiveId(this._activeKind === 'tileset' ? (this._active?.id ?? null) : null)
-    this._listed = entries.map((entry) => ({ id: entry.id, name: tilesetName(entry) }))
+    const openId = this._activeKind === 'tileset' ? this._active?.id : undefined
+    this._tilesets_gallery.setActiveId(openId === undefined ? null : this._cardOf(openId))
+    this._listed = entries.map((entry) => ({ id: entry.id, name: this._nameOf(entry) }))
     this._searchThem()
   }
 
@@ -886,7 +918,7 @@ export class TilesView extends Adw.Bin {
     this._goneId = null
     // Start with the tile-properties sheet closed — no tile picked yet.
     this._detail?.revealTileSheet(false)
-    this._tilesets_gallery.setActiveId(id)
+    this._tilesets_gallery.setActiveId(this._cardOf(id))
     this._appearances_gallery.setActiveId(null)
     // `_syncPalette` moves `_active` synchronously before its first
     // await, so the detail below already describes the new selection.
@@ -937,7 +969,7 @@ export class TilesView extends Adw.Bin {
       this._showNothingOpen()
       return
     }
-    this.emit('detail-title', tilesetName(active))
+    this.emit('detail-title', this._nameOf(active))
     this._detail?.showTileset()
     this._detail?.setTerrainCount(active.resource.data?.terrains?.length ?? 0)
   }
@@ -986,11 +1018,23 @@ export class TilesView extends Adw.Bin {
       const tiles = sheet ? this._shownTiles() : null
       if (tiles) this._detail?.showTiles(tiles)
       else this._detail?.clearTiles()
+      if (tiles && id) this._detail?.showBeside(this._besideOf(id), id)
       this._detail?.setBridges(this._bridgesOf(id))
       this._marking.refresh()
       // Another picture has lost its ring and its marks.
       this._refreshInspector()
     })
+  }
+
+  /** Another sheet of the open card: what somebody does on it is meant for that one. */
+  private async _openBeside(id: string): Promise<void> {
+    // A tap says two things at once, and the second one waits for the same sheet.
+    if (this._active?.id !== id) this._opening = this._syncPalette(id)
+    await this._opening
+  }
+
+  private _besideOf(id: string): SheetBeside[] {
+    return this._together(id).flatMap(({ id, gdk }) => (gdk ? sheetBeside(id, gdk) : []))
   }
 
   private _shownTiles(): ShownTiles | null {
@@ -1267,7 +1311,7 @@ export class TilesView extends Adw.Bin {
   private _presentRenameTileset(id: string): void {
     const entry = this._spriteSets.find((s) => s.id === id)
     if (!entry || isBuiltInSpriteSet(id)) return
-    void promptTilesetRename(this, tilesetName(entry)).then((name) => {
+    void promptTilesetRename(this, this._nameOf(entry)).then((name) => {
       if (name) this.emit('spriteset-rename-requested', id, name)
     })
   }
@@ -1281,22 +1325,24 @@ export class TilesView extends Adw.Bin {
   private _confirmDeleteTileset(id: string): void {
     const entry = this._spriteSets.find((s) => s.id === id)
     if (!entry || isBuiltInSpriteSet(id)) return
-    this._confirmDeleteSheet(id, _('Delete tileset?'), tilesetName(entry), () => {
-      this.emit('spriteset-delete-requested', id)
+    const ids = this._together(id).map((one) => one.id)
+    this._confirmDeleteSheet(ids, _('Delete tileset?'), this._nameOf(entry), () => {
+      this.emit('spriteset-delete-requested', ids)
     })
   }
 
   /** A sheet somebody draws with is not deleted, here it says where. A friend may start while the question is open. */
-  private _confirmDeleteSheet(id: string, heading: string, name: string, confirmed: () => void): void {
-    const users = this._sheetUsers?.(id)
-    if (users && isUsed(users)) {
+  private _confirmDeleteSheet(ids: readonly string[], heading: string, name: string, confirmed: () => void): void {
+    const usersNow = () => usersOfAll(ids.flatMap((id) => this._sheetUsers?.(id) ?? []))
+    const users = usersNow()
+    if (isUsed(users)) {
       presentSheetInUse(this, name, users)
       return
     }
     void confirmSheetDelete(this, heading, name).then((yes) => {
       if (!yes) return
-      const now = this._sheetUsers?.(id)
-      if (now && isUsed(now)) presentSheetInUse(this, name, now)
+      const now = usersNow()
+      if (isUsed(now)) presentSheetInUse(this, name, now)
       else confirmed()
     })
   }
@@ -1307,13 +1353,15 @@ export class TilesView extends Adw.Bin {
    * rewrites `data.spriteSets[]` order + persists.
    */
   private _reorderTilesets(draggedId: string, targetId: string): void {
+    // What somebody drew stays the first.
+    if (isDrawnSheet({ id: draggedId })) return
     const next = moveBefore(this._spriteSets, (entry) => entry.id, draggedId, targetId)
     if (!next) return
-    this._spriteSets = next
+    this._spriteSets = drawnFirst(next)
     this._rebuildGallery()
     this.emit(
       'spriteset-reorder-requested',
-      next.map((s) => s.id),
+      this._spriteSets.map((s) => s.id),
     )
   }
 
@@ -1380,7 +1428,7 @@ export class TilesView extends Adw.Bin {
   private _confirmDeleteAppearance(id: string): void {
     const sheet = this._appearances.find((s) => s.id === id)
     if (!sheet) return
-    this._confirmDeleteSheet(id, _('Delete appearance?'), sheet.name, () => this._onDeleteAppearanceRequested?.(id))
+    this._confirmDeleteSheet([id], _('Delete appearance?'), sheet.name, () => this._onDeleteAppearanceRequested?.(id))
   }
 }
 

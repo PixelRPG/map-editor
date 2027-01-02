@@ -9,7 +9,7 @@ import { SheetThumbnail } from '@pixelrpg/gjs'
 
 import { loadTilesetPacks } from '../../services/starter-pack-catalog.ts'
 import { type NewMapRequest, presentNewMapDialog } from './map-dialogs.ts'
-import { choicesOfPacks } from './tileset-choice.ts'
+import { choicesOfPacks, type TilesetChoice } from './tileset-choice.ts'
 
 export { hasDisplay } from '../display.probe.ts'
 
@@ -36,14 +36,19 @@ export const withoutCover = () =>
   choicesOfPacks(new Set()).flatMap(({ id, sheet, cover }) => (sheet && cover ? [] : id))
 
 /** "New map" with every pack, `picked` being the one the open map uses, in a window of this size and with letters so many times as large. */
-export async function openNewMap([width, height]: readonly [number, number], picked = 'roguelike', letters = 1) {
+export async function openNewMap(
+  [width, height]: readonly [number, number],
+  picked = 'roguelike',
+  letters = 1,
+  own: readonly TilesetChoice[] = [],
+) {
   Adw.init()
   const settings = Gtk.Settings.get_default()
   const dpi = settings?.gtk_xft_dpi
   if (settings) settings.gtk_xft_dpi = 96 * Pango.SCALE * letters
   const window = new Adw.Window({ content: new Gtk.Box(), defaultWidth: width, defaultHeight: height })
   window.present()
-  const tilesets = choicesOfPacks(new Set())
+  const tilesets = [...own, ...choicesOfPacks(new Set())]
   let request: NewMapRequest | null = null
   presentNewMapDialog(
     window,
@@ -69,6 +74,12 @@ export async function openNewMap([width, height]: readonly [number, number], pic
       right: rect.get_x() + rect.get_width(),
       bottom: rect.get_y() + rect.get_height(),
     }
+  }
+  const isToggle = (w: Gtk.Widget): w is Gtk.ToggleButton => w instanceof Gtk.ToggleButton
+  /** The row that begins with "Empty". */
+  const floorButtons = () => {
+    const toggles = all(dialog, isToggle)
+    return toggles.slice(toggles.findIndex((button) => nameOf(button) === 'Empty'))
   }
   const shown = () => cards.filter((card) => card.get_mapped())
   return {
@@ -96,6 +107,16 @@ export async function openNewMap([width, height]: readonly [number, number], pic
       button?.emit('clicked')
       settle()
       return button !== undefined
+    },
+    floors: () => floorButtons().map(nameOf),
+    /** What is chosen as it is, or with that floor. */
+    create(floor?: string): NewMapRequest | null {
+      if (floor)
+        floorButtons()
+          .find((button) => nameOf(button) === floor)
+          ?.set_active(true)
+      dialog.emit('response', 'create')
+      return request
     },
     pick(name: string): NewMapRequest | null {
       cards.find((card) => nameOf(card) === name)?.set_active(true)

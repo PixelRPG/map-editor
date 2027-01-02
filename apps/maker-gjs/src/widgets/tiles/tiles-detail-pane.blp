@@ -285,11 +285,17 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
                 margin-start: 16;
                 margin-end: 16;
 
-                child: $PixelRpgTileSheet sheet {
-                  show-walls: bind walls_toggle.active;
+                // What somebody drew is on more than one: the others are put above and below.
+                child: Gtk.Box sheets_box {
+                  orientation: vertical;
+                  spacing: 12;
 
-                  accessibility {
-                    label: _("Tiles");
+                  $PixelRpgTileSheet sheet {
+                    show-walls: bind walls_toggle.active;
+
+                    accessibility {
+                      label: _("Tiles");
+                    }
                   }
                 };
               }
