@@ -179,7 +179,9 @@ export default async () => {
         },
         PATIENT,
       )
+    })
 
+    await describe('build: things that are there already', async () => {
       await it(
         'tells by the fields, by "kind" or by a place what a shared name means, and refuses a guess',
         async () => {

@@ -58,7 +58,7 @@ const MILLER = { person: 'Miller', looks: 'people-merchant', at: ['Mill', 2, 2],
 
 export default async () => {
   await on('Gjs', async () => {
-    await describe('build: names and sizes of maps, and maps that go', async () => {
+    await describe('build: names and sizes of maps', async () => {
       await it(
         'gives the game and a map other names, with the doors that were called as the map',
         async () => {
@@ -222,7 +222,9 @@ export default async () => {
         },
         PATIENT,
       )
+    })
 
+    await describe('build: maps that go', async () => {
       await it(
         'takes a map away with the doors to it, once it was said, and brings all of it back',
         async () => {
