@@ -65,7 +65,7 @@ export async function soundsForTwo(
     })
     let letGo = () => {}
     const tooLarge: string[] = []
-    rig.engine.events.on(EngineEvent.TOO_LARGE_TO_SEND, ({ what }) => void tooLarge.push(what))
+    rig.engine.events.on(EngineEvent.WAITS_FOR_NEXT_RUN, ({ what }) => void tooLarge.push(what))
     const said: LineMessage[] = []
     const listen = (line: typeof rig.line) => {
       for (const { events } of [line.guest, line.host])

@@ -214,6 +214,7 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
     soundShelf: () => shelf,
     reducedMotion: () => (engine as unknown as { _reducedMotion?: boolean })._reducedMotion ?? false,
     isGuest: () => (engine as unknown as { _isGuest?: boolean })._isGuest ?? false,
+    mayGoTo: (mapId) => engine.together.mayGoTo(mapId),
   })
   const otherMaps = new OtherMaps({
     excalibur: excalibur as unknown as ExcaliburEngine,

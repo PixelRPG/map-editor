@@ -8801,6 +8801,9 @@ msgstr ""
 msgid "The letters have their own colours"
 msgstr ""
 
+msgid "The map behind this door is new. The door opens in the next game."
+msgstr ""
+
 #, javascript-format
 msgid "The map now has %s tiles"
 msgstr ""

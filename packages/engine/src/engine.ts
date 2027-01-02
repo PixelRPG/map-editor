@@ -311,6 +311,7 @@ export class Engine {
       soundShelf: () => this._soundShelf,
       saveStore: () => this.saveStore,
       isGuest: () => this._isGuest,
+      mayGoTo: (mapId) => this.together.mayGoTo(mapId),
     })
     this.run = new RunControl({
       excalibur: this.excalibur,

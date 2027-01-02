@@ -35,7 +35,7 @@ export const REACH = {
   [EngineEvent.COMMAND_REVERTED]: 'run',
   [EngineEvent.EDITS_SETTLED]: 'run',
   [EngineEvent.EDIT_WAITS]: 'run',
-  [EngineEvent.TOO_LARGE_TO_SEND]: 'run',
+  [EngineEvent.WAITS_FOR_NEXT_RUN]: 'run',
   [EngineEvent.REMOTE_COMMAND_APPLIED]: 'run',
   [EngineEvent.LAYER_FLAG_CHANGED]: 'run',
   [EngineEvent.LAYER_LIST_CHANGED]: 'run',

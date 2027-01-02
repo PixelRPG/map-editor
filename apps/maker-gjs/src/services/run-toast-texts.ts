@@ -15,8 +15,9 @@ export function editWaitsToastText(): string {
   return _('Your friends are still playing. Stop the game to change this.')
 }
 
-/** Somebody drew on a picture or gave the game a sound while friends play on, and it is larger than a run sends. */
-export function tooLargeToastText(what: 'picture' | 'sound'): string {
+/** Made while friends play on, and they get it with the next run: what is larger than a run sends, or a map somebody came to the door of. */
+export function nextRunToastText(what: 'picture' | 'sound' | 'map'): string {
+  if (what === 'map') return _('The map behind this door is new. The door opens in the next game.')
   return what === 'picture'
     ? _('This picture is too large to send now. Your friends will see it in the next game.')
     : _('This sound is too large to send now. Your friends will hear it in the next game.')

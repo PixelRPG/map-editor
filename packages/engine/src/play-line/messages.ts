@@ -20,7 +20,7 @@ import { type Said, saidIn } from './what-crosses.ts'
  * The model is in `docs/concepts/collaboration-and-multiplayer.md` § A run on several devices.
  */
 
-/** Two apps with another number do not understand each other. */
+/** Two apps with another number do not understand each other. It goes up with every new word (`play-words.spec.ts`). */
 export const PLAY_VERSION = 18
 
 /** The guest's first word. The leader keeps quiet before it, for the game may still have to be opened here. */

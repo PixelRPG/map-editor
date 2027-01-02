@@ -68,7 +68,7 @@ function wire() {
     quitRequested: () => toasts.push('quit'),
     itemMissing: () => toasts.push('missing'),
     editWaits: () => toasts.push('waits'),
-    tooLargeToSend: (what) => toasts.push(`too large: ${what}`),
+    waitsForNextRun: (what) => toasts.push(`next run: ${what}`),
     targetMissing: () => toasts.push('nowhere'),
     wordsMissing: () => toasts.push('no words'),
     wayBlocked: ({ mapId }) => toasts.push(`blocked:${mapId}`),
@@ -259,10 +259,10 @@ export default async () => {
       b.fire('edit-waits', { kind: 'object.place' })
       expect(b.toasts).toStrictEqual(['waits'])
     })
-    await it('tells the window when a picture or a sound is too large for friends who play', async () => {
+    await it('tells the window when friends who play get something in the next run', async () => {
       const b = wire()
-      for (const what of ['picture', 'sound'] as const) b.fire('too-large-to-send', { what })
-      expect(b.toasts).toStrictEqual(['too large: picture', 'too large: sound'])
+      for (const what of ['picture', 'sound', 'map'] as const) b.fire('waits-for-next-run', { what })
+      expect(b.toasts).toStrictEqual(['next run: picture', 'next run: sound', 'next run: map'])
     })
     await it('tells the window when a door leads nowhere', async () => {
       const b = wire()

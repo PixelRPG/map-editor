@@ -1255,7 +1255,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       },
       itemMissing: () => this._toasts.showRunToast(itemMissingToastText()),
       editWaits: () => this._ownRun.building.editWaits(),
-      tooLargeToSend: (what) => this._ownRun.building.tooLargeToSend(what),
+      waitsForNextRun: (what) => this._ownRun.building.waitsForNextRun(what),
       targetMissing: () => this._toasts.showRunToast(targetMissingToastText()),
       wordsMissing: () => this._toasts.showRunToast(wordsMissingToastText()),
       wayBlocked: (where) => this._bridgeNotice.blocked(where),
