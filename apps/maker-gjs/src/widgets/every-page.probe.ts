@@ -34,7 +34,7 @@ import { movesInGame } from '../services/moves-in-game.ts'
 import { listProposals } from '../services/open-proposal.ts'
 import { keepPiece } from '../services/own-pieces.ts'
 import { proposalFolder } from '../services/proposals.ts'
-import type { RecentProjectEntry } from '../services/recent-projects.ts'
+import { recordRecentProject, type RecentProjectEntry } from '../services/recent-projects.ts'
 import { pullLarger } from '../services/pull-larger.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import type { GuestStage } from '../services/run-guest.ts'
@@ -141,6 +141,21 @@ const GONE_GAME: RecentProjectEntry = {
   shared: false,
   own: false,
 }
+
+const EXAMPLE = { path: `${TEMPLATES_ROOT}/${GAME}/game-project.json`, name: 'Runaway Harvest' }
+
+/** As long as a description gets: the big card has one, and a row. */
+const WORDS_OF_A_GAME = 'The vegetables have woken up and run away. Help Granny before the harvest feast!'
+const TOLD_GAMES = ['Harvest', 'Feast'].map(
+  (name): RecentProjectEntry => ({
+    ...GONE_GAME,
+    ...EXAMPLE,
+    name,
+    caption: WORDS_OF_A_GAME,
+    sceneCount: 12,
+    missing: false,
+  }),
+)
 
 export interface Size {
   readonly width: number
@@ -411,7 +426,7 @@ export function tourOfPages(see: Look, size?: Size): Tour {
     }
     parts._router.setView('welcome')
     // A row that is only there for a game that is gone.
-    parts._welcome_view.setRecentProjects([GONE_GAME], 1, true)
+    parts._welcome_view.setRecentProjects([GONE_GAME, ...TOLD_GAMES], 3, true)
     for (const isOver of [false, true]) {
       parts._welcome_view.setKeptRun({ who: 'Mia', isOver })
       await look(`start page: ${isOver ? 'nobody waits any more' : 'a place is kept'}`)
@@ -575,6 +590,8 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
         onOpen: () => {},
       }),
     )
+    // Its description is read from its files, in the language of who looks.
+    recordRecentProject({ ...EXAMPLE, caption: '', sceneCount: 1 })
     await open('recent games', () => act('open-recent-projects'))
     await open('together', () => act('share-session'))
     await open('keys', () => act('show-help-overlay'))

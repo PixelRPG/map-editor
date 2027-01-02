@@ -1,6 +1,7 @@
 import Gdk from '@girs/gdk-4.0'
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
+import Pango from '@girs/pango-1.0'
 import { describe, expect, it, on } from '@gjsify/unit'
 
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
@@ -16,6 +17,15 @@ const entry = (more: Partial<RecentProjectEntry>): RecentProjectEntry => ({
   own: false,
   ...more,
 })
+
+function labelWith(widget: Gtk.Widget, words: string): Gtk.Label | null {
+  if (widget instanceof Gtk.Label && widget.label.includes(words)) return widget
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+    const found = labelWith(child, words)
+    if (found) return found
+  }
+  return null
+}
 
 export default async () => {
   await on('Gjs', async () => {
@@ -61,6 +71,28 @@ export default async () => {
         expect(line({ builtWith: 'Mia', ownVersion: 1 })).toBe('You went on alone here')
         expect(line({ ownVersion: 1 })).toBe('You went on alone here')
         expect(line({ shared: false, caption: 'My own game' })).toBe('My own game')
+      })
+
+      await it('has a line for the maps and the day, which no description takes away', async () => {
+        const caption = 'The vegetables have woken up\n\nand run away. '.repeat(20)
+        const row = buildRecentProjectRow(
+          entry({ missing: false, shared: false, caption, sceneCount: 12, changedAt: Date.now() - 24 * 3_600_000 }),
+          () => {},
+          undefined,
+          () => {},
+        )
+        const window = new Gtk.Window({ child: row, defaultWidth: 320 })
+        window.present()
+        const label = labelWith(row, '12 maps')
+        label?.get_layout().set_width(200 * Pango.SCALE)
+        const layout = label?.get_layout()
+        const firstOfWords = '12 maps · yesterday\n'.length
+        const lines = Array.from({ length: layout?.get_line_count() ?? 0 }, (_, i) => layout?.get_line_readonly(i))
+        expect(layout?.is_ellipsized()).toBe(true)
+        expect(lines.filter((line) => (line?.start_index ?? 0) >= firstOfWords)).toHaveLength(5)
+        expect(row.subtitle?.split('\n')).toHaveLength(2)
+        expect(row.subtitle?.startsWith('12 maps · yesterday\nThe vegetables have woken up and run away.')).toBe(true)
+        window.destroy()
       })
 
       await it('says the very moment of a change when another game has the same name', async () => {

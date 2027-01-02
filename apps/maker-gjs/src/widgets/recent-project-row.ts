@@ -9,6 +9,9 @@ import type { RecentProjectEntry } from '../services/recent-projects.ts'
 import { ownVersionName } from '../services/session-sentences.ts'
 import { formatExactTime, formatRelativeTime, type TimeWords, wordsForDate } from '../services/recent-time.ts'
 
+/** So many lines a sentence or two takes on a phone with large letters, beside the menu of the game. What is longer ends in "…", or a list were one game. */
+const LINES_OF_WORDS = 5
+
 export const TIME_WORDS: TimeWords = {
   today: (clock) => _('today, %s').replace('%s', () => clock),
   yesterday: () => _('yesterday'),
@@ -63,30 +66,30 @@ export function buildRecentProjectRow(
   menu?: GameMenuActions,
   loadPicture: (load: () => void) => void = (load) => void Promise.resolve().then(load),
 ): Adw.ActionRow {
-  // Meta line: "<caption> · <N maps> · <when>" — parts drop out when
-  // unknown (caption may be empty; sceneCount is absent on entries
-  // recorded before the field existed).
+  // "<N maps> · <when>", and what its author says of it below; parts drop out when
+  // unknown (sceneCount is absent on entries recorded before the field existed).
   const isLost = recent.missing && !recent.earlier
   const parts: string[] = []
   if (recent.missing) parts.push(_('Missing — file not found'))
   const builtBy = whoBuiltIt(recent)
   if (builtBy) parts.push(builtBy)
-  if (recent.caption) parts.push(recent.caption)
   if (recent.sceneCount)
     parts.push(recent.sceneCount === 1 ? _('1 map') : _('%d maps').replace('%d', String(recent.sceneCount)))
   const when = whenChanged(recent)
   if (when) parts.push(when)
+  // A paragraph of its own: the limit counts for each, so a long one takes nothing of the line above.
+  const words = recent.caption.trim().replace(/\s+/g, ' ')
   const row = new Adw.ActionRow({
     // Names as they are: `&` and `<` are allowed, and a shared game's name is somebody else's.
     // Set before them, or they are read as markup once.
     use_markup: false,
-    subtitle_lines: 2,
+    subtitle_lines: LINES_OF_WORDS,
     tooltip_text: recent.shared ? null : recent.path,
     activatable: !isLost,
     sensitive: !isLost,
   })
   row.title = recentTitle(recent)
-  row.subtitle = parts.join(' · ') || recent.path
+  row.subtitle = [parts.join(' · '), words].filter(Boolean).join('\n') || recent.path
   if (isLost) {
     row.add_prefix(new Gtk.Image({ icon_name: 'dialog-warning-symbolic', pixel_size: 16 }))
     row.add_suffix(new Gtk.Image({ icon_name: 'action-unavailable-symbolic', pixel_size: 12 }))
